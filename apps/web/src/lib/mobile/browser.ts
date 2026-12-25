@@ -103,18 +103,17 @@ export async function applyBrowserGrant(request: NextRequest) {
         user.app_metadata?.fixture || !admittedAccount(user)) return;
     // Use the bearer client's RLS view, never a privileged database client
     // inside middleware. Refuse missing/deleted profiles and workspace drift.
-    const [sessions, membership, oldest, profile] = await Promise.all([
+    const [sessions, membership, workspace, profile] = await Promise.all([
       client.rpc('get_current_user_sessions'),
       client.from('workspace_members').select('workspace_id').eq('user_id', grant.user)
         .eq('workspace_id', grant.workspace).maybeSingle(),
-      client.from('workspaces').select('id').is('deleted_at', null)
-        .order('created_at', { ascending: true }).limit(1).maybeSingle(),
+      client.from('workspaces').select('id').eq('id', grant.workspace).is('deleted_at', null).maybeSingle(),
       client.from('users').select('id').eq('id', grant.user).is('deleted_at', null).maybeSingle(),
     ]);
     if (sessions.error || !sessions.data?.some(row => row.id === grant.session &&
         (!row.not_after || Date.parse(row.not_after) > Date.now()))) return;
-    if (membership.error || membership.data?.workspace_id !== grant.workspace || oldest.error ||
-        oldest.data?.id !== grant.workspace || profile.error || profile.data?.id !== grant.user ||
+    if (membership.error || membership.data?.workspace_id !== grant.workspace || workspace.error ||
+        workspace.data?.id !== grant.workspace || profile.error || profile.data?.id !== grant.user ||
         grant.expires <= Date.now() + 90000) return;
     const payload = JSON.stringify({ access_token: grant.token, refresh_token: '', expires_at: Math.floor(grant.expires / 1000) });
     request.cookies.delete(browserCookie);

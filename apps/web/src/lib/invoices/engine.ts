@@ -1,3 +1,4 @@
+import { mailEdgeFetch } from '../deploy/mail-edge.ts';
 import type { OcrLanguage } from './policy.ts';
 import { extractOcrFields } from './ocr.ts';
 import { createHash } from 'node:crypto';
@@ -12,7 +13,7 @@ async function request(ctx: InvoiceContext, payload: Record<string, unknown>, ti
   const base = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
   if (!base || !key) throw new Error('invoice_service_unavailable');
-  const response = await fetch(`${base}/functions/v1/mcp-server/invoice-collection`, {
+  const response = await mailEdgeFetch(`${base}/functions/v1/mcp-server/invoice-collection`, {
     method: 'POST',
     headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },
     body: JSON.stringify({ ...payload, workspaceId: ctx.workspaceId, userId: ctx.userId, inboxId: ctx.inboxId }),

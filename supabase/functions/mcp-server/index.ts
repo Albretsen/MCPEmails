@@ -1,3 +1,4 @@
+import { mailRegion, MAIL_REGION, refuseRegion } from "./mail-region.ts";
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { gmailInvoiceIndexes, gmailInvoicePage, invoiceEmail, outlookInvoicePage } from "./invoice-providers.ts";
 import { invoiceUidOrder, performInvoiceOperation } from "./invoice-collection.ts";
@@ -40,6 +41,8 @@ import {
   sentCopyCandidatesWithOverride,
 } from "./folder-overrides.ts";
 import {
+  expectedDraftDigest,
+  expectedDraftRead,
   firstPartyContext,
   threadDiscovery,
   flaggedField,
@@ -248,6 +251,7 @@ import {
   providerErrorAuditDetails,
   type ProviderErrorBoundary,
   providerErrorLogCode,
+  providerErrorLogText,
 } from "./provider-error.ts";
 import { mapWithConcurrency } from "./provider-concurrency.ts";
 import {
@@ -499,6 +503,8 @@ import {
 } from "./signature-sanitizer.ts";
 import {
   applyReplyForwardSignature,
+  applyReplySignature,
+  applySignatureAboveQuote,
   applySignature,
   applySignatureOnce,
   composeSignatureBlocks,
@@ -516,7 +522,8 @@ import {
   textCarriesOwnSignature,
 } from "./signature-compose.ts";
 import { parseThreadHeaderArgs, scheduledThreadParams } from "./thread-headers.ts";
-import { attributionSender, bodyKeepingQuote, quotedTextLine } from "./quoted-reply.ts";
+import { attributionSender, bodyKeepingQuote, quotedHtmlStart, quotedTextLine } from "./quoted-reply.ts";
+import { htmlWithOriginal, signAboveQuote, splitCallerQuote } from "./reply-quote.ts";
 import {
   createSignatureImageFetcher,
   embedSignatureImages,
@@ -944,7 +951,7 @@ import {
 } from "./zoho-oauth.ts";
 import { fastmailAccessToken, isFastmailOAuthInbox } from "./fastmail-oauth.ts";
 import { freshMailOAuthAccessToken, isYahooOAuthInbox } from "./mail-oauth.ts";
-import { sealApprovalSummary } from "./approval-summary.ts";
+import { openApprovalSummary, sealApprovalSummary } from "./approval-summary.ts";
 import { imapSelectCommand, isReadOnlyScopeSet, runWithImapReadOnly } from "./imap-read-only.ts";
 import { currentImapTimings, ImapCallTimings, imapClockMs, imapTimingStore } from "./imap-timing.ts";
 import {
@@ -1038,6 +1045,7 @@ import {
   isSendId,
   notFoundAnswer,
   resolveFromLedger,
+  renewedAnswer,
   resolveSendStatus,
   SEND_STATUS_OPERATIONS,
   sendFactsFromResult,
@@ -1095,9 +1103,17 @@ import {
   DRAFT_DIGEST_KEY,
   DRAFT_SNAPSHOT_KEY,
   draftDigest,
-  draftSnapshotOf,
   splitApprovedDraftPayload,
 } from "./draft-send-snapshot.ts";
+import {
+  heldDraftIsCurrent,
+  type HeldDraftRecord,
+  heldDraftSnapshot,
+  parseHeldDraftEdit,
+  parseHeldDraftVersion,
+  refreshHeldDraft,
+  rewriteHeldDraft,
+} from "./held-draft-edit.ts";
 import {
   alreadySentText,
   type CardActivityScope,
@@ -1878,16 +1894,17 @@ function providerFailure(input: {
     input.boundary,
     input.fallbackCode ?? "provider_error",
   );
-  // The console keeps the raw message, as it always has. That is a different
-  // trust boundary from `activity_log`: edge logs expire and are read by us
-  // alone, while error_details is durable and read by operators through the
-  // dashboard, so only the classified form is persisted.
+  // The console keeps the provider's message, masked for Gmail
+  // (providerErrorLogText). That is a different trust boundary from
+  // `activity_log`: edge logs expire and are read by us alone, while
+  // error_details is durable and read by operators through the dashboard, so
+  // only the classified form is persisted.
   console.error(`[mcp-server] ${input.tool}: ${code}`, {
     inbox_id: input.inboxId,
     provider: input.provider,
     reason: details.reason,
     ...(input.logContext ?? {}),
-    error: input.error instanceof Error ? input.error.message : String(input.error),
+    error: providerErrorLogText(input.provider, input.error),
   });
   return {
     result: {
@@ -2774,6 +2791,9 @@ async function claimOutboundIdempotency(
     // A "Confirm in chat" repeat (chat-confirm.ts) is the same request with the
     // user's yes added: it must claim the key the refused first call released.
     delete request["confirmation"];
+    // Likewise "Send anyway" from the phone, whose key already names the exact
+    // version: it answers a question about this send, it is not another send.
+    if (expectedDraftDigest() !== undefined) delete request["send_anyway"];
     const [keyDigest, requestDigest] = await Promise.all([
       idempotencyDigest(key),
       idempotencyDigest(`${operation}:${stableJson(request)}`),
@@ -2870,6 +2890,106 @@ async function claimOutboundIdempotency(
     console.error("[mcp-server] idempotency_claim_failed", { operation, key_id: apiKey.id, error: error instanceof Error ? error.message : String(error) });
     return { kind: "unavailable" };
   }
+}
+
+type DraftSendState = { status: string; created_at: string };
+
+/**
+ * What the ledger says about sending one draft, for client-api's phone drafts.
+ * Reads only. `own` has the state under each of the phone's keys, in their order.
+ * `elsewhere` has the sends of this draft by other keys of the workspace that are
+ * running or whose outcome is unknown, made after `since` (the draft's last write).
+ *
+ * The ledger holds digests, not draft ids, so another caller's row is found by
+ * the digest of the requests a draft send is normally made with. One with other
+ * arguments (recipients set at send time), or without an idempotency_key, is
+ * not seen here.
+ */
+async function draftSendLedger(
+  apiKey: ApiKeyRow,
+  inbox: InboxRow,
+  keys: string[],
+  draft: { ids: string[]; revision: number; since: string | null },
+): Promise<{ own: (DraftSendState | null)[]; elsewhere: DraftSendState[] }> {
+  const now = new Date().toISOString();
+  const [keyDigests, others, digests] = await Promise.all([
+    Promise.all(keys.map((key) => idempotencyDigest(key))),
+    otherKeysOf(apiKey),
+    draftSendDigests(inbox, draft.ids.map((id) => ({ id, revisions: [draft.revision] }))),
+  ]);
+  const rows = () => supabase.from("outbound_idempotency");
+  const [own, elsewhere] = await Promise.all([
+    rows().select("key_digest, status, created_at").eq("api_key_id", apiKey.id).eq("operation", "draft_send")
+      .in("key_digest", keyDigests).gt("expires_at", now),
+    others.length === 0 ? { data: [], error: null } : rows().select("status, created_at").in("api_key_id", others)
+      .eq("operation", "draft_send").in("request_digest", digests).in("status", ["processing", "unknown"])
+      .gt("expires_at", now).gt("created_at", draft.since ?? "1970-01-01T00:00:00Z").limit(50),
+  ]);
+  if (own.error || elsewhere.error) throw new Error("outbound_idempotency_read_failed");
+  const mine = new Map(((own.data ?? []) as (DraftSendState & { key_digest: string })[]).map((row) => [row.key_digest, row]));
+  return { own: keyDigests.map((digest) => mine.get(digest) ?? null), elsewhere: (elsewhere.data ?? []) as DraftSendState[] };
+}
+
+/**
+ * Whether any send of these ids and revisions, by anyone in the workspace, is
+ * running or has an unknown outcome. For a warning about earlier versions of a
+ * draft: the phone's own keys name versions that cannot be worked out again.
+ */
+async function draftSendUnsettled(apiKey: ApiKeyRow, inbox: InboxRow, versions: DraftVersions[]): Promise<boolean> {
+  const [others, digests] = await Promise.all([otherKeysOf(apiKey), draftSendDigests(inbox, versions)]);
+  const { data, error } = await supabase.from("outbound_idempotency").select("id").in("api_key_id", [apiKey.id, ...others])
+    .eq("operation", "draft_send").in("request_digest", digests).in("status", ["processing", "unknown"])
+    .gt("expires_at", new Date().toISOString()).limit(1);
+  if (error) throw new Error("outbound_idempotency_read_failed");
+  return (data ?? []).length > 0;
+}
+
+/**
+ * The request digests of every draft send in the workspace that is running or has
+ * an unknown outcome, for a whole list at once (compare with `draftSendDigests`).
+ * Also by a key that was revoked since. Throws when it cannot say for certain that it saw them all.
+ */
+async function unsettledDraftSends(apiKey: ApiKeyRow): Promise<Set<string>> {
+  const { data, error } = await supabase.from("outbound_idempotency").select("request_digest, api_keys!inner(workspace_id)")
+    .eq("api_keys.workspace_id", apiKey.workspace_id).eq("operation", "draft_send")
+    .in("status", ["processing", "unknown"]).gt("expires_at", new Date().toISOString()).limit(500);
+  if (error || !Array.isArray(data) || data.length === 500) throw new Error("outbound_idempotency_read_failed");
+  return new Set((data as { request_digest: string }[]).map((row) => row.request_digest));
+}
+
+async function otherKeysOf(apiKey: ApiKeyRow): Promise<string[]> {
+  const { data, error } = await supabase.from("api_keys").select("id").eq("workspace_id", apiKey.workspace_id)
+    .is("deleted_at", null).neq("id", apiKey.id).order("last_used_at", { ascending: false, nullsFirst: false }).limit(100);
+  if (error) throw new Error("api_keys_read_failed");
+  return ((data ?? []) as { id: string }[]).map((row) => row.id);
+}
+
+type DraftVersions = { id: string; revisions: number[] };
+
+async function draftSendDigests(inbox: InboxRow, versions: DraftVersions[]): Promise<string[]> {
+  const requests: Record<string, unknown>[] = [];
+  for (const { id: draft_id, revisions } of versions) {
+    // An IMAP id is only a folder and a number, so there the inbox must be named.
+    const named = [
+      { draft_id, inbox_id: inbox.id },
+      { draft_id, inbox: inbox.email_address },
+      ...(inbox.provider === "gmail" || inbox.provider === "outlook" ? [{ draft_id }] : []),
+    ];
+    for (const args of named) {
+      for (const seen of [args, ...revisions.map((base_revision) => ({ ...args, base_revision }))]) {
+        requests.push(seen, { ...seen, action: "send" });
+      }
+    }
+  }
+  return [...new Set(await Promise.all(requests.map((request) => idempotencyDigest(`draft_send:${stableJson(request)}`))))];
+}
+
+/** Free the phone's key after a send that certainly did not happen. Any other state keeps it. */
+async function releaseFailedDraftSend(apiKey: ApiKeyRow, key: string): Promise<void> {
+  const { error } = await supabase.from("outbound_idempotency").delete()
+    .eq("api_key_id", apiKey.id).eq("operation", "draft_send")
+    .eq("key_digest", await idempotencyDigest(key)).eq("status", "failed");
+  if (error) throw new Error("outbound_idempotency_release_failed");
 }
 
 async function completeOutboundIdempotency(
@@ -7678,8 +7798,8 @@ const LEGACY_TOOLS: ToolDefinition[] = [
           type: "string",
           minLength: 1,
           description:
-            "Plain-text body of the reply. The tool does not automatically quote the " +
-            "original message — include quoted text if desired.",
+            "Plain-text body of the reply. The original message is quoted below it " +
+            "automatically.",
         },
         html_body: {
           type: "string",
@@ -9924,6 +10044,7 @@ const TOOL_OUTPUT_SCHEMAS: Record<string, Record<string, unknown>> = {
       approval_id: { type: ["string", "null"] },
       scheduled_send_id: { type: ["string", "null"] },
       error_code: { type: ["string", "null"] },
+      renewed_from_approval_id: { type: "string" },
       message: { type: "string" },
     },
     additionalProperties: true,
@@ -16655,8 +16776,9 @@ async function replyImapMessage(
       }
       // Place the signature into the new reply text BEFORE the original is quoted
       // below (buildReplyTextBody appends the quote after params.body).
-      applyReplyForwardSignature(params, inbox, {
+      const quoted = applyReplySignature(params, inbox, {
         include_signature: params.include_signature,
+        html: "formatted",
       });
       const { folder, uid } = decodeImapId(originalMessageId);
       if (!Number.isFinite(uid) || uid <= 0) throw new Error("message_not_found");
@@ -16721,13 +16843,16 @@ async function replyImapMessage(
         formatMailbox(a.name, a.email)
       );
 
-      const embedded = await withSignatureImages(inbox, params.htmlBody);
+      const embedded = await withSignatureImages(
+        inbox,
+        quoted ? params.htmlBody : htmlWithOriginal(params.htmlBody, origFromHeader, origDateHeader, origBodyText),
+      );
       const mime = buildMimeMessage({
         from: formatMailbox(inbox.display_name, inbox.email_address),
         to: toStrings,
         cc: params.cc?.length ? params.cc : undefined,
         subject: replySubject,
-        textBody: buildReplyTextBody(
+        textBody: quoted ? params.body : buildReplyTextBody(
           params.body,
           origFromHeader,
           origDateHeader,
@@ -18530,7 +18655,7 @@ async function mintDownloadLink(
       .lt("expires_at", new Date(Date.now() - 24 * 3600 * 1000).toISOString())
       .then(() => {}, () => {});
     return {
-      url: downloadLinkUrl(`${supabaseUrl}/functions/v1/mcp-server`, id),
+      url: mailRegion.download(downloadLinkUrl(`${supabaseUrl}/functions/v1/mcp-server`, id)),
       expiresAt,
       size: fileBytes.length,
       limit: inlineLimit,
@@ -18840,6 +18965,20 @@ async function executeSendStatus(
       inbox_address: inboxJoin?.email_address ? inboxJoin.email_address.replace(/#retired-[0-9a-f-]+$/i, "") : null,
     };
 
+    const heldAs = row.approval_id;
+    // An expired request can be put back up for approval, more than once
+    // (reforward_of, one each). The last one is what this send is now. The cap
+    // is far above what the retention of 90 days leaves room for.
+    for (let hop = 0; row.approval_id && hop < 50; hop++) {
+      const { data, error } = await supabase.from("send_approvals")
+        .select("id")
+        .eq("reforward_of", row.approval_id)
+        .eq("workspace_id", apiKey.workspace_id)
+        .maybeSingle();
+      if (error) throw error;
+      if (!data) break;
+      row.approval_id = String(data.id);
+    }
     let approval: ApprovalRow | null = null;
     if (row.approval_id) {
       const { data, error } = await supabase.from("send_approvals")
@@ -18862,7 +19001,8 @@ async function executeSendStatus(
       scheduled = (data as ScheduledRow | null) ?? null;
     }
 
-    const answer = resolveSendStatus(row, approval, scheduled) as unknown as Record<string, unknown>;
+    const found = resolveSendStatus(row, approval, scheduled);
+    const answer = (heldAs && heldAs !== row.approval_id ? renewedAnswer(found, heldAs) : found) as unknown as Record<string, unknown>;
     if (rows.length > 1) {
       answer["earlier_sends_with_this_key"] = rows.length - 1;
     }
@@ -19892,9 +20032,11 @@ async function executeExtractAttachment(
 /** Where email_extract sends attachment bytes. ATTACHMENT_EXTRACT_URL=local runs in-process (self-host, tests). */
 function attachmentExtractDeps() {
   const override = Deno.env.get("ATTACHMENT_EXTRACT_URL") ?? "";
-  const url = override === "local" ? null : override || (supabaseUrl ? `${supabaseUrl}/functions/v1/attachment-extract` : null);
+  const hosted = supabaseUrl ? `${supabaseUrl}/functions/v1/attachment-extract` : null;
+  const url = mailRegion.pinned ? hosted : override === "local" ? null : override || hosted;
   return {
     url,
+    region: mailRegion.pinned ? MAIL_REGION : undefined,
     serviceKey: supabaseServiceKey,
     // In-process pdf.js, only on the local path. The specifier is a variable
     // on purpose: a literal would make the bundler pull pdf.js into this
@@ -20827,8 +20969,9 @@ async function replyGmailMessage(
     await preTransmission("source", async () => {
       // Sign the new reply text before the original is quoted (buildReplyTextBody
       // appends the quote after params.body).
-      applyReplyForwardSignature(params, inbox, {
+      const quoted = applyReplySignature(params, inbox, {
         include_signature: params.include_signature,
+        html: "formatted",
       });
       const accessToken = await withFreshGmailToken(inbox);
 
@@ -20930,7 +21073,10 @@ async function replyGmailMessage(
       // ── Step 4: Construct MIME reply with threading headers ───────────────────
       assertOutboundRecipientsAllowed([...replyAddresses, ...(params.cc ?? []), ...(params.bcc ?? [])]);
       const newMessageId = crypto.randomUUID();
-      const embedded = await withSignatureImages(inbox, params.htmlBody);
+      const embedded = await withSignatureImages(
+        inbox,
+        quoted ? params.htmlBody : htmlWithOriginal(params.htmlBody, origFromHeader, origDateHeader, origBodyText),
+      );
       const mimeMessage = buildMimeMessage({
         from: formatMailbox(inbox.display_name, inbox.email_address),
         to: replyAddresses,
@@ -20940,7 +21086,7 @@ async function replyGmailMessage(
         bcc: params.bcc?.length ? params.bcc : undefined,
         includeBccHeader: Boolean(params.bcc?.length),
         subject: replySubject,
-        textBody: buildReplyTextBody(
+        textBody: quoted ? params.body : buildReplyTextBody(
           params.body,
           origFromHeader,
           origDateHeader,
@@ -21055,10 +21201,11 @@ async function replyOutlookMessage(
   // Stage "source" for the same reason as the Gmail path — reading the
   // original is what fails here, and the TargetUnresolvedError inside keeps
   // its own classification.
-  const { accessToken, toRecipients, replySubject } = await preTransmission("source", async () => {
+  const { accessToken, toRecipients, replySubject, quoted } = await preTransmission("source", async () => {
     // Sign the new reply text before it is placed above the quote.
-    applyReplyForwardSignature(params, inbox, {
+    const quoted = applyReplySignature(params, inbox, {
       include_signature: params.include_signature,
+      html: true,
     });
     const accessToken = await withFreshOutlookToken(inbox);
 
@@ -21123,7 +21270,7 @@ async function replyOutlookMessage(
       emailAddress: { ...(r.name ? { name: r.name } : {}), address: r.email },
     }));
 
-    return { accessToken, toRecipients, replySubject };
+    return { accessToken, toRecipients, replySubject, quoted };
   });
 
   // ── Step 3: the threaded draft, completed ───────────────────────────────────
@@ -21148,6 +21295,7 @@ async function replyOutlookMessage(
       },
       html: params.htmlBody,
       text: params.body,
+      ownQuote: quoted,
       attachments: params.attachments,
     })
   );
@@ -21881,7 +22029,7 @@ async function runForwardBatch(input: {
         inbox_id: inbox.id,
         provider,
         message_id: messageId,
-        error: err instanceof Error ? err.message : String(err),
+        error: providerErrorLogText(provider, err),
       });
       return classifyForwardFailure(err, provider, fromAddress);
     },
@@ -22691,7 +22839,7 @@ async function executeReplyToEmail(
     const approval = await queueSendApproval(
       heldInbox,
       apiKey,
-      heldReplyForwardArgs({ ...args, inbox_id: inbox.id }, senderInbox, attachments),
+      heldReplyForwardArgs({ ...args, inbox_id: inbox.id }, senderInbox, attachments, { html: inbox.provider === "outlook" || "formatted" }),
       undefined,
       "email_reply",
     );
@@ -24358,7 +24506,7 @@ async function executeSendEmail(
   // only by `queueSendApproval`, to avoid re-queueing. The rule now lives in
   // `includeSignatureForSend`, with both halves of it written down.
   const includeSignature = includeSignatureForSend(args, apiKey.internalApprovalDispatch);
-  applySignature(sendParams, senderInbox, { include_signature: includeSignature });
+  (sendParams.inReplyTo ? applySignatureAboveQuote : applySignature)(sendParams, senderInbox, { include_signature: includeSignature });
   noteSentCard({
     from: senderInbox.email_address, text: sendParams.textBody, html: sendParams.htmlBody,
     cc: sendParams.cc, bcc: sendParams.bcc, attachments,
@@ -33174,7 +33322,7 @@ async function outlookGetDraftForEditor(
   const resp = await graphFetch(
     token,
     `/me/messages/${encodeURIComponent(draftId)}` +
-      `?$select=subject,body,toRecipients,ccRecipients,bccRecipients,hasAttachments,conversationId,conversationIndex,lastModifiedDateTime` +
+      `?$select=isDraft,subject,body,toRecipients,ccRecipients,bccRecipients,hasAttachments,conversationId,conversationIndex,lastModifiedDateTime` +
       (forApproval ? ",from,replyTo" : ""),
     { headers: {} },
   );
@@ -33190,6 +33338,7 @@ async function outlookGetDraftForEditor(
     throw await graphErrorFromResponse(resp, "Outlook read draft");
   }
   const data = (await resp.json()) as {
+    isDraft?: boolean;
     subject?: string;
     body?: { contentType?: string; content?: string };
     hasAttachments?: boolean;
@@ -33202,6 +33351,9 @@ async function outlookGetDraftForEditor(
     from?: { emailAddress: { address: string; name?: string } } | null;
     replyTo?: { emailAddress: { address: string; name?: string } }[];
   };
+  // The id outlives the send and then names the copy in Sent Items. That is
+  // an email somebody received, not a draft.
+  if (data.isDraft === false) return null;
   const map = (arr?: { emailAddress: { address: string; name?: string } }[]) =>
     (arr ?? []).map((r) =>
       formatAddressEntry({ name: graphRecipientName(r.emailAddress), email: r.emailAddress.address })
@@ -33399,14 +33551,31 @@ async function outlookSendDraft(
   };
 }
 
+/** True when this draft id now names the sent email. Every id we hold survives the send. */
+async function outlookDraftWasSent(inbox: InboxRow, draftId: string): Promise<boolean> {
+  const token = await withFreshOutlookToken(inbox);
+  const resp = await graphFetch(token, `/me/messages/${encodeURIComponent(draftId)}?$select=isDraft`, { headers: {} });
+  if (!resp.ok) {
+    if (resp.status === 401) throw new Error("outlook_auth_failed");
+    if (draftReadStatusMeansMissing(resp.status)) {
+      await resp.body?.cancel().catch(() => {});
+      return false;
+    }
+    throw await graphErrorFromResponse(resp, "Outlook read draft");
+  }
+  return ((await resp.json()) as { isDraft?: boolean }).isDraft === false;
+}
+
 /**
  * Permanently delete an Outlook draft. Drafts are regular messages, so
- * DELETE /me/messages/{id} removes it. 404 → "draft_not_found".
+ * DELETE /me/messages/{id} removes it. 404 → "draft_not_found", and so is an
+ * id whose draft was sent: deleting that would remove the email from Sent Items.
  */
 async function outlookDeleteDraft(
   inbox: InboxRow,
   draftId: string,
 ): Promise<DraftDeleteResult> {
+  if (await outlookDraftWasSent(inbox, draftId)) throw new Error("draft_not_found");
   const token = await withFreshOutlookToken(inbox);
   const resp = await graphFetch(
     token,
@@ -34816,13 +34985,24 @@ async function executeCreateReplyDraft(
   const htmlBody = typeof args.html_body === "string" ? args.html_body : undefined;
   // The text part says what a formatted HTML part says, so the card can edit it
   // in place (html-text-merge.ts#textPartMatchingHtml, 2026-10-17).
-  const textBody = textPartMatchingHtml(body, htmlBody);
+  // A quote the caller wrote is set apart first: it is kept, below the signature,
+  // and no second one is added (reply-quote.ts).
+  const reply = splitCallerQuote(body, htmlBody);
+  const textBody = reply.text = textPartMatchingHtml(reply.text, reply.html);
   const includeSignature = args.include_signature === false ? false : undefined;
+  let signatureAdded = false;
+  const sign = (parts: { textBody: string; htmlBody?: string }) => {
+    const signed = applySignatureOnce(parts, inbox, { include_signature: includeSignature });
+    signatureAdded = signed.textBody !== textBody;
+    return signed;
+  };
 
   try {
     if (inbox.provider === "outlook") {
       const token = await withFreshOutlookToken(inbox);
-      const signed = applySignatureOnce({ textBody, htmlBody }, inbox, { include_signature: includeSignature });
+      // Outlook's quote is HTML, so one that replaces it is too.
+      if (reply.quote) reply.html ??= plainTextBodyToHtml(textBody);
+      const signed = signAboveQuote(reply, sign);
       // createReply with a `message.body` REPLACES the body Graph generates,
       // quote and all. So: create the threaded draft as Graph builds it, then
       // put the caller's text above the quote it already holds.
@@ -34834,6 +35014,7 @@ async function executeCreateReplyDraft(
         patch: {},
         html: signed.htmlBody,
         text: signed.textBody,
+        ownQuote: reply.quote !== null,
         ...(replyAttachments.length > 0 ? { attachments: replyAttachments } : {}),
       });
       const outlookCreatedAt = draft.createdDateTime ?? new Date().toISOString();
@@ -34854,7 +35035,9 @@ async function executeCreateReplyDraft(
         return null;
       });
       // Graph wrote the quote, so only the stored body says whether it is there.
-      if (typeof stored?.bodyText === "string") outlookOutput.quote_kept = quotedTextLine(stored.bodyText) >= 0;
+      if (typeof stored?.bodyText === "string") {
+        outlookOutput.quote_kept = quotedTextLine(stored.bodyText) >= 0 || quotedHtmlStart(stored.bodyHtml) >= 0;
+      }
       const outlookParams: DraftParams = {
         to: stored?.to ?? draft.toRecipients.map((r) => formatAddressEntry({ name: r.name, email: r.email })),
         cc: stored?.cc ?? [],
@@ -34868,7 +35051,7 @@ async function executeCreateReplyDraft(
         draftId: draft.id,
         origin: "reply",
         params: outlookParams,
-        signatureEmbedded: signed.textBody !== textBody || textCarriesOwnSignature(signed.textBody, inbox),
+        signatureEmbedded: signatureAdded || textCarriesOwnSignature(signed.textBody, inbox),
         lastSavedAt: stored?.savedAt ?? outlookCreatedAt,
         revision: outlookRevision,
         ...(stored?.attachments ? { attachments: stored.attachments } : {}),
@@ -34889,10 +35072,13 @@ async function executeCreateReplyDraft(
     // message being answered, and "Re: Re: X" there would read as a second
     // message rather than as the one this draft replies to.
     const originalSubjectForCard = source.originalSubject;
-    const signed = applySignatureOnce({ textBody, htmlBody }, inbox, { include_signature: includeSignature });
+    const signed = signAboveQuote(reply, sign);
     // Extra Cc/Bcc (2026-09-23) are added to the derived recipients, exactly as
     // on email_compose reply.
-    const params: DraftParams = { to, cc: replyExtraAddresses(args["cc"]), bcc: replyExtraAddresses(args["bcc"]), subject, body: buildReplyTextBody(signed.textBody, originalFrom, originalDate, originalBody), htmlBody: signed.htmlBody, threadId, inReplyTo: inReplyTo || undefined, references: references || undefined, ...(replyAttachments.length > 0 ? { attachments: replyAttachments } : {}) };
+    // The HTML part has the quote too, or whoever reads that part would not see it.
+    const replyHtml = reply.quote ? signed.htmlBody : htmlWithOriginal(signed.htmlBody, originalFrom, originalDate, originalBody);
+    const replyText = reply.quote ? signed.textBody : buildReplyTextBody(signed.textBody, originalFrom, originalDate, originalBody);
+    const params: DraftParams = { to, cc: replyExtraAddresses(args["cc"]), bcc: replyExtraAddresses(args["bcc"]), subject, body: replyText, htmlBody: replyHtml, threadId, inReplyTo: inReplyTo || undefined, references: references || undefined, ...(replyAttachments.length > 0 ? { attachments: replyAttachments } : {}) };
     // Roundcube reads this off a draft it opens, and marks the original replied
     // when the person sends from there. Left out where our draft_send is the only
     // reader it could have: Gmail and Microsoft hosts, whose own apps ignore it
@@ -34905,7 +35091,7 @@ async function executeCreateReplyDraft(
     const created = inbox.provider === "gmail" ? await gmailCreateDraft(inbox, params) : await imapCreateDraft(inbox, params);
     // Opens the draft's line (draft-lineage.ts). Fail-soft.
     const replyRevision = await recordDraftLine(apiKey, inbox, null, created.draft_id, "agent", created.created_at);
-    const output: DraftReplyResult = { ...created, ...draftReplyIds(messageId, inReplyTo), threading: inbox.provider === "gmail" ? "native" : "standards_based", ...replyAttachmentEcho, signature: signatureOutcome(inbox, { include_signature: includeSignature }), quote_kept: quotedTextLine(params.body) >= 0 };
+    const output: DraftReplyResult = { ...created, ...draftReplyIds(messageId, inReplyTo), threading: inbox.provider === "gmail" ? "native" : "standards_based", ...replyAttachmentEcho, signature: signatureOutcome(inbox, { include_signature: includeSignature }), quote_kept: reply.quote !== null || quotedTextLine(params.body) >= 0 };
     // MCP Apps (contract §8) — see the note in executeCreateDraft. This is the
     // one path that can populate `draft.in_reply_to`: `messageId` is a SERVER
     // message id the caller just used, so the card can offer to open it. A
@@ -34917,7 +35103,7 @@ async function executeCreateReplyDraft(
       draftId: created.draft_id,
       origin: "reply",
       params,
-      signatureEmbedded: signed.textBody !== textBody || textCarriesOwnSignature(signed.textBody, inbox),
+      signatureEmbedded: signatureAdded || textCarriesOwnSignature(signed.textBody, inbox),
       lastSavedAt: created.created_at,
       revision: replyRevision,
       inReplyTo: {
@@ -35645,6 +35831,62 @@ async function executeDraftUploadLink(
 }
 
 /**
+ * True when the draft on this line was sent, by whoever sent it, and then the
+ * line is closed as sent. Only Outlook can tell: elsewhere the id is gone.
+ */
+async function draftWasSent(apiKey: ApiKeyRow, inbox: InboxRow, line: ResolvedDraft): Promise<boolean> {
+  if (inbox.provider !== "outlook" || !await outlookDraftWasSent(inbox, line.draftId)) return false;
+  await closeDraftLine(lineageStore(), lineageScope(apiKey, inbox.id), line, "sent");
+  return true;
+}
+
+/**
+ * Move one draft to the mailbox's trash and close its line. For client-api's
+ * phone drafts only: `draft_delete` removes a draft for good, and a person
+ * tapping Discard can still change their mind in their mail app.
+ */
+async function trashDraft(
+  apiKey: ApiKeyRow,
+  inbox: InboxRow,
+  requestedDraftId: string,
+): Promise<"trashed" | "gone" | "sent"> {
+  const line = await resolveSettledDraftLine(apiKey, inbox, requestedDraftId);
+  if (line.closed) return line.closed === "sent" ? "sent" : "gone";
+  if (await draftWasSent(apiKey, inbox, line)) return "sent";
+  const draftId = line.draftId;
+  try {
+    if (inbox.provider === "gmail") {
+      const token = await withFreshGmailToken(inbox);
+      const resp = await fetch(
+        `https://gmail.googleapis.com/gmail/v1/users/me/drafts/${encodeURIComponent(draftId)}?format=minimal`,
+        { headers: { Authorization: `Bearer ${token}` } },
+      );
+      if (!resp.ok) {
+        await resp.body?.cancel().catch(() => {});
+        if (resp.status === 401) throw new Error("gmail_auth_failed");
+        if (draftReadStatusMeansMissing(resp.status)) return "gone";
+        throw new Error(`Gmail drafts.get error: ${resp.status}`);
+      }
+      const messageId = ((await resp.json()) as { message?: { id?: string } }).message?.id;
+      if (!messageId) return "gone";
+      await gmailDeleteEmail(inbox, messageId, false);
+    } else if (inbox.provider === "outlook") {
+      await outlookDeleteEmail(inbox, draftId, false);
+    } else {
+      await imapDeleteEmail(inbox, draftId, false);
+    }
+  } catch (err) {
+    if (err instanceof Error && err.message === MESSAGE_NOT_FOUND) return "gone";
+    throw err;
+  }
+  await Promise.all([
+    closeDraftLine(lineageStore(), lineageScope(apiKey, inbox.id), line, "deleted"),
+    noteDraftEvent(apiKey, inbox.id, { event: "deleted", viaCard: false, lineId: line.lineId }),
+  ]);
+  return "trashed";
+}
+
+/**
  * The full read of one draft a held send records and an approved send checks
  * (draft-send-snapshot.ts): body and attachment metadata included, which the
  * header-only `readDraftForSummary` does not carry. The editor's readers, so
@@ -35958,7 +36200,12 @@ async function executeSendDraft(
     logStatus: "error" as const, logErrorCode: "draft_not_found",
   });
 
-  if (apiKey.internalApprovalDispatch === true) {
+  // The version somebody read and said yes to: an approved send's, or the one
+  // a person had on screen when they pressed Send in the phone app.
+  const shownDigest = apiKey.internalApprovalDispatch === true
+    ? approved?.draftDigest ?? null
+    : expectedDraftDigest();
+  if (shownDigest !== undefined) {
     let current: DraftContent | null;
     try {
       current = await readDraftForApproval(inbox, draftId);
@@ -35983,7 +36230,7 @@ async function executeSendDraft(
       };
     }
     if (!current) return draftGone();
-    const verdict = checkApprovedDraft(approved?.draftDigest, await draftDigest(current));
+    const verdict = checkApprovedDraft(shownDigest, await draftDigest(current));
     if (verdict !== "match") {
       return {
         result: {
@@ -35999,6 +36246,7 @@ async function executeSendDraft(
         logErrorCode: verdict === "changed" ? "approved_draft_changed" : "approved_draft_unverified",
       };
     }
+    expectedDraftRead(current);
   }
 
   // The confirmation covers the draft as the provider holds it now, plus any
@@ -36083,9 +36331,20 @@ async function executeSendDraft(
       return draftReadFailure(err);
     }
     if (!read) return draftGone();
+    const digest = await draftDigest(read);
+    // What is queued is the version the person was shown, too.
+    if (shownDigest !== undefined && checkApprovedDraft(shownDigest, digest) !== "match") {
+      return {
+        result: {
+          content: [{ type: "text", text: `draft_send: draft ${draftId} was changed. Nothing was sent.` }],
+          isError: true,
+        },
+        logStatus: "error", logErrorCode: "approved_draft_changed",
+      };
+    }
     approvalRecord = {
-      [DRAFT_SNAPSHOT_KEY]: draftSnapshotOf(read),
-      [DRAFT_DIGEST_KEY]: await draftDigest(read),
+      [DRAFT_SNAPSHOT_KEY]: heldDraftSnapshot(inbox as unknown as DraftEditorProviderInbox, read),
+      [DRAFT_DIGEST_KEY]: digest,
     };
   }
 
@@ -36118,7 +36377,7 @@ async function executeSendDraft(
     switch (inbox.provider) {
       case "gmail":    sendResult = await gmailSendDraft(inbox, draftId);    break;
       case "outlook":  sendResult = await outlookSendDraft(inbox, draftId);  break;
-      // IMAP sends the message it fetched itself, so an approved send checks
+      // IMAP sends the message it fetched itself, so a send of a named version checks
       // the digest on THOSE bytes, closing the gap between the check above
       // and the send. Gmail and Outlook send the draft the provider holds;
       // there the window is the few milliseconds between the read above and
@@ -36127,10 +36386,10 @@ async function executeSendDraft(
         sendResult = await imapSendDraft(
           inbox,
           draftId,
-          apiKey.internalApprovalDispatch === true
+          shownDigest !== undefined
             ? async (rawMime) => {
               const verdict = checkApprovedDraft(
-                approved?.draftDigest,
+                shownDigest,
                 await draftDigest(draftContentFromRaw(rawMime)),
               );
               if (verdict !== "match") throw new Error(`approved_draft_${verdict}`);
@@ -37646,7 +37905,9 @@ async function executeListScheduled(
     .from("scheduled_sends")
     .select("id, inbox_id, payload, payload_encrypted, send_at, status, created_at")
     .eq("workspace_id", apiKey.workspace_id)
-    .in("status", ["pending", "sending"]);
+    .in("status", ["pending", "sending"])
+    // What a person sent from the phone was never scheduled (client-api/mobile-drafts.ts).
+    .or("error_detail.is.null,error_detail.not.like.phone_draft*");
 
   if (inboxId) {
     dbQuery = dbQuery.eq("inbox_id", inboxId);
@@ -41745,7 +42006,7 @@ async function handleScheduledDispatch(
       // person who scheduled it. A schedule a person approved was signed when
       // it was held (heldSchedulePayload) and goes out as they read it.
       if (payload["include_signature"] !== false) {
-        applySignature(
+        (sendParams.inReplyTo ? applySignatureAboveQuote : applySignature)(
           sendParams,
           await withCompanySignature(inbox, typeof row.created_by === "string" ? row.created_by : null),
         );
@@ -44275,6 +44536,8 @@ async function readOriginalRef(
  * It reads without marking anything read, and it finds a moved message the same
  * way the dispatcher does, so the review shows what would be sent. The caller has
  * already checked the signed-in person's membership and role.
+ *
+ * For a held draft send it only answers whether the draft is still the same.
  */
 async function handleApprovalOriginal(req: Request): Promise<Response> {
   const json = (body: Record<string, unknown>, status = 200) =>
@@ -44300,7 +44563,8 @@ async function handleApprovalOriginal(req: Request): Promise<Response> {
     .eq("id", approvalId)
     .eq("workspace_id", workspaceId)
     .maybeSingle();
-  if (!approval || approval.operation !== "email_forward") return json({ status: "unavailable", reason: "not_forward" });
+  const heldDraft = approval?.operation === "draft_send";
+  if (!approval || (approval.operation !== "email_forward" && !heldDraft)) return json({ status: "unavailable", reason: "not_forward" });
 
   let stored: Record<string, unknown>;
   try {
@@ -44308,7 +44572,8 @@ async function handleApprovalOriginal(req: Request): Promise<Response> {
   } catch {
     return json({ status: "unavailable", reason: "unreadable" });
   }
-  const storedId = typeof stored.message_id === "string" ? stored.message_id : "";
+  const field = stored[heldDraft ? "draft_id" : "message_id"];
+  const storedId = typeof field === "string" ? field : "";
   if (!storedId) return json({ status: "unavailable", reason: "unreadable" });
 
   const { data: inboxData } = await supabase
@@ -44322,6 +44587,21 @@ async function handleApprovalOriginal(req: Request): Promise<Response> {
     return json({ status: "unavailable", reason: "mailbox" });
   }
   const inbox = inboxData as unknown as InboxRow;
+
+  // Before an expired draft send is put back up for approval (apps/web
+  // lib/approvals/renew.ts): is the draft still the one the reviewer reads? The
+  // same comparison as when an approved one is sent. No content is returned.
+  if (heldDraft) {
+    try {
+      const current = await readDraftForApproval(inbox, storedId);
+      if (!current) return json({ status: "unavailable", reason: "draft_gone" });
+      const verdict = checkApprovedDraft(splitApprovedDraftPayload(stored).digest, await draftDigest(current));
+      return json(verdict === "match" ? { status: "ok" } : { status: "unavailable", reason: "draft_changed" });
+    } catch (error) {
+      console.warn("[approval-original] draft_read_failed", { inbox_id: inbox.id, error: providerErrorCode(error) });
+      return json({ status: "unavailable", reason: "mailbox" });
+    }
+  }
 
   const session = imapSessionFor(inbox);
   try {
@@ -44358,6 +44638,156 @@ async function handleApprovalOriginal(req: Request): Promise<Response> {
     return json({ status: "unavailable", reason: "mailbox" });
   } finally {
     await session?.close();
+  }
+}
+
+/**
+ * Entry point: POST /approval-draft-edit
+ * Caller:      apps/web/src/lib/mobile/held-draft.ts (server side only)
+ * Auth:        Authorization: Bearer <service key>, as /approval-original
+ *
+ * A person changed a held draft send on their phone. The approved send delivers
+ * the mailbox's draft, and only while its digest matches, so the change is never
+ * a copy on the approval alone: the approval's revision is raised, the draft is
+ * rewritten in the mailbox, and the approval records the server's own new read
+ * of it. Whatever fails part way leaves the request as it was, or records what
+ * the mailbox then holds as a new version to read. The caller has already
+ * checked the person's access and which words may change.
+ *
+ * With `check: true` nothing is changed in the mailbox. It only brings the
+ * approval up to date with the draft, for a review that is being opened.
+ *
+ * Answers: ok, same (check only), changed (read the request again), gone (no
+ * draft left to send), blocked (check only: another sender or conversation than
+ * was held, which can only be rejected), unsupported, unavailable. Rules:
+ * held-draft-edit.ts.
+ */
+async function handleApprovalDraftEdit(req: Request): Promise<Response> {
+  const json = (body: Record<string, unknown>, status = 200) =>
+    new Response(JSON.stringify(body), {
+      status,
+      headers: { "Content-Type": "application/json", "Cache-Control": "no-store" },
+    });
+  const header = req.headers.get("authorization") ?? "";
+  const bearer = header.toLowerCase().startsWith("bearer ") ? header.slice(7).trim() : "";
+  // Same guard as /triage-preview (service-bearer.ts).
+  if (!(await isServiceRoleBearer(bearer, { supabaseUrl, ownServiceKey: supabaseServiceKey }))) {
+    return json({ error: "unauthorized" }, 401);
+  }
+  const body = await req.json().catch(() => null) as Record<string, unknown> | null;
+  const edit = body?.check === true ? null : parseHeldDraftEdit(body, isValidEmailAddress);
+  const shown = edit ?? (body?.check === true ? parseHeldDraftVersion(body) : null);
+  if (!shown) return json({ error: "invalid_body" }, 400);
+
+  // The version this request may write to. Its own writes move it along.
+  let revision = shown.revision;
+  const load = async () => {
+    const { data, error } = await supabase
+      .from("send_approvals")
+      .select("id, operation, status, revision, created_at, expires_at, inbox_id, payload, payload_encrypted, summary")
+      .eq("id", shown.approvalId)
+      .eq("workspace_id", shown.workspaceId)
+      .maybeSingle();
+    if (error) throw new Error("approval_read_failed");
+    return data && heldDraftIsCurrent(data, { ...shown, revision }) ? data : null;
+  };
+  // Encrypting again always gives another value, so writing even the same
+  // payload raises the revision (send_approvals_bump_revision).
+  const save = async (payload: Record<string, unknown>, rest: Record<string, unknown> = {}) => {
+    const { data, error } = await supabase
+      .from("send_approvals")
+      .update({
+        payload: { v: 1, data: await encryptForStorage(JSON.stringify(payload)) },
+        payload_encrypted: true,
+        ...rest,
+      })
+      .eq("id", shown.approvalId)
+      .eq("workspace_id", shown.workspaceId)
+      .eq("created_at", shown.createdAt)
+      .eq("revision", revision)
+      .eq("operation", "draft_send")
+      .eq("status", "pending")
+      .or("expires_at.is.null,expires_at.gt.now")
+      .select("revision")
+      .maybeSingle();
+    if (error) throw new Error("approval_write_failed");
+    if (data) revision = data.revision as number;
+    return !!data;
+  };
+
+  let inboxId: string | null = null;
+  try {
+    const approval = await load();
+    if (!approval) return json({ status: "changed" });
+    inboxId = approval.inbox_id;
+    const { data: inboxData } = await supabase
+      .from("inboxes")
+      .select(reachableInboxSelect(...INBOX_SELECT_COLUMNS.split(",")))
+      .eq("id", approval.inbox_id)
+      .eq("workspace_id", shown.workspaceId)
+      .is("deleted_at", null)
+      .maybeSingle();
+    if (!inboxData || !inboxIsReachable(inboxData as unknown as InboxReachabilityRow)) {
+      return json({ status: "unavailable" });
+    }
+    const inbox = inboxData as unknown as InboxRow;
+    const editorInbox = inbox as unknown as DraftEditorProviderInbox;
+    const payload = await resolveScheduledPayload(approval);
+    // Only the workspace is read from it, for the draft's line.
+    const scope = { workspace_id: shown.workspaceId } as ApiKeyRow;
+    const read = (id: string) => readDraftForApproval(inbox, id);
+    const resolve = (id: string) => resolveDraftLine(scope, inbox.id, id);
+    const saveRecord = async (record: HeldDraftRecord, rest: Record<string, unknown> = {}) =>
+      await save(record.payload, {
+        summary: await sealApprovalSummary(
+          { ...await openApprovalSummary(approval.summary, decryptStoredToken), ...record.summary },
+          encryptForStorage,
+        ),
+        ...rest,
+      });
+    let movedTo: string | null = null;
+    // Only the version this request holds is brought up to date. When somebody
+    // else decided or changed it meanwhile, the conditional write finds no row.
+    const refresh = async () => {
+      const next = await refreshHeldDraft({ read, resolve }, editorInbox, payload, movedTo);
+      if (typeof next === "string") return next;
+      await saveRecord(next);
+      return "changed";
+    };
+    if (!edit) return json({ status: await refresh() });
+
+    try {
+      const result = await rewriteHeldDraft(
+        {
+          read,
+          write: (id, params) => updateDraftForEditor(editorInbox, id, params),
+          claim: () => save(payload),
+          resolve,
+          record: (previous, id) => recordDraftLine(scope, inbox, previous, id, "user"),
+        },
+        editorInbox,
+        payload,
+        edit,
+        (id) => {
+          movedTo = id;
+        },
+      );
+      if (result.status === "ok") {
+        return json({ status: await saveRecord(result, { send_at: edit.sendAt }) ? "ok" : "changed" });
+      }
+      // The draft is not the one on the approval, or cannot be rewritten. Record
+      // which, so the next look at the request says so.
+      const now = await refresh().catch(() => "unavailable");
+      return json({ status: now === "gone" ? now : now === "blocked" ? "unsupported" : result.status });
+    } catch (error) {
+      console.warn("[approval-draft-edit] failed", { inbox_id: inboxId, error: providerErrorCode(error) });
+      const now = await refresh().catch(() => "unavailable");
+      // The raised revision alone is a new version to load.
+      return json({ status: now === "gone" ? now : revision !== shown.revision || now === "changed" ? "changed" : "unavailable" });
+    }
+  } catch (error) {
+    console.warn("[approval-draft-edit] failed", { inbox_id: inboxId, error: providerErrorCode(error) });
+    return json({ status: "unavailable" });
   }
 }
 
@@ -45611,6 +46041,8 @@ async function handleMorningBriefDispatch(): Promise<Response> {
 // named function, so `Deno.serve(handleRequest)` at the bottom stays a bare
 // reference and the tests drive the entry point production serves.
 function handleRequest(req: Request): Promise<Response> {
+  const refused = refuseRegion(req);
+  if (refused) return Promise.resolve(refused);
   // mcpemails.com/api/mcp arrives here through a Vercel rewrite to
   // /mcp-server/web; that path keeps the old proxy route's contract (auth
   // discovery, ?key=, CORS, SSE for calls past Vercel's 120 s). web-ingress.ts.
@@ -45814,6 +46246,18 @@ async function handleMeteredRequest(req: Request): Promise<Response> {
       );
     }
     return await handleApprovalOriginal(req);
+  }
+
+  // ── A held saved draft, changed by the person reviewing it ────────────────
+  // Same guard. Writes the draft and the approval, and never sends.
+  if (reqUrl.pathname.endsWith("/approval-draft-edit")) {
+    if (req.method !== "POST") {
+      return new Response(
+        JSON.stringify({ error: "Method not allowed - use HTTP POST" }),
+        { status: 405, headers: { "Content-Type": "application/json" } },
+      );
+    }
+    return await handleApprovalDraftEdit(req);
   }
 
   // ── Download link for a file too large to hand over inside a chat ─────────
@@ -46822,6 +47266,21 @@ export {
   // The projection `resolveInbox` selects, so client-api can load the same
   // row shape in its one boot query and never a narrower one.
   INBOX_SELECT_COLUMNS,
+  // One saved draft as its reviewer reads it, changes it, discards it, and
+  // whether its send would be held (client-api/mobile-drafts.ts).
+  draftSendDigests,
+  draftSendLedger,
+  draftSendUnsettled,
+  draftWasSent,
+  isValidEmailAddress,
+  readDraftForApproval,
+  recordDraftLine,
+  releaseFailedDraftSend,
+  resolveDraftLine,
+  sendWillBeHeld,
+  trashDraft,
+  unsettledDraftSends,
+  updateDraftForEditor,
 };
 // The row and key shapes those functions take, so client-api does not restate them.
 export type { ApiKeyRow, ExecutorOutcome, InboxRow };

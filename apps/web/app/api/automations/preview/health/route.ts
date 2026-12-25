@@ -1,3 +1,4 @@
+import { mailEdgeFetch } from '../../../../../src/lib/deploy/mail-edge.ts';
 import { NextResponse } from 'next/server';
 
 /**
@@ -21,7 +22,7 @@ async function probe(): Promise<{ ok: boolean; reason: string | null }> {
   const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
   if (!url || !key) return { ok: false, reason: 'not_configured' };
   try {
-    const upstream = await fetch(`${url}/functions/v1/mcp-server/triage-preview`, {
+    const upstream = await mailEdgeFetch(`${url}/functions/v1/mcp-server/triage-preview`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${key}` },
       body: JSON.stringify({ probe: true }),

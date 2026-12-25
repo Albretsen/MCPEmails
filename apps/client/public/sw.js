@@ -319,7 +319,9 @@ async function onSubscriptionChange(event) {
   const oldAuth = old && old.keys ? old.keys.auth : null;
   if (!old || !old.endpoint || !oldAuth || !config || !config.apiBase) return;
   try {
-    await fetch(`${config.apiBase}/push/resubscribe`, {
+    const region = config.pinEU ? "?forceFunctionRegion=eu-central-1" : "";
+    await fetch(`${config.apiBase}/push/resubscribe${region}`, {
+      ...(config.pinEU ? { redirect: "error" } : {}),
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ old_endpoint: old.endpoint, old_auth: oldAuth, subscription: next.toJSON() }),

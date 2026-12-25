@@ -90,6 +90,7 @@ export interface ExtractionDeps {
   /** `${SUPABASE_URL}/functions/v1/attachment-extract`, or null to run locally. */
   url: string | null;
   serviceKey: string;
+  region?: string;
   fetch?: typeof fetch;
   timeoutMs?: number;
   /** pdf.js for the local path; omitted when the runtime cannot load it. */
@@ -134,10 +135,12 @@ export async function runExtraction(
       headers: {
         Authorization: `Bearer ${deps.serviceKey}`,
         apikey: deps.serviceKey,
+        ...(deps.region ? { "x-region": deps.region } : {}),
         "Content-Type": "application/octet-stream",
         "X-Filename": encodeURIComponent(filename),
         "X-Mime-Type": encodeURIComponent(mimeType),
       },
+      ...(deps.region ? { redirect: "error" as const } : {}),
       body: bytes as unknown as BodyInit,
       signal: AbortSignal.timeout(deps.timeoutMs ?? DEFAULT_TIMEOUT_MS),
     });

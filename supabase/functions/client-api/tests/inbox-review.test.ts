@@ -15,11 +15,13 @@ import {
 
 const token = await mintHs256();
 const job = { u: USER_ID, w: WORKSPACE_ID, i: INBOX_ID, token: "claim" };
-function fixture(allowed: boolean) {
+function fixture(allowed: boolean, provider = "imap") {
   const seam = fakeSeam();
   const calls: LlmRequest[] = [];
   let encrypted = "";
+  const row = { select: () => row, eq: () => row, maybeSingle: () => ({ data: { provider } }) };
   seam.serviceRoleClient = {
+    from: () => row,
     rpc(name: string, args: Record<string, string>) {
       if (name === "claim_inbox_review") return { data: job };
       if (name === "inbox_review_settings") {
@@ -142,4 +144,20 @@ Deno.test("review worker uses only bounded reads, rejects injected actions and r
     if (prior === undefined) Deno.env.delete("ENCRYPTION_KEY");
     else Deno.env.set("ENCRYPTION_KEY", prior);
   }
+});
+
+Deno.test("review never reads a mailbox connected with Google sign-in", async () => {
+  const { handle, seam, calls } = fixture(true, "gmail");
+  const response = await handle(
+    request("/inbox-review/dispatch", {
+      headers: { "x-dispatch-secret": "secret" },
+      body: {},
+    }),
+  );
+  assertEquals(await response.json(), { processed: 0 });
+  assertEquals([calls.length, seam.calls.length], [0, 0]);
+  const saved = await handle(
+    request("/inbox-review/settings", { token, body: { inbox_id: INBOX_ID } }),
+  );
+  assertEquals(saved.status, 400);
 });

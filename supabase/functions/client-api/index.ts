@@ -1,3 +1,4 @@
+import { mailRegion, refuseRegion, regionUnavailable } from "../mcp-server/mail-region.ts";
 // ---------------------------------------------------------------------------
 // client-api: the first-party web mail client's edge function.
 //
@@ -33,6 +34,7 @@ import { supabaseWebhookStore } from "./webhooks/store.ts";
 import { createPinnedTransport } from "./webhooks/transport.ts";
 import { RateLimiter } from "./rate-limit.ts";
 import { loadMcpSeam } from "./seam.ts";
+import { isServiceRoleBearer } from "../mcp-server/service-bearer.ts";
 import { recycleSockets, serveSocket } from "./ws.ts";
 import { supabaseStore } from "./store.ts";
 
@@ -146,6 +148,8 @@ async function start(): Promise<Started> {
       mcp,
       store,
       verifier,
+      isServer: (bearer) =>
+        isServiceRoleBearer(bearer, { supabaseUrl, ownServiceKey: Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "" }),
       gate: new WorkspaceGate(store),
       limiter: new RateLimiter(),
       // Idle TTL 70 s, not the pool's default 25 s. A pooled connection only
@@ -185,7 +189,7 @@ async function start(): Promise<Started> {
   };
 }
 
-const { handler, authenticate } = await start();
+const started = mailRegion.allowed ? await start() : null;
 
 // ISOLATE LIFETIME, measured on the hosted runtime (2026-10-04, edge runtime
 // 1.76). Once a response is sent and nothing is pending, the platform shuts
@@ -217,6 +221,10 @@ addEventListener("beforeunload", (event) => {
 });
 
 Deno.serve((req) => {
+  const refused = refuseRegion(req);
+  if (refused) return refused;
+  if (!started) return regionUnavailable();
+  const { handler, authenticate } = started;
   if (req.method === "GET" && /\/client-api\/ws\/?$/.test(new URL(req.url).pathname)) {
     return serveSocket(req, {
       handle: handler,

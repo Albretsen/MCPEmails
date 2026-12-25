@@ -75,8 +75,16 @@
       "a": "単体では使えません。MCPEmailsのようなMCPサーバーをAppleのアプリ用パスワードでIMAP経由でメールボックスに接続すると、Claudeがメールの閲覧、検索、送信、返信、予約送信、整理をできるようになり、同じ接続がCursorやChatGPTからも使えます。"
     },
     {
+      "q": "ClaudeにiCloudの公式コネクタはありますか？",
+      "a": "ありません。Claudeに組み込まれているメール用コネクタはGmailとMicrosoft 365向けで、iCloudには対応していません。iCloud Mailはカスタムコネクタで接続します。Appleのアプリ用パスワードでメールボックスをMCPEmailsに接続し、Claudeで https://mcpemails.com/api/mcp をカスタムコネクタとして追加してください。"
+    },
+    {
       "q": "ClaudeはApple Mailに接続できますか？",
       "a": "アプリには接続できませんし、その必要もありません。Apple Mailはプロバイダー側にあるメールボックスを表示しているだけです。iCloudアドレスなら、ここでアプリ用パスワードを使って接続すれば、ClaudeやChatGPTは「このMac内」にだけ置いたフォルダーを除いて同じフォルダーとメッセージを見られます。Apple MailにGmail、Outlook、Yahoo、職場のアカウントが表示されているなら、代わりにそのプロバイダーを接続してください。MCPEmailsはホスト型なので、Macの電源は入っていなくて構いません。"
+    },
+    {
+      "q": "ClaudeはiCloudカレンダーを読めますか？",
+      "a": "読めます。カレンダーはメールとは別の接続です。MCPEmailsのダッシュボードで「Calendars」を開き、Apple iCloudを選んで、Apple Accountのメールアドレスとアプリ用パスワードを入力してください。共有するカレンダーは自分で選べます。空き状況だけを共有することもでき、その場合Claudeには予定が入っている時間帯だけが見え、予定のタイトルは非公開のままです。"
     },
     {
       "q": "iCloud MailのIMAPとSMTPの設定は何ですか？",

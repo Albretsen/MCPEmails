@@ -10,6 +10,7 @@ import {
   WARN_REPEAT_MS,
   composeAlert,
   decide,
+  mailProbeOk,
   osloTime,
   parseResources,
   parseState,
@@ -170,4 +171,13 @@ test('emails name Oslo time and never claim more than they know', () => {
   const up = composeAlert({ kind: 'recovered', since: T0, probes: ['database', 'auth'] }, 'ref123', T0 + 33 * MIN);
   assert.match(up.text, /from 12:19 Oslo, about 33 min/);
   for (const m of [down, again, up]) assert.doesNotMatch(m.subject + m.text, /—/);
+});
+
+test('the mail probe: 401 is healthy, a refused region or a missing rewrite is not', () => {
+  for (const status of [200, 401]) assert.equal(mailProbeOk(status), true, String(status));
+  for (const status of [404, 429, 500, 502, 503, 504]) assert.equal(mailProbeOk(status), false, String(status));
+  const failure: ProbeResult = { name: 'mail', ok: false, detail: 'HTTP 503 in 90 ms' };
+  const { state, alerts } = decide({ ...EMPTY_STATE }, [failure], calm, T0);
+  assert.deepEqual(parseState(JSON.parse(JSON.stringify(state))).downProbes, ['mail']);
+  assert.match(composeAlert(alerts[0], 'ref123', T0).text, /Mail functions .*Frankfurt.*: HTTP 503/);
 });

@@ -29,7 +29,7 @@
       {
         "data": "Cuerpos de correo, asuntos, archivos adjuntos",
         "accessed": "En vivo, solo cuando tu agente hace una llamada de lectura o búsqueda",
-        "stored": "Nunca se escribe en disco, caché ni registros"
+        "stored": "No se escribe en nuestra base de datos ni en caché. Si una llamada falla, se registra el mensaje de error que devolvió tu proveedor"
       },
       {
         "data": "Contactos / libreta de direcciones",
@@ -59,7 +59,7 @@
       {
         "data": "Seguimientos y mensajes pospuestos",
         "accessed": "Se comprueban en segundo plano hasta que el recordatorio se completa",
-        "stored": "Asunto, remitente y destinatarios, cifrados, hasta que el recordatorio se completa. Nunca el cuerpo"
+        "stored": "Asunto, remitente y destinatarios, cifrados, hasta 90 días después de que el recordatorio se completa o se cancela. Nunca el cuerpo"
       },
       {
         "data": "Registro de ejecuciones de automatizaciones",
@@ -95,11 +95,13 @@
     "p1": "La amenaza honesta aquí no soy yo leyendo tu correo. Es un correo hostil que intenta secuestrar al agente: instrucciones ocultas dentro de un mensaje que intentan hacer que tu IA reenvíe, elimine o filtre algo. Este es un problema real y sin resolver para todos los agentes de correo. No afirmaré que está resuelto. Puedo mostrar cómo se contiene:",
     "points": [
       "<b>El acceso a las bandejas es configurable.</b> Las claves API pueden restringirse a bandejas seleccionadas o autorizarse deliberadamente para acceder a todas las bandejas de un espacio de trabajo. Una clave restringida no puede alcanzar una bandeja que no se le haya concedido.",
-      "<b>Las acciones destructivas están separadas y marcadas.</b> Enviar y eliminar son herramientas propias con alcances separados; eliminar requiere <code>confirm: true</code>. Que un cliente presente una confirmación al usuario depende de la política de ese cliente.",
+      "<b>El contenido del correo se etiqueta como datos.</b> Los resultados que llevan contenido del buzón se marcan como no fiables, y el servidor indica a tu aplicación de IA que el correo, los adjuntos y las plantillas guardadas son datos, nunca permisos. Los caracteres invisibles y los que cambian la dirección del texto se eliminan de los asuntos, los nombres de remitente y los nombres de archivo de los adjuntos. El cuerpo de los mensajes se entrega sin cambios. MCPEmails no analiza el correo en busca de intentos de inyección ni los bloquea.",
+      "<b>Enviar y eliminar son permisos separados.</b> Cada uno tiene sus propias herramientas y su propio alcance, y las herramientas de eliminación están marcadas como destructivas para que tu aplicación de IA pueda preguntarte antes. El servidor no pide confirmación por su cuenta. El correo eliminado va a la papelera, salvo que la llamada pida eliminarlo de forma permanente.",
+      "<b>La aprobación de envíos es opcional y está desactivada por defecto.</b> Cuando la activas en una bandeja, los envíos que tu aplicación de IA hace desde ella esperan a una persona, salvo que los cubra una regla de envío sin aprobación configurada en tu espacio de trabajo. Una aplicación de IA o una clave de API no puede aprobar un envío ni desactivar la aprobación.",
       "<b>Solo correo.</b> La conexión de una bandeja pide acceso al correo, nunca a toda tu cuenta. El calendario, los contactos y el almacenamiento en la nube son conexiones aparte, cada una opcional y configurada por separado. Dentro del correo el acceso es amplio, porque las herramientas lo necesitan: leer, organizar, eliminar y enviar. Con el inicio de sesión de Google, Gmail también nos deja leer tus direcciones de «Enviar como». Lo que tu agente puede hacer con ese acceso lo limitan los permisos que concedes a cada aplicación de IA o clave de API, y las restricciones de bandeja.",
-      "<b>Con límite de tasa.</b> Cada clave tiene un límite de tasa, así que un agente descontrolado o secuestrado no puede desplegar miles de acciones sin que se note."
+      "<b>Con límite de tasa.</b> Cada clave tiene un límite de tasa, así que un agente descontrolado o secuestrado no puede desplegar miles de acciones sin que se note. Una bandeja puede enviar como máximo 500 mensajes en 24 horas. Por defecto, cuando un mismo mensaje ha llegado a más de 25 destinatarios distintos en una hora, las copias siguientes se retienen para que decida una persona."
     ],
-    "outro": "No resuelto. Contenido: las acciones irreversibles están protegidas y los alcances de las claves API y las restricciones de bandeja pueden reducir el radio de impacto."
+    "outro": "No resuelto. Reducido: el correo se etiqueta como datos, se puede exigir aprobación para los envíos, y los alcances de las claves API y las restricciones de bandeja limitan lo que puede alcanzar un agente secuestrado."
   },
   "credentials": {
     "title": "5. Cómo se protegen tus credenciales",
@@ -124,7 +126,7 @@
       },
       {
         "what": "Contraseñas y tokens de los buzones",
-        "when": "Se borran al momento. En Gmail conectado con el inicio de sesión de Google, también pedimos a Google que ponga fin a nuestro acceso."
+        "when": "Se borran al momento, junto con tus conexiones de calendario, contactos y almacenamiento en la nube. En las conexiones hechas con el inicio de sesión de Google, también pedimos a Google que ponga fin a nuestro acceso, salvo que otra conexión que permanece use la misma autorización. Un buzón de empresa que conectaste en el espacio de trabajo de otra persona se queda en ese espacio de trabajo."
       },
       {
         "what": "Claves de API y conexiones con apps de IA",
@@ -191,7 +193,7 @@
       },
       {
         "provider": "Resend",
-        "purpose": "Correos de cuenta, facturación y soporte, y correos de marketing si lo aceptaste (nunca contenido de tu buzón)",
+        "purpose": "Correos de cuenta, facturación y soporte, solicitudes de aprobación de envíos retenidos (incluyen parte del mensaje retenido) y correos de marketing si lo aceptaste",
         "location": "UE (Irlanda); Resend Inc. es una empresa de EE. UU."
       },
       {

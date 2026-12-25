@@ -11,18 +11,18 @@
     "status": "active"
   },
   "meta": {
-    "title": "Servidor MCP de iCloud y Apple Mail para Claude y ChatGPT",
-    "description": "Usa desde Claude o ChatGPT la bandeja de iCloud que lees en Apple Mail. Conéctala en dos minutos con una contraseña de aplicación. Sin Mac. Una bandeja gratis."
+    "title": "Conectar iCloud Mail a Claude y ChatGPT: MCP de iCloud",
+    "description": "Claude no tiene conector integrado para iCloud Mail. Conecta a Claude o ChatGPT la bandeja de iCloud de Apple Mail en dos minutos. Una bandeja gratis."
   },
   "hero": {
-    "eyebrow": "iCloud Mail + IA",
-    "titleLine1": "El servidor MCP de iCloud",
-    "titleLine2": "para Claude, Cursor y ChatGPT",
-    "lead": "Dale a Claude, ChatGPT o cualquier cliente MCP la bandeja de iCloud que lees en Apple Mail, incluidas las direcciones con dominio propio de iCloud+, junto a Gmail, Outlook o tus bandejas del trabajo en un solo conector. Lee, busca, redacta borradores, envía, programa y organiza el correo con una contraseña específica de app de Apple. Funciona alojado, así que tu Mac puede estar apagado.",
+    "eyebrow": "El servidor MCP de iCloud",
+    "titleLine1": "Conectar iCloud Mail",
+    "titleLine2": "a Claude y ChatGPT",
+    "lead": "MCPEmails es un servidor MCP de iCloud alojado. Da a Claude, ChatGPT, Cursor o cualquier cliente MCP la bandeja de iCloud que lees en Apple Mail, incluidas las direcciones con dominio propio de iCloud+, junto a Gmail, Outlook o tus bandejas del trabajo en un solo conector. Lee, busca, redacta borradores, envía, programa y organiza el correo con una contraseña específica de app de Apple. Tu Mac puede estar apagado.",
     "meta0": "1 bandeja gratis, para siempre",
     "meta1": "Contraseña específica de aplicación, sin OAuth",
     "meta2": "El correo se obtiene en vivo, nunca se almacena",
-    "answer": "MCPEmails conecta tu bandeja de iCloud por IMAP con una contraseña específica de app de Apple y la pone a disposición de Claude, ChatGPT, Cursor o cualquier cliente MCP a través de un solo conector que también puede reunir tus otras bandejas. El correo enviado a un dominio propio de iCloud+ llega a la misma bandeja. La configuración lleva unos dos minutos y una bandeja es gratis."
+    "answer": "Claude no tiene un conector integrado para iCloud Mail: sus propios conectores de correo cubren Gmail y Microsoft 365. Para conectar iCloud Mail, añade tu bandeja a MCPEmails con una contraseña específica de app de Apple y luego añade MCPEmails a Claude como conector personalizado o conecta Any Mailbox en ChatGPT. La configuración lleva unos dos minutos. Después, Claude o ChatGPT pueden leer, buscar, redactar, enviar, programar y organizar tu correo de iCloud, incluido el que llega a un dominio propio de iCloud+. Una bandeja es gratis."
   },
   "method": {
     "title": "Cómo se conecta iCloud: una contraseña específica de aplicación",
@@ -75,8 +75,16 @@
       "a": "Sí, mediante un conector personalizado. Conecta la bandeja a MCPEmails por IMAP con una contraseña específica de app de Apple, añade MCPEmails a Claude como conector personalizado y Claude podrá leer, buscar, redactar, enviar, programar y organizar ese correo. La misma conexión funciona en ChatGPT y Cursor."
     },
     {
+      "q": "¿Hay un conector oficial de iCloud en Claude?",
+      "a": "No. Los conectores de correo integrados de Claude cubren Gmail y Microsoft 365, pero no iCloud. iCloud Mail se conecta con un conector personalizado: conecta la bandeja a MCPEmails con una contraseña específica de aplicación de Apple y luego añade https://mcpemails.com/api/mcp en Claude como conector personalizado."
+    },
+    {
       "q": "¿Puede Claude conectarse a Apple Mail?",
       "a": "A la app no, y no hace falta. Apple Mail muestra buzones que están en un proveedor. Si el tuyo es una dirección de iCloud, conéctala aquí con una contraseña de aplicación y Claude o ChatGPT verán las mismas carpetas y mensajes, salvo las carpetas guardadas solo En mi Mac. Si Apple Mail muestra una cuenta de Gmail, Outlook, Yahoo o del trabajo, conecta ese proveedor. MCPEmails es un servicio alojado, así que tu Mac no tiene que estar encendido."
+    },
+    {
+      "q": "¿Puede Claude leer mi calendario de iCloud?",
+      "a": "Sí. El calendario es una conexión aparte de la del correo: abre Calendarios en el panel de MCPEmails, elige Apple iCloud e introduce el correo de tu cuenta de Apple y una contraseña específica de aplicación. Tú eliges qué calendarios compartir, y un calendario se puede compartir solo como disponibilidad, de modo que Claude ve cuándo estás ocupado mientras los títulos de los eventos siguen siendo privados."
     },
     {
       "q": "¿Cuáles son los ajustes IMAP y SMTP de iCloud Mail?",

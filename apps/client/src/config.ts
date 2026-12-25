@@ -23,10 +23,26 @@ export interface ConfigEnv {
   VITE_SUPABASE_URL?: string;
   VITE_SUPABASE_ANON_KEY?: string;
   VITE_API_BASE?: string;
+  VITE_MCP_EU_ROUTING?: string;
+  VITE_WEB_APP_URL?: string;
   VITE_USE_MOCK?: string;
 }
 
 const trim = (s: string | undefined): string => (s ?? "").trim().replace(/\/+$/, "");
+
+// Read at build time: changing the Vercel variable needs a new build.
+export function pinMailRegion(env: ConfigEnv): boolean {
+  return env.VITE_MCP_EU_ROUTING === "1";
+}
+
+// WebSocket upgrades cannot set a region header. Use the same regional URL
+// for the socket, its HTTP fallback, streaming and attachment requests.
+export function apiUrl(url: string, pin = pinMailRegion(import.meta.env)): string {
+  if (!pin) return url;
+  const target = new URL(url);
+  target.searchParams.set("forceFunctionRegion", "eu-central-1");
+  return target.href;
+}
 
 export function resolveConfig(env: ConfigEnv, search = ""): AppConfig {
   const supabaseUrl = trim(env.VITE_SUPABASE_URL);
@@ -36,7 +52,18 @@ export function resolveConfig(env: ConfigEnv, search = ""): AppConfig {
   const dev = !!env.DEV;
   const urlMock = dev && new URLSearchParams(search).has("mock");
   const useMock = flag || urlMock || (dev && !hasEnv);
-  const apiBase = trim(env.VITE_API_BASE) || (supabaseUrl ? `${supabaseUrl}/functions/v1/client-api` : "");
+  const pinned = pinMailRegion(env);
+  if (pinned) {
+    const prod = "https://swvaxorwumispmjaaszb.supabase.co";
+    const origin = trim(env.VITE_WEB_APP_URL) || "https://mcpemails.com";
+    const valid = origin === "https://staging.mcpemails.com"
+      ? supabaseUrl !== prod && /^https:\/\/[a-z0-9]+\.supabase\.co$/.test(supabaseUrl)
+      : origin === "https://mcpemails.com" && supabaseUrl === prod;
+    if (!valid || !hasEnv || useMock) {
+      return { supabaseUrl: "", supabaseAnonKey: "", apiBase: "", useMock: false, misconfigured: true };
+    }
+  }
+  const apiBase = (!pinned && trim(env.VITE_API_BASE)) || (supabaseUrl ? `${supabaseUrl}/functions/v1/client-api` : "");
   return { supabaseUrl, supabaseAnonKey, apiBase, useMock, misconfigured: !useMock && !hasEnv };
 }
 

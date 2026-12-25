@@ -1548,6 +1548,7 @@
       "via": {
         "dashboard": "Decidido no painel",
         "review_page": "Decidido pelo link de revisão",
+        "mobile_app": "Decidido no app móvel",
         "mcp_app": "Decidido no cartão de revisão do assistente",
         "email": "Decidido pelo e-mail de aprovação",
         "slack": "Decidido pelo Slack",

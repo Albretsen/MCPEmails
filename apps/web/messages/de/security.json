@@ -29,7 +29,7 @@
       {
         "data": "E-Mail-Texte, Betreffzeilen, Anhänge",
         "accessed": "Live, nur wenn Ihr Agent liest oder sucht",
-        "stored": "Nie auf Festplatte, im Cache oder in Logs"
+        "stored": "Nicht in unsere Datenbank oder unseren Cache geschrieben. Schlägt ein Aufruf fehl, wird die Fehlermeldung Ihres Anbieters protokolliert"
       },
       {
         "data": "Kontakte / Adressbuch",
@@ -59,7 +59,7 @@
       {
         "data": "Nachfassen und Zurückstellen",
         "accessed": "Im Hintergrund geprüft, bis die Erinnerung erledigt ist",
-        "stored": "Betreff, Absender und Empfänger, verschlüsselt, bis die Erinnerung erledigt ist. Nie der Nachrichtentext"
+        "stored": "Betreff, Absender und Empfänger, verschlüsselt, bis 90 Tage nachdem die Erinnerung erledigt oder abgebrochen wurde. Nie der Nachrichtentext"
       },
       {
         "data": "Ausführungsprotokoll der Automatisierungen",
@@ -95,11 +95,13 @@
     "p1": "Die echte Gefahr ist nicht, dass ich Ihre E-Mails lese. Es ist eine feindselige E-Mail, die den Agenten kapern will: versteckte Anweisungen in einer Nachricht, die Ihre KI dazu bringen sollen, etwas weiterzuleiten, zu löschen oder preiszugeben. Das ist ein reales, ungelöstes Problem für jeden E-Mail-Agenten. Ich behaupte nicht, es sei gelöst. Ich kann zeigen, wie es eingedämmt wird:",
     "points": [
       "<b>Der Postfachzugriff ist konfigurierbar.</b> API-Schlüssel lassen sich auf ausgewählte Postfächer beschränken oder bewusst für alle Postfächer eines Workspace freigeben. Ein beschränkter Schlüssel erreicht kein Postfach, für das er nicht freigegeben wurde.",
-      "<b>Destruktive Aktionen sind getrennt und gekennzeichnet.</b> Senden und Löschen sind eigene Tools mit eigenen Berechtigungen; Löschen erfordert <code>confirm: true</code>. Ob ein Client eine Bestätigung beim Nutzer einholt, bestimmt die Richtlinie dieses Clients.",
+      "<b>E-Mail-Inhalte sind als Daten gekennzeichnet.</b> Ergebnisse mit Postfachinhalten werden als nicht vertrauenswürdig markiert, und der Server teilt Ihrer KI-App mit, dass E-Mails, Anhänge und gespeicherte Vorlagen Daten sind und nie eine Erlaubnis. Unsichtbare und richtungsändernde Zeichen werden aus Betreffzeilen, Absendernamen und Dateinamen von Anhängen entfernt. Nachrichtentexte werden unverändert weitergegeben. MCPEmails durchsucht E-Mails nicht nach Injection-Versuchen und blockiert sie nicht.",
+      "<b>Senden und Löschen sind getrennte Berechtigungen.</b> Beide haben eigene Tools und eine eigene Berechtigung, und die Lösch-Tools sind als destruktiv gekennzeichnet, damit Ihre KI-App Sie vorher fragen kann. Der Server selbst verlangt keine Bestätigung. Gelöschte E-Mails landen im Papierkorb, sofern der Aufruf kein endgültiges Löschen verlangt.",
+      "<b>Die Sendefreigabe ist optional und standardmäßig aus.</b> Wenn Sie sie für ein Postfach aktivieren, warten Sendungen Ihrer KI-App aus diesem Postfach auf eine Person, sofern keine in Ihrem Workspace eingerichtete Regel sie von der Freigabe ausnimmt. Eine KI-App oder ein API-Schlüssel kann keine Sendung freigeben und die Freigabe nicht abschalten.",
       "<b>Nur E-Mail.</b> Eine Postfach-Verbindung fordert Zugriff auf E-Mails an, nie auf Ihr ganzes Konto. Kalender, Kontakte und Cloud-Speicher sind eigene Verbindungen, jede optional und einzeln eingerichtet. Innerhalb der E-Mails ist der Zugriff weit, weil die Tools ihn brauchen: lesen, organisieren, löschen und senden. Mit der Google-Anmeldung dürfen wir bei Gmail außerdem Ihre Adressen unter „Senden als“ lesen. Was Ihr Agent mit diesem Zugriff tun darf, begrenzen die Berechtigungen, die Sie jeder KI-App oder jedem API-Schlüssel geben, und Einschränkungen auf bestimmte Postfächer.",
-      "<b>Ratenlimits.</b> Jeder Schlüssel hat ein Ratenlimit. Ein außer Kontrolle geratener oder gekaperter Agent kann also nicht unbemerkt Tausende Aktionen auslösen."
+      "<b>Ratenlimits.</b> Jeder Schlüssel hat ein Ratenlimit. Ein außer Kontrolle geratener oder gekaperter Agent kann also nicht unbemerkt Tausende Aktionen auslösen. Ein Postfach kann höchstens 500 Nachrichten in 24 Stunden senden. Standardmäßig werden weitere Kopien für eine Person angehalten, sobald dieselbe Nachricht innerhalb einer Stunde an mehr als 25 verschiedene Empfänger gegangen ist."
     ],
-    "outro": "Nicht gelöst, aber eingedämmt: Unumkehrbare Aktionen sind abgesichert, und die Berechtigungen von API-Schlüsseln sowie Postfachbeschränkungen können den möglichen Schaden begrenzen."
+    "outro": "Nicht gelöst, aber verringert: E-Mails sind als Daten gekennzeichnet, für Sendungen kann eine Freigabe verlangt werden, und die Berechtigungen von API-Schlüsseln sowie Postfachbeschränkungen begrenzen, was ein gekaperter Agent erreichen kann."
   },
   "credentials": {
     "title": "5. So werden Ihre Zugangsdaten geschützt",
@@ -124,7 +126,7 @@
       },
       {
         "what": "Postfach-Passwörter und Tokens",
-        "when": "Werden sofort gelöscht. Bei Gmail, das per Google-Anmeldung verbunden ist, bitten wir außerdem Google, unseren Zugriff zu beenden."
+        "when": "Werden sofort gelöscht, zusammen mit Ihren Kalender-, Kontakte- und Cloud-Speicher-Verbindungen. Bei Verbindungen per Google-Anmeldung bitten wir außerdem Google, unseren Zugriff zu beenden, sofern keine andere, weiter bestehende Verbindung dieselbe Berechtigung nutzt. Ein Firmenpostfach, das Sie im Workspace einer anderen Person verbunden haben, bleibt bei diesem Workspace."
       },
       {
         "what": "API-Schlüssel und Verbindungen zu KI-Apps",
@@ -191,7 +193,7 @@
       },
       {
         "provider": "Resend",
-        "purpose": "Konto-, Abrechnungs- und Support-E-Mails sowie Marketing-E-Mails, wenn Sie eingewilligt haben (nie Inhalte aus Ihrem Postfach)",
+        "purpose": "Konto-, Abrechnungs- und Support-E-Mails, Freigabeanfragen für angehaltene Sendungen (sie enthalten einen Teil der angehaltenen Nachricht) sowie Marketing-E-Mails, wenn Sie eingewilligt haben",
         "location": "EU (Irland); Resend Inc. ist ein US-Unternehmen"
       },
       {

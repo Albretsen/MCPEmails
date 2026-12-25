@@ -1,5 +1,5 @@
 import { del, get, set } from "idb-keyval";
-import { APP_ORIGIN } from "../config";
+import { APP_ORIGIN, pinMailRegion } from "../config";
 import type {
   AppNotification,
   BackgroundPushConfig,
@@ -248,7 +248,7 @@ export function createWebPlatform(): PlatformAdapter {
         };
       },
       async configureBackground(config: BackgroundPushConfig): Promise<void> {
-        await swStorePut(SW_CONFIG_URL, config);
+        await swStorePut(SW_CONFIG_URL, pinMailRegion(import.meta.env) ? { ...config, pinEU: true } : config);
       },
     },
 

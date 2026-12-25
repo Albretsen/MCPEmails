@@ -6,6 +6,7 @@
 // a message that is only pictures) throws, and the request stays closed.
 import { defaultTreeAdapter as tree, html as spec, parse, type DefaultTreeAdapterTypes } from 'parse5';
 import { neutralizeText } from '@/lib/textSafety';
+import { quotedHtmlStart, splitQuotedText } from '../../../../../supabase/functions/mcp-server/quoted-reply.ts';
 
 type Node = DefaultTreeAdapterTypes.ChildNode;
 const block = new Set(['address', 'article', 'aside', 'blockquote', 'body', 'center', 'dd', 'div', 'dl', 'dt', 'fieldset',
@@ -25,8 +26,8 @@ const maxDepth = 400;
 
 const refuse = (): never => { throw new RangeError('Cannot show this message as text'); };
 const squeeze = (s: string) => neutralizeText(s).replace(/\s+/g, ' ').trim();
-const same = (a: string, b: string) => a.replace(/\s+/g, '') === neutralizeText(b).replace(/\s+/g, '');
 
+/** `plain`: the words alone, with each link's address after its words between two NULs. */
 function render(html: string, imageLabel: string, plain: boolean, nested = false): string {
   if (html.length > maxHtml || /[\u202d\u202e]/.test(html)) refuse();
   const out: string[] = [];
@@ -87,7 +88,8 @@ function render(html: string, imageLabel: string, plain: boolean, nested = false
     for (const child of node.childNodes) walk(child, depth + 1, small);
     if (struck) add('~~');
     const href = attr('href');
-    if (href && !plain && !href.startsWith('#')) {
+    if (href && plain && !href.startsWith('#')) add('\0' + href + '\0');
+    else if (href && !plain && !href.startsWith('#')) {
       const label = out.slice(start).join('').trim();
       if (label !== href && label !== href.replace(/^(?:mailto|tel):/i, '')) add((label ? ' ' : '') + '(' + href + ')');
     }
@@ -99,17 +101,44 @@ function render(html: string, imageLabel: string, plain: boolean, nested = false
   return out.join('').replace(/[ \t]+\n/g, '\n').replace(/\n{3,}/g, '\n\n').trim();
 }
 
+/** A text part marks the quoted original with "> ", its HTML with a line beside it. */
+function unmarked(text: string) {
+  const parts = splitQuotedText(text);
+  return parts ? parts.head + parts.quote.replace(/^>[ \t]?/gm, '') : text;
+}
+
+/** The same words in both. After a link's words the text may also give that link's own address, in any brackets. */
+function same(html: string, text: string) {
+  const said = neutralizeText(text).replace(/\s+/g, '');
+  let at = 0;
+  return render(html, '', true).replace(/\s+/g, '').split('\0').every((part, n) => {
+    if (n % 2 === 0) {
+      const found = said.startsWith(part, at);
+      at += part.length;
+      return found;
+    }
+    const open = /[(<[:]/.test(said.charAt(at)) ? 1 : 0;
+    const address = [part, part.replace(/^(?:mailto|tel):/i, '')].find(form => said.startsWith(form, at + open));
+    if (address) at += open + address.length + (open && /[)>\]]/.test(said.charAt(at + open + address.length)) ? 1 : 0);
+    return true;
+  }) && at === said.length;
+}
+
 // Some recipients read the text part instead of the HTML. Show whatever it
 // says differently, down to the punctuation, since 1.00 is not 100.
 export function reviewText(html: string, text: string, labels: { image: string; textVersion: string }) {
   const shown = render(html, labels.image, false);
-  const plain = (part: string) => render(part, '', true);
   let other = neutralizeText(text).trim();
-  const cut = text.lastIndexOf(separator);
-  const sent = plain(html);
-  if (!other || same(sent, text) || (cut >= 0 && same(sent, text.slice(0, cut) + text.slice(cut + separator.length)))) return shown;
+  const words = unmarked(text);
+  const cut = (splitQuotedText(text)?.head ?? text).lastIndexOf(separator);
+  if (!other || same(html, words) || (cut >= 0 && same(html, words.slice(0, cut) + words.slice(cut + separator.length)))) return shown;
   // Our own signature often has separately written text and HTML versions.
   const sign = html.lastIndexOf(signature);
-  if (cut >= 0 && sign >= 0 && same(plain(html.slice(0, sign)), text.slice(0, cut))) other = text.slice(cut).trim();
-  return [shown, labels.textVersion + '\n' + neutralizeText(other)].join('\n\n');
+  if (cut >= 0 && sign >= 0 && same(html.slice(0, sign), words.slice(0, cut))) {
+    const quote = splitQuotedText(text)?.quote ?? '';
+    const quoteAt = quote ? quotedHtmlStart(html) : -1;
+    const own = quoteAt > sign && same(html.slice(quoteAt), unmarked(quote)) ? text.slice(0, -quote.length) : text;
+    other = neutralizeText(own.slice(cut)).trim();
+  }
+  return [shown, labels.textVersion + '\n' + other].join('\n\n');
 }

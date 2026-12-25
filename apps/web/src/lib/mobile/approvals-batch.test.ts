@@ -99,7 +99,7 @@ const count = (calls: string[], call: string) => calls.filter(c => c === call).l
 test('a batch decides every item once, a few at a time, and wakes the dispatcher once', async () => {
   const { ctx, rows, calls, queued, peak } = setup(Array.from({ length: 30 }, () => ({})), { delay: 1 });
   assert.deepEqual(await outcomes(ctx, approve(30)), Array(30).fill('done'));
-  assert.ok(rows.every(row => row.status === 'approved' && row.decided_by === userId && row.decided_via === 'review_page' && row.decided_at));
+  assert.ok(rows.every(row => row.status === 'approved' && row.decided_by === userId && row.decided_via === 'mobile_app' && row.decided_at));
   assert.equal(new Set(queued).size, 30);
   assert.equal(queued.length, 30);
   assert.equal(count(calls, 'POST dispatch_scheduled_sends'), 1);

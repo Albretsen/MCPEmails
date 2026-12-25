@@ -1,14 +1,7 @@
 // ---------------------------------------------------------------------------
 // Where each server function runs, checked against a written-down decision.
 //
-// WHY THIS EXISTS. The Postgres + Auth project is in Stockholm (eu-north-1). A
-// function in iad1 pays about 124 ms per database round trip, a function in
-// arn1 about 10 ms. Some functions must nevertheless stay in iad1, above all
-// the MCP proxy: the edge function it calls runs in the Supabase region
-// nearest its caller, so moving the proxy would move every IMAP session away
-// from the US mail hosts. Which function runs where is therefore a decision,
-// and this test makes it impossible to add a route without making it.
-//
+// Stockholm is the default and the only approved Node execution region.
 // HOW THE REGION IS SET, and what this test therefore reads:
 //
 //   apps/web/vercel.json  `functions: { "<pattern>": { "regions": [...] } }`
@@ -61,7 +54,7 @@ const APP_DIR = path.join(WEB_ROOT, 'app');
 const VERCEL_JSON = path.join(WEB_ROOT, 'vercel.json');
 
 /** The only regions a function here has a reason to be in. */
-const KNOWN_REGIONS = ['iad1', 'arn1'];
+const KNOWN_REGIONS = ['arn1'];
 
 /** vercel.json schema: `functions` has maxProperties 50. */
 const MAX_FUNCTION_PATTERNS = 50;
@@ -253,8 +246,8 @@ test('vercel.json region config stays inside what this test can model', () => {
   // Pinned here so a new schedule is a reviewed decision, not a drive-by.
   assert.deepEqual(
     Object.keys(config).sort(),
-    ['$schema', 'functions', 'ignoreCommand', 'schedules'],
-    'apps/web/vercel.json may contain only "$schema", "functions", "ignoreCommand" and "schedules"',
+    ['$schema', 'functions', 'ignoreCommand', 'regions', 'schedules'],
+    'apps/web/vercel.json may contain only "$schema", "functions", "ignoreCommand", "regions" and "schedules"',
   );
   assert.deepEqual(config.schedules, {
     'business-watch': { schedule: '*/5 * * * *', path: '/api/internal/business-watch', requestMethod: 'GET', jitter: 1 },
@@ -263,9 +256,7 @@ test('vercel.json region config stays inside what this test can model', () => {
   // Vercel rejects an ignoreCommand over 256 characters, and the deployment
   // then fails before the step runs: every preview AND production deploy.
   assert.ok(config.ignoreCommand.length <= 256, `ignoreCommand is ${config.ignoreCommand.length} characters; Vercel allows 256`);
-  // A top-level `regions` overrides the project's Function Region setting for
-  // every unmatched function, which would make PROJECT_DEFAULT_REGION a lie.
-  assert.equal(config.regions, undefined, 'top-level "regions" is not allowed; pin per function');
+  assert.deepEqual(config.regions, [PROJECT_DEFAULT_REGION]);
   assert.equal(config.functionFailoverRegions, undefined);
   assert.ok(patterns.length <= MAX_FUNCTION_PATTERNS, `vercel.json allows at most ${MAX_FUNCTION_PATTERNS} function patterns`);
 
@@ -381,8 +372,11 @@ test('the pattern matcher behaves like the builder (minimatch) for the syntax in
 test('/api/mcp rewrites to the production edge function unless MCP_EDGE_URL says otherwise', async () => {
   const require = createRequire(import.meta.url);
   const configPath = path.join(WEB_ROOT, 'next.config.js');
-  const load = async (edgeUrl) => {
-    const saved = { CI: process.env.CI, VERCEL: process.env.VERCEL, MCP_EDGE_URL: process.env.MCP_EDGE_URL };
+  const load = async (edgeUrl, env = {}) => {
+    const keys = ['CI', 'VERCEL', 'MCP_EDGE_URL', 'APP_ENV', 'NEXT_PUBLIC_APP_URL', 'NEXT_PUBLIC_SUPABASE_URL', 'MCP_EU_ROUTING'];
+    const saved = Object.fromEntries(keys.map(k => [k, process.env[k]]));
+    for (const k of keys) delete process.env[k];
+    Object.assign(process.env, env);
     process.env.CI = '1';
     delete process.env.VERCEL;
     if (edgeUrl === undefined) delete process.env.MCP_EDGE_URL;
@@ -399,6 +393,16 @@ test('/api/mcp rewrites to the production edge function unless MCP_EDGE_URL says
     }
   };
 
+  const eu = { MCP_EU_ROUTING: '1', NEXT_PUBLIC_APP_URL: 'https://mcpemails.com',
+    NEXT_PUBLIC_SUPABASE_URL: 'https://swvaxorwumispmjaaszb.supabase.co' };
+  const pinned = await load('https://wrong.invalid/web', eu);
+  assert.deepEqual(pinned.rewrites.beforeFiles, [{
+    source: '/api/mcp',
+    missing: [{ type: 'header', key: 'x-region' }, { type: 'query', key: 'forceFunctionRegion' }],
+    destination: eu.NEXT_PUBLIC_SUPABASE_URL + '/functions/v1/mcp-server/web?forceFunctionRegion=eu-central-1',
+  }]);
+  await assert.rejects(load(undefined, { ...eu, APP_ENV: 'staging' }), /MCP_EU_ROUTING/);
+  await assert.rejects(load(undefined, { ...eu, NEXT_PUBLIC_SUPABASE_URL: 'https://wrong.invalid' }), /MCP_EU_ROUTING/);
   const prod = await load(undefined);
   assert.deepEqual(prod.rewrites.beforeFiles, [
     {
@@ -415,4 +419,32 @@ test('/api/mcp rewrites to the production edge function unless MCP_EDGE_URL says
   assert.equal(staging.rewrites.beforeFiles[0].destination, 'https://example.supabase.co/functions/v1/mcp-server/web?forceFunctionRegion=us-east-1');
 
   await assert.rejects(() => load('http://insecure.example/x'), /MCP_EDGE_URL/);
+});
+
+test('private mail requests pin the region and preserve authorization', async (t) => {
+  const { mailEdgeFetch } = await import('./mail-edge.ts');
+  const project = 'https://example.supabase.co';
+  const endpoint = project + '/functions/v1/mcp-server/triage-preview';
+  const fetchMock = t.mock.method(globalThis, 'fetch', () => Promise.resolve(new Response()));
+  const saved = { MCP_EU_ROUTING: process.env.MCP_EU_ROUTING, NEXT_PUBLIC_SUPABASE_URL: process.env.NEXT_PUBLIC_SUPABASE_URL };
+  try {
+    const options = { headers: { Authorization: 'Bearer test' } };
+    delete process.env.MCP_EU_ROUTING;
+    await mailEdgeFetch(endpoint, options);
+    assert.equal(fetchMock.mock.calls[0].arguments[1], options);
+    process.env.MCP_EU_ROUTING = '1';
+    process.env.NEXT_PUBLIC_SUPABASE_URL = project;
+    await mailEdgeFetch(endpoint, options);
+    const sent = fetchMock.mock.calls[1].arguments[1];
+    assert.equal(sent.headers.get('authorization'), 'Bearer test');
+    assert.equal(sent.headers.get('x-region'), 'eu-central-1');
+    assert.equal(sent.redirect, 'error');
+    assert.throws(() => mailEdgeFetch('https://wrong.invalid/functions/v1/mcp-server/test', options));
+    assert.equal(fetchMock.mock.calls.length, 2);
+  } finally {
+    for (const [k, v] of Object.entries(saved)) {
+      if (v === undefined) delete process.env[k];
+      else process.env[k] = v;
+    }
+  }
 });

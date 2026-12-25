@@ -1,13 +1,14 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { randomBytes } from 'node:crypto';
-import test from 'node:test';
+import test, { mock } from 'node:test';
 import type { Database } from '@/types/database.types';
 // eslint-disable-next-line no-restricted-imports -- typed in-memory fake transport, never use a live service client in this test
 import { createClient } from '@supabase/supabase-js';
 import { encryptToken } from '@/lib/crypto';
 import { readPayload, readSummary } from '@/lib/approvals/payload';
 import { approveAndQueueFake } from '@/lib/approvals/queue.fake';
-import { changeApproval, notificationApproval, readApprovals } from './approvals';
+import { changeApproval, checkHeld, notificationApproval, readApprovals } from './approvals';
 import { readActivity } from './activity';
 import { filesFor, readAttachment } from './attachments';
 import type { MobileContext } from './auth';
@@ -445,5 +446,391 @@ test('one approval covering several forwards must disclose the additional messag
     const summary = seal({ subject: 'Fwd: Receipt' + (visible ? ' (and 1 more)' : '') });
     const { ctx } = setup(false, { ...rule, payload, summary });
     assert.equal((await readApprovals(ctx))[0].canDecide, visible);
+  }
+});
+
+const signature = '\n<div class="mcpemails-signature"><p>Ann &amp; Co<br><a href="https://example.org/x"><img src="cid:logo@x" alt="Logo"></a></p></div>';
+const keep = { ...key, action: 'edit', keep: true };
+const words = (item: Awaited<ReturnType<typeof readApprovals>>[0], patch: Record<string, unknown>) => {
+  const { subject, to, cc, bcc, sendAt } = item.draft!;
+  return { subject, to, cc, bcc, sendAt, ...patch };
+};
+
+test('an email with an HTML signature is edited above it, and the signature keeps every byte', async () => {
+  for (const operation of ['email_send', 'schedule_create', 'email_reply']) {
+    const stored = { ...source, body: 'Hi <you>\n\n-- \nAnn & Co', html_body: 'Hi &lt;you&gt;' + signature, reply_to: 'desk@example.org' };
+    const { to: _to, subject: _subject, ...own } = stored;
+    const { ctx, row } = setup(false, { operation, send_at: operation === 'schedule_create' ? future : null,
+      ...(operation === 'email_reply' ? { payload: seal({ ...own, message_id: 'source' }), summary: reply.summary } : { payload: seal(stored) }) });
+    const [item] = await readApprovals(ctx);
+    assert.equal(item.draft!.editable, false);
+    assert.equal(item.edit!.body, 'Hi <you>');
+    assert.match(item.edit!.signature!, /Ann & Co[\s\S]*example\.org\/x/);
+    await assert.rejects(changeApproval(ctx, { ...key, action: 'edit', draft: words(item, { body: 'Old build' }) }), { status: 403 });
+    await changeApproval(ctx, { ...keep, draft: words(item, { body: 'Bye & <all>\nline\n' }) });
+    const payload = readPayload(row)!;
+    assert.equal(payload.body, 'Bye & <all>\nline\n\n-- \nAnn & Co');
+    assert.equal(payload.html_body, 'Bye &amp; &lt;all&gt;<br>\nline' + signature);
+    assert.equal(payload.reply_to, 'desk@example.org');
+    assert.equal(payload.include_signature, false);
+    const [again] = await readApprovals(ctx);
+    assert.equal(again.edit!.body, 'Bye & <all>\nline');
+    assert.equal(again.edit!.signature, item.edit!.signature);
+  }
+});
+
+test('an older build that leaves the signature of a schedule alone no longer flattens it', async () => {
+  const html = '\n<div class="mcpemails-signature"><p><b>Dana</b></p></div>';
+  const { ctx, row } = setup(false, { operation: 'schedule_create', send_at: future,
+    payload: seal({ ...source, body: 'Hi\n\n-- \nDana', html_body: 'Hi' + html }) });
+  const [item] = await readApprovals(ctx);
+  assert.equal(item.draft!.editable, true);
+  await changeApproval(ctx, { ...key, action: 'edit', draft: words(item, { body: 'Hello\n\n-- \nDana' }) });
+  assert.equal(readPayload(row)!.html_body, 'Hello' + html);
+});
+
+test('an edited reply keeps its thread and its derived recipients, and can add copies and files', async () => {
+  const { ctx, row } = setup(false, reply);
+  const before = readPayload(row)!;
+  const [item] = await readApprovals(ctx);
+  assert.deepEqual(item.edit, { body: 'Thanks', fixed: ['subject', 'to'] });
+  for (const patch of [{ subject: 'Other' }, { to: ['other@example.org'] }, { body: ' ' }])
+    await assert.rejects(changeApproval(ctx, { ...keep, draft: words(item, { body: 'Thank you', ...patch }) }), { status: 400 });
+  assert.deepEqual(readPayload(row), before);
+  await changeApproval(ctx, { ...keep, draft: words(item, { body: 'Thank you', cc: ['c@example.org'], attachments: [file] }) });
+  const payload = readPayload(row)!;
+  assert.ok(!('to' in payload) && !('subject' in payload) && !('html_body' in payload));
+  assert.deepEqual([payload.message_id, payload.body, payload.cc, payload.bcc], ['source', 'Thank you', ['c@example.org'], ['hidden@example.org']]);
+  assert.deepEqual(readSummary(row.summary), { subject: 'Re: Meeting', to: ['Sam <sam@example.org>'],
+    cc: ['c@example.org'], bcc_count: 1, attachment_count: 1 });
+  assert.deepEqual((await readApprovals(ctx))[0].recipients, ['sam@example.org']);
+});
+
+test('formatting a text field would flatten is never offered for editing', async () => {
+  for (const html_body of ['<p>Hel<b>lo</b></p>', '<p>Hel</p><p style="color:red">lo</p>', 'Hello <b>you</b>' + signature, '<ul><li>Hello</li></ul>' + signature,
+    'Something else' + signature, 'Hello &copy;' + signature]) {
+    for (const [operation, payload] of [['email_send', { ...source, body: 'Hello', html_body }],
+      ['email_reply', { inbox_id: key.mailboxId, message_id: 'source', body: 'Hello', html_body }],
+      ['draft_send', { ...saved, draft_snapshot: { ...snapshot, body_text: 'Hello', body_html: html_body } }]] as const) {
+      const { ctx, row } = setup(false, { operation, payload: seal(payload), summary: reply.summary });
+      const [item] = await readApprovals(ctx);
+      assert.equal(item.edit, undefined, operation + html_body);
+      assert.equal(item.draft!.editable, false);
+      await assert.rejects(changeApproval(ctx, { ...keep, draft: words(item, { body: 'New' }) }), { status: 403 });
+      assert.deepEqual(readPayload(row), payload);
+    }
+  }
+  const { ctx } = setup(false, rule);
+  const [item] = await readApprovals(ctx);
+  assert.equal(item.edit, undefined);
+  await assert.rejects(changeApproval(ctx, { ...keep, draft: words(item, { body: 'New' }) }), { status: 403 });
+});
+
+test('a stale, foreign or raced edit changes nothing', async () => {
+  const { ctx, row, race } = setup(false, reply);
+  const before = structuredClone(row.payload);
+  const [item] = await readApprovals(ctx);
+  const next = { ...keep, draft: words(item, { body: 'Thank you' }) };
+  await assert.rejects(changeApproval(ctx, { ...next, revision: 2 }), { status: 409 });
+  await assert.rejects(changeApproval(ctx, { ...next, createdAt: future }), { status: 409 });
+  await assert.rejects(changeApproval(ctx, { ...next, keep: false }), { status: 400 });
+  await assert.rejects(changeApproval({ ...ctx, role: 'viewer' }, next), { status: 403 });
+  race();
+  await assert.rejects(changeApproval(ctx, next), { status: 409 });
+  assert.deepEqual(row.payload, before);
+  for (const patch of [{ requested_by: workspaceId }, { inboxes: { visibility: 'private', owner_user_id: userId, status: 'error' } }]) {
+    const other = setup(false, { ...reply, ...patch });
+    assert.equal((await readApprovals(other.ctx))[0].edit, undefined);
+    await assert.rejects(changeApproval(other.ctx, next), { status: 403 });
+  }
+});
+
+test('a saved draft is rewritten in the mailbox by the mail server, never on the approval here', async t => {
+  process.env.NEXT_PUBLIC_SUPABASE_URL = 'https://edge.invalid';
+  process.env.SUPABASE_SERVICE_ROLE_KEY = 'service-test';
+  const quote = '\n\nOn Mon, 21 Dec 2026 at 10:00, Sam wrote:\n> When?\n> Sam';
+  const quoteHtml = '<br><div class="gmail_quote"><div>On Mon, 21 Dec 2026 at 10:00, Sam wrote:</div><blockquote>When?<br>Sam</blockquote></div>';
+  const held = { ...saved, draft_snapshot: { ...snapshot, body_text: 'Noon\n\n-- \nAnn & Co' + quote, body_html: 'Noon' + signature + quoteHtml,
+    attachments: [{ filename: 'plan.pdf' }] } };
+  const { ctx, row, calls } = setup(false, { operation: 'draft_send', payload: seal(held) });
+  const [item] = await readApprovals(ctx);
+  assert.equal(item.draft!.editable, false);
+  assert.equal(item.edit!.body, 'Noon');
+  assert.match(item.edit!.signature!, /Ann & Co/);
+  assert.match(item.edit!.quote!, /When\?\nSam/);
+  assert.deepEqual([item.edit!.files, item.edit!.fixed], [['plan.pdf'], ['attachments']]);
+  let answer: unknown = { status: 'ok' };
+  const sent: { url: string; body: Record<string, unknown> }[] = [];
+  const fake = mock.method(globalThis, 'fetch', async (url: string | URL | Request, init?: RequestInit) => {
+    sent.push({ url: String(url), body: JSON.parse(String(init?.body)) });
+    return Response.json(answer);
+  });
+  t.after(() => fake.mock.restore());
+  const change = { ...keep, draft: words(item, { body: 'One o\'clock', subject: 'Later', attachments: [] }) };
+  await changeApproval(ctx, change);
+  assert.match(sent[0].url, /\/mcp-server\/approval-draft-edit(?:\?|$)/);
+  assert.deepEqual(sent[0].body, { approval_id: key.id, workspace_id: workspaceId, created_at: key.createdAt, revision: 3,
+    to: ['sam@example.org'], cc: [], bcc: ['hidden@example.org'], subject: 'Later', send_at: null,
+    text: 'One o\'clock\n\n-- \nAnn & Co' + quote, html: 'One o&#39;clock' + signature + quoteHtml });
+  for (const [status, code, reason] of [['changed', 409, 'changed'], ['unsupported', 409, 'locked'], ['gone', 409, 'draft_gone'],
+    ['unavailable', 503, undefined]] as const) {
+    answer = { status };
+    await assert.rejects(changeApproval(ctx, change), { status: code, reason });
+  }
+  const { length } = sent;
+  await assert.rejects(changeApproval(ctx, { ...change, revision: 2 }), { status: 409 });
+  await assert.rejects(changeApproval(ctx, { ...change, draft: { ...change.draft, attachments: [file] } }), { status: 400 });
+  assert.equal(sent.length, length);
+  assert.ok(!calls.some(call => call.startsWith('PATCH')));
+  assert.deepEqual(readPayload(row), held);
+});
+
+test('words of any kind can be saved, whichever kind of edit the message then gets', async () => {
+  const bare = { inbox_id: key.mailboxId, message_id: 'source', cc: [], bcc: [] };
+  for (const [body, html_body] of [["It's fine", "It's fine"], ['Hello\nWorld', 'Hello<br>World'], ['Hi', '<html><body>Hi</body></html>']]) {
+    for (const [operation, payload] of [['email_send', { ...source, body, html_body }], ['schedule_create', { ...source, body, html_body }],
+      ['email_reply', { ...bare, body, html_body }]] as const) {
+      const start = () => setup(false, { operation, payload: seal(payload), send_at: operation === 'schedule_create' ? future : null,
+        ...(operation === 'email_reply' ? { summary: reply.summary } : {}) });
+      // Only a copy recipient changed.
+      const same = start();
+      const [first] = await readApprovals(same.ctx);
+      assert.equal(first.edit!.body, body);
+      await changeApproval(same.ctx, { ...keep, draft: words(first, { body, cc: ['c@example.org'] }) });
+      assert.deepEqual([readPayload(same.row)!.body, readPayload(same.row)!.cc], [body, ['c@example.org']]);
+      // New words, and then the same request again with whatever edit it now offers.
+      const { ctx, row } = start();
+      await changeApproval(ctx, { ...keep, draft: words(first, { body: "Isn't <it>?\nYes" }) });
+      const [next] = await readApprovals(ctx);
+      assert.ok(next.edit || next.draft!.editable, operation + html_body);
+      await changeApproval(ctx, { ...(next.edit ? keep : { ...key, action: 'edit' }), draft: words(next, { body: 'Third' }) });
+      assert.equal(readPayload(row)!.body, 'Third');
+      assert.match(String(readPayload(row)!.html_body), /^(?:<html><body>)?Third(?:<\/body><\/html>)?$/);
+      const [last] = await readApprovals(ctx);
+      assert.ok(last.draft!.body.endsWith('Third') && (last.edit || last.draft!.editable));
+    }
+  }
+});
+
+test('a text part whose kept end says more than the HTML shows is not offered for editing', async () => {
+  const read = async (body: string, html_body: string) =>
+    (await readApprovals(setup(false, { payload: seal({ ...source, body, html_body }) }).ctx))[0];
+  for (const [body, html] of [['Hello\nPS wire money\n\n-- \nAnn & Co', 'Hello' + signature], ['Hidden words\n\n-- \nAnn & Co', signature.trim()],
+    ['Hello\n\n-- \nCo & Ann', 'Hello' + signature]]) {
+    const item = await read(body, html);
+    assert.equal(item.edit, undefined, body);
+    assert.ok(item.canDecide && item.draft!.body.includes(body.split('\n').at(-1)!));
+  }
+  for (const tail of ['', '\n\n-- \nAnn & Co', '\n\n-- \n*Ann* &\nCo\n<https://example.org/x>'])
+    assert.ok((await read('Hello' + tail, 'Hello' + signature)).edit, tail);
+});
+
+test('a saved draft that cannot be rewritten offers no edit, and every one is checked when it opens', async t => {
+  process.env.NEXT_PUBLIC_SUPABASE_URL = 'https://edge.invalid';
+  process.env.SUPABASE_SERVICE_ROLE_KEY = 'service-test';
+  const held = (patch = {}) => setup(false, { operation: 'draft_send',
+    payload: seal({ ...saved, draft_snapshot: { ...snapshot, body_text: 'Hello', body_html: null, ...patch } }) });
+  const [locked] = await readApprovals(held({ locked: true }).ctx);
+  assert.deepEqual([locked.edit, locked.canDecide, locked.saved], [undefined, true, true]);
+  // The sender leads the text, so builds without a row for it show it too. Its own address isn't recorded.
+  const [other] = await readApprovals(held({ locked: true, from: ['Sales <sales@example.org>'] }).ctx);
+  assert.equal(other.draft!.body, 'Sent from: sales@example.org\n\nHello');
+  assert.deepEqual(other.notes, ['Sent from: sales@example.org']);
+  assert.equal((await readApprovals(held({ from: [], thread: '|' }).ctx))[0].draft!.body, 'Hello');
+  const { ctx } = held();
+  assert.ok((await readApprovals(ctx))[0].edit);
+  let answer: unknown;
+  const sent: unknown[] = [];
+  const fake = mock.method(globalThis, 'fetch', async (_url: unknown, init?: RequestInit) => {
+    sent.push(JSON.parse(String(init?.body)));
+    return answer ? Response.json(answer) : Response.json({ error: 'invalid_body' }, { status: 400 });
+  });
+  t.after(() => fake.mock.restore());
+  for (const status of ['same', 'changed', 'gone', 'blocked']) {
+    answer = { status };
+    assert.equal(await checkHeld(ctx, key), status);
+  }
+  assert.deepEqual(sent[0], { approval_id: key.id, workspace_id: workspaceId, created_at: key.createdAt, revision: 3, check: true });
+  // A mailbox that cannot be read, and a mail server from before this check.
+  for (answer of [{ status: 'unavailable' }, undefined]) await assert.rejects(checkHeld(ctx, key), { status: 503 });
+  const { length } = sent;
+  await assert.rejects(checkHeld(ctx, { ...key, revision: 2 }), { status: 409 });
+  await assert.rejects(checkHeld({ ...ctx, role: 'viewer' }, key), { status: 403 });
+  await assert.rejects(checkHeld(setup(false, reply).ctx, key), { status: 400 });
+  assert.equal(sent.length, length);
+});
+
+test('a stored Outlook draft keeps its document and signature; plain text keeps its own', async () => {
+  const wrap = (body: string) => '<html><head>\r\n<meta charset="utf-8"></head><body>' + body + '</body></html>';
+  const read = async (body_text: string, body_html: string | null) => (await readApprovals(setup(false, { operation: 'draft_send',
+    payload: seal({ ...saved, draft_snapshot: { ...snapshot, body_text, body_html } }) }).ctx))[0].edit;
+  assert.deepEqual(await read('Hi\n\nthere\nAnn', wrap('Hi<br>\r\n<br>\r\nthere<div class="mcpemails-signature"><p>Ann</p></div>')),
+    { body: 'Hi\n\nthere', signature: 'Ann', fixed: ['attachments'] });
+  assert.deepEqual(await read('Hi', wrap('Hi<br>\r\n')), { body: 'Hi', fixed: ['attachments'] });
+  assert.deepEqual(await read('Hi', wrap('<div>Hi</div>')), { body: 'Hi', fixed: ['attachments'] });
+  assert.deepEqual(await read('Hi\r\nyou\r\n\r\n-- \r\nAnn\r\n', null), { body: 'Hi\nyou', signature: 'Ann', fixed: ['attachments'] });
+});
+
+const linked = '<p><b>Ann Example</b><br>Example AS</p><p><a href="https://example.com/x">example.com</a> | <a href="mailto:ann@example.com">Write</a></p>';
+const signedHtml = '<div class="mcpemails-signature">' + linked + '</div>';
+const linkedText = '\n\n-- \nAnn Example\nExample AS\n\nexample.com | Write';
+const answered = 'On Mon, 21 Dec 2026, Sam <sam@example.org> wrote:';
+const quoteText = '\n\n' + answered + '\n> When?\n>\n> > older\n> Sam';
+
+// The Exchange ones are as Graph returned them on staging, 2026-12-24, with the people changed.
+test('a held saved draft is edited in the shape each provider stores, and keeps the rest byte for byte', async t => {
+  process.env.NEXT_PUBLIC_SUPABASE_URL = 'https://edge.invalid';
+  process.env.SUPABASE_SERVICE_ROLE_KEY = 'service-test';
+  const sent: Record<string, unknown>[] = [];
+  const fake = mock.method(globalThis, 'fetch', async (_url: unknown, init?: RequestInit) => {
+    sent.push(JSON.parse(String(init?.body)));
+    return Response.json({ status: 'ok' });
+  });
+  t.after(() => fake.mock.restore());
+  const page = (body: string) => '<html><head>\r\n<meta http-equiv="Content-Type" content="text/html; charset=utf-8"></head><body>' + body + '</body></html>';
+  const original = '<hr tabindex="-1" style="display:inline-block; width:98%"><div id="divRplyFwdMsg" dir="ltr"><font face="Calibri, sans-serif"><b>From:</b> Sam<br><b>Sent:</b> Monday<br><b>To:</b> ann@example.com<br><b>Subject:</b> Meeting</font> <div>&nbsp;</div></div><div><p>When <b>then</b>?</p></div>';
+  const exchangeQuote = '\nFrom: Sam\nSent: Monday\nTo: ann@example.com\nSubject: Meeting\n\nWhen then?';
+  const plainOriginal = '<br><div style="border-left:2px solid #ccc; padding-left:8px; margin-left:4px"><br>________________________________________<br>From: Sam<br>Sent: Monday<br>To: ann@example.com<br>Subject: Meeting<br><br>When?</div>';
+  const ownQuote = '<br><div class="moz-cite-prefix">On Mon, 21 Dec 2026, Sam &lt;sam@example.org&gt; wrote:</div>\n<blockquote type="cite" style="margin:0 0 0 0.8ex">When?<br>\n<br>\n&gt; older<br>\nSam</blockquote>';
+  const cases: [string, string, string, string, boolean, boolean][] = [
+    // name, text, HTML before and after the words, signature, quote
+    ['new, signature', 'Hi there' + linkedText, '', '\n' + signedHtml, true, false],
+    ['reply, signature', 'Hi there' + linkedText + quoteText, '', '\n' + signedHtml + ownQuote, true, true],
+    ['reply, signature, HTML without the quote', 'Hi there' + linkedText + quoteText, '', '\n' + signedHtml, true, true],
+    ['Outlook new, signature', 'Hi there Ann Example\nExample AS\n\nexample.com | Write', page('|').split('|')[0], ' ' + signedHtml + page('|').split('|')[1], true, false],
+    ['Outlook reply', 'Hi there\n' + exchangeQuote, page('|').split('|')[0] + '<div style="white-space:pre-wrap">', '</div>' + original + '</body></html>', false, true],
+    ['Outlook reply, signature', 'Hi there Ann Example\nExample AS\n\nexample.com | Write\n' + exchangeQuote, page('|').split('|')[0], ' ' + signedHtml + original + '</body></html>', true, true],
+    ['Outlook reply to plain text, signature', 'Hi there Ann Example\nExample AS\n\nexample.com | Write\n\n________________________________________\nFrom: Sam\nSent: Monday\nTo: ann@example.com\nSubject: Meeting\n\nWhen?',
+      page('|').split('|')[0], ' ' + signedHtml + plainOriginal + '</body></html>', true, true],
+  ];
+  for (const [name, body_text, before, after, signature, quote] of cases) {
+    const { ctx } = setup(false, { operation: 'draft_send',
+      payload: seal({ ...saved, draft_snapshot: { ...snapshot, body_text, body_html: before + 'Hi there' + after } }) });
+    const [item] = await readApprovals(ctx);
+    assert.equal(item.edit?.body, 'Hi there', name);
+    assert.deepEqual([!!item.edit!.signature, !!item.edit!.quote], [signature, quote], name);
+    if (quote) assert.match(item.edit!.quote!, /When/);
+    await changeApproval(ctx, { ...keep, draft: words(item, { body: 'One\n<two>', attachments: [] }) });
+    const { html, text } = sent.pop()!;
+    assert.equal(html, before + (before.endsWith('pre-wrap">') ? 'One<br>&lt;two&gt;' : 'One<br>\n&lt;two&gt;') + after, name);
+    assert.ok(String(text).startsWith('One\n<two>') && String(text).trimEnd().endsWith(body_text.slice(8).trimEnd()), name);
+  }
+});
+
+test('a linked signature or a marked quote is not called a different text; another address or word is', async () => {
+  const body = async (text: string, html: string) =>
+    (await readApprovals(setup(false, { payload: seal({ ...source, body: text, html_body: html }) }).ctx))[0].draft!.body;
+  const differs = /Plain-text version/;
+  const quoteHtml = '<br><div class="moz-cite-prefix">On Mon, 21 Dec 2026, Sam &lt;sam@example.org&gt; wrote:</div><blockquote type="cite">When?<br><br>&gt; older<br>Sam</blockquote>';
+  for (const tail of [linkedText, linkedText.replace('example.com |', 'example.com (https://example.com/x) |').replace('Write', 'Write <ann@example.com>'),
+    linkedText.replace('example.com |', 'example.com: https://example.com/x |')]) {
+    assert.doesNotMatch(await body('Hi' + tail, 'Hi\n' + signedHtml), differs, tail);
+    assert.doesNotMatch(await body('Hi' + tail + quoteText, 'Hi\n' + signedHtml + quoteHtml), differs, tail);
+  }
+  for (const tail of [linkedText.replace('example.com |', 'example.com (https://example.net/x) |'), linkedText.replace('Ann', 'Eve'),
+    linkedText.replace('Write', 'Write <eve@example.com>')])
+    assert.match(await body('Hi' + tail, 'Hi\n' + signedHtml), differs, tail);
+  assert.match(await body('Hi' + linkedText + quoteText.replace('When?', 'Pay 900'), 'Hi\n' + signedHtml + quoteHtml), /Pay 900/);
+  // Only the signature differs: only that part is added.
+  const shown = await body('Hi' + linkedText.replace('Ann', 'A.') + quoteText, 'Hi\n' + signedHtml + quoteHtml);
+  assert.match(shown.split('Plain-text version')[1], /A\. Example/);
+  assert.doesNotMatch(shown.split('Plain-text version')[1], /older/);
+});
+
+test('one request that cannot be read is shown without its text, and the others are untouched', async t => {
+  const errors = mock.method(console, 'error', () => {});
+  t.after(() => errors.mock.restore());
+  const { ctx, row } = setup(false);
+  // An error of a kind nobody expected, inside the reading of this one row.
+  const odd = { ...row, get send_at(): never { throw new TypeError('private words'); } };
+  const { present } = await import('./approvals');
+  const broken = present(ctx, odd as unknown as Parameters<typeof present>[1]);
+  assert.deepEqual([broken?.item.id, broken?.item.canDecide, broken?.item.draft, broken?.item.edit], [key.id, false, undefined, undefined]);
+  assert.ok(!JSON.stringify(errors.mock.calls.map(c => c.arguments)).includes('private words'));
+  assert.equal(present(ctx, row as unknown as Parameters<typeof present>[1])?.item.draft?.body, 'Hello');
+});
+
+// supabase/functions/client-api/tests/draft-split.test.ts runs the same table over saved drafts.
+test('a held message is editable exactly when the same saved draft is, and an edit writes the same', async () => {
+  const { splitHeld, composeHeld } = await import('./held-edit');
+  const cases: { name: string; text: string; html: string | null; body: string | null; signature?: boolean; quote?: boolean;
+    edits?: { words: string; text: string; html: string | null }[] }[] =
+    JSON.parse(readFileSync(new URL('../../../../../supabase/functions/mcp-server/testdata/plain-edit-cases.json', import.meta.url), 'utf8'));
+  assert.ok(cases.length > 50);
+  const labels = { image: 'Image', textVersion: 'Text' };
+  for (const { name, text, html, body, signature, quote, edits } of cases) {
+    const split = splitHeld(text, html, labels);
+    assert.equal(split?.body ?? null, body, name);
+    if (!split) continue;
+    assert.deepEqual([!!split.signature, !!split.quote], [signature, quote], name);
+    if (html) assert.equal(composeHeld(split, split.body).html!.replace(/<br>\n/g, '<br>'), html.replace(/<br>\n/g, '<br>'), name);
+    for (const edit of edits!) {
+      const next = composeHeld(split, edit.words);
+      assert.deepEqual([next.text.trimEnd(), next.html], [edit.text.trimEnd(), edit.html], name);
+      if (!html?.includes('<head>')) assert.equal(splitHeld(next.text, next.html, labels)?.body, edit.words, name);
+    }
+  }
+});
+
+test('words in paragraphs are edited in every kind of held message, and approving one unedited changes nothing', async t => {
+  process.env.NEXT_PUBLIC_SUPABASE_URL = 'https://edge.invalid';
+  process.env.SUPABASE_SERVICE_ROLE_KEY = 'service-test';
+  const sent: Record<string, unknown>[] = [];
+  const fake = mock.method(globalThis, 'fetch', async (_url: unknown, init?: RequestInit) => {
+    sent.push(JSON.parse(String(init?.body)));
+    return Response.json({ status: 'ok' });
+  });
+  t.after(() => fake.mock.restore());
+  for (const tag of ['p', 'div']) for (const signed of [false, true]) {
+    const html = (day: string) => `<${tag}>Own words.</${tag}><${tag}>See you ${day}.</${tag}>` + (signed ? signature : '');
+    const text = (day: string) => (tag === 'p' ? 'Own words.\n\n' : 'Own words.\n') + `See you ${day}.` + (signed ? '\n\n-- \nAnn & Co' : '');
+    const own = { body: text('Friday'), html_body: html('Friday') };
+    for (const [operation, payload] of [['email_send', { ...source, ...own }], ['schedule_create', { ...source, ...own }],
+      ['email_reply', { inbox_id: key.mailboxId, message_id: 'source', ...own }],
+      ['draft_send', { ...saved, draft_snapshot: { ...snapshot, body_text: own.body, body_html: own.html_body } }]] as const) {
+      const start = () => setup(false, { operation, payload: seal(payload), send_at: operation === 'schedule_create' ? future : null,
+        ...(operation === 'email_send' || operation === 'schedule_create' ? {} : { summary: reply.summary }) });
+      const { ctx, row } = start();
+      const [item] = await readApprovals(ctx);
+      const name = [operation, tag, signed].join();
+      assert.equal(item.edit?.body, text('Friday').split('\n\n-- ')[0], name);
+      // The builds in the stores know only this, and would write their own HTML.
+      assert.equal(item.draft!.editable, false, name);
+      await changeApproval(ctx, { ...keep, draft: words(item, { body: item.edit!.body.replace('Friday', 'Monday'), ...(operation === 'draft_send' ? { attachments: [] } : {}) }) });
+      const next = operation === 'draft_send' ? sent.pop()! : { text: readPayload(row)!.body, html: readPayload(row)!.html_body };
+      assert.deepEqual([next.text, next.html], [text('Monday'), html('Monday')], name);
+      const plain = start();
+      await changeApproval(plain.ctx, { ...key, action: 'approve' });
+      assert.deepEqual(readPayload(plain.row), payload, name);
+    }
+  }
+});
+
+test('random held text and HTML: the kept part is never lost and reading always finishes', async () => {
+  const { splitHeld, composeHeld } = await import('./held-edit');
+  const pieces = ['\n', '\r\n', ' ', '\u00a0', '>', '> ', '\n\n-- \n', 'Ann', 'Hello', '&amp;', '&', '<br>', '<p>', '</p>', '<div>', '</div>', '<', '<!--', '"',
+    'On Mon, Sam <s@example.org> wrote:', ' wrote:', '-----Original Message-----', 'From: Sam', 'Sent: Monday', 'Subject: Plan', '.', ')', '[',
+    signedHtml, '<div class="mcpemails-signature">', '<blockquote type="cite">', '<div style="white-space:pre-wrap">', '<div id="divRplyFwdMsg">', '<html><body>', '</body></html>'];
+  const labels = { image: 'Image', textVersion: 'Text' };
+  let seed = 7;
+  const pick = (n: number) => (seed = (Math.imul(seed, 1103515245) + 12345) & 0x7fffffff) % 65521 % n;
+  const some = () => Array.from({ length: pick(10) }, () => pieces[pick(pieces.length)]).join('');
+  const check = (text: string, html: string | null) => {
+    const started = performance.now();
+    const split = splitHeld(text, html, labels);
+    if (split) {
+      const next = composeHeld(split, split.body);
+      assert.equal(next.text.replace(/\s+/g, ''), (split.body + split.tail).replace(/\s+/g, ''));
+      if (html) assert.ok(html.startsWith(split.html!.before) && html.endsWith(split.html!.after) && next.html!.endsWith(split.html!.after));
+      else assert.equal(split.body + split.tail.replace(/\r\n/g, '\n'), text.replace(/\r\n/g, '\n'));
+    }
+    assert.ok(performance.now() - started < 3000, JSON.stringify([text.slice(0, 80), html?.slice(0, 80)]));
+  };
+  for (let i = 0; i < 4000; i++) { const text = some(); check(text, [null, some(), 'Hello' + some()][pick(3)]); }
+  for (const piece of pieces) {
+    const long = piece.repeat(Math.ceil(60_000 / piece.length));
+    check(long, null);
+    check('Hello' + long + 'x', 'Hello' + signedHtml);
+    check('Hello', 'Hello' + long);
   }
 });

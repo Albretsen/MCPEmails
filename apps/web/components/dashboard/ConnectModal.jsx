@@ -1786,8 +1786,9 @@ function ConnectAttempt({
     recordProviderSelected('gmail');
     // A whole-document navigation, not a router push: /auth/gmail is a server
     // route handler that answers with a redirect to Google's consent screen,
-    // not a page this app renders.
-    startOAuth('gmail');
+    // not a page this app renders. The data-use notice is right above the
+    // button, so the route does not show it a second time.
+    startOAuth('gmail', { data_use: 'seen' });
   };
 
   // Gmail is absent on purpose: its primary button now opens the credentials
@@ -4037,6 +4038,27 @@ function ConnectAttempt({
                           </p>
                         </div>
                       )}
+
+                      {/* Google's Workspace API policy wants this in the product,
+                          immediately before the consent request: what we access,
+                          what for, and who receives it. A privacy policy alone
+                          does not count, so it stays after verification too. */}
+                      <div role="note" data-testid="cm-gmail-data-use" style={{
+                        fontFamily: 'var(--font-sans)',
+                        fontSize: 12.5,
+                        lineHeight: 1.55,
+                        color: 'var(--fg-2)',
+                      }}>
+                        <div style={{ fontSize: 13, fontWeight: 600, color: 'var(--fg-1)', marginBottom: 4 }}>
+                          {tr('connect.gmailOauthDataTitle')}
+                        </div>
+                        <p style={{ margin: 0 }}>
+                          {tr('connect.gmailOauthDataBody')}{' '}
+                          <a href="/privacy" target="_blank" rel="noopener noreferrer" style={{ color: 'inherit', textDecoration: 'underline' }}>
+                            {tr('connect.gmailOauthDataPrivacy')}
+                          </a>
+                        </p>
+                      </div>
 
                       <Btn variant="secondary" onClick={handleGmailOauth}>
                         {tr('connect.connectWithGoogle')}

@@ -1,3 +1,4 @@
+import { refuseRegion } from "../mcp-server/mail-region.ts";
 /**
  * Outlook Token Refresh — Supabase Edge Function
  *
@@ -394,6 +395,8 @@ function authorised(req: Request): boolean {
 // ─── Edge Function entry point ────────────────────────────────────────────────
 
 Deno.serve(async (req: Request): Promise<Response> => {
+  const refused = refuseRegion(req);
+  if (refused) return refused;
   if (req.method !== 'POST') {
     return new Response(
       JSON.stringify({ error: 'Method not allowed, use POST' }),

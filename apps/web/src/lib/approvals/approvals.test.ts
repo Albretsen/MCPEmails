@@ -525,6 +525,13 @@ test('Reply-To is on the review model (from the draft snapshot or the send argum
   const owner = await loadApprovalForReview(db(draft), ID, USER);
   if (owner === 'not_found') throw new Error('not found');
   assert.deepEqual(owner.reply_to, ['desk@example.com']);
+  // A saved draft from another address than the mailbox names that sender.
+  const from = approval({ operation: 'draft_send', payload: { v: 1, data: encryptToken(JSON.stringify({ draft_id: 'g1', draft_digest: 'f'.repeat(64),
+    draft_snapshot: { v: 1, to: ['a@example.com'], cc: [], bcc: [], reply_to: [], subject: 's', body_text: 'b', body_html: null, attachments: [], from: ['Sales <sales@example.com>'] } })) } });
+  const named = await loadApprovalForReview(db(from), ID, USER);
+  if (named === 'not_found') throw new Error('not found');
+  assert.equal(named.identity.email_address, 'Sales <sales@example.com>');
+  assert.notEqual(owner.identity.email_address, named.identity.email_address);
   const send = approval({ payload: { v: 1, data: encryptToken(JSON.stringify({ to: ['a@example.com'], reply_to: 'other@example.com', body: 'x' })) } });
   const sent = await loadApprovalForReview(db(send), ID, USER);
   if (sent === 'not_found') throw new Error('not found');

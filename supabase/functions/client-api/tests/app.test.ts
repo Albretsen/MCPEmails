@@ -669,6 +669,12 @@ Deno.test("POST /assistant/run: the module gets scoped deps, and its stream is p
   };
   seam.CONSOLIDATED_SPECS["email_delete"] = { actions: { delete_batch: { legacy: "email_delete_batch", scope: "delete:email" } } };
 
+  // The assistant only reaches mailboxes that were listed as not Google's.
+  seam.respond = (call) =>
+    call.tool === "inbox_list"
+      ? ok({ inboxes: [{ inbox_id: INBOX_ID, email_address: "owner@example.test", provider: "imap" }] })
+      : ok({ tool: call.tool, args: call.args });
+
   let captured: AssistantDeps | null = null;
   const { handle, store } = testApp({
     seam,
@@ -742,6 +748,30 @@ Deno.test("POST /assistant/run: the module gets scoped deps, and its stream is p
   assertEquals(store.finalized.length, 1);
   store.allowanceRow = { ...store.allowanceRow!, used: 20, remaining: 0 };
   assertEquals((await deps.reserveAllowance()).ok, false);
+});
+
+Deno.test("POST /assistant/run: an inbox list that fails to load leaves the assistant without any mailbox", async () => {
+  const seam = fakeSeam();
+  seam.TOOL_REGISTRY.push({ name: "folder_list", description: "folders", inputSchema: { type: "object" } });
+  seam.respond = (call) =>
+    call.tool === "inbox_list"
+      ? { result: { content: [{ type: "text", text: "down" }], isError: true }, logStatus: "error", logErrorCode: "db_error" }
+      : ok({});
+  let captured: AssistantDeps | null = null;
+  const { handle } = testApp({
+    seam,
+    assistant: () =>
+      Promise.resolve((_req, deps) => {
+        captured = deps;
+        return Promise.resolve(new Response("ok"));
+      }),
+  });
+  await (await handle(request("/assistant/run", { token, body: { text: "x" } }))).body?.cancel();
+  const deps = captured as unknown as AssistantDeps;
+  for (const args of [{}, { inbox_id: INBOX_ID }, { inbox: "owner@example.test" }]) {
+    assertEquals((await deps.runTool("folder_list", args)).isError, true);
+  }
+  assertEquals(seam.calls.filter((c) => c.tool === "folder_list").length, 0);
 });
 
 Deno.test("POST /assistant/run: a viewer's assistant has read tools only", async () => {

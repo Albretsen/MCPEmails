@@ -1,3 +1,4 @@
+import { safeReturnPath } from '@/lib/auth/safe-path.mjs';
 import { connectorSourceFromAuthorize } from '@/lib/acquisition-context.mjs';
 import '../../styles/theme.css';
 import '../../styles/marketing.css';
@@ -28,13 +29,7 @@ export async function generateMetadata({ searchParams }) {
  */
 export default async function SignupPage({ searchParams }) {
   const params = await searchParams;
-  const redirect = typeof params?.redirect === 'string' ? params.redirect : null;
-  const safeRedirect =
-    redirect?.startsWith('/') &&
-    !redirect.startsWith('//') &&
-    !redirect.startsWith('/\\')
-      ? redirect
-      : null;
+  const safeRedirect = safeReturnPath(params?.redirect);
 
   // The provider a /connect/<slug> page sent this visitor for. Only its shape
   // is checked here; the dashboard validates it against the registry.
