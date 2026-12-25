@@ -116,6 +116,7 @@ export const ROUTE_MAX_DURATIONS = {
   'app/api/inboxes/[id]/connection/route.ts': 90, // same detection + relay retry as inboxes/imap, one half
   'app/api/inboxes/app-password/route.ts': 60,
   'app/api/inboxes/fastmail-app-password/route.ts': 60,
+  'app/api/mobile/drafts/route.ts': 120, // client-api asks a slow mailbox, then answers
   'app/api/mobile/settings/approvals/route.ts': 60, // up to 50 decisions, none started after 15 s
   'app/api/inboxes/imap/route.ts': 90, // relay retry after direct detection (relay-fallback.ts)
   'app/api/internal/activation-help/dispatch/route.ts': 60,
@@ -335,12 +336,14 @@ export const ROUTES = [
   ['app/api/mobile/consent/route.ts', 'arn1', '~', 'Pair managed staging browser for explicit OAuth consent'],
   ['app/api/mobile/devices/route.ts', 'arn1', '~', 'EU staging only, mobile device registration'],
   ['app/api/mobile/diagnostics/route.ts', 'arn1', '~', '-'],
+  ['app/api/mobile/drafts/route.ts', 'arn1', '~', 'client-api edge function, the drafts of a mailbox'],
   ['app/api/mobile/events/route.ts', 'arn1', '~', 'approval version checks during the stream'],
   ['app/api/mobile/handoff/challenge/[challenge]/route.ts', 'arn1', '~', 'Verify staging Safari browser challenge'],
   ['app/api/mobile/handoff/route.ts', 'arn1', '~', 'Verify browser and mobile workspace on staging'],
   ['app/api/mobile/inbox/route.ts', 'arn1', '~', 'Discover and connect a mailbox in native setup'],
   ['app/api/mobile/allow/route.ts', 'arn1', '~', 'No-approval rules from the phone'],
   ['app/api/mobile/original/route.ts', 'arn1', '~', 'mcp-server edge function, the original of a held forward'],
+  ['app/api/mobile/held/route.ts', 'arn1', '~', 'mcp-server edge function, compares a held draft with the mailbox'],
   ['app/api/mobile/mailbox/route.ts', 'arn1', '~', 'Check a mailbox and manage preferences'],
   ['app/api/mobile/metrics/route.ts', 'arn1', '~', 'Optional aggregate onboarding counters'],
   ['app/api/mobile/settings/approval/route.ts', 'arn1', '~', 'dispatch for eligible immediate sends'],

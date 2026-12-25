@@ -54,6 +54,7 @@
 // ---------------------------------------------------------------------------
 
 import { AsyncLocalStorage } from "node:async_hooks";
+import type { DraftReadForSnapshot } from "./draft-send-snapshot.ts";
 
 /** The connection parameters `ImapClient.connect` receives. */
 export interface FirstPartyImapConfig {
@@ -89,10 +90,28 @@ export interface FirstPartyContext {
   listPreviewBytes?: number;
   /** Rows carry the RFC 5322 threading headers (see the header comment). */
   threadHeaders?: boolean;
+  /**
+   * `draft_send` for a person who has the draft on screen (the phone app): the
+   * digest of the version they were shown (draft-send-snapshot.ts). The send
+   * is refused unless the stored draft still has it.
+   */
+  expectedDraftDigest?: string;
+  /** Given the draft that was read for that check, once it matched. Must not throw. */
+  onExpectedDraft?: (draft: DraftReadForSnapshot) => void;
 }
 
 /** Opened by client-api around each executor call; absent for MCP traffic. */
 export const firstPartyContext = new AsyncLocalStorage<FirstPartyContext>();
+
+/** The version a person pressed Send on, or undefined when nobody named one. */
+export function expectedDraftDigest(): string | undefined {
+  return firstPartyContext.getStore()?.expectedDraftDigest;
+}
+
+/** Shows the draft that is about to be sent to the caller that named its version. */
+export function expectedDraftRead(draft: DraftReadForSnapshot): void {
+  firstPartyContext.getStore()?.onExpectedDraft?.(draft);
+}
 
 /** True only inside a client-api call that asked for `is_flagged`. */
 export function wantsFlagged(): boolean {

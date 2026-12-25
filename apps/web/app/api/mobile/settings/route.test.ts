@@ -90,8 +90,9 @@ function backend(t: { mock: typeof import('node:test').mock }, opts: {
     if (opts.worker && name === userId)
       return Response.json({ id:userId, email:who, email_confirmed_at:'2026-01-01', app_metadata:{fixture} });
     if (name === 'visible_inbox_ids') {
-      assert.deepEqual(JSON.parse(String(init?.body)), { p_user_id: userId, p_workspace_id: workspace });
-      return Response.json([mailboxId]);
+      const asked = JSON.parse(String(init?.body));
+      assert.equal(asked.p_user_id, userId);
+      return Response.json(asked.p_workspace_id === workspace ? [mailboxId] : []);
     }
     const single = h.get('accept')?.includes('object');
     if (init?.method === 'PATCH' || init?.method === 'POST') {
@@ -152,7 +153,8 @@ function backend(t: { mock: typeof import('node:test').mock }, opts: {
     }
     opts.reads?.push(u);
     const tables: Record<string, unknown[]> = {
-      workspace_members: [{ workspace_id: workspace, user_id: userId, role: opts.role ?? 'owner' }],
+      workspace_members: [undefined, 'eq.' + workspace].includes(u.searchParams.get('workspace_id') ?? undefined) || !u.searchParams.has('user_id')
+        ? [{ workspace_id: workspace, user_id: userId, role: opts.role ?? 'owner' }] : [],
       users: [{ email: who }], workspaces: [{ id: workspace, owner_id: userId, chat_send_confirm_enabled: false }],
       inboxes: opts.isolated === false && u.searchParams.has('imap_password') ? [] : [box],
       push_preferences: [], scheduled_sends: opts.scheduled &&
@@ -183,7 +185,7 @@ function backend(t: { mock: typeof import('node:test').mock }, opts: {
     }
     const rows = tables[name ?? ''];
     assert.ok(rows, 'unexpected table');
-    const json = single ? rows[0] : rows;
+    const json = single ? rows[0] ?? null : rows;
     return new Response(init?.method === 'HEAD' ? null : JSON.stringify(json), {
       headers: { 'Content-Range': '0-0/' + rows.length, 'Content-Type': 'application/json' },
     });
@@ -251,7 +253,8 @@ test('notification review reads only the exact authorized draft and mailbox with
   assert.equal(query.get('inboxes.parked_at'), 'is.null');
   assert.equal(query.get('inboxes.deleted_at'), 'is.null');
   assert.deepEqual(writes, []);
-  const full = await (await GET(request())).json();
+  const { workspaces, ...full } = await (await GET(request())).json();
+  assert.deepEqual(workspaces, [{ id: workspace }]);
   assert.deepEqual(data, { ...full, activity: [] });
 });
 

@@ -123,7 +123,11 @@ interface Tag {
   attrs: string;
 }
 
-/** The tag that opens at `at` (a "<"), or null when "<" is just a character. */
+/**
+ * The tag that opens at `at` (a "<"), or null when "<" is just a character. One
+ * that never closes takes the rest of the HTML with it, as in a browser, so a
+ * run of them is read once and not from each.
+ */
 function readTag(html: string, at: number): Tag | null {
   const m = /^<(\/?)([a-zA-Z][a-zA-Z0-9:-]*)/.exec(html.slice(at, at + 64));
   if (!m) return null;
@@ -135,18 +139,23 @@ function readTag(html: string, at: number): Tag | null {
       if (c === quote) quote = null;
     } else if (c === '"' || c === "'") {
       quote = c;
-    } else if (c === ">") {
-      const attrs = html.slice(at + m[0].length, i);
-      return {
-        name: m[2].toLowerCase(),
-        closing: m[1] === "/",
-        selfClosing: attrs.trimEnd().endsWith("/"),
-        end: i + 1,
-        attrs,
-      };
-    }
+    } else if (c === ">") break;
   }
-  return null;
+  const attrs = html.slice(at + m[0].length, i);
+  return {
+    name: m[2].toLowerCase(),
+    closing: m[1] === "/",
+    selfClosing: attrs.trimEnd().endsWith("/"),
+    end: Math.min(i + 1, html.length),
+    attrs,
+  };
+}
+
+/** Where the raw text of a `<name>` element read up to `from` ends, or -1. */
+function closeOf(html: string, name: string, from: number): number {
+  const close = new RegExp(`</${name}`, "gi");
+  close.lastIndex = from;
+  return close.exec(html)?.index ?? -1;
 }
 
 function decodeEntity(html: string, at: number): { text: string; end: number } | null {
@@ -231,7 +240,7 @@ function textRuns(html: string): TextRun[] {
         }
         i = tag.end;
         if (!tag.closing && !tag.selfClosing && RAW_TEXT_ELEMENTS.has(tag.name)) {
-          const close = html.toLowerCase().indexOf(`</${tag.name}`, i);
+          const close = closeOf(html, tag.name, i);
           i = close === -1 ? html.length : close;
         }
         continue;
@@ -713,7 +722,7 @@ function prependLines(html: string, added: string[]): string | null {
     } else {
       open.push({ name: tag.name, start: i });
       if (!tag.selfClosing && RAW_TEXT_ELEMENTS.has(tag.name)) {
-        const close = html.toLowerCase().indexOf(`</${tag.name}`, tag.end);
+        const close = closeOf(html, tag.name, tag.end);
         if (close === -1) return null;
         i = close;
         continue;
@@ -748,7 +757,8 @@ function withoutSignatureBlock(html: string): string {
   const tag = /<(\/?)div\b[^>]*>/gi;
   tag.lastIndex = at + SIGNATURE_OPEN.length;
   let depth = 1;
-  for (let m = tag.exec(html); m !== null; m = tag.exec(html)) {
+  const closed = html.slice(0, html.lastIndexOf(">") + 1);
+  for (let m = tag.exec(closed); m !== null; m = tag.exec(closed)) {
     depth += m[1] ? -1 : 1;
     if (depth === 0) return html.slice(0, at) + html.slice(m.index + m[0].length);
   }
@@ -771,10 +781,10 @@ export function htmlHasFormatting(html: string | null | undefined): boolean {
     if (!tag) continue;
     if (!tag.closing && FORMATTING_ELEMENTS.has(tag.name)) return true;
     if (!tag.closing && RAW_TEXT_ELEMENTS.has(tag.name) && !tag.selfClosing) {
-      const close = body.toLowerCase().indexOf(`</${tag.name}`, tag.end);
+      const close = closeOf(body, tag.name, tag.end);
       if (close === -1) break;
       i = close;
-    }
+    } else i = tag.end - 1;
   }
   return false;
 }
@@ -876,7 +886,7 @@ function htmlAsText(html: string): string {
       if (tag) {
         i = tag.end;
         if (!tag.closing && !tag.selfClosing && RAW_TEXT_ELEMENTS.has(tag.name)) {
-          const close = html.toLowerCase().indexOf(`</${tag.name}`, i);
+          const close = closeOf(html, tag.name, i);
           i = close === -1 ? html.length : close;
           continue;
         }
@@ -997,7 +1007,7 @@ export function hasMarkdownSyntax(text: string): boolean {
   return /\*\*[^*\n]*\S\*\*|__[^_\n]*\S__/.test(text) ||
     /(?:^|[\s(])[*_][^\s*_][^*_\n]*[*_](?=$|[\s).,;:!?])/m.test(text) ||
     /^ {0,3}#{1,6}[ \t]+\S/m.test(text) ||
-    /\[[^\]\n]+\]\([^)\s]+\)/.test(text) ||
+    /\[[^\[\]\n]+\]\([^)\s]+\)/.test(text) ||
     /`[^`\n]+`/.test(text) ||
     /^[ \t]*[-*+][ \t]+\S/m.test(text);
 }
@@ -1053,7 +1063,10 @@ function withoutLinkAddresses(
 ): { text: string; found: string[] } {
   if (links.length === 0) return { text, found: [] };
   const cuts: Array<{ from: number; to: number; href: string }> = [];
-  for (const { label, href } of links) {
+  // Many links can share their words ("View"): each place is looked at once.
+  const byLabel = new Map<string, Set<string>>();
+  for (const { label, href } of links) byLabel.set(label, (byLabel.get(label) ?? new Set()).add(bareAddress(href)));
+  for (const [label, hrefs] of byLabel) {
     for (let at = text.indexOf(label); at !== -1; at = text.indexOf(label, at + 1)) {
       const from = at + label.length;
       LINK_ADDRESS_AFTER.lastIndex = from;
@@ -1061,17 +1074,19 @@ function withoutLinkAddresses(
       if (!m) continue;
       const written = m[1] ?? m[2] ?? m[3] ?? m[4] ?? "";
       if (!/^(?:https?:\/\/|mailto:|www\.)/i.test(written)) continue;
-      if (bareAddress(written) !== bareAddress(href)) continue;
-      if (cuts.some((c) => c.from < from + m[0].length && from < c.to)) continue;
-      cuts.push({ from, to: from + m[0].length, href: bareAddress(href) });
+      const href = bareAddress(written);
+      if (hrefs.has(href)) cuts.push({ from, to: from + m[0].length, href });
     }
   }
   cuts.sort((a, b) => a.from - b.from);
   let out = "";
   let last = 0;
+  const found: string[] = [];
   for (const c of cuts) {
+    if (c.from < last) continue;
     out += text.slice(last, c.from);
     last = c.to;
+    found.push(c.href);
   }
-  return { text: out + text.slice(last), found: cuts.map((c) => c.href) };
+  return { text: out + text.slice(last), found };
 }

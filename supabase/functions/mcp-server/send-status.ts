@@ -115,6 +115,8 @@ export interface SendStatusAnswer {
   approval_id: string | null;
   scheduled_send_id: string | null;
   error_code: string | null;
+  /** The held request this one replaced. Only when a person put it back up for approval. */
+  renewed_from_approval_id?: string;
   message: string;
 }
 
@@ -214,6 +216,18 @@ export function resolveSendStatus(
   }
 
   return { ...common, status: "sent", sent: true, safe_to_send_again: false, sent_at: row.created_at, message: sentMessage(row.created_at, row.message_id) };
+}
+
+/**
+ * A held send that expired (or, for a rule's forward, failed unsent) and that a
+ * person put back up for approval: `answer` is about the new request, and says so.
+ */
+export function renewedAnswer(answer: SendStatusAnswer, originalApprovalId: string): SendStatusAnswer {
+  return {
+    ...answer,
+    renewed_from_approval_id: originalApprovalId,
+    message: `A person put this email back up for approval as a new request (approval_id ${answer.approval_id}). ${answer.message}`,
+  };
 }
 
 /**

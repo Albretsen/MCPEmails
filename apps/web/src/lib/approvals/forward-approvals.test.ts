@@ -184,6 +184,7 @@ test('decider: expired names nobody; a person is a person; a future automatic de
   assert.equal(approvalDecider({ status: 'cancelled' }), 'none');
   assert.equal(approvalDecider({ status: 'approved', decided_by: 'u', decided_via: 'dashboard' }), 'person');
   assert.equal(approvalDecider({ status: 'rejected', decided_via: 'mcp_app' }), 'person');
+  assert.equal(approvalDecider({ status: 'rejected', decided_via: 'mobile_app' }), 'person');
   assert.equal(approvalDecider({ status: 'approved', decided_via: 'auto_rule' }), 'automatic');
 });
 
