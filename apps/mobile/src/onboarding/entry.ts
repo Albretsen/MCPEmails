@@ -1,6 +1,5 @@
 import { isHosted } from '../auth/deployment.ts';
 import { previewScenario, type HeldSample, type Scenario } from '../attention/model.ts';
-import { initialSetup } from './model.ts';
 import type { Guide } from './progress.ts';
 
 export const draftScenarios = ['drafts', 'clear', 'loading', 'error'] as const;
@@ -70,10 +69,6 @@ export function createEntryStore(storage: {
       return writing;
     },
   };
-}
-
-export function newMailboxDemo() {
-  return initialSetup();
 }
 
 // Existing accounts, including first mobile sign-ins, always land on Attention.

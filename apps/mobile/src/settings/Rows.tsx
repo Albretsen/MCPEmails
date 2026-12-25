@@ -1,10 +1,11 @@
 import { SymbolView, type SymbolViewProps } from '../ui/Symbol';
 import { Children, Fragment, type ReactNode } from 'react';
-import { Platform, RefreshControl, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { Platform, RefreshControl, ScrollView, StyleSheet, Text, type TextStyle, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { feedback, panel, useAttention } from '../attention/theme';
 import { Touch, space } from '../ui/Touch';
 import { ErrorText } from '../ui/Air';
+import { Chevron, rowStyles } from '../ui/JoinedCard';
 import { Waiting } from '../ui/Waiting';
 
 type Symbol = SymbolViewProps['name'];
@@ -13,6 +14,10 @@ export function Mark({ name, tone = 'blue' }: { name: Symbol; tone?: 'blue' | 'g
   const air = useAttention();
   return <View style={s.mark}><SymbolView name={name} size={24} tintColor={air[tone]} /></View>;
 }
+
+export const unlinked = { ios: 'link', android: 'link_off' } as const;
+/** A mailbox that is disconnected. */
+export const Unlinked = () => <Mark name={unlinked} tone="amber" />;
 
 /** `waiting`: the connection dropped while the page is open. */
 export function Page({ children, refresh, refreshing = false, id, waiting }: {
@@ -37,13 +42,28 @@ export function RowError({ message }: { message: string }) {
   return <View style={{ paddingHorizontal: space[16], paddingVertical: space[12] }}><ErrorText field message={message} /></View>;
 }
 
+/** The title of a pushed page, when it is in the page itself. */
+export function PageTitle({ title, selectable, style }: { title: string; selectable?: boolean; style?: TextStyle }) {
+  const air = useAttention();
+  return <Text accessibilityRole="header" selectable={selectable} maxFontSizeMultiplier={1.6} style={[s.title, { color: air.ink }, style]}>{title}</Text>;
+}
+
+/** `apart`: in a list, where nothing else keeps it away from what is above. A page has its own gap. */
+export function SectionHeading({ title, action, apart }: { title: string; action?: ReactNode; apart?: boolean }) {
+  const air = useAttention();
+  return <View style={[s.heading, apart && { marginTop: space[24] }]}>
+    <Text accessibilityRole="header" style={[s.label, { color: air.body }]}>{title}</Text>
+    {action}
+  </View>;
+}
+
+/** The 44 points of a button in a heading. They reach into the room above and below, so the heading sits like one without a button. */
+export const headingAction = { minHeight: 44, justifyContent: 'center', marginVertical: -12 } as const;
+
 export function Section({ children, label, note, action }: { action?: ReactNode; children: ReactNode; label?: string; note?: string }) {
   const air = useAttention();
-  return <View style={{ gap: space[8] }}>
-    {label && <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-      <Text accessibilityRole="header" style={[s.label, { color: air.body, flexShrink: 1 }]}>{label}</Text>
-      {action}
-    </View>}
+  return <View>
+    {label && <SectionHeading title={label} action={action} />}
     <View style={[panel, { backgroundColor: air.paper }]}>
       {Children.toArray(children).map((node, i) => (
         <Fragment key={i}>
@@ -60,20 +80,22 @@ type RowProps = {
   // lines keeps room for that many lines of detail. clip shows only the first.
   title: string; detail?: string; lines?: number; clip?: boolean; id?: string; icon?: ReactNode; end?: ReactNode;
   onLongPress?: () => void; onPress?: () => void; selected?: boolean; disabled?: boolean; tone?: 'ink' | 'blue' | 'error';
+  /** The title is the subject of an email. */
+  mail?: boolean;
 };
 
-export function Row({ title, detail, lines, clip, icon, onPress, onLongPress, selected, end, id, disabled, tone = 'ink' }: RowProps) {
+export function Row({ title, detail, lines, clip, icon, onPress, onLongPress, selected, end, id, disabled, mail, tone = 'ink' }: RowProps) {
   const air = useAttention();
   const { fontScale } = useWindowDimensions();
   const content = <>
     {icon}
-    <View style={s.text}>
-      <Text style={[s.title, { color: disabled ? air.muted : air[tone] }]}>{title}</Text>
+    <View style={rowStyles.copy}>
+      <Text style={[mail ? rowStyles.subject : rowStyles.name, { color: disabled ? air.muted : air[tone] }]}>{title}</Text>
       {detail && <Text numberOfLines={clip ? 1 : undefined}
-        style={[s.detail, { color: air.muted }, lines ? { minHeight: Math.ceil(lines * s.detail.lineHeight * fontScale) + 1 } : undefined]}>{detail}</Text>}
+        style={[rowStyles.detail, { color: air.muted }, lines ? { minHeight: Math.ceil(lines * rowStyles.detail.lineHeight * fontScale) + 1 } : undefined]}>{detail}</Text>}
     </View>
     {end ?? (selected ? <SymbolView name={{ ios: 'checkmark', android: 'check' }} size={19} tintColor={air.blue} />
-      : onPress && selected === undefined ? <SymbolView name={{ ios: 'chevron.right', android: 'chevron_right' }} size={15} tintColor={air.muted} />
+      : onPress && selected === undefined ? <Chevron />
         : null)}
   </>;
   return onPress ? (
@@ -87,18 +109,19 @@ export function Finish({ id, label, action, danger }: { id: string; label: strin
   const air = useAttention();
   return <Touch testID={id} accessibilityRole="button" onPress={action}
     style={[panel, s.row, { justifyContent: 'center', backgroundColor: air.paper }]}>
-    <Text style={[s.title, { color: danger ? air.error : air.blue }]}>{label}</Text>
+    <Text style={[rowStyles.name, { color: danger ? air.error : air.blue }]}>{label}</Text>
   </Touch>;
 }
 
 const s = StyleSheet.create({
   page: { flexGrow: 1, width: '100%', maxWidth: 600, alignSelf: 'center', paddingTop: space[20], gap: space[24] },
   mark: { width: 28, height: 28, alignItems: 'center', justifyContent: 'center' },
-  label: { fontSize: 15, fontWeight: '600', marginHorizontal: space[4] },
-  note: { fontSize: 14, lineHeight: 20, marginHorizontal: space[4] },
+  title: { fontSize: 28, fontWeight: '700', letterSpacing: -.8 },
+  // At the largest text a button goes below the title.
+  heading: { flexDirection: 'row', flexWrap: 'wrap', columnGap: space[16], rowGap: space[8], alignItems: 'center', justifyContent: 'space-between',
+    marginHorizontal: space[4], marginBottom: space[8] },
+  label: { fontSize: 15, lineHeight: 20, fontWeight: '600', flexShrink: 1 },
+  note: { fontSize: 14, lineHeight: 20, marginHorizontal: space[4], marginTop: space[8] },
   divider: { height: StyleSheet.hairlineWidth, marginLeft: space[16] },
-  row: { flexDirection: 'row', alignItems: 'center', gap: space[12], paddingVertical: 14, paddingHorizontal: space[16], minHeight: 54 },
-  text: { flex: 1, gap: 3 },
-  title: { fontSize: 17, fontWeight: '500', letterSpacing: -.25 },
-  detail: { fontSize: 15, lineHeight: 20 },
+  row: { ...rowStyles.row, minHeight: 54 },
 });

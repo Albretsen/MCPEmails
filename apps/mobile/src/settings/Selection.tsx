@@ -1,18 +1,22 @@
 import { useIsFocused } from '@react-navigation/native';
 import { SymbolView } from '../ui/Symbol';
 import { type ComponentRef, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { AccessibilityInfo, AppState, BackHandler, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { AccessibilityInfo, AppState, BackHandler, Platform, type ScrollView, StyleSheet, Text, View } from 'react-native';
 import { Modal } from '../ui/Modal';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { initialWindowMetrics, SafeAreaProvider } from 'react-native-safe-area-context';
 import { validateDraft } from '../approval/fixture';
 import { formatSchedule } from '../approval/scheduleUtils';
 import { useVerification } from '../approval/useVerification';
-import { feedback, useAttention } from '../attention/theme';
+import { feedback, success, useAttention } from '../attention/theme';
 import { t } from '../i18n/index';
-import { ErrorText } from '../ui/Air';
+import { Action, ErrorText } from '../ui/Air';
+import { Question, type Choice } from '../ui/Question';
+import { SelectionBar as Bar, TextLink } from '../ui/Selection';
 import { Touch } from '../ui/Touch';
+import { Waiting } from '../ui/Waiting';
 import { reviewDraft } from './approval';
 import { approvable, batchChange, eligible, leftOut, leftOutText, remaining, selectionKey, summary as resultSummary, type DecideAll, type Decision } from './batch';
+import { headingAction } from './Rows';
 import type { AppData, AttentionItem } from './contract';
 
 export type BatchProps = { decide: DecideAll; verifyDecisions: boolean; blocked: boolean };
@@ -22,11 +26,10 @@ export function useSelection(data: AppData, stale: boolean) {
   const [keys, select] = useState<string[]>();
   const [notice, report] = useState<{ message: string; persistent: boolean; left?: ReturnType<typeof leftOut> }>();
   const dismiss = useCallback(() => report(undefined), []);
-  const air = useAttention();
   const [pending, freeze] = useState<AttentionItem[]>();
   const available = eligible(data);
   const selected = pending ?? available.filter(item => keys?.includes(selectionKey(item)));
-  const active = !!keys && focused && (!!pending || (!stale && !!available.length));
+  const active = !!keys && focused && (!!pending || !!available.length);
   // Edited or decided somewhere else since it was selected.
   const gone = keys && !pending && !stale ? leftOut(keys, data) : [];
   const reset = () => { freeze(undefined); select(undefined); };
@@ -55,24 +58,23 @@ export function useSelection(data: AppData, stale: boolean) {
     select(previous => previous?.includes(key) ? previous.filter(k => k !== key) : [...(previous ?? []), key]);
   }
   const all = selected.length === available.length;
-  const control = available.length > 0 && <Touch accessibilityRole="button" testID="batch-select"
-    style={s.link} onPress={() => {
+  const control = available.length > 0 && <TextLink id="batch-select" style={headingAction}
+    label={!active ? t('Select') : all ? t('Clear all') : t('Select all')} onPress={() => {
       feedback();
       dismiss();
       select(active && !all ? available.map(selectionKey) : []);
-    }}>
-    <Text style={[s.linkText, { color: air.blue }]}>{!active ? t('Select') : all ? t('Clear all') : t('Select all')}</Text>
-  </Touch>;
+    }} />;
   return { active, freeze, control, selected, toggle, available, reset, keep, notice, dismiss, report };
 }
 
 type Selection = ReturnType<typeof useSelection>;
 
-export function SelectionBar({ data, selection, decide, verifyDecisions, blocked }: BatchProps & {
+export function SelectionBar({ data, selection, decide, verifyDecisions, blocked, waiting }: BatchProps & {
   data: AppData; selection: Selection;
+  /** The connection dropped. What is selected stays, and can be decided once it is back. */
+  waiting: boolean;
 }) {
   const air = useAttention();
-  const inset = useSafeAreaInsets();
   const [action, setAction] = useState<Decision>();
   const { selected, toggle, reset, dismiss, report, notice } = selection;
   // An approval leaves out what has to be opened first. A denial takes everything.
@@ -119,6 +121,7 @@ export function SelectionBar({ data, selection, decide, verifyDecisions, blocked
         selection.freeze(undefined);
         return false;
       }
+      if (action === 'approve' && [...settled.outcomes.values()].every(outcome => outcome === 'done')) success();
       report({ message: resultSummary(action, settled.outcomes),
         persistent: [...settled.outcomes.values()].some(outcome => outcome !== 'done') });
       setAction(undefined);
@@ -127,102 +130,68 @@ export function SelectionBar({ data, selection, decide, verifyDecisions, blocked
     }, verifyDecisions);
   };
   const disabled = blocked || count === 0 || busy;
-  const button = (title: string, id: string, danger: boolean, onPress: () => void, muted = false) =>
-    <Touch testID={id} accessibilityRole="button" accessibilityState={{ busy }} disabled={disabled || muted} onPress={() => { feedback(); onPress(); }}
-      style={[s.button, { flexGrow: id === 'batch-confirm' ? 0 : 1, backgroundColor: danger ? id === 'batch-confirm' ? '#ba2438' : air.errorWash : '#2141dc',
-        opacity: disabled || muted ? .5 : 1 }]}>
-      <Text numberOfLines={1} adjustsFontSizeToFit style={[s.buttonText, { color: danger && id !== 'batch-confirm' ? air.error : '#fff' }]}>{title}</Text>
-    </Touch>;
-  return <View style={{ backgroundColor: air.paper, borderTopWidth: StyleSheet.hairlineWidth, borderColor: air.line,
-    paddingBottom: Math.max(inset.bottom, 12), paddingHorizontal: Math.max(inset.left, inset.right, 20) }}>
-    <View style={s.width}>
-      {!!notice && <Text testID="batch-result" accessibilityLiveRegion="polite" style={[s.detail, { color: air.ink, paddingTop: 12 }]}>
+  const close = () => { if (!busy) setAction(undefined); };
+  const choose = (next: Decision) => { feedback(); setAction(next); };
+  const buttons: Choice[] = count ? [
+    { id: 'batch-confirm', label: busy ? working : label + ' (' + count + ')', kind: deny ? 'destructive' : 'main',
+      busy, disabled: disabled || !!problem, press: () => { feedback(); confirm(); } },
+    { id: 'batch-close', label: t('Cancel'), kind: 'quiet', disabled: busy, press: close },
+  ] : [{ id: 'batch-done', label: t('Close'), kind: 'quiet', press: () => setAction(undefined) }];
+  return <>
+    <Bar id="batch-cancel" count={selected.length} cancel={() => { dismiss(); reset(); }}
+      above={!!notice && <Text testID="batch-result" accessibilityLiveRegion="polite" style={[s.detail, { color: air.ink, paddingTop: 8 }]}>
         {notice.message}
-      </Text>}
-      <View style={s.bar}>
-        <Text accessibilityLiveRegion="polite" style={[s.linkText, { color: air.ink }]}>{t('{count} selected', { count: selected.length })}</Text>
-        <Touch testID="batch-cancel" accessibilityRole="button" style={s.link} onPress={() => { dismiss(); reset(); }}>
-          <Text style={[s.linkText, { color: air.blue }]}>{t('Cancel')}</Text>
-        </Touch>
-      </View>
+      </Text>}>
       <View style={{ flexDirection: 'row', gap: 12 }}>
-        <View style={s.flex}>{button(t('Deny'), 'batch-deny', true, () => setAction('reject'))}</View>
-        <View style={s.flex}>{button(t('Approve'), 'batch-approve', false, () => setAction('approve'), !approving.length)}</View>
+        <View style={s.flex}><Action fit kind="softDanger" label={t('Deny')} testID="batch-deny" disabled={disabled} onPress={() => choose('reject')} /></View>
+        <View style={s.flex}><Action fit label={t('Approve')} testID="batch-approve" disabled={disabled || !approving.length} onPress={() => choose('approve')} /></View>
       </View>
       {!!selected.length && !approving.length && <Text testID="batch-check-sender" style={[s.detail, { color: air.amber, paddingTop: 4 }]}>
         {t('Check the sender before you approve')}
       </Text>}
-    </View>
-    {!!action && <Modal transparent animationType="fade" onRequestClose={() => { if (!busy) setAction(undefined); }}>
-      <View style={[s.shade, { paddingTop: inset.top + 14 }]} accessibilityViewIsModal>
-        <View style={[s.sheet, { backgroundColor: air.paper, paddingBottom: Math.max(inset.bottom, 20),
-          paddingHorizontal: Math.max(24, inset.left, inset.right) }]}>
-          <ScrollView ref={scroll} style={{ marginBottom: 12 }} contentContainerStyle={{ paddingHorizontal: 4 }}>
-            <View style={s.bar}>
-              <Text accessibilityRole="header" maxFontSizeMultiplier={1.6} style={[s.heading, { color: air.ink }]}>
-                {deny ? t('Deny selected drafts?') : t('Approve selected drafts?')}
-              </Text>
-              <Touch accessibilityLabel={t('Close')} accessibilityRole="button" testID="batch-close"
-                disabled={busy} style={s.close} onPress={() => setAction(undefined)}>
-                <View style={[s.circle, { backgroundColor: air.page }]}>
-                  <SymbolView name={{ ios: 'xmark', android: 'close' }} size={15} tintColor={air.body} />
+    </Bar>
+    {/* Not a DecisionPrompt: that one closes as soon as Face ID is on screen. */}
+    {!!action && <Modal transparent animationType="none" onRequestClose={close}>
+      <SafeAreaProvider initialMetrics={initialWindowMetrics}>
+        <Question title={deny ? t('Deny selected drafts?') : t('Approve selected drafts?')} scroll={scroll} locked={busy} cancel={close} choices={buttons}
+          text={count > 0 ? summary + (data.noDelivery ? ' · ' + t('Staging · No email will be sent') : deny ? '' : ' · ' + t('Unscheduled drafts start sending right away.')) : undefined}
+          above={waiting && !busy ? <Waiting shown /> : !!failure && <ErrorText message={failure} />}>
+          {left && <Text testID="batch-changed" accessibilityLiveRegion="polite" style={[s.detail, { color: air.amber }]}>{left}</Text>}
+          {held > 0 && <Text testID="batch-left-out" style={[s.detail, { color: air.amber }]}>
+            {t('{count} left out. Open to check the sender.', { count: held })}
+          </Text>}
+          {count > 0 && <View>
+            {chosen.map((item, i) => {
+              const draft = item.draft!;
+              return <View key={selectionKey(item)} style={[s.item, { borderTopColor: air.line, borderTopWidth: i ? StyleSheet.hairlineWidth : 0 }]}>
+                <View style={[s.flex, { gap: 4 }]}>
+                  <Text style={[s.subject, { color: air.ink }]}>{draft.subject}</Text>
+                  <Text style={[s.detail, { color: air.body }]}>{t('To')} {draft.to.join(', ')}</Text>
+                  {[[t('Cc'), draft.cc], [t('Bcc'), draft.bcc], [t('Attachments'), draft.attachments?.map(a => a.name)],
+                    [t('Scheduled for'), draft.sendAt ? [formatSchedule(draft.sendAt)] : []],
+                    [t('From'), data.mailboxes.length > 1 ? [mailbox(item)] : []]
+                  ].map(([key, list]) => Array.isArray(list) && list.length > 0 &&
+                    <Text key={String(key)} style={[s.detail, { color: air.body }]}>{key} · {list.join(', ')}</Text>)}
+                  {item.notes?.map(note => <Text key={note} style={[s.detail, { color: air.body }]}>{note}</Text>)}
                 </View>
-              </Touch>
-            </View>
-            {count > 0 && <Text style={[s.detail, { color: air.body }]}>{summary}{data.noDelivery ? ' · ' + t('Staging · No email will be sent')
-              : deny ? '' : ' · ' + t('Unscheduled drafts start sending right away.')}</Text>}
-            {left && <Text testID="batch-changed" accessibilityLiveRegion="polite" style={[s.detail, { color: air.amber, marginTop: 8 }]}>{left}</Text>}
-            {held > 0 && <Text testID="batch-left-out" style={[s.detail, { color: air.amber, marginTop: 8 }]}>
-              {t('{count} left out. Open to check the sender.', { count: held })}
-            </Text>}
-            <View style={{ marginTop: 12 }}>
-              {chosen.map((item, i) => {
-                const draft = item.draft!;
-                return <View key={selectionKey(item)} style={[s.item, { borderTopColor: air.line, borderTopWidth: i ? StyleSheet.hairlineWidth : 0 }]}>
-                  <View style={[s.flex, { gap: 4 }]}>
-                    <Text style={[s.subject, { color: air.ink }]}>{draft.subject}</Text>
-                    <Text style={[s.detail, { color: air.body }]}>{t('To')} {draft.to.join(', ')}</Text>
-                    {[[t('Cc'), draft.cc], [t('Bcc'), draft.bcc], [t('Attachments'), draft.attachments?.map(a => a.name)],
-                      [t('Scheduled for'), draft.sendAt ? [formatSchedule(draft.sendAt)] : []],
-                      [t('From'), data.mailboxes.length > 1 ? [mailbox(item)] : []]
-                    ].map(([key, list]) => Array.isArray(list) && list.length > 0 &&
-                      <Text key={String(key)} style={[s.detail, { color: air.body }]}>{key} · {list.join(', ')}</Text>)}
-                    {item.notes?.map(note => <Text key={note} style={[s.detail, { color: air.body }]}>{note}</Text>)}
-                  </View>
-                  <Touch accessibilityRole="button" accessibilityLabel={[t('Remove'), draft.subject, ...draft.to].join(', ')}
-                    testID={'batch-remove-' + i} style={s.close} disabled={busy} onPress={() => {
-                      feedback(); toggle(item); if (count === 1) setAction(undefined);
-                    }}>
-                    <SymbolView name={{ ios: 'minus.circle', android: 'remove_circle_outline' }} size={24} tintColor={air.muted} />
-                  </Touch>
-                </View>;
-              })}
-            </View>
-          </ScrollView>
-          {!!failure && <View style={{ marginBottom: 12 }}><ErrorText message={failure} /></View>}
-          {!count ? <Touch testID="batch-done" accessibilityRole="button" onPress={() => setAction(undefined)}
-            style={[s.button, { backgroundColor: air.page }]}>
-            <Text style={[s.buttonText, { color: air.blue }]}>{t('Close')}</Text>
-          </Touch> : button(busy ? working : label + ' (' + count + ')', 'batch-confirm', deny, confirm, !!problem)}
-        </View>
-      </View>
+                <Touch accessibilityRole="button" accessibilityLabel={[t('Remove'), draft.subject, ...draft.to].join(', ')}
+                  testID={'batch-remove-' + i} style={s.remove} disabled={busy} onPress={() => {
+                    feedback(); toggle(item); if (count === 1) setAction(undefined);
+                  }}>
+                  <SymbolView name={{ ios: 'minus.circle', android: 'remove_circle_outline' }} size={24} tintColor={air.muted} />
+                </Touch>
+              </View>;
+            })}
+          </View>}
+        </Question>
+      </SafeAreaProvider>
     </Modal>}
-  </View>;
+  </>;
 }
 
 const s = StyleSheet.create({
   flex: { flex: 1 },
-  width: { width: '100%', maxWidth: 560, alignSelf: 'center', gap: 4 },
-  bar: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 8 },
-  link: { minHeight: 44, paddingHorizontal: 4, justifyContent: 'center' },
-  linkText: { fontSize: 16, fontWeight: '600', flexShrink: 1 },
-  button: { justifyContent: 'center', borderRadius: 28, minHeight: 52, padding: 12 },
-  buttonText: { textAlign: 'center', fontSize: 17, fontWeight: '600' },
-  shade: { flex: 1, justifyContent: 'flex-end', alignItems: 'center', backgroundColor: 'rgba(0, 12, 32, 0.45)' },
-  sheet: { width: '100%', maxWidth: 600, maxHeight: '100%', borderCurve: 'continuous', borderTopLeftRadius: 30, borderTopRightRadius: 30, paddingTop: 18 },
-  heading: { flexShrink: 1, fontSize: 23, fontWeight: '700', letterSpacing: -.65 },
-  circle: { width: 32, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center' },
-  close: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
+  remove: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
   item: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 16 },
   subject: { fontSize: 17, fontWeight: '600', letterSpacing: -.3 },
   detail: { fontSize: 15, lineHeight: 21 },

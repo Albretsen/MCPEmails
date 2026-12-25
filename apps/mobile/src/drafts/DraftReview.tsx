@@ -4,28 +4,31 @@ import { AppState, Keyboard, Platform, ScrollView, StyleSheet, Text, View } from
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { DecisionPrompt } from '../approval/DecisionPrompt';
 import type { Draft, DraftProblem } from '../approval/fixture';
-import { DraftCard, DraftHeading, ReviewControls, reviewPage, useInlineControls } from '../approval/Review';
+import { DraftCard, DraftHeading, reviewPage } from '../approval/DraftCard';
+import { ReviewControls, useInlineControls } from '../approval/ReviewControls';
 import { sendCard } from '../approval/sendSummary';
 import { useUnsaved } from '../approval/unsaved';
 import { glance, usePlace } from '../navigation/place';
 import { useVerification } from '../approval/useVerification';
-import { feedback, useAttention } from '../attention/theme';
+import { feedback, success, useAttention } from '../attention/theme';
+import { moment } from '../i18n/dates.ts';
 import { t } from '../i18n/index.ts';
-import { Mark, Page, Row, Section } from '../settings/Rows';
+import { Mark, Page, Row, Section, unlinked } from '../settings/Rows';
 import { Action, ErrorText } from '../ui/Air';
 import { Centered, LoadProblem } from '../ui/LoadProblem';
-import { useRetry, Waiting as NoConnection } from '../ui/Waiting';
+import { useRetry, Waiting } from '../ui/Waiting';
 import { addresses } from '../approval/addressUtils';
 import { showAlert } from '../ui/alert';
 import { useReducedMotion } from '../ui/Motion';
 import { useKeyboard } from '../ui/useKeyboard';
 import type { Opened, Reading, Ref, Sending } from './contract.ts';
 import { DraftFields } from './DraftFields';
-import { discardWords, Waiting } from './Drafts';
+import { discardWords } from './Drafts';
+import { Loading } from '../ui/Loading';
 import { createEditing, typingKey, type Editing, type Typing } from './editing.ts';
 import { useDrafts } from './Provider';
 import { keyOf, type Change, type SendOptions } from './store.ts';
-import { discardResult, gone, limits, moment, refusal, refusedRecipient, sendMessage, sendProblem, size, subjectOf, unsure, unsureDiscard } from './words.ts';
+import { discardResult, gone, limits, refusal, refusedRecipient, sendMessage, sendProblem, size, subjectOf, unsure, unsureDiscard } from './words.ts';
 
 type Props = {
   target: Ref;
@@ -128,7 +131,7 @@ export function DraftReview(props: Props) {
 
 function Opening() {
   const air = useAttention();
-  return <View style={{ flex: 1, backgroundColor: air.page, alignItems: 'center', justifyContent: 'center' }}><Waiting /></View>;
+  return <View style={{ flex: 1, backgroundColor: air.page }}><Loading /></View>;
 }
 
 function Closed({ reading, retry, back, openAttention, reconnect, target }: Props & { reading: Exclude<Reading, { status: 'ok' }>; retry: () => void }) {
@@ -140,7 +143,7 @@ function Closed({ reading, retry, back, openAttention, reconnect, target }: Prop
       : status === 'gone' ? <Centered icon={{ ios: 'tray', android: 'inbox' }} title={t('No longer a draft')} detail={gone()} action={leave} />
         : status === 'held' ? <Centered icon={{ ios: 'hourglass', android: 'hourglass_empty' }} title={t('Waiting for approval')} detail={t('This draft is waiting for approval in Attention.')}
           action={{ id: 'draft-attention', label: t('Review in Attention'), press: openAttention }} />
-          : reason === 'reconnect' ? <Centered alert icon={{ ios: 'exclamationmark.circle', android: 'error' }} title={t('Mailbox disconnected')} detail={t('Reconnect this mailbox, then try again.')}
+          : reason === 'reconnect' ? <Centered alert icon={unlinked} tone="amber" title={t('Mailbox disconnected')} detail={t('Reconnect this mailbox, then try again.')}
             action={{ id: 'draft-retry', label: t('Reconnect'), press: () => { if (!reconnect(target.mailboxId)) retry(); } }} />
             : <LoadProblem id="draft-retry" title={t('Couldn’t open this draft')} retry={retry} />}
   </Page>;
@@ -314,7 +317,10 @@ function Loaded({ editing, unread, cut, reload, note, explain, seen, back, waiti
     begin('send');
     void verify(verb, async () => {
       const work = store.send(draft, options);
-      void work.then(sent => { if (sent.status === 'held') waiting(); });
+      void work.then(sent => {
+        if (sent.status === 'sent') success();
+        if (sent.status === 'held') waiting();
+      });
       await settled.current(work);
       return true;
     }, verifyDecisions, true);
@@ -404,7 +410,7 @@ function Loaded({ editing, unread, cut, reload, note, explain, seen, back, waiti
   const edge = Platform.OS === 'android' ? inset.bottom : 0;
   const covered = keyboard ? keyboard + edge - (inline ? 0 : edge || Math.max(0, inset.bottom - 12)) : 0;
   return <View style={{ flex: 1, backgroundColor: air.page, paddingLeft: inset.left, paddingRight: inset.right, paddingBottom: covered }}>
-    <NoConnection shown={cut} />
+    <Waiting shown={cut} />
     <ScrollView ref={scroll} testID="draft-review" contentInsetAdjustmentBehavior="never" contentContainerStyle={reviewPage}
       keyboardShouldPersistTaps="handled" keyboardDismissMode={Platform.OS === 'ios' ? 'interactive' : 'on-drag'}>
       {editable ? <DraftFields editing={editing} state={typed} time={time} locked={busy} domain={recipientDomain} problem={wrong} people={people} />

@@ -9,6 +9,7 @@ import { attentionSubject, emptyFeed, type inboxAccess } from './feedState';
 import { usePullRefresh } from './usePullRefresh';
 import { LoadProblem } from '../ui/LoadProblem';
 import { SymbolView } from '../ui/Symbol';
+import { Check } from '../ui/Selection';
 import { Waiting } from '../ui/Waiting';
 import { useEffect, useLayoutEffect, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
@@ -18,15 +19,15 @@ import { Action, ActionFootprint } from '../ui/Air';
 import { TabHeader } from '../navigation/TabHeader';
 import { space } from '../ui/Touch';
 import type { AppData, AttentionItem } from './contract';
-import { Mark, Row, Section } from './Rows';
+import { Mark, Row, Section, Unlinked } from './Rows';
 import { RatingMoment } from '../rating/RatingMoment';
-import { CaughtUpSky } from '../attention/Home';
+import { CaughtUpSky } from '../ui/CaughtUpSky';
 import { AskCard, useAskFirst, type AskStore } from './AskFirst';
 
 export function ItemIcon({ kind, subject, senderWarning }: Pick<AttentionItem, 'kind' | 'subject' | 'senderWarning'>) {
   return senderWarning ? <Mark name={{ ios: 'exclamationmark.triangle', android: 'warning' }} tone="amber" /> : kind === 'approval' ? <Mark name={{ ios: 'paperplane', android: 'send' }} />
     : kind === 'failed' ? <Mark name={{ ios: 'exclamationmark.triangle', android: 'warning' }} tone={subject === 'Check send status' ? 'amber' : 'error'} />
-      : <Mark name={{ ios: 'link', android: 'link_off' }} tone="amber" />;
+      : <Unlinked />;
 }
 
 function AssistantSkeleton() {
@@ -92,10 +93,9 @@ export function Feed({ data, settings, selecting, open, refresh, refreshing, sta
               const choosing = selection.active && selectable;
               const checked = selection.selected.includes(item);
               const toggle = () => selection.toggle(item);
-              return <Row key={item.id} icon={choosing
+              return <Row mail key={item.id} icon={choosing
                 ? <View style={{ width: 28, alignItems: 'center' }}>
-                  <SymbolView name={checked ? { ios: 'checkmark.circle.fill', android: 'check_circle' }
-                    : { ios: 'circle', android: 'radio_button_unchecked' }} size={27} tintColor={checked ? air.blue : air.muted} />
+                  <Check checked={checked} />
                 </View> : <ItemIcon {...item} />} title={attentionSubject(item)}
                 onLongPress={selectable ? toggle : undefined} selected={choosing ? checked : undefined}
                 end={choosing ? false : undefined}
@@ -135,7 +135,7 @@ export function Feed({ data, settings, selecting, open, refresh, refreshing, sta
         </>}
     </SkyScrollView>
     {selection.notice && !selection.active && <ResultToast {...selection.notice} dismiss={selection.dismiss} />}
-    {selection.active && <SelectionBar {...batch} data={data} selection={selection} />}
+    {selection.active && <SelectionBar {...batch} blocked={batch.blocked || stale} waiting={stale} data={data} selection={selection} />}
     </>
   );
 }

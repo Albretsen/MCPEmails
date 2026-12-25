@@ -2,21 +2,21 @@ import { requireNativeView, requireOptionalNativeModule } from 'expo';
 import { useIsFocused } from '@react-navigation/native';
 import { type ComponentType, type ReactNode, useCallback, useEffect, useRef, useState } from 'react';
 import {
-  AccessibilityInfo, AppState, Platform, RefreshControl, StyleSheet, Text, useWindowDimensions, View,
-  type ScrollViewProps, type ViewProps,
+  AccessibilityInfo, AppState, Platform, RefreshControl, StyleSheet, Text, useWindowDimensions,
+  type NativeScrollEvent, type NativeSyntheticEvent, type ScrollViewProps, type ViewProps,
 } from 'react-native';
 import Animated, {
   type ScrollEvent, type SharedValue, useAnimatedProps, useAnimatedScrollHandler, useAnimatedStyle,
   useDerivedValue, useEvent, useSharedValue,
 } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import Svg, { Path } from 'react-native-svg';
 import { scheduleOnRN, scheduleOnUI } from 'react-native-worklets';
 import { t } from '../i18n/index.ts';
 import { useReducedMotion } from '../ui/Motion';
 import {
-  advance, finish, gap, grab, move, pose, READY, release, resting, still, thread, type Pull,
+  advance, finish, gap, grab, move, pose, READY, release, resting, still, type Pull,
 } from './pull.ts';
+import { Plane } from './Plane';
 import { feedback, useAttention } from './theme';
 
 export type Refresh = {
@@ -25,9 +25,10 @@ export type Refresh = {
   onRefresh: () => void;
   /** The last check did not get through: no fly-off. */
   failed?: boolean;
+  /** The page still gives way to a pull, without the plane and without refreshing. */
+  paused?: boolean;
 };
 
-const AnimatedPath = Animated.createAnimatedComponent(Path);
 const ios = Platform.OS === 'ios';
 const LAYER = 320;
 
@@ -83,7 +84,7 @@ function apply(drive: Drive, next: Pull) {
 }
 
 export function usePullToRefresh(refresh: Refresh | undefined, props: Pick<ScrollViewProps,
-  'contentInset' | 'contentInsetAdjustmentBehavior'>) {
+  'contentInset' | 'contentInsetAdjustmentBehavior' | 'onScroll'>) {
   const air = useAttention();
   const safe = useSafeAreaInsets();
   const calm = useReducedMotion();
@@ -93,8 +94,8 @@ export function usePullToRefresh(refresh: Refresh | undefined, props: Pick<Scrol
 
   const state = useSharedValue(still);
   const loop = useSharedValue({ id: 0, on: false });
-  const latest = useRef({ refresh, reader, focused });
-  latest.current = { refresh, reader, focused };
+  const latest = useRef({ refresh, reader, focused, onScroll: props.onScroll });
+  latest.current = { refresh, reader, focused, onScroll: props.onScroll };
   const mounted = useRef(false);
   const request = useRef<{ seen: boolean } | null>(null);
   const [asked, ask] = useState(0);
@@ -160,13 +161,26 @@ export function usePullToRefresh(refresh: Refresh | undefined, props: Pick<Scrol
   useEffect(() => { settled.value = 0; }, [least, settled]);
   const rest = useDerivedValue(() => Math.max(least, settled.value), [least]);
 
+  const paused = useSharedValue(!!refresh?.paused);
+  useEffect(() => { paused.value = !!refresh?.paused; }, [refresh?.paused, paused]);
+  // A list needs the scroll position too, to know which rows to draw and when to load more.
+  const listens = !!props.onScroll;
+  const tell = useCallback((nativeEvent: NativeScrollEvent) => {
+    latest.current.onScroll?.({ nativeEvent, timeStamp: Date.now() } as NativeSyntheticEvent<NativeScrollEvent>);
+  }, []);
+
   const drive = { state, loop, rested };
   const scrolled = useAnimatedScrollHandler({
     onBeginDrag: (event: ScrollEvent) => {
       if (automatic && !coasting.value) settled.value = Math.max(settled.value, -event.contentOffset.y);
-      apply(drive, grab(state.value));
+      if (!paused.value) apply(drive, grab(state.value));
     },
-    onScroll: (event: ScrollEvent) => { apply(drive, move(state.value, -event.contentOffset.y - rest.value)); },
+    onScroll: (event: ScrollEvent) => {
+      apply(drive, move(state.value, -event.contentOffset.y - rest.value));
+      if (!listens) return;
+      const { contentOffset, contentSize, layoutMeasurement, contentInset, zoomScale } = event;
+      scheduleOnRN(tell, { contentOffset, contentSize, layoutMeasurement, contentInset, zoomScale });
+    },
     onEndDrag: () => {
       const next = release(state.value);
       const go = next.mode === 'load' && state.value.mode !== 'load';
@@ -175,10 +189,13 @@ export function usePullToRefresh(refresh: Refresh | undefined, props: Pick<Scrol
     },
     onMomentumBegin: () => { coasting.value = true; },
     onMomentumEnd: () => { coasting.value = false; },
-  }, [automatic]);
+  }, [automatic, listens]);
   const pulled = useEvent<PullEvent>(event => {
     'worklet';
-    if (event.phase === 'begin') return apply(drive, grab(state.value));
+    if (event.phase === 'begin') {
+      if (!paused.value) apply(drive, grab(state.value));
+      return;
+    }
     const moved = move(state.value, event.pull);
     if (event.phase === 'move') return apply(drive, moved);
     const next = release(moved, event.phase === 'cancel');
@@ -200,44 +217,29 @@ export function usePullToRefresh(refresh: Refresh | undefined, props: Pick<Scrol
     drawn, page, wrap: PullView && refresh ? { View: PullView, gap: open ? READY : 0, onPull: drawn ? pulled : undefined } : null,
     scroll: drawn && ios ? { onScroll: scrolled, scrollEventThrottle: 1, animatedProps: inset, alwaysBounceVertical: true }
       : { nestedScrollEnabled: drawn || undefined },
-    control: refresh && !drawn ? <RefreshControl refreshing={refreshing} onRefresh={start}
+    control: refresh && !drawn ? <RefreshControl enabled={!refresh.paused} refreshing={refreshing} onRefresh={start}
       progressViewOffset={safe.top} tintColor={air.blue} colors={[air.blue]} /> : undefined,
-    drawing: (drawn ? <Plane state={state} rest={rest} top={safe.top} calm={calm} /> : null) as ReactNode,
+    drawing: (drawn ? <Flight state={state} rest={rest} top={safe.top} calm={calm} /> : null) as ReactNode,
   };
 }
 
 // Behind the page's text and above its sky. The layer cancels the page's own
 // movement, so the pose is in screen points and still scrolls away with the page.
-function Plane({ state, rest, top, calm }: {
+function Flight({ state, rest, top, calm }: {
   state: SharedValue<Pull>; rest: SharedValue<number>; top: number; calm: boolean;
 }) {
   const air = useAttention();
   const { width } = useWindowDimensions();
+  const clock = useDerivedValue(() => state.value.clock);
   const at = useDerivedValue(() => pose(state.value, width, top, calm), [width, top, calm]);
   const layer = useAnimatedStyle(() => ({ transform: [{ translateY: -gap(state.value) - rest.value }] }));
-  const line = useAnimatedProps(() => {
-    const { x, y, size, air: wind, thread: opacity } = at.value;
-    return { opacity, d: opacity ? thread(state.value.clock, x, y, size, wind) : 'M0 0' };
-  });
-  const plane = useAnimatedStyle(() => ({
-    opacity: at.value.plane,
-    transform: [
-      { translateX: at.value.x - 12 }, { translateY: at.value.y - 29 },
-      { rotate: at.value.tilt + 'deg' }, { scale: at.value.size },
-    ],
-  }));
   const words = useAnimatedStyle(() => ({
     opacity: at.value.words, transform: [{ translateY: at.value.y + 14 }],
   }));
   return (
     <Animated.View pointerEvents="none" accessibilityElementsHidden importantForAccessibility="no-hide-descendants"
       style={[s.layer, layer]}>
-      <Svg width={width} height={LAYER} style={StyleSheet.absoluteFill}>
-        <AnimatedPath animatedProps={line} stroke={air.dark ? '#b4ccff' : '#2143c8'} strokeOpacity={air.dark ? .7 : .42}
-          strokeWidth={1.5} strokeLinecap="round" fill="none" />
-      </Svg>
-      <Animated.Image accessible={false} style={[s.plane, plane]}
-        source={air.dark ? require('../ui/glider-night.png') : require('../ui/glider.png')} />
+      <Plane at={at} clock={clock} height={LAYER} />
       {calm && <Animated.View style={[s.words, words]}>
         <Text numberOfLines={1} maxFontSizeMultiplier={1.4} style={{ fontSize: 14, color: air.body }}>{t('Checking for updates…')}</Text>
       </Animated.View>}
@@ -247,6 +249,5 @@ function Plane({ state, rest, top, calm }: {
 
 const s = StyleSheet.create({
   layer: { position: 'absolute', top: 0, left: 0, right: 0, height: LAYER },
-  plane: { position: 'absolute', top: 0, left: 0, width: 62, height: 32.13, transformOrigin: [12, 29, 0] },
   words: { position: 'absolute', top: 0, left: 20, right: 20, alignItems: 'center' },
 });

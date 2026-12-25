@@ -1,7 +1,8 @@
 import { strict as assert } from 'node:assert';
 import test from 'node:test';
 import { readFileSync } from 'node:fs';
-import { dayName, filterColumns, filters, needsTime, permitted, renewalHolds, reasonOf, scheduleIssue, sentOnApproval, stillCurrent, timeline, unconfirmed } from '../src/activity/timeline.ts';
+import { filterColumns, filters, needsTime, permitted, renewalHolds, reasonOf, scheduleIssue, sentOnApproval, stillCurrent, timeline, unconfirmed } from '../src/activity/timeline.ts';
+import { dayName } from '../src/i18n/dates.ts';
 import { languages, translate } from '../src/i18n/index.ts';
 import type { ActivityCommand, ActivityEntry } from '../src/settings/contract.ts';
 

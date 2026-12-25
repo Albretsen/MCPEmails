@@ -2,7 +2,6 @@ import { t } from '../i18n/index.ts';
 import { AddressValue } from '../approval/AddressValue';
 import { stackAddresses } from '../approval/addressUtils';
 import { useReducedMotion } from '../ui/Motion';
-import { NotificationFeedbackType, notificationAsync } from 'expo-haptics';
 import { LinearGradient } from 'expo-linear-gradient';
 import { SymbolView } from '../ui/Symbol';
 import { useEffect } from 'react';
@@ -11,8 +10,8 @@ import Animated, {
   Easing, FadeInDown, useSharedValue, withTiming,
 } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { panel, useAttention } from '../attention/theme';
-import { Action } from '../ui/Air';
+import { panel, success, useAttention } from '../attention/theme';
+import { Action, useAir } from '../ui/Air';
 import { ArrivalCheck } from '../ui/Arrival';
 import { Answer, Choices } from './Examples';
 import { scenarios, type Scenario } from './scenarios';
@@ -68,6 +67,7 @@ function Draft({ decide }: { decide: (choice: Decision) => void }) {
 
 function Finished({ decision, onSignIn, onRegister }: Pick<Props, 'onSignIn' | 'onRegister'> & { decision: Decision }) {
   const air = useAttention();
+  const sky = useAir(true);
   const reduced = useReducedMotion();
   const clock = useSharedValue(reduced ? 1560 : 280);
   const receipt = decision === 'approved' ? t("Sample approved.") : t("Sample rejected.");
@@ -75,15 +75,15 @@ function Finished({ decision, onSignIn, onRegister }: Pick<Props, 'onSignIn' | '
     clock.value = reduced ? 1560 : withTiming(1560, { duration: 700, easing: Easing.linear });
   }, [clock, reduced]);
   useEffect(() => {
-    void notificationAsync(NotificationFeedbackType.Success).catch(() => {});
-    AccessibilityInfo.announceForAccessibility(receipt + t("No email was sent."));
+    success();
+    AccessibilityInfo.announceForAccessibility(receipt + ' ' + t("No email was sent."));
   }, [receipt]);
   return (
     <Sky>
       <ArrivalCheck clock={clock} dark={air.dark} />
       <Animated.View entering={reduced ? undefined : FadeInDown.duration(180)}>
         <Text accessibilityRole="header" style={[s.title, { color: air.ink }]}>{t("You decide what goes out")}</Text>
-        <Text style={[s.receipt, { color: air.dark ? air.body : '#284767' }]}>{receipt} {t("No email was sent.")}</Text>
+        <Text style={[s.receipt, { color: sky.body }]}>{receipt} {t("No email was sent.")}</Text>
         <Text style={[s.next, { color: air.ink }]}>{t("Connect your inbox and AI assistant to review real requests here.")}</Text>
         <Action label={t("Create account")} testID="demo-register" onPress={onRegister} />
         <AccountLink testID="demo-sign-in" onPress={onSignIn} />

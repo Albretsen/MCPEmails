@@ -28,14 +28,6 @@ export function initialSetup(signedIn = false): SetupState {
   return { signedIn, step: 'mailbox', assistant: null };
 }
 
-export function setupHistory(state: SetupState) {
-  return steps.slice(0, steps.indexOf(state.step) + 1);
-}
-
-export function backTo(state: SetupState, step: Step): SetupState {
-  return state.step !== step && setupHistory(state).includes(step) ? { ...state, step } : state;
-}
-
 export function reduceSetup(state: SetupState, event: SetupEvent): SetupState {
   if (event.type === 'assistant') {
     return state.step === 'assistant' ? { ...state, assistant: event.assistant } : state;

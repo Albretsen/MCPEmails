@@ -16,7 +16,8 @@ import { useReducedMotion } from '../ui/Motion';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { feedback, panel, useAttention } from '../attention/theme';
 import { draftProblem, senders, type Draft, type DraftProblem } from './fixture';
-import { addresses, finished, normalizeRecipients } from './addressUtils';
+import { finished, limitProblem, normalizeRecipients } from './addressUtils';
+import { unchanged } from './DraftCard';
 import { Recipients } from './Recipients';
 import { Schedule } from './Schedule';
 import { FileContents, Files } from './Files';
@@ -93,6 +94,10 @@ type EditorProps = {
   save: (draft: Draft) => void;
 };
 
+// As it is saved. The subject field wraps, but a subject is one line.
+const whole = (next: Draft): Draft => ({ ...finished(next), title: next.title.replace(/\s*[\r\n]+\s*/g, ' '),
+  recipient: normalizeRecipients(next.recipient), cc: normalizeRecipients(next.cc), bcc: normalizeRecipients(next.bcc) });
+
 export function EditDraft({ draft, local, simulation, cancel, save, live }: EditorProps) {
   const air = useAttention();
   const reduced = useReducedMotion();
@@ -111,11 +116,12 @@ export function EditDraft({ draft, local, simulation, cancel, save, live }: Edit
 
   const [encoding, setEncoding] = useState(false);
   // What kept the last try from being saved, shown where it is until something changes.
-  const [wrong, setWrong] = useState<Omit<DraftProblem, 'field'> & { field: NonNullable<DraftProblem['field']> | 'files' }>();
-  useEffect(() => setWrong(undefined), [next]);
+  const [wrong, setWrong] = useState<Omit<DraftProblem, 'field'> & { field: NonNullable<DraftProblem['field']> | 'files'; about: string }>();
+  // Not when only the keyboard closed: that turns typed addresses into the same ones, a moment later.
+  useEffect(() => setWrong(old => old?.about === JSON.stringify(whole(next)) ? old : undefined), [next]);
   const reason = (field: string) => wrong?.field === field ? wrong.reason : undefined;
   function mark(field: NonNullable<typeof wrong>['field'], reason: string, address?: string) {
-    setWrong({ field, reason, address });
+    setWrong({ field, reason, address, about: JSON.stringify(whole(next)) });
     if (field === 'files' || field === 'scheduled') scroll.current?.scrollToEnd({ animated: !reduced });
     else scroll.current?.scrollTo({ y: 0, animated: !reduced });
   }
@@ -131,28 +137,13 @@ export function EditDraft({ draft, local, simulation, cancel, save, live }: Edit
   async function commit() {
     if (live?.saving || live?.stale || local.busy || encoding) return;
     Keyboard.dismiss();
-    const normalized = {
-      ...finished(next),
-      // The subject field wraps, but a subject is one line.
-      title: next.title.replace(/\s*[\r\n]+\s*/g, ' '),
-      recipient: normalizeRecipients(next.recipient),
-      cc: normalizeRecipients(next.cc),
-      bcc: normalizeRecipients(next.bcc),
-    };
+    const normalized = whole(next);
     const problem = draftProblem(normalized, live?.unfinished);
     if (problem) return mark(problem.field ?? 'recipient', problem.reason, problem.address);
     if (live) {
-      if (normalized.title.length > 1000 || normalized.summary.length > 20000) {
-        return mark(normalized.title.length > 1000 ? 'title' : 'summary', t('Use up to 1,000 characters for the subject and 20,000 for the message.'));
-      }
-      const recipients = [normalized.recipient, normalized.cc, normalized.bcc].flatMap(addresses);
-      if (recipients.length > 50) return mark('recipient', t('Use up to 50 addresses in total.'));
-      const domain = live.recipientDomain;
-      const outside = domain && recipients.find(address => !address.endsWith('@' + domain));
-      if (outside) {
-        const field = (['recipient', 'cc', 'bcc'] as const).find(key => addresses(normalized[key]).includes(outside));
-        return mark(field!, t('Use only @{domain} addresses in this workspace.', { domain }), outside);
-      }
+      // The server looks at every address here, also those it already had.
+      const over = limitProblem(normalized, live.recipientDomain);
+      if (over) return mark(over.field, over.reason, over.address);
       let attachments;
       if (local.remote) {
         setEncoding(true);
@@ -200,8 +191,7 @@ export function EditDraft({ draft, local, simulation, cancel, save, live }: Edit
         {held?.quote && <Kept label={t('Quoted message')} text={held.quote} />}
       </View>
       {(held?.signature || held?.quote) && <Text style={[s.label, { color: air.muted, marginHorizontal: space[4] }]}>
-        {held.signature && held.quote ? t('The signature and the quoted message are sent unchanged.')
-          : held.quote ? t('The quoted message is sent unchanged.') : t('The signature is sent unchanged.')}
+        {unchanged(held)}
       </Text>}
       {live?.lost && <ErrorText message={t('Files you added are no longer here. Add them again.')} />}
       {fixed('attachments') ? !!held?.files?.length && <View style={[panel, { backgroundColor: air.paper }]}>

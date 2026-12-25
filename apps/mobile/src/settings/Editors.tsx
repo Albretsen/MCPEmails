@@ -1,12 +1,13 @@
-import { dateLocale, t } from '../i18n/index.ts';
+import { clock } from '../i18n/dates.ts';
+import { t } from '../i18n/index.ts';
 import DateTimePicker, { DateTimePickerAndroid } from '@react-native-community/datetimepicker';
 import { useIsFocused } from '@react-navigation/native';
 import { useLayoutEffect, useRef, useState } from 'react';
 import { Platform, Text, View } from 'react-native';
-import { showAlert } from '../ui/alert';
 import { Switch } from '../ui/Switch';
 import { useAttention } from '../attention/theme';
 import { ErrorOutline } from '../ui/Air';
+import { confirmRule } from './confirmRule';
 import { Page, Row, RowError, Section } from './Rows';
 import type { Mailbox, NotificationPreferences, Policy } from './contract';
 import { validSelection } from './notificationWriter';
@@ -67,12 +68,7 @@ export function ImmediateRule({ box, store, showLabel }: Props & { showLabel?: b
       save({ policy, expectedPolicy: selected });
     }
     if (!relaxesRule(store, box, policy)) return apply();
-    const [title, detail] = ruleText(policy, grouped, store.data.chatEnabled);
-    showAlert(t('Change the sending rule?'), box.email + '\n\n' + title + '\n' + detail +
-      (store.preview ? "\n\n" + t('Only this preview changes.') : "\n\n" + t('This affects future sends from this mailbox.')), [
-      { text: t('Cancel'), style: 'cancel' },
-      { text: t('Change rule'), style: 'destructive', onPress: apply },
-    ]);
+    confirmRule(store, box, policy, grouped, apply);
   }
   const reviewing = choice(selected, grouped) === 'dashboard';
   const edit = store.data.canWrite && box.canEdit;
@@ -112,7 +108,7 @@ function Time({ value, label, disabled, wrong, onChange }: {
   return <View>{Platform.OS === 'ios' ? (
     <Row title={label} end={<DateTimePicker accessibilityLabel={label} value={date} disabled={disabled}
       mode="time" display="compact" accentColor={air.blue} themeVariant={air.dark ? 'dark' : 'light'} onValueChange={change} />} />
-  ) : <Row title={label} disabled={disabled} detail={date.toLocaleTimeString(dateLocale, { hour: 'numeric', minute: '2-digit' })}
+  ) : <Row title={label} disabled={disabled} detail={clock(date)}
     onPress={() => DateTimePickerAndroid.open({ mode: 'time', value: date, onValueChange: change })} />}{wrong && <ErrorOutline radius={14} />}</View>;
 }
 

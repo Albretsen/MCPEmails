@@ -1,7 +1,6 @@
 import { t } from '../i18n/index.ts';
 import { DarkTheme, DefaultTheme, NavigationContainer, useIsFocused } from '@react-navigation/native';
 import { createNativeStackNavigator, type NativeStackNavigationProp } from '@react-navigation/native-stack';
-import { notificationAsync, NotificationFeedbackType } from 'expo-haptics';
 import { useEffect, useLayoutEffect, useReducer, useRef, useState, type Dispatch } from 'react';
 import { AppState, Platform, Pressable, Text, useWindowDimensions, View } from 'react-native';
 import { showAlert } from '../ui/alert';
@@ -23,7 +22,7 @@ import {
 } from './model';
 import { Detail, Recent, Scenarios, Settings } from './Secondary';
 import { DecisionToast } from './DecisionToast';
-import { useAttention } from './theme';
+import { success, useAttention } from './theme';
 import { AskCard, AskSheet, askSheetOptions, useAskFirst, type AskStore } from '../settings/AskFirst';
 import { askSample, type AskSample } from '../settings/askSample';
 
@@ -191,7 +190,7 @@ function FixtureNavigation({ scenario, exitPreview }: { scenario: Scenario; exit
       }
       if (!latest.current || !currentItem(latest.current, item)) return false;
       dispatch({ type: 'decide', target: item, decision, edited: draft });
-      void notificationAsync(NotificationFeedbackType.Success).catch(() => {});
+      success();
       return true;
     } catch {
       if (latest.current && currentItem(latest.current, item)) {

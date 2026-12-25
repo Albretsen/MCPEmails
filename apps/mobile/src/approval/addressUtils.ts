@@ -121,6 +121,18 @@ export function recipientError(draft: Recipients, unfinished = false) {
     ? t('Check the email addresses in {field}.', { field: fields[problem.field] }) : problem.reason);
 }
 
+/** The limits of an edited email. `before`: addresses it already had, which may stay outside the `domain`. */
+export function limitProblem(draft: Recipients & { title: string; summary: string }, domain?: string, before: string[] = []):
+  { field: keyof Recipients | 'title' | 'summary'; address?: string; reason: string } | null {
+  if (draft.title.length > 1000 || draft.summary.length > 20000) {
+    return { field: draft.title.length > 1000 ? 'title' : 'summary', reason: t('Use up to 1,000 characters for the subject and 20,000 for the message.') };
+  }
+  const all = (Object.keys(fields) as (keyof Recipients)[]).flatMap(field => addresses(draft[field]).map(address => ({ field, address })));
+  if (all.length > 50) return { field: all[0].field, reason: t('Use up to 50 addresses in total.') };
+  const outside = domain && all.find(({ address }) => !before.includes(address) && !address.endsWith('@' + domain));
+  return outside ? { ...outside, reason: t('Use only @{domain} addresses in this workspace.', { domain }) } : null;
+}
+
 export function suggestions(entries: Entry[], query: string, used: string[]) {
   const term = query.trim().toLowerCase();
   const seen = new Set(used.map(address => address.toLowerCase()));

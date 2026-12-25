@@ -1,4 +1,4 @@
-import { addresses, finished, normalizeRecipients, recipientProblem } from '../approval/addressUtils.ts';
+import { addresses, finished, limitProblem, normalizeRecipients, recipientProblem } from '../approval/addressUtils.ts';
 import type { Draft, DraftProblem } from '../approval/fixture.ts';
 import { t } from '../i18n/index.ts';
 import type { Problem } from '../settings/approval.ts';
@@ -44,16 +44,10 @@ const changeOf = (base: Opened, next: Draft): Change => ({
 
 /** Why this can't be saved as it is. An unfinished draft is fine, a wrong address is not. */
 function wrong(base: Opened, change: Change, next: Draft, domain?: string): DraftProblem | undefined {
-  const before = new Set([...base.to, ...base.cc, ...base.bcc].flatMap(addresses));
-  const all = [...change.to, ...change.cc, ...change.bcc];
-  const recipient = recipientProblem({ recipient: normalizeRecipients(next.recipient), cc: normalizeRecipients(next.cc), bcc: normalizeRecipients(next.bcc) }, true);
-  if (recipient) return recipient;
-  if (change.subject.length > 1000 || (change.body?.length ?? 0) > 20000)
-    return { field: change.subject.length > 1000 ? 'title' : 'summary', reason: t('Use up to 1,000 characters for the subject and 20,000 for the message.') };
-  if (all.length > 50) return { field: change.to.length ? 'recipient' : change.cc.length ? 'cc' : 'bcc', reason: t('Use up to 50 addresses in total.') };
-  // Only what was added. An address that was there already doesn't stop another change.
-  const address = domain && all.find(address => !before.has(address) && !address.endsWith('@' + domain));
-  if (address) return { address, reason: t('Use only @{domain} addresses in this workspace.', { domain }) };
+  const recipients = { recipient: normalizeRecipients(next.recipient), cc: normalizeRecipients(next.cc), bcc: normalizeRecipients(next.bcc) };
+  return recipientProblem(recipients, true) ?? limitProblem({ ...recipients, title: change.subject, summary: change.body ?? '' }, domain,
+    // Only what was added. An address that was there already doesn't stop another change.
+    [...base.to, ...base.cc, ...base.bcc].flatMap(addresses)) ?? undefined;
 }
 
 /**

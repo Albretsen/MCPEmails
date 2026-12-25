@@ -7,7 +7,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { feedback, panel, useAttention } from '../attention/theme';
 import { present } from '../onboarding/browser';
 import { rating } from '../rating/rating';
-import { Mark, Page, Row, RowError, Section } from '../settings/Rows';
+import { Mark, Page, PageTitle, Row, RowError, Section } from '../settings/Rows';
 import { installedVersion } from '../settings/version.ts';
 import { Action, ErrorOutline, ErrorText } from '../ui/Air';
 import { Field } from '../ui/Field';
@@ -75,7 +75,7 @@ export function Help({ article: id, rule, open, contact, signedOut, shortcuts }:
   };
   return <Page id="help-article">
     <View style={s.heading}>
-      <Text accessibilityRole="header" style={[s.title, { color: air.ink }]}>{article.title}</Text>
+      <PageTitle title={article.title} />
       <Text style={[s.body, { color: air.body }]}>{article.summary}</Text>
     </View>
     <Section note={article.note}>
@@ -150,7 +150,7 @@ export function ContactForm({ owner, email, request, topic, done }: {
   if (state.status === 'sent') return <Page id="help-sent">
     <View style={s.sent} accessible accessibilityLiveRegion="polite">
       <Mark name={{ ios: 'checkmark.circle', android: 'check_circle' }} tone="green" />
-      <Text style={[s.title, { color: air.ink, textAlign: 'center' }]}>{t('Message sent')}</Text>
+      <PageTitle title={t('Message sent')} style={{ textAlign: 'center' }} />
       <Text style={[s.body, { color: air.body, textAlign: 'center' }]}>
         {t('We’ll reply to {email} within one business day.', { email })}
       </Text>
@@ -224,7 +224,6 @@ function Group({ label, children }: { label: string; children: ReactNode }) {
 const s = StyleSheet.create({
   fill: { flex: 1 },
   heading: { gap: space[8], paddingHorizontal: space[4] },
-  title: { fontSize: 26, fontWeight: '700', letterSpacing: -.75 },
   body: { fontSize: 17, lineHeight: 24 },
   step: { flexDirection: 'row', gap: space[12], paddingHorizontal: space[16], paddingVertical: 14 },
   number: { fontSize: 17, lineHeight: 24, fontWeight: '700', minWidth: 14, fontVariant: ['tabular-nums'] },

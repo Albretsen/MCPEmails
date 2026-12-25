@@ -1,20 +1,22 @@
-import { t, dateLocale } from '../i18n/index.ts';
+import { clock, dayName, fullTime } from '../i18n/dates.ts';
+import { t } from '../i18n/index.ts';
 import { usePullRefresh } from '../settings/usePullRefresh';
 import { SymbolView, type SymbolViewProps } from '../ui/Symbol';
 import { useMemo, type ReactElement } from 'react';
 import { useKept } from '../navigation/place';
 import { Platform, RefreshControl, SectionList, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { SkyScrollView } from '../attention/SkyScrollView';
+import { TabList } from '../ui/TabList';
 import { feedback, panel, useAttention } from '../attention/theme';
-import { Mark, Page, Row, Section } from '../settings/Rows';
+import { Mark, Page, PageTitle, Row, Section, SectionHeading, Unlinked } from '../settings/Rows';
 import type { ActivityEntry, AppData } from '../settings/contract';
+import { Chevron, JoinedCard, rowStyles } from '../ui/JoinedCard';
 import { Touch } from '../ui/Touch';
 import { rounded } from '../ui/Air';
 import { Centered, LoadProblem } from '../ui/LoadProblem';
 import { Waiting } from '../ui/Waiting';
 import { Management, type DetailProps } from './Management';
-import { dayName, filterColumns, filters, personOf, sentOnApproval, stamp, reasonOf, subjectOf, timeline, unconfirmed, type Filter } from './timeline';
+import { filterColumns, filters, personOf, sentOnApproval, stamp, reasonOf, subjectOf, timeline, unconfirmed, type Filter } from './timeline';
 
 type Style = { label: string; tone: 'blue' | 'green' | 'error' | 'muted' | 'amber'; name: SymbolViewProps['name'] };
 const status: Record<ActivityEntry['status'], Style> = {
@@ -32,10 +34,6 @@ const doubtful: Style = { label: t('Not confirmed as sent'), tone: 'amber', name
 const styleOf = (entry: ActivityEntry) => unconfirmed(entry) ? doubtful : status[entry.status];
 // A single word that is still too wide gets smaller.
 const fit = { numberOfLines: 1, adjustsFontSizeToFit: true, minimumFontScale: .4 };
-const clock = (date: string) => new Date(date).toLocaleTimeString(dateLocale, { hour: 'numeric', minute: '2-digit' });
-const fullTime = (date: string) => new Date(date).toLocaleString(dateLocale, {
-  day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit', timeZoneName: 'short',
-});
 
 function State({ entry }: { entry: ActivityEntry }) {
   const air = useAttention();
@@ -72,15 +70,10 @@ export function ActivityList({ data, refreshing, refresh, open, stale, practice,
   const showPractice = practice && (filter === 'All' || filter === 'Decisions');
   const side = header ? 20 : Math.max(20, inset.left, inset.right);
   const columns = filterColumns(filters.map(label => t(label)), Math.min(width - 2 * side, 600) - 8, fontScale);
-  return <SectionList testID="activity-list" sections={groups} stickySectionHeadersEnabled={false}
-    style={header ? undefined : { backgroundColor: air.page }} contentInsetAdjustmentBehavior="automatic"
-    contentContainerStyle={header ? { gap: 0 } : [s.page, { paddingHorizontal: Math.max(20, inset.left, inset.right),
-      // iOS adds the safe area itself.
-      paddingBottom: (Platform.OS === 'ios' ? 0 : inset.bottom) + 28 }]}
-    {...header && { renderScrollComponent: props => <SkyScrollView {...props} page />, contentInsetAdjustmentBehavior: 'never' }}
-    keyExtractor={entry => [entry.kind, entry.id, entry.createdAt].join('/')}
-    refreshControl={<RefreshControl {...pull} tintColor={air.blue} progressViewOffset={header ? inset.top : 0} />}
-    ListHeaderComponent={<>
+  const list: Parameters<typeof TabList<ActivityEntry, (typeof groups)[number]>>[0] = {
+    testID: 'activity-list', sections: groups, refresh, refreshing, failed: stale,
+    keyExtractor: entry => [entry.kind, entry.id, entry.createdAt].join('/'),
+    ListHeaderComponent: <>
       {header && <View style={{ marginBottom: 24, gap: 8 }}>{header}<Waiting start shown={stale && !!data.activity} /></View>}
       {!header && <Waiting shown={stale && !!data.activity} />}
       {showPractice && <View style={{ marginBottom: 18 }}>
@@ -101,29 +94,35 @@ export function ActivityList({ data, refreshing, refresh, open, stale, practice,
           </Touch>;
         })}
       </View>
-    </>}
-    ListEmptyComponent={!data.activity ? <LoadProblem id="activity-retry" title={t('Couldn’t load your activity')} busy={refreshing} retry={refresh} /> : <Empty title={showPractice
-      ? t('No account activity yet') : title} detail={detail} />}
-    renderSectionHeader={({ section }) => <Text accessibilityRole="header" style={[s.day, { color: air.body }]}>{dayName(section.day)}</Text>}
-    renderItem={({ item, index, section }) => {
+    </>,
+    ListEmptyComponent: !data.activity ? <LoadProblem id="activity-retry" title={t('Couldn’t load your activity')} busy={refreshing} retry={refresh} /> : <Empty title={showPractice
+      ? t('No account activity yet') : title} detail={detail} />,
+    renderSectionHeader: ({ section }) => <SectionHeading apart title={dayName(section.day)} />,
+    renderItem: ({ item, index, section }) => {
       const address = item.recipients.join(', ') || data.mailboxes.find(box => box.id === item.mailboxId)?.email;
       const schedule = item.status === 'scheduled' && item.sendAt && filter !== 'Scheduled' ? item.sendAt : undefined;
-      return <Touch accessibilityRole="button" testID={'activity-' + item.kind + '-' + item.id}
-        onPress={() => { feedback(); open(item); }}
-        style={[panel, s.row, { backgroundColor: air.paper }, index > 0 && s.joinTop, index < section.data.length - 1 && s.joinBottom]}>
-        {index > 0 && <View style={[s.divider, { backgroundColor: air.line }]} />}
-        <View style={s.copy}>
+      return <JoinedCard first={!index} last={index === section.data.length - 1}><Touch accessibilityRole="button" testID={'activity-' + item.kind + '-' + item.id}
+        onPress={() => { feedback(); open(item); }} style={rowStyles.row}>
+        <View style={rowStyles.copy}>
           <View style={s.line}>
             <State entry={item} />
             <Text style={[s.caption, { color: air.muted }]}>{clock(stamp(item, filter))}</Text>
           </View>
-          <Text numberOfLines={2} style={[s.subject, { color: air.ink }]}>{subjectOf(item)}</Text>
-          {!!address && <Text numberOfLines={1} style={[s.note, { color: air.muted }]}>{address}</Text>}
-          {schedule && <Text style={[s.note, { color: air.blue }]}>{t('Sends')} {fullTime(schedule)}</Text>}
+          <Text numberOfLines={2} style={[rowStyles.subject, { color: air.ink }]}>{subjectOf(item)}</Text>
+          {!!address && <Text numberOfLines={1} style={[rowStyles.detail, { color: air.muted }]}>{address}</Text>}
+          {schedule && <Text style={[rowStyles.detail, { color: air.blue }]}>{t('Sends')} {fullTime(schedule)}</Text>}
         </View>
-        <SymbolView name={{ ios: 'chevron.right', android: 'chevron_right' }} size={15} tintColor={air.muted} />
-      </Touch>;
-    }} />;
+        <Chevron />
+      </Touch></JoinedCard>;
+    },
+  };
+  if (header) return <TabList {...list} />;
+  return <SectionList {...list} stickySectionHeadersEnabled={false}
+    style={{ backgroundColor: air.page }} contentInsetAdjustmentBehavior="automatic"
+    contentContainerStyle={[s.page, { paddingHorizontal: side,
+      // iOS adds the safe area itself.
+      paddingBottom: (Platform.OS === 'ios' ? 0 : inset.bottom) + 28 }]}
+    refreshControl={<RefreshControl {...pull} tintColor={air.blue} />} />;
 }
 
 export function ActivityDetail(props: DetailProps & { reconnect: () => void }) {
@@ -142,7 +141,7 @@ export function ActivityDetail(props: DetailProps & { reconnect: () => void }) {
   return <Page id="activity-detail" waiting={stale}>
     <View style={s.heading}>
       <State entry={entry} />
-      <Text selectable style={[s.title, { color: air.ink }]}>{subjectOf(entry)}</Text>
+      <PageTitle selectable title={subjectOf(entry)} />
       {!!reason && <Text style={[s.note, { color: unconfirmed(entry) ? air.amber : entry.status === 'failed' ? air.error : air.muted }]}>{reason}</Text>}
     </View>
     <Section>
@@ -157,7 +156,7 @@ export function ActivityDetail(props: DetailProps & { reconnect: () => void }) {
     {(entry.status === 'failed' || (data.canWrite && entry.canRenew)) && box && box.status !== 'active' && <Section
       note={entry.canRenew ? t('Reconnect this mailbox before requesting approval again.') : unconfirmed(entry) ? undefined : t('Reconnect this mailbox before retrying.')}>
       <Row title={t('Reconnect mailbox')} detail={box.email} onPress={props.reconnect} id="activity-reconnect"
-        disabled={stale || props.saving} icon={<Mark tone="amber" name={{ ios: 'link', android: 'link' }} />} />
+        disabled={stale || props.saving} icon={<Unlinked />} />
     </Section>}
     <Management {...props} entry={entry} />
     <View style={[panel, s.message, { backgroundColor: air.paper }]}>
@@ -181,19 +180,11 @@ const s = StyleSheet.create({
   page: { paddingTop: 14, width: '100%', maxWidth: 600, alignSelf: 'center' },
   filters: { ...rounded, flexDirection: 'row', flexWrap: 'wrap', padding: 3, borderWidth: StyleSheet.hairlineWidth },
   filter: { ...rounded, borderRadius: 15, minHeight: 44, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 5 },
-  day: { marginLeft: 4, marginTop: 24, marginBottom: 9, fontSize: 16, fontWeight: '600' },
-  row: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 16, paddingVertical: 15 },
-  joinTop: { borderTopLeftRadius: 0, borderTopRightRadius: 0 },
-  joinBottom: { borderBottomLeftRadius: 0, borderBottomRightRadius: 0 },
-  divider: { position: 'absolute', top: 0, left: 16, right: 0, height: StyleSheet.hairlineWidth },
-  copy: { flex: 1, gap: 4 },
   line: { flexDirection: 'row', justifyContent: 'space-between', gap: 4, flexWrap: 'wrap', marginBottom: 2 },
   state: { flexDirection: 'row', alignItems: 'center', gap: 5 },
   caption: { fontSize: 14, letterSpacing: -.15, fontVariant: ['tabular-nums'] },
-  subject: { fontWeight: '600', fontSize: 17, letterSpacing: -.25 },
   note: { fontSize: 15, lineHeight: 21 },
   heading: { gap: 10, paddingHorizontal: 4 },
-  title: { fontWeight: '700', fontSize: 26, letterSpacing: -.75 },
   message: { gap: 12, padding: 16 },
   address: { flexDirection: 'row', gap: 8 },
   body: { fontSize: 17, lineHeight: 25 },

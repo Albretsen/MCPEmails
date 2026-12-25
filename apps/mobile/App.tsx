@@ -9,7 +9,7 @@ import { AccessibilityInfo, ActivityIndicator, AppState, Linking, Platform, Styl
 import { alerts, showAlert } from './src/ui/alert';
 import { AlertHost, NoAlerts } from './src/ui/AlertHost';
 import { useCovered } from './src/ui/covered';
-import Animated, { useAnimatedReaction, useAnimatedStyle, useSharedValue } from 'react-native-reanimated';
+import Animated, { useAnimatedReaction, useAnimatedStyle, useReducedMotion as useMotionAtStart, useSharedValue } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
 import { createGuideStore, transientGuide, type Guide } from './src/onboarding/progress';
 import { destination, type HeldSample, type Scenario } from './src/attention/model';
@@ -38,7 +38,8 @@ import { automaticOnLaunch, developmentAvailable, useAuth } from './src/auth/use
 import { Breeze, useBreeze } from './src/ui/Breeze';
 import { ReducedMotion, useReducedMotion } from './src/ui/Motion';
 import { developmentEntry } from './src/ui/registration';
-import { Launch, Session } from './src/ui/Session';
+import { Opening, OpeningClock } from './src/ui/Opening';
+import { Session } from './src/ui/Session';
 
 type Auth = ReturnType<typeof useAuth>;
 
@@ -192,8 +193,7 @@ function EntryPoint() {
     return () => { received = true; subscription.remove(); };
   }, [open]);
   const exit = useCallback(() => setEntry(normal), []);
-  const wind = useBreeze(!entry, useReducedMotion());
-  if (!entry) return <Breeze.Provider value={wind}><Launch /></Breeze.Provider>;
+  if (!entry) return <Opening shown />;
   if (!entry.startedAuth && entry.preview) {
     return <PreviewHome key={entry.preview.sequence} preview={entry.preview} exit={exit} />;
   }
@@ -367,7 +367,9 @@ function SignedIn(props: Home) {
 }
 
 function useSystemMotionPreference() {
-  const [reducedMotion, setReducedMotion] = useState(true);
+  // Known at once, so the first frame of the opening screen is already right.
+  const atStart = useMotionAtStart();
+  const [reducedMotion, setReducedMotion] = useState(atStart);
   useEffect(() => {
     let initial = true;
     const subscription = AccessibilityInfo.addEventListener('reduceMotionChanged', reduced => {
@@ -480,7 +482,8 @@ function Gate({ auth, preview, mode, changeMode, consent, switchAccount, play, r
           : auth.away ? <View testID="away" style={{ flex: 1, backgroundColor: air.page }} onTouchStart={auth.returned}><NoAlerts /></View>
             : !covered ? <><NoAlerts /><Session auth={auth} /></> : <NoAlerts />}
       </View>
-      {covered && home && auth.resumed ? <View style={[StyleSheet.absoluteFill, { zIndex: 2, backgroundColor: air.page }]} /> : covered && <Launch leaving={leaving} flight={home && auth.freshSignIn} />}
+      {covered && home && auth.resumed && <View style={[StyleSheet.absoluteFill, { zIndex: 2, backgroundColor: air.page }]} />}
+      <Opening shown={covered && !(home && auth.resumed)} fly={home} leaving={leaving} signedIn={home && auth.freshSignIn} />
       {home && !covered && <Arrival auth={auth} play={play} reducedMotion={reducedMotion} />}
     </Breeze.Provider>
   );
@@ -500,7 +503,7 @@ export default function App() {
       <StatusBar style="auto" />
       <ReducedMotion.Provider value={reducedMotion}>
         <DepartingSky.Provider value={departure}>
-          <View style={{ flex: 1 }} importantForAccessibility={behind ? 'no-hide-descendants' : 'auto'}><EntryPoint /></View>
+          <View style={{ flex: 1 }} importantForAccessibility={behind ? 'no-hide-descendants' : 'auto'}><OpeningClock><EntryPoint /></OpeningClock></View>
           <AlertHost />
         </DepartingSky.Provider>
       </ReducedMotion.Provider>

@@ -4,7 +4,6 @@ import { CryptoDigestAlgorithm, digestStringAsync } from 'expo-crypto';
 import * as SecureStore from 'expo-secure-store';
 import { useEffect, useLayoutEffect, useReducer, useRef, useState } from 'react';
 import { Linking, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { showAlert } from '../ui/alert';
 import { AlertHost } from '../ui/AlertHost';
 import Animated, { FadeIn, FadeInDown } from 'react-native-reanimated';
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -12,15 +11,16 @@ import { feedback, panel, useAttention } from '../attention/theme';
 import { t } from '../i18n/index.ts';
 import { SheetBanner } from '../notifications/BannerLayer';
 import { usePushPreference } from '../notifications/useApprovalPush';
-import { Action, ErrorText } from '../ui/Air';
+import { Action, ErrorText, fill } from '../ui/Air';
 import { useReducedMotion } from '../ui/Motion';
 import { Switch } from '../ui/Switch';
 import { SymbolView } from '../ui/Symbol';
 import { Touch, space } from '../ui/Touch';
 import { Waiting } from '../ui/Waiting';
 import { askCard, asks, canAsk, createAskMemory, createAskWriter, sendable, type AskCardState } from './asking';
+import { confirmRule } from './confirmRule';
 import type { Mailbox, Policy } from './contract';
-import { displayedRule, groupedRules, ruleText, type Store } from './presentation';
+import { displayedRule, groupedRules, type Store } from './presentation';
 import { Mark, Row, RowError, Section } from './Rows';
 
 const memory = createAskMemory({
@@ -99,12 +99,7 @@ function useAskSwitches(store: AskStore) {
       }
       if (on) return apply();
       // The same question as in Settings.
-      const [title, detail] = ruleText(next, groupedRules(store, Platform.OS), store.data.chatEnabled);
-      showAlert(t('Change the sending rule?'), box.email + '\n\n' + title + '\n' + detail + '\n\n' +
-        (store.preview ? t('Only this preview changes.') : t('This affects future sends from this mailbox.')), [
-        { text: t('Cancel'), style: 'cancel' },
-        { text: t('Change rule'), style: 'destructive', onPress: apply },
-      ]);
+      confirmRule(store, box, next, groupedRules(store, Platform.OS), apply);
     },
   };
 }
@@ -275,7 +270,7 @@ const s = StyleSheet.create({
   handle: { width: 36, height: 4, borderRadius: 2, alignSelf: 'center', marginTop: space[8] },
   bar: { flexDirection: 'row', alignItems: 'center', gap: space[8], paddingTop: space[16], paddingBottom: space[8] },
   side: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
-  done: { width: 40, height: 40, borderRadius: 20, backgroundColor: '#2346df', alignItems: 'center', justifyContent: 'center' },
+  done: { width: 40, height: 40, borderRadius: 20, backgroundColor: fill.solid, alignItems: 'center', justifyContent: 'center' },
   heading: { flex: 1, textAlign: 'center', fontSize: 17, fontWeight: '600', letterSpacing: -.25 },
   list: { gap: space[16], paddingTop: space[4], width: '100%', maxWidth: 600, alignSelf: 'center' },
   note: { fontSize: 14, lineHeight: 20, textAlign: 'center' },

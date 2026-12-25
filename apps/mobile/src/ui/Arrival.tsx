@@ -1,10 +1,10 @@
 import { t } from '../i18n/index.ts';
-import { NotificationFeedbackType, notificationAsync } from 'expo-haptics';
 import { useEffect, useState } from 'react';
 import { AccessibilityInfo, AppState, StyleSheet, View } from 'react-native';
 import Animated, {
   cancelAnimation, Easing, Extrapolation, interpolate, useAnimatedStyle, useSharedValue, withTiming,
 } from 'react-native-reanimated';
+import { success } from '../attention/theme';
 import { arrival } from './arrivalTiming';
 import type { Clock } from './Breeze';
 import type { useAuth } from '../auth/useAuth';
@@ -36,12 +36,12 @@ export function useArrival(
       if (consumeFreshSignIn && !consumeFreshSignIn()) return finish();
       AccessibilityInfo.announceForAccessibility(consumeFreshSignIn ? t("You’re signed in") : t("Test mode. Sample data."));
       if (reducedMotion) {
-        feedback();
+        success();
         return finish();
       }
       clock.value = withTiming(duration, { duration, easing: Easing.linear });
       stop = play();
-      haptic = setTimeout(feedback, arrival.settle);
+      haptic = setTimeout(success, arrival.settle);
     };
     // The provider sheet can still be dismissing when the session arrives.
     const listener = AppState.addEventListener('change', state => {
@@ -56,10 +56,6 @@ export function useArrival(
     };
   }, [clock, consumeFreshSignIn, dismissed, fresh, play, reducedMotion]);
   return fresh ? clock : null;
-}
-
-function feedback() {
-  void notificationAsync(NotificationFeedbackType.Success).catch(() => {});
 }
 
 function Stroke({ clock, ink, first }: { clock: Clock | null; ink: string; first?: boolean }) {

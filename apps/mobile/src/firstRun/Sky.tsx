@@ -38,11 +38,11 @@ export function Sky({ children, onExit }: { children: ReactNode; onExit?: () => 
 }
 
 export function AccountLink({ onPress, testID }: { onPress: () => void; testID: string }) {
-  const air = useAir();
+  const air = useAir(true);
   return (
     <Pressable accessibilityRole="button" testID={testID} onPress={onPress}
       style={({ pressed }) => [s.account, pressed && { opacity: .6 }]}>
-      <Text style={[s.label, { color: air.dark ? air.blue : '#133ba7' }]}>{t("I already have an account")}</Text>
+      <Text style={[s.label, { color: air.blue }]}>{t("I already have an account")}</Text>
     </Pressable>
   );
 }

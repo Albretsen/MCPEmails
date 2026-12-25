@@ -125,7 +125,9 @@ test('what still waits as it was stays selected; changed and decided items do no
   const fresh = { ...data, attention: [{ ...queue[1], revision: 3 }, queue[2]] };
   const settled = settle(change, answers({ one: 'done', two: 'changed', three: 'mailbox' }), fresh);
   assert.deepEqual(remaining(queue, settled), [selectionKey(queue[2])]);
-  assert.deepEqual(remaining(queue, settle(change, new Map())), []);
+  // No answer and nothing read since: all of it stays, and the next read takes out what was decided (leftOut).
+  assert.deepEqual(remaining(queue, settle(change, new Map())), queue.map(selectionKey));
+  assert.deepEqual(remaining(queue, settle(change, answers({ one: 'done' }))), queue.slice(1).map(selectionKey));
 });
 
 test('the message counts successes and names every other reason', () => {
@@ -157,5 +159,8 @@ test('a draft that changes or is decided elsewhere leaves the selection alone, w
 test('a Face ID check is tied to the exact drafts in the sheet', () => {
   const source = readFileSync('src/settings/Selection.tsx', 'utf8');
   assert.match(source, /useVerification\(\{[^}]*id: JSON\.stringify\(\[data\.workspaceId, action, chosen\.map\(selectionKey\)\]\)/);
+  // Nothing closes the sheet while the decision is on its way.
+  assert.match(source, /const close = \(\) => \{ if \(!busy\) setAction\(undefined\); \};/);
+  assert.match(source, /onRequestClose=\{close\}[\s\S]*locked=\{busy\} cancel=\{close\}/);
   assert.match(readFileSync('src/approval/useVerification.ts', 'utf8'), /attempt\.dispose\(\);[\s\S]*\}, \[id, revision, simulation\]\);/);
 });

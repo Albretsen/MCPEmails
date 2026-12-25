@@ -1,11 +1,12 @@
 import { createNativeBottomTabNavigator, type NativeBottomTabNavigationOptions } from '@react-navigation/bottom-tabs/unstable';
 import { useIsFocused } from '@react-navigation/native';
-import type { ReactNode } from 'react';
+import { type ReactNode, useEffect } from 'react';
 import { Platform, useWindowDimensions } from 'react-native';
-import { SafeAreaProvider, useSafeAreaFrame, useSafeAreaInsets } from 'react-native-safe-area-context';
+import { type EdgeInsets, SafeAreaProvider, useSafeAreaFrame, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { SafeAreaView } from 'react-native-screens/experimental';
 import { useAttention } from '../attention/theme';
 import { useStoppedAutomations } from '../automations/Automations';
+import { fill } from '../ui/Air';
 import type { AppData } from '../settings/contract';
 import { tabBadges, tabIcons, labelSize, tabLabel, type TabRoutes } from './tabs';
 
@@ -37,13 +38,22 @@ function options(name: keyof TabRoutes, { air, badges, reduced, hidden, fontScal
     tabBarLabelStyle: Platform.OS === 'android' ? { fontSize: labelSize(fontScale) } : undefined,
     tabBarBadge: badges[name],
     // One color for every tab: iOS paints all badges like the open tab's.
-    tabBarBadgeStyle: { backgroundColor: '#2346df', color: '#fff' },
+    tabBarBadgeStyle: { backgroundColor: fill.solid, color: '#fff' },
     tabBarActiveTintColor: air.blue, tabBarBlurEffect: 'systemDefault',
     tabBarStyle: { display: hidden ? 'none' : 'flex', ...Platform.OS === 'android' && { backgroundColor: air.paper } },
     tabBarVisibilityAnimationEnabled: !reduced,
     // Our pages handle their own insets, measured by TabPane.
     overrideScrollViewContentInsetAdjustmentBehavior: false,
   };
+}
+
+// The room above the bar, as the last tab measured it. A new tab starts from it: starting from
+// the room outside the bar, its content jumped up when the measure came in.
+let last: { insets: EdgeInsets; width: number; height: number } | undefined;
+function Remember({ width, height }: { width: number; height: number }) {
+  const insets = useSafeAreaInsets();
+  useEffect(() => { last = { insets, width, height }; }, [insets, width, height]);
+  return null;
 }
 
 // Measures the safe area again inside the tab, so every `inset.bottom` in it
@@ -53,6 +63,8 @@ export function TabPane({ children, toast }: { children: ReactNode; toast?: Reac
   const insets = useSafeAreaInsets();
   const frame = useSafeAreaFrame();
   const focused = useIsFocused();
-  const pane = <SafeAreaProvider initialMetrics={{ insets, frame }}>{children}{focused && toast}</SafeAreaProvider>;
+  const { width, height } = frame;
+  const known = last?.width === width && last.height === height ? last.insets : insets;
+  const pane = <SafeAreaProvider initialMetrics={{ insets: known, frame }}><Remember width={width} height={height} />{children}{focused && toast}</SafeAreaProvider>;
   return Platform.OS === 'android' ? <SafeAreaView edges={{ bottom: true }} insetType="interface">{pane}</SafeAreaView> : pane;
 }
