@@ -12,10 +12,11 @@ import type { BrowserStep } from './useSetupBrowser';
 import { useAssistantStatus } from './useAssistantStatus';
 import { needsAssistant } from './assistantStatus';
 import { AssistantGuide } from './AssistantGuide';
+import { useShare } from './useShare';
 import { LinearGradient } from 'expo-linear-gradient';
 import { SymbolView } from '../ui/Symbol';
 import { useState } from 'react';
-import { Image, ScrollView, Share, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { Image, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { feedback, panel, useAttention } from '../attention/theme';
 import { Action } from '../ui/Air';
@@ -94,7 +95,7 @@ export function Setup({ auth, browser, store, workspaceId, canConnect = true, st
   const [practice, setPractice] = useState(false);
   const [mailboxId, selectMailbox] = useState<string>();
   const push = usePushPreference();
-  const [promptError, setPromptError] = useState(false);
+  const { share, failed } = useShare();
   const [provider, choose] = useState<MailProvider>();
   const [more, setMore] = useState(false);
   const live = !!auth && isHosted(auth.environment) && auth.status === 'signedIn' && !auth.automatic;
@@ -165,10 +166,7 @@ export function Setup({ auth, browser, store, workspaceId, canConnect = true, st
           {suggestion && <View style={{ gap: 10 }}>
             <Text style={[s.label, { color: air.ink }]}>{t('Ask in your AI assistant')}</Text>
             <Text selectable style={[s.instruction, { color: air.body }]}>{suggestion}</Text>
-            <Action label={t('Share prompt')} testID="setup-share-goal" onPress={() => {
-              setPromptError(false);
-              void Share.share({ message: suggestion }).catch(() => setPromptError(true));
-            }} />
+            <Action label={t('Share prompt')} testID="setup-share-goal" onPress={() => void share(suggestion)} />
           </View>}
           {!suggestion && onPracticeRejected && <View style={{ gap: 6 }}>
             <Action label={t('Try a practice approval')} testID="setup-practice" onPress={() => setPractice(true)} />
@@ -182,13 +180,13 @@ export function Setup({ auth, browser, store, workspaceId, canConnect = true, st
               disabled={!!browser?.pending}
               onPress={suggestion ? undefined : check.action === 'retry' ? progress.retry : check.action === 'connect' && browser ?
                 () => browser.start('assistant') : check.action === 'share' ?
-                  () => { setPromptError(false); void Share.share({ message: testPrompt }).catch(() => setPromptError(true)); } : undefined} />
+                  () => void share(testPrompt) : undefined} />
             {openSettings && <Row id="setup-open-alerts" title={t('Phone notifications')} detail={alertDetail[push.state]}
               icon={<Mark name={{ ios: 'bell', android: 'notifications' }} />} onPress={() => openSettings('Notifications')} />}
           </Section>
           <SetupRules store={current} status={status} retry={retry} mailboxId={mailboxId} selectMailbox={selectMailbox}
             connect={canConnect && browser ? () => browser.start('inbox') : undefined} />
-          {promptError && <Text selectable style={[s.instruction, { color: air.body }]}>{suggestion ? t('Select the prompt above to copy it.') : testPrompt}</Text>}
+          {!!failed && <Text selectable style={[s.instruction, { color: air.body }]}>{failed === suggestion ? t('Select the prompt above to copy it.') : failed}</Text>}
         </>}
         {step === 'approvals' && !current && <>
           {assistant && <View style={[panel, s.card, { backgroundColor: air.paper }]}>
@@ -196,10 +194,10 @@ export function Setup({ auth, browser, store, workspaceId, canConnect = true, st
             <Text style={[s.instruction, { color: air.body }]}>{t('Ask {name} after connecting your inbox.', { name: assistant === 'Other' ? t('your assistant') : assistant })}</Text>
             <Text selectable style={[s.instruction, { color: air.ink }]}>“{testPrompt}”</Text>
             <Touch accessibilityRole="button" testID="setup-share-prompt" style={s.change}
-              onPress={() => { setPromptError(false); void Share.share({ message: testPrompt }).catch(() => setPromptError(true)); }}>
+              onPress={() => void share(testPrompt)}>
               <Text style={[s.label, { color: air.blue }]}>{t('Copy or share prompt')}</Text>
             </Touch>
-            {promptError && <Text accessibilityLiveRegion="polite" style={[s.instruction, { color: air.body }]}>{t('Touch and hold the prompt to copy it.')}</Text>}
+            {!!failed && <Text accessibilityLiveRegion="polite" style={[s.instruction, { color: air.body }]}>{t('Touch and hold the prompt to copy it.')}</Text>}
           </View>}
           <View style={[panel, s.card, { backgroundColor: air.paper }]}>
             <Text style={[s.label, { color: air.ink }]}>{t('Sending rules')}</Text>

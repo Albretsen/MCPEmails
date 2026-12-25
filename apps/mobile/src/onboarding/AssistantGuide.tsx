@@ -3,7 +3,7 @@ import { production } from '../auth/deployment.ts';
 import { SetupSky } from './SetupSky';
 import { SymbolView } from '../ui/Symbol';
 import { useRef, useState } from 'react';
-import { Image, Platform, ScrollView, Share, StyleSheet, Text, View } from 'react-native';
+import { Image, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { useAuth } from '../auth/useAuth';
 import { panel, useAttention } from '../attention/theme';
@@ -17,6 +17,7 @@ import type { Assistant } from './model';
 import { openSetupPage } from './services';
 import { supportsConnectorConsent } from './useConsentLink';
 import { useBrowserLifetime } from './useBrowserLifetime';
+import { useShare } from './useShare';
 
 type Props = {
   assistant: Assistant;
@@ -39,6 +40,7 @@ export function AssistantGuide(props: Props) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const pending = useRef(false);
+  const { share } = useShare();
   const guide = instructions[assistant];
   const name = displayName(assistant);
   const direct = assistant === 'Claude' || assistant === 'ChatGPT' || assistant === 'Muse';
@@ -46,17 +48,16 @@ export function AssistantGuide(props: Props) {
   const value = guide.command ?? stagingServer;
   const caption = assistant === 'Muse' ? t('Setup prompt') : !guide.command ? t('Server URL') :
     guide.platform === 'Terminal' ? t('Terminal command') : t('Configuration');
-  async function share(message: string, full = false) {
+  async function send(message: string, full = false) {
     if (pending.current) return;
     pending.current = true;
     setError('');
-    try {
-      const result = await Share.share({ message });
-      if (full && result.action === Share.sharedAction) setAttempted(true);
-    } catch {
-      setDetails(true);
-      setError(t('Touch and hold the instructions to copy them.'));
-    } finally { pending.current = false; }
+    const result = await share(message);
+    pending.current = false;
+    if (full && result === 'shared') setAttempted(true);
+    if (result !== 'failed') return;
+    setDetails(true);
+    setError(t('Touch and hold the instructions to copy them.'));
   }
   async function open(browserOnly = false, existing = false) {
     if (!direct || pending.current) return;
@@ -85,7 +86,7 @@ export function AssistantGuide(props: Props) {
     recoverClaude ? t('Finish signing in to give Claude access.') :
     assistant === 'API / curl' ? guide.intro :
     attempted && auth ? t('Check access by asking your assistant the question below.') : guide.intro;
-  const shareAll = () => void share(desktopInstructions(assistant), true);
+  const shareAll = () => void send(desktopInstructions(assistant), true);
   const link = (label: string, id: string, press: () => void) => (
     <Touch testID={id} accessibilityRole="button" disabled={busy} style={s.link} onPress={press}>
       <Text style={[s.linkLabel, { color: air.blue }]}>{label}</Text>
@@ -118,7 +119,7 @@ export function AssistantGuide(props: Props) {
             </View> : assistant !== 'API / curl' && !tested && (match || attempted && auth) ? <View style={s.body}>
               <Text selectable style={[s.instruction, { color: air.ink }]}>“{testPrompt}”</Text>
               {assistant === 'Muse' && !details && <Text style={[s.instruction, { color: air.body }]}>{guide.steps[guide.steps.length - 1]}</Text>}
-              {link(t('Share question'), 'setup-share-prompt', () => void share(testPrompt))}
+              {link(t('Share question'), 'setup-share-prompt', () => void send(testPrompt))}
             </View> : !match && <View style={s.body}>
               {assistant === 'Claude' ?
                 <>
@@ -147,7 +148,7 @@ export function AssistantGuide(props: Props) {
                 <Text style={[s.caption, { color: air.muted }]}>{caption}</Text>
                 <Text selectable style={[s.code, { color: air.ink }]}>{value}</Text>
                 {assistant === 'Codex' && <Text selectable style={[s.code, { color: air.ink }]}>{commands.Codex}{'\n'}codex mcp login mcpemails</Text>}
-                {link(t('Copy or share'), 'setup-copy', () => void share(value))}
+                {link(t('Copy or share'), 'setup-copy', () => void send(value))}
               </View>}
               {auth && assistant === 'Claude' && !match &&
                 link(t('Add in browser'), 'setup-browser', () => void open(true))}
