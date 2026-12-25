@@ -29,7 +29,8 @@ export function Modal({ children, onRequestClose, visible = true, ...props }: Mo
   const depth = useContext(Depth) + 1;
   const asking = useSyncExternalStore(alerts.subscribe, alerts.open);
   const onTop = useOnTop();
-  const shown = onTop && !useContext(Overlaid) && visible;
+  const overlaid = useContext(Overlaid);
+  const shown = onTop && !overlaid && visible;
   useCover(shown);
   return <NativeModal supportedOrientations={orientations} {...props} visible={shown}
     onRequestClose={event => { if (!alerts.dismiss()) onRequestClose?.(event); }}>

@@ -66,10 +66,12 @@ export function Question({ id, title, text, email, choices, cancel, children, ab
   still.current = !scrolls;
   const [pull] = useState(() => {
     const responder = (top: boolean) => PanResponder.create({
+      // Taken at the first touch: inside a Modal, React Native's own view around it would take it, and then nobody in it is asked again.
+      onStartShouldSetPanResponder: () => !latest.current.locked && top !== still.current,
       onMoveShouldSetPanResponder: (_, { dx, dy }) => !latest.current.locked && (top || still.current) && dy > 6 && dy > Math.abs(dx) * 1.5,
       onPanResponderMove: (_, { dy }) => { pulled.value = Math.max(0, dy); },
       onPanResponderRelease: (_, { dy, vy }) => {
-        if (latest.current.locked || dy < 90 && vy < .7) back();
+        if (latest.current.locked || dy < 90 && (dy < 6 || vy < .7)) back();
         else {
           leave(true);
           pulled.value = withTiming(away, { duration: 180, easing: Easing.in(Easing.quad) }, () => { scheduleOnRN(close); });
