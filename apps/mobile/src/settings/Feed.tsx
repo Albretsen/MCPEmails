@@ -20,7 +20,7 @@ import { space } from '../ui/Touch';
 import type { AppData, AttentionItem } from './contract';
 import { Mark, Row, Section } from './Rows';
 import { RatingMoment } from '../rating/RatingMoment';
-import { CaughtUpSky } from '../attention/Home';
+import { CaughtUpSky } from '../ui/CaughtUpSky';
 import { AskCard, useAskFirst, type AskStore } from './AskFirst';
 
 export function ItemIcon({ kind, subject, senderWarning }: Pick<AttentionItem, 'kind' | 'subject' | 'senderWarning'>) {
