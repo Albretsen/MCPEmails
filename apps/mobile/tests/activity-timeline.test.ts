@@ -1,7 +1,7 @@
 import { strict as assert } from 'node:assert';
 import test from 'node:test';
 import { readFileSync } from 'node:fs';
-import { dayName, filterColumns, filters, needsTime, permitted, reasonOf, scheduleIssue, sentOnApproval, stillCurrent, timeline, unconfirmed } from '../src/activity/timeline.ts';
+import { dayName, filterColumns, filters, needsTime, permitted, renewalHolds, reasonOf, scheduleIssue, sentOnApproval, stillCurrent, timeline, unconfirmed } from '../src/activity/timeline.ts';
 import { languages, translate } from '../src/i18n/index.ts';
 import type { ActivityCommand, ActivityEntry } from '../src/settings/contract.ts';
 
@@ -78,6 +78,18 @@ test('only an expired request the server offers can be renewed, with a new time 
   const later = { ...expired, sendAt: at(3600000) };
   assert.equal(needsTime(later), false);
   assert.ok(stillCurrent(later, renew));
+});
+
+test('a page left open stops saying it waits once the renewed request is decided', () => {
+  const expired: ActivityEntry = { ...scheduled, kind: 'approval', status: 'expired', sendAt: undefined, canManage: undefined, canRenew: true };
+  const renewed = { ...expired, canRenew: undefined, renewedAs: 'new' };
+  assert.ok(renewalHolds(renewed, true));
+  assert.equal(renewalHolds(renewed, false), false);
+  assert.ok(renewalHolds(expired, false, true), 'a renewal that failed is still said');
+  assert.equal(renewalHolds(renewed, true, true), false, 'until it turns out to have gone through');
+  // Waiting is read from the newest account data, not remembered.
+  const page = readFileSync('src/activity/Management.tsx', 'utf8');
+  assert.match(page, /renewalHolds\(entry, !!props\.review, said\.failed\) \? undefined : said/);
 });
 
 test('a send that may have gone out is not a failure, and is never offered again', () => {

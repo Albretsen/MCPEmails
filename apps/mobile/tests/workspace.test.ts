@@ -81,6 +81,55 @@ test('without a choice no workspace is named', async () => {
   assert.equal(sessionRequest(visit.request), request);
 });
 
+test('the first workspace shown is named from then on, also when the default moves', async () => {
+  const members = [b];
+  const { request, sent } = server(members);
+  // The oldest membership answers a request that names none.
+  const api: Access['request'] = (path, options) => options?.workspaceId ? request(path, options)
+    : Promise.resolve(data(members[0]) as never);
+  const shown: string[] = [];
+  let lost = 0;
+  const visit = workspaceVisit(api, undefined, () => { lost++; }, id => shown.push(id));
+  assert.equal((await visit.request<AppData>('/settings')).workspaceId, b);
+  members.unshift(a);
+  const reads = [visit.request<AppData>('/settings'), visit.request<AppData>('/events'), visit.request('/devices', { workspaceId: a })];
+  assert.deepEqual(sent.map(item => item.workspaceId), [b, b, a]);
+  sent.forEach(({ answer }) => answer());
+  assert.equal((await reads[0] as AppData).workspaceId, b);
+  await Promise.all(reads);
+  assert.deepEqual([shown, lost], [[b], 0]);
+  // Removed from it: the usual way back, once.
+  members.pop();
+  const gone = [visit.request('/settings'), visit.request('/events')];
+  sent.slice(3).forEach(({ answer }) => answer());
+  for (const read of gone) await assert.rejects(read, WorkspaceUnavailable);
+  assert.deepEqual([shown, lost], [[b], 1]);
+});
+
+test('only what fills the screen settles the workspace, and the first one wins', async () => {
+  const answers: ((value: unknown) => void)[] = [];
+  const request: Access['request'] = <T>() => new Promise<T>(resolve => answers.push(resolve as (value: unknown) => void));
+  const shown: string[] = [];
+  const visit = workspaceVisit(request, undefined, () => assert.fail(), id => shown.push(id));
+  const reads = ['/settings/review', '/settings', '/settings', '/settings'].map(path => visit.request(path));
+  answers[0](data(b));
+  answers[1]({ workspaceId: b });
+  await reads[0]; await reads[1];
+  assert.deepEqual(shown, []);
+  answers[2](data(a));
+  await reads[2];
+  answers[3](data(b));
+  await assert.rejects(reads[3], /Workspace changed/);
+  assert.deepEqual(shown, [a]);
+  const left = workspaceVisit(request, undefined, () => assert.fail(), () => assert.fail('signed out or switched before the answer'));
+  const late = left.request('/settings');
+  left.close();
+  answers[4](data(a));
+  await assert.rejects(late, /Workspace changed/);
+  const offline = workspaceVisit(async () => { throw Error('offline'); }, undefined, () => assert.fail(), () => assert.fail());
+  await assert.rejects(offline.request('/settings'), /offline/);
+});
+
 test('losing the open workspace is reported once, losing another one is not', async () => {
   const { request, sent } = server([a]);
   let lost = 0;
@@ -127,6 +176,28 @@ test('the choice is kept per account and server, and only as a hash', async () =
   assert.equal(saved.size, 0);
   saved.set('mcpemails.workspace.v1.' + await digest(JSON.stringify(['production', user])), 'not an id');
   assert.equal(await choice.load('production', user), undefined);
+});
+
+test('the default that was shown is remembered per account, and never replaces a choice', async () => {
+  const saved = new Map<string, string>();
+  let broken = false;
+  const choice = workspaceChoice({ digest: async value => value, get: async key => { if (broken) throw Error('locked'); return saved.get(key) ?? null; },
+    set: async (key, value) => { saved.set(key, value); }, remove: async key => { saved.delete(key); } });
+  await choice.settle('production', null, a);
+  assert.equal(saved.size, 0);
+  await choice.settle('production', user, a);
+  assert.deepEqual([await choice.load('production', user), await choice.load('production', mailbox)], [a, undefined]);
+  void choice.save('production', user, b);
+  await choice.settle('production', user, a);
+  assert.equal(await choice.load('production', user), b);
+  broken = true;
+  await choice.settle('production', user, a);
+  broken = false;
+  assert.equal(await choice.load('production', user), b, 'what could not be read is not replaced');
+  // Lost access: forgotten, then the new default is remembered.
+  void choice.save('production', user);
+  await choice.settle('production', user, a);
+  assert.equal(await choice.load('production', user), a);
 });
 
 test('the list survives odd names and drops what is not a workspace', () => {

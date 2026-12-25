@@ -10,7 +10,7 @@ import { useAttention } from '../attention/theme';
 import { Mark, Row, Section } from '../settings/Rows';
 import type { ActivityCommand, ActivityEntry, AppData } from '../settings/contract';
 import { Action, ErrorText } from '../ui/Air';
-import { needsTime, permitted, scheduleIssue, stillCurrent } from './timeline';
+import { needsTime, permitted, renewalHolds, scheduleIssue, stillCurrent } from './timeline';
 
 export type DetailProps = {
   data: AppData; entry: ActivityEntry | undefined; stale: boolean; saving: boolean;
@@ -56,7 +56,8 @@ export function Management(props: Current) {
   const air = useAttention();
   const focused = useIsFocused();
   const [editing, setEditing] = useState<{ version: string; value: string }>();
-  const [message, setMessage] = useState<{ text: string; failed?: boolean }>();
+  const [said, setMessage] = useState<{ text: string; failed?: boolean; renewal?: boolean }>();
+  const message = said?.renewal && !renewalHolds(entry, !!props.review, said.failed) ? undefined : said;
   const { verify, busy, error } = useVerification({ id: entry.id + entry.version, revision: 0, simulation: false });
   const [prompt, setPrompt] = useState<{
     command: ActivityCommand & { action: Operation }; details: string; confirm: () => void;
@@ -88,8 +89,8 @@ export function Management(props: Current) {
     finally { writing.current = false; }
     if (!current.current) return;
     if (ok) setEditing(undefined);
-    setMessage(ok ? { text: t('Waiting for approval again.') } :
-      { text: t('Approval wasn’t requested, and nothing was sent. Try again, or ask your assistant to prepare the email again.'), failed: true });
+    setMessage(ok ? { text: t('Waiting for approval again.'), renewal: true } :
+      { text: t('Approval wasn’t requested, and nothing was sent. Try again, or ask your assistant to prepare the email again.'), failed: true, renewal: true });
   }
 
   function ask(action: Operation) {

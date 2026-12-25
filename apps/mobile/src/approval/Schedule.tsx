@@ -1,14 +1,16 @@
 import { t, dateLocale } from '../i18n/index.ts';
 import { Touch, space } from '../ui/Touch';
 import DateTimePicker, { DateTimePickerAndroid } from '@react-native-community/datetimepicker';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { AppState, Keyboard, Platform, StyleSheet, Text, View } from 'react-native';
 import { feedback, panel, useAttention } from '../attention/theme';
 import { scheduleError, tomorrowAtNine } from './scheduleUtils';
 
-type Props = { value: string | null; onChange: (value: string | null) => void };
+type Props = { value: string | null; onChange: (value: string | null) => void;
+  /** Brings the date and time, which open below the choice, into view. */
+  reveal: () => void };
 
-export function Schedule({ value, onChange }: Props) {
+export function Schedule({ value, onChange, reveal }: Props) {
   const air = useAttention();
   const [now, setNow] = useState(Date.now);
   const later = value !== null;
@@ -26,6 +28,30 @@ export function Schedule({ value, onChange }: Props) {
     const listener = AppState.addEventListener('change', update);
     return () => { listener.remove(); clearInterval(clock); };
   }, [later]);
+  // Once they have their size, and once the keyboard has given its room back.
+  // The native list learns of either a moment after this screen does.
+  const opened = useRef(0);
+  const keyboard = useRef<{ remove: () => void }>(undefined);
+  const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  useEffect(() => () => { keyboard.current?.remove(); clearTimeout(timer.current); }, []);
+  function soon() {
+    clearTimeout(timer.current);
+    timer.current = setTimeout(reveal, 100);
+  }
+  function choose(next: boolean) {
+    keyboard.current?.remove();
+    clearTimeout(timer.current);
+    opened.current = next ? Date.now() : 0;
+    keyboard.current = next && Keyboard.isVisible() ? Keyboard.addListener('keyboardDidHide', () => {
+      keyboard.current?.remove();
+      soon();
+    }) : undefined;
+    Keyboard.dismiss();
+    if (next === later) return;
+    feedback();
+    setNow(Date.now());
+    onChange(next ? tomorrowAtNine() : null);
+  }
   const date = new Date(value && Number.isFinite(Date.parse(value)) ? value : tomorrowAtNine());
   const error = scheduleError(value, now);
 
@@ -37,7 +63,8 @@ export function Schedule({ value, onChange }: Props) {
   }
 
   return (
-    <View style={[panel, s.card, { backgroundColor: air.paper }]}>
+    <View style={[panel, s.card, { backgroundColor: air.paper }]}
+      onLayout={() => { if (Date.now() - opened.current < 600) soon(); }}>
       <View style={s.row}>
         <Text style={{ color: air.body, fontSize: 16 }}>{t('Send')}</Text>
         <View style={[s.row, s.segment, { backgroundColor: air.page }]}>
@@ -46,13 +73,7 @@ export function Schedule({ value, onChange }: Props) {
             return (
               <Touch key={label} testID={'schedule-' + label.toLowerCase()} accessibilityRole="button"
                 accessibilityState={{ selected }}
-                onPress={() => {
-                  Keyboard.dismiss();
-                  if (selected) return;
-                  feedback();
-                  setNow(Date.now());
-                  onChange(index ? tomorrowAtNine() : null);
-                }}
+                onPress={() => choose(Boolean(index))}
                 style={[s.choice, selected && { backgroundColor: air.paper }]}>
                 <Text style={{ fontWeight: '600', color: selected ? air.blue : air.body }}>{t(label)}</Text>
               </Touch>
