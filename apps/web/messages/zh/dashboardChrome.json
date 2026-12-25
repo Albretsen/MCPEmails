@@ -359,7 +359,7 @@
     "gmailOauthToggle": "更想用 Google 登录？",
     "gmailOauthBody": "使用 Google 登录时会显示授权页面。如果改用应用密码，MCPEmails 会将其加密保存以连接 Gmail。",
     "gmailOauthDataTitle": "MCPEmails 如何使用你的 Gmail 数据",
-    "gmailOauthDataBody": "MCPEmails 将获得读取、起草、发送和整理此 Gmail 账号中邮件的权限（标签、已读状态、星标、归档和移至回收站）。该权限仅用于执行你或你授权的 AI 助手提出的请求，以及你设置的自动化。所请求的结果（包括邮件内容）会与你连接的 AI 助手共享，例如 Claude 或 ChatGPT。MCPEmails 不会出售你的 Google 数据，也不会将其用于广告或训练 AI 模型。",
+    "gmailOauthDataBody": "MCPEmails 将获得读取、起草、发送和整理此 Gmail 账号中邮件的权限（标签、已读状态、星标、归档和移至回收站）。该权限仅用于执行你或你授权的 AI 助手提出的请求，以及你开启的功能，例如自动化、定时发送和提醒。所请求的结果（包括邮件内容）会发送给你连接的 AI 助手，例如 Claude 或 ChatGPT。如果开启了发送审批，被暂缓的邮件还会通过邮件展示给审批人；如果你的工作区已设置，也会展示在 Slack 中。如果你添加了 Webhook，新邮件通知会发送到该地址。你的助手读取的邮件不会被存储。定时发送、被暂缓的发送、提醒和自动化日志会在有限时间内保留邮件的一部分。MCPEmails 不会出售你的 Google 数据，也不会将其用于广告或训练 AI 模型。",
     "gmailOauthDataPrivacy": "阅读隐私政策",
     "hintGeneric": "适用于任何支持 IMAP 和 SMTP 的邮箱。",
     "hintGmail": "需要开启两步验证。你的常用 Google 密码将无法使用。",
