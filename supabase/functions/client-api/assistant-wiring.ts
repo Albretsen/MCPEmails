@@ -166,23 +166,36 @@ function scrubLogFields(fields: Record<string, unknown> | undefined): Record<str
  * it sends mail to a model vendor MCPEmails chose, and Google user data only
  * goes to the assistant the person connected (privacy policy 2.5 and 3.7).
  * Gmail with an app password is `imap` here and is not affected.
+ *
+ * Fails closed. The key always names the mailboxes that were listed and are
+ * known not to be Google's, so a mailbox missing from the list (it failed to
+ * load, or is a minute old) is out of reach rather than allowed. An empty
+ * inbox_ids reads as "every inbox" in parts of the tool layer, so nothing left
+ * means no key at all.
  */
 export function withoutGoogleInboxes(inboxes: Inbox[], key: ApiKeyRow): { inboxes: Inbox[]; key: ApiKeyRow | null } {
-  const open = inboxes.filter((inbox) => inbox.provider !== "gmail");
-  if (open.length === inboxes.length) return { inboxes, key };
-  // An empty inbox_ids reads as "every inbox" in parts of the tool layer, so
-  // nothing left means no key at all.
+  const open = inboxes.filter((inbox) =>
+    Boolean(inbox.provider) && inbox.provider !== "gmail" &&
+    (key.inbox_ids === null || key.inbox_ids.includes(inbox.inbox_id))
+  );
   return { inboxes: open, key: open.length ? { ...key, inbox_ids: open.map((inbox) => inbox.inbox_id) } : null };
 }
 
-/** Names the mailbox check here too: a pooled inbox row can answer before the key's list is read. */
-export function withoutGoogleTools(all: Inbox[], run: AssistantDeps["runTool"] | null): AssistantDeps["runTool"] {
-  const google = new Set(all.filter((inbox) => inbox.provider === "gmail").map((inbox) => inbox.inbox_id));
+/**
+ * Checks the mailbox a call names here too: a pooled inbox row can answer
+ * before the key's list is read. `open` is what `withoutGoogleInboxes` left.
+ * Both selectors take an id or an address, so both are matched against both.
+ */
+export function withoutGoogleTools(open: Inbox[], run: AssistantDeps["runTool"] | null): AssistantDeps["runTool"] {
+  const allowed = new Set(open.flatMap((inbox) => [inbox.inbox_id.toLowerCase(), inbox.email_address.toLowerCase()]));
   return (name, args) => {
-    const named = args && typeof args === "object" ? args["inbox_id"] : undefined;
-    return run && !(typeof named === "string" && google.has(named))
+    const named = [args?.["inbox_id"], args?.["inbox"]]
+      .filter((value): value is string => typeof value === "string" && value.trim() !== "");
+    return run && named.every((value) => allowed.has(value.trim().toLowerCase()))
       ? run(name, args)
-      : Promise.resolve(refuse("The assistant does not work with mailboxes connected through Google sign-in."));
+      : Promise.resolve(refuse(
+        "The assistant cannot use this mailbox. It does not work with mailboxes connected through Google sign-in.",
+      ));
   };
 }
 
@@ -208,7 +221,7 @@ export function buildAssistantDeps(input: {
     inboxes,
     toolSchemas: assistantToolSchemas(input.mcp, input.canWrite),
     runTool: withoutGoogleTools(
-      input.inboxes,
+      inboxes,
       key && assistantToolRunner(input.mcp, input.mailEnv, key, input.canWrite, input.timings),
     ),
     async reserveAllowance() {
