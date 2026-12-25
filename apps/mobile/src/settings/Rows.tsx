@@ -14,6 +14,10 @@ export function Mark({ name, tone = 'blue' }: { name: Symbol; tone?: 'blue' | 'g
   return <View style={s.mark}><SymbolView name={name} size={24} tintColor={air[tone]} /></View>;
 }
 
+export const unlinked = { ios: 'link', android: 'link_off' } as const;
+/** A mailbox that is disconnected. */
+export const Unlinked = () => <Mark name={unlinked} tone="amber" />;
+
 /** `waiting`: the connection dropped while the page is open. */
 export function Page({ children, refresh, refreshing = false, id, waiting }: {
   waiting?: boolean; children: ReactNode; refresh?: () => void; refreshing?: boolean; id?: string;

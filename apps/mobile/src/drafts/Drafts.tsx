@@ -9,7 +9,7 @@ import { TabList } from '../ui/TabList';
 import { feedback, panel, useAttention } from '../attention/theme';
 import { clock } from '../i18n/dates.ts';
 import { t } from '../i18n/index.ts';
-import { Mark, Row, Section } from '../settings/Rows';
+import { Mark, Row, Section, Unlinked } from '../settings/Rows';
 import { Action, ErrorText } from '../ui/Air';
 import { Centered, LoadProblem } from '../ui/LoadProblem';
 import { useRetry, Waiting } from '../ui/Waiting';
@@ -219,7 +219,7 @@ export function Drafts({ open, header, canWrite, selecting, reconnect, mailboxes
     <Search />
     {!!failed.length && <Section>
       {failed.map(row => <Row key={row.mailboxId} id={'drafts-failed-' + row.mailboxId} title={row.mailbox} end={false}
-        icon={<Mark name={{ ios: 'exclamationmark.triangle', android: 'warning' }} tone="amber" />}
+        icon={row.reason === 'reconnect' ? <Unlinked /> : <Mark name={{ ios: 'exclamationmark.triangle', android: 'warning' }} tone="amber" />}
         detail={row.reason === 'reconnect' ? t('Disconnected. Reconnect this mailbox to see its drafts.') : t('Couldn’t check this mailbox for drafts. Tap to try again.')}
         onPress={() => { if (row.reason !== 'reconnect' || !reconnect(row.mailboxId)) refresh(); }} />)}
     </Section>}

@@ -8,7 +8,7 @@ import { Platform, RefreshControl, SectionList, StyleSheet, Text, View, useWindo
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { TabList } from '../ui/TabList';
 import { feedback, panel, useAttention } from '../attention/theme';
-import { Mark, Page, Row, Section } from '../settings/Rows';
+import { Mark, Page, Row, Section, Unlinked } from '../settings/Rows';
 import type { ActivityEntry, AppData } from '../settings/contract';
 import { Touch } from '../ui/Touch';
 import { rounded } from '../ui/Air';
@@ -157,7 +157,7 @@ export function ActivityDetail(props: DetailProps & { reconnect: () => void }) {
     {(entry.status === 'failed' || (data.canWrite && entry.canRenew)) && box && box.status !== 'active' && <Section
       note={entry.canRenew ? t('Reconnect this mailbox before requesting approval again.') : unconfirmed(entry) ? undefined : t('Reconnect this mailbox before retrying.')}>
       <Row title={t('Reconnect mailbox')} detail={box.email} onPress={props.reconnect} id="activity-reconnect"
-        disabled={stale || props.saving} icon={<Mark tone="amber" name={{ ios: 'link', android: 'link' }} />} />
+        disabled={stale || props.saving} icon={<Unlinked />} />
     </Section>}
     <Management {...props} entry={entry} />
     <View style={[panel, s.message, { backgroundColor: air.paper }]}>

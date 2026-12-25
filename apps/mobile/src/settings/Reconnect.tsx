@@ -6,7 +6,7 @@ import { openSetupPage } from '../onboarding/services';
 import { Action, ErrorText } from '../ui/Air';
 import type { AppData, AttentionItem, Mailbox, RecoveryCommand } from './contract';
 import { connectionOf, onHold } from './connection';
-import { Mark, Page, Row, Section } from './Rows';
+import { Mark, Page, Row, Section, Unlinked } from './Rows';
 
 export function Reconnect({ auth, box, item, data, stale, saving, refresh, back, recover }: {
   auth?: ReturnType<typeof useAuth>; box: Mailbox; item: AttentionItem; data: AppData; stale: boolean; saving: boolean;
@@ -43,7 +43,7 @@ export function Reconnect({ auth, box, item, data, stale, saving, refresh, back,
     <Section label={t('Mailbox disconnected')} note={data.noDelivery
       ? t('Restore this test mailbox without connecting a real email account.')
       : t('Check the address in your browser and select Reconnect. Close the browser when you’re done.')}>
-      <Row title={box.email} icon={<Mark tone="amber" name={{ ios: 'link', android: 'link' }} />}
+      <Row title={box.email} icon={<Unlinked />}
         detail={t('MCPEmails can’t sign in to this mailbox. Your assistant can’t read or send from it.')} />
     </Section>
     {!!waiting.length && <Section label={t('Waiting for you to reconnect')}>

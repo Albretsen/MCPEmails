@@ -47,8 +47,8 @@ export function LoadProblem({ title, detail = t('Try again in a moment.'), retry
 const titled = (text: string) => text.replace(/(?<!\.)\.$|。$/u, '');
 
 /** One soft icon, a short title, a sentence and at most one quiet button. */
-export function Centered({ icon, title, detail, problem, action, alert }: {
-  icon: SymbolViewProps['name']; title: string; detail?: string; alert?: boolean;
+export function Centered({ icon, tone = 'blue', title, detail, problem, action, alert }: {
+  icon: SymbolViewProps['name']; tone?: 'blue' | 'amber'; title: string; detail?: string; alert?: boolean;
   /** Why the button didn’t work. */
   problem?: string;
   action?: { label: string; id: string; press: () => void; busy?: boolean };
@@ -58,7 +58,7 @@ export function Centered({ icon, title, detail, problem, action, alert }: {
     if (alert && Platform.OS === 'ios') AccessibilityInfo.announceForAccessibilityWithOptions([titled(title), detail].filter(Boolean).join('. '), { queue: true });
   }, [alert, title, detail]);
   return <View style={s.page}>
-    <View style={[s.dot, { backgroundColor: air.wash }]}><SymbolView name={icon} size={32} tintColor={air.blue} /></View>
+    <View style={[s.dot, { backgroundColor: air.wash }]}><SymbolView name={icon} size={32} tintColor={air[tone]} /></View>
     <Text accessibilityRole="header" accessibilityLiveRegion={alert ? 'polite' : undefined} style={[s.title, { color: air.ink }]}>{titled(title)}</Text>
     {!!detail && <Text style={[s.detail, { color: air.body }]}>{detail}</Text>}
     <ErrorText message={problem} />

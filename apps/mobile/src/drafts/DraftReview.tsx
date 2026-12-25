@@ -12,7 +12,7 @@ import { useVerification } from '../approval/useVerification';
 import { feedback, useAttention } from '../attention/theme';
 import { moment } from '../i18n/dates.ts';
 import { t } from '../i18n/index.ts';
-import { Mark, Page, Row, Section } from '../settings/Rows';
+import { Mark, Page, Row, Section, unlinked } from '../settings/Rows';
 import { Action, ErrorText } from '../ui/Air';
 import { Centered, LoadProblem } from '../ui/LoadProblem';
 import { useRetry, Waiting } from '../ui/Waiting';
@@ -142,7 +142,7 @@ function Closed({ reading, retry, back, openAttention, reconnect, target }: Prop
       : status === 'gone' ? <Centered icon={{ ios: 'tray', android: 'inbox' }} title={t('No longer a draft')} detail={gone()} action={leave} />
         : status === 'held' ? <Centered icon={{ ios: 'hourglass', android: 'hourglass_empty' }} title={t('Waiting for approval')} detail={t('This draft is waiting for approval in Attention.')}
           action={{ id: 'draft-attention', label: t('Review in Attention'), press: openAttention }} />
-          : reason === 'reconnect' ? <Centered alert icon={{ ios: 'exclamationmark.circle', android: 'error' }} title={t('Mailbox disconnected')} detail={t('Reconnect this mailbox, then try again.')}
+          : reason === 'reconnect' ? <Centered alert icon={unlinked} tone="amber" title={t('Mailbox disconnected')} detail={t('Reconnect this mailbox, then try again.')}
             action={{ id: 'draft-retry', label: t('Reconnect'), press: () => { if (!reconnect(target.mailboxId)) retry(); } }} />
             : <LoadProblem id="draft-retry" title={t('Couldn’t open this draft')} retry={retry} />}
   </Page>;
