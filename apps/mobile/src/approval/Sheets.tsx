@@ -94,6 +94,10 @@ type EditorProps = {
   save: (draft: Draft) => void;
 };
 
+// As it is saved. The subject field wraps, but a subject is one line.
+const whole = (next: Draft): Draft => ({ ...finished(next), title: next.title.replace(/\s*[\r\n]+\s*/g, ' '),
+  recipient: normalizeRecipients(next.recipient), cc: normalizeRecipients(next.cc), bcc: normalizeRecipients(next.bcc) });
+
 export function EditDraft({ draft, local, simulation, cancel, save, live }: EditorProps) {
   const air = useAttention();
   const reduced = useReducedMotion();
@@ -112,11 +116,12 @@ export function EditDraft({ draft, local, simulation, cancel, save, live }: Edit
 
   const [encoding, setEncoding] = useState(false);
   // What kept the last try from being saved, shown where it is until something changes.
-  const [wrong, setWrong] = useState<Omit<DraftProblem, 'field'> & { field: NonNullable<DraftProblem['field']> | 'files' }>();
-  useEffect(() => setWrong(undefined), [next]);
+  const [wrong, setWrong] = useState<Omit<DraftProblem, 'field'> & { field: NonNullable<DraftProblem['field']> | 'files'; about: string }>();
+  // Not when only the keyboard closed: that turns typed addresses into the same ones, a moment later.
+  useEffect(() => setWrong(old => old?.about === JSON.stringify(whole(next)) ? old : undefined), [next]);
   const reason = (field: string) => wrong?.field === field ? wrong.reason : undefined;
   function mark(field: NonNullable<typeof wrong>['field'], reason: string, address?: string) {
-    setWrong({ field, reason, address });
+    setWrong({ field, reason, address, about: JSON.stringify(whole(next)) });
     if (field === 'files' || field === 'scheduled') scroll.current?.scrollToEnd({ animated: !reduced });
     else scroll.current?.scrollTo({ y: 0, animated: !reduced });
   }
@@ -132,14 +137,7 @@ export function EditDraft({ draft, local, simulation, cancel, save, live }: Edit
   async function commit() {
     if (live?.saving || live?.stale || local.busy || encoding) return;
     Keyboard.dismiss();
-    const normalized = {
-      ...finished(next),
-      // The subject field wraps, but a subject is one line.
-      title: next.title.replace(/\s*[\r\n]+\s*/g, ' '),
-      recipient: normalizeRecipients(next.recipient),
-      cc: normalizeRecipients(next.cc),
-      bcc: normalizeRecipients(next.bcc),
-    };
+    const normalized = whole(next);
     const problem = draftProblem(normalized, live?.unfinished);
     if (problem) return mark(problem.field ?? 'recipient', problem.reason, problem.address);
     if (live) {

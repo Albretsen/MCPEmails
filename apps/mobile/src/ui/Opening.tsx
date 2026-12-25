@@ -2,7 +2,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { createContext, type ReactNode, type RefObject, useContext, useEffect, useLayoutEffect, useState } from 'react';
 import { AppState, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import Animated, {
-  cancelAnimation, Easing, FadeIn, useAnimatedStyle, useDerivedValue, useFrameCallback, useSharedValue, withTiming,
+  cancelAnimation, Easing, FadeIn, ReduceMotion, useAnimatedStyle, useDerivedValue, useFrameCallback, useSharedValue, withTiming,
 } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
 import { Plane } from '../attention/Plane';
@@ -60,7 +60,9 @@ function Cover({ shown, leaving, signedIn, flies, done }: { shown: boolean; leav
   useLayoutEffect(() => {
     if (shown) return;
     const [clock, end] = flies ? [out, leave.end] : [faded, leave.fades];
-    clock.value = withTiming(end, { duration: end, easing: Easing.linear }, finished => {
+    clock.value = withTiming(end, { duration: end, easing: Easing.linear,
+      // A fade is what Reduce Motion asks for. Without this it is skipped.
+      reduceMotion: ReduceMotion.Never }, finished => {
       'worklet';
       if (finished) scheduleOnRN(done);
     });
@@ -130,7 +132,7 @@ function Sky({ out, text }: { out: Clock; text?: string }) {
     <Animated.View style={[s.piece, { right: -span * .37, bottom: -span * .14 }, right]}>
       <Animated.Image accessible={false} source={bank} style={{ width: span * 1.26, height: span * .591, transform: [{ scaleX: -1 }] }} />
     </Animated.View>
-    <Animated.View pointerEvents="none" entering={fresh && !calm ? FadeIn.delay(60).duration(200) : undefined} style={StyleSheet.absoluteFill}>
+    <Animated.View pointerEvents="none" entering={fresh && !calm ? FadeIn.duration(120) : undefined} style={StyleSheet.absoluteFill}>
       <Plane sky at={at} clock={clock} height={height} />
     </Animated.View>
     {text && <View style={[s.below, { top: height * .49 + 56 }]}><Words text={text} /></View>}
