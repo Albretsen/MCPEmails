@@ -44,6 +44,13 @@ export const KINDS = ['added', 'improved', 'fixed', 'changed'];
 export const ENTRIES = [
   {
     date: '2026-12-25',
+    kind: 'fixed',
+    title: 'Moving mail to Trash follows the Delete emails permission',
+    body:
+      'A connection now needs the Delete emails permission to move mail to Trash or to delete a folder that still holds mail, and your AI can ask you for it. Before, the Manage folders & labels permission was enough.',
+  },
+  {
+    date: '2026-12-25',
     kind: 'added',
     title: 'Automations and bulk approvals in the MCPEmails app',
     body:

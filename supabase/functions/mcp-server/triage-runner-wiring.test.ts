@@ -130,8 +130,8 @@ Deno.test("the resolved destination carries the trash role its SPECIAL-USE flags
   const deps = triageDepsSource();
   assertStringIncludes(deps, "imapMailboxes: mailboxes", "the strict resolve reads the listing the flags come from");
   assertStringIncludes(deps, "purgedRoleFromFlags(", "the flags of the resolved mailbox are checked");
-  assertStringIncludes(deps, "verified: true, forbiddenRole: forbiddenRole(id)", "on the verified branch");
-  assertStringIncludes(deps, "verified: false, forbiddenRole: forbiddenRole(id)", "and on the pass-through");
+  assertStringIncludes(deps, "verified: true, forbiddenRole: await forbiddenRole(id)", "on the verified branch");
+  assertStringIncludes(deps, "verified: false, forbiddenRole: await forbiddenRole(id)", "and on the pass-through");
 });
 
 Deno.test("only a missing folder falls back to the pass-through, and it is marked unverified", () => {

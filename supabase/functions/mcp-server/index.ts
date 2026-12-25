@@ -24,6 +24,7 @@ import {
   imapMailboxForServerFolder,
   lookupCanonicalAlias,
   matchImapAliasMailbox,
+  nameKey,
   resolveImapAlias,
 } from "./imap-folder-target.ts";
 import { mailThread, ThreadMemory, type ThreadResult } from "../client-api/mail/thread.ts";
@@ -552,6 +553,14 @@ import {
   TRIAGE_MAX_RUNS_PER_HOST,
 } from "./triage-engine.ts";
 import { purgedRoleFromFlags } from "./triage-forbidden-destinations.ts";
+import {
+  DELETE_SCOPE,
+  DESTINATION_OPERATIONS,
+  isImapTrashMailbox,
+  isTrashByName,
+  isTrashOnEveryProvider,
+  OUTLOOK_NOT_TRASH,
+} from "./trash-destination.ts";
 import { sendViaSmtp, SmtpAuthError, SmtpRateLimitError, SmtpContentRefusedError, SmtpIpBlockedError, SmtpNotSentError, SmtpSenderRefusedError } from "./smtp-client.ts";
 import {
   attachmentFilenameFor,
@@ -3029,6 +3038,8 @@ async function completeOutboundIdempotency(
     logErrorCode === PROVIDER_NOT_SENT_ERROR_CODE || logErrorCode === CHAT_CONFIRM_ERROR_CODE ||
     logErrorCode === IP_BLOCKED_ERROR_CODE || logErrorCode === SMTP_RATE_CODE ||
     logErrorCode === REPLY_COLLISION_ERROR_CODE ||
+    // Refused before any mail was touched: the retry after a step-up must run.
+    logErrorCode === String(RPC_INSUFFICIENT_SCOPE) ||
     (logErrorCode !== null && OUTBOUND_BRAKE_ERROR_CODES.has(logErrorCode))
   ) {
     const { error: releaseError } = await supabase.from("outbound_idempotency")
@@ -7329,7 +7340,7 @@ const LEGACY_TOOLS: ToolDefinition[] = [
           type: "string",
           description:
             "Target folder: an alias (inbox, sent, drafts, trash, archive, spam), " +
-            "a folder name, or a folder id. Names and aliases resolve for you.",
+            "a folder name, or a folder id. Names and aliases resolve for you. Trash needs delete:email.",
         },
       },
       required: ["message_id", "destination_folder_id"],
@@ -7361,7 +7372,7 @@ const LEGACY_TOOLS: ToolDefinition[] = [
           type: "string",
           description:
             "Target folder: an alias (inbox, sent, drafts, trash, archive, spam), " +
-            "a folder name, or a folder id. Names and aliases resolve for you.",
+            "a folder name, or a folder id. Names and aliases resolve for you. Trash needs delete:email.",
         },
       },
       required: ["message_id", "destination_folder_id"],
@@ -7430,7 +7441,7 @@ const LEGACY_TOOLS: ToolDefinition[] = [
           type: "string",
           description:
             "Target folder: an alias (inbox, sent, drafts, trash, archive, spam), " +
-            "a folder name, or a folder id. Names and aliases resolve for you.",
+            "a folder name, or a folder id. Names and aliases resolve for you. Trash needs delete:email.",
         },
       },
       required: ["message_ids", "destination_folder_id"],
@@ -7468,7 +7479,7 @@ const LEGACY_TOOLS: ToolDefinition[] = [
           type: "string",
           description:
             "Target folder: an alias (inbox, sent, drafts, trash, archive, spam), " +
-            "a folder name, or a folder id. Names and aliases resolve for you.",
+            "a folder name, or a folder id. Names and aliases resolve for you. Trash needs delete:email.",
         },
       },
       required: ["message_ids", "destination_folder_id"],
@@ -7595,7 +7606,7 @@ const LEGACY_TOOLS: ToolDefinition[] = [
           type: "string",
           description:
             "Target folder: an alias (inbox, sent, drafts, trash, archive, spam), " +
-            "a folder name, or a folder id. Names and aliases resolve for you.",
+            "a folder name, or a folder id. Names and aliases resolve for you. Trash needs delete:email.",
         },
         include_folders: {
           type: "array",
@@ -10724,8 +10735,8 @@ const CONSOLIDATED_SPECS: Record<string, ConsolidatedSpec> = {
       "a genuine restore rather than a labelled message still queued for " +
       "deletion. To move everything matching a search instead of a list of ids, " +
       "use email_search_and_move, which is its own tool because a wrong filter " +
-      "there relocates a whole inbox. Needs manage:folders; deleting is the " +
-      "separate email_delete tool.",
+      "there relocates a whole inbox. Needs manage:folders, and Trash as the " +
+      "destination also needs delete:email; deleting is the separate email_delete tool.",
     // destructiveHint FLIPPED to false on 2026-09-09, and the note it replaces
     // was not wrong: 'search_and_move' relocates every message matching a
     // caller-supplied query, one wrong filter empties an inbox into a folder
@@ -10935,7 +10946,7 @@ const CONSOLIDATED_SPECS: Record<string, ConsolidatedSpec> = {
       "the arguments say 'folder' for cross-provider compatibility, but Gmail " +
       "manages labels (type: 'label'). Deleting is irreversible: on Gmail " +
       "it strips the label from every message carrying it, and on IMAP the messages inside are deleted with the folder, not moved to Trash. Every action needs " +
-      "manage:folders. folder_list returns the folders that exist and the folder_id these actions take.",
+      "manage:folders. Where deleting removes the mail inside, a folder that still holds mail also needs delete:email. folder_list returns the folders that exist and the folder_id these actions take.",
     // destructiveHint follows the DELETE action, because a consolidated tool is
     // annotated once for everything it can do and the client reads the
     // annotation, not the prose. This said false while the description said
@@ -26619,6 +26630,160 @@ async function resolveFolderId(
   return nameOrId;
 }
 
+// ── Trash needs delete:email ───────────────────────────────────────────────
+// Moving mail to Trash is what email_delete does, so a connection without
+// delete:email may not do it through a tool that needs only manage:folders.
+// See trash-destination.ts for what counts as Trash.
+
+/** Thrown when a call would delete or trash mail and the connection may not. */
+class DeleteScopeRequiredError extends Error {
+  constructor() {
+    super("delete_scope_required");
+    this.name = "DeleteScopeRequiredError";
+  }
+}
+
+function mayDelete(apiKey: { scopes: readonly string[] }): boolean {
+  return apiKey.scopes.includes(DELETE_SCOPE);
+}
+
+/**
+ * The refusal as an executor outcome. `deniedScope` makes handleToolsCall
+ * answer with the same insufficient-scope error, and the same step-up
+ * challenge, as email_delete's own gate; other callers show the text.
+ */
+function deleteScopeOutcome(tool: string, what = "Putting mail in Trash") {
+  return {
+    result: {
+      content: [{
+        type: "text",
+        text: `${tool}: the '${DELETE_SCOPE}' scope is required. ${what} deletes it. Nothing was changed.`,
+      }],
+      isError: true,
+    },
+    logStatus: "error" as const,
+    logErrorCode: String(RPC_INSUFFICIENT_SCOPE),
+    deniedScope: DELETE_SCOPE,
+  };
+}
+
+/**
+ * Is this RESOLVED folder the mailbox's Trash, or inside it? `mailboxes` is an
+ * IMAP listing the caller already holds. A provider failure is thrown, never
+ * read as "not Trash".
+ */
+async function folderIsTrash(
+  inbox: InboxRow,
+  folderId: string,
+  mailboxes?: ImapMailboxInfo[],
+  session?: ImapSession<ImapClient> | null,
+): Promise<boolean> {
+  if (isTrashByName(inbox.provider, folderId)) return true;
+  if (inbox.provider === "gmail") return false;
+  if (inbox.provider === "outlook") {
+    if (OUTLOOK_NOT_TRASH.has(folderId.toLowerCase())) return false;
+    return await outlookFolderIsTrash(inbox, folderId);
+  }
+  if (folderId.toUpperCase() === "INBOX") return false;
+  const listed = mailboxes ?? await imapMailboxListing(inbox, session);
+  return isImapTrashMailbox(folderId, listed, await imapRoleOverride(inbox, "trash", listed));
+}
+
+/** Outlook ids are opaque: compare with Deleted Items' own id, walking up the parents. */
+async function outlookFolderIsTrash(inbox: InboxRow, folderId: string): Promise<boolean> {
+  const token = await withFreshOutlookToken(inbox);
+  const read = async (id: string): Promise<{ id?: string; parentFolderId?: string } | null> => {
+    const resp = await graphFetch(token, `/me/mailFolders/${encodeURIComponent(id)}?$select=id,parentFolderId`);
+    if (resp.status === 404) {
+      await resp.body?.cancel().catch(() => {});
+      return null;
+    }
+    if (resp.status === 401) throw new Error("outlook_auth_failed");
+    if (!resp.ok) throw await graphErrorFromResponse(resp, "Outlook mailFolders");
+    return await resp.json();
+  };
+  const [trash, first] = await Promise.all([read("deleteditems"), read(folderId)]);
+  if (!trash?.id) return false;
+  const visited = new Set<string>();
+  let node = first;
+  while (node?.id && !visited.has(node.id)) {
+    if (node.id === trash.id || node.parentFolderId === trash.id) return true;
+    visited.add(node.id);
+    node = node.parentFolderId ? await read(node.parentFolderId) : null;
+  }
+  return false;
+}
+
+/**
+ * resolveFolderId for a tool that files mail in the folder. Throws
+ * DeleteScopeRequiredError when it is Trash and the connection may not delete.
+ */
+async function resolveDestination(
+  apiKey: ApiKeyRow,
+  inbox: InboxRow,
+  destination: string,
+  session?: ImapSession<ImapClient> | null,
+): Promise<string> {
+  if (mayDelete(apiKey)) return await resolveFolderId(inbox, destination, { session });
+  if (isTrashByName(inbox.provider, destination)) throw new DeleteScopeRequiredError();
+  // One LIST answers both questions.
+  const imapMailboxes = isImapProvider(inbox) && destination.trim().toUpperCase() !== "INBOX"
+    ? await imapMailboxListing(inbox, session)
+    : undefined;
+  const id = await resolveFolderId(inbox, destination, { session, imapMailboxes });
+  if (await folderIsTrash(inbox, id, imapMailboxes, session)) throw new DeleteScopeRequiredError();
+  return id;
+}
+
+/**
+ * Deleting a folder deletes the mail in it on IMAP and Outlook. Does this one
+ * hold any? Gmail (API, or IMAP with its extensions) only loses the label.
+ */
+async function folderDeleteLosesMail(inbox: InboxRow, folderId: string): Promise<boolean> {
+  if (inbox.provider === "gmail") return false;
+  if (inbox.provider === "outlook") {
+    const token = await withFreshOutlookToken(inbox);
+    const { folders, truncated } = await listOutlookFolderTree(token);
+    const inside = new Set([folderId]);
+    // Parents come before their children in the walk.
+    for (const f of folders) if (f.parentFolderId && inside.has(f.parentFolderId)) inside.add(f.id);
+    const doomed = folders.filter((f) => inside.has(f.id));
+    // An id the walk did not list (a cap, or a well-known name) is not known to be empty.
+    if (truncated || doomed.length === 0) return true;
+    return doomed.some((f) => f.totalItemCount !== 0);
+  }
+  const session = new ImapSession(imapSessionOpener(inbox));
+  try {
+    const client = await session.client();
+    if (client.hasCapability("X-GM-EXT-1")) return false;
+    const box = (await client.listMailboxes()).find((m) => nameKey(m.name) === nameKey(folderId));
+    // Not there (the delete says so itself), or a container that holds no mail.
+    if (!box || box.flags.some((f) => /^\\(?:noselect|nonexistent)$/i.test(f))) return false;
+    return (await client.mailboxStatus(folderId)).messages > 0;
+  } catch (err) {
+    if (err instanceof ImapAuthError) throw new Error("imap_auth_failed");
+    throw err;
+  } finally {
+    await session.close();
+  }
+}
+
+/**
+ * On IMAP a draft_id is "<folder>:<uid>", so any message's id has the right
+ * shape, and deleting or replacing "a draft" could expunge received mail. For a
+ * connection without delete:email the message must be a draft: flagged \Draft,
+ * or in the Drafts folder. Otherwise it is draft_not_found, as on Outlook.
+ */
+async function assertImapDraft(client: ImapClient, inbox: InboxRow, folder: string, uid: number): Promise<void> {
+  const row = (await client.fetchHeaderFields([uid], ["Message-ID"])).find((r) => r.uid === uid);
+  if (row?.flags.some((f) => f.toLowerCase() === "\\draft")) return;
+  const mailboxes = await client.listMailboxes();
+  const drafts = await imapRoleOverride(inbox, "drafts", mailboxes) ??
+    matchImapAliasMailbox(mailboxes, lookupCanonicalAlias("drafts")!);
+  if (drafts !== null && drafts === folder) return;
+  throw new Error("draft_not_found");
+}
+
 /**
  * The `destination_folder_id` argument of every move/copy tool.
  *
@@ -27665,6 +27830,14 @@ async function executeRenameFolder(
 
   // ── Per-provider dispatch ────────────────────────────────────────────────
   try {
+    // An IMAP rename can carry a whole folder, mail included, into Trash.
+    if (!mayDelete(apiKey) && isImapProvider(inbox)) {
+      const mailboxes = await imapMailboxListing(inbox);
+      const trash = await imapRoleOverride(inbox, "trash", mailboxes);
+      if (isImapTrashMailbox(newName, mailboxes, trash) && !isImapTrashMailbox(folderId, mailboxes, trash)) {
+        return deleteScopeOutcome("folder_rename", "Moving a folder into Trash");
+      }
+    }
     switch (inbox.provider) {
       case "gmail":
         await gmailRenameFolder(inbox, folderId, newName);
@@ -27735,6 +27908,9 @@ async function executeDeleteFolder(
 
   // ── Per-provider dispatch ────────────────────────────────────────────────
   try {
+    if (!mayDelete(apiKey) && await folderDeleteLosesMail(inbox, folderId)) {
+      return deleteScopeOutcome("folder_delete", "This folder holds mail, and deleting the folder");
+    }
     switch (inbox.provider) {
       case "gmail":
         await gmailDeleteFolder(inbox, folderId);
@@ -28249,6 +28425,8 @@ async function applyLabelToMessage(
   switch (inbox.provider) {
     case "gmail": {
       const labelId = await gmailResolveOrCreateLabelId(inbox, appliedAs);
+      // Adding the TRASH label is a delete (label-target.ts refuses it by name too).
+      if (labelId === "TRASH") throw new Error("label_unsupported_name");
       // Add only. A label action must not remove INBOX the way a move does, or
       // it would silently archive everything it touched.
       await gmailModifyLabels(inbox, messageId, [labelId], []);
@@ -28701,8 +28879,9 @@ async function executeMoveEmail(
   // ── Resolve destination (alias / name / id) → provider-native id ──────────
   let resolvedDest: string;
   try {
-    resolvedDest = await resolveFolderId(inbox, destinationFolderId);
+    resolvedDest = await resolveDestination(apiKey, inbox, destinationFolderId);
   } catch (err) {
+    if (err instanceof DeleteScopeRequiredError) return deleteScopeOutcome("email_move");
     // An AMBIGUOUS destination is the one structured refusal this non-strict
     // resolve can raise (two mailboxes differing only in surrounding
     // whitespace). It is permanent and must not be dressed as a retryable
@@ -28895,8 +29074,9 @@ async function executeCopyEmail(
   // ── Resolve destination (alias / name / id) → provider-native id ──────────
   let resolvedDest: string;
   try {
-    resolvedDest = await resolveFolderId(inbox, destinationFolderId);
+    resolvedDest = await resolveDestination(apiKey, inbox, destinationFolderId);
   } catch (err) {
+    if (err instanceof DeleteScopeRequiredError) return deleteScopeOutcome("email_copy");
     // Ambiguous destination: permanent, structured, never "try again". See the
     // matching branch in executeMoveEmail.
     if (err instanceof FolderTargetError) return folderTargetErrorResult(err);
@@ -30655,6 +30835,11 @@ function bulkDepsFor(apiKey: ApiKeyRow) {
     decrypt: decryptStoredToken,
     compatibility: (provider: string) => getCompatibilityProfile(provider),
     execute: (request: BulkExecutionRequest) => executeBulkPlanRequest(request, apiKey),
+    isTrash: async (inboxId: string, folderId: string) => {
+      const inbox = await loadInboxRowForTriage(inboxId);
+      // No such inbox: nothing can move, and execute reports why.
+      return inbox ? await folderIsTrash(inbox, folderId) : false;
+    },
     appUrl: APP_URL,
   };
 }
@@ -30774,8 +30959,9 @@ async function executeBulkMove(
   // ── Resolve destination (alias / name / id) → provider-native id ──────────
   let resolvedDest: string;
   try {
-    resolvedDest = await resolveFolderId(inbox, destinationFolderId);
+    resolvedDest = await resolveDestination(apiKey, inbox, destinationFolderId);
   } catch (err) {
+    if (err instanceof DeleteScopeRequiredError) return deleteScopeOutcome("email_move_batch");
     // Ambiguous destination: permanent, structured, never "try again". See the
     // matching branch in executeMoveEmail.
     if (err instanceof FolderTargetError) return folderTargetErrorResult(err);
@@ -30927,8 +31113,9 @@ async function executeBulkCopy(
   // ── Resolve destination (alias / name / id) → provider-native id ──────────
   let resolvedDest: string;
   try {
-    resolvedDest = await resolveFolderId(inbox, destinationFolderId);
+    resolvedDest = await resolveDestination(apiKey, inbox, destinationFolderId);
   } catch (err) {
+    if (err instanceof DeleteScopeRequiredError) return deleteScopeOutcome("email_copy_batch");
     // Ambiguous destination: permanent, structured, never "try again". See the
     // matching branch in executeMoveEmail.
     if (err instanceof FolderTargetError) return folderTargetErrorResult(err);
@@ -31288,8 +31475,9 @@ async function executeSearchAndMove(
     // Done now (before the search) so an unresolvable destination fails fast.
     let resolvedDest: string;
     try {
-      resolvedDest = await resolveFolderId(inbox, destinationFolderId, { session });
+      resolvedDest = await resolveDestination(apiKey, inbox, destinationFolderId, session);
     } catch (err) {
+      if (err instanceof DeleteScopeRequiredError) return deleteScopeOutcome("email_search_and_move");
       // Ambiguous destination: permanent, structured, never "try again". See the
       // matching branch in executeMoveEmail.
       if (err instanceof FolderTargetError) return folderTargetErrorResult(err);
@@ -32490,6 +32678,8 @@ async function imapUpdateDraft(
   inbox: InboxRow,
   draftId: string,
   params: DraftParams,
+  /** Refuse a message that is not a draft; see assertImapDraft. */
+  draftsOnly = false,
 ): Promise<DraftUpdateResult> {
   if (!imapConfigured(inbox)) {
     throw new Error("imap_auth_failed");
@@ -32520,6 +32710,7 @@ async function imapUpdateDraft(
     await client.selectMailbox(folder);
     const existing = await client.uidSearch(`UID ${oldUid}`);
     if (!existing.includes(oldUid)) throw new Error("draft_not_found");
+    if (draftsOnly) await assertImapDraft(client, inbox, folder, oldUid);
 
     // The rebuild writes only the fields it is given, so what says which
     // message is answered or forwarded is carried over from the stored draft.
@@ -32823,6 +33014,8 @@ async function imapSendDraft(
 async function imapDeleteDraft(
   inbox: InboxRow,
   draftId: string,
+  /** Refuse a message that is not a draft; see assertImapDraft. */
+  draftsOnly = false,
 ): Promise<DraftDeleteResult> {
   if (!imapConfigured(inbox)) {
     throw new Error("imap_auth_failed");
@@ -32839,6 +33032,7 @@ async function imapDeleteDraft(
     await client.selectMailbox(folder);
     const msg = await client.fetchMessageRaw(uid);
     if (!msg) throw new Error("draft_not_found");
+    if (draftsOnly) await assertImapDraft(client, inbox, folder, uid);
     await client.uidStore([uid], ["\\Deleted"], "add");
     await client.uidExpunge([uid]);
   } catch (err) {
@@ -34373,6 +34567,7 @@ async function updateDraftForEditor(
   inbox: DraftEditorProviderInbox,
   draftId: string,
   params: DraftParams,
+  draftsOnly = false,
 ): Promise<{ draft_id: string; updated_at?: string }> {
   const row = inbox as unknown as InboxRow;
   switch (inbox.provider) {
@@ -34381,7 +34576,7 @@ async function updateDraftForEditor(
     case "outlook":
       return await outlookUpdateDraft(row, draftId, params);
     default:
-      return await imapUpdateDraft(row, draftId, params);
+      return await imapUpdateDraft(row, draftId, params, draftsOnly);
   }
 }
 
@@ -34410,7 +34605,7 @@ function draftEditorDepsFor(apiKey: ApiKeyRow): DraftEditorDeps {
         : { ok: false as const, reason: String((resolved as { reason?: unknown }).reason ?? "") };
     },
     getDraft: getDraftForEditor,
-    updateDraft: updateDraftForEditor,
+    updateDraft: (inbox, draftId, params) => updateDraftForEditor(inbox, draftId, params, !mayDelete(apiKey)),
     isValidEmailAddress,
     lineage: {
       resolve: (inbox, draftId) => resolveDraftLine(apiKey, inbox.id, draftId),
@@ -35605,7 +35800,7 @@ async function executeUpdateDraft(
     switch (inbox.provider) {
       case "gmail":    updateResult = await gmailUpdateDraft(inbox, draftId, draftParams);    break;
       case "outlook":  updateResult = await outlookUpdateDraft(inbox, draftId, draftParams);  break;
-      default:         updateResult = await imapUpdateDraft(inbox, draftId, draftParams);     break;
+      default:         updateResult = await imapUpdateDraft(inbox, draftId, draftParams, !mayDelete(apiKey));     break;
     }
   } catch (err) {
     const message = err instanceof Error ? err.message : String(err);
@@ -36617,7 +36812,7 @@ async function executeDeleteDraft(
     switch (inbox.provider) {
       case "gmail":    deleteResult = await gmailDeleteDraft(inbox, draftId);    break;
       case "outlook":  deleteResult = await outlookDeleteDraft(inbox, draftId);  break;
-      default:         deleteResult = await imapDeleteDraft(inbox, draftId);     break;
+      default:         deleteResult = await imapDeleteDraft(inbox, draftId, !mayDelete(apiKey));     break;
     }
   } catch (err) {
     const message = err instanceof Error ? err.message : String(err);
@@ -38933,6 +39128,8 @@ interface ExecutorOutcome {
   logStatus: "success" | "error";
   logErrorCode: string | null;
   logErrorDetails?: ProviderErrorAuditDetails | null;
+  /** The call needs this scope and the key lacks it, found out after dispatch. */
+  deniedScope?: string;
 }
 
 /**
@@ -39355,6 +39552,31 @@ function noInboxContext(apiKey: ApiKeyRow, ctx: RequestContext) {
       },
     },
   };
+}
+
+function insufficientScopeResponse(
+  id: string | number | null,
+  toolName: string,
+  /** Any ONE of these would do; the first is the primary. */
+  acceptedScopes: string[],
+  apiKey: ApiKeyRow,
+  opts: { additionalScopes?: string[]; clause?: string; extra?: Record<string, unknown> } = {},
+): JsonRpcErrorResponse {
+  const scopeList = acceptedScopes.length > 1
+    ? `one of the '${acceptedScopes.join("', '")}' scopes is`
+    : `the '${acceptedScopes[0]}' scope is`;
+  return jsonRpcErrorBody(
+    id,
+    RPC_INSUFFICIENT_SCOPE,
+    `Insufficient scope: ${scopeList} required to call ${toolName}.${opts.clause ?? ""}`,
+    {
+      ...insufficientScopeErrorData(acceptedScopes, apiKey.scopes, opts.additionalScopes ?? []),
+      ...(opts.extra ?? {}),
+      required_scope: acceptedScopes[0],
+      accepted_scopes: acceptedScopes,
+      key_scopes: apiKey.scopes,
+    },
+  );
 }
 
 async function handleToolsCall(
@@ -39830,9 +40052,20 @@ async function handleToolsCall(
   const calendarGrant = calendarTool?.securityScopes.length === 0;
   // listBooks applies the same per-key check. Missing dashboard grants
   // cannot be fixed by requesting a read:contacts OAuth scope.
-  const scopeAuthorized = calendarGrant || toolName === addressBookList.name || apiKey.scopes.includes(effectiveScope) ||
+  let scopeAuthorized = calendarGrant || toolName === addressBookList.name || apiKey.scopes.includes(effectiveScope) ||
     (effectiveAltScopes?.some((s) => apiKey.scopes.includes(s)) ?? false) ||
     (toolName === "contact_search" && calendarAccessEnabled(apiKey) && await hasAddressBook(supabase, apiKey));
+  // Trash is email_delete's destination, so it takes email_delete's scope. The
+  // spellings every provider agrees on stop here, before any I/O; a localised
+  // name or a folder id is recognised in the handler, once the inbox is known.
+  if (
+    scopeAuthorized && !mayDelete(apiKey) && DESTINATION_OPERATIONS.has(dispatchName) &&
+    isTrashOnEveryProvider((rawArgs as Record<string, unknown> | null | undefined)?.["destination_folder_id"])
+  ) {
+    effectiveScope = DELETE_SCOPE;
+    effectiveAltScopes = undefined;
+    scopeAuthorized = false;
+  }
   // An automation create/update also needs the scope of the RULE action it
   // carries (a move rule runs as this key, so the key must be able to move).
   // Checked here, not only in runAutomationTool, so that refusal can be
@@ -39874,14 +40107,10 @@ async function handleToolsCall(
     // When BOTH are missing, the tool's scope leads and the rule action's rides
     // along as an additional requirement, so ONE step-up grants both instead
     // of the user being sent through consent twice for one request.
-    const primaryScope = scopeAuthorized ? ruleActionScope! : effectiveScope;
     const acceptedScopes = scopeAuthorized
       ? [ruleActionScope!]
       : [effectiveScope, ...(effectiveAltScopes ?? [])];
     const additionalScopes = !scopeAuthorized && ruleActionScopeMissing ? [ruleActionScope!] : [];
-    const scopeList = acceptedScopes.length > 1
-      ? `one of the '${acceptedScopes.join("', '")}' scopes is`
-      : `the '${primaryScope}' scope is`;
     const ruleClause = additionalScopes.length > 0
       ? ` The rule action also needs the '${additionalScopes[0]}' scope.`
       : scopeAuthorized
@@ -39894,18 +40123,11 @@ async function handleToolsCall(
     // body is what a non-OAuth client (an API-key user) reads. `data` keeps
     // the pre-2026-09-08 keys alongside the documented ones so a client that
     // branched on `required_scope` keeps working.
-    return jsonRpcErrorBody(
-      id,
-      RPC_INSUFFICIENT_SCOPE,
-      `Insufficient scope: ${scopeList} required to call ${toolName}.${ruleClause}`,
-      {
-        ...insufficientScopeErrorData(acceptedScopes, apiKey.scopes, additionalScopes),
-        ...(dispatchName === CLOUD_SAVE_TOOL_NAME ? { cloud_save_hint: ruleClause.trim() } : {}),
-        required_scope: primaryScope,
-        accepted_scopes: acceptedScopes,
-        key_scopes: apiKey.scopes,
-      },
-    );
+    return insufficientScopeResponse(id, toolName, acceptedScopes, apiKey, {
+      additionalScopes,
+      clause: ruleClause,
+      extra: dispatchName === CLOUD_SAVE_TOOL_NAME ? { cloud_save_hint: ruleClause.trim() } : {},
+    });
   }
 
   // ── Files extension: uploads (files-extension.ts) ─────────────────────────
@@ -40314,7 +40536,9 @@ async function handleToolsCall(
       logStatus = outcome.logStatus;
       logErrorCode = outcome.logErrorCode;
       logErrorDetails = outcome.logErrorDetails ?? null;
-      toolResult = { jsonrpc: "2.0", id, result: outcome.result };
+      toolResult = outcome.deniedScope
+        ? insufficientScopeResponse(id, toolName, [outcome.deniedScope], apiKey)
+        : { jsonrpc: "2.0", id, result: outcome.result };
     } else {
       // Tool is registered in TOOL_REGISTRY but not yet implemented.
       // Returns a structured error so MCP clients receive a valid JSON-RPC
@@ -43672,7 +43896,7 @@ function triageDeps(): TriageDeps {
      * An ambiguous spelling is a question no mode can answer and is re-thrown
      * as the run failure it already was.
      */
-    async resolveFolder(inbox, nameOrId, session) {
+    async resolveFolder(inbox, nameOrId, session, scopes) {
       const run = session as TriageRunSession | null;
       const inboxRow = run?.inboxRow ?? await loadInboxRowForTriage(inbox.id);
       if (!inboxRow) throw new Error("inbox_unavailable");
@@ -43686,21 +43910,26 @@ function triageDeps(): TriageDeps {
       const mailboxes = isImapProvider(inboxRow)
         ? await imapMailboxListing(inboxRow, imap)
         : null;
-      const forbiddenRole = (id: string) =>
-        purgedRoleFromFlags(mailboxes?.find((mb) => mb.name === id)?.flags ?? []);
+      // A rule whose key lacks delete:email also gets the full check: Outlook's
+      // opaque id for Deleted Items, and folders inside Trash.
+      const forbiddenRole = async (id: string) =>
+        purgedRoleFromFlags(mailboxes?.find((mb) => mb.name === id)?.flags ?? []) ??
+          (scopes && !mayDelete({ scopes }) && await folderIsTrash(inboxRow, id, mailboxes ?? undefined, imap)
+            ? "trash"
+            : null);
       try {
         const id = await resolveFolderId(inboxRow, nameOrId, {
           strict: true,
           session: imap,
           ...(mailboxes ? { imapMailboxes: mailboxes } : {}),
         });
-        return { id, verified: true, forbiddenRole: forbiddenRole(id) };
+        return { id, verified: true, forbiddenRole: await forbiddenRole(id) };
       } catch (error) {
         if (!(error instanceof FolderTargetError) || error.logErrorCode !== "folder_not_found") {
           throw error;
         }
         const id = await resolveFolderId(inboxRow, nameOrId, { session: imap });
-        return { id, verified: false, forbiddenRole: forbiddenRole(id) };
+        return { id, verified: false, forbiddenRole: await forbiddenRole(id) };
       }
     },
     applyAction: applyTriageAction,
@@ -45049,7 +45278,16 @@ async function executeReminderSnooze(rawArgs: unknown, apiKey: ApiKeyRow): Promi
       }
       return reminderFailure(tool, "could not find or create the snooze folder. Nothing was moved.", providerErrorCode(error));
     }
-    if (await snoozeFolderForbidden(inbox, folder.id, run.imap)) {
+    let forbidden: boolean;
+    try {
+      // The role check compares ids, which misses Outlook's opaque id for
+      // Deleted Items and any folder inside Trash.
+      forbidden = await snoozeFolderForbidden(inbox, folder.id, run.imap) ||
+        (!mayDelete(apiKey) && await folderIsTrash(inbox, folder.id, undefined, run.imap));
+    } catch (error) {
+      return reminderFailure(tool, "could not check the snooze folder. Nothing was moved.", providerErrorCode(error));
+    }
+    if (forbidden) {
       return reminderFailure(
         tool,
         "a snooze cannot wait in the inbox, Trash, Spam/Junk, Drafts or Sent. Pick another folder. Nothing was moved.",

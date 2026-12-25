@@ -226,7 +226,7 @@ Deno.test("the session is opened BEFORE any folder is resolved, not after", () =
   // per-account slots while claiming, in a comment, to have removed the second.
   const move = functionSource("executeSearchAndMove");
   const sessionAt = move.indexOf("const session = imapSessionFor(inbox);");
-  const destinationAt = move.indexOf("await resolveFolderId(inbox, destinationFolderId");
+  const destinationAt = move.indexOf("await resolveDestination(apiKey, inbox, destinationFolderId");
   assert(destinationAt > 0, "the destination resolve moved or was renamed");
   assert(
     sessionAt < destinationAt,
@@ -234,7 +234,7 @@ Deno.test("the session is opened BEFORE any folder is resolved, not after", () =
   );
   assertStringIncludes(
     move,
-    "await resolveFolderId(inbox, destinationFolderId, { session })",
+    "await resolveDestination(apiKey, inbox, destinationFolderId, session)",
     "the destination resolve must borrow the connection rather than open one",
   );
 
