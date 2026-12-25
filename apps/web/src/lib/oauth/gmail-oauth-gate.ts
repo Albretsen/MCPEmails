@@ -173,11 +173,14 @@ export async function resolveGmailOAuthAccess(
     ? Math.min(Number(invite.extra_addresses), GMAIL_OAUTH_MAX_EXTRA_ADDRESSES)
     : 0;
   if (extra > 0 && (returned === undefined || !addresses.includes(returned))) {
-    const { data: rows, error: rowsError } = await db.from('inboxes').select('email_address')
+    const { data: rows, error: rowsError } = await db.from('inboxes').select('email_address,deleted_at')
       .eq('workspace_id', workspaceId).in('provider', ['gmail']);
     if (rowsError || !rows) return normal;
-    const taken = new Set(rows.map(row => row.email_address.toLowerCase()).filter(a => !addresses.includes(a)));
-    if (taken.size < extra && (returned === undefined || !taken.has(returned))) {
+    const others = rows.filter(row => !addresses.includes(row.email_address.toLowerCase()));
+    const taken = new Set(others.map(row => row.email_address.toLowerCase()));
+    // A counted address may come back after a disconnect: it uses no new place.
+    const mayReturn = returned === undefined ? others.some(row => row.deleted_at) : taken.has(returned);
+    if (taken.size < extra || mayReturn) {
       return { allowed: true, refusal: null, selectAccount: true };
     }
   }
