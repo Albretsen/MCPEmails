@@ -75,7 +75,7 @@ export function Question({ id, title, text, email, choices, cancel, children }: 
     {choices.map(({ label, id: choiceId, press, kind }) => {
       const quiet = kind === 'quiet';
       return <Touch key={choiceId} testID={choiceId} accessibilityRole="button" onPress={press}
-        style={[s.button, { backgroundColor: quiet ? air.wash : kind === 'destructive' ? '#ba2438' : '#2141dc' }]}>
+        style={[s.button, fontScale > 1.6 && { paddingHorizontal: 8 }, { backgroundColor: quiet ? air.wash : kind === 'destructive' ? '#ba2438' : '#2141dc' }]}>
         <Text style={[s.label, { color: quiet ? air.blue : '#fff' }]}>{label}</Text>
       </Touch>;
     })}

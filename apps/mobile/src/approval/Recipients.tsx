@@ -133,14 +133,14 @@ export function Recipients({ draft, onChange, simulation, domain, fixedTo, quiet
           const color = here && !has(key) ? air.error : draft[key] ? air.ink : air.muted;
           const value = draft[key] || (key === 'recipient' ? t('Add recipients') : t('None'));
           return <View key={key}>
-          <View style={s.quiet}>
+          <View style={[s.quiet, stacked && s.below]}>
             <Pressable testID={'open-' + key} accessibilityRole="button" accessibilityLabel={label + ' ' + (draft[key] || t('None')) + (here ? ', ' + here.reason : '')}
-              accessibilityHint={locked ? undefined : t('Edit')} disabled={locked} onPress={() => setActive(key)} style={[s.line, stacked && s.stacked]}>
+              accessibilityHint={locked ? undefined : t('Edit')} disabled={locked} onPress={() => setActive(key)} style={[s.line, stacked && s.stacked, stacked && s.wide]}>
               <Text style={[s.small, { width: stacked ? undefined : labelWidth, color: air.muted }]}>{label}</Text>
               {here && has(key) ? <View style={stacked ? { alignSelf: 'stretch' } : { flex: 1 }}><Marked stacked={stacked} value={draft[key]} wrong={wrong!} /></View> : stacked && draft[key] ? <AddressValue value={draft[key]} style={{ fontSize: 16, color }} />
                 : <Text style={[s.value, !stacked && { flex: 1 }, { color }]}>{value}</Text>}
             </Pressable>
-            {key === 'recipient' && !!hidden.length && !locked && <Pressable testID="show-cc-bcc" accessibilityRole="button" style={s.more}
+            {key === 'recipient' && !!hidden.length && !locked && <Pressable testID="show-cc-bcc" accessibilityRole="button" style={[s.more, stacked && { alignItems: 'flex-start' }]}
               onPress={() => { feedback(); showAll(true); setActive(hidden[0]); }}>
               <Text style={{ fontSize: 15, color: air.blue }}>{hidden.map(name => fields[name]).join(', ')}</Text>
             </Pressable>}
@@ -260,6 +260,9 @@ const s = StyleSheet.create({
   quiet: { flexDirection: 'row', alignItems: 'flex-start', gap: 12 },
   line: { flex: 1, flexDirection: 'row', alignItems: 'baseline', minHeight: 44, paddingVertical: 10 },
   stacked: { flexDirection: 'column', gap: 4 },
+  // Large text: the button for Cc and Bcc goes under the address, which needs the whole width.
+  below: { flexDirection: 'column', gap: 0 },
+  wide: { flex: 0, alignSelf: 'stretch' },
   small: { fontSize: 15 },
   value: { fontSize: 16 },
   more: { minHeight: 44, minWidth: 44, paddingVertical: 11, alignItems: 'flex-end' },

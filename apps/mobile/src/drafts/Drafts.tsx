@@ -282,7 +282,7 @@ const s = StyleSheet.create({
   search: { flexDirection: 'row', alignItems: 'center', gap: space[8], borderRadius: 24, borderCurve: 'continuous', paddingLeft: 14, minHeight: 46 },
   input: { flex: 1, fontSize: 17, paddingVertical: 10, paddingHorizontal: 0 },
   clear: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
-  sectionHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 44, marginTop: 6, marginHorizontal: 4 },
+  sectionHead: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 16, alignItems: 'center', justifyContent: 'space-between', minHeight: 44, marginTop: 6, marginHorizontal: 4 },
   header: { fontSize: 15, fontWeight: '600', flexShrink: 1 },
   link: { fontSize: 16, fontWeight: '600', flexShrink: 1 },
   press: { minHeight: 44, justifyContent: 'center' },

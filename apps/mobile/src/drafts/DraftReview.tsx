@@ -209,6 +209,15 @@ function Loaded({ editing, unread, cut, reload, note, explain, seen, back, waiti
       });
     };
   }, [editing, store]);
+  // A save that got no answer: look whether the mailbox can be reached at all. Until it can, the page says
+  // that it waits, and saves by itself once it can. A save that fails for another reason isn't repeated.
+  const unsavedNow = typed.phase === 'failed' && typed.retry;
+  useEffect(() => { if (unsavedNow) void reload(true); }, [unsavedNow, reload]);
+  const wasCut = useRef(cut);
+  useEffect(() => {
+    if (wasCut.current && !cut) void editing.flush(true);
+    wasCut.current = cut;
+  }, [cut, editing]);
   const { lost } = typed;
   // Saved, but not read back. Opening it from the list reads it again.
   useEffect(() => { if (lost) { store.notify({ subject: editing.get().base.subject, message: t('Draft saved.'), keep: false }); back(); } }, [lost]); // eslint-disable-line react-hooks/exhaustive-deps

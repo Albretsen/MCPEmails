@@ -33,7 +33,9 @@ export function Field({ value, onChangeText, ref, ...props }: Props) {
     input.current.clear();
     clear(last => last + 1);
   }, [value, typed]);
-  return <TextInput {...props} key={id} ref={input}
+  // Without rejectResponderTermination={false} an iPhone field keeps the touch when the page
+  // starts to scroll under the finger, takes the end of that scroll for a tap and opens the keyboard.
+  return <TextInput rejectResponderTermination={false} {...props} key={id} ref={input}
     defaultValue={typed.startWith(lookOf(StyleSheet.flatten(props.style), props.allowFontScaling, fontScale, id, cleared))}
     // An emptied field must not take the focus back from the one it went to.
     autoFocus={props.autoFocus && !(id && !value)}

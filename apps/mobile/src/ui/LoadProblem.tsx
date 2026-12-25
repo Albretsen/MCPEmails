@@ -23,7 +23,9 @@ function useOffline(back: () => void, known?: boolean) {
     const check = () => { if (AppState.currentState === 'active') void look(() => mounted, offline); };
     if (!offline) check();
     const timer = offline ? setInterval(check, 5000) : undefined;
-    return () => { mounted = false; clearInterval(timer); };
+    // Right after Face ID the app isn't in front yet, and the first look would be the only one.
+    const listener = AppState.addEventListener('change', state => { if (state === 'active') check(); });
+    return () => { mounted = false; clearInterval(timer); listener.remove(); };
   }, [offline, known, look]);
   const again = useCallback(() => { if (known === undefined) void look(() => true, false); }, [known, look]);
   return { offline, again };
