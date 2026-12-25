@@ -64,7 +64,8 @@ export function settle({ action, items }: BatchChange, reported: Results, data?:
 
 /** Still waiting exactly as the person saw them, so they can stay selected. */
 export function remaining(items: AttentionItem[], { outcomes, data }: Settled) {
-  if (!data) return [];
+  // Nothing new was read. The next answer takes out what no longer waits.
+  if (!data) return items.filter(item => outcomes.get(item.id) !== 'done').map(selectionKey);
   const waiting = new Set(eligible(data).map(selectionKey));
   return items.filter(item => outcomes.get(item.id) !== 'done').map(selectionKey).filter(key => waiting.has(key));
 }

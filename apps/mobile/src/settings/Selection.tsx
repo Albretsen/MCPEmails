@@ -13,6 +13,7 @@ import { Action, ErrorText } from '../ui/Air';
 import { Question, type Choice } from '../ui/Question';
 import { SelectionBar as Bar, TextLink } from '../ui/Selection';
 import { Touch } from '../ui/Touch';
+import { Waiting } from '../ui/Waiting';
 import { reviewDraft } from './approval';
 import { approvable, batchChange, eligible, leftOut, leftOutText, remaining, selectionKey, summary as resultSummary, type DecideAll, type Decision } from './batch';
 import { headingAction } from './Rows';
@@ -28,7 +29,7 @@ export function useSelection(data: AppData, stale: boolean) {
   const [pending, freeze] = useState<AttentionItem[]>();
   const available = eligible(data);
   const selected = pending ?? available.filter(item => keys?.includes(selectionKey(item)));
-  const active = !!keys && focused && (!!pending || (!stale && !!available.length));
+  const active = !!keys && focused && (!!pending || !!available.length);
   // Edited or decided somewhere else since it was selected.
   const gone = keys && !pending && !stale ? leftOut(keys, data) : [];
   const reset = () => { freeze(undefined); select(undefined); };
@@ -68,8 +69,10 @@ export function useSelection(data: AppData, stale: boolean) {
 
 type Selection = ReturnType<typeof useSelection>;
 
-export function SelectionBar({ data, selection, decide, verifyDecisions, blocked }: BatchProps & {
+export function SelectionBar({ data, selection, decide, verifyDecisions, blocked, waiting }: BatchProps & {
   data: AppData; selection: Selection;
+  /** The connection dropped. What is selected stays, and can be decided once it is back. */
+  waiting: boolean;
 }) {
   const air = useAttention();
   const [action, setAction] = useState<Decision>();
@@ -152,7 +155,7 @@ export function SelectionBar({ data, selection, decide, verifyDecisions, blocked
       <SafeAreaProvider initialMetrics={initialWindowMetrics}>
         <Question title={deny ? t('Deny selected drafts?') : t('Approve selected drafts?')} scroll={scroll} locked={busy} cancel={close} choices={buttons}
           text={count > 0 ? summary + (data.noDelivery ? ' · ' + t('Staging · No email will be sent') : deny ? '' : ' · ' + t('Unscheduled drafts start sending right away.')) : undefined}
-          above={!!failure && <ErrorText message={failure} />}>
+          above={waiting && !busy ? <Waiting shown /> : !!failure && <ErrorText message={failure} />}>
           {left && <Text testID="batch-changed" accessibilityLiveRegion="polite" style={[s.detail, { color: air.amber }]}>{left}</Text>}
           {held > 0 && <Text testID="batch-left-out" style={[s.detail, { color: air.amber }]}>
             {t('{count} left out. Open to check the sender.', { count: held })}

@@ -58,7 +58,7 @@ export function SectionHeading({ title, action, apart }: { title: string; action
 }
 
 /** The 44 points of a button in a heading. They reach into the room above and below, so the heading sits like one without a button. */
-export const headingAction = { minHeight: 44, justifyContent: 'center', paddingTop: 8, marginTop: -16, marginBottom: -8 } as const;
+export const headingAction = { minHeight: 44, justifyContent: 'center', marginVertical: -12 } as const;
 
 export function Section({ children, label, note, action }: { action?: ReactNode; children: ReactNode; label?: string; note?: string }) {
   const air = useAttention();

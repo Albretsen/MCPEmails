@@ -38,3 +38,9 @@ test('the app has one opening screen, without a progress bar', () => {
   assert.match(app, /<Opening shown=\{covered && !\(home && auth\.resumed\)\} fly=\{home\}/);
   assert.doesNotMatch(app, /<Launch/);
 });
+
+test('the first frame already knows about Reduce Motion, and the sign-in page is faded to', () => {
+  const app = readFileSync(new URL('../App.tsx', import.meta.url), 'utf8');
+  assert.match(app, /const atStart = useMotionAtStart\(\);\n  const \[reducedMotion, setReducedMotion\] = useState\(atStart\)/);
+  assert.ok(leave.fades > 0 && leave.fades <= leave.end);
+});

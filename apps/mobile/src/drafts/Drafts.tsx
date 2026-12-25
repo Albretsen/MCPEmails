@@ -230,7 +230,7 @@ export function Drafts({ open, header, canWrite, selecting, reconnect, mailboxes
       onEndReachedThreshold={.6} onEndReached={() => { if (drafts?.length && !query && !moreFailed) void store.more(); }}
       renderSectionHeader={({ section }) => <SectionHeading apart title={section.title} action={section.key === sections[0]?.key && control} />}
       renderItem={({ item, index, section }) => <DraftRow row={item} mailbox={mailboxes > 1} sent={sends.get(keyOf(item))} doubt={store.doubtful(item)} first={!index} last={index === section.data.length - 1}
-        checked={active ? selected.includes(item) : undefined} hold={canWrite && !active && (!sends.has(keyOf(item)) || sends.get(keyOf(item))!.result) ? () => selection.toggle(item) : undefined}
+        checked={active ? selected.includes(item) : undefined} hold={canWrite && (!sends.has(keyOf(item)) || sends.get(keyOf(item))!.result) ? () => selection.toggle(item) : undefined}
         press={active ? () => selection.toggle(item) : () => open({ id: item.id, mailboxId: item.mailboxId })} />} />
     {active && <DiscardBar selected={selected} all={all} cancel={selection.reset} left={selection.only} />}
   </View>;

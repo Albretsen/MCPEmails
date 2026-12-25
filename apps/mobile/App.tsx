@@ -9,7 +9,7 @@ import { AccessibilityInfo, ActivityIndicator, AppState, Linking, Platform, Styl
 import { alerts, showAlert } from './src/ui/alert';
 import { AlertHost, NoAlerts } from './src/ui/AlertHost';
 import { useCovered } from './src/ui/covered';
-import Animated, { useAnimatedReaction, useAnimatedStyle, useSharedValue } from 'react-native-reanimated';
+import Animated, { useAnimatedReaction, useAnimatedStyle, useReducedMotion as useMotionAtStart, useSharedValue } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
 import { createGuideStore, transientGuide, type Guide } from './src/onboarding/progress';
 import { destination, type HeldSample, type Scenario } from './src/attention/model';
@@ -367,7 +367,9 @@ function SignedIn(props: Home) {
 }
 
 function useSystemMotionPreference() {
-  const [reducedMotion, setReducedMotion] = useState(true);
+  // Known at once, so the first frame of the opening screen is already right.
+  const atStart = useMotionAtStart();
+  const [reducedMotion, setReducedMotion] = useState(atStart);
   useEffect(() => {
     let initial = true;
     const subscription = AccessibilityInfo.addEventListener('reduceMotionChanged', reduced => {

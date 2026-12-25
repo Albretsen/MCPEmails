@@ -2,7 +2,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { createContext, type ReactNode, type RefObject, useContext, useEffect, useLayoutEffect, useState } from 'react';
 import { AppState, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import Animated, {
-  cancelAnimation, Easing, FadeIn, FadeOut, useAnimatedStyle, useDerivedValue, useFrameCallback, useSharedValue, withTiming,
+  cancelAnimation, Easing, FadeIn, useAnimatedStyle, useDerivedValue, useFrameCallback, useSharedValue, withTiming,
 } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
 import { Plane } from '../attention/Plane';
@@ -40,14 +40,15 @@ type Props = {
 export function Opening({ shown, fly = false, leaving = false, signedIn = false }: Props) {
   const calm = useReducedMotion();
   const [gone, setGone] = useState(!shown);
-  const flies = fly && !signedIn && !calm;
-  if (shown ? gone : !gone && !flies) setGone(!shown);
+  if (shown ? gone : !gone && signedIn) setGone(!shown);
   if (gone) return null;
-  return <Cover shown={shown} leaving={leaving} signedIn={signedIn} fades={!flies && !signedIn && !calm} done={() => setGone(true)} />;
+  return <Cover shown={shown} leaving={leaving} signedIn={signedIn} flies={fly && !calm} done={() => setGone(true)} />;
 }
 
-function Cover({ shown, leaving, signedIn, fades, done }: { shown: boolean; leaving: boolean; signedIn: boolean; fades: boolean; done: () => void }) {
+function Cover({ shown, leaving, signedIn, flies, done }: { shown: boolean; leaving: boolean; signedIn: boolean; flies: boolean; done: () => void }) {
+  /** Milliseconds since the app was ready, for the plane and for the whole screen. */
   const out = useSharedValue(0);
+  const faded = useSharedValue(0);
   const departure = useContext(DepartingSky);
   const label = leaving ? t('Signing out…') : t('Opening MCPEmails…');
   const [slow, setSlow] = useState(false);
@@ -58,20 +59,21 @@ function Cover({ shown, leaving, signedIn, fades, done }: { shown: boolean; leav
   }, [shown]);
   useLayoutEffect(() => {
     if (shown) return;
-    out.value = withTiming(leave.end, { duration: leave.end, easing: Easing.linear }, finished => {
+    const [clock, end] = flies ? [out, leave.end] : [faded, leave.fades];
+    clock.value = withTiming(end, { duration: end, easing: Easing.linear }, finished => {
       'worklet';
       if (finished) scheduleOnRN(done);
     });
-    return () => { cancelAnimation(out); out.value = 0; };
-    // `done` only sets state.
-  }, [shown, out]);
+    return () => { cancelAnimation(clock); clock.value = 0; };
+    // Decided when it starts. `done` only sets state.
+  }, [shown, out, faded]);
   const cover = useAnimatedStyle(() => ({
-    opacity: shown ? 1 : skyLeft(out.value),
-    pointerEvents: shown || out.value < leave.touch ? 'auto' as const : 'none' as const,
+    opacity: shown ? 1 : skyLeft(out.value) * (1 - faded.value / leave.fades),
+    pointerEvents: shown || (out.value > 0 && out.value < leave.touch) ? 'auto' as const : 'none' as const,
   }), [shown]);
   const text = leaving ? label : slow && shown ? t('Taking longer than usual…') : undefined;
   return <Animated.View testID="launch" accessibilityViewIsModal={shown} accessibilityElementsHidden={!shown}
-    importantForAccessibility={shown ? 'auto' : 'no-hide-descendants'} exiting={fades ? FadeOut.duration(240) : undefined}
+    importantForAccessibility={shown ? 'auto' : 'no-hide-descendants'}
     style={[StyleSheet.absoluteFill, s.cover, cover]}>
     <View accessible accessibilityRole="progressbar" accessibilityLabel={text && !leaving ? label + ' ' + text : label}
       accessibilityState={{ busy: true }} accessibilityLiveRegion="polite" style={StyleSheet.absoluteFill}>

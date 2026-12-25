@@ -204,8 +204,12 @@ export function Recipients({ draft, onChange, simulation, domain, fixedTo, quiet
             </View>
           );
         });
+        const why = place === key && <View style={s.reason}><ErrorText field message={problem!.reason} said={problem!.said} /></View>;
+        // Under a long list of addresses nobody would see it.
+        const long = chips.length > 5;
         return (
           <View key={key} style={!quiet && key !== 'recipient' && { borderTopWidth: StyleSheet.hairlineWidth, borderColor: air.line }}>
+            {long && why && <View style={{ paddingTop: 10 }}>{why}</View>}
             <View style={[s.row, stacked && { flexDirection: 'column' }]}>
               <Text style={[s.label, { width: stacked ? undefined : labelWidth, color: focused === key ? air.blue : air.body }]}>{label}</Text>
               <View style={[s.chips, !stacked && { flex: 1 }]}>
@@ -224,7 +228,7 @@ export function Recipients({ draft, onChange, simulation, domain, fixedTo, quiet
                   ...items.slice(before.length)]}
               </View>
             </View>
-            {place === key && <View style={s.reason}><ErrorText field message={problem!.reason} said={problem!.said} /></View>}
+            {!long && why}
             {matches.map(({ name, address }) => (
               <Pressable key={address} accessibilityRole="button" style={[s.match, { marginLeft: stacked ? 0 : labelWidth }]}
                 onPress={() => { feedback(); update({ before: [...completed, address], text: '', after }); }}>

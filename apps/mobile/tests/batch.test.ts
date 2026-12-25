@@ -125,7 +125,9 @@ test('what still waits as it was stays selected; changed and decided items do no
   const fresh = { ...data, attention: [{ ...queue[1], revision: 3 }, queue[2]] };
   const settled = settle(change, answers({ one: 'done', two: 'changed', three: 'mailbox' }), fresh);
   assert.deepEqual(remaining(queue, settled), [selectionKey(queue[2])]);
-  assert.deepEqual(remaining(queue, settle(change, new Map())), []);
+  // No answer and nothing read since: all of it stays, and the next read takes out what was decided (leftOut).
+  assert.deepEqual(remaining(queue, settle(change, new Map())), queue.map(selectionKey));
+  assert.deepEqual(remaining(queue, settle(change, answers({ one: 'done' }))), queue.slice(1).map(selectionKey));
 });
 
 test('the message counts successes and names every other reason', () => {

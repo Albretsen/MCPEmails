@@ -1,8 +1,9 @@
 // The plane on the opening screen. In points from the top left of the screen: (x, y) is the
 // fold the thread is tied to (attention/pull.ts). Keep helpers above what uses them.
 
-/** Milliseconds from ready until the opening screen is gone. The page can be tapped from `touch`. */
-export const leave = { fade: 220, touch: 400, end: 600 } as const;
+/** Milliseconds from ready until the opening screen is gone. The page can be tapped from `touch`.
+ * `fades`: without the plane flying off, to the sign-in page or with Reduce Motion. */
+export const leave = { fade: 220, touch: 400, end: 600, fades: 240 } as const;
 
 function smooth(x: number) {
   'worklet';
