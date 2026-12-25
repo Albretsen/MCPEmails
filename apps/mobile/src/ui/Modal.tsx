@@ -1,4 +1,5 @@
-import { useContext, useSyncExternalStore } from 'react';
+import { NavigationContext } from '@react-navigation/native';
+import { useCallback, useContext, useSyncExternalStore } from 'react';
 import { Modal as NativeModal, View, type ModalProps } from 'react-native';
 import { alerts } from './alert';
 import { AlertHost, Depth } from './AlertHost';
@@ -6,13 +7,26 @@ import { useCover } from './covered';
 
 const orientations: ModalProps['supportedOrientations'] = ['portrait', 'landscape-left', 'landscape-right'];
 
+/** Whether the page this is on is the one people see, also counting the pages around it. Always, outside the pages. */
+function useOnTop() {
+  const page = useContext(NavigationContext);
+  const subscribe = useCallback((notify: () => void) => {
+    if (!page) return () => {};
+    const ends = [page.addListener('focus', notify), page.addListener('blur', notify)];
+    return () => ends.forEach(end => end());
+  }, [page]);
+  return useSyncExternalStore(subscribe, () => !page || page.isFocused());
+}
+
 /** The system's modal. Unless told otherwise iOS turns the whole app upright while one is open.
- * It lies above the app, so it shows the app's own alerts itself. */
-export function Modal({ children, onRequestClose, ...props }: ModalProps) {
+ * It lies above the app, so it shows the app's own alerts itself. When a notification opens another page over
+ * its own, it steps aside and comes back with that page: a page further down is paused, and nothing in it would answer. */
+export function Modal({ children, onRequestClose, visible = true, ...props }: ModalProps) {
   const depth = useContext(Depth) + 1;
   const asking = useSyncExternalStore(alerts.subscribe, alerts.open);
-  useCover(props.visible !== false);
-  return <NativeModal supportedOrientations={orientations} {...props}
+  const shown = useOnTop() && visible;
+  useCover(shown);
+  return <NativeModal supportedOrientations={orientations} {...props} visible={shown}
     onRequestClose={event => { if (!alerts.dismiss()) onRequestClose?.(event); }}>
     <Depth.Provider value={depth}>
       <View style={{ flex: 1 }} importantForAccessibility={asking ? 'no-hide-descendants' : 'auto'}>{children}</View>
