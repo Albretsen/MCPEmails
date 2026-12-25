@@ -19,6 +19,8 @@ type Op = keyof typeof operations;
 const operations = {
   list: { needs: [], may: ['cursor', 'q'], ms: 55_000, perMinute: 60 },
   read: { needs: ['mailboxId', 'id'], may: [], ms: 35_000, perMinute: 120 },
+  // The drafts on the first page, read ahead of a tap.
+  open: { needs: ['items'], may: [], ms: 40_000, perMinute: 60 },
   save: { needs: ['mailboxId', 'id', 'version', 'to', 'cc', 'bcc', 'subject'], may: ['body'], ms: 80_000, perMinute: 30 },
   send: { needs: ['mailboxId', 'id', 'version'], may: ['sendAnyway', 'again'], ms: 75_000, perMinute: 30 },
   discard: { needs: ['items'], may: [], ms: 90_000, perMinute: 30 },
@@ -36,9 +38,10 @@ function parse(body: unknown): { op: Op; workspaceId: unknown; args: Row } {
   const known: readonly string[] = [...needs, ...may];
   if (needs.some(key => rest[key] === undefined) || Object.keys(rest).some(key => !known.includes(key))) throw new MobileError(400);
   const args = rename(rest);
-  if (op === 'discard') {
+  if (op === 'discard' || op === 'open') {
     if (!Array.isArray(rest.items) || !rest.items.every(record)) throw new MobileError(400);
-    args.items = rest.items.map(({ mailboxId, id, version, writtenAt }) => ({ inbox_id: mailboxId, draft_id: id, version, written_at: writtenAt }));
+    args.items = rest.items.map(({ mailboxId, id, version, writtenAt }) =>
+      ({ inbox_id: mailboxId, draft_id: id, ...(op === 'discard' ? { version, written_at: writtenAt } : {}) }));
   }
   return { op: op as Op, workspaceId, args };
 }
@@ -110,6 +113,8 @@ export async function drafts(ctx: MobileContext, body: unknown, limited: (key: s
       cursor: answer.cursor ?? null,
     };
   }
+  // One that is not in the answer is read when it is opened.
+  if (op === 'open') return { drafts: (Array.isArray(answer.drafts) ? answer.drafts : []).filter(record).map(row => draftView(ctx, row)) };
   if (op === 'discard') {
     return { results: (Array.isArray(answer.results) ? answer.results : []).map((row: Row) =>
       ({ mailboxId: row.inbox_id, id: row.draft_id, status: row.status, ...(row.reason ? { reason: row.reason } : {}) })) };

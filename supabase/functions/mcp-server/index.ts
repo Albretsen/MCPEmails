@@ -32899,6 +32899,8 @@ async function gmailGetDraft(
 async function gmailGetDraftForEditor(
   inbox: InboxRow,
   draftId: string,
+  /** Stop reading an answer longer than this and throw. Absent: read it all. */
+  maxBytes?: number,
 ): Promise<DraftContent | null> {
   const token = await withFreshGmailToken(inbox);
   const resp = await fetch(
@@ -32917,7 +32919,7 @@ async function gmailGetDraftForEditor(
     if (draftReadStatusMeansMissing(resp.status)) return null;
     throw new Error(`Gmail drafts.get error: ${resp.status} ${resp.statusText}`.trim());
   }
-  const data = (await resp.json()) as {
+  const data = (maxBytes === undefined ? await resp.json() : JSON.parse(await textUpTo(resp, maxBytes))) as {
     message?: { threadId?: string; raw?: string; internalDate?: string };
   };
   const raw = data.message?.raw;
@@ -35833,6 +35835,83 @@ async function readDraftForApproval(
     default:
       return await imapGetDraft(inbox, draftId);
   }
+}
+
+/** An answer's text, given up on (and no longer downloaded) once it is longer than `max` bytes. */
+async function textUpTo(resp: Response, max: number): Promise<string> {
+  const decoder = new TextDecoder();
+  let text = "";
+  let size = 0;
+  for await (const chunk of resp.body ?? []) {
+    // Leaving the loop cancels the download.
+    if ((size += chunk.byteLength) > max) throw new Error("answer_too_large");
+    text += decoder.decode(chunk, { stream: true });
+  }
+  return text + decoder.decode();
+}
+
+/**
+ * `readDraftForApproval` for a page of one mailbox's drafts, for client-api's
+ * phone drafts. IMAP reads them all over one connection with the folder opened
+ * once. Gmail and Outlook have no such read, so a few run at a time.
+ *
+ * `room.each` caps one message and `room.left` what is still read in all, both
+ * in bytes. A draft over either, gone or unreadable is left out, never reported
+ * as missing: the caller reads it alone when somebody asks for it. `found` is
+ * called as each arrives, so a caller that stops waiting keeps what it has.
+ */
+async function readDraftsForApproval(
+  inbox: InboxRow,
+  draftIds: string[],
+  room: { each: number; left: number },
+  found: (draftId: string, draft: DraftContent) => Promise<void> | void,
+): Promise<void> {
+  if (isImapInbox(inbox)) {
+    const folders = new Map<string, Map<number, string>>();
+    for (const id of draftIds) {
+      const { folder, uid } = decodeImapId(id);
+      if (!Number.isFinite(uid) || uid <= 0) continue;
+      folders.set(folder, (folders.get(folder) ?? new Map()).set(uid, id));
+    }
+    const client = await connectInboxImap(inbox, await imapLoginSecret(inbox));
+    try {
+      for (const [folder, ids] of folders) {
+        await client.selectMailbox(imapMailboxForServerFolder(folder));
+        const sizes = new Map((await client.fetchHeaderFields([...ids.keys()], ["Date"], { includeSize: true }))
+          .map((row) => [row.uid, row.sizeBytes]));
+        for (const [uid, id] of ids) {
+          const size = sizes.get(uid);
+          if (size === undefined || size > room.each || size > room.left) continue;
+          room.left -= size;
+          const message = await client.fetchMessageRaw(uid, { maxLiteralBytes: room.each });
+          try {
+            if (message?.raw) await found(id, draftContentFromRaw(message.raw));
+          } catch { /* One that cannot be read hides no other. */ }
+        }
+      }
+    } finally {
+      await client.logout().catch(() => {});
+    }
+    return;
+  }
+  const waiting = [...draftIds];
+  await Promise.all(Array.from({ length: Math.min(4, waiting.length) }, async () => {
+    for (let id = waiting.shift(); id !== undefined && room.left > 0; id = waiting.shift()) {
+      try {
+        const draft = inbox.provider === "gmail"
+          // The message arrives as base64, which is a third longer.
+          ? await gmailGetDraftForEditor(inbox, id, Math.ceil(Math.min(room.each, room.left) * 4 / 3) + 4096)
+          : await outlookGetDraftForEditor(inbox, id, { forApproval: true });
+        if (!draft) continue;
+        room.left -= (draft.bodyText?.length ?? 0) + (draft.bodyHtml?.length ?? 0) +
+          (inbox.provider === "gmail" ? (draft.attachments ?? []).reduce((sum, file) => sum + (file.size_bytes ?? 0), 0) : 0);
+        await found(id, draft);
+      } catch (error) {
+        // A refused sign-in fails the next one too.
+        if (error instanceof Error && /_auth_failed$/.test(error.message)) throw error;
+      }
+    }
+  }));
 }
 
 async function executeSendDraft(
@@ -47325,6 +47404,7 @@ export {
   draftWasSent,
   isValidEmailAddress,
   readDraftForApproval,
+  readDraftsForApproval,
   recordDraftLine,
   releaseFailedDraftSend,
   resolveDraftLine,

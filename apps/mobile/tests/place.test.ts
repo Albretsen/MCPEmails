@@ -132,6 +132,6 @@ test('the place is in memory only, and gone on sign-out and in another workspace
 test('a draft shown again after a short trip can only be read until it has been read again', () => {
   const source = readFileSync('src/drafts/DraftReview.tsx', 'utf8');
   assert.match(source, /const busy = [^;]*\|\| unread;/);
-  assert.match(source, /edit=\{draft\.canEdit && draft\.edit && !unread/);
+  assert.match(source, /<DraftFields [^>]*locked=\{busy\}/);
   assert.match(source, /AppState\.currentState === 'active'\) glance\.page\(newest\)/);
 });
