@@ -3,8 +3,8 @@
 // LAST_UPDATED is the Terms page's date. The Privacy Policy has its own since
 // 2026-09-29 (the marketing-email consent purpose), because bumping one
 // document's date must not claim the other changed too.
-export const LAST_UPDATED = 'November 1, 2026';
-export const PRIVACY_LAST_UPDATED = 'December 21, 2026';
+export const LAST_UPDATED = 'December 25, 2026';
+export const PRIVACY_LAST_UPDATED = 'December 25, 2026';
 export const EFFECTIVE_DATE = 'May 25, 2026';
 
 // The constants above are English prose dates. Pages render them in the

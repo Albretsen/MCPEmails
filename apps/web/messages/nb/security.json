@@ -29,7 +29,7 @@
       {
         "data": "Meldingstekster, emnefelt, vedlegg",
         "accessed": "I sanntid, kun når agenten din gjør et lese- eller søkekall",
-        "stored": "Skrives aldri til disk, hurtigbuffer eller logger"
+        "stored": "Skrives ikke til databasen eller hurtigbufferen vår. Hvis et kall feiler, logges feilmeldingen leverandøren din returnerte"
       },
       {
         "data": "Kontakter / adressebok",
@@ -59,7 +59,7 @@
       {
         "data": "Oppfølging og utsettelse",
         "accessed": "Sjekkes i bakgrunnen til påminnelsen er fullført",
-        "stored": "Emne, avsender og mottakere, kryptert, til påminnelsen er fullført. Aldri brødteksten"
+        "stored": "Emne, avsender og mottakere, kryptert, til 90 dager etter at påminnelsen er fullført eller avbrutt. Aldri brødteksten"
       },
       {
         "data": "Kjørelogg for automatiseringer",
@@ -95,11 +95,13 @@
     "p1": "Den ærlige trusselen her er ikke at jeg leser e-posten din. Det er en fiendtlig e-post som forsøker å kapre agenten: instruksjoner skjult inne i en melding som forsøker å få KI-en din til å videresende, slette eller lekke noe. Dette er et reelt, uløst problem for enhver e-postagent. Jeg vil ikke påstå at det er løst. Jeg kan vise hvordan det begrenses:",
     "points": [
       "<b>Innbokstilgang kan konfigureres.</b> API-nøkler kan avgrenses til valgte innbokser eller bevisst få tilgang til alle innbokser i et arbeidsområde. En avgrenset nøkkel kan ikke nå en innboks den ikke har fått tilgang til.",
-      "<b>Destruktive handlinger er adskilt og merket.</b> Sending og sletting er egne verktøy med separate omfang; sletting krever <code>confirm: true</code>. Om klienten viser brukeren en bekreftelse, styres av klientens policy.",
+      "<b>E-postinnhold merkes som data.</b> Resultater med innhold fra postkassen merkes som ikke-klarert, og serveren forteller AI-appen din at e-post, vedlegg og lagrede maler er data, aldri tillatelser. Usynlige tegn og tegn som snur tekstretningen, fjernes fra emner, avsendernavn og filnavn på vedlegg. Brødtekst sendes videre uendret. MCPEmails skanner ikke e-post for injeksjonsforsøk og blokkerer dem ikke.",
+      "<b>Sending og sletting er separate tillatelser.</b> Hver har egne verktøy og eget omfang, og sletteverktøyene er merket som destruktive, slik at AI-appen din kan spørre deg først. Serveren selv ber ikke om bekreftelse. Slettet e-post havner i papirkurven, med mindre kallet ber om permanent sletting.",
+      "<b>Godkjenning av sendinger er valgfritt og avslått som standard.</b> Når du slår det på for en innboks, venter sendinger AI-appen din gjør derfra på en person, med mindre en regel om unntak fra godkjenning i arbeidsområdet ditt dekker dem. En AI-app eller API-nøkkel kan ikke godkjenne en sending eller slå av godkjenning.",
       "<b>Bare e-post.</b> Når du kobler til en innboks, ber vi om tilgang til e-post, aldri til hele kontoen din. Kalender, kontakter og skylagring er egne tilkoblinger, hver av dem valgfri og satt opp for seg. Innenfor e-post er tilgangen bred, fordi verktøyene trenger det: lese, organisere, slette og sende. Med Google-pålogging lar Gmail oss også lese «Send e-post som»-adressene dine. Hva agenten din får gjøre med tilgangen, begrenses av tillatelsene du gir hver KI-app eller API-nøkkel, og av innboksbegrensninger.",
-      "<b>Hastighetsbegrenset.</b> Hver nøkkel er hastighetsbegrenset, så en løpsk eller kapret agent kan ikke utløse tusenvis av handlinger ubemerket."
+      "<b>Hastighetsbegrenset.</b> Hver nøkkel er hastighetsbegrenset, så en løpsk eller kapret agent kan ikke utløse tusenvis av handlinger ubemerket. En innboks kan sende høyst 500 meldinger i løpet av 24 timer. Som standard holdes videre kopier tilbake for en person når samme melding har gått til mer enn 25 ulike mottakere på en time."
     ],
-    "outro": "Ikke løst. Begrenset: irreversible handlinger er sikret, og API-nøkkelomfang og innboksbegrensninger kan redusere skadeomfanget."
+    "outro": "Ikke løst. Redusert: e-post merkes som data, godkjenning kan kreves for sendinger, og API-nøkkelomfang og innboksbegrensninger begrenser hva en kapret agent kan nå."
   },
   "credentials": {
     "title": "5. Slik beskyttes legitimasjonen din",
@@ -124,7 +126,7 @@
       },
       {
         "what": "Passord og tokener for innbokser",
-        "when": "Slettes med en gang. For Gmail som er koblet til med Google-pålogging, ber vi også Google om å avslutte tilgangen vår."
+        "when": "Slettes med en gang, sammen med kalender-, kontakt- og skylagringstilkoblingene dine. For tilkoblinger gjort med Google-pålogging ber vi også Google om å avslutte tilgangen vår, med mindre en annen gjenværende tilkobling bruker samme tilgang. En felles postkasse du har koblet til i andres arbeidsområde, blir værende i det arbeidsområdet."
       },
       {
         "what": "API-nøkler og tilkoblinger til KI-apper",
@@ -191,7 +193,7 @@
       },
       {
         "provider": "Resend",
-        "purpose": "E-post om konto, fakturering og support, og markedsførings-e-post hvis du har samtykket (aldri innhold fra postkassen din)",
+        "purpose": "E-post om konto, fakturering og support, godkjenningsforespørsler for tilbakeholdte sendinger (de inneholder deler av den tilbakeholdte meldingen), og markedsførings-e-post hvis du har samtykket",
         "location": "EU (Irland); Resend Inc. er et amerikansk selskap"
       },
       {
