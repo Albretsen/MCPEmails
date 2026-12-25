@@ -93,7 +93,7 @@ export function Feed({ data, settings, selecting, open, refresh, refreshing, sta
               const choosing = selection.active && selectable;
               const checked = selection.selected.includes(item);
               const toggle = () => selection.toggle(item);
-              return <Row key={item.id} icon={choosing
+              return <Row mail key={item.id} icon={choosing
                 ? <View style={{ width: 28, alignItems: 'center' }}>
                   <Check checked={checked} />
                 </View> : <ItemIcon {...item} />} title={attentionSubject(item)}
