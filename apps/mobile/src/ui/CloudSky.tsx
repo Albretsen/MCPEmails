@@ -11,6 +11,12 @@ import { Stars } from './Stars';
 export type SkyLayout = { height: number; inset: boolean };
 export const DepartingSky = createContext<RefObject<SkyLayout | null> | null>(null);
 
+// From the top of the screen to the bottom.
+export const skyColors = {
+  day: ['#80cbff', '#95d6ff', '#b6e3ff', '#c2eaff', '#b4e3ff', '#85c6ff'],
+  night: ['#13284e', '#213b65', '#192e51', '#111d33', '#162a4b', '#26436f'],
+} as const;
+
 const travel = [0, 140, 340, 525, 750, 940, 1080];
 const weather = [0, .3, .74, 1];
 
@@ -63,9 +69,7 @@ export function CloudSky({ width, height, dark, clock, canvas, offset, insetFlig
     <View style={StyleSheet.absoluteFill}>
       <Animated.View style={[StyleSheet.absoluteFill, mist]}>
         <LinearGradient
-          colors={dark
-            ? ['#13284e', '#213b65', '#192e51', '#111d33', '#162a4b', '#26436f']
-            : ['#80cbff', '#95d6ff', '#b6e3ff', '#c2eaff', '#b4e3ff', '#85c6ff']}
+          colors={skyColors[dark ? 'night' : 'day']}
           locations={[0, .21, .37, .62, .84, 1]}
           style={StyleSheet.absoluteFill}
         />

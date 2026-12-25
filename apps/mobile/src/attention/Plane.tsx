@@ -1,14 +1,17 @@
 import { StyleSheet, useWindowDimensions } from 'react-native';
 import Animated, { type SharedValue, useAnimatedProps, useAnimatedStyle } from 'react-native-reanimated';
 import Svg, { Path } from 'react-native-svg';
-import { type pose, thread } from './pull.ts';
+import { thread } from './pull.ts';
 import { useAttention } from './theme';
 
 const AnimatedPath = Animated.createAnimatedComponent(Path);
 
 /** The paper plane and its thread, in a layer as wide as the screen. */
-export function Plane({ at, clock, height }: {
-  at: SharedValue<ReturnType<typeof pose>>; clock: SharedValue<number>; height: number;
+export function Plane({ at, clock, height, sky }: {
+  at: Readonly<{ value: { x: number; y: number; tilt: number; size: number; plane: number; thread: number; air: number } }>;
+  clock: SharedValue<number>; height: number;
+  /** Over the deep sky of the opening screen, where the thread is white. */
+  sky?: boolean;
 }) {
   const air = useAttention();
   const { width } = useWindowDimensions();
@@ -25,8 +28,8 @@ export function Plane({ at, clock, height }: {
   }));
   return <>
     <Svg width={width} height={height} style={StyleSheet.absoluteFill}>
-      <AnimatedPath animatedProps={line} stroke={air.dark ? '#b4ccff' : '#2143c8'} strokeOpacity={air.dark ? .7 : .42}
-        strokeWidth={1.5} strokeLinecap="round" fill="none" />
+      <AnimatedPath animatedProps={line} stroke={air.dark ? '#b4ccff' : sky ? '#fff' : '#2143c8'} strokeOpacity={sky ? .95 : air.dark ? .7 : .42}
+        strokeWidth={sky ? 2.4 : 1.5} strokeLinecap="round" fill="none" />
     </Svg>
     <Animated.Image accessible={false} style={[s.plane, plane]}
       source={air.dark ? require('../ui/glider-night.png') : require('../ui/glider.png')} />
