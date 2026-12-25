@@ -467,7 +467,7 @@ test('the samples answer like the server, through the real store', async () => {
 });
 
 test('the samples are left out of a release', () => {
-  for (const file of ['src/drafts/Provider.tsx', 'App.tsx', 'src/onboarding/entry.ts', 'src/settings/Dashboard.tsx']) {
+  for (const file of ['src/drafts/Provider.tsx', 'App.tsx', 'src/onboarding/entry.ts', 'src/settings/Dashboard.tsx', 'src/settings/RequestScreen.tsx']) {
     const source = readFileSync(file, 'utf8');
     assert.doesNotMatch(source, /^import (?!type)[^;]*(?:drafts\/(?:sample|Preview)|heldSample|HeldPreview)/m);
   }

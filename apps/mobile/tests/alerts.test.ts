@@ -176,8 +176,8 @@ test('every alert in the app is its own', () => {
   assert.match(readFileSync('src/ui/Modal.tsx', 'utf8'), /<AlertHost apart \/>/);
   // The sheets that are pages of the navigator, and lie above the app as well.
   assert.deepEqual(globSync('src/**/*.tsx').filter(file => /presentation: '/.test(readFileSync(file, 'utf8'))).sort(),
-    ['src/settings/AskFirst.tsx', 'src/settings/Dashboard.tsx']);
+    ['src/settings/AskFirst.tsx', 'src/settings/RequestScreen.tsx']);
   assert.match(readFileSync('src/settings/AskFirst.tsx', 'utf8'), /<AlertHost sheet \/>/);
-  assert.match(readFileSync('src/settings/Dashboard.tsx', 'utf8'), /route\.params\.sheet && <RequestBanner \/>/);
+  assert.match(readFileSync('src/settings/RequestScreen.tsx', 'utf8'), /sheet && <RequestBanner \/>/);
   assert.match(readFileSync('src/notifications/BannerLayer.tsx', 'utf8'), /<AlertHost sheet \/>/);
 });

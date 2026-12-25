@@ -9,6 +9,8 @@ export type Offer = {
   recipients: string[]; automation: string; conditions: Condition[]; note: string; version: string; dailyLimit: number;
 };
 export type ApprovalKey = { id: string; mailboxId: string; createdAt: string; revision: number };
+/** Only what names one version of a request, to open it or to act on it. */
+export const approvalKey = ({ id, mailboxId, createdAt, revision }: ApprovalKey): ApprovalKey => ({ id, mailboxId, createdAt, revision });
 export type Rule = {
   id: string; version: string; name: string; recipients: string[];
   allAutomations: boolean; automations: { name: string; changed: boolean }[]; otherAutomations: number;
@@ -95,15 +97,14 @@ export function ruleStatus(rule: Rule, pausedAll: boolean) {
 type Reply = ScopedReply & { offer?: unknown; result?: unknown };
 export function allowClient(request: Request, { userId, workspaceId }: Scope) {
   const send = (body: object, signal: AbortSignal) => scoped<Reply>(request, { userId, workspaceId }, '/allow', body, signal);
-  const only = ({ id, mailboxId, createdAt, revision }: ApprovalKey) => ({ id, mailboxId, createdAt, revision });
   return {
     async offer(key: ApprovalKey, signal: AbortSignal) {
-      return readOffer((await send({ action: 'offer', ...only(key) }, signal)).offer);
+      return readOffer((await send({ action: 'offer', ...approvalKey(key) }, signal)).offer);
     },
     /** Never throws: without a clear answer the rule may or may not be live. Repeating is safe and tells. */
     async create(key: ApprovalKey, { version }: Offer, signal: AbortSignal): Promise<Outcome> {
       try {
-        const { result } = await send({ action: 'create', ...only(key), version,
+        const { result } = await send({ action: 'create', ...approvalKey(key), version,
           timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC' }, signal);
         return result === 'saved' || result === 'changed' || result === 'blocked' ? result : 'unknown';
       } catch { return 'unknown'; }

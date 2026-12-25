@@ -12,13 +12,12 @@ import { type Assistant, initialSetup, liveInboxStatus, reduceSetup, setupRoutes
 import type { Guide } from '../onboarding/progress';
 import { ActivityDetail, ActivityList } from '../activity/Activity';
 import { activityEntry, type ActivityKey } from './recovery';
-import { Reconnect } from './Reconnect';
 import { useApprovalPush } from '../notifications/useApprovalPush';
 import { useNoticeOpening } from '../notifications/useNoticeOpening';
-import { attentionSubject, inboxAccess, offerFirstApproval } from './feedState';
-import { Feed, ItemIcon } from './Feed';
+import { inboxAccess, offerFirstApproval } from './feedState';
+import { Feed } from './Feed';
 import { requireOptionalNativeModule } from 'expo';
-import { BannerLayer, RequestBanner, useBannerLayers } from '../notifications/BannerLayer';
+import { BannerLayer, useBannerLayers } from '../notifications/BannerLayer';
 import { ForegroundBanner } from '../notifications/foregroundBanner';
 import { bannerScope, bannerTarget, foregroundArrivals, type ReviewIntent, type reviewRef } from '../notifications/foreground';
 import { OpeningReview, ReviewHeader } from '../notifications/OpeningReview';
@@ -27,8 +26,7 @@ import { approvalOpening, type OpeningState } from '../notifications/opening';
 import { resolveReview, reviewOpener } from '../notifications/review';
 import { StackActions, useNavigationContainerRef, type NavigatorScreenParams, DarkTheme, DefaultTheme, NavigationContainer } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
-import { SymbolView } from '../ui/Symbol';
-import { AppState, Platform, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { AppState, Platform, Text, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useAttention } from '../attention/theme';
 import { useAccount } from '../auth/Account';
@@ -36,29 +34,25 @@ import { AssistantCache } from '../onboarding/useAssistantStatus';
 import { recordConnections, recordStep } from '../journey/events';
 import { type ReactNode, useContext, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { decisionForeground } from '../approval/foreground';
-import { Review, type Typed } from '../approval/Review';
 import { within } from '../approval/memory';
 import { typed, UnsavedProvider } from '../approval/unsaved';
 import { AllowFailure, useAllow } from '../approval/Allow';
-import { allowClient } from './allow';
-import { loadOriginal } from './original';
+import { allowClient, approvalKey } from './allow';
+import { RequestFrame, requestOptions, RequestScreen, type RequestTyping } from './RequestScreen';
 import { DecisionToast } from '../attention/DecisionToast';
-import { Centered, LoadProblem } from '../ui/LoadProblem';
+import { LoadProblem } from '../ui/LoadProblem';
 import type { Activity, AttentionAction } from '../attention/model';
-import { approvedMessage, checkDraft, requestShown, reviewDraft, sameRequest, saveEdit } from './approval';
-import { Action } from '../ui/Air';
 import { useReducedMotion } from '../ui/Motion';
 import { Touch } from '../ui/Touch';
 import type { AppData } from './contract';
 import { Preferences } from './Preferences';
-import { Finish, Mark, Page, Row, Section } from './Rows';
+import { Finish, Page } from './Rows';
 import type { PreferencePage } from './presentation';
 import { type heldTaps, otherWorkspace } from './workspace';
 import { AutomationDetail, AutomationProblem, AutomationRun, Automations, AutomationsProvider } from '../automations/Automations';
 import { DraftNotice } from '../drafts/DraftNotice';
 import { DraftReview, type Typing as DraftTyping } from '../drafts/DraftReview';
 import { Drafts } from '../drafts/Drafts';
-import { moment } from '../drafts/words';
 import { DraftsProvider } from '../drafts/Provider';
 import type { Ref as DraftRef } from '../drafts/contract';
 import { TabHeader } from '../navigation/TabHeader';
@@ -67,10 +61,9 @@ import { attentionHome, type ActivityRoutes, type AttentionRoutes, type Automati
   type DraftRoutes, type TabRoutes } from '../navigation/tabs';
 import { glance, pagesOf, PlaceProvider, places } from '../navigation/place';
 import { useSettings } from './useSettings';
-import { rating } from '../rating/rating';
 import { AskSheet, askSheetOptions } from './AskFirst';
 
-type Routes = { Ask: undefined; Assistants: { client: Assistant } | undefined; Setup: SetupState & { revisit?: boolean }; Practice: undefined; Draft: DraftRef; History: ActivityKey; Tabs: NavigatorScreenParams<TabRoutes> | undefined; Settings: PreferencePage | undefined; Request: { fromNotification?: boolean; notificationTicket?: number; edited?: boolean; changed?: boolean; choice?: 'APPROVE' | 'REJECT'; sheet?: boolean; id: string; revision: number; createdAt: string; mailboxId: string } };
+export type Routes = { Ask: undefined; Assistants: { client: Assistant } | undefined; Setup: SetupState & { revisit?: boolean }; Practice: undefined; Draft: DraftRef; History: ActivityKey; Tabs: NavigatorScreenParams<TabRoutes> | undefined; Settings: PreferencePage | undefined; Request: { fromNotification?: boolean; notificationTicket?: number; edited?: boolean; changed?: boolean; choice?: 'APPROVE' | 'REJECT'; sheet?: boolean; id: string; revision: number; createdAt: string; mailboxId: string } };
 const alerts = requireOptionalNativeModule<{
   takeAsync(): Promise<unknown>;
   statusAsync?: () => Promise<string>;
@@ -81,12 +74,6 @@ const AttentionStack = createNativeStackNavigator<AttentionRoutes>();
 const DraftStack = createNativeStackNavigator<DraftRoutes>();
 const AutomationStack = createNativeStackNavigator<AutomationRoutes>();
 const ActivityStack = createNativeStackNavigator<ActivityRoutes>();
-
-type Request = { item: AppData['attention'][0]; box: AppData['mailboxes'][0] };
-/** Text typed for a request that waits for approval. `item` is the version the editor opened with, `base` the one the next save is about. */
-type RequestTyping = Request & { base: Request['item'] } & Pick<Typed, 'next'>;
-const onServer = (item: Request['item']) => (name: string) => !!item.draft?.attachments?.some(file => file.name === name);
-const requestKey = ({ id, createdAt, mailboxId }: { id: string; createdAt: string; mailboxId: string }) => 'request/' + JSON.stringify([id, createdAt, mailboxId]);
 
 // Shows one workspace. Another one mounts a new Dashboard (App.tsx), so no list,
 // selection or pending answer moves along.
@@ -172,12 +159,6 @@ export function Dashboard({ auth, joined, guide, switchAccount, onReady, consent
     return () => listener?.remove();
   }, [state.checkReview]);
   const [selecting, setSelecting] = useState(false);
-  // A request whose editor is open, or whose draft is being checked. Its screen
-  // moves on to a newer version, and stays when the request is gone, so typed
-  // text is not lost. Any other screen shows a newer version and says so.
-  const [held, hold] = useState<Request>();
-  const shown = useRef(0);
-  const base = useRef<Request['item']>(undefined);
   const [receipt, setReceipt] = useState<Activity>();
   const dismiss = useCallback((event: AttentionAction) => {
     if (event.type === 'clearReceipt') setReceipt(prev => prev === event.activity ? undefined : prev);
@@ -228,10 +209,8 @@ export function Dashboard({ auth, joined, guide, switchAccount, onReady, consent
       if (!request && !draft) { returned.current = true; return; }
       if (navigationRef.getRootState()?.routes.length !== 1) return;
       returned.current = true;
-      if (request) {
-        const { id, revision, createdAt, mailboxId } = request.item;
-        navigationRef.dispatch(StackActions.push('Request', { id, revision, createdAt, mailboxId }));
-      } else navigationRef.dispatch(StackActions.push('Draft', { id: draft!.opened.id, mailboxId: draft!.opened.mailboxId }));
+      if (request) navigationRef.dispatch(StackActions.push('Request', approvalKey(request.item)));
+      else navigationRef.dispatch(StackActions.push('Draft', { id: draft!.opened.id, mailboxId: draft!.opened.mailboxId }));
     }
     open();
     return navigationRef.addListener('state', open);
@@ -334,16 +313,15 @@ export function Dashboard({ auth, joined, guide, switchAccount, onReady, consent
   // A decision that wasn't confirmed can be opened again while it still waits.
   const undecided = receipt?.keep && data.attention.find(item => item.kind === 'approval' && item.id === receipt.id);
   const toast = receipt ? <DecisionToast message={receipt.outcome} activity={receipt} dispatch={dismiss} open={undecided ? () => {
-    const { id, revision, createdAt, mailboxId } = undecided;
-    if (navigationRef.isReady()) navigationRef.navigate('Request', { id, revision, createdAt, mailboxId });
+    if (navigationRef.isReady()) navigationRef.navigate('Request', approvalKey(undecided));
   } : undefined} /> : !selecting && <DraftNotice open={ref => { if (navigationRef.isReady()) navigationRef.navigate('Draft', ref); }} />;
   const header = (name: keyof TabRoutes) => <TabHeader data={data} title={t(name)}
     settings={() => { if (navigationRef.isReady()) navigationRef.navigate('Settings'); }} />;
+  /** False when nothing is waiting to be reconnected. The caller then reads again. */
   const reconnect = (mailboxId: string) => {
     const problem = data.attention.find(item => item.kind === 'disconnected' && item.mailboxId === mailboxId);
     if (!problem || !navigationRef.isReady()) return false;
-    const { id, revision, createdAt } = problem;
-    navigationRef.dispatch(StackActions.push('Request', { id, revision, createdAt, mailboxId }));
+    navigationRef.dispatch(StackActions.push('Request', approvalKey(problem)));
     return true;
   };
   const openAttention = () => { if (navigationRef.isReady()) navigationRef.navigate('Tabs', attentionHome); };
@@ -356,8 +334,7 @@ export function Dashboard({ auth, joined, guide, switchAccount, onReady, consent
     const renewed = entry?.renewedAs && data.attention.find(item => item.kind === 'approval' && item.id === entry.renewedAs);
     return <ActivityDetail data={data} entry={entry} verifyDecisions={auth.verifyDecisions}
     review={renewed ? () => {
-      const { id, revision, createdAt, mailboxId } = renewed;
-      if (navigation.isFocused() && navigationRef.isReady()) navigationRef.navigate('Request', { id, revision, createdAt, mailboxId });
+      if (navigation.isFocused() && navigationRef.isReady()) navigationRef.navigate('Request', approvalKey(renewed));
     } : undefined}
     stale={stale} saving={state.saving} back={navigation.goBack}
     reconnect={() => { if (navigation.isFocused()) reconnect(route.params.mailboxId); }}
@@ -400,10 +377,11 @@ export function Dashboard({ auth, joined, guide, switchAccount, onReady, consent
                     ? () => navigation.push('Setup', approvals) : undefined}
                   connect={live && canConnect ? () => browser.start('inbox', inner.isFocused) : undefined}
                   setup={live ? () => navigation.navigate('Assistants') : undefined}
-                  open={({ id, revision, createdAt, mailboxId, kind }) => {
+                  open={item => {
+                    const { id, createdAt, mailboxId } = item;
                     const key = { id, createdAt, mailboxId, kind: 'send' as const };
-                    if (kind === 'failed' && activityEntry(data, key)) inner.navigate('History', key);
-                    else navigation.navigate('Request', { id, revision, createdAt, mailboxId });
+                    if (item.kind === 'failed' && activityEntry(data, key)) inner.navigate('History', key);
+                    else navigation.navigate('Request', approvalKey(item));
                   }} />}
               </AttentionStack.Screen>
               <AttentionStack.Screen name="History" options={{ title: t('Details') }}>{history}</AttentionStack.Screen>
@@ -496,13 +474,7 @@ export function Dashboard({ auth, joined, guide, switchAccount, onReady, consent
       <Stack.Screen name="Settings" options={({ route }) => ({ title: t(route.params?.name ?? 'Settings') })}>
         {({ navigation, route }) => <Preferences store={{ ...state, data }} page={route.params} retry={refresh}
           auth={auth} switchAccount={switchAccount} chooseWorkspace={chooseWorkspace}
-          reconnect={live && !canConnect ? undefined : id => {
-            if (!navigation.isFocused()) return;
-            const problem = data.attention.find(row => row.kind === 'disconnected' && row.mailboxId === id);
-            if (!problem) return refresh();
-            const { id: requestId, revision, createdAt, mailboxId } = problem;
-            navigation.push('Request', { id: requestId, revision, createdAt, mailboxId });
-          }}
+          reconnect={live && !canConnect ? undefined : id => { if (navigation.isFocused() && !reconnect(id)) refresh(); }}
           setup={live ? {
             resumed: !progress.completed && progress.setup.step !== 'mailbox',
             practice: () => navigation.push('Setup', approvals),
@@ -519,150 +491,10 @@ export function Dashboard({ auth, joined, guide, switchAccount, onReady, consent
           } : undefined}
           onExit={signOut} back={navigation.goBack} open={page => navigation.push('Settings', page)} />}
       </Stack.Screen>
-      <Stack.Screen name="Request" layout={({ route, navigation, children }) =>
-        <View style={{ flex: 1 }} onLayout={route.params.notificationTicket
-          ? () => opening?.shown(route.params.notificationTicket) : undefined}>
-          {!route.params.sheet && <ReviewHeader back={navigation.goBack} />}
-          {children}{route.params.sheet && <RequestBanner />}
-        </View>} options={({ route, navigation }) => ({
-        headerShown: !!route.params.sheet,
-        ...(route.params.fromNotification ? { animation: 'none' as const } : {}),
-        ...(route.params.sheet ? {
-        title: t('Approval request'), presentation: 'modal', headerBackVisible: false,
-        headerLeft: () => <Touch testID="close-approval-sheet" accessibilityLabel={t('Close')} accessibilityRole="button"
-          onPress={navigation.goBack} style={{ minHeight: 44, minWidth: 44, justifyContent: 'center' }}>
-          <SymbolView name={{ ios: 'xmark', android: 'close' }} size={20} tintColor={air.ink} />
-        </Touch>,
-      } : { title: t('Details') }),
-      })}>
-        {({ navigation, route }) => {
-          const typing = drafting?.get<RequestTyping>(requestKey(route.params));
-          const kept = held && sameRequest(held.item, route.params) ? held : typing;
-          const { item, moved } = requestShown(data.attention, route.params, kept?.item);
-          const changed = moved || !!route.params.changed;
-          // A choice made on a notification was about the version it showed.
-          const choice = item?.revision === route.params.revision ? route.params.choice : undefined;
-          const box = data.mailboxes.find(row => row.id === item?.mailboxId) ?? kept?.box;
-          if (item?.kind === 'approval' && item.draft && box && typeof data.noDelivery === 'boolean') {
-            const { id, revision, createdAt, mailboxId } = item;
-            const time = moment(createdAt);
-            const now = () => state.latest()?.attention.find(row => sameRequest(row, item));
-            const follow = () => {
-              const typing = drafting?.get<RequestTyping>(requestKey(item));
-              const mine = { item: typing?.item ?? item, box };
-              shown.current = mine.item.revision;
-              base.current = typing?.base ?? mine.item;
-              hold(mine);
-              return () => {
-                const next = now();
-                if (next && next.revision !== shown.current && navigation.isFocused())
-                  navigation.setParams({ revision: next.revision, changed: true, choice: undefined });
-                hold(old => old === mine ? undefined : old);
-              };
-            };
-            return <Review item={{ id, revision, time, assistant: t('Review') }} simulation={false} choice={choice}
-              live={{
-                initialOffset: route.params.notificationTicket ? previewOffset.current : 0,
-                verifyDecisions: auth.verifyDecisions,
-                fromNotification: !!route.params.fromNotification,
-                // Words nobody has read on this screen yet are confirmed like an edit.
-                edited: !!route.params.edited || changed,
-                changed,
-                justSaved: !!route.params.edited && !changed,
-                hold: follow,
-                typed: typing && {
-                  draft: reviewDraft(typing.item.draft!, box.email), held: typing.item.edit,
-                  next: { ...typing.next, attachments: typing.next.attachments.filter(onServer(typing.item)) },
-                  lost: !typing.next.attachments.every(onServer(typing.item)),
-                },
-                keep: next => drafting?.set(requestKey(item), next && { ...(kept ?? { item, box }), base: base.current ?? item, next } satisfies RequestTyping | undefined),
-                check: live && item.saved && item.canDecide && auth.userId && workspaceId && !data.noDelivery ? async signal => {
-                  const release = follow();
-                  try {
-                    const status = await checkDraft(request, { userId: auth.userId!, workspaceId }, { id, mailboxId, createdAt, revision }, signal);
-                    if (status === 'changed') await state.reload();
-                    return status;
-                  } finally { release(); }
-                } : undefined,
-                revalidating: state.revalidating,
-                readOnly: !data.canWrite || !(item.canDecide ?? data.noDelivery),
-                editable: data.canWrite && (item.canDecide ?? data.noDelivery) && (!!item.edit || (item.draft.editable ?? data.noDelivery)),
-                held: item.edit,
-                remote: item.draft.attachments && {
-                  attachments: item.draft.attachments,
-                  fetch: (attachmentId, signal) => request('/settings/attachment', {
-                    method: 'POST', signal, body: { id, mailboxId, createdAt, revision, attachmentId },
-                  }),
-                },
-                senderWarning: item.senderWarning,
-                draft: reviewDraft(item.draft, box.email), saving: state.saving, stale,
-                // The app can't edit a forward, so an editable draft never has one.
-                allow: live && allowance && !data.noDelivery && item.canDecide && item.draft.editable === false
-                  ? signal => allowance.offer({ id, mailboxId, createdAt, revision }, signal) : undefined,
-                original: live && item.forward && auth.userId && workspaceId && !data.noDelivery
-                  ? signal => loadOriginal(request, { userId: auth.userId!, workspaceId }, { id, mailboxId, createdAt, revision }, signal) : undefined,
-                noDelivery: data.noDelivery, recipientDomain: data.recipientDomain,
-                save: async (draft, files) => {
-                  const result = await saveEdit({ opened: kept?.item ?? item, base: base.current ?? item }, draft, files, {
-                    now, refusal: state.refusal, reload: state.reload,
-                    act: change => navigation.isFocused() ? state.act(change) : Promise.resolve(false),
-                  });
-                  if ('why' in result) {
-                    base.current = result.base;
-                    // Also for an editor that a lock takes away after this answer.
-                    const typing = drafting?.get<RequestTyping>(requestKey(item));
-                    if (typing) drafting?.set(requestKey(item), { ...typing, base: result.base } satisfies RequestTyping);
-                    return result.why;
-                  }
-                  shown.current = result.saved.revision;
-                  if (navigation.isFocused()) navigation.setParams({ revision: shown.current, edited: true, changed: undefined, choice: undefined });
-                },
-              }}
-              onDecision={async (decision, _edited, always) => {
-                const action = decision === 'approved' ? 'approve' : 'reject';
-                if (!navigation.isFocused()) return false;
-                const receipt = { id, title: item.subject, mailbox: box.email, time };
-                if (!await state.act({ id, mailboxId, createdAt, revision, action }, navigation.isFocused)) {
-                  // The review says so itself while it is open.
-                  if (!navigation.isFocused())
-                    setReceipt({ ...receipt, keep: true, outcome: t('Couldn’t confirm this decision. Check Attention for the latest status.') });
-                  return false;
-                }
-                if (choice) rating.pass();
-                // After the approval, and only then. The server checks it again.
-                if (always && action === 'approve') void allow.create({ key: { id, mailboxId, createdAt, revision }, offer: always });
-                if (live) recordStep('review');
-                const outcome = action === 'reject' ? t('Draft rejected') : approvedMessage(state.latest(), item);
-                setReceipt({ ...receipt, outcome });
-                if (navigation.isFocused()) navigation.goBack();
-                return true;
-              }} />;
-          }
-          if (!item && !stale && route.params.id === route.params.mailboxId &&
-              data.mailboxes.some(m => m.id === route.params.mailboxId && m.status === 'active')) {
-            return <Page>
-              <Section><Row title={t('Mailbox reconnected')} icon={<Mark name={{ ios: 'checkmark.circle', android: 'check_circle' }} tone="green" />} /></Section>
-              <Action testID="request-close" label={t('Done')} onPress={navigation.goBack} />
-            </Page>;
-          }
-          if (item?.kind === 'disconnected' && box) return <Reconnect auth={auth}
-            box={box} item={item} data={data} stale={stale} saving={state.saving} refresh={refresh}
-            back={navigation.goBack} recover={state.recover} />;
-          return <Page>
-            {!stale && item && box ? <>
-              <Section label={item.kind === 'approval' ? t('Awaiting approval') : t('Needs a fix')}>
-                <Row title={attentionSubject(item)} icon={<ItemIcon kind={item.kind} subject={item.subject} />} detail={moment(item.createdAt)} />
-                <Row title={t('Mailbox')} detail={box.email} />
-                {!!item.recipients.length && <Row title={t('To')} detail={item.recipients.join(', ')} />}
-              </Section>
-              {item.kind === 'approval' ? <Text style={[s.caption, { color: air.body }]}>{t('This request is read-only.')}</Text>
-                : <Action label={t('Mailbox settings')} testID="request-mailbox"
-                  onPress={() => navigation.navigate('Settings', { name: 'Mailbox', mailboxId: box.id })} />}
-            </> : stale ? <LoadProblem id="request-retry" title={t('This request couldn’t be verified.')} retry={refresh} />
-              : <Centered alert icon={{ ios: 'envelope', android: 'mail' }} title={t('This request changed or is no longer pending.')} />}
-            <Action secondary label={t('Back to Attention')} testID="request-close" onPress={() => navigation.popTo('Tabs', attentionHome)} />
-          </Page>;
-        }}
+      <Stack.Screen name="Request" options={props => requestOptions(props, air.ink)}
+        layout={({ route, navigation, children }) => <RequestFrame {...{ route, navigation, children }} shown={ticket => opening?.shown(ticket)} />}>
+        {({ route, navigation }) => <RequestScreen {...{ route, navigation, auth, state, data, live, drafting, previewOffset, allowance }}
+          allow={allow.create} decided={setReceipt} />}
       </Stack.Screen>
     </Stack.Navigator>
     {live && !stale && consent && <ConnectorConsent
@@ -680,5 +512,3 @@ export function Dashboard({ auth, joined, guide, switchAccount, onReady, consent
   </DraftsProvider>
   </AutomationsProvider></UnsavedProvider></PlaceProvider>;
 }
-
-const s = StyleSheet.create({ caption: { fontSize: 15, lineHeight: 21 } });

@@ -82,7 +82,7 @@ test('a request that expires or changes during an edit is noticed before anythin
   }
 });
 
-const dashboard = readFileSync('src/settings/Dashboard.tsx', 'utf8');
+const screen = readFileSync('src/settings/RequestScreen.tsx', 'utf8');
 const held: AttentionItem = {
   id: 'r', mailboxId: 'box', kind: 'approval', createdAt: '2026-12-24T09:00:00Z', subject: 'S', recipients: ['maya@example.com'], revision: 1, canDecide: true,
   edit: { body: 'Old', signature: 'Alex' },
@@ -150,10 +150,22 @@ test('an edit that can not be saved says why, and moves on only past a change', 
 });
 
 test('the request screen keeps the version an edit is about, also through a lock', () => {
-  assert.match(dashboard, /saveEdit\(\{ opened: kept\?\.item \?\? item, base: base\.current \?\? item \}/);
-  assert.match(dashboard, /base\.current = typing\?\.base \?\? mine\.item;/);
-  assert.match(dashboard, /base\.current = result\.base;[\s\S]{0,250}drafting\?\.set\(requestKey\(item\), \{ \.\.\.typing, base: result\.base \}/);
-  assert.doesNotMatch(dashboard, /approvalEdit\(/);
+  assert.match(screen, /saveEdit\(\{ opened: kept\?\.item \?\? item, base: base\.current \?\? item \}/);
+  assert.match(screen, /base\.current = typing\?\.base \?\? mine\.item;/);
+  assert.match(screen, /base\.current = result\.base;[\s\S]{0,250}drafting\?\.set\(requestKey\(item\), \{ \.\.\.typing, base: result\.base \}/);
+  assert.doesNotMatch(screen, /approvalEdit\(/);
+});
+
+test('a second request on top of the first leaves the first edit alone', async () => {
+  const other = version(4, 'Somebody else', { id: 'other', createdAt: '2026-12-24T10:00:00Z' });
+  // Compared with the other request, nobody could save a draft that did not change.
+  const mixed = await phone(held).save({ opened: held, base: other });
+  assert.ok('why' in mixed && mixed.why === 'changed');
+  assert.ok('saved' in await phone(held).save({ opened: held, base: held }));
+  // So each screen has its own, and what is above the screens has none to share.
+  const component = screen.slice(screen.indexOf('export function RequestScreen('));
+  for (const own of [/const \[held, hold\] = useState</, /const shown = useRef\(/, /const base = useRef</]) assert.match(component, own);
+  assert.doesNotMatch(readFileSync('src/settings/Dashboard.tsx', 'utf8'), /\bheld, hold\b|\bbase = useRef|\bshown = useRef/);
 });
 
 test('a request that changes while it is read shows the new version and says so', () => {
@@ -175,9 +187,9 @@ test('a tap meant for the old version never decides the new one', async () => {
   const { id, mailboxId, createdAt } = held;
   for (const action of ['approve', 'reject'] as const) assert.equal(canAct(data, { id, mailboxId, createdAt, revision: 1, action }), false);
   // The newer version drops a choice made on a notification, and is confirmed like an edit.
-  assert.match(dashboard, /const choice = item\?\.revision === route\.params\.revision \? route\.params\.choice : undefined;/);
-  assert.match(dashboard, /const changed = moved \|\| !!route\.params\.changed;/);
-  assert.match(dashboard, /edited: !!route\.params\.edited \|\| changed,/);
+  assert.match(screen, /const choice = item\?\.revision === route\.params\.revision \? route\.params\.choice : undefined;/);
+  assert.match(screen, /const changed = moved \|\| !!route\.params\.changed;/);
+  assert.match(screen, /edited: !!route\.params\.edited \|\| changed,/);
   // Every version gets its own buttons, confirmation and device check.
   assert.match(readFileSync('src/approval/Review.tsx', 'utf8'), /<DraftReview key=\{id \+ '-' \+ \(editing \?\? revision\)\}/);
 });
