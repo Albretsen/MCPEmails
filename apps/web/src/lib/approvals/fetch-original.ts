@@ -1,3 +1,4 @@
+import { mailEdgeFetch } from '../deploy/mail-edge.ts';
 import { cleanOriginal, type OriginalView } from './original';
 
 const SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_URL ?? process.env.SUPABASE_URL ?? '';
@@ -10,7 +11,7 @@ async function ask(approvalId: string, workspaceId: string): Promise<unknown> {
   const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
   if (!SUPABASE_URL || !serviceKey) return null;
   try {
-    const upstream = await fetch(`${SUPABASE_URL}/functions/v1/mcp-server/approval-original`, {
+    const upstream = await mailEdgeFetch(`${SUPABASE_URL}/functions/v1/mcp-server/approval-original`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${serviceKey}` },
       redirect: 'error',

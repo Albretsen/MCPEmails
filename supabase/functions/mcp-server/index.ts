@@ -1,3 +1,4 @@
+import { mailRegion, MAIL_REGION, refuseRegion } from "./mail-region.ts";
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { gmailInvoiceIndexes, gmailInvoicePage, invoiceEmail, outlookInvoicePage } from "./invoice-providers.ts";
 import { invoiceUidOrder, performInvoiceOperation } from "./invoice-collection.ts";
@@ -18652,7 +18653,7 @@ async function mintDownloadLink(
       .lt("expires_at", new Date(Date.now() - 24 * 3600 * 1000).toISOString())
       .then(() => {}, () => {});
     return {
-      url: downloadLinkUrl(`${supabaseUrl}/functions/v1/mcp-server`, id),
+      url: mailRegion.download(downloadLinkUrl(`${supabaseUrl}/functions/v1/mcp-server`, id)),
       expiresAt,
       size: fileBytes.length,
       limit: inlineLimit,
@@ -20029,9 +20030,11 @@ async function executeExtractAttachment(
 /** Where email_extract sends attachment bytes. ATTACHMENT_EXTRACT_URL=local runs in-process (self-host, tests). */
 function attachmentExtractDeps() {
   const override = Deno.env.get("ATTACHMENT_EXTRACT_URL") ?? "";
-  const url = override === "local" ? null : override || (supabaseUrl ? `${supabaseUrl}/functions/v1/attachment-extract` : null);
+  const hosted = supabaseUrl ? `${supabaseUrl}/functions/v1/attachment-extract` : null;
+  const url = mailRegion.pinned ? hosted : override === "local" ? null : override || hosted;
   return {
     url,
+    region: mailRegion.pinned ? MAIL_REGION : undefined,
     serviceKey: supabaseServiceKey,
     // In-process pdf.js, only on the local path. The specifier is a variable
     // on purpose: a literal would make the bundler pull pdf.js into this
@@ -46036,6 +46039,8 @@ async function handleMorningBriefDispatch(): Promise<Response> {
 // named function, so `Deno.serve(handleRequest)` at the bottom stays a bare
 // reference and the tests drive the entry point production serves.
 function handleRequest(req: Request): Promise<Response> {
+  const refused = refuseRegion(req);
+  if (refused) return Promise.resolve(refused);
   // mcpemails.com/api/mcp arrives here through a Vercel rewrite to
   // /mcp-server/web; that path keeps the old proxy route's contract (auth
   // discovery, ?key=, CORS, SSE for calls past Vercel's 120 s). web-ingress.ts.

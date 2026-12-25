@@ -124,10 +124,24 @@ const path = require('path');
 // `beforeFiles` matters: without it the request would first match the
 // app/api/[[...unmatched]] catch-all and 404. proxy.ts excludes api/mcp in its
 // matcher, so no session or CSP work runs on these requests either.
-// Keep `?forceFunctionRegion=us-east-1` on any override: it pins the function
-// to the region it has always run in.
-const MCP_EDGE_URL =
-  process.env.MCP_EDGE_URL ||
+// Keep `?forceFunctionRegion=us-east-1` on any MCP_EDGE_URL override: it pins
+// the function to the region it has always run in.
+// MCP_EU_ROUTING=1 moves it to Frankfurt (docs/runbooks/eu-processing.md). An
+// old MCP_EDGE_URL may still pin Virginia, so it is ignored in that mode.
+const euMail = process.env.MCP_EU_ROUTING === '1';
+const mailProject = process.env.NEXT_PUBLIC_SUPABASE_URL?.replace(/\/+$/, '');
+const mailOrigin = process.env.NEXT_PUBLIC_APP_URL?.replace(/\/+$/, '');
+const prodProject = 'https://swvaxorwumispmjaaszb.supabase.co';
+if (euMail) {
+  const valid = process.env.APP_ENV === 'staging'
+    ? mailOrigin === 'https://staging.mcpemails.com' && mailProject !== prodProject &&
+      /^https:\/\/[a-z0-9]+\.supabase\.co$/.test(mailProject || '')
+    : mailOrigin === 'https://mcpemails.com' && mailProject === prodProject;
+  if (!valid) throw new Error('MCP_EU_ROUTING requires a matching app and project');
+}
+const MCP_EDGE_URL = euMail
+  ? `${mailProject}/functions/v1/mcp-server/web?forceFunctionRegion=eu-central-1`
+  : process.env.MCP_EDGE_URL ||
   'https://swvaxorwumispmjaaszb.supabase.co/functions/v1/mcp-server/web?forceFunctionRegion=us-east-1';
 if (!/^https:\/\/[^/]+\/\S*$/.test(MCP_EDGE_URL)) {
   throw new Error(`MCP_EDGE_URL must be an absolute https URL, got: ${MCP_EDGE_URL}`);
@@ -322,7 +336,14 @@ const nextConfig = {
   // vercel.json as the HSTS value above.
   async rewrites() {
     return {
-      beforeFiles: [{ source: '/api/mcp', destination: MCP_EDGE_URL }],
+      beforeFiles: [{
+        source: '/api/mcp',
+        ...(euMail ? { missing: [
+          { type: 'header', key: 'x-region' },
+          { type: 'query', key: 'forceFunctionRegion' },
+        ] } : {}),
+        destination: MCP_EDGE_URL,
+      }],
       afterFiles: [],
       fallback: [],
     };

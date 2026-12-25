@@ -28,6 +28,7 @@ import {
   RETRY_DELAY_MS,
   composeAlert,
   decide,
+  mailProbeOk,
   osloTime,
   parseResources,
   parseState,
@@ -71,6 +72,36 @@ async function probeOnce(name: ProbeName, url: string, key: string): Promise<Pro
     const timedOut = err instanceof Error && (err.name === 'TimeoutError' || err.name === 'AbortError');
     return { name, ok: false, detail: timedOut ? `no answer within ${PROBE_TIMEOUT_MS / 1000} s` : 'connection failed' };
   }
+}
+
+/** Through the public URL, so the rewrite and its region pin are covered too. */
+async function probeMailOnce(origin: string): Promise<ProbeResult> {
+  const started = Date.now();
+  try {
+    const res = await fetch(`${origin}/api/mcp`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', accept: 'application/json, text/event-stream' },
+      body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'initialize', params: {} }),
+      signal: AbortSignal.timeout(PROBE_TIMEOUT_MS),
+      cache: 'no-store',
+    });
+    await res.body?.cancel().catch(() => undefined);
+    const ms = Date.now() - started;
+    return { name: 'mail', ok: mailProbeOk(res.status), detail: `HTTP ${res.status} in ${ms} ms` };
+  } catch (err) {
+    const timedOut = err instanceof Error && (err.name === 'TimeoutError' || err.name === 'AbortError');
+    return { name: 'mail', ok: false, detail: timedOut ? `no answer within ${PROBE_TIMEOUT_MS / 1000} s` : 'connection failed' };
+  }
+}
+
+/** Off until EU routing is on (docs/runbooks/eu-processing.md). */
+async function probeMail(): Promise<ProbeResult | null> {
+  const origin = process.env.NEXT_PUBLIC_APP_URL?.replace(/\/+$/, '');
+  if (process.env.MCP_EU_ROUTING !== '1' || !origin) return null;
+  const first = await probeMailOnce(origin);
+  if (first.ok) return first;
+  await new Promise((resolve) => setTimeout(resolve, RETRY_DELAY_MS));
+  return probeMailOnce(origin);
 }
 
 /** A probe fails only when both attempts, 5 s apart, fail. */
@@ -167,12 +198,14 @@ export async function GET(request: Request): Promise<Response> {
     console.error('[outage-watch] state unavailable', { error: err instanceof Error ? err.message : 'unknown' });
   }
 
-  const [database, auth, resources] = await Promise.all([
+  const [database, auth, mail, resources] = await Promise.all([
     probe('database', url, key),
     probe('auth', url, key),
+    probeMail(),
     readResources(url, key),
   ]);
-  const failures = [database, auth].filter((p) => !p.ok);
+  const probes = [database, auth, mail].filter((p): p is ProbeResult => p !== null);
+  const failures = probes.filter((p) => !p.ok);
   const now = Date.now();
   const { state, alerts } = decide(prev, failures, resources, now, ioBaseline());
 
@@ -196,7 +229,7 @@ export async function GET(request: Request): Promise<Response> {
 
   const summary = {
     healthy: failures.length === 0,
-    probes: [database, auth].map((p) => ({ name: p.name, ok: p.ok, detail: p.detail })),
+    probes: probes.map((p) => ({ name: p.name, ok: p.ok, detail: p.detail })),
     resources: resources && {
       memory_available: Number(resources.memoryAvailable.toFixed(3)),
       disk_used: Number(resources.diskUsed.toFixed(3)),

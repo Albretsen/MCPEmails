@@ -10,6 +10,7 @@
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
 import test, { mock } from 'node:test';
+import { createRequire } from 'node:module';
 
 import * as card from '../../../app/api/mcp/server-card/route.ts';
 import * as catalog from '../../../app/.well-known/ai-catalog.json/route.ts';
@@ -140,7 +141,7 @@ test('the ETag changes when the document changes', async () => {
   assert.notEqual(await tag(STAGING), await tag('https://mcpemails.com'));
 });
 
-test('nothing in front of the card swallows it', () => {
+test('nothing in front of the card swallows it', async () => {
   // proxy.ts: no session refresh, no visitor cookie.
   const matcher = new RegExp(`^${config.matcher[0]}$`);
   for (const path of ['/api/mcp', '/api/mcp/server-card', '/api/mcp/server-card/', '/.well-known/ai-catalog.json']) {
@@ -148,8 +149,17 @@ test('nothing in front of the card swallows it', () => {
   }
   assert.equal(matcher.test('/api/mcp/server-cards'), true);
   // next.config.js: the rewrite to the MCP server is the exact path only.
-  const nextConfig = readFileSync(new URL('../../../next.config.js', import.meta.url), 'utf8');
-  assert.match(nextConfig, /beforeFiles: \[\{ source: '\/api\/mcp', destination: MCP_EDGE_URL \}\]/);
+  const previousCI = process.env.CI;
+  try {
+    process.env.CI = '1';
+    const nextConfig = createRequire(import.meta.url)('../../../next.config.js');
+    const { beforeFiles } = await nextConfig.rewrites();
+    assert.deepEqual(beforeFiles.map((rule: { source: string }) => rule.source), ['/api/mcp']);
+    assert.match(beforeFiles[0].destination, /^https:\/\//);
+  } finally {
+    if (previousCI === undefined) delete process.env.CI;
+    else process.env.CI = previousCI;
+  }
   // A static route beats app/api/[[...unmatched]].
   assert.ok(existsSync(new URL('../../../app/api/mcp/server-card/route.ts', import.meta.url)));
 });

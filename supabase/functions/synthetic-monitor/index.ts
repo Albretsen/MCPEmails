@@ -1,3 +1,4 @@
+import { refuseRegion } from "../mcp-server/mail-region.ts";
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient, type SupabaseClient } from "npm:@supabase/supabase-js@2";
 
@@ -145,6 +146,8 @@ async function sendMonitorEmail(id: number, subject: string, body: string, idemp
 }
 
 Deno.serve(async (request) => {
+  const refused = refuseRegion(request);
+  if (refused) return refused;
   const expectedToken = Deno.env.get("SYNTHETIC_MONITOR_TOKEN");
   if (!expectedToken || request.headers.get("x-synthetic-monitor-token") !== expectedToken) return json(401, { error: "unauthorized" });
 

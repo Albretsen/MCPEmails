@@ -28,6 +28,15 @@ Deno.test("remote: posts raw bytes with the service key and the escaped name", a
   assertEquals(new Uint8Array(await seen[0].arrayBuffer()), pdf);
 });
 
+Deno.test("remote: a pinned region travels in the header and a redirect is refused; unpinned sends neither", async () => {
+  const wire: WireResult = { outcome: "ok", format: "pdf", text: "x", truncated: false, warnings: [], images: [], ms: 1 };
+  const seen: Request[] = [];
+  const deps = { url: "https://x/functions/v1/attachment-extract", serviceKey: "k", fetch: fakeFetch(200, wire, seen) };
+  await runExtraction(pdf, "a.pdf", "application/pdf", { ...deps, region: "eu-central-1" });
+  await runExtraction(pdf, "a.pdf", "application/pdf", deps);
+  assertEquals(seen.map((r) => [r.headers.get("x-region"), r.redirect]), [["eu-central-1", "error"], [null, "follow"]]);
+});
+
 Deno.test("text and images are read in-process: no hop, no dependency on attachment-extract", async () => {
   const txt = await runExtraction(bytes, "a.txt", "text/plain", { url: "https://x", serviceKey: "k", fetch: neverFetch });
   assertEquals([txt.outcome, txt.text, txt.engine], ["ok", "plain words", "local"]);
