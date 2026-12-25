@@ -11,6 +11,8 @@ import { t } from '../i18n/index.ts';
 import { Mark, Row, Section } from '../settings/Rows';
 import { usePullRefresh } from '../settings/usePullRefresh';
 import { Action, ErrorText } from '../ui/Air';
+import { Centered, LoadProblem } from '../ui/LoadProblem';
+import { useRetry, Waiting as NoConnection } from '../ui/Waiting';
 import { Field } from '../ui/Field';
 import { SymbolView } from '../ui/Symbol';
 import { Touch, space } from '../ui/Touch';
@@ -42,14 +44,12 @@ export function Waiting() {
   </>;
 }
 
-function Message({ title, detail, children, search }: { search?: boolean;  title: string; detail?: string; children?: ReactNode }) {
+/** The keyboard is open during a search, so this is right under it. */
+function NoMatch({ title, detail }: { title: string; detail?: string }) {
   const air = useAttention();
-  // The keyboard is open during a search. The answer has to be above it.
-  return <View style={[s.empty, search && s.found]}>
-    {!search && <Mark name={{ ios: 'square.and.pencil', android: 'edit_note' }} />}
+  return <View style={s.found}>
     <Text accessibilityRole="header" style={[s.emptyTitle, { color: air.ink }]}>{title}</Text>
     {detail && <Text style={[s.detail, { color: air.body, textAlign: 'center' }]}>{detail}</Text>}
-    {children}
   </View>;
 }
 
@@ -184,8 +184,9 @@ function DiscardBar({ selected, all, cancel, left }: {
       </Touch>
     </View>
     {asking && !!count && <DecisionPrompt destructive title={title} action={label} cancel={close} confirm={discard}
-      details={[...selected.slice(0, 5).map(subjectOf), ...(count > 5 ? [t('and {count} more', { count: count - 5 })] : [])].join('\n') +
-        '\n\n' + (warning ? warning + '\n\n' : '') + t('Discarded drafts move to Trash in your mailbox.')} />}
+      email={{ icon: 'bin', subject: subjectOf(selected[0]), detail: [...selected.slice(1, 5).map(subjectOf), ...(count > 5 ? [t('and {count} more', { count: count - 5 })] : []),
+        ...(count === 1 && selected[0].to.length ? [t('To') + ' ' + selected[0].to.join(', ')] : [])].join('\n') || undefined }}
+      details={(warning ? warning + '\n\n' : '') + t('Discarded drafts move to Trash in your mailbox.')} />}
   </View>;
 }
 
@@ -204,6 +205,8 @@ export function Drafts({ open, header, canWrite, selecting, reconnect, mailboxes
   const inset = useSafeAreaInsets();
   useFresh(useCallback(() => store.visit(), [store]));
   const refresh = useCallback(() => { void store.refresh(); }, [store]);
+  // Older pages that are open stay.
+  useRetry(!!state.drafts && state.stale, useCallback(() => { void store.refresh(false); }, [store]));
   const pull = usePullRefresh(refresh, state.refreshing);
   const { drafts, failed, query, stale, cursor, loadingMore, moreFailed } = state;
   const sections = useMemo(() => byDay(drafts ?? []), [drafts]);
@@ -230,11 +233,8 @@ export function Drafts({ open, header, canWrite, selecting, reconnect, mailboxes
   </Touch>;
   const top = <View style={s.top}>
     {header}
+    <NoConnection start shown={!!drafts && stale} />
     <Search />
-    {drafts && stale && <Section>
-      <Row id="drafts-stale" title={t('This may be out of date')} detail={t('Couldn’t check for changes. Tap to try again.')} tone="blue" end={false}
-        icon={<Mark name={{ ios: 'wifi.slash', android: 'wifi_off' }} tone="amber" />} onPress={refresh} />
-    </Section>}
     {!!failed.length && <Section>
       {failed.map(row => <Row key={row.mailboxId} id={'drafts-failed-' + row.mailboxId} title={row.mailbox} end={false}
         icon={<Mark name={{ ios: 'exclamationmark.triangle', android: 'warning' }} tone="amber" />}
@@ -243,15 +243,13 @@ export function Drafts({ open, header, canWrite, selecting, reconnect, mailboxes
     </Section>}
   </View>;
   const nothing = !drafts ? stale
-    ? <Message title={t('Couldn’t load your drafts')} detail={t('Check your connection and try again.')}>
-      <Action secondary testID="drafts-retry" label={t('Try again')} busy={state.refreshing} onPress={refresh} />
-    </Message>
+    ? <LoadProblem id="drafts-retry" title={t('Couldn’t load your drafts')} busy={state.refreshing} retry={refresh} />
     : <View style={s.empty}><Waiting /></View>
-    : query ? <Message search title={t('No matching drafts')} detail={cursor ? t('Only your newest drafts were searched.') : undefined} />
+    : query ? <NoMatch title={t('No matching drafts')} detail={cursor ? t('Only your newest drafts were searched.') : undefined} />
       : cursor ? undefined
         // Not known while a mailbox could not be asked. The rows above say so.
         : failed.length ? undefined
-          : <Message title={t('No drafts waiting')} detail={t('Emails your assistant saves as drafts show up here until they’re sent.')} />;
+          : <Centered icon={{ ios: 'square.and.pencil', android: 'edit_note' }} title={t('No drafts waiting')} detail={t('Emails your assistant saves as drafts show up here until they’re sent.')} />;
   const footer = loadingMore ? <ActivityIndicator style={s.more} accessibilityLabel={t('Loading')} color={air.blue} />
     : moreFailed ? <Touch testID="drafts-more-retry" accessibilityRole="button" style={[s.press, s.more]} onPress={() => void store.more()}>
       <Text style={[s.detail, { color: air.blue, textAlign: 'center' }]}>{t('Couldn’t load more. Tap to try again.')}</Text>
@@ -298,7 +296,7 @@ const s = StyleSheet.create({
   time: { fontSize: 14 },
   detail: { fontSize: 15, lineHeight: 21 },
   empty: { flexGrow: 1, minHeight: 280, justifyContent: 'center', alignItems: 'center', gap: space[12], paddingHorizontal: space[12] },
-  found: { flexGrow: 0, minHeight: 0, paddingTop: space[24] },
+  found: { alignItems: 'center', gap: space[12], paddingHorizontal: space[12], paddingTop: space[24] },
   emptyTitle: { fontSize: 21, fontWeight: '700', textAlign: 'center' },
   more: { marginTop: space[20] },
   width: { width: '100%', maxWidth: 560, alignSelf: 'center', gap: 4 },

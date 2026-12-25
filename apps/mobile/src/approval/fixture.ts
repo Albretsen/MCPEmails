@@ -36,7 +36,9 @@ export function contextFor(item: AttentionItem) {
 
 /** What is wrong in a draft, shown where it is: `address` as a red chip, `reason` right under it.
  * Without a `field`, the address is looked for in To, Cc and Bcc. */
-export type DraftProblem = { field?: 'recipient' | 'cc' | 'bcc' | 'scheduled' | 'title' | 'summary'; address?: string; reason: string };
+export type DraftProblem = { field?: 'recipient' | 'cc' | 'bcc' | 'scheduled' | 'title' | 'summary'; address?: string; reason: string;
+  /** The email provider's own words about it. */
+  said?: string };
 
 /** The first thing that keeps a draft from being sent. `unfinished`: only saved. */
 export function draftProblem(draft: Draft, unfinished = false): DraftProblem | null {

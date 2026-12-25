@@ -30,7 +30,6 @@ export function DraftsPreview({ scenario, exit }: { scenario: DraftScenario; exi
   const [selecting, setSelecting] = useState(false);
   const data = sampleSettings();
   const header = (name: keyof TabRoutes) => <TabHeader data={data} title={t(name)} settings={exit} />;
-  const toast = !selecting && <DraftNotice />;
   const theme = air.dark ? DarkTheme : DefaultTheme;
   const empty = (name: keyof TabRoutes) => <TabPane><Page>{header(name)}</Page></TabPane>;
   // Typed text is still there when the link is opened again, as after a lock.
@@ -43,7 +42,7 @@ export function DraftsPreview({ scenario, exit }: { scenario: DraftScenario; exi
           {({ navigation }) => <SystemTabs data={data} reduced={reduced} hidden={selecting}>
             <Tab.Screen name="Attention">{() => empty('Attention')}</Tab.Screen>
             <Tab.Screen name="Drafts">
-              {() => <TabPane toast={toast}><Drafts header={header('Drafts')} canWrite={data.canWrite} mailboxes={2} selecting={setSelecting}
+              {() => <TabPane toast={!selecting && <DraftNotice open={ref => navigation.navigate('Draft', ref)} />}><Drafts header={header('Drafts')} canWrite={data.canWrite} mailboxes={2} selecting={setSelecting}
                 reconnect={() => false} open={ref => navigation.navigate('Draft', ref)} /></TabPane>}
             </Tab.Screen>
             <Tab.Screen name="Automations">{() => empty('Automations')}</Tab.Screen>

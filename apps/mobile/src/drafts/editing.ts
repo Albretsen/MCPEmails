@@ -1,5 +1,5 @@
-import { addresses, finished, normalizeRecipients, recipientError } from '../approval/addressUtils.ts';
-import type { Draft } from '../approval/fixture.ts';
+import { addresses, finished, normalizeRecipients, recipientProblem } from '../approval/addressUtils.ts';
+import type { Draft, DraftProblem } from '../approval/fixture.ts';
 import { t } from '../i18n/index.ts';
 import type { Problem } from '../settings/approval.ts';
 import type { Opened, Reading } from './contract.ts';
@@ -17,6 +17,8 @@ export type Typed = {
   /** On screen is something that isn't saved. */
   dirty: boolean;
   problem?: Problem;
+  /** The same, when it belongs to one field. */
+  mark?: DraftProblem;
   /** Saving again could help. */
   retry: boolean;
   /** The mailbox no longer accepts this text as it is: the person decides. `mine`: it can still be saved to `latest`. */
@@ -41,17 +43,17 @@ const changeOf = (base: Opened, next: Draft): Change => ({
 });
 
 /** Why this can't be saved as it is. An unfinished draft is fine, a wrong address is not. */
-function wrong(base: Opened, change: Change, next: Draft, domain?: string): Problem | undefined {
+function wrong(base: Opened, change: Change, next: Draft, domain?: string): DraftProblem | undefined {
   const before = new Set([...base.to, ...base.cc, ...base.bcc].flatMap(addresses));
   const all = [...change.to, ...change.cc, ...change.bcc];
-  const message = recipientError({ recipient: normalizeRecipients(next.recipient), cc: normalizeRecipients(next.cc), bcc: normalizeRecipients(next.bcc) }, true);
-  if (message) return [t('Not saved'), message];
+  const recipient = recipientProblem({ recipient: normalizeRecipients(next.recipient), cc: normalizeRecipients(next.cc), bcc: normalizeRecipients(next.bcc) }, true);
+  if (recipient) return recipient;
   if (change.subject.length > 1000 || (change.body?.length ?? 0) > 20000)
-    return [t('Not saved'), t('Use up to 1,000 characters for the subject and 20,000 for the message.')];
-  if (all.length > 50) return [t('Not saved'), t('Use up to 50 addresses in total.')];
+    return { field: change.subject.length > 1000 ? 'title' : 'summary', reason: t('Use up to 1,000 characters for the subject and 20,000 for the message.') };
+  if (all.length > 50) return { field: change.to.length ? 'recipient' : change.cc.length ? 'cc' : 'bcc', reason: t('Use up to 50 addresses in total.') };
   // Only what was added. An address that was there already doesn't stop another change.
-  if (domain && all.some(address => !before.has(address) && !address.endsWith('@' + domain)))
-    return [t('Not saved'), t('Use only @{domain} addresses in this workspace.', { domain })];
+  const address = domain && all.find(address => !before.has(address) && !address.endsWith('@' + domain));
+  if (address) return { address, reason: t('Use only @{domain} addresses in this workspace.', { domain }) };
 }
 
 /**
@@ -82,7 +84,7 @@ export function createEditing(save: (base: Opened, change: Change) => Promise<Ed
     listeners.forEach(notify => notify());
   }
   /** Puts what the mailbox holds on screen. */
-  const adopt = (base: Opened) => set({ base, next: fieldsOf(base), phase: 'idle', problem: undefined, retry: false, conflict: undefined, seed: state.seed + 1 });
+  const adopt = (base: Opened) => set({ base, next: fieldsOf(base), phase: 'idle', problem: undefined, mark: undefined, retry: false, conflict: undefined, seed: state.seed + 1 });
 
   /**
    * Resolves to whether everything that was on screen is saved. `quiet`: the person
@@ -94,10 +96,10 @@ export function createEditing(save: (base: Opened, change: Change) => Promise<Ed
     if (paused || state.conflict) return false;
     const { base, next } = state;
     const change = changeOf(base, finished(next));
-    const problem = wrong(base, change, next, domain);
-    if (problem) { if (!quiet) set({ phase: 'failed', problem, retry: false }); return false; }
+    const mark = wrong(base, change, next, domain);
+    if (mark) { if (!quiet) set({ phase: 'failed', problem: [t('Not saved'), mark.reason], mark, retry: false }); return false; }
     running = (async () => {
-      set({ phase: 'saving', problem: undefined, retry: false });
+      set({ phase: 'saving', problem: undefined, mark: undefined, retry: false });
       const result = await save(base, change).catch((): Edited => ({ status: 'unavailable' }));
       if (result.status === 'saved') {
         const typedOn = state.next !== next;
@@ -125,7 +127,7 @@ export function createEditing(save: (base: Opened, change: Change) => Promise<Ed
       if (next === state.next) return;
       // While a save runs, or the person has to choose, that stays on screen.
       const idle = !running && !state.conflict;
-      set({ next, ...(idle ? { phase: 'idle' as const, problem: undefined, retry: false } : {}) });
+      set({ next, ...(idle ? { phase: 'idle' as const, problem: undefined, mark: undefined, retry: false } : {}) });
     },
     flush,
     /** For a send: also what was typed while a save was running. */
@@ -141,7 +143,7 @@ export function createEditing(save: (base: Opened, change: Change) => Promise<Ed
     keepMine() {
       const latest = state.conflict?.mine ? state.conflict.latest : undefined;
       if (!latest) return Promise.resolve(false);
-      set({ base: latest, conflict: undefined, phase: 'idle', problem: undefined });
+      set({ base: latest, conflict: undefined, phase: 'idle', problem: undefined, mark: undefined });
       return flush();
     },
     /** Drops what was typed. */

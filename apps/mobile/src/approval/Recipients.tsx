@@ -6,12 +6,16 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { AppState, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { feedback, panel, useAttention } from '../attention/theme';
 import { space } from '../ui/Touch';
-import type { Draft } from './fixture';
-import { addresses, addressInput, editLine, examples, fields, keepLines, labelColumn, leaveLine, linesOf, rawOf, removeFrom, type Line, suggestions, stackAddresses, validEmail, type Entry } from './addressUtils';
+import { ErrorText } from '../ui/Air';
+import type { Draft, DraftProblem } from './fixture';
+import { Marked } from './Marked';
+import { addresses, addressInput, editLine, examples, fields, keepLines, labelColumn, leaveLine, linesOf, rawOf, removeFrom, type Line, recipientProblem, suggestions, stackAddresses, validEmail, type Entry } from './addressUtils';
 
 type Props = {
   /** On a page that is read first: plain lines, each a field once it is tapped. Empty Cc and Bcc are behind one button. */
   quiet?: boolean; locked?: boolean; onBlur?: () => void;
+  /** Marked where it is, with the reason right under it. Without an address it is about the whole field. */
+  problem?: DraftProblem | null;
   fixedTo?: boolean; domain?: string; draft: Draft; onChange: (change: (draft: Draft) => Draft) => void; simulation: boolean };
 type Field = keyof typeof fields;
 const keys = Object.keys(fields) as Field[];
@@ -72,7 +76,7 @@ function useAddressBook(simulation: boolean) {
   return { entries: simulation ? examples : entries, status, load };
 }
 
-export function Recipients({ draft, onChange, simulation, domain, fixedTo, quiet, locked, onBlur }: Props) {
+export function Recipients({ draft, onChange, simulation, domain, fixedTo, quiet, locked, onBlur, problem: given }: Props) {
   const air = useAttention();
   const { width, fontScale } = useWindowDimensions();
   const stacked = stackAddresses(width, fontScale);
@@ -113,6 +117,11 @@ export function Recipients({ draft, onChange, simulation, domain, fixedTo, quiet
       counts.set(lower, (counts.get(lower) ?? 0) + 1);
     }
   }
+  // On a page that is read first, a wrong address says why, also when nobody has touched it.
+  const problem: DraftProblem | null = given ?? (quiet ? recipientProblem(draft, true) : null);
+  const wrong = problem?.address?.toLowerCase();
+  const has = (key: Field) => !!wrong && addresses(draft[key]).some(address => address.toLowerCase() === wrong);
+  const place = problem && (problem.field ?? keys.find(has));
   const hidden = quiet && !all ? keys.filter(key => key !== 'recipient' && key !== active && !draft[key]) : [];
   const close = (key: Field) => { setActive(current => current === key ? undefined : current); onBlur?.(); };
   return (
@@ -120,20 +129,23 @@ export function Recipients({ draft, onChange, simulation, domain, fixedTo, quiet
       {keys.filter(key => !hidden.includes(key)).map(key => {
         const label = fields[key];
         if (quiet && active !== key) {
-          const wrong = addresses(draft[key]).some(address => !validEmail(address) || (counts.get(address.toLowerCase()) ?? 0) > 1);
-          const color = wrong ? air.error : draft[key] ? air.ink : air.muted;
+          const here = place === key ? problem : null;
+          const color = here && !has(key) ? air.error : draft[key] ? air.ink : air.muted;
           const value = draft[key] || (key === 'recipient' ? t('Add recipients') : t('None'));
-          return <View key={key} style={s.quiet}>
-            <Pressable testID={'open-' + key} accessibilityRole="button" accessibilityLabel={label + ' ' + (draft[key] || t('None'))}
+          return <View key={key}>
+          <View style={s.quiet}>
+            <Pressable testID={'open-' + key} accessibilityRole="button" accessibilityLabel={label + ' ' + (draft[key] || t('None')) + (here ? ', ' + here.reason : '')}
               accessibilityHint={locked ? undefined : t('Edit')} disabled={locked} onPress={() => setActive(key)} style={[s.line, stacked && s.stacked]}>
               <Text style={[s.small, { width: stacked ? undefined : labelWidth, color: air.muted }]}>{label}</Text>
-              {stacked && draft[key] ? <AddressValue value={draft[key]} style={{ fontSize: 16, color }} />
+              {here && has(key) ? <View style={!stacked && { flex: 1 }}><Marked value={draft[key]} wrong={wrong!} /></View> : stacked && draft[key] ? <AddressValue value={draft[key]} style={{ fontSize: 16, color }} />
                 : <Text style={[s.value, !stacked && { flex: 1 }, { color }]}>{value}</Text>}
             </Pressable>
             {key === 'recipient' && !!hidden.length && !locked && <Pressable testID="show-cc-bcc" accessibilityRole="button" style={s.more}
               onPress={() => { feedback(); showAll(true); setActive(hidden[0]); }}>
               <Text style={{ fontSize: 15, color: air.blue }}>{hidden.map(name => fields[name]).join(', ')}</Text>
             </Pressable>}
+          </View>
+          {here && <View style={s.reason}><ErrorText field message={here.reason} said={here.said} /></View>}
           </View>;
         }
         if (key === 'recipient' && fixedTo) return (
@@ -170,21 +182,24 @@ export function Recipients({ draft, onChange, simulation, domain, fixedTo, quiet
         }
         const items = chips.map((address, index) => {
           const lower = address.toLowerCase();
-          const issue = !validEmail(address) ? t('Invalid email') :
+          const marked = place === key && lower === wrong;
+          // The reason is under the field then.
+          const issue = marked ? '' : !validEmail(address) ? t('Invalid email') :
             (counts.get(lower) ?? 0) > 1 ? t('Duplicate') : '';
+          const bad = marked || !!issue;
           return (
-            <View key={index} style={[s.chip, { backgroundColor: issue ? air.errorWash : air.wash }]}>
+            <View key={index} style={[s.chip, { backgroundColor: bad ? air.errorWash : air.wash }]}>
               <Pressable testID={'edit-' + key + '-' + index} accessibilityRole="button" style={s.address}
-                accessibilityLabel={t('Edit {address} in {field}', { address, field: label }) + (issue ? ', ' + issue : '')}
+                accessibilityLabel={t('Edit {address} in {field}', { address, field: label }) + (marked ? ', ' + problem!.reason : issue ? ', ' + issue : '')}
                 onPress={() => { feedback(); edit(index); }}>
-                {stacked ? <AddressValue value={address} style={{ color: issue ? air.error : air.blue, fontSize: 15 }} />
-                  : <Text style={{ color: issue ? air.error : air.blue, fontSize: 15 }}>{address}</Text>}
+                {stacked ? <AddressValue value={address} style={{ color: bad ? air.error : air.blue, fontSize: 15 }} />
+                  : <Text style={{ color: bad ? air.error : air.blue, fontSize: 15 }}>{address}</Text>}
                 {!!issue && <Text style={{ color: air.error, fontSize: 13, fontWeight: '600' }}>{issue}</Text>}
               </Pressable>
               <Pressable testID={'remove-' + key + '-' + index} accessibilityRole="button" style={s.remove}
                 accessibilityLabel={t('Remove {address} from {field}', { address, field: label })}
                 onPress={() => { feedback(); update(removeFrom(latest.current[key], index)); }}>
-                <Text style={{ fontSize: 20, color: issue ? air.error : air.blue }}>×</Text>
+                <Text style={{ fontSize: 20, color: bad ? air.error : air.blue }}>×</Text>
               </Pressable>
             </View>
           );
@@ -209,6 +224,7 @@ export function Recipients({ draft, onChange, simulation, domain, fixedTo, quiet
                   ...items.slice(before.length)]}
               </View>
             </View>
+            {place === key && <View style={s.reason}><ErrorText field message={problem!.reason} said={problem!.said} /></View>}
             {matches.map(({ name, address }) => (
               <Pressable key={address} accessibilityRole="button" style={[s.match, { marginLeft: stacked ? 0 : labelWidth }]}
                 onPress={() => { feedback(); update({ before: [...completed, address], text: '', after }); }}>
@@ -247,5 +263,6 @@ const s = StyleSheet.create({
   small: { fontSize: 15 },
   value: { fontSize: 16 },
   more: { minHeight: 44, minWidth: 44, paddingVertical: 11, alignItems: 'flex-end' },
+  reason: { paddingBottom: 10 },
   contacts: { minHeight: 44, justifyContent: 'center' },
 });

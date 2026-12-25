@@ -336,7 +336,7 @@ export function Dashboard({ auth, joined, guide, switchAccount, onReady, consent
   const toast = receipt ? <DecisionToast message={receipt.outcome} activity={receipt} dispatch={dismiss} open={undecided ? () => {
     const { id, revision, createdAt, mailboxId } = undecided;
     if (navigationRef.isReady()) navigationRef.navigate('Request', { id, revision, createdAt, mailboxId });
-  } : undefined} /> : !selecting && <DraftNotice />;
+  } : undefined} /> : !selecting && <DraftNotice open={ref => { if (navigationRef.isReady()) navigationRef.navigate('Draft', ref); }} />;
   const header = (name: keyof TabRoutes) => <TabHeader data={data} title={t(name)}
     settings={() => { if (navigationRef.isReady()) navigationRef.navigate('Settings'); }} />;
   const reconnect = (mailboxId: string) => {

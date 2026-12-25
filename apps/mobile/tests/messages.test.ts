@@ -4,7 +4,9 @@ import { readFileSync, readdirSync } from 'node:fs';
 import test from 'node:test';
 import { recipientError, recipientProblem } from '../src/approval/addressUtils.ts';
 import { draftProblem, validateDraft, type Draft } from '../src/approval/fixture.ts';
-import { sendCard, sendSummary } from '../src/approval/sendSummary.ts';
+import { sendCard } from '../src/approval/sendSummary.ts';
+import type { Detail, Refusal } from '../src/drafts/contract.ts';
+import { refusedRecipient } from '../src/drafts/words.ts';
 import { isOffline } from '../src/ui/offline.ts';
 import { createTopPlace, titleAndReason } from '../src/ui/topPlace.ts';
 
@@ -67,7 +69,19 @@ test('the card in a question names the sender and everyone who gets the email', 
   const card = sendCard({ ...draft, cc: 'sam@example.com' });
   assert.equal(card.subject, 'Plan');
   assert.equal(card.detail, 'From me@example.com\nTo maya@example.com\nCc sam@example.com');
-  assert.ok(sendSummary(draft).includes('To maya@example.com'));
+});
+
+test('a refused address is marked in place, and every other reason goes above the button', () => {
+  const refused = (detail: Detail, reason: Refusal = 'recipients') => ({ status: 'refused' as const, reason, detail });
+  const marked = refusedRecipient(refused({ code: 'recipient_refused', address: 'theo@example.com', said: 'No such user' }))!;
+  assert.equal(marked.address, 'theo@example.com');
+  assert.match(marked.reason, /theo@example\.com/);
+  assert.match(marked.said!, /No such user/);
+  assert.equal(refusedRecipient(refused({ code: 'recipient_refused' })), undefined);
+  // The sender can also be the one who gets it.
+  assert.equal(refusedRecipient(refused({ code: 'sender_refused', address: 'me@example.com' }, 'provider')), undefined);
+  assert.equal(refusedRecipient(refused({ code: 'offline' }, 'unavailable')), undefined);
+  assert.equal(refusedRecipient({ status: 'uncertain' }), undefined);
 });
 
 test('no old style of error is left', () => {

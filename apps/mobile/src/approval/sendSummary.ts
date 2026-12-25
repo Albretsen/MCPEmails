@@ -10,9 +10,7 @@ function details(draft: Sent) {
   if (draft.scheduled) lines.push(formatSchedule(draft.scheduled));
   return lines.join('\n');
 }
-export const sendSummary = (draft: Sent) => draft.title + '\n\n' + details(draft);
-
-/** The same for the card in a question (ui/Question.tsx). */
+/** For the card in a question (ui/Question.tsx). */
 export const sendCard = (draft: Sent & Pick<Draft, 'mailbox'>) => ({
   subject: draft.title, detail: t('From') + ' ' + draft.mailbox + '\n' + details(draft), icon: 'send' as const,
 });

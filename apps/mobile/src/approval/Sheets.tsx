@@ -114,8 +114,8 @@ export function EditDraft({ draft, local, simulation, cancel, save, live }: Edit
   const [wrong, setWrong] = useState<Omit<DraftProblem, 'field'> & { field: NonNullable<DraftProblem['field']> | 'files' }>();
   useEffect(() => setWrong(undefined), [next]);
   const reason = (field: string) => wrong?.field === field ? wrong.reason : undefined;
-  function mark(field: NonNullable<typeof wrong>['field'], reason: string) {
-    setWrong({ field, reason });
+  function mark(field: NonNullable<typeof wrong>['field'], reason: string, address?: string) {
+    setWrong({ field, reason, address });
     if (field === 'files' || field === 'scheduled') scroll.current?.scrollToEnd({ animated: !reduced });
     else scroll.current?.scrollTo({ y: 0, animated: !reduced });
   }
@@ -140,7 +140,7 @@ export function EditDraft({ draft, local, simulation, cancel, save, live }: Edit
       bcc: normalizeRecipients(next.bcc),
     };
     const problem = draftProblem(normalized, live?.unfinished);
-    if (problem) return mark(problem.field ?? 'recipient', problem.reason);
+    if (problem) return mark(problem.field ?? 'recipient', problem.reason, problem.address);
     if (live) {
       if (normalized.title.length > 1000 || normalized.summary.length > 20000) {
         return mark(normalized.title.length > 1000 ? 'title' : 'summary', t('Use up to 1,000 characters for the subject and 20,000 for the message.'));
@@ -150,7 +150,8 @@ export function EditDraft({ draft, local, simulation, cancel, save, live }: Edit
       const domain = live.recipientDomain;
       const outside = domain && recipients.find(address => !address.endsWith('@' + domain));
       if (outside) {
-        return mark('recipient', outside + ' · ' + t('Use only @{domain} addresses in this workspace.', { domain }));
+        const field = (['recipient', 'cc', 'bcc'] as const).find(key => addresses(normalized[key]).includes(outside));
+        return mark(field!, t('Use only @{domain} addresses in this workspace.', { domain }), outside);
       }
       let attachments;
       if (local.remote) {
@@ -172,8 +173,8 @@ export function EditDraft({ draft, local, simulation, cancel, save, live }: Edit
       <Options title={t('From')} choices={senders} selected={[next.mailbox]} prefix="sender"
         choose={mailbox => setNext({ ...next, mailbox })} />}
       {live?.recipientDomain && <Text style={[s.label, { color: air.muted }]}>{t('Use @{domain} addresses', { domain: live.recipientDomain })}</Text>}
-      <Recipients fixedTo={fixed('to')} domain={live?.recipientDomain} draft={next} onChange={setNext} simulation={simulation} />
-      <ErrorText field message={reason('recipient') ?? reason('cc') ?? reason('bcc')} />
+      <Recipients fixedTo={fixed('to')} domain={live?.recipientDomain} draft={next} onChange={setNext} simulation={simulation}
+        problem={wrong && wrong.field !== 'files' ? { ...wrong, field: wrong.field } : null} />
       <View style={[panel, { backgroundColor: air.paper }]}>
         {(['title', 'summary'] as const).map(key => {
           const label = key === 'title' ? t('Subject') : t('Message');

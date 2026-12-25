@@ -681,6 +681,9 @@ test('text that can’t be saved stays on screen, and nothing is ready to send',
   half.editing.type(next => ({ ...next, recipient: 'maya@elsewhere.com' }));
   assert.equal(await half.editing.flush(), false);
   assert.match(half.editing.get().problem![1], /@example\.com/);
+  assert.equal(half.editing.get().mark?.address, 'maya@elsewhere.com');
+  half.editing.type(next => ({ ...next, recipient: '' }));
+  assert.equal(half.editing.get().mark, undefined);
   assert.equal(half.saves.length, 0);
 });
 

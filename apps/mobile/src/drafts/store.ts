@@ -43,7 +43,9 @@ export type SendOptions = { anyway?: boolean;
 /** `keep`: it stays until somebody dismisses it. */
 export type Notice = { id: number; subject?: string; message: string; keep: boolean;
   /** About unsaved text in this draft. Gone once it is opened. */
-  unsaved?: string };
+  unsaved?: string;
+  /** The draft is still there, so it can be opened from the notice. */
+  ref?: Ref };
 /** Outlives the store, so the outcome of a send isn't lost when the app locks. */
 export type Kept = { sends: Map<string, Sent>; doubts: Map<string, string>; notices: Notice[] };
 export type DraftStore = ReturnType<typeof createDrafts>;
@@ -328,7 +330,7 @@ export function createDrafts(request: Request, workspaceId: string, now = Date.n
         if (result.status === 'changed') { changes++; if (state.drafts) void refresh(false); }
         known(draft, doubts.has(key) || draft.earlier);
         mark(draft, result.status === 'gone' ? undefined : { draft, result });
-        if (!watched.has(key)) notify({ subject, message: sendProblem(result)!, keep: true });
+        if (!watched.has(key)) notify({ subject, message: sendProblem(result)!, keep: true, ...(result.status === 'gone' ? {} : { ref: { mailboxId: draft.mailboxId, id: draft.id } }) });
       }
       return result;
     });

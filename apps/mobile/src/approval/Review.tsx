@@ -5,6 +5,7 @@ import { AllowOption, useAllowOffer, type LoadOffer } from './Allow';
 import { allowSummary, type Offer } from '../settings/allow';
 import { OriginalMessage, type LoadOriginal } from './Original';
 import { SenderWarning } from './SenderWarning';
+import { Marked } from './Marked';
 import { DecisionPrompt } from './DecisionPrompt';
 import { decisionProtection } from './decisionProtection';
 import type { EditAttachment } from './attachmentProtocol';
@@ -140,17 +141,6 @@ export function DraftHeading({ assistant, time, title, edit, reserveEdit, busy, 
 // Arabic or Hebrew text starts from the right, whatever language the app is in.
 export const fromRight = (text: string) => /^[^A-Za-z\u00c0-\u058f\u1100-\ufb1c]*[\u0590-\u08ff\ufb1d-\ufefc]/.test(text);
 
-/** One line of addresses with the wrong one as a red chip. */
-function Marked({ value, wrong }: { value: string; wrong: string }) {
-  const air = useAttention();
-  return <View style={s.marked}>
-    {split(value).map((address, index) => address.toLowerCase() === wrong.toLowerCase()
-      ? <View key={index} testID="wrong-address" style={[s.wrong, { backgroundColor: air.errorWash }]}>
-        <Text selectable style={[s.addressText, { color: air.error, fontWeight: '600' }]}>{address}</Text>
-      </View> : <Text key={index} selectable style={[s.addressText, { color: air.ink, flexShrink: 1 }]}>{address}</Text>)}
-  </View>;
-}
-
 /** `notice`: said by the app in place of the text, so it doesn’t look like the email.
  * `problem`: what is wrong, marked where it is. The subject's belongs to DraftHeading. */
 export function DraftCard({ draft, open, notice, problem }: {
@@ -178,7 +168,7 @@ export function DraftCard({ draft, open, notice, problem }: {
             ? <AddressValue value={address} style={[s.addressText, { color: air.ink }]} />
             : <Text style={[s.addressText, !stacked && s.grow, { color: reason && !wrong ? air.error : address ? air.ink : air.muted }]}>{address || t('None')}</Text>}
         </View>
-        <ErrorText field message={reason} />
+        <ErrorText field message={reason} said={problem?.said} />
         </View>;
       })}
     </View>
@@ -420,8 +410,6 @@ const s = StyleSheet.create({
   addresses: { padding: space[16], gap: space[12] },
   address: { flexDirection: 'row', alignItems: 'baseline', gap: space[12] },
   addressText: { fontSize: 16 },
-  marked: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 8, rowGap: 4 },
-  wrong: { borderRadius: 9, borderCurve: 'continuous', paddingVertical: 3, paddingHorizontal: 8, maxWidth: '100%' },
   body: { borderTopWidth: StyleSheet.hairlineWidth, paddingHorizontal: space[16], paddingVertical: 22 },
   prose: { fontSize: 18, lineHeight: 27 },
   context: { fontSize: 16, lineHeight: 23 },

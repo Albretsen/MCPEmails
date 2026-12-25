@@ -1,12 +1,12 @@
 import type { DraftScenario } from '../onboarding/entry.ts';
-import type { Listed, Opened, Refusal, Sending } from './contract.ts';
+import type { Detail, Listed, Opened, Refusal, Sending } from './contract.ts';
 import type { Request } from './store.ts';
 
 // Development only. Answers like the server does, a moment later. Each subject
 // says what happens to it, so every outcome can be reached by tapping.
 
 type Case = Partial<Omit<Opened, 'edit'>> & {
-  subject: string; preview: string; edit?: Opened['edit']; send?: Sending['status']; reason?: Refusal;
+  subject: string; preview: string; edit?: Opened['edit']; send?: Sending['status']; reason?: Refusal; detail?: Detail;
   opens?: 'gone' | 'sent' | 'held' | 'failed' | 'reconnect'; save?: 'changed' | 'unsupported' | 'failed' | 'sent'; discard?: 'failed' | 'refused' | 'changed';
   /** The unconfirmed send may still be running, so another isn't offered. */
   running?: boolean;
@@ -30,6 +30,10 @@ const cases: Case[] = [
   { subject: 'Domain isn’t allowed', preview: 'Here is the plan.', send: 'refused', reason: 'domain' },
   { subject: 'Limit reached', preview: 'One more reminder.', send: 'refused', reason: 'limit' },
   { subject: 'Inbox disconnected on send', preview: 'All good here.', send: 'refused', reason: 'reconnect' },
+  { subject: 'One address is refused', preview: 'Here are the photos from Friday.', to: ['maya@example.com', 'theo.martin@example.org'], cc: ['sam@example.com'], send: 'refused', reason: 'recipients',
+    detail: { code: 'recipient_refused', next: 'recipients', address: 'theo.martin@example.org', said: 'The user does not exist here' } },
+  { subject: 'Spam filter', preview: 'Win a free visit to the studio.', send: 'refused', reason: 'provider', detail: { code: 'content_refused', next: 'edit', said: 'Message rejected as spam by content scanning' } },
+  { subject: 'Provider can’t be reached', preview: 'Short update.', send: 'refused', reason: 'unavailable', detail: { code: 'server_unreachable', next: 'later' } },
   { subject: 'No longer a draft', preview: 'Deleted in the mail app.', opens: 'gone' },
   { subject: 'Already sent', preview: 'Sent from the mail app.', opens: 'sent' },
   { subject: 'Waiting for approval', preview: 'Your assistant asked to send it.', opens: 'held' },
@@ -54,11 +58,11 @@ const pageSize = 30;
 
 export function sampleRequest(workspaceId: string, scenario: DraftScenario = 'drafts', delay = 700, part?: [from: number, to: number]): Request {
   const start = Date.now();
-  type Row = Pick<Case, 'send' | 'reason' | 'opens' | 'save' | 'discard' | 'running'> & { draft: Opened };
+  type Row = Pick<Case, 'send' | 'reason' | 'detail' | 'opens' | 'save' | 'discard' | 'running'> & { draft: Opened };
   let attempts = 0;
   const rows = new Map(cases.slice(...part ?? [0]).map((item, i) => {
     const id = 'sample-' + (i + 1);
-    const { preview, edit, send, reason, opens, save, discard, running, ...more } = item;
+    const { preview, edit, send, reason, detail, opens, save, discard, running, ...more } = item;
     const draft: Opened = {
       id, mailboxId: 'personal', mailbox: 'alex@example.com', version: id + '-v1', from: 'alex@example.com',
       // A few each day, newest first.
@@ -66,7 +70,7 @@ export function sampleRequest(workspaceId: string, scenario: DraftScenario = 'dr
       text: [preview, edit?.signature, edit?.quote].filter(Boolean).join('\n\n'), attachments: [],
       edit: edit === undefined ? { body: preview, signature: null, quote: null } : edit, canEdit: true, canDiscard: true, canSend: true, held: false, unconfirmed: false, again: item.unconfirmed && !running ? 'again-0' : null, earlier: false, ...more,
     };
-    return [id, { draft, send, reason, opens, save, discard, running }] as [string, Row];
+    return [id, { draft, send, reason, detail, opens, save, discard, running }] as [string, Row];
   }));
   const listed = ({ draft }: { draft: Opened }): Listed => ({ id: draft.id, mailboxId: draft.mailboxId, mailbox: draft.mailbox, writtenAt: draft.writtenAt!,
     subject: draft.subject, to: draft.to, preview: (draft.text ?? '').replace(/\s+/g, ' ').slice(0, 200),
@@ -123,7 +127,9 @@ export function sampleRequest(workspaceId: string, scenario: DraftScenario = 'dr
       row.draft = { ...draft, unconfirmed: true, again: row.running ? null : draft.again ?? 'again-' + ++attempts };
       return reply({ status: 'uncertain' });
     }
-    if (row.send === 'refused') return reply({ status: 'refused', reason: row.reason });
+    // Without that address it goes out.
+    const { address } = row.detail ?? {};
+    if (row.send === 'refused' && (!address || [...draft.to, ...draft.cc, ...draft.bcc].includes(address))) return reply({ status: 'refused', reason: row.reason, detail: row.detail });
     if (!draft.to.length && !draft.cc.length && !draft.bcc.length) return reply({ status: 'refused', reason: 'recipients' });
     rows.delete(body.id);
     return reply({ status: row.send === 'held' ? 'held' : 'sent' });

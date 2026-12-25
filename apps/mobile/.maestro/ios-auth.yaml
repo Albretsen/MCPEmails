@@ -19,8 +19,11 @@ env:
 - tapOn:
     id: submit
 - assertVisible: "Enter a valid email address."
+# The reason under the field goes away as soon as it is changed.
 - tapOn:
-    id: dismiss-auth-notice
+    id: email
+- inputText: "a"
+- eraseText
 - assertNotVisible:
     id: auth-notice
 - tapOn:

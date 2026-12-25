@@ -7,13 +7,17 @@ import { panel, useAttention } from '../attention/theme';
 import { t } from '../i18n/index.ts';
 import { Field } from '../ui/Field';
 import { space } from '../ui/Touch';
+import { ErrorText } from '../ui/Air';
+import type { DraftProblem } from '../approval/fixture';
 import type { Editing, Typed } from './editing.ts';
 
 /**
  * The draft as it reads, where To, Cc, Bcc, the subject and the text are fields.
  * It looks like the email and not like a form. What stays as it is, is plain text.
  */
-export function DraftFields({ editing, state, time, locked, domain }: {
+export function DraftFields({ editing, state, time, locked, domain, problem }: {
+  /** What is wrong, marked where it is. */
+  problem?: DraftProblem;
   editing: Editing; state: Typed; time: string; domain?: string;
   /** While a send or a discard is on its way. */
   locked: boolean;
@@ -38,6 +42,7 @@ export function DraftFields({ editing, state, time, locked, domain }: {
         value={next.title} onChangeText={title => editing.type(now => ({ ...now, title }))} onBlur={leave} editable={!locked}
         style={[s.field, reading.subject, { color: air.ink }]} multiline scrollEnabled={false} submitBehavior="blurAndSubmit" returnKeyType="done"
         autoCapitalize="sentences" autoComplete="off" />
+      <ErrorText field message={problem?.field === 'title' ? problem.reason : undefined} />
     </View>
     <View style={[panel, { backgroundColor: air.paper }]}>
       <View style={s.people}>
@@ -46,13 +51,14 @@ export function DraftFields({ editing, state, time, locked, domain }: {
           {stacked ? <AddressValue value={next.mailbox} style={{ fontSize: 16, color: air.body }} />
             : <Text style={[s.grow, { fontSize: 16, color: air.body }]}>{next.mailbox}</Text>}
         </View>
-        <Recipients quiet locked={locked} domain={domain} draft={next} onChange={editing.type} simulation={false} onBlur={leave} />
+        <Recipients quiet locked={locked} domain={domain} draft={next} onChange={editing.type} simulation={false} onBlur={leave} problem={problem} />
       </View>
       <View style={[s.body, { borderTopColor: air.line }]}>
         {plain ? <Text selectable style={prose}>{base.text}</Text>
           : <Field testID="draft-summary" accessibilityLabel={t('Message')} placeholder={t('Write your message')} placeholderTextColor={air.muted} selectionColor={air.blue}
             value={next.summary} onChangeText={summary => editing.type(now => ({ ...now, summary }))} onBlur={leave} editable={!locked}
             style={[s.field, ...prose, !signature && !quote && { minHeight: 120 }]} multiline scrollEnabled={false} textAlignVertical="top" autoCapitalize="sentences" autoComplete="off" />}
+        {problem?.field === 'summary' && <View style={{ marginTop: space[8] }}><ErrorText field message={problem.reason} /></View>}
         {!plain && [signature, quote].map((text, i) => text && <Text key={i} selectable accessibilityLabel={(i ? t('Quoted message') : t('Signature')) + ', ' + text}
           style={[reading.prose, s.kept, { color: air.muted }, fromRight(text) && { textAlign: 'right', writingDirection: 'rtl' }]}>{text}</Text>)}
         {!plain && !!(signature || quote) && <Text style={[s.note, { color: air.muted, borderTopColor: air.line }]}>

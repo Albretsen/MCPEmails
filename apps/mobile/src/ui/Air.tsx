@@ -146,14 +146,18 @@ export function Heading({ title, detail }: { title: string; detail?: string | nu
 }
 
 /** Why something didn't work, in small red text. Above the button that was tapped, or with `field` right under the field that is wrong. */
-export function ErrorText({ message, field, id }: { message?: string | null; field?: boolean; id?: string }) {
+export function ErrorText({ message, said, field, id, color }: { message?: string | null; field?: boolean; id?: string;
+  /** Who else said something about it. A quieter second line. */
+  said?: string;
+  /** Amber, when nothing failed for certain. */
+  color?: string }) {
   const air = useAir();
   useEffect(() => {
     if (message && Platform.OS === 'ios') AccessibilityInfo.announceForAccessibilityWithOptions(message, { queue: true });
   }, [message]);
   return message ? (
-    <Text testID={id} accessibilityRole="alert" accessibilityLiveRegion="polite" style={[styles.error, { color: air.error }, !field && { textAlign: 'center' }]}>
-      {message}
+    <Text testID={id} accessibilityRole="alert" accessibilityLiveRegion="polite" style={[styles.error, { color: color ?? air.error }, !field && { textAlign: 'center' }]}>
+      {message}{said && <Text style={{ color: air.body, fontWeight: '400' }}>{'\n' + said}</Text>}
     </Text>
   ) : null;
 }
