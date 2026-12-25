@@ -126,7 +126,7 @@
       },
       {
         "what": "Mailbox passwords and tokens",
-        "when": "Erased at once. For Gmail connected with Google sign-in, we also ask Google to end our access."
+        "when": "Erased at once, together with your calendar, contacts and cloud drive connections. For connections made with Google sign-in, we also ask Google to end our access, unless another remaining connection uses the same grant. A company mailbox you connected in someone else's workspace stays with that workspace."
       },
       {
         "what": "API keys and AI app connections",

@@ -182,7 +182,7 @@
         "reason": "Deliver alerts to authorized devices and retry failed deliveries"
       }
     ],
-    "outro": "When you delete your account, we immediately delete the stored passwords and tokens for every connected inbox, revoke your Google grants, API keys and AI app connections, and block sign-in. Within 30 days we erase everything else tied to the account: account and workspace records, inbox settings, the activity log, scheduled and approved send history, and messages you sent to support. Deleted data can remain in encrypted database backups for up to 7 more days, after which the backups expire. Aggregated, non-personal statistics may be kept."
+    "outro": "When you delete your account, we immediately delete the stored passwords and tokens for the inboxes in workspaces you own, for private mailboxes you connected in someone else's workspace, and for your calendar, contacts and cloud drive connections. We also revoke your API keys and AI app connections, block sign-in, and ask Google to end our access. A Google grant that another remaining connection still uses is kept, because ending it would cut that connection too. A company mailbox you connected in someone else's workspace stays connected, because it belongs to that workspace. Within 30 days we erase everything else tied to the account: account and workspace records, inbox settings, the activity log, scheduled and approved send history, and messages you sent to support. Deleted data can remain in encrypted database backups for up to 7 more days, after which the backups expire. Aggregated, non-personal statistics may be kept."
   },
   "thirdParties": {
     "title": "5. Third Parties and Data Sharing",

@@ -126,7 +126,7 @@
       },
       {
         "what": "Senhas e tokens das caixas de e-mail",
-        "when": "Apagados na hora. No Gmail conectado com o login do Google, também pedimos ao Google que encerre nosso acesso."
+        "when": "Apagados na hora, junto com as suas conexões de agenda, contatos e armazenamento em nuvem. Nas conexões feitas com o login do Google, também pedimos ao Google que encerre nosso acesso, a menos que outra conexão que permanece use a mesma autorização. Uma caixa da empresa que você conectou no espaço de trabalho de outra pessoa fica com esse espaço de trabalho."
       },
       {
         "what": "Chaves de API e conexões com apps de IA",

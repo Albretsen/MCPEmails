@@ -144,7 +144,7 @@
     "list85": [
       "O seu direito de acessar e usar o Serviço cessa imediatamente.",
       "Todas as chaves de API associadas à sua conta são revogadas imediatamente.",
-      "As credenciais armazenadas das caixas de entrada são excluídas e as autorizações do Google são revogadas. A Microsoft não oferece uma forma de revogarmos uma autorização, então os tokens de acesso dela param de funcionar sozinhos em cerca de uma hora; você também pode remover o MCPEmails na sua conta Microsoft. As senhas de app podem ser revogadas no seu provedor de e-mail.",
+      "As credenciais armazenadas das suas caixas de entrada são excluídas e pedimos ao Google que encerre nosso acesso, exceto quando outra conexão que permanece usa a mesma autorização do Google. Uma caixa da empresa que você conectou no espaço de trabalho de outra pessoa fica com esse espaço de trabalho. A Microsoft não oferece uma forma de revogarmos uma autorização, então os tokens de acesso dela param de funcionar sozinhos em cerca de uma hora; você também pode remover o MCPEmails na sua conta Microsoft. As senhas de app podem ser revogadas no seu provedor de e-mail.",
       "Os seus dados serão excluídos de acordo com o nosso cronograma de retenção descrito na Política de Privacidade."
     ],
     "p85after": "As seguintes disposições permanecem em vigor após o encerramento: Seção 6 (Propriedade Intelectual), Seção 7 (Isenções e Limitação de Responsabilidade), Seção 8.5 (Efeitos do Encerramento), Seção 9 (Lei Aplicável e Resolução de Disputas) e quaisquer outras disposições que, por sua natureza, devam permanecer em vigor."

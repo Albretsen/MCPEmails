@@ -126,7 +126,7 @@
       },
       {
         "what": "Contraseñas y tokens de los buzones",
-        "when": "Se borran al momento. En Gmail conectado con el inicio de sesión de Google, también pedimos a Google que ponga fin a nuestro acceso."
+        "when": "Se borran al momento, junto con tus conexiones de calendario, contactos y almacenamiento en la nube. En las conexiones hechas con el inicio de sesión de Google, también pedimos a Google que ponga fin a nuestro acceso, salvo que otra conexión que permanece use la misma autorización. Un buzón de empresa que conectaste en el espacio de trabajo de otra persona se queda en ese espacio de trabajo."
       },
       {
         "what": "Claves de API y conexiones con apps de IA",

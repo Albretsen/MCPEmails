@@ -126,7 +126,7 @@
       },
       {
         "what": "Postfach-Passwörter und Tokens",
-        "when": "Werden sofort gelöscht. Bei Gmail, das per Google-Anmeldung verbunden ist, bitten wir außerdem Google, unseren Zugriff zu beenden."
+        "when": "Werden sofort gelöscht, zusammen mit Ihren Kalender-, Kontakte- und Cloud-Speicher-Verbindungen. Bei Verbindungen per Google-Anmeldung bitten wir außerdem Google, unseren Zugriff zu beenden, sofern keine andere, weiter bestehende Verbindung dieselbe Berechtigung nutzt. Ein Firmenpostfach, das Sie im Workspace einer anderen Person verbunden haben, bleibt bei diesem Workspace."
       },
       {
         "what": "API-Schlüssel und Verbindungen zu KI-Apps",

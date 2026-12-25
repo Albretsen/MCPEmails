@@ -126,7 +126,7 @@
       },
       {
         "what": "Password e token delle caselle di posta",
-        "when": "Cancellati subito. Per Gmail collegato con l'accesso Google, chiediamo anche a Google di chiudere il nostro accesso."
+        "when": "Cancellati subito, insieme ai tuoi collegamenti a calendario, contatti e archiviazione cloud. Per i collegamenti fatti con l'accesso Google, chiediamo anche a Google di chiudere il nostro accesso, a meno che un altro collegamento che resta attivo usi la stessa autorizzazione. Una casella aziendale che hai collegato nel workspace di qualcun altro resta a quel workspace."
       },
       {
         "what": "Chiavi API e connessioni con le app di IA",

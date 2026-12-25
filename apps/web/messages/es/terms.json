@@ -144,7 +144,7 @@
     "list85": [
       "Tu derecho a acceder y usar el Servicio cesa de inmediato.",
       "Todas las claves de API asociadas a tu cuenta se revocan de inmediato.",
-      "Las credenciales de bandeja guardadas se eliminan y las autorizaciones de Google se revocan. Microsoft no nos ofrece ninguna forma de revocar una autorización, así que sus tokens de acceso dejan de funcionar por sí solos en aproximadamente una hora; también puedes quitar MCPEmails en tu cuenta de Microsoft. Las contraseñas de aplicación se pueden revocar en tu proveedor de correo.",
+      "Las credenciales guardadas de tus bandejas se eliminan y pedimos a Google que ponga fin a nuestro acceso, salvo cuando otra conexión que permanece usa la misma autorización de Google. Un buzón de empresa que conectaste en el espacio de trabajo de otra persona se queda en ese espacio de trabajo. Microsoft no nos ofrece ninguna forma de revocar una autorización, así que sus tokens de acceso dejan de funcionar por sí solos en aproximadamente una hora; también puedes quitar MCPEmails en tu cuenta de Microsoft. Las contraseñas de aplicación se pueden revocar en tu proveedor de correo.",
       "Tus datos se eliminarán conforme a nuestro calendario de conservación descrito en la Política de privacidad."
     ],
     "p85after": "Las siguientes disposiciones sobreviven a la terminación: Sección 6 (Propiedad intelectual), Sección 7 (Renuncias y limitación de responsabilidad), Sección 8.5 (Efecto de la terminación), Sección 9 (Ley aplicable y disputas) y cualquier otra disposición que por su naturaleza deba sobrevivir."

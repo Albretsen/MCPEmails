@@ -144,7 +144,7 @@
     "list85": [
       "Your right to access and use the Service immediately ceases.",
       "All API keys associated with your account are immediately revoked.",
-      "Stored inbox credentials are deleted and Google grants are revoked. Microsoft offers no way for us to revoke a grant, so its access tokens stop working on their own within about an hour; you can also remove MCPEmails in your Microsoft account. App passwords can be revoked at your email provider.",
+      "Stored credentials for your inboxes are deleted, and we ask Google to end our access, except where another remaining connection uses the same Google grant. A company mailbox you connected in someone else's workspace stays with that workspace. Microsoft offers no way for us to revoke a grant, so its access tokens stop working on their own within about an hour; you can also remove MCPEmails in your Microsoft account. App passwords can be revoked at your email provider.",
       "Your data will be deleted in accordance with our retention schedule described in the Privacy Policy."
     ],
     "p85after": "The following provisions survive termination: Section 6 (Intellectual Property), Section 7 (Disclaimers and Limitation of Liability), Section 8.5 (Effect of Termination), Section 9 (Governing Law and Disputes), and any other provisions that by their nature should survive."

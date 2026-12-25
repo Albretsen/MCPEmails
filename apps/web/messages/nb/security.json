@@ -126,7 +126,7 @@
       },
       {
         "what": "Passord og tokener for innbokser",
-        "when": "Slettes med en gang. For Gmail som er koblet til med Google-pålogging, ber vi også Google om å avslutte tilgangen vår."
+        "when": "Slettes med en gang, sammen med kalender-, kontakt- og skylagringstilkoblingene dine. For tilkoblinger gjort med Google-pålogging ber vi også Google om å avslutte tilgangen vår, med mindre en annen gjenværende tilkobling bruker samme tilgang. En felles postkasse du har koblet til i andres arbeidsområde, blir værende i det arbeidsområdet."
       },
       {
         "what": "API-nøkler og tilkoblinger til KI-apper",

@@ -126,7 +126,7 @@
       },
       {
         "what": "Mots de passe et jetons des boîtes mail",
-        "when": "Effacés immédiatement. Pour Gmail connecté avec la connexion Google, nous demandons aussi à Google de mettre fin à notre accès."
+        "when": "Effacés immédiatement, avec vos connexions d'agenda, de contacts et de stockage cloud. Pour les connexions faites avec la connexion Google, nous demandons aussi à Google de mettre fin à notre accès, sauf si une autre connexion restante utilise la même autorisation. Une boîte d'entreprise que vous avez connectée dans l'espace de travail de quelqu'un d'autre reste dans cet espace de travail."
       },
       {
         "what": "Clés API et connexions aux applications d'IA",

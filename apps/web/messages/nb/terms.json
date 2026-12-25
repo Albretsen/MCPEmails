@@ -144,7 +144,7 @@
     "list85": [
       "Din rett til å aksessere og bruke Tjenesten opphører umiddelbart.",
       "Alle API-nøkler knyttet til kontoen din tilbakekalles umiddelbart.",
-      "Lagret innloggingsinformasjon for innbokser slettes, og Google-tilganger tilbakekalles. Microsoft gir oss ingen mulighet til å tilbakekalle en tilgang, så tilgangstokenene deres slutter å virke av seg selv innen omtrent en time; du kan også fjerne MCPEmails i Microsoft-kontoen din. App-passord kan du tilbakekalle hos e-postleverandøren din.",
+      "Lagret innloggingsinformasjon for innboksene dine slettes, og vi ber Google avslutte tilgangen vår, unntatt der en annen gjenværende tilkobling bruker samme Google-tilgang. En felles postkasse du har koblet til i andres arbeidsområde, blir værende i det arbeidsområdet. Microsoft gir oss ingen mulighet til å tilbakekalle en tilgang, så tilgangstokenene deres slutter å virke av seg selv innen omtrent en time; du kan også fjerne MCPEmails i Microsoft-kontoen din. App-passord kan du tilbakekalle hos e-postleverandøren din.",
       "Dine data vil bli slettet i samsvar med vår oppbevaringsplan som er beskrevet i Personvernerklæringen."
     ],
     "p85after": "Følgende bestemmelser består etter oppsigelse: Punkt 6 (Immaterielle rettigheter), punkt 7 (Ansvarsfraskrivelser og ansvarsbegrensning), punkt 8.5 (Virkning av oppsigelse), punkt 9 (Lovvalg og tvister), samt andre bestemmelser som etter sin art bør bestå."
