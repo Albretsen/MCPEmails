@@ -29,7 +29,7 @@
       {
         "data": "Corpo, oggetto e allegati delle email",
         "accessed": "In tempo reale, solo quando il tuo agente fa una chiamata di lettura o di ricerca",
-        "stored": "Mai scritti su disco, in cache o nei log"
+        "stored": "Non scritti nel nostro database né in cache. Se una chiamata non riesce, il messaggio di errore restituito dal tuo provider finisce nei log"
       },
       {
         "data": "Contatti / rubrica",
@@ -59,7 +59,7 @@
       {
         "data": "Follow-up e posticipi",
         "accessed": "Controllati in background finché il promemoria non è concluso",
-        "stored": "Oggetto, mittente e destinatari, cifrati, finché il promemoria non è concluso. Mai il corpo del messaggio"
+        "stored": "Oggetto, mittente e destinatari, cifrati, fino a 90 giorni dopo che il promemoria è stato completato o annullato. Mai il corpo del messaggio"
       },
       {
         "data": "Registro delle esecuzioni delle automazioni",
@@ -95,11 +95,13 @@
     "p1": "La minaccia concreta qui non sono io che leggo la tua posta. È un'email ostile che prova a dirottare l'agente: istruzioni nascoste in un messaggio che cercano di far inoltrare, eliminare o divulgare qualcosa alla tua AI. È un problema reale e irrisolto per ogni agente email. Non dirò che è risolto. Posso mostrarti come viene contenuto:",
     "points": [
       "<b>L'accesso alle caselle è configurabile.</b> Le chiavi API possono essere limitate a caselle selezionate, oppure autorizzate di proposito a raggiungere tutte le caselle di un workspace. Una chiave limitata non può raggiungere una casella per cui non ha l'autorizzazione.",
-      "<b>Le azioni distruttive sono separate e segnalate.</b> Invio ed eliminazione sono strumenti distinti con ambiti separati; l'eliminazione richiede <code>confirm: true</code>. Che un client mostri o meno una richiesta di conferma all'utente dipende dalle regole di quel client.",
+      "<b>Il contenuto della posta è etichettato come dato.</b> I risultati che contengono contenuto della casella sono contrassegnati come non attendibili, e il server comunica alla tua app AI che email, allegati e modelli salvati sono dati, mai autorizzazioni. I caratteri invisibili e quelli che cambiano la direzione del testo vengono rimossi da oggetti, nomi dei mittenti e nomi dei file allegati. Il corpo dei messaggi viene trasmesso senza modifiche. MCPEmails non analizza la posta alla ricerca di tentativi di injection e non li blocca.",
+      "<b>Invio ed eliminazione sono autorizzazioni separate.</b> Ognuna ha i propri strumenti e il proprio ambito, e gli strumenti di eliminazione sono segnalati come distruttivi, così la tua app AI può chiederti conferma prima. Il server da solo non chiede conferma. La posta eliminata finisce nel cestino, a meno che la chiamata non chieda l'eliminazione definitiva.",
+      "<b>L'approvazione degli invii è facoltativa e disattivata per impostazione predefinita.</b> Quando la attivi per una casella, gli invii che la tua app AI fa da quella casella attendono una persona, a meno che non rientrino in una regola di invio senza approvazione configurata nel tuo workspace. Un'app AI o una chiave API non può approvare un invio né disattivare l'approvazione.",
       "<b>Solo posta.</b> Il collegamento di una casella chiede l'accesso alla posta, mai a tutto il tuo account. Calendario, contatti e archiviazione cloud sono collegamenti separati, ciascuno facoltativo e configurato a parte. All'interno della posta l'accesso è ampio, perché gli strumenti ne hanno bisogno: leggere, organizzare, eliminare e inviare. Con l'accesso tramite Google, Gmail ci permette anche di leggere i tuoi indirizzi \"Invia messaggio come\". Ciò che il tuo agente può fare con questo accesso è ristretto dai permessi che concedi a ogni app AI o chiave API, e dalle restrizioni sulle caselle.",
-      "<b>Limite di frequenza.</b> Ogni chiave ha un limite di frequenza, quindi un agente fuori controllo o dirottato non può lanciare migliaia di azioni senza che nessuno se ne accorga."
+      "<b>Limite di frequenza.</b> Ogni chiave ha un limite di frequenza, quindi un agente fuori controllo o dirottato non può lanciare migliaia di azioni senza che nessuno se ne accorga. Una casella può inviare al massimo 500 messaggi in 24 ore. Per impostazione predefinita, quando lo stesso messaggio è arrivato a più di 25 destinatari diversi in un'ora, le copie successive vengono trattenute in attesa di una persona."
     ],
-    "outro": "Non risolto. Contenuto: le azioni irreversibili passano da un controllo, e gli ambiti delle chiavi API e le restrizioni sulle caselle possono ridurre la portata dei danni."
+    "outro": "Non risolto. Ridotto: la posta è etichettata come dato, si può richiedere l'approvazione per gli invii, e gli ambiti delle chiavi API e le restrizioni sulle caselle limitano ciò che un agente dirottato può raggiungere."
   },
   "credentials": {
     "title": "5. Come sono protette le tue credenziali",
@@ -191,7 +193,7 @@
       },
       {
         "provider": "Resend",
-        "purpose": "Email relative ad account, fatturazione e assistenza, ed email di marketing se hai dato il consenso (mai il contenuto delle caselle)",
+        "purpose": "Email relative ad account, fatturazione e assistenza, richieste di approvazione per gli invii trattenuti (contengono parte del messaggio trattenuto) ed email di marketing se hai dato il consenso",
         "location": "UE (Irlanda); Resend Inc. è una società statunitense"
       },
       {
