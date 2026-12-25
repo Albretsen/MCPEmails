@@ -10,8 +10,7 @@ import { providerAction, testSignInAction } from './registration';
 import { recordStep } from '../journey/events';
 import { JourneyChoice } from '../journey/JourneyChoice';
 import { isHosted } from '../auth/deployment';
-import { AuthNotice } from './AuthNotice';
-import { Action, Page, rounded, useAir } from './Air';
+import { Action, ErrorText, Page, rounded, useAir } from './Air';
 
 // Apple REST /appleid/button/logo (size=56, scale=3, color=white, border=false,
 // border_radius=0), developers.google.com/static/identity/images/g-logo.png,
@@ -89,10 +88,10 @@ export function ProviderSignIn({
         </View>
       ) : <View style={[styles.actions, registration ? styles.registration : styles.signIn]}>
         {loading && <ActivityIndicator accessibilityLabel={t("Checking sign-in methods")} color={air.blue} />}
-        {closed && focused && <AuthNotice message={t("New accounts are unavailable right now. You can still sign in with an existing account.")} />}
+        {closed && <Text accessibilityLiveRegion="polite" style={[styles.context, { color: air.body }]}>{t("New accounts are unavailable right now. You can still sign in with an existing account.")}</Text>}
         {unavailable && (
           <>
-            {focused && <AuthNotice message={t("Can’t load sign-in options. Check your connection and try again.")} />}
+            {focused && <ErrorText id="auth-notice" message={t("Can’t load sign-in options. Check your connection and try again.")} />}
             <Action label={t("Try again")} testID="retry-provider-options" onPress={auth.retryMethods} />
           </>
         )}
@@ -136,9 +135,8 @@ export function ProviderSignIn({
                 : t("Connecting an inbox is a separate step.")}
           </Text>
         )}
-        {focused && !unavailable && !busy && !loading && <AuthNotice
-          message={failed ? t("Couldn’t open the sign-up page. Try again.") : auth?.error}
-          dismiss={() => { setFailed(false); auth?.clearError(); }} />}
+        {focused && !unavailable && !busy && !loading && <ErrorText id="auth-notice"
+          message={failed ? t("Couldn’t open the sign-up page. Try again.") : auth?.error} />}
         {registration ? (
           <>
             {(testLogin || (canRegister && auth?.methods?.email)) && (

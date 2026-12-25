@@ -8,7 +8,6 @@ import { usePushPreference } from '../notifications/useApprovalPush';
 import { SetupRules } from './SetupRules';
 import { Mark, Row, Section } from '../settings/Rows';
 import type { Store } from '../settings/presentation';
-import { AuthNotice } from '../ui/AuthNotice';
 import type { BrowserStep } from './useSetupBrowser';
 import { useAssistantStatus } from './useAssistantStatus';
 import { needsAssistant } from './assistantStatus';
@@ -200,7 +199,7 @@ export function Setup({ auth, browser, store, workspaceId, canConnect = true, st
               onPress={() => { setPromptError(false); void Share.share({ message: testPrompt }).catch(() => setPromptError(true)); }}>
               <Text style={[s.label, { color: air.blue }]}>{t('Copy or share prompt')}</Text>
             </Touch>
-            {promptError && <AuthNotice message={t('Touch and hold the prompt to copy it.')} dismiss={() => setPromptError(false)} />}
+            {promptError && <Text accessibilityLiveRegion="polite" style={[s.instruction, { color: air.body }]}>{t('Touch and hold the prompt to copy it.')}</Text>}
           </View>}
           <View style={[panel, s.card, { backgroundColor: air.paper }]}>
             <Text style={[s.label, { color: air.ink }]}>{t('Sending rules')}</Text>

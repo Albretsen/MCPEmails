@@ -4,19 +4,19 @@ import { Platform, RefreshControl, ScrollView, StyleSheet, Text, useWindowDimens
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { feedback, panel, useAttention } from '../attention/theme';
 import { Touch, space } from '../ui/Touch';
+import { ErrorText } from '../ui/Air';
+import { Waiting } from '../ui/Waiting';
 
 type Symbol = SymbolViewProps['name'];
+/** A plain line icon at the start of a row. Amber and red say that something needs a look. */
 export function Mark({ name, tone = 'blue' }: { name: Symbol; tone?: 'blue' | 'green' | 'amber' | 'error' }) {
   const air = useAttention();
-  return (
-    <View style={[s.mark, { backgroundColor: tone === 'error' ? air.errorWash : tone === 'amber' ? air.amberWash : air.wash }]}>
-      <SymbolView name={name} size={20} tintColor={air[tone]} />
-    </View>
-  );
+  return <View style={s.mark}><SymbolView name={name} size={24} tintColor={air[tone]} /></View>;
 }
 
-export function Page({ children, refresh, refreshing = false, id }: {
-  children: ReactNode; refresh?: () => void; refreshing?: boolean; id?: string;
+/** `waiting`: the connection dropped while the page is open. */
+export function Page({ children, refresh, refreshing = false, id, waiting }: {
+  waiting?: boolean; children: ReactNode; refresh?: () => void; refreshing?: boolean; id?: string;
 }) {
   const air = useAttention();
   const inset = useSafeAreaInsets();
@@ -26,9 +26,15 @@ export function Page({ children, refresh, refreshing = false, id }: {
       contentContainerStyle={[s.page, { paddingHorizontal: Math.max(space[20], inset.left, inset.right),
         // iOS adds the safe area itself, the tab bar included.
         paddingBottom: (Platform.OS === 'ios' ? 0 : inset.bottom) + 28 }]}>
+      <Waiting shown={waiting} />
       {children}
     </ScrollView>
   );
+}
+
+/** The last part of a section whose setting couldn't be saved or isn't right. */
+export function RowError({ message }: { message: string }) {
+  return <View style={{ paddingHorizontal: space[16], paddingVertical: space[12] }}><ErrorText field message={message} /></View>;
 }
 
 export function Section({ children, label, note, action }: { action?: ReactNode; children: ReactNode; label?: string; note?: string }) {
@@ -86,8 +92,8 @@ export function Finish({ id, label, action, danger }: { id: string; label: strin
 }
 
 const s = StyleSheet.create({
-  page: { width: '100%', maxWidth: 600, alignSelf: 'center', paddingTop: space[20], gap: space[24] },
-  mark: { width: 36, height: 36, borderRadius: 12, borderCurve: 'continuous', alignItems: 'center', justifyContent: 'center' },
+  page: { flexGrow: 1, width: '100%', maxWidth: 600, alignSelf: 'center', paddingTop: space[20], gap: space[24] },
+  mark: { width: 28, height: 28, alignItems: 'center', justifyContent: 'center' },
   label: { fontSize: 15, fontWeight: '600', marginHorizontal: space[4] },
   note: { fontSize: 14, lineHeight: 20, marginHorizontal: space[4] },
   divider: { height: StyleSheet.hairlineWidth, marginLeft: space[16] },

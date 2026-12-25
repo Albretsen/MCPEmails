@@ -99,18 +99,26 @@ export function linesOf(draft: Typing): Lines {
   return { recipient: open('recipient'), cc: open('cc'), bcc: open('bcc') };
 }
 
-/** `unfinished`: a saved draft may still lack recipients. Those it has must be right. */
-export function recipientError(draft: Recipients, unfinished = false) {
+/** Which recipient is wrong, and why, for right under it.
+ * `unfinished`: a saved draft may still lack recipients. Those it has must be right. */
+export function recipientProblem(draft: Recipients, unfinished = false) {
   const seen = new Set<string>();
-  if (!unfinished && !addresses(draft.recipient).length) return t('Add a recipient in To.');
-  for (const key of Object.keys(fields) as (keyof Recipients)[]) {
-    for (const address of addresses(draft[key])) {
-      if (!validEmail(address)) return t('Check the email addresses in {field}.', { field: fields[key] });
-      if (seen.has(address.toLowerCase())) return t('Use each recipient only once.');
+  if (!unfinished && !addresses(draft.recipient).length) return { field: 'recipient' as const, reason: t('Add a recipient in To.') };
+  for (const field of Object.keys(fields) as (keyof Recipients)[]) {
+    for (const address of addresses(draft[field])) {
+      if (!validEmail(address)) return { field, address, reason: t('Check the spelling of this address.') };
+      if (seen.has(address.toLowerCase())) return { field, address, reason: t('Use each recipient only once.') };
       seen.add(address.toLowerCase());
     }
   }
   return null;
+}
+
+/** The same without the address in sight. */
+export function recipientError(draft: Recipients, unfinished = false) {
+  const problem = recipientProblem(draft, unfinished);
+  return problem && (problem.address && !validEmail(problem.address)
+    ? t('Check the email addresses in {field}.', { field: fields[problem.field] }) : problem.reason);
 }
 
 export function suggestions(entries: Entry[], query: string, used: string[]) {

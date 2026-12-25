@@ -1,7 +1,8 @@
 import { dayName } from '../activity/timeline.ts';
 import { dateLocale, t } from '../i18n/index.ts';
 import { unsavedMessage, type Problem } from '../settings/approval.ts';
-import type { Cause, Detail, Discarded, Listed, Opened, Refusal, Sending } from './contract.ts';
+import type { DraftProblem } from '../approval/fixture.ts';
+import type { Cause, Discarded, Listed, Opened, Refusal, Sending } from './contract.ts';
 import type { Edited } from './store.ts';
 
 export const clock = (at: string) => new Date(at).toLocaleTimeString(dateLocale, { hour: 'numeric', minute: '2-digit' });
@@ -56,9 +57,15 @@ const causes = (address?: string): Partial<Record<Cause, string>> => ({
 });
 
 /** What happened, then what to do, then what the provider said about it. */
-function refusal(reason: Refusal, { code, address, said }: Detail = {}) {
-  const text = code && causes(address)[code] || refusals()[reason];
-  return said ? text + '\n\n' + t('Your email provider said: “{words}”', { words: said }) : text;
+export function refusal({ reason, detail: { code, address, said } = {} }: Extract<Sending, { status: 'refused' }>) {
+  return { reason: code && causes(address)[code] || refusals()[reason],
+    ...(said ? { said: t('Your email provider said: “{words}”', { words: said }) } : {}) };
+}
+/** One recipient was refused: marked where it is until the recipients change. */
+export function refusedRecipient(result: Sending | undefined): DraftProblem & { address: string } | undefined {
+  if (result?.status !== 'refused' || !result.detail?.address) return;
+  const { code, address } = result.detail;
+  if (code === 'recipient_refused' || code === 'recipient_not_allowed') return { address, ...refusal(result) };
 }
 
 /** What to say when a send did not end with the email on its way. Null when it did. */
@@ -69,7 +76,7 @@ export function sendProblem(result: Sending): string | null {
     case 'changed': return t('Not sent. This draft changed in your mailbox. Read the new version, then send it.');
     case 'gone': return gone();
     case 'collision': return collision(result.by);
-    case 'refused': return refusal(result.reason, result.detail);
+    case 'refused': { const { reason, said } = refusal(result); return said ? reason + '\n\n' + said : reason; }
   }
 }
 /**

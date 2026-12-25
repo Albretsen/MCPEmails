@@ -1,5 +1,5 @@
 import { t } from '../i18n/index.ts';
-import { recipientError } from './addressUtils.ts';
+import { recipientError, recipientProblem } from './addressUtils.ts';
 import { scheduleError } from './scheduleUtils.ts';
 import type { AttentionItem } from '../attention/model.ts';
 
@@ -34,11 +34,25 @@ export function contextFor(item: AttentionItem) {
   ];
 }
 
+/** What is wrong in a draft, shown where it is: `address` as a red chip, `reason` right under it.
+ * Without a `field`, the address is looked for in To, Cc and Bcc. */
+export type DraftProblem = { field?: 'recipient' | 'cc' | 'bcc' | 'scheduled' | 'title' | 'summary'; address?: string; reason: string;
+  /** The email provider's own words about it. */
+  said?: string };
+
+/** The first thing that keeps a draft from being sent. `unfinished`: only saved. */
+export function draftProblem(draft: Draft, unfinished = false): DraftProblem | null {
+  const recipient = recipientProblem(draft, unfinished);
+  if (recipient) return recipient;
+  const reason = scheduleError(draft.scheduled);
+  if (reason) return { field: 'scheduled', reason };
+  if (unfinished) return null;
+  if (!draft.title.trim()) return { field: 'title', reason: t('Add a subject.') };
+  if (!draft.summary.trim()) return { field: 'summary', reason: t('Add a message.') };
+  return null;
+}
+
 /** `unfinished`: for a draft that is only saved. Sending it checks the rest. */
 export function validateDraft(draft: Draft, unfinished = false) {
-  const error = recipientError(draft, unfinished) ?? scheduleError(draft.scheduled);
-  if (error || unfinished) return error;
-  if (!draft.title.trim()) return t('Add a subject.');
-  if (!draft.summary.trim()) return t('Add a message.');
-  return null;
+  return recipientError(draft, unfinished) ?? draftProblem(draft, unfinished)?.reason ?? null;
 }

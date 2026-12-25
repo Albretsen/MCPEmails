@@ -1,10 +1,11 @@
 import { t } from '../i18n/index.ts';
 import { AddressValue } from './AddressValue';
-import { labelColumn, stackAddresses } from './addressUtils';
+import { addresses as split, labelColumn, stackAddresses } from './addressUtils';
 import { AllowOption, useAllowOffer, type LoadOffer } from './Allow';
 import { allowSummary, type Offer } from '../settings/allow';
 import { OriginalMessage, type LoadOriginal } from './Original';
 import { SenderWarning } from './SenderWarning';
+import { Marked } from './Marked';
 import { DecisionPrompt } from './DecisionPrompt';
 import { decisionProtection } from './decisionProtection';
 import type { EditAttachment } from './attachmentProtocol';
@@ -12,7 +13,7 @@ import { Touch, space } from '../ui/Touch';
 import { useIsFocused } from '@react-navigation/native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { SymbolView } from '../ui/Symbol';
-import { type ReactNode, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { type ComponentRef, type ReactNode, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator, Platform, ScrollView, StyleSheet, Text, useWindowDimensions, View,
 } from 'react-native';
@@ -22,10 +23,11 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { AttentionItem } from '../attention/model';
 import { feedback, panel, useAttention } from '../attention/theme';
 import { ErrorText } from '../ui/Air';
-import { contextFor, draftFor, validateDraft, type Draft } from './fixture';
+import { Waiting } from '../ui/Waiting';
+import { contextFor, draftFor, draftProblem, type Draft, type DraftProblem } from './fixture';
 import { unsavedMessage, type DraftCheck, type Unsaved } from '../settings/approval';
 import type { HeldEdit } from '../settings/contract';
-import { sendSummary } from './sendSummary';
+import { sendCard } from './sendSummary';
 import { formatSchedule } from './scheduleUtils';
 import { showFile } from './Files';
 import { useLocalFiles, type RemoteFiles } from './localFiles';
@@ -108,7 +110,9 @@ function Conversation({ item }: { item: AttentionItem }) {
   );
 }
 
-export function DraftHeading({ assistant, time, title, edit, reserveEdit, busy }: {
+/** `problem`: what is wrong with the subject. */
+export function DraftHeading({ assistant, time, title, edit, reserveEdit, busy, problem }: {
+  problem?: string;
   assistant: string; time?: string; title?: string; edit?: () => void; reserveEdit?: boolean; busy?: boolean;
 }) {
   const air = useAttention();
@@ -127,7 +131,8 @@ export function DraftHeading({ assistant, time, title, edit, reserveEdit, busy }
       </Touch>}
     </View>
     {title ? <Text selectable accessibilityRole="header" style={[s.subject, { color: air.ink }]}>{title}</Text>
-      : <View style={{ width: '72%', height: 26, marginVertical: 4, borderRadius: 10, backgroundColor: air.line }} />}
+      : problem ? null : <View style={{ width: '72%', height: 26, marginVertical: 4, borderRadius: 10, backgroundColor: air.line }} />}
+    <ErrorText field message={problem} />
   </View>;
 }
 
@@ -136,29 +141,41 @@ export function DraftHeading({ assistant, time, title, edit, reserveEdit, busy }
 // Arabic or Hebrew text starts from the right, whatever language the app is in.
 export const fromRight = (text: string) => /^[^A-Za-z\u00c0-\u058f\u1100-\ufb1c]*[\u0590-\u08ff\ufb1d-\ufefc]/.test(text);
 
-/** `notice`: said by the app in place of the text, so it doesn’t look like the email. */
-export function DraftCard({ draft, open, notice }: { notice?: string; draft: Draft; open?: (name: string) => void }) {
+/** `notice`: said by the app in place of the text, so it doesn’t look like the email.
+ * `problem`: what is wrong, marked where it is. The subject's belongs to DraftHeading. */
+export function DraftCard({ draft, open, notice, problem }: {
+  notice?: string; draft: Draft; open?: (name: string) => void; problem?: DraftProblem | null;
+}) {
   const air = useAttention();
   const { width, fontScale } = useWindowDimensions();
   const stacked = stackAddresses(width, fontScale);
-  const addresses = [[t('From'), draft.mailbox], [t('To'), draft.recipient], [t('Cc'), draft.cc], [t('Bcc'), draft.bcc]];
-  if (draft.scheduled) addresses.push([t('Send'), formatSchedule(draft.scheduled)]);
+  const wrong = problem?.address?.toLowerCase();
+  const holds = (value: string) => !!wrong && split(value).some(address => address.toLowerCase() === wrong);
+  const field = problem?.field ?? (['recipient', 'cc', 'bcc'] as const).find(key => holds(draft[key]));
+  const addresses: [label: string, value: string, key?: DraftProblem['field']][] = [
+    [t('From'), draft.mailbox], [t('To'), draft.recipient, 'recipient'], [t('Cc'), draft.cc, 'cc'], [t('Bcc'), draft.bcc, 'bcc']];
+  if (draft.scheduled) addresses.push([t('Send'), formatSchedule(draft.scheduled), 'scheduled']);
   const column = labelColumn(addresses.map(([label]) => label), 15, fontScale);
 
   return <View style={[panel, { backgroundColor: air.paper }]}>
     <View style={s.addresses}>
-      {addresses.map(([label, address]) => (
-        <View key={label} accessible accessibilityLabel={label + ' ' + (address || t('None'))} style={stacked ? { gap: 4 } : s.address}>
+      {addresses.map(([label, address, key]) => {
+        const reason = key && key === field ? problem?.reason : undefined;
+        return <View key={label} style={{ gap: 6 }}>
+        <View accessible accessibilityLabel={label + ' ' + (address || t('None'))} style={stacked ? { gap: 4 } : s.address}>
           <Text style={[s.caption, { color: air.muted, width: stacked ? undefined : column }]}>{label}</Text>
-          {stacked && address
+          {reason && wrong && holds(address) ? <View style={!stacked && s.grow}><Marked stacked={stacked} value={address} wrong={wrong} /></View> : stacked && address
             ? <AddressValue value={address} style={[s.addressText, { color: air.ink }]} />
-            : <Text style={[s.addressText, !stacked && s.grow, { color: address ? air.ink : air.muted }]}>{address || t('None')}</Text>}
+            : <Text style={[s.addressText, !stacked && s.grow, { color: reason && !wrong ? air.error : address ? air.ink : air.muted }]}>{address || t('None')}</Text>}
         </View>
-      ))}
+        <ErrorText field message={reason} said={problem?.said} />
+        </View>;
+      })}
     </View>
     <View style={[s.body, { borderTopColor: air.line }]}>
       {notice ? <Text style={[s.caption, { color: air.muted, textAlign: 'center' }]}>{notice}</Text>
         : <Text selectable style={[s.prose, { color: air.ink }, fromRight(draft.summary) && { textAlign: 'right', writingDirection: 'rtl' }]}>{draft.summary}</Text>}
+      <ErrorText field message={field === 'summary' ? problem?.reason : undefined} />
     </View>
     {draft.attachments.map((name, index) => (
       <Touch key={name} disabled={!open} testID={open ? 'attachment-' + index : undefined} accessibilityRole="button"
@@ -284,7 +301,11 @@ function DraftReview({ item, simulation, onDecision, live, choice, check, editin
   // Not beside a choice made on a notification: that is for this email only.
   const { offer, on: allowing, setOn: allow } = useAllowOffer(selection ? undefined : live?.allow);
   const [prompt, setPrompt] = useState<Decision>();
-  const unsendable = check === 'gone' || check === 'blocked';
+  // Only after a try: until then the draft says nothing is wrong.
+  const [tried, setTried] = useState(false);
+  const problem = tried ? draftProblem(draft) : null;
+  const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
+  const unsendable = check === 'gone' || check === 'blocked' || !!problem;
   const available = focused && !busy && !live?.readOnly;
   useLayoutEffect(() => { if (!available) setPrompt(undefined); }, [available]);
   const approval = approvalLabel(draft, live?.noDelivery);
@@ -293,8 +314,12 @@ function DraftReview({ item, simulation, onDecision, live, choice, check, editin
     if (!available) return;
     const approving = decision === 'approved';
     if (approving && unsendable) return;
-    const problem = approving && validateDraft(draft);
-    if (problem) return showAlert(t('Check your draft'), problem);
+    if (approving && draftProblem(draft)) {
+      setTried(true);
+      // The subject and the recipients are at the top.
+      scroll.current?.scrollTo({ y: 0 });
+      return;
+    }
     if (live && protection) {
       const always = approving && allowing ? offer : undefined;
       if ((protection.confirm || always) && !confirmed && selection !== (approving ? 'APPROVE' : 'REJECT')) {
@@ -327,7 +352,6 @@ function DraftReview({ item, simulation, onDecision, live, choice, check, editin
       {error && <ErrorText message={error} />}
       {check === 'gone' && <ErrorText message={t('This draft is no longer in the mailbox, so it can’t be sent. You can still reject this request.')} />}
       {check === 'blocked' && <ErrorText message={t('This draft’s sender or conversation changed in the mailbox, so it can’t be sent from here. Reject this request and ask your assistant to prepare the email again.')} />}
-      {live?.stale && <ErrorText message={t('Connection interrupted. Checking the latest draft…')} />}
       {(!live || live.noDelivery) && <DeliveryNote simulation={!live} />}
     </ReviewControls>
   );
@@ -335,15 +359,16 @@ function DraftReview({ item, simulation, onDecision, live, choice, check, editin
     && <AllowOption offer={offer} mailbox={draft.mailbox} on={allowing} setOn={allow} disabled={!available} />;
   return (
     <View style={[s.grow, { backgroundColor: air.page, paddingLeft: inset.left, paddingRight: inset.right }]}>
-      <ScrollView contentOffset={offset} contentInsetAdjustmentBehavior="never" contentContainerStyle={s.page}>
+      <Waiting shown={live?.stale} />
+      <ScrollView ref={scroll} contentOffset={offset} contentInsetAdjustmentBehavior="never" contentContainerStyle={s.page}>
         <DraftHeading assistant={item.assistant} time={edited ? t('Edited') : live?.justSaved ? t('Draft saved.') : item.time} title={draft.title}
-          busy={busy} edit={!unsendable && (!live || live.editable) ? () => { feedback(); setEditing(true); } : undefined} />
+          problem={problem?.field === 'title' ? problem.reason : undefined} busy={busy} edit={(!unsendable || problem) && (!live || live.editable) ? () => { feedback(); setEditing(true); } : undefined} />
         {live?.changed && <Text accessibilityRole="alert" testID="draft-changed" style={[s.caption, { color: air.body, marginHorizontal: space[4] }]}>
           {t('This draft changed. You’re looking at the latest version.')}
         </Text>}
         <SenderWarning reason={live?.senderWarning} />
         {live?.original && <OriginalMessage load={live.original} />}
-        <DraftCard draft={draft} open={name => showFile(name, local, setFile)} />
+        <DraftCard draft={draft} problem={problem} open={name => showFile(name, local, setFile)} />
         {!inline && always}
         {!live && 'kind' in item && <Conversation item={item} />}
         {inline && controls}
@@ -354,7 +379,8 @@ function DraftReview({ item, simulation, onDecision, live, choice, check, editin
       {available && prompt && <DecisionPrompt destructive={prompt === 'rejected'}
         title={prompt === 'approved' ? approval + '?' : t('Reject this draft?')}
         action={prompt === 'approved' ? allowing ? t('Approve & always allow') : approval : t('Reject')}
-        details={prompt === 'rejected' ? draft.title : t('From') + ' ' + draft.mailbox + '\n\n' + sendSummary(draft) + (allowing && offer ? '\n\n' + allowSummary(offer, draft.mailbox) : '')}
+        details={prompt === 'approved' && allowing && offer ? allowSummary(offer, draft.mailbox) : undefined}
+        email={prompt === 'rejected' ? { subject: draft.title, detail: t('To') + ' ' + draft.recipient, icon: 'bin' } : sendCard(draft)}
         cancel={() => setPrompt(undefined)}
         confirm={() => { setPrompt(undefined); decide(prompt, true); }} />}
       {editing && <EditDraft draft={reopened?.draft ?? draft} local={local} simulation={simulation}

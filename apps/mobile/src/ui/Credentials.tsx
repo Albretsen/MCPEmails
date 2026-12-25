@@ -11,8 +11,7 @@ import {
 } from 'react-native';
 import type { useAuth } from '../auth/useAuth';
 import { useIsFocused } from '@react-navigation/native';
-import { AuthNotice } from './AuthNotice';
-import { Action, Heading, Page, rounded, useAir } from './Air';
+import { Action, ErrorOutline, ErrorText, Heading, Page, rounded, useAir } from './Air';
 
 type Props = {
   auth: ReturnType<typeof useAuth>;
@@ -48,7 +47,7 @@ function CredentialsForm({
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [revealed, setRevealed] = useState(false);
-  const [invalid, setInvalid] = useState('');
+  const [invalid, setInvalid] = useState<{ message: string; field?: 'email' | 'password' }>();
   const [focus, setFocus] = useState('');
   const passwordRef = useRef<ComponentRef<typeof TextInput>>(null);
 
@@ -70,7 +69,7 @@ function CredentialsForm({
   }, [focused, recovery]);
 
   function clearError() {
-    if (invalid) setInvalid('');
+    if (invalid) setInvalid(undefined);
     if (auth.error) auth.clearError();
   }
 
@@ -84,14 +83,14 @@ function CredentialsForm({
     const opened = await (task === 'recovery' ? openPasswordRecovery(auth) : openSignupPage(auth));
     setOpening(null);
     if (opened && task === 'recovery') setRecovery('browser');
-    if (!opened) setInvalid(t("Couldn’t open your browser. Try again."));
+    if (!opened) setInvalid({ message: t("Couldn’t open your browser. Try again.") });
   }
 
   function readPolicy(path: '/terms' | '/privacy') {
     if (busy) return;
     Keyboard.dismiss();
     setRevealed(false);
-    void present(webOrigin + path, 'browser').catch(() => setInvalid(t("Couldn’t open your browser. Try again.")));
+    void present(webOrigin + path, 'browser').catch(() => setInvalid({ message: t("Couldn’t open your browser. Try again.") }));
   }
 
   function submit() {
@@ -104,16 +103,20 @@ function CredentialsForm({
       : !password ? t("Enter your password.")
       : registration && password.length < 8 ? t("Choose a password with at least 8 characters.") : '';
     if (problem) {
-      setInvalid(problem);
+      setInvalid({ message: problem, field: badEmail ? 'email' : 'password' });
+      if (!badEmail) passwordRef.current?.focus();
       return;
     }
     if (registration && staging && !auth.methods?.nativeSignup) {
-      setInvalid(t("Registration options changed. Go back and try again."));
+      setInvalid({ message: t("Registration options changed. Go back and try again.") });
       return;
     }
     if (registration) auth.signUp(address, password);
     else auth.signIn(address, password, signupStartedAt);
   }
+
+  const general = focused && !busy ? !invalid ? auth.error : !invalid.field ? invalid.message : null : null;
+  const wrong = (name: 'email' | 'password') => focused && invalid?.field === name ? invalid.message : null;
 
   function frame(name: string) {
     return [styles.field, { borderColor: focus === name ? air.blue : air.line, backgroundColor: air.paper }];
@@ -125,7 +128,7 @@ function CredentialsForm({
         detail={recovery === 'request'
           ? t("Enter your account email in your browser to request a reset link. Open the email link in that same browser on this phone.")
           : t("If you requested a link, open it in the browser you used to request it. After choosing a new password, sign in here.")} />
-      {focused && !busy && <AuthNotice message={invalid || auth.error} dismiss={clearError} />}
+      <ErrorText id="auth-notice" message={general} />
       <Action testID="request-password-reset"
         label={opening ? t("Opening…") : recovery === 'request' ? t("Request link in browser") : t("Request another link")}
         secondary={recovery === 'browser'} busy={!!opening} disabled={busy} onPress={() => openBrowser('recovery')} />
@@ -169,7 +172,9 @@ function CredentialsForm({
             onFocus={() => setFocus('email')}
             onBlur={() => setFocus(current => current === 'email' ? '' : current)}
           />
+          {wrong('email') && <ErrorOutline />}
         </View>
+        <ErrorText field id="auth-notice" message={wrong('email')} />
       </View>
       <View style={styles.group}>
         <Text style={[styles.label, { color: focus === 'password' ? air.blue : air.ink }]}>{t("Password")}</Text>
@@ -207,9 +212,11 @@ function CredentialsForm({
               size={21} tintColor={air.body}
             />
           </Touch>
+          {wrong('password') && <ErrorOutline />}
         </View>
+        <ErrorText field id="auth-notice" message={wrong('password')} />
       </View>
-      {focused && !busy && <AuthNotice message={invalid || auth.error} dismiss={clearError} />}
+      <ErrorText id="auth-notice" message={general} />
       <Action
         label={registration ? (submitting ? t("Creating account…") : t("Create account")) : (submitting ? t("Signing in…") : t("Sign in"))}
         onPress={submit}

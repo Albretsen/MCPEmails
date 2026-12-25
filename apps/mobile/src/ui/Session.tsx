@@ -3,8 +3,8 @@ import { useContext, useEffect, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import Animated, { FadeIn, FadeOut, useAnimatedStyle } from 'react-native-reanimated';
 import type { useAuth } from '../auth/useAuth';
-import { AuthNotice } from './AuthNotice';
-import { Action, Page, useAir } from './Air';
+import { Action, ErrorText, Page, useAir } from './Air';
+import { LoadProblem } from './LoadProblem';
 import { DepartingSky } from './CloudSky';
 import { useScreenWind } from './Breeze';
 import { useReducedMotion } from './Motion';
@@ -57,11 +57,12 @@ export function Session({ auth }: { auth: Auth }) {
   const offline = auth.status === 'offline';
   return <Page testLogin={auth.automatic} environment={auth.environment} welcome>
     <Animated.View entering={reduced ? undefined : FadeIn.duration(220)} style={s.actions}>
-      <Text accessibilityRole="header" style={[s.title, { color: air.ink }]}>{offline ? t("Couldn’t open your account") : t("Welcome back")}</Text>
-      <AuthNotice message={auth.error} dismiss={offline ? undefined : auth.clearError} />
-      <Action testID={offline ? 'retry' : 'unlock'}
-        label={offline ? t("Try again") : auth.biometric ? t("Unlock with {method}", { method: auth.biometric }) : t("Unlock")}
-        onPress={offline ? auth.retry : auth.unlock} disabled={unlocking} />
+      {offline ? <LoadProblem id="retry" title={t("Couldn’t open your account")} detail={auth.error ?? undefined} retry={auth.retry} /> : <>
+        <Text accessibilityRole="header" style={[s.title, { color: air.ink }]}>{t("Welcome back")}</Text>
+        <ErrorText id="auth-notice" message={auth.error} />
+        <Action testID="unlock" label={auth.biometric ? t("Unlock with {method}", { method: auth.biometric }) : t("Unlock")}
+          onPress={auth.unlock} disabled={unlocking} />
+      </>}
       <Action label={t("Sign out")} testID="sign-out" secondary disabled={unlocking} onPress={auth.signOut} />
     </Animated.View>
   </Page>;

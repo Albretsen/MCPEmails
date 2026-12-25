@@ -6,6 +6,7 @@ import { AppState } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import type { useAuth } from '../auth/useAuth';
 import { openSetupPage } from '../onboarding/services';
+import { ErrorText } from '../ui/Air';
 import { Mark, Row, Section } from './Rows';
 
 const tasks = [
@@ -74,7 +75,8 @@ export function WebSettings({ auth, workspaceId, refresh }: {
           onPress={() => void launch(task)} />;
       })}
     </Section>
-    {last && <Section label={last.task[1]} note={last.failed ? t('Couldn’t open this page. Check your connection and retry.') : undefined}>
+    <ErrorText message={last?.failed ? t('Couldn’t open this page. Check your connection and retry.') : null} />
+    {last && <Section label={last.task[1]}>
       <Row id="web-retry" title={last.external ? t('Open again') : t('Open in external browser')}
         detail={last.task[0] === 'privacy' ? undefined : t('Use the same account and workspace as on this device.')}
         onPress={() => void launch(last.task, true)} />

@@ -11,6 +11,8 @@ import { Mark, Page, Row, Section } from '../settings/Rows';
 import type { ActivityEntry, AppData } from '../settings/contract';
 import { Touch } from '../ui/Touch';
 import { rounded } from '../ui/Air';
+import { Centered, LoadProblem } from '../ui/LoadProblem';
+import { Waiting } from '../ui/Waiting';
 import { Management, type DetailProps } from './Management';
 import { dayName, filterColumns, filters, personOf, sentOnApproval, stamp, reasonOf, subjectOf, timeline, unconfirmed, type Filter } from './timeline';
 
@@ -45,12 +47,7 @@ function State({ entry }: { entry: ActivityEntry }) {
 }
 
 function Empty({ title, detail }: { title: string; detail: string }) {
-  const air = useAttention();
-  return <View style={s.empty}>
-    <Mark name={{ ios: 'clock.arrow.circlepath', android: 'history' }} />
-    <Text style={[s.subject, { color: air.ink }]}>{title}</Text>
-    <Text style={[s.note, { color: air.muted, textAlign: 'center' }]}>{detail}</Text>
-  </View>;
+  return <Centered icon={{ ios: 'clock.arrow.circlepath', android: 'history' }} title={title} detail={detail} />;
 }
 
 const empty = {
@@ -71,8 +68,7 @@ export function ActivityList({ data, refreshing, refresh, open, stale, practice,
   const [filter, setFilter] = useKept<Filter>('activity-filter', 'All');
   const pull = usePullRefresh(refresh, refreshing);
   const groups = useMemo(() => timeline(data.activity ?? [], filter), [data.activity, filter]);
-  const [title, detail] = !data.activity || stale
-    ? [t('Activity unavailable'), t('Pull down to check again.')] : empty[filter];
+  const [title, detail] = empty[filter];
   const showPractice = practice && (filter === 'All' || filter === 'Decisions');
   const side = header ? 20 : Math.max(20, inset.left, inset.right);
   const columns = filterColumns(filters.map(label => t(label)), Math.min(width - 2 * side, 600) - 8, fontScale);
@@ -85,7 +81,8 @@ export function ActivityList({ data, refreshing, refresh, open, stale, practice,
     keyExtractor={entry => [entry.kind, entry.id, entry.createdAt].join('/')}
     refreshControl={<RefreshControl {...pull} tintColor={air.blue} progressViewOffset={header ? inset.top : 0} />}
     ListHeaderComponent={<>
-      {header && <View style={{ marginBottom: 24 }}>{header}</View>}
+      {header && <View style={{ marginBottom: 24, gap: 8 }}>{header}<Waiting start shown={stale && !!data.activity} /></View>}
+      {!header && <Waiting shown={stale && !!data.activity} />}
       {showPractice && <View style={{ marginBottom: 18 }}>
         <Section label={t('Practice only')} note={t('This example won’t appear in your account history.')}>
           <Row id="practice-receipt" title={t('Practice request rejected')} detail={t('No email was sent.')}
@@ -104,11 +101,8 @@ export function ActivityList({ data, refreshing, refresh, open, stale, practice,
           </Touch>;
         })}
       </View>
-      {stale && <Text accessibilityLiveRegion="polite" style={[s.note, { color: air.amber, marginTop: 14 }]}>
-        {t('Reconnecting… Activity may be out of date.')}
-      </Text>}
     </>}
-    ListEmptyComponent={<Empty title={showPractice && !stale && data.activity
+    ListEmptyComponent={!data.activity ? <LoadProblem id="activity-retry" title={t('Couldn’t load your activity')} busy={refreshing} retry={refresh} /> : <Empty title={showPractice
       ? t('No account activity yet') : title} detail={detail} />}
     renderSectionHeader={({ section }) => <Text accessibilityRole="header" style={[s.day, { color: air.body }]}>{dayName(section.day)}</Text>}
     renderItem={({ item, index, section }) => {
@@ -136,8 +130,8 @@ export function ActivityDetail(props: DetailProps & { reconnect: () => void }) {
   const { entry, data, back, stale } = props;
   const air = useAttention();
   if (!entry) return <Page>
-    <Empty title={t('Activity unavailable')} detail={t('This item is no longer in your recent activity.')} />
-    <Section><Row title={t('Go back')} onPress={back} /></Section>
+    <Centered alert icon={{ ios: 'clock.arrow.circlepath', android: 'history' }} title={t('Activity unavailable')}
+      detail={t('This item is no longer in your recent activity.')} action={{ label: t('Go back'), id: 'activity-back', press: back }} />
   </Page>;
   const box = data.mailboxes.find(item => item.id === entry.mailboxId);
   const reason = reasonOf(entry);
@@ -145,11 +139,10 @@ export function ActivityDetail(props: DetailProps & { reconnect: () => void }) {
   const addresses = [
     [t('From'), box?.email], [t('To'), entry.recipients.join(', ')], [t('Cc'), entry.cc?.join(', ')], [t('Bcc'), entry.bcc?.join(', ')],
   ];
-  return <Page id="activity-detail">
+  return <Page id="activity-detail" waiting={stale}>
     <View style={s.heading}>
       <State entry={entry} />
       <Text selectable style={[s.title, { color: air.ink }]}>{subjectOf(entry)}</Text>
-      {stale && <Text style={[s.note, { color: air.amber }]}>{t('Reconnecting… Check the latest status before making changes.')}</Text>}
       {!!reason && <Text style={[s.note, { color: unconfirmed(entry) ? air.amber : entry.status === 'failed' ? air.error : air.muted }]}>{reason}</Text>}
     </View>
     <Section>
@@ -188,7 +181,6 @@ const s = StyleSheet.create({
   page: { paddingTop: 14, width: '100%', maxWidth: 600, alignSelf: 'center' },
   filters: { ...rounded, flexDirection: 'row', flexWrap: 'wrap', padding: 3, borderWidth: StyleSheet.hairlineWidth },
   filter: { ...rounded, borderRadius: 15, minHeight: 44, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 5 },
-  empty: { alignItems: 'center', paddingVertical: 60, paddingHorizontal: 24, gap: 10 },
   day: { marginLeft: 4, marginTop: 24, marginBottom: 9, fontSize: 16, fontWeight: '600' },
   row: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 16, paddingVertical: 15 },
   joinTop: { borderTopLeftRadius: 0, borderTopRightRadius: 0 },

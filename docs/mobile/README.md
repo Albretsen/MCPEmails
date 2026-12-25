@@ -37,7 +37,7 @@ Rebuild both development clients before testing. The file preview module, date a
 - Pick several local files, preview each in Edit and Review, remove one and verify the saved attachment list. The sample keeps copies on the device and discards them when leaving review. Actual mail attachment uploads remain separate from this exercise.
 - Paste several email addresses into To, Cc or Bcc. Check suggestion selection and chip removal. Guests use fictional contacts. In a signed-in edit the user may opt in to reading device contacts for that edit. Do not grant access on the owner's behalf.
 - Select **Now** or **Later**. Verify a future time on the native calendar and clock, then check local time and zone in Review and Recent activity. An elapsed time should prevent confirmation.
-- Tap a decision toast to dismiss it. Also let one disappear automatically and check Reduce Motion. A dismissal must never clear a newer receipt.
+- Results drop in from the top. Swipe one away, let a success disappear by itself, and open the email from a failure. Check Reduce Motion. A dismissal must never clear a newer receipt.
 
 ## Checkpoint 3 · Real-time Attention
 

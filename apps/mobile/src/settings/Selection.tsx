@@ -9,6 +9,7 @@ import { formatSchedule } from '../approval/scheduleUtils';
 import { useVerification } from '../approval/useVerification';
 import { feedback, useAttention } from '../attention/theme';
 import { t } from '../i18n/index';
+import { ErrorText } from '../ui/Air';
 import { Touch } from '../ui/Touch';
 import { reviewDraft } from './approval';
 import { approvable, batchChange, eligible, leftOut, leftOutText, remaining, selectionKey, summary as resultSummary, type DecideAll, type Decision } from './batch';
@@ -100,7 +101,7 @@ export function SelectionBar({ data, selection, decide, verifyDecisions, blocked
   const failure = error || (problem && problem.subject + ' · ' + validateDraft(reviewDraft(problem.draft!, mailbox(problem))));
   const left = notice?.left && notice.message;
   const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
-  useEffect(() => { if (failure || left) scroll.current?.scrollTo({ y: 0 }); }, [failure, left]);
+  useEffect(() => { if (left) scroll.current?.scrollTo({ y: 0 }); }, [left]);
   const deny = action === 'reject';
   const label = deny ? t('Deny') : t('Approve');
   const summary = t('{count} selected', { count });
@@ -128,7 +129,7 @@ export function SelectionBar({ data, selection, decide, verifyDecisions, blocked
   const disabled = blocked || count === 0 || busy;
   const button = (title: string, id: string, danger: boolean, onPress: () => void, muted = false) =>
     <Touch testID={id} accessibilityRole="button" accessibilityState={{ busy }} disabled={disabled || muted} onPress={() => { feedback(); onPress(); }}
-      style={[s.button, { flexGrow: id === 'batch-confirm' ? 0 : 1, backgroundColor: danger ? id === 'batch-confirm' ? '#b12138' : air.errorWash : '#2346df',
+      style={[s.button, { flexGrow: id === 'batch-confirm' ? 0 : 1, backgroundColor: danger ? id === 'batch-confirm' ? '#ba2438' : air.errorWash : '#2141dc',
         opacity: disabled || muted ? .5 : 1 }]}>
       <Text numberOfLines={1} adjustsFontSizeToFit style={[s.buttonText, { color: danger && id !== 'batch-confirm' ? air.error : '#fff' }]}>{title}</Text>
     </Touch>;
@@ -174,7 +175,6 @@ export function SelectionBar({ data, selection, decide, verifyDecisions, blocked
             {held > 0 && <Text testID="batch-left-out" style={[s.detail, { color: air.amber, marginTop: 8 }]}>
               {t('{count} left out. Open to check the sender.', { count: held })}
             </Text>}
-            {failure && <Text accessibilityRole="alert" style={[s.detail, { color: air.error, marginTop: 8 }]}>{failure}</Text>}
             <View style={{ marginTop: 12 }}>
               {chosen.map((item, i) => {
                 const draft = item.draft!;
@@ -199,6 +199,7 @@ export function SelectionBar({ data, selection, decide, verifyDecisions, blocked
               })}
             </View>
           </ScrollView>
+          {!!failure && <View style={{ marginBottom: 12 }}><ErrorText message={failure} /></View>}
           {!count ? <Touch testID="batch-done" accessibilityRole="button" onPress={() => setAction(undefined)}
             style={[s.button, { backgroundColor: air.page }]}>
             <Text style={[s.buttonText, { color: air.blue }]}>{t('Close')}</Text>
@@ -217,8 +218,8 @@ const s = StyleSheet.create({
   linkText: { fontSize: 16, fontWeight: '600', flexShrink: 1 },
   button: { justifyContent: 'center', borderRadius: 28, minHeight: 52, padding: 12 },
   buttonText: { textAlign: 'center', fontSize: 17, fontWeight: '600' },
-  shade: { flex: 1, justifyContent: 'flex-end', alignItems: 'center', backgroundColor: 'rgba(7,20,43,.38)' },
-  sheet: { width: '100%', maxWidth: 600, maxHeight: '100%', borderTopLeftRadius: 32, borderTopRightRadius: 32, paddingTop: 18 },
+  shade: { flex: 1, justifyContent: 'flex-end', alignItems: 'center', backgroundColor: 'rgba(0, 12, 32, 0.45)' },
+  sheet: { width: '100%', maxWidth: 600, maxHeight: '100%', borderCurve: 'continuous', borderTopLeftRadius: 30, borderTopRightRadius: 30, paddingTop: 18 },
   heading: { flexShrink: 1, fontSize: 23, fontWeight: '700', letterSpacing: -.65 },
   circle: { width: 32, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center' },
   close: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },

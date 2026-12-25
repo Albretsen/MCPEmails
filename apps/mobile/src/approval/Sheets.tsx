@@ -2,7 +2,8 @@ import { Field } from '../ui/Field';
 import { t } from '../i18n/index.ts';
 import { SheetBanner } from '../notifications/BannerLayer';
 import type { EditAttachment } from './attachmentProtocol';
-import { ErrorText } from '../ui/Air';
+import { ErrorOutline, ErrorText } from '../ui/Air';
+import { Waiting } from '../ui/Waiting';
 import { Touch, space } from '../ui/Touch';
 import { SymbolView } from '../ui/Symbol';
 import { type ReactNode, type Ref, useEffect, useLayoutEffect, useRef, useState } from 'react';
@@ -14,7 +15,7 @@ import { Modal } from '../ui/Modal';
 import { useReducedMotion } from '../ui/Motion';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { feedback, panel, useAttention } from '../attention/theme';
-import { senders, validateDraft, type Draft } from './fixture';
+import { draftProblem, senders, type Draft, type DraftProblem } from './fixture';
 import { addresses, finished, normalizeRecipients } from './addressUtils';
 import { Recipients } from './Recipients';
 import { Schedule } from './Schedule';
@@ -23,12 +24,12 @@ import type { LocalFiles } from './localFiles';
 import type { Problem } from '../settings/approval';
 import type { HeldEdit } from '../settings/contract';
 
-type SheetProps = { title: string; children: ReactNode; close: () => void; save?: () => void; status?: string; scroll?: Ref<ScrollViewInstance> };
+type SheetProps = { title: string; children: ReactNode; close: () => void; save?: () => void; status?: string; scroll?: Ref<ScrollViewInstance>; waiting?: boolean };
 
 // At the largest text sizes a word gets smaller rather than broken in two.
 const fit = { numberOfLines: 1, adjustsFontSizeToFit: true, minimumFontScale: .4 };
 
-function Sheet({ title, children, close, save, status, scroll }: SheetProps) {
+function Sheet({ title, children, close, save, status, scroll, waiting }: SheetProps) {
   const air = useAttention();
   return (
     <Modal visible animationType="slide" presentationStyle="pageSheet" onRequestClose={close}>
@@ -44,10 +45,11 @@ function Sheet({ title, children, close, save, status, scroll }: SheetProps) {
               )}
               <Text accessibilityRole="header" style={[s.title, { color: air.ink }]}>{status ?? title}</Text>
               <Touch accessibilityRole="button" testID={save ? 'save-draft' : 'close-attachment'}
-                disabled={!!status} onPress={save ?? close} style={s.action}>
-                <Text {...fit} style={[s.control, { color: air.blue, fontWeight: '600' }, !!status && { opacity: .45 }]}>{save ? t('Save') : t('Done')}</Text>
+                disabled={!!status || waiting} onPress={save ?? close} style={s.action}>
+                <Text {...fit} style={[s.control, { color: air.blue, fontWeight: '600' }, (!!status || waiting) && { opacity: .45 }]}>{save ? t('Save') : t('Done')}</Text>
               </Touch>
             </View>
+            {waiting && <View style={{ paddingTop: 8 }}><Waiting shown /></View>}
             <ScrollView ref={scroll} pointerEvents={status === t('Saving…') ? 'none' : 'auto'} contentContainerStyle={s.scroll} automaticallyAdjustKeyboardInsets
               keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag">
               {children}
@@ -108,6 +110,15 @@ export function EditDraft({ draft, local, simulation, cancel, save, live }: Edit
   const [file, setFile] = useState<string>();
 
   const [encoding, setEncoding] = useState(false);
+  // What kept the last try from being saved, shown where it is until something changes.
+  const [wrong, setWrong] = useState<Omit<DraftProblem, 'field'> & { field: NonNullable<DraftProblem['field']> | 'files' }>();
+  useEffect(() => setWrong(undefined), [next]);
+  const reason = (field: string) => wrong?.field === field ? wrong.reason : undefined;
+  function mark(field: NonNullable<typeof wrong>['field'], reason: string, address?: string) {
+    setWrong({ field, reason, address });
+    if (field === 'files' || field === 'scheduled') scroll.current?.scrollToEnd({ animated: !reduced });
+    else scroll.current?.scrollTo({ y: 0, animated: !reduced });
+  }
 
   function dismiss() {
     if (live?.saving || encoding) return;
@@ -128,25 +139,26 @@ export function EditDraft({ draft, local, simulation, cancel, save, live }: Edit
       cc: normalizeRecipients(next.cc),
       bcc: normalizeRecipients(next.bcc),
     };
-    const message = validateDraft(normalized, live?.unfinished);
-    if (message) return showAlert(t('Check your draft'), message);
+    const problem = draftProblem(normalized, live?.unfinished);
+    if (problem) return mark(problem.field ?? 'recipient', problem.reason, problem.address);
     if (live) {
       if (normalized.title.length > 1000 || normalized.summary.length > 20000) {
-        return showAlert(t('Shorten your draft'), t('Use up to 1,000 characters for the subject and 20,000 for the message.'));
+        return mark(normalized.title.length > 1000 ? 'title' : 'summary', t('Use up to 1,000 characters for the subject and 20,000 for the message.'));
       }
       const recipients = [normalized.recipient, normalized.cc, normalized.bcc].flatMap(addresses);
-      if (recipients.length > 50) return showAlert(t('Check recipients'), t('Use up to 50 addresses in total.'));
+      if (recipients.length > 50) return mark('recipient', t('Use up to 50 addresses in total.'));
       const domain = live.recipientDomain;
       const outside = domain && recipients.find(address => !address.endsWith('@' + domain));
       if (outside) {
-        return showAlert(t('Check recipients'), outside + '\n\n' + t('Use only @{domain} addresses in this workspace.', { domain }));
+        const field = (['recipient', 'cc', 'bcc'] as const).find(key => addresses(normalized[key]).includes(outside));
+        return mark(field!, t('Use only @{domain} addresses in this workspace.', { domain }), outside);
       }
       let attachments;
       if (local.remote) {
         setEncoding(true);
         try { attachments = await local.prepare(next.attachments); }
         catch {
-          return showAlert(t('Check attachments'), t('Use up to 10 non-empty files with unique names, 5 MB total.'));
+          return mark('files', t('Use up to 10 non-empty files with unique names, 5 MB total.'));
         } finally { setEncoding(false); }
       }
       const problem = await live.save(normalized, attachments);
@@ -156,12 +168,13 @@ export function EditDraft({ draft, local, simulation, cancel, save, live }: Edit
     AccessibilityInfo.announceForAccessibility(live?.saved ?? t('Draft updated. Review your changes before approving.'));
   }
   return (
-    <Sheet status={live?.saving || encoding ? t('Saving…') : live?.stale ? t('Reconnecting…') : undefined} title={t('Edit draft')} close={dismiss} save={commit} scroll={scroll}>
+    <Sheet waiting={live?.stale} status={live?.saving || encoding ? t('Saving…') : undefined} title={t('Edit draft')} close={dismiss} save={commit} scroll={scroll}>
       {live ? <Text style={[s.label, { color: air.body }]}>{t('From')} {draft.mailbox}</Text> :
       <Options title={t('From')} choices={senders} selected={[next.mailbox]} prefix="sender"
         choose={mailbox => setNext({ ...next, mailbox })} />}
       {live?.recipientDomain && <Text style={[s.label, { color: air.muted }]}>{t('Use @{domain} addresses', { domain: live.recipientDomain })}</Text>}
-      <Recipients fixedTo={fixed('to')} domain={live?.recipientDomain} draft={next} onChange={setNext} simulation={simulation} />
+      <Recipients fixedTo={fixed('to')} domain={live?.recipientDomain} draft={next} onChange={setNext} simulation={simulation}
+        problem={wrong && wrong.field !== 'files' ? { ...wrong, field: wrong.field } : null} />
       <View style={[panel, { backgroundColor: air.paper }]}>
         {(['title', 'summary'] as const).map(key => {
           const label = key === 'title' ? t('Subject') : t('Message');
@@ -178,6 +191,8 @@ export function EditDraft({ draft, local, simulation, cancel, save, live }: Edit
                 autoCapitalize="sentences" autoComplete="off"
                 // One line would open scrolled to the end of a long subject.
                 multiline scrollEnabled={false} {...key === 'title' && { submitBehavior: 'blurAndSubmit', returnKeyType: 'done' }} />
+              {reason(key) && <View style={{ paddingBottom: 12 }}><ErrorText field message={reason(key)} /></View>}
+              {reason(key) && <ErrorOutline />}
             </View>
           );
         })}
@@ -193,6 +208,7 @@ export function EditDraft({ draft, local, simulation, cancel, save, live }: Edit
         <Kept label={t('Attachments')} text={held.files.join('\n')} />
       </View> : (!live || local.remote) && <Files local={local} names={next.attachments} show={setFile}
         setNames={attachments => setNext(current => ({ ...current, attachments }))} />}
+      <ErrorText field message={reason('files')} />
       {/* Last in the sheet, so its end is where the date and time are. */}
       {!fixed('schedule') && <Schedule value={next.scheduled} reveal={() => scroll.current?.scrollToEnd({ animated: !reduced })}
         onChange={scheduled => setNext(current => ({ ...current, scheduled }))} />}

@@ -7,7 +7,9 @@ import Animated, { Easing, FadeOut, ReduceMotion } from 'react-native-reanimated
 import { useReducedMotion } from '../ui/Motion';
 import { attentionSubject, emptyFeed, type inboxAccess } from './feedState';
 import { usePullRefresh } from './usePullRefresh';
+import { LoadProblem } from '../ui/LoadProblem';
 import { SymbolView } from '../ui/Symbol';
+import { Waiting } from '../ui/Waiting';
 import { useEffect, useLayoutEffect, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { SkyScrollView } from '../attention/SkyScrollView';
@@ -77,10 +79,12 @@ export function Feed({ data, settings, selecting, open, refresh, refreshing, sta
   return (
     <>
     <SkyScrollView testID="home" page refresh={{ ...pull, failed: stale }}>
-        <TabHeader data={data} title={t('Attention')} settings={settings} />
-        {stale ? <Section label={t('Updates paused')}>
-          <Row title={t('Try again')} tone="blue" detail={t('Couldn’t check for new requests.')} onPress={refresh} />
-        </Section> : <>
+        <View style={{ gap: 8 }}>
+          <TabHeader data={data} title={t('Attention')} settings={settings} />
+          <Waiting start shown={stale && !!data.attention.length} />
+        </View>
+        {stale && !data.attention.length ? <LoadProblem id="retry-attention" title={t('Couldn’t check for new requests.')}
+          busy={refreshing} retry={refresh} /> : <>
           {blocks.map(([label, items], group) => items.length ? <Section label={label} key={label} action={!group && selection.control}>
             {items.map((item, index) => {
               const mailbox = data.mailboxes.find(box => box.id === item.mailboxId);
@@ -89,7 +93,7 @@ export function Feed({ data, settings, selecting, open, refresh, refreshing, sta
               const checked = selection.selected.includes(item);
               const toggle = () => selection.toggle(item);
               return <Row key={item.id} icon={choosing
-                ? <View style={{ width: 36, alignItems: 'center' }}>
+                ? <View style={{ width: 28, alignItems: 'center' }}>
                   <SymbolView name={checked ? { ios: 'checkmark.circle.fill', android: 'check_circle' }
                     : { ios: 'circle', android: 'radio_button_unchecked' }} size={27} tintColor={checked ? air.blue : air.muted} />
                 </View> : <ItemIcon {...item} />} title={attentionSubject(item)}

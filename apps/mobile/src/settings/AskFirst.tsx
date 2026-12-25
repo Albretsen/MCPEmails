@@ -17,10 +17,11 @@ import { useReducedMotion } from '../ui/Motion';
 import { Switch } from '../ui/Switch';
 import { SymbolView } from '../ui/Symbol';
 import { Touch, space } from '../ui/Touch';
+import { Waiting } from '../ui/Waiting';
 import { askCard, asks, canAsk, createAskMemory, createAskWriter, sendable, type AskCardState } from './asking';
 import type { Mailbox, Policy } from './contract';
 import { displayedRule, groupedRules, ruleText, type Store } from './presentation';
-import { Mark, Row, Section } from './Rows';
+import { Mark, Row, RowError, Section } from './Rows';
 
 const memory = createAskMemory({
   digest: scope => digestStringAsync(CryptoDigestAlgorithm.SHA256, scope),
@@ -116,8 +117,7 @@ function AskSwitch({ box, switches, chosen }: { box: Mailbox; switches: Switches
 }
 
 function Failure({ switches, store }: { switches: Switches; store: AskStore }) {
-  return <ErrorText message={store.stale ? t('Connection interrupted. Refresh to check the latest settings.')
-    : switches.failed && t('We couldn’t confirm the change for {mailbox}. The switch shows the latest setting.', { mailbox: switches.failed })} />;
+  return <ErrorText field message={!store.stale && switches.failed && t('We couldn’t confirm the change for {mailbox}. The switch shows the latest setting.', { mailbox: switches.failed }) || null} />;
 }
 
 type Push = Pick<ReturnType<typeof usePushPreference>, 'state'> & { enable: () => unknown; disable: () => unknown };
@@ -134,7 +134,7 @@ function Notify({ push: { state, enable, disable } }: { push: Push }) {
     on: t('On'), off: t('So you don’t have to check'), denied: t('Allow notifications in device settings'),
     busy: t('Updating…'), waiting: t('Waiting for notification setup'),
     unavailable: t('Push unavailable on this build or device'),
-    error: t('Couldn’t connect. Tap to retry.'), retryOff: t('Couldn’t turn off. Tap to retry.'),
+    error: t('Off'), retryOff: t('On'),
   }[state];
   const denied = state === 'denied';
   const change = (on: boolean) => { want(on); void (on ? enable() : disable()); };
@@ -146,6 +146,8 @@ function Notify({ push: { state, enable, disable } }: { push: Push }) {
         disabled={state === 'busy' || state === 'unavailable'}
         value={state === 'busy' ? !!wants : state === 'on' || state === 'waiting' || state === 'retryOff'}
         onValueChange={change} />} />
+    {state === 'error' && <RowError message={t('Couldn’t connect. Tap to retry.')} />}
+    {state === 'retryOff' && <RowError message={t('Couldn’t turn off. Tap to retry.')} />}
   </Animated.View>;
 }
 
@@ -226,6 +228,7 @@ function AskMailboxes({ store, close }: { store: AskStore; close: () => void }) 
         <View style={s.done}><SymbolView name={{ ios: 'checkmark', android: 'check' }} size={19} tintColor="#fff" /></View>
       </Touch>
     </View>
+    <Waiting shown={store.stale} />
     <ScrollView nestedScrollEnabled style={{ flex: 1 }} contentInsetAdjustmentBehavior="never"
       contentContainerStyle={[s.list, { paddingBottom: inset.bottom + space[24],
         paddingHorizontal: Math.max(space[20], inset.left, inset.right) }]}>
@@ -243,7 +246,6 @@ function AskMailboxes({ store, close }: { store: AskStore; close: () => void }) 
         }) : <Row title={t('No mailboxes')} />}
       </Section>
       <Failure switches={switches} store={store} />
-      {store.stale && store.refresh && <Action secondary label={t('Try again')} testID="ask-retry" onPress={store.refresh} />}
       {switches.turnedOn && <Offer store={store} />}
       <Text style={[s.note, { color: air.muted }]}>
         {[fixed.length < boxes.length && t('Changes save right away.'),

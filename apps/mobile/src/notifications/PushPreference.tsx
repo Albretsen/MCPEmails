@@ -1,6 +1,6 @@
 import { t } from '../i18n/index.ts';
 import { ActivityIndicator, Linking } from 'react-native';
-import { Mark, Row, Section } from '../settings/Rows';
+import { Mark, Row, RowError, Section } from '../settings/Rows';
 import { usePushPreference } from './useApprovalPush';
 
 export function PushPreference({ several }: { several?: boolean }) {
@@ -12,8 +12,8 @@ export function PushPreference({ several }: { several?: boolean }) {
     busy: t('Updating…'),
     waiting: t('Waiting for notification setup'),
     unavailable: t('Push unavailable on this build or device'),
-    error: t('Couldn’t connect. Tap to retry.'),
-    retryOff: t('Couldn’t turn off. Tap to retry.'),
+    error: t('Turn on notifications'),
+    retryOff: t('On · Tap to turn off'),
   }[state];
   const press = state === 'denied' ? () => void Linking.openSettings()
     : state === 'busy' || state === 'unavailable' ? undefined
@@ -24,6 +24,8 @@ export function PushPreference({ several }: { several?: boolean }) {
     <Row title={t('Approval requests')} detail={detail} id="approval-push"
       icon={<Mark name={{ ios: 'bell', android: 'notifications' }} />}
       end={state === 'busy' ? <ActivityIndicator /> : undefined} onPress={press} />
+    {state === 'error' && <RowError message={t('Couldn’t connect. Tap to retry.')} />}
+    {state === 'retryOff' && <RowError message={t('Couldn’t turn off. Tap to retry.')} />}
     {state === 'waiting' && <Row title={t('Cancel notification setup')} tone="blue" onPress={disable} />}
   </Section>;
 }

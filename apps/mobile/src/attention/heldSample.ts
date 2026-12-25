@@ -17,6 +17,8 @@ const ago = (minutes: number) => new Date(started - minutes * 60000).toISOString
 const wait = (ms: number) => new Promise<void>(done => setTimeout(done, ms));
 /** How long an email stays as it is in `held-expiring` and `held-changing`. */
 export const holds = 40_000;
+/** In `held-problems` the connection is there this long, then gone for as long, once. */
+export const breaks = 20_000;
 
 const signature = 'Alex Berg\nSample Studio';
 const quote = 'On Monday, Maya Lund wrote:\n> Can you confirm the delivery date?\n> We need the prints before Friday.';
@@ -70,6 +72,11 @@ const items = (): Record<HeldSample, AttentionItem[]> => ({
   ],
   'held-expiring': [request(6, 'Expires while you edit', 'Hi Maya,\n\nStart editing. This request expires after 40 seconds.', { edit: { body: 'Hi Maya,\n\nStart editing. This request expires after 40 seconds.', signature } })],
   'held-changing': [request(7, 'Changes while you edit', 'Hi Maya,\n\nStart editing. This request changes after 40 seconds.', { edit: { body: 'Hi Maya,\n\nStart editing. This request changes after 40 seconds.', signature } })],
+  'held-problems': [
+    // The server lets no malformed address through, but the same one twice.
+    request(1, 'The same address twice', 'Hi Maya,\n\nThe prints arrive on Thursday.', { edit: { body: 'Hi Maya,\n\nThe prints arrive on Thursday.' } }),
+    request(2, 'Approving fails', 'Hi Maya,\n\nThis one can’t be approved.', { edit: { body: 'Hi Maya,\n\nThis one can’t be approved.' } }),
+  ].map((item, index) => index ? item : { ...item, draft: { ...item.draft!, cc: ['sam@example.com', 'maya@example.com'] } }),
   'held-activity': [request(8, 'Re: Frame sizes', 'Hi Maya,\n\nThe frames are 50 by 70 cm.', { edit: { body: 'Hi Maya,\n\nThe frames are 50 by 70 cm.', signature, fixed: ['to', 'subject'] } })],
 });
 
@@ -119,7 +126,9 @@ export function heldRequest(sample: HeldSample, delay = 500, place?: Place & { w
   const listeners = new Set<() => void>();
   const changed = () => listeners.forEach(tell => tell());
   const drafts = sampleRequest(workspaceId, 'drafts', 700, place?.drafts);
-  const timer = sample === 'held' || sample === 'held-activity' ? undefined : setTimeout(() => {
+  const opened = Date.now();
+  const down = () => sample === 'held-problems' && Date.now() - opened > breaks && Date.now() - opened < 2 * breaks;
+  const timer = sample !== 'held-expiring' && sample !== 'held-changing' ? undefined : setTimeout(() => {
     if (sample === 'held-expiring') data.attention = [];
     else data.attention = data.attention.map(item => rewrite(item, 'Hi Maya,\n\nYour assistant rewrote this text.'));
     changed();
@@ -142,6 +151,7 @@ export function heldRequest(sample: HeldSample, delay = 500, place?: Place & { w
   function decide({ id, action, draft, revision }: ApprovalChange) {
     const item = data.attention.find(row => row.id === id);
     if (!item || item.revision !== revision) throw Object.assign(new Error('Sample'), { status: 409 });
+    if (/fails$/.test(item.subject)) throw Object.assign(new Error('Sample'), { status: 503 });
     if (action !== 'edit' || !draft) {
       data.attention = data.attention.filter(row => row !== item);
       if (action === 'approve') deliver(item);
@@ -162,12 +172,18 @@ export function heldRequest(sample: HeldSample, delay = 500, place?: Place & { w
 
   async function request_(path: string, options: Options = {}): Promise<unknown> {
     const { method = 'GET', body, signal, onEvent } = options;
+    if (down()) { await wait(100); throw new TypeError('Network request failed'); }
     if (path === '/events') {
       onEvent?.('ready');
       const tell = () => onEvent?.('changed');
       const alive = setInterval(() => onEvent?.('alive'), 5000);
       listeners.add(tell);
-      await new Promise<void>(done => signal?.addEventListener('abort', () => done(), { once: true }));
+      let broken: ReturnType<typeof setInterval> | undefined;
+      await new Promise<void>(done => {
+        signal?.addEventListener('abort', () => done(), { once: true });
+        if (sample === 'held-problems') broken = setInterval(() => { if (down()) done(); }, 500);
+      });
+      clearInterval(broken);
       clearInterval(alive);
       listeners.delete(tell);
       return;

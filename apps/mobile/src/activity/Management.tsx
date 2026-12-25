@@ -10,6 +10,7 @@ import { useAttention } from '../attention/theme';
 import { Mark, Row, Section } from '../settings/Rows';
 import type { ActivityCommand, ActivityEntry, AppData } from '../settings/contract';
 import { Action, ErrorText } from '../ui/Air';
+import type { AboutEmail } from '../ui/Question';
 import { needsTime, permitted, renewalHolds, scheduleIssue, stillCurrent } from './timeline';
 
 export type DetailProps = {
@@ -60,7 +61,7 @@ export function Management(props: Current) {
   const message = said?.renewal && !renewalHolds(entry, !!props.review, said.failed) ? undefined : said;
   const { verify, busy, error } = useVerification({ id: entry.id + entry.version, revision: 0, simulation: false });
   const [prompt, setPrompt] = useState<{
-    command: ActivityCommand & { action: Operation }; details: string; confirm: () => void;
+    command: ActivityCommand & { action: Operation }; details?: string; email: AboutEmail; confirm: () => void;
   }>();
   const blocked = saving || stale || busy || !data.canWrite;
   const visible = prompt && focused && !blocked && stillCurrent(entry, prompt.command);
@@ -102,8 +103,9 @@ export function Management(props: Current) {
     const [, label, success] = labels[action];
     const context = action === 'reschedule' ? formatSchedule(command.sendAt!)
       : action === 'retry' ? t('This queues another attempt right away.') : '';
-    const detail = [entry.subject || t('No subject'), entry.recipients.join(', '), context,
-      data.noDelivery && t('Staging · No email will be sent')].filter(Boolean).join('\n\n');
+    const details = data.noDelivery ? t('Staging · No email will be sent') : undefined;
+    const email: AboutEmail = { subject: entry.subject || t('No subject'), icon: action === 'cancel' ? 'bin' : 'send',
+      detail: [entry.recipients.length && t('To') + ' ' + entry.recipients.join(', '), context].filter(Boolean).join('\n') };
     const ready = () => {
       const latest = current.current;
       if (!latest || AppState.currentState === 'background' || writing.current) return;
@@ -131,7 +133,7 @@ export function Management(props: Current) {
       return ok;
     }
     setMessage(undefined);
-    setPrompt({ command, details: detail, confirm: () => {
+    setPrompt({ command, details, email, confirm: () => {
       setPrompt(undefined);
       if (!ready()) return;
       if (data.noDelivery) void apply();
@@ -146,11 +148,10 @@ export function Management(props: Current) {
   if (!controls && !(renewing && connected) && !props.review && !editing && !message && !error) return null;
   return <View style={{ gap: 12 }}>
     {visible && prompt && <DecisionPrompt title={labels[prompt.command.action][0]}
-      action={labels[prompt.command.action][1]} details={prompt.details} cancelLabel={t('Go back')}
+      action={labels[prompt.command.action][1]} details={prompt.details} email={prompt.email} cancelLabel={t('Go back')}
       destructive={prompt.command.action === 'cancel'} confirm={prompt.confirm} cancel={() => setPrompt(undefined)} />}
-    {message && <Text accessibilityLiveRegion="polite" style={{ color: message.failed ? air.error : air.green, fontSize: 16 }}>
-      {message.text}
-    </Text>}
+    {message && (message.failed ? <ErrorText message={message.text} /> :
+      <Text accessibilityLiveRegion="polite" style={{ color: air.green, fontSize: 14, lineHeight: 20, textAlign: 'center' }}>{message.text}</Text>)}
     {error && !message && <ErrorText message={error} />}
     {editing ? <>
       {conflict || !(renewing || allowed('reschedule')) ?

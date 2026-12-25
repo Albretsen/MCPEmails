@@ -7,9 +7,9 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { feedback, panel, useAttention } from '../attention/theme';
 import { present } from '../onboarding/browser';
 import { rating } from '../rating/rating';
-import { Mark, Page, Row, Section } from '../settings/Rows';
+import { Mark, Page, Row, RowError, Section } from '../settings/Rows';
 import { installedVersion } from '../settings/version.ts';
-import { Action, ErrorText } from '../ui/Air';
+import { Action, ErrorOutline, ErrorText } from '../ui/Air';
 import { Field } from '../ui/Field';
 import { Touch, space } from '../ui/Touch';
 import { findArticle, helpArticles, helpCenter, type Shortcut } from './articles.ts';
@@ -31,13 +31,14 @@ const inputHeight = 148;
 
 function WebHelp({ note }: { note?: string }) {
   const [failed, setFailed] = useState(false);
-  return <Section note={failed ? t('Couldn’t open your browser. Try again.') : note}>
+  return <Section note={note}>
     <Row id="help-web" title={t('Open the full help center')} detail={t('More guides, in your browser')}
       icon={<Mark name={{ ios: 'arrow.up.right', android: 'open_in_new' }} />}
       onPress={() => {
         setFailed(false);
         void present(helpCenter, 'external').catch(() => setFailed(true));
       }} />
+    {failed && <RowError message={t('Couldn’t open your browser. Try again.')} />}
   </Section>;
 }
 
@@ -144,6 +145,8 @@ export function ContactForm({ owner, email, request, topic, done }: {
     return form.startOver;
   }, [form, topic]);
   const sending = state.status === 'sending';
+  const general = state.error === 'topic' || state.error === 'message' ? undefined : state.error;
+  useEffect(() => { if (state.error === 'topic') scroll.current?.scrollTo({ y: 0 }); }, [state.error]);
   if (state.status === 'sent') return <Page id="help-sent">
     <View style={s.sent} accessible accessibilityLiveRegion="polite">
       <Mark name={{ ios: 'checkmark.circle', android: 'check_circle' }} tone="green" />
@@ -160,7 +163,7 @@ export function ContactForm({ owner, email, request, topic, done }: {
 
   const side = Math.max(space[20], inset.left, inset.right);
   const footer = <View style={[s.footer, { paddingHorizontal: docked ? side : 0, paddingBottom: keyboard || !docked ? space[12] : inset.bottom + space[12] }]}>
-    <ErrorText message={state.error && errors[state.error]} />
+    <ErrorText message={general && errors[general]} />
     <Action testID="help-send" label={sending ? t('Sending…') : t('Send message')} busy={sending}
       onPress={() => { Keyboard.dismiss(); void form.send(request, device).then(() => {
         if (form.snapshot().status === 'sent') rating.support();
@@ -183,6 +186,7 @@ export function ContactForm({ owner, email, request, topic, done }: {
             </Touch>;
           })}
         </View>
+        <ErrorText field message={state.error === 'topic' ? errors.topic : null} />
       </Group>
       <View onLayout={event => setMessageTop(event.nativeEvent.layout.y)}>
         <Group label={t('Message')}>
@@ -193,7 +197,9 @@ export function ContactForm({ owner, email, request, topic, done }: {
               autoCapitalize="sentences" onChangeText={message => form.edit({ message })}
               onFocus={() => setFocused(true)} onBlur={() => setFocused(false)}
               style={[s.input, { color: air.ink, minHeight: Math.min(inputHeight, fit), maxHeight: Math.min(240, fit) }]} />
+            {state.error === 'message' && <ErrorOutline />}
           </View>
+          <ErrorText field message={state.error === 'message' ? errors.message : null} />
         </Group>
       </View>
       <Section note={t('We only add your app version, phone type and system version: {details}. Nothing from your mailbox is included.', {

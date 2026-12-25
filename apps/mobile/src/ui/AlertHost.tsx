@@ -1,11 +1,10 @@
-import { type ComponentRef, createContext, useContext, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
-import { AccessibilityInfo, BackHandler, Keyboard, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { panel, useAttention } from '../attention/theme';
+import { createContext, useContext, useEffect, useLayoutEffect, useState, useSyncExternalStore } from 'react';
+import { BackHandler, StyleSheet, View } from 'react-native';
 import { t } from '../i18n/index.ts';
 import { alerts } from './alert';
 import type { AlertButton, Shown } from './alerts.ts';
 import { useCover } from './covered';
-import { Touch } from './Touch';
+import { Question, type Choice } from './Question';
 
 /** How many sheets lie under this one. */
 export const Depth = createContext(0);
@@ -41,45 +40,25 @@ export function NoAlerts() {
 // A view, not another system modal: iOS refuses to open one while a sheet or a
 // file picker is still closing, and the question would be lost.
 function Dialog({ alert }: { alert: Shown }) {
-  const air = useAttention();
-  const title = useRef<ComponentRef<typeof Text>>(null);
   useCover(true);
   useEffect(() => {
-    Keyboard.dismiss();
-    if (title.current) AccessibilityInfo.sendAccessibilityEvent(title.current, 'focus');
     const back = BackHandler.addEventListener('hardwareBackPress', () => alerts.dismiss());
     return () => back.remove();
   }, []);
   const buttons: AlertButton[] = alert.buttons.length ? alert.buttons : [{}];
   const cancel = buttons.length > 1 ? buttons.find(button => button.style === 'cancel') : undefined;
-  return <View testID="alert" accessibilityViewIsModal onAccessibilityEscape={alerts.dismiss} style={s.shade}>
-    <Pressable accessible={false} importantForAccessibility="no" style={StyleSheet.absoluteFill} onPress={alerts.dismiss} />
-    <View style={[panel, s.card, { backgroundColor: air.paper }]}>
-      <ScrollView bounces={false} contentContainerStyle={s.content}>
-        <Text ref={title} accessibilityRole="header" style={[s.title, { color: air.ink }]}>{alert.title}</Text>
-        {!!alert.message && <Text style={[s.text, { color: air.body }]}>{alert.message}</Text>}
-        {buttons.filter(button => button !== cancel).map((button, index) => <Touch key={index} accessibilityRole="button"
-          testID={index ? 'alert-action-' + index : 'alert-action'} onPress={() => alerts.answer(alert, button)}
-          style={[s.action, { backgroundColor: button.style === 'destructive' ? '#ba2438' : '#2141dc' }]}>
-          <Text style={[s.label, { color: '#fff' }]}>{button.text ?? t('OK')}</Text>
-        </Touch>)}
-        {cancel && <Touch accessibilityRole="button" testID="alert-cancel" onPress={() => alerts.answer(alert, cancel)} style={s.cancel}>
-          <Text style={[s.label, { color: air.blue }]}>{cancel.text}</Text>
-        </Touch>}
-      </ScrollView>
-    </View>
+  return <View style={s.above}>
+    <Question id="alert" title={alert.title} text={alert.message} cancel={alerts.dismiss} choices={[
+      ...buttons.filter(button => button !== cancel).map((button, index): Choice => ({
+        label: button.text ?? t('OK'), id: index ? 'alert-action-' + index : 'alert-action',
+        kind: button.style === 'destructive' ? 'destructive' : 'main', press: () => alerts.answer(alert, button),
+      })),
+      ...(cancel ? [{ label: cancel.text ?? t('Cancel'), id: 'alert-cancel', kind: 'quiet' as const, press: () => alerts.answer(alert, cancel) }] : []),
+    ]} />
   </View>;
 }
 
 const s = StyleSheet.create({
-  shade: { ...StyleSheet.absoluteFill, zIndex: 10, elevation: 10, padding: 24, alignItems: 'center', justifyContent: 'center',
-    backgroundColor: 'rgba(0, 12, 32, 0.45)' },
+  above: { ...StyleSheet.absoluteFill, zIndex: 10, elevation: 10 },
   shield: { ...StyleSheet.absoluteFill, zIndex: 11, elevation: 11 },
-  card: { width: '100%', maxWidth: 380, maxHeight: '90%' },
-  content: { padding: 20, gap: 16 },
-  title: { fontSize: 21, fontWeight: '700' },
-  text: { fontSize: 17 },
-  action: { minHeight: 48, borderRadius: 24, justifyContent: 'center', padding: 12 },
-  cancel: { minHeight: 44, justifyContent: 'center' },
-  label: { textAlign: 'center', fontWeight: '600', fontSize: 17 },
 });

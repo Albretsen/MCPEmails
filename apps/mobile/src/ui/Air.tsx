@@ -4,7 +4,7 @@ import { NavigationContext, NavigationRouteContext } from '@react-navigation/nat
 import { LinearGradient } from 'expo-linear-gradient';
 import { type ReactNode, createContext, useContext, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import {
-  ActivityIndicator, Image, Keyboard, Platform, StyleSheet,
+  AccessibilityInfo, ActivityIndicator, Image, Keyboard, Platform, StyleSheet,
   Text, useColorScheme, useWindowDimensions, View,
 } from 'react-native';
 import Animated, { useAnimatedRef, useScrollOffset } from 'react-native-reanimated';
@@ -145,13 +145,27 @@ export function Heading({ title, detail }: { title: string; detail?: string | nu
   );
 }
 
-export function ErrorText({ message }: { message?: string | null }) {
+/** Why something didn't work, in small red text. Above the button that was tapped, or with `field` right under the field that is wrong. */
+export function ErrorText({ message, said, field, id, color }: { message?: string | null; field?: boolean; id?: string;
+  /** Who else said something about it. A quieter second line. */
+  said?: string;
+  /** Amber, when nothing failed for certain. */
+  color?: string }) {
   const air = useAir();
+  useEffect(() => {
+    if (message && Platform.OS === 'ios') AccessibilityInfo.announceForAccessibilityWithOptions(message, { queue: true });
+  }, [message]);
   return message ? (
-    <Text accessibilityRole="alert" accessibilityLiveRegion="polite" style={{ color: air.error, fontSize: 16 }}>
-      {message}
+    <Text testID={id} accessibilityRole="alert" accessibilityLiveRegion="polite" style={[styles.error, { color: color ?? air.error }, !field && { textAlign: 'center' }]}>
+      {message}{said && <Text style={{ color: air.body, fontWeight: '400' }}>{'\n' + said}</Text>}
     </Text>
   ) : null;
+}
+
+/** Around a field that is wrong. It lies over the edge, so nothing moves. */
+export function ErrorOutline({ radius = rounded.borderRadius }: { radius?: number }) {
+  const air = useAir();
+  return <View pointerEvents="none" style={[StyleSheet.absoluteFill, { borderCurve: 'continuous', borderRadius: radius, borderWidth: 2, borderColor: air.error }]} />;
 }
 
 type ActionProps = {
@@ -201,6 +215,7 @@ const styles = StyleSheet.create({
   intro: { alignItems: 'center', gap: space[8], marginBottom: space[8] },
   title: { fontSize: 34, letterSpacing: -1.35, fontWeight: '700', textAlign: 'center' },
   detail: { fontSize: 17, lineHeight: 24, textAlign: 'center', maxWidth: 340 },
+  error: { fontSize: 14, lineHeight: 20 },
   button: {
     minHeight: 52, borderRadius: 100, overflow: 'hidden', paddingVertical: space[12], paddingHorizontal: space[20],
     flexDirection: 'row', gap: space[8], justifyContent: 'center', alignItems: 'center',

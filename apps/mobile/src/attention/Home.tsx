@@ -5,7 +5,9 @@ import { Touch, space } from '../ui/Touch';
 import type { Summary } from "./account";
 import type { useAuth } from "../auth/useAuth";
 import { openSetupPage } from "../onboarding/services";
-import { Action } from "../ui/Air";
+import { Action, ErrorText } from "../ui/Air";
+import { LoadProblem } from '../ui/LoadProblem';
+import { SettingsButton } from '../ui/Sliders';
 import { formatSchedule } from '../approval/scheduleUtils';
 import { useIsFocused } from '@react-navigation/native';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -147,33 +149,16 @@ function Status({ scenario, retry, openRecent, card }: { scenario: AttentionStat
   const air = useAttention();
   const reduced = useReducedMotion();
   const clear = scenario === 'clear';
-  const loading = scenario === 'loading';
-  const offline = scenario === 'offline';
-  const title = clear ? t('You’re all caught up') : loading ? t('Checking for updates…')
-    : offline ? t('You’re offline') : t('Couldn’t load your items');
+  if (scenario === 'offline' || scenario === 'error') return <LoadProblem id="retry-attention" retry={press(retry)}
+    title={t('Couldn’t load your items')} offline={scenario === 'offline'} />;
   return (
     <Animated.View key={scenario} entering={reduced ? undefined : enter} style={[styles.status, card && { paddingBottom: space[24] }]}>
       {clear ? (
         <CaughtUpSky />
-      ) : loading ? (
-        <ActivityIndicator size="large" color={air.blue} />
-      ) : (
-        <SymbolView name={offline ? { ios: 'wifi.slash', android: 'wifi_off' }
-          : { ios: 'arrow.clockwise.circle', android: 'refresh' }} size={42} tintColor={air.muted} />
-      )}
+      ) : <ActivityIndicator size="large" color={air.blue} />}
       <Text accessibilityRole="header" accessibilityLiveRegion="polite"
-        style={[styles.statusTitle, { color: air.ink }]}>{title}</Text>
-      {clear ? openRecent && <Recent onPress={openRecent} /> : !loading && (
-        <>
-          <Text style={[styles.explain, { color: air.body }]}>
-            {offline ? t('Check your connection and try again.') : t('There was a problem checking for updates.')}
-          </Text>
-          <Touch testID="retry-attention" accessibilityRole="button" onPress={press(retry)}
-            style={[styles.retry, { backgroundColor: air.blue }]}>
-            <Text style={[styles.link, { color: air.paper }]}>{t('Try again')}</Text>
-          </Touch>
-        </>
-      )}
+        style={[styles.statusTitle, { color: air.ink }]}>{clear ? t('You’re all caught up') : t('Checking for updates…')}</Text>
+      {clear && openRecent && <Recent onPress={openRecent} />}
     </Animated.View>
   );
 }
@@ -205,10 +190,7 @@ export function Home({ state, openItem, openRecent, openSettings, openScenarios,
             <Text style={[styles.previewLabel, { color: air.ink }]}>{t('Preview')}</Text>
             <SymbolView name={{ ios: 'chevron.up.chevron.down', android: 'unfold_more' }} size={13} tintColor={air.ink} />
           </Touch>
-          <Touch accessibilityLabel={t('Settings')} accessibilityRole="button" testID="open-settings"
-            style={[styles.settings, toolbar]} onPress={press(openSettings)}>
-            <SymbolView name={{ ios: 'gearshape', android: 'settings' }} size={24} tintColor={air.ink} />
-          </Touch>
+          <SettingsButton onPress={press(openSettings)} />
         </View>
         {populated ? (
           <>
@@ -228,7 +210,6 @@ const styles = StyleSheet.create({
   bar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space[12] },
   preview: { flexDirection: 'row', alignItems: 'center', minHeight: 44, gap: 6, paddingHorizontal: space[16], borderRadius: 22, flexShrink: 1 },
   previewLabel: { flexShrink: 1, fontWeight: '600', fontSize: 15 },
-  settings: { width: 44, height: 44, justifyContent: 'center', alignItems: 'center', borderRadius: 22 },
   title: { fontSize: 36, fontWeight: '700', flexShrink: 1, letterSpacing: -1.15 },
   section: { marginTop: space[24], gap: space[8] },
   sectionTitle: { fontSize: 17, fontWeight: '600', marginHorizontal: space[4], letterSpacing: -.3 },
@@ -247,7 +228,6 @@ const styles = StyleSheet.create({
   status: { flexGrow: 1, justifyContent: 'center', alignItems: 'center', gap: space[12], paddingBottom: 115 },
   statusTitle: { fontSize: 26, fontWeight: '700', textAlign: 'center', letterSpacing: -.75 },
   explain: { fontSize: 17, lineHeight: 24, textAlign: 'center', maxWidth: 300 },
-  retry: { minHeight: space[48], borderRadius: 24, paddingHorizontal: space[24], justifyContent: 'center', marginTop: space[8] },
 });
 
 export function AccountHome({ auth, snapshot, retry, openSettings, openMailbox, resumeSetup, exitPreview }: {
@@ -280,10 +260,7 @@ export function AccountHome({ auth, snapshot, retry, openSettings, openMailbox, 
       <View style={styles.column}>
         <View style={styles.bar}>
           <Text accessibilityRole="header" numberOfLines={1} adjustsFontSizeToFit style={[styles.title, { color: air.ink }]}>{t('Attention')}</Text>
-          <Touch accessibilityLabel={t('Settings')} accessibilityRole="button" testID="open-settings"
-            style={[styles.settings, { backgroundColor: air.paper }]} onPress={press(openSettings)}>
-            <SymbolView name={{ ios: 'gearshape', android: 'settings' }} size={24} tintColor={air.ink} />
-          </Touch>
+          <SettingsButton onPress={press(openSettings)} />
         </View>
         {counts.map(([count, title]) => count > 0 && (
           <View key={title} accessible style={[panel, styles.countRow, { backgroundColor: air.paper }]}>
@@ -317,10 +294,10 @@ export function AccountHome({ auth, snapshot, retry, openSettings, openMailbox, 
           </View>
         )}
         {staging && snapshot !== 'loading' && (!summary || counts.some(([count]) => count > 0)) && <>
+          <ErrorText message={openFailed ? t('Couldn’t open your browser.') : null} />
           <Action testID="account-dashboard" secondary label={t('Review items in browser')} onPress={async () => {
             setOpenFailed(!await openSetupPage(auth, 'attention'));
           }} />
-          {openFailed && <Text accessibilityRole="alert" style={{ color: air.error }}>{t('Couldn’t open your browser.')}</Text>}
         </>}
       </View>
     </SkyScrollView>

@@ -1,13 +1,13 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { sendSummary } from '../src/approval/sendSummary.ts';
+import { sendCard } from '../src/approval/sendSummary.ts';
 import { regionalTag } from '../src/i18n/index.ts';
 
 test('the send confirmation names every recipient, Cc and Bcc included', () => {
-  const draft = { title: 'Plan', recipient: 'a@example.org', cc: '', bcc: '', scheduled: null };
-  assert.equal(sendSummary(draft), 'Plan\n\nTo a@example.org');
-  assert.equal(sendSummary({ ...draft, cc: 'b@example.org, c@example.org', bcc: 'd@example.org' }),
-    'Plan\n\nTo a@example.org\nCc b@example.org, c@example.org\nBcc d@example.org');
+  const draft = { title: 'Plan', mailbox: 'me@example.org', recipient: 'a@example.org', cc: '', bcc: '', scheduled: null };
+  assert.equal(sendCard(draft).detail, 'From me@example.org\nTo a@example.org');
+  assert.equal(sendCard({ ...draft, cc: 'b@example.org, c@example.org', bcc: 'd@example.org' }).detail,
+    'From me@example.org\nTo a@example.org\nCc b@example.org, c@example.org\nBcc d@example.org');
 });
 
 test('dates follow the region of the phone, words follow the app language', () => {
