@@ -8,6 +8,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { useAuth } from '../auth/useAuth';
 import { panel, useAttention } from '../attention/theme';
 import { Action, ErrorText, rounded } from '../ui/Air';
+import { TextButton } from '../ui/TextButton';
 import { Touch } from '../ui/Touch';
 import { SetupMark } from './SetupMark';
 import { useAssistantStatus } from './useAssistantStatus';
@@ -88,9 +89,7 @@ export function AssistantGuide(props: Props) {
     attempted && auth ? t('Check access by asking your assistant the question below.') : guide.intro;
   const shareAll = () => void send(desktopInstructions(assistant), true);
   const link = (label: string, id: string, press: () => void) => (
-    <Touch testID={id} accessibilityRole="button" disabled={busy} style={s.link} onPress={press}>
-      <Text style={[s.linkLabel, { color: air.blue }]}>{label}</Text>
-    </Touch>
+    <TextButton label={label} testID={id} disabled={busy} onPress={press} />
   );
   return (
     <View style={{ flex: 1, backgroundColor: air.page }}>
@@ -190,7 +189,5 @@ const s = StyleSheet.create({
   code: { fontSize: 14, lineHeight: 21, fontFamily: Platform.OS === 'ios' ? 'Menlo' : 'monospace' },
   toggle: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 18, minHeight: 54, gap: 12, borderTopWidth: StyleSheet.hairlineWidth },
   footer: { marginTop: 'auto', gap: 4 },
-  link: { minHeight: 44, alignItems: 'center', justifyContent: 'center' },
-  linkLabel: { fontSize: 16, fontWeight: '600', textAlign: 'center' },
   note: { fontSize: 15, lineHeight: 21, textAlign: 'center' },
 });

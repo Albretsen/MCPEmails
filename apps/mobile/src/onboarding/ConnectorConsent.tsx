@@ -9,7 +9,7 @@ import type { Access } from '../auth/Account';
 import { decisionForeground } from '../approval/foreground';
 import { panel, useAttention } from '../attention/theme';
 import { Action } from '../ui/Air';
-import { Touch } from '../ui/Touch';
+import { TextButton } from '../ui/TextButton';
 import { nonce } from './browser';
 import { prepareConsent, consentCallback, type Vendor } from './consentFlow';
 import { SetupMark } from './SetupMark';
@@ -132,9 +132,7 @@ export function ConsentSheet({ state, vendor, email, workspace, close, confirm, 
           </>}
         </>}
         {state === 'failed' && <Text style={[s.copy, { color: air.body }]}>{t('Start again in the browser where you opened this connection. Use a regular tab on this iPhone.')}</Text>}
-        <Touch testID="consent-close" accessibilityRole="button" style={s.close} onPress={close}>
-          <Text style={[s.value, { color: air.blue }]}>{confirming || state === 'checking' ? t('Cancel') : t('Close')}</Text>
-        </Touch>
+        <TextButton testID="consent-close" label={confirming || state === 'checking' ? t('Cancel') : t('Close')} onPress={close} />
       </View>
     </ScrollView>
     <SheetBanner />
@@ -150,5 +148,4 @@ const s = StyleSheet.create({
   caption: { fontSize: 14, lineHeight: 19 },
   value: { fontSize: 16, fontWeight: '600', lineHeight: 22 },
   copy: { fontSize: 16, lineHeight: 22 },
-  close: { minHeight: 44, alignItems: 'center', justifyContent: 'center' },
 });
