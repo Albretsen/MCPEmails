@@ -94,6 +94,7 @@
     "test:connect-preselect-ui": "node --test --experimental-strip-types --experimental-test-module-mocks --import ./scripts/register-dom-tests.mjs components/dashboard/connect-preselect-ui.test.mjs",
     "test:connect-fix-ui": "node --test --experimental-strip-types --experimental-test-module-mocks --import ./scripts/register-dom-tests.mjs components/dashboard/connect-fix-ui.test.mjs",
     "test:translate-guard-ui": "node --test --experimental-strip-types --experimental-test-module-mocks --import ./scripts/register-dom-tests.mjs components/dashboard/translate-guard-ui.test.mjs",
+    "test:gmail-data-use": "node --test --experimental-strip-types --import ./scripts/register-ts-alias.mjs src/lib/oauth/gmail-data-use.test.ts",
     "test:gmail-data-use-ui": "node --test --experimental-strip-types --experimental-test-module-mocks --import ./scripts/register-dom-tests.mjs components/dashboard/gmail-data-use-ui.test.mjs",
     "test:connect-mode-ui": "node --test --experimental-strip-types --experimental-test-module-mocks --import ./scripts/register-dom-tests.mjs components/dashboard/connect-mode-ui.test.mjs",
     "test:connect-cta": "node --test --experimental-strip-types --experimental-test-module-mocks --import ./scripts/register-dom-tests.mjs components/marketing/connect-provider-cta.test.mjs",

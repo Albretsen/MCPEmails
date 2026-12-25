@@ -1786,8 +1786,9 @@ function ConnectAttempt({
     recordProviderSelected('gmail');
     // A whole-document navigation, not a router push: /auth/gmail is a server
     // route handler that answers with a redirect to Google's consent screen,
-    // not a page this app renders.
-    startOAuth('gmail');
+    // not a page this app renders. The data-use notice is right above the
+    // button, so the route does not show it a second time.
+    startOAuth('gmail', { data_use: 'seen' });
   };
 
   // Gmail is absent on purpose: its primary button now opens the credentials
