@@ -1,5 +1,6 @@
 'use client';
 
+import { safeReturnPath } from '@/lib/auth/safe-path.mjs';
 import { reportConnectorStep } from '@/lib/experiments/chatgpt-client';
 import { takeAssistantLaunch } from '@/lib/mobile/assistant-launch';
 import { chipClientFromUrl } from '@/lib/onboarding/clients.mjs';
@@ -102,10 +103,7 @@ export function SignupApp({ pilot = false, redirectTo = null, connectProvider = 
   // link) so the user lands back where they started after confirming/signing in,
   // instead of always being dropped on /dashboard. Only relative paths are honored.
   function getSafeRedirect() {
-    const redirect = redirectTo;
-    return redirect && redirect.startsWith('/') && !redirect.startsWith('//') && !redirect.startsWith('/\\')
-      ? redirect
-      : null;
+    return safeReturnPath(redirectTo);
   }
 
   function buildCallbackUrl() {

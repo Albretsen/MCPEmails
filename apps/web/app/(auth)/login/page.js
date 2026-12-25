@@ -1,3 +1,4 @@
+import { safeReturnPath } from '@/lib/auth/safe-path.mjs';
 import { connectorSourceFromAuthorize } from '@/lib/acquisition-context.mjs';
 import { redirect } from 'next/navigation';
 import { createClient } from '@/lib/supabase/server';
@@ -16,21 +17,11 @@ export default async function LoginPage({ searchParams }) {
 
   if (user) {
     const params = await searchParams;
-    const redirectTo =
-      typeof params?.redirect === 'string' && params.redirect.startsWith('/')
-        ? params.redirect
-        : '/dashboard';
-    redirect(redirectTo);
+    redirect(safeReturnPath(params?.redirect) ?? '/dashboard');
   }
 
   const params = await searchParams;
-  const redirectParam = typeof params?.redirect === 'string' ? params.redirect : null;
-  const safeRedirect =
-    redirectParam?.startsWith('/') &&
-    !redirectParam.startsWith('//') &&
-    !redirectParam.startsWith('/\\')
-      ? redirectParam
-      : null;
+  const safeRedirect = safeReturnPath(params?.redirect);
 
   // Someone who pressed "Connect IONOS free" and already has an account ends
   // up here. Carry the provider on, shape-checked only (see intent-carry.mjs).

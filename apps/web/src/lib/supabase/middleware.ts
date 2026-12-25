@@ -1,3 +1,4 @@
+import { safeReturnPath } from '@/lib/auth/safe-path.mjs';
 import { createServerClient } from '@supabase/ssr';
 import { NextResponse, type NextRequest } from 'next/server';
 
@@ -94,18 +95,11 @@ export async function updateSession(request: NextRequest): Promise<NextResponse>
   if (user && isAuthPath(request.nextUrl.pathname)) {
     // Already-authenticated user visiting an auth page → honor ?redirect= if
     // present (e.g. /login?redirect=/authorize?...), otherwise send to /dashboard.
-    const redirectParam = request.nextUrl.searchParams.get('redirect');
-    // SECURITY: only accept same-origin relative paths. A protocol-relative
-    // URL like `//evil.com` (or `/\evil.com`) passes a bare startsWith('/')
-    // check and resolves to an external origin → open redirect.
-    const isSafeRedirect =
-      !!redirectParam &&
-      redirectParam.startsWith('/') &&
-      !redirectParam.startsWith('//') &&
-      !redirectParam.startsWith('/\\');
+    // SECURITY: only same-origin paths are followed.
+    const safeRedirect = safeReturnPath(request.nextUrl.searchParams.get('redirect'));
     const destination =
-      isSafeRedirect
-        ? new URL(redirectParam, request.nextUrl.origin).toString()
+      safeRedirect
+        ? new URL(safeRedirect, request.nextUrl.origin).toString()
         : new URL(
             // A signed-in visitor who pressed "Connect IONOS free" on a provider
             // page is bounced from /signup?provider=ionos to here. Keep the

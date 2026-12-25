@@ -1,3 +1,4 @@
+import { safeReturnPath } from '@/lib/auth/safe-path.mjs';
 import { NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
 import { createServiceRoleClient } from '@/lib/supabase/service';
@@ -61,8 +62,8 @@ export async function POST(request: Request) {
   }
 
   const callbackUrl = new URL('/auth/callback', origin);
-  const next = typeof body.next === 'string' ? body.next : null;
-  if (next && next.startsWith('/') && !next.startsWith('//') && !next.startsWith('/\\')) {
+  const next = safeReturnPath(body.next);
+  if (next) {
     callbackUrl.searchParams.set('next', next);
   }
 
