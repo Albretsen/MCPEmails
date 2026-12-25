@@ -3,11 +3,12 @@ import { production } from '../auth/deployment.ts';
 import { SetupSky } from './SetupSky';
 import { SymbolView } from '../ui/Symbol';
 import { useRef, useState } from 'react';
-import { Image, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { useAuth } from '../auth/useAuth';
 import { panel, useAttention } from '../attention/theme';
 import { Action, ErrorText, rounded } from '../ui/Air';
+import { BrandMark } from '../ui/Brand';
 import { TextButton } from '../ui/TextButton';
 import { Touch } from '../ui/Touch';
 import { SetupMark } from './SetupMark';
@@ -98,7 +99,7 @@ export function AssistantGuide(props: Props) {
         <View style={[s.column, { paddingHorizontal: Math.max(22, inset.left, inset.right), paddingBottom: inset.bottom + 14 }]}>
           <View style={s.hero} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
             <View style={[s.tile, { backgroundColor: air.paper }]}>
-              <Image source={air.dark ? require('../ui/mark-dark.png') : require('../ui/mark.png')} style={{ width: 46, height: 46 }} resizeMode="contain" />
+              <BrandMark size={46} />
             </View>
             <SymbolView name={match ? { ios: 'checkmark.circle.fill', android: 'check_circle' } : { ios: 'link', android: 'link' }}
               size={23} tintColor={match ? air.green : air.blue} />

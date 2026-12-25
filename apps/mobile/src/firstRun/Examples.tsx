@@ -9,6 +9,7 @@ import { writePreviewCopy } from '../approval/previewCopy';
 import { previewFile } from '../approval/localFiles';
 import { feedback, panel, useAttention } from '../attention/theme';
 import { Action } from '../ui/Air';
+import { BrandMark } from '../ui/Brand';
 import { Touch, space } from '../ui/Touch';
 import { SetupMark } from '../onboarding/SetupMark';
 import { invoicePdf, scenarios, type Scenario } from './scenarios';
@@ -151,9 +152,8 @@ export function Answer({ scenario, onRegister, onReview }: AnswerProps) {
     </View>
     <View style={[panel, styles.phone, { backgroundColor: air.paper }]}>
       <View style={styles.context}>
-        <Image accessible={false} style={styles.mark}
-          source={air.dark ? require('../ui/mark-dark.png') : require('../ui/mark.png')} />
-        <Text style={[styles.label, { flex: 1, color: air.ink }]}>{t("MCPEmails on your phone")}</Text>
+        <BrandMark size={24} />
+        <Text style={[styles.label, { flex: 1, marginLeft: space[4], color: air.ink }]}>{t("MCPEmails on your phone")}</Text>
       </View>
       <Text style={[styles.phoneText, { color: air.body }]}>{phoneCopy[scenario.id]}</Text>
       {reply
@@ -180,7 +180,6 @@ const styles = StyleSheet.create({
   response: { gap: space[12], paddingTop: space[16], borderTopWidth: StyleSheet.hairlineWidth },
   phone: { gap: space[12], padding: space[16] },
   phoneText: { fontSize: 16, lineHeight: 22 },
-  mark: { width: 24, height: 24, marginRight: space[4] },
   result: { fontSize: 19, fontWeight: '600', letterSpacing: -.4 },
   item: { flexDirection: 'row', gap: space[12], borderTopWidth: StyleSheet.hairlineWidth, paddingTop: space[12] },
   dot: { width: 8, height: 8, borderRadius: 4, marginTop: 6 },
