@@ -50,6 +50,13 @@ export const ENTRIES = [
       'Your AI can now update a reply draft that has nothing written above the quoted message yet, and you can save one from the draft card in your chat. Before, either could keep running and never finish.',
   },
   {
+    date: '2026-12-25',
+    kind: 'fixed',
+    title: 'Replies keep the original message, your signature and your line breaks in order',
+    body:
+      'Replies and reply drafts now include the original message once, below your signature, and keep the links in your signature and the line breaks in your text. Before, depending on the mailbox and on how your AI wrote the reply, the original could be missing or appear twice, the signature could end up below it or lose its links, and line breaks could disappear on Outlook.',
+  },
+  {
     date: '2026-12-24',
     kind: 'improved',
     title: 'Quiet hours also cover approval notifications on your phone',
@@ -62,13 +69,6 @@ export const ENTRIES = [
     title: 'Complete previews of short messages on IMAP inboxes',
     body:
       'On IMAP inboxes, previews of short messages in email lists and search results are now complete. Before, a preview could be missing its last one or two letters, though the message itself was always whole.',
-  },
-  {
-    date: '2026-12-25',
-    kind: 'fixed',
-    title: 'Replies keep the original message, your signature and your line breaks in order',
-    body:
-      'Replies and reply drafts now include the original message once, below your signature, and keep the links in your signature and the line breaks in your text. Before, depending on the mailbox and on how your AI wrote the reply, the original could be missing or appear twice, the signature could end up below it or lose its links, and line breaks could disappear on Outlook.',
   },
   {
     date: '2026-12-24',
