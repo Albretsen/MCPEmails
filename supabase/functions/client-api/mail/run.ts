@@ -330,6 +330,7 @@ export function firstPartyFor(
     /** `draft_send`: the version the person pressed Send on (mobile-drafts.ts). */
     expectedDraftDigest?: string;
     onExpectedDraft?: FirstPartyContext["onExpectedDraft"];
+    onSendFailure?: FirstPartyContext["onSendFailure"];
     timings: OpTimings;
   },
 ): FirstPartyContext {
@@ -348,6 +349,7 @@ export function firstPartyFor(
     threadHeaders: options.threads === true,
     expectedDraftDigest: options.expectedDraftDigest,
     onExpectedDraft: options.onExpectedDraft,
+    onSendFailure: options.onSendFailure,
     // The shared row cache answers only for an inbox this caller may see.
     inboxRow: options.fresh
       ? undefined
@@ -470,6 +472,7 @@ export async function runExecutor(
     threads?: boolean;
     expectedDraftDigest?: string;
     onExpectedDraft?: FirstPartyContext["onExpectedDraft"];
+    onSendFailure?: FirstPartyContext["onSendFailure"];
     timings: OpTimings;
     apiKey?: ApiKeyRow;
   },
@@ -493,6 +496,7 @@ export async function runExecutor(
     threads: options.threads,
     expectedDraftDigest: options.expectedDraftDigest,
     onExpectedDraft: options.onExpectedDraft,
+    onSendFailure: options.onSendFailure,
     human: apiKey.firstPartyHuman === true,
     timings: options.timings,
   });
