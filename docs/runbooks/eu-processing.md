@@ -1,6 +1,6 @@
 # Runbook: move hosted mailbox processing to the EU
 
-Status: prepared, not live. Production still runs mailbox work in Virginia (`us-east-1`). Nothing here runs without the owner's explicit go.
+Status: rollout started 2026-12-25 on the owner's go. Steps 1 to 5 are done once the region PR is deployed; `enforce` follows after a clean day.
 
 After the move, Supabase edge functions run in Frankfurt (`eu-central-1`) and Vercel functions in Stockholm (`arn1`). The database is already in Stockholm.
 
@@ -36,7 +36,7 @@ A changed Vercel variable needs a new build, and the ignore step skips a build w
 
 ## Rollout
 
-1. **Canary by workspace.** `MCP_FRANKFURT_WORKSPACES` already sends the listed workspaces' tool calls to Frankfurt from the current code. Add our own workspaces first, covering Gmail, Outlook, iCloud, Yahoo and plain IMAP. Watch sign-in refusals for at least 24 hours. Some mail hosts judge the calling address, so this is the step that finds a host that refuses Frankfurt. Keep the existing entries.
+1. **Canary by workspace.** `MCP_FRANKFURT_WORKSPACES` already sends the listed workspaces' tool calls to Frankfurt from the current code. Add our own workspaces first, covering Gmail, Outlook, iCloud, Yahoo and plain IMAP. Watch sign-in refusals for at least 24 hours. Some mail hosts judge the calling address, so this is the step that finds a host that refuses Frankfurt. Keep the existing entries. Leave out workspaces that make 25 or more calls in a minute: the canary hop is a function calling a function, Supabase allows 30 of those per chain in 60 seconds, and calls above that get an empty 502 that is logged on the Virginia side only. The full switch has no hop.
 2. **Database.** Apply in order, each with `npx supabase db query --linked -f <file>` and then `npx supabase migration repair --status applied <version> --linked`:
    - `20261214123341_eu_staging_dispatch.sql`
    - `20261217183000_prepare_eu_dispatch.sql`
