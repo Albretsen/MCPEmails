@@ -1,5 +1,12 @@
 // nb, es, fr, zh, de, pt, ja, it, ko
 export default {
+  "Open": ["Åpne","Abrir","Ouvrir","打开","Öffnen","Abrir","開く","Apri","열기"],
+  "Waiting for connection": ["Venter på nettforbindelse","Esperando conexión","En attente de connexion","正在等待网络连接","Warten auf Verbindung","Aguardando conexão","接続を待っています","In attesa di connessione","연결을 기다리는 중"],
+  "Try again in a moment.": ["Prøv igjen om litt.","Inténtalo de nuevo en un momento.","Réessayez dans un instant.","请稍后重试。","Versuche es gleich noch einmal.","Tente de novo em instantes.","少し待ってからもう一度お試しください。","Riprova tra un momento.","잠시 후 다시 시도하세요."],
+  "This page loads when you’re back online.": ["Siden lastes inn når du er på nett igjen.","Esta página se cargará cuando vuelvas a tener conexión.","Cette page se chargera dès que vous serez de nouveau en ligne.","恢复联网后，此页面会自动加载。","Diese Seite wird geladen, sobald du wieder online bist.","Esta página carrega quando você voltar a ficar online.","オンラインに戻ると、このページが読み込まれます。","Questa pagina si caricherà quando tornerai online.","다시 온라인 상태가 되면 이 페이지를 불러옵니다."],
+  "Check the spelling of this address.": ["Sjekk at adressen er skrevet riktig.","Revisa que esta dirección esté bien escrita.","Vérifiez l’orthographe de cette adresse.","请检查此地址的拼写。","Prüfe die Schreibweise dieser Adresse.","Confira se este endereço está escrito corretamente.","このアドレスのつづりを確認してください。","Controlla che questo indirizzo sia scritto correttamente.","이 주소의 철자를 확인하세요."],
+  "Couldn’t load your activity": ["Kunne ikke laste inn aktiviteten","No se pudo cargar tu actividad","Impossible de charger votre activité","无法加载活动记录","Aktivitäten konnten nicht geladen werden","Não foi possível carregar sua atividade","アクティビティを読み込めませんでした","Impossibile caricare le attività","활동을 불러오지 못했습니다"],
+  "Opens the email": ["Åpner e-posten","Abre el correo","Ouvre l’e-mail","打开该邮件","Öffnet die E-Mail","Abre o e-mail","メールを開きます","Apre l’email","이메일을 엽니다"],
   "You’re all caught up": ["Alt er i orden","Todo al día","Tout est à jour","已全部处理","Alles erledigt","Tudo em dia","すべて確認済み","Tutto in ordine","모두 처리했습니다"],
   "No connected inbox": ["Ingen tilkoblet innboks","Sin buzón conectado","Aucune boîte connectée","未连接收件箱","Kein Postfach verbunden","Nenhuma caixa conectada","受信箱未接続","Nessuna casella collegata","연결된 받은편지함 없음"],
   "Dashboard approval": ["Godkjenning i kontrollpanelet","Aprobación en el panel","Approbation sur le tableau de bord","控制面板审批","Freigabe im Dashboard","Aprovação no painel","ダッシュボード承認","Approvazione sul pannello","대시보드 승인"],

@@ -1,4 +1,5 @@
 import { t, dateLocale } from '../i18n/index.ts';
+import { ErrorText } from '../ui/Air';
 import { Touch, space } from '../ui/Touch';
 import DateTimePicker, { DateTimePickerAndroid } from '@react-native-community/datetimepicker';
 import { useEffect, useRef, useState } from 'react';
@@ -104,7 +105,7 @@ export function Schedule({ value, onChange, reveal }: Props) {
           })}
         </View>
         <Text style={{ color: air.muted }}>{Intl.DateTimeFormat().resolvedOptions().timeZone}</Text>
-        {error && <Text accessibilityLiveRegion="polite" style={{ color: air.error }}>{error}</Text>}
+        <ErrorText field message={error} />
       </>}
     </View>
   );

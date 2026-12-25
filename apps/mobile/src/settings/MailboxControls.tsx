@@ -10,6 +10,7 @@ import type { useAuth } from '../auth/useAuth';
 import { useBrowserLifetime } from '../onboarding/useBrowserLifetime';
 import { openSetupPage } from '../onboarding/services';
 import type { Mailbox } from './contract';
+import { ErrorOutline, ErrorText } from '../ui/Air';
 import { Row, Section } from './Rows';
 
 type Details = { name: string; showDraft?: boolean };
@@ -28,7 +29,7 @@ export function MailboxControls({ auth, box, workspaceId, refresh }: Props) {
   const [retry, setRetry] = useState(0);
   const [name, setName] = useState('');
   const [busy, setBusy] = useState('');
-  const [feedback, setFeedback] = useState('');
+  const [feedback, setFeedback] = useState<{ text: string; wrong?: 'name' | 'other' }>();
   const [check, setCheck] = useState('');
   const running = useRef(false);
   const request = auth.request;
@@ -60,7 +61,7 @@ export function MailboxControls({ auth, box, workspaceId, refresh }: Props) {
     if ((!details && action !== 'repair') || running.current || !signal || signal.aborted || !focused) return;
     running.current = true;
     setBusy(action);
-    setFeedback('');
+    setFeedback(undefined);
     try {
       if (action === 'repair') {
         const opened = await openSetupPage(auth, 'mailbox', undefined, {
@@ -68,7 +69,7 @@ export function MailboxControls({ auth, box, workspaceId, refresh }: Props) {
         });
         if (signal.aborted) return;
         if (opened) refresh?.();
-        else setFeedback(t('Couldn’t open mailbox settings. Try again.'));
+        else setFeedback({ text: t('Couldn’t open mailbox settings. Try again.'), wrong: 'other' });
         return;
       }
       if (!details) return;
@@ -86,26 +87,27 @@ export function MailboxControls({ auth, box, workspaceId, refresh }: Props) {
         if (typeof response.name !== 'string') throw Error();
         setDetails(response);
         if (action === 'sender') { setName(response.name); unsaved?.set(kept, undefined); }
-        setFeedback(t('Saved'));
+        setFeedback({ text: t('Saved') });
       }
       refresh?.();
     } catch {
-      if (!signal.aborted) setFeedback(action === 'check' ? t('Couldn’t check the connection. Try again.') :
-        t('Couldn’t save. Reopen the mailbox to check the latest settings.'));
+      if (!signal.aborted) setFeedback(action === 'check' ? { text: t('Couldn’t check the connection. Try again.'), wrong: 'other' } :
+        { text: t('Couldn’t save. Reopen the mailbox to check the latest settings.'), wrong: action === 'sender' ? 'name' : 'other' });
     } finally {
       running.current = false;
       if (!signal.aborted) setBusy('');
     }
   }
 
-  if (failed || !details) return <Section label={t('Connection tools')}>
+  const problem = <ErrorText message={feedback?.wrong === 'other' ? feedback.text : null} />;
+  if (failed || !details) return <><Section label={t('Connection tools')}>
     {failed ? <>
       <Row title={t('Try again')} detail={t('Couldn’t load mailbox tools.')} tone="blue" disabled={!!busy}
         onPress={() => { setFailed(false); setRetry(value => value + 1); }} />
-      <Row id="mailbox-reconnect" title={t('Reconnect mailbox')} detail={feedback || t('Open this mailbox in your browser')}
+      <Row id="mailbox-reconnect" title={t('Reconnect mailbox')} detail={t('Open this mailbox in your browser')}
         tone="blue" disabled={!!busy} onPress={() => void run('repair')} />
     </> : <Row title={t('Loading mailbox tools…')} />}
-  </Section>;
+  </Section>{problem}</>;
   return <>
     <Section label={t('Connection tools')}>
       <Row id="mailbox-check" title={busy === 'check' ? t('Checking…') : t('Check connection')} detail={check}
@@ -116,11 +118,13 @@ export function MailboxControls({ auth, box, workspaceId, refresh }: Props) {
     <Section label={t('Sending')}>
       <View style={{ padding: 16, gap: 10 }}>
         <Text style={{ color: air.ink, fontWeight: '600', fontSize: 17 }}>{t('Sender name')}</Text>
-        <Field testID="mailbox-sender" accessibilityLabel={t('Sender name')} value={name} maxLength={100}
-          editable={!busy} onChangeText={text => { setFeedback(''); setName(text); unsaved?.set(kept, text === details.name ? undefined : text); }}
+        <View><Field testID="mailbox-sender" accessibilityLabel={t('Sender name')} value={name} maxLength={100}
+          editable={!busy} onChangeText={text => { setFeedback(undefined); setName(text); unsaved?.set(kept, text === details.name ? undefined : text); }}
           placeholder={box.email} placeholderTextColor={air.muted} returnKeyType="done"
           style={{ minHeight: 44, paddingHorizontal: 12, fontSize: 17, color: air.ink,
             backgroundColor: air.page, borderRadius: 12, borderCurve: 'continuous' }} />
+          {feedback?.wrong === 'name' && <ErrorOutline radius={12} />}</View>
+        <ErrorText field message={feedback?.wrong === 'name' ? feedback.text : null} />
       </View>
       {name !== details.name && <Row id="mailbox-save" title={busy === 'sender' ? t('Saving…') : t('Save sender name')}
         tone="blue" disabled={!!busy} onPress={() => void run('sender')} />}
@@ -128,6 +132,7 @@ export function MailboxControls({ auth, box, workspaceId, refresh }: Props) {
         end={<Switch testID="mailbox-draft" accessibilityLabel={t('Show draft editor card')}
           value={details.showDraft} disabled={!!busy} onValueChange={() => void run('draft')} />} />}
     </Section>
-    {!!feedback && <Text accessibilityLiveRegion="polite" style={{ color: air.body, fontSize: 15 }}>{feedback}</Text>}
+    {problem}
+    {feedback && !feedback.wrong && <Text accessibilityLiveRegion="polite" style={{ color: air.body, fontSize: 15 }}>{feedback.text}</Text>}
   </>;
 }

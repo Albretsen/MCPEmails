@@ -1,4 +1,5 @@
 import { t } from '../i18n/index.ts';
+import { ErrorText } from '../ui/Air';
 import { SymbolView } from '../ui/Symbol';
 import { useEffect, useState } from 'react';
 import { AccessibilityInfo, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
@@ -89,7 +90,7 @@ export function Notification({ item, simulation, onDecision, onReview, onDismiss
                 {draft.scheduled ? ' · ' + formatSchedule(draft.scheduled) : ''}
               </Text>
               <Text style={[s.body, { color: air.muted }]}>{t('Sample only. No email will be sent.')}</Text>
-              {error && <Text accessibilityRole="alert" accessibilityLiveRegion="polite" style={[s.body, { color: air.error }]}>{error}</Text>}
+              <ErrorText message={error} />
             </View>
             {action('notification-approve', approve, air.blue, () => void verify(approve, () => onDecision('approved')))}
             {action('notification-reject', t('Reject'), air.error, () => void verify(t('Reject request'), () => onDecision('rejected')))}

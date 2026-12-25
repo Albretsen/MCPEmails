@@ -9,6 +9,7 @@ import type { useAuth } from '../auth/useAuth';
 import { useBrowserLifetime } from '../onboarding/useBrowserLifetime';
 import { openSetupPage } from '../onboarding/services';
 import { ErrorText } from '../ui/Air';
+import { LoadProblem } from '../ui/LoadProblem';
 import { allowClient, changeMessage, ruleStatus, type Rule, type RuleAction, type Rules } from './allow';
 import { Mark, Page, Row, Section } from './Rows';
 
@@ -87,10 +88,8 @@ export function AllowRules({ auth, workspaceId }: { auth: ReturnType<typeof useA
       detail={t('Change addresses, automations, limits and sender checks')} />
   </Section>;
   if (!list) return <Page>
-    <Section>
-      {failed ? <Row id="allow-retry" title={t('Try again')} detail={t('Couldn’t load your rules.')} tone="blue"
-        onPress={() => { setFailed(false); setReads(value => value + 1); }} /> : <Row title={t('Loading rules…')} />}
-    </Section>
+    {failed ? <LoadProblem id="allow-retry" title={t('Couldn’t load your rules.')}
+      retry={() => { setFailed(false); setReads(value => value + 1); }} /> : <Section><Row title={t('Loading rules…')} /></Section>}
   </Page>;
 
   const { canManage, pausedAll, rules } = list;

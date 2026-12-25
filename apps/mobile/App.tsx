@@ -3,14 +3,13 @@ import { rating } from './src/rating/rating';
 import * as Crypto from 'expo-crypto';
 import * as SecureStore from 'expo-secure-store';
 import * as Capture from 'expo-screen-capture';
-import { SymbolView } from './src/ui/Symbol';
 import { StatusBar } from 'expo-status-bar';
 import { useCallback, useContext, useEffect, useRef, useState, useSyncExternalStore } from 'react';
-import { AccessibilityInfo, ActivityIndicator, AppState, Linking, Platform, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { AccessibilityInfo, ActivityIndicator, AppState, Linking, Platform, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { alerts, showAlert } from './src/ui/alert';
 import { AlertHost, NoAlerts } from './src/ui/AlertHost';
 import { useCovered } from './src/ui/covered';
-import Animated, { Easing, FadeInDown, FadeOutDown, ReduceMotion, useAnimatedReaction, useAnimatedStyle, useSharedValue } from 'react-native-reanimated';
+import Animated, { useAnimatedReaction, useAnimatedStyle, useSharedValue } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
 import { createGuideStore, transientGuide, type Guide } from './src/onboarding/progress';
 import { destination, type HeldSample, type Scenario } from './src/attention/model';
@@ -19,8 +18,9 @@ import { entryStore, FirstRun } from './src/onboarding/FirstRun';
 import { ArrivalCheck, useArrival } from './src/ui/Arrival';
 import { arrival, fadeOut, skyPointerEvents } from './src/ui/arrivalTiming';
 import { useAttention } from './src/attention/theme';
+import { ResultToast } from './src/attention/DecisionToast';
 import { CloudSky, DepartingSky, type SkyLayout } from './src/ui/CloudSky';
-import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { useSuccessSounds } from './src/audio/useSuccessSounds';
 import { Account } from './src/auth/Account';
 import { heldTaps, workspaceChoice, workspaceVisit } from './src/settings/workspace';
@@ -233,13 +233,7 @@ const workspaces = workspaceChoice({
   remove: key => SecureStore.deleteItemAsync(key),
 });
 
-const welcomeAssistant = FadeInDown.duration(200).easing(Easing.out(Easing.cubic)).reduceMotion(ReduceMotion.System);
-const settleAssistant = FadeOutDown.duration(240).easing(Easing.inOut(Easing.quad)).reduceMotion(ReduceMotion.System);
-
 function AssistantNotice({ cache }: { cache: ReturnType<typeof createAssistantCache> }) {
-  const air = useAttention();
-  const reduced = useReducedMotion();
-  const { bottom } = useSafeAreaInsets();
   const [label, show] = useState<string>();
   useEffect(() => {
     let current = true;
@@ -271,26 +265,8 @@ function AssistantNotice({ cache }: { cache: ReturnType<typeof createAssistantCa
     present();
     return () => { current = false; clearTimeout(timer); unsubscribe(); subscription.remove(); };
   }, [cache]);
-  useEffect(() => {
-    if (!label) return;
-    if (Platform.OS === 'ios') AccessibilityInfo.announceForAccessibility(label);
-    let active = true;
-    let timer: ReturnType<typeof setTimeout>;
-    const schedule = (ms: number) => {
-      if (active) timer = setTimeout(() => show(undefined), Math.max(4000, ms));
-    };
-    if (Platform.OS === 'android') void AccessibilityInfo.getRecommendedTimeoutMillis(4000).then(schedule, () => schedule(4000));
-    else void AccessibilityInfo.isScreenReaderEnabled().then(on => schedule(on ? 6500 : 4000), () => schedule(4000));
-    return () => { active = false; clearTimeout(timer); };
-  }, [label]);
-  if (!label) return null;
-  return <Animated.View pointerEvents="none" entering={reduced ? undefined : welcomeAssistant}
-    exiting={reduced ? undefined : settleAssistant} style={{ position: 'absolute', alignSelf: 'center',
-      flexDirection: 'row', alignItems: 'center', gap: 8, bottom: bottom + 76, maxWidth: '92%', paddingVertical: 12, paddingHorizontal: 20, borderRadius: 24, backgroundColor: air.ink }}>
-    <SymbolView name={{ ios: 'checkmark.circle.fill', android: 'check_circle' }} tintColor={air.paper} size={22} />
-    <Text testID="assistant-connected" accessibilityLiveRegion="polite"
-      style={{ flexShrink: 1, fontSize: 16, fontWeight: '600', color: air.paper, textAlign: 'center' }}>{label}</Text>
-  </Animated.View>;
+  const dismiss = useCallback(() => show(undefined), []);
+  return label ? <ResultToast id="assistant-connected" message={label} dismiss={dismiss} /> : null;
 }
 
 type Home = { auth: Auth; ready: boolean; consent?: ConsentLink; switchAccount?: () => void; onReady: () => void };
@@ -453,7 +429,7 @@ function AppContent({ preview, exit, mode, changeMode }: {
     auth.lockForPreview();
   }, [preview, screen, exit, auth.status, auth.freshSignIn, auth.lockEnabled, auth.consumeFreshSignIn, auth.lockForPreview]);
   useEffect(() => {
-    // AuthNotice announces sign-in errors only on the focused screen.
+    // The sign-in screen announces sign-in errors only on the focused screen.
     if (!preview && auth.status === 'signedIn' && auth.error && Platform.OS === 'ios') {
       AccessibilityInfo.announceForAccessibility(auth.error);
     }

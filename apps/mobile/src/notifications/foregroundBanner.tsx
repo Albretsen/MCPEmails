@@ -9,6 +9,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { feedback, panel, useAttention } from '../attention/theme';
 import { Touch } from '../ui/Touch';
 import { useReducedMotion } from '../ui/Motion';
+import { topPlace } from '../ui/topPlace.ts';
 
 type Actions = {
   lease: { current: { key: string; started: number } | null };
@@ -52,6 +53,8 @@ function Card({ banner, leaving, finished, dismiss, review, lease, deferred }: A
     return () => cancelAnimation(progress);
   }, [finished, key, leaving, progress, reduced]);
 
+  // Whatever else is said at the top waits until this is gone.
+  useLayoutEffect(() => topPlace.join(Symbol(), true), []);
   const title = t('New approval request');
   useEffect(() => {
     if (leaving || lease.current?.key === key) return;

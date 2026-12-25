@@ -1,5 +1,5 @@
 import { t } from '../i18n/index.ts';
-import { useCallback, useEffect, useMemo, useState, type ReactElement, type ReactNode } from 'react';
+import { useCallback, useEffect, useMemo, useState, type ReactElement } from 'react';
 import { ActivityIndicator, RefreshControl, SectionList, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { showAlert } from '../ui/alert';
 import { Switch } from '../ui/Switch';
@@ -9,7 +9,9 @@ import { ResultToast } from '../attention/DecisionToast';
 import { feedback, panel, useAttention } from '../attention/theme';
 import { Mark, Page, Row, Section } from '../settings/Rows';
 import { usePullRefresh } from '../settings/usePullRefresh';
-import { Action } from '../ui/Air';
+import { ErrorText } from '../ui/Air';
+import { Centered, LoadProblem } from '../ui/LoadProblem';
+import { useRetry, Waiting } from '../ui/Waiting';
 import { SymbolView, type SymbolViewProps } from '../ui/Symbol';
 import { Touch } from '../ui/Touch';
 import type { Automation, Detail, Item, Run } from './contract.ts';
@@ -53,37 +55,18 @@ function Toggle({ row, onList = false, disabled }: { row: Automation; onList?: b
   return <Switch testID={'automation-switch-' + row.id} accessibilityLabel={row.name} value={value} disabled={disabled} onValueChange={change} />;
 }
 
-function Problem() {
+/** Shown on every page of the tab, the detail pages included. */
+export function AutomationProblem() {
   const { store, state } = useAutomations();
   const { problem } = state;
   const dismiss = useCallback(() => { if (problem) store.dismiss(problem); }, [store, problem]);
-  return problem ? <ResultToast message={problemText(problem)} dismiss={dismiss} /> : null;
+  return problem ? <ResultToast message={problemText(problem)} persistent dismiss={dismiss} /> : null;
 }
 
-function Stale({ retry }: { retry: () => void }) {
-  return <Section>
-    <Row id="automations-stale" title={t('This may be out of date')} detail={t('Couldn’t check for changes. Tap to try again.')} tone="blue" end={false}
-      icon={<Mark name={{ ios: 'wifi.slash', android: 'wifi_off' }} tone="amber" />} onPress={retry} />
-  </Section>;
-}
-
-function Centered({ children }: { children: ReactNode }) {
-  return <View style={s.empty}>{children}</View>;
-}
 
 function Loading() {
   const air = useAttention();
-  return <Centered><ActivityIndicator accessibilityLabel={t('Loading')} color={air.blue} /></Centered>;
-}
-
-function Message({ title, detail, children }: { title: string; detail?: string; children?: ReactNode }) {
-  const air = useAttention();
-  return <Centered>
-    <Mark name={icons.unknown} />
-    <Text accessibilityRole="header" style={[s.emptyTitle, { color: air.ink }]}>{title}</Text>
-    {detail && <Text style={[s.note, { color: air.body, textAlign: 'center' }]}>{detail}</Text>}
-    {children}
-  </Centered>;
+  return <View style={s.empty}><ActivityIndicator accessibilityLabel={t('Loading')} color={air.blue} /></View>;
 }
 
 function AutomationRow({ row, first, last, canManage, open }: {
@@ -126,31 +109,26 @@ export function Automations({ open, header }: {
     { key: 'fix', title: t('Needs a fix'), data: automations?.filter(needsFix) ?? [] },
     { key: 'all', title: t('Your automations'), data: automations?.filter(row => !needsFix(row)) ?? [] },
   ].filter(group => group.data.length), [automations]);
-  const failed = web.failed && <Text accessibilityRole="alert" style={[s.note, { color: air.error, marginTop: 12 }]}>
-    {t('Couldn’t open this page. Check your connection and retry.')}</Text>;
+  useRetry(!!automations && stale, refresh);
   return <View style={{ flex: 1, backgroundColor: air.page }}>
     <SectionList testID="automations" sections={sections} stickySectionHeadersEnabled={false}
       refreshControl={<RefreshControl {...pull} tintColor={air.blue} progressViewOffset={inset.top} />}
       renderScrollComponent={props => <SkyScrollView {...props} page />} contentContainerStyle={{ gap: 0 }}
       keyExtractor={row => row.id} extraData={state}
-      ListHeaderComponent={<View style={{ gap: 24, marginBottom: 6 }}>{header}{automations && stale && <Stale retry={refresh} />}</View>}
+      ListHeaderComponent={<View style={{ gap: 8, marginBottom: 6 }}>{header}<Waiting start shown={!!automations && stale} /></View>}
       ListEmptyComponent={!automations ? stale
-        ? <Message title={t('Couldn’t load your automations')} detail={t('Check your connection and try again.')}>
-          <Action secondary testID="automations-retry" label={t('Try again')} busy={state.refreshing} onPress={refresh} />
-        </Message> : <Loading />
-        : <Message title={t('No automations yet')}
+        ? <LoadProblem id="automations-retry" title={t('Couldn’t load your automations')} busy={state.refreshing} retry={refresh} /> : <Loading />
+        : <Centered icon={icons.unknown} title={t('No automations yet')}
           detail={t('An automation checks an inbox for the mail you choose, then moves, labels or forwards it, marks it read, or drafts a reply.') + ' ' + (canManage
-            ? t('Ask your assistant to set one up, or create one on the web.') : t('Ask a workspace owner or admin to create one.'))}>
-          {canManage && <Action testID="automations-create" label={t('Create on the web')} busy={web.opening} onPress={() => void web.open()} />}
-          {failed}
-        </Message>}
+            ? t('Ask your assistant to set one up, or create one on the web.') : t('Ask a workspace owner or admin to create one.'))}
+          problem={web.failed ? t('Couldn’t open this page. Check your connection and retry.') : undefined}
+          action={canManage ? { id: 'automations-create', label: t('Create on the web'), busy: web.opening, press: () => void web.open() } : undefined} />}
       ListFooterComponent={automations?.length ? <Text style={[s.note, { color: air.muted, marginTop: 9, marginLeft: 4 }]}>
         {canManage ? t('Create and edit in your assistant or on the web.') : t('Only workspace owners and admins can turn automations on or off.')}
       </Text> : undefined}
       renderSectionHeader={({ section }) => <Text accessibilityRole="header" style={[s.header, { color: air.body }]}>{section.title}</Text>}
       renderItem={({ item, index, section }) => <AutomationRow row={item} first={!index} last={index === section.data.length - 1}
         canManage={canManage} open={() => open(item.id)} />} />
-    <Problem />
   </View>;
 }
 
@@ -232,47 +210,42 @@ export function AutomationDetail({ id, openRun, openAttention, reconnect, back }
     void store.open(id).finally(() => setPulling(false));
   };
   const page = state.opened[id];
+  useRetry(typeof page === 'object' && state.stale, read);
   if (!page) return <Page><Loading /></Page>;
   if (typeof page !== 'object') return <Page refresh={refresh} refreshing={pulling}>
-    {page === 'gone' ? <Message title={t('This automation is no longer available.')} detail={t('It was deleted, or you no longer have access to its inbox.')}>
-      <Action secondary label={t('Go back')} testID="automation-back" onPress={back} />
-    </Message> : <Message title={t('Couldn’t load this automation')} detail={t('Check your connection and try again.')}>
-      <Action secondary label={t('Try again')} testID="automation-retry" busy={pulling} onPress={refresh} />
-    </Message>}
+    {page === 'gone' ? <Centered alert icon={icons.unknown} title={t('This automation is no longer available.')}
+      detail={t('It was deleted, or you no longer have access to its inbox.')} action={{ label: t('Go back'), id: 'automation-back', press: back }} />
+      : <LoadProblem id="automation-retry" title={t('Couldn’t load this automation')} busy={pulling} retry={refresh} />}
   </Page>;
   const row = page.automation;
   const { canManage } = state;
   const on = state.pending[id] ?? row.state === 'on';
   const broken = needsFix(row);
-  return <View style={{ flex: 1, backgroundColor: air.page }}>
-    <Page id="automation-detail" refresh={refresh} refreshing={pulling}>
-      <Text accessibilityRole="header" selectable maxFontSizeMultiplier={1.6} style={[s.title, { color: air.ink }]}>{row.name}</Text>
-      {state.stale && <Stale retry={read} />}
-      {broken && <Fix row={row} canManage={canManage} web={web}
-        reconnect={() => { if (!reconnect(row.mailbox.id)) void web.open(row.mailbox.id); }} />}
-      {row.state !== 'stopped' && <Section note={!canManage ? t('Only workspace owners and admins can turn automations on or off.')
-        : row.paused ? row.paused.reason === 'parked' ? t('Your plan doesn’t include this inbox right now. It starts again by itself when the inbox is back.')
-          : t('It starts again by itself.') : !on ? catchUp(row) : undefined}>
-        <Row title={on ? t('On') : t('Paused')} detail={broken ? undefined : stateDetail(row)}
-          end={canManage ? <Toggle row={row} /> : undefined} />
-      </Section>}
-      {row.failing && !broken && <Section>
-        <Row title={t('Last run failed')} detail={explainCause(row.cause, row.mailbox.email)} icon={<Mark name={warning} tone="amber" />} />
-      </Section>}
-      {row.waiting > 0 && <Section>
-        <Row id="automation-approvals" title={t('{count} waiting for approval', { count: row.waiting })} detail={t('Review in Attention')}
-          icon={<Mark name={{ ios: 'paperplane', android: 'send' }} />} onPress={openAttention} />
-      </Section>}
-      <Section label={t('What it does')}>
-        <Facts row={row} canManage={canManage} />
-        <Row id="automation-web" title={canManage ? t('Edit on the web') : t('See it on the web')} tone="blue" disabled={web.opening}
-          end={<SymbolView name={{ ios: 'arrow.up.right', android: 'open_in_new' }} size={17} tintColor={air.blue} />} onPress={() => void web.open()} />
-      </Section>
-      {web.failed && <Text accessibilityRole="alert" style={[s.note, { color: air.error }]}>{t('Couldn’t open this page. Check your connection and retry.')}</Text>}
-      <History id={id} page={page} openRun={openRun} />
-    </Page>
-    <Problem />
-  </View>;
+  return <Page id="automation-detail" refresh={refresh} refreshing={pulling} waiting={state.stale}>
+    <Text accessibilityRole="header" selectable maxFontSizeMultiplier={1.6} style={[s.title, { color: air.ink }]}>{row.name}</Text>
+    {broken && <Fix row={row} canManage={canManage} web={web}
+      reconnect={() => { if (!reconnect(row.mailbox.id)) void web.open(row.mailbox.id); }} />}
+    {row.state !== 'stopped' && <Section note={!canManage ? t('Only workspace owners and admins can turn automations on or off.')
+      : row.paused ? row.paused.reason === 'parked' ? t('Your plan doesn’t include this inbox right now. It starts again by itself when the inbox is back.')
+        : t('It starts again by itself.') : !on ? catchUp(row) : undefined}>
+      <Row title={on ? t('On') : t('Paused')} detail={broken ? undefined : stateDetail(row)}
+        end={canManage ? <Toggle row={row} /> : undefined} />
+    </Section>}
+    {row.failing && !broken && <Section>
+      <Row title={t('Last run failed')} detail={explainCause(row.cause, row.mailbox.email)} icon={<Mark name={warning} tone="amber" />} />
+    </Section>}
+    {row.waiting > 0 && <Section>
+      <Row id="automation-approvals" title={t('{count} waiting for approval', { count: row.waiting })} detail={t('Review in Attention')}
+        icon={<Mark name={{ ios: 'paperplane', android: 'send' }} />} onPress={openAttention} />
+    </Section>}
+    <Section label={t('What it does')}>
+      <Facts row={row} canManage={canManage} />
+      <Row id="automation-web" title={canManage ? t('Edit on the web') : t('See it on the web')} tone="blue" disabled={web.opening}
+        end={<SymbolView name={{ ios: 'arrow.up.right', android: 'open_in_new' }} size={17} tintColor={air.blue} />} onPress={() => void web.open()} />
+    </Section>
+    <ErrorText message={web.failed ? t('Couldn’t open this page. Check your connection and retry.') : null} />
+    <History id={id} page={page} openRun={openRun} />
+  </Page>;
 }
 
 export function AutomationRun({ id, runId, openAttention }: { id: string; runId: string; openAttention: () => void }) {
@@ -298,9 +271,8 @@ export function AutomationRun({ id, runId, openAttention }: { id: string; runId:
   const page = state.opened[id];
   if (!result) return <Page><Loading /></Page>;
   if (typeof result !== 'object' || !row || page === 'gone') return <Page refresh={refresh} refreshing={busy}>
-    {result === 'failed' ? <Message title={t('Couldn’t load this run')} detail={t('Check your connection and try again.')}>
-      <Action secondary label={t('Try again')} testID="run-retry" busy={busy} onPress={refresh} />
-    </Message> : <Message title={t('This run is no longer available.')} />}
+    {result === 'failed' ? <LoadProblem id="run-retry" title={t('Couldn’t load this run')} busy={busy} retry={refresh} />
+      : <Centered alert icon={icons.unknown} title={t('This run is no longer available.')} />}
   </Page>;
   const { run, items } = result;
   return <Page id="automation-run" refresh={refresh} refreshing={busy}>
@@ -340,7 +312,7 @@ const s = StyleSheet.create({
   line: { fontSize: 15, lineHeight: 20 },
   note: { fontSize: 15, lineHeight: 21 },
   title: { fontWeight: '700', fontSize: 28, letterSpacing: -.8, marginHorizontal: 4 },
-  number: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center' },
+  number: { width: 28, height: 28, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
   facts: { paddingHorizontal: 16, paddingVertical: 14, gap: 10 },
   fact: { flexDirection: 'row', gap: 12 },
   stacked: { gap: 2 },

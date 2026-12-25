@@ -7,7 +7,7 @@ import { Image, Platform, ScrollView, Share, StyleSheet, Text, View } from 'reac
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { useAuth } from '../auth/useAuth';
 import { panel, useAttention } from '../attention/theme';
-import { Action, rounded } from '../ui/Air';
+import { Action, ErrorText, rounded } from '../ui/Air';
 import { Touch } from '../ui/Touch';
 import { SetupMark } from './SetupMark';
 import { useAssistantStatus } from './useAssistantStatus';
@@ -154,7 +154,7 @@ export function AssistantGuide(props: Props) {
               {(direct || attempted) && link(t('Share desktop instructions'), 'setup-share', shareAll)}
             </View>}
           </View>
-          {!!error && <Text accessibilityRole="alert" style={[s.note, { color: air.error }]}>{error}</Text>}
+          <ErrorText message={error} />
           {attempted && unavailable && !match && <Text style={[s.note, { color: air.muted }]}>{t('Can’t check activity right now. You can continue and try later.')}</Text>}
           <View style={s.footer}>
             <Action testID={proceed ? 'setup-next' : direct ? 'setup-open-assistant' : 'setup-share'} label={primary}

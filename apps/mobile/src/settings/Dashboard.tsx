@@ -43,6 +43,7 @@ import { AllowFailure, useAllow } from '../approval/Allow';
 import { allowClient } from './allow';
 import { loadOriginal } from './original';
 import { DecisionToast } from '../attention/DecisionToast';
+import { Centered, LoadProblem } from '../ui/LoadProblem';
 import type { Activity, AttentionAction } from '../attention/model';
 import { approvedMessage, checkDraft, requestShown, reviewDraft, sameRequest, saveEdit } from './approval';
 import { Action } from '../ui/Air';
@@ -53,7 +54,7 @@ import { Preferences } from './Preferences';
 import { Finish, Mark, Page, Row, Section } from './Rows';
 import type { PreferencePage } from './presentation';
 import { type heldTaps, otherWorkspace } from './workspace';
-import { AutomationDetail, AutomationRun, Automations, AutomationsProvider } from '../automations/Automations';
+import { AutomationDetail, AutomationProblem, AutomationRun, Automations, AutomationsProvider } from '../automations/Automations';
 import { DraftNotice } from '../drafts/DraftNotice';
 import { DraftReview, type Typing as DraftTyping } from '../drafts/DraftReview';
 import { Drafts } from '../drafts/Drafts';
@@ -305,9 +306,8 @@ export function Dashboard({ auth, joined, guide, switchAccount, onReady, consent
   if (!data && openingState !== 'failed' && (!stale || covered)) return cover || loading || null;
   // No title bar above this one, so it clears the clock itself. iOS insets the page.
   if (!data) return <View style={{ flex: 1, backgroundColor: air.page, paddingTop: Platform.OS === 'android' ? inset.top : 0 }}><Page>
-    <Section label={openingState === 'failed' ? t('Couldn’t open this approval') : t('Can’t load this account')}>
-      <Row title={t('Try again')} onPress={() => { if (stale) opening?.clear(); refresh(); }} />
-    </Section>
+    <LoadProblem id="retry-account" title={openingState === 'failed' ? t('Couldn’t open this approval') : t('Can’t load this account')}
+      retry={() => { if (stale) opening?.clear(); refresh(); }} />
     <Finish id="sign-out" label={t('Sign out')} action={signOut} danger />
   </Page></View>;
 
@@ -331,7 +331,12 @@ export function Dashboard({ auth, joined, guide, switchAccount, onReady, consent
     }} />;
   const stackOptions = { headerTintColor: air.blue, headerBackButtonDisplayMode: 'minimal',
     headerShadowVisible: false, headerTitleStyle: { color: air.ink }, animation: reduced ? 'none' : 'default' } as const;
-  const toast = receipt ? <DecisionToast message={receipt.outcome} activity={receipt} dispatch={dismiss} /> : !selecting && <DraftNotice />;
+  // A decision that wasn't confirmed can be opened again while it still waits.
+  const undecided = receipt?.keep && data.attention.find(item => item.kind === 'approval' && item.id === receipt.id);
+  const toast = receipt ? <DecisionToast message={receipt.outcome} activity={receipt} dispatch={dismiss} open={undecided ? () => {
+    const { id, revision, createdAt, mailboxId } = undecided;
+    if (navigationRef.isReady()) navigationRef.navigate('Request', { id, revision, createdAt, mailboxId });
+  } : undefined} /> : !selecting && <DraftNotice />;
   const header = (name: keyof TabRoutes) => <TabHeader data={data} title={t(name)}
     settings={() => { if (navigationRef.isReady()) navigationRef.navigate('Settings'); }} />;
   const reconnect = (mailboxId: string) => {
@@ -413,7 +418,7 @@ export function Dashboard({ auth, joined, guide, switchAccount, onReady, consent
             </DraftStack.Navigator></TabPane>}
           </Tab.Screen>
           <Tab.Screen name="Automations">
-            {() => <TabPane toast={toast}><AutomationStack.Navigator screenOptions={stackOptions}>
+            {() => <TabPane toast={<>{toast}<AutomationProblem /></>}><AutomationStack.Navigator screenOptions={stackOptions}>
               <AutomationStack.Screen name="AutomationList" options={{ headerShown: false }}>
                 {({ navigation: inner }) => <Automations open={id => inner.navigate('Automation', { id })} header={header('Automations')} />}
               </AutomationStack.Screen>
@@ -653,9 +658,8 @@ export function Dashboard({ auth, joined, guide, switchAccount, onReady, consent
               {item.kind === 'approval' ? <Text style={[s.caption, { color: air.body }]}>{t('This request is read-only.')}</Text>
                 : <Action label={t('Mailbox settings')} testID="request-mailbox"
                   onPress={() => navigation.navigate('Settings', { name: 'Mailbox', mailboxId: box.id })} />}
-            </> : <Text accessibilityRole="alert" style={{ color: air.body }}>
-              {stale ? t('This request couldn’t be verified.') : t('This request changed or is no longer pending.')}
-            </Text>}
+            </> : stale ? <LoadProblem id="request-retry" title={t('This request couldn’t be verified.')} retry={refresh} />
+              : <Centered alert icon={{ ios: 'envelope', android: 'mail' }} title={t('This request changed or is no longer pending.')} />}
             <Action secondary label={t('Back to Attention')} testID="request-close" onPress={() => navigation.popTo('Tabs', attentionHome)} />
           </Page>;
         }}

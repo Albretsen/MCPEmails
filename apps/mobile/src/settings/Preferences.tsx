@@ -19,6 +19,8 @@ import { SetupMark, type MailProvider } from '../onboarding/SetupMark';
 import { AllowRules } from './AllowRules';
 import { AlertsEditor, RuleEditor } from './Editors';
 import { Finish, Mark, Page, Row, Section } from './Rows';
+import { ErrorText } from '../ui/Air';
+import { Centered } from '../ui/LoadProblem';
 import type { Mailbox } from './contract';
 import { displayedNotifications, groupedRules, ruleText, policyLabel, sampleSettings, type PreferencePage, type Store } from './presentation';
 
@@ -102,7 +104,7 @@ function SettingsRoot({ store, open, onExit, scenarios, auth, setup, switchAccou
   const active = data.mailboxes.filter(box => box.status === 'active').length;
   const alerts = data.mailboxes.filter(box => displayedNotifications(store, box).enabled).length;
   const status = !total ? t('No mailboxes') : active === total ? t('All connected') : t(total - active === 1 ? '{count} needs attention' : '{count} need attention', {count: total - active});
-  return <Page id="settings-home">
+  return <Page id="settings-home" waiting={store.stale}>
     <Section>
       <Row icon={<Mark name={{ ios: 'person.crop.circle', android: 'account_circle' }} />}
         title={labels.profile} detail={preview ? t('Sample account') : labels.detail} />
@@ -110,16 +112,17 @@ function SettingsRoot({ store, open, onExit, scenarios, auth, setup, switchAccou
         icon={<Mark name={{ ios: 'square.stack', android: 'layers' }} />}
         title={t('Workspace')} detail={labels.workspace} onPress={() => open({ name: 'Workspace' })} />}
     </Section>
-    {setup && <Section note={setup.saveFailed ? t('Couldn’t save setup progress on this device.') : undefined}>
+    {setup && <Section>
       {setup.resumed && <Row id="settings-setup" title={t('Resume setup')}
         icon={<Mark name={{ ios: 'paperplane', android: 'send' }} />} onPress={setup.open} />}
       {!setup.resumed && <Row id="settings-practice" title={t('Approval setup')} detail={t('Check your settings and try a practice approval.')} onPress={setup.practice}
         icon={<Mark name={{ ios: 'checkmark.circle', android: 'check_circle' }} />} />}
-      {setup.connect && <Row id="settings-add-inbox" disabled={!!setup.pending} title={setup.pending === 'inbox' ? t('Opening inbox setup…') : t('Connect an inbox')}
+      {setup.connect && <Row id="settings-add-inbox" disabled={!!setup.pending || store.stale} title={setup.pending === 'inbox' ? t('Opening inbox setup…') : t('Connect an inbox')}
         icon={<Mark name={{ ios: 'envelope.badge', android: 'mail' }} />} onPress={setup.connect} />}
-      <Row id="settings-assistant" disabled={!!setup.pending} title={setup.pending === 'assistant' ? t('Opening assistant setup…') : t('Connect an AI assistant')}
+      <Row id="settings-assistant" disabled={!!setup.pending || store.stale} title={setup.pending === 'assistant' ? t('Opening assistant setup…') : t('Connect an AI assistant')}
         icon={<Mark name={{ ios: 'sparkles', android: 'auto_awesome' }} />} onPress={setup.assistant} />
     </Section>}
+    <ErrorText message={setup?.saveFailed ? t('Couldn’t save setup progress on this device.') : null} />
     <Section label={t('Email')} note={preview ? t('Changes stay in this preview until you exit.') :
       data.canWrite ? t('Changes apply to this account.') : t('You have read-only access.')}>
       <Row title={t('Mailboxes')} detail={status} id="settings-mailboxes" onPress={() => open({ name: 'Mailboxes' })}
@@ -133,7 +136,7 @@ function SettingsRoot({ store, open, onExit, scenarios, auth, setup, switchAccou
         onPress={() => open({ name: 'Notifications' })} />
     </Section>
     {!preview && auth && (auth.biometric || auth.lockEnabled || auth.verifyDecisions) && <Section label={t('On this device')}
-      note={auth.error ?? ((auth.lockEnabled || auth.verifyDecisions) ? t('Open the app to review requests while device protection is on.') : undefined)}>
+      note={auth.lockEnabled || auth.verifyDecisions ? t('Open the app to review requests while device protection is on.') : undefined}>
       <Row title={t('Unlock with {method}', {method: auth.biometric ?? t('device security')})}
         icon={<Mark name={{ ios: 'lock', android: 'lock' }} />}
         end={<Switch testID="lock-toggle" accessibilityLabel={t('App lock')} value={auth.lockEnabled}
@@ -143,6 +146,7 @@ function SettingsRoot({ store, open, onExit, scenarios, auth, setup, switchAccou
         end={<Switch testID="verify-decisions-toggle" accessibilityLabel={t('Verify each decision')}
           value={auth.verifyDecisions} onValueChange={auth.setVerifyDecisions} />} />
     </Section>}
+    {!preview && auth && <ErrorText message={auth.error} />}
     <Section><HelpRow open={open} /></Section>
     {!preview && auth && !auth.automatic && <JourneyChoice settings />}
     {!preview && setup && auth && <WebSettings auth={auth} workspaceId={data.workspaceId} refresh={retry} />}
@@ -152,7 +156,7 @@ function SettingsRoot({ store, open, onExit, scenarios, auth, setup, switchAccou
         icon={<Mark name={{ ios: 'arrow.left.arrow.right', android: 'swap_horiz' }} />} />
     </Section>}
     {scenarios && <Section><Row id="preview-scenarios" title={t('Preview scenarios')}
-      icon={<Mark name={{ ios: 'slider.horizontal.3', android: 'tune' }} />} onPress={scenarios} /></Section>}
+      icon={<Mark name={{ ios: 'square.grid.2x2', android: 'grid_view' }} />} onPress={scenarios} /></Section>}
     <Finish label={preview ? t('Exit preview') : t('Sign out')} id={preview ? 'exit-preview' : 'sign-out'} action={onExit} danger={!preview} />
     <AppVersion />
   </Page>;
@@ -164,27 +168,19 @@ export function Preferences(props: Props) {
   const air = useAttention();
   // Help never depends on fresh settings. It is needed most when they fail.
   if (page?.name === 'Help' || page?.name === 'Send us a message') return <HelpScreen {...props} page={page} />;
-  // Keep the current editor visible while its controls are locked for refresh.
-  if (stale && page?.name !== 'Sending rule' && page?.name !== 'New mail') return <Page>
-    <Section label={t('Connection interrupted')} note={t('Refresh before changing your settings.')}>
-      <Row title={t('Try again')} tone="blue" id="retry-settings" onPress={retry} />
-    </Section>
-    <Section><HelpRow open={open} /></Section>
-    <Finish label={t('Sign out')} id="sign-out" action={props.onExit} danger />
-  </Page>;
   if (!page) return <SettingsRoot {...props} />;
   if ('mailboxId' in page) {
     const box = data.mailboxes.find(item => item.id === page.mailboxId);
-    if (!box) return <Page><Text accessibilityRole="alert" style={{ color: air.body }}>{t('This mailbox is no longer available.')}</Text></Page>;
+    if (!box) return <Page><Centered alert icon={{ ios: 'envelope', android: 'mail' }} title={t('This mailbox is no longer available.')} /></Page>;
     if (page.name === 'Sending rule') return <RuleEditor box={box} store={store} />;
     if (page.name === 'New mail') return <AlertsEditor box={box} store={store} />;
     const connected = box.status === 'active';
     const reconnect = props.reconnect;
     const tools = props.auth && props.setup && data.canManageInboxes && !data.noDelivery;
-    return <Page>
+    return <Page waiting={stale}>
       <Section label={t('Connection')} note={connected || reconnect ? undefined : t('Ask a workspace owner to reconnect this mailbox.')}>
         <Row title={box.displayName || box.email} icon={<SetupMark name={providerOf(box)} />} detail={[box.displayName && box.email, mailboxHealth(box)].filter(Boolean).join(' · ')} />
-        {!connected && !tools && reconnect && <Row id="mailbox-reconnect" title={t('Reconnect mailbox')} tone="blue"
+        {!connected && !tools && reconnect && <Row disabled={stale} id="mailbox-reconnect" title={t('Reconnect mailbox')} tone="blue"
           onPress={() => reconnect(box.id)} />}
       </Section>
       {tools && props.auth && <MailboxControls key={data.user.id + data.workspaceId + box.id}
@@ -197,12 +193,12 @@ export function Preferences(props: Props) {
       </Section>
     </Page>;
   }
-  if (page.name === 'Workspace') return <Page>
+  if (page.name === 'Workspace') return <Page waiting={stale}>
     <Section note={t('Requests, drafts, activity, automations and settings belong to one workspace.')}>
       {workspaceOptions(data).map(({ id, name }, index) => <Row key={id} id={'workspace-' + index}
         title={accountLabels({ user: data.user, workspaceName: name }).workspace}
         // Wait for a change in this workspace to finish before leaving it.
-        selected={id === data.workspaceId} disabled={saving}
+        selected={id === data.workspaceId} disabled={saving || (stale && id !== data.workspaceId)}
         onPress={() => { if (id === data.workspaceId) props.back?.(); else props.chooseWorkspace?.(id); }} />)}
     </Section>
   </Page>;
@@ -215,7 +211,7 @@ export function Preferences(props: Props) {
   const note = approvals ? t('Select a mailbox to review its sending rule.') :
     alerts ? t('Set browser alerts and quiet hours for each mailbox. Quiet hours also silence phone notifications.') :
       t('Select a mailbox to check its connection and settings.');
-  return <Page>
+  return <Page waiting={stale}>
     {alerts && !store.preview && <PushPreference several={workspaceOptions(data).length > 1} />}
     {data.mailboxes.length ? <Section label={approvals ? t('Sending rules') : alerts ? t('Web notifications') : t('Your mailboxes')} note={note}>
       {data.mailboxes.map((box, index) => (

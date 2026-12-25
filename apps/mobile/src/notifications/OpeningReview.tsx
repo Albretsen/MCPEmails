@@ -10,6 +10,8 @@ import { OriginalView } from '../approval/Original';
 import { SenderWarning } from '../approval/SenderWarning';
 import { useAttention } from '../attention/theme';
 import { Action } from '../ui/Air';
+import { Centered } from '../ui/LoadProblem';
+import { titleAndReason } from '../ui/topPlace.ts';
 import type { OpeningState } from './opening';
 import type { ReviewPreview } from './scopedReview';
 
@@ -53,16 +55,17 @@ export function OpeningReview({ status, preview, dismiss, onScroll }: {
   const message = status === 'changed' ? t('This approval changed or is no longer pending.')
     : status === 'failed' ? t('Couldn’t check this approval. Check your connection and open it again from Attention.')
     : preview ? t('Checking the latest status…') : t('Opening approval…');
+  const [title, reason] = titleAndReason(message);
   const inline = useInlineControls();
   const controls = waiting && <PreviewControls draft={preview?.draft} noDelivery={preview?.noDelivery} />;
   return <View testID="opening-review" accessibilityViewIsModal style={[StyleSheet.absoluteFill,
     { backgroundColor: air.page, paddingTop: waiting ? 0 : safe.top }]}>
     {waiting && <ReviewHeader back={dismiss} checking={message} />}
     <View style={{ flex: 1, paddingLeft: safe.left, paddingRight: safe.right }}>
-      <ScrollView contentInsetAdjustmentBehavior="never" contentContainerStyle={reviewPage}
+      <ScrollView contentInsetAdjustmentBehavior="never" contentContainerStyle={[reviewPage, !waiting && { flexGrow: 1 }]}
         scrollEventThrottle={16} onScroll={preview ? event => onScroll(Math.max(0, event.nativeEvent.contentOffset.y)) : undefined}>
-        {!waiting && <Text accessibilityRole="alert" accessibilityLiveRegion="polite"
-          style={{ fontSize: 17, fontWeight: '600', color: air.ink }}>{message}</Text>}
+        {!waiting && <Centered alert icon={status === 'failed' ? { ios: 'exclamationmark.circle', android: 'error' } : { ios: 'envelope', android: 'mail' }}
+          title={title} detail={reason} action={dismiss && { label: t('Close'), id: 'close-opening-review', press: dismiss }} />}
         {/* Nothing until the draft is known: a guess at its shape would jump when the real one arrives. */}
         {waiting && preview && <>
           <DraftHeading assistant={t('Review')} title={preview.draft.title} reserveEdit={preview.editable} busy
@@ -74,7 +77,7 @@ export function OpeningReview({ status, preview, dismiss, onScroll }: {
         {waiting && slow && <Text accessibilityLiveRegion="polite" style={{ color: air.body, fontSize: 16 }}>
           {preview ? t('You can read the draft while we check whether it still needs a decision.') : t('This is taking longer than usual. Still checking for the latest draft…')}
         </Text>}
-        {dismiss && (!waiting || slow) && <Action secondary label={t('Close')} testID="close-opening-review" onPress={dismiss} />}
+        {dismiss && waiting && slow && <Action secondary label={t('Close')} testID="close-opening-review" onPress={dismiss} />}
         {/* Inside the page the buttons follow the draft, so they wait for it. */}
         {inline && preview && controls}
       </ScrollView>

@@ -1,0 +1,132 @@
+import { type ComponentRef, type ReactNode, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import {
+  AccessibilityInfo, Keyboard, PanResponder, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View,
+} from 'react-native';
+import Animated, { cancelAnimation, Easing, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { scheduleOnRN } from 'react-native-worklets';
+import { useAttention } from '../attention/theme';
+import { useReducedMotion } from './Motion';
+import { SymbolView, type SymbolViewProps } from './Symbol';
+import { Touch } from './Touch';
+
+/** `quiet`: another way out, or Cancel. */
+export type Choice = { label: string; id: string; press: () => void; kind?: 'main' | 'destructive' | 'quiet' };
+/** Which email a question is about, and who gets it or what happens to it. */
+export type AboutEmail = { subject: string; detail?: string; icon?: 'send' | 'bin' | 'mail' };
+const icons: Record<NonNullable<AboutEmail['icon']>, SymbolViewProps['name']> = {
+  send: { ios: 'paperplane', android: 'send' }, bin: { ios: 'trash', android: 'delete' }, mail: { ios: 'envelope', android: 'mail' },
+};
+
+const away = 600;
+
+/** Every question the app asks: a sheet from the bottom. It is only a view, so its owner decides where it lies
+ * (approval/DecisionPrompt.tsx, ui/AlertHost.tsx) and takes just one answer. `cancel` is also a swipe down and a tap outside. */
+export function Question({ id, title, text, email, choices, cancel, children }: {
+  id?: string; title: string; text?: string; email?: AboutEmail; choices: Choice[]; cancel: () => void; children?: ReactNode;
+}) {
+  const air = useAttention();
+  const inset = useSafeAreaInsets();
+  const reduced = useReducedMotion();
+  const { height, fontScale } = useWindowDimensions();
+  const heading = useRef<ComponentRef<typeof Text>>(null);
+  const [leaving, leave] = useState(false);
+  const shown = useSharedValue(reduced ? 1 : 0);
+  const pulled = useSharedValue(0);
+  const latest = useRef(cancel);
+  useLayoutEffect(() => { latest.current = cancel; });
+  const answer = () => latest.current();
+  useLayoutEffect(() => {
+    shown.value = reduced ? 1 : withTiming(1, { duration: 240, easing: Easing.bezier(.2, .8, .2, 1) });
+    return () => { cancelAnimation(shown); cancelAnimation(pulled); };
+  }, [reduced, shown, pulled]);
+  useEffect(() => {
+    Keyboard.dismiss();
+    if (heading.current) AccessibilityInfo.sendAccessibilityEvent(heading.current, 'focus');
+  }, []);
+  const shade = useAnimatedStyle(() => ({ opacity: shown.value * (1 - Math.min(1, pulled.value / away)) }));
+  const sheet = useAnimatedStyle(() => ({ opacity: shown.value, transform: [{ translateY: 40 * (1 - shown.value) + pulled.value }] }));
+
+  // Text that fills the screen scrolls, and then only the top of the sheet pulls it down.
+  const [room, setRoom] = useState(0);
+  const [size, setSize] = useState(0);
+  const scrolls = size > room + 1;
+  const still = useRef(true);
+  still.current = !scrolls;
+  const [pull] = useState(() => {
+    const responder = (top: boolean) => PanResponder.create({
+      onMoveShouldSetPanResponder: (_, { dx, dy }) => (top || still.current) && dy > 6 && dy > Math.abs(dx) * 1.5,
+      onPanResponderMove: (_, { dy }) => { pulled.value = Math.max(0, dy); },
+      onPanResponderRelease: (_, { dy, vy }) => {
+        if (dy < 90 && vy < .7) pulled.value = withTiming(0, { duration: 160, easing: Easing.out(Easing.cubic) });
+        else {
+          leave(true);
+          pulled.value = withTiming(away, { duration: 180, easing: Easing.in(Easing.quad) }, () => { scheduleOnRN(answer); });
+        }
+      },
+      onPanResponderTerminate: () => { pulled.value = withTiming(0, { duration: 160 }); },
+    }).panHandlers;
+    return { top: responder(true), all: responder(false) };
+  });
+
+  const main = choices.find(choice => choice.kind === 'main' || choice.kind === 'destructive');
+  const red = main?.kind === 'destructive';
+  const buttons = <View style={s.buttons}>
+    {choices.map(({ label, id: choiceId, press, kind }) => {
+      const quiet = kind === 'quiet';
+      return <Touch key={choiceId} testID={choiceId} accessibilityRole="button" onPress={press}
+        style={[s.button, { backgroundColor: quiet ? air.wash : kind === 'destructive' ? '#ba2438' : '#2141dc' }]}>
+        <Text style={[s.label, { color: quiet ? air.blue : '#fff' }]}>{label}</Text>
+      </Touch>;
+    })}
+  </View>;
+  // Large text can make the buttons alone as high as the screen. Then everything scrolls together.
+  const fixed = height > 540 && fontScale < 1.6;
+  const bottom = Math.max(24, inset.bottom + 8);
+  return <View testID={id} accessibilityViewIsModal onAccessibilityEscape={cancel} pointerEvents={leaving ? 'none' : 'auto'}
+    style={[StyleSheet.absoluteFill, s.place, { paddingTop: inset.top + 12 }]}>
+    <Animated.View style={[StyleSheet.absoluteFill, s.shade, shade]} />
+    <Pressable testID="question-outside" accessible={false} importantForAccessibility="no" style={StyleSheet.absoluteFill} onPress={cancel} />
+    <Animated.View {...pull.all} style={[s.sheet, sheet, { backgroundColor: air.paper }]}>
+      <View {...pull.top} style={s.top}><View style={[s.grabber, { backgroundColor: air.dark ? '#52698a' : '#c3d0e2' }]} /></View>
+      <ScrollView bounces={false} scrollEnabled={scrolls} style={s.scroll} onLayout={event => setRoom(event.nativeEvent.layout.height)}
+        onContentSizeChange={(_, content) => setSize(content)}
+        contentContainerStyle={[s.content, { paddingLeft: Math.max(18, inset.left), paddingRight: Math.max(18, inset.right) }, !fixed && { paddingBottom: bottom }]}>
+        <Text ref={heading} accessibilityRole="header" style={[s.title, { color: air.ink }]}>{title}</Text>
+        {!!text && <Text style={[s.text, { color: air.body }]}>{text}</Text>}
+        {email && <View accessible style={[s.email, { backgroundColor: air.page }]}>
+          <View style={[s.dot, { backgroundColor: red ? air.errorWash : air.wash }]}>
+            <SymbolView name={icons[email.icon ?? (red ? 'bin' : 'send')]} size={22} tintColor={red ? air.error : air.blue} />
+          </View>
+          <View style={s.copy}>
+            <Text style={[s.subject, { color: air.ink }]}>{email.subject}</Text>
+            {!!email.detail && <Text style={[s.detail, { color: air.body }]}>{email.detail}</Text>}
+          </View>
+        </View>}
+        {children}
+        {!fixed && buttons}
+      </ScrollView>
+      {fixed && <View style={{ paddingTop: 14, paddingBottom: bottom, paddingLeft: Math.max(18, inset.left), paddingRight: Math.max(18, inset.right) }}>{buttons}</View>}
+    </Animated.View>
+  </View>;
+}
+
+const s = StyleSheet.create({
+  place: { justifyContent: 'flex-end', alignItems: 'center' },
+  shade: { backgroundColor: 'rgba(0, 12, 32, 0.45)' },
+  sheet: { width: '100%', maxWidth: 560, maxHeight: '100%', borderCurve: 'continuous', borderTopLeftRadius: 30, borderTopRightRadius: 30, overflow: 'hidden' },
+  top: { height: 28, alignItems: 'center', paddingTop: 10 },
+  grabber: { width: 38, height: 5, borderRadius: 3 },
+  scroll: { flexGrow: 0, flexShrink: 1 },
+  content: { gap: 14 },
+  title: { fontSize: 20, lineHeight: 25, fontWeight: '700', letterSpacing: -.4 },
+  text: { fontSize: 16, lineHeight: 22 },
+  email: { flexDirection: 'row', alignItems: 'center', gap: 12, borderRadius: 16, borderCurve: 'continuous', padding: 12 },
+  dot: { width: 38, height: 38, borderRadius: 19, alignItems: 'center', justifyContent: 'center' },
+  copy: { flex: 1, gap: 2 },
+  subject: { fontSize: 16, lineHeight: 21, fontWeight: '600' },
+  detail: { fontSize: 14, lineHeight: 20 },
+  buttons: { gap: 10 },
+  button: { minHeight: 50, borderRadius: 100, justifyContent: 'center', paddingVertical: 12, paddingHorizontal: 18 },
+  label: { textAlign: 'center', fontWeight: '600', fontSize: 17 },
+});
