@@ -328,6 +328,23 @@ test('after a lost connection the list and the open page catch up by themselves'
   s.store.stop();
 });
 
+test('a page that opens does not hide that the list could not be read', async () => {
+  const s = server();
+  await s.ready();
+  const lost = s.store.refresh();
+  (await s.next()).fail();
+  await lost;
+  const opening = s.store.open('a');
+  (await s.next()).answer({ automation: row(), runs: [], next: null });
+  await opening;
+  const { opened, stale } = s.store.get();
+  assert.equal(stale, true);
+  // The page itself is up to date.
+  assert.ok(typeof opened.a === 'object' && !opened.a.stale);
+  await s.ready();
+  assert.equal(s.store.get().stale, false);
+});
+
 test('offline keeps the last list and marks it, and a first failure is not an empty list', async () => {
   const s = server();
   const first = s.store.refresh();

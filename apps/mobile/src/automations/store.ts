@@ -1,15 +1,17 @@
-import { parseAutomation, parseDetail, parseItem, parseList, parseOutcome, parsePage, parseReply, parseRun,
+import { parseDetail, parseItem, parseList, parseOutcome, parsePage, parseReply, parseRun,
   type Automation, type Detail, type Item, type Outcome, type Page, type Run } from './contract.ts';
 
 type Request = (path: string, options?: { method?: 'GET' | 'PATCH'; body?: unknown; signal?: AbortSignal }) => Promise<unknown>;
-export type Opened = Page & { automation: Detail; loadingMore: boolean; moreFailed: boolean };
+export type Opened = Page & { automation: Detail; loadingMore: boolean; moreFailed: boolean;
+  /** The last read of this page failed. */
+  stale: boolean };
 export type Problem = { id: string; kind: Exclude<Outcome, 'saved'> | 'failed' };
 export type State = {
   /** Undefined until the first read lands. */
   automations?: Automation[];
   canManage: boolean;
   refreshing: boolean;
-  /** The last read failed: what is shown may be out of date. */
+  /** The last read of the list or of an open page failed: what is shown may be out of date. */
   stale: boolean;
   opened: Readonly<Record<string, Opened | 'gone' | 'failed' | undefined>>;
   /** Switches mid-change, by automation. */
@@ -71,7 +73,7 @@ export function createAutomations(request: Request, workspaceId: string, timeout
   function apply(id: string, row: Automation | Detail | null, page?: Page) {
     const old = state.opened[id];
     const opened = !row ? 'gone' as const
-      : page && 'filter' in row ? { automation: row, ...page, loadingMore: false, moreFailed: false }
+      : page && 'filter' in row ? { automation: row, ...page, loadingMore: false, moreFailed: false, stale: false }
         : old && typeof old === 'object' ? { ...old, automation: { ...old.automation, ...row } } : old;
     set({ automations: row ? state.automations?.map(item => item.id === id ? { ...item, ...row } : item) : state.automations?.filter(item => item.id !== id),
       opened: { ...state.opened, [id]: opened } });
@@ -80,6 +82,7 @@ export function createAutomations(request: Request, workspaceId: string, timeout
   // A failed read is tried again by itself, less and less often, until all of
   // it has succeeded. The phone tells nobody when its connection is back.
   const behind = new Set<string>();
+  let listBehind = false;
   let retry: ReturnType<typeof setTimeout> | undefined;
   let failures = 0;
   function later() {
@@ -104,9 +107,10 @@ export function createAutomations(request: Request, workspaceId: string, timeout
           const row = automations.find(item => item.id === id);
           opened[id] = row ? { ...page, automation: { ...page.automation, ...row } } : 'gone';
         }
+        listBehind = false;
         set({ automations, opened, canManage: reply.canManage, stale: behind.size > 0 });
         if (!behind.size) failures = 0;
-      } catch { set({ stale: true }); later(); }
+      } catch { listBehind = true; set({ stale: true }); later(); }
       finally { reading = undefined; set({ refreshing: false }); }
     })();
   }
@@ -119,12 +123,14 @@ export function createAutomations(request: Request, workspaceId: string, timeout
       try {
         const reply = await read(path(id));
         behind.delete(id);
-        set({ canManage: reply.canManage, stale: false });
+        // This page says nothing about a list that could not be read.
+        set({ canManage: reply.canManage, stale: listBehind || behind.size > 0 });
         if (reply.automation === null) apply(id, null);
         else apply(id, parseDetail(reply.automation), parsePage(reply));
       } catch {
         // Keep what is on screen, marked as possibly out of date.
-        if (typeof state.opened[id] === 'object') set({ stale: true });
+        const old = state.opened[id];
+        if (typeof old === 'object') set({ stale: true, opened: { ...state.opened, [id]: { ...old, stale: true } } });
         else set({ opened: { ...state.opened, [id]: 'failed' } });
         behind.add(id);
         later();

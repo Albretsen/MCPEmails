@@ -13,8 +13,9 @@ import { Centered, LoadProblem } from '../ui/LoadProblem';
 import { useRetry, Waiting } from '../ui/Waiting';
 import { SymbolView, type SymbolViewProps } from '../ui/Symbol';
 import { Touch } from '../ui/Touch';
+import { useFresh } from '../ui/useFresh';
 import type { Automation, Detail, Item, Run } from './contract.ts';
-import { AutomationsProvider, useAutomations, useFresh, useStoppedAutomations, useWeb } from './Provider';
+import { AutomationsProvider, useAutomations, useStoppedAutomations, useWeb } from './Provider';
 import { needsFix, type Opened } from './store.ts';
 import { beforeTurningOn, catchUp, checks, explain, explainCause, finds, groupRuns, itemState, moment, problemText, remedy, rowLine, runTitle,
   stateDetail, then } from './words.ts';
@@ -200,7 +201,7 @@ export function AutomationDetail({ id, openRun, openAttention, reconnect, back }
     void store.open(id).finally(() => setPulling(false));
   };
   const page = state.opened[id];
-  useRetry(typeof page === 'object' && state.stale, read);
+  useRetry(typeof page === 'object' && page.stale, read);
   if (!page) return <Page><Loading /></Page>;
   if (typeof page !== 'object') return <Page refresh={refresh} refreshing={pulling}>
     {page === 'gone' ? <Centered alert icon={icons.unknown} title={t('This automation is no longer available.')}
@@ -211,7 +212,7 @@ export function AutomationDetail({ id, openRun, openAttention, reconnect, back }
   const { canManage } = state;
   const on = state.pending[id] ?? row.state === 'on';
   const broken = needsFix(row);
-  return <Page id="automation-detail" refresh={refresh} refreshing={pulling} waiting={state.stale}>
+  return <Page id="automation-detail" refresh={refresh} refreshing={pulling} waiting={page.stale}>
     <Text accessibilityRole="header" selectable maxFontSizeMultiplier={1.6} style={[s.title, { color: air.ink }]}>{row.name}</Text>
     {broken && <Fix row={row} canManage={canManage} web={web}
       reconnect={() => { if (!reconnect(row.mailbox.id)) void web.open(row.mailbox.id); }} />}

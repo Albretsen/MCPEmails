@@ -1,6 +1,6 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { AppState } from 'react-native';
-import { useFocusEffect, useNavigation } from '@react-navigation/native';
+import { useNavigation } from '@react-navigation/native';
 import { useAccount } from '../auth/Account';
 import type { useAuth } from '../auth/useAuth';
 import { production } from '../auth/deployment';
@@ -48,15 +48,6 @@ export function useStoppedAutomations(): number {
   const store = useContext(Automated)?.store;
   const { automations } = useSyncExternalStore(store?.subscribe ?? quiet, store?.get ?? none, store?.get ?? none);
   return automations?.filter(needsFix).length ?? 0;
-}
-
-/** Reads again when the screen comes into view and when the app returns to it. */
-export function useFresh(read: () => void) {
-  useFocusEffect(useCallback(() => {
-    read();
-    const listener = AppState.addEventListener('change', status => { if (status === 'active') read(); });
-    return () => listener.remove();
-  }, [read]));
 }
 
 /** Creating and editing stay on the web. */
