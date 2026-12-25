@@ -98,6 +98,11 @@ export interface FirstPartyContext {
   expectedDraftDigest?: string;
   /** Given the draft that was read for that check, once it matched. Must not throw. */
   onExpectedDraft?: (draft: DraftReadForSnapshot) => void;
+  /**
+   * Given what a failed `draft_send` threw, so the person can be told why in
+   * their own words. The tool result keeps its text and codes. Must not throw.
+   */
+  onSendFailure?: (error: unknown) => void;
 }
 
 /** Opened by client-api around each executor call; absent for MCP traffic. */
@@ -111,6 +116,11 @@ export function expectedDraftDigest(): string | undefined {
 /** Shows the draft that is about to be sent to the caller that named its version. */
 export function expectedDraftRead(draft: DraftReadForSnapshot): void {
   firstPartyContext.getStore()?.onExpectedDraft?.(draft);
+}
+
+/** Shows why a draft was not sent to the caller that asked for it. */
+export function draftSendFailed(error: unknown): void {
+  firstPartyContext.getStore()?.onSendFailure?.(error);
 }
 
 /** True only inside a client-api call that asked for `is_flagged`. */

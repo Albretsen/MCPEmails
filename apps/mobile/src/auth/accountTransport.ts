@@ -28,6 +28,8 @@ export async function deployed(transport: typeof fetch, signal?: AbortSignal) {
 
 const confirmed = new WeakMap<typeof fetch, number>();
 const probes = new WeakMap<typeof fetch, Promise<boolean>>();
+/** The last check got no answer at all, rather than a wrong one. */
+const silent = new WeakSet<typeof fetch>();
 
 // The anonymous check can overlap token rotation. The first settings read
 // and its event stream share the probe, never a user's bearer or data.
@@ -39,8 +41,9 @@ export function prepareAccount(transport: typeof fetch): Promise<boolean> {
   const timer = setTimeout(() => controller.abort(), 6000);
   const check = deployed(transport, controller.signal).then(ok => {
     if (ok) confirmed.set(transport, Date.now() + 30000);
+    silent.delete(transport);
     return ok;
-  }, () => false).finally(() => {
+  }, () => { silent.add(transport); return false; }).finally(() => {
     clearTimeout(timer);
     probes.delete(transport);
   });
@@ -76,7 +79,11 @@ export const hasStatus = (error: unknown): error is { status: number; reason?: s
   error instanceof Error && 'status' in error && typeof error.status === 'number';
 
 // Nothing left the phone, so the operation certainly did not happen.
-export class NotAsked extends Error {}
+export class NotAsked extends Error {
+  /** The server gave no answer: the connection is what to check. */
+  readonly offline: boolean;
+  constructor(message: string, offline = false) { super(message); this.offline = offline; }
+}
 
 export async function hosted<T>(transport: typeof fetch, id: string, token: string, current: () => boolean,
   path: string, options?: Options, onAccessLost?: () => void): Promise<T> {
@@ -95,7 +102,8 @@ export async function hosted<T>(transport: typeof fetch, id: string, token: stri
   const stream = method === 'GET' && path === '/events' && !!options?.onEvent;
   if (!id || !token || !(setup || assistant || devices || recovery || review || attachment || support || drafts || stream || automations.test(method + ' ' + path) || paths.has(method + ' ' + path)) || !valid())
     throw new NotAsked('Account unavailable');
-  if (!await prepareAccount(transport) || !valid()) throw new NotAsked('Account unavailable');
+  if (!await prepareAccount(transport)) throw new NotAsked('Account unavailable', silent.has(transport));
+  if (!valid()) throw new NotAsked('Account unavailable');
   const url = base + path;
   const response = await transport(url, {
     ...secure, signal, method,

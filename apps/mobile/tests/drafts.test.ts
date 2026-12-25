@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
-import { hosted, NotAsked } from '../src/auth/accountTransport.ts';
+import { hosted, NotAsked, WorkspaceUnavailable } from '../src/auth/accountTransport.ts';
 import { parseListing, parseOpened, parseSending, type Listed, type Opened } from '../src/drafts/contract.ts';
 import { sampleRequest } from '../src/drafts/sample.ts';
 import { createEditing, fieldsOf, type Typing } from '../src/drafts/editing.ts';
@@ -96,9 +96,14 @@ test('a lost answer is uncertain, is not asked again and is remembered', async (
     assert.equal(asked.length, 1);
     assert.equal(store.doubt(opened()), 'open');
   }
-  for (const error of [new NotAsked('x'), failure(409), failure(429)]) {
+  // Only a phone that got no answer at all, before it asked, is told to check its connection.
+  for (const [error, code, says] of [[new NotAsked('x', true), 'offline', /Check your connection/], [new NotAsked('x'), 'our_side', /our side/],
+    [failure(400), 'our_side', /our side/], [failure(409), 'access', /access/], [new WorkspaceUnavailable('w'), 'access', /access/],
+    [failure(429), 'too_fast', /Wait a minute/]] as const) {
     const { store } = setup(() => { throw error; });
-    assert.deepEqual(await store.send(opened()), { status: 'refused', reason: 'unavailable' });
+    const result = await store.send(opened());
+    assert.deepEqual(result, { status: 'refused', reason: 'unavailable', detail: { code } });
+    assert.match(sendProblem(result)!, says);
     assert.equal(store.doubt(opened()), undefined);
   }
   // An answer nobody understands must not read as "not sent".
@@ -152,7 +157,7 @@ test('a failed or uncertain send stays until dismissed, names the draft and mark
   answer = { status: 'sent' };
   await store.send(opened({ id: 'd2', subject: 'S2' }));
   assert.deepEqual(store.get().notices.map(n => [n.subject, n.message, n.keep]), [['S2', 'Email sent', false],
-    ['S1', 'Not sent. Sending is stopped for this workspace.', true]]);
+    ['S1', 'Not sent. Sending is stopped for this workspace. Contact support to turn it on again.', true]]);
   await store.send(opened({ id: 'd3', subject: 'S3' }));
   assert.deepEqual(store.get().notices.map(n => n.subject), ['S3', 'S1']);
   store.get().notices.forEach(n => store.dismiss(n.id));
@@ -361,6 +366,26 @@ test('a draft that cannot be shown as text cannot be sent, whatever the server s
   assert.throws(() => parseListing({ drafts: [{}], failed: [] }));
 });
 
+test('every cause of a refused send has its own words, and one from a newer server falls back on its reason', () => {
+  const known = ['role', 'mailbox', 'receive_only', 'reconnect', 'recipients', 'frozen', 'paused', 'limit', 'domain', 'provider', 'unavailable'];
+  const says = (reason: string, detail?: unknown) => {
+    const result = parseSending({ status: 'refused', reason, detail });
+    assert.equal(result.status, 'refused');
+    return sendProblem(result)!;
+  };
+  const texts = [...known.map(reason => says(reason)), ...([['recipients', 'recipient_refused'], ['recipients', 'recipient_not_allowed'],
+    ['provider', 'sender_refused'], ['provider', 'too_large'], ['provider', 'content_refused'], ['provider', 'account_blocked'], ['provider', 'mailbox_full'],
+    ['provider', 'connection_refused'], ['unavailable', 'server_unreachable'], ['unavailable', 'server_busy']] as const)
+    .map(([reason, code]) => says(reason, { code, address: 'maya@example.com' }))];
+  assert.equal(new Set(texts).size, texts.length);
+  for (const text of texts) assert.doesNotMatch(text, /your connection/i);
+  for (const code of ['recipient_refused', 'recipient_not_allowed']) assert.match(says('recipients', { code, address: 'maya@example.com' }), /maya@example\.com/);
+  assert.match(says('recipients', { code: 'recipient_refused' }), /one of the recipients/);
+  assert.match(says('provider', { code: 'provider_refused', said: 'Relay denied' }), /\n\nYour email provider said: “Relay denied”$/);
+  assert.equal(says('limit', { code: 'something_new', said: 'x', next: 'dance' }), says('limit'));
+  assert.equal(says('limit', 'nonsense'), says('limit'));
+});
+
 test('every outcome has words, and days are newest first', () => {
   for (const status of ['uncertain', 'changed', 'gone'] as const) assert(sendProblem({ status }));
   const problems = (['changed', 'replaced', 'gone', 'sent', 'held', 'unsupported', 'recipients', 'refused', 'reconnect', 'unavailable'] as const).map(saveProblem);
@@ -393,7 +418,7 @@ test('a refused draft request keeps the account signed in and says what failed',
   // Known not to have left the phone, so a send is known not to have happened.
   await assert.rejects(run(transport, 'GET'), NotAsked);
   offline = true;
-  await assert.rejects(run((...args) => transport(...args)), NotAsked);
+  await assert.rejects(run((...args) => transport(...args)), { offline: true });
   assert.equal(lost, 0);
   status = 401;
   offline = false;

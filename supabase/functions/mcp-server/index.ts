@@ -41,6 +41,7 @@ import {
   sentCopyCandidatesWithOverride,
 } from "./folder-overrides.ts";
 import {
+  draftSendFailed,
   expectedDraftDigest,
   expectedDraftRead,
   firstPartyContext,
@@ -33080,6 +33081,22 @@ async function gmailSendDraft(
     if (resp.status === 401) throw new Error("gmail_auth_failed");
     if (resp.status === 404) throw new Error("draft_not_found");
     if (resp.status === 429) throw new Error("quota_exceeded");
+    // Gmail checks the request before it takes the message, so these three are
+    // a definite "not sent". Anything else, a 5xx above all, stays unknown.
+    if (resp.status === 400 || resp.status === 403 || resp.status === 413) {
+      const { error } = await resp.json().catch(() => ({})) as {
+        error?: { message?: string; status?: string; errors?: { reason?: string }[] };
+      };
+      if (error?.status === "RESOURCE_EXHAUSTED" || error?.errors?.some((e) => /limitExceeded$/i.test(e.reason ?? ""))) {
+        throw new Error("quota_exceeded");
+      }
+      const text = error?.message || resp.statusText;
+      throw new SmtpNotSentError(`Gmail refused to send this draft: ${resp.status} ${text}`, false, {
+        step: "message",
+        code: resp.status,
+        text,
+      });
+    }
     throw new Error(`Gmail drafts.send error: ${resp.statusText}`);
   }
   const data = (await resp.json()) as { id?: string };
@@ -36208,6 +36225,7 @@ async function executeSendDraft(
       // Not "changed": nothing is known to have changed, the read failed. The
       // dispatcher holds the send and tries again (approvedSendRefusalDetail).
       console.warn("[mcp-server] approved_draft_read_failed", { inbox_id: inbox.id, error: message });
+      draftSendFailed(err);
       return {
         result: {
           content: [{
@@ -36391,6 +36409,7 @@ async function executeSendDraft(
     }
   } catch (err) {
     const message = err instanceof Error ? err.message : String(err);
+    draftSendFailed(err);
     // Counted only when the provider refused it as spam or against policy.
     await noteProviderRefusal(apiKey.workspace_id, inbox.id, err, ["draft", draftId]);
     if (message === "draft_not_found") {

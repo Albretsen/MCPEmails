@@ -42,6 +42,10 @@ export interface ApprovalDelivery {
 
 /** First match wins. Written by handleScheduledDispatch and its refusals. */
 const REASON_PATTERNS: Array<[RegExp, DeliveryReason]> = [
+  // Our own words around a mail server's answer to the envelope, which comes before
+  // the message itself (smtp-client.ts). First, so the server's text decides nothing.
+  [/^SMTP RCPT TO </, 'recipient_refused'],
+  [/^SMTP MAIL FROM </, 'refused'],
   [/original_ambiguous/, 'original_ambiguous'],
   [/original_not_found|message_not_found/, 'original_not_found'],
   [/original_too_large/, 'original_too_large'],

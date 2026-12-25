@@ -28,6 +28,7 @@ import {
   type ProviderDraftParams,
 } from "../mcp-server/mcp-app-drafts.ts";
 import { headerText } from "../mcp-server/mime-build.ts";
+import { extractAddresses } from "../mcp-server/outbound-allowlist.ts";
 import { graphFetch } from "../mcp-server/outlook-graph.ts";
 import { collisionMetaOf } from "../mcp-server/reply-collision.ts";
 import { decryptStoredToken, encryptForStorage } from "../mcp-server/storage-crypto.ts";
@@ -39,6 +40,7 @@ import { splitDraft } from "./draft-split.ts";
 import { assertReachable, firstPartyFor, type MailEnv, type OpTimings, runExecutor } from "./mail/run.ts";
 import type { HealthRow } from "./mail/health.ts";
 import type { ApiKeyRow, InboxRow, McpSeam } from "./seam.ts";
+import { type Cause, refusalOf, refused } from "./send-refusal.ts";
 
 type StoredDraft = ProviderDraft & DraftReadForSnapshot;
 
@@ -1064,36 +1066,9 @@ export async function saveDraft(caller: DraftCaller, args: Record<string, unknow
 
 // ── send ────────────────────────────────────────────────────────────────────
 
-type Refusal =
-  | "role" | "mailbox" | "receive_only" | "reconnect" | "recipients" | "frozen" | "paused" | "limit" | "domain"
-  | "provider" | "unavailable";
-
-/** Codes that mean, for certain, that nothing left the building. */
-const REFUSALS: Record<string, Refusal> = {
-  scope_denied: "role",
-  mailbox_read_only: "mailbox",
-  transport_not_configured: "receive_only",
-  auth_failed: "reconnect",
-  inbox_needs_reconnect: "reconnect",
-  outlook_no_mailbox: "reconnect",
-  invalid_recipient: "recipients",
-  draft_has_no_recipients: "recipients",
-  sends_frozen: "frozen",
-  sends_paused_provider_refusals: "paused",
-  daily_send_limit: "limit",
-  quota_exceeded: "limit",
-  recipient_rule_refused: "domain",
-  recipient_rule_rehold: "domain",
-  sender_identity_refused: "provider",
-  provider_content_refused: "provider",
-  provider_ip_blocked: "provider",
-  recipient_rule_unavailable: "unavailable",
-  approval_unavailable: "unavailable",
-  approved_draft_unreadable: "unavailable",
-  provider_not_sent: "unavailable",
-  idempotency_unavailable: "unavailable",
-  idempotency_failed: "unavailable",
-};
+/** For support: the cause and the tool layer's code, never an address or a word of the email. */
+const logRefusal = (caller: DraftCaller, inboxId: string, cause: Cause, code: string | null = null) =>
+  console.warn("[client-api] draft_send_refused", { workspace_id: caller.env.apiKey.workspace_id, inbox_id: inboxId, cause, code });
 
 /** Outlook can say that an email went out when the answer to the send was lost. */
 async function sentAfterAll(caller: DraftCaller, inbox: InboxRow, line: ResolvedDraft): Promise<boolean> {
@@ -1120,6 +1095,7 @@ async function sentAfterAll(caller: DraftCaller, inbox: InboxRow, line: Resolved
 
 /** Marks these rows. Read by apps/web/src/lib/mobile/activity.ts, which never offers to retry one. */
 const PHONE_SENT = "phone_draft";
+// Followed by the cause (send-refusal.ts), so support can see it. Never an address or the provider's words.
 const PHONE_NOT_SENT = "phone_draft_not_sent";
 // "delivery_uncertain" is what every reader of this table takes for "may have been sent".
 const PHONE_UNCERTAIN = "phone_draft delivery_uncertain";
@@ -1151,7 +1127,7 @@ function sendRecord(caller: DraftCaller, inbox: InboxRow, line: ResolvedDraft, k
   const started = nowIso(caller);
   let envelope: Envelope | undefined;
   let uncertain = false;
-  const write = async (outcome: "sent" | "not_sent" | "uncertain") => {
+  const write = async (outcome: "sent" | "not_sent" | "uncertain", cause?: Cause) => {
     // It never read the draft: a repeat that was answered from the ledger, or a refusal before anything was tried.
     if (!envelope) return;
     uncertain ||= outcome === "uncertain";
@@ -1160,7 +1136,7 @@ function sendRecord(caller: DraftCaller, inbox: InboxRow, line: ResolvedDraft, k
     const end = {
       status: outcome === "sent" ? "sent" : "error",
       sent_at: outcome === "sent" ? at : null,
-      error_detail: outcome === "sent" ? PHONE_SENT : outcome === "uncertain" ? PHONE_UNCERTAIN : PHONE_NOT_SENT,
+      error_detail: outcome === "sent" ? PHONE_SENT : outcome === "uncertain" ? PHONE_UNCERTAIN : [PHONE_NOT_SENT, cause].filter(Boolean).join(" "),
       updated_at: at,
     };
     const put = async () => {
@@ -1199,11 +1175,11 @@ function sendRecord(caller: DraftCaller, inbox: InboxRow, line: ResolvedDraft, k
         attachments: (draft.attachments ?? []).slice(0, 50).map(({ filename }) => ({ filename })),
       };
     },
-    end: async (outcome: Outcome) => {
+    end: async (outcome: Outcome, cause?: Cause) => {
       if (outcome === "nothing") {
         // Held or changed after all, so there was no send. Its own "uncertain" may be there.
         if (uncertain) checked(await sendRows(caller).delete().eq("id", id).is("sent_at", null));
-      } else if (outcome !== "found") await write(outcome);
+      } else if (outcome !== "found") await write(outcome, cause);
       // An earlier attempt sent it. Without a row of one, it was this one, and only its answer was lost.
       else if (!await foundSent(caller, inbox, line, "mailbox")) await write("sent");
     },
@@ -1244,13 +1220,22 @@ export async function sendDraft(caller: DraftCaller, args: Record<string, unknow
   if (typeof version !== "string" || !/^[0-9a-f]{64}$/.test(version) ||
       !(args.send_anyway === undefined || args.send_anyway === true) ||
       !(args.again === undefined || typeof args.again === "string" && /^[0-9a-f]{32}$/.test(args.again))) throw invalidRequest("version is required.");
-  const refused = (reason: Refusal) => ({ status: "refused" as const, reason });
-  const inbox = await mailboxOf(caller, args.inbox_id);
+  const no = (code: Cause) => {
+    logRefusal(caller, String(args.inbox_id), code);
+    return refused(code);
+  };
+  let inbox: InboxRow | null;
+  try {
+    inbox = await mailboxOf(caller, args.inbox_id);
+  } catch (error) {
+    if (error instanceof ApiError && error.body.code === "invalid_request") throw error;
+    return no("our_side");
+  }
   if (!inbox) return { status: "gone" as const };
-  if (!caller.env.canWrite) return refused("role");
-  if (!maySend(caller, inbox)) return refused("mailbox");
-  if (smtpless(inbox)) return refused("receive_only");
-  if (!connected(caller, inbox)) return refused("reconnect");
+  if (!caller.env.canWrite) return no("role");
+  if (!maySend(caller, inbox)) return no("mailbox");
+  if (smtpless(inbox)) return no("receive_only");
+  if (!connected(caller, inbox)) return no("reconnect");
   let line: ResolvedDraft;
   let key: string;
   try {
@@ -1277,11 +1262,13 @@ export async function sendDraft(caller: DraftCaller, args: Record<string, unknow
     await seamOf(caller.env).releaseFailedDraftSend(caller.env.apiKey, key);
   } catch (error) {
     if (error instanceof ApiError && error.body.code === "invalid_request") throw error;
-    return refused("unavailable");
+    return no("our_side");
   }
 
   const record = sendRecord(caller, inbox, line, key);
   let found = false;
+  let failure: unknown;
+  let recipients: string[] = [];
   const attempt = async () => {
     let code: string | null;
     let result: unknown = null;
@@ -1295,7 +1282,11 @@ export async function sendDraft(caller: DraftCaller, args: Record<string, unknow
           fresh: true,
           idempotencyKey: key,
           expectedDraftDigest: version,
-          onExpectedDraft: record.read,
+          onExpectedDraft: (draft) => {
+            recipients = extractAddresses([...draft.to, ...draft.cc, ...draft.bcc]);
+            record.read(draft);
+          },
+          onSendFailure: (error) => failure = error,
           timings: caller.timings,
         },
       );
@@ -1320,13 +1311,16 @@ export async function sendDraft(caller: DraftCaller, args: Record<string, unknow
       const meta = collisionMetaOf(result);
       return { status: "collision" as const, by: meta?.replied_by ?? null, at: meta?.replied_at ?? null };
     }
-    const reason = code ? REFUSALS[code] : undefined;
-    return reason ? refused(reason) : { status: "uncertain" as const };
+    const refusal = refusalOf(code, failure, recipients, inbox.email_address);
+    if (refusal) logRefusal(caller, inbox.id, refusal.detail.code, code);
+    return refusal ?? { status: "uncertain" as const };
   };
   const answer = attempt();
   const ended = async () => {
-    const { status } = await answer;
-    await record.end(found ? "found" : status === "sent" || status === "uncertain" ? status : status === "refused" ? "not_sent" : "nothing");
+    const result = await answer;
+    if (result.status === "refused") return await record.end("not_sent", result.detail.code);
+    const { status } = result;
+    await record.end(found ? "found" : status === "sent" || status === "uncertain" ? status : "nothing");
   };
   try {
     const settled = await within(answer, SEND_MS);
