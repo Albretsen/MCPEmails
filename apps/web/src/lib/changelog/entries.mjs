@@ -44,6 +44,13 @@ export const KINDS = ['added', 'improved', 'fixed', 'changed'];
 export const ENTRIES = [
   {
     date: '2026-12-25',
+    kind: 'added',
+    title: 'Automations and bulk approvals in the MCPEmails app',
+    body:
+      "In the MCPEmails app for iPhone and Android you can now turn automations on or off and see what they did, and select several approval requests to approve or reject together. A held forward also shows the original message's sender, date and first lines, and you can get a reminder before a request expires.",
+  },
+  {
+    date: '2026-12-25',
     kind: 'fixed',
     title: 'Reply drafts with nothing written yet can be updated',
     body:

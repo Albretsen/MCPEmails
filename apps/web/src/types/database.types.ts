@@ -284,6 +284,8 @@ export type Database = {
           error_details: Json | null
           id: string
           idempotency_key_digest: string | null
+          inbox_context_ms: number | null
+          inbox_context_state: string | null
           inbox_id: string | null
           ip_address: unknown
           message_id: string | null
@@ -305,6 +307,8 @@ export type Database = {
           error_details?: Json | null
           id?: string
           idempotency_key_digest?: string | null
+          inbox_context_ms?: number | null
+          inbox_context_state?: string | null
           inbox_id?: string | null
           ip_address?: unknown
           message_id?: string | null
@@ -325,6 +329,8 @@ export type Database = {
           error_details?: Json | null
           id?: string
           idempotency_key_digest?: string | null
+          inbox_context_ms?: number | null
+          inbox_context_state?: string | null
           inbox_id?: string | null
           ip_address?: unknown
           message_id?: string | null
@@ -377,6 +383,8 @@ export type Database = {
           error_details: Json | null
           id: string
           idempotency_key_digest: string | null
+          inbox_context_ms: number | null
+          inbox_context_state: string | null
           inbox_id: string | null
           ip_address: unknown
           message_id: string | null
@@ -398,6 +406,8 @@ export type Database = {
           error_details?: Json | null
           id?: string
           idempotency_key_digest?: string | null
+          inbox_context_ms?: number | null
+          inbox_context_state?: string | null
           inbox_id?: string | null
           ip_address?: unknown
           message_id?: string | null
@@ -418,6 +428,8 @@ export type Database = {
           error_details?: Json | null
           id?: string
           idempotency_key_digest?: string | null
+          inbox_context_ms?: number | null
+          inbox_context_state?: string | null
           inbox_id?: string | null
           ip_address?: unknown
           message_id?: string | null
@@ -441,6 +453,8 @@ export type Database = {
           error_details: Json | null
           id: string
           idempotency_key_digest: string | null
+          inbox_context_ms: number | null
+          inbox_context_state: string | null
           inbox_id: string | null
           ip_address: unknown
           message_id: string | null
@@ -462,6 +476,8 @@ export type Database = {
           error_details?: Json | null
           id?: string
           idempotency_key_digest?: string | null
+          inbox_context_ms?: number | null
+          inbox_context_state?: string | null
           inbox_id?: string | null
           ip_address?: unknown
           message_id?: string | null
@@ -482,6 +498,8 @@ export type Database = {
           error_details?: Json | null
           id?: string
           idempotency_key_digest?: string | null
+          inbox_context_ms?: number | null
+          inbox_context_state?: string | null
           inbox_id?: string | null
           ip_address?: unknown
           message_id?: string | null
@@ -505,6 +523,8 @@ export type Database = {
           error_details: Json | null
           id: string
           idempotency_key_digest: string | null
+          inbox_context_ms: number | null
+          inbox_context_state: string | null
           inbox_id: string | null
           ip_address: unknown
           message_id: string | null
@@ -526,6 +546,8 @@ export type Database = {
           error_details?: Json | null
           id?: string
           idempotency_key_digest?: string | null
+          inbox_context_ms?: number | null
+          inbox_context_state?: string | null
           inbox_id?: string | null
           ip_address?: unknown
           message_id?: string | null
@@ -546,6 +568,8 @@ export type Database = {
           error_details?: Json | null
           id?: string
           idempotency_key_digest?: string | null
+          inbox_context_ms?: number | null
+          inbox_context_state?: string | null
           inbox_id?: string | null
           ip_address?: unknown
           message_id?: string | null
@@ -569,6 +593,8 @@ export type Database = {
           error_details: Json | null
           id: string
           idempotency_key_digest: string | null
+          inbox_context_ms: number | null
+          inbox_context_state: string | null
           inbox_id: string | null
           ip_address: unknown
           message_id: string | null
@@ -590,6 +616,8 @@ export type Database = {
           error_details?: Json | null
           id?: string
           idempotency_key_digest?: string | null
+          inbox_context_ms?: number | null
+          inbox_context_state?: string | null
           inbox_id?: string | null
           ip_address?: unknown
           message_id?: string | null
@@ -610,6 +638,8 @@ export type Database = {
           error_details?: Json | null
           id?: string
           idempotency_key_digest?: string | null
+          inbox_context_ms?: number | null
+          inbox_context_state?: string | null
           inbox_id?: string | null
           ip_address?: unknown
           message_id?: string | null
@@ -633,6 +663,8 @@ export type Database = {
           error_details: Json | null
           id: string
           idempotency_key_digest: string | null
+          inbox_context_ms: number | null
+          inbox_context_state: string | null
           inbox_id: string | null
           ip_address: unknown
           message_id: string | null
@@ -654,6 +686,8 @@ export type Database = {
           error_details?: Json | null
           id?: string
           idempotency_key_digest?: string | null
+          inbox_context_ms?: number | null
+          inbox_context_state?: string | null
           inbox_id?: string | null
           ip_address?: unknown
           message_id?: string | null
@@ -674,6 +708,8 @@ export type Database = {
           error_details?: Json | null
           id?: string
           idempotency_key_digest?: string | null
+          inbox_context_ms?: number | null
+          inbox_context_state?: string | null
           inbox_id?: string | null
           ip_address?: unknown
           message_id?: string | null
@@ -697,6 +733,8 @@ export type Database = {
           error_details: Json | null
           id: string
           idempotency_key_digest: string | null
+          inbox_context_ms: number | null
+          inbox_context_state: string | null
           inbox_id: string | null
           ip_address: unknown
           message_id: string | null
@@ -718,6 +756,8 @@ export type Database = {
           error_details?: Json | null
           id?: string
           idempotency_key_digest?: string | null
+          inbox_context_ms?: number | null
+          inbox_context_state?: string | null
           inbox_id?: string | null
           ip_address?: unknown
           message_id?: string | null
@@ -738,6 +778,8 @@ export type Database = {
           error_details?: Json | null
           id?: string
           idempotency_key_digest?: string | null
+          inbox_context_ms?: number | null
+          inbox_context_state?: string | null
           inbox_id?: string | null
           ip_address?: unknown
           message_id?: string | null
@@ -761,6 +803,8 @@ export type Database = {
           error_details: Json | null
           id: string
           idempotency_key_digest: string | null
+          inbox_context_ms: number | null
+          inbox_context_state: string | null
           inbox_id: string | null
           ip_address: unknown
           message_id: string | null
@@ -782,6 +826,8 @@ export type Database = {
           error_details?: Json | null
           id?: string
           idempotency_key_digest?: string | null
+          inbox_context_ms?: number | null
+          inbox_context_state?: string | null
           inbox_id?: string | null
           ip_address?: unknown
           message_id?: string | null
@@ -802,6 +848,8 @@ export type Database = {
           error_details?: Json | null
           id?: string
           idempotency_key_digest?: string | null
+          inbox_context_ms?: number | null
+          inbox_context_state?: string | null
           inbox_id?: string | null
           ip_address?: unknown
           message_id?: string | null
@@ -825,6 +873,8 @@ export type Database = {
           error_details: Json | null
           id: string
           idempotency_key_digest: string | null
+          inbox_context_ms: number | null
+          inbox_context_state: string | null
           inbox_id: string | null
           ip_address: unknown
           message_id: string | null
@@ -846,6 +896,8 @@ export type Database = {
           error_details?: Json | null
           id?: string
           idempotency_key_digest?: string | null
+          inbox_context_ms?: number | null
+          inbox_context_state?: string | null
           inbox_id?: string | null
           ip_address?: unknown
           message_id?: string | null
@@ -866,6 +918,8 @@ export type Database = {
           error_details?: Json | null
           id?: string
           idempotency_key_digest?: string | null
+          inbox_context_ms?: number | null
+          inbox_context_state?: string | null
           inbox_id?: string | null
           ip_address?: unknown
           message_id?: string | null
@@ -889,6 +943,8 @@ export type Database = {
           error_details: Json | null
           id: string
           idempotency_key_digest: string | null
+          inbox_context_ms: number | null
+          inbox_context_state: string | null
           inbox_id: string | null
           ip_address: unknown
           message_id: string | null
@@ -910,6 +966,8 @@ export type Database = {
           error_details?: Json | null
           id?: string
           idempotency_key_digest?: string | null
+          inbox_context_ms?: number | null
+          inbox_context_state?: string | null
           inbox_id?: string | null
           ip_address?: unknown
           message_id?: string | null
@@ -930,6 +988,8 @@ export type Database = {
           error_details?: Json | null
           id?: string
           idempotency_key_digest?: string | null
+          inbox_context_ms?: number | null
+          inbox_context_state?: string | null
           inbox_id?: string | null
           ip_address?: unknown
           message_id?: string | null
@@ -953,6 +1013,8 @@ export type Database = {
           error_details: Json | null
           id: string
           idempotency_key_digest: string | null
+          inbox_context_ms: number | null
+          inbox_context_state: string | null
           inbox_id: string | null
           ip_address: unknown
           message_id: string | null
@@ -974,6 +1036,8 @@ export type Database = {
           error_details?: Json | null
           id?: string
           idempotency_key_digest?: string | null
+          inbox_context_ms?: number | null
+          inbox_context_state?: string | null
           inbox_id?: string | null
           ip_address?: unknown
           message_id?: string | null
@@ -994,6 +1058,8 @@ export type Database = {
           error_details?: Json | null
           id?: string
           idempotency_key_digest?: string | null
+          inbox_context_ms?: number | null
+          inbox_context_state?: string | null
           inbox_id?: string | null
           ip_address?: unknown
           message_id?: string | null
@@ -1017,6 +1083,8 @@ export type Database = {
           error_details: Json | null
           id: string
           idempotency_key_digest: string | null
+          inbox_context_ms: number | null
+          inbox_context_state: string | null
           inbox_id: string | null
           ip_address: unknown
           message_id: string | null
@@ -1038,6 +1106,8 @@ export type Database = {
           error_details?: Json | null
           id?: string
           idempotency_key_digest?: string | null
+          inbox_context_ms?: number | null
+          inbox_context_state?: string | null
           inbox_id?: string | null
           ip_address?: unknown
           message_id?: string | null
@@ -1058,6 +1128,8 @@ export type Database = {
           error_details?: Json | null
           id?: string
           idempotency_key_digest?: string | null
+          inbox_context_ms?: number | null
+          inbox_context_state?: string | null
           inbox_id?: string | null
           ip_address?: unknown
           message_id?: string | null
@@ -1081,6 +1153,8 @@ export type Database = {
           error_details: Json | null
           id: string
           idempotency_key_digest: string | null
+          inbox_context_ms: number | null
+          inbox_context_state: string | null
           inbox_id: string | null
           ip_address: unknown
           message_id: string | null
@@ -1102,6 +1176,8 @@ export type Database = {
           error_details?: Json | null
           id?: string
           idempotency_key_digest?: string | null
+          inbox_context_ms?: number | null
+          inbox_context_state?: string | null
           inbox_id?: string | null
           ip_address?: unknown
           message_id?: string | null
@@ -1122,6 +1198,8 @@ export type Database = {
           error_details?: Json | null
           id?: string
           idempotency_key_digest?: string | null
+          inbox_context_ms?: number | null
+          inbox_context_state?: string | null
           inbox_id?: string | null
           ip_address?: unknown
           message_id?: string | null
@@ -1145,6 +1223,8 @@ export type Database = {
           error_details: Json | null
           id: string
           idempotency_key_digest: string | null
+          inbox_context_ms: number | null
+          inbox_context_state: string | null
           inbox_id: string | null
           ip_address: unknown
           message_id: string | null
@@ -1166,6 +1246,8 @@ export type Database = {
           error_details?: Json | null
           id?: string
           idempotency_key_digest?: string | null
+          inbox_context_ms?: number | null
+          inbox_context_state?: string | null
           inbox_id?: string | null
           ip_address?: unknown
           message_id?: string | null
@@ -1186,6 +1268,8 @@ export type Database = {
           error_details?: Json | null
           id?: string
           idempotency_key_digest?: string | null
+          inbox_context_ms?: number | null
+          inbox_context_state?: string | null
           inbox_id?: string | null
           ip_address?: unknown
           message_id?: string | null
@@ -1209,6 +1293,8 @@ export type Database = {
           error_details: Json | null
           id: string
           idempotency_key_digest: string | null
+          inbox_context_ms: number | null
+          inbox_context_state: string | null
           inbox_id: string | null
           ip_address: unknown
           message_id: string | null
@@ -1230,6 +1316,8 @@ export type Database = {
           error_details?: Json | null
           id?: string
           idempotency_key_digest?: string | null
+          inbox_context_ms?: number | null
+          inbox_context_state?: string | null
           inbox_id?: string | null
           ip_address?: unknown
           message_id?: string | null
@@ -1250,6 +1338,8 @@ export type Database = {
           error_details?: Json | null
           id?: string
           idempotency_key_digest?: string | null
+          inbox_context_ms?: number | null
+          inbox_context_state?: string | null
           inbox_id?: string | null
           ip_address?: unknown
           message_id?: string | null
@@ -1273,6 +1363,8 @@ export type Database = {
           error_details: Json | null
           id: string
           idempotency_key_digest: string | null
+          inbox_context_ms: number | null
+          inbox_context_state: string | null
           inbox_id: string | null
           ip_address: unknown
           message_id: string | null
@@ -1294,6 +1386,8 @@ export type Database = {
           error_details?: Json | null
           id?: string
           idempotency_key_digest?: string | null
+          inbox_context_ms?: number | null
+          inbox_context_state?: string | null
           inbox_id?: string | null
           ip_address?: unknown
           message_id?: string | null
@@ -1314,6 +1408,8 @@ export type Database = {
           error_details?: Json | null
           id?: string
           idempotency_key_digest?: string | null
+          inbox_context_ms?: number | null
+          inbox_context_state?: string | null
           inbox_id?: string | null
           ip_address?: unknown
           message_id?: string | null
@@ -1337,6 +1433,8 @@ export type Database = {
           error_details: Json | null
           id: string
           idempotency_key_digest: string | null
+          inbox_context_ms: number | null
+          inbox_context_state: string | null
           inbox_id: string | null
           ip_address: unknown
           message_id: string | null
@@ -1358,6 +1456,8 @@ export type Database = {
           error_details?: Json | null
           id?: string
           idempotency_key_digest?: string | null
+          inbox_context_ms?: number | null
+          inbox_context_state?: string | null
           inbox_id?: string | null
           ip_address?: unknown
           message_id?: string | null
@@ -1378,6 +1478,8 @@ export type Database = {
           error_details?: Json | null
           id?: string
           idempotency_key_digest?: string | null
+          inbox_context_ms?: number | null
+          inbox_context_state?: string | null
           inbox_id?: string | null
           ip_address?: unknown
           message_id?: string | null
@@ -1401,6 +1503,8 @@ export type Database = {
           error_details: Json | null
           id: string
           idempotency_key_digest: string | null
+          inbox_context_ms: number | null
+          inbox_context_state: string | null
           inbox_id: string | null
           ip_address: unknown
           message_id: string | null
@@ -1422,6 +1526,8 @@ export type Database = {
           error_details?: Json | null
           id?: string
           idempotency_key_digest?: string | null
+          inbox_context_ms?: number | null
+          inbox_context_state?: string | null
           inbox_id?: string | null
           ip_address?: unknown
           message_id?: string | null
@@ -1442,6 +1548,8 @@ export type Database = {
           error_details?: Json | null
           id?: string
           idempotency_key_digest?: string | null
+          inbox_context_ms?: number | null
+          inbox_context_state?: string | null
           inbox_id?: string | null
           ip_address?: unknown
           message_id?: string | null
@@ -1465,6 +1573,8 @@ export type Database = {
           error_details: Json | null
           id: string
           idempotency_key_digest: string | null
+          inbox_context_ms: number | null
+          inbox_context_state: string | null
           inbox_id: string | null
           ip_address: unknown
           message_id: string | null
@@ -1486,6 +1596,8 @@ export type Database = {
           error_details?: Json | null
           id?: string
           idempotency_key_digest?: string | null
+          inbox_context_ms?: number | null
+          inbox_context_state?: string | null
           inbox_id?: string | null
           ip_address?: unknown
           message_id?: string | null
@@ -1506,6 +1618,8 @@ export type Database = {
           error_details?: Json | null
           id?: string
           idempotency_key_digest?: string | null
+          inbox_context_ms?: number | null
+          inbox_context_state?: string | null
           inbox_id?: string | null
           ip_address?: unknown
           message_id?: string | null
@@ -1529,6 +1643,8 @@ export type Database = {
           error_details: Json | null
           id: string
           idempotency_key_digest: string | null
+          inbox_context_ms: number | null
+          inbox_context_state: string | null
           inbox_id: string | null
           ip_address: unknown
           message_id: string | null
@@ -1550,6 +1666,8 @@ export type Database = {
           error_details?: Json | null
           id?: string
           idempotency_key_digest?: string | null
+          inbox_context_ms?: number | null
+          inbox_context_state?: string | null
           inbox_id?: string | null
           ip_address?: unknown
           message_id?: string | null
@@ -1570,6 +1688,8 @@ export type Database = {
           error_details?: Json | null
           id?: string
           idempotency_key_digest?: string | null
+          inbox_context_ms?: number | null
+          inbox_context_state?: string | null
           inbox_id?: string | null
           ip_address?: unknown
           message_id?: string | null
@@ -1593,6 +1713,8 @@ export type Database = {
           error_details: Json | null
           id: string
           idempotency_key_digest: string | null
+          inbox_context_ms: number | null
+          inbox_context_state: string | null
           inbox_id: string | null
           ip_address: unknown
           message_id: string | null
@@ -1614,6 +1736,8 @@ export type Database = {
           error_details?: Json | null
           id?: string
           idempotency_key_digest?: string | null
+          inbox_context_ms?: number | null
+          inbox_context_state?: string | null
           inbox_id?: string | null
           ip_address?: unknown
           message_id?: string | null
@@ -1634,6 +1758,8 @@ export type Database = {
           error_details?: Json | null
           id?: string
           idempotency_key_digest?: string | null
+          inbox_context_ms?: number | null
+          inbox_context_state?: string | null
           inbox_id?: string | null
           ip_address?: unknown
           message_id?: string | null
@@ -1646,6 +1772,65 @@ export type Database = {
           workspace_id?: string
         }
         Relationships: []
+      }
+      address_book_connections: {
+        Row: {
+          api_key_id: string
+          grant_revision: string
+          id: string
+          label: string
+          provider: string
+          secret: string
+          user_id: string
+          workspace_id: string
+          writes: boolean
+        }
+        ComputedFields: never
+        Insert: {
+          api_key_id: string
+          grant_revision?: string
+          id?: string
+          label: string
+          provider: string
+          secret: string
+          user_id: string
+          workspace_id: string
+          writes?: boolean
+        }
+        Update: {
+          api_key_id?: string
+          grant_revision?: string
+          id?: string
+          label?: string
+          provider?: string
+          secret?: string
+          user_id?: string
+          workspace_id?: string
+          writes?: boolean
+        }
+        Relationships: [
+          {
+            foreignKeyName: "address_book_connections_api_key_id_fkey"
+            columns: ["api_key_id"]
+            isOneToOne: false
+            referencedRelation: "api_keys"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "address_book_connections_workspace_id_fkey"
+            columns: ["workspace_id"]
+            isOneToOne: false
+            referencedRelation: "billing_funnel_by_workspace"
+            referencedColumns: ["workspace_id"]
+          },
+          {
+            foreignKeyName: "address_book_connections_workspace_id_fkey"
+            columns: ["workspace_id"]
+            isOneToOne: false
+            referencedRelation: "workspaces"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       admin_oauth_cap_snapshots: {
         Row: {
@@ -1669,6 +1854,59 @@ export type Database = {
           note?: string | null
           provider?: string
           recorded_at?: string
+        }
+        Relationships: []
+      }
+      air_chatgpt_steps: {
+        Row: {
+          arm: string
+          revision: number
+          seen_at: string
+          step: string
+          subject_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          arm: string
+          revision?: number
+          seen_at?: string
+          step: string
+          subject_id: string
+        }
+        Update: {
+          arm?: string
+          revision?: number
+          seen_at?: string
+          step?: string
+          subject_id?: string
+        }
+        Relationships: []
+      }
+      air_site_exposures: {
+        Row: {
+          device: string
+          landing: string
+          seen_at: string
+          source: string
+          subject_id: string
+          window_start: string
+        }
+        ComputedFields: never
+        Insert: {
+          device: string
+          landing: string
+          seen_at?: string
+          source: string
+          subject_id: string
+          window_start: string
+        }
+        Update: {
+          device?: string
+          landing?: string
+          seen_at?: string
+          source?: string
+          subject_id?: string
+          window_start?: string
         }
         Relationships: []
       }
@@ -2142,12 +2380,6 @@ export type Database = {
           },
         ]
       }
-      business_watch: {
-        Row: { day: string; checked_at: string; delivered_at: string | null; message: string | null; signals: Json }
-        Insert: { day: string; checked_at?: string; delivered_at?: string | null; message?: string | null; signals: Json }
-        Update: { day?: string; checked_at?: string; delivered_at?: string | null; message?: string | null; signals?: Json }
-        Relationships: []
-      }
       billing_email_sends: {
         Row: {
           attempts: number
@@ -2481,6 +2713,166 @@ export type Database = {
         }
         Relationships: []
       }
+      business_watch: {
+        Row: {
+          checked_at: string
+          day: string
+          delivered_at: string | null
+          message: string | null
+          signals: NonNullable<Json>
+        }
+        ComputedFields: never
+        Insert: {
+          checked_at?: string
+          day: string
+          delivered_at?: string | null
+          message?: string | null
+          signals: NonNullable<Json>
+        }
+        Update: {
+          checked_at?: string
+          day?: string
+          delivered_at?: string | null
+          message?: string | null
+          signals?: NonNullable<Json>
+        }
+        Relationships: []
+      }
+      calendar_connections: {
+        Row: {
+          account: string
+          api_key_id: string
+          calendar_grants: NonNullable<Json>
+          can_write: boolean
+          grant_revision: string
+          id: string
+          provider: string
+          secret: string
+          user_id: string
+          workspace_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          account: string
+          api_key_id: string
+          calendar_grants?: NonNullable<Json>
+          can_write?: boolean
+          grant_revision?: string
+          id?: string
+          provider: string
+          secret: string
+          user_id: string
+          workspace_id: string
+        }
+        Update: {
+          account?: string
+          api_key_id?: string
+          calendar_grants?: NonNullable<Json>
+          can_write?: boolean
+          grant_revision?: string
+          id?: string
+          provider?: string
+          secret?: string
+          user_id?: string
+          workspace_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "calendar_connections_api_key_id_fkey"
+            columns: ["api_key_id"]
+            isOneToOne: false
+            referencedRelation: "api_keys"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "calendar_connections_workspace_id_fkey"
+            columns: ["workspace_id"]
+            isOneToOne: false
+            referencedRelation: "billing_funnel_by_workspace"
+            referencedColumns: ["workspace_id"]
+          },
+          {
+            foreignKeyName: "calendar_connections_workspace_id_fkey"
+            columns: ["workspace_id"]
+            isOneToOne: false
+            referencedRelation: "workspaces"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      calendar_reviews: {
+        Row: {
+          approved: boolean
+          connection_id: string
+          expires_at: string
+          id: string
+          payload: string
+        }
+        ComputedFields: never
+        Insert: {
+          approved?: boolean
+          connection_id: string
+          expires_at?: string
+          id?: string
+          payload: string
+        }
+        Update: {
+          approved?: boolean
+          connection_id?: string
+          expires_at?: string
+          id?: string
+          payload?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "calendar_reviews_connection_id_fkey"
+            columns: ["connection_id"]
+            isOneToOne: false
+            referencedRelation: "calendar_connections"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      calendar_rollout: {
+        Row: {
+          calendar_providers: string[]
+          contact_imports: boolean
+          contact_providers: string[]
+          contact_writes: boolean
+          enabled: boolean
+          google_open: boolean
+          google_workspace_ids: string[]
+          id: boolean
+          workspace_ids: string[] | null
+          writes: boolean
+        }
+        ComputedFields: never
+        Insert: {
+          calendar_providers?: string[]
+          contact_imports?: boolean
+          contact_providers?: string[]
+          contact_writes?: boolean
+          enabled?: boolean
+          google_open?: boolean
+          google_workspace_ids?: string[]
+          id?: boolean
+          workspace_ids?: string[] | null
+          writes?: boolean
+        }
+        Update: {
+          calendar_providers?: string[]
+          contact_imports?: boolean
+          contact_providers?: string[]
+          contact_writes?: boolean
+          enabled?: boolean
+          google_open?: boolean
+          google_workspace_ids?: string[]
+          id?: boolean
+          workspace_ids?: string[] | null
+          writes?: boolean
+        }
+        Relationships: []
+      }
       cancellation_feedback: {
         Row: {
           created_at: string
@@ -2746,6 +3138,66 @@ export type Database = {
             columns: ["workspace_id"]
             isOneToOne: false
             referencedRelation: "workspaces"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      connection_breaks: {
+        Row: {
+          inbox_id: string
+          notified_at: string | null
+          started_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          inbox_id: string
+          notified_at?: string | null
+          started_at?: string
+        }
+        Update: {
+          inbox_id?: string
+          notified_at?: string | null
+          started_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "connection_breaks_inbox_id_fkey"
+            columns: ["inbox_id"]
+            isOneToOne: true
+            referencedRelation: "inboxes"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      contact_reviews: {
+        Row: {
+          approved: boolean
+          connection_id: string
+          expires_at: string
+          id: string
+          payload: string
+        }
+        ComputedFields: never
+        Insert: {
+          approved?: boolean
+          connection_id: string
+          expires_at?: string
+          id?: string
+          payload: string
+        }
+        Update: {
+          approved?: boolean
+          connection_id?: string
+          expires_at?: string
+          id?: string
+          payload?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "contact_reviews_connection_id_fkey"
+            columns: ["connection_id"]
+            isOneToOne: false
+            referencedRelation: "address_book_connections"
             referencedColumns: ["id"]
           },
         ]
@@ -3068,40 +3520,6 @@ export type Database = {
           },
         ]
       }
-      air_chatgpt_steps: {
-        Row: { arm: string; revision: number; seen_at: string; step: string; subject_id: string }
-        Insert: { arm: string; revision?: number; seen_at?: string; step: string; subject_id: string }
-        Update: { arm?: string; revision?: number; seen_at?: string; step?: string; subject_id?: string }
-        Relationships: []
-      }
-      air_site_exposures: {
-        Row: {
-          device: string
-          landing: string
-          seen_at: string
-          source: string
-          subject_id: string
-          window_start: string
-        }
-        ComputedFields: never
-        Insert: {
-          device: string
-          landing: string
-          seen_at?: string
-          source: string
-          subject_id: string
-          window_start: string
-        }
-        Update: {
-          device?: string
-          landing?: string
-          seen_at?: string
-          source?: string
-          subject_id?: string
-          window_start?: string
-        }
-        Relationships: []
-      }
       experiment_assignments: {
         Row: {
           experiment_key: string
@@ -3336,6 +3754,45 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "workspaces"
             referencedColumns: ["id"]
+          },
+        ]
+      }
+      google_early_access: {
+        Row: {
+          approved_at: string | null
+          approved_by: string | null
+          id: string
+          product: string
+          requested_at: string
+          user_id: string
+          workspace_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          approved_at?: string | null
+          approved_by?: string | null
+          id?: string
+          product: string
+          requested_at?: string
+          user_id: string
+          workspace_id: string
+        }
+        Update: {
+          approved_at?: string | null
+          approved_by?: string | null
+          id?: string
+          product?: string
+          requested_at?: string
+          user_id?: string
+          workspace_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "google_early_access_workspace_id_user_id_fkey"
+            columns: ["workspace_id", "user_id"]
+            isOneToOne: false
+            referencedRelation: "workspace_members"
+            referencedColumns: ["workspace_id", "user_id"]
           },
         ]
       }
@@ -3735,6 +4192,122 @@ export type Database = {
           },
         ]
       }
+      inbox_memory: {
+        Row: {
+          finished_at: string | null
+          inbox_id: string
+          review_id: string | null
+          reviewed_through: string | null
+          shortcuts: NonNullable<Json>
+          started_at: string | null
+          user_id: string
+          workspace_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          finished_at?: string | null
+          inbox_id: string
+          review_id?: string | null
+          reviewed_through?: string | null
+          shortcuts?: NonNullable<Json>
+          started_at?: string | null
+          user_id: string
+          workspace_id: string
+        }
+        Update: {
+          finished_at?: string | null
+          inbox_id?: string
+          review_id?: string | null
+          reviewed_through?: string | null
+          shortcuts?: NonNullable<Json>
+          started_at?: string | null
+          user_id?: string
+          workspace_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "inbox_memory_inbox_id_fkey"
+            columns: ["inbox_id"]
+            isOneToOne: false
+            referencedRelation: "inboxes"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "inbox_memory_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "users"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "inbox_memory_workspace_id_fkey"
+            columns: ["workspace_id"]
+            isOneToOne: false
+            referencedRelation: "billing_funnel_by_workspace"
+            referencedColumns: ["workspace_id"]
+          },
+          {
+            foreignKeyName: "inbox_memory_workspace_id_fkey"
+            columns: ["workspace_id"]
+            isOneToOne: false
+            referencedRelation: "workspaces"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      inbox_reviews: {
+        Row: {
+          attempted_at: string | null
+          claim: string | null
+          encrypted_review: string | null
+          inbox_id: string | null
+          published_at: string | null
+          user_id: string
+          workspace_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          attempted_at?: string | null
+          claim?: string | null
+          encrypted_review?: string | null
+          inbox_id?: string | null
+          published_at?: string | null
+          user_id: string
+          workspace_id: string
+        }
+        Update: {
+          attempted_at?: string | null
+          claim?: string | null
+          encrypted_review?: string | null
+          inbox_id?: string | null
+          published_at?: string | null
+          user_id?: string
+          workspace_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "inbox_reviews_inbox_id_fkey"
+            columns: ["inbox_id"]
+            isOneToOne: false
+            referencedRelation: "inboxes"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "inbox_reviews_workspace_id_fkey"
+            columns: ["workspace_id"]
+            isOneToOne: false
+            referencedRelation: "billing_funnel_by_workspace"
+            referencedColumns: ["workspace_id"]
+          },
+          {
+            foreignKeyName: "inbox_reviews_workspace_id_fkey"
+            columns: ["workspace_id"]
+            isOneToOne: false
+            referencedRelation: "workspaces"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       inbox_send_brakes: {
         Row: {
           fanout_content_hash: string | null
@@ -3970,183 +4543,6 @@ export type Database = {
           },
         ]
       }
-      invoice_collectors: {
-        Row: {
-          checkpoint: string | null
-          config: string
-          config_version: string
-          enabled: boolean
-          error_code: string | null
-          job: string | null
-          last_scan: string | null
-          lease_until: string
-          next_run: string | null
-          revision: string
-          summary_month: string | null
-          user_id: string
-          workspace_id: string
-        }
-        ComputedFields: never
-        Insert: {
-          checkpoint?: string | null
-          config: string
-          config_version?: string
-          enabled?: boolean
-          error_code?: string | null
-          job?: string | null
-          last_scan?: string | null
-          lease_until?: string
-          next_run?: string | null
-          revision?: string
-          summary_month?: string | null
-          user_id: string
-          workspace_id: string
-        }
-        Update: {
-          checkpoint?: string | null
-          config?: string
-          config_version?: string
-          enabled?: boolean
-          error_code?: string | null
-          job?: string | null
-          last_scan?: string | null
-          lease_until?: string
-          next_run?: string | null
-          revision?: string
-          summary_month?: string | null
-          user_id?: string
-          workspace_id?: string
-        }
-        Relationships: [
-          {
-            foreignKeyName: "invoice_collectors_workspace_id_fkey"
-            columns: ["workspace_id"]
-            isOneToOne: true
-            referencedRelation: "billing_funnel_by_workspace"
-            referencedColumns: ["workspace_id"]
-          },
-          {
-            foreignKeyName: "invoice_collectors_workspace_id_fkey"
-            columns: ["workspace_id"]
-            isOneToOne: true
-            referencedRelation: "workspaces"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
-      invoice_documents: {
-        Row: {
-          auto_revision: string | null
-          business_key: string | null
-          counted: boolean
-          created_at: string
-          deliver_after: string | null
-          fingerprint: string
-          free_preview: boolean
-          id: string
-          inbox_id: string
-          pairing_key: string | null
-          payload: string
-          reason: string
-          source_key: string
-          status: string
-          updated_at: string
-          workspace_id: string
-        }
-        ComputedFields: never
-        Insert: {
-          auto_revision?: string | null
-          business_key?: string | null
-          counted?: boolean
-          created_at?: string
-          deliver_after?: string | null
-          fingerprint: string
-          free_preview?: boolean
-          id?: string
-          inbox_id: string
-          pairing_key?: string | null
-          payload: string
-          reason: string
-          source_key: string
-          status: string
-          updated_at?: string
-          workspace_id: string
-        }
-        Update: {
-          auto_revision?: string | null
-          business_key?: string | null
-          counted?: boolean
-          created_at?: string
-          deliver_after?: string | null
-          fingerprint?: string
-          free_preview?: boolean
-          id?: string
-          inbox_id?: string
-          pairing_key?: string | null
-          payload?: string
-          reason?: string
-          source_key?: string
-          status?: string
-          updated_at?: string
-          workspace_id?: string
-        }
-        Relationships: [
-          {
-            foreignKeyName: "invoice_documents_inbox_id_fkey"
-            columns: ["inbox_id"]
-            isOneToOne: false
-            referencedRelation: "inboxes"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "invoice_documents_workspace_id_fkey"
-            columns: ["workspace_id"]
-            isOneToOne: false
-            referencedRelation: "invoice_collectors"
-            referencedColumns: ["workspace_id"]
-          },
-        ]
-      }
-      invoice_events: {
-        Row: {
-          created_at: string
-          event: string
-          id: number
-          region: string | null
-          workspace_id: string | null
-        }
-        ComputedFields: never
-        Insert: {
-          created_at?: string
-          event: string
-          id?: never
-          region?: string | null
-          workspace_id?: string | null
-        }
-        Update: {
-          created_at?: string
-          event?: string
-          id?: never
-          region?: string | null
-          workspace_id?: string | null
-        }
-        Relationships: [
-          {
-            foreignKeyName: "invoice_events_workspace_id_fkey"
-            columns: ["workspace_id"]
-            isOneToOne: false
-            referencedRelation: "billing_funnel_by_workspace"
-            referencedColumns: ["workspace_id"]
-          },
-          {
-            foreignKeyName: "invoice_events_workspace_id_fkey"
-            columns: ["workspace_id"]
-            isOneToOne: false
-            referencedRelation: "workspaces"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
       inboxes: {
         Row: {
           ai_instructions: string | null
@@ -4342,6 +4738,70 @@ export type Database = {
         }
         Relationships: []
       }
+      invoice_collectors: {
+        Row: {
+          checkpoint: string | null
+          config: string
+          config_version: string
+          enabled: boolean
+          error_code: string | null
+          job: string | null
+          last_scan: string | null
+          lease_until: string
+          next_run: string | null
+          revision: string
+          summary_month: string | null
+          user_id: string
+          workspace_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          checkpoint?: string | null
+          config: string
+          config_version?: string
+          enabled?: boolean
+          error_code?: string | null
+          job?: string | null
+          last_scan?: string | null
+          lease_until?: string
+          next_run?: string | null
+          revision?: string
+          summary_month?: string | null
+          user_id: string
+          workspace_id: string
+        }
+        Update: {
+          checkpoint?: string | null
+          config?: string
+          config_version?: string
+          enabled?: boolean
+          error_code?: string | null
+          job?: string | null
+          last_scan?: string | null
+          lease_until?: string
+          next_run?: string | null
+          revision?: string
+          summary_month?: string | null
+          user_id?: string
+          workspace_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "invoice_collectors_workspace_id_fkey"
+            columns: ["workspace_id"]
+            isOneToOne: true
+            referencedRelation: "billing_funnel_by_workspace"
+            referencedColumns: ["workspace_id"]
+          },
+          {
+            foreignKeyName: "invoice_collectors_workspace_id_fkey"
+            columns: ["workspace_id"]
+            isOneToOne: true
+            referencedRelation: "workspaces"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       invoice_copy_sends: {
         Row: {
           created_at: string
@@ -4378,6 +4838,119 @@ export type Database = {
           user_id?: string | null
         }
         Relationships: []
+      }
+      invoice_documents: {
+        Row: {
+          auto_revision: string | null
+          business_key: string | null
+          counted: boolean
+          created_at: string
+          deliver_after: string | null
+          fingerprint: string
+          free_preview: boolean
+          id: string
+          inbox_id: string
+          pairing_key: string | null
+          payload: string
+          reason: string
+          source_key: string
+          status: string
+          updated_at: string
+          workspace_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          auto_revision?: string | null
+          business_key?: string | null
+          counted?: boolean
+          created_at?: string
+          deliver_after?: string | null
+          fingerprint: string
+          free_preview?: boolean
+          id?: string
+          inbox_id: string
+          pairing_key?: string | null
+          payload: string
+          reason: string
+          source_key: string
+          status: string
+          updated_at?: string
+          workspace_id: string
+        }
+        Update: {
+          auto_revision?: string | null
+          business_key?: string | null
+          counted?: boolean
+          created_at?: string
+          deliver_after?: string | null
+          fingerprint?: string
+          free_preview?: boolean
+          id?: string
+          inbox_id?: string
+          pairing_key?: string | null
+          payload?: string
+          reason?: string
+          source_key?: string
+          status?: string
+          updated_at?: string
+          workspace_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "invoice_documents_inbox_id_fkey"
+            columns: ["inbox_id"]
+            isOneToOne: false
+            referencedRelation: "inboxes"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "invoice_documents_workspace_id_fkey"
+            columns: ["workspace_id"]
+            isOneToOne: false
+            referencedRelation: "invoice_collectors"
+            referencedColumns: ["workspace_id"]
+          },
+        ]
+      }
+      invoice_events: {
+        Row: {
+          created_at: string
+          event: string
+          id: number
+          region: string | null
+          workspace_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          event: string
+          id?: never
+          region?: string | null
+          workspace_id?: string | null
+        }
+        Update: {
+          created_at?: string
+          event?: string
+          id?: never
+          region?: string | null
+          workspace_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "invoice_events_workspace_id_fkey"
+            columns: ["workspace_id"]
+            isOneToOne: false
+            referencedRelation: "billing_funnel_by_workspace"
+            referencedColumns: ["workspace_id"]
+          },
+          {
+            foreignKeyName: "invoice_events_workspace_id_fkey"
+            columns: ["workspace_id"]
+            isOneToOne: false
+            referencedRelation: "workspaces"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       lifecycle_email_sends: {
         Row: {
@@ -6098,6 +6671,7 @@ export type Database = {
           created_at: string
           created_by: string | null
           error_detail: string | null
+          handed_off_at: string | null
           id: string
           inbox_id: string
           payload: NonNullable<Json>
@@ -6114,6 +6688,7 @@ export type Database = {
           created_at?: string
           created_by?: string | null
           error_detail?: string | null
+          handed_off_at?: string | null
           id?: string
           inbox_id: string
           payload: NonNullable<Json>
@@ -6129,6 +6704,7 @@ export type Database = {
           created_at?: string
           created_by?: string | null
           error_detail?: string | null
+          handed_off_at?: string | null
           id?: string
           inbox_id?: string
           payload?: NonNullable<Json>
@@ -6199,6 +6775,7 @@ export type Database = {
           receipt_notice_id: string | null
           reforward_of: string | null
           reminder_notice_at: string | null
+          renewed_by: string | null
           request_notice_at: string | null
           requested_by: string | null
           revision: number
@@ -6237,6 +6814,7 @@ export type Database = {
           receipt_notice_id?: string | null
           reforward_of?: string | null
           reminder_notice_at?: string | null
+          renewed_by?: string | null
           request_notice_at?: string | null
           requested_by?: string | null
           revision?: number
@@ -6274,6 +6852,7 @@ export type Database = {
           receipt_notice_id?: string | null
           reforward_of?: string | null
           reminder_notice_at?: string | null
+          renewed_by?: string | null
           request_notice_at?: string | null
           requested_by?: string | null
           revision?: number
@@ -6332,6 +6911,13 @@ export type Database = {
             columns: ["reforward_of"]
             isOneToOne: false
             referencedRelation: "send_approvals"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "send_approvals_renewed_by_fkey"
+            columns: ["renewed_by"]
+            isOneToOne: false
+            referencedRelation: "users"
             referencedColumns: ["id"]
           },
           {
@@ -8392,6 +8978,7 @@ export type Database = {
           provider: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           notified_at?: string | null
@@ -8440,7 +9027,6 @@ export type Database = {
       }
     }
     Functions: {
-      business_watch_inputs: { Args: { cutoff: string }; Returns: Json }
       _app_base_url: { Args: Record<PropertyKey, never>; Returns: string }
       _erase_account: {
         Args: { p_source: string; p_user_id: string }
@@ -8498,8 +9084,57 @@ export type Database = {
         Args: { p_tool: string }
         Returns: boolean
       }
+      agent_inbox_context: {
+        Args: {
+          p_catalog: boolean
+          p_ids: string[]
+          p_reminders: boolean
+          p_selector: string
+          p_user: string
+          p_workspace: string
+        }
+        Returns: {
+          due: number
+          finished_at: string
+          inbox_id: string
+          reviewed_through: string
+          shortcut_count: number
+          shortcuts: Json
+          started_at: string
+          waiting: number
+        }[]
+      }
+      air_growth: { Args: { p_days: number }; Returns: Json }
+      air_growth_since: {
+        Args: { p_days: number; p_since: string }
+        Returns: Json
+      }
+      air_record_visit: {
+        Args: {
+          p_arm: string
+          p_device: string
+          p_landing: string
+          p_source: string
+          p_subject: string
+        }
+        Returns: string
+      }
       approval_slack_shareable: {
         Args: { p_approval_id: string }
+        Returns: boolean
+      }
+      approve_and_queue_send: {
+        Args: {
+          p_approval_id: string
+          p_created_at?: string
+          p_decided_at: string
+          p_inbox_id?: string
+          p_revision: number
+          p_send_at: string
+          p_user_id: string
+          p_via: string
+          p_workspace_id: string
+        }
         Returns: boolean
       }
       auth_azure_email_verified: { Args: { p_data: Json }; Returns: boolean }
@@ -8510,6 +9145,17 @@ export type Database = {
       auth_token_refusal: {
         Args: { p_authentication_method: string; p_user_id: string }
         Returns: string
+      }
+      business_watch_inputs: { Args: { cutoff: string }; Returns: Json }
+      check_inbox_review: {
+        Args: {
+          encrypted?: string
+          i: string
+          token: string
+          u: string
+          w: string
+        }
+        Returns: boolean
       }
       checkout_link_attach_session: {
         Args: {
@@ -8628,6 +9274,42 @@ export type Database = {
           isSetofReturn: true
         }
       }
+      claim_due_triage_rule: {
+        Args: { p_max_per_host?: number; p_prefer_inbox?: string }
+        Returns: {
+          action: NonNullable<Json>
+          active_from: string | null
+          api_key_id: string
+          consecutive_failures: number
+          created_at: string
+          created_by: string | null
+          deep_scan_floor: string | null
+          deleted_at: string | null
+          disabled_reason: string | null
+          enabled: boolean
+          filter: NonNullable<Json>
+          id: string
+          inbox_id: string
+          include_past_mail: boolean
+          interval_minutes: number
+          last_run_at: string | null
+          max_messages_per_run: number
+          name: string
+          next_run_at: string | null
+          paused_reason: string | null
+          paused_until: string | null
+          running_since: string | null
+          scan_drained_at: string | null
+          updated_at: string
+          workspace_id: string
+        }[]
+        SetofOptions: {
+          from: "*"
+          to: "triage_rules"
+          isOneToOne: false
+          isSetofReturn: true
+        }
+      }
       claim_forward_approval_notices: {
         Args: { p_limit?: number }
         Returns: {
@@ -8651,6 +9333,7 @@ export type Database = {
           isSetofReturn: true
         }
       }
+      claim_inbox_review: { Args: Record<PropertyKey, never>; Returns: Json }
       claim_onboarding_welcome: {
         Args: { p_workspace_id: string }
         Returns: boolean
@@ -8660,6 +9343,27 @@ export type Database = {
           p_level: number
           p_period_start: string
           p_workspace_id: string
+        }
+        Returns: boolean
+      }
+      cleanup_internal_owner: {
+        Args: { p_owner_id: string; p_workspace_id: string }
+        Returns: boolean
+      }
+      connection_notice_clear: {
+        Args: { p_clock?: string; p_inbox: string; p_user: string }
+        Returns: boolean
+      }
+      connection_refused: {
+        Args: { p_error: string; p_status: string }
+        Returns: boolean
+      }
+      count_mobile_metric: {
+        Args: {
+          p_elapsed: string
+          p_event: string
+          p_intent: string
+          p_platform: string
         }
         Returns: boolean
       }
@@ -8683,6 +9387,10 @@ export type Database = {
       credential_inbox_scope_for_key: {
         Args: { p_key_hash: string }
         Returns: Json
+      }
+      daily_send_brake_digest: {
+        Args: Record<PropertyKey, never>
+        Returns: undefined
       }
       default_inbox_visibility: {
         Args: Record<PropertyKey, never>
@@ -8732,7 +9440,15 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: undefined
       }
+      dispatch_inbox_review: {
+        Args: Record<PropertyKey, never>
+        Returns: undefined
+      }
       dispatch_inbox_watch: {
+        Args: Record<PropertyKey, never>
+        Returns: undefined
+      }
+      dispatch_invoice_collection: {
         Args: Record<PropertyKey, never>
         Returns: undefined
       }
@@ -8799,25 +9515,6 @@ export type Database = {
           recorded_revision: number
         }[]
       }
-      dispatch_invoice_collection: {
-        Args: Record<PropertyKey, never>
-        Returns: undefined
-      }
-      invoice_auto_allowed: {
-        Args: {
-          p_inbox: string
-          p_revision?: string
-          p_user: string
-          p_workspace: string
-        }
-        Returns: boolean
-      }
-      invoice_status: {
-        Args: { p_inbox: string; p_user: string; p_workspace: string }
-        Returns: Json
-      }
-      invoice_plan: { Args: { p_workspace: string }; Returns: string }
-      invoice_growth: { Args: { p_days: number }; Returns: Json }
       effective_workspace_plan: {
         Args: { p_workspace_id: string }
         Returns: {
@@ -8836,24 +9533,21 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: number
       }
+      enqueue_mobile_notice: {
+        Args: {
+          p_dedupe: string
+          p_inbox: string
+          p_kind: string
+          p_user: string
+          p_workspace: string
+        }
+        Returns: boolean
+      }
       ensure_activity_log_partitions: {
         Args: { months_ahead?: number }
         Returns: undefined
       }
       erase_account_now: { Args: { p_user_id: string }; Returns: Json }
-      air_record_visit: {
-        Args: {
-          p_arm: string
-          p_device: string
-          p_landing: string
-          p_source: string
-          p_subject: string
-        }
-        Returns: string
-      }
-      air_growth_since: { Args: { p_days: number; p_since: string }; Returns: Json }
-      air_growth: { Args: { p_days: number }; Returns: Json }
-      homepage_air_growth: { Args: { p_days: number }; Returns: Json }
       experiment_assign: {
         Args: { p_key: string; p_subject_id: string; p_variant_id: string }
         Returns: string
@@ -9017,7 +9711,7 @@ export type Database = {
           checkout_failed: number
           checkout_started: number
           internal_excluded: number
-          last_completed_at: string | null
+          last_completed_at: string
           plan_downgraded: number
           plan_upgraded: number
           portal_opened: number
@@ -9688,6 +10382,7 @@ export type Database = {
         Args: { p_first_starts: boolean[]; p_starts: number[] }
         Returns: number
       }
+      homepage_air_growth: { Args: { p_days: number }; Returns: Json }
       inbox_access_level: {
         Args: { p_inbox_id: string; p_user_id: string }
         Returns: string
@@ -9744,6 +10439,7 @@ export type Database = {
         Args: { overrides: Json }
         Returns: boolean
       }
+      inbox_growth: { Args: Record<PropertyKey, never>; Returns: Json }
       inbox_level_of: {
         Args: {
           p_everyone_access: string
@@ -9756,6 +10452,10 @@ export type Database = {
       }
       inbox_reader_ids: { Args: { p_inbox_id: string }; Returns: string[] }
       inbox_reply_shared: { Args: { p_inbox_id: string }; Returns: boolean }
+      inbox_review_settings: {
+        Args: { change_setting: boolean; target: string; u: string; w: string }
+        Returns: Json
+      }
       inbox_send_allowed: {
         Args: { p_inbox_id: string; p_user_id: string }
         Returns: boolean
@@ -9771,6 +10471,21 @@ export type Database = {
       internal_account_emails: {
         Args: Record<PropertyKey, never>
         Returns: string[]
+      }
+      invoice_auto_allowed: {
+        Args: {
+          p_inbox: string
+          p_revision?: string
+          p_user: string
+          p_workspace: string
+        }
+        Returns: boolean
+      }
+      invoice_growth: { Args: { p_days: number }; Returns: Json }
+      invoice_plan: { Args: { p_workspace: string }; Returns: string }
+      invoice_status: {
+        Args: { p_inbox: string; p_user: string; p_workspace: string }
+        Returns: Json
       }
       invoke_outlook_token_refresh: {
         Args: Record<PropertyKey, never>
@@ -9864,6 +10579,20 @@ export type Database = {
         }
         Returns: Json
       }
+      mobile_browser_handoff: {
+        Args: { p_key: string; p_sealed: string }
+        Returns: string
+      }
+      mobile_device_alert: { Args: { p_data: Json }; Returns: Json }
+      mobile_notice: {
+        Args: { p_data: Json; p_operation: string }
+        Returns: Json
+      }
+      mobile_push: {
+        Args: { p_data: Json; p_operation: string }
+        Returns: Json
+      }
+      mobile_push_follow: { Args: { p_data: Json }; Returns: boolean }
       move_member_mailboxes_on_leave: {
         Args: { p_user_id: string; p_workspace_id: string }
         Returns: Json
@@ -9932,6 +10661,15 @@ export type Database = {
         }
         Returns: Json
       }
+      no_approval_automation_as_shown: {
+        Args: {
+          p_expected: Json
+          p_lock: boolean
+          p_triage_rule_id: string
+          p_workspace_id: string
+        }
+        Returns: boolean
+      }
       no_approval_evaluate: {
         Args: {
           p_check_limit?: boolean
@@ -9988,9 +10726,31 @@ export type Database = {
         }
         Returns: boolean
       }
+      no_approval_rule_confirm_as_shown: {
+        Args: {
+          p_expected: Json
+          p_rule_id: string
+          p_triage_rule_id: string
+          p_workspace_id: string
+        }
+        Returns: boolean
+      }
       no_approval_rule_delete: {
         Args: { p_rule_id: string; p_workspace_id: string }
         Returns: boolean
+      }
+      no_approval_rule_from_forward: {
+        Args: {
+          p_check_only: boolean
+          p_daily_limit: number
+          p_expected: Json
+          p_name: string
+          p_recipients: string[]
+          p_time_zone: string
+          p_triage_rule_id: string
+          p_workspace_id: string
+        }
+        Returns: Json
       }
       no_approval_rule_save: {
         Args: {
@@ -10002,6 +10762,23 @@ export type Database = {
           p_recipients: string[]
           p_rule_id: string
           p_scope: string
+          p_time_zone: string
+          p_verified_senders_only: boolean
+          p_workspace_id: string
+        }
+        Returns: string
+      }
+      no_approval_rule_save_as_shown: {
+        Args: {
+          p_automation_ids: string[]
+          p_daily_limit: number
+          p_enabled: boolean
+          p_inbox_ids: string[]
+          p_name: string
+          p_recipients: string[]
+          p_rule_id: string
+          p_scope: string
+          p_shown: Json
           p_time_zone: string
           p_verified_senders_only: boolean
           p_workspace_id: string
@@ -10106,6 +10883,17 @@ export type Database = {
             }
             Returns: Json
           }
+      personal_inbox_memory: {
+        Args: {
+          p_action: string
+          p_id?: string
+          p_inbox: string
+          p_payload?: string
+          p_user: string
+          p_workspace: string
+        }
+        Returns: Json
+      }
       purge_activity_log_batch: {
         Args: { p_limit?: number; p_min_days?: number }
         Returns: number
@@ -10150,6 +10938,14 @@ export type Database = {
           subscription_id: string
           user_id: string
         }[]
+      }
+      queue_connection_notices: {
+        Args: Record<PropertyKey, never>
+        Returns: number
+      }
+      queued_rule_forwards: {
+        Args: { p_workspace_id: string }
+        Returns: number
       }
       rate_limit_check: {
         Args: { p_key: string; p_max_count: number; p_window_ms: number }
@@ -10298,6 +11094,10 @@ export type Database = {
           should_recover: boolean
         }[]
       }
+      review_owner: {
+        Args: { i: string; u: string; w: string }
+        Returns: boolean
+      }
       revoke_dormant_oauth_grants: {
         Args: { p_dry_run?: boolean; p_idle_days?: number }
         Returns: {
@@ -10380,6 +11180,27 @@ export type Database = {
           p_inbox_id: string
         }
         Returns: string
+      }
+      triage_runs_with_results: {
+        Args: {
+          p_before?: string
+          p_found?: boolean
+          p_limit: number
+          p_rule_ids: string[]
+        }
+        Returns: {
+          action: string
+          completed_at: string
+          error_code: string
+          failed: number
+          id: string
+          matched: number
+          queued: number
+          rule_id: string
+          started_at: string
+          status: string
+          succeeded: number
+        }[]
       }
       try_timestamptz: { Args: { p_value: string }; Returns: string }
       usage_month_summary: {
