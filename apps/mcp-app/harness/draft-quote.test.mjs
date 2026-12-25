@@ -354,6 +354,11 @@ async function main() {
     expect("a line past the end: null", c.mod.splitQuote(REPLY, { line: 999 }), null);
     expect("a fraction: null", c.mod.splitQuote(REPLY, { line: 1.5 }), null);
     expect("a string: null", c.mod.splitQuote(REPLY, { line: "3" }), null);
+    // Nothing written above the quote: a "\n" that opens the text once made
+    // the walk back over the blank lines loop forever.
+    for (const [text, line] of [["\n> x", 1], ["\n\n> x", 2], ["\r\n> x", 1]]) {
+      expectJson(`only a quote ${JSON.stringify(text)}`, c.mod.splitQuote(text, { line }), { head: "", quote: text });
+    }
     expect("a marker on trailing blanks only: null", c.mod.splitQuote("Hi\n\n", { line: 2 }), null);
     expect("preview is the attribution", c.mod.quotePreview(QUOTE), "On Mon, 7 Sep 2026 17:32:55 +0000, Dana Example <dana@x.example> wrote:");
     expect("a bare > quote has a plain label", c.mod.quotePreview("\n\n> hi"), "Earlier message");

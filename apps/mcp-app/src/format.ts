@@ -397,7 +397,9 @@ export function splitQuote(text: string, quoted: unknown): QuotedSplit | null {
   if (text.slice(at).trim().length === 0) return null;
   while (at > 0) {
     const prevEnd = at - 1;
-    const prevStart = text.lastIndexOf("\n", prevEnd - 1) + 1;
+    // A negative position counts as 0 in lastIndexOf, so a "\n" that opens the
+    // text would find itself and `at` would never move.
+    const prevStart = prevEnd === 0 ? 0 : text.lastIndexOf("\n", prevEnd - 1) + 1;
     if (!isBlankLine(text.slice(prevStart, prevEnd))) break;
     at = prevStart;
   }

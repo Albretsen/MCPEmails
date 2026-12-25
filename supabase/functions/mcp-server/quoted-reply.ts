@@ -170,7 +170,9 @@ export function splitQuotedText(
   // Back over the blank lines above the quote.
   while (at > 0) {
     const prevEnd = at - 1; // the "\n" that ends the previous line
-    const prevStart = text.lastIndexOf("\n", prevEnd - 1) + 1;
+    // A negative position counts as 0 in lastIndexOf, so a "\n" that opens the
+    // text would find itself and `at` would never move.
+    const prevStart = prevEnd === 0 ? 0 : text.lastIndexOf("\n", prevEnd - 1) + 1;
     if (!isBlank(text.slice(prevStart, prevEnd))) break;
     at = prevStart;
   }
