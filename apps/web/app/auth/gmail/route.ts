@@ -4,6 +4,7 @@ import { createClient } from '@/lib/supabase/server';
 import { resolveActiveWorkspaceId } from '@/lib/workspace/active';
 import { mailboxStart, mailboxNonce } from '@/lib/mobile/mailbox-task';
 import { GMAIL_SCOPES } from '@/lib/oauth/gmail-grant';
+import { dataUseSeen, gmailDataUseNotice } from '@/lib/oauth/gmail-data-use';
 import { createServiceRoleClient } from '@/lib/supabase/service';
 import { recordProductFunnelEvent } from '@/lib/analytics/product-funnel';
 import { resolveEffectiveWorkspacePlan } from '@/lib/plans/effective-plan';
@@ -122,6 +123,10 @@ async function start(request: Request): Promise<NextResponse> {
       );
     }
   }
+
+  // What we access and who receives it, immediately before Google's consent.
+  // The connect dialog has already shown it and says so.
+  if (!dataUseSeen(request)) return gmailDataUseNotice(request);
 
   // Generate a 32-byte cryptographically random state nonce.
   // This ties the callback to this specific authorization request and
