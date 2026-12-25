@@ -4,11 +4,11 @@ import { NavigationContext, NavigationRouteContext } from '@react-navigation/nat
 import { LinearGradient } from 'expo-linear-gradient';
 import { type ReactNode, createContext, useContext, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import {
-  AccessibilityInfo, ActivityIndicator, Image, Keyboard, Platform, StyleSheet,
+  AccessibilityInfo, ActivityIndicator, Keyboard, Platform, StyleSheet,
   Text, useColorScheme, useWindowDimensions, View,
 } from 'react-native';
 import Animated, { useAnimatedRef, useScrollOffset } from 'react-native-reanimated';
-import type { Clock } from './Breeze';
+import { Brand } from './Brand';
 import { CloudSky, DepartingSky, type SkyLayout } from './CloudSky';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -34,13 +34,11 @@ export function useAir(overSky = false) {
   return useColorScheme() === 'dark' ? night : (sky || overSky) ? skyDay : day;
 }
 
-export function Page({ children, sky, environment, welcome = false, registration = false, arrival, form = false, appleNeedsSetup = false, testLogin = false, openPreview }: {
+export function Page({ children, sky, environment, welcome = false, registration = false, form = false, testLogin = false, openPreview }: {
   sky?: SkyLayout | null;
   testLogin?: boolean;
   openPreview?: () => void;
   form?: boolean;
-  appleNeedsSetup?: boolean;
-  arrival?: Clock | null;
   welcome?: boolean;
   registration?: boolean;
   children: ReactNode;
@@ -54,17 +52,16 @@ export function Page({ children, sky, environment, welcome = false, registration
   const { width, height } = useWindowDimensions();
   const compact = height < 730;
   const showBrand = !form;
-  const overSky = arrival === undefined;
   const skyFraction = registration ? (compact ? .28 : .34) : form ? (compact ? .25 : .28) :
     route?.name === 'SignIn' ? (compact ? .25 : .29) : compact ? .31 : .36;
   const artHeight = sky?.height ?? Math.min(400, Math.max(160, height * skyFraction));
   const departure = useContext(DepartingSky);
   useLayoutEffect(() => {
-    if (!departure || !navigation || !overSky) return;
+    if (!departure || !navigation) return;
     const remember = () => { departure.current = { height: artHeight, inset: !!insetFlight }; };
     if (navigation.isFocused()) remember();
     return navigation.addListener('focus', remember);
-  }, [departure, navigation, overSky, artHeight, insetFlight]);
+  }, [departure, navigation, artHeight, insetFlight]);
   const [keyboardInset, setKeyboardInset] = useState(0);
   const formHeight = useRef(0);
   const scroll = useAnimatedRef<Animated.ScrollView>();
@@ -99,7 +96,7 @@ export function Page({ children, sky, environment, welcome = false, registration
       keyboardShouldPersistTaps="handled"
     >
       <View pointerEvents="none" style={[StyleSheet.absoluteFill, { overflow: 'hidden' }]}>
-        <CloudSky width={width} canvas={height} height={artHeight} dark={air.dark} clock={arrival} offset={offset} insetFlight={insetFlight} />
+        <CloudSky width={width} canvas={height} height={artHeight} dark={air.dark} offset={offset} insetFlight={insetFlight} />
       </View>
       <View style={[styles.column, {
         gap: welcome ? 10 : 16,
@@ -107,11 +104,8 @@ export function Page({ children, sky, environment, welcome = false, registration
         marginTop: artHeight + 24,
         paddingHorizontal: Math.max(24, insets.left, insets.right),
       }]}>
-        {showBrand && <View accessible accessibilityRole="header" accessibilityLabel="MCPEmails" style={styles.brand}>
-          <Image source={air.dark ? require('./mark-dark.png') : require('./mark.png')} style={styles.mark} />
-          <Text style={[styles.name, { color: air.ink }]}>MCPEmails</Text>
-        </View>}
-        <SkyContext.Provider value={overSky}>
+        {showBrand && <Brand large color={air.ink} />}
+        <SkyContext.Provider value>
           {form ? (
             <View onLayout={event => { formHeight.current = event.nativeEvent.layout.height; }} style={styles.form}>
               {children}
@@ -124,10 +118,10 @@ export function Page({ children, sky, environment, welcome = false, registration
               <Text style={{ textAlign: 'center', fontSize: 15, fontWeight: '600', color: air.dark ? air.blue : skyDay.blue }}>{t("Preview with sample data")}</Text>
             </Touch>
           )}
-          {!testLogin && <Text style={[styles.note, { color: !air.dark && overSky ? skyDay.body : air.body }]}>
+          {!testLogin && <Text style={[styles.note, { color: air.dark ? air.body : skyDay.body }]}>
             {environment === 'unconfigured' ? t("Sign-in is unavailable in this build") : environment === 'sample' ? t("Preview only · No account changes")
               : environment === 'fixture' ? t("Local test · Use only @example.com accounts")
-              : environment === 'production' ? 'MCPEmails' : appleNeedsSetup ? t("Staging · Apple sign-in needs setup") : t("MCPEmails · Staging")}
+              : environment === 'production' ? 'MCPEmails' : t("MCPEmails · Staging")}
           </Text>}
         </View>
       </View>
@@ -223,9 +217,6 @@ export function Action({ label, testID, onPress, busy, disabled, secondary, kind
 const styles = StyleSheet.create({
   column: { width: '100%', maxWidth: 480, alignSelf: 'center', flexGrow: 1, gap: space[16] },
   form: { gap: space[20] },
-  brand: { flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: 7 },
-  mark: { width: 42, height: 42 },
-  name: { fontSize: 26, letterSpacing: -1.25, fontWeight: '700', flexShrink: 1 },
   intro: { alignItems: 'center', gap: space[8], marginBottom: space[8] },
   title: { fontSize: 34, letterSpacing: -1.35, fontWeight: '700', textAlign: 'center' },
   detail: { fontSize: 17, lineHeight: 24, textAlign: 'center', maxWidth: 340 },

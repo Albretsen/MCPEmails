@@ -1,6 +1,6 @@
 import { t, dateLocale } from '../i18n/index.ts';
 import { useEffect, useState } from 'react';
-import { Share, Text } from 'react-native';
+import { Text } from 'react-native';
 import { useIsFocused } from '@react-navigation/native';
 import * as SecureStore from 'expo-secure-store';
 import * as Crypto from 'expo-crypto';
@@ -12,6 +12,7 @@ import type { AppData } from '../settings/contract';
 import { Page, Row, Section } from '../settings/Rows';
 import { SetupMark } from './SetupMark';
 import { useAssistantStatus } from './useAssistantStatus';
+import { useShare } from './useShare';
 import type { AssistantStatus } from './assistantStatus';
 import type { useSetupBrowser } from './useSetupBrowser';
 import { assistants, clientIds, type Assistant } from './model';
@@ -81,7 +82,7 @@ export function AssistantPicker({ auth, data, browser, client, focused, choose }
   const air = useAttention();
   const recent = useRecent(auth, data.workspaceId, client);
   const { status, retry, mismatch, unavailable } = useAssistantStatus(auth, data.workspaceId, 'guide');
-  const [shareFailed, setShareFailed] = useState(false);
+  const { share, failed } = useShare();
   const [installed, setInstalled] = useState(false);
   const [checking, setChecking] = useState(false);
   const [checked, setChecked] = useState<string>();
@@ -117,10 +118,7 @@ export function AssistantPicker({ auth, data, browser, client, focused, choose }
   const direct = client === 'Claude' || client === 'ChatGPT' || client === 'Muse';
   const guide = instructions[client];
   const state = summary(client, shown);
-  const share = async (message: string) => {
-    setShareFailed(false);
-    try { await Share.share({ message }); } catch { setShareFailed(true); }
-  };
+  const setup = desktopInstructions(client, installed);
   const install = client === 'Cursor' || client === 'VS Code' ? desktopLink(client) : undefined;
   const prompt = t('Use only the MCPEmails connection for {email}. List the inboxes you can access and return only the count. Do not read any messages.', { email: data.user.email });
   const launch = (external: boolean) => browser.start('assistant', focused, external, client === 'ChatGPT' && installed ? 'chatgpt_existing' : clientIds[client]);
@@ -151,8 +149,9 @@ export function AssistantPicker({ auth, data, browser, client, focused, choose }
       </Text>
     </>}
     <Action secondary={direct || !!install} label={t('Share setup instructions')} testID="assistant-share"
-      onPress={() => void share(desktopInstructions(client, installed))} />
-    {shareFailed && <Text selectable style={{ color: air.body }}>{desktopInstructions(client, installed)}</Text>}
+      onPress={() => void share(setup)} />
+    {/* Not the instructions for a choice that was changed since. */}
+    {!!failed && [install, setup, prompt].includes(failed) && <Text selectable style={{ color: air.body }}>{failed}</Text>}
     {client !== 'API / curl' && <Section label={t('Check access in a new chat')} note={t('Authorized means access was granted. Verified means MCPEmails received a successful request.')}>
       <Row title={t('Share test prompt')} detail={prompt} onPress={() => void share(prompt)} />
     </Section>}

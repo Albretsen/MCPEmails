@@ -120,9 +120,3 @@ export async function readAssistantSnapshot(
   }
   return snapshot;
 }
-
-export async function readAssistant(auth: Parameters<typeof readAssistantSnapshot>[0], workspaceId: string, signal: AbortSignal) {
-  const result = await readAssistantSnapshot(auth, signal);
-  if (result.workspaceId !== workspaceId) throw new AssistantScopeChanged();
-  return result.status;
-}
