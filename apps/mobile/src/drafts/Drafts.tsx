@@ -6,7 +6,7 @@ import { DecisionPrompt } from '../approval/DecisionPrompt';
 import { useVerification } from '../approval/useVerification';
 import { Loading } from '../ui/Loading';
 import { TabList } from '../ui/TabList';
-import { feedback, panel, useAttention } from '../attention/theme';
+import { feedback, useAttention } from '../attention/theme';
 import { clock } from '../i18n/dates.ts';
 import { t } from '../i18n/index.ts';
 import { headingAction, Mark, Row, Section, SectionHeading, Unlinked } from '../settings/Rows';
@@ -14,6 +14,7 @@ import { Action, ErrorText } from '../ui/Air';
 import { Centered, LoadProblem } from '../ui/LoadProblem';
 import { useRetry, Waiting } from '../ui/Waiting';
 import { Field } from '../ui/Field';
+import { Chevron, JoinedCard, rowStyles } from '../ui/JoinedCard';
 import { SymbolView } from '../ui/Symbol';
 import { Touch, space } from '../ui/Touch';
 import { useFresh } from '../ui/useFresh';
@@ -71,27 +72,27 @@ function DraftRow({ row, first, last, checked, press, hold, mailbox, sent, doubt
   // Amber as in Activity: it may have gone out. Red is for an email that certainly didn’t.
   const unsure = !!doubt || sent?.result?.status === 'uncertain';
   const time = <Text style={[s.time, { color: air.muted }]}>{clock(row.writtenAt)}</Text>;
-  return <View style={[panel, { backgroundColor: air.paper }, !first && s.joinTop, !last && s.joinBottom]}>
-    {!first && <View style={[s.divider, { backgroundColor: air.line }]} />}
+  return <JoinedCard first={first} last={last}>
     <Touch testID={'draft-row-' + row.id} accessibilityRole={checked === undefined ? 'button' : 'checkbox'} accessibilityState={checked === undefined ? {} : { checked, disabled: running }} disabled={checked !== undefined && running}
-      delayLongPress={400} onLongPress={hold && (() => { feedback(); hold(); })} onPress={() => { feedback(); press(); }} style={s.row}>
+      delayLongPress={400} onLongPress={hold && (() => { feedback(); hold(); })} onPress={() => { feedback(); press(); }} style={rowStyles.row}>
       {checked !== undefined && <SymbolView name={checked ? { ios: 'checkmark.circle.fill', android: 'check_circle' }
         : { ios: 'circle', android: 'radio_button_unchecked' }} size={25} tintColor={checked ? air.blue : air.muted} />}
-      <View style={s.copy}>
+      <View style={rowStyles.copy}>
         <View style={s.line}>
-          <Text numberOfLines={lines} style={[s.subject, { color: air.ink }]}>{subjectOf(row)}</Text>
+          <Text numberOfLines={lines} style={[rowStyles.subject, s.grow, { color: air.ink }]}>{subjectOf(row)}</Text>
           {!large && time}
         </View>
-        <Text numberOfLines={lines} style={[s.detail, { color: air.body }]}>
+        <Text numberOfLines={lines} style={[rowStyles.detail, { color: air.body }]}>
           {row.to.length ? t('To') + ' ' + row.to.join(', ') : t('No recipients yet')}</Text>
-        {status && <Text testID={'draft-status-' + row.id} style={[s.detail, { color: running ? air.blue : unsure ? air.amber : air.error, fontWeight: '600' }]}>
+        {status && <Text testID={'draft-status-' + row.id} style={[rowStyles.detail, { color: running ? air.blue : unsure ? air.amber : air.error, fontWeight: '600' }]}>
           {status}</Text>}
-        {!!row.preview && <Text numberOfLines={large ? 3 : 1} style={[s.detail, { color: air.muted }]}>{row.preview}</Text>}
+        {!!row.preview && <Text numberOfLines={large ? 3 : 1} style={[rowStyles.detail, { color: air.muted }]}>{row.preview}</Text>}
         {mailbox && <Text numberOfLines={lines} style={[s.time, { color: air.muted }]}>{row.mailbox}</Text>}
         {large && time}
       </View>
+      {checked === undefined && <Chevron />}
     </Touch>
-  </View>;
+  </JoinedCard>;
 }
 
 function useSelected(rows: Listed[]) {
@@ -260,13 +261,8 @@ const s = StyleSheet.create({
   clear: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
   link: { fontSize: 16, fontWeight: '600', flexShrink: 1 },
   press: { minHeight: 44, justifyContent: 'center' },
-  joinTop: { borderTopLeftRadius: 0, borderTopRightRadius: 0 },
-  joinBottom: { borderBottomLeftRadius: 0, borderBottomRightRadius: 0 },
-  divider: { height: StyleSheet.hairlineWidth, marginLeft: space[16] },
-  row: { flexDirection: 'row', alignItems: 'center', gap: space[12], paddingHorizontal: space[16], paddingVertical: 12 },
-  copy: { flex: 1, gap: 2 },
   line: { flexDirection: 'row', alignItems: 'baseline', gap: space[8] },
-  subject: { flex: 1, fontSize: 17, fontWeight: '600', letterSpacing: -.25 },
+  grow: { flex: 1 },
   time: { fontSize: 14 },
   detail: { fontSize: 15, lineHeight: 21 },
   found: { alignItems: 'center', gap: space[12], paddingHorizontal: space[12], paddingTop: space[24] },

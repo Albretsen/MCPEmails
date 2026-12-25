@@ -10,6 +10,7 @@ import { TabList } from '../ui/TabList';
 import { feedback, panel, useAttention } from '../attention/theme';
 import { Mark, Page, Row, Section, SectionHeading, Unlinked } from '../settings/Rows';
 import type { ActivityEntry, AppData } from '../settings/contract';
+import { Chevron, JoinedCard, rowStyles } from '../ui/JoinedCard';
 import { Touch } from '../ui/Touch';
 import { rounded } from '../ui/Air';
 import { Centered, LoadProblem } from '../ui/LoadProblem';
@@ -100,21 +101,19 @@ export function ActivityList({ data, refreshing, refresh, open, stale, practice,
     renderItem: ({ item, index, section }) => {
       const address = item.recipients.join(', ') || data.mailboxes.find(box => box.id === item.mailboxId)?.email;
       const schedule = item.status === 'scheduled' && item.sendAt && filter !== 'Scheduled' ? item.sendAt : undefined;
-      return <Touch accessibilityRole="button" testID={'activity-' + item.kind + '-' + item.id}
-        onPress={() => { feedback(); open(item); }}
-        style={[panel, s.row, { backgroundColor: air.paper }, index > 0 && s.joinTop, index < section.data.length - 1 && s.joinBottom]}>
-        {index > 0 && <View style={[s.divider, { backgroundColor: air.line }]} />}
-        <View style={s.copy}>
+      return <JoinedCard first={!index} last={index === section.data.length - 1}><Touch accessibilityRole="button" testID={'activity-' + item.kind + '-' + item.id}
+        onPress={() => { feedback(); open(item); }} style={rowStyles.row}>
+        <View style={rowStyles.copy}>
           <View style={s.line}>
             <State entry={item} />
             <Text style={[s.caption, { color: air.muted }]}>{clock(stamp(item, filter))}</Text>
           </View>
-          <Text numberOfLines={2} style={[s.subject, { color: air.ink }]}>{subjectOf(item)}</Text>
-          {!!address && <Text numberOfLines={1} style={[s.note, { color: air.muted }]}>{address}</Text>}
-          {schedule && <Text style={[s.note, { color: air.blue }]}>{t('Sends')} {fullTime(schedule)}</Text>}
+          <Text numberOfLines={2} style={[rowStyles.subject, { color: air.ink }]}>{subjectOf(item)}</Text>
+          {!!address && <Text numberOfLines={1} style={[rowStyles.detail, { color: air.muted }]}>{address}</Text>}
+          {schedule && <Text style={[rowStyles.detail, { color: air.blue }]}>{t('Sends')} {fullTime(schedule)}</Text>}
         </View>
-        <SymbolView name={{ ios: 'chevron.right', android: 'chevron_right' }} size={15} tintColor={air.muted} />
-      </Touch>;
+        <Chevron />
+      </Touch></JoinedCard>;
     },
   };
   if (header) return <TabList {...list} />;
@@ -181,15 +180,9 @@ const s = StyleSheet.create({
   page: { paddingTop: 14, width: '100%', maxWidth: 600, alignSelf: 'center' },
   filters: { ...rounded, flexDirection: 'row', flexWrap: 'wrap', padding: 3, borderWidth: StyleSheet.hairlineWidth },
   filter: { ...rounded, borderRadius: 15, minHeight: 44, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 5 },
-  row: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 16, paddingVertical: 15 },
-  joinTop: { borderTopLeftRadius: 0, borderTopRightRadius: 0 },
-  joinBottom: { borderBottomLeftRadius: 0, borderBottomRightRadius: 0 },
-  divider: { position: 'absolute', top: 0, left: 16, right: 0, height: StyleSheet.hairlineWidth },
-  copy: { flex: 1, gap: 4 },
   line: { flexDirection: 'row', justifyContent: 'space-between', gap: 4, flexWrap: 'wrap', marginBottom: 2 },
   state: { flexDirection: 'row', alignItems: 'center', gap: 5 },
   caption: { fontSize: 14, letterSpacing: -.15, fontVariant: ['tabular-nums'] },
-  subject: { fontWeight: '600', fontSize: 17, letterSpacing: -.25 },
   note: { fontSize: 15, lineHeight: 21 },
   heading: { gap: 10, paddingHorizontal: 4 },
   title: { fontWeight: '700', fontSize: 26, letterSpacing: -.75 },

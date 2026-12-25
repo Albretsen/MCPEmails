@@ -5,6 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { feedback, panel, useAttention } from '../attention/theme';
 import { Touch, space } from '../ui/Touch';
 import { ErrorText } from '../ui/Air';
+import { Chevron, rowStyles } from '../ui/JoinedCard';
 import { Waiting } from '../ui/Waiting';
 
 type Symbol = SymbolViewProps['name'];
@@ -80,13 +81,13 @@ export function Row({ title, detail, lines, clip, icon, onPress, onLongPress, se
   const { fontScale } = useWindowDimensions();
   const content = <>
     {icon}
-    <View style={s.text}>
-      <Text style={[s.title, { color: disabled ? air.muted : air[tone] }]}>{title}</Text>
+    <View style={rowStyles.copy}>
+      <Text style={[rowStyles.name, { color: disabled ? air.muted : air[tone] }]}>{title}</Text>
       {detail && <Text numberOfLines={clip ? 1 : undefined}
-        style={[s.detail, { color: air.muted }, lines ? { minHeight: Math.ceil(lines * s.detail.lineHeight * fontScale) + 1 } : undefined]}>{detail}</Text>}
+        style={[rowStyles.detail, { color: air.muted }, lines ? { minHeight: Math.ceil(lines * rowStyles.detail.lineHeight * fontScale) + 1 } : undefined]}>{detail}</Text>}
     </View>
     {end ?? (selected ? <SymbolView name={{ ios: 'checkmark', android: 'check' }} size={19} tintColor={air.blue} />
-      : onPress && selected === undefined ? <SymbolView name={{ ios: 'chevron.right', android: 'chevron_right' }} size={15} tintColor={air.muted} />
+      : onPress && selected === undefined ? <Chevron />
         : null)}
   </>;
   return onPress ? (
@@ -100,7 +101,7 @@ export function Finish({ id, label, action, danger }: { id: string; label: strin
   const air = useAttention();
   return <Touch testID={id} accessibilityRole="button" onPress={action}
     style={[panel, s.row, { justifyContent: 'center', backgroundColor: air.paper }]}>
-    <Text style={[s.title, { color: danger ? air.error : air.blue }]}>{label}</Text>
+    <Text style={[rowStyles.name, { color: danger ? air.error : air.blue }]}>{label}</Text>
   </Touch>;
 }
 
@@ -113,8 +114,5 @@ const s = StyleSheet.create({
   label: { fontSize: 15, lineHeight: 20, fontWeight: '600', flexShrink: 1 },
   note: { fontSize: 14, lineHeight: 20, marginHorizontal: space[4], marginTop: space[8] },
   divider: { height: StyleSheet.hairlineWidth, marginLeft: space[16] },
-  row: { flexDirection: 'row', alignItems: 'center', gap: space[12], paddingVertical: 14, paddingHorizontal: space[16], minHeight: 54 },
-  text: { flex: 1, gap: 3 },
-  title: { fontSize: 17, fontWeight: '500', letterSpacing: -.25 },
-  detail: { fontSize: 15, lineHeight: 20 },
+  row: { ...rowStyles.row, minHeight: 54 },
 });

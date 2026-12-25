@@ -7,12 +7,13 @@ import { Switch } from '../ui/Switch';
 import { Loading } from '../ui/Loading';
 import { TabList } from '../ui/TabList';
 import { ResultToast } from '../attention/DecisionToast';
-import { feedback, panel, useAttention } from '../attention/theme';
+import { feedback, useAttention } from '../attention/theme';
 import { Mark, Page, Row, Section, SectionHeading } from '../settings/Rows';
 import { ErrorText } from '../ui/Air';
 import { Centered, LoadProblem } from '../ui/LoadProblem';
 import { useRetry, Waiting } from '../ui/Waiting';
 import { SymbolView, type SymbolViewProps } from '../ui/Symbol';
+import { Chevron, JoinedCard, rowStyles } from '../ui/JoinedCard';
 import { Touch } from '../ui/Touch';
 import { useFresh } from '../ui/useFresh';
 import type { Automation, Detail, Item, Run } from './contract.ts';
@@ -74,19 +75,18 @@ function AutomationRow({ row, first, last, canManage, open }: {
   const lines = useLarge() ? undefined : 2;
   // Two controls side by side, not one inside the other: a screen reader
   // reaches the page and the switch separately.
-  return <View style={[panel, s.row, { backgroundColor: air.paper }, !first && s.joinTop, !last && s.joinBottom]}>
-    {!first && <View style={[s.divider, { backgroundColor: air.line }]} />}
-    <Touch testID={'automation-' + row.id} accessibilityRole="button" style={s.main} onPress={() => { feedback(); open(); }}>
+  return <JoinedCard first={first} last={last}><View style={s.row}>
+    <Touch testID={'automation-' + row.id} accessibilityRole="button" style={[rowStyles.row, s.fill]} onPress={() => { feedback(); open(); }}>
       <Mark name={icons[row.action]} tone={broken ? 'amber' : 'blue'} />
-      <View style={s.copy}>
-        <Text numberOfLines={lines} style={[s.name, { color: air.ink }]}>{row.name}</Text>
-        <Text numberOfLines={lines} style={[s.line, { color: air[line.tone] }]}>{line.text}</Text>
+      <View style={rowStyles.copy}>
+        <Text numberOfLines={lines} style={[rowStyles.name, { color: air.ink }]}>{row.name}</Text>
+        <Text numberOfLines={lines} style={[rowStyles.detail, { color: air[line.tone] }]}>{line.text}</Text>
       </View>
-      {!broken && !canManage && row.state === 'on' && <Text style={[s.line, { color: air.muted }]}>{t('On')}</Text>}
-      {(broken || !canManage) && <SymbolView name={{ ios: 'chevron.right', android: 'chevron_right' }} size={15} tintColor={air.muted} />}
+      {!broken && !canManage && row.state === 'on' && <Text style={[rowStyles.detail, { color: air.muted }]}>{t('On')}</Text>}
+      {(broken || !canManage) && <Chevron />}
     </Touch>
     {!broken && canManage && <View style={s.switch}><Toggle row={row} onList /></View>}
-  </View>;
+  </View></JoinedCard>;
 }
 
 export function Automations({ open, header }: {
@@ -127,7 +127,7 @@ export function Automations({ open, header }: {
 function Step({ value, done }: { value: number; done?: boolean }) {
   const air = useAttention();
   if (done) return <Mark name={{ ios: 'checkmark', android: 'check' }} tone="green" />;
-  return <View style={[s.number, { backgroundColor: air.wash }]}><Text style={[s.line, { color: air.blue, fontWeight: '600' }]}>{value}</Text></View>;
+  return <View style={[s.number, { backgroundColor: air.wash }]}><Text style={[rowStyles.detail, { color: air.blue, fontWeight: '600' }]}>{value}</Text></View>;
 }
 
 function Facts({ row, canManage }: { row: Detail; canManage: boolean }) {
@@ -141,9 +141,9 @@ function Facts({ row, canManage }: { row: Detail; canManage: boolean }) {
   ];
   return <View style={s.facts}>
     {facts.map(([label, value]) => !!value && <View key={label} accessible style={large ? s.stacked : s.fact}>
-      <Text style={[s.line, !large && s.factLabel, { color: air.muted }]}>{label}</Text>
+      <Text style={[rowStyles.detail, !large && s.factLabel, { color: air.muted }]}>{label}</Text>
       {/* A long address breaks before the @, not in the middle of a word. */}
-      <Text style={[s.line, { color: air.ink }, !large && { flex: 1 }]}>{value.replaceAll('@', '\u200b@')}</Text>
+      <Text style={[rowStyles.detail, { color: air.ink }, !large && { flex: 1 }]}>{value.replaceAll('@', '\u200b@')}</Text>
     </View>)}
   </View>;
 }
@@ -282,9 +282,9 @@ export function AutomationRun({ id, runId, openAttention }: { id: string; runId:
       {items.map(item => {
         const outcome = itemState(item);
         return <View key={item.id} accessible style={s.item}>
-          <Text style={[s.name, { color: air.ink }]}>{item.subject || t('No subject')}</Text>
-          {item.sender && <Text style={[s.line, { color: air.muted }]}>{item.sender}</Text>}
-          <Text style={[s.line, { color: air[outcome.tone], fontWeight: '600' }]}>{outcome.text}</Text>
+          <Text style={[rowStyles.subject, { color: air.ink }]}>{item.subject || t('No subject')}</Text>
+          {item.sender && <Text style={[rowStyles.detail, { color: air.muted }]}>{item.sender}</Text>}
+          <Text style={[rowStyles.detail, { color: air[outcome.tone], fontWeight: '600' }]}>{outcome.text}</Text>
         </View>;
       })}
     </Section> : run.status !== 'running' && <Section><Row title={t('No emails were handled in this run.')} /></Section>}
@@ -293,14 +293,8 @@ export function AutomationRun({ id, runId, openAttention }: { id: string; runId:
 
 const s = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center' },
-  main: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 14, paddingHorizontal: 16, minHeight: 64 },
+  fill: { flex: 1 },
   switch: { paddingRight: 16 },
-  joinTop: { borderTopLeftRadius: 0, borderTopRightRadius: 0 },
-  joinBottom: { borderBottomLeftRadius: 0, borderBottomRightRadius: 0 },
-  divider: { position: 'absolute', top: 0, left: 16, right: 0, height: StyleSheet.hairlineWidth },
-  copy: { flex: 1, gap: 3 },
-  name: { fontSize: 17, fontWeight: '500', letterSpacing: -.25 },
-  line: { fontSize: 15, lineHeight: 20 },
   note: { fontSize: 15, lineHeight: 21 },
   title: { fontWeight: '700', fontSize: 28, letterSpacing: -.8, marginHorizontal: 4 },
   number: { width: 28, height: 28, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
