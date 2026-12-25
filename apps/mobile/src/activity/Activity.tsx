@@ -5,7 +5,7 @@ import { useMemo, type ReactElement } from 'react';
 import { useKept } from '../navigation/place';
 import { Platform, RefreshControl, SectionList, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { SkyScrollView } from '../attention/SkyScrollView';
+import { TabList } from '../ui/TabList';
 import { feedback, panel, useAttention } from '../attention/theme';
 import { Mark, Page, Row, Section } from '../settings/Rows';
 import type { ActivityEntry, AppData } from '../settings/contract';
@@ -72,15 +72,10 @@ export function ActivityList({ data, refreshing, refresh, open, stale, practice,
   const showPractice = practice && (filter === 'All' || filter === 'Decisions');
   const side = header ? 20 : Math.max(20, inset.left, inset.right);
   const columns = filterColumns(filters.map(label => t(label)), Math.min(width - 2 * side, 600) - 8, fontScale);
-  return <SectionList testID="activity-list" sections={groups} stickySectionHeadersEnabled={false}
-    style={header ? undefined : { backgroundColor: air.page }} contentInsetAdjustmentBehavior="automatic"
-    contentContainerStyle={header ? { gap: 0 } : [s.page, { paddingHorizontal: Math.max(20, inset.left, inset.right),
-      // iOS adds the safe area itself.
-      paddingBottom: (Platform.OS === 'ios' ? 0 : inset.bottom) + 28 }]}
-    {...header && { renderScrollComponent: props => <SkyScrollView {...props} page />, contentInsetAdjustmentBehavior: 'never' }}
-    keyExtractor={entry => [entry.kind, entry.id, entry.createdAt].join('/')}
-    refreshControl={<RefreshControl {...pull} tintColor={air.blue} progressViewOffset={header ? inset.top : 0} />}
-    ListHeaderComponent={<>
+  const list: Parameters<typeof TabList<ActivityEntry, (typeof groups)[number]>>[0] = {
+    testID: 'activity-list', sections: groups, refresh, refreshing, failed: stale,
+    keyExtractor: entry => [entry.kind, entry.id, entry.createdAt].join('/'),
+    ListHeaderComponent: <>
       {header && <View style={{ marginBottom: 24, gap: 8 }}>{header}<Waiting start shown={stale && !!data.activity} /></View>}
       {!header && <Waiting shown={stale && !!data.activity} />}
       {showPractice && <View style={{ marginBottom: 18 }}>
@@ -101,11 +96,11 @@ export function ActivityList({ data, refreshing, refresh, open, stale, practice,
           </Touch>;
         })}
       </View>
-    </>}
-    ListEmptyComponent={!data.activity ? <LoadProblem id="activity-retry" title={t('Couldn’t load your activity')} busy={refreshing} retry={refresh} /> : <Empty title={showPractice
-      ? t('No account activity yet') : title} detail={detail} />}
-    renderSectionHeader={({ section }) => <Text accessibilityRole="header" style={[s.day, { color: air.body }]}>{dayName(section.day)}</Text>}
-    renderItem={({ item, index, section }) => {
+    </>,
+    ListEmptyComponent: !data.activity ? <LoadProblem id="activity-retry" title={t('Couldn’t load your activity')} busy={refreshing} retry={refresh} /> : <Empty title={showPractice
+      ? t('No account activity yet') : title} detail={detail} />,
+    renderSectionHeader: ({ section }) => <Text accessibilityRole="header" style={[s.day, { color: air.body }]}>{dayName(section.day)}</Text>,
+    renderItem: ({ item, index, section }) => {
       const address = item.recipients.join(', ') || data.mailboxes.find(box => box.id === item.mailboxId)?.email;
       const schedule = item.status === 'scheduled' && item.sendAt && filter !== 'Scheduled' ? item.sendAt : undefined;
       return <Touch accessibilityRole="button" testID={'activity-' + item.kind + '-' + item.id}
@@ -123,7 +118,15 @@ export function ActivityList({ data, refreshing, refresh, open, stale, practice,
         </View>
         <SymbolView name={{ ios: 'chevron.right', android: 'chevron_right' }} size={15} tintColor={air.muted} />
       </Touch>;
-    }} />;
+    },
+  };
+  if (header) return <TabList {...list} />;
+  return <SectionList {...list} stickySectionHeadersEnabled={false}
+    style={{ backgroundColor: air.page }} contentInsetAdjustmentBehavior="automatic"
+    contentContainerStyle={[s.page, { paddingHorizontal: side,
+      // iOS adds the safe area itself.
+      paddingBottom: (Platform.OS === 'ios' ? 0 : inset.bottom) + 28 }]}
+    refreshControl={<RefreshControl {...pull} tintColor={air.blue} />} />;
 }
 
 export function ActivityDetail(props: DetailProps & { reconnect: () => void }) {

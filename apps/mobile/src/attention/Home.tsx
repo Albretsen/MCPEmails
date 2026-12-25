@@ -1,6 +1,7 @@
 import { t } from '../i18n/index.ts';
 import { isHosted } from '../auth/deployment.ts';
-import { SkyScrollView } from './SkyScrollView';
+import { Loading } from '../ui/Loading';
+import { Sky, SkyScrollView } from './SkyScrollView';
 import { Touch, space } from '../ui/Touch';
 import type { Summary } from "./account";
 import type { useAuth } from "../auth/useAuth";
@@ -15,7 +16,7 @@ import { SymbolView } from '../ui/Symbol';
 import { useReducedMotion } from '../ui/Motion';
 import { type ReactNode, useState } from 'react';
 import {
-  ActivityIndicator, Image, RefreshControl,
+  Image, RefreshControl,
   StyleSheet, Text, useWindowDimensions, View,
 } from 'react-native';
 import Animated, { FadeInDown, LinearTransition, useAnimatedStyle } from 'react-native-reanimated';
@@ -155,7 +156,7 @@ function Status({ scenario, retry, openRecent, card }: { scenario: AttentionStat
     <Animated.View key={scenario} entering={reduced ? undefined : enter} style={[styles.status, card && { paddingBottom: space[24] }]}>
       {clear ? (
         <CaughtUpSky />
-      ) : <ActivityIndicator size="large" color={air.blue} />}
+      ) : <Loading />}
       <Text accessibilityRole="header" accessibilityLiveRegion="polite"
         style={[styles.statusTitle, { color: air.ink }]}>{clear ? t('You’re all caught up') : t('Checking for updates…')}</Text>
       {clear && openRecent && <Recent onPress={openRecent} />}
@@ -177,12 +178,12 @@ export function Home({ state, openItem, openRecent, openSettings, openScenarios,
       contentContainerStyle={{ paddingTop: insets.top + 8, paddingBottom: insets.bottom + space[20],
         paddingHorizontal: Math.max(space[20], insets.left, insets.right) }}
       refresh={{ refreshing: state.refreshing, onRefresh: refresh }}
-      backdrop={<View pointerEvents="none" style={[StyleSheet.absoluteFill, { overflow: 'hidden' }]}>
+      backdrop={<Sky>
         <LinearGradient colors={[air.sky, clear ? air.dark ? '#182e50' : '#a6dbff' : air.page, air.page]}
           locations={[0, clear ? .33 : .95, 1]} style={{ height: clear ? '84%' : 360 }} />
         {!clear && <Image accessible={false} source={air.dark ? require('../ui/wisp-night.png') : require('../ui/wisp-day.png')}
           style={{ position: 'absolute', right: -18, top: insets.top + 52, width: width * .58, height: width * .262, opacity: .82 }} />}
-      </View>}>
+      </Sky>}>
       <View style={styles.column}>
         <View style={styles.bar}>
           <Touch accessibilityRole="button" testID="open-scenarios" onPress={press(openScenarios)}
@@ -251,12 +252,10 @@ export function AccountHome({ auth, snapshot, retry, openSettings, openMailbox, 
   ] as const : [];
   const clear = summary?.mailboxConnected && counts.every(([count]) => count === 0);
   return (
-    <SkyScrollView testID="home" clock
+    <SkyScrollView testID="home" clock backdrop={<Sky />}
       contentContainerStyle={{ paddingTop: insets.top + 8, paddingBottom: insets.bottom + space[20],
         paddingHorizontal: Math.max(space[20], insets.left, insets.right) }}
       refreshControl={auth ? <RefreshControl refreshing={snapshot === 'loading'} onRefresh={retry} /> : undefined}>
-      <LinearGradient pointerEvents="none" style={[StyleSheet.absoluteFill, { height: 340 }]}
-        colors={[air.sky, air.page]} />
       <View style={styles.column}>
         <View style={styles.bar}>
           <Text accessibilityRole="header" numberOfLines={1} adjustsFontSizeToFit style={[styles.title, { color: air.ink }]}>{t('Attention')}</Text>
@@ -276,7 +275,7 @@ export function AccountHome({ auth, snapshot, retry, openSettings, openMailbox, 
         {clear && <Status scenario="clear" retry={retry} />}
         {!summary && (
           <View style={styles.accountStatus}>
-            {snapshot === 'loading' ? <ActivityIndicator color={air.blue} /> : <>
+            {snapshot === 'loading' ? <Loading /> : <>
               <Text style={[styles.statusTitle, { color: air.ink }]}>
                 {!auth ? t('Preview complete') : snapshot === 'error' ? t('Couldn’t load your items') : t('Check your account')}
               </Text>

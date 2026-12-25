@@ -14,14 +14,15 @@ import { t } from '../i18n/index.ts';
 import { Mark, Page, Row, Section } from '../settings/Rows';
 import { Action, ErrorText } from '../ui/Air';
 import { Centered, LoadProblem } from '../ui/LoadProblem';
-import { useRetry, Waiting as NoConnection } from '../ui/Waiting';
+import { useRetry, Waiting } from '../ui/Waiting';
 import { addresses } from '../approval/addressUtils';
 import { showAlert } from '../ui/alert';
 import { useReducedMotion } from '../ui/Motion';
 import { useKeyboard } from '../ui/useKeyboard';
 import type { Opened, Reading, Ref, Sending } from './contract.ts';
 import { DraftFields } from './DraftFields';
-import { discardWords, Waiting } from './Drafts';
+import { discardWords } from './Drafts';
+import { Loading } from '../ui/Loading';
 import { createEditing, typingKey, type Editing, type Typing } from './editing.ts';
 import { useDrafts } from './Provider';
 import { keyOf, type Change, type SendOptions } from './store.ts';
@@ -128,7 +129,7 @@ export function DraftReview(props: Props) {
 
 function Opening() {
   const air = useAttention();
-  return <View style={{ flex: 1, backgroundColor: air.page, alignItems: 'center', justifyContent: 'center' }}><Waiting /></View>;
+  return <View style={{ flex: 1, backgroundColor: air.page }}><Loading /></View>;
 }
 
 function Closed({ reading, retry, back, openAttention, reconnect, target }: Props & { reading: Exclude<Reading, { status: 'ok' }>; retry: () => void }) {
@@ -404,7 +405,7 @@ function Loaded({ editing, unread, cut, reload, note, explain, seen, back, waiti
   const edge = Platform.OS === 'android' ? inset.bottom : 0;
   const covered = keyboard ? keyboard + edge - (inline ? 0 : edge || Math.max(0, inset.bottom - 12)) : 0;
   return <View style={{ flex: 1, backgroundColor: air.page, paddingLeft: inset.left, paddingRight: inset.right, paddingBottom: covered }}>
-    <NoConnection shown={cut} />
+    <Waiting shown={cut} />
     <ScrollView ref={scroll} testID="draft-review" contentInsetAdjustmentBehavior="never" contentContainerStyle={reviewPage}
       keyboardShouldPersistTaps="handled" keyboardDismissMode={Platform.OS === 'ios' ? 'interactive' : 'on-drag'}>
       {editable ? <DraftFields editing={editing} state={typed} time={time} locked={busy} domain={recipientDomain} problem={wrong} people={people} />

@@ -475,9 +475,8 @@ test('the samples are left out of a release', () => {
 
 test('selecting during a search keeps the search, and takes only its matches', async () => {
   const source = readFileSync('src/drafts/Drafts.tsx', 'utf8');
-  // Without a refresh control the scroll view is another one: everything in it starts over.
-  assert.match(source, /refreshControl=\{<RefreshControl /);
-  assert.doesNotMatch(source, /refreshControl=\{active/);
+  // Without pull to refresh the scroll view is another one, and everything in it starts over: it is paused, never taken away.
+  assert.match(source, /<TabList [^>]*refresh=\{refresh\}[^>]* paused=\{active\}/);
   assert.match(source, /useKept\('drafts-search', state\.query\)/);
   const { store, asked } = setup(body => page(body.q ? [row(2)] : [row(1), row(2)]));
   await store.refresh();
@@ -761,4 +760,11 @@ test('a draft page has fields and no Edit button, and a send is asked about afte
   assert.doesNotMatch(source, /EditDraft|t\('Edit'\)/);
   assert.match(source, /action === 'send' \? await editing\.settle\(\)/);
   assert.match(source, /if \(editing\.get\(\)\.dirty\) return void prepare\('send'\);/);
+});
+
+test('every tab uses the same pull to refresh and the same first load', () => {
+  const tabs = ['settings/Feed', 'drafts/Drafts', 'automations/Automations', 'activity/Activity'].map(name => readFileSync(`src/${name}.tsx`, 'utf8'));
+  assert.match(tabs[0], /<SkyScrollView testID="home" page refresh=/);
+  for (const source of tabs.slice(1)) assert.match(source, /<TabList /);
+  for (const source of tabs.slice(0, 3)) assert.doesNotMatch(source, /RefreshControl/);
 });

@@ -1,14 +1,13 @@
 import { t } from '../i18n/index.ts';
 import { useCallback, useEffect, useMemo, useState, type ReactElement } from 'react';
-import { ActivityIndicator, RefreshControl, SectionList, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { showAlert } from '../ui/alert';
 import { Switch } from '../ui/Switch';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { SkyScrollView } from '../attention/SkyScrollView';
+import { Loading } from '../ui/Loading';
+import { TabList } from '../ui/TabList';
 import { ResultToast } from '../attention/DecisionToast';
 import { feedback, panel, useAttention } from '../attention/theme';
 import { Mark, Page, Row, Section } from '../settings/Rows';
-import { usePullRefresh } from '../settings/usePullRefresh';
 import { ErrorText } from '../ui/Air';
 import { Centered, LoadProblem } from '../ui/LoadProblem';
 import { useRetry, Waiting } from '../ui/Waiting';
@@ -64,11 +63,6 @@ export function AutomationProblem() {
 }
 
 
-function Loading() {
-  const air = useAttention();
-  return <View style={s.empty}><ActivityIndicator accessibilityLabel={t('Loading')} color={air.blue} /></View>;
-}
-
 function AutomationRow({ row, first, last, canManage, open }: {
   row: Automation; first: boolean; last: boolean; canManage: boolean; open: () => void;
 }) {
@@ -99,10 +93,8 @@ export function Automations({ open, header }: {
 }) {
   const { store, state } = useAutomations();
   const air = useAttention();
-  const inset = useSafeAreaInsets();
   const refresh = useCallback(() => { void store.refresh(); }, [store]);
   useFresh(refresh);
-  const pull = usePullRefresh(refresh, state.refreshing);
   const web = useWeb(refresh);
   const { automations, canManage, stale } = state;
   const sections = useMemo(() => [
@@ -111,9 +103,7 @@ export function Automations({ open, header }: {
   ].filter(group => group.data.length), [automations]);
   useRetry(!!automations && stale, refresh);
   return <View style={{ flex: 1, backgroundColor: air.page }}>
-    <SectionList testID="automations" sections={sections} stickySectionHeadersEnabled={false}
-      refreshControl={<RefreshControl {...pull} tintColor={air.blue} progressViewOffset={inset.top} />}
-      renderScrollComponent={props => <SkyScrollView {...props} page />} contentContainerStyle={{ gap: 0 }}
+    <TabList testID="automations" sections={sections} refresh={refresh} refreshing={state.refreshing} failed={stale}
       keyExtractor={row => row.id} extraData={state}
       ListHeaderComponent={<View style={{ gap: 8, marginBottom: 6 }}>{header}<Waiting start shown={!!automations && stale} /></View>}
       ListEmptyComponent={!automations ? stale
@@ -318,6 +308,4 @@ const s = StyleSheet.create({
   stacked: { gap: 2 },
   factLabel: { width: 104 },
   item: { paddingHorizontal: 16, paddingVertical: 14, gap: 3 },
-  empty: { flexGrow: 1, alignItems: 'center', justifyContent: 'center', paddingVertical: 60, paddingHorizontal: 12, gap: 14 },
-  emptyTitle: { fontSize: 22, fontWeight: '700', letterSpacing: -.5, textAlign: 'center' },
 });

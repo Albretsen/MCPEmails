@@ -16,6 +16,17 @@ type Props = ScrollViewProps & {
 
 const column = 600;
 
+/** The sky at the top of a page. One color behind the clock, the same as what a pull uncovers above the page:
+ * the gradient starts below it. */
+export function Sky({ children }: { children?: ReactNode }) {
+  const air = useAttention();
+  const { top } = useSafeAreaInsets();
+  return <View pointerEvents="none" style={[StyleSheet.absoluteFill, { overflow: 'hidden' }]}>
+    <View style={{ height: top, backgroundColor: air.sky }} />
+    {children ?? <LinearGradient style={{ height: 340 - top }} colors={[air.sky, air.page]} />}
+  </View>;
+}
+
 // The moving content covers the two fixed colors at rest. Native bounce
 // exposes only the matching edge, including behind the refresh animation.
 // The scroll view must be the first native child, inside a view that is not
@@ -26,11 +37,10 @@ export function SkyScrollView({ refresh, page, clock = page, ...props }: Props &
   const air = useAttention();
   const inset = useSafeAreaInsets();
   const { width } = useWindowDimensions();
-  const sky = <LinearGradient pointerEvents="none" style={[StyleSheet.absoluteFill, { height: 340 }]} colors={[air.sky, air.page]} />;
   const all: Omit<Props, 'refresh'> = page ? {
     contentInsetAdjustmentBehavior: 'never', automaticallyAdjustContentInsets: false,
     scrollIndicatorInsets: { top: inset.top, bottom: inset.bottom },
-    backdrop: sky,
+    backdrop: <Sky />,
     ...props,
     contentContainerStyle: [{
       gap: space[24], paddingTop: inset.top + 12, paddingBottom: inset.bottom + space[20],
@@ -42,7 +52,7 @@ export function SkyScrollView({ refresh, page, clock = page, ...props }: Props &
       experimental_backgroundImage: `linear-gradient(${air.sky} 50%, ${air.page} 50%)` }}>
       {refresh ? <Pullable {...all} refresh={refresh} /> : <Plain {...all} />}
       {/* The same sky, cut off below the clock. Text scrolls under it, and at rest it can't be seen. */}
-      {clock && <View pointerEvents="none" style={{ position: 'absolute', top: 0, left: 0, right: 0, height: inset.top, overflow: 'hidden' }}>{sky}</View>}
+      {clock && <View pointerEvents="none" style={{ position: 'absolute', top: 0, left: 0, right: 0, height: inset.top, backgroundColor: air.sky }} />}
     </View>
   );
 }

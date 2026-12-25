@@ -1,18 +1,18 @@
 import { useIsFocused } from '@react-navigation/native';
 import { type ReactElement, type ReactNode, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, AppState, BackHandler, Keyboard, Platform, RefreshControl, SectionList, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { ActivityIndicator, AppState, BackHandler, Keyboard, Platform, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { DecisionPrompt } from '../approval/DecisionPrompt';
 import { useVerification } from '../approval/useVerification';
-import { SkyScrollView } from '../attention/SkyScrollView';
+import { Loading } from '../ui/Loading';
+import { TabList } from '../ui/TabList';
 import { feedback, panel, useAttention } from '../attention/theme';
 import { useFresh } from '../automations/Provider';
 import { t } from '../i18n/index.ts';
 import { Mark, Row, Section } from '../settings/Rows';
-import { usePullRefresh } from '../settings/usePullRefresh';
 import { Action, ErrorText } from '../ui/Air';
 import { Centered, LoadProblem } from '../ui/LoadProblem';
-import { useRetry, Waiting as NoConnection } from '../ui/Waiting';
+import { useRetry, Waiting } from '../ui/Waiting';
 import { Field } from '../ui/Field';
 import { SymbolView } from '../ui/Symbol';
 import { Touch, space } from '../ui/Touch';
@@ -26,23 +26,6 @@ export const discardWords = () => ({
   incomplete: t('Verification incomplete. Nothing was changed.'), interrupted: t('Verification interrupted. Nothing was changed.'),
   failed: t('Couldn’t discard the draft. Try again.'),
 });
-
-/** A mailbox can take a while to answer. */
-export function Waiting() {
-  const air = useAttention();
-  const [slow, setSlow] = useState(false);
-  // The tab is there before it is opened, and nothing is read until then.
-  const visible = useIsFocused();
-  useEffect(() => {
-    if (!visible) return;
-    const timer = setTimeout(() => setSlow(true), 6000);
-    return () => { clearTimeout(timer); setSlow(false); };
-  }, [visible]);
-  return <>
-    <ActivityIndicator accessibilityLabel={t('Loading')} color={air.blue} />
-    {slow && <Text accessibilityLiveRegion="polite" style={[s.detail, { color: air.body, textAlign: 'center', marginTop: 12 }]}>{t('Taking longer than usual…')}</Text>}
-  </>;
-}
 
 /** The keyboard is open during a search, so this is right under it. */
 function NoMatch({ title, detail }: { title: string; detail?: string }) {
@@ -202,12 +185,10 @@ export function Drafts({ open, header, canWrite, selecting, reconnect, mailboxes
 }) {
   const { store, state } = useDrafts();
   const air = useAttention();
-  const inset = useSafeAreaInsets();
   useFresh(useCallback(() => store.visit(), [store]));
   const refresh = useCallback(() => { void store.refresh(); }, [store]);
   // Older pages that are open stay.
   useRetry(!!state.drafts && state.stale, useCallback(() => { void store.refresh(false); }, [store]));
-  const pull = usePullRefresh(refresh, state.refreshing);
   const { drafts, failed, query, stale, cursor, loadingMore, moreFailed } = state;
   const sections = useMemo(() => byDay(drafts ?? []), [drafts]);
   const { sends } = state;
@@ -233,7 +214,7 @@ export function Drafts({ open, header, canWrite, selecting, reconnect, mailboxes
   </Touch>;
   const top = <View style={s.top}>
     {header}
-    <NoConnection start shown={!!drafts && stale} />
+    <Waiting start shown={!!drafts && stale} />
     <Search />
     {!!failed.length && <Section>
       {failed.map(row => <Row key={row.mailboxId} id={'drafts-failed-' + row.mailboxId} title={row.mailbox} end={false}
@@ -244,7 +225,7 @@ export function Drafts({ open, header, canWrite, selecting, reconnect, mailboxes
   </View>;
   const nothing = !drafts ? stale
     ? <LoadProblem id="drafts-retry" title={t('Couldn’t load your drafts')} busy={state.refreshing} retry={refresh} />
-    : <View style={s.empty}><Waiting /></View>
+    : <Loading />
     : query ? <NoMatch title={t('No matching drafts')} detail={cursor ? t('Only your newest drafts were searched.') : undefined} />
       : cursor ? undefined
         // Not known while a mailbox could not be asked. The rows above say so.
@@ -258,10 +239,7 @@ export function Drafts({ open, header, canWrite, selecting, reconnect, mailboxes
         <Action secondary testID="drafts-more" label={query ? t('Search older drafts') : t('Show older drafts')} onPress={() => void store.more()} />
       </View> : undefined;
   return <View style={{ flex: 1, backgroundColor: air.page }}>
-    <SectionList testID="drafts" sections={sections} stickySectionHeadersEnabled={false} style={{ flex: 1 }}
-      // Always there: without it the scroll view starts over, and so do the search and its results.
-      refreshControl={<RefreshControl {...pull} enabled={!active} tintColor={air.blue} progressViewOffset={inset.top} />}
-      renderScrollComponent={props => <SkyScrollView {...props} page />} contentContainerStyle={{ gap: 0 }}
+    <TabList testID="drafts" sections={sections} style={{ flex: 1 }} refresh={refresh} refreshing={state.refreshing} failed={stale} paused={active}
       keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag"
       keyExtractor={keyOf} extraData={[active, selected, sends]} ListHeaderComponent={top} ListEmptyComponent={nothing} ListFooterComponent={footer}
       // A search asks for more only when told to: it may have to read many drafts to find one.
@@ -295,7 +273,6 @@ const s = StyleSheet.create({
   subject: { flex: 1, fontSize: 17, fontWeight: '600', letterSpacing: -.25 },
   time: { fontSize: 14 },
   detail: { fontSize: 15, lineHeight: 21 },
-  empty: { flexGrow: 1, minHeight: 280, justifyContent: 'center', alignItems: 'center', gap: space[12], paddingHorizontal: space[12] },
   found: { alignItems: 'center', gap: space[12], paddingHorizontal: space[12], paddingTop: space[24] },
   emptyTitle: { fontSize: 21, fontWeight: '700', textAlign: 'center' },
   more: { marginTop: space[20] },
