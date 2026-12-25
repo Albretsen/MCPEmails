@@ -33,7 +33,7 @@ const refusals = (): Record<Refusal, string> => ({
   frozen: t('Not sent. Sending is stopped for this workspace. Contact support to turn it on again.'),
   paused: t('Not sent. Your email provider refused recent emails, so sending from this mailbox is paused. Try again in an hour.'),
   limit: t('Not sent. The sending limit is reached. Try again later.'),
-  domain: t('Not sent. This workspace doesn’t allow one of the recipients. Remove them, or ask an owner or admin.'),
+  domain: t('Not sent. This workspace doesn’t allow one of the recipients. Remove that recipient, or ask a workspace owner or admin.'),
   provider: t('Not sent. Your email provider refused this email. Try sending it from your mail app.'),
   unavailable: t('Not sent. Something went wrong on our side. Try again in a few minutes.'),
 });
@@ -42,17 +42,17 @@ const causes = (address?: string): Partial<Record<Cause, string>> => ({
   recipient_refused: address ? t('Not sent. The mail server didn’t accept {address}. Check the address, or remove it and send again.', { address })
     : t('Not sent. The mail server didn’t accept one of the recipients. Check the addresses and try again.'),
   recipient_not_allowed: address ? t('Not sent. This test server can’t send to {address}. Use a test address instead.', { address }) : undefined,
-  sender_refused: address ? t('Not sent. Your email provider doesn’t let you send from {address}. Check your sending addresses with them.', { address }) : undefined,
-  too_large: t('Not sent. This email is too large for your email provider. Remove or shrink its attachments in your mail app, then try again.'),
-  content_refused: t('Not sent. Your email provider marked this email as spam. Change the text, then try again.'),
-  account_blocked: t('Not sent. Your email provider has blocked sending from this account. Sign in to your email on the web to unblock it.'),
+  sender_refused: address ? t('Not sent. Your email provider doesn’t allow sending from {address}. Check your sender addresses in your email account.', { address }) : undefined,
+  too_large: t('Not sent. This email is too large for your email provider. Remove attachments in your mail app, then try again.'),
+  content_refused: t('Not sent. Your email provider’s spam filter refused this email. Change the text, then try again.'),
+  account_blocked: t('Not sent. Your email provider has blocked sending from this account. Sign in on your provider’s website to see why.'),
   mailbox_full: t('Not sent. Your mailbox is full. Delete some emails, then try again.'),
-  connection_refused: t('Not sent. Your email provider refused our connection. Try again later, or contact support if it keeps happening.'),
+  connection_refused: t('Not sent. Your email provider is blocking MCPEmails right now. Try again later, or contact support if it continues.'),
   server_unreachable: t('Not sent. We couldn’t reach your email provider. Try again in a few minutes.'),
-  server_busy: t('Not sent. Your email provider can’t take this email right now. Try again in a few minutes.'),
+  server_busy: t('Not sent. Your email provider isn’t accepting email right now. Try again in a few minutes.'),
   offline: t('Not sent. Check your connection and try again.'),
   too_fast: t('Not sent. Too many attempts in a short time. Wait a minute, then try again.'),
-  access: t('Not sent. Your access to this workspace may have changed. Go back to your drafts and try again.'),
+  access: t('Not sent. Your access to this workspace may have changed. Go back to Drafts and try again.'),
 });
 
 /** What happened, then what to do, then what the provider said about it. */
