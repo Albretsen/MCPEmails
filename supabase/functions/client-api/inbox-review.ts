@@ -80,6 +80,13 @@ export function createInboxReview(
     if (error) throw new Error("review_unavailable");
     return data;
   };
+  // Google user data is never sent to the model used here, so a mailbox
+  // connected with Google sign-in is refused. Unknown counts as refused.
+  const reviewable = async (id: string) => {
+    const { data, error } = await mcp.serviceRoleClient.from("inboxes")
+      .select("provider").eq("id", id).maybeSingle();
+    return !error && Boolean(data) && data.provider !== "gmail";
+  };
   return {
     async eligible(u: string, w: string) {
       return Boolean(
@@ -101,6 +108,9 @@ export function createInboxReview(
         (typeof target !== "string" ||
           !/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(target))
       ) throw invalidRequest("Invalid inbox.");
+      if (target && !await reviewable(target)) {
+        throw invalidRequest("This inbox cannot be reviewed.");
+      }
       const row = await rpc("inbox_review_settings", {
         u,
         w,
@@ -124,6 +134,7 @@ export function createInboxReview(
         return { processed: 0 };
       }
       const { u, w, i } = job;
+      if (!await reviewable(i)) return { processed: 0 };
       const row = await key(w);
       if (row.workspace_id !== w) throw new Error("review_workspace");
       const env: MailEnv = {

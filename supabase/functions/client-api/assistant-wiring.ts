@@ -161,6 +161,31 @@ function scrubLogFields(fields: Record<string, unknown> | undefined): Record<str
   return out;
 }
 
+/**
+ * Mailboxes connected with Google sign-in stay out of the built-in assistant:
+ * it sends mail to a model vendor MCPEmails chose, and Google user data only
+ * goes to the assistant the person connected (privacy policy 2.5 and 3.7).
+ * Gmail with an app password is `imap` here and is not affected.
+ */
+export function withoutGoogleInboxes(inboxes: Inbox[], key: ApiKeyRow): { inboxes: Inbox[]; key: ApiKeyRow | null } {
+  const open = inboxes.filter((inbox) => inbox.provider !== "gmail");
+  if (open.length === inboxes.length) return { inboxes, key };
+  // An empty inbox_ids reads as "every inbox" in parts of the tool layer, so
+  // nothing left means no key at all.
+  return { inboxes: open, key: open.length ? { ...key, inbox_ids: open.map((inbox) => inbox.inbox_id) } : null };
+}
+
+/** Names the mailbox check here too: a pooled inbox row can answer before the key's list is read. */
+export function withoutGoogleTools(all: Inbox[], run: AssistantDeps["runTool"] | null): AssistantDeps["runTool"] {
+  const google = new Set(all.filter((inbox) => inbox.provider === "gmail").map((inbox) => inbox.inbox_id));
+  return (name, args) => {
+    const named = args && typeof args === "object" ? args["inbox_id"] : undefined;
+    return run && !(typeof named === "string" && google.has(named))
+      ? run(name, args)
+      : Promise.resolve(refuse("The assistant does not work with mailboxes connected through Google sign-in."));
+  };
+}
+
 export function buildAssistantDeps(input: {
   mcp: McpSeam;
   store: Store;
@@ -176,12 +201,16 @@ export function buildAssistantDeps(input: {
   log: (event: string, fields: Record<string, unknown>) => void;
   timings: OpTimings;
 }): AssistantDeps {
+  const { inboxes, key } = withoutGoogleInboxes(input.inboxes, input.assistantKey);
   return {
     user: input.user,
     workspaceId: input.workspaceId,
-    inboxes: input.inboxes,
+    inboxes,
     toolSchemas: assistantToolSchemas(input.mcp, input.canWrite),
-    runTool: assistantToolRunner(input.mcp, input.mailEnv, input.assistantKey, input.canWrite, input.timings),
+    runTool: withoutGoogleTools(
+      input.inboxes,
+      key && assistantToolRunner(input.mcp, input.mailEnv, key, input.canWrite, input.timings),
+    ),
     async reserveAllowance() {
       const row = await input.store.reserveRun(input.workspaceId, input.user.id);
       if (!row) return { ok: false, allowance: input.fallbackAllowance };
