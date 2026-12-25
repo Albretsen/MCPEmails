@@ -1,0 +1,110 @@
+import assert from 'node:assert/strict';
+import test, { beforeEach, mock } from 'node:test';
+
+/* eslint-disable @typescript-eslint/no-explicit-any */
+type Row = Record<string, any>;
+const nodeMock = mock as unknown as { module: (name: string, options: { namedExports: Row }) => void };
+class MobileError extends Error {
+  readonly status: number;
+  constructor(status: number) { super(); this.status = status; }
+}
+let ctx: Row, denied: number, limited: boolean, asked: Row[], answer: () => Response | Promise<Response>;
+nodeMock.module('@/lib/mobile/auth', { namedExports: { MobileError, mobileContext: async () => {
+  if (denied) throw new MobileError(denied);
+  return ctx;
+} } });
+nodeMock.module('@/lib/mobile/deployment', { namedExports: { managedMobileReady: () => true } });
+nodeMock.module('@/lib/rate-limit', { namedExports: { checkRateLimit: async () => limited } });
+nodeMock.module('../settings/handler', { namedExports: { readBody: (request: Request) => request.json() } });
+globalThis.fetch = (async (url: string, options: RequestInit) => {
+  asked.push({ url, ...JSON.parse(options.body as string), auth: (options.headers as Row).Authorization });
+  return answer();
+}) as typeof fetch;
+process.env.NEXT_PUBLIC_SUPABASE_URL = 'https://db.example';
+process.env.SUPABASE_SERVICE_ROLE_KEY = 'service';
+const { POST } = await import('./route');
+
+const call = async (body: Row) => {
+  const response = await POST(new Request('https://mcpemails.com/api/mobile/drafts', { method: 'POST', body: JSON.stringify({ workspaceId: 'w', ...body }) }));
+  assert.equal(response.headers.get('cache-control'), 'private, no-store');
+  assert.equal(response.headers.get('x-mcpemails-mobile'), 'settings-v1');
+  return { status: response.status, body: await response.json() };
+};
+const ref = { mailboxId: 'box', id: 'd1' };
+const stored = { id: 'd1', inbox_id: 'box', mailbox: 'me@example.org', version: 'v1', written_at: '2026-12-20T12:00:00Z', from: 'me@example.org',
+  reply_to: [], to: ['nora@example.org'], cc: [], bcc: ['eva@example.org'], subject: 'Plan', text: 'Hi', html: null, attachments: [{ name: 'a.pdf', size: 9 }],
+  edit: { body: 'Hi', signature: null, quote: null }, can_edit: true, can_discard: true, can_send: true, held: false, unconfirmed: true, again: 'a'.repeat(32), earlier: true };
+
+beforeEach(() => {
+  ctx = { userId: 'u', workspaceId: 'w', fixture: false, language: 'en' };
+  denied = 0; limited = false; asked = [];
+  answer = () => Response.json({ status: 'ok', draft: stored });
+  mock.method(console, 'error', () => {});
+});
+
+test('the person and the workspace come from the verified context, never from the request', async () => {
+  const { status, body } = await call({ op: 'read', ...ref });
+  assert.equal(status, 200);
+  assert.deepEqual([body.user, body.workspaceId, body.status], [{ id: 'u' }, 'w', 'ok']);
+  assert.deepEqual(asked, [{ url: 'https://db.example/functions/v1/client-api/mobile-drafts', auth: 'Bearer service',
+    op: 'read', user_id: 'u', workspace_id: 'w', args: { inbox_id: 'box', draft_id: 'd1' } }]);
+  assert.deepEqual([body.draft.mailboxId, body.draft.bcc, body.draft.text, body.draft.canSend, body.draft.unconfirmed, body.draft.again, body.draft.earlier], ['box', ['eva@example.org'], 'Hi', true, true, 'a'.repeat(32), true]);
+});
+
+test('nothing is asked for another workspace, the fixture, too many requests or an unknown field', async () => {
+  assert.equal((await call({ op: 'list', workspaceId: 'other' })).status, 409);
+  assert.equal((await call({ op: 'read', ...ref, user_id: 'x' })).status, 400);
+  assert.equal((await call({ op: 'read', id: 'd1' })).status, 400);
+  assert.equal((await call({ op: 'toString' })).status, 400);
+  limited = true;
+  assert.equal((await call({ op: 'list' })).status, 429);
+  limited = false;
+  ctx.fixture = true;
+  assert.equal((await call({ op: 'list' })).status, 404);
+  for (denied of [401, 403, 412]) assert.equal((await call({ op: 'list' })).status, denied);
+  assert.equal(asked.length, 0);
+});
+
+test('a send without an answer is uncertain and is asked for once', async () => {
+  const send = { op: 'send', ...ref, version: 'v1' };
+  for (const broken of [() => { throw new TypeError('reset'); }, () => new Response('<html>', { status: 502 }), () => Response.json({}, { status: 503 })]) {
+    asked = [];
+    answer = broken;
+    const { status, body } = await call(send);
+    assert.deepEqual([status, body.status, asked.length], [200, 'uncertain', 1]);
+    assert.equal((await call({ op: 'read', ...ref })).status, 503);
+  }
+  // Refused at the door: certainly not sent.
+  answer = () => Response.json({}, { status: 429 });
+  assert.equal((await call(send)).status, 429);
+  answer = () => Response.json({ status: 'refused', reason: 'frozen' });
+  assert.deepEqual((await call(send)).body, { user: { id: 'u' }, workspaceId: 'w', status: 'refused', reason: 'frozen' });
+});
+
+test('losing the workspace never answers 403, which would sign the phone out', async () => {
+  answer = () => Response.json({}, { status: 403 });
+  assert.equal((await call({ op: 'list' })).status, 409);
+});
+
+test('the text is what the recipient reads, and a message text cannot show cannot be sent', async () => {
+  answer = () => Response.json({ status: 'ok', draft: { ...stored, text: 'Pay 100', html: '<p>Pay <a href="https://example.org/x">1000</a></p>' } });
+  const rich = (await call({ op: 'read', ...ref })).body.draft;
+  assert.match(rich.text, /1000 \(https:\/\/example\.org\/x\)/);
+  assert.match(rich.text, /Pay 100$/);
+  answer = () => Response.json({ status: 'ok', draft: { ...stored, html: '<p style="display:none">secret</p>Hi' } });
+  const closed = (await call({ op: 'read', ...ref })).body.draft;
+  assert.deepEqual([closed.text, closed.canSend, closed.edit, closed.canDiscard], [null, false, null, true]);
+  answer = () => Response.json({ status: 'ok', draft: { ...stored, text: null, html: null } });
+  assert.equal((await call({ op: 'read', ...ref })).body.draft.canSend, false);
+});
+
+test('the list names a mailbox that failed, and a discard reports each draft', async () => {
+  answer = () => Response.json({ drafts: [{ id: 'd1', inbox_id: 'box', mailbox: 'me@example.org', written_at: 't', subject: 's', to: ['a'], preview: 'p' }],
+    failed: [{ inbox_id: 'b2', mailbox: 'x@example.org', reason: 'reconnect' }], cursor: 't|1' });
+  const { body } = await call({ op: 'list', q: 'plan', cursor: null });
+  assert.deepEqual(asked[0].args, { q: 'plan' });
+  assert.deepEqual([body.drafts[0].unconfirmed, body.drafts[0].mailboxId, body.failed[0].mailboxId, body.cursor], [null, 'box', 'b2', 't|1']);
+  answer = () => Response.json({ results: [{ inbox_id: 'box', draft_id: 'd1', status: 'failed', reason: 'reconnect' }] });
+  assert.deepEqual((await call({ op: 'discard', items: [{ ...ref, version: 'v1' }, { ...ref, writtenAt: 't' }] })).body.results, [{ ...ref, status: 'failed', reason: 'reconnect' }]);
+  assert.deepEqual(asked[1].args, { items: [{ inbox_id: 'box', draft_id: 'd1', version: 'v1' }, { inbox_id: 'box', draft_id: 'd1', written_at: 't' }] });
+});

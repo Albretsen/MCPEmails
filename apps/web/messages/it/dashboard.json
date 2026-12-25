@@ -1548,6 +1548,7 @@
       "via": {
         "dashboard": "Decisione presa nella dashboard",
         "review_page": "Decisione presa dal link di revisione",
+        "mobile_app": "Decisione presa nell'app mobile",
         "mcp_app": "Decisione presa nella scheda di revisione dell'assistente",
         "email": "Deciso dall'email di approvazione",
         "slack": "Deciso da Slack",

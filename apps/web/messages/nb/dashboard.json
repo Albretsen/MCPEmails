@@ -1548,6 +1548,7 @@
       "via": {
         "dashboard": "Avgjort i dashbordet",
         "review_page": "Avgjort via gjennomgangslenken",
+        "mobile_app": "Avgjort i mobilappen",
         "mcp_app": "Avgjort i assistentens gjennomgangskort",
         "email": "Avgjort fra godkjenningse-posten",
         "slack": "Avgjort fra Slack",
