@@ -8,7 +8,7 @@ import { Loading } from '../ui/Loading';
 import { TabList } from '../ui/TabList';
 import { ResultToast } from '../attention/DecisionToast';
 import { feedback, useAttention } from '../attention/theme';
-import { Mark, Page, Row, Section, SectionHeading } from '../settings/Rows';
+import { Mark, Page, PageTitle, Row, Section, SectionHeading } from '../settings/Rows';
 import { ErrorText } from '../ui/Air';
 import { Centered, LoadProblem } from '../ui/LoadProblem';
 import { useRetry, Waiting } from '../ui/Waiting';
@@ -214,7 +214,7 @@ export function AutomationDetail({ id, openRun, openAttention, reconnect, back }
   const on = state.pending[id] ?? row.state === 'on';
   const broken = needsFix(row);
   return <Page id="automation-detail" refresh={refresh} refreshing={pulling} waiting={page.stale}>
-    <Text accessibilityRole="header" selectable maxFontSizeMultiplier={1.6} style={[s.title, { color: air.ink }]}>{row.name}</Text>
+    <PageTitle selectable title={row.name} style={{ marginHorizontal: 4 }} />
     {broken && <Fix row={row} canManage={canManage} web={web}
       reconnect={() => { if (!reconnect(row.mailbox.id)) void web.open(row.mailbox.id); }} />}
     {row.state !== 'stopped' && <Section note={!canManage ? t('Only workspace owners and admins can turn automations on or off.')
@@ -269,7 +269,7 @@ export function AutomationRun({ id, runId, openAttention }: { id: string; runId:
   const { run, items } = result;
   return <Page id="automation-run" refresh={refresh} refreshing={busy}>
     <View style={{ gap: 6, paddingHorizontal: 4 }}>
-      <Text accessibilityRole="header" maxFontSizeMultiplier={1.6} style={[s.title, { color: air.ink, marginHorizontal: 0 }]}>{runTitle(run)}</Text>
+      <PageTitle title={runTitle(run)} />
       <Text style={[s.note, { color: air.muted }]}>{row.name + ' · ' + moment(run.at)}</Text>
     </View>
     {run.status === 'failed' && <Section>
@@ -296,7 +296,6 @@ const s = StyleSheet.create({
   fill: { flex: 1 },
   switch: { paddingRight: 16 },
   note: { fontSize: 15, lineHeight: 21 },
-  title: { fontWeight: '700', fontSize: 28, letterSpacing: -.8, marginHorizontal: 4 },
   number: { width: 28, height: 28, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
   facts: { paddingHorizontal: 16, paddingVertical: 14, gap: 10 },
   fact: { flexDirection: 'row', gap: 12 },

@@ -1,6 +1,6 @@
 import { SymbolView, type SymbolViewProps } from '../ui/Symbol';
 import { Children, Fragment, type ReactNode } from 'react';
-import { Platform, RefreshControl, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { Platform, RefreshControl, ScrollView, StyleSheet, Text, type TextStyle, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { feedback, panel, useAttention } from '../attention/theme';
 import { Touch, space } from '../ui/Touch';
@@ -40,6 +40,12 @@ export function Page({ children, refresh, refreshing = false, id, waiting }: {
 /** The last part of a section whose setting couldn't be saved or isn't right. */
 export function RowError({ message }: { message: string }) {
   return <View style={{ paddingHorizontal: space[16], paddingVertical: space[12] }}><ErrorText field message={message} /></View>;
+}
+
+/** The title of a pushed page, when it is in the page itself. */
+export function PageTitle({ title, selectable, style }: { title: string; selectable?: boolean; style?: TextStyle }) {
+  const air = useAttention();
+  return <Text accessibilityRole="header" selectable={selectable} maxFontSizeMultiplier={1.6} style={[s.title, { color: air.ink }, style]}>{title}</Text>;
 }
 
 /** `apart`: in a list, where nothing else keeps it away from what is above. A page has its own gap. */
@@ -108,6 +114,7 @@ export function Finish({ id, label, action, danger }: { id: string; label: strin
 const s = StyleSheet.create({
   page: { flexGrow: 1, width: '100%', maxWidth: 600, alignSelf: 'center', paddingTop: space[20], gap: space[24] },
   mark: { width: 28, height: 28, alignItems: 'center', justifyContent: 'center' },
+  title: { fontSize: 28, fontWeight: '700', letterSpacing: -.8 },
   // At the largest text a button goes below the title.
   heading: { flexDirection: 'row', flexWrap: 'wrap', columnGap: space[16], rowGap: space[8], alignItems: 'center', justifyContent: 'space-between',
     marginHorizontal: space[4], marginBottom: space[8] },

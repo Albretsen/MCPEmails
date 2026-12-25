@@ -8,7 +8,7 @@ import { Platform, RefreshControl, SectionList, StyleSheet, Text, View, useWindo
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { TabList } from '../ui/TabList';
 import { feedback, panel, useAttention } from '../attention/theme';
-import { Mark, Page, Row, Section, SectionHeading, Unlinked } from '../settings/Rows';
+import { Mark, Page, PageTitle, Row, Section, SectionHeading, Unlinked } from '../settings/Rows';
 import type { ActivityEntry, AppData } from '../settings/contract';
 import { Chevron, JoinedCard, rowStyles } from '../ui/JoinedCard';
 import { Touch } from '../ui/Touch';
@@ -141,7 +141,7 @@ export function ActivityDetail(props: DetailProps & { reconnect: () => void }) {
   return <Page id="activity-detail" waiting={stale}>
     <View style={s.heading}>
       <State entry={entry} />
-      <Text selectable style={[s.title, { color: air.ink }]}>{subjectOf(entry)}</Text>
+      <PageTitle selectable title={subjectOf(entry)} />
       {!!reason && <Text style={[s.note, { color: unconfirmed(entry) ? air.amber : entry.status === 'failed' ? air.error : air.muted }]}>{reason}</Text>}
     </View>
     <Section>
@@ -185,7 +185,6 @@ const s = StyleSheet.create({
   caption: { fontSize: 14, letterSpacing: -.15, fontVariant: ['tabular-nums'] },
   note: { fontSize: 15, lineHeight: 21 },
   heading: { gap: 10, paddingHorizontal: 4 },
-  title: { fontWeight: '700', fontSize: 26, letterSpacing: -.75 },
   message: { gap: 12, padding: 16 },
   address: { flexDirection: 'row', gap: 8 },
   body: { fontSize: 17, lineHeight: 25 },
