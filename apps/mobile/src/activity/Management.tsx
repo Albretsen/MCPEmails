@@ -13,7 +13,7 @@ import { Action, ErrorText } from '../ui/Air';
 import { needsTime, permitted, renewalHolds, scheduleIssue, stillCurrent } from './timeline';
 
 export type DetailProps = {
-  data: AppData; entry: ActivityEntry | undefined; stale: boolean; saving: boolean;
+  data: AppData; entry: ActivityEntry | undefined; stale: boolean; saving: boolean; verifyDecisions: boolean;
   act: (command: ActivityCommand) => Promise<boolean>; back: () => void;
   review?: () => void; // The request that replaced this expired one, while it waits.
 };
@@ -135,7 +135,7 @@ export function Management(props: Current) {
       setPrompt(undefined);
       if (!ready()) return;
       if (data.noDelivery) void apply();
-      else void verify(label, apply, true, true);
+      else void verify(label, apply, props.verifyDecisions, true);
     } });
   }
 
