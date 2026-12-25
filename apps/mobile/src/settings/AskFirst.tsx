@@ -4,7 +4,6 @@ import { CryptoDigestAlgorithm, digestStringAsync } from 'expo-crypto';
 import * as SecureStore from 'expo-secure-store';
 import { useEffect, useLayoutEffect, useReducer, useRef, useState } from 'react';
 import { Linking, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { showAlert } from '../ui/alert';
 import { AlertHost } from '../ui/AlertHost';
 import Animated, { FadeIn, FadeInDown } from 'react-native-reanimated';
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -19,8 +18,9 @@ import { SymbolView } from '../ui/Symbol';
 import { Touch, space } from '../ui/Touch';
 import { Waiting } from '../ui/Waiting';
 import { askCard, asks, canAsk, createAskMemory, createAskWriter, sendable, type AskCardState } from './asking';
+import { confirmRule } from './confirmRule';
 import type { Mailbox, Policy } from './contract';
-import { displayedRule, groupedRules, ruleText, type Store } from './presentation';
+import { displayedRule, groupedRules, type Store } from './presentation';
 import { Mark, Row, RowError, Section } from './Rows';
 
 const memory = createAskMemory({
@@ -99,12 +99,7 @@ function useAskSwitches(store: AskStore) {
       }
       if (on) return apply();
       // The same question as in Settings.
-      const [title, detail] = ruleText(next, groupedRules(store, Platform.OS), store.data.chatEnabled);
-      showAlert(t('Change the sending rule?'), box.email + '\n\n' + title + '\n' + detail + '\n\n' +
-        (store.preview ? t('Only this preview changes.') : t('This affects future sends from this mailbox.')), [
-        { text: t('Cancel'), style: 'cancel' },
-        { text: t('Change rule'), style: 'destructive', onPress: apply },
-      ]);
+      confirmRule(store, box, next, groupedRules(store, Platform.OS), apply);
     },
   };
 }

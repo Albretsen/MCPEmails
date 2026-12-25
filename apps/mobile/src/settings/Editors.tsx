@@ -3,10 +3,10 @@ import DateTimePicker, { DateTimePickerAndroid } from '@react-native-community/d
 import { useIsFocused } from '@react-navigation/native';
 import { useLayoutEffect, useRef, useState } from 'react';
 import { Platform, Text, View } from 'react-native';
-import { showAlert } from '../ui/alert';
 import { Switch } from '../ui/Switch';
 import { useAttention } from '../attention/theme';
 import { ErrorOutline } from '../ui/Air';
+import { confirmRule } from './confirmRule';
 import { Page, Row, RowError, Section } from './Rows';
 import type { Mailbox, NotificationPreferences, Policy } from './contract';
 import { validSelection } from './notificationWriter';
@@ -67,12 +67,7 @@ export function ImmediateRule({ box, store, showLabel }: Props & { showLabel?: b
       save({ policy, expectedPolicy: selected });
     }
     if (!relaxesRule(store, box, policy)) return apply();
-    const [title, detail] = ruleText(policy, grouped, store.data.chatEnabled);
-    showAlert(t('Change the sending rule?'), box.email + '\n\n' + title + '\n' + detail +
-      (store.preview ? "\n\n" + t('Only this preview changes.') : "\n\n" + t('This affects future sends from this mailbox.')), [
-      { text: t('Cancel'), style: 'cancel' },
-      { text: t('Change rule'), style: 'destructive', onPress: apply },
-    ]);
+    confirmRule(store, box, policy, grouped, apply);
   }
   const reviewing = choice(selected, grouped) === 'dashboard';
   const edit = store.data.canWrite && box.canEdit;
