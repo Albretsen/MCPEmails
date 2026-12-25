@@ -10,7 +10,7 @@ import { sendCard } from '../approval/sendSummary';
 import { useUnsaved } from '../approval/unsaved';
 import { glance, usePlace } from '../navigation/place';
 import { useVerification } from '../approval/useVerification';
-import { feedback, useAttention } from '../attention/theme';
+import { feedback, success, useAttention } from '../attention/theme';
 import { t } from '../i18n/index.ts';
 import { Mark, Page, Row, Section } from '../settings/Rows';
 import { Action, ErrorText } from '../ui/Air';
@@ -316,7 +316,10 @@ function Loaded({ editing, unread, cut, reload, note, explain, seen, back, waiti
     begin('send');
     void verify(verb, async () => {
       const work = store.send(draft, options);
-      void work.then(sent => { if (sent.status === 'held') waiting(); });
+      void work.then(sent => {
+        if (sent.status === 'sent') success();
+        if (sent.status === 'held') waiting();
+      });
       await settled.current(work);
       return true;
     }, verifyDecisions, true);

@@ -7,6 +7,11 @@ export function feedback() {
   void Haptics.selectionAsync().catch(() => {});
 }
 
+/** Something went through. Not for a refusal, a failure or an answer that never came. */
+export function success() {
+  void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
+}
+
 export function useAttention() {
   const air = useAir();
   return air.dark ? {

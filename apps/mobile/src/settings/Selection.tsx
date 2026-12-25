@@ -7,7 +7,7 @@ import { initialWindowMetrics, SafeAreaProvider } from 'react-native-safe-area-c
 import { validateDraft } from '../approval/fixture';
 import { formatSchedule } from '../approval/scheduleUtils';
 import { useVerification } from '../approval/useVerification';
-import { feedback, useAttention } from '../attention/theme';
+import { feedback, success, useAttention } from '../attention/theme';
 import { t } from '../i18n/index';
 import { Action, ErrorText } from '../ui/Air';
 import { Question, type Choice } from '../ui/Question';
@@ -117,6 +117,7 @@ export function SelectionBar({ data, selection, decide, verifyDecisions, blocked
         selection.freeze(undefined);
         return false;
       }
+      if (action === 'approve' && [...settled.outcomes.values()].every(outcome => outcome === 'done')) success();
       report({ message: resultSummary(action, settled.outcomes),
         persistent: [...settled.outcomes.values()].some(outcome => outcome !== 'done') });
       setAction(undefined);

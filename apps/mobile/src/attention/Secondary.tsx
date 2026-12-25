@@ -2,7 +2,6 @@ import { t } from '../i18n/index.ts';
 import { isHosted } from '../auth/deployment.ts';
 import { Touch, space } from '../ui/Touch';
 import { formatSchedule } from '../approval/scheduleUtils';
-import { NotificationFeedbackType, notificationAsync } from 'expo-haptics';
 import { SymbolView, type SymbolViewProps } from '../ui/Symbol';
 import { type ReactNode, useRef, useState } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
@@ -14,7 +13,7 @@ import { Mark, Row, Section } from '../settings/Rows';
 import type { useAuth } from '../auth/useAuth';
 import { Action, ErrorText } from '../ui/Air';
 import type { Activity, AttentionItem, Scenario } from './model';
-import { feedback, panel, useAttention } from './theme';
+import { feedback, panel, success, useAttention } from './theme';
 
 function Screen({ children }: { children: ReactNode }) {
   const { page } = useAttention();
@@ -198,7 +197,7 @@ export function Detail({ item, resolve }: { item: AttentionItem; resolve: () => 
   function complete() {
     if (completed.current) return;
     completed.current = true;
-    void notificationAsync(NotificationFeedbackType.Success).catch(() => {});
+    success();
     resolve();
   }
   return (

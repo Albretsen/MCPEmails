@@ -2,7 +2,6 @@ import { t } from '../i18n/index.ts';
 import { AddressValue } from '../approval/AddressValue';
 import { stackAddresses } from '../approval/addressUtils';
 import { useReducedMotion } from '../ui/Motion';
-import { NotificationFeedbackType, notificationAsync } from 'expo-haptics';
 import { LinearGradient } from 'expo-linear-gradient';
 import { SymbolView } from '../ui/Symbol';
 import { useEffect } from 'react';
@@ -11,7 +10,7 @@ import Animated, {
   Easing, FadeInDown, useSharedValue, withTiming,
 } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { panel, useAttention } from '../attention/theme';
+import { panel, success, useAttention } from '../attention/theme';
 import { Action } from '../ui/Air';
 import { ArrivalCheck } from '../ui/Arrival';
 import { Answer, Choices } from './Examples';
@@ -75,7 +74,7 @@ function Finished({ decision, onSignIn, onRegister }: Pick<Props, 'onSignIn' | '
     clock.value = reduced ? 1560 : withTiming(1560, { duration: 700, easing: Easing.linear });
   }, [clock, reduced]);
   useEffect(() => {
-    void notificationAsync(NotificationFeedbackType.Success).catch(() => {});
+    success();
     AccessibilityInfo.announceForAccessibility(receipt + t("No email was sent."));
   }, [receipt]);
   return (

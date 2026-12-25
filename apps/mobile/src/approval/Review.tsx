@@ -17,7 +17,7 @@ import { showAlert } from '../ui/alert';
 import Animated, { FadeInDown } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { AttentionItem } from '../attention/model';
-import { feedback, panel, useAttention } from '../attention/theme';
+import { feedback, panel, success, useAttention } from '../attention/theme';
 import { ErrorText } from '../ui/Air';
 import { Waiting } from '../ui/Waiting';
 import { contextFor, draftFor, draftProblem, type Draft } from './fixture';
@@ -179,8 +179,11 @@ function DraftReview({ item, simulation, onDecision, live, choice, check, editin
         setPrompt(decision);
         return;
       }
-      void verify(approving ? approval : t('Reject this draft'), () => onDecision(decision, undefined, always),
-        protection.verify, confirmed);
+      void verify(approving ? approval : t('Reject this draft'), async () => {
+        const done = await onDecision(decision, undefined, always);
+        if (done && approving) success();
+        return done;
+      }, protection.verify, confirmed);
       return;
     }
     void verify(approving ? t('Approve this sample draft?') : t('Reject this sample draft?'),

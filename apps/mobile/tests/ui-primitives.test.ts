@@ -12,6 +12,8 @@ test('text fields, icons and modals go through the shared components', () => {
     if (!file.endsWith('ui/Field.tsx')) assert.doesNotMatch(source, /<TextInput\b/, file);
     // A raw SymbolView reads its system name aloud before the real label.
     if (!file.endsWith('ui/Symbol.tsx')) assert.doesNotMatch(source, /from 'expo-symbols'/, file);
+    // feedback() and success() are in attention/theme.ts.
+    assert.doesNotMatch(source, /from 'expo-haptics'/, file);
     // A raw Modal turns the whole app upright on a phone held sideways.
     if (!file.endsWith('ui/Modal.tsx')) assert.doesNotMatch(source, /import \{[^}]*\bModal\b[^}]*\} from 'react-native'/, file);
   }
