@@ -81,6 +81,12 @@ export function parseOpened(value: unknown): Opened {
   };
 }
 
+/** Drafts read ahead of a tap. One that can't be read is left out: opening it asks for it. */
+export function parseAhead(value: Record<string, unknown>): Opened[] {
+  need(Array.isArray(value.drafts));
+  return value.drafts.flatMap(row => { try { return [parseOpened(row)]; } catch { return []; } });
+}
+
 export function parseReading(value: Record<string, unknown>): Reading {
   if (value.status === 'ok') return { status: 'ok', draft: parseOpened(value.draft) };
   if (missing(value.status)) return { status: value.status };

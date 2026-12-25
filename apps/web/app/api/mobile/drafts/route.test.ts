@@ -101,6 +101,17 @@ test('the text is what the recipient reads, and a message text cannot show canno
   assert.equal((await call({ op: 'read', ...ref })).body.draft.canSend, false);
 });
 
+test('the first page is read ahead in one request, in the same shape as a read', async () => {
+  const one = (await call({ op: 'read', ...ref })).body.draft;
+  answer = () => Response.json({ drafts: [stored, { ...stored, id: 'd2', html: '<p style="display:none">secret</p>Hi' }] });
+  const { body } = await call({ op: 'open', items: [{ ...ref, version: 'x' }, { mailboxId: 'box', id: 'd2' }] });
+  assert.deepEqual(asked[1].args, { items: [{ inbox_id: 'box', draft_id: 'd1' }, { inbox_id: 'box', draft_id: 'd2' }] });
+  assert.deepEqual(body.drafts[0], one);
+  assert.deepEqual([body.drafts[1].text, body.drafts[1].canSend], [null, false]);
+  assert.equal((await call({ op: 'open' })).status, 400);
+  assert.equal((await call({ op: 'open', items: ['d1'] })).status, 400);
+});
+
 test('the list names a mailbox that failed, and a discard reports each draft', async () => {
   answer = () => Response.json({ drafts: [{ id: 'd1', inbox_id: 'box', mailbox: 'me@example.org', written_at: 't', subject: 's', to: ['a'], preview: 'p' }],
     failed: [{ inbox_id: 'b2', mailbox: 'x@example.org', reason: 'reconnect' }], cursor: 't|1' });

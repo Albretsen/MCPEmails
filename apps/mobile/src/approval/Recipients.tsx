@@ -9,7 +9,10 @@ import { space } from '../ui/Touch';
 import type { Draft } from './fixture';
 import { addresses, addressInput, editLine, examples, fields, keepLines, labelColumn, leaveLine, linesOf, rawOf, removeFrom, type Line, suggestions, stackAddresses, validEmail, type Entry } from './addressUtils';
 
-type Props = { fixedTo?: boolean; domain?: string; draft: Draft; onChange: (change: (draft: Draft) => Draft) => void; simulation: boolean };
+type Props = {
+  /** On a page that is read first: plain lines, each a field once it is tapped. Empty Cc and Bcc are behind one button. */
+  quiet?: boolean; locked?: boolean; onBlur?: () => void;
+  fixedTo?: boolean; domain?: string; draft: Draft; onChange: (change: (draft: Draft) => Draft) => void; simulation: boolean };
 type Field = keyof typeof fields;
 const keys = Object.keys(fields) as Field[];
 
@@ -69,13 +72,16 @@ function useAddressBook(simulation: boolean) {
   return { entries: simulation ? examples : entries, status, load };
 }
 
-export function Recipients({ draft, onChange, simulation, domain, fixedTo }: Props) {
+export function Recipients({ draft, onChange, simulation, domain, fixedTo, quiet, locked, onBlur }: Props) {
   const air = useAttention();
   const { width, fontScale } = useWindowDimensions();
   const stacked = stackAddresses(width, fontScale);
   const labelWidth = labelColumn(Object.values(fields), 16, fontScale) + space[8];
   const { entries, status, load } = useAddressBook(simulation);
   const [focused, setFocused] = useState<Field>();
+  /** The line that was tapped and is a field now. */
+  const [active, setActive] = useState<Field>();
+  const [all, showAll] = useState(false);
   // Only this writes these fields of the draft.
   const [lines, setLines] = useState(() => linesOf(draft));
   // Leaving can come before the render for the last key, so nothing here is read from a render.
@@ -107,10 +113,29 @@ export function Recipients({ draft, onChange, simulation, domain, fixedTo }: Pro
       counts.set(lower, (counts.get(lower) ?? 0) + 1);
     }
   }
+  const hidden = quiet && !all ? keys.filter(key => key !== 'recipient' && key !== active && !draft[key]) : [];
+  const close = (key: Field) => { setActive(current => current === key ? undefined : current); onBlur?.(); };
   return (
-    <View style={[panel, { backgroundColor: air.paper, paddingHorizontal: 16 }]}>
-      {keys.map(key => {
+    <View style={quiet ? undefined : [panel, { backgroundColor: air.paper, paddingHorizontal: 16 }]}>
+      {keys.filter(key => !hidden.includes(key)).map(key => {
         const label = fields[key];
+        if (quiet && active !== key) {
+          const wrong = addresses(draft[key]).some(address => !validEmail(address) || (counts.get(address.toLowerCase()) ?? 0) > 1);
+          const color = wrong ? air.error : draft[key] ? air.ink : air.muted;
+          const value = draft[key] || (key === 'recipient' ? t('Add recipients') : t('None'));
+          return <View key={key} style={s.quiet}>
+            <Pressable testID={'open-' + key} accessibilityRole="button" accessibilityLabel={label + ' ' + (draft[key] || t('None'))}
+              accessibilityHint={locked ? undefined : t('Edit')} disabled={locked} onPress={() => setActive(key)} style={[s.line, stacked && s.stacked]}>
+              <Text style={[s.small, { width: stacked ? undefined : labelWidth, color: air.muted }]}>{label}</Text>
+              {stacked && draft[key] ? <AddressValue value={draft[key]} style={{ fontSize: 16, color }} />
+                : <Text style={[s.value, !stacked && { flex: 1 }, { color }]}>{value}</Text>}
+            </Pressable>
+            {key === 'recipient' && !!hidden.length && !locked && <Pressable testID="show-cc-bcc" accessibilityRole="button" style={s.more}
+              onPress={() => { feedback(); showAll(true); setActive(hidden[0]); }}>
+              <Text style={{ fontSize: 15, color: air.blue }}>{hidden.map(name => fields[name]).join(', ')}</Text>
+            </Pressable>}
+          </View>;
+        }
         if (key === 'recipient' && fixedTo) return (
           <View key={key} accessible accessibilityLabel={label + ' ' + draft[key]} style={[s.row, s.locked, { backgroundColor: air.wash }, stacked && { flexDirection: 'column' }]}>
             <Text style={[s.label, { width: stacked ? undefined : labelWidth, color: air.body }]}>{label}</Text>
@@ -165,7 +190,7 @@ export function Recipients({ draft, onChange, simulation, domain, fixedTo }: Pro
           );
         });
         return (
-          <View key={key} style={key !== 'recipient' && { borderTopWidth: StyleSheet.hairlineWidth, borderColor: air.line }}>
+          <View key={key} style={!quiet && key !== 'recipient' && { borderTopWidth: StyleSheet.hairlineWidth, borderColor: air.line }}>
             <View style={[s.row, stacked && { flexDirection: 'column' }]}>
               <Text style={[s.label, { width: stacked ? undefined : labelWidth, color: focused === key ? air.blue : air.body }]}>{label}</Text>
               <View style={[s.chips, !stacked && { flex: 1 }]}>
@@ -174,11 +199,11 @@ export function Recipients({ draft, onChange, simulation, domain, fixedTo }: Pro
                   // a chip. The same text behind it does: once it no longer fits, both take a new line.
                   <View key="input" style={s.typing}>
                     <Text accessible={false} accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={[s.input, s.measure]}>{input}</Text>
-                    <Field autoFocus={reopened === key} selectionColor={air.blue} testID={'draft-' + key} accessibilityLabel={label} value={input}
+                    <Field autoFocus={reopened === key || quiet} selectionColor={air.blue} testID={'draft-' + key} accessibilityLabel={label} value={input}
                       style={[s.input, StyleSheet.absoluteFill, { color: air.ink }]} keyboardType="email-address" autoCapitalize="none"
                       multiline submitBehavior="blurAndSubmit" autoCorrect={false} autoComplete="off" spellCheck={false} returnKeyType="done"
                       onFocus={() => { moving.current = undefined; setFocused(key); }}
-                      onBlur={() => { if (moving.current === key) return; commit(); setFocused(current => current === key ? undefined : current); }}
+                      onBlur={() => { if (moving.current === key) return; commit(); setFocused(current => current === key ? undefined : current); if (quiet) close(key); }}
                       onSubmitEditing={commit} onChangeText={text => update({ ...latest.current[key], text })} />
                   </View>,
                   ...items.slice(before.length)]}
@@ -194,7 +219,7 @@ export function Recipients({ draft, onChange, simulation, domain, fixedTo }: Pro
           </View>
         );
       })}
-      {!simulation && !domain && <Pressable accessibilityRole="button" disabled={!!status} onPress={load} style={s.contacts}>
+      {!simulation && !domain && (!quiet || !!active) && <Pressable accessibilityRole="button" disabled={!!status} onPress={load} style={s.contacts}>
         <Text style={{ color: status ? air.muted : air.blue }}>{status || t('Use device contacts for this edit')}</Text>
       </Pressable>}
     </View>
@@ -216,5 +241,11 @@ const s = StyleSheet.create({
   // Room for the next letters, so the field has moved before its own text would wrap.
   measure: { opacity: 0, paddingRight: 24 },
   match: { minHeight: 44, justifyContent: 'center', paddingVertical: 8, gap: 4 },
+  quiet: { flexDirection: 'row', alignItems: 'flex-start', gap: 12 },
+  line: { flex: 1, flexDirection: 'row', alignItems: 'baseline', minHeight: 44, paddingVertical: 10 },
+  stacked: { flexDirection: 'column', gap: 4 },
+  small: { fontSize: 15 },
+  value: { fontSize: 16 },
+  more: { minHeight: 44, minWidth: 44, paddingVertical: 11, alignItems: 'flex-end' },
   contacts: { minHeight: 44, justifyContent: 'center' },
 });

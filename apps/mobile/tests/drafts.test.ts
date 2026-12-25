@@ -4,7 +4,8 @@ import { test } from 'node:test';
 import { hosted, NotAsked } from '../src/auth/accountTransport.ts';
 import { parseListing, parseOpened, parseSending, type Listed, type Opened } from '../src/drafts/contract.ts';
 import { sampleRequest } from '../src/drafts/sample.ts';
-import { createDrafts, fresh, keyOf, type Request } from '../src/drafts/store.ts';
+import { createEditing, fieldsOf, type Typing } from '../src/drafts/editing.ts';
+import { ageing, createDrafts, fresh, keyOf, type Change, type Edited, type Request } from '../src/drafts/store.ts';
 import { byDay, discardResult, discardWarning, limits, rowStatus, saveProblem, sendMessage, sendProblem, stillUnsure, unsure } from '../src/drafts/words.ts';
 import { previewTarget } from '../src/onboarding/entry.ts';
 
@@ -14,11 +15,13 @@ const row = (n: number, more: Partial<Listed> = {}): Listed => ({ id: 'd' + n, m
 const opened = (more: Partial<Opened> = {}): Opened => ({ id: 'd1', mailboxId: 'box', mailbox: 'sam@example.com', version: 'v1', writtenAt: null, from: 'sam@example.com',
   replyTo: [], to: ['maya@example.com'], cc: [], bcc: [], subject: 'S1', text: 'Hi', attachments: [], edit: { body: 'Hi', signature: null, quote: null },
   canEdit: true, canDiscard: true, canSend: true, held: false, unconfirmed: false, again: null, earlier: false, ...more });
-function setup(answer: (body: Body, call: number) => unknown, now?: () => number, more: Parameters<typeof createDrafts>[3] = {}) {
+function setup(answer: (body: Body, call: number) => unknown, now?: () => number, more: Parameters<typeof createDrafts>[3] = {}, ahead = false) {
   const asked: Body[] = [];
   const request: Request = async (path, options) => {
     assert.equal(path, '/drafts');
     const body = options!.body as Body;
+    // Most tests are about one request, and talk to a server that reads nothing ahead.
+    if (body.op === 'open' && !ahead) throw failure(400);
     asked.push(body);
     const value = await answer(body, asked.length);
     return value instanceof Object ? { workspaceId: 'w', ...value } : value;
@@ -515,4 +518,219 @@ test('a second send that was refused leaves the first one unconfirmed in the lis
 
 test('the keyboard of a search does not cover the bar of a selection', () => {
   assert.match(readFileSync('src/drafts/Drafts.tsx', 'utf8'), /selecting\(true\);[^}]*Keyboard\.dismiss\(\);/);
+});
+
+const soon = () => new Promise(done => setTimeout(done, 5));
+
+test('the page of the list is read ahead in one request, and a tap has the draft at once', async () => {
+  const two = opened({ id: 'd2', version: 'v2', subject: 'S2' });
+  const { store, asked } = setup(body => body.op === 'open' ? { drafts: [opened(), two, { id: 'd3' }, opened({ id: 'other' })] }
+    : page([row(1), row(2), row(3)]), undefined, {}, true);
+  await store.refresh();
+  await soon();
+  assert.deepEqual(asked.map(body => body.op), ['list', 'open']);
+  assert.deepEqual(asked[1].items, [1, 2, 3].map(n => ({ mailboxId: 'box', id: 'd' + n })));
+  assert.deepEqual(store.peek(two), two);
+  // Unreadable, or never asked for: opening it asks the server.
+  assert.equal(store.peek({ mailboxId: 'box', id: 'd3' }), undefined);
+  assert.equal(store.peek({ mailboxId: 'box', id: 'other' }), undefined);
+  store.stop();
+  assert.equal(store.peek(two), undefined);
+});
+
+test('an old server is asked once, a search reads nothing ahead, and a draft that left the list is forgotten', async () => {
+  let opens = 0;
+  const old = createDrafts(async (_path, options) => {
+    if ((options!.body as Body).op === 'open') { opens++; throw failure(400); }
+    return { workspaceId: 'w', ...page([row(1)]) };
+  }, 'w', undefined, { pauses: [] });
+  await old.refresh();
+  await soon();
+  await old.refresh();
+  await soon();
+  assert.equal(opens, 1);
+  assert.equal(old.get().stale, false);
+
+  let rows = [row(1), row(2)];
+  const { store, asked } = setup(body => body.op === 'open' ? { drafts: body.items!.map(({ id }) => opened({ id })) } : page(body.q ? [row(2)] : rows), undefined, {}, true);
+  await store.refresh();
+  await soon();
+  store.search('S2');
+  await soon();
+  assert.equal(asked.filter(body => body.op === 'open').length, 1);
+  store.search('');
+  await soon();
+  rows = [row(2)];
+  await store.refresh();
+  await soon();
+  assert.equal(store.peek(row(1)), undefined);
+  assert(store.peek(row(2)));
+});
+
+test('a copy read ahead from before a save or a send is not kept', async () => {
+  let release = () => {};
+  const { store } = setup(body => {
+    if (body.op === 'open') return new Promise(done => { release = () => done({ drafts: [opened()] }); });
+    if (body.op === 'save') return { status: 'saved', draft: opened({ version: 'v2', subject: 'New' }) };
+    return page([row(1)]);
+  }, undefined, {}, true);
+  await store.refresh();
+  await store.save(opened(), { to: ['maya@example.com'], cc: [], bcc: [], subject: 'New' });
+  release();
+  await soon();
+  assert.equal(store.peek(row(1))!.version, 'v2');
+  store.stop();
+});
+
+test('coming back to the app reads ahead only when the last reading is old', async () => {
+  let time = ageing * 2;
+  const { store, asked } = setup(() => page([]), () => time);
+  store.preload();
+  await soon();
+  time += ageing;
+  store.preload();
+  await soon();
+  assert.equal(asked.length, 1);
+  time++;
+  store.preload();
+  await soon();
+  assert.equal(asked.length, 2);
+});
+
+/** A mailbox that stores what it is given, unless told otherwise. */
+function editor(answer?: (base: Opened, change: Change, call: number) => Edited | Promise<Edited>, more: { typing?: Typing; domain?: string; draft?: Opened } = {}) {
+  const saves: { base: Opened; change: Change }[] = [];
+  const kept: (Typing | undefined)[] = [];
+  const editing = createEditing(async (base, change) => {
+    saves.push({ base, change });
+    return await answer?.(base, change, saves.length) ?? stored(base, change, saves.length);
+  }, { draft: more.draft ?? opened(), typing: more.typing, domain: more.domain, keep: (_base, typing) => kept.push(typing) });
+  return { editing, saves, kept, write: (summary: string) => editing.type(next => ({ ...next, summary })) };
+}
+const stored = (base: Opened, { body, ...change }: Change, n: number) => ({ status: 'saved' as const,
+  draft: { ...base, ...change, version: 'v' + (n + 1), text: body ?? base.text, edit: { ...base.edit!, body: body ?? base.edit!.body } } });
+
+test('typing is kept, saved once and then nothing is left to save', async () => {
+  const { editing, saves, kept, write } = editor();
+  assert.equal(await editing.settle(), true);
+  assert.equal(saves.length, 0);
+  write('Hello');
+  assert.equal(kept.at(-1)!.next.summary, 'Hello');
+  await Promise.all([editing.flush(), editing.flush()]);
+  assert.equal(saves.length, 1);
+  assert.deepEqual([editing.get().phase, editing.get().dirty, editing.get().base.version, kept.at(-1)], ['saved', false, 'v2', undefined]);
+  // The fields are not started over: the person may still be in one.
+  assert.equal(editing.get().seed, 0);
+});
+
+test('a send waits for text typed during a save, and is about the version that has it', async () => {
+  let release = () => {};
+  const { editing, saves, write } = editor((base, change, call) => call > 1 ? stored(base, change, call)
+    : new Promise(done => { release = () => done(stored(base, change, call)); }));
+  write('One');
+  const first = editing.flush();
+  write('One two');
+  const ready = editing.settle();
+  release();
+  await first;
+  assert.equal(await ready, true);
+  assert.deepEqual(saves.map(({ base, change }) => [base.version, change.body]), [['v1', 'One'], ['v2', 'One two']]);
+  assert.equal(editing.get().base.edit!.body, 'One two');
+  assert.equal(editing.get().dirty, false);
+});
+
+test('text that can’t be saved stays on screen, and nothing is ready to send', async () => {
+  const failing = editor(() => ({ status: 'unavailable' }));
+  failing.write('Hello');
+  assert.equal(await failing.editing.settle(), false);
+  assert.deepEqual([failing.editing.get().next.summary, failing.editing.get().phase, failing.editing.get().retry, failing.editing.get().dirty], ['Hello', 'failed', true, true]);
+  assert(failing.kept.at(-1));
+
+  const half = editor(undefined, { domain: 'example.com' });
+  half.editing.type(next => ({ ...next, recipient: 'maya@exa' }));
+  // Still typing: not a mistake yet.
+  assert.equal(await half.editing.flush(true), false);
+  assert.equal(half.editing.get().phase, 'idle');
+  assert.equal(await half.editing.flush(), false);
+  assert.equal(half.editing.get().phase, 'failed');
+  half.editing.type(next => ({ ...next, recipient: 'maya@elsewhere.com' }));
+  assert.equal(await half.editing.flush(), false);
+  assert.match(half.editing.get().problem![1], /@example\.com/);
+  assert.equal(half.saves.length, 0);
+});
+
+test('a draft that also changed elsewhere: the person keeps the text or takes the other version', async () => {
+  const other = opened({ version: 'v9', subject: 'Theirs' });
+  const clash = () => editor((base, change, call) => base.version === 'v1' ? { status: 'changed', latest: { status: 'ok', draft: other } } : stored(base, change, call));
+  const mine = clash();
+  mine.write('Mine');
+  assert.equal(await mine.editing.settle(), false);
+  // Nothing is saved over it without an answer.
+  assert.equal(await mine.editing.flush(), false);
+  assert.equal(mine.saves.length, 1);
+  assert.equal(await mine.editing.keepMine(), true);
+  assert.deepEqual([mine.saves[1].base.version, mine.saves[1].change.body], ['v9', 'Mine']);
+
+  const theirs = clash();
+  theirs.write('Mine');
+  await theirs.editing.flush();
+  theirs.editing.drop();
+  assert.deepEqual([theirs.editing.get().next.title, theirs.editing.get().next.summary, theirs.editing.get().dirty, theirs.editing.get().seed], ['Theirs', 'Hi', false, 1]);
+
+  for (const status of ['sent', 'gone', 'held', 'replaced'] as const) {
+    const ended = editor(() => ({ status }));
+    ended.write('Mine');
+    assert.equal(await ended.editing.settle(), false);
+    assert.equal(await ended.editing.keepMine(), false);
+    assert.equal(ended.editing.get().next.summary, 'Mine');
+  }
+});
+
+test('a later reading replaces what is shown, never what was typed', async () => {
+  const newer = { status: 'ok' as const, draft: opened({ version: 'v2', subject: 'New' }) };
+  const shown = editor();
+  assert.equal(shown.editing.refreshed({ status: 'ok', draft: opened({ canSend: false }) }, 'v1'), 'same');
+  assert.equal(shown.editing.get().base.canSend, false);
+  assert.equal(shown.editing.refreshed({ status: 'failed', reason: 'unavailable' }, 'v1'), 'ignored');
+  assert.equal(shown.editing.refreshed(newer, 'v1'), 'changed');
+  assert.equal(shown.editing.get().next.title, 'New');
+  // Asked for before this version was on screen.
+  assert.equal(shown.editing.refreshed({ status: 'ok', draft: opened() }, 'v1'), 'ignored');
+  assert.equal(shown.editing.refreshed({ status: 'gone' }, 'v2'), 'ended');
+
+  const typing = editor();
+  typing.write('Mine');
+  assert.equal(typing.editing.refreshed(newer, 'v1'), 'ignored');
+  assert.equal(typing.editing.refreshed({ status: 'gone' }, 'v1'), 'ignored');
+  assert.equal(typing.editing.get().next.summary, 'Mine');
+});
+
+test('a mailbox that stores a draft in its own way does not make it look unsaved, and nothing is saved during a decision', async () => {
+  const odd = opened({ subject: ' S1\n', to: ['Maya <maya@example.com>'] });
+  assert.equal(editor(undefined, { draft: odd }).editing.get().dirty, false);
+
+  const { editing } = editor((base, change, call) => { const saved = stored(base, change, call); return { ...saved, draft: { ...saved.draft, subject: 'Shortened' } }; });
+  editing.type(next => ({ ...next, title: 'Shortened by the server' }));
+  assert.equal(await editing.settle(), true);
+  assert.deepEqual([editing.get().next.title, editing.get().dirty], ['Shortened', false]);
+
+  const paused = editor();
+  paused.write('Hello');
+  paused.editing.pause(true);
+  assert.equal(await paused.editing.flush(), false);
+  assert.equal(paused.saves.length, 0);
+  paused.editing.pause(false);
+  assert.equal(await paused.editing.flush(), true);
+
+  const back = editor(undefined, { typing: { opened: opened(), next: { ...fieldsOf(opened()), summary: 'From before' } } });
+  assert.equal(back.editing.get().dirty, true);
+  assert.equal(await back.editing.settle(), true);
+  assert.equal(back.saves[0].change.body, 'From before');
+});
+
+test('a draft page has fields and no Edit button, and a send is asked about after the save', () => {
+  const source = readFileSync('src/drafts/DraftReview.tsx', 'utf8');
+  assert.doesNotMatch(source, /EditDraft|t\('Edit'\)/);
+  assert.match(source, /action === 'send' \? await editing\.settle\(\)/);
+  assert.match(source, /if \(editing\.get\(\)\.dirty\) return void prepare\('send'\);/);
 });

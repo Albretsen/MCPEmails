@@ -87,6 +87,11 @@ export function sampleRequest(workspaceId: string, scenario: DraftScenario = 'dr
         failed: scenario === 'clear' ? [] : [{ mailboxId: 'studio', mailbox: 'studio@example.org', reason: 'reconnect' },
           { mailboxId: 'archive', mailbox: 'archive@example.org', reason: 'unavailable' }] });
     }
+    // Like the server: anything special is left out, and read when it is opened.
+    if (body.op === 'open') return reply({ drafts: body.items!.flatMap(({ id }) => {
+      const row = rows.get(id);
+      return row && !row.opens && !row.draft.unconfirmed && !row.draft.earlier ? [row.draft] : [];
+    }) });
     if (body.op === 'discard') return reply({ results: body.items!.map(({ id, mailboxId, version, writtenAt }) => {
       const now = rows.get(id)?.draft;
       const other = now && (version ? version !== now.version : writtenAt !== now.writtenAt);
