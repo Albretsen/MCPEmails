@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import test from 'node:test';
-import { backTo, initialSetup, reduceSetup, setupHistory, type SetupEvent } from '../src/onboarding/model.ts';
+import { initialSetup, reduceSetup, type SetupEvent } from '../src/onboarding/model.ts';
 import { blankProgress, createGuideStore } from '../src/onboarding/progress.ts';
 
 const digest = async (scope: string) => createHash('sha256').update(scope).digest('hex');

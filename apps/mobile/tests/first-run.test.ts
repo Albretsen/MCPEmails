@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { afterAuthentication, createEntryStore, entryReady, firstScreen, signInTransition, newMailboxDemo, previewTarget } from '../src/onboarding/entry.ts';
+import { afterAuthentication, createEntryStore, entryReady, firstScreen, signInTransition, previewTarget } from '../src/onboarding/entry.ts';
 import { reduceSetup } from '../src/onboarding/model.ts';
 import { transientGuide } from '../src/onboarding/progress.ts';
 
@@ -54,7 +54,6 @@ test('only exact development welcome links open a guest demo, preserving Attenti
   }
   assert.equal(previewTarget('https://preview/welcome', true), null);
   assert.equal(previewTarget(null, true), null);
-  assert.deepEqual(newMailboxDemo(), { signedIn: false, step: 'mailbox', assistant: null });
 });
 
 test('explicit real staging selection affects only the signed-out destination', () => {

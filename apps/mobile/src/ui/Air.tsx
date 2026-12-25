@@ -9,7 +9,6 @@ import {
 } from 'react-native';
 import Animated, { useAnimatedRef, useScrollOffset } from 'react-native-reanimated';
 import { Brand } from './Brand';
-import type { Clock } from './Breeze';
 import { CloudSky, DepartingSky, type SkyLayout } from './CloudSky';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -35,13 +34,11 @@ export function useAir(overSky = false) {
   return useColorScheme() === 'dark' ? night : (sky || overSky) ? skyDay : day;
 }
 
-export function Page({ children, sky, environment, welcome = false, registration = false, arrival, form = false, appleNeedsSetup = false, testLogin = false, openPreview }: {
+export function Page({ children, sky, environment, welcome = false, registration = false, form = false, testLogin = false, openPreview }: {
   sky?: SkyLayout | null;
   testLogin?: boolean;
   openPreview?: () => void;
   form?: boolean;
-  appleNeedsSetup?: boolean;
-  arrival?: Clock | null;
   welcome?: boolean;
   registration?: boolean;
   children: ReactNode;
@@ -55,17 +52,16 @@ export function Page({ children, sky, environment, welcome = false, registration
   const { width, height } = useWindowDimensions();
   const compact = height < 730;
   const showBrand = !form;
-  const overSky = arrival === undefined;
   const skyFraction = registration ? (compact ? .28 : .34) : form ? (compact ? .25 : .28) :
     route?.name === 'SignIn' ? (compact ? .25 : .29) : compact ? .31 : .36;
   const artHeight = sky?.height ?? Math.min(400, Math.max(160, height * skyFraction));
   const departure = useContext(DepartingSky);
   useLayoutEffect(() => {
-    if (!departure || !navigation || !overSky) return;
+    if (!departure || !navigation) return;
     const remember = () => { departure.current = { height: artHeight, inset: !!insetFlight }; };
     if (navigation.isFocused()) remember();
     return navigation.addListener('focus', remember);
-  }, [departure, navigation, overSky, artHeight, insetFlight]);
+  }, [departure, navigation, artHeight, insetFlight]);
   const [keyboardInset, setKeyboardInset] = useState(0);
   const formHeight = useRef(0);
   const scroll = useAnimatedRef<Animated.ScrollView>();
@@ -100,7 +96,7 @@ export function Page({ children, sky, environment, welcome = false, registration
       keyboardShouldPersistTaps="handled"
     >
       <View pointerEvents="none" style={[StyleSheet.absoluteFill, { overflow: 'hidden' }]}>
-        <CloudSky width={width} canvas={height} height={artHeight} dark={air.dark} clock={arrival} offset={offset} insetFlight={insetFlight} />
+        <CloudSky width={width} canvas={height} height={artHeight} dark={air.dark} offset={offset} insetFlight={insetFlight} />
       </View>
       <View style={[styles.column, {
         gap: welcome ? 10 : 16,
@@ -109,7 +105,7 @@ export function Page({ children, sky, environment, welcome = false, registration
         paddingHorizontal: Math.max(24, insets.left, insets.right),
       }]}>
         {showBrand && <Brand large color={air.ink} />}
-        <SkyContext.Provider value={overSky}>
+        <SkyContext.Provider value>
           {form ? (
             <View onLayout={event => { formHeight.current = event.nativeEvent.layout.height; }} style={styles.form}>
               {children}
@@ -122,10 +118,10 @@ export function Page({ children, sky, environment, welcome = false, registration
               <Text style={{ textAlign: 'center', fontSize: 15, fontWeight: '600', color: air.dark ? air.blue : skyDay.blue }}>{t("Preview with sample data")}</Text>
             </Touch>
           )}
-          {!testLogin && <Text style={[styles.note, { color: !air.dark && overSky ? skyDay.body : air.body }]}>
+          {!testLogin && <Text style={[styles.note, { color: air.dark ? air.body : skyDay.body }]}>
             {environment === 'unconfigured' ? t("Sign-in is unavailable in this build") : environment === 'sample' ? t("Preview only · No account changes")
               : environment === 'fixture' ? t("Local test · Use only @example.com accounts")
-              : environment === 'production' ? 'MCPEmails' : appleNeedsSetup ? t("Staging · Apple sign-in needs setup") : t("MCPEmails · Staging")}
+              : environment === 'production' ? 'MCPEmails' : t("MCPEmails · Staging")}
           </Text>}
         </View>
       </View>

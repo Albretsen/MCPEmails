@@ -1,16 +1,15 @@
 import { localAuth } from '../src/auth/localAuth.ts';
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { backTo, initialSetup, reduceSetup, setupHistory, assistants } from '../src/onboarding/model.ts';
+import { initialSetup, reduceSetup, assistants } from '../src/onboarding/model.ts';
 import { readerEnabled, readSummary, summaryEndpoint } from '../src/attention/account.ts';
 import { createSession } from '../src/auth/session.ts';
 
 test('mailbox and assistant can be deferred, no sample decision is scheduled', () => {
   const assistant = reduceSetup(initialSetup(true), {type: 'skip'});
   const last = reduceSetup(assistant, {type: 'skip'});
-  assert.deepEqual(setupHistory(last), ['mailbox','assistant','approvals']);
+  assert.deepEqual([assistant.step, last.step], ['assistant','approvals']);
   assert.equal(reduceSetup(last, {type:'next'}), last);
-  assert.equal(backTo(last, 'assistant').step, 'assistant');
   for (const name of assistants) {
     const selected = reduceSetup(assistant, {type:'assistant', assistant:name});
     assert.equal(reduceSetup(selected, {type:'next'}).step, 'approvals');
