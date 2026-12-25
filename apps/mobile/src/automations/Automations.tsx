@@ -8,7 +8,7 @@ import { Loading } from '../ui/Loading';
 import { TabList } from '../ui/TabList';
 import { ResultToast } from '../attention/DecisionToast';
 import { feedback, panel, useAttention } from '../attention/theme';
-import { Mark, Page, Row, Section } from '../settings/Rows';
+import { Mark, Page, Row, Section, SectionHeading } from '../settings/Rows';
 import { ErrorText } from '../ui/Air';
 import { Centered, LoadProblem } from '../ui/LoadProblem';
 import { useRetry, Waiting } from '../ui/Waiting';
@@ -107,7 +107,7 @@ export function Automations({ open, header }: {
   return <View style={{ flex: 1, backgroundColor: air.page }}>
     <TabList testID="automations" sections={sections} refresh={refresh} refreshing={state.refreshing} failed={stale}
       keyExtractor={row => row.id} extraData={state}
-      ListHeaderComponent={<View style={{ gap: 8, marginBottom: 6 }}>{header}<Waiting start shown={!!automations && stale} /></View>}
+      ListHeaderComponent={<View style={{ gap: 8 }}>{header}<Waiting start shown={!!automations && stale} /></View>}
       ListEmptyComponent={!automations ? stale
         ? <LoadProblem id="automations-retry" title={t('Couldn’t load your automations')} busy={state.refreshing} retry={refresh} /> : <Loading />
         : <Centered icon={icons.unknown} title={t('No automations yet')}
@@ -118,7 +118,7 @@ export function Automations({ open, header }: {
       ListFooterComponent={automations?.length ? <Text style={[s.note, { color: air.muted, marginTop: 9, marginLeft: 4 }]}>
         {canManage ? t('Create and edit in your assistant or on the web.') : t('Only workspace owners and admins can turn automations on or off.')}
       </Text> : undefined}
-      renderSectionHeader={({ section }) => <Text accessibilityRole="header" style={[s.header, { color: air.body }]}>{section.title}</Text>}
+      renderSectionHeader={({ section }) => <SectionHeading apart title={section.title} />}
       renderItem={({ item, index, section }) => <AutomationRow row={item} first={!index} last={index === section.data.length - 1}
         canManage={canManage} open={() => open(item.id)} />} />
   </View>;
@@ -292,7 +292,6 @@ export function AutomationRun({ id, runId, openAttention }: { id: string; runId:
 }
 
 const s = StyleSheet.create({
-  header: { marginLeft: 4, marginTop: 18, marginBottom: 9, fontSize: 15, fontWeight: '600' },
   row: { flexDirection: 'row', alignItems: 'center' },
   main: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 14, paddingHorizontal: 16, minHeight: 64 },
   switch: { paddingRight: 16 },

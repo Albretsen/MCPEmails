@@ -9,7 +9,7 @@ import { TabList } from '../ui/TabList';
 import { feedback, panel, useAttention } from '../attention/theme';
 import { clock } from '../i18n/dates.ts';
 import { t } from '../i18n/index.ts';
-import { Mark, Row, Section, Unlinked } from '../settings/Rows';
+import { headingAction, Mark, Row, Section, SectionHeading, Unlinked } from '../settings/Rows';
 import { Action, ErrorText } from '../ui/Air';
 import { Centered, LoadProblem } from '../ui/LoadProblem';
 import { useRetry, Waiting } from '../ui/Waiting';
@@ -204,7 +204,7 @@ export function Drafts({ open, header, canWrite, selecting, reconnect, mailboxes
     return () => selecting(false);
   }, [active, selecting]);
   const everything = selected.length === selection.count;
-  const control = canWrite && !active && <Touch testID="drafts-select" accessibilityRole="button" style={s.press}
+  const control = canWrite && !active && <Touch testID="drafts-select" accessibilityRole="button" style={headingAction}
     onPress={() => { feedback(); selection.start(); }}>
     <Text style={[s.link, { color: air.blue }]}>{t('Select')}</Text>
   </Touch>;
@@ -245,10 +245,7 @@ export function Drafts({ open, header, canWrite, selecting, reconnect, mailboxes
       keyExtractor={keyOf} extraData={[active, selected, sends]} ListHeaderComponent={top} ListEmptyComponent={nothing} ListFooterComponent={footer}
       // A search asks for more only when told to: it may have to read many drafts to find one.
       onEndReachedThreshold={.6} onEndReached={() => { if (drafts?.length && !query && !moreFailed) void store.more(); }}
-      renderSectionHeader={({ section }) => <View style={s.sectionHead}>
-        <Text accessibilityRole="header" style={[s.header, { color: air.body }]}>{section.title}</Text>
-        {section.key === sections[0]?.key && control}
-      </View>}
+      renderSectionHeader={({ section }) => <SectionHeading apart title={section.title} action={section.key === sections[0]?.key && control} />}
       renderItem={({ item, index, section }) => <DraftRow row={item} mailbox={mailboxes > 1} sent={sends.get(keyOf(item))} doubt={store.doubtful(item)} first={!index} last={index === section.data.length - 1}
         checked={active ? selected.includes(item) : undefined} hold={canWrite && !active && (!sends.has(keyOf(item)) || sends.get(keyOf(item))!.result) ? () => selection.toggle(item) : undefined}
         press={active ? () => selection.toggle(item) : () => open({ id: item.id, mailboxId: item.mailboxId })} />} />
@@ -257,12 +254,10 @@ export function Drafts({ open, header, canWrite, selecting, reconnect, mailboxes
 }
 
 const s = StyleSheet.create({
-  top: { gap: space[16], marginBottom: 2 },
+  top: { gap: space[16] },
   search: { flexDirection: 'row', alignItems: 'center', gap: space[8], borderRadius: 24, borderCurve: 'continuous', paddingLeft: 14, minHeight: 46 },
   input: { flex: 1, fontSize: 17, paddingVertical: 10, paddingHorizontal: 0 },
   clear: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
-  sectionHead: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 16, alignItems: 'center', justifyContent: 'space-between', minHeight: 44, marginTop: 6, marginHorizontal: 4 },
-  header: { fontSize: 15, fontWeight: '600', flexShrink: 1 },
   link: { fontSize: 16, fontWeight: '600', flexShrink: 1 },
   press: { minHeight: 44, justifyContent: 'center' },
   joinTop: { borderTopLeftRadius: 0, borderTopRightRadius: 0 },

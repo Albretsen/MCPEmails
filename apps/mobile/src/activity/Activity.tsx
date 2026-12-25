@@ -8,7 +8,7 @@ import { Platform, RefreshControl, SectionList, StyleSheet, Text, View, useWindo
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { TabList } from '../ui/TabList';
 import { feedback, panel, useAttention } from '../attention/theme';
-import { Mark, Page, Row, Section, Unlinked } from '../settings/Rows';
+import { Mark, Page, Row, Section, SectionHeading, Unlinked } from '../settings/Rows';
 import type { ActivityEntry, AppData } from '../settings/contract';
 import { Touch } from '../ui/Touch';
 import { rounded } from '../ui/Air';
@@ -96,7 +96,7 @@ export function ActivityList({ data, refreshing, refresh, open, stale, practice,
     </>,
     ListEmptyComponent: !data.activity ? <LoadProblem id="activity-retry" title={t('Couldn’t load your activity')} busy={refreshing} retry={refresh} /> : <Empty title={showPractice
       ? t('No account activity yet') : title} detail={detail} />,
-    renderSectionHeader: ({ section }) => <Text accessibilityRole="header" style={[s.day, { color: air.body }]}>{dayName(section.day)}</Text>,
+    renderSectionHeader: ({ section }) => <SectionHeading apart title={dayName(section.day)} />,
     renderItem: ({ item, index, section }) => {
       const address = item.recipients.join(', ') || data.mailboxes.find(box => box.id === item.mailboxId)?.email;
       const schedule = item.status === 'scheduled' && item.sendAt && filter !== 'Scheduled' ? item.sendAt : undefined;
@@ -181,7 +181,6 @@ const s = StyleSheet.create({
   page: { paddingTop: 14, width: '100%', maxWidth: 600, alignSelf: 'center' },
   filters: { ...rounded, flexDirection: 'row', flexWrap: 'wrap', padding: 3, borderWidth: StyleSheet.hairlineWidth },
   filter: { ...rounded, borderRadius: 15, minHeight: 44, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 5 },
-  day: { marginLeft: 4, marginTop: 24, marginBottom: 9, fontSize: 16, fontWeight: '600' },
   row: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 16, paddingVertical: 15 },
   joinTop: { borderTopLeftRadius: 0, borderTopRightRadius: 0 },
   joinBottom: { borderBottomLeftRadius: 0, borderBottomRightRadius: 0 },

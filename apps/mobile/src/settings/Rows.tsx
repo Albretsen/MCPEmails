@@ -41,13 +41,22 @@ export function RowError({ message }: { message: string }) {
   return <View style={{ paddingHorizontal: space[16], paddingVertical: space[12] }}><ErrorText field message={message} /></View>;
 }
 
+/** `apart`: in a list, where nothing else keeps it away from what is above. A page has its own gap. */
+export function SectionHeading({ title, action, apart }: { title: string; action?: ReactNode; apart?: boolean }) {
+  const air = useAttention();
+  return <View style={[s.heading, apart && { marginTop: space[24] }]}>
+    <Text accessibilityRole="header" style={[s.label, { color: air.body }]}>{title}</Text>
+    {action}
+  </View>;
+}
+
+/** The 44 points of a button in a heading. They reach into the room above and below, so the heading sits like one without a button. */
+export const headingAction = { minHeight: 44, justifyContent: 'center', paddingTop: 8, marginTop: -16, marginBottom: -8 } as const;
+
 export function Section({ children, label, note, action }: { action?: ReactNode; children: ReactNode; label?: string; note?: string }) {
   const air = useAttention();
-  return <View style={{ gap: space[8] }}>
-    {label && <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-      <Text accessibilityRole="header" style={[s.label, { color: air.body, flexShrink: 1 }]}>{label}</Text>
-      {action}
-    </View>}
+  return <View>
+    {label && <SectionHeading title={label} action={action} />}
     <View style={[panel, { backgroundColor: air.paper }]}>
       {Children.toArray(children).map((node, i) => (
         <Fragment key={i}>
@@ -98,8 +107,11 @@ export function Finish({ id, label, action, danger }: { id: string; label: strin
 const s = StyleSheet.create({
   page: { flexGrow: 1, width: '100%', maxWidth: 600, alignSelf: 'center', paddingTop: space[20], gap: space[24] },
   mark: { width: 28, height: 28, alignItems: 'center', justifyContent: 'center' },
-  label: { fontSize: 15, fontWeight: '600', marginHorizontal: space[4] },
-  note: { fontSize: 14, lineHeight: 20, marginHorizontal: space[4] },
+  // At the largest text a button goes below the title.
+  heading: { flexDirection: 'row', flexWrap: 'wrap', columnGap: space[16], rowGap: space[8], alignItems: 'center', justifyContent: 'space-between',
+    marginHorizontal: space[4], marginBottom: space[8] },
+  label: { fontSize: 15, lineHeight: 20, fontWeight: '600', flexShrink: 1 },
+  note: { fontSize: 14, lineHeight: 20, marginHorizontal: space[4], marginTop: space[8] },
   divider: { height: StyleSheet.hairlineWidth, marginLeft: space[16] },
   row: { flexDirection: 'row', alignItems: 'center', gap: space[12], paddingVertical: 14, paddingHorizontal: space[16], minHeight: 54 },
   text: { flex: 1, gap: 3 },

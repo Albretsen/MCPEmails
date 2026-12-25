@@ -13,6 +13,7 @@ import { ErrorText } from '../ui/Air';
 import { Touch } from '../ui/Touch';
 import { reviewDraft } from './approval';
 import { approvable, batchChange, eligible, leftOut, leftOutText, remaining, selectionKey, summary as resultSummary, type DecideAll, type Decision } from './batch';
+import { headingAction } from './Rows';
 import type { AppData, AttentionItem } from './contract';
 
 export type BatchProps = { decide: DecideAll; verifyDecisions: boolean; blocked: boolean };
@@ -56,7 +57,7 @@ export function useSelection(data: AppData, stale: boolean) {
   }
   const all = selected.length === available.length;
   const control = available.length > 0 && <Touch accessibilityRole="button" testID="batch-select"
-    style={s.link} onPress={() => {
+    style={headingAction} onPress={() => {
       feedback();
       dismiss();
       select(active && !all ? available.map(selectionKey) : []);
