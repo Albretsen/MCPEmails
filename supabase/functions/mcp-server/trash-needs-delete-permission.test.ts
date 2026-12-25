@@ -252,6 +252,15 @@ Deno.test("other folders, Spam, and moving out of Trash need only manage:folders
   assertEquals(uids(boxes, "Müll"), 0);
 });
 
+Deno.test("Gmail: a move to Trash is messages.trash, any other move is messages.modify", async () => {
+  for (const [tool, args] of ROUTES.slice(0, 3)) {
+    for (const [dest, method] of [["trash", "trash"], ["TRASH", "trash"], ["Receipts", "modify"], ["spam", "modify"]]) {
+      assertAllowed(await call("gmail", tool, args(dest, "m1"), ALL_SCOPES), `${tool} ${dest}`);
+      assertEquals(writes, [`POST /gmail/v1/users/me/messages/m1/${method}`], `${tool} ${dest}`);
+    }
+  }
+});
+
 Deno.test("with delete:email every one of those moves still works", async () => {
   assertAllowed(await call("gmail", "email_move", { message_id: "m1", destination_folder_id: "trash" }, ALL_SCOPES), "gmail");
   for (const dest of ["trash", "AAtrash"]) {
