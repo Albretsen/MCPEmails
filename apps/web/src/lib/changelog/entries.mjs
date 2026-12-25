@@ -43,7 +43,7 @@ export const KINDS = ['added', 'improved', 'fixed', 'changed'];
 /** @type {{ date: string, kind: 'added'|'improved'|'fixed'|'changed', title: string, body: string }[]} */
 export const ENTRIES = [
   {
-    date: '2026-12-24',
+    date: '2026-12-25',
     kind: 'fixed',
     title: 'Reply drafts with nothing written yet can be updated',
     body:
