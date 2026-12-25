@@ -11,6 +11,7 @@
  * browser's session, and the local tokens are cleared even when the server's
  * refresh-token revocation fails.
  */
+import { safeReturnPath } from '@/lib/auth/safe-path.mjs';
 import { createClient } from '@/lib/supabase/client';
 
 /**
@@ -18,11 +19,8 @@ import { createClient } from '@/lib/supabase/client';
  * login page refuses anything else too, this keeps the URL honest.
  */
 export function switchAccountLoginUrl(returnTo: string | null | undefined): string {
-  const safe = typeof returnTo === 'string'
-    && returnTo.startsWith('/')
-    && !returnTo.startsWith('//')
-    && !returnTo.startsWith('/\\');
-  return safe ? `/login?redirect=${encodeURIComponent(returnTo)}` : '/login';
+  const safe = safeReturnPath(returnTo);
+  return safe ? `/login?redirect=${encodeURIComponent(safe)}` : '/login';
 }
 
 export async function switchAccount(returnTo: string | null | undefined): Promise<void> {

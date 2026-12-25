@@ -1,5 +1,6 @@
 'use client';
 
+import { safeReturnPath } from '@/lib/auth/safe-path.mjs';
 import { reportConnectorStep } from '@/lib/experiments/chatgpt-client';
 import { connectorFragment } from '@/lib/auth/connector-return.mjs';
 import Wordmark from '../Wordmark';
@@ -54,10 +55,7 @@ export function LoginApp({ redirectTo = null, connectProvider = null, initialMod
   }, [connectProvider]);
 
   function getSafeRedirect() {
-    const redirect = redirectTo;
-    return redirect && redirect.startsWith('/') && !redirect.startsWith('//') && !redirect.startsWith('/\\')
-      ? redirect
-      : null;
+    return safeReturnPath(redirectTo);
   }
 
   function signupHref() {
