@@ -164,7 +164,7 @@ export function DraftCard({ draft, open, notice, problem }: {
         return <View key={label} style={{ gap: 6 }}>
         <View accessible accessibilityLabel={label + ' ' + (address || t('None'))} style={stacked ? { gap: 4 } : s.address}>
           <Text style={[s.caption, { color: air.muted, width: stacked ? undefined : column }]}>{label}</Text>
-          {reason && wrong && holds(address) ? <View style={!stacked && s.grow}><Marked value={address} wrong={wrong} /></View> : stacked && address
+          {reason && wrong && holds(address) ? <View style={!stacked && s.grow}><Marked stacked={stacked} value={address} wrong={wrong} /></View> : stacked && address
             ? <AddressValue value={address} style={[s.addressText, { color: air.ink }]} />
             : <Text style={[s.addressText, !stacked && s.grow, { color: reason && !wrong ? air.error : address ? air.ink : air.muted }]}>{address || t('None')}</Text>}
         </View>

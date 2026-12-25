@@ -17,7 +17,7 @@ export function Waiting({ shown, start = false }: { shown?: boolean; /** Under a
   }, [shown]);
   if (!shown) return null;
   return <Animated.View testID="waiting-for-connection" entering={reduced ? undefined : FadeIn.duration(200)} exiting={reduced ? undefined : FadeOut.duration(150)}
-    style={[s.line, start && { justifyContent: 'flex-start' }]}>
+    style={[s.line, start && { justifyContent: 'flex-start', paddingHorizontal: 0 }]}>
     <View><SymbolView name={{ ios: 'wifi.slash', android: 'wifi_off' }} size={16} tintColor={air.amber} /></View>
     <Text accessibilityLiveRegion="polite" style={[s.text, { color: air.amber }]}>{t('Waiting for connection')}</Text>
   </Animated.View>;

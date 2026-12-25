@@ -1,5 +1,5 @@
 import { useIsFocused, useNavigation, usePreventRemove } from '@react-navigation/native';
-import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { type ComponentRef, useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { AppState, Keyboard, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { DecisionPrompt } from '../approval/DecisionPrompt';
@@ -17,6 +17,7 @@ import { Centered, LoadProblem } from '../ui/LoadProblem';
 import { useRetry, Waiting as NoConnection } from '../ui/Waiting';
 import { addresses } from '../approval/addressUtils';
 import { showAlert } from '../ui/alert';
+import { useReducedMotion } from '../ui/Motion';
 import { useKeyboard } from '../ui/useKeyboard';
 import type { Opened, Reading, Ref, Sending } from './contract.ts';
 import { DraftFields } from './DraftFields';
@@ -162,6 +163,7 @@ function Loaded({ editing, unread, cut, reload, note, explain, seen, back, waiti
   const focused = useIsFocused();
   const navigation = useNavigation();
   const keyboard = useKeyboard();
+  const reduced = useReducedMotion();
   /** A question is about one version. It's gone as soon as the draft is another one. */
   const [asked, setAsked] = useState<{ what: Asking; version: string }>();
   const asking = asked?.version === draft.version ? asked.what : undefined;
@@ -173,6 +175,11 @@ function Loaded({ editing, unread, cut, reload, note, explain, seen, back, waiti
   const [problem, setProblem] = useState<string>();
   /** Send was tapped without anyone to send it to. */
   const [lonely, setLonely] = useState(false);
+  const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
+  const people = useRef(0);
+  /** To what is wrong. The buttons can be a long way below it. With large text the subject alone can fill the page. */
+  const show = useCallback((field?: DraftProblem['field']) =>
+    scroll.current?.scrollTo({ y: field === 'title' || people.current < 240 ? 0 : people.current, animated: !reduced }), [reduced]);
   const alive = useRef(true);
   useEffect(() => { alive.current = true; return () => { alive.current = false; }; }, []);
   useEffect(() => { seen(draft); });
@@ -248,6 +255,7 @@ function Loaded({ editing, unread, cut, reload, note, explain, seen, back, waiti
   if (result && result !== heard) { setHeard(result); setRefused(refusedRecipient(result)); }
   const listed = !!refused && everyone.includes(refused.address.toLowerCase());
   if (refused && !listed && result === heard && dirty) setRefused(undefined);
+  useEffect(() => { if (refused) show(); }, [refused, show]);
   if (lonely && everyone.length) setLonely(false);
   const doubt = store.doubt(draft);
   const uncertain = doubt === 'open' && !collision && !dirty;
@@ -335,14 +343,16 @@ function Loaded({ editing, unread, cut, reload, note, explain, seen, back, waiti
     Keyboard.dismiss();
     setProblem(undefined);
     const { next } = editing.get();
-    if (action === 'send' && ![next.recipient, next.cc, next.bcc].some(list => list.trim())) return setLonely(true);
+    if (action === 'send' && ![next.recipient, next.cc, next.bcc].some(list => list.trim())) { show(); return setLonely(true); }
     setPreparing(true);
     if (action === 'discard') editing.pause(true);
     const ready = action === 'send' ? await editing.settle() : (await editing.rest(), true);
     if (!alive.current) return;
     setPreparing(false);
     if (ready) return ask(action === 'send' && collision ? 'anyway' : action);
-    if (editing.get().conflict) choose();
+    const { conflict, mark } = editing.get();
+    if (conflict) choose();
+    if (mark && mark.field !== 'summary') show(mark.field);
   }
 
   /** One thing at a time, each in its own place: in the field it is about, or right above the buttons. */
@@ -384,9 +394,9 @@ function Loaded({ editing, unread, cut, reload, note, explain, seen, back, waiti
   const covered = keyboard ? keyboard + edge - (inline ? 0 : edge || Math.max(0, inset.bottom - 12)) : 0;
   return <View style={{ flex: 1, backgroundColor: air.page, paddingLeft: inset.left, paddingRight: inset.right, paddingBottom: covered }}>
     <NoConnection shown={cut} />
-    <ScrollView testID="draft-review" contentInsetAdjustmentBehavior="never" contentContainerStyle={reviewPage}
+    <ScrollView ref={scroll} testID="draft-review" contentInsetAdjustmentBehavior="never" contentContainerStyle={reviewPage}
       keyboardShouldPersistTaps="handled" keyboardDismissMode={Platform.OS === 'ios' ? 'interactive' : 'on-drag'}>
-      {editable ? <DraftFields editing={editing} state={typed} time={time} locked={busy} domain={recipientDomain} problem={wrong} />
+      {editable ? <DraftFields editing={editing} state={typed} time={time} locked={busy} domain={recipientDomain} problem={wrong} people={people} />
         : <DraftHeading assistant={t('Draft')} time={time} title={view.title} />}
       {limit && <Section><Row title={limit} icon={<Mark name={{ ios: 'info.circle', android: 'info' }} />} /></Section>}
       {!editable && <DraftCard draft={view} problem={wrong} notice={draft.text === null ? t('Can’t be shown here') : !draft.text.trim() ? t('No text yet') : undefined} />}

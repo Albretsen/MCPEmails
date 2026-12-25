@@ -17,7 +17,7 @@ const ago = (minutes: number) => new Date(started - minutes * 60000).toISOString
 const wait = (ms: number) => new Promise<void>(done => setTimeout(done, ms));
 /** How long an email stays as it is in `held-expiring` and `held-changing`. */
 export const holds = 40_000;
-/** In `held-problems` the connection is there this long, and then gone for as long. */
+/** In `held-problems` the connection is there this long, then gone for as long, once. */
 export const breaks = 20_000;
 
 const signature = 'Alex Berg\nSample Studio';
@@ -127,7 +127,7 @@ export function heldRequest(sample: HeldSample, delay = 500, place?: Place & { w
   const changed = () => listeners.forEach(tell => tell());
   const drafts = sampleRequest(workspaceId, 'drafts', 700, place?.drafts);
   const opened = Date.now();
-  const down = () => sample === 'held-problems' && (Date.now() - opened) % (2 * breaks) > breaks;
+  const down = () => sample === 'held-problems' && Date.now() - opened > breaks && Date.now() - opened < 2 * breaks;
   const timer = sample !== 'held-expiring' && sample !== 'held-changing' ? undefined : setTimeout(() => {
     if (sample === 'held-expiring') data.attention = [];
     else data.attention = data.attention.map(item => rewrite(item, 'Hi Maya,\n\nYour assistant rewrote this text.'));

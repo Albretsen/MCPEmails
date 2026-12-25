@@ -1,3 +1,4 @@
+import { useRef } from 'react';
 import { StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { AddressValue } from '../approval/AddressValue';
 import { stackAddresses, labelColumn, fields } from '../approval/addressUtils';
@@ -15,7 +16,9 @@ import type { Editing, Typed } from './editing.ts';
  * The draft as it reads, where To, Cc, Bcc, the subject and the text are fields.
  * It looks like the email and not like a form. What stays as it is, is plain text.
  */
-export function DraftFields({ editing, state, time, locked, domain, problem }: {
+export function DraftFields({ editing, state, time, locked, domain, problem, people }: {
+  /** How far down To is, written here for a scroll to it. */
+  people: { current: number };
   /** What is wrong, marked where it is. */
   problem?: DraftProblem;
   editing: Editing; state: Typed; time: string; domain?: string;
@@ -27,6 +30,9 @@ export function DraftFields({ editing, state, time, locked, domain, problem }: {
   const stacked = stackAddresses(width, fontScale);
   const { base, next, seed } = state;
   const { signature, quote } = base.edit!;
+  const panelTop = useRef(0);
+  const peopleTop = useRef(0);
+  const measured = () => { people.current = panelTop.current + peopleTop.current; };
   const plain = base.edit!.body === null;
   const leave = () => { void editing.flush(); };
   const prose = [reading.prose, { color: air.ink }, fromRight(next.summary) && { textAlign: 'right', writingDirection: 'rtl' } as const];
@@ -44,14 +50,16 @@ export function DraftFields({ editing, state, time, locked, domain, problem }: {
         autoCapitalize="sentences" autoComplete="off" />
       <ErrorText field message={problem?.field === 'title' ? problem.reason : undefined} />
     </View>
-    <View style={[panel, { backgroundColor: air.paper }]}>
+    <View onLayout={({ nativeEvent }) => { panelTop.current = nativeEvent.layout.y; measured(); }} style={[panel, { backgroundColor: air.paper }]}>
       <View style={s.people}>
         <View accessible accessibilityLabel={t('From') + ' ' + next.mailbox} style={[s.from, stacked && { flexDirection: 'column', gap: 4 }]}>
           <Text style={[reading.caption, { color: air.muted, width: stacked ? undefined : labelColumn([t('From'), ...Object.values(fields)], 16, fontScale) + space[8] }]}>{t('From')}</Text>
           {stacked ? <AddressValue value={next.mailbox} style={{ fontSize: 16, color: air.body }} />
             : <Text style={[s.grow, { fontSize: 16, color: air.body }]}>{next.mailbox}</Text>}
         </View>
+        <View onLayout={({ nativeEvent }) => { peopleTop.current = nativeEvent.layout.y; measured(); }}>
         <Recipients quiet locked={locked} domain={domain} draft={next} onChange={editing.type} simulation={false} onBlur={leave} problem={problem} />
+        </View>
       </View>
       <View style={[s.body, { borderTopColor: air.line }]}>
         {plain ? <Text selectable style={prose}>{base.text}</Text>

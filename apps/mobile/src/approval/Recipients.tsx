@@ -137,7 +137,7 @@ export function Recipients({ draft, onChange, simulation, domain, fixedTo, quiet
             <Pressable testID={'open-' + key} accessibilityRole="button" accessibilityLabel={label + ' ' + (draft[key] || t('None')) + (here ? ', ' + here.reason : '')}
               accessibilityHint={locked ? undefined : t('Edit')} disabled={locked} onPress={() => setActive(key)} style={[s.line, stacked && s.stacked]}>
               <Text style={[s.small, { width: stacked ? undefined : labelWidth, color: air.muted }]}>{label}</Text>
-              {here && has(key) ? <View style={!stacked && { flex: 1 }}><Marked value={draft[key]} wrong={wrong!} /></View> : stacked && draft[key] ? <AddressValue value={draft[key]} style={{ fontSize: 16, color }} />
+              {here && has(key) ? <View style={stacked ? { alignSelf: 'stretch' } : { flex: 1 }}><Marked stacked={stacked} value={draft[key]} wrong={wrong!} /></View> : stacked && draft[key] ? <AddressValue value={draft[key]} style={{ fontSize: 16, color }} />
                 : <Text style={[s.value, !stacked && { flex: 1 }, { color }]}>{value}</Text>}
             </Pressable>
             {key === 'recipient' && !!hidden.length && !locked && <Pressable testID="show-cc-bcc" accessibilityRole="button" style={s.more}

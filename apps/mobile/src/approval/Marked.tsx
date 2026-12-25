@@ -1,15 +1,18 @@
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, type TextStyle, View } from 'react-native';
 import { useAttention } from '../attention/theme';
+import { AddressValue } from './AddressValue';
 import { addresses } from './addressUtils';
 
 /** One line of addresses with the wrong one as a red chip. */
-export function Marked({ value, wrong }: { value: string; wrong: string }) {
+export function Marked({ value, wrong, stacked }: { value: string; wrong: string; stacked?: boolean }) {
   const air = useAttention();
+  // Large text breaks a long address in the same places as on the other lines.
+  const line = (address: string, style: TextStyle) => stacked ? <AddressValue value={address} style={[s.text, style]} />
+    : <Text style={[s.text, { flexShrink: 1 }, style]}>{address}</Text>;
   return <View style={s.line}>
     {addresses(value).map((address, index) => address.toLowerCase() === wrong.toLowerCase()
-      ? <View key={index} testID="wrong-address" style={[s.wrong, { backgroundColor: air.errorWash }]}>
-        <Text style={[s.text, { color: air.error, fontWeight: '600' }]}>{address}</Text>
-      </View> : <Text key={index} style={[s.text, { color: air.ink, flexShrink: 1 }]}>{address}</Text>)}
+      ? <View key={index} testID="wrong-address" style={[s.wrong, { backgroundColor: air.errorWash }]}>{line(address, { color: air.error, fontWeight: '600' })}</View>
+      : <View key={index} style={{ maxWidth: '100%' }}>{line(address, { color: air.ink })}</View>)}
   </View>;
 }
 
