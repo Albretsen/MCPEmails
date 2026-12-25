@@ -353,6 +353,33 @@ Deno.test("scan: refused with isError when the workspace flag is off", async () 
   assertEquals(h.store.plans.size, 0);
 });
 
+Deno.test("a mailbox connected with Google sign-in is refused before any scan, request, draft or move", async () => {
+  const h = harness();
+  const { planId, subs } = await scanPlan(h);
+  let scans = 0;
+  const deps: SubscriptionDeps = {
+    ...h.deps,
+    resolveInbox: () => Promise.resolve({ ok: true, inbox: { ...INBOX, provider: "gmail" } }),
+    scan: (...args) => {
+      scans++;
+      return h.deps.scan(...args);
+    },
+  };
+  const scan = await runSubscriptionsScan(deps, CALLER, {});
+  assertEquals(scan.result.isError, true);
+  assertEquals(scan.logErrorCode, "unsupported_provider");
+  assertEquals(scans, 0);
+  const cleanup = await runSubscriptionsCleanup(deps, CALLER, {
+    plan_id: planId,
+    sender_keys: [subs.senders[0].sender_key],
+    backlog: "archive",
+    approved: true,
+  });
+  assertEquals(cleanup.result.isError, true);
+  assertEquals(cleanup.logErrorCode, "unsupported_provider");
+  assertEquals([h.posts.length, h.drafts.length, h.archived.length], [0, 0, 0]);
+});
+
 Deno.test("scan: a provider failure is an isError result, not a throw", async () => {
   const h = harness();
   h.deps.scan = () => Promise.reject(new Error("imap_auth_failed"));

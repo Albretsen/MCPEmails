@@ -25475,7 +25475,7 @@ async function handleSubscriptionFollowUp(): Promise<Response> {
       store: supabaseSubscriptionStore(supabase),
       async search(inboxId, fromAddress, sinceIso) {
         const row = await loadInboxRowForTriage(inboxId);
-        if (!row || !(await workspaceSubscriptionCleanupEnabled(row.workspace_id, "follow_up"))) {
+        if (!row || row.provider === "gmail" || !(await workspaceSubscriptionCleanupEnabled(row.workspace_id, "follow_up"))) {
           throw new Error("inbox_unavailable");
         }
         let timer: ReturnType<typeof setTimeout> | undefined;
