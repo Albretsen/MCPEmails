@@ -16,7 +16,8 @@ import { useReducedMotion } from '../ui/Motion';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { feedback, panel, useAttention } from '../attention/theme';
 import { draftProblem, senders, type Draft, type DraftProblem } from './fixture';
-import { addresses, finished, normalizeRecipients } from './addressUtils';
+import { finished, limitProblem, normalizeRecipients } from './addressUtils';
+import { unchanged } from './DraftCard';
 import { Recipients } from './Recipients';
 import { Schedule } from './Schedule';
 import { FileContents, Files } from './Files';
@@ -142,17 +143,9 @@ export function EditDraft({ draft, local, simulation, cancel, save, live }: Edit
     const problem = draftProblem(normalized, live?.unfinished);
     if (problem) return mark(problem.field ?? 'recipient', problem.reason, problem.address);
     if (live) {
-      if (normalized.title.length > 1000 || normalized.summary.length > 20000) {
-        return mark(normalized.title.length > 1000 ? 'title' : 'summary', t('Use up to 1,000 characters for the subject and 20,000 for the message.'));
-      }
-      const recipients = [normalized.recipient, normalized.cc, normalized.bcc].flatMap(addresses);
-      if (recipients.length > 50) return mark('recipient', t('Use up to 50 addresses in total.'));
-      const domain = live.recipientDomain;
-      const outside = domain && recipients.find(address => !address.endsWith('@' + domain));
-      if (outside) {
-        const field = (['recipient', 'cc', 'bcc'] as const).find(key => addresses(normalized[key]).includes(outside));
-        return mark(field!, t('Use only @{domain} addresses in this workspace.', { domain }), outside);
-      }
+      // The server looks at every address here, also those it already had.
+      const over = limitProblem(normalized, live.recipientDomain);
+      if (over) return mark(over.field, over.reason, over.address);
       let attachments;
       if (local.remote) {
         setEncoding(true);
@@ -200,8 +193,7 @@ export function EditDraft({ draft, local, simulation, cancel, save, live }: Edit
         {held?.quote && <Kept label={t('Quoted message')} text={held.quote} />}
       </View>
       {(held?.signature || held?.quote) && <Text style={[s.label, { color: air.muted, marginHorizontal: space[4] }]}>
-        {held.signature && held.quote ? t('The signature and the quoted message are sent unchanged.')
-          : held.quote ? t('The quoted message is sent unchanged.') : t('The signature is sent unchanged.')}
+        {unchanged(held)}
       </Text>}
       {live?.lost && <ErrorText message={t('Files you added are no longer here. Add them again.')} />}
       {fixed('attachments') ? !!held?.files?.length && <View style={[panel, { backgroundColor: air.paper }]}>

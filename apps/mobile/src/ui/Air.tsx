@@ -19,14 +19,14 @@ export const rounded = { borderCurve: 'continuous', borderRadius: 18 } as const;
 // The cloud layers come from app/lab/air/sky.webp and the marks from public/logo-mark*.svg.
 const day = {
   dark: false, ink: '#0b2445', body: '#455670', blue: '#2143c8',
-  line: '#dbe5f2', wash: '#edf3ff', paper: '#ffffff', error: '#af2435',
+  line: '#dbe5f2', wash: '#edf3ff', paper: '#ffffff', error: '#af2435', errorWash: '#ffe9ec',
 };
 // The light sign-in sky needs stronger secondary ink than the white session page.
 const skyDay = { ...day, body: '#284767', blue: '#133ba7' };
 const SkyContext = createContext(false);
 const night = {
   dark: true, ink: '#eff5ff', body: '#becde3', blue: '#a6c3ff',
-  line: '#52698a', wash: '#1d3050', paper: '#111d33', error: '#ffb1b8',
+  line: '#52698a', wash: '#1d3050', paper: '#111d33', error: '#ffb1b8', errorWash: '#492a3c',
 };
 
 export function useAir(overSky = false) {
@@ -168,6 +168,13 @@ export function ErrorOutline({ radius = rounded.borderRadius }: { radius?: numbe
   return <View pointerEvents="none" style={[StyleSheet.absoluteFill, { borderCurve: 'continuous', borderRadius: radius, borderWidth: 2, borderColor: air.error }]} />;
 }
 
+/** What lies under white text. Each keeps a contrast of at least 4.5 (tests/ui-primitives.test.ts). */
+export const fill = { main: ['#315cf7', '#2141dc'], solid: '#2141dc', danger: '#ba2438' } as const;
+export const MainFill = () => <LinearGradient colors={fill.main} style={StyleSheet.absoluteFill} />;
+
+/** The room under buttons that stay at the bottom of the screen. */
+export const bottomRoom = ({ bottom }: { bottom: number }) => Platform.OS === 'android' ? bottom + 12 : Math.max(bottom, 12);
+
 type ActionProps = {
   label: string;
   testID: string;
@@ -175,6 +182,12 @@ type ActionProps = {
   busy?: boolean;
   disabled?: boolean;
   secondary?: boolean;
+  /** `solid`: in a question. `softDanger`: leads to one. `quiet`: another way out. */
+  kind?: 'main' | 'solid' | 'danger' | 'softDanger' | 'quiet' | 'plain';
+  /** One line that gets smaller, for buttons side by side. */
+  fit?: boolean;
+  /** Less room beside the text. */
+  tight?: boolean;
 };
 
 // A loading or optional action should reserve the real text layout, not
@@ -186,9 +199,10 @@ export function ActionFootprint({ label }: { label: string }) {
   </View>;
 }
 
-export function Action({ label, testID, onPress, busy, disabled, secondary }: ActionProps) {
+export function Action({ label, testID, onPress, busy, disabled, secondary, kind = secondary ? 'plain' : 'main', fit, tight = fit }: ActionProps) {
   const air = useAir();
-  const color = secondary ? air.blue : '#fff';
+  const color = kind === 'plain' || kind === 'quiet' ? air.blue : kind === 'softDanger' ? air.error : '#fff';
+  const backgroundColor = kind === 'solid' || kind === 'danger' ? fill[kind] : kind === 'softDanger' ? air.errorWash : kind === 'quiet' ? air.wash : undefined;
   return (
     <Touch
       accessibilityRole="button"
@@ -197,11 +211,11 @@ export function Action({ label, testID, onPress, busy, disabled, secondary }: Ac
       testID={testID}
       disabled={disabled || busy}
       onPress={onPress}
-      style={[styles.button, disabled && !busy && styles.disabled]}
+      style={[styles.button, { backgroundColor }, tight && { paddingHorizontal: space[8] }, disabled && !busy && styles.disabled]}
     >
-      {!secondary && <LinearGradient colors={['#315cf7', '#2141dc']} style={StyleSheet.absoluteFill} />}
+      {kind === 'main' && <MainFill />}
       {busy && <ActivityIndicator color={color} />}
-      <Text style={[styles.action, { color }]}>{label}</Text>
+      <Text numberOfLines={fit ? 1 : undefined} adjustsFontSizeToFit={fit} style={[styles.action, { color }]}>{label}</Text>
     </Touch>
   );
 }

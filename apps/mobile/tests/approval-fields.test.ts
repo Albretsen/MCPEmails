@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { validateDraft } from '../src/approval/fixture.ts';
 import { languages, translate } from '../src/i18n/index.ts';
-import { finished, keepLines, linesOf, addresses, addressInput, editLine, examples, labelColumn, leaveLine, lineOf, normalizeRecipients, rawOf, recipientError, removeFrom, suggestions, validEmail } from '../src/approval/addressUtils.ts';
+import { finished, keepLines, linesOf, addresses, addressInput, editLine, examples, labelColumn, leaveLine, limitProblem, lineOf, normalizeRecipients, rawOf, recipientError, removeFrom, suggestions, validEmail } from '../src/approval/addressUtils.ts';
 import { formatSchedule, scheduleError, tomorrowAtNine } from '../src/approval/scheduleUtils.ts';
 
 test('pasted lists support separators, display names, plus addresses and quoted names', () => {
@@ -170,4 +170,22 @@ test('an address that was half typed when the app was left is text again', () =>
   assert.deepEqual(linesOf(finished(draft)).cc.before, ['b@example.com', 'zed']);
   draft.cc = 'c@example.com';
   assert.deepEqual(linesOf(draft).cc, lineOf('c@example.com'));
+});
+
+test('the limits of an edited email name the field, and an address that was there may stay', () => {
+  const draft = { title: 'Hello', summary: 'Text', recipient: 'maya@example.com', cc: '', bcc: '' };
+  assert.equal(limitProblem(draft), null);
+  assert.equal(limitProblem({ ...draft, title: 'x'.repeat(1000), summary: 'x'.repeat(20000) }), null);
+  assert.equal(limitProblem({ ...draft, title: 'x'.repeat(1001), summary: 'x'.repeat(20001) })?.field, 'title');
+  assert.equal(limitProblem({ ...draft, summary: 'x'.repeat(20001) })?.field, 'summary');
+  const many = (count: number) => Array.from({ length: count }, (_, i) => `a${i}@example.com`).join(', ');
+  assert.equal(limitProblem({ ...draft, cc: many(49) }), null);
+  assert.equal(limitProblem({ ...draft, cc: many(50) })?.field, 'recipient');
+  assert.equal(limitProblem({ ...draft, recipient: '', cc: many(50), bcc: 'sam@example.com' })?.field, 'cc');
+  const outside = { ...draft, cc: 'sam@example.com, theo@elsewhere.com', bcc: 'lina@elsewhere.com' };
+  assert.equal(limitProblem(outside), null);
+  assert.deepEqual(limitProblem(outside, 'example.com'),
+    { field: 'cc', address: 'theo@elsewhere.com', reason: 'Use only @example.com addresses in this workspace.' });
+  assert.equal(limitProblem(outside, 'example.com', ['theo@elsewhere.com'])?.address, 'lina@elsewhere.com');
+  assert.equal(limitProblem(outside, 'example.com', ['theo@elsewhere.com', 'lina@elsewhere.com']), null);
 });

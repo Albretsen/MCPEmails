@@ -4,12 +4,13 @@ import { AppState, Keyboard, Platform, ScrollView, StyleSheet, Text, View } from
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { DecisionPrompt } from '../approval/DecisionPrompt';
 import type { Draft, DraftProblem } from '../approval/fixture';
-import { DraftCard, DraftHeading, ReviewControls, reviewPage, useInlineControls } from '../approval/Review';
+import { DraftCard, DraftHeading, reviewPage } from '../approval/DraftCard';
+import { ReviewControls, useInlineControls } from '../approval/ReviewControls';
 import { sendCard } from '../approval/sendSummary';
 import { useUnsaved } from '../approval/unsaved';
 import { glance, usePlace } from '../navigation/place';
 import { useVerification } from '../approval/useVerification';
-import { feedback, useAttention } from '../attention/theme';
+import { feedback, success, useAttention } from '../attention/theme';
 import { moment } from '../i18n/dates.ts';
 import { t } from '../i18n/index.ts';
 import { Mark, Page, Row, Section, unlinked } from '../settings/Rows';
@@ -316,7 +317,10 @@ function Loaded({ editing, unread, cut, reload, note, explain, seen, back, waiti
     begin('send');
     void verify(verb, async () => {
       const work = store.send(draft, options);
-      void work.then(sent => { if (sent.status === 'held') waiting(); });
+      void work.then(sent => {
+        if (sent.status === 'sent') success();
+        if (sent.status === 'held') waiting();
+      });
       await settled.current(work);
       return true;
     }, verifyDecisions, true);

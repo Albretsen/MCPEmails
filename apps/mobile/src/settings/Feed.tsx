@@ -9,6 +9,7 @@ import { attentionSubject, emptyFeed, type inboxAccess } from './feedState';
 import { usePullRefresh } from './usePullRefresh';
 import { LoadProblem } from '../ui/LoadProblem';
 import { SymbolView } from '../ui/Symbol';
+import { Check } from '../ui/Selection';
 import { Waiting } from '../ui/Waiting';
 import { useEffect, useLayoutEffect, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
@@ -94,8 +95,7 @@ export function Feed({ data, settings, selecting, open, refresh, refreshing, sta
               const toggle = () => selection.toggle(item);
               return <Row key={item.id} icon={choosing
                 ? <View style={{ width: 28, alignItems: 'center' }}>
-                  <SymbolView name={checked ? { ios: 'checkmark.circle.fill', android: 'check_circle' }
-                    : { ios: 'circle', android: 'radio_button_unchecked' }} size={27} tintColor={checked ? air.blue : air.muted} />
+                  <Check checked={checked} />
                 </View> : <ItemIcon {...item} />} title={attentionSubject(item)}
                 onLongPress={selectable ? toggle : undefined} selected={choosing ? checked : undefined}
                 end={choosing ? false : undefined}

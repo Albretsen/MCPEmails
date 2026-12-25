@@ -5,7 +5,8 @@ import { ActivityIndicator, Platform, ScrollView, StyleSheet, Text, View } from 
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { SymbolView } from '../ui/Symbol';
 import { Touch } from '../ui/Touch';
-import { PreviewControls, useInlineControls, DraftCard, DraftHeading, reviewPage } from '../approval/Review';
+import { DraftCard, DraftHeading, reviewPage } from '../approval/DraftCard';
+import { PreviewControls, useInlineControls } from '../approval/ReviewControls';
 import { OriginalView } from '../approval/Original';
 import { SenderWarning } from '../approval/SenderWarning';
 import { useAttention } from '../attention/theme';

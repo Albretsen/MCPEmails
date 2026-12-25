@@ -8,6 +8,7 @@ import { alerts } from '../ui/alert';
 import type { Activity, AttentionAction } from './model';
 import { SymbolView } from '../ui/Symbol';
 import { useReducedMotion } from '../ui/Motion';
+import { topCard, topCardPlace, topCardSurface } from '../ui/topCard';
 import { titleAndReason, topPlace } from '../ui/topPlace.ts';
 import { useAttention } from './theme';
 
@@ -92,20 +93,20 @@ export function ResultToast({ title, message, dismiss, persistent = false, open,
   if (!shown) return null;
   const name = persistent ? { ios: 'exclamationmark.circle', android: 'error' } as const : { ios: 'checkmark.circle', android: 'check_circle' } as const;
   const actions = [{ name: 'dismiss', label: t('Dismiss notification') }];
-  const card = [s.card, { backgroundColor: air.paper, borderColor: air.line }];
+  const card = [topCardSurface(air), topCard.content];
   const content = <>
-    <View style={[s.dot, { backgroundColor: persistent ? air.errorWash : air.wash }]}>
+    <View style={[topCard.dot, { backgroundColor: persistent ? air.errorWash : air.wash }]}>
       <SymbolView name={name} size={22} tintColor={persistent ? air.error : air.green} />
     </View>
-    <View style={s.copy}>
-      <Text testID={id} style={[s.title, { color: air.ink }]}>{heading}</Text>
-      {!!title && <Text testID="decision-title" numberOfLines={1} style={[s.line, { color: air.body }]}>{title}</Text>}
-      {!!reason && <Text testID="decision-reason" style={[s.line, { color: air.body }]}>{reason}</Text>}
+    <View style={topCard.copy}>
+      <Text testID={id} style={[topCard.title, { color: air.ink }]}>{heading}</Text>
+      {!!title && <Text testID="decision-title" numberOfLines={1} style={[topCard.line, { color: air.body }]}>{title}</Text>}
+      {!!reason && <Text testID="decision-reason" style={[topCard.line, { color: air.body }]}>{reason}</Text>}
     </View>
   </>;
   return (
     <Animated.View entering={reduced ? undefined : enter} exiting={reduced ? undefined : exit} pointerEvents="box-none"
-      style={[s.outer, { top: inset.top + 8, paddingHorizontal: Math.max(inset.left, inset.right, 12) }]}>
+      style={topCardPlace(inset)}>
       <Animated.View {...swipe} style={moved}>
         {open ? <Pressable testID="decision-open" accessibilityRole="button" accessibilityLabel={spoken} accessibilityHint={t('Opens the email')}
           accessibilityLiveRegion="polite" accessibilityActions={actions} onAccessibilityAction={dismiss} onAccessibilityEscape={dismiss}
@@ -125,13 +126,6 @@ export function ResultToast({ title, message, dismiss, persistent = false, open,
 }
 
 const s = StyleSheet.create({
-  outer: { position: 'absolute', alignSelf: 'center', width: '100%', maxWidth: 540, zIndex: 10, elevation: 10 },
-  card: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12, paddingHorizontal: 14, minHeight: 62, borderRadius: 24,
-    borderCurve: 'continuous', borderWidth: StyleSheet.hairlineWidth, boxShadow: '0 8px 30px rgba(11, 36, 69, 0.22)' },
   pressed: { opacity: .85 },
-  dot: { width: 38, height: 38, borderRadius: 19, alignItems: 'center', justifyContent: 'center' },
-  copy: { flex: 1, gap: 1 },
-  title: { fontSize: 16, lineHeight: 21, fontWeight: '600', letterSpacing: -.2 },
-  line: { fontSize: 14, lineHeight: 19 },
   open: { fontSize: 16, fontWeight: '600', paddingVertical: 8, paddingLeft: 4 },
 });
