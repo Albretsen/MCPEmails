@@ -92,6 +92,9 @@ export function permitted(row: ActivityEntry, action: ActivityCommand['action'])
   return row.status === 'scheduled' || (row.status === 'failed' && action === 'cancel');
 }
 
+// A page left open keeps what it said about a renewal only while that is true.
+export const renewalHolds = (row: ActivityEntry, waiting: boolean, failed?: boolean) => failed ? !row.renewedAs : waiting;
+
 // Its own time has passed: it must not go out the moment it is approved.
 export const needsTime = (row: ActivityEntry) => !!row.sendAt && !!scheduleIssue(row.sendAt);
 

@@ -5,12 +5,13 @@ import type { EditAttachment } from './attachmentProtocol';
 import { ErrorText } from '../ui/Air';
 import { Touch, space } from '../ui/Touch';
 import { SymbolView } from '../ui/Symbol';
-import { type ReactNode, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { type ReactNode, type Ref, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import {
-  AccessibilityInfo, Keyboard, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, View,
+  AccessibilityInfo, Keyboard, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, View, type ScrollViewInstance,
 } from 'react-native';
 import { showAlert } from '../ui/alert';
 import { Modal } from '../ui/Modal';
+import { useReducedMotion } from '../ui/Motion';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { feedback, panel, useAttention } from '../attention/theme';
 import { senders, validateDraft, type Draft } from './fixture';
@@ -22,12 +23,12 @@ import type { LocalFiles } from './localFiles';
 import type { Problem } from '../settings/approval';
 import type { HeldEdit } from '../settings/contract';
 
-type SheetProps = { title: string; children: ReactNode; close: () => void; save?: () => void; status?: string };
+type SheetProps = { title: string; children: ReactNode; close: () => void; save?: () => void; status?: string; scroll?: Ref<ScrollViewInstance> };
 
 // At the largest text sizes a word gets smaller rather than broken in two.
 const fit = { numberOfLines: 1, adjustsFontSizeToFit: true, minimumFontScale: .4 };
 
-function Sheet({ title, children, close, save, status }: SheetProps) {
+function Sheet({ title, children, close, save, status, scroll }: SheetProps) {
   const air = useAttention();
   return (
     <Modal visible animationType="slide" presentationStyle="pageSheet" onRequestClose={close}>
@@ -47,7 +48,7 @@ function Sheet({ title, children, close, save, status }: SheetProps) {
                 <Text {...fit} style={[s.control, { color: air.blue, fontWeight: '600' }, !!status && { opacity: .45 }]}>{save ? t('Save') : t('Done')}</Text>
               </Touch>
             </View>
-            <ScrollView pointerEvents={status === t('Saving…') ? 'none' : 'auto'} contentContainerStyle={s.scroll} automaticallyAdjustKeyboardInsets
+            <ScrollView ref={scroll} pointerEvents={status === t('Saving…') ? 'none' : 'auto'} contentContainerStyle={s.scroll} automaticallyAdjustKeyboardInsets
               keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag">
               {children}
             </ScrollView>
@@ -92,6 +93,8 @@ type EditorProps = {
 
 export function EditDraft({ draft, local, simulation, cancel, save, live }: EditorProps) {
   const air = useAttention();
+  const reduced = useReducedMotion();
+  const scroll = useRef<ScrollViewInstance>(null);
   const [focused, setFocused] = useState<'title' | 'summary'>();
   // The parts it opened with. A newer version of the request can have others.
   const [held] = useState(live?.held);
@@ -153,7 +156,7 @@ export function EditDraft({ draft, local, simulation, cancel, save, live }: Edit
     AccessibilityInfo.announceForAccessibility(live?.saved ?? t('Draft updated. Review your changes before approving.'));
   }
   return (
-    <Sheet status={live?.saving || encoding ? t('Saving…') : live?.stale ? t('Reconnecting…') : undefined} title={t('Edit draft')} close={dismiss} save={commit}>
+    <Sheet status={live?.saving || encoding ? t('Saving…') : live?.stale ? t('Reconnecting…') : undefined} title={t('Edit draft')} close={dismiss} save={commit} scroll={scroll}>
       {live ? <Text style={[s.label, { color: air.body }]}>{t('From')} {draft.mailbox}</Text> :
       <Options title={t('From')} choices={senders} selected={[next.mailbox]} prefix="sender"
         choose={mailbox => setNext({ ...next, mailbox })} />}
@@ -190,7 +193,9 @@ export function EditDraft({ draft, local, simulation, cancel, save, live }: Edit
         <Kept label={t('Attachments')} text={held.files.join('\n')} />
       </View> : (!live || local.remote) && <Files local={local} names={next.attachments} show={setFile}
         setNames={attachments => setNext(current => ({ ...current, attachments }))} />}
-      {!fixed('schedule') && <Schedule value={next.scheduled} onChange={scheduled => setNext(current => ({ ...current, scheduled }))} />}
+      {/* Last in the sheet, so its end is where the date and time are. */}
+      {!fixed('schedule') && <Schedule value={next.scheduled} reveal={() => scroll.current?.scrollToEnd({ animated: !reduced })}
+        onChange={scheduled => setNext(current => ({ ...current, scheduled }))} />}
       {file && <Attachment local={local} name={file} close={() => setFile(undefined)} />}
     </Sheet>
   );

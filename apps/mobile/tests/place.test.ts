@@ -92,6 +92,13 @@ test('what was on screen is for the same person, and only without an unlock', ()
   assert.equal(glance.take('production:someone', true), undefined);
   glance.keep({ owner: 'production:casey', id: 'other', guide });
   assert.equal(glance.take('production:casey', true)?.data, undefined);
+  // The default workspace, named once it was shown, is still the same one.
+  glance.drop();
+  glance.keep({ owner: 'production:casey', guide });
+  glance.data('production:casey', data);
+  glance.keep({ owner: 'production:casey', id: 'w', guide });
+  assert.deepEqual([glance.take('production:casey', true)?.id, glance.take('production:casey', true)?.data], ['w', data]);
+  glance.keep({ owner: 'production:casey', id: 'other', guide });
   // The open draft, for the same person in the same workspace.
   glance.page('draft/a', 'text');
   glance.page('draft/b');

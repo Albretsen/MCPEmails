@@ -297,12 +297,12 @@ type Home = { auth: Auth; ready: boolean; consent?: ConsentLink; switchAccount?:
 
 // One visit to one workspace. Choosing another mounts a new one, which drops
 // every list, selection, count and unfinished read of the old one.
-function WorkspaceHome({ auth: account, switchAccount, onReady, consent, ready, workspace, returning, lost, joined, ...home }: Home & {
-  workspace?: string; returning: boolean; lost: () => void; joined: boolean; guide: Guide;
+function WorkspaceHome({ auth: account, switchAccount, onReady, consent, ready, workspace, returning, lost, shown, joined, ...home }: Home & {
+  workspace?: string; returning: boolean; lost: () => void; shown: (id: string) => void; joined: boolean; guide: Guide;
   chooseWorkspace: (id: string) => void; taps: ReturnType<typeof heldTaps>;
 }) {
   const air = useAttention();
-  const [visit] = useState(() => workspaceVisit(account.request, workspace, lost));
+  const [visit] = useState(() => workspaceVisit(account.request, workspace, lost, shown));
   useEffect(() => { visit.open(); return visit.close; }, [visit]);
   const auth = { ...account, request: visit.request };
   const [assistant] = useState(() => (auth.environment === 'staging' || auth.environment === 'production') && !auth.automatic && auth.userId
@@ -349,6 +349,11 @@ function SignedIn(props: Home) {
     go();
     showAlert(t('Workspace unavailable'), t('You can no longer open the workspace you selected. You’re back in your default workspace.'));
   }, [go]);
+  // Not chosen, only shown: the same visit goes on, and the next one starts there.
+  const shown = useCallback((id: string) => {
+    void workspaces.settle(auth.environment, auth.userId, id);
+    setPlace(({ visit }) => ({ id, visit }));
+  }, [auth.environment, auth.userId]);
   const [guide, setGuide] = useState(before?.guide);
   useEffect(() => { if (guide) glance.keep({ owner, id: place.id, guide }); }, [owner, place, guide]);
   useEffect(() => {
@@ -381,7 +386,7 @@ function SignedIn(props: Home) {
     return <AttentionNavigation auth={auth} guide={guide} />;
   }
   const returning = place.visit > 0;
-  return <WorkspaceHome {...props} key={place.visit} workspace={place.id} returning={returning} lost={lost} taps={taps}
+  return <WorkspaceHome {...props} key={place.visit} workspace={place.id} returning={returning} lost={lost} shown={shown} taps={taps}
     chooseWorkspace={go} joined={newAccount && !returning} guide={returning ? { ...guide, firstVisit: false } : guide} />;
 }
 

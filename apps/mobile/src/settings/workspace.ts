@@ -1,6 +1,6 @@
 import { WorkspaceUnavailable } from '../auth/accountTransport.ts';
 import type { Access } from '../auth/Account';
-import { isId, isRecord, type AppData } from './contract.ts';
+import { isAppData, isId, isRecord, type AppData } from './contract.ts';
 
 type Request = Access['request'];
 export type WorkspaceOption = { id: string; name?: string };
@@ -28,10 +28,12 @@ export const sessionRequest = (request: Request) => sessions.get(request) ?? req
  * Every request of one visit to one workspace. The id is fixed when the visit
  * starts, so a write can't land in the workspace opened after it, and an answer
  * that arrives after leaving is dropped. Without an id the server's default
- * workspace answers, as before workspaces could be switched.
+ * workspace answers. The first one shown is then `shown` and named from there
+ * on: the default can change, and an open app must not move with it.
  */
-export function workspaceVisit(request: Request, id: string | undefined, lost: () => void) {
+export function workspaceVisit(request: Request, chosen: string | undefined, lost: () => void, shown?: (id: string) => void) {
   let live = true;
+  let id = chosen;
   function leave() {
     if (!live) return;
     live = false;
@@ -55,6 +57,11 @@ export function workspaceVisit(request: Request, id: string | undefined, lost: (
       if (named === id) leave();
       throw new WorkspaceUnavailable(named);
     }
+    if (!named && path === '/settings' && isAppData(result)) {
+      // Another read that named nothing settled it first. The next one names it.
+      if (id && result.workspaceId !== id) throw new Error('Workspace changed');
+      if (!id) { id = result.workspaceId; shown?.(id); }
+    }
     return result;
   };
   sessions.set(bound, sessionRequest(request));
@@ -74,6 +81,12 @@ export function workspaceChoice(storage: Storage) {
   let pending: Promise<unknown> = Promise.resolve();
   const key = async (environment: string, userId: string) =>
     'mcpemails.workspace.v1.' + await storage.digest(JSON.stringify([environment, userId]));
+  function write(environment: string, userId: string | null, change: (name: string) => Promise<void>) {
+    if (!userId) return Promise.resolve();
+    const done = pending.then(async () => change(await key(environment, userId))).catch(() => {});
+    pending = done;
+    return done;
+  }
   return {
     async load(environment: string, userId: string | null) {
       if (!userId) return;
@@ -81,15 +94,11 @@ export function workspaceChoice(storage: Storage) {
       const value = await key(environment, userId).then(storage.get).catch(() => null);
       return isId(value) ? value : undefined;
     },
-    save(environment: string, userId: string | null, id?: string) {
-      if (!userId) return Promise.resolve();
-      const write = pending.then(async () => {
-        const name = await key(environment, userId);
-        await (id ? storage.set(name, id) : storage.remove(name));
-      }).catch(() => {});
-      pending = write;
-      return write;
-    },
+    save: (environment: string, userId: string | null, id?: string) =>
+      write(environment, userId, name => id ? storage.set(name, id) : storage.remove(name)),
+    /** The default that was shown. Never over a choice, which may just have been read too late. */
+    settle: (environment: string, userId: string | null, id: string) =>
+      write(environment, userId, async name => { if (!isId(await storage.get(name))) await storage.set(name, id); }),
   };
 }
 

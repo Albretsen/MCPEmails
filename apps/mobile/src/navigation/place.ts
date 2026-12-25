@@ -49,8 +49,9 @@ export function pagesOf(state: Saved | undefined): PartialState<NavigationState>
 type Glance = { owner: string; id?: string; guide: Guide; data?: AppData; page?: { key: string; value: unknown } };
 let last: Glance | undefined;
 export const glance = {
+  // The default workspace gets its id once it is shown. It is still the same one.
   keep(value: Omit<Glance, 'data' | 'page'>) {
-    const same = last?.owner === value.owner && last.id === value.id ? last : undefined;
+    const same = last?.owner === value.owner && (last.id ?? value.id) === value.id ? last : undefined;
     last = { ...value, data: same?.data, page: same?.page };
   },
   /** What the open page last read. Nothing when it has closed. */
