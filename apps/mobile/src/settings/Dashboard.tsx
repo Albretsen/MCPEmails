@@ -349,7 +349,7 @@ export function Dashboard({ auth, joined, guide, switchAccount, onReady, consent
   }) => {
     const entry = activityEntry(data, route.params);
     const renewed = entry?.renewedAs && data.attention.find(item => item.kind === 'approval' && item.id === entry.renewedAs);
-    return <ActivityDetail data={data} entry={entry}
+    return <ActivityDetail data={data} entry={entry} verifyDecisions={auth.verifyDecisions}
     review={renewed ? () => {
       const { id, revision, createdAt, mailboxId } = renewed;
       if (navigation.isFocused() && navigationRef.isReady()) navigationRef.navigate('Request', { id, revision, createdAt, mailboxId });
