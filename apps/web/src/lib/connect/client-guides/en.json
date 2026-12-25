@@ -294,6 +294,10 @@
           {
             "q": "Can Claude use iCloud and my other inboxes together?",
             "a": "Yes. One MCPEmails connector holds iCloud next to Gmail, Outlook, Yahoo or a work IMAP mailbox. The free plan connects one inbox; Personal connects three and Pro up to ten."
+          },
+          {
+            "q": "Can Claude read my iCloud calendar?",
+            "a": "Yes. It is a separate connection from mail: open Calendars in the MCPEmails dashboard, choose Apple iCloud and enter your Apple Account email and an app-specific password. You choose which calendars to share, and a calendar can be shared as availability only, so Claude sees when you are busy while event titles stay private."
           }
         ]
       },

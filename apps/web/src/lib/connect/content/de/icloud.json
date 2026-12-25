@@ -75,8 +75,16 @@
       "a": "Ja, über einen Custom Connector. Verbinden Sie das Postfach per IMAP mit einem App-spezifischen Passwort mit MCPEmails, fügen Sie MCPEmails in Claude als Custom Connector hinzu, und Claude kann diese E-Mails lesen, durchsuchen, entwerfen, senden, planen und sortieren. Dieselbe Verbindung funktioniert in ChatGPT und Cursor."
     },
     {
+      "q": "Gibt es einen offiziellen iCloud-Connector in Claude?",
+      "a": "Nein. Die eingebauten E-Mail-Connectors von Claude decken Gmail und Microsoft 365 ab, nicht iCloud. iCloud Mail verbinden Sie stattdessen über einen Custom Connector: Verbinden Sie das Postfach mit einem App-spezifischen Passwort von Apple mit MCPEmails und fügen Sie dann https://mcpemails.com/api/mcp in Claude als Custom Connector hinzu."
+    },
+    {
       "q": "Kann man Apple Mail mit Claude verbinden?",
       "a": "Nicht die App selbst, und das ist auch nicht nötig. Apple Mail zeigt Postfächer an, die bei einem Anbieter liegen. Ist Ihres eine iCloud-Adresse, verbinden Sie es hier mit einem App-spezifischen Passwort, und Claude oder ChatGPT sieht dieselben Ordner und Nachrichten, mit Ausnahme von Ordnern, die nur unter „Auf meinem Mac“ liegen. Zeigt Apple Mail ein Gmail-, Outlook-, GMX- oder Firmenkonto, verbinden Sie stattdessen diesen Anbieter. MCPEmails läuft gehostet, Ihr Mac muss also nicht eingeschaltet sein."
+    },
+    {
+      "q": "Kann Claude meinen iCloud-Kalender lesen?",
+      "a": "Ja. Der Kalender ist eine eigene Verbindung, getrennt von den E-Mails: Öffnen Sie im MCPEmails-Dashboard den Bereich Kalender, wählen Sie Apple iCloud und geben Sie die E-Mail-Adresse Ihres Apple Accounts und ein App-spezifisches Passwort ein. Sie legen fest, welche Kalender freigegeben werden. Ein Kalender lässt sich auch nur als Verfügbarkeit freigeben: Claude sieht dann, wann Sie beschäftigt sind, während die Titel der Termine privat bleiben."
     },
     {
       "q": "Wie lauten die IMAP- und SMTP-Einstellungen für iCloud Mail?",

@@ -1,9 +1,9 @@
 const translation = {
-  title: 'Koble Claude til Apple Mail: iCloud, Gmail, Outlook, Yahoo',
+  title: 'Koble Claude til Apple Mail: iCloud Mail, Gmail, Outlook',
   description:
-    'Koble Claude til kontoene i Apple Mail (iCloud, Gmail, Outlook.com, Yahoo, IMAP) og les, søk, skriv utkast og send e-post fra hvilken som helst enhet.',
+    'Claude har ingen innebygd connector for Apple Mail. Koble til kontoene Apple Mail viser (iCloud Mail, Gmail, Outlook, Yahoo), og bruk dem fra alle enheter.',
   coverAlt: 'iCloud-, Gmail-, Outlook- og Yahoo-kontoene fra Apple Mail koblet til Claude over MCP',
-  content: `For å koble Claude til Apple Mail kobler du til e-postkontoene Apple Mail viser, ikke selve Mail-appen. Apple Mail er en klient: den synkroniserer en iCloud-, Gmail-, Outlook.com-, Yahoo- eller annen IMAP-konto fra leverandørens servere. MCPEmails kobler Claude til de samme kontoene på serversiden, så Claude ser den samme innboksen, de samme mappene, utkastene og den sendte e-posten som Apple Mail gjør, og det fungerer fra claude.ai, Claude Desktop og Claude-appen på iPhonen din. Macen din trenger ikke være på.
+  content: `Claude har ingen innebygd connector for Apple Mail eller iCloud Mail: de innebygde e-postconnectorene dekker Gmail og Microsoft 365. For å koble Claude til Apple Mail kobler du til e-postkontoene Apple Mail viser, ikke selve Mail-appen. Apple Mail er en klient: den synkroniserer en iCloud-, Gmail-, Outlook.com-, Yahoo- eller annen IMAP-konto fra leverandørens servere. MCPEmails kobler Claude til de samme kontoene på serversiden, så Claude ser den samme innboksen, de samme mappene, utkastene og den sendte e-posten som Apple Mail gjør, og det fungerer fra claude.ai, Claude Desktop og Claude-appen på iPhonen din. Macen din trenger ikke være på.
 
 ## Kan Claude kobles til Apple Mail?
 
@@ -53,7 +53,7 @@ Apple godtar ikke passordet til Apple-kontoen din fra andre apper. Du trenger et
 3. Velg **Generer et appspesifikt passord**, gi det navnet \`MCPEmails\` og kopier passordet Apple viser.
 4. I MCPEmails velger du **iCloud**, skriver inn iCloud-adressen din og limer inn passordet.
 
-Apple-kontoen din må ha tofaktorautentisering for at dette skal fungere. Verdt å vite: endrer du passordet til Apple-kontoen, tilbakekalles alle appspesifikke passord, så etter et passordbytte lager du et nytt og kobler til på nytt. [Guiden for iCloud, Fastmail og IMAP](/blog/connect-icloud-fastmail-imap-to-claude) går mer i detalj.
+Apple-kontoen din må ha tofaktorautentisering for at dette skal fungere. Verdt å vite: endrer du passordet til Apple-kontoen, tilbakekalles alle appspesifikke passord, så etter et passordbytte lager du et nytt og kobler til på nytt. [Siden for å koble iCloud Mail til Claude og ChatGPT](/connect/icloud) viser stegene, og [guiden for iCloud, Fastmail og IMAP](/blog/connect-icloud-fastmail-imap-to-claude) går mer i detalj.
 
 ### Gmail
 
@@ -101,6 +101,10 @@ Claude jobber med serverkopien av hver konto, som er kopien Apple Mail synkronis
 
 E-post hentes live fra leverandøren din for hver forespørsel og lagres ikke av MCPEmails. Det ene unntaket er en melding du planlegger å sende senere, som holdes til den er sendt.
 
+## Apple Kalender og iCloud-kalender
+
+E-post og kalender er to separate tilkoblinger. iCloud-kalenderen kobles også til med et appspesifikt passord fra Apple: åpne **Kalendere** i MCPEmails-dashbordet, velg **Apple iCloud**, og skriv inn e-postadressen til Apple-kontoen din og passordet. Du velger hvilke kalendere som skal deles, og en kalender kan deles som kun ledig og opptatt, slik at Claude ser når du er opptatt, mens titlene på avtalene forblir private. I likhet med Mail kan Kalender-appen vise kalendere fra flere kontoer, så sjekk hvilke som ligger under iCloud før du kobler til. [Siden for iCloud-kalender](/connect/icloud/calendar) har stegene.
+
 ## Prompts du kan prøve
 
 Start med noe som bare leser:
@@ -115,7 +119,7 @@ For flere rutiner, se [måter å la Claude håndtere innboksen din på](/blog/be
 
 ## Koble ChatGPT til de samme kontoene
 
-Connector-URL-en er en standard MCP-server, så ChatGPT kan nå de samme Apple Mail-kontoene. Du legger den til på chatgpt.com som en egendefinert MCP-server; OpenAIs hjelpesenter sier at det steget bare kan gjøres på nettet. Hvilke abonnementer og roller i arbeidsområdet som kan legge til en, endres ofte, så [oppsettsiden for ChatGPT](/docs/chatgpt) har de gjeldende stegene, og [e-postguiden for ChatGPT](/blog/connect-chatgpt-to-email) dekker de vanligste feilene.
+ChatGPT har en innebygd iCloud Mail-plugin fra OpenAI på alle abonnementer. Den kobler til én iCloud-postkasse. Vil du bruke den samme innboksen i Claude også, eller ha Gmail, Outlook eller andre kontoer ved siden av, installerer du **Any Mailbox**, MCPEmails-pluginen i pluginkatalogen i ChatGPT. Den fungerer på alle ChatGPT-abonnementer; på Business eller Enterprise kan det hende en administrator må tillate den først. [Siden for iCloud Mail i Claude og ChatGPT](/connect/icloud) har stegene, [oppsettsiden for ChatGPT](/docs/chatgpt) dekker de andre kontoene, og [e-postguiden for ChatGPT](/blog/connect-chatgpt-to-email) dekker de vanligste feilene.
 
 ## Behold kontrollen selv
 

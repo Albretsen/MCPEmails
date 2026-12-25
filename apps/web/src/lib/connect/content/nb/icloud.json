@@ -11,18 +11,18 @@
     "status": "active"
   },
   "meta": {
-    "title": "MCP-server for iCloud og Apple Mail til Claude og ChatGPT",
-    "description": "Bruk iCloud-innboksen du leser i Apple Mail fra Claude eller ChatGPT. Koble til på to minutter med et appspesifikt passord. Ingen Mac trengs. Én innboks gratis."
+    "title": "Koble iCloud Mail til Claude og ChatGPT: iCloud MCP",
+    "description": "Claude har ingen innebygd connector for iCloud Mail. Koble iCloud-innboksen fra Apple Mail til Claude eller ChatGPT på to minutter. Én innboks gratis."
   },
   "hero": {
-    "eyebrow": "iCloud Mail + AI",
-    "titleLine1": "MCP-serveren for iCloud",
-    "titleLine2": "for Claude, Cursor og ChatGPT",
-    "lead": "Gi Claude, ChatGPT eller en hvilken som helst MCP-klient iCloud-innboksen du leser i Apple Mail, også adresser på et eget iCloud+-domene, ved siden av Gmail, Outlook eller jobbinnbokser i én connector. Les, søk, skriv utkast, send, planlegg og organiser e-post med et appspesifikt passord fra Apple. Tjenesten er driftet for deg, så Mac-en kan være av.",
+    "eyebrow": "MCP-serveren for iCloud",
+    "titleLine1": "Koble iCloud Mail",
+    "titleLine2": "til Claude og ChatGPT",
+    "lead": "MCPEmails er en driftet MCP-server for iCloud. Den gir Claude, ChatGPT, Cursor eller en hvilken som helst MCP-klient iCloud-innboksen du leser i Apple Mail, også adresser på et eget iCloud+-domene, ved siden av Gmail, Outlook eller jobbinnbokser i én connector. Les, søk, skriv utkast, send, planlegg og organiser e-post med et appspesifikt passord fra Apple. Mac-en kan være av.",
     "meta0": "1 innboks gratis, for alltid",
     "meta1": "Appspesifikt passord, ingen OAuth",
     "meta2": "E-post hentes direkte, lagres aldri",
-    "answer": "MCPEmails kobler iCloud-innboksen din til over IMAP med et appspesifikt passord fra Apple og gjør den tilgjengelig for Claude, ChatGPT, Cursor eller en hvilken som helst MCP-klient gjennom én connector som også kan romme de andre innboksene dine. E-post til et eget iCloud+-domene kommer i samme innboks. Oppsettet tar rundt to minutter, og én innboks er gratis."
+    "answer": "Claude har ingen innebygd connector for iCloud Mail: de innebygde e-postconnectorene dekker Gmail og Microsoft 365. For å koble til iCloud Mail legger du innboksen til i MCPEmails med et appspesifikt passord fra Apple, og legger deretter til MCPEmails i Claude som egendefinert connector eller kobler til Any Mailbox i ChatGPT. Oppsettet tar rundt to minutter. Claude eller ChatGPT kan da lese, søke i, skrive utkast til, sende, planlegge og organisere iCloud-e-posten din, også e-post sendt til et eget iCloud+-domene. Én innboks er gratis."
   },
   "method": {
     "title": "Slik kobles iCloud til: et appspesifikt passord",
@@ -75,8 +75,16 @@
       "a": "Ja, gjennom en egendefinert connector. Koble innboksen til MCPEmails over IMAP med et appspesifikt passord fra Apple, legg til MCPEmails i Claude som egendefinert connector, så kan Claude lese, søke i, skrive utkast til, sende, planlegge og organisere e-posten. Den samme tilkoblingen fungerer i ChatGPT og Cursor."
     },
     {
+      "q": "Finnes det en offisiell iCloud-connector i Claude?",
+      "a": "Nei. Claudes innebygde connectorer for e-post dekker Gmail og Microsoft 365, ikke iCloud. iCloud Mail kobler du i stedet til med en egendefinert connector: Koble innboksen til MCPEmails med et appspesifikt passord fra Apple, og legg deretter til https://mcpemails.com/api/mcp i Claude som egendefinert connector."
+    },
+    {
       "q": "Kan Claude kobles til Apple Mail?",
       "a": "Ikke til selve appen, og det trengs ikke. Apple Mail viser innbokser som ligger hos en leverandør. Er din en iCloud-adresse, kobler du den til her med et appspesifikt passord, og Claude eller ChatGPT ser de samme mappene og meldingene, bortsett fra mapper som bare ligger På min Mac. Viser Apple Mail en Gmail-, Outlook-, Yahoo- eller jobbkonto, kobler du til den leverandøren i stedet. MCPEmails driftes for deg, så Macen trenger ikke være på."
+    },
+    {
+      "q": "Kan Claude lese iCloud-kalenderen min?",
+      "a": "Ja. Kalender er en egen tilkobling, atskilt fra e-post: Åpne Kalendere i MCPEmails-dashbordet, velg Apple iCloud og skriv inn e-postadressen til Apple-kontoen din og et appspesifikt passord. Du velger hvilke kalendere som skal deles, og en kalender kan deles som kun ledig og opptatt, slik at Claude ser når du er opptatt, mens titlene på avtalene forblir private."
     },
     {
       "q": "Hva er IMAP- og SMTP-innstillingene for iCloud Mail?",

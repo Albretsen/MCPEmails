@@ -248,6 +248,10 @@
           {
             "q": "Kann Claude iCloud und meine anderen Postfächer zusammen nutzen?",
             "a": "Ja. Ein MCPEmails-Connector enthält iCloud neben Gmail, Outlook, Yahoo oder einem IMAP-Postfach der Arbeit. Der Free-Tarif verbindet ein Postfach, Personal drei und Pro bis zu zehn."
+          },
+          {
+            "q": "Kann Claude meinen iCloud-Kalender lesen?",
+            "a": "Ja. Das ist eine eigene Verbindung, getrennt von den E-Mails: Öffnen Sie im MCPEmails-Dashboard den Bereich Kalender, wählen Sie Apple iCloud und geben Sie die E-Mail-Adresse Ihres Apple Accounts und ein App-spezifisches Passwort ein. Sie legen fest, welche Kalender freigegeben werden. Ein Kalender lässt sich auch nur als Verfügbarkeit freigeben: Claude sieht dann, wann Sie beschäftigt sind, während die Titel der Termine privat bleiben."
           }
         ]
       },

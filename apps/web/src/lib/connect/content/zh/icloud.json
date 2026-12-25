@@ -75,8 +75,16 @@
       "a": "不能单独使用。使用 Apple App 专用密码，通过 IMAP 将 MCPEmails 这样的 MCP 服务器连接到邮箱后，Claude 就能读取、搜索、发送、回复、定时和整理邮件，而且同一个连接也可在 Cursor 和 ChatGPT 中使用。"
     },
     {
+      "q": "Claude 有官方的 iCloud 连接器吗？",
+      "a": "没有。Claude 内置的邮件连接器支持 Gmail 和 Microsoft 365，不支持 iCloud。iCloud 邮件需要通过自定义连接器来连接：先用 Apple App 专用密码把邮箱连接到 MCPEmails，再在 Claude 中将 https://mcpemails.com/api/mcp 添加为自定义连接器。"
+    },
+    {
       "q": "Claude 能连接 Apple Mail 吗？",
       "a": "不能连接这个应用本身，也不需要。Apple Mail 显示的是存放在邮件服务商那里的邮箱。如果你的是 iCloud 地址，在这里用 App 专用密码连接，Claude 或 ChatGPT 就能看到相同的文件夹和邮件，仅存放在“我的 Mac 上”的文件夹除外。如果 Apple Mail 里显示的是 Gmail、Outlook、Yahoo 或工作邮箱，请改为连接对应的服务商。MCPEmails 是托管服务，Mac 无需开机。"
+    },
+    {
+      "q": "Claude 能读取我的 iCloud 日历吗？",
+      "a": "可以。日历和邮件是两个独立的连接：在 MCPEmails 控制台打开 Calendars，选择 Apple iCloud，然后输入你的 Apple 账户邮箱和一个 App 专用密码。共享哪些日历由你决定，日历也可以只共享忙闲状态，这样 Claude 能看到你什么时候有安排，而日程标题保持私密。"
     },
     {
       "q": "iCloud 邮件的 IMAP 和 SMTP 设置是什么？",
