@@ -113,7 +113,9 @@ test('the lines the server is known to send are in the language of the app, and 
   // The server's side of the same lines.
   const server = readFileSync('../web/src/lib/mobile/activity.ts', 'utf8');
   const app = readFileSync('src/activity/timeline.ts', 'utf8');
-  for (const line of ['Delivery could not be confirmed. Check Sent before trying again.', 'The message could not be sent.', 'Check the mailbox connection.'])
+  for (const line of ['Delivery could not be confirmed. Check Sent before trying again.', 'The message could not be sent.', 'Check the mailbox connection.',
+    'A recipient was refused. No email was sent.', 'The sending limit was reached. No email was sent.', 'The email was too large. No email was sent.',
+    'The email provider could not be reached. No email was sent.'])
     assert.ok(server.includes("'" + line + "'") && app.includes("case '" + line + "'"), line);
 });
 

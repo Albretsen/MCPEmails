@@ -82,11 +82,22 @@ export class SmtpAuthError extends Error {
  */
 export class SmtpNotSentError extends Error {
   readonly retryable: boolean;
-  constructor(message: string, retryable: boolean) {
+  /** What the server refused, when it answered a step that names something. */
+  readonly refused?: RefusedStep;
+  constructor(message: string, retryable: boolean, refused?: RefusedStep) {
     super(message);
     this.name = "SmtpNotSentError";
     this.retryable = retryable;
+    this.refused = refused;
   }
+}
+
+/** The step a provider refused, and its reply. `address` is the one we named, never one the server wrote. */
+export interface RefusedStep {
+  step: "sender" | "recipient" | "message";
+  address?: string;
+  code: number;
+  text: string;
 }
 
 /**
@@ -565,10 +576,7 @@ async function submitOnce(
       // 250 = accepted, 251 = forwarded.
       const r = await session.commandRaw(`RCPT TO:<${rcpt}>`);
       if (r.code !== 250 && r.code !== 251) {
-        throw new SmtpNotSentError(
-          `SMTP RCPT TO <${rcpt}> rejected: ${r.code} ${r.text}`,
-          isRetryableEnvelopeRefusal(r),
-        );
+        throw rcptToRefusal(rcpt, r);
       }
     }
 
@@ -630,6 +638,16 @@ export function mailFromRefusal(from: string, reply: SmtpReply): SmtpNotSentErro
   return new SmtpNotSentError(
     `SMTP MAIL FROM <${from}> refused: ${reply.code} ${reply.text}`,
     isRetryableEnvelopeRefusal(reply),
+    { step: "sender", address: from, code: reply.code, text: reply.text },
+  );
+}
+
+/** A RCPT TO answer other than 250 or 251, as a not-sent envelope verdict. */
+export function rcptToRefusal(rcpt: string, reply: SmtpReply): SmtpNotSentError {
+  return new SmtpNotSentError(
+    `SMTP RCPT TO <${rcpt}> rejected: ${reply.code} ${reply.text}`,
+    isRetryableEnvelopeRefusal(reply),
+    { step: "recipient", address: rcpt, code: reply.code, text: reply.text },
   );
 }
 

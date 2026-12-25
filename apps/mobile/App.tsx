@@ -323,7 +323,7 @@ function SignedIn(props: Home) {
   }, [auth.environment, auth.userId]);
   const lost = useCallback(() => {
     go();
-    showAlert(t('Workspace unavailable'), t('You can no longer open the workspace you selected. You’re back in your default workspace.'));
+    showAlert(t('Workspace unavailable'), t('You can no longer open the workspace you were in. You’re back in your default workspace.'));
   }, [go]);
   // Not chosen, only shown: the same visit goes on, and the next one starts there.
   const shown = useCallback((id: string) => {

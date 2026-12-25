@@ -304,6 +304,12 @@ function failedDb(detail: string | null = REFUSED, status = 'error', overrides: 
 
 test('delivery: the refusal has its own reason, and the address when the record names it', () => {
   assert.equal(deliveryReasonFromDetail(REFUSED), 'refused');
+  // A scheduled send stores our words around the server's. These steps come before the message, whatever the server wrote.
+  for (const [detail, reason] of [['SMTP RCPT TO <nora@example.com> rejected: 550 5.1.1 connection timed out', 'recipient_refused'],
+    ['SMTP MAIL FROM <me@example.org> refused: 451 4.3.0 Try later', 'refused']]) {
+    assert.equal(deliveryReasonFromDetail(detail), reason);
+    assert.equal(provablyNotSent({ status: 'error', error_detail: detail }), true);
+  }
   assert.equal(deliveryReasonFromDetail(`${REFUSED} (recipient)`), 'recipient_refused');
   assert.equal(deliveryReasonFromDetail('approved email_forward failed: invalid_recipient'), 'recipient_refused');
   assert.equal(deliveryReasonFromDetail('the mailbox could not be read to find the original message'), 'mailbox');

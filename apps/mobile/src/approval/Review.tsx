@@ -138,7 +138,7 @@ export function DraftHeading({ assistant, time, title, edit, reserveEdit, busy, 
 // Shared by the authenticated read-only preview and the full review.
 // Attachment actions are deliberately supplied only by the latter.
 // Arabic or Hebrew text starts from the right, whatever language the app is in.
-const fromRight = (text: string) => /^[^A-Za-z\u00c0-\u058f\u1100-\ufb1c]*[\u0590-\u08ff\ufb1d-\ufefc]/.test(text);
+export const fromRight = (text: string) => /^[^A-Za-z\u00c0-\u058f\u1100-\ufb1c]*[\u0590-\u08ff\ufb1d-\ufefc]/.test(text);
 
 /** One line of addresses with the wrong one as a red chip. */
 function Marked({ value, wrong }: { value: string; wrong: string }) {
@@ -438,3 +438,5 @@ const s = StyleSheet.create({
 });
 
 export const reviewPage = s.page;
+/** The look of a draft that is read, for one whose text can be changed in place. */
+export const reading = { heading: s.heading, line: s.line, author: s.author, caption: s.caption, subject: s.subject, prose: s.prose };

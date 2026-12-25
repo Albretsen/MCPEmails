@@ -26,6 +26,10 @@ export function reasonOf(entry: Pick<ActivityEntry, 'status' | 'outcomeUnknown' 
     case 'Delivery could not be confirmed. Check Sent before trying again.': return unsure();
     case 'The message could not be sent.': return t('No email was sent.');
     case 'Check the mailbox connection.': return t('Check the mailbox connection.');
+    case 'A recipient was refused. No email was sent.': return t('A recipient was refused. No email was sent.');
+    case 'The sending limit was reached. No email was sent.': return t('The sending limit was reached. No email was sent.');
+    case 'The email was too large. No email was sent.': return t('The email was too large. No email was sent.');
+    case 'The email provider could not be reached. No email was sent.': return t('The email provider couldn’t be reached. No email was sent.');
     default: return entry.reason;
   }
 }

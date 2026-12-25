@@ -23,7 +23,21 @@ const simulated = 'mobile-fixture:scheduled';
 // supabase/functions/client-api/mobile-drafts.ts. Only the addresses, the subject
 // and the file names are kept, so it can never be sent again from here.
 const phoneSend = (row: { error_detail: string | null }) => !!row.error_detail?.startsWith('phone_draft');
+// The cause follows it (supabase/functions/client-api/send-refusal.ts).
 const phoneNotSent = 'phone_draft_not_sent';
+const notSentLines: Record<string, string> = {
+  reconnect: 'Check the mailbox connection.',
+  recipients: 'A recipient was refused. No email was sent.',
+  recipient_refused: 'A recipient was refused. No email was sent.',
+  recipient_not_allowed: 'A recipient was refused. No email was sent.',
+  limit: 'The sending limit was reached. No email was sent.',
+  too_large: 'The email was too large. No email was sent.',
+  server_unreachable: 'The email provider could not be reached. No email was sent.',
+  server_busy: 'The email provider could not be reached. No email was sent.',
+  // Approved and scheduled sends (approvals/delivery.ts).
+  mailbox: 'Check the mailbox connection.',
+  provider_quota: 'The sending limit was reached. No email was sent.',
+};
 const uuid = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 const record = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v);
 const line = (v: unknown) => typeof v === 'string' ? neutralizeText(v).replace(/[\r\n\t]/g, ' ').trim().slice(0, 500) : '';
@@ -95,6 +109,7 @@ export function sendState(ctx: MobileContext, box: Box, row: Send) {
   const status = row.sent_at || row.status === 'sent' ? 'sent' : queued ? 'scheduled' :
     row.status === 'error' ? 'failed' : row.status === 'sending' ? 'sending' : 'cancelled';
   const own = !fixture && phoneSend(row);
+  const refused = own && row.error_detail!.split(' ')[0] === phoneNotSent;
   const allowed = !own && ctx.inboxIds.includes(row.inbox_id) && box.id === row.inbox_id &&
     row.workspace_id === ctx.workspaceId && canManageMailbox(ctx.role, box, ctx.userId) &&
     (!fixture || inert) && !row.sent_at;
@@ -103,11 +118,9 @@ export function sendState(ctx: MobileContext, box: Box, row: Send) {
   const canManage = allowed && (safeFailure || (queued && (fixture || Date.parse(row.send_at) > Date.now())));
   const canRetry = canManage && safeFailure && box.status === 'active';
   const reason = status !== 'failed' ? undefined : fixture ? 'Simulated failure. No email was sent.' :
-    own && row.error_detail === phoneNotSent ? 'The message could not be sent.' :
-    !safeFailure ? 'Delivery could not be confirmed. Check Sent before trying again.' :
-      deliveryReasonFromDetail(row.error_detail) === 'mailbox' ? 'Check the mailbox connection.' :
-        'The message could not be sent.';
-  return { status, canManage, canRetry, reason, outcomeUnknown: status === 'failed' && !safeFailure && !(own && row.error_detail === phoneNotSent) || undefined };
+    !refused && !safeFailure ? 'Delivery could not be confirmed. Check Sent before trying again.' :
+      notSentLines[refused ? row.error_detail!.split(' ')[1] : deliveryReasonFromDetail(row.error_detail)] ?? 'The message could not be sent.';
+  return { status, canManage, canRetry, reason, outcomeUnknown: status === 'failed' && !safeFailure && !refused || undefined };
 }
 
 export type ActivityTarget = { id: string; mailboxId: string; createdAt: string; kind: 'send' | 'approval' };

@@ -7,6 +7,7 @@ import { JwtVerifier, type Membership, WorkspaceGate } from "../auth.ts";
 import { splitDraft } from "../draft-split.ts";
 import { ImapPool, type PoolableClient } from "../imap-pool.ts";
 import { DEFAULT_LIMITS, RateLimiter } from "../rate-limit.ts";
+import { refused } from "../send-refusal.ts";
 import type { InboxScope } from "../visibility.ts";
 import { fakeStore, JWT_SECRET, membership, OTHER_USER_ID, request, SECOND_INBOX_ID, SUPABASE_URL, USER_ID } from "./helpers.ts";
 import { decryptStoredToken } from "../../mcp-server/storage-crypto.ts";
@@ -106,6 +107,8 @@ class Gmail {
   drafts = new Map<string, { message: string; raw: string }>();
   sent: string[] = [];
   trashed: string[] = [];
+  /** The error body of a refused drafts.send. */
+  refusal: Row = { message: "Backend Error" };
   /** What drafts.send does: "ok", or a status, or "lost" (the send happens, the answer does not arrive). */
   sending: "ok" | "lost" | number = "ok";
   slow = 0;
@@ -133,7 +136,7 @@ class Gmail {
       const draft = this.drafts.get(id);
       if (!draft) return missing();
       if (this.slow) await new Promise((r) => setTimeout(r, this.slow));
-      if (typeof this.sending === "number") return harness.json({ error: { code: this.sending, message: "Backend Error" } }, this.sending);
+      if (typeof this.sending === "number") return harness.json({ error: { code: this.sending, ...this.refusal } }, this.sending);
       this.sent.push(draft.raw);
       this.drafts.delete(id);
       if (this.sending === "lost") throw new TypeError("connection reset");
@@ -384,6 +387,89 @@ Deno.test("drafts: IMAP shows what still exists, skips a reused number, and disc
   await pool.closeAll();
 });
 
+// ── the first page, read ahead of a tap ─────────────────────────────────────
+
+const items = (ids: string[], inbox = INBOX_ID) => ({ items: ids.map((id) => ({ inbox_id: inbox, draft_id: id })) });
+
+Deno.test("drafts: IMAP reads the whole page over one connection, as a read of each would show it", async () => {
+  const uids = Array.from({ length: 30 }, (_, n) => n + 1);
+  const setup = async () => {
+    const pool = new FakeDialPool(imapServer([{ name: "Drafts", attrs: ["\\Drafts"], messages: uids.map((uid) => imapDraft(uid, `Draft ${uid}`, `${uid}@mcpemails.com`)) }] as Any));
+    const tables = new Tables();
+    for (const uid of uids) tables.line(INBOX_ID, `Drafts:${uid}`, at(uid));
+    return { pool, tables, box: [await imapInbox({ visibility: "private", owner_user_id: USER_ID })] };
+  };
+  const ids = uids.map((uid) => `Drafts:${uid}`);
+  let ahead: Row[] = [];
+  const page = await setup();
+  const world = await run(page, page.box, () => harness.json({}, 404), async (call) => {
+    ahead = (await call("open", items(ids))).drafts;
+  });
+  assertEquals(ahead.map((d) => d.id), ids);
+  assertEquals(page.pool.servers.length, 1, "one connection");
+  assert(world.db.length <= 12, `the database is asked about all at once, was ${world.db.length}`);
+  await page.pool.closeAll();
+  const alone = await setup();
+  await run(alone, alone.box, () => harness.json({}, 404), async (call) => {
+    for (const at of [0, 17]) assertEquals((await read(call, ids[at])).draft, ahead[at]);
+  });
+  await alone.pool.closeAll();
+});
+
+Deno.test("drafts: reading ahead leaves out every draft that has something special about it", async () => {
+  const gmail = new Gmail();
+  const tables = new Tables();
+  const ids = ["plain", "mine", "held", "closed", "missing", "large", "sending"];
+  for (const id of ids) if (id !== "missing") gmail.add(id, { To: "nora@example.com", Subject: id }, id === "large" ? "x".repeat(600 * 1024) : "Hello.");
+  for (const id of ids) if (id !== "mine") tables.line(INBOX_ID, id, at(1), id === "closed" ? { closed_at: at(2), closed_reason: "deleted" } : {});
+  tables.rows.send_approvals.push({
+    workspace_id: WORKSPACE, inbox_id: INBOX_ID, operation: "draft_send", status: "pending", expires_at: null,
+    payload_encrypted: true, payload: { v: 1, data: await harness.encryptToken(JSON.stringify({ draft_id: "held" })) },
+  });
+  await run({ tables }, [await gmailBox()], gmail.handle, async (call) => {
+    gmail.sending = "lost";
+    const { version } = (await read(call, "sending")).draft;
+    assertEquals((await call("send", { inbox_id: INBOX_ID, draft_id: "sending", version })).status, "uncertain");
+    await settled();
+    gmail.add("sending", { To: "nora@example.com", Subject: "sending" });
+    const { drafts } = await call("open", items(ids));
+    assertEquals(drafts.map((d: Row) => d.id), ["plain"]);
+    assertEquals(drafts[0], (await read(call, "plain")).draft);
+    // The one that was too large to read ahead opens on its own.
+    assertEquals((await read(call, "large")).draft.text.length, 600 * 1024);
+    assertEquals((await call("open", { items: [] })).http, 400);
+    assertEquals((await call("open", items(Array.from({ length: 31 }, (_, n) => `d${n}`)))).http, 400);
+  });
+  // Nobody hears of a mailbox they may not see, and it is not contacted.
+  const world = await run({ tables, scope: { restricted: true, ids: [] } }, [await gmailBox({ owner_user_id: OTHER_USER_ID })], gmail.handle, async (call) => {
+    assertEquals((await call("open", items(["plain"]))).drafts, []);
+  });
+  assertEquals(world.calls.length, 0);
+});
+
+Deno.test("drafts: reading ahead takes a few drafts at a time on Outlook, and one broken mailbox costs the others nothing", async () => {
+  const gmail = new Gmail();
+  gmail.add("d1", { To: "nora@example.com", Subject: "Works" });
+  const tables = new Tables();
+  tables.line(INBOX_ID, "d1", at(1));
+  const own = Array.from({ length: 12 }, (_, n) => `AAMk${n}`);
+  for (const id of own) tables.line(SECOND_INBOX_ID, id, at(2));
+  const both = { items: [...items(["d1"]).items, ...items(own, SECOND_INBOX_ID).items] };
+  const outlook = await harness.inboxRow("outlook", { id: SECOND_INBOX_ID, visibility: "private", owner_user_id: USER_ID });
+  let broken = false;
+  const world = await run({ tables }, [await gmailBox(), outlook], async (request) => {
+    if (request.host !== "graph.microsoft.com") return gmail.handle(request);
+    await new Promise((r) => setTimeout(r, 2));
+    return broken ? harness.json({ error: { code: "InvalidAuthenticationToken" } }, 401)
+      : harness.json({ isDraft: true, subject: "Plan", body: { contentType: "text", content: "Hi" }, toRecipients: [], ccRecipients: [], bccRecipients: [] });
+  }, async (call) => {
+    assertEquals((await call("open", both)).drafts.length, 13);
+    broken = true;
+    assertEquals((await call("open", both)).drafts.map((d: Row) => d.id), ["d1"]);
+  });
+  assert(world.maxInFlight <= 5, `four of Outlook and one of Gmail, was ${world.maxInFlight}`);
+});
+
 // ── sending ─────────────────────────────────────────────────────────────────
 
 async function sending(body: (call: Call, gmail: Gmail, tables: Tables) => Promise<void>, rig: Omit<Rig, "tables"> = {}, box: Row = {}, source: Row = {}) {
@@ -443,7 +529,7 @@ Deno.test("drafts: a send that certainly failed can be tried again", async () =>
   await sending(async (call, gmail) => {
     const { draft } = await read(call, "d1");
     gmail.sending = 401;
-    assertEquals(await call("send", { ...REF, version: draft.version }), { http: 200, status: "refused", reason: "reconnect" });
+    assertEquals(await call("send", { ...REF, version: draft.version }), { http: 200, ...refused("reconnect") });
     gmail.sending = "ok";
     assertEquals((await call("send", { ...REF, version: draft.version })).status, "sent");
     assertEquals(gmail.sent.length, 1);
@@ -493,7 +579,7 @@ Deno.test("drafts: a draft with nobody to send to is refused", async () => {
   await sending(async (call, gmail) => {
     gmail.add("d1", { Subject: "Nobody yet" });
     const { draft } = await read(call, "d1");
-    assertEquals(await call("send", { ...REF, version: draft.version }), { http: 200, status: "refused", reason: "recipients" });
+    assertEquals(await call("send", { ...REF, version: draft.version }), { http: 200, ...refused("recipients") });
   });
 });
 
@@ -627,8 +713,41 @@ const recorded = (tables: Tables) =>
 
 const outcomes = async (tables: Tables) => (await recorded(tables)).map((row) => [row.status, row.detail, row.sent]);
 const SENT = ["sent", "phone_draft", true];
-const NOT_SENT = ["error", "phone_draft_not_sent", false];
+const NOT_SENT = ["error", "phone_draft_not_sent reconnect", false];
 const UNSURE = ["error", "phone_draft delivery_uncertain", false];
+
+Deno.test("drafts: a refused send says why, names only the draft's own address and records the cause alone", async () => {
+  const cases = [
+    // [status, body, the recipients staging allows, detail, recorded]
+    ["ok", {}, "jonas@example.com, eva@example.com", { code: "recipient_not_allowed", next: "recipients", address: "nora@example.com" }, "recipients"],
+    [403, { message: "Message rejected. See https://support.example.com/x for nora@example.com" }, "", { code: "provider_refused", next: "provider", said: "Message rejected. See for" }, "provider"],
+    [400, { message: "Invalid To header" }, "", { code: "recipients", next: "recipients" }, "recipients"],
+    [413, { message: "Request Entity Too Large" }, "", { code: "too_large", next: "edit" }, "provider"],
+    [403, { message: "Slow down", errors: [{ reason: "userRateLimitExceeded" }] }, "", { code: "limit", next: "later" }, "limit"],
+  ] as const;
+  for (const [status, body, allowed, detail, reason] of cases) {
+    if (allowed) Deno.env.set("OUTBOUND_RECIPIENT_ALLOWLIST", allowed);
+    try {
+      await sending(async (call, gmail, tables) => {
+        const { draft } = await read(call, "d1");
+        Object.assign(gmail, { sending: status, refusal: body });
+        const send = () => call("send", { ...REF, version: draft.version });
+        assertEquals(await send(), { http: 200, status: "refused", reason, detail });
+        await settled();
+        const [row] = tables.rows.scheduled_sends;
+        assertEquals([row.status, row.error_detail], ["error", `phone_draft_not_sent ${detail.code}`]);
+        assert(!JSON.stringify(row).includes("nora@") && !JSON.stringify(row).includes("rejected"));
+        // Certainly not sent, so it can be sent again at once.
+        Deno.env.delete("OUTBOUND_RECIPIENT_ALLOWLIST");
+        gmail.sending = "ok";
+        assertEquals([(await send()).status, gmail.sent.length], ["sent", 1]);
+      });
+    } finally {
+      Deno.env.delete("OUTBOUND_RECIPIENT_ALLOWLIST");
+    }
+  }
+});
+
 /** Nothing that acts on a scheduled send may ever see one of these. */
 const ended = (tables: Tables) => tables.rows.scheduled_sends.every((row) => row.handed_off_at && (row.status === "error" || row.status === "sent"));
 
@@ -986,7 +1105,7 @@ Deno.test("drafts: a database that does not answer is a temporary error, never a
       const { draft } = await read(call, "d1");
       tables.broken.add(table);
       assertEquals(await read(call, "d1"), { http: 200, status: "failed", reason: "unavailable" }, table);
-      assertEquals(await call("send", { ...REF, version: draft.version }), { http: 200, status: "refused", reason: "unavailable" });
+      assertEquals(await call("send", { ...REF, version: draft.version }), { http: 200, ...refused("our_side") });
       if (table !== "outbound_idempotency") {
         assertEquals((await call("save", { ...REF, version: draft.version, to: draft.to, cc: [], bcc: [], subject: "x" })).status, "failed");
         assertEquals((await call("discard", { items: [SEEN] })).results[0].status, "failed");
