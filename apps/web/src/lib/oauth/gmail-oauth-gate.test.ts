@@ -168,6 +168,9 @@ test('an app-review invite accepts a few unknown addresses, and only while they 
   assert.equal((await check('reviewer@gmail.com')).allowed, true);
   rows.push({ email_address: 'two@gmail.com', provider: 'gmail', deleted_at: null });
   assert.equal((await check('reviewer@gmail.com')).allowed, false);
+  assert.equal((await check()).selectAccount, true);
+  assert.equal((await check('one@gmail.com')).allowed, true);
+  rows[1].deleted_at = null;
   assert.equal((await check()).allowed, false);
 });
 

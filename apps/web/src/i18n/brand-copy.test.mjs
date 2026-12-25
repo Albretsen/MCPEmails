@@ -48,6 +48,10 @@ const ALLOWED = [
   /\/mcp auth mcpemails\b/g, // Gemini CLI sign-in command for the server named above
 ];
 
+// Strings that quote Google's consent screen, which shows the app name
+// registered there: "MCP Emails". The step must match what the user sees.
+const QUOTES_GOOGLE = /^connect\.google(?:ConsentAlt|Step3)$/;
+
 const BAD = /MCP[ -]Emails|(?<![\w./@-])[Mm]cpemails(?![\w/@]|\.\w)/g;
 
 export function brandProblems(value) {
@@ -78,7 +82,8 @@ function jsonProblems(dirs) {
       const json = JSON.parse(readFileSync(file, 'utf8'));
       for (const [key, value] of strings(json, '')) {
         checked++;
-        for (const hit of brandProblems(value)) problems.push(`${path.relative(webDir, file)} ${key}: "${hit}"`);
+        const text = QUOTES_GOOGLE.test(key) ? value.replaceAll('MCP Emails', ' ') : value;
+        for (const hit of brandProblems(text)) problems.push(`${path.relative(webDir, file)} ${key}: "${hit}"`);
       }
     }
   }
