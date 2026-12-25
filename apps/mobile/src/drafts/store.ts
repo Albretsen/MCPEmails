@@ -1,9 +1,20 @@
 import { addresses } from '../approval/addressUtils.ts';
-import { hasStatus, NotAsked } from '../auth/accountTransport.ts';
+import { hasStatus, NotAsked, WorkspaceUnavailable } from '../auth/accountTransport.ts';
 import { t } from '../i18n/index.ts';
 import { parseDiscarded, parseListing, parseReading, parseReply, parseSaving, parseSending,
-  type Discarded, type Failed, type Listed, type Opened, type Reading, type Ref, type Saving, type Sending } from './contract.ts';
+  type Cause, type Discarded, type Failed, type Listed, type Opened, type Reading, type Ref, type Saving, type Sending } from './contract.ts';
 import { sendProblem } from './words.ts';
+
+/**
+ * Why a send that was turned away before the mailbox was asked certainly didn't happen.
+ * Undefined for everything else, because that email may have been sent.
+ */
+function turnedAway(error: unknown): Cause | undefined {
+  if (error instanceof NotAsked) return error.offline ? 'offline' : 'our_side';
+  if (error instanceof WorkspaceUnavailable) return 'access';
+  if (!hasStatus(error) || error.status < 400 || error.status >= 500 || error.status === 408) return;
+  return error.status === 429 ? 'too_fast' : [401, 403, 409].includes(error.status) ? 'access' : 'our_side';
+}
 
 export type Request = (path: string, options?: { method?: 'POST'; body?: unknown; signal?: AbortSignal }) => Promise<unknown>;
 export type State = {
@@ -287,9 +298,8 @@ export function createDrafts(request: Request, workspaceId: string, now = Date.n
       try {
         return parseSending(await call('send', { mailboxId, id, version, ...(anyway ? { sendAnyway: true } : {}), ...(again ? { again } : {}) }));
       } catch (error) {
-        // Turned away before the mailbox was asked. Everything else may have been sent.
-        const refused = error instanceof NotAsked || (hasStatus(error) && error.status >= 400 && error.status < 500 && error.status !== 408);
-        return refused ? { status: 'refused', reason: 'unavailable' } : live ? trace(draft) : { status: 'uncertain' };
+        const code = turnedAway(error);
+        return code ? { status: 'refused', reason: 'unavailable', detail: { code } } : live ? trace(draft) : { status: 'uncertain' };
       }
     })());
   }

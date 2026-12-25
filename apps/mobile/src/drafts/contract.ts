@@ -29,7 +29,15 @@ export type Reading = { status: 'ok'; draft: Opened } | { status: Missing } | { 
 export type Saving = { status: 'saved'; draft: Opened | null } | { status: Missing | 'changed' | 'unsupported' | 'recipients' | 'refused' }
   | { status: 'failed'; reason: Failed['reason'] };
 export type Refusal = 'role' | 'mailbox' | 'receive_only' | 'reconnect' | 'recipients' | 'frozen' | 'paused' | 'limit' | 'domain' | 'provider' | 'unavailable';
-export type Sending = { status: 'sent' | 'held' | 'gone' | 'changed' | 'uncertain' } | { status: 'refused'; reason: Refusal }
+/**
+ * Why, more exactly than `reason`, which is all the first build with Drafts knows. The last three
+ * are the phone's own. `address` is the one it is about, `said` the provider's words.
+ */
+export type Cause = 'recipient_refused' | 'recipient_not_allowed' | 'sender_refused' | 'too_large' | 'content_refused' | 'account_blocked'
+  | 'mailbox_full' | 'connection_refused' | 'provider_refused' | 'server_unreachable' | 'server_busy' | 'our_side' | 'offline' | 'too_fast' | 'access';
+export type Next = 'recipients' | 'edit' | 'later' | 'reconnect' | 'admin' | 'provider' | 'support';
+export type Detail = { code?: Cause; next?: Next; address?: string; said?: string };
+export type Sending = { status: 'sent' | 'held' | 'gone' | 'changed' | 'uncertain' } | { status: 'refused'; reason: Refusal; detail?: Detail }
   | { status: 'collision'; by: string | null; at: string | null };
 export type Discarded = Ref & { status: 'discarded' | 'changed' | Missing | 'refused' | 'failed'; reason?: string };
 
@@ -97,10 +105,22 @@ export function parseSaving(value: Record<string, unknown>): Saving {
 }
 
 const refusals = ['role', 'mailbox', 'receive_only', 'reconnect', 'recipients', 'frozen', 'paused', 'limit', 'domain', 'provider', 'unavailable'];
+const causes = ['recipient_refused', 'recipient_not_allowed', 'sender_refused', 'too_large', 'content_refused', 'account_blocked', 'mailbox_full',
+  'connection_refused', 'provider_refused', 'server_unreachable', 'server_busy', 'our_side'];
+const nexts = ['recipients', 'edit', 'later', 'reconnect', 'admin', 'provider', 'support'];
+/** What isn't understood is left out, and `reason` explains the refusal then. */
+function parseDetail(value: unknown): { detail?: Detail } {
+  if (!isRecord(value)) return {};
+  const short = (text: unknown) => typeof text === 'string' && text.length <= 320 ? maybe(text) : null;
+  const address = short(value.address), said = short(value.said);
+  const known = causes.includes(value.code as string);
+  return { detail: { ...(known ? { code: value.code as Cause } : {}), ...(nexts.includes(value.next as string) ? { next: value.next as Next } : {}),
+    ...(known && address ? { address } : {}), ...(known && said ? { said } : {}) } };
+}
 /** Anything not understood is uncertain. It must never read as "not sent". */
 export function parseSending(value: Record<string, unknown>): Sending {
   const { status, reason } = value;
-  if (status === 'refused') return refusals.includes(reason as string) ? { status, reason: reason as Refusal } : { status: 'uncertain' };
+  if (status === 'refused') return refusals.includes(reason as string) ? { status, reason: reason as Refusal, ...parseDetail(value.detail) } : { status: 'uncertain' };
   if (status === 'collision') return { status, by: maybe(value.by), at: maybe(value.at) };
   return { status: status === 'sent' || status === 'held' || status === 'gone' || status === 'changed' ? status : 'uncertain' };
 }

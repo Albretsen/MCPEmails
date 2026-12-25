@@ -12,7 +12,7 @@ The server filters visible mailboxes and excludes hidden and redacted decision c
 
 ## Sends that could not be confirmed
 
-A send that may have gone out has status `failed` and `outcomeUnknown: true`, because builds 11 and 14 refuse a status they do not know. The app shows it in amber as “Not confirmed as sent”, never as “Failed”, and offers no retry. That is the same for direct, approved and scheduled sends. `reason` is an English line. `reasonOf` in `src/activity/timeline.ts` shows the known ones in the app's language and leaves others as they are, so a changed line in `apps/web/src/lib/mobile/activity.ts` must change there too (a test compares them).
+A send that may have gone out has status `failed` and `outcomeUnknown: true`, because builds 11 and 14 refuse a status they do not know. The app shows it in amber as “Not confirmed as sent”, never as “Failed”, and offers no retry. That is the same for direct, approved and scheduled sends. `reason` is an English line. `reasonOf` in `src/activity/timeline.ts` shows the known ones in the app's language and leaves others as they are, so a changed line in `apps/web/src/lib/mobile/activity.ts` must change there too (a test compares them). Released builds show a new line as it is, in English.
 
 ## Emails sent from Drafts
 
