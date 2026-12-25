@@ -242,7 +242,9 @@ function Loaded({ editing, unread, cut, reload, note, explain, seen, back, waiti
   }, [editing]);
   useEffect(() => { if (conflict) { Keyboard.dismiss(); choose(); } }, [conflict, choose]);
   // What belongs to a field is there. The top of the page already says “Not saved”.
-  const trouble = typed.mark ? undefined : typed.problem?.filter(line => line !== t('Not saved')).join('\n');
+  // While the keyboard is open the rest waits too: above the buttons it would cover the line being written.
+  const writing = unsavedNow && !!keyboard;
+  const trouble = typed.mark || writing ? undefined : typed.problem?.filter(line => line !== t('Not saved')).join('\n');
 
   const doing = useRef<'send' | 'discard'>('send');
   const { verify, busy: verifying, error } = useVerification({ id: keyOf(draft) + draft.version, revision: 0, simulation: false },
@@ -384,7 +386,7 @@ function Loaded({ editing, unread, cut, reload, note, explain, seen, back, waiti
       secondary: draft.canDiscard && !over ? () => { void prepare('discard'); } : undefined,
     }}>
     {about && <ErrorText message={about.text} said={about.said} color={about.color} />}
-    {!busy && typed.phase === 'failed' && (typed.retry || !!conflict?.latest) && <Action secondary testID="draft-save-retry"
+    {!busy && !writing && typed.phase === 'failed' && (typed.retry || !!conflict?.latest) && <Action secondary testID="draft-save-retry"
       label={typed.retry ? t('Try again') : t('Choose a version')} onPress={() => { feedback(); if (typed.retry) void editing.flush(); else choose(); }} />}
     {result?.status === 'refused' && result.reason === 'reconnect' &&
       <Action secondary testID="draft-reconnect" label={t('Reconnect')} onPress={() => { if (!reconnect(draft.mailboxId)) void reload(); }} />}
