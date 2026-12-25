@@ -12,7 +12,7 @@ import { feedback, panel, useAttention } from '../attention/theme';
 import { t } from '../i18n/index.ts';
 import { SheetBanner } from '../notifications/BannerLayer';
 import { usePushPreference } from '../notifications/useApprovalPush';
-import { Action, ErrorText } from '../ui/Air';
+import { Action, ErrorText, fill } from '../ui/Air';
 import { useReducedMotion } from '../ui/Motion';
 import { Switch } from '../ui/Switch';
 import { SymbolView } from '../ui/Symbol';
@@ -275,7 +275,7 @@ const s = StyleSheet.create({
   handle: { width: 36, height: 4, borderRadius: 2, alignSelf: 'center', marginTop: space[8] },
   bar: { flexDirection: 'row', alignItems: 'center', gap: space[8], paddingTop: space[16], paddingBottom: space[8] },
   side: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
-  done: { width: 40, height: 40, borderRadius: 20, backgroundColor: '#2346df', alignItems: 'center', justifyContent: 'center' },
+  done: { width: 40, height: 40, borderRadius: 20, backgroundColor: fill.solid, alignItems: 'center', justifyContent: 'center' },
   heading: { flex: 1, textAlign: 'center', fontSize: 17, fontWeight: '600', letterSpacing: -.25 },
   list: { gap: space[16], paddingTop: space[4], width: '100%', maxWidth: 600, alignSelf: 'center' },
   note: { fontSize: 14, lineHeight: 20, textAlign: 'center' },

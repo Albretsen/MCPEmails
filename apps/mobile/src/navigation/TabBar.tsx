@@ -6,6 +6,7 @@ import { SafeAreaProvider, useSafeAreaFrame, useSafeAreaInsets } from 'react-nat
 import { SafeAreaView } from 'react-native-screens/experimental';
 import { useAttention } from '../attention/theme';
 import { useStoppedAutomations } from '../automations/Automations';
+import { fill } from '../ui/Air';
 import type { AppData } from '../settings/contract';
 import { tabBadges, tabIcons, labelSize, tabLabel, type TabRoutes } from './tabs';
 
@@ -37,7 +38,7 @@ function options(name: keyof TabRoutes, { air, badges, reduced, hidden, fontScal
     tabBarLabelStyle: Platform.OS === 'android' ? { fontSize: labelSize(fontScale) } : undefined,
     tabBarBadge: badges[name],
     // One color for every tab: iOS paints all badges like the open tab's.
-    tabBarBadgeStyle: { backgroundColor: '#2346df', color: '#fff' },
+    tabBarBadgeStyle: { backgroundColor: fill.solid, color: '#fff' },
     tabBarActiveTintColor: air.blue, tabBarBlurEffect: 'systemDefault',
     tabBarStyle: { display: hidden ? 'none' : 'flex', ...Platform.OS === 'android' && { backgroundColor: air.paper } },
     tabBarVisibilityAnimationEnabled: !reduced,

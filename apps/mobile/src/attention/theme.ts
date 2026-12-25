@@ -12,9 +12,9 @@ export function useAttention() {
   return air.dark ? {
     ...air, sky: '#19365c', page: '#091528', paper: '#14233b', line: '#2c405b',
     muted: '#a5b8d2', amber: '#ffce85', green: '#65debb',
-    amberWash: '#432f20', errorWash: '#492a3c',
+    amberWash: '#432f20',
   } : {
     ...air, sky: '#c1e6ff', page: '#f2f7fc', muted: '#566b86', amber: '#93490b', green: '#00735f',
-    amberWash: '#fff1d9', errorWash: '#ffe9ec',
+    amberWash: '#fff1d9',
   };
 }

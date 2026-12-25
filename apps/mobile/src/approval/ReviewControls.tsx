@@ -1,9 +1,9 @@
-import { LinearGradient } from 'expo-linear-gradient';
 import type { ReactNode } from 'react';
-import { ActivityIndicator, Platform, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { ActivityIndicator, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useAttention } from '../attention/theme';
 import { t } from '../i18n/index.ts';
+import { bottomRoom, fill, MainFill } from '../ui/Air';
 import { Touch, space } from '../ui/Touch';
 import type { Draft } from './fixture';
 
@@ -44,9 +44,8 @@ export function ReviewControls({ approval, choice, busy, blocked, spinning, skel
   const inline = useInlineControls();
   const { width, fontScale } = useWindowDimensions();
   const disabled = !actions || busy;
-  const bottom = Platform.OS === 'android' ? inset.bottom + 12 : Math.max(inset.bottom, 12);
   return (
-    <View style={[s.controls, inline ? { paddingHorizontal: 0 } : { borderTopWidth: StyleSheet.hairlineWidth, borderColor: air.line }, { paddingBottom: bottom, backgroundColor: air.page }]}>
+    <View style={[s.controls, inline ? { paddingHorizontal: 0 } : { borderTopWidth: StyleSheet.hairlineWidth, borderColor: air.line }, { paddingBottom: bottomRoom(inset), backgroundColor: air.page }]}>
       {children}
       <View accessibilityElementsHidden={!actions} importantForAccessibility={actions ? 'auto' : 'no-hide-descendants'}
         pointerEvents={actions ? 'auto' : 'none'}
@@ -60,8 +59,8 @@ export function ReviewControls({ approval, choice, busy, blocked, spinning, skel
         </Touch>}
         {(!actions || actions.primary) && <Touch accessibilityRole="button" accessibilityState={{ busy, disabled: disabled || blocked }} disabled={disabled || blocked}
           onPress={actions?.primary} testID={ids ? ids.primary : actions ? (choice ? 'confirm-alert-choice' : 'approve-draft') : undefined}
-          style={[s.button, s.approve, blocked && !disabled && { opacity: 0.45 }, { backgroundColor: skeleton ? air.line : choice === 'REJECT' ? '#b12138' : '#2346df' }]}>
-          {!choice && !skeleton && <LinearGradient colors={['#315cf7', '#2141dc']} style={StyleSheet.absoluteFill} />}
+          style={[s.button, s.approve, blocked && !disabled && { opacity: 0.45 }, { backgroundColor: skeleton ? air.line : choice === 'REJECT' ? fill.danger : fill.solid }]}>
+          {!choice && !skeleton && <MainFill />}
           {spinning && <ActivityIndicator color="#fff" />}
           <Text style={[s.buttonText, skeleton && { opacity: 0 }]}>{choice === 'REJECT' ? t('Confirm rejection') : approval}</Text>
         </Touch>}
