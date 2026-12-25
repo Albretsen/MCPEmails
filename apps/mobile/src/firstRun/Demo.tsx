@@ -76,7 +76,7 @@ function Finished({ decision, onSignIn, onRegister }: Pick<Props, 'onSignIn' | '
   }, [clock, reduced]);
   useEffect(() => {
     void notificationAsync(NotificationFeedbackType.Success).catch(() => {});
-    AccessibilityInfo.announceForAccessibility(receipt + t("No email was sent."));
+    AccessibilityInfo.announceForAccessibility(receipt + ' ' + t("No email was sent."));
   }, [receipt]);
   return (
     <Sky>
