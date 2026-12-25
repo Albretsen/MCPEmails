@@ -42,6 +42,7 @@ import { RequestFrame, requestOptions, RequestScreen, type RequestTyping } from 
 import { DecisionToast } from '../attention/DecisionToast';
 import { LoadProblem } from '../ui/LoadProblem';
 import type { Activity, AttentionAction } from '../attention/model';
+import { Overlaid } from '../ui/Modal';
 import { useReducedMotion } from '../ui/Motion';
 import { Touch } from '../ui/Touch';
 import type { AppData } from './contract';
@@ -347,6 +348,7 @@ export function Dashboard({ auth, joined, guide, switchAccount, onReady, consent
   return <PlaceProvider value={place}><UnsavedProvider value={drafting}><AutomationsProvider auth={auth} userId={data.user.id} workspaceId={data.workspaceId}>
     <DraftsProvider userId={data.user.id} workspaceId={data.workspaceId} verifyDecisions={auth.verifyDecisions} sample={data.noDelivery}>
     <BannerLayer.Provider value={{ ...layers, banner }}>
+    <Overlaid.Provider value={covered}>
     <View style={{ flex: 1 }} pointerEvents={covered ? 'none' : 'auto'}
       accessibilityElementsHidden={covered} importantForAccessibility={covered ? 'no-hide-descendants' : 'auto'}>
     <NavigationContainer initialState={pages.current?.state ?? (start ? {
@@ -507,6 +509,7 @@ export function Dashboard({ auth, joined, guide, switchAccount, onReady, consent
     {!layers.top && banner}
     </NavigationContainer>
     </View>
+    </Overlaid.Provider>
     {cover}
   </BannerLayer.Provider>
   </DraftsProvider>

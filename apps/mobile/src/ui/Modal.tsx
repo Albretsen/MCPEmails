@@ -1,11 +1,15 @@
 import { NavigationContext } from '@react-navigation/native';
-import { useCallback, useContext, useSyncExternalStore } from 'react';
+import { createContext, useCallback, useContext, useSyncExternalStore } from 'react';
 import { Modal as NativeModal, View, type ModalProps } from 'react-native';
 import { alerts } from './alert';
 import { AlertHost, Depth } from './AlertHost';
 import { useCover } from './covered';
 
 const orientations: ModalProps['supportedOrientations'] = ['portrait', 'landscape-left', 'landscape-right'];
+
+/** True while something the app draws itself lies over its pages, such as a request that is being opened.
+ * It would be under a modal, and a tap on a notification would seem to do nothing. */
+export const Overlaid = createContext(false);
 
 /** Whether the page this is on is the one people see, also counting the pages around it. Always, outside the pages. */
 function useOnTop() {
@@ -24,7 +28,8 @@ function useOnTop() {
 export function Modal({ children, onRequestClose, visible = true, ...props }: ModalProps) {
   const depth = useContext(Depth) + 1;
   const asking = useSyncExternalStore(alerts.subscribe, alerts.open);
-  const shown = useOnTop() && visible;
+  const onTop = useOnTop();
+  const shown = onTop && !useContext(Overlaid) && visible;
   useCover(shown);
   return <NativeModal supportedOrientations={orientations} {...props} visible={shown}
     onRequestClose={event => { if (!alerts.dismiss()) onRequestClose?.(event); }}>
