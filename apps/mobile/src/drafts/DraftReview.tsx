@@ -4,7 +4,8 @@ import { AppState, Keyboard, Platform, ScrollView, StyleSheet, Text, View } from
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { DecisionPrompt } from '../approval/DecisionPrompt';
 import type { Draft, DraftProblem } from '../approval/fixture';
-import { DraftCard, DraftHeading, ReviewControls, reviewPage, useInlineControls } from '../approval/Review';
+import { DraftCard, DraftHeading, reviewPage } from '../approval/DraftCard';
+import { ReviewControls, useInlineControls } from '../approval/ReviewControls';
 import { sendCard } from '../approval/sendSummary';
 import { useUnsaved } from '../approval/unsaved';
 import { glance, usePlace } from '../navigation/place';

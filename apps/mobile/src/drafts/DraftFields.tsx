@@ -3,7 +3,7 @@ import { StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { AddressValue } from '../approval/AddressValue';
 import { stackAddresses, labelColumn, fields } from '../approval/addressUtils';
 import { Recipients } from '../approval/Recipients';
-import { fromRight, reading } from '../approval/Review';
+import { fromRight, reading, unchanged } from '../approval/DraftCard';
 import { panel, useAttention } from '../attention/theme';
 import { t } from '../i18n/index.ts';
 import { Field } from '../ui/Field';
@@ -35,7 +35,7 @@ export function DraftFields({ editing, state, time, locked, domain, problem, peo
   const measured = () => { people.current = panelTop.current + peopleTop.current; };
   const plain = base.edit!.body === null;
   const leave = () => { void editing.flush(); };
-  const prose = [reading.prose, { color: air.ink }, fromRight(next.summary) && { textAlign: 'right', writingDirection: 'rtl' } as const];
+  const prose = [reading.prose, { color: air.ink }, fromRight(next.summary)];
   return <View key={seed} style={{ gap: space[16] }} pointerEvents={locked ? 'none' : 'auto'}>
     <View style={reading.heading}>
       <View style={stacked ? { gap: space[8], alignItems: 'flex-start' } : reading.line}>
@@ -68,10 +68,9 @@ export function DraftFields({ editing, state, time, locked, domain, problem, peo
             style={[s.field, ...prose, !signature && !quote && { minHeight: 120 }]} multiline scrollEnabled={false} textAlignVertical="top" autoCapitalize="sentences" autoComplete="off" />}
         {problem?.field === 'summary' && <View style={{ marginTop: space[8] }}><ErrorText field message={problem.reason} /></View>}
         {!plain && [signature, quote].map((text, i) => text && <Text key={i} selectable accessibilityLabel={(i ? t('Quoted message') : t('Signature')) + ', ' + text}
-          style={[reading.prose, s.kept, { color: air.muted }, fromRight(text) && { textAlign: 'right', writingDirection: 'rtl' }]}>{text}</Text>)}
+          style={[reading.prose, s.kept, { color: air.muted }, fromRight(text)]}>{text}</Text>)}
         {!plain && !!(signature || quote) && <Text style={[s.note, { color: air.muted, borderTopColor: air.line }]}>
-          {signature && quote ? t('The signature and the quoted message are sent unchanged.')
-            : quote ? t('The quoted message is sent unchanged.') : t('The signature is sent unchanged.')}
+          {unchanged(base.edit!)}
         </Text>}
       </View>
     </View>

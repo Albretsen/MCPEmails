@@ -17,6 +17,7 @@ import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { feedback, panel, useAttention } from '../attention/theme';
 import { draftProblem, senders, type Draft, type DraftProblem } from './fixture';
 import { addresses, finished, normalizeRecipients } from './addressUtils';
+import { unchanged } from './DraftCard';
 import { Recipients } from './Recipients';
 import { Schedule } from './Schedule';
 import { FileContents, Files } from './Files';
@@ -200,8 +201,7 @@ export function EditDraft({ draft, local, simulation, cancel, save, live }: Edit
         {held?.quote && <Kept label={t('Quoted message')} text={held.quote} />}
       </View>
       {(held?.signature || held?.quote) && <Text style={[s.label, { color: air.muted, marginHorizontal: space[4] }]}>
-        {held.signature && held.quote ? t('The signature and the quoted message are sent unchanged.')
-          : held.quote ? t('The quoted message is sent unchanged.') : t('The signature is sent unchanged.')}
+        {unchanged(held)}
       </Text>}
       {live?.lost && <ErrorText message={t('Files you added are no longer here. Add them again.')} />}
       {fixed('attachments') ? !!held?.files?.length && <View style={[panel, { backgroundColor: air.paper }]}>
