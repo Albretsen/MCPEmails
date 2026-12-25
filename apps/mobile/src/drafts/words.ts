@@ -87,7 +87,7 @@ export function saveProblem(why: Exclude<Edited, { status: 'saved' }>['status'])
   const kept = t('Your changes weren’t saved. Your text is still here if you want to copy it.');
   switch (why) {
     case 'changed': return [t('This draft changed'), t('It was also changed somewhere else. Your text isn’t saved yet.')];
-    case 'replaced': return [t('This draft changed'), t('Your text can’t be added to the new version. Copy it if you need it.')];
+    case 'replaced': return [t('This draft changed'), t('Your text can’t be added to the other version. Copy it if you need it.')];
     case 'gone': return unsavedMessage('draft_gone');
     case 'sent': return [t('Already sent'), kept];
     case 'held': return [t('Waiting for approval'), kept];
@@ -95,7 +95,7 @@ export function saveProblem(why: Exclude<Edited, { status: 'saved' }>['status'])
     case 'unsupported': return [t('This draft can’t be edited here'), t('This change would lose part of the email, so nothing was saved.')];
     case 'recipients': return [t('Check recipients'), t('Check the email addresses.')];
     case 'reconnect': return [t('Mailbox disconnected'), t('Reconnect this mailbox, then try again.')];
-    case 'unavailable': return [t('Not saved'), t('Your text is still here. Check your connection and try again.')];
+    case 'unavailable': return [t('Not saved'), t('Your text is still here. Try again in a moment.')];
   }
 }
 

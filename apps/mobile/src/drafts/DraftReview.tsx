@@ -203,13 +203,13 @@ function Loaded({ editing, unread, reload, note, explain, seen, back, waiting, r
   const choose = useCallback(() => {
     const { conflict } = editing.get();
     if (!conflict?.latest) return;
-    if (conflict.mine) showAlert(t('This draft changed'), t('It was also changed somewhere else. Which version do you want to keep?'), [
+    if (conflict.mine) showAlert(t('This draft changed'), t('It was also changed somewhere else. Save your text, or use the other version and lose what you typed?'), [
       { text: t('Decide later'), style: 'cancel' },
-      { text: t('Keep my text'), onPress: () => { void editing.keepMine(); } },
+      { text: t('Save my text'), onPress: () => { void editing.keepMine(); } },
       { text: t('Use the other version'), style: 'destructive', onPress: () => editing.drop() },
     ]);
-    else showAlert(t('This draft changed'), t('Your text can’t be added to the new version. Copy it if you need it.'), [
-      { text: t('Keep my text open'), style: 'cancel' },
+    else showAlert(t('This draft changed'), t('Your text can’t be added to the other version. Copy it if you need it.'), [
+      { text: t('Not yet'), style: 'cancel' },
       { text: t('Use the other version'), style: 'destructive', onPress: () => editing.drop() },
     ]);
   }, [editing]);
