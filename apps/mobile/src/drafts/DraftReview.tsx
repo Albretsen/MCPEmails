@@ -10,6 +10,7 @@ import { useUnsaved } from '../approval/unsaved';
 import { glance, usePlace } from '../navigation/place';
 import { useVerification } from '../approval/useVerification';
 import { feedback, useAttention } from '../attention/theme';
+import { moment } from '../i18n/dates.ts';
 import { t } from '../i18n/index.ts';
 import { Mark, Page, Row, Section } from '../settings/Rows';
 import { Action, ErrorText } from '../ui/Air';
@@ -26,7 +27,7 @@ import { Loading } from '../ui/Loading';
 import { createEditing, typingKey, type Editing, type Typing } from './editing.ts';
 import { useDrafts } from './Provider';
 import { keyOf, type Change, type SendOptions } from './store.ts';
-import { discardResult, gone, limits, moment, refusal, refusedRecipient, sendMessage, sendProblem, size, subjectOf, unsure, unsureDiscard } from './words.ts';
+import { discardResult, gone, limits, refusal, refusedRecipient, sendMessage, sendProblem, size, subjectOf, unsure, unsureDiscard } from './words.ts';
 
 type Props = {
   target: Ref;

@@ -1,4 +1,5 @@
-import { t, dateLocale } from '../i18n/index.ts';
+import { clock, shortDate } from '../i18n/dates.ts';
+import { t } from '../i18n/index.ts';
 import { ErrorText } from '../ui/Air';
 import { Touch, space } from '../ui/Touch';
 import DateTimePicker, { DateTimePickerAndroid } from '@react-native-community/datetimepicker';
@@ -98,8 +99,7 @@ export function Schedule({ value, onChange, reveal }: Props) {
                   DateTimePickerAndroid.open({ value: date, mode, minimumDate, onValueChange: change });
                 }}>
                 <Text style={{ color: air.blue, fontSize: 16 }}>
-                  {mode === 'date' ? date.toLocaleDateString(dateLocale, { dateStyle: 'medium' })
-                    : date.toLocaleTimeString(dateLocale, { hour: 'numeric', minute: '2-digit' })}
+                  {mode === 'date' ? shortDate(date) : clock(date)}
                 </Text>
               </Touch>;
           })}

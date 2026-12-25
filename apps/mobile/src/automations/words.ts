@@ -1,13 +1,10 @@
 import { t, dateLocale } from '../i18n/index.ts';
-import { dayName } from '../activity/timeline.ts';
+import { clock, dayName, moment, startOfDay } from '../i18n/dates.ts';
 import type { Automation, Cause, Detail, Filter, Item, Run } from './contract.ts';
 import { needsFix, type Problem } from './store.ts';
 
-export const clock = (at: string) => new Date(at).toLocaleTimeString(dateLocale, { hour: 'numeric', minute: '2-digit' });
-const midnight = (at: string | Date) => new Date(at).setHours(0, 0, 0, 0);
-export const moment = (at: string, now = new Date()) => dayName(midnight(at), now) + ', ' + clock(at);
 /** Today by the clock, anything older by its day. */
-const brief = (at: string, now: Date) => midnight(at) === midnight(now) ? clock(at) : dayName(midnight(at), now);
+const brief = (at: string, now: Date) => startOfDay(at) === startOfDay(now) ? clock(at) : dayName(startOfDay(at), now);
 const join = (...parts: (string | false | null | undefined)[]) => parts.filter(Boolean).join(' · ');
 
 const reasons = (row: Automation): Record<Cause, string> => ({
@@ -186,14 +183,14 @@ export function groupRuns(runs: Run[], now = new Date()): Group[] {
   const groups: Run[][] = [];
   for (const run of runs) {
     const group = groups[groups.length - 1];
-    if (group && plain(run) && plain(group[0]) && run.cause === group[0].cause && midnight(run.at) === midnight(group[0].at)) group.push(run);
+    if (group && plain(run) && plain(group[0]) && run.cause === group[0].cause && startOfDay(run.at) === startOfDay(group[0].at)) group.push(run);
     else groups.push([run]);
   }
   return groups.map(group => {
     const [first, last] = [group[0], group[group.length - 1]];
     return { id: first.id, runs: group,
       title: group.length > 1 ? t('{count} failed runs', { count: group.length }) : runTitle(first),
-      time: group.length > 1 ? t('{day}, {start} to {end}', { day: dayName(midnight(first.at), now), start: clock(last.at), end: clock(first.at) })
+      time: group.length > 1 ? t('{day}, {start} to {end}', { day: dayName(startOfDay(first.at), now), start: clock(last.at), end: clock(first.at) })
         : moment(first.at, now) };
   });
 }

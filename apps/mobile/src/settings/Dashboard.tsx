@@ -58,7 +58,7 @@ import { AutomationDetail, AutomationProblem, AutomationRun, Automations, Automa
 import { DraftNotice } from '../drafts/DraftNotice';
 import { DraftReview, type Typing as DraftTyping } from '../drafts/DraftReview';
 import { Drafts } from '../drafts/Drafts';
-import { moment } from '../drafts/words';
+import { moment } from '../i18n/dates.ts';
 import { DraftsProvider } from '../drafts/Provider';
 import type { Ref as DraftRef } from '../drafts/contract';
 import { TabHeader } from '../navigation/TabHeader';

@@ -1,19 +1,16 @@
-import { dayName } from '../activity/timeline.ts';
+import { dayName, startOfDay } from '../i18n/dates.ts';
 import { dateLocale, t } from '../i18n/index.ts';
 import { unsavedMessage, type Problem } from '../settings/approval.ts';
 import type { DraftProblem } from '../approval/fixture.ts';
 import type { Cause, Discarded, Listed, Opened, Refusal, Sending } from './contract.ts';
 import type { Edited } from './store.ts';
 
-export const clock = (at: string) => new Date(at).toLocaleTimeString(dateLocale, { hour: 'numeric', minute: '2-digit' });
-const midnight = (at: string) => new Date(at).setHours(0, 0, 0, 0);
-export const moment = (at: string) => dayName(midnight(at)) + ', ' + clock(at);
 export const subjectOf = ({ subject }: { subject: string }) => subject.trim() || t('No subject');
 
 export function byDay(rows: Listed[]) {
   const days = new Map<number, Listed[]>();
   for (const row of rows) {
-    const day = midnight(row.writtenAt);
+    const day = startOfDay(row.writtenAt);
     days.set(day, [...days.get(day) ?? [], row]);
   }
   return [...days].sort(([a], [b]) => b - a).map(([day, data]) => ({ key: String(day), title: dayName(day), data }));

@@ -1,5 +1,5 @@
 import { t } from '../i18n/index.ts';
-import { moment } from '../drafts/words';
+import { moment } from '../i18n/dates.ts';
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';

@@ -7,6 +7,7 @@ import { useVerification } from '../approval/useVerification';
 import { Loading } from '../ui/Loading';
 import { TabList } from '../ui/TabList';
 import { feedback, panel, useAttention } from '../attention/theme';
+import { clock } from '../i18n/dates.ts';
 import { t } from '../i18n/index.ts';
 import { Mark, Row, Section } from '../settings/Rows';
 import { Action, ErrorText } from '../ui/Air';
@@ -20,7 +21,7 @@ import type { Listed, Ref } from './contract.ts';
 import { useKept } from '../navigation/place';
 import { useDrafts } from './Provider';
 import { keyOf, type Sent } from './store.ts';
-import { byDay, clock, discardResult, discardWarning, rowStatus, subjectOf } from './words.ts';
+import { byDay, discardResult, discardWarning, rowStatus, subjectOf } from './words.ts';
 
 export const discardWords = () => ({
   incomplete: t('Verification incomplete. Nothing was changed.'), interrupted: t('Verification interrupted. Nothing was changed.'),

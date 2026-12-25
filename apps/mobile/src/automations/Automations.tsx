@@ -1,4 +1,5 @@
 import { t } from '../i18n/index.ts';
+import { moment } from '../i18n/dates.ts';
 import { useCallback, useEffect, useMemo, useState, type ReactElement } from 'react';
 import { StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { showAlert } from '../ui/alert';
@@ -17,7 +18,7 @@ import { useFresh } from '../ui/useFresh';
 import type { Automation, Detail, Item, Run } from './contract.ts';
 import { AutomationsProvider, useAutomations, useStoppedAutomations, useWeb } from './Provider';
 import { needsFix, type Opened } from './store.ts';
-import { beforeTurningOn, catchUp, checks, explain, explainCause, finds, groupRuns, itemState, moment, problemText, remedy, rowLine, runTitle,
+import { beforeTurningOn, catchUp, checks, explain, explainCause, finds, groupRuns, itemState, problemText, remedy, rowLine, runTitle,
   stateDetail, then } from './words.ts';
 
 export { AutomationsProvider, useStoppedAutomations };

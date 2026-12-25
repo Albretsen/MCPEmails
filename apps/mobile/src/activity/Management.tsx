@@ -1,4 +1,5 @@
-import { t, dateLocale } from '../i18n/index.ts';
+import { clock, shortDate } from '../i18n/dates.ts';
+import { t } from '../i18n/index.ts';
 import DateTimePicker, { DateTimePickerAndroid } from '@react-native-community/datetimepicker';
 import { useIsFocused } from '@react-navigation/native';
 import { useLayoutEffect, useRef, useState } from 'react';
@@ -46,8 +47,7 @@ function Picker({ value, onChange }: { value: string; onChange: (value: string) 
           themeVariant={air.dark ? 'dark' : 'light'} testID={'activity-' + mode} accessibilityLabel={mode === 'date' ? t('Send date') : t('Send time')}
           accentColor={air.blue} />} /> :
         <Row key={mode} title={title} id={'activity-' + mode} onPress={() => DateTimePickerAndroid.open(options)}
-          detail={mode === 'date' ? date.toLocaleDateString(dateLocale, { dateStyle: 'medium' })
-            : date.toLocaleTimeString(dateLocale, { hour: 'numeric', minute: '2-digit' })} />;
+          detail={mode === 'date' ? shortDate(date) : clock(date)} />;
     })}
   </Section>;
 }

@@ -1,4 +1,5 @@
-import { t, dateLocale } from '../i18n/index.ts';
+import { startOfDay } from '../i18n/dates.ts';
+import { t } from '../i18n/index.ts';
 import { unsure } from '../drafts/words.ts';
 import { labelColumn } from '../approval/addressUtils.ts';
 import type { ActivityCommand, ActivityEntry } from '../settings/contract.ts';
@@ -62,23 +63,11 @@ export function timeline(rows: ActivityEntry[], filter: Filter) {
   matches.sort((a, b) => direction * (Date.parse(stamp(a, filter)) - Date.parse(stamp(b, filter))));
   const days = new Map<number, ActivityEntry[]>();
   for (const row of matches) {
-    const day = new Date(stamp(row, filter)).setHours(0, 0, 0, 0);
+    const day = startOfDay(stamp(row, filter));
     if (!days.has(day)) days.set(day, []);
     days.get(day)!.push(row);
   }
   return Array.from(days, ([day, data]) => ({ day, key: String(day), data }));
-}
-
-export function dayName(day: number, now = new Date()) {
-  const midnight = new Date(now);
-  const date = midnight.getDate();
-  if (day === midnight.setHours(0, 0, 0, 0)) return t('Today');
-  if (day === midnight.setDate(date - 1)) return t('Yesterday');
-  if (day === midnight.setDate(midnight.getDate() + 2)) return t('Tomorrow');
-  return new Date(day).toLocaleDateString(dateLocale, {
-    weekday: 'short', month: 'short', day: 'numeric',
-    year: new Date(day).getFullYear() === now.getFullYear() ? undefined : 'numeric',
-  });
 }
 
 export function scheduleIssue(sendAt: string, original?: string, now = Date.now()) {

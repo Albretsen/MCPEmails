@@ -1,4 +1,5 @@
-import { t, dateLocale } from '../i18n/index.ts';
+import { clock, dayName, fullTime } from '../i18n/dates.ts';
+import { t } from '../i18n/index.ts';
 import { usePullRefresh } from '../settings/usePullRefresh';
 import { SymbolView, type SymbolViewProps } from '../ui/Symbol';
 import { useMemo, type ReactElement } from 'react';
@@ -14,7 +15,7 @@ import { rounded } from '../ui/Air';
 import { Centered, LoadProblem } from '../ui/LoadProblem';
 import { Waiting } from '../ui/Waiting';
 import { Management, type DetailProps } from './Management';
-import { dayName, filterColumns, filters, personOf, sentOnApproval, stamp, reasonOf, subjectOf, timeline, unconfirmed, type Filter } from './timeline';
+import { filterColumns, filters, personOf, sentOnApproval, stamp, reasonOf, subjectOf, timeline, unconfirmed, type Filter } from './timeline';
 
 type Style = { label: string; tone: 'blue' | 'green' | 'error' | 'muted' | 'amber'; name: SymbolViewProps['name'] };
 const status: Record<ActivityEntry['status'], Style> = {
@@ -32,10 +33,6 @@ const doubtful: Style = { label: t('Not confirmed as sent'), tone: 'amber', name
 const styleOf = (entry: ActivityEntry) => unconfirmed(entry) ? doubtful : status[entry.status];
 // A single word that is still too wide gets smaller.
 const fit = { numberOfLines: 1, adjustsFontSizeToFit: true, minimumFontScale: .4 };
-const clock = (date: string) => new Date(date).toLocaleTimeString(dateLocale, { hour: 'numeric', minute: '2-digit' });
-const fullTime = (date: string) => new Date(date).toLocaleString(dateLocale, {
-  day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit', timeZoneName: 'short',
-});
 
 function State({ entry }: { entry: ActivityEntry }) {
   const air = useAttention();
