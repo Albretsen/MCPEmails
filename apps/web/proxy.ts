@@ -173,6 +173,16 @@ function isLocalizedRoute(pathname: string): boolean {
 const MARKETING_CACHE_CONTROL = 'private, max-age=0, must-revalidate';
 
 export default async function proxy(request: NextRequest) {
+  const response = await handleRequest(request);
+  // Staging builds of the phone app only accept a renewed sign-in that an EU region has checked
+  // (apps/mobile/src/auth/staging.ts). Without this header they can't reach MCPEmails at all.
+  if (process.env.APP_ENV === 'staging' || process.env.NEXT_PUBLIC_APP_ENV === 'staging') {
+    response.headers.set('x-staging-proxy-region', process.env.VERCEL_REGION || 'unknown');
+  }
+  return response;
+}
+
+async function handleRequest(request: NextRequest) {
   // inbox.mcpemails.com has its own pages and its own cookies. Nothing below applies.
   if (isInboxHost(request.headers.get('host'))) return NextResponse.next();
 
