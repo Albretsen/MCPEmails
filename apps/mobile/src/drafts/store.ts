@@ -1,8 +1,9 @@
 import { addresses } from '../approval/addressUtils.ts';
+import type { Memory } from '../approval/memory.ts';
 import { hasStatus, NotAsked, WorkspaceUnavailable } from '../auth/accountTransport.ts';
 import { filesOf, type OnBytes } from '../files/server.ts';
 import { readFormatted } from '../message/formatted.ts';
-import { parseAhead, parseDiscarded, parseListing, parseReading, parseReply, parseSaving, parseSending,
+import { parseAhead, parseDiscarded, parseListing, parseOpened, parseReading, parseReply, parseSaving, parseSending,
   type Cause, type Discarded, type Failed, type Listed, type Opened, type Reading, type Ref, type Saving, type Sending } from './contract.ts';
 
 /**
@@ -64,6 +65,11 @@ const ahead = 30;
 const most = 120;
 /** How long something is tried that can't leave the phone. After that the draft comes back. */
 export const patience = 10 * 60000;
+/** What stays on the phone for the next time the app opens: the newest drafts, with their texts unless one is very long. */
+const place = 'copy/drafts';
+const newest = 60;
+const long = 50_000;
+type Copy = { drafts: Listed[]; read: { draft: Opened; at: number }[] };
 
 const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
 /** Text typed for `before` can be saved to `now`. Not when another part is kept: words could be sent twice or left out. */
@@ -89,9 +95,9 @@ export const holds = ({ to, cc, bcc, subject, edit }: Opened, change: Change) =>
   same([to, cc, bcc].map(bare), [change.to, change.cc, change.bcc].map(bare)) &&
   subject === change.subject && (change.body === undefined || edit?.body?.trimEnd() === change.body.trimEnd());
 
-// One per signed-in account and workspace. It outlives its screens: an app lock takes the list and every text it read
-// away (`stop`), but not what is being sent. The list is only as true as the last read. A draft that is opened, saved
-// or sent is read from the mailbox again.
+// One per signed-in account and workspace. It outlives its screens: an app lock takes them away (`stop`), but not what
+// is being sent. The list is only as true as the last read, and it starts with what the phone kept of that. A draft that
+// is opened, saved or sent is read from the mailbox again.
 export function createDrafts(request: Request, workspaceId: string, now = Date.now, {
   /** When to ask what came of a send whose answer was lost. */
   pauses = [1500, 5000, 12000],
@@ -103,20 +109,46 @@ export function createDrafts(request: Request, workspaceId: string, now = Date.n
   person = undefined as string | undefined,
   /** False once that person has signed out. Nothing is asked or tried again for them then. */
   current = (): boolean => true,
+  /** Of that person, encrypted on the phone (src/storage). */
+  kept = undefined as Memory | undefined,
 } = {}) {
   let state: State = { ...empty, query: query.trim(), sends: new Map(), away: new Set(), unsaved: new Map() };
   /** Its screens are there. */
   let live = true;
   const listeners = new Set<() => void>();
   const controllers = new Set<AbortController>();
-  /** Drafts already read, to show at once when one is opened. In memory only, and gone with the screens. */
+  /** Drafts already read, to show at once when one is opened. */
   const shelf = new Map<string, { draft: Opened; at: number }>();
   /** The server is from before drafts were read ahead. */
   let alone = false;
   const set = (change: Partial<State>) => {
     state = { ...state, ...change };
+    if (change.drafts) keep();
     listeners.forEach(notify => notify());
   };
+  /** Not what a search found. A draft that may have gone out has to be read again before somebody does anything with it. */
+  function keep() {
+    if (state.query || !state.drafts) return;
+    const drafts = state.drafts.slice(0, newest);
+    kept?.set(place, { drafts, read: drafts.flatMap(row => {
+      const read = shelf.get(keyOf(row));
+      return read && !doubt(read.draft) && (read.draft.text?.length ?? 0) < long ? [read] : [];
+    }) } satisfies Copy);
+  }
+  /** What the phone has. */
+  function before(): Pick<State, 'drafts'> {
+    const copy = kept?.get<Copy>(place);
+    if (!copy) return {};
+    try {
+      const { drafts } = parseListing({ drafts: copy.drafts, failed: [] });
+      for (const { draft, at } of copy.read) {
+        const read = parseOpened(draft);
+        if (!shelf.has(keyOf(read))) shelf.set(keyOf(read), { draft: read, at });
+      }
+      return { drafts };
+    } catch { return {}; }
+  }
+  if (!state.query) state = { ...state, ...before() };
 
   /** Whatever waits for a better moment. */
   const waiting = new Set<() => void>();
@@ -184,7 +216,8 @@ export function createDrafts(request: Request, workspaceId: string, now = Date.n
           if (mine !== turn) return;
           if (before !== changes) continue;
           const last = page.drafts.at(-1)?.writtenAt;
-          const older = all || !last || !page.cursor ? []
+          // What the phone had makes way for the first answer.
+          const older = all || !last || !page.cursor || readAt < 0 ? []
             : state.drafts?.filter(row => Date.parse(row.writtenAt) < Date.parse(last)) ?? [];
           readAt = now();
           wake();
@@ -206,6 +239,7 @@ export function createDrafts(request: Request, workspaceId: string, now = Date.n
     shelf.delete(keyOf(draft));
     shelf.set(keyOf(draft), { draft, at: now() });
     for (const key of shelf.keys()) { if (shelf.size <= most) break; shelf.delete(key); }
+    keep();
   }
   /** Reads a page of the list in one request, behind it. Whatever it leaves out is read when it is opened. */
   async function readAhead(rows: Listed[]) {
@@ -252,7 +286,7 @@ export function createDrafts(request: Request, workspaceId: string, now = Date.n
     if (query === state.query) return;
     turn++;
     reading = undefined;
-    set({ ...empty, query });
+    set({ ...empty, ...(query ? {} : before()), query });
     void refresh();
   }
 
@@ -524,7 +558,7 @@ export function createDrafts(request: Request, workspaceId: string, now = Date.n
     /** Its screens are there, with this search. React may mount them twice in development. */
     start(query = state.query) {
       live = true;
-      if (query.trim() !== state.query) set({ query: query.trim() });
+      if (query.trim() !== state.query) set({ ...empty, query: query.trim() });
       wake();
     },
     /** Its screens are gone: the app is locked, or another workspace is open. What was sent or saved goes on. */
@@ -535,7 +569,7 @@ export function createDrafts(request: Request, workspaceId: string, now = Date.n
       readAt = -Infinity;
       shelf.clear();
       controllers.forEach(controller => controller.abort());
-      set(empty);
+      set({ ...empty, ...before() });
     },
   };
 }

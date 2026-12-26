@@ -360,5 +360,5 @@ const s = StyleSheet.create({
   field: { paddingHorizontal: space[16], paddingTop: space[12] },
   label: { fontSize: 14, fontWeight: '500' },
   input: { fontSize: 17, lineHeight: 23, paddingHorizontal: 0, paddingVertical: space[8] },
-  problem: { paddingHorizontal: space[16], paddingVertical: space[12], gap: space[12] },
+  problem: { paddingHorizontal: space[16], paddingVertical: space[12] },
 });

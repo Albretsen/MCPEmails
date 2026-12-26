@@ -221,6 +221,8 @@ export function Dashboard({ auth, workspace, joined, guide, switchAccount, onRea
   // Read once, for the first screen. Later it only follows along.
   const pages = useRef<{ state: ReturnType<typeof pagesOf> }>(undefined);
   if (place) pages.current ??= { state: place.get('pages') };
+  /** This page wasn't opened by a tap: the app came back to it. */
+  const returned = (name: string, params: object) => !answered && includes(pages.current?.state, { name, params });
   const [foreground, setForeground] = useState(AppState.currentState === 'active');
   // Notifications name a request by the number the server has for it.
   const scoped = bannerScope(auth, server.data, stale || state.revalidating, foreground);
@@ -387,7 +389,7 @@ export function Dashboard({ auth, workspace, joined, guide, switchAccount, onRea
   }) => <ActivityDetail {...managing} entry={activityEntry(data, route.params)} back={navigation.goBack}
     reconnect={() => { if (navigation.isFocused()) reconnect(route.params.mailboxId); }} />;
   return shown(<Decisions.Provider value={decide}><PlaceProvider value={place}><UnsavedProvider value={drafting}><AutomationsProvider auth={auth} userId={data.user.id} workspaceId={data.workspaceId} shelf={shelf}>
-    <DraftsProvider userId={data.user.id} workspaceId={data.workspaceId} verifyDecisions={auth.verifyDecisions} sample={data.noDelivery}
+    <DraftsProvider userId={data.user.id} workspaceId={data.workspaceId} shelf={shelf} verifyDecisions={auth.verifyDecisions} sample={data.noDelivery}
       asked={refresh} open={ref => { if (navigationRef.isReady()) navigationRef.navigate('Draft', ref); }}>
     <KnownPeople data={data}>
     <BannerLayer.Provider value={{ ...layers, banner }}>
@@ -437,12 +439,13 @@ export function Dashboard({ auth, workspace, joined, guide, switchAccount, onRea
                 {({ navigation: inner }) => <Automations open={id => inner.navigate('Automation', { id })} header={header('Automations')} />}
               </AutomationStack.Screen>
               <AutomationStack.Screen name="Automation" options={{ title: t('Automation') }}>
-                {({ navigation: inner, route }) => <AutomationDetail id={route.params.id} back={inner.goBack}
+                {({ navigation: inner, route }) => <AutomationDetail id={route.params.id} back={inner.goBack} returned={returned(route.name, route.params)}
                   openRun={runId => inner.navigate('Run', { id: route.params.id, runId })}
                   openAttention={openAttention} reconnect={mailboxId => inner.isFocused() && reconnect(mailboxId)} />}
               </AutomationStack.Screen>
               <AutomationStack.Screen name="Run" options={{ title: t('Run') }}>
-                {({ route }) => <AutomationRun {...route.params} openAttention={openAttention} />}
+                {({ navigation: inner, route }) => <AutomationRun {...route.params} openAttention={openAttention}
+                  back={inner.goBack} returned={returned(route.name, route.params)} />}
               </AutomationStack.Screen>
             </AutomationStack.Navigator></TabPane>}
           </Tab.Screen>
@@ -462,7 +465,7 @@ export function Dashboard({ auth, workspace, joined, guide, switchAccount, onRea
       </Stack.Screen>
       <Stack.Screen name="Draft" options={{ title: t('Draft') }}>
         {({ navigation, route }) => <DraftReview target={route.params} recipientDomain={data.recipientDomain} openAttention={openAttention}
-          back={() => { if (navigation.isFocused()) navigation.goBack(); }} reconnect={reconnect} />}
+          back={() => { if (navigation.isFocused()) navigation.goBack(); }} reconnect={reconnect} returned={returned(route.name, route.params)} />}
       </Stack.Screen>
       <Stack.Screen name="Practice" options={{ title: t('Practice') }}>
         {({ navigation }) => <PracticeReview decide={decision => {

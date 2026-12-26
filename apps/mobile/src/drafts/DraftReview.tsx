@@ -8,6 +8,7 @@ import { DraftCard, DraftHeading, reading, reviewPage } from '../approval/DraftC
 import { ReviewControls, useInlineControls } from '../approval/ReviewControls';
 import { sendCard } from '../approval/sendSummary';
 import { glance, usePlace } from '../navigation/place';
+import { useReturned } from '../navigation/useReturned';
 import { useVerification } from '../approval/useVerification';
 import { feedback, useAttention } from '../attention/theme';
 import { FileRows } from '../files/FileRows';
@@ -37,6 +38,8 @@ type Props = {
   openAttention: () => void;
   reconnect: (mailboxId: string) => boolean;
   recipientDomain?: string;
+  /** The app opened this page again by itself. */
+  returned?: boolean;
 };
 /** What Undo can't help with: an email that may have gone out before, or a reply to something that was already answered. */
 type Asking = 'send' | 'anyway' | 'again';
@@ -119,9 +122,10 @@ export function DraftReview(props: Props) {
   useEffect(() => { if (!cut) store.wake(); }, [store, cut]);
   // Closed by the person. The lock takes the page away only while the app is out of sight.
   useEffect(() => () => { if (AppState.currentState === 'active') glance.page(newest); }, [newest]);
+  const leaves = useReturned(!!props.returned, !!closed && closed.status !== 'failed', props.back);
   if (editing) return <Loaded {...props} editing={editing} unread={waiting} cut={cut} changed={changed} reload={load}
     seen={draft => { if (!waiting) glance.page(newest, draft); }} />;
-  if (!closed) return <Opening />;
+  if (!closed || leaves) return <Opening />;
   return <Closed {...props} reading={closed} retry={() => { setClosed(undefined); setAgain(n => n + 1); }} />;
 }
 

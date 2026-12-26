@@ -92,6 +92,8 @@ export function takeFile(uri: string, name: string) {
 }
 /** Where a file that was added earlier is now. An update of the app moves its folders, so only the end of the address counts. */
 export function foundFile(uri: string) {
+  // One that an earlier run left is about to go.
+  begin();
   const before = new File(uri);
   const file = new File(home(), before.parentDirectory.name, before.name);
   return file.exists ? file.uri : undefined;

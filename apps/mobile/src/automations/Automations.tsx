@@ -8,6 +8,7 @@ import { Loading } from '../ui/Loading';
 import { TabList } from '../ui/TabList';
 import { labelColumn } from '../approval/addressUtils';
 import { feedback, useAttention } from '../attention/theme';
+import { useReturned } from '../navigation/useReturned';
 import { Mark, Page, PageTitle, Row, Section, SectionHeading } from '../settings/Rows';
 import { ErrorText } from '../ui/Air';
 import { Centered, LoadProblem } from '../ui/LoadProblem';
@@ -193,8 +194,10 @@ function History({ id, page, openRun }: { id: string; page: Opened; openRun: (ru
   </Section>;
 }
 
-export function AutomationDetail({ id, openRun, openAttention, reconnect, back }: {
+export function AutomationDetail({ id, openRun, openAttention, reconnect, back, returned = false }: {
   id: string; openRun: (runId: string) => void; openAttention: () => void; back: () => void;
+  /** The app opened this page again by itself. */
+  returned?: boolean;
   /** Open the app's reconnect page for this mailbox. False when it can't, and the browser page opens instead. */
   reconnect: (mailboxId: string) => boolean;
 }) {
@@ -210,7 +213,8 @@ export function AutomationDetail({ id, openRun, openAttention, reconnect, back }
   };
   const page = state.opened[id];
   useRetry(typeof page === 'object' && page.stale, read);
-  if (!page) return <Page><Loading /></Page>;
+  const leaves = useReturned(returned, page === 'gone', back);
+  if (!page || leaves) return <Page><Loading /></Page>;
   if (typeof page !== 'object') return <Page refresh={refresh} refreshing={pulling}>
     {page === 'gone' ? <Centered alert icon={icons.unknown} title={t('This automation is no longer available.')}
       detail={t('It was deleted, or you no longer have access to its inbox.')} action={{ label: t('Go back'), id: 'automation-back', press: back }} />
@@ -247,7 +251,9 @@ export function AutomationDetail({ id, openRun, openAttention, reconnect, back }
   </Page>;
 }
 
-export function AutomationRun({ id, runId, openAttention }: { id: string; runId: string; openAttention: () => void }) {
+export function AutomationRun({ id, runId, openAttention, back, returned = false }: {
+  id: string; runId: string; openAttention: () => void; back: () => void; returned?: boolean;
+}) {
   const { store, state } = useAutomations();
   const air = useAttention();
   const [result, setResult] = useState<{ run: Run; items: Item[] } | 'gone' | 'failed'>();
@@ -268,7 +274,8 @@ export function AutomationRun({ id, runId, openAttention }: { id: string; runId:
   const refresh = () => void load(() => true);
   const row = store.known(id);
   const page = state.opened[id];
-  if (!result) return <Page><Loading /></Page>;
+  const leaves = useReturned(returned, result === 'gone' || page === 'gone', back);
+  if (!result || leaves) return <Page><Loading /></Page>;
   if (typeof result !== 'object' || !row || page === 'gone') return <Page refresh={refresh} refreshing={busy}>
     {result === 'failed' ? <LoadProblem id="run-retry" title={t('Couldn’t load this run')} busy={busy} retry={refresh} />
       : <Centered alert icon={icons.unknown} title={t('This run is no longer available.')} />}
