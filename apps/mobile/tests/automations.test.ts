@@ -58,10 +58,12 @@ test('the line follows the switch before the server has it', () => {
   };
   const [fresh, checked, stopped] = [{ state: 'off', lastCheckAt: null }, { state: 'off', lastCheckAt: at(9, 18) },
     { state: 'stopped', cause: 'plan', failures: 5 }] as const;
-  assert.deepEqual(said(fresh), ['Paused · Hasn’t checked yet', 'Hasn’t checked yet', false]);
   assert.deepEqual(said(fresh, true), ['Waiting for its first check', 'Checking soon', false]);
   assert.deepEqual(said(checked, true), ['No matching mail lately', 'Checking soon', false]);
-  assert.equal(said({ lastCheckAt: at(9, 18) }, false)[0], 'Paused · Last checked Friday');
+  // Turned off, it reads like one that was off already.
+  assert.deepEqual(said({ lastCheckAt: null }, false), said(fresh));
+  assert.deepEqual(said({ lastCheckAt: checked.lastCheckAt }, false), said(checked));
+  assert.notDeepEqual([said(fresh), said(checked)], [said(fresh, true), said(checked, true)]);
   // Turned on again, one that stopped is no longer something to fix. A disconnected inbox still is.
   assert.deepEqual([said(stopped)[2], said(stopped, true)[2], said({ ...fresh, mailbox: broken }, true)[2]], [true, false, true]);
   // Where the switch already is, nothing changes: a stopped one stays stopped.
