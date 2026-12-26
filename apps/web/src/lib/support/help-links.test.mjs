@@ -16,6 +16,7 @@ import { CLIENTS, clientLocales } from '../clients/clients.mjs';
 import { clientHubLocales } from '../clients/content.mjs';
 import { providerLocales } from '../connect/providers.mjs';
 import { releasedProviders } from '../connect/release.mjs';
+import { LOCALES as INVOICE_LOCALES, PATH as INVOICE_PATH } from '../invoices/landing.mjs';
 import { CHIP_CLIENTS } from '../onboarding/clients.mjs';
 import { docsPath } from '../onboarding/connect-steps.mjs';
 import { getHelpCenterData } from './help-center-data.mjs';
@@ -37,6 +38,7 @@ function pageLocales(path) {
   const [section, slug, ...deeper] = path.split('/').filter(Boolean);
   if (deeper.length === 0 && section === 'connect' && released.has(slug)) return providerLocales(slug);
   if (path === '/docs/clients') return clientHubLocales();
+  if (path === INVOICE_PATH) return INVOICE_LOCALES;
   if (deeper.length === 0 && section === 'docs' && clients.has(slug)) return clientLocales(slug);
   // A route group, app/[locale]/docs/(catalogue), adds nothing to the URL.
   const folder = path.slice(1);
@@ -87,6 +89,7 @@ test('the check itself notices a dead link', () => {
 
 test('a guide missing in the language opens in English, one that exists keeps the language', () => {
   assert.equal(articleLinkHref('zh', '/connect/yahoo-japan'), '/connect/yahoo-japan');
+  assert.equal(articleLinkHref('zh', '/invoice-collection'), '/invoice-collection');
   assert.equal(articleLinkHref('ja', '/connect/yahoo-japan'), '/ja/connect/yahoo-japan');
   assert.equal(articleLinkHref('zh', '/connect/qq'), '/zh/connect/qq');
   assert.equal(articleLinkHref('ko', '/docs/cursor#oauth'), '/docs/cursor#oauth');

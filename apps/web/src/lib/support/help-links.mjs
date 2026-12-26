@@ -5,6 +5,7 @@
  */
 
 import { FOOTER_PROVIDERS } from '../connect/footer-providers.mjs';
+import { LOCALES as INVOICE_LOCALES, PATH as INVOICE_PATH } from '../invoices/landing.mjs';
 
 /**
  * Guides that do not exist in every language, with the languages they do exist
@@ -17,6 +18,7 @@ import { FOOTER_PROVIDERS } from '../connect/footer-providers.mjs';
  */
 const PARTIAL_PAGES = new Map([
   ...FOOTER_PROVIDERS.map((p) => [`/connect/${p.slug}`, p.locales]),
+  [INVOICE_PATH, INVOICE_LOCALES],
   ...[
     ['en nb es fr', '/connect/bt /connect/sky /connect/virgin-media /connect/talktalk /connect/bouygues'],
     ['en nb es fr ja', '/connect/yahoo-japan /connect/docomo /connect/au /connect/softbank'],
