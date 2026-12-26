@@ -20,11 +20,20 @@ The server sends an approval and its send as separate entries, and a new entry f
 
 ## Data contract
 
-The authenticated `GET /api/mobile/settings` snapshot includes visible decisions and delivery records. An approval and its delivery may have the same identifier. Their kind, mailbox, creation time and ID together identify one record. The native navigation stack stores this key and resolves it against current data each render, and any entry of an email opens its page. Approval records and actual sends stay separate in the contract, so an approved draft never implies delivery. This is recent history, bounded to 40 decisions, 40 terminal deliveries and 100 active or failed sends per response. It is unsuitable as a compliance archive.
+The authenticated `GET /api/mobile/settings` snapshot includes visible decisions and delivery records. An approval and its delivery may have the same identifier. Their kind, mailbox, creation time and ID together identify one record. The native navigation stack stores this key and resolves it against current data each render, and any entry of an email opens its page. Approval records and actual sends stay separate in the contract, so an approved draft never implies delivery. This is recent history, bounded to 50 decisions (as many as one batch decides), 40 requests that just expired, 40 terminal deliveries and 100 active or failed sends per response, plus the send of every approval among them. It is unsuitable as a compliance archive.
 
 The server filters visible mailboxes and excludes hidden and redacted decision content. Fields depend on the retained payload and actor profile. Unavailable information is omitted. The server stream sends invalidations, then the client requests a fresh authorized snapshot. Foreground resume and pull to refresh reconcile missed events. A changed or unavailable version cannot authorize a write.
 
 `PATCH /api/mobile/settings` accepts cancel, reschedule and retry commands. Each checks mailbox, send identity, creation time, version, state and eligibility. Rescheduling accepts a UTC timestamp one minute to 365 days ahead. A failure with uncertain provider handoff is never retried from the app. Mailbox recovery for normal accounts opens the staging inbox dashboard for the provider's authentication flow. A fixture-only reconnect changes only an isolated mailbox. See [operations](operations.md) before enabling production.
+
+## From approved to sent
+
+An approval and its send are written in one transaction. From the answer to the approval on, there is an entry with `kind: 'send'` whose `approvalId` is the request's id. That goes for a new email, a reply, a forward, a saved draft and a scheduled send alike. The same entry moves from `scheduled` through `sending` to `sent`, or to `failed` with its `reason`, and the event stream says `changed` within about a second of each step.
+
+- **`scheduled` with a `sendAt` that is not ahead** means it is on its way. The approval wakes the dispatcher itself.
+- **`scheduled` with a `sendAt` ahead** is a scheduled send, or one that a daily limit or a pause holds back. `sendAt` is then when it is tried next.
+- **Several at once.** `PATCH /api/mobile/settings/approvals` answers with the whole snapshot and `results`, one `{ id, outcome }` per request in the order sent. A refused one never stops the others. After a full batch each approved request still has its send in the answer.
+- **One that is no longer in the answer** can be read with `POST /api/mobile/settings/status` and the request's id, mailbox, creation time and `kind: 'approval'`.
 
 ## Sends that could not be confirmed
 
@@ -59,6 +68,7 @@ An expired request can be put back up for approval from its Activity details. `P
 - **Always a person.** `no_approval_auto_decide` refuses a row with `reforward_of`.
 - **Who.** Whoever may decide it now, in a connected mailbox. A frozen workspace, a used-up plan allowance, a deleted assistant key and a deleted automation stop it. Today's recipient rule decides whether an owner or admin has to approve.
 - **Send time.** A time still ahead is kept. If it has passed, the phone must send a new `sendAt` under the same limits as rescheduling. A send without a time refuses one.
+- **With the text somebody was typing.** Two calls. The answer to `renew` has the new request: `renewedAs` on the old entry is its id in `attention`. Then `edit` that one through `/settings/approval`, with the id, mailbox, creation time and revision of the new request and `keep: true` when it has `edit`. Attachments keep the names they had. A refusal of either call carries `reason`, and the typed text is still on the phone. A forward has no text to edit.
 - **Saved drafts.** `/approval-original` compares the draft in the mailbox with the approved copy. A changed or removed draft is not renewed. If the mailbox does not answer, the request is renewed and the dispatcher compares again before sending.
 
 The code is `apps/web/src/lib/approvals/renew.ts`. Deploy the migration `20261224140000`, then mcp-server, then the web app.

@@ -118,7 +118,7 @@ function SettingsRoot({ store, open, onExit, scenarios, auth, setup, switchAccou
     {setup && <Section>
       {setup.resumed && <Row id="settings-setup" title={t('Resume setup')}
         icon={<Mark name={{ ios: 'paperplane', android: 'send' }} />} onPress={setup.open} />}
-      {!setup.resumed && <Row id="settings-practice" title={t('Approval setup')} detail={t('Check your settings and try a practice approval.')} onPress={setup.practice}
+      {!setup.resumed && <Row id="settings-practice" title={t('Approval setup')} detail={t('Inboxes, assistants and notifications')} onPress={setup.practice}
         icon={<Mark name={{ ios: 'checkmark.circle', android: 'check_circle' }} />} />}
       {setup.connect && <Row id="settings-add-inbox" disabled={!!setup.pending || store.stale} title={setup.pending === 'inbox' ? t('Opening inbox setup…') : t('Connect an inbox')}
         icon={<Mark name={{ ios: 'envelope.badge', android: 'mail' }} />} onPress={setup.connect} />}

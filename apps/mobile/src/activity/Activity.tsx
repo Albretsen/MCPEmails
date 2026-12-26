@@ -1,10 +1,8 @@
 import { dayName } from '../i18n/dates.ts';
 import { t } from '../i18n/index.ts';
-import { usePullRefresh } from '../settings/usePullRefresh';
 import { memo, useCallback, useLayoutEffect, useMemo, useRef, type ReactElement } from 'react';
 import { useKept } from '../navigation/place';
-import { Platform, RefreshControl, SectionList, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { TabList } from '../ui/TabList';
 import { panel, useAttention } from '../attention/theme';
 import { Mark, Page, PageTitle, Row, Section, SectionHeading, Unlinked } from '../settings/Rows';
@@ -49,18 +47,15 @@ const StoryRow = memo(function StoryRow({ story, text, tone, time, inbox, first,
   </JoinedCard>;
 });
 
-export function ActivityList({ refreshing, refresh, open, practice, header, ...manage }: Manage & {
-  header?: ReactElement; // The title of the tab. A pushed page has a native one.
-  practice?: () => void;
+export function ActivityList({ refreshing, refresh, open, header, ...manage }: Manage & {
+  /** The title of the tab. */
+  header: ReactElement;
   refreshing: boolean; refresh: () => void; open: (entry: ActivityEntry) => void;
 }) {
   const { data, stale } = manage;
-  const air = useAttention();
-  const inset = useSafeAreaInsets();
   const { width } = useWindowDimensions();
   const now = useNow();
   const [filter, setFilter] = useKept<Filter>('activity-filter', 'All');
-  const pull = usePullRefresh(refresh, refreshing);
   const { actions, sheet } = useManage(manage);
   const latest = useRef(open);
   useLayoutEffect(() => { latest.current = open; });
@@ -68,42 +63,23 @@ export function ActivityList({ refreshing, refresh, open, practice, header, ...m
   const all = useMemo(() => stories(data.activity ?? []), [data.activity]);
   const groups = useMemo(() => timeline(all, filter, new Date(now)), [all, filter, now]);
   const [title, detail] = empty[filter];
-  const showPractice = practice && (filter === 'All' || filter === 'Decisions');
-  const side = header ? 20 : Math.max(20, inset.left, inset.right);
-  const list: Parameters<typeof TabList<Story, (typeof groups)[number]>>[0] = {
-    testID: 'activity-list', sections: groups, refresh, refreshing, failed: stale,
-    keyExtractor: ({ requests, sends }) => { const { kind, id, createdAt } = requests[0] ?? sends[0]; return [kind, id, createdAt].join('/'); },
-    ListHeaderComponent: <>
-      {header && <View style={{ marginBottom: 24, gap: 8 }}>{header}<Waiting start shown={stale && !!data.activity} /></View>}
-      {!header && <Waiting shown={stale && !!data.activity} />}
-      {showPractice && <View style={{ marginBottom: 18 }}>
-        <Section label={t('Practice only')} note={t('This example won’t appear in your account history.')}>
-          <Row id="practice-receipt" title={t('Practice request rejected')} detail={t('No email was sent.')}
-            icon={<Mark name={{ ios: 'checkmark.circle.fill', android: 'check_circle' }} tone="green" />} />
-          <Row id="practice-back" title={t('Back to approval setup')} tone="blue" onPress={practice} />
-        </Section>
-      </View>}
-      <Segments value={filter} choose={setFilter} width={Math.min(width - 2 * side, 600)}
+  return <><TabList testID="activity-list" sections={groups} refresh={refresh} refreshing={refreshing} failed={stale}
+    keyExtractor={({ requests, sends }) => { const { kind, id, createdAt } = requests[0] ?? sends[0]; return [kind, id, createdAt].join('/'); }}
+    ListHeaderComponent={<>
+      <View style={{ marginBottom: 24, gap: 8 }}>{header}<Waiting start shown={stale && !!data.activity} /></View>
+      <Segments value={filter} choose={setFilter} width={Math.min(width - 40, 600)}
         options={filters.map(value => ({ value, label: t(value), id: 'activity-filter-' + value.toLowerCase() }))} />
-    </>,
-    ListEmptyComponent: !data.activity ? <LoadProblem id="activity-retry" title={t('Couldn’t load your activity')} busy={refreshing} retry={refresh} />
-      : <Centered icon={history} title={showPractice ? t('No account activity yet') : title} detail={detail} />,
-    renderSectionHeader: ({ section }) => <SectionHeading apart title={dayName(section.day, new Date(now))} />,
-    renderItem: ({ item, index, section }) => {
+    </>}
+    ListEmptyComponent={!data.activity ? <LoadProblem id="activity-retry" title={t('Couldn’t load your activity')} busy={refreshing} retry={refresh} />
+      : <Centered icon={history} title={title} detail={detail} />}
+    renderSectionHeader={({ section }) => <SectionHeading apart title={dayName(section.day, new Date(now))} />}
+    renderItem={({ item, index, section }) => {
       const { text, tone } = statusOf(item, new Date(now));
       return <StoryRow story={item} tone={tone} time={stamp(item, filter)} open={press} actions={actions} off={stale}
         // The day and the time are said already.
         text={filter === 'Scheduled' ? t('Scheduled') : text} first={!index} last={index === section.data.length - 1}
         inbox={data.mailboxes.length > 1 ? data.mailboxes.find(box => box.id === item.entry.mailboxId)?.email : undefined} />;
-    },
-  };
-  if (header) return <><TabList {...list} />{sheet}</>;
-  return <><SectionList {...list} stickySectionHeadersEnabled={false}
-    style={{ backgroundColor: air.page }} contentInsetAdjustmentBehavior="automatic"
-    contentContainerStyle={[s.page, { paddingHorizontal: side,
-      // iOS adds the safe area itself.
-      paddingBottom: (Platform.OS === 'ios' ? 0 : inset.bottom) + 28 }]}
-    refreshControl={<RefreshControl {...pull} tintColor={air.blue} />} />{sheet}</>;
+    }} />{sheet}</>;
 }
 
 /** The whole story of one email. `entry` is whichever part of it was opened. */
@@ -177,7 +153,6 @@ export function ActivityDetail({ entry: opened, back, reconnect, ...manage }: Ma
 }
 
 const s = StyleSheet.create({
-  page: { paddingTop: 14, width: '100%', maxWidth: 600, alignSelf: 'center' },
   note: { fontSize: 15, lineHeight: 21 },
   hint: { fontSize: 14, lineHeight: 20, textAlign: 'center' },
   heading: { gap: 10, paddingHorizontal: 4 },
