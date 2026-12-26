@@ -62,7 +62,7 @@ AppState.addEventListener('change', state => {
   } else if (state === 'background' && undo.busy()) finish(undo.flush());
 });
 
-type Signed = {
+type Signed = Pick<Order, 'arrived'> & {
   request: Access['request']; data?: AppData; verifyDecisions: boolean;
   /** A real account, not a sample. */
   live: boolean;
@@ -102,7 +102,7 @@ export function useDecisions(signed: Signed): Decide {
     function run() {
       const { request, data, live } = now.current;
       const left = new Set(current().map(selectionKey));
-      return !!data && decisions.decide({ ...how, live, action, noDelivery: data.noDelivery === true,
+      return !!data && decisions.decide({ ...how, live, action, noDelivery: data.noDelivery === true, arrived: now.current.arrived,
         owner: { request, userId: data.user.id, workspaceId: data.workspaceId }, items: chosen.filter(item => left.has(selectionKey(item))) });
     }
     if (opened || !now.current.verifyDecisions) return run();

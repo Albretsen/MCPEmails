@@ -2,7 +2,7 @@ import { Field } from '../ui/Field';
 import { t } from '../i18n/index.ts';
 import { SheetBanner } from '../notifications/BannerLayer';
 import { maxBytes, maxFiles, type EditAttachment } from './attachmentProtocol';
-import { ErrorOutline, ErrorText } from '../ui/Air';
+import { Action, ErrorOutline, ErrorText } from '../ui/Air';
 import { Touch, space } from '../ui/Touch';
 import { SymbolView } from '../ui/Symbol';
 import { type ComponentRef, type ReactNode, type Ref, useEffect, useLayoutEffect, useRef, useState } from 'react';
@@ -86,10 +86,12 @@ type EditorProps = {
     form: string;
     /** What was typed here before the app was locked or restarted. */
     typed?: Draft;
+    /** It was saved, and the server didn’t take it. */
+    problem?: Problem;
     /** Told about everything that isn’t saved yet, and `undefined` once there is nothing. */
     keep?: (next: Draft | undefined) => void;
     /** Resolves to why nothing is known to be saved. The editor then stays open, with everything typed in it. */
-    save: (draft: Draft, files?: EditAttachment[]) => Promise<Problem | undefined> };
+    save: (draft: Draft, files?: EditAttachment[], again?: boolean) => Promise<Problem | undefined> };
   cancel: () => void;
   save: (draft: Draft) => void;
 };
@@ -155,7 +157,7 @@ export function EditDraft({ draft, local, simulation, cancel, save, live }: Edit
   /** Save was tapped while a photo was still on its way. */
   const [waiting, wait] = useState(false);
   const locked = saving || !!live?.saving;
-  const [failed, setFailed] = useState<Problem>();
+  const [failed, setFailed] = useState(live?.problem);
   // What kept the last try from being saved, shown where it is until something changes.
   const [wrong, setWrong] = useState<DraftProblem & { about: string }>();
   // Not when only the keyboard closed: that turns typed addresses into the same ones, a moment later.
@@ -183,7 +185,14 @@ export function EditDraft({ draft, local, simulation, cancel, save, live }: Edit
       { text: t('Discard'), style: 'destructive', onPress: leave },
     ]);
   }
-  async function commit() {
+  useEffect(() => {
+    if (!live?.problem) return;
+    haptic.error();
+    setFailed(live.problem);
+    show();
+  }, [live?.problem]);
+  /** `again`: after its request was put back up for approval. */
+  async function commit(again = false) {
     if (locked) return;
     Keyboard.dismiss();
     const about = words(latest.current);
@@ -216,7 +225,7 @@ export function EditDraft({ draft, local, simulation, cancel, save, live }: Edit
           refuse(t('Couldn’t read the files you added. Remove them and add them again.'));
           return show('files');
         }
-        const problem = await live.save(normalized, attachments);
+        const problem = await live.save(normalized, attachments, again);
         if (problem) {
           haptic.error();
           setFailed(problem);
@@ -236,10 +245,13 @@ export function EditDraft({ draft, local, simulation, cancel, save, live }: Edit
     show('files');
   }, [waiting, onWay]);
   return (
-    <Sheet title={t('Edit email')} busy={locked || waiting} locked={locked} close={dismiss} save={commit} scroll={scroll}
+    <Sheet title={t('Edit email')} busy={locked || waiting} locked={locked} close={dismiss} save={() => void commit()} scroll={scroll}
       over={choosing && <AddFiles form={form} count={maxFiles - next.attachments.length} close={() => choose(false)}
         room={Math.max(0, maxBytes - sizes.reduce((sum, { size = 0 }) => sum + size, 0))} />}>
-      {failed && <View testID="save-problem" style={[panel, s.problem, { backgroundColor: air.errorWash }]}><ErrorText field message={failed[0]} said={failed[1]} /></View>}
+      {failed && <View testID="save-problem" style={[panel, s.problem, { backgroundColor: air.errorWash }]}>
+        <ErrorText field message={failed[0]} said={failed[1]} />
+        {failed[2] && <Action testID="save-again" label={failed[2]} busy={locked} onPress={() => void commit(true)} />}
+      </View>}
       {live ? <Text style={[s.label, { color: air.body }]}>{t('From')} {draft.mailbox}</Text> :
       <Options title={t('From')} choices={senders} selected={[next.mailbox]} prefix="sender"
         choose={mailbox => change(now => ({ ...now, mailbox }))} />}
@@ -347,5 +359,5 @@ const s = StyleSheet.create({
   field: { paddingHorizontal: space[16], paddingTop: space[12] },
   label: { fontSize: 14, fontWeight: '500' },
   input: { fontSize: 17, lineHeight: 23, paddingHorizontal: 0, paddingVertical: space[8] },
-  problem: { paddingHorizontal: space[16], paddingVertical: space[12] },
+  problem: { paddingHorizontal: space[16], paddingVertical: space[12], gap: space[12] },
 });

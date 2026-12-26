@@ -17,7 +17,6 @@ import { useIsFocused } from '@react-navigation/native';
 import { SymbolView } from '../ui/Symbol';
 import { type ComponentRef, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
-import { showAlert } from '../ui/alert';
 import Animated, { FadeInDown } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { AttentionItem } from '../attention/model';
@@ -36,8 +35,8 @@ import { EditDraft } from './Sheets';
 import { useVerification } from './useVerification';
 
 type Decision = 'approved' | 'rejected';
-/** `draft` and `held` are what the editor opened with. */
-export type Typed = { draft: Draft; held?: HeldEdit; next: Draft };
+/** `draft` and `held` are what the editor opened with. `why`: this was saved, and the server didn’t take it. */
+export type Typed = { draft: Draft; held?: HeldEdit; next: Draft; why?: Unsaved };
 type Live = {
   initialOffset?: number;
   draft: Draft;
@@ -78,8 +77,10 @@ type Live = {
   hold: () => () => void;
   /** Names the editor of this request, in every version of it. */
   form: string;
-  /** Typed before the app was locked, or Android rebuilt the screens. */
+  /** Typed before the app was locked or closed, or saved and come back. */
   typed?: Typed;
+  /** The form says now why its text came back. */
+  told?: () => void;
   /** Told about everything that isn’t saved yet, and `undefined` once there is nothing. */
   keep?: (next: Draft | undefined) => void;
   /** Says why, when the text was not saved. With `renew` an expired request is put back up first. */
@@ -138,6 +139,19 @@ export function Review(props: Props) {
   const [typed, setTyped] = useState(props.live?.typed);
   const open = editing !== undefined;
   useLayoutEffect(() => open ? live.current?.hold() : undefined, [open]);
+  // What was saved here and not taken opens in its form again, with the reason above it.
+  const [problem, setProblem] = useState<Problem>();
+  const why = props.live?.typed?.why;
+  const focused = useIsFocused();
+  useEffect(() => {
+    if (!why || !focused) return;
+    if (!open) {
+      setTyped(props.live!.typed);
+      setEditing(version);
+    }
+    setProblem(unsavedMessage(why));
+    live.current?.told?.();
+  }, [why, focused]);
   // Once per request, when it opens. Nobody waits for it: an approval in the meantime is told to the
   // server after it (settings/decisionQueue.ts). A check that fails is no answer: the send compares again.
   const [check, setCheck] = useState<'gone' | 'blocked'>();
@@ -149,17 +163,19 @@ export function Review(props: Props) {
     });
     return () => { current = false; };
   }, [id]);
-  return <DraftReview key={editing ?? version} {...props} typed={typed} check={check} editing={open} setEditing={on => {
+  return <DraftReview key={editing ?? version} {...props} typed={typed} problem={problem} check={check} editing={open} setEditing={on => {
     setEditing(on ? version : undefined);
-    if (!on) setTyped(undefined);
+    if (on) return;
+    setTyped(undefined);
+    setProblem(undefined);
   }} />;
 }
 
 /** As long as a tap that was meant for the words before them can take. */
 const unread = 1000;
 
-function DraftReview({ item, onDecision, live, choice, check, editing, setEditing, typed }: Props & {
-  typed?: Typed; check?: 'gone' | 'blocked'; editing: boolean; setEditing: (on: boolean) => void;
+function DraftReview({ item, onDecision, live, choice, check, editing, setEditing, typed, problem: unsaved }: Props & {
+  typed?: Typed; problem?: Problem; check?: 'gone' | 'blocked'; editing: boolean; setEditing: (on: boolean) => void;
 }) {
   const [offset] = useState(() => live?.initialOffset ? { x: 0, y: live.initialOffset } : undefined);
   const [selection, select] = useState(choice);
@@ -228,9 +244,9 @@ function DraftReview({ item, onDecision, live, choice, check, editing, setEditin
     else void decided().then(done => { if (!done) refuse(true); });
   }
 
-  async function save(next: Draft, files?: EditAttachment[], renew = false): Promise<Problem | undefined> {
-    const why = await live!.save(next, files, renew);
-    if (why) return unsavedMessage(why, () => void save(next, files, true).then(problem => { if (problem) showAlert(...problem); }));
+  async function save(next: Draft, files?: EditAttachment[], again?: boolean): Promise<Problem | undefined> {
+    const why = await live!.save(next, files, again);
+    if (why) return unsavedMessage(why);
     live!.keep?.(undefined);
     setEditing(false);
   }
@@ -277,7 +293,7 @@ function DraftReview({ item, onDecision, live, choice, check, editing, setEditin
         details={allowSummary(offer, draft.mailbox)} email={sendCard(draft)}
         cancel={() => ask(false)} confirm={() => { ask(false); decide('approved', true); }} />}
       {editing && <EditDraft draft={typed?.draft ?? draft} local={local} simulation={!live}
-        live={live && { ...live, held: typed ? typed.held : live.held, typed: typed?.next, save }}
+        live={live && { ...live, held: typed ? typed.held : live.held, typed: typed?.next, problem: unsaved, save }}
         cancel={() => { live?.keep?.(undefined); local.keep(draft.attachments); setEditing(false); }}
         save={next => { local.keep(next.attachments); setDraft(next); setEdited(true); setEditing(false); }} />}
     </View>

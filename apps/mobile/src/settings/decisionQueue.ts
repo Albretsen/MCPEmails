@@ -23,6 +23,9 @@ export type Order = {
   choice?: boolean;
   /** Whether the inbox still holds these words, when that was still being looked up at the tap. */
   check?: Promise<DraftCheck | undefined>;
+  /** The request with the number the server has for it, once it has the words that were edited here. Nothing: it didn't
+   * take them, or they were edited again. */
+  arrived?: (item: AttentionItem) => Promise<AttentionItem | undefined>;
   /** Belongs to the approval and is done with it, once the server has agreed. What it says joins the card. */
   then?: () => Promise<Ended>;
   /** A real account, not a sample. */
@@ -74,10 +77,9 @@ export function createDecisions({ undo, agreed, trouble, clock = real }: Ports) 
   const screens = new Set<Screen>();
   const followed = new Set<{ owner: Owner; look: (data?: AppData) => void }>();
   let line: Promise<unknown> = Promise.resolve();
-  let writes: Promise<unknown> = Promise.resolve();
   let visit = 0;
   let wake: (() => void) | undefined;
-  let abort: (() => void) | undefined;
+  const waits = new Set<AbortController>();
 
   function marks(request: Request) {
     const account = sessionRequest(request);
@@ -105,10 +107,10 @@ export function createDecisions({ undo, agreed, trouble, clock = real }: Ports) 
   async function within<T>(ms: number, run: (signal: AbortSignal) => Promise<T>) {
     const controller = new AbortController();
     const timer = clock.set(() => controller.abort(), ms);
-    abort = () => controller.abort();
+    waits.add(controller);
     const late = new Promise<never>((_, reject) => controller.signal.addEventListener('abort', () => reject(new Error('No answer'))));
     try { return await Promise.race([run(controller.signal), late]); }
-    finally { clock.clear(timer); abort = undefined; }
+    finally { clock.clear(timer); waits.delete(controller); }
   }
   const pause = (ms: number) => new Promise<void>(resolve => {
     const done = () => { clock.clear(timer); wake = undefined; resolve(); };
@@ -116,11 +118,11 @@ export function createDecisions({ undo, agreed, trouble, clock = real }: Ports) 
     wake = done;
   });
 
-  /** Tells the server, for as long as it takes. Nothing: the account is gone. */
-  async function tell({ owner, action, items }: Order, since: number, current: () => boolean): Promise<{ outcomes: Outcome[]; latest?: AppData } | undefined> {
+  /** Tells the server, for as long as it takes. Nothing: the account is gone. `lost`: only the account can say what became of them. */
+  async function tell({ owner, action, items }: Order, lost: AttentionItem[], since: number, current: () => boolean): Promise<{ outcomes: Outcome[]; latest?: AppData } | undefined> {
     const outcomes = new Map<string, Outcome>();
     /** Asked without a clear answer: it may have arrived, so it is looked up before it is asked again. */
-    const unsure = new Set<AttentionItem>();
+    const unsure = new Set(lost);
     const client = createSettingsClient(lasting(owner.request, owner));
     const left = () => items.filter(item => !outcomes.has(item.id));
     const doubt = () => left().some(item => unsure.has(item));
@@ -142,7 +144,6 @@ export function createDecisions({ undo, agreed, trouble, clock = real }: Ports) 
     }
     const look = async () => settle(read(await within(12_000, signal => client.load(signal))));
     async function ask() {
-      await writes;
       const open = left().filter(item => !unsure.has(item));
       if (!open.length || !current()) return;
       open.forEach(item => unsure.add(item));
@@ -245,11 +246,16 @@ export function createDecisions({ undo, agreed, trouble, clock = real }: Ports) 
     const now = visit;
     const since = clock.now();
     if (action === 'approve' && !noDelivery && items.some(item => !item.draft?.sendAt)) say(t('Sending…'));
+    const { arrived } = order;
+    const there = arrived ? await within(patience, () => Promise.all(items.map(arrived))).catch(() => undefined) : items;
+    if (now !== visit) return;
     const turn = line.then(async (): ReturnType<typeof tell> => {
+      if (!there) return { outcomes: items.map(() => 'connection') };
       // Another version is refused by the server. A check that fails is no answer: the send compares again.
       const found = action === 'approve' ? await order.check?.catch(() => undefined) : undefined;
       if (found === 'gone' || found === 'blocked') return { outcomes: items.map(() => found) };
-      return tell(order, since, () => now === visit);
+      // The number of words that never arrived is only known here, so the account says that they changed.
+      return tell({ ...order, items: items.map((item, i) => there[i] ?? item) }, items.filter((_, i) => !there[i]), since, () => now === visit);
     });
     line = turn.catch(() => {});
     const result = await turn;
@@ -310,8 +316,6 @@ export function createDecisions({ undo, agreed, trouble, clock = real }: Ports) 
       [...followed].forEach(entry => { if (sameOwner(entry.owner, owner)) entry.look(data); });
       wake?.();
     },
-    /** Another change under way, such as an edit. The next decision waits for it. */
-    after(write: Promise<unknown>) { writes = Promise.allSettled([writes, write]); },
     /** The signed-in screens of one account and workspace. */
     attach(screen: Screen) { screens.add(screen); return () => { screens.delete(screen); }; },
     /** The app is in front again. */
@@ -321,7 +325,7 @@ export function createDecisions({ undo, agreed, trouble, clock = real }: Ports) 
       visit++;
       decided = new WeakMap();
       [...followed].forEach(entry => entry.look());
-      abort?.();
+      waits.forEach(wait => wait.abort());
       wake?.();
     },
   };

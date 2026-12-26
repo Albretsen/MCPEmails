@@ -1,18 +1,22 @@
 import { fromByteArray, toByteArray } from 'base64-js';
-import type { AttachmentInfo, EditAttachment, Upload } from '../approval/attachmentProtocol.ts';
+import type { AttachmentInfo, EditAttachment } from '../approval/attachmentProtocol.ts';
 import type { Draft } from '../approval/fixture.ts';
 import { within } from '../approval/memory.ts';
+import { AccountAccessLost, hasStatus } from '../auth/accountTransport.ts';
+import { t } from '../i18n/index.ts';
 import type { Courier, Outbox } from '../storage/outbox.ts';
 import type { Shelf } from '../storage/store.ts';
-import { AccountAccessLost, hasStatus } from '../auth/accountTransport.ts';
+import type { Undo } from '../ui/undo.ts';
 import type { ApprovalKey } from './allow.ts';
-import { canAct, confirmed, requestKey, reviewDraft, sameRequest, saveEdit, type Unsaved } from './approval.ts';
+import { canAct, confirmed, requestKey, reviewDraft, sameRequest, saveEdit, unsavedMessage, type Unsaved } from './approval.ts';
 import type { AppData, ApprovalChange, AttentionItem, DraftFields, HeldEdit, Mailbox } from './contract.ts';
 import { activityEntry } from './recovery.ts';
 
 /** Text typed for a request that waits for approval. `item` is the version the editor opened with, `base` the one the next save is about. */
-export type RequestTyping = { item: AttentionItem; box: Mailbox; base: AttentionItem; next: Draft;
-  /** It was saved before, with these files from this phone. What is in them is kept apart. */
+export type RequestTyping = { item: AttentionItem; box: Mailbox; base: AttentionItem;
+  /** What is in its `files` is kept apart. */
+  next: Draft;
+  /** It was saved before, with these files from this phone. */
   files?: AttachmentInfo[];
   /** The server didn’t take it. Here until somebody has been told. */
   why?: Unsaved };
@@ -30,8 +34,20 @@ type Refused = { why: Unsaved; base: AttentionItem;
 /** The last edit from this phone that the server took: its number here, and the request as it was then. */
 type Landed = Record<string, { shown: number; now: AttentionItem } | undefined>;
 
+/** The files somebody adds are copies in the app's cache, where the form and the viewer read them. The phone may empty it
+ * whenever it likes, and it isn't encrypted. */
+export type Copies = {
+  has: (uri: string) => boolean;
+  read: (uri: string) => Promise<Uint8Array>;
+  /** Makes one again, where it was. */
+  write: (uri: string, bytes: Uint8Array) => Promise<void>;
+  drop: (uri: string) => void;
+};
+/** For as long as the app runs, whichever screens come and go: the pages that are open, and the added files that are kept. */
+type Working = { pages: Map<string, number>; added: Map<string, Promise<boolean>> };
+
 type Ports = {
-  shelf: Shelf; outbox: Outbox;
+  shelf: Shelf; outbox: Outbox; copies: Copies;
   /** One that nothing else has. */
   name: () => string;
   /** The account as the app last read it, also with what has just been decided. */
@@ -48,6 +64,8 @@ const kind = 'request';
 const numbers = 'copy/edited';
 const onPhone = 'local:';
 const fileKey = ({ id }: AttachmentInfo) => id.startsWith(onPhone) ? 'file/' + id.slice(onPhone.length) : undefined;
+/** Each copy is alone in its folder, and an update of the app moves only what is above that. */
+const addedKey = (uri: string) => 'file/' + uri.split('/').slice(-2).join('/');
 
 /** Only the words changed. What stands around them stays where it was. */
 function around(whole: string, { body, signature, quote }: HeldEdit, words: string) {
@@ -55,9 +73,10 @@ function around(whole: string, { body, signature, quote }: HeldEdit, words: stri
   return at < 0 ? [words, signature, quote].filter(Boolean).join('\n\n') : whole.slice(0, at) + words + whole.slice(at + body.length);
 }
 function written(item: AttentionItem, { shown, change: { draft } }: Edit): AttentionItem {
-  const { edit } = item;
+  // How it looks is only known for the words the server has.
+  const { edit, formatted: _, ...rest } = item;
   const { subject, body, to, cc, bcc, sendAt, attachments } = draft;
-  return { ...item, revision: shown, subject, recipients: to, ...(edit ? { edit: { ...edit, body } } : {}),
+  return { ...rest, revision: shown, subject, recipients: to, ...(edit ? { edit: { ...edit, body } } : {}),
     draft: { ...item.draft!, subject, to, cc, bcc, sendAt, body: edit ? around(item.draft!.body, edit, body) : body, ...(attachments ? { attachments } : {}) } };
 }
 
@@ -69,8 +88,10 @@ function written(item: AttentionItem, { shown, change: { draft } }: Edit): Atten
  * server refuses a number that isn't whole, so nothing can be decided about it by accident. It stays when the server has
  * given the same words a number of its own: for everybody who looks at it here, nothing happened.
  */
-export function createEdits({ shelf, outbox, name, data, refresh, load, change: tell }: Ports) {
+export function createEdits({ shelf, outbox, copies, name, data, refresh, load, change: tell }: Ports) {
   const typed = within(shelf, 'typed/');
+  const { pages, added } = shelf.get<Working>('edits') ?? { pages: new Map(), added: new Map() } satisfies Working;
+  shelf.set('edits', { pages, added });
   const listeners = new Set<() => void>();
   let version = 0;
   const changed = () => { version++; listeners.forEach(notify => notify()); };
@@ -94,20 +115,25 @@ export function createEdits({ shelf, outbox, name, data, refresh, load, change: 
     return edit?.shown === key.revision ? { ...key, revision: edit.item.revision } : own?.shown === key.revision ? { ...key, revision: own.now.revision } : key;
   }
 
+  /** Nothing of a file stays once the text it was added to is saved or thrown away. */
   function tidyFiles() {
     const edits = outbox.snapshot().flatMap(entry => entry.kind === kind ? (entry.value as Edit).change.draft.attachments ?? [] : []);
-    const typing = typed.all<RequestTyping>('request/').flatMap(({ files }) => files ?? []);
-    return shelf.onlyFiles([...edits, ...typing].flatMap(file => fileKey(file) ?? []));
-  }
-  async function contents(file: AttachmentInfo): Promise<Upload | undefined> {
-    const bytes = await shelf.file(fileKey(file)!);
-    return bytes && { name: file.name, mime: file.mime, base64: fromByteArray(bytes) };
+    const typing = typed.all<RequestTyping>('request/');
+    const wanted = [...[...edits, ...typing.flatMap(({ files }) => files ?? [])].flatMap(file => fileKey(file) ?? []),
+      ...typing.flatMap(({ next }) => next.files ?? []).map(({ uri }) => addedKey(uri))];
+    for (const key of added.keys()) if (!wanted.includes(key)) added.delete(key);
+    return shelf.onlyFiles(wanted);
   }
 
   const courier: Courier<Edit, AttentionItem, Refused> = {
     async deliver({ item, shown, box, change }) {
       const { attachments } = change.draft;
-      const files = attachments && await Promise.all(attachments.map(async (file): Promise<EditAttachment | undefined> => fileKey(file) ? contents(file) : file));
+      const files = attachments && await Promise.all(attachments.map(async (file): Promise<EditAttachment | undefined> => {
+        const key = fileKey(file);
+        if (!key) return file;
+        const bytes = await shelf.file(key);
+        return bytes && { name: file.name, mime: file.mime, base64: fromByteArray(bytes) };
+      }));
       const lost = attachments?.filter((_, i) => !files![i]);
       if (lost?.length) return { refused: { why: 'unknown', base: item, lost } };
       const latest = data();
@@ -241,7 +267,56 @@ export function createEdits({ shelf, outbox, name, data, refresh, load, change: 
       return true;
     },
     /** What is in a file that only this phone has. Undefined: ask the server. */
-    file: (file: AttachmentInfo) => fileKey(file) ? contents(file) : undefined,
+    file(file: AttachmentInfo) {
+      const key = fileKey(file);
+      return key ? shelf.file(key) : undefined;
+    },
+
+    /** What somebody has typed and not saved yet, with the files they added. Nothing: they are done with it. */
+    keep(key: Name, typing: Pick<RequestTyping, 'item' | 'box' | 'base' | 'next'> | undefined) {
+      const before = typed.get<RequestTyping>(requestKey(key));
+      typed.set(requestKey(key), typing && { ...typing, files: before?.files, why: before?.why } satisfies RequestTyping);
+      const files = typing?.next.files ?? [];
+      if (typing ? before?.next.files?.some(({ uri }) => !files.some(file => file.uri === uri)) : before) void tidyFiles();
+      for (const { uri } of files) {
+        const key = addedKey(uri);
+        if (added.has(key)) continue;
+        // It can have been taken out again by the time it is read.
+        added.set(key, copies.read(uri).then(async bytes => {
+          if (!added.has(key)) return false;
+          await shelf.putFile(key, bytes);
+          return true;
+        }).catch(() => { added.delete(key); return false; }));
+      }
+    },
+    /** The page of a request, from the moment it is drawn. While it is open, the files somebody added are where its form
+     * reads them. After that they are only kept here. */
+    page(key: Name) {
+      const place = requestKey(key);
+      pages.set(place, (pages.get(place) ?? 0) + 1);
+      const files = () => typed.get<RequestTyping>(place)?.next.files ?? [];
+      const gone = () => files().filter(({ uri }) => !copies.has(uri));
+      return {
+        /** False: they have to be brought back before the form opens. */
+        ready: !gone().length,
+        async bringBack() {
+          for (const { uri } of gone()) {
+            const bytes = await shelf.file(addedKey(uri));
+            if (!bytes) continue;
+            await copies.write(uri, bytes).catch(() => {});
+            added.set(addedKey(uri), Promise.resolve(true));
+          }
+        },
+        async close() {
+          pages.set(place, pages.get(place)! - 1);
+          for (const { uri } of files()) {
+            const safe = await (added.get(addedKey(uri)) ?? shelf.file(addedKey(uri)).then(Boolean));
+            // Somebody can have opened it again.
+            if (safe && !pages.get(place)) copies.drop(uri);
+          }
+        },
+      };
+    },
 
     /** Text that came back, and nobody has been told yet. */
     returned: () => typed.all<RequestTyping>('request/').filter(({ why }) => why),
@@ -254,13 +329,13 @@ export function createEdits({ shelf, outbox, name, data, refresh, load, change: 
     },
     /**
      * With each answer of the server. Typed text goes along to the request that replaced its own, and is dropped once
-     * nothing is left that it could be saved to: not while somebody has its page `open`, or still has to hear about it.
+     * nothing is left that it could be saved to: not while its page is open, or somebody still has to hear about it.
      */
-    tidy(data: AppData, open: (key: Name) => boolean) {
+    tidy(data: AppData) {
       const waits = (key: Name) => data.attention.some(item => sameRequest(item, key));
       for (const typing of typed.all<RequestTyping>('request/')) {
         const { item, why } = typing;
-        if (waits(item) || pending(item) || open(item)) continue;
+        if (waits(item) || pending(item) || pages.get(requestKey(item))) continue;
         const entry = activityEntry(data, { ...item, kind: 'approval' });
         const next = entry?.renewedAs && data.attention.find(row => row.kind === 'approval' && row.id === entry.renewedAs && row.draft);
         if (next && !typed.get(requestKey(next)))
@@ -273,4 +348,37 @@ export function createEdits({ shelf, outbox, name, data, refresh, load, change: 
       return tidyFiles();
     },
   };
+}
+
+/** Why a text came back, on a card. The text itself waits in its form. */
+export function returnedText(why: Unsaved) {
+  const [reason] = unsavedMessage(why === 'changed' ? 'replaced' : why);
+  return t('Couldn’t save your changes') + (why === 'unknown' ? '' : '\n' + reason);
+}
+
+/** Says that a text came back while its page isn't on screen: one card for each, until somebody has seen it. */
+export function tellReturned(edits: Pick<Edits, 'returned' | 'told' | 'subscribe'>, undo: Pick<Undo, 'tell' | 'dismiss'>, page: {
+  /** It is on screen, and says so itself. */
+  shows: (item: AttentionItem) => boolean;
+  /** It was approved or rejected with this text, and the card of that says what became of it. */
+  decided: (item: AttentionItem) => boolean;
+  open: (item: AttentionItem) => void;
+}) {
+  const cards = new Map<string, number | undefined>();
+  function look() {
+    const back = edits.returned();
+    for (const [key, card] of cards) {
+      if (back.some(({ item }) => requestKey(item) === key)) continue;
+      cards.delete(key);
+      if (card) undo.dismiss(card);
+    }
+    for (const { item, next, why } of back) {
+      const key = requestKey(item);
+      if (cards.has(key) || page.shows(item)) continue;
+      cards.set(key, page.decided(item) ? undefined : undo.tell({ title: next.title, message: returnedText(why!), failed: true,
+        open: () => page.open(item), closed: () => edits.told(item) }));
+    }
+  }
+  look();
+  return edits.subscribe(look);
 }

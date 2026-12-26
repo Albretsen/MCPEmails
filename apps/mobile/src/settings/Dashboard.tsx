@@ -69,6 +69,7 @@ import { attentionHome, tabHome, type ActivityRoutes, type AttentionRoutes, type
 import { glance, includes, pagesOf, placeIn, PlaceProvider, without } from '../navigation/place';
 import { goneFrom, startFrom } from '../storage/start';
 import { decisions, Decisions, useDecisions } from './decisions';
+import { useEdits } from './useEdits';
 import { useSettings } from './useSettings';
 import { AskSheet, askSheetOptions } from './AskFirst';
 
@@ -176,7 +177,17 @@ export function Dashboard({ auth, workspace, joined, guide, switchAccount, onRea
   const owner = auth.environment + ':' + auth.userId;
   const [before] = useState(() => glance.take(owner, auth.resumed)?.data);
   const [stored] = useState(() => before ?? (workspace && auth.userId ? startFrom(auth.kept.shelf(owner, workspace), auth.userId, workspace) : undefined));
-  const state = useSettings(request, onResume, opening, stored);
+  const server = useSettings(request, onResume, opening, stored);
+  const workspaceId = server.data?.workspaceId;
+  /** What this person has on the phone in this workspace. */
+  const shelf = useMemo(() => workspaceId && auth.userId ? auth.kept.shelf(owner, workspaceId) : undefined, [auth.kept, owner, auth.userId, workspaceId]);
+  const state = useEdits(server, { request, shelf,
+    shows: item => {
+      const route = navigationRef.isReady() ? navigationRef.getCurrentRoute() : undefined;
+      return route?.name === 'Request' && sameRequest(item, route.params);
+    },
+    open: item => { if (navigationRef.isReady()) navigationRef.navigate('Request', approvalKey(item)); },
+  });
   /** By the server, since the app opened with what the phone had. */
   const [answered, setAnswered] = useState(!stored || !!before);
   useEffect(() => {
@@ -190,7 +201,7 @@ export function Dashboard({ auth, workspace, joined, guide, switchAccount, onRea
   // Kept for the next start. If the app is stopped while Undo is up nothing was decided, and the request is there again.
   useEffect(() => { if (untouched) glance.data(owner, untouched); }, [untouched, owner]);
   const data = useChanged(read);
-  const decide = useDecisions({ request, data, verifyDecisions: auth.verifyDecisions, live: !!data && liveSetup(auth, data),
+  const decide = useDecisions({ request, data, verifyDecisions: auth.verifyDecisions, live: !!data && liveSetup(auth, data), arrived: state.edits?.arrived,
     refresh: () => void state.reload(),
     open: target => {
       if (!navigationRef.isReady()) return;
@@ -201,18 +212,17 @@ export function Dashboard({ auth, workspace, joined, guide, switchAccount, onRea
       const kind = 'item' in target ? 'approval' : target.entry.kind;
       navigationRef.dispatch(StackActions.push('History', { id, mailboxId, createdAt, kind }));
     } });
-  const workspaceId = data?.workspaceId;
   const allowance = useMemo(() => workspaceId && auth.userId
     ? allowClient(request, { userId: auth.userId, workspaceId }) : undefined, [request, auth.userId, workspaceId]);
-  const drafting = useMemo(() => workspaceId && auth.userId
-    ? within(auth.kept.shelf(owner, workspaceId), 'typed/') : undefined, [auth.kept, owner, auth.userId, workspaceId]);
+  const drafting = useMemo(() => shelf && within(shelf, 'typed/'), [shelf]);
   const place = useMemo(() => workspaceId && auth.userId
     ? placeIn(auth.kept.shelf(owner, ''), workspaceId) : undefined, [auth.kept, owner, auth.userId, workspaceId]);
   // Read once, for the first screen. Later it only follows along.
   const pages = useRef<{ state: ReturnType<typeof pagesOf> }>(undefined);
   if (place) pages.current ??= { state: place.get('pages') };
   const [foreground, setForeground] = useState(AppState.currentState === 'active');
-  const scoped = bannerScope(auth, data, stale || state.revalidating, foreground);
+  // Notifications name a request by the number the server has for it.
+  const scoped = bannerScope(auth, server.data, stale || state.revalidating, foreground);
   const assistantCache = useContext(AssistantCache);
   useEffect(() => {
     if (!data || !liveSetup(auth, data) || !foreground || stale || state.revalidating || !assistantCache ||
@@ -227,7 +237,7 @@ export function Dashboard({ auth, workspace, joined, guide, switchAccount, onRea
     return assistantCache.subscribe(check);
   }, [assistantCache, auth, data, foreground, joined, stale, state.revalidating]);
   const browser = useSetupBrowser(auth, data?.workspaceId, refresh);
-  useApprovalPush(request, answered ? data : undefined, stale || state.revalidating || !foreground ? undefined : data);
+  useApprovalPush(request, answered ? server.data : undefined, stale || state.revalidating || !foreground ? undefined : server.data);
   useLaunch(stale || state.revalidating || !foreground ? undefined : data);
   const [mounted, setMounted] = useState(false);
   // A page that came back, about something that has gone since, closes by itself. One that was opened after that says what happened.
@@ -375,7 +385,7 @@ export function Dashboard({ auth, workspace, joined, guide, switchAccount, onRea
     navigation: { goBack: () => void; isFocused: () => boolean };
   }) => <ActivityDetail {...managing} entry={activityEntry(data, route.params)} back={navigation.goBack}
     reconnect={() => { if (navigation.isFocused()) reconnect(route.params.mailboxId); }} />;
-  return shown(<Decisions.Provider value={decide}><PlaceProvider value={place}><UnsavedProvider value={drafting}><AutomationsProvider auth={auth} userId={data.user.id} workspaceId={data.workspaceId}>
+  return shown(<Decisions.Provider value={decide}><PlaceProvider value={place}><UnsavedProvider value={drafting}><AutomationsProvider auth={auth} userId={data.user.id} workspaceId={data.workspaceId} shelf={shelf}>
     <DraftsProvider userId={data.user.id} workspaceId={data.workspaceId} verifyDecisions={auth.verifyDecisions} sample={data.noDelivery}
       asked={refresh} open={ref => { if (navigationRef.isReady()) navigationRef.navigate('Draft', ref); }}>
     <KnownPeople data={data}>

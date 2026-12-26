@@ -140,15 +140,14 @@ export function requestShown(rows: AttentionItem[], key: ApprovalKey, kept?: Att
   return { item: moved ? latest : item, moved };
 }
 
-/** For showAlert. Without buttons it has one, to close it. */
-export type Problem = [title: string, message: string, buttons?: { text: string; style?: 'cancel'; onPress?: () => void }[]];
+/** `again`: the button that puts an expired request back up for approval, and then saves the text to it. */
+export type Problem = [title: string, message: string, again?: string];
 
-/** The editor stays open after each of these, with everything the person typed. `renew` puts an expired request back
- * up for approval and then saves the text to it. */
-export function unsavedMessage(why: Unsaved, renew?: () => void): Problem {
+/** The editor stays open after each of these, or opens again, with everything the person typed. */
+export function unsavedMessage(why: Unsaved): Problem {
   switch (why) {
     case 'expired': return [t('This request expired'), t('Request approval again to keep your changes. You can then look at it once more before you approve.'),
-      [{ text: t('Cancel'), style: 'cancel' }, { text: t('Request approval again'), onPress: renew }]];
+      t('Request approval again')];
     case 'changed': return [t('Your changes aren’t saved yet'), t('The draft changed in the meantime. Save again to use your text, or close the editor to see the latest version.')];
     case 'replaced': return [t('This draft changed'), t('Your text can’t be added to the new version. Copy it if you need it, then close the editor to see the latest version.')];
     case 'gone': return [t('This request is no longer pending'), t('Your changes weren’t saved. Your text is still here if you want to copy it.')];

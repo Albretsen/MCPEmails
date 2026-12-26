@@ -4,9 +4,10 @@ import type { EditAttachment } from '../src/approval/attachmentProtocol.ts';
 import type { Draft } from '../src/approval/fixture.ts';
 import { approvalEdit, requestKey, requestShown, reviewDraft, saveEdit, type Unsaved } from '../src/settings/approval.ts';
 import type { ActivityEntry, AppData, ApprovalChange, AttentionItem } from '../src/settings/contract.ts';
-import { createEdits, type RequestTyping } from '../src/settings/edits.ts';
+import { createEdits, returnedText, tellReturned, type RequestTyping } from '../src/settings/edits.ts';
 import { createOutbox } from '../src/storage/outbox.ts';
 import { createStore } from '../src/storage/store.ts';
+import { createUndo } from '../src/ui/undo.ts';
 
 const settle = async () => { for (let i = 0; i < 30; i++) await new Promise(resolve => setImmediate(resolve)); };
 const box = { id: 'm', email: 'casey@example.com', status: 'active' } as AppData['mailboxes'][0];
@@ -16,6 +17,7 @@ const request = (change: Partial<AttentionItem> = {}): AttentionItem => ({
 const account = (attention: AttentionItem[], activity: Partial<ActivityEntry>[] = []): AppData =>
   ({ user: { id: 'casey', email: '' }, workspaceId: 'w', canWrite: true, noDelivery: false, mailboxes: [box], attention, activity }) as unknown as AppData;
 const text = (item: AttentionItem | undefined) => item?.draft?.body;
+const bytes = (text: string) => new TextEncoder().encode(text);
 
 /** A phone, its server, and the app opened on it as often as needed. */
 function setup(first = account([request()])) {
@@ -57,23 +59,34 @@ function setup(first = account([request()])) {
     return server.truth;
   }
   let files = 0;
+  /** Where the form and the viewer read what somebody added. The phone may empty it. */
+  const cache = new Map<string, Uint8Array>();
+  const copies = {
+    has: (uri: string) => cache.has(uri), drop: (uri: string) => { cache.delete(uri); },
+    async read(uri: string) { await undefined; return cache.get(uri) ?? assert.fail('gone'); },
+    async write(uri: string, bytes: Uint8Array) { cache.set(uri, bytes); },
+  };
   return {
-    server, shelf, write, reload,
+    server, shelf, write, reload, cache,
     typed: () => shelf().get<RequestTyping>('typed/' + requestKey(request())),
     type: (typing: RequestTyping | undefined) => shelf().set('typed/' + requestKey(request()), typing),
     start() {
       const timers = new Map<number, () => void>();
       let next = 0;
       const outbox = createOutbox(shelf(), { clock: { set: run => { timers.set(++next, run); return next; }, clear: timer => { timers.delete(timer as number); } } });
-      const edits = createEdits({ shelf: shelf(), outbox, name: () => 'n' + ++files, data: () => server.seen, refresh: reload, load, change });
+      const edits = createEdits({ shelf: shelf(), outbox, copies, name: () => 'n' + ++files, data: () => server.seen, refresh: reload, load, change });
       const stop = edits.start();
       const shown = () => edits.view(server.seen!).attention.find(item => item.id === 'r');
       return { ...edits, outbox, stop, shown,
         /** The next moment it tries again by itself. */
         async tick() { await settle(); for (const [id, run] of [...timers]) { timers.delete(id); run(); } await settle(); },
         /** Exactly as the page of a request saves. */
-        save: (next: Partial<Draft>, uploads?: EditAttachment[], opened = shown()!, base = opened) => saveEdit({ opened, base }, { ...reviewDraft(opened.draft!, box.email), ...next }, uploads, {
-          now: shown, act: async change => edits.save(change), refusal: () => ({ status: 403 }), reload }) };
+        async save(next: Partial<Draft>, uploads?: EditAttachment[], opened = shown()!, base = opened) {
+          const result = await saveEdit({ opened, base }, { ...reviewDraft(opened.draft!, box.email), ...next }, uploads, {
+            now: shown, act: async change => edits.save(change), refusal: () => ({ status: 403 }), reload });
+          if ('saved' in result) edits.keep(opened, undefined);
+          return result;
+        } };
     },
   };
 }
@@ -322,18 +335,18 @@ test('files that were added stay on the phone until the server has them', async 
   await app.save({ attachments: ['notes.txt'] }, [upload]);
   const [file] = app.shown()!.draft!.attachments!;
   assert.deepEqual({ ...file, id: '' }, { id: '', name: 'notes.txt', mime: 'text/plain', size: 10 });
-  assert.deepEqual(await app.file(file), upload);
+  assert.deepEqual(await app.file(file), bytes('Some notes'));
   assert.equal(app.file({ ...file, id: 'server-1' }), undefined);
   // What is queued names the file only.
   assert.ok(!JSON.stringify(app.outbox.snapshot()).includes(upload.base64));
-  await app.tidy(phone.server.seen!, () => false);
+  await app.tidy(phone.server.seen!);
   // An edit of the edit keeps it, without picking it again.
   await app.save({ summary: 'With notes' }, [file]);
   phone.server.online = true;
   await app.tick();
   assert.deepEqual(phone.server.asked[0].draft!.attachments, [upload]);
   assert.deepEqual(app.shown()!.draft!.attachments, [{ id: 'server-0', name: 'notes.txt', mime: 'text/plain', size: 10 }]);
-  await app.tidy(phone.server.seen!, () => false);
+  await app.tidy(phone.server.seen!);
   assert.equal(await app.file(file), undefined);
 });
 
@@ -363,7 +376,7 @@ test('a file that is gone from the phone is said to be, and the rest comes back'
   assert.deepEqual([typing.why, typing.next.summary, typing.next.attachments, typing.files], ['unknown', 'Both', ['a.txt', 'b.txt'], [b]]);
   assert.ok(a.id !== b.id);
   // Also what came back is still needed.
-  await app.tidy(phone.server.seen!, () => false);
+  await app.tidy(phone.server.seen!);
   assert.ok(await app.file(b));
 });
 
@@ -387,7 +400,8 @@ test('typed text stays as long as there is something to save it to, or somebody 
     const phone = setup();
     const app = phone.start();
     phone.type(typing);
-    void app.tidy(data, () => open);
+    if (open) app.page(request());
+    void app.tidy(data);
     return phone;
   };
   const kept = (...args: Parameters<typeof check>) => !!check(...args).typed();
@@ -414,9 +428,9 @@ test('the number of a request goes with the request', async () => {
   await app.save({ summary: 'Mine' });
   await settle();
   assert.ok(phone.shelf().get('copy/edited'));
-  await app.tidy(phone.server.seen!, () => false);
+  await app.tidy(phone.server.seen!);
   assert.ok(phone.shelf().get('copy/edited'));
-  await app.tidy(account([]), () => false);
+  await app.tidy(account([]));
   assert.equal(phone.shelf().get('copy/edited'), undefined);
 });
 
@@ -427,4 +441,159 @@ test('a request that nobody here may change any more is not queued', async () =>
   phone.server.seen = { ...phone.server.seen!, canWrite: false };
   assert.deepEqual(await app.save({ summary: 'Mine' }, undefined, opened).then(result => 'why' in result && result.why), 'locked');
   assert.deepEqual(app.outbox.snapshot(), []);
+});
+
+test('how a formatted email looks is not shown for other words', async () => {
+  const phone = setup(account([request({ formatted: true })]));
+  phone.server.online = false;
+  const app = phone.start();
+  assert.equal(app.shown()!.formatted, true);
+  await app.save({ summary: 'Mine' });
+  assert.equal(app.shown()!.formatted, undefined);
+});
+
+/** Text with a photo that was added to it, as the form has it. */
+const photo = { name: 'photo.jpg', uri: 'file:///cache/Attachments/a1/photo.jpg', size: 3 } as NonNullable<Draft['files']>[0];
+const withPhoto = (files = [photo]) => ({ item: request(), box, base: request(),
+  next: { ...reviewDraft(request().draft!, box.email), summary: 'Look at this', attachments: files.map(({ name }) => name), files } });
+const stored = 'file/a1/photo.jpg';
+
+test('what was added to typed text is kept with it, and is only where others can read it while its page is open', async () => {
+  const phone = setup();
+  const app = phone.start();
+  const page = app.page(request());
+  assert.equal(page.ready, true);
+  phone.cache.set(photo.uri, bytes('jpg'));
+  app.keep(request(), withPhoto());
+  app.keep(request(), { ...withPhoto(), next: { ...withPhoto().next, summary: 'Look at this!' } });
+  await settle();
+  assert.deepEqual(await phone.shelf().file(stored), bytes('jpg'));
+  assert.ok(phone.cache.has(photo.uri));
+  await page.close();
+  assert.equal(phone.cache.size, 0);
+
+  // Opened again, also by an app that was closed in between.
+  for (const app of [phone.start(), phone.start()]) {
+    const page = app.page(request());
+    assert.equal(page.ready, false);
+    await page.bringBack();
+    assert.deepEqual(phone.cache.get(photo.uri), bytes('jpg'));
+    assert.equal(phone.typed()!.next.summary, 'Look at this!');
+    await page.close();
+    assert.equal(phone.cache.size, 0);
+  }
+
+  // A page that is opened while the one before it closes still finds it.
+  const first = app.page(request());
+  await first.bringBack();
+  const closing = first.close();
+  const second = app.page(request());
+  assert.equal(second.ready, true);
+  await closing;
+  assert.ok(phone.cache.has(photo.uri));
+});
+
+test('a file goes with the text it was added to, and with the tap that takes it out', async () => {
+  const phone = setup();
+  const app = phone.start();
+  const other = { ...photo, name: 'plan.pdf', uri: 'file:///cache/Attachments/b2/plan.pdf' };
+  phone.cache.set(photo.uri, bytes('jpg')).set(other.uri, bytes('pdf'));
+  app.keep(request(), withPhoto([photo, other]));
+  await settle();
+  app.keep(request(), withPhoto([other]));
+  await settle();
+  assert.deepEqual([await phone.shelf().file(stored), await phone.shelf().file('file/b2/plan.pdf')], [undefined, bytes('pdf')]);
+  await app.tidy(phone.server.seen!);
+  assert.deepEqual(await phone.shelf().file('file/b2/plan.pdf'), bytes('pdf'));
+  // Thrown away.
+  app.keep(request(), undefined);
+  await settle();
+  assert.equal(await phone.shelf().file('file/b2/plan.pdf'), undefined);
+  // Taken out before it could be read.
+  app.keep(request(), withPhoto());
+  app.keep(request(), withPhoto([]));
+  await settle();
+  assert.equal(await phone.shelf().file(stored), undefined);
+  // And added once more.
+  app.keep(request(), withPhoto());
+  await settle();
+  assert.deepEqual(await phone.shelf().file(stored), bytes('jpg'));
+});
+
+test('a file that could not be kept stays where it is', async () => {
+  const phone = setup();
+  const app = phone.start();
+  const page = app.page(request());
+  app.keep(request(), withPhoto());
+  await settle();
+  // It could not be read at that moment.
+  phone.cache.set(photo.uri, bytes('jpg'));
+  await page.close();
+  assert.ok(phone.cache.has(photo.uri));
+  // The next letter tries again.
+  app.keep(request(), withPhoto());
+  await settle();
+  assert.deepEqual(await phone.shelf().file(stored), bytes('jpg'));
+});
+
+test('typed text keeps why it came back until somebody has been told, whatever is typed meanwhile', async () => {
+  const phone = setup();
+  phone.server.refuse = { status: 400 };
+  const app = phone.start();
+  await app.save({ summary: 'Mine', attachments: ['notes.txt'] }, [{ name: 'notes.txt', mime: 'text/plain', base64: 'AAAA' }]);
+  await settle();
+  const { files } = phone.typed()!;
+  assert.equal(files!.length, 1);
+  app.keep(request(), { ...phone.typed()!, next: { ...phone.typed()!.next, summary: 'Mine, and more' } });
+  assert.deepEqual([phone.typed()!.why, phone.typed()!.files], ['invalid', files]);
+  app.told(request());
+  app.keep(request(), phone.typed());
+  assert.deepEqual([phone.typed()!.why, phone.typed()!.files, phone.typed()!.next.summary], [undefined, files, 'Mine, and more']);
+});
+
+test('a card says that a text came back, once, and goes when somebody has seen it', async () => {
+  const phone = setup();
+  phone.server.refuse = { status: 409, reason: 'locked' };
+  const app = phone.start();
+  const undo = createUndo();
+  const at = { page: false, decided: false };
+  const opened: string[] = [];
+  const stop = tellReturned(app, undo, { shows: () => at.page, decided: () => at.decided, open: item => { opened.push(item.id); } });
+  await app.save({ title: 'Saturday' });
+  assert.equal(undo.get(), undefined);
+  await settle();
+  const card = undo.get()!;
+  assert.deepEqual([card.title, card.message, card.phase], ['Saturday', returnedText('locked'), 'failed']);
+  assert.match(card.message, /^Couldn’t save your changes\n/);
+  // Opened: the form says it now.
+  card.open!();
+  undo.dismiss(card.id, true);
+  assert.deepEqual([opened, app.returned().length], [['r'], 1]);
+  app.told(request());
+  assert.equal(undo.get(), undefined);
+
+  // Put away: nobody hears it again, and the text waits in its form.
+  await app.save({ title: 'Sunday' });
+  await settle();
+  undo.dismiss(undo.get()!.id);
+  assert.deepEqual([app.returned(), phone.typed()!.next.title, undo.get()], [[], 'Sunday', undefined]);
+
+  // Its page says so itself, and so does the card of a decision about it.
+  for (const where of ['page', 'decided'] as const) {
+    at[where] = true;
+    await app.save({ title: 'Monday' });
+    await settle();
+    assert.deepEqual([app.returned().length, undo.get()], [1, undefined]);
+    app.told(request());
+    at[where] = false;
+  }
+  // Nobody saw it before the app was closed.
+  await app.save({ title: 'Tuesday' });
+  stop();
+  await settle();
+  assert.equal(undo.get(), undefined);
+  tellReturned(app, undo, { shows: () => false, decided: () => false, open: () => {} });
+  assert.equal(undo.get()!.title, 'Tuesday');
+  app.told(request());
+  assert.equal(undo.get(), undefined);
 });

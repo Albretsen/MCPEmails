@@ -1,5 +1,7 @@
 /** What the card says when it is over. `failed` stays until somebody dismisses it. */
-export type Ended = { message: string; title?: string; failed?: boolean; open?: () => void };
+export type Ended = { message: string; title?: string; failed?: boolean; open?: () => void;
+  /** Somebody has read it and put it away, without opening anything. */
+  closed?: () => void };
 
 export type Offer = {
   /** The email this is about. */
@@ -25,7 +27,7 @@ export type Card = {
   open?: () => void;
 };
 
-type Entry = Card & { offer: Offer; quiet: boolean; held: boolean; due: boolean; timer?: unknown;
+type Entry = Card & Pick<Ended, 'closed'> & { offer: Offer; quiet: boolean; held: boolean; due: boolean; timer?: unknown;
   /** Its time to leave came while a finger was on it. */
   leave?: () => void };
 type Clock = { set: (run: () => void, ms: number) => unknown; clear: (timer: unknown) => void; now?: () => number };
@@ -106,7 +108,7 @@ export function createUndo(clock: Clock = { set: setTimeout, clear: timer => cle
     }, told)).then(ended => {
       if (!entries.includes(entry)) return;
       if (!ended || (entry.quiet && !ended.failed)) return drop(entry);
-      Object.assign(entry, { message: ended.message, title: ended.title ?? entry.title, open: ended.open,
+      Object.assign(entry, { message: ended.message, title: ended.title ?? entry.title, open: ended.open, closed: ended.closed,
         phase: ended.failed ? 'failed' : 'done', quiet: false });
       stay(entry);
       if (!ended.failed) leaveAfter(entry, times.done, () => { drop(entry); changed(); });
@@ -147,18 +149,21 @@ export function createUndo(clock: Clock = { set: setTimeout, clear: timer => cle
       if (entry.due) { entry.due = false; commit(entry); changed(); }
       entry.leave?.();
     },
-    /** Swiped away. What could still be undone is settled now. False: it had already gone. */
-    dismiss(id: number): boolean {
+    /** Swiped away, or `opened`. What could still be undone is settled now. False: it had already gone. */
+    dismiss(id: number, opened = false): boolean {
       const entry = find(id);
       if (!entry) return false;
-      if (entry.phase === 'done' || entry.phase === 'failed') drop(entry);
+      if (entry.phase === 'done' || entry.phase === 'failed') {
+        drop(entry);
+        if (!opened) entry.closed?.();
+      }
       else { entry.quiet = true; commit(entry); }
       changed();
       return true;
     },
     /** Says how something ended after its own card was gone: the app was locked, or another workspace was open. */
     tell(ended: Ended): number {
-      const entry: Entry = { id: ++count, title: ended.title, message: ended.message, open: ended.open, phase: ended.failed ? 'failed' : 'done',
+      const entry: Entry = { id: ++count, title: ended.title, message: ended.message, open: ended.open, closed: ended.closed, phase: ended.failed ? 'failed' : 'done',
         offer: { message: ended.message, commit: async () => {}, undo() {} }, quiet: false, held: false, due: false };
       entries = [...entries, entry];
       if (!ended.failed) leaveAfter(entry, times.done, () => { drop(entry); changed(); });

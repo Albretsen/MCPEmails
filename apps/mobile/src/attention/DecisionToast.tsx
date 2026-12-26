@@ -96,7 +96,7 @@ function Panel({ card: { id, title, message, phase, open } }: { card: Card }) {
     if (Platform.OS === 'ios') AccessibilityInfo.announceForAccessibilityWithOptions(undoable ? spoken + '. ' + t('Undo') : spoken, { queue: true });
   }, [id, spoken, undoable]);
 
-  const close = () => { undo.dismiss(id); };
+  const close = (opened = false) => { undo.dismiss(id, opened); };
   const back = () => { alerts.settle(); if (undo.undo(id)) haptic.select(); };
   // A finger on it stops the time. A tap on Undo is answered before the time runs again.
   const release = () => requestAnimationFrame(() => undo.hold(id, false));
@@ -152,7 +152,7 @@ function Panel({ card: { id, title, message, phase, open } }: { card: Card }) {
     accessibilityLiveRegion: 'polite',
     accessibilityActions: [...undoable ? [{ name: 'undo', label: t('Undo') }] : [], { name: 'dismiss', label: t('Dismiss notification') }],
     onAccessibilityAction: ({ nativeEvent }: AccessibilityActionEvent) => nativeEvent.actionName === 'undo' ? back() : close(),
-    onAccessibilityEscape: close,
+    onAccessibilityEscape: () => close(),
   } as const;
   const button = [s.button, { backgroundColor: air.wash }, below && s.below];
   const label = [s.label, { color: air.blue }];
@@ -160,7 +160,7 @@ function Panel({ card: { id, title, message, phase, open } }: { card: Card }) {
     <Animated.View {...swipe} onTouchStart={() => undo.hold(id, true)} onTouchEnd={release} onTouchCancel={release} style={moved}>
       <Animated.View layout={layout} style={[topCardSurface(air), below && s.stacked]}>
         {open ? <Touch testID="decision-open" accessibilityRole="button" accessibilityHint={t('Opens the email')} {...read}
-          onPress={() => { alerts.settle(); haptic.select(); close(); open(); }} style={[s.fill, s.whole, below && s.stacked]}>
+          onPress={() => { alerts.settle(); haptic.select(); close(true); open(); }} style={[s.fill, s.whole, below && s.stacked]}>
           <View style={[topCard.content, s.fill, s.words]}>{words}</View>
           <View style={button}><Text {...grow} style={label}>{t('Open')}</Text></View>
         </Touch> : <>
