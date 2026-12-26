@@ -71,6 +71,12 @@ test('a form with typed text opens again however long it has been', () => {
   // Left on another page, the text waits in its form.
   assert.equal(returnTo(place({ name: 'Request', params: key(second) }), here, data(), typed, later), undefined);
   assert.equal(returnTo(place({ name: 'Settings' }), here, data(), typed, later), undefined);
+  for (const [page, form] of [[{ name: 'Send us a message' }, 'support'], [{ name: 'Mailbox', mailboxId: box }, 'sender/' + box]] as const) {
+    const settings = place({ name: 'Settings', params: page });
+    assert.equal(returnTo(settings, here, data(), typed, later), undefined);
+    typed.set(form, 'Half a sentence');
+    assert.deepEqual(opened(returnTo(settings, here, data(), typed, later)), ['Tabs', 'Settings']);
+  }
   // A save gave the draft another id. The page still has the one it was opened with.
   const draft = { mailboxId: box, id: 'one' };
   typed.set('draft/' + box + '\ntwo', { next: 'Half a sentence' });

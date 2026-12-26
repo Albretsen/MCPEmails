@@ -2,9 +2,12 @@ import { within, type Memory } from '../approval/memory.ts';
 import type { Ref } from '../drafts/contract.ts';
 import { keyOf } from '../drafts/store.ts';
 import { placeKey, without, type Page, type Pages, type Place } from '../navigation/place.ts';
+import { supportKey } from '../help/form.ts';
 import type { ApprovalKey } from '../settings/allow.ts';
 import { requestKey } from '../settings/approval.ts';
 import { isAppData, type AppData } from '../settings/contract.ts';
+import { senderKey } from '../settings/inboxChanges.ts';
+import type { PreferencePage } from '../settings/presentation.ts';
 import { activityEntry, type ActivityKey } from '../settings/recovery.ts';
 import type { Store } from './store.ts';
 
@@ -29,12 +32,13 @@ export function startFrom(shelf: Memory, userId: string, workspaceId: string, no
 /** Where the text of the form on this page is kept. */
 function formOn({ name, params }: Page, values: Place['values']): string | undefined {
   if (name === 'Request') return requestKey(params as ApprovalKey);
-  if (name === 'History') return scheduleKey(params as ActivityKey);
+  if (name === 'Settings') {
+    const page = params as PreferencePage | undefined;
+    return page?.name === 'Mailbox' ? senderKey({ id: page.mailboxId }) : page?.name === 'Send us a message' ? supportKey : undefined;
+  }
   // A save can give a draft a new id. The page remembers which.
   if (name === 'Draft') return 'draft/' + keyOf(values['draft/' + keyOf(params as Ref)] as Ref | undefined ?? params as Ref);
 }
-/** Where a new time that isn't saved yet is kept, by the email it is for. */
-export const scheduleKey = ({ id, mailboxId, createdAt }: Pick<ActivityKey, 'id' | 'mailboxId' | 'createdAt'>) => 'schedule/' + JSON.stringify([id, createdAt, mailboxId]);
 
 /** A page about something that this answer no longer has. A form with typed text stays, and says itself what happened. */
 export function goneFrom(data: AppData, typed: Memory | undefined) {

@@ -13,7 +13,7 @@ import type { Summary } from './account';
 import type { Guide } from '../onboarding/progress';
 import { Setup } from '../onboarding/Setup';
 import { Preferences, useSampleSettings } from '../settings/Preferences';
-import { pageTitle, type PreferencePage } from '../settings/presentation';
+import { pageTitle, type PreferencePage, type Store } from '../settings/presentation';
 import { inboxStatus, initialSetup, reduceSetup, setupPages, type SetupState } from '../onboarding/model';
 import { Action } from '../ui/Air';
 import { BarButton, pageLayout, pageOptions } from '../ui/Header';
@@ -27,7 +27,7 @@ import { UndoCard } from './DecisionToast';
 import { useAttention } from './theme';
 import { haptic } from '../ui/haptics';
 import { undo } from '../ui/undo.ts';
-import { AskCard, AskSheet, askSheetOptions, useAskFirst, type AskStore } from '../settings/AskFirst';
+import { AskCard, AskSheet, askSheetOptions, useAskFirst } from '../settings/AskFirst';
 import { askSample, type AskSample } from '../settings/askSample';
 
 type Routes = {
@@ -57,9 +57,9 @@ type Props =
 type Decide = (item: AttentionItem, decision: 'approved' | 'rejected', draft?: Draft) => boolean;
 
 // Answers after a moment, like the account does. `ask-fail` never confirms.
-function useAskStore(sample: AskSample | undefined, generation: number): AskStore | undefined {
+function useAskStore(sample: AskSample | undefined, generation: number): Store | undefined {
   const [data, setData] = useState(() => sample && askSample(sample));
-  const [pendingRule, setPending] = useState<AskStore['pendingRule']>();
+  const [pendingRule, setPending] = useState<Store['pendingRule']>();
   useEffect(() => { setPending(undefined); setData(sample && askSample(sample)); }, [sample, generation]);
   return data && { data, preview: true, stale: false, saving: !!pendingRule, pendingRule, async save(id, update) {
     if (!('policy' in update) || typeof id !== 'string') return false;
@@ -73,13 +73,13 @@ function useAskStore(sample: AskSample | undefined, generation: number): AskStor
   } };
 }
 
-function SampleAsk({ store, open }: { store: AskStore; open: () => void }) {
+function SampleAsk({ store, open }: { store: Store; open: () => void }) {
   const ask = useAskFirst({ store, environment: 'preview', ready: true });
   return ask.card ? <AskCard store={store} card={ask.card} hide={ask.hide} keep={ask.keep} open={open} /> : null;
 }
 
 function Inbox({ state, navigation, dispatch, decide, simulation, ask }: {
-  ask?: AskStore;
+  ask?: Store;
   state: AttentionState;
   navigation: NativeStackNavigationProp<Routes, 'Home'>;
   dispatch: Dispatch<AttentionAction>;

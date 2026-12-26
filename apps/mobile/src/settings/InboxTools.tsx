@@ -1,11 +1,10 @@
 import { clock } from '../i18n/dates.ts';
 import { t } from '../i18n/index.ts';
 import { useIsFocused } from '@react-navigation/native';
-import { useCallback, useEffect, useRef, useState } from 'react';
-import { AccessibilityInfo, ActivityIndicator, View } from 'react-native';
+import { useCallback, useEffect, useReducer, useState } from 'react';
+import { AccessibilityInfo, ActivityIndicator } from 'react-native';
 import { useUnsaved } from '../approval/unsaved';
 import { useAttention } from '../attention/theme';
-import { ErrorOutline } from '../ui/Air';
 import { Field } from '../ui/Field';
 import { Saved } from '../ui/Saved';
 import { TextLink } from '../ui/Selection';
@@ -15,7 +14,8 @@ import { undo } from '../ui/undo.ts';
 import { useRetry } from '../ui/Waiting';
 import type { Mailbox } from './contract';
 import { draftSwitch, type InboxClient } from './inboxClient';
-import { headingAction, Row, RowError, Section } from './Rows';
+import { senderKey } from './inboxChanges';
+import { headingAction, Row, Section } from './Rows';
 
 export function CheckConnection({ client, rejected }: { client: InboxClient; rejected?: () => void }) {
   const air = useAttention();
@@ -37,52 +37,34 @@ export function CheckConnection({ client, rejected }: { client: InboxClient; rej
 }
 
 /** The name others see. Unlike a switch it isn't saved with every letter: Save comes when it has changed. */
-export function SenderName({ box, client, refresh }: { box: Mailbox; client: InboxClient; refresh?: () => void }) {
+export function SenderName({ box, save: rename }: { box: Mailbox; save: (name: string) => void }) {
   const air = useAttention();
   const unsaved = useUnsaved();
-  const kept = 'sender/' + box.id;
-  const [text, setText] = useState(() => unsaved?.get<string>(kept));
-  // Until the account has been read again it still has the old one.
-  const [saved, setSaved] = useState<{ name: string; over?: string }>();
-  const [state, setState] = useState<'saving' | 'saved' | 'failed'>();
-  const here = useRef(true);
-  useEffect(() => { here.current = true; return () => { here.current = false; }; }, []);
-  const name = saved && saved.over === box.displayName ? saved.name : box.displayName ?? '';
-  const value = text ?? name;
-  const saving = state === 'saving';
+  const kept = senderKey(box);
+  const [, redraw] = useReducer((n: number) => n + 1, 0);
+  const [saved, setSaved] = useState(false);
+  const name = box.displayName ?? '';
+  // Read here every time: a name that the server didn’t take comes back to where it was typed.
+  const value = unsaved?.get<string>(kept) ?? name;
   const changed = value.trim() !== name;
   function change(next?: string) {
-    setText(next);
     unsaved?.set(kept, next === name ? undefined : next);
+    setSaved(false);
+    redraw();
   }
-  async function save() {
-    if (saving || !changed) return;
-    setState('saving');
-    try {
-      const now = await client.rename(value, name);
-      setSaved({ name: now, over: box.displayName });
-      change(undefined);
-      setState('saved');
-    } catch {
-      if (here.current) setState('failed');
-      else undo.tell({ title: box.email, message: t('Couldn’t save the name. Check your connection and try again.'), failed: true });
-    }
-    refresh?.();
+  function save() {
+    if (!changed) return;
+    rename(value);
+    change(undefined);
+    setSaved(true);
   }
   const label = t('Sender name');
   return <Section label={label} note={t('People see this name when you write to them.')}
-    action={state === 'saved' ? <Saved /> : (changed || saving) && <View style={{ flexDirection: 'row', alignItems: 'center', gap: space[8] }}>
-      {saving && <ActivityIndicator color={air.blue} />}
-      <TextLink id="mailbox-save" label={t('Save')} disabled={saving} onPress={() => void save()} style={headingAction} />
-    </View>}>
-    <View>
-      <Field testID="mailbox-sender" accessibilityLabel={label} value={value} maxLength={100} editable={!saving}
-        onChangeText={next => { setState(undefined); change(next); }} placeholder={box.email} placeholderTextColor={air.muted}
-        autoCapitalize="words" autoComplete="off" returnKeyType="done" onSubmitEditing={() => void save()}
-        style={{ minHeight: 54, paddingHorizontal: space[16], paddingVertical: 14, fontSize: 17, color: air.ink }} />
-      {state === 'failed' && <ErrorOutline />}
-    </View>
-    {state === 'failed' && <RowError message={t('Couldn’t save the name. Check your connection and try again.')} />}
+    action={changed ? <TextLink id="mailbox-save" label={t('Save')} onPress={save} style={headingAction} /> : saved && <Saved />}>
+    <Field testID="mailbox-sender" accessibilityLabel={label} value={value} maxLength={100}
+      onChangeText={change} placeholder={box.email} placeholderTextColor={air.muted}
+      autoCapitalize="words" autoComplete="off" returnKeyType="done" onSubmitEditing={save}
+      style={{ minHeight: 54, paddingHorizontal: space[16], paddingVertical: 14, fontSize: 17, color: air.ink }} />
   </Section>;
 }
 

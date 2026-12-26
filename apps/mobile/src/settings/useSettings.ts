@@ -13,22 +13,25 @@ import { createSettingsClient } from './client';
 import { decisions } from './decisions';
 import { canRecover, canFinishRecovery, recovered } from './recovery';
 import type { AppData, RecoveryCommand } from './contract';
-import { afterwards, createNotificationWriter, type Interrupted, type PendingNotifications } from './notificationWriter';
 import { createRuleWriter } from './ruleWriter';
-import { samePreferences, type PendingRule, type Selection, type Update } from './presentation';
+import type { PendingRule, RuleChange } from './presentation';
 import { lasting } from './workspace';
 
 type Request = Access['request'];
 
-/** The switch has gone back by itself. */
-const notSaved = () => undo.tell({ message: t('Couldn’t save the change. Check your connection and try again.'), failed: true });
+let card: number | undefined;
+/** A switch has gone back by itself, or several together. One card says it. */
+export function notSaved() {
+  if (card) undo.dismiss(card, true);
+  card = undo.tell({ message: t('Couldn’t save the change. Check your connection and try again.'), failed: true });
+}
 
 // One in-flight read, superseded by saves and
 // invalidated immediately when the app leaves the foreground.
-// Approving, rejecting and edits go their own way (decisions.ts, useEdits.ts). `data` is already without what was just decided,
+// Approving, rejecting and most changes go their own way (decisions.ts, useEdits.ts). `data` is already without what was just decided,
 // for every list, count and badge. `untouched` still has it until the server agrees: it is what may be stored.
 export function useSettings(request: Request, onResume: (value: AppData, signal: AbortSignal) => Promise<void>, opening?: ReturnType<typeof approvalOpening>,
-  /** Shown as after any return to the app. It can be decided on, but nothing else is changed until it is read again. */
+  /** Shown as after any return to the app. What is done with it waits until it is read again, except a decision. */
   before?: AppData) {
   const client = useMemo(() => createSettingsClient(request), [request]);
   const [known, setData] = useState(before);
@@ -38,7 +41,6 @@ export function useSettings(request: Request, onResume: (value: AppData, signal:
   const needsRefresh = useRef(!!before);
   const [stale, setStale] = useState(false);
   const [saving, setSaving] = useState(false);
-  const [pendingNotifications, displayNotifications] = useState<PendingNotifications>();
   const [pendingRule, displayRule] = useState<PendingRule>();
   const [refreshing, setRefreshing] = useState(false);
   const current = useRef(before);
@@ -54,8 +56,14 @@ export function useSettings(request: Request, onResume: (value: AppData, signal:
   const dirty = useRef(false);
   const writing = useRef(false);
 
+  const show = useCallback((value: AppData) => {
+    if (JSON.stringify(current.current) === JSON.stringify(value)) return;
+    current.current = value;
+    setData(value);
+  }, []);
+
   const run = useCallback(async function sync(
-    write?: RecoveryCommand | { id: string; update: Update },
+    write?: RecoveryCommand | { id: string; update: RuleChange },
     manual = false,
     focused?: () => boolean,
   ): Promise<boolean> {
@@ -91,15 +99,10 @@ export function useSettings(request: Request, onResume: (value: AppData, signal:
 
     try {
       const value = write && 'action' in write ? await client.recover(write, signal)
-        : write ? 'policy' in write.update
-        ? await client.setPolicy(write.id, write.update.policy, write.update.expectedPolicy, signal)
-        : await client.setNotifications(write.id, write.update.notifications, signal)
+        : write ? await client.setPolicy(write.id, write.update.policy, write.update.expectedPolicy, signal)
         : await client.load(signal);
       if (signal.aborted || pending.current !== controller) return false;
-      if (JSON.stringify(current.current) !== JSON.stringify(value)) {
-        current.current = value;
-        setData(value);
-      }
+      show(value);
       needsRefresh.current = false;
       setRevalidating(false);
       failures.current = 0;
@@ -114,9 +117,7 @@ export function useSettings(request: Request, onResume: (value: AppData, signal:
         return true;
       }
       if ('action' in write) return recovered(value, write);
-      const box = value.mailboxes.find(item => item.id === write.id);
-      return !!box && ('policy' in write.update ? box.policy === write.update.policy
-        : samePreferences(box.notifications, write.update.notifications));
+      return value.mailboxes.find(item => item.id === write.id)?.policy === write.update.policy;
     } catch (error) {
       if (pending.current === controller) {
         if (checkAfterRead && checkAfterRead === checkAlert.current) opening?.fail();
@@ -147,36 +148,39 @@ export function useSettings(request: Request, onResume: (value: AppData, signal:
         if (active.current) timer.current = setTimeout(() => void sync(), dirty.current && !failures.current ? 0 : delay);
       }
     }
-  }, [client, request, onResume, opening]);
+  }, [client, request, onResume, opening, show]);
 
-  const notifications = useMemo(() => createNotificationWriter(
-    () => active.current && !needsRefresh.current && !failures.current ? current.current : undefined,
-    (id, next) => run({ id, update: { notifications: next } }),
-    displayNotifications,
-    () => {
+  /** The account, unless something says that it may be out of date. */
+  const fresh = useCallback(() => active.current && !needsRefresh.current && !failures.current ? current.current : undefined, []);
+
+  /** An answer to something that went its own way. A read that is under way can still be from before it, and after a
+   * failed one there is a connection again. */
+  const accept = useCallback((value: AppData) => {
+    show(value);
+    if (writing.current) dirty.current = true;
+    else if (pending.current || failures.current) void run();
+  }, [show, run]);
+
+  const rules = useMemo(() => createRuleWriter({
+    shown: () => current.current, fresh,
+    async read() {
+      // Another read can take the place of this one. That is no reason to give up.
+      while (!await run()) if (!active.current || writing.current || failures.current) return;
+      return current.current;
+    },
+    write: (id, update) => run({ id, update }),
+    display: displayRule,
+    failed() {
       if (active.current && AppState.currentState === 'active') {
         notSaved();
         void run();
       }
     },
-  ), [run]);
-
-  const rules = useMemo(() => createRuleWriter(
-    () => active.current && !needsRefresh.current && !failures.current ? current.current : undefined,
-    (id, update) => run({ id, update }),
-    displayRule,
-    () => {
-      if (active.current && AppState.currentState === 'active') {
-        notSaved();
-        void run();
-      }
-    },
-  ), [run]);
+  }), [run, fresh]);
 
   useEffect(() => {
     let disconnect: (() => void) | undefined;
-    let interrupted: Interrupted = new Map();
-    let interruptedRule: ReturnType<typeof rules.cancel>;
+    let interrupted: ReturnType<typeof rules.cancel>;
     const probe = initialRead(decisionForeground, resume, () => setStale(true));
     startup.current = probe;
     function invalidate() {
@@ -192,8 +196,7 @@ export function useSettings(request: Request, onResume: (value: AppData, signal:
       disconnect = undefined;
       connected.current = false;
       active.current = false;
-      interruptedRule = rules.cancel() ?? interruptedRule;
-      interrupted = new Map([...interrupted, ...notifications.cancel() ?? []]);
+      interrupted = rules.cancel() ?? interrupted;
       resumed.current?.abort();
       clearTimeout(timer.current);
       pending.current?.abort();
@@ -210,17 +213,13 @@ export function useSettings(request: Request, onResume: (value: AppData, signal:
       const session = resumed.current;
       opening?.begin(session.signal, announced.current, current.current?.workspaceId);
       announced.current = false;
-      void run().then(refreshed => {
+      void run().then(() => {
         const value = current.current;
         if (session.signal.aborted || session !== resumed.current || !value) return;
-        const rule = interruptedRule;
-        const { again, changed } = afterwards(value, interrupted);
-        interruptedRule = undefined;
-        interrupted = new Map();
-        // Notifications are saved once more. Whether emails go out without asking is never decided twice by itself.
-        if (refreshed) again.forEach(([id, next]) => void notifications.select([id], next));
-        if (changed || (again.length && !refreshed) ||
-            (rule && value.mailboxes.find(box => box.id === rule.id)?.policy !== rule.policy)) notSaved();
+        const rule = interrupted;
+        interrupted = undefined;
+        // Whether emails go out without asking is never decided twice by itself.
+        if (rule && value.mailboxes.find(box => box.id === rule.id)?.policy !== rule.policy) notSaved();
       });
       disconnect = subscribe(
         (signal, onEvent) => request('/events', { signal, onEvent }),
@@ -247,7 +246,7 @@ export function useSettings(request: Request, onResume: (value: AppData, signal:
     if (AppState.currentState === 'active') resume();
     else void probe.check();
     return () => { startup.current = null; stop(); listener.remove(); };
-  }, [run, request, rules, notifications, opening]);
+  }, [run, request, rules, opening]);
 
   // Native response events can arrive after the app has already resumed.
   // Require a read started after the signal, without interrupting a write.
@@ -264,13 +263,10 @@ export function useSettings(request: Request, onResume: (value: AppData, signal:
     else void run();
   }, [run, opening]);
 
-  function save(id: string | readonly string[], update: Selection) {
+  function save(id: string, update: RuleChange) {
     const value = current.current;
-    if (!value?.canWrite || stale || failures.current ||
-        value.workspaceId !== data?.workspaceId || value.user.id !== data.user.id) return Promise.resolve(false);
-    const ids = typeof id === 'string' ? [id] : id;
-    if ('notifications' in update) return notifications.select(ids, update.notifications);
-    return ids.length === 1 ? rules.select(ids[0], update) : Promise.resolve(false);
+    if (!value?.canWrite || value.workspaceId !== data?.workspaceId || value.user.id !== data.user.id) return Promise.resolve(false);
+    return rules.select(id, update);
   }
 
   function recover(command: RecoveryCommand, focused?: () => boolean) {
@@ -284,7 +280,7 @@ export function useSettings(request: Request, onResume: (value: AppData, signal:
   }
 
   return { latest: () => decisions.visible(request, current.current), account: () => decisions.kept(request, current.current), reload: () => run(),
-    recover, checkReview, data, untouched, stale, revalidating, saving, pendingRule, pendingNotifications, refreshing, save, refresh: () => {
+    fresh, accept, recover, checkReview, data, untouched, stale, revalidating, saving, pendingRule, refreshing, save, refresh: () => {
     if (active.current) void run(undefined, true);
     else void startup.current?.check();
   } };

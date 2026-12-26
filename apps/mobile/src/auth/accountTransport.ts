@@ -155,7 +155,7 @@ export async function hosted<T>(transport: typeof fetch, id: string, token: stri
     onAccessLost?.();
     throw new AccountAccessLost(response.status);
   }
-  if ((support || drafts || devices) && valid() && response.status !== 200 && verified(response, url, response.status))
+  if ((support || drafts || devices || path === '/mailbox' || path === '/settings/notifications') && valid() && response.status !== 200 && verified(response, url, response.status))
     throw new RequestFailed(response.status);
   // The editor keeps the person's text and says why it was not saved, or why its
   // expired request could not go back up. A decision that was refused isn't asked again.

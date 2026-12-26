@@ -1,7 +1,6 @@
 import { t } from '../i18n/index.ts';
 import type { Topic } from '../help/form.ts';
 import type { MailProvider } from '../onboarding/SetupMark';
-import type { PendingNotifications } from './notificationWriter.ts';
 import { isRecord } from './contract.ts';
 import type { AppData, Mailbox, NotificationPreferences, Policy } from './contract.ts';
 
@@ -115,25 +114,17 @@ export function sampleSettings(): AppData {
   };
 }
 
-type RuleChange = { policy: Policy; expectedPolicy: Policy };
-export type Update = RuleChange | { notifications: NotificationPreferences };
-export type Selection = RuleChange | { notifications: Partial<NotificationPreferences> };
-
-export function displayedNotifications(store: Pick<Store, 'pendingNotifications'>, box: Pick<Mailbox, 'id' | 'notifications'>) {
-  return store.pendingNotifications?.get(box.id) ?? box.notifications;
-}
-
-/** Notifications can't be changed now. While they are being saved they can: the last choice counts. */
-export const notificationsLocked = ({ data, stale, saving, pendingNotifications }: Store) =>
-  !data.canWrite || stale || (saving && !pendingNotifications);
+export type RuleChange = { policy: Policy; expectedPolicy: Policy };
+/** `name` is the one people see who get an email from this inbox. */
+export type InboxChange = { notifications: Partial<NotificationPreferences> } | { name: string };
+export type Selection = RuleChange | InboxChange;
 
 export type PendingRule = { id: string; policy: Policy; inFlight: Policy };
 export type Store = {
   data: AppData;
-  /** Moves at once. A card says when it couldn't be saved. Several inboxes only for notifications. */
+  /** Moves at once. A card says when it couldn't be saved. The rule of one inbox, or anything else of one or several. */
   save: (id: string | readonly string[], change: Selection) => Promise<boolean>;
   saving: boolean;
-  pendingNotifications?: PendingNotifications;
   refresh?: () => void;
   pendingRule?: PendingRule;
   stale: boolean;

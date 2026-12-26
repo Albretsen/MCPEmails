@@ -35,7 +35,7 @@ A development client from before this viewer says that the file can't be shown h
 Files are in `Attachments` in the cache folder, each in a folder of its own so that it keeps its name (`folder.ts`). The native side opens and shares nothing outside of it. On iOS they can't be read while the phone is locked. Nobody has to tidy up:
 
 - What was fetched goes when the app starts again, and earlier when it is over 12 hours old or all of it is over 150 MB. The last twelve files stay.
-- A file somebody added waits with the text it belongs to, for a week at most.
+- A file somebody added is here while its form is open. Next to the text it belongs to is [an encrypted copy](storage.md), which goes when the text is saved or thrown away.
 - Signing out removes everything, also what the pickers of the system left.
 
 ## The server

@@ -130,13 +130,13 @@ function account(data = askSample('ask')) {
   const answers: ((ok: boolean) => void)[] = [];
   const failed: string[][] = [], saved: string[] = [];
   let pending: PendingRule | undefined;
-  const rules = createRuleWriter(() => data, (id, change) => {
+  const rules = createRuleWriter({ shown: () => data, fresh: () => data, read: async () => data, write(id, change) {
     writes.push([id, change.expectedPolicy, change.policy].join(' '));
     return new Promise(done => answers.push(ok => {
       if (ok) data.mailboxes.find(box => box.id === id)!.policy = change.policy;
       done(ok);
     }));
-  }, value => { pending = value; }, () => {});
+  }, display: value => { pending = value; }, failed: () => {} });
   const writer = createAskWriter((id, change) => rules.select(id, change), {
     changed: () => {}, saved: id => saved.push(id), failed: ids => failed.push(ids) });
   const policy = (id: string) => data.mailboxes.find(box => box.id === id)!.policy;

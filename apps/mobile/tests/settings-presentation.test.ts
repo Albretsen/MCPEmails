@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { canSelect, choice, groupedRules, notificationsLocked, pageTitle, providerOf, ruleOptions, ruleText, health, samePreferences, sampleSettings, type Store } from '../src/settings/presentation.ts';
+import { canSelect, choice, groupedRules, pageTitle, providerOf, ruleOptions, ruleText, health, samePreferences, sampleSettings, type Store } from '../src/settings/presentation.ts';
 
 test('preview settings cannot outlive their navigation session', () => {
   const sample = sampleSettings();
@@ -84,12 +84,4 @@ test('every way the server names a provider has its mark, and the rest is a plai
     ['gmail', 'gmail', 'outlook', 'outlook', 'icloud', 'icloud', 'imap', 'imap', 'imap']);
 });
 
-test('notifications stay open for the next tap while the last one is being saved', () => {
-  const store: Store = { data: sampleSettings(), saving: false, stale: false, save: async () => false };
-  assert.equal(notificationsLocked(store), false);
-  assert.equal(notificationsLocked({ ...store, saving: true, pendingNotifications: new Map() }), false);
-  // Something else is being saved, the account is old, or this person can only read.
-  assert.equal(notificationsLocked({ ...store, saving: true }), true);
-  assert.equal(notificationsLocked({ ...store, stale: true }), true);
-  assert.equal(notificationsLocked({ ...store, data: { ...store.data, canWrite: false } }), true);
-});
+

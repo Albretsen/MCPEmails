@@ -1,9 +1,10 @@
 import assert from 'node:assert/strict';
 import { globSync, readFileSync } from 'node:fs';
 import test from 'node:test';
+import type { Memory } from '../src/approval/memory.ts';
 import { hosted } from '../src/auth/accountTransport.ts';
 import { findArticle, helpArticles, helpCenter } from '../src/help/articles.ts';
-import { createSupportForm, deviceDetails, messageLimit, supportForms, topics, type Send } from '../src/help/form.ts';
+import { createSupportForm, deviceDetails, messageLimit, supportForm, supportKey, topics, type Send } from '../src/help/form.ts';
 import { catalogs } from '../src/i18n/index.ts';
 import help from '../src/i18n/help.ts';
 
@@ -11,11 +12,20 @@ const device = { version: '0.2.0 (12)', platform: 'ios', os: '27.2' };
 type Body = { id: string; topic: string; message: string; app: typeof device };
 function counter() { let n = 0; return () => 'id-' + ++n; }
 function filled(timeout?: number) {
-  const form = createSupportForm(counter(), timeout);
+  const form = createSupportForm(counter(), undefined, timeout);
   form.edit({ topic: 'bug', message: ' It stopped. \n' });
   return form;
 }
 const failure = (status?: number) => Object.assign(new Error('Request failed'), status ? { status } : {});
+/** What one account has typed. `closed` is the app opened again, with what the phone has a text for. */
+function account() {
+  let values = new Map<string, unknown>();
+  const typed: Memory = {
+    get: key => values.get(key) as never, all: () => [],
+    set(key, value) { if (value === undefined) values.delete(key); else values.set(key, value); },
+  };
+  return { typed, closed() { values = new Map(Object.entries(JSON.parse(JSON.stringify(Object.fromEntries(values))))); } };
+}
 
 test('a topic and a message are required before anything is sent', async () => {
   const form = createSupportForm(counter());
@@ -80,12 +90,37 @@ test('a request that never answers times out and can be retried', async () => {
   assert.equal(form.snapshot().reference, 'MCPE-2');
 });
 
-test('the draft survives leaving the screen, but not another account', () => {
-  const formFor = supportForms(counter());
-  formFor('person').edit({ topic: 'bug', message: 'Half written' });
-  assert.equal(formFor('person').snapshot().message, 'Half written');
-  assert.equal(formFor('someone').snapshot().message, '');
-  assert.equal(formFor('person').snapshot().message, '');
+test('the text survives leaving the screen and closing the app, but not another account', async () => {
+  const person = account();
+  const open = (who = person) => supportForm(counter(), who.typed);
+  open().edit({ topic: 'bug', message: 'Half written' });
+  assert.equal(open(), open());
+  assert.equal(open(account()).snapshot().message, '');
+  person.closed();
+  assert.deepEqual(open().snapshot(), { topic: 'bug', message: 'Half written', status: 'editing' });
+  // Emptied on purpose, or sent: nothing of it is left. A topic alone is not a text.
+  open().edit({ message: '' });
+  assert.equal(person.typed.get(supportKey), undefined);
+  open().edit({ message: 'Another one' });
+  await open().send(async () => ({ reference: 'MCPE-4' }), device);
+  assert.equal(open().snapshot().status, 'sent');
+  assert.equal(person.typed.get(supportKey), undefined);
+  person.closed();
+  assert.deepEqual(open().snapshot(), { message: '', status: 'editing' });
+});
+
+test('a message the app was closed over is not filed twice', async () => {
+  const person = account();
+  const uuid = counter();
+  const ids: string[] = [];
+  const form = supportForm(uuid, person.typed);
+  form.edit({ topic: 'bug', message: 'It stopped.' });
+  void form.send((_, options) => { ids.push((options.body as Body).id); return new Promise(() => {}); }, device);
+  person.closed();
+  const again = supportForm(uuid, person.typed);
+  assert.equal(again.snapshot().status, 'editing');
+  await again.send(async (_, options) => { ids.push((options.body as Body).id); return { reference: 'MCPE-5' }; }, device);
+  assert.deepEqual([ids, again.snapshot().reference], [['id-1', 'id-1'], 'MCPE-5']);
 });
 
 test('device details name the Android release instead of its API level', () => {

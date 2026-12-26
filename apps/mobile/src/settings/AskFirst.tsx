@@ -33,11 +33,9 @@ const memory = createAskMemory({
   set: (key, value) => SecureStore.setItemAsync(key, value, { keychainAccessible: SecureStore.WHEN_UNLOCKED_THIS_DEVICE_ONLY }),
 });
 
-export type AskStore = Store & { revalidating?: boolean };
-
 /** Decides whether Attention shows the card. `ready` is false while something
  * more basic comes first, such as connecting an assistant. */
-export function useAskFirst({ store, environment, ready }: { store: AskStore; environment: string; ready: boolean }) {
+export function useAskFirst({ store, environment, ready }: { store: Store; environment: string; ready: boolean }) {
   const { data, stale, preview } = store;
   const scope = JSON.stringify([environment, data.user.id, data.workspaceId]);
   const focused = useIsFocused();
@@ -65,7 +63,7 @@ export function useAskFirst({ store, environment, ready }: { store: AskStore; en
   };
 }
 
-function useAskSwitches(store: AskStore) {
+function useAskSwitches(store: Store) {
   const [, redraw] = useReducer((n: number) => n + 1, 0);
   const [failed, setFailed] = useState<string>();
   const [turnedOn, setTurnedOn] = useState(false);
@@ -81,7 +79,7 @@ function useAskSwitches(store: AskStore) {
     failed: ids => setFailed(ids.map(id => latest.current.data.mailboxes.find(box => box.id === id)?.email).filter(Boolean).join(', ')),
   }));
   const shown = (from: Store, box: Mailbox): Policy => writer.shown(box.id) ?? displayedRule(from, box);
-  const locked = (from: AskStore) => from.stale || !!from.revalidating || (from.saving && !writer.active());
+  const locked = (from: Store) => from.saving && !writer.active();
   return {
     failed, turnedOn, locked: locked(store),
     on: (box: Mailbox) => asks(shown(store, box), store.data.chatEnabled),
@@ -115,8 +113,8 @@ function AskSwitch({ box, switches, chosen }: { box: Mailbox; switches: Switches
     disabled={switches.locked} value={switches.on(box)} onValueChange={on => switches.toggle(box, on, chosen)} />;
 }
 
-function Failure({ switches, store }: { switches: Switches; store: AskStore }) {
-  return <ErrorText field message={!store.stale && switches.failed && t('Couldn’t save the change for {inbox}. Check your connection and try again.', { inbox: switches.failed }) || null} />;
+function Failure({ switches }: { switches: Switches }) {
+  return <ErrorText field message={switches.failed && t('Couldn’t save the change for {inbox}. Check your connection and try again.', { inbox: switches.failed }) || null} />;
 }
 
 type Push = Pick<ReturnType<typeof usePushPreference>, 'state' | 'wants'>
@@ -156,7 +154,7 @@ function SampleNotify() {
 const Offer = ({ store }: { store: Store }) => store.preview ? <SampleNotify /> : <LiveNotify />;
 
 export function AskCard({ store, card, hide, keep, open }: {
-  store: AskStore; card: AskCardState; hide: () => void; keep: () => void; open: () => void;
+  store: Store; card: AskCardState; hide: () => void; keep: () => void; open: () => void;
 }) {
   const air = useAttention();
   const reduced = useReducedMotion();
@@ -194,14 +192,14 @@ export function AskCard({ store, card, hide, keep, open }: {
       {!single && !locked && <View style={{ marginTop: space[8] }}>
         <Action label={t('Choose mailboxes')} testID="ask-choose" onPress={() => { feedback(); open(); }} />
       </View>}
-      <Failure switches={switches} store={store} />
+      <Failure switches={switches} />
     </View>
     {asking && switches.turnedOn && <Offer store={store} />}
   </Animated.View>;
 }
 
 /** The half sheet. It has its own insets: the window's don't fit a sheet. */
-export function AskSheet(props: { store: AskStore; close: () => void }) {
+export function AskSheet(props: { store: Store; close: () => void }) {
   const air = useAttention();
   return <SafeAreaProvider style={{ backgroundColor: air.page }}>
     <AskMailboxes {...props} />
@@ -210,7 +208,7 @@ export function AskSheet(props: { store: AskStore; close: () => void }) {
   </SafeAreaProvider>;
 }
 
-function AskMailboxes({ store, close }: { store: AskStore; close: () => void }) {
+function AskMailboxes({ store, close }: { store: Store; close: () => void }) {
   const air = useAttention();
   const inset = useSafeAreaInsets();
   const switches = useAskSwitches(store);
@@ -242,7 +240,7 @@ function AskMailboxes({ store, close }: { store: AskStore; close: () => void }) 
               : <SymbolView name={{ ios: 'lock', android: 'lock' }} size={18} tintColor={air.muted} />} />;
         }) : <Row title={t('No inboxes')} />}
       </Section>
-      <Failure switches={switches} store={store} />
+      <Failure switches={switches} />
       {switches.turnedOn && <Offer store={store} />}
       <Text style={[s.note, { color: air.muted }]}>
         {[fixed.length < boxes.length && t('Changes save right away.'),

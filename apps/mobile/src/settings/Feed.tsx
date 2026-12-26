@@ -19,10 +19,11 @@ import { isLow } from '../ui/bars.ts';
 import { TabHeader } from '../navigation/TabHeader';
 import { space } from '../ui/Touch';
 import type { AppData, AttentionItem } from './contract';
+import type { Store } from './presentation';
 import { Mark, SectionHeading, Unlinked } from './Rows';
 import { RatingMoment } from '../rating/RatingMoment';
 import { CaughtUpSky } from '../ui/CaughtUpSky';
-import { AskCard, useAskFirst, type AskStore } from './AskFirst';
+import { AskCard, useAskFirst } from './AskFirst';
 import { expiry } from '../i18n/dates.ts';
 import { JoinedCard } from '../ui/JoinedCard';
 import { MailRow } from '../ui/MailRow';
@@ -89,7 +90,7 @@ function AttentionRow({ item, id, data, now, first, last, selecting, checked, se
 }
 
 export function Feed({ data, settings, selecting, open, refresh, refreshing, stale, connect, setup, opening, assistantAuth, practice, access, askFirst }: {
-  askFirst: { store: AskStore; environment: string; open: () => void };
+  askFirst: { store: Store; environment: string; open: () => void };
   access?: ReturnType<typeof inboxAccess>;
   practice?: () => void;
   opening?: boolean;

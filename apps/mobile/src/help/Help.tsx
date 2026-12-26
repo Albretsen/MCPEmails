@@ -1,9 +1,10 @@
 import { t } from '../i18n/index.ts';
 import Constants from 'expo-constants';
 import { randomUUID } from 'expo-crypto';
-import { type ComponentRef, type ReactNode, useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { type ComponentRef, type ReactNode, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { Keyboard, Platform, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useUnsaved } from '../approval/unsaved';
 import { feedback, panel, useAttention } from '../attention/theme';
 import { present } from '../onboarding/browser';
 import { rating } from '../rating/rating';
@@ -14,7 +15,7 @@ import { margin } from '../ui/bars.ts';
 import { Field } from '../ui/Field';
 import { Touch, space } from '../ui/Touch';
 import { findArticle, helpArticles, helpCenter, type Shortcut } from './articles.ts';
-import { deviceDetails, messageLimit, supportForms, topics, type FormError, type Send, type Topic } from './form.ts';
+import { deviceDetails, messageLimit, supportForm, topics, type FormError, type Send, type Topic } from './form.ts';
 
 const topicNames: Record<Topic, string> = {
   connect: t('Connecting an inbox'), client: t('Setting up an assistant'), billing: t('Billing and plans'),
@@ -27,7 +28,6 @@ const errors: Record<FormError, string> = {
   limited: t('You’ve sent several messages in a short time. Try again later.'),
   failed: t('Couldn’t send your message. Try again in a moment.'),
 };
-const formFor = supportForms(randomUUID);
 const inputHeight = 148;
 
 function WebHelp({ note }: { note?: string }) {
@@ -114,12 +114,13 @@ function useKeyboardSpace() {
   return { frame, space };
 }
 
-export function ContactForm({ owner, email, request, topic, done }: {
-  owner: string; email: string; request: Send; topic?: Topic; done: () => void;
+export function ContactForm({ email, request, topic, done }: {
+  email: string; request: Send; topic?: Topic; done: () => void;
 }) {
   const air = useAttention();
   const inset = useSafeAreaInsets();
-  const form = formFor(owner);
+  const unsaved = useUnsaved();
+  const form = useMemo(() => supportForm(randomUUID, unsaved), [unsaved]);
   const state = useSyncExternalStore(form.subscribe, form.snapshot);
   const [focused, setFocused] = useState(false);
   const scroll = useRef<ComponentRef<typeof ScrollView>>(null);

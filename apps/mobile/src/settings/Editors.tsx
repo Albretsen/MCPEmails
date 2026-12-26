@@ -6,7 +6,7 @@ import { Switch } from '../ui/Switch';
 import { confirmRule } from './confirmRule';
 import { Row, Section } from './Rows';
 import type { Mailbox, NotificationPreferences, Policy } from './contract';
-import { canSelect, choice, displayedNotifications, displayedRule, groupedRules, notificationsLocked, relaxesRule, ruleOptions, ruleText, type Store } from './presentation';
+import { canSelect, choice, displayedRule, groupedRules, relaxesRule, ruleOptions, ruleText, type Store } from './presentation';
 
 type Props = { box: Mailbox; store: Store };
 
@@ -16,7 +16,7 @@ export function RuleEditor({ box, store }: Props) {
   const { data } = store;
   const selected = displayedRule(store, box);
   const grouped = groupedRules(store, Platform.OS);
-  const blocked = store.stale || (store.saving && store.pendingRule?.id !== box.id);
+  const blocked = store.pendingRule ? store.pendingRule.id !== box.id : store.saving;
   // Invalidate an open confirmation on blur, scope changes, loss of access
   // or a new displayed policy. Acknowledging the previous optimistic tap
   // does not change that selection and must not invalidate this alert.
@@ -58,8 +58,8 @@ export function RuleEditor({ box, store }: Props) {
 
 /** What browsers show when an email arrives in this inbox. The details also decide what a notification on an iPhone shows when it is held. */
 export function BrowserSwitches({ box, store }: Props) {
-  const { enabled, payloadMode } = displayedNotifications(store, box);
-  const locked = notificationsLocked(store);
+  const { enabled, payloadMode } = box.notifications;
+  const locked = !store.data.canWrite;
   const save = (notifications: Partial<NotificationPreferences>) => void store.save(box.id, { notifications });
   return <Section note={t('Shown in browsers where you turned on notifications.')}>
     <Row title={t('New mail in your browser')} end={<Switch testID="web-notifications" accessibilityLabel={t('New mail in your browser')}
