@@ -9,7 +9,7 @@ export default {
     'Varsler er ikke tilgjengelige på denne telefonen.',
     'Las notificaciones no están disponibles en este móvil.',
     'Les notifications ne sont pas disponibles sur ce téléphone.',
-    '此手机无法使用通知。',
+    '这部手机无法使用通知。',
     'Benachrichtigungen sind auf diesem Handy nicht verfügbar.',
     'As notificações não estão disponíveis neste celular.',
     'このスマホでは通知を利用できません。',
@@ -78,7 +78,7 @@ export default {
   ],
   'Shows the requests in Attention': [
     'Viser forespørslene i Oppfølging', 'Muestra las solicitudes en Pendientes', 'Affiche les demandes dans À traiter',
-    '在待办中显示这些请求', 'Zeigt die Anfragen in Offen', 'Mostra os pedidos em Pendências', '要対応で依頼を表示します',
+    '在“待办”中显示这些请求', 'Zeigt die Anfragen in Offen', 'Mostra os pedidos em Pendências', '要対応で依頼を表示します',
     'Mostra le richieste in Da gestire', '확인 필요에서 요청을 표시합니다',
   ],
   // Only in notify-extension/NotifyService.swift (scripts/ios-strings.cjs). Android has its own in approval_strings.xml.
