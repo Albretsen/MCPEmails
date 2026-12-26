@@ -58,7 +58,6 @@ import { SignOut } from './SignOut';
 import { pageTitle, type PreferencePage } from './presentation';
 import { type heldTaps, otherWorkspace } from './workspace';
 import { AutomationDetail, AutomationProblem, AutomationRun, Automations, AutomationsProvider } from '../automations/Automations';
-import { DraftNotice } from '../drafts/DraftNotice';
 import { DraftReview, type Typing as DraftTyping } from '../drafts/DraftReview';
 import { Drafts } from '../drafts/Drafts';
 import { DraftsProvider } from '../drafts/Provider';
@@ -327,7 +326,7 @@ export function Dashboard({ auth, joined, guide, switchAccount, onReady, consent
   const undecided = receipt?.keep && data.attention.find(item => item.kind === 'approval' && item.id === receipt.id);
   const toast = receipt ? <DecisionToast message={receipt.outcome} activity={receipt} dispatch={dismiss} open={undecided ? () => {
     if (navigationRef.isReady()) navigationRef.navigate('Request', approvalKey(undecided));
-  } : undefined} /> : !selecting && <DraftNotice open={ref => { if (navigationRef.isReady()) navigationRef.navigate('Draft', ref); }} />;
+  } : undefined} /> : undefined;
   const header = (name: keyof TabRoutes) => <TabHeader data={data} title={t(name)}
     settings={() => { if (navigationRef.isReady()) navigationRef.navigate('Settings'); }} />;
   /** False when nothing is waiting to be reconnected. The caller then reads again. */
@@ -359,7 +358,8 @@ export function Dashboard({ auth, joined, guide, switchAccount, onReady, consent
   }) => <ActivityDetail {...managing} entry={activityEntry(data, route.params)} back={navigation.goBack}
     reconnect={() => { if (navigation.isFocused()) reconnect(route.params.mailboxId); }} />;
   return <PlaceProvider value={place}><UnsavedProvider value={drafting}><AutomationsProvider auth={auth} userId={data.user.id} workspaceId={data.workspaceId}>
-    <DraftsProvider userId={data.user.id} workspaceId={data.workspaceId} verifyDecisions={auth.verifyDecisions} sample={data.noDelivery}>
+    <DraftsProvider userId={data.user.id} workspaceId={data.workspaceId} verifyDecisions={auth.verifyDecisions} sample={data.noDelivery}
+      asked={refresh} open={ref => { if (navigationRef.isReady()) navigationRef.navigate('Draft', ref); }}>
     <KnownPeople data={data}>
     <BannerLayer.Provider value={{ ...layers, banner }}>
     <Overlaid.Provider value={covered}>
@@ -443,8 +443,7 @@ export function Dashboard({ auth, joined, guide, switchAccount, onReady, consent
       <Stack.Screen name="Draft" options={{ headerShown: false }} layout={({ navigation, children }) =>
         <View style={{ flex: 1 }}><ReviewHeader back={navigation.goBack} title={t('Draft')} />{children}</View>}>
         {({ navigation, route }) => <DraftReview target={route.params} recipientDomain={data.recipientDomain} openAttention={openAttention}
-          back={() => { if (navigation.isFocused()) navigation.goBack(); }} reconnect={reconnect}
-          waiting={refresh} />}
+          back={() => { if (navigation.isFocused()) navigation.goBack(); }} reconnect={reconnect} />}
       </Stack.Screen>
       <Stack.Screen name="Practice" options={{ headerShown: false }}>
         {({ navigation }) => <PracticeReview back={navigation.goBack} decide={decision => {
