@@ -188,6 +188,70 @@ test('an app closed in the middle of a delivery makes it again', async () => {
   assert.equal(device.kept(), undefined);
 });
 
+test('a change made after one that got no answer goes behind it, because the server may have that one', async () => {
+  const device = phone();
+  const app = device.start();
+  const { asked, back, courier } = server();
+  app.courier('request', courier);
+  app.put('request', 'a', { text: 'One', from: 1 });
+  await settle();
+  // It arrived. Only the answer didn’t.
+  await asked[0].lost();
+  app.put('request', 'a', { text: 'Two', from: 1.5 });
+  // Nobody has asked for this one yet, so the next one still goes into it.
+  app.put('request', 'a', { text: 'Three', from: 1.75 });
+  assert.deepEqual(app.find('request', 'a'), { text: 'Three', from: 1.5 });
+  await settle();
+  await asked[1].answer({ done: 2 });
+  await asked[2].answer({ done: 3 });
+  assert.deepEqual(asked.map(({ value }) => value), [{ text: 'One', from: 1 }, { text: 'One', from: 1 }, { text: 'Three', from: 2 }]);
+  assert.deepEqual([app.snapshot(), back, device.kept()], [[], [], undefined]);
+});
+
+test('what an app that was closed left behind may have been asked for, also when it isn’t the first in line', async () => {
+  const device = phone();
+  const first = device.start();
+  const before = server();
+  first.courier('request', before.courier);
+  first.put('request', 'b', { text: 'In trouble', from: 1 });
+  first.put('request', 'a', { text: 'One', from: 1 });
+  await settle();
+  await before.asked[0].answer('failed');
+  assert.equal(before.asked[1].value.text, 'One');
+
+  const second = device.start();
+  second.courier('request', server().courier);
+  second.put('request', 'a', { text: 'Two', from: 1.5 });
+  await settle();
+
+  // There are never more than two: the one that was asked for, and everything since.
+  const third = device.start();
+  const { asked, courier } = server();
+  third.courier('request', courier);
+  third.put('request', 'a', { text: 'Three', from: 1.75 });
+  await settle();
+  await asked[0].answer({ done: 2 });
+  await asked[1].answer({ done: 2 });
+  await asked[2].answer({ done: 3 });
+  assert.deepEqual(asked.map(({ value }) => value), [{ text: 'In trouble', from: 1 }, { text: 'One', from: 1 }, { text: 'Three', from: 2 }]);
+  assert.deepEqual(third.snapshot(), []);
+});
+
+test('somebody who saves again while the server is in trouble gets the whole time again', async () => {
+  const app = phone().start();
+  const { asked, back, courier } = server();
+  app.courier('request', courier);
+  app.put('request', 'a', { text: 'One', from: 1 });
+  const fail = async (times: number) => { for (let i = 0; i < times; i++) { await settle(); await asked.at(-1)!.answer('failed'); await app.tick(); } };
+  await fail(7);
+  app.put('request', 'a', { text: 'Two', from: 1.5 });
+  await fail(7);
+  assert.deepEqual(back, []);
+  await fail(1);
+  assert.deepEqual(back, [{ value: { text: 'Two', from: 1.5 }, why: undefined }]);
+  assert.deepEqual(app.snapshot(), []);
+});
+
 test('a change waits for somebody who can bring it, and says so to nobody', async () => {
   const device = phone();
   device.start().put('draft', 'a', { text: 'Typed yesterday', from: 1 });

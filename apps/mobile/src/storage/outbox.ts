@@ -5,14 +5,16 @@ export type Answer<Done, Why> = { done: Done } | { refused: Why } | 'later' | 'f
 /** Brings one kind of change to the server, and only as the version it was made from. */
 export type Courier<Value, Done = unknown, Why = unknown> = {
   deliver: (value: Value) => Promise<Answer<Done, Why>>;
-  /** Two changes of the same thing, before either has left. The first one says what they were made from. */
+  /** Two changes of the same thing, before anybody was asked for either. The first one says what they were made from. */
   merge: (first: Value, second: Value) => Value;
-  /** A change made while the one before it was on its way, once that one has become `done`. */
+  /** A change made after the one before it was asked for, once that one has become `done`. */
   after: (value: Value, done: Done) => Value;
   /** The server doesn’t take it. It goes back to where it was made, with the reason. */
   back: (value: Value, why: Why | undefined) => void;
 };
-type Entry = { kind: string; target: string; value: unknown; tries?: number };
+type Entry = { kind: string; target: string; value: unknown; tries?: number;
+  /** The server was asked for it, and may have it whatever was heard since. */
+  asked?: boolean };
 export type Outbox = ReturnType<typeof createOutbox>;
 
 /** Every queue that can bring something to the server right now. The one of the drafts is in it as well. */
@@ -28,18 +30,22 @@ const patience = 8;
  * Changes a person has made and the server doesn't have yet. They go one at a time, in the order they were made, as
  * soon as there is a connection, also after the app was closed. Whoever closed the app in the middle of a delivery
  * can't know whether it arrived, so it is made again: it still names the version it was made from, and a server that
- * already has it says so.
+ * already has it says so. For the same reason nothing is changed any more about one that was asked for: the next one goes
+ * behind it, and is made from what became of it.
  *
  * Only for what may just as well happen later. Approving, rejecting, sending and discarding never come here.
  */
 export function createOutbox(memory: Memory, { pauses = [2000, 5000, 15_000, 30_000],
   clock = { set: (run: () => void, ms: number): unknown => setTimeout(run, ms), clear: (timer: unknown) => clearTimeout(timer as ReturnType<typeof setTimeout>) },
 } = {}) {
+  const same = (kind: string, target: string) => (entry: Entry) => entry.kind === kind && entry.target === target;
+  const name = (kind: string, target: string) => JSON.stringify([kind, target]);
   const saved = memory.get<Entry[]>(place);
-  let entries: Entry[] = Array.isArray(saved) ? saved.filter(entry => typeof entry?.kind === 'string' && typeof entry.target === 'string') : [];
+  const kept = Array.isArray(saved) ? saved.filter(entry => typeof entry?.kind === 'string' && typeof entry.target === 'string') : [];
+  // An app that was closed can have asked for the first change of each thing. The one behind it only leaves after it.
+  let entries: Entry[] = kept.map(({ kind, target, value }, i) => ({ kind, target, value, asked: kept.findIndex(same(kind, target)) === i }));
   const couriers = new Map<string, Courier<any, any, any>>();
   const listeners = new Set<() => void>();
-  let running: Entry | undefined;
   let walk: Promise<void> | undefined;
   let again = false;
   /** The server has answered, and it didn't help. Only time does, or somebody who saves again. */
@@ -47,8 +53,6 @@ export function createOutbox(memory: Memory, { pauses = [2000, 5000, 15_000, 30_
   let quiet = 0;
   let timer: unknown;
 
-  const same = (kind: string, target: string) => (entry: Entry) => entry.kind === kind && entry.target === target;
-  const name = (kind: string, target: string) => JSON.stringify([kind, target]);
   function change(next: Entry[]) {
     entries = next;
     memory.set(place, next.length ? next.map(({ kind, target, value }) => ({ kind, target, value })) : undefined);
@@ -62,9 +66,8 @@ export function createOutbox(memory: Memory, { pauses = [2000, 5000, 15_000, 30_
       if (!entry) return;
       const { kind, target } = entry;
       const courier = couriers.get(kind)!;
-      running = entry;
+      entry.asked = true;
       const answer = await courier.deliver(entry.value).catch((): 'later' => 'later');
-      running = undefined;
       if (answer === 'later') { waiting.add(kind); continue; }
       if (answer === 'failed') {
         resting = true;
@@ -121,7 +124,9 @@ export function createOutbox(memory: Memory, { pauses = [2000, 5000, 15_000, 30_
     put(kind: string, target: string, value: unknown) {
       const last = find(kind, target);
       const courier = couriers.get(kind);
-      if (last && last !== running && courier) {
+      // Whoever saves it again gives it the whole time again.
+      for (const entry of entries) if (same(kind, target)(entry)) entry.tries = 0;
+      if (last && !last.asked && courier) {
         change(entries.map(entry => entry === last ? { kind, target, value: courier.merge(entry.value, value) } : entry));
       } else change([...entries, { kind, target, value }]);
       quiet = 0;

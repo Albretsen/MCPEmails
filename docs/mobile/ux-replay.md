@@ -350,6 +350,7 @@ Use a staging account, or `preview/attention/held-activity` for every state at o
 | W13 Saved | Open a draft and type. Repeat in airplane mode, close, open, airplane mode off. | Saving… for a moment, then Saved, and never Saving… for longer than three seconds. The text is in the mailbox afterwards. |
 | W14 All caught up | With an empty Attention open: airplane mode for ten seconds, then for two minutes. | Nothing changes the first time. The second time it says after a minute or so that it couldn't check, and is back by itself. |
 | W15 Removed from a workspace | With two workspaces, look around in both and go back to the first. On the web, remove the person from the second. Pull down in the app. | Nothing is said, and the second is no longer offered. In a development build `Documents/kept` has fewer files than before. Added to it again, that workspace opens fresh, without text from before. |
+| W16 Changed back | Airplane mode: turn an automation on and off again. Edit and save a request, then edit and save it once more. Airplane mode off. | The automation is off, and its page has no run from in between. The request has the last text here and on the web, and nothing comes back to its form. |
 
 ## Release matrix
 
@@ -363,7 +364,7 @@ Use every lane for a full review. Log the outcome of each variant separately. Re
 | Assistant user | Deny consent → retry with minimum scope → complete PKCE → repeat a read → revoke → retry. Check both hosted setup guides. Test each sending rule on isolated test state and restore it. |
 | Approver | Run A1–A10, U1–U10 and B4. Compare unchanged, edited, scheduled and rejected decisions. Include attachment preview and removal, peer edits and duplicate decisions. Check the original thread and recipient mailbox separately. |
 | Away from desk | Run the [physical suite](../../apps/mobile/device-tests/README.md). Repeat when notifications are off, when a peer handled the request, after switching account and on locked hardware. Check notification content, long press, protected review, biometric cancellation, retry and privacy in app switcher. |
-| Interrupted user | Flip preferences quickly → Back → cold launch. Repeat offline, on reconnect and during a competing change, and run W1–W14. Verify no silent loss or stale overwrite. Repeat with failed rule writes. |
+| Interrupted user | Flip preferences quickly → Back → cold launch. Repeat offline, on reconnect and during a competing change, and run W1–W16. Verify no silent loss or stale overwrite. Repeat with failed rule writes. |
 | Scheduler | Try invalid time, reschedule, cancel, peer change and delivery at the new time. Force disconnected mailbox at dispatch. Verify retry unavailable until repaired. Distinguish failed, retrying, uncertain and already sent. Check destination after the due time and count copies. |
 | Leaving user | Switch account, sign out, reopen, attempt stale deep link. Check prior data is hidden. For a disposable user only, try deletion cancellation and completion, then verify access is gone. |
 | Accessibility | Repeat dense screens in dark and light mode, compact width, large text, reduced motion, screen reader and keyboard visible. Check focus order, truncation, tappable controls and error recovery. |

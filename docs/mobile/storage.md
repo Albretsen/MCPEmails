@@ -59,6 +59,8 @@ Nobody is told that there is none. No banner, no line on a page that has somethi
 
 `outbox.ts` takes edits of a request, automations that were turned on or off, the notifications of an inbox and its sender name. The page has the change at once. The server gets one after the other, in the order they were made and also after the app was closed, each as a change of the version it was made from. So asking twice changes nothing, and nothing that was changed elsewhere since is written over. What the server refuses comes back: a text to its form with the reason, a switch with a card.
 
+A change that the server was asked for may have arrived, whatever was heard since. So nothing is added to it any more. A newer change of the same thing goes behind it and is made from what became of it, and an approval waits for both. Of an automation only the last position is ever asked for: one that is on starts at once.
+
 A new kind needs a `Courier` that can tell three things apart (`accountTransport.ts`):
 
 - **A refusal** (`turnedDown`, and a 413 from anybody). The same request never gets through, so it comes back at once.

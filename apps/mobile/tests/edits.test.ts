@@ -294,6 +294,47 @@ test('a save whose answer was lost is not made twice, and nobody hears that some
   assert.deepEqual([app.outbox.snapshot(), app.returned(), app.known(app.shown()!).revision], [[], [], 6]);
 });
 
+test('saved again after a lost answer: the server gets both in order, and a decision goes to the last words', async () => {
+  for (const closed of [false, true]) {
+    const phone = setup();
+    let app = phone.start();
+    phone.server.lost = true;
+    await app.save({ summary: 'One' });
+    await settle();
+    assert.deepEqual([text(phone.server.truth.attention[0]), app.outbox.snapshot().length], ['One', 1]);
+    phone.server.online = false;
+    if (closed) { app.stop(); app = phone.start(); }
+    await app.save({ summary: 'Two' });
+    const decided = app.arrived(app.shown()!);
+    await app.tick();
+    assert.equal(text(app.shown()), 'Two');
+    phone.server.online = true;
+    await phone.reload();
+    await app.tick();
+    assert.deepEqual([text(phone.server.truth.attention[0]), text(app.shown()), app.returned(), app.outbox.snapshot()], ['Two', 'Two', [], []]);
+    assert.deepEqual(phone.server.asked.map(({ revision, draft }) => [revision, draft!.body]), [[5, 'One'], [6, 'Two']]);
+    const item = await decided;
+    assert.deepEqual([item?.revision, text(item)], [7, 'Two']);
+  }
+});
+
+test('saved again after a lost answer, and changed by somebody else: the last text comes back', async () => {
+  const phone = setup();
+  const app = phone.start();
+  phone.server.lost = true;
+  await app.save({ summary: 'One' });
+  await settle();
+  phone.server.online = false;
+  await app.save({ summary: 'Two' });
+  const [item] = phone.server.truth.attention;
+  phone.write(approvalEdit(item, { ...reviewDraft(item.draft!, ''), summary: 'Theirs' }));
+  phone.server.online = true;
+  await phone.reload();
+  await app.tick();
+  assert.deepEqual([text(phone.server.truth.attention[0]), text(app.shown()), phone.server.asked.length], ['Theirs', 'Theirs', 1]);
+  assert.deepEqual(app.returned().map(({ why, next }) => [why, next.summary]), [['changed', 'Two']]);
+});
+
 test('a decision waits for the words it is about, and never goes to others', async () => {
   const phone = setup();
   phone.server.online = false;
