@@ -1,0 +1,120 @@
+/* admin-projection.css: /admin/growth/projection. It sits on the growth
+   board's sheet (admin-growth.css) and shares its tiles, type and grid. */
+
+.pj { --pj-live: var(--cobalt-400); }
+
+.pj .gb-cell { min-height: 0; }
+.pj-card {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding: 12px 14px;
+  border: 1px solid var(--border-1);
+  border-radius: var(--kiosk-radius);
+  background: var(--bg-surface);
+  overflow: hidden;
+}
+.pj-card h3 { margin: 0 0 8px; font-size: 13px; font-weight: 650; letter-spacing: -0.01em; color: var(--fg-1); }
+.pj-card h3 em { margin-left: 8px; font-style: normal; font-weight: 400; font-size: 11.5px; letter-spacing: 0; color: var(--fg-3); }
+.pj-card > .gb-strip { margin: -12px -14px; border-bottom: 0; }
+.pj .gb-stat-note { color: var(--fg-3); white-space: normal; }
+.pj-empty { grid-column: 1 / -1; margin: 24px 0; color: var(--fg-3); }
+
+/* A dot carries the colour, the word the meaning. */
+.pj-status { display: inline-flex; align-items: center; gap: 5px; font-size: 11.5px; font-weight: 600; color: var(--fg-3); white-space: nowrap; }
+.pj-status:is(.is-good, .is-warn, .is-bad) { color: var(--fg-1); }
+:is(.pj-status, .pj-verdict h2)::before { content: ""; flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--fg-4); }
+:is(.pj-status, .pj-verdict h2).is-good::before { background: var(--kiosk-good); }
+:is(.pj-status, .pj-verdict h2).is-warn::before { background: var(--kiosk-warn); }
+:is(.pj-status, .pj-verdict h2).is-bad::before { background: var(--kiosk-bad); }
+
+.pj-verdict { grid-column: 1 / -1; display: flex; align-items: center; flex-wrap: wrap; gap: 6px 22px; margin-top: 16px; }
+.pj-verdict h2 { display: inline-flex; align-items: center; gap: 10px; margin: 0; font-size: 26px; font-weight: 650; letter-spacing: -0.02em; white-space: nowrap; }
+.pj-verdict h2::before { width: 12px; height: 12px; }
+.pj-verdict p { flex: 1 1 420px; margin: 0; font-size: 14px; line-height: 1.5; color: var(--fg-2); max-width: 88ch; }
+.pj-verdict p b { font-weight: 650; color: var(--fg-1); }
+.pj-verdict small { margin-left: auto; font-size: 11.5px; line-height: 1.5; color: var(--fg-3); }
+
+/* ── Charts ─────────────────────────────────────────────────────────────── */
+
+.pj-controls { grid-column: 1 / -1; display: flex; align-items: center; flex-wrap: wrap; gap: 8px 20px; margin-top: 10px; }
+.pj-reach { display: flex; gap: 2px; padding: 2px; border-radius: 7px; background: var(--bg-sunken); }
+.pj-reach button {
+  padding: 3px 10px;
+  border: 0;
+  border-radius: 5px;
+  background: transparent;
+  color: var(--fg-3);
+  font: inherit;
+  font-size: 11.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.pj-reach button:hover { color: var(--fg-1); }
+.pj-reach button[aria-pressed="true"] { background: var(--bg-surface); color: var(--fg-1); }
+.pj-legend { display: flex; flex-wrap: wrap; gap: 6px 16px; margin: 0; padding: 0; list-style: none; font-size: 12px; color: var(--fg-2); }
+.pj-legend li { display: inline-flex; align-items: center; gap: 7px; }
+.pj-key { display: inline-block; flex: none; width: 18px; border-top: 2px solid var(--fg-1); }
+.pj-key.is-live { border-color: var(--pj-live); }
+.pj-key.is-original { border-top-style: dashed; border-color: var(--fg-3); }
+.pj-key.is-range { height: 10px; border: 0; border-radius: 2px; background: color-mix(in srgb, var(--fg-3) 26%, transparent); }
+
+.pj-chart { position: relative; height: 260px; }
+.pj-chart svg { display: block; max-width: 100%; touch-action: pan-y; }
+.pj-chart svg:focus-visible { outline: 2px solid var(--pj-live); outline-offset: 2px; border-radius: 4px; }
+.pj-grid { stroke: var(--border-1); }
+.pj-tick { font-size: 11px; fill: var(--fg-3); }
+.pj-band { fill: color-mix(in srgb, var(--fg-3) 14%, transparent); }
+.pj-line { fill: none; stroke: var(--fg-1); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.pj-line.is-live, .pj-leader.is-live { stroke: var(--pj-live); }
+.pj-line.is-original { stroke: var(--fg-3); stroke-dasharray: 6 5; stroke-linecap: butt; }
+.pj-leader { fill: none; stroke: var(--fg-3); }
+.pj-end { font-size: 12px; font-weight: 600; fill: var(--fg-1); }
+.pj-end.is-original { font-weight: 500; fill: var(--fg-3); }
+.pj-dot { fill: var(--fg-1); stroke: var(--bg-surface); stroke-width: 2; }
+.pj-cross { stroke: var(--fg-3); }
+
+.pj-readout {
+  position: absolute;
+  top: 6px;
+  padding: 7px 10px;
+  border: 1px solid var(--border-2);
+  border-radius: 7px;
+  background: var(--bg-page);
+  font-size: 12px;
+  pointer-events: none;
+  white-space: nowrap;
+}
+.pj-readout p { margin: 0 0 4px; font-weight: 600; }
+.pj-readout dl { display: grid; grid-template-columns: auto auto; gap: 2px 14px; margin: 0; }
+.pj-readout dt { display: flex; align-items: center; gap: 7px; color: var(--fg-3); }
+.pj-readout dd { margin: 0; text-align: right; font-weight: 600; }
+
+/* ── Tables ─────────────────────────────────────────────────────────────── */
+
+.pj-scroll { overflow-x: auto; margin: 0 -14px; padding: 0 14px; }
+.pj table { width: 100%; border-collapse: collapse; }
+.pj :is(th, td) { padding: 6px 8px; text-align: right; white-space: nowrap; font-weight: 400; }
+.pj td { font-size: 13px; color: var(--fg-2); }
+.pj thead :is(th, td) { font-size: 11px; color: var(--fg-3); }
+.pj thead th[colspan] { padding-bottom: 0; font-weight: 650; text-align: center; color: var(--fg-1); }
+.pj tbody tr { border-top: 1px solid var(--border-1); }
+.pj tr > :first-child { position: sticky; left: -14px; padding-left: 0; text-align: left; background: var(--bg-surface); }
+.pj tbody th { font-size: 12.5px; color: var(--fg-1); }
+.pj tbody th em { margin-left: 7px; font-style: normal; font-size: 11px; color: var(--fg-3); }
+.pj td.is-live { font-weight: 600; color: var(--fg-1); }
+.pj .is-group { border-left: 1px solid var(--border-1); }
+.pj tr.is-now > * { background: var(--bg-sunken); }
+
+.pj-meaning { display: grid; grid-template-columns: repeat(auto-fit, minmax(330px, 1fr)); gap: 9px 28px; margin: 0; font-size: 12px; line-height: 1.5; }
+.pj-meaning dt { font-weight: 650; color: var(--fg-1); }
+.pj-meaning dd { margin: 0; color: var(--fg-3); }
+
+@media (max-width: 1200px) {
+  .pj .gb-w6 { grid-column: span 12; }
+}
+@media (max-width: 760px) {
+  .pj .gb-jump { order: 0; width: auto; }
+  .pj .gb-stat-label { white-space: normal; }
+  .pj-verdict small { margin-left: 0; }
+}
