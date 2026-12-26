@@ -11,13 +11,14 @@
 --   - dispatch_pass_expiry(): no HTTP request when nothing is due, a skip
 --     without the Vault secret, one request when a pass has ended
 --   - product_funnel_events accepts the pass stages and categories, and still the old ones
+-- and 20261226200000_china_wallet_pass.sql: a pass paid in CNY, its category
 --
 -- Run with: supabase test db
 -- ============================================================
 
 BEGIN;
 
-SELECT plan(22);
+SELECT plan(23);
 
 INSERT INTO auth.users (
   id, instance_id, aud, role, email, encrypted_password, email_confirmed_at,
@@ -101,6 +102,11 @@ SELECT throws_ok(
     VALUES ('e1000000-0000-0000-0000-000000000001', 'personal_pass_12m', 'cs_pass_test_bad_product', now(), now() + interval '1 day', 'active')$$,
   '23514', NULL,
   'only the known product');
+
+SELECT lives_ok(
+  $$UPDATE public.user_passes SET amount_minor = 19900, currency = 'cny'
+     WHERE id = 'e5000000-0000-0000-0000-0000000000c1'$$,
+  'a pass can be paid in CNY');
 
 -- ------------------------------------------------------------
 -- 3. RLS: Alice, through her own session
@@ -191,6 +197,7 @@ SELECT lives_ok(
            ('ea000000-0000-0000-0000-00000000000a', 'pass_offer_shown', 'started', 'cap_banner'),
            ('ea000000-0000-0000-0000-00000000000a', 'pass_offer_shown', 'started', 'checkout_return'),
            ('ea000000-0000-0000-0000-00000000000a', 'pass_offer_shown', 'started', 'paywall_email_3'),
+           ('ea000000-0000-0000-0000-00000000000a', 'pass_offer_shown', 'started', 'china_wallets'),
            ('ea000000-0000-0000-0000-00000000000a', 'pass_reminder_sent', 'success', 'pass_reminder'),
            ('ea000000-0000-0000-0000-00000000000a', 'pass_renewed', 'success', 'pass'),
            ('ea000000-0000-0000-0000-00000000000a', 'pass_expired', 'success', 'personal_pass_3m'),
@@ -200,6 +207,7 @@ SELECT lives_ok(
 SELECT lives_ok(
   $$INSERT INTO public.product_funnel_events (workspace_id, stage, outcome, category)
     VALUES ('ea000000-0000-0000-0000-00000000000a', 'paywall_clicked', 'success', 'personal_month'),
+           ('ea000000-0000-0000-0000-00000000000a', 'client_selected', 'success', 'muse'),
            ('ea000000-0000-0000-0000-00000000000a', 'checkout_completed', 'success', 'pro_year')$$,
   'the existing stages and categories are still accepted');
 
