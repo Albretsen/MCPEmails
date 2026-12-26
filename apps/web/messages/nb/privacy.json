@@ -194,10 +194,10 @@
     "thLocation": "Plassering",
     "supabasePurpose": "Database, autentisering, edge-funksjoner",
     "supabaseData": "Kontodata, arbeidsområdekonfigurasjon, revisjonslogger; e-postinnhold passerer gjennom direkte og lagres bare slik avsnitt 2.5 beskriver",
-    "supabaseLocation": "Data lagres i EU (Stockholm, Sverige). Edge-funksjonene kjører i USA (øst) og behandler e-post direkte",
+    "supabaseLocation": "Data lagres i EU (Stockholm, Sverige). Edge-funksjonene kjører i EU (Frankfurt, Tyskland) og behandler e-post direkte",
     "vercelPurpose": "Webhotell, CDN, MCP-endepunkt",
     "vercelData": "HTTP-forespørselsmetadata; MCP-forespørsler og -svar, inkludert e-postinnhold, passerer gjennom uten å lagres",
-    "vercelLocation": "Globalt CDN; serverfunksjoner i USA (øst) og EU (Stockholm, Sverige)",
+    "vercelLocation": "Globalt CDN; serverfunksjoner i EU (Stockholm, Sverige)",
     "relayPurpose": "E-postrelé for de få leverandørene som avviser tilkoblinger fra skyadresser",
     "relayData": "Den krypterte IMAP- og SMTP-tilkoblingen til disse leverandørene, sendt gjennom som en tunnel med TLS hele veien: reléet kan ikke lese e-post eller passord",
     "relayLocation": "Tyskland (EU)",
@@ -227,8 +227,8 @@
   "internationalTransfers": {
     "title": "6. Internasjonale dataoverføringer",
     "p1": "MCPEmails drives fra Norge, som er underlagt det europeiske økonomiske samarbeidsområdets (EØS) personvernrammeverk. Hvis du bruker tjenesten fra utenfor EØS, kan dataene dine bli overført til og behandlet i land innenfor EØS.",
-    "p2": "Underdatabehandlerne våre i USA (Supabase, Vercel, Resend og PostHog) opererer under standardkontraktsbestemmelser (SCC) godkjent av Europakommisjonen for dataoverføringer til tredjeland. PostHog lagrer dataene i EU (Frankfurt, Tyskland). For Stripe er behandlingen dekket av deres EU-US Data Privacy Framework-sertifisering. Hetzner behandler data i Tyskland og Migadu i Sveits, som Europakommisjonen har anerkjent som et land med tilstrekkelig beskyttelsesnivå.",
-    "p3": "Databasen vår, som inneholder konto- og konfigurasjonsdata, ligger i EU (Stockholm, Sverige) for alle kunder. Ingen plan eller innstilling flytter den til en annen region. Ikke alle serverne som håndterer forespørslene fra agenten din, står i EU: edge-funksjonene som kobler til innboksen din, kjører i USA (østkysten), og det samme gjør delen av nettstedet vårt som videresender disse forespørslene. E-postinnhold passerer gjennom dem direkte for å besvare forespørselen og lagres ikke der. Kryptert legitimasjon dekrypteres i det samme amerikanske miljøet mens forespørselen pågår."
+    "p2": "Underdatabehandlerne våre utenfor EØS (Supabase i Singapore; Vercel, Resend og PostHog i USA) opererer under standardkontraktsbestemmelser (SCC) godkjent av Europakommisjonen for dataoverføringer til tredjeland. PostHog lagrer dataene i EU (Frankfurt, Tyskland). For Stripe er behandlingen dekket av deres EU-US Data Privacy Framework-sertifisering. Hetzner behandler data i Tyskland og Migadu i Sveits, som Europakommisjonen har anerkjent som et land med tilstrekkelig beskyttelsesnivå.",
+    "p3": "Databasen vår, som inneholder konto- og konfigurasjonsdata, ligger i EU (Stockholm, Sverige) for alle kunder. Ingen plan eller innstilling flytter den til en annen region. Serverne som behandler forespørslene fra agenten din, står også i EU: edge-funksjonene som kobler til innboksen din, kjører i Frankfurt i Tyskland, og serverfunksjonene til nettstedet vårt kjører i Stockholm i Sverige. E-postinnhold passerer gjennom dem direkte for å besvare forespørselen og lagres ikke der. Kryptert legitimasjon dekrypteres i det samme EU-miljøet mens forespørselen pågår. Supabase og Vercel tar imot trafikk i globale nettverk, så en forespørsel kan komme inn, få TLS-forbindelsen avsluttet og passere gjennom et sted utenfor EU på vei til disse serverne. E-post lagres ikke der. Begge selskapene kan også ha tilgang fra land utenfor EØS, for eksempel ved kundestøtte, og derfor gjelder standardkontraktsbestemmelsene over fortsatt."
   },
   "yourRights": {
     "title": "7. Dine rettigheter",

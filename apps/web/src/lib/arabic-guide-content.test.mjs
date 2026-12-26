@@ -24,10 +24,11 @@ test('Claude only until the ChatGPT Plus and Go question is settled', () => {
   assert.doesNotMatch(text, /ChatGPT|شات جي بي تي/i);
 });
 
-test('the data section names both Stockholm and US East', () => {
+test('the data section names both Stockholm and Frankfurt, not US East', () => {
   const data = JSON.stringify(copy.sections.find((s) => s.id === 'data'));
   assert.match(data, /ستوكهولم/);
-  assert.match(data, /US East/);
+  assert.match(data, /فرانكفورت/);
+  assert.doesNotMatch(data, /US East|الولايات المتحدة/);
 });
 
 test('it targets the Arabic product name, not "email assistant" terms', () => {

@@ -18,7 +18,7 @@
 
 import { DPA_VERSION } from './content.mjs';
 
-export const DPA_EFFECTIVE_DE = 'Gültig ab 16. November 2026';
+export const DPA_EFFECTIVE_DE = 'Gültig ab 26. Dezember 2026';
 
 export const DPA_DOCUMENT_DE = {
   title: 'Auftragsverarbeitungsvertrag von MCPEmails',
@@ -210,12 +210,12 @@ export const DPA_DOCUMENT_DE = {
               [
                 'Supabase Pte. Ltd. (Singapur)',
                 'Datenbank, Authentifizierung und die Edge Functions, die die Verbindung zu den Postfächern herstellen',
-                'Daten werden in der EU gespeichert (Stockholm, Schweden). Die Edge Functions laufen in den USA (Ost) und verarbeiten E-Mails live, ohne sie zu speichern',
+                'Daten werden in der EU gespeichert (Stockholm, Schweden). Die Edge Functions laufen in der EU (Frankfurt, Deutschland) und verarbeiten E-Mails live, ohne sie zu speichern',
               ],
               [
                 'Vercel Inc. (USA)',
                 'Website, Dashboard und die Serverfunktionen, die Anfragen von KI-Clients an die Edge Functions weitergeben',
-                'USA (Ost) und EU (Stockholm, Schweden); weltweites Netzwerk für Anfragen bei der Übertragung',
+                'Serverfunktionen in der EU (Stockholm, Schweden); weltweites Netzwerk für Anfragen bei der Übertragung, die dabei einen Standort außerhalb der EU durchlaufen können',
               ],
               [
                 'Hetzner Online GmbH (Deutschland)',
@@ -252,7 +252,7 @@ export const DPA_DOCUMENT_DE = {
       h: '6. Internationale Übermittlungen (Kapitel V DSGVO)',
       blocks: [
         {
-          p: 'Gespeicherte Daten bleiben in der EU. E-Mails werden live in den Vereinigten Staaten verarbeitet, und die Vertragsgesellschaft von Supabase hat ihren Sitz in Singapur.',
+          p: 'Gespeicherte Daten bleiben in der EU, und E-Mails werden live in der EU verarbeitet (Frankfurt, Deutschland, und Stockholm, Schweden). Übermittlungen in Länder außerhalb des EWR können weiterhin stattfinden. Die Vertragsgesellschaft von Supabase hat ihren Sitz in Singapur und Vercel Inc. in den Vereinigten Staaten, und beide können von außerhalb des EWR Zugriff haben, zum Beispiel für den Support. Beide nehmen Anfragen über weltweite Netzwerke entgegen, sodass eine Anfrage bei der Übertragung an einem Standort außerhalb der EU eintreffen, ihre TLS-Verbindung dort enden und sie diesen Standort durchlaufen kann.',
         },
         {
           ol: [
@@ -262,7 +262,7 @@ export const DPA_DOCUMENT_DE = {
             },
             {
               label: 'Zusätzliche Maßnahmen.',
-              text: 'E-Mail-Inhalte werden nicht in den USA gespeichert. Zugangsdaten werden dort nur im Arbeitsspeicher und nur für die Dauer einer Anfrage entschlüsselt, und der Schlüssel wird getrennt von der Datenbank aufbewahrt.',
+              text: 'E-Mail-Inhalte werden weder in den Vereinigten Staaten noch an einem anderen Standort gespeichert, den eine Anfrage bei der Übertragung durchläuft. Gespeicherte Zugangsdaten werden in der EU (Frankfurt, Deutschland, und Stockholm, Schweden), nur im Arbeitsspeicher und nur für die Dauer einer Anfrage entschlüsselt, und der Schlüssel wird getrennt von der Datenbank aufbewahrt.',
             },
             {
               label: 'Kunde außerhalb des EWR.',

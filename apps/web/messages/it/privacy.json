@@ -194,10 +194,10 @@
     "thLocation": "Luogo",
     "supabasePurpose": "Database, autenticazione, edge function",
     "supabaseData": "Dati dell'account, configurazione del workspace, registro di audit; il contenuto delle email transita in tempo reale e viene salvato solo come descritto nella sezione 2.5",
-    "supabaseLocation": "Dati salvati nell'UE (Stoccolma, Svezia). Le edge function vengono eseguite negli Stati Uniti (costa est) e trattano le email in tempo reale",
+    "supabaseLocation": "Dati salvati nell'UE (Stoccolma, Svezia). Le edge function vengono eseguite nell'UE (Francoforte, Germania) e trattano le email in tempo reale",
     "vercelPurpose": "Hosting web, CDN, endpoint MCP",
     "vercelData": "Metadati delle richieste HTTP; le richieste e le risposte MCP, compreso il contenuto delle email, passano in transito e non vengono salvate",
-    "vercelLocation": "CDN globale; funzioni server negli Stati Uniti (costa est) e nell'UE (Stoccolma, Svezia)",
+    "vercelLocation": "CDN globale; funzioni server nell'UE (Stoccolma, Svezia)",
     "relayPurpose": "Relay di posta per i pochi provider che rifiutano le connessioni da indirizzi cloud",
     "relayData": "La connessione IMAP e SMTP cifrata verso quei provider, fatta passare come un tunnel con TLS end-to-end: il relay non può leggere né la posta né le password",
     "relayLocation": "Germania (UE)",
@@ -227,8 +227,8 @@
   "internationalTransfers": {
     "title": "6. Trasferimenti internazionali di dati",
     "p1": "MCPEmails è gestito dalla Norvegia, che è soggetta alla disciplina sulla protezione dei dati dello Spazio economico europeo (SEE). Se accedi al servizio da un paese esterno al SEE, i tuoi dati possono essere trasferiti e trattati in paesi del SEE.",
-    "p2": "I nostri sub-responsabili con sede negli Stati Uniti (Supabase, Vercel, Resend e PostHog) operano in base alle clausole contrattuali standard (SCC) approvate dalla Commissione europea per i trasferimenti di dati verso paesi terzi. PostHog conserva i dati nell'UE (Francoforte, Germania). Per Stripe, il trattamento è coperto dalla sua certificazione nell'ambito dell'EU-US Data Privacy Framework. Hetzner tratta i dati in Germania e Migadu in Svizzera, paese a cui la Commissione europea riconosce un livello di protezione adeguato.",
-    "p3": "Il nostro database, che contiene i dati dell'account e di configurazione, è ospitato nell'UE (Stoccolma, Svezia) per tutti i clienti. Non esiste un piano né un'impostazione che lo sposti in un'altra regione. Non tutti i server che gestiscono le richieste del tuo agente si trovano nell'UE: le edge function che si collegano alla tua casella di posta vengono eseguite negli Stati Uniti (US East), e lo stesso vale per la parte del nostro sito web che inoltra quelle richieste. Il contenuto delle email vi transita in tempo reale, per rispondere alla richiesta, e non viene salvato lì. Le credenziali cifrate vengono decifrate in quello stesso ambiente statunitense per la durata di una richiesta."
+    "p2": "I nostri sub-responsabili con sede fuori dal SEE (Supabase a Singapore; Vercel, Resend e PostHog negli Stati Uniti) operano in base alle clausole contrattuali standard (SCC) approvate dalla Commissione europea per i trasferimenti di dati verso paesi terzi. PostHog conserva i dati nell'UE (Francoforte, Germania). Per Stripe, il trattamento è coperto dalla sua certificazione nell'ambito dell'EU-US Data Privacy Framework. Hetzner tratta i dati in Germania e Migadu in Svizzera, paese a cui la Commissione europea riconosce un livello di protezione adeguato.",
+    "p3": "Il nostro database, che contiene i dati dell'account e di configurazione, è ospitato nell'UE (Stoccolma, Svezia) per tutti i clienti. Non esiste un piano né un'impostazione che lo sposti in un'altra regione. Anche i server che gestiscono le richieste del tuo agente si trovano nell'UE: le edge function che si collegano alla tua casella di posta vengono eseguite a Francoforte, in Germania, e le funzioni server del nostro sito web a Stoccolma, in Svezia. Il contenuto delle email vi transita in tempo reale, per rispondere alla richiesta, e non viene salvato lì. Le credenziali cifrate vengono decifrate in quello stesso ambiente nell'UE per la durata di una richiesta. Supabase e Vercel ricevono il traffico su reti globali, quindi una richiesta può entrare, vedere terminata la propria connessione TLS e transitare da una sede fuori dall'UE prima di arrivare a quei server. Le email non vengono salvate lì. Entrambe le società possono inoltre avere accesso da paesi esterni al SEE, ad esempio per l'assistenza, ed è per questo che le clausole contrattuali standard indicate sopra continuano ad applicarsi."
   },
   "yourRights": {
     "title": "7. I tuoi diritti",

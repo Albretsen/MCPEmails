@@ -44,6 +44,13 @@ export const KINDS = ['added', 'improved', 'fixed', 'changed'];
 export const ENTRIES = [
   {
     date: '2026-12-26',
+    kind: 'changed',
+    title: 'Mailbox connections now run from Frankfurt',
+    body:
+      'The servers that connect to your mailbox now run in Frankfurt, Germany, and the sign-in that happens when you connect a mailbox runs in Stockholm, Sweden, where your stored data already is. The privacy policy and the data processing agreement are updated to say this.',
+  },
+  {
+    date: '2026-12-26',
     kind: 'improved',
     title: 'A direct link when no calendar is connected',
     body:

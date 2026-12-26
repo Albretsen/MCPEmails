@@ -179,12 +179,12 @@
       {
         "provider": "Supabase",
         "purpose": "Base de datos, autenticación, funciones edge",
-        "location": "Datos almacenados en la UE (Estocolmo, Suecia); el correo se procesa en directo en EE. UU. (Este)"
+        "location": "Datos almacenados en la UE (Estocolmo, Suecia); el correo se procesa en directo en la UE (Fráncfort, Alemania)"
       },
       {
         "provider": "Vercel",
         "purpose": "Alojamiento del sitio web, del panel y del endpoint MCP",
-        "location": "CDN global; servidores en EE. UU. (Este) y en la UE (Estocolmo)"
+        "location": "CDN global; servidores en la UE (Estocolmo)"
       },
       {
         "provider": "Hetzner",
