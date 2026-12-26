@@ -1280,3 +1280,15 @@ test('automation_switched_off: one rule is named, several are listed and counted
 test('automation_switched_off: no rules in the payload composes nothing', () => {
   assert.equal(composeBillingEmail('automation_switched_off', payload({ rule_count: 0, rule_names: [] })), null);
 });
+
+test('a rupee or real amount is never read as annual by its size', () => {
+  withPauseFlag('on', () => {
+    for (const currency of ['inr', 'brl', 'jpy']) {
+      const amountCents = currency === 'jpy' ? 1480 : currency === 'inr' ? 49900 : 4900;
+      const monthly = cancelEmail({ planId: 'personal', amountCents, currency, interval: 'month' });
+      assert.ok(monthly.body.includes(OFFER_URL), `${currency} monthly gets the offer`);
+      const unknown = cancelEmail({ planId: 'personal', amountCents, currency });
+      assert.ok(!unknown.body.includes(OFFER_URL), `${currency} without an interval claims nothing`);
+    }
+  });
+});

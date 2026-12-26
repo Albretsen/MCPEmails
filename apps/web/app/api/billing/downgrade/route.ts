@@ -23,6 +23,7 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import type Stripe from 'stripe';
 
+import { priceAmountIn } from '@/lib/stripe/billed-amount';
 import { stripe } from '@/lib/stripe/client';
 import { createServiceRoleClient } from '@/lib/supabase/service';
 import { downgradeEnabledFor } from '@/lib/billing/plan-change-flags';
@@ -39,6 +40,7 @@ import {
   downgradeUpdate,
   switchFreeEligibility,
   undoDowngradeUpdate,
+  type DowngradeEligibility,
   type DowngradeUpdate,
 } from '@/lib/billing/downgrade';
 import { sanitizeKeepOrder, writePlanChangeColumns } from '@/lib/billing/plan-change-sync';
@@ -52,9 +54,22 @@ function fail(status: number, error: string, code: string) {
   return NextResponse.json({ error, error_code: code }, { status });
 }
 
-function quoteBody(subscription: Stripe.Subscription, now: Date) {
-  const state = downgradeState(subscription, now);
+/**
+ * The verdict, with the lower plan's amount in the subscription's currency.
+ * The catalogue only knows USD; any other currency is read from the Stripe
+ * price the swap would use. Unreadable: not offered, because the customer
+ * would be agreeing to an amount nobody can state.
+ */
+async function pricedVerdict(subscription: Stripe.Subscription, now: Date): Promise<DowngradeEligibility> {
   const verdict = downgradeEligibility(subscription, now);
+  if (!verdict.eligible || verdict.quote.currency === 'usd') return verdict;
+  const amountCents = await priceAmountIn(stripe, verdict.quote.priceId, verdict.quote.currency);
+  if (amountCents == null) return { eligible: false, reason: 'price_not_configured' };
+  return { eligible: true, quote: { ...verdict.quote, amountCents } };
+}
+
+function quoteBody(subscription: Stripe.Subscription, verdict: DowngradeEligibility, now: Date) {
+  const state = downgradeState(subscription, now);
   const free = switchFreeEligibility(subscription);
   return {
     pending: state.state === 'pending'
@@ -94,7 +109,8 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
   if (!own.ok) return fail(own.status, own.error, own.code);
   const { subscription } = own.value;
   const now = new Date();
-  const quote = quoteBody(subscription, now);
+  const verdict = await pricedVerdict(subscription, now);
+  const quote = quoteBody(subscription, verdict, now);
 
   if (action === 'quote') {
     const inboxes = quote.downgrade
@@ -106,6 +122,7 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
   let params: DowngradeUpdate | Stripe.SubscriptionUpdateParams;
   try {
     if (action === 'confirm') {
+      if (!verdict.eligible) throw new Error(`downgrade refused: ${verdict.reason}`);
       params = downgradeUpdate(subscription, now).params;
     } else if (action === 'undo') {
       params = undoDowngradeUpdate(subscription, now).params;
@@ -168,5 +185,5 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
     }
   }
 
-  return NextResponse.json({ ...quoteBody(updated, now), changed: true, action }, { status: 200 });
+  return NextResponse.json({ ...quoteBody(updated, await pricedVerdict(updated, now), now), changed: true, action }, { status: 200 });
 }
