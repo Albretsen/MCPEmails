@@ -62,7 +62,7 @@ export function rowLine(row: Automation, now = new Date()): Line {
   const muted = (text: string): Line => ({ text, tone: 'muted' });
   if (row.state === 'stopped') return amber(join(t('Stopped'), reason(row)));
   if (needsFix(row)) return amber(reason(row));
-  const waiting = row.waiting > 0 && t('{count} to approve', { count: row.waiting });
+  const waiting = row.waiting > 0 && t('{count} waiting for approval', { count: row.waiting });
   if (row.state === 'off') return muted(join(t('Paused'), waiting ||
     (row.lastCheckAt ? t('Last checked {date}', { date: brief(row.lastCheckAt, now) }) : t('Hasn’t checked yet'))));
   if (row.paused) return amber(pausedText(row, now));

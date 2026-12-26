@@ -97,9 +97,9 @@ export function Settings({ auth, setup, exitPreview }: SettingsProps) {
 }
 
 const examples: [Scenario, string, string][] = [
-  ['walkthrough', t('Approval walkthrough'), t('Start with an empty list. A sample draft arrives in a few seconds.')],
-  ['populated', t('Needs attention'), t('Reset the example requests and issues.')],
-  ['clear', t('All caught up'), t('No requests or issues left.')],
+  ['walkthrough', t('Approval walkthrough'), t('Start with an empty list. A sample request arrives in a few seconds.')],
+  ['populated', t('Requests'), t('Start over with the example requests.')],
+  ['clear', t('All caught up'), t('No requests left.')],
   ['loading', t('Loading'), t('Load a fresh set of examples.')],
   ['offline', t('Offline'), t('Try again after losing the connection.')],
   ['error', t('Service error'), t('Try again after a failed refresh.')],
@@ -171,7 +171,7 @@ export function Detail({ item, resolve }: { item: AttentionItem; resolve: () => 
   const name = approval ? { ios: 'envelope', android: 'mail' } as const
     : disconnected ? { ios: 'link.badge.plus', android: 'link' } as const
     : { ios: 'exclamationmark.triangle', android: 'warning' } as const;
-  const next = approval ? t('Review the draft and recipient before deciding whether to send this email.')
+  const next = approval ? t('Check the text and the recipient, then approve or reject it.')
     : disconnected ? t('Choose the same email address at your email provider, then confirm access for MCPEmails.')
     : t('Check the recipient’s address and that the inbox is connected, then try again.');
   function complete() {

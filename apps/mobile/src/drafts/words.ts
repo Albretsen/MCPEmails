@@ -103,11 +103,11 @@ export function saveProblem(why: Exclude<Edited, { status: 'saved' }>['status'])
   switch (why) {
     case 'changed': return [t('This draft changed'), t('It was also changed somewhere else. Your text isn’t saved yet.')];
     case 'replaced': return [t('This draft changed'), t('Your text can’t be added to the other version. Copy it if you need it.')];
-    case 'gone': return unsavedMessage('draft_gone');
+    case 'gone': return [t('This draft is no longer in the inbox'), kept];
     case 'sent': return [t('Already sent'), kept];
     case 'held': return [t('Waiting for approval'), kept];
     case 'refused': return [t('Read-only access'), kept];
-    case 'unsupported': return [t('This draft can’t be edited here'), t('This change would lose part of the email, so nothing was saved.')];
+    case 'unsupported': return [t('Not saved'), t('This change would lose part of the email, so nothing was saved.')];
     case 'recipients': return [t('Check recipients'), t('Check the email addresses.')];
     case 'reconnect': return [t('Inbox disconnected'), t('Reconnect this inbox, then try again.')];
     case 'unavailable': return [t('Not saved'), t('Your text is still here. Try again in a moment.')];

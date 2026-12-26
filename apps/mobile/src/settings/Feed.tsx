@@ -164,7 +164,7 @@ export function Feed({ data, settings, selecting, open, refresh, refreshing, sta
         <Waiting start shown={stale && !!data.attention.length} />
       </View>}
       ListEmptyComponent={stale ? <LoadProblem id="retry-attention" title={t('Couldn’t check for new requests.')} busy={refreshing} retry={refresh} /> : clear}
-      renderSectionHeader={({ section }) => section.key === 'approval' ? <SectionHeading apart title={t('For approval')} action={selection.control} />
+      renderSectionHeader={({ section }) => section.key === 'approval' ? <SectionHeading apart title={t('Waiting for approval')} action={selection.control} />
         : <SectionHeading apart title={t('Needs a fix')} />}
       renderItem={({ item, index, section }) => <AttentionRow item={item} id={'attention-' + item.kind + '-' + index} data={data} now={now}
         first={!index} last={index === section.data.length - 1} selecting={selection.active} checked={selection.selected.includes(item)}

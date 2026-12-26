@@ -222,7 +222,7 @@ export function Drafts({ open, header, canWrite, selecting, reconnect, mailboxes
         // Not known while a mailbox could not be asked. The rows above say so.
         : failed.length ? undefined
           : <Animated.View entering={had.current && !reduced ? FadeIn.duration(300).delay(160) : undefined} style={{ flexGrow: 1 }}>
-            <Centered icon={{ ios: 'square.and.pencil', android: 'edit_note' }} title={t('No drafts waiting')} detail={t('Emails your assistant saves as drafts show up here until they’re sent.')} />
+            <Centered icon={{ ios: 'square.and.pencil', android: 'edit_note' }} title={t('No drafts')} detail={t('Emails your assistant saves as drafts show up here until they’re sent.')} />
           </Animated.View>;
   const footer = loadingMore ? <ActivityIndicator style={s.more} accessibilityLabel={t('Loading')} color={air.blue} />
     : moreFailed ? <Touch testID="drafts-more-retry" accessibilityRole="button" style={[s.press, s.more]} onPress={() => void store.more()}>

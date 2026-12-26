@@ -33,7 +33,7 @@ export function DraftHeading({ assistant, time, title, edit, reserveEdit, busy, 
         {time}{expires && <Text testID="request-expiry" style={expires.soon && { color: air.amber }}>{' · ' + expires.text}</Text>}
       </Text>
         : <View style={{ width: '44%', height: 14, borderRadius: 7, backgroundColor: air.line }} />}
-      {(edit || reserveEdit) && <Touch testID={edit ? 'edit-draft' : undefined} accessibilityRole="button" accessibilityLabel={t('Edit draft')}
+      {(edit || reserveEdit) && <Touch testID={edit ? 'edit-draft' : undefined} accessibilityRole="button" accessibilityLabel={t('Edit email')}
         disabled={!edit || busy} accessibilityElementsHidden={!edit} importantForAccessibility={edit ? 'auto' : 'no-hide-descendants'}
         style={[s.edit, busy && { opacity: 0.45 }, !edit && !busy && { opacity: 0 }]} onPress={edit}>
         <SymbolView name={{ ios: 'pencil', android: 'edit' }} size={17} tintColor={air.blue} />

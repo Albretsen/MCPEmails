@@ -92,7 +92,7 @@ function Opening({ status, preview, home, onScroll }: Shown) {
         {known.forward && !known.noDelivery && <OriginalView />}
         <DraftCard draft={known.draft} formatted={known.formatted || undefined} files={known.files} />
         {slow && <Text accessibilityLiveRegion="polite" style={{ color: air.body, fontSize: 16 }}>
-          {t('You can read the draft while we check whether it still needs a decision.')}
+          {t('You can read the email while we check that it’s still waiting.')}
         </Text>}
         {/* Inside the page the buttons follow the draft, so they wait for it. */}
         {inline && controls}

@@ -717,7 +717,7 @@ test('the email had already failed when a lost answer was looked up: one card, a
 });
 
 test('what the inbox itself showed ends an approval before the server is asked, and a rejection doesn’t wait for it', async () => {
-  for (const [found, text] of [['gone', 'The draft is no longer in the inbox'], ['blocked', 'The draft changed in the inbox']] as const) {
+  for (const [found, text] of [['gone', 'The email is no longer in the inbox'], ['blocked', 'The email changed in the inbox']] as const) {
     const a = item(1);
     const p = phone([a]);
     let answer!: (check: DraftCheck) => void;

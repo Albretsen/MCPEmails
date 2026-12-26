@@ -47,10 +47,11 @@ export function offerFirstApproval(completed: boolean, activity?: readonly unkno
 }
 
 // Approval subjects are email data. Only closed-set server status labels are UI copy.
-export function attentionSubject(item: Pick<AttentionItem, 'kind' | 'subject'>) {
+export function attentionSubject(item: Pick<AttentionItem, 'kind' | 'subject'> & { draft?: unknown }) {
   if (item.kind === 'disconnected') return item.subject === 'Mailbox unavailable'
     ? t('Inbox unavailable') : t('Inbox disconnected');
   if (item.kind === 'failed') return item.subject === 'Check send status'
     ? t('Check send status') : t('Scheduled send failed');
-  return item.subject;
+  // The server's own words, for a request whose email this person can't see.
+  return !item.draft && item.subject === 'Send awaiting approval' ? t('Request') : item.subject;
 }

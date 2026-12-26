@@ -93,7 +93,7 @@ function Status({ scenario, retry, openRecent, card }: { scenario: AttentionStat
   const reduced = useReducedMotion();
   const clear = scenario === 'clear';
   if (scenario === 'offline' || scenario === 'error') return <LoadProblem id="retry-attention" retry={press(retry)}
-    title={t('Couldn’t load your items')} offline={scenario === 'offline'} />;
+    title={t('Couldn’t load your requests')} offline={scenario === 'offline'} />;
   return (
     <Animated.View key={scenario} entering={reduced ? undefined : enter} style={[styles.status, card && { paddingBottom: space[24] }]}>
       {clear ? (
@@ -138,7 +138,7 @@ export function Home({ state, openItem, decide, openRecent, openSettings, openSc
         {populated ? (
           <>
             <Text accessibilityRole="header" numberOfLines={1} adjustsFontSizeToFit style={[styles.title, { marginTop: space[20], color: air.ink }]}>{t('Attention')}</Text>
-            <Group label={t('For approval')} items={approvals} {...{ openItem, decide }} />
+            <Group label={t('Waiting for approval')} items={approvals} {...{ openItem, decide }} />
             <Group label={t('Needs a fix')} items={problems} {...{ openItem, decide }} />
             <View style={styles.history}><Recent onPress={openRecent} /></View>
           </>
@@ -183,7 +183,7 @@ export function AccountHome({ auth, snapshot, retry, openSettings, openMailbox, 
   const summary = typeof snapshot === 'object' ? snapshot : null;
   const staging = !!auth && isHosted(auth.environment);
   const counts = summary ? [
-    [summary.pendingCount, t('For approval')],
+    [summary.pendingCount, t('Waiting for approval')],
     [summary.failedCount, t('Failed sends')],
     [summary.disconnectedCount, t('Disconnected inboxes')],
   ] as const : [];
@@ -214,11 +214,11 @@ export function AccountHome({ auth, snapshot, retry, openSettings, openMailbox, 
           <View style={styles.accountStatus}>
             {snapshot === 'loading' ? <Loading /> : <>
               <Words beside={40} style={[styles.statusTitle, { color: air.ink }]}>
-                {!auth ? t('Preview complete') : snapshot === 'error' ? t('Couldn’t load your items') : t('Check your account')}
+                {!auth ? t('Preview complete') : snapshot === 'error' ? t('Couldn’t load your requests') : t('Check your account')}
               </Words>
               <Text style={[styles.explain, { color: air.body }]}>
                 {!auth ? t('Sign in to see your own requests.') : staging
-                  ? t('Inbox status and pending requests are unavailable. You can keep setting up your account or check again.')
+                  ? t('Couldn’t check your inboxes and requests. You can keep setting up your account or check again.')
                   : t('This local test account has no live inboxes.')}
               </Text>
               {exitPreview && <Action testID="account-start" label={t('Exit preview')} onPress={exitPreview} />}

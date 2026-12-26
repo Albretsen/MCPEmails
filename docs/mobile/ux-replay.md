@@ -166,7 +166,7 @@ Use `preview/attention/held-list` and `preview/drafts`, then a staging account.
 | H5 Needs a fix | Open one that stopped because its inbox is disconnected. Reconnect and come back. | Listed under Needs a fix and counted on the tab. Step 2 stays disabled until step 1 is done, then turning it on clears the count. |
 | H6 Cannot start | Turn one on whose API key lacks the permission, then one that is running. | Both stay off, each with its own reason. |
 | H7 Read only | Open the tab as a member or viewer. | No switches. Details and history can be read. |
-| H8 Waiting forward | Open one with a forward waiting. | 1 to approve on the row, and a link to Attention. |
+| H8 Waiting forward | Open one with a forward waiting. | 1 waiting for approval on the row, and a link to Attention. |
 | H9 Plan pause and empty | Open one paused by the plan. Open the tab with no automations. | It says that it starts again by itself. A short explanation, with Create on the web for owners and admins only. |
 | H10 History | Open more than 20 runs and show older runs. | No repeats or gaps. |
 | H11 Fit | 80-character name, largest text, German, VoiceOver and TalkBack. | Text wraps, the switch stays tappable and reads the automation's name. |

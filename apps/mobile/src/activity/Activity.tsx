@@ -146,7 +146,7 @@ export function ActivityDetail({ entry: opened, back, reconnect, ...manage }: Ma
         : main && <Action testID={'activity-' + main.id} label={main.label} disabled={blocked} onPress={() => { haptic.press(); void main.press(); }} />}
       {main?.operation === 'renew' && <Text style={[s.hint, { color: air.muted }]}>{needsTime(entry)
         ? t('The send time has passed, so choose a new one. Nothing is sent until the email is approved.')
-        : t('Puts this email back in Attention for a decision. Nothing is sent until it is approved.')}</Text>}
+        : t('Puts this email back in Attention. Nothing is sent until it’s approved.')}</Text>}
     </View>}
     {others.length > 0 && <Section note={data.noDelivery ? t('Staging · No email will be sent') : undefined}>
       {others.map(({ id, label, icon, kind, press }) => {
@@ -164,7 +164,7 @@ export function ActivityDetail({ entry: opened, back, reconnect, ...manage }: Ma
       </View>)}
       <View style={{ backgroundColor: air.line, height: StyleSheet.hairlineWidth }} />
       {email.body ? <MessageText text={email.body} size={17} line={25} /> : <Text style={[s.body, { color: air.muted }]}>
-        {entry.status === 'sent' ? t('Look for this email in Sent in your mail app.') : t('Message text unavailable.')}
+        {entry.status === 'sent' ? t('Look for this email in Sent in your mail app.') : t('The text of this email is no longer available.')}
       </Text>}
     </View>
     {files.length > 0 && <Section label={t('Attachments')}><FileRows id="activity-file" files={files} /></Section>}

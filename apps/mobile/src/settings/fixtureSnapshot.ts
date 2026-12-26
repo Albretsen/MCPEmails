@@ -74,7 +74,7 @@ export async function snapshot({ client, userId, workspaceId, inboxIds }: Scope,
   });
   for (const row of complete(pending)) {
     const summary = isRecord(row.summary) ? row.summary : {};
-    const subject = typeof summary.subject === 'string' && summary.subject.trim() ? summary.subject : t('Send awaiting approval');
+    const subject = typeof summary.subject === 'string' && summary.subject.trim() ? summary.subject : t('No subject');
     const draft = {
       subject, to: summary.to, cc: summary.cc ?? [], bcc: summary.bcc ?? [],
       body: summary.body,

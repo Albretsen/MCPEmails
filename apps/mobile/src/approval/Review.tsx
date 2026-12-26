@@ -257,8 +257,8 @@ function DraftReview({ item, onDecision, live, choice, check, editing, setEditin
       actions={{ secondary: selection ? () => { feedback(); select(undefined); } : () => decide('rejected'),
         primary: () => decide(selection === 'REJECT' ? 'rejected' : 'approved') }}>
       <ErrorText message={error ?? (refused ? t('This request just changed. Look at it again before you decide.') : undefined)} />
-      {check === 'gone' && <ErrorText message={t('This draft is no longer in the inbox, so it can’t be sent. You can still reject this request.')} />}
-      {check === 'blocked' && <ErrorText message={t('This draft’s sender or conversation changed in the inbox, so it can’t be sent from here. Reject this request and ask your assistant to write the email again.')} />}
+      {check === 'gone' && <ErrorText message={t('This email is no longer in the inbox, so it can’t be sent. You can still reject this request.')} />}
+      {check === 'blocked' && <ErrorText message={t('This email’s sender or conversation changed in the inbox, so it can’t be sent from here. Reject this request and ask your assistant to write the email again.')} />}
       {(!live || live.noDelivery) && <DeliveryNote simulation={!live} />}
     </ReviewControls>
   );
@@ -273,7 +273,7 @@ function DraftReview({ item, onDecision, live, choice, check, editing, setEditin
           problem={problem?.field === 'title' ? problem.reason : undefined} noEdit={expired ? undefined : live?.noEdit} busy={!canEdit}
           edit={!expired && (!unsendable || problem) && (!live || live.editable) ? () => { feedback(); setEditing(true); } : undefined} />
         {live?.changed && <Text accessibilityRole="alert" testID="draft-changed" style={[reading.caption, { color: air.body, marginHorizontal: space[4] }]}>
-          {t('This draft changed. You’re looking at the latest version.')}
+          {t('This request changed. You’re looking at the latest version.')}
         </Text>}
         {live?.retimed && draft.scheduled && <Text testID="draft-retimed" style={[reading.caption, { color: air.body, marginHorizontal: space[4] }]}>
           {t('Its send time had passed. New time: {time}.', { time: moment(draft.scheduled) })}

@@ -80,7 +80,6 @@ export default {
   "Handled {count} emails": ["Behandlet {count} e-poster","{count} correos gestionados","{count} e-mails traités","已处理 {count} 封邮件","{count} E-Mails bearbeitet","{count} e-mails processados","メール {count} 件を処理","{count} email gestite","메일 {count}개 처리"],
   "Failed run": ["Mislykket kjøring","Ejecución fallida","Exécution en échec","运行失败","Fehlgeschlagener Lauf","Execução com falha","実行失敗","Esecuzione non riuscita","실행 실패"],
   "Nothing to do": ["Ingenting å gjøre","Nada que hacer","Rien à faire","无需处理","Nichts zu tun","Nada a fazer","対象なし","Niente da fare","처리할 메일 없음"],
-  "{count} to approve": ["{count} til godkjenning","{count} por aprobar","{count} à approuver","{count} 封待批准","{count} freizugeben","{count} para aprovar","要承認 {count} 件","{count} da approvare","승인할 메일 {count}개"],
   "Last checked {date}": ["Sist sjekket: {date}","Última revisión: {date}","Dernière vérification : {date}","上次检查：{date}","Letzte Prüfung: {date}","Última verificação: {date}","前回のチェック：{date}","Ultimo controllo: {date}","마지막 확인: {date}"],
   "Hasn’t checked yet": ["Har ikke sjekket ennå","Aún no ha revisado","Aucune vérification pour l’instant","尚未检查","Noch keine Prüfung","Ainda não verificou","まだチェックしていません","Nessun controllo finora","아직 확인한 적 없음"],
   "No matching mail lately": ["Ingen treff i det siste","Sin correo coincidente últimamente","Aucun message correspondant récemment","最近没有匹配的邮件","Zuletzt keine passenden E-Mails","Nenhum e-mail correspondente ultimamente","最近は該当メールなし","Nessuna email corrispondente di recente","최근 일치하는 메일 없음"],

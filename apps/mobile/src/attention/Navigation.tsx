@@ -183,7 +183,7 @@ function FixtureNavigation({ scenario, exitPreview }: { scenario: Scenario; exit
     if (draft) {
       const issue = senders.includes(draft.mailbox) ? validateDraft(draft) : t('Choose an available sender.');
       if (issue) {
-        showAlert(t('Check the sample draft'), issue);
+        showAlert(t('Check the sample email'), issue);
         return false;
       }
     }

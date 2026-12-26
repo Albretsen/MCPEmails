@@ -161,7 +161,7 @@ export function AskCard({ store, card, hide, keep, open }: {
   const switches = useAskSwitches(store);
   const { boxes, sending, single, locked } = card;
   const asking = !!single && switches.on(single);
-  const text = asking ? t('Emails waiting for your OK show up here.')
+  const text = asking ? t('Each request shows up here for you to approve or reject.')
     : single ? undefined
       : boxes.length === 1 ? t('This applies to {inbox}.', { inbox: boxes[0].email })
         : sending.length === boxes.length ? t('This applies to all your inboxes.')

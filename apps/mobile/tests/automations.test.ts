@@ -45,7 +45,7 @@ test('each state has its own line and only what a person must act on needs a fix
   assert.equal(line({ failing: true, cause: 'unknown' }), 'Last run failed');
   assert.equal(line({ paused: { reason: 'plan', until: at(9, 23) } }), 'Paused by your plan until Tomorrow');
   assert.equal(line({ paused: { reason: 'parked', until: null } }), 'Paused with its inbox');
-  assert.match(line({ action: 'forward', waiting: 1, result: run({ queued: 1, forwards: { ...forwards, waiting: 1 } }) }), /^1 to approve · 0?9:00/);
+  assert.match(line({ action: 'forward', waiting: 1, result: run({ queued: 1, forwards: { ...forwards, waiting: 1 } }) }), /^1 waiting for approval · 0?9:00/);
   assert.deepEqual([fix({ ...stopped }), fix({ mailbox: broken }), fix({ mailbox: { ...broken, state: 'unavailable' } })], [true, true, true]);
   assert.deepEqual([fix({}), fix({ state: 'off', mailbox: broken }), fix({ failing: true }), fix({ paused: { reason: 'plan', until: null } })],
     [false, false, false, false]);

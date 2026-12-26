@@ -37,7 +37,7 @@ iOS uses `com.mcpemails.staging://preview/attention`. Android uses `mcpemails-de
 
 ## The list
 
-`src/settings/Feed.tsx` draws requests under **For approval** and everything else under **Needs a fix**. The newest is first, always, so a request that Undo brings back is where it was. `src/settings/attentionRows.ts` holds the order and what each row can do, as plain functions with tests.
+`src/settings/Feed.tsx` draws requests under **Waiting for approval** and everything else under **Needs a fix**. The newest is first, always, so a request that Undo brings back is where it was. `src/settings/attentionRows.ts` holds the order and what each row can do, as plain functions with tests.
 
 **A row** is `src/ui/MailRow.tsx`, the same one for every email in the app:
 
