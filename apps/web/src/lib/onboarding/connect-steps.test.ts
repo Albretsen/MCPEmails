@@ -14,7 +14,6 @@ import {
   configSnippet,
   connectedAtMs,
   curlFirstCall,
-  docsPath,
   failureKey,
   firstPromptLink,
   helpTiers,
@@ -192,8 +191,6 @@ test('links, configs and the curl request point at the given URL', () => {
   const url = 'https://mcpemails.com/api/mcp';
   assert.equal(openClientHref('claude'), 'https://claude.ai/new');
   assert.equal(openClientHref('cursor'), null);
-  assert.equal(docsPath('claude_code'), '/docs/claude-code');
-  assert.equal(docsPath('gemini'), '/docs/gemini-cli');
   assert.equal(JSON.parse(configSnippet('windsurf', url)!.text).mcpServers.mcpemails.serverUrl, url);
   assert.equal(JSON.parse(configSnippet('zed', url)!.text).context_servers.mcpemails.url, url);
   assert.equal(configSnippet('raycast', url), null);
@@ -243,7 +240,12 @@ test('service emails: the right link, the prompt, the client, every locale', () 
   const help = helpStepsEmail('nb', 'claude', app);
   assert.ok(help.subject.includes('Claude'));
   const guide = help.text.split('\n').filter((line) => line.startsWith('https://')).map((line) => new URL(line));
-  assert.ok(guide.some((u) => u.host === 'mcpemails.com' && u.pathname === '/docs/claude'));
+  assert.ok(guide.some((u) => u.host === 'mcpemails.com' && u.pathname === '/nb/docs/claude'));
+  // The Gemini app, not Gemini CLI; a local name in Chinese; the list for an app without a page.
+  assert.ok(helpStepsEmail('en', 'gemini', app).text.includes(`${app}/docs/gemini\n`));
+  const doubao = helpStepsEmail('zh', 'doubao', app);
+  assert.ok(doubao.text.includes(`${app}/zh/docs/doubao\n`) && doubao.subject.includes('豆包'));
+  assert.ok(helpStepsEmail('en', 'grok_bot', app).text.includes(`${app}/docs/clients\n`));
   const morning = morningBriefEmail('de', 'chatgpt');
   assert.ok(morning.text.includes('MCPEmails'));
   assert.notEqual(morning.subject, morningBriefEmail('en', 'chatgpt').subject);

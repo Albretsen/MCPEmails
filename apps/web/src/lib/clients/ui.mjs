@@ -367,8 +367,8 @@ const ZH = {
     lead: '一个托管的 MCP 服务器，{count} 份配置指南。选择你真正在用的客户端，按照专门为它编写的步骤操作，而不是套用通用模板。',
     answer: 'MCPEmails 是一个托管的邮件 MCP 服务器。你只需连接一次邮箱，然后把一个 URL 粘贴到你已经在用的客户端中。这里的 {count} 个客户端中有 {oauth} 个使用浏览器 OAuth 流程，完全不需要 API 密钥；其余客户端则在 Authorization 标头中使用一个限定范围的 API 密钥。',
     meta: {
-      title: '将邮件连接到 Claude、Cursor、ChatGPT 等 {count} 个 MCP 客户端',
-      description: 'MCPEmails MCP 服务器的分客户端配置指南。将真实收件箱连接到 Claude、Claude Code、Cursor、VS Code、ChatGPT、Cline、Windsurf、Gemini CLI、Zed、JetBrains、Raycast、Warp 或 curl。',
+      title: 'Kimi、豆包工作、Claude 等 {count} 个 AI 应用接入邮箱',
+      description: '把 QQ邮箱、163邮箱、Outlook 或企业邮箱接入你在用的 AI 应用：Kimi、WorkBuddy、豆包工作、DeepSeek、千问办公、TRAE、Claude、ChatGPT、Cursor、VS Code 等，每个应用都有单独的 MCP 配置指南。',
     },
     genericTitle: '没有找到你的客户端？',
     genericSub: '任何支持 Streamable HTTP MCP 的客户端都能使用。端点、握手流程和工具目录都在文档中。',

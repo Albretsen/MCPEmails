@@ -18,8 +18,8 @@ import fr from '../../../messages/fr/onboarding.json' with { type: 'json' };
 import es from '../../../messages/es/onboarding.json' with { type: 'json' };
 import nb from '../../../messages/nb/onboarding.json' with { type: 'json' };
 import zh from '../../../messages/zh/onboarding.json' with { type: 'json' };
-import { CHIP_CLIENT_LABELS, normalizeChipClient } from './clients.mjs';
-import { HELP_TIERS, LINK_KINDS, PROMPT_KINDS, docsPath, promptKeys, restartKind } from './connect-steps.mjs';
+import { chipClientLabel, guidePath, normalizeChipClient } from './clients.mjs';
+import { HELP_TIERS, LINK_KINDS, PROMPT_KINDS, promptKeys, restartKind } from './connect-steps.mjs';
 
 export type HelpTier = 'no_handshake' | 'no_call' | 'reconnect';
 export type PromptKind = 'reply_radar' | 'draft_replies' | 'morning_brief';
@@ -108,14 +108,10 @@ function compose(subject: string, blocks: Array<{ kind: 'p' | 'link' | 'quote'; 
   return { subject, text, html: `<div style="font-family:-apple-system,Segoe UI,Helvetica,Arial,sans-serif;font-size:15px;line-height:1.5;color:#18181b">${html}</div>` };
 }
 
-function label(client: string | null): string {
-  return CHIP_CLIENT_LABELS[(normalizeChipClient(client) ?? 'claude') as keyof typeof CHIP_CLIENT_LABELS];
-}
-
 /** "Email me this link": the add-to-AI step, resumable on a computer. */
 export function setupLinkEmail(locale: AssistLocale, client: string, appUrl: string): ServiceEmail {
   const id = normalizeChipClient(client) ?? 'claude';
-  const name = label(id);
+  const name = chipClientLabel(id, locale);
   const link = `${appUrl}/onboarding?step=add_to_ai&client=${id}`;
   return compose(onboardingText(locale, 'emails.setupLink.subject'), [
     { kind: 'p', text: onboardingText(locale, 'emails.setupLink.intro', { client: name }) },
@@ -127,7 +123,7 @@ export function setupLinkEmail(locale: AssistLocale, client: string, appUrl: str
 /** "Email me the steps": the 10-minute help, as an email. */
 export function helpStepsEmail(locale: AssistLocale, client: string, appUrl: string): ServiceEmail {
   const id = normalizeChipClient(client) ?? 'claude';
-  const name = label(id);
+  const name = chipClientLabel(id, locale);
   const vars = { client: name };
   const restart = restartKind(id);
   const noCall = id === 'claude' || id === 'chatgpt' ? id : 'other';
@@ -143,7 +139,8 @@ export function helpStepsEmail(locale: AssistLocale, client: string, appUrl: str
     blocks.push({ kind: 'quote', text: onboardingText(locale, prompt) });
   }
   blocks.push({ kind: 'p', text: onboardingText(locale, 'emails.helpSteps.guide') });
-  blocks.push({ kind: 'link', text: `${appUrl}${docsPath(id)}` });
+  // An app without a page of its own gets the list of all setup pages.
+  blocks.push({ kind: 'link', text: `${appUrl}${guidePath(id, locale) ?? '/docs/clients'}` });
   blocks.push({ kind: 'p', text: onboardingText(locale, 'emails.helpSteps.resume') });
   blocks.push({ kind: 'link', text: `${appUrl}/onboarding?client=${id}` });
   blocks.push({ kind: 'p', text: onboardingText(locale, 'emails.footer') });
@@ -155,7 +152,7 @@ export function morningBriefEmail(locale: AssistLocale, client: string | null): 
   const id = normalizeChipClient(client) ?? 'claude';
   const key = promptKeys(id).morningBrief ?? 'prompts.morningBrief.chat';
   return compose(onboardingText(locale, 'emails.morning.subject'), [
-    { kind: 'p', text: onboardingText(locale, 'emails.morning.intro', { client: label(id) }) },
+    { kind: 'p', text: onboardingText(locale, 'emails.morning.intro', { client: chipClientLabel(id, locale) }) },
     { kind: 'quote', text: onboardingText(locale, key) },
     { kind: 'p', text: onboardingText(locale, 'emails.footer') },
   ]);

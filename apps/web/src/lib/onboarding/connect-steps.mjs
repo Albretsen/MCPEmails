@@ -80,12 +80,6 @@ export function restartKind(client) {
   return 'cli';
 }
 
-/** /docs/<slug> for a chip id. */
-const DOCS_SLUGS = Object.freeze({ claude_code: 'claude-code', gemini: 'gemini-cli' });
-export function docsPath(client) {
-  return `/docs/${DOCS_SLUGS[client] ?? client}`;
-}
-
 /**
  * The scopes the onboarding creates an API key with: the Standard preset
  * (read, drafts, send, contacts), the same default the consent screen offers

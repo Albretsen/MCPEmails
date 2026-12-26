@@ -60,7 +60,7 @@ export const CLIENT_CATEGORIES = [
 ];
 
 /** One server under `mcpServers`, as most desktop clients read it. */
-const mcpServersJson = (server) => JSON.stringify({ mcpServers: { mcpemails: server } }, null, 2);
+const mcpServersJson = (server) => JSON.stringify({ mcpServers: { "mcpemails": server } }, null, 2);
 
 export const ALL_CLIENTS = [
   {
@@ -205,7 +205,7 @@ export const ALL_CLIENTS = [
     config: null,
     guide: 'https://www.perplexity.ai/help-center/en/articles/13915507-adding-custom-remote-connectors',
     fallbackCommand: INSTALL_COMMANDS.perplexity,
-    fallbackGuide: 'https://www.perplexity.ai/help-center/en/articles/2026121102-use-computer-from-your-terminal-with-the-perplexity-cli',
+    fallbackGuide: 'https://www.perplexity.ai/help-center/en/articles/11502712-local-and-remote-mcps-for-perplexity',
     locales: ['en', 'nb', 'es', 'fr', 'de', 'pt', 'ja', 'zh'],
   },
   {

@@ -40,9 +40,8 @@
  *   ChatGPT  no prefill link exists for a custom MCP server (help.openai.com 12584461).
  *
  * Slugs: the onboarding / funnel ids (`claude_code`, `curl`) and the /docs
- * slugs (`claude-code`, `gemini-cli`) are both accepted. `gemini` means Gemini
- * CLI here, as in the dashboard guide and the onboarding chip; the Gemini app
- * has no install action.
+ * slugs (`claude-code`, `gemini-cli`) are both accepted. `gemini` is the Gemini
+ * app; Gemini CLI is `gemini_cli`.
  *
  * Added 2026-12-26, read or opened that day:
  *   Kimi     www.kimi.ai/?prefill_prompt=<encoded> (www.kimi.com for readers of
