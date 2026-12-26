@@ -18,7 +18,7 @@ Record build SHA, platform, viewport, text size, session type, starting state, t
 
 | ID and goal | Steps | Expected result |
 | --- | --- | --- |
-| A1 Recover access | Guest → I already have an account → Use password → submit blank → Forgot password? → device Back | Email validation, then the correct environment’s reset form without prefilled secrets. Return to sign-in. Stop before requesting mail. |
+| A1 Recover access | Guest → I already have an account → Use password → submit blank → type an address and a password → Forgot password? → Back by swipe, then by button → Forgot password? → Continue in browser → return to the app → Back to sign in | Email validation, then a Reset password page with the address filled in. Back keeps the address and the password. The browser shows the correct environment’s reset form with the same address, and no address in the URL. Stop before requesting mail. The form then has the address, an empty password and a line about the new one. |
 | A2 Resume registration | Guest → Create account → Sign up with email in browser → Back without completing → Resume signup in browser | Signup reopens. Back to sign in still offers providers. Open Google and GitHub separately and cancel each. |
 | A3 Verify a receipt | Example → Find an invoice → Adobe Invoice.pdf → Done. Immediately open again twice. Repeat on a cold launch. | One page shows paid status and total. If opening fails, retry or dismiss without any claim that you can remove the sample. |
 | A4 Verify recipients | Queue → Friday’s design review → scroll From through Bcc → Conversation → Review notes → Done → Edit → type invalid Bcc → Save | No hidden characters or clipped chips. At XL, labels stack above addresses. Invalid Bcc blocks save. Cancel and discard. |
@@ -90,7 +90,7 @@ Use the isolated test account for every case that sends. A normal account create
 | E3 Clears itself | Keep the page open while the assistant fails again. Then reconnect in the browser and return. | The page stays. Then Mailbox reconnected, and the item is gone without a restart. |
 | E4 Only a timeout | Make the mail server unreachable. | Nothing in Attention and no push. |
 | E5 Cannot fix it | As a member open a broken company mailbox. Open an Outlook account that has no mailbox. | Ask a workspace owner, or Mailbox unavailable with an explanation. No reconnect button. |
-| E6 Assistant gone | Revoke an assistant's only access and open AI assistants. Authorize again. | Disconnected, then gone. |
+| E6 Assistant gone | Revoke an assistant's only access and open Settings → Approval setup. Connect it again. | Disconnected, then Connected · Not used yet. |
 | E7 Reconnect push | Free workspace: leave a mailbox broken for over 2 h. Repeat, but reconnect before 2 h. | One push that opens that mailbox, none later for the same break. No push in the second case. |
 | E8 No clash with email | Queue a notice, then: add an open alert email for that inbox; or upgrade to a paid plan while the experiment runs; or use quiet hours that end over 10 h later; or break a mailbox with an hourly automation. | No push in any of them. Emails are unchanged. |
 
@@ -206,6 +206,35 @@ I1 to I7 need a development build and `EXPO_PUBLIC_RATING_TEST=enabled` (see [na
 
 Repeat C1, F1, F3, F8 and H1 in dark mode, at the largest text size, and in German and Japanese. Nothing may be cut off.
 
+## Features changed in 0.3.0
+
+### First run, practice and approval setup
+
+| ID and goal | Steps | Expected result |
+| --- | --- | --- |
+| J1 Practice signed out | Example → Reply for me → Review request → Approve & send. Tap Undo within 5 s, then Reject. | The page of a real request with one line that says it is practice. The card Approved, then the request again, then Rejected. Both results lead to Create account. |
+| J2 Practice signed in | Hosted → Settings → Approval setup → Try a practice request → Reject → Undo → Approve & send. Go Back while the card shows. | Same page and card. Back on Approval setup the row says how it went. The card is gone on Settings, and Attention and Activity are unchanged. |
+| J3 Approval setup | Turn off **Ask me before sending** for one inbox and notifications on this phone, then open the page. Open each row and go Back. | The inbox is amber and says it sends without asking. Every row opens the page that changes it, and the page is right on return. |
+| J4 Guide | New account. Go through the three steps, once with Skip for now and once connecting. | One main button per step. The last step ends on Attention. |
+| J5 Assistant | Approval setup → Connect an assistant → Claude. Connect it, return. Ask Claude the question, return again. | Not used yet and Share prompt, then Used today and no main button. No clock time. Set up again opens the steps. |
+| J6 No connection | Airplane mode, then open Approval setup and an assistant. | Couldn’t check your assistants. Try again. Nothing is said to be disconnected. |
+
+Repeat J1, J3 and J5 at the largest text size, on 375 × 667, sideways, in dark mode and with a screen reader.
+
+### Notifications
+
+| ID and goal | Steps | Expected result |
+| --- | --- | --- |
+| N1 The switch | Settings → Notifications → Notify me on this phone, off and on. Repeat in airplane mode, and with notifications blocked in the phone's settings. | It moves at once. Without a connection it goes back with one line that says why. Blocked, it is off and a line opens the phone's settings. Allow them there and return: it is on. |
+| N2 Several requests | App open on Activity. Make three requests within a few seconds. | One card that ends as 3 new requests. One vibration. A tap opens Attention. |
+| N3 In the way | Make a request while you edit another one, while a question is open and while several are selected. | Nothing lies over Cancel and Save. The card comes when you are done. |
+| N4 Away with it | Pull the card a little and let go. Hold a finger on it for 10 s. Swipe it up, and the next one to the side. | It comes back, waits, and leaves the way it was swiped. |
+| N5 Show the subject | Turn it on, lock the phone and make a request for two people. Turn it off and make another. | Who asks, the subject and To … and 1 more. Then the usual text. |
+| N6 Hold it | Hold the notification from N5. Approve one and reject one. | The same preview and buttons as without the subject. |
+| N7 Handled elsewhere | Two requests on the lock screen. Decide one on the web and open the app. Close it and decide the other on the web. | The first is gone when the app has opened. On iPhone the other goes a little later, and the widget follows. |
+| N8 Somebody else | Turn it on, sign out and sign in as another person. Then as the first one again. | Off for the other person, on for the first. |
+| N9 Private inbox | Turn off Show message details for one inbox and make a request there. | The usual text for that inbox only. |
+
 ## Release matrix
 
 Use every lane for a full review. Log the outcome of each variant separately. Record the actual app build, backend revision, device, test account class and any missing access. Leave a failed attempt in the evidence when a rerun succeeds.
@@ -213,7 +242,7 @@ Use every lane for a full review. Log the outcome of each variant separately. Re
 | Journey | Replay and required outcome |
 | --- | --- |
 | New user | Start clean → examples → decline or exit signup → register on a disposable staging alias → verify if required → return to native sign-in → connect an inbox → connect an assistant → cold launch. Check progress, duplicate signup and cancellation at each handoff. |
-| Returning user | Try wrong password → forgot password → open delivered link → mismatch → correct → reuse link → verify old password fails and new works. Repeat with a different browser, expired link and offline recovery. Test Apple and Google independently, including cancellation and returning to the correct account. |
+| Returning user | Try wrong password → forgot password → open delivered link → mismatch → correct → reuse link → verify old password fails and new works. A refused password leaves its field at once. The phone never offers to save it, whether you go back by swipe or button or tap Create account, and does offer after a successful sign-in. Repeat with a different browser, expired link and offline recovery. Test Apple and Google independently, including cancellation and returning to the correct account. |
 | Mailbox owner | Run B1–B7. Cover wrong IMAP host, SMTP failure, revoked access, reconnect and duplicate connection. Reopen each provider guide, cancel and return. Verify reads from the selected mailbox after reconnect. |
 | Assistant user | Deny consent → retry with minimum scope → complete PKCE → repeat a read → revoke → retry. Check both hosted setup guides. Test each sending rule on isolated test state and restore it. |
 | Approver | Run A1–A10 and B4. Compare unchanged, edited, scheduled and rejected decisions. Include attachment preview and removal, peer edits and duplicate decisions. Check the original thread and recipient mailbox separately. |

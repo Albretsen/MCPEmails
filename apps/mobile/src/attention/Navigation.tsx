@@ -93,7 +93,7 @@ function Inbox({ state, navigation, dispatch, decide, simulation, ask }: {
   }
   return (
     <>
-      <Home state={state} openItem={openItem}
+      <Home state={state} openItem={openItem} decide={decide}
         openRecent={() => navigation.navigate('Recent')}
         openSettings={() => navigation.navigate('Settings')}
         openScenarios={() => navigation.navigate('Scenarios')}
@@ -215,8 +215,7 @@ function FixtureNavigation({ scenario, exitPreview }: { scenario: Scenario; exit
           {({ navigation }) => <Inbox {...{ navigation, state, dispatch, decide, simulation, ask }} />}
         </Stack.Screen>
         <Stack.Screen name="Detail" options={({ route }) => ({
-          title: route.params.item.kind === 'approval' ? t('Review draft')
-            : route.params.item.kind === 'failed' ? t('Failed send') : t('Mailbox connection'),
+          title: route.params.item.kind === 'approval' ? t('Request') : t('Details'),
         })}>
           {({ navigation, route }) => {
             const item = currentItem(state, route.params.item);

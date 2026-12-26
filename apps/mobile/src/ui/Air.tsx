@@ -12,6 +12,7 @@ import {
 import Animated, { useAnimatedRef, useScrollOffset } from 'react-native-reanimated';
 import { Brand } from './Brand';
 import { CloudSky, DepartingSky, type SkyLayout } from './CloudSky';
+import { bottomPage } from '../onboarding/entry.ts';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 // Keep pills and circles circular. Other surfaces share Apple's continuous curve.
@@ -51,7 +52,7 @@ export function Page({ children, sky, environment, welcome = false, registration
   const insets = useSafeAreaInsets();
   const navigation = useContext(NavigationContext);
   const route = useContext(NavigationRouteContext);
-  const insetFlight = sky?.inset ?? (route?.name === 'Register' || (route?.name === 'SignIn' && navigation?.canGoBack()));
+  const insetFlight = sky?.inset ?? (route?.name === 'Register' || (route?.name === 'SignIn' && !!navigation && !bottomPage(navigation.getState().routes, route.key)));
   const { width, height } = useWindowDimensions();
   const compact = height < 730;
   const showBrand = !form;

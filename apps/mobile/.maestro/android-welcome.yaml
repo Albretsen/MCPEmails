@@ -19,7 +19,7 @@ appId: com.mcpemails.mobile.dev
     id: demo-review
 - tapOn:
     id: demo-approve
-- assertVisible: "Sample approved. No email was sent."
+- assertVisible: "Approved. This was practice, so no email was sent."
 - assertVisible:
     id: demo-register
 - assertVisible:

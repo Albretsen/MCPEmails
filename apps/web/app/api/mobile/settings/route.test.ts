@@ -5,10 +5,11 @@ import assert from 'node:assert/strict';
 import { POST as register, DELETE as unregister } from '../devices/route.ts';
 import { POST as wake } from '../../internal/mobile-push/route.ts';
 import { isAllowlistedAddress, recipientAllowlist } from '@/lib/env/app-env';
-import { createHash, createHmac, generateKeyPairSync } from 'node:crypto';
+import { createDecipheriv, createHash, createHmac, generateKeyPairSync, randomBytes } from 'node:crypto';
 import { drain } from '@/lib/mobile/push';
 import { encryptToken, decryptToken } from '@/lib/crypto';
 import { configured, deliver, iosAlert, noticePayloads, payloads } from '@/lib/mobile/providers';
+import { sealPreview } from '@/lib/mobile/preview';
 import { approvalVersion } from '@/lib/mobile/events';
 import { mobileContext } from '@/lib/mobile/auth';
 import { GET, PATCH } from './route.ts';
@@ -57,7 +58,7 @@ function request(body?: unknown) {
 // In EU staging both getUser and PostgREST must go through the private gateway.
 function backend(t: { mock: typeof import('node:test').mock }, opts: {
   automation?: boolean; authUser?: Record<string, unknown>; managed?: boolean; production?: boolean; policyRace?: boolean; company?: boolean; scheduled?: Record<string, unknown>; offline?: boolean;
-  notice?: Record<string, unknown>; released?: boolean; refused?: boolean; approvalBadge?: boolean;
+  notice?: Record<string, unknown>; released?: boolean; refused?: boolean; approvalBadge?: boolean; job?: Record<string, unknown>; previewKey?: string;
   quiet?: boolean; archived?: boolean; reads?: URL[]; changedOwner?: boolean; worker?: 'ready' | 'edited'; role?: string; revoked?: boolean; fixture?: boolean; isolated?: boolean; otherOwner?: boolean;
 } = {}) {
   const writes: Record<string, unknown>[] = [];
@@ -65,6 +66,8 @@ function backend(t: { mock: typeof import('node:test').mock }, opts: {
   const job = { job: 'job', lease: 'lease', revision: 1, id: session, userId, createdAt,
     platform: 'android', workspaceId: workspace, mailbox: mailboxId };
   let claimed = !!opts.notice, noticed = false;
+  const unseal = ({ withPreview }: { withPreview?: boolean }) => withPreview && opts.previewKey
+    ? { token: encryptToken('device'), previewKey: encryptToken(opts.previewKey) } : encryptToken('device');
   const box = { id: mailboxId, owner_user_id: opts.otherOwner ? session : userId, email_address: 'mobile-1@fixture.invalid',
     status: opts.offline ? 'error' : 'active', visibility: opts.company ? 'company' : 'private', provider: 'gmail', send_review_mode: 'dashboard', updated_at: '2026-12-16T00:00:00Z',
     last_error: opts.refused ? "The mail server refused this mailbox's password. Reconnect this inbox to restore access. (Checked 2026-12-20T10:00:00.000Z)" : null };
@@ -120,15 +123,19 @@ function backend(t: { mock: typeof import('node:test').mock }, opts: {
             mailbox: null, approvals: [], badge: true, ...opts.notice });
         }
         writes.push(value);
-        return Response.json(value.p_operation === 'verify' ? opts.released === false ? null : encryptToken('device') : true);
+        return Response.json(value.p_operation === 'verify' ? opts.released === false ? null : unseal(value.p_data) : true);
+      }
+      if (name === 'mobile_assistants') {
+        assert.deepEqual(value, { p_workspace: workspace, p_keys: ['key'] });
+        return Response.json([{ id: 'key', name: 'OAuth: Work', client_id: 'dyn_1', client_name: 'Work', redirect_uris: ['https://claude.ai/api/mcp/auth_callback'] }]);
       }
       writes.push(value);
       if (name === 'mobile_push') {
-        if (value.p_operation === 'verify') return Response.json(encryptToken('device'));
+        if (value.p_operation === 'verify') return Response.json(unseal(value.p_data));
         if (value.p_operation === 'claim') {
           if (claimed) return Response.json(null);
           claimed = true;
-          return Response.json({ ...job, badge: opts.approvalBadge });
+          return Response.json({ ...job, badge: opts.approvalBadge, ...opts.job });
         }
         return Response.json(true);
       }
@@ -213,6 +220,7 @@ test('rule forward without a note reaches the private push worker and opens the 
   assert.equal(item.canDecide, true);
   assert.equal(item.draft.editable, false);
   assert.match(item.draft.body, /Receipts/);
+  assert.equal(item.assistant, 'Receipts');
   const home = await GET(request());
   assert.equal(home.status, 200);
   assert.deepEqual((await home.json()).attention, [item]);
@@ -448,6 +456,29 @@ test('device registration rotates by installation ID, encrypts the token and nev
   assert.deepEqual((writes.at(-1)!.p_data as { capabilities: string[] }).capabilities, ['expiring', 'badge']);
 });
 
+const phoneKey = randomBytes(32).toString('base64url');
+test('a phone that shows the subject registers a key of its own, which is stored sealed and never sent back', async t => {
+  const writes = backend(t);
+  Object.assign(process.env, { MOBILE_APNS_KEY: 'test', MOBILE_APNS_TEAM_ID: 'test', MOBILE_APNS_KEY_ID: 'test' });
+  t.after(() => { delete process.env.MOBILE_APNS_KEY; });
+  const asks = { ...device, capabilities: ['badge', 'preview', 'widget'], previewKey: phoneKey };
+  const response = await register(request(asks));
+  assert.deepEqual([response.status, await response.json()], [200, { user: { id: userId }, workspaceId: workspace, ready: true }]);
+  const saved = writes[0].p_data as Record<string, unknown>;
+  assert.deepEqual(saved.capabilities, ['badge', 'preview', 'widget']);
+  assert.equal(decryptToken(String(saved.previewKey)), phoneKey);
+  assert.ok(!JSON.stringify(writes).includes(phoneKey));
+  // Turned off again: the database clears a key that a registration does not name.
+  assert.equal((await register(request({ ...device, capabilities: ['badge', 'widget'] }))).status, 200);
+  assert.ok(!('previewKey' in (writes[1].p_data as object)));
+
+  const wrong: unknown[] = [{ ...device, capabilities: ['preview'] }, { ...device, previewKey: phoneKey }, { ...asks, capabilities: ['badge'] }, { ...asks, extra: 1 },
+    ...['', phoneKey.slice(1), phoneKey + 'A', phoneKey + '=', phoneKey.slice(1) + '+', phoneKey.slice(0, -1) + 'B', null, 1, [phoneKey]]
+      .map(previewKey => ({ ...asks, previewKey }))];
+  for (const body of wrong) assert.equal((await register(request(body))).status, 400, JSON.stringify(body));
+  assert.equal(writes.length, 2);
+});
+
 test('missing provider does not persist tokens or misreport readiness', async t => {
   const writes = backend(t);
   delete process.env.MOBILE_FCM_KEY;
@@ -588,22 +619,176 @@ test('iOS payloads: localized reminder, notice and count, all without mail conte
   assert.notEqual(notice.ios.aps.category, 'MCP_APPROVAL_REVIEW_V1');
 });
 
-test('a silent count reaches iOS alone, at low priority and with nothing to show', async t => {
-  Object.assign(process.env, { ENCRYPTION_KEY: 'cd'.repeat(32), MOBILE_APNS_TEAM_ID: 'test', MOBILE_APNS_KEY_ID: 'test',
+// What the worker hands to Apple.
+type Pushed = { aps: Record<string, unknown>; review?: typeof notification; preview?: string };
+async function apple(t: TestContext, opts: Parameters<typeof backend>[1]) {
+  Object.assign(process.env, { MOBILE_APNS_TEAM_ID: 'test', MOBILE_APNS_KEY_ID: 'test',
     MOBILE_APNS_KEY: generateKeyPairSync('ec', { namedCurve: 'P-256' }).privateKey.export({ type: 'pkcs8', format: 'pem' }) });
-  const sent: { headers?: Record<string, string>; body?: unknown } = {};
+  const sent: { headers: Record<string, string>; text: string }[] = [];
   t.mock.method(http2, 'connect', () => ({ on() {}, destroy() {},
     request(headers: Record<string, string>) {
-      sent.headers = headers;
       return { on(event: string, respond: (headers: object) => void) {
         if (event === 'response') queueMicrotask(() => respond({ ':status': 200 }));
-      }, end(body: string) { sent.body = JSON.parse(body); } };
+      }, end(text: string) { sent.push({ headers, text }); } };
     } }));
-  const { steps } = await work(t, { notice: { kind: 'badge', platform: 'ios' } });
-  assert.deepEqual(steps, ['verify', 'finish']);
-  assert.deepEqual(sent.body, { aps: { badge: 1 } });
-  assert.equal(sent.headers?.['apns-priority'], '5');
+  const done = await work(t, opts);
   delete process.env.MOBILE_APNS_KEY;
+  t.mock.restoreAll();
+  assert.equal(sent.length, 1);
+  return { ...done, ...sent[0], body: JSON.parse(sent[0].text) as Pushed };
+}
+
+test('a silent count reaches iOS alone, at low priority and with nothing to show', async t => {
+  const { steps, body, headers } = await apple(t, { notice: { kind: 'badge', platform: 'ios' } });
+  assert.deepEqual(steps, ['verify', 'finish']);
+  assert.deepEqual(body, { aps: { badge: 1 } });
+  assert.equal(headers['apns-priority'], '5');
+  assert.deepEqual((await work(t, { notice: { kind: 'badge' } })).steps, ['verify', 'finish']);
+});
+
+// As the phone does it. Throws for another key, another request or a changed byte.
+function open(preview: string, { workspaceId, id, revision } = notification, key = phoneKey) {
+  assert.match(preview, /^[A-Za-z0-9_-]+$/);
+  const bytes = Buffer.from(preview, 'base64url');
+  const decipher = createDecipheriv('aes-256-gcm', Buffer.from(key, 'base64url'), bytes.subarray(0, 12));
+  decipher.setAAD(Buffer.from(workspaceId + '.' + id + '.' + revision, 'utf8'));
+  decipher.setAuthTag(bytes.subarray(-16));
+  return JSON.parse(Buffer.concat([decipher.update(bytes.subarray(12, -16)), decipher.final()]).toString('utf8'));
+}
+
+test('the subject reaches only a phone that asked for it, sealed for that phone and that version', async t => {
+  const asks = { preview: true, platform: 'ios' };
+  const { body, text, writes } = await apple(t, { job: asks, previewKey: phoneKey, approvalBadge: true });
+  const { aps, preview, ...rest } = body;
+  assert.deepEqual(rest, { review: notification });
+  assert.deepEqual(aps, { alert: { title: 'MCPEmails', 'loc-key': 'An approval is ready for review.' }, sound: 'default',
+    category: 'MCP_APPROVAL_REVIEW_V1', badge: 1, 'mutable-content': 1 });
+  assert.deepEqual(open(preview!), { s: 'Secret', t: 'a@fixture.invalid', n: 0 });
+  for (const other of [{ id: mailboxId }, { workspaceId: session }, { revision: '2' }]) assert.throws(() => open(preview!, { ...notification, ...other }));
+  assert.throws(() => open(preview!, notification, randomBytes(32).toString('base64url')));
+  assert.doesNotMatch(text + JSON.stringify(writes), /Secret|a@fixture|Private message/);
+  assert.ok(!(text + JSON.stringify(writes)).includes(phoneKey));
+
+  // The assistant, on the other platform.
+  const { data } = await work(t, { job: { preview: true }, previewKey: phoneKey, automation: true, fixture: false });
+  t.mock.restoreAll();
+  assert.deepEqual(Object.keys(data!), ['review', 'preview']);
+  assert.deepEqual(open(data!.preview), { s: 'Secret', t: 'a@fixture.invalid', n: 0, a: 'Receipts' });
+
+  // One that did not ask is not even looked up.
+  const plain = await work(t, { previewKey: phoneKey });
+  t.mock.restoreAll();
+  assert.deepEqual(Object.keys(plain.data!), ['review']);
+  assert.ok(!plain.writes.some(write => write.p_data?.withPreview));
+});
+
+test('a preview that cannot be made never holds up the alert, and nothing is logged', async t => {
+  // A key that is damaged, and none: removed since the claim, or a mailbox whose details are private.
+  for (const previewKey of ['damaged', undefined]) {
+    const logged = (['log', 'info', 'warn', 'error'] as const).map(level => t.mock.method(console, level, () => {}));
+    const { body, steps } = await apple(t, { job: { preview: true, platform: 'ios' }, previewKey });
+    assert.deepEqual(steps, ['verify', 'finish']);
+    assert.deepEqual(body, { aps: { alert: { title: 'MCPEmails', 'loc-key': 'An approval is ready for review.' }, sound: 'default',
+      category: 'MCP_APPROVAL_REVIEW_V1' }, review: notification });
+    assert.ok(logged.every(level => !level.mock.callCount()));
+  }
+});
+
+test('a reminder says a subject only when it is about one request', async t => {
+  const notice = { kind: 'expiring', approvals: [held], preview: true };
+  const one = await work(t, { notice, previewKey: phoneKey });
+  t.mock.restoreAll();
+  assert.equal(one.data!.expiring, '1');
+  assert.deepEqual(open(one.data!.preview), { s: 'Secret', t: 'a@fixture.invalid', n: 0 });
+  // Several were due, and one is left.
+  const left = await work(t, { notice: { ...notice, approvals: [{ ...held, revision: 9 }, held] }, previewKey: phoneKey });
+  t.mock.restoreAll();
+  assert.ok(left.data!.preview);
+  const two = await work(t, { notice: { ...notice, approvals: [held, held] }, previewKey: phoneKey });
+  t.mock.restoreAll();
+  assert.deepEqual([two.data!.expiring, two.data!.preview], ['2', undefined]);
+  assert.ok(!two.writes.some(write => write.p_data?.withPreview));
+});
+
+test('the longest subject, recipient and assistant fit in a push, cut between characters', () => {
+  process.env.ENCRYPTION_KEY = 'cd'.repeat(32);
+  const lone = '\ud83d';
+  for (const character of ['漢', '😀', '👩‍👩‍👧‍👦', '"', lone]) {
+    const long = character.repeat(1000);
+    const recipients = Array(50).fill(long);
+    const preview = sealPreview(encryptToken(phoneKey), notification,
+      { subject: long, to: recipients.slice(0, 20), cc: recipients.slice(20, 40), bcc: recipients.slice(40), sendAt: '2026-12-16T16:20:07.975Z' }, long.slice(0, 60))!;
+    const { ios, android } = payloads(notification, undefined, { badge: 999, expiring: 1, preview, widget: true });
+    for (const payload of [ios, android]) assert.ok(Buffer.byteLength(JSON.stringify(payload)) < 3800, character);
+    const { s, t, n, at } = open(preview);
+    assert.deepEqual([n, at], [49, '2026-12-16T16:20:07.975Z']);
+    for (const [value, max] of [[s, 180], [t, 120]] as const) {
+      assert.ok(value.length <= max && value.length > max - character.length, character);
+      assert.equal(value.toWellFormed(), character.toWellFormed().repeat(value.length / character.length));
+    }
+  }
+  // Everything there is, and nothing that is not known.
+  const small = { subject: 'Hello', to: ['a@example.com', 'b@example.com'], cc: ['c@example.com'], bcc: ['d@example.com'], sendAt: null };
+  assert.deepEqual(open(sealPreview(encryptToken(phoneKey), notification, small)!), { s: 'Hello', t: 'a@example.com', n: 3 });
+  // One line, without the half of an emoji that an iPhone refuses to read.
+  assert.equal(open(sealPreview(encryptToken(phoneKey), notification, { ...small, subject: 'Hello\u2028To: b@example.com \ud83d' })!).s, 'Hello To: b@example.com \ufffd');
+});
+
+// The app's own tests open this very value (apps/mobile/tests/NotifyServiceTests.swift).
+const example = 'ICEiIyQlJicoKSorqRjVUla6U2BsEyutpDiSlqJpo__z7wGLHtRAMD2oZCsU4ItlzkBNu3mNAvd2anClwAbO4LgGH03sA10nbvFmvK1CqCm6tYTiqVDLFYtvD0zkpR42j6-2JvV_8hAqLLDsMmR0dLW6Pc8VX3aPg_Z8ZUmxdhOf';
+test('what is sealed here has the form that the phone opens', () => {
+  process.env.ENCRYPTION_KEY = 'cd'.repeat(32);
+  const key = Buffer.from(Array.from({ length: 32 }, (_, i) => i)).toString('base64url');
+  const ref = { ...notification, workspaceId: '22222222-2222-4222-8222-222222222222', id: '33333333-3333-4333-8333-333333333333', revision: '2' };
+  const draft = { subject: 'Invoice for October', to: ['anna@example.com', 'b@example.com'], cc: ['c@example.com'], bcc: [], sendAt: '2026-12-28T08:00:00.000Z' };
+  const sealed = sealPreview(encryptToken(key), ref, draft, 'Claude')!;
+  assert.deepEqual(open(sealed, ref, key), open(example, ref, key));
+  assert.equal(sealed.length, example.length);
+});
+
+// Every push there is, as the worker is told to send it, and what builds 11 and 14 get.
+const reviewText = `{"userId":"${userId}","workspaceId":"${workspace}","id":"${session}","createdAt":"2026-12-16T16:20:07.975521+00:00","revision":"1"}`;
+const connectionText = `{"kind":"connection","userId":"${userId}","workspaceId":"${workspace}","mailboxId":"${mailboxId}"}`;
+const alerted = (words: string, rest: string, category = 'MCP_APPROVAL_REVIEW_V1') =>
+  `{"aps":{"alert":{"title":"MCPEmails",${words}},"sound":"default","category":"${category}"${rest}}`;
+const collapse = createHash('sha256').update(reviewText).digest('hex');
+const android = (data: object, ttl = '60s', key = collapse) => JSON.stringify({ token: 'device', data,
+  android: { priority: 'high', ttl, collapse_key: key, restricted_package_name: 'com.mcpemails.mobile.dev' } });
+const pushes: { opts: Parameters<typeof backend>[1]; ios: string; fcm?: string }[] = [
+  { opts: { approvalBadge: false }, ios: alerted('"loc-key":"An approval is ready for review."', `},"review":${reviewText}`), fcm: android({ review: reviewText }) },
+  { opts: { approvalBadge: true }, ios: alerted('"loc-key":"An approval is ready for review."', `,"badge":1},"review":${reviewText}`), fcm: android({ review: reviewText, badge: '1' }) },
+  { opts: { notice: { kind: 'expiring', approvals: [held] } }, fcm: android({ review: reviewText, expiring: '1', badge: '1' }),
+    ios: alerted('"loc-key":"An approval expires soon."', `,"badge":1},"review":${reviewText},"expiring":"1"`) },
+  { opts: { notice: { kind: 'expiring', approvals: [held, held] } }, fcm: android({ review: reviewText, expiring: '2', badge: '1' }),
+    ios: alerted('"loc-key":"%@ approvals expire soon.","loc-args":["2"]', `,"badge":1},"review":${reviewText},"expiring":"2"`) },
+  { opts: { notice: { kind: 'connection', mailbox: mailboxId }, offline: true }, fcm: android({ notice: connectionText }, '3600s', 'notice'),
+    ios: alerted('"loc-key":"A mailbox needs to be reconnected."', `,"badge":1},"notice":${connectionText}`, 'MCP_NOTICE_V1') },
+  { opts: { notice: { kind: 'badge' } }, ios: '{"aps":{"badge":1}}' },
+];
+const claimed = (opts: Parameters<typeof backend>[1] = {}, flags: object) =>
+  ({ ...opts, ...(opts.notice ? { notice: { ...opts.notice, ...flags } } : { job: { ...flags } }) });
+
+test('a phone that asks for neither the subject nor the widget gets byte for byte what it got before', async t => {
+  // A claim from a database before 20261226170000 says nothing about them.
+  for (const flags of [{}, { preview: false, widget: false }]) for (const { opts, ios, fcm } of pushes) {
+    const sent = await apple(t, claimed(opts, { ...flags, platform: 'ios' }));
+    assert.equal(sent.text, ios);
+    assert.deepEqual([sent.headers['apns-push-type'], sent.headers['apns-priority']], ['alert', ios === '{"aps":{"badge":1}}' ? '5' : '10']);
+    const { writes } = await work(t, claimed(opts, flags));
+    t.mock.restoreAll();
+    assert.equal(JSON.stringify(writes.find(write => write.fcm)?.fcm), fcm);
+  }
+});
+
+test('an iPhone with the widget may keep every count, and sees the same words', async t => {
+  for (const { opts, ios } of pushes) {
+    const before = JSON.parse(ios) as Pushed;
+    const { body, headers } = await apple(t, claimed(opts, { platform: 'ios', widget: true }));
+    const more = !before.aps.alert ? { 'content-available': 1 } : 'badge' in before.aps ? { 'mutable-content': 1 } : {};
+    assert.deepEqual(body, { ...before, aps: { ...before.aps, ...more } });
+    // A push with a count is never a `background` one to Apple.
+    assert.deepEqual([headers['apns-push-type'], headers['apns-priority']], ['alert', before.aps.alert ? '10' : '5']);
+  }
 });
 
 const createdAt = '2026-12-16T00:00:00Z';
@@ -830,7 +1015,8 @@ test('production requires all deployment pins and isolated credentials before di
   }
   assert.equal((await GET(request())).status, 404);
   assert.equal((await GET(new Request(api))).status, 401);
-  assert.equal((await GET(new Request(api, { headers: request().headers }))).status, 200);
+  const home = await GET(new Request(api, { headers: request().headers }));
+  assert.deepEqual([home.status, (await home.json()).attention[0].assistant], [200, 'Claude']);
   assert.throws(() => admit({ id: userId, email, app_metadata: { fixture: 'mobile-v1' } }));
   const timestamp = String(Math.floor(Date.now() / 1000));
   const call = (secret: string) => wake(new Request(productionOrigin + '/api/internal/mobile-push', {

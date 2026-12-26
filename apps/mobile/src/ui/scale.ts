@@ -15,9 +15,9 @@ const letter = (char: string) => ideograph.test(char) ? 1.05 : /[ijlI.,:;'’|]/
 export const textWidth = (text: string) => [...text].reduce((sum, char) => sum + letter(char), 0);
 
 const zeroWidth = '\u200b';
-/** Lets an address go on below, at its @ or after a dot, where the phone would break it in the middle of a word.
+/** Lets an address go on below, after its @ or a dot, where the phone would break it in the middle of a word.
  * The breaks are letters that can't be seen: not for text that can be copied. */
-export const breakable = (text: string) => text.replace(/\S+@\S+/g, address => address.replace(/(?=@)|(?<=\.)(?=\w)/g, zeroWidth));
+export const breakable = (text: string) => text.replace(/\S+@\S+/g, address => address.replace(/[@.](?=\w)/g, '$&' + zeroWidth));
 
 // What a line break can't go through. Chinese, Japanese and Korean go on anywhere.
 const pieces = new RegExp(`[\\s${zeroWidth}]|(?<=-)|(?<=[${wide}])|(?=[${wide}])`);

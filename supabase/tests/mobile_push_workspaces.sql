@@ -1,8 +1,9 @@
 -- ============================================================
 -- One phone that follows several workspaces
 -- ============================================================
--- Covers 20261224160000_mobile_push_workspaces.sql. Installs the push queue the
--- way mobile_reminders_and_notices.sql does: pinned staging origins, recorded
+-- Covers 20261224160000_mobile_push_workspaces.sql, with the functions that
+-- 20261226170000_mobile_push_preview.sql replaced since. Installs the push queue
+-- the way mobile_reminders_and_notices.sql does: pinned staging origins, recorded
 -- migrations replayed inside this transaction, everything rolled back.
 --
 -- Run with: supabase test db
@@ -22,8 +23,8 @@ SELECT vault.create_secret(repeat('a', 64), 'mobile_push_wake_secret');
 DO $$
 DECLARE v text; s text;
 BEGIN
-  -- The last one twice: it must be safe to replay.
-  FOREACH v IN ARRAY ARRAY['20261217162000','20261218150000','20261223090000','20261224160000','20261224160000'] LOOP
+  -- The one tested here twice: it must be safe to replay.
+  FOREACH v IN ARRAY ARRAY['20261217162000','20261218150000','20261223090000','20261224160000','20261224160000','20261226170000'] LOOP
     FOR s IN SELECT unnest(statements) FROM supabase_migrations.schema_migrations WHERE version = v LOOP
       EXECUTE s;
     END LOOP;

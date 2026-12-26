@@ -53,10 +53,10 @@ test('the buttons and headings of every language keep their words whole at the l
   }
 });
 
-test('an address goes on below at its @ or after a dot, and nothing else is touched', () => {
+test('an address goes on below after its @ or a dot, and nothing else is touched', () => {
   const shown = (text: string) => breakable(text).replaceAll('\u200b', '|');
-  assert.equal(shown('alex@example.com'), 'alex|@example.|com');
-  assert.equal(shown('To a.lee@mail.example.co.uk, b@example.org'), 'To a.|lee|@mail.|example.|co.|uk, b|@example.|org');
+  assert.equal(shown('alex@example.com'), 'alex@|example.|com');
+  assert.equal(shown('To a.lee@mail.example.co.uk, b@example.org'), 'To a.|lee@|mail.|example.|co.|uk, b@|example.|org');
   assert.equal(shown('See 3.5 of example.com. Done.'), 'See 3.5 of example.com. Done.');
   assert.equal(breakable('No address'), 'No address');
 });

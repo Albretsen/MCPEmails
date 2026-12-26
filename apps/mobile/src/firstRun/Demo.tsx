@@ -1,23 +1,22 @@
 import { t } from '../i18n/index.ts';
-import { AddressValue } from '../approval/AddressValue';
-import { stackAddresses } from '../approval/addressUtils';
 import { useReducedMotion } from '../ui/Motion';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useEffect } from 'react';
-import { AccessibilityInfo, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { AccessibilityInfo, ScrollView, StyleSheet, Text, View } from 'react-native';
 import Animated, {
   Easing, FadeInDown, useSharedValue, withTiming,
 } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { panel, success, useAttention } from '../attention/theme';
+import { useAttention } from '../attention/theme';
+import { type Decision, practiceCard, practiceReceipt } from '../onboarding/practice';
+import { PracticeReview, usePracticeCard } from '../onboarding/PracticeReview';
 import { Action, useAir } from '../ui/Air';
 import { ArrivalCheck } from '../ui/Arrival';
 import { Answer, Choices } from './Examples';
 import { scenarios, type Scenario } from './scenarios';
-import { Touch, space } from '../ui/Touch';
+import { space } from '../ui/Touch';
 import { AccountLink, Sky } from './Sky';
 
-type Decision = 'approved' | 'rejected';
 type Props = {
   choiceId?: Scenario['id'];
   review?: boolean;
@@ -25,109 +24,65 @@ type Props = {
   onChoose: (id: Scenario['id']) => void;
   onReview: () => void;
   onDecision: (decision: Decision) => void;
+  /** Undo on the card: the practice request is open again. */
+  onAgain: () => void;
   onRegister: () => void;
   onSignIn: () => void;
 };
 
-/** Behind the top of an example, and of its bar. */
-export const demoSky = (dark: boolean) => dark ? '#1b355b' : '#b6e3ff';
-
-// A local illustration, separate from real approval, verification and transport.
-function Draft({ decide }: { decide: (choice: Decision) => void }) {
-  const air = useAttention();
-  const { width, fontScale } = useWindowDimensions();
-  const stacked = stackAddresses(width, fontScale);
-  const rows = [[t("From"), 'alex@example.com'], [t("To"), 'Maya Chen · maya@example.com']];
-  return (
-    <View>
-      <Text accessibilityRole="header" style={[s.subject, { color: air.ink }]}>{t("Friday’s design review")}</Text>
-      <View style={[panel, { backgroundColor: air.paper }]}>
-        <View style={s.addresses}>
-          {rows.map(([label, value]) => (
-            <View key={label} accessible accessibilityLabel={label + ' ' + value} style={stacked ? { gap: 4 } : s.address}>
-              <Text style={[s.detail, { color: air.muted, minWidth: 46 }]}>{label}</Text>
-              {stacked ? <AddressValue value={value} style={[s.detail, { color: air.ink }]} />
-                : <Text style={[s.detail, s.grow, { color: air.ink }]}>{value}</Text>}
-            </View>
-          ))}
-        </View>
-        <Text style={[s.prose, { color: air.ink, borderColor: air.line }]}>
-          {t("Hi Maya,\n\nFriday at 10 works for me. See you then!\n\nAlex")}
-        </Text>
-      </View>
-      <View style={s.decisions}>
-        <Action testID="demo-approve" label={t("Approve sample")} onPress={() => decide('approved')} />
-        <Touch accessibilityRole="button" testID="demo-reject" onPress={() => decide('rejected')}
-          style={s.reject}>
-          <Text style={[s.request, { color: air.error, textAlign: 'center' }]}>{t("Reject sample")}</Text>
-        </Touch>
-      </View>
-    </View>
-  );
-}
-
-function Finished({ decision, onSignIn, onRegister }: Pick<Props, 'onSignIn' | 'onRegister'> & { decision: Decision }) {
+function Finished({ decision, onAgain, onSignIn, onRegister }: Pick<Props, 'onAgain' | 'onSignIn' | 'onRegister'> & { decision: Decision }) {
   const air = useAttention();
   const sky = useAir(true);
   const reduced = useReducedMotion();
   const clock = useSharedValue(reduced ? 1560 : 280);
-  const receipt = decision === 'approved' ? t("Sample approved.") : t("Sample rejected.");
   useEffect(() => {
     clock.value = reduced ? 1560 : withTiming(1560, { duration: 700, easing: Easing.linear });
   }, [clock, reduced]);
+  // Once, for the answer that opened this page. Coming back from the sign-up page offers nothing again.
   useEffect(() => {
-    success();
-    AccessibilityInfo.announceForAccessibility(receipt + ' ' + t("No email was sent."));
-  }, [receipt]);
+    practiceCard.show(decision, onAgain);
+    AccessibilityInfo.announceForAccessibility(practiceReceipt(decision));
+  }, []);
+  usePracticeCard();
   return (
     <Sky>
       <ArrivalCheck clock={clock} dark={air.dark} />
       <Animated.View entering={reduced ? undefined : FadeInDown.duration(180)}>
-        <Text accessibilityRole="header" style={[s.title, { color: air.ink }]}>{t("You decide what goes out")}</Text>
-        <Text style={[s.receipt, { color: sky.body }]}>{receipt} {t("No email was sent.")}</Text>
-        <Text style={[s.next, { color: air.ink }]}>{t("Connect your inbox and AI assistant to review real requests here.")}</Text>
+        <Text accessibilityRole="header" maxFontSizeMultiplier={1.6} style={[s.title, { color: air.ink }]}>{t("You decide what goes out")}</Text>
+        <Text style={[s.receipt, { color: sky.body }]}>{practiceReceipt(decision)}</Text>
+        <Text style={[s.next, { color: air.ink }]}>{t("Connect your inbox and assistant to review real requests here.")}</Text>
         <Action label={t("Create account")} testID="demo-register" onPress={onRegister} />
         <AccountLink testID="demo-sign-in" onPress={onSignIn} />
       </Animated.View>
+      {/* The card lies over the bottom of the screen: the last button can be scrolled clear of it. */}
+      <View style={{ height: 72 }} />
     </Sky>
   );
 }
 
-export function Demo({ choiceId, review, decision, onChoose, onReview, onDecision, onRegister, onSignIn }: Props) {
+export function Demo({ choiceId, review, decision, onChoose, onReview, onDecision, onAgain, onRegister, onSignIn }: Props) {
   const air = useAttention();
   const inset = useSafeAreaInsets();
   const choice = scenarios.find(item => item.id === choiceId);
-  useEffect(() => {
-    if (review) AccessibilityInfo.announceForAccessibility(t("Review sample draft. No email will be sent."));
-  }, [review]);
-  if (decision) return <Finished decision={decision} onRegister={onRegister} onSignIn={onSignIn} />;
+  if (review) return <PracticeReview decide={onDecision} ids={{ primary: 'demo-approve', secondary: 'demo-reject' }} />;
+  if (decision) return <Finished decision={decision} onAgain={onAgain} onRegister={onRegister} onSignIn={onSignIn} />;
 
   return (
-    <View style={[s.grow, { backgroundColor: air.page, paddingHorizontal: Math.max(inset.left, inset.right) }]}>
-      <LinearGradient pointerEvents="none" colors={[demoSky(air.dark), air.page]} style={s.tint} />
+    <View style={{ flex: 1, backgroundColor: air.page, paddingLeft: inset.left, paddingRight: inset.right }}>
+      <LinearGradient pointerEvents="none" colors={[air.sky, air.page]} style={s.tint} />
       <ScrollView contentInsetAdjustmentBehavior="never"
         contentContainerStyle={[s.body, { paddingTop: space[20], paddingBottom: inset.bottom + 24 }]}>
-        {review ? <Draft decide={onDecision} />
-          : choice ? <Answer scenario={choice} onRegister={onRegister} onReview={onReview} />
+        {choice ? <Answer scenario={choice} onRegister={onRegister} onReview={onReview} />
           : <Choices choose={item => onChoose(item.id)} />}
-        <Text style={[s.disclaimer, { color: air.muted }]}>{t("Sample only · No email will be sent")}</Text>
+        <Text style={[s.disclaimer, { color: air.muted }]}>{t("Example only · No email will be sent")}</Text>
       </ScrollView>
     </View>
   );
 }
 
 const s = StyleSheet.create({
-  grow: { flex: 1 },
-  tint: { position: 'absolute', top: 0, height: '50%', width: '100%' },
+  tint: { position: 'absolute', top: 0, left: 0, right: 0, height: '50%' },
   body: { width: '100%', maxWidth: 540, alignSelf: 'center', paddingHorizontal: space[20], gap: space[24] },
-  request: { flexGrow: 1, flexShrink: 1, fontSize: 17, fontWeight: '600' },
-  detail: { fontSize: 16, lineHeight: 22 },
-  subject: { fontSize: 29, fontWeight: '700', letterSpacing: -.8, marginBottom: 18 },
-  addresses: { gap: 12, padding: 18 },
-  address: { flexDirection: 'row', gap: 9, alignItems: 'baseline' },
-  prose: { fontSize: 18, lineHeight: 26, padding: 18, borderTopWidth: StyleSheet.hairlineWidth },
-  decisions: { marginTop: 28, gap: 2 },
-  reject: { minHeight: 50, justifyContent: 'center', alignItems: 'center', flexDirection: 'row' },
   disclaimer: { fontSize: 14, textAlign: 'center' },
   title: { fontSize: 31, textAlign: 'center', fontWeight: '700', letterSpacing: -1.05, marginTop: 20 },
   next: { fontSize: 18, lineHeight: 25, textAlign: 'center', marginVertical: 22 },

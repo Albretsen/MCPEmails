@@ -21,7 +21,7 @@ final class StagingUITests: XCTestCase {
         func preferences() {
             tap("open-settings")
             tap("settings-notifications")
-            XCTAssertTrue(item("approval-push").label.contains("Tap to turn off"))
+            XCTAssertEqual(item("approval-push-switch").value as? String, "1")
             XCTAssertFalse(item("settings-mailbox-1").exists)
             tap("settings-mailbox-0")
             wait("show-details")

@@ -25,11 +25,50 @@ The launcher takes an optional scenario argument. Development builds accept the 
 | `ask-paused` | Two mailboxes set to confirm in chat, which the workspace paused |
 | `ask-fail` | Every change fails and goes back |
 | `held` | The signed-in screens: a held reply, saved drafts (same, changed, gone), a signed email with a quote. Activity has expired requests |
+| `held-list` | The signed-in list with every kind of row: about to expire, scheduled, with files, several recipients, a sender warning, one this person can't decide, a disconnected inbox and a send that failed. Three inboxes, and enough requests to scroll |
 | `held-expiring` | A request that expires 40 seconds after the link is opened |
 | `held-changing` | A request that changes 40 seconds after the link is opened |
 | `workspaces` | The signed-in screens in three workspaces (one with a very long name, one without a name), each with its own requests, drafts and activity. A fourth can no longer be opened |
 
 iOS uses `com.mcpemails.staging://preview/attention`. Android uses `mcpemails-dev://preview/attention`. Append a suffix such as `/clear` or `/offline`. Omit it for a populated list. These are local development routes, independent of the provider callback. Query strings, fragments and unknown paths are ignored.
+
+## The list
+
+`src/settings/Feed.tsx` draws requests under **For approval** and everything else under **Needs a fix**. The newest is first, always, so a request that Undo brings back is where it was. `src/settings/attentionRows.ts` holds the order and what each row can do, as plain functions with tests.
+
+**A row** is `src/ui/MailRow.tsx`, the same one for every email in the app:
+
+1. The subject, and the time it was asked for. An older one says its day.
+2. The first recipient and "+2" for everyone else, Cc and Bcc included. A paperclip with the number of files at the end.
+3. The first line of the email. With a sender warning it says **Check the sender** instead.
+4. The small print: when it goes out if it is scheduled, how long it waits (`expiry()`, amber in the last hour), who asks, and the inbox when there is more than one.
+
+An address is shortened at its end and never broken inside a word. At the largest text sizes nothing on the row is cut off except the first line of the email, and the time gets its own line. A screen reader hears one row as sentences.
+
+**Swiping and holding** is `src/ui/RowActions.tsx`, around any row. The menu is the phone's own (`HoldMenuModule` in `modules/air-preview`). A build without it has only the swipes. A screen reader gets the same actions by name.
+
+| Row | Swipe right | Swipe left | Hold |
+| --- | --- | --- | --- |
+| Request | Approve | Reject | Approve & send or Approve schedule, Edit when it can be edited, Select, Reject |
+| Request with a sender warning | Open | Reject | Open, Edit, Select, Reject. It is never approved without being opened |
+| Request this person can't decide, or that has expired | | | Open |
+| Disconnected inbox | | | Reconnect, which opens its page |
+| Send that failed | | | Open |
+
+- Letting go before the icon settles leaves the button standing. Past that point, felt as one tap in the hand, letting go does it. A quick flick only opens or closes.
+- One row is open at a time. A scroll, or a tap on any row, closes it.
+- Both go through `useDecide()`: the request leaves at once and the card at the bottom has Undo. When that says no, for example because Face ID was canceled, the row comes back.
+- Give `RowActions` a `key` that changes with the version of the request. A swipe can then never approve words nobody has seen.
+
+**Expiry.** A request that runs out while the list is open says **Expired** within a second and can't be approved, rejected, edited or selected any more. The next answer from the server takes it away.
+
+**Movement** is in `src/ui/TabList.tsx`, for every list on a tab. `src/ui/rows.ts` decides what moves: a row that leaves closes and the others follow, one that comes back or arrives above others opens up, and the corners of the card go along. The first draw, rows that were only scrolled to, and another list after a search don't move. Nothing moves with Reduce Motion. Sections need a stable `key`, or their rows can't be followed. For a moment after rows have moved a tap does nothing, so it can't land on the wrong one.
+
+**Selecting** starts from **Select** in the heading or in the menu. The checks slide in and the text makes room. Rows that can't be selected fade and do nothing until it is over.
+
+**Nothing waiting.** The same list draws **You're all caught up**, so pulling to refresh works the same. The sky fades in after the last row has left.
+
+To check on a phone, open `held-list`: swipe a row slowly past the middle and back, let go early, let go late, hold one and pick each choice, hold and lift without choosing (the request must not open), swipe one while another is open, scroll with a row open, and leave the first request until it says Expired. Repeat with Reduce Motion, the largest text, VoiceOver and TalkBack.
 
 ## Tabs
 
@@ -38,7 +77,7 @@ A signed-in account has four tabs: Attention, [Drafts](drafts.md), Automations a
 - **Pages inside a tab keep the bar**, such as the details of a sent email. Each tab has its own stack in `Dashboard.tsx` and keeps its page and scroll position.
 - **Labels** have about 80 points each. A longer word gets a short form in `tabLabel()`, and the page keeps the full word.
 - **Tasks cover the bar**: a review, Settings, setup and assistants. They live in the stack around the tabs, so a notification can open one from any tab and Back returns to that tab.
-- **Selecting several approvals or drafts** hides the bar. The decision bar takes its place.
+- **Selecting several requests or drafts** hides the bar. The decision bar takes its place.
 - **Insets**: `TabPane` measures the safe area inside the tab. Pad the end of a page with `inset.bottom` and it clears the bar. `SkyScrollView page` does this for the first page of a tab. Keep the scroll view the first native child, or tapping the open tab no longer scrolls to the top.
 - **Badges**: Attention shows the number on the app icon. Automations shows how many need a fix, from `useStoppedAutomations()`. iOS paints every badge in the open tab's color, so all tabs share one. Drafts never has a badge and never counts on the app icon.
 
