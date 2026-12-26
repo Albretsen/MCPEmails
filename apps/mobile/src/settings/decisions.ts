@@ -1,5 +1,6 @@
 import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { AccessibilityInfo, AppState, Platform } from 'react-native';
+import type { Memory } from '../approval/memory.ts';
 import { approvalLabel } from '../approval/ReviewControls';
 import { useVerification } from '../approval/useVerification';
 import type { Access } from '../auth/Account';
@@ -75,6 +76,8 @@ AppState.addEventListener('change', state => {
 
 type Signed = Pick<Order, 'arrived'> & {
   request: Access['request']; data?: AppData; verifyDecisions: boolean;
+  /** What was typed in requests and isn't saved yet. */
+  typed: Memory | undefined;
   /** A real account, not a sample. */
   live: boolean;
   /** Opens the request that came back, or what became of the email. */
@@ -105,7 +108,7 @@ export function useDecisions(signed: Signed): Decide {
     }
     const waiting = current();
     const { data } = now.current;
-    const chosen = data && approve && !opened ? approvable(waiting, data) : waiting;
+    const chosen = data && approve && !opened ? approvable(waiting, data, now.current.typed) : waiting;
     if (!chosen.length) {
       // It says there what has to be looked at first.
       if (items.length === 1 && waiting.length) now.current.open({ item: items[0] });

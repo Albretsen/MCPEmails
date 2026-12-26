@@ -1,6 +1,7 @@
 import { useIsFocused } from '@react-navigation/native';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { AccessibilityInfo, AppState, BackHandler, Platform, StyleSheet, Text } from 'react-native';
+import { useUnsaved } from '../approval/unsaved';
 import { useAttention } from '../attention/theme';
 import { t } from '../i18n/index';
 import { haptic } from '../ui/haptics';
@@ -14,6 +15,7 @@ import { headingAction } from './Rows';
 
 export function useSelection(data: AppData, stale: boolean) {
   const focused = useIsFocused();
+  const typed = useUnsaved();
   const [keys, select] = useState<string[]>();
   const [notice, report] = useState<{ message: string; left: ReturnType<typeof leftOut> }>();
   const dismiss = useCallback(() => report(undefined), []);
@@ -64,8 +66,8 @@ export function useSelection(data: AppData, stale: boolean) {
       select(active && !all ? available.map(selectionKey) : []);
     }} />;
   // The rest has to be opened one by one. Rejecting takes everything.
-  const approving = approvable(selected, data);
-  return { active, control, selected, approving, openFirst: openFirstText(selected, data), toggle, take, available, reset, notice, dismiss };
+  const approving = approvable(selected, data, typed);
+  return { active, control, selected, approving, openFirst: openFirstText(selected, data, typed), toggle, take, available, reset, notice, dismiss };
 }
 
 /** Approve or reject what is selected, at once and without a question: the card at the bottom takes it back. */

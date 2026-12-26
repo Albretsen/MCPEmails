@@ -213,7 +213,8 @@ export function Dashboard({ auth, workspace, joined, guide, switchAccount, onRea
   const data = useChanged(read);
   const styled = !!data?.attention.some(item => item.formatted);
   useEffect(() => { if (styled) ready(); }, [styled]);
-  const decide = useDecisions({ request, data, verifyDecisions: auth.verifyDecisions, live: !!data && liveSetup(auth, data), arrived: state.edits?.arrived,
+  const drafting = useMemo(() => shelf && within(shelf, 'typed/'), [shelf]);
+  const decide = useDecisions({ request, data, typed: drafting, verifyDecisions: auth.verifyDecisions, live: !!data && liveSetup(auth, data), arrived: state.edits?.arrived,
     refresh: () => void state.reload(),
     open: target => {
       if (!navigationRef.isReady()) return;
@@ -226,7 +227,6 @@ export function Dashboard({ auth, workspace, joined, guide, switchAccount, onRea
     } });
   const allowance = useMemo(() => workspaceId && auth.userId
     ? allowClient(request, { userId: auth.userId, workspaceId }) : undefined, [request, auth.userId, workspaceId]);
-  const drafting = useMemo(() => shelf && within(shelf, 'typed/'), [shelf]);
   const place = useMemo(() => workspaceId && auth.userId
     ? placeIn(auth.kept.shelf(owner, ''), workspaceId) : undefined, [auth.kept, owner, auth.userId, workspaceId]);
   // Read once, for the first screen. Later it only follows along.

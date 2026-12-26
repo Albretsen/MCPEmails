@@ -2,9 +2,15 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { NotAsked, WorkspaceUnavailable } from '../src/auth/accountTransport.ts';
 import type { Options } from '../src/auth/fixtureClient.ts';
-import type { DraftCheck } from '../src/settings/approval.ts';
+import { within } from '../src/approval/memory.ts';
+import { requestKey, reviewDraft, type DraftCheck } from '../src/settings/approval.ts';
+import { rowActs } from '../src/settings/attentionRows.ts';
+import { approvable } from '../src/settings/batch.ts';
 import { createDecisions, patience, type Order, type Target } from '../src/settings/decisionQueue.ts';
 import type { ActivityEntry, AppData, ApprovalChange, AttentionItem } from '../src/settings/contract.ts';
+import { createEdits, type RequestTyping } from '../src/settings/edits.ts';
+import { createOutbox } from '../src/storage/outbox.ts';
+import { createStore } from '../src/storage/store.ts';
 import { createUndo, times, type Ended } from '../src/ui/undo.ts';
 
 const uuid = (n: number) => '00000000-0000-4000-8000-' + String(n).padStart(12, '0');
@@ -227,6 +233,35 @@ test('words that were just edited arrive first, and the decision is about them',
   await settle();
   assert.deepEqual(p.server.asked, ['reject Email 2', 'approve Email 1']);
   assert.deepEqual(p.server.attention, []);
+});
+
+test('text that was typed and not saved is never passed over: approving opens its form, and rejecting takes it along', async () => {
+  const rows = [item(1), item(2)];
+  const p = phone(rows);
+  const data = p.server.data();
+  const [box] = data.mailboxes;
+  const shelf = createStore().shelf('staging:alex', workspaceId);
+  const typed = within(shelf, 'typed/');
+  const edits = createEdits({ shelf, outbox: createOutbox(shelf), name: () => 'n', data: () => data, refresh: async () => {}, load: async () => data, change: async () => data,
+    copies: { has: () => true, drop() {}, read: async () => new Uint8Array(), write: async () => {} } });
+  // They left the app in the middle of a sentence, and came back to the list through the widget.
+  edits.keep(rows[0], { item: rows[0], box, base: rows[0], next: { ...reviewDraft(rows[0].draft!, box.email), summary: 'Noon is better.' } });
+  const text = () => typed.get<RequestTyping>(requestKey(rows[0]))?.next.summary;
+  const answered = () => edits.tidy(p.queue.kept(p.request, p.server.data())!);
+  await answered();
+  assert.deepEqual(rows.map(row => rowActs(row, data, typed, start)), [
+    { lead: 'open', trail: 'reject', menu: ['open', 'select', 'reject'] }, { lead: 'approve', trail: 'reject', menu: ['approve', 'select', 'reject'] }]);
+  assert.deepEqual(approvable(rows, data, typed, start), [rows[1]]);
+  // Undo brings the row back with the text in its form.
+  p.decide('reject', [rows[0]]);
+  await answered();
+  assert.deepEqual(p.list(), ['Email 2']);
+  p.undo.undo(p.undo.get()!.id);
+  assert.deepEqual([p.list(), text()], [['Email 1', 'Email 2'], 'Noon is better.']);
+  p.decide('reject', [rows[0]]);
+  await p.pass(times.open);
+  await answered();
+  assert.deepEqual([p.server.asked, p.list(), text()], [['reject Email 1'], ['Email 2'], undefined]);
 });
 
 test('nothing is decided about words that never arrived', async () => {

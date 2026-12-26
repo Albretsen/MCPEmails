@@ -18,7 +18,7 @@ const data = (attention: AttentionItem[], more: Partial<AppData> = {}): AppData 
   mailboxes: [{ id: box, email: 'me@example.com', provider: 'imap', status: 'active', canEdit: true, policy: 'dashboard',
     notifications: { enabled: true, payloadMode: 'rich', quietStart: null, quietEnd: null, quietTimezone: null } }], ...more,
 });
-const acts = (item: AttentionItem, more?: Partial<AppData>, time = now) => rowActs(item, data([item], more), time);
+const acts = (item: AttentionItem, more?: Partial<AppData>, time = now) => rowActs(item, data([item], more), undefined, time);
 
 test('a request is approved to the right and rejected to the left, and the menu has both, the red one last', () => {
   assert.deepEqual(acts(request(1)), { lead: 'approve', trail: 'reject', menu: ['approve', 'edit', 'select', 'reject'] });

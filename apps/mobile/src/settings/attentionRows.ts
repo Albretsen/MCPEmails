@@ -1,3 +1,4 @@
+import type { Memory } from '../approval/memory.ts';
 import { t } from '../i18n/index.ts';
 import { approvable, eligible, otherAddresses } from './batch.ts';
 import type { AppData, AttentionItem } from './contract.ts';
@@ -29,11 +30,11 @@ export const rowSays = (item: AttentionItem, data: AppData) => ({
 
 /** What swiping a row right (`lead`) and left (`trail`) does, and what its menu offers. Nothing that this person can't do,
  * that is over, or that has to be looked at first. */
-export function rowActs(item: AttentionItem, data: AppData, now = Date.now()): { lead?: Act; trail?: Act; menu: Act[] } {
+export function rowActs(item: AttentionItem, data: AppData, typed: Memory | undefined, now = Date.now()): { lead?: Act; trail?: Act; menu: Act[] } {
   if (item.kind === 'disconnected') return { menu: [inboxAccess(data) === 'restricted' ? 'open' : 'reconnect'] };
   if (!eligible({ ...data, attention: [item] }, now).length) return { menu: ['open'] };
-  // With something to check about an address, or a send time that has passed, someone has to open it first.
-  const lead = approvable([item], data, now).length ? 'approve' : 'open';
+  // With something to check about an address, text that isn't saved yet, or a send time that has passed, someone has to open it first.
+  const lead = approvable([item], data, typed, now).length ? 'approve' : 'open';
   const edit = !!item.edit || (item.draft!.editable ?? data.noDelivery);
   return { lead, trail: 'reject', menu: [lead, ...(edit ? ['edit' as const] : []), 'select', 'reject'] };
 }

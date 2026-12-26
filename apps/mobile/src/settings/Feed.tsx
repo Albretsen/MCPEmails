@@ -1,5 +1,6 @@
 import { SelectionBar, useSelection } from './Selection';
 import { t } from '../i18n/index.ts';
+import { useUnsaved } from '../approval/unsaved';
 import type { useAuth } from '../auth/useAuth';
 import { useAssistantStatus } from '../onboarding/useAssistantStatus';
 import Animated, { Easing, FadeIn, FadeOut, ReduceMotion } from 'react-native-reanimated';
@@ -59,6 +60,7 @@ function AttentionRow({ item, id, data, now, first, last, selecting, checked, se
   selecting: boolean; checked: boolean; selectable: boolean; toggle: () => void; open: Open;
 }) {
   const decide = useDecide();
+  const typed = useUnsaved();
   const { draft, kind } = item;
   const request = kind === 'approval';
   const inbox = data.mailboxes.find(box => box.id === item.mailboxId)?.email;
@@ -72,7 +74,7 @@ function AttentionRow({ item, id, data, now, first, last, selecting, checked, se
     open: { id: 'open', label: t('Open'), icon: { ios: 'envelope.open', android: 'drafts' }, stays: true, press: () => open(item) },
     reconnect: { id: 'reconnect', label: t('Reconnect'), icon: { ios: 'link', android: 'link' }, stays: true, press: () => open(item) },
   };
-  const { lead, trail, menu } = rowActs(item, data, now);
+  const { lead, trail, menu } = rowActs(item, data, typed, now);
   const { files, check } = rowSays(item, data);
   const mail: Partial<ComponentProps<typeof MailRow>> = request ? {
     dated: true, time: item.createdAt, to: everyone.length ? everyone : undefined, files, scheduled: draft?.sendAt,

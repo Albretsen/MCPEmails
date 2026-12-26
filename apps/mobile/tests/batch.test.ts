@@ -4,8 +4,10 @@ import { readFileSync } from 'node:fs';
 import {
   approvable, batchChange, batchSize, decidedText, eligible, isOver, leftOut, leftOutText, openFirstText, outcomeOf, readResults, refused, selectionKey, troubleText, type Outcome,
 } from '../src/settings/batch.ts';
+import { requestKey } from '../src/settings/approval.ts';
 import { createSettingsClient } from '../src/settings/client.ts';
 import { isAppData, type AppData, type AttentionItem } from '../src/settings/contract.ts';
+import { createStore } from '../src/storage/store.ts';
 
 const item: AttentionItem = {
   kind: 'approval', id: 'one', mailboxId: 'main', revision: 2, createdAt: '2026-12-21T10:00:00Z',
@@ -41,7 +43,7 @@ test('a request that ran out can’t be selected, decided or approved', () => {
   const timed = (id: string, sendAt: string) => ({ ...item, id, draft: { ...item.draft!, sendAt } });
   const rows = [timed('late', at(-1)), timed('now', at(0)), timed('ahead', at(5))];
   assert.deepEqual(eligible({ ...data, attention: rows }, now), rows);
-  assert.deepEqual(approvable(rows, data, now), [rows[2]]);
+  assert.deepEqual(approvable(rows, data, undefined, now), [rows[2]]);
 });
 
 test('a sender to check is left out of approving many, never out of rejecting or the count', () => {
@@ -49,7 +51,7 @@ test('a sender to check is left out of approving many, never out of rejecting or
   const later = { ...item, id: 'later', senderWarning: 'a_newer_reason' };
   const attention = [item, warned, later];
   assert.deepEqual(eligible({ ...data, attention }), attention);
-  assert.deepEqual(approvable(attention, data), [item]);
+  assert.deepEqual(approvable(attention, data, undefined), [item]);
   assert.deepEqual(batchChange(attention, 'reject').items.map(row => row.id), ['one', 'warned', 'later']);
   // The reason never travels back: the server reads its own.
   assert.ok(!JSON.stringify(batchChange(attention, 'reject')).includes('senderWarning'));
@@ -61,17 +63,23 @@ test('approving many leaves out what their rows can’t show, and says why befor
   const replies = { ...item, id: 'replies', notes: ['Replies go to: desk@example.org'] };
   const alias = { ...item, id: 'alias', notes: ['Sent from: press@example.invalid'] };
   const late = { ...item, id: 'late', draft: { ...item.draft!, sendAt: '2026-12-21T11:00:00Z' } };
-  const attention = [item, warned, replies, alias, late];
+  // Somebody is still writing in this one. What they typed isn't in it, wherever it is approved from.
+  const started = { ...item, id: 'started' };
+  const typed = createStore().shelf('staging:me', 'studio');
+  for (const row of [started, warned]) typed.set(requestKey(row), { next: {} });
+  const attention = [item, warned, replies, alias, started, late];
   assert.deepEqual(eligible({ ...data, attention }, now), attention);
-  assert.deepEqual(approvable(attention, data, now), [item]);
-  assert.deepEqual(openFirstText(attention, data, now).split('\n'), ['Open 1 of these to check the sender before you approve.',
-    'Open 2 of these to check the addresses before you approve.', 'Open 1 of these to choose a new send time.']);
-  assert.deepEqual([[warned], [replies, alias], [late]].map(items => openFirstText(items, data, now)), ['Check the sender before you approve',
-    'Check the addresses before you approve', 'The send time has passed. Choose a new one before you approve.']);
+  assert.deepEqual(approvable(attention, data, typed, now), [item]);
+  assert.deepEqual(openFirstText(attention, data, typed, now).split('\n'), ['Open 1 of these to check the sender before you approve.',
+    'Open 2 of these to check the addresses before you approve.', 'Open 1 of these to finish your changes before you approve.', 'Open 1 of these to choose a new send time.']);
+  assert.deepEqual([[warned], [replies, alias], [started], [late]].map(items => openFirstText(items, data, typed, now)), ['Check the sender before you approve',
+    'Check the addresses before you approve', 'Finish your changes before you approve', 'The send time has passed. Choose a new one before you approve.']);
   // One with two reasons counts once.
-  assert.equal(openFirstText([{ ...replies, senderWarning: 'sender_failed' }], data, now), 'Check the sender before you approve');
-  assert.equal(openFirstText([item], data, now), '');
-  assert.equal(openFirstText([], data, now), '');
+  assert.equal(openFirstText([{ ...replies, senderWarning: 'sender_failed' }], data, typed, now), 'Check the sender before you approve');
+  assert.equal(openFirstText([item], data, typed, now), '');
+  assert.equal(openFirstText([], data, typed, now), '');
+  // The same id in another inbox is another request.
+  assert.deepEqual(approvable([{ ...started, mailboxId: 'other' }], data, typed, now).length, 1);
 });
 
 test('the sender warning is optional, and an unknown reason is still a warning', () => {
@@ -205,4 +213,11 @@ test('a selection is decided like one request, and says before the tap what has 
   assert.match(source, /const items = action === 'approve' \? approving : selected;/);
   assert.match(source, /t\('Approve \{count\}', \{ count: approving\.length \}\)/);
   assert.match(source, /t\('Reject \{count\}', \{ count: selected\.length \}\)/);
+  // Each of them knows what somebody typed. The last word is at the tap, whatever a row has said until then.
+  assert.match(source, /const typed = useUnsaved\(\);/);
+  assert.match(source, /approvable\(selected, data, typed\)[^]*openFirstText\(selected, data, typed\)/);
+  const read = (path: string) => readFileSync('src/settings/' + path, 'utf8');
+  assert.match(read('Feed.tsx'), /const typed = useUnsaved\(\);[^]*rowActs\(item, data, typed, now\)/);
+  assert.match(read('decisions.ts'), /approve && !opened \? approvable\(waiting, data, now\.current\.typed\) : waiting;/);
+  assert.match(read('Dashboard.tsx'), /useDecisions\(\{ request, data, typed: drafting,/);
 });
