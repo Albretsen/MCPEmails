@@ -190,7 +190,7 @@ export function Setup({ auth, browser, store, workspaceId, canConnect = true, st
           {live && step !== 'approvals' && <>
             {connected ? <Action label={t('Continue')} testID="setup-next" onPress={step === 'assistant' ? skip : next} /> :
               <>
-                {step === 'mailbox' && status === 'error' && <ErrorText message={t('Couldn’t check your inboxes.')} />}
+                {step === 'mailbox' && status === 'error' && <ErrorText message={t('Couldn’t check your inboxes. Try again.')} />}
                 {step === 'mailbox' && (status === 'error' || status === 'unknown') ?
                   <Action label={t('Try again')} testID="setup-retry" onPress={retry} /> :
                   (canConnect || step === 'assistant') && browser &&

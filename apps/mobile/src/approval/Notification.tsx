@@ -90,7 +90,7 @@ export function Notification({ item, simulation, onDecision, onReview, onDismiss
                 {t('Attachments')} · {draft.attachments.length}
                 {draft.scheduled ? ' · ' + formatSchedule(draft.scheduled) : ''}
               </Text>
-              <Text style={[s.body, { color: air.muted }]}>{t('Sample only. No email will be sent.')}</Text>
+              <Text style={[s.body, { color: air.muted }]}>{t('Preview only · No email will be sent')}</Text>
               <ErrorText message={error} />
             </View>
             {action('notification-approve', approve, air.blue, () => void verify(approve, () => onDecision('approved')))}

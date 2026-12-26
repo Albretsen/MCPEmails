@@ -156,7 +156,7 @@ export function Recent({ recent }: { recent: Activity[] }) {
             </View>
           ))}
         </Group>
-      ) : <Text style={[s.control, { color: air.body }]}>{t('No recent activity')}</Text>}
+      ) : <Text style={[s.control, { color: air.body }]}>{t('No activity yet')}</Text>}
     </Screen>
   );
 }

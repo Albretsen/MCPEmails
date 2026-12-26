@@ -109,7 +109,7 @@ export function ActivityDetail({ entry: opened, back, reconnect, ...manage }: Ma
   const { actions, sheet, error } = useManage(manage);
   const story = opened && storyOf(data.activity ?? [], opened);
   if (!story) return <Page>
-    <Centered alert icon={history} title={t('Activity unavailable')}
+    <Centered alert icon={history} title={t('No longer in Activity')}
       detail={t('This email is no longer in your recent activity.')} action={{ label: t('Go back'), id: 'activity-back', press: back }} />
   </Page>;
   const { entry } = story;

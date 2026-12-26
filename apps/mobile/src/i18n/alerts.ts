@@ -38,7 +38,7 @@ export default {
     'Impossibile disattivare le notifiche. Controlla la connessione e riprova.',
     '알림을 끄지 못했습니다. 연결을 확인하고 다시 시도하세요.',
   ],
-  'You also get a reminder before a request expires, and a notification when an inbox needs to be connected again.': [
+  'You also get a reminder before a request expires, and a notification when an inbox needs to be reconnected.': [
     'Du får også en påminnelse før en forespørsel utløper, og et varsel når en innboks må kobles til på nytt.',
     'También recibes un recordatorio antes de que caduque una solicitud y una notificación cuando hay que volver a conectar un buzón.',
     'Vous recevez aussi un rappel avant l’expiration d’une demande, et une notification quand une boîte mail doit être reconnectée.',
@@ -63,16 +63,6 @@ export default {
     '通知に件名と宛先が表示されます。スマホの画面が見える人なら誰でも読めます。',
     'Le notifiche mostrano l’oggetto e chi riceve l’email. Chiunque veda il tuo telefono può leggerle.',
     '알림에 이메일 제목과 받는 사람이 표시됩니다. 휴대폰 화면을 볼 수 있는 사람은 누구나 읽을 수 있습니다.',
-  ],
-  'Couldn’t turn this on. Try again.': [
-    'Kunne ikke slå på. Prøv igjen.', 'No se pudo activar. Inténtalo de nuevo.', 'Impossible d’activer ce réglage. Réessayez.',
-    '无法开启，请重试。', 'Konnte nicht eingeschaltet werden. Versuche es erneut.', 'Não foi possível ativar. Tente de novo.',
-    'オンにできませんでした。もう一度お試しください。', 'Impossibile attivare. Riprova.', '켜지 못했습니다. 다시 시도하세요.',
-  ],
-  'Couldn’t turn this off. Try again.': [
-    'Kunne ikke slå av. Prøv igjen.', 'No se pudo desactivar. Inténtalo de nuevo.', 'Impossible de désactiver ce réglage. Réessayez.',
-    '无法关闭，请重试。', 'Konnte nicht ausgeschaltet werden. Versuche es erneut.', 'Não foi possível desativar. Tente de novo.',
-    'オフにできませんでした。もう一度お試しください。', 'Impossibile disattivare. Riprova.', '끄지 못했습니다. 다시 시도하세요.',
   ],
   '{name} wants to send an email': [
     '{name} vil sende en e-post', '{name} quiere enviar un correo', '{name} veut envoyer un e-mail', '{name} 想发送一封邮件',

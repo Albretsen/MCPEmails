@@ -108,7 +108,7 @@ export async function readAssistantSnapshot(
   auth: Pick<Access, 'request'> & { userId: string | null },
   signal: AbortSignal,
 ): Promise<AssistantResult> {
-  const failure = () => new Error(t('Couldn’t check assistant status.'));
+  const failure = () => new Error(t('Couldn’t check your assistants. Try again.'));
   if (signal.aborted || !auth.userId) throw failure();
   const result = await auth.request<unknown>('/assistant', { method: 'GET', signal });
   if (signal.aborted || !isRecord(result)) throw failure();

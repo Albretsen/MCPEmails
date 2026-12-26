@@ -152,7 +152,7 @@ export function helpArticles(ios: boolean): ArticleGroup[] {
       {
         id: 'reconnect', topic: 'connect', shortcut: 'Mailboxes',
         icon: { ios: 'link', android: 'link' },
-        title: t('An inbox needs reconnecting'),
+        title: t('An inbox needs to be reconnected'),
         summary: t('The usual cause is a changed password or a removed app password.'),
         steps: [
           t('Open “{settings}”, then “{inboxes}”, and choose the inbox.', { settings, inboxes: t('Inboxes') }),

@@ -70,7 +70,7 @@ export function ResetPassword({ auth, address, onOpen, onDone }: Props) {
     const result = await ask(async () => navigation.isFocused() && openPasswordRecovery(auth, to));
     if (!result || !navigation.isFocused()) return;
     setBusy(false);
-    if (result === 'offline') return fail(t('Couldn’t open the page. Check your connection and try again.'));
+    if (result === 'offline') return fail(t('Couldn’t open this page. Check your connection and try again.'));
     if (result === 'failed') return fail(t('Couldn’t open your browser. Try again.'));
     setOpened(true);
     onOpen(to);

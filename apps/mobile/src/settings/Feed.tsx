@@ -46,7 +46,7 @@ function AssistantSkeleton() {
     const timer = setTimeout(() => show(true), 200);
     return () => clearTimeout(timer);
   }, []);
-  return <View accessible accessibilityRole="progressbar" accessibilityLabel={t('Checking assistant connection')}
+  return <View accessible accessibilityRole="progressbar" accessibilityLabel={t('Checking your assistants…')}
     testID="assistant-loading" style={[StyleSheet.absoluteFill, { borderRadius: 100, backgroundColor: air.line, opacity: visible ? .65 : 0 }]} />;
 }
 

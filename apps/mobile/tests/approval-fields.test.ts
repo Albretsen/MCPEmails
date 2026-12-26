@@ -46,7 +46,7 @@ test('Now is explicit. Malformed, impossible, elapsed and exactly current instan
   assert.ok(scheduleError(future, now + 2));
   // Written like every other time in the app, without a zone or its name.
   assert.equal(formatSchedule(future, new Date(now)), 'Today, ' + clock(future));
-  assert.equal(formatSchedule('someday'), 'Invalid schedule');
+  assert.equal(formatSchedule('someday'), 'Unknown time');
 });
 
 test('fixture is nine local time across month, year and daylight-saving boundaries', () => {

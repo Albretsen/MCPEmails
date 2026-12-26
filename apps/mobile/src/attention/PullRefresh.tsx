@@ -129,7 +129,7 @@ export function usePullToRefresh(refresh: Refresh | undefined, props: Pick<Scrol
     const { seen } = request.current;
     request.current = null;
     if (latest.current.reader && latest.current.focused && seen) {
-      AccessibilityInfo.announceForAccessibility(failed ? t('Updates paused') : t('Done'));
+      AccessibilityInfo.announceForAccessibility(failed ? t('Couldn’t refresh. Try again.') : t('Done'));
     }
     const ok = seen && !failed;
     scheduleOnUI(() => {

@@ -9,7 +9,7 @@ export function PushPreference({ several }: { several?: boolean }) {
   const { on, disabled, detail, error } = pushLook(state, wants);
   const denied = state === 'denied';
   return <Section label={t('Phone notifications')}
-    note={t('You also get a reminder before a request expires, and a notification when an inbox needs to be connected again.')
+    note={t('You also get a reminder before a request expires, and a notification when an inbox needs to be reconnected.')
       + ' ' + t('You’ll still see new requests in the app when phone notifications are off.')
       + (several ? ' ' + t('Each workspace has its own setting. You get notifications from every workspace where it’s on.') : '')}>
     <Row title={t('Notify me on this phone')} detail={denied ? undefined : detail} id="approval-push"
@@ -23,7 +23,7 @@ export function PushPreference({ several }: { several?: boolean }) {
       icon={<Mark name={{ ios: 'eye', android: 'visibility' }} />}
       end={<Switch testID="show-subject-switch" accessibilityLabel={t('Show the subject')} disabled={!on && !elsewhere}
         value={subject === 'on' || subject === 'retryOff'} onValueChange={next => void showSubject(next)} />} />}
-    {subject === 'error' && <RowError message={t('Couldn’t turn this on. Try again.')} />}
-    {subject === 'retryOff' && <RowError message={t('Couldn’t turn this off. Try again.')} />}
+    {subject === 'error' && <RowError message={t('Couldn’t turn it on. Check your connection and try again.')} />}
+    {subject === 'retryOff' && <RowError message={t('Couldn’t turn it off. Check your connection and try again.')} />}
   </Section>;
 }

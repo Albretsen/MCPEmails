@@ -145,7 +145,7 @@ export function ProviderSignIn({
           </View>
         )}
         {focused && !unavailable && !busy && !loading && <ErrorText id="auth-notice"
-          message={failed ? t("Couldn’t open the sign-up page. Try again.") : auth?.error} />}
+          message={failed ? t("Couldn’t open your browser. Try again.") : auth?.error} />}
         {registration ? (
           <>
             {(testLogin || (canRegister && auth?.methods?.email)) && (

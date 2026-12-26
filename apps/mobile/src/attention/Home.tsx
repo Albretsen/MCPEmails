@@ -230,8 +230,8 @@ export function AccountHome({ auth, snapshot, retry, openSettings, openMailbox, 
           </View>
         )}
         {staging && snapshot !== 'loading' && (!summary || counts.some(([count]) => count > 0)) && <>
-          <ErrorText message={openFailed ? t('Couldn’t open your browser.') : null} />
-          <Action testID="account-dashboard" secondary label={t('Review items in browser')} onPress={async () => {
+          <ErrorText message={openFailed ? t('Couldn’t open your browser. Try again.') : null} />
+          <Action testID="account-dashboard" secondary label={t('Open in your browser')} onPress={async () => {
             setOpenFailed(!await openSetupPage(auth, 'attention'));
           }} />
         </>}
