@@ -39,12 +39,32 @@ Deno.test("every draft write that can carry the editor passes keyListedDraftCard
   );
 });
 
-Deno.test("requestMayShowDraftCard reads only this request's own _meta, and a legacy request is a card host", () => {
+Deno.test("requestMayShowDraftCard: a modern request answers from its own _meta, a legacy one from the key's record", () => {
   const start = index.indexOf("async function requestMayShowDraftCard(");
   const body = index.slice(start, index.indexOf("\n}\n", start));
   assert(body.includes("const modern = modernRequestStore.getStore();"));
-  assert(body.includes("if (!modern) return true;"));
   assert(body.includes("draftCardHostDeclaredAbsent(modern.clientCapabilities, await isOpenAiClientKey(apiKey, modern))"));
+  // A key our OAuth issuer named after ChatGPT needs no lookup.
+  const named = body.indexOf("if (isOpenAiOAuthKeyName(apiKey.name)) return true;");
+  const lookup = body.indexOf("draftCardHostNeverDeclared(await recordedClients(apiKey), isOpenAiClientName)");
+  assert(named > 0 && lookup > named);
+});
+
+Deno.test("recordedClients reads every client of the key, UI first, and a failed lookup is undefined", () => {
+  const start = index.indexOf("async function recordedClients(");
+  const body = index.slice(start, index.indexOf("\n}\n", start));
+  assert(body.includes('.select("client_name, supports_ui")'));
+  assert(body.includes('.eq("api_key_id", apiKey.id)'));
+  assert(body.includes('.order("supports_ui", { ascending: false })'));
+  assertEquals(body.split("return undefined;").length - 1, 3, "introspection, an error, a throw");
+});
+
+Deno.test("a chat confirmation points to the card only where this client may show one", () => {
+  assert(
+    index.includes(
+      "!(await readInboxDraftEditorHidden(gated.id)) &&\n      await requestMayShowDraftCard(apiKey);",
+    ),
+  );
 });
 
 Deno.test("unknown counts as listed", () => {

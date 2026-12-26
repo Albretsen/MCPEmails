@@ -368,3 +368,87 @@ test('a CIMD client gets the same scope ceiling as a dynamically-registered one'
     'manage:automations',
   ]);
 });
+
+/* ── the vendors' own callbacks on another origin ────────────────────────── */
+
+const PPLX = 'https://www.perplexity.ai/.well-known/mcp-client.json';
+const GH_DESKTOP = 'https://github.com/copilot/desktop/client-metadata.json';
+const GH = 'https://github.com/copilot/client-metadata.json';
+const PAIRS: Array<[string, string]> = [
+  [PPLX, 'https://enterprise.perplexity.ai/rest/connections/oauth_callback'],
+  [GH_DESKTOP, 'github-app://oauth/callback'],
+  [GH, 'github-app://oauth/callback'],
+  [GH, 'https://vscode.dev/redirect'],
+];
+
+test('each allowed vendor pair passes the document check and the redirect gate', () => {
+  for (const [clientId, callback] of PAIRS) {
+    assert.equal(listedRedirectUriAcceptable(clientId, callback), true, callback);
+    const parsed = parseCimdClientId(clientId);
+    assert.equal(parsed.ok === true && parsed.value.normalized, clientId);
+    const result = validateCimdDocument(doc({ client_id: clientId, redirect_uris: [callback] }), clientId);
+    assert.deepEqual(result.ok === true && result.value.redirect_uris, [callback]);
+    assert.equal(redirectUriAllowed(clientId, [callback], callback), true, callback);
+    // Allowed is not enough: the fetched file has to list it.
+    assert.equal(redirectUriAllowed(clientId, ['http://127.0.0.1/callback'], callback), false, callback);
+    assert.equal(redirectUriAllowed(clientId, [], callback), false, callback);
+  }
+});
+
+test('a pair is only for that exact client file', () => {
+  for (const [, callback] of PAIRS) {
+    for (const clientId of [
+      CLIENT_ID, 'https://evil.example/client.json',
+      'https://github.com/evil/client-metadata.json', 'https://github.com/copilot/client-metadata.json?x=1',
+      'https://github.com/copilot/client-metadata.json/', 'https://github.com/Copilot/client-metadata.json',
+      'https://perplexity.ai/.well-known/mcp-client.json', 'https://www.perplexity.ai/.well-known/other.json',
+      'https://www.perplexity.ai.evil.example/.well-known/mcp-client.json',
+    ]) {
+      assert.equal(listedRedirectUriAcceptable(clientId, callback), false, `${clientId} -> ${callback}`);
+      assert.equal(redirectUriAllowed(clientId, [callback], callback), false, `${clientId} -> ${callback}`);
+    }
+  }
+  // Not swapped between the vendors' files either.
+  assert.equal(listedRedirectUriAcceptable(GH_DESKTOP, 'https://vscode.dev/redirect'), false);
+  assert.equal(listedRedirectUriAcceptable(PPLX, 'github-app://oauth/callback'), false);
+  assert.equal(listedRedirectUriAcceptable(GH, 'https://enterprise.perplexity.ai/rest/connections/oauth_callback'), false);
+});
+
+test('a near miss of an allowed callback is refused, listed or requested', () => {
+  const misses: Array<[string, string, string[]]> = [
+    [PPLX, PAIRS[0][1], [
+      'https://enterprise.perplexity.ai/rest/connections/oauth_callback/', 'https://enterprise.perplexity.ai/',
+      'https://enterprise.perplexity.ai/rest/connections/oauth_callback?x=1',
+      'https://enterprise.perplexity.ai/rest/connections/oauth_callback#x',
+      'https://enterprise.perplexity.ai:443/rest/connections/oauth_callback',
+      'https://enterprise.perplexity.ai:8443/rest/connections/oauth_callback',
+      'https://user@enterprise.perplexity.ai/rest/connections/oauth_callback',
+      'https://ENTERPRISE.perplexity.ai/rest/connections/oauth_callback',
+      'http://enterprise.perplexity.ai/rest/connections/oauth_callback',
+      'https://staging.perplexity.ai/rest/connections/oauth_callback',
+    ]],
+    [GH, 'github-app://oauth/callback', [
+      'github-app://oauth/callback/', 'github-app://oauth/callback?x=1', 'github-app://oauth/callback#x',
+      'github-app://oauth/other', 'github-app://evil/callback', 'github-app:/oauth/callback', 'GitHub-App://oauth/callback',
+      'github-apps://oauth/callback', ' github-app://oauth/callback',
+    ]],
+    [GH, 'https://vscode.dev/redirect', [
+      'https://vscode.dev/redirect/', 'https://vscode.dev/redirect?url=https://evil.example', 'https://vscode.dev/',
+      'https://insiders.vscode.dev/redirect', 'https://vscode.dev.evil.example/redirect', 'http://vscode.dev/redirect',
+    ]],
+  ];
+  for (const [clientId, listed, uris] of misses) {
+    for (const uri of uris) {
+      assert.equal(listedRedirectUriAcceptable(clientId, uri), false, uri);
+      assert.equal(redirectUriAllowed(clientId, [listed], uri), false, uri);
+      assert.equal(redirectUriAllowed(clientId, [uri], uri), false, uri);
+    }
+  }
+});
+
+test('the pairs do not loosen the ordinary rule for the same client files', () => {
+  assert.equal(redirectUriAllowed(PPLX, ['https://www.perplexity.ai/rest/connections/oauth_callback'], 'https://www.perplexity.ai/rest/connections/oauth_callback'), true);
+  assert.equal(redirectUriAllowed(GH, ['http://127.0.0.1/callback'], 'http://127.0.0.1:51234/callback'), true);
+  assert.equal(listedRedirectUriAcceptable(GH, 'cursor://oauth/callback'), false);
+  assert.equal(listedRedirectUriAcceptable(GH, 'https://evil.example/cb'), false);
+});

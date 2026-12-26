@@ -72,14 +72,17 @@ https://mcpemails.com/api/mcp
    请帮我创建插件，需求或来源是：https://mcpemails.com/api/mcp（远程 MCP 服务，Streamable HTTP，OAuth 登录，不需要 API Key）。插件名称用 MCPEmails，并登记到我的个人插件。
    ```
 
-2. 发送提示词。插件创建好之后，打开[“插件”](https://www.kimi.com/plugins)，在“个人”或“自定义”中找到它，点击“安装”，再点击“连接”。
-3. 在弹出的窗口中登录 MCPEmails 并批准。这个窗口 120 秒后会超时，所以请先注册好账户、连接好邮箱。
+2. 在输入框右下角的模型菜单里选 K3.2 Flash（选 Instant 的话，Kimi 能写出插件却发布不了），然后发送提示词。
+3. 点击 Kimi 回复末尾卡片上的“安装”。这个插件也列在[“插件”](https://www.kimi.com/plugins)的最后一个页签里：网页版是“自定义”，Kimi Work 是“个人”。
+4. MCPEmails 的授权页面可能会自己打开，没有打开时点击“连接”。登录 MCPEmails，选好 Kimi 可以使用的邮箱（页面默认选中所有已连接的邮箱），然后批准。这个窗口 120 秒后会超时，所以请先注册好账户、连接好邮箱。
 
 Kimi Code：把下面的配置写入 `~/.kimi-code/mcp.json`，然后运行 `/mcp-config login mcpemails`。
 
 ```json
 {"mcpServers":{"mcpemails":{"url":"https://mcpemails.com/api/mcp"}}}
 ```
+
+详细步骤：[mcpemails.com/zh/docs/kimi](https://mcpemails.com/zh/docs/kimi)
 
 ### WorkBuddy
 
@@ -105,6 +108,8 @@ codebuddy mcp add --scope user --transport http mcpemails https://mcpemails.com/
 
 我们没有在腾讯元宝中找到添加 MCP 服务器或连接邮箱的设置。
 
+详细步骤：[mcpemails.com/zh/docs/workbuddy](https://mcpemails.com/zh/docs/workbuddy)
+
 ### 豆包工作
 
 在豆包工作桌面客户端中：
@@ -115,6 +120,8 @@ codebuddy mcp add --scope user --transport http mcpemails https://mcpemails.com/
 
 自定义连接器只能在本地电脑的运行环境中使用。豆包网页版和手机 App 不能添加自定义连接器。
 
+详细步骤：[mcpemails.com/zh/docs/doubao](https://mcpemails.com/zh/docs/doubao)
+
 ### DeepSeek Harness
 
 1. 打开“插件”，在“实验性插件”下开启“连接器”。
@@ -123,6 +130,8 @@ codebuddy mcp add --scope user --transport http mcpemails https://mcpemails.com/
 4. 点击“保存”，再点击“连接”，在浏览器中登录 MCPEmails 并批准。
 
 DeepSeek 的对话网页和手机 App 没有连接器功能，不能添加 MCP 服务器。
+
+详细步骤：[mcpemails.com/zh/docs/deepseek](https://mcpemails.com/zh/docs/deepseek)
 
 ### 千问办公
 
@@ -133,6 +142,8 @@ DeepSeek 的对话网页和手机 App 没有连接器功能，不能添加 MCP �
 ```
 
 请使用最新版的千问办公。刚开启的连接器在已经打开的对话里不会生效，请新建对话。千问网页版（chat.qwen.ai）和千问手机 App 不能添加自定义 MCP 服务器。
+
+详细步骤：[mcpemails.com/zh/docs/qwenwork](https://mcpemails.com/zh/docs/qwenwork)
 
 ### TRAE
 
@@ -160,6 +171,8 @@ trae://trae.ai-ide/mcp-import?type=http&name=mcpemails&config=eyJ1cmwiOiJodHRwcz
 
 TRAE 对所有 MCP 服务器合计最多加载 40 个工具、8,000 个字符的工具描述，超出的部分不会加载。仅 MCPEmails 自身的工具描述就超过了这个字符数，请在智能体的设置中取消勾选用不到的工具。
 
+详细步骤和安装按钮：[mcpemails.com/zh/docs/trae](https://mcpemails.com/zh/docs/trae)
+
 ### Cherry Studio
 
 打开“设置” → “MCP” → “MCP 服务器” → “添加” → “从 JSON 导入”，粘贴：
@@ -169,6 +182,8 @@ TRAE 对所有 MCP 服务器合计最多加载 40 个工具、8,000 个字符的
 ```
 
 启用这个服务器，在浏览器中登录 MCPEmails 并批准，然后把它绑定到需要用邮件的助手或智能体。Cherry Studio 第一次只请求只读权限，要让助手起草或发信，请在授权页选择“标准”或“完全访问”。如果浏览器没有打开登录页，可以改用 [API 密钥](#其他-mcp-客户端和-api-密钥)。
+
+详细步骤：[mcpemails.com/zh/docs/cherry-studio](https://mcpemails.com/zh/docs/cherry-studio)
 
 ### Claude
 
@@ -180,9 +195,13 @@ Claude Code：
 claude mcp add --transport http mcpemails https://mcpemails.com/api/mcp
 ```
 
+详细步骤：[mcpemails.com/zh/docs/claude](https://mcpemails.com/zh/docs/claude)
+
 ### ChatGPT
 
 在 [ChatGPT 插件目录](https://chatgpt.com/plugins/plugin_asdk_app_6ace084f569081919174189f44ccc61e)中安装 **Any Mailbox**。这是 MCPEmails 在 ChatGPT 中的名称，发布者是 MCPEmails。也可以把 `https://mcpemails.com/api/mcp` 添加为自定义连接器，两种方式连接的是同一个服务器，用其中一种就可以。ChatGPT 目前不在中国大陆和香港提供服务。
+
+详细步骤：[mcpemails.com/zh/docs/chatgpt](https://mcpemails.com/zh/docs/chatgpt)
 
 ### Cursor
 
@@ -198,6 +217,8 @@ claude mcp add --transport http mcpemails https://mcpemails.com/api/mcp
 }
 ```
 
+详细步骤：[mcpemails.com/zh/docs/cursor](https://mcpemails.com/zh/docs/cursor)
+
 ### Codex
 
 ```bash
@@ -205,6 +226,8 @@ codex mcp add mcpemails --url https://mcpemails.com/api/mcp
 ```
 
 Codex 会打开浏览器，请登录 MCPEmails 并批准。如果浏览器没有打开，请运行 `codex mcp login mcpemails`。
+
+详细步骤：[mcpemails.com/zh/docs/codex](https://mcpemails.com/zh/docs/codex)
 
 ### 其他 MCP 客户端和 API 密钥
 
