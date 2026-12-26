@@ -25,7 +25,7 @@ const post = {
   coverAlt: 'ChatGPT connected to a personal Outlook.com or Hotmail inbox through MCPEmails',
   authorId: 'asgeir',
   publishedAt: '2026-10-29T09:00:00.000Z',
-  updatedAt: '2026-12-22T00:00:00.000Z',
+  updatedAt: '2026-12-26T00:00:00.000Z',
   tags: ['ChatGPT', 'Outlook', 'Tutorial', 'MCP'],
   featured: false,
   content: `To connect ChatGPT to a personal Outlook.com, Hotmail, Live or MSN address, add the mailbox to MCPEmails with **Connect with Microsoft**, then install the **Any Mailbox** plugin in ChatGPT. It installs on every ChatGPT plan, including Free, Go and Plus. ChatGPT's own Outlook plugin is built around work and school Microsoft accounts, and people who try it with a personal address report being told that only business or education accounts can connect. Any Mailbox has no such limit.
@@ -112,7 +112,7 @@ If you also have Gmail, iCloud, Yahoo or a work mailbox, connect them to MCPEmai
 - Move messages to Deleted Items or delete them permanently.
 - Add the signature you set for the inbox to every message it sends.
 
-Outlook.com uses folders, not labels, so ChatGPT files mail by moving it. One Microsoft Graph limit is worth knowing: a text search cannot be combined with the unread, attachment, flagged or date filters. When a search includes text, those filters are dropped and the result says which ones. Ask for the text first and let ChatGPT narrow the results.
+Outlook.com uses folders, not labels, so ChatGPT files mail by moving it. One Microsoft Graph limit is worth knowing: a text search cannot be combined with the unread, attachment, flagged or date filters. When a search includes text, those filters are dropped and the result says which ones. Ask for the text first and let ChatGPT narrow the results. Calendar and contacts are a separate connection: connect the same Outlook account on the dashboard's **Calendars** and **Contacts** pages, and ChatGPT can see when you are free or look up a saved address.
 
 MCPEmails does not push new mail to ChatGPT. It checks when you ask.
 

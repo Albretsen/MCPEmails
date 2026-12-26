@@ -6,15 +6,15 @@
       "id": "turn-on-send-review",
       "title": "Review emails before they are sent",
       "summary": "Set Review before sending on an inbox so every prepared send waits for your approval.",
-      "keywords": "send review approval hold approve before sending review card dashboard only send immediately safety",
+      "keywords": "send review approval hold approve before sending review card confirm in chat send automatically sending rule safety",
       "steps": [
         "In Inboxes, click the inbox to open its details.",
-        "Open Signature & sending.",
-        "Choose Approve on mcpemails.com, with a card in the chat, or Approve on mcpemails.com only.",
-        "Choose Save signature. This saves the review setting too."
+        "Open the Sending rule tab.",
+        "Choose Review before sending, Confirm in chat or Send automatically.",
+        "Choose Save review setting. Only owners and admins can change it."
       ],
       "body": [
-        "In both review modes nothing is delivered until it is approved in a signed-in browser: by an owner or admin for a company mailbox, or by you for your own private one. Send immediately turns review off."
+        "With Review before sending, nothing is delivered until a signed-in person approves it: an owner or admin for a company mailbox, or you for your own private one. Show review card in chat also shows the send as a card in supported chats. Confirm in chat makes your assistant ask for a yes in the chat, which is not a signed-in approval. With Send automatically, workspace rules and safety holds still apply."
       ],
       "links": [
         {
@@ -27,20 +27,30 @@
       "id": "approve-held-send",
       "title": "Approve or reject a held send",
       "summary": "Held sends wait under Approvals. An owner or admin decides company mailboxes; you decide your own private ones.",
-      "keywords": "approvals pending send approve reject held email waiting review expired 24 hours owner admin",
+      "keywords": "approvals pending send approve reject held email waiting review expired approve all forward again owner admin",
       "steps": [
         "Go to Approvals.",
         "Select Review & approve, then Approve & send.",
-        "Or select Reject, then Reject request. Nothing is sent."
+        "Or select Reject, then Reject request. Nothing is sent.",
+        "For several forwards from one automation to one address, select Approve all from this rule. Forwards whose sender failed DKIM or DMARC, or could not be verified, are reviewed one by one.",
+        "Under Recently decided, select Forward again on an automation forward that expired or failed."
       ],
       "body": [
-        "A request nobody decides within 24 hours expires and is never sent. Ask your assistant to prepare it again if you still want it.",
-        "A send held on a private mailbox goes only to the person who connected it."
+        "A held send waits 1 day unless an owner or admin has chosen a longer time. After that the request expires and is never sent. Ask your assistant to prepare it again if you still want it.",
+        "A send held on a private mailbox goes only to the person who connected it. You can also decide held sends in the free MCPEmails app for iPhone and Android."
       ],
       "links": [
         {
           "label": "Approvals",
           "href": "/dashboard/approvals"
+        },
+        {
+          "label": "Approve held sends on your phone",
+          "href": "/help#article-approve-on-your-phone"
+        },
+        {
+          "label": "Choose how long held sends wait",
+          "href": "/help#article-held-sends-wait-time"
         }
       ]
     },
@@ -57,12 +67,78 @@
         "How to get a webhook URL, under the field, shows how to make one."
       ],
       "body": [
-        "Each link works once and expires with the send. Only sends from company mailboxes shared with everyone are posted to Slack, never from private ones or ones shared with chosen people."
+        "Each link works once and expires with the send. Forwards held from an automation come in one email per automation, with a link to Approvals where you decide them. It goes to owners and admins, or only to the owner of a private mailbox. Only an owner or admin can connect Slack. Only sends from company mailboxes shared with everyone are posted to Slack, never from private ones or ones shared with chosen people."
       ],
       "links": [
         {
           "label": "Approvals",
           "href": "/dashboard/approvals"
+        }
+      ]
+    },
+    {
+      "id": "approve-on-your-phone",
+      "title": "Approve held sends on your phone",
+      "summary": "The free MCPEmails app for iPhone and Android lets you review, edit, approve or reject held sends.",
+      "keywords": "phone app iphone android mobile ios approve reject edit held send push notification app store google play",
+      "steps": [
+        "Install MCPEmails from the App Store or Google Play. The links are at the foot of every page on mcpemails.com.",
+        "Sign in with your MCPEmails account.",
+        "Open a held send to read it. Edit it if you need to, then approve or reject it.",
+        "Select several held sends to decide them together.",
+        "Turn on notifications if you want to hear about new held sends, and a reminder before one expires."
+      ],
+      "body": [
+        "The app shows the held sends you are allowed to decide. On a forward held from an automation it shows the original sender, the date and the first lines."
+      ],
+      "links": [
+        {
+          "label": "Approvals",
+          "href": "/dashboard/approvals"
+        }
+      ]
+    },
+    {
+      "id": "held-sends-wait-time",
+      "title": "Choose how long held sends wait",
+      "summary": "A held send waits 1 day by default. An owner or admin can change that to 3, 7 or 14 days.",
+      "keywords": "held sends expire after expiry 1 3 7 14 days 24 hours time left approval waiting longer forward again",
+      "steps": [
+        "Open Approvals.",
+        "Under Settings, find Held sends expire after.",
+        "Choose 1, 3, 7 or 14 days. It is saved when you choose."
+      ],
+      "body": [
+        "The new time applies to sends held after the change. When the time runs out the request expires and nothing is sent. Forwards from automations always wait at least 7 days, and an expired one has Forward again under Recently decided."
+      ],
+      "links": [
+        {
+          "label": "Approvals",
+          "href": "/dashboard/approvals"
+        }
+      ]
+    },
+    {
+      "id": "outside-recipients-rule",
+      "title": "Hold email to outside recipients",
+      "summary": "On Business, email to anyone outside the domains you list waits for approval.",
+      "keywords": "allowed recipient domains outside external recipients domain rule business hold approval company only",
+      "steps": [
+        "In Settings, under Workspace, open Advanced.",
+        "Under Allowed recipient domains, enter your domains, separated by commas. Subdomains need their own entry.",
+        "Choose Save. Leave the field empty to allow any recipient."
+      ],
+      "body": [
+        "Only an owner or admin on the Business plan can set this. It applies even when an inbox is set to Send automatically. On a company mailbox a workspace owner or admin approves the held email, on a private mailbox its owner."
+      ],
+      "links": [
+        {
+          "label": "Settings",
+          "href": "/dashboard/settings"
+        },
+        {
+          "label": "Approve or reject a held send",
+          "href": "/help#article-approve-held-send"
         }
       ]
     },
@@ -77,7 +153,7 @@
         "Enter a new number and choose Save. Only an owner or admin can change it."
       ],
       "body": [
-        "Copies past that number that an assistant sends now wait under Approvals. Scheduled copies are not added there: they stay scheduled and go out by themselves after an hour. A new number applies once a running hold ends. Other email sends normally."
+        "Copies past that number that an assistant sends now wait under Approvals. Scheduled copies caught by the limit, and any scheduled email a day or more overdue, wait there too. A new number applies once a running hold ends. Other email sends normally."
       ],
       "links": [
         {
@@ -116,7 +192,7 @@
         "Select Stop on the running row."
       ],
       "body": [
-        "Stop does not undo messages that were already changed."
+        "Stop does not undo messages that were already changed. In Claude, the result card of a bulk move or delete has Undo for 24 hours on IMAP mailboxes."
       ],
       "links": [
         {
@@ -135,7 +211,7 @@
         "Choose the inbox, API key, how often it runs and messages per run.",
         "Set the filter under Which messages, then select Preview matches.",
         "Pick the action under What to do and select Create automation.",
-        "Switch it On in the Status column. New automations start off."
+        "Press Paused in the Status column so it reads Active. New automations start paused."
       ],
       "body": [
         "Only workspace owners and admins can create or change automations. Your assistant can also create one if its key has the manage:automations scope."
@@ -151,9 +227,9 @@
       "id": "automation-safety",
       "title": "What an automation can and cannot do",
       "summary": "Automations move, label, mark read, forward or draft a reply. They never delete email.",
-      "keywords": "automation safety delete forward approval draft reply template blast radius limits runs as api key",
+      "keywords": "automation safety delete forward approval no-approval rule draft reply template limits runs as api key",
       "steps": [
-        "Forwards always wait under Approvals until a person approves them.",
+        "A forward waits under Approvals until a person approves it, unless a no-approval rule covers every address it goes to.",
         "Draft a reply only saves a draft. Nothing is sent.",
         "Each run touches at most the messages per run you set (1 to 200).",
         "It acts as its API key. Revoking the key stops it."
@@ -162,6 +238,33 @@
         {
           "label": "Automation safety model",
           "href": "/docs#automation-safety"
+        },
+        {
+          "label": "Let trusted forwards skip approval",
+          "href": "/help#article-no-approval-rules"
+        }
+      ]
+    },
+    {
+      "id": "no-approval-rules",
+      "title": "Let trusted forwards skip approval",
+      "summary": "A no-approval rule lets automations forward to addresses you trust without waiting for approval.",
+      "keywords": "no-approval rule forward without approval trusted address automation verified senders dkim dmarc daily limit pause all",
+      "steps": [
+        "On Automations, under No-approval rules, select Add rule.",
+        "Enter a Name and 1 to 20 exact Addresses, separated by commas. Wildcards and whole domains are not accepted.",
+        "Under Applies to, choose All automations or Chosen automations.",
+        "Set Most per day. Verified senders only is on by default.",
+        "Leave Turn this rule on ticked, select Save, then confirm with Yes, send without approval."
+      ],
+      "body": [
+        "Only a workspace owner or admin can add a rule. No AI assistant or API key can. On a private mailbox, only a rule its owner made counts. With Chosen automations, an automation whose filter, addresses, inbox or key changes waits for approval until you select Confirm again. Pause all makes every forward wait until you select Resume all.",
+        "A forward still waits for approval when a rule does not cover every address it goes to, the mail failed DKIM or DMARC, the mail arrived before the rule was on, the daily limit is reached, or the rule was paused after repeated send failures. Forwards sent this way go out without the inbox signature. Owners and admins, or the owner of a private mailbox, get an email receipt for each run."
+      ],
+      "links": [
+        {
+          "label": "Automations",
+          "href": "/dashboard/automations"
         }
       ]
     },
@@ -187,12 +290,15 @@
     {
       "id": "automation-switched-off",
       "title": "An automation switched itself off",
-      "summary": "After 5 failed runs in a row an automation turns off. Fix the cause, then switch it on.",
+      "summary": "After 5 failed runs in a row an automation turns off. Fix the cause, then set it back to Active.",
       "keywords": "automation failing failed disabled switched off repeated failures error reconnect key revoked",
       "steps": [
         "Go to Automations and read the reason shown on the row.",
-        "Fix it, for example reconnect the inbox or point it at a live API key.",
-        "Switch it back On in the Status column."
+        "Fix it, for example reconnect the inbox, point it at a live API key, or reconnect MCPEmails in your AI app.",
+        "Set it back to Active in the Status column."
+      ],
+      "body": [
+        "The workspace owner also gets an email with the reason, at most one a day. Temporary refusals from the mail provider do not count towards the 5."
       ],
       "links": [
         {

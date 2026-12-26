@@ -155,6 +155,9 @@ test('shipped: article links point at paths that exist', () => {
   const providers = new Set(releasedProviders().map((p) => p.slug));
   const docs = new Set([...CLIENTS.map((c) => c.slug), 'providers', 'clients']);
   const ids = new Set(flattenArticles(realEn.categories).map((a) => a.id));
+  // Contacts and Calendars join DASHBOARD_SECTIONS only when their release
+  // variable is set, as it is in production and not here.
+  const sections = new Set([...DASHBOARD_SECTIONS, 'contacts', 'calendars']);
   const hasPage = (path) => {
     const dir = new URL(`../../../app/[locale]${path}/`, import.meta.url);
     return ['page.js', 'page.tsx', 'page.jsx', 'page.ts'].some((f) => existsSync(new URL(f, dir)));
@@ -164,7 +167,7 @@ test('shipped: article links point at paths that exist', () => {
     let m;
     if ((m = /^\/connect\/([a-z0-9-]+)$/.exec(path))) return providers.has(m[1]);
     if ((m = /^\/docs(?:\/([a-z0-9-]+))?$/.exec(path))) return !m[1] || docs.has(m[1]) || hasPage(path);
-    if ((m = /^\/dashboard(?:\/([a-z-]+))?$/.exec(path))) return !m[1] || DASHBOARD_SECTIONS.includes(m[1]);
+    if ((m = /^\/dashboard(?:\/([a-z-]+))?$/.exec(path))) return !m[1] || sections.has(m[1]);
     if (path === '/help') return anchor === 'contact' || (anchor.startsWith('article-') && ids.has(anchor.slice(8)));
     // Any other marketing page: a page file under app/[locale].
     if (!/^\/[a-z0-9-]+$/.test(path)) return false;

@@ -7,7 +7,7 @@ const post = {
   coverAlt: 'Connect iCloud, Fastmail, and any IMAP inbox to Claude over MCP',
   authorId: 'asgeir',
   publishedAt: "2026-05-13T09:00:00.000Z",
-  updatedAt: "2026-09-26T09:00:00.000Z",
+  updatedAt: "2026-12-26T09:00:00.000Z",
   tags: ['iCloud', 'Fastmail', 'IMAP', 'Tutorial'],
   featured: false,
   content: `Connecting iCloud, Fastmail, or any IMAP mailbox to Claude takes one thing Outlook doesn't need: an **app-specific password**. You generate it inside your email provider, paste it into MCPEmails once, and Claude can read, search, and send through that inbox. No OAuth dance, no SMTP server settings to memorize.
@@ -20,11 +20,11 @@ Outlook exposes a modern OAuth API, so MCPEmails connects it with Sign in with M
 
 Fastmail gives you a choice: **Sign in with Fastmail**, where you approve access on Fastmail's own page and there is no password to copy, or an app password generated in Fastmail's settings, same as iCloud. Both run over the same IMAP/SMTP transport.
 
-The app password becomes the one credential MCPEmails stores for that inbox, [encrypted with AES-256-GCM at rest](/blog/why-email-never-stored-matters) and decrypted on our servers only when a request needs it. It's never sent to Claude. Your actual email is never stored: every tool call fetches it live from the provider and discards it.
+The app password becomes the one credential MCPEmails stores for that inbox, [encrypted with AES-256-GCM at rest](/blog/why-email-never-stored-matters) and decrypted on our servers only when a request needs it. It's never sent to Claude. The mail Claude reads is not stored: every tool call fetches it live from the provider and discards it.
 
 ## Generate an app-specific password for iCloud
 
-1. Go to [appleid.apple.com](https://appleid.apple.com) and sign in with your Apple Account.
+1. Go to [account.apple.com](https://account.apple.com) and sign in with your Apple Account.
 2. In the **Sign-In and Security** section, open **App-Specific Passwords**.
 3. Click the **+** (Generate an app-specific password), give it a label like \`MCPEmails\`, and confirm with your Apple Account password.
 4. Apple shows you a password in the format \`abcd-efgh-ijkl-mnop\`. Copy it now. You can't view it again later.
@@ -46,7 +46,7 @@ Fastmail's IMAP host is \`imap.fastmail.com\` and SMTP is \`smtp.fastmail.com\`.
 
 ## Connect a generic IMAP inbox (everything else)
 
-For Yahoo, Zoho, Yandex, a self-hosted mail server, or anything else with an IMAP endpoint, the steps are the same shape: get an app password from the provider (most that support 2FA require one), then hand MCPEmails four things:
+For Yahoo, Zoho, Yandex, a self-hosted mail server, or anything else with an IMAP endpoint, the steps are the same shape: get an app password from the provider (most that support 2FA require one; Zoho also has **Sign in with Zoho**, with no password to copy), then hand MCPEmails four things:
 
 - **IMAP host and port** (commonly \`993\` for TLS)
 - **SMTP host and port** (commonly \`465\` or \`587\`)
@@ -73,10 +73,10 @@ Connecting the inbox and connecting Claude are two separate steps. The inbox liv
 In claude.ai:
 
 1. Go to **Customize → Connectors**.
-2. Click **Add connector** and paste the endpoint: \`https://www.mcpemails.com/api/mcp\`
-3. Click **Connect**, sign in with your MCPEmails account, and choose how much access Claude gets: **Read-only**, **Standard** (adds sending and drafts) or **Full access** (adds scheduling, folders and deleting).
+2. Click **+ Add**, then **Add custom connector**, and paste the endpoint: \`https://mcpemails.com/api/mcp\`
+3. Click **Continue**, then **Add**, sign in with your MCPEmails account, and choose how much access Claude gets: **Read-only**, **Standard** (adds sending and drafts) or **Full access** (adds scheduling, folders and deleting).
 
-No API key, no config file. claude.ai uses OAuth with PKCE under the hood, and the token Claude gets is scoped to exactly what you approved. If you're on a client that can't do OAuth (Cursor, Cline, a cURL script), you mint a scoped key instead, which I cover in [email access for Cursor, Cline, and VS Code](/blog/email-for-ai-agents-cursor-cline-vscode).
+No API key, no config file. claude.ai uses OAuth with PKCE under the hood, and the token Claude gets is scoped to exactly what you approved. If you're on a client that can't do OAuth (Cline, JetBrains, a cURL script), you mint a scoped key instead, which I cover in [email access for Cursor, Cline, and VS Code](/blog/email-for-ai-agents-cursor-cline-vscode).
 
 Once it's connected, have Claude run \`inbox_list\` first. It returns your inbox and its \`inbox_id\`, so you never copy-paste a UUID. From there it's the [core tools](/docs): \`email_read\` (list, read, and search messages), \`email_compose\` (send, reply, forward), and \`email_organize\`, plus a few more for folders, drafts, scheduling, and contacts. Each runs through an \`action\` parameter.
 
@@ -92,7 +92,7 @@ Here's the part people miss. A normal delete moves the message to Trash on every
 
 On the other IMAP hosts it is simpler. Fastmail, iCloud, Yahoo, Zoho, Yandex, and generic IMAP all support **hard expunge**: Claude can permanently remove a message, not just trash it. If you want an agent that actually cleans up after itself, IMAP (or Outlook) lets it. Useful, and also a reason to be deliberate about which scopes you grant. Expunge is irreversible.
 
-Search behaves a little differently too. Gmail gets its full operator syntax, Outlook uses KQL, and IMAP providers use IMAP text search: capable, but not as expressive as Gmail's operators. Worth knowing if you're writing search-heavy prompts.
+Search behaves a little differently too. Claude searches with structured fields (sender, subject, dates, unread), and MCPEmails translates them for each provider. On IMAP, including Gmail connected with an app password, that is IMAP search, so Gmail's own operators do not apply. Worth knowing if you're writing search-heavy prompts.
 
 ## What you can build once it's connected
 

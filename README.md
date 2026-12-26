@@ -13,7 +13,7 @@
 [![Add to Cursor](https://cursor.com/deeplink/mcp-install-dark.svg)](https://cursor.com/install-mcp?name=mcpemails&config=eyJ1cmwiOiJodHRwczovL21jcGVtYWlscy5jb20vYXBpL21jcCJ9)
 [![Install in VS Code](https://img.shields.io/badge/Install%20in-VS%20Code-0098FF?logo=visualstudiocode&logoColor=white)](https://insiders.vscode.dev/redirect/mcp/install?name=mcpemails&config=%7B%22type%22%3A%22http%22%2C%22url%22%3A%22https%3A%2F%2Fmcpemails.com%2Fapi%2Fmcp%22%7D)
 
-> Connect a mailbox once, paste one URL into your agent, and it can work your inbox live. Email is fetched on demand and never retained; credentials are encrypted at rest and decrypted on our servers only for the request that needs them.
+> Connect a mailbox once, paste one URL into your agent, and it can work your inbox live. The mail it reads is fetched on demand and not kept; credentials are encrypted at rest and decrypted on our servers only for the request that needs them.
 
 🔗 **[mcpemails.com](https://mcpemails.com)** · 📚 **[Docs](https://mcpemails.com/docs)** · 💳 **[Pricing](https://mcpemails.com/pricing)**
 
@@ -42,13 +42,14 @@
 
 ## How it works
 
-1. **Connect a mailbox.** Sign in at [mcpemails.com](https://mcpemails.com) and connect Outlook / Microsoft 365 (Sign in with Microsoft, over Microsoft Graph), Gmail (a Google app password over IMAP), or any IMAP/SMTP account (app password). Credentials are encrypted with AES‑256‑GCM before they touch the database.
+1. **Connect a mailbox.** Sign in at [mcpemails.com](https://mcpemails.com) and connect Outlook / Microsoft 365 (Sign in with Microsoft, over Microsoft Graph), Gmail (a Google app password over IMAP), Fastmail or Zoho (their own sign‑in, or an app password), or any other IMAP/SMTP account (app password or mailbox password). Credentials are encrypted with AES‑256‑GCM before they touch the database.
 2. **Get access.** OAuth‑capable clients (claude.ai, Claude Desktop, Cursor) connect in one click via OAuth 2.0 + PKCE. Everything else uses a scoped API key (`mcpe_…`).
 3. **Point your client at the server.** The MCP endpoint is a single URL:
    ```
    https://mcpemails.com/api/mcp
    ```
-4. **Your agent works the inbox.** It calls tools like `inbox_list`, `email_read` (`action: "search"`), `email_compose` (`action: "send"`), and `schedule` (`action: "create"`). Each request fetches live from your provider — nothing is mirrored or cached server‑side.
+4. **Your agent works the inbox.** It calls tools like `inbox_list`, `email_read` (`action: "search"`), `email_compose` (`action: "send"`), and `schedule` (`action: "create"`). Each request fetches live from your provider; there is no copy of your mailbox on our side.
+5. **You decide how mail goes out.** Each inbox has a sending rule: review every send before it goes out, have the assistant ask in the chat first, or send automatically.
 
 Permissions are scoped per key, so you can hand an agent `read:email` only, or grant it send and folder management without ever exposing delete.
 
@@ -78,23 +79,24 @@ Permissions are scoped per key, so you can hand an agent `read:email` only, or g
 }
 ```
 
-The protocol is JSON‑RPC 2.0 over HTTP (MCP `2025-06-18`, Streamable transport). Start every session with `inbox_list` — it returns the inboxes the key can reach, their per‑provider capabilities, and a versioned compatibility profile. The profile marks normalized operations as `exact`, `different`, or `unavailable`, so agents can preserve provider differences rather than silently weakening a request.
+The protocol is JSON‑RPC 2.0 over Streamable HTTP (MCP `2025-06-18`, and `2026-07-28` for clients that ask for it). Start every session with `inbox_list`: it returns the inboxes the key can reach, their per‑provider capabilities, and a versioned compatibility profile. The profile marks normalized operations as `exact`, `different`, or `unavailable`, so agents can preserve provider differences rather than silently weakening a request.
 
 ### Setup guides
 
 Copy‑paste instructions per client, including where each one keeps its config file: **[mcpemails.com/docs/clients](https://mcpemails.com/docs/clients)**.
 
-[Claude](https://mcpemails.com/docs/claude) · [Claude Code](https://mcpemails.com/docs/claude-code) · [ChatGPT](https://mcpemails.com/docs/chatgpt) · [Meta Muse](https://mcpemails.com/docs/muse) · [Cursor](https://mcpemails.com/docs/cursor) · [VS Code](https://mcpemails.com/docs/vscode) · [Cline](https://mcpemails.com/docs/cline) · [Windsurf](https://mcpemails.com/docs/windsurf) · [Gemini CLI](https://mcpemails.com/docs/gemini-cli) · [Zed](https://mcpemails.com/docs/zed) · [JetBrains](https://mcpemails.com/docs/jetbrains) · [Raycast](https://mcpemails.com/docs/raycast) · [Warp](https://mcpemails.com/docs/warp) · [curl](https://mcpemails.com/docs/curl)
+[Claude](https://mcpemails.com/docs/claude) · [Claude Code](https://mcpemails.com/docs/claude-code) · [Claude Cowork](https://mcpemails.com/docs/cowork) · [ChatGPT](https://mcpemails.com/docs/chatgpt) · [OpenAI Codex](https://mcpemails.com/docs/codex) · [Gemini](https://mcpemails.com/docs/gemini) · [Gemini CLI](https://mcpemails.com/docs/gemini-cli) · [Grok](https://mcpemails.com/docs/grok) · [Mistral Vibe (Le Chat)](https://mcpemails.com/docs/le-chat) · [Meta Muse](https://mcpemails.com/docs/muse) · [Perplexity](https://mcpemails.com/docs/perplexity) · [Microsoft Copilot Studio](https://mcpemails.com/docs/copilot-studio) · [Cursor](https://mcpemails.com/docs/cursor) · [VS Code](https://mcpemails.com/docs/vscode) · [Cline](https://mcpemails.com/docs/cline) · [Windsurf](https://mcpemails.com/docs/windsurf) · [Zed](https://mcpemails.com/docs/zed) · [JetBrains](https://mcpemails.com/docs/jetbrains) · [Raycast](https://mcpemails.com/docs/raycast) · [Warp](https://mcpemails.com/docs/warp) · [n8n](https://mcpemails.com/docs/n8n) · [curl](https://mcpemails.com/docs/curl) · [all clients](https://mcpemails.com/docs/clients)
 
 ## Capabilities
 
-- **Live, never stored** — email is read straight from your provider on each call; no message bodies are persisted.
-- **Multi‑provider** — Outlook / Microsoft 365 via Microsoft Graph (Sign in with Microsoft), Gmail via a Google app password over IMAP, plus any IMAP/SMTP mailbox (Fastmail, iCloud, Yahoo, Zoho, Yandex, self‑hosted…) via app password.
-- **Your provider sends** — outbound mail is sent through *your* provider's SMTP/API, from your real address. When a provider refuses connections from cloud addresses, the IMAP/SMTP connection goes through our own tunnel (an HTTP CONNECT relay); TLS still runs end to end to the provider, so the relay never sees mail or credentials.
-- **Granular scopes** — eight permission scopes, grantable independently per API key and per inbox.
-- **Batch & search‑and‑act** — read, move, delete, or flag up to hundreds of messages in one call, including "search then move/delete" combinators.
-- **Drafts & scheduling** — compose drafts and queue messages for future send (server‑side dispatch).
-- **Provider‑agnostic search** — Gmail syntax, Microsoft Graph KQL and IMAP `SEARCH` are normalized behind one `email_read` (`action: "search"`) interface.
+- **Live, never stored**: the mail your agent reads comes straight from your provider on each call and is not written to our database. A few features keep part of a message while you use them, such as scheduled sends, sends waiting for approval, follow‑ups and the automation run log. [mcpemails.com/security](https://mcpemails.com/security) lists each one and how long it is kept.
+- **Multi‑provider**: Outlook / Microsoft 365 via Microsoft Graph (Sign in with Microsoft, shared and delegated mailboxes included), Gmail via a Google app password over IMAP, Fastmail and Zoho via their own sign‑in or an app password, plus any IMAP/SMTP mailbox (iCloud, Yahoo, Yandex, mail at your own domain, self‑hosted…).
+- **Approvals**: with **Review before sending**, a send waits until a person approves it, signed in on mcpemails.com or in the phone app; the request also arrives by email, and in Slack if you connect it. With **Confirm in chat**, the assistant shows the message and asks for a yes first. **Send automatically** skips the routine check. An agent or API key can never approve a held send.
+- **Your provider sends**: outbound mail is sent through *your* provider's SMTP/API, from your real address. When a provider refuses connections from cloud addresses, the IMAP/SMTP connection goes through our own tunnel (an HTTP CONNECT relay); TLS still runs end to end to the provider, so the relay never sees mail or credentials. For a few hosts that only offer older TLS ciphers, our own web app makes the TLS connection to the provider instead.
+- **Granular scopes**: nine permission scopes, grantable independently per API key and per inbox.
+- **Batch & search‑and‑act**: read, move, delete, or flag up to hundreds of messages in one call, including "search then move/delete" combinators.
+- **Drafts & scheduling**: compose drafts and queue messages for future send (server‑side dispatch).
+- **Provider‑agnostic search**: Gmail syntax, Microsoft Graph KQL and IMAP `SEARCH` are normalized behind one `email_read` (`action: "search"`) interface.
 - **Business‑ready**: on the Business plan each person connects their own mailboxes privately and shared addresses are company‑wide, with roles, admin approval of held sends, recipient rules, a per‑person audit log with CSV export, and several workspaces.
 
 ## Tools
@@ -102,7 +104,7 @@ Copy‑paste instructions per client, including where each one keeps its config 
 29 tools you call directly. Most are resource-oriented and take an `action` argument that selects the specific operation (and, for actions that need different privileges, the required scope):
 
 - `inbox_list` - Lists the inboxes the key can reach, with each one's provider capabilities.
-- `email_read` - Lists, reads and searches messages, in batches, plus attachments, extracted attachment text and the original `.eml`.
+- `email_read` - Lists, reads and searches messages, in batches or by conversation, plus attachments, extracted attachment text and the original `.eml`. Also says whether an earlier send went out.
 - `email_save_to_cloud` - Saves one attachment, or the whole message as a `.eml`, into your own Google Drive or OneDrive, server side, and returns the file's link. Connect the drive once in the dashboard.
 - `email_organize` - Moves, copies, flags and archives messages you name by id, singly or in batches.
 - `email_search_and_move` - Moves every message matching a search into a folder. Its own tool, and the destructive one, because a wrong filter relocates a whole inbox.
@@ -111,7 +113,7 @@ Copy‑paste instructions per client, including where each one keeps its config 
 - `folder_list` - Lists folders (labels on Gmail) with their provider-native IDs and message counts. Read-only.
 - `folder` - Creates, renames and deletes folders (labels on Gmail).
 - `draft_list` - Lists the drafts saved in the inbox, with their draft ids. Read-only.
-- `draft` - Creates, updates, sends and deletes drafts, including provider-native replies.
+- `draft` - Creates, updates, sends and deletes drafts, including provider-native replies, and makes an upload link for a file you want attached.
 - `schedule_list` - Lists what is queued for future delivery. Read-only.
 - `schedule` - Queues a message for future delivery, and cancels one that is queued.
 - `inbox_memory` - Read your last review, open window and saved shortcuts.
@@ -127,23 +129,23 @@ Copy‑paste instructions per client, including where each one keeps its config 
 - `signature_set` - Sets the signature appended to outbound mail, and the sender name.
 - `automation_read` - Lists triage rules, reads one, shows run history, and dry-runs a filter. Read-only.
 - `automation` - Creates, updates, enables, disables and deletes unattended triage rules, with no model in the loop.
-- `contact_search` - Looks up contacts by scanning recent mail live, with no stored address book.
+- `contact_search` - Looks up people by name or address, in recent mail scanned live and in any address book you have connected.
 - `draft_read` - Reads one unsent draft in full, for example after the user edited it in the draft editor card. Read-only.
 - `draft_editor_hide` - Hides or shows the in-chat draft editor card for one inbox or the whole workspace. A display preference only.
 
 | Tool | Actions | Scope(s) |
 | --- | --- | --- |
 | `inbox_list` | *(single action)* | `read:email` |
-| `email_read` | `list`, `read`, `read_batch`, `thread`, `search`, `attachment`, `extract`, `original`, `invoice_status` | `read:email` (`search` also accepts `search:email`) |
+| `email_read` | `list`, `read`, `read_batch`, `thread`, `search`, `attachment`, `extract`, `original`, `invoice_status`, `send_status` | `read:email` (`search` also accepts `search:email`, `send_status` also accepts `send:email`) |
 | `email_save_to_cloud` | *(single action)* | `manage:folders` |
-| `email_organize` | `move`, `move_batch`, `copy`, `copy_batch`, `flag`, `archive` | `manage:folders` |
-| `email_search_and_move` | *(single action)* | `manage:folders` |
+| `email_organize` | `move`, `move_batch`, `copy`, `copy_batch`, `flag`, `archive` | `manage:folders` (moving to Trash also needs `delete:email`) |
+| `email_search_and_move` | *(single action)* | `manage:folders` (moving to Trash also needs `delete:email`) |
 | `email_delete` | `delete`, `delete_batch`, `search_and_delete` | `delete:email` |
 | `email_compose` | `send`, `reply`, `forward` | `send:email` |
 | `folder_list` | *(single action)* | `read:email` |
-| `folder` | `create`, `rename`, `delete` | `manage:folders` |
+| `folder` | `create`, `rename`, `delete` | `manage:folders` (deleting a folder that still holds mail also needs `delete:email`) |
 | `draft_list` | *(single action)* | `manage:drafts` |
-| `draft` | `create`, `reply`, `update`, `send`, `delete` | `manage:drafts` (create/reply/update/delete), `read:email` (reply also), `send:email` (send) |
+| `draft` | `create`, `reply`, `update`, `send`, `delete`, `upload_link` | `manage:drafts` (create/reply/update/delete/upload_link), `read:email` (reply also), `send:email` (send) |
 | `schedule_list` | *(single action)* | `schedule:email` |
 | `schedule` | `create`, `cancel` | `schedule:email` |
 | `inbox_memory` | *(single action)* | `read:email` |
@@ -158,7 +160,9 @@ Copy‑paste instructions per client, including where each one keeps its config 
 | `draft_read` | *(single action)* | `manage:drafts` and `read:email` |
 | `draft_editor_hide` | *(single action)* | `manage:drafts` |
 
-A full-scope key sees **29** tools in `tools/list`: the 21 above plus eight app-only tools that drive the in-chat cards rather than being composed by hand: `approval_review`, `approval_decide`, `approval_update`, `approval_schedule` (a held send), `bulk_execute`, `bulk_cancel` (a previewed bulk operation), `draft_editor_save` (the draft editor's Save button) and `card_automation` (the automation card's On/Off switch). The six `approval_*` and `bulk_*` tools always carry `_meta.ui.visibility: ["app"]`; `draft_editor_save` carries it where the draft editor is on and refuses every call where it is off; `card_automation` is listed only where the card is on.
+A full-scope key sees **37** tools in `tools/list`: the 29 above plus eight app-only tools that drive the in-chat cards rather than being composed by hand: `approval_review`, `approval_decide`, `approval_update`, `approval_schedule` (a held send), `bulk_execute`, `bulk_cancel` (a previewed bulk operation), `draft_editor_save` (the draft editor's Save button) and `card_automation` (the automation card's On/Off switch). The six `approval_*` and `bulk_*` tools always carry `_meta.ui.visibility: ["app"]`; `draft_editor_save` carries it where the draft editor is on and refuses every call where it is off; `card_automation` is listed only where the card is on.
+
+A key you give access to a calendar or an address book, on the dashboard's Calendars and Contacts pages, is also listed `calendar_list`, `calendar_events`, `calendar_availability`, `calendar_find_times`, `calendar_from_email`, `calendar_prepare` and `address_book_list`. Other keys never see them.
 
 `prompts/list` holds 7 user-invoked workflow prompts (`morning_inbox_triage`, `find_and_brief`, `follow_up_radar`, `decision_tracker`, `prepare_reply_drafts`, `clean_up_safely`, `review_scheduled_sends`), each listed only to a key holding its scopes.
 
@@ -166,14 +170,16 @@ Notes:
 - Tools accept either an explicit `inbox_id` (UUID) or an `inbox` email address; single‑inbox keys auto‑resolve the target.
 - To read a conversation, call `email_read` with `action: "thread"`, the same `inbox_id` and any `message_id` from a list or search. It returns the newest 20 messages in chronological order (set `limit` from 1 to 50). Set `body_max_chars` to 0 for headers only. Check `partial`, `partial_reason` and per-message errors before drawing conclusions. On standard IMAP, a changed subject or a message outside the searched folders can leave gaps even when the search finishes.
 - Batch actions cap at 50 (`email_read`'s `read_batch`) to 500 (move/delete/flag) messages per call.
+- A send can come back held instead of sent. `pending_approval` means a person must approve it on mcpemails.com; no tool call can. `chat_confirmation_required` means the inbox is set to **Confirm in chat**: show the user the message, ask, then repeat the identical call with the `confirmation` code you were given. Workspace rules and safety limits can hold a send from any inbox.
+- If a send times out or its result is lost, call `email_read` with `action: "send_status"` and the `idempotency_key` or `send_id` before sending again.
 - For a targeted mutation, first use `email_read` with `action: "search"`, then pass the returned `message_id` or `message_ids` to `email_organize` or `email_delete`. Search fields are accepted only by `email_search_and_move` and `email_delete`'s `search_and_delete` action.
-- `contact_search` scans recent mail live, so there is no stored address book.
+- `contact_search` scans recent mail live. An address book is searched only when you have connected one and given the key access to it.
 - In hosted workspaces, `email_read` with `action: "invoice_status"` (`invoice_status` on per-operation clients) lets owners and admins check document counts by status for one authorized inbox. It returns a dashboard review link and no vendor names, payment details, or destination addresses. It cannot trigger collection or send files. Sent means submitted to the destination and does not confirm bookkeeping.
-- `email_read`'s `original` action returns one complete provider-stored MIME message as a portable `.eml` file (up to 25 MB). It is read-only and never marks the message as read.
+- `email_read`'s `original` action returns one complete provider-stored MIME message as a portable `.eml` file (up to 30 MB). It is read-only and never marks the message as read.
 - `draft`'s `send` action requires `send:email`, not `manage:drafts`, so a key that can only manage drafts can't use them to bypass the send‑mail consent.
 - `draft`'s `reply` action creates an unsent, provider-native reply in the source conversation. It needs both `manage:drafts` and `read:email`, and defaults to replying only to the sender.
 - The read-only halves (`folder_list`, `draft_list`, `schedule_list`, `signature_get`, `automation_read`) were split out of their write tools on 2026-09-09, so a read-only key is never shown a write tool. The old combined shapes (`folder` `action: "list"`, `draft` `action: "list"`, `schedule` `action: "list"`, `signature` `action: "get"`/`"set"`, `automation` `action: "list"`/`"get"`/`"runs"`/`"preview"`) are still accepted on the wire for already-connected clients, but are no longer advertised.
-- `automation` manages unattended scheduled triage rules: a stored search plus one fixed action, evaluated on a cadence with no model in the loop. There is no delete-mail action, a `forward` always waits for human approval, and `draft_reply` only ever writes a draft. See `docs/automations-trust-boundary.md`.
+- `automation` manages unattended scheduled triage rules: a stored search plus one fixed action, evaluated on a cadence with no model in the loop. There is no delete-mail action, and `draft_reply` only ever writes a draft. A `forward` waits for a person to approve it, unless a no-approval rule that a workspace owner or admin made in the dashboard covers every address it goes to. See `docs/automations-trust-boundary.md`.
 - For an API key, `tools/list` returns only the tools its scopes allow. An OAuth connection is listed every tool, and a call that needs a scope it was not granted gets the MCP step-up challenge (`insufficient_scope`).
 
 ## OAuth scopes
@@ -183,40 +189,41 @@ Notes:
 | `read:email` | List inboxes & folders; list, read, and search messages; read an inbox's signature; look up contacts |
 | `search:email` | Narrower alternative that grants only `email_read`'s `search` action |
 | `send:email` | Send, reply and forward; set the signature and sender name; also required to send a draft |
-| `manage:folders` | Create/rename/delete folders; move, copy, flag and archive messages |
+| `manage:folders` | Create/rename/delete folders; move, copy, flag and archive messages (Trash also needs `delete:email`) |
 | `delete:email` | Trash or permanently expunge messages |
 | `manage:drafts` | Create, edit, and delete drafts (sending one also requires `send:email`) |
-| `manage:contacts` | Live contact lookup from recent mail |
+| `manage:contacts` | Look up people in recent mail, and in an address book connected to the key |
 | `schedule:email` | Queue messages for future delivery |
-| `manage:automations` | Create and manage unattended scheduled triage rules (no delete action; forwards stay approval-gated) |
+| `manage:automations` | Create and manage unattended scheduled triage rules (no delete action; forwards wait for approval unless a no-approval rule covers them) |
 
 ## Supported providers
 
 | Provider | Connect via | Read/Search | Send | Folders | Permanent delete | Drafts |
 | --- | --- | --- | --- | --- | --- | --- |
 | **[Gmail](https://mcpemails.com/connect/gmail) / [Google Workspace](https://mcpemails.com/connect/google-workspace)** | App password (IMAP/SMTP) | ✅ | ✅ | Labels | ✅ (follows Gmail's IMAP expunge settings) | ✅ |
-| **[Fastmail](https://mcpemails.com/connect/fastmail)** | App password (IMAP/SMTP) | ✅ | ✅ | ✅ | ✅ | ✅ |
-| **[iCloud](https://mcpemails.com/connect/icloud), [Yahoo](https://mcpemails.com/connect/yahoo), [AOL](https://mcpemails.com/connect/aol), [GMX](https://mcpemails.com/connect/gmx), [Zoho](https://mcpemails.com/connect/zoho), [Yandex](https://mcpemails.com/connect/yandex)** | App password (IMAP/SMTP) | ✅ | ✅ | ✅ | ✅ | ✅ |
+| **[Fastmail](https://mcpemails.com/connect/fastmail)** | Sign in with Fastmail, or app password (IMAP/SMTP) | ✅ | ✅ | ✅ | ✅ | ✅ |
+| **[Zoho](https://mcpemails.com/connect/zoho)** (a plan with IMAP) | Sign in with Zoho, or app password (IMAP/SMTP) | ✅ | ✅ | ✅ | ✅ | ✅ |
+| **[iCloud](https://mcpemails.com/connect/icloud), [Yahoo](https://mcpemails.com/connect/yahoo), [AOL](https://mcpemails.com/connect/aol), [GMX](https://mcpemails.com/connect/gmx), [Yandex](https://mcpemails.com/connect/yandex)** | App password (IMAP/SMTP) | ✅ | ✅ | ✅ | ✅ | ✅ |
 | **[IONOS](https://mcpemails.com/connect/ionos), [STRATO](https://mcpemails.com/connect/strato), [One.com](https://mcpemails.com/connect/one-com), [OVHcloud](https://mcpemails.com/connect/ovh), [Namecheap Private Email](https://mcpemails.com/connect/namecheap), [Hostinger](https://mcpemails.com/connect/hostinger), [Infomaniak](https://mcpemails.com/connect/infomaniak), [Hetzner](https://mcpemails.com/connect/hetzner)** | Mailbox password (IMAP/SMTP) | ✅ | ✅ | ✅ | ✅ | ✅ |
 | **[cPanel](https://mcpemails.com/connect/cpanel), [Plesk](https://mcpemails.com/connect/plesk), [SiteGround](https://mcpemails.com/connect/siteground), [Bluehost](https://mcpemails.com/connect/bluehost) and other shared hosts** | Mailbox password (IMAP/SMTP) | ✅ | ✅ | ✅ | ✅ | ✅ |
 | **[Any other IMAP/SMTP mailbox](https://mcpemails.com/connect/imap)** | App password or mailbox password | ✅ | ✅ | ✅ | ✅ | ✅ |
 | **[Outlook](https://mcpemails.com/connect/outlook) / [Microsoft 365](https://mcpemails.com/connect/office365)** | OAuth 2.0 (Microsoft Graph) | ✅ | ✅ | ✅ (nested) | ✅ | ✅ |
 
-> Mail on your own domain at a web host connects like any IMAP mailbox, and one workspace can hold several of them (info@, sales@, support@). Per-host settings and known pitfalls for 100 providers are at [mcpemails.com/connect](https://mcpemails.com/connect). Feature support per provider is in the [provider compatibility matrix](https://mcpemails.com/docs/providers), and the probed IMAP/SMTP hosts, login mechanisms and size limits are free to download as an [open provider dataset](https://mcpemails.com/docs/providers/data) (JSON and CSV, CC BY 4.0).
+> Mail on your own domain at a web host connects like any IMAP mailbox, and one workspace can hold several of them (info@, sales@, support@). Per-host settings and known pitfalls for more than 150 providers are at [mcpemails.com/connect](https://mcpemails.com/connect). Feature support per provider is in the [provider compatibility matrix](https://mcpemails.com/docs/providers), and the probed IMAP/SMTP hosts, login mechanisms and size limits are free to download as an [open provider dataset](https://mcpemails.com/docs/providers/data) (JSON and CSV, CC BY 4.0).
 
 > Outlook uses Microsoft Graph with "Sign in with Microsoft", not IMAP. Personal Microsoft accounts (outlook.com, hotmail.com, live.com, msn.com) connect directly. On work or school Microsoft 365 tenants, Microsoft's default consent policy stops employees approving mail permissions themselves, so an IT admin approves the app once for the organisation; the dashboard gives the user a shareable approval link to send them (`/auth/outlook/admin-consent`), and the admin needs no MCPEmails account. A Microsoft account with no Exchange Online mailbox is refused, with a pointer to IMAP. The label tools are Gmail-only (Outlook uses folders), except that an automation's label action applies an Outlook category; and Graph cannot combine a text search with the unread, attachment, flagged or date filters.
 
 ## Pricing
 
-The value metric is **connected inboxes**. Free connects one mailbox, Personal connects up to three, Pro connects up to 10 for one person running a business, and Business is for a team, billed per person: $29 a month for each person who connects a mailbox, 2 people minimum. On Business each person connects up to 10 private mailboxes of their own, and company‑wide mailboxes are shared with the team (10 included, then $3 a month each). Annual billing saves about 20%.
+The value metric is **connected inboxes**. Free connects one mailbox, Personal connects up to three, Pro connects up to 10 for one person running a business, and Business is for a team: $39 a month with 10 mailboxes included, then $3 a month for each one after that, and any number of members at no extra cost. On Business each person's own mailboxes can stay private, and company‑wide mailboxes are shared with the team. Annual billing saves about 20%.
 
 | | **Free** | **Personal** | **Pro** | **Business** |
 | --- | --- | --- | --- | --- |
-| Price | $0 | $9/mo · $86.40/yr ($7.20/mo) | $19/mo · $182.40/yr ($15.20/mo) | $29/person/mo · $278.40/person/yr ($23.20/mo), 2 people minimum |
-| Connected inboxes | 1 | 3 | 10 | Up to 10 private per person, plus 10 company‑wide included, then $3/mo each ($28.80/yr) |
+| Price | $0 | $9/mo · $86.40/yr ($7.20/mo) | $19/mo · $182.40/yr ($15.20/mo) | $39/mo · $374.40/yr ($31.20/mo) |
+| Connected inboxes | 1 | 3 | 10 | 10 included, then $3/mo each ($28.80/yr) |
 | Email actions / month | 150 (first 3 days uncounted) | No monthly cap (fair use) | No monthly cap (fair use) | No monthly cap (fair use) |
 | API keys | Unlimited | Unlimited | Unlimited | Unlimited |
-| Members | 1 (owner only) | 1 (owner only) | 1 (owner only) | Unlimited, billed per person who connects a mailbox; anyone without one is free |
+| Members | 1 (owner only) | 1 (owner only) | 1 (owner only) | Unlimited, at no extra cost |
 | Fair‑use rate limit | 60 req/min | 120 req/min | 300 req/min | 1,000 req/min |
 | Roles, admin send approval, several workspaces | No | No | No | ✅ |
 | Recipient rules, audit log with CSV export, VAT ID on invoices | No | No | No | ✅ |
@@ -235,25 +242,29 @@ flowchart LR
     Agent["MCP client<br/>(Claude, Cursor, …)"] -->|"JSON-RPC / OAuth or API key"| Web
 
     subgraph Vercel["Vercel — Next.js 16"]
-      Web["/api/mcp route<br/>+ marketing site + dashboard"]
+      Web["/api/mcp rewrite<br/>+ marketing site + dashboard"]
     end
 
     subgraph Supabase
       Edge["mcp-server<br/>edge function (Deno)"]
       DB[("Postgres<br/>RLS + encrypted creds")]
+      Auto["mcp-automations<br/>edge function"]
       Cron["outlook-token-refresh<br/>edge function"]
     end
 
-    Web -->|proxies| Edge
+    Web -->|rewrites| Edge
     Edge -->|decrypt creds, fetch live| Providers["Email providers<br/>Gmail API · Microsoft Graph · IMAP/SMTP"]
     Edge --> DB
+    Auto -->|every minute| Providers
+    Auto --> DB
     Cron --> DB
     Web --> Stripe[("Stripe<br/>billing")]
 ```
 
-- **`/api/mcp`** is a thin Next.js route handler that proxies to the Supabase edge function `mcp-server` — the real MCP implementation, where credentials are decrypted and provider calls are made.
-- **The Postgres database** stores workspaces, members, inboxes (encrypted tokens/passwords), hashed API keys, OAuth clients, scheduled sends, and an activity log — all guarded by Row‑Level Security.
-- **A cron edge function** (`outlook-token-refresh`) refreshes Outlook OAuth tokens before expiry.
+- **`/api/mcp`** is a rewrite in `apps/web/next.config.js` to the Supabase edge function `mcp-server`, the real MCP implementation, where credentials are decrypted and provider calls are made.
+- **The Postgres database** stores workspaces, members, inboxes (encrypted tokens/passwords), hashed API keys, OAuth clients, scheduled sends, held sends, automations and an activity log, all guarded by Row‑Level Security.
+- **`mcp-automations`** runs the automations every minute with the same code as `mcp-server`, in workers of its own.
+- **A cron edge function** (`outlook-token-refresh`) refreshes Outlook and Zoho OAuth tokens before expiry.
 
 **Stack:** Next.js 16 (App Router) · React 19 · next‑intl 4 · Supabase (Auth, Postgres, Edge Functions) · Stripe · Resend · TypeScript. Email parsing and sanitization run in the edge functions (`supabase/functions/mcp-server/mime.ts`); signature HTML is sanitized with DOMPurify in the browser and a dependency-free allow-list on the server.
 
@@ -262,27 +273,39 @@ flowchart LR
 ```
 .
 ├── apps/
-│   └── web/                     # Next.js 16 app (marketing, dashboard, /api/mcp proxy)
+│   ├── client/                  # Vite + React web mail client (app.mcpemails.com)
+│   ├── mcp-app/                 # the in-chat draft, approval and bulk cards
+│   └── web/                     # Next.js 16 app (marketing, docs, dashboard, API routes)
 │       ├── app/                 # App Router routes ([locale], dashboard, api, auth)
 │       ├── components/          # marketing/ + dashboard/ React components
-│       ├── messages/            # next-intl translations (en, nb, es, fr, zh)
+│       ├── messages/            # next-intl translations, one folder per locale
 │       ├── src/lib/             # stripe/, supabase/, blog/, crypto helpers
 │       └── proxy.ts             # middleware: i18n + Supabase session + CDN cache
 ├── supabase/
 │   ├── functions/
 │   │   ├── mcp-server/          # the MCP server (tools, auth, scopes)
-│   │   └── outlook-token-refresh/
-│   └── migrations/              # SQL migrations (schema + RLS)
+│   │   ├── mcp-automations/     # runs the automations, with mcp-server's code
+│   │   ├── mcp-inbox/           # the same server behind inbox.mcpemails.com (OAuth only)
+│   │   ├── client-api/          # API for the web mail client
+│   │   ├── attachment-extract/  # attachment text extraction
+│   │   ├── outlook-token-refresh/
+│   │   ├── synthetic-monitor/   # health checks against production
+│   │   └── system-notify/       # account and operator emails
+│   ├── migrations/              # SQL migrations (schema + RLS)
+│   └── tests/                   # pgTAP tests
+├── packages/mcpemails/          # the npm package (stdio bridge)
+├── self-host/                   # Docker self-host stack
+├── docs/                        # maintainer docs
 └── package.json                 # npm workspaces (apps/*)
 ```
 
 ## Local development
 
-**Prerequisites:** Node.js 20+, npm, and the [Supabase CLI](https://supabase.com/docs/guides/cli) (for migrations and edge functions).
+**Prerequisites:** Node.js 24 (see `.nvmrc`), npm, and the [Supabase CLI](https://supabase.com/docs/guides/cli) (for migrations and edge functions).
 
 ```bash
-# 1. Install (npm workspaces — run from the repo root)
-npm install
+# 1. Install (npm workspaces, run from the repo root)
+npm ci
 
 # 2. Configure environment
 cp .env.example apps/web/.env.local
@@ -317,14 +340,16 @@ Feature‑dependent:
 | Variable(s) | Needed for |
 | --- | --- |
 | `GMAIL_CLIENT_ID` / `GMAIL_CLIENT_SECRET` | Gmail OAuth (`openid`, `email`, `gmail.modify`) |
-| `OUTLOOK_CLIENT_ID` / `OUTLOOK_CLIENT_SECRET` / `OUTLOOK_TENANT_ID` | Outlook OAuth (`Mail.ReadWrite`, `Mail.Send`, `offline_access`, `openid`, `profile`, `email`). `OUTLOOK_TENANT_ID` is optional and defaults to `common` |
+| `OUTLOOK_CLIENT_ID` / `OUTLOOK_CLIENT_SECRET` / `OUTLOOK_TENANT_ID` | Outlook OAuth (`Mail.ReadWrite`, `Mail.Send`, `offline_access`, `openid`, `profile`, `email`; a shared or delegated mailbox also asks for `Mail.ReadWrite.Shared` and `Mail.Send.Shared`). `OUTLOOK_TENANT_ID` is optional and defaults to `common` |
+| `ZOHO_CLIENT_ID` / `ZOHO_CLIENT_SECRET` | Sign in with Zoho. Unset hides the button |
+| `FASTMAIL_CLIENT_ID` | Sign in with Fastmail (public PKCE client, no secret). Unset hides the button |
 | `NEXT_PUBLIC_OAUTH_VERIFICATION_PENDING` | Shows the unverified‑app warning until Google verification completes (the Microsoft publisher is already verified) |
 | `STRIPE_SECRET_KEY` / `STRIPE_WEBHOOK_SECRET` / `NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY` | Billing |
 | `STRIPE_PRICE_PERSONAL_MONTHLY` / `_YEARLY`, `STRIPE_PRICE_SOLO_MONTHLY` / `_YEARLY`, `STRIPE_PRICE_PRO_MONTHLY` / `_YEARLY` | Plan price IDs (`personal` = Personal, `solo` = Pro, `pro` = Business; the current Business prices live in `STRIPE_PRICE_BUSINESS_*`) |
 | `STRIPE_WEBHOOK_PROXY_KEY` | Optional. Restricts `/api/stripe/webhook` to the delivery queue in front of it. Unset = no restriction. Set it only AFTER the queue is sending the key, or every delivery 401s and is dead‑lettered. |
 | `STRIPE_WEBHOOK_TOLERANCE_SECONDS` | Optional. Stripe signature age limit, default 7 days. Wide because a queued replay carries its original signature; Stripe's own 300s default would reject every held retry. |
 
-> Fastmail and other IMAP providers connect via app password and need no OAuth credentials.
+> Every IMAP provider, Fastmail and Zoho included, also connects with an app password or mailbox password and needs no OAuth credentials.
 
 > **Stripe webhooks are delivered through a queue.** Stripe posts to the Queuey ingress, which forwards to `/api/stripe/webhook`. Two settings on that queue are load‑bearing: the payload must be **raw passthrough** (the signature is over exact bytes), and a **mapped header** must forward `header:Stripe-Signature`. Without the mapped header every delivery fails with `Missing stripe-signature header.` Note that `STRIPE_WEBHOOK_SECRET` must be the signing secret of the Stripe endpoint pointed at the *ingress*, not of any older direct endpoint.
 
@@ -416,11 +441,7 @@ Two things a green `tsc` still does not tell you:
 
 ## Deployment
 
-**Web app → Vercel** (project `mcp-emails-web`):
-
-```bash
-vercel --prod --yes
-```
+**Web app → Vercel** (project `mcp-emails-web`): a push to `main` is the production deploy. Vercel promotes the build once the `CI passed` check in `.github/workflows/ci.yml` is green.
 
 Security headers and function timeouts are defined in `vercel.json`. The marketing routes are served with a CDN‑cacheable `Cache-Control` (set in `proxy.ts`) so crawlers and repeat visitors hit the edge cache; the dashboard, auth, and API routes stay `no-store`.
 
@@ -461,14 +482,14 @@ unmodified; see [`self-host/README.md`](self-host/README.md) for the full guide.
 
 ## Internationalization
 
-Built with **next‑intl** (`localePrefix: 'as-needed'`, `localeDetection: false` for stable canonical URLs). English is served at `/`; other locales carry a prefix (`/nb`, `/es`, `/fr`, `/zh`). Translations live under [`apps/web/messages/`](apps/web/messages/).
+Built with **next‑intl** (`localePrefix: 'as-needed'`, `localeDetection: false` for stable canonical URLs). English is served at `/`; other locales carry a prefix (`/nb`, `/es`, `/fr`, `/de`, `/pt`, `/it`, `/ja`, `/ko`, `/zh`). Translations live under [`apps/web/messages/`](apps/web/messages/).
 
-Supported locales: **English, Norwegian Bokmål, Spanish, French, Chinese (Simplified)**.
+Supported locales: **English, Norwegian Bokmål, Spanish, French, German, Portuguese, Italian, Japanese, Korean, Chinese (Simplified)**. Some pages exist in only some of them.
 
 ## Security model
 
 - **Credentials encrypted at rest** with AES‑256‑GCM; decrypted on the server only for the request that needs them (the `mcp-server` edge function, and the web API routes that check or test a connection).
-- **No message storage** — email bodies and attachments are fetched live and never persisted. Attachment text extraction runs transiently in the request and returns no raw attachment bytes.
+- **No copy of your mailbox**: the messages and attachments your agent reads are fetched live and not persisted, and attachment text extraction runs transiently in the request. A few features keep part of a message (scheduled and held sends, follow‑ups and snoozes, the automation run log, invoice details, a file you upload to attach); [mcpemails.com/security](https://mcpemails.com/security) lists what each one keeps and for how long.
 - **API keys are hashed** (only a prefix is stored for display) and scoped per permission and per inbox, with optional expiry.
 - **OAuth 2.0 + PKCE** for client authorization; **Dynamic Client Registration** (RFC 7591) for MCP clients.
 - **Row‑Level Security** isolates every workspace's data at the database layer.

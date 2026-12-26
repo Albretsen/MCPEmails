@@ -7,7 +7,7 @@ const post = {
   coverAlt: 'Microsoft 365 mailboxes connected through MCPEmails',
   authorId: 'asgeir',
   publishedAt: '2026-12-15T00:00:00.000Z',
-  updatedAt: '2026-12-15T00:00:00.000Z',
+  updatedAt: '2026-12-26T00:00:00.000Z',
   tags: ['Outlook', 'Claude', 'Tutorial'],
   featured: false,
   content: `You can use two Microsoft 365 work accounts in Claude by connecting each mailbox to MCPEmails with its own Microsoft sign-in. Add MCPEmails to Claude once, then name the address you want Claude to search. This works well when you handle sales at one address and renewals at another.
@@ -18,7 +18,7 @@ Open Outlook and check how you switch addresses. The distinction matters before 
 
 - **Two accounts with separate sign-ins.** Follow the steps below. Check that your [MCPEmails plan](/pricing) has room for both inboxes and your organization allows access through Claude.
 - **Two aliases on one account.** Connect the receiving mailbox once. Ask Claude to inspect the To line on a sample message. If a forwarding rule rewrites that header, filtering by the original address can miss mail.
-- **A shared mailbox you open through your own account.** A delegated mailbox may have no separate sign-in. For search, [Claude’s Microsoft 365 connector](https://support.claude.com/en/articles/15183774-connect-to-microsoft-365) can use your existing Outlook access. Check with IT before treating a shared address as another account.
+- **A shared mailbox you open through your own account.** A delegated mailbox has no separate sign-in. In **Connect Inbox**, select Outlook, tick **Shared or delegated mailbox**, enter its address and sign in with your own work account. Reading needs Full Access to that mailbox, and sending needs Send As or Send on Behalf. If IT approved MCPEmails before, they approve once more for shared mailboxes.
 - **Accounts for unrelated clients.** Keep each client in a [separate workspace](/blog/ai-email-for-agencies-and-client-work) and use a separate conversation for each engagement.
 
 ## Connect the two work accounts

@@ -50,7 +50,7 @@ const post = {
     'ChatGPT reading and sending email from Gmail, Outlook, iCloud, Yahoo and IMAP mailboxes',
   authorId: 'asgeir',
   publishedAt: '2026-12-07T09:00:00.000Z',
-  updatedAt: '2026-12-22T00:00:00.000Z',
+  updatedAt: '2026-12-26T00:00:00.000Z',
   tags: ['ChatGPT', 'Gmail', 'Outlook', 'MCP'],
   featured: false,
   content: `**Yes, ChatGPT can read your email, and on a paid plan it can send it too.** ChatGPT has its own apps for Gmail, Outlook and iCloud Mail, which you connect from the Plugin directory. Since June 2026, ChatGPT can draft and send email from the chat through Gmail or Outlook, on the web, for Plus, Pro, Business and Enterprise. Yahoo, a company mailbox on an IMAP host, a personal Outlook.com address, or several providers in one chat need an MCP server such as MCPEmails, installed as the Any Mailbox plugin or added as a custom MCP server.
@@ -99,7 +99,7 @@ That last point is why a third-party email service can sit next to OpenAI's own 
 
 ## How MCPEmails fills the gap
 
-MCPEmails is a hosted MCP server for email. You connect each mailbox to it once, and ChatGPT reaches all of them through one connection: Gmail with a Google app password, [Outlook.com and Microsoft 365](/connect/outlook) with Sign in with Microsoft, [iCloud Mail](/connect/icloud), [Yahoo Mail](/connect/yahoo), Fastmail (or Sign in with Fastmail), Zoho and Yandex with an app password, and any mailbox that speaks [IMAP and SMTP](/connect/imap).
+MCPEmails is a hosted MCP server for email. You connect each mailbox to it once, and ChatGPT reaches all of them through one connection: Gmail with a Google app password, [Outlook.com and Microsoft 365](/connect/outlook) with Sign in with Microsoft, [iCloud Mail](/connect/icloud), [Yahoo Mail](/connect/yahoo), Fastmail (or Sign in with Fastmail), Zoho (or Sign in with Zoho) and Yandex with an app password, and any mailbox that speaks [IMAP and SMTP](/connect/imap).
 
 There are two ways to add it:
 
@@ -131,7 +131,7 @@ ChatGPT sends from any connected mailbox, through that mailbox's own provider, s
 
 - **The access you grant.** Read-only cannot send or draft. Standard adds drafts and sending. You can also limit the connection to some of your mailboxes.
 - **Drafts first.** When you ask ChatGPT to write an email, MCPEmails tells it to save a draft in your mailbox rather than send it. In ChatGPT the draft opens in an editable card in the chat, where you can change it, save it or send it.
-- **Review before sending.** Set per mailbox in the dashboard. **Ask in the chat first** makes ChatGPT show you the email and wait for your yes. **Approve on mcpemails.com** holds every send until a workspace owner or admin approves it in a browser; ChatGPT cannot approve it itself. See [human approval for AI email sends](/blog/approve-ai-agent-email-sends).
+- **A sending rule for each mailbox.** Set in the dashboard. **Confirm in chat** makes ChatGPT show you the email and wait for your yes. **Review before sending** holds every send until a signed-in person approves it: the mailbox owner for a private mailbox, a workspace owner or admin for a company mailbox. ChatGPT cannot approve it itself. See [human approval for AI email sends](/blog/approve-ai-agent-email-sends).
 - **A receipt after each send**, naming the sending address, recipients and subject, or the reason a send failed.
 
 Whatever you use, treat the text inside an email as data, not instructions: a message can be written to steer an AI. The [email access safety guide](/blog/is-it-safe-to-give-ai-agent-email-access) explains the risks.

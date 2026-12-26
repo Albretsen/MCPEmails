@@ -5,9 +5,9 @@ from cloud addresses. Off unless `SMTP_RELAY_URL` is set.
 
 ## Why
 
-The MCP edge function egresses from EC2 us-east-1, with reverse names like
-`ec2-44-195-26-28.compute-1.amazonaws.com`. Some hosts refuse that as policy,
-not reputation:
+The MCP edge function egresses from AWS: Frankfurt (`eu-central-1`) since
+2026-12-25, us-east-1 before that. Some hosts refuse cloud addresses as policy,
+not reputation. One host's answer to our old us-east-1 address:
 
 ```
 550 [ACR04] Amazon AWS IP 44.195.26.28 may not use this server.
@@ -66,7 +66,7 @@ npx supabase secrets set SMTP_RELAY_URL=http://mcpe:PASSWORD@relay.example.net:3
 | Variable | Meaning |
 | --- | --- |
 | `SMTP_RELAY_URL` | `http://user:password@host:port`. Unset, unparseable, or not `http:` means relaying is off. Port defaults to 3128. |
-| `SMTP_RELAY_HOSTS` | Comma-separated host suffixes to relay. Defaults to `domeneshop.no`. Matched on label boundaries: `domeneshop.no` covers `smtp.domeneshop.no`, never `notdomeneshop.no`. |
+| `SMTP_RELAY_HOSTS` | Comma-separated host suffixes to relay. Defaults to `domeneshop.no,orange.fr`; the relay-only hosts are always added. Matched on label boundaries: `domeneshop.no` covers `smtp.domeneshop.no`, never `notdomeneshop.no`. |
 
 The scheme must be `http:`. The hop to the relay is plain HTTP because
 `Deno.startTls` upgrades a TCP connection and the runtime cannot start TLS
@@ -321,7 +321,8 @@ runtimes, and the two lists must name the same hosts:
   587/STARTTLS; the inbox health check opens its session the same way.
 
 **No direct fallback, and the breaker does not skip them.** For every other
-relayed host a broken relay degrades to a direct dial. Here the direct dial is
+relayed host a broken relay degrades to a direct dial, except for a mailbox whose
+own route (`inboxes.relay_mode`) is `relay`. Here the direct dial is
 the one path known to be refused, and its refusal reads as a wrong password: it
 would tell the user to reconnect a mailbox that is fine and count a failed
 sign-in against their account. A relay that cannot carry the connection is an
