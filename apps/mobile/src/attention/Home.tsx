@@ -25,6 +25,7 @@ import {
 import Animated, { FadeInDown } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { CaughtUpSky } from '../ui/CaughtUpSky';
+import { Words } from '../ui/Words';
 import type { AttentionItem, AttentionState } from './model';
 import { feedback, panel, useAttention } from './theme';
 
@@ -98,8 +99,8 @@ function Status({ scenario, retry, openRecent, card }: { scenario: AttentionStat
       {clear ? (
         <CaughtUpSky />
       ) : <Loading />}
-      <Text accessibilityRole="header" accessibilityLiveRegion="polite"
-        style={[styles.statusTitle, { color: air.ink }]}>{clear ? t('You’re all caught up') : t('Checking for updates…')}</Text>
+      <Words beside={40} accessibilityRole="header" accessibilityLiveRegion="polite"
+        style={[styles.statusTitle, { color: air.ink }]}>{clear ? t('You’re all caught up') : t('Checking for updates…')}</Words>
       {clear && openRecent && <Recent onPress={openRecent} />}
     </Animated.View>
   );
@@ -212,9 +213,9 @@ export function AccountHome({ auth, snapshot, retry, openSettings, openMailbox, 
         {!summary && (
           <View style={styles.accountStatus}>
             {snapshot === 'loading' ? <Loading /> : <>
-              <Text style={[styles.statusTitle, { color: air.ink }]}>
+              <Words beside={40} style={[styles.statusTitle, { color: air.ink }]}>
                 {!auth ? t('Preview complete') : snapshot === 'error' ? t('Couldn’t load your items') : t('Check your account')}
-              </Text>
+              </Words>
               <Text style={[styles.explain, { color: air.body }]}>
                 {!auth ? t('Sign in to see your own requests.') : staging
                   ? t('Inbox status and pending requests are unavailable. You can keep setting up your account or check again.')

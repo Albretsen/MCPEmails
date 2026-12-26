@@ -1,10 +1,12 @@
 import { t } from '../i18n/index.ts';
-import { StyleSheet, Text } from 'react-native';
+import { StyleSheet } from 'react-native';
 import Animated, { FadeIn } from 'react-native-reanimated';
 import type { useAuth } from '../auth/useAuth';
 import { Action, ErrorText, Page, useAir } from './Air';
 import { LoadProblem } from './LoadProblem';
 import { useReducedMotion } from './Motion';
+import { SKY_PAGE } from './skyLayout.ts';
+import { Words } from './Words';
 
 type Auth = ReturnType<typeof useAuth>;
 
@@ -16,7 +18,7 @@ export function Session({ auth }: { auth: Auth }) {
   return <Page testLogin={auth.automatic} environment={auth.environment} welcome>
     <Animated.View entering={reduced ? undefined : FadeIn.duration(220)} style={s.actions}>
       {offline ? <LoadProblem id="retry" title={t("Couldn’t open your account")} detail={auth.error ?? undefined} retry={auth.retry} /> : <>
-        <Text accessibilityRole="header" style={[s.title, { color: air.ink }]}>{t("Welcome back")}</Text>
+        <Words beside={48} page={SKY_PAGE} accessibilityRole="header" style={[s.title, { color: air.ink }]}>{t("Welcome back")}</Words>
         <ErrorText id="auth-notice" message={auth.error} />
         <Action testID="unlock" label={auth.biometric ? t("Unlock with {method}", { method: auth.biometric }) : t("Unlock")}
           onPress={auth.unlock} disabled={unlocking} />

@@ -13,6 +13,7 @@ import { Mark, Row, Section } from '../settings/Rows';
 import type { useAuth } from '../auth/useAuth';
 import { Action, ErrorText } from '../ui/Air';
 import { margin } from '../ui/bars.ts';
+import { Words } from '../ui/Words';
 import type { Activity, AttentionItem, Scenario } from './model';
 import { feedback, panel, success, useAttention } from './theme';
 
@@ -212,7 +213,7 @@ export function Detail({ item, resolve }: { item: AttentionItem; resolve: () => 
           </Text>
           <Text style={[s.caption, { color: air.body }]}>{time}</Text>
         </View>
-        <Text accessibilityRole="header" style={[s.title, { color: air.ink }]}>{title}</Text>
+        <Words beside={48} accessibilityRole="header" style={[s.title, { color: air.ink }]}>{title}</Words>
       </View>
       <Group>
         {[[disconnected ? t('Mailbox') : t('From'), mailbox], [t('To'), recipient]]

@@ -12,6 +12,8 @@ import { type Decision, practiceCard, practiceReceipt } from '../onboarding/prac
 import { PracticeReview, usePracticeCard } from '../onboarding/PracticeReview';
 import { Action, useAir } from '../ui/Air';
 import { ArrivalCheck } from '../ui/Arrival';
+import { SKY_PAGE } from '../ui/skyLayout.ts';
+import { Words } from '../ui/Words';
 import { Answer, Choices } from './Examples';
 import { scenarios, type Scenario } from './scenarios';
 import { space } from '../ui/Touch';
@@ -48,7 +50,7 @@ function Finished({ decision, onAgain, onSignIn, onRegister }: Pick<Props, 'onAg
     <Sky bar="clear">
       <ArrivalCheck clock={clock} dark={air.dark} />
       <Animated.View entering={reduced ? undefined : FadeInDown.duration(180)}>
-        <Text accessibilityRole="header" maxFontSizeMultiplier={1.6} style={[s.title, { color: air.ink }]}>{t("You decide what goes out")}</Text>
+        <Words beside={48} page={SKY_PAGE} accessibilityRole="header" style={[s.title, { color: air.ink }]}>{t("You decide what goes out")}</Words>
         <Text style={[s.receipt, { color: sky.body }]}>{practiceReceipt(decision)}</Text>
         <Text style={[s.next, { color: air.ink }]}>{t("Connect your inbox and assistant to review real requests here.")}</Text>
         <Action label={t("Create account")} testID="demo-register" onPress={onRegister} />

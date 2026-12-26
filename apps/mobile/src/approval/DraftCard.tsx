@@ -1,6 +1,7 @@
 import { StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { panel, useAttention } from '../attention/theme';
 import { t } from '../i18n/index.ts';
+import { PageTitle, pageTitle } from '../settings/Rows';
 import { ErrorText } from '../ui/Air';
 import { PAGE } from '../ui/bars.ts';
 import { breakable } from '../ui/scale.ts';
@@ -32,7 +33,7 @@ export function DraftHeading({ assistant, time, title, edit, reserveEdit, busy, 
         <Text style={[s.label, { color: air.blue }]}>{t('Edit')}</Text>
       </Touch>}
     </View>
-    {title ? <Text selectable accessibilityRole="header" style={[s.subject, { color: air.ink }]}>{title}</Text>
+    {title ? <PageTitle selectable title={title} />
       : problem ? null : <View style={{ width: '72%', height: 26, marginVertical: 4, borderRadius: 10, backgroundColor: air.line }} />}
     <ErrorText field message={problem} />
   </View>;
@@ -107,7 +108,6 @@ const s = StyleSheet.create({
   edit: { minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: space[4] },
   author: { flexShrink: 1, fontSize: 15, fontWeight: '600' },
   caption: { fontSize: 15 },
-  subject: { fontSize: 29, letterSpacing: -.85, fontWeight: '700' },
   addresses: { padding: space[16], gap: space[12] },
   address: { flexDirection: 'row', alignItems: 'baseline', gap: space[12] },
   addressText: { fontSize: 16 },
@@ -119,4 +119,4 @@ const s = StyleSheet.create({
 
 export const reviewPage = s.page;
 /** The look of a draft that is read, also for one whose text can be changed in place. */
-export const reading = { heading: s.heading, line: s.line, stack: s.stack, author: s.author, caption: s.caption, subject: s.subject, prose: s.prose, label: s.label, row: s.row };
+export const reading = { heading: s.heading, line: s.line, stack: s.stack, author: s.author, caption: s.caption, subject: pageTitle, prose: s.prose, label: s.label, row: s.row };

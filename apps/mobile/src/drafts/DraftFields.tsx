@@ -6,6 +6,7 @@ import { Recipients } from '../approval/Recipients';
 import { fromRight, reading, unchanged } from '../approval/DraftCard';
 import { panel, useAttention } from '../attention/theme';
 import { t } from '../i18n/index.ts';
+import { titleGrows } from '../settings/Rows';
 import { Field } from '../ui/Field';
 import { breakable } from '../ui/scale.ts';
 import { space } from '../ui/Touch';
@@ -48,7 +49,7 @@ export function DraftFields({ editing, state, time, locked, domain, problem, peo
       <Field testID="draft-title" accessibilityLabel={t('Subject')} placeholder={t('Subject')} placeholderTextColor={air.muted} selectionColor={air.blue}
         value={next.title} onChangeText={title => editing.type(now => ({ ...now, title }))} onBlur={leave} editable={!locked}
         style={[s.field, reading.subject, { color: air.ink }]} multiline scrollEnabled={false} submitBehavior="blurAndSubmit" returnKeyType="done"
-        autoCapitalize="sentences" autoComplete="off" />
+        maxFontSizeMultiplier={titleGrows} autoCapitalize="sentences" autoComplete="off" />
       <ErrorText field message={problem?.field === 'title' ? problem.reason : undefined} />
     </View>
     <View onLayout={({ nativeEvent }) => { panelTop.current = nativeEvent.layout.y; measured(); }} style={[panel, { backgroundColor: air.paper }]}>

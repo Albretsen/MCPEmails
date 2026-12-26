@@ -18,6 +18,7 @@ import { Switch } from '../ui/Switch';
 import { SymbolView } from '../ui/Symbol';
 import { Touch, space } from '../ui/Touch';
 import { Waiting } from '../ui/Waiting';
+import { Words } from '../ui/Words';
 import { askCard, asks, canAsk, createAskMemory, createAskWriter, sendable, type AskCardState } from './asking';
 import { confirmRule } from './confirmRule';
 import type { Mailbox, Policy } from './contract';
@@ -176,9 +177,9 @@ export function AskCard({ store, card, hide, keep, open }: {
           </View>
         </Touch>
       </View>
-      <Text accessibilityRole="header" style={[s.title, { color: air.ink }]}>
+      <Words beside={80} accessibilityRole="header" style={[s.title, { color: air.ink }]}>
         {asking ? t('Your assistant asks before sending') : t('Your assistant can send without asking')}
-      </Text>
+      </Words>
       {text && <Text style={[s.text, { color: air.body }]}>{text}</Text>}
       {locked && <Text style={[s.text, { color: air.body }]}>{t('Ask a workspace owner to change this.')}</Text>}
       {single && <View style={s.single}>

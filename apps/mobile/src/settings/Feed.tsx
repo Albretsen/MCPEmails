@@ -31,6 +31,7 @@ import { firstWords } from '../ui/recipients.ts';
 import { RowActions, type RowAction } from '../ui/RowActions';
 import { TabList } from '../ui/TabList';
 import { useNow } from '../ui/useNow';
+import { Words } from '../ui/Words';
 
 export function ItemIcon({ kind, subject, senderWarning }: Pick<AttentionItem, 'kind' | 'subject' | 'senderWarning'>) {
   return senderWarning ? <Mark name={{ ios: 'exclamationmark.triangle', android: 'warning' }} tone="amber" /> : kind === 'approval' ? <Mark name={{ ios: 'paperplane', android: 'send' }} />
@@ -130,7 +131,7 @@ export function Feed({ data, settings, selecting, open, refresh, refreshing, sta
     <Animated.View entering={had.current && !reduced ? FadeIn.duration(300).delay(160) : undefined} style={[s.clear, low && { paddingBottom: space[20] }, ask.card && { paddingBottom: 0 }]}>
       <RatingMoment data={data} live={!!assistantAuth} locks={!!assistantAuth?.lockEnabled} busy={!!opening || refreshing} />
       {empty.connected ? <CaughtUpSky /> : <SymbolView name={empty.icon} size={48} tintColor={air.blue} />}
-      <Text accessibilityRole="header" style={[s.title, { color: air.ink }]}>{empty.title}</Text>
+      <Words beside={40} accessibilityRole="header" style={[s.title, { color: air.ink }]}>{empty.title}</Words>
       {!empty.connected && access === 'restricted' &&
         <Text style={[s.help, { color: air.body }]}>{t('Ask a workspace owner to connect an inbox.')}</Text>}
       {!empty.connected && access === 'unknown' &&

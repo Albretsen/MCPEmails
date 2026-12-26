@@ -47,11 +47,14 @@ export function RowError({ message }: { message: string }) {
   return <View style={{ paddingHorizontal: space[16], paddingVertical: space[12] }}><ErrorText field message={message} /></View>;
 }
 
+// Beyond this a title pushes the page it names out of sight.
+export const titleGrows = 1.6;
+
 /** The title of a pushed page, when it is in the page itself. */
 export function PageTitle({ title, selectable, style }: { title: string; selectable?: boolean; style?: TextStyle }) {
   const air = useAttention();
   const { width } = useWindowDimensions();
-  return <Text accessibilityRole="header" selectable={selectable} maxFontSizeMultiplier={Math.min(1.6, growth(title, s.title.fontSize, Math.min(width, PAGE) - 48))}
+  return <Text accessibilityRole="header" selectable={selectable} maxFontSizeMultiplier={Math.min(titleGrows, growth(title, s.title.fontSize, Math.min(width, PAGE) - 48))}
     style={[s.title, { color: air.ink }, style]}>{title}</Text>;
 }
 
@@ -131,3 +134,6 @@ const s = StyleSheet.create({
   divider: { height: StyleSheet.hairlineWidth, marginLeft: space[16] },
   row: { ...rowStyles.row, minHeight: 54 },
 });
+
+/** Also for a title that can be changed in place. */
+export const pageTitle = s.title;

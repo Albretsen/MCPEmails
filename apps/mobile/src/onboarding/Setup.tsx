@@ -23,6 +23,7 @@ import { Action, ErrorText } from '../ui/Air';
 import { haptic } from '../ui/haptics';
 import { TextButton } from '../ui/TextButton';
 import { Touch, space } from '../ui/Touch';
+import { Words } from '../ui/Words';
 import { SetupMark, type MailProvider } from './SetupMark';
 import { SetupArt } from './SetupArt';
 import type { useAuth } from '../auth/useAuth';
@@ -135,7 +136,7 @@ export function Setup({ auth, browser, store, workspaceId, canConnect = true, st
           {current && !revisit && <Text style={[s.hint, { color: air.body }]}>
             {step === 'mailbox' ? t('1 of 3 · Inbox') : step === 'assistant' ? t('2 of 3 · Assistant') : t('3 of 3 · Requests')}
           </Text>}
-          <Text accessibilityRole="header" maxFontSizeMultiplier={1.6} style={[s.title, { color: air.ink }]}>{title}</Text>
+          <Words beside={48} page={540} accessibilityRole="header" style={[s.title, { color: air.ink }]}>{title}</Words>
           <Text selectable={!!suggestion} style={[s.description, { color: air.body }]}>{description}</Text>
           {!live && step !== 'mailbox' && <Text style={[s.caption, { color: air.muted, textAlign: 'center' }]}>{t('Preview only · No account changes')}</Text>}
         </View>
