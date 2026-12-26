@@ -480,7 +480,7 @@ export function WelcomeChecklist({
                             borderRadius: 10, cursor: 'pointer', textAlign: 'left', font: 'inherit',
                           }}
                         >
-                          <ClientLogo color={c.color} logo={c.logo} letter={c.name[0]} size={30} />
+                          <ClientLogo color={c.color} logo={c.logo} letter={nameOf(c)[0]} size={30} />
                           <span style={{ minWidth: 0, fontSize: 13, fontWeight: 600, color: 'var(--fg-1)' }}>{nameOf(c)}</span>
                         </button>
                       ))}

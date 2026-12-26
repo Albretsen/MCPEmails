@@ -91,6 +91,11 @@ export const CHIP_LOCAL_LABELS = Object.freeze({
   zh: Object.freeze({ doubao: '豆包工作', qwenwork: '千问办公', qwen: '千问' }),
 });
 
+/** Words in the small line under an app's name, for readers who should not meet them in English. */
+const SUB_WORDS = Object.freeze({
+  zh: Object.freeze({ Desktop: '桌面版', Web: '网页版', Terminal: '终端', Plugins: '插件', Connectors: '连接器', Agents: '智能体', Tencent: '腾讯' }),
+});
+
 /** The Chinese apps: the ones listed first, then the ones that open "More". */
 const CHINA_PRIMARY = Object.freeze(['kimi', 'workbuddy', 'doubao', 'deepseek', 'qwenwork', 'trae']);
 const CHINA_NEXT = Object.freeze(['qwen', 'qwen_code', 'cherry_studio']);
@@ -98,6 +103,13 @@ const CHINA_NEXT = Object.freeze(['qwen', 'qwen_code', 'cherry_studio']);
 const NOT_IN_CHINA = Object.freeze(['claude', 'chatgpt', 'cowork', 'claude_code', 'codex']);
 
 const baseLanguage = (locale) => (typeof locale === 'string' ? locale.toLowerCase().split(/[-_]/)[0] : 'en');
+
+/** `sub` for this reader: 'Desktop · Web' is 桌面版 · 网页版 in Chinese. Product and screen names stay. */
+export function clientSub(sub, locale) {
+  const words = SUB_WORDS[baseLanguage(locale)];
+  return words ? sub.split(' · ').map((part) => words[part] ?? part).join(' · ') : sub;
+}
+
 const isChina = (country) => typeof country === 'string' && country.toUpperCase() === 'CN';
 
 /**

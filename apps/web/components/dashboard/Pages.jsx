@@ -29,7 +29,7 @@ import { startVisiblePoll } from '@/lib/polling/visible-poll';
 import { recordActivationEvent } from '@/lib/analytics/record-activation-event';
 import { customChatGPTSetup } from '@/lib/clients/custom-setup.mjs';
 import { getInstallAction } from '@/lib/clients/install-links.mjs';
-import { CHIP_CLIENTS, CHIP_LOCAL_LABELS, chipClientOrder, guidePath } from '@/lib/onboarding/clients.mjs';
+import { CHIP_CLIENTS, CHIP_LOCAL_LABELS, chipClientOrder, clientSub, guidePath } from '@/lib/onboarding/clients.mjs';
 import { isPhone, offersApiKey } from '@/lib/onboarding/connect-steps.mjs';
 import { setupAction } from '@/lib/onboarding/setup-action.mjs';
 import {
@@ -634,7 +634,7 @@ export function ClientGuideModal({ client, mcpUrl, onClose, onGoToKeys, inbox = 
         <div className="modal-h">
           <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 12 }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-              <ClientLogo color={client.color} logo={client.logo} letter={client.name[0]} size={38} />
+              <ClientLogo color={client.color} logo={client.logo} letter={name[0]} size={38} />
               <div>
                 <h2 id="client-guide-title" style={{ margin: 0 }}>{client.k === 'other' ? t('clients.connectOther') : t('clients.connectTitle', { name })}</h2>
                 {!unsupported && (
@@ -765,10 +765,10 @@ function ClientTiles({ waiting = false, client, country = null, pickClient }) {
             onMouseEnter={e => { e.currentTarget.style.borderColor = 'var(--brand)'; }}
             onMouseLeave={e => { if (!selected) e.currentTarget.style.borderColor = 'var(--border-1)'; }}
           >
-            <ClientLogo color={c.color} logo={c.logo} letter={c.name[0]} />
+            <ClientLogo color={c.color} logo={c.logo} letter={nameOf(c)[0]} />
             <div style={{ minWidth: 0 }}>
               <div style={{ fontFamily: 'var(--font-sans)', fontSize: 13, fontWeight: 600, color: 'var(--fg-1)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{nameOf(c)}</div>
-              <div style={{ fontFamily: 'var(--font-sans)', fontSize: 11, color: 'var(--fg-3)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{c.sub}</div>
+              <div style={{ fontFamily: 'var(--font-sans)', fontSize: 11, color: 'var(--fg-3)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{clientSub(c.sub, locale)}</div>
             </div>
           </button>
         );

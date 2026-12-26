@@ -12,6 +12,7 @@ import {
   chipClientFromUrl,
   chipClientLabel,
   chipClientOrder,
+  clientSub,
   guidePath,
   inferOnboardingClient,
   normalizeChipClient,
@@ -47,6 +48,15 @@ test('Chinese readers see the Chinese names, everyone else the international one
   assert.equal(chipClientLabel('qwenwork', 'zh-CN'), '千问办公');
   assert.equal(chipClientLabel('doubao', 'de'), 'Doubao');
   assert.equal(chipClientLabel('claude', 'zh'), 'Claude');
+});
+
+test('the line under the name: common words in Chinese, product names untouched', () => {
+  assert.equal(clientSub('Desktop · Web', 'zh'), '桌面版 · 网页版');
+  assert.equal(clientSub('Web · Kimi Work', 'zh-CN'), '网页版 · Kimi Work');
+  assert.equal(clientSub('claude.ai · Desktop', 'zh'), 'claude.ai · 桌面版');
+  assert.equal(clientSub('settings.json', 'zh'), 'settings.json');
+  assert.equal(clientSub('Desktop · Web', 'de'), 'Desktop · Web');
+  assert.equal(clientSub('Desktop', undefined), 'Desktop');
 });
 
 test('which apps come first, by country and language', () => {
