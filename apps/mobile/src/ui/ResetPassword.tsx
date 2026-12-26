@@ -9,6 +9,7 @@ import { openPasswordRecovery } from '../onboarding/services';
 import { Action, ErrorText, Heading, Page, useAir } from './Air';
 import { FormField } from './FormField';
 import { haptic } from './haptics';
+import { Sentence } from './Words';
 
 type Props = {
   auth: ReturnType<typeof useAuth>;
@@ -79,8 +80,8 @@ export function ResetPassword({ auth, address, onOpen, onDone }: Props) {
   return (
     <Page form environment={auth.environment}>
       {opened ? <Heading title={title} detail={detail} /> : (
-        <Text style={{ fontSize: 16, lineHeight: 22, color: air.body, textAlign: 'center' }}>
-          {t('Your browser opens with this address filled in. Send the reset link from there.')}</Text>
+        <Sentence style={{ fontSize: 16, lineHeight: 22, color: air.body, textAlign: 'center' }}>
+          {t('Your browser opens with this address filled in. Send the reset link from there.')}</Sentence>
       )}
       <FormField
         label={t('Email address')}

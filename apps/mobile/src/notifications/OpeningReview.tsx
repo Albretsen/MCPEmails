@@ -8,12 +8,13 @@ import { OriginalView } from '../approval/Original';
 import { PreviewControls, useInlineControls } from '../approval/ReviewControls';
 import { SenderWarning } from '../approval/SenderWarning';
 import { useAttention } from '../attention/theme';
-import { moment } from '../i18n/dates.ts';
+import { expiry, moment } from '../i18n/dates.ts';
 import { t } from '../i18n/index.ts';
 import { pageLayout, pageOptions } from '../ui/Header';
 import { Loading } from '../ui/Loading';
 import { Centered } from '../ui/LoadProblem';
 import { useReducedMotion } from '../ui/Motion';
+import { useNow } from '../ui/useNow.ts';
 import type { OpeningState } from './opening';
 import type { ReviewPreview } from './scopedReview';
 
@@ -67,6 +68,7 @@ function Opening({ status, preview, home, onScroll }: Shown) {
   const air = useAttention();
   const safe = useSafeAreaInsets();
   const inline = useInlineControls();
+  const now = useNow();
   const waiting = status === 'opening';
   const known = waiting ? preview : undefined;
   const [slow, setSlow] = useState(false);
@@ -86,7 +88,7 @@ function Opening({ status, preview, home, onScroll }: Shown) {
           detail: t('Check your connection and open it again from Attention.'),
         } : { icon: { ios: 'envelope', android: 'mail' }, title: t('This request is no longer waiting') }} />)}
       {known && <>
-        <DraftHeading assistant={t('Review')} title={known.draft.title} reserveEdit={known.editable} noEdit={known.noEdit || undefined} busy
+        <DraftHeading assistant={known.assistant} expires={known.expiresAt ? expiry(known.expiresAt, now) : undefined} title={known.draft.title} reserveEdit={known.editable} noEdit={known.noEdit || undefined} busy
           time={moment(known.createdAt)} />
         <SenderWarning reason={known.senderWarning} />
         {known.forward && !known.noDelivery && <OriginalView />}

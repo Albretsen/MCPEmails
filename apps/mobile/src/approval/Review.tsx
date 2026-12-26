@@ -25,7 +25,6 @@ import { ErrorText } from '../ui/Air';
 import { haptic } from '../ui/haptics';
 import { useReducedMotion } from '../ui/Motion';
 import { PageScroll } from '../ui/PageScroll';
-import { Waiting } from '../ui/Waiting';
 import { contextFor, draftFor, draftProblem, type Draft } from './fixture';
 import { unsavedMessage, type DraftCheck, type Problem, type Unsaved } from '../settings/approval';
 import type { HeldEdit } from '../settings/contract';
@@ -44,7 +43,6 @@ type Live = {
   verifyDecisions: boolean;
   fromNotification: boolean;
   saving: boolean;
-  stale: boolean;
   noDelivery: boolean;
   readOnly?: boolean;
   senderWarning?: string;
@@ -89,7 +87,7 @@ type Live = {
 };
 type Props = {
   live?: Live;
-  item: AttentionItem | (Pick<AttentionItem, 'id' | 'revision' | 'time'> & { assistant: string });
+  item: AttentionItem | (Pick<AttentionItem, 'id' | 'revision' | 'time'> & { assistant?: string });
   choice?: 'APPROVE' | 'REJECT';
   /** False: it wasn’t decided, and nothing changed. */
   onDecision: (decision: Decision, edited?: Draft, allow?: Offer) => Promise<boolean>;
@@ -266,7 +264,6 @@ function DraftReview({ item, onDecision, live, choice, check, editing, setEditin
     && <AllowOption offer={offer} mailbox={draft.mailbox} on={allowing} setOn={allow} disabled={!available} />;
   return (
     <View style={[s.grow, { backgroundColor: air.page, paddingLeft: inset.left, paddingRight: inset.right }]}>
-      <Waiting bar shown={live?.stale} />
       <PageScroll ref={scroll} contentOffset={offset} contentInsetAdjustmentBehavior="never" contentContainerStyle={reviewPage}>
         <DraftHeading assistant={item.assistant} time={edited ? t('Edited') : live?.justSaved ? t('Saved') : item.time} title={draft.title}
           expires={expired ? { text: t('Expired'), soon: true } : expires}

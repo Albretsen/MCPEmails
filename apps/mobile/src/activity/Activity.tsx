@@ -2,7 +2,7 @@ import { dayName } from '../i18n/dates.ts';
 import { t } from '../i18n/index.ts';
 import { memo, useCallback, useLayoutEffect, useMemo, useRef, type ReactElement } from 'react';
 import { useKept } from '../navigation/place';
-import { StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { ActivityIndicator, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { TabList } from '../ui/TabList';
 import { labelColumn, stackAddresses } from '../approval/addressUtils';
@@ -26,7 +26,6 @@ import { RowActions } from '../ui/RowActions';
 import { growth } from '../ui/scale.ts';
 import { Segments } from '../ui/Segments';
 import { useNow } from '../ui/useNow';
-import { Waiting } from '../ui/Waiting';
 import { changes, renewing } from './changes.ts';
 import { StateLine, StorySteps } from './StorySteps';
 import { emailOf, filesIn, filters, leaves, needsTime, reasonOf, stamp, statusOf, stepsOf, stories, storyOf, subjectOf, timeline, type Filter, type Story } from './timeline.ts';
@@ -41,17 +40,17 @@ const empty: Record<Filter, [title: string, detail: string]> = {
 };
 
 /** One email. Drawn again when something about it changes, not every time the clock is looked at. */
-const StoryRow = memo(function StoryRow({ story, filter, text, tone, time, inbox, first, last, off, actions, open }: {
-  story: Story; filter: Filter; text: string; tone: MailStatus['tone']; time: string; inbox?: string; first: boolean; last: boolean; off: boolean;
+const StoryRow = memo(function StoryRow({ story, filter, text, tone, time, inbox, first, last, actions, open }: {
+  story: Story; filter: Filter; text: string; tone: MailStatus['tone']; time: string; inbox?: string; first: boolean; last: boolean;
   actions: ReturnType<typeof useManage>['actions']; open: (entry: ActivityEntry) => void;
 }) {
   const { entry, requests } = story;
   const { recipients, subject, body, attachmentNames } = emailOf(story);
   const id = 'activity-' + entry.kind + '-' + entry.id;
-  const menu = actions(entry).map(action => ({ ...action, stays: !leaves(filter, action.operation) }));
+  const menu = changes.telling(entry) ? [] : actions(entry).map(action => ({ ...action, stays: !leaves(filter, action.operation) }));
   const main = menu.find(({ kind }) => kind === 'main');
   return <JoinedCard first={first} last={last}>
-    <RowActions key={entry.kind + entry.id + entry.version} id={id} menu={menu} off={off || !menu.length}
+    <RowActions key={entry.kind + entry.id + entry.version} id={id} menu={menu} off={!menu.length}
       lead={main && { ...main, label: main.short ?? main.label }} trail={menu.find(({ kind }) => kind === 'destructive')}>
       <MailRow id={id} subject={subjectOf({ subject, recipients, body })} time={time} to={recipients.length ? recipients : undefined}
         files={attachmentNames?.length} status={{ text, tone }} source={requests[0]?.assistant ?? entry.assistant} inbox={inbox} press={() => open(entry)} />
@@ -59,12 +58,12 @@ const StoryRow = memo(function StoryRow({ story, filter, text, tone, time, inbox
   </JoinedCard>;
 });
 
-export function ActivityList({ refreshing, refresh, open, header, ...manage }: Manage & {
+export function ActivityList({ refreshing, stale, refresh, open, header, ...manage }: Manage & {
   /** The title of the tab. */
   header: ReactElement;
-  refreshing: boolean; refresh: () => void; open: (entry: ActivityEntry) => void;
+  refreshing: boolean; stale: boolean; refresh: () => void; open: (entry: ActivityEntry) => void;
 }) {
-  const { data, stale } = manage;
+  const { data } = manage;
   const { width } = useWindowDimensions();
   const inset = useSafeAreaInsets();
   const now = useNow();
@@ -79,7 +78,7 @@ export function ActivityList({ refreshing, refresh, open, header, ...manage }: M
   return <><TabList testID="activity-list" sections={groups} refresh={refresh} refreshing={refreshing} failed={stale}
     keyExtractor={({ requests, sends }) => { const { kind, id, createdAt } = requests[0] ?? sends[0]; return [kind, id, createdAt].join('/'); }}
     ListHeaderComponent={<>
-      <View style={{ marginBottom: 24, gap: 8 }}>{header}<Waiting start shown={stale && !!data.activity} /></View>
+      <View style={{ marginBottom: 24 }}>{header}</View>
       <WayBack to="filter" label={t('Filter activity')}>
         <Segments value={filter} choose={setFilter} width={width - 2 * margin(width, inset)}
           options={filters.map(value => ({ value, label: t(value), id: 'activity-filter-' + value.toLowerCase() }))} />
@@ -90,7 +89,7 @@ export function ActivityList({ refreshing, refresh, open, header, ...manage }: M
     renderSectionHeader={({ section }) => <SectionHeading apart title={dayName(section.day, new Date(now))} />}
     renderItem={({ item, index, section }) => {
       const { text, tone } = statusOf(item, new Date(now));
-      return <StoryRow story={item} filter={filter} tone={tone} time={stamp(item, filter)} open={press} actions={actions} off={stale}
+      return <StoryRow story={item} filter={filter} tone={tone} time={stamp(item, filter)} open={press} actions={actions}
         // The day and the time are said already.
         text={filter === 'Scheduled' ? t('Scheduled') : text} first={!index} last={index === section.data.length - 1}
         inbox={data.mailboxes.length > 1 ? data.mailboxes.find(box => box.id === item.entry.mailboxId)?.email : undefined} />;
@@ -101,7 +100,7 @@ export function ActivityList({ refreshing, refresh, open, header, ...manage }: M
 export function ActivityDetail({ entry: opened, back, reconnect, ...manage }: Manage & {
   entry: ActivityEntry | undefined; back: () => void; reconnect: () => void;
 }) {
-  const { data, stale, follow } = manage;
+  const { data, follow } = manage;
   const air = useAttention();
   const { width, fontScale } = useWindowDimensions();
   const { request } = useAccount();
@@ -122,14 +121,13 @@ export function ActivityDetail({ entry: opened, back, reconnect, ...manage }: Ma
   const offered = actions(entry);
   const main = offered.find(({ kind }) => kind === 'main');
   const others = offered.filter(action => action !== main);
-  const made = changes.of(entry);
-  const blocked = stale || (!!made && made.card === undefined);
+  const busy = changes.telling(entry);
   const lines = [
     [t('From'), box?.email], [t('To'), email.recipients.join(', ')], [t('Cc'), email.cc?.join(', ')], [t('Bcc'), email.bcc?.join(', ')],
   ].filter(([, value]) => value);
   // As on a request (approval/DraftCard.tsx).
   const column = stackAddresses(width, fontScale) ? undefined : labelColumn(lines.map(([name]) => name!), s.note.fontSize, fontScale);
-  return <><Page id="activity-detail" waiting={stale}>
+  return <><Page id="activity-detail">
     <View style={s.heading}>
       <StateLine status={status} />
       <PageTitle selectable title={subjectOf(email)} />
@@ -138,12 +136,12 @@ export function ActivityDetail({ entry: opened, back, reconnect, ...manage }: Ma
     <StorySteps steps={stepsOf(story, now)} tone={status.tone} now={now} />
     {data.canWrite && box && inboxState(data, box) === 'attention' && (entry.status === 'failed' || entry.canRenew) && <Section
       note={entry.canRenew ? t('Reconnect this inbox before you ask for approval again.') : status.state === 'failed' ? t('Reconnect this inbox before you try again.') : undefined}>
-      <Row title={t('Reconnect inbox')} detail={box.email} onPress={reconnect} id="activity-reconnect" disabled={stale} icon={<Unlinked />} />
+      <Row title={t('Reconnect inbox')} detail={box.email} onPress={reconnect} id="activity-reconnect" icon={<Unlinked />} />
     </Section>}
     {(waiting || renewing(entry) || main || error) && <View style={s.main}>
       <ErrorText message={error} />
       {waiting || renewing(entry) ? <Action testID="activity-review" label={t('Review request')} busy={!waiting} onPress={() => follow(entry)} />
-        : main && <Action testID={'activity-' + main.id} label={main.label} disabled={blocked} onPress={() => { haptic.press(); void main.press(); }} />}
+        : main && <Action testID={'activity-' + main.id} label={main.label} onPress={() => { haptic.press(); void main.press(); }} />}
       {main?.operation === 'renew' && <Text style={[s.hint, { color: air.muted }]}>{needsTime(entry)
         ? t('The send time has passed, so choose a new one. Nothing is sent until the email is approved.')
         : t('Puts this email back in Attention. Nothing is sent until it’s approved.')}</Text>}
@@ -151,7 +149,8 @@ export function ActivityDetail({ entry: opened, back, reconnect, ...manage }: Ma
     {others.length > 0 && <Section note={data.noDelivery ? t('Staging · No email will be sent') : undefined}>
       {others.map(({ id, label, icon, kind, press }) => {
         const tone = kind === 'destructive' ? 'error' : 'blue';
-        return <Row key={id} id={'activity-' + id} title={label} disabled={blocked} tone={tone} end={false} icon={<Mark name={icon} tone={tone} />}
+        return <Row key={id} id={'activity-' + id} title={label} disabled={busy} tone={tone} icon={<Mark name={icon} tone={tone} />}
+          end={busy && id === 'reschedule' && <ActivityIndicator accessibilityLabel={t('Saving…')} color={air.blue} />}
           onPress={() => { void press(); }} />;
       })}
     </Section>}

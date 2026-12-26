@@ -12,7 +12,7 @@ import { useReturned } from '../navigation/useReturned';
 import { Mark, Page, PageTitle, Row, Section, SectionHeading } from '../settings/Rows';
 import { ErrorText } from '../ui/Air';
 import { Centered, LoadProblem } from '../ui/LoadProblem';
-import { useRetry, Waiting } from '../ui/Waiting';
+import { useRetry } from '../ui/useRetry';
 import { SymbolView, type SymbolViewProps } from '../ui/Symbol';
 import { Chevron, JoinedCard, rowStyles } from '../ui/JoinedCard';
 import { breakable, iconScale, LARGE } from '../ui/scale.ts';
@@ -22,7 +22,7 @@ import { useFresh } from '../ui/useFresh';
 import { Words } from '../ui/Words';
 import type { Automation, Detail, Item, Run } from './contract.ts';
 import { AutomationsProvider, useAutomations, useStoppedAutomations, useWeb } from './Provider';
-import { needsFix, type Opened } from './store.ts';
+import { asSwitched, needsFix, type Opened } from './store.ts';
 import { beforeTurningOn, catchUp, checks, explain, explainCause, finds, groupRuns, itemState, problemText, remedy, rowLine, runTitle,
   stateDetail, then } from './words.ts';
 
@@ -35,11 +35,10 @@ const icons: Record<Automation['action'], SymbolViewProps['name']> = {
 };
 const warning = { ios: 'exclamationmark.triangle', android: 'warning' } as const;
 
-/** The switch every screen shares: its position is the tap until the server answers. */
+/** What a tap on the switch does, the same on every screen. */
 function useSwitch(row: Automation, onList: boolean) {
-  const { store, state } = useAutomations();
-  const value = state.pending[row.id] ?? row.state === 'on';
-  function change(enabled: boolean) {
+  const { store } = useAutomations();
+  return (enabled: boolean) => {
     feedback();
     const ask = enabled ? beforeTurningOn(row, onList) : null;
     // The version shown here, even if a newer one arrives while the question is open.
@@ -49,16 +48,15 @@ function useSwitch(row: Automation, onList: boolean) {
       { text: t('Cancel'), style: 'cancel' },
       { text: t('Turn on'), onPress: turn },
     ]);
-  }
-  return { value, change };
+  };
 }
 
 // At the largest text sizes nothing is cut off, and a label gets its own line.
 const useLarge = () => useWindowDimensions().fontScale > LARGE;
 
 function Toggle({ row, onList = false, disabled }: { row: Automation; onList?: boolean; disabled?: boolean }) {
-  const { value, change } = useSwitch(row, onList);
-  return <Switch testID={'automation-switch-' + row.id} accessibilityLabel={row.name} value={value} disabled={disabled} onValueChange={change} />;
+  const change = useSwitch(row, onList);
+  return <Switch testID={'automation-switch-' + row.id} accessibilityLabel={row.name} value={row.state === 'on'} disabled={disabled} onValueChange={change} />;
 }
 
 /** Hands what went wrong to the card at the bottom. Mounted on every page of the tab, the detail pages included. */
@@ -66,7 +64,7 @@ export function AutomationProblem() {
   const { store, state: { problem } } = useAutomations();
   useEffect(() => {
     if (!problem) return;
-    undo.tell({ message: problemText(problem), failed: true });
+    undo.tell({ message: problemText(problem), failed: true, about: problem.id });
     store.dismiss(problem);
   }, [store, problem]);
   return null;
@@ -104,15 +102,18 @@ export function Automations({ open, header }: {
   const refresh = useCallback(() => { void store.refresh(); }, [store]);
   useFresh(refresh);
   const web = useWeb(refresh);
-  const { automations, canManage, stale } = state;
-  const sections = useMemo(() => [
-    { key: 'fix', title: t('Needs a fix'), data: automations?.filter(needsFix) ?? [] },
-    { key: 'all', title: t('Your automations'), data: automations?.filter(row => !needsFix(row)) ?? [] },
-  ].filter(group => group.data.length), [automations]);
+  const { automations, pending, canManage, stale } = state;
+  const sections = useMemo(() => {
+    const rows = automations?.map(row => asSwitched(row, pending[row.id])) ?? [];
+    return [
+      { key: 'fix', title: t('Needs a fix'), data: rows.filter(needsFix) },
+      { key: 'all', title: t('Your automations'), data: rows.filter(row => !needsFix(row)) },
+    ].filter(group => group.data.length);
+  }, [automations, pending]);
   useRetry(!!automations && stale, refresh);
   return <TabList testID="automations" sections={sections} refresh={refresh} refreshing={state.refreshing} failed={stale}
     keyExtractor={row => row.id} extraData={state}
-    ListHeaderComponent={<View style={{ gap: 8 }}>{header}<Waiting start shown={!!automations && stale} /></View>}
+    ListHeaderComponent={header}
     ListEmptyComponent={!automations ? stale
       ? <LoadProblem id="automations-retry" title={t('Couldn’t load your automations')} busy={state.refreshing} retry={refresh} /> : <Loading />
       : <Centered icon={icons.unknown} title={t('No automations yet')}
@@ -215,16 +216,16 @@ export function AutomationDetail({ id, openRun, openAttention, reconnect, back, 
   useRetry(typeof page === 'object' && page.stale, read);
   const leaves = useReturned(returned, page === 'gone', back);
   if (!page || leaves) return <Page><Loading /></Page>;
-  if (typeof page !== 'object') return <Page refresh={refresh} refreshing={pulling}>
+  if (typeof page !== 'object') return <Page refresh={refresh} refreshing={pulling} failed={page === 'failed'}>
     {page === 'gone' ? <Centered alert icon={icons.unknown} title={t('This automation is no longer available.')}
       detail={t('It was deleted, or you no longer have access to its inbox.')} action={{ label: t('Go back'), id: 'automation-back', press: back }} />
       : <LoadProblem id="automation-retry" title={t('Couldn’t load this automation')} busy={pulling} retry={refresh} />}
   </Page>;
-  const row = page.automation;
+  const row = asSwitched(page.automation, state.pending[id]);
   const { canManage } = state;
-  const on = state.pending[id] ?? row.state === 'on';
+  const on = row.state === 'on';
   const broken = needsFix(row);
-  return <Page id="automation-detail" refresh={refresh} refreshing={pulling} waiting={page.stale}>
+  return <Page id="automation-detail" refresh={refresh} refreshing={pulling} failed={page.stale}>
     <PageTitle selectable title={row.name} style={{ marginHorizontal: 4 }} />
     {broken && <Fix row={row} canManage={canManage} web={web}
       reconnect={() => { if (!reconnect(row.mailbox.id)) void web.open(row.mailbox.id); }} />}
@@ -258,12 +259,14 @@ export function AutomationRun({ id, runId, openAttention, back, returned = false
   const air = useAttention();
   const [result, setResult] = useState<{ run: Run; items: Item[] } | 'gone' | 'failed'>();
   const [busy, setBusy] = useState(false);
+  const [missed, setMissed] = useState(false);
   const load = useCallback(async (current: () => boolean) => {
     setBusy(true);
     const next = await store.run(id, runId).then(value => value ?? 'gone' as const, () => 'failed' as const);
     if (!current()) return;
     // A failed refresh leaves what is already shown.
     setResult(old => next === 'failed' && typeof old === 'object' ? old : next);
+    setMissed(next === 'failed');
     setBusy(false);
   }, [store, id, runId]);
   useEffect(() => {
@@ -276,12 +279,12 @@ export function AutomationRun({ id, runId, openAttention, back, returned = false
   const page = state.opened[id];
   const leaves = useReturned(returned, result === 'gone' || page === 'gone', back);
   if (!result || leaves) return <Page><Loading /></Page>;
-  if (typeof result !== 'object' || !row || page === 'gone') return <Page refresh={refresh} refreshing={busy}>
+  if (typeof result !== 'object' || !row || page === 'gone') return <Page refresh={refresh} refreshing={busy} failed={missed}>
     {result === 'failed' ? <LoadProblem id="run-retry" title={t('Couldn’t load this run')} busy={busy} retry={refresh} />
       : <Centered alert icon={icons.unknown} title={t('This run is no longer available.')} />}
   </Page>;
   const { run, items } = result;
-  return <Page id="automation-run" refresh={refresh} refreshing={busy}>
+  return <Page id="automation-run" refresh={refresh} refreshing={busy} failed={missed}>
     <View style={{ gap: 6, paddingHorizontal: 4 }}>
       <PageTitle title={runTitle(run)} />
       <Text style={[s.note, { color: air.muted }]}>{row.name + ' · ' + moment(run.at)}</Text>

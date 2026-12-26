@@ -1,7 +1,7 @@
 import { t } from '../i18n/index.ts';
 import { LARGE, OVERLAY } from './scale.ts';
 import { Touch, space } from './Touch';
-import { Words } from './Words';
+import { Sentence, useEvenLines, Words } from './Words';
 import { NavigationContext, NavigationRouteContext } from '@react-navigation/native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { type ComponentProps, type ComponentRef, type ReactNode, createContext, useCallback, useContext, useEffect, useLayoutEffect, useRef, useState } from 'react';
@@ -140,7 +140,7 @@ export function Heading({ title, detail }: { title: string; detail?: string | nu
   return (
     <View style={styles.intro}>
       <Words beside={48} page={SKY_PAGE} accessibilityRole="header" style={[styles.title, { color: air.ink }]}>{title}</Words>
-      {detail && <Text style={[styles.detail, { color: air.body }]}>{detail}</Text>}
+      {detail && <Sentence style={[styles.detail, { color: air.body }]}>{detail}</Sentence>}
     </View>
   );
 }
@@ -152,12 +152,13 @@ export function ErrorText({ message, said, field, id, color }: { message?: strin
   /** Amber, when nothing failed for certain. */
   color?: string }) {
   const air = useAir();
+  const even = useEvenLines();
   useEffect(() => {
     if (message && Platform.OS === 'ios') AccessibilityInfo.announceForAccessibilityWithOptions(message, { queue: true });
   }, [message]);
   return message ? (
     <Text testID={id} accessibilityRole="alert" accessibilityLiveRegion="polite" style={[styles.error, { color: color ?? air.error }, !field && { textAlign: 'center' }]}>
-      {message}{said && <Text style={{ color: air.body, fontWeight: '400' }}>{'\n' + said}</Text>}
+      {field ? message : even(message, styles.error.fontSize)}{said && <Text style={{ color: air.body, fontWeight: '400' }}>{'\n' + said}</Text>}
     </Text>
   ) : null;
 }

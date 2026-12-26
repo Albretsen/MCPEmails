@@ -1,5 +1,5 @@
 import { SymbolView, type SymbolViewProps } from '../ui/Symbol';
-import { Children, Fragment, type ReactNode } from 'react';
+import { Children, type ComponentProps, Fragment, type ReactNode } from 'react';
 import { Platform, RefreshControl, StyleSheet, Text, type TextStyle, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { feedback, panel, useAttention } from '../attention/theme';
@@ -10,8 +10,8 @@ import { margin, PAGE } from '../ui/bars.ts';
 import type { MailStatus } from '../ui/MailRow';
 import { PageScroll } from '../ui/PageScroll';
 import { growth, iconScale } from '../ui/scale.ts';
-import { Waiting } from '../ui/Waiting';
 import { Words } from '../ui/Words';
+import { usePullRefresh } from './usePullRefresh';
 
 type Symbol = SymbolViewProps['name'];
 /** A plain line icon at the start of a row. Amber and red say that something needs a look. */
@@ -24,20 +24,28 @@ export const unlinked = { ios: 'link', android: 'link_off' } as const;
 /** A mailbox that is disconnected. */
 export const Unlinked = () => <Mark name={unlinked} tone="amber" />;
 
-/** `waiting`: the connection dropped while the page is open. */
-export function Page({ children, refresh, refreshing = false, id, waiting }: {
-  waiting?: boolean; children: ReactNode; refresh?: () => void; refreshing?: boolean; id?: string;
-}) {
+type Pulled = {
+  refresh: () => void; refreshing: boolean;
+  /** The last read did not get through. Only somebody who pulls is told. */
+  failed: boolean;
+};
+// The rest is what the scroll view puts on it on Android, where it lies around the page.
+function Pull({ refresh, refreshing, failed, ...rest }: Pulled & Omit<ComponentProps<typeof RefreshControl>, keyof Pulled>) {
+  const air = useAttention();
+  const pull = usePullRefresh(refresh, refreshing, failed);
+  return <RefreshControl {...rest} refreshing={pull.refreshing} onRefresh={pull.onRefresh} tintColor={air.blue} />;
+}
+
+export function Page({ children, id, ...pull }: { children: ReactNode; id?: string } & (Pulled | { [Key in keyof Pulled]?: undefined })) {
   const air = useAttention();
   const inset = useSafeAreaInsets();
   const { width } = useWindowDimensions();
   return (
     <PageScroll testID={id} style={{ backgroundColor: air.page }} contentInsetAdjustmentBehavior="automatic" keyboardShouldPersistTaps="handled"
-      refreshControl={refresh ? <RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={air.blue} /> : undefined}
+      refreshControl={pull.refresh && <Pull {...pull} />}
       contentContainerStyle={[s.page, { paddingHorizontal: margin(width, inset),
         // iOS adds the safe area itself, the tab bar included.
         paddingBottom: (Platform.OS === 'ios' ? 0 : inset.bottom) + 28 }]}>
-      <Waiting shown={waiting} />
       {children}
     </PageScroll>
   );

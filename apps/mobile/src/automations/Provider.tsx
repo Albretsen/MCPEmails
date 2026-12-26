@@ -8,7 +8,7 @@ import { useBrowserLifetime } from '../onboarding/useBrowserLifetime';
 import { openSetupPage } from '../onboarding/services';
 import { outboxOf } from '../storage/outbox.ts';
 import { createStore, type Shelf } from '../storage/store.ts';
-import { createAutomations, needsFix, type AutomationStore, type State } from './store.ts';
+import { asSwitched, createAutomations, needsFix, type AutomationStore, type State } from './store.ts';
 
 type Shared = { store: AutomationStore; workspaceId: string; auth?: ReturnType<typeof useAuth> };
 const Automated = createContext<Shared | null>(null);
@@ -51,8 +51,8 @@ export function useAutomations() {
 /** How many automations need a fix, for the tab badge. 0 while unknown. */
 export function useStoppedAutomations(): number {
   const store = useContext(Automated)?.store;
-  const { automations } = useSyncExternalStore(store?.subscribe ?? quiet, store?.get ?? none, store?.get ?? none);
-  return automations?.filter(needsFix).length ?? 0;
+  const { automations, pending } = useSyncExternalStore(store?.subscribe ?? quiet, store?.get ?? none, store?.get ?? none);
+  return automations?.filter(row => needsFix(asSwitched(row, pending[row.id]))).length ?? 0;
 }
 
 /** Creating and editing stay on the web. */

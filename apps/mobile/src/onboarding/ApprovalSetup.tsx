@@ -25,7 +25,7 @@ export function ApprovalSetup({ auth, store, refresh, refreshing, practice, conn
   const { status, unavailable, mismatch, retry } = useAssistantStatus(auth, store.data.workspaceId, 'guide');
   const { mailboxes } = store.data;
   usePracticeCard();
-  return <Page id="approval-setup" waiting={store.stale} refreshing={refreshing} refresh={() => { refresh(); void retry(); }}>
+  return <Page id="approval-setup" failed={store.stale} refreshing={refreshing} refresh={() => { refresh(); void retry(); }}>
     <Section label={t('Inboxes')}>
       {mailboxes.map((box, i) => {
         const { text, asks, page } = sendingState(store, box);
@@ -38,11 +38,11 @@ export function ApprovalSetup({ auth, store, refresh, refreshing, practice, conn
         : !mailboxes.length && <Row title={t('No inboxes')} detail={t('Ask a workspace owner or admin to connect an inbox.')} />}
     </Section>
     <Section label={t('Assistants')}>
-      {unavailable || mismatch
-        ? <Row id="setup-check-assistant" title={t('Couldn’t check your assistants. Try again.')} tone="blue" onPress={() => void retry()} />
-        : status ? knownAssistants(status).map(({ name, state }) => <Row key={name} id={'setup-assistant-' + clientIds[name]}
-            title={displayName(name)} detail={state.text} icon={<SetupMark name={name} />} onPress={() => openAssistant(name)} />)
-        : <Row title={t('Checking…')} />}
+      {status ? knownAssistants(status).map(({ name, state }) => <Row key={name} id={'setup-assistant-' + clientIds[name]}
+          title={displayName(name)} detail={state.text} icon={<SetupMark name={name} />} onPress={() => openAssistant(name)} />)
+        : unavailable || mismatch
+          ? <Row id="setup-check-assistant" title={t('Couldn’t check your assistants. Try again.')} tone="blue" onPress={() => void retry()} />
+          : <Row title={t('Checking…')} />}
       <Row id="setup-open-assistant" title={t('Connect an assistant')} tone="blue" onPress={() => openAssistant()} />
     </Section>
     <Section label={t('Notifications')}><PhoneNotifications id="setup-notify" /></Section>

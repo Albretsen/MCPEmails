@@ -490,3 +490,21 @@ test('a value without a text of its own lives as long as the app, and counts as 
   assert.equal(first.unsaved(), false);
   assert.equal(device.files.size, 0);
 });
+
+test('the system makes no unencrypted copy of what the server says', () => {
+  // iOS: before anything can ask, and what an earlier version left goes as well.
+  const config = JSON.parse(readFileSync('modules/air-preview/expo-module.config.json', 'utf8'));
+  assert.ok(config.apple.appDelegateSubscribers.includes('AnswerSubscriber'));
+  const swift = readFileSync('modules/air-preview/ios/KeptFolderModule.swift', 'utf8');
+  assert.match(swift, /class AnswerSubscriber: ExpoAppDelegateSubscriber \{\s+public func application\(_ application: UIApplication,\s+willFinishLaunchingWithOptions/);
+  assert.match(swift, /URLCache\.shared = URLCache\(memoryCapacity: 0, diskCapacity: 0\)/);
+  for (const name of ['Cache.db', 'Cache.db-wal', 'Cache.db-shm', 'fsCachedData']) assert.ok(swift.includes(`"${name}"`), name);
+  // Its extension asks the server too, over a connection that keeps nothing.
+  const extension = readFileSync('notification-extension/NotificationService.swift', 'utf8');
+  assert.match(extension, /URLSessionConfiguration\.ephemeral/);
+  assert.doesNotMatch(extension, /URLSession\.shared|URLSessionConfiguration\.default/);
+  // Android: React Native's connection has a folder for answers unless its size is nothing.
+  const plugin = readFileSync('plugins/withConnectionCheck.js', 'utf8');
+  assert.match(plugin, /File\(cacheDir, \\?"http-cache\\?"\)\.deleteRecursively\(\)/);
+  assert.match(plugin, /createClientBuilder\(this, 0\)/);
+});

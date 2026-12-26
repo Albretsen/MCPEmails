@@ -1,7 +1,6 @@
 // nb, es, fr, zh, de, pt, ja, it, ko
 export default {
   "Open": ["Åpne","Abrir","Ouvrir","打开","Öffnen","Abrir","開く","Apri","열기"],
-  "Waiting for connection": ["Venter på tilkobling","Esperando conexión","En attente de connexion","等待网络连接","Warten auf Verbindung","Aguardando conexão","接続を待っています","In attesa di connessione","연결을 기다리는 중"],
   "Try again in a moment.": ["Prøv igjen om litt.","Inténtalo de nuevo en un momento.","Réessayez dans un instant.","请稍后重试。","Versuche es gleich erneut.","Tente de novo em instantes.","少ししてからもう一度お試しください。","Riprova tra un momento.","잠시 후 다시 시도하세요."],
   "This page loads when you’re back online.": ["Siden lastes inn når du er på nett igjen.","Esta página se cargará cuando vuelvas a tener conexión.","Cette page se chargera à votre retour en ligne.","恢复联网后，此页面会自动加载。","Diese Seite wird geladen, sobald du wieder online bist.","Esta página será carregada quando você voltar a ficar online.","オンラインに戻ると、このページが読み込まれます。","Questa pagina si caricherà quando tornerai online.","다시 온라인 상태가 되면 이 페이지를 불러옵니다."],
   "Check the spelling of this address.": ["Sjekk at adressen er skrevet riktig.","Comprueba que la dirección esté bien escrita.","Vérifiez l’orthographe de cette adresse.","请检查此地址是否输入正确。","Prüfe die Schreibweise dieser Adresse.","Verifique se este endereço está escrito certo.","このアドレスに入力ミスがないか確認してください。","Controlla che l’indirizzo sia scritto bene.","이 주소의 철자를 확인하세요."],

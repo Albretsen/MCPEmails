@@ -1,10 +1,11 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { within } from '../src/approval/memory.ts';
+import { WorkspaceUnavailable } from '../src/auth/accountTransport.ts';
 import { placeIn, placeKey, type Place } from '../src/navigation/place.ts';
 import { requestKey } from '../src/settings/approval.ts';
 import type { AppData, AttentionItem } from '../src/settings/contract.ts';
-import { goneFrom, keepAnswer, leave, open, returnTo, startFrom } from '../src/storage/start.ts';
+import { goneFrom, keepAnswer, leave, open, prepare, returnTo, startFrom } from '../src/storage/start.ts';
 import { createStore } from '../src/storage/store.ts';
 
 const id = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
@@ -43,6 +44,24 @@ test('the same answer again is not written again', () => {
   const next = data({ canWrite: false });
   keepAnswer(shelf, next);
   assert.equal(shelf.get('copy/data'), next);
+});
+
+test('nobody is taken to a workspace that the phone has nothing of and can’t read', async () => {
+  const shelf = createStore().shelf(owner, here);
+  let calls = 0;
+  const go = (answer: () => AppData) => prepare(shelf, person, here, async () => { calls++; return answer(); });
+  assert.equal(await go(() => { throw new Error('Offline'); }), false);
+  // An answer about somebody else, or about another workspace, is none.
+  assert.equal(await go(() => data({ workspaceId: id(99) })), false);
+  assert.equal(await go(() => data({ user: { id: id(99), email: 'you@example.com' } })), false);
+  // Left it, or it is gone: who goes there is told so.
+  assert.equal(await go(() => { throw new WorkspaceUnavailable(here); }), true);
+  assert.equal(startFrom(shelf, person, here, start), undefined);
+  assert.equal(await go(() => data()), true);
+  assert.deepEqual([startFrom(shelf, person, here, start), calls], [data(), 5]);
+  // From now on there is something to show, so nothing is asked first.
+  assert.equal(await go(() => { throw new Error('Offline'); }), true);
+  assert.equal(calls, 5);
 });
 
 const key = ({ id, mailboxId, createdAt, revision }: AttentionItem) => ({ id, mailboxId, createdAt, revision });

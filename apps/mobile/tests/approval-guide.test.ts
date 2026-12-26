@@ -16,7 +16,9 @@ test('the assistant row names the one that works now, not one that was connected
   const connected = { initialized: ['claude'], connected: true, connectedClient: 'chatgpt' };
   assert.deepEqual(assistantCheck({ ...connected, initialized: [] }),
     { title: 'ChatGPT', text: 'Connected to MCPEmails', action: 'open', name: 'ChatGPT' });
-  assert.equal(assistantCheck(connected, true).action, 'retry');
+  // What was known stays when a check fails. Only without any is there something to try again.
+  assert.equal(assistantCheck(connected, true).action, 'open');
+  assert.equal(assistantCheck(undefined, true).action, 'retry');
   assert.deepEqual(assistantCheck({ initialized: [], disconnected: ['claude'] }),
     { title: 'Connect an assistant', text: 'Claude · No longer connected', action: 'connect' });
   assert.equal(assistantCheck({ initialized: [] }).action, 'connect');

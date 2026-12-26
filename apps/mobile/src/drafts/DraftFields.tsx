@@ -15,7 +15,7 @@ import { breakable } from '../ui/scale.ts';
 import { space } from '../ui/Touch';
 import { ErrorText } from '../ui/Air';
 import type { DraftProblem } from '../approval/fixture';
-import { typingKey, type Editing, type Typed } from './editing.ts';
+import { statusOf, typingKey, type Editing, type Typed } from './editing.ts';
 
 /**
  * The draft as it reads, where To, Cc, Bcc, the subject and the text are fields.
@@ -33,7 +33,7 @@ export function DraftFields({ editing, state, time, locked, domain, problem, peo
   editing: Editing; state: Typed; time: string; domain?: string;
   /** Said under the subject. */
   note?: ReactNode;
-  /** While Face ID asks, or the draft is read again. */
+  /** While Face ID asks, or what was sent is looked up. */
   locked: boolean;
 }) {
   const air = useAttention();
@@ -47,15 +47,12 @@ export function DraftFields({ editing, state, time, locked, domain, problem, peo
   const plain = base.edit!.body === null;
   const leave = () => { void editing.flush(); };
   const prose = [reading.prose, { color: air.ink }, fromRight(next.summary)];
-  // One that can't leave the phone yet is tried again until it's there. Nobody has to know.
-  const saving = state.phase === 'saving' || state.retry;
-  const failed = state.phase === 'failed' && !saving;
+  const status = statusOf(state);
   return <View key={seed} style={{ gap: space[16] }} pointerEvents={locked ? 'none' : 'auto'}>
     <View style={reading.heading}>
       <View style={stacked ? reading.stack : reading.line}>
-        <Text style={[reading.author, { color: air.blue }]}>{t('Draft')}</Text>
-        <Text testID="draft-status" accessibilityLiveRegion="polite" style={[reading.caption, !stacked && s.grow, { color: failed ? air.error : air.muted }]}>
-          {saving ? t('Saving…') : failed ? t('Not saved') : state.phase === 'saved' ? t('Saved') : time}
+        <Text testID="draft-status" accessibilityLiveRegion="polite" style={[reading.caption, { color: status === 'failed' ? air.error : air.muted }]}>
+          {status === 'saving' ? t('Saving…') : status === 'failed' ? t('Not saved') : status ? t('Saved') : time}
         </Text>
       </View>
       <Field testID="draft-title" accessibilityLabel={t('Subject')} placeholder={t('Subject')} placeholderTextColor={air.muted} selectionColor={air.blue}

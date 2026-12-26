@@ -11,7 +11,7 @@ import { keepAnswer } from '../storage/start.ts';
 import type { Shelf } from '../storage/store.ts';
 import { undo } from '../ui/undo.ts';
 import { sameRequest } from './approval';
-import { createSettingsClient } from './client';
+import { createSettingsClient, within } from './client';
 import type { AppData, ApprovalChange, AttentionItem } from './contract';
 import { type Copies, createEdits, tellReturned } from './edits.ts';
 import { finish } from './extraTime';
@@ -27,14 +27,6 @@ const copies: Copies = {
   write: bringFile,
   drop: uri => dropFile(foundFile(uri) ?? uri),
 };
-
-/** Also for a transport that ignores the signal. */
-async function within<T>(ms: number, run: (signal: AbortSignal) => Promise<T>) {
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), ms);
-  const late = new Promise<never>((_, reject) => controller.signal.addEventListener('abort', () => reject(new Error('No answer'))));
-  try { return await Promise.race([run(controller.signal), late]); } finally { clearTimeout(timer); }
-}
 
 const none = () => () => {};
 

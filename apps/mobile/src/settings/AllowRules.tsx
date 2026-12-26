@@ -11,7 +11,7 @@ import { Loading } from '../ui/Loading';
 import { Centered, LoadProblem } from '../ui/LoadProblem';
 import { Switch } from '../ui/Switch';
 import { undo } from '../ui/undo.ts';
-import { useRetry } from '../ui/Waiting';
+import { useRetry } from '../ui/useRetry';
 import { allowClient, type Rule, type Rules } from './allow';
 import { removals, ruleChanges, ruleLine } from './allowed';
 import { Mark, Page, Row, Section } from './Rows';
@@ -69,7 +69,7 @@ export function AllowRules({ auth, workspaceId }: { auth: ReturnType<typeof useA
       next.delete(rule.id);
       return next;
     });
-    if (problem) undo.tell({ title: title(rule), message: problem, failed: true });
+    if (problem) undo.tell({ title: title(rule), message: problem, failed: true, about: rule.id });
   }
   /** With the version that is on screen by then: only what the person reads is turned on. */
   async function ask({ id }: Rule) {
@@ -80,7 +80,7 @@ export function AllowRules({ auth, workspaceId }: { auth: ReturnType<typeof useA
   function remove(rule: Rule) {
     removals.add(rule.id);
     const back = () => removals.back(rule.id);
-    undo.offer({ title: title(rule), message: t('Removed'), undo: back, commit: async () => {
+    undo.offer({ title: title(rule), message: t('Removed'), about: rule.id, undo: back, commit: async () => {
       const problem = await changes.make('remove', rule);
       if (!problem) return;
       back();
@@ -91,7 +91,7 @@ export function AllowRules({ auth, workspaceId }: { auth: ReturnType<typeof useA
   if (!list) return <Page>{missed ? <LoadProblem id="allow-retry" title={t('Couldn’t load this page')} retry={() => { setMissed(false); read(); }} /> : <Loading />}</Page>;
   const { canManage, pausedAll } = list;
   const rules = list.rules.filter(rule => !removed.has(rule.id));
-  const page = { id: 'allow-rules', refresh: () => { setRefreshing(true); read(); }, refreshing, waiting: missed };
+  const page = { id: 'allow-rules', refresh: () => { setRefreshing(true); read(); }, refreshing, failed: missed };
   if (!rules.length) return <Page {...page}>
     <Centered icon={forward} title={t('No recipients yet')}
       detail={t('When you approve an automation’s forward, you can choose to always allow its recipient.')}
@@ -114,7 +114,7 @@ export function AllowRules({ auth, workspaceId }: { auth: ReturnType<typeof useA
           value={canManage ? undefined : on ? t('On') : t('Off')}
           icon={<Mark name={forward} tone={rule.state === 'paused' && !on ? 'amber' : 'blue'} />}
           end={canManage && <Switch testID={(on ? 'allow-pause-' : 'allow-resume-') + rule.id} accessibilityLabel={title(rule)} value={on}
-            disabled={pausedAll || missed || verifying} onValueChange={next => void (next ? ask(rule) : turn(rule, false))} />} />
+            disabled={pausedAll || verifying} onValueChange={next => void (next ? ask(rule) : turn(rule, false))} />} />
         <Row title={t('Automations')} detail={rule.allAutomations ? t('All automations')
           : [...rule.automations.map(({ name, changed }) => changed ? name + ' (' + t('changed, so it waits for approval') + ')' : name),
             ...(rule.otherAutomations ? [t('{count} you can’t see', { count: rule.otherAutomations })] : [])].join(', ')
@@ -122,7 +122,7 @@ export function AllowRules({ auth, workspaceId }: { auth: ReturnType<typeof useA
         <Row title={t('Inboxes')} detail={rule.allInboxes ? t('All inboxes')
           : [...rule.inboxes, ...(rule.otherInboxes ? [t('{count} you can’t see', { count: rule.otherInboxes })] : [])].join(', ')} />
         <Row title={t('Senders')} detail={rule.verifiedOnly ? t('Verified senders only') : t('Also senders that can’t be verified')} />
-        {canManage && <Row id={'allow-remove-' + rule.id} title={t('Remove')} tone="error" end={false} disabled={missed} onPress={() => remove(rule)} />}
+        {canManage && <Row id={'allow-remove-' + rule.id} title={t('Remove')} tone="error" end={false} onPress={() => remove(rule)} />}
       </Section>;
     })}
     {canManage && <Section>

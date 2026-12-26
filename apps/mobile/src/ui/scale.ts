@@ -22,6 +22,11 @@ const zeroWidth = '\u200b';
  * The breaks are letters that can't be seen: not for text that can be copied. */
 export const breakable = (text: string) => text.replace(/\S+@\S+/g, address => address.replace(/[@.](?=\w)/g, '$&' + zeroWidth));
 
+/** Keeps a short last word with the one before it, so it isn't alone on the last line of a centered text.
+ * `most`: how wide the two may be, as a part of the text size. */
+export const together = (text: string, most: number) =>
+  text.replace(/(\S+) (\S+)$/, (pair, before, last) => textWidth(pair) <= most ? before + '\u00a0' + last : pair);
+
 // What a line break can't go through. Chinese, Japanese and Korean go on anywhere.
 const pieces = new RegExp(`[\\s${zeroWidth}]|(?<=-)|(?<=[${wide}])|(?=[${wide}])`);
 const longest = (text: string) => Math.max(...text.split(pieces).map(textWidth));

@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import { hosted, NotAsked, WorkspaceUnavailable } from '../src/auth/accountTransport.ts';
 import { parseListing, parseOpened, parseSending, type Listed, type Opened } from '../src/drafts/contract.ts';
 import { sampleRequest } from '../src/drafts/sample.ts';
-import { createEditing, fieldsOf, type Typing } from '../src/drafts/editing.ts';
+import { brief, createEditing, fieldsOf, statusOf, type Typing } from '../src/drafts/editing.ts';
 import { createOutbox } from '../src/drafts/outbox.ts';
 import { ageing, createDrafts, fresh, keyOf, listOf, patience, type Change, type Edited, type Request } from '../src/drafts/store.ts';
 import { byDay, discardProblem, limits, rowStatus, saveProblem, sendMessage, sendProblem, stillUnsure, unsure } from '../src/drafts/words.ts';
@@ -654,6 +654,38 @@ test('typing is kept, saved once and then nothing is left to save', async () => 
   assert.equal(editing.get().seed, 0);
 });
 
+test('what the phone keeps is as good as saved, and only a save that is on its way says so', async t => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const { answers, wait } = held();
+  const again: (() => void)[] = [];
+  const editing = createEditing(() => wait() as Promise<Edited>, { draft: opened(), pause: () => new Promise(go => { again.push(go); }) });
+  const says = () => statusOf(editing.get());
+  const answer = async (value: Edited) => { answers.shift()!(value); await new Promise(done => setImmediate(done)); };
+  const write = (summary: string) => { editing.type(next => ({ ...next, summary })); void editing.flush(true); };
+  assert.equal(says(), undefined);
+  write('Hello');
+  assert.equal(says(), 'saving');
+  await answer(stored(opened(), { to: ['maya@example.com'], cc: [], bcc: [], subject: 'S1', body: 'Hello' }, 1));
+  assert.equal(says(), 'saved');
+  // Nothing is said while somebody types, and a slow save is watched for a moment only.
+  editing.type(next => ({ ...next, summary: 'Hello M' }));
+  assert.equal(says(), undefined);
+  write('Hello Maya');
+  t.mock.timers.tick(brief - 1);
+  assert.equal(says(), 'saving');
+  t.mock.timers.tick(1);
+  assert.equal(says(), 'saved');
+  // Without an answer it goes again by itself. That is nothing to look at.
+  await answer({ status: 'unavailable' });
+  assert.equal(says(), 'saved');
+  again.shift()!();
+  await new Promise(done => setImmediate(done));
+  assert.deepEqual([answers.length, says()], [1, 'saved']);
+  // Refused: somebody is needed for it.
+  await answer({ status: 'gone', latest: { status: 'gone' } });
+  assert.equal(says(), 'failed');
+});
+
 test('a send waits for text typed during a save, and is about the version that has it', async () => {
   let release = () => {};
   const { editing, saves, write } = editor((base, change, call) => call > 1 ? stored(base, change, call)
@@ -801,19 +833,22 @@ test('only what Undo can’t help with is asked before a send', async () => {
   assert.equal(store.question(opened({ id: 'd2', earlier: true }), false), 'send');
 });
 
-/** The undo card on a clock that only moves when it is told to, over a mailbox that answers what the test says. */
+const minute = 60_000;
+/** The undo card on a clock that only moves when it is told to, over a mailbox that answers what the test says. What couldn't
+ * leave the phone is tried again every minute of that clock. */
 function desk(answer: (body: Body, call: number) => unknown, rows = [row(1), row(2), row(3)], more: { kept?: Memory; copies?: Opened[]; signedIn?: () => boolean } = {}) {
   let time = 0;
   let timers: { at: number; run: () => void }[] = [];
-  const undo = createUndo({
-    set(run, ms) { const timer = { at: time + ms, run }; timers.push(timer); return timer; },
-    clear(timer) { timers = timers.filter(other => other !== timer); },
-  });
-  /** The next try of something that couldn't be done waits here. */
+  const clock = {
+    set(run: () => void, ms: number) { const timer = { at: time + ms, run }; timers.push(timer); return timer; },
+    clear(timer: unknown) { timers = timers.filter(other => other !== timer); },
+  };
+  const undo = createUndo(clock);
+  /** The next try of a save waits here. */
   const later: (() => void)[] = [];
   const copies = more.copies ?? rows.map(({ id, mailboxId, subject, to, writtenAt }) => opened({ id, mailboxId, subject, to, writtenAt }));
   const { store, asked } = setup((body, call) => body.op === 'list' ? page(rows) : body.op === 'open' ? { drafts: copies } : answer(body, call),
-    () => time, { waits: [0], person: 'me', current: more.signedIn }, true);
+    () => time, { waits: [minute], clock, person: 'me', current: more.signedIn }, true);
   const outbox = createOutbox({ ...store, pause: () => new Promise((done, fail) => { later.push(() => more.signedIn?.() === false ? fail(new NotAsked('Signed out')) : done()); }) },
     undo, { now: () => time, kept: more.kept });
   const seen = { opened: [] as string[], asked: 0, felt: [] as boolean[] };
@@ -1072,20 +1107,25 @@ test('without a connection a send waits and goes once, and after ten minutes the
   for (const back of [true, false]) {
     let cut = true;
     let tries = 0;
-    const d = desk(() => {
+    const d = await desk(() => {
       tries++;
       if (cut) throw new NotAsked('Offline', true);
       return { status: 'sent' };
-    });
-    await d.ready();
+    }).ready();
     d.outbox.send([{ draft: d.store.get().drafts![0] }]);
     await d.pass(times.open);
-    assert(tries > 1);
-    assert.deepEqual([d.list(), d.card()], [['d2', 'd3'], ['S1', 'Sending…', 'working']]);
-    if (back) cut = false; else await d.pass(patience);
-    await soon();
-    assert.deepEqual(d.list(), back ? ['d2', 'd3'] : ['d1', 'd2', 'd3']);
-    assert.deepEqual(d.card(), back ? ['S1', 'Sent', 'done'] : ['S1', 'Not sent. Check your connection and try again.', 'failed']);
+    assert.deepEqual([tries, d.list(), d.card()], [1, ['d2', 'd3'], ['S1', 'Sending…', 'working']]);
+    if (back) {
+      // Something else was answered, so there is a connection again.
+      cut = false;
+      d.store.wake();
+      await soon();
+      assert.deepEqual([d.list(), d.card()], [['d2', 'd3'], ['S1', 'Sent', 'done']]);
+    }
+    for (let n = 0; n < 12; n++) await d.pass(minute);
+    // Once it was answered it is never asked again. Without an answer the last try is within ten minutes of the tap.
+    assert.equal(tries, back ? 2 : patience / minute);
+    if (!back) assert.deepEqual([d.list(), d.card()], [['d1', 'd2', 'd3'], ['S1', 'Not sent. Check your connection and try again.', 'failed']]);
   }
 });
 
@@ -1377,6 +1417,7 @@ test('what a search found is not kept, and the list is there again when the sear
   const { store } = setup(body => page(body.q ? [row(7)] : [row(1), row(2)]), undefined, { kept });
   await store.refresh();
   store.search('seven');
+  // Nothing on the phone has that word. It is not known yet whether a mailbox does.
   assert.equal(store.get().drafts, undefined);
   await store.refresh();
   assert.deepEqual([store.get().drafts!.map(d => d.id), copy().drafts.map(d => d.id)], [['d7'], ['d1', 'd2']]);
@@ -1385,7 +1426,103 @@ test('what a search found is not kept, and the list is there again when the sear
   // The search somebody had open is a search from the start.
   store.stop();
   store.start('seven');
-  assert.equal(store.get().drafts, undefined);
+  assert.deepEqual([store.get().query, store.get().drafts], ['seven', undefined]);
+});
+
+test('a search shows the drafts on the phone at once, and the mailboxes’ answer takes their place without a jump', async () => {
+  const { kept } = phone();
+  const rows = [row(1, { subject: 'Printer offer' }), row(2, { preview: 'Which PRINTER is it?' }), row(3, { to: ['printer@example.com'] }), row(4)];
+  const older = row(90, { subject: 'Old printer' });
+  const { store, asked } = setup(body => body.q === 'Printer' ? page([...rows.slice(0, 3), older]) : page(body.q ? [] : rows), undefined, { kept });
+  const ids = () => store.get().drafts?.map(d => d.id);
+  await store.refresh();
+  store.find(' Printer');
+  // The same rows in the same order as in the list, before anything is asked.
+  assert.deepEqual([store.get().drafts, asked.length], [rows.slice(0, 3), 1]);
+  // A pause in the typing.
+  store.search(' Printer');
+  store.search('Printer ');
+  assert.deepEqual(ids(), ['d1', 'd2', 'd3']);
+  await store.refresh();
+  assert.deepEqual([ids(), asked.map(body => body.q)], [['d1', 'd2', 'd3', 'd90'], [undefined, 'Printer']]);
+  // Somebody types on. What a mailbox has found stays for as long as it still fits.
+  store.find('Printer o');
+  assert.deepEqual(ids(), ['d1']);
+  store.find('Old printer');
+  assert.equal(ids(), undefined);
+  store.find('Printer');
+  assert.deepEqual(ids(), ['d1', 'd2', 'd3']);
+  store.find('');
+  assert.deepEqual(ids(), ['d1', 'd2', 'd3', 'd4']);
+});
+
+test('without a connection a search has the drafts on the phone, and goes on with the mailboxes when they answer', async () => {
+  const { kept } = phone();
+  await setup(() => page([row(1), row(2), row(3)], 'more'), undefined, { kept }).store.refresh();
+  let cut = true;
+  const { store } = setup(body => { if (cut) throw new NotAsked('Offline', true); return page(body.q ? [row(2), row(7)] : [row(1), row(2)], 'older'); }, undefined, { kept });
+  const now = () => { const { drafts, stale, cursor } = store.get(); return [drafts?.map(d => d.id), stale, cursor]; };
+  // The search from before the app was closed.
+  store.start('s2');
+  assert.deepEqual(now(), [['d2'], false, null]);
+  store.visit();
+  await soon();
+  assert.deepEqual(now(), [['d2'], true, null]);
+  // No draft on the phone has it, and nobody else can be asked: that is an answer.
+  store.search('invoice');
+  assert.deepEqual(now(), [[], true, null]);
+  await soon();
+  assert.deepEqual(now(), [[], true, null]);
+  store.search('s2');
+  await soon();
+  cut = false;
+  await store.refresh(false);
+  assert.deepEqual(now(), [['d2', 'd7'], false, 'older']);
+  // The same for the list itself: with what the mailboxes say comes the way to the older ones.
+  cut = true;
+  store.search('');
+  await soon();
+  assert.deepEqual(now(), [['d1', 'd2', 'd3'], true, null]);
+  cut = false;
+  await store.refresh(false);
+  assert.deepEqual(now(), [['d1', 'd2'], false, 'older']);
+
+  // Nothing on the phone to look through. Only then the page says that it couldn't load.
+  const empty = setup(() => { throw new NotAsked('Offline', true); }, undefined, { kept: phone().kept }).store;
+  empty.search('s2');
+  await soon();
+  assert.deepEqual([empty.get().drafts, empty.get().stale], [undefined, true]);
+});
+
+test('a search doesn’t bring back what is being sent, or was, and it knows what was typed just now', async () => {
+  const { kept } = phone();
+  const rows = [row(1), row(2), row(3)];
+  let cut = false;
+  const { store } = setup(body => { if (cut) throw new NotAsked('Offline', true); return body.op === 'send' ? { status: 'sent' } : page(rows); }, undefined, { kept });
+  const ids = () => listOf(store.get())?.map(d => d.id);
+  await store.refresh();
+  store.hide([rows[0]]);
+  store.find('s');
+  assert.deepEqual(ids(), ['d2', 'd3']);
+  // The only one that fits is on its way: the mailboxes may still have another.
+  store.find('s1');
+  assert.equal(ids(), undefined);
+  store.find('s');
+  store.show([rows[0]]);
+  assert.deepEqual(ids(), ['d1', 'd2', 'd3']);
+  await store.send(copyOf(rows[0]));
+  for (const text of ['s1', 's', '']) {
+    store.find(text);
+    assert.deepEqual(ids(), text === 's1' ? undefined : ['d2', 'd3']);
+  }
+  cut = true;
+  await store.edit(copyOf(rows[1]), { to: ['noor@example.com'], cc: [], bcc: [], subject: 'Mine', body: 'Not saved yet' });
+  for (const text of ['noor', 'mine', 'not saved']) {
+    store.find(text);
+    assert.deepEqual(ids(), ['d2'], text);
+  }
+  store.find('s2');
+  assert.equal(ids(), undefined);
 });
 
 test('what happens to a draft while a search is open also happens in the list behind it, here and on the phone', async () => {

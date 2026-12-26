@@ -1,4 +1,5 @@
 import { within, type Memory } from '../approval/memory.ts';
+import { WorkspaceUnavailable } from '../auth/accountTransport.ts';
 import type { Ref } from '../drafts/contract.ts';
 import { keyOf } from '../drafts/store.ts';
 import { placeKey, without, type Page, type Pages, type Place } from '../navigation/place.ts';
@@ -9,7 +10,7 @@ import { isAppData, type AppData } from '../settings/contract.ts';
 import { senderKey } from '../settings/inboxChanges.ts';
 import type { PreferencePage } from '../settings/presentation.ts';
 import { activityEntry, type ActivityKey } from '../settings/recovery.ts';
-import type { Store } from './store.ts';
+import type { Shelf, Store } from './store.ts';
 
 const answer = 'copy/data';
 
@@ -27,6 +28,21 @@ export function startFrom(shelf: Memory, userId: string, workspaceId: string, no
   if (!isAppData(data) || data.workspaceId !== workspaceId || data.user.id !== userId) return;
   const attention = data.attention.filter(item => !item.expiresAt || Date.parse(item.expiresAt) > now);
   return attention.length === data.attention.length ? data : { ...data, attention };
+}
+
+/** Before somebody goes to another workspace: whether there is anything to show in it. What the phone doesn't have is read first. */
+export async function prepare(shelf: Shelf, userId: string, workspaceId: string, load: () => Promise<AppData>) {
+  await shelf.ready;
+  if (startFrom(shelf, userId, workspaceId)) return true;
+  try {
+    const data = await load();
+    if (data.workspaceId !== workspaceId || data.user.id !== userId) return false;
+    keepAnswer(shelf, data);
+    return true;
+  } catch (error) {
+    // Gone, or left. Who goes there is told so, and is back in the default one.
+    return error instanceof WorkspaceUnavailable;
+  }
 }
 
 /** Where the text of the form on this page is kept. */

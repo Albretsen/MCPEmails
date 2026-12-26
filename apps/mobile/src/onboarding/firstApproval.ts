@@ -30,8 +30,8 @@ export function inboxSummary(store: Store): { title: string; text: string; asks:
 
 /** The assistant in one row: the one that works, not one that was connected before. */
 export function assistantCheck(status?: AssistantStatus, unavailable = false, now = new Date()) {
-  if (unavailable) return { title: t('Couldn’t check your assistants. Try again.'), action: 'retry' } as const;
-  if (!status) return { title: t('Checking your assistants…') } as const;
+  if (!status) return unavailable ? { title: t('Couldn’t check your assistants. Try again.'), action: 'retry' } as const
+    : { title: t('Checking your assistants…') } as const;
   const [first] = knownAssistants(status, now);
   if (!first?.state.connected) return { title: t('Connect an assistant'), text: first && displayName(first.name) + ' · ' + first.state.text, action: 'connect' } as const;
   return { title: displayName(first.name), text: first.state.text, action: 'open', name: first.name } as const;

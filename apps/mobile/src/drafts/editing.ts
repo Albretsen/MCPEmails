@@ -21,6 +21,8 @@ export type Typed = {
   mark?: DraftProblem;
   /** Nothing is wrong with it, so it is saved again by itself. */
   retry: boolean;
+  /** This save takes a while, or isn't the first try. The phone has the text and brings it to the mailbox. */
+  kept: boolean;
   /** The mailbox has to be reconnected before anything can be saved. */
   disconnected?: boolean;
   /** The mailbox no longer accepts this text as it is: the person decides. `mine`: it can still be saved to `latest`.
@@ -32,6 +34,10 @@ export type Typed = {
   lost: boolean;
 };
 export type Editing = ReturnType<typeof createEditing>;
+
+/** What the page says about the text. Nothing while somebody types. What the phone keeps is as good as saved. */
+export const statusOf = ({ phase, retry, kept }: Typed): 'saving' | 'saved' | 'failed' | undefined =>
+  phase === 'idle' ? undefined : phase === 'failed' && !retry ? 'failed' : phase === 'saving' && !kept ? 'saving' : 'saved';
 
 export const fieldsOf = (draft: Opened): Draft => ({
   title: draft.subject, summary: draft.edit ? draft.edit.body ?? draft.text ?? '' : draft.text ?? '', mailbox: draft.from,
@@ -54,6 +60,8 @@ function wrong(base: Opened, change: Change, next: Draft, domain?: string): Draf
 }
 
 const waits = [2000, 5000, 15000, 30000];
+/** As long as somebody sees that a save is on its way. */
+export const brief = 3000;
 
 /**
  * The fields of one draft, saved as the person goes, also after its page has
@@ -72,7 +80,7 @@ export function createEditing(save: (base: Opened, change: Change) => Promise<Ed
   pause?: (ms: number) => Promise<void>;
 }) {
   const first = typing?.opened ?? draft;
-  let state: Typed = { base: first, next: typing?.next ?? fieldsOf(first), phase: 'idle', dirty: false, retry: false, seed: 0, lost: false };
+  let state: Typed = { base: first, next: typing?.next ?? fieldsOf(first), phase: 'idle', dirty: false, retry: false, kept: false, seed: 0, lost: false };
   const differs = (base: Opened, next: Draft) => {
     if (!base.edit || !base.canEdit) return false;
     const change = changeOf(base, next);
@@ -120,8 +128,9 @@ export function createEditing(save: (base: Opened, change: Change) => Promise<Ed
     const { change, mark } = checked();
     if (mark) { if (!quiet) refuse(mark); return false; }
     running = (async () => {
-      set({ phase: 'saving', problem: undefined, mark: undefined, retry: false, disconnected: false });
-      const result = await save(base, change).catch((): Edited => ({ status: 'unavailable' }));
+      set({ phase: 'saving', problem: undefined, mark: undefined, kept: state.retry, retry: false, disconnected: false });
+      const timer = setTimeout(() => set({ kept: true }), brief);
+      const result = await save(base, change).catch((): Edited => ({ status: 'unavailable' })).finally(() => clearTimeout(timer));
       if (result.status === 'saved') {
         failures = 0;
         const typedOn = state.next !== next;

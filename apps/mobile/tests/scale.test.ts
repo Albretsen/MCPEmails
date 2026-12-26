@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { languages, translate } from '../src/i18n/index.ts';
-import { breakable, fits, growth, iconScale, textWidth } from '../src/ui/scale.ts';
+import { breakable, fits, growth, iconScale, textWidth, together } from '../src/ui/scale.ts';
 
 // What React Native multiplies text with at the largest size of an iPhone.
 const largest = 3.571;
@@ -69,4 +69,14 @@ test('two buttons stand side by side only while both fit on a line', () => {
   assert.ok(!fits(['Reject', 'Approve'], 17, half, largest));
   // Text smaller than normal changes nothing.
   assert.equal(fits(['Reject', 'Approve'], 17, half, .8), fits(['Reject', 'Approve'], 17, half, 1));
+});
+
+test('a short last word takes the one before it along', () => {
+  const half = 393 / 2 / 15;
+  assert.equal(together('It explains how we handle your data.', half), 'It explains how we handle your\u00a0data.');
+  // With large text the two would take more than half a line, and one that is wider than the line would break in a word.
+  assert.equal(together('It explains how we handle your data.', half / 3.1), 'It explains how we handle your data.');
+  assert.equal(together('Weiter mit der Datenschutzerklärung lesen.', half), 'Weiter mit der Datenschutzerklärung lesen.');
+  assert.equal(together('データの取り扱いについて説明します。', half), 'データの取り扱いについて説明します。');
+  assert.equal(together('', half), '');
 });

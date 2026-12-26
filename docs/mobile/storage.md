@@ -2,6 +2,8 @@
 
 The app opens with what it showed last, and what somebody typed is never lost, with or without a connection. Nobody has to do anything for it. The privacy text depends on this page, so change both together.
 
+The app never speaks about any of this. About [the connection](#without-a-connection) it only speaks to somebody who has just tried something that needs one.
+
 `apps/mobile/src/storage` has four parts: `store.ts` keeps values and files, `kept.ts` connects it to the phone, `start.ts` says what the app opens with, and `outbox.ts` holds the saves that the server doesn't have yet.
 
 ## What is kept
@@ -29,6 +31,7 @@ Test accounts, samples and previews keep nothing on the phone.
 - **Bound to its owner.** Each file says inside whose it is, in which workspace, and what. One that belongs to somebody else, is from another version or can't be read is deleted.
 - **Behind the app lock.** Nothing of it is on screen before the lock is open.
 - **Never in a log.**
+- **No copy made by the system.** Unless a server forbids it, iOS writes its answers into a file of the app, not encrypted and with the request, and the request of a sign-in has the password in it. React Native does something similar on Android. The app turns both off before its first request and deletes what versions before 0.3.0 left there (`AnswerSubscriber` in `KeptFolderModule.swift`, `plugins/withConnectionCheck.js`).
 
 ## When it goes
 
@@ -38,6 +41,18 @@ Test accounts, samples and previews keep nothing on the phone.
 - **Removing the app.** An iPhone can keep the key, which then opens nothing.
 
 The question before signing out says when text or a save would be lost.
+
+## Without a connection
+
+Nobody is told that there is none. No banner, no line on a page that has something to show, and no button, switch or row that is grey because of it. `tests/messages.test.ts` watches the controls and the texts that are gone.
+
+- **A page that has something** shows it, looks again by itself every few seconds (`src/ui/useRetry.ts`) and becomes current in place.
+- **A page that has nothing yet** keeps its own title, such as “Couldn’t load your drafts”. It says that it loads by itself, and does (`src/ui/LoadProblem.tsx`).
+- **What somebody does** happens at once and is saved later, or it is tried, and its own button is busy meanwhile. If that fails, a card says “Couldn’t … Check your connection and try again.” The next try takes the place of that card (`about` in `src/ui/undo.ts`). Permissions and the exact version still decide what is possible.
+- **Whoever pulls down** has asked, and gets an answer. The spinner ends within five seconds, the page stays, and one card says that it couldn't refresh (`usePullRefresh.ts`). What the app looks up by itself stays silent.
+- **A search in Drafts** starts with [the drafts on the phone](drafts.md#the-list).
+- **An empty Attention** goes on saying “All caught up” when a look fails. Once nobody has answered for a minute it says that it couldn't check, because a request could be waiting (`outdated` in `feedState.ts`).
+- **Another workspace** that the phone has nothing of is read before anybody is taken there (`prepare` in `start.ts`). Without an answer the open one stays, and a card says so.
 
 ## Saving later
 
@@ -49,6 +64,6 @@ Never for later:
 
 - **Decisions and sends.** They are tried again for ten minutes while the app is there. If it is closed before the server has one, nothing was decided and the request still waits.
 - **Sending rules.** Whoever reads “Asks you first” relies on it, so it isn't so until the server has it. Without a connection the switch goes back and a card says why.
-- **A new time in Activity, and messages to support.** A card or the form says that it didn't work. The message stays in its form.
+- **What is done in Activity, and messages to support.** Cancelling a send, a new time and asking again are tried for about 20 seconds. Then the email looks as before and a card says so. A message stays in its form, which says that it didn't work.
 
 `tests/storage.test.ts`, `outbox.test.ts`, `edits.test.ts`, `inbox-changes.test.ts`, `start.test.ts` and `signing-out.test.ts` close the app at every point of this. By hand, see [the replay guide](ux-replay.md#closed-or-without-a-connection).

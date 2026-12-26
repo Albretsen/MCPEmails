@@ -19,7 +19,6 @@ import { useReducedMotion } from '../ui/Motion';
 import { Switch } from '../ui/Switch';
 import { SymbolView } from '../ui/Symbol';
 import { Touch, space } from '../ui/Touch';
-import { Waiting } from '../ui/Waiting';
 import { Words } from '../ui/Words';
 import { askCard, asks, canAsk, createAskMemory, createAskWriter, sendable, type AskCardState } from './asking';
 import { confirmRule } from './confirmRule';
@@ -36,7 +35,7 @@ const memory = createAskMemory({
 /** Decides whether Attention shows the card. `ready` is false while something
  * more basic comes first, such as connecting an assistant. */
 export function useAskFirst({ store, environment, ready }: { store: Store; environment: string; ready: boolean }) {
-  const { data, stale, preview } = store;
+  const { data, preview } = store;
   const scope = JSON.stringify([environment, data.user.id, data.workspaceId]);
   const focused = useIsFocused();
   const [hidden, setHidden] = useState<{ scope: string; known: string[] }>();
@@ -50,7 +49,7 @@ export function useAskFirst({ store, environment, ready }: { store: Store; envir
   const waiting = data.attention.length > 0;
   useEffect(() => { if (!focused || waiting) keep(false); }, [focused, waiting, scope]);
   const known = hidden?.scope === scope ? hidden.known : undefined;
-  const card = askCard({ data, stale, ready, known, kept });
+  const card = askCard({ data, ready, known, kept });
   return {
     card,
     keep: () => keep(true),
@@ -223,7 +222,6 @@ function AskMailboxes({ store, close }: { store: Store; close: () => void }) {
         <View style={s.done}><SymbolView fixed name={{ ios: 'checkmark', android: 'check' }} size={19} tintColor="#fff" /></View>
       </Touch>
     </View>
-    <Waiting shown={store.stale} />
     <PageFrame><ScrollView nestedScrollEnabled style={{ flex: 1 }} contentInsetAdjustmentBehavior="never"
       contentContainerStyle={[s.list, { paddingBottom: inset.bottom + space[24],
         paddingHorizontal: Math.max(space[20], inset.left, inset.right) }]}>

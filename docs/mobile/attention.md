@@ -69,7 +69,7 @@ An address is shortened at its end and never broken inside a word. At the larges
 
 **Selecting** starts from **Select** in the heading or in the menu. The checks slide in and the text makes room. Rows that can't be selected fade and do nothing until it is over.
 
-**Nothing waiting.** The same list draws **All caught up**, so pulling to refresh works the same. The sky fades in after the last row has left.
+**Nothing waiting.** The same list draws **All caught up**, so pulling to refresh works the same. The sky fades in after the last row has left. A look that fails [doesn't change it](storage.md#without-a-connection) for a minute.
 
 To check on a phone, open `held-list`: swipe a row slowly past the middle and back, let go early, let go late, hold one and pick each choice, hold and lift without choosing (the request must not open), swipe one while another is open, scroll with a row open, and leave the first request until it says Expired. Repeat with Reduce Motion, the largest text, VoiceOver and TalkBack.
 
@@ -247,7 +247,7 @@ mailbox (`src/settings/AskFirst.tsx`, rules in `asking.ts`). One mailbox has its
 endpoint: a switch saves the ordinary sending rule with `expectedPolicy`.
 
 - **Counts as sending without asking**: `off`, and `chat` while `chatEnabled` is false. Only connected mailboxes count.
-- **Shows** when the feed is fresh and empty, an assistant has been connected, and at least one such mailbox was not there
+- **Shows** when the list is empty, an assistant has been connected, and at least one such mailbox was not there
   when the card was last hidden. It takes the place of **Set up approvals**.
 - **✕ hides it for good** on that phone, per account and workspace, also after signing out. Only a mailbox connected later
   that sends without asking brings it back. Changing the rule of an older mailbox does not.
@@ -260,7 +260,8 @@ endpoint: a switch saves the ordinary sending rule with `expectedPolicy`.
 
 `SkyScrollView` takes `refresh` and draws the paper plane. `src/attention/pull.ts` holds the rules as pure steps
 (tested), `PullRefresh.tsx` runs them on the UI thread. Pass only a refresh the person pulled for (`usePullRefresh`):
-a background refresh must never move the page.
+a background refresh must never move the page. Without an answer within five seconds the plane fades, the page stays
+as it is and a card says so. A slow answer keeps its time when there is a connection.
 
 - iOS: the pull is the negative scroll offset. The page stays open through a content shift that grows as the native
   bounce returns, not through a top inset, which would jump.

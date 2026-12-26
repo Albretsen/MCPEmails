@@ -8,7 +8,7 @@ import { pushLook } from '../notifications/pushLook.ts';
 import { usePushPreference } from '../notifications/useApprovalPush';
 import { JourneyChoice } from '../journey/JourneyChoice';
 import Constants from 'expo-constants';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { useAuth } from '../auth/useAuth';
 import { WebSettings } from './WebSettings';
 import { ActivityIndicator, Platform, Text } from 'react-native';
@@ -55,6 +55,8 @@ type Props = {
   };
   switchAccount?: () => void;
   chooseWorkspace?: (id: string) => void;
+  /** Before it is chosen. False: the phone has nothing of it, and it can’t be read now. */
+  readWorkspace?: (id: string) => Promise<boolean>;
 };
 
 function AppVersion() {
@@ -104,7 +106,7 @@ function SettingsRoot({ store, open, onExit, scenarios, auth, setup, switchAccou
   const { state, text } = inboxesState(data);
   const live = !preview && auth;
   const method = auth?.biometric ?? t('your screen lock');
-  return <Page id="settings-home" waiting={store.stale}>
+  return <Page id="settings-home">
     <Section>
       <Row icon={<Mark name={{ ios: 'person.crop.circle', android: 'account_circle' }} />}
         title={labels.profile} detail={preview ? t('Sample account') : labels.detail} />
@@ -119,7 +121,7 @@ function SettingsRoot({ store, open, onExit, scenarios, auth, setup, switchAccou
       data.canWrite ? undefined : t('You have read-only access.')}>
       <Row title={t('Inboxes')} value={text} id="settings-mailboxes" onPress={() => open({ name: 'Mailboxes' })}
         icon={<Mark name={{ ios: 'tray', android: 'inbox' }} tone={state === 'attention' ? 'amber' : 'blue'} />} />
-      {setup?.connect && <Row id="settings-add-inbox" disabled={!!setup.pending || store.stale} title={t('Connect an inbox')}
+      {setup?.connect && <Row id="settings-add-inbox" disabled={!!setup.pending} title={t('Connect an inbox')}
         icon={<Mark name={{ ios: 'envelope.badge', android: 'mail' }} />} onPress={setup.connect}
         end={setup.pending === 'inbox' ? <ActivityIndicator accessibilityLabel={t('Opening…')} color={air.blue} /> : undefined} />}
       {setup && <Row id="settings-assistant" title={t('Assistants')}
@@ -161,20 +163,28 @@ function SettingsRoot({ store, open, onExit, scenarios, auth, setup, switchAccou
   </Page>;
 }
 
-function Workspaces({ store: { data, saving, stale }, back, chooseWorkspace }: Props) {
+function Workspaces({ store: { data, saving }, back, chooseWorkspace, readWorkspace }: Props) {
   const [next, setNext] = useState<string>();
+  const open = useRef(false);
+  useEffect(() => { open.current = true; return () => { open.current = false; }; }, []);
   async function choose(id: string) {
     if (id === data.workspaceId) return back?.();
     setNext(id);
-    if (await settle(undo)) chooseWorkspace?.(id);
+    if (await settle(undo)) {
+      const there = await readWorkspace?.(id);
+      // Somebody who has gone back stays where they are.
+      if (!open.current) return;
+      if (there) return chooseWorkspace?.(id);
+      undo.tell({ message: t('Couldn’t open this workspace. Check your connection and try again.'), failed: true, about: 'workspace' });
+    }
     setNext(undefined);
   }
-  return <Page waiting={stale}>
+  return <Page>
     <Section note={t('Requests, drafts, activity, automations and settings belong to one workspace.')}>
       {workspaceOptions(data).map(({ id, name }, index) => <Row key={id} id={'workspace-' + index}
         title={accountLabels({ user: data.user, workspaceName: name }).workspace}
         // Wait for a change in this workspace to finish before leaving it.
-        selected={id === data.workspaceId} disabled={!!next || saving || (stale && id !== data.workspaceId)}
+        selected={id === data.workspaceId} disabled={!!next || saving}
         end={id === next ? <ActivityIndicator /> : undefined} onPress={() => void choose(id)} />)}
     </Section>
   </Page>;
@@ -183,8 +193,8 @@ function Workspaces({ store: { data, saving, stale }, back, chooseWorkspace }: P
 /** Several inboxes: each of them opens its own page. A single one is right here. */
 function Approvals({ store, open, connect }: Pick<Props, 'store' | 'open'> & { connect?: Connect }) {
   const { mailboxes } = store.data;
-  if (!mailboxes.length) return <Page waiting={store.stale}><NoInboxes connect={connect} /></Page>;
-  return <Page waiting={store.stale}>
+  if (!mailboxes.length) return <Page><NoInboxes connect={connect} /></Page>;
+  return <Page>
     {mailboxes.length === 1 ? <RuleEditor box={mailboxes[0]} store={store} /> : <Section>
       {mailboxes.map((box, index) => <Row key={box.id} id={'settings-mailbox-' + index} title={box.email} icon={<SetupMark name={providerOf(box)} />}
         detail={policyLabel(store, box, Platform.OS)} onPress={() => open({ name: 'Sending rule', mailboxId: box.id })} />)}
@@ -195,7 +205,7 @@ function Approvals({ store, open, connect }: Pick<Props, 'store' | 'open'> & { c
 function Notifications({ store, open }: Pick<Props, 'store' | 'open'>) {
   const { mailboxes } = store.data;
   const each = (mailboxId: string) => open({ name: 'New mail', mailboxId });
-  return <Page waiting={store.stale}>
+  return <Page>
     {!store.preview && <PushPreference several={workspaceOptions(store.data).length > 1} />}
     {mailboxes.length > 0 && <QuietHours boxes={mailboxes} store={store} open={box => each(box.id)} />}
     {mailboxes.length === 1 ? <BrowserSwitches box={mailboxes[0]} store={store} /> : mailboxes.length > 1 &&
@@ -208,7 +218,7 @@ function Notifications({ store, open }: Pick<Props, 'store' | 'open'>) {
 
 export function Preferences(props: Props) {
   const { page, open, store, retry, auth, setup } = props;
-  const { data, preview, stale } = store;
+  const { data, preview } = store;
   // Help never depends on fresh settings. It is needed most when they fail.
   if (page?.name === 'Help' || page?.name === 'Send us a message') return <HelpScreen {...props} page={page} />;
   if (!page) return <SettingsRoot {...props} />;
@@ -217,8 +227,8 @@ export function Preferences(props: Props) {
   if ('mailboxId' in page) {
     const box = data.mailboxes.find(item => item.id === page.mailboxId);
     if (!box) return <Page><Centered alert icon={{ ios: 'envelope', android: 'mail' }} title={t('This inbox is no longer available.')} /></Page>;
-    if (page.name === 'Sending rule') return <Page waiting={stale}><RuleEditor box={box} store={store} /></Page>;
-    if (page.name === 'New mail') return <Page waiting={stale}>
+    if (page.name === 'Sending rule') return <Page><RuleEditor box={box} store={store} /></Page>;
+    if (page.name === 'New mail') return <Page>
       <QuietHours boxes={[box]} store={store} label={box.email} />
       <BrowserSwitches box={box} store={store} />
     </Page>;
