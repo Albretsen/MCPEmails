@@ -32,7 +32,7 @@ export function PracticeReview({ back, decide, ids = { primary: 'practice-approv
     <ReviewHeader back={back} title={t('Practice')} />
     <View style={{ flex: 1, paddingLeft: inset.left, paddingRight: inset.right }}>
       <ScrollView contentInsetAdjustmentBehavior="never" contentContainerStyle={reviewPage}>
-        <DraftHeading assistant={t('Review')} time={time} title={practiceDraft.title} />
+        <DraftHeading assistant={t('Your assistant')} time={time} title={practiceDraft.title} />
         <DraftCard draft={practiceDraft} />
         {inline && controls}
       </ScrollView>

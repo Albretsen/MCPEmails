@@ -30,6 +30,22 @@ The dedicated account has no mail credentials. It accepts only synthetic recipie
 - `workspaceVisit` in `apps/mobile/src/settings/workspace.ts` binds every request to the workspace it was made in. Switching mounts a new `Dashboard`, so lists, selections, counts and late answers of the old one are dropped. New screens must use the `auth` or `request` they are given, never `useAuth` directly.
 - Browser handoffs carry their workspace in the sealed grant. A task for another workspace replaces an earlier paired sign-in of the same person. Tabs share that sign-in, so a tab still open for the old workspace reloads before it can save anything (`apps/web/src/lib/mobile/task-tab.mjs`). A browser with an ordinary web login in another active workspace is still refused with the recovery page.
 
+### Approval setup (0.3.0)
+
+**Settings → Approval setup** (`apps/mobile/src/onboarding/ApprovalSetup.tsx`) shows how approvals are set up now. Each row opens the place that changes it: every inbox and whether it asks first, the connected assistants, notifications on this phone, and practice. The first-time guide opens for a new account, from Attention, and from **Resume setup** when it was left early.
+
+What the app says about an assistant comes from `assistantState` in `assistantStatus.ts`. It never says more than the server knows:
+
+| Known | Shown |
+| --- | --- |
+| Access, and MCPEmails has answered a request from it (`verifiedAt`) | Connected · Used today, Used yesterday, or Last used with a date |
+| Access, no request yet | Connected · Not used yet |
+| A working credential without a profile of its own | Connected to MCPEmails |
+| Its access was removed | Disconnected |
+| Nothing | No line. It can still be connected under another name. |
+
+Each assistant’s page has one main button, from `nextStep`: connect it, share the install link or the setup, or try a question in a new chat. Once it has been used there is none, and setting it up again is behind a quiet button. The page checks by itself every few seconds and when the app comes back from the browser.
+
 ### Editing a held message
 
 `draft.editable` means the whole text can be rewritten, which is all builds 11 and 14 know. `edit`, beside the draft, is for everything else: held replies, held saved drafts, and any message with an HTML signature, a sender alias or a Reply-To. `edit.body` is the person's own words. `signature`, `quote` and `files` are shown and never sent back, and `fixed` names the fields that cannot change. The app answers with `keep: true`, and the server puts the new words in front of exactly what was stored (`apps/web/src/lib/mobile/held-edit.ts`). Which HTML can be edited is decided in `own-words.ts`, for saved drafts too, and `testdata/plain-edit-cases.json` holds both to the same answers. HTML that a text field would flatten has no `edit` and stays read-only, as do forwards. The same goes for a message whose text part has more in its kept end than the kept HTML shows.
