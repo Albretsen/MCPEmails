@@ -27,13 +27,20 @@ export function DraftHeading({ assistant, time, title, edit, reserveEdit, busy, 
   const air = useAttention();
   const { width, fontScale } = useWindowDimensions();
   const stacked = stackAddresses(width, fontScale);
+  const late = expires && { color: expires.soon ? air.amber : air.muted };
   return <View style={s.heading}>
     <View style={stacked ? s.stack : s.line}>
-      {!!assistant && <Text style={[s.author, !stacked && s.half, { color: air.blue }]}>{assistant}</Text>}
-      {time ? <Text style={[s.caption, !stacked && s.grow, { color: air.muted }]}>
-        {time}{expires && <Text testID="request-expiry" style={expires.soon && { color: air.amber }}>{' · ' + expires.text}</Text>}
-      </Text>
-        : <View style={{ width: '44%', height: 14, borderRadius: 7, backgroundColor: air.line }} />}
+      {/* How long it waits has a line of its own, so it is never broken by the time beside it. With large text it goes on behind it. */}
+      <View style={stacked ? s.stack : s.grow}>
+        <View style={stacked ? s.stack : s.who}>
+          {!!assistant && <Text style={[s.author, !stacked && s.most, { color: air.blue }]}>{assistant}</Text>}
+          {time ? <Text style={[s.caption, !stacked && s.grow, { color: air.muted }]}>
+            {time}{stacked && expires && <Text testID="request-expiry" style={late}>{' · ' + expires.text}</Text>}
+          </Text>
+            : <View style={{ width: '44%', height: 14, borderRadius: 7, backgroundColor: air.line }} />}
+        </View>
+        {!stacked && !!time && expires && <Text testID="request-expiry" style={[s.caption, late]}>{expires.text}</Text>}
+      </View>
       {(edit || reserveEdit) && <Touch testID={edit ? 'edit-draft' : undefined} accessibilityRole="button" accessibilityLabel={t('Edit email')}
         disabled={!edit || busy} accessibilityElementsHidden={!edit} importantForAccessibility={edit ? 'auto' : 'no-hide-descendants'}
         style={[s.edit, busy && dimmed, !edit && !busy && { opacity: 0 }]} onPress={edit}>
@@ -118,7 +125,8 @@ const s = StyleSheet.create({
   edit: { minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: space[4] },
   // An automation can have a long name. The time beside it keeps its room.
   author: { flexShrink: 1, fontSize: 15, fontWeight: '600' },
-  half: { maxWidth: '50%' },
+  most: { maxWidth: '60%' },
+  who: { flexDirection: 'row', gap: space[12] },
   caption: { fontSize: 15 },
   addresses: { paddingHorizontal: space[16], paddingVertical: space[8] },
   address: { flexDirection: 'row', alignItems: 'baseline', gap: space[12] },

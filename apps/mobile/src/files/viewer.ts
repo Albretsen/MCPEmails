@@ -7,6 +7,7 @@ import { ending, kindOf, mimeOf } from './kind.ts';
 import { beside, type FileItem } from './loader.ts';
 import { storedName } from './names.ts';
 import { native, type ViewerFile } from './native';
+import { createTaps } from './taps.ts';
 
 export type Colors = { ink: string; muted: string; page: string; dark: boolean };
 /** A text or a page is read into memory once. Longer ones are for a real reader. */
@@ -38,6 +39,7 @@ type Reading = {
   tag: (file: FileItem) => number | null;
   /** The one somebody swiped to didn't come, or can't be shown. The viewer is closed by then. */
   failed: (file: FileItem) => void;
+  /** Also when the page was left before the viewer came up. */
   closed: () => void;
   /** Closes the viewer. */
   signal: AbortSignal;
@@ -46,9 +48,10 @@ type Reading = {
 /** Shows `files`, starting at one that is on the phone already. `false`: it can't be shown. */
 export async function openViewer(files: FileItem[], start: number, uri: string, { colors, stays, load, tag, failed, closed, signal }: Reading) {
   const first = await shown(files[start], uri, colors).catch(() => undefined);
-  if (signal.aborted) return true;
+  if (signal.aborted) { closed(); return true; }
   if (!first || !native?.openViewer) return false;
   let current = start;
+  const shares = createTaps();
   const reading = new AbortController();
   const given = new Set([start]);
   const events = [
@@ -69,6 +72,8 @@ export async function openViewer(files: FileItem[], start: number, uri: string, 
   }
   /** The button of the viewer on Android. The file itself goes out, not the safe copy of it. */
   async function share(file: FileItem) {
+    if (!shares.tap(file.key)) return;
+    shares.left();
     const there = await load(file, reading.signal);
     if (there && !reading.signal.aborted) void native?.shareFile?.(there, mimeOf(file.name), stays, null).catch(() => {});
   }

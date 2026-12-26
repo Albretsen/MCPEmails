@@ -17,6 +17,8 @@ export function canUseFixture(development: boolean, environment: string | undefi
 export type Options = { method?: 'GET' | 'PATCH' | 'POST' | 'DELETE'; body?: unknown; signal?: AbortSignal; workspaceId?: string; onEvent?: (event: 'ready' | 'changed' | 'alive') => void;
   /** This person did it while the app was open. It may be told a moment after the app was left. See `account` in session.ts. */
   decidedBy?: string;
+  /** What is in the new files that `body` names, in the same order. They go as they are (packed.ts). */
+  files?: readonly Uint8Array[];
   /** Takes a file as it is, piece by piece. The request then answers nothing. `total`: how long it will be, when the server says so. */
   onBytes?: (piece: Uint8Array, total: number | null) => void };
 export type FixtureAccess = {

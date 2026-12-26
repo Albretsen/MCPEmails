@@ -74,12 +74,13 @@ export function sameEdit(before: AttentionItem, now: AttentionItem) {
 }
 
 /** `expired`: it ran out, and can be put back up. */
-export type Unsaved = 'changed' | 'replaced' | 'gone' | 'expired' | 'draft_gone' | 'locked' | 'invalid' | 'unknown';
+export type Unsaved = 'changed' | 'replaced' | 'gone' | 'expired' | 'draft_gone' | 'locked' | 'too_large' | 'invalid' | 'unknown';
 
 /** Why an edit was not saved. `error` is the server's refusal, `now` the request as last read. */
 export function unsaved(error: { status: number; reason?: string } | undefined, before: AttentionItem, now?: AttentionItem): Unsaved {
   if (!now) return 'gone';
   if (error?.reason === 'locked' || error?.reason === 'draft_gone') return error.reason;
+  if (error?.status === 413) return 'too_large';
   if (now.revision !== before.revision) return sameEdit(before, now) ? 'changed' : 'replaced';
   if (error?.status === 400) return 'invalid';
   if (error?.status === 403) return 'locked';
@@ -172,6 +173,7 @@ export function unsavedMessage(why: Unsaved): Problem {
     case 'gone': return [t('This request is no longer waiting'), t('Your changes weren’t saved. Your text is still here if you want to copy it.')];
     case 'draft_gone': return [t('This email is no longer in the inbox'), t('Your changes weren’t saved. Your text is still here if you want to copy it.')];
     case 'locked': return [t('This email can’t be edited'), t('Change it in your mail app instead, then open this request again. Your text is still here if you want to copy it.')];
+    case 'too_large': return [t('The files are too large'), t('Your changes weren’t saved. Remove a file or choose a smaller one, then save again.')];
     case 'invalid': return [t('Check the email'), t('Your changes aren’t saved yet. Check the recipients, the message and the send time, then save again.')];
     default: return [t('Couldn’t save your changes'), t('Your text is still here. Check your connection, then save again.')];
   }

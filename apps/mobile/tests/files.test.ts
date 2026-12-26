@@ -41,9 +41,10 @@ test('iOS shows nearly everything itself, Android hands documents to other apps'
   assert.deepEqual(names.filter(showsElsewhere), names.slice(0, 8));
 });
 
-test('the second line of a file says its type and size', () => {
-  assert.deepEqual([null, 0, 20, 2048, 1048575, 1048576, 5_500_000].map(fileSize), ['', '', '20 B', '2 KB', '1 MB', '1 MB', '5.2 MB']);
-  assert.equal(fileDetail({ name: 'Plan.pdf', bytes: 245_760 }), 'PDF · 240 KB');
+test('the second line of a file says its type, and its size like the phone’s own lists', () => {
+  assert.deepEqual([null, 0, 20, 999, 1000, 88_400, 999_499, 999_500, 1_000_000, 1_560_000, 4_000_000, 5 * 1024 * 1024].map(fileSize),
+    ['', '', '20 B', '999 B', '1 KB', '88 KB', '999 KB', '1 MB', '1 MB', '1.6 MB', '4 MB', '5.2 MB']);
+  assert.equal(fileDetail({ name: 'Plan.pdf', bytes: 245_760 }), 'PDF · 246 KB');
   assert.equal(fileDetail({ name: 'Plan.pdf', bytes: null }), 'PDF');
   assert.equal(fileDetail({ name: 'Release 1.2', bytes: 2048 }), '2 KB');
   assert.equal(fileDetail({ name: 'Read me', bytes: null }), '');

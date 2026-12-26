@@ -407,6 +407,23 @@ test('files that builds 11 and 14 refuse are named beside the draft, open by the
   }
 });
 
+test('an edit that is too long together with the names of its files is refused, not saved and then locked', async () => {
+  const attachments = [{ filename: 'News.html', mime_type: 'text/html', data: 'PGI+SGk8L2I+' }];
+  for (const patch of [{}, { operation: 'email_reply', summary: seal({ ...draft, to: ['Alex <a@example.org>'] }),
+    payload: seal({ inbox_id: key.mailboxId, message_id: '<parent@example.org>', body: 'Hello', attachments }) }]) {
+    const { ctx, row, calls } = setup(false, { payload: seal({ ...source, html_body: undefined, attachments }), ...patch });
+    const [item] = await readApprovals(ctx);
+    const before = { ...row };
+    // The words fit. The line above them that names the file doesn't any more.
+    await assert.rejects(changeApproval(ctx, { ...keep, draft: words(item, { body: 'x'.repeat(19_990), attachments: [] }) }), { status: 400 });
+    assert.deepEqual([row, calls.some(call => call.startsWith('PATCH'))], [before, false]);
+    const longest = 20_000 - 'Attachments: News.html\n\n'.length;
+    await changeApproval(ctx, { ...keep, draft: words(item, { body: 'x'.repeat(longest), attachments: [] }) });
+    const [saved] = await readApprovals(ctx);
+    assert.deepEqual([saved.canDecide, saved.edit?.body.length, saved.draft?.body.length], [true, longest, 20_000]);
+  }
+});
+
 test('a file of something in Activity opens for whoever sees the entry, and only the one that was tapped', async () => {
   const attachments = [{ filename: 'plan\u202E.pdf', mime_type: 'application/pdf', data: file.base64 }, { filename: 'b.txt', mime_type: 'text/plain', data: 'SGk=' }];
   const decided = { status: 'rejected', decided_at: key.createdAt, decided_by: userId, payload: seal({ ...source, attachments }) };

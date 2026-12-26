@@ -1,8 +1,7 @@
-import { fromByteArray, toByteArray } from 'base64-js';
-import type { AttachmentInfo, EditAttachment } from '../approval/attachmentProtocol.ts';
+import { onPhone, type AttachmentInfo, type EditAttachment } from '../approval/attachmentProtocol.ts';
 import type { Draft } from '../approval/fixture.ts';
 import { within } from '../approval/memory.ts';
-import { AccountAccessLost, hasStatus } from '../auth/accountTransport.ts';
+import { AccountAccessLost, hasStatus, NotOurs } from '../auth/accountTransport.ts';
 import { t } from '../i18n/index.ts';
 import type { Courier, Outbox } from '../storage/outbox.ts';
 import type { Shelf } from '../storage/store.ts';
@@ -62,7 +61,6 @@ export type Edits = ReturnType<typeof createEdits>;
 
 const kind = 'request';
 const numbers = 'copy/edited';
-const onPhone = 'local:';
 const fileKey = ({ id }: AttachmentInfo) => id.startsWith(onPhone) ? 'file/' + id.slice(onPhone.length) : undefined;
 /** Each copy is alone in its folder, and an update of the app moves only what is above that. */
 const addedKey = (uri: string) => 'file/' + uri.split('/').slice(-2).join('/');
@@ -132,13 +130,13 @@ export function createEdits({ shelf, outbox, copies, name, data, refresh, load, 
         const key = fileKey(file);
         if (!key) return file;
         const bytes = await shelf.file(key);
-        return bytes && { name: file.name, mime: file.mime, base64: fromByteArray(bytes) };
+        return bytes && { name: file.name, mime: file.mime, bytes };
       }));
       const lost = attachments?.filter((_, i) => !files![i]);
       if (lost?.length) return { refused: { why: 'unknown', base: item, lost } };
       const latest = data();
       if (!latest) return 'later';
-      const server = { latest, fresh: false, refusal: undefined as { status: number; reason?: string } | undefined };
+      const server = { latest, fresh: false, refusal: undefined as { status: number; reason?: string } | undefined, inBetween: false };
       const read = () => load().then(latest => { Object.assign(server, { latest, fresh: true }); });
       const now = () => find(server.latest, item);
       const attempt = () => saveEdit({ opened: item, base: item }, reviewDraft(change.draft, box.email), files as EditAttachment[] | undefined, {
@@ -152,6 +150,7 @@ export function createEdits({ shelf, outbox, copies, name, data, refresh, load, 
             return confirmed(server.latest, next);
           } catch (error) {
             if (hasStatus(error) && !(error instanceof AccountAccessLost)) server.refusal = error;
+            server.inBetween = error instanceof NotOurs;
             return false;
           }
         },
@@ -160,8 +159,8 @@ export function createEdits({ shelf, outbox, copies, name, data, refresh, load, 
       });
       let result = await attempt();
       // What the app knew can be old, and what looks like somebody else’s words can be these, from a try that got no
-      // answer. So nobody gets a text back before a fresh answer says the same.
-      if ('why' in result && result.why !== 'unknown') {
+      // answer. So nobody gets a text back before a fresh answer says the same. Too large is too large for any version.
+      if ('why' in result && result.why !== 'unknown' && result.why !== 'too_large') {
         if (!server.fresh && !await read().then(() => true, () => false)) return 'later';
         result = await attempt();
       }
@@ -170,7 +169,7 @@ export function createEdits({ shelf, outbox, copies, name, data, refresh, load, 
         void refresh();
         return { done: result.saved };
       }
-      if (result.why === 'unknown') return server.refusal ? 'failed' : 'later';
+      if (result.why === 'unknown') return server.refusal || server.inBetween ? 'failed' : 'later';
       await refresh();
       return { refused: result };
     },
@@ -256,9 +255,8 @@ export function createEdits({ shelf, outbox, copies, name, data, refresh, load, 
       const files = attachments?.map((file): AttachmentInfo => {
         if ('id' in file) return file;
         const id = name();
-        const bytes = toByteArray(file.base64);
-        void shelf.putFile('file/' + id, bytes);
-        return { id: onPhone + id, name: file.name, mime: file.mime, size: bytes.length };
+        void shelf.putFile('file/' + id, file.bytes);
+        return { id: onPhone + id, name: file.name, mime: file.mime, size: file.bytes.length };
       });
       outbox.put(kind, requestKey(item), { item, box,
         // Other words, another number.
