@@ -2,7 +2,7 @@
 
 In a paired development build, open Settings and select **Switch to real sign-in**. Switching signs out the current account and unregisters its phone alerts. Enable approval notifications again for the selected account. Return with **Return to test account** before signing in or switch back from Settings after sign-in. A cold launch defaults to the test account. A previously saved real session can restore after an explicit switch, subject to device lock and session verification.
 
-On staging, open **Connect an inbox** or **Connect an AI assistant** in Settings. Both open the corresponding web guide through a short-lived browser handoff for the current account and workspace. Select the provider or assistant in the browser. The same web destinations are available from Attention and first-run setup. Reconnect an existing mailbox from **Manage inboxes**.
+On staging, open **Connect an inbox** in Settings. It opens the web page through a short-lived browser handoff for the current account and workspace, and the provider is chosen there. **Assistants** lists the assistants in the app, and the page of each leads to its own setup. Attention and first-run setup lead to the same places. Reconnect an existing mailbox from **Manage inboxes**.
 
 On iPhone, inbox setup opens in a Safari sheet. For assistant setup, confirm the system browser prompt and continue in the browser. If it cannot confirm the session, return to Settings. After an unsuccessful connection, **Retry in secure browser** starts a fresh handoff in the system authentication sheet. Verify the workspace and inboxes before granting access. Canceling a browser prompt does not confirm a connection.
 

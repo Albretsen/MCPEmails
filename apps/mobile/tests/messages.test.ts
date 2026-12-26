@@ -7,28 +7,8 @@ import { draftProblem, validateDraft, type Draft } from '../src/approval/fixture
 import { sendCard } from '../src/approval/sendSummary.ts';
 import type { Detail, Refusal } from '../src/drafts/contract.ts';
 import { refusedRecipient } from '../src/drafts/words.ts';
-import { isOffline } from '../src/ui/offline.ts';
-import { createTopPlace, titleAndReason } from '../src/ui/topPlace.ts';
-
-test('one message at the top at a time, and an approval request goes before the rest', () => {
-  const place = createTopPlace();
-  const [a, b, request] = [Symbol(), Symbol(), Symbol()];
-  let changes = 0;
-  const stop = place.subscribe(() => { changes++; });
-  const leaveA = place.join(a);
-  const leaveB = place.join(b);
-  assert.deepEqual([place.has(a), place.has(b)], [true, false]);
-  const leave = place.join(request, true);
-  assert.deepEqual([place.has(a), place.has(request)], [false, true]);
-  leave();
-  assert.ok(place.has(a));
-  leaveA();
-  assert.ok(place.has(b));
-  leaveB();
-  assert.ok(!place.has(b));
-  assert.equal(changes, 6);
-  stop();
-});
+import { isOffline, isOutOfReach } from '../src/ui/offline.ts';
+import { titleAndReason } from '../src/ui/undo.ts';
 
 test('a message is a title, and what follows the first sentence is the reason', () => {
   assert.deepEqual(titleAndReason('Not sent. The limit is reached. Try later.'), ['Not sent', 'The limit is reached. Try later.']);
@@ -36,6 +16,9 @@ test('a message is a title, and what follows the first sentence is the reason', 
   assert.deepEqual(titleAndReason('Draft rejected.'), ['Draft rejected']);
   assert.deepEqual(titleAndReason('未发送。请重试。'), ['未发送', '请重试。']);
   assert.deepEqual(titleAndReason('Waiting...'), ['Waiting...']);
+  // A line of its own is a title as well, and what follows keeps its lines.
+  assert.deepEqual(titleAndReason('3 not approved\nChanged since you looked\n2 approved'), ['3 not approved', 'Changed since you looked\n2 approved']);
+  assert.deepEqual(titleAndReason('Sending…'), ['Sending…']);
 });
 
 test('the phone is offline only when nothing answers, never when it is slow or the server fails', async () => {
@@ -44,6 +27,23 @@ test('the phone is offline only when nothing answers, never when it is slow or t
   assert.equal(await isOffline((_, { signal }) => new Promise((_, reject) => {
     signal.addEventListener('abort', () => reject(new Error('Aborted')));
   }), 10), false);
+});
+
+test('for somebody who waits for an answer, a connection that is too slow is none', async () => {
+  assert.equal(await isOutOfReach(async () => ({ status: 500 })), false);
+  assert.equal(await isOutOfReach(async () => { throw new TypeError('Network request failed'); }), true);
+  // Also when the request can't be stopped.
+  assert.equal(await isOutOfReach(() => new Promise(() => {}), 10), true);
+});
+
+test('no control waits for a connection, and none is talked about', () => {
+  const files = readdirSync('src', { recursive: true, encoding: 'utf8' }).filter(file => /\.tsx?$/.test(file));
+  for (const file of files) {
+    const source = readFileSync('src/' + file, 'utf8');
+    for (const [control] of source.matchAll(/\b(?:disabled|busy|locked)=\{[^{}]*\}/g))
+      assert.doesNotMatch(control, /\b(stale|unsure|missed|cut|revalidating|online|offline)\b/, file);
+    assert.doesNotMatch(source, /'(You’re offline|Waiting for connection|Updates paused|Couldn’t check your assistants)/, file);
+  }
 });
 
 const draft: Draft = { title: 'Plan', summary: 'Hi', mailbox: 'me@example.com', recipient: 'maya@example.com', cc: '', bcc: '', scheduled: null, attachments: [] };

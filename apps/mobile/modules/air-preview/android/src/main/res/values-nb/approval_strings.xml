@@ -1,20 +1,19 @@
 <resources>
-    <string name="mcp_approvals">Godkjenninger</string>
-    <string name="mcp_request">Godkjenning kreves</string>
-    <string name="mcp_open">Åpne MCPEmails for å se gjennom.</string>
+    <string name="mcp_requests">Forespørsler</string>
+    <string name="mcp_inboxes">Frakoblede innbokser</string>
+    <string name="mcp_new">Ny forespørsel</string>
+    <string name="mcp_asks">%1$s vil sende en e-post</string>
+    <string name="mcp_expires">Utløper snart</string>
+    <string name="mcp_no_subject">Uten emne</string>
+    <string name="mcp_to">Til %1$s</string>
+    <string name="mcp_to_more">Til %1$s og %2$d til</string>
+    <string name="mcp_open">Åpne MCPEmails for å se gjennom forespørselen.</string>
+    <string name="mcp_expiring">En forespørsel utløper snart</string>
+    <string name="mcp_expiring_many">%1$d forespørsler utløper snart</string>
+    <string name="mcp_open_many">Åpne og bestem hva som sendes</string>
     <string name="mcp_review">Se gjennom</string>
     <string name="mcp_approve">Godkjenn…</string>
     <string name="mcp_reject">Avvis…</string>
-    <string name="mcp_done">Ferdig</string>
-    <string name="mcp_previous">Forrige</string>
-    <string name="mcp_next">Neste</string>
-    <string name="mcp_loading">Laster PDF…</string>
-    <string name="mcp_page">Side %1$d av %2$d</string>
-    <string name="mcp_unavailable">Kan ikke vise PDF</string>
-    <string name="mcp_chooser">Åpne vedlegg med</string>
-    <string name="mcp_expiring">Forespørsel utløper snart</string>
-    <string name="mcp_expiring_many">%1$d forespørsler utløper snart</string>
-    <string name="mcp_reconnect">Postkasse må kobles til på nytt</string>
-    <string name="mcp_reconnect_open">Åpne MCPEmails for å koble den til igjen.</string>
-    <string name="mcp_mailboxes">Postkassetilkobling</string>
+    <string name="mcp_reconnect">En innboks må kobles til på nytt</string>
+    <string name="mcp_reconnect_open">Åpne MCPEmails for å koble den til på nytt.</string>
 </resources>

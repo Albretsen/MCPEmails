@@ -30,7 +30,7 @@ test('no question survives leaving the app, and pressing it afterwards does noth
 
 test('a message stays through a glance at Control Center, and is gone once the app is left', () => {
   const { alerts, app } = open();
-  alerts.show('Check your draft', 'Add a recipient.');
+  alerts.show('Check the email', 'Add a recipient.');
   alerts.left('inactive');
   assert.ok(alerts.shown(app));
   alerts.left('active');
@@ -80,6 +80,54 @@ test('one tap is one answer, and the next alert waits for it', () => {
   alerts.answer(first, first.buttons[1]);
   assert.deepEqual(done, ['discarded']);
   assert.equal(alerts.shown(app)?.title, 'Second');
+});
+
+test('a question that belongs to a page changes and goes with it, and only a tap answers it', () => {
+  const { alerts, app, done, discard } = open();
+  const asked = alerts.ask({ title: 'Always allow?', email: { subject: 'Invoice' }, buttons: discard });
+  const first = alerts.shown(app)!;
+  asked.change({ title: 'Always allow?', email: { subject: 'Invoice 2' }, buttons: discard });
+  const changed = alerts.shown(app)!;
+  assert.deepEqual([changed.email?.subject, changed.id === first.id], ['Invoice 2', true], 'the same sheet, not a second one');
+  alerts.answer(first, first.buttons[1]);
+  assert.deepEqual(done, [], 'a tap on what it said before');
+  // Its page went, by itself. That is no Cancel: there is nobody left to tell.
+  asked.close();
+  assert.deepEqual([alerts.shown(app), done], [undefined, []]);
+  asked.change({ title: 'Too late', buttons: discard });
+  assert.equal(alerts.shown(app), undefined);
+
+  const second = alerts.ask({ title: 'Always allow?', buttons: discard });
+  alerts.answer(alerts.shown(app)!, discard[1]);
+  second.close();
+  assert.deepEqual(done, ['discarded']);
+  // Leaving the app and the lock count as Cancel, also for a page that asks while it is locked.
+  alerts.ask({ title: 'Always allow?', buttons: discard });
+  alerts.left('inactive');
+  alerts.block();
+  assert.equal(alerts.blocked(), true);
+  alerts.ask({ title: 'Always allow?', buttons: discard }).close();
+  assert.deepEqual(done, ['discarded', 'kept', 'kept']);
+});
+
+test('a sheet is out of sight before the taps under it count again, and takes none on its way', () => {
+  const exit = readFileSync('src/ui/Exit.tsx', 'utf8');
+  assert.ok(Number(exit.match(/exitTime = (\d+)/)![1]) < settleTime);
+  // Nothing of an email stays over the lock, or when the app is left.
+  assert.match(exit, /AppState\.addEventListener\('change', end\)/);
+  assert.match(readFileSync('src/ui/AlertHost.tsx', 'utf8'), /<Exit cut=\{alerts\.blocked\(\)\}>/);
+  const question = readFileSync('src/ui/Question.tsx', 'utf8');
+  assert.match(question, /accessibilityViewIsModal=\{!leaving\}[^>]*pointerEvents=\{leaving \|\| thrown \? 'none' : 'auto'\}/);
+  // Every sheet with a question leaves the way it came: from here, or from what opens it.
+  const owners: Record<string, [string, RegExp]> = {
+    'src/activity/SendTime.tsx': ['src/activity/useManage.tsx', /<Exit>\{entry && operation && <SendTime/],
+    'src/approval/AddFiles.tsx': ['src/approval/Sheets.tsx', /<Exit>\{over\}<\/Exit>/],
+    'src/journey/JourneyChoice.tsx': ['src/journey/JourneyChoice.tsx', /<Exit>\{open && <Modal/],
+    'src/onboarding/ConnectorConsent.tsx': ['src/settings/Dashboard.tsx', /<Exit>\{live && answered && !stale && consent && <ConnectorConsent/],
+    'src/ui/AlertHost.tsx': ['src/ui/AlertHost.tsx', /<Exit cut/],
+  };
+  assert.deepEqual(globSync('src/**/*.tsx').filter(file => /<Question\b/.test(readFileSync(file, 'utf8'))).sort(), Object.keys(owners).sort());
+  for (const [file, how] of Object.values(owners)) assert.match(readFileSync(file, 'utf8'), how, file);
 });
 
 test('the second tap of a double tap does not reach what lay under a dialog or a sheet', t => {
@@ -157,7 +205,10 @@ test('what takes those taps is no stop for a screen reader', () => {
   const shield = source.slice(source.indexOf('function Shield'), source.indexOf('/** Under the lock'));
   assert.match(shield, /accessible=\{false\} accessibilityElementsHidden\s+importantForAccessibility="no-hide-descendants" onStartShouldSetResponder/);
   assert.doesNotMatch(shield, /accessibilityViewIsModal|useCover/);
-  assert.match(readFileSync('src/attention/DecisionToast.tsx', 'utf8'), /onPress=\{\(\) => \{ alerts\.settle\(\); dismiss\(\); \}\}/);
+  // The card goes with a tap on it, and the row or button under it doesn't get the second one.
+  const card = readFileSync('src/attention/DecisionToast.tsx', 'utf8');
+  assert.match(card, /const back = \(\) => \{ alerts\.settle\(\); if \(undo\.undo\(id\)\)/);
+  assert.equal(card.match(/onPress=\{\(\) => \{ alerts\.settle\(\); haptic\.select\(\); close\((true)?\);/g)?.length, 2);
 });
 
 test('every alert in the app is its own', () => {
@@ -168,7 +219,7 @@ test('every alert in the app is its own', () => {
     assert.doesNotMatch(source, /\bAlert\.(alert|prompt)\b|import \{[^}]*\bAlert\b[^}]*\} from 'react-native'|ActionSheetIOS/, file);
     uses += source.match(/\bshowAlert\(/g)?.length ?? 0;
   }
-  assert.ok(uses > 20);
+  assert.ok(uses > 10);
   const app = readFileSync('App.tsx', 'utf8');
   assert.match(app, /<AlertHost \/>/);
   // The page while the app is out of sight, the lock, and everything before it is known which.

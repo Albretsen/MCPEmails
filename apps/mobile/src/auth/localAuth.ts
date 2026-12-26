@@ -1,4 +1,4 @@
-import { AuthError, InvalidSession, readSession, type Session } from './api.ts';
+import { AuthError, InvalidSession, Refused, readSession, type Session } from './api.ts';
 
 // Standalone GoTrue. Only the local debug build may use this transport.
 const endpoint = 'http://127.0.0.1:55471';
@@ -20,7 +20,7 @@ async function post(path: string, body: object, access?: string) {
       body: JSON.stringify(body),
       signal: controller.signal,
     });
-    if (response.status === 429) throw new AuthError('Please wait a moment before trying again.');
+    if (response.status === 429) throw new AuthError('Couldn’t continue. Wait a moment and try again.');
     if (response.status >= 500 || response.status === 408) throw new Error();
     return response;
   } finally {
@@ -35,13 +35,12 @@ export const localAuth = {
       throw new AuthError('Use an @example.com address for this local build.');
     }
     if (!password.trim() || (create && password.length < 8)) {
-      throw new AuthError(create ? 'Use at least 8 characters.' : 'Enter your password.');
+      throw new AuthError(create ? 'Choose a password with at least 8 characters.' : 'Enter your password.');
     }
     const response = await post(create ? '/signup' : '/token?grant_type=password', { email, password });
     if (!response.ok) {
-      throw new AuthError(create
-        ? 'Couldn’t create this account. Try signing in or use another address.'
-        : 'Check your email and password and try again.');
+      if (create) throw new AuthError('Couldn’t create your account. Try signing in or use another email address.');
+      throw new Refused('Couldn’t sign in. Check your email address and password.');
     }
     return { ...readSession(await response.json()), newAccount: create };
   },
@@ -49,7 +48,7 @@ export const localAuth = {
   async refresh(token: string) {
     const response = await post('/token?grant_type=refresh_token', { refresh_token: token });
     if ([400, 401, 403, 422].includes(response.status)) {
-      throw new InvalidSession('Your session has ended. Please sign in again.');
+      throw new InvalidSession('You’ve been signed out. Sign in again.');
     }
     if (!response.ok) throw new Error();
     return readSession(await response.json());

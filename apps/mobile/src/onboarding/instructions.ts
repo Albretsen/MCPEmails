@@ -8,22 +8,11 @@ import { inboxCountCommand, clineCommand, mobileConfig, desktopSteps, createKey,
 
 export { clientIds };
 
-export function initializedClient(assistant: Assistant, initialized?: readonly string[]) {
-  return assistant !== 'Other' && !!initialized?.includes(clientIds[assistant]);
-}
-
-export function matchesActivity(assistant: Assistant, result: { client: string; connectedAt: string } | undefined,
-  openedAt: number, now: number) {
-  if (!result || assistant === 'Other' || result.client !== clientIds[assistant]) return false;
-  const at = Date.parse(result.connectedAt);
-  return at >= openedAt && at <= now;
-}
-
-export const displayName = (name: Assistant) => name === 'Other' ? t('Other MCP assistant') : name;
+export const displayName = (name: Assistant) => name === 'Other' ? t('Another assistant') : name;
 type Guide = { platform: string; intro: string; steps: string[]; command?: string };
 const signIn = t('Sign in to MCPEmails and choose which inboxes to share.');
 const project = t('Open your project folder in Terminal and run the command below.');
-export const musePrompt = locale === 'en' ? museSetupPrompt(stagingServer) : t('Create a custom MCPEmails connector for {server} using Streamable HTTP and OAuth with PKCE S256. Use dynamic registration at {register} and the token endpoint {token}. Request read:email only. If supported, show me how to sign in securely. Otherwise stop. Do not read mail or request passwords or keys in chat.', {
+export const musePrompt = locale === 'en' ? museSetupPrompt(stagingServer) : t('Create a custom MCPEmails connector for {server} using Streamable HTTP and OAuth with PKCE S256. Use dynamic registration at {register} and the token endpoint {token}. Request read:email only. If supported, show me how to sign in securely. Otherwise stop. Do not read email or request passwords or keys in chat.', {
   server: stagingServer, register: new URL('/api/oauth/register', stagingServer).href,
   token: new URL('/api/oauth/token', stagingServer).href,
 });
@@ -32,7 +21,7 @@ export const chatGPTExisting = t('In ChatGPT, look under Plugins → Installed f
 export const instructions: Record<Assistant, Guide> = {
   Claude: {
     platform: 'App or web',
-    intro: t('Check the server address in Claude before you connect.'),
+    intro: t('Before you connect, check that Claude shows the address below.'),
     steps: [
       t('In Claude, look for MCPEmails in Plugins or Connectors. If it’s listed, check the server address and choose Connect if available.'),
       t('For a new custom web connector, enter the server URL below and check the name. Choose OAuth if asked. If Claude says the URL already exists, cancel and search for MCPEmails.'),
@@ -158,6 +147,6 @@ export function desktopInstructions(name: Assistant, installed = false) {
     ...(production && name === 'ChatGPT' ? [] : [guide.command ?? stagingServer]),
     ...(name === 'Codex' ? [commands.Codex, 'codex mcp login mcpemails'] : []),
     ...(usesApiKey(clientIds[name]) ? [t('On your signed-in computer:') + ' ' + new URL('/dashboard/keys', stagingServer).href, t('Keep your API key on your computer. Never send it in a message.')] : []),
-    ...(name === 'API / curl' ? [] : [t('To check access, ask your assistant “{prompt}”', { prompt: testPrompt })]),
+    ...(name === 'API / curl' ? [] : [t('To check access, ask your assistant: “{prompt}”', { prompt: testPrompt })]),
   ].join('\n\n');
 }

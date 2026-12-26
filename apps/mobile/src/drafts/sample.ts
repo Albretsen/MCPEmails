@@ -1,3 +1,4 @@
+import { sendSample } from '../files/sample.ts';
 import type { DraftScenario } from '../onboarding/entry.ts';
 import type { Detail, Listed, Opened, Refusal, Sending } from './contract.ts';
 import type { Request } from './store.ts';
@@ -21,7 +22,7 @@ const cases: Case[] = [
   { subject: 'Still on its way', preview: 'The first send hasn’t ended yet.', unconfirmed: true, send: 'uncertain', running: true },
   { subject: 'Needs someone’s approval', preview: 'We accept the offer.', held: true, send: 'held' },
   { subject: 'Someone else answered', preview: 'I’ll look at it today.', send: 'collision' },
-  { subject: 'Formatted text', preview: 'Prices for next year are in the table below.', edit: { body: null, signature: null, quote: null } },
+  { subject: 'Formatted text', preview: 'Prices for next year are in the table below.', edit: { body: null, signature: null, quote: null }, formatted: true },
   { subject: 'Can’t be shown as text', preview: 'Newsletter', text: null, edit: null, canSend: false },
   { subject: 'Can’t be edited here', preview: 'The signed contract is attached.', edit: null, attachments: [{ name: 'Contract.pdf', size: 45000000 }] },
   { subject: 'Read-only access', preview: 'Only for reading.', edit: null, canEdit: false, canSend: false, canDiscard: false },
@@ -77,7 +78,7 @@ export function sampleRequest(workspaceId: string, scenario: DraftScenario = 'dr
     unconfirmed: draft.subject === 'Earlier sends can’t be checked' ? null : draft.unconfirmed || draft.earlier });
 
   return async (_path, options) => {
-    const body = options?.body as { op: string; id: string; q?: string; cursor?: string; items?: { id: string; mailboxId: string; version?: string; writtenAt?: string }[]; sendAnyway?: boolean; version?: string; again?: string;
+    const body = options?.body as { op: string; id: string; q?: string; cursor?: string; items?: { id: string; mailboxId: string; version?: string; writtenAt?: string }[]; sendAnyway?: boolean; version?: string; again?: string; name?: string;
       to: string[]; cc: string[]; bcc: string[]; subject: string; body?: string };
     if (scenario === 'loading' && body.op === 'list') return new Promise(() => {});
     await wait(delay);
@@ -112,6 +113,8 @@ export function sampleRequest(workspaceId: string, scenario: DraftScenario = 'dr
     }
     const next = { ...draft, version: draft.version + '+', writtenAt: new Date().toISOString(), unconfirmed: false, again: null, earlier: draft.unconfirmed || draft.earlier };
     if (body.version !== draft.version) return reply({ status: 'changed' });
+    if (body.op === 'file') return sendSample(body.name!, options!);
+    if (body.op === 'look') return reply({ formatted: { html: '<p>Prices for <b>next year</b> are in the table below.</p>', links: [], colors: false, remote: 0, missing: 0, before: '', after: '' } });
     if (body.op === 'save') {
       if (row.save === 'changed') { row.save = undefined; row.draft = { ...next, subject: draft.subject + ' (changed)' }; return reply({ status: 'changed' }); }
       if (row.save === 'sent') rows.delete(body.id);

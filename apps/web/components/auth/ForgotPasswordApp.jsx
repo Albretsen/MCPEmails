@@ -3,7 +3,7 @@
 import { connectorLogin, recoveryCallback } from '@/lib/auth/connector-return.mjs';
 import { useConnectorReturn } from './useConnectorReturn';
 import Wordmark from '../Wordmark';
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useTranslations } from 'next-intl';
 import { createClient } from '@/lib/supabase/client';
 import { MIcon, MBtn } from '../MarketingPrimitives';
@@ -72,6 +72,10 @@ function Spinner() {
   );
 }
 
+const emailShape = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
+/** Supabase sends one link per account in this time. */
+const RESEND_WAIT_MS = 60_000;
+
 /**
  * ForgotPasswordApp: the /forgot-password page Client Component.
  *
@@ -95,12 +99,27 @@ export function ForgotPasswordApp({ appReturn = null }) {
   const [emailError, setEmailError] = useState('');
   const [step, setStep] = useState('form'); // 'form' | 'sending' | 'sent' | 'error'
   const [serverError, setServerError] = useState('');
+  const asked = useRef({ email: '', at: 0 });
+
+  // The phone app hands over the address that was typed there, in the fragment,
+  // which no request carries. The page statistics would send it along with the
+  // URL, so it is gone before their scripts run. Not in this same moment: Next
+  // takes over replaceState in an effect that comes after this one, and only then
+  // forgets the old URL as well. Nothing is sent until somebody taps the button.
+  useEffect(() => {
+    if (!mobile) return;
+    const handed = new URLSearchParams(window.location.hash.slice(1)).get('email');
+    if (!handed) return;
+    queueMicrotask(() => window.history.replaceState(null, '', window.location.pathname + window.location.search));
+    // It cannot be a useState initialiser: the server never sees the fragment.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    if (emailShape.test(handed)) setEmail(handed);
+  }, [mobile]);
 
   /** Basic email format validation. */
   function validateEmail(value) {
     if (!value || value.trim() === '') return t('forgot.errorEmailRequired');
-    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(value.trim()))
-      return t('forgot.errorEmailInvalid');
+    if (!emailShape.test(value.trim())) return t('forgot.errorEmailInvalid');
     return '';
   }
 
@@ -113,6 +132,15 @@ export function ForgotPasswordApp({ appReturn = null }) {
       return;
     }
 
+    // Asked again right away. Supabase would refuse that, but only when there is
+    // an account, and this browser would lose the key for the link it was sent.
+    // The answer is the same as before, and just as true.
+    const address = email.trim();
+    if (asked.current.email === address && Date.now() - asked.current.at < RESEND_WAIT_MS) {
+      setStep('sent');
+      return;
+    }
+
     setStep('sending');
     setServerError('');
 
@@ -122,16 +150,18 @@ export function ForgotPasswordApp({ appReturn = null }) {
     // the code for a recovery session, and then forwards them to /reset-password.
     const redirectTo = recoveryCallback(window.location.origin, resume) + (mobile ? '&mobile=1' : '');
 
-    const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), {
+    const { error } = await supabase.auth.resetPasswordForEmail(address, {
       redirectTo,
     });
 
     if (error) {
       // Only surface genuine technical errors, not "user not found" (Supabase
-      // handles that transparently to prevent user enumeration).
-      setServerError(error.message ?? t('forgot.errorGeneric'));
+      // handles that transparently to prevent user enumeration). Its own words
+      // for asking too often would say that there is an account.
+      setServerError(error.status === 429 ? t('forgot.errorWait') : error.message ?? t('forgot.errorGeneric'));
       setStep('error');
     } else {
+      asked.current = { email: address, at: Date.now() };
       // Always show the success state, even if no account exists for this
       // address, Supabase silently no-ops and returns no error.
       setStep('sent');
@@ -295,24 +325,26 @@ export function ForgotPasswordApp({ appReturn = null }) {
                 lineHeight: 1.6,
               }}
             >
-              {t('shared.didntGetItPrefix')}
-              <button
-                onClick={handleRetry}
-                style={{
-                  background: 'none',
-                  border: 'none',
-                  padding: 0,
-                  cursor: 'pointer',
-                  color: 'var(--brand)',
-                  fontFamily: 'var(--font-sans)',
-                  fontSize: 13,
-                  fontWeight: 500,
-                  textDecoration: 'underline',
-                }}
-              >
-                {t('shared.tryDifferentAddress')}
-              </button>
-              .
+              {t.rich('forgot.again', {
+                again: (c) => (
+                  <button
+                    onClick={handleRetry}
+                    style={{
+                      background: 'none',
+                      border: 'none',
+                      padding: 0,
+                      cursor: 'pointer',
+                      color: 'var(--brand)',
+                      fontFamily: 'var(--font-sans)',
+                      fontSize: 13,
+                      fontWeight: 500,
+                      textDecoration: 'underline',
+                    }}
+                  >
+                    {c}
+                  </button>
+                ),
+              })}
             </div>
 
             <div className="auth-footer" style={{ marginTop: 24 }}>

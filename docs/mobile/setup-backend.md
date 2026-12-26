@@ -1,6 +1,6 @@
 # Mobile setup and staging account boundaries
 
-Checked against `origin/staging` at `a6989c20b` on 2026-12-16. The native guide remembers only local progress for a signed-in account. The session exposes its stable user ID only while signed in. The progress key scopes that ID to the auth environment. Completing the guide or trying a sample approval makes no assertion about mailbox health, assistant authorization or live approval preferences.
+Checked against `origin/staging` at `a6989c20b` on 2026-12-16. The native guide remembers only local progress for a signed-in account. The session exposes its stable user ID only while signed in. The progress key scopes that ID to the auth environment. Completing the guide or answering a practice request makes no assertion about mailbox health, assistant authorization or live approval preferences.
 
 ## Browser actions
 

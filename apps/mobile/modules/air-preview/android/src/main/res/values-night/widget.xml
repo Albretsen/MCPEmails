@@ -1,0 +1,12 @@
+<resources>
+    <color name="widget_sky_top">#1B3259</color>
+    <color name="widget_sky">#142340</color>
+    <color name="widget_sky_bottom">#26436F</color>
+    <color name="widget_mark">#8EAAFF</color>
+    <color name="widget_ink">#EFF5FF</color>
+    <color name="widget_panel">#C714233B</color>
+    <color name="widget_panel_ink">#EFF5FF</color>
+    <color name="widget_panel_body">#BECDE3</color>
+    <color name="widget_soon">#FFCE85</color>
+    <color name="widget_divider">#2C405B</color>
+</resources>

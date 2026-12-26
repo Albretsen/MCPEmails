@@ -27,9 +27,10 @@ test('a text field the app empties is cleared with the direct command', () => {
   assert.doesNotMatch(code, /setNativeProps/);
 });
 
-test('Android icons keep their size when the phone uses large text', () => {
-  // The icon is a letter in a fixed box. Symbol.tsx turns text scaling off on it, and
-  // relies on the package drawing exactly one Text inside one View. Check after an update.
+test('Android icons stay in their box when the phone uses large text', () => {
+  // The icon is a letter in a box. Both get the same size from Symbol.tsx (tests/scale.test.ts says which), so
+  // it turns the phone's own text scaling off on the letter. That would only make the letter larger, and cut it off.
+  // It relies on the package drawing exactly one Text inside one View. Check after an update.
   const source = readFileSync('../../node_modules/expo-symbols/src/SymbolView.tsx', 'utf8');
   assert.match(source, /return \(\s*<View[^>]*>\s*<Text\b[^>]*>\s*\{androidSymbolToString\(name\)\}\s*<\/Text>\s*<\/View>\s*\);/);
   assert.doesNotMatch(source, /allowFontScaling/);

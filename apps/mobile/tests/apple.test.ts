@@ -35,7 +35,7 @@ test('Apple receives the digest and a separate state, Supabase receives the raw 
 
 test('disabled Apple configuration never opens a native account prompt', async () => {
   const { flow, operations } = fixture();
-  await assert.rejects(appleSignIn({ ...flow, enabled: async () => false }), /needs setup/);
+  await assert.rejects(appleSignIn({ ...flow, enabled: async () => false }), /isn’t available right now/);
   assert.deepEqual(operations, []);
 });
 

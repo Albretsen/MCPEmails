@@ -1,15 +1,17 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { decisionProtection } from '../src/approval/decisionProtection.ts';
+import { asksFirst, mustVerify } from '../src/approval/decisionProtection.ts';
 
-test('only ordinary unlocked reviews skip confirmation, with optional device verification', () => {
-  const live = { fromNotification: false, verifyDecisions: false, edited: false, noDelivery: false };
-  assert.deepEqual(decisionProtection(live, false), { verify: false, confirm: false });
-  for (const verifyDecisions of [false, true]) {
-    const base = { ...live, verifyDecisions };
-    assert.deepEqual(decisionProtection(base, false), { verify: verifyDecisions, confirm: false });
-    assert.deepEqual(decisionProtection({ ...base, fromNotification: true }, false), { verify: true, confirm: true });
-    assert.deepEqual(decisionProtection({ ...base, edited: true }, false), { verify: verifyDecisions, confirm: true });
-    assert.deepEqual(decisionProtection(base, true), { verify: verifyDecisions, confirm: true });
+test('the preference and a notification each ask who decides, and nothing takes that away', () => {
+  assert.equal(mustVerify({ verifyDecisions: false, fromNotification: false }), false);
+  assert.equal(mustVerify({ verifyDecisions: true, fromNotification: false }), true);
+  assert.equal(mustVerify({ verifyDecisions: false, fromNotification: true }), true);
+  assert.equal(mustVerify({ verifyDecisions: true, fromNotification: true }), true);
+});
+
+test('Approve asks first where Undo can’t help, and Reject never does', () => {
+  for (const unseen of [false, true]) for (const always of [false, true]) {
+    assert.equal(asksFirst('approved', { unseen, always }), unseen || always);
+    assert.equal(asksFirst('rejected', { unseen, always }), false);
   }
 });

@@ -1,7 +1,7 @@
 /// <reference types="node" />
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { AuthError, InvalidSession } from '../src/auth/api.ts';
+import { AuthError, InvalidSession, Refused } from '../src/auth/api.ts';
 import { assertPinnedProject, callback, callbackCode, oauthUrl, stagingAuth } from '../src/auth/staging.ts';
 
 const project = 'a'.repeat(20);
@@ -95,6 +95,16 @@ test('denied or stale sessions are revoked locally and never accepted', async ()
   for (const { api, calls } of [fake(403), fake(401), fake(200, false)]) {
     await assert.rejects(api.refresh('previous'), InvalidSession);
     assert.ok(calls.at(-1)?.endsWith('/logout?scope=local'));
+  }
+});
+
+test('only the server’s own answer to a renewal ends a session', async () => {
+  const answer = (body: BodyInit | null, status: number, type?: string) => stagingAuth(config, async () =>
+    new Response(body, { status, headers: type ? { 'content-type': type } : {} })).refresh('previous');
+  await assert.rejects(answer('{"error_code":"refresh_token_not_found"}', 400, 'application/json'), InvalidSession);
+  // A hotel's sign-in page, a proxy or a server that is down. The account and what was typed in it stay.
+  for (const [body, status] of [['<html>Welcome to our Wi-Fi</html>', 403], ['', 404], ['"no"', 400], ['{}', 502]] as const) {
+    await assert.rejects(answer(body, status, 'text/html'), error => error instanceof AuthError && !(error instanceof InvalidSession), String(status));
   }
 });
 
@@ -241,7 +251,7 @@ test('PKCE accepts only an exact callback, a single code and an inert fragment',
     assert.throws(() => callbackCode(prefix + suffix), AuthError);
   }
   assert.throws(() => callbackCode(callback + '?error_code=signup_disabled&error=access_denied#sb='), /declined/);
-  assert.throws(() => callbackCode(callback + '/?code=' + value), /unexpected destination/);
+  assert.throws(() => callbackCode(callback + '/?code=' + value), /^Error: Couldn’t sign in\. Try again\.$/);
 });
 
 test('Apple signup refusals explain the invitation and where to find the shared email without assuming an alias', async () => {
@@ -255,7 +265,7 @@ test('Apple signup refusals explain the invitation and where to find the shared 
   }
   const api = stagingAuth(config, async () => Response.json({ message: 'sensitive@example.invalid' }, { status: 400 }));
   await assert.rejects(api.exchangeApple('opaque', 'nonce', 'subject'), {
-    message: 'We couldn’t finish signing in with Apple. Try again.',
+    message: 'Couldn’t sign in with Apple. Try again.',
   });
 });
 
@@ -288,7 +298,7 @@ test('native signup requires explicit email, signup and autoconfirm permission b
       assert.equal(init.body, undefined);
       return Response.json(flags);
     });
-    await assert.rejects(api.authenticate(true, 'test@example.com', 'example-password'), /Registration options changed/);
+    await assert.rejects(api.authenticate(true, 'test@example.com', 'example-password'), /Couldn’t create your account\. Go back/);
   }
 });
 
@@ -311,6 +321,22 @@ test('native signup never accepts confirmation-only replies or echoes raw auth e
       ? Response.json({ external: { email: true }, disable_signup: false, mailer_autoconfirm: true })
       : Response.json({ id: 'account', message: 'sensitive' }, { status }));
     await assert.rejects(api.authenticate(true, 'test@example.com', 'example-password'), status === 200
-      ? /confirmation link/ : status === 429 ? /wait a moment/ : /Couldn’t create your account/);
+      ? /Open the link in the email/ : status === 429 ? /Wait a moment/ : /Couldn’t create your account/);
   }
+});
+
+test('only a password that was checked and wrong counts as refused', async () => {
+  const answer = (status: number, body: object = {}) => stagingAuth(config, async () => Response.json(body, { status }));
+  const signIn = (api: ReturnType<typeof answer>) => api.authenticate(false, 'test@example.com', 'example-password');
+  await assert.rejects(signIn(answer(400, { error_code: 'invalid_credentials', msg: 'sensitive' })), (error: unknown) =>
+    error instanceof Refused && error.message === 'Couldn’t sign in. Check your email address and password.');
+  // Asked too often, a server that is down, an account that signs in another way, and every other way in.
+  for (const failed of [
+    signIn(answer(429)), signIn(answer(503)), signIn(answer(400, { msg: 'sso_required' })),
+    stagingAuth(config, async () => { throw new Error('offline'); }).authenticate(false, 'test@example.com', 'example-password'),
+    answer(400).exchange('github', callback + '?code=' + code, 'proof'), answer(400).exchangeApple('opaque', 'nonce', 'subject'),
+    stagingAuth(config, async url => url.endsWith('/settings')
+      ? Response.json({ external: { email: true }, disable_signup: false, mailer_autoconfirm: true })
+      : Response.json({}, { status: 400 })).authenticate(true, 'test@example.com', 'example-password'),
+  ]) await assert.rejects(failed, (error: unknown) => !(error instanceof Refused));
 });

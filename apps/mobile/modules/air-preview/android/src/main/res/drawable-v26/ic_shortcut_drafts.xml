@@ -1,0 +1,4 @@
+<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+    <background android:drawable="@color/shortcut" />
+    <foreground><inset android:drawable="@drawable/ic_tab_drafts" android:inset="33%" /></foreground>
+</adaptive-icon>

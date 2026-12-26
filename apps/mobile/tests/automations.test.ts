@@ -1,8 +1,10 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { hosted } from '../src/auth/accountTransport.ts';
+import { hosted, NotOurs } from '../src/auth/accountTransport.ts';
 import { parseAutomation, parseDetail, type Detail, type Item, type Run } from '../src/automations/contract.ts';
-import { createAutomations, needsFix } from '../src/automations/store.ts';
+import { asSwitched, createAutomations, needsFix } from '../src/automations/store.ts';
+import { createOutbox } from '../src/storage/outbox.ts';
+import { createStore } from '../src/storage/store.ts';
 import { beforeTurningOn, catchUp, checks, explain, explainCause, finds, groupRuns, itemState, remedy, rowLine, runTitle, stateDetail, then } from '../src/automations/words.ts';
 
 const now = new Date(2026, 11, 22, 10, 30);
@@ -23,9 +25,9 @@ const plain = (text?: string) => text?.replace(/\s/g, ' ');
 test('the line under a name is the last run that found mail, not the last check', () => {
   assert.match(line({ result: run({ done: 6 }) }), /^Moved 6 emails · 0?9:00/);
   assert.equal(line({ result: run({ action: 'label', done: 1, at: at(9, 21) }) }), 'Labeled 1 email · Yesterday');
-  assert.match(line({ result: run({ action: 'mark_read', done: 4, failed: 1 }) }), /^Marked 4 read, 1 failed · /);
+  assert.match(line({ result: run({ action: 'mark_read', done: 4, failed: 1 }) }), /^Marked 4 as read, 1 failed · /);
   assert.match(line({ result: run({ action: 'draft_reply', done: 2 }) }), /^Drafted 2 replies · /);
-  assert.equal(line({}), 'No matching mail lately');
+  assert.equal(line({}), 'No matching emails lately');
   assert.equal(line({ lastCheckAt: null }), 'Waiting for its first check');
 });
 
@@ -33,19 +35,40 @@ test('each state has its own line and only what a person must act on needs a fix
   const fix = (change: Partial<Detail>) => needsFix(row(change));
   const stopped = { state: 'stopped', cause: 'mailbox', failures: 5 } as const;
   assert.equal(line({ ...stopped, mailbox: broken }), 'Stopped · Inbox disconnected');
-  assert.equal(line({ ...stopped }), 'Stopped · Inbox connected again');
+  assert.equal(line({ ...stopped }), 'Stopped · Inbox reconnected');
   assert.equal(line({ ...stopped, cause: 'plan' }), 'Stopped · Runs kept failing');
   assert.equal(line({ mailbox: broken }), 'Inbox disconnected');
-  assert.match(line({ state: 'off', lastCheckAt: at(9, 18) }), /^Paused · Last checked .*18/);
-  assert.equal(line({ state: 'off', lastCheckAt: null }), 'Paused · Hasn’t checked yet');
+  assert.equal(line({ state: 'off', lastCheckAt: at(9, 18) }), 'Off · Last checked Friday');
+  assert.equal(line({ state: 'off', lastCheckAt: at(9, 8) }), 'Off · Last checked December 8');
+  assert.equal(line({ state: 'off', lastCheckAt: null }), 'Off · Hasn’t checked yet');
   assert.equal(line({ failing: true, cause: 'folder', result: run({ done: 3 }) }), 'Last run failed · Folder not found');
   assert.equal(line({ failing: true, cause: 'unknown' }), 'Last run failed');
-  assert.equal(line({ paused: { reason: 'plan', until: at(9, 23) } }), 'Paused by your plan until Tomorrow');
+  assert.equal(line({ paused: { reason: 'plan', until: at(9, 23) } }), 'Paused by your plan until tomorrow');
   assert.equal(line({ paused: { reason: 'parked', until: null } }), 'Paused with its inbox');
-  assert.match(line({ action: 'forward', waiting: 1, result: run({ queued: 1, forwards: { ...forwards, waiting: 1 } }) }), /^1 to approve · 0?9:00/);
+  assert.match(line({ action: 'forward', waiting: 1, result: run({ queued: 1, forwards: { ...forwards, waiting: 1 } }) }), /^1 waiting for approval · 0?9:00/);
   assert.deepEqual([fix({ ...stopped }), fix({ mailbox: broken }), fix({ mailbox: { ...broken, state: 'unavailable' } })], [true, true, true]);
   assert.deepEqual([fix({}), fix({ state: 'off', mailbox: broken }), fix({ failing: true }), fix({ paused: { reason: 'plan', until: null } })],
     [false, false, false, false]);
+});
+
+test('the line follows the switch before the server has it', () => {
+  const said = (change: Partial<Detail>, on?: boolean) => {
+    const shown = asSwitched(row(change), on);
+    return [rowLine(shown, now).text, plain(stateDetail(shown, now)), needsFix(shown)];
+  };
+  for (const lastCheckAt of [null, at(9, 18)]) {
+    const [on, off] = [said({ state: 'on', lastCheckAt }), said({ state: 'off', lastCheckAt })];
+    // It reads like one that was already on, or already off.
+    assert.deepEqual(said({ state: 'off', lastCheckAt }, true), on);
+    assert.deepEqual(said({ state: 'on', lastCheckAt }, false), off);
+    assert.ok(on[0] !== off[0] && on[1] !== off[1]);
+  }
+  // Turned on again, one that stopped is no longer something to fix. A disconnected inbox still is.
+  const stopped = { state: 'stopped', cause: 'plan', failures: 5 } as const;
+  assert.deepEqual([said(stopped)[2], said(stopped, true)[2], said({ state: 'off', mailbox: broken }, true)[2]], [true, false, true]);
+  // Where the switch already is, nothing changes: a stopped one stays stopped.
+  const same = row(stopped);
+  assert.deepEqual([asSwitched(same), asSwitched(same, false)], [same, same]);
 });
 
 test('a forward is only called sent when it was', () => {
@@ -55,8 +78,8 @@ test('a forward is only called sent when it was', () => {
   assert.equal(title({ done: 3 }), 'Found 3 emails');
   assert.equal(title({ status: 'failed', cause: 'search' }), 'Failed run');
   const item = { id: 'i', subject: null, sender: null, action: 'forward' as Item['action'], withoutApproval: false };
-  assert.equal(itemState({ ...item, outcome: 'done', forward: null }).text, 'Outcome no longer on record');
-  assert.equal(itemState({ ...item, outcome: 'queued', forward: 'sent', withoutApproval: true }).text, 'Sent without approval');
+  assert.equal(itemState({ ...item, outcome: 'done', forward: null }).text, 'Result no longer known');
+  assert.equal(itemState({ ...item, outcome: 'queued', forward: 'sent', withoutApproval: true }).text, 'Sent without asking');
   assert.equal(itemState({ ...item, action: 'move', outcome: 'done', forward: null }).text, 'Moved');
 });
 
@@ -117,7 +140,7 @@ test('details are read back in full, and an unknown condition is admitted', () =
   assert.match(finds([{ field: 'from', value: 'a@example.org' }, { field: 'new_field', value: 'x' }]), /a@example.org\nSee the web/);
   assert.equal(then(row({ action: 'forward', targets: ['a@example.org', 'b@example.org'] })), 'Forward to a@example.org, b@example.org');
   assert.deepEqual([15, 60, 180, 1440].map(checks), ['Every 15 minutes', 'Every hour', 'Every 3 hours', 'Once a day']);
-  assert.match(plain(stateDetail(row({ nextCheckAt: at(11) }), now))!, /^Next check: Today, 11:00/);
+  assert.match(plain(stateDetail(row({ nextCheckAt: at(11) }), now))!, /^Next check: today, 11:00/);
   assert.equal(stateDetail(row(), now), 'Checking soon');
 });
 
@@ -139,44 +162,51 @@ test('an unreadable reply is refused, while a new kind or cause is still listed'
   assert.throws(() => parseDetail({ ...row(), filter: 'x' }));
 });
 
-type Call = { path: string; method: string; enabled?: boolean; body?: unknown; answer(value: object): void; fail(): void };
-function server(rows = [row()], again = 0) {
+type Call = { path: string; method: string; enabled?: boolean; body?: unknown; answer(value: object): void; fail(why?: number | Error): void };
+function server(rows = [row()], again = 0, shelf = createStore().shelf('casey', 'w')) {
   const calls: Call[] = [];
+  const timers = new Map<number, () => void>();
+  let timer = 0;
+  const outbox = createOutbox(shelf, { clock: { set: run => { timers.set(++timer, run); return timer; }, clear: id => { timers.delete(id as number); } } });
   const store = createAutomations((path, options) => new Promise((resolve, reject) => {
     calls.push({ path, method: options?.method ?? 'GET', body: options?.body, enabled: (options?.body as { enabled: boolean } | undefined)?.enabled,
-      answer: value => resolve({ workspaceId: 'w', canManage: true, ...value }), fail: () => reject(new Error('Request failed')) });
-  }), 'w', undefined, again);
-  const flush = () => new Promise(resolve => setImmediate(resolve));
+      answer: value => resolve({ workspaceId: 'w', canManage: true, ...value }), fail: why => reject(why instanceof Error ? why : Object.assign(new Error('Request failed'), { status: why })) });
+  }), 'w', { kept: shelf, outbox, again });
+  store.start();
+  const flush = async () => { for (let i = 0; i < 10; i++) await new Promise(resolve => setImmediate(resolve)); };
   const next = async () => { await flush(); const call = calls.shift(); assert.ok(call, 'a request'); return call; };
-  return { store, calls, flush, next, async ready() {
-    const done = store.refresh();
-    (await next()).answer({ automations: rows });
-    await done;
-  } };
+  return { store, calls, flush, next, shelf, outbox,
+    /** The next moment a change is tried again. */
+    async tick() { await flush(); for (const [id, run] of [...timers]) { timers.delete(id); run(); } await flush(); },
+    async ready() {
+      const done = store.refresh();
+      (await next()).answer({ automations: rows });
+      await done;
+    } };
 }
 const listed = (s: ReturnType<typeof server>) => s.store.get().automations?.[0]?.state;
 
 test('a switch moves at once, then shows what the server answered', async () => {
   const s = server();
   await s.ready();
-  const turning = s.store.turn('a', false);
+  s.store.turn('a', false);
   assert.equal(s.store.get().pending.a, false);
   assert.equal(listed(s), 'on');
   const call = await s.next();
   assert.deepEqual([call.method, call.path, call.enabled], ['PATCH', '/automations/a', false]);
   call.answer({ outcome: 'saved', automation: row({ state: 'off' }) });
-  await turning;
+  await s.flush();
   assert.deepEqual([listed(s), s.store.get().pending.a, s.store.get().problem], ['off', undefined, undefined]);
 });
 
 test('quick double taps send one change at a time and end where the last tap was', async () => {
   const s = server();
   await s.ready();
-  const turning = s.store.turn('a', false);
+  s.store.turn('a', false);
   const first = await s.next();
-  void s.store.turn('a', true);
-  void s.store.turn('a', false);
-  void s.store.turn('a', true);
+  s.store.turn('a', true);
+  s.store.turn('a', false);
+  s.store.turn('a', true);
   await s.flush();
   assert.equal(s.calls.length, 0);
   assert.equal(s.store.get().pending.a, true);
@@ -184,16 +214,16 @@ test('quick double taps send one change at a time and end where the last tap was
   const second = await s.next();
   assert.equal(second.enabled, true);
   second.answer({ outcome: 'saved', automation: row() });
-  await turning;
+  await s.flush();
   assert.deepEqual([listed(s), s.calls.length, s.store.get().pending.a], ['on', 0, undefined]);
   // Back to the first goal before its answer: no second change is needed.
-  const again = s.store.turn('a', false);
+  s.store.turn('a', false);
   const only = await s.next();
-  void s.store.turn('a', true);
-  void s.store.turn('a', false);
+  s.store.turn('a', true);
+  s.store.turn('a', false);
   only.answer({ outcome: 'saved', automation: row({ state: 'off' }) });
-  await again;
-  assert.deepEqual([listed(s), s.calls.length], ['off', 0]);
+  await s.flush();
+  assert.deepEqual([listed(s), s.calls.length, s.store.get().pending.a], ['off', 0, undefined]);
 });
 
 test('turning on sends the version that was on screen, and turning off needs none', async () => {
@@ -204,22 +234,22 @@ test('turning on sends the version that was on screen, and turning off needs non
   const reading = s.store.refresh();
   (await s.next()).answer({ automations: [row({ state: 'off', version: 'v2' })] });
   await reading;
-  const turning = s.store.turn('a', true, shown);
+  s.store.turn('a', true, shown);
   const call = await s.next();
   assert.deepEqual(call.body, { enabled: true, version: 'v1', workspaceId: 'w' });
   call.answer({ outcome: 'changed', automation: row({ state: 'off', version: 'v2' }) });
-  await turning;
+  await s.flush();
   assert.deepEqual([listed(s), s.store.get().problem?.kind, s.store.known('a')?.version], ['off', 'changed', 'v2']);
-  const again = s.store.turn('a', true);
+  s.store.turn('a', true);
   const second = await s.next();
   assert.deepEqual(second.body, { enabled: true, version: 'v2', workspaceId: 'w' });
   // Off and on again before the answer: the last tap's version goes with it.
-  void s.store.turn('a', false);
+  s.store.turn('a', false);
   second.answer({ outcome: 'saved', automation: row({ version: 'v2' }) });
   const off = await s.next();
   assert.deepEqual(off.body, { enabled: false, workspaceId: 'w' });
   off.answer({ outcome: 'saved', automation: row({ state: 'off', version: 'v2' }) });
-  await again;
+  await s.flush();
   assert.equal(listed(s), 'off');
 });
 
@@ -227,27 +257,152 @@ test('a refused change goes back to the stored state and says why', async () => 
   const s = server([row({ state: 'off' })]);
   await s.ready();
   for (const kind of ['running', 'key_missing_scope', 'invalid', 'changed'] as const) {
-    const turning = s.store.turn('a', true);
+    s.store.turn('a', true);
     (await s.next()).answer({ outcome: kind, automation: row({ state: 'off' }) });
-    await turning;
+    await s.flush();
     assert.deepEqual([listed(s), s.store.get().pending.a, s.store.get().problem?.kind], ['off', undefined, kind]);
   }
-  const turning = s.store.turn('a', true);
+  s.store.turn('a', true);
   (await s.next()).answer({ outcome: 'gone', automation: null });
-  await turning;
+  await s.flush();
   assert.deepEqual([s.store.get().automations, s.store.get().opened.a, s.store.get().problem?.kind], [[], 'gone', 'gone']);
 });
 
-test('a lost answer is checked with the server, never assumed', async () => {
+test('without an answer the switch stays where it was put and the change goes again', async () => {
   const s = server();
   await s.ready();
-  const turning = s.store.turn('a', false);
+  s.store.turn('a', false);
   (await s.next()).fail();
+  await s.tick();
+  (await s.next()).fail();
+  await s.flush();
+  assert.deepEqual([listed(s), s.store.get().pending.a, s.store.get().problem], ['on', false, undefined]);
+  // The first one had arrived, and only its answer was lost.
+  await s.tick();
+  (await s.next()).answer({ outcome: 'saved', automation: row({ state: 'off' }) });
+  await s.flush();
+  assert.deepEqual([listed(s), s.store.get().pending.a, s.calls.length], ['off', undefined, 0]);
+});
+
+test('switched back after a lost answer: only the last tap is asked for, and the server ends there', async () => {
+  for (const on of [true, false]) for (const arrived of [true, false]) {
+    const at = (on: boolean) => row({ state: on ? 'on' : 'off' });
+    /** What it is on the server. */
+    let truth = !on;
+    const s = server([at(!on)]);
+    const answer = (call: Call) => { truth = call.enabled!; call.answer({ outcome: 'saved', automation: at(truth) }); };
+    await s.ready();
+    s.store.turn('a', on);
+    const first = await s.next();
+    if (arrived) truth = on;
+    first.fail();
+    await s.flush();
+    s.store.turn('a', !on);
+    const second = await s.next();
+    // Never the tap before it: an automation that is on starts at once.
+    assert.equal(second.enabled, !on);
+    // And once more while that is on its way.
+    s.store.turn('a', on);
+    s.store.turn('a', !on);
+    answer(second);
+    await s.flush();
+    assert.deepEqual([truth, s.store.get().automations?.[0].state === 'on', s.store.get().pending.a, s.store.get().problem, s.calls.length],
+      [!on, !on, undefined, undefined, 0]);
+    // Lost, switched back, lost again, and switched once more, also by an app that was closed in between.
+    s.store.turn('a', on);
+    (await s.next()).fail();
+    await s.flush();
+    s.store.turn('a', !on);
+    (await s.next()).fail();
+    await s.flush();
+    s.store.stop();
+    s.shelf.set('typed/outbox', JSON.parse(JSON.stringify(s.shelf.get('typed/outbox'))));
+    const later = server([at(truth)], 0, s.shelf);
+    later.store.turn('a', on);
+    const last = await later.next();
+    assert.deepEqual([last.enabled, last.body], [!on, on ? { enabled: false, workspaceId: 'w' } : { enabled: true, version: 'v1', workspaceId: 'w' }]);
+    last.fail();
+    await later.tick();
+    const end = await later.next();
+    assert.equal(end.enabled, on);
+    answer(end);
+    await later.flush();
+    assert.deepEqual([truth, later.store.get().pending.a, later.store.get().problem, later.calls.length], [on, undefined, undefined, 0]);
+  }
+});
+
+test('switched twice before anybody was asked: nothing has changed, so nothing is asked', async () => {
+  const s = server([row(), row({ id: 'b' })]);
+  await s.ready();
+  s.store.turn('a', false);
+  const first = await s.next();
+  s.store.turn('b', false);
+  s.store.turn('b', true);
+  first.answer({ outcome: 'saved', automation: row({ state: 'off' }) });
+  await s.flush();
+  assert.deepEqual([s.calls.length, s.store.get().pending, s.outbox.snapshot()], [0, {}, []]);
+});
+
+test('an answer that decides nothing is checked with the server, never assumed', async () => {
+  const s = server();
+  await s.ready();
+  // Not allowed: asking again doesn’t help.
+  s.store.turn('a', false);
+  (await s.next()).fail(403);
   const check = await s.next();
   assert.equal(check.path, '/automations');
   check.answer({ automations: [row({ state: 'off' })] });
-  await turning;
-  assert.deepEqual([listed(s), s.store.get().problem?.kind], ['off', 'failed']);
+  await s.flush();
+  assert.deepEqual([listed(s), s.store.get().problem?.kind, s.store.get().pending.a], ['off', 'failed', undefined]);
+  // A server in trouble gets a little time, and so does whoever answers in its place.
+  for (const why of [503, 408, 429, new NotOurs('Request failed')]) {
+    s.store.turn('a', true);
+    for (let i = 0; i < 7; i++) {
+      (await s.next()).fail(why);
+      await s.flush();
+      assert.deepEqual([s.store.get().problem, s.store.get().pending.a], [undefined, true]);
+      await s.tick();
+    }
+    (await s.next()).fail(why);
+    (await s.next()).answer({ automations: [row({ state: 'off' })] });
+    await s.flush();
+    assert.deepEqual([listed(s), s.store.get().problem?.kind, s.store.get().pending.a], ['off', 'failed', undefined]);
+  }
+});
+
+test('the app opens with the automations it had, and brings a switch from before to the server', async () => {
+  const first = server();
+  await first.ready();
+  const opening = first.store.open('a');
+  (await first.next()).answer({ automation: row(), runs: [run()], next: at(8) });
+  await opening;
+  first.store.turn('a', false);
+  (await first.next()).fail();
+  await first.flush();
+  first.store.stop();
+  // What is on the phone is text.
+  const kept = Object.fromEntries(['copy/automations', 'typed/outbox'].map(key => [key, JSON.parse(JSON.stringify(first.shelf.get(key)))]));
+  const phone = (values: Record<string, unknown>) => {
+    const shelf = createStore().shelf('casey', 'w');
+    Object.entries(values).forEach(([key, value]) => shelf.set(key, value));
+    return shelf;
+  };
+  const again = server([row()], 0, phone(kept));
+  const { automations, opened, canManage, pending, stale } = again.store.get();
+  assert.deepEqual([automations, canManage, pending, stale], [[row()].map(({ filter, ...rest }) => rest), true, { a: false }, false]);
+  assert.ok(typeof opened.a === 'object');
+  assert.deepEqual([opened.a.runs, opened.a.next, opened.a.automation], [[run()], at(8), row()]);
+  const call = await again.next();
+  assert.deepEqual([call.method, call.enabled], ['PATCH', false]);
+  call.answer({ outcome: 'saved', automation: row({ state: 'off' }) });
+  await again.flush();
+  assert.deepEqual([listed(again), again.store.get().pending], ['off', {}]);
+
+  // From another version of the app, or never there: the first read shows it.
+  for (const broken of [undefined, 'text', { automations: [{ id: 'a' }], opened: {} }, { automations: [row()], opened: { a: 7 } }]) {
+    const { automations, opened } = server([], 0, phone({ 'copy/automations': broken })).store.get();
+    assert.deepEqual([automations, opened], [undefined, {}]);
+  }
 });
 
 test('a list read that overlaps a change is read again instead of undoing it', async () => {
@@ -255,27 +410,32 @@ test('a list read that overlaps a change is read again instead of undoing it', a
   await s.ready();
   const reading = s.store.refresh();
   const old = await s.next();
-  const turning = s.store.turn('a', false);
+  s.store.turn('a', false);
   const change = await s.next();
   old.answer({ automations: [row()] });
   await s.flush();
   assert.equal(s.calls.length, 0);
   change.answer({ outcome: 'saved', automation: row({ state: 'off' }) });
-  await turning;
+  await s.flush();
   assert.equal(listed(s), 'off');
   (await s.next()).answer({ automations: [row({ state: 'off', name: 'Renamed' })] });
   await reading;
   assert.deepEqual([listed(s), s.store.get().automations?.[0].name], ['off', 'Renamed']);
 });
 
-test('changes to two automations do not wait for each other', async () => {
+test('two switches move at once and go to the server in the order they were tapped', async () => {
   const s = server([row(), row({ id: 'b' })]);
   await s.ready();
-  const both = [s.store.turn('a', false), s.store.turn('b', false)];
-  const [a, b] = [await s.next(), await s.next()];
-  b.answer({ outcome: 'saved', automation: row({ id: 'b', state: 'off' }) });
+  s.store.turn('a', false);
+  s.store.turn('b', false);
+  assert.deepEqual(s.store.get().pending, { a: false, b: false });
+  const a = await s.next();
+  assert.deepEqual([a.path, s.calls.length], ['/automations/a', 0]);
   a.answer({ outcome: 'changed', automation: row({ failing: true }) });
-  await Promise.all(both);
+  const b = await s.next();
+  assert.equal(b.path, '/automations/b');
+  b.answer({ outcome: 'saved', automation: row({ id: 'b', state: 'off' }) });
+  await s.flush();
   assert.deepEqual(s.store.get().automations?.map(item => item.state), ['on', 'off']);
 });
 
@@ -284,7 +444,8 @@ test('a reader without the role cannot send a change', async () => {
   const done = s.store.refresh();
   (await s.next()).answer({ automations: [row()], canManage: false });
   await done;
-  await s.store.turn('a', false);
+  s.store.turn('a', false);
+  await s.flush();
   assert.deepEqual([s.calls.length, s.store.get().pending.a], [0, undefined]);
 });
 
@@ -409,4 +570,20 @@ test('the account transport reaches only the automation reads and the one switch
     ['/automations/' + uuid + '/runs', 'PATCH'], ['/automations/' + uuid + '/runs?before=x&run_id=' + uuid], ['/automations/' + uuid + '\n']] as const)
     await assert.rejects(go(path, method));
   assert.equal(sent.length, allowed.length);
+});
+
+test('a switch the server turns down says so, and never waits for a connection', async () => {
+  let status = 404;
+  let ours = true;
+  const transport = (async (input: string, options: { method?: string }) => {
+    const response = Response.json({}, { status: options.method ? status : 401, headers: ours || !options.method ? { 'x-mcpemails-mobile': 'settings-v1' } : {} });
+    Object.defineProperty(response, 'url', { value: input });
+    return response;
+  }) as unknown as typeof fetch;
+  const go = (method: 'GET' | 'PATCH') => hosted(transport, 'me', 'test-token', () => true, '/automations/11111111-aaaa-4aaa-8aaa-aaaaaaaaaaaa', { method, body: {} });
+  for (status of [400, 403, 404, 409, 429, 503]) await assert.rejects(go('PATCH'), { status });
+  // A page is read again without anybody asking why it failed.
+  await assert.rejects(go('GET'), error => error instanceof Error && !('status' in error));
+  ours = false;
+  for (status of [200, 404, 502]) await assert.rejects(go('PATCH'), NotOurs);
 });

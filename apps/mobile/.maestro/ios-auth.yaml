@@ -44,7 +44,7 @@ env:
     visible:
       id: setup-later
     timeout: 20000
-- assertVisible: "Connect your inbox"
+- assertVisible: "Connect an inbox"
 - tapOn:
     id: setup-later
 - tapOn:
@@ -75,9 +75,11 @@ env:
     id: setup-later
 - tapOn:
     id: open-settings
-- assertVisible: "Revisit setup"
+- assertVisible: "Set up again"
 - tapOn:
     id: sign-out
+- tapOn:
+    id: confirm-decision
 - extendedWaitUntil:
     visible:
       id: submit

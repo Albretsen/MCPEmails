@@ -2,7 +2,7 @@ import Svg, { Circle, Path } from 'react-native-svg';
 import { t } from '../i18n/index.ts';
 import { useAttention } from '../attention/theme';
 import { StyleSheet, type StyleProp, type ViewStyle } from 'react-native';
-import { Touch } from './Touch';
+import { holdToRead, Touch } from './Touch';
 
 /** The one sign for Settings. Drawn here: neither system has two sliders without a circle or a third line. */
 function Sliders({ color, size = 28 }: { color: string; size?: number }) {
@@ -15,7 +15,8 @@ function Sliders({ color, size = 28 }: { color: string; size?: number }) {
 
 export function SettingsButton({ onPress, style }: { onPress: () => void; style?: StyleProp<ViewStyle> }) {
   const air = useAttention();
-  return <Touch testID="open-settings" accessibilityLabel={t('Settings')} accessibilityRole="button" style={[s.button, style]} onPress={onPress}>
+  return <Touch testID="open-settings" accessibilityLabel={t('Settings')} accessibilityRole="button" {...holdToRead(t('Settings'))}
+    android_ripple={{ color: air.line, borderless: true, radius: 24 }} style={[s.button, style]} onPress={onPress}>
     <Sliders color={air.ink} />
   </Touch>;
 }

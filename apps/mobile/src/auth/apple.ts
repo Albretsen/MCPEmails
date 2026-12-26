@@ -11,7 +11,7 @@ type AppleFlow = {
 
 export async function appleSignIn(flow: AppleFlow) {
   if (!await flow.enabled()) {
-    throw new AuthError('Apple sign-in needs setup on this build. Choose another method.');
+    throw new AuthError('Sign in with Apple isn’t available right now. Choose another way to sign in.');
   }
   const state = await flow.random();
   const raw = await flow.random();
@@ -26,7 +26,7 @@ export async function appleSignIn(flow: AppleFlow) {
     throw new AuthError('Check that you’re signed in to your Apple Account in Settings, then try again.');
   }
   if (!credential.user || !credential.identityToken || credential.state !== state) {
-    throw new AuthError('Couldn’t verify Apple sign-in. Try again.');
+    throw new AuthError('Couldn’t sign in with Apple. Try again.');
   }
   return flow.exchange(credential.identityToken, raw, credential.user);
 }

@@ -22,8 +22,10 @@ const weather = [0, .3, .74, 1];
 
 // The banks float on separate, longer cycles. The outside edges overscan
 // their maximum horizontal displacement, including on a compact phone.
-export function CloudSky({ width, height, dark, clock, canvas, offset, insetFlight }: {
+export function CloudSky({ width, height, dark, clock, canvas, offset, shown, insetFlight }: {
   insetFlight?: boolean;
+  /** On a page that scrolls by `offset`: how much of it is on the screen. */
+  shown?: number;
   width: number;
   height: number;
   dark: boolean;
@@ -61,54 +63,58 @@ export function CloudSky({ width, height, dark, clock, canvas, offset, insetFlig
   const glider = useAnimatedStyle(() => ({
     opacity: (dark ? 1 : .78) * interpolate(offset.value, [0, height * .28], [1, 0], Extrapolation.CLAMP),
   }));
+  // The clouds go along with the page, the colors stay where they are. Otherwise the top of a page that has scrolled
+  // would be lighter than the bar above it.
+  const still = useAnimatedStyle(() => ({ transform: [{ translateY: Math.max(0, offset.value) }] }));
   if (clock === null) return null;
+  const behind = [StyleSheet.absoluteFill, shown !== undefined && { bottom: undefined, height: shown }, still];
   const bank = dark ? require('./bank-night.png') : require('./bank-day.png');
   const wisp = dark ? require('./wisp-night.png') : require('./wisp-day.png');
   const span = Math.min(width, canvas * .58);
   return (
     <View style={StyleSheet.absoluteFill}>
       <Animated.View style={[StyleSheet.absoluteFill, mist]}>
-        <LinearGradient
-          colors={skyColors[dark ? 'night' : 'day']}
-          locations={[0, .21, .37, .62, .84, 1]}
-          style={StyleSheet.absoluteFill}
-        />
-        {dark && <Stars width={width} height={canvas} breeze={wind} />}
-        <Animated.Image
-          accessible={false} source={bank}
-          style={[{
-            position: 'absolute', left: -10, top: (height - 887 * scale) / 2 + 418 * scale,
-            width: 1000 * scale, height: 469 * scale,
-          }, left]}
-        />
-        <Animated.Image
-          accessible={false} source={wisp}
-          style={[{
-            position: 'absolute', right: -Math.max(10, bankWidth * .07), top: height * .57,
-            width: bankWidth, height: bankWidth * (370 / 820),
-          }, right]}
-        />
-        <Animated.View style={[StyleSheet.absoluteFill, right]}>
-          <Image accessible={false} source={bank} style={{
-            position: 'absolute', right: -span * .61, top: height * .78,
-            width: span * .86, height: span * .403, transform: [{ scaleX: -1 }], opacity: .28,
-          }} />
-          <Image accessible={false} source={bank} style={{
-            position: 'absolute', right: -span * .25, bottom: -span * .16,
-            width: span * 1.22, height: span * .572, transform: [{ scaleX: -1 }], opacity: .74,
-          }} />
+        <Animated.View style={behind}>
+          <LinearGradient colors={skyColors[dark ? 'night' : 'day']} locations={[0, .21, .37, .62, .84, 1]} style={{ flex: 1 }} />
         </Animated.View>
-        <Animated.View style={[StyleSheet.absoluteFill, left]}>
-          <Image accessible={false} source={wisp} style={{
-            position: 'absolute', left: -span * .8, top: height * 1.24,
-            width: span * 1.08, height: span * .487, transform: [{ scaleX: -1 }], opacity: .24,
-          }} />
-          <Image accessible={false} source={wisp} style={{
-            position: 'absolute', left: -span * .11, bottom: -span * .13,
-            width: span * .82, height: span * .37, transform: [{ scaleX: -1 }], opacity: .6,
-          }} />
-        </Animated.View>
-        {!dark && <View style={[StyleSheet.absoluteFill, { backgroundColor: '#459eff30' }]} />}
+        <View style={[StyleSheet.absoluteFill, { overflow: 'hidden' }]}>
+          {dark && <Stars width={width} height={canvas} breeze={wind} />}
+          <Animated.Image
+            accessible={false} source={bank}
+            style={[{
+              position: 'absolute', left: -10, top: (height - 887 * scale) / 2 + 418 * scale,
+              width: 1000 * scale, height: 469 * scale,
+            }, left]}
+          />
+          <Animated.Image
+            accessible={false} source={wisp}
+            style={[{
+              position: 'absolute', right: -Math.max(10, bankWidth * .07), top: height * .57,
+              width: bankWidth, height: bankWidth * (370 / 820),
+            }, right]}
+          />
+          <Animated.View style={[StyleSheet.absoluteFill, right]}>
+            <Image accessible={false} source={bank} style={{
+              position: 'absolute', right: -span * .61, top: height * .78,
+              width: span * .86, height: span * .403, transform: [{ scaleX: -1 }], opacity: .28,
+            }} />
+            <Image accessible={false} source={bank} style={{
+              position: 'absolute', right: -span * .25, bottom: -span * .16,
+              width: span * 1.22, height: span * .572, transform: [{ scaleX: -1 }], opacity: .74,
+            }} />
+          </Animated.View>
+          <Animated.View style={[StyleSheet.absoluteFill, left]}>
+            <Image accessible={false} source={wisp} style={{
+              position: 'absolute', left: -span * .8, top: height * 1.24,
+              width: span * 1.08, height: span * .487, transform: [{ scaleX: -1 }], opacity: .24,
+            }} />
+            <Image accessible={false} source={wisp} style={{
+              position: 'absolute', left: -span * .11, bottom: -span * .13,
+              width: span * .82, height: span * .37, transform: [{ scaleX: -1 }], opacity: .6,
+            }} />
+          </Animated.View>
+        </View>
+        {!dark && <Animated.View style={[behind, { backgroundColor: '#459eff30' }]} />}
       </Animated.View>
       <Animated.View style={[{ height }, glider]}>
         <Flight width={width} height={height} clock={clock} wind={wind} dark={dark} inset={insetFlight} />

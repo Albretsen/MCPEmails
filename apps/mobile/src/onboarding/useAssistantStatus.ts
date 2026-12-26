@@ -18,7 +18,8 @@ export function useAssistantStatus(auth: ReturnType<typeof useAuth> | null | und
   const snapshot = useSyncExternalStore(cache?.subscribe ?? subscribe, cache?.snapshot ?? empty);
   const view = assistantView(snapshot, workspaceId);
 
-  const fast = screen === 'guide' || view.completed === false;
+  // At home only until setup is known to be done.
+  const fast = screen === 'guide' || !view.completed;
   useEffect(() => {
     if (!focused || !cache || !workspaceId) return;
     let current = true;
@@ -33,5 +34,10 @@ export function useAssistantStatus(auth: ReturnType<typeof useAuth> | null | und
     });
     return () => { current = false; clearInterval(timer); listener.remove(); };
   }, [cache, workspaceId, focused, fast, view.mismatch]);
-  return { ...view, retry: async () => { await cache?.refresh(workspaceId, true); } };
+  return { ...view,
+    /** Nobody to ask in a sample either, so nothing is waited for. */
+    unavailable: view.unavailable || !cache,
+    /** For a page to show, and for nothing else: `status`, or before there is one what the server said last. */
+    shown: view.status ?? (workspaceId ? cache?.last(workspaceId) : undefined),
+    retry: async () => { await cache?.refresh(workspaceId, true); } };
 }

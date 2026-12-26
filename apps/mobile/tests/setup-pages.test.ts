@@ -44,13 +44,12 @@ test('desktop instructions use staging and contain a check the user can run', ()
   assert(desktopInstructions('Codex').includes('codex mcp login mcpemails'));
 });
 
-test('dashboard only confirms inboxes from a fresh active mailbox', () => {
+test('setup confirms an inbox by what the account last said, never by a browser that closed', () => {
   const connected = [{ status: 'expired' }, { status: 'active' }];
-  assert.equal(liveInboxStatus(connected, false, false), 'connected');
-  assert.equal(liveInboxStatus(connected, true, false), 'error');
-  assert.equal(liveInboxStatus(connected, false, true), 'loading');
-  assert.equal(liveInboxStatus([], false, false), 'missing');
-  assert.equal(liveInboxStatus([{ status: 'pending' }], false, false), 'missing');
+  assert.equal(liveInboxStatus(connected, false), 'connected');
+  assert.equal(liveInboxStatus(connected, true), 'loading');
+  assert.equal(liveInboxStatus([], false), 'missing');
+  assert.equal(liveInboxStatus([{ status: 'pending' }], false), 'missing');
 });
 
 test('resuming live setup drops saved native vendor guides and never launches on mount', () => {

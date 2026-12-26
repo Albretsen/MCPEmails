@@ -1,19 +1,21 @@
-import { t, dateLocale } from '../i18n/index.ts';
+import { t } from '../i18n/index.ts';
 import { useEffect, useState } from 'react';
-import { Text } from 'react-native';
+import { Platform, Text, View } from 'react-native';
 import { useIsFocused } from '@react-navigation/native';
 import * as SecureStore from 'expo-secure-store';
 import * as Crypto from 'expo-crypto';
 import type { useAuth } from '../auth/useAuth';
 import { production } from '../auth/deployment';
 import { useAttention } from '../attention/theme';
-import { Action } from '../ui/Air';
+import { Action, ErrorText } from '../ui/Air';
+import { TextButton } from '../ui/TextButton';
+import { space } from '../ui/Touch';
 import type { AppData } from '../settings/contract';
 import { Page, Row, Section } from '../settings/Rows';
 import { SetupMark } from './SetupMark';
 import { useAssistantStatus } from './useAssistantStatus';
 import { useShare } from './useShare';
-import type { AssistantStatus } from './assistantStatus';
+import { assistantState, nextStep, unfinished } from './assistantStatus';
 import type { useSetupBrowser } from './useSetupBrowser';
 import { assistants, clientIds, type Assistant } from './model';
 import { instructions, desktopInstructions, displayName, chatGPTExisting } from './instructions';
@@ -54,106 +56,106 @@ function useRecent(auth: Props['auth'], workspace: string, selection?: Assistant
   return last;
 }
 
-function summary(name: Assistant, status?: AssistantStatus) {
-  const id = clientIds[name];
-  if (id === 'other') return;
-  const profile = status?.profiles?.find(row => row.client === id);
-  if (!profile) {
-    if (status?.connectedClient === id) return t('Authorized');
-    if (status?.initialized.includes(id)) return t('Detected · Check access');
-    if (status?.disconnected?.includes(id)) return t('Disconnected');
-    return;
-  }
-  const scope = profile.inboxCount === null ? t('All inboxes') :
-    profile.inboxCount === 1 ? t('{count} inbox', { count: profile.inboxCount }) : t('{count} inboxes', { count: profile.inboxCount });
-  const date = new Date(profile.verifiedAt ?? profile.authorizedAt!);
-  return (profile.verifiedAt ? t('Verified') : t('Authorized')) + ' · ' + scope + '\n' + date.toLocaleString(dateLocale);
-}
-
 const groups: [string, Assistant[]][] = [
   [t('On this phone'), ['Claude', 'ChatGPT', 'Muse']],
   [t('On your computer'), ['Cursor', 'VS Code', 'Windsurf', 'Zed', 'Raycast', 'Warp']],
   [t('Terminal'), ['Claude Code', 'Codex', 'Gemini CLI']],
-  [t('Remote clients'), ['Cline', 'JetBrains', 'API / curl']],
+  [t('For developers'), ['Cline', 'JetBrains', 'API / curl']],
   [t('Other'), ['Other']],
 ];
 
 export function AssistantPicker({ auth, data, browser, client, focused, choose }: Props) {
   const air = useAttention();
   const recent = useRecent(auth, data.workspaceId, client);
-  const { status, retry, mismatch, unavailable } = useAssistantStatus(auth, data.workspaceId, 'guide');
-  const { share, failed } = useShare();
-  const [installed, setInstalled] = useState(false);
-  const [checking, setChecking] = useState(false);
-  const [checked, setChecked] = useState<string>();
+  // The page looks again by itself every few seconds and when the app comes back from the browser. Until there is an
+  // answer it shows the last one, and without any it says nothing about how an assistant is.
+  const { shown, retry, mismatch, unavailable } = useAssistantStatus(auth, data.workspaceId, 'guide');
   const account = [data.workspaceName, data.user.email].filter(Boolean).join(' · ');
-  const busy = !!browser.pending;
-  const error = mismatch || unavailable;
-  const shown = error ? undefined : status;
-  const check = <Row title={checking ? t('Checking…') : t('Check connection')} id="assistant-check" tone="blue"
-    detail={error ? t('Couldn’t verify this workspace. Check again.') : checking || !checked ? undefined :
-      !shown ? t('Couldn’t check status. Try again.') :
-      client && !summary(client, shown) ? t('No matching connection found at {time}.', { time: checked }) :
-      t('Last checked at {time}.', { time: checked })}
-    disabled={busy || checking} onPress={() => {
-      setChecking(true);
-      void retry().finally(() => {
-        setChecked(new Date().toLocaleTimeString(dateLocale));
-        setChecking(false);
-      });
-    }} />;
-  if (!client) return <Page refresh={retry} id="assistant-picker">
-    <Section label={account}>
-      {recent && <Row title={t('Resume {name}', { name: displayName(recent) })} icon={<SetupMark name={recent} />}
-        detail={summary(recent, shown) ?? t('Last selected')} onPress={() => choose(recent)} />}
-      {check}
-    </Section>
+  const [refreshing, setRefreshing] = useState(false);
+  const pull = { failed: mismatch || unavailable, refreshing,
+    refresh: () => { setRefreshing(true); void retry().finally(() => setRefreshing(false)); } };
+  if (client) return <Guide {...{ client, browser, focused, account, pull }} email={data.user.email} state={assistantState(client, shown)} />;
+  const started = unfinished(recent, shown);
+  return <Page {...pull} id="assistant-picker">
+    <View style={{ gap: space[4] }}>
+      <Text style={{ color: air.ink, fontSize: 17, lineHeight: 24 }}>{t('Where do you want to use MCPEmails?')}</Text>
+      <Text style={{ color: air.muted, fontSize: 14, lineHeight: 20 }}>{account}</Text>
+    </View>
+    {started && <Section>
+      <Row id="assistant-resume" title={t('Finish connecting {name}', { name: started })} icon={<SetupMark name={started} />} onPress={() => choose(started)} />
+    </Section>}
     {groups.map(([label, names]) => <Section key={label} label={label}>
       {names.map(name => <Row id={'assistant-' + clientIds[name]} key={name} title={displayName(name)}
-        icon={<SetupMark name={name} />} detail={summary(name, shown)}
+        icon={<SetupMark name={name} />} detail={assistantState(name, shown)?.text}
         onPress={() => choose(name)} />)}
     </Section>)}
   </Page>;
+}
 
-  const direct = client === 'Claude' || client === 'ChatGPT' || client === 'Muse';
+/** One assistant: how it is, and the one thing to do next. Setting it up stays within reach once it works. */
+function Guide({ client, state, account, email, pull, browser, focused }: Pick<Props, 'browser' | 'focused'> & {
+  client: Assistant; state: ReturnType<typeof assistantState>; account: string; email: string;
+  pull: { failed: boolean; refreshing: boolean; refresh: () => void };
+}) {
+  const air = useAttention();
+  const { share, failed } = useShare();
+  const [installed, setInstalled] = useState(false);
+  const [again, setAgain] = useState(false);
   const guide = instructions[client];
-  const state = summary(client, shown);
+  const connecting = !state?.connected || again;
+  const busy = !!browser.pending;
   const setup = desktopInstructions(client, installed);
   const install = client === 'Cursor' || client === 'VS Code' ? desktopLink(client) : undefined;
-  const prompt = t('Use only the MCPEmails connection for {email}. List the inboxes you can access and return only the count. Do not read any messages.', { email: data.user.email });
+  const prompt = t('Use only the MCPEmails connection for {email}. List the inboxes you can access and return only the count. Do not read any messages.', { email });
   const launch = (external: boolean) => browser.start('assistant', focused, external, client === 'ChatGPT' && installed ? 'chatgpt_existing' : clientIds[client]);
-  return <Page refresh={retry} id="assistant-guide">
-    <Section label={account}>
-      <Row title={displayName(client)} detail={state ?? (error ? t('Status unavailable') : t(guide.platform))} icon={<SetupMark name={client} large />} />
-      {check}
+  const text = { color: air.body, fontSize: 16, lineHeight: 23 };
+  // What the text above it tells them to check, copy or run.
+  const code = <Text selectable style={{ fontSize: 14, lineHeight: 21, color: air.body, fontFamily: Platform.OS === 'ios' ? 'Menlo' : 'monospace' }}>
+    {client === 'Codex' ? commands.Codex + '\ncodex mcp login mcpemails' : guide.command ?? stagingServer}
+  </Text>;
+  const instructionsButton = <TextButton label={t('Share setup instructions')} testID="assistant-share" onPress={() => void share(setup)} />;
+  return <Page {...pull} id="assistant-guide">
+    <Section note={account}>
+      <Row title={displayName(client)} icon={<SetupMark name={client} large />}
+        detail={state ? [state.text, state.scope].filter(Boolean).join('\n') : t(guide.platform)} />
     </Section>
-    {direct ? <>
+    {nextStep(client, state) === 'try' && <View style={{ gap: space[12] }}>
+      <Text style={text}>{t('Ask this in a new chat to see that it works:')}</Text>
+      <Text selectable style={[text, { color: air.ink }]}>{prompt}</Text>
+      <Action secondary={connecting} label={t('Share prompt')} testID="assistant-test" onPress={() => void share(prompt)} />
+    </View>}
+    {state?.connected && <TextButton label={again ? t('Hide setup details') : t('Set up again')} testID="assistant-again" expanded={again} onPress={() => setAgain(!again)} />}
+    {connecting && (nextStep(client) === 'connect' ? <>
       {client === 'ChatGPT' && <Section label={t('ChatGPT setup')}>
         <Row title={t('First setup')} selected={!installed} onPress={() => setInstalled(false)} />
         <Row title={t('Already installed')} selected={installed} onPress={() => setInstalled(true)} />
       </Section>}
-      <Text style={{ color: air.body, fontSize: 16, lineHeight: 23 }}>
+      <Text style={text}>
         {client === 'ChatGPT' && installed
           ? chatGPTExisting
           : client === 'ChatGPT' && !production
             ? t('New staging connections require a custom MCP server on ChatGPT web. If the link opens the phone app, share setup instructions with your computer.')
             : guide.intro}
       </Text>
-      <Action label={t('Open setup')} testID="assistant-open" busy={busy} onPress={() => launch(false)} />
-      <Action secondary label={t('Open in external browser')} testID="assistant-external" disabled={busy} onPress={() => launch(true)} />
+      {client !== 'ChatGPT' && code}
+      <View style={{ gap: space[8] }}>
+        <Action label={t('Connect {name}', { name: client })} testID="assistant-open" busy={busy} onPress={() => launch(false)} />
+        <TextButton label={t('Open in your browser')} testID="assistant-external" disabled={busy} onPress={() => launch(true)} />
+        {instructionsButton}
+      </View>
     </> : <>
-      <Section label={t(guide.platform)}>{guide.steps.map((step, i) => <Row key={i} title={step} />)}</Section>
-      {install && <Action label={t('Share install link')} testID="assistant-share-link" onPress={() => void share(install)} />}
-      <Text selectable style={{ fontSize: 15, lineHeight: 22, color: air.body }}>
-        {client === 'Codex' ? commands.Codex + '\ncodex mcp login mcpemails' : guide.command ?? stagingServer}
-      </Text>
-    </>}
-    <Action secondary={direct || !!install} label={t('Share setup instructions')} testID="assistant-share"
-      onPress={() => void share(setup)} />
-    {/* Not the instructions for a choice that was changed since. */}
-    {!!failed && [install, setup, prompt].includes(failed) && <Text selectable style={{ color: air.body }}>{failed}</Text>}
-    {client !== 'API / curl' && <Section label={t('Check access in a new chat')} note={t('Authorized means access was granted. Verified means MCPEmails received a successful request.')}>
-      <Row title={t('Share test prompt')} detail={prompt} onPress={() => void share(prompt)} />
-    </Section>}
+      <Text style={text}>{guide.intro}</Text>
+      {install ? <View style={{ gap: space[8] }}>
+        <Action label={t('Share install link')} testID="assistant-share-link" onPress={() => void share(install)} />
+        {instructionsButton}
+      </View> : <Action label={t('Share setup instructions')} testID="assistant-share" onPress={() => void share(setup)} />}
+      <Section label={t(guide.platform)}>{guide.steps.map((step, i) => <Row key={i} title={i + 1 + '. ' + step} />)}</Section>
+      {code}
+    </>)}
+    {/* The share sheet didn’t open. Not the instructions for a choice that was changed since. */}
+    {!!failed && [install, setup, prompt].includes(failed) && <View style={{ gap: space[8] }}>
+      <ErrorText message={t('Hold the instructions to copy them.')} />
+      <Text selectable style={text}>{failed}</Text>
+    </View>}
   </Page>;
 }

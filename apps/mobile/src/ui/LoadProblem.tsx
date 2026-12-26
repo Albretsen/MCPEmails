@@ -1,11 +1,11 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { AccessibilityInfo, ActivityIndicator, AppState, Platform, StyleSheet, Text, View } from 'react-native';
+import { AccessibilityInfo, AppState, Platform, StyleSheet, View } from 'react-native';
 import { useAttention } from '../attention/theme';
 import { t } from '../i18n/index.ts';
-import { ErrorText } from './Air';
+import { Action, ErrorText } from './Air';
 import { isOffline } from './offline.ts';
 import { SymbolView, type SymbolViewProps } from './Symbol';
-import { Touch } from './Touch';
+import { Sentence, Words } from './Words';
 
 /** Whether the phone itself is offline. Once it is, this keeps looking and calls `back` when it no longer is. */
 function useOffline(back: () => void, known?: boolean) {
@@ -31,16 +31,17 @@ function useOffline(back: () => void, known?: boolean) {
   return { offline, again };
 }
 
-/** Nothing to show, because it could not be loaded. "You're offline" only when that is certain. */
+/** Nothing to show, because it could not be loaded. Without a connection it says that nobody has to do anything: it loads
+ * by itself then. */
 export function LoadProblem({ title, detail = t('Try again in a moment.'), retry, busy, id, offline: known }: {
   title: string; detail?: string; retry: () => void; busy?: boolean; id: string;
   /** For samples. Otherwise the app finds out itself. */
   offline?: boolean;
 }) {
   const { offline, again } = useOffline(retry, known);
-  return <Centered icon={offline ? { ios: 'wifi.slash', android: 'wifi_off' } : { ios: 'exclamationmark.circle', android: 'error' }}
-    title={offline ? t('You’re offline') : title} detail={offline ? t('This page loads when you’re back online.') : detail}
-    action={{ label: t('Try again'), id, busy, press: () => { again(); retry(); } }} alert />;
+  return <Centered alert icon={{ ios: 'exclamationmark.circle', android: 'error' }} title={title}
+    detail={offline ? t('This page loads when you’re back online.') : detail}
+    action={{ label: t('Try again'), id, busy, press: () => { again(); retry(); } }} />;
 }
 
 // A few of these lines are also used as a sentence.
@@ -59,23 +60,17 @@ export function Centered({ icon, tone = 'blue', title, detail, problem, action, 
   }, [alert, title, detail]);
   return <View style={s.page}>
     <View style={[s.dot, { backgroundColor: air.wash }]}><SymbolView name={icon} size={32} tintColor={air[tone]} /></View>
-    <Text accessibilityRole="header" accessibilityLiveRegion={alert ? 'polite' : undefined} style={[s.title, { color: air.ink }]}>{titled(title)}</Text>
-    {!!detail && <Text style={[s.detail, { color: air.body }]}>{detail}</Text>}
+    <Words beside={76} accessibilityRole="header" accessibilityLiveRegion={alert ? 'polite' : undefined} style={[s.title, { color: air.ink }]}>{titled(title)}</Words>
+    {!!detail && <Sentence style={[s.detail, { color: air.body }]}>{detail}</Sentence>}
     <ErrorText message={problem} />
-    {action && <Touch testID={action.id} accessibilityRole="button" accessibilityLabel={action.label} disabled={action.busy}
-      accessibilityState={{ busy: action.busy, disabled: action.busy }} onPress={action.press} style={[s.button, { backgroundColor: air.wash }]}>
-      {action.busy && <ActivityIndicator color={air.blue} />}
-      <Text style={[s.label, { color: air.blue }]}>{action.label}</Text>
-    </Touch>}
+    {action && <View style={s.action}><Action kind="quiet" testID={action.id} label={action.label} busy={action.busy} onPress={action.press} /></View>}
   </View>;
 }
 
 const s = StyleSheet.create({
   page: { flexGrow: 1, alignItems: 'center', justifyContent: 'center', gap: 12, paddingHorizontal: 18, paddingVertical: 48 },
-  dot: { width: 68, height: 68, borderRadius: 34, alignItems: 'center', justifyContent: 'center' },
+  dot: { padding: 18, borderRadius: 100 },
   title: { fontSize: 20, lineHeight: 25, fontWeight: '600', letterSpacing: -.4, textAlign: 'center' },
   detail: { fontSize: 16, lineHeight: 22, textAlign: 'center', maxWidth: 340 },
-  button: { minHeight: 48, borderRadius: 100, paddingHorizontal: 24, paddingVertical: 12, marginTop: 4, flexDirection: 'row', gap: 8,
-    alignItems: 'center', justifyContent: 'center' },
-  label: { fontSize: 17, fontWeight: '600', textAlign: 'center', flexShrink: 1 },
+  action: { marginTop: 8 },
 });

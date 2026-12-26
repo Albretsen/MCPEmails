@@ -35,43 +35,47 @@ final class StagingUITests: XCTestCase {
                             check("demo-review", tap: true)
                             check("demo-approve")
                             check("demo-reject")
-                            check("demo-back", tap: true)
+                            check("BackButton", tap: true)
                             check("demo-review")
                         default: check("demo-register")
                         }
-                        check("demo-back", tap: true)
+                        check("BackButton", tap: true)
                         check(id)
                     }
-                    check("demo-back", tap: true)
+                    check("BackButton", tap: true)
                     check("welcome-start")
                 case "open-settings":
                     check("open-settings", tap: true)
-                    for page in ["Mailboxes", "Approvals", "Notifications"] {
-                        check("settings-" + page.lowercased(), tap: true)
-                        XCTAssertTrue(app.navigationBars[page].waitForExistence(timeout: 5), "Missing \(page)")
-                        let mailbox = "settings-mailbox-0"
-                        if element(mailbox).waitForExistence(timeout: 2) && element(mailbox).isHittable {
-                            check(mailbox, tap: true)
+                    let pages = [("mailboxes", "Inboxes", "mailbox-rule"), ("approvals", "Ask me before sending", "rule-dashboard"),
+                                 ("notifications", "Notifications", "web-notifications")]
+                    for (page, title, first) in pages {
+                        check("settings-" + page, tap: true)
+                        XCTAssertTrue(app.navigationBars[title].waitForExistence(timeout: 5), "Missing \(title)")
+                        // Several inboxes are listed. With one, its settings are on the page itself.
+                        let inbox = "settings-mailbox-0"
+                        let listed = element(inbox).waitForExistence(timeout: 2) && element(inbox).isHittable
+                        if listed { check(inbox, tap: true) }
+                        if element(first).waitForExistence(timeout: 2) {
+                            check(first)
                             switch page {
-                            case "Mailboxes":
-                                check("mailbox-rule")
+                            case "mailboxes":
                                 check("mailbox-alerts")
                                 if element("mailbox-reconnect").exists { check("mailbox-reconnect") }
-                            case "Approvals":
-                                check("rule-dashboard")
+                            case "approvals":
                                 check("rule-off")
                             default:
-                                check("web-notifications")
                                 check("show-details")
                                 check("quiet-hours")
                                 XCTAssertFalse(element("save-settings").exists)
                                 XCTAssertFalse(app.buttons["Save changes"].exists)
                                 print("UX_PASS no-save-button")
                             }
-                            check("BackButton", tap: true)
-                            XCTAssertTrue(app.navigationBars[page].waitForExistence(timeout: 5))
                         } else {
-                            print("UX_SKIP \(page) first mailbox unavailable")
+                            print("UX_SKIP \(title) first inbox unavailable")
+                        }
+                        if listed {
+                            check("BackButton", tap: true)
+                            XCTAssertTrue(app.navigationBars[title].waitForExistence(timeout: 5))
                         }
                         check("BackButton", tap: true)
                         check("settings-mailboxes")

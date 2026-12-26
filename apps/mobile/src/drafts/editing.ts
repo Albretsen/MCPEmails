@@ -19,16 +19,25 @@ export type Typed = {
   problem?: Problem;
   /** The same, when it belongs to one field. */
   mark?: DraftProblem;
-  /** Saving again could help. */
+  /** Nothing is wrong with it, so it is saved again by itself. */
   retry: boolean;
-  /** The mailbox no longer accepts this text as it is: the person decides. `mine`: it can still be saved to `latest`. */
-  conflict?: { latest?: Opened; mine: boolean };
+  /** This save takes a while, or isn't the first try. The phone has the text and brings it to the mailbox. */
+  kept: boolean;
+  /** The mailbox has to be reconnected before anything can be saved. */
+  disconnected?: boolean;
+  /** The mailbox no longer accepts this text as it is: the person decides. `mine`: it can still be saved to `latest`.
+   * `over`: it isn't a draft any more, so the text can only be copied. */
+  conflict?: { latest?: Opened; mine: boolean; over: boolean };
   /** Goes up when the app itself puts other text in the fields. */
   seed: number;
   /** Saved, but not read back, so nothing on screen can be sent. */
   lost: boolean;
 };
 export type Editing = ReturnType<typeof createEditing>;
+
+/** What the page says about the text. Nothing while somebody types. What the phone keeps is as good as saved. */
+export const statusOf = ({ phase, retry, kept }: Typed): 'saving' | 'saved' | 'failed' | undefined =>
+  phase === 'idle' ? undefined : phase === 'failed' && !retry ? 'failed' : phase === 'saving' && !kept ? 'saving' : 'saved';
 
 export const fieldsOf = (draft: Opened): Draft => ({
   title: draft.subject, summary: draft.edit ? draft.edit.body ?? draft.text ?? '' : draft.text ?? '', mailbox: draft.from,
@@ -50,18 +59,28 @@ function wrong(base: Opened, change: Change, next: Draft, domain?: string): Draf
     [...base.to, ...base.cc, ...base.bcc].flatMap(addresses)) ?? undefined;
 }
 
+const waits = [2000, 5000, 15000, 30000];
+/** As long as somebody sees that a save is on its way. */
+export const brief = 3000;
+
 /**
- * The fields of one open draft, saved as the person goes. One save runs at a
- * time, always against the version the last one gave, so two can't cross. Text
- * that couldn't be saved is never dropped here: only the person can do that.
+ * The fields of one draft, saved as the person goes, also after its page has
+ * closed. One save runs at a time, always against the version the last one gave,
+ * so two can't cross. Without an answer it is tried again until it is saved, or
+ * until somebody is needed for it. Text that couldn't be saved is never dropped
+ * here: only the person can do that.
  */
-export function createEditing(save: (base: Opened, change: Change) => Promise<Edited>, { draft, typing, domain, keep }: {
+export function createEditing(save: (base: Opened, change: Change) => Promise<Edited>, { draft, typing, domain, keep, now = Date.now,
+  pause = ms => new Promise(resolve => setTimeout(resolve, ms)) }: {
   draft: Opened; typing?: Typing; domain?: string;
   /** Told what isn't saved yet, and `undefined` once everything is. */
   keep?: (base: Opened, typing: Typing | undefined) => void;
+  now?: () => number;
+  /** Until the next try. Shorter when the connection is back. It fails once nobody is signed in any more. */
+  pause?: (ms: number) => Promise<void>;
 }) {
   const first = typing?.opened ?? draft;
-  let state: Typed = { base: first, next: typing?.next ?? fieldsOf(first), phase: 'idle', dirty: false, retry: false, seed: 0, lost: false };
+  let state: Typed = { base: first, next: typing?.next ?? fieldsOf(first), phase: 'idle', dirty: false, retry: false, kept: false, seed: 0, lost: false };
   const differs = (base: Opened, next: Draft) => {
     if (!base.edit || !base.canEdit) return false;
     const change = changeOf(base, next);
@@ -70,6 +89,8 @@ export function createEditing(save: (base: Opened, change: Change) => Promise<Ed
   state.dirty = differs(state.base, state.next);
   let running: Promise<boolean> | undefined;
   let paused = false;
+  let failures = 0;
+  let waiting = false;
   const listeners = new Set<() => void>();
   function set(change: Partial<Typed>) {
     state = { ...state, ...change };
@@ -77,6 +98,21 @@ export function createEditing(save: (base: Opened, change: Change) => Promise<Ed
     keep?.(state.base, state.dirty ? { opened: state.base, next: state.next } : undefined);
     listeners.forEach(notify => notify());
   }
+  /** The next try comes by itself. */
+  function later() {
+    if (waiting) return;
+    waiting = true;
+    void pause(waits[Math.min(failures++, waits.length - 1)]).then(() => {
+      waiting = false;
+      if (state.retry) void flush(true);
+    }, () => {});
+  }
+  /** What was typed, as it would be saved, and why it can't be. */
+  function checked() {
+    const change = changeOf(state.base, finished(state.next));
+    return { change, mark: wrong(state.base, change, state.next, domain) };
+  }
+  const refuse = (mark: DraftProblem) => set({ phase: 'failed', problem: [t('Not saved'), mark.reason], mark, retry: false });
   /** Puts what the mailbox holds on screen. */
   const adopt = (base: Opened) => set({ base, next: fieldsOf(base), phase: 'idle', problem: undefined, mark: undefined, retry: false, conflict: undefined, seed: state.seed + 1 });
 
@@ -89,13 +125,14 @@ export function createEditing(save: (base: Opened, change: Change) => Promise<Ed
     if (!state.dirty) return !state.lost;
     if (paused || state.conflict) return false;
     const { base, next } = state;
-    const change = changeOf(base, finished(next));
-    const mark = wrong(base, change, next, domain);
-    if (mark) { if (!quiet) set({ phase: 'failed', problem: [t('Not saved'), mark.reason], mark, retry: false }); return false; }
+    const { change, mark } = checked();
+    if (mark) { if (!quiet) refuse(mark); return false; }
     running = (async () => {
-      set({ phase: 'saving', problem: undefined, mark: undefined, retry: false });
-      const result = await save(base, change).catch((): Edited => ({ status: 'unavailable' }));
+      set({ phase: 'saving', problem: undefined, mark: undefined, kept: state.retry, retry: false, disconnected: false });
+      const timer = setTimeout(() => set({ kept: true }), brief);
+      const result = await save(base, change).catch((): Edited => ({ status: 'unavailable' })).finally(() => clearTimeout(timer));
       if (result.status === 'saved') {
+        failures = 0;
         const typedOn = state.next !== next;
         // Text typed since then stays. Its own save says what became of the draft.
         if (!result.draft) { set(typedOn ? { phase: 'idle' } : { phase: 'saved', lost: true }); return false; }
@@ -105,9 +142,11 @@ export function createEditing(save: (base: Opened, change: Change) => Promise<Ed
         return true;
       }
       const latest = result.latest?.status === 'ok' ? result.latest.draft : undefined;
-      const ended = !['unavailable', 'reconnect', 'recipients'].includes(result.status);
-      set({ phase: 'failed', problem: saveProblem(result.status), retry: !ended,
-        conflict: ended ? { latest, mine: result.status === 'changed' && !!latest } : undefined });
+      const ended = !['unavailable', 'turned_down', 'reconnect', 'recipients'].includes(result.status);
+      const retry = result.status === 'unavailable';
+      set({ phase: 'failed', problem: saveProblem(result.status), retry, disconnected: result.status === 'reconnect',
+        conflict: ended ? { latest, mine: result.status === 'changed' && !!latest, over: ['gone', 'sent', 'held'].includes(result.status) } : undefined });
+      if (retry) later();
       return false;
     })().finally(() => { running = undefined; });
     return running;
@@ -124,14 +163,23 @@ export function createEditing(save: (base: Opened, change: Change) => Promise<Ed
       set({ next, ...(idle ? { phase: 'idle' as const, problem: undefined, mark: undefined, retry: false } : {}) });
     },
     flush,
-    /** For a send: also what was typed while a save was running. */
-    async settle(): Promise<boolean> {
-      for (let i = 0; i < 5; i++) if (!await flush()) return false; else if (!state.dirty) return true;
-      return false;
+    /** Marks an address that is wrong. Said at once, before anything is saved or sent. */
+    check(): boolean {
+      const { mark } = state.dirty ? checked() : {};
+      if (mark) refuse(mark);
+      return !mark;
+    },
+    /** For a send: resolves once everything on screen is saved. False: somebody is needed for it, or `until` has passed. */
+    async settle(until = 0): Promise<boolean> {
+      for (;;) {
+        if (await flush()) { if (!state.dirty) return true; }
+        else if (!state.retry || now() >= until) return false;
+        else await pause(waits[0]);
+      }
     },
     /** Waits for a running save without starting one. */
     async rest() { while (running) await running; },
-    /** While a question about this version is on screen, no save makes another version of it. */
+    /** This version is being discarded. No save makes another one of it, and no other one takes its place on screen. */
     pause(on: boolean) { paused = on; },
     /** The person's answer when the draft also changed somewhere else. */
     keepMine() {
@@ -147,10 +195,16 @@ export function createEditing(save: (base: Opened, change: Change) => Promise<Ed
      * Typed text always stays: the next save finds out about the other version.
      */
     refreshed(reading: Reading, since: string): 'same' | 'changed' | 'ended' | 'ignored' {
-      if (running || since !== state.base.version || state.lost) return 'ignored';
-      if (reading.status === 'failed') return 'ignored';
-      if (reading.status !== 'ok') return state.dirty ? 'ignored' : 'ended';
+      if (running || paused || since !== state.base.version || reading.status === 'failed') return 'ignored';
+      if (reading.status !== 'ok') return state.dirty || state.lost ? 'ignored' : 'ended';
       const { draft: now } = reading;
+      if (state.lost) {
+        if (now.version === state.base.version) return 'ignored';
+        // What was just saved, as the mailbox has it.
+        adopt(now);
+        set({ lost: false, phase: 'saved' });
+        return 'same';
+      }
       if (now.version === state.base.version) { set({ base: now }); return 'same'; }
       if (state.dirty) return 'ignored';
       adopt(now);

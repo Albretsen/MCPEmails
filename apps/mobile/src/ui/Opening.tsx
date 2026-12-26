@@ -72,7 +72,7 @@ function Cover({ shown, leaving, signedIn, flies, done }: { shown: boolean; leav
   const cover = useAnimatedStyle(() => ({
     opacity: shown ? 1 : skyLeft(out.value) * (1 - faded.value / leave.fades),
     pointerEvents: shown || (out.value > 0 && out.value < leave.touch) ? 'auto' as const : 'none' as const,
-  }), [shown]);
+  }));
   const text = leaving ? label : slow && shown ? t('Taking longer than usual…') : undefined;
   return <Animated.View testID="launch" accessibilityViewIsModal={shown} accessibilityElementsHidden={!shown}
     importantForAccessibility={shown ? 'auto' : 'no-hide-descendants'}
@@ -114,7 +114,7 @@ function Sky({ out, text }: { out: Clock; text?: string }) {
     update();
     return () => { listener.remove(); frames.setActive(false); };
   }, [calm, clock, frames, fresh]);
-  const at = useDerivedValue(() => openingPose(clock.value, out.value, width, height, calm), [width, height, calm]);
+  const at = useDerivedValue(() => openingPose(clock.value, out.value, width, height, calm));
   // The clouds drift, and part as the plane leaves.
   const part = useDerivedValue(() => { const u = Math.min(1, out.value / leave.end); return u * u; });
   const right = useAnimatedStyle(() => ({ transform: [

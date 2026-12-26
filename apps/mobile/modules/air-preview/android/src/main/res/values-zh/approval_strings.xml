@@ -1,20 +1,19 @@
 <resources>
-    <string name="mcp_approvals">审批</string>
-    <string name="mcp_request">请求审批</string>
-    <string name="mcp_open">打开 MCPEmails 以审核。</string>
+    <string name="mcp_requests">请求</string>
+    <string name="mcp_inboxes">已断开的邮箱</string>
+    <string name="mcp_new">新请求</string>
+    <string name="mcp_asks">%1$s 想发送一封邮件</string>
+    <string name="mcp_expires">即将过期</string>
+    <string name="mcp_no_subject">无主题</string>
+    <string name="mcp_to">收件人：%1$s</string>
+    <string name="mcp_to_more">收件人：%1$s 和另外 %2$d 人</string>
+    <string name="mcp_open">打开 MCPEmails 审核此请求。</string>
+    <string name="mcp_expiring">有一个请求即将过期</string>
+    <string name="mcp_expiring_many">有 %1$d 个请求即将过期</string>
+    <string name="mcp_open_many">打开应用，决定发送什么</string>
     <string name="mcp_review">审核</string>
     <string name="mcp_approve">批准…</string>
     <string name="mcp_reject">拒绝…</string>
-    <string name="mcp_done">完成</string>
-    <string name="mcp_previous">上一页</string>
-    <string name="mcp_next">下一页</string>
-    <string name="mcp_loading">正在加载 PDF…</string>
-    <string name="mcp_page">第 %1$d 页，共 %2$d 页</string>
-    <string name="mcp_unavailable">无法预览 PDF</string>
-    <string name="mcp_chooser">选择应用打开附件</string>
-    <string name="mcp_expiring">审批请求即将过期</string>
-    <string name="mcp_expiring_many">%1$d 项审批请求即将过期</string>
-    <string name="mcp_reconnect">邮箱需要重新连接</string>
-    <string name="mcp_reconnect_open">打开 MCPEmails 以重新连接。</string>
-    <string name="mcp_mailboxes">邮箱连接</string>
+    <string name="mcp_reconnect">有一个邮箱需要重新连接</string>
+    <string name="mcp_reconnect_open">打开 MCPEmails 重新连接邮箱。</string>
 </resources>

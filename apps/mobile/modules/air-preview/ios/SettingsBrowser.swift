@@ -50,13 +50,20 @@ final class SettingsBrowser: NSObject, SFSafariViewControllerDelegate, UIAdaptiv
     if ticket == value { finish(dismiss: true) }
   }
 
-  private func finish(dismiss: Bool) {
+  /// Cookies, storage and cache of every page the app has shown, here and elsewhere in the app. Safari has its own,
+  /// which no app can clear. A page that is open here would write its cookies again, so it goes first.
+  func forgetWebsites() {
+    let clear = { SFSafariViewController.DataStore.default.clearWebsiteData(completionHandler: nil) }
+    if controller == nil { clear() } else { finish(dismiss: true, then: clear) }
+  }
+
+  private func finish(dismiss: Bool, then: (() -> Void)? = nil) {
     let current = controller
     controller = nil
     ticket = nil
     current?.delegate = nil
     current?.presentationController?.delegate = nil
-    if dismiss { current?.dismiss(animated: UIApplication.shared.applicationState == .active) }
+    if dismiss { current?.dismiss(animated: UIApplication.shared.applicationState == .active, completion: then) }
     challenge?.resolve("")
     challenge = nil
     dismissal?.resolve(!dismiss)

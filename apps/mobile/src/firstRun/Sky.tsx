@@ -1,55 +1,43 @@
 import { t } from '../i18n/index.ts';
 import { type ReactNode } from 'react';
-import { Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
-import Animated, { useAnimatedRef, useScrollOffset } from 'react-native-reanimated';
+import { StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import Animated, { useAnimatedRef } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useAir } from '../ui/Air';
-import { CloudSky } from '../ui/CloudSky';
+import { SkyPage, useSkyPage } from '../ui/SkyPage';
+import { Touch } from '../ui/Touch';
 
-export function Sky({ children, onExit }: { children: ReactNode; onExit?: () => void }) {
+export function Sky({ children, onExit, bar }: { children: ReactNode; onExit?: () => void; /** The system's bar is over it. */ bar?: 'clear' }) {
   const air = useAir();
-  const { width, height } = useWindowDimensions();
+  const { height } = useWindowDimensions();
   const inset = useSafeAreaInsets();
   const scroll = useAnimatedRef<Animated.ScrollView>();
-  const offset = useScrollOffset(scroll);
-  const art = Math.min(400, Math.max(155, height * (height < 730 ? .29 : .36)));
+  const { sky, column } = useSkyPage({ shares: [.29, .36], gap: height < 730 ? 18 : 32, bar });
   return (
-    <Animated.ScrollView ref={scroll} contentInsetAdjustmentBehavior="never"
-      style={{ backgroundColor: air.paper }} contentContainerStyle={{ flexGrow: 1 }}>
-      <View pointerEvents="none" accessibilityElementsHidden importantForAccessibility="no-hide-descendants"
-        style={[StyleSheet.absoluteFill, s.clip]}>
-        <CloudSky width={width} canvas={height} height={art} offset={offset} dark={air.dark} />
-      </View>
+    <SkyPage scroller={scroll} sky={sky} bar={bar} contentContainerStyle={{ flexGrow: 1 }}>
       {onExit && (
-        <Pressable testID="welcome-exit" accessibilityRole="button" accessibilityLabel={t("Exit welcome preview")}
-          onPress={onExit} style={({ pressed }) => [s.exit, { top: inset.top, right: inset.right + 16, opacity: pressed ? .6 : 1 }]}>
+        <Touch testID="welcome-exit" accessibilityRole="button" accessibilityLabel={t("Exit welcome preview")}
+          onPress={onExit} style={[s.exit, { top: inset.top, right: inset.right + 16 }]}>
           <Text style={{ fontSize: 14, fontWeight: '600', color: air.ink }}>{t("Exit preview")}</Text>
-        </Pressable>
+        </Touch>
       )}
-      <View style={[s.body, {
-        marginTop: art + (height < 730 ? 18 : 32),
-        paddingHorizontal: Math.max(25, inset.left, inset.right),
-        paddingBottom: inset.bottom + 28,
-      }]}>
+      <View style={[column, { paddingBottom: inset.bottom + 28 }]}>
         {children}
       </View>
-    </Animated.ScrollView>
+    </SkyPage>
   );
 }
 
 export function AccountLink({ onPress, testID }: { onPress: () => void; testID: string }) {
   const air = useAir(true);
   return (
-    <Pressable accessibilityRole="button" testID={testID} onPress={onPress}
-      style={({ pressed }) => [s.account, pressed && { opacity: .6 }]}>
+    <Touch accessibilityRole="button" testID={testID} onPress={onPress} style={s.account}>
       <Text style={[s.label, { color: air.blue }]}>{t("I already have an account")}</Text>
-    </Pressable>
+    </Touch>
   );
 }
 
 const s = StyleSheet.create({
-  clip: { overflow: 'hidden' },
-  body: { width: '100%', maxWidth: 468, alignSelf: 'center' },
   exit: { position: 'absolute', minHeight: 44, paddingHorizontal: 8, justifyContent: 'center' },
   account: { alignSelf: 'center', alignItems: 'center', minHeight: 50, justifyContent: 'center', marginTop: 4 },
   label: { fontSize: 16, fontWeight: '600', textAlign: 'center' },

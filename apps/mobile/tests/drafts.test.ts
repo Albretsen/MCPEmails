@@ -1,13 +1,16 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
-import { hosted, NotAsked, WorkspaceUnavailable } from '../src/auth/accountTransport.ts';
+import { hosted, NotAsked, NotOurs, WorkspaceUnavailable } from '../src/auth/accountTransport.ts';
 import { parseListing, parseOpened, parseSending, type Listed, type Opened } from '../src/drafts/contract.ts';
 import { sampleRequest } from '../src/drafts/sample.ts';
-import { createEditing, fieldsOf, type Typing } from '../src/drafts/editing.ts';
-import { ageing, createDrafts, fresh, keyOf, type Change, type Edited, type Request } from '../src/drafts/store.ts';
-import { byDay, discardResult, discardWarning, limits, rowStatus, saveProblem, sendMessage, sendProblem, stillUnsure, unsure } from '../src/drafts/words.ts';
+import { brief, createEditing, fieldsOf, statusOf, type Typing } from '../src/drafts/editing.ts';
+import { createOutbox } from '../src/drafts/outbox.ts';
+import { ageing, createDrafts, fresh, keyOf, listOf, patience, type Change, type Edited, type Request } from '../src/drafts/store.ts';
+import { byDay, discardProblem, limits, rowStatus, saveProblem, sendMessage, sendProblem, stillUnsure, unsure } from '../src/drafts/words.ts';
 import { previewTarget } from '../src/onboarding/entry.ts';
+import type { Memory } from '../src/approval/memory.ts';
+import { createUndo, times } from '../src/ui/undo.ts';
 
 type Body = { op: string; id?: string; version?: string; cursor?: string; q?: string; sendAnyway?: boolean; again?: string; workspaceId: string; items?: { id: string; mailboxId: string; version?: string; writtenAt?: string }[] };
 const row = (n: number, more: Partial<Listed> = {}): Listed => ({ id: 'd' + n, mailboxId: 'box', mailbox: 'sam@example.com',
@@ -17,16 +20,19 @@ const opened = (more: Partial<Opened> = {}): Opened => ({ id: 'd1', mailboxId: '
   canEdit: true, canDiscard: true, canSend: true, held: false, unconfirmed: false, again: null, earlier: false, ...more });
 function setup(answer: (body: Body, call: number) => unknown, now?: () => number, more: Parameters<typeof createDrafts>[3] = {}, ahead = false) {
   const asked: Body[] = [];
+  /** Who each request was for, when the store knows. */
+  const named: [string, string | undefined][] = [];
   const request: Request = async (path, options) => {
     assert.equal(path, '/drafts');
     const body = options!.body as Body;
     // Most tests are about one request, and talk to a server that reads nothing ahead.
     if (body.op === 'open' && !ahead) throw failure(400);
     asked.push(body);
+    if (more.person) named.push([body.op, options!.decidedBy]);
     const value = await answer(body, asked.length);
     return value instanceof Object ? { workspaceId: 'w', ...value } : value;
   };
-  return { asked, store: createDrafts(request, 'w', now, { pauses: [], ...more }) };
+  return { asked, named, store: createDrafts(request, 'w', now, { pauses: [], ...more }) };
 }
 const page = (drafts: Listed[], cursor: string | null = null, failed: object[] = []) => ({ drafts, cursor, failed });
 const failure = (status: number) => Object.assign(new Error('x'), { status });
@@ -100,8 +106,9 @@ test('a lost answer is uncertain, is not asked again and is remembered', async (
   for (const [error, code, says] of [[new NotAsked('x', true), 'offline', /Check your connection/], [new NotAsked('x'), 'our_side', /our side/],
     [failure(400), 'our_side', /our side/], [failure(409), 'access', /access/], [new WorkspaceUnavailable('w'), 'access', /access/],
     [failure(429), 'too_fast', /Wait a minute/]] as const) {
-    const { store } = setup(() => { throw error; });
-    const result = await store.send(opened());
+    let time = 0;
+    const { store } = setup(() => { time++; throw error; }, () => time, { waits: [0] });
+    const result = await store.send(opened(), {}, 0);
     assert.deepEqual(result, { status: 'refused', reason: 'unavailable', detail: { code } });
     assert.match(sendProblem(result)!, says);
     assert.equal(store.doubt(opened()), undefined);
@@ -111,21 +118,23 @@ test('a lost answer is uncertain, is not asked again and is remembered', async (
   assert.deepEqual(parseSending({ status: 'refused', reason: 'new' }), { status: 'uncertain' });
 });
 
-test('discarding goes in small groups and never claims what was not confirmed', async () => {
-  let calls = 0;
+test('discarding goes in small groups, asks again after a lost answer and never claims what was not confirmed', async () => {
   const all = Array.from({ length: 60 }, (_, i) => row(i));
-  const { store } = setup(body => {
-    if (body.op === 'list') return page(all.slice(25));
-    assert(body.items!.length <= 25);
-    if (++calls === 2) throw new Error('Timed out');
-    return { results: body.items!.map(item => ({ ...item, status: 'discarded' })) };
-  });
-  const results = await store.discard(all);
-  assert.equal(calls, 2);
-  assert.equal(results.filter(r => r.status === 'discarded').length, 25);
-  assert.equal(results.filter(r => r.status === 'failed').length, 35);
-  assert.deepEqual(discardResult(results), { ok: false, message: '25 discarded, 35 couldn’t be discarded.' });
-  assert.equal(discardResult([{ id: 'a', mailboxId: 'b', status: 'sent' }]).ok, false);
+  for (const [lost, count] of [[[2], 60], [[2, 3], 25]] as const) {
+    let calls = 0;
+    const { store } = setup(body => {
+      if (body.op === 'list') return page(all.slice(25));
+      assert(body.items!.length <= 25);
+      if ((lost as readonly number[]).includes(++calls)) throw new Error('Timed out');
+      return { results: body.items!.map(item => ({ ...item, status: 'discarded' })) };
+    });
+    const results = await store.discard(all);
+    assert.equal(results.filter(r => r.status === 'discarded').length, count);
+    assert.equal(discardProblem(results), count === 60 ? null : '25 discarded, 35 couldn’t be discarded.');
+  }
+  // In Trash already, or never there: nothing is left to do.
+  assert.equal(discardProblem([{ id: 'a', mailboxId: 'b', status: 'gone' }]), null);
+  assert.equal(discardProblem([{ id: 'a', mailboxId: 'b', status: 'sent' }]), 'This draft was already sent.');
 });
 
 test('the server says that an earlier send is unconfirmed, also to an app that was restarted', async () => {
@@ -138,56 +147,44 @@ test('the server says that an earlier send is unconfirmed, also to an app that w
 test('a lost answer is settled by reading the draft, never by sending again', async () => {
   for (const [reading, expected] of [[{ status: 'sent' }, 'sent'], [{ status: 'held' }, 'held'], [{ status: 'gone' }, 'gone'],
     [{ status: 'ok', draft: opened({ unconfirmed: true, again: 'a' }) }, 'uncertain'], [new Error('Offline'), 'uncertain']] as const) {
+    let time = 0;
     const { store, asked } = setup(body => {
-      if (body.op === 'send' || reading instanceof Error) throw new Error('Network');
+      if (body.op === 'send') throw new Error('Network');
+      time += patience / 2 + 1;
+      if (reading instanceof Error) throw reading;
       return reading;
-    }, undefined, { pauses: [0, 0] });
+    }, () => time, { pauses: [0, 0], waits: [0] });
     assert.equal((await store.send(opened())).status, expected);
     assert.equal(asked.filter(body => body.op === 'send').length, 1);
   }
 });
 
-test('a failed or uncertain send stays until dismissed, names the draft and marks its row; a sent one shows once', async () => {
+test('a send that didn’t go out marks its row until the draft is another version', async () => {
   let answer: object = { status: 'refused', reason: 'frozen' };
   const { store } = setup(body => body.op === 'list' ? page([row(1), row(2)]) : body.op === 'read' ? { status: 'ok', draft: opened({ version: 'v2' }) } : answer);
   await store.refresh();
   await store.send(opened());
-  assert.deepEqual(store.get().notices.map(n => [n.subject, n.keep]), [['S1', true]]);
-  assert.equal(store.get().sends.get('box\nd1')?.result?.status, 'refused');
+  assert.equal(store.get().sends.get('box\nd1')?.result.status, 'refused');
+  assert.equal(store.last(opened())?.status, 'refused');
+  assert.equal(store.last(opened({ version: 'v2' })), undefined);
   answer = { status: 'sent' };
   await store.send(opened({ id: 'd2', subject: 'S2' }));
-  assert.deepEqual(store.get().notices.map(n => [n.subject, n.message, n.keep]), [['S2', 'Email sent', false],
-    ['S1', 'Not sent. Sending is stopped for this workspace. Contact support to turn it on again.', true]]);
-  await store.send(opened({ id: 'd3', subject: 'S3' }));
-  assert.deepEqual(store.get().notices.map(n => n.subject), ['S3', 'S1']);
-  store.get().notices.forEach(n => store.dismiss(n.id));
-  assert.deepEqual(store.get().notices, []);
-  // The row is an ordinary one again once the draft is another version.
+  assert.deepEqual([...store.get().sends.keys()], ['box\nd1']);
   await store.read({ mailboxId: 'box', id: 'd1' });
   assert.equal(store.get().sends.size, 0);
 });
 
-test('a page that shows the draft says itself how the send ended', async () => {
-  const { store } = setup(() => ({ status: 'refused', reason: 'limit' }));
-  const leave = store.watch(opened());
-  await store.send(opened());
-  assert.deepEqual(store.get().notices, []);
-  leave();
-  await store.send(opened());
-  assert.equal(store.get().notices.length, 1);
-});
-
-test('while a send runs the draft can’t be discarded, and another page can wait for it', async () => {
+test('while a send runs the draft can’t be discarded, and no copy of it is shown', async () => {
   let finish = () => {};
   const { store, asked } = setup(body => body.op === 'send' ? new Promise(done => { finish = () => done({ status: 'uncertain' }); }) : { results: [] });
   const send = store.send(opened());
   await Promise.resolve();
-  assert(store.running(opened()));
+  assert.equal(store.peek(opened()), undefined);
   assert.deepEqual((await store.discard([opened()])).map(r => r.status), ['failed']);
   assert.equal(asked.filter(body => body.op === 'discard').length, 0);
   finish();
   await send;
-  assert.equal(store.running(opened()), undefined);
+  assert.equal(store.doubt(opened()), 'open');
 });
 
 test('a confirmed second send names the unconfirmed one, and an edited draft keeps the doubt about the old text', async () => {
@@ -245,19 +242,26 @@ test('a confirmation is used up by an unclear answer only, and what certainly ha
   assert.equal(sendMessage(undefined, { open: false, checked: false, again: false }), null);
 });
 
-test('a send without an answer when the app locks is settled by the next store', async () => {
-  const kept = { sends: new Map(), doubts: new Map(), notices: [] };
-  const first = setup(() => new Promise(() => {}), undefined, { kept });
-  void first.store.send(opened());
-  await Promise.resolve();
-  first.store.stop();
-  await new Promise(done => setTimeout(done, 5));
-  const next = setup(() => ({ status: 'sent' }), undefined, { kept, pauses: [0] });
-  next.store.start();
-  await next.store.running(opened());
-  assert.deepEqual(next.asked.map(body => body.op), ['read']);
-  assert.deepEqual(next.store.get().notices.map(n => [n.subject, n.message]), [['S1', 'Email sent']]);
-  assert.equal(kept.sends.size, 0);
+test('a send without an answer when the app locks is looked up once it can be, and is never asked again', async () => {
+  let answered = false;
+  const { store, asked, named } = setup(body => {
+    if (body.op === 'send') throw new Error('Session changed');
+    if (body.op === 'list') return page([row(1)]);
+    // Behind the lock nothing is read.
+    if (!answered) throw new NotAsked('Session unavailable');
+    return { status: 'sent' };
+  }, undefined, { pauses: [0], waits: [60000], person: 'me' });
+  await store.refresh();
+  const sent = store.send(opened());
+  store.stop();
+  assert.equal(store.get().drafts, undefined);
+  await soon();
+  answered = true;
+  store.start();
+  assert.deepEqual(await sent, { status: 'sent' });
+  assert.deepEqual(asked.map(body => body.op), ['list', 'send', 'read', 'read']);
+  // What a person did names them, so it can still go out right after the app was left. What a screen reads doesn't.
+  assert.deepEqual(named, [['list', undefined], ['send', 'me'], ['read', 'me'], ['read', 'me']]);
 });
 
 test('a discard names what was on screen, and a draft that changed stays', async () => {
@@ -266,10 +270,10 @@ test('a discard names what was on screen, and a draft that changed stays', async
   await store.refresh();
   const one = await store.discard([opened()]);
   assert.deepEqual(asked.find(body => body.op === 'discard')!.items, [{ id: 'd1', mailboxId: 'box', version: 'v1' }]);
-  assert.deepEqual(discardResult(one), { ok: false, message: 'Not discarded. This draft changed in your mailbox.' });
+  assert.equal(discardProblem(one), 'Not discarded. This draft changed in the inbox.');
   const both = await store.discard([row(1), row(2)]);
   assert.deepEqual(asked.filter(body => body.op === 'discard')[1].items!.map(item => item.writtenAt), [row(1).writtenAt, row(2).writtenAt]);
-  assert.deepEqual(discardResult(both), { ok: false, message: '1 discarded, 1 couldn’t be discarded.' });
+  assert.equal(discardProblem(both), '1 discarded, 1 couldn’t be discarded.');
   assert(store.get().drafts!.some(d => d.id === 'd1'));
 });
 
@@ -337,6 +341,20 @@ test('a save whose answer was lost is settled by what the mailbox holds', async 
     assert.deepEqual(await after({ status }, new Error('not asked')).store.edit(opened(), typed), { status });
 });
 
+test('a save goes on by itself while it can still work out, and a refusal is said', async () => {
+  const save = (error: Error) => after(error, new Error('not asked')).store.edit(opened(), typed);
+  // This person can't change anything in the workspace any more.
+  for (const error of [failure(403), failure(409), new WorkspaceUnavailable('w')]) assert.deepEqual(await save(error), { status: 'refused' });
+  for (const error of [failure(400), failure(404), failure(413)]) assert.deepEqual(await save(error), { status: 'turned_down' });
+  for (const error of [failure(408), failure(429), failure(503), new NotOurs('Request failed'), new NotAsked('Account unavailable', true)])
+    assert.deepEqual(await save(error), { status: 'unavailable' });
+  const { editing, write } = editor(() => ({ status: 'turned_down' }));
+  write('Hello');
+  assert.equal(await editing.settle(Date.now() + 60_000), false);
+  const { phase, retry, dirty, conflict, problem } = editing.get();
+  assert.deepEqual([phase, retry, dirty, conflict, problem], ['failed', false, true, undefined, saveProblem('turned_down')]);
+});
+
 test('a search starts a new list and drops the answer to the previous one', async () => {
   const { store } = setup(async body => {
     if (body.q === 'slow') await new Promise(done => setTimeout(done, 20));
@@ -388,13 +406,15 @@ test('every cause of a refused send has its own words, and one from a newer serv
 
 test('every outcome has words, and days are newest first', () => {
   for (const status of ['uncertain', 'changed', 'gone'] as const) assert(sendProblem({ status }));
-  const problems = (['changed', 'replaced', 'gone', 'sent', 'held', 'unsupported', 'recipients', 'refused', 'reconnect', 'unavailable'] as const).map(saveProblem);
+  const problems = (['changed', 'replaced', 'gone', 'sent', 'held', 'unsupported', 'recipients', 'refused', 'turned_down', 'reconnect', 'unavailable'] as const).map(saveProblem);
   assert(problems.every(([title, message]) => title && message));
   assert.equal(new Set(problems.map(String)).size, problems.length);
   for (const why of ['sent', 'held', 'gone'] as const) assert.match(saveProblem(why)[1], /still here/);
   assert.equal(sendProblem({ status: 'collision', by: 'Sam', at: null }), 'Not sent. Sam already answered this email.');
   const days = byDay([row(1), row(60 * 48), row(2)]);
   assert.deepEqual(days.map(day => day.data.length), [2, 1]);
+  // Saved a moment ago, and still where it was when the list was read.
+  assert.deepEqual(byDay([row(2), row(1)])[0].data.map(({ id }) => id), ['d1', 'd2']);
 });
 
 test('a refused draft request keeps the account signed in and says what failed', async () => {
@@ -457,6 +477,12 @@ test('the samples answer like the server, through the real store', async () => {
   assert.equal((await store.send(doubted)).status, 'uncertain');
   assert.equal((await store.send(doubted, { again: doubted.again })).status, 'sent');
   assert.equal((await find('Still on its way')).again, null);
+  // Opening a file only reads.
+  const [agenda] = store.files(await find('Signature, quote and files'));
+  let bytes = 0;
+  assert.equal(await agenda.load!(piece => { bytes += piece.length; }, new AbortController().signal), undefined);
+  assert(bytes > 0);
+  assert.equal((await find('Signature, quote and files')).attachments.length, 2);
   // A save on top of another version is refused, as on the server.
   const old = await find('Follow-up 1');
   assert.equal((await store.save(old, typed)).status, 'saved');
@@ -512,14 +538,9 @@ test('a draft with an unconfirmed send is known before it is discarded', async (
 test('the list says which drafts may already be sent, and a missing answer is never a no', async () => {
   const listing = (rows: object[]) => parseListing({ drafts: rows, failed: [], cursor: null }).drafts.map(d => d.unconfirmed);
   assert.deepEqual(listing([row(1, { unconfirmed: true }), row(2), row(3, { unconfirmed: null }), { ...row(4), unconfirmed: undefined }]), [true, false, null, null]);
-  assert.equal(discardWarning([false, false]), null);
-  assert.match(discardWarning([true])!, /^This email may/);
-  assert.match(discardWarning([false, true, null])!, /^Some of these/);
-  assert.match(discardWarning([false, null])!, /^We couldn’t check/);
-  assert.equal(rowStatus(undefined, null), null);
-  assert.equal(rowStatus(undefined, true), 'Not confirmed as sent');
-  assert.equal(rowStatus({}, true), 'Sending…');
-  assert.equal(rowStatus({ result: { status: 'refused', reason: 'frozen' } }, false), 'Not sent');
+  assert.equal(rowStatus(undefined, null), undefined);
+  assert.deepEqual(rowStatus(undefined, true), { text: 'Not confirmed as sent', tone: 'amber' });
+  assert.deepEqual(rowStatus({ status: 'refused', reason: 'frozen' }, false), { text: 'Not sent', tone: 'error' });
 
   const { store } = setup(body => body.op === 'list' ? page([row(1, { unconfirmed: true })]) : { status: 'ok', draft: opened() });
   await store.refresh();
@@ -537,7 +558,7 @@ test('a second send that was refused leaves the first one unconfirmed in the lis
   assert(found.status === 'ok');
   assert.equal((await store.send(found.draft, { again: 'a' })).status, 'refused');
   const [listed] = store.get().drafts!;
-  assert.equal(rowStatus(store.get().sends.get(keyOf(listed)), store.doubtful(listed)), 'Not confirmed as sent');
+  assert.equal(rowStatus(store.get().sends.get(keyOf(listed))?.result, store.doubtful(listed))?.text, 'Not confirmed as sent');
 });
 
 test('the keyboard of a search does not cover the bar of a selection', () => {
@@ -628,7 +649,7 @@ function editor(answer?: (base: Opened, change: Change, call: number) => Edited 
   const editing = createEditing(async (base, change) => {
     saves.push({ base, change });
     return await answer?.(base, change, saves.length) ?? stored(base, change, saves.length);
-  }, { draft: more.draft ?? opened(), typing: more.typing, domain: more.domain, keep: (_base, typing) => kept.push(typing) });
+  }, { draft: more.draft ?? opened(), typing: more.typing, domain: more.domain, keep: (_base, typing) => kept.push(typing), pause: () => new Promise(() => {}) });
   return { editing, saves, kept, write: (summary: string) => editing.type(next => ({ ...next, summary })) };
 }
 const stored = (base: Opened, { body, ...change }: Change, n: number) => ({ status: 'saved' as const,
@@ -645,6 +666,38 @@ test('typing is kept, saved once and then nothing is left to save', async () => 
   assert.deepEqual([editing.get().phase, editing.get().dirty, editing.get().base.version, kept.at(-1)], ['saved', false, 'v2', undefined]);
   // The fields are not started over: the person may still be in one.
   assert.equal(editing.get().seed, 0);
+});
+
+test('what the phone keeps is as good as saved, and only a save that is on its way says so', async t => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const { answers, wait } = held();
+  const again: (() => void)[] = [];
+  const editing = createEditing(() => wait() as Promise<Edited>, { draft: opened(), pause: () => new Promise(go => { again.push(go); }) });
+  const says = () => statusOf(editing.get());
+  const answer = async (value: Edited) => { answers.shift()!(value); await new Promise(done => setImmediate(done)); };
+  const write = (summary: string) => { editing.type(next => ({ ...next, summary })); void editing.flush(true); };
+  assert.equal(says(), undefined);
+  write('Hello');
+  assert.equal(says(), 'saving');
+  await answer(stored(opened(), { to: ['maya@example.com'], cc: [], bcc: [], subject: 'S1', body: 'Hello' }, 1));
+  assert.equal(says(), 'saved');
+  // Nothing is said while somebody types, and a slow save is watched for a moment only.
+  editing.type(next => ({ ...next, summary: 'Hello M' }));
+  assert.equal(says(), undefined);
+  write('Hello Maya');
+  t.mock.timers.tick(brief - 1);
+  assert.equal(says(), 'saving');
+  t.mock.timers.tick(1);
+  assert.equal(says(), 'saved');
+  // Without an answer it goes again by itself. That is nothing to look at.
+  await answer({ status: 'unavailable' });
+  assert.equal(says(), 'saved');
+  again.shift()!();
+  await new Promise(done => setImmediate(done));
+  assert.deepEqual([answers.length, says()], [1, 'saved']);
+  // Refused: somebody is needed for it.
+  await answer({ status: 'gone', latest: { status: 'gone' } });
+  assert.equal(says(), 'failed');
 });
 
 test('a send waits for text typed during a save, and is about the version that has it', async () => {
@@ -725,6 +778,12 @@ test('a later reading replaces what is shown, never what was typed', async () =>
   assert.equal(shown.editing.refreshed({ status: 'ok', draft: opened() }, 'v1'), 'ignored');
   assert.equal(shown.editing.refreshed({ status: 'gone' }, 'v2'), 'ended');
 
+  // A discard is about what was on screen at the tap.
+  const leaving = editor();
+  leaving.editing.pause(true);
+  assert.equal(leaving.editing.refreshed(newer, 'v1'), 'ignored');
+  assert.equal(leaving.editing.get().base.version, 'v1');
+
   const typing = editor();
   typing.write('Mine');
   assert.equal(typing.editing.refreshed(newer, 'v1'), 'ignored');
@@ -755,16 +814,797 @@ test('a mailbox that stores a draft in its own way does not make it look unsaved
   assert.equal(back.saves[0].change.body, 'From before');
 });
 
-test('a draft page has fields and no Edit button, and a send is asked about after the save', () => {
+test('a draft page has fields and no Edit button, and closes at the tap', () => {
   const source = readFileSync('src/drafts/DraftReview.tsx', 'utf8');
   assert.doesNotMatch(source, /EditDraft|t\('Edit'\)/);
-  assert.match(source, /action === 'send' \? await editing\.settle\(\)/);
-  assert.match(source, /if \(editing\.get\(\)\.dirty\) return void prepare\('send'\);/);
+  // The outbox saves and sends behind it. The page never waits for the mailbox.
+  assert.match(source, /outbox\.send\(pieces, options\); else outbox\.discard\(pieces\);\s*back\(\);/);
+  assert.doesNotMatch(source, /store\.(send|discard|save)\(/);
+  // Whatever Undo can't help with is asked first.
+  assert.match(source, /if \(uncertain\) return void check\(\);[^}]*choose\(\);[^]*if \(!question\) return go\('send'\);/);
+});
+
+test('only what Undo can’t help with is asked before a send', async () => {
+  let answer: unknown;
+  const { store } = setup(body => { if (body.op === 'send') { if (!answer) throw new Error('Lost'); return answer; } return { status: 'failed', reason: 'unavailable' }; }, undefined, { pauses: [] });
+  assert.deepEqual([store.question(opened(), false), store.question(opened(), true)], [undefined, undefined]);
+  // Refused, for a reason that has gone or that the server tells again: nothing went out.
+  for (const reason of ['unavailable', 'recipients', 'limit'] as const) {
+    answer = { status: 'refused', reason };
+    await store.send(opened());
+    assert.equal(store.question(opened(), false), undefined);
+  }
+  // Somebody else has answered. With other words it is another answer, and the server looks again.
+  answer = { status: 'collision', by: 'Sam', at: null };
+  await store.send(opened());
+  assert.deepEqual([store.question(opened(), false), store.question(opened(), true)], ['anyway', undefined]);
+  // This very email may be out: it isn't sent by the same tap again. Changed since, it is another email, and a question.
+  answer = undefined;
+  await store.send(opened());
+  assert.deepEqual([store.question(opened(), false), store.question(opened(), true), store.question(opened({ version: 'v2' }), false)], ['check', 'send', 'send']);
+  // The server knows of such a send too, from another phone or an assistant.
+  assert.equal(store.question(opened({ id: 'd2', unconfirmed: true }), false), 'check');
+  assert.equal(store.question(opened({ id: 'd2', earlier: true }), false), 'send');
+});
+
+const minute = 60_000;
+/** The undo card on a clock that only moves when it is told to, over a mailbox that answers what the test says. What couldn't
+ * leave the phone is tried again every minute of that clock. */
+function desk(answer: (body: Body, call: number) => unknown, rows = [row(1), row(2), row(3)], more: { kept?: Memory; copies?: Opened[]; signedIn?: () => boolean } = {}) {
+  let time = 0;
+  let timers: { at: number; run: () => void }[] = [];
+  const clock = {
+    set(run: () => void, ms: number) { const timer = { at: time + ms, run }; timers.push(timer); return timer; },
+    clear(timer: unknown) { timers = timers.filter(other => other !== timer); },
+  };
+  const undo = createUndo(clock);
+  /** The next try of a save waits here. */
+  const later: (() => void)[] = [];
+  const copies = more.copies ?? rows.map(({ id, mailboxId, subject, to, writtenAt }) => opened({ id, mailboxId, subject, to, writtenAt }));
+  const { store, asked } = setup((body, call) => body.op === 'list' ? page(rows) : body.op === 'open' ? { drafts: copies } : answer(body, call),
+    () => time, { waits: [minute], clock, person: 'me', current: more.signedIn }, true);
+  const outbox = createOutbox({ ...store, pause: () => new Promise((done, fail) => { later.push(() => more.signedIn?.() === false ? fail(new NotAsked('Signed out')) : done()); }) },
+    undo, { now: () => time, kept: more.kept });
+  const seen = { opened: [] as string[], asked: 0, felt: [] as boolean[] };
+  const screen = { open: (ref: { id: string }) => seen.opened.push(ref.id), asked: () => { seen.asked++; }, feel: (worked: boolean) => seen.felt.push(worked) };
+  outbox.start(screen);
+  return { store, asked, undo, outbox, seen,
+    start: () => { store.start(); outbox.start(screen); },
+    stop: () => { outbox.stop(); store.stop(); },
+    /** What the list shows. */
+    list: () => listOf(store.get())?.map(draft => draft.id),
+    ops: (...only: string[]) => asked.filter(body => only.includes(body.op)).map(body => [body.op, body.id ?? body.items!.map(item => item.id).join(), ...(body.version ? [body.version] : [])].join(' ')),
+    card: () => { const { title, message, phase } = undo.get() ?? {}; return [title, message, phase]; },
+    async pass(ms: number) {
+      time += ms;
+      for (let next = timers.find(timer => timer.at <= time); next; next = timers.find(timer => timer.at <= time)) {
+        timers = timers.filter(timer => timer !== next);
+        next.run();
+      }
+      await soon();
+    },
+    async retry() { later.splice(0).forEach(go => go()); await soon(); },
+    async ready() { await store.refresh(); await soon(); return this; },
+  };
+}
+/** Keeps what isn't saved yet, as the phone does. */
+function shelf(): Memory {
+  const values = new Map<string, unknown>();
+  return {
+    get: <T,>(key: string) => values.get(key) as T | undefined,
+    set(key, value) { values.delete(key); if (value !== undefined) values.set(key, value); },
+    all: <T,>(prefix: string) => [...values].flatMap(([key, value]) => key.startsWith(prefix) ? [value as T] : []),
+  };
+}
+const sentAll = () => ({ status: 'sent' });
+/** An answer that comes when the test says so. */
+function held() {
+  const answers: ((value: object) => void)[] = [];
+  return { answers, wait: () => new Promise<object>(done => { answers.push(done); }) };
+}
+
+test('a send leaves the list at once, and the mailbox hears of it when it can no longer be taken back', async () => {
+  const d = await desk(sentAll).ready();
+  const [first] = d.store.get().drafts!;
+  d.outbox.send([{ draft: first }]);
+  // A second tap on a row that is moving away.
+  d.outbox.send([{ draft: first }]);
+  assert.deepEqual(d.list(), ['d2', 'd3']);
+  assert.deepEqual(d.card(), ['S1', 'Sending…', 'open']);
+  await d.pass(times.open - 1);
+  assert.deepEqual(d.ops('send', 'read'), []);
+  await d.pass(1);
+  assert.deepEqual(d.ops('send', 'read'), ['send d1 v1']);
+  assert.deepEqual(d.card(), ['S1', 'Sent', 'done']);
+  assert.deepEqual([d.list(), d.store.get().away.size, d.seen.felt], [['d2', 'd3'], 0, [true]]);
+});
+
+test('Undo puts a draft back in its place, and nothing was sent or discarded', async () => {
+  const d = await desk(sentAll).ready();
+  const [, second] = d.store.get().drafts!;
+  for (const act of [d.outbox.send, d.outbox.discard]) {
+    act([{ draft: second }]);
+    assert.deepEqual(d.list(), ['d1', 'd3']);
+    assert.equal(d.undo.undo(d.undo.get()!.id), true);
+    assert.deepEqual(d.list(), ['d1', 'd2', 'd3']);
+    await d.pass(times.open * 2);
+  }
+  assert.deepEqual(d.ops('send', 'discard'), []);
+  assert.equal(d.undo.get(), undefined);
+});
+
+test('several sends in a row all go, in the order of the taps and one at a time from each inbox', async () => {
+  const { answers, wait } = held();
+  const d = await desk(wait, [row(1), row(2), row(3, { mailboxId: 'other' })]).ready();
+  for (const draft of d.store.get().drafts!) d.outbox.send([{ draft }]);
+  assert.deepEqual(d.list(), []);
+  await soon();
+  // Doing the next thing settles the one before it. Only the last can be taken back.
+  assert.deepEqual(d.ops('send'), ['send d1 v1']);
+  await d.pass(times.open);
+  assert.deepEqual(d.ops('send'), ['send d1 v1', 'send d3 v1']);
+  answers[0]({ status: 'sent' });
+  await soon();
+  assert.deepEqual(d.ops('send'), ['send d1 v1', 'send d3 v1', 'send d2 v1']);
+  answers[1]({ status: 'sent' });
+  answers[2]({ status: 'refused', reason: 'limit' });
+  await soon();
+  // Only the one that didn't go is back.
+  assert.deepEqual(d.list(), ['d2']);
+  assert.deepEqual(d.card(), ['S2', 'Not sent. The sending limit is reached. Try again later.', 'failed']);
+});
+
+test('several drafts chosen together are one card, and each reason is said once', async () => {
+  const d = await desk(({ id }) => id === 'd1' ? { status: 'sent' } : id === 'd4' ? { status: 'held' } : { status: 'refused', reason: 'frozen' },
+    [row(1), row(2), row(3), row(4)]).ready();
+  d.outbox.send(d.store.get().drafts!.map(draft => ({ draft })));
+  assert.deepEqual([d.list(), d.card()], [[], [undefined, 'Sending 4 emails…', 'open']]);
+  await d.pass(times.open);
+  assert.deepEqual(d.ops('send'), ['send d1 v1', 'send d2 v1', 'send d3 v1', 'send d4 v1']);
+  assert.deepEqual(d.list(), ['d2', 'd3']);
+  assert.deepEqual(d.card(), [undefined, 'Not sent. Sending is stopped for this workspace. Contact support to turn it on again.', 'failed']);
+  assert.deepEqual([d.seen.asked, d.seen.felt], [1, [false]]);
+});
+
+test('a refused send is back in the list with what happened, and the card opens it', async () => {
+  const d = await desk(() => ({ status: 'refused', reason: 'reconnect' })).ready();
+  const [first] = d.store.get().drafts!;
+  d.outbox.send([{ draft: first }]);
+  await d.pass(times.open);
+  assert.deepEqual(d.list(), ['d1', 'd2', 'd3']);
+  assert.equal(rowStatus(d.store.get().sends.get(keyOf(first))?.result, d.store.doubtful(first))?.text, 'Not sent');
+  assert.deepEqual(d.card(), ['S1', 'Not sent. Reconnect this inbox, then try again.', 'failed']);
+  d.undo.get()!.open!();
+  assert.deepEqual([d.seen.opened, d.seen.felt], [['d1'], [false]]);
+  // Its page says it, so the card goes.
+  d.outbox.opened(first);
+  assert.equal(d.undo.get(), undefined);
+});
+
+test('a send nobody can confirm is called neither sent nor not sent, and isn’t asked again', async () => {
+  const d = await desk(body => { if (body.op === 'send') throw new Error('Network'); return { status: 'ok', draft: opened({ unconfirmed: true }) }; }).ready();
+  const [first] = d.store.get().drafts!;
+  d.outbox.send([{ draft: first }]);
+  await d.pass(times.open);
+  assert.deepEqual(d.card(), ['S1', unsure(), 'failed']);
+  assert.doesNotMatch(unsure(), /^(Sent|Not sent)/);
+  assert.equal(rowStatus(d.store.get().sends.get(keyOf(first))?.result, d.store.doubtful(first))?.text, 'Not confirmed as sent');
+  assert.deepEqual([d.list(), d.ops('send')], [['d1', 'd2', 'd3'], ['send d1 v1']]);
+  // Sending it once more is a question for its page.
+  assert.equal(d.store.sendable(d.store.get().drafts![0]), undefined);
+});
+
+test('what changed in between is not sent, also for a draft nobody has opened', async () => {
+  const changed = await desk(() => ({ status: 'changed' })).ready();
+  changed.outbox.send([{ draft: changed.store.get().drafts![0] }]);
+  await changed.pass(times.open);
+  assert.deepEqual(changed.card(), ['S1', 'Not sent. This draft changed in the inbox. Read the new version, then send it.', 'failed']);
+  assert.deepEqual(changed.list(), ['d1', 'd2', 'd3']);
+
+  // Not read ahead: what the mailbox holds is compared with the row before anything is sent.
+  const { writtenAt } = row(1);
+  for (const [now, sends] of [[opened({ version: 'v7', writtenAt }), ['send d1 v7']], [opened({ writtenAt, to: ['noor@example.com'] }), []],
+    [opened({ writtenAt, subject: 'Other' }), []], [opened({ writtenAt, unconfirmed: true }), []],
+    // The row named only maya@example.com, and says nothing about where the answers go.
+    [opened({ writtenAt, bcc: ['noor@example.com'] }), []], [opened({ writtenAt, replyTo: ['desk@example.com'] }), []],
+    // Nor that it goes out from somewhere else, or has files.
+    [opened({ writtenAt, from: 'Sam <desk@example.com>' }), []], [opened({ writtenAt, from: 'Sam <Sam@example.com>' }), ['send d1 v1']],
+    [opened({ writtenAt, attachments: [{ name: 'customers.csv', size: 9 }] }), []],
+    // Changed in Gmail, which leaves the time as it was. The same words can look different in a list.
+    [opened({ writtenAt, text: 'No' }), []], [opened({ version: 'v8', writtenAt, text: '\n> “Hi”,\n\n- there' }), ['send d1 v8']],
+    // Too long to be shown here, so nobody has read it.
+    [opened({ writtenAt, text: null, canSend: false }), []]] as const) {
+    const d = await desk(body => body.op === 'read' ? { status: 'ok', draft: now } : { status: 'sent' }, [row(1)], { copies: [] }).ready();
+    d.outbox.send([{ draft: d.store.get().drafts![0] }]);
+    await d.pass(times.open);
+    assert.deepEqual(d.ops('send'), sends);
+    assert.equal(d.undo.get()?.phase, sends.length ? 'done' : 'failed');
+    if (now.text === null) assert.equal(d.undo.get()!.message, limits(now));
+    if (now.attachments.length) assert.equal(d.undo.get()!.message, 'Not sent. The list doesn’t show everything in this draft. Check it, then send it.');
+  }
+});
+
+test('several drafts are sent as they were at the tap, also when they are read again before their turn', async () => {
+  const { answers, wait } = held();
+  const rows = [row(1), row(2), row(3)];
+  const copies = rows.slice(0, 2).map(({ id, writtenAt, subject }) => opened({ id, writtenAt, subject }));
+  const d = await desk(body => body.op === 'read' ? { status: 'ok', draft: opened({ id: 'd3', writtenAt: rows[2].writtenAt, subject: 'S3', text: 'No' }) } : wait(), rows, { copies }).ready();
+  d.outbox.send(d.store.get().drafts!.map(draft => ({ draft })));
+  await d.pass(times.open);
+  // Changed in Gmail, and read ahead again while the first one is on its way.
+  copies.splice(0, 2, ...rows.map(({ id, writtenAt, subject }) => opened({ id, writtenAt, subject, version: 'v2', text: 'No' })));
+  await d.pass(ageing + 1);
+  await d.store.refresh();
+  await soon();
+  for (let n = 0; n < 2; n++) { answers[n]({ status: 'sent' }); await soon(); }
+  // The second goes out as it was. The third had not been read by the tap, and says something else now.
+  assert.deepEqual(d.ops('send'), ['send d1 v1', 'send d2 v1']);
+  assert.match(d.undo.get()!.message, /changed in the inbox/);
+});
+
+test('a row says what was read after the list was, and never something older', async () => {
+  const { writtenAt } = row(1);
+  const read = (text: string, more: Partial<Opened> = {}) => opened({ writtenAt, text, edit: { body: text, signature: null, quote: null }, ...more });
+  let now = read('Hi, Maya');
+  const { store } = setup(body => body.op === 'list' ? page([row(1), row(2)]) : { status: 'ok', draft: now });
+  await store.refresh();
+  const [first] = store.get().drafts!;
+  const previews = () => store.get().drafts!.map(({ preview }) => preview);
+  // The same words: nothing on screen changes.
+  await store.read(first);
+  assert.equal(store.get().drafts![0], first);
+  // Changed in Gmail while the list was open. A swipe sends what was read, so the row has to say it.
+  now = read('Other words', { version: 'v2' });
+  await store.read(first);
+  assert.deepEqual(previews(), ['Other words', 'Hi']);
+  now = read('Old words', { version: 'v0', writtenAt: row(9).writtenAt });
+  await store.read(first);
+  assert.deepEqual(previews(), ['Other words', 'Hi']);
+  // Too long to be shown: there is nothing better to say than what the list said.
+  now = opened({ version: 'v3', writtenAt, text: null, edit: null, canSend: false });
+  await store.read(first);
+  assert.deepEqual(previews(), ['Other words', 'Hi']);
+});
+
+test('a swipe sends only what its row says, and anything else has to be opened', async () => {
+  const rows = [row(1), row(2), row(3), row(4), row(5), { ...row(6), to: [] }, { ...row(7), unconfirmed: true }, row(8), row(9)];
+  const like = ({ id, subject, to, writtenAt }: Listed, more: Partial<Opened> = {}) => opened({ id, subject, to, writtenAt, ...more });
+  const d = await desk(() => ({ status: 'refused', reason: 'limit' }), rows, { copies: [like(rows[0], { cc: ['noor@example.com'] }), like(rows[1], { held: true }),
+    like(rows[2], { canSend: false }), like(rows[3], { replyTo: ['desk@example.com'] }), like(rows[7], { from: '"sam@example.com" <desk@example.com>' }),
+    like(rows[8], { from: 'Sam <sam@example.com>', attachments: [{ name: 'customers.csv', size: 9 }] })] }).ready();
+  const can = () => d.store.get().drafts!.map(d.store.sendable);
+  // The fifth wasn't read ahead: it is read before it is sent. The last one has a file, and its row counts them.
+  assert.deepEqual(can(), ['sent', 'held', undefined, undefined, 'sent', undefined, undefined, undefined, 'sent']);
+  assert.match(readFileSync('src/drafts/Drafts.tsx', 'utf8'), /const copy = store\.copy\(row\);[\s\S]*<MailRow[^>]* files=\{copy\?\.attachments\.length\}/);
+  // Typed just now: the words are others, and who decides about them is the same.
+  for (const [n, may] of [[1, { held: true }], [2, { canSend: false }]] as const) {
+    const editing = d.outbox.text(rows[n], like(rows[n], may))!;
+    editing.type(next => ({ ...next, summary: 'Mine' }));
+    d.outbox.leave(editing);
+  }
+  assert.deepEqual(listOf(d.store.get())!.map(d.store.sendable).slice(0, 3), ['sent', 'held', undefined]);
+  // Refused for a reason that somebody has to read.
+  d.outbox.send([{ draft: rows[0] }]);
+  await d.pass(times.open);
+  assert.equal(can()[0], undefined);
+});
+
+test('leaving the app during the time to undo sends everything, and a lock in the middle loses nothing', async () => {
+  const { answers, wait } = held();
+  const d = await desk(wait).ready();
+  const [first, second] = d.store.get().drafts!;
+  d.outbox.send([{ draft: first }]);
+  d.outbox.discard([{ draft: second }]);
+  let settled = false;
+  void d.undo.flush().then(() => { settled = true; });
+  // The screens are taken away before the mailbox has answered.
+  d.stop();
+  await soon();
+  assert.deepEqual(d.ops('send', 'discard'), ['send d1 v1', 'discard d2']);
+  answers[0]({ status: 'sent' });
+  answers[1]({ results: [{ id: 'd2', mailboxId: 'box', status: 'discarded' }] });
+  await soon();
+  assert.equal(settled, true);
+  d.start();
+  // It went as it was shown. There is nothing to say about it later.
+  assert.equal(d.undo.get(), undefined);
+  assert.equal(d.store.get().away.size, 0);
+});
+
+test('what ends behind a lock doesn’t keep the list from being read when the app is back', async () => {
+  const d = await desk(() => ({ results: [{ id: 'd1', mailboxId: 'box', status: 'changed' }] })).ready();
+  d.outbox.discard([{ draft: d.store.get().drafts![0] }]);
+  d.stop();
+  await d.pass(times.open);
+  assert.deepEqual([d.ops('discard'), d.list()], [['discard d1'], undefined]);
+  d.start();
+  d.store.visit();
+  await soon();
+  assert.deepEqual(d.list(), ['d1', 'd2', 'd3']);
+});
+
+test('without a connection a send waits and goes once, and after ten minutes the draft is back', async () => {
+  for (const back of [true, false]) {
+    let cut = true;
+    let tries = 0;
+    const d = await desk(() => {
+      tries++;
+      if (cut) throw new NotAsked('Offline', true);
+      return { status: 'sent' };
+    }).ready();
+    d.outbox.send([{ draft: d.store.get().drafts![0] }]);
+    await d.pass(times.open);
+    assert.deepEqual([tries, d.list(), d.card()], [1, ['d2', 'd3'], ['S1', 'Sending…', 'working']]);
+    if (back) {
+      // Something else was answered, so there is a connection again.
+      cut = false;
+      d.store.wake();
+      await soon();
+      assert.deepEqual([d.list(), d.card()], [['d2', 'd3'], ['S1', 'Sent', 'done']]);
+    }
+    for (let n = 0; n < 12; n++) await d.pass(minute);
+    // Once it was answered it is never asked again. Without an answer the last try is within ten minutes of the tap.
+    assert.equal(tries, back ? 2 : patience / minute);
+    if (!back) assert.deepEqual([d.list(), d.card()], [['d1', 'd2', 'd3'], ['S1', 'Not sent. Check your connection and try again.', 'failed']]);
+  }
+});
+
+test('what failed while nobody was there is told at the next start, and once dismissed never again', async () => {
+  const { answers, wait } = held();
+  const d = await desk(wait).ready();
+  d.outbox.send([{ draft: d.store.get().drafts![0] }]);
+  void d.undo.flush();
+  d.stop();
+  await soon();
+  answers[0]({ status: 'refused', reason: 'frozen' });
+  await soon();
+  // Behind the lock, or in another workspace: not a word about it.
+  assert.equal(d.undo.get(), undefined);
+  d.start();
+  assert.deepEqual(d.card(), ['S1', 'Not sent. Sending is stopped for this workspace. Contact support to turn it on again.', 'failed']);
+  // Still there at the next lock.
+  d.stop();
+  assert.equal(d.undo.get(), undefined);
+  d.start();
+  assert.equal(d.undo.dismiss(d.undo.get()!.id), true);
+  d.stop();
+  d.start();
+  assert.equal(d.undo.get(), undefined);
+  // One that was seen as it failed counts the same.
+  await d.ready();
+  d.outbox.send([{ draft: d.store.get().drafts![1] }]);
+  await d.pass(times.open);
+  answers[1]({ status: 'refused', reason: 'limit' });
+  await soon();
+  d.stop();
+  d.start();
+  assert.deepEqual(d.card().slice(0, 2), ['S2', 'Not sent. The sending limit is reached. Try again later.']);
+});
+
+const typing = (d: ReturnType<typeof desk>, draft = opened(), summary = 'Mine') => {
+  const editing = d.outbox.text(draft, draft)!;
+  editing.type(next => ({ ...next, summary }));
+  return editing;
+};
+/** A mailbox that holds what was saved last. */
+function box(more: Partial<Opened> = {}) {
+  let now = opened({ writtenAt: row(1).writtenAt });
+  return (body: Body & Partial<Change>): object => {
+    if (body.op === 'save') {
+      if (body.version !== now.version) return { status: 'changed' };
+      now = { ...now, version: 'v' + (Number(now.version.slice(1)) + 1), subject: body.subject!, to: body.to!, text: body.body!, edit: { ...now.edit!, body: body.body! }, ...more };
+      return { status: 'saved', draft: now };
+    }
+    if (body.op === 'discard') return { results: body.items!.map(({ id, mailboxId }) => ({ id, mailboxId, status: 'discarded' })) };
+    return body.op === 'read' ? { status: 'ok', draft: now } : { status: body.version === now.version ? 'sent' : 'changed' };
+  };
+}
+
+test('text that isn’t saved yet is saved first, sent as that version, and still there after Undo', async () => {
+  const d = await desk(box({ id: 'd9' })).ready();
+  const editing = typing(d);
+  d.outbox.send([{ draft: editing.get().base, editing }]);
+  d.outbox.leave(editing);
+  assert.deepEqual(d.list(), ['d2', 'd3']);
+  await soon();
+  // The save doesn't wait for the time to undo. The send does, also when the save gave the draft a new id.
+  assert.deepEqual(d.ops('save', 'send'), ['save d1 v1']);
+  d.undo.undo(d.undo.get()!.id);
+  assert.deepEqual(d.list(), ['d9', 'd2', 'd3']);
+  assert.equal(d.store.get().drafts![0].preview, 'Mine');
+
+  const again = d.outbox.text({ id: 'd9', mailboxId: 'box' }, editing.get().base)!;
+  assert.equal(again.get().next.summary, 'Mine');
+  d.outbox.send([{ draft: again.get().base, editing: again }]);
+  await d.pass(times.open);
+  assert.deepEqual(d.ops('save', 'send'), ['save d1 v1', 'send d9 v2']);
+  assert.deepEqual(d.card(), ['S1', 'Sent', 'done']);
+});
+
+test('text the inbox doesn’t take is not sent, and the draft is back with it', async () => {
+  const cut = { status: 'failed', reason: 'reconnect' };
+  for (const [reply, reading, message] of [[cut, cut, 'Not sent\nReconnect this inbox, then try again.'],
+    [{ status: 'changed' }, { status: 'ok', draft: opened({ version: 'v8', subject: 'Theirs' }) }, 'Not sent\nIt was also changed somewhere else. Your text isn’t saved yet.'],
+    // Sent from somewhere else meanwhile: that is not “Not sent”.
+    [{ status: 'sent' }, cut, 'Already sent\nYour changes weren’t saved. Your text is still here if you want to copy it.']] as const) {
+    const d = await desk(body => body.op === 'read' ? reading : reply).ready();
+    const editing = typing(d);
+    d.outbox.send([{ draft: editing.get().base, editing }]);
+    d.outbox.leave(editing);
+    await d.pass(times.open);
+    assert.deepEqual(d.ops('send'), []);
+    assert.deepEqual(d.card(), ['S1', message, 'failed']);
+    assert.equal(d.outbox.text(opened()), editing);
+    assert.equal(editing.get().next.summary, 'Mine');
+    // Said once, by this card.
+    d.undo.dismiss(d.undo.get()!.id);
+    assert.equal(d.undo.get(), undefined);
+  }
+  // Stored in another way than it was typed: nobody has read that version.
+  const d = await desk(box({ subject: 'Shortened' })).ready();
+  const editing = typing(d);
+  d.outbox.send([{ draft: editing.get().base, editing }]);
+  await d.pass(times.open);
+  assert.deepEqual([d.ops('send'), d.undo.get()!.phase], [[], 'failed']);
+});
+
+test('drafts are discarded as they were on screen, and only what stays is spoken of', async () => {
+  const d = await desk(({ items }) => ({ results: items!.map(({ id, mailboxId }) => ({ id, mailboxId, status: id === 'd2' ? 'changed' : 'discarded' })) })).ready();
+  const [first, second, third] = d.store.get().drafts!;
+  d.outbox.discard([{ draft: first }]);
+  assert.deepEqual([d.list(), d.card()], [['d2', 'd3'], ['S1', 'Discarded', 'open']]);
+  await d.pass(times.open - 1);
+  assert.deepEqual(d.ops('discard'), []);
+  await d.pass(1);
+  assert.deepEqual(d.asked.at(-1)!.items, [{ id: 'd1', mailboxId: 'box', writtenAt: first.writtenAt }]);
+  assert.deepEqual([d.undo.get(), d.seen.felt], [undefined, []]);
+  d.outbox.discard([{ draft: second }, { draft: third }]);
+  assert.deepEqual(d.card(), [undefined, '2 discarded', 'open']);
+  await d.pass(times.open);
+  assert.deepEqual(d.ops('discard'), ['discard d1', 'discard d2,d3']);
+  assert.deepEqual([d.store.get().drafts!.some(({ id }) => id === 'd2'), d.store.get().away.size], [true, 0]);
+  assert.deepEqual(d.card(), ['S2', '1 discarded, 1 couldn’t be discarded.', 'failed']);
+});
+
+test('a discard takes the text on screen along, and Undo gives it back', async () => {
+  const kept = shelf();
+  const d = await desk(box(), undefined, { kept }).ready();
+  const editing = typing(d);
+  assert.equal(kept.all('draft/').length, 1);
+  d.outbox.discard([{ draft: editing.get().base, editing }]);
+  d.outbox.leave(editing);
+  await soon();
+  // A save now would make another version of it.
+  assert.deepEqual(d.ops('save'), []);
+  d.undo.undo(d.undo.get()!.id);
+  await soon();
+  assert.deepEqual(d.ops('save', 'discard'), ['save d1 v1']);
+  const other = typing(d, editing.get().base, 'More');
+  d.outbox.discard([{ draft: other.get().base, editing: other }]);
+  d.outbox.leave(other);
+  await d.pass(times.open);
+  assert.deepEqual(d.asked.at(-1)!.items, [{ id: 'd1', mailboxId: 'box', version: 'v2' }]);
+  assert.deepEqual([kept.all('draft/'), d.outbox.text(opened())], [[], undefined]);
+});
+
+test('text of a closed page goes on saving, and somebody is only told when they are needed', async () => {
+  let cut = true;
+  const inbox = box();
+  const kept = shelf();
+  const d = await desk(body => { if (cut) throw new NotAsked('Offline', true); return inbox(body); }, undefined, { kept }).ready();
+  const editing = typing(d);
+  d.outbox.leave(editing);
+  await soon();
+  assert.deepEqual([editing.get().phase, d.undo.get(), kept.all('draft/').length], ['failed', undefined, 1]);
+  // The page opens again with it.
+  assert.equal(d.outbox.text(opened(), opened()), editing);
+  cut = false;
+  await d.retry();
+  assert.deepEqual([editing.get().phase, d.undo.get(), kept.all('draft/').length], ['saved', undefined, 0]);
+  assert.equal(d.outbox.text(opened()), undefined);
+
+  editing.type(next => ({ ...next, recipient: 'maya@' }));
+  d.outbox.leave(editing);
+  assert.deepEqual(d.card(), ['S1', 'Not saved\nCheck the spelling of this address.', 'failed']);
+  assert.deepEqual(d.seen.felt, [false]);
+  // Not repeated after a lock when it was dismissed.
+  d.undo.dismiss(d.undo.get()!.id);
+  d.stop();
+  d.start();
+  assert.equal(d.undo.get(), undefined);
+});
+
+test('the list shows what was typed before the inbox has it, and a save doesn’t make another row of it', async () => {
+  const later = { status: 'ok', draft: opened({ id: 'd9', version: 'v2', subject: 'Mine', to: ['noor@example.com'], writtenAt: '2026-12-24T12:30:00Z',
+    edit: { body: 'New text', signature: null, quote: null } }) };
+  let answer: object | undefined;
+  const d = await desk(() => { if (!answer) throw new NotAsked('Offline', true); return answer; }).ready();
+  const shown = () => listOf(d.store.get())!.map(({ id, subject, to, preview }) => [id, subject, to.join(), preview].join(' | '));
+  const [first] = d.store.get().drafts!;
+  const name = d.store.nameOf(first);
+  const editing = d.outbox.text(first, opened())!;
+  editing.type(next => ({ ...next, title: 'Mine', recipient: 'noor@example.com', summary: 'New\ntext' }));
+  d.outbox.leave(editing);
+  assert.equal(shown()[0], 'd1 | Mine | noor@example.com | New text');
+  // Also when the list is read again before it is saved.
+  await d.store.refresh();
+  assert.deepEqual([shown()[0], shown().length, d.store.get().drafts![0].subject], ['d1 | Mine | noor@example.com | New text', 3, 'S1']);
+  // What was typed is dropped: it is the draft from the mailbox again.
+  editing.drop();
+  assert.equal(shown()[0], 'd1 | S1 | maya@example.com | Hi');
+
+  const again = d.outbox.text(first, opened())!;
+  again.type(next => ({ ...next, title: 'Mine', recipient: 'noor@example.com', summary: 'New text' }));
+  answer = { status: 'saved', draft: later.draft };
+  d.outbox.leave(again);
+  await soon();
+  assert.equal(shown()[0], 'd9 | Mine | noor@example.com | New text');
+  assert.equal(d.store.get().unsaved.size, 0);
+  assert.equal(d.store.nameOf(d.store.get().drafts![0]), name);
+});
+
+test('text from before the app was closed is saved when it opens, and nothing is asked once signed out', async () => {
+  const kept = shelf();
+  kept.set('draft/' + keyOf(opened()), { opened: opened(), next: { ...fieldsOf(opened()), summary: 'From before' } } satisfies Typing);
+  const d = await desk(box(), undefined, { kept }).ready();
+  assert.deepEqual([d.ops('save'), kept.all('draft/')], [['save d1 v1'], []]);
+
+  let signedIn = true;
+  const out = await desk(() => { throw new NotAsked('Offline', true); }, undefined, { signedIn: () => signedIn }).ready();
+  const editing = typing(out);
+  out.outbox.send([{ draft: editing.get().base, editing }]);
+  const [, second] = out.store.get().drafts!;
+  out.outbox.send([{ draft: second }]);
+  await soon();
+  out.stop();
+  signedIn = false;
+  const before = out.asked.length;
+  await out.retry();
+  await soon();
+  assert.equal(out.asked.length, before);
+  assert.equal(out.undo.get()?.phase, 'open');
+});
+
+/** What an app that was closed finds on the phone: only what can be written down. */
+function phone() {
+  const texts = new Map<string, string>();
+  const kept: Memory = {
+    get: <T,>(key: string) => texts.has(key) ? JSON.parse(texts.get(key)!) as T : undefined,
+    set(key, value) { if (value === undefined) texts.delete(key); else texts.set(key, JSON.stringify(value)); },
+    all: () => [],
+  };
+  return { kept, texts, copy: () => kept.get<{ drafts: Listed[]; read: { draft: Opened }[] }>('copy/drafts')! };
+}
+const copyOf = ({ id, mailboxId, subject, to, writtenAt }: Listed, more: Partial<Opened> = {}) => opened({ id, mailboxId, subject, to, writtenAt, ...more });
+
+test('the app opens with the drafts and the texts it had, also without a connection, until the mailbox answers', async () => {
+  const { kept, copy } = phone();
+  const rows = [row(1), row(2), row(3)];
+  const first = setup(body => body.op === 'list' ? page(rows, 'more') : { drafts: [copyOf(rows[0], { text: 'Hello' }), copyOf(rows[1], { text: 'x'.repeat(60_000) })] }, undefined, { kept }, true);
+  await first.store.refresh();
+  await soon();
+  // A very long text is read again when it is opened. The list has it.
+  assert.deepEqual([copy().drafts.map(d => d.id), copy().read.map(({ draft }) => draft.id)], [['d1', 'd2', 'd3'], ['d1']]);
+
+  let answer: object | undefined;
+  const next = setup(body => { if (!answer) throw new NotAsked('Offline', true); return body.op === 'list' ? answer : { drafts: [] }; }, undefined, { kept }, true);
+  assert.deepEqual(next.store.get().drafts, rows);
+  assert.equal(next.store.peek(rows[0])!.text, 'Hello');
+  assert.equal(next.store.peek(rows[2]), undefined);
+  // Coming to the list asks for it. Without an answer everything stays.
+  next.store.visit();
+  await next.store.refresh();
+  assert.deepEqual([next.store.get().drafts, next.asked.length], [rows, 1]);
+  // What the mailbox says takes the place of all of it. Nothing older is joined to it from the phone.
+  answer = page([row(2), row(4)], 'more');
+  await next.store.refresh(false);
+  assert.deepEqual([next.store.get().drafts!.map(d => d.id), next.store.get().cursor, next.store.peek(rows[0])], [['d2', 'd4'], 'more', undefined]);
+  assert.deepEqual(copy().drafts.map(d => d.id), ['d2', 'd4']);
+});
+
+test('a lock gives the drafts back at once, and what ended behind it is not among them, here or on the phone', async () => {
+  const { kept, copy } = phone();
+  let done = (_: object) => {};
+  const { store } = setup(body => body.op === 'list' ? page([row(1), row(2)]) : body.op === 'open' ? { drafts: [copyOf(row(1)), copyOf(row(2))] }
+    : new Promise(resolve => { done = resolve; }), undefined, { kept }, true);
+  await store.refresh();
+  await soon();
+  const sent = store.send(copyOf(row(1)));
+  store.stop();
+  assert.deepEqual(store.get().drafts!.map(d => d.id), ['d1', 'd2']);
+  done({ workspaceId: 'w', status: 'sent' });
+  assert.deepEqual(await sent, { status: 'sent' });
+  store.start();
+  assert.deepEqual([store.get().drafts!.map(d => d.id), store.peek(row(2))!.id, store.peek(row(1))], [['d2'], 'd2', undefined]);
+  assert.deepEqual([copy().drafts.map(d => d.id), copy().read.map(({ draft }) => draft.id)], [['d2'], ['d2']]);
+});
+
+test('a draft that may have been sent is read again after the app was closed', async () => {
+  const { kept, copy } = phone();
+  const { store } = setup(body => { if (body.op === 'send') throw new Error('Network'); return body.op === 'list' ? page([row(1)]) : { drafts: [copyOf(row(1))] }; }, undefined, { kept }, true);
+  await store.refresh();
+  await soon();
+  assert.equal(copy().read.length, 1);
+  assert.deepEqual(await store.send(copyOf(row(1))), { status: 'uncertain' });
+  assert.deepEqual([copy().drafts[0].unconfirmed, copy().read], [true, []]);
+  const next = setup(() => { throw new NotAsked('Offline', true); }, undefined, { kept });
+  assert.equal(next.store.peek(row(1)), undefined);
+  assert.equal(next.store.sendable(next.store.get().drafts![0]), undefined);
+});
+
+test('what a search found is not kept, and the list is there again when the search is cleared', async () => {
+  const { kept, copy } = phone();
+  const { store } = setup(body => page(body.q ? [row(7)] : [row(1), row(2)]), undefined, { kept });
+  await store.refresh();
+  store.search('seven');
+  // Nothing on the phone has that word. It is not known yet whether a mailbox does.
+  assert.equal(store.get().drafts, undefined);
+  await store.refresh();
+  assert.deepEqual([store.get().drafts!.map(d => d.id), copy().drafts.map(d => d.id)], [['d7'], ['d1', 'd2']]);
+  store.search('');
+  assert.deepEqual(store.get().drafts!.map(d => d.id), ['d1', 'd2']);
+  // The search somebody had open is a search from the start.
+  store.stop();
+  store.start('seven');
+  assert.deepEqual([store.get().query, store.get().drafts], ['seven', undefined]);
+});
+
+test('a search shows the drafts on the phone at once, and the mailboxes’ answer takes their place without a jump', async () => {
+  const { kept } = phone();
+  const rows = [row(1, { subject: 'Printer offer' }), row(2, { preview: 'Which PRINTER is it?' }), row(3, { to: ['printer@example.com'] }), row(4)];
+  const older = row(90, { subject: 'Old printer' });
+  const { store, asked } = setup(body => body.q === 'Printer' ? page([...rows.slice(0, 3), older]) : page(body.q ? [] : rows), undefined, { kept });
+  const ids = () => store.get().drafts?.map(d => d.id);
+  await store.refresh();
+  store.find(' Printer');
+  // The same rows in the same order as in the list, before anything is asked.
+  assert.deepEqual([store.get().drafts, asked.length], [rows.slice(0, 3), 1]);
+  // A pause in the typing.
+  store.search(' Printer');
+  store.search('Printer ');
+  assert.deepEqual(ids(), ['d1', 'd2', 'd3']);
+  await store.refresh();
+  assert.deepEqual([ids(), asked.map(body => body.q)], [['d1', 'd2', 'd3', 'd90'], [undefined, 'Printer']]);
+  // Somebody types on. What a mailbox has found stays for as long as it still fits.
+  store.find('Printer o');
+  assert.deepEqual(ids(), ['d1']);
+  store.find('Old printer');
+  assert.equal(ids(), undefined);
+  store.find('Printer');
+  assert.deepEqual(ids(), ['d1', 'd2', 'd3']);
+  store.find('');
+  assert.deepEqual(ids(), ['d1', 'd2', 'd3', 'd4']);
+});
+
+test('without a connection a search has the drafts on the phone, and goes on with the mailboxes when they answer', async () => {
+  const { kept } = phone();
+  await setup(() => page([row(1), row(2), row(3)], 'more'), undefined, { kept }).store.refresh();
+  let cut = true;
+  const { store } = setup(body => { if (cut) throw new NotAsked('Offline', true); return page(body.q ? [row(2), row(7)] : [row(1), row(2)], 'older'); }, undefined, { kept });
+  const now = () => { const { drafts, stale, cursor } = store.get(); return [drafts?.map(d => d.id), stale, cursor]; };
+  // The search from before the app was closed.
+  store.start('s2');
+  assert.deepEqual(now(), [['d2'], false, null]);
+  store.visit();
+  await soon();
+  assert.deepEqual(now(), [['d2'], true, null]);
+  // No draft on the phone has it, and nobody else can be asked: that is an answer.
+  store.search('invoice');
+  assert.deepEqual(now(), [[], true, null]);
+  await soon();
+  assert.deepEqual(now(), [[], true, null]);
+  store.search('s2');
+  await soon();
+  cut = false;
+  await store.refresh(false);
+  assert.deepEqual(now(), [['d2', 'd7'], false, 'older']);
+  // The same for the list itself: with what the mailboxes say comes the way to the older ones.
+  cut = true;
+  store.search('');
+  await soon();
+  assert.deepEqual(now(), [['d1', 'd2', 'd3'], true, null]);
+  cut = false;
+  await store.refresh(false);
+  assert.deepEqual(now(), [['d1', 'd2'], false, 'older']);
+
+  // Nothing on the phone to look through. Only then the page says that it couldn't load.
+  const empty = setup(() => { throw new NotAsked('Offline', true); }, undefined, { kept: phone().kept }).store;
+  empty.search('s2');
+  await soon();
+  assert.deepEqual([empty.get().drafts, empty.get().stale], [undefined, true]);
+});
+
+test('a search without a match speaks of older drafts only when there are some', async () => {
+  const { kept, copy } = phone();
+  let cut = false;
+  const { store } = setup(body => { if (cut) throw new NotAsked('Offline', true); return body.cursor ? page([row(3)]) : page([row(1), row(2)], 'more'); }, undefined, { kept });
+  const now = () => { const { drafts, stale, partial } = store.get(); return [drafts?.length, stale, partial]; };
+  const reopened = () => setup(() => page([]), undefined, { kept }).store.get().partial;
+  await store.refresh();
+  cut = true;
+  store.search('invoice');
+  await soon();
+  assert.deepEqual([now(), reopened()], [[0, true, true], true]);
+  // All of them were read. Then nothing was left out, with or without a connection.
+  cut = false;
+  store.search('');
+  await store.refresh();
+  await store.more();
+  cut = true;
+  store.search('invoice');
+  await soon();
+  assert.deepEqual([now(), reopened()], [[0, true, false], false]);
+  // The phone keeps the newest.
+  await setup(() => page(Array.from({ length: 61 }, (_, index) => row(index + 1))), undefined, { kept }).store.refresh();
+  assert.deepEqual([copy().drafts.length, reopened()], [60, true]);
+});
+
+test('a search doesn’t bring back what is being sent, or was, and it knows what was typed just now', async () => {
+  const { kept } = phone();
+  const rows = [row(1), row(2), row(3)];
+  let cut = false;
+  const { store } = setup(body => { if (cut) throw new NotAsked('Offline', true); return body.op === 'send' ? { status: 'sent' } : page(rows); }, undefined, { kept });
+  const ids = () => listOf(store.get())?.map(d => d.id);
+  await store.refresh();
+  store.hide([rows[0]]);
+  store.find('s');
+  assert.deepEqual(ids(), ['d2', 'd3']);
+  // The only one that fits is on its way: the mailboxes may still have another.
+  store.find('s1');
+  assert.equal(ids(), undefined);
+  store.find('s');
+  store.show([rows[0]]);
+  assert.deepEqual(ids(), ['d1', 'd2', 'd3']);
+  await store.send(copyOf(rows[0]));
+  for (const text of ['s1', 's', '']) {
+    store.find(text);
+    assert.deepEqual(ids(), text === 's1' ? undefined : ['d2', 'd3']);
+  }
+  cut = true;
+  await store.edit(copyOf(rows[1]), { to: ['noor@example.com'], cc: [], bcc: [], subject: 'Mine', body: 'Not saved yet' });
+  for (const text of ['noor', 'mine', 'not saved']) {
+    store.find(text);
+    assert.deepEqual(ids(), ['d2'], text);
+  }
+  store.find('s2');
+  assert.equal(ids(), undefined);
+});
+
+test('what happens to a draft while a search is open also happens in the list behind it, here and on the phone', async () => {
+  const { kept, copy } = phone();
+  const rows = [row(1), row(2), row(3)];
+  let away = false;
+  const saved = copyOf(rows[1], { id: 'd2.1', version: 'v2', text: 'Newer words', edit: { body: 'Newer words', signature: null, quote: null } });
+  const { store } = setup(body => {
+    if (body.op === 'list') { if (away) throw new NotAsked('Offline', true); return page(body.q ? rows.slice(0, 2) : rows); }
+    return body.op === 'open' ? { drafts: rows.map(it => copyOf(it)) } : body.op === 'send' ? { status: 'sent' } : { status: 'saved', draft: saved };
+  }, undefined, { kept }, true);
+  await store.refresh();
+  await soon();
+  store.search('one or two');
+  await store.refresh();
+  await store.send(copyOf(rows[0]));
+  // Sent before the search was opened, and not among what it found.
+  await store.send(copyOf(rows[2]));
+  await store.save(copyOf(rows[1]), { to: rows[1].to, cc: [], bcc: [], subject: rows[1].subject, body: 'Newer words' });
+  assert.deepEqual(copy().drafts.map(({ id, preview }) => [id, preview]), [['d2.1', 'Newer words']]);
+  assert.deepEqual(copy().read.map(({ draft }) => draft.version), ['v2']);
+  away = true;
+  store.search('');
+  assert.deepEqual(store.get().drafts!.map(({ id, preview }) => [id, preview]), [['d2.1', 'Newer words']]);
+});
+
+test('a copy that isn’t whole is as good as none', () => {
+  for (const text of ['{}', '[]', '3', '{"drafts":[{}],"read":[]}', JSON.stringify({ drafts: [row(1)], read: [{ draft: {} }] })]) {
+    const { kept, texts } = phone();
+    texts.set('copy/drafts', text);
+    assert.equal(setup(() => page([]), undefined, { kept }).store.get().drafts, undefined, text);
+  }
 });
 
 test('every tab uses the same pull to refresh and the same first load', () => {
   const tabs = ['settings/Feed', 'drafts/Drafts', 'automations/Automations', 'activity/Activity'].map(name => readFileSync(`src/${name}.tsx`, 'utf8'));
-  assert.match(tabs[0], /<SkyScrollView testID="home" page refresh=/);
-  for (const source of tabs.slice(1)) assert.match(source, /<TabList /);
+  assert.match(tabs[0], /<TabList testID="home" /);
+  for (const source of tabs) assert.match(source, /<TabList /);
   for (const source of tabs.slice(0, 3)) assert.doesNotMatch(source, /RefreshControl/);
 });

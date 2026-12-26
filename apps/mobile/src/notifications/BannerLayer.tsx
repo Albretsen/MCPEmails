@@ -18,12 +18,14 @@ export function useBannerLayers() {
   return { register, top: topBannerLayer(layers) };
 }
 
+/** In a form or a question that covers the app. A new request waits until it is closed, so nothing lies over its
+ * Cancel and Save. A request that is a sheet (`modal={false}`) shows the card itself. */
 export function SheetBanner({ modal = true }: { modal?: boolean }) {
   const context = useContext(BannerLayer);
   const register = context?.register;
   const [id] = useState(() => Symbol());
   useLayoutEffect(() => register?.({ id, modal }), [register, id, modal]);
-  return context?.top?.id === id ? context.banner : null;
+  return !modal && context?.top?.id === id ? context.banner : null;
 }
 
 export function RequestBanner() {

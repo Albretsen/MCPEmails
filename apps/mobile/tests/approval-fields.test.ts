@@ -5,6 +5,7 @@ import { validateDraft } from '../src/approval/fixture.ts';
 import { languages, translate } from '../src/i18n/index.ts';
 import { finished, keepLines, linesOf, addresses, addressInput, editLine, examples, labelColumn, leaveLine, limitProblem, lineOf, normalizeRecipients, rawOf, recipientError, removeFrom, suggestions, validEmail } from '../src/approval/addressUtils.ts';
 import { formatSchedule, scheduleError, tomorrowAtNine } from '../src/approval/scheduleUtils.ts';
+import { clock } from '../src/i18n/dates.ts';
 
 test('pasted lists support separators, display names, plus addresses and quoted names', () => {
   const list = 'Maya Chen <maya@example.com>; "Martin, Theo" <theo@example.com>,\n sam+studio@example.com\tlia@example.org, ';
@@ -28,9 +29,9 @@ test('reject missing To, malformed tokens and duplicate addresses across every f
 
 test('suggest by name or address excluding already chosen, duplicate and invalid entries', () => {
   const entries = [...examples, examples[0], { name: 'Chen', address: 'bad' }];
-  assert.deepEqual(suggestions(entries, 'chen', []), [examples[0]]);
-  assert.deepEqual(suggestions(entries, 'chen', ['MAYA@example.com']), []);
-  assert.equal(suggestions(entries, '@example', []).length, 3);
+  assert.deepEqual(suggestions([entries], 'chen', []), [examples[0]]);
+  assert.deepEqual(suggestions([entries], 'chen', ['MAYA@example.com']), []);
+  assert.equal(suggestions([entries], '@example', []).length, 3);
 });
 
 test('Now is explicit. Malformed, impossible, elapsed and exactly current instants fail validation', () => {
@@ -43,7 +44,9 @@ test('Now is explicit. Malformed, impossible, elapsed and exactly current instan
   const future = new Date(now + 1).toISOString();
   assert.equal(scheduleError(future, now), null);
   assert.ok(scheduleError(future, now + 2));
-  assert.match(formatSchedule(future), /2026/);
+  // Written like every other time in the app, without a zone or its name.
+  assert.equal(formatSchedule(future, new Date(now)), 'Today, ' + clock(future));
+  assert.equal(formatSchedule('someday'), 'Unknown time');
 });
 
 test('fixture is nine local time across month, year and daylight-saving boundaries', () => {
@@ -81,7 +84,7 @@ test('suggestion replaces only the final query after a paste, including multiple
   const { query, completed } = addressInput(['alex@example.org'], 'Sky <sky@example.org>; Maya Ch');
   assert.equal(query, 'Maya Ch');
   assert.deepEqual(completed, ['alex@example.org', 'sky@example.org']);
-  assert.deepEqual(suggestions(examples, query, completed), [examples[0]]);
+  assert.deepEqual(suggestions([examples], query, completed), [examples[0]]);
 });
 
 test('an unfinished draft can be saved, a held email can’t', () => {
@@ -100,7 +103,8 @@ test('the address labels fit on one line in every language', () => {
   for (const language of languages) {
     const labels = ['To', 'Cc', 'Bcc'].map(label => translate(language, label));
     const column = labelColumn(labels, 16, 1);
-    for (const label of labels) assert.ok(column >= [...label].length * 16 * (/[\u1100-\uffef]/.test(label) ? 1 : .55), language + ' ' + label);
+    const width = (label: string) => [...label].reduce((sum, letter) => sum + (/[\u1100-\uffef]/.test(letter) ? 16 : 16 * .55), 0);
+    for (const label of labels) assert.ok(column >= width(label), language + ' ' + label);
     // And leave most of a small phone to the addresses.
     assert.ok(column < 150, language + ' ' + column);
     assert.ok(labelColumn(labels, 16, 2) >= column * 2 - 2);
@@ -148,14 +152,27 @@ test('the recipient fields write the draft only from that state', () => {
   assert.equal(source.match(/onChange\(/g)!.length, 1);
   assert.match(source, /const raw = rawOf\(next\);\s+onChange\(/);
   // The field that was left lets go of the focus.
-  assert.match(source, /reopen\(current => current === key \? undefined : current\);\s+const line = latest\.current\[key\];\s+if \(!line\.text \|\| leaving\.current\) return;\s+ended\.current = \{ key, line, at: Date\.now\(\) \};\s+update\(leaveLine\(line\)\)/);
+  assert.match(source, /reopen\(current => current === key \? undefined : current\);\s+const line = latest\.current\[key\];\s+if \(!line\.text \|\| leaving\.current\) return;\s+ended\.current = \{ key, line, at: Date\.now\(\) \};\s+update\(key, leaveLine\(line\)\)/);
 });
 
 test('a typed address takes its own line once it no longer fits beside a chip', () => {
   // The same text, in the same style, decides the size. The field only fills it, so it is never remounted.
   const source = readFileSync('src/approval/Recipients.tsx', 'utf8');
-  assert.match(source, /<View key="input" style=\{s\.typing\}>\s+<Text [^>]*style=\{\[s\.input, s\.measure\]\}>\{input\}<\/Text>\s+<Field /);
+  assert.match(source, /<View key="input" collapsable=\{false\} style=\{rests \? s\.resting : s\.typing\}[^>]*>\s+<Text [^>]*style=\{\[s\.input, s\.measure\]\}>\{input\}<\/Text>\s+<Field /);
   assert.match(source, /style=\{\[s\.input, StyleSheet\.absoluteFill,/);
+});
+
+test('a line full of addresses has no empty line for the next one, and a tap anywhere on it still opens the field', () => {
+  const source = readFileSync('src/approval/Recipients.tsx', 'utf8');
+  // Only while nobody types in it and nothing is half typed. Without an address the field itself is what is tapped.
+  assert.match(source, /const rests = focused !== key && !input && !!chips\.length;/);
+  assert.match(source, /const begin = \(\) => inputs\.current\[key\]\?\.focus\(\);/);
+  // The label and the space around the addresses. A screen reader has one button for it, not a field without a size.
+  assert.match(source, /<Pressable accessible=\{rests\} accessibilityRole="button" accessibilityLabel=\{label \+ ', ' \+ t\('Add recipients'\)\} onPress=\{begin\}/);
+  assert.match(source, /<Pressable accessible=\{false\} style=\{\[s\.chips, [^\n]*onPress=\{begin\}>/);
+  assert.match(source, /accessibilityElementsHidden=\{rests\} importantForAccessibility=\{rests \? 'no-hide-descendants' : 'auto'\}/);
+  // A field without a size can't be focused on Android.
+  assert.match(source, /resting: \{ position: 'absolute', right: 0, bottom: 0, width: 1, height: 1, opacity: 0 \}/);
 });
 
 test('an address that was half typed when the app was left is text again', () => {

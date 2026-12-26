@@ -1,0 +1,15 @@
+<resources>
+    <string name="widget_label">확인 필요</string>
+    <string name="widget_description">결정을 기다리는 이메일의 수입니다.</string>
+    <string name="widget_waiting">대기 중</string>
+    <string name="widget_one">이메일 1개 대기 중</string>
+    <string name="widget_many">이메일 %1$d개 대기 중</string>
+    <string name="widget_clear">모두 처리됨</string>
+    <string name="widget_sign_in">MCPEmails를 열어 로그인하세요</string>
+    <string name="widget_open">열어서 보낼 내용을 결정하세요</string>
+    <string name="widget_ends_now">1분 이내 만료</string>
+    <string name="widget_ends_minutes">%1$d분 후 만료</string>
+    <string name="widget_ends_hours">%1$d시간 후 만료</string>
+    <string name="widget_ends_day">1일 후 만료</string>
+    <string name="widget_ends_days">%1$d일 후 만료</string>
+</resources>

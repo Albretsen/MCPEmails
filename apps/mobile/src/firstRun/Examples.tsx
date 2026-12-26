@@ -1,16 +1,15 @@
 import { t } from '../i18n/index.ts';
-import { randomUUID } from 'expo-crypto';
-import { Directory, File, Paths } from 'expo-file-system';
 import { SymbolView } from '../ui/Symbol';
-import { useEffect, useRef } from 'react';
 import { Image, useWindowDimensions, StyleSheet, Text, View } from 'react-native';
-import { showAlert } from '../ui/alert';
-import { writePreviewCopy } from '../approval/previewCopy';
-import { previewFile } from '../approval/localFiles';
-import { feedback, panel, useAttention } from '../attention/theme';
-import { Action } from '../ui/Air';
+import { panel, useAttention } from '../attention/theme';
+import { troubleText, usePhase } from '../files/FileRows';
+import { type FileItem, fromData } from '../files/loader.ts';
+import { useFiles } from '../files/useFiles';
+import { Action, ErrorText } from '../ui/Air';
 import { BrandMark } from '../ui/Brand';
+import { haptic } from '../ui/haptics';
 import { Touch, space } from '../ui/Touch';
+import { Sentence, Words } from '../ui/Words';
 import { SetupMark } from '../onboarding/SetupMark';
 import { invoicePdf, scenarios, type Scenario } from './scenarios';
 
@@ -38,13 +37,13 @@ export function Choices({ choose }: { choose: (scenario: Scenario) => void }) {
   return <>
     {!narrow && <Wisps dark={air.dark} />}
     <View style={styles.intro}>
-      <Text accessibilityRole="header" style={[styles.title, { color: air.ink }]}>{t("What would you like your AI to do?")}</Text>
-      <Text style={[styles.explanation, { color: air.body }]}>{t("Pick a sample. No inbox needed.")}</Text>
+      <Words beside={40} page={540} accessibilityRole="header" style={[styles.title, { color: air.ink }]}>{t("What should your assistant do?")}</Words>
+      <Sentence style={[styles.explanation, { color: air.body }]}>{t("Choose an example. No inbox needed.")}</Sentence>
     </View>
     <View style={styles.options}>
       {scenarios.map(item => (
         <Touch key={item.id} testID={'demo-' + item.id} accessibilityRole="button"
-          onPress={() => { feedback(); choose(item); }}
+          onPress={() => { haptic.select(); choose(item); }}
           style={[panel, styles.row, { backgroundColor: air.paper }]}>
           <SymbolView name={symbols[item.id]} size={24} tintColor={air.blue} weight="regular" />
           <View style={{ flex: 1, gap: 4 }}>
@@ -58,55 +57,31 @@ export function Choices({ choose }: { choose: (scenario: Scenario) => void }) {
   </>;
 }
 
+const invoice: FileItem = { key: 'example', name: 'Adobe Invoice.pdf', bytes: null,
+  load: (...asked) => fromData(new TextEncoder().encode(invoicePdf()))(...asked) };
+
 function Invoice() {
   const air = useAttention();
-  const file = useRef<File | null>(null);
-  const busy = useRef(false);
-  const mounted = useRef(true);
-  useEffect(() => {
-    mounted.current = true;
-    return () => {
-      mounted.current = false;
-      try { if (file.current?.exists) file.current.delete(); } catch { /* Temporary cache only. */ }
-    };
-  }, []);
-  function unavailable() {
-    if (mounted.current) showAlert(t("Couldn’t open the sample invoice"), t("Try opening the PDF again."), [
-      { text: t("Back"), style: 'cancel' }, { text: t("Try again"), onPress: open },
-    ]);
-  }
-  async function open() {
-    if (!mounted.current || busy.current) return;
-    busy.current = true;
-    try {
-      const dir = new Directory(Paths.cache, 'DocumentPicker');
-      dir.create({ idempotent: true, intermediates: true });
-      const pdf = file.current ?? new File(dir, 'demo-' + randomUUID() + '.pdf');
-      if (!pdf.exists && !await writePreviewCopy(pdf, invoicePdf(), () => mounted.current)) return;
-      file.current = pdf;
-      await previewFile({ name: 'Adobe Invoice.pdf', mimeType: 'application/pdf', uri: pdf.uri,
-        lastModified: pdf.modificationTime ?? Date.now() }, unavailable);
-    } catch {
-      unavailable();
-    } finally { busy.current = false; }
-  }
+  const { open, from } = useFiles([invoice]);
+  const phase = usePhase(invoice);
   return <>
     <Text style={[styles.result, { color: air.ink }]}>{t("Found the December 12 invoice.")}</Text>
     <Touch accessibilityRole="button" accessibilityLabel={t("Preview Adobe Invoice.pdf, $59.99 paid")}
-      testID="demo-pdf" onPress={open} style={[panel, styles.row, { backgroundColor: air.wash }]}>
-      <SymbolView name={symbols.invoice} size={24} tintColor={air.blue} />
+      testID="demo-pdf" onPress={() => void open(invoice)} style={[panel, styles.row, { backgroundColor: air.wash }]}>
+      <View ref={from(invoice)} collapsable={false}><SymbolView name={symbols.invoice} size={24} tintColor={air.blue} /></View>
       <View style={{ flex: 1, gap: 4 }}>
         <Text style={[styles.label, { color: air.blue }]}>Adobe Invoice.pdf</Text>
         <Text style={[styles.hint, { color: air.green }]}>{t("$59.99 · Paid")}</Text>
       </View>
       <SymbolView name={{ ios: 'chevron.right', android: 'chevron_right' }} tintColor={air.blue} size={15} />
     </Touch>
+    <ErrorText field message={phase?.state === 'failed' ? troubleText(phase.why) : undefined} />
   </>;
 }
 
 const phoneCopy = {
-  summary: t("Connect your inbox here. Ask your assistant to sort mail by priority."),
-  invoice: t("Connect your inbox here. Find attachments in your usual AI app."),
+  summary: t("Connect your inbox here. Ask your assistant to sort your emails by priority."),
+  invoice: t("Connect your inbox here. Ask your assistant to find attachments."),
   followup: t("Connect your inbox here. Ask your assistant to draft a follow-up."),
   reply: t("Maya Chen · Friday’s design review"),
 };
@@ -132,7 +107,7 @@ export function Answer({ scenario, onRegister, onReview }: AnswerProps) {
         <SetupMark name="ChatGPT" />
         <Text style={[styles.contextLabel, { color: air.body }]}>{t("In Claude or ChatGPT")}</Text>
       </View>
-      <Text accessibilityRole="header" style={[styles.question, { color: air.ink }]}>“{t(scenario.question)}”</Text>
+      <Words beside={80} page={540} accessibilityRole="header" style={[styles.question, { color: air.ink }]}>{t('“{value}”', { value: t(scenario.question) })}</Words>
       <View style={[styles.response, { borderColor: air.line }]}>
         {scenario.id === 'invoice' ? <Invoice /> : reply ? (
           <Text style={[styles.result, { color: air.ink }]}>{t("Your reply is ready. Review it on your phone.")}</Text>
@@ -157,7 +132,7 @@ export function Answer({ scenario, onRegister, onReview }: AnswerProps) {
       </View>
       <Text style={[styles.phoneText, { color: air.body }]}>{phoneCopy[scenario.id]}</Text>
       {reply
-        ? <Action testID="demo-review" label={t("Review sample draft")} onPress={() => { feedback(); onReview(); }} />
+        ? <Action testID="demo-review" label={t("Review request")} onPress={onReview} />
         : <Action testID="demo-register" label={t("Create account")} onPress={onRegister} />}
     </View>
   </>;

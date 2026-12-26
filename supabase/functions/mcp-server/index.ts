@@ -32099,6 +32099,8 @@ interface DraftContent {
    * update never rebuilds. See draft-attachments.ts.
    */
   carried?: CarriedAttachments;
+  /** The bytes of one of `attachments`, by its place there. Set by the raw readers, which hold the message. */
+  fileAt?: (position: number) => Uint8Array;
   /**
    * The mailbox's own timestamp for the stored draft, when the read has one:
    * the message's Date header (IMAP), `internalDate` (Gmail) or
@@ -32158,6 +32160,7 @@ function draftContentFromRaw(raw: string, threadId?: string): DraftContent {
     ...(typeof replyTo === "string" ? { replyTo } : {}),
     rebuildBlockers,
     carried,
+    fileAt: (position) => parsed.attachments[position].content,
   };
 }
 
@@ -35836,6 +35839,54 @@ async function readDraftForApproval(
     default:
       return await imapGetDraft(inbox, draftId);
   }
+}
+
+/** A file as a person sees it in a list: its place there, and the name. */
+interface WantedFile {
+  position: number;
+  name: string;
+}
+
+type FileRead = { status: "ok"; bytes: Uint8Array } | { status: "changed" | "too_large" | "unavailable" };
+
+/** What a caller asks for as one, or null. The name is compared as every list shows it (text-safety.ts). */
+function wantedFile(value: unknown): WantedFile | null {
+  const { position, name } = (value ?? {}) as Partial<WantedFile>;
+  return Number.isSafeInteger(position) && position! >= 0 && typeof name === "string" && name.length <= 1000
+    ? { position: position!, name }
+    : null;
+}
+
+/**
+ * One file of a stored message, for a person who opens it on their phone. Never
+ * another file than the one they tapped: a list that looks different by now is
+ * answered with `changed`.
+ */
+async function readStoredFile(inbox: InboxRow, messageId: string, { position, name }: WantedFile): Promise<FileRead> {
+  const { manifest, load } = await readAttachmentSource(inbox, messageId);
+  const file = manifest[position];
+  // Outlook: an attached email gets its ending here and not in a draft's own list.
+  if (!file || (file.filename !== name && file.filename !== `${name}.eml`)) return { status: "changed" };
+  if (file.size_bytes > SINGLE_ATTACHMENT_MAX_BYTES) return { status: "too_large" };
+  const sink: AttachmentBytesSink = { bytes: null };
+  const data = await withAttachmentBytesSink(sink, () => load(position));
+  // A link to a file in the cloud has no bytes.
+  return data === null ? { status: "unavailable" } : { status: "ok", bytes: sink.bytes ?? base64ToBytes(data) };
+}
+
+/** The same for a draft that was just read, and whose version the caller has compared. */
+async function readDraftFile(
+  inbox: InboxRow,
+  draftId: string,
+  draft: Pick<DraftContent, "attachments" | "fileAt">,
+  wanted: WantedFile,
+): Promise<FileRead> {
+  const file = draft.attachments?.[wanted.position];
+  if (!file || neutralizeText(file.filename) !== wanted.name) return { status: "changed" };
+  if ((file.size_bytes ?? 0) > SINGLE_ATTACHMENT_MAX_BYTES) return { status: "too_large" };
+  return draft.fileAt
+    ? { status: "ok", bytes: draft.fileAt(wanted.position) }
+    : await readStoredFile(inbox, draftId, wanted);
 }
 
 /** An answer's text, given up on (and no longer downloaded) once it is longer than `max` bytes. */
@@ -44654,6 +44705,9 @@ async function readOriginalRef(
  * already checked the signed-in person's membership and role.
  *
  * For a held draft send it only answers whether the draft is still the same.
+ *
+ * With `file: { position, name }` it answers with the bytes of that file, of the
+ * original or of the held draft, or with why it cannot.
  */
 async function handleApprovalOriginal(req: Request): Promise<Response> {
   const json = (body: Record<string, unknown>, status = 200) =>
@@ -44671,7 +44725,19 @@ async function handleApprovalOriginal(req: Request): Promise<Response> {
   const body = await req.json().catch(() => null) as Record<string, unknown> | null;
   const approvalId = typeof body?.approval_id === "string" ? body.approval_id : "";
   const workspaceId = typeof body?.workspace_id === "string" ? body.workspace_id : "";
-  if (!approvalId || !workspaceId) return json({ error: "invalid_body" }, 400);
+  const wanted = wantedFile(body?.file);
+  if (!approvalId || !workspaceId || (body?.file !== undefined && !wanted)) return json({ error: "invalid_body" }, 400);
+  const fileAnswer = (read: FileRead) =>
+    read.status === "ok"
+      ? new Response(read.bytes as Uint8Array<ArrayBuffer>, {
+        headers: {
+          "Content-Type": "application/octet-stream",
+          "Content-Length": String(read.bytes.length),
+          "Cache-Control": "no-store",
+          "X-Content-Type-Options": "nosniff",
+        },
+      })
+      : json({ status: "unavailable", reason: read.status });
 
   const { data: approval } = await supabase
     .from("send_approvals")
@@ -44712,7 +44778,8 @@ async function handleApprovalOriginal(req: Request): Promise<Response> {
       const current = await readDraftForApproval(inbox, storedId);
       if (!current) return json({ status: "unavailable", reason: "draft_gone" });
       const verdict = checkApprovedDraft(splitApprovedDraftPayload(stored).digest, await draftDigest(current));
-      return json(verdict === "match" ? { status: "ok" } : { status: "unavailable", reason: "draft_changed" });
+      if (verdict !== "match") return json({ status: "unavailable", reason: "draft_changed" });
+      return wanted ? fileAnswer(await readDraftFile(inbox, storedId, current, wanted)) : json({ status: "ok" });
     } catch (error) {
       console.warn("[approval-original] draft_read_failed", { inbox_id: inbox.id, error: providerErrorCode(error) });
       return json({ status: "unavailable", reason: "mailbox" });
@@ -44728,6 +44795,11 @@ async function handleApprovalOriginal(req: Request): Promise<Response> {
     );
     if (location.kind !== "found") {
       return json({ status: "unavailable", reason: location.kind === "ambiguous" ? "ambiguous" : "not_found" });
+    }
+    if (wanted) {
+      // It reads the file on a connection of its own, and some hosts allow only a few.
+      await session?.close();
+      return fileAnswer(await readStoredFile(inbox, location.id, wanted));
     }
     // On the same connection: some hosts cap connections per account.
     const message = session
@@ -47405,6 +47477,7 @@ export {
   draftSendUnsettled,
   draftWasSent,
   isValidEmailAddress,
+  readDraftFile,
   readDraftForApproval,
   readDraftsForApproval,
   recordDraftLine,

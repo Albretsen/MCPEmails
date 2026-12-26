@@ -96,10 +96,10 @@ test('release dashboard links stay outside the app, privacy and signup avoid das
   }
   assert.ok(await openSetupPage(account, 'privacy', open));
   assert.ok(await openSignupPage({ ...account, status: 'signedOut', userId: null }, open));
-  assert.ok(await openPasswordRecovery({ ...account, status: 'signedOut', userId: null }, open));
+  assert.ok(await openPasswordRecovery({ ...account, status: 'signedOut', userId: null }, 'test@example.com', open));
   assert.deepEqual(opened, [
     ['https://mcpemails.com/privacy?view=reader', 'browser'],
     ['https://mcpemails.com/signup?redirect=%2Fonboarding%2Fmobile%2Freturn', 'browser'],
-    ['https://mcpemails.com/forgot-password?from=mobile', 'external'],
+    ['https://mcpemails.com/forgot-password?from=mobile#email=test%40example.com', 'external'],
   ]);
 });

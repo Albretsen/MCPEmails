@@ -2,7 +2,7 @@ import { t } from '../i18n/index.ts';
 import { DarkTheme, DefaultTheme, NavigationContainer, useIsFocused } from '@react-navigation/native';
 import { createNativeStackNavigator, type NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { useEffect, useLayoutEffect, useReducer, useRef, useState, type Dispatch } from 'react';
-import { AppState, Platform, Pressable, Text, useWindowDimensions, View } from 'react-native';
+import { AppState, Platform, Text, useWindowDimensions, View } from 'react-native';
 import { showAlert } from '../ui/alert';
 import { Notification } from '../approval/Notification';
 import { Review } from '../approval/Review';
@@ -13,17 +13,21 @@ import type { Summary } from './account';
 import type { Guide } from '../onboarding/progress';
 import { Setup } from '../onboarding/Setup';
 import { Preferences, useSampleSettings } from '../settings/Preferences';
-import type { PreferencePage } from '../settings/presentation';
+import { pageTitle, type PreferencePage, type Store } from '../settings/presentation';
 import { inboxStatus, initialSetup, reduceSetup, setupPages, type SetupState } from '../onboarding/model';
 import { Action } from '../ui/Air';
+import { BarButton, pageLayout, pageOptions } from '../ui/Header';
+import { useReducedMotion } from '../ui/Motion';
 import { Home, AccountHome } from './Home';
 import {
   currentItem, reduceAttention, sample, type AttentionAction, type AttentionItem, type AttentionState, type Scenario,
 } from './model';
 import { Detail, Recent, Scenarios, Settings } from './Secondary';
-import { DecisionToast } from './DecisionToast';
-import { success, useAttention } from './theme';
-import { AskCard, AskSheet, askSheetOptions, useAskFirst, type AskStore } from '../settings/AskFirst';
+import { UndoCard } from './DecisionToast';
+import { useAttention } from './theme';
+import { haptic } from '../ui/haptics';
+import { undo } from '../ui/undo.ts';
+import { AskCard, AskSheet, askSheetOptions, useAskFirst } from '../settings/AskFirst';
 import { askSample, type AskSample } from '../settings/askSample';
 
 type Routes = {
@@ -50,15 +54,15 @@ type Props =
   | { auth: null; startMailbox?: false; onTestComplete?: never; guide?: never; scenario: Scenario; exitPreview: () => void }
   | { auth: ReturnType<typeof useAuth>; guide: Guide; startMailbox?: never; onTestComplete?: never; scenario?: never; exitPreview?: never };
 
-type Decide = (item: AttentionItem, decision: 'approved' | 'rejected', draft?: Draft) => Promise<boolean>;
+type Decide = (item: AttentionItem, decision: 'approved' | 'rejected', draft?: Draft) => boolean;
 
 // Answers after a moment, like the account does. `ask-fail` never confirms.
-function useAskStore(sample: AskSample | undefined, generation: number): AskStore | undefined {
+function useAskStore(sample: AskSample | undefined, generation: number): Store | undefined {
   const [data, setData] = useState(() => sample && askSample(sample));
-  const [pendingRule, setPending] = useState<AskStore['pendingRule']>();
+  const [pendingRule, setPending] = useState<Store['pendingRule']>();
   useEffect(() => { setPending(undefined); setData(sample && askSample(sample)); }, [sample, generation]);
   return data && { data, preview: true, stale: false, saving: !!pendingRule, pendingRule, async save(id, update) {
-    if (!('policy' in update)) return false;
+    if (!('policy' in update) || typeof id !== 'string') return false;
     const { policy } = update;
     setPending({ id, policy, inFlight: policy });
     await new Promise(done => setTimeout(done, 900));
@@ -69,13 +73,13 @@ function useAskStore(sample: AskSample | undefined, generation: number): AskStor
   } };
 }
 
-function SampleAsk({ store, open }: { store: AskStore; open: () => void }) {
+function SampleAsk({ store, open }: { store: Store; open: () => void }) {
   const ask = useAskFirst({ store, environment: 'preview', ready: true });
   return ask.card ? <AskCard store={store} card={ask.card} hide={ask.hide} keep={ask.keep} open={open} /> : null;
 }
 
 function Inbox({ state, navigation, dispatch, decide, simulation, ask }: {
-  ask?: AskStore;
+  ask?: Store;
   state: AttentionState;
   navigation: NativeStackNavigationProp<Routes, 'Home'>;
   dispatch: Dispatch<AttentionAction>;
@@ -91,7 +95,7 @@ function Inbox({ state, navigation, dispatch, decide, simulation, ask }: {
   }
   return (
     <>
-      <Home state={state} openItem={openItem}
+      <Home state={state} openItem={openItem} decide={async (item, decision) => decide(item, decision)}
         openRecent={() => navigation.navigate('Recent')}
         openSettings={() => navigation.navigate('Settings')}
         openScenarios={() => navigation.navigate('Scenarios')}
@@ -102,12 +106,9 @@ function Inbox({ state, navigation, dispatch, decide, simulation, ask }: {
         <Notification key={notice.revision} item={notice} simulation={simulation}
           onDismiss={() => dispatch({ type: 'dismiss', revision: notice.revision })}
           onReview={() => openItem(notice)}
-          onDecision={decision => navigation.isFocused() ? decide(notice, decision) : Promise.resolve(false)} />
+          onDecision={async decision => navigation.isFocused() && decide(notice, decision)} />
       )}
-      {focused && state.receipt && !notice && (
-        <DecisionToast key={state.generation + '-' + state.recent.length}
-          message={state.receipt} activity={state.recent[0]} dispatch={dispatch} />
-      )}
+      <UndoCard />
     </>
   );
 }
@@ -135,22 +136,24 @@ function FixtureNavigation({ scenario, exitPreview }: { scenario: Scenario; exit
   const base = air.dark ? DarkTheme : DefaultTheme;
   const [state, dispatch] = useReducer(reduceAttention, scenario ?? 'populated', value => sample(value));
   const sampleStore = useSampleSettings();
+  const waiting = state.items.filter(item => item.kind === 'disconnected').flatMap(item =>
+    sampleStore.data.mailboxes.filter(box => box.email === item.mailbox));
+  // Settings says about an inbox what Attention lists.
   const settings = { ...sampleStore, data: { ...sampleStore.data,
-    mailboxes: sampleStore.data.mailboxes.map(box => ({
-      ...box, status: state.items.some(item => item.kind === 'disconnected' && item.mailbox === box.email)
-        ? 'disconnected' : 'active',
-    })),
+    mailboxes: sampleStore.data.mailboxes.map(box => ({ ...box, status: waiting.includes(box) ? 'disconnected' : 'active' })),
+    attention: waiting.map(({ id }) => ({ id, mailboxId: id, kind: 'disconnected' as const, createdAt: '', revision: 0,
+      subject: 'Mailbox disconnected', recipients: [] })),
   } };
   const { generation, walkthrough, desktop } = state;
   const ask = useAskStore(state.ask, generation);
   const window = useWindowDimensions();
+  const reduced = useReducedMotion();
   const simulation = true;
-  const latest = useRef<AttentionState | null>(state);
-  const pending = useRef(new Set<number>());
-  useLayoutEffect(() => {
-    latest.current = state;
-    return () => { latest.current = null; };
-  }, [state]);
+  const latest = useRef(state);
+  const card = useRef(0);
+  useLayoutEffect(() => { latest.current = state; }, [state]);
+  // It belongs to the examples, so it leaves with them.
+  useEffect(() => () => { undo.dismiss(card.current); }, []);
   useEffect(() => {
     if (!state.refreshing && state.scenario !== 'loading') return;
     const timer = setTimeout(() => dispatch({ type: 'ready' }), state.refreshing ? 650 : 2100);
@@ -168,38 +171,40 @@ function FixtureNavigation({ scenario, exitPreview }: { scenario: Scenario; exit
       (eventId, decision) => dispatch({ type: 'peer', eventId, decision, generation }),
     );
   }, [simulation, desktop, generation]);
+  const { receipt } = state;
+  useEffect(() => { if (receipt) card.current = undo.tell(receipt); }, [receipt]);
 
-  // Recheck the captured revision after device verification and after a
-  // computer acknowledgement. Only opaque fixture IDs and outcomes leave here.
-  const decide: Decide = async (target, choice, edited) => {
-    const item = latest.current && currentItem(latest.current, target);
-    if (!item || item.kind !== 'approval' || pending.current.has(item.revision)) return false;
+  // As with a real request: it leaves at once and can be taken back, and the sample computer is told after that.
+  // Only opaque fixture IDs and outcomes leave here.
+  const decide: Decide = (target, choice, edited) => {
+    const before = latest.current, item = currentItem(before, target);
+    if (item?.kind !== 'approval') return false;
     const draft = choice === 'approved' ? edited ?? draftFor(item) : undefined;
     if (draft) {
       const issue = senders.includes(draft.mailbox) ? validateDraft(draft) : t('Choose an available sender.');
       if (issue) {
-        showAlert(t('Check the sample draft'), issue);
+        showAlert(t('Check the sample email'), issue);
         return false;
       }
     }
     const decision = draft?.scheduled ? 'scheduled' : choice;
-    pending.current.add(item.revision);
-    try {
-      if (item.eventId) {
-        if (!simulation || !await publishPreviewDecision(item.eventId, decision)) return false;
-      }
-      if (!latest.current || !currentItem(latest.current, item)) return false;
-      dispatch({ type: 'decide', target: item, decision, edited: draft });
-      success();
-      return true;
-    } catch {
-      if (latest.current && currentItem(latest.current, item)) {
-        showAlert(t('Decision not confirmed'), t('Check the connection to the sample computer and try again.'));
-      }
-      return false;
-    } finally {
-      pending.current.delete(item.revision);
-    }
+    const done: AttentionAction = { type: 'decide', target: item, decision, edited: draft };
+    latest.current = reduceAttention(before, done);
+    dispatch(done);
+    const back = () => dispatch({ type: 'undo', item, before });
+    card.current = undo.offer({
+      title: draft?.title ?? item.title, message: choice === 'approved' ? t('Approved') : t('Rejected'), undo: back,
+      async commit() {
+        if (!item.eventId || await publishPreviewDecision(item.eventId, decision).catch(() => false)) {
+          if (choice === 'approved') haptic.success();
+          return { message: t('Preview only · No email will be sent') };
+        }
+        back();
+        haptic.error();
+        return { failed: true, message: t('Decision not confirmed') + '\n' + t('Check the connection to the sample computer and try again.') };
+      },
+    });
+    return true;
   };
 
   return (
@@ -207,26 +212,21 @@ function FixtureNavigation({ scenario, exitPreview }: { scenario: Scenario; exit
       ...base, colors: { ...base.colors, background: air.page, primary: air.blue,
         text: air.ink, card: air.page, border: air.line },
     }}>
-      <Stack.Navigator screenOptions={{
-        headerBackButtonDisplayMode: 'minimal', headerShadowVisible: false,
-        headerTintColor: air.blue, headerTitleStyle: { color: air.ink },
-      }}>
-        <Stack.Screen name="Home" options={{ headerShown: false }}>
+      <Stack.Navigator screenOptions={pageOptions(air, reduced)} screenLayout={pageLayout}>
+        <Stack.Screen name="Home" options={{ headerShown: false, title: t('Attention') }}>
           {({ navigation }) => <Inbox {...{ navigation, state, dispatch, decide, simulation, ask }} />}
         </Stack.Screen>
         <Stack.Screen name="Detail" options={({ route }) => ({
-          title: route.params.item.kind === 'approval' ? t('Review draft')
-            : route.params.item.kind === 'failed' ? t('Failed send') : t('Mailbox connection'),
+          title: route.params.item.kind === 'approval' ? t('Request') : t('Details'),
         })}>
           {({ navigation, route }) => {
             const item = currentItem(state, route.params.item);
             if (!item) return <Handled close={navigation.goBack} />;
             if (item.kind === 'approval') return (
-              <Review item={item} simulation={simulation} onDecision={async (decision, draft) => {
-                if (!navigation.isFocused()) return false;
-                const accepted = await decide(item, decision, draft);
-                if (accepted && navigation.isFocused()) navigation.goBack();
-                return accepted;
+              <Review item={item} onDecision={async (decision, draft) => {
+                if (!navigation.isFocused() || !decide(item, decision, draft)) return false;
+                navigation.goBack();
+                return true;
               }} />
             );
             return <Detail item={item} resolve={() => {
@@ -237,9 +237,9 @@ function FixtureNavigation({ scenario, exitPreview }: { scenario: Scenario; exit
           }}
         </Stack.Screen>
         <Stack.Screen name="Recent" options={{ title: t('Recent activity') }}>
-          {() => <Recent recent={state.recent} />}
+          {() => <><Recent recent={state.recent} /><UndoCard /></>}
         </Stack.Screen>
-        <Stack.Screen name="Settings" options={({ route }) => ({ title: t(route.params?.name ?? 'Settings') })}>
+        <Stack.Screen name="Settings" options={({ route }) => ({ title: pageTitle(route.params?.name) })}>
           {({ navigation, route }) => (
             <Preferences page={route.params} store={ask ?? settings} open={page => navigation.push('Settings', page)}
               reconnect={id => {
@@ -281,17 +281,13 @@ function AccountNavigation({ auth, guide, exitPreview, air, base, onTestComplete
   air: ReturnType<typeof useAttention>;
   base: typeof DefaultTheme;
 }) {
+  const reduced = useReducedMotion();
   const [setup, setSetup] = useState(() => guide?.progress.setup ?? initialSetup());
   const [completed, setCompleted] = useState(guide?.progress.completed ?? false);
-  const [saveFailed, setSaveFailed] = useState(false);
   useEffect(() => {
     if (!guide) return;
     if (!guide.firstVisit && setup === guide.progress.setup && completed === guide.progress.completed) return;
-    let active = true;
-    void guide.save({ setup, completed }).then(saved => {
-      if (active) setSaveFailed(!saved);
-    });
-    return () => { active = false; };
+    void guide.save({ setup, completed });
   }, [setup, completed, guide]);
   const completeTest = __DEV__ && !auth ? onTestComplete : undefined;
   function leaveSetup(navigation: NativeStackNavigationProp<Routes, 'Setup'>, finish: boolean) {
@@ -345,9 +341,8 @@ function AccountNavigation({ auth, guide, exitPreview, air, base, onTestComplete
     <NavigationContainer initialState={!auth || guide?.firstVisit ? setupStack(setup) : undefined} theme={{
       ...base, colors: { ...base.colors, background: air.page, primary: air.blue, text: air.ink, card: air.page, border: air.line },
     }}>
-      <Stack.Navigator screenOptions={{ headerBackButtonDisplayMode: 'minimal', headerShadowVisible: false,
-        headerTintColor: air.blue, headerTitleStyle: { color: air.ink } }}>
-        <Stack.Screen name="Home" options={{ headerShown: false }} listeners={completeTest ? { focus: completeTest } : undefined}>
+      <Stack.Navigator screenOptions={pageOptions(air, reduced)} screenLayout={pageLayout}>
+        <Stack.Screen name="Home" options={{ headerShown: false, title: t('Attention') }} listeners={completeTest ? { focus: completeTest } : undefined}>
           {({ navigation }) => <AccountHome auth={auth} snapshot={snapshot} retry={refresh}
             openMailbox={() => openSetup(navigation, true)}
             resumeSetup={!completed && setup.step !== 'mailbox' ? () => openSetup(navigation) : undefined}
@@ -355,9 +350,8 @@ function AccountNavigation({ auth, guide, exitPreview, air, base, onTestComplete
         </Stack.Screen>
         <Stack.Screen name="Settings" options={{ title: t('Settings') }}>
           {({ navigation }) => (
-            <Settings auth={auth} summary={typeof snapshot === 'object' ? snapshot : undefined} setup={guide ? {
-              label: completed ? t('Revisit setup') : setup.step === 'mailbox' ? t('Set up your account') : t('Resume setup'),
-              saveFailed,
+            <Settings auth={auth} setup={guide ? {
+              label: completed ? t('Set up again') : setup.step === 'mailbox' ? t('Set up your account') : t('Resume setup'),
               open: () => openSetup(navigation),
             } : undefined} exitPreview={exitPreview ?? navigation.goBack} />
           )}
@@ -367,15 +361,9 @@ function AccountNavigation({ auth, guide, exitPreview, air, base, onTestComplete
             focus: () => setSetup(route.params),
           })}
           options={({ navigation, route }) => ({
-            title: '', headerStyle: { backgroundColor: air.page },
-            headerBackVisible: route.params.step !== 'mailbox',
-            headerRight: () => route.params.step === 'approvals' ? null : (
-              <Pressable testID="setup-skip" accessibilityRole="button"
-                style={{ minHeight: Platform.OS === 'ios' ? 44 : 48, paddingHorizontal: Platform.OS === 'ios' ? 12 : 8, justifyContent: 'center' }}
-                onPress={() => leaveSetup(navigation, false)}>
-                <Text style={{ color: air.blue, fontSize: 17 }}>{guide ? t('Finish later') : t('Exit setup')}</Text>
-              </Pressable>
-            ),
+            title: '', headerBackVisible: route.params.step !== 'mailbox',
+            headerRight: route.params.step === 'approvals' ? undefined
+              : () => <BarButton id="setup-skip" label={guide ? t('Finish later') : t('Exit setup')} press={() => leaveSetup(navigation, false)} />,
           })}>
           {({ navigation, route }) => (
             <Setup auth={auth} testMode={!!completeTest} state={route.params}

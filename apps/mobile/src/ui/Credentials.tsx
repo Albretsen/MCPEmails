@@ -1,22 +1,29 @@
 import { t } from '../i18n/index.ts';
-import { openPasswordRecovery, openSignupPage } from '../onboarding/services';
-import { present } from '../onboarding/browser';
-import { isHosted, scheme, webOrigin } from '../auth/deployment.ts';
-import { Field } from './Field';
+import { validAddress } from '../onboarding/reset';
+import { openSignupPage } from '../onboarding/services';
+import { isHosted } from '../auth/deployment.ts';
+import { forgetTyped } from './autofill';
+import { FormField } from './FormField';
+import { haptic } from './haptics';
+import { watchLeaving } from './leaving';
+import { Policies } from './Policies';
 import { Touch, space } from './Touch';
 import { SymbolView } from './Symbol';
-import { type ComponentRef, useEffect, useRef, useState } from 'react';
-import {
-  AppState, Keyboard, Linking, StyleSheet, Text, TextInput, View,
-} from 'react-native';
+import { Sentence } from './Words';
+import { type ComponentRef, useCallback, useEffect, useRef, useState } from 'react';
+import { AppState, Keyboard, StyleSheet, Text, TextInput, View } from 'react-native';
 import type { useAuth } from '../auth/useAuth';
-import { useIsFocused } from '@react-navigation/native';
-import { Action, ErrorOutline, ErrorText, Heading, Page, rounded, useAir } from './Air';
+import { type ParamListBase, useIsFocused, useNavigation } from '@react-navigation/native';
+import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
+import { Action, ErrorText, Heading, Page, useAir } from './Air';
 
 type Props = {
   auth: ReturnType<typeof useAuth>;
   openPreview?: () => void;
   openRegistration?: () => void;
+  openReset?: (email: string) => void;
+  /** The address a new password was asked for. */
+  resetFor?: string;
   registration?: boolean;
   onSignIn?: () => void;
   signupStartedAt?: number;
@@ -25,7 +32,7 @@ type Props = {
 export function Credentials({ auth, ...props }: Omit<Props, 'auth'> & { auth: Props['auth'] | null }) {
   if (!auth) return (
     <Page form environment="sample">
-      <Heading title={t("Preview only")} detail={t("Password entry is unavailable in the sample.")} />
+      <Heading title={t("Preview only")} detail={t("You can’t enter a password in this preview.")} />
       {props.onSignIn && <Action testID="register-sign-in" label={t("Back to sign in")} onPress={props.onSignIn} />}
     </Page>
   );
@@ -33,22 +40,24 @@ export function Credentials({ auth, ...props }: Omit<Props, 'auth'> & { auth: Pr
 }
 
 function CredentialsForm({
-  auth, openRegistration, openPreview, registration: create, onSignIn, signupStartedAt,
+  auth, openRegistration, openPreview, openReset, resetFor, registration: create, onSignIn, signupStartedAt,
 }: Props) {
   const air = useAir();
+  const navigation = useNavigation<NativeStackNavigationProp<ParamListBase>>();
   const focused = useIsFocused();
   const staging = isHosted(auth.environment);
   const registration = create ?? (!staging && !openRegistration);
   const afterBrowserSignup = signupStartedAt !== undefined;
-  const [opening, setOpening] = useState<'recovery' | 'signup' | null>(null);
+  const [opening, setOpening] = useState(false);
   const submitting = auth.status === 'submitting';
-  const busy = !!opening || submitting;
-  const [recovery, setRecovery] = useState<'request' | 'browser' | null>(null);
-  const [email, setEmail] = useState('');
+  const busy = opening || submitting;
+  const [email, setEmail] = useState(resetFor ?? '');
   const [password, setPassword] = useState('');
+  // While the page is going or covered, the password is kept here and not in its field.
+  const [away, setAway] = useState(false);
+  const typed = away ? '' : password;
   const [revealed, setRevealed] = useState(false);
   const [invalid, setInvalid] = useState<{ message: string; field?: 'email' | 'password' }>();
-  const [focus, setFocus] = useState('');
   const passwordRef = useRef<ComponentRef<typeof TextInput>>(null);
 
   useEffect(() => {
@@ -58,39 +67,60 @@ function CredentialsForm({
     return () => subscription.remove();
   }, []);
 
-  // A browser return only restores the sign-in form. It never establishes
-  // identity or reports that the password was changed.
+  // The phone offers to save a password when its field leaves the screen with
+  // text in it. That is right after signing in, which takes this whole page away.
+  // In every other case the text goes out of the field first. Setting the state
+  // alone is too late: Field then starts a new field, and the old one leaves with
+  // what was typed.
+  const empty = useCallback(() => {
+    passwordRef.current?.clear();
+    forgetTyped();
+    setRevealed(false);
+  }, []);
+  const forget = useCallback(() => {
+    empty();
+    setPassword('');
+  }, [empty]);
+  const leave = useCallback(() => {
+    empty();
+    setAway(true);
+  }, [empty]);
+  useEffect(() => watchLeaving(navigation, leave, () => setAway(false)), [navigation, leave]);
   useEffect(() => {
-    if (!recovery || !focused) return;
-    const subscription = Linking.addEventListener('url', ({ url }) => {
-      if (url === scheme + '://password/return') setRecovery(null);
-    });
-    return () => subscription.remove();
-  }, [focused, recovery]);
+    if (auth.refused) forget();
+  }, [auth.refused, forget]);
+  useEffect(() => {
+    if (!resetFor) return;
+    setEmail(resetFor);
+    forget();
+  }, [resetFor, forget]);
 
   function clearError() {
     if (invalid) setInvalid(undefined);
     if (auth.error) auth.clearError();
   }
 
-  async function openBrowser(task: 'recovery' | 'signup') {
+  function fail(message: string, field?: 'email' | 'password') {
+    haptic.error();
+    setInvalid({ message, field });
+  }
+
+  function go(next: () => void) {
+    Keyboard.dismiss();
+    clearError();
+    forget();
+    next();
+  }
+
+  async function resumeSignup() {
     if (busy) return;
     Keyboard.dismiss();
     clearError();
-    setRevealed(false);
-    setPassword('');
-    setOpening(task);
-    const opened = await (task === 'recovery' ? openPasswordRecovery(auth) : openSignupPage(auth));
-    setOpening(null);
-    if (opened && task === 'recovery') setRecovery('browser');
-    if (!opened) setInvalid({ message: t("Couldn’t open your browser. Try again.") });
-  }
-
-  function readPolicy(path: '/terms' | '/privacy') {
-    if (busy) return;
-    Keyboard.dismiss();
-    setRevealed(false);
-    void present(webOrigin + path, 'browser').catch(() => setInvalid({ message: t("Couldn’t open your browser. Try again.") }));
+    forget();
+    setOpening(true);
+    const opened = await openSignupPage(auth);
+    setOpening(false);
+    if (!opened) fail(t("Couldn’t open your browser. Try again."));
   }
 
   function submit() {
@@ -98,157 +128,104 @@ function CredentialsForm({
     Keyboard.dismiss();
     setRevealed(false);
     const address = email.trim();
-    const badEmail = !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(address);
+    const badEmail = !validAddress(address);
     const problem = badEmail ? t("Enter a valid email address.")
-      : !password ? t("Enter your password.")
-      : registration && password.length < 8 ? t("Choose a password with at least 8 characters.") : '';
+      : !typed ? t("Enter your password.")
+      : registration && typed.length < 8 ? t("Choose a password with at least 8 characters.") : '';
     if (problem) {
-      setInvalid({ message: problem, field: badEmail ? 'email' : 'password' });
+      fail(problem, badEmail ? 'email' : 'password');
       if (!badEmail) passwordRef.current?.focus();
       return;
     }
     if (registration && staging && !auth.methods?.nativeSignup) {
-      setInvalid({ message: t("Registration options changed. Go back and try again.") });
+      fail(t("Couldn’t create your account. Go back and try again."));
       return;
     }
-    if (registration) auth.signUp(address, password);
-    else auth.signIn(address, password, signupStartedAt);
+    if (registration) auth.signUp(address, typed);
+    else auth.signIn(address, typed, signupStartedAt);
   }
 
   const general = focused && !busy ? !invalid ? auth.error : !invalid.field ? invalid.message : null : null;
   const wrong = (name: 'email' | 'password') => focused && invalid?.field === name ? invalid.message : null;
 
-  function frame(name: string) {
-    return [styles.field, { borderColor: focus === name ? air.blue : air.line, backgroundColor: air.paper }];
-  }
-
-  if (recovery) return (
-    <Page form environment={auth.environment}>
-      <Heading title={recovery === 'request' ? t("Reset your password") : t("Finish in your browser")}
-        detail={recovery === 'request'
-          ? t("Enter your account email in your browser to request a reset link. Open the email link in that same browser on this phone.")
-          : t("If you requested a link, open it in the browser you used to request it. After choosing a new password, sign in here.")} />
-      <ErrorText id="auth-notice" message={general} />
-      <Action testID="request-password-reset"
-        label={opening ? t("Opening…") : recovery === 'request' ? t("Request link in browser") : t("Request another link")}
-        secondary={recovery === 'browser'} busy={!!opening} disabled={busy} onPress={() => openBrowser('recovery')} />
-      <Action testID="recovery-sign-in" label={t("Back to sign in")} secondary={recovery === 'request'}
-        disabled={busy} onPress={() => { clearError(); setRecovery(null); }} />
-    </Page>
-  );
-
   return (
     <Page openPreview={openPreview} form environment={auth.environment}>
-      {afterBrowserSignup && (
-        <Text style={{ fontSize: 16, lineHeight: 22, color: air.body, textAlign: 'center' }}>
-          {t("If you created an account in your browser, enter the same email and password here.")}</Text>
+      {(resetFor || afterBrowserSignup) && (
+        <Sentence style={{ fontSize: 16, lineHeight: 22, color: air.body, textAlign: 'center' }}>
+          {resetFor ? t("Once you’ve chosen a new password, sign in with it here.")
+            : t("If you created an account in your browser, enter the same email and password here.")}</Sentence>
       )}
       {!staging && <Heading
         title={registration ? t("Ready to try it with your own email?") : t("Sign in")}
         detail={registration ? t("Use an @example.com address for this local test.")
           : t("Your assistant drafts the email.\nYou decide what gets sent.")}
       />}
-      <View style={styles.group}>
-        <Text style={[styles.label, { color: focus === 'email' ? air.blue : air.ink }]}>{t("Email address")}</Text>
-        <View style={frame('email')}>
-          <Field
-            selectionColor={air.blue}
-            testID="email"
-            accessibilityLabel={t("Email address")}
-            style={[styles.input, { color: air.ink }]}
-            placeholder={staging ? undefined : 'you@example.com'}
-            placeholderTextColor={air.body}
-            autoCapitalize="none"
-            autoCorrect={false}
-            autoComplete={staging ? 'username' : 'off'}
-            importantForAutofill={staging ? 'yes' : 'no'}
-            keyboardType="email-address"
-            returnKeyType="next"
-            submitBehavior="submit"
-            onSubmitEditing={() => passwordRef.current?.focus()}
-            value={email}
-            onChangeText={text => { clearError(); setEmail(text); }}
-            editable={!busy}
-            onFocus={() => setFocus('email')}
-            onBlur={() => setFocus(current => current === 'email' ? '' : current)}
+      <FormField
+        label={t("Email address")}
+        error={wrong('email')}
+        testID="email"
+        placeholder={staging ? undefined : 'you@example.com'}
+        autoComplete={staging ? 'username' : 'off'}
+        importantForAutofill={staging ? 'yes' : 'no'}
+        keyboardType="email-address"
+        returnKeyType="next"
+        submitBehavior="submit"
+        onSubmitEditing={() => passwordRef.current?.focus()}
+        value={email}
+        onChangeText={text => { clearError(); setEmail(text); }}
+        editable={!busy}
+      />
+      <FormField
+        label={t("Password")}
+        error={wrong('password')}
+        ref={passwordRef}
+        testID="password"
+        placeholder={registration ? t("At least 8 characters") : undefined}
+        autoComplete={!staging ? 'off' : registration ? 'new-password' : 'current-password'}
+        importantForAutofill={staging ? 'yes' : 'no'}
+        secureTextEntry={!revealed}
+        returnKeyType="go"
+        onSubmitEditing={submit}
+        value={typed}
+        onChangeText={text => { clearError(); setAway(false); setPassword(text); }}
+        editable={!busy}
+      >
+        <Touch
+          accessibilityRole="button"
+          accessibilityLabel={revealed ? t("Hide password") : t("Show password")}
+          disabled={busy}
+          style={styles.eye}
+          onPress={() => setRevealed(!revealed)}
+        >
+          <SymbolView
+            name={revealed ? { ios: 'eye.slash', android: 'visibility_off' } : { ios: 'eye', android: 'visibility' }}
+            size={21} tintColor={air.body}
           />
-          {wrong('email') && <ErrorOutline />}
-        </View>
-        <ErrorText field id="auth-notice" message={wrong('email')} />
-      </View>
-      <View style={styles.group}>
-        <Text style={[styles.label, { color: focus === 'password' ? air.blue : air.ink }]}>{t("Password")}</Text>
-        <View style={frame('password')}>
-          <Field
-            selectionColor={air.blue}
-            ref={passwordRef}
-            testID="password"
-            accessibilityLabel={t("Password")}
-            style={[styles.input, { color: air.ink }]}
-            placeholder={registration ? t("At least 8 characters") : undefined}
-            placeholderTextColor={air.body}
-            autoCapitalize="none"
-            autoCorrect={false}
-            autoComplete={!staging ? 'off' : registration ? 'new-password' : 'current-password'}
-            importantForAutofill={staging ? 'yes' : 'no'}
-            secureTextEntry={!revealed}
-            returnKeyType="go"
-            onSubmitEditing={submit}
-            value={password}
-            onChangeText={text => { clearError(); setPassword(text); }}
-            editable={!busy}
-            onFocus={() => setFocus('password')}
-            onBlur={() => setFocus(current => current === 'password' ? '' : current)}
-          />
-          <Touch
-            accessibilityRole="button"
-            accessibilityLabel={revealed ? t("Hide password") : t("Show password")}
-            disabled={busy}
-            style={styles.eye}
-            onPress={() => setRevealed(!revealed)}
-          >
-            <SymbolView
-              name={revealed ? { ios: 'eye.slash', android: 'visibility_off' } : { ios: 'eye', android: 'visibility' }}
-              size={21} tintColor={air.body}
-            />
-          </Touch>
-          {wrong('password') && <ErrorOutline />}
-        </View>
-        <ErrorText field id="auth-notice" message={wrong('password')} />
-      </View>
+        </Touch>
+      </FormField>
       <ErrorText id="auth-notice" message={general} />
       <Action
-        label={registration ? (submitting ? t("Creating account…") : t("Create account")) : (submitting ? t("Signing in…") : t("Sign in"))}
+        label={registration ? t("Create account") : t("Sign in")}
         onPress={submit}
         busy={submitting}
-        disabled={!!opening}
+        disabled={opening}
         testID="submit"
       />
-      {staging && registration && (
-        <Text style={{ color: air.body, textAlign: 'center', fontSize: 15 }}>
-          {t("By creating an account you agree to our {terms}. Our {privacy} explains how we handle your data.").split(/(\{terms\}|\{privacy\})/).map(part => {
-            if (part !== '{terms}' && part !== '{privacy}') return part;
-            const terms = part === '{terms}';
-            return <Text key={part} accessibilityRole="link" style={{ color: air.blue }}
-              onPress={() => readPolicy(terms ? '/terms' : '/privacy')}>{terms ? t('Terms') : t('Privacy Policy')}</Text>;
-          })}
-        </Text>
-      )}
+      {staging && registration && <Policies disabled={busy} onOpen={() => setRevealed(false)} />}
       {((staging && !auth.automatic && !registration) || afterBrowserSignup) && (
         <View>
-          {staging && !auth.automatic && (
-            <Action testID="forgot-password" label={t("Forgot password?")} secondary disabled={busy} busy={opening === 'recovery'}
+          {staging && !auth.automatic && openReset && (
+            <Action testID="forgot-password" label={t("Forgot password?")} secondary disabled={busy}
               onPress={() => {
                 Keyboard.dismiss();
                 clearError();
-                setPassword('');
-                setRevealed(false);
-                setRecovery('request');
+                leave();
+                openReset(email.trim());
               }} />
           )}
           {afterBrowserSignup && openRegistration && !auth.automatic && (
-            <Action testID="resume-email-signup" label={t("Resume signup in browser")} secondary disabled={busy} busy={opening === 'signup'}
-              onPress={() => openBrowser('signup')} />
+            <Action testID="resume-email-signup" label={t("Continue in your browser")} secondary disabled={busy} busy={opening}
+              onPress={resumeSignup} />
           )}
           {afterBrowserSignup && onSignIn && (
             <Action testID="cancel-email-signup" label={t("Back to sign in")} secondary disabled={busy} onPress={onSignIn} />
@@ -257,24 +234,12 @@ function CredentialsForm({
       )}
       {registration && onSignIn && (
         <Action label={t("Already have an account? Sign in")} testID="register-sign-in" disabled={busy} secondary
-          onPress={() => {
-            Keyboard.dismiss();
-            clearError();
-            setPassword('');
-            setRevealed(false);
-            onSignIn();
-          }} />
+          onPress={() => go(onSignIn)} />
       )}
       {openRegistration && !registration && !afterBrowserSignup && (
         <Action
           label={t("Create account")}
-          onPress={() => {
-            Keyboard.dismiss();
-            clearError();
-            setPassword('');
-            setRevealed(false);
-            openRegistration();
-          }}
+          onPress={() => go(openRegistration)}
           secondary
           testID="create-account"
           disabled={busy}
@@ -285,9 +250,5 @@ function CredentialsForm({
 }
 
 const styles = StyleSheet.create({
-  group: { gap: space[8] },
-  label: { fontSize: 15, fontWeight: '500', marginLeft: space[2] },
-  field: { flexDirection: 'row', borderWidth: 1, ...rounded, overflow: 'hidden', alignItems: 'center' },
-  input: { flex: 1, minHeight: 50, paddingLeft: 15, paddingRight: space[8], paddingVertical: space[12], fontSize: 17 },
   eye: { width: 48, minHeight: space[48], alignItems: 'center', justifyContent: 'center' },
 });

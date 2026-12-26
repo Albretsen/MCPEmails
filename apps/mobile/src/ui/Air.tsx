@@ -1,19 +1,29 @@
 import { t } from '../i18n/index.ts';
-import { Touch, space } from './Touch';
+import { LARGE, OVERLAY } from './scale.ts';
+import { dimmed, Touch, space } from './Touch';
+import { Sentence, useEvenLines, Words } from './Words';
 import { NavigationContext, NavigationRouteContext } from '@react-navigation/native';
 import { LinearGradient } from 'expo-linear-gradient';
-import { type ReactNode, createContext, useContext, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { type ComponentProps, type ComponentRef, type ReactNode, createContext, useCallback, useContext, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import {
   AccessibilityInfo, ActivityIndicator, Keyboard, Platform, StyleSheet,
-  Text, useColorScheme, useWindowDimensions, View,
+  Text, TextInput, useColorScheme, useWindowDimensions, View,
 } from 'react-native';
-import Animated, { useAnimatedRef, useScrollOffset } from 'react-native-reanimated';
+import Animated, { useAnimatedRef } from 'react-native-reanimated';
 import { Brand } from './Brand';
-import { CloudSky, DepartingSky, type SkyLayout } from './CloudSky';
+import { DepartingSky, type SkyLayout } from './CloudSky';
+import { aboveKeyboard, SKY_PAGE } from './skyLayout.ts';
+import { SkyPage, useSkyPage } from './SkyPage';
+import { bottomPage } from '../onboarding/entry.ts';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 // Keep pills and circles circular. Other surfaces share Apple's continuous curve.
 export const rounded = { borderCurve: 'continuous', borderRadius: 18 } as const;
+/** Every button. One of several lines has round corners, never the two half circles that would cut into its words. */
+export const buttonShape = {
+  minHeight: 52, borderRadius: 32, overflow: 'hidden', paddingVertical: space[12], paddingHorizontal: space[20],
+  flexDirection: 'row', justifyContent: 'center', alignItems: 'center',
+} as const;
 
 // apps/web/styles/air/{foundation,auth}.css and the Air homepage's dark sky.
 // The cloud layers come from app/lab/air/sky.webp and the marks from public/logo-mark*.svg.
@@ -46,68 +56,69 @@ export function Page({ children, sky, environment, welcome = false, registration
 }) {
   const air = useAir();
   const insets = useSafeAreaInsets();
+  const { fontScale } = useWindowDimensions();
   const navigation = useContext(NavigationContext);
   const route = useContext(NavigationRouteContext);
-  const insetFlight = sky?.inset ?? (route?.name === 'Register' || (route?.name === 'SignIn' && navigation?.canGoBack()));
-  const { width, height } = useWindowDimensions();
-  const compact = height < 730;
+  const back = route?.name === 'Register' || (route?.name === 'SignIn' && !!navigation && !bottomPage(navigation.getState().routes, route.key));
+  const bar = back ? 'clear' : form ? 'solid' : undefined;
   const showBrand = !form;
-  const skyFraction = registration ? (compact ? .28 : .34) : form ? (compact ? .25 : .28) :
-    route?.name === 'SignIn' ? (compact ? .25 : .29) : compact ? .31 : .36;
-  const artHeight = sky?.height ?? Math.min(400, Math.max(160, height * skyFraction));
+  // Keep the wordmark below the upper bank through takeoff.
+  const { beside, sky: artHeight, start, column } = useSkyPage({ gap: 24, bar, height: sky?.height,
+    shares: registration ? [.28, .34] : form ? [.25, .28] : route?.name === 'SignIn' ? [.25, .29] : [.31, .36] });
+  const insetFlight = !beside && (sky?.inset ?? back);
   const departure = useContext(DepartingSky);
   useLayoutEffect(() => {
     if (!departure || !navigation) return;
-    const remember = () => { departure.current = { height: artHeight, inset: !!insetFlight }; };
+    const remember = () => { departure.current = { height: artHeight, inset: insetFlight }; };
     if (navigation.isFocused()) remember();
     return navigation.addListener('focus', remember);
   }, [departure, navigation, artHeight, insetFlight]);
   const [keyboardInset, setKeyboardInset] = useState(0);
   const formHeight = useRef(0);
+  const fields = useRef<ComponentRef<typeof View>>(null);
+  const keyboardTop = useRef<number>(undefined);
   const scroll = useAnimatedRef<Animated.ScrollView>();
-  const offset = useScrollOffset(scroll);
+  // Bring both fields and the action into view even when the OS considers
+  // the first field sufficiently visible above the software keyboard.
+  const reveal = useCallback(() => {
+    const keyboard = keyboardTop.current;
+    const field = TextInput.State.currentlyFocusedInput();
+    if (keyboard === undefined || !field) return;
+    requestAnimationFrame(() => scroll.current?.measureInWindow((_x, top) => {
+      if (fields.current) field.measureLayout(fields.current, (_left, y, _width, height) => scroll.current?.scrollTo({ y: aboveKeyboard({
+        // Its label is one line above it.
+        end: start + formHeight.current, field: { top: start + y - 28 * fontScale, bottom: start + y + height }, room: keyboard - top,
+      }) }));
+    }));
+  }, [start, fontScale, scroll]);
   useEffect(() => {
     if (!form) return;
-    // Bring both fields and the action into view even when the OS considers
-    // the first field sufficiently visible above the software keyboard.
     const show = Keyboard.addListener('keyboardDidShow', event => {
       if (!navigation?.isFocused()) return;
       if (Platform.OS === 'android') setKeyboardInset(event.endCoordinates.height);
-      const keyboardTop = event.endCoordinates.screenY;
-      requestAnimationFrame(() => scroll.current?.measureInWindow((_x, top) => {
-        const bottom = top + artHeight + 24 + formHeight.current;
-        scroll.current?.scrollTo({ y: Math.max(0, bottom + 16 - keyboardTop) });
-      }));
+      keyboardTop.current = event.endCoordinates.screenY;
+      reveal();
     });
     const hide = Keyboard.addListener('keyboardDidHide', () => {
       setKeyboardInset(0);
+      keyboardTop.current = undefined;
       scroll.current?.scrollTo({ y: 0 });
     });
     return () => { show.remove(); hide.remove(); };
-  }, [artHeight, form, navigation, scroll]);
+  }, [form, navigation, reveal, scroll]);
   return (
-    <Animated.ScrollView
-      ref={scroll}
-      style={{ backgroundColor: air.paper }}
+    <SkyPage
+      scroller={scroll} sky={artHeight} inset={insetFlight} bar={bar}
       contentContainerStyle={{ flexGrow: 1, paddingBottom: insets.bottom + 12 + keyboardInset }}
       automaticallyAdjustKeyboardInsets={form}
-      contentInsetAdjustmentBehavior="never"
       keyboardDismissMode={Platform.OS === 'ios' ? 'interactive' : 'on-drag'}
       keyboardShouldPersistTaps="handled"
     >
-      <View pointerEvents="none" style={[StyleSheet.absoluteFill, { overflow: 'hidden' }]}>
-        <CloudSky width={width} canvas={height} height={artHeight} dark={air.dark} offset={offset} insetFlight={insetFlight} />
-      </View>
-      <View style={[styles.column, {
-        gap: welcome ? 10 : 16,
-        // Keep the wordmark below the upper bank through takeoff.
-        marginTop: artHeight + 24,
-        paddingHorizontal: Math.max(24, insets.left, insets.right),
-      }]}>
+      <View style={[styles.column, column, { gap: welcome ? 10 : 16 }]}>
         {showBrand && <Brand large color={air.ink} />}
         <SkyContext.Provider value>
           {form ? (
-            <View onLayout={event => { formHeight.current = event.nativeEvent.layout.height; }} style={styles.form}>
+            <View ref={fields} onFocus={reveal} onLayout={event => { formHeight.current = event.nativeEvent.layout.height; }} style={styles.form}>
               {children}
             </View>
           ) : children}
@@ -119,13 +130,13 @@ export function Page({ children, sky, environment, welcome = false, registration
             </Touch>
           )}
           {!testLogin && <Text style={[styles.note, { color: air.dark ? air.body : skyDay.body }]}>
-            {environment === 'unconfigured' ? t("Sign-in is unavailable in this build") : environment === 'sample' ? t("Preview only · No account changes")
+            {environment === 'unconfigured' ? t("You can’t sign in with this version of the app.") : environment === 'sample' ? t("Preview only · No account changes")
               : environment === 'fixture' ? t("Local test · Use only @example.com accounts")
               : environment === 'production' ? 'MCPEmails' : t("MCPEmails · Staging")}
           </Text>}
         </View>
       </View>
-    </Animated.ScrollView>
+    </SkyPage>
   );
 }
 
@@ -133,8 +144,8 @@ export function Heading({ title, detail }: { title: string; detail?: string | nu
   const air = useAir();
   return (
     <View style={styles.intro}>
-      <Text accessibilityRole="header" style={[styles.title, { color: air.ink }]}>{title}</Text>
-      {detail && <Text style={[styles.detail, { color: air.body }]}>{detail}</Text>}
+      <Words beside={48} page={SKY_PAGE} accessibilityRole="header" style={[styles.title, { color: air.ink }]}>{title}</Words>
+      {detail && <Sentence style={[styles.detail, { color: air.body }]}>{detail}</Sentence>}
     </View>
   );
 }
@@ -146,12 +157,13 @@ export function ErrorText({ message, said, field, id, color }: { message?: strin
   /** Amber, when nothing failed for certain. */
   color?: string }) {
   const air = useAir();
+  const even = useEvenLines();
   useEffect(() => {
     if (message && Platform.OS === 'ios') AccessibilityInfo.announceForAccessibilityWithOptions(message, { queue: true });
   }, [message]);
   return message ? (
     <Text testID={id} accessibilityRole="alert" accessibilityLiveRegion="polite" style={[styles.error, { color: color ?? air.error }, !field && { textAlign: 'center' }]}>
-      {message}{said && <Text style={{ color: air.body, fontWeight: '400' }}>{'\n' + said}</Text>}
+      {field ? message : even(message, styles.error.fontSize)}{said && <Text style={{ color: air.body, fontWeight: '400' }}>{'\n' + said}</Text>}
     </Text>
   ) : null;
 }
@@ -176,9 +188,9 @@ type ActionProps = {
   busy?: boolean;
   disabled?: boolean;
   secondary?: boolean;
-  /** `solid`: in a question. `softDanger`: leads to one. `quiet`: another way out. */
+  /** `solid`: in a question. `softDanger`: Reject and Discard, beside the main one. `quiet`: another way out. */
   kind?: 'main' | 'solid' | 'danger' | 'softDanger' | 'quiet' | 'plain';
-  /** One line that gets smaller, for buttons side by side. */
+  /** In a bar over the page: one line that gets smaller, and twice as large at most. */
   fit?: boolean;
   /** Less room beside the text. */
   tight?: boolean;
@@ -188,44 +200,53 @@ type ActionProps = {
 // a fixed height that breaks when accessibility text wraps.
 export function ActionFootprint({ label }: { label: string }) {
   return <View pointerEvents="none" accessible={false} accessibilityElementsHidden
-    importantForAccessibility="no-hide-descendants" style={[styles.button, { opacity: 0 }]}>
-    <Text style={styles.action}>{label}</Text>
+    importantForAccessibility="no-hide-descendants" style={[buttonShape, { opacity: 0 }]}>
+    <ActionText>{label}</ActionText>
   </View>;
 }
 
+const ActionText = ({ style, ...props }: Omit<ComponentProps<typeof Words>, 'beside'>) =>
+  <Words beside={88} page={SKY_PAGE} {...props} style={[styles.action, style]} />;
+
+/** Over the text of a button that works, which is still there and can't be seen, so the button keeps its size. */
+export function Working({ color }: { color: string }) {
+  const { fontScale } = useWindowDimensions();
+  return <View style={[StyleSheet.absoluteFill, styles.spinner]}><ActivityIndicator color={color} size={fontScale > LARGE ? 'large' : 'small'} /></View>;
+}
+
+/** While it is `busy` a spinner takes the place of the text. The button keeps its size and what it is called. */
 export function Action({ label, testID, onPress, busy, disabled, secondary, kind = secondary ? 'plain' : 'main', fit, tight = fit }: ActionProps) {
   const air = useAir();
+  // Another text while it works ("Sending…") could take another line.
+  const [shown, show] = useState(label);
+  if (!busy && shown !== label) show(label);
   const color = kind === 'plain' || kind === 'quiet' ? air.blue : kind === 'softDanger' ? air.error : '#fff';
   const backgroundColor = kind === 'solid' || kind === 'danger' ? fill[kind] : kind === 'softDanger' ? air.errorWash : kind === 'quiet' ? air.wash : undefined;
   return (
     <Touch
       accessibilityRole="button"
-      accessibilityLabel={label}
+      accessibilityLabel={shown}
       accessibilityState={{ busy, disabled: disabled || busy }}
       testID={testID}
       disabled={disabled || busy}
       onPress={onPress}
-      style={[styles.button, { backgroundColor }, tight && { paddingHorizontal: space[8] }, disabled && !busy && styles.disabled]}
+      style={[buttonShape, { backgroundColor }, tight && { paddingHorizontal: space[8] }, disabled && !busy && dimmed]}
     >
       {kind === 'main' && <MainFill />}
-      {busy && <ActivityIndicator color={color} />}
-      <Text numberOfLines={fit ? 1 : undefined} adjustsFontSizeToFit={fit} style={[styles.action, { color }]}>{label}</Text>
+      <ActionText {...fit && { numberOfLines: 1, adjustsFontSizeToFit: true, maxFontSizeMultiplier: OVERLAY }} style={{ color, opacity: busy ? 0 : 1 }}>{shown}</ActionText>
+      {busy && <Working color={color} />}
     </Touch>
   );
 }
 
 const styles = StyleSheet.create({
-  column: { width: '100%', maxWidth: 480, alignSelf: 'center', flexGrow: 1, gap: space[16] },
+  column: { flexGrow: 1 },
   form: { gap: space[20] },
   intro: { alignItems: 'center', gap: space[8], marginBottom: space[8] },
   title: { fontSize: 34, letterSpacing: -1.35, fontWeight: '700', textAlign: 'center' },
   detail: { fontSize: 17, lineHeight: 24, textAlign: 'center', maxWidth: 340 },
   error: { fontSize: 14, lineHeight: 20 },
-  button: {
-    minHeight: 52, borderRadius: 100, overflow: 'hidden', paddingVertical: space[12], paddingHorizontal: space[20],
-    flexDirection: 'row', gap: space[8], justifyContent: 'center', alignItems: 'center',
-  },
-  disabled: { opacity: .56 },
+  spinner: { alignItems: 'center', justifyContent: 'center' },
   action: { fontSize: 17, fontWeight: '600', flexShrink: 1, textAlign: 'center' },
   footer: { marginTop: 'auto', alignItems: 'center', paddingTop: space[12] },
   preview: { minHeight: space[48], justifyContent: 'center', alignItems: 'center' },

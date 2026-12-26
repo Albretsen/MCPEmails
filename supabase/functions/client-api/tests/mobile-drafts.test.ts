@@ -203,6 +203,11 @@ function app(rig: Rig) {
     const response = await handle(request("/mobile-drafts", {
       token: options.token ?? KEY, body: { op, user_id: options.user ?? USER_ID, workspace_id: WORKSPACE, args },
     }));
+    // A file is answered with its bytes, everything else with JSON.
+    if (response.headers.get("content-type") !== "application/json") {
+      const names = ["content-type", "content-length", "cache-control", "x-content-type-options"];
+      return { http: response.status, headers: names.map((name) => response.headers.get(name)), bytes: new Uint8Array(await response.arrayBuffer()) };
+    }
     return { http: response.status, ...await response.json() };
   };
   return { call, handle };
@@ -468,6 +473,119 @@ Deno.test("drafts: reading ahead takes a few drafts at a time on Outlook, and on
     assertEquals((await call("open", both)).drafts.map((d: Row) => d.id), ["d1"]);
   });
   assert(world.maxInFlight <= 5, `four of Outlook and one of Gmail, was ${world.maxInFlight}`);
+});
+
+// ── its files ───────────────────────────────────────────────────────────────
+
+const PICTURE = Uint8Array.of(0x89, 0x50, 0x4e, 0x47, 13, 10, 26, 10, 0, 255, 128);
+const PLAN = new TextEncoder().encode("%PDF-1.7 plan");
+const base64 = (bytes: Uint8Array) => btoa(String.fromCharCode(...bytes));
+const FILES = ["logo.png", "plan.pdf", "plan.pdf", "invoice\u202Efdp.exe"];
+
+/** A saved email with a picture its text shows, two files of one name, and a name that hides its ending. */
+function withFiles(uid = 4) {
+  const part = (type: string, name: string, bytes: Uint8Array, more: string[] = ['Content-Disposition: attachment; filename="' + name + '"']) =>
+    ["--m", `Content-Type: ${type}`, "Content-Transfer-Encoding: base64", ...more, "", base64(bytes)];
+  return { uid, flags: ["\\Draft"], raw: ["Date: Sun, 20 Dec 2026 12:00:00 +0000", "From: owner@example.com", "To: nora@example.com", "Subject: Files",
+    "Message-ID: <files@mcpemails.com>", "MIME-Version: 1.0", 'Content-Type: multipart/mixed; boundary="m"', "",
+    "--m", "Content-Type: text/html; charset=utf-8", "", '<p>See <img src="cid:logo"></p>',
+    ...part("image/png", "logo.png", PICTURE, ["Content-ID: <logo>", 'Content-Disposition: inline; filename="logo.png"']),
+    ...part("application/pdf", "plan.pdf", PLAN), ...part("application/pdf", "plan.pdf", PICTURE),
+    ...part("application/octet-stream", "x", PLAN, ["Content-Disposition: attachment; filename*=UTF-8''" + encodeURIComponent(FILES[3])]),
+    "--m--", ""].join("\r\n") };
+}
+
+Deno.test("drafts: a file opens as the bytes it has in the version on screen, on IMAP, Gmail and Outlook", async () => {
+  const gmail = new Gmail();
+  gmail.raw("d1", withFiles().raw);
+  const pool = new FakeDialPool(imapServer([{ name: "Drafts", attrs: ["\\Drafts"], messages: [withFiles()] }] as Any));
+  const graph: harness.ProviderHandler = (c) => {
+    const { pathname, search } = new URL(c.url);
+    const stored = [["a1", "plan.pdf", PLAN], ["a2", "logo.png", PICTURE], ["a3", "Earlier email", PLAN]] as const;
+    if (pathname.endsWith("/$value")) return new Response(stored.find(([id]) => pathname.includes(`/${id}/`))![2]);
+    if (pathname.endsWith("/attachments")) {
+      return harness.json({ value: stored.map(([id, name, bytes]) => ({ id, name, size: bytes.length, contentType: "application/pdf",
+        "@odata.type": name.includes(".") ? "#microsoft.graph.fileAttachment" : "#microsoft.graph.itemAttachment",
+        ...(search ? {} : { contentBytes: base64(bytes) }) })) });
+    }
+    return harness.json({ id: "AAMk1", isDraft: true, hasAttachments: true, subject: "Files", body: { contentType: "text", content: "Hi" },
+      toRecipients: [], ccRecipients: [], bccRecipients: [], replyTo: [] });
+  };
+  const own = { visibility: "private", owner_user_id: USER_ID };
+  const shownNames = [FILES[0], FILES[1], FILES[2], "invoicefdp.exe"];
+  for (const [id, box, handler, names, contents] of [
+    ["d1", await gmailBox(), gmail.handle, shownNames, [PICTURE, PLAN, PICTURE, PLAN]],
+    ["Drafts:4", await imapInbox(own), () => harness.json({}, 404), shownNames, [PICTURE, PLAN, PICTURE, PLAN]],
+    ["AAMk1", await harness.inboxRow("outlook", own), graph, ["plan.pdf", "logo.png", "Earlier email"], [PLAN, PICTURE, PLAN]],
+  ] as [string, Row, harness.ProviderHandler, string[], Uint8Array[]][]) {
+    const tables = new Tables();
+    tables.line(INBOX_ID, id, at(1));
+    await run({ tables, pool }, [box], handler, async (call) => {
+      const { draft } = await read(call, id);
+      assertEquals(draft.attachments, names.map((name, n) => ({ name, size: contents[n].length })), id);
+      const file = (more: Row) => call("file", { inbox_id: INBOX_ID, draft_id: id, version: draft.version, ...more });
+      for (const [position, name] of names.entries()) {
+        assertEquals(await file({ position, name }), { http: 200, bytes: contents[position],
+          headers: ["application/octet-stream", String(contents[position].length), "no-store", "nosniff"] }, `${id} ${name}`);
+      }
+      // Never another file than the one that was tapped.
+      for (const wrong of [{ position: names.length, name: names[0] }, { position: 0, name: names[1] }, { position: 1, name: "other.pdf" }]) {
+        assertEquals(await file(wrong), { http: 200, status: "changed" });
+      }
+      assertEquals(await file({ position: 0, name: names[0], version: "0".repeat(64) }), { http: 200, status: "changed" });
+      for (const position of [-1, 0.5, "0", null]) assertEquals((await file({ position, name: names[0] })).http, 400);
+      assertEquals((await file({ position: 0 })).http, 400);
+    });
+  }
+  await pool.closeAll();
+});
+
+Deno.test("drafts: a file is only read from a draft the person may read, and that is still there as they saw it", async () => {
+  const gmail = new Gmail();
+  for (const id of ["d1", "mine", "held"]) gmail.raw(id, withFiles().raw);
+  const tables = new Tables();
+  tables.line(INBOX_ID, "d1", at(1));
+  tables.line(INBOX_ID, "held", at(2));
+  tables.line(INBOX_ID, "closed", at(3), { closed_at: at(4), closed_reason: "sent" });
+  tables.rows.send_approvals.push({
+    workspace_id: WORKSPACE, inbox_id: INBOX_ID, operation: "draft_send", status: "pending", expires_at: null,
+    payload_encrypted: true, payload: { v: 1, data: await harness.encryptToken(JSON.stringify({ draft_id: "held" })) },
+  });
+  let version = "";
+  const file = (call: Call, id: string) => call("file", { inbox_id: INBOX_ID, draft_id: id, version, position: 1, name: "plan.pdf" });
+  await run({ tables, role: "viewer" }, [await gmailBox()], gmail.handle, async (call) => {
+    version = (await read(call, "d1")).draft.version;
+    assertEquals((await file(call, "d1")).bytes, PLAN, "a viewer may read, so also this");
+    // The person's own draft, one that waits for approval, one that was sent.
+    assertEquals([(await file(call, "mine")).status, (await file(call, "held")).status, (await file(call, "closed")).status], ["gone", "held", "sent"]);
+    gmail.raw("d1", withFiles().raw.replace("plan.pdf", "plan2.pdf"));
+    assertEquals((await file(call, "d1")).status, "changed");
+    gmail.drafts.delete("d1");
+    assertEquals((await file(call, "d1")).status, "gone");
+  });
+  gmail.raw("d1", withFiles().raw);
+  const hidden = await run({ tables, scope: { restricted: true, ids: [] } }, [await gmailBox({ owner_user_id: OTHER_USER_ID })], gmail.handle, async (call) => {
+    assertEquals((await file(call, "d1")).status, "gone");
+  });
+  assertEquals(hidden.calls.length, 0, "the mailbox was never contacted");
+  await run({ tables, memberships: [] }, [await gmailBox()], gmail.handle, async (call) => {
+    assertEquals((await file(call, "d1")).http, 403);
+  });
+});
+
+Deno.test("drafts: a file that is too large, or only a link to the cloud, is not downloaded", async () => {
+  const tables = new Tables();
+  tables.line(INBOX_ID, "AAMk1", at(1));
+  const world = await run({ tables }, [await harness.inboxRow("outlook", { visibility: "private", owner_user_id: USER_ID })], (c) =>
+    new URL(c.url).pathname.endsWith("/attachments")
+      ? harness.json({ value: [{ id: "a1", name: "film.mov", size: 26 * 1024 * 1024 }, { id: "a2", name: "Shared", size: 10, "@odata.type": "#microsoft.graph.referenceAttachment" }] })
+      : harness.json({ id: "AAMk1", isDraft: true, hasAttachments: true, subject: "Files", body: { contentType: "text", content: "Hi" },
+        toRecipients: [], ccRecipients: [], bccRecipients: [], replyTo: [] }), async (call) => {
+    const { draft } = await read(call, "AAMk1");
+    const file = (position: number, name: string) => call("file", { inbox_id: INBOX_ID, draft_id: "AAMk1", version: draft.version, position, name });
+    assertEquals([await file(0, "film.mov"), await file(1, "Shared")], [{ http: 200, status: "too_large" }, { http: 200, status: "unavailable" }]);
+  });
+  assertEquals(world.calls.filter((c) => c.url.includes("$value")), []);
 });
 
 // ── sending ─────────────────────────────────────────────────────────────────

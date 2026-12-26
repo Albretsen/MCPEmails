@@ -1,20 +1,19 @@
 <resources>
-    <string name="mcp_approvals">Aprobaciones</string>
-    <string name="mcp_request">Solicitud de aprobación</string>
-    <string name="mcp_open">Abre MCPEmails para revisar.</string>
+    <string name="mcp_requests">Solicitudes</string>
+    <string name="mcp_inboxes">Buzones desconectados</string>
+    <string name="mcp_new">Nueva solicitud</string>
+    <string name="mcp_asks">%1$s quiere enviar un correo</string>
+    <string name="mcp_expires">Caduca pronto</string>
+    <string name="mcp_no_subject">Sin asunto</string>
+    <string name="mcp_to">Para %1$s</string>
+    <string name="mcp_to_more">Para %1$s y %2$d más</string>
+    <string name="mcp_open">Abre MCPEmails para revisar esta solicitud.</string>
+    <string name="mcp_expiring">Una solicitud caduca pronto</string>
+    <string name="mcp_expiring_many">%1$d solicitudes caducan pronto</string>
+    <string name="mcp_open_many">Abre y decide qué se envía</string>
     <string name="mcp_review">Revisar</string>
     <string name="mcp_approve">Aprobar…</string>
     <string name="mcp_reject">Rechazar…</string>
-    <string name="mcp_done">Listo</string>
-    <string name="mcp_previous">Anterior</string>
-    <string name="mcp_next">Siguiente</string>
-    <string name="mcp_loading">Cargando PDF…</string>
-    <string name="mcp_page">Página %1$d de %2$d</string>
-    <string name="mcp_unavailable">Vista previa no disponible</string>
-    <string name="mcp_chooser">Abrir adjunto con</string>
-    <string name="mcp_expiring">Solicitud a punto de caducar</string>
-    <string name="mcp_expiring_many">%1$d solicitudes a punto de caducar</string>
-    <string name="mcp_reconnect">Hay que volver a conectar un buzón</string>
-    <string name="mcp_reconnect_open">Abre MCPEmails para volver a conectarlo.</string>
-    <string name="mcp_mailboxes">Conexión del buzón</string>
+    <string name="mcp_reconnect">Hay que reconectar un buzón</string>
+    <string name="mcp_reconnect_open">Abre MCPEmails para reconectarlo.</string>
 </resources>

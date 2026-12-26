@@ -1,14 +1,16 @@
 import { type ComponentRef, type ReactNode, type RefObject, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import {
-  AccessibilityInfo, Keyboard, PanResponder, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View,
+  AccessibilityInfo, Keyboard, PanResponder, Pressable, ScrollView, StyleSheet, type Text, useWindowDimensions, View,
 } from 'react-native';
 import Animated, { cancelAnimation, Easing, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { scheduleOnRN } from 'react-native-worklets';
 import { useAttention } from '../attention/theme';
 import { Action } from './Air';
+import { exitTime, useLeaving } from './Exit';
 import { useReducedMotion } from './Motion';
 import { SymbolView, type SymbolViewProps } from './Symbol';
+import { Sentence, Words } from './Words';
 
 /** `quiet`: another way out, or Cancel. */
 export type Choice = { label: string; id: string; press: () => void; kind?: 'main' | 'destructive' | 'quiet'; busy?: boolean; disabled?: boolean };
@@ -21,7 +23,8 @@ const icons: Record<NonNullable<AboutEmail['icon']>, SymbolViewProps['name']> = 
 const away = 600;
 
 /** Every question the app asks: a sheet from the bottom. It is only a view, so its owner decides where it lies
- * (approval/DecisionPrompt.tsx, ui/AlertHost.tsx) and takes just one answer. `cancel` is also a swipe down and a tap outside. */
+ * (ui/AlertHost.tsx) and takes just one answer. `cancel` is also a swipe down and a tap outside. In ui/Exit.tsx it goes
+ * the way it came. */
 export function Question({ id, title, text, email, choices, cancel, children, above, locked = false, scroll }: {
   id?: string; title: string; text?: string; email?: AboutEmail; choices: Choice[]; cancel: () => void; children?: ReactNode;
   /** Right above the buttons, however long the rest is. */
@@ -35,22 +38,24 @@ export function Question({ id, title, text, email, choices, cancel, children, ab
   const reduced = useReducedMotion();
   const { height, fontScale } = useWindowDimensions();
   const heading = useRef<ComponentRef<typeof Text>>(null);
-  const [leaving, leave] = useState(false);
+  const [thrown, throwDown] = useState(false);
+  const leaving = useLeaving();
   const shown = useSharedValue(reduced ? 1 : 0);
   const pulled = useSharedValue(0);
-  const latest = useRef({ cancel, locked });
-  useLayoutEffect(() => { latest.current = { cancel, locked }; });
+  const latest = useRef({ cancel, locked, leaving });
+  useLayoutEffect(() => { latest.current = { cancel, locked, leaving }; });
   const close = () => {
     if (!latest.current.locked) return latest.current.cancel();
     // It was locked on its way out.
-    leave(false);
+    throwDown(false);
     back();
   };
   const back = () => { pulled.value = withTiming(0, { duration: 160, easing: Easing.out(Easing.cubic) }); };
   useLayoutEffect(() => {
-    shown.value = reduced ? 1 : withTiming(1, { duration: 240, easing: Easing.bezier(.2, .8, .2, 1) });
-    return () => { cancelAnimation(shown); cancelAnimation(pulled); };
-  }, [reduced, shown, pulled]);
+    shown.value = leaving ? withTiming(0, { duration: exitTime, easing: Easing.bezier(.8, 0, .8, .2) })
+      : reduced ? 1 : withTiming(1, { duration: 240, easing: Easing.bezier(.2, .8, .2, 1) });
+  }, [leaving, reduced, shown]);
+  useLayoutEffect(() => () => { cancelAnimation(shown); cancelAnimation(pulled); }, [shown, pulled]);
   useEffect(() => {
     Keyboard.dismiss();
     if (heading.current) AccessibilityInfo.sendAccessibilityEvent(heading.current, 'focus');
@@ -73,8 +78,11 @@ export function Question({ id, title, text, email, choices, cancel, children, ab
       onPanResponderRelease: (_, { dy, vy }) => {
         if (latest.current.locked || dy < 90 && (dy < 6 || vy < .7)) back();
         else {
-          leave(true);
-          pulled.value = withTiming(away, { duration: 180, easing: Easing.in(Easing.quad) }, () => { scheduleOnRN(close); });
+          throwDown(true);
+          // In ui/Exit.tsx it moves on after the answer. Anywhere else the answer takes it away, so that waits.
+          const stays = latest.current.leaving !== undefined;
+          pulled.value = withTiming(away, { duration: 180, easing: Easing.in(Easing.quad) }, stays ? undefined : () => { scheduleOnRN(close); });
+          if (stays) close();
         }
       },
       onPanResponderTerminate: back,
@@ -92,7 +100,8 @@ export function Question({ id, title, text, email, choices, cancel, children, ab
   // Large text can make the buttons alone as high as the screen. Then everything scrolls together.
   const fixed = height > 540 && fontScale < 1.6;
   const bottom = Math.max(24, inset.bottom + 8);
-  return <View testID={id} accessibilityViewIsModal onAccessibilityEscape={close} pointerEvents={leaving ? 'none' : 'auto'}
+  return <View testID={id} accessibilityViewIsModal={!leaving} onAccessibilityEscape={close} pointerEvents={leaving || thrown ? 'none' : 'auto'}
+    accessibilityElementsHidden={!!leaving} importantForAccessibility={leaving ? 'no-hide-descendants' : 'auto'}
     style={[StyleSheet.absoluteFill, s.place, { paddingTop: inset.top + 12 }]}>
     <Animated.View style={[StyleSheet.absoluteFill, s.shade, shade]} />
     <Pressable testID="question-outside" accessible={false} importantForAccessibility="no" style={StyleSheet.absoluteFill} onPress={close} />
@@ -101,15 +110,15 @@ export function Question({ id, title, text, email, choices, cancel, children, ab
       <ScrollView ref={scroll} bounces={false} scrollEnabled={scrolls} style={s.scroll} onLayout={event => setRoom(event.nativeEvent.layout.height)}
         onContentSizeChange={(_, content) => setSize(content)}
         contentContainerStyle={[s.content, { paddingLeft: Math.max(18, inset.left), paddingRight: Math.max(18, inset.right) }, !fixed && { paddingBottom: bottom }]}>
-        <Text ref={heading} accessibilityRole="header" style={[s.title, { color: air.ink }]}>{title}</Text>
-        {!!text && <Text style={[s.text, { color: air.body }]}>{text}</Text>}
+        <Words ref={heading} beside={36} page={560} accessibilityRole="header" style={[s.title, { color: air.ink }]}>{title}</Words>
+        {!!text && <Sentence style={[s.text, { color: air.body }]}>{text}</Sentence>}
         {email && <View accessible style={[s.email, { backgroundColor: air.page }]}>
           <View style={[s.dot, { backgroundColor: red ? air.errorWash : air.wash }]}>
             <SymbolView name={icons[email.icon ?? (red ? 'bin' : 'send')]} size={22} tintColor={red ? air.error : air.blue} />
           </View>
           <View style={s.copy}>
-            <Text style={[s.subject, { color: air.ink }]}>{email.subject}</Text>
-            {!!email.detail && <Text style={[s.detail, { color: air.body }]}>{email.detail}</Text>}
+            <Words beside={124} page={560} style={[s.subject, { color: air.ink }]}>{email.subject}</Words>
+            {!!email.detail && <Words beside={124} page={560} style={[s.detail, { color: air.body }]}>{email.detail}</Words>}
           </View>
         </View>}
         {children}
@@ -131,7 +140,7 @@ const s = StyleSheet.create({
   title: { fontSize: 20, lineHeight: 25, fontWeight: '700', letterSpacing: -.4 },
   text: { fontSize: 16, lineHeight: 22 },
   email: { flexDirection: 'row', alignItems: 'center', gap: 12, borderRadius: 16, borderCurve: 'continuous', padding: 12 },
-  dot: { width: 38, height: 38, borderRadius: 19, alignItems: 'center', justifyContent: 'center' },
+  dot: { padding: 8, borderRadius: 100 },
   copy: { flex: 1, gap: 2 },
   subject: { fontSize: 16, lineHeight: 21, fontWeight: '600' },
   detail: { fontSize: 14, lineHeight: 20 },

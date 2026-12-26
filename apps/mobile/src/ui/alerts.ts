@@ -1,6 +1,9 @@
+import type { AboutEmail } from './Question';
+
 /** The questions and messages of the app itself. Drawn by ui/AlertHost.tsx, so none of them outlives the screens under it. */
-export type AlertButton = { text?: string; style?: 'default' | 'cancel' | 'destructive'; onPress?: () => void };
-export type Shown = { title: string; message?: string; buttons: AlertButton[]; host: symbol };
+export type AlertButton = { text?: string; style?: 'default' | 'cancel' | 'destructive' | 'quiet'; id?: string; onPress?: () => void };
+export type Asked = { title: string; message?: string; email?: AboutEmail; buttons: AlertButton[] };
+export type Shown = Asked & { id: number; host: symbol };
 /** `apart`: in a window of its own, with nothing of the places below it. */
 type Host = { id: symbol; depth: number; apart: boolean };
 /** As long as the second tap of a double tap can take. */
@@ -9,6 +12,7 @@ export const settleTime = 350;
 export function createAlerts() {
   let hosts: Host[] = [];
   let queue: Shown[] = [];
+  let count = 0;
   let blocked = 0;
   let here = true;
   let settling: ReturnType<typeof setTimeout> | undefined;
@@ -44,19 +48,34 @@ export function createAlerts() {
     changed();
     button?.onPress?.();
   }
+  function add(asked: Asked) {
+    const host = top();
+    const alert: Shown = { ...asked, id: ++count, host: host?.id ?? Symbol() };
+    // Nobody can see it: the app is locked, or its screens are gone.
+    if (!host || blocked) cancelOf(alert)?.onPress?.();
+    else {
+      queue = [...queue, alert];
+      changed();
+    }
+    return alert.id;
+  }
   /** Taken away without an answer, which counts as Cancel. */
   function drop(which: (alert: Shown) => boolean) {
     for (const alert of queue.filter(which)) close(alert, cancelOf(alert));
   }
 
   return {
-    show(title: string, message?: string, buttons: AlertButton[] = []) {
-      const host = top();
-      const alert: Shown = { title, message, buttons, host: host?.id ?? Symbol() };
-      // Nobody can see it: the app is locked, or its screens are gone.
-      if (!host || blocked) return cancelOf(alert)?.onPress?.();
-      queue = [...queue, alert];
-      changed();
+    show(title: string, message?: string, buttons: AlertButton[] = []) { add({ title, message, buttons }); },
+    /** A question that belongs to one page: it changes with the page, and goes with it (`close`), which is no answer. */
+    ask(asked: Asked) {
+      const id = add(asked);
+      return {
+        change(next: Asked) {
+          queue = queue.map(alert => alert.id === id ? { ...alert, ...next } : alert);
+          changed();
+        },
+        close() { queue.filter(alert => alert.id === id).forEach(alert => close(alert)); },
+      };
     },
     answer,
     /** For something small that a tap takes away, such as a receipt. */
@@ -82,6 +101,7 @@ export function createAlerts() {
       drop(() => true);
       return () => { blocked--; };
     },
+    blocked: () => blocked > 0,
     /** A place that can show them: the app, or a sheet above it. */
     host(id: symbol, depth: number, apart = false) {
       hosts = [...hosts, { id, depth, apart }];

@@ -8,10 +8,13 @@ import { createClient } from '@supabase/supabase-js';
 import { encryptToken } from '@/lib/crypto';
 import { readPayload, readSummary } from '@/lib/approvals/payload';
 import { approveAndQueueFake } from '@/lib/approvals/queue.fake';
+import { assistantNames } from './assistants';
 import { changeApproval, checkHeld, notificationApproval, readApprovals } from './approvals';
-import { readActivity } from './activity';
+import { activityFile, readActivity } from './activity';
 import { filesFor, readAttachment } from './attachments';
+import { formatted, formattedReview, hasFormatting } from './formatted';
 import type { MobileContext } from './auth';
+import { fileAnswer } from './files';
 
 process.env.ENCRYPTION_KEY = randomBytes(32).toString('hex');
 const userId = '11111111-aaaa-4111-8111-aaaaaaaaaaaa';
@@ -193,8 +196,69 @@ test('unsupported operations and viewers never expose actionable drafts', async 
   assert.equal((await readApprovals({ ...ctx, role: 'viewer' }))[0].draft, undefined);
 });
 
+test('every request says when it stops waiting, beside the draft, also when its message cannot be shown', async () => {
+  const stored = '2099-02-01T12:00:00.123456+00:00';
+  const items = await Promise.all([setup(), setup(false), setup(false, { payload: {} }), setup(false, { payload: seal({ ...source, to: ['x'] }) })]
+    .map(async ({ row, ctx }) => { Object.assign(row, { expires_at: stored }); return (await readApprovals(ctx))[0]; }));
+  assert.deepEqual(items.map(item => [item.canDecide, item.expiresAt]), [true, true, false, false].map(shown => [shown, '2099-02-01T12:00:00.123Z']));
+  assert.ok(!('expiresAt' in items[1].draft!));
+  const { ctx } = setup(false, { expires_at: stored });
+  assert.equal((await readApprovals({ ...ctx, role: 'viewer' }))[0].expiresAt, '2099-02-01T12:00:00.123Z');
+  const [open] = await readApprovals(setup(false, { expires_at: null }).ctx);
+  assert.ok(open.canDecide && !('expiresAt' in open));
+});
+
 const read = async (patch: Record<string, unknown>) =>
   (await readApprovals(setup(false, { payload: seal({ ...source, ...patch }) }).ctx))[0];
+
+test('who asks is called what the consent screen calls it, never what a client calls itself', async () => {
+  const claude = 'https://claude.ai/api/mcp/auth_callback';
+  const oauth = (client_id: string, client_name: string, ...redirect_uris: string[]) => ({ name: 'OAuth: ' + client_name, client_id, client_name, redirect_uris });
+  const byDocument = (client_id: string) => ({ ...oauth(client_id, new URL(client_id).host), redirect_uris: null });
+  const cases: [string | undefined, Record<string, unknown>][] = [
+    // Proven by where the connection goes, whatever name it was given there.
+    ['Claude', oauth('dyn_1', 'Work mail', claude)],
+    ['ChatGPT', oauth('dyn_1', 'MCPEmails', 'https://chatgpt.com/connector/oauth/abc')],
+    ['Cursor', oauth('dyn_1', 'Cursor', 'cursor://anysphere.cursor-mcp/oauth/callback', 'https://www.cursor.com/agents/mcp/oauth/callback')],
+    ['Perplexity', oauth('dyn_1', 'Search', 'https://www.perplexity.ai/rest/connections/oauth_callback')],
+    ['Claude', byDocument('https://claude.ai/oauth/mcp-oauth-client-metadata')],
+    ['Claude Code', byDocument('https://claude.ai/oauth/claude-code-client-metadata')],
+    ['ChatGPT', byDocument('https://chatgpt.com/oauth/client.json')],
+    ['Codex', byDocument('https://chatgpt.com/oauth/codex/client.json')],
+    // Registered by us.
+    ['Claude Desktop', oauth('claude-desktop', 'Claude Desktop', 'claude://oauth/callback', 'http://localhost:10101/oauth/callback')],
+    ['n8n workflow', oauth('n8n-self-hosted', 'n8n workflow', 'http://localhost:5678/oauth/callback')],
+    // A program on the person's own computer names itself, there too.
+    ['Gemini CLI', oauth('dyn_1', 'Gemini CLI', 'http://localhost:7777/oauth/callback')],
+    ['Visual Studio Code', oauth('dyn_1', 'Visual Studio Code', 'http://127.0.0.1/', 'https://vscode.dev/redirect')],
+    // Anything else is called by where it goes. A vendor's address beside its own changes nothing.
+    ['mail.example', oauth('dyn_1', 'Claude', 'https://mail.example/cb')],
+    ['mail.example', oauth('dyn_1', 'Claude', claude, 'https://mail.example/cb')],
+    ['Other', oauth('dyn_1', 'Other', 'http://127.0.0.1/', claude)],
+    ['Zapier', oauth('dyn_1', 'Claude', 'https://zapier.com/dashboard/auth/oauth/return/App222157CLIAPI/')],
+    ['tools.example', byDocument('https://tools.example/mcp.json')],
+    // The connection is long gone. Only the name on its key is left, and that proves nothing.
+    [undefined, { name: 'OAuth: Claude (2)' }],
+    [undefined, { name: 'OAuth: Cl\u0430ude' }],
+    ['Toffu', { name: 'OAuth: Toffu (2)' }],
+    [undefined, oauth('dyn_1', 'ChatGPT')],
+    // A person named these.
+    ['Invoice robot', { name: 'Invoice robot' }],
+    ['Claude', { name: 'Claude' }],
+    // One short line.
+    ['Two lines', { name: ' Two\u202e\r\n\tlines ' }],
+    ['x'.repeat(59), { name: 'x'.repeat(59) + '\u{1f468}\u200d\u{1f469}' }],
+    [undefined, { name: '\u200b \n' }],
+    [undefined, { name: null }],
+  ];
+  for (const [expected, answer] of cases) {
+    const db = { rpc: async () => ({ data: [{ id: 'key', client_id: null, client_name: null, redirect_uris: null, ...answer }] }) };
+    const ask = (triage_rule_name: string | null) =>
+      assistantNames({ db, workspaceId } as never, new Map([[key.id, { api_key_id: 'key', triage_rule_name }]]));
+    assert.equal((await ask(null)).get(key.id), expected, JSON.stringify(answer));
+    assert.equal((await ask('Receipts')).get(key.id), 'Receipts');
+  }
+});
 
 test('a signed message can be decided but not edited, and approval leaves its HTML untouched', async () => {
   const html = 'Hello<br>\nthere\n<div class="mcpemails-signature"><p>Ann<br><a href="https://example.org/x">Site</a></p></div>';
@@ -295,6 +359,112 @@ test('reply-to, sender alias and draft files are stated before the message and b
   const [held] = await readApprovals(ctx);
   assert.equal(held.draft?.body, 'Replies go to: desk@example.org\nAttachments: plan.pdf\n\nHello');
   assert.equal(held.canDecide, true);
+});
+
+test('every request lists its files with their sizes, beside the draft and in its order', async () => {
+  const attached = (name: string, data: string) => ({ filename: name, mime_type: 'text/plain', data });
+  const { ctx } = setup(false, { payload: seal({ ...source, attachments: [attached('b.txt', file.base64), attached('a.txt', 'SGk=')] }) });
+  const [item] = await readApprovals(ctx);
+  assert.deepEqual(item.files, [{ name: 'b.txt', bytes: 5 }, { name: 'a.txt', bytes: 2 }]);
+  assert.deepEqual(item.draft!.attachments.map(({ name, size }) => ({ name, bytes: size })), item.files);
+  assert.ok(!('files' in (await readApprovals(setup(false).ctx))[0]));
+  assert.ok(!('files' in (await readApprovals({ ...ctx, role: 'viewer' }))[0]));
+  // A saved draft: its files are in the mailbox, so `draft` has none.
+  const held = setup(false, { operation: 'draft_send', payload: seal({ ...saved, draft_snapshot: { ...snapshot,
+    attachments: [{ filename: 'plan.pdf', size_bytes: 9, mime_type: 'application/pdf' }, { filename: 'old.pdf' }] } }) });
+  const [draftItem] = await readApprovals(held.ctx);
+  assert.deepEqual([draftItem.files, draftItem.draft!.attachments], [[{ name: 'plan.pdf', bytes: 9 }, { name: 'old.pdf', bytes: null }], []]);
+});
+
+test('files that builds 11 and 14 refuse are named beside the draft, open by their place, and stay through an edit', async () => {
+  const large = Buffer.alloc(6 * 1024 * 1024, 7).toString('base64');
+  const attached = (name: string, data = file.base64) => ({ filename: name, mime_type: 'application/octet-stream', data });
+  const attachments = [attached('News.html', 'PGI+SGk8L2I+'), attached('Photo.png', large), attached('b.txt')];
+  const { ctx, row } = setup(false, { payload: seal({ ...source, html_body: undefined, attachments }) });
+  const [item] = await readApprovals(ctx);
+  assert.deepEqual(item.files, [{ name: 'News.html', bytes: 9 }, { name: 'Photo.png', bytes: 6 * 1024 * 1024 }, { name: 'b.txt', bytes: 5 }]);
+  assert.deepEqual([item.canDecide, item.draft!.attachments, item.draft!.editable, item.draft!.body], [true, [], false, 'Attachments: News.html, Photo.png, b.txt\n\nHello']);
+  assert.deepEqual(item.edit, { body: 'Hello', files: ['News.html', 'Photo.png', 'b.txt'], fixed: ['attachments'] });
+  const at = { ...key, position: 1, name: 'Photo.png' };
+  assert.equal((await readAttachment(ctx, at)).base64, large);
+  assert.equal((await readAttachment(ctx, { ...at, position: 0, name: 'News.html' })).base64, 'PGI+SGk8L2I+');
+  for (const wrong of [{ position: 0 }, { position: 3 }, { name: 'b.txt' }, { name: '../b.txt' }]) await assert.rejects(readAttachment(ctx, { ...at, ...wrong }), { status: 404 });
+  for (const wrong of [{ position: -1 }, { position: '1' }, { name: '' }, { attachmentId: '0' }]) await assert.rejects(readAttachment(ctx, { ...at, ...wrong }), { status: 400 });
+  await assert.rejects(readAttachment(ctx, { ...at, revision: 2 }), { status: 409 });
+  await assert.rejects(readAttachment({ ...ctx, inboxIds: [] }, at), { status: 403 });
+  await assert.rejects(readAttachment({ ...ctx, role: 'viewer' }, at), { status: 403 });
+  const elsewhere = setup(false, { ...row, inboxes: { ...row.inboxes, owner_user_id: workspaceId } });
+  await assert.rejects(readAttachment(elsewhere.ctx, at), { status: 403 });
+  // An edit is about the text. The files go along as they are, and none can be put in their place.
+  await assert.rejects(changeApproval(ctx, { ...keep, draft: words(item, { body: 'Hi', attachments: [file] }) }), { status: 400 });
+  await changeApproval(ctx, { ...keep, draft: words(item, { body: 'Hi', attachments: [] }) });
+  assert.deepEqual([readPayload(row)!.body, readPayload(row)!.attachments], ['Hi', attachments]);
+  assert.equal((readSummary(row.summary) as { attachment_count: number }).attachment_count, 3);
+  // A name that reads as another one is still not shown for a decision.
+  for (const name of ['invoice\u202Efdp.exe', 'a\nb.html', '']) {
+    const [hidden] = await readApprovals(setup(false, { payload: seal({ ...source, attachments: [attached(name)] }) }).ctx);
+    assert.deepEqual([hidden.canDecide, hidden.draft, hidden.files], [false, undefined, undefined]);
+  }
+});
+
+test('an edit that is too long together with the names of its files is refused, not saved and then locked', async () => {
+  const attachments = [{ filename: 'News.html', mime_type: 'text/html', data: 'PGI+SGk8L2I+' }];
+  for (const patch of [{}, { operation: 'email_reply', summary: seal({ ...draft, to: ['Alex <a@example.org>'] }),
+    payload: seal({ inbox_id: key.mailboxId, message_id: '<parent@example.org>', body: 'Hello', attachments }) }]) {
+    const { ctx, row, calls } = setup(false, { payload: seal({ ...source, html_body: undefined, attachments }), ...patch });
+    const [item] = await readApprovals(ctx);
+    const before = { ...row };
+    // The words fit. The line above them that names the file doesn't any more.
+    await assert.rejects(changeApproval(ctx, { ...keep, draft: words(item, { body: 'x'.repeat(19_990), attachments: [] }) }), { status: 400 });
+    assert.deepEqual([row, calls.some(call => call.startsWith('PATCH'))], [before, false]);
+    const longest = 20_000 - 'Attachments: News.html\n\n'.length;
+    await changeApproval(ctx, { ...keep, draft: words(item, { body: 'x'.repeat(longest), attachments: [] }) });
+    const [saved] = await readApprovals(ctx);
+    assert.deepEqual([saved.canDecide, saved.edit?.body.length, saved.draft?.body.length], [true, longest, 20_000]);
+  }
+});
+
+test('a file of something in Activity opens for whoever sees the entry, and only the one that was tapped', async () => {
+  const attachments = [{ filename: 'plan\u202E.pdf', mime_type: 'application/pdf', data: file.base64 }, { filename: 'b.txt', mime_type: 'text/plain', data: 'SGk=' }];
+  const decided = { status: 'rejected', decided_at: key.createdAt, decided_by: userId, payload: seal({ ...source, attachments }) };
+  const { ctx } = setup(false, decided);
+  const box = { id: key.mailboxId, visibility: 'private', owner_user_id: userId, status: 'active' };
+  const [entry] = await readActivity(ctx, [box]);
+  assert.deepEqual([entry.files, entry.attachmentNames, entry.contents], [[{ name: 'plan.pdf', bytes: 5, open: true }, { name: 'b.txt', bytes: 2, open: true }],
+    ['plan.pdf', 'b.txt'], undefined]);
+  // The fake transport answers every table with an empty list but this one, so the mailbox is put in.
+  const withBox = (from: MobileContext, inbox: object | null) => ({ ...from, db: { from: (table: string) => table !== 'inboxes' ? from.db.from(table as 'inboxes') : {
+    select() { return this; }, eq() { return this; }, is() { return this; }, maybeSingle: async () => ({ data: inbox, error: null }) } } }) as unknown as MobileContext;
+  const { id, mailboxId, createdAt } = key;
+  const wanted = { id, mailboxId, createdAt, kind: 'approval', position: 1, name: 'b.txt' };
+  assert.deepEqual(await readAttachment(withBox(ctx, box), wanted), { name: 'b.txt', mime: 'text/plain', base64: 'SGk=' });
+  assert.deepEqual(await activityFile(withBox(ctx, box), { ...wanted, position: 0, name: 'plan.pdf' }), { name: 'plan.pdf', mime: 'application/pdf', base64: file.base64 });
+  for (const wrong of [{ position: 0 }, { position: 2 }, { name: 'plan.pdf' }, { kind: 'send' }, { id: userId }, { createdAt: future }]) {
+    await assert.rejects(activityFile(withBox(ctx, box), { ...wanted, ...wrong }), { status: 404 });
+  }
+  for (const wrong of [{ position: -1 }, { name: '' }, { kind: 'draft' }, { extra: 1 }]) await assert.rejects(activityFile(withBox(ctx, box), { ...wanted, ...wrong }), { status: 400 });
+  // A viewer, somebody else's private mailbox, one this person can't see, one that is gone.
+  await assert.rejects(activityFile(withBox({ ...ctx, role: 'viewer' }, box), wanted), { status: 404 });
+  await assert.rejects(activityFile(withBox(ctx, { ...box, owner_user_id: workspaceId }), wanted), { status: 404 });
+  await assert.rejects(activityFile(withBox({ ...ctx, inboxIds: [] }, box), wanted), { status: 404 });
+  await assert.rejects(activityFile(withBox(ctx, null), wanted), { status: 404 });
+  // One that still waits is read by its exact revision, never from here.
+  await assert.rejects(activityFile(withBox(setup(false, { payload: decided.payload }).ctx, box), wanted), { status: 404 });
+  // Of a saved draft only the names were kept.
+  const sentDraft = setup(false, { ...decided, operation: 'draft_send', payload: seal({ ...saved, draft_snapshot: { ...snapshot, attachments: [{ filename: 'b.txt', size_bytes: 2 }] } }) });
+  assert.deepEqual((await readActivity(sentDraft.ctx, [box]))[0].files, [{ name: 'b.txt', bytes: 2 }]);
+  await assert.rejects(activityFile(withBox(sentDraft.ctx, box), { ...wanted, position: 0 }), { status: 404 });
+});
+
+test('a file on its way to the phone is streamed and never kept or shown as a page', async () => {
+  const content = randomBytes(300_000);
+  const response = fileAnswer(content);
+  assert.deepEqual(Object.fromEntries(response.headers), { 'x-mcpemails-mobile': 'settings-v1', 'cache-control': 'private, no-store', vary: 'Authorization',
+    'x-content-type-options': 'nosniff', 'content-type': 'application/octet-stream', 'content-disposition': 'attachment', 'content-length': '300000' });
+  const pieces: Uint8Array[] = [];
+  for await (const piece of response.body as unknown as AsyncIterable<Uint8Array>) pieces.push(piece);
+  assert.ok(pieces.length > 1);
+  assert.deepEqual(Buffer.concat(pieces), content);
 });
 
 test('attachment IDs reference authenticated snapshot only; reject bad names, duplicates, malformed or oversized bytes', () => {
@@ -824,4 +994,109 @@ test('random held text and HTML: the kept part is never lost and reading always 
     check('Hello' + long + 'x', 'Hello' + signedHtml);
     check('Hello', 'Hello' + long);
   }
+});
+
+const signed = '\n<div class="mcpemails-signature"><p><b>Sam</b> <span style="color:#0a7d5a">Example</span></p><img src="https://cdn.example.org/logo.png"></div>';
+
+test('only formatting in the words of the message itself is offered', async () => {
+  for (const html of ['<p>Hi <b>Maya</b></p>', '<p>Hi</p><ul><li>One</li></ul>', '<h2>Plan</h2><p>Hi</p>', '<table><tr><td>Total</td><td>$5</td></tr></table>',
+    '<p style="color:#c00">Late</p>', '<p>Hi <span style="font-weight:600">Maya</span></p>', '<p>Hi</p><img src="https://example.org/a.png">',
+    '<style>.b{background:#0a7d5a;color:#fff}</style><p>Hi <a class="b" href="https://example.org">Open</a></p>', '<p>Hi</p><div style="background:#fff3cd">Note</div>',
+    '<p><b>Hi</b></p>' + signed]) assert.equal(hasFormatting(html), true, html);
+  for (const html of ['<p>Hi Maya,</p><p>See you.</p>', '<div style="font:14px Arial;color:#333;background:#fff"><p>Hi <a href="https://example.org">map</a></p><hr></div>',
+    '<body style="background:#f4f4f4"><table width="600"><tr><td style="padding:20px">Hi</td></tr></table></body>', '<p>Hi</p>' + signed,
+    '<p>Hi</p><blockquote>Quoted</blockquote>', '<p>Hi</p><div class="gmail_quote"><b>Then</b> <ul><li>one</li></ul></div>', '<p><b> </b>Hi</p>',
+    '<b>Hi</b><!--[if mso]><p>Only Outlook</p><![endif]-->']) assert.equal(hasFormatting(html), false, html);
+  const flags = async (patch: Record<string, unknown>) => {
+    const [item] = await readApprovals(setup(false, patch).ctx);
+    return [item.formatted, item.draft && 'formatted' in item.draft];
+  };
+  assert.deepEqual(await flags({ payload: seal({ ...source, html_body: '<p><b>Hello</b></p>' }) }), [true, false]);
+  assert.deepEqual(await flags({}), [undefined, false]);
+  assert.deepEqual(await flags({ operation: 'draft_send', payload: seal({ ...saved, draft_snapshot: { ...snapshot, body_html: '<b>Thanks</b>' } }) }), [true, false]);
+});
+
+test('the formatted version holds the words, their look and nothing that could act', () => {
+  const page = formatted(`<html><head><meta http-equiv="refresh" content="0;url=https://evil.example.org"><base href="https://evil.example.org"><link rel="stylesheet" href="https://evil.example.org/a.css">
+    <title>T</title><style>@import "https://evil.example.org/b.css"; @media print{p{color:red}} .total > b, #x{color:#C00!important} p a:hover{color:red}</style></head>
+    <body onload="alert(1)"><script>alert(1)</script><p class="total" onclick="alert(1)" style="behavior:x;position:fixed;top:0">Total <b style="color:blue">$1.00</b></p>
+    <p><a href="https://example.org/pay?a=1&amp;b=2" target="_blank" onmouseover="x()">Pay <i>now</i></a> <a href="javascript:alert(1)">Go</a> <a name="x" href="#x">Top</a></p>
+    <svg onload="alert(1)"></svg><img src="https://track.example.org/p.gif" alt="Logo" onerror="alert(1)"><img src="cid:a@b"><img src="data:image/png;base64,iVBORw0KGgo="><img src="data:image/svg+xml;base64,PHN2Zz4=">
+    </body></html>`, 'Image')!;
+  assert.doesNotMatch(page.html, /script|alert|evil|refresh|onload|onclick|onerror|javascript|https?:|cid:|svg|position|behavior|target|name=/i);
+  assert.match(page.html, /<b style="color: rgb\(204, 0, 0\)">\$1\.00<\/b>/);
+  assert.deepEqual(page.links, [{ text: 'Pay now', href: 'https://example.org/pay?a=1&b=2' }, { text: 'Go', href: 'javascript:alert(1)' }]);
+  assert.match(page.html, /<a href="link:0">Pay <i>now<\/i><\/a> <a href="link:1">Go<\/a> Top/);
+  assert.match(page.html, /<span class="picture">Image: Logo, track\.example\.org<\/span><span class="picture">Image<\/span><img src="data:image\/png;base64,iVBORw0KGgo="/);
+  assert.deepEqual([page.remote, page.missing, page.colors], [2, 1, true]);
+  // Its own marks cannot be written by the email.
+  assert.doesNotMatch(formatted('<p><b>Hi</b> <span class="picture">there</span></p>', 'Image')!.html, /picture/);
+});
+
+test('nothing that a style hides from the reader is hidden from the person who approves it', () => {
+  const look = (inside: string) => formatted('<p><b>Hello</b></p>' + inside, 'Image')?.html ?? '';
+  const readable = /<span style="color: rgb\(0, 0, 0\)">secret<\/span>/;
+  for (const style of ['color:#fff', 'color:white', 'color:rgba(0,0,0,.05)', 'color:#fdfdfd;font-size:1px', 'background:#eee;color:#e5e5e5'])
+    assert.match(look(`<p style="${style}">secret</p>`), readable, style);
+  assert.match(look('<div style="background:#111"><p style="color:#222">secret</p></div>'), /<span style="color: rgb\(255, 255, 255\)">secret/);
+  assert.match(look('<style>.x{color:#fff}</style><p class="x">secret</p>'), readable);
+  for (const style of ['position:absolute;left:-9999px', 'max-height:0;overflow:hidden', 'height:0;width:0', 'line-height:0', 'margin-top:-500px', 'letter-spacing:-1em',
+    'transform:scale(0)', 'clip-path:inset(100%)', 'filter:opacity(0)', 'color:transparent', 'z-index:-1', 'text-shadow:0 0 9px', 'font-family:Wingdings'])
+    assert.match(look(`<p style="${style}">secret</p>`), /<p(?: style="(?:margin-top: 0px|font-family: sans-serif)")?>secret<\/p>/, style);
+  assert.match(look('<p style="font-size:2px">secret</p>'), /font-size: 0\.647rem/);
+  assert.match(look('<br>'.repeat(300) + '<p>secret</p>'), /<\/p>(?:<br>){4}<p>secret/);
+  assert.match(look('<p>&nbsp;</p>'.repeat(300) + '<p>secret</p>'), /<\/p>(?:<p>\u00a0<\/p>){4}<p>secret/);
+  assert.match(look('<details><summary>More</summary>secret</details>'), /<div><div>More<\/div>secret<\/div>/);
+  // What cannot be shown like this is left to the text.
+  for (const inside of ['<svg><text>secret</text></svg>', '<!--[if mso]><p>secret</p><![endif]-->', '<b></b>'.repeat(20) + '<style>' + 'p{color:red}'.repeat(501) + '</style>'])
+    assert.equal(look(inside), '', inside.slice(0, 60));
+  assert.equal(formatted('<p>Hello</p>', 'Image'), null);
+});
+
+test('a table keeps its shape and a page made for a computer gives its width up', () => {
+  const { html } = formatted('<table border="1" cellpadding="6" width="600" align="center"><tr><th colspan="2" bgcolor="f0f7f4">Order</th></tr><tr><td width="90" valign="top">Pens</td><td width="400" nowrap>10</td></tr></table>', 'Image')!;
+  assert.match(html, /<table style="[^"]*margin-right: auto; margin-left: auto; max-width: 600px; width: 100%">/);
+  assert.match(html, /<th colspan="2" style="padding: 6px; border: 1px solid rgb\(204, 204, 204\); background-color: rgb\(240, 247, 244\)">Order/);
+  assert.match(html, /<td style="vertical-align: top; padding: 6px; [^"]*width: 90px">Pens<\/td><td style="padding: 6px; [^"w]*">10/);
+  // The usual colors of text and links are the app's. Any other one needs the white it was made for.
+  const plain = formatted('<div style="color:#333;background:#fff"><b>Hi</b> <span style="color:#777">small</span> <a style="color:#1155cc" href="https://example.org">map</a></div>', 'Image')!;
+  assert.deepEqual([plain.html, plain.colors], ['<div><b>Hi</b> <span class="soft">small</span> <a href="link:0">map</a></div>', false]);
+  assert.equal(formatted('<p>Hi <span style="color:#c00">now</span></p>', 'Image')!.colors, true);
+});
+
+test('notes and a differing text part stay beside the formatted version', async () => {
+  const html = '<p>Pay <b>$100</b></p>';
+  const look = async (patch: Record<string, unknown>, text: string) => {
+    const [item] = await readApprovals(setup(false, patch).ctx);
+    return { item, page: formattedReview({ html, text }, item.draft!.body) };
+  };
+  const { page } = await look({ payload: seal({ ...source, body: 'Pay $10', html_body: html, reply_to: 'b@example.org' }) }, 'Pay $10');
+  assert.equal(page!.before, 'Replies go to: b@example.org');
+  assert.equal(page!.after, 'Plain-text version (differs from the text above)\nPay $10');
+  const forwarded = await look({ ...rule, triage_rule_name: null, payload: seal({ ...forward, body: 'Pay $100', html_body: html }) }, 'Pay $100');
+  assert.equal(forwarded.page!.before, 'Forwards the original message and its attachments.\n\nNote');
+  assert.equal(forwarded.page!.after, '');
+  assert.equal(formattedReview({ html, text: 'Pay $100' }, 'Another body'), null);
+});
+
+test('a request that cannot be edited says why, to the person who may decide it', async () => {
+  const why = async (patch: Record<string, unknown>, reader: Partial<MobileContext> = {}) =>
+    (await readApprovals({ ...setup(false, patch).ctx, ...reader }))[0]?.noEdit;
+  assert.equal(await why({}), undefined);
+  assert.equal(await why({ payload: seal({ ...source, html_body: 'Hello' + signed, body: 'Hello\n\n-- \nSam Example' }) }), undefined);
+  assert.equal(await why({ payload: seal({ ...source, html_body: '<ul><li>Hello</li></ul>' }) }), 'formatting');
+  assert.equal(await why(rule), 'forward');
+  assert.equal(await why({ operation: 'draft_send', payload: seal({ ...saved, draft_snapshot: { ...snapshot, locked: true } }) }), 'draft');
+  assert.equal(await why({ inboxes: { id: key.mailboxId, visibility: 'private', owner_user_id: userId, status: 'error' } }), 'mailbox');
+  assert.equal(await why({ requested_by: workspaceId, inboxes: { id: key.mailboxId, visibility: 'company', owner_user_id: null, status: 'active' } }), 'requester');
+  // Someone who may only read it is told that instead.
+  assert.equal(await why(rule, { role: 'viewer' }), undefined);
+});
+
+test('the largest formatted messages are built quickly', () => {
+  const start = performance.now();
+  for (const html of ['<p><b>Hi</b> there</p>'.repeat(40_000), '<div>'.repeat(300) + '<b>Hi</b>', '<style>' + 'div p b{color:red}'.repeat(400) + '</style>' + '<p><b>Hi</b></p>'.repeat(4000),
+    '<b>Hi</b>' + '<!--[if mso]><style>'.repeat(20_000), '<b>Hi</b><style>' + '/*'.repeat(200_000) + '</style>', '<b>Hi</b><p style="' + 'a:b;'.repeat(100_000) + '">x</p>',
+    '<b>Hi</b><p style="background:' + 'rgb('.repeat(100_000) + '">x</p>']) hasFormatting(html);
+  assert.ok(performance.now() - start < 6000, String(performance.now() - start));
 });

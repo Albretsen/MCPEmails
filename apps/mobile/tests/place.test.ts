@@ -2,9 +2,10 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { createSession, type Saved } from '../src/auth/session.ts';
-import { glance, pagesOf, places } from '../src/navigation/place.ts';
+import { glance, includes, pagesOf, placeIn, without } from '../src/navigation/place.ts';
 import { blankProgress } from '../src/onboarding/progress.ts';
 import type { AppData } from '../src/settings/contract.ts';
+import { createStore } from '../src/storage/store.ts';
 
 const start = 1_800_000_000_000;
 const minute = 60_000;
@@ -67,7 +68,7 @@ test('the pages come back without anything that was asked on them', () => {
     { key: '1', name: 'Tabs', params: { screen: 'Attention', params: { screen: 'Feed' } }, state: { index: 1, routes: [
       { key: 'a', name: 'Attention' }, { key: 'b', name: 'Automations', state: { index: 1, routes: [
         { key: 'c', name: 'AutomationList' }, { key: 'd', name: 'Automation', params: { id: 'x' } }] } }] } },
-    { key: '2', name: 'Request', params: { id: 'r', revision: 3, fromNotification: true, choice: 'APPROVE', sheet: true, notificationTicket: 9 } },
+    { key: '2', name: 'Request', params: { id: 'r', revision: 3, fromNotification: true, choice: 'APPROVE', sheet: true, notificationTicket: 9, edit: true } },
     { key: '3', name: 'Ask' }] };
   assert.deepEqual(pagesOf(state), { index: 1, routes: [
     { name: 'Tabs', state: { index: 1, routes: [{ name: 'Attention' }, { name: 'Automations', state: { index: 1, routes: [
@@ -115,23 +116,49 @@ test('what was on screen is for the same person, and only without an unlock', ()
   assert.equal(glance.again('draft/a'), undefined);
 });
 
-test('the place is in memory only, and gone on sign-out and in another workspace', () => {
-  assert.doesNotMatch(readFileSync('src/navigation/place.ts', 'utf8'), /SecureStore|AsyncStorage|file-system|import .*expo/);
-  const app = readFileSync('App.tsx', 'utf8');
-  assert.match(app, /auth\.status === 'signedOut'\) \{[^}]*places\.clear\(\)/);
-  assert.match(app, /const go = useCallback\(\(id\?: string\) => \{[^}]*places\.clear\(\);\s+glance\.drop\(\);/);
-  assert.match(app, /if \(!home && !auth\.away\) glance\.drop\(\)/);
-  const mine = places.for('production:casey');
-  mine.set('w/pages', {});
-  places.clear();
-  // A screen on its way out can't bring it back.
-  mine.set('w/pages', {});
-  assert.equal(places.for('production:casey').get('w/pages'), undefined);
+test('pages about something that is gone close, and what is below the open one opens', () => {
+  const state = { index: 2, stale: false, routes: [
+    { key: '1', name: 'Tabs', state: { index: 1, routes: [{ key: 'a', name: 'Feed' }, { key: 'b', name: 'History', params: { id: 'old' } }] } },
+    { key: '2', name: 'Settings' }, { key: '3', name: 'Request', params: { id: 'r' } }] };
+  const gone = (name: string) => (page: { name: string }) => page.name === name;
+  // The ones that stay keep their key, so nothing on them starts again.
+  assert.deepEqual(without(state, gone('Request')), { ...state, index: 1, routes: state.routes.slice(0, 2) });
+  assert.deepEqual(without(state, gone('Settings')), { ...state, index: 1, routes: [state.routes[0], state.routes[2]] });
+  assert.deepEqual(without(state, gone('History'))?.routes[0], { key: '1', name: 'Tabs', state: { index: 0, routes: [{ key: 'a', name: 'Feed' }] } });
+  assert.equal(without(state, gone('Draft')), state);
+  assert.equal(without(state, () => true), undefined);
+  assert.equal(includes(state, { name: 'History', params: { id: 'old' } }), true);
+  assert.equal(includes(state, { name: 'History', params: { id: 'new' } }), false);
+  assert.equal(includes(undefined, { name: 'Settings' }), false);
 });
 
-test('a draft shown again after a short trip can only be read until it has been read again', () => {
+test('the place is of one workspace, and gone on sign-out and when another one is chosen', () => {
+  const app = readFileSync('App.tsx', 'utf8');
+  assert.match(app, /auth\.status === 'signedOut'\) \{[^}]*auth\.kept\.wipe\(\)/);
+  assert.match(app, /const go = useCallback\(\(id\?: string\) => \{[^}]*\.set\(placeKey, undefined\);\s+glance\.drop\(\);/);
+  assert.match(app, /if \(!home && !auth\.away\) glance\.drop\(\)/);
+  const store = createStore();
+  const mine = store.shelf('production:casey', '');
+  const here = placeIn(mine, 'w');
+  here.set('pages', { routes: [] });
+  here.set('draft/a', 'b');
+  assert.deepEqual([placeIn(mine, 'w').get('pages'), here.all('draft/')], [{ routes: [] }, ['b']]);
+  assert.equal(placeIn(mine, 'other').get('pages'), undefined);
+  here.set('draft/a', undefined);
+  assert.deepEqual(here.all('draft/'), []);
+  placeIn(mine, 'other').set('search', 'invoice');
+  assert.equal(here.get('pages'), undefined);
+  void store.wipe();
+  // A screen on its way out can't bring it back.
+  here.set('pages', {});
+  assert.equal(placeIn(store.shelf('production:casey', ''), 'w').get('pages'), undefined);
+});
+
+test('a draft shown again after a short trip is read again behind the page, and forgotten when the page closes', () => {
   const source = readFileSync('src/drafts/DraftReview.tsx', 'utf8');
-  assert.match(source, /const busy = [^;]*\|\| unread;/);
-  assert.match(source, /<DraftFields [^>]*locked=\{busy\}/);
+  assert.match(source, /glance\.again<Opened>\(newest\)/);
+  assert.match(source, /void load\(\);/);
+  // Nothing waits for that: the server refuses a version that is no longer the one in the mailbox.
+  assert.match(source, /const busy = verifying \|\| checking \|\| lost;/);
   assert.match(source, /AppState\.currentState === 'active'\) glance\.page\(newest\)/);
 });

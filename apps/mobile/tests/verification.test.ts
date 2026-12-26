@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { checkForeground, createVerification, waitForForeground } from '../src/approval/verification.ts';
-import { decisionProtection } from '../src/approval/decisionProtection.ts';
+import { mustVerify } from '../src/approval/decisionProtection.ts';
 
 function scenario() {
   const results: string[] = [];
@@ -84,8 +84,7 @@ test('background during submission stays busy until the answer, and never submit
 test('only ordinary in-app decisions with verification off can proceed without a prompt', async () => {
   for (const fromNotification of [false, true]) for (const verifyDecisions of [false, true]) {
     const { gate, device, write } = scenario();
-    const protection = decisionProtection({ fromNotification, verifyDecisions, edited: false, noDelivery: false }, false);
-    await gate.verify(protection.verify ? async () => false : undefined, write);
+    await gate.verify(mustVerify({ fromNotification, verifyDecisions }) ? async () => false : undefined, write);
     assert.equal(device.writes, verifyDecisions || fromNotification ? 0 : 1);
   }
 });

@@ -2,14 +2,15 @@ import { t } from '../i18n/index.ts';
 import { SheetBanner } from '../notifications/BannerLayer';
 import * as Local from 'expo-local-authentication';
 import * as Browser from 'expo-web-browser';
-import { useLayoutEffect, useRef, useState } from 'react';
-import { AppState, Linking, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { AccessibilityInfo, AppState, Linking, StyleSheet, Text, View } from 'react-native';
+import { initialWindowMetrics, SafeAreaProvider } from 'react-native-safe-area-context';
 import { Modal } from '../ui/Modal';
+import { Question } from '../ui/Question';
+import { breakable } from '../ui/scale.ts';
 import type { Access } from '../auth/Account';
 import { decisionForeground } from '../approval/foreground';
-import { panel, useAttention } from '../attention/theme';
-import { Action } from '../ui/Air';
-import { TextButton } from '../ui/TextButton';
+import { useAttention } from '../attention/theme';
 import { nonce } from './browser';
 import { prepareConsent, consentCallback, type Vendor } from './consentFlow';
 import { SetupMark } from './SetupMark';
@@ -105,47 +106,50 @@ export function ConsentSheet({ state, vendor, email, workspace, close, confirm, 
   Scope & { state: State; vendor?: Vendor; close: () => void; confirm: () => void; open?: () => void }) {
   const air = useAttention();
   const name = vendor && names[vendor];
-  const confirming = state === 'confirm' || state === 'verifying';
-  const heading = state === 'checking' ? t('Checking request…') : state === 'failed' ? t('Couldn’t verify this request') :
+  const confirming = (state === 'confirm' || state === 'verifying') && name;
+  const heading = state === 'checking' ? t('Checking connection…') : state === 'failed' ? t('Couldn’t check this connection') :
     state === 'done' ? t('Review permissions') : t('Connect {name}?', { name });
+  // The sheet reads its title once, when it opens. After that a new title has to be said.
+  const said = useRef(heading);
+  useEffect(() => {
+    if (said.current === heading) return;
+    said.current = heading;
+    AccessibilityInfo.announceForAccessibility(heading);
+  }, [heading]);
   return <Modal visible transparent animationType="none" onRequestClose={close}>
-    <ScrollView style={s.backdrop} contentContainerStyle={s.container} contentInsetAdjustmentBehavior="automatic">
-      <View accessibilityViewIsModal style={[panel, s.card, { backgroundColor: air.paper }]}>
-        {name && <SetupMark name={name} large />}
-        <Text accessibilityRole="header" accessibilityLiveRegion="polite" style={[s.heading, { color: air.ink }]}>{heading}</Text>
-        {confirming && name && <>
-          <Text style={[s.copy, { color: air.body }]}>{t('Only continue if you started this in your own {name} account.', { name })}</Text>
-          <View style={[panel, s.identity, { backgroundColor: air.page }]}>
-            <Text style={[s.caption, { color: air.muted }]}>{t('MCPEmails account')}</Text>
-            <Text style={[s.value, { color: air.ink }]}>{email}</Text>
-            <Text style={[s.caption, { color: air.muted, marginTop: 9 }]}>{t('Workspace')}</Text>
-            <Text style={[s.value, { color: air.ink }]}>{workspace}</Text>
+    <SafeAreaProvider initialMetrics={initialWindowMetrics}>
+      <Question title={heading} cancel={close}
+        text={confirming ? t('Only continue if you started this in your own {name} account.', { name })
+          : state === 'done' ? t('Switch back to {name} or the tab where you started. Permissions will open automatically.', { name })
+          : state === 'failed' ? t('Start again in the browser where you opened this connection. Use a regular tab on this iPhone.') : undefined}
+        choices={[
+          ...(confirming ? [{ label: t('Confirm account'), id: 'consent-verify', kind: 'main' as const, busy: state === 'verifying', press: confirm }] : []),
+          ...(state === 'done' && open ? [{ label: t('Open permissions'), id: 'consent-resume', kind: 'main' as const, press: open }] : []),
+          { label: confirming || state === 'checking' ? t('Cancel') : t('Close'), id: 'consent-close', kind: 'quiet', press: close },
+        ]}>
+        {confirming && <>
+          <View style={[s.identity, { backgroundColor: air.page }]}>
+            <SetupMark name={confirming} />
+            <View style={s.account}>
+              <Text style={[s.caption, { color: air.muted }]}>{t('MCPEmails account')}</Text>
+              <Text style={[s.value, { color: air.ink }]}>{breakable(email)}</Text>
+              <Text style={[s.caption, { color: air.muted, marginTop: 8 }]}>{t('Workspace')}</Text>
+              <Text style={[s.value, { color: air.ink }]}>{workspace}</Text>
+            </View>
           </View>
           <Text style={[s.copy, { color: air.body }]}>{t('You’ll choose what {name} can access after you verify.', { name })}</Text>
-          <Action label={t('Confirm account')} testID="consent-verify" busy={state === 'verifying'} onPress={confirm} />
         </>}
-        {state === 'done' && <>
-          <Text style={[s.copy, { color: air.body }]}>{t('Switch back to {name} or the tab where you started. Permissions will open automatically.', { name })}</Text>
-          {open && <>
-            <Text style={[s.copy, { color: air.body }]}>{t('Can’t find the tab? Open permissions in your browser.')}</Text>
-            <Action label={t('Open permissions')} testID="consent-resume" onPress={open} />
-          </>}
-        </>}
-        {state === 'failed' && <Text style={[s.copy, { color: air.body }]}>{t('Start again in the browser where you opened this connection. Use a regular tab on this iPhone.')}</Text>}
-        <TextButton testID="consent-close" label={confirming || state === 'checking' ? t('Cancel') : t('Close')} onPress={close} />
-      </View>
-    </ScrollView>
-    <SheetBanner />
+        {state === 'done' && open && <Text style={[s.copy, { color: air.body }]}>{t('Can’t find the tab? Open permissions in your browser.')}</Text>}
+      </Question>
+      <SheetBanner />
+    </SafeAreaProvider>
   </Modal>;
 }
 
 const s = StyleSheet.create({
-  backdrop: { flex: 1, backgroundColor: 'rgba(7,24,52,.46)' },
-  container: { padding: 18, flexGrow: 1, justifyContent: 'center', alignItems: 'center' },
-  card: { padding: 22, paddingBottom: 10, gap: 15, alignItems: 'stretch', width: '100%', maxWidth: 460 },
-  heading: { fontSize: 26, lineHeight: 32, letterSpacing: -.7, fontWeight: '700' },
-  identity: { gap: 4, padding: 16 },
-  caption: { fontSize: 14, lineHeight: 19 },
-  value: { fontSize: 16, fontWeight: '600', lineHeight: 22 },
+  identity: { flexDirection: 'row', gap: 12, borderRadius: 16, borderCurve: 'continuous', padding: 12 },
+  account: { flex: 1, gap: 2 },
+  caption: { fontSize: 14, lineHeight: 20 },
+  value: { fontSize: 16, fontWeight: '600', lineHeight: 21 },
   copy: { fontSize: 16, lineHeight: 22 },
 });

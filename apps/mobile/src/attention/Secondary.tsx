@@ -1,26 +1,28 @@
 import { t } from '../i18n/index.ts';
-import { isHosted } from '../auth/deployment.ts';
 import { Touch, space } from '../ui/Touch';
 import { formatSchedule } from '../approval/scheduleUtils';
 import { SymbolView, type SymbolViewProps } from '../ui/Symbol';
-import { type ReactNode, useRef, useState } from 'react';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { type ReactNode, useRef } from 'react';
+import { ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { Switch } from '../ui/Switch';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import type { Summary } from './account';
-import { openSetupPage } from '../onboarding/services';
-import { Mark, Row, Section } from '../settings/Rows';
+import { Finish } from '../settings/Rows';
+import { SignOut } from '../settings/SignOut';
 import type { useAuth } from '../auth/useAuth';
 import { Action, ErrorText } from '../ui/Air';
+import { margin } from '../ui/bars.ts';
+import { Words } from '../ui/Words';
+import { breakable } from '../ui/scale.ts';
 import type { Activity, AttentionItem, Scenario } from './model';
 import { feedback, panel, success, useAttention } from './theme';
 
 function Screen({ children }: { children: ReactNode }) {
   const { page } = useAttention();
   const insets = useSafeAreaInsets();
+  const { width } = useWindowDimensions();
   return (
     <ScrollView style={{ backgroundColor: page }} contentInsetAdjustmentBehavior="automatic"
-      contentContainerStyle={[s.content, { paddingHorizontal: Math.max(space[20], insets.left, insets.right) }]}>
+      contentContainerStyle={[s.content, { paddingHorizontal: margin(width, insets) }]}>
       {children}
     </ScrollView>
   );
@@ -46,20 +48,16 @@ function Icon({ name, color }: { name: SymbolViewProps['name']; color: string })
 }
 
 type SettingsProps = {
-  setup?: { label: string; saveFailed: boolean; open: () => void };
+  setup?: { label: string; open: () => void };
   auth: ReturnType<typeof useAuth> | null;
-  summary?: Summary;
   exitPreview: () => void;
 };
 
-export function Settings({ auth, setup, summary, exitPreview }: SettingsProps) {
+/** For a development account, which has none of the settings of a real one. */
+export function Settings({ auth, setup, exitPreview }: SettingsProps) {
   const air = useAttention();
-  const [failed, setFailed] = useState(false);
-  async function openMailbox() {
-    setFailed(!await openSetupPage(auth, 'mailbox'));
-  }
   const lock = Boolean(auth?.biometric || auth?.lockEnabled);
-  const label = t('Unlock with {method}', { method: auth?.biometric ?? t('device security') });
+  const label = t('Unlock with {method}', { method: auth?.biometric ?? t('your screen lock') });
   return (
     <Screen>
       {auth && (
@@ -92,36 +90,18 @@ export function Settings({ auth, setup, summary, exitPreview }: SettingsProps) {
           )}
         </Group>
       )}
-      {setup?.saveFailed && <ErrorText message={t('Setup progress couldn’t be saved on this device.')} />}
       {auth && <ErrorText message={auth.error} />}
-      {!!auth && isHosted(auth.environment) && <>
-        <Section label={t('Email')} note={t('Open the dashboard in your browser to manage mailboxes and approval rules.')}>
-          <Row title={t('Mailboxes')} id="settings-mailboxes" onPress={openMailbox}
-            icon={<Mark name={{ ios: 'tray', android: 'inbox' }} />}
-            detail={!summary ? t('Connection status unavailable') : summary.disconnectedCount
-              ? t('{count} need attention', { count: summary.disconnectedCount }) : summary.mailboxConnected ? t('Connected') : t('No connected inbox')} />
-          <Row title={t('Approvals')} detail={t('Manage sending rules in your browser')} id="settings-approvals"
-            icon={<Mark name={{ ios: 'checkmark.seal', android: 'verified' }} />} onPress={openMailbox} />
-          <Row title={t('Notifications')} detail={t('Phone alerts are unavailable in this build.')}
-            icon={<Mark name={{ ios: 'bell', android: 'notifications' }} />} />
-        </Section>
-        <ErrorText message={failed ? t('Couldn’t open the dashboard. Try again.') : null} />
-      </>}
-      <Touch testID={auth ? 'sign-out' : 'exit-preview'} accessibilityRole="button"
-        onPress={auth ? auth.signOut : exitPreview}
-        style={[panel, s.row, s.center, { backgroundColor: air.paper }]}>
-        <Text style={[s.control, { color: auth ? air.error : air.blue }]}>{auth ? t('Sign out') : t('Exit preview')}</Text>
-      </Touch>
+      {auth ? <SignOut signOut={auth.signOut} /> : <Finish id="exit-preview" label={t('Exit preview')} action={exitPreview} />}
     </Screen>
   );
 }
 
 const examples: [Scenario, string, string][] = [
-  ['walkthrough', t('Approval walkthrough'), t('Start with an empty list. A sample draft arrives in a few seconds.')],
-  ['populated', t('Needs attention'), t('Reset the example requests and issues.')],
-  ['clear', t('All caught up'), t('No requests or issues left.')],
+  ['walkthrough', t('Approval walkthrough'), t('Start with an empty list. A sample request arrives in a few seconds.')],
+  ['populated', t('Requests'), t('Start over with the example requests.')],
+  ['clear', t('All caught up'), t('No requests left.')],
   ['loading', t('Loading'), t('Load a fresh set of examples.')],
-  ['offline', t('Offline'), t('Try again after losing the connection.')],
+  ['offline', t('No connection'), t('Try again after losing the connection.')],
   ['error', t('Service error'), t('Try again after a failed refresh.')],
 ];
 
@@ -168,7 +148,7 @@ export function Recent({ recent }: { recent: Activity[] }) {
                   <Text style={[s.caption, { color: air.body }]}>{time}</Text>
                 </View>
                 <Text style={[s.control, { color: air.ink }]}>{title}</Text>
-                <Text style={[s.caption, { color: air.body }]}>{mailbox}</Text>
+                <Text style={[s.caption, { color: air.body }]}>{breakable(mailbox)}</Text>
                 {draft?.recipient && <Text style={[s.caption, { color: air.body }]}>{t('To')} {draft.recipient}</Text>}
                 {draft?.scheduled && <Text style={[s.caption, { color: air.blue }]}>{formatSchedule(draft.scheduled)}</Text>}
                 {draft && <Text style={[s.explanation, { color: air.ink }]}>{draft.summary}</Text>}
@@ -176,7 +156,7 @@ export function Recent({ recent }: { recent: Activity[] }) {
             </View>
           ))}
         </Group>
-      ) : <Text style={[s.control, { color: air.body }]}>{t('No recent activity')}</Text>}
+      ) : <Text style={[s.control, { color: air.body }]}>{t('No activity yet')}</Text>}
     </Screen>
   );
 }
@@ -191,9 +171,9 @@ export function Detail({ item, resolve }: { item: AttentionItem; resolve: () => 
   const name = approval ? { ios: 'envelope', android: 'mail' } as const
     : disconnected ? { ios: 'link.badge.plus', android: 'link' } as const
     : { ios: 'exclamationmark.triangle', android: 'warning' } as const;
-  const next = approval ? t('Review the draft and recipient before deciding whether to send this email.')
-    : disconnected ? t('Choose the same mailbox at your email provider, then confirm access for MCPEmails.')
-    : t('Check the recipient’s address and confirm the mailbox is connected before trying again.');
+  const next = approval ? t('Check the text and the recipient, then approve or reject it.')
+    : disconnected ? t('Choose the same email address at your email provider, then confirm access for MCPEmails.')
+    : t('Check the recipient’s address and that the inbox is connected, then try again.');
   function complete() {
     if (completed.current) return;
     completed.current = true;
@@ -210,10 +190,10 @@ export function Detail({ item, resolve }: { item: AttentionItem; resolve: () => 
           </Text>
           <Text style={[s.caption, { color: air.body }]}>{time}</Text>
         </View>
-        <Text accessibilityRole="header" style={[s.title, { color: air.ink }]}>{title}</Text>
+        <Words beside={48} accessibilityRole="header" style={[s.title, { color: air.ink }]}>{title}</Words>
       </View>
       <Group>
-        {[[disconnected ? t('Mailbox') : t('From'), mailbox], [t('To'), recipient]]
+        {[[disconnected ? t('Inbox') : t('From'), mailbox], [t('To'), recipient]]
           .map(([label, value], index) => value ? (
             <View key={label}>
               {index > 0 && <Divider />}
@@ -233,7 +213,7 @@ export function Detail({ item, resolve }: { item: AttentionItem; resolve: () => 
       <View style={s.group}>
         <Action label={t('Simulate resolution')} testID="simulate-resolution" onPress={complete} />
         <Text style={[s.note, s.centerText, { color: air.body }]}>
-          {disconnected ? t('Only the example changes. Your mailbox stays as it is.') : t('Moves this example to recent activity. No email is sent.')}
+          {disconnected ? t('Only the example changes. Your inbox stays as it is.') : t('Moves this example to recent activity. No email is sent.')}
         </Text>
       </View>
     </Screen>
@@ -241,13 +221,12 @@ export function Detail({ item, resolve }: { item: AttentionItem; resolve: () => 
 }
 
 const s = StyleSheet.create({
-  content: { paddingTop: space[20], paddingBottom: space[32], gap: space[24], width: '100%', maxWidth: 600, alignSelf: 'center' },
+  content: { paddingTop: space[20], paddingBottom: space[32], gap: space[24] },
   group: { gap: space[8] },
   section: { fontSize: 15, fontWeight: '600', marginHorizontal: space[4] },
   note: { fontSize: 14, lineHeight: 20, marginHorizontal: space[4] },
   row: { minHeight: 54, paddingHorizontal: space[16], paddingVertical: space[12], flexDirection: 'row', gap: space[12], alignItems: 'center' },
   divider: { height: StyleSheet.hairlineWidth, marginLeft: space[16] },
-  center: { justifyContent: 'center' },
   centerText: { textAlign: 'center' },
   stack: { flex: 1, gap: space[4] },
   text: { fontSize: 17, flex: 1 },

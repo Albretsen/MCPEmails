@@ -12,8 +12,18 @@ export function labelColumn(labels: string[], size: number, fontScale: number) {
   return Math.ceil(Math.max(...labels.map(width)) * size * Math.max(1, fontScale));
 }
 
+/** Where large text can go on below: after the @ of an address, and after an address. */
 export function addressParts(value: string) {
-  return value.match(/@?[^@,;]*[,;]?\s*/g)?.filter(Boolean) ?? [];
+  return value.match(/[^@,;]*[@,;]?\s*/g)?.filter(Boolean) ?? [];
+}
+
+/** Where a part that is still too long for a line may break: behind its dots, never inside a word. */
+export const dotted = (part: string) => part.match(/[^.]*\.+|[^.]+/g) ?? [];
+
+/** What a row of many recipients shows at first. The rest is one tap away, and there at once when the wrong one is in it. */
+export function firstOf(all: string[], wrong?: string) {
+  const first = all.slice(0, 4);
+  return all.length <= 5 || (wrong && all.slice(4).some(address => address.toLowerCase() === wrong.toLowerCase())) ? all : first;
 }
 
 export const fields = { recipient: t('To'), cc: t('Cc'), bcc: t('Bcc') };
@@ -39,7 +49,8 @@ export function validEmail(address: string) {
 
 // Retain bad tokens so a paste can't silently drop an intended recipient.
 export function addresses(raw: string) {
-  return raw.replace(/(^|[,;\n\r])(?:[ \t]*"[^"@\r\n]*"[ \t]*|[^@,;<>\r\n]*)<([^<>\s,;]+)>(?=$|[\s,;])/g, '$1$2')
+  // The last three are the commas of a Chinese or Japanese keyboard. No address has one.
+  return raw.replace(/[，；、]/g, ',').replace(/(^|[,;\n\r])(?:[ \t]*"[^"@\r\n]*"[ \t]*|[^@,;<>\r\n]*)<([^<>\s,;]+)>(?=$|[\s,;])/g, '$1$2')
     .split(/[\s,;]+/).filter(Boolean);
 }
 
@@ -66,6 +77,26 @@ export function addressInput(chips: string[], text: string, after: string[] = []
 export type Line = { before: string[]; text: string; after: string[] };
 export const lineOf = (raw: string): Line => ({ before: addresses(raw), text: '', after: [] });
 export const rawOf = ({ before, text, after }: Line) => addressInput(before, text, after).raw;
+/**
+ * After a key or a paste. What is finished becomes one of the addresses at once, also a wrong one: it is marked there and
+ * never dropped. A name stays text, to look somebody up with. A key that was faster than the app comes with the text in
+ * front that is an address by now (`taken`). Then the rest is `late`: the field still shows all of it and has to start over.
+ */
+export function typeInto(line: Line, text: string, taken = '') {
+  const late = !!taken && text.startsWith(taken);
+  const own = late ? text.slice(taken.length) : text;
+  const typed = own.replace(/^[\s,;，；、]+/, '');
+  const all = addresses(typed);
+  // The comma in "Chen, Maya" <maya@example.com> is part of the name.
+  const separated = /[,;，；、\n\r\t]/.test(typed.replace(/"[^"]*("|$)/g, ''));
+  // Pasted, or filled in by the keyboard.
+  const whole = own.length > line.text.length + 1 || /[\s>]$/.test(typed);
+  const done = !!all.length && (separated || whole && all.every(validEmail));
+  return {
+    line: done ? { before: [...line.before, ...all], text: late ? ' ' : '', after: line.after } : { ...line, text: own || (late ? ' ' : '') },
+    taken: done ? text : late ? taken : '', late,
+  };
+}
 /** Stops typing: the text becomes one or more addresses where it is. */
 export const leaveLine = (line: Line): Line => line.text
   ? { before: [...line.before, ...addresses(line.text), ...line.after], text: '', after: [] } : line;
@@ -133,18 +164,41 @@ export function limitProblem(draft: Recipients & { title: string; summary: strin
   return outside ? { ...outside, reason: t('Use only @{domain} addresses in this workspace.', { domain }) } : null;
 }
 
-export function suggestions(entries: Entry[], query: string, used: string[]) {
-  const term = query.trim().toLowerCase();
+// Jose finds José, and half a Korean syllable the whole one.
+const plain = (text: string) => text.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+
+// Worked out once for each person. There can be thousands in the phone's contacts, and every key goes through all of them.
+const known = new WeakMap<Entry, { email: string; name: string; valid: boolean }>();
+function termsOf(entry: Entry) {
+  let terms = known.get(entry);
+  if (!terms) {
+    const email = entry.address.toLowerCase();
+    known.set(entry, terms = { email, name: plain(entry.name), valid: validEmail(email) });
+  }
+  return terms;
+}
+
+/** Three people at most. `sources`: lists of them, the most likely first. In each, a name or address that starts with the query goes first. */
+export function suggestions(sources: Entry[][], query: string, used: string[]) {
+  const term = plain(query.trim());
   const seen = new Set(used.map(address => address.toLowerCase()));
   const matches: Entry[] = [];
-  for (const entry of entries) {
-    const email = entry.address.toLowerCase();
-    if (seen.has(email) || !validEmail(email)) continue;
-    if (email.includes(term) || entry.name.toLowerCase().includes(term)) {
-      matches.push(entry);
-      seen.add(email);
-      if (matches.length === 3) break;
+  /** True once there are enough. */
+  function take(entry: Entry, email: string) {
+    if (!seen.has(email)) matches.push(entry);
+    seen.add(email);
+    return matches.length === 3;
+  }
+  for (const entries of sources) {
+    const later: Entry[] = [];
+    for (const entry of entries) {
+      const { email, name, valid } = termsOf(entry);
+      if (!valid || seen.has(email)) continue;
+      if (email.startsWith(term) || (' ' + name).includes(' ' + term)) {
+        if (take(entry, email)) return matches;
+      } else if (email.includes(term) || name.includes(term)) later.push(entry);
     }
+    for (const entry of later) if (take(entry, termsOf(entry).email)) return matches;
   }
   return matches;
 }

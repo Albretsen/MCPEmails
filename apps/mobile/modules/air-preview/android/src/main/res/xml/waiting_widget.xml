@@ -1,0 +1,11 @@
+<!-- Redrawn when the app or a notification changes the number, and when a request expires. Never on a fixed clock. -->
+<appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
+    android:description="@string/widget_description"
+    android:initialLayout="@layout/widget_line"
+    android:minWidth="110dp" android:minHeight="110dp"
+    android:minResizeWidth="110dp" android:minResizeHeight="40dp"
+    android:previewImage="@drawable/widget_preview" android:previewLayout="@layout/widget_square"
+    android:resizeMode="horizontal|vertical"
+    android:targetCellWidth="2" android:targetCellHeight="2"
+    android:updatePeriodMillis="0"
+    android:widgetCategory="home_screen" />

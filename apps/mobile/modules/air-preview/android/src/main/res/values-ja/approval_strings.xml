@@ -1,20 +1,19 @@
 <resources>
-    <string name="mcp_approvals">承認</string>
-    <string name="mcp_request">承認依頼</string>
-    <string name="mcp_open">MCPEmailsを開いて確認してください。</string>
+    <string name="mcp_requests">依頼</string>
+    <string name="mcp_inboxes">切断された受信トレイ</string>
+    <string name="mcp_new">新しい依頼</string>
+    <string name="mcp_asks">%1$sがメールを送信しようとしています</string>
+    <string name="mcp_expires">まもなく期限切れ</string>
+    <string name="mcp_no_subject">件名なし</string>
+    <string name="mcp_to">宛先：%1$s</string>
+    <string name="mcp_to_more">宛先：%1$s、ほか%2$d件</string>
+    <string name="mcp_open">MCPEmailsを開いて依頼を確認してください。</string>
+    <string name="mcp_expiring">依頼の期限がまもなく切れます</string>
+    <string name="mcp_expiring_many">%1$d件の依頼の期限がまもなく切れます</string>
+    <string name="mcp_open_many">開いて送信する内容を決める</string>
     <string name="mcp_review">確認</string>
     <string name="mcp_approve">承認…</string>
     <string name="mcp_reject">却下…</string>
-    <string name="mcp_done">完了</string>
-    <string name="mcp_previous">前へ</string>
-    <string name="mcp_next">次へ</string>
-    <string name="mcp_loading">PDFを読み込み中…</string>
-    <string name="mcp_page">%2$dページ中%1$dページ</string>
-    <string name="mcp_unavailable">PDFをプレビューできません</string>
-    <string name="mcp_chooser">添付ファイルを開くアプリ</string>
-    <string name="mcp_expiring">承認依頼の期限がまもなく切れます</string>
-    <string name="mcp_expiring_many">%1$d件の承認依頼の期限がまもなく切れます</string>
-    <string name="mcp_reconnect">メールボックスの再接続が必要です</string>
+    <string name="mcp_reconnect">受信トレイの再接続が必要です</string>
     <string name="mcp_reconnect_open">MCPEmailsを開いて再接続してください。</string>
-    <string name="mcp_mailboxes">メールボックスの接続</string>
 </resources>

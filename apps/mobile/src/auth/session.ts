@@ -1,5 +1,6 @@
 import type { ReadSummary } from '../attention/account.ts';
-import { AuthError, InvalidSession, type Session } from './api.ts';
+import { NotAsked } from './accountTransport.ts';
+import { AuthError, InvalidSession, Refused, type Session } from './api.ts';
 import type { localAuth } from './localAuth.ts';
 
 export type Saved = Pick<Session, 'refresh' | 'id'> & { lock: boolean; verifyDecisions?: true; apple?: true };
@@ -11,6 +12,8 @@ type State = {
   userId: string | null;
   email: string | null;
   error: string | null;
+  /** The server said no to the password. False when it couldn't be asked. */
+  refused: boolean;
   lockEnabled: boolean;
   verifyDecisions: boolean;
   freshSignIn: boolean;
@@ -26,18 +29,20 @@ export type Device = {
   save(session: Saved): Promise<void>;
   remove(): Promise<void>;
   verify(): Promise<boolean>;
+  /** Whether the phone has something of theirs to show before the server has answered. */
+  known?(id: string): Promise<boolean>;
 };
 
-const initial: State = { submittingMethod: null, status: 'restoring', userId: null, email: null, error: null, lockEnabled: false, verifyDecisions: false, freshSignIn: false, newAccount: false, away: false, resumed: false };
-const unavailable = 'Can’t reach the server. Check your connection and try again.';
+const initial: State = { submittingMethod: null, status: 'restoring', userId: null, email: null, error: null, refused: false, lockEnabled: false, verifyDecisions: false, freshSignIn: false, newAccount: false, away: false, resumed: false };
+const unavailable = 'Couldn’t reach MCPEmails. Check your connection and try again.';
 function storageError(error: unknown) {
   // Expo wraps errSecMissingEntitlement in ERR_KEY_CHAIN. Unlocking cannot
   // repair signing errors. Never show the raw exception or keychain values.
   if (error instanceof Error && 'code' in error && error.code === 'ERR_KEY_CHAIN' &&
       /entitlement|-34018/i.test(error.message)) {
-    return 'This version of MCPEmails can’t access secure storage. Update the app or contact support.';
+    return 'MCPEmails can’t keep you signed in on this phone. Update the app or contact support.';
   }
-  return 'Secure storage is unavailable. Unlock your device and try again.';
+  return 'Unlock your phone and try again.';
 }
 
 export function createSession(api: typeof localAuth, device: Device, read?: ReadSummary, bootstrap?: () => Promise<Session>) {
@@ -47,10 +52,16 @@ export function createSession(api: typeof localAuth, device: Device, read?: Read
   let active: Session | null = null;
   let busy = false;
   let renewal: Promise<void> | null = null;
+  let asking: ReturnType<typeof ask> | null = null;
+  /** Goes up when a session ends. What was asked for the one before no longer counts. */
+  let ended = 0;
   let requireVerification = false;
   let apple = false;
+  /** The lock as the saved record has it, or is about to. */
+  let recorded = false;
   let persistence = Promise.resolve();
-  function write(session: Session, lock: boolean) {
+  function write(session: Session, lock = recorded) {
+    recorded = lock;
     const record: Saved = { id: session.id, refresh: session.refresh, lock,
       ...(apple ? { apple: true } : {}),
       ...(requireVerification ? { verifyDecisions: true } : {}) };
@@ -59,6 +70,7 @@ export function createSession(api: typeof localAuth, device: Device, read?: Read
     return saving;
   }
   async function remove() {
+    ended++;
     requireVerification = false;
     await persistence;
     await device.remove();
@@ -70,14 +82,14 @@ export function createSession(api: typeof localAuth, device: Device, read?: Read
   let steadyAt: number | undefined;
   const listeners = new Set<() => void>();
   function update(status: State['status'], error: string | null = null, lock = state.lockEnabled,
-    submittingMethod: Method | null = null) {
+    submittingMethod: Method | null = null, refused = false) {
     // Once sign-out is requested no earlier operation can expose the account.
     if (logout && status !== 'signingOut') return;
     // Only interactive authentication transitions directly from submitting.
     // This event never enters storage, even if the app closes before consumption.
     const freshSignIn = state.status === 'submitting' && status === 'signedIn' && backgroundAt === null;
     const account = status === 'signedIn' ? active : null;
-    state = { status, verifyDecisions: requireVerification, submittingMethod, error, freshSignIn, lockEnabled: lock,
+    state = { status, verifyDecisions: requireVerification, submittingMethod, error, refused, freshSignIn, lockEnabled: lock,
       away: status === 'locked' && backgroundAt !== null,
       resumed: status === 'signedIn' && (state.status === 'locked' || state.status === 'signedIn' && state.resumed),
       newAccount: state.status === 'submitting' && account?.newAccount === true,
@@ -102,19 +114,23 @@ export function createSession(api: typeof localAuth, device: Device, read?: Read
   }
 
   async function finishLogout(request: NonNullable<typeof logout>) {
-    const access = active?.access ?? request.access;
+    if (active) request.access = active.access;
     active = null;
+    const renewing = asking;
     let removed = false;
     // A locked account has no bearer. Local removal is the expected outcome.
     let message: string | null = null;
     try {
       await remove();
       removed = true;
+      // The token from before may have expired. The one that is on its way can end the session.
+      const renewed = await renewing;
+      if (renewed && 'session' in renewed) request.access = renewed.session.access;
       await request.cleanup;
-      if (access) await api.revoke(access);
+      if (request.access) await api.revoke(request.access);
     } catch (error) {
       message = !removed ? storageError(error) : error instanceof InvalidSession ? error.message :
-        'We couldn’t confirm sign-out with the server. Check your active sessions in Security.';
+        'You’re signed out on this phone, but we couldn’t confirm it everywhere. Check Security on the web.';
     } finally {
       logout = null;
       busy = false;
@@ -131,9 +147,10 @@ export function createSession(api: typeof localAuth, device: Device, read?: Read
     logout = { done, resolve, access: active?.access };
     // Immediately block all reads, writes and notification actions. The sole
     // exception is unregistering push using the captured session, in parallel
-    // with secure removal, before the bearer is revoked.
+    // with secure removal, before the bearer is revoked. An account that was
+    // opened without the server has no bearer yet.
     const account = active;
-    if (disconnect && account) {
+    if (disconnect && account?.access) {
       logout.cleanup = Promise.resolve().then(() => disconnect(account.id, account.access)).catch(() => {});
     } else if (disconnectLocal) {
       logout.cleanup = Promise.resolve().then(disconnectLocal).catch(() => {});
@@ -153,9 +170,19 @@ export function createSession(api: typeof localAuth, device: Device, read?: Read
       return;
     }
     await write(session, lock);
+    open(session, lock);
+  }
+
+  function open(session: Session, lock: boolean) {
     const locked = lock && (relock || backgroundAt !== null);
     active = locked ? null : session;
     update(locked ? 'locked' : 'signedIn', null, lock);
+  }
+
+  /** The open session with another setting. A token that came in during the write stays. */
+  async function resave(session: Session, lock: boolean) {
+    await write(session, lock);
+    if (active) open(active, lock);
   }
 
   async function restore(allowUnlock = false) {
@@ -165,7 +192,7 @@ export function createSession(api: typeof localAuth, device: Device, read?: Read
         await persist(await bootstrap(), false);
       } catch {
         active = null;
-        update('offline', 'Couldn’t open the account. Check your connection and try again.');
+        update('offline', 'Check your connection and try again.');
       }
       return;
     }
@@ -179,14 +206,56 @@ export function createSession(api: typeof localAuth, device: Device, read?: Read
     if (saved.verifyDecisions !== undefined && saved.verifyDecisions !== true) throw new Error('Invalid saved preference');
     requireVerification = saved.verifyDecisions === true;
     if (saved.lock) update('restoring', null, true);
-    return rotate(saved);
+    if (!await device.known?.(saved.id).catch(() => false)) return rotate(saved);
+    recorded = saved.lock;
+    const session = { id: saved.id, email: '', access: '', refresh: saved.refresh, expiresAt: 0 };
+    if (logout) { active = session; return; }
+    // The phone opens with what it has. The server is asked behind it, and nothing is sent before it has answered.
+    open(session, saved.lock);
+    void renew();
+  }
+
+  /** Undefined: no answer, which says nothing about the session. */
+  async function ask({ id, refresh }: Session): Promise<{ session: Session } | { refused: string } | undefined> {
+    try {
+      const session = await api.refresh(refresh);
+      return session.id === id ? { session } : { refused: 'Your account changed. Sign in again.' };
+    } catch (error) {
+      return error instanceof InvalidSession ? { refused: error.message } : undefined;
+    }
+  }
+
+  /** A new token behind the open screens. Without an answer they stay as they are, and the next request asks again. */
+  function renew(): Promise<void> {
+    if (renewal || !active) return renewal ?? Promise.resolve();
+    const { id } = active;
+    const session = ended;
+    asking = ask(active);
+    renewal = asking.then(async answer => {
+      if (!answer || session !== ended) return;
+      if ('refused' in answer) {
+        // Whoever has the writer now is followed by a request, which asks again.
+        if (!busy) await run(async () => {
+          active = null;
+          await remove();
+          update('signedOut', answer.refused, false);
+        });
+        return;
+      }
+      // A lock in between keeps it closed. Only the record gets the new token then.
+      if (active?.id === id) active = answer.session;
+      // The server still takes the token before this one, so a write that fails ends nothing.
+      await write(answer.session).catch(() => {});
+      if (session === ended) update(state.status, state.error);
+    }).finally(() => { renewal = null; asking = null; });
+    return renewal;
   }
 
   async function rotate(saved: Saved) {
     let session: Session;
     try {
       session = await api.refresh(saved.refresh);
-      if (session.id !== saved.id) throw new InvalidSession('Account changed. Please sign in again.');
+      if (session.id !== saved.id) throw new InvalidSession('Your account changed. Sign in again.');
     } catch (error) {
       active = null;
       if (error instanceof InvalidSession) {
@@ -209,7 +278,8 @@ export function createSession(api: typeof localAuth, device: Device, read?: Read
         session = await start();
         if (!session) return update('signedOut');
       } catch (error) {
-        return update('signedOut', error instanceof AuthError ? error.message : unavailable);
+        return update('signedOut', error instanceof AuthError ? error.message : unavailable,
+          state.lockEnabled, null, error instanceof Refused);
       }
       await persist(session, false);
     });
@@ -233,12 +303,20 @@ export function createSession(api: typeof localAuth, device: Device, read?: Read
           state.status !== 'signedIn' || state.lockEnabled || requireVerification || userId !== active.id) return false;
       return write(active.access);
     },
-    async account<T>(send: (id: string, token: string, current: () => boolean) => Promise<T>) {
+    /** Nothing is asked for a person who isn't there. `decidedBy` is the one exception: what that person already did in
+     * the open app, such as approving, may still be told for as long as a return asks for no unlock. It is only ever
+     * told for them: by now somebody else can be signed in, in the same workspace. */
+    async account<T>(send: (id: string, token: string, current: () => boolean) => Promise<T>, decidedBy?: string) {
+      const open = () => !!active && !logout && backgroundAt === null && state.status === 'signedIn' &&
+        (decidedBy === undefined || decidedBy === active.id);
+      const left = () => backgroundAt !== null && Date.now() >= backgroundAt && Date.now() - backgroundAt < 60_000;
       if (renewal) await renewal;
+      if (open() && active!.expiresAt <= Date.now()) await renew();
       const snapshot = active;
-      const current = () => !!snapshot && active === snapshot && !logout && backgroundAt === null &&
-        snapshot.expiresAt > Date.now() && state.status === 'signedIn';
-      if (!snapshot || !current()) throw new Error('Session unavailable');
+      const current = () => !!snapshot && active === snapshot && !logout && snapshot.expiresAt > Date.now() && (open() ||
+        decidedBy === snapshot.id && left() && (state.status === 'signedIn' || state.status === 'locked'));
+      // Still open: only the server is missing.
+      if (!snapshot || !current()) throw new NotAsked('Session unavailable', open());
       const data = await send(snapshot.id, snapshot.access, current);
       if (!current()) throw new Error('Session changed');
       return data;
@@ -281,19 +359,19 @@ export function createSession(api: typeof localAuth, device: Device, read?: Read
     unlock: () => run(() => restore(true)),
     setVerifyDecisions: (enabled: boolean) => run(async () => {
       if (state.status !== 'signedIn' || !active || requireVerification === enabled || backgroundAt !== null) return;
-      const account = active;
-      if (!await device.verify()) return update(state.status, 'Device authentication was canceled or unavailable.');
-      if (logout || backgroundAt !== null || active !== account || state.status !== 'signedIn') return;
+      const { id } = active;
+      if (!await device.verify()) return update(state.status, 'Couldn’t confirm it’s you. Nothing was changed.');
+      if (logout || backgroundAt !== null || active?.id !== id || state.status !== 'signedIn') return;
       requireVerification = enabled;
-      await persist(account, state.lockEnabled);
+      await resave(active, state.lockEnabled);
     }),
     setLockEnabled: (enabled: boolean) => run(async () => {
       if (state.status !== 'signedIn' || !active || state.lockEnabled === enabled) return;
       if (!await device.verify()) {
-        return update(state.status, 'Device authentication was canceled or unavailable.');
+        return update(state.status, 'Couldn’t confirm it’s you. Nothing was changed.');
       }
       if (!active || state.status !== 'signedIn') return;
-      await persist(active, enabled);
+      await resave(active, enabled);
     }),
     signOut,
     /** Screens start listening. The app can come to the front before they do, and
@@ -327,26 +405,23 @@ export function createSession(api: typeof localAuth, device: Device, read?: Read
         if (state.away) update(state.status, state.error);
         return;
       }
-      if (!graceAllowed || away < 0 || away >= 60_000 || now >= active.expiresAt - 60_000) {
-        if (state.lockEnabled) {
-          active = null;
-          update('locked');
-        } else {
-          // Keep the existing route mounted. No account request may leave
-          // before rotation revalidates this identity.
-          const saved = { id: active.id, refresh: active.refresh, lock: false };
-          renewal = run(() => rotate(saved)).finally(() => { renewal = null; });
-          return renewal;
-        }
-      } else {
+      if (graceAllowed && away >= 0 && away < 60_000) {
         update('signedIn');
+        if (now >= active.expiresAt - 60_000) return renew();
+      } else if (state.lockEnabled) {
+        active = null;
+        update('locked');
+      } else {
+        // Keep the existing route mounted. No account request may leave
+        // before rotation revalidates this identity.
+        active = { ...active, expiresAt: 0 };
+        return renew();
       }
     },
     checkExpiry(now: number) {
       if (backgroundAt !== null || !active || state.status !== 'signedIn' || now < active.expiresAt - 60_000) return;
       // A foreground session already passed its device gate.
-      const saved = { id: active.id, refresh: active.refresh, lock: state.lockEnabled };
-      return run(() => rotate(saved));
+      return renew();
     },
   };
 }

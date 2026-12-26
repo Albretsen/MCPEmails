@@ -1,10 +1,11 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { fileSize, loadOriginal, longOriginal, readOriginal, unread, whyUnread, type Original } from '../src/settings/original.ts';
+import { listed } from '../src/files/loader.ts';
+import { loadOriginal, longOriginal, readOriginal, unread, whyUnread, type Original } from '../src/settings/original.ts';
 
 const scope = { userId: 'u', workspaceId: 'w' };
 const key = { id: 'a', mailboxId: 'b', createdAt: 'c', revision: 2 };
-const original: Original = { status: 'ok', moved: false, from_name: null, from_email: 'ann@example.org', date: null, preview: '',
+const original = { status: 'ok', moved: false, from_name: null, from_email: 'ann@example.org', date: null, preview: '',
   attachments: [{ filename: 'plan.pdf', size_bytes: null }] };
 
 test('the app asks for the request it shows and nothing else', async () => {
@@ -13,8 +14,15 @@ test('the app asks for the request it shows and nothing else', async () => {
     sent.push([path, body]);
     return { user: { id: 'u' }, workspaceId: 'w', original };
   };
-  assert.deepEqual(await loadOriginal(request as never, scope, { ...key, extra: 1 } as never, new AbortController().signal), original);
-  assert.deepEqual(sent, [['/original', { ...key, workspaceId: 'w' }]]);
+  const { signal } = new AbortController();
+  const read = await loadOriginal(request as never, scope, { ...key, extra: 1 } as never, signal);
+  assert.ok(read.status === 'ok' && read.from_email === original.from_email);
+  assert.deepEqual(sent.splice(0), [['/original', { ...key, workspaceId: 'w' }]]);
+  // Its files are asked for the same way, by their place and name.
+  const [file] = read.attachments;
+  assert.deepEqual([file.name, file.bytes], ['plan.pdf', null]);
+  await file.load!(() => {}, signal);
+  assert.deepEqual(sent, [['/original', { ...key, workspaceId: 'w', file: { position: 0, name: 'plan.pdf' } }]]);
 });
 
 test('an answer for another account is refused', async () => {
@@ -31,15 +39,13 @@ test('an answer the app cannot read says so instead of showing half an email', (
   assert.notEqual(whyUnread('not_found'), whyUnread('mailbox'));
 });
 
-test('file sizes read like the website', () => {
-  assert.deepEqual([null, 0, 20, 2048, 5_500_000].map(fileSize), ['', '', '20 B', '2 KB', '5.2 MB']);
-});
-
 test('the arrow shows only when the short view leaves something out', () => {
-  const short = { ...original, preview: 'Invoice 7 is due Friday.' } as Extract<Original, { status: 'ok' }>;
+  const short = readOriginal({ ...original, preview: 'Invoice 7 is due Friday.' }) as Extract<Original, { status: 'ok' }>;
   assert.equal(longOriginal(short), false);
   assert.equal(longOriginal({ ...short, preview: 'a\nb\nc\nd' }), true);
   assert.equal(longOriginal({ ...short, preview: 'word '.repeat(30) }), true);
-  assert.equal(longOriginal({ ...short, attachments: [...short.attachments, { filename: 'a-much-longer-name.pdf', size_bytes: 9 }] }), true);
+  assert.equal(longOriginal({ ...short, attachments: listed([{ name: 'a-much-longer-name-than-fits.pdf', bytes: 9 }]) }), true);
+  // Each of several files can be opened, on a row of its own.
+  assert.equal(longOriginal({ ...short, attachments: listed([{ name: 'a.pdf' }, { name: 'b.pdf' }]) }), true);
   assert.equal(longOriginal(short, 2.5), true);
 });

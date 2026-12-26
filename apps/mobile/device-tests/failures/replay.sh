@@ -28,7 +28,7 @@ wait_for approval-notification
 tap approval-notification
 wait_for edit-draft
 tap edit-draft
-mode stale
+mode peer
 wait_for request-close
 capture changed
 tap request-close
@@ -46,13 +46,12 @@ wait_for 22:00
 capture persisted
 mode fail
 tap show-details
-wait_for 'Check web notifications'
+wait_for 'Couldn’t save the change'
 capture failed
 mode offline
 sleep 3
 capture paused
 mode online
-"$axe" tap --tap-style physical --udid "$UDID" --label OK
 sleep 7
 capture restored
 echo "Review screenshots and PATCH counts in $LAB."

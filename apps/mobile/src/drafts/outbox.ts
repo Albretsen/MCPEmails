@@ -1,0 +1,241 @@
+import type { Memory } from '../approval/memory.ts';
+import { t } from '../i18n/index.ts';
+import { bringers } from '../storage/outbox.ts';
+import type { Ended, Undo } from '../ui/undo.ts';
+import type { Opened, Ref, Sending } from './contract.ts';
+import { createEditing, typingKey, type Editing, type Typing } from './editing.ts';
+import { keyOf, patience, type DraftStore, type Item, type SendOptions } from './store.ts';
+import { discardProblem, limits, saveProblem, sendProblem, subjectOf, unsavedSend } from './words.ts';
+
+/** What is on screen of this account and workspace. */
+export type Screen = {
+  open: (ref: Ref) => void;
+  /** Someone was asked to approve a send. */
+  asked: () => void;
+  /** Felt in the hand, once for everything that ends together. */
+  feel: (worked: boolean) => void;
+};
+/** A draft, and the text that was typed for it. */
+export type Piece = { draft: Item; editing?: Editing };
+type Trouble = Ended & { ref?: Ref };
+export type Outbox = ReturnType<typeof createOutbox>;
+
+/**
+ * Everything a person does to a draft that the mailbox has to hear of: a send, a discard, and text whose page has
+ * closed. Nobody waits for any of it. The draft leaves the list at the tap and a card offers Undo. When that has passed
+ * it is carried out, also behind the app lock, and only what didn't work brings the draft back.
+ */
+export function createOutbox(store: DraftStore, undo: Undo, { now = Date.now, kept }: {
+  now?: () => number;
+  /** Where text stays that isn't saved yet. */
+  kept?: Memory;
+} = {}) {
+  let here: Screen | undefined;
+  const lines = new Map<string, Promise<unknown>>();
+  /** Text that goes with a send or a discard. That says itself what became of it. */
+  const taken = new Set<Editing>();
+  /** Text whose page has closed. It saves itself. `said`: what somebody was already told about it. */
+  const texts = new Map<Editing, { stop: () => void; said?: string }>();
+  /** What didn't work, by the card that says so. */
+  const told = new Map<number, Trouble>();
+  /** The same, while there was nobody to tell: the app was locked, or another workspace was open. */
+  let untold: Trouble[] = [];
+
+  /** The fields of one draft. What isn't saved is kept by the id the draft has now. */
+  function write(draft: Opened, typing?: Typing, domain?: string): Editing {
+    let key = typingKey(draft);
+    return createEditing(store.edit, { draft, typing, domain, now, pause: store.pause, keep: (base, next) => {
+      if (typingKey(base) !== key) kept?.set(key, undefined);
+      key = typingKey(base);
+      kept?.set(key, next);
+      if (!next) store.saved(base);
+    } });
+  }
+  // Typed before the app was closed.
+  const wake = (typings: Typing[] = []) => typings.forEach(typing => watch(write(typing.opened, typing)));
+  wake(kept?.all('draft/'));
+  // The phone was slower than the screens. What was typed on them since is newer.
+  kept?.late?.(came => {
+    wake(came.all<Typing>('draft/').filter(typing => kept.get(typingKey(typing.opened)) === typing));
+    if (here) void bring();
+  });
+  const typed = (ref: Ref) => [...texts.keys()].find(editing => keyOf(editing.get().base) === keyOf(ref));
+  /** A save can give a draft a new id. */
+  const latest = ({ draft, editing }: Piece) => editing ? editing.get().base : draft;
+  const title = ({ draft, editing }: Piece) => subjectOf(editing ? { subject: editing.get().next.title } : draft);
+  /** What isn't on its way already. */
+  const free = (pieces: Piece[]) => pieces.filter(({ draft }) => !store.get().away.has(keyOf(draft)))
+    .map(({ draft, editing = typed(draft) }): Piece => ({ draft, editing }));
+
+  function trouble(about: Piece[], message: string, there = true): Trouble {
+    if (about.length > 1) return { message, failed: true };
+    const { id, mailboxId } = latest(about[0]);
+    const ref = { id, mailboxId };
+    return { title: title(about[0]), message, failed: true, ...(there ? { ref, open: () => here?.open(ref) } : {}) };
+  }
+  function tell(what: Trouble) {
+    if (here) told.set(undo.tell(what), what); else untold.push(what);
+  }
+
+  function look(editing: Editing) {
+    const text = texts.get(editing);
+    if (!text || taken.has(editing)) return;
+    const { base: draft, dirty, phase, retry, problem } = editing.get();
+    if (!dirty) return forget(editing);
+    // It is saved again by itself, unless somebody has to look at it.
+    const why = phase === 'failed' && !retry ? problem?.join('\n') : undefined;
+    if (!why || why === text.said) return;
+    text.said = why;
+    here?.feel(false);
+    tell(trouble([{ draft, editing }], why));
+  }
+  /** Saves it now, and waits for what is on its way. Nothing is saved to a draft that is being discarded. */
+  const bring = () => Promise.all([...texts.keys()].map(editing => editing.flush()));
+  function watch(editing: Editing) {
+    if (!texts.has(editing)) texts.set(editing, { stop: editing.subscribe(() => look(editing)) });
+  }
+  function forget(editing: Editing) {
+    taken.delete(editing);
+    texts.get(editing)?.stop();
+    texts.delete(editing);
+  }
+  /** In the list again, in its old place. `why`: a card says already what is wrong with it. */
+  function back(pieces: Piece[], why = false) {
+    store.show(pieces.map(latest));
+    pieces.forEach(({ editing }) => {
+      if (!editing) return;
+      const text = texts.get(editing);
+      if (text && why) text.said = editing.get().problem?.join('\n');
+      taken.delete(editing);
+      editing.pause(false);
+      if (text) { void editing.flush(); look(editing); }
+    });
+  }
+
+  function offer(pieces: Piece[], card: { message: string; quiet?: boolean }, carryOut: () => Promise<{ troubles: Trouble[]; done?: string }>) {
+    pieces.forEach(({ editing }) => { if (editing) taken.add(editing); });
+    store.hide(pieces.map(latest));
+    const all = { ...card, title: pieces.length === 1 ? title(pieces[0]) : undefined, undo: () => back(pieces), commit: async () => {
+      const { troubles, done } = await carryOut();
+      const [first, ...others] = troubles;
+      if (!here) { untold.push(...troubles); return; }
+      // A success belongs to its card. Without one nobody would know what it is about.
+      if (first || done && undo.get()?.id === id) here.feel(!first);
+      if (first) told.set(id, first);
+      others.forEach(tell);
+      return first ?? (done ? { message: done } : undefined);
+    } };
+    const id: number = undo.offer(all);
+  }
+
+  /** What was on screen at the tap, once it is saved. Otherwise, how the send ends before anything was sent. */
+  async function ready({ draft, editing }: Piece, until: number): Promise<{ draft: Opened } | { result: Sending; why?: string }> {
+    if (!editing) {
+      const found = 'version' in draft ? draft : await store.exact(draft, until);
+      if (!('version' in found)) return { result: found };
+      // Too long to be shown, so nobody has read it.
+      return found.text === null ? { result: { status: 'refused', reason: 'provider' }, why: limits(found)! } : { draft: found };
+    }
+    const { seed } = editing.get();
+    const saved = await editing.settle(until);
+    const { base, problem, conflict, lost, seed: now } = editing.get();
+    if (!saved && !lost) return { result: { status: 'refused', reason: 'unavailable' }, why: unsavedSend(problem ?? saveProblem('unavailable'), conflict?.over) };
+    // The mailbox holds it in another way than it was typed, and nobody has read that.
+    return lost || now !== seed ? { result: { status: 'changed' } } : { draft: base };
+  }
+  /** One at a time from each mailbox, in the order of the taps. */
+  function inLine<T>(mailboxId: string, work: () => Promise<T>): Promise<T> {
+    const turn = (lines.get(mailboxId) ?? Promise.resolve()).then(work);
+    lines.set(mailboxId, turn.catch(() => {}));
+    return turn;
+  }
+
+  return {
+    /** Sends exactly what is on screen. What was typed is saved first, and that starts at the tap. */
+    send(chosen: Piece[], options?: SendOptions) {
+      // What was read ahead by now is what the row shows. Read later, it could say something else.
+      const pieces = free(chosen).map(({ draft, editing }): Piece => ({ draft: 'version' in draft ? draft : store.copy(draft) ?? draft, editing }));
+      const count = pieces.length;
+      if (!count) return;
+      const until = now() + patience;
+      const parts = pieces.map(piece => {
+        // Many rows are read one by one, when it is their turn.
+        const start = count === 1 || piece.editing ? ready(piece, until) : undefined;
+        // After Undo nobody looks at it.
+        start?.catch(() => {});
+        return { piece, start };
+      });
+      const held = pieces.map(latest).every(draft => 'held' in draft && draft.held);
+      offer(pieces, { message: count > 1 ? t('Sending {count} emails…', { count }) : held ? t('Asking for approval…') : t('Sending…') }, async () => {
+        const ends = await Promise.all(parts.map(({ piece, start }) => inLine(piece.draft.mailboxId, async () => {
+          const found = await (start ?? ready(piece, until));
+          const result = 'draft' in found ? await store.send(found.draft, options, until) : found.result;
+          if (!('draft' in found)) store.over(latest(piece), result);
+          const why = 'why' in found ? found.why : sendProblem(result);
+          if (why) back([piece], true); else if (piece.editing) forget(piece.editing);
+          return { piece, result, why };
+        })));
+        // Several can fail for the same reason. Each reason is said once.
+        const reasons = new Map<string, typeof ends>();
+        for (const end of ends) if (end.why) reasons.set(end.why, [...reasons.get(end.why) ?? [], end]);
+        const asked = ends.some(({ result }) => result.status === 'held');
+        if (asked) here?.asked();
+        const sent = ends.filter(({ result }) => result.status === 'sent').length;
+        return {
+          troubles: [...reasons].map(([why, about]) => trouble(about.map(({ piece }) => piece), why, about[0].result.status !== 'gone')),
+          done: [sent && (count > 1 ? t('{count} sent', { count: sent }) : t('Sent')), asked && t('Asked for approval. Not sent yet.')].filter(Boolean).join('\n'),
+        };
+      });
+    },
+    /** Moves drafts to Trash, as they were on screen. */
+    discard(chosen: Piece[]) {
+      const pieces = free(chosen);
+      const count = pieces.length;
+      if (!count) return;
+      const until = now() + patience;
+      // No save makes another version of it now.
+      pieces.forEach(({ editing }) => editing?.pause(true));
+      offer(pieces, { message: count > 1 ? t('{count} discarded', { count }) : t('Discarded'), quiet: true }, async () => {
+        await Promise.all(pieces.map(({ editing }) => editing?.rest()));
+        const results = await store.discard(pieces.map(latest), until);
+        const left = pieces.filter((_, i) => ['failed', 'refused', 'changed'].includes(results[i].status));
+        const why = discardProblem(results);
+        const troubles = why ? [trouble(count === 1 ? pieces : left.length === 1 ? left : pieces, why, !!left.length)] : [];
+        back(left, true);
+        pieces.forEach(piece => { if (piece.editing && !left.includes(piece)) { piece.editing.drop(); forget(piece.editing); } });
+        return { troubles };
+      });
+    },
+    /** The fields of a draft, with what was typed before its page closed. Without `draft`, only when there is such text. */
+    text: (ref: Ref, draft?: Opened, domain?: string) => typed(ref) ?? (draft && write(draft, undefined, domain)),
+    /** The page of a draft is open, and says everything about it itself. */
+    opened(ref: Ref) {
+      const editing = typed(ref);
+      if (editing) { texts.get(editing)!.stop(); texts.delete(editing); }
+      const about = (what: Trouble) => !!what.ref && keyOf(what.ref) === keyOf(ref);
+      told.forEach((what, id) => { if (about(what)) { undo.dismiss(id); told.delete(id); } });
+      untold = untold.filter(what => !about(what));
+    },
+    /** The page has closed. What isn't saved yet goes on saving. */
+    leave(editing: Editing) {
+      watch(editing);
+      if (!taken.has(editing)) void editing.flush();
+      look(editing);
+    },
+    start(screen: Screen) {
+      here = screen;
+      bringers.add(bring);
+      void bring();
+      const late = untold;
+      untold = [];
+      late.forEach(tell);
+    },
+    /** The app is locked, or another workspace is open. Nothing of this one is shown there. */
+    stop() {
+      here = undefined;
+      bringers.delete(bring);
+      told.forEach((what, id) => { if (undo.dismiss(id)) untold.push(what); });
+      told.clear();
+    },
+  };
+}

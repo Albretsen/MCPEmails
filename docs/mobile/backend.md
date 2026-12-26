@@ -23,10 +23,28 @@ Run `npm test`, `npm run typecheck`, and with the service up, `node --experiment
 
 ## Session behavior
 
-- Only the refresh token, user ID and opt-in lock flag persist in Expo SecureStore. The iOS Keychain record is device-only and available while unlocked. Access tokens and the displayed identity live in memory. Passwords never enter session storage.
+- Only the refresh token, the user ID and a few flags persist in Expo SecureStore: the opt-in lock, verifying each decision, a sign-in with Apple and, on iPhone, that it was saved beside [the file that goes with the app](storage.md#when-it-goes). The iOS Keychain record is device-only and available while unlocked. Access tokens and the displayed identity live in memory. Passwords never enter session storage.
 - The app restores by rotating the refresh token with GoTrue. A changed user ID or invalid session drops the record. Network failure hides identity, preserves the record and offers retry. While active the app checks every 30 seconds and renews within one minute of expiry. A brief switch under 60 seconds can reuse the active session. Longer absences require a fresh server check.
 - Enrolled users can enable local authentication from the temporary confirmation screen. Cold return or a long absence prompts after tapping Unlock. Device credentials are permitted by OS policy. Cancellation or failed unlock keeps identity hidden. This is a local application gate, not hardware-bound token release. Enrollment changes, lockout, fallback and snapshot privacy need physical testing. iOS uses Expo app-switcher blur. Android disables recent-app screenshots on API 33+ and uses FLAG_SECURE below that.
+- A password lives in its field and in memory only. iOS offers to save whatever a password field holds when it leaves the screen, so a refused password is dropped at once and any other is out of its field before the page goes away or is covered. Android remembers what was emptied, so the app also cancels its autofill session. After a successful sign-in nothing is emptied, because that is when the phone should offer.
+- The website sends the reset link, not the app. The link only works in the browser that asked for it (PKCE), and an app that asked by itself would need a page and a proof of its own. The app opens the website’s page with the typed address in the URL fragment. The page takes it out of the URL before the site’s statistics load, so publish that page before a build that sends the address. The way back, `password/return` in the app’s scheme, leads to the sign-in form and carries nothing.
 - Sign-out removes the local record first. With an access token the app requests revocation of that server session only. Offline or locked sign-out without a usable access token can only guarantee local removal. Sign in again to switch accounts.
+
+## How an email looks
+
+`draft.body` is always the text of what is sent, with everything a person has to know (`review-text.ts`, `review-notes.ts`). `formatted: true` beside the draft says that the message also has formatting of its own: bold, a list, a table, a color, a picture. Paragraphs, links and the formatting of a signature or a quote don't count.
+
+`POST /api/mobile/formatted` answers how it looks, for exactly `id`, `mailboxId`, `createdAt` and `revision` in `workspaceId`. It goes through the same `loadRevision` as the other routes about a request: another person's request, a private inbox and an older version are refused. It is never part of the snapshot, is not stored and is sent with `no-store`. Saved drafts have the same through `look` on `/api/mobile/drafts`, which reads the mailbox again and compares `version`.
+
+`src/lib/mobile/formatted.ts` in the web app writes the HTML anew from the parsed message:
+
+- Only listed tags and styles are written (`formatted-style.ts`), and the result goes through the website's sanitizer with a stricter list. Scripts, forms, frames, `svg`, `meta` and addresses in styles have no way in.
+- Links become `link:0` and so on, and `links` holds what each says and where it goes. A picture is only kept when it is inside the message. Each other one leaves a place with its description and host, counted in `remote` or `missing`.
+- **It has to say the same as the text.** The words of both are compared. When they differ, or a message holds words that only some mail apps show, the answer is `formatted: null` and the text is all there is. Words in nearly the color behind them get a color that can be read.
+- `before` and `after` are the notes and a text part that says something else. The app shows them as text around the message.
+- One megabyte, 1000 links and 500 style rules at most.
+
+`noEdit` beside the draft is one word for why there is no `edit`: `formatting`, `forward`, `draft`, `requester` or `mailbox`. It is only there for somebody who may decide. An app ignores a word it doesn't know, so more can be added. Builds 11 and 14 ignore both fields.
 
 ## Repository integration points
 
@@ -35,4 +53,4 @@ Run `npm test`, `npm run typecheck`, and with the service up, `node --experiment
 - apps/web/app/api/inboxes and apps/web/src/lib/inboxes/visibility.ts cover connection, checks, sharing and access. Private mailboxes belong only to their owners. Company mailbox read/send access can be overridden per person. Reuse SQL visibility helpers and recheck if sender changes.
 - apps/web/src/lib/approvals/access.ts controls hidden, redacted and actionable views. Personal owners decide their own holds. Company decisions require owner/admin role and may be metadata-only. Recipient-rule redaction has separate rules. Never infer the right to see content from the right to decide.
 - apps/web/app/api/approvals/[id]/decide/route.ts uses browser cookies, same-origin and CSRF. Native approval changes go through the authenticated mobile settings handler, including request incarnation and revision checks. Review [the hosted integration](settings.md) and [Activity](activity.md) for the separate mobile contract. Never send directly from a push payload.
-- Approval request notices and single-use links support email and Slack. Browser Web Push is separate from mobile APNs and FCM registration. See [native alerts](notifications.md) and [the rollout guide](operations.md) for worker and credential requirements.
+- Approval request notices and single-use links support email and Slack. Browser Web Push is separate from mobile APNs and FCM registration. See [native alerts](notifications.md) and [the rollout guide](operations.md) for worker and credential requirements. A phone that shows subjects registers a key of its own. It is stored sealed beside the push token, and only the worker reads it, to [seal the subject](notifications.md#the-subject-in-a-notification-030).

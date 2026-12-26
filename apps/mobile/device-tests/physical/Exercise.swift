@@ -21,9 +21,9 @@ final class StagingUITests: XCTestCase {
         func preferences() {
             tap("open-settings")
             tap("settings-notifications")
-            XCTAssertTrue(item("approval-push").label.contains("Tap to turn off"))
-            XCTAssertFalse(item("settings-mailbox-1").exists)
-            tap("settings-mailbox-0")
+            XCTAssertEqual(item("approval-push-switch").value as? String, "1")
+            // With one inbox its switches are on this page.
+            XCTAssertFalse(item("settings-mailbox-0").exists)
             wait("show-details")
         }
         func verify(_ details: String, _ quiet: String) {
@@ -51,7 +51,7 @@ final class StagingUITests: XCTestCase {
             tap(row)
         } else {
             let alert = springboard.descendants(matching: .any).matching(
-                NSPredicate(format: "label CONTAINS[c] 'An approval is ready for review'")
+                NSPredicate(format: "label CONTAINS[c] 'A request is waiting for your decision'")
             ).firstMatch
             XCTAssertTrue(alert.waitForExistence(timeout: 30))
             XCTAssertFalse(alert.label.contains(subject) || alert.label.contains("@"))
@@ -91,15 +91,10 @@ final class StagingUITests: XCTestCase {
             } else {
                 tap("reject-draft")
             }
-            if item("cancel-decision").waitForExistence(timeout: 2) {
-                tap("cancel-decision")
-            } else {
-                let cancel = app.alerts.buttons["Cancel"]
-                XCTAssertTrue(cancel.waitForExistence(timeout: 5))
-                cancel.tap()
-            }
-            XCTAssertTrue(item("cancel-decision").waitForNonExistence(timeout: 5))
-            XCTAssertTrue(app.alerts.firstMatch.waitForNonExistence(timeout: 5))
+            // Nothing is asked in the app. It was opened from a notification, so the phone asks who it is.
+            let cancel = springboard.buttons["Cancel"]
+            XCTAssertTrue(cancel.waitForExistence(timeout: 20))
+            cancel.tap()
             XCTAssertTrue(item("approve-draft").wait(for: \.isHittable, toEqual: true, timeout: 6))
             print("UX_PASS protected cancellation")
         }
@@ -117,7 +112,7 @@ final class StagingUITests: XCTestCase {
             tap("show-details")
             tap("quiet-hours")
             tap("BackButton")
-            tap("settings-mailbox-0")
+            tap("settings-notifications")
             verify("0", "1")
             app.terminate()
             app.launch()
@@ -127,7 +122,6 @@ final class StagingUITests: XCTestCase {
             tap("quiet-hours")
             verify("1", "0")
             Thread.sleep(forTimeInterval: 3)
-            tap("BackButton")
             tap("BackButton")
             print("UX_PASS autosave")
         }

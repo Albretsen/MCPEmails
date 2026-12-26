@@ -7,29 +7,34 @@ import type { Summary } from "./account";
 import type { useAuth } from "../auth/useAuth";
 import { openSetupPage } from "../onboarding/services";
 import { Action, ErrorText } from "../ui/Air";
+import { margin } from '../ui/bars.ts';
 import { LoadProblem } from '../ui/LoadProblem';
 import { SettingsButton } from '../ui/Sliders';
-import { formatSchedule } from '../approval/scheduleUtils';
 import { LinearGradient } from 'expo-linear-gradient';
 import { SymbolView } from '../ui/Symbol';
+import { ItemIcon } from '../settings/Feed';
+import { glide, JoinedCard } from '../ui/JoinedCard';
+import { MailRow } from '../ui/MailRow';
+import { closeRow, RowActions, type RowAction } from '../ui/RowActions';
 import { useReducedMotion } from '../ui/Motion';
 import { type ReactNode, useState } from 'react';
 import {
   Image, RefreshControl,
   StyleSheet, Text, useWindowDimensions, View,
 } from 'react-native';
-import Animated, { FadeInDown, LinearTransition } from 'react-native-reanimated';
+import Animated, { FadeInDown } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { CaughtUpSky } from '../ui/CaughtUpSky';
+import { Words } from '../ui/Words';
 import type { AttentionItem, AttentionState } from './model';
 import { feedback, panel, useAttention } from './theme';
 
-const reflow = LinearTransition.duration(240);
 const enter = FadeInDown.duration(320);
 
 type Props = {
   state: AttentionState;
   openItem: (item: AttentionItem) => void;
+  decide: (item: AttentionItem, decision: 'approved' | 'rejected') => Promise<boolean>;
   openRecent: () => void;
   openSettings: () => void;
   openScenarios: () => void;
@@ -43,62 +48,31 @@ function press(action: () => void) {
   return () => { feedback(); action(); };
 }
 
-function AttentionRow({ item, first, onOpen }: {
-  item: AttentionItem;
-  first: boolean;
-  onOpen: () => void;
-}) {
-  const air = useAttention();
-  const reduced = useReducedMotion();
+function AttentionRow({ item, first, last, openItem, decide }: Pick<Props, 'openItem' | 'decide'> & { item: AttentionItem; first: boolean; last: boolean }) {
+  const id = 'attention-' + item.id;
   const review = item.kind === 'approval';
   const failed = item.kind === 'failed';
-  const title = failed ? t('Send failed') : item.title;
-  const detail = review ? t('To') + ' ' + item.recipient : failed ? item.title + ' · ' + item.recipient : item.mailbox;
-  const color = review ? air.blue : failed ? air.error : air.amber;
-  const backgroundColor = review ? air.wash : failed ? air.errorWash : air.amberWash;
-  const icon = review ? { ios: 'paperplane', android: 'send' } as const
-    : failed ? { ios: 'exclamationmark.circle', android: 'error' } as const
-      : { ios: 'link.badge.plus', android: 'link_off' } as const;
-  return (
-    <Animated.View layout={reduced ? undefined : reflow}>
-      <Touch
-        testID={'attention-' + item.id}
-        accessibilityRole="button"
-        accessibilityLabel={review
-          ? [item.title, t('Draft by {name}', { name: item.assistant }), detail, item.time].join('. ')
-          : [title, detail, item.time].join('. ')}
-        accessibilityHint={review ? t('Review the draft') : t('See how to fix this problem')}
-        onPress={press(onOpen)}
-        style={styles.row}
-      >
-        <View style={[styles.icon, { backgroundColor }]}>
-          <SymbolView name={icon} size={22} tintColor={color} />
-        </View>
-        <View style={[styles.rowBody, { borderTopColor: air.line, borderTopWidth: first ? 0 : StyleSheet.hairlineWidth }]}>
-          <View style={styles.content}>
-            <Text style={[styles.subject, { color: air.ink }]}>{title}</Text>
-            <Text style={[styles.detail, { color: air.body }]}>{detail}</Text>
-            {review && <Text style={[styles.meta, { color: air.muted }]}>{item.assistant} · {item.scheduled ? formatSchedule(item.scheduled) : item.time}</Text>}
-          </View>
-          <SymbolView name={{ ios: 'chevron.right', android: 'chevron_right' }} size={15} tintColor={air.muted} />
-        </View>
-      </Touch>
-    </Animated.View>
-  );
+  const [approve, reject]: RowAction[] = [
+    { id: 'approve', label: t('Approve'), icon: { ios: 'checkmark', android: 'check' }, kind: 'main', press: () => decide(item, 'approved') },
+    { id: 'reject', label: t('Reject'), icon: { ios: 'xmark', android: 'close' }, kind: 'destructive', press: () => decide(item, 'rejected') },
+  ];
+  return <JoinedCard first={first} last={last}>
+    <RowActions id={id} {...review && { lead: approve, trail: reject, menu: [approve, reject] }}>
+      <MailRow id={id} subject={failed ? t('Not sent') : item.title} to={review ? [item.recipient] : undefined} inbox={review ? undefined : item.mailbox}
+        icon={!review && <ItemIcon kind={item.kind} subject={item.title} />} preview={review ? item.summary : failed ? item.title + ' · ' + item.recipient : undefined}
+        scheduled={item.scheduled} source={review ? item.assistant + ' · ' + item.time : item.time} press={() => openItem(item)} />
+    </RowActions>
+  </JoinedCard>;
 }
 
-function Group({ label, items, openItem }: { label: string; items: AttentionItem[]; openItem: Props['openItem'] }) {
+function Group({ label, items, ...row }: { label: string; items: AttentionItem[] } & Pick<Props, 'openItem' | 'decide'>) {
   const air = useAttention();
   const reduced = useReducedMotion();
   if (!items.length) return null;
   return (
-    <Animated.View layout={reduced ? undefined : reflow} style={styles.section}>
+    <Animated.View layout={reduced ? undefined : glide} style={styles.section}>
       <Text accessibilityRole="header" style={[styles.sectionTitle, { color: air.body }]}>{label}</Text>
-      <View style={[panel, { backgroundColor: air.paper }]}>
-        {items.map((item, index) => (
-          <AttentionRow key={item.eventId ?? item.id} item={item} first={!index} onOpen={() => openItem(item)} />
-        ))}
-      </View>
+      <View>{items.map((item, index) => <AttentionRow key={item.eventId ?? item.id} {...row} item={item} first={!index} last={index === items.length - 1} />)}</View>
     </Animated.View>
   );
 }
@@ -119,20 +93,20 @@ function Status({ scenario, retry, openRecent, card }: { scenario: AttentionStat
   const reduced = useReducedMotion();
   const clear = scenario === 'clear';
   if (scenario === 'offline' || scenario === 'error') return <LoadProblem id="retry-attention" retry={press(retry)}
-    title={t('Couldn’t load your items')} offline={scenario === 'offline'} />;
+    title={t('Couldn’t load your requests')} offline={scenario === 'offline'} />;
   return (
     <Animated.View key={scenario} entering={reduced ? undefined : enter} style={[styles.status, card && { paddingBottom: space[24] }]}>
       {clear ? (
         <CaughtUpSky />
       ) : <Loading />}
-      <Text accessibilityRole="header" accessibilityLiveRegion="polite"
-        style={[styles.statusTitle, { color: air.ink }]}>{clear ? t('You’re all caught up') : t('Checking for updates…')}</Text>
+      <Words beside={40} accessibilityRole="header" accessibilityLiveRegion="polite"
+        style={[styles.statusTitle, { color: air.ink }]}>{clear ? t('All caught up') : t('Checking for updates…')}</Words>
       {clear && openRecent && <Recent onPress={openRecent} />}
     </Animated.View>
   );
 }
 
-export function Home({ state, openItem, openRecent, openSettings, openScenarios, refresh, retry, card }: Props) {
+export function Home({ state, openItem, decide, openRecent, openSettings, openScenarios, refresh, retry, card }: Props) {
   const air = useAttention();
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
@@ -144,8 +118,8 @@ export function Home({ state, openItem, openRecent, openSettings, openScenarios,
   return (
     <SkyScrollView testID="home" clock contentInsetAdjustmentBehavior="never"
       contentContainerStyle={{ paddingTop: insets.top + 8, paddingBottom: insets.bottom + space[20],
-        paddingHorizontal: Math.max(space[20], insets.left, insets.right) }}
-      refresh={{ refreshing: state.refreshing, onRefresh: refresh }}
+        paddingHorizontal: margin(width, insets) }}
+      refresh={{ refreshing: state.refreshing, onRefresh: refresh }} onScrollBeginDrag={() => closeRow()}
       backdrop={<Sky>
         <LinearGradient colors={[air.sky, clear ? air.dark ? '#182e50' : '#a6dbff' : air.page, air.page]}
           locations={[0, clear ? .33 : .95, 1]} style={{ height: clear ? '84%' : 360 }} />
@@ -164,8 +138,8 @@ export function Home({ state, openItem, openRecent, openSettings, openScenarios,
         {populated ? (
           <>
             <Text accessibilityRole="header" numberOfLines={1} adjustsFontSizeToFit style={[styles.title, { marginTop: space[20], color: air.ink }]}>{t('Attention')}</Text>
-            <Group label={t('For approval')} items={approvals} openItem={openItem} />
-            <Group label={t('Needs a fix')} items={problems} openItem={openItem} />
+            <Group label={t('Waiting for approval')} items={approvals} {...{ openItem, decide }} />
+            <Group label={t('Needs a fix')} items={problems} {...{ openItem, decide }} />
             <View style={styles.history}><Recent onPress={openRecent} /></View>
           </>
         ) : <><Status scenario={state.scenario} retry={retry} openRecent={openRecent} card={!!card} />{clear && card}</>}
@@ -175,7 +149,7 @@ export function Home({ state, openItem, openRecent, openSettings, openScenarios,
 }
 
 const styles = StyleSheet.create({
-  column: { width: '100%', maxWidth: 560, alignSelf: 'center', flexGrow: 1 },
+  column: { flexGrow: 1 },
   bar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space[12] },
   preview: { flexDirection: 'row', alignItems: 'center', minHeight: 44, gap: 6, paddingHorizontal: space[16], borderRadius: 22, flexShrink: 1 },
   previewLabel: { flexShrink: 1, fontWeight: '600', fontSize: 15 },
@@ -183,13 +157,7 @@ const styles = StyleSheet.create({
   section: { marginTop: space[24], gap: space[8] },
   sectionTitle: { fontSize: 17, fontWeight: '600', marginHorizontal: space[4], letterSpacing: -.3 },
   countRow: { flexDirection: 'row', alignItems: 'center', padding: space[16], gap: space[12], marginTop: space[12] },
-  row: { flexDirection: 'row', alignItems: 'center', paddingLeft: space[16], gap: space[12] },
-  icon: { width: 42, height: 42, borderRadius: 21, justifyContent: 'center', alignItems: 'center' },
-  rowBody: { flexDirection: 'row', alignItems: 'center', flex: 1, paddingVertical: space[16], paddingRight: space[16], gap: space[8] },
-  content: { flex: 1, gap: space[4] },
   subject: { fontSize: 17, letterSpacing: -.3, fontWeight: '600' },
-  detail: { fontSize: 15, lineHeight: 20 },
-  meta: { fontSize: 14, lineHeight: 18 },
   recent: { minHeight: space[48], flexDirection: 'row', gap: 7, alignItems: 'center', justifyContent: 'center' },
   link: { fontSize: 16, fontWeight: '600', flexShrink: 1 },
   history: { marginTop: space[20] },
@@ -210,19 +178,20 @@ export function AccountHome({ auth, snapshot, retry, openSettings, openMailbox, 
 }) {
   const air = useAttention();
   const insets = useSafeAreaInsets();
+  const { width } = useWindowDimensions();
   const [openFailed, setOpenFailed] = useState(false);
   const summary = typeof snapshot === 'object' ? snapshot : null;
   const staging = !!auth && isHosted(auth.environment);
   const counts = summary ? [
-    [summary.pendingCount, t('For approval')],
-    [summary.failedCount, t('Failed sends')],
-    [summary.disconnectedCount, t('Disconnected mailboxes')],
+    [summary.pendingCount, t('Waiting for approval')],
+    [summary.failedCount, t('Not sent')],
+    [summary.disconnectedCount, t('Disconnected inboxes')],
   ] as const : [];
   const clear = summary?.mailboxConnected && counts.every(([count]) => count === 0);
   return (
     <SkyScrollView testID="home" clock backdrop={<Sky />}
       contentContainerStyle={{ paddingTop: insets.top + 8, paddingBottom: insets.bottom + space[20],
-        paddingHorizontal: Math.max(space[20], insets.left, insets.right) }}
+        paddingHorizontal: margin(width, insets) }}
       refreshControl={auth ? <RefreshControl refreshing={snapshot === 'loading'} onRefresh={retry} /> : undefined}>
       <View style={styles.column}>
         <View style={styles.bar}>
@@ -236,7 +205,7 @@ export function AccountHome({ auth, snapshot, retry, openSettings, openMailbox, 
           </View>
         ))}
         {summary && !summary.mailboxConnected && <View style={{ marginVertical: space[16] }}>
-          <Action testID="connect-mailbox" label={t('Connect your inbox')} onPress={openMailbox} />
+          <Action testID="connect-mailbox" label={t('Connect an inbox')} onPress={openMailbox} />
         </View>}
         {staging && summary && resumeSetup && <Action testID="account-resume" secondary={!summary.mailboxConnected}
           label={t('Resume setup')} onPress={resumeSetup} />}
@@ -244,13 +213,13 @@ export function AccountHome({ auth, snapshot, retry, openSettings, openMailbox, 
         {!summary && (
           <View style={styles.accountStatus}>
             {snapshot === 'loading' ? <Loading /> : <>
-              <Text style={[styles.statusTitle, { color: air.ink }]}>
-                {!auth ? t('Preview complete') : snapshot === 'error' ? t('Couldn’t load your items') : t('Check your account')}
-              </Text>
+              <Words beside={40} style={[styles.statusTitle, { color: air.ink }]}>
+                {!auth ? t('Preview complete') : snapshot === 'error' ? t('Couldn’t load your requests') : t('Check your account')}
+              </Words>
               <Text style={[styles.explain, { color: air.body }]}>
                 {!auth ? t('Sign in to see your own requests.') : staging
-                  ? t('Inbox status and pending requests are unavailable. You can keep setting up your account or check again.')
-                  : t('This local test account has no live mailbox feed.')}
+                  ? t('Couldn’t check your inboxes and requests. You can keep setting up your account or check again.')
+                  : t('This local test account has no live inboxes.')}
               </Text>
               {exitPreview && <Action testID="account-start" label={t('Exit preview')} onPress={exitPreview} />}
               {staging && <>
@@ -261,8 +230,8 @@ export function AccountHome({ auth, snapshot, retry, openSettings, openMailbox, 
           </View>
         )}
         {staging && snapshot !== 'loading' && (!summary || counts.some(([count]) => count > 0)) && <>
-          <ErrorText message={openFailed ? t('Couldn’t open your browser.') : null} />
-          <Action testID="account-dashboard" secondary label={t('Review items in browser')} onPress={async () => {
+          <ErrorText message={openFailed ? t('Couldn’t open your browser. Try again.') : null} />
+          <Action testID="account-dashboard" secondary label={t('Open in your browser')} onPress={async () => {
             setOpenFailed(!await openSetupPage(auth, 'attention'));
           }} />
         </>}

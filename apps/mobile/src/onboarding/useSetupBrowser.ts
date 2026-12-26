@@ -1,7 +1,7 @@
 import { t } from '../i18n/index.ts';
 import { useContext, useEffect, useRef, useState } from 'react';
 import { AppState } from 'react-native';
-import { showAlert } from '../ui/alert';
+import { undo } from '../ui/undo.ts';
 import type { useAuth } from '../auth/useAuth';
 import { decisionForeground } from '../approval/foreground';
 import { useBrowserLifetime } from './useBrowserLifetime';
@@ -21,6 +21,7 @@ export function useSetupBrowser(auth: ReturnType<typeof useAuth>, workspaceId: s
   const cache = session?.userId === auth.userId && session?.environment === auth.environment ? session : null;
   const [pending, setPending] = useState<BrowserStep>();
   const presenting = useRef(false);
+  const failed = useRef(0);
   const [attempt, setAttempt] = useState<string>();
   const owner = auth.userId + '/' + workspaceId;
   const returning = useRef<(() => void) | undefined>(undefined);
@@ -41,6 +42,7 @@ export function useSetupBrowser(auth: ReturnType<typeof useAuth>, workspaceId: s
     async function present() {
       if (!workspaceId || !current() || presenting.current) return;
       presenting.current = true;
+      undo.dismiss(failed.current, true);
       setPending(target);
       const assistant = target === 'assistant';
       let dismissed = false;
@@ -76,10 +78,7 @@ export function useSetupBrowser(auth: ReturnType<typeof useAuth>, workspaceId: s
         else update();
       }
       if (!current() || dismissed) return;
-      if (!opened) showAlert(t('Couldn’t open setup'), t('Check your connection and try again.'), [
-        { text: t('Cancel'), style: 'cancel' }, { text: t('Try again'), onPress: () => void present() },
-        ...(assistant && !externalAssistant ? [{ text: t('Open in external browser'), onPress: () => { if (current()) start('assistant', focused, true, assistantClient); } }] : []),
-      ]);
+      if (!opened) failed.current = undo.tell({ message: t('Couldn’t open this page. Check your connection and try again.'), failed: true });
     }
     void present();
   }

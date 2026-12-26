@@ -23,7 +23,7 @@ export type Refresh = {
   /** Only for a refresh the person pulled for. See usePullRefresh. */
   refreshing: boolean;
   onRefresh: () => void;
-  /** The last check did not get through: no fly-off. */
+  /** The last check did not get through: no fly-off. A card says so (usePullRefresh.ts), and is read out. */
   failed?: boolean;
   /** The page still gives way to a pull, without the plane and without refreshing. */
   paused?: boolean;
@@ -40,7 +40,7 @@ const PullView = Platform.OS === 'android' && requireOptionalNativeModule<{ pull
     ViewProps & { gap: number; onPull?: (event: PullEvent) => void }>)
   : null;
 
-function useScreenReader() {
+export function useScreenReader() {
   const [on, set] = useState(false);
   useEffect(() => {
     let live = true;
@@ -83,12 +83,12 @@ function apply(drive: Drive, next: Pull) {
   wake(drive);
 }
 
+/** `above`: how much at the top stays where it is while the page is pulled. The plane flies below it. */
 export function usePullToRefresh(refresh: Refresh | undefined, props: Pick<ScrollViewProps,
-  'contentInset' | 'contentInsetAdjustmentBehavior' | 'onScroll'>) {
+  'contentInset' | 'contentInsetAdjustmentBehavior' | 'onScroll'>, reader: boolean, above: number) {
   const air = useAttention();
   const safe = useSafeAreaInsets();
   const calm = useReducedMotion();
-  const reader = useScreenReader();
   const focused = useIsFocused();
   const drawn = !!refresh && !reader && (ios || !!PullView);
 
@@ -128,10 +128,8 @@ export function usePullToRefresh(refresh: Refresh | undefined, props: Pick<Scrol
     }
     const { seen } = request.current;
     request.current = null;
-    if (latest.current.reader && latest.current.focused && seen) {
-      AccessibilityInfo.announceForAccessibility(failed ? t('Updates paused') : t('Done'));
-    }
     const ok = seen && !failed;
+    if (latest.current.reader && latest.current.focused && ok) AccessibilityInfo.announceForAccessibility(t('Done'));
     scheduleOnUI(() => {
       'worklet';
       state.value = finish(state.value, ok);
@@ -159,7 +157,7 @@ export function usePullToRefresh(refresh: Refresh | undefined, props: Pick<Scrol
   const settled = useSharedValue(0);
   const coasting = useSharedValue(false);
   useEffect(() => { settled.value = 0; }, [least, settled]);
-  const rest = useDerivedValue(() => Math.max(least, settled.value), [least]);
+  const rest = useDerivedValue(() => Math.max(least, settled.value));
 
   const paused = useSharedValue(!!refresh?.paused);
   useEffect(() => { paused.value = !!refresh?.paused; }, [refresh?.paused, paused]);
@@ -189,7 +187,7 @@ export function usePullToRefresh(refresh: Refresh | undefined, props: Pick<Scrol
     },
     onMomentumBegin: () => { coasting.value = true; },
     onMomentumEnd: () => { coasting.value = false; },
-  }, [automatic, listens]);
+  });
   const pulled = useEvent<PullEvent>(event => {
     'worklet';
     if (event.phase === 'begin') {
@@ -205,21 +203,20 @@ export function usePullToRefresh(refresh: Refresh | undefined, props: Pick<Scrol
   }, ['onPull']);
 
   // iOS has already moved the page by the pull itself.
-  const page = useAnimatedStyle(() => ({
-    transform: [{ translateY: ios ? state.value.shift : state.value.shift + state.value.pull }],
-  }));
+  const shift = useDerivedValue(() => ios ? state.value.shift : state.value.shift + state.value.pull);
+  const page = useAnimatedStyle(() => ({ transform: [{ translateY: shift.value }] }));
   const { top = 0, left = 0, bottom = 0, right = 0 } = base ?? {};
   const inset = useAnimatedProps(() => ({
     contentInset: { top, left, right, bottom: bottom + (state.value.room ? READY : 0) },
-  }), [top, left, right, bottom]);
+  }));
 
   return {
-    drawn, page, wrap: PullView && refresh ? { View: PullView, gap: open ? READY : 0, onPull: drawn ? pulled : undefined } : null,
+    drawn, page, shift, wrap: PullView && refresh ? { View: PullView, gap: open ? READY : 0, onPull: drawn ? pulled : undefined } : null,
     scroll: drawn && ios ? { onScroll: scrolled, scrollEventThrottle: 1, animatedProps: inset, alwaysBounceVertical: true }
       : { nestedScrollEnabled: drawn || undefined },
     control: refresh && !drawn ? <RefreshControl enabled={!refresh.paused} refreshing={refreshing} onRefresh={start}
-      progressViewOffset={safe.top} tintColor={air.blue} colors={[air.blue]} /> : undefined,
-    drawing: (drawn ? <Flight state={state} rest={rest} top={safe.top} calm={calm} /> : null) as ReactNode,
+      progressViewOffset={above} tintColor={air.blue} colors={[air.blue]} /> : undefined,
+    drawing: (drawn ? <Flight state={state} rest={rest} top={above} calm={calm} /> : null) as ReactNode,
   };
 }
 
@@ -231,7 +228,7 @@ function Flight({ state, rest, top, calm }: {
   const air = useAttention();
   const { width } = useWindowDimensions();
   const clock = useDerivedValue(() => state.value.clock);
-  const at = useDerivedValue(() => pose(state.value, width, top, calm), [width, top, calm]);
+  const at = useDerivedValue(() => pose(state.value, width, top, calm));
   const layer = useAnimatedStyle(() => ({ transform: [{ translateY: -gap(state.value) - rest.value }] }));
   const words = useAnimatedStyle(() => ({
     opacity: at.value.words, transform: [{ translateY: at.value.y + 14 }],

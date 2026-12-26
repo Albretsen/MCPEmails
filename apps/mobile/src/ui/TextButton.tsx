@@ -1,6 +1,7 @@
-import { StyleSheet, Text } from 'react-native';
+import { StyleSheet } from 'react-native';
 import { useAir } from './Air';
 import { Touch } from './Touch';
+import { Words } from './Words';
 
 /** A quiet choice below or beside the main one: only words. */
 export function TextButton({ label, testID, onPress, disabled, expanded }: {
@@ -11,7 +12,7 @@ export function TextButton({ label, testID, onPress, disabled, expanded }: {
   const air = useAir();
   return <Touch accessibilityRole="button" testID={testID} disabled={disabled} onPress={onPress} style={s.button}
     accessibilityState={expanded === undefined ? undefined : { expanded }}>
-    <Text style={[s.label, { color: air.blue }]}>{label}</Text>
+    <Words beside={48} style={[s.label, { color: air.blue }]}>{label}</Words>
   </Touch>;
 }
 

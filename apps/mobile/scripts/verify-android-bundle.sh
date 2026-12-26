@@ -15,6 +15,7 @@ grep -Fq 'package="com.mcpemails.mobile"' <<< "$manifest"
 grep -Fq "android:versionCode=\"$MOBILE_BUILD_NUMBER\"" <<< "$manifest"
 grep -Fq 'android:localeConfig="@xml/mcp_locales"' <<< "$manifest"
 grep -Fq 'android:scheme="mcpemails"' <<< "$manifest"
+grep -Fq 'android:name="expo.modules.airpreview.WaitingWidget"' <<< "$manifest"
 if grep -Eq 'mcpemails-dev|com\.mcpemails\.staging|android:(testOnly|debuggable|allowBackup)="true"|expo\.modules\.(devlauncher|devmenu)\.' <<< "$manifest"; then exit 1; fi
 unzip -p "$aab" base/assets/index.android.bundle | node scripts/check-bundle.mjs /dev/stdin
 bundletool dump resources --values | node scripts/check-firebase.cjs

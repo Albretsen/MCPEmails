@@ -1,6 +1,8 @@
 import { t } from '../i18n/index.ts';
 import { isHosted } from './deployment.ts';
+import { wipeFiles } from '../files/folder';
 import { bindApprovalSession, disconnectPush, pushSessionEnded } from '../notifications/useApprovalPush';
+import { forgetWebsites } from '../onboarding/browser';
 import { useCallback, useEffect, useState, useSyncExternalStore } from 'react';
 import { AppState, NativeModules, Platform } from 'react-native';
 import * as Apple from 'expo-apple-authentication';
@@ -9,30 +11,39 @@ import * as Local from 'expo-local-authentication';
 import { fetch as nativeFetch } from 'expo/fetch';
 import { hosted, prepareAccount } from './accountTransport';
 import type { Options } from './fixtureClient';
+import { createRecord } from './record.ts';
 import { createSession, type Provider } from './session';
 import { attentionReader, environment, apple, signInMethods, oauth, staging, storageKey as key } from './providers';
+import { installed } from '../storage/installed';
+import { kept, known, passing } from '../storage/kept';
 
 const developmentTools: typeof import('./development') | null = __DEV__ ? require('./development') : null;
-const regular = createSession(developmentTools && environment === 'fixture' ? developmentTools.localAuth : staging, {
-  async load() {
-    if (environment === 'unconfigured') throw new Error('Authentication requires a configured build');
-    const value = await SecureStore.getItemAsync(key);
-    if (value === null) return null;
-    const saved = JSON.parse(value);
-    if (typeof saved.id !== 'string' || typeof saved.refresh !== 'string' || typeof saved.lock !== 'boolean') {
-      throw new Error('Invalid local session');
-    }
-    return saved;
-  },
-  save: saved => SecureStore.setItemAsync(key, JSON.stringify(saved), {
+const record = createRecord({
+  read: () => SecureStore.getItemAsync(key),
+  write: value => SecureStore.setItemAsync(key, value, {
     keychainAccessible: SecureStore.WHEN_UNLOCKED_THIS_DEVICE_ONLY,
   }),
   // Every end of a session comes through here, whoever ended it.
-  remove() {
-    pushSessionEnded();
-    return SecureStore.deleteItemAsync(key);
+  async remove() {
+    const cleaned = pushSessionEnded();
+    wipeFiles();
+    forgetWebsites();
+    await SecureStore.deleteItemAsync(key);
+    await cleaned;
+  },
+}, installed);
+const regular = createSession(developmentTools && environment === 'fixture' ? developmentTools.localAuth : staging, {
+  ...record,
+  async load() {
+    if (environment === 'unconfigured') throw new Error('Authentication requires a configured build');
+    const saved = await record.load();
+    // Also at a start without an account. The app may have been closed right after signing out, and versions before
+    // 0.3.0 left the websites signed in.
+    if (!saved) forgetWebsites();
+    return saved;
   },
   verify,
+  known: id => known(environment, id),
 }, attentionReader);
 
 async function verify() {
@@ -60,7 +71,7 @@ const development = developmentAvailable && developmentTools
 
 function regularRequest<T>(path: string, options?: Options) {
   return regular.account((id, token, current) => hosted<T>(nativeFetch, id, token, current, path, options,
-    () => { void regular.signOut(undefined, () => disconnectPush(null)); }));
+    () => { void regular.signOut(undefined, () => disconnectPush(null)); }), options?.decidedBy);
 }
 
 type Biometric = 'Face ID' | 'Touch ID' | 'Biometrics' | null;
@@ -94,15 +105,24 @@ export function useAuth(mode: 'automatic' | 'buttons' | 'regular' = 'regular') {
   useEffect(() => {
     const check = () => { void detect().then(setBiometric, () => setBiometric(null)); };
     check();
+    let mounted = false;
+    // iOS may also start the app for a push that only carries the count, with nobody looking and often on a locked
+    // phone. The sign-in can't be read then, and must not be renewed: the app can be stopped halfway.
+    const mount = () => {
+      if (mounted || Platform.OS === 'ios' && AppState.currentState === 'background') return;
+      mounted = true;
+      // Button mode waits for interactive authentication, never an implicit restore.
+      void session.mount(Date.now(), AppState.currentState === 'active', mode !== 'buttons', performance.now());
+    };
     const sub = AppState.addEventListener('change', next => {
       if (next === 'background') session.background(Date.now(), performance.now());
       if (next === 'active') {
         check();
         void session.foreground(Date.now(), performance.now());
       }
+      mount();
     });
-    // Button mode waits for interactive authentication, never an implicit restore.
-    void session.mount(Date.now(), AppState.currentState === 'active', mode !== 'buttons', performance.now());
+    mount();
     const timer = setInterval(() => void session.checkExpiry(Date.now()), 30_000);
     return () => {
       sub.remove();
@@ -145,7 +165,9 @@ export function useAuth(mode: 'automatic' | 'buttons' | 'regular' = 'regular') {
   return {
     ...state, error: state.error ? t(state.error) : state.error, environment, automatic: !!local,
     setVerifyDecisions: session.setVerifyDecisions,
-    request: local?.request ?? regularRequest, methods, biometric: biometric === 'Biometrics' ? t(biometric) : biometric,
+    /** What this person has on the phone. */
+    kept: local ? passing : kept,
+    request: local?.request ?? regularRequest, methods, biometric: biometric === 'Biometrics' ? t('fingerprint or face') : biometric,
     retryMethods() { setMethods(undefined); retryMethods(n => n + 1); },
     signedOut: () => session.snapshot().status === 'signedOut',
     signInDevelopment: local?.controller.signInDevelopment,

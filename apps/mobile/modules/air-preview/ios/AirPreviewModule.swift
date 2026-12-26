@@ -2,16 +2,25 @@ import ExpoModulesCore
 import QuickLook
 import UIKit
 
-// Only the temporary copy made by the system picker can be presented.
+struct ViewerFile: Record {
+  @Field var name = ""
+  @Field var uri: String?
+  /// The view it opens out of.
+  @Field var tag: Int?
+}
+
 public final class AirPreviewModule: Module {
   private let settings = SettingsBrowser()
+  private let files = FileViewer()
 
   public func definition() -> ModuleDefinition {
     Name("AirPreview")
     Constant("preferredLanguages") { Bundle.main.preferredLocalizations.joined(separator: ",") }
+    Constant("region") { Locale.current.region?.identifier }
 
     OnAppEntersBackground { [weak self] in
       self?.settings.background()
+      self?.files.background()
     }
     AsyncFunction("openSettingsAsync") { (ticket: String, promise: Promise) in
       self.settings.open(ticket, from: self.appContext?.utilities?.currentViewController(), promise: promise)
@@ -22,44 +31,35 @@ public final class AirPreviewModule: Module {
     AsyncFunction("cancelSettingsAsync") { (ticket: String) in
       self.settings.cancel(ticket)
     }.runOnQueue(.main)
+    AsyncFunction("forgetWebsitesAsync") { self.settings.forgetWebsites() }.runOnQueue(.main)
 
-    AsyncFunction("previewAsync") { (uri: String, _: String) -> Bool in
-      guard let presenter = self.appContext?.utilities?.currentViewController(),
-            let file = URL(string: uri), file.isFileURL,
-            let cache = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask).first,
-            file.resolvingSymlinksInPath().deletingLastPathComponent().path ==
-              cache.appendingPathComponent("DocumentPicker").resolvingSymlinksInPath().path,
-            FileManager.default.isReadableFile(atPath: file.path),
-            QLPreviewController.canPreview(file as NSURL) else { return false }
-      let host = PreviewHost()
-      host.item = file as NSURL
-      presenter.present(UINavigationController(rootViewController: host), animated: true)
-      return true
+    Events("onFilePage", "onFilesClosed")
+    OnCreate {
+      self.files.turned = { [weak self] index in self?.sendEvent("onFilePage", ["index": index]) }
+      self.files.closed = { [weak self] in self?.sendEvent("onFilesClosed") }
+    }
+    Function("keepPrivate") { (uri: String) in FilePlace.keepPrivate(uri) }
+    AsyncFunction("canShow") { (uri: String) -> Bool in
+      guard let file = FilePlace.file(uri) else { return false }
+      return QLPreviewController.canPreview(file as NSURL)
+    }.runOnQueue(.main)
+    // Android gets its colors and words here. Quick Look has its own.
+    AsyncFunction("openViewer") { (files: [ViewerFile], index: Int, stays: Bool, _: [String: String], promise: Promise) in
+      self.files.open(files.map { file in
+        ViewerItem(name: file.name, url: file.uri.flatMap(FilePlace.file), source: { [weak self] in self?.view(file.tag) })
+      }, at: index, stays: stays, from: self.appContext?.utilities?.currentViewController()) { promise.resolve($0) }
+    }.runOnQueue(.main)
+    AsyncFunction("setViewerFile") { (index: Int, uri: String) in
+      if let file = FilePlace.file(uri) { self.files.set(file, at: index) }
+    }.runOnQueue(.main)
+    AsyncFunction("closeViewer") { self.files.close() }.runOnQueue(.main)
+    AsyncFunction("shareFile") { (uri: String, _: String, stays: Bool, tag: Int?) -> Bool in
+      guard let file = FilePlace.file(uri) else { return false }
+      return self.files.share(file, stays: stays, source: self.view(tag), from: self.appContext?.utilities?.currentViewController())
     }.runOnQueue(.main)
   }
-}
 
-// Embed Quick Look without its share or markup toolbar.
-private final class PreviewHost: UIViewController, QLPreviewControllerDataSource, QLPreviewControllerDelegate {
-  var item: NSURL!
-
-  override func viewDidLoad() {
-    super.viewDidLoad()
-    title = NSLocalizedString("Attachment", comment: "")
-    navigationItem.rightBarButtonItem = UIBarButtonItem(
-      barButtonSystemItem: .done, target: self, action: #selector(closePreview))
-    let preview = QLPreviewController()
-    preview.dataSource = self
-    preview.delegate = self
-    addChild(preview)
-    preview.view.frame = view.bounds
-    preview.view.autoresizingMask = [.flexibleWidth, .flexibleHeight]
-    view.addSubview(preview.view)
-    preview.didMove(toParent: self)
+  private func view(_ tag: Int?) -> UIView? {
+    tag.flatMap { appContext?.findView(withTag: $0, ofType: UIView.self) }
   }
-
-  @objc private func closePreview() { dismiss(animated: true) }
-  func numberOfPreviewItems(in controller: QLPreviewController) -> Int { 1 }
-  func previewController(_ controller: QLPreviewController, previewItemAt index: Int) -> QLPreviewItem { item }
-  func previewController(_ controller: QLPreviewController, shouldOpen url: URL, for item: QLPreviewItem) -> Bool { false }
 }

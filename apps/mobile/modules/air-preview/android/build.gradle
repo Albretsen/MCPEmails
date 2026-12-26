@@ -13,4 +13,6 @@ android {
 dependencies {
   implementation 'com.google.firebase:firebase-messaging:25.0.1'
   implementation 'androidx.core:core:1.17.0'
+  // Already in the app, through React Native.
+  implementation 'androidx.viewpager:viewpager:1.0.0'
 }

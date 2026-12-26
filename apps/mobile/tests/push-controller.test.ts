@@ -231,15 +231,16 @@ test('a build that shows reminders and notices says so when it registers, never 
 
 // One phone and one server, as seen across several workspaces of one account.
 function phone(start: { saved?: string; consent?: string } = {}) {
-  let saved = start.saved ?? null, consent = start.consent ?? null, token = 'one', time = 0, ids = 0, revoked = 0;
+  let saved = start.saved ?? null, consent = start.consent ?? null, token = 'one', time = 0, ids = 0, revoked = 0, permission = 'authorized';
   const lost = new Set<string>();
   const offline = new Set<string>();
+  const declined = new Set<string>();
   const sent: string[] = [];
   const rows = new Map<string, string>();
   const c = createPushController({
     consent: pushConsent({ digest: async value => 'hash:' + value, get: async () => consent,
       set: async value => { consent = value; }, remove: async () => { consent = null; } }),
-    native: { capabilities: ['expiring', 'badge'], statusAsync: async () => 'authorized',
+    native: { capabilities: ['expiring', 'badge'], statusAsync: async () => permission,
       registerAsync: async () => ({ platform: 'ios', token }), unregisterAsync: async () => { revoked++; } },
     uuid: () => 'id' + ++ids, now: () => time,
     read: async () => saved, save: async value => { saved = value; },
@@ -248,6 +249,7 @@ function phone(start: { saved?: string; consent?: string } = {}) {
     const { installationId, workspaceId, capabilities } = options!.body as { installationId: string; workspaceId: string; capabilities?: string[] };
     sent.push([options!.method, workspaceId, ...(capabilities?.includes('badge') ? ['badge'] : [])].join(' '));
     if (offline.has(workspaceId)) throw Error('offline');
+    if (declined.has(workspaceId)) throw Object.assign(Error('Request failed'), { status: 409 });
     if (options!.method === 'DELETE') { rows.delete(installationId); return { user: { id: user }, workspaceId: open, ready: true } as T; }
     assert.equal(options!.workspaceId, workspaceId, 'the header and the body name the same workspace');
     if (lost.has(workspaceId)) throw new WorkspaceUnavailable(workspaceId);
@@ -261,8 +263,9 @@ function phone(start: { saved?: string; consent?: string } = {}) {
     leave = c.attach(user, workspace, request(user, workspace), others);
     await c.refresh();
   }
-  return { c, open, sent, rows, lost, offline, takeSent: () => sent.splice(0), leave: () => leave(), consent: () => consent,
-    saved: () => saved, revoked: () => revoked, rotate() { token = 'two'; }, wait(ms: number) { time += ms; } };
+  return { c, open, sent, rows, lost, offline, declined, takeSent: () => sent.splice(0), leave: () => leave(), consent: () => consent,
+    saved: () => saved, revoked: () => revoked, rotate() { token = 'two'; }, wait(ms: number) { time += ms; },
+    allow(value: boolean) { permission = value ? 'authorized' : 'denied'; } };
 }
 const day = 24 * 60 * 60 * 1000;
 
@@ -308,11 +311,14 @@ test('a new sign-in after the server ended the session registers every workspace
   await h.c.enable();
   await h.open('A');
   h.takeSent();
-  // No sign-out ran, so the saved registrations stay. The first registration
-  // of the new session makes the server drop the others.
+  // No sign-out ran. What it left on the phone goes all the same, and there is
+  // nobody left to tell the server. Only the choice to get them stays.
   h.leave();
-  h.c.sessionEnded();
+  await h.c.sessionEnded();
+  assert.deepEqual([h.revoked(), h.saved(), h.takeSent()], [1, null, []]);
   h.rows.clear();
+  await h.open('A', ['B'], 'second');
+  assert.deepEqual(h.takeSent(), [], 'another account inherits nothing');
   await h.open('A');
   assert.deepEqual(h.takeSent(), ['POST A badge', 'POST B']);
   assert.deepEqual([...h.rows.values()].sort(), ['A', 'B']);
@@ -322,6 +328,33 @@ test('a new sign-in after the server ended the session registers every workspace
   const next = phone({ saved: h.saved()! });
   await next.open('A');
   assert.deepEqual(next.takeSent(), ['POST A badge', 'POST B']);
+});
+
+test('a session that turns out to be over when the app opens leaves no notifications either', async () => {
+  const row = { platform: 'ios', token: 'one', userId: 'first', badge: true };
+  const h = phone({ saved: JSON.stringify([{ ...row, installationId: 'a', workspaceId: 'A' }, { ...row, installationId: 'b', workspaceId: 'B' }]) });
+  await h.c.sessionEnded();
+  assert.deepEqual([h.revoked(), h.saved(), h.takeSent()], [1, null, []]);
+  await h.open('A');
+  assert.deepEqual([...h.rows.values()].sort(), ['A', 'B']);
+});
+
+test('signing out clears the phone once, although its session ends on the way', async () => {
+  const h = phone();
+  await h.open('A');
+  await h.c.enable();
+  await h.open('B');
+  await h.c.enable();
+  h.takeSent();
+  const leaving = h.c.signOut();
+  await h.c.sessionEnded();
+  assert.deepEqual(h.takeSent(), ['DELETE A', 'DELETE B'], 'the end waits for what the sign-out still tells the server');
+  await leaving;
+  await h.c.sessionEnded();
+  assert.deepEqual([h.revoked(), h.saved(), h.takeSent()], [1, null, []]);
+  h.leave();
+  await h.open('A');
+  assert.deepEqual([...h.rows.values()].sort(), ['A', 'B'], 'no choice was lost');
 });
 
 test('turning one workspace off keeps the phone registered for the other', async () => {
@@ -400,6 +433,41 @@ test('another account turning alerts on replaces the first one entirely', async 
   await h.open('A');
   assert.equal(h.c.snapshot(), 'off');
   assert.deepEqual(h.takeSent(), []);
+
+  // Also when a sign-out was cut short and the phone still has the registrations of the first one.
+  const row = { platform: 'ios', token: 'one', userId: 'first', badge: true };
+  const cut = phone({ saved: JSON.stringify([{ ...row, installationId: 'a', workspaceId: 'A' }, { ...row, installationId: 'b', workspaceId: 'B' }]) });
+  await cut.open('X', [], 'second');
+  assert.deepEqual([cut.c.snapshot(), cut.takeSent()], ['off', []]);
+  await cut.c.enable();
+  assert.deepEqual(JSON.parse(cut.saved()!).map((row: { userId: string; workspaceId: string }) => [row.userId, row.workspaceId]), [['second', 'X']]);
+  cut.takeSent();
+  await cut.open('A');
+  assert.deepEqual([cut.c.snapshot(), cut.takeSent()], ['off', []]);
+});
+
+test('notifications that were forbidden on the phone end in every workspace, and come back in none by themselves', async () => {
+  const h = phone();
+  const everywhere = async () => { for (const workspace of ['A', 'B']) { await h.open(workspace); await h.c.enable(); } h.takeSent(); };
+  await everywhere();
+  h.allow(false);
+  await h.c.refresh();
+  assert.deepEqual([h.c.snapshot(), h.takeSent(), h.rows.size, h.saved()], ['denied', ['DELETE B', 'DELETE A'], 0, null]);
+  h.allow(true);
+  await h.open('A');
+  assert.deepEqual([h.c.snapshot(), h.takeSent()], ['off', []]);
+
+  // Neither does what was only remembered since the last sign-out.
+  await everywhere();
+  await h.c.signOut();
+  h.leave();
+  h.takeSent();
+  h.allow(false);
+  await h.open('A');
+  assert.deepEqual([h.c.snapshot(), h.consent()], ['denied', null]);
+  h.allow(true);
+  await h.open('C');
+  assert.deepEqual([h.c.snapshot(), h.takeSent()], ['off', []]);
 });
 
 test('what build 14 saved still counts: one registration, one consent', async () => {
@@ -423,4 +491,72 @@ test('a switch in the middle of turning alerts on cannot register the new worksp
   await h.c.refresh();
   assert.ok(![...h.rows.values()].includes('B'));
   assert.equal(h.c.snapshot(), 'off');
+});
+
+test('the switch follows the last tap while the first one is still under way', async () => {
+  const answers: (() => void)[] = [];
+  const sent: string[] = [];
+  let saved: string | null = null;
+  const c = createPushController({
+    consent: localConsent(), uuid: () => 'installation', read: async () => saved, save: async value => { saved = value; },
+    native: { statusAsync: async () => 'authorized', unregisterAsync: async () => {},
+      registerAsync: async () => ({ platform: 'ios', token: 'token' }) },
+  });
+  c.attach('user', 'scope', <T>(_path: string, options?: { method?: string; signal?: AbortSignal }) => {
+    sent.push(options!.method!);
+    return new Promise<T>(resolve => answers.push(() => {
+      assert.equal(options!.signal!.aborted, false, 'cut off, it could still reach the server after the next one');
+      resolve({ user: { id: 'user' }, workspaceId: 'scope', ready: true } as T);
+    }));
+  });
+  await c.refresh();
+  const turning = c.enable();
+  assert.deepEqual([c.snapshot(), c.wants()], ['busy', true]);
+  while (!answers.length) await Promise.resolve();
+  const back = c.disable();
+  assert.deepEqual([c.snapshot(), c.wants()], ['busy', false], 'at once');
+  assert.deepEqual(sent, ['POST'], 'the server is told one thing at a time');
+  answers.shift()!();
+  await turning;
+  assert.equal(c.snapshot(), 'busy', 'the first answer is old news');
+  while (!answers.length) await Promise.resolve();
+  answers.shift()!();
+  await back;
+  assert.deepEqual(sent, ['POST', 'DELETE']);
+  assert.equal(c.snapshot(), 'off');
+  assert.equal(saved, null);
+});
+
+test('a check without an answer changes nothing, and a server that says no does', async () => {
+  const h = phone();
+  await h.open('A');
+  await h.c.enable();
+  h.offline.add('A');
+  await h.c.refresh();
+  assert.equal(h.c.snapshot(), 'on');
+  await h.open('A');
+  assert.equal(h.c.snapshot(), 'on', 'also when the app starts without a connection');
+  h.offline.clear();
+  h.declined.add('A');
+  await h.c.refresh();
+  assert.equal(h.c.snapshot(), 'error');
+  const states: string[] = [];
+  const stop = h.c.subscribe(() => states.push(h.c.snapshot()));
+  await h.c.refresh();
+  assert.ok(!states.includes('on'), 'never shown as on again before the server agrees');
+  stop();
+  h.declined.clear();
+  await h.c.refresh();
+  assert.equal(h.c.snapshot(), 'on');
+});
+
+test('turning on without a connection says so, and is finished when there is one', async () => {
+  const h = phone();
+  await h.open('A');
+  h.offline.add('A');
+  await h.c.enable();
+  assert.equal(h.c.snapshot(), 'error');
+  h.offline.clear();
+  await h.c.refresh();
+  assert.equal(h.c.snapshot(), 'on');
 });

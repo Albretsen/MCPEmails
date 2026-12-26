@@ -14,99 +14,161 @@ export type ArticleGroup = { label: string; articles: Article[] };
 
 export const helpCenter = webOrigin + (locale === 'en' ? '' : '/' + locale) + '/help';
 
-export function helpArticles(rule = t('Review before sending')): ArticleGroup[] {
+/** What a notification and the Home Screen can do differs between the platforms. */
+export function helpArticles(ios: boolean): ArticleGroup[] {
   const settings = t('Settings');
   const attention = t('Attention');
+  const activity = t('Activity');
+  const notifications = t('Notifications');
+  const approve = t('Approve & send');
+  const reject = t('Reject');
+  const edit = t('Edit');
+  const renew = t('Ask for approval again');
+  const subject = t('Show the subject');
+  const connect = t('Connect an inbox');
+  const showSubject = t('Turn on “{subject}” under “{notifications}” to see right away what each email is about.', { subject, notifications });
   return [
-    { label: t('Approvals'), articles: [
+    { label: t('Requests'), articles: [
+      {
+        id: 'review', topic: 'other',
+        icon: { ios: 'checkmark.seal', android: 'verified' },
+        title: t('Approve or reject requests'),
+        summary: t('Nothing is sent until you approve it.'),
+        steps: [
+          t('Open the request in “{attention}”. Check the recipients and the text, and tap a file to look at it.', { attention }),
+          t('Tap “{approve}” or “{reject}”.', { approve, reject }),
+          t('Tapped the wrong one? Tap “{undo}” on the card at the bottom. It’s there for a few seconds.', { undo: t('Undo') }),
+          t('In the list, swipe a request right to approve it or left to reject it. Hold it for more.'),
+          t('To decide several at once, tap “{select}”.', { select: t('Select') }),
+        ],
+        note: t('When the sender should be checked first, swiping right opens the request instead.'),
+      },
+      {
+        id: 'edit', topic: 'other',
+        icon: { ios: 'pencil', android: 'edit' },
+        title: t('Change an email before it goes out'),
+        summary: t('You can change what it says and who gets it, add files, or choose when it’s sent.'),
+        steps: [
+          t('Open the request in “{attention}” and tap “{edit}”.', { attention, edit }),
+          t('Tap “{files}” to add a photo, take a new one or choose a file.', { files: t('Add files') }),
+          t('To send it later, choose a time under “{send}”.', { send: t('Send') }),
+          t('Tap “{save}” and look at the email once more.', { save: t('Save') }),
+          t('Tap “{approve}”. For a later time, the button says “{schedule}”.', { approve, schedule: t('Approve schedule') }),
+        ],
+        note: t('Is “{edit}” gray? Tap it to see why.', { edit }),
+      },
       {
         id: 'missing-requests', topic: 'client', shortcut: 'Approvals',
         icon: { ios: 'tray', android: 'inbox' },
         title: t('Requests don’t show up'),
-        summary: t('Only mailboxes that ask before sending create requests on your phone.'),
+        summary: t('Only inboxes that ask you before sending create requests.'),
         steps: [
-          t('In {settings}, open {approvals}. The mailbox should say {rule}.', { settings, approvals: t('Approvals'), rule }),
-          t('Check the account at the top of {settings}. Your assistant must use the same one.', { settings }),
-          t('Go to {attention} and pull down to refresh.', { attention }),
-          t('Look in {activity}. The request may already be handled or expired.', { activity: t('Activity') }),
+          t('Open “{settings}”, then “{ask}”, and choose “{rule}” for the inbox.', { settings, ask: t('Ask me before sending'), rule: t('Asks you first') }),
+          t('Check the account at the top of “{settings}”. Your assistant must use the same one.', { settings }),
+          t('Several workspaces? You see the requests of the one chosen under “{workspace}” in “{settings}”.', { workspace: t('Workspace'), settings }),
+          t('Go to “{attention}” and pull down to refresh.', { attention }),
+          t('Look in “{activity}”. The request may already be handled or expired.', { activity }),
         ],
-        note: t('Requests from a private mailbox only reach the person who connected it.'),
+        note: t('Requests from a private inbox only reach the person who connected it.'),
       },
+      {
+        id: 'expired', topic: 'other',
+        icon: { ios: 'hourglass', android: 'hourglass_empty' },
+        title: t('A request expired'),
+        summary: t('Each request says how long it waits for you. After that it’s never sent.'),
+        steps: [
+          t('Open “{activity}” and tap the request marked “{expired}”.', { activity, expired: t('Expired') }),
+          t('Tap “{renew}”. If its send time has passed, choose a new one.', { renew }),
+          t('Open the new request in “{attention}” and decide.', { attention }),
+        ],
+        note: t('No “{renew}” button? It’s there for 7 days after a request expires. After that, ask your assistant to write the email again.', { renew }),
+      },
+    ] },
+    { label: t('On this phone'), articles: [
       {
         id: 'notifications', topic: 'bug', shortcut: 'Notifications',
         icon: { ios: 'bell', android: 'notifications' },
         title: t('Notifications don’t arrive'),
         summary: t('Notifications stay off until you turn them on. Do it on each phone, for each account.'),
         steps: [
-          t('Open {settings}, then {notifications}.', { settings, notifications: t('Notifications') }),
-          t('Under {device}, look at {requests}. Tap it only if it says {off}.', { device: t('This device'), requests: t('Approval requests'), off: t('Turn on notifications') }),
-          t('If it says {denied}, tap it and allow notifications for MCPEmails.', { denied: t('Allow notifications in device settings') }),
-          t('Signed in to another account? Turn notifications on for that one too.'),
+          t('Open “{settings}”, then “{notifications}”, and turn on “{notify}”.', { settings, notifications, notify: t('Notify me on this phone') }),
+          t('If it says “{denied}”, tap it and allow notifications for MCPEmails.', { denied: t('Allow notifications in your phone’s settings') }),
+          t('Check “{quiet}”. During those hours, requests wait in “{attention}” without a notification.', { quiet: t('Quiet hours'), attention }),
+          t('Several workspaces? Each of them has its own switch.'),
         ],
-        note: t('The {web} setting is only for new mail in your browser. New requests always appear in {attention}, even with notifications off.', { web: t('Web notifications'), attention }),
+        note: t('New requests are always in “{attention}”, even with notifications off.', { attention }),
       },
       {
-        id: 'review', topic: 'other',
-        icon: { ios: 'checkmark.seal', android: 'verified' },
-        title: t('Edit, schedule or reject a request'),
-        summary: t('Nothing is sent until you approve it.'),
-        steps: [
-          t('Open the request in {attention}. Check the recipients and the text.', { attention }),
-          t('Tap {edit} to change the recipients, subject, message or files.', { edit: t('Edit') }),
-          t('To send it later, choose {later} under {edit}, pick a time and tap {save}.', { later: t('Later'), edit: t('Edit'), save: t('Save') }),
-          t('Tap {approve}. For a later time, the button says {schedule}.', { approve: t('Approve & send'), schedule: t('Approve schedule') }),
-          t('Tap {reject} to stop it. Nothing is sent.', { reject: t('Reject') }),
-        ],
-        note: t('No {edit} button? That request can only be approved or rejected. Ask your assistant for a new version.', { edit: t('Edit') }),
+        id: 'quick', topic: 'other', shortcut: 'Notifications',
+        icon: { ios: 'hand.tap', android: 'touch_app' },
+        title: t('Approve or reject from a notification'),
+        ...ios ? {
+          summary: t('You can read the email and decide without opening the app.'),
+          steps: [
+            t('Hold a notification to read the email.'),
+            t('Tap “{approve}” or “{reject}”.', { approve, reject }),
+            t('The email doesn’t show? Turn on “{details}” for the inbox under “{notifications}”.', { details: t('Show email details'), notifications }),
+            showSubject,
+          ],
+          note: t('Long emails and emails with files open in the app. So does everything while the app lock or “{verify}” is on.', { verify: t('Verify each decision') }),
+        } : {
+          summary: t('The buttons on a notification take you straight to the decision.'),
+          steps: [
+            t('Pull the notification open to see its buttons.'),
+            t('Tap one of them. The app opens, and you confirm there.'),
+            showSubject,
+          ],
+        },
       },
       {
-        id: 'expired', topic: 'other',
-        icon: { ios: 'hourglass', android: 'hourglass_empty' },
-        title: t('A request expired'),
-        summary: t('Requests wait 24 hours, unless your workspace chose a longer time. Expired requests are never sent.'),
+        id: 'widget', topic: 'other',
+        icon: { ios: 'square.grid.2x2', android: 'widgets' },
+        title: t('Use the widget and shortcuts'),
+        summary: t('See how many emails are waiting without opening the app.'),
         steps: [
-          t('Open {activity} and find the request marked {expired}.', { activity: t('Activity'), expired: t('Expired') }),
-          t('Tap {renew}. If its send time has passed, choose a new one.', { renew: t('Request approval again') }),
-          t('Open the new request in {attention} and decide.', { attention }),
+          t('Hold an empty place on your Home Screen and add the MCPEmails widget.'),
+          t('Tap the widget to open “{attention}”.', { attention }),
+          t('The larger one also shows what the emails are about when “{subject}” is on under “{notifications}”.', { subject, notifications }),
+          ...ios ? [t('There’s one for the Lock Screen too. It never shows what the emails are about.')] : [],
+          t('Hold the app icon to go straight to “{attention}”, “{drafts}” or “{activity}”.', { attention, drafts: t('Drafts'), activity }),
         ],
-        note: t('No {renew} button? It’s there for 7 days after a request expires. After that, ask your assistant to prepare the email again.', { renew: t('Request approval again') }),
       },
     ] },
-    { label: t('Mailboxes and assistants'), articles: [
+    { label: t('Inboxes and assistants'), articles: [
       {
         id: 'connect-inbox', topic: 'connect', shortcut: 'inbox',
         icon: { ios: 'envelope.badge', android: 'mail' },
         title: t('Connect an inbox or use an app password'),
         summary: t('Signing in to the app doesn’t connect your email, even with Google or Apple. Connecting is a separate step.'),
         steps: [
-          t('Open {settings} and tap {connect}. A page opens in your browser.', { settings, connect: t('Connect an inbox') }),
+          t('Open “{settings}” and tap “{connect}”. A page opens in your browser.', { settings, connect }),
           t('Enter your email address and follow the steps for your provider.'),
           t('Yahoo, iCloud and Gmail need an app password. Create one in your account with that provider.'),
           t('Paste the app password. Your normal password is refused.'),
           t('Return to the app when the page says the inbox is connected.'),
         ],
-        note: t('Don’t see {connect}? You have read-only access. Ask a workspace owner to connect the inbox.', { connect: t('Connect an inbox') }),
+        note: t('Don’t see “{connect}”? You have read-only access. Ask a workspace owner or admin to connect the inbox.', { connect }),
       },
       {
         id: 'reconnect', topic: 'connect', shortcut: 'Mailboxes',
         icon: { ios: 'link', android: 'link' },
-        title: t('A mailbox needs reconnecting'),
+        title: t('An inbox needs to be reconnected'),
         summary: t('The usual cause is a changed password or a removed app password.'),
         steps: [
-          t('Open {settings}, then {mailboxes}, and choose the mailbox.', { settings, mailboxes: t('Mailboxes') }),
-          t('Tap {check}. The problem may already be gone.', { check: t('Check connection') }),
-          t('If not, tap {reconnect} and finish in your browser.', { reconnect: t('Reconnect mailbox') }),
-          t('Return to the app. The mailbox should say {connected}.', { connected: t('Connected') }),
+          t('Open “{settings}”, then “{inboxes}”, and choose the inbox.', { settings, inboxes: t('Inboxes') }),
+          t('Tap “{reconnect}” and finish in your browser.', { reconnect: t('Reconnect') }),
+          t('Return to the app. The inbox should say “{connected}”.', { connected: t('Connected') }),
         ],
+        note: t('Does an inbox say “{unfinished}”? Tap it to go on where you stopped.', { unfinished: t('Not finished') }),
       },
       {
         id: 'connect-assistant', topic: 'client', shortcut: 'assistant',
         icon: { ios: 'sparkles', android: 'auto_awesome' },
-        title: t('Connect Claude, ChatGPT or another AI'),
+        title: t('Connect Claude, ChatGPT or another assistant'),
         summary: t('Your assistant needs its own access to MCPEmails before it can use your inbox.'),
         steps: [
-          t('Open {settings}, tap {connect} and choose your assistant.', { settings, connect: t('Connect an AI assistant') }),
-          t('Tap {open}. For an assistant on your computer, tap {share} to send the steps there.', { open: t('Open setup'), share: t('Share setup instructions') }),
+          t('Open “{settings}”, then “{assistants}”, and choose yours.', { settings, assistants: t('Assistants') }),
+          t('Tap “{connect}”. For an assistant on your computer, tap “{share}” to send the steps there.', { connect: t('Connect {name}', { name: 'Claude' }), share: t('Share setup instructions') }),
           t('Sign in with the same MCPEmails account as in this app, and choose your inboxes.'),
           t('Start a new chat and ask the assistant which inboxes it can access.'),
         ],
@@ -119,8 +181,8 @@ export function helpArticles(rule = t('Review before sending')): ArticleGroup[] 
         title: t('I can’t sign in'),
         summary: t('Use the same email address, Google or Apple account as when you signed up.'),
         steps: [
-          t('Signed up with a password? Tap {password}.', { password: t('Use password') }),
-          t('Forgot it? Tap {forgot}, then {request}.', { forgot: t('Forgot password?'), request: t('Request link in browser') }),
+          t('Signed up with a password? Tap “{password}”.', { password: t('Sign in with password') }),
+          t('Forgot it? Tap “{forgot}”, then “{request}”.', { forgot: t('Forgot password?'), request: t('Continue in your browser') }),
           t('Open the link from the email in that same browser, on this phone, and choose a new password.'),
           t('Return to the app and sign in with the new password.'),
         ],
@@ -132,8 +194,8 @@ export function helpArticles(rule = t('Review before sending')): ArticleGroup[] 
         title: t('Sign out or delete your account'),
         summary: t('Signing out only affects this phone. Deleting your account can’t be undone.'),
         steps: [
-          t('To use another account, scroll down in {settings} and tap {out}.', { settings, out: t('Sign out') }),
-          t('To delete your account, tap {remove} under {web} in {settings}.', { remove: t('Delete account'), web: t('On the web'), settings }),
+          t('To use another account, scroll down in “{settings}” and tap “{out}”.', { settings, out: t('Sign out') }),
+          t('To delete your account, tap “{remove}” under “{web}” in “{settings}”.', { remove: t('Delete account'), web: t('On the web'), settings }),
           t('Read what will be removed, then confirm in the browser.'),
         ],
       },

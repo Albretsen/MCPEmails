@@ -1,20 +1,19 @@
 <resources>
-    <string name="mcp_approvals">승인</string>
-    <string name="mcp_request">승인 요청</string>
-    <string name="mcp_open">MCPEmails를 열어 검토하세요.</string>
+    <string name="mcp_requests">요청</string>
+    <string name="mcp_inboxes">연결 해제된 메일함</string>
+    <string name="mcp_new">새 요청</string>
+    <string name="mcp_asks">%1$s에서 이메일을 보내려고 합니다</string>
+    <string name="mcp_expires">곧 만료됨</string>
+    <string name="mcp_no_subject">제목 없음</string>
+    <string name="mcp_to">받는 사람: %1$s</string>
+    <string name="mcp_to_more">받는 사람: %1$s 외 %2$d명</string>
+    <string name="mcp_open">MCPEmails를 열어 이 요청을 검토하세요.</string>
+    <string name="mcp_expiring">요청이 곧 만료됩니다</string>
+    <string name="mcp_expiring_many">요청 %1$d개가 곧 만료됩니다</string>
+    <string name="mcp_open_many">열어서 보낼 내용을 결정하세요</string>
     <string name="mcp_review">검토</string>
     <string name="mcp_approve">승인…</string>
-    <string name="mcp_reject">거절…</string>
-    <string name="mcp_done">완료</string>
-    <string name="mcp_previous">이전</string>
-    <string name="mcp_next">다음</string>
-    <string name="mcp_loading">PDF 불러오는 중…</string>
-    <string name="mcp_page">전체 %2$d페이지 중 %1$d페이지</string>
-    <string name="mcp_unavailable">PDF 미리보기 불가</string>
-    <string name="mcp_chooser">첨부파일 열기</string>
-    <string name="mcp_expiring">승인 요청이 곧 만료됩니다</string>
-    <string name="mcp_expiring_many">승인 요청 %1$d건이 곧 만료됩니다</string>
+    <string name="mcp_reject">거부…</string>
     <string name="mcp_reconnect">메일함을 다시 연결해야 합니다</string>
     <string name="mcp_reconnect_open">MCPEmails를 열어 다시 연결하세요.</string>
-    <string name="mcp_mailboxes">메일함 연결</string>
 </resources>

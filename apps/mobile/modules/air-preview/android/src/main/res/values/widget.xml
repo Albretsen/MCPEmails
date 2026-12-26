@@ -1,0 +1,19 @@
+<!-- The app's colors, src/attention/theme.ts. -->
+<resources>
+    <color name="widget_sky_top">#80CBFF</color>
+    <color name="widget_sky">#C2EAFF</color>
+    <color name="widget_sky_bottom">#85C6FF</color>
+    <color name="widget_mark">#2547E5</color>
+    <color name="widget_ink">#0B2445</color>
+    <color name="widget_panel">#C7FFFFFF</color>
+    <color name="widget_panel_ink">#0B2445</color>
+    <color name="widget_panel_body">#455670</color>
+    <color name="widget_soon">#93490B</color>
+    <color name="widget_divider">#DBE5F2</color>
+    <!-- Behind the actions on a held icon: the blue of the icon itself. -->
+    <color name="shortcut">#2547E5</color>
+    <dimen name="widget_radius">22dp</dimen>
+    <dimen name="widget_inner_radius">14dp</dimen>
+    <!-- Older phones don't clip a widget to its corners, so there the clouds stay away. -->
+    <drawable name="widget_corner">@android:color/transparent</drawable>
+</resources>

@@ -2,6 +2,14 @@ import UIKit
 import UserNotifications
 import UserNotificationsUI
 
+/// A color of the app (src/attention/theme.ts), light and dark.
+private func color(_ light: Int, _ dark: Int) -> UIColor {
+  UIColor { traits in
+    let hex = traits.userInterfaceStyle == .dark ? dark : light
+    return UIColor(red: CGFloat(hex >> 16 & 255) / 255, green: CGFloat(hex >> 8 & 255) / 255, blue: CGFloat(hex & 255) / 255, alpha: 1)
+  }
+}
+
 // The APNs payload contains only a reference. No email content is copied to
 // disk, notification userInfo, logs, or the host's default title.
 final class NotificationViewController: UIViewController, UNNotificationContentExtension {
@@ -14,7 +22,7 @@ final class NotificationViewController: UIViewController, UNNotificationContentE
 
     func isCurrent(_ current: ApprovalGrant?, now: Date) -> Bool {
       current == grant && grant.expiresAt > now.timeIntervalSince1970 &&
-        (preview.sendAt.map { $0 > now } ?? true)
+        [preview.sendAt, preview.expiresAt].compactMap { $0 }.allSatisfy { $0 > now }
     }
 
     // Bind a response to the exact presentation, even when two pushes share
@@ -29,8 +37,20 @@ final class NotificationViewController: UIViewController, UNNotificationContentE
     }
   }
 
+  private let blue = color(0x2142c7, 0xa6c4ff), amber = color(0x93490b, 0xffce85), amberWash = color(0xfff1d9, 0x432f20)
+  /// "Today at 14:30", in the phone's own words.
+  private static let moment: DateFormatter = {
+    let format = DateFormatter()
+    format.dateStyle = .medium
+    format.timeStyle = .short
+    format.doesRelativeDateFormatting = true
+    format.formattingContext = .beginningOfSentence
+    return format
+  }()
+
   private let scroll = UIScrollView()
   private let stack = UIStackView()
+  private var time: UILabel?
   private let review = UNNotificationAction(identifier: "REVIEW", title: NSLocalizedString("Review", comment: ""),
     options: [.foreground, .authenticationRequired])
   private var display: Display?
@@ -108,6 +128,7 @@ final class NotificationViewController: UIViewController, UNNotificationContentE
 
   private func clear() {
     stack.arrangedSubviews.forEach { $0.removeFromSuperview() }
+    time = nil
     scroll.contentOffset = .zero
     privateHeight = 0
   }
@@ -128,6 +149,12 @@ final class NotificationViewController: UIViewController, UNNotificationContentE
     view.setNeedsLayout()
   }
 
+  /// A decision that didn't go through. The person may be looking away already. Review stays, and opens the app.
+  private func refused(_ text: String) {
+    message(text)
+    UINotificationFeedbackGenerator().notificationOccurred(.error)
+  }
+
   private func label(_ text: String, style: UIFont.TextStyle, color: UIColor = .label) -> UILabel {
     let label = UILabel()
     label.font = .preferredFont(forTextStyle: style)
@@ -138,22 +165,67 @@ final class NotificationViewController: UIViewController, UNNotificationContentE
     return label
   }
 
+  private func symbol(_ name: String, color: UIColor) -> UIImageView {
+    let symbol = UIImageView(image: UIImage(systemName: name, withConfiguration: UIImage.SymbolConfiguration(textStyle: .headline)))
+    // An icon grows up to 1.6 times (docs/mobile/wording.md).
+    symbol.maximumContentSizeCategory = .accessibilityMedium
+    symbol.tintColor = color
+    symbol.setContentHuggingPriority(.required, for: .horizontal)
+    symbol.setContentCompressionResistancePriority(.required, for: .horizontal)
+    return symbol
+  }
+
+  /// The words of src/approval/SenderWarning.tsx.
+  private func warning(_ reason: String) -> UIView {
+    let title = label(NSLocalizedString("Check the sender before you approve", comment: ""), style: .headline, color: amber)
+    // One step larger and some of its words would break, in French for example.
+    title.maximumContentSizeCategory = .accessibilityExtraExtraLarge
+    let words = UIStackView(arrangedSubviews: [title, label(reason == "sender_failed"
+      ? NSLocalizedString("This email failed the checks that show who sent it, so it may not be from who it says. Check it carefully before you approve.", comment: "")
+      : NSLocalizedString("The sender couldn’t be verified, so this email may not be from who it says. Check it before you approve.", comment: ""),
+      style: .footnote)])
+    words.axis = .vertical
+    words.spacing = 3
+    let box = UIStackView(arrangedSubviews: [symbol("exclamationmark.triangle", color: amber), words])
+    box.alignment = .firstBaseline
+    box.spacing = 9
+    box.isLayoutMarginsRelativeArrangement = true
+    box.directionalLayoutMargins = NSDirectionalEdgeInsets(top: 10, leading: 12, bottom: 12, trailing: 12)
+    box.backgroundColor = amberWash
+    box.layer.cornerRadius = 12
+    return box
+  }
+
+  /// When it goes out, and how long it waits. Both can read differently while the view is open.
+  private func showTime(of preview: NotificationPreview) {
+    let text = NSMutableAttributedString(string: preview.sendAt.map { Self.moment.string(from: $0) } ?? NSLocalizedString("Send now", comment: ""),
+      attributes: [.foregroundColor: blue])
+    if let expiry = preview.expiry(Date()) {
+      text.append(NSAttributedString(string: " · " + expiry.text,
+        attributes: [.foregroundColor: expiry.soon ? amber : UIColor.secondaryLabel]))
+    }
+    guard let time, time.text != text.string else { return }
+    time.attributedText = text
+    view.setNeedsLayout()
+  }
+
   private func render(_ preview: NotificationPreview) {
     clear()
-    let blue = UIColor { $0.userInterfaceStyle == .dark
-      ? UIColor(red: 0.65, green: 0.77, blue: 1, alpha: 1)
-      : UIColor(red: 0.13, green: 0.26, blue: 0.78, alpha: 1) }
-    let info = UIStackView()
+    if let reason = preview.senderWarning {
+      let box = warning(reason)
+      stack.addArrangedSubview(box)
+      stack.setCustomSpacing(12, after: box)
+    }
+    if let assistant = preview.assistant {
+      stack.addArrangedSubview(label(NSLocalizedString("{name} wants to send an email", comment: "")
+        .replacingOccurrences(of: "{name}", with: assistant), style: .subheadline))
+    }
+    let time = label("", style: .subheadline, color: blue)
+    self.time = time
+    showTime(of: preview)
+    let info = UIStackView(arrangedSubviews: [symbol(preview.sendAt == nil ? "paperplane.fill" : "clock.fill", color: blue), time])
     info.alignment = .center
     info.spacing = 7
-    let symbol = UIImageView(image: UIImage(systemName: preview.sendAt == nil ? "paperplane.fill" : "clock.fill"))
-    symbol.tintColor = blue
-    symbol.setContentHuggingPriority(.required, for: .horizontal)
-    info.addArrangedSubview(symbol)
-    let timing = preview.sendAt.map {
-      $0.formatted(.dateTime.month().day().year().hour().minute().timeZone())
-    } ?? NSLocalizedString("Send now", comment: "")
-    info.addArrangedSubview(label(timing, style: .subheadline, color: blue))
     stack.addArrangedSubview(info)
     if preview.noDelivery {
       stack.addArrangedSubview(label(NSLocalizedString("Staging · No email will be sent", comment: ""), style: .footnote, color: .secondaryLabel))
@@ -177,10 +249,14 @@ final class NotificationViewController: UIViewController, UNNotificationContentE
       let body = preview.body.trimmingCharacters(in: .whitespacesAndNewlines)
       stack.addArrangedSubview(label(body, style: .subheadline))
     }
-    let count = preview.attachmentCount
-    let attachments = count == 0 ? NSLocalizedString("No attachments", comment: "") :
-      NSLocalizedString("Attachments", comment: "") + " · " + count.formatted()
-    stack.addArrangedSubview(label(attachments, style: .footnote, color: .secondaryLabel))
+    if preview.formatted {
+      stack.addArrangedSubview(label(NSLocalizedString("The formatting can’t be shown here.", comment: ""), style: .footnote, color: .secondaryLabel))
+    }
+    if let count = preview.attachmentCount {
+      let attachments = count == 0 ? NSLocalizedString("No attachments", comment: "") :
+        NSLocalizedString("Attachments", comment: "") + " · " + count.formatted()
+      stack.addArrangedSubview(label(attachments, style: .footnote, color: .secondaryLabel))
+    }
     view.setNeedsLayout()
   }
 
@@ -199,8 +275,8 @@ final class NotificationViewController: UIViewController, UNNotificationContentE
 
   private func enableIfVisible() {
     guard let display, appeared, view.window != nil, privateHeight > 0 else { return }
-    // A decision requires the entire draft. Files still need in-app review.
-    let fits = display.preview.attachmentCount == 0 && view.bounds.height + 1 >= privateHeight
+    // A decision requires the entire draft, in sight. Files, a forwarded email and a sender to check still need in-app review.
+    let fits = display.preview.complete && view.bounds.height + 1 >= privateHeight
     guard fits != actionsEnabled else { return }
     guard fits, authorized(display) else {
       actionsEnabled = false
@@ -241,14 +317,15 @@ final class NotificationViewController: UIViewController, UNNotificationContentE
             guard let self, let current = self.display, self.generation == ticket else { return }
             if !self.authorized(current) {
               self.reset()
-              self.message(NSLocalizedString("Open MCPEmails to check the latest status.", comment: ""))
+              self.message(NSLocalizedString("Open MCPEmails to see what happened to it.", comment: ""))
               return
             }
+            self.showTime(of: current.preview)
           }
         }
       } catch {
         guard let self, ticket == self.generation else { return }
-        self.message(NSLocalizedString("Open MCPEmails to check the latest status.", comment: ""))
+        self.message(NSLocalizedString("Open MCPEmails to see what happened to it.", comment: ""))
       }
     }
   }
@@ -282,7 +359,7 @@ final class NotificationViewController: UIViewController, UNNotificationContentE
           let approve = state.decision(action: action, request: requestID, ref: reference),
           authorized(state) else {
       reset()
-      message(NSLocalizedString("Open MCPEmails to check the latest status.", comment: ""))
+      refused(NSLocalizedString("Open MCPEmails to see what happened to it.", comment: ""))
       completion(.doNotDismiss)
       return
     }
@@ -296,7 +373,7 @@ final class NotificationViewController: UIViewController, UNNotificationContentE
       guard let self, self.generation == ticket else { return }
       guard self.authorized(state) else {
         self.reset()
-        self.message(NSLocalizedString("Unlock and open MCPEmails to check the latest status.", comment: ""))
+        self.refused(NSLocalizedString("Unlock and open MCPEmails to see what happened to it.", comment: ""))
         return
       }
       do {
@@ -306,7 +383,7 @@ final class NotificationViewController: UIViewController, UNNotificationContentE
       } catch {
         guard ticket == self.generation else { return }
         self.extensionContext?.notificationActions = [self.review]
-        self.message(NSLocalizedString("Couldn’t confirm. Open MCPEmails to check the latest status.", comment: ""))
+        self.refused(NSLocalizedString("Couldn’t confirm. Open MCPEmails to see what happened to it.", comment: ""))
       }
     }
   }

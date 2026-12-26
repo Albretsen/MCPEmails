@@ -1,5 +1,6 @@
 import { neutralizeText } from '@/lib/textSafety';
 import { MobileError, type MobileContext } from './auth';
+import { fileRef } from './files';
 
 export type StoredFile = { filename: string; mime_type: string; data: string };
 export type FileInfo = { id: string; name: string; mime: string; size: number };
@@ -55,9 +56,21 @@ export function filesFor(input: unknown, prior?: StoredFile[]): StoredFile[] {
 }
 
 export async function readAttachment(ctx: MobileContext, body: unknown) {
+  // A file of something in Activity. One of a request that waits is named by the exact revision.
+  if (record(body) && 'kind' in body) return (await import('./activity')).activityFile(ctx, body);
+  const { loadRevision } = await import('./approvals');
+  // One that is only named beside the draft has no id there, just its place.
+  if (record(body) && 'position' in body) {
+    const { position, name, ...key } = body;
+    const wanted = fileRef({ position, name });
+    if (Object.keys(key).length !== 4) throw new MobileError(400);
+    const { item, source } = await loadRevision(ctx, key);
+    const stored = Array.isArray(source.attachments) && item.files?.[wanted.position]?.name === wanted.name ? source.attachments[wanted.position] : null;
+    if (typeof stored?.data !== 'string') throw new MobileError(404);
+    return { name: wanted.name, mime: 'application/octet-stream', base64: stored.data as string };
+  }
   if (!record(body) || Object.keys(body).length !== 5 || typeof body.attachmentId !== 'string')
     throw new MobileError(400);
-  const { loadRevision } = await import('./approvals');
   const { files } = await loadRevision(ctx, body);
   const meta = metadata(files).find(m => m.id === body.attachmentId);
   if (!meta) throw new MobileError(404);

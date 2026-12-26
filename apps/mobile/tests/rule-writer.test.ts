@@ -1,7 +1,7 @@
 /// <reference types="node" />
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import type { Policy } from '../src/settings/contract.ts';
+import type { AppData, Policy } from '../src/settings/contract.ts';
 import { createRuleWriter } from '../src/settings/ruleWriter.ts';
 import { displayedRule, policyLabel, relaxesRule, sampleSettings, type Store } from '../src/settings/presentation.ts';
 
@@ -12,11 +12,17 @@ function scenario() {
   let failures = 0;
   let resolve!: (ok: boolean) => void;
   const store: Store = { data, saving: false, stale: false, save: async () => false };
-  const writer = createRuleWriter(() => store.stale ? undefined : data, (id, change) => {
-    assert.equal(id, box.id);
-    writes.push([change.expectedPolicy, change.policy]);
-    return new Promise<boolean>(done => { resolve = done; });
-  }, value => { store.pendingRule = value; }, () => { failures++; });
+  let answer: ((data?: AppData) => void) | undefined;
+  const writer = createRuleWriter({
+    shown: () => data, fresh: () => store.stale ? undefined : data,
+    read: () => new Promise(done => { answer = done; }),
+    write(id, change) {
+      assert.equal(id, box.id);
+      writes.push([change.expectedPolicy, change.policy]);
+      return new Promise<boolean>(done => { resolve = done; });
+    },
+    display: value => { store.pendingRule = value; }, failed: () => { failures++; },
+  });
   const shown = () => displayedRule(store, box);
   return {
     data, box, store, writer, writes, shown, failures: () => failures,
@@ -24,6 +30,11 @@ function scenario() {
     async reply(policy: Policy, ok = true) {
       box.policy = policy;
       resolve(ok);
+      await Promise.resolve();
+    },
+    /** The account has been read again. Without anything: there was no answer. */
+    async read(data?: AppData) {
+      answer!(data);
       await Promise.resolve();
     },
   };
@@ -34,7 +45,7 @@ test('selection and mailbox labels change immediately without changing the verif
   const result = s.choose('inline');
   assert.equal(s.box.policy, 'dashboard');
   assert.equal(s.shown(), 'inline');
-  assert.equal(policyLabel(s.store, s.box, 'ios'), 'Review card in chat');
+  assert.equal(policyLabel(s.store, s.box, 'ios'), 'Asks you first, also in the chat');
   assert.equal(displayedRule(s.store, { ...s.box, id: 'elsewhere' }), 'dashboard');
   await s.reply('inline');
   assert.ok(await result);
@@ -94,8 +105,33 @@ test('queued changes cannot cross account, workspace, mailbox, permission or fea
     if (change === 'chat') s.data.chatEnabled = false;
     if (change === 'stale') s.store.stale = true;
     await s.reply('inline');
+    if (change === 'stale') await s.read();
     assert.equal(await result, false, change);
     assert.equal(s.writes.length, 1, change);
+  }
+});
+
+test('a tap right after the app was opened waits for the account, and is compared with the rule there is now', async () => {
+  const s = scenario();
+  s.store.stale = true;
+  const result = s.choose('off');
+  assert.equal(s.shown(), 'off');
+  assert.deepEqual(s.writes, []);
+  s.store.stale = false;
+  await s.read(s.data);
+  assert.deepEqual(s.writes, [['dashboard', 'off']]);
+  await s.reply('off');
+  assert.ok(await result);
+
+  // Somebody else has changed it meanwhile, or there is no connection. It shows what the server has, and says so.
+  for (const answered of [true, false]) {
+    const s = scenario();
+    s.store.stale = true;
+    const result = s.choose('off');
+    if (answered) s.box.policy = 'chat';
+    await s.read(answered ? s.data : undefined);
+    assert.equal(await result, false);
+    assert.deepEqual([s.writes, s.shown(), s.failures()], [[], answered ? 'chat' : 'dashboard', 1]);
   }
 });
 

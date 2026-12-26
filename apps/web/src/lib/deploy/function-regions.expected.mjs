@@ -55,7 +55,9 @@ export const ROUTE_MAX_DURATIONS = {
   'app/api/inboxes/fastmail-app-password/route.ts': 90, // as app-password
   'app/api/mobile/mailbox/route.ts': 90, // credential health checks
   'app/api/mobile/settings/approvals/route.ts': 60, // up to 50 decisions, none started after 15 s
-  'app/api/mobile/drafts/route.ts': 120, // client-api asks a slow mailbox, then answers
+  'app/api/mobile/drafts/route.ts': 300, // client-api asks a slow mailbox, and passes a whole file on
+  'app/api/mobile/original/route.ts': 300, // passes a file of a held forward on, also to a slow phone
+  'app/api/mobile/settings/approval/route.ts': 300, // up to 4 MB of new files from a slow phone
   'app/api/mobile/inbox/route.ts': 120, // calls inboxes/imap
   'app/api/inboxes/imap/route.ts': 120, // as app-password, plus a relay retry after direct detection (relay-fallback.ts)
   'app/api/internal/activation-help/dispatch/route.ts': 60,
@@ -281,6 +283,7 @@ export const ROUTES = [
   ['app/api/mobile/allow/route.ts', 'arn1', '~', 'No-approval rules from the phone'],
   ['app/api/mobile/original/route.ts', 'arn1', '~', 'mcp-server edge function, the original of a held forward'],
   ['app/api/mobile/held/route.ts', 'arn1', '~', 'mcp-server edge function, compares a held draft with the mailbox'],
+  ['app/api/mobile/formatted/route.ts', 'arn1', '~', '-'],
   ['app/api/mobile/mailbox/route.ts', 'arn1', '~', 'Check a mailbox and manage preferences'],
   ['app/api/mobile/metrics/route.ts', 'arn1', '~', 'Optional aggregate onboarding counters'],
   ['app/api/mobile/settings/approval/route.ts', 'arn1', '~', 'dispatch for eligible immediate sends'],

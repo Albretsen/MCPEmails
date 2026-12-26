@@ -4,36 +4,39 @@ import { randomUUID } from 'expo-crypto';
 import { type ComponentRef, type ReactNode, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { Keyboard, Platform, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useUnsaved } from '../approval/unsaved';
 import { feedback, panel, useAttention } from '../attention/theme';
 import { present } from '../onboarding/browser';
 import { rating } from '../rating/rating';
 import { Mark, Page, PageTitle, Row, RowError, Section } from '../settings/Rows';
 import { installedVersion } from '../settings/version.ts';
 import { Action, ErrorOutline, ErrorText } from '../ui/Air';
+import { margin } from '../ui/bars.ts';
 import { Field } from '../ui/Field';
+import { Leaves } from '../ui/JoinedCard';
 import { Touch, space } from '../ui/Touch';
+import { Sentence } from '../ui/Words';
 import { findArticle, helpArticles, helpCenter, type Shortcut } from './articles.ts';
-import { deviceDetails, messageLimit, supportForms, topics, type FormError, type Send, type Topic } from './form.ts';
+import { deviceDetails, messageLimit, supportForm, topics, type FormError, type Send, type Topic } from './form.ts';
 
 const topicNames: Record<Topic, string> = {
-  connect: t('Connecting a mailbox'), client: t('Setting up an assistant'), billing: t('Billing and plans'),
+  connect: t('Connecting an inbox'), client: t('Setting up an assistant'), billing: t('Billing and plans'),
   bug: t('Something is broken'), feature: t('Feature request'), other: t('Something else'),
 };
 const errors: Record<FormError, string> = {
   topic: t('Choose a topic.'),
   message: t('Write a message.'),
-  offline: t('Couldn’t reach us. Check your connection and try again. Your message is still here.'),
-  limited: t('You’ve sent several messages in a short time. Try again later. Your message is still here.'),
-  failed: t('Couldn’t send your message. Try again in a moment. Your message is still here.'),
+  offline: t('Couldn’t send your message. Check your connection and try again.'),
+  limited: t('You’ve sent several messages in a short time. Try again later.'),
+  failed: t('Couldn’t send your message. Try again in a moment.'),
 };
-const formFor = supportForms(randomUUID);
 const inputHeight = 148;
 
 function WebHelp({ note }: { note?: string }) {
   const [failed, setFailed] = useState(false);
   return <Section note={note}>
     <Row id="help-web" title={t('Open the full help center')} detail={t('More guides, in your browser')}
-      icon={<Mark name={{ ios: 'arrow.up.right', android: 'open_in_new' }} />}
+      icon={<Mark name={{ ios: 'globe', android: 'language' }} />} end={<Leaves />}
       onPress={() => {
         setFailed(false);
         void present(helpCenter, 'external').catch(() => setFailed(true));
@@ -44,7 +47,6 @@ function WebHelp({ note }: { note?: string }) {
 
 type HelpProps = {
   article?: string;
-  rule?: string;
   open: (article: string) => void;
   // Missing when nobody is signed in or the screen shows sample data.
   contact?: (topic?: Topic) => void;
@@ -52,9 +54,10 @@ type HelpProps = {
   shortcuts?: Partial<Record<Shortcut, () => void>>;
 };
 
-export function Help({ article: id, rule, open, contact, signedOut, shortcuts }: HelpProps) {
+const groups = helpArticles(Platform.OS === 'ios');
+
+export function Help({ article: id, open, contact, signedOut, shortcuts }: HelpProps) {
   const air = useAttention();
-  const groups = useMemo(() => helpArticles(rule), [rule]);
   const article = id && findArticle(groups, id);
   const write = (topic?: Topic) => contact && <Section label={t('Still need help?')} note={t('We reply by email within one business day.')}>
     <Row id="help-contact" title={t('Send us a message')} tone="blue"
@@ -70,8 +73,8 @@ export function Help({ article: id, rule, open, contact, signedOut, shortcuts }:
   </Page>;
   const go = article.shortcut && shortcuts?.[article.shortcut];
   const names: Record<Shortcut, string> = {
-    Notifications: t('Notifications'), Approvals: t('Approvals'), Mailboxes: t('Mailboxes'),
-    inbox: t('Connect an inbox'), assistant: t('Connect an AI assistant'),
+    Notifications: t('Notifications'), Approvals: t('Ask me before sending'), Mailboxes: t('Inboxes'),
+    inbox: t('Connect an inbox'), assistant: t('Assistants'),
   };
   return <Page id="help-article">
     <View style={s.heading}>
@@ -113,17 +116,18 @@ function useKeyboardSpace() {
   return { frame, space };
 }
 
-export function ContactForm({ owner, email, request, topic, done }: {
-  owner: string; email: string; request: Send; topic?: Topic; done: () => void;
+export function ContactForm({ email, request, topic, done }: {
+  email: string; request: Send; topic?: Topic; done: () => void;
 }) {
   const air = useAttention();
   const inset = useSafeAreaInsets();
-  const form = formFor(owner);
+  const unsaved = useUnsaved();
+  const form = useMemo(() => supportForm(randomUUID, unsaved), [unsaved]);
   const state = useSyncExternalStore(form.subscribe, form.snapshot);
   const [focused, setFocused] = useState(false);
   const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
   const { frame, space: keyboard } = useKeyboardSpace();
-  const { fontScale, height } = useWindowDimensions();
+  const { width, height, fontScale } = useWindowDimensions();
   // Sideways, or with very large text, a docked button would leave no room to write.
   const docked = height >= 480 * fontScale;
   const [room, setRoom] = useState(0);
@@ -151,9 +155,9 @@ export function ContactForm({ owner, email, request, topic, done }: {
     <View style={s.sent} accessible accessibilityLiveRegion="polite">
       <Mark name={{ ios: 'checkmark.circle', android: 'check_circle' }} tone="green" />
       <PageTitle title={t('Message sent')} style={{ textAlign: 'center' }} />
-      <Text style={[s.body, { color: air.body, textAlign: 'center' }]}>
+      <Sentence style={[s.body, { color: air.body, textAlign: 'center' }]}>
         {t('We’ll reply to {email} within one business day.', { email })}
-      </Text>
+      </Sentence>
     </View>
     <Section>
       <Row id="help-reference" title={t('Reference')} end={<Text selectable style={[s.body, { color: air.body }]}>{state.reference}</Text>} />
@@ -161,7 +165,7 @@ export function ContactForm({ owner, email, request, topic, done }: {
     <Action testID="help-done" label={t('Done')} onPress={done} />
   </Page>;
 
-  const side = Math.max(space[20], inset.left, inset.right);
+  const side = margin(width, inset);
   const footer = <View style={[s.footer, { paddingHorizontal: docked ? side : 0, paddingBottom: keyboard || !docked ? space[12] : inset.bottom + space[12] }]}>
     <ErrorText message={general && errors[general]} />
     <Action testID="help-send" label={sending ? t('Sending…') : t('Send message')} busy={sending}
@@ -189,9 +193,9 @@ export function ContactForm({ owner, email, request, topic, done }: {
         <ErrorText field message={state.error === 'topic' ? errors.topic : null} />
       </Group>
       <View onLayout={event => setMessageTop(event.nativeEvent.layout.y)}>
-        <Group label={t('Message')}>
+        <Group label={t('Your message')}>
           <View onLayout={event => setFieldTop(event.nativeEvent.layout.y)} style={[panel, { backgroundColor: air.paper, borderWidth: 1, borderColor: focused ? air.blue : air.paper }]}>
-            <Field testID="help-message" accessibilityLabel={t('Message')} multiline value={state.message}
+            <Field testID="help-message" accessibilityLabel={t('Your message')} multiline value={state.message}
               maxLength={messageLimit} editable={!sending} selectionColor={air.blue} textAlignVertical="top"
               placeholder={t('What happened, and what did you expect?')} placeholderTextColor={air.muted}
               autoCapitalize="sentences" onChangeText={message => form.edit({ message })}
@@ -202,7 +206,7 @@ export function ContactForm({ owner, email, request, topic, done }: {
           <ErrorText field message={state.error === 'message' ? errors.message : null} />
         </Group>
       </View>
-      <Section note={t('We only add your app version, phone type and system version: {details}. Nothing from your mailbox is included.', {
+      <Section note={t('We only add your app version, phone type and system version: {details}. Nothing from your inbox is included.', {
         details: [device.version, device.platform === 'ios' ? 'iOS' : 'Android'].filter(Boolean).join(' · ') + ' ' + device.os,
       })}>
         <Row id="help-email" title={t('We reply to')} detail={email} />
@@ -228,12 +232,12 @@ const s = StyleSheet.create({
   step: { flexDirection: 'row', gap: space[12], paddingHorizontal: space[16], paddingVertical: 14 },
   number: { fontSize: 17, lineHeight: 24, fontWeight: '700', minWidth: 14, fontVariant: ['tabular-nums'] },
   sent: { alignItems: 'center', gap: space[12], paddingTop: space[32], paddingHorizontal: space[12] },
-  form: { width: '100%', maxWidth: 600, alignSelf: 'center', paddingTop: space[20], paddingBottom: space[24], gap: space[24] },
+  form: { paddingTop: space[20], paddingBottom: space[24], gap: space[24] },
   label: { fontSize: 15, fontWeight: '600', marginHorizontal: space[4] },
   topics: { flexDirection: 'row', flexWrap: 'wrap', gap: space[8] },
   topic: { minHeight: 44, borderRadius: 22, paddingHorizontal: space[16], paddingVertical: 10, justifyContent: 'center' },
   topicText: { fontSize: 16, fontWeight: '500' },
   // Long messages scroll inside the field, so the caret stays in view.
   input: { fontSize: 17, lineHeight: 24, paddingHorizontal: space[16], paddingTop: 14, paddingBottom: 14 },
-  footer: { width: '100%', maxWidth: 600, alignSelf: 'center', paddingTop: 10, gap: 10 },
+  footer: { paddingTop: 10, gap: 10 },
 });

@@ -1,20 +1,19 @@
 <resources>
-    <string name="mcp_approvals">Approbations</string>
-    <string name="mcp_request">Approbation demandée</string>
-    <string name="mcp_open">Ouvrez MCPEmails pour vérifier.</string>
+    <string name="mcp_requests">Demandes</string>
+    <string name="mcp_inboxes">Boîtes mail déconnectées</string>
+    <string name="mcp_new">Nouvelle demande</string>
+    <string name="mcp_asks">%1$s veut envoyer un e-mail</string>
+    <string name="mcp_expires">Expire bientôt</string>
+    <string name="mcp_no_subject">Sans objet</string>
+    <string name="mcp_to">À %1$s</string>
+    <string name="mcp_to_more">À %1$s et %2$d de plus</string>
+    <string name="mcp_open">Ouvrez MCPEmails pour vérifier cette demande.</string>
+    <string name="mcp_expiring">Une demande expire bientôt</string>
+    <string name="mcp_expiring_many">%1$d demandes expirent bientôt</string>
+    <string name="mcp_open_many">Ouvrez pour décider de l’envoi</string>
     <string name="mcp_review">Vérifier</string>
     <string name="mcp_approve">Approuver…</string>
     <string name="mcp_reject">Refuser…</string>
-    <string name="mcp_done">Terminé</string>
-    <string name="mcp_previous">Précédent</string>
-    <string name="mcp_next">Suivant</string>
-    <string name="mcp_loading">Chargement du PDF…</string>
-    <string name="mcp_page">Page %1$d sur %2$d</string>
-    <string name="mcp_unavailable">Aperçu PDF indisponible</string>
-    <string name="mcp_chooser">Ouvrir la pièce jointe avec</string>
-    <string name="mcp_expiring">Une demande expire bientôt</string>
-    <string name="mcp_expiring_many">%1$d demandes expirent bientôt</string>
-    <string name="mcp_reconnect">Boîte mail à reconnecter</string>
+    <string name="mcp_reconnect">Une boîte mail doit être reconnectée</string>
     <string name="mcp_reconnect_open">Ouvrez MCPEmails pour la reconnecter.</string>
-    <string name="mcp_mailboxes">Connexion de la boîte mail</string>
 </resources>

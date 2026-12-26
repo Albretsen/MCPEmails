@@ -3,16 +3,17 @@ const { readFileSync } = require('node:fs');
 
 function verifyApple(entitlements, team, component, production = false) {
   const host = team + (production ? '.com.mcpemails.mobile' : '.com.mcpemails.staging');
-  const review = host + '.review';
+  const review = host + '.review', shared = host + '.shared';
   const app = component === 'app';
-  // The host's first group is SecureStore. The extension must never inherit it.
-  if (!/^[A-Z0-9]{10}$/.test(team) || (!app && component !== 'review') ||
+  // The host's first group is SecureStore. An extension must never inherit it, and only one gets the approval grant.
+  const groups = { app: [host, review, shared], review: [review], notify: [shared], widget: [shared] };
+  if (!/^[A-Z0-9]{10}$/.test(team) || !Object.hasOwn(groups, component) ||
       entitlements['com.apple.developer.team-identifier'] !== team ||
-      entitlements['application-identifier'] !== (app ? host : review) ||
+      entitlements['application-identifier'] !== (app ? host : host + '.' + component) ||
       entitlements['aps-environment'] !== (app ? (production ? 'production' : 'development') : undefined) ||
       (production && entitlements['get-task-allow'] !== false) ||
       (production && app && !entitlements['com.apple.developer.applesignin']?.includes('Default')) ||
-      JSON.stringify(entitlements['keychain-access-groups']) !== JSON.stringify(app ? [host, review] : [review])) {
+      JSON.stringify(entitlements['keychain-access-groups']) !== JSON.stringify(groups[component])) {
     throw new Error('Unexpected staging signing entitlements');
   }
 }

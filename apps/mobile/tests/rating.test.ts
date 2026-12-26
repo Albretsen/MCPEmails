@@ -115,7 +115,9 @@ test('needs a fresh approval that emptied the queue, in a visit without trouble'
   rating.pass();
   assert.equal(await rating.ask(() => state.screen()), 'moment');
   rating.approved(true);
-  state.time += 15_000;
+  state.time += 29_999;
+  assert.equal(rating.justCleared(), true);
+  state.time += 1;
   assert.equal(rating.justCleared(), false);
   rating.hold();
   rating.approved(true);

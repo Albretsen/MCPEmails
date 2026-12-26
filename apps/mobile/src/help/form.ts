@@ -1,3 +1,4 @@
+import type { Memory } from '../approval/memory.ts';
 import { hasStatus } from '../auth/accountTransport.ts';
 
 // The same topics as the web form. The server validates them again.
@@ -12,20 +13,37 @@ export type FormState = {
   error?: FormError; reference?: string;
 };
 export type Send = (path: '/support', options: { method: 'POST'; body: unknown; signal: AbortSignal }) => Promise<unknown>;
+/** Where a message that isn't sent yet is kept, among everything else somebody has typed. */
+export const supportKey = 'support';
+type Written = Pick<FormState, 'topic' | 'message'> & { attempt?: { id: string; topic: Topic; message: string } };
 
 // Lives outside the screen, so going Back keeps the typed text and a message
-// in flight still reports its outcome. Nothing is written to the device.
-export function createSupportForm(uuid: () => string, timeout = 25_000) {
-  let state: FormState = { message: '', status: 'editing' };
+// in flight still reports its outcome. `typed` has the text also after the app
+// was closed, until the message is sent.
+export function createSupportForm(uuid: () => string, typed?: Memory, timeout = 25_000) {
+  const before = typed?.get<Written>(supportKey);
+  let state: FormState = { ...(before && { topic: before.topic }), message: before?.message ?? '', status: 'editing' };
   // One id per message. A retry of the same text repeats the id, and the
   // server answers with the first reference instead of filing it twice.
-  let attempt: { id: string; topic: Topic; message: string } | undefined;
+  let attempt = before?.attempt;
   const listeners = new Set<() => void>();
   function update(next: FormState) {
     state = next;
+    const { topic, message } = state;
+    // A topic is not a text that somebody would miss.
+    typed?.set(supportKey, message ? { topic, message, attempt } satisfies Written : undefined);
     for (const listener of listeners) listener();
   }
+  // The phone was slower than whoever opened this. A message that was begun since is newer.
+  typed?.late?.(came => {
+    const before = came.get<Written>(supportKey);
+    if (!before || state.message || state.status !== 'editing') return;
+    attempt = before.attempt;
+    update({ ...state, topic: before.topic, message: before.message });
+  });
   return {
+    /** There is no text for the form itself, so the phone doesn't keep it. */
+    toJSON: () => undefined,
     snapshot: () => state,
     subscribe(listener: () => void) {
       listeners.add(listener);
@@ -68,13 +86,13 @@ export function createSupportForm(uuid: () => string, timeout = 25_000) {
 }
 export type SupportForm = ReturnType<typeof createSupportForm>;
 
-// One draft at a time. Another account on the same phone never sees it.
-export function supportForms(uuid: () => string) {
-  let current: { owner: string; form: SupportForm } | undefined;
-  return (owner: string) => {
-    if (current?.owner !== owner) current = { owner, form: createSupportForm(uuid) };
-    return current.form;
-  };
+/** One at a time. It goes with everything else this account has typed, so another one on the same phone never sees it. */
+export function supportForm(uuid: () => string, typed?: Memory): SupportForm {
+  const open = typed?.get<SupportForm>('help');
+  if (open) return open;
+  const form = createSupportForm(uuid, typed);
+  typed?.set('help', form);
+  return form;
 }
 
 export function deviceDetails(platform: string, version: string | null, native: unknown, release?: unknown): Device {

@@ -1,0 +1,10 @@
+<!-- The sky stays the app's own. The panel with requests takes the quiet colors of the phone. -->
+<resources>
+    <color name="widget_panel">@android:color/system_neutral1_10</color>
+    <color name="widget_panel_ink">@android:color/system_neutral1_900</color>
+    <color name="widget_panel_body">@android:color/system_neutral2_600</color>
+    <color name="widget_divider">@android:color/system_neutral2_100</color>
+    <dimen name="widget_radius">@android:dimen/system_app_widget_background_radius</dimen>
+    <dimen name="widget_inner_radius">@android:dimen/system_app_widget_inner_radius</dimen>
+    <drawable name="widget_corner">@drawable/widget_clouds</drawable>
+</resources>

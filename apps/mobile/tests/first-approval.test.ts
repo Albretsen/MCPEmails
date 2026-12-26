@@ -38,13 +38,13 @@ test('simulated first approval reaches Activity without changing mailbox rules o
     ] } as T;
   });
   const data = await client.load();
-  assert.equal(liveInboxStatus(data.mailboxes, false, false), 'connected');
+  assert.equal(liveInboxStatus(data.mailboxes, false), 'connected');
   const assistant = reduceSetup(setup.progress.setup, { type: 'next' });
   const selected = reduceSetup(assistant, { type: 'assistant', assistant: 'Claude' });
   assert.equal(reduceSetup(selected, { type: 'next' }).step, 'approvals');
   const store = { data, stale: false, saving: false, save: async () => assert.fail('unexpected save') };
-  assert.equal(policyLabel(store, data.mailboxes[0], 'ios'), 'Review before sending');
-  assert.equal(policyLabel(store, data.mailboxes[0], 'android'), 'Review card in chat');
+  assert.equal(policyLabel(store, data.mailboxes[0], 'ios'), 'Asks you first');
+  assert.equal(policyLabel(store, data.mailboxes[0], 'android'), 'Asks you first, also in the chat');
   assert.ok(canAct(data, decision));
   const updated = await client.changeApproval(decision);
   assert.ok(confirmed(updated, decision));
@@ -63,7 +63,7 @@ test('only explicit policy writes send the four existing wire values and rollbac
     });
     const data = await client.setPolicy(mailboxId, policy, 'inline');
     assert.equal(data.mailboxes[0].policy, policy);
-    assert.equal(groupedRules({ data, stale: false }, 'ios'), false);
+    assert.equal(groupedRules({ data }, 'ios'), false);
   }
 });
 

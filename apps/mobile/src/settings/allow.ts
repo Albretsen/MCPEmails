@@ -1,4 +1,5 @@
 import { t } from '../i18n/index.ts';
+import type { Ended } from '../ui/undo.ts';
 import { scoped, type Request, type Scope, type ScopedReply } from './scoped.ts';
 
 // No-approval rules: https://mcpemails.com/dashboard/automations. The server
@@ -26,8 +27,8 @@ const count = (v: unknown): v is number => Number.isSafeInteger(v) && Number(v) 
 
 const phrases: Record<string, (value: string) => string> = {
   from: value => t('from {value}', { value }), to: value => t('addressed to {value}', { value }),
-  cc: value => t('copied to {value}', { value }), subject: value => t('with "{value}" in the subject', { value }),
-  body: value => t('with "{value}" in the text', { value }), text: value => t('containing "{value}"', { value }),
+  cc: value => t('copied to {value}', { value }), subject: value => t('with “{value}” in the subject', { value }),
+  body: value => t('with “{value}” in the text', { value }), text: value => t('containing “{value}”', { value }),
   since: value => t('received on or after {value}', { value }), before: value => t('received before {value}', { value }),
 };
 const flags: Record<string, (on: boolean) => string> = {
@@ -75,7 +76,7 @@ export function allowFacts(offer: Offer, mailbox: string): [string, string][] {
     [t('Inbox'), mailbox],
     [t('Which emails'), offer.conditions.map(phrase).join(', ')],
     // On one line, so its text can't pass for a line of ours.
-    ...(offer.note.trim() ? [[t('Note added'), '"' + offer.note.trim().replace(/\s+/g, ' ') + '"'] as [string, string]] : []),
+    ...(offer.note.trim() ? [[t('Note added'), t('“{value}”', { value: offer.note.trim().replace(/\s+/g, ' ') })] as [string, string]] : []),
     [t('Limits'), t('Up to {count} forwards a day, only from verified senders', { count: offer.dailyLimit })],
   ];
 }
@@ -84,14 +85,7 @@ export function allowSummary(offer: Offer, mailbox: string) {
   return [t('From now on, nobody approves these forwards before they go out:'),
     allowFacts(offer, mailbox).map(([label, value]) => label + ': ' + value).join('\n'),
     t('Emails already received still wait for approval.'),
-    t('These forwards go out without the inbox signature.'), t('You can undo this in Settings, under No-approval rules.')].join('\n\n');
-}
-
-export function ruleStatus(rule: Rule, pausedAll: boolean) {
-  if (rule.state === 'off') return t('Off. Forwards wait for approval.');
-  if (rule.state === 'paused') return t('Paused after repeated send failures');
-  if (pausedAll) return t('All rules are paused');
-  return t('On. {used} of {count} sent today', { used: rule.usedToday, count: rule.dailyLimit });
+    t('These forwards go out without the inbox signature.'), t('You can undo this in Settings, under Always allowed.')].join('\n\n');
 }
 
 type Reply = ScopedReply & { offer?: unknown; result?: unknown };
@@ -124,17 +118,30 @@ export function allowClient(request: Request, { userId, workspaceId }: Scope) {
 }
 
 export type Outcome = 'saved' | 'changed' | 'blocked' | 'unknown';
-/** Once a try had no clear answer it may have saved the rule, so a later refusal can't promise that it didn't. */
-export function settled(result: Outcome, unsure: boolean): Outcome {
-  return unsure && result !== 'saved' ? 'unknown' : result;
+const later = (ms: number) => new Promise<void>(resolve => setTimeout(resolve, ms));
+
+/** A lost answer is asked for again. It may have saved the rule all the same, so a later refusal can't promise that it didn't. */
+async function saveRule(create: () => Promise<Outcome>, pause: (ms: number) => Promise<void>): Promise<Outcome> {
+  const first = await create();
+  if (first !== 'unknown') return first;
+  for (const ms of [2000, 4000, 8000]) {
+    await pause(ms);
+    const again = await create();
+    if (again !== 'unknown') return again === 'saved' ? again : 'unknown';
+  }
+  return 'unknown';
 }
 
-export function changeMessage(result: unknown) {
-  switch (result) {
-    case 'done': return '';
-    case 'changed': return t('This rule changed. Check it and try again.');
-    case 'gone': return t('This rule was already removed.');
-    case 'blocked': return t('This rule can’t be changed here. Edit it on the web or remove it.');
-    default: return t('Couldn’t confirm the change. Check the rule and try again.');
-  }
+/** Adds the rule after the approval it was offered with, for the card that says the email was sent. Never says what
+ * future forwards do: another rule may let them through as well. `open` shows the rules, where that is true or not. */
+export async function addRule(client: Pick<ReturnType<typeof allowClient>, 'create'>, key: ApprovalKey, offer: Offer,
+  open: () => void, pause = later): Promise<Ended> {
+  const result = await saveRule(() => client.create(key, offer, new AbortController().signal), pause);
+  if (result === 'saved') return { message: t('Always allowed') };
+  const [heading, reason] = result === 'unknown'
+    ? [t('Couldn’t confirm it’s always allowed'), t('The email was approved. Emails like this may already go out without asking, so check Always allowed.')]
+    : [t('Couldn’t add it to Always allowed'), result === 'blocked'
+      ? t('The email was approved. Something under Always allowed is turned off or needs a check.')
+      : t('The email was approved. The automation, the email or your access changed.')];
+  return { failed: true, message: heading + '\n' + reason, open };
 }

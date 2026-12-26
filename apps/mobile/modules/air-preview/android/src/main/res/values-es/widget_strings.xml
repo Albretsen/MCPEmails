@@ -1,0 +1,15 @@
+<resources>
+    <string name="widget_label">Pendientes</string>
+    <string name="widget_description">Cuántos correos esperan tu decisión.</string>
+    <string name="widget_waiting">en espera</string>
+    <string name="widget_one">1 correo en espera</string>
+    <string name="widget_many">%1$d correos en espera</string>
+    <string name="widget_clear">Todo al día</string>
+    <string name="widget_sign_in">Abre MCPEmails para iniciar sesión</string>
+    <string name="widget_open">Abre y decide qué se envía</string>
+    <string name="widget_ends_now">Caduca en menos de un minuto</string>
+    <string name="widget_ends_minutes">Caduca en %1$d min</string>
+    <string name="widget_ends_hours">Caduca en %1$d h</string>
+    <string name="widget_ends_day">Caduca en 1 día</string>
+    <string name="widget_ends_days">Caduca en %1$d días</string>
+</resources>

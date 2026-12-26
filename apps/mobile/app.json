@@ -7,12 +7,18 @@
     "version": "0.3.0",
     "userInterfaceStyle": "automatic",
     "ios": {
+      "icon": { "light": "./assets/icon.png", "dark": "./assets/icon-dark.png", "tinted": "./assets/icon-tinted.png" },
       "usesAppleSignIn": true,
-      "bundleIdentifier": "com.mcpemails.staging"
+      "bundleIdentifier": "com.mcpemails.staging",
+      "infoPlist": { "UIBackgroundModes": ["remote-notification"] }
     },
     "android": {
       "package": "com.mcpemails.mobile.dev",
-      "adaptiveIcon": { "foregroundImage": "./assets/adaptive-foreground.png", "backgroundColor": "#2547E5" },
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/adaptive-foreground.png",
+        "monochromeImage": "./assets/adaptive-monochrome.png",
+        "backgroundColor": "#2547E5"
+      },
       "allowBackup": false,
       "blockedPermissions": ["android.permission.WRITE_CONTACTS"]
     },
@@ -20,6 +26,7 @@
       "./plugins/withPrivateRecents",
       "./plugins/withAndroidLocales",
       "./plugins/withConnectionCheck",
+      "./plugins/withLaunchScreen",
       [
         "expo-dev-client",
         {
@@ -30,13 +37,13 @@
         "expo-secure-store",
         {
           "configureAndroidBackup": false,
-          "faceIDPermission": "Use Face ID to unlock MCPEmails on this device."
+          "faceIDPermission": "Use Face ID to unlock MCPEmails on this phone."
         }
       ],
       [
         "expo-local-authentication",
         {
-          "faceIDPermission": "Use Face ID to unlock MCPEmails on this device."
+          "faceIDPermission": "Use Face ID to unlock MCPEmails on this phone."
         }
       ],
       "expo-web-browser",
@@ -45,7 +52,15 @@
       [
         "expo-contacts",
         {
-          "contactsPermission": "Use contact names and email addresses to suggest recipients while editing a draft."
+          "contactsPermission": "The contacts you share are suggested as recipients when you edit an email. Only addresses you choose leave this phone."
+        }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Choose photos and attach them to an email.",
+          "cameraPermission": "Take a photo and attach it to an email.",
+          "microphonePermission": false
         }
       ],
       "@react-native-community/datetimepicker"

@@ -40,7 +40,6 @@ appId: com.mcpemails.mobile.dev
 - assertVisible: ".*Approve schedule.*"
 - tapOn:
     id: approve-draft
-- tapOn: "(?i)Simulate verification"
 - assertVisible:
     id: attention-design
 - assertNotVisible:
@@ -51,8 +50,7 @@ appId: com.mcpemails.mobile.dev
     id: edit-draft
 - tapOn:
     id: approve-draft
-- tapOn: "(?i)Simulate verification"
-- assertVisible: "You’re all caught up"
+- assertVisible: "All caught up"
 # A local arrival requires no companion service. Reject from its expanded preview.
 - tapOn:
     id: open-scenarios
@@ -72,12 +70,12 @@ appId: com.mcpemails.mobile.dev
 - tapOn:
     id: notification-reject
 - tapOn: "(?i)Simulate verification"
-- assertVisible: "You’re all caught up"
+- assertVisible: "All caught up"
 - tapOn:
     id: open-scenarios
 - tapOn:
     id: scenario-offline
-- assertVisible: "You’re offline"
+- assertVisible: "This page loads when you’re back online."
 - tapOn:
     id: retry-attention
 - extendedWaitUntil:

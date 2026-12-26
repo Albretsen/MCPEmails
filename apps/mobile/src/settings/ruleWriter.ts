@@ -1,7 +1,6 @@
 import type { AppData, Policy } from './contract.ts';
-import { canSelect, type PendingRule } from './presentation.ts';
+import { canSelect, type PendingRule, type RuleChange } from './presentation.ts';
 
-type Change = { policy: Policy; expectedPolicy: Policy };
 type Batch = {
   id: string;
   next: Policy;
@@ -12,15 +11,22 @@ type Batch = {
 // Queue lives with the account, so popping an editor doesn't drop the last
 // tap. Only the displayed selection is optimistic. Requests always compare
 // against the last server-confirmed policy, never an intermediate tap.
-export function createRuleWriter(
-  read: () => AppData | undefined,
-  write: (id: string, change: Change) => Promise<boolean>,
-  display: (pending?: PendingRule) => void,
-  failed: () => void,
-) {
+// Without a connection it fails at once, unlike every other change of an
+// inbox (inboxChanges.ts): somebody who reads "Asks you first" relies on it.
+export function createRuleWriter({ shown, fresh, read, write, display, failed }: {
+  /** The account as the screen shows it. */
+  shown: () => AppData | undefined;
+  /** The same, unless something says that it may be out of date. */
+  fresh: () => AppData | undefined;
+  /** Asks the server. Undefined: no answer. */
+  read: () => Promise<AppData | undefined>;
+  write: (id: string, change: RuleChange) => Promise<boolean>;
+  display: (pending?: PendingRule) => void;
+  failed: () => void;
+}) {
   let active: Batch | undefined;
-  function select(id: string, change: Change) {
-    const data = read();
+  function select(id: string, change: RuleChange) {
+    const data = shown();
     const box = data?.mailboxes.find(item => item.id === id);
     if (!data || !box || !canSelect(data, box, change.policy) ||
         (active && active.id !== id) || (active?.next ?? box.policy) !== change.expectedPolicy) {
@@ -40,7 +46,8 @@ export function createRuleWriter(
       let saved = false;
       try {
         while (active === batch) {
-          const snapshot = read();
+          // In the first moment after the app was opened it can show an old rule.
+          const snapshot = fresh() ?? await read();
           const current = snapshot?.mailboxes.find(item => item.id === id);
           if (!snapshot || !current || snapshot.user.id !== userId ||
               snapshot.workspaceId !== workspaceId || current.email !== email ||
@@ -60,13 +67,15 @@ export function createRuleWriter(
       if (!saved) failed();
       return saved;
     }
+    display({ id, policy: batch.next, inFlight: batch.inFlight });
     batch.result = drain();
     return batch.result;
   }
-  return { select, cancel() {
-    if (!active) return false;
+  return { select, /** The app was left. What the server may not have got yet. */ cancel() {
+    if (!active) return undefined;
+    const { id, next: policy } = active;
     active = undefined;
     display();
-    return true;
+    return { id, policy };
   } };
 }

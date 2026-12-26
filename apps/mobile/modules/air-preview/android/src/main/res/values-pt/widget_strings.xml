@@ -1,0 +1,15 @@
+<resources>
+    <string name="widget_label">Pendências</string>
+    <string name="widget_description">Quantos e-mails aguardam sua decisão.</string>
+    <string name="widget_waiting">aguardando</string>
+    <string name="widget_one">1 e-mail aguardando</string>
+    <string name="widget_many">%1$d e-mails aguardando</string>
+    <string name="widget_clear">Tudo em dia</string>
+    <string name="widget_sign_in">Abra o MCPEmails para entrar</string>
+    <string name="widget_open">Abra para decidir o que será enviado</string>
+    <string name="widget_ends_now">Expira em menos de um minuto</string>
+    <string name="widget_ends_minutes">Expira em %1$d min</string>
+    <string name="widget_ends_hours">Expira em %1$d h</string>
+    <string name="widget_ends_day">Expira em 1 dia</string>
+    <string name="widget_ends_days">Expira em %1$d dias</string>
+</resources>

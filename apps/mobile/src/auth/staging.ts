@@ -1,17 +1,17 @@
 import { production, productionProject, webOrigin } from './deployment.ts';
 import { fromByteArray, toByteArray } from 'base64-js';
-import { AuthError, InvalidSession, readSession, type Session } from './api.ts';
+import { AuthError, InvalidSession, Refused, readSession, type Session } from './api.ts';
 
 export const callback = process.env.EXPO_PUBLIC_MOBILE_PROFILE === 'production-release'
   ? 'mcpemails://auth/callback' : 'mcpemails-dev://auth/callback';
 const euOrigin = webOrigin;
 const guard = process.env.EXPO_PUBLIC_MOBILE_PROFILE === 'production-release'
   ? '' : 'https://staging.mcpemails.com/api/security/sessions';
-const denied = production ? 'This account cannot access MCPEmails.' : 'This account isn’t permitted on staging.';
+const denied = production ? 'This account can’t use MCPEmails.' : 'This account isn’t permitted on staging.';
 const appleRestricted = 'Apple verified your identity, but the MCPEmails test app is invite-only. Check which email Apple shared in Settings → your name → Sign in with Apple → MCPEmails.';
 const hookDenial = 'Staging is limited to allowlisted test accounts.';
-const unavailable = production ? 'Couldn’t verify your session. Try again.' : 'Couldn’t verify your staging session. Try again.';
-const invalid = 'Your session has ended. Please sign in again.';
+const unavailable = 'Couldn’t reach MCPEmails. Try again in a moment.';
+const invalid = 'You’ve been signed out. Sign in again.';
 
 type Config = { project?: string; url?: string; key?: string };
 // SHA-256 of the independent staging pin in scripts/staging-lib.mjs.
@@ -19,11 +19,11 @@ type Config = { project?: string; url?: string; key?: string };
 export async function assertPinnedProject(project: string | undefined, hash: (value: string) => Promise<string>) {
   if (productionProject) {
     if (production && project === productionProject) return;
-    throw new AuthError('Sign-in is unavailable in this build.');
+    throw new AuthError('You can’t sign in with this version of the app.');
   }
   if (project === 'eustaging') return; // Fixed origin and anon role checked in endpoint().
   if (!project || await hash(project) !== '2aca77c8801b088e0f953c1e80ac1483d04e555127f7025a21eaa0db4da3a3ca') {
-    throw new AuthError('Sign-in is unavailable in this build.');
+    throw new AuthError('You can’t sign in with this version of the app.');
   }
 }
 
@@ -39,7 +39,7 @@ function claims(jwt: string) {
 
 function endpoint({ project, url, key }: Config) {
   if (productionProject && (!production || project !== productionProject))
-    throw new AuthError('Sign-in is unavailable in this build.');
+    throw new AuthError('You can’t sign in with this version of the app.');
   try {
     if (project === 'eustaging' && url === euOrigin && key) {
       const payload = claims(key);
@@ -53,7 +53,7 @@ function endpoint({ project, url, key }: Config) {
   } catch {
     // Do not forward parsing errors containing key material.
   }
-  throw new AuthError('Sign-in is unavailable in this build.');
+  throw new AuthError('You can’t sign in with this version of the app.');
 }
 
 export function oauthUrl(config: Config, provider: 'google' | 'github', challenge: string) {
@@ -69,19 +69,14 @@ export function callbackCode(url: string) {
   // Only the exact callback and one PKCE code are exchangeable. A browser
   // may retain an empty/placeholder fragment. Never parse tokens from it.
   if (!url.startsWith(callback + '?')) {
-    throw new AuthError('Sign-in returned to an unexpected destination. Try again.');
+    throw new AuthError('Couldn’t sign in. Try again.');
   }
   const suffix = url.slice(callback.length);
   if (/[?&]error(?:_code|_description)?=/.test(suffix)) {
-    throw new AuthError(production ? 'Sign-in was declined.' : 'Sign-in was declined. Check your staging account.');
+    throw new AuthError(production ? 'Couldn’t sign in. Try again or choose another way to sign in.' : 'Sign-in was declined. Check your staging account.');
   }
   const match = /^\?code=([A-Za-z0-9_-]{16,256})(?:#(?:_|sb=)?)?$/.exec(suffix);
-  if (!match) {
-    if (suffix.includes('#') && !/[?&]code=/.test(suffix)) {
-      throw new AuthError('Sign-in did not return a verification code. Try again.');
-    }
-    throw new AuthError('This sign-in response was unexpected. Try again.');
-  }
+  if (!match) throw new AuthError('Couldn’t sign in. Try again.');
   return match[1];
 }
 
@@ -134,7 +129,7 @@ export function stagingAuth(config: Config, transport: Transport) {
       const error = await response.json();
       if (error?.code === 403 && error.error_code === 'user_banned' &&
           response.headers.get('x-sb-error-code') === 'user_banned') {
-        throw new InvalidSession('This account is no longer accessible.');
+        throw new InvalidSession('This account can’t be used anymore.');
       }
     }
     throw new Error();
@@ -183,30 +178,31 @@ export function stagingAuth(config: Config, transport: Transport) {
 
   async function grant(type: 'signup' | 'password' | 'pkce' | 'id_token' | 'refresh_token', data: object, expected?: ExpectedIdentity, signupStartedAt?: number) {
     const response = await post(type === 'signup' ? '/signup' : '/token?grant_type=' + type, data);
-    if (response.status === 429) throw new AuthError('Please wait a moment before trying again.');
+    if (response.status === 429) throw new AuthError('Couldn’t continue. Wait a moment and try again.');
     if (!response.ok) {
       const reason = await response.json().catch(() => null);
       if ([reason?.message, reason?.msg, reason?.error_description].includes('sso_required')) {
-        throw new InvalidSession('Your organization requires single sign-on.');
+        throw new InvalidSession('Your organization requires single sign-on, which works only on the web.');
       }
       if (response.status >= 500 || response.status === 408) throw new AuthError(unavailable);
-      if (type === 'refresh_token') throw new InvalidSession(invalid);
+      // Only the server's own answer ends a session, and with it what was typed. Something in between can answer anything.
+      if (type === 'refresh_token') throw reason && typeof reason === 'object' ? new InvalidSession(invalid) : new AuthError(unavailable);
       // Show only fixed copy. Auth errors can include an email or raw details.
       if ([reason?.message, reason?.msg, reason?.error_description].includes(hookDenial))
         throw new AuthError(expected?.provider === 'apple' ? appleRestricted : denied);
       if (expected?.provider === 'apple')
-        throw new AuthError('We couldn’t finish signing in with Apple. Try again.');
+        throw new AuthError('Couldn’t sign in with Apple. Try again.');
       if (type === 'signup')
         throw new AuthError('Couldn’t create your account. Try signing in or use another email address.');
-      throw new AuthError(type === 'password'
-        ? 'Check your email and password and try again.'
-        : 'Sign-in could not be completed. Try again.');
+      if (type === 'password')
+        throw new Refused('Couldn’t sign in. Check your email address and password.');
+      throw new AuthError('Couldn’t sign in. Try again.');
     }
     const result = await response.json();
     // Confirmation policy can change while the form is open. Never treat
     // a user-only response as proof of registration or an active session.
     if (type === 'signup' && !result?.access_token)
-      throw new AuthError('Check your inbox for a confirmation link, then sign in.');
+      throw new AuthError('Open the link in the email we sent you, then sign in.');
     const session = readSession(result);
     try {
       // A linked identity may differ from the user's original provider.
@@ -215,7 +211,7 @@ export function stagingAuth(config: Config, transport: Transport) {
         const matches = Array.isArray(identities) && identities.some((identity: Identity) =>
           identity.provider === expected.provider && (expected.provider !== 'apple' ||
             (identity.identity_data?.sub ?? identity.id) === expected.subject));
-        if (!matches) throw new InvalidSession('Couldn’t verify the requested sign-in method.');
+        if (!matches) throw new InvalidSession('Couldn’t sign in. Try again.');
       }
       const sessionCreated = await validate(session);
       if (type === 'signup') session.newAccount = true;
@@ -244,7 +240,7 @@ export function stagingAuth(config: Config, transport: Transport) {
     const response = await request(endpoint(config) + '/settings', {
       method: 'GET', headers: { apikey: config.key! },
     });
-    if (!response.ok) throw new AuthError('Couldn’t check sign-in options. Try again.');
+    if (!response.ok) throw new AuthError(unavailable);
     const { external, disable_signup, mailer_autoconfirm } = await response.json();
     return {
       google: external?.google === true, github: external?.github === true,
@@ -259,7 +255,7 @@ export function stagingAuth(config: Config, transport: Transport) {
     // Recheck before transmitting a password, including after a background
     // resume. Server-side signup, invitation and SSO policy still apply.
     if (!(await methods()).nativeSignup)
-      throw new AuthError('Registration options changed. Go back and try again.');
+      throw new AuthError('Couldn’t create your account. Go back and try again.');
     return grant('signup', { email, password });
   }
 
@@ -271,7 +267,7 @@ export function stagingAuth(config: Config, transport: Transport) {
     },
     authenticate(create: boolean, email: string, password: string, signupStartedAt?: number) {
       if (create) {
-        if (!password.trim() || password.length < 8) throw new AuthError('Use at least 8 characters.');
+        if (!password.trim() || password.length < 8) throw new AuthError('Choose a password with at least 8 characters.');
         return register(email.trim(), password);
       }
       return grant('password', { email: email.trim(), password }, undefined, signupStartedAt);

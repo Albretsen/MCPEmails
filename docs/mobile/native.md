@@ -41,7 +41,60 @@ Simulator builds do not require a device provisioning profile. For a physical iP
 
 The app asks for a store rating with the system popup only, right after a person's own approval empties Attention. The rules are in `apps/mobile/src/rating/policy.ts`. The counts stay on the phone. Never add a button, a question or a reward: [Apple 5.6.1](https://developer.apple.com/app-store/review/guidelines/) and [Google Play](https://developer.android.com/guide/playcore/in-app-review) forbid it.
 
-To see it in a development build, start Metro with `EXPO_PUBLIC_RATING_TEST=enabled`, approve the last request in Attention and leave the screen alone for five seconds. This skips the waiting rules and works with the staging account. Metro prints `Store rating:` and the outcome. iOS always shows the popup in a development build. Android shows it only for a build installed from Google Play, such as internal testing. TestFlight never shows it.
+To see it in a development build, start Metro with `EXPO_PUBLIC_RATING_TEST=enabled`, approve the last request in Attention and leave the screen alone. The popup comes two seconds after the card at the bottom has said Sent and left. This skips the waiting rules and works with the staging account. Metro prints `Store rating:` and the outcome. iOS always shows the popup in a development build. Android shows it only for a build installed from Google Play, such as internal testing. TestFlight never shows it.
+
+## Widget, icon menu and launch screen
+
+Every time the app has read what waits, and when the server is told about a decision ([Outside the app](attention.md#deciding)), it leaves the count for the widget and the menu of the held app icon (`src/launch`). It is the number on the app icon. Signing out takes both away.
+
+**The widget** reads one value that the app stored, and never the network. On iPhone that is `widget-extension/`, for the Home Screen, StandBy and the Lock Screen, on Android `WaitingWidget.kt`.
+
+```json
+{ "v": 1, "at": 1798279200000, "count": 2,
+  "items": [{ "id": "…", "subject": "…", "to": "…", "assistant": "…", "expiresAt": "2026-12-26T12:00:00.000Z" }],
+  "expires": ["2026-12-26T12:00:00.000Z", null] }
+```
+
+- `count` is every request this person can decide. `expires` has one entry for each, so the widget counts down by itself while the app is closed.
+- `items` has at most three, only while **Show the subject** is on, and never one from an inbox with private notifications. The Lock Screen and the small widget never show them.
+- A push changes `count` alone. `at` is when the app wrote the rest, so the widget sees that and stops counting down. When the count fell, it doesn't show `items` either.
+- No value means that nobody is signed in: "Open MCPEmails to sign in".
+- It is in the Keychain group `<app ID>.shared` on iPhone, which the app shares with the notification service and the widget, and sealed in the app's own storage on Android (`SharedState`). The approval grant stays in its own group, where only the review extension reads it.
+
+**A press** on the widget or in the icon menu waits in memory for two minutes (`ShortcutsModule`). The first screen behind sign-in and the app lock takes it. The links are `mcpemails://attention` and `mcpemails://attention/<request ID>`. Any app can open them, so they only ever say where to go.
+
+**The icons** come from `assets/icon.svg`. After a change run `swift scripts/icons.swift` for the dark, the tinted and Android's themed one, and replace `icon.png` and `adaptive-foreground.png` as well.
+
+**The launch screen** is the sky of the first page, light or dark like the phone. `plugins/withLaunchScreen.js` takes its colors from `src/ui/CloudSky.tsx` at prebuild. On iPhone it stays behind React Native until the first page is drawn.
+
+Check the widget's rules without a phone:
+
+```sh
+swiftc -swift-version 5 -parse-as-library widget-extension/Waiting.swift tests/WaitingTests.swift -o /tmp/waiting-tests
+/tmp/waiting-tests
+```
+
+In the simulator, hold the Home Screen and choose Edit → Add Widget. The build has the widget only after `scripts/wire-notification-extension.sh`, and shows subjects only while notifications and **Show the subject** are on.
+
+## What a signed iPhone build needs at Apple
+
+A build for the simulator needs none of this.
+
+| | Staging | Production |
+| --- | --- | --- |
+| The app | `com.mcpemails.staging` | `com.mcpemails.mobile` |
+| Notification review | `com.mcpemails.staging.review` | `com.mcpemails.mobile.review` |
+| Notification service, new in 0.3.0 | `com.mcpemails.staging.notify` | `com.mcpemails.mobile.notify` |
+| Widget, new in 0.3.0 | `com.mcpemails.staging.widget` | `com.mcpemails.mobile.widget` |
+| Keychain group, new in 0.3.0 | `<team ID>.com.mcpemails.staging.shared` | `<team ID>.com.mcpemails.mobile.shared` |
+| Profiles | Apple Development | App Store |
+
+- **Identifiers.** Push Notifications and Sign in with Apple belong to the app alone. The extensions have no capabilities, and there is no App Group. The silent count needs `UIBackgroundModes` in `app.json` and nothing at Apple.
+- **Keychain groups** aren't registered anywhere. A profile allows every group that starts with its team ID, so the profiles of the app and the review stay as they are.
+- **Staging.** `staging-release.sh` signs with what is installed on the Mac and asks Apple for nothing. The team's wildcard development profile (`*`) covers all three extensions, and then their identifiers don't have to be registered. Without it, register each one and make a development profile for it with the test phones. The app always needs its own, for push.
+- **Production.** Register `com.mcpemails.mobile.notify` and `com.mcpemails.mobile.widget` as App IDs, make an App Store profile for each with the certificate of the other two, and install both. Their names go in `MOBILE_NOTIFY_PROFILE` and `MOBILE_WIDGET_PROFILE`.
+
+`scripts/verify-ios-archive.sh` refuses an archive in which one of the four is missing, has another identifier or reads another group.
 
 ## Rebuild from this checkout
 
@@ -64,6 +117,7 @@ In a second terminal in apps/mobile, choose a UDID from `xcrun simctl list devic
 export LANG=en_US.UTF-8
 npx expo prebuild --platform ios --no-install
 (cd ios && pod install)
+bash scripts/wire-notification-extension.sh
 RCT_METRO_PORT=8087 npx expo run:ios --device "$SIMULATOR_UDID" --no-bundler
 SIMULATOR_UDID="$SIMULATOR_UDID" ./scripts/preview-ios.sh
 ```
@@ -84,7 +138,7 @@ url=$(curl -fsS 'http://127.0.0.1:8087/_expo/open?platform=android' | node -p 'J
 adb -s "$SERIAL" shell "am start -a android.intent.action.VIEW -d '$url' com.mcpemails.mobile.dev"
 ```
 
-The Android plugin masks live views on focus loss, except when one of the app’s own dialogs or sheets takes it (API 29+). The notification shade and system prompts still mask, because Android reports them the same way as Recents. API 33+ excludes saved task thumbnails and earlier versions use FLAG_SECURE. Check both direct Recents and Home followed by Recents on real devices.
+The Android plugin masks live views on focus loss from API 29 on, except when one of the app’s own dialogs, sheets or menus takes it. The notification shade and system prompts still mask, because Android reports them the same way as Recents. API 33+ excludes saved task thumbnails and earlier versions use FLAG_SECURE. Check both direct Recents and Home followed by Recents on real devices.
 
 ## Verification
 

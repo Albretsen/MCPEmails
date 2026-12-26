@@ -101,6 +101,9 @@ function render(html: string, imageLabel: string, plain: boolean, nested = false
   return out.join('').replace(/[ \t]+\n/g, '\n').replace(/\n{3,}/g, '\n\n').trim();
 }
 
+/** Every word of a message and nothing else, to compare two versions of it. */
+export const wordsOf = (html: string) => render(html, '', true).split('\0').filter((_, n) => n % 2 === 0).join('').replace(/\s+/g, '');
+
 /** A text part marks the quoted original with "> ", its HTML with a line beside it. */
 function unmarked(text: string) {
   const parts = splitQuotedText(text);

@@ -5,7 +5,7 @@ umask 077
 cd "$(dirname "$0")/.."
 out=${1:?Supply the absolute directory containing MCPEmails.xcarchive}
 [[ "$out" == /* && "$MOBILE_BUILD_PROFILE" == production-release && ! -e "$out/export" ]] || exit 1
-: "${MOBILE_APPLE_TEAM:?}" "${MOBILE_HOST_PROFILE:?}" "${MOBILE_REVIEW_PROFILE:?}"
+: "${MOBILE_APPLE_TEAM:?}" "${MOBILE_HOST_PROFILE:?}" "${MOBILE_REVIEW_PROFILE:?}" "${MOBILE_NOTIFY_PROFILE:?}" "${MOBILE_WIDGET_PROFILE:?}"
 bash scripts/verify-ios-archive.sh "$out"
 options="$out/ExportOptions.plist"
 plutil -create xml1 "$options"
@@ -15,7 +15,8 @@ plutil -insert signingStyle -string manual "$options"
 plutil -insert signingCertificate -string 'Apple Distribution' "$options"
 plutil -insert manageAppVersionAndBuildNumber -bool NO "$options"
 plutil -insert teamID -string "$MOBILE_APPLE_TEAM" "$options"
-profiles=$(node -p "JSON.stringify({'com.mcpemails.mobile':process.env.MOBILE_HOST_PROFILE,'com.mcpemails.mobile.review':process.env.MOBILE_REVIEW_PROFILE})")
+profiles=$(node -p "const { env } = process, id = 'com.mcpemails.mobile'; JSON.stringify({ [id]: env.MOBILE_HOST_PROFILE,
+  [id + '.review']: env.MOBILE_REVIEW_PROFILE, [id + '.notify']: env.MOBILE_NOTIFY_PROFILE, [id + '.widget']: env.MOBILE_WIDGET_PROFILE })")
 plutil -insert provisioningProfiles -json "$profiles" "$options"
 # Xcode starts /usr/bin/rsync and resolves its peer via PATH. Both must
 # understand Apple's extended attributes even when MacPorts is installed.

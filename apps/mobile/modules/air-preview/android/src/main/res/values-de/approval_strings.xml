@@ -1,20 +1,19 @@
 <resources>
-    <string name="mcp_approvals">Freigaben</string>
-    <string name="mcp_request">Freigabe angefordert</string>
-    <string name="mcp_open">Zum Prüfen MCPEmails öffnen.</string>
+    <string name="mcp_requests">Anfragen</string>
+    <string name="mcp_inboxes">Getrennte Postfächer</string>
+    <string name="mcp_new">Neue Anfrage</string>
+    <string name="mcp_asks">%1$s möchte eine E-Mail senden</string>
+    <string name="mcp_expires">Läuft bald ab</string>
+    <string name="mcp_no_subject">Kein Betreff</string>
+    <string name="mcp_to">An %1$s</string>
+    <string name="mcp_to_more">An %1$s und %2$d weitere</string>
+    <string name="mcp_open">Öffne MCPEmails, um diese Anfrage zu prüfen.</string>
+    <string name="mcp_expiring">Eine Anfrage läuft bald ab</string>
+    <string name="mcp_expiring_many">%1$d Anfragen laufen bald ab</string>
+    <string name="mcp_open_many">Öffnen und entscheiden, was gesendet wird</string>
     <string name="mcp_review">Prüfen</string>
-    <string name="mcp_approve">Genehmigen…</string>
+    <string name="mcp_approve">Freigeben…</string>
     <string name="mcp_reject">Ablehnen…</string>
-    <string name="mcp_done">Fertig</string>
-    <string name="mcp_previous">Zurück</string>
-    <string name="mcp_next">Weiter</string>
-    <string name="mcp_loading">PDF wird geladen…</string>
-    <string name="mcp_page">Seite %1$d von %2$d</string>
-    <string name="mcp_unavailable">PDF-Vorschau nicht verfügbar</string>
-    <string name="mcp_chooser">Anhang öffnen mit</string>
-    <string name="mcp_expiring">Freigabeanfrage läuft bald ab</string>
-    <string name="mcp_expiring_many">%1$d Freigabeanfragen laufen bald ab</string>
-    <string name="mcp_reconnect">Postfach muss neu verbunden werden</string>
+    <string name="mcp_reconnect">Ein Postfach muss neu verbunden werden</string>
     <string name="mcp_reconnect_open">Öffne MCPEmails, um es neu zu verbinden.</string>
-    <string name="mcp_mailboxes">Postfachverbindung</string>
 </resources>

@@ -28,6 +28,6 @@ appId: com.mcpemails.staging
     id: activity-close-time
 - tapOn:
     id: activity-cancel
-- tapOn: Go back
+- tapOn: Undo
 - assertVisible:
     id: activity-reschedule

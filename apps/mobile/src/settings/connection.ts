@@ -19,18 +19,18 @@ export function connectionOf(box: Pick<Mailbox, 'connection'>): Connection | und
 
 export function mailboxHealth(box: Pick<Mailbox, 'connection' | 'status'>) {
   const connection = connectionOf(box);
-  return !connection ? health(box.status) : connection.state === 'unavailable' ? t('Mailbox unavailable') : t('Reconnect needed');
+  return !connection ? health(box.status) : connection.state === 'unavailable' ? t('Inbox unavailable') : t('Disconnected');
 }
 
 export function onHold(c?: Connection): { title: string; detail?: string }[] {
   if (!c) return [];
   const { held, scheduled, automations, stopped } = c;
   return [
-    held && { title: held === 1 ? t('{count} email to approve', { count: held }) : t('{count} emails to approve', { count: held }) },
+    held && { title: held === 1 ? t('{count} request', { count: held }) : t('{count} requests', { count: held }) },
     scheduled && { title: scheduled === 1 ? t('{count} scheduled email', { count: scheduled }) : t('{count} scheduled emails', { count: scheduled }) },
     automations && { title: automations === 1 ? t('{count} automation', { count: automations }) : t('{count} automations', { count: automations }) },
     stopped && (stopped === 1
-      ? { title: t('{count} automation switched itself off', { count: stopped }), detail: t('Turn it on again in Automations after you reconnect.') }
-      : { title: t('{count} automations switched themselves off', { count: stopped }), detail: t('Turn them on again in Automations after you reconnect.') }),
+      ? { title: t('{count} automation turned itself off', { count: stopped }), detail: t('Turn it on again in Automations after you reconnect.') }
+      : { title: t('{count} automations turned themselves off', { count: stopped }), detail: t('Turn them on again in Automations after you reconnect.') }),
   ].filter(row => !!row);
 }

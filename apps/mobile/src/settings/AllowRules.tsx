@@ -1,139 +1,149 @@
 import { t } from '../i18n/index.ts';
-import { useIsFocused, useNavigation } from '@react-navigation/native';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useIsFocused } from '@react-navigation/native';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { Text } from 'react-native';
 import { useAttention } from '../attention/theme';
 import { DecisionPrompt } from '../approval/DecisionPrompt';
 import { useVerification } from '../approval/useVerification';
 import type { useAuth } from '../auth/useAuth';
-import { useBrowserLifetime } from '../onboarding/useBrowserLifetime';
-import { openSetupPage } from '../onboarding/services';
 import { ErrorText } from '../ui/Air';
-import { LoadProblem } from '../ui/LoadProblem';
-import { allowClient, changeMessage, ruleStatus, type Rule, type RuleAction, type Rules } from './allow';
+import { Loading } from '../ui/Loading';
+import { Centered, LoadProblem } from '../ui/LoadProblem';
+import { Switch } from '../ui/Switch';
+import { undo } from '../ui/undo.ts';
+import { useRetry } from '../ui/useRetry';
+import { allowClient, type Rule, type Rules } from './allow';
+import { removals, removeRule, ruleChanges, ruleLine } from './allowed';
 import { Mark, Page, Row, Section } from './Rows';
+import type { Scope } from './scoped';
+import { useWebPage, WebRow } from './web';
+import { lasting } from './workspace';
 
+const forward = { ios: 'arrowshape.turn.up.right', android: 'forward' } as const;
+const title = (rule: Rule) => rule.recipients.join(', ');
+
+type Request = ReturnType<typeof useAuth>['request'];
+let kept: Scope & { request: Request; changes: ReturnType<typeof ruleChanges> } | undefined;
+/** What was just done here is still told when the page or the app is left right after it. The same for every time the
+ * page is opened, so that one opened meanwhile hears the answer. */
+function changesFor(request: Request, scope: Scope) {
+  if (kept?.request !== request || kept.userId !== scope.userId || kept.workspaceId !== scope.workspaceId)
+    kept = { ...scope, request, changes: ruleChanges(allowClient(lasting(request, scope), scope)) };
+  return kept.changes;
+}
+
+/** Forwards that go out without asking. Turning one off or removing it moves at once. Turning one on asks first: it
+ * takes a check away. */
 export function AllowRules({ auth, workspaceId }: { auth: ReturnType<typeof useAuth>; workspaceId: string }) {
   const air = useAttention();
-  const navigation = useNavigation();
   const focused = useIsFocused();
-  const lifetime = useBrowserLifetime(auth, workspaceId);
   const { request, userId } = auth;
-  const client = useMemo(() => allowClient(request, { userId: userId!, workspaceId }), [request, userId, workspaceId]);
+  const scope = useMemo(() => ({ userId: userId!, workspaceId }), [userId, workspaceId]);
+  const client = useMemo(() => allowClient(request, scope), [request, scope]);
   const [list, setList] = useState<Rules>();
-  const [failed, setFailed] = useState(false);
+  const changes = useMemo(() => changesFor(request, scope), [request, scope]);
+  useLayoutEffect(() => changes.attach(setList), [changes]);
+  const [missed, setMissed] = useState(false);
   const [reads, setReads] = useState(0);
   const [refreshing, setRefreshing] = useState(false);
-  const [prompt, setPrompt] = useState<{ rule: Rule; action: 'resume' | 'remove' }>();
-  const [busy, setBusy] = useState('');
-  const [feedback, setFeedback] = useState('');
-  const running = useRef(false);
-  const { verify, busy: verifying, error } = useVerification({ id: 'no-approval-rules', revision: 0, simulation: false });
+  // Where a switch was just moved to, until the server has answered.
+  const [moved, setMoved] = useState<ReadonlyMap<string, boolean>>(new Map());
+  const [asking, setAsking] = useState<Rule>();
+  const removed = useSyncExternalStore(removals.subscribe, removals.get);
+  const { verify, busy: verifying, error } = useVerification({ id: 'always-allowed', revision: 0, simulation: false },
+    t('Couldn’t turn it on. Check your connection and try again.'));
+  const read = useCallback(() => setReads(value => value + 1), []);
+  const web = useWebPage(auth, workspaceId, read);
+  const latest = useRef({ list, focused });
+  latest.current = { list, focused };
 
   useEffect(() => {
-    if (!focused) { setPrompt(undefined); return; }
+    if (!focused) { setAsking(undefined); return; }
     const controller = new AbortController();
+    const before = changes.moves();
     client.list(controller.signal).then(value => {
-      if (controller.signal.aborted || running.current) return;
-      setList(value);
-      setFailed(false);
-    }).catch(() => {
-      if (!controller.signal.aborted) { setList(undefined); setFailed(true); }
-    }).finally(() => { if (!controller.signal.aborted) setRefreshing(false); });
+      if (controller.signal.aborted) return;
+      if (before === changes.moves()) setList(value); else read();
+      setMissed(false);
+    }, () => { if (!controller.signal.aborted) setMissed(true); })
+      .finally(() => { if (!controller.signal.aborted) setRefreshing(false); });
     return () => controller.abort();
-  }, [client, focused, reads]);
+  }, [client, changes, focused, read, reads]);
+  useRetry(missed && !!list, read);
 
-  async function change(action: RuleAction, rule: Rule) {
-    const signal = lifetime();
-    if (running.current || !signal || signal.aborted || !focused) return;
-    running.current = true;
-    setBusy(rule.id);
-    setFeedback('');
-    try {
-      const { result, rules } = await client.change(action, rule, signal);
-      if (signal.aborted) return;
-      setList(rules);
-      setFeedback(changeMessage(result));
-    } catch {
-      if (signal.aborted) return;
-      setFeedback(changeMessage(undefined));
-      setReads(value => value + 1);
-    } finally {
-      running.current = false;
-      if (!signal.aborted) setBusy('');
-    }
-  }
-
-  async function edit() {
-    const signal = lifetime();
-    if (running.current || !signal || signal.aborted) return;
-    running.current = true;
-    setBusy('web');
-    setFeedback('');
-    let dismissed = false;
-    const opened = await openSetupPage(auth, 'automations', undefined, {
-      signal, workspaceId, current: navigation.isFocused, onDismiss: () => { dismissed = true; }, onRetry: () => void edit(),
+  /** `now`: the rule with the version it will have by then. */
+  async function turn(rule: Rule, on: boolean, now: Rule | Promise<Rule> = rule) {
+    undo.again(rule.id);
+    setMoved(old => new Map(old).set(rule.id, on));
+    const { problem } = await changes.make(on ? 'resume' : 'pause', now);
+    setMoved(old => {
+      if (old.get(rule.id) !== on) return old;
+      const next = new Map(old);
+      next.delete(rule.id);
+      return next;
     });
-    running.current = false;
-    if (signal.aborted) return;
-    setBusy('');
-    if (!opened && !dismissed) setFeedback(t('Couldn’t open this page. Check your connection and retry.'));
-    setReads(value => value + 1);
+    if (problem) undo.tell({ title: title(rule), message: problem, failed: true, about: rule.id });
   }
+  /** With the version that is on screen by then: only what the person reads is turned on. */
+  async function ask({ id }: Rule) {
+    await changes.settled();
+    const { list, focused } = latest.current;
+    if (focused) setAsking(list?.rules.find(rule => rule.id === id && rule.state !== 'on'));
+  }
+  /** Undo asks nothing: it only gives back what was allowed a moment ago. */
+  const remove = (rule: Rule) => removeRule(rule, moved.get(rule.id) ?? rule.state === 'on',
+    { title: title(rule), changes, undo, again: now => void turn(rule, true, now) });
 
-  const refresh = () => { setFeedback(''); setRefreshing(true); setReads(value => value + 1); };
-  const locked = !!busy || verifying;
-  const web = <Section>
-    <Row id="allow-web" title={t('Edit on the web')} tone="blue" disabled={locked} onPress={() => void edit()}
-      detail={t('Change addresses, automations, limits and sender checks')} />
-  </Section>;
-  if (!list) return <Page>
-    {failed ? <LoadProblem id="allow-retry" title={t('Couldn’t load your rules.')}
-      retry={() => { setFailed(false); setReads(value => value + 1); }} /> : <Section><Row title={t('Loading rules…')} /></Section>}
+  if (!list) return <Page>{missed ? <LoadProblem id="allow-retry" title={t('Couldn’t load this page')} retry={() => { setMissed(false); read(); }} /> : <Loading />}</Page>;
+  const { canManage, pausedAll } = list;
+  const rules = list.rules.filter(rule => !removed.has(rule.id));
+  const page = { id: 'allow-rules', refresh: () => { setRefreshing(true); read(); }, refreshing, failed: missed };
+  if (!rules.length) return <Page {...page}>
+    <Centered icon={forward} title={t('No recipients yet')}
+      detail={t('When you approve an automation’s forward, you can choose to always allow its recipient.')}
+      problem={web.failed && t('Couldn’t open this page. Check your connection and try again.')}
+      action={canManage ? { label: t('Add on the web'), id: 'allow-web', busy: !!web.opening, press: () => void web.open('automations', 'allow-web') } : undefined} />
   </Page>;
-
-  const { canManage, pausedAll, rules } = list;
-  return <Page id="allow-rules" refresh={refresh} refreshing={refreshing}>
+  return <Page {...page}>
     <Text style={{ color: air.body, fontSize: 15, lineHeight: 21, marginHorizontal: 4 }}>
       {t('Automation forwards to these exact addresses go out without waiting for approval.')}
-      {canManage ? '' : ' ' + t('Only workspace owners and admins can change these rules.')}
+      {canManage ? '' : ' ' + t('Ask a workspace owner or admin to change this.')}
     </Text>
-    {pausedAll && <Section><Row title={t('All rules are paused')} detail={t('Every forward waits for approval. Resume the rules on the web.')}
+    {pausedAll && <Section><Row title={t('All of these are turned off')} detail={canManage ? t('Every forward waits for your approval. Turn them on again on the web.')
+      : t('These forwards wait for approval.')}
       icon={<Mark name={{ ios: 'pause.circle', android: 'pause_circle' }} tone="amber" />} /></Section>}
-    {(error || !!feedback) && <ErrorText message={error || feedback} />}
-    {!rules.length && <Section><Row title={t('No rules yet')}
-      detail={t('When you approve an automation’s forward, you can choose to always allow its recipient.')} /></Section>}
-    {rules.map(rule => <Section key={rule.id} label={rule.name}>
-      <Row title={rule.recipients.join(', ')} detail={ruleStatus(rule, pausedAll)} id={'allow-rule-' + rule.id}
-        icon={<Mark name={{ ios: 'arrowshape.turn.up.right', android: 'forward' }} tone={rule.state === 'on' && !pausedAll ? 'blue' : 'amber'} />} />
-      <Row title={t('Automations')} detail={rule.allAutomations ? t('All automations')
-        : [...rule.automations.map(({ name, changed }) => changed ? name + ' (' + t('changed, so it waits for approval') + ')' : name),
-          ...(rule.otherAutomations ? [t('{count} you can’t see', { count: rule.otherAutomations })] : [])].join(', ')
-          || t('Chosen automations')} />
-      <Row title={t('Inboxes')} detail={rule.allInboxes ? t('All inboxes')
-        : [...rule.inboxes, ...(rule.otherInboxes ? [t('{count} you can’t see', { count: rule.otherInboxes })] : [])].join(', ')} />
-      <Row title={t('Senders')} detail={rule.verifiedOnly ? t('Verified senders only') : t('Also senders that can’t be verified')} />
-      {canManage && (rule.state === 'on'
-        ? <Row id={'allow-pause-' + rule.id} title={busy === rule.id ? t('Saving…') : t('Pause')} tone="blue" disabled={locked}
-          onPress={() => void change('pause', rule)} />
-        : <Row id={'allow-resume-' + rule.id} title={busy === rule.id ? t('Saving…') : t('Resume')} tone="blue" disabled={locked}
-          onPress={() => setPrompt({ rule, action: 'resume' })} />)}
-      {canManage && <Row id={'allow-remove-' + rule.id} title={t('Remove rule')} tone="error" disabled={locked}
-        onPress={() => setPrompt({ rule, action: 'remove' })} />}
-    </Section>)}
-    {canManage && web}
-    {prompt && focused && <DecisionPrompt destructive={prompt.action === 'remove'}
-      title={prompt.action === 'remove' ? t('Remove this rule?') : t('Resume this rule?')}
-      details={prompt.rule.recipients.join(', ') + '\n\n' + (prompt.action === 'remove'
-        ? t('Forwards to these addresses wait for approval again.') : t('Forwards to these addresses go out again without anyone approving them first.') +
-          (prompt.rule.otherAutomations ? '\n\n' + t('This includes automations you can’t see: {count}.', { count: prompt.rule.otherAutomations }) : ''))}
-      action={prompt.action === 'remove' ? t('Remove rule') : t('Resume')} cancel={() => setPrompt(undefined)}
+    <ErrorText message={error} />
+    {rules.map(rule => {
+      const on = !pausedAll && (moved.get(rule.id) ?? rule.state === 'on');
+      return <Section key={rule.id} label={rule.name === title(rule) ? undefined : rule.name}>
+        <Row id={'allow-rule-' + rule.id} title={title(rule)} {...ruleLine(rule, on)}
+          value={canManage ? undefined : on ? t('On') : t('Off')}
+          icon={<Mark name={forward} tone={rule.state === 'paused' && !on ? 'amber' : 'blue'} />}
+          end={canManage && <Switch testID={(on ? 'allow-pause-' : 'allow-resume-') + rule.id} accessibilityLabel={title(rule)} value={on}
+            disabled={pausedAll || verifying} onValueChange={next => void (next ? ask(rule) : turn(rule, false))} />} />
+        <Row title={t('Automations')} detail={rule.allAutomations ? t('All automations')
+          : [...rule.automations.map(({ name, changed }) => changed ? name + ' (' + t('changed, so it waits for approval') + ')' : name),
+            ...(rule.otherAutomations ? [t('{count} you can’t see', { count: rule.otherAutomations })] : [])].join(', ')
+            || t('Chosen automations')} />
+        <Row title={t('Inboxes')} detail={rule.allInboxes ? t('All inboxes')
+          : [...rule.inboxes, ...(rule.otherInboxes ? [t('{count} you can’t see', { count: rule.otherInboxes })] : [])].join(', ')} />
+        <Row title={t('Senders')} detail={rule.verifiedOnly ? t('Verified senders only') : t('Also senders that can’t be verified')} />
+        {canManage && <Row id={'allow-remove-' + rule.id} title={t('Remove')} tone="error" end={false} onPress={() => remove(rule)} />}
+      </Section>;
+    })}
+    {canManage && <Section>
+      <WebRow web={web} target="automations" id="allow-web" title={t('Edit on the web')} tone="blue"
+        detail={t('Change addresses, automations, limits and sender checks')} />
+    </Section>}
+    {asking && focused && <DecisionPrompt destructive={false} title={t('Turn this on again?')}
+      details={title(asking) + '\n\n' + t('Forwards to these addresses go out again without anyone approving them first.') +
+        (asking.otherAutomations ? '\n\n' + t('This includes automations you can’t see: {count}.', { count: asking.otherAutomations }) : '')}
+      action={t('Turn on')} cancel={() => setAsking(undefined)}
       confirm={() => {
-        const { rule, action } = prompt;
-        setPrompt(undefined);
-        if (action === 'remove') return void change(action, rule);
-        // Removes a check, so it asks for the same proof as an approval.
-        void verify(t('Resume this rule?'), async () => { await change(action, rule); return true; }, auth.verifyDecisions, true);
+        const rule = asking;
+        setAsking(undefined);
+        // It takes a check away, so it wants the same proof as an approval.
+        void verify(t('Turn this on again?'), async () => { void turn(rule, true); return true; }, auth.verifyDecisions, true);
       }} />}
   </Page>;
 }

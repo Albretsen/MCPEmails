@@ -27,15 +27,16 @@ module.exports = function withPrivateRecents(config) {
     coverUnlessInFront(window.decorView, hasFocus)
   }
 
-  // Our own dialogs and sheets are windows too. When one of them takes the
-  // focus the app has not left, and from then on that window is the one to
-  // watch. Before Android 10 the windows can't be listed, so any loss covers.
+  // Our own dialogs, sheets and menus are windows too. When one of them takes
+  // the focus the app has not left, and from then on that window is the one to
+  // watch. Before Android 10 the windows can't be listed, and the app would be
+  // covered behind its own menu. FLAG_SECURE keeps it out of Recents there.
   private fun coverUnlessInFront(changed: android.view.View, hasFocus: Boolean) {
-    val windows = if (android.os.Build.VERSION.SDK_INT < 29) listOf(window.decorView)
-      else android.view.inspector.WindowInspector.getGlobalWindowViews().filter {
-        val flags = (it.layoutParams as? android.view.WindowManager.LayoutParams)?.flags ?: 0
-        flags and android.view.WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE == 0
-      }
+    if (android.os.Build.VERSION.SDK_INT < 29) return
+    val windows = android.view.inspector.WindowInspector.getGlobalWindowViews().filter {
+      val flags = (it.layoutParams as? android.view.WindowManager.LayoutParams)?.flags ?: 0
+      flags and android.view.WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE == 0
+    }
     windows.forEach { view ->
       if (view !== window.decorView && watched.put(view, true) == null) {
         view.viewTreeObserver.addOnWindowFocusChangeListener { coverUnlessInFront(view, it) }

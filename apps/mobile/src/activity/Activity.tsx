@@ -1,191 +1,162 @@
-import { clock, dayName, fullTime } from '../i18n/dates.ts';
+import { dayName } from '../i18n/dates.ts';
 import { t } from '../i18n/index.ts';
-import { usePullRefresh } from '../settings/usePullRefresh';
-import { SymbolView, type SymbolViewProps } from '../ui/Symbol';
-import { useMemo, type ReactElement } from 'react';
+import { memo, useCallback, useLayoutEffect, useMemo, useRef, type ReactElement } from 'react';
 import { useKept } from '../navigation/place';
-import { Platform, RefreshControl, SectionList, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { ActivityIndicator, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { TabList } from '../ui/TabList';
-import { feedback, panel, useAttention } from '../attention/theme';
+import { DraftCard } from '../approval/DraftCard';
+import { useAttention } from '../attention/theme';
+import { useAccount } from '../auth/Account';
+import { activityFiles } from '../files/server.ts';
 import { Mark, Page, PageTitle, Row, Section, SectionHeading, Unlinked } from '../settings/Rows';
-import type { ActivityEntry, AppData } from '../settings/contract';
-import { Chevron, JoinedCard, rowStyles } from '../ui/JoinedCard';
-import { Touch } from '../ui/Touch';
-import { rounded } from '../ui/Air';
+import type { ActivityEntry } from '../settings/contract';
+import { inboxState } from '../settings/feedState.ts';
+import { waitingFor } from '../settings/recovery';
+import { Action, ErrorText } from '../ui/Air';
+import { margin } from '../ui/bars.ts';
+import { haptic } from '../ui/haptics';
+import { WayBack } from '../ui/Header';
+import { JoinedCard } from '../ui/JoinedCard';
 import { Centered, LoadProblem } from '../ui/LoadProblem';
-import { Waiting } from '../ui/Waiting';
-import { Management, type DetailProps } from './Management';
-import { filterColumns, filters, personOf, sentOnApproval, stamp, reasonOf, subjectOf, timeline, unconfirmed, type Filter } from './timeline';
+import { MailRow, type MailStatus } from '../ui/MailRow';
+import { RowActions } from '../ui/RowActions';
+import { Segments } from '../ui/Segments';
+import { useNow } from '../ui/useNow';
+import { Sentence } from '../ui/Words';
+import { changes, renewing } from './changes.ts';
+import { StateLine, StorySteps } from './StorySteps';
+import { emailOf, filesIn, filters, leaves, needsTime, reasonOf, stamp, statusOf, stepsOf, stories, storyOf, subjectOf, timeline, type Filter, type Story } from './timeline.ts';
+import { useManage, type Manage } from './useManage';
 
-type Style = { label: string; tone: 'blue' | 'green' | 'error' | 'muted' | 'amber'; name: SymbolViewProps['name'] };
-const status: Record<ActivityEntry['status'], Style> = {
-  approved: { label: t('Approved'), tone: 'green', name: { ios: 'checkmark.circle', android: 'check_circle' } },
-  sent: { label: t('Sent'), tone: 'green', name: { ios: 'paperplane.fill', android: 'send' } },
-  scheduled: { label: t('Scheduled'), tone: 'blue', name: { ios: 'clock', android: 'schedule' } },
-  sending: { label: t('Sending'), tone: 'blue', name: { ios: 'arrow.up.circle', android: 'arrow_circle_up' } },
-  rejected: { label: t('Rejected'), tone: 'muted', name: { ios: 'minus.circle', android: 'remove_circle' } },
-  expired: { label: t('Expired'), tone: 'amber', name: { ios: 'hourglass', android: 'hourglass_empty' } },
-  failed: { label: t('Failed'), tone: 'error', name: { ios: 'exclamationmark.triangle.fill', android: 'warning' } },
-  cancelled: { label: t('Cancelled'), tone: 'muted', name: { ios: 'xmark.circle', android: 'cancel' } },
-};
-// The words Drafts uses. Red and "Failed" would invite sending it again.
-const doubtful: Style = { label: t('Not confirmed as sent'), tone: 'amber', name: { ios: 'questionmark.circle', android: 'help' } };
-const styleOf = (entry: ActivityEntry) => unconfirmed(entry) ? doubtful : status[entry.status];
-// A single word that is still too wide gets smaller.
-const fit = { numberOfLines: 1, adjustsFontSizeToFit: true, minimumFontScale: .4 };
-
-function State({ entry }: { entry: ActivityEntry }) {
-  const air = useAttention();
-  const { label, name, tone } = styleOf(entry);
-  return <View style={s.state}>
-    <SymbolView name={name} size={15} tintColor={air[tone]} />
-    <Text style={[s.caption, { color: air[tone], fontWeight: '600' }]}>{label}</Text>
-  </View>;
-}
-
-function Empty({ title, detail }: { title: string; detail: string }) {
-  return <Centered icon={{ ios: 'clock.arrow.circlepath', android: 'history' }} title={title} detail={detail} />;
-}
-
-const empty = {
-  All: [t('No activity yet'), t('Decisions and delivery updates will appear here.')],
-  Scheduled: [t('Nothing scheduled'), t('Upcoming sends will appear here in order of delivery.')],
-  Decisions: [t('No decisions yet'), t('You’ll see approved, rejected and expired requests here.')],
-  Problems: [t('No problems'), t('Emails that failed or couldn’t be confirmed as sent will appear here.')],
+const history = { ios: 'clock.arrow.circlepath', android: 'history' } as const;
+const empty: Record<Filter, [title: string, detail: string]> = {
+  All: [t('No activity yet'), t('Emails you approve, reject or send show up here.')],
+  Scheduled: [t('Nothing scheduled'), t('Emails that go out later show up here, the next one first.')],
+  Decisions: [t('No decisions yet'), t('Approved, rejected and expired requests show up here.')],
+  Problems: [t('No problems'), t('Emails that weren’t sent, or may not have been, show up here.')],
 };
 
-export function ActivityList({ data, refreshing, refresh, open, stale, practice, header }: {
-  header?: ReactElement; // The title of the tab. A pushed page has a native one.
-  practice?: () => void;
-  data: AppData; refreshing: boolean; refresh: () => void; open: (entry: ActivityEntry) => void; stale: boolean;
+/** One email. Drawn again when something about it changes, not every time the clock is looked at. */
+const StoryRow = memo(function StoryRow({ story, filter, text, tone, time, inbox, first, last, actions, open }: {
+  story: Story; filter: Filter; text: string; tone: MailStatus['tone']; time: string; inbox?: string; first: boolean; last: boolean;
+  actions: ReturnType<typeof useManage>['actions']; open: (entry: ActivityEntry) => void;
 }) {
-  const air = useAttention();
+  const { entry, requests } = story;
+  const { recipients, subject, body, attachmentNames } = emailOf(story);
+  const id = 'activity-' + entry.kind + '-' + entry.id;
+  const menu = changes.telling(entry) ? [] : actions(entry).map(action => ({ ...action, stays: !leaves(filter, action.operation) }));
+  const main = menu.find(({ kind }) => kind === 'main');
+  return <JoinedCard first={first} last={last}>
+    <RowActions key={entry.kind + entry.id + entry.version} id={id} menu={menu} off={!menu.length}
+      lead={main && { ...main, label: main.short ?? main.label }} trail={menu.find(({ kind }) => kind === 'destructive')}>
+      <MailRow id={id} subject={subjectOf({ subject, recipients, body })} time={time} to={recipients.length ? recipients : undefined}
+        files={attachmentNames?.length} status={{ text, tone }} source={requests[0]?.assistant ?? entry.assistant} inbox={inbox} press={() => open(entry)} />
+    </RowActions>
+  </JoinedCard>;
+});
+
+export function ActivityList({ refreshing, stale, refresh, open, header, ...manage }: Manage & {
+  /** The title of the tab. */
+  header: ReactElement;
+  refreshing: boolean; stale: boolean; refresh: () => void; open: (entry: ActivityEntry) => void;
+}) {
+  const { data } = manage;
+  const { width } = useWindowDimensions();
   const inset = useSafeAreaInsets();
-  const { width, fontScale } = useWindowDimensions();
+  const now = useNow();
   const [filter, setFilter] = useKept<Filter>('activity-filter', 'All');
-  const pull = usePullRefresh(refresh, refreshing);
-  const groups = useMemo(() => timeline(data.activity ?? [], filter), [data.activity, filter]);
+  const { actions, sheet } = useManage(manage);
+  const latest = useRef(open);
+  useLayoutEffect(() => { latest.current = open; });
+  const press = useCallback((entry: ActivityEntry) => latest.current(entry), []);
+  const all = useMemo(() => stories(data.activity ?? []), [data.activity]);
+  const groups = useMemo(() => timeline(all, filter, new Date(now)), [all, filter, now]);
   const [title, detail] = empty[filter];
-  const showPractice = practice && (filter === 'All' || filter === 'Decisions');
-  const side = header ? 20 : Math.max(20, inset.left, inset.right);
-  const columns = filterColumns(filters.map(label => t(label)), Math.min(width - 2 * side, 600) - 8, fontScale);
-  const list: Parameters<typeof TabList<ActivityEntry, (typeof groups)[number]>>[0] = {
-    testID: 'activity-list', sections: groups, refresh, refreshing, failed: stale,
-    keyExtractor: entry => [entry.kind, entry.id, entry.createdAt].join('/'),
-    ListHeaderComponent: <>
-      {header && <View style={{ marginBottom: 24, gap: 8 }}>{header}<Waiting start shown={stale && !!data.activity} /></View>}
-      {!header && <Waiting shown={stale && !!data.activity} />}
-      {showPractice && <View style={{ marginBottom: 18 }}>
-        <Section label={t('Practice only')} note={t('This example won’t appear in your account history.')}>
-          <Row id="practice-receipt" title={t('Practice request rejected')} detail={t('No email was sent.')}
-            icon={<Mark name={{ ios: 'checkmark.circle.fill', android: 'check_circle' }} tone="green" />} />
-          <Row id="practice-back" title={t('Back to approval setup')} tone="blue" onPress={practice} />
-        </Section>
-      </View>}
-      {/* A new number of columns starts over: React Native keeps the old widths when only the style changes. */}
-      <View key={columns} style={[s.filters, { backgroundColor: air.wash, borderColor: air.line }]}>
-        {filters.map(label => {
-          const selected = filter === label;
-          return <Touch accessibilityRole="button" accessibilityState={{ selected }} testID={'activity-filter-' + label.toLowerCase()}
-            key={label} style={[s.filter, columns < filters.length ? { width: columns === 2 ? '50%' : '100%' } : { flexGrow: 1 }, selected && { backgroundColor: air.paper }]}
-            onPress={() => { if (!selected) { feedback(); setFilter(label); } }}>
-            <Text {...columns < filters.length && fit} style={[s.caption, { color: selected ? air.blue : air.body, fontWeight: selected ? '700' : '500' }]}>{t(label)}</Text>
-          </Touch>;
-        })}
-      </View>
-    </>,
-    ListEmptyComponent: !data.activity ? <LoadProblem id="activity-retry" title={t('Couldn’t load your activity')} busy={refreshing} retry={refresh} /> : <Empty title={showPractice
-      ? t('No account activity yet') : title} detail={detail} />,
-    renderSectionHeader: ({ section }) => <SectionHeading apart title={dayName(section.day)} />,
-    renderItem: ({ item, index, section }) => {
-      const address = item.recipients.join(', ') || data.mailboxes.find(box => box.id === item.mailboxId)?.email;
-      const schedule = item.status === 'scheduled' && item.sendAt && filter !== 'Scheduled' ? item.sendAt : undefined;
-      return <JoinedCard first={!index} last={index === section.data.length - 1}><Touch accessibilityRole="button" testID={'activity-' + item.kind + '-' + item.id}
-        onPress={() => { feedback(); open(item); }} style={rowStyles.row}>
-        <View style={rowStyles.copy}>
-          <View style={s.line}>
-            <State entry={item} />
-            <Text style={[s.caption, { color: air.muted }]}>{clock(stamp(item, filter))}</Text>
-          </View>
-          <Text numberOfLines={2} style={[rowStyles.subject, { color: air.ink }]}>{subjectOf(item)}</Text>
-          {!!address && <Text numberOfLines={1} style={[rowStyles.detail, { color: air.muted }]}>{address}</Text>}
-          {schedule && <Text style={[rowStyles.detail, { color: air.blue }]}>{t('Sends')} {fullTime(schedule)}</Text>}
-        </View>
-        <Chevron />
-      </Touch></JoinedCard>;
-    },
-  };
-  if (header) return <TabList {...list} />;
-  return <SectionList {...list} stickySectionHeadersEnabled={false}
-    style={{ backgroundColor: air.page }} contentInsetAdjustmentBehavior="automatic"
-    contentContainerStyle={[s.page, { paddingHorizontal: side,
-      // iOS adds the safe area itself.
-      paddingBottom: (Platform.OS === 'ios' ? 0 : inset.bottom) + 28 }]}
-    refreshControl={<RefreshControl {...pull} tintColor={air.blue} />} />;
+  return <><TabList testID="activity-list" sections={groups} refresh={refresh} refreshing={refreshing} failed={stale}
+    keyExtractor={({ requests, sends }) => { const { kind, id, createdAt } = requests[0] ?? sends[0]; return [kind, id, createdAt].join('/'); }}
+    ListHeaderComponent={<>
+      <View style={{ marginBottom: 24 }}>{header}</View>
+      <WayBack to="filter" label={t('Filter activity')}>
+        <Segments value={filter} choose={setFilter} width={width - 2 * margin(width, inset)}
+          options={filters.map(value => ({ value, label: t(value), id: 'activity-filter-' + value.toLowerCase() }))} />
+      </WayBack>
+    </>}
+    ListEmptyComponent={!data.activity ? <LoadProblem id="activity-retry" title={t('Couldn’t load your activity')} busy={refreshing} retry={refresh} />
+      : <Centered icon={history} title={title} detail={detail} />}
+    renderSectionHeader={({ section }) => <SectionHeading apart title={dayName(section.day, new Date(now))} />}
+    renderItem={({ item, index, section }) => {
+      const { text, tone } = statusOf(item, new Date(now));
+      return <StoryRow story={item} filter={filter} tone={tone} time={stamp(item, filter)} open={press} actions={actions}
+        // The day and the time are said already.
+        text={filter === 'Scheduled' ? t('Scheduled') : text} first={!index} last={index === section.data.length - 1}
+        inbox={data.mailboxes.length > 1 ? data.mailboxes.find(box => box.id === item.entry.mailboxId)?.email : undefined} />;
+    }} />{sheet}</>;
 }
 
-export function ActivityDetail(props: DetailProps & { reconnect: () => void }) {
-  const { entry, data, back, stale } = props;
+/** The whole story of one email. `entry` is whichever part of it was opened. */
+export function ActivityDetail({ entry: opened, back, reconnect, ...manage }: Manage & {
+  entry: ActivityEntry | undefined; back: () => void; reconnect: () => void;
+}) {
+  const { data, follow } = manage;
   const air = useAttention();
-  if (!entry) return <Page>
-    <Centered alert icon={{ ios: 'clock.arrow.circlepath', android: 'history' }} title={t('Activity unavailable')}
-      detail={t('This item is no longer in your recent activity.')} action={{ label: t('Go back'), id: 'activity-back', press: back }} />
+  const { request } = useAccount();
+  const now = new Date(useNow());
+  const { actions, sheet, error } = useManage(manage, true);
+  const story = opened && storyOf(data.activity ?? [], opened);
+  if (!story) return <Page>
+    <Centered alert icon={history} title={t('No longer in Activity')}
+      detail={t('This email is no longer in your recent activity.')} action={{ label: t('Go back'), id: 'activity-back', press: back }} />
   </Page>;
-  const box = data.mailboxes.find(item => item.id === entry.mailboxId);
+  const { entry } = story;
+  const email = emailOf(story);
+  const files = activityFiles(request, filesIn(story));
+  const status = statusOf(story, now);
   const reason = reasonOf(entry);
-  const decision = sentOnApproval(entry, data.activity);
-  const addresses = [
-    [t('From'), box?.email], [t('To'), entry.recipients.join(', ')], [t('Cc'), entry.cc?.join(', ')], [t('Bcc'), entry.bcc?.join(', ')],
-  ];
-  return <Page id="activity-detail" waiting={stale}>
+  const box = data.mailboxes.find(item => item.id === entry.mailboxId);
+  const waiting = waitingFor(data, entry);
+  const offered = actions(entry);
+  const main = offered.find(({ kind }) => kind === 'main');
+  const others = offered.filter(action => action !== main);
+  const busy = changes.telling(entry);
+  // It looks as it did when it was approved.
+  const mail = { mailbox: box?.email ?? '', recipient: email.recipients.join(', '), cc: email.cc?.join(', ') ?? '', bcc: email.bcc?.join(', ') ?? '',
+    summary: email.body ?? '', scheduled: null, attachments: [] };
+  return <><Page id="activity-detail">
     <View style={s.heading}>
-      <State entry={entry} />
-      <PageTitle selectable title={subjectOf(entry)} />
-      {!!reason && <Text style={[s.note, { color: unconfirmed(entry) ? air.amber : entry.status === 'failed' ? air.error : air.muted }]}>{reason}</Text>}
+      <StateLine status={status} />
+      <PageTitle selectable title={subjectOf(email)} />
+      {!!reason && <Text style={[s.note, { color: status.tone === 'error' || status.tone === 'amber' ? air[status.tone] : air.muted }]}>{reason}</Text>}
     </View>
-    <Section>
-      {entry.sendAt && (!decision || entry.status === 'scheduled') && <Row title={entry.status === 'scheduled' ? t('Sends') : t('Scheduled for')} detail={fullTime(entry.sendAt)}
-        icon={<Mark name={status.scheduled.name} />} />}
-      {decision ? <Row title={t('Approved')} detail={fullTime(decision.updatedAt)} />
-        : <Row title={entry.kind === 'approval' ? t('Requested') : t('Created')} detail={fullTime(entry.createdAt)} />}
-      {entry.actor && <Row title={entry.kind === 'approval' || decision ? t('Decision by') : t('Scheduled by')} detail={personOf(entry.actor)} />}
-      {entry.sentBy && entry.status === 'sent' && <Row title={t('Sent by')} detail={personOf(entry.sentBy)} />}
-      <Row title={entry.status === 'scheduled' ? t('Last updated') : styleOf(entry).label} detail={fullTime(entry.updatedAt)} />
-    </Section>
-    {(entry.status === 'failed' || (data.canWrite && entry.canRenew)) && box && box.status !== 'active' && <Section
-      note={entry.canRenew ? t('Reconnect this mailbox before requesting approval again.') : unconfirmed(entry) ? undefined : t('Reconnect this mailbox before retrying.')}>
-      <Row title={t('Reconnect mailbox')} detail={box.email} onPress={props.reconnect} id="activity-reconnect"
-        disabled={stale || props.saving} icon={<Unlinked />} />
+    <StorySteps steps={stepsOf(story, now)} tone={status.tone} now={now} />
+    {data.canWrite && box && inboxState(data, box) === 'attention' && (entry.status === 'failed' || entry.canRenew) && <Section
+      note={entry.canRenew ? t('Reconnect this inbox before you ask for approval again.') : status.state === 'failed' ? t('Reconnect this inbox before you try again.') : undefined}>
+      <Row title={t('Reconnect inbox')} detail={box.email} onPress={reconnect} id="activity-reconnect" icon={<Unlinked />} />
     </Section>}
-    <Management {...props} entry={entry} />
-    <View style={[panel, s.message, { backgroundColor: air.paper }]}>
-      {addresses.map(([name, value]) => !!value && <View key={name} style={s.address}>
-        <Text style={[s.note, { color: air.muted, minWidth: 44 }]}>{name}</Text>
-        <Text selectable style={[s.note, { color: air.ink, flex: 1 }]}>{value}</Text>
-      </View>)}
-      <View style={{ backgroundColor: air.line, height: StyleSheet.hairlineWidth }} />
-      <Text selectable style={[s.body, { color: entry.body ? air.ink : air.muted }]}>
-        {entry.body || (entry.sentBy && entry.status === 'sent' ? t('MCPEmails doesn’t keep the text. Look for this email in Sent in your mail app.') : t('Message text unavailable.'))}
-      </Text>
-    </View>
-    {!!entry.attachmentNames?.length && <Section label={t('Attachments')}>
-      {entry.attachmentNames.map((name, index) => <Row key={index} title={name}
-        icon={<Mark name={{ ios: 'paperclip', android: 'attach_file' }} />} />)}
+    {(waiting || renewing(entry) || main || error) && <View style={s.main}>
+      <ErrorText message={error} />
+      {waiting || renewing(entry) ? <Action testID="activity-review" label={t('Review request')} busy={!waiting} onPress={() => follow(entry)} />
+        : main && <Action testID={'activity-' + main.id} label={main.label} onPress={() => { haptic.press(); void main.press(); }} />}
+      {main?.operation === 'renew' && <Sentence style={[s.hint, { color: air.muted }]}>{needsTime(entry)
+        ? t('The send time has passed, so choose a new one. Nothing is sent until the email is approved.')
+        : t('Puts this email back in Attention. Nothing is sent until it’s approved.')}</Sentence>}
+    </View>}
+    {others.length > 0 && <Section note={data.noDelivery ? t('Staging · No email will be sent') : undefined}>
+      {others.map(({ id, label, icon, kind, press }) => {
+        const tone = kind === 'destructive' ? 'error' : 'blue';
+        return <Row key={id} id={'activity-' + id} title={label} disabled={busy} tone={tone} icon={<Mark name={icon} tone={tone} />}
+          end={busy && id === 'reschedule' && <ActivityIndicator accessibilityLabel={t('Saving…')} color={air.blue} />}
+          onPress={() => { void press(); }} />;
+      })}
     </Section>}
-  </Page>;
+    <DraftCard draft={mail} files={files} notice={email.body ? undefined : entry.status === 'sent' ? t('Look for this email in Sent in your mail app.')
+      : t('The text of this email is no longer available.')} />
+  </Page>{sheet}</>;
 }
 
 const s = StyleSheet.create({
-  page: { paddingTop: 14, width: '100%', maxWidth: 600, alignSelf: 'center' },
-  filters: { ...rounded, flexDirection: 'row', flexWrap: 'wrap', padding: 3, borderWidth: StyleSheet.hairlineWidth },
-  filter: { ...rounded, borderRadius: 15, minHeight: 44, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 5 },
-  line: { flexDirection: 'row', justifyContent: 'space-between', gap: 4, flexWrap: 'wrap', marginBottom: 2 },
-  state: { flexDirection: 'row', alignItems: 'center', gap: 5 },
-  caption: { fontSize: 14, letterSpacing: -.15, fontVariant: ['tabular-nums'] },
   note: { fontSize: 15, lineHeight: 21 },
+  hint: { fontSize: 14, lineHeight: 20, textAlign: 'center' },
   heading: { gap: 10, paddingHorizontal: 4 },
-  message: { gap: 12, padding: 16 },
-  address: { flexDirection: 'row', gap: 8 },
-  body: { fontSize: 17, lineHeight: 25 },
+  main: { gap: 10 },
 });

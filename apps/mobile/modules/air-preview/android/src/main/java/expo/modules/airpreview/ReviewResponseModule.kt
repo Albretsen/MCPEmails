@@ -2,7 +2,6 @@ package expo.modules.airpreview
 
 import android.Manifest
 import android.app.Activity
-import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
@@ -45,6 +44,44 @@ private fun reference(raw: String?, expected: Set<String> = fields): Map<String,
   }.getOrNull()
 }
 
+// One for each request and each inbox, under its id, so that one can go while the others stay. Android stacks them
+// behind an entry of its own, which has the name of the channel.
+private fun Context.show(stack: String, title: Int, id: String, alert: NotificationCompat.Builder) {
+  fun NotificationCompat.Builder.stacked() =
+    setGroup(stack).setGroupAlertBehavior(NotificationCompat.GROUP_ALERT_CHILDREN).build()
+  val app = packageManager.getLaunchIntentForPackage(packageName)
+    ?.let { PendingIntent.getActivity(this, 0, it, PendingIntent.FLAG_IMMUTABLE) }
+  val manager = NotificationManagerCompat.from(this)
+  try {
+    manager.notify(id, 0, alert.stacked())
+    manager.notify(stack, 0, NotificationCompat.Builder(this, stack)
+      .setSmallIcon(R.drawable.ic_approval).setContentTitle(getString(title)).setContentIntent(app)
+      .setVisibility(NotificationCompat.VISIBILITY_PUBLIC).setGroupSummary(true).stacked())
+  } catch (_: SecurityException) {
+    // Permission was revoked during delivery. The in-app queue remains authoritative.
+  }
+}
+
+/** Takes away the ones that are handled, and a stack with nothing left in it. */
+private fun Context.clear(handled: (Map<String, String>) -> Boolean) {
+  val manager = NotificationManagerCompat.from(this)
+  val left = mutableSetOf<String>()
+  for (item in manager.activeNotifications) {
+    val extras = item.notification.extras
+    val about = reference(extras.getString("review")) ?: reference(extras.getString("notice"), noticeFields) ?: continue
+    if (handled(about)) manager.cancel(item.tag, item.id) else left += item.notification.group
+  }
+  for (stack in listOf(channel, mailboxes)) if (stack !in left) manager.cancel(stack, 0)
+}
+
+// A push says how many requests wait, and nothing about which. There is no value when nobody is signed in.
+private fun Context.recount(count: Int) {
+  val value = SharedState.widget(this)?.let { runCatching { JSONObject(it) }.getOrNull() } ?: return
+  // One of the listed requests may be among those that are done. A new one leaves the others as they are.
+  if (count < value.optInt("count")) value.remove("items")
+  SharedState.setWidget(this, value.put("count", count).toString())
+}
+
 private object Reviews {
   val tap = AtomicReference<Pair<Long, Map<String, String>>?>()
   val notice = AtomicReference<Pair<Long, Map<String, String>>?>()
@@ -61,11 +98,11 @@ private fun Context.messaging(): FirebaseMessaging? = runCatching {
 private fun Context.makeChannel() {
   if (Build.VERSION.SDK_INT >= 26) {
     getSystemService(NotificationManager::class.java).createNotificationChannel(
-      NotificationChannel(channel, getString(R.string.mcp_approvals), NotificationManager.IMPORTANCE_HIGH)
+      NotificationChannel(channel, getString(R.string.mcp_requests), NotificationManager.IMPORTANCE_HIGH)
     )
-    // Its own channel, so the icon dot and number stand for approvals only.
+    // Its own channel, so the icon dot and number stand for requests only.
     getSystemService(NotificationManager::class.java).createNotificationChannel(
-      NotificationChannel(mailboxes, getString(R.string.mcp_mailboxes), NotificationManager.IMPORTANCE_HIGH)
+      NotificationChannel(mailboxes, getString(R.string.mcp_inboxes), NotificationManager.IMPORTANCE_HIGH)
         .apply { setShowBadge(false) }
     )
   }
@@ -86,11 +123,15 @@ class ReviewResponseModule : Module() {
     Name("ReviewResponse")
     Events("reviewReady", "tokenChanged", "noticeReady")
     // Sent with the registration, so the server only sends what this build shows.
-    Constant("capabilities") { listOf("expiring", "connection", "badge") }
-    // Android derives the icon dot or number from notifications still on
-    // screen. An app can only take it away, never set a number of its own.
-    Function("setBadge") { count: Int ->
-      if (count <= 0) appContext.reactContext?.let { NotificationManagerCompat.from(it).cancel(channel, 0) }
+    Constant("capabilities") { listOf("expiring", "connection", "badge", "preview") }
+    // Leaves only the notifications of that workspace that are still about something (delivered.ts). The dot or number
+    // on the icon follows: Android counts what is on the screen, and an app can't set it.
+    Function("keepNotifications") { user: String, workspace: String, open: List<String> ->
+      appContext.reactContext?.clear { about ->
+        about["userId"] == user && about["workspaceId"] == workspace &&
+          (about["mailboxId"] ?: listOf("id", "createdAt", "revision").joinToString("/") { about.getValue(it) }) !in open
+      }
+      Unit
     }
     AsyncFunction("takeNoticeAsync") {
       Reviews.notice.getAndSet(null)?.takeIf { it.first > SystemClock.elapsedRealtime() }?.second
@@ -149,8 +190,7 @@ class ReviewResponseModule : Module() {
       val context = appContext.reactContext
       context?.let {
         it.getSharedPreferences(channel, 0).edit().remove("enabled").apply()
-        NotificationManagerCompat.from(it).cancel(channel, 0)
-        NotificationManagerCompat.from(it).cancel(mailboxes, 0)
+        it.clear { true }
       }
       val messaging = context?.messaging()
       if (messaging == null) promise.resolve() else messaging.deleteToken().addOnCompleteListener {
@@ -168,7 +208,7 @@ class ApprovalReviewActivity : Activity() {
     val notice = reference(intent.getStringExtra("notice"), noticeFields)
     if (notice != null && savedInstanceState == null) {
       Reviews.notice.set(SystemClock.elapsedRealtime() + 120000L to notice)
-      NotificationManagerCompat.from(this).cancel(mailboxes, 0)
+      clear { it == notice }
       launchApp()
       Reviews.module.get()?.noticeReady()
       return finish()
@@ -178,7 +218,8 @@ class ApprovalReviewActivity : Activity() {
       val choice = intent.getStringExtra("localChoice")
       val destination = if (choice == "APPROVE" || choice == "REJECT") ref + ("localChoice" to choice) else ref
       Reviews.tap.set(SystemClock.elapsedRealtime() + 120000L to destination)
-      NotificationManagerCompat.from(this).cancel(channel, 0)
+      // A button doesn't take it away, unlike a tap on the text.
+      clear { it == ref }
       launchApp()
       Reviews.module.get()?.ready()
     }
@@ -203,46 +244,51 @@ class ApprovalMessagingService : FirebaseMessagingService() {
 
   override fun onMessageReceived(message: RemoteMessage) {
     if (!getSharedPreferences(channel, 0).getBoolean("enabled", false)) return
+    message.data["badge"]?.toIntOrNull()?.let { recount(it) }
     message.data["notice"]?.let { return showNotice(it) }
-    // The app shows its own banner for a new request, but none for a reminder.
+    // The app shows its own card for a new request, but none for a reminder.
     val expiring = message.data["expiring"]?.toIntOrNull() ?: 0
     if ((Reviews.foreground && expiring == 0) || !notificationsEnabled()) return
     val raw = message.data["review"]
-    if (reference(raw) == null) return
+    val ref = reference(raw) ?: return
     makeChannel()
     val title = when {
       expiring > 1 -> getString(R.string.mcp_expiring_many, expiring)
       expiring == 1 -> getString(R.string.mcp_expiring)
-      else -> getString(R.string.mcp_request)
+      else -> getString(R.string.mcp_new)
     }
-    val body = getString(R.string.mcp_open)
+    val body = getString(if (expiring > 1) R.string.mcp_open_many else R.string.mcp_open)
     val icon = R.drawable.ic_approval
-    fun alert() = NotificationCompat.Builder(this, channel)
-      .setSmallIcon(icon).setContentTitle(title).setContentText(body)
+    fun alert(title: String, text: String, opened: String = text) = NotificationCompat.Builder(this, channel)
+      .setSmallIcon(icon).setContentTitle(title).setContentText(text)
+      .setStyle(NotificationCompat.BigTextStyle().bigText(opened))
     fun open(choice: String) = PendingIntent.getActivity(this, 0,
       Intent(this, ApprovalReviewActivity::class.java)
         .setAction(UUID.randomUUID().toString()).putExtra("review", raw).putExtra("localChoice", choice),
       PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_ONE_SHOT)
     val tap = open("REVIEW")
-    val notification = alert()
+    // A reminder about several requests is about none of their subjects.
+    val email = if (expiring > 1) null else SealedEmail.open(message.data["preview"], ref, SharedState.previewKey(this))
+    val shown = if (email == null) alert(title, body) else alert(
+      if (expiring == 1) getString(R.string.mcp_expires) else email.asks(this),
+      email.subject(this), email.subject(this) + "\n" + email.recipients(this))
+    show(channel, R.string.mcp_requests, ref.getValue("id"), shown
+      .addExtras(Bundle().apply { putString("review", raw) })
       .setAutoCancel(true).setContentIntent(tap)
-      .setVisibility(NotificationCompat.VISIBILITY_PRIVATE).setPublicVersion(alert().build())
-      .setStyle(NotificationCompat.BigTextStyle().bigText(body))
+      // The lock screen says no more than this, unless the person lets it show private notifications.
+      .setVisibility(NotificationCompat.VISIBILITY_PRIVATE).setPublicVersion(alert(title, body).build())
       .addAction(NotificationCompat.Action.Builder(icon, getString(R.string.mcp_review), tap)
         .setAuthenticationRequired(true).build())
       .addAction(NotificationCompat.Action.Builder(icon, getString(R.string.mcp_approve), open("APPROVE"))
         .setAuthenticationRequired(true).build())
       .addAction(NotificationCompat.Action.Builder(icon, getString(R.string.mcp_reject), open("REJECT"))
         .setAuthenticationRequired(true).build())
-      .setPriority(NotificationCompat.PRIORITY_HIGH)
-      // Launchers that show numbers use this one. Others show a dot.
-      .setNumber(message.data["badge"]?.toIntOrNull()?.coerceAtLeast(1) ?: 1).build()
-    post(channel, notification)
+      .setPriority(NotificationCompat.PRIORITY_HIGH))
   }
 
   private fun showNotice(raw: String) {
     // An unknown kind has no text here. Never show an empty or wrong one.
-    if (reference(raw, noticeFields)?.get("kind") != "connection") return
+    val notice = reference(raw, noticeFields)?.takeIf { it["kind"] == "connection" } ?: return
     makeChannel()
     if (!notificationsEnabled(mailboxes)) return
     val body = getString(R.string.mcp_reconnect_open)
@@ -252,16 +298,10 @@ class ApprovalMessagingService : FirebaseMessagingService() {
       Intent(this, ApprovalReviewActivity::class.java)
         .setAction(UUID.randomUUID().toString()).putExtra("notice", raw),
       PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_ONE_SHOT)
-    post(mailboxes, alert().setAutoCancel(true).setContentIntent(tap)
+    show(mailboxes, R.string.mcp_inboxes, notice.getValue("mailboxId"), alert()
+      .addExtras(Bundle().apply { putString("notice", raw) })
+      .setAutoCancel(true).setContentIntent(tap)
       .setVisibility(NotificationCompat.VISIBILITY_PRIVATE).setPublicVersion(alert().build())
-      .setPriority(NotificationCompat.PRIORITY_HIGH).build())
-  }
-
-  private fun post(tag: String, notification: Notification) {
-    try {
-      NotificationManagerCompat.from(this).notify(tag, 0, notification)
-    } catch (_: SecurityException) {
-      // Permission was revoked during delivery. The in-app queue remains authoritative.
-    }
+      .setPriority(NotificationCompat.PRIORITY_HIGH))
   }
 }

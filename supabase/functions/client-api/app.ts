@@ -592,6 +592,12 @@ export function createApp(deps: AppDeps): (req: Request) => Promise<Response> {
         const answer = await run({ env, role: own.role, timings, now }, call.args);
         if ("status" in answer) fields["outcome"] = answer.status;
         if ("failed" in answer) fields["mailboxes_failed"] = answer.failed.length;
+        // A file goes out as it is. As JSON it would be a third larger and be held in memory three times.
+        if ("bytes" in answer) {
+          return finish(new Response(answer.bytes as Uint8Array<ArrayBuffer>, {
+            headers: { "Content-Type": "application/octet-stream", "Content-Length": String(answer.bytes.length) },
+          }));
+        }
         return json(answer);
       }
       const pushRoute = deps.push && Object.hasOwn(PUSH_ROUTES, route) ? PUSH_ROUTES[route] : undefined;

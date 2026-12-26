@@ -1,37 +1,45 @@
 import { t } from '../i18n/index.ts';
-import { rating, testing } from '../rating/rating';
+import { rating } from '../rating/rating';
 import type { approvalOpening } from '../notifications/opening';
 import { initialRead } from './initialRead';
 import { decisionForeground } from '../approval/foreground';
 import { AccountAccessLost, hasStatus } from '../auth/accountTransport';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { subscribe } from '../auth/events';
 import type { Access } from '../auth/Account';
 import { AppState } from 'react-native';
-import { showAlert } from '../ui/alert';
+import { undo } from '../ui/undo.ts';
 import { createSettingsClient } from './client';
-import { canAct, confirmed } from './approval';
-import { groups, settle, type BatchChange, type Outcome, type Results, type Settled } from './batch';
+import { decisions } from './decisions';
+import { outdated } from './feedState';
 import { canRecover, canFinishRecovery, recovered } from './recovery';
-import type { AppData, ApprovalChange, RecoveryCommand } from './contract';
-import { createNotificationWriter, type PendingNotifications } from './notificationWriter';
+import type { AppData, RecoveryCommand } from './contract';
 import { createRuleWriter } from './ruleWriter';
-import { samePreferences, type PendingRule, type Selection, type Update } from './presentation';
+import type { PendingRule, RuleChange } from './presentation';
+import { lasting } from './workspace';
 
 type Request = Access['request'];
 
+/** A switch has gone back by itself, or several together. */
+export const notSaved = () => { undo.tell({ message: t('Couldn’t save the change. Check your connection and try again.'), failed: true, about: 'settings' }); };
+
 // One in-flight read, superseded by saves and
 // invalidated immediately when the app leaves the foreground.
+// Approving, rejecting and most changes go their own way (decisions.ts, useEdits.ts). `data` is already without what was just decided,
+// for every list, count and badge. `untouched` still has it until the server agrees: it is what may be stored.
 export function useSettings(request: Request, onResume: (value: AppData, signal: AbortSignal) => Promise<void>, opening?: ReturnType<typeof approvalOpening>,
-  /** Shown as after any return to the app: nothing can be changed until it is read again. */
+  /** Shown as after any return to the app. What is done with it waits until it is read again, except a decision. */
   before?: AppData) {
   const client = useMemo(() => createSettingsClient(request), [request]);
-  const [data, setData] = useState(before);
+  const [known, setData] = useState(before);
+  const data = useSyncExternalStore(decisions.subscribe, () => decisions.visible(request, known));
+  const untouched = useSyncExternalStore(decisions.subscribe, () => decisions.kept(request, known));
   const [revalidating, setRevalidating] = useState(!!before);
   const needsRefresh = useRef(!!before);
   const [stale, setStale] = useState(false);
+  const [unsure, setUnsure] = useState(false);
+  const checkedAt = useRef(0);
   const [saving, setSaving] = useState(false);
-  const [pendingNotifications, displayNotifications] = useState<PendingNotifications>();
   const [pendingRule, displayRule] = useState<PendingRule>();
   const [refreshing, setRefreshing] = useState(false);
   const current = useRef(before);
@@ -43,18 +51,22 @@ export function useSettings(request: Request, onResume: (value: AppData, signal:
   const pending = useRef<AbortController | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const failures = useRef(0);
-  // The server's answer to the last approval change, when it refused it.
-  const refusal = useRef<{ status: number; reason?: string } | undefined>(undefined);
   const connected = useRef(false);
   const dirty = useRef(false);
   const writing = useRef(false);
 
+  const show = useCallback((value: AppData) => {
+    if (JSON.stringify(current.current) === JSON.stringify(value)) return;
+    current.current = value;
+    setData(value);
+  }, []);
+
   const run = useCallback(async function sync(
-    write?: ApprovalChange | RecoveryCommand | (BatchChange & { sent: () => void; report: (results: Results) => void }) | { id: string; update: Update },
+    write?: RecoveryCommand | { id: string; update: RuleChange },
     manual = false,
     focused?: () => boolean,
   ): Promise<boolean> {
-    if (write && 'action' in write && write.action !== 'edit' && write.action !== 'reconnect') {
+    if (write && 'action' in write && write.action !== 'reconnect') {
       // Face ID can leave the JS event cache inactive. Read UIKit again at the
       // write boundary and re-check focus, session and revision after the await.
       const session = resumed.current;
@@ -62,11 +74,7 @@ export function useSettings(request: Request, onResume: (value: AppData, signal:
       if (!before || !session || !focused) return false;
       const valid = () => !session.signal.aborted && session === resumed.current && focused();
       if (!await decisionForeground(valid) || !valid() || !current.current || failures.current) return false;
-      // The server judges each item of a batch. Here only the account must be the same.
-      if ('items' in write ? !current.current.canWrite || current.current.workspaceId !== before.workspaceId ||
-          current.current.user.id !== before.user.id
-        : 'version' in write ? !canFinishRecovery(before, current.current, write)
-        : !canAct(current.current, write)) return false;
+      if (!canFinishRecovery(before, current.current, write)) return false;
     } else if (write && AppState.currentState !== 'active') return false;
     if (!active.current || writing.current || (write && needsRefresh.current)) return false;
     clearTimeout(timer.current);
@@ -83,29 +91,24 @@ export function useSettings(request: Request, onResume: (value: AppData, signal:
         setRefreshing(false);
         setStale(true);
       }
-    }, write ? 35000 * ('items' in write ? groups(write).length : 1) : 12000);
+    }, write ? 35000 : 12000);
     writing.current = !!write;
     setSaving(!!write);
     setRefreshing(manual);
 
     try {
-      if (write && 'items' in write) write.sent();
-      const value = write && 'items' in write ? await client.decideAll({ action: write.action, items: write.items }, write.report, signal)
-        : write && 'action' in write ? 'version' in write
-        ? await client.recover(write, signal) : await client.changeApproval(write, signal)
-        : write ? 'policy' in write.update
-        ? await client.setPolicy(write.id, write.update.policy, write.update.expectedPolicy, signal)
-        : await client.setNotifications(write.id, write.update.notifications, signal)
+      const value = write && 'action' in write ? await client.recover(write, signal)
+        : write ? await client.setPolicy(write.id, write.update.policy, write.update.expectedPolicy, signal)
         : await client.load(signal);
       if (signal.aborted || pending.current !== controller) return false;
-      if (JSON.stringify(current.current) !== JSON.stringify(value)) {
-        current.current = value;
-        setData(value);
-      }
+      show(value);
       needsRefresh.current = false;
       setRevalidating(false);
       failures.current = 0;
+      checkedAt.current = Date.now();
       setStale(false);
+      setUnsure(false);
+      decisions.seen(request, value);
       if (!write) {
         // Resolve a tap only against the read started for this notification.
         if (checkAfterRead && checkAfterRead === checkAlert.current && resumed.current && !resumed.current.signal.aborted) {
@@ -114,11 +117,8 @@ export function useSettings(request: Request, onResume: (value: AppData, signal:
         }
         return true;
       }
-      if ('items' in write) return true;
-      if ('action' in write) return 'version' in write ? recovered(value, write) : confirmed(value, write);
-      const box = value.mailboxes.find(item => item.id === write.id);
-      return !!box && ('policy' in write.update ? box.policy === write.update.policy
-        : samePreferences(box.notifications, write.update.notifications));
+      if ('action' in write) return recovered(value, write);
+      return value.mailboxes.find(item => item.id === write.id)?.policy === write.update.policy;
     } catch (error) {
       if (pending.current === controller) {
         if (checkAfterRead && checkAfterRead === checkAlert.current) opening?.fail();
@@ -126,14 +126,7 @@ export function useSettings(request: Request, onResume: (value: AppData, signal:
           resumed.current?.abort();
           current.current = undefined;
           setData(undefined);
-        } else if (write && 'items' in write) {
-          // Some of these may have gone through. Block other changes until
-          // decideAll has read what is still waiting.
-          needsRefresh.current = true;
-          setRevalidating(true);
-          return false;
         }
-        if (write && 'action' in write && write.action === 'edit' && hasStatus(error)) refusal.current = error;
         rating.hold();
         // The server turned a renewal down, so the connection works. Read the account
         // again at once. The screen says itself what failed.
@@ -141,6 +134,7 @@ export function useSettings(request: Request, onResume: (value: AppData, signal:
         else {
           setStale(true);
           failures.current += 1;
+          setUnsure(outdated(failures.current, checkedAt.current));
         }
       }
       return false;
@@ -156,36 +150,46 @@ export function useSettings(request: Request, onResume: (value: AppData, signal:
         if (active.current) timer.current = setTimeout(() => void sync(), dirty.current && !failures.current ? 0 : delay);
       }
     }
-  }, [client, onResume, opening]);
+  }, [client, request, onResume, opening, show]);
 
-  const notifications = useMemo(() => createNotificationWriter(
-    () => active.current && !needsRefresh.current && !failures.current ? current.current : undefined,
-    (id, next) => run({ id, update: { notifications: next } }),
-    displayNotifications,
-    () => {
+  /** The account, unless something says that it may be out of date. */
+  const fresh = useCallback(() => active.current && !needsRefresh.current && !failures.current ? current.current : undefined, []);
+
+  /** An answer to something that went its own way. A read that is under way can still be from before it, and after a
+   * failed one there is a connection again. */
+  const accept = useCallback((value: AppData) => {
+    show(value);
+    if (writing.current) dirty.current = true;
+    else if (pending.current || failures.current) void run();
+  }, [show, run]);
+
+  const reading = useRef<Promise<AppData | undefined>>(undefined);
+  /** The account as the server has it now, for something that was made from an older one. Nothing: it didn’t say.
+   * Shared, because every read takes the place of the one before it. */
+  const read = useCallback(() => reading.current ??= (async () => {
+    for (let before = failures.current; ; before = failures.current) {
+      if (await run()) return current.current;
+      // Another read can take the place of this one. That is no reason to give up.
+      if (!active.current || writing.current || failures.current > before) return;
+    }
+  })().finally(() => { reading.current = undefined; }), [run]);
+
+  const rules = useMemo(() => createRuleWriter({
+    shown: () => current.current, fresh, read,
+    write: (id, update) => run({ id, update }),
+    display: displayRule,
+    failed() {
       if (active.current && AppState.currentState === 'active') {
-        showAlert(t('Check web notifications'), t('We couldn’t confirm your changes. Check the latest settings and try again.'));
+        notSaved();
         void run();
       }
     },
-  ), [run]);
-
-  const rules = useMemo(() => createRuleWriter(
-    () => active.current && !needsRefresh.current && !failures.current ? current.current : undefined,
-    (id, update) => run({ id, update }),
-    displayRule,
-    () => {
-      if (active.current && AppState.currentState === 'active') {
-        showAlert(t('Check the sending rule'), t('We couldn’t verify your change. Check the latest rule before sending.'));
-        void run();
-      }
-    },
-  ), [run]);
+  }), [run, read, fresh]);
 
   useEffect(() => {
     let disconnect: (() => void) | undefined;
-    let interruptedNotifications = false;
-    const probe = initialRead(decisionForeground, resume, () => setStale(true));
+    let interrupted: ReturnType<typeof rules.cancel>;
+    const probe = initialRead(decisionForeground, resume, () => { setStale(true); setUnsure(true); });
     startup.current = probe;
     function invalidate() {
       if (!active.current) return;
@@ -200,8 +204,7 @@ export function useSettings(request: Request, onResume: (value: AppData, signal:
       disconnect = undefined;
       connected.current = false;
       active.current = false;
-      rules.cancel();
-      interruptedNotifications = notifications.cancel() || interruptedNotifications;
+      interrupted = rules.cancel() ?? interrupted;
       resumed.current?.abort();
       clearTimeout(timer.current);
       pending.current?.abort();
@@ -218,12 +221,13 @@ export function useSettings(request: Request, onResume: (value: AppData, signal:
       const session = resumed.current;
       opening?.begin(session.signal, announced.current, current.current?.workspaceId);
       announced.current = false;
-      void run().then(refreshed => {
-        if (!interruptedNotifications || session.signal.aborted || session !== resumed.current || !current.current) return;
-        interruptedNotifications = false;
-        showAlert(t('Check web notifications'), refreshed
-          ? t('Saving was interrupted. We refreshed your settings. Check that your changes are there.')
-          : t('Saving was interrupted. Refresh your settings to check your changes.'));
+      void run().then(() => {
+        const value = current.current;
+        if (session.signal.aborted || session !== resumed.current || !value) return;
+        const rule = interrupted;
+        interrupted = undefined;
+        // Whether emails go out without asking is never decided twice by itself.
+        if (rule && value.mailboxes.find(box => box.id === rule.id)?.policy !== rule.policy) notSaved();
       });
       disconnect = subscribe(
         (signal, onEvent) => request('/events', { signal, onEvent }),
@@ -250,7 +254,7 @@ export function useSettings(request: Request, onResume: (value: AppData, signal:
     if (AppState.currentState === 'active') resume();
     else void probe.check();
     return () => { startup.current = null; stop(); listener.remove(); };
-  }, [run, request, rules, notifications, opening]);
+  }, [run, request, rules, opening]);
 
   // Native response events can arrive after the app has already resumed.
   // Require a read started after the signal, without interrupting a write.
@@ -267,57 +271,25 @@ export function useSettings(request: Request, onResume: (value: AppData, signal:
     else void run();
   }, [run, opening]);
 
-  function save(id: string, update: Selection) {
+  function save(id: string, update: RuleChange) {
     const value = current.current;
-    const box = value?.mailboxes.find(item => item.id === id);
-    if (!value?.canWrite || !box || stale || failures.current ||
-        value.workspaceId !== data?.workspaceId || value.user.id !== data.user.id) return Promise.resolve(false);
-    if ('policy' in update) return rules.select(id, update);
-    return notifications.select(id, update.notifications);
+    if (!value?.canWrite || value.workspaceId !== data?.workspaceId || value.user.id !== data.user.id) return Promise.resolve(false);
+    return rules.select(id, update);
   }
 
-  function act(change: ApprovalChange, focused?: () => boolean) {
-    refusal.current = undefined;
+  async function recover(command: RecoveryCommand, focused?: () => boolean) {
     const value = current.current;
-    if (!value || value.workspaceId !== data?.workspaceId || value.user.id !== data.user.id ||
-        value.noDelivery !== data.noDelivery || stale || failures.current || !canAct(value, change)) return Promise.resolve(false);
-    return run(change, false, focused).then(done => {
-      if (!done) rating.hold();
-      else if (change.action === 'reject') rating.pass();
-      else if (change.action === 'approve' && (value.noDelivery === false || testing))
-        rating.approved(current.current?.attention.length === 0);
-      return done;
-    });
+    if (!value || !canRecover(value, command)) return false;
+    // What was done just before the app was left is still told (decisionQueue.ts does the same for a decision).
+    if (!active.current && command.action !== 'reconnect') return createSettingsClient(lasting(request, { userId: value.user.id, workspaceId: value.workspaceId }))
+      .recover(command).then(answer => recovered(answer, command), () => false);
+    if (fresh()) return run(command, false, focused);
+    const now = await read();
+    return !!now && canRecover(now, command) && run(command, false, focused);
   }
 
-  // One request, then one snapshot. Never repeats a request by itself: without a
-  // clear answer it reads the account again and reports only what that shows.
-  async function decideAll(change: BatchChange, focused: () => boolean): Promise<Settled | undefined> {
-    const value = current.current;
-    if (!value?.canWrite || value.workspaceId !== data?.workspaceId || value.user.id !== data.user.id ||
-        value.noDelivery !== data.noDelivery || stale || failures.current) return undefined;
-    const session = resumed.current;
-    const reported = new Map<string, Outcome>();
-    let sent = false;
-    const answered = await run({ ...change, sent: () => { sent = true; }, report: results => results.forEach((outcome, id) => reported.set(id, outcome)) }, false, focused);
-    if (!sent) return undefined;
-    const fresh = () => !session?.signal.aborted && session === resumed.current;
-    const known = fresh() && (answered || await run());
-    const settled = settle(change, reported, known && fresh() ? current.current : undefined);
-    // Whatever was not clearly decided is trouble. Otherwise it counts as one approval.
-    if ([...settled.outcomes.values()].some(outcome => outcome !== 'done')) rating.hold();
-    else if (change.action === 'reject') rating.pass();
-    else if (value.noDelivery === false || testing) rating.approved(settled.data?.attention.length === 0);
-    return settled;
-  }
-
-  function recover(command: RecoveryCommand, focused?: () => boolean) {
-    const value = current.current;
-    if (!value || stale || failures.current || !canRecover(value, command)) return Promise.resolve(false);
-    return run(command, false, focused);
-  }
-
-  return { act, latest: () => current.current, refusal: () => refusal.current, reload: () => run(), decideAll, recover, checkReview, data, stale, revalidating, saving, pendingRule, pendingNotifications, refreshing, save, refresh: () => {
+  return { latest: () => decisions.visible(request, current.current), account: () => decisions.kept(request, current.current), reload: () => run(),
+    fresh, accept, recover, checkReview, data, untouched, stale, unsure, revalidating, saving, pendingRule, refreshing, save, refresh: () => {
     if (active.current) void run(undefined, true);
     else void startup.current?.check();
   } };

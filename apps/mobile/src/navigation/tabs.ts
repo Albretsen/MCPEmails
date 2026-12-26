@@ -1,6 +1,7 @@
 import type { NavigatorScreenParams } from '@react-navigation/native';
 import { badgeCount } from '../notifications/badge.ts';
 import { locale, translate, type Locale } from '../i18n/index.ts';
+import { OVERLAY, textWidth } from '../ui/scale.ts';
 import type { ActivityKey } from '../settings/recovery.ts';
 import type { AppData } from '../settings/contract.ts';
 
@@ -48,5 +49,16 @@ export function tabBadges(data: AppData, stopped: number) {
 // when another tab or a page inside Attention was open before.
 export const attentionHome = { screen: 'Attention', params: { screen: 'Feed', pop: true } } as const;
 
+const roots = { Attention: 'Feed', Drafts: 'DraftList', Automations: 'AutomationList', Activity: 'Timeline' } as const satisfies {
+  Attention: keyof AttentionRoutes; Drafts: keyof DraftRoutes; Automations: keyof AutomationRoutes; Activity: keyof ActivityRoutes;
+};
+/** The same for any tab. */
+export const tabHome = (tab: keyof TabRoutes) => ({ screen: tab, params: { screen: roots[tab], pop: true } });
+
 /** Material’s 12, in a size that the phone multiplies with its text size. Never more than 1.3 times as large. */
 export const labelSize = (fontScale: number) => 12 * Math.min(1, 1.3 / fontScale);
+
+/** An iPhone on its side has each label beside its icon. There iOS lets them grow until they are cut off, and keeps the size
+ * that the app started with. This is as large as all of them fit: the rest of the bar is margins and icons. */
+export const sidewaysLabelSize = (labels: string[], width: number, fontScale: number) =>
+  Math.floor(Math.max(12, Math.min(12 * Math.min(OVERLAY, fontScale), (width - 265) / textWidth(labels.join('')))));

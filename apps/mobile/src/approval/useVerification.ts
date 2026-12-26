@@ -5,8 +5,12 @@ import * as Local from 'expo-local-authentication';
 import { useLayoutEffect, useRef, useState } from 'react';
 import { AppState, Platform } from 'react-native';
 import { showAlert } from '../ui/alert';
+import { haptic } from '../ui/haptics';
 
 type Request = { id: string; revision: number; simulation: boolean };
+
+/** The check for Face ID, a fingerprint or the screen lock ended without a yes. */
+export const notYou = () => t('Couldn’t confirm it’s you. Nothing was changed.');
 
 // Offered before a device prompt for fictional guest samples only. A failed
 // or cancelled OS challenge always ends the attempt.
@@ -15,16 +19,16 @@ function chooseMethod(prompt: string) {
   return new Promise<Method>(resolve => {
     const ios = Platform.OS === 'ios';
     showAlert(ios ? t('Verify sample decision') : t('Simulate device verification?'),
-      prompt + '\n\n' + (ios ? '' : t('Device verification isn’t set up.') + ' ') + t('Only sample data will change.'), [
-        ...(ios ? [{ text: t('Use device authentication'), onPress: () => resolve('device') }] : []),
+      prompt + '\n\n' + (ios ? '' : t('This phone has no screen lock.') + ' ') + t('Only sample data will change.'), [
+        ...(ios ? [{ text: t('Use your screen lock'), onPress: () => resolve('device') }] : []),
         { text: t('Cancel'), style: 'cancel', onPress: () => resolve('cancel') },
         { text: t('Simulate verification'), onPress: () => resolve('simulate') },
       ]);
   });
 }
 
-export function useVerification({ id, revision, simulation }: Request,
-  words?: { incomplete: string; interrupted: string; failed: string }) {
+/** `failed`: what to say when the person was right but what comes after it didn't work. */
+export function useVerification({ id, revision, simulation }: Request, failed = t('This request just changed. Look at it again before you decide.')) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const gate = useRef<ReturnType<typeof createVerification> | null>(null);
@@ -34,13 +38,8 @@ export function useVerification({ id, revision, simulation }: Request,
     setBusy(false);
     const attempt = createVerification(decisionForeground, result => {
       setBusy(result === 'busy');
-      setError({
-        busy: null, done: null,
-        incomplete: t('Verification incomplete. No decision was made.'),
-        interrupted: t('Verification interrupted. No decision was made.'),
-        failed: t('Couldn’t confirm this decision. Check Attention for the latest status.'),
-        ...words,
-      }[result]);
+      if (result === 'incomplete') haptic.error();
+      setError(result === 'busy' || result === 'done' ? null : result === 'failed' ? failed : notYou());
     });
     gate.current = attempt;
     const listener = AppState.addEventListener('change', state => {

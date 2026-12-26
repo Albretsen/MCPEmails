@@ -1,59 +1,87 @@
-import { createContext, useContext, useEffect, useMemo, useRef, useSyncExternalStore, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, useLayoutEffect, useMemo, useRef, useSyncExternalStore, type ReactNode } from 'react';
 import { AppState } from 'react-native';
 import { useUnsaved } from '../approval/unsaved';
 import { usePlace } from '../navigation/place';
 import { useAccount } from '../auth/Account';
-import { createDrafts, type DraftStore, type Kept, type Request } from './store.ts';
+import { lasting } from '../settings/workspace';
+import type { Shelf } from '../storage/store.ts';
+import { haptic } from '../ui/haptics';
+import { undo } from '../ui/undo.ts';
+import type { Ref } from './contract.ts';
+import { createOutbox, type Outbox } from './outbox.ts';
+import { createDrafts, type DraftStore, type Request } from './store.ts';
 
-type Shared = { store: DraftStore; verifyDecisions: boolean };
+type Shared = { store: DraftStore; outbox: Outbox; verifyDecisions: boolean };
 const Saved = createContext<Shared | null>(null);
 
-/** The answer to a request made in the background is thrown away. */
-const ready = () => new Promise<void>(resolve => {
-  if (AppState.currentState !== 'background') return resolve();
-  const listener = AppState.addEventListener('change', state => {
-    if (state !== 'active') return;
-    listener.remove();
-    resolve();
-  });
-});
+/** Everything that goes on after the screens are gone: an app lock takes them away in the middle of a send. */
+type Living = Omit<Shared, 'verifyDecisions'> & {
+  /** Of the visit that is open now. */
+  link: { request: Request };
+  /** There is no text for it, so the phone doesn't keep it. */
+  toJSON: () => undefined;
+};
 
 /** Holds the drafts of one signed-in account and workspace. The list and the
  * text of its first page are read when the app opens, so that a tap shows a
  * draft at once. The server contacts only mailboxes that have drafts. */
-export function DraftsProvider({ userId, workspaceId, verifyDecisions, sample, children }: {
-  userId: string; workspaceId: string; verifyDecisions: boolean;
+export function DraftsProvider({ userId, workspaceId, shelf, sample, ...props }: Screens & {
+  userId: string; workspaceId: string;
+  /** What the phone keeps of them. */
+  shelf?: Shelf;
   /** The test account has no mailbox. Development builds show sample drafts instead. */
-  sample?: boolean; children: ReactNode;
+  sample?: boolean;
 }) {
   const { request } = useAccount();
-  const latest = useRef<Request>(request);
-  latest.current = request;
   const unsaved = useUnsaved();
-  const place = usePlace();
-  const kept = useMemo(() => {
-    const value = unsaved?.get<Kept>('sends') ?? { sends: new Map(), doubts: new Map(), notices: [] };
-    unsaved?.set('sends', value);
-    return value;
-  }, [unsaved]);
+  const living = useMemo(() => {
+    const before = unsaved?.get<Living>('sends');
+    if (before) return before;
+    const link = { request: request as Request };
+    const samples = __DEV__ && sample && (require('./sample') as typeof import('./sample')).sampleRequest(workspaceId);
+    // The visit ends with its screens. What a person did in it still has to arrive.
+    const store = createDrafts(samples || ((path, options) => (options?.decidedBy
+      ? lasting(link.request as typeof request, { userId, workspaceId }) : link.request)(path, options)), workspaceId, undefined, {
+      person: userId, current: () => !unsaved || unsaved.get('sends') === made, kept: shelf,
+    });
+    const made: Living = { store, outbox: createOutbox(store, undo, { kept: unsaved }), link, toJSON: () => undefined };
+    unsaved?.set('sends', made);
+    return made;
   // A renewed token gives a new request function, not a new account.
-  const store = useMemo(() => createDrafts(
-    __DEV__ && sample ? (require('./sample') as typeof import('./sample')).sampleRequest(workspaceId)
-      : (path, options) => latest.current(path, options), workspaceId, undefined, { kept, ready, query: place?.get<string>('drafts-search') }),
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  [userId, workspaceId, sample, kept]);
-  return <DraftsStore store={store} verifyDecisions={verifyDecisions}>{children}</DraftsStore>;
+  }, [userId, workspaceId, sample, unsaved]);
+  living.link.request = request;
+  return <DraftsStore store={living.store} outbox={living.outbox} {...props} />;
 }
 
-export function DraftsStore({ store, verifyDecisions, children }: Shared & { children: ReactNode }) {
-  useEffect(() => { store.start(); return store.stop; }, [store]);
+type Screens = {
+  verifyDecisions: boolean;
+  /** Shows a draft that needs somebody. */
+  open: (ref: Ref) => void;
+  /** Someone was asked to approve a send. */
+  asked: () => void;
+  children: ReactNode;
+};
+
+const feel = (worked: boolean) => { if (AppState.currentState === 'active') haptic[worked ? 'success' : 'error'](); };
+
+export function DraftsStore({ store, outbox, verifyDecisions, open, asked, children }: Screens & Omit<Shared, 'verifyDecisions'>) {
+  const place = usePlace();
+  const latest = useRef({ open, asked });
+  latest.current = { open, asked };
+  // Before the page of a draft opens: it says itself what is wrong with that one.
+  useLayoutEffect(() => {
+    store.start(place?.get<string>('drafts-search'));
+    outbox.start({ open: ref => latest.current.open(ref), asked: () => latest.current.asked(), feel });
+    return () => { outbox.stop(); store.stop(); };
+  }, [store, outbox, place]);
   useEffect(() => {
     // After what the first screen itself asks for.
     const timer = setTimeout(() => { if (AppState.currentState === 'active') store.preload(); }, 800);
     const listener = AppState.addEventListener('change', status => { if (status === 'active') store.preload(); });
     return () => { clearTimeout(timer); listener.remove(); };
   }, [store]);
-  const shared = useMemo(() => ({ store, verifyDecisions }), [store, verifyDecisions]);
+  const shared = useMemo(() => ({ store, outbox, verifyDecisions }), [store, outbox, verifyDecisions]);
   return <Saved.Provider value={shared}>{children}</Saved.Provider>;
 }
 

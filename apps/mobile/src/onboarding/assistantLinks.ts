@@ -17,7 +17,7 @@ export const chatGPT = process.env.EXPO_PUBLIC_MOBILE_PROFILE === 'production-re
   steps: [
     t('In ChatGPT, open Any Mailbox by MCPEmails. Install it if prompted.'),
     t('If Connect is offered, choose it and sign in to MCPEmails.'),
-    t('Review access and choose which mailboxes to share.'),
+    t('Review access and choose which inboxes to share.'),
   ],
 } : customChatGPTSetup('chatgpt', stagingServer, locale)!;
 export const assistantLinks = {

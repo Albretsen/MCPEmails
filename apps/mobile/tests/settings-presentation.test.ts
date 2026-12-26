@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { canSelect, choice, groupedRules, ruleOptions, ruleText, health, samePreferences, sampleSettings } from '../src/settings/presentation.ts';
+import { canSelect, choice, groupedRules, pageTitle, providerOf, ruleOptions, ruleText, health, samePreferences, sampleSettings, type Store } from '../src/settings/presentation.ts';
 
 test('preview settings cannot outlive their navigation session', () => {
   const sample = sampleSettings();
@@ -32,19 +32,18 @@ test('notification conflict detection includes details, hours and timezone', () 
   }
 });
 
-test('grouping requires fresh, complete workspace gates on the current platform', () => {
+test('grouping requires complete workspace gates on the current platform', () => {
   const data = sampleSettings();
   for (const sendingRuleV2 of [undefined, null, false, { ios: true }, { ios: 'true', android: true }]) {
     for (const platform of ['ios', 'android']) {
-      assert.equal(groupedRules({ data: { ...data, sendingRuleV2 }, stale: false }, platform), false);
+      assert.equal(groupedRules({ data: { ...data, sendingRuleV2 } }, platform), false);
     }
   }
   for (const ios of [false, true]) {
-    const store = { data: { ...data, sendingRuleV2: { ios, android: !ios } }, stale: false };
+    const store = { data: { ...data, sendingRuleV2: { ios, android: !ios } } };
     assert.equal(groupedRules(store, 'ios'), ios);
     assert.equal(groupedRules(store, 'android'), !ios);
     assert.equal(groupedRules(store, 'web'), false);
-    assert.equal(groupedRules({ ...store, stale: true }, ios ? 'ios' : 'android'), false);
   }
 });
 
@@ -56,5 +55,32 @@ test('review groups both wire modes and a paused chat rule remains visible only 
     assert.equal(ruleOptions(policy, true, false).includes('chat'), policy === 'chat');
     assert.deepEqual(ruleOptions(policy, false, false), ['dashboard', 'inline', 'chat', 'off']);
   }
-  assert.match(ruleText('chat', true, false)[0], /inactive/);
+  assert.match(ruleText('chat', true, false)[0], /turned off/);
 });
+
+test('a page is called what the row that opens it says, wherever it is opened from', () => {
+  assert.equal(pageTitle(), 'Settings');
+  assert.equal(pageTitle('Mailboxes'), 'Inboxes');
+  assert.equal(pageTitle('Mailbox'), 'Inbox');
+  // One inbox or all of them: the same setting has the same name.
+  assert.equal(pageTitle('Approvals'), 'Ask me before sending');
+  assert.equal(pageTitle('Sending rule'), pageTitle('Approvals'));
+  assert.equal(pageTitle('New mail'), pageTitle('Notifications'));
+  assert.equal(pageTitle('No-approval rules'), 'Always allowed');
+  assert.equal(pageTitle('Help'), 'Help');
+});
+
+test('no rule promises a wait in Attention that doesn’t happen', () => {
+  const said = (policy: 'dashboard' | 'inline' | 'chat' | 'off', grouped = true, chat = true) => ruleText(policy, grouped, chat).join(' ');
+  for (const grouped of [true, false]) for (const policy of ['dashboard', 'inline'] as const) assert.match(said(policy, grouped), /waits in Attention/);
+  assert.match(said('chat'), /Nothing waits in Attention/);
+  assert.match(said('chat', true, false), /without asking/);
+  assert.match(said('off'), /right away/);
+});
+
+test('every way the server names a provider has its mark, and the rest is a plain mailbox', () => {
+  assert.deepEqual(['gmail', 'Google', 'microsoft', 'Outlook', 'icloud', 'Apple', 'imap', 'yahoo', ''].map(provider => providerOf({ provider })),
+    ['gmail', 'gmail', 'outlook', 'outlook', 'icloud', 'icloud', 'imap', 'imap', 'imap']);
+});
+
+

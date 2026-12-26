@@ -22,6 +22,7 @@ case "$target" in
     ;;
   ios)
     : "${MOBILE_APPLE_TEAM:?Supply the production team}"
+    : "${MOBILE_HOST_PROFILE:?}" "${MOBILE_REVIEW_PROFILE:?}" "${MOBILE_NOTIFY_PROFILE:?}" "${MOBILE_WIDGET_PROFILE:?}"
     [[ ! -e ios ]] || { echo 'Use a fresh checkout without ios'; exit 1; }
     "$expo" prebuild --platform ios --no-install
     source scripts/ios-autolinking-env.sh

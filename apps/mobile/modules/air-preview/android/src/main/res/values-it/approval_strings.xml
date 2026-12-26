@@ -1,20 +1,19 @@
 <resources>
-    <string name="mcp_approvals">Approvazioni</string>
-    <string name="mcp_request">Richiesta di approvazione</string>
-    <string name="mcp_open">Apri MCPEmails per verificare.</string>
+    <string name="mcp_requests">Richieste</string>
+    <string name="mcp_inboxes">Caselle scollegate</string>
+    <string name="mcp_new">Nuova richiesta</string>
+    <string name="mcp_asks">%1$s vuole inviare un’email</string>
+    <string name="mcp_expires">Scade tra poco</string>
+    <string name="mcp_no_subject">Senza oggetto</string>
+    <string name="mcp_to">A %1$s</string>
+    <string name="mcp_to_more">A %1$s e %2$d in più</string>
+    <string name="mcp_open">Apri MCPEmails per verificare la richiesta.</string>
+    <string name="mcp_expiring">Una richiesta sta per scadere</string>
+    <string name="mcp_expiring_many">%1$d richieste stanno per scadere</string>
+    <string name="mcp_open_many">Apri e decidi cosa inviare</string>
     <string name="mcp_review">Verifica</string>
     <string name="mcp_approve">Approva…</string>
     <string name="mcp_reject">Rifiuta…</string>
-    <string name="mcp_done">Fine</string>
-    <string name="mcp_previous">Indietro</string>
-    <string name="mcp_next">Avanti</string>
-    <string name="mcp_loading">Caricamento PDF…</string>
-    <string name="mcp_page">Pagina %1$d di %2$d</string>
-    <string name="mcp_unavailable">Anteprima PDF non disponibile</string>
-    <string name="mcp_chooser">Apri allegato con</string>
-    <string name="mcp_expiring">Richiesta di approvazione in scadenza</string>
-    <string name="mcp_expiring_many">%1$d richieste di approvazione in scadenza</string>
-    <string name="mcp_reconnect">Casella da ricollegare</string>
+    <string name="mcp_reconnect">Una casella va ricollegata</string>
     <string name="mcp_reconnect_open">Apri MCPEmails per ricollegarla.</string>
-    <string name="mcp_mailboxes">Connessione della casella</string>
 </resources>

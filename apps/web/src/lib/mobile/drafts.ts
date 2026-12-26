@@ -8,8 +8,10 @@
 import { mailEdgeFetch, mailEdgeHeaders } from '@/lib/deploy/mail-edge';
 import { neutralizeText } from '@/lib/textSafety';
 import { MobileError, type MobileContext } from './auth';
+import { fileAnswer } from './files';
 import { reviewLabels } from './review-notes';
 import { reviewText } from './review-text';
+import { formattedReview, hasFormatting } from './formatted';
 
 type Row = Record<string, unknown>;
 type Op = keyof typeof operations;
@@ -19,8 +21,12 @@ type Op = keyof typeof operations;
 const operations = {
   list: { needs: [], may: ['cursor', 'q'], ms: 55_000, perMinute: 60 },
   read: { needs: ['mailboxId', 'id'], may: [], ms: 35_000, perMinute: 120 },
+  // One file of the version on screen. The time covers all of the download on a slow phone.
+  file: { needs: ['mailboxId', 'id', 'version', 'position', 'name'], may: [], ms: 280_000, perMinute: 60 },
   // The drafts on the first page, read ahead of a tap.
   open: { needs: ['items'], may: [], ms: 40_000, perMinute: 60 },
+  // How the version on screen looks. Nothing is kept here, so the mailbox is read again.
+  look: { needs: ['mailboxId', 'id', 'version'], may: [], ms: 35_000, perMinute: 120 },
   save: { needs: ['mailboxId', 'id', 'version', 'to', 'cc', 'bcc', 'subject'], may: ['body'], ms: 80_000, perMinute: 30 },
   send: { needs: ['mailboxId', 'id', 'version'], may: ['sendAnyway', 'again'], ms: 75_000, perMinute: 30 },
   discard: { needs: ['items'], may: [], ms: 90_000, perMinute: 30 },
@@ -47,7 +53,7 @@ function parse(body: unknown): { op: Op; workspaceId: unknown; args: Row } {
 }
 
 /** Null: no answer. For a send that means nobody knows whether it went out. */
-async function ask(ctx: MobileContext, op: Op, args: Row): Promise<Row | null> {
+async function ask(ctx: MobileContext, op: Op, args: Row): Promise<Row | Response | null> {
   const base = process.env.NEXT_PUBLIC_SUPABASE_URL ?? process.env.SUPABASE_URL;
   const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
   if (!base || !key) throw new MobileError(503);
@@ -59,6 +65,7 @@ async function ask(ctx: MobileContext, op: Op, args: Row): Promise<Row | null> {
       signal: AbortSignal.timeout(operations[op].ms),
     });
     status = response.status;
+    if (op === 'file' && response.ok && response.headers.get('content-type') === 'application/octet-stream') return response;
     const answer: unknown = await response.json();
     if (response.ok && record(answer)) return answer;
   } catch {
@@ -91,18 +98,31 @@ function draftView(ctx: MobileContext, row: Row) {
     canSend: row.can_send === true && shown !== null, held: row.held === true,
     unconfirmed: row.unconfirmed === true, again: typeof row.again === 'string' ? row.again : null,
     earlier: row.earlier === true,
+    ...(shown !== null && typeof row.html === 'string' && hasFormatting(row.html) && { formatted: true }),
   };
+}
+
+/** `formatted` is null when only the text of this version can be shown. Without it, that version is not there any more. */
+function look(ctx: MobileContext, answer: Row, version: unknown) {
+  const row = answer.draft;
+  if (!record(row)) return answer;
+  if (row.version !== version) return { status: 'changed' };
+  const { text } = draftView(ctx, row);
+  const { html, text: plain } = row;
+  return { formatted: text !== null && typeof html === 'string' && typeof plain === 'string' ? formattedReview({ html, text: plain }, text, ctx.language) : null };
 }
 
 export async function drafts(ctx: MobileContext, body: unknown, limited: (key: string, limit: number) => Promise<boolean>) {
   const { op, workspaceId, args } = parse(body);
   if (workspaceId !== ctx.workspaceId) throw new MobileError(409);
   if (await limited('mobile-drafts:' + op + ':' + ctx.userId, operations[op].perMinute)) throw new MobileError(429);
-  const answer = await ask(ctx, op, args);
+  const { version, ...which } = args;
+  const answer = await (op === 'look' ? ask(ctx, 'read', which) : ask(ctx, op, args));
   if (!answer) {
     if (op === 'send') return { status: 'uncertain' };
     throw new MobileError(503);
   }
+  if (answer instanceof Response) return fileAnswer(answer);
   if (op === 'list') {
     if (!Array.isArray(answer.drafts) || !Array.isArray(answer.failed)) throw new MobileError(503);
     return {
@@ -113,11 +133,12 @@ export async function drafts(ctx: MobileContext, body: unknown, limited: (key: s
       cursor: answer.cursor ?? null,
     };
   }
+  if (op === 'look') return look(ctx, answer, version);
   // One that is not in the answer is read when it is opened.
   if (op === 'open') return { drafts: (Array.isArray(answer.drafts) ? answer.drafts : []).filter(record).map(row => draftView(ctx, row)) };
   if (op === 'discard') {
     return { results: (Array.isArray(answer.results) ? answer.results : []).map((row: Row) =>
       ({ mailboxId: row.inbox_id, id: row.draft_id, status: row.status, ...(row.reason ? { reason: row.reason } : {}) })) };
   }
-  return { ...answer, ...(op === 'send' ? {} : { draft: record(answer.draft) ? draftView(ctx, answer.draft) : null }) };
+  return { ...answer, ...(op === 'send' || op === 'file' ? {} : { draft: record(answer.draft) ? draftView(ctx, answer.draft) : null }) };
 }

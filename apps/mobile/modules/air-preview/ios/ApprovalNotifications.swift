@@ -20,7 +20,7 @@ final class ApprovalNotifications: NSObject, UNUserNotificationCenterDelegate {
     let review = UNNotificationAction(identifier: "REVIEW", title: NSLocalizedString("Review", comment: ""),
                                       options: [.foreground, .authenticationRequired])
     let category = UNNotificationCategory(identifier: Self.category, actions: [review],
-      intentIdentifiers: [], hiddenPreviewsBodyPlaceholder: NSLocalizedString("Approval requested", comment: ""), options: [])
+      intentIdentifiers: [], hiddenPreviewsBodyPlaceholder: NSLocalizedString("New request", comment: ""), options: [])
     center.getNotificationCategories { existing in
       var categories = Set(existing.filter { $0.identifier != Self.category })
       categories.insert(category)
@@ -105,12 +105,41 @@ final class ApprovalNotifications: NSObject, UNUserNotificationCenterDelegate {
     _ = take()
     _ = takeNotice()
     UIApplication.shared.unregisterForRemoteNotifications()
+    UserDefaults.standard.removeObject(forKey: Self.counted)
+    UNUserNotificationCenter.current().setBadgeCount(0, withCompletionHandler: nil)
+    clear { _ in true }
+  }
+
+  // The account and workspace whose requests the icon counts: the ones that were open last.
+  private static let counted = "mcpemails.counted"
+
+  /// A notification leaves the lock screen when what it is about is no longer in `open` (delivered.ts): a request that
+  /// was decided, changed or expired, or an inbox that works again. Other workspaces keep theirs.
+  func keep(_ user: String, _ workspace: String, _ open: Set<String>) {
+    UserDefaults.standard.set([user, workspace], forKey: Self.counted)
+    clear { about in
+      guard about["userId"] == user, about["workspaceId"] == workspace else { return false }
+      let name = about["mailboxId"] ?? ["id", "createdAt", "revision"].map { about[$0] ?? "" }.joined(separator: "/")
+      return !open.contains(name)
+    }
+  }
+
+  /// The count fell to zero while the app was closed.
+  func allDone(_ finished: @escaping () -> Void) {
+    guard let counted = UserDefaults.standard.stringArray(forKey: Self.counted), counted.count == 2 else { return finished() }
+    clear({ $0["id"] != nil && $0["userId"] == counted[0] && $0["workspaceId"] == counted[1] }, then: finished)
+  }
+
+  private func clear(_ done: @escaping ([String: String]) -> Bool, then finished: @escaping () -> Void = {}) {
     let center = UNUserNotificationCenter.current()
-    center.setBadgeCount(0, withCompletionHandler: nil)
     center.getDeliveredNotifications { delivered in
-      center.removeDeliveredNotifications(withIdentifiers: delivered.compactMap {
-        [Self.category, Self.noticeCategory].contains($0.request.content.categoryIdentifier) ? $0.request.identifier : nil
+      center.removeDeliveredNotifications(withIdentifiers: delivered.compactMap { item in
+        let content = item.request.content
+        guard let field = [Self.category: "review", Self.noticeCategory: "notice"][content.categoryIdentifier],
+              done(content.userInfo[field] as? [String: String] ?? [:]) else { return nil }
+        return item.request.identifier
       })
+      finished()
     }
   }
 

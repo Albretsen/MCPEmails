@@ -1,5 +1,6 @@
+import { t } from '../i18n/index.ts';
 import type { AppData, Mailbox, Policy } from './contract.ts';
-import { canSelect } from './presentation.ts';
+import { canSelect, displayedRule, type Store } from './presentation.ts';
 
 /** "Confirm in chat" asks too, until the workspace pauses it (chatEnabled is
  * false). Then the server sends such mail straight away. */
@@ -10,6 +11,14 @@ export function asks(policy: Policy, chatEnabled: boolean) {
 // A mailbox that isn't connected can't send. It has its own row when it needs a fix.
 export const sendable = (data: AppData) => data.mailboxes.filter(box => box.status === 'active');
 export const canAsk = (data: AppData, box: Mailbox) => canSelect(data, box, 'dashboard');
+
+/** "Ask me before sending" for all inboxes that can send, in a word or two. Undefined when none can. */
+export function askSummary(store: Store) {
+  const boxes = sendable(store.data);
+  const count = boxes.filter(box => asks(displayedRule(store, box), store.data.chatEnabled)).length;
+  if (!boxes.length) return undefined;
+  return count === boxes.length ? t('On') : count ? t('{count} of {total}', { count, total: boxes.length }) : t('Off');
+}
 
 export type AskCardState = {
   boxes: Mailbox[];
@@ -24,10 +33,10 @@ export type AskCardState = {
  * `known`: the mailboxes there were when it was hidden on this phone. Undefined
  * until that has been read. A mailbox connected later is not among them.
  * `kept`: the switch in the card was just used, so the card stays to show it. */
-export function askCard({ data, stale, ready, known, kept }: {
-  data: AppData; stale: boolean; ready: boolean; known?: readonly string[]; kept: boolean;
+export function askCard({ data, ready, known, kept }: {
+  data: AppData; ready: boolean; known?: readonly string[]; kept: boolean;
 }): AskCardState | undefined {
-  if (stale || !ready || !known || data.attention.length) return;
+  if (!ready || !known || data.attention.length) return;
   const boxes = sendable(data);
   const sending = boxes.filter(box => !asks(box.policy, data.chatEnabled));
   const one = boxes.length === 1 ? boxes[0] : undefined;

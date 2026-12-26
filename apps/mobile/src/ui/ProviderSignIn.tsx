@@ -1,6 +1,6 @@
 import { t } from '../i18n/index.ts';
 import { SymbolView } from './Symbol';
-import { Touch, space } from './Touch';
+import { dimmed, Touch, space } from './Touch';
 import { useIsFocused, useNavigation } from '@react-navigation/native';
 import { useState } from 'react';
 import { ActivityIndicator, Image, Platform, StyleSheet, Text, View } from 'react-native';
@@ -10,7 +10,11 @@ import { providerAction, testSignInAction } from './registration';
 import { recordStep } from '../journey/events';
 import { JourneyChoice } from '../journey/JourneyChoice';
 import { isHosted } from '../auth/deployment';
-import { Action, ErrorText, Page, rounded, useAir } from './Air';
+import { Action, buttonShape, ErrorText, Page, rounded, useAir } from './Air';
+import { haptic } from './haptics';
+import { Policies } from './Policies';
+import { SKY_PAGE } from './skyLayout.ts';
+import { Sentence, Words } from './Words';
 
 // Apple REST /appleid/button/logo (size=56, scale=3, color=white, border=false,
 // border_radius=0), developers.google.com/static/identity/images/g-logo.png,
@@ -67,31 +71,32 @@ export function ProviderSignIn({
     const opened = await openSignupPage(auth);
     setOpening(false);
     if (!navigation.isFocused()) return;
-    if (opened) (onBrowserRegistration ?? onSignIn)?.(startedAt);
-    else setFailed(true);
+    if (opened) return (onBrowserRegistration ?? onSignIn)?.(startedAt);
+    haptic.error();
+    setFailed(true);
   }
 
   return (
     <Page openPreview={testLogin || busy ? undefined : openPreview}
       testLogin={!!testLogin} welcome registration={registration} environment={auth?.environment ?? 'sample'}>
       {registration ? (
-        <Text accessibilityRole="header" style={[styles.title, { color: air.ink }]}>{t("Create your account")}</Text>
+        <Words beside={48} page={SKY_PAGE} accessibilityRole="header" style={[styles.title, { color: air.ink }]}>{t("Create your account")}</Words>
       ) : (
-        <Text style={[styles.promise, { color: air.ink }]}>
+        <Sentence style={[styles.promise, { color: air.ink }]}>
           {t("Your assistant drafts the email.\nYou decide what gets sent.")}
-        </Text>
+        </Sentence>
       )}
       {!auth && !testLogin ? (
         <View style={styles.actions}>
-          <Text style={[styles.promise, { color: air.body }]}>{t("This preview uses sample data.")}</Text>
+          <Sentence style={[styles.promise, { color: air.body }]}>{t("This preview uses sample data.")}</Sentence>
           {onPreviewRegistration && <Action label={t("Try sample setup")} testID="register-preview" onPress={onPreviewRegistration} />}
         </View>
       ) : <View style={[styles.actions, registration ? styles.registration : styles.signIn]}>
         {loading && <ActivityIndicator accessibilityLabel={t("Checking sign-in methods")} color={air.blue} />}
-        {closed && <Text accessibilityLiveRegion="polite" style={[styles.context, { color: air.body }]}>{t("New accounts are unavailable right now. You can still sign in with an existing account.")}</Text>}
+        {closed && <Sentence accessibilityLiveRegion="polite" style={[styles.context, { color: air.body }]}>{t("You can’t create an account right now. You can still sign in.")}</Sentence>}
         {unavailable && (
           <>
-            {focused && <ErrorText id="auth-notice" message={t("Can’t load sign-in options. Check your connection and try again.")} />}
+            {focused && <ErrorText id="auth-notice" message={t("Couldn’t load the sign-in options. Check your connection and try again.")} />}
             <Action label={t("Try again")} testID="retry-provider-options" onPress={auth.retryMethods} />
           </>
         )}
@@ -127,26 +132,31 @@ export function ProviderSignIn({
           })}
         </View>}
         {!testLogin && !!visible.length && (
-          <Text style={[styles.context, { color: air.body }]} accessibilityLiveRegion="polite">
-            {pendingProvider
-              ? t("Continuing with {name}…", { name: pendingProvider })
-              : registration
+          <View>
+            {/* Keeps its room while a sign-in is on its way, so nothing below it moves. */}
+            <Sentence style={[styles.context, { color: air.body, opacity: pendingProvider ? 0 : 1 }]}
+              accessibilityElementsHidden={!!pendingProvider} importantForAccessibility={pendingProvider ? 'no' : 'auto'}>
+              {registration
                 ? t("Use {choices} to create your account. Connecting an inbox is a separate step.", { choices })
                 : t("Connecting an inbox is a separate step.")}
-          </Text>
+            </Sentence>
+            {pendingProvider && <Text style={[styles.context, StyleSheet.absoluteFill, { color: air.body }]} accessibilityLiveRegion="polite">
+              {t("Continuing with {name}…", { name: pendingProvider })}</Text>}
+          </View>
         )}
         {focused && !unavailable && !busy && !loading && <ErrorText id="auth-notice"
-          message={failed ? t("Couldn’t open the sign-up page. Try again.") : auth?.error} />}
+          message={failed ? t("Couldn’t open your browser. Try again.") : auth?.error} />}
         {registration ? (
           <>
             {(testLogin || (canRegister && auth?.methods?.email)) && (
-              <Action label={opening ? t("Opening…") : testLogin || nativeEmail ? t("Sign up with email") : t("Sign up with email in browser")}
+              <Action label={testLogin || nativeEmail ? t("Create account with email") : t("Create account in your browser")}
                 testID="register-email" secondary disabled={busy} busy={opening} onPress={testLogin ?? registerByEmail} />
             )}
             {!testLogin && !nativeEmail && canRegister && auth?.methods?.email && (
-              <Text style={{ color: air.body, textAlign: 'center' }}>
-                {t("Create your account in the browser, confirm your email if asked, then sign in here.")}</Text>
+              <Sentence style={{ color: air.body, textAlign: 'center' }}>
+                {t("Create your account in the browser, confirm your email if asked, then sign in here.")}</Sentence>
             )}
+            {canRegister && !unavailable && <Policies disabled={busy} />}
             {onSignIn && (
               <Action label={t("Already have an account? Sign in")} testID="register-sign-in"
                 disabled={busy} secondary onPress={() => { auth?.clearError(); onSignIn(); }} />
@@ -155,33 +165,35 @@ export function ProviderSignIn({
         ) : (
           <>
             {(testLogin || auth?.methods?.email) && (
-              <Touch accessibilityRole="button" accessibilityLabel={t("Use password")} testID="password-sign-in"
+              <Touch accessibilityRole="button" accessibilityLabel={t("Sign in with password")} testID="password-sign-in"
                 disabled={busy || (!testLogin && (!auth || !openPassword))}
-                style={[styles.password, { backgroundColor: air.dark ? '#ffffff1c' : '#ffffffd9' }, busy && styles.disabled]}
+                style={[styles.password, { backgroundColor: air.dark ? '#ffffff1c' : '#ffffffd9' }, busy && dimmed]}
                 onPress={testLogin ?? (() => { auth?.clearError(); openPassword?.(); })}>
                 <SymbolView name={{ ios: 'key', android: 'key' }} size={19} tintColor={air.blue} />
-                <Text style={[styles.link, { color: air.blue }]}>{t("Use password")}</Text>
+                <Words beside={124} page={SKY_PAGE} style={[styles.link, { color: air.blue }]}>{t("Sign in with password")}</Words>
               </Touch>
             )}
             {canRegister && openRegistration && (
               <Touch accessibilityRole="button" accessibilityLabel={t("Create account")} testID="sign-in-register"
-                disabled={busy} style={[styles.inline, busy && styles.disabled]} onPress={openRegistration}>
+                disabled={busy} style={[styles.inline, busy && dimmed]} onPress={openRegistration}>
                 <Text style={[styles.context, { color: air.body }]}>{t("New here?")}{' '}
                   <Text style={{ fontWeight: '600', color: air.blue }}>{t("Create account")}</Text>
                 </Text>
               </Touch>
             )}
+            {/* Somebody new who signs in with Apple, Google or GitHub gets an account here as well. */}
+            {canRegister && !!visible.length && <Policies disabled={busy} />}
             {(showWelcome || openHelp) && (
               <View style={styles.examples}>
                 {showWelcome && <Touch accessibilityRole="button" accessibilityLabel={t("Explore examples")} testID="explore-examples"
-                  disabled={busy} style={[styles.inline, busy && styles.disabled]} onPress={showWelcome}>
+                  disabled={busy} style={[styles.inline, busy && dimmed]} onPress={showWelcome}>
                   <SymbolView name={{ ios: 'play.circle', android: 'play_circle' }} size={18} tintColor={air.blue} />
-                  <Text style={[styles.link, { fontSize: 15, color: air.blue }]}>{t("Explore examples")}</Text>
+                  <Words beside={84} page={SKY_PAGE} style={[styles.link, { fontSize: 15, color: air.blue }]}>{t("Explore examples")}</Words>
                 </Touch>}
                 {openHelp && <Touch accessibilityRole="button" accessibilityLabel={t('Help')} testID="sign-in-help"
-                  disabled={busy} style={[styles.inline, busy && styles.disabled]} onPress={openHelp}>
+                  disabled={busy} style={[styles.inline, busy && dimmed]} onPress={openHelp}>
                   <SymbolView name={{ ios: 'questionmark.circle', android: 'help' }} size={18} tintColor={air.blue} />
-                  <Text style={[styles.link, { fontSize: 15, color: air.blue }]}>{t('Help')}</Text>
+                  <Words beside={84} page={SKY_PAGE} style={[styles.link, { fontSize: 15, color: air.blue }]}>{t('Help')}</Words>
                 </Touch>}
               </View>
             )}
@@ -197,12 +209,10 @@ export function ProviderSignIn({
 
 const styles = StyleSheet.create({
   signIn: { flexGrow: 1 },
-  password: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, minHeight: 52,
-    borderRadius: 32, paddingHorizontal: 18, paddingVertical: 12, marginTop: 6 },
+  password: { ...buttonShape, gap: 8, paddingHorizontal: 18, marginTop: 6 },
   inline: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 7, minHeight: 44 },
   link: { fontSize: 16, fontWeight: '600', textAlign: 'center', flexShrink: 1 },
   examples: { marginTop: 'auto', paddingTop: 12, flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', columnGap: 24 },
-  disabled: { opacity: .56 },
   promise: { fontSize: 17, lineHeight: 24, textAlign: 'center' },
   actions: { gap: space[12], paddingTop: space[32] },
   registration: { paddingTop: space[20], gap: space[12] },

@@ -831,6 +831,18 @@ export function sanitizeEmailHtml(dirtyHtml) {
 }
 
 /**
+ * The same tokenizer with a policy of the caller's own, for a surface whose
+ * rules live next to it (src/lib/mobile/formatted.ts).
+ *
+ * @param {string} dirtyHtml
+ * @param {SanitizerPolicy} policy
+ * @returns {string}
+ */
+export function sanitizeWithPolicy(dirtyHtml, policy) {
+  return rebuildFromAllowList(dirtyHtml, policy);
+}
+
+/**
  * Sanitize untrusted signature HTML without any DOM dependency.
  *
  * @param {string} dirtyHtml Raw HTML from the editor / API client.

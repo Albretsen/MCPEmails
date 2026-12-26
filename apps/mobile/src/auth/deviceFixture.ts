@@ -18,7 +18,7 @@ export async function openDeviceFixture(transport: typeof fetch, ended: () => vo
     file.delete();
   }
   const raw = await SecureStore.getItemAsync(key, options);
-  if (!raw) throw new Error('Pair this device again.');
+  if (!raw) throw new Error('Pair this phone again.');
   return deviceGrant(transport, pairing(raw), save, ended);
 }
 

@@ -1,88 +1,105 @@
-import { t } from '../i18n/index.ts';
-import { moment } from '../i18n/dates.ts';
+import { DarkTheme, DefaultTheme, NavigationContainer, useNavigationContainerRef } from '@react-navigation/native';
+import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { BackHandler, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { SymbolView } from '../ui/Symbol';
-import { Touch } from '../ui/Touch';
 import { DraftCard, DraftHeading, reviewPage } from '../approval/DraftCard';
-import { PreviewControls, useInlineControls } from '../approval/ReviewControls';
 import { OriginalView } from '../approval/Original';
+import { PreviewControls, useInlineControls } from '../approval/ReviewControls';
 import { SenderWarning } from '../approval/SenderWarning';
 import { useAttention } from '../attention/theme';
-import { Action } from '../ui/Air';
+import { expiry, moment } from '../i18n/dates.ts';
+import { t } from '../i18n/index.ts';
+import { pageLayout, pageOptions } from '../ui/Header';
+import { Loading } from '../ui/Loading';
 import { Centered } from '../ui/LoadProblem';
-import { titleAndReason } from '../ui/topPlace.ts';
+import { useReducedMotion } from '../ui/Motion';
+import { useNow } from '../ui/useNow.ts';
 import type { OpeningState } from './opening';
 import type { ReviewPreview } from './scopedReview';
 
-// The one top bar of an approval, from a notification or from the list. It is
-// drawn here because the notification view shows before navigation is ready.
-// Its size follows the system's bar on other screens: iOS 26 made it taller.
-const glass = Platform.OS === 'ios' && parseInt(String(Platform.Version), 10) >= 26;
-export function ReviewHeader({ back, checking, title = t('Details') }: { back?: () => void; checking?: string; title?: string }) {
+type Shown = {
+  status: OpeningState; preview?: ReviewPreview; onScroll: (offset: number) => void;
+  /** To the Attention list, when there is nothing to open. */
+  home: () => void;
+};
+type Routes = { Under: undefined; Request: undefined };
+const Stack = createNativeStackNavigator<Routes>();
+// There is a page to go back to from the start, so the bar has its back button and the swipe works.
+const opened = { index: 1, routes: [{ name: 'Under' }, { name: 'Request' }] };
+
+/** Lies over the app while the request from a notification is looked up. In a stack of its own: there may be no account to navigate in yet.
+ * `RequestScreen` takes its place, so it has the same bar, the same page and the same way back. `left`: the person went back. */
+export function OpeningReview({ left, ...shown }: Shown & { left: () => void }) {
   const air = useAttention();
-  const safe = useSafeAreaInsets();
-  const ios = Platform.OS === 'ios';
-  return <View style={{ paddingTop: safe.top, paddingLeft: safe.left + (glass ? 16 : ios ? 8 : 4), paddingRight: safe.right + (glass ? 16 : 8), backgroundColor: air.page }}>
-    <View style={{ minHeight: glass ? 54 : ios ? 44 : 56, paddingBottom: glass ? 10 : 0, flexDirection: 'row', alignItems: 'center' }}>
-      <Touch testID={checking ? 'cancel-opening-review' : 'BackButton'} accessibilityRole="button"
-        accessibilityLabel={t('Back')} disabled={!back} onPress={back}
-        style={[{ width: 44, height: 44, justifyContent: 'center', alignItems: 'center' }, glass && { borderRadius: 22,
-          backgroundColor: air.paper, borderWidth: StyleSheet.hairlineWidth, borderColor: air.line }]}>
-        <SymbolView name={{ ios: 'chevron.left', android: 'arrow_back' }} size={22} tintColor={glass ? air.ink : air.blue} />
-      </Touch>
-      <Text accessibilityRole="header" numberOfLines={1} style={[{ flex: 1, fontSize: 17, fontWeight: '600', color: air.ink },
-        ios ? { textAlign: 'center' } : { fontSize: 20, fontWeight: '500', marginLeft: 12 }]}>{title}</Text>
-      <View style={{ width: 44 }}>{checking && <ActivityIndicator accessibilityLabel={checking} color={air.blue} />}</View>
-    </View>
+  const reduced = useReducedMotion();
+  const theme = air.dark ? DarkTheme : DefaultTheme;
+  const stack = useNavigationContainerRef<Routes>();
+  // Android's back button goes to whoever asked for it last. The pages below come up later than this one, so it asks again with every render.
+  useEffect(() => {
+    const listener = BackHandler.addEventListener('hardwareBackPress', () => {
+      if (stack.isReady() && stack.canGoBack()) stack.goBack();
+      return true;
+    });
+    return () => listener.remove();
+  });
+  const [back, setBack] = useState(false);
+  // iOS says so when the page is gone, Android when it starts to move away.
+  useEffect(() => {
+    if (!back) return;
+    const timer = setTimeout(left, Platform.OS === 'android' && !reduced ? 450 : 0);
+    return () => clearTimeout(timer);
+  }, [back, left, reduced]);
+  return <View testID="opening-review" accessibilityViewIsModal style={StyleSheet.absoluteFill}>
+    <NavigationContainer ref={stack} initialState={opened} onStateChange={state => setBack(!state?.index)} theme={{ ...theme,
+      // The app shows through behind a page that is swiped away.
+      colors: { ...theme.colors, background: 'transparent', card: air.page } }}>
+      <Stack.Navigator screenOptions={pageOptions(air, reduced)} screenLayout={pageLayout}>
+        <Stack.Screen name="Under" options={{ headerShown: false, title: '' }}>{() => null}</Stack.Screen>
+        <Stack.Screen name="Request" options={{ title: t('Request'), contentStyle: { backgroundColor: air.page } }}>
+          {() => <Opening {...shown} />}
+        </Stack.Screen>
+      </Stack.Navigator>
+    </NavigationContainer>
   </View>;
 }
 
-export function OpeningReview({ status, preview, dismiss, onScroll }: {
-  onScroll: (offset: number) => void;
-  status: OpeningState; preview?: ReviewPreview; dismiss?: () => void;
-}) {
+function Opening({ status, preview, home, onScroll }: Shown) {
   const air = useAttention();
   const safe = useSafeAreaInsets();
-  const [slow, setSlow] = useState(false);
-  const waiting = status === 'opening';
-  useEffect(() => {
-    setSlow(false);
-    if (!waiting) return;
-    const timer = setTimeout(() => setSlow(true), 3500);
-    return () => clearTimeout(timer);
-  }, [waiting]);
-  const message = status === 'changed' ? t('This approval changed or is no longer pending.')
-    : status === 'failed' ? t('Couldn’t check this approval. Check your connection and open it again from Attention.')
-    : preview ? t('Checking the latest status…') : t('Opening approval…');
-  const [title, reason] = titleAndReason(message);
   const inline = useInlineControls();
-  const controls = waiting && <PreviewControls draft={preview?.draft} noDelivery={preview?.noDelivery} />;
-  return <View testID="opening-review" accessibilityViewIsModal style={[StyleSheet.absoluteFill,
-    { backgroundColor: air.page, paddingTop: waiting ? 0 : safe.top }]}>
-    {waiting && <ReviewHeader back={dismiss} checking={message} />}
-    <View style={{ flex: 1, paddingLeft: safe.left, paddingRight: safe.right }}>
-      <ScrollView contentInsetAdjustmentBehavior="never" contentContainerStyle={[reviewPage, !waiting && { flexGrow: 1 }]}
-        scrollEventThrottle={16} onScroll={preview ? event => onScroll(Math.max(0, event.nativeEvent.contentOffset.y)) : undefined}>
-        {!waiting && <Centered alert icon={status === 'failed' ? { ios: 'exclamationmark.circle', android: 'error' } : { ios: 'envelope', android: 'mail' }}
-          title={title} detail={reason} action={dismiss && { label: t('Close'), id: 'close-opening-review', press: dismiss }} />}
-        {/* Nothing until the draft is known: a guess at its shape would jump when the real one arrives. */}
-        {waiting && preview && <>
-          <DraftHeading assistant={t('Review')} title={preview.draft.title} reserveEdit={preview.editable} busy
-            time={moment(preview.createdAt)} />
-          <SenderWarning reason={preview.senderWarning} />
-          {preview.forward && !preview.noDelivery && <OriginalView />}
-          <DraftCard draft={preview.draft} />
-        </>}
-        {waiting && slow && <Text accessibilityLiveRegion="polite" style={{ color: air.body, fontSize: 16 }}>
-          {preview ? t('You can read the draft while we check whether it still needs a decision.') : t('This is taking longer than usual. Still checking for the latest draft…')}
+  const now = useNow();
+  const waiting = status === 'opening';
+  const known = waiting ? preview : undefined;
+  const [slow, setSlow] = useState(false);
+  useEffect(() => {
+    if (!known) return;
+    const timer = setTimeout(() => setSlow(true), 3500);
+    return () => { clearTimeout(timer); setSlow(false); };
+  }, [known]);
+  const controls = waiting && <PreviewControls draft={known?.draft} noDelivery={known?.noDelivery} />;
+  return <View style={{ flex: 1, paddingLeft: safe.left, paddingRight: safe.right }}>
+    <ScrollView contentInsetAdjustmentBehavior="never" contentContainerStyle={[reviewPage, !known && { flexGrow: 1 }]}
+      scrollEventThrottle={16} onScroll={known ? event => onScroll(Math.max(0, event.nativeEvent.contentOffset.y)) : undefined}>
+      {/* Nothing until the draft is known: a guess at its shape would jump when the real one arrives. */}
+      {!known && (waiting ? <Loading />
+        : <Centered alert action={{ label: t('Back to Attention'), id: 'close-opening-review', press: home }} {...status === 'failed' ? {
+          icon: { ios: 'exclamationmark.circle', android: 'error' }, title: t('Couldn’t open this request'),
+          detail: t('Check your connection and open it again from Attention.'),
+        } : { icon: { ios: 'envelope', android: 'mail' }, title: t('This request is no longer waiting') }} />)}
+      {known && <>
+        <DraftHeading assistant={known.assistant} expires={known.expiresAt ? expiry(known.expiresAt, now) : undefined} title={known.draft.title} reserveEdit={known.editable} noEdit={known.noEdit || undefined} busy
+          time={moment(known.createdAt)} />
+        <SenderWarning reason={known.senderWarning} />
+        {known.forward && !known.noDelivery && <OriginalView />}
+        <DraftCard draft={known.draft} formatted={known.formatted || undefined} files={known.files} />
+        {slow && <Text accessibilityLiveRegion="polite" style={{ color: air.body, fontSize: 16 }}>
+          {t('You can read the email while we check that it’s still waiting.')}
         </Text>}
-        {dismiss && waiting && slow && <Action secondary label={t('Close')} testID="close-opening-review" onPress={dismiss} />}
         {/* Inside the page the buttons follow the draft, so they wait for it. */}
-        {inline && preview && controls}
-      </ScrollView>
-      {!inline && controls}
-    </View>
+        {inline && controls}
+      </>}
+    </ScrollView>
+    {!inline && controls}
   </View>;
 }

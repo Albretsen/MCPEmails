@@ -1,0 +1,15 @@
+<resources>
+    <string name="widget_label">要対応</string>
+    <string name="widget_description">承認を待っているメールの件数です。</string>
+    <string name="widget_waiting">承認待ち</string>
+    <string name="widget_one">承認待ちのメール1件</string>
+    <string name="widget_many">承認待ちのメール%1$d件</string>
+    <string name="widget_clear">すべて確認済み</string>
+    <string name="widget_sign_in">MCPEmailsを開いてログイン</string>
+    <string name="widget_open">開いて送信する内容を決める</string>
+    <string name="widget_ends_now">1分以内に期限切れ</string>
+    <string name="widget_ends_minutes">あと%1$d分で期限切れ</string>
+    <string name="widget_ends_hours">あと%1$d時間で期限切れ</string>
+    <string name="widget_ends_day">あと1日で期限切れ</string>
+    <string name="widget_ends_days">あと%1$d日で期限切れ</string>
+</resources>

@@ -21,8 +21,13 @@ export function useCover(visible: boolean) {
   }, [visible]);
 }
 
+/** True while a form or a question lies over the app. What comes by itself waits for it. */
+export function useSomethingOver() {
+  return useSyncExternalStore(subscribe, () => open > 0);
+}
+
 /** True while a modal covers the app on Android. It is a window of its own
  * there, and a screen reader could still move into the page behind it. */
 export function useCovered() {
-  return useSyncExternalStore(subscribe, () => open > 0) && Platform.OS === 'android';
+  return useSomethingOver() && Platform.OS === 'android';
 }

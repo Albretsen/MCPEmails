@@ -1,4 +1,3 @@
-import { useIsFocused } from '@react-navigation/native';
 import { useEffect, useState } from 'react';
 import { StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import Animated, { FadeIn, useDerivedValue, useFrameCallback, useSharedValue } from 'react-native-reanimated';
@@ -6,6 +5,7 @@ import { Plane } from '../attention/Plane';
 import { pose, READY, still } from '../attention/pull.ts';
 import { useAttention } from '../attention/theme';
 import { t } from '../i18n/index.ts';
+import { useOnTop } from './Modal';
 import { useReducedMotion } from './Motion';
 
 const HEIGHT = 110;
@@ -16,7 +16,7 @@ export function Loading() {
   const calm = useReducedMotion();
   const { width } = useWindowDimensions();
   // A tab is there before it is opened, and nothing is read until then.
-  const visible = useIsFocused();
+  const visible = useOnTop();
   const [slow, setSlow] = useState(false);
   useEffect(() => {
     if (!visible) return;
@@ -31,7 +31,7 @@ export function Loading() {
   useEffect(() => { frames.setActive(visible && !calm); }, [frames, visible, calm]);
   const at = useDerivedValue(() => ({
     ...pose({ ...still, mode: 'load', shift: READY, age: 1000 + clock.value }, width, 0, calm), words: 0,
-  }), [width, calm]);
+  }));
   return <View accessible accessibilityRole="progressbar" accessibilityLabel={t('Loading')} accessibilityState={{ busy: true }} style={s.page}>
     {/* As wide as the screen, whatever the margins of the page: the thread comes in from the edge. An answer that comes at once shows nothing. */}
     <Animated.View entering={FadeIn.delay(150).duration(250)} pointerEvents="none" style={{ width, height: HEIGHT }}>

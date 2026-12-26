@@ -7,10 +7,12 @@ import { reviewLabels, reviewNotes } from './review-notes';
 import { reviewText } from './review-text';
 import { composeHeld, plainHtml, splitHeld, type HeldSplit } from './held-edit';
 import { checkHeldDraft, editHeldDraft } from './held-draft';
+import { hasFormatting } from './formatted';
 import { draftSnapshotFrom, readPayload, readSummary } from '@/lib/approvals/payload';
 import { encryptToken } from '@/lib/crypto';
 import { neutralizeText } from '@/lib/textSafety';
 import type { Database } from '@/types/database.types';
+import type { Askers } from './assistants';
 import { MobileError, type MobileContext } from './auth';
 import { filesFor, metadata, type StoredFile } from './attachments';
 
@@ -23,12 +25,18 @@ type Fields = {
 };
 type AttentionItem = Key & {
   kind: 'approval'; canDecide: boolean; recipients: string[]; subject: string;
+  /** When it stops waiting. After that it is in Activity as expired, whether or not a job has marked it yet. */
+  expiresAt?: string;
+  /** The automation or the assistant that asks. Looked up for a whole answer at once (assistants.ts). */
+  assistant?: string;
   /** Why a person has to look at the sender. Beside the draft: build 11 refuses unknown keys inside it. */
   senderWarning?: string;
   /** The app can ask for the original email (/api/mobile/original). */
   forward?: true;
   /** A saved draft, read from the mailbox when it was held. The app has it checked when the review opens (/api/mobile/held). */
   saved?: true;
+  /** Every file that would be sent with it, except those of a forwarded email. In the order of `draft.attachments`, where that has them. */
+  files?: ItemFile[];
   /** Finished lines about what is sent that have no field of their own. For the batch sheet, which shows no message text. */
   notes?: string[];
   draft?: Fields & { editable: boolean; attachments: ReturnType<typeof metadata> };
@@ -39,7 +47,12 @@ type AttentionItem = Key & {
    * An edit made from this carries `keep: true`.
    */
   edit?: HeldEdit;
+  /** Why this person cannot edit it, for the app to say. Only when they may decide it. */
+  noEdit?: 'mailbox' | 'requester' | 'forward' | 'draft' | 'formatting';
+  /** The app can ask how the email looks (/api/mobile/formatted). `draft.body` has the same words. */
+  formatted?: true;
 };
+type ItemFile = { name: string; bytes: number | null };
 type Fixed = 'subject' | 'to' | 'attachments';
 /** `body` is the person's own words. The rest is shown, never sent back. */
 type HeldEdit = { body: string; signature?: string; quote?: string; files?: string[]; fixed?: Fixed[] };
@@ -79,14 +92,23 @@ function replyAddresses(value: unknown): string[] {
     .map(v => typeof v === 'string' ? v.match(/<([^<>\s]+)>$/)?.[1] ?? v : v), false);
 }
 
-// A provider draft's files stay with the provider: names only, no download.
-function draftFiles(value: unknown): string[] {
+// A provider draft's files stay with the provider: names and sizes only, no download.
+function draftFiles(value: unknown): ItemFile[] {
   if (!Array.isArray(value) || value.length > 50) throw new MobileError(400);
   return value.map(file => {
     const name = typeof file === 'string' ? file : record(file) ? file.filename ?? file.name : undefined;
     if (!safe(name)) throw new MobileError(400);
-    return name;
+    return { name, bytes: record(file) && typeof file.size_bytes === 'number' ? file.size_bytes : null };
   });
+}
+
+/** `listed`: every build refuses an answer with a page, a program, more than ten files or more than 5 MB
+ * in `draft`. Such files are named beside it instead, as those of a saved draft are, and an edit keeps them. */
+function carried(input: unknown): { files: StoredFile[]; listed: ItemFile[] } {
+  try { return { files: filesFor(input), listed: [] }; } catch {
+    return { files: [], listed: draftFiles(Array.isArray(input) ? input.map(file => ({ filename: file?.filename,
+      size_bytes: typeof file?.data === 'string' ? Buffer.byteLength(file.data, 'base64') : null })) : input) };
+  }
 }
 
 // A held schedule is stored signed (signature-compose.ts#heldSchedulePayload):
@@ -113,7 +135,7 @@ function signedHtml(text: string, html: unknown) {
 // A forward holds the original locator and optional note. A reply holds
 // threading arguments. The queue resolves subjects and reply recipients
 // before sealing its summary. Never rewrite these as composed email sends.
-function projection(ctx: MobileContext, row: Row, source: Record<string, unknown>, summary: Record<string, unknown>) {
+function projection(ctx: MobileContext, row: Row, source: Record<string, unknown>, summary: Record<string, unknown>, listed: ItemFile[] = []) {
   const editable = row.operation === 'email_send' || row.operation === 'schedule_create';
   let message = source;
   if (row.operation === 'draft_send') {
@@ -162,7 +184,8 @@ function projection(ctx: MobileContext, row: Row, source: Record<string, unknown
     try { shown = reviewText(html as string, text, labels); }
     catch { return null; }
   }
-  const names = row.operation === 'draft_send' ? draftFiles(message.attachments) : [];
+  const kept = row.operation === 'draft_send' ? draftFiles(message.attachments) : listed;
+  const names = kept.map(file => file.name);
   const notes = ctx.fixture ? '' : reviewNotes(labels, {
     // A saved draft records its sender only when that is not the mailbox itself.
     from: source.from ? addresses([source.from], false)[0]
@@ -186,14 +209,16 @@ function projection(ctx: MobileContext, row: Row, source: Record<string, unknown
   // A message whose words cannot be told apart is still shown and decided, just not edited.
   try { if (composed && !ctx.fixture && !locked) split = splitHeld(text, html, labels); } catch { /* Stays null. */ }
   const whole = editable && !rich && !notes;
-  const fixed: Fixed[] = row.operation === 'email_reply' ? ['subject', 'to'] : row.operation === 'draft_send' ? ['attachments'] : [];
+  const fixed: Fixed[] = row.operation === 'email_reply' ? ['subject', 'to'] : [];
+  if (row.operation === 'draft_send' || listed.length) fixed.push('attachments');
   const held = split && (!whole || split.html?.block) ? {
     split,
     edit: { body: split.body, ...(split.signature ? { signature: split.signature } : {}),
       ...(split.quote ? { quote: split.quote } : {}), ...(names.length ? { files: names } : {}),
       ...(fixed.length ? { fixed } : {}) } satisfies HeldEdit,
   } : undefined;
-  return { draft, lines, editable: whole, held };
+  const noEdit = row.operation === 'email_forward' ? 'forward' : locked ? 'draft' : 'formatting';
+  return { draft, lines, kept, editable: whole, held, noEdit, rich: rich ? { html: html as string, text } : undefined } as const;
 }
 
 function pending(ctx: MobileContext) {
@@ -219,23 +244,28 @@ export function present(ctx: MobileContext, row: Row) {
   const access = approvalAccess(ctx.role, ctx.userId, row.inboxes, row.hold_reason, true);
   if (access.hidden || access.redacted) return null;
   const summary = readSummary(row.summary);
+  const ends = Date.parse(row.expires_at ?? '');
+  // True of the request whether or not its message can be shown.
+  const known = {
+    kind: 'approval' as const, id: row.id, revision: row.revision, createdAt: row.created_at, mailboxId: row.inbox_id,
+    ...(Number.isFinite(ends) && { expiresAt: new Date(ends).toISOString() }),
+  };
   const item: AttentionItem = {
-    kind: 'approval', id: row.id, revision: row.revision, createdAt: row.created_at,
-    mailboxId: row.inbox_id, subject: safe(summary.subject) ? summary.subject : 'Send awaiting approval',
+    ...known, subject: safe(summary.subject) ? summary.subject : 'Send awaiting approval',
     recipients: [], canDecide: false,
   };
-  const readonly = { item, files: [] as StoredFile[], source: null, split: undefined as HeldSplit | undefined };
+  const readonly = { item, files: [] as StoredFile[], source: null, split: undefined as HeldSplit | undefined, rich: undefined };
   if (ctx.role === 'viewer') return readonly;
   const source = ctx.fixture ? summary : readPayload(row);
   if (!source || (!ctx.fixture && source.inbox_id !== row.inbox_id)) return readonly;
   try {
-    const preview = projection(ctx, row, source, summary);
-    if (!preview) return readonly;
-    const { draft } = preview;
     const stored = ctx.fixture && source.mobile_files
       ? readPayload({ payload: source.mobile_files, payload_encrypted: true }) : source;
     if (!stored || (source.mobile_files && !Array.isArray(stored.attachments))) return readonly;
-    const files = filesFor(stored.attachments);
+    const { files, listed } = ctx.fixture ? { files: filesFor(stored.attachments), listed: [] } : carried(stored.attachments);
+    const preview = projection(ctx, row, source, summary, listed);
+    if (!preview) return readonly;
+    const { draft } = preview;
     const allowed = access.canDecide && (row.hold_reason !== 'recipient_rule' || canDecide(ctx.role));
     const mayEdit = allowed && row.requested_by === ctx.userId && row.inboxes.status === 'active';
     const editable = preview.editable && mayEdit;
@@ -243,25 +273,31 @@ export function present(ctx: MobileContext, row: Row) {
     item.subject = draft.subject;
     item.recipients = draft.to;
     item.draft = { ...draft, editable, attachments: metadata(files) };
+    if (files.length || preview.kept.length) item.files = files.length ? item.draft.attachments.map(({ name, size }) => ({ name, bytes: size })) : preview.kept;
     if (mayEdit && preview.held) item.edit = preview.held.edit;
+    if (allowed && !editable && !item.edit) item.noEdit = row.inboxes.status !== 'active' ? 'mailbox' : mayEdit ? preview.noEdit : 'requester';
+    if (preview.rich && hasFormatting(preview.rich.html)) item.formatted = true;
     if (row.operation === 'email_forward') item.forward = true;
     if (row.operation === 'draft_send' && allowed) item.saved = true;
     if (preview.lines.length) item.notes = preview.lines;
     if (hasSenderWarning(row.no_approval_wait_reason)) item.senderWarning = row.no_approval_wait_reason!;
-    return { item, files, source, split: item.edit && preview.held?.split };
+    return { item, files, source, split: item.edit && preview.held?.split, rich: preview.rich };
   } catch (error) {
     // One request that cannot be read never takes the others with it.
     if (!(error instanceof MobileError)) console.error('[mobile] approval could not be shown', row.id, (error as Error)?.name);
-    const { id, revision, createdAt, mailboxId, kind } = item;
-    return { ...readonly, item: { kind, id, revision, createdAt, mailboxId, subject: item.subject, recipients: [], canDecide: false } };
+    return { ...readonly, item: { ...known, subject: item.subject, recipients: [], canDecide: false } };
   }
 }
 
-export async function readApprovals(ctx: MobileContext): Promise<AttentionItem[]> {
+export async function readApprovals(ctx: MobileContext, askers?: Askers): Promise<AttentionItem[]> {
   if (!ctx.inboxIds.length) return [];
   const { data, error, count } = await pending(ctx).order('created_at', { ascending: false });
   if (error || !data || data.length !== count) throw new MobileError(503);
-  return data.flatMap(row => present(ctx, row)?.item ?? []);
+  return data.flatMap(row => {
+    const item = present(ctx, row)?.item;
+    if (item) askers?.set(row.id, row);
+    return item ?? [];
+  });
 }
 
 // A notification is a locator, never authority. Match the wire strings
@@ -292,7 +328,7 @@ export async function notificationApproval(ctx: MobileContext, input: unknown) {
   const review = present(ctx, data);
   if (!review?.item.draft || !review.item.canDecide || data.inboxes.id !== review.item.mailboxId)
     throw new MobileError(409);
-  return { item: review.item, box: data.inboxes, chatEnabled: data.workspaces.chat_send_confirm_enabled };
+  return { item: review.item, box: data.inboxes, chatEnabled: data.workspaces.chat_send_confirm_enabled, row: data };
 }
 
 // The exact version on the person's screen.
@@ -355,11 +391,11 @@ async function keepEdit(ctx: MobileContext, { row, item, files: prior, source, s
   const fixed = item.edit.fixed ?? [];
   if ((fixed.includes('subject') && subject !== item.draft.subject) ||
       (fixed.includes('to') && !sameList(to, item.draft.to))) throw new MobileError(400);
+  if (fixed.includes('attachments') && attachments !== undefined && (!Array.isArray(attachments) || attachments.length)) throw new MobileError(400);
   const { text, html } = composeHeld(split, draft.body.replace(/\r\n/g, '\n').trimEnd());
   const summary = readSummary(row.summary);
 
   if (row.operation === 'draft_send') {
-    if (attachments !== undefined && (!Array.isArray(attachments) || attachments.length)) throw new MobileError(400);
     const snapshot = { ...record(source.draft_snapshot) ? source.draft_snapshot : {}, subject, to, cc, bcc, body_text: text, body_html: html };
     reviewable(ctx, row, { ...source, draft_snapshot: snapshot }, summary);
     // The recorded copy holds this much. A longer one could not be reviewed again.
@@ -368,7 +404,7 @@ async function keepEdit(ctx: MobileContext, { row, item, files: prior, source, s
       to, cc, bcc, subject, text, html, send_at: sendAt });
   }
 
-  const files = filesFor(attachments, prior);
+  const files = fixed.includes('attachments') ? source.attachments as unknown[] : filesFor(attachments, prior);
   const reply = row.operation === 'email_reply';
   const next = { ...source, ...(reply ? {} : { subject, to }), cc, bcc, body: text, attachments: files,
     ...(html === null ? {} : { html_body: html }) };
@@ -379,8 +415,9 @@ async function keepEdit(ctx: MobileContext, { row, item, files: prior, source, s
 
 // Never save what this person could not then read, approve or edit again. New
 // words can turn a message with a kept part into an ordinary one, or back.
+// The lines above them count as well, such as the one with its listed files.
 function reviewable(ctx: MobileContext, row: Row, source: Record<string, unknown>, summary: Record<string, unknown>) {
-  const next = projection(ctx, row, source, summary);
+  const next = projection(ctx, row, source, summary, carried(source.attachments).listed);
   if (!next?.held && !next?.editable) throw new MobileError(400);
 }
 

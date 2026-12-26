@@ -25,11 +25,19 @@ export function approvalEdit(item: AttentionItem, draft: Draft, attachments?: Ed
   };
 }
 
+/** Where the text typed for a request is kept, whichever version of it. */
+export const requestKey = ({ id, createdAt, mailboxId }: Pick<ApprovalKey, 'id' | 'createdAt' | 'mailboxId'>) => 'request/' + JSON.stringify([id, createdAt, mailboxId]);
+
 /** The same request, whichever version of it. */
 export function sameRequest(item: AttentionItem, change: Pick<ApprovalKey, 'id' | 'createdAt' | 'mailboxId'>) {
   return item.kind === 'approval' && item.id === change.id && item.createdAt === change.createdAt &&
     item.mailboxId === change.mailboxId;
 }
+
+/** The same version of a request. What was edited on this phone has a number of its own here, and a notification has the
+ * server's: `here` in edits.ts knows both. */
+export const sameVersion = (a: ApprovalKey, b: ApprovalKey, here: (key: ApprovalKey) => ApprovalKey = key => key) =>
+  requestKey(a) === requestKey(b) && here(a).revision === here(b).revision;
 
 export function canAct(data: AppData, change: ApprovalChange) {
   return data.canWrite && data.attention.some(row => sameRequest(row, change) && row.draft && row.revision === change.revision &&
@@ -54,7 +62,7 @@ export function confirmed(data: Pick<AppData, 'attention'>, change: ApprovalChan
 /** `blocked`: the draft got another sender or left its conversation, which this request doesn't show. */
 export type DraftCheck = 'same' | 'changed' | 'gone' | 'blocked';
 
-/** Has the server compare a held saved draft with the mailbox. After `changed` the request has a new version to load. */
+/** Has the server compare a held saved draft with the inbox. After `changed` the request has a new version to load. */
 export async function checkDraft(request: Request, scope: Scope, { id, mailboxId, createdAt, revision }: ApprovalKey, signal: AbortSignal) {
   const { status } = await scoped<ScopedReply & { status?: unknown }>(request, scope, '/held',
     { id, mailboxId, createdAt, revision }, signal, 15000);
@@ -70,12 +78,14 @@ export function sameEdit(before: AttentionItem, now: AttentionItem) {
   return kept(before) === kept(now) && before.draft?.editable === now.draft?.editable;
 }
 
-export type Unsaved = 'changed' | 'replaced' | 'gone' | 'draft_gone' | 'locked' | 'invalid' | 'unknown';
+/** `expired`: it ran out, and can be put back up. */
+export type Unsaved = 'changed' | 'replaced' | 'gone' | 'expired' | 'draft_gone' | 'locked' | 'too_large' | 'invalid' | 'unknown';
 
 /** Why an edit was not saved. `error` is the server's refusal, `now` the request as last read. */
 export function unsaved(error: { status: number; reason?: string } | undefined, before: AttentionItem, now?: AttentionItem): Unsaved {
   if (!now) return 'gone';
   if (error?.reason === 'locked' || error?.reason === 'draft_gone') return error.reason;
+  if (error?.status === 413) return 'too_large';
   if (now.revision !== before.revision) return sameEdit(before, now) ? 'changed' : 'replaced';
   if (error?.status === 400) return 'invalid';
   if (error?.status === 403) return 'locked';
@@ -85,6 +95,25 @@ export function unsaved(error: { status: number; reason?: string } | undefined, 
 /** The words of two versions are the same, for example when only the claim of a saved draft moved the revision. */
 const sameWords = (a: AttentionItem, b: AttentionItem) => a.revision === b.revision ||
   JSON.stringify([a.draft, a.edit]) === JSON.stringify([b.draft, b.edit]);
+
+/**
+ * The request that a text is saved to. One that ran out while somebody was writing is put back up first, without a
+ * question: nothing is sent, and it is read and decided like any other. Undefined: it couldn’t be put back up.
+ */
+export async function savesTo(item: AttentionItem, { again, over, now, reload, ranOut, renew }: {
+  /** The button that puts it back up was tapped. */
+  again?: boolean;
+  /** It ran out by the phone’s clock, which can know it before the account does. */
+  over: boolean;
+  now: () => AttentionItem | undefined;
+  reload: () => Promise<unknown>;
+  /** The account says that it ran out, and that it can be put back up. */
+  ranOut: () => boolean;
+  renew: () => Promise<AttentionItem | undefined>;
+}): Promise<AttentionItem | undefined> {
+  if (over && !again && now()) await reload();
+  return again || !now() && ranOut() ? renew() : item;
+}
 
 /** An open editor: the version it opened with, and the last one the person was told about. */
 export type Editing = { opened: AttentionItem; base: AttentionItem };
@@ -122,41 +151,47 @@ export async function saveEdit({ opened, base }: Editing, draft: Draft, files: E
 }
 
 /**
- * The request a screen shows. `moved`: a later version than the one it was opened
- * with. That says so, and is decided with new taps. `kept` is what an editor or
- * a check holds on to, also when the request is gone.
+ * Whether two versions of a request are the same email for whoever has read one of them. A mail app that saves a draft
+ * again as it was gives it another number. Files, the original of a forward and the look of formatted text are only named
+ * here, and can be others under the same names. So of an email that has any of them, every version counts as another.
  */
-export function requestShown(rows: AttentionItem[], key: ApprovalKey, kept?: AttentionItem): { item?: AttentionItem; moved: boolean } {
+export function sameEmail(a: AttentionItem, b: AttentionItem) {
+  const whole = ({ draft, files, forward, formatted }: AttentionItem) => !files?.length && !draft?.attachments?.length && !forward && !formatted;
+  const email = ({ revision: _, expiresAt: __, ...rest }: AttentionItem) => JSON.stringify(rest);
+  return sameRequest(a, b) && (a.revision === b.revision || whole(a) && whole(b) && email(a) === email(b));
+}
+
+/**
+ * The request a screen shows. `moved`: a later version than the one it was opened
+ * with, and another email than the one that was `read` there. That says so, and is
+ * decided with new taps. `kept` is what an editor or a check holds on to, also when
+ * the request is gone.
+ */
+export function requestShown(rows: AttentionItem[], key: ApprovalKey, kept?: AttentionItem, read?: AttentionItem): { item?: AttentionItem; moved: boolean } {
   const latest = rows.find(row => sameRequest(row, key) && row.draft);
   if (kept) return { item: latest ?? kept, moved: false };
   const item = rows.find(row => row.id === key.id && row.mailboxId === key.mailboxId &&
     // Each failed sign-in moves this time. It is still the same problem.
     (row.kind === 'disconnected' || (row.revision === key.revision && row.createdAt === key.createdAt)));
-  const moved = !item && !!latest && latest.revision > key.revision;
-  return { item: moved ? latest : item, moved };
+  if (item || !latest || latest.revision <= key.revision) return { item, moved: false };
+  return { item: latest, moved: !(read && sameEmail(read, latest)) };
 }
 
-/** What an approval came to, as far as the answer shows: a send is queued first, and may be out already. */
-export function approvedMessage(data: AppData | undefined, item: AttentionItem, now = Date.now()) {
-  if (item.draft?.sendAt) return t('Schedule approved');
-  const send = data?.noDelivery ? undefined : data?.activity?.find(row => row.kind === 'send' && row.approvalId === item.id);
-  if (send?.status === 'sent') return t('Email sent');
-  // Queued for later, for example by a sending limit.
-  const later = send?.status === 'scheduled' && !!send.sendAt && Date.parse(send.sendAt) > now + 60_000;
-  return send?.status === 'sending' || (send?.status === 'scheduled' && !later) ? t('Approved. Sending…') : t('Draft approved');
-}
+/** `renew`: what a button says that puts the request back up for approval first, and then saves the text to it. */
+export type Problem = [title: string, message: string, renew?: string];
 
-export type Problem = [title: string, message: string];
-
-/** The editor stays open after each of these, with everything the person typed. */
+/** The editor stays open after each of these, or opens again, with everything the person typed. */
 export function unsavedMessage(why: Unsaved): Problem {
   switch (why) {
-    case 'changed': return [t('Your changes aren’t saved yet'), t('The draft changed in the meantime. Save again to use your text, or close the editor to see the latest version.')];
-    case 'replaced': return [t('This draft changed'), t('Your text can’t be added to the new version. Copy it if you need it, then close the editor to see the latest version.')];
-    case 'gone': return [t('This request is no longer pending'), t('Your changes weren’t saved. Your text is still here if you want to copy it.')];
-    case 'draft_gone': return [t('The draft is no longer in the mailbox'), t('Your changes weren’t saved. Your text is still here if you want to copy it.')];
-    case 'locked': return [t('This draft can’t be edited here'), t('Change it in your mail app instead, then open this request again. Your text is still here if you want to copy it.')];
-    case 'invalid': return [t('Check your draft'), t('Your changes weren’t accepted. Check the recipients, the message and the send time, then save again.')];
-    default: return [t('Couldn’t verify your changes'), t('Your text is still here. Check your connection, then save again.')];
+    case 'expired': return [t('This request expired'), t('Ask for approval again to keep your changes. You can then look at it once more before you approve.'),
+      t('Ask for approval again')];
+    case 'changed': return [t('Your changes aren’t saved yet'), t('The email changed in the meantime. Save again to use your text, or close the editor to see the latest version.')];
+    case 'replaced': return [t('This request changed'), t('Your text can’t be added to the new version. Copy it if you need it, then close the editor to see the latest version.')];
+    case 'gone': return [t('This request is no longer waiting'), t('Your changes weren’t saved. Your text is still here if you want to copy it.')];
+    case 'draft_gone': return [t('This email is no longer in the inbox'), t('Your changes weren’t saved. Your text is still here if you want to copy it.')];
+    case 'locked': return [t('This email can’t be edited'), t('Change it in your mail app instead, then open this request again. Your text is still here if you want to copy it.')];
+    case 'too_large': return [t('The files are too large'), t('Your changes weren’t saved. Remove a file or choose a smaller one, then save again.')];
+    case 'invalid': return [t('Check the email'), t('Your changes aren’t saved yet. Check the recipients, the message and the send time, then save again.')];
+    default: return [t('Couldn’t save your changes'), t('Your text is still here. Check your connection, then save again.')];
   }
 }

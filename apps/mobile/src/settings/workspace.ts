@@ -1,4 +1,4 @@
-import { WorkspaceUnavailable } from '../auth/accountTransport.ts';
+import { NotAsked, WorkspaceUnavailable } from '../auth/accountTransport.ts';
 import type { Access } from '../auth/Account';
 import { isAppData, isId, isRecord, type AppData } from './contract.ts';
 
@@ -24,6 +24,10 @@ const sessions = new WeakMap<Request, Request>();
 // The account's own request behind a workspace's, for code that compares sessions.
 export const sessionRequest = (request: Request) => sessions.get(request) ?? request;
 
+/** For what this person has just done: it is still told when they have left the page, the workspace or the app. */
+export const lasting = (request: Request, { userId, workspaceId }: { userId: string; workspaceId: string }): Request =>
+  (path, options) => sessionRequest(request)(path, { ...options, workspaceId, decidedBy: userId });
+
 /**
  * Every request of one visit to one workspace. The id is fixed when the visit
  * starts, so a write can't land in the workspace opened after it, and an answer
@@ -31,16 +35,18 @@ export const sessionRequest = (request: Request) => sessions.get(request) ?? req
  * workspace answers. The first one shown is then `shown` and named from there
  * on: the default can change, and an open app must not move with it.
  */
-export function workspaceVisit(request: Request, chosen: string | undefined, lost: () => void, shown?: (id: string) => void) {
+export function workspaceVisit(request: Request, chosen: string | undefined, lost: (id: string) => void, shown?: (id: string) => void,
+  /** Every whole answer about this workspace, for the next time the app opens. Nobody gets it before this has ended. */
+  keep?: (data: AppData) => Promise<void>) {
   let live = true;
   let id = chosen;
   function leave() {
     if (!live) return;
     live = false;
-    lost();
+    lost(id!);
   }
   const bound: Request = async <T>(path: string, options?: Parameters<Request>[1]) => {
-    if (!live) throw new Error('Workspace changed');
+    if (!live) throw new NotAsked('Workspace changed');
     // Only push registration names another workspace than the open one.
     const named = options?.workspaceId ?? id;
     let result: T;
@@ -61,6 +67,11 @@ export function workspaceVisit(request: Request, chosen: string | undefined, los
       // Another read that named nothing settled it first. The next one names it.
       if (id && result.workspaceId !== id) throw new Error('Workspace changed');
       if (!id) { id = result.workspaceId; shown?.(id); }
+    }
+    // The answer to a tapped notification looks the same and holds that one request only.
+    if (keep && path !== '/settings/review' && isAppData(result) && result.workspaceId === id) {
+      await keep(result);
+      if (!live) throw new Error('Workspace changed');
     }
     return result;
   };

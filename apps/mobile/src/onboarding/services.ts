@@ -1,6 +1,8 @@
 import { isHosted, production, scheme } from '../auth/deployment.ts';
 // Only fixed deployment targets. The browser never receives a device token,
-// email, user ID or workspace ID from the app.
+// email, user ID or workspace ID from the app. The one exception is the address
+// typed to reset a password. It goes to our own page in the fragment, which is in
+// no request, log or referrer, and the page takes it out before anything reads it.
 import { assistantLinks, origin } from './assistantLinks.ts';
 export { stagingServer } from './assistantLinks.ts';
 const endpoint = origin + '/api/mobile/handoff';
@@ -21,6 +23,7 @@ export type SettingsSafari = {
   openSettingsAsync(ticket: string): Promise<string>;
   waitSettingsAsync(ticket: string): Promise<boolean>;
   cancelSettingsAsync(ticket: string): Promise<void>;
+  forgetWebsitesAsync?(): Promise<void>;
 };
 type Options = {
   appConsent?: boolean;
@@ -254,18 +257,18 @@ export function openSignupPage(auth: Account, open = present) {
   return openSignedOutPage(auth, 'signup', open);
 }
 
-export function openPasswordRecovery(auth: Account, open = present) {
-  return openSignedOutPage(auth, 'recovery', open);
+export function openPasswordRecovery(auth: Account, email: string, open = present) {
+  return openSignedOutPage(auth, 'recovery', open, email);
 }
 
-async function openSignedOutPage(auth: Account, task: 'signup' | 'recovery', open: Present) {
+async function openSignedOutPage(auth: Account, task: 'signup' | 'recovery', open: Present, email = '') {
   if (opening || !isLive(auth) || auth?.status !== 'signedOut' || auth.userId !== null) return false;
   opening = true;
   try {
     if (task === 'recovery') {
       // The reset email must open in the browser that started recovery (PKCE).
       // Keep the browser's sign-in and dashboard navigation outside the app.
-      await open(origin + '/forgot-password?from=mobile', 'external');
+      await open(origin + '/forgot-password?from=mobile' + (email && '#email=' + encodeURIComponent(email)), 'external');
     } else {
       // An existing browser login would otherwise redirect straight to the dashboard.
       await open(origin + '/signup?redirect=%2Fonboarding%2Fmobile%2Freturn', 'browser');

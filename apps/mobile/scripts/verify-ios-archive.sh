@@ -30,22 +30,28 @@ fi
 codesign -d --entitlements - --xml "$app" > "$out/entitlements.plist"
 [[ $(plutil -extract CFBundleIdentifier raw "$app/Info.plist") == "$bundle" ]] || exit 1
 plutil -extract CFBundleURLTypes json -o - "$app/Info.plist" | grep -Fq "\"$scheme\"" || exit 1
-extension="$app/PlugIns/MCPEmailsReview.appex"
+extensions="$app/PlugIns"
 [[ $(plutil -extract aps-environment raw "$out/entitlements.plist") == "$apns" ]] || exit 1
-[[ $(plutil -extract CFBundleIdentifier raw "$extension/Info.plist") == "$bundle.review" ]] || exit 1
-for component in "$app" "$extension"; do
+# A silent push keeps the number on the widget and the icon right. Any other mode needs a reason for App Review.
+[[ $(plutil -extract UIBackgroundModes json -o - "$app/Info.plist") == '["remote-notification"]' ]] \
+  || { echo 'Unexpected background modes' >&2; exit 1; }
+[[ $(cd "$extensions" && echo *) == 'MCPEmailsNotify.appex MCPEmailsReview.appex MCPEmailsWidget.appex' ]] \
+  || { echo 'Unexpected extensions in the archive' >&2; exit 1; }
+for name in MCPEmails MCPEmailsReview MCPEmailsNotify MCPEmailsWidget; do
+  component="$extensions/$name.appex" kind=$(tr '[:upper:]' '[:lower:]' <<< "${name#MCPEmails}")
+  if [[ "$name" == MCPEmails ]]; then component="$app" kind=app; fi
+  [[ "$kind" == app || $(plutil -extract CFBundleIdentifier raw "$component/Info.plist") == "$bundle.$kind" ]] || exit 1
   [[ $(plutil -extract CFBundleVersion raw "$component/Info.plist") == "$MOBILE_BUILD_NUMBER" ]] || exit 1
   [[ $(plutil -extract MCPReviewTeam raw "$component/Info.plist") == "$MOBILE_APPLE_TEAM" ]] || exit 1
-  kind=app
-  if [[ "$component" == "$extension" ]]; then kind=review; fi
   codesign -d --entitlements - --xml "$component" | plutil -convert json -o - - | node scripts/signed-config.cjs "$kind"
+  if [[ "$archive" == MCPEmails ]] && LC_ALL=C grep -aEq 'staging.mcpemails.com|com.mcpemails.staging' "$component/$name"; then
+    echo "Staging address in the production $name" >&2
+    exit 1
+  fi
 done
 if [[ "$archive" == MCPEmails ]]; then
-  for binary in "$app/MCPEmails" "$extension/MCPEmailsReview"; do
-    if LC_ALL=C grep -aEq 'staging.mcpemails.com|com.mcpemails.staging' "$binary"; then exit 1; fi
-  done
   LC_ALL=C grep -aFq 'https://mcpemails.com/api/mobile/handoff' "$app/MCPEmails"
-  LC_ALL=C grep -aFq 'https://mcpemails.com/api/mobile/settings' "$extension/MCPEmailsReview"
+  LC_ALL=C grep -aFq 'https://mcpemails.com/api/mobile/settings' "$extensions/MCPEmailsReview.appex/MCPEmailsReview"
 fi
-otool -L "$extension/MCPEmailsReview" | grep -Fq 'UserNotificationsUI.framework'
+otool -L "$extensions/MCPEmailsReview.appex/MCPEmailsReview" | grep -Fq 'UserNotificationsUI.framework'
 node scripts/check-bundle.mjs "$app/main.jsbundle"

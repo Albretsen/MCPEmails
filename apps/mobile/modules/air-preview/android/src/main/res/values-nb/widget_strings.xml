@@ -1,0 +1,15 @@
+<resources>
+    <string name="widget_label">Oppfølging</string>
+    <string name="widget_description">Hvor mange e-poster som venter på deg.</string>
+    <string name="widget_waiting">venter</string>
+    <string name="widget_one">1 e-post venter</string>
+    <string name="widget_many">%1$d e-poster venter</string>
+    <string name="widget_clear">Du er à jour</string>
+    <string name="widget_sign_in">Åpne MCPEmails for å logge inn</string>
+    <string name="widget_open">Åpne og bestem hva som sendes</string>
+    <string name="widget_ends_now">Utløper om under ett minutt</string>
+    <string name="widget_ends_minutes">Utløper om %1$d min</string>
+    <string name="widget_ends_hours">Utløper om %1$d t</string>
+    <string name="widget_ends_day">Utløper om 1 dag</string>
+    <string name="widget_ends_days">Utløper om %1$d dager</string>
+</resources>
