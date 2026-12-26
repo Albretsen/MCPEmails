@@ -39,7 +39,7 @@ Test accounts, samples and previews keep nothing on the phone.
 - **A workspace that somebody can't open any more:** everything of that workspace.
 - **Over 40 MB:** first the oldest copies of what the server has as well, then added files, and typed text last.
 - **Websites opened in the app** (iPhone). Such a page has cookies of its own, apart from Safari, and they stay when it is closed. They go when the session on this phone ends, whoever ended it, and at a start without an account (`forgetWebsites` in `src/onboarding/browser.ts`). A page that is still open closes first. On Android these pages are in the person's own browser.
-- **Removing the app.** An iPhone can keep the key, which then opens nothing.
+- **Removing the app.** Android removes everything with it. An iPhone keeps what is in its Keychain, also the sign-in, for whoever installs the app again. So the app leaves an empty file in its documents, `signed-in`, and the saved sign-in says that there was one (`src/auth/record.ts`). A start that finds such a sign-in without the file removes it and everything that goes with signing out, before it asks for an unlock or the server. A sign-in that a version before 0.3.0 saved says nothing about a file and stays good. It is written anew the first time the server answers.
 
 The question before signing out says when text or a save would be lost.
 

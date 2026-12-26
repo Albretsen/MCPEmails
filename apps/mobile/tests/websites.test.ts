@@ -60,10 +60,9 @@ test('nothing that goes wrong reaches whoever signs out', async () => {
 test('every end of a session clears the websites, and so does a start without one', () => {
   const read = (file: string) => readFileSync(file, 'utf8');
   const auth = read('src/auth/useAuth.ts');
-  // On a line of its own: nobody waits for it.
-  const call = /^ +forgetWebsites\(\);$/m;
-  assert.match(/async remove\(\) \{([^}]+)\}/.exec(auth)![1], call);
-  assert.match(/if \(value === null\) \{([^}]+)\}/.exec(auth)![1], call);
+  // Nobody waits for it.
+  assert.match(/async remove\(\) \{([^}]+)\}/.exec(auth)![1], /^ +forgetWebsites\(\);$/m);
+  assert.match(auth, /const saved = await record\.load\(\);\n(?: +\/\/ .+\n)* +if \(!saved\) forgetWebsites\(\);\n +return saved;/);
   assert.match(read('src/onboarding/browser.ts'), /forget\(\{ front: inFront, close: Browser\.dismissBrowser, clear: \(\) => native\.forgetWebsitesAsync!\(\) \}\)/);
   // iOS only takes it on the main thread.
   assert.match(read('modules/air-preview/ios/AirPreviewModule.swift'),
