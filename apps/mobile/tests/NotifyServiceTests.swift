@@ -43,7 +43,7 @@ private func check(_ name: String, _ passed: Bool) {
   static func main() {
     let words = shown()
     check("who asks, for what and who gets it", words?.count == 3 && words?[0] == "Claude wants to send an email" && words?[1] == "Invoice for October"
-      && words?[2].hasPrefix("To anna@example.com and 2 more · ") == true)
+      && words?[2].hasPrefix("To anna@example.com and 2 more · ") == true && words?[2].contains("28") == true)
     check("a time that has passed says nothing", shown(at: now.addingTimeInterval(86400 * 7))?[2] == "To anna@example.com and 2 more")
     check("a reminder about one request", shown(["expiring": "1"])?[0] == "Expires soon" && shown(["expiring": "1"])?[1] == "Invoice for October")
     check("a reminder about several is about none of them", shown(["expiring": "3"]) == nil)
@@ -53,7 +53,7 @@ private func check(_ name: String, _ passed: Bool) {
     check("a name that looks like a placeholder", shown(["preview": seal(#"{"s":"Hi","t":"{count}","n":3,"a":"{name}"}"#)])
       == ["{name} wants to send an email", "Hi", "To {count} and 3 more"])
     let long = shown(["preview": seal(#"{"s":"\#(String(repeating: "é", count: 400))","t":"a@example.com","n":0}"#)])
-    check("a long subject is shortened", long?[1].count == 180 && long?[1].hasSuffix("…") == true)
+    check("a long subject is shortened", long?[1].count == 90 && long?[1].hasSuffix("…") == true)
     check("emoji and another direction are text like any other", shown(["preview": seal(#"{"s":"👩‍💻 مرحبا","t":"a@example.com","n":0}"#)])?[1] == "👩‍💻 مرحبا")
 
     let content = arrived()

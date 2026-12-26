@@ -81,6 +81,20 @@ Use the isolated test account for every case that sends. A normal account create
 | D10 Web alerts off | Web notifications off, quiet hours on, hold an email. | No phone alert during quiet hours. |
 | D11 Older app | Build 11 against the new server: hold an email, then queue a connection notice. Upgrade it to the new build. | Normal approval alert, no connection notice. Notifications stay on after the upgrade. |
 
+### Notifications in 0.3.0
+
+| ID and goal | Steps | Expected result |
+| --- | --- | --- |
+| N1 The switch | Settings → Notifications → Notify me on this phone, off and on. Repeat in airplane mode, and with notifications blocked in the phone's settings. | It moves at once. Without a connection it goes back with one line that says why. Blocked, it is off and a line opens the phone's settings. Allow them there and return: it is on. |
+| N2 Several requests | App open on Activity. Make three requests within a few seconds. | One card that ends as 3 new requests. One vibration. A tap opens Attention. |
+| N3 In the way | Make a request while you edit another one, while a question is open and while several are selected. | Nothing lies over Cancel and Save. The card comes when you are done. |
+| N4 Away with it | Pull the card a little and let go. Hold a finger on it for 10 s. Swipe it up, and the next one to the side. | It comes back, waits, and leaves the way it was swiped. |
+| N5 Show the subject | Turn it on, lock the phone and make a request for two people. Turn it off and make another. | Who asks, the subject and To … and 1 more. Then the usual text. |
+| N6 Hold it | Hold the notification from N5. Approve one and reject one. | The same preview and buttons as without the subject. |
+| N7 Handled elsewhere | Two requests on the lock screen. Decide one on the web and open the app. Close it and decide the other on the web. | The first is gone when the app has opened. On iPhone the other goes a little later, and the widget follows. |
+| N8 Somebody else | Turn it on, sign out and sign in as another person. Then as the first one again. | Off for the other person, on for the first. |
+| N9 Private inbox | Turn off Show message details for one inbox and make a request there. | The usual text for that inbox only. |
+
 ### Connection health
 
 | ID and goal | Steps | Expected result |

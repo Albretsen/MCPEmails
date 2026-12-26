@@ -73,8 +73,8 @@ const controller = createPushController({
 
 // Handled here, on the web or by someone else: its notification goes too. With notifications off there are none.
 function tidy(data?: AppData) {
-  if (data && (controller.snapshot() === 'on' || controller.elsewhere()))
-    native?.keepNotifications?.(data.user.id, data.workspaceId, stillOpen(data));
+  if (!data || (controller.snapshot() !== 'on' && !controller.elsewhere())) return;
+  try { native?.keepNotifications?.(data.user.id, data.workspaceId, stillOpen(data)); } catch { /* Never worth an error. */ }
 }
 
 // fresh is the verified snapshot while the app is in front, never a stale one.

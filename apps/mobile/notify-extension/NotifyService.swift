@@ -68,17 +68,17 @@ struct SealedEmail {
   }
 
   func about(_ now: Date) -> String {
-    let title = subject.isEmpty ? Self.text("No subject") : subject.count > 180 ? subject.prefix(179) + "…" : subject
+    // Four lines are shown before it is opened. A long subject leaves one of them for who gets the email.
+    let first = subject.isEmpty ? Self.text("No subject") : subject.count > 90 ? subject.prefix(89) + "…" : subject
     var second = others == 0 ? Self.text("To {value}", ["value": to])
       : Self.text("To {first} and {count} more", ["count": others.formatted(), "first": to])
     if let sendAt, sendAt > now {
+      // The day itself. "Tomorrow" is wrong once it has been on the screen overnight.
       let time = DateFormatter()
-      time.dateStyle = .medium
-      time.timeStyle = .short
-      time.doesRelativeDateFormatting = true
+      time.setLocalizedDateFormatFromTemplate("EEEdMMMjm")
       second += " · " + time.string(from: sendAt)
     }
-    return title + "\n" + second
+    return first + "\n" + second
   }
 
   /// A text of src/i18n. Each value goes in once, so one that looks like a placeholder stays what it is.
@@ -95,7 +95,7 @@ struct SealedEmail {
     guard let text = value as? String, text.utf16.count <= limit else { return nil }
     let plain = text.unicodeScalars.allSatisfy { scalar in
       switch scalar.value {
-      case 0x202A...0x202E, 0x2066...0x2069, 0x2028, 0x2029: return false
+      case 0x2028...0x202E, 0x2066...0x2069: return false
       default: return scalar.properties.generalCategory != .control
       }
     }
