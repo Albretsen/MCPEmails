@@ -554,6 +554,7 @@ import {
   TRIAGE_MAX_MESSAGES_PER_RUN,
   TRIAGE_MAX_RUNS_PER_HOST,
 } from "./triage-engine.ts";
+import { automationWorkerQuota } from "./automation-worker.ts";
 import { purgedRoleFromFlags } from "./triage-forbidden-destinations.ts";
 import {
   DELETE_SCOPE,
@@ -44074,6 +44075,7 @@ async function forwardWithoutApproval(
 function triageDeps(): TriageDeps {
   return {
     store: triageStore,
+    workerQuota: automationWorkerQuota(),
     digest: triageMessageDigest,
     encrypt: encryptForStorage,
     async search(inbox, filter, limit, options) {
