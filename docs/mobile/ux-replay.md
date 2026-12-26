@@ -124,7 +124,7 @@ Use the isolated test account for every case that sends. A normal account create
 | G1 Pull and let go | Pull a little and release. Then pull until the tick and release. | First nothing is checked. Then one light tick, the plane hovers, flies off, the page closes without a jump. |
 | G2 Change your mind | Pull past the tick, move back up, release. Separately grab the page while it returns. | Nothing is checked. The page follows the finger without a jump. |
 | G3 While checking | On a slow network pull, then scroll to the last row and tap it. Pull again before it ends. | The tap opens, nothing shifts when the check ends, no second check starts. |
-| G4 Failure | Airplane mode, pull. | The plane fades and does not fly off. Updates paused and Try again show. |
+| G4 Failure | Airplane mode, pull twice. Repeat on every tab and in Settings. Then airplane mode off, without a pull. | Within five seconds the plane fades and does not fly off. The page stays as it is, and one card says Couldn’t refresh. Back online the card leaves by itself. |
 | G5 At rest | Fling the list hard to the top. Leave it open while a request arrives. Pull on All caught up. | No plane, no tick, no movement at rest. The same animation when empty. |
 | G6 Accessibility | Reduce Motion on. Then VoiceOver and TalkBack. | A still plane that fades, with Checking for updates. With a screen reader, the system spinner and spoken results. |
 | G7 Fit | Dark mode, largest text, a small iPhone and one with Dynamic Island. | The plane stays below the status bar and above the workspace name. Sideways it stays below the bar. |
@@ -160,7 +160,7 @@ Use `preview/attention/held-list` and `preview/drafts`, then a staging account.
 | ID and goal | Steps | Expected result |
 | --- | --- | --- |
 | H1 Read the list | Open the tab with several automations on. | Each shows its last run that found mail and a switch. |
-| H2 Pause and start | Turn one off, compare the web. Turn a paused one on from the list, cancel, then accept. | The web agrees. Turning on asks first and says it also handles mail that arrived meanwhile. |
+| H2 Pause and start | Turn one off, compare the web. Turn a paused one on from the list, cancel, then accept. | The web agrees. The line under the name goes with the switch, in the list and on its page. Turning on asks first and says it also handles mail that arrived meanwhile. |
 | H3 Rapid taps | Tap a switch four times quickly. Repeat offline. | It ends where the last tap left it, also offline. The web agrees once the phone is back. |
 | H4 Changed elsewhere | Pause one on the web and return. Delete one on the web while its page is open and refresh. | The switch follows without a pull. The page says that it is no longer available. |
 | H5 Needs a fix | Open one that stopped because its inbox is disconnected. Reconnect and come back. | Listed under Needs a fix and counted on the tab. Step 2 stays disabled until step 1 is done, then turning it on clears the count. |
@@ -341,6 +341,10 @@ Use a staging account, or `preview/attention/held-activity` for every state at o
 | W8 A sending rule | Airplane mode: turn on Ask me before sending. | It goes back and a card says that it wasn't saved. |
 | W9 Where somebody was | Open a request, close, open within half an hour. Again after an hour. Again by tapping a notification. | The same page. Then Attention. Then the request from the notification. |
 | W10 Somebody else | Type half an edit and save another one in airplane mode. Sign out, sign in as another person, then as the first one. | The question before signing out mentions it. Neither account finds any of it. In a development build `Documents/kept` has nothing of the first one. |
+| W11 Nothing is dead | Airplane mode: tap everything once on every tab and in Settings. Among them Connect an inbox, Reconnect, Show drafts in the chat, another workspace, and in Activity Cancel send, Change time and asking for approval again. | Nothing is grey that wasn't grey before, and no tap is without an answer. It happens at once, or its button is busy for a moment and a card says that it couldn't. Nowhere a word about being offline. |
+| W12 Search drafts | Type a word that a draft in the list has. Repeat in airplane mode, also with a word that none has. Close the app with the search open, open it in airplane mode, then turn that off. Send one of the matches and search again. | The rows are there at the first letter, in the order of the list, and stay in place when the mailboxes answer. In airplane mode the drafts on the phone, or No matching drafts, never Couldn’t load. The sent one doesn't come back. |
+| W13 Saved | Open a draft and type. Repeat in airplane mode, close, open, airplane mode off. | Saving… for a moment, then Saved, and never Saving… for longer than three seconds. The text is in the mailbox afterwards. |
+| W14 All caught up | With an empty Attention open: airplane mode for ten seconds, then for two minutes. | Nothing changes the first time. The second time it says after a minute or so that it couldn't check, and is back by itself. |
 
 ## Release matrix
 
@@ -354,7 +358,7 @@ Use every lane for a full review. Log the outcome of each variant separately. Re
 | Assistant user | Deny consent → retry with minimum scope → complete PKCE → repeat a read → revoke → retry. Check both hosted setup guides. Test each sending rule on isolated test state and restore it. |
 | Approver | Run A1–A10, U1–U10 and B4. Compare unchanged, edited, scheduled and rejected decisions. Include attachment preview and removal, peer edits and duplicate decisions. Check the original thread and recipient mailbox separately. |
 | Away from desk | Run the [physical suite](../../apps/mobile/device-tests/README.md). Repeat when notifications are off, when a peer handled the request, after switching account and on locked hardware. Check notification content, long press, protected review, biometric cancellation, retry and privacy in app switcher. |
-| Interrupted user | Flip preferences quickly → Back → cold launch. Repeat offline, on reconnect and during a competing change, and run W1–W10. Verify no silent loss or stale overwrite. Repeat with failed rule writes. |
+| Interrupted user | Flip preferences quickly → Back → cold launch. Repeat offline, on reconnect and during a competing change, and run W1–W14. Verify no silent loss or stale overwrite. Repeat with failed rule writes. |
 | Scheduler | Try invalid time, reschedule, cancel, peer change and delivery at the new time. Force disconnected mailbox at dispatch. Verify retry unavailable until repaired. Distinguish failed, retrying, uncertain and already sent. Check destination after the due time and count copies. |
 | Leaving user | Switch account, sign out, reopen, attempt stale deep link. Check prior data is hidden. For a disposable user only, try deletion cancellation and completion, then verify access is gone. |
 | Accessibility | Repeat dense screens in dark and light mode, compact width, large text, reduced motion, screen reader and keyboard visible. Check focus order, truncation, tappable controls and error recovery. |

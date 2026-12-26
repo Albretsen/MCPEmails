@@ -96,7 +96,7 @@ export function RequestScreen({ route, navigation, auth, state, data, live, draf
   const air = useAttention();
   const { request } = useAccount();
   const decide = useDecide();
-  const { stale, refresh, edits } = state;
+  const { stale, refresh, refreshing, edits } = state;
   const { workspaceId } = data;
   // Of this screen alone: a notification can open a second request on top of it.
   // Held while the editor is open, or the draft is being checked. The screen
@@ -243,7 +243,7 @@ export function RequestScreen({ route, navigation, auth, state, data, live, draf
         files: item.draft.attachments?.length || !item.files ? undefined
           : item.saved ? filesOf(request, '/original', { ...key, workspaceId }, item.files) : filesOf(request, '/settings/attachment', key, item.files),
         senderWarning: item.senderWarning,
-        draft: reviewDraft(item.draft, box.email), saving, stale,
+        draft: reviewDraft(item.draft, box.email), saving,
         // The app can't edit a forward, so an editable draft never has one.
         allow: live && allowance && !data.noDelivery && item.canDecide && item.draft.editable === false
           ? signal => allowance.offer(key, signal) : undefined,
@@ -304,10 +304,10 @@ export function RequestScreen({ route, navigation, auth, state, data, live, draf
     </Page>;
   }
   if (item?.kind === 'disconnected' && box) return <Reconnect auth={auth}
-    box={box} item={item} data={data} stale={stale} saving={state.saving} refresh={refresh}
+    box={box} item={item} data={data} saving={state.saving} {...{ stale, refresh, refreshing }}
     back={navigation.goBack} recover={state.recover} />;
   return <Page>
-    {!stale && item && box ? <>
+    {item && box ? <>
       <Section label={item.kind === 'approval' ? t('Waiting for approval') : t('Needs a fix')}>
         <Row title={attentionSubject(item)} icon={<ItemIcon kind={item.kind} subject={item.subject} />} detail={moment(item.createdAt)} />
         <Row title={t('Mailbox')} detail={box.email} />

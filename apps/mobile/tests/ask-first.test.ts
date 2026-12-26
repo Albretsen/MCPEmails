@@ -9,7 +9,7 @@ import type { PendingRule } from '../src/settings/presentation.ts';
 import { createRuleWriter } from '../src/settings/ruleWriter.ts';
 
 const card = (data: AppData, rest: Partial<Parameters<typeof askCard>[0]> = {}) =>
-  askCard({ data, stale: false, ready: true, known: [], kept: false, ...rest });
+  askCard({ data, ready: true, known: [], kept: false, ...rest });
 const tick = () => new Promise(done => setImmediate(done));
 
 test('the card counts the connected mailboxes that send without asking', () => {
@@ -21,9 +21,8 @@ test('the card counts the connected mailboxes that send without asking', () => {
   assert.deepEqual(card(data)?.sending.map(box => box.id), ['bookings']);
 });
 
-test('no card while loading, on stale data, before the basics, with work waiting or when all ask', () => {
+test('no card while loading, before the basics, with work waiting or when all ask', () => {
   const data = askSample('ask');
-  assert.equal(card(data, { stale: true }), undefined);
   assert.equal(card(data, { known: undefined }), undefined);
   assert.equal(card(data, { ready: false }), undefined);
   for (const kind of ['approval', 'failed', 'disconnected'] as const) assert.equal(card({ ...data, attention: [

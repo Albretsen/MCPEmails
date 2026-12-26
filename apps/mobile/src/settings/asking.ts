@@ -33,10 +33,10 @@ export type AskCardState = {
  * `known`: the mailboxes there were when it was hidden on this phone. Undefined
  * until that has been read. A mailbox connected later is not among them.
  * `kept`: the switch in the card was just used, so the card stays to show it. */
-export function askCard({ data, stale, ready, known, kept }: {
-  data: AppData; stale: boolean; ready: boolean; known?: readonly string[]; kept: boolean;
+export function askCard({ data, ready, known, kept }: {
+  data: AppData; ready: boolean; known?: readonly string[]; kept: boolean;
 }): AskCardState | undefined {
-  if (stale || !ready || !known || data.attention.length) return;
+  if (!ready || !known || data.attention.length) return;
   const boxes = sendable(data);
   const sending = boxes.filter(box => !asks(box.policy, data.chatEnabled));
   const one = boxes.length === 1 ? boxes[0] : undefined;

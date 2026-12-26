@@ -64,7 +64,7 @@ export function TabList<Item, Group>({ refresh, refreshing, failed, paused, ...p
   /** No pull to refresh for now, while rows are being selected. */
   paused?: boolean;
 }) {
-  const pull = usePullRefresh(refresh, refreshing);
+  const pull = usePullRefresh(refresh, refreshing, failed);
   const calm = useReducedMotion();
   const focused = useIsFocused();
   // The last row can be scrolled above the bar with the choice.
@@ -85,7 +85,7 @@ export function TabList<Item, Group>({ refresh, refreshing, failed, paused, ...p
   return <Movement.Provider value={movement}>
     <SectionList {...props} stickySectionHeadersEnabled={false} contentContainerStyle={[{ gap: 0 }, !!bar && { paddingBottom: bar + space[20] }, props.contentContainerStyle]}
       CellRendererComponent={Cell} onScrollBeginDrag={(event: NativeSyntheticEvent<NativeScrollEvent>) => { closeRow(); props.onScrollBeginDrag?.(event); }}
-      renderScrollComponent={scroll => <SkyScrollView {...scroll} page refresh={{ ...pull, failed, paused }} />} />
+      renderScrollComponent={scroll => <SkyScrollView {...scroll} page refresh={{ ...pull, paused }} />} />
   </Movement.Provider>;
 }
 

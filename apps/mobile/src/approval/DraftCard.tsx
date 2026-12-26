@@ -133,4 +133,4 @@ const s = StyleSheet.create({
 
 export const reviewPage = s.page;
 /** The look of a draft that is read, also for one whose text can be changed in place. */
-export const reading = { heading: s.heading, line: s.line, stack: s.stack, author: s.author, caption: s.caption, subject: pageTitle, prose: s.prose, label: s.label, row: s.row };
+export const reading = { heading: s.heading, line: s.line, stack: s.stack, caption: s.caption, subject: pageTitle, prose: s.prose, label: s.label, row: s.row };

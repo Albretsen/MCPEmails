@@ -11,6 +11,7 @@ import { AppState } from 'react-native';
 import { undo } from '../ui/undo.ts';
 import { createSettingsClient } from './client';
 import { decisions } from './decisions';
+import { outdated } from './feedState';
 import { canRecover, canFinishRecovery, recovered } from './recovery';
 import type { AppData, RecoveryCommand } from './contract';
 import { createRuleWriter } from './ruleWriter';
@@ -19,12 +20,8 @@ import { lasting } from './workspace';
 
 type Request = Access['request'];
 
-let card: number | undefined;
-/** A switch has gone back by itself, or several together. One card says it. */
-export function notSaved() {
-  if (card) undo.dismiss(card, true);
-  card = undo.tell({ message: t('Couldn’t save the change. Check your connection and try again.'), failed: true });
-}
+/** A switch has gone back by itself, or several together. */
+export const notSaved = () => { undo.tell({ message: t('Couldn’t save the change. Check your connection and try again.'), failed: true, about: 'settings' }); };
 
 // One in-flight read, superseded by saves and
 // invalidated immediately when the app leaves the foreground.
@@ -40,6 +37,8 @@ export function useSettings(request: Request, onResume: (value: AppData, signal:
   const [revalidating, setRevalidating] = useState(!!before);
   const needsRefresh = useRef(!!before);
   const [stale, setStale] = useState(false);
+  const [unsure, setUnsure] = useState(false);
+  const checkedAt = useRef(0);
   const [saving, setSaving] = useState(false);
   const [pendingRule, displayRule] = useState<PendingRule>();
   const [refreshing, setRefreshing] = useState(false);
@@ -106,7 +105,9 @@ export function useSettings(request: Request, onResume: (value: AppData, signal:
       needsRefresh.current = false;
       setRevalidating(false);
       failures.current = 0;
+      checkedAt.current = Date.now();
       setStale(false);
+      setUnsure(false);
       decisions.seen(request, value);
       if (!write) {
         // Resolve a tap only against the read started for this notification.
@@ -133,6 +134,7 @@ export function useSettings(request: Request, onResume: (value: AppData, signal:
         else {
           setStale(true);
           failures.current += 1;
+          setUnsure(outdated(failures.current, checkedAt.current));
         }
       }
       return false;
@@ -161,13 +163,19 @@ export function useSettings(request: Request, onResume: (value: AppData, signal:
     else if (pending.current || failures.current) void run();
   }, [show, run]);
 
-  const rules = useMemo(() => createRuleWriter({
-    shown: () => current.current, fresh,
-    async read() {
+  const reading = useRef<Promise<AppData | undefined>>(undefined);
+  /** The account as the server has it now, for something that was made from an older one. Nothing: it didn’t say.
+   * Shared, because every read takes the place of the one before it. */
+  const read = useCallback(() => reading.current ??= (async () => {
+    for (let before = failures.current; ; before = failures.current) {
+      if (await run()) return current.current;
       // Another read can take the place of this one. That is no reason to give up.
-      while (!await run()) if (!active.current || writing.current || failures.current) return;
-      return current.current;
-    },
+      if (!active.current || writing.current || failures.current > before) return;
+    }
+  })().finally(() => { reading.current = undefined; }), [run]);
+
+  const rules = useMemo(() => createRuleWriter({
+    shown: () => current.current, fresh, read,
     write: (id, update) => run({ id, update }),
     display: displayRule,
     failed() {
@@ -176,12 +184,12 @@ export function useSettings(request: Request, onResume: (value: AppData, signal:
         void run();
       }
     },
-  }), [run, fresh]);
+  }), [run, read, fresh]);
 
   useEffect(() => {
     let disconnect: (() => void) | undefined;
     let interrupted: ReturnType<typeof rules.cancel>;
-    const probe = initialRead(decisionForeground, resume, () => setStale(true));
+    const probe = initialRead(decisionForeground, resume, () => { setStale(true); setUnsure(true); });
     startup.current = probe;
     function invalidate() {
       if (!active.current) return;
@@ -269,18 +277,19 @@ export function useSettings(request: Request, onResume: (value: AppData, signal:
     return rules.select(id, update);
   }
 
-  function recover(command: RecoveryCommand, focused?: () => boolean) {
+  async function recover(command: RecoveryCommand, focused?: () => boolean) {
     const value = current.current;
-    if (!value || !canRecover(value, command)) return Promise.resolve(false);
+    if (!value || !canRecover(value, command)) return false;
     // What was done just before the app was left is still told (decisionQueue.ts does the same for a decision).
     if (!active.current && command.action !== 'reconnect') return createSettingsClient(lasting(request, { userId: value.user.id, workspaceId: value.workspaceId }))
       .recover(command).then(answer => recovered(answer, command), () => false);
-    if (stale || failures.current) return Promise.resolve(false);
-    return run(command, false, focused);
+    if (fresh()) return run(command, false, focused);
+    const now = await read();
+    return !!now && canRecover(now, command) && run(command, false, focused);
   }
 
   return { latest: () => decisions.visible(request, current.current), account: () => decisions.kept(request, current.current), reload: () => run(),
-    fresh, accept, recover, checkReview, data, untouched, stale, revalidating, saving, pendingRule, refreshing, save, refresh: () => {
+    fresh, accept, recover, checkReview, data, untouched, stale, unsure, revalidating, saving, pendingRule, refreshing, save, refresh: () => {
     if (active.current) void run(undefined, true);
     else void startup.current?.check();
   } };

@@ -31,16 +31,17 @@ function useOffline(back: () => void, known?: boolean) {
   return { offline, again };
 }
 
-/** Nothing to show, because it could not be loaded. "You're offline" only when that is certain. */
+/** Nothing to show, because it could not be loaded. Without a connection it says that nobody has to do anything: it loads
+ * by itself then. */
 export function LoadProblem({ title, detail = t('Try again in a moment.'), retry, busy, id, offline: known }: {
   title: string; detail?: string; retry: () => void; busy?: boolean; id: string;
   /** For samples. Otherwise the app finds out itself. */
   offline?: boolean;
 }) {
   const { offline, again } = useOffline(retry, known);
-  return <Centered icon={offline ? { ios: 'wifi.slash', android: 'wifi_off' } : { ios: 'exclamationmark.circle', android: 'error' }}
-    title={offline ? t('You’re offline') : title} detail={offline ? t('This page loads when you’re back online.') : detail}
-    action={{ label: t('Try again'), id, busy, press: () => { again(); retry(); } }} alert />;
+  return <Centered alert icon={{ ios: 'exclamationmark.circle', android: 'error' }} title={title}
+    detail={offline ? t('This page loads when you’re back online.') : detail}
+    action={{ label: t('Try again'), id, busy, press: () => { again(); retry(); } }} />;
 }
 
 // A few of these lines are also used as a sentence.

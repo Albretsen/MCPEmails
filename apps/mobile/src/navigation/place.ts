@@ -95,7 +95,7 @@ export const glance = {
   },
   /** What the open page last read. Nothing when it has closed. */
   page(key: string, value?: unknown) { if (last && (value !== undefined || last.page?.key === key)) last.page = value === undefined ? undefined : { key, value }; },
-  /** The same page after a return: shown while it is read again, and never acted on before that. */
+  /** The same page after a return. It is read again behind it. */
   again: <T>(key: string) => last?.page?.key === key ? last.page.value as T : undefined,
   /** The latest answer of the server. Without a visit it belongs to nobody. */
   data(owner: string, data: AppData) { if (last?.owner === owner) last.data = data; },

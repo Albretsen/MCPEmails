@@ -3,6 +3,7 @@ import type { Memory } from '../approval/memory.ts';
 import { hasStatus, NotAsked, WorkspaceUnavailable } from '../auth/accountTransport.ts';
 import { filesOf, type OnBytes } from '../files/server.ts';
 import { readFormatted } from '../message/formatted.ts';
+import { realTime } from '../ui/undo.ts';
 import { parseAhead, parseDiscarded, parseListing, parseOpened, parseReading, parseReply, parseSaving, parseSending,
   type Cause, type Discarded, type Failed, type Listed, type Opened, type Reading, type Ref, type Saving, type Sending } from './contract.ts';
 
@@ -22,7 +23,7 @@ export type Request = (path: string, options?: { method?: 'POST'; body?: unknown
   decidedBy?: string }) => Promise<unknown>;
 export type Item = Listed | Opened;
 export type State = {
-  /** Undefined until the first read for this search lands. */
+  /** Undefined while there is nothing to show: the phone has none for this search, and the mailboxes haven't answered. */
   drafts?: Listed[];
   failed: Failed[];
   cursor: string | null;
@@ -122,6 +123,8 @@ export function createDrafts(request: Request, workspaceId: string, now = Date.n
   current = (): boolean => true,
   /** Of that person, encrypted on the phone (src/storage). */
   kept = undefined as Memory | undefined,
+  /** For the tries that follow. */
+  clock = realTime,
 } = {}) {
   let state: State = { ...empty, query: query.trim(), sends: new Map(), away: new Set(), unsaved: new Map() };
   /** Its screens are there. */
@@ -161,8 +164,21 @@ export function createDrafts(request: Request, workspaceId: string, now = Date.n
       return {};
     }
   }
+  /** The list as the phone has it. Behind a search, that is the only place. */
+  const behind = () => kept?.get<Copy>(place)?.drafts;
+  /** The rows here with these words, as the server looks for them (client-api/mobile-drafts.ts): its answer takes their
+   * place without a jump. None is no answer yet, unless the server gives none (`over`). */
+  function found(query: string, over: boolean): Listed[] | undefined {
+    const words = query.toLowerCase();
+    const rows = new Map([...behind() ?? [], ...state.drafts ?? []].map(row => [keyOf(row), row]));
+    const matches = [...rows.values()].filter(row => {
+      const { subject, to, preview } = { ...row, ...state.unsaved.get(keyOf(row)) };
+      return [subject, preview, ...to].some(text => text.toLowerCase().includes(words));
+    });
+    return matches.some(row => !state.away.has(keyOf(row))) || over && behind() ? matches : undefined;
+  }
   const had = before();
-  if (!state.query) state = { ...state, ...had };
+  state = { ...state, ...(state.query ? { drafts: found(state.query, false) } : had) };
 
   /** Whatever waits for a better moment. */
   const waiting = new Set<() => void>();
@@ -171,11 +187,11 @@ export function createDrafts(request: Request, workspaceId: string, now = Date.n
   /** `full`: the time itself is what is waited for. */
   const pause = (ms: number, full = false) => new Promise<void>((resolve, reject) => {
     const go = () => {
-      clearTimeout(timer);
+      clock.clear(timer);
       waiting.delete(go);
       if (current()) resolve(); else reject(new NotAsked('Signed out'));
     };
-    const timer = setTimeout(go, ms);
+    const timer = clock.set(go, ms);
     if (!full) waiting.add(go);
   });
   /** Tries for as long as nothing has left the phone: there is no connection, or the app is locked. */
@@ -216,12 +232,15 @@ export function createDrafts(request: Request, workspaceId: string, now = Date.n
   let changes = 0;
   let readAt = -Infinity;
   let reading: { turn: number; work: Promise<void> } | undefined;
+  /** The mailboxes haven't been asked for this search yet. */
+  let due = false;
   /** `all`: the person asked, so older pages are read again too. */
   async function refresh(all = true): Promise<void> {
     // Nobody looks at it. It is read when the screens are back.
     if (!live) return;
     if (reading?.turn === turn) return reading.work;
     const mine = turn;
+    due = false;
     const { query } = state;
     const work = (async () => {
       set({ refreshing: true });
@@ -241,7 +260,7 @@ export function createDrafts(request: Request, workspaceId: string, now = Date.n
           if (!query) void readAhead(page.drafts);
           return;
         }
-      } catch { if (mine === turn) set({ stale: true }); }
+      } catch { if (mine === turn) set({ stale: true, ...(query && !state.drafts ? { drafts: found(query, true) } : {}) }); }
       finally {
         if (mine === turn) { reading = undefined; set({ refreshing: false }); }
       }
@@ -297,13 +316,21 @@ export function createDrafts(request: Request, workspaceId: string, now = Date.n
     finally { if (mine === turn) set({ loadingMore: false }); }
   }
 
-  function search(text: string) {
+  /** Looks through the drafts on the phone, at once. */
+  function find(text: string) {
     const query = text.trim();
     if (query === state.query) return;
     turn++;
     reading = undefined;
-    set({ ...empty, ...(query ? {} : before()), query });
-    void refresh();
+    readAt = -Infinity;
+    due = true;
+    const { failed, stale } = state;
+    set({ ...empty, failed, stale, ...(query ? { drafts: found(query, stale) } : before()), query });
+  }
+  /** Looks through the mailboxes too. */
+  function search(text: string) {
+    find(text);
+    if (due) void refresh();
   }
 
   /** The row shows what the mailbox holds again. */
@@ -320,8 +347,8 @@ export function createDrafts(request: Request, workspaceId: string, now = Date.n
   /** Changes the rows it is about, or takes them away. Also in the list that a search has taken the place of. */
   function changeRows(which: (row: Listed) => boolean, to?: (row: Listed) => Listed) {
     const over = (rows: Listed[]) => !rows.some(which) ? rows : to ? rows.map(row => which(row) ? to(row) : row) : rows.filter(row => !which(row));
-    const behind = state.query ? kept?.get<Copy>(place)?.drafts : undefined;
-    if (behind) keep(over(behind));
+    const other = state.query ? behind() : undefined;
+    if (other) keep(over(other));
     return state.drafts && over(state.drafts);
   }
 
@@ -540,7 +567,7 @@ export function createDrafts(request: Request, workspaceId: string, now = Date.n
   return {
     get: () => state,
     subscribe(notify: () => void) { listeners.add(notify); return () => { listeners.delete(notify); }; },
-    refresh, more, search, read, save, edit, saved, send, discard, hide, show, over, copy, exact, doubt, doubtful, nameOf, pause, wake,
+    refresh, more, find, search, read, save, edit, saved, send, discard, hide, show, over, copy, exact, doubt, doubtful, nameOf, pause, wake,
     /** The draft as it was last read, to show while it is read again. A send or a save still names its version, so an old copy can't be acted on. */
     peek: (ref: Ref) => sending.has(keyOf(ref)) ? undefined : shelf.get(keyOf(ref))?.draft,
     /** How exactly this version looks to who gets it. */
@@ -588,7 +615,9 @@ export function createDrafts(request: Request, workspaceId: string, now = Date.n
     /** Its screens are there, with this search. React may mount them twice in development. */
     start(query = state.query) {
       live = true;
-      if (query.trim() !== state.query) set({ ...empty, query: query.trim() });
+      find(query);
+      // Asked for when somebody comes to the list.
+      due = false;
       wake();
     },
     /** Its screens are gone: the app is locked, or another workspace is open. What was sent or saved goes on. */

@@ -2,8 +2,9 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { accountLabels } from '../src/settings/identity.ts';
 import type { AttentionItem, Mailbox } from '../src/settings/contract.ts';
-import { emptyFeed, inboxesState, inboxState, showPullRefresh } from '../src/settings/feedState.ts';
+import { emptyFeed, inboxesState, inboxState, notChecked, outdated, showPullRefresh } from '../src/settings/feedState.ts';
 import { sampleSettings } from '../src/settings/presentation.ts';
+import { undo } from '../src/ui/undo.ts';
 
 test('a setup or browser refresh never pulls the Attention scroll position down', () => {
   assert.equal(showPullRefresh(false, false, true), false);
@@ -11,6 +12,27 @@ test('a setup or browser refresh never pulls the Attention scroll position down'
   assert.equal(showPullRefresh(true, true, true), true);
   assert.equal(showPullRefresh(false, true, true), false);
   assert.equal(showPullRefresh(true, true, false), false);
+});
+
+test('somebody who pulls without a connection gets one answer, and it is gone once something is', () => {
+  const message = 'Couldn’t refresh. Check your connection and try again.';
+  notChecked();
+  const putAway = notChecked();
+  assert.deepEqual([undo.get()?.message, undo.get()?.phase], [message, 'failed']);
+  putAway();
+  assert.equal(undo.get(), undefined);
+  // Read and put away already. Nothing else is touched.
+  undo.tell({ message: 'Couldn’t approve', failed: true });
+  putAway();
+  assert.equal(undo.get()?.message, 'Couldn’t approve');
+  undo.clear();
+});
+
+test('one look that fails doesn’t take back that everything is done, but an old answer says nothing', () => {
+  const seen = 1_000_000;
+  assert.deepEqual([outdated(1, seen, seen + 3_600_000), outdated(2, seen, seen + 60_000), outdated(2, seen, seen + 60_001)], [false, false, true]);
+  // No answer since the app was opened, or a clock that was set back.
+  assert.deepEqual([outdated(1, 0), outdated(2, 0), outdated(2, seen, seen - 1)], [false, true, true]);
 });
 
 test('relay identifiers stay in account details and never become names or workspace titles', () => {

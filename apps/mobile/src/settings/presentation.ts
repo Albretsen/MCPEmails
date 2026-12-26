@@ -6,9 +6,9 @@ import type { AppData, Mailbox, NotificationPreferences, Policy } from './contra
 
 const policies: Policy[] = ['dashboard', 'inline', 'chat', 'off'];
 
-export function groupedRules({ data, stale }: Pick<Store, 'data' | 'stale'>, platform: string) {
+export function groupedRules({ data }: Pick<Store, 'data'>, platform: string) {
   const flags = data.sendingRuleV2;
-  return !stale && isRecord(flags) && typeof flags.ios === 'boolean' && typeof flags.android === 'boolean'
+  return isRecord(flags) && typeof flags.ios === 'boolean' && typeof flags.android === 'boolean'
     && (platform === 'ios' || platform === 'android') && flags[platform] === true;
 }
 

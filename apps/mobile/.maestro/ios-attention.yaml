@@ -72,7 +72,7 @@ appId: com.mcpemails.staging
 - tapOn: "Simulate verification"
 - assertVisible: "You’re all caught up"
 - openLink: "com.mcpemails.staging://preview/attention/offline"
-- assertVisible: "You’re offline"
+- assertVisible: "This page loads when you’re back online."
 - tapOn:
     id: retry-attention
 - extendedWaitUntil:

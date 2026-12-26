@@ -339,6 +339,32 @@ test('signed out: every card goes, whatever it was about to say', async () => {
   assert.equal(queue.busy(), false);
 });
 
+test('whoever tries again sees one card about it, not the old one as well', async () => {
+  const { queue, offer } = setup();
+  const failed = (about?: string) => queue.tell({ message: 'Couldn’t save', failed: true, about });
+  failed('settings');
+  const other = failed('updates');
+  const second = failed('settings');
+  assert.equal(queue.get()?.id, other, 'the other one still has to be read');
+  queue.dismiss(other);
+  assert.equal(queue.get()?.id, second);
+  queue.dismiss(second);
+  assert.equal(queue.get(), undefined);
+  // The next try offers Undo. It takes the place of the failure right away.
+  failed('settings');
+  queue.offer({ message: 'Turned on', about: 'settings', undo() {}, commit: async () => {} });
+  await queue.flush();
+  assert.equal(queue.get(), undefined);
+  // Without a subject nothing is replaced, and neither is anything that didn't fail.
+  failed();
+  failed();
+  offer('a');
+  await queue.flush();
+  let left = 0;
+  for (; queue.get(); left++) queue.dismiss(queue.get()!.id);
+  assert.equal(left, 3);
+});
+
 test('the phone’s own setting for how long a choice stays is followed', async () => {
   const { clock, queue, calls, offer } = setup();
   queue.setReading(20000);
