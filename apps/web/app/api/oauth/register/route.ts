@@ -173,12 +173,16 @@ export async function POST(req: NextRequest): Promise<Response> {
     redirect_uris: redirectUris,
     ...(impersonates ? { name_imitates_vendor: impersonates } : {}),
   };
-  void service.from('auth_logs').insert({
+  // Awaited on purpose: a Supabase query is only sent once something awaits it.
+  // This was `void service.from(...)` until 2026-12-26, so no registration was
+  // ever recorded. A failed write must not fail the registration.
+  const { error: logErr } = await service.from('auth_logs').insert({
     event_type: 'oauth_client_registered',
     metadata:   logMeta,
-    ip_address: ip,
+    ip_address: ip === 'unknown' ? null : ip,
     user_agent: req.headers.get('user-agent') ?? null,
   });
+  if (logErr) console.error('oauth_register_log_error', logErr.message);
 
   return Response.json(
     {

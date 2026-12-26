@@ -18,9 +18,9 @@ const ENGLISH = { onboarding: enOnboarding, common: enCommon, convert: enConvert
 
 prefetchPreferredLocale(NAMESPACES, ENGLISH);
 
-export default function OnboardingLocaleProvider({ children, initialLocale = null }) {
+export default function OnboardingLocaleProvider({ children, initialLocale = null, guessLocale = null }) {
   return (
-    <LocaleRoot initialLocale={initialLocale} readLangParam={false} namespaces={NAMESPACES} english={ENGLISH}>
+    <LocaleRoot initialLocale={initialLocale} guessLocale={guessLocale} readLangParam={false} namespaces={NAMESPACES} english={ENGLISH}>
       {children}
     </LocaleRoot>
   );

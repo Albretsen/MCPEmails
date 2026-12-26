@@ -5,6 +5,7 @@ import { NextIntlClientProvider } from 'next-intl';
 import { useSearchParams } from 'next/navigation';
 import { routing } from '@/i18n/routing';
 import { LANG_PARAM, readingLangFromParam } from '@/i18n/reading-lang.mjs';
+import { localeFromLanguageTags } from '@/i18n/language-tags.mjs';
 import { withEnglishFallback } from '@/i18n/locale-policy.mjs';
 
 /**
@@ -26,6 +27,13 @@ import { withEnglishFallback } from '@/i18n/locale-policy.mjs';
  * reading language (`initialLocale`, `?lang=`) is rendered from the server
  * render on: the render waits for its catalog with React's `use()`, on the
  * server and during hydration alike, so both produce the same markup.
+ *
+ * THE FIRST PAINT. Without a reading language the server used to send English
+ * and the browser swapped it afterwards, so someone with a Chinese browser saw
+ * the English form first. A layout can now pass `guessLocale`, the language of
+ * the request's Accept-Language header, and it is rendered the same way. It is
+ * only a guess: it is never stored, and a stored choice still wins as soon as
+ * the page is running.
  */
 
 /** Every non-English catalog, one chunk per file. Literal paths, so the bundler splits exactly these. */
@@ -149,17 +157,30 @@ function readyMessages(locale, namespaces, english) {
   return effective;
 }
 
+/**
+ * Marks a promise as finished in the two fields React's `use()` reads, so that
+ * reading it does not cost a render that waits.
+ */
+function finished(promise, value) {
+  promise.status = 'fulfilled';
+  promise.value = value;
+}
+
 /** Resolves to the effective messages once loaded, or null if a file failed to load. Never rejects. */
 function messagesPromise(locale, namespaces, english) {
   const id = `${locale}|${namespaces.join(',')}`;
   if (!PROMISES.has(id)) {
-    const promise = Promise.all(namespaces.map((ns) => loadNamespace(locale, ns))).then(
+    const ready = readyMessages(locale, namespaces, english);
+    const promise = ready ? Promise.resolve(ready) : Promise.all(namespaces.map((ns) => loadNamespace(locale, ns))).then(
       () => readyMessages(locale, namespaces, english),
       () => {
         PROMISES.delete(id);
         return null;
       },
     );
+    if (ready) finished(promise, ready);
+    // First in line, so it is marked before anyone waiting on it renders.
+    else promise.then((messages) => finished(promise, messages));
     PROMISES.set(id, promise);
   }
   return PROMISES.get(id);
@@ -175,20 +196,7 @@ function detectBrowserLocale() {
     navigator.languages && navigator.languages.length
       ? navigator.languages
       : [navigator.language];
-  for (const raw of langs) {
-    const low = (raw || '').toLowerCase();
-    if (low.startsWith('nb') || low.startsWith('no') || low.startsWith('nn')) return 'nb';
-    if (low.startsWith('es')) return 'es';
-    if (low.startsWith('fr')) return 'fr';
-    if (low.startsWith('zh')) return 'zh';
-    if (low.startsWith('de')) return 'de';
-    if (low.startsWith('pt')) return 'pt';
-    if (low.startsWith('ja')) return 'ja';
-    if (low.startsWith('it')) return 'it';
-    if (low.startsWith('ko')) return 'ko';
-    if (low.startsWith('en')) return 'en';
-  }
-  return routing.defaultLocale;
+  return localeFromLanguageTags(langs) ?? routing.defaultLocale;
 }
 
 const STORAGE_KEY = 'mcpe-locale';
@@ -236,11 +244,11 @@ export function useAppLocale() {
   return useContext(AppLocaleContext);
 }
 
-export function LocaleRoot({ children, initialLocale = null, readLangParam = false, namespaces, english }) {
+export function LocaleRoot({ children, initialLocale = null, guessLocale = null, readLangParam = false, namespaces, english }) {
   // A layout's choice, fixed for its life, so this is never a conditional hook.
   return readLangParam
-    ? <LangParamLocaleProvider namespaces={namespaces} english={english}>{children}</LangParamLocaleProvider>
-    : <LocaleProvider initialLocale={initialLocale} namespaces={namespaces} english={english}>{children}</LocaleProvider>;
+    ? <LangParamLocaleProvider guessLocale={guessLocale} namespaces={namespaces} english={english}>{children}</LangParamLocaleProvider>
+    : <LocaleProvider initialLocale={initialLocale} guessLocale={guessLocale} namespaces={namespaces} english={english}>{children}</LocaleProvider>;
 }
 
 /**
@@ -249,27 +257,31 @@ export function LocaleRoot({ children, initialLocale = null, readLangParam = fal
  * /login layouts use it, the two pages marketing links point at: a `lang` left
  * on any other app URL must not be able to override a choice made in Settings.
  */
-function LangParamLocaleProvider({ children, namespaces, english }) {
+function LangParamLocaleProvider({ children, guessLocale, namespaces, english }) {
   const params = useSearchParams();
   const fromUrl = readingLangFromParam(params?.get(LANG_PARAM) ?? null);
-  return <LocaleProvider initialLocale={fromUrl} namespaces={namespaces} english={english}>{children}</LocaleProvider>;
+  return <LocaleProvider initialLocale={fromUrl} guessLocale={guessLocale} namespaces={namespaces} english={english}>{children}</LocaleProvider>;
 }
 
-function LocaleProvider({ children, initialLocale, namespaces, english }) {
+function LocaleProvider({ children, initialLocale, guessLocale, namespaces, english }) {
   const fromPage = isSupported(initialLocale) ? initialLocale : null;
+  const first = fromPage ?? (isSupported(guessLocale) ? guessLocale : routing.defaultLocale);
   // `locale` is the language asked for (what the picker marks); `shown` is the
   // one on screen, which only moves once its catalog is loaded. Both begin at
-  // the page's language when it named one (the server rendered that too), else
-  // at the default locale so the first paint matches the server render; the
-  // real preference (stored choice, else browser language) is resolved after.
-  const [locale, setLocaleState] = useState(fromPage ?? routing.defaultLocale);
-  const [shown, setShown] = useState(fromPage ?? routing.defaultLocale);
+  // what the server rendered, so the first paint matches it: the page's
+  // language when it named one, else the layout's guess, else the default
+  // locale. The real preference (stored choice, else browser language) is
+  // resolved after.
+  const [locale, setLocaleState] = useState(first);
+  const [shown, setShown] = useState(first);
   const latest = useRef(null);
 
-  // Only a reading language can be shown before its catalog is in memory (the
-  // first render, on the server or hydrating): wait for it here.
-  let messages = readyMessages(shown, namespaces, english);
-  if (!messages) messages = use(messagesPromise(shown, namespaces, english));
+  // English is in the bundle. Any other language is read with use(), which
+  // waits only when the server named the language and its catalog is not in
+  // memory yet (the first render, on the server or hydrating). It is read that
+  // way in every render, not only while loading: React reports a component that
+  // waited in one render and did not ask again in the next.
+  let messages = shown === routing.defaultLocale ? english : use(messagesPromise(shown, namespaces, english));
   // A catalog that failed to load: English rather than key paths.
   const shownLocale = messages ? shown : routing.defaultLocale;
   if (!messages) messages = english;
@@ -296,8 +308,8 @@ function LocaleProvider({ children, initialLocale, namespaces, english }) {
       }
       return;
     }
-    // Resolves the real locale after the first paint, which had to match the
-    // server's default locale.
+    // Resolves the real locale after the first paint, which had to match what
+    // the server rendered.
     // eslint-disable-next-line react-hooks/set-state-in-effect
     request(readStored() ?? detectBrowserLocale());
   }, [fromPage, request]);

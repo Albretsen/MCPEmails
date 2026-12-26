@@ -384,6 +384,7 @@ const DOCUMENTED_NATIVE = [
   ['Windsurf', 'windsurf://codeium.windsurf/oauth'],
   ['Zed', 'zed://oauth/callback'],
   ['Raycast', 'raycast://oauth?package_name=Extension'],
+  ['WorkBuddy Connector', 'workbuddy://workbuddy/mcp/custom-mcp%3Amcpemails/oauth/callback'],
   ['Warp', 'warp://mcp/oauth2callback'],
   ['Kiro', 'kiro://kiro.kiroAgent/authenticate-success'],
 ];
@@ -854,6 +855,7 @@ test('production callbacks verify only the exact HTTPS destination', () => {
     'docs.superhuman.com/packsAuth/oauth2',
     'docs.superhuman.com/packsAuth/oauth2/76079',
     'zapier.com/dashboard/auth/oauth/return/App222157CLIAPI/',
+    'console.volcengine.com/api/top/ark/cn-beijing/2024-01-01/VaultOAuthCallback',
   ];
   for (const path of [...callbacks, ...platforms]) {
     const redirectUri = 'https://' + path;
