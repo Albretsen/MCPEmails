@@ -376,6 +376,37 @@ test('every request lists its files with their sizes, beside the draft and in it
   assert.deepEqual([draftItem.files, draftItem.draft!.attachments], [[{ name: 'plan.pdf', bytes: 9 }, { name: 'old.pdf', bytes: null }], []]);
 });
 
+test('files that builds 11 and 14 refuse are named beside the draft, open by their place, and stay through an edit', async () => {
+  const large = Buffer.alloc(6 * 1024 * 1024, 7).toString('base64');
+  const attached = (name: string, data = file.base64) => ({ filename: name, mime_type: 'application/octet-stream', data });
+  const attachments = [attached('News.html', 'PGI+SGk8L2I+'), attached('Photo.png', large), attached('b.txt')];
+  const { ctx, row } = setup(false, { payload: seal({ ...source, html_body: undefined, attachments }) });
+  const [item] = await readApprovals(ctx);
+  assert.deepEqual(item.files, [{ name: 'News.html', bytes: 9 }, { name: 'Photo.png', bytes: 6 * 1024 * 1024 }, { name: 'b.txt', bytes: 5 }]);
+  assert.deepEqual([item.canDecide, item.draft!.attachments, item.draft!.editable, item.draft!.body], [true, [], false, 'Attachments: News.html, Photo.png, b.txt\n\nHello']);
+  assert.deepEqual(item.edit, { body: 'Hello', files: ['News.html', 'Photo.png', 'b.txt'], fixed: ['attachments'] });
+  const at = { ...key, position: 1, name: 'Photo.png' };
+  assert.equal((await readAttachment(ctx, at)).base64, large);
+  assert.equal((await readAttachment(ctx, { ...at, position: 0, name: 'News.html' })).base64, 'PGI+SGk8L2I+');
+  for (const wrong of [{ position: 0 }, { position: 3 }, { name: 'b.txt' }, { name: '../b.txt' }]) await assert.rejects(readAttachment(ctx, { ...at, ...wrong }), { status: 404 });
+  for (const wrong of [{ position: -1 }, { position: '1' }, { name: '' }, { attachmentId: '0' }]) await assert.rejects(readAttachment(ctx, { ...at, ...wrong }), { status: 400 });
+  await assert.rejects(readAttachment(ctx, { ...at, revision: 2 }), { status: 409 });
+  await assert.rejects(readAttachment({ ...ctx, inboxIds: [] }, at), { status: 403 });
+  await assert.rejects(readAttachment({ ...ctx, role: 'viewer' }, at), { status: 403 });
+  const elsewhere = setup(false, { ...row, inboxes: { ...row.inboxes, owner_user_id: workspaceId } });
+  await assert.rejects(readAttachment(elsewhere.ctx, at), { status: 403 });
+  // An edit is about the text. The files go along as they are, and none can be put in their place.
+  await assert.rejects(changeApproval(ctx, { ...keep, draft: words(item, { body: 'Hi', attachments: [file] }) }), { status: 400 });
+  await changeApproval(ctx, { ...keep, draft: words(item, { body: 'Hi', attachments: [] }) });
+  assert.deepEqual([readPayload(row)!.body, readPayload(row)!.attachments], ['Hi', attachments]);
+  assert.equal((readSummary(row.summary) as { attachment_count: number }).attachment_count, 3);
+  // A name that reads as another one is still not shown for a decision.
+  for (const name of ['invoice\u202Efdp.exe', 'a\nb.html', '']) {
+    const [hidden] = await readApprovals(setup(false, { payload: seal({ ...source, attachments: [attached(name)] }) }).ctx);
+    assert.deepEqual([hidden.canDecide, hidden.draft, hidden.files], [false, undefined, undefined]);
+  }
+});
+
 test('a file of something in Activity opens for whoever sees the entry, and only the one that was tapped', async () => {
   const attachments = [{ filename: 'plan\u202E.pdf', mime_type: 'application/pdf', data: file.base64 }, { filename: 'b.txt', mime_type: 'text/plain', data: 'SGk=' }];
   const decided = { status: 'rejected', decided_at: key.createdAt, decided_by: userId, payload: seal({ ...source, attachments }) };

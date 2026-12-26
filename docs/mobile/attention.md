@@ -27,8 +27,10 @@ The launcher takes an optional scenario argument. Development builds accept the 
 | `held` | The signed-in screens: a held reply, saved drafts (same, changed, gone), a signed email with a quote. Activity has expired requests |
 | `held-list` | The signed-in list with every kind of row: about to expire, scheduled, with files, several recipients, a sender warning, one this person can't decide, a disconnected inbox and a send that failed. Three inboxes, and enough requests to scroll |
 | `held-message` | What the text of an email can hold: links that open at once and links that ask first, emails with formatting (their own colors, a wide table, right to left, slow, failing once), 17 recipients, a forward, 17 000 characters, and every reason why there is no Edit |
+| `held-files` | [Files](files.md) in a request, a saved draft, the original of a forward and Activity, and files that don't open |
 | `held-expiring` | A request that expires 40 seconds after the link is opened |
 | `held-changing` | A request that changes 40 seconds after the link is opened |
+| `held-problems` | **Approving fails** can't be approved and comes back after a few seconds. The connection is gone from 20 to 40 seconds after the link is opened |
 | `workspaces` | The signed-in screens in three workspaces (one with a very long name, one without a name), each with its own requests, drafts and activity. A fourth can no longer be opened |
 
 iOS uses `com.mcpemails.staging://preview/attention`. Android uses `mcpemails-dev://preview/attention`. Append a suffix such as `/clear` or `/offline`. Omit it for a populated list. These are local development routes, independent of the provider callback. Query strings, fragments and unknown paths are ignored.
@@ -58,7 +60,7 @@ An address is shortened at its end and never broken inside a word. At the larges
 
 - Letting go before the icon settles leaves the button standing. Past that point, felt as one tap in the hand, letting go does it. A quick flick only opens or closes.
 - One row is open at a time. A scroll, or a tap on any row, closes it.
-- Both go through `useDecide()`: the request leaves at once and the card at the bottom has Undo. When that says no, for example because Face ID was canceled, the row comes back.
+- Approve and Reject go through [`useDecide()`](#deciding). When that says no, for example because Face ID was canceled, the row comes back.
 - Give `RowActions` a `key` that changes with the version of the request. A swipe can then never approve words nobody has seen.
 
 **Expiry.** A request that runs out while the list is open says **Expired** within a second and can't be approved, rejected, edited or selected any more. The next answer from the server takes it away.
@@ -70,6 +72,54 @@ An address is shortened at its end and never broken inside a word. At the larges
 **Nothing waiting.** The same list draws **You're all caught up**, so pulling to refresh works the same. The sky fades in after the last row has left.
 
 To check on a phone, open `held-list`: swipe a row slowly past the middle and back, let go early, let go late, hold one and pick each choice, hold and lift without choosing (the request must not open), swipe one while another is open, scroll with a row open, and leave the first request until it says Expired. Repeat with Reduce Motion, the largest text, VoiceOver and TalkBack.
+
+## Deciding
+
+Approve and Reject happen at the tap. Nobody is asked “Approve?” and nobody waits for the server. The page of a request, a swipe, the menu of a held row, a selection and every sample use the same `useDecide()` from `src/settings/decisions.ts`.
+
+1. **Who is it?** With “Verify each decision” on, and for every request that was opened from a notification, the phone asks for the face, finger or code first. After Cancel nothing has changed. This check is security and stays.
+2. **The request leaves at once**: from the list, the badge, the icon and every count, and its page closes. They all read `data` from `useSettings`, which is already without it.
+3. **The card at the bottom** says Approved or Rejected and has Undo for five seconds, or less when the request or its send time runs out before that. Undo puts the row back where it was.
+4. **Then the server is told** (`decisionQueue.ts`, a plain module with tests). One decision goes after another, with the exact `id`, `mailboxId`, `createdAt` and `revision` that were on screen at the tap. The server refuses any other version, so words nobody has seen are never approved.
+5. **The card follows the email**: Sending…, then Sent once Activity has the send, or Scheduled for tomorrow, 09:00. After a rejection it just leaves. The test server sends nothing, and the card says so.
+
+**When it didn't work** the request is back in the list. The card says why (`troubleText` in `batch.ts`), stays until it is closed, and opens the request.
+
+**Without an answer** it is tried again by itself for ten minutes, and the app never says that it is offline. An answer that was lost is looked up in the account first. It is only asked again while the request still waits as it was. After ten minutes the request comes back with a card.
+
+**Leaving the app** ends the time for Undo. iOS then gives the app a little longer (`BackgroundTime` in `modules/air-preview`). A request that has to be told after leaving names who decided it (`lasting` in `workspace.ts`), and the session lets only those through, for a minute. Signing out and choosing another workspace or account wait for what is still open, eight seconds at most (`settle` in `signingOut.ts`). If the phone closes the app while Undo is on screen, nothing was decided and the request still waits.
+
+**What the phone stores** is `untouched`, not `data`. It is only without a request once the server has agreed, so one the server never heard of is there again at the next start.
+
+**One question is left**: “Approve & always allow”, because later emails like it go out unseen. Its rule is made after the server has agreed to the approval, and the same card says how that went.
+
+### The card
+
+`UndoCard` (`src/attention/DecisionToast.tsx`) draws `undo` (`src/ui/undo.ts`). It is one card for the whole app: decisions, drafts, Activity, no-approval rules and “Claude is connected”. `undo.offer` is for what can be taken back, `undo.tell` for what only has to be said. News that arrives by itself, such as a new request, drops in from the top (`notifications/foregroundBanner.tsx`), so the two never meet.
+
+- It lies right above the tab bar, the selection bar or the keyboard, on every tab and on the pages over the tabs. Pages with their own buttons down there don't show it: a request and a draft. The time runs on meanwhile.
+- One card at a time. Doing something else settles the one before. What can still be undone goes first, then what failed.
+- A swipe down or to the side settles it now. A finger on it stops the time.
+- With a screen reader it stays 15 seconds, is read out in full and has Undo as an action. Android's own setting for how long messages stay counts as well.
+
+### When a request runs out
+
+- The heading says **Expires in 3 h** beside the time, amber in the last hour.
+- At the end the buttons give way to a note and **Request approval again** (`src/approval/Expired.tsx`). The same page then shows the new request, ready to approve. A send time that has passed becomes tomorrow at 09:00, and the page says so.
+- Somebody who is editing keeps the sheet and every word. **Request approval again** puts the request back up and saves the changes to it, as one step. If that fails, the text is still there.
+- An expired request is never approved: there is no button and no swipe for it, and the server refuses it.
+
+### Several at once
+
+The number on the button is what will happen: **Approve 3**. A request with a sender warning, or whose send time has passed, has to be opened by itself, and the bar says so before the tap. Whatever is changed or decided elsewhere meanwhile leaves the selection, with the reason in the bar. The bar lies over the list, so no row moves when it comes and goes. More than 50 go out in groups of 50 (`settings/Selection.tsx`, `batch.ts`).
+
+### Questions and vibration
+
+A question (`src/ui/Question.tsx`) leaves the way it came, whether by a choice, a tap outside, a swipe or Android's Back. The answer counts at once and nothing can be tapped while it leaves. For that it has to be inside `Exit` (`src/ui/Exit.tsx`, checked in `tests/alerts.test.ts`). Under the app lock it is gone in the same frame.
+
+`haptic.press` belongs to the tap on Approve or Reject, `success` to an approval the server has agreed to while its card is still up, `error` to a failure and a face that wasn't recognized, and `warning` to a question about something that can't be taken back. Never two at once.
+
+To check on a phone, open `held-list` and `held-problems`: approve by button, swipe, menu and selection, and undo each. Approve three requests within five seconds. Approve and go to the Home screen at once, then return. Approve **Approving fails**. Open `held-expiring` and wait, once on the page and once while typing. Repeat with “Verify each decision” on, Reduce Motion, the largest text, VoiceOver and TalkBack.
 
 ## The email on a request
 
@@ -102,7 +152,7 @@ A signed-in account has four tabs: Attention, [Drafts](drafts.md), Automations a
 - **Pages inside a tab keep the bar**, such as the details of a sent email. Each tab has its own stack in `Dashboard.tsx` and keeps its page and scroll position.
 - **Labels** have about 80 points each. A longer word gets a short form in `tabLabel()`, and the page keeps the full word.
 - **Tasks cover the bar**: a review, Settings, setup and assistants. They live in the stack around the tabs, so a notification can open one from any tab and Back returns to that tab.
-- **Selecting several requests or drafts** hides the bar. The decision bar takes its place.
+- **Selecting several requests or drafts** brings up the selection bar, which lies over the list while the tab bar is hidden.
 - **Insets**: `TabPane` measures the safe area inside the tab. Pad the end of a page with `inset.bottom` and it clears the bar. `SkyScrollView page` does this for the first page of a tab. Keep the scroll view the first native child, or tapping the open tab no longer scrolls to the top.
 - **Badges**: Attention shows the number on the app icon. Automations shows how many need a fix, from `useStoppedAutomations()`. iOS paints every badge in the open tab's color, so all tabs share one. Drafts never has a badge and never counts on the app icon.
 
@@ -128,7 +178,7 @@ A signed-in account has four tabs: Attention, [Drafts](drafts.md), Automations a
 - A photo is drawn anew as a JPEG, at most 2048 points on its longest side, and smaller until it fits. So nothing of the original goes along: not the place, the time or the name of the phone. A screenshot stays a PNG while it is small enough. Originals are deleted, also when something goes wrong. A picture chosen under Files is a file like any other and is sent as it is.
 - A photo is named after when it was added, such as `Photo 26 Dec 14.30.jpg`, in the language of the app. Two files never get the same name.
 - An email takes 10 files and 5 MB. The form says at once which file doesn't fit and how much is left. Save waits for a photo that is still being made ready.
-- The copies wait in the cache folder `DocumentPicker`. Only their names are kept with unsaved text, and sign-out deletes them.
+- Each file opens from its row, also one that was just added. The copies wait [with the other files](files.md#on-the-phone), and sign-out deletes them.
 
 **When it is sent** (`Schedule.tsx`, `quickTimes` in `scheduleUtils.ts`)
 

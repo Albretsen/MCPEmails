@@ -40,7 +40,6 @@ appId: com.mcpemails.staging
 - assertVisible: ".*Approve schedule.*"
 - tapOn:
     id: approve-draft
-- tapOn: "Simulate verification"
 - assertVisible:
     id: attention-design
 - assertNotVisible:
@@ -51,7 +50,6 @@ appId: com.mcpemails.staging
     id: edit-draft
 - tapOn:
     id: approve-draft
-- tapOn: "Simulate verification"
 - assertVisible: "You’re all caught up"
 # A local arrival requires no companion service. Reject from its expanded preview.
 - tapOn:

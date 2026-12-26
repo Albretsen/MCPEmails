@@ -179,6 +179,7 @@ export function EditDraft({ draft, local, simulation, cancel, save, live }: Edit
     if (choosing) return choose(false);
     wait(false);
     if (!edited && !onWay) return leave();
+    haptic.warning();
     showAlert(t('Discard changes?'), failed ? t('They aren’t saved. What you typed here will be lost.') : t('The email stays as it was.'), [
       { text: t('Keep editing'), style: 'cancel' },
       { text: t('Discard'), style: 'destructive', onPress: leave },

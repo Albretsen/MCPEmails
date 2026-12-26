@@ -1,6 +1,7 @@
 import { noEdit } from '../approval/noEdit.ts';
 import type { Access } from '../auth/Account';
 import { type FileItem, listed } from '../files/loader.ts';
+import { namedOnce } from '../files/server.ts';
 import { reviewDraft } from '../settings/approval.ts';
 import { isAppData, isId, isRecord } from '../settings/contract.ts';
 import { notificationDestination } from './review.ts';
@@ -35,7 +36,7 @@ export async function scopedReview(request: Access['request'], userId: string | 
   const result = await request<unknown>('/settings/review', { method: 'POST', body, signal });
   if (signal.aborted || !isAppData(result) || result.mailboxes.length !== 1 || result.attention.length !== 1 ||
       result.activity?.length !== 0 || !notificationDestination(reference, result)) return;
-  const { draft, edit, files, mailboxId, createdAt } = result.attention[0];
+  const { draft, edit, files, mailboxId, createdAt } = namedOnce(result.attention[0]);
   if (!draft || result.canWrite !== true || result.attention[0].canDecide !== true) return;
   // Project into presentation fields only. This can never serve as the
   // dashboard snapshot, a permission check, or a source of write commands.

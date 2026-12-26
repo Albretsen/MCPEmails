@@ -1,4 +1,5 @@
 import { AccountAccessLost } from '../auth/accountTransport.ts';
+import { namedOnce } from '../files/server.ts';
 import { groups, readResults, type BatchChange, type Results } from './batch.ts';
 import { isAppData, type RecoveryCommand, type AppData, type ApprovalChange, type NotificationPreferences, type Policy } from './contract.ts';
 
@@ -10,8 +11,9 @@ export function createSettingsClient(request: Request) {
   let user: string | undefined;
   let workspace: string | undefined;
   async function read(path: string, signal?: AbortSignal, body?: unknown, report?: (results: Results) => void): Promise<AppData> {
-    const result = await request<unknown>(path, { signal, method: body ? 'PATCH' : 'GET', body });
-    if (signal?.aborted || !isAppData(result)) throw new Error('Settings unavailable');
+    const answer = await request<unknown>(path, { signal, method: body ? 'PATCH' : 'GET', body });
+    if (signal?.aborted || !isAppData(answer)) throw new Error('Settings unavailable');
+    const result = { ...answer, attention: answer.attention.map(namedOnce) };
     if (user && user !== result.user.id) throw new AccountAccessLost();
     user = result.user.id;
     if (workspace && workspace !== result.workspaceId) {

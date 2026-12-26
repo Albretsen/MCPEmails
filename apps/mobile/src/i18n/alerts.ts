@@ -74,11 +74,6 @@ export default {
     '无法关闭，请重试。', 'Konnte nicht ausgeschaltet werden. Versuche es erneut.', 'Não foi possível desativar. Tente de novo.',
     'オフにできませんでした。もう一度お試しください。', 'Impossibile disattivare. Riprova.', '끄지 못했습니다. 다시 시도하세요.',
   ],
-  'Under {phone}, turn on {notify}.': [
-    'Slå på «{notify}» under «{phone}».', 'En «{phone}», activa «{notify}».', 'Sous « {phone} », activez « {notify} ».',
-    '在“{phone}”下开启“{notify}”。', 'Schalte unter „{phone}“ die Option „{notify}“ ein.', 'Em “{phone}”, ative “{notify}”.',
-    '「{phone}」の「{notify}」をオンにします。', 'Sotto «{phone}» attiva «{notify}».', '‘{phone}’에서 ‘{notify}’ 항목을 켭니다.',
-  ],
   '{name} wants to send an email': [
     '{name} vil sende en e-post', '{name} quiere enviar un correo', '{name} veut envoyer un e-mail', '{name} 想发送一封邮件',
     '{name} möchte eine E-Mail senden', '{name} quer enviar um e-mail', '{name} がメールの送信を求めています',
