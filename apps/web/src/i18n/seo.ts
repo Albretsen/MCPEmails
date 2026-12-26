@@ -1,5 +1,6 @@
 import { routing } from './routing';
 import { languageTag } from './locale-policy.mjs';
+import { isMarkdownPage } from '@/lib/llms/markdown-paths.mjs';
 import { BUSINESS_MIN_SEATS, PLANS } from '@/lib/stripe/plans';
 import { EU_COUNTRIES } from '@/lib/stripe/eur-prices';
 import { REVIEW_SOURCES, publishedReviews, reviewSummary } from '../../components/marketing/reviews.mjs';
@@ -39,11 +40,18 @@ export function languageAlternates(pathname: string): Record<string, string> {
   return languages;
 }
 
+/** Points tools at the page's Markdown copy, where one exists (English only). */
+function markdownAlternate(locale: string, pathname: string): { types?: Record<string, string> } {
+  if (locale !== routing.defaultLocale || !isMarkdownPage(pathname)) return {};
+  return { types: { 'text/markdown': `${APP_URL}${pathname}.md` } };
+}
+
 /** Metadata `alternates` block (canonical + hreflang languages) for a marketing path. */
 export function metaAlternates(locale: string, pathname: string) {
   return {
     canonical: localePath(locale, pathname),
     languages: languageAlternates(pathname),
+    ...markdownAlternate(locale, pathname),
   };
 }
 
@@ -83,6 +91,7 @@ export function metaAlternatesFor(
   return {
     canonical: localePath(locale, pathname),
     languages: languageAlternatesFor(pathname, locales),
+    ...markdownAlternate(locale, pathname),
   };
 }
 

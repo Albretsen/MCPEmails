@@ -57,6 +57,7 @@ export function buildLlmsTxt() {
 
 ## Find an answer
 - [Choose your AI app](${SITE}/docs/clients) and [find your mailbox provider](${SITE}/connect). Each app guide below also has a Markdown version.
+- Documentation, help and mailbox setup pages also have a Markdown version at the same address plus \`.md\`, for example ${SITE}/docs/api.md and ${SITE}/connect/gmail.md.
 - [Check plans and prices](${SITE}/pricing) or [compare self-hosting](${SITE}/self-hosting).
 - [Restrict access to reading](${SITE}/docs/read-only-access), [review security](${SITE}/security) or [check data handling](${SITE}/trust).
 - [Troubleshoot setup](${SITE}/help), [check service status](${SITE}/status) or [see recent changes](${SITE}/changelog).
