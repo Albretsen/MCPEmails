@@ -56,7 +56,7 @@ export function toolLimits(tool: InboxToolDefinition): string[] {
 export const SCOPE_MEANING: Readonly<Record<InboxScope, string>> = {
   'read:email': 'List mailboxes and folders, list, search and read messages, and download or read attachments. Always part of a connection.',
   'manage:drafts': 'List, read, create, change and delete drafts. A draft is saved in the mailbox and is not sent.',
-  'manage:folders': 'Move, copy, archive and mark messages, and create, rename and delete folders.',
+  'manage:folders': 'Move, copy, archive and mark messages, and create, rename and delete folders. Deleting a folder that holds mail also needs Delete mail.',
   'send:email': 'Send new emails, replies, forwards and saved drafts from the mailbox.',
   'delete:email': 'Move messages to Trash or delete them permanently. Unticked until you tick it.',
 };

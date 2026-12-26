@@ -41,6 +41,7 @@ export const ROUTES: Readonly<Record<string, Handler>> = {
 
   'GET /connect': mailboxes.connectPage,
   'POST /connect/remove': mailboxes.removeMailbox,
+  'POST /connect/disconnect': mailboxes.disconnectApp,
   'GET /auth/outlook': providers.start,
   'GET /auth/fastmail': providers.start,
   'GET /auth/zoho': providers.start,

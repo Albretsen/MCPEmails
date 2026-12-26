@@ -1,5 +1,6 @@
-import { randomBytes } from 'node:crypto';
+import { randomInt, randomUUID, timingSafeEqual } from 'node:crypto';
 import type { User } from '@supabase/supabase-js';
+import { cookies } from 'next/headers';
 import { after, type NextRequest } from 'next/server';
 import { loadHasPassword } from '@/lib/accounts/other-accounts';
 import { countryFromHeaders } from '@/lib/acquisition-country.mjs';
@@ -7,12 +8,13 @@ import { stampAcquisitionCountry } from '@/lib/acquisition-country-stamp';
 import { connectorSourceFromAuthorize, isNewAccountSignup } from '@/lib/acquisition-context.mjs';
 import { deviceClassFromHeaders } from '@/lib/acquisition-device.mjs';
 import { stampAcquisitionDevice } from '@/lib/acquisition-device-stamp';
+import { decryptToken, encryptToken } from '@/lib/crypto';
 import { mayHaveLinkReset, sendAccountLinkResetNotice } from '@/lib/email/account-link-reset';
 import { createResend, isPlausibleAddress } from '@/lib/email/resend';
 import { mayUseThisDeployment } from '@/lib/env/app-env';
 import { appUrl, credentialHash } from '@/lib/inbox-host/config';
 import { SUPPORT_EMAIL } from '@/lib/inbox-host/content/shared';
-import { keepReturn, redirectTo, returnPath, takeReturn } from '@/lib/inbox-host/flow';
+import { keepCookie, keepReturn, redirectTo, returnPath, takeReturn } from '@/lib/inbox-host/flow';
 import { html, page, type Html } from '@/lib/inbox-host/html';
 import { checkRateLimit } from '@/lib/rate-limit';
 import { clientIpFromHeaders } from '@/lib/sso/audit';
@@ -92,6 +94,10 @@ const companySignIn = () => refused('Your organisation has its own sign-in',
 
 const notHere = () => refused('This address cannot sign in here', html`<p>This is a test site for a fixed list of addresses.</p>`);
 
+/** Deleting an account bans it until its data is erased. */
+const closedAccount = (email: string) => refused('This account is closed',
+  html`<p>The MCPEmails account for <strong>${email}</strong> was closed. To use this address again, write to ${support}.</p>`);
+
 const didNotFinish = () => refused('The sign-in did not finish', html`<p>Nothing was changed. Go back and try again.</p>`, 400);
 
 const tooMany = () => refused('Too many tries', html`<p>Wait an hour and try again, or write to ${support}.</p>`, 429);
@@ -113,7 +119,8 @@ const readForm = async (request: NextRequest) => new URLSearchParams(await reque
 
 function readAddress(form: URLSearchParams): string | null {
   const email = (form.get('email') ?? '').trim().toLowerCase();
-  return email.length <= 254 && isPlausibleAddress(email) ? email : null;
+  // The check also takes `Name <address>`, and the name would go into our email.
+  return email.length <= 254 && !email.includes('<') && isPlausibleAddress(email) ? email : null;
 }
 
 async function limited(request: NextRequest, what: string, email: string, max: typeof CODES): Promise<boolean> {
@@ -132,10 +139,10 @@ export async function sendCode(request: NextRequest): Promise<Response> {
   if (await limited(request, 'signin-code', email, CODES)) return tooMany();
   if (await ssoSignInRequired(enforcementRpc(createServiceRoleClient()), email)) return companySignIn();
 
-  // After the answer, so neither its text nor its timing says what happened.
+  const code = await newCode(email);
   after(async () => {
     try {
-      if (mayUseThisDeployment(email)) await mailCode(email, await newCode(email));
+      if (mayUseThisDeployment(email)) await mailCode(email, code);
     } catch (error) {
       console.error('[inbox-signin] code not sent:', error instanceof Error ? error.message : String(error));
     }
@@ -143,22 +150,35 @@ export async function sendCode(request: NextRequest): Promise<Response> {
   return askForCode(email, next);
 }
 
-const randomSecret = () => randomBytes(32).toString('base64url');
+const CODE_COOKIE = 'inbox_signin_code';
 
 /**
- * A code Supabase will accept, without Supabase sending mail. `signup` creates
- * an unknown address, and works only while nobody has confirmed the address:
- * verifyCode relies on that. Everyone else gets a `magiclink` code.
+ * Our own code, made the same way for every address: until it is entered,
+ * nothing is created and nothing says whether an account exists. This browser
+ * keeps it encrypted, so it works only here, and a newer code replaces it.
  */
 async function newCode(email: string): Promise<string> {
-  const service = createServiceRoleClient();
-  const { admin } = service.auth;
-  let { data, error } = await admin.generateLink({ type: 'signup', email, password: randomSecret() });
-  // Already now: the code may never be used, and the account is there.
-  if (data.user) await noSetupEmails(service, data.user.id);
-  if (error?.code === 'email_exists') ({ data, error } = await admin.generateLink({ type: 'magiclink', email }));
-  if (error || !data.properties) throw new Error(error?.message ?? 'no code');
-  return data.properties.email_otp;
+  const code = String(randomInt(1e8)).padStart(8, '0');
+  await keepCookie(CODE_COOKIE, encryptToken(JSON.stringify({
+    purpose: CODE_COOKIE, id: randomUUID(), email, code, expires: Date.now() + HOUR,
+  })));
+  return code;
+}
+
+/** Is this the code this browser was given for this address? */
+async function takeCode(email: string, code: string): Promise<boolean> {
+  const store = await cookies();
+  let kept;
+  try {
+    kept = JSON.parse(decryptToken(store.get(CODE_COOKIE)?.value ?? ''));
+  } catch {
+    return false;
+  }
+  if (kept.purpose !== CODE_COOKIE || kept.email !== email || kept.expires <= Date.now()
+    || !timingSafeEqual(Buffer.from(kept.code), Buffer.from(code))) return false;
+  store.delete(CODE_COOKIE);
+  // A copy of the cookie outlives the delete, so its id is good for one use.
+  return !await checkRateLimit(`inbox:signin-used:${kept.id}`, 1, HOUR);
 }
 
 export function codeEmail(code: string): { subject: string; text: string; html: string } {
@@ -191,22 +211,58 @@ export async function verifyCode(request: NextRequest): Promise<Response> {
   const next = returnPath(form.get('next'));
   const email = readAddress(form);
   if (!email) return askForAddress(next, 'Enter your whole email address.', 400);
-  const token = (form.get('code') ?? '').replace(/[\s-]/g, '');
-  if (!/^\d{6,10}$/.test(token)) return askForCode(email, next, 'Enter the digits from the email.', 400);
+  const code = (form.get('code') ?? '').replace(/[\s-]/g, '');
+  if (!/^\d{8}$/.test(code)) return askForCode(email, next, 'Enter the digits from the email.', 400);
   if (await limited(request, 'signin-try', email, ATTEMPTS)) return tooMany();
+  if (!await takeCode(email, code)) return askForCode(email, next, 'That code did not work. Check it, or send a new one.', 400);
 
-  const supabase = await createClient();
-  // Only an address that was unconfirmed until this very code passes the first.
-  let { data, error } = await supabase.auth.verifyOtp({ email, token, type: 'signup' });
-  const isNew = !error;
-  if (error) ({ data, error } = await supabase.auth.verifyOtp({ email, token, type: 'email' }));
-  if (isSsoRequiredError(error)) return companySignIn();
-  if (error?.status === 429) return tooMany();
-  if (error || !data.user) return askForCode(email, next, 'That code did not work. Check it, or send a new one.', 400);
+  // Asked again in admit(), but by then a new account would exist.
+  const service = createServiceRoleClient();
+  if (await ssoSignInRequired(enforcementRpc(service), email)) return companySignIn();
+  if (!mayUseThisDeployment(email)) return notHere();
+  try {
+    const isNew = await createAccount(service, email);
+    if (!isNew && !await isAccountAddress(service, email)) return unconfirmedAccount(email, next);
+    const { data: link, error: noLink } = await service.auth.admin.generateLink({ type: 'magiclink', email });
+    if (noLink) throw noLink;
+    const supabase = await createClient();
+    const { data, error } = await supabase.auth.verifyOtp({ email, token: link.properties.email_otp, type: 'email' });
+    if (isSsoRequiredError(error)) return companySignIn();
+    if (error?.code === 'user_banned') return closedAccount(email);
+    if (error || !data.user) throw error ?? new Error('no session');
 
-  return admit(request, supabase, data.user, next, isNew, async (service, user) =>
-    (isNew ? await claimAddress(supabase, service, user) : await addressIsProven(supabase, service, user))
-      ? null : unconfirmedAccount(email, next));
+    return await admit(request, supabase, data.user, next, isNew, async (db, user) =>
+      isNew || await addressIsProven(supabase, db, user) ? null : unconfirmedAccount(email, next));
+  } catch (error) {
+    console.error('[inbox-signin] code accepted, no session:', error instanceof Error ? error.message : String(error));
+    return didNotFinish();
+  }
+}
+
+/** For an address its owner has just proven. False when it already has an account. */
+async function createAccount(service: Service, email: string): Promise<boolean> {
+  const { data, error } = await service.auth.admin.createUser({ email, email_confirm: true });
+  if (error?.code === 'email_exists') return false;
+  if (error) throw error;
+  await noSetupEmails(service, data.user.id);
+  // The same row the database writes when Google proves an address: this one is
+  // proven, there is nothing to remove later and no notice to send.
+  const { error: notSaved } = await service.from('account_link_resets')
+    .insert({ user_id: data.user.id, email, provider: 'email', notified_at: new Date().toISOString() });
+  if (!notSaved) return true;
+  // Without the row no later code could open the account.
+  await service.auth.admin.deleteUser(data.user.id);
+  throw new Error(`address proof not saved: ${notSaved.message}`);
+}
+
+/**
+ * An address can also be taken by a Google identity whose account has another
+ * address since. A `magiclink` would then open a second account.
+ */
+async function isAccountAddress(service: Service, email: string): Promise<boolean> {
+  const { data, error } = await service.from('users').select('id').eq('email', email).limit(1);
+  if (error) throw new Error(error.message);
+  return data.length > 0;
 }
 
 // ── Google ──────────────────────────────────────────────────────────────────
@@ -308,21 +364,6 @@ async function welcome(request: NextRequest, service: Service, user: User, next:
 // when there is no older access to remove.
 
 const lower = (email: unknown) => (typeof email === 'string' ? email.trim().toLowerCase() : '');
-
-/** The code itself was the first confirmation. Nobody has been signed in before. */
-async function claimAddress(supabase: Supabase, service: Service, user: User): Promise<boolean> {
-  // An account that waited unconfirmed may have been opened by anyone.
-  if (!isNewAccountSignup(user.created_at)) {
-    const { error } = await supabase.auth.updateUser({ password: randomSecret() });
-    if (error) return false;
-  }
-  // The same row the database writes when Google proves an address: this one is
-  // proven, there is nothing to remove later and no notice to send.
-  const { error } = await service.from('account_link_resets')
-    .insert({ user_id: user.id, email: lower(user.email), provider: 'email', notified_at: new Date().toISOString() });
-  if (error) throw new Error(`address proof not saved: ${error.message}`);
-  return true;
-}
 
 /** The same questions account_link_reset() asks before it decides nothing is owed. */
 async function addressIsProven(supabase: Supabase, service: Service, user: User): Promise<boolean> {

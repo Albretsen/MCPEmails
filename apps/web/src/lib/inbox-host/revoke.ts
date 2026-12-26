@@ -16,17 +16,17 @@ export async function revoke(request: NextRequest): Promise<Response> {
   const token = body?.token ?? '';
   const service = createServiceRoleClient();
 
-  let keyId: string | null | undefined;
+  let grant: { id: string | null; user_id?: string; workspace_id: string } | null = null;
   if (token.startsWith(INBOX_TOKEN_PREFIX)) {
-    const { data } = await service.from('api_keys').select('id').eq('key_hash', credentialHash(token)).maybeSingle();
-    keyId = data?.id;
+    const { data } = await service.from('api_keys').select('id, created_by, workspace_id').eq('key_hash', credentialHash(token)).maybeSingle();
+    grant = data && { id: data.id, user_id: data.created_by ?? undefined, workspace_id: data.workspace_id };
   } else if (token.startsWith(INBOX_REFRESH_PREFIX)) {
-    const { data } = await service.from('oauth_refresh_tokens').select('api_key_id')
+    const { data } = await service.from('oauth_refresh_tokens').select('api_key_id, user_id, workspace_id')
       .eq('refresh_hash', credentialHash(token)).maybeSingle();
-    keyId = data?.api_key_id;
+    grant = data && { id: data.api_key_id, user_id: data.user_id, workspace_id: data.workspace_id };
   }
-  if (keyId && await endGrant(service, keyId)) {
-    await logEvent(request, 'oauth_token_revoked', { api_key_id: keyId });
+  if (grant?.id && await endGrant(service, grant.id)) {
+    await logEvent(request, 'oauth_token_revoked', { api_key_id: grant.id }, { user_id: grant.user_id, workspace_id: grant.workspace_id });
   }
   return new Response(null, { status: 200, headers: CORS });
 }

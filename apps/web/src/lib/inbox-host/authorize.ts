@@ -31,10 +31,10 @@ const READ = 'read:email';
 
 const PERMISSIONS: Record<InboxScope, { title: string; detail: string; risky?: boolean }> = {
   'read:email': { title: 'Read and search mail', detail: 'Always on.' },
-  'manage:drafts': { title: 'Write drafts', detail: 'Saved in your mailbox. Nothing is sent.' },
-  'manage:folders': { title: 'Organize mail and folders', detail: 'Move, copy, flag and archive messages.' },
+  'manage:drafts': { title: 'Write drafts', detail: 'Read, write, change and delete drafts. Nothing is sent.' },
+  'manage:folders': { title: 'Organize mail and folders', detail: 'Move, copy, mark and archive messages. Create, rename and delete folders. A folder that holds mail also needs Delete mail.' },
   'send:email': { title: 'Send mail as you', detail: 'Messages leave from your address and cannot be taken back.', risky: true },
-  'delete:email': { title: 'Delete mail', detail: 'Moves messages to Trash or erases them. Off unless you turn it on.', risky: true },
+  'delete:email': { title: 'Delete mail', detail: 'Moves messages to Trash or erases them. Off until you tick it. Without it, the app cannot delete messages.', risky: true },
 };
 
 interface AuthorizationRequest {
@@ -80,7 +80,10 @@ async function readRequest(request: NextRequest, sent: URLSearchParams): Promise
   }
 
   const state = get('state');
-  const refuse = (error: string, error_description: string) => sendBack(request, redirectUri, { error, error_description, state });
+  // Anyone can register an app and send people a link here, so a link alone
+  // never moves on to the app's address. The form has shown where it leads.
+  const refuse = (error: string, error_description: string) =>
+    (request.method === 'POST' ? sendBack(redirectUri, { error, error_description, state }) : failure(error_description, 400));
   if (get('response_type') !== 'code') return refuse('unsupported_response_type', 'response_type must be code.');
   const challenge = get('code_challenge');
   if (!/^[\w-]{43}$/.test(challenge) || (get('code_challenge_method') || 'S256') !== 'S256') {
@@ -114,16 +117,15 @@ function redirect(location: string): Response {
 }
 
 /**
- * Send the person back to the app, always with `iss`.
+ * Send the person back to the app after the form, always with `iss`.
  *
- * After the form this is a page that moves on by itself, not a redirect: a
- * browser holds every redirect that follows a form post to that page's
- * form-action, so an app whose callback goes on to another origin or opens
- * its own link would be blocked there.
+ * This is a page that moves on by itself, not a redirect: a browser holds
+ * every redirect that follows a form post to that page's form-action, so an
+ * app whose callback goes on to another origin or opens its own link would be
+ * blocked there.
  */
-function sendBack(request: NextRequest, redirectUri: string, params: Record<string, string>): Response {
+function sendBack(redirectUri: string, params: Record<string, string>): Response {
   const url = authorizationResponseUrl(redirectUri, origin(), params);
-  if (request.method !== 'POST') return redirect(url);
   return page(html`<div class="card narrow"><h1>${params.error ? 'Access was not given' : 'Access allowed'}</h1>
 <p>Taking you back to the app.</p><a class="btn main" href="${url}">Continue</a></div>`,
   { title: 'Back to the app', headers: { Refresh: `0;url=${url}` } });
@@ -174,12 +176,14 @@ async function consent(
   const here = returnPath(ask, workspace?.id);
   const name = ask.identity.displayName;
 
+  // An app nobody has checked starts with nothing but reading ticked.
+  const trusted = !ask.identity.impersonates && ask.identity.verification !== 'unverified';
   const isOn = (field: string, value: string, byDefault: boolean) => (form ? form.getAll(field).includes(value) : byDefault);
   const mailboxRow = ({ id, address, provider, needsSignIn }: Mailbox) => html`<label class="row">
-<input type="checkbox" name="mailbox" value="${id}"${needsSignIn ? html` disabled` : isOn('mailbox', id, true) && html` checked`}>
+<input type="checkbox" name="mailbox" value="${id}"${needsSignIn ? html` disabled` : isOn('mailbox', id, trusted) && html` checked`}>
 <span>${address}<small>${provider}${needsSignIn && '. Sign in to it again to use it.'}</small></span></label>`;
   const permissionRow = (scope: InboxScope) => html`<label class="row">
-<input type="checkbox" name="permission" value="${scope}"${scope === READ ? html` checked disabled` : isOn('permission', scope, scope !== 'delete:email') && html` checked`}>
+<input type="checkbox" name="permission" value="${scope}"${scope === READ ? html` checked disabled` : isOn('permission', scope, trusted && scope !== 'delete:email') && html` checked`}>
 <span${PERMISSIONS[scope].risky && html` class="warn"`}>${PERMISSIONS[scope].title}<small>${PERMISSIONS[scope].detail}</small></span></label>`;
 
   const connect = workspace && !workspace.canConnect
@@ -227,7 +231,7 @@ export async function decide(request: NextRequest): Promise<Response> {
   if (ask instanceof Response) return ask;
   const { state, redirectUri } = ask;
   if (form.get('decision') !== 'allow') {
-    return sendBack(request, redirectUri, { error: 'access_denied', error_description: 'The request was cancelled.', state });
+    return sendBack(redirectUri, { error: 'access_denied', error_description: 'The request was cancelled.', state });
   }
 
   const wanted = form.get('workspace');
@@ -276,5 +280,5 @@ export async function decide(request: NextRequest): Promise<Response> {
   }
   await logEvent(request, 'oauth_code_issued', { client_id: ask.clientId, scopes, inbox_ids: mailboxes, resource: resource() },
     { user_id: user.id, workspace_id: workspace.id });
-  return sendBack(request, redirectUri, { code, state });
+  return sendBack(redirectUri, { code, state });
 }

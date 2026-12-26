@@ -90,7 +90,7 @@ const ATTACHMENTS = (description: string) => ({
 const FILES = ATTACHMENTS("Files to attach, 15 MB in total.");
 const SIGNATURE = flag("Whether to add the mailbox's saved signature, if it has one. Added when omitted.");
 const DESTINATION = text(
-  "Destination folder: a name or id from folder_list, or one of inbox, sent, drafts, trash, archive, spam. Trash also needs the delete:email permission.",
+  "Destination folder: a name or id from folder_list, or one of inbox, sent, drafts, trash, archive, spam. Trash also needs the delete:email permission, and so does Drafts on Fastmail and Zoho.",
 );
 const INLINE_FILES = flag(
   "true also returns attachment content as base64, 10 MB in total. A file over 2 MB is listed without its content.",
@@ -220,7 +220,7 @@ export const INBOX_CATALOG: readonly InboxToolDefinition[] = [
     "Returns one draft that has not been sent: recipients, subject, text and attachment names. Changes nothing.",
     object({ ...MAILBOX, draft_id: DRAFT_ID }, ["draft_id"])),
   tool("send_status", "Check a send", "read:email", READ,
-    "Reports what happened to an earlier send from this connection, from MCPEmails' own records: for example sent, in_progress, failed or not_found. Takes exactly one of idempotency_key or send_id. Sends nothing.",
+    "Reports what happened to an earlier send by this person from one of the connected mailboxes, from MCPEmails' own records: for example sent, in_progress, failed or not_found. Takes exactly one of idempotency_key or send_id. Sends nothing.",
     object({
       idempotency_key: text("The idempotency_key the send used.", { minLength: 1, maxLength: 200 }),
       send_id: text("The send_id the send returned."),
@@ -352,7 +352,7 @@ export const INBOX_CATALOG: readonly InboxToolDefinition[] = [
     "Moves one message to the mailbox's archive folder, where it is kept. It can be moved back. On Fastmail and Zoho the archive folder is created if there is none, and the message gets a new id.",
     object({ ...MAILBOX, message_id: MESSAGE_ID, ...RETRY }, ["message_id"])),
   tool("email_delete", "Delete a message", "delete:email", write(false),
-    "Moves one message to Trash (Deleted Items on Microsoft), where it can be moved back. With permanent true the message skips Trash and this cannot be undone: Fastmail and Zoho erase it, and Microsoft hides it from the mailbox and removes it after its retention period.",
+    "Moves one message to Trash (Deleted Items on Microsoft), where it can be moved back. On Fastmail and Zoho it gets a new id there, returned as new_message_id when it is known. With permanent true the message skips Trash and this cannot be undone: Fastmail and Zoho erase it, and Microsoft hides it from the mailbox and removes it after its retention period.",
     object({
       ...MAILBOX,
       message_id: MESSAGE_ID,
@@ -371,7 +371,7 @@ export const INBOX_CATALOG: readonly InboxToolDefinition[] = [
     "Creates a folder in one mailbox and returns its id. If a folder with that name exists, its id is returned and nothing is created. On Microsoft, a name such as Parent/Child creates a folder inside another one.",
     object({ ...MAILBOX, name: text("Name of the new folder.", { minLength: 1, maxLength: 255 }) }, ["name"])),
   tool("folder_rename", "Rename a folder", "manage:folders", write(false),
-    "Renames a folder. The messages in it stay. On Fastmail and Zoho the folder id is the name with its parent folders, so the id changes too.",
+    "Renames a folder. The messages in it stay. On Fastmail and Zoho the folder id is the name with its parent folders, so the id changes too: folder_id in the result is the new one.",
     object({
       ...MAILBOX,
       folder_id: FOLDER_ID,

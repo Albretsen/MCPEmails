@@ -1,6 +1,6 @@
 import crypto from 'node:crypto';
 import type { NextRequest } from 'next/server';
-import { credentialHash } from '@/lib/inbox-host/config';
+import { credentialHash, resource } from '@/lib/inbox-host/config';
 import { looksLikeUrlClientId, parseCimdClientId } from '@/lib/oauth/cimd';
 import { createServiceRoleClient } from '@/lib/supabase/service';
 import type { Json } from '@/types/database.types';
@@ -109,6 +109,25 @@ export async function endGrant(service: Service, keyId: string): Promise<boolean
   ]);
   for (const { error } of ended) if (error) console.error('inbox_end_grant_error', error.message);
   return ended.some(({ data }) => !!data?.length);
+}
+
+export interface Grant { id: string; workspaceId: string; app: string; inboxIds: string[]; lastUsed: string | null }
+
+/**
+ * The person's live connections made on this host. A chain issued here names
+ * this host's resource, so nothing from the main server is ever among them.
+ */
+export async function listGrants(service: Service, userId: string): Promise<Grant[]> {
+  const chains = await service.from('oauth_refresh_tokens').select('api_key_id, client_name')
+    .eq('user_id', userId).eq('resource', resource()).is('revoked_at', null).gt('expires_at', new Date().toISOString());
+  if (chains.error) throw new Error(`grants lookup failed: ${chains.error.message}`);
+  const names = new Map(chains.data.flatMap(({ api_key_id, client_name }) => (api_key_id ? [[api_key_id, client_name] as const] : [])));
+  if (!names.size) return [];
+  const keys = await service.from('api_keys').select('id, workspace_id, inbox_ids, last_used_at')
+    .in('id', [...names.keys()]).eq('created_by', userId).not('directory_grant', 'is', null).is('deleted_at', null).order('created_at');
+  if (keys.error) throw new Error(`grants lookup failed: ${keys.error.message}`);
+  return keys.data.map(({ id, workspace_id, inbox_ids, last_used_at }) => (
+    { id, workspaceId: workspace_id, app: names.get(id)!, inboxIds: inbox_ids ?? [], lastUsed: last_used_at }));
 }
 
 export function clientIp(request: NextRequest): string | null {

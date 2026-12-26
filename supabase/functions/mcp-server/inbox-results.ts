@@ -57,7 +57,11 @@ const PROVIDER = passing("The mail provider could not complete the request. Try 
 const PROVIDER_LIMIT = passing("The mail provider is limiting requests for this mailbox. Wait a few minutes, then try again.");
 const NOT_SENT = passing("The mail provider did not take the email. Nothing was sent.");
 const INTERNAL = passing("Something went wrong on our side. Try again in a moment.");
-const TOO_LARGE = permanent("This file is too large to return here. Open the message in the mail app to get it.");
+const TOO_LARGE = "This file is too large to return here. Open the message in the mail app to get it.";
+const TOO_LARGE_TO_ATTACH = "The attachments are over 15 MB in total. Nothing was sent or saved. Attach fewer or smaller files.";
+const NEEDS_APPROVAL = permanent(
+  "This email needs an approval that this connection cannot give. Nothing was sent. Save it as a draft instead.",
+);
 const DRAFT_CHANGED = permanent("The draft was changed after it was read, so nothing was done. Read the draft again first.");
 const ORIGINAL = permanent("The original message could not be matched, so nothing was sent. Give its message_id from email_list or email_search.");
 const SENDING_PAUSED = permanent((c) =>
@@ -118,6 +122,9 @@ const ERRORS: Readonly<Record<string, ErrorEntry>> = {
   too_many_message_ids: permanent("Too many message_ids in one call."),
   bulk_cap_exceeded: permanent("Too many messages for one call. Send fewer message_ids."),
   too_long: permanent("One of the texts is too long."),
+  bulk_review_required: permanent(
+    "This mailbox is set to review bulk changes first, so nothing was changed. Use email_delete or email_move for one message at a time.",
+  ),
   unsupported_search_criteria: permanent("The mail provider cannot search with these filters. Nothing was changed."),
   draft_has_no_recipients: permanent("The draft has no recipients, so nothing was sent. Add at least one recipient."),
   empty_template: permanent("There is no text to use."),
@@ -155,8 +162,8 @@ const ERRORS: Readonly<Record<string, ErrorEntry>> = {
   not_requester: NOT_ALLOWED,
 
   // Files
-  attachment_too_large: TOO_LARGE,
-  message_too_large: TOO_LARGE,
+  attachment_too_large: permanent((c) => ATTACHES.has(c.tool) ? TOO_LARGE_TO_ATTACH : TOO_LARGE),
+  message_too_large: permanent(TOO_LARGE),
   original_too_large: permanent("The original message is too large for this. Nothing was sent."),
   attachment_unavailable: passing("The file could not be read from the mail provider. Try again in a moment."),
   attachment_not_found: permanent("No attachment on that message matches."),
@@ -183,12 +190,13 @@ const ERRORS: Readonly<Record<string, ErrorEntry>> = {
   chat_confirmation_required: permanent(
     "This mailbox is set to ask for a confirmation before each send, which this connection cannot give. Nothing was sent. Save the email as a draft instead.",
   ),
-  approval_unavailable: passing("The email has to be approved by the account owner first, and the request for it could not be saved. Nothing was sent."),
+  approval_required: NEEDS_APPROVAL,
+  approval_unavailable: NEEDS_APPROVAL,
   daily_send_limit: permanent("This mailbox has reached its sending limit for now. Nothing was sent."),
   sends_paused_provider_refusals: SENDING_PAUSED,
   sends_frozen: SENDING_PAUSED,
   recipient_rule_refused: permanent("The account does not allow email to one of these recipients. Nothing was sent."),
-  recipient_rule_rehold: permanent("The account owner has to approve this email first. It has not been sent."),
+  recipient_rule_rehold: NEEDS_APPROVAL,
   recipient_rule_unavailable: passing("The account's rules for recipients could not be read. Nothing was sent. Try again in a moment."),
   own_forward_check_failed: passing("The forward could not be checked, so nothing was sent. Try again in a moment."),
   send_status_unavailable: passing("The send records could not be read just now. Try again in a moment, and do not send the email again before that."),
@@ -251,6 +259,10 @@ const CODE_ALIASES: Readonly<Record<string, string>> = {
 };
 
 const SENDS: ReadonlySet<string> = new Set(["email_send", "email_reply", "email_forward", "draft_send"]);
+/** Tools with an `attachments` argument. */
+const ATTACHES: ReadonlySet<string> = new Set(
+  INBOX_CATALOG.filter((tool) => "attachments" in (tool.inputSchema.properties as Json)).map((tool) => tool.name),
+);
 const READS: ReadonlySet<string> = new Set(INBOX_CATALOG.filter((tool) => tool.annotations.readOnlyHint).map((tool) => tool.name));
 /** On a send or a change, these do not say whether the provider did it. */
 const OPEN_OUTCOME: ReadonlySet<string> = new Set(["provider_error", "timeout", "network", "http_error", "redirect", "run_interrupted"]);
@@ -258,7 +270,7 @@ const OPEN_OUTCOME: ReadonlySet<string> = new Set(["provider_error", "timeout", 
 /** The machine-readable part of an error that stays. */
 const ERROR_FIELDS = [
   "retry_at", "retry_after", "reset_at", "delivery_status", "message_id", "draft_id", "send_id", "idempotency_key",
-  "index", "filename", "mime_type", "size_bytes", "max_bytes", "total_attachments", "attachments", "content_id",
+  "folder", "index", "filename", "mime_type", "size_bytes", "max_bytes", "total_attachments", "attachments", "content_id",
   "required_scopes", "granted_scopes",
 ] as const;
 
@@ -288,7 +300,11 @@ function errorResult(error_code: string, message: string, retryable: boolean, fa
 function describe(code: string, context: Omit<InboxResultContext, "code">, facts: Json): { message: string; retryable: boolean } {
   const entry = Object.hasOwn(ERRORS, code) ? ERRORS[code] : INTERNAL;
   let message = typeof entry.text === "function" ? entry.text({ ...context, code }) : entry.text;
-  let retryable = typeof facts.retryable === "boolean" ? facts.retryable : entry.retryable;
+  // The server's own flag for a confirmation is for a chat that can give it.
+  let retryable = typeof facts.retryable === "boolean" && code !== "chat_confirmation_required" ? facts.retryable : entry.retryable;
+  if (ATTACHES.has(context.tool) && typeof facts.index === "number") {
+    message = `attachments[${facts.index}] could not be used, so nothing was ${SENDS.has(context.tool) ? "sent" : "saved"}. ${message}`;
+  }
   if (SENDS.has(context.tool)) {
     const delivery = facts.delivery_status;
     if (delivery === "unknown" || (delivery === undefined && (OPEN_OUTCOME.has(code) || entry === INTERNAL))) {
@@ -315,6 +331,10 @@ export function inboxErrorResult(code: string, context: Omit<InboxResultContext,
   const kept: Json = {};
   for (const field of ERROR_FIELDS) {
     if (facts[field] !== undefined && facts[field] !== null) kept[field] = keepFields(facts[field]);
+  }
+  // The list to choose from, under the argument's own name.
+  if (Array.isArray(facts.attachments)) {
+    kept.attachments = facts.attachments.map((file) => keepFields(isRecord(file) ? { attachment_index: file.index, ...file } : file));
   }
   return errorResult(CODE_ALIASES[code] ?? code, message, retryable, kept);
 }
@@ -408,7 +428,8 @@ const ITEM_FAILED = "The mail provider could not do this for the message.";
 /** Fields that pass with a text or value from here in place of the server's. */
 const OWN_TEXT: Readonly<Record<string, (value: unknown, owner: Json) => unknown>> = {
   // Fastmail and Zoho are stored under the name of their protocol.
-  provider: (value, owner) => value === "imap" ? (owner.service === "imap" ? "other" : owner.service ?? "other") : value,
+  provider: (value, owner) =>
+    value === "imap" ? (owner.service === "imap" ? "other" : owner.service ?? "other") : typeof value === "string" ? value : undefined,
   // One message of a batch.
   error: (value, owner) => "message_id" in owner && typeof value === "string"
     ? (/not[ _]found/i.test(value) ? MOVED_OR_DELETED : ITEM_FAILED)
@@ -483,24 +504,21 @@ function ownNotes(notes: unknown): string[] {
   });
 }
 
-const HELD = "This email has not been sent. The account owner has to approve it first. Do not send it again.";
-
 const SEND_STATUS_TEXT: Readonly<Record<string, string>> = {
   sent: "The email was sent.",
   in_progress: "The send is still running. Check again in a minute, and do not send the email again.",
-  held: HELD,
-  pending_approval: HELD,
+  // Only a send from the main product can wait for an approval.
+  held: "This email has not been sent. The account owner has to approve it first. Do not send it again.",
   scheduled: "The email is queued and goes out on its own. Do not send it again.",
   cancelled: "The send was cancelled. Nothing was sent.",
   rejected: "The send was refused. Nothing was sent.",
   failed: "The send failed. Nothing was sent.",
   unknown: "It is not known whether the email was sent. Look in the Sent folder before sending it again.",
-  not_found: "No send with that key or id is on record for this connection.",
+  not_found: "No send with that key or id is on record for these mailboxes.",
 };
 
 const REPLAY_TEXT: Readonly<Record<string, string>> = {
-  pending_approval: HELD,
-  approval_approved: "This email was approved and is on its way. This retry sent nothing new.",
+  failed: "The first call with this idempotency_key failed, and this retry did nothing. Correct the problem, then call again with a new idempotency_key.",
   unknown: "The first call may have gone through. This retry did nothing new. Check the mailbox before trying again.",
 };
 
@@ -510,7 +528,6 @@ function ownMessage(payload: Json, context: InboxResultContext): string | null {
   if (payload.idempotent_replay === true) {
     return REPLAY_TEXT[status] ?? "This request was already handled. This retry did nothing new; result repeats the first outcome.";
   }
-  if (status === "pending_approval") return HELD;
   // A bulk call in which every message failed keeps its per-message results.
   if (context.code !== null) return describe(context.code, context, payload).message;
   if (context.tool === "send_status") return SEND_STATUS_TEXT[status] ?? null;
@@ -525,9 +542,10 @@ function ownMessage(payload: Json, context: InboxResultContext): string | null {
   return null;
 }
 
-/** inbox_list: what to do about a mailbox that cannot be used. */
+/** inbox_list: the server gives a status only to a mailbox that cannot be used. */
 function mailboxHelp(entry: unknown, context: InboxResultContext): unknown {
-  if (!isRecord(entry) || entry.status === undefined) return entry;
+  if (!isRecord(entry)) return entry;
+  if (entry.status === undefined) return { ...entry, status: "connected" };
   const help = entry.status === "reconnect_required" ? SIGN_IN_AGAIN : MAILBOX_UNAVAILABLE;
   return { ...entry, message: (help.text as (c: InboxResultContext) => string)(context) };
 }

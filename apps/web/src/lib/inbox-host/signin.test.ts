@@ -1,17 +1,17 @@
 // Signing in on the inbox host, against a small stand-in for Supabase Auth
-// that keeps the rules the code relies on: who a `signup` code works for, that
-// a code is single use, and that a sign-up on the main site is confirmed
-// without its address being checked.
+// that keeps the rules the code relies on: that a `magiclink` opens an account
+// for an address nobody has, that a code is single use, and that a sign-up on
+// the main site is confirmed without its address being checked.
 //
 // Run: npm run test:inbox-host-signin (from apps/web).
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
 import { beforeEach, mock, test } from 'node:test';
 import { FakeSupabase } from '@/lib/billing/fake-supabase';
 import * as realResend from '@/lib/email/resend';
 
 process.env.NEXT_PUBLIC_APP_URL = 'https://mcpemails.com';
 process.env.RESEND_API_KEY = 'test-key';
+process.env.ENCRYPTION_KEY = '7'.repeat(64);
 delete process.env.APP_ENV;
 
 const ORIGIN = 'https://inbox.mcpemails.com';
@@ -19,10 +19,10 @@ const CONSENT = '/authorize?client_id=https%3A%2F%2Fclaude.ai%2Foauth%2Fmcp-oaut
 const ME = 'person@example.com';
 
 interface Account {
-  id: string; email: string; created_at: string; confirmed: boolean; password: string | null;
+  id: string; email: string; created_at: string; confirmed: boolean; banned?: boolean; password: string | null;
   app_metadata: { provider: string; providers: string[] };
   identities: Array<{ provider: string; identity_data: Record<string, unknown> }>;
-  codes: { signup?: string; magiclink?: string };
+  code?: string;
 }
 interface Sent { to: string; from: string; subject: string; text: string; html: string }
 
@@ -47,40 +47,44 @@ function account(over: Partial<Account> = {}): Account {
   const made: Account = {
     id: `user-${accounts.length + 1}`, email: ME, created_at: YEAR_AGO, confirmed: true, password: 'known-to-someone',
     app_metadata: { provider: 'email', providers: ['email'] },
-    identities: [{ provider: 'email', identity_data: { email: ME } }], codes: {}, ...over,
+    identities: [{ provider: 'email', identity_data: { email: ME } }], ...over,
   };
   accounts.push(made);
-  db.seed('users', [{ id: made.id, unsubscribed_categories: [] }]);
+  db.seed('users', [{ id: made.id, email: made.email, unsubscribed_categories: [] }]);
   db.seed('workspaces', [{ id: `ws-${made.id}`, owner_id: made.id, acquisition_source: null, acquisition_device: null, acquisition_country: null }]);
   return made;
 }
 const find = (email: string) => accounts.find((one) => one.email === email);
 const problem = (message: string, code?: string) => ({ data: { user: null, properties: null, url: null }, error: { message, code } });
 
+const signUp = (email: string, confirmed: boolean) =>
+  account({ email, created_at: now(), confirmed, password: 'random', identities: [{ provider: 'email', identity_data: { email } }] });
+
 const admin = {
-  generateLink: async ({ type, email, password }: { type: 'signup' | 'magiclink'; email: string; password?: string }) => {
-    let user = find(email);
-    if (type === 'signup' && user?.confirmed) return problem('already registered', 'email_exists');
-    // Only an unknown address takes the password; a waiting one keeps its own.
-    user ??= account({ email, created_at: now(), confirmed: false, password: password!, identities: [{ provider: 'email', identity_data: { email } }] });
-    const code = String(12345678 + codes++);
-    user.codes = { [type]: code };
-    return { data: { user, properties: { email_otp: code } }, error: null };
+  createUser: async ({ email, email_confirm }: { email: string; email_confirm?: boolean }) => {
+    const taken = accounts.some((one) => one.email === email || one.identities.some(({ identity_data }) => identity_data.email === email));
+    if (taken) return problem('already registered', 'email_exists');
+    return { data: { user: signUp(email, email_confirm === true) }, error: null };
+  },
+  generateLink: async ({ type, email }: { type: string; email: string }) => {
+    assert.equal(type, 'magiclink');
+    const user = find(email) ?? signUp(email, false);
+    user.code = String(12345678 + codes++);
+    return { data: { user, properties: { email_otp: user.code } }, error: null };
   },
   deleteUser: async (id: string) => { accounts = accounts.filter((one) => one.id !== id); return { error: null }; },
 };
 const auth = {
   getUser: async () => ({ data: { user: session } }),
-  verifyOtp: async ({ email, token, type }: { email: string; token: string; type: 'signup' | 'email' }) => {
+  verifyOtp: async ({ email, token }: { email: string; token: string }) => {
     const user = find(email);
-    const ok = user && (user.codes.signup === token || (type === 'email' && user.codes.magiclink === token));
-    if (!ok) return problem('Token has expired or is invalid', 'otp_expired');
-    user.codes = {};
+    if (!user || user.code !== token) return problem('Token has expired or is invalid', 'otp_expired');
+    if (user.banned) return problem('User is banned', 'user_banned');
+    user.code = undefined;
     user.confirmed = true;
     session = user;
     return { data: { user }, error: null };
   },
-  updateUser: async ({ password }: { password: string }) => { session!.password = password; return { error: null }; },
   signOut: async (options: unknown) => { signedOut.push(options); session = null; return { error: null }; },
   signInWithOAuth: async (options: Record<string, unknown>) => { oauthStart = options; return { data: { url: 'https://auth.example/google' }, error: null }; },
   exchangeCodeForSession: async () => {
@@ -91,7 +95,7 @@ const auth = {
 };
 
 const nodeMock = mock as unknown as { module: (name: string, options: { namedExports: Record<string, unknown> }) => void };
-nodeMock.module('next/server', { namedExports: { NextRequest: Request, after: (work: () => unknown) => { later.push(Promise.resolve().then(work)); } } });
+nodeMock.module('next/server', { namedExports: { NextRequest: Request, after: (work: () => unknown) => { later.push(new Promise(setImmediate).then(work)); } } });
 nodeMock.module('next/headers', {
   namedExports: {
     cookies: async () => ({
@@ -144,7 +148,7 @@ async function enter(code: string, email = ME, next = CONSENT, ip?: string) {
   await settle();
   return response;
 }
-const lastCode = () => /\d{6,}/.exec(sent.at(-1)!.text)![0];
+const lastCode = () => /\d{8}/.exec(sent.at(-1)!.text)![0];
 /** The page as text. No page here may use the words the surface bans. */
 async function text(response: Response): Promise<string> {
   const words = (await response.text()).replace(/<style>[\s\S]*?<\/style>/, '').replace(/<[^>]+>/g, ' ').replace(/&#39;/g, "'").replace(/\s+/g, ' ');
@@ -168,9 +172,10 @@ test('what a visitor sends is escaped', async () => {
   assert.doesNotMatch(page, /<script/);
   const shown = await (await signin.sendCode(post('/signin', { email: `o'brien&co@example.com`, next: '' }))).text();
   assert.doesNotMatch(shown, /o'brien/);
+  await settle();
 });
 
-test('asking for a code gives the same answer whatever the address, and says so before the lookup', async () => {
+test('asking for a code gives the same answer whatever the address, looks nothing up and creates nothing', async () => {
   account();
   account({ email: 'waiting@example.com', confirmed: false });
   const pages = [];
@@ -180,12 +185,35 @@ test('asking for a code gives the same answer whatever the address, and says so 
     await settle();
     assert.equal(response.status, 200);
     pages.push((await response.text()).replaceAll(email, 'X'));
+    assert.equal(sent.length, 1);
+    assert.ok(jar.has('inbox_signin_code'), 'the cookie does not tell addresses apart either');
     sent = [];
+    jar.clear();
   }
   assert.equal(new Set(pages).size, 1);
+  assert.deepEqual(accounts.map(({ email, code }) => [email, code]), [[ME, undefined], ['waiting@example.com', undefined]]);
+  assert.equal(db.table('users').length + db.table('workspaces').length, 4);
 });
 
-test('the email holds the code and no link, gives the lifetime Supabase uses, and is the only one this account gets about setting up', async () => {
+test('the code waits in an encrypted cookie for this host only, and the page does not hold it', async () => {
+  const page = await (await ask()).text();
+  const { value, options } = jar.get('inbox_signin_code')!;
+  const code = lastCode();
+  assert.deepEqual(options, { path: '/', httpOnly: true, sameSite: 'lax', secure: true, maxAge: 3600 });
+  for (const visible of [page, value, Buffer.from(value, 'base64').toString('latin1')]) {
+    assert.ok(!visible.includes(code));
+  }
+  assert.ok(!Buffer.from(value, 'base64').toString('latin1').includes(ME));
+});
+
+test('a name around the address is refused: it would be in the email, and get round the limit for the address', async () => {
+  for (const email of [`Your account is locked <${ME}>`, `<${ME}>`, `x ${ME}`]) {
+    assert.equal((await ask(email)).status, 400, email);
+  }
+  assert.equal(sent.length + jar.size, 0);
+});
+
+test('the email holds the code and no link', async () => {
   await ask();
   const [mail] = sent;
   assert.equal(mail.to, ME);
@@ -193,10 +221,6 @@ test('the email holds the code and no link, gives the lifetime Supabase uses, an
   assert.match(mail.text, /works for one hour, and only once/);
   assert.doesNotMatch(mail.text + mail.html, /https?:|href|password|\u2014/i);
   assert.ok(mail.html.includes(lastCode()) && !mail.subject.includes(lastCode()));
-  const config = readFileSync(new URL('../../../../../supabase/config.toml', import.meta.url), 'utf8');
-  // The account exists from now on, whether or not the code is ever used.
-  assert.deepEqual(db.table('users')[0].unsubscribed_categories, ['lifecycle', 'activity_summary']);
-  assert.match(config, /^otp_expiry\s*= 3600$/m);
 });
 
 test('codes are limited by address and by network, and the limit reads the same for any address', async () => {
@@ -226,9 +250,45 @@ test('guesses are limited to ten an hour for an address, right code or not', asy
   assert.ok([...hits.keys()].every((key) => !key.includes('@')), 'no address in a limiter key');
 });
 
+test('a wrong, late, foreign or missing code opens nothing and creates nothing', async (t) => {
+  const refused = async (why: string, response: Response) => {
+    assert.equal(response.status, 400, why);
+    assert.match(await text(response), /did not work/, why);
+    assert.equal(accounts.length + db.table('workspaces').length, 0, why);
+    assert.equal(session, null, why);
+  };
+  await ask();
+  const code = lastCode();
+  const kept = jar.get('inbox_signin_code')!;
+  await refused('wrong', await enter(code === '00000000' ? '00000001' : '00000000'));
+  await refused('another address', await enter(code, 'nobody@example.com'));
+  jar.clear();
+  await refused('another browser', await enter(code));
+  const { encryptToken } = await import('@/lib/crypto');
+  const forged = { id: 'x', email: ME, code, expires: Date.now() + 1000 };
+  jar.set('inbox_signin_code', { value: encryptToken(JSON.stringify(forged)), options: {} });
+  await refused('encrypted for something else', await enter(code));
+  jar.set('inbox_signin_code', { value: kept.value.slice(0, -8) + 'AAAAAAA=', options: {} });
+  await refused('changed', await enter(code));
+  jar.set('inbox_signin_code', kept);
+  t.mock.method(Date, 'now', () => new Date().getTime() + 3_600_001);
+  await refused('an hour later', await enter(code));
+  t.mock.restoreAll();
+  assert.equal((await enter(code)).status, 303, 'and it still works for the person it was sent to');
+});
+
+test('a newer code replaces the one before', async () => {
+  await ask();
+  const first = lastCode();
+  await ask();
+  if (first !== lastCode()) assert.equal((await enter(first)).status, 400);
+  assert.equal((await enter(lastCode())).status, 303);
+});
+
 test('a new person signs in with the code, once, and goes back to the app that asked', async () => {
   await ask();
   const code = lastCode();
+  const copy = jar.get('inbox_signin_code')!;
   const response = await enter(`${code.slice(0, 4)} ${code.slice(4)}`);
   assert.equal(response.status, 303);
   assert.equal(response.headers.get('location'), ORIGIN + CONSENT);
@@ -238,8 +298,13 @@ test('a new person signs in with the code, once, and goes back to the app that a
   assert.equal(workspace.acquisition_source, 'connector_claude');
   assert.equal(workspace.acquisition_country, 'NO');
   assert.equal(db.table('account_link_resets').length, 1);
+  assert.equal(jar.has('inbox_signin_code'), false);
   session = null;
-  assert.equal((await enter(code)).status, 400);
+  for (const cookie of [null, copy]) {
+    if (cookie) jar.set('inbox_signin_code', cookie);
+    assert.equal((await enter(code)).status, 400, cookie ? 'a kept copy of the cookie' : 'no cookie');
+    assert.equal(session, null);
+  }
   // And again later: the address is proven, so an ordinary code is enough.
   accounts[0].created_at = YEAR_AGO;
   await ask();
@@ -262,11 +327,43 @@ test('an account someone may have opened with another person\'s address is not o
   assert.deepEqual(db.table('users')[0].unsubscribed_categories, [], 'an existing account keeps its settings');
 });
 
-test('an unconfirmed account is taken over from whoever opened it', async () => {
-  account({ confirmed: false });
+test('a sign-up on the main site while the code was waiting is an existing account', async () => {
   await ask();
-  assert.equal((await enter(lastCode())).status, 303);
-  assert.notEqual(accounts[0].password, 'known-to-someone');
+  account({ created_at: now() });
+  assert.equal((await enter(lastCode())).status, 403);
+  assert.equal(accounts.length, 1);
+  assert.equal(accounts[0].password, 'known-to-someone');
+  assert.equal(db.table('account_link_resets').length, 0);
+  assert.equal(session, null);
+});
+
+test('an address that only a Google sign-in of another account has does not get a second account', async () => {
+  account({ email: 'new@example.com', identities: [{ provider: 'google', identity_data: { email: ME, email_verified: true } }] });
+  await ask();
+  const response = await enter(lastCode());
+  assert.equal(response.status, 403);
+  assert.match(await text(response), /Continue with Google/);
+  assert.equal(accounts.length, 1);
+});
+
+test('a deleted account stays closed', async () => {
+  account({ banned: true, password: null });
+  await ask();
+  const response = await enter(lastCode());
+  assert.equal(response.status, 403);
+  assert.match(await text(response), /was closed/);
+  assert.equal(session, null);
+  assert.equal(accounts.length, 1);
+});
+
+test('a new account without the proof of its address is removed, so the next code can try again', async () => {
+  await ask();
+  db.failOnce('account_link_resets', { message: 'timeout' });
+  const response = await enter(lastCode());
+  assert.equal(response.status, 400);
+  assert.match(await text(response), /did not finish/);
+  assert.equal(accounts.length, 0);
+  assert.equal(session, null);
 });
 
 test('a code opens an existing account whose address is proven', async () => {
@@ -292,6 +389,11 @@ test('a company address is told to use its own sign-in, before and after', async
   assert.equal(early.status, 403);
   assert.match(await text(early), /organisation's sign-in, which this page does not support/);
   assert.equal(sent.length, 0);
+  ssoDomain = null;
+  await ask('worker@company.example');
+  ssoDomain = 'company.example';
+  assert.match(await text(await enter(lastCode(), 'worker@company.example')), /organisation's sign-in/);
+  assert.equal(accounts.length, 0, 'the company turned it on after the code was sent');
   google = { account: account({ email: 'worker@company.example' }) };
   assert.match(await text(await signin.googleCallback(get('/auth/callback?inbox=1&code=c'))), /organisation's sign-in/);
   assert.equal(session, null);
@@ -304,6 +406,11 @@ test('staging admits only its own list, and leaves no account behind', async () 
   try {
     assert.equal((await ask()).status, 200);
     assert.equal(sent.length + accounts.length, 0);
+    delete process.env.APP_ENV;
+    await ask();
+    process.env.APP_ENV = 'staging';
+    assert.equal((await enter(lastCode())).status, 403);
+    assert.equal(accounts.length, 0);
     google = { account: account({ created_at: now() }) };
     assert.equal((await signin.googleCallback(get('/auth/callback?inbox=1&code=c'))).status, 403);
     assert.equal(accounts.length, 0);
@@ -328,7 +435,7 @@ test('Google returns through mcpemails.com with only a marker; where to go next 
   const back = await signin.googleCallback(get('/auth/callback?inbox=1&code=c'));
   await settle();
   assert.equal(back.headers.get('location'), ORIGIN + CONSENT);
-  assert.equal(jar.size, 0);
+  assert.equal(jar.has('inbox_signin_return'), false);
   assert.deepEqual(db.table('users')[0].unsubscribed_categories, ['lifecycle', 'activity_summary']);
   assert.deepEqual(notices, []);
 });

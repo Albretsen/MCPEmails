@@ -78,7 +78,7 @@ nodeMock.module('@/lib/inbox-host/signin', {
   namedExports: { currentUser: async () => user, signInUrl: (next: string) => `/signin?next=${encodeURIComponent(next)}` },
 });
 
-const { connectPage, FAILURES, listMailboxes, providerButtons, removeMailbox } = await import('./mailboxes.ts');
+const { connectPage, disconnectApp, FAILURES, listMailboxes, providerButtons, removeMailbox } = await import('./mailboxes.ts');
 const { callback, failureOf, start } = await import('./providers.ts');
 const { isInboxState, newState, replacesStoredLogin } = await import('./provider-state.ts');
 const { NEVER_ASKS } = await import('./content/shared.ts');
@@ -106,7 +106,7 @@ beforeEach(() => {
   ]);
 });
 
-const get = (path: string) => new NextRequest(ORIGIN + path);
+const get = (path: string, headers: Record<string, string> = {}) => new NextRequest(ORIGIN + path, { headers });
 const post = (path: string, fields: Record<string, string>) =>
   new NextRequest(ORIGIN + path, { method: 'POST', body: new URLSearchParams(fields) });
 const goesTo = (response: Response) => response.headers.get('location')?.replace(ORIGIN, '');
@@ -201,6 +201,56 @@ test('removing asks first, then uses the main product\'s removal, for listed mai
   assert.equal(goesTo(await removeMailbox(post('/connect/remove', { id: 'mine', confirm: 'yes' }))), '/signin?next=%2Fconnect');
 });
 
+/** A connection made here, as the token endpoint stores it. */
+function grant(id: string, app: string, inbox_ids: string[], over = {}) {
+  const shared = { workspace_id: 'ws-1', ...over };
+  db.seed('api_keys', [{ id, created_by: ME.id, inbox_ids, directory_grant: inbox_ids, last_used_at: null, deleted_at: null, created_at: id, ...shared }]);
+  db.seed('oauth_refresh_tokens', [{ id: `r-${id}`, api_key_id: id, client_name: app, user_id: ME.id, resource: `${ORIGIN}/mcp`, revoked_at: null, expires_at: '2099-01-01', ...shared }]);
+}
+const ended = () => db.table('api_keys').filter(({ deleted_at }) => deleted_at).map(({ id }) => id);
+
+test('the page lists the apps with access, what they can use and when they last did', async () => {
+  assert.match(await text(await connectPage(get('/connect'))), /Apps with access No app has access/);
+  db.seed('inboxes', [inbox('one'), inbox('two')]);
+  grant('k1', '<b>Claude', ['one', 'two']);
+  grant('k2', 'Codex', ['gone']);
+  grant('k3', 'Main', ['one'], { resource: 'https://mcpemails.com/api/mcp' });
+  db.table('api_keys')[0].last_used_at = '2026-12-24T23:30:00Z';
+  const response = await connectPage(get('/connect'));
+  const page = await response.clone().text();
+  assert.deepEqual([...page.matchAll(/action="\/connect\/disconnect"><input type="hidden" name="id" value="(\w+)"/g)].map(([, id]) => id), ['k1', 'k2']);
+  assert.doesNotMatch(page, /<b>/);
+  const words = await text(response);
+  assert.match(words, /&#60;b&#62;Claude one@example\.com, two@example\.com Last used 24 December 2026 Disconnect/);
+  assert.match(words, /Codex No mailbox it can use now Not used yet Disconnect/);
+  db.failOnce('oauth_refresh_tokens', { message: 'down' });
+  assert.match(await text(await connectPage(get('/connect'))), /one@example\.com.*The list could not be read/);
+});
+
+test('disconnecting ends that whole connection, and only one of the person\'s own', async () => {
+  grant('mine', 'Claude', ['one']);
+  grant('other', 'Codex', ['one']);
+  grant('main', 'Main', ['one'], { resource: 'https://mcpemails.com/api/mcp' });
+  grant('theirs', 'Claude', ['one'], { user_id: 'someone', created_by: 'someone' });
+  const press = (id: string) => disconnectApp(post('/connect/disconnect', { id }));
+  for (const id of ['theirs', 'main', 'nothing', '']) assert.equal(goesTo(await press(id)), '/connect', id);
+  assert.deepEqual(ended(), []);
+  assert.equal(goesTo(await press('mine')), '/connect?disconnected=1');
+  assert.match(await text(await connectPage(get('/connect?disconnected=1'))), /The app is disconnected\./);
+  assert.deepEqual(ended(), ['mine']);
+  assert.deepEqual(db.table('oauth_refresh_tokens').filter(({ revoked_at }) => revoked_at).map(({ id }) => id), ['r-mine']);
+  const [event, ...more] = db.table('auth_logs');
+  assert.deepEqual([more.length, event.event_type, event.user_id, event.workspace_id], [0, 'oauth_token_revoked', ME.id, 'ws-1']);
+
+  db.failOnce('oauth_refresh_tokens', { message: 'down' });
+  const failed = await press('other');
+  assert.equal(failed.status, 500);
+  assert.match(await text(failed), /The app was not disconnected/);
+  user = null;
+  assert.equal(goesTo(await press('other')), '/signin?next=%2Fconnect');
+  assert.deepEqual(ended(), ['mine']);
+});
+
 test('start sends the person to the provider with the registered address and a state of ours', async () => {
   const hosts = { outlook: 'login.microsoftonline.com', fastmail: 'api.fastmail.com', zoho: 'accounts.zoho' };
   for (const slug of SLUGS) {
@@ -244,6 +294,20 @@ test('start refuses before the provider is involved', async () => {
   db.seed('inboxes', [inbox('second', { workspace_id: 'ws-2' })]);
   assert.equal((await start(get('/auth/zoho?workspace=ws-2'))).status, 303);
   assert.equal(db.table('oauth_states').length, 1);
+});
+
+test('start never swaps a workspace it does not know for another one', async () => {
+  for (const path of ['/auth/zoho?workspace=ws-other', `/auth/zoho?next=${encodeURIComponent(`${CONSENT}&workspace=ws-other`)}`]) {
+    assert.match(goesTo(await start(get(path)))!, /^\/connect\?failed=insufficient_role/);
+  }
+  assert.equal(db.table('oauth_states').length, 0);
+});
+
+test('a link on another site cannot begin a connect', async () => {
+  assert.equal(goesTo(await start(get('/auth/zoho?switch=1&next=/docs', { 'sec-fetch-site': 'cross-site' }))), '/connect');
+  assert.equal(db.table('oauth_states').length + jar.size, 0);
+  for (const from of ['same-origin', 'none']) await start(get('/auth/zoho', { 'sec-fetch-site': from }));
+  assert.equal(db.table('oauth_states').length, 2);
 });
 
 test('signing in again names the mailbox; a shared Microsoft mailbox is left alone', async () => {
@@ -314,7 +378,7 @@ test('the real callbacks end on this host for every early outcome', async () => 
   for (const slug of SLUGS) {
     const state = newState(false);
     const row = { state, provider: slug, user_id: ME.id, workspace_id: 'ws-1', redirect_uri: `https://mcpemails.com/auth/${slug}/callback`, expires_at: '2999-01-01' };
-    const says = async (code: string, query: Record<string, string>) => assert.equal(await outcome(slug, query), `/connect?failed=${code}&provider=${slug}`, code);
+    const says = async (code: string, query: Record<string, string>) => assert.equal((await outcome(slug, query)).replace(/&workspace=ws-\d$/, ''), `/connect?failed=${code}&provider=${slug}`, code);
 
     assert.equal(await outcome(slug, { error: 'access_denied', state }, CONSENT),
       `/connect?failed=${slug === 'outlook' ? 'outlook_cancelled' : 'cancelled'}&provider=${slug}&${new URLSearchParams({ next: CONSENT })}`);
@@ -339,22 +403,25 @@ test('the real callbacks end on this host for every early outcome', async () => 
   }
 });
 
-test('a whole Fastmail connect leaves a working stored login alone until the person switches it', async (t) => {
+for (const workspace of ['ws-1', 'ws-2']) test(`a whole Fastmail connect in ${workspace} leaves a working stored login alone until the person switches it`, async (t) => {
+  db.table('workspace_members')[1].role = 'admin';
   const email = 'person@example.com';
   t.mock.method(globalThis, 'fetch', async (url: string) => Response.json(String(url).includes('session')
     ? { username: email } : { access_token: 'access', refresh_token: 'refresh', expires_in: 3600, token_type: 'bearer' }));
-  db.seed('inboxes', [inbox('stored', { email_address: email, provider: 'imap', imap_host: 'imap.fastmail.com', imap_password: 'cipher', oauth_refresh_token: null })]);
-  const connect = async (query: string) => {
-    const provider = new URL((await start(get(`/auth/fastmail${query}`))).headers.get('location')!);
+  db.seed('inboxes', [inbox('stored', { workspace_id: workspace, email_address: email, provider: 'imap', imap_host: 'imap.fastmail.com', imap_password: 'cipher', oauth_refresh_token: null })]);
+  const connect = async (path: string) => {
+    const provider = new URL((await start(get(path))).headers.get('location')!);
     return goesTo(await callback(get(`/auth/fastmail/callback?code=c&state=${provider.searchParams.get('state')}`)));
   };
-  assert.equal(await connect(''), '/connect?failed=inbox_exists_other_login&provider=fastmail');
+  const refused = await connect(`/auth/fastmail?workspace=${workspace}`);
+  assert.equal(refused, `/connect?failed=inbox_exists_other_login&provider=fastmail&workspace=${workspace}`);
   assert.equal(db.table('inboxes')[0].imap_password, 'cipher');
-  assert.equal(await connect('?switch=1'), '/connect?connected=1');
+  const link = /href="([^"]+)">Switch it to Fastmail/.exec(await (await connectPage(get(refused!))).text())![1];
+  assert.equal(await connect(link.replaceAll('&#38;', '&')), '/connect?connected=1');
   const [row, ...rest] = db.table('inboxes');
-  assert.deepEqual([rest.length, row.id, row.imap_password, row.status], [0, 'stored', null, 'active']);
+  assert.deepEqual([rest.length, row.id, row.workspace_id, row.imap_password, row.status], [0, 'stored', workspace, null, 'active']);
   assert.equal(db.table('oauth_states').length, 0, 'each state is used once');
-  assert.equal((await listMailboxes(ME.id)).workspaces[0].mailboxes[0].provider, 'Fastmail');
+  assert.equal((await listMailboxes(ME.id)).workspaces.find(({ id }) => id === workspace)!.mailboxes[0].provider, 'Fastmail');
 });
 
 test('a connect that works goes on to the app that asked, or to the mailboxes', async () => {

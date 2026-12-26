@@ -17,12 +17,15 @@ export function redirectTo(to: string): Response {
 
 type Leg = 'inbox_signin_return' | 'inbox_connect_return';
 
-/** Keep the return path in this browser, on this host, while a provider's page is open. */
-export async function keepReturn(leg: Leg, path: string): Promise<void> {
-  (await cookies()).set(leg, path, {
+/** Keep a value in this browser, for this host only, for an hour. */
+export async function keepCookie(name: string, value: string): Promise<void> {
+  (await cookies()).set(name, value, {
     path: '/', httpOnly: true, sameSite: 'lax', secure: origin().startsWith('https:'), maxAge: 60 * 60,
   });
 }
+
+/** Keep the return path while a provider's page is open. */
+export const keepReturn = (leg: Leg, path: string) => keepCookie(leg, path);
 
 export async function takeReturn(leg: Leg): Promise<string> {
   const store = await cookies();

@@ -191,6 +191,16 @@ Deno.test("no banned word, instruction to the model or other product in any text
   }
 });
 
+Deno.test("a destination says which folders need delete:email, and a changed id says where the new one is", () => {
+  const find = (name: string) => INBOX_CATALOG.find((tool) => tool.name === name)!;
+  for (const name of ["email_move", "email_move_batch", "email_copy"]) {
+    const { destination_folder_id } = find(name).inputSchema.properties as Record<string, { description: string }>;
+    assert(destination_folder_id.description.includes("delete:email permission, and so does Drafts on Fastmail and Zoho"), name);
+  }
+  assert(find("folder_rename").description.includes("folder_id in the result is the new one"));
+  assert(find("email_delete").description.includes("new_message_id"));
+});
+
 Deno.test("sends say the mail cannot be recalled, deletes say what can be undone", () => {
   for (const tool of INBOX_CATALOG) {
     if (tool.scope === "send:email") assert(tool.description.includes("cannot be recalled"), tool.name);

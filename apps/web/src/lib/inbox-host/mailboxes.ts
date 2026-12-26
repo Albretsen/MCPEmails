@@ -5,7 +5,9 @@ import { inboxHealth } from '@/lib/inboxes/health';
 import { origin } from '@/lib/inbox-host/config';
 import { NEVER_ASKS, SUPPORT_EMAIL } from '@/lib/inbox-host/content/shared';
 import { redirectTo, returnPath } from '@/lib/inbox-host/flow';
+import { endGrant, type Grant, listGrants, logEvent } from '@/lib/inbox-host/grants';
 import { html, page, type Html } from '@/lib/inbox-host/html';
+import { failure } from '@/lib/inbox-host/pages';
 import { currentUser, signInUrl } from '@/lib/inbox-host/signin';
 import { directoryZohoEnabled } from '@/lib/oauth/directory';
 import { createClient } from '@/lib/supabase/server';
@@ -103,14 +105,16 @@ export const FAILURES: Readonly<Record<string, string>> = {
 function result(query: URLSearchParams, next: string): Html | false {
   if (query.has('connected')) return html`<p class="ok" role="status">The mailbox is connected.</p>`;
   if (query.has('removed')) return html`<p class="ok" role="status">The mailbox is removed.</p>`;
+  if (query.has('disconnected')) return html`<p class="ok" role="status">The app is disconnected.</p>`;
   const code = query.get('failed');
   if (!code) return false;
   const slug = query.get('provider') ?? '';
+  const workspace = query.get('workspace');
   const name = Object.hasOwn(PROVIDERS, slug) && PROVIDERS[slug as ProviderSlug].name;
   const text = FAILURES[Object.hasOwn(FAILURES, code) ? code : 'other'];
   return html`<p class="warn" role="alert">${text}${text !== RETRY && html` If you need help, write to ${support}.`}</p>
 ${code === 'inbox_exists_other_login' && name && html`<p>You can switch it to signing in on ${name}'s own page. It stays the same mailbox in your account, and the other apps that use it keep working.</p>
-<a class="btn" href="${providerUrl(slug, { next, switch: '1' })}">Switch it to ${name} sign-in</a>`}`;
+<a class="btn" href="${providerUrl(slug, { next, switch: '1', ...(workspace && { workspace }) })}">Switch it to ${name} sign-in</a>`}`;
 }
 
 export async function connectPage(request: NextRequest): Promise<Response> {
@@ -118,7 +122,10 @@ export async function connectPage(request: NextRequest): Promise<Response> {
   const next = returnPath(query.get('next'));
   const user = await currentUser();
   if (!user) return redirectTo(signInUrl(next));
-  const { workspaces } = await listMailboxes(user.id);
+  const [{ workspaces }, grants] = await Promise.all([
+    listMailboxes(user.id),
+    listGrants(createServiceRoleClient(), user.id).catch((error: Error) => { console.error('[inbox-connect]', error.message); return null; }),
+  ]);
 
   const mailbox = ({ id, address, provider, needsSignIn, canRemove }: Mailbox) => html`<div class="mail">
 <span>${address}<br><small class="soft">${provider}</small>${needsSignIn && html`
@@ -136,7 +143,23 @@ ${workspace.canConnect
     ? html`<h3>Connect a mailbox</h3>${providerButtons(next, workspace.id)}`
     : html`<p class="soft">Your role in this workspace does not let you connect a mailbox.</p>`}</div>`)}
 ${!workspaces.length && html`<p>Your account has no workspace to connect a mailbox to. Write to ${support}.</p>`}
+${appsWithAccess(grants, workspaces.flatMap(({ mailboxes }) => mailboxes))}
 <p class="soft">You sign in on the provider's own page. ${NEVER_ASKS}</p>`, { title: 'Mailboxes | MCPEmails Mailboxes' });
+}
+
+/** Only the connections made on this host. Null when they could not be read. */
+function appsWithAccess(grants: Grant[] | null, mailboxes: Mailbox[]): Html {
+  const row = ({ id, app, inboxIds, lastUsed }: Grant) => {
+    const addresses = mailboxes.filter((mailbox) => inboxIds.includes(mailbox.id)).map(({ address }) => address);
+    const day = lastUsed && new Date(lastUsed).toLocaleDateString('en-GB', { dateStyle: 'long', timeZone: 'UTC' });
+    return html`<div class="mail"><span>${app}<br><small class="soft">${addresses.join(', ') || 'No mailbox it can use now'}<br>
+${day ? `Last used ${day}` : 'Not used yet'}</small></span>
+<form method="post" action="/connect/disconnect"><input type="hidden" name="id" value="${id}"><button class="btn link" aria-label="Disconnect ${app}">Disconnect</button></form></div>`;
+  };
+  return html`<div class="card"><h2>Apps with access</h2>
+${!grants ? html`<p class="warn">The list could not be read. Load this page again.</p>`
+    : grants.length ? html`<p class="soft">An app loses its access when you disconnect it. Your mailboxes stay connected.</p>${grants.map(row)}`
+      : html`<p>No app has access through this site.</p>`}</div>`;
 }
 
 const slugOf = (name: ProviderName) =>
@@ -165,4 +188,22 @@ export async function removeMailbox(request: NextRequest): Promise<Response> {
   if (answer.ok) return redirectTo('/connect?removed=1');
   return card(html`<h1>It was not removed</h1><p>Something went wrong. Try again, or write to ${support}.</p>
 <p><a href="/connect">Back to your mailboxes</a></p>`, 500);
+}
+
+/** Ends one connection of the person's own, whichever id was posted. */
+export async function disconnectApp(request: NextRequest): Promise<Response> {
+  const id = new URLSearchParams(await request.text()).get('id');
+  const user = await currentUser();
+  if (!user) return redirectTo(signInUrl('/connect'));
+  const service = createServiceRoleClient();
+  try {
+    const grant = (await listGrants(service, user.id)).find((one) => one.id === id);
+    if (!grant) return redirectTo('/connect');
+    if (!await endGrant(service, grant.id)) throw new Error('nothing was ended');
+    await logEvent(request, 'oauth_token_revoked', { api_key_id: grant.id }, { user_id: user.id, workspace_id: grant.workspaceId });
+    return redirectTo('/connect?disconnected=1');
+  } catch (error) {
+    console.error('[inbox-connect] app not disconnected:', error instanceof Error ? error.message : String(error));
+    return failure('The app was not disconnected. Go back and try again.', 500);
+  }
 }

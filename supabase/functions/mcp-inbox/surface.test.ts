@@ -208,7 +208,7 @@ const HIDDEN = [withPassword, notGranted, gmail];
 Deno.test("inbox_list shows only granted mailboxes with a provider sign-in", async () => {
   const out = await call("inbox_list");
   assertEquals(out.answer.inboxes.map((row: Row) => row.inbox_id), ALLOWED);
-  assertEquals(out.answer.inboxes.map((row: Row) => row.provider), ["outlook", "fastmail", "zoho"]);
+  assertEquals(out.answer.inboxes.map((row: Row) => [row.provider, row.status]), [["outlook", "connected"], ["fastmail", "connected"], ["zoho", "connected"]]);
   clean(out.text);
   for (const row of HIDDEN) {
     assert(!out.text.includes(String(row.id)) && !out.text.includes(String(row.email_address)));
@@ -265,7 +265,7 @@ Deno.test("send_status looks only at sends from the mailboxes of this connection
     const out = await call("send_status", args);
     const read = out.calls.find((c) => c.target === "activity_log" && c.query.has("send_id"));
     assertEquals(read?.query.get("inbox_id"), `in.(${ALLOWED.join(",")})`);
-    assertEquals(out.answer.status, "not_found");
+    assertEquals([out.answer.status, out.answer.message], ["not_found", "No send with that key or id is on record for these mailboxes."]);
     clean(out.text);
   }
 });
@@ -309,7 +309,7 @@ Deno.test("a call that would hop to mcp-server in Frankfurt is refused instead",
   clean(out.text);
 });
 
-// ── Limits, retries and approvals still run ────────────────────────────────
+// ── Limits and retries still run ───────────────────────────────────────────
 
 Deno.test("limits answer without the account's details", async () => {
   const usedUp = await call("email_list", { inbox_id: outlook.id }, {
@@ -332,28 +332,17 @@ Deno.test("an idempotency_key is claimed, and a repeat repeats the first outcome
   assertEquals([claim.api_key_id, claim.status], [KEY_ID, "processing"]);
   for (const [row, code] of [
     [{ request_digest: claim.request_digest, status: "succeeded", approval_id: null }, null],
+    [{ request_digest: claim.request_digest, status: "failed", approval_id: null }, null],
     [{ request_digest: claim.request_digest, status: "processing", approval_id: null }, "idempotency_in_progress"],
     [{ request_digest: "other", status: "succeeded", approval_id: null }, "idempotency_key_conflict"],
   ] as const) {
     const again = await call("email_send", args, { db: (target, { method }) => target === "outbound_idempotency" && method === "GET" ? Response.json(row) : null });
     assertEquals(sent.length, 0, again.text);
     assertEquals(again.answer.error_code ?? null, code, again.text);
-    if (!code) assertEquals([again.answer.idempotent_replay, again.answer.status], [true, "succeeded"]);
+    if (!code) assertEquals([again.answer.idempotent_replay, again.answer.status], [true, row.status]);
+    if (row.status === "failed") assertStringIncludes(again.answer.message, "The first call with this idempotency_key failed");
     clean(again.text);
   }
-});
-
-Deno.test("a send that needs approval is held, without a link", async () => {
-  const held: Row = { ...outlook, send_approval_required: true };
-  const out = await call("email_send", { ...ARGS.email_send, inbox_id: held.id }, {
-    inboxes: [held],
-    db: (target, { method }) => target === "send_approvals" && method === "POST" ? Response.json({ id: id(7) }, { status: 201 }) : null,
-  });
-  assertEquals(out.answer.status, "pending_approval", out.text);
-  assertStringIncludes(out.answer.message, "The account owner has to approve it first");
-  assert(!sent.some((c) => c.path.includes("sendMail") || c.path.includes("/send")), JSON.stringify(sent));
-  assert(!out.text.includes(id(7)));
-  clean(out.text);
 });
 
 // ── Content and files ──────────────────────────────────────────────────────

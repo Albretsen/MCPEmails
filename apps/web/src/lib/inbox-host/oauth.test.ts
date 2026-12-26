@@ -80,6 +80,7 @@ const { credentialHash } = await import('./config.ts');
 const { token } = await load('./token.ts');
 const { register } = await load('./register.ts');
 const { revoke } = await load('./revoke.ts');
+const { listGrants } = await import('./grants.ts');
 const { protectedResource, authorizationServer, preflight } = await import('./metadata.ts');
 const main = {
   token: (await load('../../../app/api/oauth/token/route.ts')).POST,
@@ -260,6 +261,10 @@ for (const [kind, makeClient] of Object.entries(CLIENTS)) {
     assert.deepEqual([live(), liveRefresh()], [1, 1], 'only the main grant is left');
     assert.deepEqual(mainRows(), before);
     assert.ok(db.table('auth_logs').every(({ metadata }) => (metadata as { surface: string }).surface === 'inbox'));
+    // Erasing an account finds its rows by these two columns.
+    const events = db.table('auth_logs').filter(({ event_type }) => event_type !== 'oauth_client_registered');
+    assert.deepEqual(events.map(({ event_type, user_id, workspace_id }) => [event_type, user_id, workspace_id]),
+      ['oauth_code_issued', 'oauth_token_issued', 'oauth_token_refreshed', 'oauth_token_revoked'].map((name) => [name, USER.id, 'ws-1']));
   });
 
   test(`${kind}: a mailbox with a stored login, or of another workspace, is refused`, async () => {
@@ -302,7 +307,7 @@ test('an app that cannot be trusted with a redirect gets a page, not a redirect'
   assert.equal((await get(ask({ client_id: 'https://other.example/doc' }))).status, 429);
 });
 
-test('later errors go back to the app with iss and state', async () => {
+test('a link with a bad request ends on a page here, for a person and for a visitor', async () => {
   const cases: Array<[Record<string, string>, string]> = [
     [{ response_type: 'token' }, 'unsupported_response_type'],
     [{ code_challenge: '' }, 'invalid_request'],
@@ -311,7 +316,15 @@ test('later errors go back to the app with iss and state', async () => {
     [{ resource: `${RESOURCE}/other` }, 'invalid_target'],
   ];
   for (const [over, error] of cases) {
-    const url = destination(await get(ask(over)));
+    for (const visitor of [null, USER]) {
+      user = visitor;
+      const answer = await get(ask(over));
+      assert.equal(answer.status, 400, error);
+      assert.equal(answer.headers.get('location') ?? answer.headers.get('refresh'), null, error);
+      assert.doesNotMatch(await answer.text(), /claude\.ai/);
+    }
+    // The form has shown where it leads, so from there the app is told.
+    const url = destination(await post(decide, '/authorize', ask(over)));
     assert.equal(url.origin + url.pathname, CLAUDE);
     assert.deepEqual([url.searchParams.get('error'), url.searchParams.get('iss'), url.searchParams.get('state')], [error, ISSUER, 'st-1']);
   }
@@ -364,6 +377,29 @@ test('the page offers the permissions that were asked for, all five by default',
   assert.deepEqual(row('oauth_auth_codes').scopes, ['read:email', 'delete:email']);
 });
 
+test('an app nobody has checked starts with only reading ticked', async () => {
+  const ticked = async (over: Record<string, string>) => {
+    const form = submit(await (await get(ask(over))).text());
+    return [form.getAll('mailbox').length, ...form.getAll('permission')];
+  };
+  const register = async (client_name: string, uri: string) => {
+    const { client_id } = await (await registerClient({ client_name, redirect_uris: [uri] })).json();
+    return { client_id, redirect_uri: uri };
+  };
+  assert.deepEqual(await ticked(await register('Some App', 'https://app.example/cb')), [0]);
+  assert.deepEqual(await ticked(await register('Claude', 'https://attacker.example/cb')), [0]);
+  const known: Array<Record<string, string>> = [
+    {}, { client_id: CIMD }, { client_id: CIMD, redirect_uri: 'http://localhost:51234/callback' },
+    await register('Claude', CLAUDE), await register('Claude Code', 'http://localhost:4321/callback'),
+  ];
+  for (const over of known) assert.deepEqual(await ticked(over), [2, 'manage:drafts', 'manage:folders', 'send:email'], JSON.stringify(over));
+  // What the person ticks still counts, and stays ticked after a problem.
+  const app = await register('Some App', 'https://app.example/cb');
+  const again = await (await allow(app, (form) => form.append('permission', 'send:email'))).text();
+  assert.match(again, /Choose at least one mailbox/);
+  assert.deepEqual(submit(again).getAll('permission'), ['send:email']);
+});
+
 test('one of several workspaces is chosen with a plain form, the oldest by default', async () => {
   db.seed('workspaces', [{ id: 'ws-0', created_at: '2025-01-01', deleted_at: null }]);
   db.seed('workspace_members', [{ workspace_id: 'ws-0', user_id: USER.id, role: 'viewer', joined_at: '2026-02-01' }]);
@@ -391,6 +427,7 @@ test('what the app says about itself is printed, never run', async () => {
   assert.doesNotMatch(document, /<script|<b x=/);
   assert.ok(document.includes('Calls itself <strong>&#34;&#62;&#60;script&#62;alert(1)'));
   const form = submit(document);
+  form.append('mailbox', OUTLOOK);
   assert.equal(form.get('state'), evil);
   const url = destination(await post(decide, '/authorize', form));
   assert.equal(url.searchParams.get('state'), evil);
@@ -644,4 +681,30 @@ test('an access token ends its own grant, and nothing else', async () => {
   const logged = db.table('auth_logs').length;
   await post(revoke, '/oauth/revoke', { token: access_token });
   assert.equal(db.table('auth_logs').length, logged, 'nothing ended, nothing logged');
+});
+
+test('the apps with access are the live connections made here by this person', async () => {
+  const listed = async (id = USER.id) => (await listGrants(db as unknown as Parameters<typeof listGrants>[0], id)).map(({ id: key, app }) => [key, app]);
+  // The main server's own directory client sets directory_grant as well.
+  db.seed('api_keys', [
+    { id: 'main', workspace_id: 'ws-1', created_by: USER.id, directory_grant: null, inbox_ids: null, deleted_at: null },
+    { id: 'main-directory', workspace_id: 'ws-1', created_by: USER.id, directory_grant: [OUTLOOK], inbox_ids: [OUTLOOK], deleted_at: null },
+  ]);
+  const chain = { client_name: 'Main', user_id: USER.id, workspace_id: 'ws-1', revoked_at: null, expires_at: '2099-01-01T00:00:00.000Z' };
+  db.seed('oauth_refresh_tokens', [{ ...chain, api_key_id: 'main', resource: null }, { ...chain, api_key_id: 'main-directory', resource: 'https://mcpemails.com/api/mcp' }]);
+  assert.deepEqual(await listed(), []);
+
+  const { refresh_token } = await connect();
+  const key = row('api_keys').id;
+  await refresh(refresh_token);
+  assert.deepEqual(await listed(), [[key, 'Claude']], 'once, however often it was refreshed');
+  assert.deepEqual(await listed('user-2'), []);
+  db.failOnce('oauth_refresh_tokens', { message: 'down' });
+  await assert.rejects(listed(), /down/);
+  row('oauth_refresh_tokens').expires_at = '2020-01-01T00:00:00.000Z';
+  assert.deepEqual(await listed(), [], 'unused for so long that it ended');
+  const { access_token } = await connect();
+  assert.equal((await listed()).length, 1);
+  await post(revoke, '/oauth/revoke', { token: access_token });
+  assert.deepEqual(await listed(), []);
 });

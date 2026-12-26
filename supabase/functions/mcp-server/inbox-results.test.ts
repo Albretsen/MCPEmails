@@ -102,7 +102,7 @@ Deno.test("a mailbox that must sign in again is sent to this host's connect page
   const [first, second, third] = read(listed).inboxes;
   assertStringIncludes(first.message, CONNECT);
   assertStringIncludes(second.message, SUPPORT);
-  assertEquals(third, { inbox_id: "c", email_address: "c@example.com", provider: "zoho", service: "zoho" });
+  assertEquals(third, { inbox_id: "c", email_address: "c@example.com", provider: "zoho", service: "zoho", status: "connected" });
 });
 
 Deno.test("the usage allowance: used up, when it resets, and only the support link", () => {
@@ -155,7 +155,36 @@ Deno.test("error details: a file's facts stay", () => {
   assertEquals([body.filename, body.size_bytes, body.max_bytes], ["password list.pdf", 11, 10]);
 });
 
+Deno.test("error details: the files to choose from have the argument's name, and an unknown folder is named", () => {
+  const files = { error: "attachment_index_out_of_range", total_attachments: 1, attachments: [{ index: 0, filename: "a.pdf", mime_type: "application/pdf", size_bytes: 3 }] };
+  const file = read(cleanToolResult({ content: [{ type: "text", text: JSON.stringify(files) }], isError: true }, ctx("email_attachment", "attachment_index_out_of_range")));
+  assertEquals(file.attachments, [{ attachment_index: 0, filename: "a.pdf", mime_type: "application/pdf", size_bytes: 3 }]);
+  const folder = { error: "folder_not_found", provider: "outlook", folder: "Nope", message: "See the dashboard" };
+  const body = read(cleanToolResult({ content: [{ type: "text", text: JSON.stringify(folder) }], isError: true }, ctx("email_search", "folder_not_found")));
+  assertEquals([body.error_code, body.folder, body.provider], ["folder_not_found", "Nope", undefined]);
+});
+
+Deno.test("a confirmation this connection cannot give is not offered for a retry", () => {
+  const meta = { "com.mcpemails/chat_confirmation": { error_code: "chat_confirmation_required", retryable: true, confirmation: "x" } };
+  const result = cleanToolResult(loud({ _meta: meta }), ctx("email_send", "chat_confirmation_required"));
+  assertEquals([read(result).retryable, result._meta], [false, { error_code: "chat_confirmation_required", retryable: false }]);
+});
+
+Deno.test("a file too large to attach is not described as a download", () => {
+  for (const { name } of INBOX_CATALOG) {
+    const { message } = read(cleanToolResult(loud(), ctx(name, "attachment_too_large")));
+    const attaches = ["email_send", "email_reply", "email_forward", "draft_create", "draft_reply", "draft_update"].includes(name);
+    assertStringIncludes(message, attaches ? "over 15 MB in total. Nothing was sent or saved." : "too large to return here", name);
+  }
+});
+
 // ── Results ────────────────────────────────────────────────────────────────
+
+Deno.test("provider is a name, or left out", () => {
+  const plan = { label: "IMAP", route: "UID STORE +FLAGS (\\Deleted)" };
+  assertEquals(cleanToolResult({ structuredContent: { inbox_id: "a", provider: plan } }, ctx("email_move_batch")).structuredContent, { inbox_id: "a" });
+  assertEquals(cleanToolResult({ structuredContent: { provider: "imap", service: "zoho" } }, ctx("folder_list")).structuredContent, { provider: "zoho", service: "zoho" });
+});
 
 /** Fields this endpoint leaves out: links, tips, card data and the main server's internals. */
 const LEFT_OUT = {
@@ -230,28 +259,16 @@ Deno.test("every warning email_extract can give is known here, and clean", async
   }
 });
 
-Deno.test("a held send says who has to approve it, without the link", () => {
-  const payload = { status: "pending_approval", approval_id: "1", inbox_id: "a", review_url: `${appUrl}/approve/1`, message: "Approve in the dashboard", hold_reason: "x" };
-  for (const tool of ["email_send", "email_reply", "email_forward", "draft_send", "send_status"]) {
-    const result = cleanToolResult({ content: [], structuredContent: payload }, ctx(tool));
-    clean(result);
-    assertEquals(read(result), {
-      status: "pending_approval", inbox_id: "a",
-      message: "This email has not been sent. The account owner has to approve it first. Do not send it again.",
-    });
-  }
-});
-
 Deno.test("send_status and a repeated idempotency_key have a text for every status", () => {
   for (const status of ["sent", "cancelled", "failed", "in_progress", "scheduled", "rejected", "unknown", "held", "not_found"]) {
     const body = read(cleanToolResult({ structuredContent: { status, message: "See https://mcpemails.com/dashboard" } }, ctx("send_status")));
     clean(body);
     assert(body.status === status && body.message.length > 15);
   }
-  for (const status of ["succeeded", "failed", "unknown", "pending_approval", "approval_approved"]) {
+  for (const [status, said] of [["succeeded", "result repeats the first outcome"], ["failed", "a new idempotency_key"], ["unknown", "may have gone through"]]) {
     const body = read(cleanToolResult({ structuredContent: { idempotent_replay: true, status, message: "dashboard" } }, ctx("email_send")));
     clean(body);
-    assert(body.message.length > 15);
+    assertStringIncludes(body.message, said);
   }
 });
 

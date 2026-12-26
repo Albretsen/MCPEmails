@@ -39,9 +39,9 @@ ${KINDS.map((kind) => html`<tr><td>${KIND_LABEL[kind]}</td><td>${toolsOfKind(kin
 <ul>
 <li>${NEVER_ASKS} You sign in to a mailbox only on your provider's own page.</li>
 <li>Nothing is sent unless you gave the send permission and Claude calls a send tool.</li>
-<li>Nothing is deleted unless you gave the permission for it and Claude calls a delete tool.</li>
+<li>No message is deleted unless you gave the delete permission and Claude calls a delete tool. Deleting drafts and empty folders is part of the drafts and organize permissions.</li>
 <li>Claude reaches only the mailboxes you ticked when you approved the connection.</li>
-<li>The mail Claude reads is fetched from your provider for that request and is not stored by MCPEmails. An email Claude sends is not stored either, with one exception: a send that is held for approval is stored encrypted until it is decided. The <a href="/privacy#held">privacy policy</a> has the details.</li>
+<li>The mail Claude reads is fetched from your provider for that request and is not stored by MCPEmails. An email sent through the connector is handed to your provider and is not stored. The <a href="/privacy#not-stored">privacy policy</a> has the details.</li>
 </ul>
 
 <p><a href="/docs">Documentation</a> · <a href="/privacy">Privacy</a> · <a href="/support">Support</a></p>`;

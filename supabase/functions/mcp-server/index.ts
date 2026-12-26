@@ -1986,6 +1986,7 @@ function preTransmissionResult(
       }],
       isError: true,
       delivery_status: DELIVERY_STATUS_NOT_SENT,
+      ...attachmentFault(err),
     } as ToolErrorResult["result"],
     logStatus: "error",
     logErrorCode: PROVIDER_NOT_SENT_ERROR_CODE,
@@ -3066,6 +3067,8 @@ async function completeOutboundIdempotency(
     logErrorCode === REPLY_COLLISION_ERROR_CODE ||
     // Refused before any mail was touched: the retry after a step-up must run.
     logErrorCode === String(RPC_INSUFFICIENT_SCOPE) ||
+    // So must one after the owner turned the review off.
+    (onInboxSurface() && (logErrorCode === "approval_required" || logErrorCode === "bulk_review_required")) ||
     (logErrorCode !== null && OUTBOUND_BRAKE_ERROR_CODES.has(logErrorCode))
   ) {
     const { error: releaseError } = await supabase.from("outbound_idempotency")
@@ -5944,7 +5947,8 @@ function inboxToolRefusal(req: JsonRpcRequest, code: string): Response {
 /**
  * Every method of the OAuth-only endpoint (inbox-surface.ts). A tool call is
  * held to INBOX_CATALOG and then takes handleToolsCall like any other, so
- * limits, retries, approvals and the log are the same.
+ * limits, retries and the log are the same. What would wait for an approval is
+ * refused (approvalRequiredRefusal).
  */
 async function routeInboxMethod(req: JsonRpcRequest, apiKey: ApiKeyRow, ctx: RequestContext): Promise<JsonRpcResponse> {
   const id = req.id ?? null;
@@ -19569,6 +19573,31 @@ async function fetchReferencedAttachment(
   };
 }
 
+/** What a referenced file can be refused for, whatever the provider does next. */
+const ATTACHMENT_FAULTS: ReadonlySet<string> = new Set([
+  "no_attachments", "attachment_not_found", "attachment_index_out_of_range", "attachment_selector_required",
+  "attachment_too_large", "attachment_unavailable",
+]);
+
+/**
+ * inbox-surface.ts: which entry of `attachments` failed and why, for
+ * inbox-results.ts. The logged code stays, because it releases the idempotency key.
+ */
+function attachmentFault(err: PreTransmissionError): { error_code?: string; index?: number } {
+  if (!onInboxSurface()) return {};
+  if (err.message.includes(": total attachment size is ")) return { error_code: "attachment_too_large" };
+  const position = err.message.match(/^attachments\[(\d+)\] /)?.[1];
+  const cause = err.cause instanceof Error ? err.cause.message : "";
+  if (position === undefined) return {};
+  const index = Number(position);
+  if (cause === MESSAGE_NOT_FOUND) return { error_code: MESSAGE_NOT_FOUND, index };
+  try {
+    const code = (JSON.parse(cause) as { error?: unknown }).error;
+    if (typeof code === "string" && ATTACHMENT_FAULTS.has(code)) return { error_code: code, index };
+  } catch { /* a read the provider failed */ }
+  return {};
+}
+
 /** The four provider sentinels that mean "reconnect this inbox". */
 function isProviderAuthFailure(message: string): boolean {
   return message === "gmail_auth_failed" || message === "outlook_auth_failed" ||
@@ -23537,9 +23566,22 @@ const FANOUT_LIMIT_HINT =
   `for one message to many recipients on the Approvals page: ${APP_URL}/dashboard/approvals`;
 
 type OutboundBrakeVerdict =
-  | { refusal: ReturnType<typeof brakeRefusalResult> }
+  | { refusal: ReturnType<typeof brakeRefusalResult> | ChatConfirmRefusal }
   | { hold: false }
   | { hold: true; retryAt: string | null; holdKey: string | null };
+
+/** inbox-surface.ts never holds a send: what would be queued is refused, and nothing is stored. */
+function approvalRequiredRefusal(tool: string): ChatConfirmRefusal {
+  return {
+    result: {
+      content: [{ type: "text", text: `${tool}: this email needs an approval that this connection cannot give. Nothing was sent.` }],
+      isError: true,
+      _meta: {},
+    },
+    logStatus: "error",
+    logErrorCode: "approval_required",
+  };
+}
 
 async function outboundBrakeGate(input: {
   tool: string;
@@ -23554,7 +23596,9 @@ async function outboundBrakeGate(input: {
   if (INTROSPECTION_ONLY) return { hold: false };
   // Held for a human anyway: the send is counted when the approved re-run is
   // dispatched, which comes back through here as a human decision.
-  if (sendWillBeHeld(input.inbox, input.apiKey)) return { hold: false };
+  if (sendWillBeHeld(input.inbox, input.apiKey)) {
+    return onInboxSurface() ? { refusal: approvalRequiredRefusal(input.tool) } : { hold: false };
+  }
   const decision: BrakeDecision = await checkOutboundBrakes(supabase as unknown as BrakeDb, {
     workspaceId: input.apiKey.workspace_id,
     inboxId: input.inbox.id,
@@ -23566,6 +23610,7 @@ async function outboundBrakeGate(input: {
   });
   if (decision.kind === "refuse") return { refusal: brakeRefusalResult(input.tool, decision) };
   if (decision.kind === "hold") {
+    if (onInboxSurface()) return { refusal: approvalRequiredRefusal(input.tool) };
     if (decision.newlyTripped) {
       await notifyBrakeTripped({
         workspaceId: input.apiKey.workspace_id,
@@ -23754,6 +23799,7 @@ async function recipientRuleGate(input: {
       },
     };
   }
+  if (onInboxSurface()) return { refusal: approvalRequiredRefusal(input.tool) };
   console.info("[mcp-server] recipient_rule_hold", { workspace_id: input.apiKey.workspace_id, tool: input.tool, outside });
   return { hold: true, outside };
 }
@@ -23976,6 +24022,8 @@ async function queueSendApproval(
   rule?: ApprovalRuleOrigin,
 ): Promise<QueuedApproval | null> {
   if (!sendWillBeHeld(inbox, apiKey)) return null;
+  // The gates before this refused it (approvalRequiredRefusal); nothing is stored here whatever they did.
+  if (onInboxSurface()) throw new Error("approval_required");
   // A fan-out hold of a send that is already waiting (an agent retrying the
   // same message to the same people) returns that request: one held copy, so
   // a reviewer cannot approve the same mail twice. Immediate sends only.
@@ -26819,7 +26867,16 @@ async function resolveDestination(
     : undefined;
   const id = await resolveFolderId(inbox, destination, { session, imapMailboxes });
   if (await folderIsTrash(inbox, id, imapMailboxes, session)) throw new DeleteScopeRequiredError();
+  // draft_delete erases what is in Drafts without delete:email, so other mail does not get there without it.
+  if (onInboxSurface() && imapMailboxes && id === await imapDraftsFolder(inbox, imapMailboxes)) {
+    throw new DeleteScopeRequiredError();
+  }
   return id;
+}
+
+async function imapDraftsFolder(inbox: InboxRow, mailboxes: ImapMailboxInfo[]): Promise<string | null> {
+  return await imapRoleOverride(inbox, "drafts", mailboxes) ??
+    matchImapAliasMailbox(mailboxes, lookupCanonicalAlias("drafts")!);
 }
 
 /**
@@ -26862,11 +26919,11 @@ async function folderDeleteLosesMail(inbox: InboxRow, folderId: string): Promise
  * or in the Drafts folder. Otherwise it is draft_not_found, as on Outlook.
  */
 async function assertImapDraft(client: ImapClient, inbox: InboxRow, folder: string, uid: number): Promise<void> {
-  const row = (await client.fetchHeaderFields([uid], ["Message-ID"])).find((r) => r.uid === uid);
+  const row = (await client.fetchHeaderFields([uid], [onInboxSurface() ? "Received" : "Message-ID"])).find((r) => r.uid === uid);
   if (row?.flags.some((f) => f.toLowerCase() === "\\draft")) return;
-  const mailboxes = await client.listMailboxes();
-  const drafts = await imapRoleOverride(inbox, "drafts", mailboxes) ??
-    matchImapAliasMailbox(mailboxes, lookupCanonicalAlias("drafts")!);
+  // Received mail that was filed in Drafts is still not a draft.
+  if (onInboxSurface() && /^received:/im.test(row?.headers ?? "")) throw new Error("draft_not_found");
+  const drafts = await imapDraftsFolder(inbox, await client.listMailboxes());
   if (drafts !== null && drafts === folder) return;
   throw new Error("draft_not_found");
 }
@@ -29306,14 +29363,14 @@ async function automaticImapTrashMailbox(
 
 /**
  * IMAP delete: move to the account's trash mailbox (soft) or \\Deleted + UID
- * EXPUNGE (permanent).
+ * EXPUNGE (permanent). Returns the id in Trash, when the server said it.
  * Throws "imap_auth_failed" on credential rejection.
  */
 async function imapDeleteEmail(
   inbox: InboxRow,
   messageId: string,
   permanent: boolean,
-): Promise<void> {
+): Promise<string | undefined> {
   if (!imapConfigured(inbox)) {
     throw new Error("imap_auth_failed");
   }
@@ -29355,7 +29412,8 @@ async function imapDeleteEmail(
       // Only an id for a message that is genuinely gone fails here.
       await assertUidPresent(client, uid);
       const conn = client;
-      await uidMoveIntoRoleTarget(client, inbox, "trash", [uid], trash, () => automaticImapTrashMailbox(conn));
+      const { moved, target } = await uidMoveIntoRoleTarget(client, inbox, "trash", [uid], trash, () => automaticImapTrashMailbox(conn));
+      return newMessageIdsFor([{ uid, messageId }], moved, target.name, encodeImapId)[messageId];
     }
   } catch (err) {
     if (err instanceof ImapAuthError) throw new Error("imap_auth_failed");
@@ -29479,6 +29537,7 @@ async function executeDeleteEmail(
   }
 
   // ── Per-provider dispatch ────────────────────────────────────────────────
+  let newMessageId: string | undefined;
   try {
     switch (inbox.provider) {
       case "gmail":
@@ -29488,27 +29547,31 @@ async function executeDeleteEmail(
         await outlookDeleteEmail(inbox, messageId, permanent);
         break;
       default: // imap and all IMAP service variants
-        await imapDeleteEmail(inbox, messageId, permanent);
+        newMessageId = await imapDeleteEmail(inbox, messageId, permanent);
         break;
     }
   } catch (err) {
     return handleFlagError(err, "email_delete", inbox.id, inbox.provider, messageId);
   }
 
-  return {
+  const tellNewId = onInboxSurface() && isImapProvider(inbox) && !permanent;
+  const deleted = {
     result: {
       ...jsonOk({
         success: true,
         message_id: messageId,
+        ...(tellNewId && newMessageId ? { new_message_id: newMessageId } : {}),
         operation: "email_delete",
         inbox_id: inbox.id,
         permanent,
       }),
       isError: false,
     },
-    logStatus: "success",
+    logStatus: "success" as const,
     logErrorCode: null,
   };
+  if (tellNewId && !newMessageId) attachResultNote(deleted, unknownNewIdNote("Trash"));
+  return deleted;
 }
 
 // ---------------------------------------------------------------------------
@@ -30627,6 +30690,18 @@ async function shouldPlanBulkOperation(inbox: InboxRow): Promise<boolean> {
   return shouldPlanForMode(await readBulkReviewMode(inbox.id));
 }
 
+/** inbox-surface.ts has no card that could run a plan, so it makes none. */
+function bulkReviewRefusal(tool: string) {
+  return {
+    result: {
+      content: [{ type: "text", text: `${tool}: this inbox reviews bulk changes first. Nothing was changed.` }],
+      isError: true,
+    },
+    logStatus: "error" as const,
+    logErrorCode: "bulk_review_required",
+  };
+}
+
 /**
  * Which card-bearing tools this key's `tools/list` stamps with `_meta.ui`.
  *
@@ -31101,6 +31176,7 @@ async function executeBulkMove(
   // acted on — a plan built any earlier would be a plan for an operation that
   // might still have been rejected.
   if (await shouldPlanBulkOperation(inbox)) {
+    if (onInboxSurface()) return bulkReviewRefusal("email_move_batch");
     return await createBulkPlan(bulkDepsFor(apiKey), bulkCallerFor(apiKey), {
       action: "move_batch",
       inbox: { id: inbox.id, email_address: inbox.email_address, provider: inbox.provider },
@@ -31338,6 +31414,7 @@ async function executeBulkDelete(
   // MCP Apps: plan instead of execute. See the matching comment in
   // executeBulkMove for why this sits immediately before the provider call.
   if (await shouldPlanBulkOperation(inbox)) {
+    if (onInboxSurface()) return bulkReviewRefusal("email_delete_batch");
     return await createBulkPlan(bulkDepsFor(apiKey), bulkCallerFor(apiKey), {
       action: "delete_batch",
       inbox: { id: inbox.id, email_address: inbox.email_address, provider: inbox.provider },
@@ -34721,7 +34798,7 @@ function draftEditorDepsFor(apiKey: ApiKeyRow): DraftEditorDeps {
         : { ok: false as const, reason: String((resolved as { reason?: unknown }).reason ?? "") };
     },
     getDraft: getDraftForEditor,
-    updateDraft: (inbox, draftId, params) => updateDraftForEditor(inbox, draftId, params, !mayDelete(apiKey)),
+    updateDraft: (inbox, draftId, params) => updateDraftForEditor(inbox, draftId, params, draftsOnlyFor(apiKey)),
     isValidEmailAddress,
     lineage: {
       resolve: (inbox, draftId) => resolveDraftLine(apiKey, inbox.id, draftId),
@@ -35104,13 +35181,11 @@ async function resolveNewDraftAttachments(
     if (err instanceof PreTransmissionError) {
       // The resolver's wording is a send's ("nothing was sent"); for a draft the
       // fact is the same, said once more in a draft's terms.
-      return {
-        ok: false,
-        failure: draftToolFailure(
-          `${tool}: ${err.message} The draft was not saved.`,
-          err instanceof MessageBuildError ? "attachment_too_large" : "attachment_unavailable",
-        ),
-      };
+      const failure = draftToolFailure(
+        `${tool}: ${err.message} The draft was not saved.`,
+        err instanceof MessageBuildError ? "attachment_too_large" : "attachment_unavailable",
+      );
+      return { ok: false, failure: { ...failure, result: { ...failure.result, ...attachmentFault(err) } } };
     }
     throw err;
   }
@@ -36393,6 +36468,7 @@ async function executeSendDraft(
         resultExtra: { delivery_status: DELIVERY_STATUS_NOT_SENT },
       });
     }
+    if (sendWillBeHeld(inbox, apiKey)) return approvalRequiredRefusal("draft_send");
   }
 
   // ── Recipients set at send time (2026-09-23) ─────────────────────────────

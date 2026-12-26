@@ -106,8 +106,8 @@ async function redeemCode(request: NextRequest, service: Service, clientId: stri
   if (!claimed?.length) return used();
   if (!member.ok) {
     await logEvent(request, 'oauth_token_refused_membership', {
-      client_id: clientId, workspace_id: grant.workspace_id, reason: member.reason, grant: 'authorization_code',
-    });
+      client_id: clientId, reason: member.reason, grant: 'authorization_code',
+    }, { user_id: grant.user_id, workspace_id: grant.workspace_id });
     return oauthError('invalid_grant', member.message);
   }
 
@@ -150,8 +150,8 @@ async function redeemCode(request: NextRequest, service: Service, clientId: stri
     workspaceId: grant.workspace_id, stage: 'credential_created', outcome: 'success', category: 'oauth',
   });
   await logEvent(request, 'oauth_token_issued', {
-    client_id: clientId, key_prefix: access.columns.key_prefix, scopes: member.scopes, workspace_id: grant.workspace_id, resource: resource(),
-  });
+    client_id: clientId, key_prefix: access.columns.key_prefix, scopes: member.scopes, resource: resource(),
+  }, { user_id: grant.user_id, workspace_id: grant.workspace_id });
   return issued(access.token, refreshToken.token, member.scopes);
 }
 
@@ -184,8 +184,8 @@ async function refresh(request: NextRequest, service: Service, clientId: string,
     }
     await endGrant(service, keyId);
     await logEvent(request, 'oauth_token_refused_membership', {
-      client_id: clientId, workspace_id: old.workspace_id, reason: member.reason, grant: 'refresh_token',
-    });
+      client_id: clientId, reason: member.reason, grant: 'refresh_token',
+    }, { user_id: old.user_id, workspace_id: old.workspace_id });
     return oauthError('invalid_grant', member.message);
   }
 
@@ -234,7 +234,7 @@ async function refresh(request: NextRequest, service: Service, clientId: string,
   await endToken(old.id);
 
   await logEvent(request, 'oauth_token_refreshed', {
-    client_id: clientId, key_prefix: access.columns.key_prefix, scopes: member.scopes, workspace_id: old.workspace_id, resource: resource(),
-  });
+    client_id: clientId, key_prefix: access.columns.key_prefix, scopes: member.scopes, resource: resource(),
+  }, { user_id: old.user_id, workspace_id: old.workspace_id });
   return issued(access.token, next.token, member.scopes);
 }

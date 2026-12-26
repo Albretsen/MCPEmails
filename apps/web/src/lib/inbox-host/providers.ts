@@ -25,11 +25,15 @@ import { createServiceRoleClient } from '@/lib/supabase/service';
 const slugOf = (request: NextRequest) =>
   /\/auth\/(\w+)/.exec(new URL(request.url).pathname)![1] as ProviderSlug;
 
-function failed(code: string, slug: ProviderSlug, next: string): Response {
-  return redirectTo(`/connect?${new URLSearchParams({ failed: code, provider: slug, ...(next !== '/connect' && { next }) })}`);
+function failed(code: string, slug: ProviderSlug, next: string, workspace?: string): Response {
+  return redirectTo(`/connect?${new URLSearchParams({
+    failed: code, provider: slug, ...(next !== '/connect' && { next }), ...(workspace && { workspace }),
+  })}`);
 }
 
 export async function start(request: NextRequest): Promise<Response> {
+  // A link on another site must not begin a connect the person did not ask for.
+  if (request.headers.get('sec-fetch-site') === 'cross-site') return redirectTo('/connect');
   const slug = slugOf(request);
   const query = new URL(request.url).searchParams;
   const next = returnPath(query.get('next'));
@@ -45,7 +49,7 @@ export async function start(request: NextRequest): Promise<Response> {
   const wanted = query.get('workspace') ?? new URL(next, origin()).searchParams.get('workspace');
   const workspace = mailbox
     ? workspaces.find(({ mailboxes }) => mailboxes.includes(mailbox))
-    : workspaces.find(({ id }) => id === wanted) ?? workspaces.find(({ canConnect }) => canConnect);
+    : workspaces.find(({ id, canConnect }) => (wanted ? id === wanted : canConnect));
   if (!workspace?.canConnect) return failed('insufficient_role', slug, next);
 
   const service = createServiceRoleClient();
@@ -120,7 +124,10 @@ export async function callback(request: NextRequest): Promise<Response> {
   const slug = slugOf(request);
   const query = new URL(request.url).searchParams;
   const next = await takeReturn('inbox_connect_return');
-  if (!isInboxState(query.get('state'))) return failed('invalid_state', slug, next);
+  const state = query.get('state');
+  if (!state || !isInboxState(state)) return failed('invalid_state', slug, next);
+  // Read now, because the handler deletes the row.
+  const { data: started } = await (await createClient()).from('oauth_states').select('workspace_id').eq('state', state).maybeSingle();
 
   // No cookies either: the ones the handler reads itself belong to flows of
   // the main site. The session comes from the real request.
@@ -132,7 +139,7 @@ export async function callback(request: NextRequest): Promise<Response> {
     console.error('[inbox-connect] callback failed:', error instanceof Error ? error.message : String(error));
   }
   const code = failureOf(answer?.headers.get('location'), slug);
-  if (code) return failed(code, slug, next);
+  if (code) return failed(code, slug, next, started?.workspace_id);
   return redirectTo(next === '/connect' ? '/connect?connected=1' : next);
 }
 

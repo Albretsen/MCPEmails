@@ -5,9 +5,6 @@ import { privacyBody, privacyMeta } from './content/privacy.ts';
 import { supportBody, supportMeta } from './content/support.ts';
 import { termsBody, termsMeta } from './content/terms.ts';
 
-/** The pages anyone may read and a crawler may index. */
-export const PUBLIC_PAGES = ['/', '/docs', '/privacy', '/terms', '/support'] as const;
-
 const publicPage = (path: string, meta: { title: string; description: string }, body: () => Html) =>
   (): Response => page(body(), { ...meta, index: true, canonical: path });
 
@@ -17,9 +14,9 @@ export const privacy = publicPage('/privacy', privacyMeta, privacyBody);
 export const terms = publicPage('/terms', termsMeta, termsBody);
 export const support = publicPage('/support', supportMeta, supportBody);
 
+/** Every other page may be read. Those not meant for search results say noindex themselves. */
 export function robots(): Response {
-  const lines = ['User-agent: *', ...PUBLIC_PAGES.map((path) => `Allow: ${path}$`), 'Disallow: /'];
-  return new Response(`${lines.join('\n')}\n`, {
+  return new Response('User-agent: *\nDisallow: /authorize\nDisallow: /auth/\nDisallow: /oauth/\n', {
     headers: { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'public, max-age=3600' },
   });
 }
