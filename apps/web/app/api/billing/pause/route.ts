@@ -76,7 +76,7 @@ function fail(status: number, error: string, code: string) {
   return NextResponse.json({ error, error_code: code }, { status });
 }
 
-function quoteBody(subscription: Stripe.Subscription, amountCents: number, now: Date) {
+function quoteBody(subscription: Stripe.Subscription, amountCents: number | null, now: Date) {
   const facts = pauseFacts(subscription, now);
   const start = pauseEligibility(subscription, now);
   const extend = extendEligibility(subscription, now);
@@ -123,9 +123,10 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
   const { subscription, customerId } = own.value;
   const now = new Date();
   // What billing resumes at, in the currency the customer pays in.
-  // Unreadable: no quote, and nothing is changed without one.
+  // Unreadable: no quote and no pause without one. A confirmed early resume
+  // still goes through: it undoes a pause, and the figure was already shown.
   const amountCents = await billedPlanAmount(stripe, subscription);
-  if (amountCents == null) return fail(502, 'Could not reach the billing provider. Please try again.', 'stripe_error');
+  if (amountCents == null && !(confirmed && action === 'resume_early')) return fail(502, 'Could not reach the billing provider. Please try again.', 'stripe_error');
   const quote = quoteBody(subscription, amountCents, now);
 
   if (action === 'quote') {

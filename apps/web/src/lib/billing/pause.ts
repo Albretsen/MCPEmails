@@ -274,9 +274,9 @@ export interface PauseFacts {
   interval: BillingInterval | null;
   periodEnd: number | null;
   anchor: number | null;
-  /** The price the customer resumes on, per period, minor units. */
   /**
-   * In `currency`. Null when the price object is in another currency than the
+   * The price the customer resumes on, per period, in `currency`'s minor
+   * units. Null when the price object is in another currency than the
    * subscription: quote those with billedPlanAmount (stripe/billed-amount.ts).
    */
   amountCents: number | null;

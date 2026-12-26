@@ -47,7 +47,7 @@ function fail(status: number, error: string, code: string) {
   return NextResponse.json({ error, error_code: code }, { status });
 }
 
-function quoteBody(subscription: Stripe.Subscription, amountCents: number, now: Date) {
+function quoteBody(subscription: Stripe.Subscription, amountCents: number | null, now: Date) {
   const pausable = subscription as unknown as PausableSubscription;
   const facts = pauseFacts(pausable, now);
   const quote = keepPlanQuote(pausable, now);
@@ -76,9 +76,10 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
   if (!own.ok) return fail(own.status, own.error, own.code);
   const { subscription, customerId } = own.value;
   const now = new Date();
-  // The renewal in the currency the customer pays in. Unreadable: no quote.
+  // The renewal in the currency the customer pays in. Unreadable: no quote,
+  // but a confirmed keep still goes through rather than let the plan end.
   const amountCents = await billedPlanAmount(stripe, subscription);
-  if (amountCents == null) return fail(502, 'Could not reach the billing provider. Please try again.', 'stripe_error');
+  if (amountCents == null && !(action === 'keep' && body.confirm === true)) return fail(502, 'Could not reach the billing provider. Please try again.', 'stripe_error');
   const quote = quoteBody(subscription, amountCents, now);
 
   if (action === 'quote') return NextResponse.json(quote, { status: 200 });
