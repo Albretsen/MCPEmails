@@ -241,6 +241,9 @@ export function Recipients({ form, draft, onChange, simulation, domain, fixedTo,
         const used = [...completed, ...after, ...keys.filter(k => k !== key).flatMap(k => addresses(draft[k]))];
         const offered = offer?.key === key ? offer.entries : undefined;
         const beside = 72 + (stacked ? 0 : labelWidth);
+        // Beside a long address there is no room for the field, and it would be an empty line of its own. It only takes one while somebody types.
+        const rests = focused !== key && !input && !!chips.length;
+        const begin = () => inputs.current[key]?.focus();
         const matches = focused !== key ? [] : offered ?? (query.trim() ? suggestions(people, query, used) : []);
         const items = chips.map((address, index) => {
           const lower = address.toLowerCase();
@@ -279,14 +282,16 @@ export function Recipients({ form, draft, onChange, simulation, domain, fixedTo,
             {long && why && <View style={{ paddingTop: 10 }}>{why}</View>}
             <View style={[s.row, stacked && { flexDirection: 'column' }]}>
               <View style={stacked && s.head}>
-                <Text style={[s.label, { width: stacked ? undefined : labelWidth, color: focused === key ? air.blue : air.body }]}>{label}</Text>
+                <Text style={[s.label, { width: stacked ? undefined : labelWidth, color: focused === key ? air.blue : air.body }]}
+                  {...rests && { accessibilityRole: 'button', accessibilityLabel: label + ', ' + t('Add recipients'), onPress: begin }}>{label}</Text>
                 {stacked && contactsButton}
               </View>
-              <View style={[s.chips, !stacked && { flex: 1 }]}>
+              <Pressable accessible={false} style={[s.chips, !stacked && { flex: 1 }]} onPress={begin}>
                 {[...items.slice(0, before.length),
                   // A field doesn't tell the layout how wide its text is, so it stayed in the space beside
                   // a chip. The same text behind it does: once it no longer fits, both take a new line.
-                  <View key="input" style={s.typing}>
+                  // Never left out of the page as a plain wrapper: the field would be moved when that changes, and lose the focus it just got.
+                  <View key="input" collapsable={false} style={rests ? s.resting : s.typing} accessibilityElementsHidden={rests} importantForAccessibility={rests ? 'no-hide-descendants' : 'auto'}>
                     <Text accessible={false} accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={[s.input, s.measure]}>{input}</Text>
                     <Field ref={field => { inputs.current[key] = field; }} autoFocus={reopened === key || quiet} selectionColor={air.blue} testID={'draft-' + key} accessibilityLabel={label} value={input} taken={pastes}
                       style={[s.input, StyleSheet.absoluteFill, { color: air.ink }]} keyboardType="email-address" autoCapitalize="none"
@@ -296,7 +301,7 @@ export function Recipients({ form, draft, onChange, simulation, domain, fixedTo,
                       onBlur={() => leave(key)} onSubmitEditing={() => submit(key)} onChangeText={text => type(key, text)} />
                   </View>,
                   ...items.slice(before.length)]}
-              </View>
+              </Pressable>
               {!stacked && contactsButton}
             </View>
             {!long && why}
@@ -335,6 +340,8 @@ const s = StyleSheet.create({
   address: { flexShrink: 1, minHeight: 44, justifyContent: 'center', paddingVertical: 4 },
   remove: { minWidth: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center' },
   typing: { flexGrow: 1, minWidth: 36, minHeight: 44, maxWidth: '100%' },
+  // Still there to be focused, which Android refuses for a field without a size.
+  resting: { position: 'absolute', right: 0, bottom: 0, width: 1, height: 1, opacity: 0 },
   input: { textAlignVertical: 'center', paddingVertical: 9, paddingHorizontal: 0, fontSize: 16 },
   // Room for the next letters, so the field has moved before its own text would wrap.
   measure: { opacity: 0, paddingRight: 24 },
