@@ -4,7 +4,11 @@ import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { createStore, type Phone } from '../src/storage/store.ts';
 
-const settle = async () => { for (let i = 0; i < 40; i++) await new Promise(resolve => setImmediate(resolve)); };
+/** What is being encrypted or decrypted right now. Nothing else on this phone takes time, and on a busy machine that takes long. */
+let working = 0;
+const work = async <T,>(run: () => Promise<T>) => { working++; try { return await run(); } finally { working--; } };
+/** Until the store has done all it can. What a test holds back doesn't count. */
+const settle = async () => { do await new Promise(resolve => setImmediate(resolve)); while (working); };
 
 /** A phone with real encryption. It outlives the app: `start` is the app opened on it again. */
 function phone() {
@@ -28,13 +32,13 @@ function phone() {
     },
     cipher: {
       key: async () => randomBytes(32).toString('base64'),
-      async lock(bytes, text) {
+      lock: (bytes, text) => work(async () => {
         const iv = randomBytes(12);
         return new Uint8Array(Buffer.concat([iv, Buffer.from(await webcrypto.subtle.encrypt({ name: 'AES-GCM', iv }, await key(text), bytes))]));
-      },
-      async open(bytes, text) {
+      }),
+      open: (bytes, text) => work(async () => {
         return new Uint8Array(await webcrypto.subtle.decrypt({ name: 'AES-GCM', iv: bytes.slice(0, 12) }, await key(text), bytes.slice(12)));
-      },
+      }),
       digest: async text => createHash('sha256').update(text).digest('hex').toUpperCase(),
     },
   };
