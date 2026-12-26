@@ -26,6 +26,7 @@ import {
 } from '../email-providers/host-presets.ts';
 import type { AutodiscoverSource } from '../email-providers/autodiscover.ts';
 import { isMicrosoftConsumerDomain } from '../email-providers/microsoft-accounts.ts';
+import { findStepZeroGuide } from '../email/connect-step-zero.ts';
 
 /** The provider panels the inbox step knows. `imap` = any other mailbox. */
 export const INBOX_KINDS = [
@@ -334,4 +335,45 @@ export function panelLinks(
       return settings?.requiresAppPassword && settings.appPasswordHelpUrl ? { app_passwords: settings.appPasswordHelpUrl } : {};
     default: return {};
   }
+}
+
+export interface PanelGuide {
+  provider: string;
+  /** In the order to do them: `onboarding.steps.inbox.guide.<key>`, and the page for that step. */
+  steps: { key: string; link: { id: PanelLinkId | 'account_security'; url: string } | null }[];
+  /** What the last step has them paste, for the field's label. Null: a password. */
+  secret: 'app' | 'code' | null;
+}
+
+const APP_PASSWORD_STEPS = ['appPassword', 'virginMedia', 'attKey'];
+
+/**
+ * The provider's own steps for the IMAP, Zoho and Yandex panels, from the list
+ * the dashboard shows (email/connect-step-zero.ts). Null when the panel's
+ * general advice is right: the password of the mailbox. Naver, QQ, Kakao and
+ * others refuse that one, and people were told to use it.
+ */
+export function panelGuide(
+  kind: InboxKind | null | undefined,
+  email: string,
+  settings: MailHostPrefill | null | undefined,
+): PanelGuide | null {
+  if ((kind !== 'imap' && kind !== 'zoho' && kind !== 'yandex') || panelNoteKey(settings)) return null;
+  const found = findStepZeroGuide({ email, host: settings?.imapHost, detectedProvider: settings?.provider });
+  if (!found && !settings?.requiresAppPassword) return null;
+
+  const keys = found ? found.steps.map((key) => key.slice(key.lastIndexOf('.') + 1)) : ['appPassword'];
+  const appPasswords = panelLinks(kind, email, settings).app_passwords;
+  const steps: PanelGuide['steps'] = keys.map((key) => ({
+    key,
+    link: appPasswords && key.startsWith('appPassword') ? { id: 'app_passwords', url: appPasswords } : null,
+  }));
+  // The provider's other page, on the step it is about.
+  if (found?.url && !steps.some((step) => step.link?.url === found.url)) {
+    const onImap = keys.includes('imap');
+    const step = steps[onImap ? keys.indexOf('imap') : steps.length - 1];
+    step.link ??= { id: onImap ? 'imap_setting' : 'account_security', url: found.url };
+  }
+  const secret = keys.includes('code') ? 'code' : keys.some((key) => APP_PASSWORD_STEPS.includes(key)) ? 'app' : null;
+  return { provider: found?.label ?? settings?.label ?? '', steps, secret };
 }

@@ -173,8 +173,10 @@ test('personal Microsoft accounts get no IMAP settings', async () => {
 });
 
 test('a Microsoft 365 MX is reported as Microsoft 365', async () => {
-  const { r } = await run('me@contoso-example.com', { 'MX contoso-example.com': ['0 contoso-example-com.mail.protection.outlook.com.'] });
-  assert.equal(r.kind === 'microsoft' && r.slug, 'office365');
+  for (const mx of ['contoso-example-com.mail.protection.outlook.com.', 'contoso-example-com.i-v1.mx.microsoft.']) {
+    const { r } = await run('me@contoso-example.com', { 'MX contoso-example.com': [`0 ${mx}`] });
+    assert.equal(r.kind === 'microsoft' && r.slug, 'office365', mx);
+  }
 });
 
 test('Proton is limited by address and by MX', async () => {

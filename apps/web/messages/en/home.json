@@ -20,6 +20,7 @@
     "menuDialog": "Navigation menu"
   },
   "hero": {
+    "euBadge": "EU mailbox processing",
     "eyebrow": "Hosted email MCP server",
     "lead": "Ask Claude, ChatGPT or Cursor to search Gmail, Outlook or IMAP and draft replies. Connect your calendar and contacts to plan meetings in the same chat.",
     "ctaPrimary": "Connect your inbox",

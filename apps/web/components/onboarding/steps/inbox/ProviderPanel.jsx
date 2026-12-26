@@ -2,7 +2,6 @@
 
 import { useState } from 'react';
 import { useTranslations } from 'next-intl';
-import { takesAppPassword } from '@/lib/onboarding/app-password-format';
 import { isCompleteAddress, panelLinks, panelNoteKey } from '@/lib/onboarding/inbox-detect';
 import { recordActivationEvent } from '@/lib/analytics/record-activation-event';
 import { useYahooNotify } from '@/lib/onboarding/use-yahoo-notify.mjs';
@@ -13,11 +12,12 @@ import { useYahooNotify } from '@/lib/onboarding/use-yahoo-notify.mjs';
  * Google" can be told apart from "went and got stuck" (report 33).
  *
  * Props: kind, label (provider name), email, settings (detected servers),
- * funnelProvider, onDifferentInbox, outlookError (code from the Microsoft
- * return, or null), appPasswordAnswer / onAppPasswordAnswer (Yahoo and AOL:
- * null until they say whether the option is there, then 'yes' or 'no').
+ * guide (the provider's own steps, panelGuide), funnelProvider,
+ * onDifferentInbox, outlookError (code from the Microsoft return, or null),
+ * appPasswordAnswer / onAppPasswordAnswer (Yahoo and AOL: null until they say
+ * whether the option is there, then 'yes' or 'no').
  */
-export function ProviderPanel({ onProviderVisit, kind, label, email, settings, funnelProvider, onDifferentInbox, outlookError = null, returnTo = null, appPasswordAnswer = null, onAppPasswordAnswer }) {
+export function ProviderPanel({ onProviderVisit, kind, label, email, settings, guide = null, funnelProvider, onDifferentInbox, outlookError = null, returnTo = null, appPasswordAnswer = null, onAppPasswordAnswer }) {
   const t = useTranslations('onboarding.steps.inbox');
   const links = panelLinks(kind, email, settings);
   const provider = label || t(`kinds.${kind}`);
@@ -116,21 +116,23 @@ export function ProviderPanel({ onProviderVisit, kind, label, email, settings, f
     );
   }
 
-  // Fastmail, Zoho, Yandex and any other IMAP mailbox.
+  // Fastmail, Zoho, Yandex and any other IMAP mailbox: the provider's own
+  // steps when it has some, and only then the general advice, which is wrong
+  // for a provider that refuses the mailbox password.
   const noteKey = panelNoteKey(settings);
-  const needsAppPassword = takesAppPassword(kind);
-  const instructions = kind === 'fastmail'
-    ? t('imap.fastmail')
-    : needsAppPassword ? t('fail.reason.app_password_required', { provider }) : t('imap.step1');
+  const single = noteKey ?? (kind === 'fastmail' ? 'fastmail' : null);
+  const steps = guide
+    ? guide.steps.map(({ key, link }) => ({
+        text: t(`guide.${key}`, { provider: guide.provider }),
+        link: link && ext(link.id, link.url, t(link.id === 'app_passwords' ? 'imap.appPasswordLink' : 'guide.open', { provider: guide.provider })),
+      }))
+    : single
+      ? [{ text: t(`imap.${single}`), link: ext('app_passwords', links.app_passwords, t('imap.appPasswordLink', { provider })) }]
+      : [{ text: t('imap.step1') }, { text: t('imap.step2') }];
   return (
     <div className="onb-provider" data-kind={kind}>
-      {noteKey && <p className="onb-note">{t(`imap.${noteKey}`)}</p>}
       <ol className="onb-checklist">
-        <li>{instructions}</li>
-        <li>
-          {!needsAppPassword && t('imap.step2')}{' '}
-          {ext('app_passwords', links.app_passwords, t('imap.appPasswordLink', { provider }))}
-        </li>
+        {steps.map(({ text, link }) => <li key={text}>{text} {link}</li>)}
       </ol>
       {settings?.imapHost && <p className="onb-note">{t('imap.servers', { host: settings.imapHost })}</p>}
     </div>
