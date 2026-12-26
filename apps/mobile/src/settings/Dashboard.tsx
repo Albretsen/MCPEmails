@@ -252,8 +252,10 @@ export function Dashboard({ auth, workspace, joined, guide, switchAccount, onRea
     return assistantCache.subscribe(check);
   }, [assistantCache, auth, data, foreground, joined, stale, state.revalidating]);
   const browser = useSetupBrowser(auth, data?.workspaceId, refresh);
-  useApprovalPush(request, answered ? server.data : undefined, stale || state.revalidating || !foreground ? undefined : server.data);
-  useLaunch(stale || state.revalidating || !foreground ? undefined : data);
+  useApprovalPush(request, answered ? server.data : undefined);
+  // An edit made here can change what the widget says as well, and that is only in `data`.
+  useLaunch(useMemo(() => untouched && !stale && !state.revalidating && foreground ? { request, data: untouched, view: state.view } : undefined,
+    [request, untouched, data, stale, state.revalidating, foreground]));
   const [mounted, setMounted] = useState(false);
   // A page that came back, about something that has gone since, closes by itself. One that was opened after that says what happened.
   useEffect(() => {

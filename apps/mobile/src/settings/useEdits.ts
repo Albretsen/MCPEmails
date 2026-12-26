@@ -104,8 +104,10 @@ export function useEdits(server: ReturnType<typeof useSettings>, { request, shel
     return () => listener.remove();
   }, [outbox]);
 
+  /** An answer of the server with all of that in it. */
+  const view = (data: AppData) => edits ? inboxes.view(edits.view(data)) : data;
   return {
-    ...server, edits, data: data && edits ? inboxes.view(edits.view(data)) : data,
+    ...server, edits, view, data: data && view(data),
     latest() {
       const latest = server.latest();
       return latest && edits ? edits.view(latest) : latest;

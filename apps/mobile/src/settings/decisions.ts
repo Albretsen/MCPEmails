@@ -5,6 +5,7 @@ import { approvalLabel } from '../approval/ReviewControls';
 import { useVerification } from '../approval/useVerification';
 import type { Access } from '../auth/Account';
 import { t } from '../i18n/index.ts';
+import { createOutside } from '../launch/outside.ts';
 import { changes } from '../activity/changes.ts';
 import { recordStep } from '../journey/events';
 import { rating, testing } from '../rating/rating';
@@ -46,6 +47,8 @@ export const decisions = createDecisions({
   },
   trouble() { haptic.error(); rating.hold(); },
 });
+/** Whoever shows something of the account while the app is closed listens to this: useLaunch.ts and useApprovalPush.ts. */
+export const outside = createOutside(decisions);
 
 /** Signed out, or a sample was closed. Nothing that was done there is said any more, and nothing the server was never
  * told of still looks done to whoever signs in next. */

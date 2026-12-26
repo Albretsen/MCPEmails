@@ -78,7 +78,7 @@ To check on a phone, open `held-list`: swipe a row slowly past the middle and ba
 Approve and Reject happen at the tap. Nobody is asked “Approve?” and nobody waits for the server. The page of a request, a swipe, the menu of a held row, a selection and every sample use the same `useDecide()` from `src/settings/decisions.ts`.
 
 1. **Who is it?** With “Verify each decision” on, and for every request that was opened from a notification, the phone asks for the face, finger or code first. After Cancel nothing has changed. This check is security and stays.
-2. **The request leaves at once**: from the list, the badge, the icon and every count, and its page closes. They all read `data` from `useSettings`, which is already without it.
+2. **The request leaves at once**: from the list, the badge and every count in the app, and its page closes. They all read `data` from `useSettings`, which is already without it.
 3. **The card at the bottom** says Approved or Rejected and has Undo for five seconds, or less when the request or its send time runs out before that. Undo puts the row back where it was.
 4. **Then the server is told** (`decisionQueue.ts`, a plain module with tests). One decision goes after another, with the exact `id`, `mailboxId`, `createdAt` and `revision` that were on screen at the tap. The server refuses any other version, so words nobody has seen are never approved.
 5. **The card follows the email**: Sending…, then Sent once Activity has the send, or Scheduled for tomorrow, 09:00. After a rejection it just leaves. The test server sends nothing, and the card says so.
@@ -88,6 +88,8 @@ Approve and Reject happen at the tap. Nobody is asked “Approve?” and nobody 
 **Without an answer** it is tried again by itself for ten minutes, and the app never says that it is offline. An answer that was lost is looked up in the account first. It is only asked again while the request still waits as it was. After ten minutes the request comes back with a card.
 
 **Leaving the app** ends the time for Undo. iOS then gives the app a little longer (`BackgroundTime` in `modules/air-preview`). A request that has to be told after leaving names who decided it (`lasting` in `workspace.ts`), and the session lets only those through, for a minute. Signing out and choosing another workspace or account wait for what is still open, eight seconds at most (`settle` in `signingOut.ts`). If the phone closes the app while Undo is on screen, nothing was decided and the request still waits.
+
+**Outside the app** nothing can be corrected once the app is closed (`launch/outside.ts`). The number on the icon and in its menu, and the widget, count a request until the server is asked about it. That is when the app is left at the latest, so they fall at once for whoever goes home right after the tap. They count it again as long as there is no answer, or when it was refused. Its notification can't be put back, so it goes once the server has agreed. The answer brings the whole account, so they are also right about anything else that happened. None of this is in a screen: it works the same behind the app lock.
 
 **What the phone stores** is `untouched`, not `data`. It is only without a request once the server has agreed, so one the server never heard of is there again at the next start.
 

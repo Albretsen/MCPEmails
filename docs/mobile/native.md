@@ -45,7 +45,7 @@ To see it in a development build, start Metro with `EXPO_PUBLIC_RATING_TEST=enab
 
 ## Widget, icon menu and launch screen
 
-Every time the app has read what waits, it leaves the count for the widget and the menu of the held app icon (`src/launch`). It is the number on the app icon. Signing out takes both away.
+Every time the app has read what waits, and when the server is told about a decision ([Outside the app](attention.md#deciding)), it leaves the count for the widget and the menu of the held app icon (`src/launch`). It is the number on the app icon. Signing out takes both away.
 
 **The widget** reads one value that the app stored, and never the network. On iPhone that is `widget-extension/`, for the Home Screen, StandBy and the Lock Screen, on Android `WaitingWidget.kt`.
 
