@@ -9,7 +9,7 @@ import { createOutbox } from '../src/drafts/outbox.ts';
 import { ageing, createDrafts, fresh, keyOf, patience, type Change, type Edited, type Request } from '../src/drafts/store.ts';
 import { byDay, discardProblem, limits, rowStatus, saveProblem, sendMessage, sendProblem, stillUnsure, unsure } from '../src/drafts/words.ts';
 import { previewTarget } from '../src/onboarding/entry.ts';
-import { memory } from '../src/approval/memory.ts';
+import { memory, type Memory } from '../src/approval/memory.ts';
 import { createUndo, times } from '../src/ui/undo.ts';
 
 type Body = { op: string; id?: string; version?: string; cursor?: string; q?: string; sendAnyway?: boolean; again?: string; workspaceId: string; items?: { id: string; mailboxId: string; version?: string; writtenAt?: string }[] };
@@ -759,6 +759,390 @@ test('a draft page has fields and no Edit button, and a send is asked about afte
   assert.doesNotMatch(source, /EditDraft|t\('Edit'\)/);
   assert.match(source, /action === 'send' \? await editing\.settle\(\)/);
   assert.match(source, /if \(editing\.get\(\)\.dirty\) return void prepare\('send'\);/);
+});
+
+/** The undo card on a clock that only moves when it is told to, over a mailbox that answers what the test says. */
+function desk(answer: (body: Body, call: number) => unknown, rows = [row(1), row(2), row(3)], more: { kept?: Memory; copies?: Opened[]; signedIn?: () => boolean } = {}) {
+  let time = 0;
+  let timers: { at: number; run: () => void }[] = [];
+  const undo = createUndo({
+    set(run, ms) { const timer = { at: time + ms, run }; timers.push(timer); return timer; },
+    clear(timer) { timers = timers.filter(other => other !== timer); },
+  });
+  /** The next try of something that couldn't be done waits here. */
+  const later: (() => void)[] = [];
+  const copies = more.copies ?? rows.map(({ id, mailboxId, subject, to, writtenAt }) => opened({ id, mailboxId, subject, to, writtenAt }));
+  const { store, asked } = setup((body, call) => body.op === 'list' ? page(rows) : body.op === 'open' ? { drafts: copies } : answer(body, call),
+    () => time, { waits: [0], person: 'me', current: more.signedIn }, true);
+  const outbox = createOutbox({ ...store, pause: () => new Promise((done, fail) => { later.push(() => more.signedIn?.() === false ? fail(new NotAsked('Signed out')) : done()); }) },
+    undo, { now: () => time, kept: more.kept });
+  const seen = { opened: [] as string[], asked: 0, felt: [] as boolean[] };
+  const screen = { open: (ref: { id: string }) => seen.opened.push(ref.id), asked: () => { seen.asked++; }, feel: (worked: boolean) => seen.felt.push(worked) };
+  outbox.start(screen);
+  return { store, asked, undo, outbox, seen,
+    start: () => { store.start(); outbox.start(screen); },
+    stop: () => { outbox.stop(); store.stop(); },
+    /** What the list shows. */
+    list: () => store.get().drafts?.filter(draft => !store.get().away.has(keyOf(draft))).map(draft => draft.id),
+    ops: (...only: string[]) => asked.filter(body => only.includes(body.op)).map(body => [body.op, body.id ?? body.items!.map(item => item.id).join(), ...(body.version ? [body.version] : [])].join(' ')),
+    card: () => { const { title, message, phase } = undo.get() ?? {}; return [title, message, phase]; },
+    async pass(ms: number) {
+      time += ms;
+      for (let next = timers.find(timer => timer.at <= time); next; next = timers.find(timer => timer.at <= time)) {
+        timers = timers.filter(timer => timer !== next);
+        next.run();
+      }
+      await soon();
+    },
+    async retry() { later.splice(0).forEach(go => go()); await soon(); },
+    async ready() { await store.refresh(); await soon(); return this; },
+  };
+}
+const sentAll = () => ({ status: 'sent' });
+/** An answer that comes when the test says so. */
+function held() {
+  const answers: ((value: object) => void)[] = [];
+  return { answers, wait: () => new Promise<object>(done => { answers.push(done); }) };
+}
+
+test('a send leaves the list at once, and the mailbox hears of it when it can no longer be taken back', async () => {
+  const d = await desk(sentAll).ready();
+  const [first] = d.store.get().drafts!;
+  d.outbox.send([{ draft: first }]);
+  // A second tap on a row that is moving away.
+  d.outbox.send([{ draft: first }]);
+  assert.deepEqual(d.list(), ['d2', 'd3']);
+  assert.deepEqual(d.card(), ['S1', 'Sending…', 'open']);
+  await d.pass(times.open - 1);
+  assert.deepEqual(d.ops('send', 'read'), []);
+  await d.pass(1);
+  assert.deepEqual(d.ops('send', 'read'), ['send d1 v1']);
+  assert.deepEqual(d.card(), ['S1', 'Sent', 'done']);
+  assert.deepEqual([d.list(), d.store.get().away.size, d.seen.felt], [['d2', 'd3'], 0, [true]]);
+});
+
+test('Undo puts a draft back in its place, and nothing was sent or discarded', async () => {
+  const d = await desk(sentAll).ready();
+  const [, second] = d.store.get().drafts!;
+  for (const act of [d.outbox.send, d.outbox.discard]) {
+    act([{ draft: second }]);
+    assert.deepEqual(d.list(), ['d1', 'd3']);
+    assert.equal(d.undo.undo(d.undo.get()!.id), true);
+    assert.deepEqual(d.list(), ['d1', 'd2', 'd3']);
+    await d.pass(times.open * 2);
+  }
+  assert.deepEqual(d.ops('send', 'discard'), []);
+  assert.equal(d.undo.get(), undefined);
+});
+
+test('several sends in a row all go, in the order of the taps and one at a time from each inbox', async () => {
+  const { answers, wait } = held();
+  const d = await desk(wait, [row(1), row(2), row(3, { mailboxId: 'other' })]).ready();
+  for (const draft of d.store.get().drafts!) d.outbox.send([{ draft }]);
+  assert.deepEqual(d.list(), []);
+  await soon();
+  // Doing the next thing settles the one before it. Only the last can be taken back.
+  assert.deepEqual(d.ops('send'), ['send d1 v1']);
+  await d.pass(times.open);
+  assert.deepEqual(d.ops('send'), ['send d1 v1', 'send d3 v1']);
+  answers[0]({ status: 'sent' });
+  await soon();
+  assert.deepEqual(d.ops('send'), ['send d1 v1', 'send d3 v1', 'send d2 v1']);
+  answers[1]({ status: 'sent' });
+  answers[2]({ status: 'refused', reason: 'limit' });
+  await soon();
+  // Only the one that didn't go is back.
+  assert.deepEqual(d.list(), ['d2']);
+  assert.deepEqual(d.card(), ['S2', 'Not sent. The sending limit is reached. Try again later.', 'failed']);
+});
+
+test('several drafts chosen together are one card, and each reason is said once', async () => {
+  const d = await desk(({ id }) => id === 'd1' ? { status: 'sent' } : id === 'd4' ? { status: 'held' } : { status: 'refused', reason: 'frozen' },
+    [row(1), row(2), row(3), row(4)]).ready();
+  d.outbox.send(d.store.get().drafts!.map(draft => ({ draft })));
+  assert.deepEqual([d.list(), d.card()], [[], [undefined, 'Sending 4 emails…', 'open']]);
+  await d.pass(times.open);
+  assert.deepEqual(d.ops('send'), ['send d1 v1', 'send d2 v1', 'send d3 v1', 'send d4 v1']);
+  assert.deepEqual(d.list(), ['d2', 'd3']);
+  assert.deepEqual(d.card(), [undefined, 'Not sent. Sending is stopped for this workspace. Contact support to turn it on again.', 'failed']);
+  assert.deepEqual([d.seen.asked, d.seen.felt], [1, [false]]);
+});
+
+test('a refused send is back in the list with what happened, and the card opens it', async () => {
+  const d = await desk(() => ({ status: 'refused', reason: 'reconnect' })).ready();
+  const [first] = d.store.get().drafts!;
+  d.outbox.send([{ draft: first }]);
+  await d.pass(times.open);
+  assert.deepEqual(d.list(), ['d1', 'd2', 'd3']);
+  assert.equal(rowStatus(d.store.get().sends.get(keyOf(first))?.result, d.store.doubtful(first))?.text, 'Not sent');
+  assert.deepEqual(d.card(), ['S1', 'Not sent. Reconnect this mailbox, then try again.', 'failed']);
+  d.undo.get()!.open!();
+  assert.deepEqual([d.seen.opened, d.seen.felt], [['d1'], [false]]);
+  // Its page says it, so the card goes.
+  d.outbox.opened(first);
+  assert.equal(d.undo.get(), undefined);
+});
+
+test('a send nobody can confirm is called neither sent nor not sent, and isn’t asked again', async () => {
+  const d = await desk(body => { if (body.op === 'send') throw new Error('Network'); return { status: 'ok', draft: opened({ unconfirmed: true }) }; }).ready();
+  const [first] = d.store.get().drafts!;
+  d.outbox.send([{ draft: first }]);
+  await d.pass(times.open);
+  assert.deepEqual(d.card(), ['S1', unsure(), 'failed']);
+  assert.doesNotMatch(unsure(), /^(Sent|Not sent)/);
+  assert.equal(rowStatus(d.store.get().sends.get(keyOf(first))?.result, d.store.doubtful(first))?.text, 'Not confirmed as sent');
+  assert.deepEqual([d.list(), d.ops('send')], [['d1', 'd2', 'd3'], ['send d1 v1']]);
+  // Sending it once more is a question for its page.
+  assert.equal(d.store.sendable(d.store.get().drafts![0]), undefined);
+});
+
+test('what changed in between is not sent, also for a draft nobody has opened', async () => {
+  const changed = await desk(() => ({ status: 'changed' })).ready();
+  changed.outbox.send([{ draft: changed.store.get().drafts![0] }]);
+  await changed.pass(times.open);
+  assert.deepEqual(changed.card(), ['S1', 'Not sent. This draft changed in your mailbox. Read the new version, then send it.', 'failed']);
+  assert.deepEqual(changed.list(), ['d1', 'd2', 'd3']);
+
+  // Not read ahead: what the mailbox holds is compared with the row before anything is sent.
+  const { writtenAt } = row(1);
+  for (const [now, sends] of [[opened({ version: 'v7', writtenAt }), ['send d1 v7']], [opened({ writtenAt, to: ['noor@example.com'] }), []],
+    [opened({ writtenAt, subject: 'Other' }), []], [opened({ writtenAt, unconfirmed: true }), []]] as const) {
+    const d = await desk(body => body.op === 'read' ? { status: 'ok', draft: now } : { status: 'sent' }, [row(1)], { copies: [] }).ready();
+    d.outbox.send([{ draft: d.store.get().drafts![0] }]);
+    await d.pass(times.open);
+    assert.deepEqual(d.ops('send'), sends);
+    assert.equal(d.undo.get()?.phase, sends.length ? 'done' : 'failed');
+  }
+});
+
+test('leaving the app during the time to undo sends everything, and a lock in the middle loses nothing', async () => {
+  const { answers, wait } = held();
+  const d = await desk(wait).ready();
+  const [first, second] = d.store.get().drafts!;
+  d.outbox.send([{ draft: first }]);
+  d.outbox.discard([{ draft: second }]);
+  let settled = false;
+  void d.undo.flush().then(() => { settled = true; });
+  // The screens are taken away before the mailbox has answered.
+  d.stop();
+  await soon();
+  assert.deepEqual(d.ops('send', 'discard'), ['send d1 v1', 'discard d2']);
+  answers[0]({ status: 'sent' });
+  answers[1]({ results: [{ id: 'd2', mailboxId: 'box', status: 'discarded' }] });
+  await soon();
+  assert.equal(settled, true);
+  d.start();
+  // It went as it was shown. There is nothing to say about it later.
+  assert.equal(d.undo.get(), undefined);
+  assert.equal(d.store.get().away.size, 0);
+});
+
+test('without a connection a send waits and goes once, and after ten minutes the draft is back', async () => {
+  for (const back of [true, false]) {
+    let cut = true;
+    let tries = 0;
+    const d = desk(() => {
+      tries++;
+      if (cut) throw new NotAsked('Offline', true);
+      return { status: 'sent' };
+    });
+    await d.ready();
+    d.outbox.send([{ draft: d.store.get().drafts![0] }]);
+    await d.pass(times.open);
+    assert(tries > 1);
+    assert.deepEqual([d.list(), d.card()], [['d2', 'd3'], ['S1', 'Sending…', 'working']]);
+    if (back) cut = false; else await d.pass(patience);
+    await soon();
+    assert.deepEqual(d.list(), back ? ['d2', 'd3'] : ['d1', 'd2', 'd3']);
+    assert.deepEqual(d.card(), back ? ['S1', 'Sent', 'done'] : ['S1', 'Not sent. Check your connection and try again.', 'failed']);
+  }
+});
+
+test('what failed while nobody was there is told at the next start, and once dismissed never again', async () => {
+  const { answers, wait } = held();
+  const d = await desk(wait).ready();
+  d.outbox.send([{ draft: d.store.get().drafts![0] }]);
+  void d.undo.flush();
+  d.stop();
+  await soon();
+  answers[0]({ status: 'refused', reason: 'frozen' });
+  await soon();
+  // Behind the lock, or in another workspace: not a word about it.
+  assert.equal(d.undo.get(), undefined);
+  d.start();
+  assert.deepEqual(d.card(), ['S1', 'Not sent. Sending is stopped for this workspace. Contact support to turn it on again.', 'failed']);
+  // Still there at the next lock.
+  d.stop();
+  assert.equal(d.undo.get(), undefined);
+  d.start();
+  assert.equal(d.undo.dismiss(d.undo.get()!.id), true);
+  d.stop();
+  d.start();
+  assert.equal(d.undo.get(), undefined);
+  // One that was seen as it failed counts the same.
+  await d.ready();
+  d.outbox.send([{ draft: d.store.get().drafts![1] }]);
+  await d.pass(times.open);
+  answers[1]({ status: 'refused', reason: 'limit' });
+  await soon();
+  d.stop();
+  d.start();
+  assert.deepEqual(d.card().slice(0, 2), ['S2', 'Not sent. The sending limit is reached. Try again later.']);
+});
+
+const typing = (d: ReturnType<typeof desk>, draft = opened(), summary = 'Mine') => {
+  const editing = d.outbox.text(draft, draft)!;
+  editing.type(next => ({ ...next, summary }));
+  return editing;
+};
+/** A mailbox that holds what was saved last. */
+function box(more: Partial<Opened> = {}) {
+  let now = opened({ writtenAt: row(1).writtenAt });
+  return (body: Body & Partial<Change>): object => {
+    if (body.op === 'save') {
+      if (body.version !== now.version) return { status: 'changed' };
+      now = { ...now, version: 'v' + (Number(now.version.slice(1)) + 1), subject: body.subject!, to: body.to!, text: body.body!, edit: { ...now.edit!, body: body.body! }, ...more };
+      return { status: 'saved', draft: now };
+    }
+    if (body.op === 'discard') return { results: body.items!.map(({ id, mailboxId }) => ({ id, mailboxId, status: 'discarded' })) };
+    return body.op === 'read' ? { status: 'ok', draft: now } : { status: body.version === now.version ? 'sent' : 'changed' };
+  };
+}
+
+test('text that isn’t saved yet is saved first, sent as that version, and still there after Undo', async () => {
+  const d = await desk(box({ id: 'd9' })).ready();
+  const editing = typing(d);
+  d.outbox.send([{ draft: editing.get().base, editing }]);
+  d.outbox.leave(editing);
+  assert.deepEqual(d.list(), ['d2', 'd3']);
+  await soon();
+  // The save doesn't wait for the time to undo. The send does, also when the save gave the draft a new id.
+  assert.deepEqual(d.ops('save', 'send'), ['save d1 v1']);
+  d.undo.undo(d.undo.get()!.id);
+  assert.deepEqual(d.list(), ['d9', 'd2', 'd3']);
+  assert.equal(d.store.get().drafts![0].preview, 'Mine');
+
+  const again = d.outbox.text({ id: 'd9', mailboxId: 'box' }, editing.get().base)!;
+  assert.equal(again.get().next.summary, 'Mine');
+  d.outbox.send([{ draft: again.get().base, editing: again }]);
+  await d.pass(times.open);
+  assert.deepEqual(d.ops('save', 'send'), ['save d1 v1', 'send d9 v2']);
+  assert.deepEqual(d.card(), ['S1', 'Sent', 'done']);
+});
+
+test('text the inbox doesn’t take is not sent, and the draft is back with it', async () => {
+  const cut = { status: 'failed', reason: 'reconnect' };
+  for (const [reply, reading, message] of [[cut, cut, 'Not sent\nReconnect this mailbox, then try again.'],
+    [{ status: 'changed' }, { status: 'ok', draft: opened({ version: 'v8', subject: 'Theirs' }) }, 'Not sent\nIt was also changed somewhere else. Your text isn’t saved yet.'],
+    // Sent from somewhere else meanwhile: that is not “Not sent”.
+    [{ status: 'sent' }, cut, 'Already sent\nYour changes weren’t saved. Your text is still here if you want to copy it.']] as const) {
+    const d = await desk(body => body.op === 'read' ? reading : reply).ready();
+    const editing = typing(d);
+    d.outbox.send([{ draft: editing.get().base, editing }]);
+    d.outbox.leave(editing);
+    await d.pass(times.open);
+    assert.deepEqual(d.ops('send'), []);
+    assert.deepEqual(d.card(), ['S1', message, 'failed']);
+    assert.equal(d.outbox.text(opened()), editing);
+    assert.equal(editing.get().next.summary, 'Mine');
+    // Said once, by this card.
+    d.undo.dismiss(d.undo.get()!.id);
+    assert.equal(d.undo.get(), undefined);
+  }
+  // Stored in another way than it was typed: nobody has read that version.
+  const d = await desk(box({ subject: 'Shortened' })).ready();
+  const editing = typing(d);
+  d.outbox.send([{ draft: editing.get().base, editing }]);
+  await d.pass(times.open);
+  assert.deepEqual([d.ops('send'), d.undo.get()!.phase], [[], 'failed']);
+});
+
+test('drafts are discarded as they were on screen, and only what stays is spoken of', async () => {
+  const d = await desk(({ items }) => ({ results: items!.map(({ id, mailboxId }) => ({ id, mailboxId, status: id === 'd2' ? 'changed' : 'discarded' })) })).ready();
+  const [first, second, third] = d.store.get().drafts!;
+  d.outbox.discard([{ draft: first }]);
+  assert.deepEqual([d.list(), d.card()], [['d2', 'd3'], ['S1', 'Discarded', 'open']]);
+  await d.pass(times.open - 1);
+  assert.deepEqual(d.ops('discard'), []);
+  await d.pass(1);
+  assert.deepEqual(d.asked.at(-1)!.items, [{ id: 'd1', mailboxId: 'box', writtenAt: first.writtenAt }]);
+  assert.deepEqual([d.undo.get(), d.seen.felt], [undefined, []]);
+  d.outbox.discard([{ draft: second }, { draft: third }]);
+  assert.deepEqual(d.card(), [undefined, '2 discarded', 'open']);
+  await d.pass(times.open);
+  assert.deepEqual(d.ops('discard'), ['discard d1', 'discard d2,d3']);
+  assert.deepEqual([d.store.get().drafts!.some(({ id }) => id === 'd2'), d.store.get().away.size], [true, 0]);
+  assert.deepEqual(d.card(), ['S2', '1 discarded, 1 couldn’t be discarded.', 'failed']);
+});
+
+test('a discard takes the text on screen along, and Undo gives it back', async () => {
+  const kept = memory().for('me');
+  const d = await desk(box(), undefined, { kept }).ready();
+  const editing = typing(d);
+  assert.equal(kept.all('draft/').length, 1);
+  d.outbox.discard([{ draft: editing.get().base, editing }]);
+  d.outbox.leave(editing);
+  await soon();
+  // A save now would make another version of it.
+  assert.deepEqual(d.ops('save'), []);
+  d.undo.undo(d.undo.get()!.id);
+  await soon();
+  assert.deepEqual(d.ops('save', 'discard'), ['save d1 v1']);
+  const other = typing(d, editing.get().base, 'More');
+  d.outbox.discard([{ draft: other.get().base, editing: other }]);
+  d.outbox.leave(other);
+  await d.pass(times.open);
+  assert.deepEqual(d.asked.at(-1)!.items, [{ id: 'd1', mailboxId: 'box', version: 'v2' }]);
+  assert.deepEqual([kept.all('draft/'), d.outbox.text(opened())], [[], undefined]);
+});
+
+test('text of a closed page goes on saving, and somebody is only told when they are needed', async () => {
+  let cut = true;
+  const inbox = box();
+  const kept = memory().for('me');
+  const d = await desk(body => { if (cut) throw new NotAsked('Offline', true); return inbox(body); }, undefined, { kept }).ready();
+  const editing = typing(d);
+  d.outbox.leave(editing);
+  await soon();
+  assert.deepEqual([editing.get().phase, d.undo.get(), kept.all('draft/').length], ['failed', undefined, 1]);
+  // The page opens again with it.
+  assert.equal(d.outbox.text(opened(), opened()), editing);
+  cut = false;
+  await d.retry();
+  assert.deepEqual([editing.get().phase, d.undo.get(), kept.all('draft/').length], ['saved', undefined, 0]);
+  assert.equal(d.outbox.text(opened()), undefined);
+
+  editing.type(next => ({ ...next, recipient: 'maya@' }));
+  d.outbox.leave(editing);
+  assert.deepEqual(d.card(), ['S1', 'Not saved\nCheck the spelling of this address.', 'failed']);
+  assert.deepEqual(d.seen.felt, [false]);
+  // Not repeated after a lock when it was dismissed.
+  d.undo.dismiss(d.undo.get()!.id);
+  d.stop();
+  d.start();
+  assert.equal(d.undo.get(), undefined);
+});
+
+test('text from before the app was closed is saved when it opens, and nothing is asked once signed out', async () => {
+  const kept = memory().for('me');
+  kept.set('draft/' + keyOf(opened()), { opened: opened(), next: { ...fieldsOf(opened()), summary: 'From before' } } satisfies Typing);
+  const d = await desk(box(), undefined, { kept }).ready();
+  assert.deepEqual([d.ops('save'), kept.all('draft/')], [['save d1 v1'], []]);
+
+  let signedIn = true;
+  const out = await desk(() => { throw new NotAsked('Offline', true); }, undefined, { signedIn: () => signedIn }).ready();
+  const editing = typing(out);
+  out.outbox.send([{ draft: editing.get().base, editing }]);
+  const [, second] = out.store.get().drafts!;
+  out.outbox.send([{ draft: second }]);
+  await soon();
+  out.stop();
+  signedIn = false;
+  const before = out.asked.length;
+  await out.retry();
+  await soon();
+  assert.equal(out.asked.length, before);
+  assert.equal(out.undo.get()?.phase, 'open');
 });
 
 test('every tab uses the same pull to refresh and the same first load', () => {

@@ -1,5 +1,10 @@
 // nb, es, fr, zh, de, pt, ja, it, ko
 export default {
+  "Discarded": ["Forkastet","Descartado","Supprimé","已舍弃","Verworfen","Descartado","破棄しました","Eliminata","삭제했습니다"],
+  "{count} discarded": ["{count} forkastet","Descartados: {count}","Supprimés : {count}","已舍弃 {count} 封","{count} verworfen","Descartados: {count}","{count}件を破棄しました","Eliminate: {count}","{count}개를 삭제했습니다"],
+  "Asking for approval…": ["Ber om godkjenning…","Pidiendo aprobación…","Demande d’approbation…","正在请求审批…","Freigabe wird angefragt…","Pedindo aprovação…","承認を依頼しています…","Richiesta di approvazione…","승인을 요청하는 중…"],
+  "Sending {count} emails…": ["Sender {count} e-poster…","Enviando {count} correos…","Envoi de {count} e-mails…","正在发送 {count} 封邮件…","{count} E-Mails werden gesendet…","Enviando {count} e-mails…","{count}件のメールを送信しています…","Invio di {count} email…","이메일 {count}개를 보내는 중…"],
+  "{count} must be opened before sending.": ["{count} må åpnes før sending.","Hay que abrir antes de enviar: {count}.","À ouvrir avant l’envoi : {count}.","{count} 封需先打开再发送。","{count} vor dem Senden öffnen.","Abra antes de enviar: {count}.","{count}件は送信前に開いて確認が必要です。","Da aprire prima dell’invio: {count}.","{count}개는 보내기 전에 열어 확인해야 합니다."],
   "Add recipients": ["Legg til mottakere","Añadir destinatarios","Ajouter des destinataires","添加收件人","Empfänger hinzufügen","Adicionar destinatários","宛先を追加","Aggiungi destinatari","받는 사람 추가"],
   "Write your message": ["Skriv meldingen din","Escribe tu mensaje","Écrivez votre message","输入正文","Nachricht schreiben","Escreva sua mensagem","本文を入力","Scrivi il tuo messaggio","메시지를 입력하세요"],
   "Your text is still here. Try again in a moment.": ["Teksten din er fortsatt her. Prøv igjen om litt.","Tu texto sigue aquí. Inténtalo de nuevo en un momento.","Votre texte est toujours là. Réessayez dans un instant.","你的文字仍在这里。请稍后重试。","Dein Text ist noch hier. Versuche es gleich noch einmal.","Seu texto continua aqui. Tente de novo em instantes.","文章は残っています。少ししてからもう一度お試しください。","Il tuo testo è ancora qui. Riprova tra un momento.","글은 그대로 있습니다. 잠시 후 다시 시도하세요."],
