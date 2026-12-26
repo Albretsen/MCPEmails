@@ -70,11 +70,13 @@ export const unchanged = ({ signature, quote }: { signature?: string | null; quo
     : quote ? t('The quoted message is sent unchanged.') : signature ? t('The signature is sent unchanged.') : undefined;
 
 /** Shared by the authenticated read-only preview and the full review. Only the files of the review can be opened.
+ * `changed`: a file says that the email isn't the one on screen any more.
  * `notice`: said by the app in place of the text, so it doesn’t look like the email.
  * `formatted`: how the email looks, see message/MessageBody.tsx.
  * `problem`: what is wrong, marked where it is. The subject's belongs to DraftHeading. */
-export function DraftCard({ draft, files = listed(draft.attachments.map(name => ({ name }))), notice, problem, formatted }: {
-  notice?: string; draft: Draft; files?: FileItem[]; problem?: DraftProblem | null; formatted?: LoadFormatted | true;
+export function DraftCard({ draft, files = listed(draft.attachments.map(name => ({ name }))), changed, notice, problem, formatted }: {
+  notice?: string; draft: Pick<Draft, 'mailbox' | 'recipient' | 'cc' | 'bcc' | 'scheduled' | 'summary' | 'attachments'>;
+  files?: FileItem[]; changed?: () => void; problem?: DraftProblem | null; formatted?: LoadFormatted | true;
 }) {
   const air = useAttention();
   const { width, fontScale } = useWindowDimensions();
@@ -108,9 +110,15 @@ export function DraftCard({ draft, files = listed(draft.attachments.map(name => 
         : <MessageBody text={draft.summary} formatted={formatted} />}
       {wrongIn('summary')}
     </View>
-    {!!files.length && <View style={{ borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: air.line }}>
-      <FileRows id="attachment" files={files} />
-    </View>}
+    <CardFiles files={files} changed={changed} />
+  </View>;
+}
+
+/** The files of an email are the last part of its card, also where its text can be changed in place. */
+export function CardFiles({ files, changed }: { files: FileItem[]; changed?: () => void }) {
+  const air = useAttention();
+  return !!files.length && <View style={{ borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: air.line }}>
+    <FileRows id="attachment" files={files} changed={changed} />
   </View>;
 }
 

@@ -21,7 +21,7 @@ import { statusOf, typingKey, type Editing, type Typed } from './editing.ts';
  * The draft as it reads, where To, Cc, Bcc, the subject and the text are fields.
  * It looks like the email and not like a form. What stays as it is, is plain text.
  */
-export function DraftFields({ editing, state, time, locked, domain, problem, people, onCovered, look, note }: {
+export function DraftFields({ editing, state, time, locked, domain, problem, people, onCovered, look, note, files }: {
   /** How far down To is, written here for a scroll to it. */
   people: { current: number };
   /** The keyboard lies over the people to choose from. They fit on the screen from `y` on, counted from To. */
@@ -33,6 +33,8 @@ export function DraftFields({ editing, state, time, locked, domain, problem, peo
   editing: Editing; state: Typed; time: string; domain?: string;
   /** Said under the subject. */
   note?: ReactNode;
+  /** At the end of the card. */
+  files?: ReactNode;
   /** While Face ID asks, or what was sent is looked up. */
   locked: boolean;
 }) {
@@ -86,6 +88,7 @@ export function DraftFields({ editing, state, time, locked, domain, problem, peo
           {unchanged(base.edit!)}
         </Text>}
       </View>
+      {files}
     </View>
   </View>;
 }
