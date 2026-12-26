@@ -21,7 +21,7 @@ export const chatGPTExisting = t('In ChatGPT, look under Plugins → Installed f
 export const instructions: Record<Assistant, Guide> = {
   Claude: {
     platform: 'App or web',
-    intro: t('Check the server address in Claude before you connect.'),
+    intro: t('Before you connect, check that Claude shows the address below.'),
     steps: [
       t('In Claude, look for MCPEmails in Plugins or Connectors. If it’s listed, check the server address and choose Connect if available.'),
       t('For a new custom web connector, enter the server URL below and check the name. Choose OAuth if asked. If Claude says the URL already exists, cancel and search for MCPEmails.'),
