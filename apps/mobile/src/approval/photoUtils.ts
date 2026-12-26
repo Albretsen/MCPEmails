@@ -15,9 +15,9 @@ export function freeName(name: string, taken: Iterable<string>) {
   return free;
 }
 
-/** Text as the start of a file name, which can't hold the ":" of a time or the "/" of a date. */
-export const asName = (text: string) => text.replace(/[\u061c\u200e\u200f\u202a-\u202e\u2066-\u2069]/g, '')
-  .replace(/[:/\\]/g, '.').replace(/\s+/g, ' ').replace(/[. ]+$/, '');
+/** Text as a file name that can be sent (`safeName`). It can't hold the ":" of a time or the "/" of a date. */
+export const asName = (text: string) => text.replace(/\s+/g, ' ').replace(/[\x00-\x1f\x7f\u061c\u200e\u200f\u202a-\u202e\u2066-\u2069]/g, '')
+  .replace(/[:/\\]/g, '.').replace(/^[. ]+|[. ]+$/g, '');
 /** "Photo 26 Dec 14.30": when it was added. When it was taken is nobody's business. */
 export const photoName = (at: Date) =>
   asName([t('Photo'), at.toLocaleDateString(dateLocale, { day: 'numeric', month: 'short' }), clock(at)].join(' '));

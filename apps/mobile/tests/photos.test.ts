@@ -112,6 +112,9 @@ test('names are free, readable and safe in every language', () => {
   assert.equal(freeName('Cafe\u0301.txt', ['Caf\u00e9.txt']), 'Cafe\u0301 (2).txt');
   assert.equal(asName('Photo 26 Dec 14:30'), 'Photo 26 Dec 14.30');
   assert.equal(asName('Foto 26/12 2:30\u202fp.\u00a0m.'), 'Foto 26.12 2.30 p. m');
+  // Files from elsewhere can have a name that nobody could send or read.
+  assert.equal(asName(' ..Plan\n A\u0000/B.pdf '), 'Plan A.B.pdf');
+  assert.equal(safeName(asName('invoice.pdf.ex\u202ee')), false);
   assert.match(photoName(new Date(2026, 11, 26, 14, 30)), /^Photo .*26.* 2\.30 PM$/);
   const at = new Date(2026, 11, 26, 14, 30);
   for (const tag of [...languages, 'en-GB', 'nb-NO', 'fa-IR', 'ar-EG']) {
