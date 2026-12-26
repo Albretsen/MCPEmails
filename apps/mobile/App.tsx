@@ -30,6 +30,7 @@ import { useConsentLink, type ConsentLink } from './src/onboarding/useConsentLin
 import { decisionForeground } from './src/approval/foreground';
 import { typed } from './src/approval/unsaved';
 import { glance, places } from './src/navigation/place';
+import { clearLaunch } from './src/launch/useLaunch';
 import { createSession } from './src/auth/session';
 import { connectedAssistant, connectionLabel } from './src/onboarding/assistantStatus';
 import { assistantHints, createAssistantCache } from './src/onboarding/assistantCache';
@@ -399,7 +400,7 @@ function AppContent({ preview, exit, mode, changeMode }: {
     }
   }, [auth.status]);
   useEffect(() => {
-    if (auth.status === 'signingOut' || auth.status === 'signedOut') { void hints.clear(); typed.clear(); places.clear(); }
+    if (auth.status === 'signingOut' || auth.status === 'signedOut') { void hints.clear(); typed.clear(); places.clear(); clearLaunch(); }
   }, [auth.status]);
   const consent = useConsentLink(auth, !!preview);
   const switching = useRef(false);
