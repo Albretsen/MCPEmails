@@ -30,7 +30,7 @@ export function HeldPreview({ sample, exit }: { sample: HeldSample; exit: () => 
     await createSettingsClient(server.request).decideAll(batchChange(items, action), results => { outcomes.push(...results.values()); });
     return outcomes.every(outcome => outcome === 'done');
   };
-  return <Account.Provider value={{ request: server.request, signOut: exit }}>
+  return <Account.Provider value={{ request: server.request, signOut: exit, locks: false }}>
     <Decisions.Provider value={decide}>
       <Dashboard auth={auth} joined={false} guide={guide} taps={taps} onReady={() => {}} chooseWorkspace={() => {}} />
     </Decisions.Provider>

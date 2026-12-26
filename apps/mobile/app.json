@@ -52,7 +52,7 @@
       [
         "expo-contacts",
         {
-          "contactsPermission": "Use contact names and email addresses to suggest recipients while editing a draft."
+          "contactsPermission": "The contacts you share are suggested as recipients when you edit an email. Only addresses you choose leave this phone."
         }
       ],
       [

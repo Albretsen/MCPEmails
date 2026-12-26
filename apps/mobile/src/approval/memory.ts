@@ -32,6 +32,8 @@ export function memory() {
   return {
     /** The values of this account. Asking for another account drops them. */
     for: (owner: string) => (current?.owner === owner ? current : start(owner)).api,
+    /** Whether something is kept under a key like this, also while the app is locked. Never what, or whose. */
+    holds: (part: string) => !!current && [...current.values.keys()].some(key => key.includes(part)),
     clear() { current?.values.clear(); current = undefined; },
   };
 }

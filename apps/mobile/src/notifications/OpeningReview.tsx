@@ -90,7 +90,7 @@ function Opening({ status, preview, home, onScroll }: Shown) {
           time={moment(known.createdAt)} />
         <SenderWarning reason={known.senderWarning} />
         {known.forward && !known.noDelivery && <OriginalView />}
-        <DraftCard draft={known.draft} formatted={known.formatted || undefined} />
+        <DraftCard draft={known.draft} formatted={known.formatted || undefined} files={known.files} />
         {slow && <Text accessibilityLiveRegion="polite" style={{ color: air.body, fontSize: 16 }}>
           {t('You can read the draft while we check whether it still needs a decision.')}
         </Text>}

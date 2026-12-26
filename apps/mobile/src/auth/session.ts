@@ -1,4 +1,5 @@
 import type { ReadSummary } from '../attention/account.ts';
+import { NotAsked } from './accountTransport.ts';
 import { AuthError, InvalidSession, Refused, type Session } from './api.ts';
 import type { localAuth } from './localAuth.ts';
 
@@ -241,7 +242,7 @@ export function createSession(api: typeof localAuth, device: Device, read?: Read
       const snapshot = active;
       const current = () => !!snapshot && active === snapshot && !logout && backgroundAt === null &&
         snapshot.expiresAt > Date.now() && state.status === 'signedIn';
-      if (!snapshot || !current()) throw new Error('Session unavailable');
+      if (!snapshot || !current()) throw new NotAsked('Session unavailable');
       const data = await send(snapshot.id, snapshot.access, current);
       if (!current()) throw new Error('Session changed');
       return data;

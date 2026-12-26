@@ -202,10 +202,15 @@ export function ActionFootprint({ label }: { label: string }) {
 const ActionText = ({ style, ...props }: Omit<ComponentProps<typeof Words>, 'beside'>) =>
   <Words beside={88} page={SKY_PAGE} {...props} style={[styles.action, style]} />;
 
+/** Over the text of a button that works, which is still there and can't be seen, so the button keeps its size. */
+export function Working({ color }: { color: string }) {
+  const { fontScale } = useWindowDimensions();
+  return <View style={[StyleSheet.absoluteFill, styles.spinner]}><ActivityIndicator color={color} size={fontScale > LARGE ? 'large' : 'small'} /></View>;
+}
+
 /** While it is `busy` a spinner takes the place of the text. The button keeps its size and what it is called. */
 export function Action({ label, testID, onPress, busy, disabled, secondary, kind = secondary ? 'plain' : 'main', fit, tight = fit }: ActionProps) {
   const air = useAir();
-  const { fontScale } = useWindowDimensions();
   // Another text while it works ("Sending…") could take another line.
   const [shown, show] = useState(label);
   if (!busy && shown !== label) show(label);
@@ -223,9 +228,7 @@ export function Action({ label, testID, onPress, busy, disabled, secondary, kind
     >
       {kind === 'main' && <MainFill />}
       <ActionText numberOfLines={fit ? 1 : undefined} adjustsFontSizeToFit={fit} style={{ color, opacity: busy ? 0 : 1 }}>{shown}</ActionText>
-      {busy && <View style={[StyleSheet.absoluteFill, styles.spinner]}>
-        <ActivityIndicator color={color} size={fontScale > LARGE ? 'large' : 'small'} />
-      </View>}
+      {busy && <Working color={color} />}
     </Touch>
   );
 }

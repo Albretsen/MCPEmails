@@ -10,10 +10,11 @@ import { readPayload, readSummary } from '@/lib/approvals/payload';
 import { approveAndQueueFake } from '@/lib/approvals/queue.fake';
 import { assistantNames } from './assistants';
 import { changeApproval, checkHeld, notificationApproval, readApprovals } from './approvals';
-import { readActivity } from './activity';
+import { activityFile, readActivity } from './activity';
 import { filesFor, readAttachment } from './attachments';
 import { formatted, formattedReview, hasFormatting } from './formatted';
 import type { MobileContext } from './auth';
+import { fileAnswer } from './files';
 
 process.env.ENCRYPTION_KEY = randomBytes(32).toString('hex');
 const userId = '11111111-aaaa-4111-8111-aaaaaaaaaaaa';
@@ -358,6 +359,64 @@ test('reply-to, sender alias and draft files are stated before the message and b
   const [held] = await readApprovals(ctx);
   assert.equal(held.draft?.body, 'Replies go to: desk@example.org\nAttachments: plan.pdf\n\nHello');
   assert.equal(held.canDecide, true);
+});
+
+test('every request lists its files with their sizes, beside the draft and in its order', async () => {
+  const attached = (name: string, data: string) => ({ filename: name, mime_type: 'text/plain', data });
+  const { ctx } = setup(false, { payload: seal({ ...source, attachments: [attached('b.txt', file.base64), attached('a.txt', 'SGk=')] }) });
+  const [item] = await readApprovals(ctx);
+  assert.deepEqual(item.files, [{ name: 'b.txt', bytes: 5 }, { name: 'a.txt', bytes: 2 }]);
+  assert.deepEqual(item.draft!.attachments.map(({ name, size }) => ({ name, bytes: size })), item.files);
+  assert.ok(!('files' in (await readApprovals(setup(false).ctx))[0]));
+  assert.ok(!('files' in (await readApprovals({ ...ctx, role: 'viewer' }))[0]));
+  // A saved draft: its files are in the mailbox, so `draft` has none.
+  const held = setup(false, { operation: 'draft_send', payload: seal({ ...saved, draft_snapshot: { ...snapshot,
+    attachments: [{ filename: 'plan.pdf', size_bytes: 9, mime_type: 'application/pdf' }, { filename: 'old.pdf' }] } }) });
+  const [draftItem] = await readApprovals(held.ctx);
+  assert.deepEqual([draftItem.files, draftItem.draft!.attachments], [[{ name: 'plan.pdf', bytes: 9 }, { name: 'old.pdf', bytes: null }], []]);
+});
+
+test('a file of something in Activity opens for whoever sees the entry, and only the one that was tapped', async () => {
+  const attachments = [{ filename: 'plan\u202E.pdf', mime_type: 'application/pdf', data: file.base64 }, { filename: 'b.txt', mime_type: 'text/plain', data: 'SGk=' }];
+  const decided = { status: 'rejected', decided_at: key.createdAt, decided_by: userId, payload: seal({ ...source, attachments }) };
+  const { ctx } = setup(false, decided);
+  const box = { id: key.mailboxId, visibility: 'private', owner_user_id: userId, status: 'active' };
+  const [entry] = await readActivity(ctx, [box]);
+  assert.deepEqual([entry.files, entry.attachmentNames, entry.contents], [[{ name: 'plan.pdf', bytes: 5, open: true }, { name: 'b.txt', bytes: 2, open: true }],
+    ['plan.pdf', 'b.txt'], undefined]);
+  // The fake transport answers every table with an empty list but this one, so the mailbox is put in.
+  const withBox = (from: MobileContext, inbox: object | null) => ({ ...from, db: { from: (table: string) => table !== 'inboxes' ? from.db.from(table as 'inboxes') : {
+    select() { return this; }, eq() { return this; }, is() { return this; }, maybeSingle: async () => ({ data: inbox, error: null }) } } }) as unknown as MobileContext;
+  const { id, mailboxId, createdAt } = key;
+  const wanted = { id, mailboxId, createdAt, kind: 'approval', position: 1, name: 'b.txt' };
+  assert.deepEqual(await readAttachment(withBox(ctx, box), wanted), { name: 'b.txt', mime: 'text/plain', base64: 'SGk=' });
+  assert.deepEqual(await activityFile(withBox(ctx, box), { ...wanted, position: 0, name: 'plan.pdf' }), { name: 'plan.pdf', mime: 'application/pdf', base64: file.base64 });
+  for (const wrong of [{ position: 0 }, { position: 2 }, { name: 'plan.pdf' }, { kind: 'send' }, { id: userId }, { createdAt: future }]) {
+    await assert.rejects(activityFile(withBox(ctx, box), { ...wanted, ...wrong }), { status: 404 });
+  }
+  for (const wrong of [{ position: -1 }, { name: '' }, { kind: 'draft' }, { extra: 1 }]) await assert.rejects(activityFile(withBox(ctx, box), { ...wanted, ...wrong }), { status: 400 });
+  // A viewer, somebody else's private mailbox, one this person can't see, one that is gone.
+  await assert.rejects(activityFile(withBox({ ...ctx, role: 'viewer' }, box), wanted), { status: 404 });
+  await assert.rejects(activityFile(withBox(ctx, { ...box, owner_user_id: workspaceId }), wanted), { status: 404 });
+  await assert.rejects(activityFile(withBox({ ...ctx, inboxIds: [] }, box), wanted), { status: 404 });
+  await assert.rejects(activityFile(withBox(ctx, null), wanted), { status: 404 });
+  // One that still waits is read by its exact revision, never from here.
+  await assert.rejects(activityFile(withBox(setup(false, { payload: decided.payload }).ctx, box), wanted), { status: 404 });
+  // Of a saved draft only the names were kept.
+  const sentDraft = setup(false, { ...decided, operation: 'draft_send', payload: seal({ ...saved, draft_snapshot: { ...snapshot, attachments: [{ filename: 'b.txt', size_bytes: 2 }] } }) });
+  assert.deepEqual((await readActivity(sentDraft.ctx, [box]))[0].files, [{ name: 'b.txt', bytes: 2 }]);
+  await assert.rejects(activityFile(withBox(sentDraft.ctx, box), { ...wanted, position: 0 }), { status: 404 });
+});
+
+test('a file on its way to the phone is streamed and never kept or shown as a page', async () => {
+  const content = randomBytes(300_000);
+  const response = fileAnswer(content);
+  assert.deepEqual(Object.fromEntries(response.headers), { 'x-mcpemails-mobile': 'settings-v1', 'cache-control': 'private, no-store', vary: 'Authorization',
+    'x-content-type-options': 'nosniff', 'content-type': 'application/octet-stream', 'content-disposition': 'attachment', 'content-length': '300000' });
+  const pieces: Uint8Array[] = [];
+  for await (const piece of response.body as unknown as AsyncIterable<Uint8Array>) pieces.push(piece);
+  assert.ok(pieces.length > 1);
+  assert.deepEqual(Buffer.concat(pieces), content);
 });
 
 test('attachment IDs reference authenticated snapshot only; reject bad names, duplicates, malformed or oversized bytes', () => {

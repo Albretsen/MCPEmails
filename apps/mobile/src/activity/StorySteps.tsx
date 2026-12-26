@@ -1,0 +1,61 @@
+import { StyleSheet, Text, View } from 'react-native';
+import { panel, useAttention } from '../attention/theme';
+import { moment } from '../i18n/dates.ts';
+import { rowStyles } from '../ui/JoinedCard';
+import type { MailStatus } from '../ui/MailRow';
+import { SymbolView, type SymbolViewProps } from '../ui/Symbol';
+import type { State, Step } from './timeline.ts';
+
+const icons: Record<Step['state'], SymbolViewProps['name']> = {
+  asked: { ios: 'envelope', android: 'mail' },
+  again: { ios: 'arrow.clockwise', android: 'refresh' },
+  approved: { ios: 'checkmark.circle', android: 'check_circle' },
+  rejected: { ios: 'minus.circle', android: 'remove_circle' },
+  expired: { ios: 'hourglass', android: 'hourglass_empty' },
+  scheduled: { ios: 'clock', android: 'schedule' },
+  sending: { ios: 'arrow.up.circle', android: 'arrow_circle_up' },
+  sent: { ios: 'paperplane.fill', android: 'send' },
+  failed: { ios: 'exclamationmark.triangle.fill', android: 'warning' },
+  unconfirmed: { ios: 'questionmark.circle', android: 'help' },
+  cancelled: { ios: 'xmark.circle', android: 'cancel' },
+};
+
+/** Where an email is now, above its subject. */
+export function StateLine({ status }: { status: MailStatus & { state: State } }) {
+  const color = useAttention()[status.tone];
+  return <View style={s.state}>
+    <SymbolView name={icons[status.state]} size={18} tintColor={color} />
+    <Text accessibilityLiveRegion="polite" style={[s.now, { color }]}>{status.text}</Text>
+  </View>;
+}
+
+/** What happened to an email, one line for each thing, down to where it is now. Only that one has a color. */
+export function StorySteps({ steps, tone, now }: { steps: Step[]; tone: MailStatus['tone']; now: Date }) {
+  const air = useAttention();
+  return <View style={[panel, s.steps, { backgroundColor: air.paper }]}>
+    {steps.map(({ state, text, at }, index) => {
+      const last = index === steps.length - 1;
+      return <View key={index} accessible style={s.step}>
+        <View style={s.rail}>
+          <SymbolView name={icons[state]} size={22} tintColor={last ? air[tone] : air.muted} />
+          {!last && <View style={[s.thread, { backgroundColor: air.line }]} />}
+        </View>
+        <View style={[s.copy, !last && s.apart]}>
+          <Text style={[rowStyles.name, { color: air.ink }]}>{text}</Text>
+          {at && <Text style={[rowStyles.detail, { color: air.muted }]}>{moment(at, now)}</Text>}
+        </View>
+      </View>;
+    })}
+  </View>;
+}
+
+const s = StyleSheet.create({
+  state: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  now: { fontSize: 15, lineHeight: 20, fontWeight: '600', flexShrink: 1 },
+  steps: { paddingHorizontal: 16, paddingVertical: 14 },
+  step: { flexDirection: 'row', gap: 12 },
+  rail: { width: 28, alignItems: 'center' },
+  thread: { flex: 1, width: 2, borderRadius: 1, marginVertical: 4 },
+  copy: { flex: 1, gap: 2 },
+  apart: { paddingBottom: 18 },
+});

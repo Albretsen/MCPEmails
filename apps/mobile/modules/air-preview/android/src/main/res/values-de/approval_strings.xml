@@ -5,13 +5,6 @@
     <string name="mcp_review">Prüfen</string>
     <string name="mcp_approve">Genehmigen…</string>
     <string name="mcp_reject">Ablehnen…</string>
-    <string name="mcp_done">Fertig</string>
-    <string name="mcp_previous">Zurück</string>
-    <string name="mcp_next">Weiter</string>
-    <string name="mcp_loading">PDF wird geladen…</string>
-    <string name="mcp_page">Seite %1$d von %2$d</string>
-    <string name="mcp_unavailable">PDF-Vorschau nicht verfügbar</string>
-    <string name="mcp_chooser">Anhang öffnen mit</string>
     <string name="mcp_expiring">Freigabeanfrage läuft bald ab</string>
     <string name="mcp_expiring_many">%1$d Freigabeanfragen laufen bald ab</string>
     <string name="mcp_reconnect">Postfach muss neu verbunden werden</string>

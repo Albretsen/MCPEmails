@@ -115,7 +115,7 @@ export function Automations({ open, header }: {
       : <Centered icon={icons.unknown} title={t('No automations yet')}
         detail={t('An automation checks an inbox for the mail you choose, then moves, labels or forwards it, marks it read, or drafts a reply.') + ' ' + (canManage
           ? t('Ask your assistant to set one up, or create one on the web.') : t('Ask a workspace owner or admin to create one.'))}
-        problem={web.failed ? t('Couldn’t open this page. Check your connection and retry.') : undefined}
+        problem={web.failed ? t('Couldn’t open this page. Check your connection and try again.') : undefined}
         action={canManage ? { id: 'automations-create', label: t('Create on the web'), busy: web.opening, press: () => void web.open() } : undefined} />}
     ListFooterComponent={automations?.length ? <Text style={[s.note, { color: air.muted, marginTop: 9, marginLeft: 4 }]}>
       {canManage ? t('Create and edit in your assistant or on the web.') : t('Only workspace owners and admins can turn automations on or off.')}
@@ -240,7 +240,7 @@ export function AutomationDetail({ id, openRun, openAttention, reconnect, back }
       <Row id="automation-web" title={canManage ? t('Edit on the web') : t('See it on the web')} tone="blue" disabled={web.opening}
         end={<SymbolView name={{ ios: 'arrow.up.right', android: 'open_in_new' }} size={17} tintColor={air.blue} />} onPress={() => void web.open()} />
     </Section>
-    <ErrorText message={web.failed ? t('Couldn’t open this page. Check your connection and retry.') : null} />
+    <ErrorText message={web.failed ? t('Couldn’t open this page. Check your connection and try again.') : null} />
     <History id={id} page={page} openRun={openRun} />
   </Page>;
 }

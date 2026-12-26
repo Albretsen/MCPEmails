@@ -31,7 +31,9 @@ const call = async (body: Row) => {
   const response = await POST(new Request('https://mcpemails.com/api/mobile/drafts', { method: 'POST', body: JSON.stringify({ workspaceId: 'w', ...body }) }));
   assert.equal(response.headers.get('cache-control'), 'private, no-store');
   assert.equal(response.headers.get('x-mcpemails-mobile'), 'settings-v1');
-  return { status: response.status, body: await response.json() };
+  if (response.headers.get('content-type') !== 'application/octet-stream') return { status: response.status, body: await response.json() };
+  assert.deepEqual(['content-disposition', 'x-content-type-options', 'vary'].map(name => response.headers.get(name)), ['attachment', 'nosniff', 'Authorization']);
+  return { status: response.status, length: response.headers.get('content-length'), body: Buffer.from(await response.arrayBuffer()) };
 };
 const ref = { mailboxId: 'box', id: 'd1' };
 const stored = { id: 'd1', inbox_id: 'box', mailbox: 'me@example.org', version: 'v1', written_at: '2026-12-20T12:00:00Z', from: 'me@example.org',
@@ -82,6 +84,37 @@ test('a send without an answer is uncertain and is asked for once', async () => 
   assert.equal((await call(send)).status, 429);
   answer = () => Response.json({ status: 'refused', reason: 'frozen' });
   assert.deepEqual((await call(send)).body, { user: { id: 'u' }, workspaceId: 'w', status: 'refused', reason: 'frozen' });
+});
+
+test('a file comes through as it is, only for the version on screen, and says why when it does not', async () => {
+  const file = { op: 'file', ...ref, version: 'v1', position: 1, name: 'plan.pdf' };
+  const bytes = Buffer.from([0, 255, 128, 10]);
+  const type = { 'Content-Type': 'application/octet-stream' };
+  answer = () => new Response(bytes, { headers: { ...type, 'Content-Length': '4' } });
+  assert.deepEqual(await call(file), { status: 200, length: '4', body: bytes });
+  assert.deepEqual(asked, [{ url: 'https://db.example/functions/v1/client-api/mobile-drafts', auth: 'Bearer service', op: 'file', user_id: 'u',
+    workspace_id: 'w', args: { inbox_id: 'box', draft_id: 'd1', version: 'v1', position: 1, name: 'plan.pdf' } }]);
+  // The length of what was compressed on the way is another one.
+  answer = () => new Response(bytes, { headers: { ...type, 'Content-Length': '2', 'Content-Encoding': 'gzip' } });
+  assert.equal((await call(file)).length, null);
+  for (const status of ['changed', 'gone', 'too_large', 'unavailable']) {
+    answer = () => Response.json({ status });
+    assert.deepEqual((await call(file)).body, { user: { id: 'u' }, workspaceId: 'w', status });
+  }
+  // An older mail service refuses the operation.
+  answer = () => Response.json({}, { status: 400 });
+  assert.equal((await call(file)).status, 400);
+  answer = () => new Response(bytes, { headers: type, status: 502 });
+  assert.equal((await call(file)).status, 503);
+  // Bytes are the answer to this question alone.
+  answer = () => new Response(bytes, { headers: type });
+  assert.equal((await call({ op: 'read', ...ref })).status, 503);
+  asked = [];
+  for (const wrong of [{ version: undefined }, { position: undefined }, { name: undefined }, { path: '/etc' }]) assert.equal((await call({ ...file, ...wrong })).status, 400);
+  assert.equal((await call({ ...file, workspaceId: 'other' })).status, 409);
+  limited = true;
+  assert.equal((await call(file)).status, 429);
+  assert.equal(asked.length, 0);
 });
 
 test('losing the workspace never answers 403, which would sign the phone out', async () => {
