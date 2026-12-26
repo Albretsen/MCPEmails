@@ -36,7 +36,7 @@ Gmail 默认通过 IMAP 使用 Google 应用专用密码连接。
 
 1. 在 Google 账户中开启两步验证，然后在 **myaccount.google.com/apppasswords** 创建一个应用专用密码。它由 16 个小写字母组成，分为四组。
 2. **Dashboard → Inboxes → Connect Inbox → Gmail。**
-3. 输入完整的 Gmail 地址，粘贴应用专用密码，然后点击**连接收件箱**。
+3. 输入完整的 Gmail 地址，粘贴应用专用密码，然后点击**连接邮箱**。
 4. 连接会在 Gmail 上测试，随后邮箱显示为已连接。完成。
 
 你的常规 Google 密码在这里不起作用，也从不需要。通过 IMAP，Gmail 标签会显示为文件夹，搜索使用 MCPEmails 的结构化字段（发件人、主题、日期、未读等），而不是 Gmail 自己的搜索操作符。你可以随时在同一个 Google 页面撤销应用专用密码。如果你使用 Google Workspace 却找不到应用专用密码页面，可能是管理员为该域名关闭了应用专用密码。[Gmail 指南](/blog/connect-gmail-to-claude)有更多细节。

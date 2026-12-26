@@ -21,7 +21,7 @@ MCPEmails 是中间的桥梁：它一侧用 Model Context Protocol 与 Claude �
 
 1. 如果你的 Google 账户尚未开启两步验证，请先开启。Google 只为开启了两步验证的账户提供应用专用密码。
 2. 前往 **myaccount.google.com/apppasswords** 创建一个。它由 16 个小写字母组成，分为四组，空格无关紧要。
-3. 回到 MCPEmails，输入完整的 Gmail 地址，粘贴应用专用密码，然后点击**连接收件箱**。连接会先在 Gmail 上测试，通过后才会保存。搞定。
+3. 回到 MCPEmails，输入完整的 Gmail 地址，粘贴应用专用密码，然后点击**连接邮箱**。连接会先在 Gmail 上测试，通过后才会保存。搞定。
 
 你的常规 Google 密码从不会被使用。应用专用密码是一个独立的凭据，MCPEmails 使用 AES-256-GCM 对其加密，你也可以随时在同一个 Google 页面上吊销它。在底层，收件箱通过 IMAP 和 SMTP（\`imap.gmail.com\`）连接。
 

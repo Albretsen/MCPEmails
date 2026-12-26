@@ -9,7 +9,7 @@
       "summary": "很多工作或学校账户无法自行批准应用。把批准链接发给管理员，批准一次，全员可用。",
       "keywords": "microsoft 365 office 365 outlook 工作账户 学校账户 管理员 批准 同意 需要管理员批准 it 管理员 批准链接 租户 entra 被阻止 admin approval consent",
       "steps": [
-        "依次选择“连接收件箱”、Outlook、“使用 Microsoft 连接”。",
+        "依次选择“连接邮箱”、Outlook、“使用 Microsoft 连接”。",
         "如果 Microsoft 提示需要管理员批准，请返回并选择“获取发给管理员的批准链接”。",
         "选择“复制”，把链接发给你的 Microsoft 365 管理员。链接 7 天内有效。",
         "管理员打开链接，用自己的 Microsoft 管理员账户登录并批准一次。",
@@ -32,11 +32,11 @@
       "steps": [
         "在你的 Google 账号中开启两步验证。",
         "打开 myaccount.google.com/apppasswords，创建一个应用专用密码。",
-        "依次选择“连接收件箱”、Gmail，粘贴这 16 个字符。空格会被忽略。"
+        "依次选择“连接邮箱”、Gmail，粘贴这 16 个字符。空格会被忽略。"
       ],
       "body": [
         "Google 表示，以下情况可能看不到应用专用密码选项：两步验证只设置了安全密钥；你登录的是工作、学校或其他组织的账号；或者账号开启了高级保护。如果是工作账号，请询问管理员。",
-        "更改 Google 账号密码后，Google 会撤销应用专用密码。请新建一个，然后在“收件箱”中选择“重新连接”。"
+        "更改 Google 账号密码后，Google 会撤销应用专用密码。请新建一个，然后在“邮箱”中选择“重新连接”。"
       ],
       "links": [
         { "label": "Gmail 指南", "href": "/connect/gmail" },
@@ -52,7 +52,7 @@
         "登录你的 IONOS 账户，打开 Email。",
         "在该地址所在的行，点击 Tasks 下的三个点，选择 Change password。",
         "设置新密码并保存。",
-        "在 MCPEmails 中依次选择“连接收件箱”、“IMAP / SMTP”，输入该地址和这个密码。"
+        "在 MCPEmails 中依次选择“连接邮箱”、“IMAP / SMTP”，输入该地址和这个密码。"
       ],
       "body": [
         "服务器取决于邮箱是在哪里购买的：imap.ionos.com 和 smtp.ionos.com，imap.ionos.de 和 smtp.ionos.de，或 imap.ionos.co.uk 和 smtp.ionos.co.uk。IMAP 使用 993 端口，SMTP 使用 465 端口。",
@@ -72,7 +72,7 @@
         "在网页上登录你的企业邮箱，点击头像图标，选择 Manage your account。",
         "在 Security & Privacy 下点击 Manage App Passwords。",
         "选择 Other，点击 Generate，然后复制密码。",
-        "在 MCPEmails 中依次选择“连接收件箱”、“IMAP / SMTP”，输入完整的企业邮箱地址和应用密码。",
+        "在 MCPEmails 中依次选择“连接邮箱”、“IMAP / SMTP”，输入完整的企业邮箱地址和应用密码。",
         "如果服务器为空，请填写 imap.mail.yahoo.com（端口 993）和 smtp.bizmail.yahoo.com（端口 465）。"
       ],
       "body": [
@@ -92,7 +92,7 @@
         "在浏览器中登录 GMX 或 WEB.DE，点击带有你姓名首字母的圆形图标。",
         "打开 E-Mail-Einstellungen，在 E-Mail empfangen 下选择 POP3/IMAP。",
         "把滑块拨到 POP3- und IMAP-Zugriff erlauben，并完成拼图验证。",
-        "在 MCPEmails 中依次选择“连接收件箱”、“IMAP / SMTP”，输入你的地址和密码。",
+        "在 MCPEmails 中依次选择“连接邮箱”、“IMAP / SMTP”，输入你的地址和密码。",
         "如果密码被拒绝，或开启了双重验证登录，请在 Account verwalten、Login & Sicherheit、App-Passwörter (für externe Apps) 下创建一个 App-Passwort，并改为粘贴它。"
       ],
       "body": [
@@ -113,7 +113,7 @@
         "打开 email.t-online.de 上的 E-Mail Center，点击齿轮图标。",
         "依次选择 Alle Einstellungen anzeigen、Passwörter、Passwort für E-Mail-Programme。",
         "设置一个密码。Telekom 建议让它与 Telekom Login 的密码不同。",
-        "在 MCPEmails 中依次选择“连接收件箱”、“IMAP / SMTP”，输入完整地址和这个密码。"
+        "在 MCPEmails 中依次选择“连接邮箱”、“IMAP / SMTP”，输入完整地址和这个密码。"
       ],
       "body": [
         "同一项设置也在 Kundencenter 的 Profil verwalten、Login-Daten、Weitere Passwörter 下。服务器是 secureimap.t-online.de（端口 993）和 securesmtp.t-online.de（端口 465）。"
@@ -132,10 +132,10 @@
         "找到“POP3/IMAP/SMTP/Exchange/CardDAV服务”，点击“开启”并完成短信验证。复制 16 位授权码。",
         "163 或 126 邮箱：在网页版中打开“设置”，选择“POP3/SMTP/IMAP”，开启 IMAP/SMTP，然后点击“继续开启”。",
         "发送验证短信，复制授权码。授权码只显示一次。",
-        "在 MCPEmails 中依次选择“连接收件箱”、“IMAP / SMTP”，把授权码粘贴到密码栏。"
+        "在 MCPEmails 中依次选择“连接邮箱”、“IMAP / SMTP”，把授权码粘贴到密码栏。"
       ],
       "body": [
-        "用户名填写完整的邮箱地址。修改 QQ 密码会让已有的授权码失效：请重新生成一个，然后在“收件箱”中选择“重新连接”。"
+        "用户名填写完整的邮箱地址。修改 QQ 密码会让已有的授权码失效：请重新生成一个，然后在“邮箱”中选择“重新连接”。"
       ],
       "links": [
         { "label": "QQ 邮箱指南", "href": "/connect/qq" },
@@ -153,7 +153,7 @@
         "Sky：完整的 Sky 地址和 Sky iD 密码。Sky 已不再发放应用密码。",
         "Virgin Media：在 My Virgin Media 应用中打开 Account settings，再进入 Account details，选择 Generate new App password。",
         "TalkTalk：你的邮箱地址和登录网页版邮箱的密码。",
-        "依次选择“连接收件箱”、“IMAP / SMTP”，输入地址和对应的密码。"
+        "依次选择“连接邮箱”、“IMAP / SMTP”，输入地址和对应的密码。"
       ],
       "links": [
         { "label": "BT Mail 指南", "href": "/connect/bt" },
@@ -172,7 +172,7 @@
         "Orange：使用 Espace client 中 Connexion et sécurité 下的 mot de passe dédié。",
         "SFR 和 Free：完整地址和你平时的邮箱密码。",
         "Bouygues：你的 @bbox.fr 地址和 Espace Client 密码。",
-        "依次选择“连接收件箱”、“IMAP / SMTP”，输入地址和对应的密码。"
+        "依次选择“连接邮箱”、“IMAP / SMTP”，输入地址和对应的密码。"
       ],
       "body": [
         "在 Orange，密码正确却被拒绝登录，通常是因为邮箱设置中的 POP/IMAP 访问处于关闭状态。"
@@ -194,7 +194,7 @@
         "Yahoo! JAPAN：然后使用你的 Yahoo! JAPAN ID 密码。它没有应用密码。",
         "docomo：在 My docomo 中开启 dアカウントでドコモメールを利用する，然后使用 IMAP専用ID 和 IMAP専用パスワード。",
         "au：从 メール設定情報を取得する 中获取 ユーザー名 和 パスワード。SoftBank：使用 My SoftBank 中的 Eメール(i) 密码。",
-        "依次选择“连接收件箱”、“IMAP / SMTP”。单独的登录名填在“高级设置”下的“用户名（可选）”中。"
+        "依次选择“连接邮箱”、“IMAP / SMTP”。单独的登录名填在“高级设置”下的“用户名（选填）”中。"
       ],
       "body": [
         "Yahoo! JAPAN 与 Yahoo Mail 是两项不同的服务，所以不要使用 Yahoo 卡片。docomo 的这项设置只能在移动网络下更改，连着 Wi-Fi 时不行。"
