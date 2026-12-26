@@ -249,8 +249,8 @@ export function Recipients({ form, draft, onChange, simulation, domain, fixedTo,
           const lower = address.toLowerCase();
           const marked = place === key && lower === wrong;
           // The reason is under the field then.
-          const issue = marked ? '' : !validEmail(address) ? t('Invalid email') :
-            (counts.get(lower) ?? 0) > 1 ? t('Duplicate') : '';
+          const issue = marked ? '' : !validEmail(address) ? t('Not a valid address') :
+            (counts.get(lower) ?? 0) > 1 ? t('Added twice') : '';
           const bad = marked || !!issue;
           return (
             <View key={index} style={[s.chip, { backgroundColor: bad ? air.errorWash : air.wash }]}>

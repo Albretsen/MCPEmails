@@ -35,7 +35,7 @@ export function ApprovalSetup({ auth, store, refresh, refreshing, practice, conn
             : <Mark name={{ ios: 'envelope', android: 'mail' }} tone={asks || state === 'unfinished' ? 'blue' : 'amber'} />} />;
       })}
       {connect ? <Row id="setup-open-inbox" title={t('Connect an inbox')} tone="blue" onPress={connect} />
-        : !mailboxes.length && <Row title={t('Ask a workspace owner to connect an inbox')} />}
+        : !mailboxes.length && <Row title={t('No inboxes')} detail={t('Ask a workspace owner or admin to connect an inbox.')} />}
     </Section>
     <Section label={t('Assistants')}>
       {status ? knownAssistants(status).map(({ name, state }) => <Row key={name} id={'setup-assistant-' + clientIds[name]}

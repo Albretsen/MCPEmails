@@ -9,7 +9,7 @@ import { ReviewControls, useInlineControls } from '../approval/ReviewControls';
 import { sendCard } from '../approval/sendSummary';
 import { glance, usePlace } from '../navigation/place';
 import { useReturned } from '../navigation/useReturned';
-import { useVerification } from '../approval/useVerification';
+import { notYou, useVerification } from '../approval/useVerification';
 import { feedback, useAttention } from '../attention/theme';
 import { FileRows } from '../files/FileRows';
 import { moment } from '../i18n/dates.ts';
@@ -31,7 +31,7 @@ import { Loading } from '../ui/Loading';
 import type { Editing, Typing } from './editing.ts';
 import { useDrafts } from './Provider';
 import { keyOf, type SendOptions } from './store.ts';
-import { checkWords, gone, limits, refusal, refusedRecipient, sendMessage, sendProblem, subjectOf } from './words.ts';
+import { gone, limits, refusal, refusedRecipient, sendMessage, sendProblem, subjectOf } from './words.ts';
 
 type Props = {
   target: Ref;
@@ -138,7 +138,7 @@ function Closed({ reading, retry, back, openAttention, reconnect, target }: Prop
       : status === 'gone' ? <Centered icon={{ ios: 'tray', android: 'inbox' }} title={t('No longer a draft')} detail={gone()} action={leave} />
         : status === 'held' ? <Centered icon={{ ios: 'hourglass', android: 'hourglass_empty' }} title={t('Waiting for approval')} detail={t('This draft is waiting for approval in Attention.')}
           action={{ id: 'draft-attention', label: t('Review in Attention'), press: openAttention }} />
-          : reason === 'reconnect' ? <Centered alert icon={unlinked} tone="amber" title={t('Mailbox disconnected')} detail={t('Reconnect this mailbox, then try again.')}
+          : reason === 'reconnect' ? <Centered alert icon={unlinked} tone="amber" title={t('Inbox disconnected')} detail={t('Reconnect this inbox, then try again.')}
             action={{ id: 'draft-retry', label: t('Reconnect'), press: () => { if (!reconnect(target.mailboxId)) retry(); } }} />
             : <LoadProblem id="draft-retry" title={t('Couldn’t open this draft')} retry={retry} />}
   </Page>;
@@ -231,7 +231,7 @@ function Loaded({ target, editing, changed, reload, seen, back, reconnect, recip
   // What belongs to a field is there, and what is tried again by itself needs nobody. The top of the page already says “Not saved”.
   const trouble = typed.mark || typed.retry ? undefined : typed.problem?.filter(line => line !== t('Not saved')).join('\n');
 
-  const { verify, busy: verifying, error } = useVerification({ id: keyOf(target) + '/' + seed, revision: 0, simulation: false }, checkWords());
+  const { verify, busy: verifying, error } = useVerification({ id: keyOf(target) + '/' + seed, revision: 0, simulation: false }, notYou());
   const result = store.last(draft);
   /** Everyone who gets it, as it is on screen. */
   const everyone = [next.recipient, next.cc, next.bcc].flatMap(addresses).map(address => address.toLowerCase());
@@ -329,9 +329,9 @@ function Loaded({ target, editing, changed, reload, seen, back, reconnect, recip
     }} />}
     {uncertain && again && draft.canSend && !busy && !wrong && <Action secondary testID="draft-send-again" label={t('Not in Sent? Send again')}
       onPress={() => { haptic.warning(); setAsked({ what: 'again', seed }); }} />}
-    {draft.held && draft.canSend && <Text style={[s.note, { color: air.muted }]}>{t('Someone who can approve for this mailbox decides before it’s sent.')}</Text>}
+    {draft.held && draft.canSend && <Text style={[s.note, { color: air.muted }]}>{t('Someone who can approve for this inbox decides before it’s sent.')}</Text>}
     {!draft.canSend && draft.canEdit && draft.text !== null &&
-      <Text style={[s.note, { color: air.muted }]}>{t('You don’t have permission to send from this mailbox.')}</Text>}
+      <Text style={[s.note, { color: air.muted }]}>{t('You don’t have permission to send from this inbox.')}</Text>}
   </ReviewControls>;
 
   const card = sendCard({ ...next, title: subjectOf({ subject: next.title }) });

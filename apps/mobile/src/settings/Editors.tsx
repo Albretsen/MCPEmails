@@ -40,7 +40,7 @@ export function RuleEditor({ box, store }: Props) {
   const shown = choice(selected, grouped);
   const edit = data.canWrite && box.canEdit;
   return <>
-    <Section label={box.email} note={edit ? t('Workspace rules can still require approval.') : t('Ask a workspace owner to change this.')}>
+    <Section label={box.email} note={edit ? t('Your workspace can still require approval.') : t('Ask a workspace owner or admin to change this.')}>
       {ruleOptions(selected, grouped, data.chatEnabled).map(key => {
         const [title, detail] = ruleText(key, grouped, data.chatEnabled);
         return <Row key={key} id={'rule-' + key} title={title} detail={detail} selected={shown === key}
@@ -62,11 +62,11 @@ export function BrowserSwitches({ box, store }: Props) {
   const locked = !store.data.canWrite;
   const save = (notifications: Partial<NotificationPreferences>) => void store.save(box.id, { notifications });
   return <Section note={t('Shown in browsers where you turned on notifications.')}>
-    <Row title={t('New mail in your browser')} end={<Switch testID="web-notifications" accessibilityLabel={t('New mail in your browser')}
+    <Row title={t('New emails in your browser')} end={<Switch testID="web-notifications" accessibilityLabel={t('New emails in your browser')}
       disabled={locked} value={enabled} onValueChange={on => save({ enabled: on })} />} />
-    <Row title={t('Show message details')} detail={Platform.OS === 'ios'
+    <Row title={t('Show email details')} detail={Platform.OS === 'ios'
       ? t('Sender and subject in your browser. Also the email when you hold a notification on this phone.') : t('Sender and subject in your browser.')}
-      end={<Switch testID="show-details" accessibilityLabel={t('Show message details')} disabled={locked}
+      end={<Switch testID="show-details" accessibilityLabel={t('Show email details')} disabled={locked}
         value={payloadMode === 'rich'} onValueChange={rich => save({ payloadMode: rich ? 'rich' : 'private' })} />} />
   </Section>;
 }

@@ -43,9 +43,9 @@ export function longOriginal({ preview, attachments }: Extract<Original, { statu
 
 export function whyUnread(reason: string) {
   switch (reason) {
-    case 'not_found': return t('This message is no longer in the mailbox, so it cannot be forwarded. You can still reject this request.');
-    case 'ambiguous': return t('More than one message in the mailbox has the same Message-ID, so it is not clear which to forward. Approving will not send anything. You can still reject this request.');
-    case 'unreadable': return t('The stored request could not be read, so the message cannot be shown. You can still reject this request.');
-    default: return t('The mailbox could not be read just now, so the message cannot be shown. You can still reject this request.');
+    case 'not_found': return t('This message is no longer in the inbox, so it can’t be forwarded. You can still reject this request.');
+    case 'ambiguous': return t('Two messages in the inbox look like the same one, so it isn’t clear which to forward. Approving sends nothing. You can still reject this request.');
+    case 'unreadable': return t('Couldn’t open this request, so the message can’t be shown. You can still reject this request.');
+    default: return t('Couldn’t open the message just now. Try again later. You can still reject this request.');
   }
 }

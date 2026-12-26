@@ -21,12 +21,12 @@ export function byDay(rows: Listed[]) {
 
 const refusals = (): Record<Refusal, string> => ({
   role: t('You have read-only access.'),
-  mailbox: t('You don’t have permission to send from this mailbox.'),
-  receive_only: t('This mailbox can’t send email yet. Add its outgoing mail settings on the web.'),
-  reconnect: t('Not sent. Reconnect this mailbox, then try again.'),
+  mailbox: t('You don’t have permission to send from this inbox.'),
+  receive_only: t('This inbox can’t send email yet. Add its settings for sending on the web.'),
+  reconnect: t('Not sent. Reconnect this inbox, then try again.'),
   recipients: t('Not sent. Check the recipients and try again.'),
   frozen: t('Not sent. Sending is stopped for this workspace. Contact support to turn it on again.'),
-  paused: t('Not sent. Your email provider refused recent emails, so sending from this mailbox is paused. Try again in an hour.'),
+  paused: t('Not sent. Your email provider refused recent emails, so sending from this inbox is paused. Try again in an hour.'),
   limit: t('Not sent. The sending limit is reached. Try again later.'),
   domain: t('Not sent. This workspace doesn’t allow one of the recipients. Remove that recipient, or ask a workspace owner or admin.'),
   provider: t('Not sent. Your email provider refused this email. Try sending it from your mail app.'),
@@ -34,14 +34,14 @@ const refusals = (): Record<Refusal, string> => ({
 });
 
 const causes = (address?: string): Partial<Record<Cause, string>> => ({
-  recipient_refused: address ? t('Not sent. The mail server didn’t accept {address}. Check the address, or remove it and send again.', { address })
-    : t('Not sent. The mail server didn’t accept one of the recipients. Check the addresses and try again.'),
-  recipient_not_allowed: address ? t('Not sent. This test server can’t send to {address}. Use a test address instead.', { address }) : undefined,
+  recipient_refused: address ? t('Not sent. Your email provider didn’t accept {address}. Check the address, or remove it and send again.', { address })
+    : t('Not sent. Your email provider didn’t accept one of the recipients. Check the addresses and try again.'),
+  recipient_not_allowed: address ? t('Not sent. This test version can’t send to {address}. Use a test address instead.', { address }) : undefined,
   sender_refused: address ? t('Not sent. Your email provider doesn’t allow sending from {address}. Check your sender addresses in your email account.', { address }) : undefined,
   too_large: t('Not sent. This email is too large for your email provider. Remove attachments in your mail app, then try again.'),
   content_refused: t('Not sent. Your email provider’s spam filter refused this email. Change the text, then try again.'),
   account_blocked: t('Not sent. Your email provider has blocked sending from this account. Sign in on your provider’s website to see why.'),
-  mailbox_full: t('Not sent. Your mailbox is full. Delete some emails, then try again.'),
+  mailbox_full: t('Not sent. This inbox is full. Delete some emails, then try again.'),
   connection_refused: t('Not sent. Your email provider is blocking MCPEmails right now. Try again later, or contact support if it continues.'),
   server_unreachable: t('Not sent. We couldn’t reach your email provider. Try again in a few minutes.'),
   server_busy: t('Not sent. Your email provider isn’t accepting email right now. Try again in a few minutes.'),
@@ -67,7 +67,7 @@ export function sendProblem(result: Sending): string | null {
   switch (result.status) {
     case 'sent': case 'held': return null;
     case 'uncertain': return unsure();
-    case 'changed': return t('Not sent. This draft changed in your mailbox. Read the new version, then send it.');
+    case 'changed': return t('Not sent. This draft changed in the inbox. Read the new version, then send it.');
     case 'gone': return gone();
     case 'collision': return collision(result.by);
     case 'refused': { const { reason, said } = refusal(result); return said ? reason + '\n\n' + said : reason; }
@@ -82,7 +82,7 @@ export function sendMessage(result: Sending | undefined, { open, checked, again 
   if (open) return checked ? stillUnsure(again) : unsure();
   return result ? sendProblem(result) : null;
 }
-export const gone = () => t('This draft is no longer in your mailbox. It may have been sent or deleted in another app.');
+export const gone = () => t('This draft is no longer in the inbox. It may have been changed, sent or deleted in another app.');
 export const unsure = () => t('We couldn’t confirm whether this email was sent. Check Sent in your mail app before you send it again.');
 /** What the row says about sends. A first send that may have gone out outweighs a second that certainly didn’t.
  * Amber as in Activity: it may have gone out. Red is for an email that certainly didn’t. */
@@ -103,13 +103,13 @@ export function saveProblem(why: Exclude<Edited, { status: 'saved' }>['status'])
   switch (why) {
     case 'changed': return [t('This draft changed'), t('It was also changed somewhere else. Your text isn’t saved yet.')];
     case 'replaced': return [t('This draft changed'), t('Your text can’t be added to the other version. Copy it if you need it.')];
-    case 'gone': return unsavedMessage('draft_gone');
+    case 'gone': return [t('This draft is no longer in the inbox'), kept];
     case 'sent': return [t('Already sent'), kept];
     case 'held': return [t('Waiting for approval'), kept];
     case 'refused': return [t('Read-only access'), kept];
-    case 'unsupported': return [t('This draft can’t be edited here'), t('This change would lose part of the email, so nothing was saved.')];
+    case 'unsupported': return [t('Not saved'), t('This change would lose part of the email, so nothing was saved.')];
     case 'recipients': return [t('Check recipients'), t('Check the email addresses.')];
-    case 'reconnect': return [t('Mailbox disconnected'), t('Reconnect this mailbox, then try again.')];
+    case 'reconnect': return [t('Inbox disconnected'), t('Reconnect this inbox, then try again.')];
     case 'unavailable': return [t('Not saved'), t('Your text is still here. Try again in a moment.')];
   }
 }
@@ -131,16 +131,10 @@ export function discardProblem(results: Discarded[]): string | null {
   const [only] = results;
   if (results.length === 1 && only.status === 'sent') return t('This draft was already sent.');
   if (results.length === 1 && only.status === 'held') return t('This draft is waiting for approval in Attention.');
-  if (results.length === 1 && only.status === 'changed') return t('Not discarded. This draft changed in your mailbox.');
+  if (results.length === 1 && only.status === 'changed') return t('Not discarded. This draft changed in the inbox.');
   const left = results.filter(row => row.status !== 'discarded' && row.status !== 'gone').length;
   const count = results.length - left;
   if (!left) return null;
   if (!count) return left === 1 ? t('Couldn’t discard the draft. Try again.') : t('Couldn’t discard the drafts. Try again.');
   return t('{count} discarded, {left} couldn’t be discarded.', { count, left });
 }
-
-/** For the check before a send or a discard. What comes after it can't fail: the mailbox is told later. */
-export const checkWords = () => {
-  const incomplete = t('Verification incomplete. Nothing was changed.');
-  return { incomplete, interrupted: t('Verification interrupted. Nothing was changed.'), failed: incomplete };
-};

@@ -143,7 +143,7 @@ function Guide({ client, state, loading, account, email, check, pull, browser, f
       {client !== 'ChatGPT' && code}
       <View style={{ gap: space[8] }}>
         <Action label={t('Connect {name}', { name: client })} testID="assistant-open" busy={busy} onPress={() => launch(false)} />
-        <TextButton label={t('Open in external browser')} testID="assistant-external" disabled={busy} onPress={() => launch(true)} />
+        <TextButton label={t('Open in your browser')} testID="assistant-external" disabled={busy} onPress={() => launch(true)} />
         {instructionsButton}
       </View>
     </> : <>
@@ -157,7 +157,7 @@ function Guide({ client, state, loading, account, email, check, pull, browser, f
     </>)}
     {/* The share sheet didn’t open. Not the instructions for a choice that was changed since. */}
     {!!failed && [install, setup, prompt].includes(failed) && <View style={{ gap: space[8] }}>
-      <ErrorText message={t('Touch and hold the instructions to copy them.')} />
+      <ErrorText message={t('Hold the instructions to copy them.')} />
       <Text selectable style={text}>{failed}</Text>
     </View>}
   </Page>;

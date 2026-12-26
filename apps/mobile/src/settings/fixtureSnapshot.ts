@@ -61,7 +61,7 @@ export async function snapshot({ client, userId, workspaceId, inboxIds }: Scope,
     const p = byMailbox.get(row.id);
     if (row.status !== 'active') attention.push({
       id: row.id, kind: 'disconnected', mailboxId: row.id, createdAt: row.updated_at,
-      subject: t('Mailbox disconnected'), revision: 0, recipients: [],
+      subject: t('Inbox disconnected'), revision: 0, recipients: [],
     });
     return {
       id: row.id, email: row.email_address, displayName: row.display_name || row.email_address,
@@ -74,7 +74,7 @@ export async function snapshot({ client, userId, workspaceId, inboxIds }: Scope,
   });
   for (const row of complete(pending)) {
     const summary = isRecord(row.summary) ? row.summary : {};
-    const subject = typeof summary.subject === 'string' && summary.subject.trim() ? summary.subject : t('Send awaiting approval');
+    const subject = typeof summary.subject === 'string' && summary.subject.trim() ? summary.subject : t('No subject');
     const draft = {
       subject, to: summary.to, cc: summary.cc ?? [], bcc: summary.bcc ?? [],
       body: summary.body,
@@ -89,7 +89,7 @@ export async function snapshot({ client, userId, workspaceId, inboxIds }: Scope,
     });
   }
   for (const row of complete(failures)) attention.push({
-    id: row.id, mailboxId: row.inbox_id, kind: 'failed', subject: t('Scheduled send failed'),
+    id: row.id, mailboxId: row.inbox_id, kind: 'failed', subject: t('Scheduled email not sent'),
     createdAt: row.created_at, revision: 0, recipients: [],
   });
   attention.sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt));

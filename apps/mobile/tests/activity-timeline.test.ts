@@ -92,8 +92,8 @@ test('a failure after an approval is what the row says, and the last of several 
 test('a request that was put up again is the same email, and says so until the new one is decided', () => {
   const old: ActivityEntry = { ...asked, id: 'old', status: 'expired', actor: undefined, createdAt: iso(1), updatedAt: iso(2), renewedAs: 'newer' };
   // The new one waits in Attention, where Activity doesn't list it.
-  assert.deepEqual(say([old]), ['Requested again']);
-  assert.deepEqual(told(stories([old])[0]), ['Asked by Claude · 1', 'Expired · 2', 'Requested again']);
+  assert.deepEqual(say([old]), ['Asked again']);
+  assert.deepEqual(told(stories([old])[0]), ['Asked by Claude · 1', 'Expired · 2', 'Asked again']);
   const newer: ActivityEntry = { ...old, id: 'newer', createdAt: iso(2), updatedAt: iso(3), renewedAs: 'newest' };
   const newest: ActivityEntry = { ...asked, id: 'newest', createdAt: iso(3), updatedAt: iso(4) };
   const gone: ActivityEntry = { ...sent, approvalId: 'newest', createdAt: iso(4), updatedAt: iso(4) };
@@ -101,11 +101,11 @@ test('a request that was put up again is the same email, and says so until the n
     const all = stories(rows);
     assert.deepEqual(all, [{ requests: [old, newer, newest], sends: [gone], entry: gone }]);
     for (const part of rows) assert.deepEqual(storyOf(rows, part), all[0]);
-    assert.deepEqual(told(all[0]), ['Asked by Claude · 1', 'Expired · 2', 'Requested again · 2', 'Expired · 3', 'Requested again · 3', 'Approved by you · 4', 'Sent · 4']);
+    assert.deepEqual(told(all[0]), ['Asked by Claude · 1', 'Expired · 2', 'Asked again · 2', 'Expired · 3', 'Asked again · 3', 'Approved by you · 4', 'Sent · 4']);
   }
   assert.deepEqual(say([old, { ...newer, renewedAs: undefined, status: 'rejected', actor: 'Sam' }]), ['Rejected']);
   // One in the middle is missing: what is left still tells the truth.
-  assert.deepEqual(say([old, newest, gone]).sort(), ['Requested again', 'Sent']);
+  assert.deepEqual(say([old, newest, gone]).sort(), ['Asked again', 'Sent']);
   // Never for ever, whatever the server says.
   for (const circle of [[{ ...old, renewedAs: 'old' }], [old, { ...newer, renewedAs: 'old' }]])
     assert.deepEqual(stories(circle).flatMap(({ requests }) => requests).length, circle.length);

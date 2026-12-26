@@ -51,7 +51,7 @@ final class StagingUITests: XCTestCase {
             tap(row)
         } else {
             let alert = springboard.descendants(matching: .any).matching(
-                NSPredicate(format: "label CONTAINS[c] 'An approval is ready for review'")
+                NSPredicate(format: "label CONTAINS[c] 'A request is waiting for your decision'")
             ).firstMatch
             XCTAssertTrue(alert.waitForExistence(timeout: 30))
             XCTAssertFalse(alert.label.contains(subject) || alert.label.contains("@"))

@@ -46,7 +46,7 @@ test('Now is explicit. Malformed, impossible, elapsed and exactly current instan
   assert.ok(scheduleError(future, now + 2));
   // Written like every other time in the app, without a zone or its name.
   assert.equal(formatSchedule(future, new Date(now)), 'Today, ' + clock(future));
-  assert.equal(formatSchedule('someday'), 'Invalid schedule');
+  assert.equal(formatSchedule('someday'), 'Unknown time');
 });
 
 test('fixture is nine local time across month, year and daylight-saving boundaries', () => {
@@ -103,7 +103,8 @@ test('the address labels fit on one line in every language', () => {
   for (const language of languages) {
     const labels = ['To', 'Cc', 'Bcc'].map(label => translate(language, label));
     const column = labelColumn(labels, 16, 1);
-    for (const label of labels) assert.ok(column >= [...label].length * 16 * (/[\u1100-\uffef]/.test(label) ? 1 : .55), language + ' ' + label);
+    const width = (label: string) => [...label].reduce((sum, letter) => sum + (/[\u1100-\uffef]/.test(letter) ? 16 : 16 * .55), 0);
+    for (const label of labels) assert.ok(column >= width(label), language + ' ' + label);
     // And leave most of a small phone to the addresses.
     assert.ok(column < 150, language + ' ' + column);
     assert.ok(labelColumn(labels, 16, 2) >= column * 2 - 2);

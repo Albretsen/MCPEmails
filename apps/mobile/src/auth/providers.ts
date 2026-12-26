@@ -100,6 +100,6 @@ export async function oauth(provider: 'google' | 'github') {
     preferEphemeralSession: true,
   });
   if (result.type === 'cancel' || result.type === 'dismiss') return null;
-  if (result.type !== 'success') throw new AuthError('Couldn’t open sign-in. Try again.');
+  if (result.type !== 'success') throw new AuthError('Couldn’t sign in. Try again.');
   return staging.exchange(provider, result.url, verifier);
 }

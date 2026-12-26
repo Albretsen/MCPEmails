@@ -27,8 +27,8 @@ const count = (v: unknown): v is number => Number.isSafeInteger(v) && Number(v) 
 
 const phrases: Record<string, (value: string) => string> = {
   from: value => t('from {value}', { value }), to: value => t('addressed to {value}', { value }),
-  cc: value => t('copied to {value}', { value }), subject: value => t('with "{value}" in the subject', { value }),
-  body: value => t('with "{value}" in the text', { value }), text: value => t('containing "{value}"', { value }),
+  cc: value => t('copied to {value}', { value }), subject: value => t('with “{value}” in the subject', { value }),
+  body: value => t('with “{value}” in the text', { value }), text: value => t('containing “{value}”', { value }),
   since: value => t('received on or after {value}', { value }), before: value => t('received before {value}', { value }),
 };
 const flags: Record<string, (on: boolean) => string> = {
@@ -76,7 +76,7 @@ export function allowFacts(offer: Offer, mailbox: string): [string, string][] {
     [t('Inbox'), mailbox],
     [t('Which emails'), offer.conditions.map(phrase).join(', ')],
     // On one line, so its text can't pass for a line of ours.
-    ...(offer.note.trim() ? [[t('Note added'), '"' + offer.note.trim().replace(/\s+/g, ' ') + '"'] as [string, string]] : []),
+    ...(offer.note.trim() ? [[t('Note added'), t('“{value}”', { value: offer.note.trim().replace(/\s+/g, ' ') })] as [string, string]] : []),
     [t('Limits'), t('Up to {count} forwards a day, only from verified senders', { count: offer.dailyLimit })],
   ];
 }
@@ -137,11 +137,11 @@ async function saveRule(create: () => Promise<Outcome>, pause: (ms: number) => P
 export async function addRule(client: Pick<ReturnType<typeof allowClient>, 'create'>, key: ApprovalKey, offer: Offer,
   open: () => void, pause = later): Promise<Ended> {
   const result = await saveRule(() => client.create(key, offer, new AbortController().signal), pause);
-  if (result === 'saved') return { message: t('Rule saved') };
+  if (result === 'saved') return { message: t('Always allowed') };
   const [heading, reason] = result === 'unknown'
-    ? [t('Couldn’t confirm the rule'), t('The email was approved. Emails like this may already be forwarded without approval, so check your rules.')]
-    : [t('Couldn’t add the rule'), result === 'blocked'
-      ? t('The email was approved. No-approval rules are paused, or one for this is off or needs a check.')
+    ? [t('Couldn’t confirm it’s always allowed'), t('The email was approved. Emails like this may already go out without asking, so check Always allowed.')]
+    : [t('Couldn’t add it to Always allowed'), result === 'blocked'
+      ? t('The email was approved. Something under Always allowed is turned off or needs a check.')
       : t('The email was approved. The automation, the email or your access changed.')];
   return { failed: true, message: heading + '\n' + reason, open };
 }

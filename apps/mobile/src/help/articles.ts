@@ -23,7 +23,7 @@ export function helpArticles(ios: boolean): ArticleGroup[] {
   const approve = t('Approve & send');
   const reject = t('Reject');
   const edit = t('Edit');
-  const renew = t('Request approval again');
+  const renew = t('Ask for approval again');
   const subject = t('Show the subject');
   const connect = t('Connect an inbox');
   const showSubject = t('Turn on “{subject}” under “{notifications}” to see right away what each email is about.', { subject, notifications });
@@ -92,7 +92,7 @@ export function helpArticles(ios: boolean): ArticleGroup[] {
         summary: t('Notifications stay off until you turn them on. Do it on each phone, for each account.'),
         steps: [
           t('Open “{settings}”, then “{notifications}”, and turn on “{notify}”.', { settings, notifications, notify: t('Notify me on this phone') }),
-          t('If it says “{denied}”, tap it and allow notifications for MCPEmails.', { denied: t('Allow notifications in device settings') }),
+          t('If it says “{denied}”, tap it and allow notifications for MCPEmails.', { denied: t('Allow notifications in your phone’s settings') }),
           t('Check “{quiet}”. During those hours, requests wait in “{attention}” without a notification.', { quiet: t('Quiet hours'), attention }),
           t('Several workspaces? Each of them has its own switch.'),
         ],
@@ -107,7 +107,7 @@ export function helpArticles(ios: boolean): ArticleGroup[] {
           steps: [
             t('Hold a notification to read the email.'),
             t('Tap “{approve}” or “{reject}”.', { approve, reject }),
-            t('The email doesn’t show? Turn on “{details}” for the inbox under “{notifications}”.', { details: t('Show message details'), notifications }),
+            t('The email doesn’t show? Turn on “{details}” for the inbox under “{notifications}”.', { details: t('Show email details'), notifications }),
             showSubject,
           ],
           note: t('Long emails and emails with files open in the app. So does everything while the app lock or “{verify}” is on.', { verify: t('Verify each decision') }),
@@ -147,12 +147,12 @@ export function helpArticles(ios: boolean): ArticleGroup[] {
           t('Paste the app password. Your normal password is refused.'),
           t('Return to the app when the page says the inbox is connected.'),
         ],
-        note: t('Don’t see “{connect}”? You have read-only access. Ask a workspace owner to connect the inbox.', { connect }),
+        note: t('Don’t see “{connect}”? You have read-only access. Ask a workspace owner or admin to connect the inbox.', { connect }),
       },
       {
         id: 'reconnect', topic: 'connect', shortcut: 'Mailboxes',
         icon: { ios: 'link', android: 'link' },
-        title: t('An inbox needs reconnecting'),
+        title: t('An inbox needs to be reconnected'),
         summary: t('The usual cause is a changed password or a removed app password.'),
         steps: [
           t('Open “{settings}”, then “{inboxes}”, and choose the inbox.', { settings, inboxes: t('Inboxes') }),
@@ -181,8 +181,8 @@ export function helpArticles(ios: boolean): ArticleGroup[] {
         title: t('I can’t sign in'),
         summary: t('Use the same email address, Google or Apple account as when you signed up.'),
         steps: [
-          t('Signed up with a password? Tap “{password}”.', { password: t('Use password') }),
-          t('Forgot it? Tap “{forgot}”, then “{request}”.', { forgot: t('Forgot password?'), request: t('Continue in browser') }),
+          t('Signed up with a password? Tap “{password}”.', { password: t('Sign in with password') }),
+          t('Forgot it? Tap “{forgot}”, then “{request}”.', { forgot: t('Forgot password?'), request: t('Continue in your browser') }),
           t('Open the link from the email in that same browser, on this phone, and choose a new password.'),
           t('Return to the app and sign in with the new password.'),
         ],
