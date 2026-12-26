@@ -12,16 +12,19 @@ const FINDER_TIMEOUT_MS = 5000;
  *
  * Every search connects to machines the caller named, so it has a smaller limit
  * than the lookup it is part of, also when the limiter is down. Past it the form
- * asks for the servers.
+ * asks for the servers, and `onSkip` tells the route that a miss says nothing
+ * about the domain, so it is not remembered for everyone else.
  */
 export function serverFinderFor(
   userId: string,
   deadline: number,
+  onSkip: () => void,
   { limited = checkRateLimit, find = findServersWithin }: { limited?: typeof checkRateLimit; find?: typeof findServersWithin } = {},
 ) {
   return async (domain: string, mx: readonly MxRecord[]): Promise<FoundServers | null> => {
-    if (await limited(`server-finder:${userId}`, 20, 10 * 60 * 1000, { onError: true })) return null;
+    const refused = await limited(`server-finder:${userId}`, 20, 10 * 60 * 1000, { onError: true });
     const left = deadline - 200 - Date.now();
-    return left > 0 ? find(Math.min(FINDER_TIMEOUT_MS, left), domain, mx) : null;
+    if (refused || left <= 0) { onSkip(); return null; }
+    return find(Math.min(FINDER_TIMEOUT_MS, left), domain, mx);
   };
 }

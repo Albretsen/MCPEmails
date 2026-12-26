@@ -112,6 +112,7 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
   const resolver = new Resolver({ timeout: DNS_TIMEOUT_MS, tries: 1 });
   const fallback: InboxDetection = { kind: 'imap', label: null, source: 'none', settings: null, customDomain: true };
   let timedOut = false;
+  let searched = true;
   const started = Date.now();
   const detection = await withTimeout(
     detectInboxDomain(domain, {
@@ -129,14 +130,14 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
         if (!response.ok) return null;
         return await response.text();
       },
-      findServers: serverFinderFor(user.id, started + TOTAL_TIMEOUT_MS),
+      findServers: serverFinderFor(user.id, started + TOTAL_TIMEOUT_MS, () => { searched = false; }),
     }),
     TOTAL_TIMEOUT_MS,
     fallback,
     () => { timedOut = true; },
   );
 
-  cacheSet(domain, detection);
+  if (searched) cacheSet(domain, detection);
   logAnswer(detection, timedOut, Date.now() - started);
   return respond(detection);
 }

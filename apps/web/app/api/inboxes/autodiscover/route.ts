@@ -174,6 +174,7 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
   const resolver = makeResolver();
 
   let timedOut = false;
+  let searched = true;
   const started = Date.now();
   const result = await withTimeout<AutodiscoverResult>(
     autodiscoverMail(domain, {
@@ -196,14 +197,14 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
         if (!response.ok) return null;
         return await response.text();
       },
-      findServers: serverFinderFor(user.id, started + TOTAL_TIMEOUT_MS),
+      findServers: serverFinderFor(user.id, started + TOTAL_TIMEOUT_MS, () => { searched = false; }),
     }),
     TOTAL_TIMEOUT_MS,
     { settings: null, hint: null },
     () => { timedOut = true; }
   );
 
-  cacheSet(domain, result);
+  if (searched) cacheSet(domain, result);
   logAnswer(result, timedOut, Date.now() - started);
 
   return NextResponse.json(

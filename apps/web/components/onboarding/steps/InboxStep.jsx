@@ -264,6 +264,8 @@ function ConnectInbox({ step, refreshStatus, provider, userEmail, goNext, onSeeP
   const servers = serversFor(detection?.settings, manual);
   // A provider we have no name for goes by its server.
   const label = detection?.label || (detection?.settings && servers.imapHost.trim()) || (kind ? t(`kinds.${kind}`) : '');
+  // And both are named when mail goes out through another one.
+  const serverNames = [...new Set([servers.imapHost, detection?.label ? '' : servers.smtpHost].map((host) => host.trim()).filter(Boolean))].join(', ');
   const chooserVisible = showChooser || (detectionFailed && !choice && !urlKind);
   const needsManual = kind === 'imap' && !detection?.settings;
   const guide = panelGuide(kind, email, detection?.settings);
@@ -544,7 +546,7 @@ function ConnectInbox({ step, refreshStatus, provider, userEmail, goNext, onSeeP
             label={label}
             email={email}
             settings={detection?.settings ?? null}
-            server={servers.imapHost.trim()}
+            server={serverNames}
             guide={guide}
             funnelProvider={funnelProvider}
             onDifferentInbox={differentInbox}

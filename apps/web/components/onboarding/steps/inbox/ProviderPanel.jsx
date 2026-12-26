@@ -11,7 +11,7 @@ import { recordActivationEvent } from '@/lib/analytics/record-activation-event';
  * Google" can be told apart from "went and got stuck" (report 33).
  *
  * Props: kind, label (provider name), email, settings (detected servers),
- * server (the incoming server that will be used, named here unless label is it),
+ * server (the servers that will be used, named here unless label says it all),
  * guide (the provider's own steps, panelGuide), funnelProvider,
  * onDifferentInbox, outlookError (code from the Microsoft return, or null).
  */
