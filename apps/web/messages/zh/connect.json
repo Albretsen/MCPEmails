@@ -4,100 +4,100 @@
     "secondary": "阅读文档"
   },
   "settings": {
-    "title": "{provider} 的准确 IMAP 与 SMTP 设置",
-    "sub": "把它们复制到连接表单中。MCPEmails 会尽可能自动填写，并在第一种传输方式无响应时改用另一种标准方式重试。",
+    "title": "{provider} 的 IMAP 和 SMTP 设置",
+    "sub": "把这些填进连接表单。能预填的，MCPEmails 会替你填好；第一种传输方式没有响应时，会换另一种标准方式重试。",
     "colHost": "服务器",
     "colPort": "端口",
     "colProtocol": "协议",
-    "colSecurity": "加密",
-    "imap": "IMAP（接收）",
-    "smtp": "SMTP（发送）",
+    "colSecurity": "加密方式",
+    "imap": "IMAP（收信）",
+    "smtp": "SMTP（发信）",
     "security": {
       "tls": "TLS（隐式）",
       "starttls": "STARTTLS",
       "plain": "无"
     },
-    "verified": "已于 {date} 验证：{host} 响应了 TLS 连接，并以该名称表明自己是 IMAP 服务器。",
-    "mechs": "它声明支持 {mechs} 认证。",
-    "username": "登录用户名："
+    "verified": "{date} 已核对：{host} 响应了 TLS 连接，并以这个名称表明自己是 IMAP 服务器。",
+    "mechs": "它支持的身份验证方式：{mechs}。",
+    "username": "登录时使用："
   },
   "caps": {
     "eyebrow": "你的 AI 能做什么",
-    "title": "一个代理真正能用的 {provider} 收件箱",
-    "sub": "{toolCount} 个基于动作的 MCP 工具：发送、回复、转发、定时和整理。代理在 {provider} 内即可完成整件事。"
+    "title": "{article, select, an {} other {}}智能体真正用得上的 {provider} 邮箱",
+    "sub": "{toolCount} 个按操作划分的 MCP 工具：发送、回复、转发、定时发送和整理。智能体在 {provider} 里就能把事情办完。"
   },
   "capabilities": [
     {
       "tag": "读取",
-      "h": "读取与搜索邮件",
-      "p": "跨文件夹列出、读取和搜索，找到那张发票、总结一个会话，或拉取某发件人的最新邮件。"
+      "h": "读取和搜索邮件",
+      "p": "跨文件夹列出、读取和搜索邮件：找到那张发票，总结一段往来，或者看看某个发件人最近发了什么。"
     },
     {
       "tag": "发送",
-      "h": "发送、回复与转发",
-      "p": "撰写并发送真实邮件、在会话中回复并转发，直接从你的邮箱完成，而不是留下需要你手动发送的草稿。"
+      "h": "发送、回复和转发",
+      "p": "直接从你的邮箱写信并发出、在原会话中回复、转发，而不是留一封草稿等你手动发完。"
     },
     {
       "tag": "定时",
-      "h": "定时稍后发送",
-      "p": "将邮件排入队列在合适时间发出，代理现在撰写、按计划发送。"
+      "h": "定时发送",
+      "p": "把邮件排到合适的时间发出，智能体现在起草，到点再发。"
     },
     {
       "tag": "整理",
       "h": "移动、复制、标记、归档、删除",
-      "p": "保持收件箱整洁：将邮件归入文件夹、标记重点、归档其余，或按需删除。"
+      "p": "让邮箱保持整洁：把邮件归入文件夹，标出重要的，其余归档，需要时按你的要求删除。"
     }
   ],
   "how": {
     "eyebrow": "设置",
     "title": "连接 {provider}",
-    "sub": "从注册到第一封 AI 邮件，仅需几分钟。",
-    "alternative": "如何使用其他邮箱"
+    "sub": "从注册到 AI 发出第一封邮件，只要几分钟。",
+    "alternative": "怎样改用其他邮箱"
   },
   "gotchas": {
     "eyebrow": "开始之前",
-    "title": "{provider} 真正容易出问题的地方"
+    "title": "连接 {provider} 时常见的问题"
   },
   "limits": {
     "title": "{provider} 的已知限制"
   },
   "faq": {
     "eyebrow": "常见问题",
-    "title": "{provider} 与 AI：常见问题解答"
+    "title": "{provider} 与 AI：常见问题"
   },
   "related": {
-    "title": "连接另一个邮箱",
-    "sub": "同一个 MCP 服务器、同样 {toolCount} 个工具，换一家服务商。",
+    "title": "连接其他邮箱",
+    "sub": "同一个 MCP 服务器，同样的 {toolCount} 个工具，换一家邮箱服务商。",
     "link": "连接 {provider}",
-    "all": "查看全部受支持的邮箱服务商"
+    "all": "查看所有支持的邮箱服务商"
   },
   "matrix": {
     "intro": "想先比较各家服务商？",
-    "label": "查看邮箱服务商兼容性对照表"
+    "label": "查看邮箱服务商兼容性一览表"
   },
   "verificationNote": {
-    "title": "Google 会显示应用未经验证的提示",
-    "body": "这只适用于 Pro 和 Business 套餐提供的 Google 登录方式；默认的应用专用密码连接不会出现任何 Google 页面。Google 会审核请求 Gmail 访问权限的应用，而 mcpemails.com 尚未通过该审核，因此使用 Google 登录时会看到<b>应用未经验证</b>的提示页面，并附有继续操作的步骤。连接本身没有有效期：一旦连接成功，邮箱会保持连接，直到你撤销授权。"
+    "title": "Google 会显示“未经验证的应用”页面",
+    "body": "这只涉及 Google 登录，Pro 和 Business 可以使用；默认的应用专用密码连接方式不会出现任何 Google 页面。Google 会审核申请访问 Gmail 的应用，而 mcpemails.com 还没有经过这项审核，所以 Google 登录时会显示<b>未经验证的应用</b>页面，并给出继续操作的步骤。连接本身没有时间限制：连接之后，邮箱会一直保持连接，直到你撤销。"
   },
   "hub": {
     "meta": {
-      "title": "Claude 和其他 MCP 客户端的邮箱设置指南",
-      "description": "查看适用于 Claude、Cursor 和 ChatGPT 的 {count} 篇邮箱设置指南，了解已验证的 IMAP 和 SMTP 设置、登录方法以及无法直连时的替代方案。"
+      "title": "面向 Claude 和 MCP 客户端的邮箱连接指南",
+      "description": "浏览 {count} 篇面向 Claude、Cursor 和 ChatGPT 的邮箱指南。查找核对过的 IMAP 和 SMTP 设置、登录说明，以及暂不支持的服务商的替代办法。"
     },
     "breadcrumb": "邮箱服务商",
     "search": "按服务商或邮件服务器搜索",
-    "eyebrow": "全部服务商",
-    "title": "将邮箱连接到 AI 助手",
-    "lead": "选择邮件服务商，查看登录方法、服务器设置和常见连接问题的解决办法。",
-    "answer": "MCPEmails 支持 Gmail、Outlook 以及支持 IMAP 和 SMTP 的邮箱。如果服务商禁止直接访问，请查看对应指南中的替代方案。",
-    "verifiedIntro": "我们已通过 TLS 连接验证所列的服务器地址。每张设置表下方均标有验证日期。",
+    "eyebrow": "所有服务商",
+    "title": "把邮箱连接到你的 AI",
+    "lead": "选择你的邮箱服务商，查看怎样登录、用哪些服务器设置，以及怎样解决常见的连接问题。",
+    "answer": "MCPEmails 支持 Gmail、Outlook，以及支持 IMAP 和 SMTP 的邮箱。如果你的服务商不允许直接访问，对应的指南会说明有哪些办法。",
+    "verifiedIntro": "列出的服务器地址，我们都通过 TLS 核对过。每张设置表都标有核对日期。",
     "countLabel": "{count} 家服务商",
-    "genericTitle": "没有找到你的服务商？",
-    "genericSub": "任何开放 IMAP 访问的邮箱都能用。通用指南会教你如何找到自己的主机名与端口。",
+    "genericTitle": "没找到你的服务商？",
+    "genericSub": "只要邮箱开通了 IMAP 服务就能用。通用指南会教你怎样找到自己的服务器和端口。",
     "genericCta": "连接任意 IMAP 邮箱"
   },
   "badges": {
-    "free": "免费连接 1 个收件箱，每月可执行 {count} 次邮件操作",
-    "live": "从邮件服务商实时获取邮件"
+    "free": "1 个邮箱免费 · 每月 {count} 次邮件操作",
+    "live": "邮件从你的邮箱服务商实时读取"
   }
 }

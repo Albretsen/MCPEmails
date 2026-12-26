@@ -137,7 +137,7 @@ export function founderOfferFor(input: FounderOfferInput): FounderOffer | null {
 /**
  * Whether the terms may print the founder clause (5.8).
  *
- * Never in zh (frozen; it would fall back to the English clause). Otherwise
+ * Never in zh, which is not shown the offer (founder-display.ts). Otherwise
  * when the offer has been switched on and has started, or when at least one
  * founder subscription exists, so the clause stays for existing founders after
  * the window closes. A failed read arrives as null and counts as "no".
@@ -160,9 +160,9 @@ export function founderTermsVisibleFor(input: {
  * a founder line is attached (`attachFounder`, founder-display.ts), so every
  * card, interval choice and buy button quotes what checkout charges.
  *
- * zh is frozen and keeps the normal price: the founder line is dropped and
- * the amounts are left as they were. With no founder line attached the map is
- * returned as it is.
+ * zh keeps the normal price (founder-display.ts): the founder line is dropped
+ * and the amounts are left as they were. With no founder line attached the map
+ * is returned as it is.
  */
 export function pricesWithFounder<T extends StripePricesMap | null | undefined>(
   prices: T,

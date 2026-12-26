@@ -78,7 +78,7 @@ test('a return URL that opens something blocks it', () => {
 });
 
 test('every translated locale has every key, without < or an em dash', async () => {
-  for (const locale of ['en', 'nb', 'es', 'fr', 'de', 'pt', 'ja', 'it', 'ko']) {
+  for (const locale of ['en', 'nb', 'es', 'fr', 'de', 'pt', 'ja', 'it', 'ko', 'zh']) {
     const messages = (await import(`../../messages/${locale}/dashboard.json`, { with: { type: 'json' } })).default;
     assert.deepEqual(Object.keys(messages.reviewCard ?? {}).sort(), Object.keys(R).sort(), locale);
     for (const value of Object.values(messages.reviewCard)) assert.doesNotMatch(value, /[<—]/, locale);

@@ -428,7 +428,9 @@ test('the hosted page follows the workspace language, then the browser, English 
     ['nb', 'nb-NO', 'nb'],
     ['fr', 'en-US', 'fr'],
     [null, 'es-ES,es;q=0.9', 'es'],
-    ['zh', 'zh-CN', 'en'],
+    ['zh', 'zh-CN', 'zh'],
+    [null, 'zh-CN,zh;q=0.9', 'zh'],
+    ['sv', 'sv-SE', 'en'],
     [null, undefined, 'en'],
   ];
   for (const [acquisition, header, expected] of cases) {

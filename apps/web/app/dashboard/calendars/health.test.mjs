@@ -89,7 +89,7 @@ test('DAV reconnect only replaces the stored password, preserving the endpoint a
 });
 
 test('calendar recovery copy is populated in each dashboard language', () => {
-  for (const locale of ['en','nb','de','es','fr']) {
+  for (const locale of ['en','nb','de','es','fr','zh']) {
     const copy = healthCopy(locale);
     assert.deepEqual(Object.keys(copy),Object.keys(healthCopy('en')));
     for (const [key,value] of Object.entries(copy)) assert.ok(value?.trim(),locale+' '+key);

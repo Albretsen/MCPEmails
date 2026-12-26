@@ -1,5 +1,5 @@
-// Copy for /docs/connection-addresses (MCPE-19). en, nb, es and fr are here;
-// de, pt, ja, it and zh render English until they are translated.
+// Copy for /docs/connection-addresses (MCPE-19). en, nb, es, fr and zh are
+// here; de, pt, ja, it and ko render English until they are translated.
 //
 // Kept next to the page rather than in messages/: a messages/ namespace is
 // serialised into every marketing page, and this copy is only read here.
@@ -268,7 +268,68 @@ const fr = {
   ],
 };
 
-const COPY = { en, nb, es, fr };
+const zh = {
+  meta: {
+    title: 'MCPEmails 从哪些地址连接',
+    description:
+      '邮箱服务商或防火墙只接受已知地址时需要放行的固定 IP 地址，以及如何让一个邮箱始终走同一条线路。',
+  },
+  breadcrumb: '连接地址',
+  eyebrow: '文档',
+  title: 'MCPEmails 从哪些地址连接',
+  lead:
+    '有些邮箱服务商只接受来自已知地址的登录，或者拒绝云服务网络。这个页面列出需要放行的固定 IP 地址，以及让一个邮箱的所有连接都经过它的设置。',
+  table: {
+    h: '需要放行的固定 IP 地址',
+    rows: {
+      host: '主机名',
+      ipv4: 'IPv4 地址',
+      ipv6: 'IPv6 地址',
+      ports: '连接的端口',
+    },
+    noIpv6: '无。经过这个地址的连接始终使用 IPv4。',
+    ports: 'IMAP {imapPort} 和 SMTP {smtpPort}',
+    checked: '最近核对日期：{date}。',
+  },
+  sections: [
+    {
+      id: 'allow',
+      h: '使用固定 IP 地址',
+      ordered: true,
+      items: [
+        '请邮箱服务商或 IT 团队放行来自 `{ipv4}`（`{host}`）的 IMAP 和 SMTP 登录。',
+        '在 MCPEmails 控制台打开**邮箱**，选择对应的邮箱，再打开**高级**标签页。把**连接线路**设为**经由我们的固定 IP**并保存。连接新邮箱时，同样的选项在连接表单的**高级设置**中。只有通过 IMAP 和 SMTP 连接的邮箱才有这项设置，用 Microsoft 登录连接的 Outlook 没有。',
+        '点击这个邮箱的**检查连接**，确认可以正常连接。',
+      ],
+    },
+    {
+      id: 'direct',
+      h: '直接连接',
+      items: [
+        '默认的**自动**线路下，大多数连接直接从我们的服务器发出。这些服务器通过 Supabase 和 Vercel 运行在 Amazon Web Services 上，出口地址是共享的，变更时不会事先通知，所以无法逐个放行。',
+        '如果邮箱服务商拒绝这些地址，MCPEmails 可能会经过上面的固定 IP 地址再试一次。选择**经由我们的固定 IP**后，它就是唯一的线路。',
+        '无论走哪条线路，你的密码和邮件在每一段传输中都是加密的。固定 IP 地址只负责转交加密后的连接。',
+      ],
+    },
+    {
+      id: 'direct-only',
+      h: '让邮箱不经过固定 IP 地址',
+      items: [
+        '如果某个邮箱绝不能经过固定 IP 地址，请选择**仅直连**。之后所有连接都直接从我们的服务器发出，端口和加密方式与你填写的完全一致。',
+        '如果邮箱服务商拒绝连接，MCPEmails 就此停止，不会换地址或换端口重试。',
+      ],
+    },
+    {
+      id: 'outage',
+      h: '固定 IP 地址无法访问时',
+      items: [
+        '选择**经由我们的固定 IP**后，MCPEmails 不会改用其他地址，因为邮箱服务商会拒绝它。固定 IP 地址恢复之前，连接会失败；恢复之后，连接自动恢复正常，你不需要做任何改动。',
+      ],
+    },
+  ],
+};
+
+const COPY = { en, nb, es, fr, zh };
 
 /** The copy for `locale`; English for a locale not translated yet. */
 export function connectionAddressesCopy(locale) {

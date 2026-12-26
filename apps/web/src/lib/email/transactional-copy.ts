@@ -11,7 +11,7 @@
  * the link in that email opens, so the email and the page say the same thing.
  *
  * RULES. Plain and short. German Sie, French vous, Spanish and Italian tu, Korean
- * polite 합니다/하세요. No em dashes,
+ * polite 합니다/하세요, Chinese 你. No em dashes,
  * no angle brackets: where a composer sets a name in bold it wraps the value
  * itself, the sentence here is plain text. Plan names arrive already resolved
  * (never a slug); no amounts, no durations other than the ones the English
@@ -507,7 +507,54 @@ const ko: TransactionalCopy = {
   },
 };
 
-const COPY: Record<EmailLocale, TransactionalCopy> = { en, nb, de, pt, ja, es, fr, it, ko };
+const zh: TransactionalCopy = {
+  lang: 'zh-CN',
+  colon: '：',
+  stop: '。',
+  referral: {
+    subjectEarned: '你获得了一个月免费的 MCPEmails',
+    subjectFriend: '你的 MCPEmails 第二个月由我们买单',
+    friendIsCustomer: '你邀请的朋友已经成为 MCPEmails 的付费客户。',
+    creditAdded: (plan) => `我们已在你的账户里存入相当于一个月 ${plan} 费用的余额，下一期账单会自动抵扣。`,
+    thanksForJoining: '感谢你通过朋友的邀请加入。',
+    friendCredit: (plan) => `我们已存入相当于一个月 ${plan} 费用的余额，下一期账单会自动抵扣。`,
+    personalOn: (until) => `我们为你开通了一个月的 Personal，有效期到 ${until}。`,
+    cta: '打开控制台',
+    footer: (address) => `有疑问？请回复这封邮件，或写信至 ${address}。`,
+  },
+  invite: {
+    subject: (workspace) => `你受邀加入 MCPEmails 上的 ${workspace}`,
+    titleTag: (workspace) => `你受邀加入 ${workspace}`,
+    heading: '你收到了邀请',
+    // The role arrives in Chinese (管理员, 成员, 查看者), so it takes no spaces.
+    body: (inviter, workspace, role) => `${inviter} 邀请你以${role}身份加入 MCPEmails 上的 ${workspace}。`,
+    textBody: (inviter, role) => `${inviter} 邀请你以${role}身份加入。`,
+    acceptHere: '在这里接受邀请：',
+    cta: '接受邀请 →',
+    copyLink: '也可以把这个链接复制到浏览器中打开：',
+    expires: '这份邀请 7 天后过期。',
+    ignore: '如果你不清楚这份邀请是怎么回事，忽略这封邮件就好。',
+    roles: { admin: '管理员', member: '成员', viewer: '查看者' },
+  },
+  webhook: {
+    subject: 'MCPEmails 中有一个 Webhook 已关闭',
+    failed: (host, workspace) =>
+      `工作区 ${workspace} 的 Webhook（${host}）多次投递失败，MCPEmails 已将它关闭。`,
+    check:
+      '关闭期间，新邮件不会发送到这个 Webhook。请确认 Webhook 地址能返回 2xx 状态码，在控制台发送一个测试事件，然后重新开启 Webhook',
+    link: '打开 API 密钥和 Webhook',
+    yourEndpoint: '你的 Webhook 地址',
+  },
+  sendAs: {
+    subject: (code) => `${code} 是你的 MCPEmails 验证码`,
+    asked: (alias, mailbox) => `有人在 MCPEmails 上申请让邮箱 ${mailbox} 用 ${alias} 这个地址发信。`,
+    yourCode: '验证码',
+    enter: '在控制台输入验证码，完成设置。验证码 15 分钟内有效。',
+    notYou: '如果这不是你本人的操作，忽略这封邮件就好。输入验证码之前，不会有任何更改。',
+  },
+};
+
+const COPY: Record<EmailLocale, TransactionalCopy> = { en, nb, de, pt, ja, es, fr, it, ko, zh };
 
 export function transactionalCopy(locale: EmailLocale): TransactionalCopy {
   return COPY[locale] ?? en;

@@ -103,6 +103,8 @@ interface Copy {
   unsubscribeLink: string;
   notAffected: string;
   textUnsubscribe: string;
+  /** Chinese only: the full-width colon in front of a link in the text part. Default ": ". */
+  colon?: string;
   e1: {
     subject: (label: string | null) => string;
     title: string;
@@ -123,6 +125,28 @@ interface Copy {
     tryLine: (prompt: string) => string;
   };
 }
+
+/**
+ * Chinese names for hosts whose public label is Latin elsewhere. The label is
+ * decided in activation-help.ts, in English, for every language.
+ */
+const ZH_HOST: Record<string, string> = { 'QQ Mail': 'QQ邮箱' };
+const zhHost = (label: string): string => ZH_HOST[label] ?? label;
+/**
+ * Fill {c} with the AI app's name. A Latin name keeps the spaces around it
+ * ("在 ChatGPT 中"); the Chinese fallback "你的 AI 应用" joins the text ("在你的 AI 应用中").
+ */
+const zhClient = (template: string, client: string): string => {
+  const cjk = /[\u4e00-\u9fff]/;
+  return template
+    .replace(/ ?\{c\} ?/g, (m) => `${m.startsWith(' ') && !cjk.test(client.charAt(0)) ? ' ' : ''}{c}${m.endsWith(' ') && !cjk.test(client.slice(-1)) ? ' ' : ''}`)
+    .replace(/\{c\}/g, client);
+};
+/** "Yahoo 邮箱", and "QQ邮箱 " for a name that already says 邮箱. Chinese text follows directly. */
+const zhBox = (label: string): string => {
+  const name = zhHost(label);
+  return name.endsWith('邮箱') ? `${name} ` : `${name} 邮箱`;
+};
 
 const COPY: Record<HelpLocale, Copy> = {
   en: {
@@ -759,87 +783,89 @@ const COPY: Record<HelpLocale, Copy> = {
     lang: 'zh',
     greeting: '你好，我是 Asgeir。',
     replyLine: '如果还是不行，直接回复这封邮件，我会和你一起看看。',
-    footerNote: '回复会进入我们的支持邮箱，我会亲自阅读。',
+    footerNote: '回复会发到我们的客服邮箱，我会亲自看。',
     unsubscribeReason: '你收到这封邮件，是因为你开始设置 MCPEmails。',
-    unsubscribeLink: '退订此类邮件',
+    unsubscribeLink: '退订这类邮件',
     notAffected: '账户和账单通知不受影响。',
     textUnsubscribe: '退订',
+    colon: '：',
     e1: {
-      subject: (label) => (label ? `你的 ${label} 与 MCPEmails 的连接` : '你的邮箱与 MCPEmails 的连接'),
-      title: '连接你的邮箱',
+      subject: (label) => (label ? `${zhHost(label)} 还没有连接到 MCPEmails` : '你的邮箱还没有连接到 MCPEmails'),
+      title: '把邮箱连接上',
       cta: '打开连接步骤',
       ctaMicrosoft: '使用 Microsoft 连接',
       body: {
         gmail_app_password: () => [
-          '我看到你的 Gmail 邮箱刚才没有连接成功。Gmail 不接受这类应用使用你的普通 Google 密码，需要使用应用专用密码，而这需要先开启两步验证。',
+          '我看到你的 Gmail 邮箱刚才没有连接上。Gmail 不接受这类应用用你平时的 Google 密码登录，需要应用专用密码，而创建它之前要先开启两步验证。',
           `1. 开启两步验证：${PROVIDER_LINKS.googleTwoStep}`,
           `2. 创建应用专用密码：${PROVIDER_LINKS.googleAppPasswords}`,
           '3. 把这 16 个字母粘贴到 MCPEmails。带空格也没关系。',
-          '如果是工作用的 Google 账号，管理员可能关闭了应用专用密码页面。这种情况需要管理员开启。',
+          '如果是公司的 Google 账户，可能找不到应用专用密码页面，因为管理员把它关闭了。这种情况需要管理员开启。',
         ],
         yahoo_app_password: (label, link) => [
-          `我看到你的 ${label} 邮箱刚才没有连接成功。${label} 不接受这类应用使用你的普通密码，需要使用应用专用密码。`,
-          `你可以在这里创建：${link}。把它命名为 MCPEmails，然后粘贴到连接步骤中。`,
+          `我看到你的 ${zhBox(label)}刚才没有连接上。${zhHost(label)} 不接受这类应用用你平时的密码登录，需要应用专用密码。`,
+          `可以在这里创建：${link}。把它命名为 MCPEmails，然后粘贴到连接步骤里。`,
         ],
         icloud_app_password: () => [
-          '我看到你的 iCloud 邮箱刚才没有连接成功。iCloud 邮件不接受其他应用使用你的 Apple 账户密码，需要使用 App 专用密码。',
+          '我看到你的 iCloud 邮箱刚才没有连接上。iCloud 邮件不接受其他应用用你的 Apple 账户密码登录，需要 App 专用密码。',
           `前往 ${PROVIDER_LINKS.appleAccount}，打开“登录与安全”，再打开“App 专用密码”，创建一个名为 MCPEmails 的密码。用户名请填写完整的 iCloud 邮箱地址。`,
         ],
         known_host: (label) => [
-          `我看到你的 ${label} 邮箱刚才没有连接成功。${label} 通常需要的不是你的登录密码，而是单独的邮箱密码、应用专用密码，或者在设置中开启 IMAP。`,
-          `下面的按钮会打开已选好 ${label} 的连接步骤，并列出 ${label} 需要检查的地方。`,
+          `我看到你的 ${zhBox(label)}刚才没有连接上。${zhHost(label)} 要的往往不是你平时的登录密码，而是单独的邮箱密码、应用专用密码（有的邮箱叫授权码），或者要先在设置里开启 IMAP。`,
+          `点击下面的按钮会打开连接步骤，并且已经选好 ${zhHost(label)}，里面列出了需要检查的几项。`,
         ],
         imap_disabled: (label) => [
-          `我看到你的 ${label} 邮箱刚才没有连接成功。${label} 告诉我们，你的邮箱关闭了 IMAP 访问，开启之前任何密码都无法使用。`,
-          `请在 ${label} 的邮件设置中开启 IMAP（有时叫“允许其他邮件客户端访问”），然后再试一次。如果是工作或学校账号，可能需要管理员来开启。`,
+          `我看到你的 ${zhBox(label)}刚才没有连接上。${zhHost(label)} 告诉我们，你的邮箱没有开启 IMAP，开启之前用什么密码都连不上。`,
+          `请在 ${zhHost(label)} 的邮箱设置里开启 IMAP（有时叫“允许其他邮件客户端访问”），然后再试一次。如果是公司或学校的账户，可能需要管理员来开启。`,
         ],
         consent_cancelled: (label) => [
-          `我看到 ${label} 的登录页面在邮箱连接完成之前被关闭了。`,
-          `那个页面列出了 MCPEmails 申请的权限，让你的 AI 应用在你要求时可以读取、整理和发送邮件。你可以随时撤销这些权限。准备好后，请重新开始，并在 ${label} 的页面上同意。`,
+          `我看到 ${zhHost(label)} 的登录页面在邮箱连接完成之前就关闭了。`,
+          `那个页面列出了 MCPEmails 申请的权限，有了这些权限，你的 AI 应用才能按你的要求读取、整理和发送邮件。这些权限可以随时撤销。准备好之后，请重新开始，并在 ${zhHost(label)} 的页面上同意。`,
         ],
         office365_basic_auth: () => [
-          '我看到你的 Microsoft 365 邮箱没能用密码连接。Microsoft 365 会阻止这类应用用密码登录，所以问题并不在密码本身。',
-          '请改用 Outlook 选项。它直接通过 Microsoft 登录，不需要输入密码。如果你的公司需要审批新应用，连接步骤会提供一个链接，可以发给你的 IT 管理员。',
+          '我看到你的 Microsoft 365 邮箱没能用密码连接上。Microsoft 365 不允许这类应用用密码登录，所以问题不在密码本身。',
+          '请改用 Outlook 选项。它直接通过 Microsoft 登录，不用输入密码。如果你的公司要求新应用先经过批准，连接步骤会给你一个链接，可以发给 IT 管理员。',
         ],
         server_unreachable: () => [
-          '我看到 MCPEmails 刚才无法连接到你的邮件服务器，服务器一直没有响应。',
-          '通常是服务器名称有拼写错误，或者服务器只接受来自其内部网络的连接。学校、大学和公司的服务器经常是这样。',
-          '请在邮件服务商的帮助页面核对服务器名称后再试一次。如果是不允许外部应用的学校或工作服务器，换一个邮箱地址连接会更快。',
+          '我看到 MCPEmails 刚才没能连上你的邮件服务器，服务器一直没有响应。',
+          '常见的原因是服务器名称拼错了，或者服务器只接受内部网络的连接。学校和公司的服务器经常是这样。',
+          '请到邮箱服务商的帮助页面核对服务器名称，然后再试一次。如果是不允许外部应用访问的学校或公司服务器，换一个邮箱地址连接会更快。',
         ],
         smtp_rejected: () => [
-          '我看到你的邮箱刚才只连接了一半：读取邮件成功了，但发送邮件的登录被拒绝。',
-          '有些服务商发送邮件时使用不同的登录信息。如果你暂时只想读取和整理邮件，可以在连接步骤中打开“高级设置”，选择“仅接收 (IMAP)”。',
+          '我看到你的邮箱刚才只连接了一半：读取邮件没问题，但发信用的登录被服务器拒绝了。',
+          '有些邮箱服务商发信时用的是另一套登录信息。如果暂时只想读取和整理邮件，可以在连接步骤里打开“高级设置”，选择“只收信（IMAP）”。',
         ],
         generic_password: () => [
-          '我看到你的邮箱刚才没有连接成功：邮件服务器拒绝了登录。',
-          '对大多数服务商来说，这意味着两种情况之一：要么它需要应用专用密码（在其安全设置中创建），而不是你的登录密码；要么登录名不是你的邮箱地址。你可以在连接步骤的“高级设置”中填写其他登录名。',
+          '我看到你的邮箱刚才没有连接上：邮件服务器拒绝了登录。',
+          '对大多数邮箱服务商来说，原因有两种：一是它要的是应用专用密码或授权码（在邮箱的安全设置里生成），而不是你平时的登录密码；二是登录名不是你的邮箱地址。登录名可以在连接步骤的“高级设置”里另外填写。',
         ],
         generic: () => [
-          '我看到你的邮箱刚才没有成功连接到 MCPEmails。',
-          '连接步骤会显示上一次尝试出了什么问题。大多数失败都和密码类型或邮件服务商的某个设置有关，两者都能很快解决。',
+          '我看到你的邮箱刚才没有连接到 MCPEmails。',
+          '连接步骤里会显示上一次是哪里出了问题。大多数失败都和密码的类型或邮箱服务商那边的某项设置有关，两种情况都很快就能解决。',
         ],
       },
     },
     e2: {
       clientName: { chatgpt: 'ChatGPT', claude: 'Claude', other: '你的 AI 应用' },
       subject: {
-        not_linked: (client) => `只差一步，就能在 ${client} 中使用你的邮箱`,
-        linked_no_call: (client) => `在 ${client} 中问出第一个问题`,
+        not_linked: (client) => zhClient('只差一步，就能在 {c} 中使用你的邮箱', client),
+        linked_no_call: (client) => zhClient('在 {c} 中问第一个问题试试', client),
       },
-      title: '你的邮箱已准备就绪',
+      title: '邮箱已经准备好了',
       cta: '打开控制台',
       notLinked: (client) => [
-        `你的邮箱已经连接到 MCPEmails，但还没有关联 ${client}。`,
-        `大约只需要一分钟。控制台里有 ${client} 的操作步骤。`,
+        zhClient('你的邮箱已经连接到 MCPEmails，但 {c} 还没有连接上。', client),
+        zhClient('大约一分钟就能完成。控制台里有 {c} 的操作步骤。', client),
       ],
-      notLinkedOneClick: (client) => `大约只需要一分钟。点击下方按钮会打开 ${client}，并已预先填好 MCPEmails。添加后，在 ${client} 提示时登录 MCPEmails 即可。`,
+      notLinkedOneClick: (client) =>
+        zhClient('大约一分钟就能完成。点击下面的按钮会打开 {c}，MCPEmails 的信息已经填好。添加之后，{c} 提示时再登录 MCPEmails。', client),
       linkedNoCall: (client) => [
-        `你的邮箱和 ${client} 都已连接到 MCPEmails，但还没有提出任何问题。`,
+        zhClient('你的邮箱和 {c} 都已经连接到 MCPEmails，但还没有问过任何问题。', client),
       ],
       toggle: {
-        chatgpt: '在 ChatGPT 中，需要在当前对话里开启 MCPEmails。新建一个对话，从 + 菜单中开启 MCPEmails。',
-        claude: '在 Claude 中，需要在当前对话里开启 MCPEmails。新建一个对话，在对话的工具菜单中打开 MCPEmails。',
-        other: '请确认当前对话中已开启 MCPEmails。',
+        chatgpt: '在 ChatGPT 里，MCPEmails 需要在你正在用的对话中开启。请新建对话，在 + 菜单里开启 MCPEmails。',
+        claude: '在 Claude 里，MCPEmails 需要在你正在用的对话中开启。请新建对话，在对话的工具菜单里开启 MCPEmails。',
+        other: '请确认你正在用的对话里已经开启 MCPEmails。',
       },
       tryLine: (prompt) => `然后试试：“${prompt}”`,
     },
@@ -1070,6 +1096,8 @@ function shell(o: {
   unsubscribeReason: string;
   unsubscribeLink: string;
   notAffected: string;
+  /** The full stop after the unsubscribe link: "." or "。". */
+  stop: string;
 }): string {
   return `<!DOCTYPE html>
 <html lang="${escapeHtml(o.lang)}">
@@ -1110,7 +1138,7 @@ function shell(o: {
               <p style="margin:0;font-size:13px;color:#64748b;line-height:1.6;">${escapeHtml(o.footerNote)}</p>
               <p style="margin:12px 0 0;font-size:12px;color:#94a3b8;line-height:1.6;">
                 ${escapeHtml(o.unsubscribeReason)}
-                <a href="${escapeHtml(o.unsubscribeUrl)}" style="color:#94a3b8;text-decoration:underline;">${escapeHtml(o.unsubscribeLink)}</a>.
+                <a href="${escapeHtml(o.unsubscribeUrl)}" style="color:#94a3b8;text-decoration:underline;">${escapeHtml(o.unsubscribeLink)}</a>${o.stop}
                 ${escapeHtml(o.notAffected)}
               </p>
               <p style="margin:14px 0 0;font-size:11px;color:#94a3b8;line-height:1.6;">${escapeHtml(POSTAL_ADDRESS_LINE)}</p>
@@ -1217,6 +1245,7 @@ export function composeActivationHelp(input: ComposeInput): ComposedActivationHe
   const b = body(c, input.content, input.locale);
   const ctaUrl = b.ctaUrl ?? input.ctaUrl;
 
+  const colon = c.colon ?? ': ';
   const text = [
     c.greeting,
     '',
@@ -1226,12 +1255,12 @@ export function composeActivationHelp(input: ComposeInput): ComposedActivationHe
       const tight = /^\d\. /.test(para) && next !== undefined && /^\d\. /.test(next);
       return tight ? [para] : [para, ''];
     }),
-    `${b.cta}: ${ctaUrl}`,
+    `${b.cta}${colon}${ctaUrl}`,
     '',
     'Asgeir',
     'MCPEmails',
     '',
-    `${c.unsubscribeReason} ${c.textUnsubscribe}: ${unsub}`,
+    `${c.unsubscribeReason}${c.colon ? '' : ' '}${c.textUnsubscribe}${colon}${unsub}`,
     c.notAffected,
     '',
     POSTAL_ADDRESS_LINE,
@@ -1248,6 +1277,7 @@ export function composeActivationHelp(input: ComposeInput): ComposedActivationHe
     unsubscribeReason: c.unsubscribeReason,
     unsubscribeLink: c.unsubscribeLink,
     notAffected: c.notAffected,
+    stop: c.colon ? '。' : '.',
   });
 
   return {

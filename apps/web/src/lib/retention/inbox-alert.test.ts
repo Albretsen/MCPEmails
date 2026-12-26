@@ -376,6 +376,24 @@ test('copy: names the inbox, provider, links, and no banned wording in any local
   }
 });
 
+test('copy: Chinese says 你 and 邮箱, with full-width punctuation', () => {
+  for (const phase of [1, 2] as const) {
+    const email = composeInboxAlert({
+      phase,
+      locale: 'zh',
+      inboxAddress: 'li@example.com',
+      providerName: 'Gmail',
+      guideSlug: null,
+      brokenSince: '2026-12-08T10:00:00Z',
+      baseUrl: 'https://mcpemails.test',
+    });
+    const words = `${email.subject}\n${email.text}`;
+    assert.match(words, /从 2026年12月8日起，/);
+    assert.match(words, /li@example\.com（Gmail）/);
+    assert.doesNotMatch(words, /您|收件箱|—|–|[\u4e00-\u9fff][,:;?!(]/);
+  }
+});
+
 test('copy: unknown locale falls back to English; no guide line without a guide', () => {
   const email = composeInboxAlert({
     phase: 1,

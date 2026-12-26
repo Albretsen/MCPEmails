@@ -90,8 +90,8 @@ for (const { name, dir, registry } of SETS) {
   });
 
   // The locale policy (src/i18n/locale-policy.mjs): every page ships in every
-  // full locale, and may leave out a scoped (de, pt, ja) or frozen (zh) one, which then has no page,
-  // no hreflang and no switcher link for it. Nothing outside the two lists.
+  // full locale, and may leave out a scoped (de, pt, ja, it, ko, zh) or frozen one, which then has no
+  // page, no hreflang and no switcher link for it. Nothing outside those lists.
   test(`${name}: every entry lists every full locale, and only known locales`, () => {
     const known = new Set([...FULL_LOCALES, ...SCOPED_LOCALES, ...FROZEN_LOCALES]);
     for (const entry of registry) {

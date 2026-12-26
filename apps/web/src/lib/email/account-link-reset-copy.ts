@@ -100,14 +100,14 @@ export const ACCOUNT_LINK_RESET_COPY: Record<AccountLinkResetLocale, AccountLink
     signoff: 'MCPEmails',
   },
   zh: {
-    subject: '我们已重置你的 MCPEmails 账户的旧访问权限',
+    subject: '你的 MCPEmails 账户的旧登录方式已重置',
     greeting: '你好，',
     what: (provider, email) =>
-      `你首次使用 ${provider} 登录了 MCPEmails。${email} 的账户最初是用密码创建的，而这个地址此前一直没有确认过。`,
+      `你第一次用 ${provider} 登录了 MCPEmails。${email} 的账户最初是用密码创建的，这个邮箱地址直到现在才得到确认。`,
     removed:
-      '为确保只有你本人可以访问，我们删除了旧密码，退出了其他设备上的登录，并停用了现有的 API 密钥、AI 应用连接、Webhook，以及已连接的日历、联系人和云存储。你的收件箱和设置都还在。',
-    next: '以后请继续用同一个按钮登录。你可以在仪表板中重新连接 AI 应用，如果需要密码，可以在设置中新设一个。',
-    notYou: (support) => `如果不是你本人登录的，请回复此邮件或写信至 ${support}。`,
+      '为了确保只有你本人能访问，我们删除了旧密码，让其他设备退出登录，并停用了现有的 API 密钥、AI 应用连接、Webhook，以及已连接的日历、联系人和云存储。你的邮箱和设置都还在。',
+    next: '以后继续用同一个按钮登录。请在控制台里重新连接你的 AI 应用；如果想要密码，可以在“设置”里新设一个。',
+    notYou: (support) => `如果不是你本人登录的，请回复这封邮件或写信至 ${support}。`,
     signoff: 'MCPEmails',
   },
   it: {

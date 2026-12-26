@@ -1,15 +1,14 @@
 /**
- * The scoped locales (de, pt, ja; SCOPED_LOCALES in src/i18n/locale-policy.mjs)
- * are the ones most likely to drift: a PR that adds an English key and fills
- * in nb, es and fr from habit can forget them, and next-intl then renders the
- * raw key path on /de, /pt or /ja in production. So every messages/<scoped>
- * namespace must carry exactly the English keys, the same ICU arguments and
- * the same tags, and no em dash. The file keeps its German name because
- * `npm run test:i18n-de` (and CI) runs it by that path.
+ * The scoped locales (de, pt, ja, it, ko, zh; SCOPED_LOCALES in
+ * src/i18n/locale-policy.mjs) are the ones most likely to drift: a PR that adds
+ * an English key and fills in nb, es and fr from habit can forget them, and
+ * next-intl then renders the raw key path on /de, /ja or /zh in production. So
+ * every messages/<scoped> namespace must carry exactly the English keys, the
+ * same ICU arguments and the same tags, and no em dash. The file keeps its
+ * German name because `npm run test:i18n-de` (and CI) runs it by that path.
  *
- * zh is deliberately not held to this (it is frozen with an English fallback),
- * and the other locales predate it. Provider and client pages have their own
- * check in src/lib/connect/translation-parity.test.mjs.
+ * The other locales predate it. Provider and client pages have their own check
+ * in src/lib/connect/translation-parity.test.mjs.
  */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';

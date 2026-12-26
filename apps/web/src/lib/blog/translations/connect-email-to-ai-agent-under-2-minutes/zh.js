@@ -26,7 +26,7 @@ const translation = {
 
 如果你常驻在编辑器里，[为 Cursor、Cline 和 VS Code 配置邮件](/blog/email-for-ai-agents-cursor-cline-vscode)从头到尾覆盖了这条路径。
 
-现在来连接邮箱。下面每个服务商的起点都一样：**控制台 → 收件箱 → 连接收件箱**，然后选择你的服务商。
+现在来连接邮箱。下面每个服务商的起点都一样：**控制台 → 邮箱 → 连接邮箱**，然后选择你的服务商。
 
 ## 逐个连接服务商
 
@@ -35,8 +35,8 @@ const translation = {
 Gmail 默认通过 IMAP 使用 Google 应用专用密码连接。
 
 1. 在 Google 账户中开启两步验证，然后在 **myaccount.google.com/apppasswords** 创建一个应用专用密码。它由 16 个小写字母组成，分为四组。
-2. **控制台 → 收件箱 → 连接收件箱 → Gmail。**
-3. 输入完整的 Gmail 地址，粘贴应用专用密码，然后点击**连接收件箱**。
+2. **控制台 → 邮箱 → 连接邮箱 → Gmail。**
+3. 输入完整的 Gmail 地址，粘贴应用专用密码，然后点击**连接邮箱**。
 4. 连接会在 Gmail 上测试，随后邮箱显示为已连接。完成。
 
 你的常规 Google 密码在这里不起作用，也从不需要。通过 IMAP，Gmail 标签会显示为文件夹，搜索使用 MCPEmails 的结构化字段（发件人、主题、日期、未读等），而不是 Gmail 自己的搜索操作符。你可以随时在同一个 Google 页面撤销应用专用密码。如果你使用 Google Workspace 却找不到应用专用密码页面，可能是管理员为该域名关闭了应用专用密码。[Gmail 指南](/blog/connect-gmail-to-claude)有更多细节。
@@ -45,7 +45,7 @@ Gmail 默认通过 IMAP 使用 Google 应用专用密码连接。
 
 Outlook 通过 Microsoft 登录连接，而不是密码。无需应用专用密码，也无需 IMAP 设置。
 
-1. **控制台 → 收件箱 → 连接收件箱 → Outlook。**
+1. **控制台 → 邮箱 → 连接邮箱 → Outlook。**
 2. 点击**使用 Microsoft 连接**，在 Microsoft 的页面上用你的 Microsoft 账户登录。
 3. 批准权限。
 4. 邮箱显示为已连接。发送通过 Microsoft Graph 发出，所以这是一封从你自己账户发出的普通邮件。
@@ -59,7 +59,7 @@ iCloud 不向第三方提供 OAuth，所以你要生成一个应用专用密码�
 1. 前往 [account.apple.com](https://account.apple.com)，登录后打开 **Sign-In and Security** 部分。
 2. 在 **App-Specific Passwords** 下创建一个新密码，并将其命名为“MCPEmails”。
 3. 复制生成的密码（它的形式类似 \`xxxx-xxxx-xxxx-xxxx\`）。
-4. 在 **控制台 → 收件箱 → 连接收件箱 → iCloud** 中，输入你的 iCloud 地址并粘贴那个应用密码。
+4. 在 **控制台 → 邮箱 → 连接邮箱 → iCloud** 中，输入你的 iCloud 地址并粘贴那个应用密码。
 
 iCloud 底层走 IMAP/SMTP，所以你能用到和其他人完全相同的工具集。
 
@@ -70,7 +70,7 @@ Fastmail 有两种连接方式。最快的是：在 MCPEmails 的 Fastmail 卡�
 1. 在 Fastmail 中，打开 **Settings → Privacy & Security → Integrations**（或 **App Passwords**）。
 2. 创建一个新的应用密码。给它邮件（IMAP/SMTP）访问权限，并命名为“MCPEmails”。
 3. 复制 Fastmail 生成的密码。
-4. 在 **控制台 → 收件箱 → 连接收件箱 → Fastmail** 中，输入你的 Fastmail 地址并粘贴。
+4. 在 **控制台 → 邮箱 → 连接邮箱 → Fastmail** 中，输入你的 Fastmail 地址并粘贴。
 
 就这样——从智能体的角度看，Fastmail 的表现和其他 IMAP 服务商完全一致。
 
@@ -79,7 +79,7 @@ Fastmail 有两种连接方式。最快的是：在 MCPEmails 的 Fastmail 卡�
 任何支持 IMAP/SMTP 的服务都能通过同一个连接器接入。流程和 iCloud、Fastmail 完全相同：在你的服务商那里生成一个应用密码，然后粘贴进来。Zoho 还支持**使用 Zoho 登录**，无需应用密码。
 
 1. 在你的服务商的安全设置里，创建一个**应用密码**（Yahoo、Zoho 和 Yandex 都把它藏在账户安全里）。要用真正的应用密码，而不是你的登录密码，反正现在大多数服务商也已经屏蔽了用普通密码登录 IMAP。
-2. **控制台 → 收件箱 → 连接收件箱**，然后选择你的服务商卡片（Yahoo、Zoho 和 Yandex 有各自的卡片），其他主机则选择 **IMAP**。
+2. **控制台 → 邮箱 → 连接邮箱**，然后选择你的服务商卡片（Yahoo、Zoho 和 Yandex 有各自的卡片），其他主机则选择 **IMAP**。
 3. 输入你的邮箱地址和应用密码。MCPEmails 会自动检测常见的服务器；如果你的比较特殊，就填入你服务商列出的 IMAP 和 SMTP 主机/端口。
 4. 保存。邮箱即连接完成，随时可用。
 

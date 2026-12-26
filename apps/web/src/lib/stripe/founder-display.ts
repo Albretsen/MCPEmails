@@ -24,9 +24,9 @@ import { currentFounderOffer } from '@/lib/stripe/founder-offer-server';
 /**
  * The founder line for a surface, or null when nothing may be shown.
  *
- * zh is frozen and keeps the normal $39 (the copy exists in en, nb, de, fr
- * and es only). The amounts are the founder prices as Stripe holds them,
- * the same prices checkout charges.
+ * zh keeps the normal $39: a pricing decision, not a missing translation. The
+ * amounts are the founder prices as Stripe holds them, the same prices checkout
+ * charges.
  */
 export async function founderDisplayFor(opts: {
   ownerId?: string | null;
