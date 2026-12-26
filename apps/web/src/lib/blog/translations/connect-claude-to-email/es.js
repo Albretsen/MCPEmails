@@ -22,7 +22,7 @@ Consulta [cómo usar varias cuentas de Microsoft 365 en Claude](/blog/multiple-m
 
 - **Claude** en la web (claude.ai) o en Claude Desktop. Todos los planes de Claude pueden añadir conectores personalizados: Free permite uno, y Pro y Max no tienen límite.
 - Una cuenta gratuita de **MCPEmails**: [créala aquí](/signup).
-- Una bandeja de correo. Outlook se conecta con Iniciar sesión con Microsoft. Gmail, iCloud, Fastmail (o iniciando sesión con Fastmail), Yahoo, Zoho y la mayoría de los demás proveedores usan una contraseña específica de aplicación.
+- Una bandeja de correo. Outlook se conecta con Iniciar sesión con Microsoft. Gmail, iCloud, Fastmail (o iniciando sesión con Fastmail), Yahoo, Zoho (o iniciando sesión con Zoho) y la mayoría de los demás proveedores usan una contraseña específica de aplicación.
 
 ## Paso 1: Conecta tu bandeja a MCPEmails
 
@@ -50,7 +50,7 @@ Outlook se conecta con Iniciar sesión con Microsoft, no con una contraseña de 
 
 ### Yahoo, Zoho, Yandex e IMAP personalizado
 
-Crea una contraseña de aplicación, elige **IMAP** e introduce la dirección y la contraseña. Los ajustes comunes se detectan automáticamente; los dominios personalizados pueden requerir el host, puerto y modo de seguridad IMAP/SMTP indicados por el proveedor. Los ajustes de cada uno están en las páginas de [Yahoo Mail](/connect/yahoo), [Zoho Mail](/connect/zoho), [Yandex Mail](/connect/yandex) e [IMAP personalizado](/connect/imap). También puedes ver [todos los proveedores compatibles](/connect).
+Yahoo, Zoho y Yandex tienen cada uno su propia tarjeta: crea una contraseña de aplicación en el proveedor, elige su tarjeta e introduce la dirección y la contraseña. Zoho también tiene **Iniciar sesión con Zoho**. Para cualquier otro servidor, elige **IMAP**. Los ajustes comunes se detectan automáticamente; los dominios personalizados pueden requerir el host, puerto y modo de seguridad IMAP/SMTP indicados por el proveedor. Los ajustes de cada uno están en las páginas de [Yahoo Mail](/connect/yahoo), [Zoho Mail](/connect/zoho), [Yandex Mail](/connect/yandex) e [IMAP personalizado](/connect/imap). También puedes ver [todos los proveedores compatibles](/connect).
 
 Puedes conectar más de una bandeja. Claude los descubre con \`inbox_list\`, así que no tienes que pegar identificadores de buzón en un prompt.
 
@@ -115,7 +115,7 @@ Si sigues bloqueado, consulta la [matriz de proveedores](/docs/providers), abre 
 
 Sí, siempre que concedas solo el acceso necesario y mantengas a una persona implicada en las acciones salientes.
 
-- **El correo no se almacena.** MCPEmails obtiene el contenido de cada mensaje en tiempo real y lo descarta tras entregarlo. La credencial cifrada necesaria para reconectar con tu proveedor es el único dato del buzón que se conserva.
+- **El correo no se almacena.** MCPEmails obtiene el contenido de cada mensaje en tiempo real y lo descarta tras entregarlo. Lo que conserva es la credencial cifrada necesaria para reconectar con tu proveedor, además de lo que necesita una función que uses, como un mensaje programado o un envío a la espera de aprobación.
 - **Tu proveedor mantiene el control de la autenticación.** Outlook usa OAuth, así que MCPEmails nunca ve tu contraseña de Microsoft. Con Gmail y los demás proveedores que usan contraseña de aplicación, esa contraseña es una credencial aparte, no la contraseña de tu cuenta, y puedes revocarla cuando quieras.
 - **Los permisos son explícitos.** Da acceso de solo lectura si Claude no debe enviar nunca. Añade el permiso de envío solo cuando lo necesites, y revoca cualquiera de los dos accesos cuando quieras.
 
@@ -133,7 +133,7 @@ No para el flujo de conector OAuth de Claude. Pega la URL del endpoint e inicia 
 Sí, si concedes \`send:email\`. Empieza con acceso de solo lectura o pide primero borradores si quieres una revisión humana.
 
 **¿MCPEmails almacena mi bandeja de entrada?**  
-No. Los mensajes se leen en tiempo real de tu proveedor y se descartan. MCPEmails solo almacena la credencial cifrada necesaria para esas solicitudes en tiempo real.
+No. Los mensajes se leen en tiempo real de tu proveedor y se descartan. MCPEmails almacena la credencial cifrada necesaria para esas solicitudes en tiempo real, además de lo que necesita una función que uses, como un mensaje programado o un envío a la espera de aprobación.
 
 ## Siguiente paso
 

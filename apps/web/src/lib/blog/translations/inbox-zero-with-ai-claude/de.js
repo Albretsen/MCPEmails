@@ -6,7 +6,7 @@ const translation = {
     'Inbox Zero mit KI erreichen: Claude sortiert, archiviert und entwirft Antworten in Ihrem echten Postfach über MCP',
   content: `Inbox Zero hatte schon immer dasselbe Problem: Dorthin zu kommen kostet eine Stunde, die Sie nicht haben, und morgen sind Sie wieder bei fünfzig ungelesenen Nachrichten. Ein KI-Agent verändert die Rechnung. Statt dass Sie eine Nachricht nach der anderen sortieren, sagen Sie Claude, was „erledigt“ bedeutet, und es arbeitet das ganze Postfach auf einmal durch: sortieren, archivieren, labeln und Antworten entwerfen, in Ihren *echten* E-Mails, live.
 
-Diese Anleitung ist die Routine: eine wiederholbare Schleife für jeden Morgen, die genauen Prompts, die sie antreiben, und die eine Regel, die das Ganze sicher hält (nichts wird je gespeichert). Sie setzt voraus, dass Claude Ihr Postfach bereits sehen kann. Falls noch nicht, beginnen Sie mit [Gmail mit Claude verbinden](/blog/connect-gmail-to-claude) (oder der [Anleitung für Outlook und Microsoft 365](/blog/connect-outlook-microsoft-365-ai-agent-mcp)), das dauert etwa zwei Minuten, und kommen Sie dann zurück. Bei iCloud, Fastmail, GMX, web.de oder einem anderen IMAP-Anbieter nutzen Sie stattdessen die [Anleitung, Claude mit E-Mail zu verbinden](/blog/connect-claude-to-email).
+Diese Anleitung ist die Routine: eine wiederholbare Schleife für jeden Morgen, die genauen Prompts, die sie antreiben, und die eine Regel, die das Ganze sicher hält (die E-Mails, die Claude liest, werden nie gespeichert). Sie setzt voraus, dass Claude Ihr Postfach bereits sehen kann. Falls noch nicht, beginnen Sie mit [Gmail mit Claude verbinden](/blog/connect-gmail-to-claude) (oder der [Anleitung für Outlook und Microsoft 365](/blog/connect-outlook-microsoft-365-ai-agent-mcp)), das dauert etwa zwei Minuten, und kommen Sie dann zurück. Bei iCloud, Fastmail, GMX, web.de oder einem anderen IMAP-Anbieter nutzen Sie stattdessen die [Anleitung, Claude mit E-Mail zu verbinden](/blog/connect-claude-to-email).
 
 ## Warum „Inbox Zero“ mit KI endlich realistisch ist
 
@@ -44,9 +44,9 @@ Das ist der Teil, der die Stunde wirklich spart. Claude legt echte \`draft\`-Ent
 
 **5. Den Rest zurückstellen.**
 
-> „Planen Sie für die zwei Verläufe, bei denen ich mich noch nicht entschieden habe, eine Erinnerung für morgen früh.“
+> „Stellen Sie die zwei Verläufe, bei denen ich mich noch nicht entschieden habe, bis morgen um 08:00 Uhr zurück.“
 
-Alles, was Sie nicht klären können, bekommt einen \`schedule\`-Anstoß, sodass es Ihren Kopf verlässt, ohne für immer im Posteingang zu bleiben. Das ist Inbox Zero: nichts unerledigt, nichts vergessen.
+Alles, was Sie nicht klären können, stellen Sie mit dem Tool \`reminder\` zurück: Es verlässt den Posteingang und kommt zur gewählten Zeit wieder, sodass es Ihren Kopf verlässt, ohne vergessen zu werden. Zurückstellen und Nachfass-Erinnerungen gibt es in den Tarifen Pro und Business. Das ist Inbox Zero: nichts unerledigt, nichts vergessen.
 
 ## Zur Gewohnheit machen, nicht zur Pflicht
 

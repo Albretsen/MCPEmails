@@ -36,7 +36,7 @@ const post = {
     'Work and personal email accounts, including Gmail and Outlook.com, connected to one Claude Cowork task',
   authorId: 'asgeir',
   publishedAt: '2026-10-29T09:00:00.000Z',
-  updatedAt: '2026-12-22T00:00:00.000Z',
+  updatedAt: '2026-12-26T00:00:00.000Z',
   tags: ['Claude', 'Cowork', 'Multiple inboxes', 'MCP'],
   featured: false,
   content: `**Claude Cowork uses the same connectors as Claude chat, so it has the same email limits: Google accounts through the Gmail connector, and one Microsoft account through the Microsoft 365 connector, which takes a personal Outlook.com account only on the Free, Pro, Max and Ultra plans.** Since 16 December 2026 the Gmail connector can hold more than one Google account, a beta Anthropic lists for individual Free, Pro and Max plans; its changelog does not mention Cowork. A personal Outlook.com or Hotmail address on a Team or Enterprise plan, Yahoo or iCloud, a company mailbox on an IMAP host, or sending with attachments needs a custom connector. With an MCP server such as MCPEmails, one custom connector gives a Cowork task every mailbox you connect, each by name.
@@ -66,7 +66,7 @@ https://mcpemails.com/api/mcp
 - **Any mix of providers.** [Gmail and Google Workspace](/connect/gmail) with a Google app password, [personal Outlook.com, Hotmail and Live](/connect/outlook) and [work Microsoft 365](/connect/office365) with Sign in with Microsoft, [iCloud](/connect/icloud), [Yahoo](/connect/yahoo), [Fastmail](/connect/fastmail), [Zoho](/connect/zoho) and any mailbox that speaks [IMAP and SMTP](/connect/imap).
 - **Each mailbox by name.** The task calls \`inbox_list\` and sees every connected address with its display name, so "check info@ and my Outlook" needs no extra setup.
 - **Replies from the right address.** Each mailbox sends through its own provider, with its own sender name and signature.
-- **Not stored.** Mail is fetched live from your provider for each request and is not kept on our servers.
+- **Not stored.** The mail a task reads is fetched live from your provider for each request and is not kept on our servers.
 
 A personal Outlook.com address connects with Sign in with Microsoft and needs no admin. A work Microsoft 365 account may need its IT admin to approve MCPEmails once for the organization; [Microsoft 365 admin approval](/docs/microsoft-365-admin-consent) explains what they approve and gives them the link.
 
@@ -86,7 +86,7 @@ Cowork itself is on Claude's Pro, Max, Team and Enterprise plans. The Free plan 
 A Cowork task works through many steps on its own, so decide up front what it may do without asking.
 
 - **In Claude.** Anthropic's Cowork guide lets you set each connector tool to **Always allow**, **Needs approval** or **Blocked**. Setting MCPEmails' sending tools to **Needs approval** makes Claude stop before every send. On Team and Enterprise your organization may require approval for write tools anyway.
-- **In MCPEmails.** Turn on **Review before sending** for a mailbox and pick how: **Ask in the chat first** makes Claude show you the email and wait for your yes, and **Approve on mcpemails.com** holds each send until a workspace owner or admin approves it, signed in, which Claude cannot do for you. See [human approval for AI email sends](/blog/approve-ai-agent-email-sends).
+- **In MCPEmails.** Each mailbox has a **Sending rule**. **Confirm in chat** makes Claude show you the email and wait for your yes. **Review before sending** holds each send until a signed-in person approves it, which Claude cannot do for you: the mailbox's owner for a private mailbox, a workspace owner or admin for a company mailbox. See [human approval for AI email sends](/blog/approve-ai-agent-email-sends).
 - **Drafts first.** When you ask for an email, MCPEmails tells Claude to save it as a draft in that mailbox, where you can read and edit it before anything is sent.
 
 Mail is written by other people, and some of it is written to steer an AI. A task that reads mail and can also send should have one of these checks on.

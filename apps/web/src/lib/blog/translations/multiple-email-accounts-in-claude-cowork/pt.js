@@ -31,7 +31,7 @@ https://mcpemails.com/api/mcp
 - **Qualquer combinação de provedores.** [Gmail e Google Workspace](/connect/gmail) com uma senha de app do Google, [Outlook.com, Hotmail e Live pessoais](/connect/outlook) e [Microsoft 365 corporativo](/connect/office365) com Entrar com a Microsoft, [iCloud](/connect/icloud), [Yahoo](/connect/yahoo), [Fastmail](/connect/fastmail), [Zoho](/connect/zoho) e qualquer caixa que use [IMAP e SMTP](/connect/imap).
 - **Cada caixa pelo nome.** A tarefa chama \`inbox_list\` e vê cada endereço conectado com o nome de exibição, então "confira o contato@ e meu Outlook" não exige nenhuma configuração extra.
 - **Respostas do endereço certo.** Cada caixa envia pelo próprio provedor, com o próprio nome de remetente e a própria assinatura.
-- **Nada armazenado.** Os e-mails são buscados ao vivo no seu provedor a cada solicitação e não ficam guardados nos nossos servidores.
+- **Nada armazenado.** Os e-mails que uma tarefa lê são buscados ao vivo no seu provedor a cada solicitação e não ficam guardados nos nossos servidores.
 
 Um endereço pessoal do Outlook.com conecta com Entrar com a Microsoft e não precisa de administrador. Uma conta corporativa do Microsoft 365 pode precisar que o administrador de TI aprove o MCPEmails uma vez para a organização; [aprovação de administrador no Microsoft 365](/docs/microsoft-365-admin-consent) explica o que ele aprova e traz o link para enviar a ele.
 
@@ -51,7 +51,7 @@ O Cowork em si está nos planos Pro, Max, Team e Enterprise do Claude. O plano F
 Uma tarefa do Cowork percorre muitos passos sozinha, então decida antes o que ela pode fazer sem perguntar.
 
 - **No Claude.** O guia do Cowork da Anthropic permite definir cada ferramenta de conector como **Sempre permitir**, **Precisa de aprovação** ou **Bloqueado**. Colocar as ferramentas de envio do MCPEmails em **Precisa de aprovação** faz o Claude parar antes de cada envio. No Team e no Enterprise, sua organização pode exigir aprovação para ferramentas de escrita de qualquer forma.
-- **No MCPEmails.** Ative **Revisar antes de enviar** para uma caixa e escolha como: **Perguntar no chat primeiro** faz o Claude mostrar o e-mail e esperar seu sim, e **Aprovar no mcpemails.com** retém cada envio até que um proprietário ou administrador do espaço de trabalho aprove, com login feito, algo que o Claude não consegue fazer por você. Veja [aprovação humana para envios de e-mail por IA](/blog/approve-ai-agent-email-sends).
+- **No MCPEmails.** Cada caixa tem uma **Regra de envio**. **Confirmar no chat** faz o Claude mostrar o e-mail e esperar seu sim. **Revisar antes de enviar** retém cada envio até que alguém com login feito aprove, algo que o Claude não consegue fazer por você: o dono da caixa, em uma caixa privada; um proprietário ou admin do espaço de trabalho, em uma caixa da empresa. Veja [aprovação humana para envios de e-mail por IA](/blog/approve-ai-agent-email-sends).
 - **Rascunho primeiro.** Quando você pede um e-mail, o MCPEmails orienta o Claude a salvá-lo como rascunho naquela caixa, onde você pode ler e editar antes de qualquer envio.
 
 E-mails são escritos por outras pessoas, e alguns são escritos para manipular uma IA. Uma tarefa que lê e-mails e também pode enviar deve ter uma dessas verificações ativada.

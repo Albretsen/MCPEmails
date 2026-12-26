@@ -6,9 +6,11 @@ const translation = {
 
 ## Vérifiez votre configuration dans Outlook
 
-- **Deux comptes distincts.** Vérifiez que votre [abonnement](/pricing) couvre les deux boîtes et que votre entreprise autorise Claude.
-- **Deux alias sur le même compte.** Connectez une seule fois la boîte de réception. Vérifiez le champ À sur un message test. Un transfert peut masquer le destinataire initial.
-- **Une boîte partagée accessible depuis votre compte.** Elle peut ne pas avoir ses propres identifiants. Le [connecteur Microsoft 365 de Claude](https://support.claude.com/en/articles/15183774-connect-to-microsoft-365) permet de rechercher des messages avec vos droits Outlook. Consultez votre service informatique avant de la traiter comme un autre compte.
+Ouvrez Outlook et regardez comment vous passez d’une adresse à l’autre. La distinction compte avant de choisir une formule.
+
+- **Deux comptes distincts.** Suivez les étapes ci-dessous. Vérifiez que votre [abonnement MCPEmails](/pricing) couvre les deux boîtes et que votre entreprise autorise l’accès via Claude.
+- **Deux alias sur le même compte.** Connectez une seule fois la boîte de réception. Demandez à Claude d’examiner le champ À sur un message test. Si une règle de transfert réécrit cet en-tête, un filtre sur l’adresse d’origine peut manquer des messages.
+- **Une boîte partagée accessible depuis votre compte.** Une boîte déléguée n’a pas ses propres identifiants. Dans **Connecter la boîte**, sélectionnez Outlook, cochez **Boîte partagée ou déléguée**, saisissez son adresse et connectez-vous avec votre propre compte professionnel. La lecture demande Full Access sur cette boîte, et l’envoi demande Send As ou Send on Behalf. Si votre service informatique a déjà approuvé MCPEmails, il approuve une fois de plus pour les boîtes partagées.
 - **Des clients différents.** Prévoyez [un espace par client](/blog/ai-email-for-agencies-and-client-work) et une conversation par mission.
 
 ## Connectez les deux comptes professionnels

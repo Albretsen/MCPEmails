@@ -268,7 +268,7 @@
     "authHelpOwnDomainWhere": "Você define ou redefine a senha de uma caixa de correio onde seu provedor lista seus endereços de e-mail. No cPanel é em Email Accounts, depois Manage. No Plesk é em Mail Accounts.",
     "appPasswordTryAnyway": "Se tiver certeza de que está certa, clique em Conectar de novo para enviar.",
     "appPasswordStepsIcloud": "A Apple chama de senha específica de app. Entre em account.apple.com, abra Sign-In and Security (Início de sessão e segurança), depois App-Specific Passwords (senhas específicas de app), e gere uma. São 16 letras minúsculas, exibidas em quatro grupos.",
-    "appPasswordStepsYahoo": "O Yahoo chama de senha de app. Abra Account Security (segurança da conta) e depois Generate app password (gerar senha de app). São 16 letras minúsculas sem espaços.",
+    "appPasswordStepsYahoo": "O Yahoo chama de senha de app. Abra Account Security (segurança da conta) e escolha Create app password (criar senha de app) em External connections (conexões externas). São 16 letras minúsculas sem espaços.",
     "appPasswordStepsZoho": "O Zoho chama de senha específica de aplicativo, na Zoho Account em Security. O acesso IMAP também precisa estar ativado nas configurações do Zoho Mail; ele vem desativado por padrão.",
     "appPasswordStepsYandex": "O Yandex chama de senha de app. Primeiro ative o IMAP e as senhas de app nas configurações do Yandex Mail, depois crie uma senha de app do tipo Mail no Yandex ID, em Security. São 16 letras minúsculas.",
     "appPasswordStepsFastmail": "O Fastmail chama de senha de app. Abra Settings, depois Privacy and Security, depois App Passwords, e crie uma com acesso a e-mail. São 16 caracteres minúsculos.",

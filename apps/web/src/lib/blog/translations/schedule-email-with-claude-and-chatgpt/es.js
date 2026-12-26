@@ -34,6 +34,8 @@ A la hora de envío, un despachador en el servidor de MCPEmails, que revisa la c
 
 Si el servidor de correo rechaza el mensaje antes de aceptar nada de él, el despachador vuelve a intentarlo cada minuto durante un máximo de 15 minutos después de la hora de envío. Si mientras tanto el buzón se ha desconectado, el mensaje no se envía.
 
+Si la **Regla de envío** del buzón es **Revisar antes de enviar**, el correo programado espera primero en la página **Aprobaciones** del panel. Abre la solicitud, léela y haz clic en **Aprobar y programar**; el asistente no puede aprobarla por ti. Después sale a la hora que fijaste, o de inmediato si esa hora ya ha pasado. Una solicitud que nadie aprueba caduca, al cabo de un día salvo que un propietario o administrador del espacio de trabajo haya elegido una espera más larga, y no se envía nada. Un correo programado que queda retenido por un bloqueo de seguridad, o que lleva un día o más de retraso, también pasa a **Aprobaciones** y espera a una persona.
+
 ## Prompts que programan sin problemas
 
 > Escribe un breve agradecimiento a dana@example.com por la llamada de hoy y prográmalo para el lunes a las 09:00, Europe/Oslo. Enséñame el texto y la hora de envío antes de programarlo.
@@ -63,8 +65,8 @@ La confirmación indica la hora en UTC. Pide al asistente que te la repita en tu
 
 ## Lo que la programación no hace
 
-- **Responder dentro de un hilo.** Un correo programado es un mensaje nuevo con su propio asunto, así que no se agrupa como respuesta. Para una respuesta que pertenece a la conversación, pide al asistente que guarde un borrador de respuesta (\`draft\` con la acción \`reply\`) y envíalo tú cuando llegue el momento.
-- **Usar un adjunto de otro correo.** El archivo tiene que ir incluido en la propia solicitud, 10 MB en total. Un envío inmediato puede adjuntar un archivo directamente desde un mensaje de tu buzón; uno programado, no.
+- **Mantener una respuesta en su hilo en Outlook.** En los buzones de Gmail e IMAP una respuesta programada se queda en su hilo: pide al asistente que programe una respuesta a ese mensaje. En un buzón de Outlook un correo programado sale como mensaje nuevo, así que para una respuesta ahí, pide al asistente que guarde un borrador de respuesta (\`draft\` con la acción \`reply\`) y envíalo tú cuando llegue el momento.
+- **Usar un adjunto de otro correo.** El archivo tiene que ir incluido en la propia solicitud, 15 MB en total. Un envío inmediato puede adjuntar un archivo directamente desde un mensaje de tu buzón; uno programado, no.
 - **Repetirse.** Cada correo programado sale una sola vez. Para un recordatorio semanal hay que programar cada envío.
 - **Ser exacta al segundo.** La cola se revisa una vez por minuto.
 

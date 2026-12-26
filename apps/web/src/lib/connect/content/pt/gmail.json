@@ -38,7 +38,7 @@
     },
     {
       "h": "Crie uma senha de app do Google",
-      "p": "Ative a verificação em duas etapas na sua Conta do Google, se ainda não estiver ativa, depois abra myaccount.google.com/apppasswords e crie uma senha. Cole os 16 caracteres no MCPEmails junto com seu endereço completo do Gmail. Os espaços no código não fazem diferença."
+      "p": "Ative a verificação em duas etapas na sua Conta do Google, se ainda não estiver ativa, depois abra myaccount.google.com/apppasswords e crie uma senha. No painel do MCPEmails, escolha <b>Conectar caixa de entrada</b>, depois <b>Gmail</b> e <b>Informar credenciais</b>. Cole os 16 caracteres no MCPEmails junto com seu endereço completo do Gmail. Use a senha de app de 16 caracteres, não a senha da sua Conta do Google."
     },
     {
       "h": "Teste o acesso",

@@ -6,9 +6,11 @@ const translation = {
 
 ## Sjekk hva du har i Outlook
 
-- **To kontoer med hver sin innlogging.** Sjekk at [abonnementet](/pricing) har plass til begge, og at jobben tillater Claude.
-- **To aliaser for samme konto.** Koble til innboksen én gang. Sjekk Til-feltet på en testmelding. Videresending kan skjule den opprinnelige adressen.
-- **En delt postkasse du åpner via din egen konto.** Den har kanskje ingen egen innlogging. [Microsoft 365-koblingen i Claude](https://support.claude.com/en/articles/15183774-connect-to-microsoft-365) kan bruke tilgangen din i Outlook til søk. Avklar oppsettet med IT.
+Åpne Outlook og se hvordan du bytter mellom adresser. Forskjellen betyr noe før du velger abonnement.
+
+- **To kontoer med hver sin innlogging.** Følg stegene nedenfor. Sjekk at [abonnementet](/pricing) har plass til begge, og at jobben tillater Claude.
+- **To aliaser for samme konto.** Koble til innboksen én gang. Be Claude se på Til-linjen i en testmelding. Hvis en videresendingsregel skriver om den linjen, kan filtrering på den opprinnelige adressen gå glipp av e-post.
+- **En delt postkasse du åpner via din egen konto.** Den har ingen egen innlogging. I **Koble til innboks** velger du Outlook, krysser av for **Delt eller delegert postboks**, skriver inn adressen og logger inn med din egen jobbkonto. Lesing krever Full Access til postkassen, og sending krever Send As eller Send on Behalf. Har IT godkjent MCPEmails før, godkjenner de én gang til for delte postkasser.
 - **Ulike kunder.** Bruk [ett arbeidsområde per kunde](/blog/ai-email-for-agencies-and-client-work) og en egen samtale for hvert oppdrag.
 
 ## Koble til begge jobbkontoene

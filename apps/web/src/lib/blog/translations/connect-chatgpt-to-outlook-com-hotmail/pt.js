@@ -87,7 +87,7 @@ Se você também tem Gmail, iCloud, Yahoo ou uma caixa do trabalho, conecte-as a
 - Mover mensagens para Itens Excluídos ou excluí-las permanentemente.
 - Adicionar a assinatura que você definiu para a caixa a toda mensagem que ele envia.
 
-O Outlook.com usa pastas, não marcadores, então o ChatGPT arquiva movendo a mensagem. Vale conhecer um limite do Microsoft Graph: uma pesquisa por texto não pode ser combinada com os filtros de não lidas, anexos, sinalizadas ou data. Quando uma pesquisa inclui texto, esses filtros são descartados e o resultado informa quais foram. Peça o texto primeiro e deixe o ChatGPT refinar os resultados.
+O Outlook.com usa pastas, não marcadores, então o ChatGPT arquiva movendo a mensagem. Vale conhecer um limite do Microsoft Graph: uma pesquisa por texto não pode ser combinada com os filtros de não lidas, anexos, sinalizadas ou data. Quando uma pesquisa inclui texto, esses filtros são descartados e o resultado informa quais foram. Peça o texto primeiro e deixe o ChatGPT refinar os resultados. Calendário e contatos são uma conexão separada: conecte a mesma conta do Outlook nas páginas **Calendars** e **Contacts** do painel, e o ChatGPT pode ver quando você está livre ou consultar um endereço salvo.
 
 O MCPEmails não empurra e-mails novos para o ChatGPT. Ele verifica quando você pede.
 

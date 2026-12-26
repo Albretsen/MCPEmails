@@ -93,7 +93,7 @@ npm only, one root `package-lock.json`, Node 24 from `.nvmrc`. Run `npm ci` at t
 - **Any Mailbox** is the name of the MCPEmails app in ChatGPT's plugin directory (see README). A customer who writes "Any Mailbox" means MCPEmails: answer as MCPEmails and never tell them they have the wrong product.
 - The product is "MCPEmails", one word, camel case, in anything a customer or an AI engine reads (page titles, JSON-LD, copy, emails, tool descriptions). Lowercase `mcpemails` appears only in the domain, the npm package and ids. "MCP Emails" survives only in the JSON-LD `alternateName` list.
 - No em dashes. Avoid common signs of AI writing (filler, "the honest answer is", stacked adjectives).
-- Copy must match the code. Do not hardcode a tool count, and do not claim Fastmail OAuth or JMAP on mcpemails.com (Fastmail connects with an app password there). `inbox.mcpemails.com` is the exception: Fastmail signs in with OAuth.
+- Copy must match the code. Do not hardcode a tool count, and never claim JMAP. On mcpemails.com Fastmail connects with Sign in with Fastmail or an app password (IMAP and SMTP either way); on `inbox.mcpemails.com` only with Sign in with Fastmail.
 - The pre-commit hook in `.githooks/` blocks customer addresses under `docs/` and untracked working briefs. A fresh clone must run `git config core.hooksPath .githooks`.
 
 ## Changelog

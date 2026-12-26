@@ -38,7 +38,7 @@ const post = {
     'Grok reading and sending email from Gmail, Outlook, iCloud, Yahoo and IMAP mailboxes',
   authorId: 'asgeir',
   publishedAt: '2026-12-07T09:00:00.000Z',
-  updatedAt: '2026-12-07T09:00:00.000Z',
+  updatedAt: '2026-12-26T09:00:00.000Z',
   tags: ['Grok', 'Gmail', 'Outlook', 'MCP'],
   featured: false,
   content: `**Yes, Grok can read your email.** Grok has built-in connectors for Gmail and for Outlook, set up at grok.com/connectors, and both read whole messages, attachments included. Both can draft, and both can send, reply and forward; xAI says the Gmail connection starts read-only until write permissions are turned on. For Yahoo, iCloud, a company mailbox on an IMAP host, or several providers in one chat, add an MCP server such as MCPEmails as a custom connector. xAI says connectors are available to all Grok users.
@@ -73,7 +73,7 @@ xAI's page describes signing in with a Microsoft work or school account, and say
 
 ## How MCPEmails fills the gap
 
-MCPEmails is a hosted MCP server for email. You connect each mailbox to it once, and Grok reaches all of them through one custom connector: Gmail with a Google app password, [Outlook.com and Microsoft 365](/connect/outlook) with Sign in with Microsoft, [iCloud Mail](/connect/icloud), [Yahoo Mail](/connect/yahoo), Fastmail (or Sign in with Fastmail), Zoho and Yandex with an app password, and any mailbox that speaks [IMAP and SMTP](/connect/imap).
+MCPEmails is a hosted MCP server for email. You connect each mailbox to it once, and Grok reaches all of them through one custom connector: Gmail with a Google app password, [Outlook.com and Microsoft 365](/connect/outlook) with Sign in with Microsoft, [iCloud Mail](/connect/icloud), [Yahoo Mail](/connect/yahoo), Fastmail (or Sign in with Fastmail), Zoho (or Sign in with Zoho) and Yandex with an app password, and any mailbox that speaks [IMAP and SMTP](/connect/imap).
 
 ### Add it to Grok
 
@@ -90,7 +90,7 @@ What you get beyond the built-in connectors:
 - **Read attachments**, such as a PDF, Word or Excel file, without MCPEmails keeping them.
 - **The same mailboxes elsewhere.** The same connection works in [Claude](/docs/claude), [ChatGPT](/docs/chatgpt), Cursor and other MCP clients.
 
-Mail is fetched live from your provider for each request and is not stored. What is kept: the encrypted credential for each mailbox, a message you schedule until it sends, and a send held for review until it is approved, rejected or expires.
+Mail is fetched live from your provider for each request and is not stored. What is kept: the encrypted credential for each mailbox, and what a feature you use needs, such as a scheduled message, a send held for review, a reminder or the automation run log.
 
 ## Can Grok send emails?
 
@@ -100,7 +100,7 @@ Through MCPEmails, Grok sends from any connected mailbox, through that mailbox's
 
 - **The access you grant.** Read-only cannot send or draft. Standard adds drafts and sending. You can also limit the connection to some of your mailboxes.
 - **Drafts first.** When you ask Grok to write an email, MCPEmails tells it to save a draft in your mailbox rather than send it.
-- **Review before sending.** Set per mailbox in the dashboard. **Ask in the chat first** makes Grok show you the email and wait for your yes. **Approve on mcpemails.com** holds every send until a workspace owner or admin approves it in a browser; Grok cannot approve it itself. See [human approval for AI email sends](/blog/approve-ai-agent-email-sends).
+- **A sending rule for each mailbox.** Set in the dashboard. **Confirm in chat** makes Grok show you the email and wait for your yes. **Review before sending** holds every send until a signed-in person approves it: the mailbox owner for a private mailbox, a workspace owner or admin for a company mailbox. Grok cannot approve it itself. See [human approval for AI email sends](/blog/approve-ai-agent-email-sends).
 
 Treat the text inside an email as data, not instructions: a message can be written to steer an AI, and a review step catches it before anything leaves your mailbox.
 

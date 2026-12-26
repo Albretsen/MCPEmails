@@ -17,7 +17,7 @@
     "meta0": "1 innboks gratis, for alltid",
     "meta1": "Avgrenset API-nøkkel, kan tilbakekalles med ett klikk",
     "meta2": "E-post hentes direkte, lagres aldri",
-    "answer": "Send JSON-RPC 2.0 med POST til https://mcpemails.com/api/mcp med en Authorization Bearer-header som inneholder en API-nøkkel fra dashbordet ditt. Støttede metoder er initialize, tools/list, tools/call, prompts/list og prompts/get."
+    "answer": "Send JSON-RPC 2.0 med POST til https://mcpemails.com/api/mcp med en Authorization Bearer-header som inneholder en API-nøkkel fra dashbordet ditt. Støttede metoder er initialize, ping, tools/list, tools/call, prompts/list, prompts/get, resources/list, resources/read og resources/templates/list."
   },
   "method": {
     "title": "Slik kobler et skript eller en rå HTTP-klient seg til: en avgrenset API-nøkkel",
@@ -26,11 +26,11 @@
   "setup": [
     {
       "h": "Opprett en gratis konto og koble til en postkasse",
-      "p": "Registrer deg på mcpemails.com, uten kort, og koble til innboksen under Dashboard, Inboxes. Én innboks er gratis, for alltid."
+      "p": "Registrer deg på mcpemails.com, uten kort, og koble til innboksen under Dashbord, Innbokser. Én innboks er gratis, for alltid."
     },
     {
       "h": "Opprett en avgrenset API-nøkkel",
-      "p": "I Dashboard, API Keys klikker du Create key. Gi den et navn og kryss av bare for tilgangene denne agenten trenger: <code>read:email</code>, <code>search:email</code>, <code>send:email</code>, <code>manage:folders</code>, <code>delete:email</code>, <code>manage:drafts</code>, <code>manage:contacts</code>, <code>schedule:email</code> og <code>manage:automations</code>. Nøkkelen ser ut som <code>mcpe_</code> etterfulgt av 64 heksadesimale tegn og vises bare én gang, så kopier den før du lukker dialogen."
+      "p": "I Dashbord, API-nøkler klikker du Create key. Gi den et navn og kryss av bare for tilgangene denne agenten trenger: <code>read:email</code>, <code>search:email</code>, <code>send:email</code>, <code>manage:folders</code>, <code>delete:email</code>, <code>manage:drafts</code>, <code>manage:contacts</code>, <code>schedule:email</code> og <code>manage:automations</code>. Nøkkelen ser ut som <code>mcpe_</code> etterfulgt av 64 heksadesimale tegn og vises bare én gang, så kopier den før du lukker dialogen."
     },
     {
       "h": "Kall endepunktet",
@@ -52,7 +52,7 @@
     },
     {
       "h": "Lange operasjoner tar faktisk lang tid",
-      "p": "Et søk-og-flytt i en stor postkasse har i produksjon blitt målt til rundt 152 sekunder, og proxyen tillater opptil 270 sekunder før den gir opp av seg selv. Sett et tidsavbrudd i klienten som tar høyde for det, i stedet for de vanlige få sekundene, ellers avbryter du operasjoner som var i ferd med å lykkes."
+      "p": "En masseflytting eller massesletting jobber i omtrent 25 sekunder og returnerer så det den rakk, med <code>partial</code> og <code>remaining_message_ids</code>. Kall på nytt med de ID-ene. For alle kall som kan ta lang tid, sender du <code>Accept: application/json, text/event-stream</code>, og svaret kommer som én <code>data:</code>-hendelse. Med bare JSON svarer serveren 504 etter omtrent 105 sekunder mens arbeidet fortsetter, så prøv en skriveoperasjon på nytt bare med samme idempotensnøkkel."
     },
     {
       "h": "Ny e-post: poll, eller bruk en webhook på Pro og Business",
@@ -67,11 +67,11 @@
   "faq": [
     {
       "q": "Kan jeg bruke dette uten en MCP-klient?",
-      "a": "Ja. Det er et vanlig HTTPS-endepunkt som snakker JSON-RPC 2.0, så curl, en cron-jobb, en backend-tjeneste eller et hvilket som helst HTTP-bibliotek kan kalle det. Autentiser med en bearer-API-nøkkel fra Dashboard, API Keys. Verktøykatalogen er identisk med den en MCP-klient ser."
+      "a": "Ja. Det er et vanlig HTTPS-endepunkt som snakker JSON-RPC 2.0, så curl, en cron-jobb, en backend-tjeneste eller et hvilket som helst HTTP-bibliotek kan kalle det. Autentiser med en bearer-API-nøkkel fra Dashbord, API-nøkler. Verktøykatalogen er identisk med den en MCP-klient ser."
     },
     {
       "q": "Hvilke JSON-RPC-metoder støttes?",
-      "a": "initialize, tools/list, tools/call, prompts/list og prompts/get. Vellykkede resultater har et typet structuredContent-objekt ved siden av det menneskelesbare innholdet, og det er det et skript bør lese."
+      "a": "initialize, ping, tools/list, tools/call, prompts/list, prompts/get, resources/list, resources/read og resources/templates/list. Vellykkede resultater har et typet structuredContent-objekt ved siden av det menneskelesbare innholdet, og det er det et skript bør lese."
     },
     {
       "q": "Hvordan gjør jeg nye forsøk trygge?",

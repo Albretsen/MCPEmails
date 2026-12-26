@@ -7,7 +7,7 @@ const translation = {
 
 Claude non accede al server di posta e non maneggia direttamente la password della tua casella. In mezzo c'è MCPEmails. Si collega al provider via IMAP per la posta in arrivo e via SMTP per quella in uscita, poi presenta a Claude un insieme coerente di strumenti [Model Context Protocol](https://modelcontextprotocol.io). La distinzione conta: IMAP e SMTP gestiscono la casella, mentre MCP dà a Claude azioni sicure e strutturate come leggere, cercare, rispondere e spostare.
 
-Questa guida riguarda il connettore generico e la parte di configurazione in Claude. Se usi iCloud o Fastmail e vuoi le schermate esatte per le password per le app e i nomi dei server, tieni aperta accanto la [guida specifica per iCloud, Fastmail e IMAP](/blog/connect-icloud-fastmail-imap-to-claude).
+Per una configurazione rapida, segui la [guida al connettore IMAP per Claude](/connect/imap/claude). Se usi entrambi gli assistenti, il [connettore IMAP per ChatGPT](/connect/imap/chatgpt) può usare la stessa casella con permessi separati. Se usi iCloud o Fastmail e vuoi le schermate esatte per le password per le app e i nomi dei server, tieni aperta accanto la [guida specifica per iCloud, Fastmail e IMAP](/blog/connect-icloud-fastmail-imap-to-claude).
 
 ## Che cosa fa davvero il connettore IMAP per Claude
 
@@ -33,13 +33,13 @@ Se il tuo provider pubblica le impostazioni, non provare a indovinare i nomi dei
 
 Usa una **password per le app** ogni volta che il provider la supporta. È separata dalla password principale dell'account e si può revocare senza cambiare la password con cui accedi. Di solito i provider richiedono l'autenticazione a due fattori prima di lasciartene creare una. Alcuni richiedono anche di attivare prima l'accesso IMAP nelle impostazioni della posta.
 
-MCPEmails include preimpostazioni per [iCloud](/connect/icloud), [Yahoo](/connect/yahoo), [Zoho](/connect/zoho) e [Yandex](/connect/yandex), oltre a un flusso dedicato per [Fastmail](/connect/fastmail), con accesso o password per le app. Queste opzioni compilano per te host e porte già noti. Scegli **IMAP generico** per un altro provider o per il tuo server di posta e inserisci i valori a mano. Vedi la [pagina di configurazione dell'IMAP generico](/connect/imap).
+MCPEmails include preimpostazioni per [iCloud](/connect/icloud), [Yahoo](/connect/yahoo), [Zoho](/connect/zoho) e [Yandex](/connect/yandex), oltre a un flusso dedicato per [Fastmail](/connect/fastmail), con accesso o password per le app. Anche per Zoho c'è Accedi con Zoho. Queste opzioni compilano per te host e porte già noti. Scegli **IMAP / SMTP** per un altro provider o per il tuo server di posta e inserisci i valori a mano. Vedi la [pagina di configurazione dell'IMAP generico](/connect/imap).
 
 ## Passaggio 1: collega la casella IMAP/SMTP
 
 1. [Crea il tuo account MCPEmails o accedi](/signup), poi apri **Dashboard → Caselle → Collega casella**.
 2. Seleziona il provider con il suo nome, se è presente. Altrimenti seleziona **IMAP / SMTP**.
-3. Inserisci l'indirizzo email e la password per le app. Per il connettore generico inserisci anche host e porta IMAP, host e porta SMTP e un nome utente di accesso separato, se il tuo host te ne ha dato uno.
+3. Scegli **Inserisci le credenziali**. Controlla host e porte, poi inserisci la password della casella o la password per le app. Apri **Impostazioni avanzate** per un nome utente separato o per **Solo ricezione (IMAP)** se non hai un account SMTP.
 4. Salva il collegamento. MCPEmails verifica la credenziale sul server IMAP prima di salvare la casella, quindi un accesso rifiutato o un endpoint TLS irraggiungibile danno errore qui, invece di saltare fuori più tardi in Claude.
 
 Le normali impostazioni sicure sono IMAP \`993\`, poi SMTP \`465\` o \`587\`. Non sono intercambiabili: usa la porta e la modalità di sicurezza documentate dal provider. MCPEmails tratta la porta SMTP \`587\` come STARTTLS e le altre porte SMTP configurate come TLS implicito. Le connessioni che non supportano TLS vengono rifiutate.
@@ -52,7 +52,7 @@ Dopo aver collegato la casella, indica MCPEmails a Claude:
 2. Scegli **Aggiungi connettore** e inserisci \`https://mcpemails.com/api/mcp\`.
 3. Seleziona **Connetti**, accedi a MCPEmails e approva solo i permessi che servono al tuo flusso di lavoro.
 
-Per esempio, a un flusso che riassume le email servono lettura e ricerca, ma non invio o eliminazione. A un flusso di risposte serve l'accesso all'invio. La gestione delle cartelle e l'eliminazione definitiva hanno scope propri, così puoi tenere fuori portata le azioni distruttive finché non servono davvero. Vedi la [guida passo passo per collegare Claude all'email](/blog/connect-claude-to-email) per i dettagli del flusso lato client.
+Per esempio, a un flusso che riassume le email servono lettura e ricerca, ma non invio o eliminazione. A un flusso di risposte serve l'accesso all'invio. La gestione delle cartelle e l'eliminazione, compreso lo spostamento nel Cestino, hanno scope propri, così puoi tenere fuori portata le azioni distruttive finché non servono davvero. Vedi la [guida passo passo per collegare Claude all'email](/blog/connect-claude-to-email) per i dettagli del flusso lato client.
 
 Poi fai una piccola prova:
 
@@ -72,7 +72,7 @@ Quando il collegamento funziona, Claude può:
 - Inviare nuovi messaggi via SMTP, oppure rispondere e inoltrare mantenendo il contesto del messaggio.
 - Spostare, copiare, contrassegnare, archiviare e organizzare la posta nelle cartelle IMAP.
 - Creare e gestire bozze, programmare messaggi e cercare contatti, dove lo strumento supporta l'operazione.
-- Spostare la posta nel Cestino oppure, con il permesso esplicito di eliminazione e \`permanent: true\`, cancellarla definitivamente su IMAP.
+- Spostare la posta nel Cestino oppure, con \`permanent: true\`, cancellarla definitivamente su IMAP. Entrambe le azioni richiedono il permesso Elimina email (\`delete:email\`).
 
 Quest'ultima capacità va usata con cautela. L'eliminazione definitiva su IMAP salta il Cestino e può essere irreversibile. MCPEmails espone l'eliminazione come uno strumento distruttivo a sé, e la richiesta di conferma dipende dal client MCP, ma conviene comunque concedere \`delete:email\` solo ai flussi di lavoro che ne hanno bisogno.
 
@@ -90,7 +90,7 @@ Un connettore IMAP copre molti casi, ma non rende identici tutti i provider.
 
 ### "Autenticazione non riuscita" quando colleghi la casella
 
-Usa una password per le app, non la password che usi sul sito del provider. Controlla che l'autenticazione a due fattori e l'accesso IMAP siano attivi, se il provider li richiede. Copia di nuovo la password generata, senza spazi all'inizio o alla fine. Se l'indirizzo è su un dominio personalizzato, verifica se il nome utente di accesso è l'indirizzo email completo o un nome account separato.
+Controlla se il tuo provider richiede una password per le app e se il nome utente di accesso corrisponde al tuo indirizzo email. Verifica che l'autenticazione a due fattori e l'accesso IMAP siano attivi, se il provider li richiede. Copia di nuovo la password generata, senza spazi all'inizio o alla fine. Se l'indirizzo è su un dominio personalizzato, verifica se il nome utente di accesso è l'indirizzo email completo o un nome account separato.
 
 ### Il server va in timeout o TLS non funziona
 
@@ -118,7 +118,7 @@ Questo confine netto è il motivo principale per usare un ponte MCP invece di in
 
 Un connettore IMAP per Claude è un collegamento a una casella IMAP/SMTP presentato a Claude sotto forma di strumenti MCP. Recupera le impostazioni sicure dei server, crea una password per le app revocabile, collega la casella in MCPEmails e aggiungi \`https://mcpemails.com/api/mcp\` in Claude. Prova prima l'accesso in sola lettura, aggiungi gli scope di invio o distruttivi solo a ragion veduta e, se il provider rifiuta il collegamento, segui i controlli della sezione qui sopra.
 
-Vuoi provare? [Collega una casella IMAP](/signup), oppure usa la [guida alla configurazione specifica per provider](/blog/connect-icloud-fastmail-imap-to-claude) per i dettagli su iCloud e Fastmail.`,
+Vuoi provare? [Collega una casella IMAP](/signup?provider=imap), oppure usa la [guida alla configurazione specifica per provider](/blog/connect-icloud-fastmail-imap-to-claude) per i dettagli su iCloud e Fastmail.`,
 };
 
 export default translation;

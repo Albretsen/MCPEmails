@@ -2,7 +2,7 @@ const translation = {
   title: '如何在 2 分钟内把邮箱连接到 AI 智能体（Gmail、Outlook、iCloud、Fastmail 与 IMAP）',
   description: '在 2 分钟内把邮箱连接到 AI 智能体。手把手教你通过 MCP 接入 Gmail、Outlook、iCloud、Fastmail 以及任意 IMAP 邮箱，且邮件从不存储。',
   coverAlt: '在 2 分钟内把邮箱连接到 AI 智能体——通过 MCP 接入 Gmail、Outlook、iCloud、Fastmail 与 IMAP',
-  content: `把邮箱连接到 AI 智能体只需两步：在 MCPEmails 控制台连接邮箱，然后把智能体指向一个 endpoint URL。如果用的是像 claude.ai 这样支持 OAuth 的客户端，到这里就完成了。无需写代码、无需 SDK，而且你的邮件从不存储在任何地方——每一次读取和发送都实时打到你的邮件服务商，智能体拿到后就立即丢弃。
+  content: `把邮箱连接到 AI 智能体只需两步：在 MCPEmails 控制台连接邮箱，然后把智能体指向一个 endpoint URL。如果用的是像 claude.ai 这样支持 OAuth 的客户端，到这里就完成了。无需写代码、无需 SDK，而且你的智能体读取的邮件不会被存储：每一次读取都实时打到你的邮件服务商，智能体拿到后就立即丢弃。
 
 这是一份快速指南。在下面选择你的邮件服务商，跟着四到五个步骤走，你就能让 Claude（或者 Cursor，或者一个自定义脚本）读取和发送真实邮件，所花的时间大约只够你把这一段读两遍。如果想看更深入的“这是什么、安不安全”版本，请从[让 AI 智能体访问邮箱的完整指南](/blog/how-to-give-your-ai-agent-email-access)开始。
 
@@ -12,21 +12,21 @@ const translation = {
 
 **路径 A——OAuth 客户端（claude.ai、Claude Desktop、Cursor）。** 不需要 API 密钥。你粘贴一个 URL 并批准一次登录：
 
-1. 在 claude.ai 中，进入 **Customize → Connectors → Add connector**。
-2. 粘贴 endpoint：\`https://www.mcpemails.com/api/mcp\`
-3. 点击 **Connect**，登录你的 MCPEmails 账户，并选择访问级别：**只读**、**标准**（增加发送和草稿）或**完全访问**（增加定时发送、文件夹和删除）。
+1. 在 claude.ai 中，进入 **Customize → Connectors**，点击 **+ Add**，然后选择 **Add custom connector**。
+2. 输入名称，粘贴 endpoint \`https://mcpemails.com/api/mcp\`，然后点击 **Continue** 和 **Add**。
+3. 登录你的 MCPEmails 账户，并选择访问级别：**只读**、**标准**（增加发送和草稿）或**完全访问**（增加定时发送、文件夹和删除）。
 
 客户端这边就这些了。令牌严格限定在你批准的范围内，而且你可以在控制台一键撤销连接。如果想把利弊讲清楚，请看 [OAuth 与 API 密钥在 AI 邮件访问中的对比](/blog/oauth-vs-api-keys-ai-email-access)。如果想看针对具体客户端的教程，请参阅[把 Claude 连接到你的邮箱](/blog/connect-claude-to-email)或[把 ChatGPT 连接到你的邮箱](/blog/connect-chatgpt-to-email)。
 
 **路径 B——API 密钥客户端（Cline、JetBrains、cURL、自定义智能体）。** 适用于任何不内置 OAuth 的工具：
 
-1. 进入 **Dashboard → API Keys** 并创建一个密钥。
+1. 进入 **控制台 → API 密钥** 并创建一个密钥。
 2. 选择它的权限范围（\`read:email\`、\`send:email\`）。
-3. 复制一次（它只显示一次），并作为请求头传入：\`Authorization: Bearer <your-api-key>\`，同样打到 \`https://www.mcpemails.com/api/mcp\`。
+3. 复制一次（它只显示一次），并作为请求头传入：\`Authorization: Bearer <your-api-key>\`，同样打到 \`https://mcpemails.com/api/mcp\`。
 
 如果你常驻在编辑器里，[为 Cursor、Cline 和 VS Code 配置邮件](/blog/email-for-ai-agents-cursor-cline-vscode)从头到尾覆盖了这条路径。
 
-现在来连接邮箱。下面每个服务商的起点都一样：**Dashboard → Inboxes → Connect Inbox**，然后选择你的服务商。
+现在来连接邮箱。下面每个服务商的起点都一样：**控制台 → 收件箱 → 连接收件箱**，然后选择你的服务商。
 
 ## 逐个连接服务商
 
@@ -35,7 +35,7 @@ const translation = {
 Gmail 默认通过 IMAP 使用 Google 应用专用密码连接。
 
 1. 在 Google 账户中开启两步验证，然后在 **myaccount.google.com/apppasswords** 创建一个应用专用密码。它由 16 个小写字母组成，分为四组。
-2. **Dashboard → Inboxes → Connect Inbox → Gmail。**
+2. **控制台 → 收件箱 → 连接收件箱 → Gmail。**
 3. 输入完整的 Gmail 地址，粘贴应用专用密码，然后点击**连接收件箱**。
 4. 连接会在 Gmail 上测试，随后邮箱显示为已连接。完成。
 
@@ -45,7 +45,7 @@ Gmail 默认通过 IMAP 使用 Google 应用专用密码连接。
 
 Outlook 通过 Microsoft 登录连接，而不是密码。无需应用专用密码，也无需 IMAP 设置。
 
-1. **Dashboard → Inboxes → Connect Inbox → Outlook。**
+1. **控制台 → 收件箱 → 连接收件箱 → Outlook。**
 2. 点击**使用 Microsoft 连接**，在 Microsoft 的页面上用你的 Microsoft 账户登录。
 3. 批准权限。
 4. 邮箱显示为已连接。发送通过 Microsoft Graph 发出，所以这是一封从你自己账户发出的普通邮件。
@@ -56,10 +56,10 @@ Outlook 通过 Microsoft 登录连接，而不是密码。无需应用专用密�
 
 iCloud 不向第三方提供 OAuth，所以你要生成一个应用专用密码。这会多花一分钟。
 
-1. 前往 [appleid.apple.com](https://appleid.apple.com)，登录后打开 **Sign-In and Security** 部分。
+1. 前往 [account.apple.com](https://account.apple.com)，登录后打开 **Sign-In and Security** 部分。
 2. 在 **App-Specific Passwords** 下创建一个新密码，并将其命名为“MCPEmails”。
 3. 复制生成的密码（它的形式类似 \`xxxx-xxxx-xxxx-xxxx\`）。
-4. 在 **Dashboard → Inboxes → Connect Inbox → iCloud** 中，输入你的 iCloud 地址并粘贴那个应用密码。
+4. 在 **控制台 → 收件箱 → 连接收件箱 → iCloud** 中，输入你的 iCloud 地址并粘贴那个应用密码。
 
 iCloud 底层走 IMAP/SMTP，所以你能用到和其他人完全相同的工具集。
 
@@ -70,16 +70,16 @@ Fastmail 有两种连接方式。最快的是：在 MCPEmails 的 Fastmail 卡�
 1. 在 Fastmail 中，打开 **Settings → Privacy & Security → Integrations**（或 **App Passwords**）。
 2. 创建一个新的应用密码。给它邮件（IMAP/SMTP）访问权限，并命名为“MCPEmails”。
 3. 复制 Fastmail 生成的密码。
-4. 在 **Dashboard → Inboxes → Connect Inbox → Fastmail** 中，输入你的 Fastmail 地址并粘贴。
+4. 在 **控制台 → 收件箱 → 连接收件箱 → Fastmail** 中，输入你的 Fastmail 地址并粘贴。
 
 就这样——从智能体的角度看，Fastmail 的表现和其他 IMAP 服务商完全一致。
 
 ### 通用 IMAP（Yahoo、Zoho、Yandex 等等）
 
-任何支持 IMAP/SMTP 的服务都能通过同一个连接器接入。流程和 iCloud、Fastmail 完全相同：在你的服务商那里生成一个应用密码，然后粘贴进来。
+任何支持 IMAP/SMTP 的服务都能通过同一个连接器接入。流程和 iCloud、Fastmail 完全相同：在你的服务商那里生成一个应用密码，然后粘贴进来。Zoho 还支持**使用 Zoho 登录**，无需应用密码。
 
-1. 在你的服务商的安全设置里，创建一个**应用密码**（Yahoo、Zoho 和 Yandex 都把它藏在账户安全里）。要用真正的应用密码，而不是你的登录密码——反正现在大多数服务商也已经屏蔽了用普通密码登录 IMAP。
-2. **Dashboard → Inboxes → Connect Inbox → IMAP。**
+1. 在你的服务商的安全设置里，创建一个**应用密码**（Yahoo、Zoho 和 Yandex 都把它藏在账户安全里）。要用真正的应用密码，而不是你的登录密码，反正现在大多数服务商也已经屏蔽了用普通密码登录 IMAP。
+2. **控制台 → 收件箱 → 连接收件箱**，然后选择你的服务商卡片（Yahoo、Zoho 和 Yandex 有各自的卡片），其他主机则选择 **IMAP**。
 3. 输入你的邮箱地址和应用密码。MCPEmails 会自动检测常见的服务器；如果你的比较特殊，就填入你服务商列出的 IMAP 和 SMTP 主机/端口。
 4. 保存。邮箱即连接完成，随时可用。
 
@@ -106,7 +106,7 @@ Fastmail 有两种连接方式。最快的是：在 MCPEmails 的 Fastmail 卡�
 
 ## 为什么可以放心地快速完成
 
-这里的快不是靠在安全上偷工减料换来的。邮件在每次调用时实时获取、从不存储：正文、主题和附件交给智能体后会立即丢弃。每个邮箱唯一被持久化的东西，是你的 OAuth 令牌或应用密码。它在存储时用 AES-256-GCM 加密，只有在请求需要时才在我们的服务器上解密，并且从不发送给你的智能体。发送始终经由你自己的服务商，所以你的域名信誉依旧属于你。如果想了解架构细节，请阅读[为什么“邮件从不存储”真的很重要](/blog/why-email-never-stored-matters)。
+这里的快不是靠在安全上偷工减料换来的。你的智能体读取的邮件在每次调用时实时获取、不会被存储：正文、主题和附件交给智能体后会立即丢弃。每个邮箱保留的是你的 OAuth 令牌或应用密码，它在存储时用 AES-256-GCM 加密，只有在请求需要时才在我们的服务器上解密；此外还有你使用的功能所需的内容，例如定时邮件或待审批的发送。凭据从不发送给你的智能体。发送始终经由你自己的服务商，所以你的域名信誉依旧属于你。如果想了解架构细节，请阅读[为什么“邮件从不存储”真的很重要](/blog/why-email-never-stored-matters)。
 
 ## 总结
 

@@ -34,6 +34,8 @@ Zum Sendezeitpunkt verschickt ein Dispatcher auf dem Server von MCPEmails, der d
 
 Weist der Mailserver die Nachricht ab, bevor er irgendetwas davon angenommen hat, versucht es der Dispatcher jede Minute erneut, bis zu 15 Minuten nach dem Sendezeitpunkt. Wurde das Postfach in der Zwischenzeit getrennt, wird die Nachricht gar nicht gesendet.
 
+Wenn die **Versandregel** des Postfachs auf **Vor dem Senden prüfen** steht, wartet die geplante E-Mail zuerst auf der Seite **Freigaben** im Dashboard. Öffnen Sie die Anfrage, lesen Sie sie und klicken Sie auf **Freigeben und einplanen**; der Assistent kann sie nicht für Sie freigeben. Sie geht dann zur gewählten Zeit hinaus, oder sofort, wenn diese Zeit schon vorbei ist. Eine Anfrage, die niemand freigibt, läuft ab, und zwar nach einem Tag, sofern kein Inhaber oder Admin des Workspace eine längere Wartezeit gewählt hat, und nichts wird gesendet. Eine geplante E-Mail, die von einer Sicherheitssperre erfasst wird oder einen Tag oder länger überfällig ist, geht ebenfalls zu **Freigaben** und wartet auf eine Person.
+
 ## Prompts, mit denen das Planen sauber klappt
 
 > Schreib eine kurze Dankesmail an dana@example.com für das Gespräch heute und plane sie für Montag um 09:00 Uhr, Europe/Oslo. Zeig mir den Text und den Sendezeitpunkt, bevor du sie einplanst.
@@ -63,8 +65,8 @@ Die Bestätigung nennt die Zeit in UTC. Lassen Sie sich die Zeit vom Assistenten
 
 ## Was geplantes Senden nicht kann
 
-- **Innerhalb eines Verlaufs antworten.** Eine geplante E-Mail ist eine neue Nachricht mit eigenem Betreff und wird deshalb nicht als Antwort in den Verlauf eingeordnet. Für eine Antwort, die in die Unterhaltung gehört, lassen Sie den Assistenten einen Antwortentwurf speichern (\`draft\` mit der Aktion \`reply\`) und senden ihn selbst, wenn es so weit ist.
-- **Auf einen Anhang in einer anderen E-Mail verweisen.** Die Datei muss in der Anfrage selbst enthalten sein, insgesamt 10 MB. Beim sofortigen Senden kann eine Datei direkt aus einer Nachricht in Ihrem Postfach angehängt werden; beim Planen nicht.
+- **Bei Outlook im Verlauf antworten.** Bei Gmail- und IMAP-Postfächern bleibt eine geplante Antwort in ihrem Verlauf: Bitten Sie den Assistenten, eine Antwort auf diese Nachricht zu planen. Bei einem Outlook-Postfach geht eine geplante E-Mail als neue Nachricht hinaus. Für eine Antwort dort lassen Sie den Assistenten einen Antwortentwurf speichern (\`draft\` mit der Aktion \`reply\`) und senden ihn selbst, wenn es so weit ist.
+- **Auf einen Anhang in einer anderen E-Mail verweisen.** Die Datei muss in der Anfrage selbst enthalten sein, insgesamt 15 MB. Beim sofortigen Senden kann eine Datei direkt aus einer Nachricht in Ihrem Postfach angehängt werden; beim Planen nicht.
 - **Wiederholen.** Jede geplante E-Mail wird einmal gesendet. Für eine wöchentliche Erinnerung planen Sie jede einzeln.
 - **Die exakte Sekunde treffen.** Die Warteschlange wird einmal pro Minute geprüft.
 

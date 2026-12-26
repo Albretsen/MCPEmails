@@ -8,7 +8,7 @@ Esto no es un intercambio entre seguridad y comodidad en el que sacrificas una p
 
 ## La recomendación en 30 segundos
 
-Usa **OAuth** cuando tu cliente MCP lo admita. Hoy eso cubre claude.ai, Claude Desktop y Cursor. Pegas una URL, inicias sesión, apruebas los alcances y listo. Ningún secreto que copiar, ninguno que guardar, ninguno que filtrar.
+Usa **OAuth** cuando tu cliente MCP lo admita. Hoy eso cubre claude.ai, Claude Desktop, Cursor y VS Code. Pegas una URL, inicias sesión, apruebas los alcances y listo. Ningún secreto que copiar, ninguno que guardar, ninguno que filtrar.
 
 Usa una **clave de API** cuando tu cliente no tenga flujo de OAuth. Cline, el asistente de IA de JetBrains, un cron de Python, un script de shell que canaliza JSON-RPC por cURL: todos necesitan un token de portador. Creas una en el panel, defines su alcance, la copias una vez y la pasas en la cabecera \`Authorization\`.
 
@@ -18,7 +18,7 @@ Si ambas opciones están disponibles para el mismo cliente, elige OAuth. Cuantos
 
 OAuth es el camino sin clave. En lugar de generar tú una credencial y pegarla en algún sitio, el cliente y el servidor la negocian directamente, y el token vive dentro del cliente en vez de en un archivo de configuración que tú gestionas.
 
-En claude.ai, el flujo es: **Customize → Connectors → Add connector → pega la URL → Connect → inicia sesión y aprueba.** La URL es el endpoint MCP, \`https://mcpemails.com/api/mcp\`. Una vez que apruebas, el agente tiene acceso y tú no has tenido que tocar ningún secreto.
+En claude.ai, el flujo es: **Customize → Connectors → + Add → Add custom connector → pega la URL → Continue → Add → inicia sesión y aprueba.** La URL es el endpoint MCP, \`https://mcpemails.com/api/mcp\`. Una vez que apruebas, el agente tiene acceso y tú no has tenido que tocar ningún secreto.
 
 Por debajo es OAuth estándar y actual:
 
@@ -76,7 +76,7 @@ Tu cliente es claude.ai, Claude Desktop o Cursor. Quieres cero secretos en tu co
 
 Tu cliente no admite OAuth: Cline, JetBrains, los ejecutores de herramientas al estilo de OpenAI o tu propio código. Escribes scripts que llaman al endpoint con cURL o un programa pequeño. Necesitas una credencial estable que un proceso sin interfaz pueda usar sin que una persona tenga que hacer clic en una pantalla de consentimiento. Una clave con alcance encaja perfectamente aquí, y hay un recorrido completo para los [clientes Cursor, Cline y VS Code](/blog/email-for-ai-agents-cursor-cline-vscode).
 
-Una cosa más que es cierta sin importar cuál elijas: los límites de uso. Cada workspace tiene un tope por minuto fijado por su plan (consulta [precios](/pricing)), y cada clave de API recibe ventanas por minuto, por hora y por día dimensionadas según ese plan, así que una sola clave puede usar todo el tope y varias claves lo comparten. Cuando alcanzas un límite, el servidor te devuelve un valor \`retry_after\` en segundos. Respétalo, y nunca reintentes a ciegas un envío de \`email_compose\`: enviarías el mensaje dos veces.
+Una cosa más que es cierta sin importar cuál elijas: los límites de uso. Cada workspace tiene un tope por minuto fijado por su plan (consulta [precios](/pricing)), y cada clave de API recibe ventanas por minuto, por hora y por día dimensionadas según ese plan, así que una sola clave puede usar todo el tope y varias claves lo comparten. Cuando alcanzas un límite, el servidor te devuelve un valor \`retry_after\` en segundos. Respétalo, y nunca reintentes a ciegas un envío de \`email_compose\` o enviarías el mensaje dos veces: pregunta a \`email_read\` con la acción \`send_status\` si salió.
 
 ## En resumen
 

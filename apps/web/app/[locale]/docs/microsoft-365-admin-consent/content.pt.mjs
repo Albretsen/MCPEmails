@@ -52,7 +52,7 @@ const pt = {
       items: [
         'O link abre a página de consentimento do administrador da própria Microsoft (`login.microsoftonline.com/organizations/v2.0/adminconsent`) para o MCPEmails. Você entra com a sua conta corporativa da Microsoft na página da Microsoft. O MCPEmails nunca vê a sua senha.',
         `Para aprovar, é preciso uma função que possa conceder consentimento em todo o locatário para permissões delegadas. A [Microsoft lista](${MS_GRANT}) Administrador de Funções Privilegiadas, Administrador de Aplicativos na Nuvem, Administrador de Aplicativos e Administrador de IA, e um Administrador Global também pode fazer isso.`,
-        'Revise as permissões e aceite. A aprovação vale uma vez para toda a organização. Cada pessoa continua entrando com a própria conta ao conectar e só tem acesso à própria caixa de correio.',
+        'Revise as permissões e aceite. A aprovação vale uma vez para toda a organização. Cada pessoa continua entrando com a própria conta ao conectar e alcança só o que essa conta já consegue abrir.',
         'Em seguida, você chega a uma página do MCPEmails que informa se a Microsoft confirmou a aprovação. Não é preciso fazer mais nada.',
         'O link, por si só, não concede nada. Ele só inicia o fluxo da Microsoft, e nada muda no seu locatário até você aceitar lá.',
         `Prefere o centro de administração? Se o MCPEmails já aparece em **Entra ID**, **Aplicativos empresariais**, **Todos os aplicativos**, abra-o, escolha **Permissões** e clique em **Conceder consentimento do administrador**. O [guia da Microsoft](${MS_GRANT}) descreve esse caminho.`,
@@ -66,7 +66,8 @@ const pt = {
         '`Mail.Send` (delegada): enviar e-mails como a pessoa conectada. `Mail.ReadWrite` não cobre o envio, por isso é uma permissão separada.',
         '`offline_access`: manter a conexão funcionando sem precisar entrar de novo, até a pessoa desconectar ou o acesso ser removido.',
         'Quando cada pessoa entra, o MCPEmails também pede `openid`, `profile` e `email` para ler o nome e o endereço dela. As políticas de consentimento não restringem esses itens básicos de login, por isso a aprovação do admin não os inclui.',
-        'Todas as permissões são delegadas. O MCPEmails não pede nenhuma permissão de aplicativo, então só age em nome da pessoa que entrou e não consegue abrir outras caixas de correio do seu locatário.',
+        'Todas as permissões são delegadas. O MCPEmails não pede nenhuma permissão de aplicativo, então age só em nome da pessoa que fez login e alcança só o que ela já consegue abrir: a própria caixa de correio e uma caixa compartilhada à qual o Exchange deu acesso a ela.',
+        'Uma caixa compartilhada ou delegada precisa de mais duas permissões delegadas, `Mail.ReadWrite.Shared` e `Mail.Send.Shared`. Uma aprovação dada para caixas comuns não as cobre: a pessoa marca **Caixa compartilhada ou delegada** na janela de conexão e recebe um novo link de aprovação. Para ler, é preciso Full Access (Acesso Total) no Exchange; para enviar, Send As (Enviar Como) ou Send on Behalf (Enviar em Nome de).',
         'As mensagens são buscadas na Microsoft em tempo real a cada solicitação e não são armazenadas. O token de cada login é armazenado criptografado, e os dados ficam em Estocolmo. Veja [segurança](/security).',
       ],
     },

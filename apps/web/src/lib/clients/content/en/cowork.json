@@ -87,7 +87,7 @@
     },
     {
       "q": "Can Cowork send email without me seeing it?",
-      "a": "It can if you let it. Sending is gated on the send:email scope, so a token without that scope cannot send at all. An inbox owner can also require human approval in the dashboard, which holds every send, reply, forward, draft send and scheduled send until a person releases it, whatever mode Cowork is running in."
+      "a": "It can if you let it. Sending is gated on the send:email scope, so a token without that scope cannot send at all. A workspace owner or admin can set the inbox's Sending rule to Review before sending, and then each send waits until a person approves it, whatever mode Cowork is running in."
     },
     {
       "q": "Is my email stored on your servers?",

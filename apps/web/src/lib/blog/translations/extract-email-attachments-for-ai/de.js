@@ -11,12 +11,12 @@ Die Funktion ist bewusst eng gefasst. Zuerst liest der Agent die Anhangsliste de
 
 MCPEmails unterstützt die Textextraktion für gängige Arbeitsformate:
 
-- Reine Textdateien und strukturierter Text wie JSON
-- CSV- und TSV-Tabellen
-- HTML-Dokumente
+- Word-, Excel- und PowerPoint-Dateien, OpenDocument, RTF und EPUB
+- Reiner Text, CSV, HTML und JSON
 - PDFs mit extrahierbarer Textebene
+- Gespeicherte E-Mails (.eml, .msg), Kalender- und Kontaktdateien (.ics, .vcf) sowie zip-, tar- und gz-Archive
 
-Bei PDFs kommt es auf die „extrahierbare Textebene“ an. Ein normal exportiertes PDF lässt sich meist direkt lesen. Ein Scan, der nur aus einem Bild besteht, braucht unter Umständen erst OCR, bevor daraus durchsuchbarer Text wird. MCPEmails meldet, was es lesen kann, statt so zu tun, als hätte jedes Dokument perfekt maschinenlesbaren Inhalt.
+Bei PDFs kommt es auf die „extrahierbare Textebene“ an. Ein normal exportiertes PDF lässt sich meist direkt lesen. Ein gescanntes PDF oder ein Bild kommt dort, wo die KI-App Bilder anzeigt, als Bild zurück, sodass das Modell es ansehen kann; MCPEmails führt keine OCR durch. Die alten Formate .xls und .ppt werden nicht gelesen.
 
 ## Ein praktischer Ablauf für Anhänge
 
@@ -31,9 +31,9 @@ So bleibt die Anfrage verhältnismäßig. Der Agent zieht nicht jeden Anhang jed
 
 ## Warum Extraktion besser ist als wahlloses Herunterladen
 
-Ein Agent braucht keine rohen Bytes, um eine Tabelle zusammenzufassen, eine Frist zu finden oder zwei Positionen zu vergleichen. Den Text aus einem ausgewählten Anhang zu extrahieren hält den E-Mail-Workflow auf die Aufgabe des Nutzers fokussiert. MCPEmails speichert weder Nachrichtentexte noch Anhänge dauerhaft; die Extraktion passiert flüchtig für die jeweilige Anfrage.
+Ein Agent braucht keine rohen Bytes, um eine Tabelle zusammenzufassen, eine Frist zu finden oder zwei Positionen zu vergleichen. Den Text aus einem ausgewählten Anhang zu extrahieren hält den E-Mail-Workflow auf die Aufgabe des Nutzers fokussiert. MCPEmails bewahrt die Nachrichtentexte und Anhänge, die ein Agent liest, nicht auf; die Extraktion passiert flüchtig für die jeweilige Anfrage.
 
-Wenn die Originaldatei selbst wichtig ist, können Sie stattdessen einen einzelnen Anhang herunterladen. Das ist nützlich, wenn jemand ein Dokument ablegen möchte oder ein Client die Datei als Vorschau anzeigen kann. Für die meisten KI-gestützten Fragen liefert die Textextraktion dem Agenten aber genau das, was er braucht, und nicht mehr.
+Wenn die Originaldatei selbst wichtig ist, können Sie stattdessen einen einzelnen Anhang herunterladen, bis 25 MB, oder ihn vom Agenten in Google Drive oder OneDrive speichern lassen, sobald Sie eines davon unter **Einstellungen**, **Cloud-Speicher** verbunden haben. Das ist nützlich, wenn jemand ein Dokument ablegen möchte oder ein Client die Datei als Vorschau anzeigen kann. Für die meisten KI-gestützten Fragen liefert die Textextraktion dem Agenten aber genau das, was er braucht, und nicht mehr.
 
 ## Anhangstext als nicht vertrauenswürdigen Inhalt behandeln
 

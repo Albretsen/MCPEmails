@@ -95,7 +95,7 @@
       },
       {
         "q": "Se MCPEmails collega la mia casella, la mia posta viene salvata?",
-        "a": "No. I messaggi vengono letti in tempo reale dal tuo provider a ogni richiesta e scartati una volta inviata la risposta. Restano salvati un token OAuth o una password per le app, cifrati, perché le richieste successive possano accedere, e gli eventuali messaggi che programmi, conservati cifrati fino all'invio. Puoi revocare l'accesso in qualsiasi momento."
+        "a": "No. I messaggi vengono letti in tempo reale dal tuo provider a ogni richiesta e scartati una volta inviata la risposta. Restano salvati un token OAuth o una password per le app, cifrati, perché le richieste successive possano accedere, e la parte di un messaggio che serve ad alcune funzionalità: invii programmati e trattenuti, follow-up e posticipi e il registro delle esecuzioni delle automazioni. Puoi revocare l'accesso in qualsiasi momento."
       }
     ]
   },

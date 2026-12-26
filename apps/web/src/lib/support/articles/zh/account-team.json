@@ -85,6 +85,9 @@
         "任何人，包括所有者和管理员，都无法打开他人的个人邮箱。",
         "成员可以在“成员”页面的 What you can reach 中查看自己的访问权限。"
       ],
+      "body": [
+        "所有者和管理员可以更改收件箱的发送规则，并批准公司邮箱的发送。私有邮箱的发送只能由邮箱所有者批准。成员可以查看公司邮箱的请求，但不能做决定。"
+      ],
       "links": [
         {
           "label": "成员",
@@ -102,7 +105,7 @@
       "summary": "新邮箱默认是私有的。连接邮箱的人可以把它共享给工作区。",
       "keywords": "个人 私有 全公司 公司邮箱 共享 团队 可见性 谁能使用 设为个人 company-wide private",
       "steps": [
-        "在“收件箱”中，点击该邮箱打开详情。",
+        "在“收件箱”中点击该邮箱，然后选择“Access and AI”标签页。",
         "在 Who can use it 下选择 Company-wide。之后工作区里的每个人都能从它发送。",
         "所有者或管理员可以在“成员”页面的 Company mailboxes 中缩小范围。",
         "要把公司邮箱交还给某一个人，所有者或管理员在那里打开它，选择 Advanced，再点 Make personal。"
@@ -153,9 +156,9 @@
       "summary": "各自的邮箱保持私有，两人都能从共享邮箱发送。",
       "keywords": "两个人 合伙人 不同公司 共用一个邮箱 共享收件箱 设置 示例 同事",
       "steps": [
-        "所有者在“成员”中以成员身份邀请另一个人。",
+        "所有者在“成员”中以成员身份邀请另一个人。邀请功能需要 Business 套餐。",
         "你们各自连接自己的邮箱。邮箱默认是 Private，只有你能使用自己的邮箱。",
-        "连接共享邮箱的人在“收件箱”中打开它，把 Who can use it 设为 Company-wide。",
+        "连接共享邮箱的人在“收件箱”中打开它，在“Access and AI”标签页上把 Who can use it 设为 Company-wide。",
         "现在你们两人都能从它发送。其他内容都不会共享。"
       ],
       "links": [
@@ -175,8 +178,8 @@
       "summary": "把 support@ 共享给负责回复的人，并选择谁可以发送。",
       "keywords": "客服团队 支持 共享邮箱 support@ 客服人员 设置 示例 谁能发送 只读",
       "steps": [
-        "连接 support@，在“收件箱”中打开它，把 Who can use it 设为 Company-wide。",
-        "在“成员”中以成员身份邀请每个人。",
+        "连接 support@，在“收件箱”中打开它，在“Access and AI”标签页上把 Who can use it 设为 Company-wide。",
+        "在“成员”中以成员身份邀请每个人。邀请功能需要 Business 套餐。",
         "在 Company mailboxes 下打开 support@，把 Shared with 设为 Chosen people only。",
         "给负责回复的人 Can send，只阅读或写草稿的人 Can read。点击 Save。",
         "如果想在回复发出前检查，请为 support@ 开启发送前审核。"
@@ -265,11 +268,12 @@
     {
       "id": "password-and-sign-in",
       "title": "更改或重置密码",
-      "summary": "在“设置”中更改，或在登录页点击“忘记密码？”重置。",
-      "keywords": "密码 更改 重置 忘记密码 登录 魔法链接 magic link google github password",
+      "summary": "在“设置”的“Sign-in”下更改，或在登录页点击“忘记密码？”重置。",
+      "keywords": "密码 更改 重置 忘记密码 设置密码 确认密码 登录 魔法链接 magic link google github password",
       "steps": [
-        "在“设置”中填写“当前密码”和“新密码”，然后点击“更新密码”。",
+        "在“设置”的“Sign-in”下填写“当前密码”、“新密码”和“确认新密码”，然后点击“更新密码”。",
         "密码至少 8 个字符。",
+        "用 Google 或 GitHub 注册的？在“Set a password”下填写“新密码”和“确认新密码”，然后点击“设置密码”。",
         "忘记了？在登录页点击“忘记密码？”。链接 60 分钟内有效。",
         "你也可以用 Google、GitHub 或魔法链接登录。"
       ],
@@ -277,6 +281,39 @@
         {
           "label": "设置",
           "href": "/dashboard/settings"
+        },
+        {
+          "label": "关联 Google 或 GitHub",
+          "href": "/help#article-sign-in-methods"
+        }
+      ]
+    },
+    {
+      "id": "sign-in-methods",
+      "title": "将 Google 或 GitHub 关联到账户",
+      "summary": "在“设置”的“Sign-in”下关联或取消关联 Google 和 GitHub，让每种登录方式都进入同一个账户。",
+      "keywords": "登录方式 关联 取消关联 google github 登录 社交账号 密码被删除 API 密钥被删除 连接被重置",
+      "steps": [
+        "打开“设置”，然后打开“Sign-in”。",
+        "在“Sign-in methods”下，选择“Link Google”或“Link GitHub”，并在对方页面上完成操作。",
+        "如需移除某一种，点击“Unlink”。你至少需要保留另一种登录方式。",
+        "如需给用 Google 或 GitHub 创建的账户添加密码，在同一页面使用“Set a password”。"
+      ],
+      "body": [
+        "当你第一次用邮箱地址与某个密码账户相同的 Google 或 GitHub 账号登录或进行关联时，MCPEmails 会删除旧密码、你的 API 密钥和 AI 应用连接，并给你发邮件通知。收件箱和设置会保留。之后请设置新密码，并重新连接你的应用。"
+      ],
+      "links": [
+        {
+          "label": "设置",
+          "href": "/dashboard/settings"
+        },
+        {
+          "label": "更改或重置密码",
+          "href": "/help#article-password-and-sign-in"
+        },
+        {
+          "label": "控制台 API 密钥",
+          "href": "/dashboard/keys"
         }
       ]
     },
@@ -300,20 +337,47 @@
     {
       "id": "audit-log",
       "title": "查看运行过哪些工具调用",
-      "summary": "“安全”中的审计日志列出每次 MCP 工具调用，以及其收件箱、API 密钥和状态。",
+      "summary": "“安全”中的审计日志列出 MCP 工具调用，以及操作人、收件箱、API 密钥和状态。",
       "keywords": "审计日志 活动 历史 工具调用 谁 什么 何时 api 密钥 api key 安全 记录 audit log",
       "steps": [
         "打开“安全”。",
         "滚动到“审计日志”。",
-        "每一行显示工具、收件箱、API 密钥、状态、时间戳和耗时。"
+        "每一行显示工具、操作人、收件箱、API 密钥、状态、时间戳和耗时。",
+        "要查找某一次发送，请使用“按发送 ID 或 Message-ID 搜索”。"
       ],
       "body": [
-        "日志从不记录邮件主题、正文或收件人。"
+        "所有者和管理员可以看到每一次调用，以及“Team changes”和“Export CSV”。成员只能看到自己可见收件箱上的调用。日志从不记录邮件主题、正文或收件人。"
       ],
       "links": [
         {
           "label": "安全",
           "href": "/dashboard/security"
+        }
+      ]
+    },
+    {
+      "id": "webhooks-new-mail",
+      "title": "新邮件到达时接收 Webhook",
+      "summary": "在 Pro 和 Business 套餐上，邮件到达时 MCPEmails 会向你的 URL 发送签名的 POST 请求，通常在两分钟内。",
+      "keywords": "webhook webhooks 新邮件 事件 post 端点 url 签名密钥 n8n 触发器 送达记录 发送测试 内容",
+      "steps": [
+        "打开“API 密钥”，点击“添加 Webhook”。",
+        "输入“端点 URL”。它的开头必须是 https://.",
+        "如需更改“内容”或“收件箱”，打开“高级”。然后点击“创建 Webhook”。",
+        "复制签名密钥。它只显示一次。",
+        "点击“发送测试”发送测试事件。“送达记录”会列出每次尝试及其结果。"
+      ],
+      "body": [
+        "内容中列出新邮件的 ID；如果选择“消息 ID、发件人和主题”，还会包含发件人和主题。它从不包含邮件正文：你的接收端用 API 密钥读取邮件。所有者和管理员管理 Webhook。每个工作区最多 10 个，最多监听 25 个收件箱。"
+      ],
+      "links": [
+        {
+          "label": "Webhook 参考",
+          "href": "/docs/api"
+        },
+        {
+          "label": "控制台 API 密钥",
+          "href": "/dashboard/keys"
         }
       ]
     },
@@ -362,14 +426,17 @@
     {
       "id": "data-and-privacy",
       "title": "我们存储了哪些邮件数据",
-      "summary": "除定时发送和待审批的邮件外，邮件内容从不存储。邮箱密码经过加密。",
+      "summary": "助手读取的邮件不会被存储。你开启的少数功能会在有限时间内保留一小部分内容。",
       "keywords": "隐私 数据 存储 加密 gdpr 欧盟 eu 训练 凭据 密码 令牌 删除 导出 privacy",
       "steps": [
-        "助手当下读取或发送的邮件都是实时获取的，从不存储。",
+        "助手当下读取或发送的邮件都是实时获取的，不会存储。",
         "定时或待审批的邮件会存储到发送或审批完成为止。7 天后其内容会被清除，待审批请求在 90 天后删除。",
-        "邮箱密码和令牌使用 AES-256-GCM 加密。",
-        "账户数据存储在欧盟的斯德哥尔摩。你的邮件从不用于训练 AI 模型。",
-        "如需获取你的数据副本，请给我们写信。"
+        "后续跟进和暂缓功能会以加密方式保存主题、发件人和收件人。自动化运行记录会保存发件人和主题的前 120 个字符，保存 90 天。",
+        "账户数据存储在欧盟的斯德哥尔摩。邮箱密码和令牌使用 AES-256-GCM 加密。",
+        "你的邮件从不用于训练 AI 模型。如需获取你的数据副本，请给我们写信。"
+      ],
+      "body": [
+        "发票收集会以加密方式保存所找到单据的详细信息。你上传用于附加的文件会保留约 2 小时。完整清单见隐私政策。"
       ],
       "links": [
         {

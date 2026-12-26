@@ -8,7 +8,7 @@ const post = {
     'Connect a business email on your own domain to an AI agent with MCPEmails',
   authorId: 'asgeir',
   publishedAt: '2026-09-15T09:00:00.000Z',
-  updatedAt: '2026-12-22T00:00:00.000Z',
+  updatedAt: '2026-12-26T00:00:00.000Z',
   tags: ['Business email', 'IMAP', 'Google Workspace', 'Tutorial'],
   featured: false,
   content: `> **On Microsoft 365?** If your company mailbox turns out to be a Microsoft tenant, this guide will help you confirm that. Connect it with **Outlook** and Sign in with Microsoft instead of IMAP; your IT admin may need to approve the app once for the whole organisation first. The [Outlook and Microsoft 365 guide](/blog/connect-outlook-microsoft-365-ai-agent-mcp) has the steps.
@@ -26,7 +26,7 @@ Most guides for connecting email to an AI agent assume your address ends in gmai
 
 ## Step 1: Find out who actually runs your mail
 
-MCPEmails tries to answer this for you. Type your address into the IMAP connect form, pause for half a second, and it checks four sources in order: a table of providers that caused real connection failures, your domain's RFC 6186 service records, your MX record matched back against that table, and Mozilla's autoconfiguration database. Nothing is filled in unless both halves resolved.
+MCPEmails tries to answer this for you. Type your address into the IMAP connect form, pause for half a second, and it checks four sources in order: a table of providers that caused real connection failures, your domain's RFC 6186 service records, your MX record matched back against that table, and Mozilla's autoconfiguration database. Nothing is filled in unless both halves resolved. If those find nothing for your own domain, setup looks up the mail servers itself and shows them for you to check or change.
 
 To check yourself first:
 
@@ -53,7 +53,7 @@ Workspace connects with a **Google app password** over IMAP (\`imap.gmail.com\` 
 
 ### Zoho Mail
 
-**Enable IMAP access** first, under Settings → Mail Accounts → the address → IMAP Access. It is off by default and set per mailbox, so enabling it for yourself does nothing for a colleague. Generate an **application-specific password** too if two-factor authentication is on.
+The quickest route is **Sign in with Zoho**. To connect with a password instead, **enable IMAP access** first, under Settings → Mail Accounts → the address → IMAP Access. It is off by default and set per mailbox, so enabling it for yourself does nothing for a colleague. Generate an **application-specific password** too if two-factor authentication is on. The Zoho plan must include IMAP, and Zoho Mail Free does not.
 
 Your host depends on two things Zoho never shows together: which of its six regional data centres the account lives in (\`.com\`, \`.eu\`, \`.in\`, \`.com.au\`, \`.jp\`, \`zohocloud.ca\`), and whether it is a paid custom-domain organization account, which uses \`imappro\` and \`smtppro\` for that region. MCPEmails asks for both and builds the hostname.
 
@@ -106,7 +106,7 @@ One person can [manage several company mailboxes](/for/business). If colleagues 
 
 Everything your agent sends builds its From header from one field: the inbox's display name, in front of your address. Leave it empty and mail goes out as the bare address.
 
-Set it per inbox on the inbox detail page, where a preview shows the header as recipients see it. An agent can set it too, with \`signature_set\` and the \`sender_name\` argument. Names are capped at 100 characters, with control characters and angle brackets stripped so a name cannot smuggle a second address into the header. Set a signature while you are there: [email signatures for Claude](/blog/email-signatures-for-claude).
+Set it per inbox: on the **Inboxes** page, click the inbox and fill in **Sender name** on the **Sending** tab of the side panel, where a preview shows the header as recipients see it. An agent can set it too, with \`signature_set\` and the \`sender_name\` argument. Names are capped at 100 characters, with control characters and angle brackets stripped so a name cannot smuggle a second address into the header. Set a signature while you are there: [email signatures for Claude](/blog/email-signatures-for-claude).
 
 ## Troubleshooting business mail
 
@@ -130,7 +130,7 @@ Yes, with a Google app password over IMAP. 2-Step Verification must be on to cre
 Supply them yourself: host, port, security mode, and your full address as the username. If the first transport does not answer, the standard alternatives are tried automatically.
 
 **Does MCPEmails store my company's email?**
-No. Message content is fetched live from your provider on each request and discarded. Only the encrypted provider credential is retained.
+No. The mail your agent reads is fetched live from your provider on each request and discarded. What is retained is the encrypted provider credential, plus what a feature you use needs, such as a scheduled message or a send waiting for approval.
 
 **Is one inbox enough on the free plan?**
 Free connects one inbox. Personal adds a few more for one person, and Pro more again for someone running a business. Current inbox counts and prices are on the [pricing page](/pricing).

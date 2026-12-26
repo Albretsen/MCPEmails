@@ -18,10 +18,12 @@ Velg et pollintervall som matcher toleransen din for forsinkelse opp mot ratebud
 
 En automatisk e-postsvarer kjører nesten alltid som et skript eller en cron-jobb, ikke inne i en chat-klient. Det betyr [API-nøkkel-veien, ikke OAuth](/blog/oauth-vs-api-keys-ai-email-access).
 
-I dashbordet går du til **API Keys**, oppretter en nøkkel og gir den scopene du faktisk trenger:
+I dashbordet går du til **API-nøkler**, oppretter en nøkkel og gir den scopene du faktisk trenger:
 
 - \`read:email\`: for å polle, liste og lese meldinger med \`email_read\`.
 - \`send:email\`: for å kalle \`email_compose\` (action \`reply\`).
+- \`manage:drafts\`: for å lagre svar med \`draft\` mens du kjører i utkastmodus.
+- \`manage:folders\`: for å markere en melding som lest når den er håndtert.
 
 Nøkkelen vises bare én gang. Kopier den. Den ser ut som \`mcpe_9f86d081...\` og du sender den med på hver forespørsel:
 
@@ -32,10 +34,10 @@ Authorization: Bearer mcpe_9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6
 MCP-endepunktet er én enkelt URL:
 
 \`\`\`
-https://www.mcpemails.com/api/mcp
+https://mcpemails.com/api/mcp
 \`\`\`
 
-Gi **bare** de scopene jobben bruker. Hvis en fremtidig versjon av svareren din trenger å videresende eller flagge e-post, legger du til disse funksjonene da. En nøkkel som kan lese og svare, er en nøkkel som, hvis den lekker, bare kan lese og svare. (For hele bildet om håndtering og rotasjon av nøkler, se [dokumentasjonen](/docs).)
+Gi **bare** de scopene jobben bruker. Hvis en fremtidig versjon av svareren din trenger å planlegge eller slette e-post, legger du til disse funksjonene da. En nøkkel som lekker, kan bare gjøre det scopene tillater. (For hele bildet om håndtering og rotasjon av nøkler, se [dokumentasjonen](/docs).)
 
 ## Løkken
 
@@ -83,7 +85,7 @@ Tre ting å legge merke til. For det første kaller agenten \`inbox_list\` for �
 
 ### Markere meldinger som håndtert
 
-Hvis du vil at en melding skal slutte å dukke opp som ulest når du har svart, leser du den med \`mark_as_read\` satt, eller kaller \`mark_read\` eksplisitt. Vær bevisst her: hvis løkken din svarer, men aldri markerer meldingen som lest, vil neste tikk svare igjen. Marker-som-håndtert er hvordan løkken forblir idempotent.
+Hvis du vil at en melding skal slutte å dukke opp som ulest når du har svart, kaller du \`email_organize\` med handlingen \`flag\` og \`flag_action: "read"\`. Det kallet krever scopet \`manage:folders\`. Vær bevisst her: hvis løkken din svarer, men aldri markerer meldingen som lest, vil neste tikk svare igjen. Marker-som-håndtert er hvordan løkken forblir idempotent.
 
 ## Ratebegrensninger, og hvorfor du aldri prøver et send-kall på nytt i blinde
 
@@ -93,23 +95,22 @@ Når du treffer en hastighetsgrense, returnerer serveren en feil du kan prøve p
 
 En bruksgrense på planen er noe annet, og den kan du ikke prøve på nytt. Når et arbeidsområde når en slik grense, kommer kallet tilbake som et vanlig verktøyresultat med \`isError: true\` og en \`_meta["com.mcpemails/usage_limit"]\`-blokk i stedet for en JSON-RPC-feil, uten \`retry_after\`. Å prøve på nytt brenner bare sykluser fram til \`reset_at\` eller en oppgradering, så stopp løkken og vis det fram.
 
-Her er regelen som betyr mest: **prøv aldri en \`email_compose\`-sending eller -respons automatisk på nytt i blinde.** En sending er ikke idempotent. Hvis et send-kall får tidsavbrudd eller returnerer tvetydig, kan et naivt nytt forsøk levere det samme svaret to ganger. Prøv *lesinger* på nytt fritt; behandle *sendinger* som engangskall, og prøv bare på nytt ved en eksplisitt feil du kan prøve på nytt, med backoff og et hardt tak.
+Her er regelen som betyr mest: **prøv aldri en \`email_compose\`-sending eller -respons automatisk på nytt i blinde.** Hvis et send-kall får tidsavbrudd eller returnerer tvetydig, kan et naivt nytt forsøk levere det samme svaret to ganger. Send med en \`idempotency_key\` på hver sending: det identiske kallet med samme nøkkel kjøres én gang innen 24 timer. Etter et uklart resultat kaller du \`email_read\` med handlingen \`send_status\` og den nøkkelen for å se om svaret gikk ut, og du sender ikke på nytt før du vet. Prøv *lesinger* på nytt fritt; prøv *sendinger* på nytt bare ved en eksplisitt feil du kan prøve på nytt, med samme nøkkel, backoff og et hardt tak.
 
 \`\`\`python
 def send_with_backoff(**kwargs):
+    key = "reply-" + kwargs["message_id"]   # same key on every attempt
     delay = 2
     for attempt in range(3):
         try:
-            return email_compose(action="reply", **kwargs)
+            return email_compose(action="reply", idempotency_key=key, **kwargs)
         except RateLimited as e:
             sleep(e.retry_after or delay)
             delay *= 2
         except RetryableError:
             sleep(delay)
             delay *= 2
-        # any other error: do NOT retry a send. log it, move on.
-        else:
-            break
+        # any other error leaves the loop here: do NOT retry a send. log it, move on.
     raise SendFailed(kwargs)
 \`\`\`
 
@@ -127,6 +128,8 @@ Ikke svar alle. Start med en smal tillatelsesliste: et support-alias, et bestemt
 
 Den tryggeste versjonen av dette er egentlig ikke en automatisk svarer i det hele tatt, men en automatisk *utkast-skriver*. Agenten leser, lager utkast og klargjør svaret, men en person godkjenner sendingen. MCPEmails støtter utkast, så du kan la løkken kalle \`draft\` (action \`create\`) i stedet for \`email_compose\`, og deretter sende de gode selv. Kjør i utkastmodus i en uke. Les hva den ville ha sendt. Først da slår du på automatisk sending for dem du stoler på.
 
+Senderegelen til innboksen avgjør om løkken i det hele tatt kan sende. Med **Se gjennom før sending** venter hver sending fra en API-nøkkel på siden **Godkjenninger** til en innlogget person godkjenner den, og da får du godkjenningssteget uten å skrive det selv. Med **Bekreft i chatten** blir den første sendingen avvist, og du blir bedt om en bekreftelse. Svar uten tilsyn krever at innboksen står på **Send automatisk**. For et utkast med fast tekst gjør en automatisering med handlingen **Lag et svarutkast** jobben uten kode.
+
 ### Stopp løkker og selvsvar
 
 To klassiske feilmoduser:
@@ -142,7 +145,7 @@ Gi utkast-modellen stramme instruksjoner og et lengdetak. For support-svar slår
 
 Hvis jeg skulle satt dette i drift for en ekte innboks i morgen, ville jeg startet smått og kjedelig:
 
-1. API-nøkkel med \`read:email\` og \`send:email\`, avgrenset til én innboks.
+1. API-nøkkel med \`read:email\`, \`manage:drafts\`, \`manage:folders\` og \`send:email\`, avgrenset til én innboks.
 2. Poll \`email_read(action: "list", unread: true)\` hvert annet minutt.
 3. Tillatelsesliste med nøyaktig ett support-alias.
 4. Kun utkastmodus: opprett utkast, send ingenting automatisk.
