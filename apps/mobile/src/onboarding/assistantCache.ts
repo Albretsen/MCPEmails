@@ -1,4 +1,6 @@
+import type { Memory } from '../approval/memory.ts';
 import { AccountAccessLost } from '../auth/accountTransport.ts';
+import { isRecord } from '../settings/contract.ts';
 import { AssistantScopeChanged, connectedAssistant, type AssistantResult, needsAssistant, readAssistantSnapshot, canonicalTime, type Milestone, type AssistantStatus } from './assistantStatus.ts';
 
 type Auth = Parameters<typeof readAssistantSnapshot>[0] & { environment: string };
@@ -20,6 +22,11 @@ type Storage = {
 };
 
 const lifetime = 120_000;
+/** The last answer on the phone (src/storage), for the pages to show. It is never put in a snapshot. */
+const copy = 'copy/assistants';
+/** An app that was updated since can have written it in another way. */
+const readable = (value: unknown): value is AssistantStatus => isRecord(value) && Array.isArray(value.initialized) &&
+  [value.profiles, value.disconnected].every(list => list === undefined || Array.isArray(list));
 
 // Completion concerns onboarding only. A newer server reset starts another
 // round. Loss of a key, a legacy response and stale replicas cannot do so.
@@ -105,7 +112,9 @@ export function assistantHints(storage: Storage) {
 
 // Bound to a single signed-in React tree. Prefetch may beat Settings, so
 // consumers must still match both the signed-in user and the workspace.
-export function createAssistantCache(auth: Auth, hints?: ReturnType<typeof assistantHints>) {
+export function createAssistantCache(auth: Auth, hints?: ReturnType<typeof assistantHints>,
+  /** What the phone keeps of a workspace. */
+  kept?: (workspaceId: string) => Memory) {
   let snapshot: Snapshot = {};
   let checked = 0;
   let generation = 0;
@@ -135,6 +144,11 @@ export function createAssistantCache(auth: Auth, hints?: ReturnType<typeof assis
   function publish(value: Snapshot) {
     snapshot = value;
     listeners.forEach(notify => notify());
+  }
+  /** Only the status, never the attempt or credential ID. */
+  function keep(workspaceId: string, status: AssistantStatus) {
+    const shelf = kept?.(workspaceId);
+    if (shelf && JSON.stringify(shelf.get(copy)) !== JSON.stringify(status)) shelf.set(copy, status);
   }
   function cancel() {
     active?.abort();
@@ -211,6 +225,7 @@ export function createAssistantCache(auth: Auth, hints?: ReturnType<typeof assis
       generation++;
       const hint = { workspaceId: result.workspaceId, connected: !needsAssistant(result.status), expires: checked + lifetime };
       void hints?.write(auth, hint);
+      keep(result.workspaceId, result.status);
       publish({ workspaceId: result.workspaceId, status: result.status, milestone, hint });
     } catch (error) {
       if (active !== request) return;
@@ -257,6 +272,7 @@ export function createAssistantCache(auth: Auth, hints?: ReturnType<typeof assis
         void hints?.remember(auth, workspaceId, milestone);
         const hint = { workspaceId, connected: true, expires: Date.now() + lifetime };
         void hints?.write(auth, hint);
+        keep(workspaceId, status);
         publish({ workspaceId, milestone, status, hint });
       } else if (success) listeners.forEach(notify => notify());
     },
@@ -268,5 +284,11 @@ export function createAssistantCache(auth: Auth, hints?: ReturnType<typeof assis
     },
     subscribe(listener: () => void) { listeners.add(listener); return () => { listeners.delete(listener); }; },
     snapshot: () => snapshot,
+    /** What the server said last about this workspace, also before the app was closed. Only to be shown until it says
+     * something newer: it finishes no step, is no proof in a guide and gives no feedback. For that there is `snapshot`. */
+    last(workspaceId: string): AssistantStatus | undefined {
+      const status = kept?.(workspaceId).get<unknown>(copy);
+      return readable(status) ? status : undefined;
+    },
   };
 }

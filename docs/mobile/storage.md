@@ -15,6 +15,7 @@ One set for each workspace of the account that is signed in.
 | The last answer about the account: requests with their text, recipients and the names of their files, Activity, inboxes and settings. A request that has expired isn't shown | The next answer |
 | The newest 60 drafts, and the text of those that were read, up to 50,000 characters each | The next answer |
 | Automations, and the 20 that were opened last with their history | The next answer |
+| How each assistant is: connected or not, how many inboxes it can use, and when it was used last. [Only to be shown](settings.md#approval-setup-030) | The next answer |
 | Text that isn't saved, with recipients and time: a request, a draft, the sender name of an inbox, a message to support | It is saved, sent or thrown away, or there is nothing left to save it to |
 | Photos and files somebody added to a request | The save has arrived, or the text is gone |
 | Saves that the server doesn't have yet | It has them, or refuses them |

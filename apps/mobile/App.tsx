@@ -289,7 +289,8 @@ function WorkspaceHome({ auth: account, owner, switchAccount, onReady, consent, 
   useEffect(() => { if (!read) void shelf?.ready.then(() => setRead(true)); }, [shelf, read]);
   const auth = { ...account, request: visit.request };
   const [assistant] = useState(() => (auth.environment === 'staging' || auth.environment === 'production') && !auth.automatic && auth.userId
-    ? createAssistantCache({ userId: auth.userId, environment: auth.environment, request: auth.request }, hints) : null);
+    ? createAssistantCache({ userId: auth.userId, environment: auth.environment, request: auth.request }, hints,
+      id => account.kept.shelf(owner, id)) : null);
   useEffect(() => {
     if (!assistant) return;
     // Race guide selection and the initial Settings load. Neither awaits us.

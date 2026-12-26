@@ -148,10 +148,7 @@ export function Feed({ data, settings, selecting, open, refresh, refreshing, sta
         </Animated.View> : assistant.completed && practice ?
           <View style={StyleSheet.absoluteFill}>
             <Action label={t('Set up approvals')} testID="first-approval" onPress={practice} />
-          </View> : unknown && (assistant.unavailable ?
-          <View style={StyleSheet.absoluteFill}>
-            <Action secondary testID="retry-assistant" label={t('Try again')} onPress={assistant.retry} />
-          </View> : <AssistantSkeleton />)}
+          </View> : unknown && !assistant.unavailable && <AssistantSkeleton />}
       </View>}
     </Animated.View>
     {ask.card && <AskCard store={askFirst.store} card={ask.card} hide={ask.hide} keep={ask.keep} open={askFirst.open} />}

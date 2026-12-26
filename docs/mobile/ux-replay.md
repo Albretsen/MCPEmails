@@ -284,7 +284,7 @@ Repeat C1, F1, F3, F8 and H1 in dark mode, at the largest text size, and in Germ
 | J3 Approval setup | Turn off **Ask me before sending** for one inbox and notifications on this phone, then open the page. Open each row and go Back. | The inbox is amber and says it sends without asking. Every row opens the page that changes it, and the page is right on return. |
 | J4 Guide | New account. Go through the three steps, once with Skip for now and once connecting. | One main button per step. The last step ends on Attention. |
 | J5 Assistant | Approval setup → Connect an assistant → Claude. Connect it, return. Ask Claude the question, return again. | Not used yet and Share prompt, then Used today and no main button. No clock time. Set up again opens the steps. |
-| J6 No connection | Airplane mode, then open Approval setup and an assistant. | Couldn’t check your assistants. Try again. Nothing is said to be disconnected. |
+| J6 No connection | With Claude connected, open Assistants once. Close, airplane mode, open. Look at Assistants, Claude and Approval setup, and pull down on each. Repeat with an account that signed in just before airplane mode and never got an answer. | Claude is connected, with the same line as before, and nothing says Finish connecting. Only a pull brings a card, Couldn’t refresh. With the second account the assistants have no line, and every row opens. |
 
 Repeat J1, J3 and J5 at the largest text size, on 375 × 667, sideways, in dark mode and with a screen reader.
 

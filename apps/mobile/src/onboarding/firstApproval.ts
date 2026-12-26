@@ -2,7 +2,7 @@ import { t } from '../i18n/index.ts';
 import { asks, sendable } from '../settings/asking.ts';
 import type { Mailbox } from '../settings/contract.ts';
 import { displayedRule, health, type PreferencePage, type Store } from '../settings/presentation.ts';
-import { type AssistantStatus, knownAssistants } from './assistantStatus.ts';
+import { type AssistantStatus, knownAssistants, needsAssistant } from './assistantStatus.ts';
 import { displayName } from './instructions.ts';
 
 /** How one inbox sends now, and the page that changes it. `asks` only when a rule really stops its email. */
@@ -29,10 +29,18 @@ export function inboxSummary(store: Store): { title: string; text: string; asks:
 }
 
 /** The assistant in one row: the one that works, not one that was connected before. */
-export function assistantCheck(status?: AssistantStatus, unavailable = false, now = new Date()) {
-  if (!status) return unavailable ? { title: t('Couldn’t check your assistants. Try again.'), action: 'retry' } as const
-    : { title: t('Checking your assistants…') } as const;
+export function assistantCheck(status?: AssistantStatus, now = new Date()) {
+  // No answer yet, so nothing is claimed.
+  if (!status) return { title: t('Assistants'), action: 'connect' } as const;
   const [first] = knownAssistants(status, now);
   if (!first?.state.connected) return { title: t('Connect an assistant'), text: first && displayName(first.name) + ' · ' + first.state.text, action: 'connect' } as const;
   return { title: displayName(first.name), text: first.state.text, action: 'open', name: first.name } as const;
+}
+
+/**
+ * What the guide says and does about the assistant. Its row may show an answer from before (`shown`). A step is finished
+ * by one from now (`status`), and only an assistant that works now is worth a first question.
+ */
+export function assistantStep({ status, shown }: { status?: AssistantStatus; shown?: AssistantStatus }, now = new Date()) {
+  return { row: assistantCheck(shown, now), connected: !!status && !needsAssistant(status), ask: assistantCheck(status, now).action === 'open' };
 }
