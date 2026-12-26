@@ -17,7 +17,7 @@ import { Switch } from '../ui/Switch';
 import { SymbolView } from '../ui/Symbol';
 import { Touch, space } from '../ui/Touch';
 import { Waiting } from '../ui/Waiting';
-import { askCard, asks, canAsk, createAskMemory, createAskWriter, sendable, type AskCardState } from './asking';
+import { askCard, asks, canAsk, createAskMemory, createAskWriter, notifyText, sendable, type AskCardState } from './asking';
 import { confirmRule } from './confirmRule';
 import type { Mailbox, Policy } from './contract';
 import { displayedRule, groupedRules, type Store } from './presentation';
@@ -117,32 +117,33 @@ function Failure({ switches, store }: { switches: Switches; store: AskStore }) {
 
 type Push = Pick<ReturnType<typeof usePushPreference>, 'state'> & { enable: () => unknown; disable: () => unknown };
 
-/** Offered once something asks for approval here. The system's own question
- * comes only after this switch is tapped. */
-function Notify({ push: { state, enable, disable } }: { push: Push }) {
-  const air = useAttention();
-  const reduced = useReducedMotion();
-  const off = state === 'off' || state === 'denied' || state === 'error';
-  const [wants, want] = useState<boolean>();
-  if (!off && wants === undefined) return null;
-  const detail = {
-    on: t('On'), off: t('So you don’t have to check'), denied: t('Allow notifications in device settings'),
-    busy: t('Updating…'), waiting: t('Waiting for notification setup'),
-    unavailable: t('Push unavailable on this build or device'),
-    error: t('Off'), retryOff: t('On'),
-  }[state];
+/** Notifications on this phone, with their switch. The system's own question comes only after a tap. */
+function NotifyRow({ id, push: { state, enable, disable }, changed }: { id: string; push: Push; changed?: () => void }) {
+  const [wants, want] = useState(false);
   const denied = state === 'denied';
-  const change = (on: boolean) => { want(on); void (on ? enable() : disable()); };
-  return <Animated.View entering={reduced ? undefined : FadeInDown.duration(260)} style={[panel, { backgroundColor: air.paper }]}>
-    <Row id="ask-notify" title={t('Notify me on this phone')} detail={detail}
+  const change = (on: boolean) => { want(on); changed?.(); void (on ? enable() : disable()); };
+  return <>
+    <Row id={id} title={t('Notify me on this phone')} detail={notifyText[state]}
       icon={<Mark name={{ ios: 'bell', android: 'notifications' }} />}
       onPress={denied ? () => void Linking.openSettings() : undefined}
-      end={denied ? undefined : <Switch testID="ask-notify-switch" accessibilityLabel={t('Notify me on this phone')}
+      end={denied ? undefined : <Switch testID={id + '-switch'} accessibilityLabel={t('Notify me on this phone')}
         disabled={state === 'busy' || state === 'unavailable'}
-        value={state === 'busy' ? !!wants : state === 'on' || state === 'waiting' || state === 'retryOff'}
+        value={state === 'busy' ? wants : state === 'on' || state === 'waiting' || state === 'retryOff'}
         onValueChange={change} />} />
-    {state === 'error' && <RowError message={t('Couldn’t connect. Tap to retry.')} />}
-    {state === 'retryOff' && <RowError message={t('Couldn’t turn off. Tap to retry.')} />}
+    {state === 'error' && <RowError message={t('Couldn’t turn on. Try again.')} />}
+    {state === 'retryOff' && <RowError message={t('Couldn’t turn off. Try again.')} />}
+  </>;
+}
+export const PhoneNotifications = ({ id }: { id: string }) => <NotifyRow id={id} push={usePushPreference()} />;
+
+/** Offered on Attention once something asks for approval there. */
+function Notify({ push }: { push: Push }) {
+  const air = useAttention();
+  const reduced = useReducedMotion();
+  const [used, use] = useState(false);
+  if (!used && push.state !== 'off' && push.state !== 'denied' && push.state !== 'error') return null;
+  return <Animated.View entering={reduced ? undefined : FadeInDown.duration(260)} style={[panel, { backgroundColor: air.paper }]}>
+    <NotifyRow id="ask-notify" push={push} changed={() => use(true)} />
   </Animated.View>;
 }
 

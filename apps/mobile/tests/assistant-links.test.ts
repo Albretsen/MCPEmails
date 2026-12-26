@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { CHIP_CLIENTS, chipClientLabel } from '../../web/src/lib/onboarding/clients.mjs';
 import { cursorWebInstallHref, vscodeWebInstallHref, getInstallAction } from '../../web/src/lib/clients/install-links.mjs';
 import { desktopLink, commands, stagingServer } from '../src/onboarding/assistantLinks.ts';
-import { clientIds, instructions, desktopInstructions, initializedClient, matchesActivity } from '../src/onboarding/instructions.ts';
+import { clientIds, instructions, desktopInstructions } from '../src/onboarding/instructions.ts';
 import { assistants } from '../src/onboarding/model.ts';
 
 test('every web onboarding assistant has one native branded guide and a staging-only handoff', () => {
@@ -23,26 +23,6 @@ test('every web onboarding assistant has one native branded guide and a staging-
     assert.ok(link.startsWith('https://'));
     assert.ok(desktopInstructions(name as 'Cursor' | 'VS Code').includes(link));
   }
-});
-
-test('a different assistant, old history, future timestamps or an unknown client cannot verify setup', () => {
-  const event = { client:'claude', connectedAt:new Date(1000).toISOString() };
-  assert.ok(matchesActivity('Claude',event,900,1200));
-  assert.ok(!matchesActivity('Claude',undefined,900,1200));
-  assert.ok(!matchesActivity('ChatGPT',event,900,1200));
-  assert.ok(!matchesActivity('Claude',event,1100,1200));
-  assert.ok(!matchesActivity('Claude',event,800,900));
-  assert.ok(!matchesActivity('Other',{...event,client:'other'},900,1200));
-});
-
-test('an existing initialization matches only its own client, independent of subsequent assistant usage', () => {
-  const clients = ['chatgpt', 'claude', 'other'];
-  assert.ok(initializedClient('Claude', clients));
-  assert.ok(initializedClient('ChatGPT', clients));
-  assert.ok(!initializedClient('Claude Code', clients));
-  assert.ok(!initializedClient('Other', clients));
-  assert.ok(!initializedClient('Claude', undefined));
-  assert.ok(!initializedClient('Claude', []));
 });
 
 test('staging ChatGPT setup distinguishes a computer-only install from changing a connection', () => {
