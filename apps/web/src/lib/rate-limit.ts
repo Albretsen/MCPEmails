@@ -10,7 +10,8 @@ import { createServiceRoleClient } from '@/lib/supabase/service';
  * Returns false → request is within the limit (caller should allow it).
  *
  * Fails open on database errors: legitimate requests are never blocked
- * because of infrastructure failures.
+ * because of infrastructure failures. Pass `onError: true` where no limit is
+ * worse than no answer.
  *
  * @param key      Unique string identifying the rate-limit bucket, e.g. `"oauth:token:1.2.3.4"`
  * @param maxCount Maximum number of requests allowed within the window
@@ -20,6 +21,7 @@ export async function checkRateLimit(
   key: string,
   maxCount: number,
   windowMs: number,
+  { onError = false }: { onError?: boolean } = {},
 ): Promise<boolean> {
   try {
     const service = createServiceRoleClient();
@@ -31,14 +33,14 @@ export async function checkRateLimit(
     });
 
     if (error) {
-      console.error('[rate_limit] DB error, failing open:', error.message);
-      return false;
+      console.error(`[rate_limit] DB error, failing ${onError ? 'closed' : 'open'}:`, error.message);
+      return onError;
     }
 
     // rate_limit_check returns true when within limit, false when over limit.
     return data === false;
   } catch (err) {
-    console.error('[rate_limit] unexpected error, failing open:', err);
-    return false;
+    console.error(`[rate_limit] unexpected error, failing ${onError ? 'closed' : 'open'}:`, err);
+    return onError;
   }
 }

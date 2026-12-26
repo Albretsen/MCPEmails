@@ -1923,6 +1923,67 @@ export const MAIL_HOST_PRESETS: readonly MailHostPreset[] = [
     smtpPort: 465,
     smtpSecurity: 'tls',
   },
+  {
+    // help.worksmobile.com "POP3/IMAP/SMTP": imap.worksmobile.com 993 and
+    // smtp.worksmobile.com 465 or 587. Since 2023-02-16 only a third-party app
+    // password works. Domains publish jp1-aspmx1.worksmobile.com, and often
+    // still have an old web host answering on their own mail. name.
+    id: 'line-works',
+    label: 'LINE WORKS',
+    hostSuffixes: ['.worksmobile.com'],
+    imapHost: 'imap.worksmobile.com',
+    imapPort: 993,
+    imapSecurity: 'tls',
+    smtpHost: 'smtp.worksmobile.com',
+    smtpPort: 465,
+    smtpSecurity: 'tls',
+    requiresAppPassword: true,
+    appPasswordHelpUrl: 'https://help.worksmobile.com/en/use-guides/settings/security/3rd-party-app-password/',
+  },
+  {
+    // NetEase business mail, Hangzhou node (a Wuhan University of Technology
+    // setup guide, 2024-10, and working logins): imaphz.qiye.163.com 993 and
+    // smtphz.qiye.163.com 465. Only that node's own MX names are listed.
+    id: 'netease-qiye',
+    label: 'NetEase',
+    hostSuffixes: ['imaphz.qiye.163.com', 'smtphz.qiye.163.com'],
+    mxSuffixes: ['hzmx01.mxmail.netease.com', 'hzmx02.mxmail.netease.com'],
+    imapHost: 'imaphz.qiye.163.com',
+    imapPort: 993,
+    imapSecurity: 'tls',
+    smtpHost: 'smtphz.qiye.163.com',
+    smtpPort: 465,
+    smtpSecurity: 'tls',
+  },
+  {
+    // support.rebel.com Outlook guides: imap.rebel.com 993 and smtp.rebel.com
+    // 587 STARTTLS. The MX is a mail platform several brands share, so only
+    // Rebel's own part of it is listed (likewise for the entry below).
+    id: 'rebel',
+    label: 'Rebel',
+    hostSuffixes: ['.rebel.com'],
+    mxSuffixes: ['.rebel.xion.oxcs.net'],
+    imapHost: 'imap.rebel.com',
+    imapPort: 993,
+    imapSecurity: 'tls',
+    smtpHost: 'smtp.rebel.com',
+    smtpPort: 587,
+    smtpSecurity: 'starttls',
+  },
+  {
+    // Its own help names no host. These two are what working logins use, and
+    // both answered with a valid certificate on 2026-12-26.
+    id: 'network-solutions',
+    label: 'Network Solutions',
+    hostSuffixes: ['netsol-imap-oxcs.hostingplatform.com', 'netsol-smtp-oxcs.hostingplatform.com'],
+    mxSuffixes: ['.netsol.xion.oxcs.net'],
+    imapHost: 'netsol-imap-oxcs.hostingplatform.com',
+    imapPort: 993,
+    imapSecurity: 'tls',
+    smtpHost: 'netsol-smtp-oxcs.hostingplatform.com',
+    smtpPort: 465,
+    smtpSecurity: 'tls',
+  },
 ];
 
 /**

@@ -12,6 +12,7 @@ import {
   type MxRecord,
   type SrvRecord,
 } from '@/lib/email-providers/autodiscover';
+import { serverFinderFor } from '@/lib/email-providers/server-finder-request';
 
 /**
  * dns/promises, so this handler must run on the Node runtime. Declared rather
@@ -29,7 +30,7 @@ export const runtime = 'nodejs';
 const DNS_TIMEOUT_MS = 2000;
 const ISPDB_TIMEOUT_MS = 2500;
 /** Ceiling on the whole thing, so no single request can outlive the typing. */
-const TOTAL_TIMEOUT_MS = 4000;
+const TOTAL_TIMEOUT_MS = 7500;
 
 /**
  * Per-domain memo, in the function's own memory.
@@ -144,7 +145,7 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
   // the user saw, and the memo is shared across users.
   // A hint (Microsoft 365, a security gateway, a per-account host) is logged
   // as source none with the hint in `kind`, which the table already has.
-  const logAnswer = ({ settings, hint }: AutodiscoverResult, timedOut = false) =>
+  const logAnswer = ({ settings, hint }: AutodiscoverResult, timedOut = false, tookMs?: number) =>
     after(() => logAutofillLookup(createServiceRoleClient, user.id, {
       surface: 'connect_modal',
       domain,
@@ -152,6 +153,7 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
       kind: settings ? null : hint ? (hint.kind === 'microsoft365' ? hint.kind : `${hint.kind}:${hint.id}`) : null,
       imapHost: settings?.imapHost,
       smtpHost: settings?.smtpHost,
+      tookMs,
     }));
   /**
    * `hint` rides along only with found: false. It says why there are no
@@ -172,6 +174,8 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
   const resolver = makeResolver();
 
   let timedOut = false;
+  let searched = true;
+  const started = Date.now();
   const result = await withTimeout<AutodiscoverResult>(
     autodiscoverMail(domain, {
       resolveSrv: async (name) => (await resolver.resolveSrv(name)) as SrvRecord[],
@@ -193,14 +197,15 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
         if (!response.ok) return null;
         return await response.text();
       },
+      findServers: serverFinderFor(user.id, started + TOTAL_TIMEOUT_MS, () => { searched = false; }),
     }),
     TOTAL_TIMEOUT_MS,
     { settings: null, hint: null },
     () => { timedOut = true; }
   );
 
-  cacheSet(domain, result);
-  logAnswer(result, timedOut);
+  if (searched) cacheSet(domain, result);
+  logAnswer(result, timedOut, Date.now() - started);
 
   return NextResponse.json(
     answer(result),

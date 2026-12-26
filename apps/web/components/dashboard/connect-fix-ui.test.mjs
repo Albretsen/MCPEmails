@@ -475,6 +475,20 @@ test('servers the user typed stay, before a lookup and after one', async (t) => 
   assert.equal(q(view, '#cm-imap-host').value, 'mail.mine.example');
 });
 
+test('one server changed by hand: the other one still goes with the address it was found for', async (t) => {
+  const { requests } = lookUp(t);
+  const { view } = await render(t);
+  await openGenericForm(view);
+  await type(q(view, '#cm-email'), 'me@half.example');
+  await waitFor(() => q(view, '#cm-imap-host').value === 'imap.half.example', { message: 'the first servers' });
+  await type(q(view, '#cm-smtp-host'), 'smtp.mine.example');
+  await type(q(view, '#cm-email'), 'me@whole.example');
+  await waitFor(() => requests.length === 2, { message: 'the second lookup' });
+  await flush();
+  assert.deepEqual(hosts(view), ['', '993', 'smtp.mine.example']);
+  assert.equal(q(view, '#cm-smtp-port').value, '587', 'the port beside the typed server is left alone');
+});
+
 test('Yahoo password rejection: choosing another mailbox starts clean without a retry', async (t) => {
   const { requests, events } = stubFetch(t, () => ({
     status: 422,
