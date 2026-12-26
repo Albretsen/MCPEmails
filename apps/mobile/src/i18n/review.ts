@@ -133,7 +133,7 @@ export default {
   "No requests left.": ["Ingen forespørsler igjen.","No quedan solicitudes.","Plus aucune demande.","没有剩余请求。","Keine Anfragen mehr.","Não há mais solicitações.","依頼はもうありません。","Nessuna richiesta rimasta.","남은 요청이 없습니다."],
   "Loading": ["Laster inn","Cargando","Chargement","加载中","Laden","Carregando","読み込み中","Caricamento","불러오는 중"],
   "Load a fresh set of examples.": ["Last inn nye eksempler.","Cargar ejemplos nuevos.","Charger de nouveaux exemples.","加载新示例。","Lade neue Beispiele.","Carregar novos exemplos.","新しい例を読み込みます。","Carica nuovi esempi.","새 예시를 불러옵니다."],
-  "Offline": ["Uten nett","Sin conexión","Hors ligne","离线","Offline","Offline","オフライン","Offline","오프라인"],
+  "No connection": ["Ingen forbindelse","Sin conexión","Pas de connexion","没有网络连接","Keine Verbindung","Sem conexão","接続なし","Nessuna connessione","연결 없음"],
   "Try again after losing the connection.": ["Prøv igjen etter at tilkoblingen ble brutt.","Inténtalo de nuevo tras perder la conexión.","Réessayer après déconnexion.","断开连接后重试。","Versuche es nach einem Verbindungsabbruch erneut.","Tente de novo depois de perder a conexão.","接続が切れたあと、もう一度試します。","Riprova dopo aver perso la connessione.","연결이 끊긴 후 다시 시도합니다."],
   "Service error": ["Tjenestefeil","Error de servicio","Erreur de service","服务错误","Dienstfehler","Erro de serviço","サービスエラー","Errore di servizio","서비스 오류"],
   "Try again after a failed refresh.": ["Prøv igjen etter en mislykket oppdatering.","Inténtalo de nuevo tras un fallo al actualizar.","Réessayer après un échec d’actualisation.","刷新失败后重试。","Versuche es nach einer fehlgeschlagenen Aktualisierung erneut.","Tente de novo depois de uma atualização com falha.","更新に失敗したあと、もう一度試します。","Riprova dopo un aggiornamento fallito.","새로고침 실패 후 다시 시도합니다."],

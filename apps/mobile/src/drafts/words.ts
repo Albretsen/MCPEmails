@@ -22,7 +22,7 @@ export function byDay(rows: Listed[]) {
 const refusals = (): Record<Refusal, string> => ({
   role: t('You have read-only access.'),
   mailbox: t('You don’t have permission to send from this inbox.'),
-  receive_only: t('This inbox can’t send email yet. Add its outgoing mail settings on the web.'),
+  receive_only: t('This inbox can’t send email yet. Add its settings for sending on the web.'),
   reconnect: t('Not sent. Reconnect this inbox, then try again.'),
   recipients: t('Not sent. Check the recipients and try again.'),
   frozen: t('Not sent. Sending is stopped for this workspace. Contact support to turn it on again.'),

@@ -101,7 +101,7 @@ const examples: [Scenario, string, string][] = [
   ['populated', t('Requests'), t('Start over with the example requests.')],
   ['clear', t('All caught up'), t('No requests left.')],
   ['loading', t('Loading'), t('Load a fresh set of examples.')],
-  ['offline', t('Offline'), t('Try again after losing the connection.')],
+  ['offline', t('No connection'), t('Try again after losing the connection.')],
   ['error', t('Service error'), t('Try again after a failed refresh.')],
 ];
 

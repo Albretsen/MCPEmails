@@ -12,7 +12,7 @@ export const displayName = (name: Assistant) => name === 'Other' ? t('Another as
 type Guide = { platform: string; intro: string; steps: string[]; command?: string };
 const signIn = t('Sign in to MCPEmails and choose which inboxes to share.');
 const project = t('Open your project folder in Terminal and run the command below.');
-export const musePrompt = locale === 'en' ? museSetupPrompt(stagingServer) : t('Create a custom MCPEmails connector for {server} using Streamable HTTP and OAuth with PKCE S256. Use dynamic registration at {register} and the token endpoint {token}. Request read:email only. If supported, show me how to sign in securely. Otherwise stop. Do not read mail or request passwords or keys in chat.', {
+export const musePrompt = locale === 'en' ? museSetupPrompt(stagingServer) : t('Create a custom MCPEmails connector for {server} using Streamable HTTP and OAuth with PKCE S256. Use dynamic registration at {register} and the token endpoint {token}. Request read:email only. If supported, show me how to sign in securely. Otherwise stop. Do not read email or request passwords or keys in chat.', {
   server: stagingServer, register: new URL('/api/oauth/register', stagingServer).href,
   token: new URL('/api/oauth/token', stagingServer).href,
 });
