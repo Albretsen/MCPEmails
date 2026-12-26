@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { globSync, readFileSync } from 'node:fs';
 import test from 'node:test';
 import { hosted } from '../src/auth/accountTransport.ts';
 import { findArticle, helpArticles, helpCenter } from '../src/help/articles.ts';
@@ -119,21 +120,45 @@ test('support requests go to the pinned host and report their status without end
   assert.equal(lost, 0);
 });
 
-test('articles are short, complete and name real controls', () => {
-  const groups = helpArticles('Dashboard approval');
-  const all = groups.flatMap(group => group.articles);
-  assert.equal(new Set(all.map(article => article.id)).size, all.length);
-  for (const article of all) {
-    assert.ok(article.steps.length > 0 && article.steps.length <= 5, article.id);
-    assert.ok(topics.includes(article.topic));
-    // A leftover brace is a label nobody filled in.
-    assert.doesNotMatch([article.title, article.summary, article.note, ...article.steps].join(' '), /[{}]|undefined/, article.id);
-    assert.equal(findArticle(groups, article.id), article);
+test('articles are short and complete on both platforms', () => {
+  for (const ios of [true, false]) {
+    const groups = helpArticles(ios);
+    const all = groups.flatMap(group => group.articles);
+    assert.equal(new Set(all.map(article => article.id)).size, all.length);
+    for (const article of all) {
+      assert.ok(article.steps.length > 0 && article.steps.length <= 5, article.id);
+      assert.ok(topics.includes(article.topic));
+      // A leftover brace is a label nobody filled in.
+      assert.doesNotMatch([article.title, article.summary, article.note, ...article.steps].join(' '), /[{}]|undefined/, article.id);
+      assert.equal(findArticle(groups, article.id), article);
+    }
+    assert.equal(findArticle(groups, 'unknown'), undefined);
   }
-  assert.match(all[0].steps[0], /Dashboard approval/);
-  assert.equal(findArticle(groups, 'unknown'), undefined);
   assert.equal(new URL(helpCenter).pathname, '/help');
   assert.equal(messageLimit, 5000);
+});
+
+test('articles only describe what the phone they are read on can do', () => {
+  const words = (ios: boolean) => ['quick', 'widget'].flatMap(id => findArticle(helpArticles(ios), id)!.steps).join(' ');
+  // An iPhone shows the whole email in a notification that is held. Android's buttons open the app.
+  assert.match(words(true), /Hold a notification.*Lock Screen/);
+  assert.match(words(false), /Pull the notification open.*The app opens/);
+  assert.doesNotMatch(words(false), /Hold a notification|Lock Screen/);
+});
+
+test('articles name controls as another screen shows them', () => {
+  const texts = (file: string) => [...readFileSync(file, 'utf8').matchAll(/(['"])((?:(?!\1)[^\\\n]|\\.)+)\1/g)].map(match => match[2]);
+  const shown = new Set(globSync('src/**/*.{ts,tsx}').filter(file => !/^src\/(help|i18n)\//.test(file)).flatMap(texts));
+  // The sentences are in the help catalog. What an article takes from the others is the name of something.
+  const known = new Set(catalogs.filter(catalog => catalog !== help).flatMap(catalog => Object.keys(catalog)));
+  const names = texts('src/help/articles.ts').filter(text => known.has(text));
+  assert.ok(names.length > 25);
+  // The card with Undo comes with the decisions.
+  assert.deepEqual(names.filter(name => name !== 'Undo' && !shown.has(name)), []);
+});
+
+test('help never talks about how the app keeps things', () => {
+  for (const text of Object.keys(help)) assert.doesNotMatch(text, /\b(offline|online|sync\w*|stor(?:e|ed|age)|cache|still here|mailbox\w*|AI)\b/i, text);
 });
 
 test('help copy follows the public rules in every language', () => {

@@ -2,7 +2,7 @@
 
 Working on the next version while another is in review: [Two app versions at once](releases.md).
 
-[Manual UX replay guide](ux-replay.md) covers core flows and support-driven scenarios.
+[Manual UX replay guide](ux-replay.md) covers core flows and support-driven scenarios. [Files of an email](files.md) covers how they open, what stays on the phone and the routes.
 
 Start with [the product vision](../VISION-mobile.md) and [owner decisions](owner-tasks.md). Default to iPhone. Also verify Android at each checkpoint. This app lets people control what their existing assistant sends. Keep inbox browsing, AI chat, model calls and web client UI out of scope.
 

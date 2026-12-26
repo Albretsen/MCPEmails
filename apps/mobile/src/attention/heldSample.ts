@@ -1,7 +1,8 @@
-import { encodedSize, type Upload } from '../approval/attachmentProtocol.ts';
+import { encodedSize, type Upload, validFiles } from '../approval/attachmentProtocol.ts';
 import { WorkspaceUnavailable } from '../auth/accountTransport.ts';
 import type { AppData, ApprovalChange, ActivityCommand, AttentionItem, ActivityEntry, NotificationPreferences } from '../settings/contract.ts';
 import { sampleRequest } from '../drafts/sample.ts';
+import { everyKind, sampleFile, sendSample, troubles } from '../files/sample.ts';
 import { forwarded, lookOf, messages } from './messageSample.ts';
 import type { Options } from '../auth/fixtureClient.ts';
 import type { BatchChange } from '../settings/batch.ts';
@@ -113,6 +114,29 @@ const plan: Upload = { name: 'Plan.txt', mime: 'text/plain', base64: 'UHJpbnRzIG
 const withFiles = (item: AttentionItem): AttentionItem =>
   ({ ...item, draft: { ...item.draft!, attachments: [{ id: 'plan', name: plan.name, mime: plan.mime, size: encodedSize(plan.base64) }] } });
 const saved = (body: string) => ({ saved: true, edit: { body } });
+/** With files of these names, listed the way the server does. Those a draft can't hold are named in the text as well, for older builds. */
+function attach(item: AttentionItem, names: string[]): AttentionItem {
+  const files = names.map(sampleFile);
+  const attachments = files.map(({ name, bytes }, i) => ({ id: 'sample-' + i, name, mime: 'application/octet-stream', size: bytes }));
+  if (!item.saved && validFiles(attachments)) return { ...item, files, draft: { ...item.draft!, attachments } };
+  const line = 'Attachments: ' + names.join(', ');
+  return { ...item, files, notes: [line], edit: item.edit && { ...item.edit, files: names, fixed: ['attachments'] },
+    draft: { ...item.draft!, body: line + '\n\n' + item.draft!.body, attachments: [] } };
+}
+const some = everyKind.slice(0, 3);
+/** Files wherever an email can have them. The last one has those that don't open. */
+const fileList = (): AttentionItem[] => [
+  attach(request(1, 'A file of every kind', 'Hi Maya,\n\nHere is everything about the exhibition.', { edit: { body: 'Hi Maya,\n\nHere is everything about the exhibition.' } }), everyKind),
+  attach(request(2, 'Files that can be taken out', 'Hi Maya,\n\nHere are the first three.', { edit: { body: 'Hi Maya,\n\nHere are the first three.' } }), some),
+  attach(request(3, 'A saved draft with files', 'Hi Maya,\n\nI kept this one in Drafts.', saved('Hi Maya,\n\nI kept this one in Drafts.')), some),
+  request(4, 'Fwd: Several files', 'Hi Maya,\n\nThese are the drawings.', { forward: true, noEdit: 'forward' }),
+  request(5, 'Fwd: One file', 'Hi Maya,\n\nThis is the one I told you about.', { forward: true, noEdit: 'forward' }),
+  attach(request(6, 'Files that stay closed', 'Hi Maya,\n\nNone of these opens, except one the second time.', { noEdit: 'requester' }), troubles),
+];
+/** In Activity the server still has the files of the first email, and only the names of the second. */
+const filed = (): ActivityEntry[] => [true, undefined].map((open, i) => ({ id: uuid(70 + i), mailboxId, kind: 'approval', status: 'approved', createdAt: ago(60 + i), updatedAt: ago(50 + i),
+  version: '1', subject: open ? 'Files that still open' : 'Only the names are kept', recipients: ['maya@example.com'], body: 'Hi Maya,\n\nHere are the files.',
+  attachmentNames: some, files: some.map(name => ({ ...sampleFile(name), open })) }));
 const items = (): Record<HeldSample, AttentionItem[]> => ({
   held: [
     withFiles(request(1, 'Re: Delivery date', 'Hi Maya,\n\nThe prints arrive on Thursday.', { edit: { body: 'Hi Maya,\n\nThe prints arrive on Thursday.', quote } })),
@@ -131,6 +155,7 @@ const items = (): Record<HeldSample, AttentionItem[]> => ({
   ].map((item, index) => index ? item : { ...item, draft: { ...item.draft!, cc: ['sam@example.com', 'maya@example.com'] } }),
   'held-list': longList(),
   'held-message': messageList(),
+  'held-files': fileList(),
   'held-activity': [request(8, 'Re: Frame sizes', 'Hi Maya,\n\nThe frames are 50 by 70 cm.', { edit: { body: 'Hi Maya,\n\nThe frames are 50 by 70 cm.', signature, fixed: ['to', 'subject'] } })],
 });
 
@@ -182,7 +207,7 @@ export function heldRequest(sample: HeldSample, delay = 500, place?: Place & { w
       .map(box => ({ ...box, provider: 'gmail', canEdit: true, policy: 'dashboard', notifications: preferences })),
     attention: place ? place.attention : items()[sample],
     ...(place ? { workspaceName: place.name, workspaces: place.workspaces } : {}),
-    activity: place ? place.activity : sample === 'held-activity' ? delivered() : sample === 'held-list' ? [unsent] : [expired(1, 'Expired: can be renewed'), expired(2, 'Expired: its send time has passed', ago(90)),
+    activity: place ? place.activity : sample === 'held-files' ? filed() : sample === 'held-activity' ? delivered() : sample === 'held-list' ? [unsent] : [expired(1, 'Expired: can be renewed'), expired(2, 'Expired: its send time has passed', ago(90)),
       expired(3, 'Expired: renewing fails'), expired(4, 'Expired: send time passed, renewing fails', ago(120))],
   };
   const listeners = new Set<() => void>();
@@ -280,9 +305,17 @@ export function heldRequest(sample: HeldSample, delay = 500, place?: Place & { w
       listeners.delete(tell);
       return;
     }
-    if (path === '/drafts') return { user: data.user, ...await drafts(path, options as never) as object };
+    if (path === '/drafts') {
+      const answer = await drafts(path, options as never);
+      return answer && { user: data.user, ...answer as object };
+    }
     await wait(delay);
-    if (path === '/original') return { user: data.user, workspaceId, original: forwarded };
+    if (path === '/original') {
+      const { id, file } = body as { id: string; file?: { name: string } };
+      if (file) return sendSample(file.name, options);
+      const several = /Several/.test(data.attention.find(row => row.id === id)!.subject);
+      return { user: data.user, workspaceId, original: several ? { ...forwarded, attachments: everyKind.map(sampleFile).map(({ name, bytes }) => ({ filename: name, size_bytes: bytes })) } : forwarded };
+    }
     if (path === '/formatted') return { user: data.user, workspaceId, formatted: await lookOf(data.attention.find(row => row.id === (body as { id: string }).id)!, delay * 12) };
     if (path === '/settings/approval') { decide(body as ApprovalChange); changed(); }
     else if (path === '/settings/approvals') {
@@ -299,7 +332,11 @@ export function heldRequest(sample: HeldSample, delay = 500, place?: Place & { w
       const status = item?.revision === 1 && /changed/.test(item.subject) ? 'changed' : item && /gone/.test(item.subject) ? 'gone' : item && /another sender/.test(item.subject) ? 'blocked' : 'same';
       if (item && status === 'changed') data.attention = data.attention.map(row => row === item ? rewrite(row, 'Hi Maya,\n\nThis is the new text from the mailbox.') : row);
       return { user: data.user, workspaceId, status };
-    } else if (path === '/settings/attachment') return uploads.get((body as { attachmentId: string }).attachmentId);
+    } else if (path === '/settings/attachment') {
+      const { id, attachmentId = '', name } = body as { id: string; attachmentId?: string; name?: string };
+      const listed = data.attention.find(row => row.id === id)?.draft?.attachments?.find(file => file.id === attachmentId);
+      return uploads.get(attachmentId) ?? sendSample(name ?? listed!.name, options);
+    }
     else if (path !== '/settings') throw Object.assign(new Error('Not in the sample'), { status: 503 });
     return structuredClone(data);
   }
