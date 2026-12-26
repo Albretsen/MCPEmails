@@ -266,10 +266,15 @@ export function safeLandingPath(pathname) {
  * matching loosely in the first place.
  *
  * WHOLE_NAME anchors a needle on its right as well, for names too short or too
- * ordinary to match loosely: `360` is 360 Search, `360dialog` is not, and the
- * same goes for `muse` and `museum`, `kimi` and `kimiko`.
+ * ordinary to match loosely: `muse` is not `museum`, `kimi` is not `kimiko`.
+ *
+ * WHOLE_NAME_FIRST also wants the value to begin with the needle. A bare number
+ * ends many ids and product names: `360` is 360 Search, but `item-360` and
+ * Google's `display_video_360` are not, and as a `?ref=` they would replace the
+ * real referrer.
  */
-const WHOLE_NAME = true;
+const WHOLE_NAME = 'whole-name';
+const WHOLE_NAME_FIRST = 'whole-name-first';
 const UTM_SOURCES = Object.freeze([
   // Before 'google', which would otherwise claim these first.
   ['google_ads', 'google_ads'],
@@ -326,7 +331,8 @@ const UTM_SOURCES = Object.freeze([
   ['so360', 'so360'],
   ['360so', 'so360'],
   ['360search', 'so360'],
-  ['360', 'so360', WHOLE_NAME],
+  ['360.cn', 'so360', WHOLE_NAME],
+  ['360', 'so360', WHOLE_NAME_FIRST],
   ['so.com', 'so360', WHOLE_NAME],
   ['shenma', 'shenma'],
   ['sm.cn', 'shenma', WHOLE_NAME],
@@ -362,8 +368,8 @@ const UTM_SOURCES = Object.freeze([
 ]);
 
 /** `t.co` may begin the value or follow a separator, never a letter or digit. */
-const UTM_PATTERNS = UTM_SOURCES.map(([needle, category, wholeName]) => [
-  new RegExp(`(?:^|[^a-z0-9])${needle.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}${wholeName ? '(?![a-z0-9])' : ''}`),
+const UTM_PATTERNS = UTM_SOURCES.map(([needle, category, match]) => [
+  new RegExp(`${match === WHOLE_NAME_FIRST ? '^' : '(?:^|[^a-z0-9])'}${needle.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}${match ? '(?![a-z0-9])' : ''}`),
   category,
 ]);
 

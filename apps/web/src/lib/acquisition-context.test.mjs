@@ -485,7 +485,7 @@ test('utm_source takes each new label and its common spellings', () => {
   const spellings = {
     baidu: ['Baidu', 'baidu.com', 'baidu_sem'],
     sogou: ['sogou.com', 'weixin.sogou.com'],
-    so360: ['360', 'so.com', 'www.so.com', '360so', '360search', '360_search', 'so.360.cn'],
+    so360: ['360', 'so.com', 'www.so.com', '360so', '360search', '360_search', '360-sem', 'so.360.cn', 'www.360.cn'],
     shenma: ['sm.cn', 'm.sm.cn', 'quark', 'quark.cn'],
     toutiao: ['toutiao.com', 'jinritoutiao', 'so.toutiao.com'],
     zhihu: ['Zhihu', 'zhihu.com', 'zhuanlan.zhihu.com'],
@@ -526,6 +526,17 @@ test('short and everyday names count only as a whole name', () => {
     assert.equal(sourceFromUtm(value), 'other', value);
     // ?ref= is free text, often somebody's name, and must not become a channel.
     assert.equal(sourceFromRefParams(new URLSearchParams({ ref: value })), null, value);
+  }
+});
+
+test('360 further into a value is an id or another product, not 360 Search', () => {
+  // The last two are Google's ad products.
+  for (const value of ['item-360', 'order_12-360-7', 'crm 360', '1.360', 'display_video_360', 'search_ads_360']) {
+    assert.equal(sourceFromUtm(value), 'other', value);
+    // As a ?ref= it is ignored, so the site the visitor came from still counts.
+    const url = new URL('https://mcpemails.com/');
+    url.searchParams.set('ref', value);
+    assert.equal(acquisitionFromLocation(url, new URL('https://www.google.com/')).source, 'organic_google', value);
   }
 });
 
