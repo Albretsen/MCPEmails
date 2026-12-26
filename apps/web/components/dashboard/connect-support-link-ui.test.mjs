@@ -35,7 +35,7 @@ const chrome = (await import('../../messages/en/dashboardChrome.json', { with: {
 const STILL_STUCK = chrome.connect.errorContactSupport;
 
 /**
- * Mount the modal on the generic card at its credentials step. `reply` is what
+ * Mount the modal on the generic form. `reply` is what
  * the connect route answers with.
  */
 async function openForm(t, { reply, onContactSupport }) {
@@ -68,9 +68,6 @@ async function openForm(t, { reply, onContactSupport }) {
     await view.unmount();
     globalThis.fetch = previousFetch;
   });
-  const next = buttonNamed(view, chrome.connect.enterCredentials);
-  assert.equal(next === null, false, 'step 1 has the button that opens the credentials form');
-  await flush(async () => { next.click(); });
   await waitFor(() => view.container.querySelector('#cm-imap-host'), { message: 'the credentials form' });
   return { view, requests };
 }

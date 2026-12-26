@@ -701,12 +701,12 @@ test('entry point: a reconnect is `reconnect` and never a paywall view', async (
 test('entry point: picking a provider sends it on `provider_selected`', async (t) => {
   const view = await renderInboxes(t, { addresses: ['info@acme.example'], maxInboxes: null, plan: 'solo' });
   await click(inviteButton(promptOf(view)));
-  const next = buttonIn(modalOf(view), chrome.connect.enterCredentials);
-  assert.ok(next, 'step 1 should have its primary button');
-  await click(next);
+  assert.deepEqual(view.providerSelections(), [], 'opening it picks nothing');
+  await click(modalOf(view).querySelector('.connect-tile'));
   await settle();
   const sent = view.providerSelections();
   assert.equal(sent.length, 1);
+  assert.equal(sent[0].provider, 'gmail');
   assert.equal(sent[0].entry_point, 'multi_inbox_inboxes');
 });
 

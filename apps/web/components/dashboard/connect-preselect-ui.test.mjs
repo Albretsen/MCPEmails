@@ -8,9 +8,8 @@
 // browser storage (src/lib/connect/intent-carry.mjs). This renders the real
 // DashboardApp and the real ConnectModal and pins what that hint does:
 //
-//   - the connect modal opens with that provider's card selected and, for a
-//     provider on the generic form, the landing page's server settings in the
-//     fields;
+//   - the connect modal opens on that provider's step and, for a provider on
+//     the generic form, with the landing page's server settings in the fields;
 //   - the hint is spent the moment it is read: gone from the address bar, gone
 //     from storage, and absent the next time the modal is opened;
 //   - an unknown, unreleased or unsupported provider does nothing at all;
@@ -129,7 +128,10 @@ async function renderDashboard(t, { url = '/dashboard', stored = null, addresses
 }
 
 const modalOf = (view) => view.container.querySelector('[role="dialog"]');
-const checkedCard = (view) => modalOf(view)?.querySelector('.provider-chip[aria-checked="true"] .pn')?.textContent ?? null;
+/** The first screen, where no provider is chosen yet. */
+const onFirstScreen = (view) => modalOf(view)?.querySelector('#cm-start-email') != null;
+const titleOf = (view) => modalOf(view)?.querySelector('#cm-title')?.textContent ?? null;
+const titleFor = (provider) => chrome.connect.titleConnectProvider.replace('{provider}', provider);
 const field = (view, id) => modalOf(view)?.querySelector(`#${id}`)?.value ?? null;
 
 async function click(node) {
@@ -145,10 +147,11 @@ async function waitForModal(view) {
   return waitFor(() => modalOf(view), { message: 'the connect modal to open' });
 }
 
-async function continueToForm(view) {
+/** From the first screen to the empty IMAP form. */
+async function enterByHand(view) {
   const button = [...modalOf(view).querySelectorAll('button')]
-    .find((b) => b.textContent.includes(chrome.connect.enterCredentials));
-  assert.ok(button, 'step 1 should have its primary button');
+    .find((b) => b.textContent === chrome.connect.start.manual);
+  assert.ok(button, 'the first screen should have its link to the server fields');
   await click(button);
 }
 
@@ -171,9 +174,7 @@ test('a hint in the link opens the modal on the generic form with the provider s
   const view = await renderDashboard(t, { url: '/dashboard?firstrun=1&provider=ionos' });
   await waitForModal(view);
 
-  assert.equal(checkedCard(view), 'IMAP / SMTP');
-  await continueToForm(view);
-
+  assert.equal(titleOf(view), titleFor('IONOS'));
   const ionos = getProvider('ionos');
   assert.equal(field(view, 'cm-imap-host'), ionos.imap.host);
   assert.equal(field(view, 'cm-smtp-host'), ionos.smtp.host);
@@ -196,14 +197,13 @@ test('the hint is spent on arrival: gone from the address bar and from storage',
   assert.equal(window.localStorage.getItem(CONNECT_INTENT_KEY), null);
   await waitForModal(view);
   // The link won over the stored record.
-  await continueToForm(view);
   assert.equal(field(view, 'cm-imap-host'), getProvider('ionos').imap.host);
 });
 
 test('a hint held only in storage does the same, with a clean address bar', async (t) => {
   const view = await renderDashboard(t, { url: '/dashboard', stored: 'yahoo' });
   await waitForModal(view);
-  assert.equal(checkedCard(view), IMAP_PRESETS.yahoo.label);
+  assert.equal(titleOf(view), titleFor(IMAP_PRESETS.yahoo.label));
   assert.equal(window.localStorage.getItem(CONNECT_INTENT_KEY), null);
   assert.equal(window.location.search, '');
 });
@@ -211,30 +211,27 @@ test('a hint held only in storage does the same, with a clean address bar', asyn
 test('after a dismissal the next opening of the modal is the ordinary one', async (t) => {
   const view = await renderDashboard(t, { url: '/dashboard?provider=yahoo' });
   await waitForModal(view);
-  assert.equal(checkedCard(view), IMAP_PRESETS.yahoo.label);
+  assert.equal(titleOf(view), titleFor(IMAP_PRESETS.yahoo.label));
 
   await closeModal(view);
   await openFromPage(view);
-  assert.equal(checkedCard(view), 'IMAP / SMTP');
-  await continueToForm(view);
+  assert.equal(onFirstScreen(view), true);
+  await enterByHand(view);
   assert.equal(field(view, 'cm-imap-host'), '');
   assert.equal(modalOf(view).querySelector('#cm-email-detected'), null);
 });
 
-test('Gmail and Outlook open on their own cards', async (t) => {
+test('Gmail and Outlook open on their own steps', async (t) => {
   for (const [slug, label] of [['gmail', 'Gmail'], ['google-workspace', 'Gmail'], ['outlook', 'Outlook'], ['office365', 'Outlook']]) {
     const view = await renderDashboard(t, { url: `/dashboard?provider=${slug}` });
     await waitForModal(view);
-    assert.equal(checkedCard(view), label, slug);
+    assert.equal(titleOf(view), titleFor(label), slug);
     await view.unmount();
   }
 });
 
-test('every card the registry can name is a card the modal has', async (t) => {
+test('every card the registry can name is a step the modal has', async (t) => {
   // Read off the real modal rather than a list kept beside the map.
-  const view = await renderDashboard(t, { url: '/dashboard?provider=imap' });
-  await waitForModal(view);
-  const labels = [...modalOf(view).querySelectorAll('.provider-chip .pn')].map((n) => n.textContent);
   const labelOf = (card) => {
     if (card === GENERIC_CARD) return 'IMAP / SMTP';
     if (card === 'mailbox-org') return 'mailbox.org';
@@ -242,18 +239,15 @@ test('every card the registry can name is a card the modal has', async (t) => {
     if (card === 'outlook') return 'Outlook';
     return IMAP_PRESETS[card]?.label;
   };
-  for (const [slug, card] of Object.entries(MODAL_CARD_BY_SLUG)) {
-    const label = labelOf(card);
-    assert.ok(label, `${slug} maps to "${card}", which is not a modal card`);
-    assert.ok(labels.includes(label), `${slug} maps to "${card}" (${label}), which the modal does not render`);
+  const slugByCard = new Map(Object.entries(MODAL_CARD_BY_SLUG).map(([slug, card]) => [card, slug]));
+  assert.ok(slugByCard.size > 5);
+  for (const [card, slug] of slugByCard) {
+    assert.ok(labelOf(card), `${slug} maps to "${card}", which is not a modal card`);
+    const view = await renderDashboard(t, { url: `/dashboard?provider=${slug}` });
+    await waitForModal(view);
+    assert.equal(titleOf(view), titleFor(labelOf(card)), `${slug} maps to "${card}"`);
+    await view.unmount();
   }
-  // And the keys, against the modal's own source: `k` is what `preselect.card`
-  // is compared with.
-  const source = readFileSync(new URL('./ConnectModal.jsx', import.meta.url), 'utf8');
-  for (const literal of [GENERIC_CARD, 'fastmail', 'outlook']) {
-    assert.ok(source.includes(`{ k: '${literal}',`), `ConnectModal no longer has a '${literal}' card`);
-  }
-  assert.ok(source.includes('...Object.values(IMAP_PRESETS).map(p => ({\n    k: p.service,'));
 });
 
 // `frontier` is the one page still parked in a held wave (release.mjs); it
@@ -274,8 +268,8 @@ test('on a first run an unusable hint still gets the ordinary first-run modal', 
   for (const slug of ['not-a-provider', 'proton', 'frontier']) {
     const view = await renderDashboard(t, { url: `/dashboard?firstrun=1&provider=${slug}` });
     await waitForModal(view);
-    assert.equal(checkedCard(view), 'IMAP / SMTP', slug);
-    await continueToForm(view);
+    assert.equal(onFirstScreen(view), true, slug);
+    await enterByHand(view);
     assert.equal(field(view, 'cm-imap-host'), '', slug);
     assert.equal(modalOf(view).querySelector('#cm-email-detected'), null, slug);
     assert.equal(window.location.search, '?firstrun=1', slug);
@@ -287,8 +281,8 @@ test('a first run with no hint is what it always was: the plain modal, after the
   const view = await renderDashboard(t, { url: '/dashboard?firstrun=1' });
   assert.equal(modalOf(view), null, 'the modal must not open before the welcome delay');
   await waitForModal(view);
-  assert.equal(checkedCard(view), 'IMAP / SMTP');
-  await continueToForm(view);
+  assert.equal(onFirstScreen(view), true);
+  await enterByHand(view);
   assert.equal(field(view, 'cm-imap-host'), '');
   assert.equal(field(view, 'cm-smtp-host'), '');
   assert.equal(window.location.search, '?firstrun=1');
@@ -314,7 +308,7 @@ test('with no hint the dashboard opens no modal and touches nothing', async (t) 
 
 test('a reconnect ignores a preselect entirely', () => {
   const source = readFileSync(new URL('./ConnectModal.jsx', import.meta.url), 'utf8');
-  assert.ok(source.includes('const seed = !isReconnect && preselect && PROVIDERS.some(p => p.k === preselect.card)'));
+  assert.ok(source.includes('const seed = !isReconnect && preselect && isCard(preselect.card)'));
   const app = readFileSync(new URL('./App.jsx', import.meta.url), 'utf8');
   assert.ok(app.includes('preselect={reconnectInbox == null ? connectPreselect : null}'));
 });

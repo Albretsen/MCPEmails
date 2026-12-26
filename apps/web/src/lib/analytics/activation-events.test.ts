@@ -53,6 +53,7 @@ test('only the activation stages are accepted', () => {
     'connect_fix_shown', 'connect_fix_link_clicked', 'first_call_prompt_copied', 'waiting_state_shown',
     'install_link_clicked',
     'app_password_link_clicked',
+    'connect_dialog_opened', 'connect_dialog_started',
   ]);
   assert.deepEqual(parseActivationEvent({ stage: 'install_link_clicked', client: 'cursor' }), {
     stage: 'install_link_clicked', category: 'cursor', authReason: null, phase: null,
@@ -69,16 +70,45 @@ test('only the activation stages are accepted', () => {
 test('app_password_link_clicked needs a known provider and a known link, stored as entry_point', async () => {
   assert.deepEqual(
     parseActivationEvent({ stage: 'app_password_link_clicked', provider: 'gmx', link: 'imap_setting', auth_reason: 'account_password_used' }),
-    { stage: 'app_password_link_clicked', category: 'gmx', authReason: null, phase: null, link: 'imap_setting' },
+    { stage: 'app_password_link_clicked', category: 'gmx', authReason: null, phase: null, entryPoint: 'imap_setting' },
   );
   assert.equal(parseActivationEvent({ stage: 'app_password_link_clicked', provider: 'gmail' }), null, 'link required');
   assert.equal(parseActivationEvent({ stage: 'app_password_link_clicked', provider: 'gmail', link: 'https://evil' }), null);
   assert.equal(parseActivationEvent({ stage: 'app_password_link_clicked', provider: 'hotmail', link: 'two_step' }), null);
 
   const { db, inserts, dedupeLookups } = fakeDb();
-  await recordActivationEvent(db, 'ws-1', { stage: 'app_password_link_clicked', category: 'gmail', authReason: null, phase: null, link: 'two_step' });
+  await recordActivationEvent(db, 'ws-1', { stage: 'app_password_link_clicked', category: 'gmail', authReason: null, phase: null, entryPoint: 'two_step' });
   assert.equal(inserts[0]?.entry_point, 'two_step');
   assert.ok(dedupeLookups[0].some(([op, col, v]) => op === 'eq' && col === 'entry_point' && v === 'two_step'), 'deduped per link');
+});
+
+test('connect_dialog_opened counts whatever opened it, and names it only from the list', async () => {
+  const opened = { stage: 'connect_dialog_opened', category: 'unknown', authReason: null, phase: null };
+  assert.deepEqual(parseActivationEvent({ stage: 'connect_dialog_opened', entry_point: 'header' }), { ...opened, entryPoint: 'header' });
+  assert.deepEqual(parseActivationEvent({ stage: 'connect_dialog_opened', entry_point: 'me@example.com' }), { ...opened, entryPoint: null });
+  assert.deepEqual(parseActivationEvent({ stage: 'connect_dialog_opened', provider: 'gmail', way: 'tile' }), { ...opened, entryPoint: null });
+
+  const { db, inserts, dedupeLookups } = fakeDb();
+  await recordActivationEvent(db, 'ws-1', parseActivationEvent({ stage: 'connect_dialog_opened' })!);
+  assert.equal('entry_point' in inserts[0], false);
+  assert.equal(dedupeLookups[0].some(([, col]) => col === 'entry_point'), false);
+});
+
+test('connect_dialog_started needs a known provider and a known way, stored as entry_point', async () => {
+  assert.deepEqual(
+    parseActivationEvent({ stage: 'connect_dialog_started', provider: 'generic_imap', way: 'same_domain', phase: 'tcp' }),
+    { stage: 'connect_dialog_started', category: 'generic_imap', authReason: null, phase: null, entryPoint: 'same_domain' },
+  );
+  assert.equal(parseActivationEvent({ stage: 'connect_dialog_started', provider: 'gmail' }), null, 'way required');
+  assert.equal(parseActivationEvent({ stage: 'connect_dialog_started', provider: 'gmail', way: 'header' }), null, 'an opener is not a way');
+  assert.equal(parseActivationEvent({ stage: 'connect_dialog_started', way: 'tile' }), null, 'provider required');
+  assert.equal(parseActivationEvent({ stage: 'connect_dialog_started', provider: 'ionos', way: 'tile' }), null);
+
+  const { db, inserts, dedupeLookups } = fakeDb();
+  await recordActivationEvent(db, 'ws-1', parseActivationEvent({ stage: 'connect_dialog_started', provider: 'yahoo', way: 'tile' })!);
+  assert.equal(inserts[0]?.entry_point, 'tile');
+  assert.equal(inserts[0]?.category, 'yahoo');
+  assert.ok(dedupeLookups[0].some(([op, col, v]) => op === 'eq' && col === 'entry_point' && v === 'tile'), 'deduped per way');
 });
 
 test('connect_fix_* need a known provider and keep only known reason and phase', () => {
