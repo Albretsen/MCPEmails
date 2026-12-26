@@ -27,7 +27,7 @@ test('POST uses only the five opaque identifiers and projects no account state o
     assert.deepEqual(options, { method: 'POST', signal: session.signal, body: ref });
     return data as T;
   }, ref.userId, undefined, { ...ref, localChoice: 'REJECT' }, session.signal);
-  assert.deepEqual(Object.keys(preview!).sort(), ['createdAt', 'draft', 'editable', 'forward', 'mailboxId', 'noDelivery', 'senderWarning']);
+  assert.deepEqual(Object.keys(preview!).sort(), ['createdAt', 'draft', 'editable', 'formatted', 'forward', 'mailboxId', 'noDelivery', 'noEdit', 'senderWarning']);
   assert.equal(preview?.senderWarning, undefined);
   assert.equal(preview?.editable, true);
   assert.equal(preview?.noDelivery, true);
@@ -53,6 +53,20 @@ test('a review opened from a notification carries the sender warning', async () 
 test('a forward keeps room for its original email before the review opens', async () => {
   assert.equal((await read({ ...data, attention: [{ ...data.attention[0], forward: true }] }))?.forward, true);
   assert.equal((await read(data))?.forward, undefined);
+});
+
+test('what the review adds to the draft has its place before the review opens', async () => {
+  const [row] = data.attention;
+  const preview = (more: object, noDelivery = false) => read({ ...data, noDelivery, attention: [{ ...row, draft: { ...row.draft, editable: false }, ...more }] });
+  const known = await preview({ noEdit: 'formatting', formatted: true });
+  assert.deepEqual([known?.noEdit, known?.formatted], [true, true]);
+  // A reason this app has no words for, and an older server.
+  for (const more of [{ noEdit: 'something_new' }, {}]) {
+    const other = await preview(more);
+    assert.deepEqual([other?.noEdit, other?.formatted], [false, false]);
+  }
+  // Test requests have only their text.
+  assert.equal((await preview({ formatted: true }, true))?.formatted, false);
 });
 
 test('invalid or foreign alerts never initiate the scoped request', async () => {

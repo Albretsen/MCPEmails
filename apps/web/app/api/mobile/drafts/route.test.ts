@@ -101,6 +101,37 @@ test('the text is what the recipient reads, and a message text cannot show canno
   assert.equal((await call({ op: 'read', ...ref })).body.draft.canSend, false);
 });
 
+test('a draft with formatting says so, and shows it for the version on screen only', async () => {
+  const rich = { ...stored, text: 'Pay 1000 on Friday', html: '<p>Pay <b>1000</b> on <a href="https://example.org/x">Friday</a></p><img src="https://example.org/p.png"><script>x()</script>' };
+  answer = () => Response.json({ status: 'ok', draft: rich });
+  assert.equal((await call({ op: 'read', ...ref })).body.draft.formatted, true);
+  const look = { op: 'look', ...ref, version: 'v1' };
+  const { status, body } = await call(look);
+  assert.deepEqual([status, body.workspaceId, Object.keys(body).sort()], [200, 'w', ['formatted', 'user', 'workspaceId']]);
+  // The mailbox is read like for the draft itself, with the same checks there.
+  assert.deepEqual([asked[1].op, asked[1].args], ['read', { inbox_id: 'box', draft_id: 'd1' }]);
+  assert.match(body.formatted.html, /^<p>Pay <b>1000<\/b> on <a href="link:0">Friday<\/a><\/p><span class="picture">/);
+  assert.deepEqual(body.formatted.links, [{ text: 'Friday', href: 'https://example.org/x' }]);
+  for (const row of [{ ...rich, html: null }, { ...rich, text: null, html: null }, { ...rich, html: '<p style="display:none">secret</p><b>Hi</b>' }, stored]) {
+    answer = () => Response.json({ status: 'ok', draft: row });
+    assert.equal((await call(look)).body.formatted, null);
+  }
+  // Not there any more is something else than can't be shown.
+  for (const [found, status] of [[{ status: 'ok', draft: { ...rich, version: 'v2' } }, 'changed'], [{ status: 'gone' }, 'gone'], [{ status: 'failed', reason: 'reconnect' }, 'failed']] as const) {
+    answer = () => Response.json(found);
+    const missed = (await call(look)).body;
+    assert.deepEqual([missed.status, 'formatted' in missed, 'draft' in missed], [status, false, false]);
+  }
+  answer = () => Response.json({}, { status: 503 });
+  assert.equal((await call(look)).status, 503);
+  assert.equal((await call({ op: 'look', ...ref })).status, 400);
+  // Only paragraphs, and a text that can't be shown at all.
+  for (const html of ['<p>Pay 1000 on Friday</p>', '<p style="display:none">secret</p><b>Hi</b>']) {
+    answer = () => Response.json({ status: 'ok', draft: { ...rich, html } });
+    assert.ok(!('formatted' in (await call({ op: 'read', ...ref })).body.draft), html);
+  }
+});
+
 test('the first page is read ahead in one request, in the same shape as a read', async () => {
   const one = (await call({ op: 'read', ...ref })).body.draft;
   answer = () => Response.json({ drafts: [stored, { ...stored, id: 'd2', html: '<p style="display:none">secret</p>Hi' }] });

@@ -38,6 +38,10 @@ export type AttentionItem = {
   // A saved draft: it can have changed in the mailbox since it was held.
   saved?: boolean;
   edit?: HeldEdit;
+  /** Why this person can't edit it. approval/noEdit.ts has the words, and says nothing for one it doesn't know. */
+  noEdit?: string;
+  /** It has formatting, and the app can ask how it looks (message/formatted.ts). `draft.body` has the same words. */
+  formatted?: boolean;
   // Finished lines about what is sent that the draft has no field for.
   notes?: string[];
   /** When the request stops waiting. Missing: it doesn't expire, or an older server. */
@@ -158,6 +162,8 @@ function validItem(item: unknown): item is AttentionItem {
     (item.expiresAt === undefined || timestamp(item.expiresAt)) &&
     (item.assistant === undefined || line(item.assistant)) &&
     (item.edit === undefined || (!!item.draft && validHeld(item.edit))) &&
+    (item.noEdit === undefined || line(item.noEdit)) &&
+    (item.formatted === undefined || typeof item.formatted === 'boolean') &&
     (item.forward === undefined || typeof item.forward === 'boolean') &&
     (item.saved === undefined || typeof item.saved === 'boolean') &&
     (item.draft === undefined || (item.kind === 'approval' && isApprovalDraft(item.draft) &&

@@ -30,6 +30,7 @@ After a page of the list, the phone asks `open` once for the drafts on it. The s
 - **Limits:** 30 drafts, 512 KB for each stored email, 3 MB in all, 128 KB of text for each and 12 seconds for a mailbox. Anything over that, held, already gone, or with a send that may have happened is left out, and opening it asks `read` as before.
 - **On the phone** the copies are in memory only, 120 at most, in the store of one account and workspace. Sign-out, another workspace, a lock and lost access to the inbox drop them. Coming back to the list only asks for drafts that are new, look different or were read over five minutes ago.
 - **A copy is only for showing.** Opening a draft always reads it again behind the page. Another version replaces it with a note, unless something was typed. A send or a save names the version on screen, so the server refuses an old one.
+- **With formatting** (`formatted`) the page asks `look` how that version [looks](backend.md#how-an-email-looks), and offers it above the text. Another version answers `changed`. After a save the page asks again behind what it shows, and only a real difference is drawn.
 - **An older server** answers `open` with 400. The phone then stops asking, and a draft is read when it is opened.
 
 ## Sending

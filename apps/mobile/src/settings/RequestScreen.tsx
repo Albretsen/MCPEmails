@@ -4,6 +4,7 @@ import { type ReactNode, type RefObject, useRef, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { useAllow } from '../approval/Allow';
 import type { Memory } from '../approval/memory';
+import { noEdit } from '../approval/noEdit.ts';
 import { Review, type Typed } from '../approval/Review';
 import type { Activity } from '../attention/model';
 import { useAttention } from '../attention/theme';
@@ -11,6 +12,7 @@ import { useAccount } from '../auth/Account';
 import type { useAuth } from '../auth/useAuth';
 import { moment } from '../i18n/dates.ts';
 import { recordStep } from '../journey/events';
+import { loadFormatted } from '../message/formatted.ts';
 import { attentionHome } from '../navigation/tabs';
 import { RequestBanner } from '../notifications/BannerLayer';
 import { ReviewHeader } from '../notifications/OpeningReview';
@@ -153,6 +155,9 @@ export function RequestScreen({ route, navigation, auth, state, data, live, draf
           ? signal => allowance.offer(key, signal) : undefined,
         original: live && item.forward && auth.userId && workspaceId && !data.noDelivery
           ? signal => loadOriginal(request, { userId: auth.userId!, workspaceId }, key, signal) : undefined,
+        formatted: live && item.formatted && auth.userId && workspaceId && !data.noDelivery
+          ? signal => loadFormatted(request, { userId: auth.userId!, workspaceId }, key, signal) : undefined,
+        noEdit: noEdit(item.noEdit, () => navigation.navigate('Settings', { name: 'Mailbox', mailboxId: box.id })),
         noDelivery: data.noDelivery, recipientDomain: data.recipientDomain,
         save: async (draft, files) => {
           const result = await saveEdit({ opened: kept?.item ?? item, base: base.current ?? item }, draft, files, {

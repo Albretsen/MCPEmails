@@ -51,7 +51,7 @@ function Dialog({ alert }: { alert: Shown }) {
     <Question id="alert" title={alert.title} text={alert.message} cancel={alerts.dismiss} choices={[
       ...buttons.filter(button => button !== cancel).map((button, index): Choice => ({
         label: button.text ?? t('OK'), id: index ? 'alert-action-' + index : 'alert-action',
-        kind: button.style === 'destructive' ? 'destructive' : 'main', press: () => alerts.answer(alert, button),
+        kind: button.style === 'destructive' || button.style === 'quiet' ? button.style : 'main', press: () => alerts.answer(alert, button),
       })),
       ...(cancel ? [{ label: cancel.text ?? t('Cancel'), id: 'alert-cancel', kind: 'quiet' as const, press: () => alerts.answer(alert, cancel) }] : []),
     ]} />
