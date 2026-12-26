@@ -4,7 +4,7 @@ export default {
   "expired": ["utløpt","por caducidad","expiré","已过期","abgelaufen","fora do prazo","期限切れ","termine scaduto","만료됨"],
   "already handled": ["allerede behandlet","decisión ya tomada","déjà traité","已处理","bereits entschieden","decisão já tomada","対応済み","decisione già presa","이미 처리됨"],
   "not yours to decide": ["ikke opp til deg","no te corresponde decidir","pas à vous de décider","无权决定","nicht deine Entscheidung","não cabe a você decidir","決定権限なし","non spetta a te decidere","결정 권한 없음"],
-  "send time passed": ["sendetiden er passert","hora de envío ya pasada","heure d’envoi dépassée","发送时间已过","geplanter Zeitpunkt verstrichen","horário agendado já passou","予約時刻を経過","orario programmato già passato","예약 시간 지남"],
+  "send time passed": ["sendetiden er passert","hora de envío ya pasada","heure d’envoi dépassée","发送时间已过","Sendezeit vorbei","horário agendado já passou","予約時刻を経過","orario programmato già passato","예약 시간 지남"],
   "plan limit reached": ["grensen i abonnementet er nådd","límite del plan alcanzado","limite de l’offre atteinte","已达套餐上限","Tariflimit erreicht","limite do plano atingido","プランの上限に到達","limite del piano raggiunto","요금제 한도 도달"],
   "sending is paused": ["sending er satt på pause","envío en pausa","envoi en pause","发送已暂停","Versand pausiert","envio em pausa","送信を一時停止中","invio in pausa","전송 일시 중지됨"],
   "daily sending limit reached": ["den daglige sendegrensen er nådd","límite diario de envío alcanzado","limite d’envoi quotidienne atteinte","已达每日发送上限","tägliches Versandlimit erreicht","limite diário de envio atingido","1日の送信上限に到達","limite giornaliero di invio raggiunto","일일 전송 한도 도달"],
