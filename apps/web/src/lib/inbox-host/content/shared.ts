@@ -25,5 +25,5 @@ export const PROVIDERS = [
     page: "Microsoft's sign-in page",
   },
   { name: 'Fastmail', covers: 'Fastmail mailboxes, including addresses on your own domain.', page: "Fastmail's sign-in page" },
-  { name: 'Zoho', covers: 'Zoho Mail mailboxes in every Zoho region, on a plan that allows mail access from other apps.', page: "Zoho's sign-in page" },
+  { name: 'Zoho', covers: 'Zoho Mail mailboxes on a plan that allows mail access from other apps.', page: "Zoho's sign-in page" },
 ] as const;
