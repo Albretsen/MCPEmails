@@ -10,10 +10,10 @@ import { useReducedMotion } from '../ui/Motion';
 import { Demo } from '../firstRun/Demo';
 import { Welcome } from '../firstRun/Welcome';
 import { useAttention } from '../attention/theme';
+import { haptic } from '../ui/haptics';
 import { Help } from '../help/Help';
 import { useAir } from '../ui/Air';
 import { Credentials } from '../ui/Credentials';
-import { haptic } from '../ui/haptics';
 import { ProviderSignIn } from '../ui/ProviderSignIn';
 import { ResetPassword } from '../ui/ResetPassword';
 import { bottomPage, createEntryStore, entryReady, firstScreen, signInTransition, type Entry, type Intent } from './entry';
@@ -125,8 +125,6 @@ export function FirstRun({ onReady, auth, openPreview, onExit, onSample, onTestS
     };
   }
 
-  const form = { headerTitleAlign: 'center', headerStyle: { backgroundColor: air.dark ? '#13284e' : '#75c3ff' } } as const;
-
   return (
     <NavigationContainer onReady={() => setMounted(true)} theme={{ ...theme, colors: { ...theme.colors, background: air.paper } }}>
       <Stack.Navigator initialRouteName={firstScreen(entry, realEntry)}
@@ -183,7 +181,8 @@ export function FirstRun({ onReady, auth, openPreview, onExit, onSample, onTestS
             open={article => navigation.push('Help', { article })} />}
         </Stack.Screen>
         <Stack.Screen name="Credentials" options={({ route }) => ({
-          ...form, title: route.params?.registration ? t('Create account') : t('Sign in with password'),
+          title: route.params?.registration ? t('Create account') : t('Sign in with password'), headerTitleAlign: 'center',
+          headerStyle: { backgroundColor: air.dark ? '#13284e' : '#75c3ff' },
           // Leaving has to take a moment, so a password is out of its field before the page is gone.
           animation: reduced ? 'fade' : 'default',
         })} listeners={{ beforeRemove: () => auth?.clearError() }}>
@@ -191,7 +190,7 @@ export function FirstRun({ onReady, auth, openPreview, onExit, onSample, onTestS
             resetFor={route.params?.registration ? undefined : resetFor} openReset={email => navigation.navigate('Reset', { email })}
             onSignIn={() => signIn(navigation)} openRegistration={signup ? () => register(navigation) : undefined} />}
         </Stack.Screen>
-        <Stack.Screen name="Reset" options={{ ...form, title: t('Reset password') }}>
+        <Stack.Screen name="Reset" options={{ title: t('Reset password'), headerStyle: { backgroundColor: air.dark ? '#13284e' : '#75c3ff' } }}>
           {({ navigation, route }) => auth && <ResetPassword auth={auth} address={route.params.email} onOpen={setResetFor}
             onDone={() => { if (navigation.isFocused()) navigation.goBack(); }} />}
         </Stack.Screen>
