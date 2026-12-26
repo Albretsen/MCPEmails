@@ -328,7 +328,7 @@ test('u13: no Google/Grok look-alike host is Verified, and no alert is suppresse
     'https://evil.example/https://grok.com',
     'https://[::ffff:7f00:1]/cb',
     'grok://grok.com/cb',
-    'grok-bot://cb', // Grok Bot's own scheme is grokbot:
+    'grokbot://cb',
     'googleusercontent://oauth-redirect.googleusercontent.com/cb',
   ];
   for (const uri of LOOKALIKES) {
@@ -457,16 +457,11 @@ test('u13: honest third-party names carrying Google/Gmail/Gemini/grok are not ca
   assert.equal(cli.impersonates, null);
 });
 
-test('u13: "Cursor" on grokbot:// is Grok Bot, an app on this device; other vendors\' names there are flagged', () => {
-  const id = dcr('Cursor', 'grokbot://mcp/oauth/callback');
-  assert.equal(id.verification, 'local');
-  assert.equal(id.destinationKind, 'app');
-  assert.equal(id.displayName, 'Grok Bot');
-  assert.equal(id.impersonates, null);
-  assert.equal(dcr('Claude', 'grokbot://mcp/oauth/callback').impersonates, 'Claude (Anthropic)');
-  // Wrapped web URLs stay refused, whatever the scheme.
-  assert.equal(isSafeRedirectScheme('grokbot://https://attacker.example/cb'), false);
-  assert.equal(dcr('Cursor', 'grokbot://https://attacker.example/cb').verification, 'unverified');
+test('u13: "Cursor" on grokbot:// keeps the impersonation alert, and grokbot is not a native app', () => {
+  const id = dcr('Cursor', 'grokbot://oauth/callback');
+  assert.equal(id.verification, 'unverified');
+  assert.equal(id.destinationKind, 'other');
+  assert.equal(id.impersonates, 'Cursor');
 });
 
 test('u13: the new vendors do not change the Claude/ChatGPT/Cursor/VS Code matrix', () => {

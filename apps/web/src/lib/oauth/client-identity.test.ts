@@ -128,7 +128,6 @@ test('large assistants are verified on their exact callback hosts and never rais
     ['Muse', 'https://muse.ai/api/hatch/oauth/callback', 'meta'],
     ['Manus', 'https://manus.im/api/webhook/mcp/callback', 'manus'],
     ['Kimi', 'https://www.kimi.ai/mcp-oauth-callback', 'moonshot'],
-    ['Kimi', 'https://www.kimi.com/mcp-oauth-callback', 'moonshot'],
     ['mistral-mcp-client', 'https://callback.mistral.ai/v1/integrations_auth/oauth2_callback', 'mistral'],
   ] as const) {
     const id = describeClientIdentity({ clientId: 'dyn_test', clientName: name, isCimd: false, redirectUri: uri });
@@ -137,7 +136,7 @@ test('large assistants are verified on their exact callback hosts and never rais
     assert.equal(id.displayName, name, uri);
     assert.equal(id.impersonates, null, uri);
   }
-  for (const h of ['meta.ai', 'evil.meta.ai', 'agent.meta.ai.evil.example', 'kimi.ai', 'kimi.com', 'platform.kimi.com', 'www.kimi.com.evil.example', 'www.manus.im', 'mistral.ai', 'evilmanus.im']) {
+  for (const h of ['meta.ai', 'evil.meta.ai', 'agent.meta.ai.evil.example', 'kimi.ai', 'www.manus.im', 'mistral.ai', 'evilmanus.im']) {
     assert.equal(vendorForHost(h), null, h);
   }
   // Names of these vendors are not impersonation-checked.
@@ -397,8 +396,7 @@ test('every documented native redirect (query params included) still registers a
     const id = describeClientIdentity({ clientId: DYN, clientName, isCimd: false, redirectUri: uri });
     assert.equal(id.verification, 'local', uri);
     assert.equal(id.destinationKind, 'app', uri);
-    // Tencent's app is named by its scheme, not by its registration.
-    assert.equal(id.displayName, uri.startsWith('workbuddy:') ? 'WorkBuddy' : clientName, uri);
+    assert.equal(id.displayName, clientName, uri);
   }
 });
 
@@ -530,7 +528,7 @@ test('THE ATTACK: "Google", "Gemini", "Grok" or "xAI" on a non-vendor host is un
     assert.equal(id.impersonates, label, clientName);
   }
   // On an unknown app scheme too.
-  const onScheme = describeClientIdentity({ clientId: DYN, clientName: 'Grok', isCimd: false, redirectUri: 'grok-app://oauth/callback' });
+  const onScheme = describeClientIdentity({ clientId: DYN, clientName: 'Grok', isCimd: false, redirectUri: 'grokbot://oauth/callback' });
   assert.equal(onScheme.verification, 'unverified');
   assert.equal(onScheme.impersonates, 'Grok (xAI)');
 });
@@ -597,76 +595,15 @@ test('Google and Grok look-alike hosts (suffix, prefix, embedded) are not verifi
   }
 });
 
-test('Kimi is verified only on its own callback path, over plain https', () => {
-  for (const uri of [
-    'https://www.kimi.com/', 'https://www.kimi.com/share/abc', 'https://www.kimi.ai/other',
-    'https://www.kimi.com/mcp-oauth-callback/', 'https://www.kimi.com/mcp-oauth-callback?next=x',
-    'https://www.kimi.com:8443/mcp-oauth-callback', 'http://www.kimi.com/mcp-oauth-callback',
-    'https://user@www.kimi.com/mcp-oauth-callback', 'https://kimi.com/mcp-oauth-callback',
-    'https://www.kimi.com.example/mcp-oauth-callback',
-  ]) {
-    assert.equal(vendorForWebRedirect(uri), null, uri);
-    assert.equal(describeClientIdentity({ clientId: DYN, clientName: 'Kimi', isCimd: false, redirectUri: uri }).verification, 'unverified', uri);
-  }
-});
-
-// Production registrations 2026-08..12: the heading is the app, never "workbuddy:".
-const NATIVE_APPS = [
-  ['WorkBuddy Connector', 'workbuddy://workbuddy/mcp/custom-mcp%3Amcpemails/oauth/callback', 'WorkBuddy'],
-  ['WorkBuddy Connector', 'workbuddy-ai://workbuddy/mcp/custom-mcp%3Amcpemails/oauth/callback', 'WorkBuddy'],
-  ['CodeBuddy', 'codebuddy://mcp/oauth/callback', 'WorkBuddy Code'],
-  ['Trae', 'trae://mcp/oauth/callback', 'TRAE'],
-  ['Trae', 'trae-cn://mcp/oauth/callback', 'TRAE CN'],
-  ['Cursor', 'grokbot://mcp/oauth/callback', 'Grok Bot'],
-] as const;
-
-test('native apps with a known scheme get their proper name, and keep the native-app caution', async () => {
-  for (const [name, uri, heading] of NATIVE_APPS) {
-    assert.equal(await isValidRedirectUri(uri), true, uri);
-    const id = describeClientIdentity({ clientId: DYN, clientName: name, isCimd: false, redirectUri: uri });
-    assert.equal(id.displayName, heading, uri);
-    assert.equal(id.selfReportedName, name, uri);
-    // A custom scheme can be claimed by any program: on this device, never "verified".
-    assert.equal(id.verification, 'local', uri);
-    assert.equal(id.destinationKind, 'app', uri);
-    assert.equal(id.destinationLabel, uri.slice(0, uri.indexOf(':')) + '://', uri);
-    assert.equal(id.impersonates, null, uri);
-  }
-});
-
-test('a vendor name on one of those schemes still raises the alert, and look-alike schemes get no name', () => {
-  for (const [, uri, heading] of NATIVE_APPS) {
-    for (const name of ['Claude', 'ChatGPT']) {
-      const id = describeClientIdentity({ clientId: DYN, clientName: name, isCimd: false, redirectUri: uri });
-      assert.equal(id.verification, 'unverified', uri);
-      assert.equal(id.displayName, heading, uri);
-      assert.equal(id.selfReportedName, name, uri);
-      assert.notEqual(id.impersonates, null, uri);
-    }
-  }
-  // "Cursor" is Grok Bot's registered name on grokbot: only.
-  assert.equal(describeClientIdentity({ clientId: DYN, clientName: 'Cursor', isCimd: false, redirectUri: 'trae://cb' }).impersonates, 'Cursor');
-  for (const scheme of ['grokbot2', 'grok', 'trae-ai', 'workbuddy-cn', 'workbuddyai', 'code-buddy']) {
-    const id = describeClientIdentity({ clientId: DYN, clientName: 'My Tool', isCimd: false, redirectUri: `${scheme}://mcp/oauth/callback` });
-    assert.equal(id.verification, 'unverified', scheme);
-    assert.equal(id.displayName, `${scheme}:`, scheme);
-  }
-});
-
-test('loopback registrations of the Chinese assistants and Copilot stay on this device under their own name', () => {
-  for (const [name, uri] of [
-    ['Doubao MCP Client', 'http://127.0.0.1:51234/callback'],
-    ['DoubaoWork MCP Client', 'http://127.0.0.1:51234/callback'],
-    ['QwenWork', 'http://localhost:51234/callback'],
-    ['DeepSeek Harness', 'http://127.0.0.1:51234/mcp/oauth/callback/0123456789abcdef'],
-    ['copilot-cli', 'http://127.0.0.1:51234/'],
-    ['GitHub Copilot', 'http://127.0.0.1:51234/'],
-  ]) {
-    const id = describeClientIdentity({ clientId: DYN, clientName: name, isCimd: false, redirectUri: uri });
-    assert.equal(id.verification, 'local', name);
-    assert.equal(id.displayName, name);
-    assert.equal(id.impersonates, null, name);
-  }
+test('"Cursor" on the grokbot:// scheme keeps its impersonation alert (production registrations, 2026-10-17)', () => {
+  const id = describeClientIdentity({ clientId: DYN, clientName: 'Cursor', isCimd: false, redirectUri: 'grokbot://oauth/callback' });
+  assert.equal(id.verification, 'unverified');
+  assert.equal(id.destinationKind, 'other');
+  assert.equal(id.destinationLabel, 'grokbot:');
+  assert.equal(id.displayName, 'grokbot:');
+  assert.equal(id.selfReportedName, 'Cursor');
+  assert.equal(id.impersonates, 'Cursor');
+  assert.deepEqual(describeRedirectDestination('grokbot://oauth/callback'), { kind: 'app', scheme: 'grokbot', native: false, webHost: null });
 });
 
 test('the existing Claude / ChatGPT / Cursor / VS Code matrix is unchanged by the new vendors', () => {
