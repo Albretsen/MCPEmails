@@ -1,0 +1,124 @@
+{
+  "_sources": [
+    "https://github.com/QwenLM/qwen-code/blob/main/docs/users/features/mcp.md (read 2026-12-26: qwen mcp add --transport http, /mcp, scopes and settings files, httpUrl and url, --header, untrusted folders, OAuth redirect and token storage, qwen mcp list and remove)",
+    "https://qwenlm.github.io/qwen-code-docs/en/users/features/mcp/ (the same guide on the docs site)",
+    "https://qwenlm.github.io/qwen-code-docs/en/users/features/channels/email/ (the Email channel: a dedicated mailbox for sending tasks to Qwen Code)",
+    "Qwen Code interface strings in the QwenLM/qwen-code repository (Authenticate, 认证)",
+    "Platform research report p07 and the platform plan, 2026-12-26 (command, sign-in steps, search terms)",
+    "apps/web/src/lib/clients/content/en/gemini-cli.json and manus.json (page model, shared limits and FAQ copy)",
+    "apps/web/src/lib/connect/content/zh/qq.json, netease-163.json and tencent-exmail.json (where each mailbox issues its authorization code or client password)"
+  ],
+  "meta": {
+    "title": "Qwen Code 邮箱 MCP：一条命令读取和发送邮件",
+    "description": "用一条命令把邮箱 MCP 服务器添加到 Qwen Code：运行 qwen mcp add，在 /mcp 里选择“认证”，用 OAuth 登录，不需要 API 密钥。可以接入 QQ邮箱、163 邮箱、腾讯企业邮箱、Outlook 和 Gmail。"
+  },
+  "hero": {
+    "eyebrow": "Qwen Code + 邮箱",
+    "titleLine1": "给 Qwen Code 接上邮箱",
+    "titleLine2": "只要一条 MCP 命令",
+    "lead": "Qwen Code 自带的 Email 渠道，是让你往一个专用邮箱发邮件来给智能体派任务，并不能让它处理你自己邮箱里的邮件。这一块由 MCPEmails 来做：它是邮箱 MCP 服务器，QQ邮箱、163 邮箱、腾讯企业邮箱、Outlook、Gmail 和自有域名邮箱都可以接入，能同时连接多个邮箱，按邮箱设置权限，还可以让邮件先写成草稿，你确认后再发送。",
+    "meta0": "1 个邮箱永久免费",
+    "meta1": "OAuth 登录，不需要 API 密钥",
+    "meta2": "邮件实时读取，不存储",
+    "answer": "Qwen Code 连接邮箱的方法：在终端运行 qwen mcp add --transport http mcpemails https://mcpemails.com/api/mcp，然后启动 qwen，输入 /mcp，选中刚添加的服务器，选择“认证”。浏览器会打开 MCPEmails 的登录页面，在那里选择邮箱和权限。不需要 API 密钥，服务器配置保存在 ~/.qwen/settings.json，对所有项目生效。"
+  },
+  "method": {
+    "title": "Qwen Code 的连接方式：OAuth 登录，不需要 API 密钥",
+    "body": "Qwen Code 支持远程 MCP 服务器的 OAuth 登录和<b>动态客户端注册</b>，所以命令里只有名称和地址。选择 <b>认证</b> 后，Qwen Code 打开浏览器，并在 <code>http://localhost:7777/oauth/callback</code> 等待结果。在 MCPEmails 的授权页面上，你可以选择只读、标准、完全访问或自定义，并决定开放全部邮箱还是其中几个。令牌保存在 <code>~/.qwen/mcp-oauth-tokens.json</code>，过期后自动刷新。连接会显示在控制台的“API 密钥”页面，名称是 <code>OAuth:</code> 加客户端名称，可以在那里撤销。"
+  },
+  "setup": [
+    {
+      "h": "注册并连接邮箱",
+      "p": "在 mcpemails.com 注册，不需要银行卡，然后在控制台连接邮箱。QQ邮箱和 163 邮箱要先在网页版邮箱的设置里开启 IMAP/SMTP 服务并生成授权码，连接时用授权码代替登录密码；腾讯企业邮箱用邮箱密码，开启了安全登录时改用客户端专用密码；Outlook 用 Microsoft 账户登录，不需要授权码。1 个邮箱永久免费。"
+    },
+    {
+      "h": "用一条命令添加服务器",
+      "p": "在终端运行 <code>qwen mcp add --transport http mcpemails https://mcpemails.com/api/mcp</code>。命令默认写入用户配置 <code>~/.qwen/settings.json</code>，所有项目都能用；加上 <code>--scope project</code>，就只写入当前项目的 <code>.qwen/settings.json</code>。"
+    },
+    {
+      "h": "在 Qwen Code 里登录",
+      "p": "启动 <code>qwen</code>，输入 <code>/mcp</code>，选中 <code>mcpemails</code>，选择 <b>认证</b>（英文界面是 <b>Authenticate</b>）。浏览器会打开 MCPEmails，登录后选择权限和 Qwen Code 可以使用的邮箱，然后允许。"
+    },
+    {
+      "h": "检查并开始使用",
+      "p": "运行 <code>qwen mcp list</code> 可以看到这个服务器。在会话里对 Qwen Code 说“列出我 163 邮箱里今天的未读邮件”，或者“在 QQ邮箱里找到那封构建失败的报警邮件，起草一封回复”。"
+    }
+  ],
+  "gotchas": [
+    {
+      "h": "settings.json 里要写 httpUrl，不是 url",
+      "p": "手动编辑配置文件时，条目是 <code>{\"mcpServers\":{\"mcpemails\":{\"httpUrl\":\"https://mcpemails.com/api/mcp\"}}}</code>。在 Qwen Code 里，<code>httpUrl</code> 表示 Streamable HTTP，<code>url</code> 表示较早的 SSE 传输方式。MCPEmails 是 Streamable HTTP 服务器，所以字段要写 <code>httpUrl</code>。"
+    },
+    {
+      "h": "不受信任的文件夹会跳过 MCP 服务器",
+      "p": "在没有设为信任的文件夹里，Qwen Code 的会话会跳过 MCP 连接，写在用户配置里的服务器也不例外。看不到邮件工具时，先检查当前文件夹是否受信任。"
+    },
+    {
+      "h": "这台机器上没有浏览器",
+      "p": "登录完成后要跳回 localhost，所以通过 SSH 连接或在远程机器上无法完成登录。这时在控制台的“API 密钥”页面创建一个密钥，用请求头添加服务器：<code>qwen mcp add --transport http mcpemails https://mcpemails.com/api/mcp --header \"Authorization: Bearer mcpe_YOUR_API_KEY\"</code>。"
+    },
+    {
+      "h": "令牌保存在哪里",
+      "p": "Qwen Code 默认把 OAuth 令牌以明文保存在 <code>~/.qwen/mcp-oauth-tokens.json</code>，只有你的系统用户可以读取。设置 <code>QWEN_CODE_FORCE_ENCRYPTED_FILE_STORAGE=true</code> 后，它会改用系统钥匙串；没有钥匙串时改用加密文件。"
+    },
+    {
+      "h": "Email 渠道是另一个功能",
+      "p": "Qwen Code 的 Email 渠道通过 IMAP 和 SMTP 连接一个专用邮箱，你往这个邮箱发邮件来派任务，它用纯文本邮件回复。这是和智能体对话的一种方式。MCPEmails 做的是另一件事：让智能体在你日常使用的邮箱里读取、搜索、起草、发送和整理邮件。两者互不影响。"
+    },
+    {
+      "h": "删除服务器",
+      "p": "运行 <code>qwen mcp remove mcpemails</code> 可以删除这个条目。同时在控制台的“API 密钥”页面撤销连接，令牌才会失效。"
+    }
+  ],
+  "limits": [
+    "请求按套餐限速：免费版每分钟 60 次，Personal 120 次，Pro 300 次，Business 1,000 次。每个密钥还有按小时和按天的上限，随套餐提高。",
+    "MCP 连接只有请求和响应，不会把新邮件推送给应用，所以新邮件不会自己唤醒你的智能体。想在新邮件到达时处理，可以定时查询；Pro 和 Business 还可以用 Webhook 启动工作流或脚本。",
+    "每次调用都从邮箱服务商实时读取邮件，不存储邮件内容。只保存加密后的 OAuth 令牌，或者你填写的授权码、应用专用密码，所以令牌一旦撤销或邮箱密码一改，访问随即终止。"
+  ],
+  "faq": [
+    {
+      "q": "Qwen Code 怎么连接邮箱？",
+      "a": "运行 <code>qwen mcp add --transport http mcpemails https://mcpemails.com/api/mcp</code>，启动 <code>qwen</code>，输入 <code>/mcp</code>，选中 <code>mcpemails</code>，选择“认证”。在浏览器里确认授权后，Qwen Code 可以在你连接到 MCPEmails 的邮箱里读取、搜索、起草、发送和整理邮件。"
+    },
+    {
+      "q": "Qwen Code 怎么添加远程 MCP 服务器？",
+      "a": "用 <code>qwen mcp add --transport http</code> 加上名称和服务器地址；也可以在 <code>~/.qwen/settings.json</code>（所有项目）或 <code>.qwen/settings.json</code>（单个项目）的 mcpServers 下手动添加条目。Streamable HTTP 服务器在文件里用 <code>httpUrl</code> 字段。需要登录的服务器在 <code>/mcp</code> 对话框里完成授权。"
+    },
+    {
+      "q": "Qwen Code 里看不到邮件工具怎么办？",
+      "a": "检查三件事。服务器还没有登录：输入 <code>/mcp</code>，选中 <code>mcpemails</code>，选择“认证”。当前文件夹不受信任：这种情况下 Qwen Code 会跳过 MCP 服务器。settings.json 里的条目写成了 <code>url</code>，应该是 <code>httpUrl</code>。"
+    },
+    {
+      "q": "可以不用浏览器登录，改用 API 密钥吗？",
+      "a": "可以。在控制台的“API 密钥”页面创建密钥，只勾选需要的权限，添加服务器时加上 <code>--header \"Authorization: Bearer mcpe_YOUR_API_KEY\"</code>。SSH 会话、容器和其他没有浏览器的机器用这种方式。"
+    },
+    {
+      "q": "这和 Qwen Code 的 Email 渠道有什么区别？",
+      "a": "Email 渠道是智能体自己的邮箱：你往一个专用邮箱发邮件，Qwen Code 用邮件回复。MCPEmails 方向相反，是让 Qwen Code 处理你自己邮箱里的邮件，比如搜索一个邮件会话、起草回复或者整理邮件。"
+    },
+    {
+      "q": "Qwen Code 能连接 QQ邮箱、163 邮箱和腾讯企业邮箱吗？",
+      "a": "能。这几种邮箱先连接到 MCPEmails，再通过 MCP 服务器交给 Qwen Code 使用。QQ邮箱和 163 邮箱用授权码连接，腾讯企业邮箱用邮箱密码或客户端专用密码，其他邮箱只要支持 IMAP 和 SMTP 也可以。Outlook 用 Microsoft 账户登录，Gmail 用应用专用密码。"
+    },
+    {
+      "q": "授权码是什么，在哪里生成？",
+      "a": "授权码是邮箱发给第三方客户端的专用密码，用来代替登录密码。QQ邮箱：在网页版“设置”→“账号与安全”→“安全设置”里开启 POP3/IMAP/SMTP 服务，再点击“生成授权码”。163 邮箱：在网页版“设置”→“POP3/SMTP/IMAP”里开启 IMAP/SMTP 服务，短信验证后得到授权码，网易称为客户端授权码。授权码只显示一次，生成后粘贴到 MCPEmails 的密码栏。"
+    },
+    {
+      "q": "千问电脑版和千问办公也用这条命令吗？",
+      "a": "不用，它们各有各的设置方法。千问电脑版和 Qwen Chat 桌面版导入一段带 API 密钥的 JSON 配置，见“千问”页面：mcpemails.com/zh/docs/qwen。千问办公在“连接器”页面用 OAuth 登录，见“千问办公”页面：mcpemails.com/zh/docs/qwenwork。"
+    },
+    {
+      "q": "Qwen Code 会不会不经我确认就发邮件？",
+      "a": "只有你允许才会。发送需要 send:email 权限，授权时选择只读，Qwen Code 就无法发送。也可以在控制台为邮箱开启发送前审批：发送、回复、转发和定时邮件都会先停下来，等你确认后才发出。"
+    },
+    {
+      "q": "邮件会存到你们的服务器上吗？",
+      "a": "不会。每封邮件都是在 Qwen Code 发起请求时从邮箱服务商实时读取，经我们的服务器转交给 Qwen Code，不做存储。我们只保存加密后的 OAuth 令牌，或者你填写的授权码和密码，数据存放在瑞典斯德哥尔摩。在控制台删除这个邮箱，或者在邮箱服务商那里撤销授权，连接随即终止。"
+    }
+  ],
+  "ctaBand": {
+    "title": "让 Qwen Code 用上你现有的邮箱",
+    "sub": "一条命令，一次登录。1 个邮箱永久免费，不需要银行卡。"
+  }
+}

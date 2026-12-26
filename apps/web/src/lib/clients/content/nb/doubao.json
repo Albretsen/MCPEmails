@@ -1,0 +1,125 @@
+{
+  "_sources": [
+    "https://www.doubao.com/work/docs/zh-cn/articles/705018132598-plugins (Doubao Work help, 使用插件: 插件·技能·伙伴, + 添加, 新建自定义连接器, 服务器名称, 传输类型, 服务器 URL, 自定义 Headers, 保存, 本地电脑 and 云电脑, 新工作任务; read 2026-12-26)",
+    "https://www.doubao.com/work (web app bundle, read 2026-12-26: 连接器需要授权, 去授权, 授权成功, 授权超时，请重试, 授权页签被浏览器拦截，请允许弹出页签后重试, 连接器运行失败, 自定义连接器仅支持在本地电脑中使用, 请前往豆包电脑版新建自定义连接器)",
+    "https://www.dola.com/chat/ (web app bundle, read 2026-12-26: Create Custom Connector, Server name, Transport type, Server URL, Custom headers, Authorization required, Authorize, Authorization completed, Open the Dola desktop app to create custom connectors; labels not seen in a running Dola app)",
+    "https://open.doubao.com/document/plugin-docs-center/02-mcp/01-mcp-server/integration-and-development-spec (HTTPS, dynamic client registration, public client with PKCE S256)",
+    "https://cli.im/open-api/agent/open-platform-mcp/doubao-work.html (third-party walkthrough of the OAuth route: empty headers, save, authorize in the browser; older sidebar label)",
+    "https://revor.ai/zh/docs/mcp/connect (third-party, same OAuth route)",
+    "https://www.lonntec.com/support/iotube-mcp/doubao/ (third-party, same OAuth route)",
+    "https://zhimayuandi.com/blog/doubao-custom-mcp-connectors/ (third-party: 连接器运行失败 and 重新启动)",
+    "Community Doubao Work manual at crazyowen.cn, connectors chapter (names QQ 邮箱 among the built-in connectors; not a vendor page)",
+    "Platform research report p06 (Doubao, Dola, TRAE, DeepSeek), 2026-12-26",
+    "apps/web/src/lib/clients/content/en/manus.json (shared setup, limits and FAQ copy)",
+    "apps/web/src/lib/connect/content/en/qq.json, netease-163.json, tencent-exmail.json, outlook.json, gmail.json (mailbox credentials)"
+  ],
+  "meta": {
+    "title": "Koble e-post til Doubao: MCP-oppsett i Doubao Work",
+    "description": "Legg til Gmail, Outlook, QQ Mail eller en IMAP-postkasse i Doubao Work (豆包工作) som egendefinert MCP-kobling med OAuth. Bare skrivebordsappen. Dola virker også."
+  },
+  "hero": {
+    "eyebrow": "Doubao + e-post",
+    "titleLine1": "Koble e-posten din til Doubao",
+    "titleLine2": "i skrivebordsappen Doubao Work",
+    "lead": "Doubao Work (豆包工作), skrivebordsappen til Doubao, kan legge til en egendefinert MCP-kobling, og MCPEmails er en slik. Den gir oppgaver i Doubao tilgang til Gmail, Outlook, QQ Mail, 163 Mail og enhver IMAP-postkasse, flere samtidig, og sendinger kan vente på godkjenningen din. Nettstedet og telefonappen til Doubao kan ikke legge den til.",
+    "meta0": "1 innboks gratis, for alltid",
+    "meta1": "OAuth, ingen API-nøkkel nødvendig",
+    "meta2": "E-post hentes direkte, lagres aldri",
+    "answer": "Doubao kan lese, søke i, skrive utkast til og sende e-posten din gjennom skrivebordsappen Doubao Work (豆包工作). Åpne 插件·技能·伙伴, klikk + 添加, velg 新建自定义连接器, sett 传输类型 til HTTP, lim inn https://mcpemails.com/api/mcp som 服务器 URL og lagre. Klikk deretter 去授权 og logg inn på MCPEmails. Nettstedet og telefonappen til Doubao kan ikke legge til en egendefinert kobling. Utenfor Kina bruker du skrivebordsappen Dola, som har det samme skjermbildet på engelsk."
+  },
+  "method": {
+    "title": "Slik kobler Doubao Work seg til: OAuth, ingen API-nøkkel",
+    "body": "La <b>自定义 Headers</b> (egendefinerte headere) stå tomt. Doubao Work registrerer seg selv hos denne serveren med <b>RFC 7591 dynamisk klientregistrering</b>, så du trenger ikke opprette noen klient-ID. Når du klikker <b>去授权</b>, åpnes nettleseren for den vanlige OAuth-flyten for MCP med PKCE. Du logger inn på MCPEmails og velger tilgangene og innboksene Doubao kan bruke, og tokenet har ikke mer enn det. Tilkoblingen vises under Dashboard, API Keys som <code>OAuth:</code> etterfulgt av klientnavnet, og det er der du tilbakekaller den."
+  },
+  "setup": [
+    {
+      "h": "Opprett en gratis konto og koble til en postkasse",
+      "p": "Registrer deg på mcpemails.com, uten kort, og koble til postkassen under Dashboard, Inboxes. Én innboks er gratis, for alltid. Gjør dette først: autorisasjonssteget i Doubao Work har en tidsgrense."
+    },
+    {
+      "h": "Åpne plugin-siden i Doubao Work",
+      "p": "Åpne skrivebordsappen Doubao Work og logg inn. Klikk <b>插件·技能·伙伴</b> (plugins, ferdigheter, medarbeidere) i venstre sidefelt. På siden <b>插件</b> klikker du <b>+ 添加</b> øverst til høyre og velger <b>新建自定义连接器</b> (ny egendefinert kobling)."
+    },
+    {
+      "h": "Fyll ut koblingen",
+      "p": "<b>服务器名称</b> (servernavn): <code>mcpemails</code>. <b>传输类型</b> (transporttype): <b>HTTP</b>. <b>服务器 URL</b>: <code>https://mcpemails.com/api/mcp</code>. La <b>自定义 Headers</b> stå tomt og klikk <b>保存</b> (lagre)."
+    },
+    {
+      "h": "Klikk 去授权 og logg inn",
+      "p": "En dialog med tittelen <b>连接器需要授权</b> (koblingen trenger autorisasjon) vises. Klikk <b>去授权</b>. Nettleseren åpner MCPEmails: logg inn, velg skrivebeskyttet eller et bredere nivå og hvilke innbokser Doubao kan nå, og godkjenn. Tilbake i Doubao Work ser du <b>授权成功</b> (autorisert)."
+    },
+    {
+      "h": "Bruk den i en oppgave",
+      "p": "Start en ny oppgave og la den stå på <b>本地电脑</b> (lokal datamaskin). Klikk <b>插件</b> under skrivefeltet og velg koblingen, eller skriv / eller @ og velg den der. Be deretter Doubao liste innboksene dine."
+    }
+  ],
+  "gotchas": [
+    {
+      "h": "Nettstedet og telefonappen kan ikke legge den til",
+      "p": "En egendefinert kobling opprettes i skrivebordsappen og kjører bare på en lokal datamaskin. Dialogen sier det selv: 自定义连接器仅支持在本地电脑中使用. Nettstedet til Doubao sender deg til skrivebordsappen når du prøver, og telefonappen har ikke noe slikt skjermbilde. En oppgave som kjører på en skydatamaskin (云电脑), kan heller ikke bruke koblingen."
+    },
+    {
+      "h": "Å lagre er ikke å logge inn, og innloggingen har tidsavbrudd",
+      "p": "Koblingen kan ikke brukes før du har klikket <b>去授权</b> og fullført i nettleseren. Ser du 授权超时，请重试, tok steget i nettleseren for lang tid: ha MCPEmails-kontoen og postkassen klar, og klikk igjen. Ser du 授权页签被浏览器拦截, blokkerte nettleseren den nye fanen: tillat sprettoppvinduer og prøv på nytt."
+    },
+    {
+      "h": "Hvis det står 连接器运行失败",
+      "p": "Den meldingen betyr at koblingen ikke startet, og den sier hvor du kan starte den på nytt (重新启动). Start den på nytt der, og prøv oppgaven igjen."
+    },
+    {
+      "h": "Punktet i sidefeltet har hatt andre navn",
+      "p": "Eldre versjoner kaller punktet 技能 · 连接器 · 伙伴 og har en 新建-knapp øverst til høyre. Dialogen som åpnes, og feltene i den, er de samme. Punktet kan være skjult til du logger inn."
+    },
+    {
+      "h": "Utenfor Kina bruker du Dola",
+      "p": "Dola er versjonen av Doubao for brukere utenfor Kina. I skrivebordsappen Dola åpner du <b>Plugins</b>, velger <b>Add</b> og deretter <b>Create Custom Connector</b>, og fyller ut de samme feltene: <b>Server name</b>, <b>Transport type</b> HTTP, <b>Server URL</b>, mens <b>Custom headers</b> står tomt. Klikk <b>Save</b>, deretter <b>Authorize</b>, og logg inn i nettleseren."
+    },
+    {
+      "h": "Slå på godkjenning før en lang oppgave",
+      "p": "Doubao Work kan kjøre mange steg på egen hånd. Slå på menneskelig godkjenning for innboksen i MCPEmails-dashbordet, så hver sending venter på deg, eller velg skrivebeskyttet på samtykkeskjermen, så tilkoblingen ikke får tilgangen <code>send:email</code>."
+    }
+  ],
+  "limits": [
+    "Forespørsler er begrenset etter plan: 60 per minutt på Free, 120 på Personal, 300 på Pro og 1 000 på Business. Hver nøkkel har også grenser per time og per døgn som øker med planen.",
+    "MCP-tilkoblingen er rent forespørsel og svar. Den sender aldri ny e-post inn i appen, så ny e-post vekker aldri agenten din av seg selv. Vil du reagere på innkommende e-post, kan du polle etter en tidsplan, eller på Pro og Business bruke en webhook til å starte en arbeidsflyt eller et skript.",
+    "E-post hentes direkte fra leverandøren ved hvert kall og lagres aldri. Bare det krypterte OAuth-tokenet eller app-passordet beholdes, så et tilbakekalt token eller et endret passord for postkassen stopper tilgangen umiddelbart."
+  ],
+  "faq": [
+    {
+      "q": "Kan Doubao lese og sende e-posten min?",
+      "a": "Ja, i skrivebordsappen Doubao Work med en MCP-kobling for e-post lagt til. Med MCPEmails tilkoblet kan Doubao lese, søke i, organisere, skrive utkast til, svare på og sende e-post. Nettstedet og telefonappen til Doubao kan ikke legge til en egendefinert kobling."
+    },
+    {
+      "q": "Hvordan legger jeg til en MCP-server i Doubao?",
+      "a": "I skrivebordsappen Doubao Work klikker du 插件·技能·伙伴, deretter + 添加 på siden 插件, og velger 新建自定义连接器. Sett 传输类型 til HTTP, skriv inn https://mcpemails.com/api/mcp som 服务器 URL, la 自定义 Headers stå tomt og lagre. Klikk deretter 去授权, logg inn i nettleseren og godkjenn."
+    },
+    {
+      "q": "Virker dette med Dola?",
+      "a": "Ja. Skrivebordsappen Dola har den samme dialogen med engelske navn: Plugins, Add, Create Custom Connector, deretter Save og Authorize. Nettappen til Dola ber deg åpne skrivebordsappen for å opprette en egendefinert kobling."
+    },
+    {
+      "q": "Doubao Work har egne plugins. Hvorfor legge til denne?",
+      "a": "De egne pluginene i Doubao Work dekker én tjeneste hver, og listen endrer seg. Veiledninger fra brukermiljøet nevner QQ Mail blant dem, så hvis den eneste postkassen din dekkes av en innebygd plugin, kan den være nok. MCPEmails legger til resten: Gmail, Outlook og Microsoft 365, iCloud, 163 Mail, jobb-e-post og enhver IMAP-postkasse, flere av dem gjennom én kobling, med tilgang satt per postkasse og sendinger som kan vente på godkjenningen din."
+    },
+    {
+      "q": "Hvilke postkasser kan Doubao nå på denne måten?",
+      "a": "Outlook.com og Microsoft 365 via Microsoft-innlogging, der en jobbkonto kan trenge at en IT-administrator godkjenner appen én gang. QQ Mail og 163 Mail med autorisasjonskoden (授权码) som hver av dem utsteder for e-postklienter. Tencent Exmail med passordet til postkassen, eller et klientspesifikt passord når Secure Login er på. Gmail, iCloud, Fastmail, Yahoo, Zoho og Yandex med et app-spesifikt passord, og enhver annen postkasse som støtter IMAP og SMTP på standardportene. Doubao kaller inbox_list først for å finne alle tilkoblede postkasser."
+    },
+    {
+      "q": "Trenger jeg en API-nøkkel?",
+      "a": "Nei. La 自定义 Headers stå tomt og logg inn med 去授权. Vil du heller bruke en nøkkel, oppretter du en i Dashboard, API Keys, klikker + 添加 under 自定义 Headers og skriver inn Authorization som Header 名称 og Bearer, et mellomrom og nøkkelen din som Header 值."
+    },
+    {
+      "q": "Kan Doubao sende e-post uten at jeg ser det?",
+      "a": "Bare hvis du tillater det. Sending krever tilgangen send:email, så en tilkobling uten den tilgangen kan ikke sende i det hele tatt. I tillegg kan eieren av en innboks kreve menneskelig godkjenning i dashbordet, som holder tilbake hver sending, hvert svar, hver videresending, hvert utkast som sendes og hver planlagte sending til en person slipper den gjennom."
+    },
+    {
+      "q": "Lagres e-posten min på serverne deres?",
+      "a": "Nei. Hver melding hentes direkte fra leverandøren din for forespørselen som ba om den, og sendes rett videre til agenten din. Bare det krypterte OAuth-tokenet eller app-passordet beholdes, i dataregionen Stockholm, slik at fremtidige kall kan autentiseres. Sletter du innboksen i dashbordet, eller tilbakekaller tilgangen hos leverandøren, avsluttes tilkoblingen med en gang."
+    }
+  ],
+  "ctaBand": {
+    "title": "Gi Doubao postkassene du allerede bruker",
+    "sub": "Én kobling, én innlogging. Én innboks gratis for alltid, uten kort."
+  }
+}

@@ -1,0 +1,125 @@
+{
+  "_sources": [
+    "https://www.doubao.com/work/docs/zh-cn/articles/705018132598-plugins (Doubao Work help, 使用插件: 插件·技能·伙伴, + 添加, 新建自定义连接器, 服务器名称, 传输类型, 服务器 URL, 自定义 Headers, 保存, 本地电脑 and 云电脑, 新工作任务; read 2026-12-26)",
+    "https://www.doubao.com/work (web app bundle, read 2026-12-26: 连接器需要授权, 去授权, 授权成功, 授权超时，请重试, 授权页签被浏览器拦截，请允许弹出页签后重试, 连接器运行失败, 自定义连接器仅支持在本地电脑中使用, 请前往豆包电脑版新建自定义连接器)",
+    "https://www.dola.com/chat/ (web app bundle, read 2026-12-26: Create Custom Connector, Server name, Transport type, Server URL, Custom headers, Authorization required, Authorize, Authorization completed, Open the Dola desktop app to create custom connectors; labels not seen in a running Dola app)",
+    "https://open.doubao.com/document/plugin-docs-center/02-mcp/01-mcp-server/integration-and-development-spec (HTTPS, dynamic client registration, public client with PKCE S256)",
+    "https://cli.im/open-api/agent/open-platform-mcp/doubao-work.html (third-party walkthrough of the OAuth route: empty headers, save, authorize in the browser; older sidebar label)",
+    "https://revor.ai/zh/docs/mcp/connect (third-party, same OAuth route)",
+    "https://www.lonntec.com/support/iotube-mcp/doubao/ (third-party, same OAuth route)",
+    "https://zhimayuandi.com/blog/doubao-custom-mcp-connectors/ (third-party: 连接器运行失败 and 重新启动)",
+    "Community Doubao Work manual at crazyowen.cn, connectors chapter (names QQ 邮箱 among the built-in connectors; not a vendor page)",
+    "Platform research report p06 (Doubao, Dola, TRAE, DeepSeek), 2026-12-26",
+    "apps/web/src/lib/clients/content/en/manus.json (shared setup, limits and FAQ copy)",
+    "apps/web/src/lib/connect/content/en/qq.json, netease-163.json, tencent-exmail.json, outlook.json, gmail.json (mailbox credentials)"
+  ],
+  "meta": {
+    "title": "豆包 MCP 接入邮箱：豆包工作自定义连接器配置",
+    "description": "在豆包工作电脑版新建自定义连接器，填入 MCPEmails 的 MCP 服务器地址并完成授权，豆包就能读取、搜索、起草和发送 QQ邮箱、163 邮箱、Outlook、Gmail 和企业邮箱里的邮件。1 个邮箱免费。"
+  },
+  "hero": {
+    "eyebrow": "豆包 + 邮箱",
+    "titleLine1": "把邮箱接入豆包",
+    "titleLine2": "用豆包工作的自定义连接器",
+    "lead": "豆包工作（电脑版客户端）可以添加自定义 MCP 连接器，MCPEmails 就是这样接入的。接入后，豆包可以在任务里读取、搜索、起草和发送 QQ邮箱、163 邮箱、腾讯企业邮箱、Outlook、Gmail 里的邮件，多个邮箱可以同时使用，发信前可以先由你确认。豆包网页版和手机 App 不能添加。",
+    "meta0": "1 个邮箱永久免费",
+    "meta1": "OAuth 登录，不需要 API 密钥",
+    "meta2": "邮件实时读取，从不存储",
+    "answer": "豆包可以读取、搜索、起草和发送你的邮件，但要通过豆包工作电脑版客户端。打开“插件·技能·伙伴”，点击“+ 添加”，选择“新建自定义连接器”，传输类型选 HTTP，服务器 URL 填 https://mcpemails.com/api/mcp，保存后点击“去授权”并登录 MCPEmails。豆包网页版和手机 App 不能添加自定义连接器；在中国大陆以外，可以用 Dola 电脑版，设置相同，界面是英文。"
+  },
+  "method": {
+    "title": "豆包工作怎样连接：OAuth 登录，不需要 API 密钥",
+    "body": "<b>自定义 Headers</b> 留空。豆包工作会通过 <b>RFC 7591 动态客户端注册</b>向 MCPEmails 登记自己，所以不用创建 client ID。点击 <b>去授权</b> 后，它打开浏览器，走标准的 MCP OAuth 流程（带 PKCE）。你登录 MCPEmails，选择豆包可以使用的权限范围和邮箱，令牌只包含你批准的内容。这个连接会显示在控制台的“API 密钥”页面，名称是 <code>OAuth:</code> 加客户端名称，可以在那里撤销。"
+  },
+  "setup": [
+    {
+      "h": "注册免费账户并连接邮箱",
+      "p": "在 mcpemails.com 注册，用邮箱地址就可以，不需要银行卡，然后在控制台连接你的邮箱：Outlook 用 Microsoft 账户登录，QQ邮箱和 163 邮箱填授权码。1 个邮箱永久免费。请先完成这一步，豆包工作里的授权有时间限制。"
+    },
+    {
+      "h": "在豆包工作中打开插件页",
+      "p": "打开豆包工作客户端并登录，点击左侧的 <b>插件·技能·伙伴</b>。在 <b>插件</b> 页面右上角点击 <b>+ 添加</b>，选择 <b>新建自定义连接器</b>。"
+    },
+    {
+      "h": "填写连接器信息",
+      "p": "<b>服务器名称</b> 填 <code>mcpemails</code>，<b>传输类型</b> 选 <b>HTTP</b>，<b>服务器 URL</b> 填 <code>https://mcpemails.com/api/mcp</code>。<b>自定义 Headers</b> 留空，点击 <b>保存</b>。"
+    },
+    {
+      "h": "点击“去授权”并登录",
+      "p": "保存后会弹出 <b>连接器需要授权</b>，点击 <b>去授权</b>。浏览器会打开 MCPEmails：登录，选择只读或更多权限，再选豆包可以访问哪些邮箱，然后允许。回到豆包工作，看到 <b>授权成功</b> 就可以用了。"
+    },
+    {
+      "h": "在任务里使用",
+      "p": "新建一个工作任务，运行环境保持 <b>本地电脑</b>。点击输入框下方的 <b>插件</b> 选择这个连接器，或者输入 / 或 @ 后选择。然后让豆包列出你的邮箱，例如“列出我 QQ邮箱里今天的未读邮件”。"
+    }
+  ],
+  "gotchas": [
+    {
+      "h": "网页版和手机 App 不能添加",
+      "p": "自定义连接器只能在电脑版客户端里新建，而且只在本地电脑上运行，新建窗口里写着“自定义连接器仅支持在本地电脑中使用”。在网页版里新建时，豆包会提示前往电脑版；手机 App 里没有这个入口。任务如果选了云电脑，也用不了这个连接器。"
+    },
+    {
+      "h": "保存不等于登录，授权还有时间限制",
+      "p": "点击 <b>去授权</b> 并在浏览器里完成之前，连接器不能使用。看到“授权超时，请重试”，说明浏览器里的步骤用时太长：先准备好 MCPEmails 账户和邮箱，再点一次。看到“授权页签被浏览器拦截”，请允许浏览器弹出页签后重试。"
+    },
+    {
+      "h": "提示“连接器运行失败”",
+      "p": "这条提示表示连接器没有启动，并会告诉你在哪里重新启动。在那里重新启动后，回到任务里再试一次。"
+    },
+    {
+      "h": "找不到“插件·技能·伙伴”",
+      "p": "旧版本里这个入口叫“技能 · 连接器 · 伙伴”，右上角的按钮是“新建”，弹出的窗口和要填的内容相同。没有登录时，可能看不到这个入口。"
+    },
+    {
+      "h": "在中国大陆以外，用 Dola",
+      "p": "Dola 是豆包的海外版。在 Dola 电脑版里打开 <b>Plugins</b>，选择 <b>Add</b>，再选 <b>Create Custom Connector</b>，填同样的内容：<b>Server name</b>、<b>Transport type</b> 选 HTTP、<b>Server URL</b>，<b>Custom headers</b> 留空。点击 <b>Save</b>，再点击 <b>Authorize</b>，在浏览器里登录。"
+    },
+    {
+      "h": "长任务开始前，先开启审批",
+      "p": "豆包工作可以自己连续执行很多步。在 MCPEmails 控制台为邮箱开启审批后，每封邮件都要等你批准才会发出。也可以在授权页面只选只读，这样连接没有 <code>send:email</code> 权限，不能发信。"
+    }
+  ],
+  "limits": [
+    "请求按套餐限速：免费版每分钟 60 次，Personal 120 次，Pro 300 次，Business 1,000 次。每个密钥还有每小时和每天的上限，随套餐提高。",
+    "MCP 连接只有请求和响应，不会把新邮件推送给应用，所以新邮件到达时不会唤醒智能体。要处理新到的邮件，可以定时查询；Pro 和 Business 套餐还可以用 Webhook 启动工作流或脚本。",
+    "每次调用都从邮箱服务商实时读取邮件，从不存储。我们只保存加密后的 OAuth 令牌、授权码或应用专用密码，所以撤销令牌或修改邮箱密码后，访问立即终止。"
+  ],
+  "faq": [
+    {
+      "q": "豆包能读邮件、发邮件吗？",
+      "a": "能，但要用豆包工作电脑版客户端，并添加一个邮箱 MCP 连接器。接入 MCPEmails 后，豆包可以读取、搜索、整理、起草、回复和发送邮件。豆包网页版和手机 App 不能添加自定义连接器。"
+    },
+    {
+      "q": "豆包怎么添加 MCP 服务器（自定义连接器）？",
+      "a": "在豆包工作客户端点击“插件·技能·伙伴”，在“插件”页面点击“+ 添加”，选择“新建自定义连接器”。传输类型选 HTTP，服务器 URL 填 https://mcpemails.com/api/mcp，自定义 Headers 留空并保存。然后点击“去授权”，在浏览器里登录并允许。"
+    },
+    {
+      "q": "海外版 Dola 可以用吗？",
+      "a": "可以。Dola 电脑版有同样的窗口，标签是英文：Plugins、Add、Create Custom Connector，填好后点击 Save，再点击 Authorize。Dola 网页版会提示前往电脑版新建自定义连接器。"
+    },
+    {
+      "q": "豆包工作已经有自己的插件，为什么还要接入这个？",
+      "a": "豆包工作的官方插件按服务逐个提供，列表会变动。社区教程提到其中有 QQ邮箱，如果你只用一个官方插件已经支持的邮箱，用官方插件可能就够了。MCPEmails 补上其他邮箱：163 邮箱、腾讯企业邮箱、Outlook 和 Microsoft 365、Gmail、iCloud，以及任何支持 IMAP 的邮箱。多个邮箱通过同一个连接器使用，权限可以按邮箱设置，发信前可以等你批准。"
+    },
+    {
+      "q": "QQ邮箱、163 邮箱、Outlook 和 Gmail 分别怎么连接？",
+      "a": "Outlook 和 Microsoft 365 用 Microsoft 账户登录，不需要授权码，工作账户可能需要 IT 管理员批准一次。QQ邮箱和 163 邮箱要先在邮箱设置里开启 IMAP/SMTP 服务，再生成授权码（网易叫客户端授权码），用它代替邮箱密码。腾讯企业邮箱用邮箱密码，开启了安全登录就用客户端专用密码。Gmail、iCloud、Yahoo 等用应用专用密码，其他支持 IMAP 和 SMTP 的邮箱也可以连接。豆包会先调用 inbox_list，找到所有已连接的邮箱。"
+    },
+    {
+      "q": "需要 API 密钥吗？",
+      "a": "不需要。自定义 Headers 留空，用“去授权”登录就可以。如果想用密钥，请在控制台的“API 密钥”页面创建，然后在自定义 Headers 下点击“+ 添加”，Header 名称填 Authorization，Header 值填 Bearer、一个空格和你的密钥。"
+    },
+    {
+      "q": "豆包会不会不经我同意就发邮件？",
+      "a": "只有你允许才会。发信需要 send:email 权限，没有这项权限的连接不能发信。邮箱所有者还可以在控制台开启审批，开启后每一次发送、回复、转发、草稿发送和定时发送都会等有人批准才发出。"
+    },
+    {
+      "q": "我的邮件会存储在你们的服务器上吗？",
+      "a": "不会。每封邮件都是在收到请求时从邮箱服务商实时读取，直接交给你的智能体。我们只保存加密后的 OAuth 令牌、授权码或应用专用密码，存放在斯德哥尔摩的数据区域，用来完成之后的登录。在控制台删除邮箱，或者在邮箱服务商那里撤销访问，连接立即终止。"
+    }
+  ],
+  "ctaBand": {
+    "title": "让豆包用上你现有的邮箱",
+    "sub": "一个连接器，一次登录。1 个邮箱永久免费，不需要银行卡。"
+  }
+}

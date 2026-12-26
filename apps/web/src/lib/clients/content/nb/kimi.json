@@ -1,0 +1,147 @@
+{
+  "_sources": [
+    "https://www.kimi.ai/resources/mcp-use (custom plugins with an MCP integration in Kimi Web and Kimi Work: Plugins, Custom plugin, Personal, Install)",
+    "https://www.kimi.ai/zh-hans/resources/mcp-use (the same guide in Chinese: 插件, 自定义插件, 个人, 安装)",
+    "https://www.kimi.com/help/plugins-and-skills/create (Plugin Builder in Kimi Work, install from the Personal tab, no restart)",
+    "https://www.kimi.com/en/help/plugins-and-skills/overview (where plugins work, Kimi Claw and Kimi Plus, credits, the + and / entry points)",
+    "https://www.kimi.com/features/plugins (Kimi's own Email, Outlook and Gmail plugins)",
+    "https://www.kimi.com/code/docs/en/kimi-code-cli/customization/mcp.html (~/.kimi-code/mcp.json, /mcp-config login, /mcp, Ask When Needed mode)",
+    "Kimi web app interface strings on www.kimi.ai and www.kimi.com, read 2026-12-26 (Custom plugin, Custom, Install, Connect, Connected, Use in chat, both connection error messages, the 120 second wait for the sign-in window)",
+    "Platform research report p11 and the platform plan, 2026-12-26 (sign-in methods on kimi.ai and kimi.com, the prompt text)",
+    "apps/web/src/lib/clients/content/en/manus.json (shared limits and FAQ copy)",
+    "apps/web/src/lib/connect/content/zh/qq.json, netease-163.json and tencent-exmail.json (where each mailbox issues its authorization code or client password)"
+  ],
+  "meta": {
+    "title": "Koble e-post til Kimi: alle innbokser i én MCP-plugin",
+    "description": "Legg til en hvilken som helst postkasse i Kimi som egendefinert MCP-plugin. Steg for Kimi Web, Kimi Work og Kimi Code med OAuth: Gmail, Outlook eller IMAP."
+  },
+  "hero": {
+    "eyebrow": "Kimi + e-post",
+    "titleLine1": "Koble innboksen din til Kimi",
+    "titleLine2": "som egendefinert MCP-plugin",
+    "lead": "Kimi har egne plugins for Email, Outlook og Gmail. MCPEmails er én plugin for alle postkassene dine: Gmail, Outlook, iCloud, Yahoo, QQ, 163, eget domene eller en hvilken som helst IMAP-server, flere samtidig, med tilgang valgt per postkasse og et godkjenningssteg før sending hvis du vil ha det.",
+    "meta0": "1 innboks gratis, for alltid",
+    "meta1": "OAuth, ingen API-nøkkel nødvendig",
+    "meta2": "E-post hentes direkte, lagres aldri",
+    "answer": "For å koble e-post til Kimi åpner du Plugins på kimi.ai (kimi.com i Fastlands-Kina), klikker Custom plugin og sender Kimi MCP-serverens URL https://mcpemails.com/api/mcp, med beskjed om at den bruker OAuth-innlogging og ingen API-nøkkel. Installer pluginen Kimi lager, klikk Connect og godkjenn tilgangen på MCPEmails-siden innen to minutter. Kimi Work lager pluginen på samme måte, og Kimi Code tar URL-en i ~/.kimi-code/mcp.json etterfulgt av /mcp-config login mcpemails."
+  },
+  "method": {
+    "title": "Slik kobler Kimi seg til: OAuth, ingen API-nøkkel",
+    "body": "Kimi registrerer seg selv med <b>RFC 7591 dynamisk klientregistrering</b>, så du trenger ikke opprette noen klient-ID eller hemmelighet. Når du klikker <b>Connect</b>, åpner Kimi Web samtykkeskjermen til MCPEmails i et sprettoppvindu, mens Kimi Work og Kimi Code åpner den i nettleseren. Der godkjenner du tilgangene og innboksene Kimi kan bruke. Ingen passord eller tokener havner i chatten. Tilkoblingen vises under Dashboard, API Keys, der du kan tilbakekalle den."
+  },
+  "prompt": {
+    "intro": "Kimi Web først, i fem steg. Teksten til steg 2 står under dem. Kimi Work og Kimi Code har egne steg lenger ned.",
+    "label": "Send til Kimi",
+    "text": "Hjelp meg å lage en plugin. Kravet eller kilden er: {url} (ekstern MCP-server, Streamable HTTP, OAuth-innlogging, ingen API-nøkkel). Gi den navnet MCPEmails og legg den til i mine personlige plugins."
+  },
+  "setup": [
+    {
+      "h": "Opprett kontoen og koble til en postkasse først",
+      "p": "Registrer deg på mcpemails.com, uten kort, og koble til postkassen under Dashboard, Inboxes. Én innboks er gratis, for alltid. Gjør dette før du åpner Kimi: innloggingsvinduet venter i to minutter, og det holder til å godkjenne, men ikke til å opprette en konto."
+    },
+    {
+      "h": "Be Kimi lage pluginen",
+      "p": "Logg inn på <code>kimi.ai</code> (<code>kimi.com</code> i Fastlands-Kina), åpne <b>Plugins</b> og klikk <b>Custom plugin</b>. En chat åpnes der <b>Help me create a plugin. The requirement or source is:</b> allerede er skrevet inn. Legg til <code>https://mcpemails.com/api/mcp</code> og si at det er en ekstern MCP-server med OAuth-innlogging og ingen API-nøkkel, eller bruk teksten under i stedet, og send. Kom du til Kimi fra knappen på denne siden, ligger teksten allerede i meldingsfeltet: sjekk at du er logget inn, og send den. Hvis Kimi svarer uten å lage en plugin, går du tilbake til <b>Plugins</b> og starter fra <b>Custom plugin</b>."
+    },
+    {
+      "h": "Installer pluginen",
+      "p": "Åpne <b>Plugins</b> igjen og finn den nye pluginen under <b>Custom</b> (hjelpesidene til Kimi kaller denne fanen <b>Personal</b>). Klikk <b>Install</b>."
+    },
+    {
+      "h": "Koble til innen to minutter",
+      "p": "En dialog sier at pluginen er installert. Klikk <b>Connect</b>. Et sprettoppvindu åpnes på <code>mcpemails.com</code>: logg inn, velg skrivebeskyttet eller et bredere nivå og hvilke innbokser Kimi kan nå, og godkjenn. Kimi venter i to minutter og viser deretter <b>Connection failed. Please try again.</b> Ser du den meldingen, klikker du <b>Connect</b> en gang til."
+    },
+    {
+      "h": "Bruk den i en chat",
+      "p": "Når pluginen viser <b>Connected</b>, klikker du <b>Use in chat</b>, eller skriver <code>/</code> i meldingsfeltet og velger MCPEmails. Be deretter Kimi liste innboksene dine."
+    }
+  ],
+  "fallback": {
+    "eyebrow": "Kimi Work og Kimi Code",
+    "title": "Sett opp e-post i Kimi Work og Kimi Code",
+    "sub": "Kimi Work lager pluginen med Plugin Builder, som på nettet. Kimi Code leser serveren fra en konfigurasjonsfil. Også her oppretter du MCPEmails-kontoen og kobler til en postkasse først.",
+    "steps": [
+      {
+        "h": "Kimi Work: lag pluginen",
+        "p": "Installer nyeste Kimi Work og logg inn. Klikk <b>Plugins</b> og deretter <b>Custom plugin</b> i plugin-markedet, eller skriv <code>/</code> i en chat og velg <b>Plugin Builder</b>. Send den <code>https://mcpemails.com/api/mcp</code> og si at den bruker OAuth-innlogging og ingen API-nøkkel."
+      },
+      {
+        "h": "Kimi Work: installer og logg inn",
+        "p": "Åpne <b>Plugins</b> og deretter <b>Personal</b>, finn den nye pluginen og klikk <b>+</b> eller <b>Install</b>. Du trenger ikke starte på nytt. Godkjenn MCPEmails-innloggingen i nettleseren, skriv så <code>/</code> i en chat og velg pluginen."
+      },
+      {
+        "h": "Kimi Code: legg til serveren",
+        "p": "Legg <code>{\"mcpServers\":{\"mcpemails\":{\"url\":\"https://mcpemails.com/api/mcp\"}}}</code> i <code>~/.kimi-code/mcp.json</code>, eller kjør <code>/mcp-config</code> i Kimi Code og legg den til der. En oppføring med <code>url</code> og uten <code>transport</code> behandles som HTTP, og det er det denne serveren snakker."
+      },
+      {
+        "h": "Kimi Code: logg inn og sjekk",
+        "p": "Kjør <code>/mcp-config login mcpemails</code> og godkjenn i nettleseren. Kjør deretter <code>/mcp</code> for å se at serveren er tilkoblet."
+      }
+    ]
+  },
+  "gotchas": [
+    {
+      "h": "Innloggingsvinduet lukkes etter to minutter",
+      "p": "Kimi Web åpner MCPEmails-innloggingen i et sprettoppvindu og slutter å vente etter 120 sekunder. Opprett kontoen og koble til en postkasse på forhånd, så vinduet bare trenger godkjenningen din. Hvis nettleseren blokkerer sprettoppvinduet, sier Kimi <b>Your browser blocked the authorization window. Allow pop-ups and try again.</b> Tillat sprettoppvinduer for Kimi-nettstedet og klikk <b>Connect</b> igjen."
+    },
+    {
+      "h": "kimi.ai og kimi.com er to nettsteder",
+      "p": "<code>kimi.ai</code> er for brukere utenfor Fastlands-Kina, og der logger du inn med telefonnummer, Google eller SSO. <code>kimi.com</code> er nettstedet for Fastlands-Kina, og der logger du inn med WeChat eller et +86-telefonnummer. Stegene er de samme på begge, og menynavnene følger språket i grensesnittet. Bruk nettstedet du vanligvis logger inn på."
+    },
+    {
+      "h": "Kimis egne e-postplugins eller MCPEmails",
+      "p": "Plugin-markedet til Kimi har egne plugins for Email, Outlook og Gmail, og hva du ser, avhenger av region og konto. For én enkelt postkasse kan de være alt du trenger. MCPEmails er for resten: flere postkasser i én plugin, alle leverandører med IMAP, som iCloud, Yahoo, QQ, 163 eller et eget domene, tilgang valgt per postkasse og et godkjenningssteg før en melding går ut."
+    },
+    {
+      "h": "Dukker ikke pluginen opp, sjekk modell og modus",
+      "p": "Hjelpen til Kimi sier at plugins ikke støttes i samtaler med Kimi Claw eller Kimi Plus, og at de virker med K3.1 Pro, K3 og andre modeller, med Agent Swarm og i scenarioene Deep Research, Build og PPT. På telefon åpner du plugins fra <b>+</b> eller <code>/</code> i skrivefeltet, mens det å lage en egendefinert plugin bare er beskrevet for nettet og Kimi Work. Hjelpen sier også at noen plugin-kall bruker medlemskreditter."
+    },
+    {
+      "h": "Kimi Code kan kalle verktøy uten å spørre",
+      "p": "I modusen <b>Ask When Needed</b> i Kimi Code godkjennes MCP-verktøykall automatisk. Slå på menneskelig godkjenning for innboksen i MCPEmails-dashbordet, så hver sending venter på deg, eller velg skrivebeskyttet på samtykkeskjermen, så tilkoblingen ikke får tilgangen <code>send:email</code>."
+    }
+  ],
+  "limits": [
+    "Forespørsler er begrenset etter plan: 60 per minutt på Free, 120 på Personal, 300 på Pro og 1 000 på Business. Hver nøkkel har også grenser per time og per døgn som øker med planen.",
+    "MCP-tilkoblingen er rent forespørsel og svar. Den sender aldri ny e-post inn i appen, så ny e-post vekker aldri agenten din av seg selv. Vil du reagere på innkommende e-post, kan du polle etter en tidsplan, eller på Pro og Business bruke en webhook til å starte en arbeidsflyt eller et skript.",
+    "E-post hentes direkte fra leverandøren ved hvert kall og lagres aldri. Bare det krypterte OAuth-tokenet eller app-passordet beholdes, så et tilbakekalt token eller et endret passord for postkassen stopper tilgangen umiddelbart."
+  ],
+  "faq": [
+    {
+      "q": "Hvordan kobler jeg e-post til Kimi?",
+      "a": "Åpne Plugins på kimi.ai (kimi.com i Fastlands-Kina), klikk Custom plugin og send Kimi https://mcpemails.com/api/mcp, med beskjed om at den bruker OAuth-innlogging og ingen API-nøkkel. Installer pluginen den lager, klikk Connect og godkjenn tilgangen på MCPEmails-siden innen to minutter. Da kan Kimi lese, søke i, skrive utkast til, sende og arkivere e-post i postkassene du har koblet til."
+    },
+    {
+      "q": "Kimi har allerede plugins for Gmail, Outlook og Email. Hvorfor legge til dette?",
+      "a": "For én postkasse kan Kimis egne plugins være nok. MCPEmails samler flere postkasser i én plugin, kobler til leverandører som bare tilbyr IMAP, som iCloud, Yahoo, QQ, 163 og egne domener, lar deg velge tilgang per postkasse og kan holde tilbake hver sending til du godkjenner den."
+    },
+    {
+      "q": "Hvordan legger jeg til en MCP-server i Kimi?",
+      "a": "Kimi Web og Kimi Work tar en ekstern MCP-server som egendefinert plugin: åpne Plugins, klikk Custom plugin og gi Plugin Builder serverens URL. Kimi Code leser servere fra ~/.kimi-code/mcp.json eller kommandoen /mcp-config. For e-post er serverens URL https://mcpemails.com/api/mcp."
+    },
+    {
+      "q": "Hvordan legger jeg til e-post i Kimi Code?",
+      "a": "Legg til en oppføring med navnet mcpemails og serverens URL under mcpServers i ~/.kimi-code/mcp.json, eller legg den til med /mcp-config. Kjør deretter /mcp-config login mcpemails, godkjenn i nettleseren og sjekk tilkoblingen med /mcp. Du trenger ingen API-nøkkel."
+    },
+    {
+      "q": "Hvorfor sier Kimi «Connection failed. Please try again»?",
+      "a": "Som regel sto innloggingsvinduet åpent i mer enn to minutter, eller så blokkerte nettleseren sprettoppvinduet. Logg inn på MCPEmails og koble til en postkasse i en annen fane først, tillat sprettoppvinduer for Kimi-nettstedet, og klikk Connect igjen på detaljsiden til pluginen. Hvert klikk starter en ny innlogging, så du kan lukke det gamle vinduet."
+    },
+    {
+      "q": "Hvilke postkasser kan Kimi nå på denne måten?",
+      "a": "Outlook.com og Microsoft 365 via Microsoft-innlogging, der en jobbkonto kan trenge at en IT-administrator godkjenner appen én gang; Gmail, iCloud, Fastmail (eller ved å logge inn med Fastmail), Yahoo, Zoho og Yandex med et app-spesifikt passord; QQ Mail og 163 Mail med autorisasjonskoden (授权码) som disse tjenestene utsteder; og enhver annen postkasse som støtter IMAP og SMTP på standardportene. Kimi kaller inbox_list først for å finne alle tilkoblede postkasser og ID-ene deres."
+    },
+    {
+      "q": "Kan Kimi sende e-post uten at jeg ser det?",
+      "a": "Bare hvis du tillater det. Sending krever tilgangen send:email, så en tilkobling som er godkjent som skrivebeskyttet, kan ikke sende i det hele tatt. I tillegg kan eieren av en innboks kreve menneskelig godkjenning i dashbordet, som holder tilbake hver sending, hvert svar, hver videresending, hvert utkast som sendes og hver planlagte sending til en person slipper den gjennom."
+    },
+    {
+      "q": "Lagres e-posten min på serverne deres?",
+      "a": "Nei. Hver melding hentes direkte fra leverandøren din for forespørselen som ba om den, og sendes rett videre til Kimi. Bare det krypterte OAuth-tokenet eller app-passordet beholdes, i én dataregion, Stockholm, slik at fremtidige kall kan autentiseres. Sletter du innboksen i dashbordet, eller tilbakekaller tilgangen hos leverandøren, avsluttes tilkoblingen med en gang."
+    }
+  ],
+  "ctaBand": {
+    "title": "Gi Kimi alle innboksene du har",
+    "sub": "Én plugin, én innlogging. Én innboks gratis for alltid, uten kort."
+  }
+}

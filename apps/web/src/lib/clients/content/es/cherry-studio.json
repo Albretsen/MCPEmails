@@ -1,0 +1,116 @@
+{
+  "_sources": [
+    "https://cherryai.com/docs/en/advanced-basic/extensions/mcp/ (read 2026-12-26: Settings, MCP, MCP Servers, Add, Quick Create, Import from JSON, Export as JSON, enabling a server and reviewing its tools, binding a server to an Agent)",
+    "https://cherryai.com.cn/docs/zh-cn/advanced-basic/extensions/mcp/ (the same guide in Chinese: 设置, MCP, MCP 服务器, 添加, 快速创建, 从 JSON 导入, 导出为 JSON, 工作, 编辑)",
+    "https://cherryai.com/docs/en/advanced-basic/extensions/mcp/troubleshooting/ (401 and 403, an Agent that cannot find the tools, send a new message after a change)",
+    "https://github.com/CherryHQ/cherry-studio at v2.2.12 (src/renderer/components/mcp/AddMcpServerModal.tsx, confirmMcpImportTrust.tsx and src/renderer/types/mcp.ts: JSON shape and server types; src/main/ai/mcp/oauth/provider.ts: OAuth sign-in for remote servers; interface strings: Trust and Connect, Sign in required, Sign in, Connected, 信任并连接, 待授权, 去授权, 已连接; src/shared/data/presets/mcpServers.ts: built-in servers)",
+    "Platform research reports c02 and c08 and the platform plan, 2026-12-26 (search terms, page plan)",
+    "apps/web/src/lib/clients/content/en/manus.json and cline.json (shared limits, FAQ and API key copy)",
+    "apps/web/src/lib/connect/content/zh/qq.json, netease-163.json and tencent-exmail.json (where each mailbox issues its authorization code or client password)"
+  ],
+  "meta": {
+    "title": "Conecta el correo a Cherry Studio: servidor MCP",
+    "description": "Añade tu buzón a Cherry Studio como servidor MCP remoto: importa una entrada JSON, inicia sesión con OAuth y vincúlalo a un Agent. Gmail, Outlook, iCloud, IMAP."
+  },
+  "hero": {
+    "eyebrow": "Cherry Studio + correo",
+    "titleLine1": "Conecta tu bandeja a Cherry Studio",
+    "titleLine2": "como servidor MCP remoto",
+    "lead": "Los servidores MCP integrados de Cherry Studio no incluyen ningún buzón, así que un Agent llega al correo a través de un servidor que añades tú. MCPEmails es ese servidor para cualquier proveedor: Gmail, Outlook, iCloud, Yahoo, QQ, 163, tu propio dominio o cualquier buzón IMAP, varios a la vez, con el acceso elegido por buzón y un paso de aprobación antes de enviar si lo quieres.",
+    "meta0": "1 bandeja gratis, para siempre",
+    "meta1": "OAuth, sin clave de API",
+    "meta2": "Correo obtenido en vivo, nunca almacenado",
+    "answer": "Para conectar el correo a Cherry Studio, abre Settings, luego MCP, luego MCP Servers, haz clic en Add y elige Import from JSON. Pega una entrada de tipo streamableHttp con la URL https://mcpemails.com/api/mcp, haz clic en Trust and Connect e inicia sesión en MCPEmails en tu navegador. Después activa el servidor para tu Agent en Work, el menú del Agent, Edit, MCP, y envía un mensaje nuevo."
+  },
+  "method": {
+    "title": "Cómo se conecta Cherry Studio: OAuth, o una clave de API en un encabezado",
+    "body": "Cuando la entrada no lleva encabezado <code>Authorization</code>, Cherry Studio inicia sesión con OAuth: abre tu navegador y espera la respuesta en una dirección local, y no hay ningún client ID ni secreto que crear. En la pantalla de consentimiento de MCPEmails eliges Read-only, Standard, Full access o Custom, para todas las bandejas o solo para algunas. La conexión aparece en Dashboard, API Keys como <code>OAuth:</code> seguido del nombre del cliente, y ahí es donde la revocas. Si prefieres usar una clave, añade un bloque <code>headers</code> con una clave de API de MCPEmails y Cherry Studio enviará esa en su lugar."
+  },
+  "setup": [
+    {
+      "h": "Crea una cuenta gratis y conecta un buzón",
+      "p": "Regístrate en mcpemails.com, sin tarjeta, y conecta tu buzón en Dashboard, Inboxes. Una bandeja es gratis, para siempre."
+    },
+    {
+      "h": "Abre la lista de servidores MCP",
+      "p": "En Cherry Studio, abre <b>Settings</b>, luego <b>MCP</b>, luego <b>MCP Servers</b>. Haz clic en <b>Add</b> y elige <b>Import from JSON</b>."
+    },
+    {
+      "h": "Pega la entrada y confía en ella",
+      "p": "Pega la configuración que aparece debajo de estos pasos: un servidor llamado <code>mcpemails</code> con el tipo <code>streamableHttp</code> y la URL <code>https://mcpemails.com/api/mcp</code>. Cherry Studio pregunta entonces <b>Trust and connect imported MCP?</b> Haz clic en <b>Trust and Connect</b>."
+    },
+    {
+      "h": "Inicia sesión en MCPEmails",
+      "p": "Cherry Studio abre tu navegador para el inicio de sesión. Si en su lugar el servidor muestra <b>Sign in required</b>, haz clic en <b>Sign in</b>. En el navegador, elige un nivel de acceso y las bandejas que Cherry Studio puede usar, y aprueba. El estado cambia a <b>Connected</b>, y los detalles del servidor muestran las herramientas de correo."
+    },
+    {
+      "h": "Actívalo para tu Agent",
+      "p": "Un servidor no se vincula automáticamente a todos los Agents. Abre <b>Work</b>, el menú del Agent, <b>Edit</b> y luego <b>MCP</b>, y activa el servidor para ese Agent. Envía un mensaje nuevo para que cargue las herramientas y pídele que liste tus bandejas."
+    }
+  ],
+  "gotchas": [
+    {
+      "h": "El tipo es streamableHttp",
+      "p": "Cherry Studio conoce tres tipos de servidor: <code>stdio</code>, <code>sse</code> y <code>streamableHttp</code>. MCPEmails es un servidor Streamable HTTP, así que conserva la línea <code>type</code> de la configuración. Si usas <b>Quick Create</b> en lugar de JSON, elige <b>Streamable HTTP (streamableHttp)</b> en <b>Type</b> y pega <code>https://mcpemails.com/api/mcp</code> en <b>URL</b>."
+    },
+    {
+      "h": "Conectado, pero el Agent no encuentra herramientas de correo",
+      "p": "El servidor tiene que estar activado para ese Agent: <b>Work</b>, el menú del Agent, <b>Edit</b>, <b>MCP</b>. Un servidor que no está en ejecución no se puede vincular, y después de cualquier cambio el Agent necesita un mensaje nuevo antes de ver las herramientas."
+    },
+    {
+      "h": "Si prefieres una clave de API",
+      "p": "Crea una clave en Dashboard, API Keys e importa esta entrada en su lugar: <code>{\"mcpServers\":{\"mcpemails\":{\"type\":\"streamableHttp\",\"url\":\"https://mcpemails.com/api/mcp\",\"headers\":{\"Authorization\":\"Bearer mcpe_YOUR_API_KEY\"}}}}</code>. Con el encabezado puesto no hay inicio de sesión en el navegador. Un error 401 o 403 significa entonces que la clave falta, está mal escrita o ha sido revocada."
+    },
+    {
+      "h": "Export as JSON incluye tu clave",
+      "p": "<b>Export as JSON</b> de Cherry Studio conserva los encabezados de solicitud tal cual, clave de API incluida. No compartas una configuración exportada que contenga una clave. Una entrada que inicia sesión con OAuth no lleva ninguna clave."
+    },
+    {
+      "h": "Qué trae Cherry Studio de serie y qué añade esto",
+      "p": "Los servidores MCP integrados de Cherry Studio cubren cosas como la búsqueda web, la descarga de páginas, la memoria y los archivos locales. Ninguno abre un buzón. MCPEmails añade eso: cualquier proveedor de correo, varios buzones detrás de un solo servidor, el acceso elegido por buzón y envíos que pueden esperar tu aprobación."
+    }
+  ],
+  "limits": [
+    "Las solicitudes están limitadas según el plan: 60 por minuto en Free, 120 en Personal, 300 en Pro y 1.000 en Business. Cada clave tiene además límites por hora y por día que crecen con el plan.",
+    "La conexión MCP funciona solo por petición y respuesta. Nunca envía el correo nuevo a la aplicación, así que el correo nuevo nunca despierta a tu agente por sí solo. Para reaccionar al correo entrante, consulta periódicamente según un horario o, en Pro y Business, usa un webhook para iniciar un flujo de trabajo o un script.",
+    "El correo se obtiene en vivo de tu proveedor en cada llamada y nunca se almacena. Solo se guarda el token OAuth o la contraseña de aplicación cifrados, así que un token revocado o un cambio de contraseña del buzón corta el acceso de inmediato."
+  ],
+  "faq": [
+    {
+      "q": "¿Cómo conecto el correo a Cherry Studio?",
+      "a": "Abre Settings, luego MCP, luego MCP Servers, haz clic en Add y elige Import from JSON. Pega una entrada de tipo streamableHttp con la URL https://mcpemails.com/api/mcp, haz clic en Trust and Connect e inicia sesión en MCPEmails en tu navegador. Activa el servidor para tu Agent en Work, el menú del Agent, Edit, MCP. El Agent puede entonces leer, buscar, redactar, enviar y archivar correo en los buzones que hayas conectado."
+    },
+    {
+      "q": "¿Cómo añado un servidor MCP remoto a Cherry Studio?",
+      "a": "En Settings, MCP, MCP Servers, haz clic en Add. Import from JSON acepta una entrada dentro de mcpServers con un type, una url y headers opcionales. Quick Create es un formulario con Name, Type, URL y Headers. Para un servidor remoto el tipo es sse o streamableHttp, según el servidor. MCPEmails usa streamableHttp."
+    },
+    {
+      "q": "¿Cherry Studio admite OAuth para servidores MCP?",
+      "a": "Sí. Para un servidor remoto que pide inicio de sesión, los ajustes de MCP de Cherry Studio muestran Sign in required con un botón Sign in, y el inicio de sesión en sí se hace en tu navegador. Así se conecta MCPEmails cuando la entrada no lleva encabezado Authorization, de modo que no necesitas una clave de API."
+    },
+    {
+      "q": "¿Por qué mi Agent no encuentra las herramientas de correo?",
+      "a": "Lo más habitual es que el servidor esté conectado pero no activado para ese Agent. Abre Work, el menú del Agent, Edit, MCP, actívalo y envía un mensaje nuevo. Comprueba también el estado del servidor en MCP Servers: tiene que ser Connected, no Sign in required."
+    },
+    {
+      "q": "¿Puedo usar una clave de API en lugar de OAuth?",
+      "a": "Sí. Crea una clave en Dashboard, API Keys con solo los permisos que necesitas y añádela a la entrada como un encabezado llamado Authorization con el valor Bearer seguido de la clave. Recuerda que Export as JSON escribe esa clave completa."
+    },
+    {
+      "q": "¿Qué buzones puede alcanzar Cherry Studio de esta forma?",
+      "a": "Outlook.com y Microsoft 365 con el inicio de sesión de Microsoft, donde una cuenta del trabajo puede necesitar que un administrador de TI apruebe la aplicación una vez; Gmail, iCloud, Fastmail (o iniciando sesión con Fastmail), Yahoo, Zoho y Yandex con una contraseña de aplicación; QQ Mail y 163 Mail con el código de autorización (授权码) que emiten esos servicios; y cualquier otro buzón que hable IMAP y SMTP en los puertos estándar. El Agent llama primero a inbox_list para descubrir cada buzón conectado y su id."
+    },
+    {
+      "q": "¿Puede Cherry Studio enviar correo sin que yo lo vea?",
+      "a": "Solo si tú lo permites. El envío depende del permiso send:email, así que una conexión aprobada como solo lectura no puede enviar nada. Además, el propietario de una bandeja puede exigir aprobación humana en el panel, que retiene cada envío, respuesta, reenvío, envío de borrador y envío programado hasta que una persona lo libera."
+    },
+    {
+      "q": "¿Se guarda mi correo en los servidores de MCPEmails?",
+      "a": "No. Cada mensaje se obtiene en vivo de tu proveedor para la solicitud que lo pidió y se entrega directamente a Cherry Studio. Solo se guarda el token OAuth o la contraseña de aplicación cifrados, en una única región de datos, Estocolmo, para que las llamadas futuras puedan autenticarse. Eliminar la bandeja en el panel, o revocar el acceso en tu proveedor, corta la conexión al instante."
+    }
+  ],
+  "ctaBand": {
+    "title": "Dale a Cherry Studio los buzones que ya usas",
+    "sub": "Un servidor, un inicio de sesión. Una bandeja gratis para siempre, sin tarjeta."
+  }
+}

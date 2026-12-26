@@ -1,0 +1,134 @@
+{
+  "_sources": [
+    "https://hermesagent.com/docs/reference/mcp-config-reference",
+    "https://hermesagent.com/docs/user-guide/features/mcp",
+    "https://hermesagent.com/docs/user-guide/features/skills?format=md",
+    "apps/web/app/.well-known/oauth-authorization-server/route.ts",
+    "apps/web/src/lib/clients/content/en/openclaw.json (shared limits and FAQ copy)"
+  ],
+  "meta": {
+    "title": "Hermes 配置邮箱：连接 QQ邮箱、163 邮箱 和企业邮箱",
+    "description": "给 Hermes Agent 配置邮箱，授权码不用写进本机文件。添加一个 MCP 服务器，OAuth 登录一次，就能在任意渠道读取、搜索、起草和发送 QQ邮箱、163 邮箱 里的邮件。"
+  },
+  "hero": {
+    "eyebrow": "Hermes Agent + 邮箱",
+    "titleLine1": "给 Hermes Agent 配置邮箱",
+    "titleLine2": "一个远程 MCP 服务器，连接 QQ邮箱 和 163 邮箱",
+    "lead": "让你的 Hermes 智能体读取、搜索、起草、发送、回复和整理邮件，QQ邮箱、163 邮箱、Outlook 和企业邮箱都在同一个连接里。只需要一个 MCP 服务器和一次浏览器登录，邮箱密码和授权码都不保存在运行智能体的机器上。",
+    "meta0": "1 个邮箱永久免费",
+    "meta1": "OAuth 登录，本机不存密码",
+    "meta2": "邮件实时读取，从不存储",
+    "answer": "Hermes 配置邮箱分两步。先在 mcpemails.com 连接邮箱：QQ邮箱 和 163 邮箱 填授权码，Outlook 用 Microsoft 账户登录。再运行 hermes mcp add mcpemails --url https://mcpemails.com/api/mcp --auth oauth，然后运行 hermes mcp login mcpemails 并在浏览器里允许访问。新开一个会话，或者在运行中的会话里输入 /reload mcp，就可以让 Hermes 列出你的邮箱。"
+  },
+  "method": {
+    "title": "Hermes 怎样连接：OAuth 登录，不需要 API 密钥",
+    "body": "Hermes Agent 自带 MCP 客户端。服务器保存为 <code>auth: oauth</code> 时走标准的 MCP OAuth 流程：Hermes 通过 <b>RFC 7591 动态客户端注册</b>登记自己，所以不用创建 client ID；授权用的是 <b>OAuth 授权码加 PKCE</b>。令牌只包含你在授权页面上批准的权限范围，一小时后过期，会自动刷新。Hermes 把令牌保存在 <code>~/.hermes/mcp-tokens/</code> 里。这个连接显示在控制台的“API 密钥”页面，可以在那里撤销。"
+  },
+  "comparison": {
+    "colLabel": "对比",
+    "title": "OAuth 登录，还是把授权码存在本机？",
+    "sub": "给常驻运行的智能体配邮箱，常见的做法是用 Himalaya 这类命令行邮件客户端或 IMAP Skill 直接登录 IMAP 和 SMTP，把邮箱密码或授权码保存在运行智能体的机器上。这样能用，但等于把整个邮箱的钥匙留在一台所有 Skill 权限都相同的机器上。",
+    "colA": "保存授权码的 IMAP Skill",
+    "colB": "MCPEmails（OAuth 登录）",
+    "rows": [
+      {
+        "label": "留在智能体机器上的",
+        "a": "邮箱密码或授权码，通常写在配置文件或环境变量里",
+        "b": "限定权限范围的令牌，一小时后过期，会自动刷新"
+      },
+      {
+        "label": "能做什么",
+        "a": "授权码能做的一切",
+        "b": "只有你批准的权限范围。没有 send:email 就不能发信"
+      },
+      {
+        "label": "发信",
+        "a": "模型一决定发送，邮件就直接从 SMTP 发出",
+        "b": "可以按邮箱开启审批，等你批准后才发出"
+      },
+      {
+        "label": "切断访问",
+        "a": "修改邮箱密码或删除授权码",
+        "b": "在控制台的“API 密钥”页面撤销令牌，邮箱密码和授权码都不用动"
+      },
+      {
+        "label": "邮箱",
+        "a": "Skill 配置里写的那一个账户",
+        "b": "所有已连接的邮箱（QQ邮箱、163 邮箱、Outlook、Gmail 和其他 IMAP 邮箱）共用一个服务器"
+      },
+      {
+        "label": "发信记录",
+        "a": "取决于 Skill 在本机记了什么",
+        "b": "发送和审批都记录在控制台"
+      }
+    ],
+    "note": "需要权衡的一点：MCPEmails 是托管服务，为了响应每次请求，邮件会经过我们的服务器，但不会存储在那里。代码是公开的，你也可以自己部署。"
+  },
+  "setup": [
+    {
+      "h": "注册免费账户并连接邮箱",
+      "p": "在 mcpemails.com 注册，用邮箱地址就可以，不需要银行卡，然后在控制台的“邮箱”页面连接你的邮箱。QQ邮箱 和 163 邮箱 要先在邮箱设置里开启 IMAP/SMTP 服务并生成授权码，连接时填授权码。Outlook 用 Microsoft 账户登录，不需要授权码。1 个邮箱永久免费。"
+    },
+    {
+      "h": "添加服务器",
+      "p": "运行 <code>hermes mcp add mcpemails --url https://mcpemails.com/api/mcp --auth oauth</code>。这条命令在 <code>~/.hermes/config.yaml</code> 的 <code>mcp_servers</code> 下写入一个条目，里面是同样的 <code>url</code> 和 <code>auth: oauth</code> 两项，你也可以手动添加。"
+    },
+    {
+      "h": "在终端登录",
+      "p": "新开一个终端，运行 <code>hermes mcp login mcpemails</code>，在打开的浏览器窗口里进入 MCPEmails 的授权页面，选好交给 Hermes 的权限范围并允许。在没有浏览器的服务器上，运行 <code>hermes mcp login mcpemails --flow device</code>。"
+    },
+    {
+      "h": "加载并检查",
+      "p": "新开一个会话，或者在运行中的会话里输入 <code>/reload mcp</code>。如果服务器显示为已停用，运行 <code>hermes mcp test mcpemails</code>。然后在任意渠道让 Hermes 列出你的邮箱，例如“列出我 QQ邮箱 里今天的未读邮件”。"
+    }
+  ],
+  "gotchas": [
+    {
+      "h": "在终端登录，不要在会话中途登录",
+      "p": "Hermes 在会话里重新加载配置时，等待的时间很短，浏览器登录可能来不及完成。请在单独的终端里运行 <code>hermes mcp login mcpemails</code>，登录完再重新加载。"
+    },
+    {
+      "h": "能给智能体发消息的人，都能用这个邮箱",
+      "p": "登录属于智能体，所以在 Telegram、Discord 或其他渠道里能给它发消息的人，都能让它读你的邮件。请只在自己使用的渠道里启用它；智能体只需要读邮件的话，授权时不要勾选 <code>send:email</code>；也可以在控制台为邮箱开启审批，每封邮件都要等你批准才会发出。"
+    },
+    {
+      "h": "需要的话，可以减少工具",
+      "p": "在服务器条目下，<code>tools: include:</code> 接受一组工具名称，或者 <code>email_*</code> 这样的通配写法；<code>exclude:</code> 用来隐藏工具。这只是减少模型能看到的工具，它能做什么仍然由你批准的权限范围决定。"
+    },
+    {
+      "h": "想用密钥？放进请求头",
+      "p": "无人值守的环境可以不用 OAuth：在控制台的“API 密钥”页面创建限定权限范围的密钥，放进 <code>~/.hermes/.env</code>，然后在服务器条目下设置 <code>headers:</code>，写上 <code>Authorization: \"Bearer ${MCPEMAILS_API_KEY}\"</code>，并去掉 <code>auth: oauth</code>。"
+    }
+  ],
+  "limits": [
+    "请求按套餐限速：免费版每分钟 60 次，Personal 120 次，Pro 300 次，Business 1,000 次。每个密钥还有每小时和每天的上限，随套餐提高。",
+    "MCP 连接只有请求和响应，所以新邮件到达时不会唤醒智能体。要处理新到的邮件，可以让智能体定时查询。Pro 和 Business 套餐还可以用 Webhook：新邮件到达后，通常在两分钟左右调用你的一个 HTTPS 地址，由那里的脚本启动智能体。",
+    "每次调用都从邮箱服务商实时读取邮件，从不存储。我们只保存加密后的 OAuth 令牌、授权码或应用专用密码，所以撤销令牌或修改邮箱密码后，访问立即终止。"
+  ],
+  "faq": [
+    {
+      "q": "Hermes 怎么配置邮箱？",
+      "a": "先在 mcpemails.com 连接邮箱，再运行 hermes mcp add mcpemails --url https://mcpemails.com/api/mcp --auth oauth，然后运行 hermes mcp login mcpemails 并在浏览器里允许访问。在会话里重新加载 MCP 之后，Hermes 就有了读取、搜索、起草、发送、回复、转发、整理和定时发送邮件的工具。"
+    },
+    {
+      "q": "为什么不用 Himalaya 或 IMAP Skill 加授权码？",
+      "a": "那样做，邮箱密码或授权码会保存在运行智能体的机器上，任何能读到那个文件的 Skill 或提示词都能读到它。用 MCPEmails，智能体拿到的是限定权限范围的 OAuth 令牌，你可以随时撤销。发信可以先等你批准，在控制台就能切断智能体的访问，不用修改邮箱密码或重新生成授权码。"
+    },
+    {
+      "q": "Hermes 会不会不经我同意就发邮件？",
+      "a": "只有你允许才会。发信需要 send:email 权限，没有这项权限的连接不能发信。邮箱所有者还可以在控制台开启审批，开启后每一次发送、回复、转发、草稿发送和定时发送都会等有人批准才发出。"
+    },
+    {
+      "q": "Hermes 能连接 QQ邮箱 和 163 邮箱 吗？还支持哪些邮箱？",
+      "a": "能。QQ邮箱 和 163 邮箱 要先在邮箱设置里开启 IMAP/SMTP 服务，再生成授权码（网易叫客户端授权码），用它代替邮箱密码；163 邮箱 的 Unsafe Login 拦截由 MCPEmails 自动处理。腾讯企业邮箱用邮箱密码，开启了安全登录就用客户端专用密码。Outlook.com 和 Microsoft 365 用 Microsoft 账户登录，工作账户可能需要 IT 管理员批准一次。Gmail、iCloud、Fastmail、Yahoo、Zoho 和 Yandex 用应用专用密码，其他在标准端口上支持 IMAP 和 SMTP 的邮箱也可以连接。Hermes 会先调用 inbox_list，找到所有已连接的邮箱和它们的 id。"
+    },
+    {
+      "q": "我的邮件会存储在你们的服务器上吗？",
+      "a": "不会。每封邮件都是在收到请求时从邮箱服务商实时读取，直接交给你的智能体。我们只保存加密后的 OAuth 令牌、授权码或应用专用密码，存放在斯德哥尔摩的数据区域，用来完成之后的登录。在控制台删除邮箱，或者在邮箱服务商那里撤销访问，连接立即终止。"
+    }
+  ],
+  "ctaBand": {
+    "title": "让 Hermes 用上你现有的邮箱",
+    "sub": "一个服务器，一次登录。1 个邮箱永久免费，不需要银行卡。"
+  }
+}

@@ -1,0 +1,144 @@
+{
+  "_sources": [
+    "https://chat.qwen.ai (Qwen Chat interface strings, read 2026-12-26: Settings, MCP, My MCP, Add MCP, Add using JSON, Quick Add, Save and enable; no MCP settings in the browser version)",
+    "https://p.qianwen.com/connector-guide/custom-mcp (千问 desktop client: 连接, 添加, 手动填写配置, 粘贴JSON配置, 通过JSON 导入, 添加MCP服务器, Headers（可选）, 连接 → 已连接的, public addresses over HTTPS)",
+    "https://p.qianwen.com/connector-guide/qq-mail and https://p.qianwen.com/connector-guide/netease-mail (千问's own guided connectors for QQ邮箱 and 网易邮箱, which take an authorization code)",
+    "https://docs.qwenwork.ai/desktop/connectors (QwenWork, the OAuth route this page points to)",
+    "Platform research report p07 and the platform plan, 2026-12-26 (JSON entry with a header, the Gmail plugin on chat.qwen.ai, what the websites and phone apps lack, search terms)",
+    "apps/web/src/lib/clients/content/en/cline.json and manus.json (shared API key, limits and FAQ copy)",
+    "apps/web/messages/en/dashboard.json and apps/web/messages/zh/dashboard.json (API key labels: New key, Create key, 新建密钥, 创建密钥)",
+    "apps/web/src/lib/connect/content/zh/qq.json, netease-163.json and tencent-exmail.json (where each mailbox issues its authorization code or client password)"
+  ],
+  "meta": {
+    "title": "E-mail dans Qwen : connectez l'application de bureau",
+    "description": "Connectez Outlook, Gmail, iCloud ou toute boîte IMAP à l'application de bureau Qwen Chat ou au client de bureau Qianwen : une entrée MCP avec une clé API."
+  },
+  "hero": {
+    "eyebrow": "Qwen + e-mail",
+    "titleLine1": "Connectez votre boîte à Qwen",
+    "titleLine2": "dans l'application de bureau, via MCP",
+    "lead": "Qwen n'accepte un serveur MCP personnalisé que dans ses applications de bureau : Qwen Chat pour ordinateur et, en Chine continentale, le client de bureau 千问 (Qianwen). chat.qwen.ai dans le navigateur, qianwen.com et les applications mobiles ne peuvent pas en ajouter. Dans les applications de bureau, MCPEmails donne à Qwen votre boîte Outlook, Gmail, iCloud, Yahoo, QQ, 163, d'entreprise ou toute boîte IMAP, plusieurs à la fois, avec un accès choisi boîte par boîte et une étape de validation avant l'envoi si vous le souhaitez.",
+    "meta0": "1 boîte gratuite, pour toujours",
+    "meta1": "Clé API à portée limitée, révocable en un clic",
+    "meta2": "E-mails récupérés en direct, jamais stockés",
+    "answer": "Pour connecter l'e-mail à Qwen, utilisez l'application de bureau Qwen Chat : ouvrez Settings, puis MCP, choisissez My MCP, cliquez sur Add MCP, puis sur Add using JSON, et collez une entrée avec le type streamable-http, l'URL https://mcpemails.com/api/mcp et un en-tête Authorization qui porte une clé API de votre tableau de bord MCPEmails. Cliquez sur Save and enable. Qwen Chat dans le navigateur et les applications mobiles ne peuvent pas ajouter de serveur personnalisé, et le client de bureau 千问 accepte la même entrée sous 连接, 添加, 粘贴JSON配置."
+  },
+  "method": {
+    "title": "Comment Qwen se connecte : une clé API limitée dans un en-tête",
+    "body": "Les deux applications de bureau de Qwen permettent d'attacher des en-têtes de requête à un serveur MCP personnalisé, et c'est la voie utilisée ici : l'entrée porte une clé API MCPEmails sous la forme <code>Authorization: Bearer mcpe_YOUR_API_KEY</code>. Vous cochez les autorisations de la clé à sa création, nous n'en stockons qu'un hachage SHA-256, et vous la révoquez dans Dashboard, API Keys. QwenWork se configure autrement : il se connecte via OAuth et n'a pas besoin de clé. Voir la page QwenWork sur mcpemails.com/docs/qwenwork."
+  },
+  "setup": [
+    {
+      "h": "Créez un compte gratuit et connectez une boîte",
+      "p": "Inscrivez-vous sur mcpemails.com, sans carte bancaire, et connectez votre boîte dans Dashboard, Inboxes. Une boîte est gratuite, pour toujours."
+    },
+    {
+      "h": "Créez une clé API à portée limitée",
+      "p": "Dans Dashboard, API Keys, cliquez sur <b>New key</b>. Donnez-lui un nom et cochez uniquement les autorisations dont Qwen a besoin : <code>read:email</code>, <code>search:email</code>, <code>send:email</code>, <code>manage:folders</code>, <code>delete:email</code>, <code>manage:drafts</code>, <code>manage:contacts</code>, <code>schedule:email</code> et <code>manage:automations</code>. Cliquez sur <b>Create key</b>. La clé se présente sous la forme <code>mcpe_</code> suivi de 64 caractères hexadécimaux et ne s'affiche qu'une fois : copiez-la avant de fermer la fenêtre."
+    },
+    {
+      "h": "Ouvrez les réglages MCP dans Qwen Chat pour ordinateur",
+      "p": "Dans l'application de bureau Qwen Chat, ouvrez <b>Settings</b>, puis <b>MCP</b>. Allez dans l'onglet <b>My MCP</b>, cliquez sur <b>Add MCP</b> et choisissez <b>Add using JSON</b>."
+    },
+    {
+      "h": "Collez l'entrée avec votre clé",
+      "p": "Collez la configuration affichée sous ces étapes et remplacez <code>mcpe_YOUR_API_KEY</code> par la clé que vous avez copiée. Laissez la ligne <code>type</code> telle quelle : sans type, Qwen Chat traite l'adresse comme un serveur SSE, alors que MCPEmails est un serveur Streamable HTTP. Cliquez sur <b>Save and enable</b>."
+    },
+    {
+      "h": "Interrogez Qwen sur vos e-mails",
+      "p": "Ouvrez une conversation et demandez à Qwen de lister vos boîtes, ou de résumer les e-mails non lus du jour. Si les outils d'e-mail manquent, vérifiez sous <b>My MCP</b> que le serveur est activé."
+    }
+  ],
+  "fallback": {
+    "eyebrow": "Client de bureau 千问",
+    "title": "Configurer l'e-mail dans le client de bureau 千问 (Qianwen)",
+    "sub": "En Chine continentale, l'application s'appelle 千问, et son client de bureau pour Windows et macOS accepte le même serveur. Ses menus sont en chinois : les libellés ci-dessous sont donc écrits tels que l'application les affiche. Créez d'abord la clé API, comme dans les étapes ci-dessus.",
+    "steps": [
+      {
+        "h": "Ouvrez 连接 et cliquez sur 添加",
+        "p": "Téléchargez le client de bureau sur qianwen.com/download si vous ne l'avez pas. Cliquez sur <b>连接</b> dans la barre latérale gauche, puis sur <b>添加</b> en haut à droite."
+      },
+      {
+        "h": "Collez le JSON",
+        "p": "Choisissez <b>粘贴JSON配置</b>. Dans la boîte de dialogue <b>通过JSON 导入</b>, collez la même configuration avec votre clé à la place de <code>mcpe_YOUR_API_KEY</code> et cliquez sur <b>导入</b>."
+      },
+      {
+        "h": "Ou remplissez le formulaire",
+        "p": "Choisissez plutôt <b>手动填写配置</b>. Dans <b>添加MCP服务器</b>, réglez <b>服务器类型</b> sur Streamable HTTP, <b>服务器名称</b> sur <code>mcpemails</code> et <b>服务器地址</b> sur <code>https://mcpemails.com/api/mcp</code>. Sous <b>Headers（可选）</b>, cliquez sur <b>添加 Header</b> et saisissez <code>Authorization</code> avec la valeur <code>Bearer mcpe_YOUR_API_KEY</code>. Cliquez sur <b>添加</b>."
+      },
+      {
+        "h": "Vérifiez qu'il est activé",
+        "p": "Le serveur figure sous <b>连接</b>, <b>已连接的</b>, avec un interrupteur. Activez-le et demandez à 千问 de lister vos boîtes."
+      }
+    ]
+  },
+  "gotchas": [
+    {
+      "h": "Les sites web et les applications mobiles ne peuvent pas l'ajouter",
+      "p": "chat.qwen.ai dans le navigateur n'a pas de réglages MCP, et les applications mobiles Qwen Chat et 千问 non plus. qianwen.com vous renvoie vers le client de bureau pour cela. Un serveur MCP personnalisé est une fonction de bureau dans les deux applications."
+    },
+    {
+      "h": "Quick Add ne peut pas porter la clé",
+      "p": "Le formulaire <b>Quick Add</b> de Qwen Chat n'a pas de champ pour les en-têtes de requête : un serveur ajouté par là n'a donc pas de clé API et ne peut pas se connecter. Utilisez <b>Add using JSON</b>."
+    },
+    {
+      "h": "Ce que Qwen intègre déjà, et ce que ceci ajoute",
+      "p": "Qwen Chat sur le web a son propre plugin Gmail, qui recherche, résume, rédige, étiquette et envoie dans Gmail. Le client de bureau 千问 a des connecteurs guidés pour QQ Mail et la messagerie NetEase, qui prennent le code d'autorisation (授权码) délivré par ces services. Si l'une de ces boîtes vous suffit, commencez par là. MCPEmails sert pour le reste : Outlook et Microsoft 365, iCloud, Yahoo, la messagerie d'entreprise sur votre propre domaine et n'importe quel serveur IMAP, plusieurs boîtes derrière un seul serveur, un accès choisi boîte par boîte et des envois qui peuvent attendre votre validation."
+    },
+    {
+      "h": "Traitez la clé comme un mot de passe",
+      "p": "La clé est enregistrée dans la configuration MCP de l'application, et quiconque la détient peut faire ce que ses autorisations permettent. Ne cochez que les autorisations nécessaires et, dans Dashboard, API Keys, réglez <b>Inbox access</b> sur les boîtes que Qwen doit voir. Si la clé fuit, cliquez sur <b>Revoke</b> au même endroit et créez-en une nouvelle."
+    },
+    {
+      "h": "QwenWork et Qwen Code se configurent séparément",
+      "p": "QwenWork, appelé 千问办公 en Chine continentale, est l'assistant de travail. Il se connecte via OAuth et n'a pas besoin de clé : voir la page QwenWork, mcpemails.com/docs/qwenwork. Qwen Code est l'agent en ligne de commande et se configure avec une seule commande : voir la page Qwen Code, mcpemails.com/docs/qwen-code."
+    }
+  ],
+  "limits": [
+    "Les requêtes sont limitées selon la formule : 60 par minute avec Free, 120 avec Personal, 300 avec Pro et 1 000 avec Business. Chaque clé a aussi des limites par heure et par jour qui augmentent avec la formule.",
+    "La connexion MCP fonctionne uniquement en requête-réponse. Elle n'envoie jamais le nouveau courrier dans l'application, donc un nouveau message ne réveille jamais votre agent de lui-même. Pour réagir au courrier entrant, interrogez la boîte à intervalles réguliers ou, avec Pro et Business, utilisez un webhook pour lancer un workflow ou un script.",
+    "Le courrier est récupéré en direct chez votre fournisseur à chaque appel et n'est jamais stocké. Seul le jeton OAuth ou le mot de passe d'application chiffré est conservé, donc un jeton révoqué ou un mot de passe de boîte modifié coupe l'accès immédiatement."
+  ],
+  "faq": [
+    {
+      "q": "Comment connecter l'e-mail à Qwen ?",
+      "a": "Utilisez une application de bureau Qwen. Dans Qwen Chat pour ordinateur, ouvrez Settings, puis MCP, My MCP, Add MCP, Add using JSON, et collez une entrée avec le type streamable-http, l'URL https://mcpemails.com/api/mcp et un en-tête Authorization contenant une clé API de votre tableau de bord MCPEmails. Cliquez sur Save and enable. Qwen peut alors lire, rechercher, rédiger, envoyer et classer des e-mails dans les boîtes que vous avez connectées à MCPEmails."
+    },
+    {
+      "q": "Qwen peut-il lire Gmail ou Outlook ?",
+      "a": "Qwen Chat sur le web a son propre plugin Gmail. Pour Outlook, Microsoft 365, iCloud, Yahoo, les boîtes d'entreprise et tout ce qui fonctionne en IMAP, ajoutez MCPEmails dans une application de bureau. Il couvre aussi Gmail, donc plusieurs boîtes peuvent se trouver derrière un seul serveur."
+    },
+    {
+      "q": "Puis-je ajouter un serveur MCP personnalisé sur chat.qwen.ai ou dans l'application mobile ?",
+      "a": "Non. Qwen Chat dans le navigateur et les applications mobiles n'ont pas de réglages MCP. L'application de bureau Qwen Chat en a, sous Settings, MCP, My MCP, tout comme le client de bureau 千问 sous 连接."
+    },
+    {
+      "q": "Comment ajouter un serveur MCP personnalisé dans le client de bureau 千问 ?",
+      "a": "Cliquez sur 连接, puis sur 添加, et choisissez 粘贴JSON配置 pour importer une entrée JSON ou 手动填写配置 pour remplir un formulaire. Pour MCPEmails, le type de serveur est Streamable HTTP, l'adresse est https://mcpemails.com/api/mcp, et la clé API va dans un en-tête nommé Authorization avec la valeur Bearer suivie de la clé. Le guide de 千问 demande HTTPS pour les adresses publiques, ce que cette adresse utilise."
+    },
+    {
+      "q": "Pourquoi une clé API ici, alors que QwenWork n'en a pas besoin ?",
+      "a": "Ce sont des applications différentes. QwenWork ouvre une connexion dans le navigateur pour un connecteur personnalisé : il se connecte donc via OAuth. Dans les applications de bureau Qwen Chat et 千问, la voie pour un serveur personnalisé est un en-tête de requête : c'est donc une clé API qui fonctionne. Les deux voies mènent au même serveur et aux mêmes outils d'e-mail."
+    },
+    {
+      "q": "Que faire si la clé fuit ?",
+      "a": "Révoquez-la. Les clés figurent dans Dashboard, API Keys, et la révocation s'applique dès l'appel suivant, sans délai. Comme une clé ne porte que les autorisations que vous avez cochées, une clé en lecture seule qui a fuité n'a pas non plus pu envoyer ni supprimer quoi que ce soit."
+    },
+    {
+      "q": "Quelles boîtes Qwen peut-il atteindre ainsi ?",
+      "a": "Outlook.com et Microsoft 365 via la connexion Microsoft, où un compte professionnel peut nécessiter qu'un administrateur informatique approuve l'application une fois ; Gmail, iCloud, Fastmail (ou en se connectant avec Fastmail), Yahoo, Zoho et Yandex avec un mot de passe d'application ; QQ Mail et 163 Mail avec le code d'autorisation (授权码) que ces services délivrent ; et toute autre boîte compatible IMAP et SMTP sur les ports standard. Qwen appelle d'abord inbox_list pour découvrir chaque boîte connectée et son identifiant."
+    },
+    {
+      "q": "Qwen peut-il envoyer un e-mail sans que je le voie ?",
+      "a": "Seulement si vous l'y autorisez. L'envoi dépend de l'autorisation send:email : une clé sans cette autorisation ne peut rien envoyer. En plus, le propriétaire d'une boîte peut exiger une validation humaine dans le tableau de bord, qui retient chaque envoi, réponse, transfert, envoi de brouillon et envoi planifié jusqu'à ce qu'une personne le libère."
+    },
+    {
+      "q": "Mes e-mails sont-ils stockés sur vos serveurs ?",
+      "a": "Non. Chaque message est récupéré en direct chez votre fournisseur pour la requête qui l'a demandé, puis transmis directement à Qwen. Seul le jeton OAuth ou le mot de passe d'application chiffré est conservé, dans une seule région de données, Stockholm, pour que les appels suivants puissent s'authentifier. Supprimer la boîte dans le tableau de bord, ou révoquer l'accès chez votre fournisseur, coupe la connexion aussitôt."
+    }
+  ],
+  "ctaBand": {
+    "title": "Donnez à Qwen les boîtes que vous utilisez déjà",
+    "sub": "Un serveur, une clé. Une boîte gratuite pour toujours, sans carte bancaire."
+  }
+}

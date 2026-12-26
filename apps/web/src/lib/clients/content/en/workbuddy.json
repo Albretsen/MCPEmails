@@ -1,0 +1,146 @@
+{
+  "_sources": [
+    "https://www.workbuddy.ai/docs/workbuddy/From-Beginner-to-Expert-Guide/Function-Description/Connector (international edition: Connectors in the left sidebar, Custom Connector at the upper right)",
+    "https://www.workbuddy.cn/docs/workbuddy/From-Beginner-to-Expert-Guide/Function-Description/Connector (mainland edition: 专家·技能·连接器, 连接器, 自定义连接器; the QQ Mail connector and what it reads)",
+    "https://www.workbuddy.cn/docs/workbuddy/From-Beginner-to-Expert-Guide/Function-Description/MCP-Guide (插件, MCP 服务器, 配置 MCP, ~/.workbuddy/mcp.json, the green and red status light)",
+    "https://www.workbuddy.cn/docs/workbuddy/From-Beginner-to-Expert-Guide/Function-Description/Mailbox (我的邮箱 is a separate agent address)",
+    "https://www.workbuddy.cn/docs/workbuddy/Changelog (Gmail and Outlook connectors in the international edition, connectors merged into plugins, the first connection fix)",
+    "https://www.workbuddy.cn/docs/workbuddy/YuanBaoPai-Guide (linking WorkBuddy to a bot in Yuanbao)",
+    "WorkBuddy app interface strings in Chinese, read 2026-12-26 (自定义连接器, 配置 MCP, 添加 MCP, 传输类型, 服务器 URL, 需要认证, 连接, 授权成功, the enterprise block on custom connectors)",
+    "https://www.codebuddy.ai/docs/ide/User-guide/MCP (WorkBuddy Code: My MCP, Configure MCP, Needs authentication, Connect)",
+    "https://www.codebuddy.ai/docs/cli/mcp (the codebuddy mcp add command and /mcp)",
+    "https://cloud.tencent.com/document/product/1831/134521 (WorkBuddy Enterprise: administrators create MCP connectors)",
+    "Platform research report p11 and the platform plan, 2026-12-26 (the instruction text, Yuanbao findings, our own WorkBuddy registrations)",
+    "apps/web/src/lib/clients/content/en/manus.json (shared limits and FAQ copy)",
+    "apps/web/src/lib/connect/content/zh/qq.json, netease-163.json and tencent-exmail.json (where each mailbox issues its authorization code or client password)"
+  ],
+  "meta": {
+    "title": "Connect Email to WorkBuddy with an MCP Connector",
+    "description": "Add Outlook, Gmail, IMAP or any other mailbox to WorkBuddy as a custom MCP connector. Paste one instruction or one JSON block, sign in with OAuth. No API key."
+  },
+  "hero": {
+    "eyebrow": "WorkBuddy + email",
+    "titleLine1": "Connect any inbox to WorkBuddy",
+    "titleLine2": "as a custom MCP connector",
+    "lead": "WorkBuddy's international edition has its own Gmail connector, and its changelog lists one for Outlook. MCPEmails connects the rest, including IMAP, custom domains, iCloud, Yahoo, QQ and 163, and puts all your mailboxes in one connector, with access chosen per mailbox and an approval step before sending if you want one.",
+    "meta0": "1 inbox free, forever",
+    "meta1": "OAuth, no API key needed",
+    "meta2": "Email fetched live, never stored",
+    "answer": "To connect email to WorkBuddy, start a new task and paste the instruction on this page, or open Connectors, click Custom Connector and add the server yourself: name mcpemails, type streamableHttp, URL https://mcpemails.com/api/mcp. Click Connect, approve access on the MCPEmails page in your browser, then start a new task. This works in the international edition (workbuddy.ai) and the mainland China edition (workbuddy.cn), with OAuth sign-in and no API key."
+  },
+  "method": {
+    "title": "How WorkBuddy connects: OAuth, no API key",
+    "body": "WorkBuddy reads our OAuth metadata from the server URL and registers itself with <b>RFC 7591 dynamic client registration</b>, so there is no client ID or secret for you to create. When you click <b>Connect</b>, the MCPEmails consent screen opens in your browser and you approve the scopes and inboxes WorkBuddy may use. The browser then hands the result back to the desktop app. The connection appears under Dashboard, API Keys, where you can revoke it."
+  },
+  "prompt": {
+    "intro": "Five steps for the international edition. The instruction for step 2 is below them. The mainland China edition and WorkBuddy Code follow further down.",
+    "label": "Paste in WorkBuddy",
+    "text": "Add a remote MCP connector for me. Name: mcpemails. URL: {url}. Type: streamableHttp, OAuth sign-in, no API key. Keep my other connectors. Tell me when it is connected."
+  },
+  "setup": [
+    {
+      "h": "Create a free account and connect a mailbox",
+      "p": "Sign up at mcpemails.com, no card needed, and connect your mailbox under Dashboard, Inboxes. One inbox is free, forever."
+    },
+    {
+      "h": "Paste the instruction into WorkBuddy",
+      "p": "Install WorkBuddy from workbuddy.ai and sign in. Start a new task, paste the instruction below and send it. WorkBuddy adds a connector named <code>mcpemails</code> that points at <code>https://mcpemails.com/api/mcp</code>. If it does not, add the connector by hand in the next step."
+    },
+    {
+      "h": "Or add it by hand",
+      "p": "Click <b>Connectors</b> in the left sidebar, then <b>Custom Connector</b> in the upper-right corner. Add a server named <code>mcpemails</code> with the HTTP transport and the server URL <code>https://mcpemails.com/api/mcp</code>, or paste this JSON into the MCP configuration and save: <code>{\"mcpServers\":{\"mcpemails\":{\"type\":\"streamableHttp\",\"url\":\"https://mcpemails.com/api/mcp\"}}}</code>. If other servers are already listed, keep them and add this entry next to them."
+    },
+    {
+      "h": "Connect and approve",
+      "p": "If WorkBuddy asks whether you trust the connector, confirm. When the server shows that it needs authentication, click <b>Connect</b>. Your browser opens the MCPEmails consent screen: choose read-only or a wider level and the inboxes WorkBuddy may reach, then approve. When the browser asks to open WorkBuddy, allow it."
+    },
+    {
+      "h": "Start a new task",
+      "p": "Wait until the connector shows a green light. Then start a new task and ask WorkBuddy to list your inboxes. A conversation that was open before you connected may not see the new tools."
+    }
+  ],
+  "fallback": {
+    "eyebrow": "Other editions",
+    "title": "Mainland China edition and WorkBuddy Code",
+    "sub": "The same server and the same sign-in. Only the menus differ.",
+    "steps": [
+      {
+        "h": "Mainland China edition (workbuddy.cn)",
+        "p": "Pasting the instruction works the same way. By hand: click <b>专家·技能·连接器</b> in the left sidebar, choose the <b>连接器</b> tab and click <b>自定义连接器</b> at the top right. In newer versions the path is <b>插件</b>, then <b>MCP 服务器</b> at the top right, then <b>配置 MCP</b>. Paste the same JSON and save. When the server shows <b>需要认证</b>, click <b>连接</b> and approve in the browser."
+      },
+      {
+        "h": "WorkBuddy Code, the IDE formerly called CodeBuddy",
+        "p": "Click the gear button at the upper right of the chat panel, select the <b>MCP</b> page and, under <b>My MCP</b>, click <b>Configure MCP</b>. It opens the user-level <code>mcp.json</code>. Add the same JSON and save. Back in <b>My MCP</b>, click <b>Connect</b> when the server shows <b>Needs authentication</b>."
+      },
+      {
+        "h": "WorkBuddy Code in the terminal",
+        "p": "Run <code>codebuddy mcp add --scope user --transport http mcpemails https://mcpemails.com/api/mcp</code>. Then start <code>codebuddy</code>, run <code>/mcp</code> and finish the sign-in."
+      }
+    ]
+  },
+  "gotchas": [
+    {
+      "h": "Menu names move between versions",
+      "p": "Recent WorkBuddy versions merge connectors, skills and experts into plugins, so the entry may sit under Connectors or under Plugins and MCP Servers. The JSON is the same wherever the editor opens. Use the in-app editor instead of looking for the file: the mainland edition's guide names <code>~/.workbuddy/mcp.json</code> as the user-level file, and the international edition may keep its own."
+    },
+    {
+      "h": "WorkBuddy's own mail features are something else",
+      "p": "The international edition has a Gmail connector and, by its changelog, an Outlook connector. The mainland edition has a QQ Mail connector, which by Tencent's description reads the last month of the inbox, and <b>我的邮箱</b> (My Mailbox), which gives WorkBuddy a new address of its own instead of access to yours. MCPEmails connects the mailboxes you already have, from any provider with IMAP, several at once."
+    },
+    {
+      "h": "A first connection can stay on connecting",
+      "p": "If the first connection does not finish, click <b>Connect</b> once more. WorkBuddy's changelog lists this as fixed in a recent release, so update the app as well."
+    },
+    {
+      "h": "Turn on approval before a long task",
+      "p": "An autonomous task can send many messages before you look. Turn on human approval for the inbox in the dashboard so every send waits for you, or choose read-only on the consent screen so the connection has no <code>send:email</code> scope."
+    },
+    {
+      "h": "On WorkBuddy Enterprise, an administrator may have to add it",
+      "p": "Enterprise administrators can block members from adding custom connectors. In that case the administrator creates the connector with the MCP server URL and MCP OAuth 2.1, and each member then connects their own MCPEmails account."
+    }
+  ],
+  "limits": [
+    "Requests are rate limited by plan: 60 per minute on Free, 120 on Personal, 300 on Pro and 1,000 on Business. Each key also has hourly and daily limits that grow with the plan.",
+    "The MCP connection is request and response only. It never pushes new mail into the app, so new mail never wakes your agent by itself. To react to arriving mail, poll on a schedule, or on Pro and Business use a webhook to start a workflow or script.",
+    "Mail is fetched live from your provider on every call and never stored. Only the encrypted OAuth token or app password is kept, so a revoked token or a changed mailbox password ends access immediately."
+  ],
+  "faq": [
+    {
+      "q": "How do I connect email to WorkBuddy?",
+      "a": "Start a new task and paste the instruction from this page, or open Connectors, click Custom Connector and add a server named mcpemails with the URL https://mcpemails.com/api/mcp. Click Connect and approve access on the MCPEmails page in your browser. In a new task, WorkBuddy can then read, search, draft, send and file mail in the mailboxes you connected."
+    },
+    {
+      "q": "WorkBuddy already has Gmail and Outlook connectors. Why add this?",
+      "a": "Those connectors cover two providers, and only in the international edition. MCPEmails also connects IMAP mailboxes, custom domains, iCloud, Yahoo, QQ and 163, several at once, with access limited to the inboxes you choose and an approval hold on sends if you turn it on."
+    },
+    {
+      "q": "Does this work in both WorkBuddy editions?",
+      "a": "Yes. The international edition (workbuddy.ai) and the mainland China edition (workbuddy.cn) both take a custom MCP connector with OAuth sign-in. The menus have different names, and this page lists both. WorkBuddy Code, formerly CodeBuddy, takes the same server from its MCP settings or with one terminal command."
+    },
+    {
+      "q": "Do I need an API key for WorkBuddy?",
+      "a": "No. WorkBuddy signs in with OAuth, so nothing secret is pasted into it. If the sign-in does not complete on your machine, a scoped API key from Dashboard, API Keys can be sent as an Authorization header on the same server entry instead."
+    },
+    {
+      "q": "Can Tencent Yuanbao (元宝) read my email?",
+      "a": "Not on its own. Yuanbao has no setting that we know of for adding an MCP server or connecting a mailbox. Tencent does describe a way to link WorkBuddy to a bot in Yuanbao: a message to that bot becomes a task that WorkBuddy runs on your computer with its own plugins and tools. A WorkBuddy with MCPEmails connected may therefore be able to handle a mail request sent from Yuanbao, but we cannot promise it. WorkBuddy has to be running on a computer that is switched on, and replies in a Yuanbao group are visible to every member, so keep mail to the private chat with the bot."
+    },
+    {
+      "q": "Which mailboxes can WorkBuddy reach this way?",
+      "a": "Outlook.com and Microsoft 365 over Sign in with Microsoft, where a work account may need an IT admin to approve the app once; Gmail, iCloud, Fastmail (or Sign in with Fastmail), Yahoo, Zoho and Yandex with an app-specific password; QQ Mail and 163 Mail with the authorization code (授权码) those services issue; and any other mailbox that speaks IMAP and SMTP on the standard ports. WorkBuddy calls inbox_list first to discover every connected mailbox and its id."
+    },
+    {
+      "q": "Can WorkBuddy send email without me seeing it?",
+      "a": "Only if you let it. Sending is gated on the send:email scope, so a connection approved as read-only cannot send at all. On top of that, an inbox owner can require human approval in the dashboard, which holds every send, reply, forward, draft send and scheduled send until a person releases it."
+    },
+    {
+      "q": "Is my email stored on your servers?",
+      "a": "No. Every message is fetched live from your provider for the request that asked for it and handed straight to WorkBuddy. Only the encrypted OAuth token or app password is kept, in one data region, Stockholm, so future calls can authenticate. Deleting the inbox in the dashboard, or revoking access at your provider, ends the connection at once."
+    }
+  ],
+  "ctaBand": {
+    "title": "Give WorkBuddy every inbox you have",
+    "sub": "One connector, one sign-in. One inbox free forever, no card required."
+  }
+}

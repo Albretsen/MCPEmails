@@ -1,0 +1,144 @@
+{
+  "_sources": [
+    "https://chat.qwen.ai (Qwen Chat interface strings, read 2026-12-26: Settings, MCP, My MCP, Add MCP, Add using JSON, Quick Add, Save and enable; no MCP settings in the browser version)",
+    "https://p.qianwen.com/connector-guide/custom-mcp (千问 desktop client: 连接, 添加, 手动填写配置, 粘贴JSON配置, 通过JSON 导入, 添加MCP服务器, Headers（可选）, 连接 → 已连接的, public addresses over HTTPS)",
+    "https://p.qianwen.com/connector-guide/qq-mail and https://p.qianwen.com/connector-guide/netease-mail (千问's own guided connectors for QQ邮箱 and 网易邮箱, which take an authorization code)",
+    "https://docs.qwenwork.ai/desktop/connectors (QwenWork, the OAuth route this page points to)",
+    "Platform research report p07 and the platform plan, 2026-12-26 (JSON entry with a header, the Gmail plugin on chat.qwen.ai, what the websites and phone apps lack, search terms)",
+    "apps/web/src/lib/clients/content/en/cline.json and manus.json (shared API key, limits and FAQ copy)",
+    "apps/web/messages/en/dashboard.json and apps/web/messages/zh/dashboard.json (API key labels: New key, Create key, 新建密钥, 创建密钥)",
+    "apps/web/src/lib/connect/content/zh/qq.json, netease-163.json and tencent-exmail.json (where each mailbox issues its authorization code or client password)"
+  ],
+  "meta": {
+    "title": "E-post i Qwen: koble innboksen til skrivebordsappen",
+    "description": "Koble Outlook, Gmail, iCloud eller IMAP til skrivebordsappen Qwen Chat eller skrivebordsklienten Qianwen: én MCP-oppføring med en avgrenset API-nøkkel."
+  },
+  "hero": {
+    "eyebrow": "Qwen + e-post",
+    "titleLine1": "Koble innboksen din til Qwen",
+    "titleLine2": "i skrivebordsappen, over MCP",
+    "lead": "Qwen tar en egendefinert MCP-server bare i skrivebordsappene: Qwen Chat for skrivebord og, i Fastlands-Kina, skrivebordsklienten 千问 (Qianwen). chat.qwen.ai i nettleseren, qianwen.com og telefonappene kan ikke legge til en. I skrivebordsappene gir MCPEmails Qwen tilgang til Outlook, Gmail, iCloud, Yahoo, QQ, 163, jobb-e-post eller en hvilken som helst IMAP-postkasse, flere samtidig, med tilgang valgt per postkasse og et godkjenningssteg før sending hvis du vil ha det.",
+    "meta0": "1 innboks gratis, for alltid",
+    "meta1": "Avgrenset API-nøkkel, kan tilbakekalles med ett klikk",
+    "meta2": "E-post hentes direkte, lagres aldri",
+    "answer": "For å koble e-post til Qwen bruker du skrivebordsappen Qwen Chat: åpne Settings og deretter MCP, velg My MCP, klikk Add MCP og deretter Add using JSON, og lim inn en oppføring med typen streamable-http, URL-en https://mcpemails.com/api/mcp og en Authorization-header med en API-nøkkel fra MCPEmails-dashbordet. Klikk Save and enable. Qwen Chat i nettleseren og telefonappene kan ikke legge til en egendefinert server, og skrivebordsklienten 千问 tar den samme oppføringen under 连接, 添加, 粘贴JSON配置."
+  },
+  "method": {
+    "title": "Slik kobler Qwen seg til: en avgrenset API-nøkkel i en header",
+    "body": "Begge skrivebordsappene til Qwen lar deg legge forespørselsheadere på en egendefinert MCP-server, og det er veien som brukes her: oppføringen har en API-nøkkel fra MCPEmails som <code>Authorization: Bearer mcpe_YOUR_API_KEY</code>. Du krysser av for nøkkelens tilganger når du oppretter den, vi lagrer bare en SHA-256-hash av den, og du tilbakekaller den i Dashboard, API Keys. QwenWork settes opp annerledes: den logger inn med OAuth og trenger ingen nøkkel. Se QwenWork-siden på mcpemails.com/docs/qwenwork."
+  },
+  "setup": [
+    {
+      "h": "Opprett en gratis konto og koble til en postkasse",
+      "p": "Registrer deg på mcpemails.com, uten kort, og koble til postkassen under Dashboard, Inboxes. Én innboks er gratis, for alltid."
+    },
+    {
+      "h": "Opprett en avgrenset API-nøkkel",
+      "p": "I Dashboard, API Keys klikker du <b>New key</b>. Gi den et navn og kryss av bare for tilgangene Qwen trenger: <code>read:email</code>, <code>search:email</code>, <code>send:email</code>, <code>manage:folders</code>, <code>delete:email</code>, <code>manage:drafts</code>, <code>manage:contacts</code>, <code>schedule:email</code> og <code>manage:automations</code>. Klikk <b>Create key</b>. Nøkkelen ser ut som <code>mcpe_</code> etterfulgt av 64 heksadesimale tegn og vises bare én gang, så kopier den før du lukker dialogen."
+    },
+    {
+      "h": "Åpne MCP-innstillingene i Qwen Chat for skrivebord",
+      "p": "I skrivebordsappen Qwen Chat åpner du <b>Settings</b> og deretter <b>MCP</b>. Gå til fanen <b>My MCP</b>, klikk <b>Add MCP</b> og velg <b>Add using JSON</b>."
+    },
+    {
+      "h": "Lim inn oppføringen med nøkkelen din",
+      "p": "Lim inn konfigurasjonen som vises under disse stegene, og bytt ut <code>mcpe_YOUR_API_KEY</code> med nøkkelen du kopierte. La linjen med <code>type</code> stå som den er: uten en type behandler Qwen Chat adressen som en SSE-server, og MCPEmails er en Streamable HTTP-server. Klikk <b>Save and enable</b>."
+    },
+    {
+      "h": "Spør Qwen om e-posten din",
+      "p": "Åpne en chat og be Qwen liste innboksene dine, eller oppsummere dagens uleste e-post. Mangler e-postverktøyene, sjekker du under <b>My MCP</b> at serveren er aktivert."
+    }
+  ],
+  "fallback": {
+    "eyebrow": "Skrivebordsklienten 千问",
+    "title": "Sett opp e-post i skrivebordsklienten 千问 (Qianwen)",
+    "sub": "I Fastlands-Kina heter appen 千问, og skrivebordsklienten for Windows og macOS tar den samme serveren. Menyene er på kinesisk, så navnene under er skrevet slik appen viser dem. Opprett API-nøkkelen først, som i stegene over.",
+    "steps": [
+      {
+        "h": "Åpne 连接 og klikk 添加",
+        "p": "Hent skrivebordsklienten fra qianwen.com/download hvis du ikke har den. Klikk <b>连接</b> i venstre sidefelt og deretter <b>添加</b> øverst til høyre."
+      },
+      {
+        "h": "Lim inn JSON-en",
+        "p": "Velg <b>粘贴JSON配置</b>. I dialogen <b>通过JSON 导入</b> limer du inn den samme konfigurasjonen med nøkkelen din i stedet for <code>mcpe_YOUR_API_KEY</code> og klikker <b>导入</b>."
+      },
+      {
+        "h": "Eller fyll ut skjemaet",
+        "p": "Velg <b>手动填写配置</b> i stedet. I <b>添加MCP服务器</b> setter du <b>服务器类型</b> til Streamable HTTP, <b>服务器名称</b> til <code>mcpemails</code> og <b>服务器地址</b> til <code>https://mcpemails.com/api/mcp</code>. Under <b>Headers（可选）</b> klikker du <b>添加 Header</b> og skriver inn <code>Authorization</code> med verdien <code>Bearer mcpe_YOUR_API_KEY</code>. Klikk <b>添加</b>."
+      },
+      {
+        "h": "Sjekk at den er på",
+        "p": "Serveren står under <b>连接</b>, <b>已连接的</b>, med en bryter. Slå den på og be 千问 liste innboksene dine."
+      }
+    ]
+  },
+  "gotchas": [
+    {
+      "h": "Nettstedene og telefonappene kan ikke legge den til",
+      "p": "chat.qwen.ai i nettleseren har ingen MCP-innstillinger, og det har heller ikke telefonappene Qwen Chat og 千问. qianwen.com sender deg til skrivebordsklienten for dette. En egendefinert MCP-server er en skrivebordsfunksjon i begge appene."
+    },
+    {
+      "h": "Quick Add kan ikke ta med nøkkelen",
+      "p": "Skjemaet <b>Quick Add</b> i Qwen Chat har ikke noe felt for forespørselsheadere, så en server som legges til der, har ingen API-nøkkel og kan ikke logge inn. Bruk <b>Add using JSON</b>."
+    },
+    {
+      "h": "Hva Qwen har innebygd, og hva dette legger til",
+      "p": "Qwen Chat på nettet har sin egen Gmail-plugin, som søker i, oppsummerer, skriver utkast til, merker og sender Gmail. Skrivebordsklienten 千问 har veiledede koblinger for QQ Mail og NetEase-e-post som tar autorisasjonskoden (授权码) disse tjenestene utsteder. Er en av de postkassene alt du trenger, begynner du der. MCPEmails er for resten: Outlook og Microsoft 365, iCloud, Yahoo, jobb-e-post på eget domene og en hvilken som helst IMAP-server, flere postkasser i én server, tilgang valgt per postkasse og sendinger som kan vente på godkjenningen din."
+    },
+    {
+      "h": "Behandle nøkkelen som et passord",
+      "p": "Nøkkelen lagres i appens MCP-konfigurasjon, og alle som har den, kan gjøre det tilgangene tillater. Kryss av bare for tilgangene du trenger, og sett <b>Inbox access</b> i Dashboard, API Keys til postkassene Qwen skal se. Kommer nøkkelen på avveie, klikker du <b>Revoke</b> der og oppretter en ny."
+    },
+    {
+      "h": "QwenWork og Qwen Code settes opp hver for seg",
+      "p": "QwenWork, som heter 千问办公 i Fastlands-Kina, er arbeidsassistenten. Den logger inn med OAuth og trenger ingen nøkkel: se QwenWork-siden, mcpemails.com/docs/qwenwork. Qwen Code er kommandolinjeagenten og tar én kommando: se Qwen Code-siden, mcpemails.com/docs/qwen-code."
+    }
+  ],
+  "limits": [
+    "Forespørsler er begrenset etter plan: 60 per minutt på Free, 120 på Personal, 300 på Pro og 1 000 på Business. Hver nøkkel har også grenser per time og per døgn som øker med planen.",
+    "MCP-tilkoblingen er rent forespørsel og svar. Den sender aldri ny e-post inn i appen, så ny e-post vekker aldri agenten din av seg selv. Vil du reagere på innkommende e-post, kan du polle etter en tidsplan, eller på Pro og Business bruke en webhook til å starte en arbeidsflyt eller et skript.",
+    "E-post hentes direkte fra leverandøren ved hvert kall og lagres aldri. Bare det krypterte OAuth-tokenet eller app-passordet beholdes, så et tilbakekalt token eller et endret passord for postkassen stopper tilgangen umiddelbart."
+  ],
+  "faq": [
+    {
+      "q": "Hvordan kobler jeg e-post til Qwen?",
+      "a": "Bruk en skrivebordsapp fra Qwen. I Qwen Chat for skrivebord åpner du Settings, deretter MCP, My MCP, Add MCP, Add using JSON, og limer inn en oppføring med typen streamable-http, URL-en https://mcpemails.com/api/mcp og en Authorization-header med en API-nøkkel fra MCPEmails-dashbordet. Klikk Save and enable. Da kan Qwen lese, søke i, skrive utkast til, sende og arkivere e-post i postkassene du har koblet til MCPEmails."
+    },
+    {
+      "q": "Kan Qwen lese Gmail eller Outlook?",
+      "a": "Qwen Chat på nettet har sin egen Gmail-plugin. For Outlook, Microsoft 365, iCloud, Yahoo, jobbpostkasser og alt annet på IMAP legger du til MCPEmails i en skrivebordsapp. Den dekker Gmail også, så flere postkasser kan ligge bak én server."
+    },
+    {
+      "q": "Kan jeg legge til en egendefinert MCP-server på chat.qwen.ai eller i telefonappen?",
+      "a": "Nei. Qwen Chat i nettleseren og telefonappene har ingen MCP-innstillinger. Skrivebordsappen Qwen Chat har det, under Settings, MCP, My MCP, og det har også skrivebordsklienten 千问 under 连接."
+    },
+    {
+      "q": "Hvordan legger jeg til en egendefinert MCP-server i skrivebordsklienten 千问?",
+      "a": "Klikk 连接, deretter 添加, og velg 粘贴JSON配置 for å importere en JSON-oppføring eller 手动填写配置 for å fylle ut et skjema. For MCPEmails er servertypen Streamable HTTP, adressen er https://mcpemails.com/api/mcp, og API-nøkkelen legges i en header med navnet Authorization og verdien Bearer etterfulgt av nøkkelen. Veiledningen til 千问 krever HTTPS for offentlige adresser, og det bruker denne adressen."
+    },
+    {
+      "q": "Hvorfor en API-nøkkel her, når QwenWork ikke trenger en?",
+      "a": "Det er forskjellige apper. QwenWork åpner en innlogging i nettleseren for en egendefinert kobling, så den kobler til med OAuth. I skrivebordsappene Qwen Chat og 千问 er veien for en egendefinert server en forespørselsheader, så der er det en API-nøkkel som virker. Begge veiene når den samme serveren og de samme e-postverktøyene."
+    },
+    {
+      "q": "Hva gjør jeg hvis nøkkelen kommer på avveie?",
+      "a": "Tilbakekall den. Nøklene står i Dashboard, API Keys, og tilbakekallingen gjelder fra neste kall, uten ventetid. Siden en nøkkel bare har tilgangene du krysset av for, kan en skrivebeskyttet nøkkel på avveie heller ikke ha sendt eller slettet noe."
+    },
+    {
+      "q": "Hvilke postkasser kan Qwen nå på denne måten?",
+      "a": "Outlook.com og Microsoft 365 via Microsoft-innlogging, der en jobbkonto kan trenge at en IT-administrator godkjenner appen én gang; Gmail, iCloud, Fastmail (eller ved å logge inn med Fastmail), Yahoo, Zoho og Yandex med et app-spesifikt passord; QQ Mail og 163 Mail med autorisasjonskoden (授权码) som disse tjenestene utsteder; og enhver annen postkasse som støtter IMAP og SMTP på standardportene. Qwen kaller inbox_list først for å finne alle tilkoblede postkasser og ID-ene deres."
+    },
+    {
+      "q": "Kan Qwen sende e-post uten at jeg ser det?",
+      "a": "Bare hvis du tillater det. Sending krever tilgangen send:email, så en nøkkel uten den tilgangen kan ikke sende i det hele tatt. I tillegg kan eieren av en innboks kreve menneskelig godkjenning i dashbordet, som holder tilbake hver sending, hvert svar, hver videresending, hvert utkast som sendes og hver planlagte sending til en person slipper den gjennom."
+    },
+    {
+      "q": "Lagres e-posten min på serverne deres?",
+      "a": "Nei. Hver melding hentes direkte fra leverandøren din for forespørselen som ba om den, og sendes rett videre til Qwen. Bare det krypterte OAuth-tokenet eller app-passordet beholdes, i én dataregion, Stockholm, slik at fremtidige kall kan autentiseres. Sletter du innboksen i dashbordet, eller tilbakekaller tilgangen hos leverandøren, avsluttes tilkoblingen med en gang."
+    }
+  ],
+  "ctaBand": {
+    "title": "Gi Qwen postkassene du allerede bruker",
+    "sub": "Én server, én nøkkel. Én innboks gratis for alltid, uten kort."
+  }
+}

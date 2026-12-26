@@ -1,0 +1,120 @@
+{
+  "_sources": [
+    "https://github.com/QwenLM/qwen-code/blob/main/docs/users/features/mcp.md (read 2026-12-26: qwen mcp add --transport http, /mcp, scopes and settings files, httpUrl and url, --header, untrusted folders, OAuth redirect and token storage, qwen mcp list and remove)",
+    "https://qwenlm.github.io/qwen-code-docs/en/users/features/mcp/ (the same guide on the docs site)",
+    "https://qwenlm.github.io/qwen-code-docs/en/users/features/channels/email/ (the Email channel: a dedicated mailbox for sending tasks to Qwen Code)",
+    "Qwen Code interface strings in the QwenLM/qwen-code repository (Authenticate, 认证)",
+    "Platform research report p07 and the platform plan, 2026-12-26 (command, sign-in steps, search terms)",
+    "apps/web/src/lib/clients/content/en/gemini-cli.json and manus.json (page model, shared limits and FAQ copy)",
+    "apps/web/src/lib/connect/content/zh/qq.json, netease-163.json and tencent-exmail.json (where each mailbox issues its authorization code or client password)"
+  ],
+  "meta": {
+    "title": "Qwen Code Email: One MCP Command to Read and Send Mail",
+    "description": "Add your mailbox to Qwen Code with one command: qwen mcp add, then /mcp and Authenticate. OAuth sign-in, no API key. Gmail, Outlook, iCloud or any IMAP inbox."
+  },
+  "hero": {
+    "eyebrow": "Qwen Code + email",
+    "titleLine1": "Give Qwen Code your inbox",
+    "titleLine2": "with one MCP command",
+    "lead": "Qwen Code's built-in Email channel lets you send the agent tasks by writing to a dedicated mailbox. It does not give the agent tools for your own mail. MCPEmails does, as an MCP server: Gmail, Outlook, iCloud, Yahoo, QQ, 163, your own domain or any IMAP server, several mailboxes at once, with access chosen per mailbox and an approval step before sending if you want one.",
+    "meta0": "1 inbox free, forever",
+    "meta1": "OAuth, no API key needed",
+    "meta2": "Email fetched live, never stored",
+    "answer": "To connect email to Qwen Code, run qwen mcp add --transport http mcpemails https://mcpemails.com/api/mcp in your terminal. Then start qwen, type /mcp, select the new server and choose Authenticate: your browser opens the MCPEmails sign-in page, where you pick the mailboxes and permissions. No API key is needed, and the server is saved in ~/.qwen/settings.json for all your projects."
+  },
+  "method": {
+    "title": "How Qwen Code connects: OAuth, no API key",
+    "body": "Qwen Code supports OAuth for remote MCP servers with <b>dynamic client registration</b>, so the command carries only a name and the URL. When you choose <b>Authenticate</b>, Qwen Code opens your browser and waits for the answer on <code>http://localhost:7777/oauth/callback</code>. On the MCPEmails consent screen you pick Read-only, Standard, Full access or Custom, for all inboxes or specific ones. Qwen Code keeps the token in <code>~/.qwen/mcp-oauth-tokens.json</code> and refreshes it when it expires. The connection is listed in Dashboard, API Keys as <code>OAuth:</code> followed by the client name, which is where you revoke it."
+  },
+  "setup": [
+    {
+      "h": "Create a free account and connect a mailbox",
+      "p": "Sign up at mcpemails.com, no card needed, and connect your mailbox under Dashboard, Inboxes. One inbox is free, forever."
+    },
+    {
+      "h": "Add the server with one command",
+      "p": "Run <code>qwen mcp add --transport http mcpemails https://mcpemails.com/api/mcp</code>. The command writes to your user settings, <code>~/.qwen/settings.json</code>, so the server is available in every project. Add <code>--scope project</code> to write it to <code>.qwen/settings.json</code> in the current project instead."
+    },
+    {
+      "h": "Sign in from inside Qwen Code",
+      "p": "Start <code>qwen</code>, type <code>/mcp</code>, select <code>mcpemails</code> and choose <b>Authenticate</b>. Your browser opens MCPEmails. Sign in, choose an access level and the inboxes Qwen Code may use, and approve."
+    },
+    {
+      "h": "Check it and ask about your mail",
+      "p": "<code>qwen mcp list</code> shows the server. In a session, ask Qwen Code to list your inboxes, or to find the email with the failing build log and draft a reply."
+    }
+  ],
+  "gotchas": [
+    {
+      "h": "In settings.json the field is httpUrl, not url",
+      "p": "If you edit the settings file by hand, the entry is <code>{\"mcpServers\":{\"mcpemails\":{\"httpUrl\":\"https://mcpemails.com/api/mcp\"}}}</code>. In Qwen Code <code>httpUrl</code> means Streamable HTTP and <code>url</code> means the older SSE transport. MCPEmails is a Streamable HTTP server, so the field has to be <code>httpUrl</code>."
+    },
+    {
+      "h": "Untrusted folders skip MCP servers",
+      "p": "In a folder you have not trusted, a Qwen Code session skips MCP connections, including servers saved at user scope. If the mail tools are missing, check whether the folder is trusted."
+    },
+    {
+      "h": "No browser on this machine",
+      "p": "The sign-in returns to localhost, so it does not complete over SSH or on a remote machine. There, create an API key in Dashboard, API Keys and add the server with a header instead: <code>qwen mcp add --transport http mcpemails https://mcpemails.com/api/mcp --header \"Authorization: Bearer mcpe_YOUR_API_KEY\"</code>."
+    },
+    {
+      "h": "Where the token is kept",
+      "p": "By default Qwen Code stores OAuth tokens in <code>~/.qwen/mcp-oauth-tokens.json</code> as plain text that only your user account can read. Set <code>QWEN_CODE_FORCE_ENCRYPTED_FILE_STORAGE=true</code> to have it use the system keychain where there is one, or an encrypted file."
+    },
+    {
+      "h": "The Email channel is a different feature",
+      "p": "Qwen Code's Email channel connects a dedicated mailbox over IMAP and SMTP, so you can send the agent tasks by email and get plain-text replies. It is a way to talk to the agent. MCPEmails gives the agent tools to read, search, draft, send and file mail in the mailboxes you already use. The two do not get in each other's way."
+    },
+    {
+      "h": "Removing it",
+      "p": "<code>qwen mcp remove mcpemails</code> deletes the entry. Revoke the connection in Dashboard, API Keys as well, so the token stops working."
+    }
+  ],
+  "limits": [
+    "Requests are rate limited by plan: 60 per minute on Free, 120 on Personal, 300 on Pro and 1,000 on Business. Each key also has hourly and daily limits that grow with the plan.",
+    "The MCP connection is request and response only. It never pushes new mail into the app, so new mail never wakes your agent by itself. To react to arriving mail, poll on a schedule, or on Pro and Business use a webhook to start a workflow or script.",
+    "Mail is fetched live from your provider on every call and never stored. Only the encrypted OAuth token or app password is kept, so a revoked token or a changed mailbox password ends access immediately."
+  ],
+  "faq": [
+    {
+      "q": "How do I connect email to Qwen Code?",
+      "a": "Run <code>qwen mcp add --transport http mcpemails https://mcpemails.com/api/mcp</code>, start <code>qwen</code>, type <code>/mcp</code>, select <code>mcpemails</code> and choose Authenticate. After you approve access in the browser, Qwen Code can read, search, draft, send and file mail in the mailboxes you connected to MCPEmails."
+    },
+    {
+      "q": "How do I add a remote MCP server to Qwen Code?",
+      "a": "With <code>qwen mcp add --transport http</code>, a name and the server URL, or by adding an entry under mcpServers in <code>~/.qwen/settings.json</code> (all projects) or <code>.qwen/settings.json</code> (one project). For a Streamable HTTP server the field in the file is <code>httpUrl</code>. Servers that need a sign-in are authorized from the <code>/mcp</code> dialog."
+    },
+    {
+      "q": "Why does Qwen Code not show the mail tools?",
+      "a": "Three things to check. The server is not signed in yet: type <code>/mcp</code>, select <code>mcpemails</code> and choose Authenticate. The folder is untrusted, in which case Qwen Code skips MCP servers. Or the entry in settings.json uses <code>url</code> where it needs <code>httpUrl</code>."
+    },
+    {
+      "q": "Can I use an API key instead of the browser sign-in?",
+      "a": "Yes. Create a key in Dashboard, API Keys with only the scopes you need, and pass it with <code>--header \"Authorization: Bearer mcpe_YOUR_API_KEY\"</code> when you add the server. This is the route for SSH sessions, containers and other machines without a browser."
+    },
+    {
+      "q": "How is this different from Qwen Code's Email channel?",
+      "a": "The Email channel is an inbox for the agent: you write to a dedicated mailbox and Qwen Code answers by email. MCPEmails is the other direction. It gives Qwen Code tools to work in your own mailboxes, such as searching a thread, drafting a reply or filing messages."
+    },
+    {
+      "q": "Does the same setup work for Qwen Chat or QwenWork?",
+      "a": "No, each app has its own. The Qwen Chat desktop app and the 千问 desktop client take a JSON entry with an API key, described on the Qwen page at mcpemails.com/docs/qwen. QwenWork signs in with OAuth from its Connectors page, described on the QwenWork page at mcpemails.com/docs/qwenwork."
+    },
+    {
+      "q": "Which mailboxes can Qwen Code reach this way?",
+      "a": "Outlook.com and Microsoft 365 over Sign in with Microsoft, where a work account may need an IT admin to approve the app once; Gmail, iCloud, Fastmail (or Sign in with Fastmail), Yahoo, Zoho and Yandex with an app-specific password; QQ Mail and 163 Mail with the authorization code (授权码) those services issue; and any other mailbox that speaks IMAP and SMTP on the standard ports. Qwen Code calls inbox_list first to discover every connected mailbox and its id."
+    },
+    {
+      "q": "Can Qwen Code send email without me seeing it?",
+      "a": "Only if you let it. Sending is gated on the send:email scope, so a connection approved as read-only cannot send at all. On top of that, an inbox owner can require human approval in the dashboard, which holds every send, reply, forward, draft send and scheduled send until a person releases it."
+    },
+    {
+      "q": "Is my email stored on your servers?",
+      "a": "No. Every message is fetched live from your provider for the request that asked for it and handed straight to Qwen Code. Only the encrypted OAuth token or app password is kept, in one data region, Stockholm, so future calls can authenticate. Deleting the inbox in the dashboard, or revoking access at your provider, ends the connection at once."
+    }
+  ],
+  "ctaBand": {
+    "title": "Give Qwen Code the mailboxes you already use",
+    "sub": "One command, one sign-in. One inbox free forever, no card required."
+  }
+}

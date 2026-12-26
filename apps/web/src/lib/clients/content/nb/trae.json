@@ -1,0 +1,113 @@
+{
+  "_sources": [
+    "https://docs.trae.ai/ide/mcp-server-install-links (install link format, the Configure Manually window, Confirm; read 2026-12-26)",
+    "https://docs.trae.cn/ide_mcp-server-install-links (TRAE CN link format and Chinese labels: 手动配置, 确认)",
+    "https://docs.trae.ai/ide/add-mcp-servers (Settings, MCP, Local or Cloud, MCP Servers Management, Add, Create Manually, JSON fields url and headers, project file .trae/mcp.json; Chinese labels from the same page on docs.trae.cn)",
+    "https://docs.trae.cn/ide_troubleshoot-mcp-server-related-issues.md and its English version on docs.trae.ai (limits across all MCP servers: tool count and description characters; fix: deselect servers and tools in the agent configuration panel)",
+    "https://docs.trae.ai/ide/changelog (full OAuth authorization flow for MCP servers)",
+    "Platform research report p06 (Doubao, Dola, TRAE, DeepSeek), 2026-12-26, including the measured size of our tool list",
+    "apps/web/src/lib/clients/content/en/manus.json and cursor.json (shared setup, limits and FAQ copy)",
+    "apps/web/src/lib/connect/content/en/qq.json, netease-163.json, tencent-exmail.json, outlook.json, gmail.json (mailbox credentials)"
+  ],
+  "meta": {
+    "title": "Koble e-post til TRAE: MCP-oppsett med ett klikk",
+    "description": "Legg til Gmail, Outlook eller en IMAP-postkasse i TRAE med én installasjonslenke. Bekreft, logg inn med OAuth, så kan agenten lese, søke i og sende e-post."
+  },
+  "hero": {
+    "eyebrow": "TRAE + e-post",
+    "titleLine1": "Koble e-posten din til TRAE",
+    "titleLine2": "med én installasjonslenke",
+    "lead": "TRAE når verktøy utenfor editoren gjennom MCP-servere, og slik får den en postkasse. Én installasjonslenke legger MCPEmails til i TRAE eller TRAE CN, så agenten kan finne feilrapporten, skrive utkast til svaret og sende det fra Gmail, Outlook, QQ Mail eller en hvilken som helst IMAP-postkasse uten at du forlater editoren.",
+    "meta0": "1 innboks gratis, for alltid",
+    "meta1": "OAuth, ingen API-nøkkel nødvendig",
+    "meta2": "E-post hentes direkte, lagres aldri",
+    "answer": "Klikk installasjonslenken for TRAE på denne siden (én er for TRAE, én for TRAE CN), la nettleseren åpne TRAE, og klikk Confirm i vinduet Configure Manually, som åpnes med navnet og https://mcpemails.com/api/mcp fylt inn. Logg deretter inn på MCPEmails i nettleseren og godkjenn tilgangen. TRAE begrenser verktøyene fra alle MCP-servere til sammen til 40, så slå av serverne du ikke bruker."
+  },
+  "method": {
+    "title": "Slik kobler TRAE seg til: OAuth, ingen API-nøkkel",
+    "body": "TRAE støtter hele OAuth-autorisasjonsflyten for MCP-servere, så installasjonslenken inneholder bare servernavnet og URL-en, og ingen hemmelighet. Når TRAE ber deg autorisere serveren, åpner nettleseren MCPEmails. Du logger inn og velger tilgangene og innboksene TRAE kan bruke, og tokenet har ikke mer enn det. Tilkoblingen vises under Dashboard, API Keys som <code>OAuth:</code> etterfulgt av klientnavnet, og det er der du tilbakekaller den."
+  },
+  "setup": [
+    {
+      "h": "Opprett en gratis konto og koble til en postkasse",
+      "p": "Registrer deg på mcpemails.com, uten kort, og koble til postkassen under Dashboard, Inboxes. Én innboks er gratis, for alltid."
+    },
+    {
+      "h": "Klikk installasjonslenken",
+      "p": "Bruk installasjonslenken øverst på denne siden: den ene er for TRAE (trae.ai), den andre for TRAE CN (trae.cn). Når nettleseren spør, bekrefter du at den kan åpne TRAE."
+    },
+    {
+      "h": "Bekreft i TRAE",
+      "p": "TRAE åpner vinduet <b>Configure Manually</b> med servernavnet og <code>https://mcpemails.com/api/mcp</code> allerede fylt inn. Klikk <b>Confirm</b>."
+    },
+    {
+      "h": "Logg inn og godkjenn",
+      "p": "Når TRAE ber deg autorisere serveren, åpner nettleseren MCPEmails. Logg inn, velg skrivebeskyttet eller et bredere nivå og hvilke innbokser TRAE kan nå, og godkjenn."
+    },
+    {
+      "h": "Spør agenten om e-posten din",
+      "p": "I en chat ber du agenten liste innboksene dine, eller finne e-posten om feilen du holder på å rette, og skrive et utkast til svar."
+    }
+  ],
+  "gotchas": [
+    {
+      "h": "TRAE leser et begrenset antall verktøy",
+      "p": "TRAE setter av en fast mengde plass til MCP-verktøy. For alle MCP-servere til sammen er grensen 40 verktøy, og grensen for verktøybeskrivelser er 8 000 tegn. Over en av grensene dropper TRAE verktøyene som ikke får plass, uten feilmelding. MCPEmails har en lang verktøyliste som kan fylle den plassen alene, så i panelet for agentkonfigurasjon fjerner du merkingen for MCP-serverne og verktøyene som oppgaven ikke trenger. Når agenten sier at den ikke har noe verktøy for en e-posthandling, er denne grensen den sannsynlige årsaken."
+    },
+    {
+      "h": "TRAE og TRAE CN bruker forskjellige lenker",
+      "p": "En lenke for den internasjonale TRAE begynner med trae://, en lenke for TRAE CN med trae-cn://. Feil lenke gjør ingenting. Du kan også lime lenken inn i adressefeltet i nettleseren og trykke Enter. TRAE: <code>trae://trae.ai-ide/mcp-import?type=http&name=mcpemails&config=eyJ1cmwiOiJodHRwczovL21jcGVtYWlscy5jb20vYXBpL21jcCJ9</code> TRAE CN: <code>trae-cn://trae.ai-ide/mcp-import?type=http&name=mcpemails&config=eyJ1cmwiOiJodHRwczovL21jcGVtYWlscy5jb20vYXBpL21jcCJ9</code>"
+    },
+    {
+      "h": "Legge den til for hånd",
+      "p": "I IDE- eller Agent-vinduet går du til <b>Settings</b> og deretter <b>MCP</b>. I Agent-vinduet velger du <b>Local</b> eller <b>Cloud</b> først. Øverst til høyre i <b>MCP Servers Management</b> klikker du <b>Add</b>, deretter <b>Create Manually</b>, limer denne JSON-en inn i vinduet <b>Configure Manually</b> og klikker <b>Confirm</b>: <code>{\"mcpServers\":{\"mcpemails\":{\"url\":\"https://mcpemails.com/api/mcp\"}}}</code>"
+    },
+    {
+      "h": "Ingen innlogging åpnes",
+      "p": "OAuth for MCP-servere krever en nyere TRAE-versjon, så oppdater TRAE først. Du kan også hoppe over OAuth: opprett en API-nøkkel i Dashboard, API Keys, legg til serveren for hånd, og sett <code>\"headers\":{\"Authorization\":\"Bearer mcpe_YOUR_API_KEY\"}</code> ved siden av url i JSON-en, med din egen nøkkel i stedet for mcpe_YOUR_API_KEY."
+    },
+    {
+      "h": "Gi editoren mindre enn du ville gitt en e-postapp",
+      "p": "En kodeagent trenger sjelden å slette e-post. På samtykkeskjermen dekker tilgangene for lesing, søk og utkast det meste av arbeidet i en editor. Lar du den sende, slår du på menneskelig godkjenning for innboksen i MCPEmails-dashbordet, så hver sending venter på deg."
+    }
+  ],
+  "limits": [
+    "Forespørsler er begrenset etter plan: 60 per minutt på Free, 120 på Personal, 300 på Pro og 1 000 på Business. Hver nøkkel har også grenser per time og per døgn som øker med planen.",
+    "MCP-tilkoblingen er rent forespørsel og svar. Den sender aldri ny e-post inn i appen, så ny e-post vekker aldri agenten din av seg selv. Vil du reagere på innkommende e-post, kan du polle etter en tidsplan, eller på Pro og Business bruke en webhook til å starte en arbeidsflyt eller et skript.",
+    "E-post hentes direkte fra leverandøren ved hvert kall og lagres aldri. Bare det krypterte OAuth-tokenet eller app-passordet beholdes, så et tilbakekalt token eller et endret passord for postkassen stopper tilgangen umiddelbart."
+  ],
+  "faq": [
+    {
+      "q": "Hvordan kobler jeg e-post til TRAE?",
+      "a": "Klikk installasjonslenken for TRAE på denne siden, bekreft at nettleseren kan åpne TRAE, og klikk Confirm i vinduet Configure Manually. Logg deretter inn på MCPEmails i nettleseren og godkjenn tilgangen. Agenten har da verktøy for å lese, søke i, skrive utkast til, sende, svare på, videresende og organisere e-post."
+    },
+    {
+      "q": "Virker dette i TRAE CN?",
+      "a": "Ja. TRAE CN har sin egen installasjonslenke, som begynner med trae-cn://, og det samme vinduet med kinesiske navn: 手动配置, deretter 确认. QQ Mail og 163 Mail kobles til MCPEmails med autorisasjonskoden (授权码) som hver av dem utsteder for e-postklienter."
+    },
+    {
+      "q": "Hvorfor finner ikke TRAE noen av e-postverktøyene?",
+      "a": "TRAE har én felles kvote for alle MCP-servere: en grense på 40 verktøy og 8 000 tegn med verktøybeskrivelser. Det som ikke får plass, droppes uten feilmelding. I panelet for agentkonfigurasjon fjerner du merkingen for MCP-serverne og verktøyene du ikke trenger til oppgaven."
+    },
+    {
+      "q": "Trenger jeg en API-nøkkel for TRAE?",
+      "a": "Nei. TRAE kjører OAuth-innloggingen for serveren, så konfigurasjonen inneholder ingen hemmelighet. En API-nøkkel som bearer-token i en headers-oppføring er alternativet når innlogging ikke er mulig."
+    },
+    {
+      "q": "Hvilke postkasser kan TRAE nå på denne måten?",
+      "a": "Outlook.com og Microsoft 365 via Microsoft-innlogging, der en jobbkonto kan trenge at en IT-administrator godkjenner appen én gang. Gmail, iCloud, Fastmail, Yahoo, Zoho og Yandex med et app-spesifikt passord. QQ Mail og 163 Mail med en autorisasjonskode, og enhver annen postkasse som støtter IMAP og SMTP på standardportene. Agenten kaller inbox_list først for å finne alle tilkoblede postkasser og ID-ene deres, så du trenger ikke lime inn ID-er noe sted."
+    },
+    {
+      "q": "Kan TRAE sende e-post uten at jeg ser det?",
+      "a": "Bare hvis du tillater det. Sending krever tilgangen send:email, så en tilkobling uten den tilgangen kan ikke sende i det hele tatt. I tillegg kan eieren av en innboks kreve menneskelig godkjenning i dashbordet, som holder tilbake hver sending, hvert svar, hver videresending, hvert utkast som sendes og hver planlagte sending til en person slipper den gjennom."
+    },
+    {
+      "q": "Lagres e-posten min på serverne deres?",
+      "a": "Nei. Hver melding hentes direkte fra leverandøren din for forespørselen som ba om den, og sendes rett videre til agenten din. Bare det krypterte OAuth-tokenet eller app-passordet beholdes, i dataregionen Stockholm, slik at fremtidige kall kan autentiseres. Sletter du innboksen i dashbordet, eller tilbakekaller tilgangen hos leverandøren, avsluttes tilkoblingen med en gang."
+    }
+  ],
+  "ctaBand": {
+    "title": "Gi TRAE en ekte postkasse",
+    "sub": "Én lenke, én innlogging. Én innboks gratis for alltid, uten kort."
+  }
+}

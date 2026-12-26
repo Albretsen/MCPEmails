@@ -1,0 +1,102 @@
+{
+  "_sources": [
+    "apps/web/components/dashboard/Pages.jsx (MCP_CLIENTS) + apps/web/messages/en/dashboard.json (clients.*)",
+    "apps/web/app/.well-known/oauth-authorization-server/route.ts",
+    "apps/web/app/api/oauth/register/route.ts",
+    "https://www.perplexity.ai/help-center/en/articles/13915507-adding-custom-remote-connectors",
+    "https://www.perplexity.ai/help-center/en/articles/11502712-local-and-remote-mcps-for-perplexity",
+    "https://www.perplexity.ai/help-center/en/articles/2026100703-where-did-connectors-and-skills-go",
+    "https://www.perplexity.ai/help-center/en/articles/2026091802-troubleshooting-connectors",
+    "https://www.perplexity.ai/changelog/what-we-shipped---march-13-2026",
+    "https://www.perplexity.ai/help-center/en/articles/14818152-connecting-perplexity-with-morningstar"
+  ],
+  "meta": {
+    "title": "Perplexity 连接邮箱：自定义 MCP 连接器设置",
+    "description": "把自己的邮箱添加为 Perplexity 的自定义连接器。粘贴一个地址，登录一次，不需要 API 密钥，就能读取、搜索和发送邮件。适用于 Pro、Max 和 Enterprise。"
+  },
+  "hero": {
+    "eyebrow": "Perplexity + 邮箱",
+    "titleLine1": "把邮箱连接到 Perplexity",
+    "titleLine2": "用自定义连接器",
+    "lead": "在 Perplexity 里，除了问网上的信息，也可以问自己的邮件。它可以读取、搜索、发送、回复、转发、定时发送和整理你所有已连接邮箱里的邮件，包括 Outlook、Gmail、QQ邮箱、163 邮箱 和其他 IMAP 邮箱。",
+    "meta0": "1 个邮箱永久免费",
+    "meta1": "OAuth 登录，不需要 API 密钥",
+    "meta2": "邮件实时读取，从不存储",
+    "answer": "Perplexity 的 Pro、Max 和 Enterprise 套餐可以添加自定义连接器。打开“Plugins”，选择“Add custom”，再选择“Add MCP connector”，把 https://mcpemails.com/api/mcp 粘贴到“MCP server URL”一栏，勾选风险提示，点击“Add as plugin”，再点击“Connect”登录 MCPEmails。不需要 API 密钥，免费账户不能添加。"
+  },
+  "method": {
+    "title": "Perplexity 怎样连接：OAuth 登录，不需要 API 密钥",
+    "body": "Perplexity 的自定义远程连接器支持带自动发现的 OAuth 2.0，MCPEmails 在 <code>/.well-known/oauth-authorization-server</code> 公布自己的端点。Perplexity 会自动表明自己的身份，所以没有 Client ID 或 Client Secret 要创建；授权用的是 <b>OAuth 授权码加 PKCE</b>（S256）。令牌只包含你在授权页面上批准的权限范围，一小时后过期，会自动刷新。这个连接显示在控制台的“API 密钥”页面，名称是 <code>OAuth:</code> 加客户端名称，可以在那里撤销。"
+  },
+  "setup": [
+    {
+      "h": "注册免费账户并连接邮箱",
+      "p": "在 mcpemails.com 注册，不需要银行卡，然后在控制台的“邮箱”页面连接你的邮箱：Outlook 用 Microsoft 账户登录，QQ邮箱 和 163 邮箱 填授权码。1 个邮箱永久免费。"
+    },
+    {
+      "h": "在 Perplexity 里打开 Add custom",
+      "p": "在 perplexity.ai 登录付费账户，打开侧边栏的 <b>Plugins</b>，选择 <b>Add custom</b>，再选择 <b>Add MCP connector</b>。在 Mac 应用里，选 <b>Add custom</b> 之后要先选 <b>Connector</b>。"
+    },
+    {
+      "h": "填写服务器",
+      "p": "如果要你选择类型，选 <b>Remote</b>。在 <b>Name</b> 里填一个名称，比如 MCPEmails，把 <code>https://mcpemails.com/api/mcp</code> 粘贴到 <b>MCP server URL</b> 一栏。<b>Advanced</b> 下的设置保持默认，认证方式已经是 OAuth，传输方式已经是 Streamable HTTP。没有 Client ID 或 Client Secret 要填。"
+    },
+    {
+      "h": "添加并登录",
+      "p": "勾选 <b>I understand custom connectors can introduce risks.</b>，点击 <b>Add as plugin</b>（有的版本里这个按钮是 <b>Add</b>）。然后在插件页面点击 <b>Connect</b>；如果刚才的按钮是 Add，就点击连接器卡片。登录 MCPEmails，选好交给 Perplexity 的权限范围并允许。"
+    },
+    {
+      "h": "提问时选中它",
+      "p": "新建一个问题，输入 <code>@MCPEmails</code>；或者点击搜索框里的 <b>+</b>，选择 <b>Use a plugin</b>，再选 MCPEmails；也可以输入 /，在 Plugins 下选择。然后问你的邮件，例如今天收到了哪些邮件。"
+    }
+  ],
+  "gotchas": [
+    {
+      "h": "免费账户不能添加自定义连接器",
+      "p": "Perplexity 在 Pro、Max 和 Enterprise 套餐上提供自定义 MCP 连接器，并且要登录付费账户才能看到入口。在 Enterprise 里，管理员开启 <b>Allow members to add custom connectors</b> 之后，成员才能添加自己的自定义连接器，这个设置默认关闭。管理员也可以为整个组织添加自定义连接器。"
+    },
+    {
+      "h": "添加了连接器，不等于正在用它",
+      "p": "Perplexity 不一定会自己调用连接器，稳妥的做法是每次提问时用 + 菜单或 @ 选中它。另外，在 Academic 视图里，Perplexity 可能只根据学术来源回答，不调用已连接的应用，看起来像是读不到你的邮箱。怀疑连接有问题之前，先检查这两点。"
+    },
+    {
+      "h": "在电脑上添加，不要在手机上",
+      "p": "自定义连接器可以在 perplexity.ai 网页版或 Mac 应用里添加。Perplexity 没有说明手机 App 里怎样添加，所以请先在电脑上完成。如果授权一直完不成，请允许 perplexity.ai 弹出窗口和使用跨站 Cookie，广告拦截工具可能会拦住 OAuth 窗口。"
+    }
+  ],
+  "limits": [
+    "请求按套餐限速：免费版每分钟 60 次，Personal 120 次，Pro 300 次，Business 1,000 次。每个密钥还有每小时和每天的上限，随套餐提高。",
+    "MCP 连接只有请求和响应，不会把新邮件推送给应用，所以新邮件到达时不会唤醒智能体。要处理新到的邮件，可以定时查询；Pro 和 Business 套餐还可以用 Webhook 启动工作流或脚本。",
+    "每次调用都从邮箱服务商实时读取邮件，从不存储。我们只保存加密后的 OAuth 令牌、授权码或应用专用密码，所以撤销令牌或修改邮箱密码后，访问立即终止。"
+  ],
+  "faq": [
+    {
+      "q": "Perplexity 怎么连接邮箱？",
+      "a": "打开“Plugins”，选择“Add custom”，再选择“Add MCP connector”。把 https://mcpemails.com/api/mcp 粘贴到“MCP server URL”一栏，勾选风险提示，点击“Add as plugin”，再点击“Connect”并登录 MCPEmails。提问时输入 @MCPEmails，或者在“+”菜单的“Use a plugin”里选中它。"
+    },
+    {
+      "q": "需要哪个 Perplexity 套餐？",
+      "a": "自定义 MCP 连接器在 Pro、Max 和 Enterprise 上提供，免费账户不能添加。在 Enterprise 里，由管理员为组织添加连接器，或者允许成员自己添加。"
+    },
+    {
+      "q": "Perplexity 需要 API 密钥吗？",
+      "a": "不需要。点击 Connect 后，Perplexity 会走 OAuth 流程并自动表明身份，所以没有 Client ID、Client Secret 或密钥要粘贴。API 密钥是给其他不支持 OAuth 的客户端准备的。"
+    },
+    {
+      "q": "Perplexity 这样能用哪些邮箱？",
+      "a": "Outlook.com 和 Microsoft 365 用 Microsoft 账户登录，工作账户可能需要 IT 管理员批准一次。Gmail、iCloud、Fastmail（也可以用 Sign in with Fastmail）、Yahoo、Zoho 和 Yandex 用应用专用密码。QQ邮箱 和 163 邮箱 填授权码，腾讯企业邮箱用邮箱密码或客户端专用密码。其他在标准端口上支持 IMAP 和 SMTP 的邮箱也可以连接。这些邮箱都通过同一个连接交给 Perplexity：它会先调用 inbox_list，找到所有已连接的邮箱和它们的 id，不用粘贴任何 id。"
+    },
+    {
+      "q": "Perplexity 会不会不经我同意就发邮件？",
+      "a": "只有你允许才会。发信需要 send:email 权限，没有这项权限的连接不能发信。邮箱所有者还可以在控制台开启审批，开启后每一次发送、回复、转发、草稿发送和定时发送都会等有人批准才发出。"
+    },
+    {
+      "q": "我的邮件会存储在你们的服务器上吗？",
+      "a": "不会。每封邮件都是在收到请求时从邮箱服务商实时读取，直接交给 Perplexity。我们只保存加密后的 OAuth 令牌、授权码或应用专用密码，存放在斯德哥尔摩的数据区域，用来完成之后的登录。在控制台删除邮箱，或者在邮箱服务商那里撤销访问，连接立即终止。"
+    }
+  ],
+  "ctaBand": {
+    "title": "像搜索网页一样搜索你的邮箱",
+    "sub": "一个连接器，一次登录。1 个邮箱永久免费，不需要银行卡。"
+  }
+}

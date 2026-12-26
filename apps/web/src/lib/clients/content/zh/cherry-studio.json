@@ -1,0 +1,120 @@
+{
+  "_sources": [
+    "https://cherryai.com/docs/en/advanced-basic/extensions/mcp/ (read 2026-12-26: Settings, MCP, MCP Servers, Add, Quick Create, Import from JSON, Export as JSON, enabling a server and reviewing its tools, binding a server to an Agent)",
+    "https://cherryai.com.cn/docs/zh-cn/advanced-basic/extensions/mcp/ (the same guide in Chinese: 设置, MCP, MCP 服务器, 添加, 快速创建, 从 JSON 导入, 导出为 JSON, 工作, 编辑)",
+    "https://cherryai.com/docs/en/advanced-basic/extensions/mcp/troubleshooting/ (401 and 403, an Agent that cannot find the tools, send a new message after a change)",
+    "https://github.com/CherryHQ/cherry-studio at v2.2.12 (src/renderer/components/mcp/AddMcpServerModal.tsx, confirmMcpImportTrust.tsx and src/renderer/types/mcp.ts: JSON shape and server types; src/main/ai/mcp/oauth/provider.ts: OAuth sign-in for remote servers; interface strings: Trust and Connect, Sign in required, Sign in, Connected, 信任并连接, 待授权, 去授权, 已连接; src/shared/data/presets/mcpServers.ts: built-in servers)",
+    "Platform research reports c02 and c08 and the platform plan, 2026-12-26 (search terms, page plan)",
+    "apps/web/src/lib/clients/content/en/manus.json and cline.json (shared limits, FAQ and API key copy)",
+    "apps/web/src/lib/connect/content/zh/qq.json, netease-163.json and tencent-exmail.json (where each mailbox issues its authorization code or client password)"
+  ],
+  "meta": {
+    "title": "Cherry Studio 邮箱 MCP 配置教程：QQ邮箱、163 邮箱、Outlook",
+    "description": "Cherry Studio MCP 配置教程：在“设置”→“MCP”→“MCP 服务器”里从 JSON 导入邮箱 MCP 服务器，用 OAuth 登录，再绑定到智能体。附可复制的配置，以及 QQ邮箱、163 邮箱的授权码说明。"
+  },
+  "hero": {
+    "eyebrow": "Cherry Studio + 邮箱",
+    "titleLine1": "Cherry Studio 邮箱 MCP 配置",
+    "titleLine2": "从 JSON 导入，在浏览器里登录",
+    "lead": "Cherry Studio 的内置 MCP 服务器里没有邮箱，智能体要处理邮件，得靠你自己添加的服务器。MCPEmails 是邮箱 MCP 服务器，QQ邮箱、163 邮箱、腾讯企业邮箱、Outlook、Gmail 和自有域名邮箱都可以接入，能同时连接多个邮箱，按邮箱设置权限，还可以让邮件先写成草稿，你确认后再发送。",
+    "meta0": "1 个邮箱永久免费",
+    "meta1": "OAuth 登录，不需要 API 密钥",
+    "meta2": "邮件实时读取，不存储",
+    "answer": "Cherry Studio 配置邮箱 MCP 的方法：打开“设置”→“MCP”→“MCP 服务器”，点击“添加”，选择“从 JSON 导入”，粘贴一段类型为 streamableHttp、地址为 https://mcpemails.com/api/mcp 的配置，点击“信任并连接”，然后在浏览器里登录 MCPEmails。最后在“工作”→ 智能体菜单 →“编辑”→“MCP”里为智能体启用这个服务器，再发一条新消息。"
+  },
+  "method": {
+    "title": "Cherry Studio 的连接方式：OAuth 登录，也可以用 API 密钥",
+    "body": "配置里没有 <code>Authorization</code> 请求头时，Cherry Studio 用 OAuth 登录：它打开浏览器，在本机地址上等待结果，不需要你创建 client ID 或密钥。在 MCPEmails 的授权页面上，你可以选择只读、标准、完全访问或自定义，并决定开放全部邮箱还是其中几个。连接会显示在控制台的“API 密钥”页面，名称是 <code>OAuth:</code> 加客户端名称，可以在那里撤销。想用密钥的话，在配置里加上 <code>headers</code>，填入 MCPEmails 的 API 密钥，Cherry Studio 就改用密钥连接。"
+  },
+  "setup": [
+    {
+      "h": "注册并连接邮箱",
+      "p": "在 mcpemails.com 注册，不需要银行卡，然后在控制台连接邮箱。QQ邮箱和 163 邮箱要先在网页版邮箱的设置里开启 IMAP/SMTP 服务并生成授权码，连接时用授权码代替登录密码；腾讯企业邮箱用邮箱密码，开启了安全登录时改用客户端专用密码；Outlook 用 Microsoft 账户登录，不需要授权码。1 个邮箱永久免费。"
+    },
+    {
+      "h": "打开 MCP 服务器列表",
+      "p": "在 Cherry Studio 里打开 <b>设置</b> → <b>MCP</b> → <b>MCP 服务器</b>，点击 <b>添加</b>，选择 <b>从 JSON 导入</b>。"
+    },
+    {
+      "h": "粘贴配置，信任并连接",
+      "p": "粘贴本页步骤下方的配置：一个名为 <code>mcpemails</code> 的服务器，类型是 <code>streamableHttp</code>，地址是 <code>https://mcpemails.com/api/mcp</code>。Cherry Studio 会询问 <b>信任并连接导入的 MCP？</b>，点击 <b>信任并连接</b>。"
+    },
+    {
+      "h": "在浏览器里登录并授权",
+      "p": "Cherry Studio 会打开浏览器让你登录。如果服务器显示 <b>待授权</b>，点击 <b>去授权</b>。在浏览器里登录 MCPEmails，选择权限和 Cherry Studio 可以使用的邮箱，然后允许。状态变成 <b>已连接</b> 后，可以在服务器详情里看到邮件工具。"
+    },
+    {
+      "h": "绑定到智能体，开始使用",
+      "p": "服务器不会自动绑定到所有智能体。打开 <b>工作</b> → 智能体菜单 → <b>编辑</b> → <b>MCP</b>，为这个智能体启用服务器。发一条新消息让它加载工具，然后说“列出我 QQ邮箱里今天的未读邮件”，或者“在 163 邮箱里找到上周的报价邮件，起草一封回复”。"
+    }
+  ],
+  "gotchas": [
+    {
+      "h": "类型要写 streamableHttp",
+      "p": "Cherry Studio 的服务器类型有 <code>stdio</code>、<code>sse</code> 和 <code>streamableHttp</code>。MCPEmails 是 Streamable HTTP 服务器，配置里的 <code>type</code> 一行请保留。不用 JSON、改用 <b>快速创建</b> 时，<b>类型</b> 选 <b>可流式传输的 HTTP (streamableHttp)</b>，<b>URL</b> 填 <code>https://mcpemails.com/api/mcp</code>。"
+    },
+    {
+      "h": "已连接，但智能体找不到邮件工具",
+      "p": "服务器要为这个智能体单独启用：<b>工作</b> → 智能体菜单 → <b>编辑</b> → <b>MCP</b>。没有运行的服务器无法绑定；改完配置后，要发一条新消息，智能体才会加载工具。"
+    },
+    {
+      "h": "QQ邮箱和 163 邮箱要用授权码",
+      "p": "这两种邮箱不接受用登录密码连接第三方客户端。QQ邮箱：在网页版 <b>设置</b> → <b>账号与安全</b> → <b>安全设置</b> 里开启 POP3/IMAP/SMTP 服务，点击 <b>生成授权码</b>。163 邮箱：在网页版 <b>设置</b> → <b>POP3/SMTP/IMAP</b> 里开启 IMAP/SMTP 服务，短信验证后得到授权码，网易称为客户端授权码。授权码只显示一次，在 MCPEmails 控制台连接邮箱时填进密码栏。授权码填在 MCPEmails，不用填进 Cherry Studio。"
+    },
+    {
+      "h": "想用 API 密钥连接",
+      "p": "在控制台的“API 密钥”页面创建密钥，导入下面这段配置：<code>{\"mcpServers\":{\"mcpemails\":{\"type\":\"streamableHttp\",\"url\":\"https://mcpemails.com/api/mcp\",\"headers\":{\"Authorization\":\"Bearer mcpe_YOUR_API_KEY\"}}}}</code>。有了请求头，就不会再打开浏览器登录。这时出现 401 或 403 错误，说明密钥没填、填错或者已经撤销。"
+    },
+    {
+      "h": "“导出为 JSON”会带上密钥",
+      "p": "Cherry Studio 的 <b>导出为 JSON</b> 会原样保留请求头，API 密钥也在里面。导出的配置里有密钥时，不要发给别人。用 OAuth 登录的配置里没有密钥。"
+    },
+    {
+      "h": "Cherry Studio 自带什么，MCPEmails 补上什么",
+      "p": "Cherry Studio 的内置 MCP 服务器包括网页搜索、网页抓取、记忆和本地文件等，没有一个能打开邮箱。MCPEmails 补上的就是邮箱：各家邮箱服务商都能接入，多个邮箱放在同一个服务器里，按邮箱设置权限，发送前可以先等你确认。"
+    }
+  ],
+  "limits": [
+    "请求按套餐限速：免费版每分钟 60 次，Personal 120 次，Pro 300 次，Business 1,000 次。每个密钥还有按小时和按天的上限，随套餐提高。",
+    "MCP 连接只有请求和响应，不会把新邮件推送给应用，所以新邮件不会自己唤醒你的智能体。想在新邮件到达时处理，可以定时查询；Pro 和 Business 还可以用 Webhook 启动工作流或脚本。",
+    "每次调用都从邮箱服务商实时读取邮件，不存储邮件内容。只保存加密后的 OAuth 令牌，或者你填写的授权码、应用专用密码，所以令牌一旦撤销或邮箱密码一改，访问随即终止。"
+  ],
+  "faq": [
+    {
+      "q": "Cherry Studio 怎么配置邮箱 MCP？",
+      "a": "打开“设置”→“MCP”→“MCP 服务器”，点击“添加”，选择“从 JSON 导入”，粘贴类型为 streamableHttp、地址为 https://mcpemails.com/api/mcp 的配置，点击“信任并连接”，在浏览器里登录 MCPEmails。再到“工作”→ 智能体菜单 →“编辑”→“MCP”里为智能体启用这个服务器。之后智能体可以在你连接的邮箱里读取、搜索、起草、发送和整理邮件。"
+    },
+    {
+      "q": "Cherry Studio 的 MCP 怎么用？",
+      "a": "分三步：添加服务器，等它的状态变成“已连接”，再把它绑定到要用的智能体。绑定后发一条新消息，直接用平常的话提要求，比如“把 QQ邮箱里这周没回复的邮件列出来”，智能体会自己调用邮件工具。在服务器详情里可以看到它提供了哪些工具。"
+    },
+    {
+      "q": "Cherry Studio 怎么添加远程 MCP 服务器？",
+      "a": "在“设置”→“MCP”→“MCP 服务器”里点击“添加”。“从 JSON 导入”接受 mcpServers 下带 type、url 和可选 headers 的配置；“快速创建”是一个表单，可以填名称、类型、URL 和请求头。远程服务器的类型是 sse 或 streamableHttp，看服务器支持哪一种。MCPEmails 用 streamableHttp。"
+    },
+    {
+      "q": "Cherry Studio 支持 MCP 服务器的 OAuth 登录吗？",
+      "a": "支持。远程服务器要求登录时，Cherry Studio 的 MCP 设置里会显示“待授权”和“去授权”按钮，登录在浏览器里完成。配置里不带 Authorization 请求头时，MCPEmails 就是这样连接的，所以不需要 API 密钥。"
+    },
+    {
+      "q": "Cherry Studio 能连接 QQ邮箱、163 邮箱和腾讯企业邮箱吗？",
+      "a": "能。这几种邮箱先连接到 MCPEmails，再通过 MCP 服务器交给 Cherry Studio 使用。QQ邮箱和 163 邮箱用授权码连接，腾讯企业邮箱用邮箱密码或客户端专用密码，其他邮箱只要支持 IMAP 和 SMTP 也可以。Outlook 用 Microsoft 账户登录，Gmail 用应用专用密码。"
+    },
+    {
+      "q": "可以不用 OAuth，改用 API 密钥吗？",
+      "a": "可以。在控制台的“API 密钥”页面创建密钥，只勾选需要的权限，在配置里加一个名为 Authorization 的请求头，值是 Bearer 加一个空格再加密钥。要记得“导出为 JSON”会把这个密钥完整写出来。"
+    },
+    {
+      "q": "Cherry Studio 会不会不经我确认就发邮件？",
+      "a": "只有你允许才会。发送需要 send:email 权限，授权时选择只读，Cherry Studio 就无法发送。也可以在控制台为邮箱开启发送前审批：发送、回复、转发和定时邮件都会先停下来，等你确认后才发出。"
+    },
+    {
+      "q": "邮件会存到你们的服务器上吗？",
+      "a": "不会。每封邮件都是在 Cherry Studio 发起请求时从邮箱服务商实时读取，经我们的服务器转交给 Cherry Studio，不做存储。我们只保存加密后的 OAuth 令牌，或者你填写的授权码和密码，数据存放在瑞典斯德哥尔摩。在控制台删除这个邮箱，或者在邮箱服务商那里撤销授权，连接随即终止。"
+    }
+  ],
+  "ctaBand": {
+    "title": "让 Cherry Studio 用上你现有的邮箱",
+    "sub": "一个服务器，一次登录。1 个邮箱永久免费，不需要银行卡。"
+  }
+}

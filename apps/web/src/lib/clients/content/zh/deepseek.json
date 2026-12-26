@@ -1,0 +1,122 @@
+{
+  "_sources": [
+    "https://www.deepseek.com/en/harness/ (DeepSeek Harness: open source, public preview, desktop app or web UI started from code; read 2026-12-26)",
+    "https://www.deepseek.com/en/download/ (desktop downloads: macOS on Apple silicon, Windows)",
+    "https://github.com/deepseek-ai/deepseek-harness/blob/master/packages/experimental/client-ui-connectors/README.md (Connectors under Experimental plugins, the + menu, Add MCP server, Import MCP servers, authentication choices, Connect, Test connection, name rule with OAuth)",
+    "https://github.com/deepseek-ai/deepseek-harness (client-ui-connectors, mcp-account and ui-plugin-manager locale files: English and Chinese labels and statuses; mcp-client README: sign-in time limit; root README: npx @deepseek-ai/dsh web)",
+    "https://github.com/deepseek-ai/deepseek-harness/discussions/14510 (OAuth is not detected from a plain URL)",
+    "https://api-docs.deepseek.com/news/news261113/ and https://api-docs.deepseek.com/updates/ (the chat app's features, no connectors)",
+    "Platform research report p06 (Doubao, Dola, TRAE, DeepSeek), 2026-12-26",
+    "apps/web/src/lib/clients/content/en/manus.json (shared setup, limits and FAQ copy)",
+    "apps/web/src/lib/connect/content/en/qq.json, netease-163.json, tencent-exmail.json, outlook.json, gmail.json (mailbox credentials)"
+  ],
+  "meta": {
+    "title": "DeepSeek 接入邮箱：用 DeepSeek Harness 添加邮箱 MCP",
+    "description": "DeepSeek 对话应用不能连接邮箱，DeepSeek Harness 可以：添加 MCPEmails 这个邮箱 MCP 服务器，用 OAuth 登录，就能读取和发送 QQ邮箱、163 邮箱、Outlook、Gmail 的邮件。1 个邮箱免费。"
+  },
+  "hero": {
+    "eyebrow": "DeepSeek + 邮箱",
+    "titleLine1": "把邮箱接入 DeepSeek",
+    "titleLine2": "通过 DeepSeek Harness",
+    "lead": "DeepSeek 对话应用（网页版和手机 App）没有连接器，接不了邮箱。DeepSeek 官方的开源桌面应用 DeepSeek Harness 可以添加远程 MCP 服务器：把 MCPEmails 加进去，DeepSeek 就能读取、搜索、起草和发送 QQ邮箱、163 邮箱、腾讯企业邮箱、Outlook、Gmail 里的邮件。",
+    "meta0": "1 个邮箱永久免费",
+    "meta1": "OAuth 登录，不需要 API 密钥",
+    "meta2": "邮件实时读取，从不存储",
+    "answer": "DeepSeek 接入邮箱要用它的桌面应用 DeepSeek Harness。网页版和手机 App 里的 DeepSeek 对话应用没有连接器，也不能添加 MCP 服务器。在 DeepSeek Harness 中打开“插件”，在“实验性插件”下开启“连接器”，点击 + 选择“添加 MCP 服务器”，填一个小写的名称和地址 https://mcpemails.com/api/mcp，认证选 OAuth 后保存，再点击“连接”，在浏览器里登录 MCPEmails 并允许访问。"
+  },
+  "method": {
+    "title": "DeepSeek Harness 怎样连接：OAuth，需要手动选择",
+    "body": "DeepSeek Harness 不会根据地址判断服务器要不要登录。<b>认证</b> 留在 <b>无</b> 时，保存的服务器不会弹出登录，也连接不上。请选 <b>OAuth</b>，<b>Client ID（可选）</b> 和 <b>Scope（可选）</b> 留空。点击 <b>连接</b> 时，Harness 通过 <b>RFC 7591 动态客户端注册</b>登记自己，再用 <b>OAuth 授权码加 PKCE</b> 完成授权。令牌只包含你在 MCPEmails 授权页面上批准的权限范围和邮箱。这个连接会显示在控制台的“API 密钥”页面，名称是 <code>OAuth:</code> 加客户端名称，可以在那里撤销。"
+  },
+  "setup": [
+    {
+      "h": "注册免费账户并连接邮箱",
+      "p": "在 mcpemails.com 注册，用邮箱地址就可以，不需要银行卡，然后在控制台连接你的邮箱：Outlook 用 Microsoft 账户登录，QQ邮箱和 163 邮箱填授权码。1 个邮箱永久免费。请先完成这一步，DeepSeek Harness 的登录要在 10 分钟内完成。"
+    },
+    {
+      "h": "开启“连接器”",
+      "p": "从 deepseek.com 下载并安装 DeepSeek Harness（macOS 需要 Apple 芯片，也有 Windows 版），打开 <b>插件</b>。在 <b>实验性插件</b> 下开启 <b>连接器</b>。"
+    },
+    {
+      "h": "添加 MCP 服务器",
+      "p": "点击 <b>连接器</b> 标题旁的 <b>+</b>，选择 <b>添加 MCP 服务器</b>。<b>名称</b> 填 <code>mcpemails</code>，要用小写。<b>连接方式</b> 选 <b>URL</b>，填入 <code>https://mcpemails.com/api/mcp</code>。"
+    },
+    {
+      "h": "认证选 OAuth 并保存",
+      "p": "<b>认证</b> 选 <b>OAuth</b>，<b>Client ID（可选）</b> 和 <b>Scope（可选）</b> 留空，点击 <b>保存</b>。保存不会打开浏览器。"
+    },
+    {
+      "h": "点击“连接”并登录",
+      "p": "在这个服务器的页面点击 <b>连接</b>，状态变成 <b>等待你在浏览器中确认</b>。在浏览器里登录 MCPEmails，选择权限和邮箱，然后允许，状态变成 <b>已连接</b>。点击 <b>测试连接</b> 确认，然后让 DeepSeek 列出你的邮箱。"
+    }
+  ],
+  "gotchas": [
+    {
+      "h": "DeepSeek 对话应用接不了邮箱",
+      "p": "chat.deepseek.com 和 DeepSeek 手机 App 没有连接器，也没有添加 MCP 服务器的地方，所以 MCPEmails 的地址没有位置可填。想让 DeepSeek 处理邮件，请用 DeepSeek Harness。"
+    },
+    {
+      "h": "认证不会自动选成 OAuth",
+      "p": "只填地址、认证留在“无”，服务器可以保存，但不会弹出登录，也连接不上。用 <b>导入 MCP 服务器</b> 从 Codex、Claude Code 等工具导入时，只会带入名称和地址，导入后请到服务器页面把认证改成 OAuth。"
+    },
+    {
+      "h": "名称要用小写",
+      "p": "使用 OAuth 时，名称只能包含小写字母、数字和 -，并以字母开头。<code>mcpemails</code> 符合要求。"
+    },
+    {
+      "h": "找不到“连接器”或“添加 MCP 服务器”",
+      "p": "“连接器”是实验性插件，要在“插件”页面的“实验性插件”下开启后才会出现。DeepSeek Harness 还在公开预览阶段，界面更新很快：开启后仍然没有“添加 MCP 服务器”，请先更新 DeepSeek Harness。"
+    },
+    {
+      "h": "要在运行 DeepSeek Harness 的电脑上登录",
+      "p": "授权需要在运行 DeepSeek Harness 的这台电脑上的浏览器中完成，用 <code>npx @deepseek-ai/dsh web</code> 启动网页界面时也一样。登录要在 10 分钟内完成，超时后请再点一次“连接”。"
+    },
+    {
+      "h": "长任务开始前，先开启审批",
+      "p": "DeepSeek Harness 可以自己连续执行很多步。在 MCPEmails 控制台为邮箱开启审批后，每封邮件都要等你批准才会发出。也可以在授权页面只选只读，这样连接没有 <code>send:email</code> 权限，不能发信。"
+    }
+  ],
+  "limits": [
+    "请求按套餐限速：免费版每分钟 60 次，Personal 120 次，Pro 300 次，Business 1,000 次。每个密钥还有每小时和每天的上限，随套餐提高。",
+    "MCP 连接只有请求和响应，不会把新邮件推送给应用，所以新邮件到达时不会唤醒智能体。要处理新到的邮件，可以定时查询；Pro 和 Business 套餐还可以用 Webhook 启动工作流或脚本。",
+    "每次调用都从邮箱服务商实时读取邮件，从不存储。我们只保存加密后的 OAuth 令牌、授权码或应用专用密码，所以撤销令牌或修改邮箱密码后，访问立即终止。"
+  ],
+  "faq": [
+    {
+      "q": "DeepSeek 能接入邮箱、读邮件吗？",
+      "a": "能，但不是在 DeepSeek 对话应用里。chat.deepseek.com 和手机 App 没有连接器，不能添加 MCP 服务器。DeepSeek 的桌面应用 DeepSeek Harness 可以：添加 MCPEmails 后，DeepSeek 就能读取、搜索、起草和发送你已连接邮箱里的邮件。"
+    },
+    {
+      "q": "DeepSeek 怎么接入 QQ邮箱、163 邮箱、Outlook 或 Gmail？",
+      "a": "先在 MCPEmails 连接邮箱：Outlook 用 Microsoft 账户登录；QQ邮箱和 163 邮箱要在邮箱设置里开启 IMAP/SMTP 服务并生成授权码，用它代替邮箱密码；Gmail 用 Google 应用专用密码。然后在 DeepSeek Harness 的“插件”里开启“连接器”，添加 MCP 服务器，地址填 https://mcpemails.com/api/mcp，认证选 OAuth，保存后点击“连接”并登录。"
+    },
+    {
+      "q": "DeepSeek 网页版和手机 App 支持 MCP 或连接器吗？",
+      "a": "不支持。网页版、iOS 和 Android 上的对话应用没有连接器，也没有 MCP 设置。自定义 MCP 服务器是 DeepSeek Harness 的功能。"
+    },
+    {
+      "q": "这和常说的 DeepSeek MCP 是一回事吗？",
+      "a": "不是。大多数叫 DeepSeek MCP 的项目，是让其他工具调用 DeepSeek 的模型。这里方向相反：给 DeepSeek Harness 加上邮件工具，让 DeepSeek 读写你的邮件。"
+    },
+    {
+      "q": "需要 API 密钥吗？",
+      "a": "不需要，认证选 OAuth 就可以。如果想用密钥，请在控制台的“API 密钥”页面创建，然后把认证改成“Bearer 令牌”，填入这个密钥。"
+    },
+    {
+      "q": "这样能连接哪些邮箱？",
+      "a": "Outlook 和 Microsoft 365 用 Microsoft 账户登录，工作账户可能需要 IT 管理员批准一次。QQ邮箱和 163 邮箱用各自为邮件客户端提供的授权码。腾讯企业邮箱用邮箱密码，开启了安全登录就用客户端专用密码。Gmail、iCloud、Yahoo 等用应用专用密码，其他支持 IMAP 和 SMTP 的邮箱也可以连接。DeepSeek 会先调用 inbox_list 找到所有已连接的邮箱，多个邮箱通过同一个服务器使用。"
+    },
+    {
+      "q": "DeepSeek 会不会不经我同意就发邮件？",
+      "a": "只有你允许才会。发信需要 send:email 权限，没有这项权限的连接不能发信。邮箱所有者还可以在控制台开启审批，开启后每一次发送、回复、转发、草稿发送和定时发送都会等有人批准才发出。"
+    },
+    {
+      "q": "我的邮件会存储在你们的服务器上吗？",
+      "a": "不会。每封邮件都是在收到请求时从邮箱服务商实时读取，直接交给你的智能体。我们只保存加密后的 OAuth 令牌、授权码或应用专用密码，存放在斯德哥尔摩的数据区域，用来完成之后的登录。在控制台删除邮箱，或者在邮箱服务商那里撤销访问，连接立即终止。"
+    }
+  ],
+  "ctaBand": {
+    "title": "让 DeepSeek 用上你现有的邮箱",
+    "sub": "一个服务器，一次登录。1 个邮箱永久免费，不需要银行卡。"
+  }
+}

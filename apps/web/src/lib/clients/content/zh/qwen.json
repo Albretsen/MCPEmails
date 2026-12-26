@@ -1,0 +1,148 @@
+{
+  "_sources": [
+    "https://chat.qwen.ai (Qwen Chat interface strings, read 2026-12-26: Settings, MCP, My MCP, Add MCP, Add using JSON, Quick Add, Save and enable; no MCP settings in the browser version)",
+    "https://p.qianwen.com/connector-guide/custom-mcp (千问 desktop client: 连接, 添加, 手动填写配置, 粘贴JSON配置, 通过JSON 导入, 添加MCP服务器, Headers（可选）, 连接 → 已连接的, public addresses over HTTPS)",
+    "https://p.qianwen.com/connector-guide/qq-mail and https://p.qianwen.com/connector-guide/netease-mail (千问's own guided connectors for QQ邮箱 and 网易邮箱, which take an authorization code)",
+    "https://docs.qwenwork.ai/desktop/connectors (QwenWork, the OAuth route this page points to)",
+    "Platform research report p07 and the platform plan, 2026-12-26 (JSON entry with a header, the Gmail plugin on chat.qwen.ai, what the websites and phone apps lack, search terms)",
+    "apps/web/src/lib/clients/content/en/cline.json and manus.json (shared API key, limits and FAQ copy)",
+    "apps/web/messages/en/dashboard.json and apps/web/messages/zh/dashboard.json (API key labels: New key, Create key, 新建密钥, 创建密钥)",
+    "apps/web/src/lib/connect/content/zh/qq.json, netease-163.json and tencent-exmail.json (where each mailbox issues its authorization code or client password)"
+  ],
+  "meta": {
+    "title": "千问怎么连接邮箱：Outlook、Gmail 和企业邮箱的 MCP 设置教程",
+    "description": "在千问电脑版的“连接”里添加邮箱 MCP 服务器，用 API 密钥接入 Outlook、Gmail、腾讯企业邮箱和自有域名邮箱。千问网页版和手机 App 不能添加自定义 MCP，Qwen Chat 桌面版的步骤也在本页。"
+  },
+  "hero": {
+    "eyebrow": "千问 + 邮箱",
+    "titleLine1": "把邮箱接入千问",
+    "titleLine2": "在电脑版里添加邮箱 MCP",
+    "lead": "千问电脑版已经有 QQ邮箱和网易邮箱的连接器，按引导填授权码就能用。Outlook、Gmail、腾讯企业邮箱和自有域名邮箱可以通过 MCPEmails 接入：它是邮箱 MCP 服务器，能同时连接多个邮箱，按邮箱设置权限，还可以让邮件先写成草稿，你确认后再发送。自定义 MCP 服务器只能在电脑版里添加，千问网页版（qianwen.com）和手机 App 都不行。",
+    "meta0": "1 个邮箱永久免费",
+    "meta1": "API 密钥按权限创建，一键撤销",
+    "meta2": "邮件实时读取，不存储",
+    "answer": "千问连接邮箱的方法：在千问电脑版左侧点击“连接”，再点击右上角的“添加”，选择“粘贴JSON配置”，粘贴一段包含服务器地址 https://mcpemails.com/api/mcp 和 Authorization 请求头的配置，请求头里填你在 MCPEmails 控制台创建的 API 密钥，然后点击“导入”。也可以选择“手动填写配置”逐项填写。千问网页版和手机 App 不能添加自定义 MCP 服务器。"
+  },
+  "method": {
+    "title": "千问的连接方式：请求头里的 API 密钥",
+    "body": "千问电脑版的自定义 MCP 服务器支持自定义 Headers，本页用的就是这种方式：把 MCPEmails 的 API 密钥写成 <code>Authorization: Bearer mcpe_YOUR_API_KEY</code>。创建密钥时只勾选需要的权限；我们只保存密钥的 SHA-256 哈希，你可以随时在控制台的“API 密钥”页面撤销它。千问办公的做法不同：它用 OAuth 登录，不需要密钥，见“千问办公”页面：mcpemails.com/zh/docs/qwenwork。"
+  },
+  "setup": [
+    {
+      "h": "注册并连接邮箱",
+      "p": "在 mcpemails.com 注册，不需要银行卡，然后在控制台连接邮箱：Outlook 用 Microsoft 账户登录；Gmail 用应用专用密码；腾讯企业邮箱用邮箱密码，开启了安全登录时改用客户端专用密码。QQ邮箱和 163 邮箱也能连接，用授权码代替登录密码。1 个邮箱永久免费。"
+    },
+    {
+      "h": "创建 API 密钥",
+      "p": "在控制台的“API 密钥”页面点击 <b>新建密钥</b>，起一个名字，只勾选千问需要的权限：<code>read:email</code>、<code>search:email</code>、<code>send:email</code>、<code>manage:folders</code>、<code>delete:email</code>、<code>manage:drafts</code>、<code>manage:contacts</code>、<code>schedule:email</code> 和 <code>manage:automations</code>。点击 <b>创建密钥</b>。密钥以 <code>mcpe_</code> 开头，后面是 64 位十六进制字符，只显示一次，请在关闭窗口前复制。"
+    },
+    {
+      "h": "在千问电脑版打开“连接”",
+      "p": "还没有电脑版的话，先到 qianwen.com/download 下载，Windows 和 macOS 都有。打开千问电脑版，点击左侧的 <b>连接</b>，再点击右上角的 <b>添加</b>。"
+    },
+    {
+      "h": "粘贴配置并导入",
+      "p": "选择 <b>粘贴JSON配置</b>，在 <b>通过JSON 导入</b> 窗口里粘贴本页步骤下方的配置，把 <code>mcpe_YOUR_API_KEY</code> 换成刚才复制的密钥，点击 <b>导入</b>。"
+    },
+    {
+      "h": "确认开关已打开，开始使用",
+      "p": "服务器会出现在 <b>连接</b> → <b>已连接的</b> 里，旁边有开关。确认开关已打开，然后对千问说“列出我 Outlook 邮箱里今天的未读邮件”，或者“在企业邮箱里找到客户上周发来的合同，起草一封回复”。"
+    }
+  ],
+  "fallback": {
+    "eyebrow": "Qwen Chat 桌面版",
+    "title": "在 Qwen Chat 桌面版里设置邮箱",
+    "sub": "Qwen Chat（chat.qwen.ai）的桌面版也能添加同一个服务器。先按上面的步骤创建 API 密钥。下面是中文界面里的菜单名称，括号里是英文界面的名称。",
+    "steps": [
+      {
+        "h": "打开“设置”→“MCP”",
+        "p": "在 Qwen Chat 桌面版里打开 <b>设置</b> → <b>MCP</b>（Settings → MCP），切换到 <b>我的 MCP</b>（My MCP），点击 <b>添加 MCP</b>（Add MCP），选择 <b>使用 JSON 添加</b>（Add using JSON）。"
+      },
+      {
+        "h": "粘贴配置，保存并启用",
+        "p": "粘贴同一段配置，把 <code>mcpe_YOUR_API_KEY</code> 换成你的密钥。<code>type</code> 一行不要删：缺少 type 时，Qwen Chat 会把地址当作 SSE 服务器，而 MCPEmails 是 Streamable HTTP 服务器。点击 <b>保存并启用</b>（Save and enable）。"
+      },
+      {
+        "h": "不要用“快速添加”",
+        "p": "<b>快速添加</b>（Quick Add）的表单里没有填写请求头的位置，带不上 API 密钥，添加的服务器无法通过验证。"
+      },
+      {
+        "h": "开始使用",
+        "p": "打开一个对话，让 Qwen 列出你的邮箱。看不到邮件工具时，回到 <b>我的 MCP</b> 确认服务器已启用。"
+      }
+    ]
+  },
+  "gotchas": [
+    {
+      "h": "导入后连接不上，改用手动填写",
+      "p": "点击 <b>添加</b> 后选择 <b>手动填写配置</b>。在 <b>添加MCP服务器</b> 窗口里，<b>服务器类型</b> 选 Streamable HTTP，<b>服务器名称</b> 填 <code>mcpemails</code>，<b>服务器地址</b> 填 <code>https://mcpemails.com/api/mcp</code>。在 <b>Headers（可选）</b> 里点击 <b>添加 Header</b>，名称填 <code>Authorization</code>，值填 <code>Bearer mcpe_YOUR_API_KEY</code>，其中的密钥换成你自己的，Bearer 后面有一个空格。<b>超时时间（可选）</b> 保持默认，点击 <b>添加</b>。"
+    },
+    {
+      "h": "网页版和手机 App 不能添加",
+      "p": "千问网页版（qianwen.com）和千问手机 App 没有添加自定义 MCP 服务器的入口，网页版会引导你下载电脑版。Qwen Chat 的网页版（chat.qwen.ai）和手机 App 也没有 MCP 设置。"
+    },
+    {
+      "h": "千问自带的邮箱连接器和 MCPEmails 怎么选",
+      "p": "千问电脑版有 QQ邮箱和网易邮箱的连接器，按引导填授权码就能用；Qwen Chat 网页版有自己的 Gmail 插件。只用其中一个邮箱时，可以先用自带的。MCPEmails 适合其他情况：Outlook 和 Microsoft 365、iCloud、腾讯企业邮箱、自有域名邮箱和其他支持 IMAP 的邮箱，多个邮箱放在同一个服务器里，按邮箱设置权限，发送前可以先等你确认。"
+    },
+    {
+      "h": "把密钥当作密码保管",
+      "p": "密钥保存在应用的 MCP 配置里，拿到密钥的人可以做密钥权限允许的事。只勾选用得到的权限，并在控制台的“API 密钥”页面把这个密钥能访问的邮箱限制在需要的几个。密钥泄露时，在同一页面点击 <b>撤销</b>，再新建一个。"
+    },
+    {
+      "h": "千问办公和 Qwen Code 另有教程",
+      "p": "千问办公（海外版叫 QwenWork）是办公助手，用 OAuth 登录，不需要密钥，见“千问办公”页面：mcpemails.com/zh/docs/qwenwork。Qwen Code 是命令行里的编程智能体，一条命令就能添加，见“Qwen Code”页面：mcpemails.com/zh/docs/qwen-code。"
+    }
+  ],
+  "limits": [
+    "请求按套餐限速：免费版每分钟 60 次，Personal 120 次，Pro 300 次，Business 1,000 次。每个密钥还有按小时和按天的上限，随套餐提高。",
+    "MCP 连接只有请求和响应，不会把新邮件推送给应用，所以新邮件不会自己唤醒你的智能体。想在新邮件到达时处理，可以定时查询；Pro 和 Business 还可以用 Webhook 启动工作流或脚本。",
+    "每次调用都从邮箱服务商实时读取邮件，不存储邮件内容。只保存加密后的 OAuth 令牌，或者你填写的授权码、应用专用密码，所以令牌一旦撤销或邮箱密码一改，访问随即终止。"
+  ],
+  "faq": [
+    {
+      "q": "千问怎么连接邮箱？",
+      "a": "QQ邮箱和网易邮箱可以直接用千问电脑版自带的连接器。其他邮箱通过 MCPEmails 接入：在千问电脑版点击“连接”→“添加”→“粘贴JSON配置”，粘贴带有服务器地址 https://mcpemails.com/api/mcp 和 API 密钥的配置，点击“导入”。之后千问可以在你连接的邮箱里读取、搜索、起草、发送和整理邮件。"
+    },
+    {
+      "q": "千问能连接 Outlook 邮箱和 Gmail 吗？",
+      "a": "能，通过 MCPEmails。先在 MCPEmails 控制台连接邮箱：Outlook 用 Microsoft 账户登录，Gmail 用应用专用密码。再按本页的步骤把 MCPEmails 添加到千问电脑版。Outlook 和 Gmail 可以同时连接，千问在哪个邮箱里都能搜索。"
+    },
+    {
+      "q": "千问能连接腾讯企业邮箱等公司邮箱吗？",
+      "a": "能。腾讯企业邮箱在 MCPEmails 里用邮箱地址和邮箱密码连接，开启了安全登录时改用客户端专用密码，并且需要管理员允许 IMAP 访问。其他公司邮箱和自有域名邮箱，只要支持 IMAP 和 SMTP 也可以连接。"
+    },
+    {
+      "q": "千问怎么添加自定义 MCP 服务器？",
+      "a": "在千问电脑版点击“连接”，再点击“添加”。“粘贴JSON配置”用来导入一段 JSON；“手动填写配置”要填服务器类型、服务器名称和服务器地址，需要验证的服务器再在“Headers（可选）”里添加请求头。千问的指南要求公网地址使用 HTTPS。邮箱 MCP 的服务器地址是 https://mcpemails.com/api/mcp，类型选 Streamable HTTP。"
+    },
+    {
+      "q": "千问网页版和手机 App 能添加邮箱 MCP 吗？",
+      "a": "不能。自定义 MCP 服务器只能在电脑版里添加：千问电脑版在“连接”里，Qwen Chat 桌面版在“设置”→“MCP”→“我的 MCP”里。"
+    },
+    {
+      "q": "为什么千问要用 API 密钥，千问办公不用？",
+      "a": "这是两个应用。千问办公添加自定义连接器时会打开浏览器登录，所以用 OAuth。千问电脑版和 Qwen Chat 桌面版给自定义服务器提供的是请求头，所以用 API 密钥。两种方式连接的是同一个服务器，可用的邮件工具相同。"
+    },
+    {
+      "q": "授权码是什么？QQ邮箱和 163 邮箱怎么连接？",
+      "a": "授权码是邮箱发给第三方客户端的专用密码，用来代替登录密码。QQ邮箱：在网页版“设置”→“账号与安全”→“安全设置”里开启 POP3/IMAP/SMTP 服务，再点击“生成授权码”。163 邮箱：在网页版“设置”→“POP3/SMTP/IMAP”里开启 IMAP/SMTP 服务，短信验证后得到授权码，网易称为客户端授权码。把授权码填进 MCPEmails 的密码栏，或者填进千问自带连接器的引导里，两种方式都可以。"
+    },
+    {
+      "q": "密钥泄露了怎么办？",
+      "a": "撤销它。密钥都列在控制台的“API 密钥”页面，撤销后下一次调用就会失效。密钥只带有你勾选的权限，所以一个只读密钥即使泄露，也发不了邮件、删不了邮件。"
+    },
+    {
+      "q": "千问会不会不经我确认就发邮件？",
+      "a": "只有你允许才会。发送需要 send:email 权限，密钥没有勾选这项权限，千问就无法发送。也可以在控制台为邮箱开启发送前审批：发送、回复、转发和定时邮件都会先停下来，等你确认后才发出。"
+    },
+    {
+      "q": "邮件会存到你们的服务器上吗？",
+      "a": "不会。每封邮件都是在千问发起请求时从邮箱服务商实时读取，经我们的服务器转交给千问，不做存储。我们只保存加密后的 OAuth 令牌，或者你填写的授权码和密码，数据存放在瑞典斯德哥尔摩。在控制台删除这个邮箱，或者在邮箱服务商那里撤销授权，连接随即终止。"
+    }
+  ],
+  "ctaBand": {
+    "title": "让千问用上你现有的邮箱",
+    "sub": "一个服务器，一个密钥。1 个邮箱永久免费，不需要银行卡。"
+  }
+}

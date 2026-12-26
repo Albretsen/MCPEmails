@@ -1,0 +1,121 @@
+{
+  "_sources": [
+    "https://docs.qwenwork.ai/desktop/connectors (read 2026-12-26: Extensions, Connectors, + Add, Paste JSON configuration, Import via JSON, Fill in configuration manually, Add MCP Server, Installed tab, Custom section, the built-in Microsoft 365 and macOS Apps connectors, new conversation after a change)",
+    "https://docs.qwenwork.cn/features/connectors (the same guide in Chinese: 扩展, 连接器, + 添加, 粘贴 JSON 配置, 通过 JSON 导入, 导入, 手动填写配置, 添加 MCP 服务器, 已安装, 自定义, 苹果邮件, 连接微软账户)",
+    "https://docs.qwenwork.cn/release-notes/desktop (fixes for the confirmation window and for authorization of custom connectors)",
+    "https://www.alibabacloud.com/help/en/qwenwork/connectors-management (Organization connectors: Add connector, Connector key, Service URL, Authorization method)",
+    "https://www.alibabacloud.com/help/en/qwenwork/qw-connectors (the menu named Skills & extensions in some versions)",
+    "Platform research report p07 and the platform plan, 2026-12-26 (JSON entry, sign-in behaviour, search terms)",
+    "apps/web/src/lib/clients/content/en/manus.json and cline.json (shared limits, FAQ and API key copy)",
+    "apps/web/src/lib/connect/content/zh/qq.json, netease-163.json and tencent-exmail.json (where each mailbox issues its authorization code or client password)"
+  ],
+  "meta": {
+    "title": "QwenWork Email: Connect Gmail, Outlook or Any Inbox",
+    "description": "Add any mailbox to QwenWork as a custom MCP connector: paste one JSON entry, sign in with OAuth, and QwenWork can read, search, draft and send your mail."
+  },
+  "hero": {
+    "eyebrow": "QwenWork + email",
+    "titleLine1": "Connect any inbox to QwenWork",
+    "titleLine2": "as a custom MCP connector",
+    "lead": "QwenWork has a Microsoft 365 connector for Outlook mail and, on a Mac, a Mail connector that reads mail and creates drafts. MCPEmails adds every other mailbox: Gmail, iCloud, Yahoo, QQ, 163, your own domain or any IMAP server, several at once, with access chosen per mailbox and an approval step before sending if you want one.",
+    "meta0": "1 inbox free, forever",
+    "meta1": "OAuth, no API key needed",
+    "meta2": "Email fetched live, never stored",
+    "answer": "To connect email to QwenWork, open Extensions, then Connectors in the QwenWork desktop app, click + Add, choose Paste JSON configuration and import an entry of type streamable-http with the URL https://mcpemails.com/api/mcp. The MCPEmails sign-in page opens in your browser, where you choose the mailboxes and permissions. Then check that the connector is switched on under Installed, Custom, and start a new conversation."
+  },
+  "method": {
+    "title": "How QwenWork connects: OAuth, no API key",
+    "body": "The entry you import holds only a name and the server address. QwenWork registers itself with <b>RFC 7591 dynamic client registration</b> and signs in with <b>authorization code plus PKCE</b>, so there is no client ID, secret or key to paste. On the MCPEmails consent screen you pick Read-only, Standard, Full access or Custom, for all inboxes or specific ones. The access token lasts an hour and refreshes by itself. The connection is listed in Dashboard, API Keys as <code>OAuth:</code> followed by the client name, which is where you revoke it."
+  },
+  "setup": [
+    {
+      "h": "Create a free account and connect a mailbox",
+      "p": "Sign up at mcpemails.com, no card needed, and connect your mailbox under Dashboard, Inboxes. One inbox is free, forever."
+    },
+    {
+      "h": "Open Connectors in the desktop app",
+      "p": "Custom connectors are added in the QwenWork desktop app. In the left sidebar open <b>Extensions</b>, then <b>Connectors</b>, and click <b>+ Add</b> in the upper right. Choose <b>Paste JSON configuration</b>. Some versions name the menu <b>Skills & extensions</b>."
+    },
+    {
+      "h": "Import the MCPEmails entry",
+      "p": "In the <b>Import via JSON</b> dialog, paste the configuration shown below these steps and click <b>Import</b>. It is one server named <code>mcpemails</code> with the type <code>streamable-http</code> and the address <code>https://mcpemails.com/api/mcp</code>. There is no key in it."
+    },
+    {
+      "h": "Sign in to MCPEmails",
+      "p": "QwenWork opens the MCPEmails sign-in page in your browser. Sign in, choose an access level and the inboxes QwenWork may use, and approve."
+    },
+    {
+      "h": "Switch it on and start a new conversation",
+      "p": "Back in <b>Connectors</b>, open the <b>Installed</b> tab and find <code>mcpemails</code> in the <b>Custom</b> section. Check that its switch is on. Then start a new conversation and ask QwenWork to list your inboxes."
+    }
+  ],
+  "gotchas": [
+    {
+      "h": "A change only reaches new conversations",
+      "p": "After you switch a connector on or off, QwenWork needs a new conversation for it to take effect. In a conversation that was already open, the mail tools will not appear."
+    },
+    {
+      "h": "If the sign-in page does not open",
+      "p": "Update the desktop app first: its release notes list fixes for a confirmation window that did not appear when adding a custom connector. Then remove <code>mcpemails</code> on the <b>Installed</b> tab and import it again. If the browser still does not open, connect with an API key instead: add the server by hand as described in the next point and, under <b>Headers (optional)</b>, click <b>+ Add Header</b> with the name <code>Authorization</code> and the value <code>Bearer mcpe_YOUR_API_KEY</code>. You create the key in Dashboard, API Keys."
+    },
+    {
+      "h": "The form does the same as the JSON",
+      "p": "Instead of pasting JSON, choose <b>Fill in configuration manually</b>. In <b>Add MCP Server</b>, set <b>Server type</b> to <b>Streamable HTTP</b>, <b>Server name</b> to <code>mcpemails</code> and <b>Server address</b> to <code>https://mcpemails.com/api/mcp</code>. Leave <b>Headers (optional)</b> empty for the OAuth sign-in and click <b>Add</b>."
+    },
+    {
+      "h": "What QwenWork has built in, and what this adds",
+      "p": "QwenWork's own <b>Microsoft 365</b> connector reads, sends and manages Outlook mail and drafts, and on a Mac the <b>Mail</b> connector under macOS Apps reads mail and creates drafts. If one Outlook account is all you need, the built-in connector is enough. MCPEmails is for the rest: Gmail, iCloud, Yahoo, QQ, 163, company mail on your own domain and any IMAP server, several mailboxes in one connector, access chosen per mailbox, and sends that can wait for your approval."
+    },
+    {
+      "h": "QwenWork is not the Qwen chat app",
+      "p": "QwenWork, named 千问办公 in mainland China, signs in with OAuth as described here. The Qwen Chat desktop app and the 千问 desktop client are set up differently: they take an API key in a request header. Their steps are on the Qwen page, mcpemails.com/docs/qwen. The command line agent has its own page too, Qwen Code, at mcpemails.com/docs/qwen-code."
+    }
+  ],
+  "limits": [
+    "Requests are rate limited by plan: 60 per minute on Free, 120 on Personal, 300 on Pro and 1,000 on Business. Each key also has hourly and daily limits that grow with the plan.",
+    "The MCP connection is request and response only. It never pushes new mail into the app, so new mail never wakes your agent by itself. To react to arriving mail, poll on a schedule, or on Pro and Business use a webhook to start a workflow or script.",
+    "Mail is fetched live from your provider on every call and never stored. Only the encrypted OAuth token or app password is kept, so a revoked token or a changed mailbox password ends access immediately."
+  ],
+  "faq": [
+    {
+      "q": "How do I connect email to QwenWork?",
+      "a": "In the QwenWork desktop app, open Extensions, then Connectors, click + Add, choose Paste JSON configuration and import a server of type streamable-http with the address https://mcpemails.com/api/mcp. Sign in to MCPEmails in the browser window that opens, check that the connector is on under Installed, Custom, and start a new conversation. QwenWork can then read, search, draft, send and file mail in the mailboxes you connected."
+    },
+    {
+      "q": "Does QwenWork have email built in?",
+      "a": "Partly. Its Microsoft 365 connector reads, sends and manages Outlook mail and drafts, and on a Mac the Mail connector under macOS Apps reads mail and creates drafts. QwenWork's connector guide names no connector for Gmail, iCloud, Yahoo or plain IMAP mailboxes. Those are the ones MCPEmails adds, next to Outlook, and it lets you connect several mailboxes at once."
+    },
+    {
+      "q": "How do I add a custom MCP server to QwenWork?",
+      "a": "Open Extensions, then Connectors in the desktop app and click + Add. Paste JSON configuration takes an entry under mcpServers with a type and a url; Fill in configuration manually asks for Server type, Server name and Server address. For a remote server such as MCPEmails the type is Streamable HTTP. Added servers appear on the Installed tab in the Custom section."
+    },
+    {
+      "q": "Do I need an API key?",
+      "a": "No. QwenWork signs in with OAuth, so you approve access in your browser and nothing is pasted. An API key is only the fallback if the sign-in page does not open: you then add it as an Authorization header when you add the server by hand."
+    },
+    {
+      "q": "Is this the same as connecting Qwen Chat or 千问?",
+      "a": "No. QwenWork (千问办公) is the work assistant and signs in with OAuth. The Qwen Chat desktop app and the 千问 desktop client take the same server address with an API key in a header, as described on the Qwen page at mcpemails.com/docs/qwen."
+    },
+    {
+      "q": "Can an admin add it for a whole organization?",
+      "a": "QwenWork's admin console has an Organization connectors page where an admin adds a connector with a Connector key, a Service URL and an Authorization method, which can be OAuth. This page covers the personal route in the desktop app."
+    },
+    {
+      "q": "Which mailboxes can QwenWork reach this way?",
+      "a": "Outlook.com and Microsoft 365 over Sign in with Microsoft, where a work account may need an IT admin to approve the app once; Gmail, iCloud, Fastmail (or Sign in with Fastmail), Yahoo, Zoho and Yandex with an app-specific password; QQ Mail and 163 Mail with the authorization code (授权码) those services issue; and any other mailbox that speaks IMAP and SMTP on the standard ports. QwenWork calls inbox_list first to discover every connected mailbox and its id."
+    },
+    {
+      "q": "Can QwenWork send email without me seeing it?",
+      "a": "Only if you let it. Sending is gated on the send:email scope, so a connection approved as read-only cannot send at all. On top of that, an inbox owner can require human approval in the dashboard, which holds every send, reply, forward, draft send and scheduled send until a person releases it."
+    },
+    {
+      "q": "Is my email stored on your servers?",
+      "a": "No. Every message is fetched live from your provider for the request that asked for it and handed straight to QwenWork. Only the encrypted OAuth token or app password is kept, in one data region, Stockholm, so future calls can authenticate. Deleting the inbox in the dashboard, or revoking access at your provider, ends the connection at once."
+    }
+  ],
+  "ctaBand": {
+    "title": "Give QwenWork the mailboxes you already use",
+    "sub": "One connector, one sign-in. One inbox free forever, no card required."
+  }
+}

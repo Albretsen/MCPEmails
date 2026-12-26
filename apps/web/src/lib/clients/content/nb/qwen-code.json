@@ -1,0 +1,120 @@
+{
+  "_sources": [
+    "https://github.com/QwenLM/qwen-code/blob/main/docs/users/features/mcp.md (read 2026-12-26: qwen mcp add --transport http, /mcp, scopes and settings files, httpUrl and url, --header, untrusted folders, OAuth redirect and token storage, qwen mcp list and remove)",
+    "https://qwenlm.github.io/qwen-code-docs/en/users/features/mcp/ (the same guide on the docs site)",
+    "https://qwenlm.github.io/qwen-code-docs/en/users/features/channels/email/ (the Email channel: a dedicated mailbox for sending tasks to Qwen Code)",
+    "Qwen Code interface strings in the QwenLM/qwen-code repository (Authenticate, 认证)",
+    "Platform research report p07 and the platform plan, 2026-12-26 (command, sign-in steps, search terms)",
+    "apps/web/src/lib/clients/content/en/gemini-cli.json and manus.json (page model, shared limits and FAQ copy)",
+    "apps/web/src/lib/connect/content/zh/qq.json, netease-163.json and tencent-exmail.json (where each mailbox issues its authorization code or client password)"
+  ],
+  "meta": {
+    "title": "E-post i Qwen Code: én MCP-kommando for å lese og sende",
+    "description": "Legg postkassen din til i Qwen Code med én kommando: qwen mcp add, deretter /mcp og Authenticate. OAuth-innlogging uten API-nøkkel. Gmail, Outlook eller IMAP."
+  },
+  "hero": {
+    "eyebrow": "Qwen Code + e-post",
+    "titleLine1": "Gi Qwen Code innboksen din",
+    "titleLine2": "med én MCP-kommando",
+    "lead": "Den innebygde Email-kanalen i Qwen Code lar deg sende agenten oppgaver ved å skrive til en egen postkasse. Den gir ikke agenten verktøy for din egen e-post. Det gjør MCPEmails, som MCP-server: Gmail, Outlook, iCloud, Yahoo, QQ, 163, eget domene eller en hvilken som helst IMAP-server, flere postkasser samtidig, med tilgang valgt per postkasse og et godkjenningssteg før sending hvis du vil ha det.",
+    "meta0": "1 innboks gratis, for alltid",
+    "meta1": "OAuth, ingen API-nøkkel nødvendig",
+    "meta2": "E-post hentes direkte, lagres aldri",
+    "answer": "For å koble e-post til Qwen Code kjører du qwen mcp add --transport http mcpemails https://mcpemails.com/api/mcp i terminalen. Start deretter qwen, skriv /mcp, velg den nye serveren og velg Authenticate: nettleseren åpner innloggingssiden til MCPEmails, der du velger postkasser og tilganger. Du trenger ingen API-nøkkel, og serveren lagres i ~/.qwen/settings.json for alle prosjektene dine."
+  },
+  "method": {
+    "title": "Slik kobler Qwen Code seg til: OAuth, ingen API-nøkkel",
+    "body": "Qwen Code støtter OAuth for eksterne MCP-servere med <b>dynamisk klientregistrering</b>, så kommandoen inneholder bare et navn og URL-en. Når du velger <b>Authenticate</b>, åpner Qwen Code nettleseren og venter på svaret på <code>http://localhost:7777/oauth/callback</code>. På samtykkeskjermen til MCPEmails velger du Read-only, Standard, Full access eller Custom, for alle innbokser eller bestemte. Qwen Code oppbevarer tokenet i <code>~/.qwen/mcp-oauth-tokens.json</code> og fornyer det når det utløper. Tilkoblingen vises under Dashboard, API Keys som <code>OAuth:</code> etterfulgt av klientnavnet, og det er der du tilbakekaller den."
+  },
+  "setup": [
+    {
+      "h": "Opprett en gratis konto og koble til en postkasse",
+      "p": "Registrer deg på mcpemails.com, uten kort, og koble til postkassen under Dashboard, Inboxes. Én innboks er gratis, for alltid."
+    },
+    {
+      "h": "Legg til serveren med én kommando",
+      "p": "Kjør <code>qwen mcp add --transport http mcpemails https://mcpemails.com/api/mcp</code>. Kommandoen skriver til brukerinnstillingene dine, <code>~/.qwen/settings.json</code>, så serveren er tilgjengelig i alle prosjekter. Legg til <code>--scope project</code> for å skrive den til <code>.qwen/settings.json</code> i gjeldende prosjekt i stedet."
+    },
+    {
+      "h": "Logg inn fra Qwen Code",
+      "p": "Start <code>qwen</code>, skriv <code>/mcp</code>, velg <code>mcpemails</code> og velg <b>Authenticate</b>. Nettleseren åpner MCPEmails. Logg inn, velg et tilgangsnivå og innboksene Qwen Code kan bruke, og godkjenn."
+    },
+    {
+      "h": "Sjekk den og spør om e-posten din",
+      "p": "<code>qwen mcp list</code> viser serveren. I en økt ber du Qwen Code liste innboksene dine, eller finne e-posten med loggen fra bygget som feilet, og skrive et utkast til svar."
+    }
+  ],
+  "gotchas": [
+    {
+      "h": "I settings.json heter feltet httpUrl, ikke url",
+      "p": "Redigerer du innstillingsfilen for hånd, er oppføringen <code>{\"mcpServers\":{\"mcpemails\":{\"httpUrl\":\"https://mcpemails.com/api/mcp\"}}}</code>. I Qwen Code betyr <code>httpUrl</code> Streamable HTTP og <code>url</code> den eldre SSE-transporten. MCPEmails er en Streamable HTTP-server, så feltet må være <code>httpUrl</code>."
+    },
+    {
+      "h": "Mapper du ikke stoler på, hopper over MCP-servere",
+      "p": "I en mappe du ikke har merket som klarert, hopper en Qwen Code-økt over MCP-tilkoblinger, også servere som er lagret på brukernivå. Mangler e-postverktøyene, sjekker du om mappen er klarert."
+    },
+    {
+      "h": "Ingen nettleser på denne maskinen",
+      "p": "Innloggingen går tilbake til localhost, så den fullføres ikke over SSH eller på en ekstern maskin. Der oppretter du en API-nøkkel i Dashboard, API Keys og legger til serveren med en header i stedet: <code>qwen mcp add --transport http mcpemails https://mcpemails.com/api/mcp --header \"Authorization: Bearer mcpe_YOUR_API_KEY\"</code>."
+    },
+    {
+      "h": "Hvor tokenet oppbevares",
+      "p": "Som standard lagrer Qwen Code OAuth-tokener i <code>~/.qwen/mcp-oauth-tokens.json</code> som ren tekst som bare din brukerkonto kan lese. Sett <code>QWEN_CODE_FORCE_ENCRYPTED_FILE_STORAGE=true</code> for å la den bruke systemets nøkkelring der det finnes en, eller en kryptert fil."
+    },
+    {
+      "h": "Email-kanalen er en annen funksjon",
+      "p": "Email-kanalen i Qwen Code kobler til en egen postkasse over IMAP og SMTP, så du kan sende agenten oppgaver på e-post og få svar i ren tekst. Den er en måte å snakke med agenten på. MCPEmails gir agenten verktøy til å lese, søke i, skrive utkast til, sende og arkivere e-post i postkassene du allerede bruker. De to går ikke i veien for hverandre."
+    },
+    {
+      "h": "Fjerne den",
+      "p": "<code>qwen mcp remove mcpemails</code> sletter oppføringen. Tilbakekall også tilkoblingen i Dashboard, API Keys, så tokenet slutter å virke."
+    }
+  ],
+  "limits": [
+    "Forespørsler er begrenset etter plan: 60 per minutt på Free, 120 på Personal, 300 på Pro og 1 000 på Business. Hver nøkkel har også grenser per time og per døgn som øker med planen.",
+    "MCP-tilkoblingen er rent forespørsel og svar. Den sender aldri ny e-post inn i appen, så ny e-post vekker aldri agenten din av seg selv. Vil du reagere på innkommende e-post, kan du polle etter en tidsplan, eller på Pro og Business bruke en webhook til å starte en arbeidsflyt eller et skript.",
+    "E-post hentes direkte fra leverandøren ved hvert kall og lagres aldri. Bare det krypterte OAuth-tokenet eller app-passordet beholdes, så et tilbakekalt token eller et endret passord for postkassen stopper tilgangen umiddelbart."
+  ],
+  "faq": [
+    {
+      "q": "Hvordan kobler jeg e-post til Qwen Code?",
+      "a": "Kjør <code>qwen mcp add --transport http mcpemails https://mcpemails.com/api/mcp</code>, start <code>qwen</code>, skriv <code>/mcp</code>, velg <code>mcpemails</code> og velg Authenticate. Når du har godkjent tilgangen i nettleseren, kan Qwen Code lese, søke i, skrive utkast til, sende og arkivere e-post i postkassene du har koblet til MCPEmails."
+    },
+    {
+      "q": "Hvordan legger jeg til en ekstern MCP-server i Qwen Code?",
+      "a": "Med <code>qwen mcp add --transport http</code>, et navn og serverens URL, eller ved å legge til en oppføring under mcpServers i <code>~/.qwen/settings.json</code> (alle prosjekter) eller <code>.qwen/settings.json</code> (ett prosjekt). For en Streamable HTTP-server heter feltet i filen <code>httpUrl</code>. Servere som krever innlogging, autoriseres fra dialogen <code>/mcp</code>."
+    },
+    {
+      "q": "Hvorfor viser ikke Qwen Code e-postverktøyene?",
+      "a": "Tre ting å sjekke. Serveren er ikke logget inn ennå: skriv <code>/mcp</code>, velg <code>mcpemails</code> og velg Authenticate. Mappen er ikke klarert, og da hopper Qwen Code over MCP-servere. Eller oppføringen i settings.json bruker <code>url</code> der den trenger <code>httpUrl</code>."
+    },
+    {
+      "q": "Kan jeg bruke en API-nøkkel i stedet for innloggingen i nettleseren?",
+      "a": "Ja. Opprett en nøkkel i Dashboard, API Keys med bare de tilgangene du trenger, og send den med <code>--header \"Authorization: Bearer mcpe_YOUR_API_KEY\"</code> når du legger til serveren. Dette er veien for SSH-økter, containere og andre maskiner uten nettleser."
+    },
+    {
+      "q": "Hvordan skiller dette seg fra Email-kanalen i Qwen Code?",
+      "a": "Email-kanalen er en innboks for agenten: du skriver til en egen postkasse, og Qwen Code svarer på e-post. MCPEmails går den andre veien. Den gir Qwen Code verktøy til å jobbe i dine egne postkasser, som å søke i en tråd, skrive utkast til et svar eller arkivere meldinger."
+    },
+    {
+      "q": "Virker det samme oppsettet for Qwen Chat eller QwenWork?",
+      "a": "Nei, hver app har sitt eget. Skrivebordsappen Qwen Chat og skrivebordsklienten 千问 tar en JSON-oppføring med en API-nøkkel, beskrevet på Qwen-siden på mcpemails.com/docs/qwen. QwenWork logger inn med OAuth fra Connectors-siden, beskrevet på QwenWork-siden på mcpemails.com/docs/qwenwork."
+    },
+    {
+      "q": "Hvilke postkasser kan Qwen Code nå på denne måten?",
+      "a": "Outlook.com og Microsoft 365 via Microsoft-innlogging, der en jobbkonto kan trenge at en IT-administrator godkjenner appen én gang; Gmail, iCloud, Fastmail (eller ved å logge inn med Fastmail), Yahoo, Zoho og Yandex med et app-spesifikt passord; QQ Mail og 163 Mail med autorisasjonskoden (授权码) som disse tjenestene utsteder; og enhver annen postkasse som støtter IMAP og SMTP på standardportene. Qwen Code kaller inbox_list først for å finne alle tilkoblede postkasser og ID-ene deres."
+    },
+    {
+      "q": "Kan Qwen Code sende e-post uten at jeg ser det?",
+      "a": "Bare hvis du tillater det. Sending krever tilgangen send:email, så en tilkobling som er godkjent som skrivebeskyttet, kan ikke sende i det hele tatt. I tillegg kan eieren av en innboks kreve menneskelig godkjenning i dashbordet, som holder tilbake hver sending, hvert svar, hver videresending, hvert utkast som sendes og hver planlagte sending til en person slipper den gjennom."
+    },
+    {
+      "q": "Lagres e-posten min på serverne deres?",
+      "a": "Nei. Hver melding hentes direkte fra leverandøren din for forespørselen som ba om den, og sendes rett videre til Qwen Code. Bare det krypterte OAuth-tokenet eller app-passordet beholdes, i én dataregion, Stockholm, slik at fremtidige kall kan autentiseres. Sletter du innboksen i dashbordet, eller tilbakekaller tilgangen hos leverandøren, avsluttes tilkoblingen med en gang."
+    }
+  ],
+  "ctaBand": {
+    "title": "Gi Qwen Code postkassene du allerede bruker",
+    "sub": "Én kommando, én innlogging. Én innboks gratis for alltid, uten kort."
+  }
+}

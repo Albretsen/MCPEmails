@@ -1,0 +1,113 @@
+{
+  "_sources": [
+    "https://learn.chatgpt.com/docs/extend/mcp?surface=cli (final URL; https://developers.openai.com/codex/mcp 308-redirects here; checked 2026-10-24)",
+    "https://learn.chatgpt.com/docs/extend/mcp?surface=app",
+    "https://learn.chatgpt.com/docs/auth (redirect target of https://developers.openai.com/codex/auth)",
+    "https://github.com/openai/codex/blob/rust-v0.164.0/codex-rs/cli/src/mcp_cmd.rs (latest release: --url, --bearer-token-env-var, codex mcp login --scopes and --no-browser)",
+    "https://github.com/openai/codex/blob/rust-v0.164.0/codex-rs/cli/src/mcp_login.rs (--no-browser prints the authorization URL and asks for the callback URL to be pasted)",
+    "https://github.com/openai/codex/blob/main/codex-rs/cli/src/mcp_cmd.rs (codex mcp add --url detects OAuth and starts the flow)",
+    "https://github.com/openai/codex/blob/main/codex-rs/rmcp-client/src/auth_status.rs (scopes taken from the 401 challenge first)",
+    "supabase/functions/mcp-server/web-ingress.ts (401 challenge with scope=\"read:email\")",
+    "apps/web/app/.well-known/oauth-authorization-server/route.ts (DCR, PKCE S256, client_id_metadata_document_supported)",
+    "apps/web/src/lib/oauth/consent-presets.ts (Codex observed in oauth_consents; default card per client)",
+    "apps/web/messages/en/auth.json (consent card titles Read-only, Standard, Full access)",
+    "https://github.com/openai/codex/issues/20009, /29279 and /15122 (open on 2026-10-27: desktop app OAuth for custom MCP servers; reporters sign in with codex mcp login)"
+  ],
+  "meta": {
+    "title": "Codex 连接邮箱：QQ邮箱、163 邮箱、Outlook 接入教程",
+    "description": "一条 codex mcp add 命令把邮箱接入 OpenAI Codex，浏览器登录，不需要 API 密钥。Codex 可以读取、搜索、整理和发送 QQ邮箱、163 邮箱、Outlook 里的邮件。"
+  },
+  "hero": {
+    "eyebrow": "Codex + 邮箱",
+    "titleLine1": "把邮箱接入 OpenAI Codex",
+    "titleLine2": "一条命令，支持 QQ邮箱、163 邮箱 和 Outlook",
+    "lead": "让 Codex 读取、搜索、整理、起草和发送你自己邮箱里的邮件，在 Codex CLI、IDE 扩展和 ChatGPT 桌面应用里都能用。OpenAI 公开的插件仓库里，邮件类插件只有 Gmail 和 Outlook；MCPEmails 是邮箱 MCP 服务器，补上 QQ邮箱、163 邮箱、腾讯企业邮箱和其他支持 IMAP 的邮箱，多个邮箱共用一个连接。",
+    "meta0": "1 个邮箱永久免费",
+    "meta1": "浏览器 OAuth 登录，不需要 API 密钥",
+    "meta2": "邮件实时读取，从不存储",
+    "answer": "Codex 连接邮箱分两步。先在 mcpemails.com 连接邮箱：QQ邮箱 和 163 邮箱 填授权码，Outlook 用 Microsoft 账户登录。再运行 codex mcp add mcpemails --url https://mcpemails.com/api/mcp，Codex 检测到服务器支持 OAuth 后会打开浏览器，你在 MCPEmails 的授权页面上允许访问，不需要 API 密钥。CLI、IDE 扩展和 ChatGPT 桌面应用共用同一份配置，设置一次，三处都能用。"
+  },
+  "method": {
+    "title": "Codex 怎样连接：OAuth 登录，不需要 API 密钥",
+    "body": "Codex 对这个服务器走标准的 MCP OAuth 流程。它用<b>客户端 ID 元数据文档</b>或 <b>RFC 7591 动态客户端注册</b>登记自己，所以不用创建 client ID；授权用的是 <b>OAuth 授权码加 PKCE</b>（S256）。整个过程不传输客户端密钥，令牌只包含你在授权页面上批准的权限范围。访问令牌一小时后过期，会自动刷新。这个连接显示在控制台的“API 密钥”页面，名称是 <code>OAuth:</code> 加客户端名称，可以在那里撤销。"
+  },
+  "setup": [
+    {
+      "h": "注册免费账户并连接邮箱",
+      "p": "在 mcpemails.com 注册，用邮箱地址就可以，不需要银行卡，然后在控制台的“邮箱”页面连接你的邮箱。QQ邮箱 和 163 邮箱 要先在邮箱设置里开启 IMAP/SMTP 服务并生成授权码，连接时填授权码，不是登录密码。Outlook 用 Microsoft 账户登录，不需要授权码。1 个邮箱永久免费。"
+    },
+    {
+      "h": "在终端添加服务器",
+      "p": "运行下面的命令。它会在 <code>~/.codex/config.toml</code> 里写入一个带 <code>url</code> 的 <code>[mcp_servers.mcpemails]</code> 条目，然后显示 <b>Detected OAuth support. Starting OAuth flow…</b> 并打开浏览器。"
+    },
+    {
+      "h": "或者在桌面应用、IDE 扩展里添加",
+      "p": "在 ChatGPT 桌面应用里打开 <b>Settings</b> → <b>MCP servers</b>；在 IDE 扩展里打开齿轮菜单 → <b>MCP servers</b>。点击 <b>Add server</b>，填写名称，选择 <b>Streamable HTTP</b>，粘贴 <code>https://mcpemails.com/api/mcp</code> 并保存，然后点击 <b>Restart</b>（或 <b>Restart extension</b>），再点击 <b>Authenticate</b>。"
+    },
+    {
+      "h": "允许访问",
+      "p": "在浏览器里登录 MCPEmails，在授权页面上选择<b>只读</b>、<b>标准</b>或<b>完全访问</b>，选好 Codex 可以访问哪些邮箱，再点击<b>允许访问</b>。如果浏览器没有自动打开，运行 <code>codex mcp login mcpemails</code>。"
+    },
+    {
+      "h": "检查连接，再试一句",
+      "p": "运行 <code>codex mcp list</code>，或者在 Codex 对话里输入 <code>/mcp</code>，确认服务器已经出现。然后试试“总结 QQ邮箱 里今天的未读邮件”，或者“在 163 邮箱 里找出上周带附件的邮件”。Codex 会先调用 <code>inbox_list</code> 找到你连接的邮箱，不用粘贴任何 id。"
+    }
+  ],
+  "gotchas": [
+    {
+      "h": "桌面应用里没有出现 Authenticate",
+      "p": "桌面应用不一定能为手动添加的服务器完成登录（现在的版本里，入口在 <b>Plugins</b> → <b>Add</b> → <b>Add MCP server</b>）。表单里没有登录这一步，有的版本重启后不出现 <b>Authenticate</b> 按钮，或者工具始终进不了对话。OpenAI 那边有几条相关的问题报告还没有关闭。遇到这种情况，请改在终端登录：没有 CLI 就先用 <code>npm i -g @openai/codex</code> 安装，运行 <code>codex mcp login mcpemails</code>（名称用你在 <b>Name</b> 一栏填的那个），在浏览器里允许访问，然后重启应用，新建对话。应用和 CLI 共用一份配置，应用会直接使用这次登录。另一个办法是在桌面应用的 <b>Plugins</b> 里搜索 Any Mailbox，这是 MCPEmails 在 ChatGPT 里的名字；能搜到的话直接安装，不用终端。"
+    },
+    {
+      "h": "留意授权页面默认选中的是哪一档",
+      "p": "Codex 请求的是我们 401 响应里给出的权限范围，也就是 <code>read:email</code>，所以授权页面有时默认停在<b>只读</b>。只做整理和总结，这就够了。想让 Codex 起草或发送邮件，请在允许之前改选<b>标准</b>或<b>完全访问</b>。以后要放宽权限，再运行一次 <code>codex mcp login mcpemails</code> 并选更宽的一档，或者用 <code>--scopes</code> 写明权限范围，例如 <code>--scopes read:email,search:email,manage:drafts</code>。"
+    },
+    {
+      "h": "CLI、IDE 扩展和桌面应用共用一份配置",
+      "p": "在同一台电脑上，三者读的都是 <code>~/.codex/config.toml</code>，在一处添加，另外两处也会出现。项目里也可以放自己的 <code>.codex/config.toml</code>，Codex 只在受信任的项目中读取它。网页版 ChatGPT 不读这个文件，在那里请按 ChatGPT 的设置指南操作。"
+    },
+    {
+      "h": "服务器上没有浏览器，或者想定时运行",
+      "p": "在只能用 SSH 登录的服务器上，运行 <code>codex mcp login mcpemails --no-browser</code>：Codex 会打印登录链接，你在任意一台电脑上打开它，再把浏览器最后停留的地址粘贴回去。想让 Codex 在 CI 或定时任务里运行，比如每天早上整理一份昨天的邮件摘要，请在控制台的“API 密钥”页面创建限定权限范围的密钥，放进环境变量，再把服务器条目里的 <code>bearer_token_env_var</code> 设为这个变量的名字（或者在 <code>codex mcp add</code> 时加上 <code>--bearer-token-env-var</code>）。Codex 会把密钥放进 <code>Authorization</code> 请求头，密钥不会写进配置文件。"
+    },
+    {
+      "h": "保持默认的工具超时",
+      "p": "Codex 默认等一次工具调用 60 秒（<code>tool_timeout_sec</code>）。批量操作也够用：移动或删除一个大文件夹里的邮件时，服务器会在这之前按自己的时限停下，返回标记为 <code>partial</code> 的结果，没处理完的邮件列在 <code>remaining_message_ids</code> 里，Codex 可以拿这些 id 再调用一次。把超时调得太低，调用可能在结果返回之前就被中断。"
+    }
+  ],
+  "limits": [
+    "请求按套餐限速：免费版每分钟 60 次，Personal 120 次，Pro 300 次，Business 1,000 次。每个密钥还有每小时和每天的上限，随套餐提高。",
+    "MCP 连接只有请求和响应，不会把新邮件推送给应用，所以新邮件到达时不会唤醒智能体。要处理新到的邮件，可以定时查询；Pro 和 Business 套餐还可以用 Webhook 启动工作流或脚本。",
+    "每次调用都从邮箱服务商实时读取邮件，从不存储。我们只保存加密后的 OAuth 令牌、授权码或应用专用密码，所以撤销令牌或修改邮箱密码后，访问立即终止。"
+  ],
+  "faq": [
+    {
+      "q": "Codex 怎么连接邮箱？",
+      "a": "先在 mcpemails.com 连接邮箱，再运行 codex mcp add mcpemails --url https://mcpemails.com/api/mcp。Codex 检测到 OAuth 后打开浏览器，你在 MCPEmails 的授权页面上允许访问。之后 Codex 就有了读取、搜索、起草、发送、回复、转发、整理和定时发送邮件的工具。Codex 一般用 ChatGPT 账户登录，OpenAI 公布的 ChatGPT 支持地区不包括中国大陆、香港和澳门。"
+    },
+    {
+      "q": "Codex 能连接 QQ邮箱 和 163 邮箱 吗？有 QQ邮箱 插件吗？",
+      "a": "能连接。OpenAI 公开的插件仓库里，邮件类插件只有 Gmail 和 Outlook，没有 QQ邮箱 和 163 邮箱，所以这两种邮箱要通过 MCP 服务器接入。在 MCPEmails 里用授权码连接 QQ邮箱 或 163 邮箱，再把 https://mcpemails.com/api/mcp 添加到 Codex。同一个连接里可以同时有 QQ邮箱、163 邮箱、Outlook 和企业邮箱。"
+    },
+    {
+      "q": "QQ邮箱 和 163 邮箱 的授权码在哪里生成？",
+      "a": "授权码是邮箱给第三方客户端用的专用密码，用来代替登录密码。QQ邮箱：在网页版进入“设置”→“账号与安全”→“安全设置”，开启 POP3/IMAP/SMTP 服务，然后点击“生成授权码”。163 邮箱：进入“设置”→“POP3/SMTP/IMAP”，开启 IMAP/SMTP 服务，按提示用短信验证后得到客户端授权码。授权码只显示一次，复制后粘贴到 MCPEmails 的密码一栏。腾讯企业邮箱用邮箱密码，开启了安全登录就用客户端专用密码。Outlook 不需要授权码，用 Microsoft 账户登录就可以。"
+    },
+    {
+      "q": "163 邮箱 提示 Unsafe Login，或者登录失败，怎么办？",
+      "a": "先分清是哪一边的登录。163 邮箱 的 Unsafe Login 是网易拦截了没有表明身份的客户端，和授权码对不对无关；MCPEmails 连接 163、126、yeah.net 和 188.com 邮箱时会自动表明身份，不用你处理。QQ邮箱 提示 535 或密码错误，多半是填了登录密码，换成授权码就可以。如果是 Codex 这边没有完成登录，在终端运行 codex mcp login mcpemails 重新登录。"
+    },
+    {
+      "q": "Codex 会不会不经我同意就自动发邮件？",
+      "a": "只有你允许才会。发信需要 send:email 权限，没有这项权限的连接不能发信。邮箱所有者还可以在控制台开启审批，开启后每一次发送、回复、转发、草稿发送和定时发送都会等有人批准才发出。"
+    },
+    {
+      "q": "我的邮件会存储在你们的服务器上吗？",
+      "a": "不会。每封邮件都是在收到请求时从邮箱服务商实时读取，直接交给 Codex。我们只保存加密后的 OAuth 令牌、授权码或应用专用密码，存放在斯德哥尔摩的数据区域，用来完成之后的登录。在控制台删除邮箱，或者在邮箱服务商那里撤销访问，连接立即终止。"
+    }
+  ],
+  "ctaBand": {
+    "title": "让 Codex 用上你现有的邮箱",
+    "sub": "一条命令，一次浏览器登录。1 个邮箱永久免费，不需要银行卡。"
+  }
+}

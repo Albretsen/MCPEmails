@@ -1,0 +1,144 @@
+{
+  "_sources": [
+    "https://chat.qwen.ai (Qwen Chat interface strings, read 2026-12-26: Settings, MCP, My MCP, Add MCP, Add using JSON, Quick Add, Save and enable; no MCP settings in the browser version)",
+    "https://p.qianwen.com/connector-guide/custom-mcp (千问 desktop client: 连接, 添加, 手动填写配置, 粘贴JSON配置, 通过JSON 导入, 添加MCP服务器, Headers（可选）, 连接 → 已连接的, public addresses over HTTPS)",
+    "https://p.qianwen.com/connector-guide/qq-mail and https://p.qianwen.com/connector-guide/netease-mail (千问's own guided connectors for QQ邮箱 and 网易邮箱, which take an authorization code)",
+    "https://docs.qwenwork.ai/desktop/connectors (QwenWork, the OAuth route this page points to)",
+    "Platform research report p07 and the platform plan, 2026-12-26 (JSON entry with a header, the Gmail plugin on chat.qwen.ai, what the websites and phone apps lack, search terms)",
+    "apps/web/src/lib/clients/content/en/cline.json and manus.json (shared API key, limits and FAQ copy)",
+    "apps/web/messages/en/dashboard.json and apps/web/messages/zh/dashboard.json (API key labels: New key, Create key, 新建密钥, 创建密钥)",
+    "apps/web/src/lib/connect/content/zh/qq.json, netease-163.json and tencent-exmail.json (where each mailbox issues its authorization code or client password)"
+  ],
+  "meta": {
+    "title": "Qwenにメールを接続：デスクトップアプリでMCPを設定",
+    "description": "Qwen Chatのデスクトップアプリや千问のデスクトップクライアントに、Outlook、Gmail、iCloud、任意のIMAPメールボックスを接続する手順です。スコープ付きAPIキーを入れたMCPサーバーのエントリを1つ追加するだけです。"
+  },
+  "hero": {
+    "eyebrow": "Qwen + メール",
+    "titleLine1": "Qwenに受信トレイを接続",
+    "titleLine2": "デスクトップアプリからMCPで",
+    "lead": "QwenがカスタムMCPサーバーを追加できるのはデスクトップアプリだけです。対象はデスクトップ版のQwen Chatと、中国本土向けの千问（Qianwen）デスクトップクライアントです。ブラウザーのchat.qwen.ai、qianwen.com、スマートフォンアプリでは追加できません。デスクトップアプリでは、MCPEmailsを通じてOutlook、Gmail、iCloud、Yahoo、QQ、163、会社のメール、任意のIMAPメールボックスをQwenで使えます。複数を同時に接続でき、アクセス範囲はメールボックスごとに選べます。必要なら送信前の承認ステップも付けられます。",
+    "meta0": "受信トレイ1つはずっと無料",
+    "meta1": "スコープ付きAPIキー、ワンクリックで無効化",
+    "meta2": "メールはその場で取得、保存はしません",
+    "answer": "Qwenにメールを接続するには、Qwen Chatのデスクトップアプリを使います。Settings、MCPの順に開き、My MCPを選んでAdd MCP、Add using JSONの順にクリックし、タイプがstreamable-http、URLが https://mcpemails.com/api/mcp で、MCPEmailsのダッシュボードで作成したAPIキーをAuthorizationヘッダーに入れたエントリを貼り付けます。Save and enableをクリックします。ブラウザーのQwen Chatとスマートフォンアプリではカスタムサーバーを追加できません。千问のデスクトップクライアントでは、连接、添加、粘贴JSON配置の順に進んで同じエントリを使います。"
+  },
+  "method": {
+    "title": "Qwenの接続方法：ヘッダーに入れるスコープ付きAPIキー",
+    "body": "Qwenのデスクトップアプリはどちらも、カスタムMCPサーバーにリクエストヘッダーを付けられます。ここではその方法を使い、エントリにMCPEmailsのAPIキーを<code>Authorization: Bearer mcpe_YOUR_API_KEY</code>として入れます。キーのスコープは作成時に自分で選びます。当社が保存するのはキーのSHA-256ハッシュだけで、キーはダッシュボードの「APIキー」で無効化できます。QwenWorkは設定方法が異なり、OAuthでログインするのでキーは不要です。QwenWorkのページ（mcpemails.com/docs/qwenwork）をご覧ください。"
+  },
+  "setup": [
+    {
+      "h": "無料アカウントを作成してメールボックスを接続",
+      "p": "mcpemails.comで新規登録し（カード登録は不要）、ダッシュボードの「受信トレイ」でメールボックスを接続します。受信トレイ1つはずっと無料です。"
+    },
+    {
+      "h": "スコープ付きAPIキーを作成",
+      "p": "ダッシュボードの「APIキー」で<b>新しいキー</b>をクリックします。名前を付け、Qwenに必要なスコープだけを選びます：<code>read:email</code>、<code>search:email</code>、<code>send:email</code>、<code>manage:folders</code>、<code>delete:email</code>、<code>manage:drafts</code>、<code>manage:contacts</code>、<code>schedule:email</code>、<code>manage:automations</code>。<b>キーを作成</b>をクリックします。キーは<code>mcpe_</code>に続く16進数64文字の形式で、表示されるのは一度だけです。ダイアログを閉じる前にコピーしてください。"
+    },
+    {
+      "h": "デスクトップ版Qwen ChatでMCPの設定を開く",
+      "p": "Qwen Chatのデスクトップアプリで<b>Settings</b>、<b>MCP</b>の順に開きます。<b>My MCP</b>タブに移動し、<b>Add MCP</b>をクリックして<b>Add using JSON</b>を選びます。"
+    },
+    {
+      "h": "キーを入れたエントリを貼り付ける",
+      "p": "この手順の下にある設定を貼り付け、<code>mcpe_YOUR_API_KEY</code>をコピーしたキーに置き換えます。<code>type</code>の行はそのままにしてください。タイプがないと、Qwen ChatはアドレスをSSEサーバーとして扱いますが、MCPEmailsはStreamable HTTPサーバーです。<b>Save and enable</b>をクリックします。"
+    },
+    {
+      "h": "Qwenにメールについて聞く",
+      "p": "チャットを開き、受信トレイの一覧を出すよう、または今日の未読メールを要約するようQwenに頼んでみてください。メールのツールが見当たらない場合は、<b>My MCP</b>でサーバーが有効になっているか確認します。"
+    }
+  ],
+  "fallback": {
+    "eyebrow": "千问デスクトップクライアント",
+    "title": "千问（Qianwen）デスクトップクライアントでメールを設定",
+    "sub": "中国本土ではアプリの名前は千问で、WindowsとmacOS向けのデスクトップクライアントでも同じサーバーを使えます。メニューは中国語なので、以下のラベルはアプリの表示どおりに書いています。上の手順に従って、先にAPIキーを作成してください。",
+    "steps": [
+      {
+        "h": "连接を開いて添加をクリック",
+        "p": "デスクトップクライアントをまだお持ちでなければ、qianwen.com/downloadから入手します。左のサイドバーで<b>连接</b>をクリックし、右上の<b>添加</b>をクリックします。"
+      },
+      {
+        "h": "JSONを貼り付ける",
+        "p": "<b>粘贴JSON配置</b>を選びます。<b>通过JSON 导入</b>ダイアログに、<code>mcpe_YOUR_API_KEY</code>を自分のキーに置き換えた同じ設定を貼り付け、<b>导入</b>をクリックします。"
+      },
+      {
+        "h": "またはフォームに入力する",
+        "p": "代わりに<b>手动填写配置</b>を選びます。<b>添加MCP服务器</b>で、<b>服务器类型</b>をStreamable HTTP、<b>服务器名称</b>を<code>mcpemails</code>、<b>服务器地址</b>を<code>https://mcpemails.com/api/mcp</code>にします。<b>Headers（可选）</b>で<b>添加 Header</b>をクリックし、<code>Authorization</code>と、その値として<code>Bearer mcpe_YOUR_API_KEY</code>を入力します。<b>添加</b>をクリックします。"
+      },
+      {
+        "h": "オンになっているか確認",
+        "p": "サーバーは<b>连接</b>の<b>已连接的</b>に、スイッチ付きで表示されます。オンにして、受信トレイの一覧を出すよう千问に頼んでみてください。"
+      }
+    ]
+  },
+  "gotchas": [
+    {
+      "h": "Webサイトとスマートフォンアプリでは追加できません",
+      "p": "ブラウザーのchat.qwen.aiにはMCPの設定がなく、Qwen Chatと千问のスマートフォンアプリにもありません。qianwen.comでは、この機能のためにデスクトップクライアントへ案内されます。カスタムMCPサーバーは、どちらのアプリでもデスクトップ版の機能です。"
+    },
+    {
+      "h": "Quick Addではキーを渡せません",
+      "p": "Qwen Chatの<b>Quick Add</b>フォームにはリクエストヘッダーの入力欄がないため、そこで追加したサーバーにはAPIキーがなく、ログインできません。<b>Add using JSON</b>を使ってください。"
+    },
+    {
+      "h": "Qwenに組み込みの機能と、これで加わる機能",
+      "p": "Web版のQwen Chatには独自のGmailプラグインがあり、Gmailの検索、要約、下書き作成、ラベル付け、送信ができます。千问のデスクトップクライアントには、QQメールと网易メール用のガイド付きコネクタがあり、各サービスが発行する認証コード（授权码）で接続します。使うメールボックスがそのどれか1つだけなら、まずそちらを試してください。MCPEmailsはそれ以外の場合のためのものです。OutlookとMicrosoft 365、iCloud、Yahoo、独自ドメインの会社メール、任意のIMAPサーバーに対応し、複数のメールボックスを1つのサーバーにまとめ、アクセス範囲をメールボックスごとに選べて、送信を自分の承認まで待たせることができます。"
+    },
+    {
+      "h": "キーはパスワードと同じように扱う",
+      "p": "キーはアプリのMCP設定に保存され、キーを持つ人は誰でも、そのスコープで許可された操作ができます。必要なスコープだけを選び、ダッシュボードの「APIキー」で<b>受信トレイへのアクセス</b>を、Qwenに見せたいメールボックスだけに設定してください。キーが漏れた場合は、そこで<b>無効化</b>をクリックして新しいキーを作成します。"
+    },
+    {
+      "h": "QwenWorkとQwen Codeは別の設定です",
+      "p": "QwenWork（中国本土での名称は千问办公）は仕事用のアシスタントです。OAuthでログインするのでキーは不要です。QwenWorkのページ（mcpemails.com/docs/qwenwork）をご覧ください。Qwen Codeはコマンドラインエージェントで、コマンド1つで設定できます。Qwen Codeのページ（mcpemails.com/docs/qwen-code）をご覧ください。"
+    }
+  ],
+  "limits": [
+    "リクエストのレート制限はプランごとに異なり、1分あたりFreeは60件、Personalは120件、Proは300件、Businessは1,000件です。各キーには1時間あたりと1日あたりの上限もあり、プランに応じて大きくなります。",
+    "MCP接続はリクエストとレスポンスだけで動作します。新着メールをアプリに自動で送り込むことはないため、新着メールがエージェントを自動で起動することはありません。届いたメールに反応するには、定期的にポーリングしてください。ProとBusinessでは、Webhookでワークフローやスクリプトを起動することもできます。",
+    "メールは呼び出しのたびにプロバイダーからその場で取得され、保存されることはありません。保存するのは暗号化したOAuthトークンまたはアプリ パスワードだけなので、トークンを取り消すかメールボックスのパスワードを変更すれば、アクセスはすぐに終わります。"
+  ],
+  "faq": [
+    {
+      "q": "Qwenにメールを接続するには？",
+      "a": "Qwenのデスクトップアプリを使います。デスクトップ版のQwen ChatでSettings、MCP、My MCP、Add MCP、Add using JSONの順に進み、タイプがstreamable-http、URLが https://mcpemails.com/api/mcp で、MCPEmailsのダッシュボードで作成したAPIキーをAuthorizationヘッダーに入れたエントリを貼り付けます。Save and enableをクリックします。これでQwenは、MCPEmailsに接続したメールボックスのメールを閲覧、検索、下書き作成、送信、整理できます。"
+    },
+    {
+      "q": "QwenはGmailやOutlookを読めますか？",
+      "a": "Web版のQwen Chatには独自のGmailプラグインがあります。Outlook、Microsoft 365、iCloud、Yahoo、会社のメールボックスなど、IMAPに対応するものを使うには、デスクトップアプリにMCPEmailsを追加してください。Gmailにも対応しているので、複数のメールボックスを1つのサーバーにまとめられます。"
+    },
+    {
+      "q": "chat.qwen.aiやスマートフォンアプリでカスタムMCPサーバーを追加できますか？",
+      "a": "いいえ。ブラウザーのQwen ChatとスマートフォンアプリにはMCPの設定がありません。Qwen ChatのデスクトップアプリではSettings、MCP、My MCPに、千问のデスクトップクライアントでは连接に設定があります。"
+    },
+    {
+      "q": "千问のデスクトップクライアントでカスタムMCPサーバーを追加するには？",
+      "a": "连接、添加の順にクリックし、粘贴JSON配置を選んでJSONエントリをインポートするか、手动填写配置を選んでフォームに入力します。MCPEmailsの場合、サーバータイプはStreamable HTTP、アドレスは https://mcpemails.com/api/mcp で、APIキーはAuthorizationという名前のヘッダーに、Bearerに続けてキーを書いた値として入れます。千问のガイドは公開アドレスにHTTPSを求めていますが、このアドレスはHTTPSです。"
+    },
+    {
+      "q": "QwenWorkでは不要なのに、なぜここではAPIキーを使うのですか？",
+      "a": "別のアプリだからです。QwenWorkはカスタムコネクタのためにブラウザーでログイン画面を開くので、OAuthで接続します。Qwen Chatと千问のデスクトップアプリでは、カスタムサーバーに使えるのはリクエストヘッダーなので、APIキーで接続します。どちらの方法でも、同じサーバーと同じメールツールにつながります。"
+    },
+    {
+      "q": "キーが漏れたらどうすればよいですか？",
+      "a": "無効化してください。キーはダッシュボードの「APIキー」に一覧表示され、無効化は次の呼び出しから待ち時間なしで適用されます。キーには選んだスコープしか含まれないので、読み取り専用のキーが漏れても、それを使って送信や削除が行われたことはありえません。"
+    },
+    {
+      "q": "この方法でQwenが使えるメールボックスは？",
+      "a": "Outlook.comとMicrosoft 365は「Microsoftでサインイン」で接続します（職場アカウントでは、IT管理者による一度きりのアプリ承認が必要な場合があります）。Gmail、iCloud、Fastmail（Fastmailでのログインも可）、Yahoo、Zoho、Yandexはアプリ パスワードで、QQメールと163メールは各サービスが発行する認証コード（授权码）で接続します。標準ポートでIMAPとSMTPに対応するその他のメールボックスも使えます。Qwenは最初にinbox_listを呼び出して、接続済みのすべてのメールボックスとそのIDを取得します。"
+    },
+    {
+      "q": "Qwenが私の知らないうちにメールを送信することはありますか？",
+      "a": "許可した場合に限ります。送信にはsend:emailスコープが必要なので、このスコープを持たないキーでは一切送信できません。さらに、受信トレイのオーナーはダッシュボードで人による承認を必須にでき、その場合は送信、返信、転送、下書きの送信、予約送信のすべてが、人が許可するまで保留されます。"
+    },
+    {
+      "q": "メールはサーバーに保存されますか？",
+      "a": "いいえ。メッセージはすべて、それを求めたリクエストのためにプロバイダーからその場で取得され、そのままQwenに渡されます。保存するのは、以降の呼び出しで認証するための暗号化したOAuthトークンまたはアプリ パスワードだけで、保存先のデータリージョンはストックホルムの1か所です。ダッシュボードで受信トレイを削除するか、プロバイダー側でアクセスを取り消せば、接続はすぐに切れます。"
+    }
+  ],
+  "ctaBand": {
+    "title": "いつものメールボックスをQwenに",
+    "sub": "サーバー1つ、キー1つ。受信トレイ1つはずっと無料、カード登録は不要です。"
+  }
+}

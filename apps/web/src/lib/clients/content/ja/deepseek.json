@@ -1,0 +1,122 @@
+{
+  "_sources": [
+    "https://www.deepseek.com/en/harness/ (DeepSeek Harness: open source, public preview, desktop app or web UI started from code; read 2026-12-26)",
+    "https://www.deepseek.com/en/download/ (desktop downloads: macOS on Apple silicon, Windows)",
+    "https://github.com/deepseek-ai/deepseek-harness/blob/master/packages/experimental/client-ui-connectors/README.md (Connectors under Experimental plugins, the + menu, Add MCP server, Import MCP servers, authentication choices, Connect, Test connection, name rule with OAuth)",
+    "https://github.com/deepseek-ai/deepseek-harness (client-ui-connectors, mcp-account and ui-plugin-manager locale files: English and Chinese labels and statuses; mcp-client README: sign-in time limit; root README: npx @deepseek-ai/dsh web)",
+    "https://github.com/deepseek-ai/deepseek-harness/discussions/14510 (OAuth is not detected from a plain URL)",
+    "https://api-docs.deepseek.com/news/news261113/ and https://api-docs.deepseek.com/updates/ (the chat app's features, no connectors)",
+    "Platform research report p06 (Doubao, Dola, TRAE, DeepSeek), 2026-12-26",
+    "apps/web/src/lib/clients/content/en/manus.json (shared setup, limits and FAQ copy)",
+    "apps/web/src/lib/connect/content/en/qq.json, netease-163.json, tencent-exmail.json, outlook.json, gmail.json (mailbox credentials)"
+  ],
+  "meta": {
+    "title": "DeepSeekにメールを接続：HarnessでMCPを設定",
+    "description": "DeepSeekのチャットアプリはメールボックスを接続できませんが、DeepSeek Harnessなら可能です。MCPEmailsをMCPサーバーとして追加し、OAuthでGmail、Outlook、IMAPに接続します。受信トレイ1つは無料。"
+  },
+  "hero": {
+    "eyebrow": "DeepSeek + メール",
+    "titleLine1": "DeepSeekにメールを接続",
+    "titleLine2": "DeepSeek Harnessを使って",
+    "lead": "Webとスマートフォンで使うDeepSeekのチャットアプリにはコネクタがないため、メールボックスにはつながりません。DeepSeekのオープンソースのデスクトップアプリ、DeepSeek Harnessなら、リモートMCPサーバーを追加できます。そこにMCPEmailsを追加すれば、DeepSeekがGmail、Outlook、QQメール、任意のIMAPメールボックスのメールを閲覧、検索、下書き作成、送信できます。",
+    "meta0": "受信トレイ1つはずっと無料",
+    "meta1": "OAuth認証、APIキー不要",
+    "meta2": "メールはその場で取得、保存はしません",
+    "answer": "DeepSeekでメールを扱うには、デスクトップアプリのDeepSeek Harnessを使います。Webとスマートフォンで使うDeepSeekのチャットアプリにはコネクタがなく、MCPサーバーを追加できません。DeepSeek HarnessでPluginsを開き、Experimental pluginsの下にあるConnectorsをオンにして、+を押してAdd MCP serverを選びます。小文字の名前とURL https://mcpemails.com/api/mcp を入力し、AuthenticationをOAuthにして保存したら、Connectを押してブラウザーでMCPEmailsにログインします。"
+  },
+  "method": {
+    "title": "DeepSeek Harnessの接続方法：OAuthを手動で選択",
+    "body": "DeepSeek Harnessは、サーバーにログインが必要かどうかをURLから判断しません。<b>Authentication</b>が<b>None</b>のまま保存したサーバーは、ログイン画面が開かず、接続もされません。<b>OAuth</b>を選び、<b>Client ID (optional)</b>と<b>Scope (optional)</b>は空のままにします。<b>Connect</b>を押すと、Harnessは<b>RFC 7591の動的クライアント登録</b>で自身を登録し、<b>認可コードとPKCE</b>で認可します。トークンには、MCPEmailsの同意画面で承認したスコープと受信トレイだけが含まれます。接続はダッシュボードの「APIキー」に<code>OAuth:</code>とクライアント名の形で表示され、そこから取り消せます。"
+  },
+  "setup": [
+    {
+      "h": "無料アカウントを作成してメールボックスを接続",
+      "p": "mcpemails.comで新規登録し（カード登録は不要）、ダッシュボードの「受信トレイ」でメールボックスを接続します。受信トレイ1つはずっと無料です。これを最初に済ませてください。DeepSeek Harnessがログインを待つのは10分間です。"
+    },
+    {
+      "h": "Connectorsをオンにする",
+      "p": "deepseek.comからDeepSeek Harness（AppleシリコンのmacOS版、またはWindows版）をインストールし、<b>Plugins</b>を開きます。<b>Experimental plugins</b>の下にある<b>Connectors</b>をオンにします。"
+    },
+    {
+      "h": "MCPサーバーを追加",
+      "p": "<b>Connectors</b>の見出しにある<b>+</b>を押し、<b>Add MCP server</b>を選びます。<b>Name</b>には小文字で<code>mcpemails</code>と入力します。<b>Connection</b>は<b>URL</b>を選び、<code>https://mcpemails.com/api/mcp</code>を入力します。"
+    },
+    {
+      "h": "OAuthを選んで保存",
+      "p": "<b>Authentication</b>を<b>OAuth</b>にします。<b>Client ID (optional)</b>と<b>Scope (optional)</b>は空のままにして、<b>Save</b>を押します。保存してもブラウザーは開きません。"
+    },
+    {
+      "h": "Connectを押してログイン",
+      "p": "サーバーのページで<b>Connect</b>を押します。ステータスが<b>Waiting for you to confirm in the browser</b>になります。MCPEmailsにログインし、アクセスレベルと受信トレイを選んで承認します。ステータスが<b>Connected</b>に変わります。<b>Test connection</b>を押して確認したら、受信トレイの一覧を出すようDeepSeekに頼んでみてください。"
+    }
+  ],
+  "gotchas": [
+    {
+      "h": "DeepSeekのチャットアプリではできません",
+      "p": "chat.deepseek.comとDeepSeekのスマートフォンアプリにはコネクタがなく、MCPサーバーを追加する場所もないため、MCPEmailsのURLを入力するところがありません。DeepSeekにメールを扱わせるには、DeepSeek Harnessを使ってください。"
+    },
+    {
+      "h": "OAuthは自動では選ばれません",
+      "p": "URLだけを入力してAuthenticationをNoneのままにすると、サーバーは保存されますが、ログイン画面は開かず、接続もされません。Codex、Claude Codeなどのツールからサーバーをコピーする<b>Import MCP servers</b>が取り込むのは名前とURLだけです。インポートしたあとは、サーバーのページでAuthenticationをOAuthにしてください。"
+    },
+    {
+      "h": "名前は小文字で",
+      "p": "OAuthを使う場合、名前に使えるのは小文字の英字、数字、-だけで、先頭は英字でなければなりません。<code>mcpemails</code>ならこの条件を満たします。"
+    },
+    {
+      "h": "ConnectorsやAdd MCP serverが見当たらない",
+      "p": "Connectorsは実験的なプラグインで、PluginsページのExperimental pluginsでオンにするまで無効です。DeepSeek Harnessはパブリックプレビュー中で、頻繁に変更されます。オンにしてもAdd MCP serverが出てこない場合は、まずDeepSeek Harnessをアップデートしてください。"
+    },
+    {
+      "h": "ログインはDeepSeek Harnessを動かしているコンピューターで",
+      "p": "認可は、DeepSeek Harnessを動かしているコンピューターのブラウザーで完了する必要があります。<code>npx @deepseek-ai/dsh web</code>で起動したWeb UIでも同じです。ログインの制限時間は10分です。過ぎた場合は、もう一度Connectを押してください。"
+    },
+    {
+      "h": "長いタスクの前に承認をオンにする",
+      "p": "DeepSeek Harnessは多くのステップを自分で実行できます。MCPEmailsのダッシュボードで受信トレイの人による承認をオンにして、すべての送信が自分の許可を待つようにするか、同意画面で読み取り専用を選んで、接続に<code>send:email</code>スコープを含めないようにしてください。"
+    }
+  ],
+  "limits": [
+    "リクエストのレート制限はプランごとに異なり、1分あたりFreeは60件、Personalは120件、Proは300件、Businessは1,000件です。各キーには1時間あたりと1日あたりの上限もあり、プランに応じて大きくなります。",
+    "MCP接続はリクエストとレスポンスだけで動作します。新着メールをアプリに自動で送り込むことはないため、新着メールがエージェントを自動で起動することはありません。届いたメールに反応するには、定期的にポーリングしてください。ProとBusinessでは、Webhookでワークフローやスクリプトを起動することもできます。",
+    "メールは呼び出しのたびにプロバイダーからその場で取得され、保存されることはありません。保存するのは暗号化したOAuthトークンまたはアプリ パスワードだけなので、トークンを取り消すかメールボックスのパスワードを変更すれば、アクセスはすぐに終わります。"
+  ],
+  "faq": [
+    {
+      "q": "DeepSeekは私のメールを読めますか？",
+      "a": "はい。ただしDeepSeekのチャットアプリではできません。chat.deepseek.comとスマートフォンアプリにはコネクタがなく、MCPサーバーを追加できません。DeepSeekのデスクトップアプリ、DeepSeek Harnessなら可能です。MCPEmailsを追加すれば、接続したメールボックスのメールをDeepSeekが閲覧、検索、下書き作成、送信できます。"
+    },
+    {
+      "q": "GmailやOutlookをDeepSeekに接続するには？",
+      "a": "先にMCPEmailsでメールボックスを接続します。Outlookは「Microsoftでサインイン」、GmailはGoogleのアプリ パスワードを使います。次にDeepSeek HarnessでPluginsの下のConnectorsをオンにし、URL https://mcpemails.com/api/mcp のMCPサーバーを追加して、AuthenticationをOAuthにして保存し、Connectを押してログインします。"
+    },
+    {
+      "q": "DeepSeekのチャットアプリはMCPやコネクタに対応していますか？",
+      "a": "いいえ。Web、iOS、Androidのチャットアプリには、コネクタもMCPの設定もありません。カスタムMCPサーバーはDeepSeek Harnessの機能です。"
+    },
+    {
+      "q": "これは「DeepSeek MCPサーバー」と同じものですか？",
+      "a": "いいえ。DeepSeek MCPサーバーと呼ばれるプロジェクトの多くは、ほかのツールからDeepSeekのモデルを呼び出すためのものです。このページが扱うのは逆の方向で、DeepSeek Harnessにメール用のツールを追加し、DeepSeekがメールを読み書きできるようにします。"
+    },
+    {
+      "q": "APIキーは必要ですか？",
+      "a": "いいえ。OAuthを選ぶだけで足ります。キーを使いたい場合は、ダッシュボードの「APIキー」でキーを作成し、AuthenticationをBearer tokenにして、そこにキーを貼り付けます。"
+    },
+    {
+      "q": "この方法でDeepSeekが使えるメールボックスは？",
+      "a": "Outlook.comとMicrosoft 365は「Microsoftでサインイン」で接続します（職場アカウントでは、IT管理者による一度きりのアプリ承認が必要な場合があります）。QQメールと163メールは、それぞれがメールクライアント向けに発行する認証コード（授权码）で接続します。Gmail、iCloud、Fastmail、Yahoo、Zoho、Yandexはアプリ パスワードで接続でき、標準ポートでIMAPとSMTPに対応するその他のメールボックスも使えます。DeepSeekは最初にinbox_listを呼び出して接続済みのすべてのメールボックスを取得するので、1つのサーバーで複数のメールボックスを扱えます。"
+    },
+    {
+      "q": "DeepSeekが私の知らないうちにメールを送信することはありますか？",
+      "a": "許可した場合に限ります。送信にはsend:emailスコープが必要なので、このスコープを持たない接続では一切送信できません。さらに、受信トレイのオーナーはダッシュボードで人による承認を必須にでき、その場合は送信、返信、転送、下書きの送信、予約送信のすべてが、人が許可するまで保留されます。"
+    },
+    {
+      "q": "メールはサーバーに保存されますか？",
+      "a": "いいえ。メッセージはすべて、それを求めたリクエストのためにプロバイダーからその場で取得され、そのままエージェントに渡されます。保存するのは、以降の呼び出しで認証するための暗号化したOAuthトークンまたはアプリ パスワードだけで、保存先のデータリージョンはストックホルムの1か所です。ダッシュボードで受信トレイを削除するか、プロバイダー側でアクセスを取り消せば、接続はすぐに切れます。"
+    }
+  ],
+  "ctaBand": {
+    "title": "いつものメールボックスをDeepSeekに",
+    "sub": "サーバー1つ、ログイン1回。受信トレイ1つはずっと無料、カード登録は不要です。"
+  }
+}

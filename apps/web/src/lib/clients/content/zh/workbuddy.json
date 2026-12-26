@@ -1,0 +1,146 @@
+{
+  "_sources": [
+    "https://www.workbuddy.ai/docs/workbuddy/From-Beginner-to-Expert-Guide/Function-Description/Connector (international edition: Connectors in the left sidebar, Custom Connector at the upper right)",
+    "https://www.workbuddy.cn/docs/workbuddy/From-Beginner-to-Expert-Guide/Function-Description/Connector (mainland edition: 专家·技能·连接器, 连接器, 自定义连接器; the QQ Mail connector and what it reads)",
+    "https://www.workbuddy.cn/docs/workbuddy/From-Beginner-to-Expert-Guide/Function-Description/MCP-Guide (插件, MCP 服务器, 配置 MCP, ~/.workbuddy/mcp.json, the green and red status light)",
+    "https://www.workbuddy.cn/docs/workbuddy/From-Beginner-to-Expert-Guide/Function-Description/Mailbox (我的邮箱 is a separate agent address)",
+    "https://www.workbuddy.cn/docs/workbuddy/Changelog (Gmail and Outlook connectors in the international edition, connectors merged into plugins, the first connection fix)",
+    "https://www.workbuddy.cn/docs/workbuddy/YuanBaoPai-Guide (linking WorkBuddy to a bot in Yuanbao)",
+    "WorkBuddy app interface strings in Chinese, read 2026-12-26 (自定义连接器, 配置 MCP, 添加 MCP, 传输类型, 服务器 URL, 需要认证, 连接, 授权成功, the enterprise block on custom connectors)",
+    "https://www.codebuddy.ai/docs/ide/User-guide/MCP (WorkBuddy Code: My MCP, Configure MCP, Needs authentication, Connect)",
+    "https://www.codebuddy.ai/docs/cli/mcp (the codebuddy mcp add command and /mcp)",
+    "https://cloud.tencent.com/document/product/1831/134521 (WorkBuddy Enterprise: administrators create MCP connectors)",
+    "Platform research report p11 and the platform plan, 2026-12-26 (the instruction text, Yuanbao findings, our own WorkBuddy registrations)",
+    "apps/web/src/lib/clients/content/en/manus.json (shared limits and FAQ copy)",
+    "apps/web/src/lib/connect/content/zh/qq.json, netease-163.json and tencent-exmail.json (where each mailbox issues its authorization code or client password)"
+  ],
+  "meta": {
+    "title": "WorkBuddy 连接 163 邮箱、Outlook、企业邮箱：MCP 自定义连接器教程",
+    "description": "WorkBuddy 怎么连接外部邮箱：把 MCPEmails 添加为自定义连接器，163 邮箱、Outlook、Gmail、腾讯企业邮箱和自有域名邮箱都能接入。粘贴一条指令或一段 JSON，OAuth 登录，不需要 API 密钥。"
+  },
+  "hero": {
+    "eyebrow": "WorkBuddy + 邮箱",
+    "titleLine1": "把邮箱接入 WorkBuddy",
+    "titleLine2": "用一个自定义连接器",
+    "lead": "只用一个 QQ邮箱时，WorkBuddy 自带的 QQ邮箱连接器更直接。要连接 163 邮箱、Outlook、Gmail、腾讯企业邮箱、自有域名邮箱，或者想同时用多个邮箱，就把 MCPEmails 添加为自定义连接器：一个连接器，覆盖你已有的邮箱，按邮箱设置权限，还可以让邮件先写成草稿，你确认后再发送。",
+    "meta0": "1 个邮箱永久免费",
+    "meta1": "OAuth 登录，不需要 API 密钥",
+    "meta2": "邮件实时读取，不存储",
+    "answer": "WorkBuddy 连接外部邮箱的方法：新建一个任务，把本页的指令粘贴进去发送；或者在“专家·技能·连接器”的“连接器”页签点击“自定义连接器”（新版本在“插件”→“MCP 服务器”→“配置 MCP”），添加名称 mcpemails、类型 streamableHttp、地址 https://mcpemails.com/api/mcp 的服务器。状态显示“需要认证”时点击“连接”，在浏览器中确认授权，然后新建任务开始使用。163 邮箱、QQ邮箱、腾讯企业邮箱、Outlook 和 Gmail 都能这样接入，大陆版和国际版都支持，用 OAuth 登录，不需要 API 密钥。"
+  },
+  "method": {
+    "title": "WorkBuddy 的连接方式：OAuth 登录，不需要 API 密钥",
+    "body": "WorkBuddy 从服务器地址读取 OAuth 信息，通过 <b>RFC 7591 动态客户端注册</b>自行登记，不需要你创建 client ID 或密钥。点击“连接”后，浏览器打开 MCPEmails 的授权页面，你在这里选择权限范围和 WorkBuddy 可以使用的邮箱，确认后浏览器把结果交回桌面端。连接会出现在控制台的 API 密钥页面，可以在那里撤销。"
+  },
+  "prompt": {
+    "intro": "大陆版共五步，第 2 步要粘贴的指令在步骤下方。国际版和 WorkBuddy Code 的做法在后面。",
+    "label": "粘贴到 WorkBuddy 的指令",
+    "text": "请帮我添加一个远程 MCP 连接器。名称：mcpemails。地址：{url}。类型：streamableHttp，用 OAuth 登录授权，不需要 API Key。请保留我已有的其他连接器配置，不要覆盖。完成后告诉我是否连接成功。"
+  },
+  "setup": [
+    {
+      "h": "注册并连接邮箱",
+      "p": "在 mcpemails.com 注册，不需要银行卡，然后在控制台连接邮箱。163 邮箱和 QQ邮箱要先在网页版邮箱的设置里开启 IMAP/SMTP 服务并生成授权码，连接时用授权码代替登录密码；腾讯企业邮箱用邮箱密码，开启了安全登录时改用客户端专用密码；Outlook 用 Microsoft 账户登录，不需要授权码。1 个邮箱永久免费。"
+    },
+    {
+      "h": "把指令发给 WorkBuddy",
+      "p": "从 workbuddy.cn 下载安装 WorkBuddy 并登录。新建一个任务，把下方的指令粘贴进去发送。WorkBuddy 会添加名为 <code>mcpemails</code> 的连接器，地址是 <code>https://mcpemails.com/api/mcp</code>。没有添加上的话，按下一步手动添加。"
+    },
+    {
+      "h": "或者手动添加",
+      "p": "在左侧边栏点击“专家·技能·连接器”，选中“连接器”页签，点击右上角的“自定义连接器”。新版本的入口是侧边栏“插件”→ 右上角“MCP 服务器”→“配置 MCP”。把这段 JSON 粘贴进去并保存：<code>{\"mcpServers\":{\"mcpemails\":{\"type\":\"streamableHttp\",\"url\":\"https://mcpemails.com/api/mcp\"}}}</code>。也可以用“添加 MCP”表单，名称填 <code>mcpemails</code>，传输类型选 HTTP，服务器 URL 填 <code>https://mcpemails.com/api/mcp</code>。已有其他服务器时保留原有配置，把这一条加在旁边。"
+    },
+    {
+      "h": "连接并授权",
+      "p": "WorkBuddy 提示“首次连接此 MCP 服务需要您的信任确认”时，点击“信任”。状态显示“需要认证”时点击“连接”，浏览器会打开 MCPEmails 的授权页面：选择只读或更高的权限，选好 WorkBuddy 可以使用的邮箱，然后确认。浏览器询问是否打开 WorkBuddy 时，选择打开。"
+    },
+    {
+      "h": "新建任务开始使用",
+      "p": "等连接器的状态灯变绿、显示“授权成功”，然后新建一个任务，让 WorkBuddy 列出你的邮箱。连接之前就开着的对话里，新工具可能不会出现。"
+    }
+  ],
+  "fallback": {
+    "eyebrow": "其他版本",
+    "title": "国际版和 WorkBuddy Code",
+    "sub": "服务器地址和登录方式都一样，只是菜单名称不同。",
+    "steps": [
+      {
+        "h": "国际版（workbuddy.ai）",
+        "p": "粘贴指令的方法同样适用。手动添加：点击左侧边栏的“Connectors”，再点击右上角的“Custom Connector”，粘贴同一段 JSON 并保存。服务器提示需要认证时点击“Connect”，在浏览器中确认授权。国际版自带 Gmail 连接器，更新日志里还列出了 Outlook 连接器，其他邮箱可以通过 MCPEmails 接入。"
+      },
+      {
+        "h": "WorkBuddy Code（原 CodeBuddy）IDE",
+        "p": "点击对话面板右上角的齿轮按钮，选择“MCP”页，在“我的 MCP”中点击“配置 MCP”，打开的是用户级的 <code>mcp.json</code>。加入同一段 JSON 并保存。回到“我的 MCP”，服务器显示“需要认证”时点击“连接”。"
+      },
+      {
+        "h": "在终端里使用 WorkBuddy Code",
+        "p": "运行 <code>codebuddy mcp add --scope user --transport http mcpemails https://mcpemails.com/api/mcp</code>。然后启动 <code>codebuddy</code>，运行 <code>/mcp</code> 完成登录。"
+      }
+    ]
+  },
+  "gotchas": [
+    {
+      "h": "菜单名称随版本变化",
+      "p": "较新的 WorkBuddy 把连接器、技能和专家合并成了“插件”，所以入口可能在“专家·技能·连接器”下，也可能在“插件”→“MCP 服务器”下。不管从哪里进入，粘贴的 JSON 都一样。建议用应用内的编辑器，不用自己找文件：大陆版文档写的用户级配置文件是 <code>~/.workbuddy/mcp.json</code>，国际版的位置可能不同。"
+    },
+    {
+      "h": "WorkBuddy 自带的邮箱功能和 MCPEmails 的区别",
+      "p": "QQ邮箱连接器用 QQ邮箱 App 扫码授权，按腾讯文档的说明，读取的是收件箱内近一个月的邮件。“我的邮箱”是 WorkBuddy 为你新开的专属地址，用独立身份收发，不会用你自己的邮箱发信。国际版另有 Gmail 连接器，更新日志里还列出了 Outlook 连接器。MCPEmails 连接的是你已有的邮箱：163 邮箱、企业邮箱、Outlook、自有域名邮箱都可以，多个邮箱共用一个连接器。"
+    },
+    {
+      "h": "第一次连接停在“正在连接”",
+      "p": "第一次连接没有完成时，再点一次“连接”。WorkBuddy 的更新日志已把这个问题列为修复，建议同时把应用更新到最新版。"
+    },
+    {
+      "h": "长任务之前先开启发送前确认",
+      "p": "自动执行的任务可能在你查看之前就发出多封邮件。可以在 MCPEmails 控制台为邮箱开启发送前审批，让每封邮件都等你确认；也可以在授权页面选择只读，这样连接就没有 <code>send:email</code> 权限。"
+    },
+    {
+      "h": "企业版可能需要管理员添加",
+      "p": "WorkBuddy 企业版的管理员可以禁止成员新增自定义连接器。这种情况下由管理员创建连接器，填入 MCP 服务器地址并选择 MCP OAuth 2.1，成员再各自连接自己的 MCPEmails 账户。"
+    }
+  ],
+  "limits": [
+    "请求按套餐限速：免费版每分钟 60 次，Personal 120 次，Pro 300 次，Business 1,000 次。每个密钥还有按小时和按天的上限，随套餐提高。",
+    "MCP 连接只有请求和响应，不会把新邮件推送给应用，所以新邮件不会自己唤醒你的智能体。想在新邮件到达时处理，可以定时查询；Pro 和 Business 还可以用 Webhook 启动工作流或脚本。",
+    "每次调用都从邮箱服务商实时读取邮件，不存储邮件内容。只保存加密后的 OAuth 令牌，或者你填写的授权码、应用专用密码，所以令牌一旦撤销或邮箱密码一改，访问立即终止。"
+  ],
+  "faq": [
+    {
+      "q": "WorkBuddy 怎么连接外部邮箱？",
+      "a": "新建一个任务，把本页的指令粘贴进去发送；或者在“连接器”页面点击“自定义连接器”，添加名为 mcpemails 的服务器，地址填 https://mcpemails.com/api/mcp。点击“连接”，在浏览器打开的 MCPEmails 页面确认授权。之后新建任务，WorkBuddy 就可以在你连接的邮箱里读取、搜索、起草、发送和整理邮件。"
+    },
+    {
+      "q": "WorkBuddy 怎么连接 163 邮箱？",
+      "a": "分两步。先把 163 邮箱连接到 MCPEmails：登录网页版 163 邮箱，在“设置”→“POP3/SMTP/IMAP”中开启 IMAP 服务，按页面提示完成验证后得到授权码，网易称为客户端授权码；在 MCPEmails 里填写邮箱地址，把授权码粘贴到密码栏。再按本页的步骤把 MCPEmails 添加为 WorkBuddy 的自定义连接器。163 邮箱要求客户端先表明身份，否则打开文件夹时会报 Unsafe Login，MCPEmails 会自动完成这一步，126 邮箱同样适用。"
+    },
+    {
+      "q": "WorkBuddy 能连接 Outlook 和 Gmail 吗？",
+      "a": "能。Outlook.com 和 Microsoft 365 在 MCPEmails 里用 Microsoft 账户登录，不需要授权码，单位账户可能需要 IT 管理员批准一次；Gmail 用应用专用密码连接。连接好之后，它们和 163 邮箱、企业邮箱出现在同一个连接器里。WorkBuddy 国际版另有自带的 Gmail 连接器，更新日志里还列出了 Outlook 连接器；大陆版连接器文档里列出的邮箱只有 QQ邮箱。"
+    },
+    {
+      "q": "WorkBuddy 无法连接企业邮箱怎么办？",
+      "a": "WorkBuddy 的连接器文档里没有列出企业邮箱。可以先把企业邮箱连接到 MCPEmails，再通过自定义连接器交给 WorkBuddy。腾讯企业邮箱（企业微信邮箱）需要管理员先允许成员使用 IMAP/SMTP，成员再在网页版邮箱的设置里开启服务；开启了安全登录时，密码栏填客户端专用密码，没有开启就填邮箱密码。阿里邮箱在开启相应设置后使用三方客户端安全密码。自有域名邮箱只要支持 IMAP 和 SMTP 就能连接。"
+    },
+    {
+      "q": "腾讯元宝能读取我的邮箱吗？",
+      "a": "不能直接读取。就我们所知，元宝里没有添加 MCP 服务器或连接邮箱的设置。腾讯提供了一条间接的路：把 WorkBuddy 关联到元宝“派”里的 Bot，之后在元宝里发给 Bot 的任务，会交给你电脑上的 WorkBuddy，用它已有的插件和工具执行。所以在 WorkBuddy 里连接好 MCPEmails 之后，从元宝发出的邮件任务有可能完成，但我们不能保证。这条路需要电脑保持开机并运行 WorkBuddy；在派里 @Bot 得到的结果全派成员可见，邮件相关的任务请放在和 Bot 的私聊里。"
+    },
+    {
+      "q": "只有 QQ邮箱，用 WorkBuddy 自带的连接器还是 MCPEmails？",
+      "a": "只用一个 QQ邮箱时，WorkBuddy 自带的 QQ邮箱连接器更直接：用 QQ邮箱 App 扫码授权，不需要授权码。按腾讯文档的说明，它读取的是收件箱内近一个月的邮件。需要更早的邮件，或者想把 QQ邮箱和 163 邮箱、Outlook、企业邮箱放在一起用时，再接入 MCPEmails。另外，WorkBuddy 的“我的邮箱”是为你新开的专属地址，不是你自己的邮箱。"
+    },
+    {
+      "q": "WorkBuddy 会不会不经我确认就发邮件？",
+      "a": "只有你允许才会。发送需要 send:email 权限，授权时选择只读，WorkBuddy 就无法发送。也可以在控制台为邮箱开启发送前审批：发送、回复、转发和定时邮件都会先停下来，等你确认后才发出。"
+    },
+    {
+      "q": "邮件会存到你们的服务器上吗？",
+      "a": "不会。每封邮件都是在 WorkBuddy 发起请求时从邮箱服务商实时读取，经我们的服务器转交给 WorkBuddy，不做存储。我们只保存加密后的 OAuth 令牌，或者你填写的授权码和密码，数据存放在瑞典斯德哥尔摩。在控制台删除这个邮箱，或者在邮箱服务商那里撤销授权，连接立即终止。"
+    }
+  ],
+  "ctaBand": {
+    "title": "让 WorkBuddy 用上你已有的邮箱",
+    "sub": "一个连接器，一次登录。1 个邮箱永久免费，不需要银行卡。"
+  }
+}

@@ -1,0 +1,146 @@
+{
+  "_sources": [
+    "https://www.workbuddy.ai/docs/workbuddy/From-Beginner-to-Expert-Guide/Function-Description/Connector (international edition: Connectors in the left sidebar, Custom Connector at the upper right)",
+    "https://www.workbuddy.cn/docs/workbuddy/From-Beginner-to-Expert-Guide/Function-Description/Connector (mainland edition: 专家·技能·连接器, 连接器, 自定义连接器; the QQ Mail connector and what it reads)",
+    "https://www.workbuddy.cn/docs/workbuddy/From-Beginner-to-Expert-Guide/Function-Description/MCP-Guide (插件, MCP 服务器, 配置 MCP, ~/.workbuddy/mcp.json, the green and red status light)",
+    "https://www.workbuddy.cn/docs/workbuddy/From-Beginner-to-Expert-Guide/Function-Description/Mailbox (我的邮箱 is a separate agent address)",
+    "https://www.workbuddy.cn/docs/workbuddy/Changelog (Gmail and Outlook connectors in the international edition, connectors merged into plugins, the first connection fix)",
+    "https://www.workbuddy.cn/docs/workbuddy/YuanBaoPai-Guide (linking WorkBuddy to a bot in Yuanbao)",
+    "WorkBuddy app interface strings in Chinese, read 2026-12-26 (自定义连接器, 配置 MCP, 添加 MCP, 传输类型, 服务器 URL, 需要认证, 连接, 授权成功, the enterprise block on custom connectors)",
+    "https://www.codebuddy.ai/docs/ide/User-guide/MCP (WorkBuddy Code: My MCP, Configure MCP, Needs authentication, Connect)",
+    "https://www.codebuddy.ai/docs/cli/mcp (the codebuddy mcp add command and /mcp)",
+    "https://cloud.tencent.com/document/product/1831/134521 (WorkBuddy Enterprise: administrators create MCP connectors)",
+    "Platform research report p11 and the platform plan, 2026-12-26 (the instruction text, Yuanbao findings, our own WorkBuddy registrations)",
+    "apps/web/src/lib/clients/content/en/manus.json (shared limits and FAQ copy)",
+    "apps/web/src/lib/connect/content/zh/qq.json, netease-163.json and tencent-exmail.json (where each mailbox issues its authorization code or client password)"
+  ],
+  "meta": {
+    "title": "Koble e-post til WorkBuddy med en MCP-kobling",
+    "description": "Legg til Outlook, Gmail, IMAP eller en annen postkasse i WorkBuddy som egendefinert MCP-kobling. Lim inn én instruks eller én JSON-blokk, logg inn med OAuth."
+  },
+  "hero": {
+    "eyebrow": "WorkBuddy + e-post",
+    "titleLine1": "Koble hvilken som helst innboks til WorkBuddy",
+    "titleLine2": "som egendefinert MCP-kobling",
+    "lead": "Den internasjonale utgaven av WorkBuddy har sin egen Gmail-kobling, og endringsloggen nevner en for Outlook. MCPEmails kobler til resten, også IMAP, egne domener, iCloud, Yahoo, QQ og 163, og samler alle postkassene dine i én kobling, med tilgang valgt per postkasse og et godkjenningssteg før sending hvis du vil ha det.",
+    "meta0": "1 innboks gratis, for alltid",
+    "meta1": "OAuth, ingen API-nøkkel nødvendig",
+    "meta2": "E-post hentes direkte, lagres aldri",
+    "answer": "For å koble e-post til WorkBuddy starter du en ny oppgave og limer inn instruksen på denne siden, eller du åpner Connectors, klikker Custom Connector og legger til serveren selv: navn mcpemails, type streamableHttp, URL https://mcpemails.com/api/mcp. Klikk Connect, godkjenn tilgangen på MCPEmails-siden i nettleseren, og start en ny oppgave. Dette virker i den internasjonale utgaven (workbuddy.ai) og i utgaven for Fastlands-Kina (workbuddy.cn), med OAuth-innlogging og uten API-nøkkel."
+  },
+  "method": {
+    "title": "Slik kobler WorkBuddy seg til: OAuth, ingen API-nøkkel",
+    "body": "WorkBuddy leser OAuth-metadataene våre fra server-URL-en og registrerer seg selv med <b>RFC 7591 dynamisk klientregistrering</b>, så du trenger ikke opprette noen klient-ID eller hemmelighet. Når du klikker <b>Connect</b>, åpnes samtykkeskjermen til MCPEmails i nettleseren, og du godkjenner tilgangene og innboksene WorkBuddy kan bruke. Nettleseren sender deretter resultatet tilbake til skrivebordsappen. Tilkoblingen vises under Dashboard, API Keys, der du kan tilbakekalle den."
+  },
+  "prompt": {
+    "intro": "Fem steg for den internasjonale utgaven. Instruksen til steg 2 står under dem. Utgaven for Fastlands-Kina og WorkBuddy Code følger lenger ned.",
+    "label": "Lim inn i WorkBuddy",
+    "text": "Legg til en ekstern MCP-kobling for meg. Navn: mcpemails. URL: {url}. Type: streamableHttp, OAuth-innlogging, ingen API-nøkkel. Behold de andre koblingene mine. Si fra når den er tilkoblet."
+  },
+  "setup": [
+    {
+      "h": "Opprett en gratis konto og koble til en postkasse",
+      "p": "Registrer deg på mcpemails.com, uten kort, og koble til postkassen under Dashboard, Inboxes. Én innboks er gratis, for alltid."
+    },
+    {
+      "h": "Lim instruksen inn i WorkBuddy",
+      "p": "Installer WorkBuddy fra workbuddy.ai og logg inn. Start en ny oppgave, lim inn instruksen under og send den. WorkBuddy legger til en kobling med navnet <code>mcpemails</code> som peker til <code>https://mcpemails.com/api/mcp</code>. Hvis det ikke skjer, legger du til koblingen for hånd i neste steg."
+    },
+    {
+      "h": "Eller legg den til for hånd",
+      "p": "Klikk <b>Connectors</b> i venstre sidefelt og deretter <b>Custom Connector</b> øverst til høyre. Legg til en server med navnet <code>mcpemails</code>, HTTP-transport og server-URL-en <code>https://mcpemails.com/api/mcp</code>, eller lim denne JSON-en inn i MCP-konfigurasjonen og lagre: <code>{\"mcpServers\":{\"mcpemails\":{\"type\":\"streamableHttp\",\"url\":\"https://mcpemails.com/api/mcp\"}}}</code>. Står det andre servere der fra før, beholder du dem og legger denne oppføringen ved siden av."
+    },
+    {
+      "h": "Koble til og godkjenn",
+      "p": "Hvis WorkBuddy spør om du stoler på koblingen, bekrefter du. Når serveren viser at den trenger autentisering, klikker du <b>Connect</b>. Nettleseren åpner samtykkeskjermen til MCPEmails: velg skrivebeskyttet eller et bredere nivå og hvilke innbokser WorkBuddy kan nå, og godkjenn. Når nettleseren spør om den kan åpne WorkBuddy, tillater du det."
+    },
+    {
+      "h": "Start en ny oppgave",
+      "p": "Vent til koblingen viser grønt lys. Start deretter en ny oppgave og be WorkBuddy liste innboksene dine. En samtale som var åpen før du koblet til, ser kanskje ikke de nye verktøyene."
+    }
+  ],
+  "fallback": {
+    "eyebrow": "Andre utgaver",
+    "title": "Utgaven for Fastlands-Kina og WorkBuddy Code",
+    "sub": "Samme server og samme innlogging. Bare menyene er forskjellige.",
+    "steps": [
+      {
+        "h": "Utgaven for Fastlands-Kina (workbuddy.cn)",
+        "p": "Å lime inn instruksen virker på samme måte. For hånd: klikk <b>专家·技能·连接器</b> i venstre sidefelt, velg fanen <b>连接器</b> og klikk <b>自定义连接器</b> øverst til høyre. I nyere versjoner er veien <b>插件</b>, deretter <b>MCP 服务器</b> øverst til høyre, deretter <b>配置 MCP</b>. Lim inn den samme JSON-en og lagre. Når serveren viser <b>需要认证</b>, klikker du <b>连接</b> og godkjenner i nettleseren."
+      },
+      {
+        "h": "WorkBuddy Code, IDE-en som het CodeBuddy",
+        "p": "Klikk tannhjulknappen øverst til høyre i chatpanelet, velg siden <b>MCP</b>, og klikk <b>Configure MCP</b> under <b>My MCP</b>. Da åpnes <code>mcp.json</code> på brukernivå. Legg til den samme JSON-en og lagre. Tilbake i <b>My MCP</b> klikker du <b>Connect</b> når serveren viser <b>Needs authentication</b>."
+      },
+      {
+        "h": "WorkBuddy Code i terminalen",
+        "p": "Kjør <code>codebuddy mcp add --scope user --transport http mcpemails https://mcpemails.com/api/mcp</code>. Start deretter <code>codebuddy</code>, kjør <code>/mcp</code> og fullfør innloggingen."
+      }
+    ]
+  },
+  "gotchas": [
+    {
+      "h": "Menynavnene flytter seg mellom versjoner",
+      "p": "Nyere WorkBuddy-versjoner slår koblinger, ferdigheter og eksperter sammen til plugins, så inngangen kan ligge under Connectors eller under Plugins og MCP Servers. JSON-en er den samme uansett hvor redigeringsfeltet åpnes. Bruk redigeringsfeltet i appen i stedet for å lete etter filen: veiledningen for Fastlands-utgaven oppgir <code>~/.workbuddy/mcp.json</code> som filen på brukernivå, og den internasjonale utgaven kan ha sin egen."
+    },
+    {
+      "h": "WorkBuddys egne e-postfunksjoner er noe annet",
+      "p": "Den internasjonale utgaven har en Gmail-kobling og, ifølge endringsloggen, en Outlook-kobling. Fastlands-utgaven har en kobling for QQ Mail, som ifølge Tencents beskrivelse leser den siste måneden av innboksen, og <b>我的邮箱</b> (Min postkasse), som gir WorkBuddy en ny, egen adresse i stedet for tilgang til din. MCPEmails kobler til postkassene du allerede har, fra alle leverandører med IMAP, flere samtidig."
+    },
+    {
+      "h": "Første tilkobling kan bli stående på «kobler til»",
+      "p": "Hvis den første tilkoblingen ikke blir ferdig, klikker du <b>Connect</b> en gang til. Endringsloggen til WorkBuddy oppgir dette som rettet i en nyere utgivelse, så oppdater appen også."
+    },
+    {
+      "h": "Slå på godkjenning før en lang oppgave",
+      "p": "En autonom oppgave kan sende mange meldinger før du rekker å se etter. Slå på menneskelig godkjenning for innboksen i dashbordet, så hver sending venter på deg, eller velg skrivebeskyttet på samtykkeskjermen, så tilkoblingen ikke får tilgangen <code>send:email</code>."
+    },
+    {
+      "h": "I WorkBuddy Enterprise må kanskje en administrator legge den til",
+      "p": "Enterprise-administratorer kan hindre medlemmer i å legge til egendefinerte koblinger. Da oppretter administratoren koblingen med MCP-serverens URL og MCP OAuth 2.1, og hvert medlem kobler deretter til sin egen MCPEmails-konto."
+    }
+  ],
+  "limits": [
+    "Forespørsler er begrenset etter plan: 60 per minutt på Free, 120 på Personal, 300 på Pro og 1 000 på Business. Hver nøkkel har også grenser per time og per døgn som øker med planen.",
+    "MCP-tilkoblingen er rent forespørsel og svar. Den sender aldri ny e-post inn i appen, så ny e-post vekker aldri agenten din av seg selv. Vil du reagere på innkommende e-post, kan du polle etter en tidsplan, eller på Pro og Business bruke en webhook til å starte en arbeidsflyt eller et skript.",
+    "E-post hentes direkte fra leverandøren ved hvert kall og lagres aldri. Bare det krypterte OAuth-tokenet eller app-passordet beholdes, så et tilbakekalt token eller et endret passord for postkassen stopper tilgangen umiddelbart."
+  ],
+  "faq": [
+    {
+      "q": "Hvordan kobler jeg e-post til WorkBuddy?",
+      "a": "Start en ny oppgave og lim inn instruksen fra denne siden, eller åpne Connectors, klikk Custom Connector og legg til en server med navnet mcpemails og URL-en https://mcpemails.com/api/mcp. Klikk Connect og godkjenn tilgangen på MCPEmails-siden i nettleseren. I en ny oppgave kan WorkBuddy da lese, søke i, skrive utkast til, sende og arkivere e-post i postkassene du har koblet til."
+    },
+    {
+      "q": "WorkBuddy har allerede koblinger for Gmail og Outlook. Hvorfor legge til dette?",
+      "a": "Disse koblingene dekker to leverandører, og bare i den internasjonale utgaven. MCPEmails kobler også til IMAP-postkasser, egne domener, iCloud, Yahoo, QQ og 163, flere samtidig, med tilgang begrenset til innboksene du velger, og med godkjenningsstopp på sendinger hvis du slår det på."
+    },
+    {
+      "q": "Virker dette i begge utgavene av WorkBuddy?",
+      "a": "Ja. Både den internasjonale utgaven (workbuddy.ai) og utgaven for Fastlands-Kina (workbuddy.cn) tar en egendefinert MCP-kobling med OAuth-innlogging. Menyene har forskjellige navn, og denne siden viser begge. WorkBuddy Code, tidligere CodeBuddy, tar den samme serveren fra MCP-innstillingene eller med én terminalkommando."
+    },
+    {
+      "q": "Trenger jeg en API-nøkkel for WorkBuddy?",
+      "a": "Nei. WorkBuddy logger inn med OAuth, så ingenting hemmelig limes inn i den. Hvis innloggingen ikke fullføres på maskinen din, kan du i stedet sende en API-nøkkel med avgrensede tilganger fra Dashboard, API Keys som en Authorization-header på den samme serveroppføringen."
+    },
+    {
+      "q": "Kan Tencent Yuanbao (元宝) lese e-posten min?",
+      "a": "Ikke alene. Vi kjenner ikke til noen innstilling i Yuanbao for å legge til en MCP-server eller koble til en postkasse. Tencent beskriver derimot en måte å knytte WorkBuddy til en bot i Yuanbao på: en melding til boten blir en oppgave som WorkBuddy kjører på datamaskinen din med sine egne plugins og verktøy. En WorkBuddy med MCPEmails tilkoblet kan derfor kanskje håndtere en e-postforespørsel sendt fra Yuanbao, men vi kan ikke love det. WorkBuddy må kjøre på en datamaskin som er slått på, og svar i en Yuanbao-gruppe er synlige for alle medlemmene, så hold e-post til den private chatten med boten."
+    },
+    {
+      "q": "Hvilke postkasser kan WorkBuddy nå på denne måten?",
+      "a": "Outlook.com og Microsoft 365 via Microsoft-innlogging, der en jobbkonto kan trenge at en IT-administrator godkjenner appen én gang; Gmail, iCloud, Fastmail (eller ved å logge inn med Fastmail), Yahoo, Zoho og Yandex med et app-spesifikt passord; QQ Mail og 163 Mail med autorisasjonskoden (授权码) som disse tjenestene utsteder; og enhver annen postkasse som støtter IMAP og SMTP på standardportene. WorkBuddy kaller inbox_list først for å finne alle tilkoblede postkasser og ID-ene deres."
+    },
+    {
+      "q": "Kan WorkBuddy sende e-post uten at jeg ser det?",
+      "a": "Bare hvis du tillater det. Sending krever tilgangen send:email, så en tilkobling som er godkjent som skrivebeskyttet, kan ikke sende i det hele tatt. I tillegg kan eieren av en innboks kreve menneskelig godkjenning i dashbordet, som holder tilbake hver sending, hvert svar, hver videresending, hvert utkast som sendes og hver planlagte sending til en person slipper den gjennom."
+    },
+    {
+      "q": "Lagres e-posten min på serverne deres?",
+      "a": "Nei. Hver melding hentes direkte fra leverandøren din for forespørselen som ba om den, og sendes rett videre til WorkBuddy. Bare det krypterte OAuth-tokenet eller app-passordet beholdes, i én dataregion, Stockholm, slik at fremtidige kall kan autentiseres. Sletter du innboksen i dashbordet, eller tilbakekaller tilgangen hos leverandøren, avsluttes tilkoblingen med en gang."
+    }
+  ],
+  "ctaBand": {
+    "title": "Gi WorkBuddy alle innboksene du har",
+    "sub": "Én kobling, én innlogging. Én innboks gratis for alltid, uten kort."
+  }
+}

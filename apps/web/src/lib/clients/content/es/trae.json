@@ -1,0 +1,113 @@
+{
+  "_sources": [
+    "https://docs.trae.ai/ide/mcp-server-install-links (install link format, the Configure Manually window, Confirm; read 2026-12-26)",
+    "https://docs.trae.cn/ide_mcp-server-install-links (TRAE CN link format and Chinese labels: 手动配置, 确认)",
+    "https://docs.trae.ai/ide/add-mcp-servers (Settings, MCP, Local or Cloud, MCP Servers Management, Add, Create Manually, JSON fields url and headers, project file .trae/mcp.json; Chinese labels from the same page on docs.trae.cn)",
+    "https://docs.trae.cn/ide_troubleshoot-mcp-server-related-issues.md and its English version on docs.trae.ai (limits across all MCP servers: tool count and description characters; fix: deselect servers and tools in the agent configuration panel)",
+    "https://docs.trae.ai/ide/changelog (full OAuth authorization flow for MCP servers)",
+    "Platform research report p06 (Doubao, Dola, TRAE, DeepSeek), 2026-12-26, including the measured size of our tool list",
+    "apps/web/src/lib/clients/content/en/manus.json and cursor.json (shared setup, limits and FAQ copy)",
+    "apps/web/src/lib/connect/content/en/qq.json, netease-163.json, tencent-exmail.json, outlook.json, gmail.json (mailbox credentials)"
+  ],
+  "meta": {
+    "title": "Conecta el correo a TRAE: MCP en un clic",
+    "description": "Añade Gmail, Outlook o cualquier buzón IMAP a TRAE con un enlace de instalación. Confirma, inicia sesión con OAuth y el agente podrá leer y enviar correo."
+  },
+  "hero": {
+    "eyebrow": "TRAE + correo",
+    "titleLine1": "Conecta tu correo a TRAE",
+    "titleLine2": "con un enlace de instalación",
+    "lead": "TRAE llega a las herramientas externas a través de servidores MCP, y así es como obtiene un buzón. Un enlace de instalación añade MCPEmails a TRAE o TRAE CN, para que el agente pueda encontrar el informe del error, redactar la respuesta y enviarla desde Gmail, Outlook, QQ Mail o cualquier buzón IMAP sin salir del editor.",
+    "meta0": "1 bandeja gratis, para siempre",
+    "meta1": "OAuth, sin clave de API",
+    "meta2": "Correo obtenido en vivo, nunca almacenado",
+    "answer": "Haz clic en el enlace de instalación de TRAE de esta página (uno es para TRAE y otro para TRAE CN), deja que tu navegador abra TRAE y haz clic en Confirm en la ventana Configure Manually, que se abre con el nombre y https://mcpemails.com/api/mcp ya rellenados. Después inicia sesión en MCPEmails en el navegador y aprueba el acceso. TRAE limita a 40 las herramientas de todos los servidores MCP juntos, así que desactiva los servidores que no uses."
+  },
+  "method": {
+    "title": "Cómo se conecta TRAE: OAuth, sin clave de API",
+    "body": "TRAE admite el flujo completo de autorización OAuth para servidores MCP, así que el enlace de instalación solo lleva el nombre del servidor y la URL, y ningún secreto. Cuando TRAE te pide autorizar el servidor, tu navegador abre MCPEmails. Inicias sesión y eliges los permisos y las bandejas que TRAE puede usar, y el token no lleva nada más. La conexión aparece en Dashboard, API Keys como <code>OAuth:</code> seguido del nombre del cliente, y ahí es donde la revocas."
+  },
+  "setup": [
+    {
+      "h": "Crea una cuenta gratis y conecta un buzón",
+      "p": "Regístrate en mcpemails.com, sin tarjeta, y conecta tu buzón en Dashboard, Inboxes. Una bandeja es gratis, para siempre."
+    },
+    {
+      "h": "Haz clic en el enlace de instalación",
+      "p": "Usa el enlace de instalación de la parte superior de esta página: uno es para TRAE (trae.ai) y el otro para TRAE CN (trae.cn). Cuando tu navegador pregunte, confirma que puede abrir TRAE."
+    },
+    {
+      "h": "Confirma en TRAE",
+      "p": "TRAE abre la ventana <b>Configure Manually</b> con el nombre del servidor y <code>https://mcpemails.com/api/mcp</code> ya rellenados. Haz clic en <b>Confirm</b>."
+    },
+    {
+      "h": "Inicia sesión y aprueba",
+      "p": "Cuando TRAE te pide autorizar el servidor, tu navegador abre MCPEmails. Inicia sesión, elige solo lectura u otro nivel más amplio y a qué bandejas puede llegar TRAE, y aprueba."
+    },
+    {
+      "h": "Pregunta al agente por tu correo",
+      "p": "En un chat, pídele al agente que liste tus bandejas, o que encuentre el correo sobre el error que estás corrigiendo y redacte una respuesta."
+    }
+  ],
+  "gotchas": [
+    {
+      "h": "TRAE lee un número limitado de herramientas",
+      "p": "TRAE reserva un espacio fijo para las herramientas MCP. Entre todos los servidores MCP juntos, el límite es de 40 herramientas, y el límite para las descripciones de herramientas es de 8.000 caracteres. Al superar cualquiera de los dos, TRAE descarta las herramientas que no caben, sin dar error. MCPEmails tiene una lista de herramientas larga que puede llenar ese espacio por sí sola, así que en el panel de configuración del agente desmarca los servidores MCP y las herramientas que la tarea actual no necesita. Cuando el agente dice que no tiene herramienta para una acción de correo, este límite es la causa probable."
+    },
+    {
+      "h": "TRAE y TRAE CN usan enlaces distintos",
+      "p": "Un enlace para el TRAE internacional empieza por trae://, y uno para TRAE CN por trae-cn://. El equivocado no hace nada. También puedes pegar el enlace en la barra de direcciones del navegador y pulsar Intro. TRAE: <code>trae://trae.ai-ide/mcp-import?type=http&name=mcpemails&config=eyJ1cmwiOiJodHRwczovL21jcGVtYWlscy5jb20vYXBpL21jcCJ9</code> TRAE CN: <code>trae-cn://trae.ai-ide/mcp-import?type=http&name=mcpemails&config=eyJ1cmwiOiJodHRwczovL21jcGVtYWlscy5jb20vYXBpL21jcCJ9</code>"
+    },
+    {
+      "h": "Añadirlo a mano",
+      "p": "En la ventana del IDE o de Agent ve a <b>Settings</b> y luego a <b>MCP</b>. En la ventana de Agent, elige primero <b>Local</b> o <b>Cloud</b>. Arriba a la derecha de <b>MCP Servers Management</b> haz clic en <b>Add</b>, luego en <b>Create Manually</b>, pega este JSON en la ventana <b>Configure Manually</b> y haz clic en <b>Confirm</b>: <code>{\"mcpServers\":{\"mcpemails\":{\"url\":\"https://mcpemails.com/api/mcp\"}}}</code>"
+    },
+    {
+      "h": "No se abre ningún inicio de sesión",
+      "p": "OAuth para servidores MCP necesita una versión reciente de TRAE, así que actualiza TRAE primero. También puedes prescindir de OAuth: crea una clave de API en Dashboard, API Keys, añade el servidor a mano y pon <code>\"headers\":{\"Authorization\":\"Bearer mcpe_YOUR_API_KEY\"}</code> junto a url en el JSON, con tu propia clave en lugar de mcpe_YOUR_API_KEY."
+    },
+    {
+      "h": "Dale al editor menos de lo que darías a una app de correo",
+      "p": "Un agente de programación rara vez necesita borrar correo. En la pantalla de consentimiento, los permisos de lectura, búsqueda y borradores cubren casi todo el trabajo en un editor. Si le dejas enviar, activa la aprobación humana para la bandeja en el panel de MCPEmails, para que cada envío te espere."
+    }
+  ],
+  "limits": [
+    "Las solicitudes están limitadas según el plan: 60 por minuto en Free, 120 en Personal, 300 en Pro y 1.000 en Business. Cada clave tiene además límites por hora y por día que crecen con el plan.",
+    "La conexión MCP funciona solo por petición y respuesta. Nunca envía el correo nuevo a la aplicación, así que el correo nuevo nunca despierta a tu agente por sí solo. Para reaccionar al correo entrante, consulta periódicamente según un horario o, en Pro y Business, usa un webhook para iniciar un flujo de trabajo o un script.",
+    "El correo se obtiene en vivo de tu proveedor en cada llamada y nunca se almacena. Solo se guarda el token OAuth o la contraseña de aplicación cifrados, así que un token revocado o un cambio de contraseña del buzón corta el acceso de inmediato."
+  ],
+  "faq": [
+    {
+      "q": "¿Cómo conecto el correo a TRAE?",
+      "a": "Haz clic en el enlace de instalación de TRAE de esta página, confirma que tu navegador puede abrir TRAE y haz clic en Confirm en la ventana Configure Manually. Después inicia sesión en MCPEmails en el navegador y aprueba el acceso. El agente tiene entonces herramientas para leer, buscar, redactar, enviar, responder, reenviar y organizar correo."
+    },
+    {
+      "q": "¿Funciona en TRAE CN?",
+      "a": "Sí. TRAE CN tiene su propio enlace de instalación, que empieza por trae-cn://, y la misma ventana con etiquetas en chino: 手动配置 y luego 确认. QQ Mail y 163 Mail se conectan a MCPEmails con el código de autorización (授权码) que cada uno emite para clientes de correo."
+    },
+    {
+      "q": "¿Por qué TRAE no encuentra algunas herramientas de correo?",
+      "a": "TRAE tiene un único cupo para todos los servidores MCP juntos: un límite de 40 herramientas y 8.000 caracteres de descripciones de herramientas. Lo que no cabe se descarta sin dar error. En el panel de configuración del agente, desmarca los servidores MCP y las herramientas que no necesitas para la tarea."
+    },
+    {
+      "q": "¿Necesito una clave de API para TRAE?",
+      "a": "No. TRAE ejecuta el inicio de sesión OAuth del servidor, así que la configuración no contiene ningún secreto. Una clave de API como token bearer en una entrada headers es la alternativa cuando no es posible iniciar sesión."
+    },
+    {
+      "q": "¿Qué buzones puede alcanzar TRAE de esta forma?",
+      "a": "Outlook.com y Microsoft 365 con el inicio de sesión de Microsoft, donde una cuenta del trabajo puede necesitar que un administrador de TI apruebe la aplicación una vez. Gmail, iCloud, Fastmail, Yahoo, Zoho y Yandex con una contraseña de aplicación. QQ Mail y 163 Mail con un código de autorización, y cualquier otro buzón que hable IMAP y SMTP en los puertos estándar. El agente llama primero a inbox_list para descubrir cada buzón conectado y su id, así que no hay ids que pegar en ningún sitio."
+    },
+    {
+      "q": "¿Puede TRAE enviar correo sin que yo lo vea?",
+      "a": "Solo si tú lo permites. El envío depende del permiso send:email, así que una conexión sin ese permiso no puede enviar nada. Además, el propietario de una bandeja puede exigir aprobación humana en el panel, que retiene cada envío, respuesta, reenvío, envío de borrador y envío programado hasta que una persona lo libera."
+    },
+    {
+      "q": "¿Se guarda mi correo en los servidores de MCPEmails?",
+      "a": "No. Cada mensaje se obtiene en vivo de tu proveedor para la solicitud que lo pidió y se entrega directamente a tu agente. Solo se guarda el token OAuth o la contraseña de aplicación cifrados, en la región de datos de Estocolmo, para que las llamadas futuras puedan autenticarse. Eliminar la bandeja en el panel, o revocar el acceso en tu proveedor, corta la conexión al instante."
+    }
+  ],
+  "ctaBand": {
+    "title": "Dale a TRAE un buzón de verdad",
+    "sub": "Un enlace, un inicio de sesión. Una bandeja gratis para siempre, sin tarjeta."
+  }
+}

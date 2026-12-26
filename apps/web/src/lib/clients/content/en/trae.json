@@ -1,0 +1,113 @@
+{
+  "_sources": [
+    "https://docs.trae.ai/ide/mcp-server-install-links (install link format, the Configure Manually window, Confirm; read 2026-12-26)",
+    "https://docs.trae.cn/ide_mcp-server-install-links (TRAE CN link format and Chinese labels: 手动配置, 确认)",
+    "https://docs.trae.ai/ide/add-mcp-servers (Settings, MCP, Local or Cloud, MCP Servers Management, Add, Create Manually, JSON fields url and headers, project file .trae/mcp.json; Chinese labels from the same page on docs.trae.cn)",
+    "https://docs.trae.cn/ide_troubleshoot-mcp-server-related-issues.md and its English version on docs.trae.ai (limits across all MCP servers: tool count and description characters; fix: deselect servers and tools in the agent configuration panel)",
+    "https://docs.trae.ai/ide/changelog (full OAuth authorization flow for MCP servers)",
+    "Platform research report p06 (Doubao, Dola, TRAE, DeepSeek), 2026-12-26, including the measured size of our tool list",
+    "apps/web/src/lib/clients/content/en/manus.json and cursor.json (shared setup, limits and FAQ copy)",
+    "apps/web/src/lib/connect/content/en/qq.json, netease-163.json, tencent-exmail.json, outlook.json, gmail.json (mailbox credentials)"
+  ],
+  "meta": {
+    "title": "Connect Email to TRAE: One-Click MCP Setup",
+    "description": "Add Gmail, Outlook or any IMAP mailbox to TRAE with one install link. Confirm, sign in with OAuth, and the agent can read, search, draft and send mail."
+  },
+  "hero": {
+    "eyebrow": "TRAE + email",
+    "titleLine1": "Connect your email to TRAE",
+    "titleLine2": "with one install link",
+    "lead": "TRAE reaches outside tools through MCP servers, and that is how it gets a mailbox. One install link adds MCPEmails to TRAE or TRAE CN, so the agent can find the bug report, draft the reply and send it from Gmail, Outlook, QQ Mail or any IMAP mailbox without leaving the editor.",
+    "meta0": "1 inbox free, forever",
+    "meta1": "OAuth, no API key needed",
+    "meta2": "Email fetched live, never stored",
+    "answer": "Click the TRAE install link on this page (one is for TRAE, one for TRAE CN), let your browser open TRAE, and click Confirm in the Configure Manually window, which opens with the name and https://mcpemails.com/api/mcp filled in. Then sign in to MCPEmails in the browser and approve access. TRAE caps the tools of all MCP servers together at 40, so switch off the servers you do not use."
+  },
+  "method": {
+    "title": "How TRAE connects: OAuth, no API key",
+    "body": "TRAE supports the full OAuth authorization flow for MCP servers, so the install link carries only the server name and the URL, and no secret. When TRAE asks you to authorize the server, your browser opens MCPEmails. You sign in and choose the scopes and inboxes TRAE may use, and the token carries nothing more. The connection is listed in Dashboard, API Keys as <code>OAuth:</code> followed by the client name, which is where you revoke it."
+  },
+  "setup": [
+    {
+      "h": "Create a free account and connect a mailbox",
+      "p": "Sign up at mcpemails.com, no card needed, and connect your mailbox under Dashboard, Inboxes. One inbox is free, forever."
+    },
+    {
+      "h": "Click the install link",
+      "p": "Use the install link at the top of this page: one is for TRAE (trae.ai), the other for TRAE CN (trae.cn). When your browser asks, confirm that it may open TRAE."
+    },
+    {
+      "h": "Confirm in TRAE",
+      "p": "TRAE opens the <b>Configure Manually</b> window with the server name and <code>https://mcpemails.com/api/mcp</code> already filled in. Click <b>Confirm</b>."
+    },
+    {
+      "h": "Sign in and approve",
+      "p": "When TRAE asks you to authorize the server, your browser opens MCPEmails. Sign in, choose read-only or a wider level and which inboxes TRAE may reach, and approve."
+    },
+    {
+      "h": "Ask the agent about your mail",
+      "p": "In a chat, ask the agent to list your inboxes, or to find the email about the bug you are fixing and draft a reply."
+    }
+  ],
+  "gotchas": [
+    {
+      "h": "TRAE reads a limited number of tools",
+      "p": "TRAE reserves a fixed amount of room for MCP tools. Across all MCP servers together the tool limit is 40, and the limit for tool descriptions is 8,000 characters. Past either limit, TRAE drops the tools that do not fit, without an error. MCPEmails has a long tool list that can fill that room by itself, so in the agent configuration panel, deselect the MCP servers and tools the current task does not need. When the agent says it has no tool for an email action, this limit is the likely reason."
+    },
+    {
+      "h": "TRAE and TRAE CN use different links",
+      "p": "A link for the international TRAE starts with trae://, a link for TRAE CN with trae-cn://. The wrong one does nothing. You can also paste the link into your browser's address bar and press Enter. TRAE: <code>trae://trae.ai-ide/mcp-import?type=http&name=mcpemails&config=eyJ1cmwiOiJodHRwczovL21jcGVtYWlscy5jb20vYXBpL21jcCJ9</code> TRAE CN: <code>trae-cn://trae.ai-ide/mcp-import?type=http&name=mcpemails&config=eyJ1cmwiOiJodHRwczovL21jcGVtYWlscy5jb20vYXBpL21jcCJ9</code>"
+    },
+    {
+      "h": "Adding it by hand",
+      "p": "In the IDE or Agent window go to <b>Settings</b>, then <b>MCP</b>. In the Agent window, choose <b>Local</b> or <b>Cloud</b> first. At the top right of <b>MCP Servers Management</b> click <b>Add</b>, then <b>Create Manually</b>, paste this JSON into the <b>Configure Manually</b> window and click <b>Confirm</b>: <code>{\"mcpServers\":{\"mcpemails\":{\"url\":\"https://mcpemails.com/api/mcp\"}}}</code>"
+    },
+    {
+      "h": "No sign-in opens",
+      "p": "OAuth for MCP servers needs a recent TRAE build, so update TRAE first. You can also skip OAuth: create an API key in Dashboard, API Keys, add the server by hand, and put <code>\"headers\":{\"Authorization\":\"Bearer mcpe_YOUR_API_KEY\"}</code> next to url in the JSON, with your own key in place of mcpe_YOUR_API_KEY."
+    },
+    {
+      "h": "Give the editor less than you would give a mail app",
+      "p": "A coding agent rarely needs to delete mail. On the consent screen, the read, search and draft scopes cover most editor work. If you do let it send, turn on human approval for the inbox in the MCPEmails dashboard so every send waits for you."
+    }
+  ],
+  "limits": [
+    "Requests are rate limited by plan: 60 per minute on Free, 120 on Personal, 300 on Pro and 1,000 on Business. Each key also has hourly and daily limits that grow with the plan.",
+    "The MCP connection is request and response only. It never pushes new mail into the app, so new mail never wakes your agent by itself. To react to arriving mail, poll on a schedule, or on Pro and Business use a webhook to start a workflow or script.",
+    "Mail is fetched live from your provider on every call and never stored. Only the encrypted OAuth token or app password is kept, so a revoked token or a changed mailbox password ends access immediately."
+  ],
+  "faq": [
+    {
+      "q": "How do I connect email to TRAE?",
+      "a": "Click the TRAE install link on this page, confirm that your browser may open TRAE, and click Confirm in the Configure Manually window. Then sign in to MCPEmails in the browser and approve access. The agent then has tools for reading, searching, drafting, sending, replying to, forwarding and organizing mail."
+    },
+    {
+      "q": "Does this work in TRAE CN?",
+      "a": "Yes. TRAE CN has its own install link, which starts with trae-cn://, and the same window with Chinese labels: 手动配置, then 确认. QQ Mail and 163 Mail connect to MCPEmails with the authorization code (授权码) each of them issues for mail clients."
+    },
+    {
+      "q": "Why can TRAE not find some of the email tools?",
+      "a": "TRAE keeps one allowance for all MCP servers together: a tool limit of 40 and 8,000 characters of tool descriptions. Whatever does not fit is dropped without an error. In the agent configuration panel, deselect the MCP servers and tools you do not need for the task."
+    },
+    {
+      "q": "Do I need an API key for TRAE?",
+      "a": "No. TRAE runs the OAuth sign-in for the server, so the configuration holds no secret. A bearer API key in a headers entry is the alternative when a sign-in is not possible."
+    },
+    {
+      "q": "Which mailboxes can TRAE reach this way?",
+      "a": "Outlook.com and Microsoft 365 over Sign in with Microsoft, where a work account may need an IT admin to approve the app once. Gmail, iCloud, Fastmail, Yahoo, Zoho and Yandex with an app-specific password. QQ Mail and 163 Mail with an authorization code, and any other mailbox that speaks IMAP and SMTP on the standard ports. The agent calls inbox_list first to discover every connected mailbox and its id, so there are no ids to paste anywhere."
+    },
+    {
+      "q": "Can TRAE send email without me seeing it?",
+      "a": "Only if you let it. Sending is gated on the send:email scope, so a connection without that scope cannot send at all. On top of that, an inbox owner can require human approval in the dashboard, which holds every send, reply, forward, draft send and scheduled send until a person releases it."
+    },
+    {
+      "q": "Is my email stored on your servers?",
+      "a": "No. Every message is fetched live from your provider for the request that asked for it and handed straight to your agent. Only the encrypted OAuth token or app password is kept, in the Stockholm data region, so future calls can authenticate. Deleting the inbox in the dashboard, or revoking access at your provider, ends the connection at once."
+    }
+  ],
+  "ctaBand": {
+    "title": "Give TRAE a real mailbox",
+    "sub": "One link, one sign-in. One inbox free forever, no card required."
+  }
+}

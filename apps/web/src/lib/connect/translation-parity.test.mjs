@@ -5,6 +5,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { PROVIDERS } from './providers.mjs';
 import { ALL_CLIENTS } from '../clients/clients.mjs';
+import { PRODUCTION_MCP_URL } from '../clients/mcp-url.mjs';
 import { FULL_LOCALES, FROZEN_LOCALES, SCOPED_LOCALES } from '../../i18n/locale-policy.mjs';
 
 /**
@@ -19,6 +20,11 @@ import { FULL_LOCALES, FROZEN_LOCALES, SCOPED_LOCALES } from '../../i18n/locale-
  * lengths), `_sources`, the non-prose auth fields, internal link hrefs, and
  * every <code> span and every URL in each string. What must differ: the prose, so an untranslated copy of
  * the English file cannot pass as a translation.
+ *
+ * The exception is a client page a registry entry lists under `originals`
+ * (clients.mjs): that language's page is its own text, with other links, steps
+ * and questions. It has the English page's top-level sections and is checked by
+ * originalProblems() instead.
  */
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -44,8 +50,87 @@ const codeSpans = (s) => sorted(s.match(/<code>[\s\S]*?<\/code>/g) ?? []);
 const urls = (s) => sorted((s.match(/https?:\/\/[^\s<"')\u0080-\uffff]+/g) ?? []).map((u) => u.replace(/[.,;:]+$/, '')));
 const isVerbatim = (path) => [...VERBATIM].some((v) => path === v || path.startsWith(`${v}[`));
 
+/** What each repeated section of a page needs: how many items at least, and the fields the page renders. */
+const ORIGINAL_SECTIONS = {
+  setup: { min: 3, fields: ['h', 'p'] },
+  gotchas: { min: 2, fields: ['h', 'p'] },
+  limits: { min: 2, fields: null },
+  faq: { min: 4, fields: ['q', 'a'] },
+};
+const ORIGINAL_FIELDS = ['meta.title', 'meta.description', 'hero.eyebrow', 'hero.titleLine1', 'hero.titleLine2', 'hero.lead', 'hero.answer', 'method.title', 'method.body', 'ctaBand.title', 'ctaBand.sub'];
+
+/** Everything wrong with a page written for its own language. `en` is the English page of the same client. */
+function originalProblems(page, en) {
+  const problems = [];
+  const missing = Object.keys(en).filter((k) => !(k in page));
+  const extra = Object.keys(page).filter((k) => !(k in en));
+  if (missing.length || extra.length) problems.push(`top-level sections differ from English: missing [${missing}], extra [${extra}]`);
+
+  const text = leaves(page);
+  for (const path of ORIGINAL_FIELDS) if (!text.has(path)) problems.push(`${path} is missing`);
+  for (const [section, { min, fields }] of Object.entries(ORIGINAL_SECTIONS)) {
+    const items = page[section];
+    if (!Array.isArray(items) || items.length < min) {
+      problems.push(`${section} needs at least ${min} items`);
+      continue;
+    }
+    items.forEach((item, i) => {
+      if (fields ? fields.some((f) => typeof item?.[f] !== 'string') : typeof item !== 'string') {
+        problems.push(`${section}[${i}] needs ${fields ? fields.join(' and ') : 'to be a string'}`);
+      }
+    });
+  }
+  for (const [path, value] of text) {
+    if (typeof value !== 'string' || !value.trim()) { problems.push(`${path} is empty`); continue; }
+    if (isVerbatim(path)) continue;
+    if (value.includes('\u2014')) problems.push(`${path} contains an em dash`);
+    const open = [];
+    for (const tag of value.match(/<[^>]*>/g) ?? []) {
+      if (!ALLOWED_TAG.test(tag)) problems.push(`${path} has a disallowed tag ${tag}`);
+      else if (!tag.startsWith('</')) open.push(tag.slice(1));
+      else if (open.pop() !== tag.slice(2)) problems.push(`${path} has unbalanced tags`);
+    }
+    if (open.length) problems.push(`${path} has unbalanced tags`);
+  }
+  if (![...text].some(([path, v]) => !isVerbatim(path) && typeof v === 'string' && urls(v).includes(PRODUCTION_MCP_URL))) {
+    problems.push(`${PRODUCTION_MCP_URL} is not on the page`);
+  }
+  return problems;
+}
+
+test('a page written for its own language is checked for structure', () => {
+  const item = { h: '标题', p: '正文' };
+  const good = {
+    _sources: ['https://example.com'],
+    meta: { title: '标题', description: '描述' },
+    hero: { eyebrow: '眉', titleLine1: '一', titleLine2: '二', lead: '导语', answer: `粘贴 ${PRODUCTION_MCP_URL}。` },
+    method: { title: '方式', body: '<b>粗体</b>和<code>代码</code>' },
+    setup: [item, item, item],
+    gotchas: [item, item],
+    limits: ['一', '二'],
+    faq: Array(4).fill({ q: '问', a: '答' }),
+    ctaBand: { title: '开始', sub: '连接' },
+  };
+  assert.deepEqual(originalProblems(good, good), []);
+  const breaks = {
+    'top-level': { ...good, extra: 'x' },
+    'at least 3': { ...good, setup: [item, item] },
+    'needs q and a': { ...good, faq: Array(4).fill({ q: '问' }) },
+    'is empty': { ...good, limits: ['一', ' '] },
+    'em dash': { ...good, limits: ['一', '二\u2014三'] },
+    disallowed: { ...good, limits: ['一', '<a href="x">二</a>'] },
+    unbalanced: { ...good, limits: ['一', '<b>二'] },
+    'is missing': { ...good, meta: { title: '标题' } },
+    'not on the page': { ...good, hero: { ...good.hero, answer: '粘贴 https://mcpemails.com/api/mcp2。' } },
+  };
+  for (const [expected, page] of Object.entries(breaks)) {
+    assert.match(originalProblems(page, good).join('\n'), new RegExp(expected), expected);
+  }
+});
+
 for (const { name, dir, registry } of SETS) {
   const locales = readdirSync(dir).filter((l) => l !== 'en');
+  const originals = new Set(registry.flatMap((e) => (e.originals ?? []).map((l) => `${l}/${e.slug}.json`)));
 
   test(`${name}: every translated file mirrors its English source`, () => {
     for (const locale of locales) {
@@ -53,6 +138,11 @@ for (const { name, dir, registry } of SETS) {
         const where = `${name}/${locale}/${file}`;
         const enPath = join(dir, 'en', file);
         assert.ok(existsSync(enPath), `${where} has no English source`);
+        if (originals.has(`${locale}/${file}`)) {
+          const page = (path) => JSON.parse(readFileSync(path, 'utf8'));
+          assert.deepEqual(originalProblems(page(join(dir, locale, file)), page(enPath)), [], where);
+          continue;
+        }
         const en = leaves(JSON.parse(readFileSync(enPath, 'utf8')));
         const tr = leaves(JSON.parse(readFileSync(join(dir, locale, file), 'utf8')));
 
@@ -100,6 +190,9 @@ for (const { name, dir, registry } of SETS) {
       }
       for (const locale of entry.locales) {
         assert.ok(known.has(locale), `${name} ${entry.slug} lists ${locale}, which the locale policy does not know`);
+      }
+      for (const locale of entry.originals ?? []) {
+        assert.ok(locale !== 'en' && entry.locales.includes(locale), `${name} ${entry.slug}: originals lists ${locale}, which has no page`);
       }
     }
   });

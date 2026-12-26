@@ -1,0 +1,120 @@
+{
+  "_sources": [
+    "https://github.com/QwenLM/qwen-code/blob/main/docs/users/features/mcp.md (read 2026-12-26: qwen mcp add --transport http, /mcp, scopes and settings files, httpUrl and url, --header, untrusted folders, OAuth redirect and token storage, qwen mcp list and remove)",
+    "https://qwenlm.github.io/qwen-code-docs/en/users/features/mcp/ (the same guide on the docs site)",
+    "https://qwenlm.github.io/qwen-code-docs/en/users/features/channels/email/ (the Email channel: a dedicated mailbox for sending tasks to Qwen Code)",
+    "Qwen Code interface strings in the QwenLM/qwen-code repository (Authenticate, 认证)",
+    "Platform research report p07 and the platform plan, 2026-12-26 (command, sign-in steps, search terms)",
+    "apps/web/src/lib/clients/content/en/gemini-cli.json and manus.json (page model, shared limits and FAQ copy)",
+    "apps/web/src/lib/connect/content/zh/qq.json, netease-163.json and tencent-exmail.json (where each mailbox issues its authorization code or client password)"
+  ],
+  "meta": {
+    "title": "E-Mail in Qwen Code: ein MCP-Befehl zum Lesen und Senden",
+    "description": "Fügen Sie Ihr Postfach mit einem Befehl zu Qwen Code hinzu: qwen mcp add, dann /mcp und Authenticate. OAuth-Anmeldung, kein API-Schlüssel. Gmail, Outlook, IMAP."
+  },
+  "hero": {
+    "eyebrow": "Qwen Code + E-Mail",
+    "titleLine1": "Geben Sie Qwen Code Ihr Postfach",
+    "titleLine2": "mit einem MCP-Befehl",
+    "lead": "Über den eingebauten Email-Kanal von Qwen Code schicken Sie dem Agenten Aufgaben, indem Sie an ein eigens dafür eingerichtetes Postfach schreiben. Werkzeuge für Ihre eigenen E-Mails bekommt der Agent dadurch nicht. Die liefert MCPEmails als MCP-Server: Gmail, Outlook, iCloud, Yahoo, QQ, 163, die eigene Domain oder jeder IMAP-Server, mehrere Postfächer gleichzeitig, mit Zugriff, den Sie je Postfach festlegen, und auf Wunsch mit einer Freigabe vor dem Senden.",
+    "meta0": "1 Postfach kostenlos, dauerhaft",
+    "meta1": "OAuth, kein API-Schlüssel nötig",
+    "meta2": "E-Mails werden live abgerufen, nie gespeichert",
+    "answer": "Um E-Mail mit Qwen Code zu verbinden, führen Sie im Terminal qwen mcp add --transport http mcpemails https://mcpemails.com/api/mcp aus. Starten Sie dann qwen, tippen Sie /mcp, wählen Sie den neuen Server und dann Authenticate: Ihr Browser öffnet die Anmeldeseite von MCPEmails, auf der Sie Postfächer und Berechtigungen wählen. Ein API-Schlüssel ist nicht nötig, und der Server wird in ~/.qwen/settings.json für alle Ihre Projekte gespeichert."
+  },
+  "method": {
+    "title": "So verbindet sich Qwen Code: OAuth, kein API-Schlüssel",
+    "body": "Qwen Code unterstützt OAuth für Remote-MCP-Server mit <b>dynamischer Client-Registrierung</b>, der Befehl enthält also nur einen Namen und die URL. Wenn Sie <b>Authenticate</b> wählen, öffnet Qwen Code Ihren Browser und wartet unter <code>http://localhost:7777/oauth/callback</code> auf die Antwort. Auf dem Zustimmungsbildschirm von MCPEmails wählen Sie Read-only, Standard, Full access oder Custom, für alle Postfächer oder für bestimmte. Qwen Code legt das Token in <code>~/.qwen/mcp-oauth-tokens.json</code> ab und erneuert es, wenn es abläuft. Die Verbindung steht unter Dashboard, API-Schlüssel als <code>OAuth:</code> mit dem Namen des Clients dahinter, und dort widerrufen Sie sie auch."
+  },
+  "setup": [
+    {
+      "h": "Kostenloses Konto erstellen und Postfach verbinden",
+      "p": "Registrieren Sie sich auf mcpemails.com, ohne Kreditkarte, und verbinden Sie Ihr Postfach unter Dashboard, Postfächer. Ein Postfach ist dauerhaft kostenlos."
+    },
+    {
+      "h": "Server mit einem Befehl hinzufügen",
+      "p": "Führen Sie <code>qwen mcp add --transport http mcpemails https://mcpemails.com/api/mcp</code> aus. Der Befehl schreibt in Ihre Benutzereinstellungen, <code>~/.qwen/settings.json</code>, der Server steht also in jedem Projekt bereit. Mit <code>--scope project</code> schreibt er stattdessen in <code>.qwen/settings.json</code> im aktuellen Projekt."
+    },
+    {
+      "h": "In Qwen Code anmelden",
+      "p": "Starten Sie <code>qwen</code>, tippen Sie <code>/mcp</code>, wählen Sie <code>mcpemails</code> und dann <b>Authenticate</b>. Ihr Browser öffnet MCPEmails. Melden Sie sich an, wählen Sie eine Zugriffsstufe und die Postfächer, die Qwen Code nutzen darf, und geben Sie den Zugriff frei."
+    },
+    {
+      "h": "Prüfen und nach Ihren E-Mails fragen",
+      "p": "<code>qwen mcp list</code> zeigt den Server. Bitten Sie Qwen Code in einer Sitzung, Ihre Postfächer aufzulisten oder die E-Mail mit dem Log des fehlgeschlagenen Builds zu suchen und eine Antwort zu entwerfen."
+    }
+  ],
+  "gotchas": [
+    {
+      "h": "In settings.json heißt das Feld httpUrl, nicht url",
+      "p": "Wenn Sie die Einstellungsdatei von Hand bearbeiten, lautet der Eintrag <code>{\"mcpServers\":{\"mcpemails\":{\"httpUrl\":\"https://mcpemails.com/api/mcp\"}}}</code>. In Qwen Code steht <code>httpUrl</code> für Streamable HTTP und <code>url</code> für den älteren SSE-Transport. MCPEmails ist ein Streamable-HTTP-Server, das Feld muss also <code>httpUrl</code> heißen."
+    },
+    {
+      "h": "Nicht vertrauenswürdige Ordner überspringen MCP-Server",
+      "p": "In einem Ordner, dem Sie nicht vertraut haben, überspringt eine Qwen-Code-Sitzung die MCP-Verbindungen, auch Server, die im Benutzerbereich gespeichert sind. Fehlen die E-Mail-Werkzeuge, prüfen Sie, ob dem Ordner vertraut wird."
+    },
+    {
+      "h": "Kein Browser auf diesem Rechner",
+      "p": "Die Anmeldung kehrt zu localhost zurück und lässt sich deshalb über SSH oder auf einem entfernten Rechner nicht abschließen. Erstellen Sie dort unter Dashboard, API-Schlüssel einen API-Schlüssel und fügen Sie den Server stattdessen mit einem Header hinzu: <code>qwen mcp add --transport http mcpemails https://mcpemails.com/api/mcp --header \"Authorization: Bearer mcpe_YOUR_API_KEY\"</code>."
+    },
+    {
+      "h": "Wo das Token liegt",
+      "p": "Standardmäßig speichert Qwen Code OAuth-Token in <code>~/.qwen/mcp-oauth-tokens.json</code> als Klartext, den nur Ihr Benutzerkonto lesen kann. Setzen Sie <code>QWEN_CODE_FORCE_ENCRYPTED_FILE_STORAGE=true</code>, damit es den Schlüsselbund des Systems nutzt, wo es einen gibt, oder eine verschlüsselte Datei."
+    },
+    {
+      "h": "Der Email-Kanal ist eine andere Funktion",
+      "p": "Der Email-Kanal von Qwen Code verbindet ein eigens dafür eingerichtetes Postfach über IMAP und SMTP, damit Sie dem Agenten Aufgaben per E-Mail schicken und Antworten als reinen Text bekommen. Er ist ein Weg, mit dem Agenten zu sprechen. MCPEmails gibt dem Agenten Werkzeuge, um in den Postfächern, die Sie schon nutzen, E-Mails zu lesen, zu durchsuchen, zu entwerfen, zu senden und abzulegen. Die beiden kommen sich nicht in die Quere."
+    },
+    {
+      "h": "Wieder entfernen",
+      "p": "<code>qwen mcp remove mcpemails</code> löscht den Eintrag. Widerrufen Sie zusätzlich die Verbindung unter Dashboard, API-Schlüssel, damit das Token nicht mehr funktioniert."
+    }
+  ],
+  "limits": [
+    "Anfragen sind je nach Tarif begrenzt: 60 pro Minute in Free, 120 in Personal, 300 in Pro und 1.000 in Business. Jeder Schlüssel hat außerdem Stunden- und Tageslimits, die mit dem Tarif steigen.",
+    "Die MCP-Verbindung arbeitet rein nach Anfrage und Antwort. Sie schickt neue E-Mails nie von sich aus in die App, neue E-Mails wecken Ihren Agenten also nie von selbst. Um auf eingehende E-Mails zu reagieren, fragen Sie in festen Abständen ab oder starten Sie in Pro und Business per Webhook einen Workflow oder ein Skript.",
+    "E-Mails werden bei jedem Aufruf live von Ihrem Anbieter abgerufen und nie gespeichert. Gespeichert wird nur das verschlüsselte OAuth-Token oder App-Passwort. Ein widerrufenes Token oder ein geändertes Postfachpasswort beendet den Zugriff deshalb sofort."
+  ],
+  "faq": [
+    {
+      "q": "Wie verbinde ich E-Mail mit Qwen Code?",
+      "a": "Führen Sie <code>qwen mcp add --transport http mcpemails https://mcpemails.com/api/mcp</code> aus, starten Sie <code>qwen</code>, tippen Sie <code>/mcp</code>, wählen Sie <code>mcpemails</code> und dann Authenticate. Nachdem Sie den Zugriff im Browser freigegeben haben, kann Qwen Code in den Postfächern, die Sie mit MCPEmails verbunden haben, E-Mails lesen, durchsuchen, entwerfen, senden und ablegen."
+    },
+    {
+      "q": "Wie füge ich Qwen Code einen Remote-MCP-Server hinzu?",
+      "a": "Mit <code>qwen mcp add --transport http</code>, einem Namen und der Server-URL, oder indem Sie unter mcpServers einen Eintrag in <code>~/.qwen/settings.json</code> (alle Projekte) oder <code>.qwen/settings.json</code> (ein Projekt) anlegen. Für einen Streamable-HTTP-Server heißt das Feld in der Datei <code>httpUrl</code>. Server, die eine Anmeldung brauchen, autorisieren Sie im Dialog <code>/mcp</code>."
+    },
+    {
+      "q": "Warum zeigt Qwen Code die E-Mail-Werkzeuge nicht an?",
+      "a": "Drei Dinge sind zu prüfen. Der Server ist noch nicht angemeldet: Tippen Sie <code>/mcp</code>, wählen Sie <code>mcpemails</code> und dann Authenticate. Dem Ordner wird nicht vertraut, dann überspringt Qwen Code MCP-Server. Oder der Eintrag in settings.json nutzt <code>url</code>, wo <code>httpUrl</code> stehen muss."
+    },
+    {
+      "q": "Kann ich statt der Browser-Anmeldung einen API-Schlüssel verwenden?",
+      "a": "Ja. Erstellen Sie unter Dashboard, API-Schlüssel einen Schlüssel mit genau den Scopes, die Sie brauchen, und übergeben Sie ihn beim Hinzufügen des Servers mit <code>--header \"Authorization: Bearer mcpe_YOUR_API_KEY\"</code>. Das ist der Weg für SSH-Sitzungen, Container und andere Rechner ohne Browser."
+    },
+    {
+      "q": "Worin unterscheidet sich das vom Email-Kanal von Qwen Code?",
+      "a": "Der Email-Kanal ist ein Posteingang für den Agenten: Sie schreiben an ein eigens dafür eingerichtetes Postfach, und Qwen Code antwortet per E-Mail. MCPEmails ist die andere Richtung. Es gibt Qwen Code Werkzeuge für die Arbeit in Ihren eigenen Postfächern, etwa einen Thread suchen, eine Antwort entwerfen oder Nachrichten ablegen."
+    },
+    {
+      "q": "Funktioniert dieselbe Einrichtung für Qwen Chat oder QwenWork?",
+      "a": "Nein, jede App hat ihre eigene. Die Desktop-App von Qwen Chat und der Desktop-Client 千问 nehmen einen JSON-Eintrag mit einem API-Schlüssel, beschrieben auf der Qwen-Seite unter mcpemails.com/docs/qwen. QwenWork meldet sich über seine Seite Connectors mit OAuth an, beschrieben auf der QwenWork-Seite unter mcpemails.com/docs/qwenwork."
+    },
+    {
+      "q": "Welche Postfächer erreicht Qwen Code auf diesem Weg?",
+      "a": "Outlook.com und Microsoft 365 über „Mit Microsoft anmelden“, wobei bei einem Arbeitskonto eventuell einmalig die IT-Administration die App freigeben muss; Gmail, iCloud, Fastmail (oder per Fastmail-Anmeldung), Yahoo, Zoho und Yandex mit einem App-Passwort; QQ Mail und 163 Mail mit dem Autorisierungscode (授权码), den diese Dienste ausstellen; und jedes andere Postfach, das IMAP und SMTP auf den Standardports spricht. Qwen Code ruft zuerst inbox_list auf und findet so jedes verbundene Postfach samt ID."
+    },
+    {
+      "q": "Kann Qwen Code E-Mails senden, ohne dass ich es mitbekomme?",
+      "a": "Nur wenn Sie es zulassen. Senden erfordert den Scope send:email, eine als Nur-Lese-Zugriff freigegebene Verbindung kann also überhaupt nicht senden. Zusätzlich kann der Inhaber eines Postfachs im Dashboard eine menschliche Freigabe verlangen. Dann wartet jedes Senden, Antworten, Weiterleiten, Senden eines Entwurfs und geplante Senden, bis eine Person es freigibt."
+    },
+    {
+      "q": "Werden meine E-Mails auf Ihren Servern gespeichert?",
+      "a": "Nein. Jede Nachricht wird für die Anfrage, die sie anfordert, live von Ihrem Anbieter abgerufen und direkt an Qwen Code übergeben. Gespeichert wird nur das verschlüsselte OAuth-Token oder App-Passwort, in einer einzigen Datenregion, Stockholm, damit spätere Aufrufe sich authentifizieren können. Wenn Sie das Postfach im Dashboard löschen oder den Zugriff bei Ihrem Anbieter widerrufen, endet die Verbindung sofort."
+    }
+  ],
+  "ctaBand": {
+    "title": "Geben Sie Qwen Code die Postfächer, die Sie schon nutzen",
+    "sub": "Ein Befehl, eine Anmeldung. Ein Postfach dauerhaft kostenlos, keine Kreditkarte nötig."
+  }
+}

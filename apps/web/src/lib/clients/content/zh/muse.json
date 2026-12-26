@@ -1,0 +1,95 @@
+{
+  "_sources": [
+    "https://www.meta.com/help/superintelligence/1687253048996149/",
+    "https://dev.meta.ai/docs/muse-code/extending",
+    "Muse Code 1.4.28 CLI (2026-12-13), https://dev.meta.ai/docs/muse-code/changelog",
+    "apps/web/app/.well-known/oauth-authorization-server/route.ts",
+    "apps/web/components/auth/AuthorizeApp.jsx"
+  ],
+  "meta": {
+    "title": "Meta Muse 连接邮箱：用 MCP 接入 Muse 和 Muse Code",
+    "description": "给 Meta Muse 添加自定义邮箱连接器。复制一段提示词或一条 Muse Code 命令，OAuth 登录，先用只读权限读取和搜索邮件。Meta AI 里不能添加。"
+  },
+  "hero": {
+    "eyebrow": "Meta Muse",
+    "titleLine1": "把邮箱连接到",
+    "titleLine2": "Meta Muse",
+    "lead": "找出工作邮箱里最近的一张发票，或者问问哪些邮件还没有回复。Muse 的连接器列表里有 Gmail 和 Outlook Mail；MCPEmails 作为自定义连接器，把 Outlook、Microsoft 365、Gmail、iCloud、QQ邮箱、163 邮箱 和其他 IMAP 邮箱放进同一个连接。",
+    "meta1": "OAuth 登录",
+    "answer": "在 muse.ai 或 Muse 应用的对话里，让 Muse 为 https://mcpemails.com/api/mcp 创建一个自定义连接器。Muse 会发出一张连接器卡片，点击“Connect”，登录 MCPEmails，选择 Muse 可以使用的邮箱。这一步目前不能在 WhatsApp 里完成。Meta AI（meta.ai、WhatsApp、Instagram 和 Messenger 里的助手）是另一个产品，不能添加自定义连接器。"
+  },
+  "method": {
+    "title": "Muse 能做什么？",
+    "body": "先用只读权限读取和搜索邮件。发信需要 <code>send:email</code> 权限。你还可以开启审批，每封邮件都要等你批准才会发出。Muse 面向 18 岁以上的成年人，Meta 列出的开放地区包括香港、台湾、新加坡和日本，不包括中国大陆；能用哪些连接器，因地区和账户而不同。"
+  },
+  "prompt": {
+    "intro": "把下面的提示词发到 Muse 对话里。用终端的话，直接看 Muse Code 部分。",
+    "label": "粘贴到 Muse",
+    "text": "请创建一个名为 MCPEmails 的自定义连接器，连接远程 MCP 服务器 {url}，使用 Streamable HTTP 和 OAuth。请给我登录链接。连接后，只列出我的邮箱，不要打开或改动任何邮件。"
+  },
+  "setup": [
+    {
+      "h": "连接邮箱",
+      "p": "登录 MCPEmails，在控制台的“邮箱”页面添加邮箱：Outlook 用 Microsoft 账户登录，QQ邮箱 和 163 邮箱 填授权码。"
+    },
+    {
+      "h": "打开 Muse",
+      "p": "在 <code>muse.ai</code> 或 Muse 应用里新建对话，把下面的提示词粘贴进去。"
+    },
+    {
+      "h": "检查访问范围",
+      "p": "Muse 发出连接器卡片后，点击 <b>Connect</b>。确认登录页面在 <code>mcpemails.com</code> 上，然后选一个邮箱和“只读”。"
+    },
+    {
+      "h": "检查结果",
+      "p": "确认 Muse 列出了你连接的邮箱。Muse 请求使用工具时，可以选 Allow once、Always allow 或 Deny。然后让它按主题找出最近的一张发票。"
+    }
+  ],
+  "fallback": {
+    "eyebrow": "Muse Code",
+    "title": "在 Muse Code 里设置邮箱",
+    "sub": "终端用的是另一个连接，要单独设置。",
+    "steps": [
+      {
+        "h": "打开终端",
+        "p": "用 <code>muse --version</code> 查看已安装的版本。"
+      },
+      {
+        "h": "添加服务器",
+        "p": "运行下面的命令。命令里的 <code>--user</code> 表示把服务器保存到你的用户设置里。如果命令提示参数有误，以 Muse Code 自己的帮助信息为准。"
+      },
+      {
+        "h": "登录",
+        "p": "运行 <code>muse mcp login mcpemails --scope read:email</code>，在浏览器里允许访问。"
+      },
+      {
+        "h": "检查工具",
+        "p": "在 Muse Code 里运行 <code>/mcp</code>，找到 <code>inbox_list</code>。"
+      }
+    ]
+  },
+  "gotchas": [
+    {
+      "h": "Muse 向你要密码或密钥",
+      "p": "不要把密码、授权码或密钥发到对话里。让 Muse 给出这个远程 MCP 服务器的 OAuth 登录链接。如果登录卡住，让 Muse 重新给一个登录链接，在电脑上完成。登录页面的域名不认识，就停下来。"
+    },
+    {
+      "h": "Muse Code 提示 401 错误",
+      "p": "再运行一次 <code>muse mcp login mcpemails --scope read:email</code>。如果注册失败，检查你的设置里有没有关闭 <code>mcp_oauth_dynamic_client_registration</code>。"
+    }
+  ],
+  "faq": [
+    {
+      "q": "MCPEmails 不在 Muse 的连接器列表里，也能用吗？",
+      "a": "能。在对话里让 Muse 创建自定义连接器就可以，不需要先上架。Meta 不审核自定义连接器，所以批准之前，请看清它请求的权限。"
+    },
+    {
+      "q": "怎么断开 Muse 的连接？",
+      "a": "在 Muse 的 Settings → Connectors 里断开这个连接器，再到 MCPEmails 控制台的“API 密钥”页面撤销对应的 OAuth 条目。在 Muse Code 里，运行 <code>muse mcp logout mcpemails</code> 退出本机的登录。"
+    }
+  ],
+  "ctaBand": {
+    "title": "先用一个邮箱试试 Muse",
+    "sub": "从只读搜索开始，权限以后可以再改。"
+  }
+}

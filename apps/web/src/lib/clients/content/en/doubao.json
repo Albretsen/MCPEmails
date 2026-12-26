@@ -1,0 +1,125 @@
+{
+  "_sources": [
+    "https://www.doubao.com/work/docs/zh-cn/articles/705018132598-plugins (Doubao Work help, 使用插件: 插件·技能·伙伴, + 添加, 新建自定义连接器, 服务器名称, 传输类型, 服务器 URL, 自定义 Headers, 保存, 本地电脑 and 云电脑, 新工作任务; read 2026-12-26)",
+    "https://www.doubao.com/work (web app bundle, read 2026-12-26: 连接器需要授权, 去授权, 授权成功, 授权超时，请重试, 授权页签被浏览器拦截，请允许弹出页签后重试, 连接器运行失败, 自定义连接器仅支持在本地电脑中使用, 请前往豆包电脑版新建自定义连接器)",
+    "https://www.dola.com/chat/ (web app bundle, read 2026-12-26: Create Custom Connector, Server name, Transport type, Server URL, Custom headers, Authorization required, Authorize, Authorization completed, Open the Dola desktop app to create custom connectors; labels not seen in a running Dola app)",
+    "https://open.doubao.com/document/plugin-docs-center/02-mcp/01-mcp-server/integration-and-development-spec (HTTPS, dynamic client registration, public client with PKCE S256)",
+    "https://cli.im/open-api/agent/open-platform-mcp/doubao-work.html (third-party walkthrough of the OAuth route: empty headers, save, authorize in the browser; older sidebar label)",
+    "https://revor.ai/zh/docs/mcp/connect (third-party, same OAuth route)",
+    "https://www.lonntec.com/support/iotube-mcp/doubao/ (third-party, same OAuth route)",
+    "https://zhimayuandi.com/blog/doubao-custom-mcp-connectors/ (third-party: 连接器运行失败 and 重新启动)",
+    "Community Doubao Work manual at crazyowen.cn, connectors chapter (names QQ 邮箱 among the built-in connectors; not a vendor page)",
+    "Platform research report p06 (Doubao, Dola, TRAE, DeepSeek), 2026-12-26",
+    "apps/web/src/lib/clients/content/en/manus.json (shared setup, limits and FAQ copy)",
+    "apps/web/src/lib/connect/content/en/qq.json, netease-163.json, tencent-exmail.json, outlook.json, gmail.json (mailbox credentials)"
+  ],
+  "meta": {
+    "title": "Connect Email to Doubao: Doubao Work MCP Setup",
+    "description": "Add Gmail, Outlook, QQ Mail or any IMAP mailbox to Doubao Work (豆包工作) as a custom MCP connector with OAuth. Desktop app only. Dola works too. One inbox free."
+  },
+  "hero": {
+    "eyebrow": "Doubao + email",
+    "titleLine1": "Connect your email to Doubao",
+    "titleLine2": "in the Doubao Work desktop app",
+    "lead": "Doubao Work (豆包工作), the Doubao desktop app, can add a custom MCP connector, and MCPEmails is one. It gives Doubao tasks Gmail, Outlook, QQ Mail, 163 Mail and any IMAP mailbox, several at once, and sends can wait for your approval. The Doubao website and phone app cannot add it.",
+    "meta0": "1 inbox free, forever",
+    "meta1": "OAuth, no API key needed",
+    "meta2": "Email fetched live, never stored",
+    "answer": "Doubao can read, search, draft and send your email through the Doubao Work desktop app (豆包工作). Open 插件·技能·伙伴, click + 添加, choose 新建自定义连接器, set 传输类型 to HTTP, paste https://mcpemails.com/api/mcp as the 服务器 URL and save, then click 去授权 and sign in to MCPEmails. The Doubao website and phone app cannot add a custom connector; outside China, use the Dola desktop app, which has the same screen in English."
+  },
+  "method": {
+    "title": "How Doubao Work connects: OAuth, no API key",
+    "body": "Leave <b>自定义 Headers</b> (custom headers) empty. Doubao Work registers itself with this server through <b>RFC 7591 dynamic client registration</b>, so there is no client ID to create. When you click <b>去授权</b> it opens your browser for the standard MCP OAuth flow with PKCE. You sign in to MCPEmails and choose the scopes and inboxes Doubao may use, and the token carries nothing more. The connection is listed in Dashboard, API Keys as <code>OAuth:</code> followed by the client name, which is where you revoke it."
+  },
+  "setup": [
+    {
+      "h": "Create a free account and connect a mailbox",
+      "p": "Sign up at mcpemails.com, no card needed, and connect your mailbox under Dashboard, Inboxes. One inbox is free, forever. Do this first: the authorization step in Doubao Work has a time limit."
+    },
+    {
+      "h": "Open the plugins page in Doubao Work",
+      "p": "Open the Doubao Work desktop app and sign in. In the left sidebar click <b>插件·技能·伙伴</b> (plugins, skills, workmates). On the <b>插件</b> page click <b>+ 添加</b> at the top right and choose <b>新建自定义连接器</b> (new custom connector)."
+    },
+    {
+      "h": "Fill in the connector",
+      "p": "<b>服务器名称</b> (server name): <code>mcpemails</code>. <b>传输类型</b> (transport type): <b>HTTP</b>. <b>服务器 URL</b>: <code>https://mcpemails.com/api/mcp</code>. Leave <b>自定义 Headers</b> empty and click <b>保存</b> (save)."
+    },
+    {
+      "h": "Click 去授权 and sign in",
+      "p": "A dialog titled <b>连接器需要授权</b> (the connector needs authorization) appears. Click <b>去授权</b>. Your browser opens MCPEmails: sign in, choose read-only or a wider level and which inboxes Doubao may reach, and approve. Back in Doubao Work you see <b>授权成功</b> (authorized)."
+    },
+    {
+      "h": "Use it in a task",
+      "p": "Start a new task and keep it on <b>本地电脑</b> (local computer). Click <b>插件</b> under the input box and pick the connector, or type / or @ and choose it there. Then ask Doubao to list your inboxes."
+    }
+  ],
+  "gotchas": [
+    {
+      "h": "The website and the phone app cannot add it",
+      "p": "A custom connector is created in the desktop app and runs only on a local computer. The dialog says so itself: 自定义连接器仅支持在本地电脑中使用. The Doubao website sends you to the desktop app when you try, and the phone app has no such screen. A task that runs on a cloud computer (云电脑) cannot use the connector either."
+    },
+    {
+      "h": "Saving is not signing in, and the sign-in times out",
+      "p": "Until you click <b>去授权</b> and finish in the browser, the connector cannot be used. If you see 授权超时，请重试, the browser step took too long: have your MCPEmails account and mailbox ready, then click again. If you see 授权页签被浏览器拦截, your browser blocked the new tab: allow pop-ups and retry."
+    },
+    {
+      "h": "If it says 连接器运行失败",
+      "p": "That message means the connector did not start, and it names the place where you can restart it (重新启动). Restart it there, then try the task again."
+    },
+    {
+      "h": "The sidebar entry has had other names",
+      "p": "Older builds call the entry 技能 · 连接器 · 伙伴 and put a 新建 button at the top right. The dialog that opens and the fields in it are the same. The entry may be hidden until you sign in."
+    },
+    {
+      "h": "Outside China, use Dola",
+      "p": "Dola is the version of Doubao for users outside China. In the Dola desktop app open <b>Plugins</b>, choose <b>Add</b>, then <b>Create Custom Connector</b>, and fill in the same fields: <b>Server name</b>, <b>Transport type</b> HTTP, <b>Server URL</b>, with <b>Custom headers</b> left empty. Click <b>Save</b>, then <b>Authorize</b>, and sign in in the browser."
+    },
+    {
+      "h": "Turn on approval before a long task",
+      "p": "Doubao Work can run many steps by itself. Turn on human approval for the inbox in the MCPEmails dashboard so every send waits for you, or choose read-only on the consent screen so the connection has no <code>send:email</code> scope."
+    }
+  ],
+  "limits": [
+    "Requests are rate limited by plan: 60 per minute on Free, 120 on Personal, 300 on Pro and 1,000 on Business. Each key also has hourly and daily limits that grow with the plan.",
+    "The MCP connection is request and response only. It never pushes new mail into the app, so new mail never wakes your agent by itself. To react to arriving mail, poll on a schedule, or on Pro and Business use a webhook to start a workflow or script.",
+    "Mail is fetched live from your provider on every call and never stored. Only the encrypted OAuth token or app password is kept, so a revoked token or a changed mailbox password ends access immediately."
+  ],
+  "faq": [
+    {
+      "q": "Can Doubao read and send my email?",
+      "a": "Yes, in the Doubao Work desktop app with an email MCP connector added. With MCPEmails connected, Doubao can read, search, organize, draft, reply to and send mail. The Doubao website and phone app cannot add a custom connector."
+    },
+    {
+      "q": "How do I add an MCP server to Doubao?",
+      "a": "In the Doubao Work desktop app, click 插件·技能·伙伴, then + 添加 on the 插件 page, and choose 新建自定义连接器. Set 传输类型 to HTTP, enter https://mcpemails.com/api/mcp as the 服务器 URL, leave 自定义 Headers empty and save. Then click 去授权, sign in in the browser and approve."
+    },
+    {
+      "q": "Does this work with Dola?",
+      "a": "Yes. The Dola desktop app has the same dialog with English labels: Plugins, Add, Create Custom Connector, then Save and Authorize. The Dola web app tells you to open the desktop app to create a custom connector."
+    },
+    {
+      "q": "Doubao Work has its own plugins. Why add this one?",
+      "a": "Doubao Work's own plugins each cover one service, and the list changes. Community guides name QQ Mail among them, so if your only mailbox is one a built-in plugin covers, that plugin may be enough. MCPEmails adds the rest: Gmail, Outlook and Microsoft 365, iCloud, 163 Mail, company mail and any IMAP mailbox, several of them through one connector, with access set per mailbox and sends that can wait for your approval."
+    },
+    {
+      "q": "Which mailboxes can Doubao reach this way?",
+      "a": "Outlook.com and Microsoft 365 over Sign in with Microsoft, where a work account may need an IT admin to approve the app once. QQ Mail and 163 Mail with the authorization code (授权码) each of them issues for mail clients. Tencent Exmail with the mailbox password, or a client-specific password when Secure Login is on. Gmail, iCloud, Fastmail, Yahoo, Zoho and Yandex with an app-specific password, and any other mailbox that speaks IMAP and SMTP on the standard ports. Doubao calls inbox_list first to discover every connected mailbox."
+    },
+    {
+      "q": "Do I need an API key?",
+      "a": "No. Leave 自定义 Headers empty and sign in with 去授权. If you prefer a key, create one in Dashboard, API Keys, click + 添加 under 自定义 Headers, and enter Authorization as the Header 名称 and Bearer, a space and your key as the Header 值."
+    },
+    {
+      "q": "Can Doubao send email without me seeing it?",
+      "a": "Only if you let it. Sending is gated on the send:email scope, so a connection without that scope cannot send at all. On top of that, an inbox owner can require human approval in the dashboard, which holds every send, reply, forward, draft send and scheduled send until a person releases it."
+    },
+    {
+      "q": "Is my email stored on your servers?",
+      "a": "No. Every message is fetched live from your provider for the request that asked for it and handed straight to your agent. Only the encrypted OAuth token or app password is kept, in the Stockholm data region, so future calls can authenticate. Deleting the inbox in the dashboard, or revoking access at your provider, ends the connection at once."
+    }
+  ],
+  "ctaBand": {
+    "title": "Give Doubao the mailboxes you already use",
+    "sub": "One connector, one sign-in. One inbox free forever, no card required."
+  }
+}

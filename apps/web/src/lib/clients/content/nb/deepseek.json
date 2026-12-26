@@ -1,0 +1,122 @@
+{
+  "_sources": [
+    "https://www.deepseek.com/en/harness/ (DeepSeek Harness: open source, public preview, desktop app or web UI started from code; read 2026-12-26)",
+    "https://www.deepseek.com/en/download/ (desktop downloads: macOS on Apple silicon, Windows)",
+    "https://github.com/deepseek-ai/deepseek-harness/blob/master/packages/experimental/client-ui-connectors/README.md (Connectors under Experimental plugins, the + menu, Add MCP server, Import MCP servers, authentication choices, Connect, Test connection, name rule with OAuth)",
+    "https://github.com/deepseek-ai/deepseek-harness (client-ui-connectors, mcp-account and ui-plugin-manager locale files: English and Chinese labels and statuses; mcp-client README: sign-in time limit; root README: npx @deepseek-ai/dsh web)",
+    "https://github.com/deepseek-ai/deepseek-harness/discussions/14510 (OAuth is not detected from a plain URL)",
+    "https://api-docs.deepseek.com/news/news261113/ and https://api-docs.deepseek.com/updates/ (the chat app's features, no connectors)",
+    "Platform research report p06 (Doubao, Dola, TRAE, DeepSeek), 2026-12-26",
+    "apps/web/src/lib/clients/content/en/manus.json (shared setup, limits and FAQ copy)",
+    "apps/web/src/lib/connect/content/en/qq.json, netease-163.json, tencent-exmail.json, outlook.json, gmail.json (mailbox credentials)"
+  ],
+  "meta": {
+    "title": "Koble e-post til DeepSeek: MCP-oppsett i Harness",
+    "description": "Chat-appen til DeepSeek kan ikke koble til en postkasse. DeepSeek Harness kan: legg til MCPEmails som MCP-server med OAuth for Gmail, Outlook og IMAP."
+  },
+  "hero": {
+    "eyebrow": "DeepSeek + e-post",
+    "titleLine1": "Koble e-posten din til DeepSeek",
+    "titleLine2": "gjennom DeepSeek Harness",
+    "lead": "Chat-appen til DeepSeek, på nettet og på telefon, har ingen koblinger, så den når ikke en postkasse. DeepSeek Harness, DeepSeeks skrivebordsapp med åpen kildekode, kan legge til en ekstern MCP-server. Legg til MCPEmails der, så kan DeepSeek lese, søke i, skrive utkast til og sende e-post i Gmail, Outlook, QQ Mail og enhver IMAP-postkasse.",
+    "meta0": "1 innboks gratis, for alltid",
+    "meta1": "OAuth, ingen API-nøkkel nødvendig",
+    "meta2": "E-post hentes direkte, lagres aldri",
+    "answer": "DeepSeek kan jobbe med e-posten din gjennom DeepSeek Harness, skrivebordsappen deres. Chat-appen til DeepSeek på nettet og på telefon har ingen koblinger og kan ikke legge til en MCP-server. I DeepSeek Harness åpner du Plugins, slår på Connectors under Experimental plugins, trykker + og velger Add MCP server, skriver inn et navn med små bokstaver og URL-en https://mcpemails.com/api/mcp, setter Authentication til OAuth og lagrer. Trykk deretter Connect og logg inn på MCPEmails i nettleseren."
+  },
+  "method": {
+    "title": "Slik kobler DeepSeek Harness seg til: OAuth, valgt for hånd",
+    "body": "DeepSeek Harness finner ikke ut fra URL-en at en server krever innlogging. En server som lagres med <b>Authentication</b> satt til <b>None</b>, åpner ingen innlogging og kobler seg ikke til. Velg <b>OAuth</b> og la <b>Client ID (optional)</b> og <b>Scope (optional)</b> stå tomme. Når du trykker <b>Connect</b>, registrerer Harness seg selv med <b>RFC 7591 dynamisk klientregistrering</b> og autoriserer med <b>autorisasjonskode pluss PKCE</b>. Tokenet har bare de tilgangene og innboksene du godkjenner på samtykkeskjermen til MCPEmails. Tilkoblingen vises under Dashboard, API Keys som <code>OAuth:</code> etterfulgt av klientnavnet, og det er der du tilbakekaller den."
+  },
+  "setup": [
+    {
+      "h": "Opprett en gratis konto og koble til en postkasse",
+      "p": "Registrer deg på mcpemails.com, uten kort, og koble til postkassen under Dashboard, Inboxes. Én innboks er gratis, for alltid. Gjør dette først: DeepSeek Harness gir innloggingen ti minutter."
+    },
+    {
+      "h": "Slå på Connectors",
+      "p": "Installer DeepSeek Harness fra deepseek.com (macOS på Apple silicon, eller Windows) og åpne <b>Plugins</b>. Under <b>Experimental plugins</b> slår du på <b>Connectors</b>."
+    },
+    {
+      "h": "Legg til MCP-serveren",
+      "p": "Trykk <b>+</b> ved overskriften <b>Connectors</b> og velg <b>Add MCP server</b>. <b>Name</b>: <code>mcpemails</code>, med små bokstaver. <b>Connection</b>: <b>URL</b>, deretter <code>https://mcpemails.com/api/mcp</code>."
+    },
+    {
+      "h": "Velg OAuth og lagre",
+      "p": "Sett <b>Authentication</b> til <b>OAuth</b>. La <b>Client ID (optional)</b> og <b>Scope (optional)</b> stå tomme og trykk <b>Save</b>. Lagring åpner ikke nettleseren."
+    },
+    {
+      "h": "Trykk Connect og logg inn",
+      "p": "Trykk <b>Connect</b> på siden til serveren. Statusen viser <b>Waiting for you to confirm in the browser</b>. Logg inn på MCPEmails, velg tilgangsnivå og innbokser, og godkjenn. Statusen endres til <b>Connected</b>. Trykk <b>Test connection</b> for å sjekke, og be deretter DeepSeek liste innboksene dine."
+    }
+  ],
+  "gotchas": [
+    {
+      "h": "Chat-appen til DeepSeek kan ikke dette",
+      "p": "chat.deepseek.com og telefonappene til DeepSeek har ingen koblinger og ikke noe sted å legge til en MCP-server, så det finnes ikke noe felt for URL-en til MCPEmails. Vil du la DeepSeek håndtere e-post, bruker du DeepSeek Harness."
+    },
+    {
+      "h": "OAuth velges ikke for deg",
+      "p": "Med bare URL-en fylt ut og Authentication stående på None lagres serveren, men den åpner aldri en innlogging og kobler seg ikke til. <b>Import MCP servers</b>, som kopierer servere fra Codex, Claude Code og andre verktøy, tar bare med navnet og URL-en, så sett Authentication til OAuth på siden til serveren etter en import."
+    },
+    {
+      "h": "Navnet må ha små bokstaver",
+      "p": "Med OAuth kan navnet bare inneholde små bokstaver, sifre og -, og det må begynne med en bokstav. <code>mcpemails</code> passer."
+    },
+    {
+      "h": "Ingen Connectors-seksjon, eller ingen Add MCP server",
+      "p": "Connectors er en eksperimentell plugin og er av til du slår den på under Experimental plugins på Plugins-siden. DeepSeek Harness er i offentlig forhåndsvisning og endres ofte: hvis Add MCP server fortsatt mangler etter det, oppdaterer du DeepSeek Harness først."
+    },
+    {
+      "h": "Logg inn på datamaskinen som kjører DeepSeek Harness",
+      "p": "Autorisasjonen må fullføres i en nettleser på datamaskinen som kjører DeepSeek Harness. Det gjelder også nettgrensesnittet som startes med <code>npx @deepseek-ai/dsh web</code>. Innloggingen har ti minutter. Etter det trykker du Connect igjen."
+    },
+    {
+      "h": "Slå på godkjenning før en lang oppgave",
+      "p": "DeepSeek Harness kan kjøre mange steg på egen hånd. Slå på menneskelig godkjenning for innboksen i MCPEmails-dashbordet, så hver sending venter på deg, eller velg skrivebeskyttet på samtykkeskjermen, så tilkoblingen ikke får tilgangen <code>send:email</code>."
+    }
+  ],
+  "limits": [
+    "Forespørsler er begrenset etter plan: 60 per minutt på Free, 120 på Personal, 300 på Pro og 1 000 på Business. Hver nøkkel har også grenser per time og per døgn som øker med planen.",
+    "MCP-tilkoblingen er rent forespørsel og svar. Den sender aldri ny e-post inn i appen, så ny e-post vekker aldri agenten din av seg selv. Vil du reagere på innkommende e-post, kan du polle etter en tidsplan, eller på Pro og Business bruke en webhook til å starte en arbeidsflyt eller et skript.",
+    "E-post hentes direkte fra leverandøren ved hvert kall og lagres aldri. Bare det krypterte OAuth-tokenet eller app-passordet beholdes, så et tilbakekalt token eller et endret passord for postkassen stopper tilgangen umiddelbart."
+  ],
+  "faq": [
+    {
+      "q": "Kan DeepSeek lese e-posten min?",
+      "a": "Ja, men ikke i chat-appen til DeepSeek. chat.deepseek.com og telefonappene har ingen koblinger og kan ikke legge til en MCP-server. DeepSeek Harness, skrivebordsappen til DeepSeek, kan: med MCPEmails lagt til leser, søker, skriver utkast og sender DeepSeek e-post i postkassene du kobler til."
+    },
+    {
+      "q": "Hvordan kobler jeg Gmail eller Outlook til DeepSeek?",
+      "a": "Koble til postkassen i MCPEmails først: Outlook med Microsoft-innlogging, Gmail med et app-passord fra Google. I DeepSeek Harness slår du deretter på Connectors under Plugins, legger til en MCP-server med URL-en https://mcpemails.com/api/mcp, setter Authentication til OAuth, lagrer, trykker Connect og logger inn."
+    },
+    {
+      "q": "Støtter chat-appen til DeepSeek MCP eller koblinger?",
+      "a": "Nei. Chat-appen på nettet, iOS og Android har ingen koblinger og ingen MCP-innstillinger. Egendefinerte MCP-servere er en funksjon i DeepSeek Harness."
+    },
+    {
+      "q": "Er dette det samme som en DeepSeek MCP-server?",
+      "a": "Nei. De fleste prosjekter som kalles en DeepSeek MCP-server, lar andre verktøy kalle modellene til DeepSeek. Denne siden handler om den andre retningen: å gi DeepSeek Harness e-postverktøy, så DeepSeek kan lese og skrive e-posten din."
+    },
+    {
+      "q": "Trenger jeg en API-nøkkel?",
+      "a": "Nei. Det holder å velge OAuth. Vil du heller bruke en nøkkel, oppretter du en i Dashboard, API Keys, setter Authentication til Bearer token og limer inn nøkkelen der."
+    },
+    {
+      "q": "Hvilke postkasser kan DeepSeek nå på denne måten?",
+      "a": "Outlook.com og Microsoft 365 via Microsoft-innlogging, der en jobbkonto kan trenge at en IT-administrator godkjenner appen én gang. QQ Mail og 163 Mail med autorisasjonskoden (授权码) som hver av dem utsteder for e-postklienter. Gmail, iCloud, Fastmail, Yahoo, Zoho og Yandex med et app-spesifikt passord, og enhver annen postkasse som støtter IMAP og SMTP på standardportene. DeepSeek kaller inbox_list først for å finne alle tilkoblede postkasser, så flere postkasser virker gjennom én server."
+    },
+    {
+      "q": "Kan DeepSeek sende e-post uten at jeg ser det?",
+      "a": "Bare hvis du tillater det. Sending krever tilgangen send:email, så en tilkobling uten den tilgangen kan ikke sende i det hele tatt. I tillegg kan eieren av en innboks kreve menneskelig godkjenning i dashbordet, som holder tilbake hver sending, hvert svar, hver videresending, hvert utkast som sendes og hver planlagte sending til en person slipper den gjennom."
+    },
+    {
+      "q": "Lagres e-posten min på serverne deres?",
+      "a": "Nei. Hver melding hentes direkte fra leverandøren din for forespørselen som ba om den, og sendes rett videre til agenten din. Bare det krypterte OAuth-tokenet eller app-passordet beholdes, i dataregionen Stockholm, slik at fremtidige kall kan autentiseres. Sletter du innboksen i dashbordet, eller tilbakekaller tilgangen hos leverandøren, avsluttes tilkoblingen med en gang."
+    }
+  ],
+  "ctaBand": {
+    "title": "Gi DeepSeek postkassene du allerede bruker",
+    "sub": "Én server, én innlogging. Én innboks gratis for alltid, uten kort."
+  }
+}
