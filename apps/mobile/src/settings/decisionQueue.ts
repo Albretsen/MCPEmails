@@ -232,7 +232,7 @@ export function createDecisions({ undo, agreed, trouble, clock = real }: Ports) 
         const failed = ends.flatMap(end => 'failed' in end! ? [end.failed] : []);
         if (failed.length) trouble();
         const open = failed.length === 1 && screenOf(owner) ? () => screenOf(owner)?.open({ entry: failed[0] }) : undefined;
-        if (items.length === 1) return finish(failed.length ? { message: unsent(failed[0]), failed: true, open }
+        if (items.length === 1) return finish(failed.length ? { message: unsent(failed[0]), failed: true, unsure: unconfirmed(failed[0]), open }
           : later.length ? { message: t('Scheduled for {time}', { time: moment(later[0]) }) } : sent ? { message: t('Sent') } : undefined);
         const message = [sent && t('{count} sent', { count: sent }), later.length && t('{count} scheduled', { count: later.length }),
           failed.length && t('{count} not sent', { count: failed.length })].filter(Boolean).join(' · ');

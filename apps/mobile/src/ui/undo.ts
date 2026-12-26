@@ -1,5 +1,5 @@
-/** What the card says when it is over. `failed` stays until somebody dismisses it. */
-export type Ended = { message: string; title?: string; failed?: boolean; open?: () => void };
+/** What the card says when it is over. `failed` stays until somebody dismisses it. `unsure`: an email that may have gone out after all. */
+export type Ended = { message: string; title?: string; failed?: boolean; unsure?: boolean; open?: () => void };
 
 export type Offer = {
   /** The email this is about. */
@@ -22,6 +22,7 @@ export type Card = {
   id: number; title?: string; message: string;
   /** `open` is the only one with an Undo. */
   phase: 'open' | 'working' | 'done' | 'failed';
+  unsure?: boolean;
   open?: () => void;
 };
 
@@ -61,7 +62,7 @@ export function createUndo(clock: Clock = { set: setTimeout, clear: timer => cle
     const next = pick();
     const same = shown && next && shown.id === next.id && shown.message === next.message && shown.phase === next.phase &&
       shown.title === next.title && shown.open === next.open;
-    if (!same) shown = next && { id: next.id, title: next.title, message: next.message, phase: next.phase, open: next.open };
+    if (!same) shown = next && { id: next.id, title: next.title, message: next.message, phase: next.phase, ...(next.unsure ? { unsure: true } : {}), open: next.open };
     listeners.forEach(notify => notify());
   }
   const find = (id: number) => entries.find(entry => entry.id === id);
@@ -106,7 +107,7 @@ export function createUndo(clock: Clock = { set: setTimeout, clear: timer => cle
     }, told)).then(ended => {
       if (!entries.includes(entry)) return;
       if (!ended || (entry.quiet && !ended.failed)) return drop(entry);
-      Object.assign(entry, { message: ended.message, title: ended.title ?? entry.title, open: ended.open,
+      Object.assign(entry, { message: ended.message, title: ended.title ?? entry.title, unsure: ended.unsure, open: ended.open,
         phase: ended.failed ? 'failed' : 'done', quiet: false });
       stay(entry);
       if (!ended.failed) leaveAfter(entry, times.done, () => { drop(entry); changed(); });
@@ -158,7 +159,7 @@ export function createUndo(clock: Clock = { set: setTimeout, clear: timer => cle
     },
     /** Says how something ended after its own card was gone: the app was locked, or another workspace was open. */
     tell(ended: Ended): number {
-      const entry: Entry = { id: ++count, title: ended.title, message: ended.message, open: ended.open, phase: ended.failed ? 'failed' : 'done',
+      const entry: Entry = { id: ++count, title: ended.title, message: ended.message, unsure: ended.unsure, open: ended.open, phase: ended.failed ? 'failed' : 'done',
         offer: { message: ended.message, commit: async () => {}, undo() {} }, quiet: false, held: false, due: false };
       entries = [...entries, entry];
       if (!ended.failed) leaveAfter(entry, times.done, () => { drop(entry); changed(); });
