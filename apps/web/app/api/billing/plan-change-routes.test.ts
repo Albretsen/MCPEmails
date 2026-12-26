@@ -360,3 +360,20 @@ test('an unreadable amount changes nothing: no quote, no downgrade', async (t) =
   assert.equal((await call(downgradeRoute, { action: 'confirm', confirm: true })).body.changed ?? false, false);
   assert.equal(updates.length, 0);
 });
+
+test('an unreadable amount does not stop a confirmed keep or early resume', async (t) => {
+  t.mock.method(console, 'error', () => {});
+  const now = Math.floor(Date.now() / 1000);
+  seed({ email: 'staff@mcpemails.com' });
+  priceReadFails = true;
+  current = proSub({ currency: 'inr', cancelAt: now + 10 * 86_400 });
+  const kept = await call(keepRoute, { action: 'keep', confirm: true });
+  assert.deepEqual([kept.status, kept.body.changed, kept.body.amountCents], [200, true, null]);
+
+  seed({ email: 'staff@mcpemails.com' });
+  current = proSub({ currency: 'inr' });
+  await call(pauseRoute, { action: 'pause', months: 1, confirm: true });
+  priceReadFails = true;
+  const resumed = await call(pauseRoute, { action: 'resume_early', confirm: true });
+  assert.deepEqual([resumed.status, resumed.body.changed], [200, true]);
+});
