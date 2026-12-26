@@ -1,6 +1,7 @@
 import type { useAuth } from '../auth/useAuth';
 import { t } from '../i18n/index.ts';
 import { PhoneNotifications } from '../settings/AskFirst';
+import { inboxState } from '../settings/feedState.ts';
 import type { PreferencePage, Store } from '../settings/presentation';
 import { Mark, Page, Row, Section, Unlinked } from '../settings/Rows';
 import { knownAssistants } from './assistantStatus';
@@ -28,8 +29,10 @@ export function ApprovalSetup({ auth, store, refresh, refreshing, practice, conn
     <Section label={t('Inboxes')}>
       {mailboxes.map((box, i) => {
         const { text, asks, page } = sendingState(store, box);
+        const state = inboxState(store.data, box);
         return <Row key={box.id} id={'setup-rule-' + i} title={box.email} detail={text} onPress={() => openSettings(page)}
-          icon={box.status === 'active' ? <Mark name={{ ios: 'envelope', android: 'mail' }} tone={asks ? 'blue' : 'amber'} /> : <Unlinked />} />;
+          icon={state === 'attention' ? <Unlinked />
+            : <Mark name={{ ios: 'envelope', android: 'mail' }} tone={asks || state === 'unfinished' ? 'blue' : 'amber'} />} />;
       })}
       {connect ? <Row id="setup-open-inbox" title={t('Connect an inbox')} tone="blue" onPress={connect} />
         : !mailboxes.length && <Row title={t('Ask a workspace owner to connect an inbox')} />}

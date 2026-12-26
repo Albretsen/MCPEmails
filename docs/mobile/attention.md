@@ -75,7 +75,7 @@ To check on a phone, open `held-list`: swipe a row slowly past the middle and ba
 
 `src/approval/DraftCard.tsx` draws the email. Its text comes from `src/message`, which every page that shows an email's text uses: a request, the original of a forward, a saved draft and Activity.
 
-**Recipients** (`People.tsx`). Each address has a line of its own, and a tap offers to copy it (on Android also to add it to contacts, which the contacts app does itself). A field without an address has no row, unless it holds the mistake. Over five, the first four are shown and one line opens the rest. The rest is open from the start when the wrong address is among them. A long address breaks at “@”, then behind a dot.
+**Recipients** (`PeopleRow.tsx`). Each address has a line of its own, and a tap offers to copy it (on Android also to add it to contacts, which the contacts app does itself). A field without an address has no row, unless it holds the mistake. Over five, the first four are shown and one line opens the rest. The rest is open from the start when the wrong address is among them. A long address breaks at “@”, then behind a dot.
 
 **The text** (`MessageText.tsx`). Any word can be selected, with the phone's own menu. iOS can only copy all of React Native's selectable text, so there it is a `UITextView` (`MessageText.swift`). The page asks how high it will be before the first frame, so nothing moves. Android uses React Native's text, and `MessageTextView.kt` around it keeps a finger on a link from selecting the word.
 
@@ -107,6 +107,35 @@ A signed-in account has four tabs: Attention, [Drafts](drafts.md), Automations a
 - **Badges**: Attention shows the number on the app icon. Automations shows how many need a fix, from `useStoppedAutomations()`. iOS paints every badge in the open tab's color, so all tabs share one. Drafts never has a badge and never counts on the app icon.
 
 `@react-navigation/bottom-tabs` ships the native bar under its `unstable` entry, so its version is pinned. Read its changelog before raising it. The sample preview below keeps its single stack.
+
+## Editing a request
+
+**Edit** opens a sheet over the request (`src/approval/Sheets.tsx`). Cancel and Save stay above the keyboard, and Save keeps its size while it works. Everything that isn't saved, also photos and files, goes through `src/approval/unsaved.ts`. What is still on its way from a screen of the phone, a photo or a contact, waits in `arrivals.ts` and finds the form again after a lock. A mistake is shown where it is, and a save that failed at the top of the sheet, with all of the text still there.
+
+**Recipients** (`Recipients.tsx`, also the fields of a saved draft)
+
+- Each address can be changed or removed. A wrong one is marked at once and never dropped. Several can be pasted, with commas, semicolons, spaces or line breaks between them.
+- Return finishes an address. On an empty line it goes on to the next field. Cc and Bcc are behind one line until they are needed or have an address.
+- People from the requests, drafts and activity already on the phone are suggested first (`people.ts`). After them come the contacts that the app may read.
+- **The app never asks for access to contacts.** The button in the field opens the phone's own list (`modules/air-preview`: `CNContactPickerViewController`, or `ACTION_PICK` on Android). It runs outside the app, which gets the one address that is tapped. Someone with several addresses shows them all.
+- From iOS 18 Apple's `ContactAccessButton` is under the suggestions. One tap shares that one person. It is there while nobody has decided about contacts, or when only some are shared.
+- Someone who allowed contacts in an earlier version keeps them as suggestions. They are read while an address is typed, kept in memory only and forgotten when the app is left. This is why `READ_CONTACTS` and `NSContactsUsageDescription` are still there.
+- Where a workspace allows only its own domain, contacts are left out.
+
+**Photos and files** (`AddFiles.tsx`, `photos.ts`, `photoUtils.ts`)
+
+- **Add files** offers the photo library, the camera and Files. The library is the system's picker and needs no access. The camera asks the first time it is chosen. When it was turned off, the app says how to turn it on. It is left out where there is none, such as in the iOS simulator, and before Android 10, where it would also need access to all files.
+- A photo is drawn anew as a JPEG, at most 2048 points on its longest side, and smaller until it fits. So nothing of the original goes along: not the place, the time or the name of the phone. A screenshot stays a PNG while it is small enough. Originals are deleted, also when something goes wrong. A picture chosen under Files is a file like any other and is sent as it is.
+- A photo is named after when it was added, such as `Photo 26 Dec 14.30.jpg`, in the language of the app. Two files never get the same name.
+- An email takes 10 files and 5 MB. The form says at once which file doesn't fit and how much is left. Save waits for a photo that is still being made ready.
+- The copies wait in the cache folder `DocumentPicker`. Only their names are kept with unsaved text, and sign-out deletes them.
+
+**When it is sent** (`Schedule.tsx`, `quickTimes` in `scheduleUtils.ts`)
+
+- Now, in 1 hour, this evening, tomorrow or Monday, whichever make sense at that time, or a date and time up to a year ahead with the phone's own picker. They go by the clock on the wall, so summer time moves none of them.
+- Times are written like every other time in the app and follow the phone's setting for 12 or 24 hours. A request holds a moment and not a time zone, so no zone is shown.
+
+`preview/attention/held` has requests to try all of this with. Re: Delivery date also has a file. A save in `preview/attention/held-problems` fails for the request called Approving fails.
 
 ## Session boundaries
 

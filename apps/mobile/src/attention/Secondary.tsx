@@ -1,15 +1,13 @@
 import { t } from '../i18n/index.ts';
-import { isHosted } from '../auth/deployment.ts';
 import { Touch, space } from '../ui/Touch';
 import { formatSchedule } from '../approval/scheduleUtils';
 import { SymbolView, type SymbolViewProps } from '../ui/Symbol';
-import { type ReactNode, useRef, useState } from 'react';
+import { type ReactNode, useRef } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { Switch } from '../ui/Switch';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import type { Summary } from './account';
-import { openSetupPage } from '../onboarding/services';
-import { Mark, Row, Section } from '../settings/Rows';
+import { Finish } from '../settings/Rows';
+import { SignOut } from '../settings/SignOut';
 import type { useAuth } from '../auth/useAuth';
 import { Action, ErrorText } from '../ui/Air';
 import type { Activity, AttentionItem, Scenario } from './model';
@@ -46,18 +44,14 @@ function Icon({ name, color }: { name: SymbolViewProps['name']; color: string })
 }
 
 type SettingsProps = {
-  setup?: { label: string; saveFailed: boolean; open: () => void };
+  setup?: { label: string; open: () => void };
   auth: ReturnType<typeof useAuth> | null;
-  summary?: Summary;
   exitPreview: () => void;
 };
 
-export function Settings({ auth, setup, summary, exitPreview }: SettingsProps) {
+/** For a development account, which has none of the settings of a real one. */
+export function Settings({ auth, setup, exitPreview }: SettingsProps) {
   const air = useAttention();
-  const [failed, setFailed] = useState(false);
-  async function openMailbox() {
-    setFailed(!await openSetupPage(auth, 'mailbox'));
-  }
   const lock = Boolean(auth?.biometric || auth?.lockEnabled);
   const label = t('Unlock with {method}', { method: auth?.biometric ?? t('device security') });
   return (
@@ -92,26 +86,8 @@ export function Settings({ auth, setup, summary, exitPreview }: SettingsProps) {
           )}
         </Group>
       )}
-      {setup?.saveFailed && <ErrorText message={t('Setup progress couldn’t be saved on this device.')} />}
       {auth && <ErrorText message={auth.error} />}
-      {!!auth && isHosted(auth.environment) && <>
-        <Section label={t('Email')} note={t('Open the dashboard in your browser to manage mailboxes and approval rules.')}>
-          <Row title={t('Mailboxes')} id="settings-mailboxes" onPress={openMailbox}
-            icon={<Mark name={{ ios: 'tray', android: 'inbox' }} />}
-            detail={!summary ? t('Connection status unavailable') : summary.disconnectedCount
-              ? t('{count} need attention', { count: summary.disconnectedCount }) : summary.mailboxConnected ? t('Connected') : t('No connected inbox')} />
-          <Row title={t('Approvals')} detail={t('Manage sending rules in your browser')} id="settings-approvals"
-            icon={<Mark name={{ ios: 'checkmark.seal', android: 'verified' }} />} onPress={openMailbox} />
-          <Row title={t('Notifications')} detail={t('Phone alerts are unavailable in this build.')}
-            icon={<Mark name={{ ios: 'bell', android: 'notifications' }} />} />
-        </Section>
-        <ErrorText message={failed ? t('Couldn’t open the dashboard. Try again.') : null} />
-      </>}
-      <Touch testID={auth ? 'sign-out' : 'exit-preview'} accessibilityRole="button"
-        onPress={auth ? auth.signOut : exitPreview}
-        style={[panel, s.row, s.center, { backgroundColor: air.paper }]}>
-        <Text style={[s.control, { color: auth ? air.error : air.blue }]}>{auth ? t('Sign out') : t('Exit preview')}</Text>
-      </Touch>
+      {auth ? <SignOut signOut={auth.signOut} /> : <Finish id="exit-preview" label={t('Exit preview')} action={exitPreview} />}
     </Screen>
   );
 }
@@ -247,7 +223,6 @@ const s = StyleSheet.create({
   note: { fontSize: 14, lineHeight: 20, marginHorizontal: space[4] },
   row: { minHeight: 54, paddingHorizontal: space[16], paddingVertical: space[12], flexDirection: 'row', gap: space[12], alignItems: 'center' },
   divider: { height: StyleSheet.hairlineWidth, marginLeft: space[16] },
-  center: { justifyContent: 'center' },
   centerText: { textAlign: 'center' },
   stack: { flex: 1, gap: space[4] },
   text: { fontSize: 17, flex: 1 },

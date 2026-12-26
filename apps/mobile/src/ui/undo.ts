@@ -110,13 +110,23 @@ export function createUndo(clock: Clock = { set: setTimeout, clear: timer => cle
       entry.held = held;
       if (!held && entry.due) { entry.due = false; commit(entry); changed(); }
     },
-    /** Swiped away. What could still be undone is settled now. */
-    dismiss(id: number) {
+    /** Swiped away. What could still be undone is settled now. False: it had already gone. */
+    dismiss(id: number): boolean {
       const entry = find(id);
-      if (!entry) return;
+      if (!entry) return false;
       if (entry.phase === 'done' || entry.phase === 'failed') drop(entry);
       else { entry.quiet = true; commit(entry); }
       changed();
+      return true;
+    },
+    /** Says how something ended after its own card was gone: the app was locked, or another workspace was open. */
+    tell(ended: Ended): number {
+      const entry: Entry = { id: ++count, title: ended.title, message: ended.message, open: ended.open, phase: ended.failed ? 'failed' : 'done',
+        offer: { message: ended.message, commit: async () => {}, undo() {} }, quiet: false, held: false, due: false };
+      entries = [...entries, entry];
+      if (!ended.failed) leaveAfter(entry, times.done, () => { drop(entry); changed(); });
+      changed();
+      return entry.id;
     },
     /** Before the app is left, the account signed out or the workspace changed. Resolves when the server has answered. */
     async flush(): Promise<void> {

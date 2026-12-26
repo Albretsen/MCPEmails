@@ -32,11 +32,11 @@ Record in-app previews separately from OS notifications, simulated authenticatio
 
 ### Review revisions
 
-Rebuild both development clients before testing. The file preview module, date and time picker, and contacts access require native code. Existing clients from the first walkthrough lack those modules.
+Rebuild both development clients before testing. The file preview module, the date and time picker, photos, the camera and the phone's list of contacts require native code. A client from before them leaves out what it can't do. [Editing a request](attention.md#editing-a-request) describes the form.
 
-- Pick several local files, preview each in Edit and Review, remove one and verify the saved attachment list. The sample keeps copies on the device and discards them when leaving review. Actual mail attachment uploads remain separate from this exercise.
-- Paste several email addresses into To, Cc or Bcc. Check suggestion selection and chip removal. Guests use fictional contacts. In a signed-in edit the user may opt in to reading device contacts for that edit. Do not grant access on the owner's behalf.
-- Select **Now** or **Later**. Verify a future time on the native calendar and clock, then check local time and zone in Review and Recent activity. An elapsed time should prevent confirmation.
+- Add several photos from the library and several files, preview each in Edit and Review, remove one and verify the saved attachment list. On a phone, take one with the camera too. The sample keeps copies on the device and discards them when leaving review. Actual mail attachment uploads remain separate from this exercise.
+- Paste several email addresses into To, Cc or Bcc. Check suggestion selection, and changing and removing an address. Guests use fictional contacts. In a signed-in edit the button in the field opens the phone's own list, without asking for access. Do not share contacts on the owner's behalf.
+- Under **Send**, select **Now**, one of the quick choices and **Pick a date and time**. Verify a future time on the native calendar and clock, then check it in Review and Recent activity. An elapsed time should prevent confirmation.
 - Results drop in from the top. Swipe one away, let a success disappear by itself, and open the email from a failure. Check Reduce Motion. A dismissal must never clear a newer receipt.
 
 ## Checkpoint 3 · Real-time Attention

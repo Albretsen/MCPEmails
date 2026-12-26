@@ -1,11 +1,12 @@
 import { SymbolView, type SymbolViewProps } from '../ui/Symbol';
 import { Children, Fragment, type ReactNode } from 'react';
-import { Platform, RefreshControl, ScrollView, StyleSheet, Text, type TextStyle, useWindowDimensions, View } from 'react-native';
+import { ActivityIndicator, Platform, RefreshControl, ScrollView, StyleSheet, Text, type TextStyle, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { feedback, panel, useAttention } from '../attention/theme';
 import { Touch, space } from '../ui/Touch';
 import { ErrorText } from '../ui/Air';
 import { Chevron, rowStyles } from '../ui/JoinedCard';
+import type { MailStatus } from '../ui/MailRow';
 import { Waiting } from '../ui/Waiting';
 
 type Symbol = SymbolViewProps['name'];
@@ -26,7 +27,7 @@ export function Page({ children, refresh, refreshing = false, id, waiting }: {
   const air = useAttention();
   const inset = useSafeAreaInsets();
   return (
-    <ScrollView testID={id} style={{ backgroundColor: air.page }} contentInsetAdjustmentBehavior="automatic"
+    <ScrollView testID={id} style={{ backgroundColor: air.page }} contentInsetAdjustmentBehavior="automatic" keyboardShouldPersistTaps="handled"
       refreshControl={refresh ? <RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={air.blue} /> : undefined}
       contentContainerStyle={[s.page, { paddingHorizontal: Math.max(space[20], inset.left, inset.right),
         // iOS adds the safe area itself, the tab bar included.
@@ -77,21 +78,31 @@ export function Section({ children, label, note, action }: { action?: ReactNode;
 }
 
 type RowProps = {
-  // lines keeps room for that many lines of detail. clip shows only the first.
+  // lines keeps room for that many lines of detail. clip shows only one, with the end of a file's name.
   title: string; detail?: string; lines?: number; clip?: boolean; id?: string; icon?: ReactNode; end?: ReactNode;
   onPress?: () => void; selected?: boolean; disabled?: boolean; tone?: 'ink' | 'blue' | 'error';
+  /** How a setting is now, in a word or two at the right. */
+  value?: string;
+  /** What this needs. Looks like the status of an email. */
+  status?: MailStatus;
 };
 
-export function Row({ title, detail, lines, clip, icon, onPress, selected, end, id, disabled, tone = 'ink' }: RowProps) {
+export function Row({ title, detail, value, status, lines, clip, icon, onPress, selected, end, id, disabled, tone = 'ink' }: RowProps) {
   const air = useAttention();
   const { fontScale } = useWindowDimensions();
+  // Beside large text there is no room for it.
+  const below = fontScale > 1.3;
+  const now = value && <Text style={[rowStyles.detail, { color: air.muted }, !below && s.value]}>{value}</Text>;
   const content = <>
     {icon}
     <View style={rowStyles.copy}>
       <Text style={[rowStyles.name, { color: disabled ? air.muted : air[tone] }]}>{title}</Text>
-      {detail && <Text numberOfLines={clip ? 1 : undefined}
+      {detail && <Text numberOfLines={clip ? 1 : undefined} ellipsizeMode="middle"
         style={[rowStyles.detail, { color: air.muted }, lines ? { minHeight: Math.ceil(lines * rowStyles.detail.lineHeight * fontScale) + 1 } : undefined]}>{detail}</Text>}
+      {status && <Text style={[rowStyles.detail, s.status, { color: air[status.tone] }]}>{status.text}</Text>}
+      {below && now}
     </View>
+    {!below && now}
     {end ?? (selected ? <SymbolView name={{ ios: 'checkmark', android: 'check' }} size={19} tintColor={air.blue} />
       : onPress && selected === undefined ? <Chevron />
         : null)}
@@ -102,11 +113,15 @@ export function Row({ title, detail, lines, clip, icon, onPress, selected, end, 
   ) : <View testID={id} style={s.row} accessible={!end}>{content}</View>;
 }
 
-export function Finish({ id, label, action, danger }: { id: string; label: string; action: () => void; danger?: boolean }) {
+export function Finish({ id, label, action, danger, busy }: {
+  id: string; label: string; action: () => void; danger?: boolean; busy?: boolean;
+}) {
   const air = useAttention();
-  return <Touch testID={id} accessibilityRole="button" onPress={action}
-    style={[panel, s.row, { justifyContent: 'center', backgroundColor: air.paper }]}>
-    <Text style={[rowStyles.name, { color: danger ? air.error : air.blue }]}>{label}</Text>
+  const color = danger ? air.error : air.blue;
+  return <Touch testID={id} accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ busy, disabled: busy }}
+    disabled={busy} onPress={action} style={[panel, s.row, { justifyContent: 'center', backgroundColor: air.paper }]}>
+    {busy && <ActivityIndicator color={color} />}
+    <Text style={[rowStyles.name, { color }]}>{label}</Text>
   </Touch>;
 }
 
@@ -121,4 +136,6 @@ const s = StyleSheet.create({
   note: { fontSize: 14, lineHeight: 20, marginHorizontal: space[4], marginTop: space[8] },
   divider: { height: StyleSheet.hairlineWidth, marginLeft: space[16] },
   row: { ...rowStyles.row, minHeight: 54 },
+  value: { flexShrink: 1, maxWidth: '50%', textAlign: 'right' },
+  status: { fontWeight: '600' },
 });

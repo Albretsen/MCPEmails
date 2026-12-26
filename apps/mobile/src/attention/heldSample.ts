@@ -1,3 +1,4 @@
+import { encodedSize, type Upload } from '../approval/attachmentProtocol.ts';
 import { WorkspaceUnavailable } from '../auth/accountTransport.ts';
 import type { AppData, ApprovalChange, ActivityCommand, AttentionItem, ActivityEntry, NotificationPreferences } from '../settings/contract.ts';
 import { sampleRequest } from '../drafts/sample.ts';
@@ -41,12 +42,12 @@ function expired(n: number, subject: string, sendAt?: string): ActivityEntry {
 }
 
 const later = (minutes: number) => ago(-minutes);
-/** What Activity shows about emails sent from this phone, after an approval and at a chosen time. */
+/** What Activity shows about emails sent from this phone, after an approval and at a chosen time, and about requests that were not. */
 function delivered(): ActivityEntry[] {
   const send = (n: number, minutes: number, subject: string, more: Partial<ActivityEntry>): ActivityEntry => ({ id: uuid(50 + n), mailboxId, kind: 'send',
     status: 'sent', createdAt: ago(minutes), updatedAt: ago(minutes), version: ago(minutes), subject, recipients: ['maya@example.com'], ...more });
   const approval = (n: number, minutes: number, subject: string, more: Partial<ActivityEntry> = {}) => send(n, minutes, subject,
-    { kind: 'approval', status: 'approved', createdAt: ago(minutes + 12), version: '1', actor: 'You', ...more });
+    { kind: 'approval', status: 'approved', createdAt: ago(minutes + 12), version: '1', actor: 'You', assistant: 'Claude', ...more });
   const body = 'Hi Maya,\n\nThe prints arrive on Thursday. I’ll bring them to the studio.\n\nAlex';
   return [
     // Straight from Drafts: the server keeps no text of these.
@@ -59,6 +60,18 @@ function delivered(): ActivityEntry[] {
     send(6, 1500, 'Plan for next week', { approvalId: uuid(57), sendAt: ago(1500), createdAt: ago(1620), actor: 'You', body }),
     approval(7, 1620, 'Plan for next week', { sendAt: ago(1500), body }),
     send(8, 1700, 'Reminder: Paper samples', { status: 'scheduled', sendAt: later(1500), actor: 'You', body, canManage: true }),
+    send(9, 130, 'Order confirmation', { approvalId: uuid(60), status: 'failed', reason: 'The message could not be sent.', actor: 'You', body, canManage: true, canRetry: true }),
+    approval(10, 131, 'Order confirmation', { body }),
+    send(11, 200, 'Invitation to the opening', { approvalId: uuid(62), status: 'scheduled', sendAt: later(4000), actor: 'You', body, canManage: true }),
+    approval(12, 200, 'Invitation to the opening', { sendAt: later(4000), body }),
+    approval(13, 320, 'Discount for March', { status: 'rejected', assistant: 'ChatGPT', body }),
+    // Expired and put up again: one is sent by now, one waits in Attention (`held-activity`), one nobody has asked for yet.
+    approval(14, 9000, 'Paper prices', { status: 'expired', actor: undefined, renewedAs: uuid(65), body }),
+    approval(15, 4400, 'Paper prices', { createdAt: ago(8900), body }),
+    send(16, 4399, 'Paper prices', { approvalId: uuid(65), sendAt: ago(4400), actor: 'You', body }),
+    approval(17, 400, 'Re: Frame sizes', { status: 'expired', actor: undefined, renewedAs: uuid(18), body }),
+    { ...expired(5, 'Opening hours in January'), assistant: 'Claude' },
+    { ...expired(6, 'Reminder: Framing course', ago(90)), assistant: 'ChatGPT' },
   ];
 }
 
@@ -95,10 +108,14 @@ function longList(): AttentionItem[] {
   ];
 }
 
+const plan: Upload = { name: 'Plan.txt', mime: 'text/plain', base64: 'UHJpbnRzIG9uIFRodXJzZGF5' };
+/** One whose files can be opened, taken out and added. */
+const withFiles = (item: AttentionItem): AttentionItem =>
+  ({ ...item, draft: { ...item.draft!, attachments: [{ id: 'plan', name: plan.name, mime: plan.mime, size: encodedSize(plan.base64) }] } });
 const saved = (body: string) => ({ saved: true, edit: { body } });
 const items = (): Record<HeldSample, AttentionItem[]> => ({
   held: [
-    request(1, 'Re: Delivery date', 'Hi Maya,\n\nThe prints arrive on Thursday.', { edit: { body: 'Hi Maya,\n\nThe prints arrive on Thursday.', quote } }),
+    withFiles(request(1, 'Re: Delivery date', 'Hi Maya,\n\nThe prints arrive on Thursday.', { edit: { body: 'Hi Maya,\n\nThe prints arrive on Thursday.', quote } })),
     request(2, 'Saved draft: as you left it', 'Hi Maya,\n\nThis one is still the same in Drafts.', saved('Hi Maya,\n\nThis one is still the same in Drafts.')),
     request(3, 'Saved draft: changed in the mailbox', 'Hi Maya,\n\nThis is the old text.', saved('Hi Maya,\n\nThis is the old text.')),
     request(4, 'Saved draft: gone from the mailbox', 'Hi Maya,\n\nSomeone deleted this draft.', saved('Hi Maya,\n\nSomeone deleted this draft.')),
@@ -179,18 +196,23 @@ export function heldRequest(sample: HeldSample, delay = 500, place?: Place & { w
     changed();
   }, holds);
 
+  const uploads = new Map([['plan', plan]]);
   // Queued first and sent a little later, as by the server.
   const sending = new Set<ReturnType<typeof setTimeout>>();
   function deliver({ id, subject, recipients, draft }: AttentionItem) {
     const at = new Date().toISOString();
     const entry: ActivityEntry = { id: id.replace(/^0{8}/, '00000001'), approvalId: id, mailboxId, kind: 'send', status: 'sending',
-      createdAt: at, updatedAt: at, version: 'v1', subject, recipients };
-    if (draft?.sendAt) Object.assign(entry, { status: 'scheduled', sendAt: draft.sendAt });
-    else sending.add(setTimeout(() => {
-      data.activity = data.activity!.map(row => row.id === entry.id ? { ...row, status: 'sent', version: 'v2' } : row);
+      createdAt: at, updatedAt: at, version: 'v1', subject, recipients, body: draft?.body };
+    if (draft?.sendAt) Object.assign(entry, { status: 'scheduled', sendAt: draft.sendAt, canManage: true });
+    else arrive(entry);
+    data.activity = [entry, ...data.activity!];
+  }
+  function arrive({ id }: ActivityEntry) {
+    sending.add(setTimeout(() => {
+      const at = new Date().toISOString();
+      data.activity = data.activity!.map(row => row.kind === 'send' && row.id === id ? { ...row, status: 'sent', updatedAt: at, version: at } : row);
       changed();
     }, 5000));
-    data.activity = [entry, ...data.activity!];
   }
 
   function decide({ id, action, draft, revision }: ApprovalChange) {
@@ -199,14 +221,33 @@ export function heldRequest(sample: HeldSample, delay = 500, place?: Place & { w
     if (/fails$/.test(item.subject)) throw Object.assign(new Error('Sample'), { status: 503 });
     if (action !== 'edit' || !draft) {
       data.attention = data.attention.filter(row => row !== item);
+      const { subject, recipients, createdAt, assistant } = item;
+      data.activity = [{ id, mailboxId, kind: 'approval', status: action === 'approve' ? 'approved' : 'rejected', createdAt, updatedAt: new Date().toISOString(),
+        version: String(revision), subject, recipients, assistant, actor: 'You', body: item.draft?.body, sendAt: item.draft?.sendAt ?? undefined }, ...data.activity!];
       if (action === 'approve') deliver(item);
       return;
     }
-    const { attachments: _, body, ...fields } = draft;
-    const next = rewrite({ ...item, subject: draft.subject, recipients: draft.to, draft: { ...item.draft!, ...fields } }, body);
+    const { attachments, body, ...fields } = draft;
+    const files = attachments && { attachments: attachments.map(file => {
+      if ('id' in file) return file;
+      const id = 'file-' + uploads.size;
+      uploads.set(id, file);
+      return { id, name: file.name, mime: file.mime, size: encodedSize(file.base64) };
+    }) };
+    const next = rewrite({ ...item, subject: draft.subject, recipients: draft.to, draft: { ...item.draft!, ...fields, ...files } }, body);
     data.attention = data.attention.map(row => row === item ? next : row);
   }
-  function renew({ id, sendAt }: ActivityCommand) {
+  function manage({ action, id, version, sendAt }: ActivityCommand) {
+    if (action === 'renew') return renew(id, sendAt);
+    const entry = data.activity?.find(row => row.kind === 'send' && row.id === id);
+    if (entry?.version !== version || !entry.canManage) throw Object.assign(new Error('Sample'), { status: 409 });
+    const at = new Date().toISOString();
+    const next: ActivityEntry = { ...entry, version: at, updatedAt: at, ...(action === 'reschedule' ? { sendAt }
+      : { status: action === 'cancel' ? 'cancelled' : 'sending', canManage: false, canRetry: false, reason: undefined }) };
+    data.activity = data.activity!.map(row => row === entry ? next : row);
+    if (action === 'retry') arrive(next);
+  }
+  function renew(id: string, sendAt?: string) {
     const entry = data.activity?.find(row => row.id === id);
     if (!entry?.canRenew || /fails$/.test(entry.subject)) throw Object.assign(new Error('Sample'), { status: 503 });
     const item = request(Number(id.slice(-2)), entry.subject, entry.body ?? '', { createdAt: new Date().toISOString(), edit: { body: entry.body ?? '' } });
@@ -246,13 +287,14 @@ export function heldRequest(sample: HeldSample, delay = 500, place?: Place & { w
       changed();
       return { ...structuredClone(data), results };
     }
-    else if (path === '/settings' && method === 'PATCH') renew(body as ActivityCommand);
+    else if (path === '/settings' && method === 'PATCH') manage(body as ActivityCommand);
     else if (path === '/held') {
       const item = data.attention.find(row => row.id === (body as { id: string }).id);
       const status = item?.revision === 1 && /changed/.test(item.subject) ? 'changed' : item && /gone/.test(item.subject) ? 'gone' : item && /another sender/.test(item.subject) ? 'blocked' : 'same';
       if (item && status === 'changed') data.attention = data.attention.map(row => row === item ? rewrite(row, 'Hi Maya,\n\nThis is the new text from the mailbox.') : row);
       return { user: data.user, workspaceId, status };
-    } else if (path !== '/settings') throw Object.assign(new Error('Not in the sample'), { status: 503 });
+    } else if (path === '/settings/attachment') return uploads.get((body as { attachmentId: string }).attachmentId);
+    else if (path !== '/settings') throw Object.assign(new Error('Not in the sample'), { status: 503 });
     return structuredClone(data);
   }
   return { request: request_ as <T>(path: string, options?: Options) => Promise<T>, stop: () => { clearTimeout(timer); sending.forEach(clearTimeout); listeners.clear(); } };

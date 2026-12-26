@@ -43,8 +43,8 @@ test('simulated first approval reaches Activity without changing mailbox rules o
   const selected = reduceSetup(assistant, { type: 'assistant', assistant: 'Claude' });
   assert.equal(reduceSetup(selected, { type: 'next' }).step, 'approvals');
   const store = { data, stale: false, saving: false, save: async () => assert.fail('unexpected save') };
-  assert.equal(policyLabel(store, data.mailboxes[0], 'ios'), 'Review before sending');
-  assert.equal(policyLabel(store, data.mailboxes[0], 'android'), 'Review card in chat');
+  assert.equal(policyLabel(store, data.mailboxes[0], 'ios'), 'Asks you first');
+  assert.equal(policyLabel(store, data.mailboxes[0], 'android'), 'Asks you first, also in the chat');
   assert.ok(canAct(data, decision));
   const updated = await client.changeApproval(decision);
   assert.ok(confirmed(updated, decision));

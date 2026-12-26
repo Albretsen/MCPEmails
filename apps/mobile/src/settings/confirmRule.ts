@@ -5,10 +5,10 @@ import { ruleText, type Store } from './presentation.ts';
 
 /** Asks before a rule lets more emails out. The answer can come late, so `apply` checks itself that it still counts. */
 export function confirmRule({ data, preview }: Store, box: Mailbox, policy: Policy, grouped: boolean, apply: () => void) {
-  const [title, detail] = ruleText(policy, grouped, data.chatEnabled);
-  showAlert(t('Change the sending rule?'), box.email + '\n\n' + title + '\n' + detail + '\n\n' +
-    (preview ? t('Only this preview changes.') : t('This affects future sends from this mailbox.')), [
+  const [title, action] = policy === 'off' ? [t('Let your assistant send without asking?'), t('Send without asking')]
+    : [t('Ask only in the chat?'), t('Ask in the chat')];
+  showAlert(title, [box.email, ruleText(policy, grouped, data.chatEnabled)[1], preview && t('Only this preview changes.')].filter(Boolean).join('\n\n'), [
     { text: t('Cancel'), style: 'cancel' },
-    { text: t('Change rule'), style: 'destructive', onPress: apply },
+    { text: action, style: 'destructive', onPress: apply },
   ]);
 }

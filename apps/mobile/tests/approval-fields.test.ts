@@ -5,6 +5,7 @@ import { validateDraft } from '../src/approval/fixture.ts';
 import { languages, translate } from '../src/i18n/index.ts';
 import { finished, keepLines, linesOf, addresses, addressInput, editLine, examples, labelColumn, leaveLine, limitProblem, lineOf, normalizeRecipients, rawOf, recipientError, removeFrom, suggestions, validEmail } from '../src/approval/addressUtils.ts';
 import { formatSchedule, scheduleError, tomorrowAtNine } from '../src/approval/scheduleUtils.ts';
+import { clock } from '../src/i18n/dates.ts';
 
 test('pasted lists support separators, display names, plus addresses and quoted names', () => {
   const list = 'Maya Chen <maya@example.com>; "Martin, Theo" <theo@example.com>,\n sam+studio@example.com\tlia@example.org, ';
@@ -28,9 +29,9 @@ test('reject missing To, malformed tokens and duplicate addresses across every f
 
 test('suggest by name or address excluding already chosen, duplicate and invalid entries', () => {
   const entries = [...examples, examples[0], { name: 'Chen', address: 'bad' }];
-  assert.deepEqual(suggestions(entries, 'chen', []), [examples[0]]);
-  assert.deepEqual(suggestions(entries, 'chen', ['MAYA@example.com']), []);
-  assert.equal(suggestions(entries, '@example', []).length, 3);
+  assert.deepEqual(suggestions([entries], 'chen', []), [examples[0]]);
+  assert.deepEqual(suggestions([entries], 'chen', ['MAYA@example.com']), []);
+  assert.equal(suggestions([entries], '@example', []).length, 3);
 });
 
 test('Now is explicit. Malformed, impossible, elapsed and exactly current instants fail validation', () => {
@@ -43,7 +44,9 @@ test('Now is explicit. Malformed, impossible, elapsed and exactly current instan
   const future = new Date(now + 1).toISOString();
   assert.equal(scheduleError(future, now), null);
   assert.ok(scheduleError(future, now + 2));
-  assert.match(formatSchedule(future), /2026/);
+  // Written like every other time in the app, without a zone or its name.
+  assert.equal(formatSchedule(future, new Date(now)), 'Today, ' + clock(future));
+  assert.equal(formatSchedule('someday'), 'Invalid schedule');
 });
 
 test('fixture is nine local time across month, year and daylight-saving boundaries', () => {
@@ -81,7 +84,7 @@ test('suggestion replaces only the final query after a paste, including multiple
   const { query, completed } = addressInput(['alex@example.org'], 'Sky <sky@example.org>; Maya Ch');
   assert.equal(query, 'Maya Ch');
   assert.deepEqual(completed, ['alex@example.org', 'sky@example.org']);
-  assert.deepEqual(suggestions(examples, query, completed), [examples[0]]);
+  assert.deepEqual(suggestions([examples], query, completed), [examples[0]]);
 });
 
 test('an unfinished draft can be saved, a held email can’t', () => {
@@ -148,7 +151,7 @@ test('the recipient fields write the draft only from that state', () => {
   assert.equal(source.match(/onChange\(/g)!.length, 1);
   assert.match(source, /const raw = rawOf\(next\);\s+onChange\(/);
   // The field that was left lets go of the focus.
-  assert.match(source, /reopen\(current => current === key \? undefined : current\);\s+const line = latest\.current\[key\];\s+if \(!line\.text \|\| leaving\.current\) return;\s+ended\.current = \{ key, line, at: Date\.now\(\) \};\s+update\(leaveLine\(line\)\)/);
+  assert.match(source, /reopen\(current => current === key \? undefined : current\);\s+const line = latest\.current\[key\];\s+if \(!line\.text \|\| leaving\.current\) return;\s+ended\.current = \{ key, line, at: Date\.now\(\) \};\s+update\(key, leaveLine\(line\)\)/);
 });
 
 test('a typed address takes its own line once it no longer fits beside a chip', () => {

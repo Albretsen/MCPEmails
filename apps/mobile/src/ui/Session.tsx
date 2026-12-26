@@ -5,6 +5,7 @@ import type { useAuth } from '../auth/useAuth';
 import { Action, ErrorText, Page, useAir } from './Air';
 import { LoadProblem } from './LoadProblem';
 import { useReducedMotion } from './Motion';
+import { useSignOut } from '../settings/SignOut';
 
 type Auth = ReturnType<typeof useAuth>;
 
@@ -13,6 +14,7 @@ export function Session({ auth }: { auth: Auth }) {
   const reduced = useReducedMotion();
   const unlocking = auth.status === 'unlocking';
   const offline = auth.status === 'offline';
+  const { ask, question } = useSignOut(auth.signOut, true);
   return <Page testLogin={auth.automatic} environment={auth.environment} welcome>
     <Animated.View entering={reduced ? undefined : FadeIn.duration(220)} style={s.actions}>
       {offline ? <LoadProblem id="retry" title={t("Couldn’t open your account")} detail={auth.error ?? undefined} retry={auth.retry} /> : <>
@@ -21,7 +23,8 @@ export function Session({ auth }: { auth: Auth }) {
         <Action testID="unlock" label={auth.biometric ? t("Unlock with {method}", { method: auth.biometric }) : t("Unlock")}
           onPress={auth.unlock} disabled={unlocking} />
       </>}
-      <Action label={t("Sign out")} testID="sign-out" secondary disabled={unlocking} onPress={auth.signOut} />
+      <Action label={t("Sign out")} testID="sign-out" secondary disabled={unlocking} onPress={ask} />
+      {question}
     </Animated.View>
   </Page>;
 }

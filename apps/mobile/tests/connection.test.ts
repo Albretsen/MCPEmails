@@ -23,7 +23,7 @@ test('missing or malformed details are left out, never guessed', () => {
 
 test('settings and Attention use the same words for the same state', () => {
   assert.equal(mailboxHealth({ status: 'active' }), 'Connected');
-  assert.equal(mailboxHealth({ status: 'pending' }), 'Connection pending');
+  assert.equal(mailboxHealth({ status: 'pending' }), 'Not finished');
   assert.equal(mailboxHealth({ status: 'error' }), 'Connection issue');
   assert.equal(mailboxHealth({ status: 'error', connection }), 'Reconnect needed');
   assert.equal(mailboxHealth({ status: 'error', connection: { ...connection, state: 'unavailable' } }), 'Mailbox unavailable');

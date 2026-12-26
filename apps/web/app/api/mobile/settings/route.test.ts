@@ -15,6 +15,7 @@ import { mobileContext } from '@/lib/mobile/auth';
 import { GET, PATCH } from './route.ts';
 import { POST as statusLookup } from './status/route.ts';
 import { POST as review } from './review/route.ts';
+import { POST as attachment } from './attachment/route.ts';
 import { PATCH as policy } from './policy/route.ts';
 import { PATCH as notifications } from './notifications/route.ts';
 import { readBody } from './handler.ts';
@@ -866,6 +867,20 @@ test('ordinary reconnect cannot mark an inbox active without provider authorizat
 test('private delivery details are hidden even if stale visibility still includes the inbox', async t => {
   backend(t, { scheduled: { ...failure }, otherOwner: true });
   assert.deepEqual((await (await GET(request())).json()).activity, []);
+});
+
+test('a file is sent as it is to an app that asks for that, and as JSON to the ones in the stores', async t => {
+  backend(t, { scheduled: { ...failure, payload_encrypted: false, payload: { subject: 'Plan', to: ['a@example.org'],
+    attachments: [{ filename: 'a.pdf', mime_type: 'application/pdf', data: 'AP+ACg==' }] } } });
+  const ask = (accept: string, body: object) => attachment(new Request(url + '/attachment', { method: 'POST', body: JSON.stringify(body),
+    headers: { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json', Accept: accept } }));
+  const wanted = { id: session, mailboxId, createdAt, kind: 'send', position: 0, name: 'a.pdf' };
+  const response = await ask('application/octet-stream', wanted);
+  assert.deepEqual([response.status, response.headers.get('content-type'), response.headers.get('content-length')], [200, 'application/octet-stream', '4']);
+  assert.deepEqual(Buffer.from(await response.arrayBuffer()), Buffer.from([0, 255, 128, 10]));
+  assert.deepEqual(await (await ask('*/*', wanted)).json(), { name: 'a.pdf', mime: 'application/pdf', base64: 'AP+ACg==' });
+  const refused = await ask('application/octet-stream', { ...wanted, position: 1 });
+  assert.deepEqual([refused.status, refused.headers.get('content-type')], [404, 'application/json']);
 });
 
 test('a member with company mailbox visibility can read but cannot retry or cancel', async t => {

@@ -5,9 +5,11 @@ const SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_URL ?? process.env.SUPABAS
 
 /** A person is waiting, and rejecting must not wait for the mailbox. */
 const UPSTREAM_TIMEOUT_MS = 20_000;
+/** Covers all of the download on a slow phone. */
+const FILE_TIMEOUT_MS = 280_000;
 
-/** The edge function's answer about one held send, or null without a usable one. */
-async function ask(approvalId: string, workspaceId: string): Promise<unknown> {
+/** What the edge function answers about one held send, or null. */
+async function post(body: Record<string, unknown>, timeout: number): Promise<Response | null> {
   const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
   if (!SUPABASE_URL || !serviceKey) return null;
   try {
@@ -15,16 +17,29 @@ async function ask(approvalId: string, workspaceId: string): Promise<unknown> {
       method: 'POST',
       headers: mailEdgeHeaders(serviceKey),
       redirect: 'error',
-      body: JSON.stringify({ approval_id: approvalId, workspace_id: workspaceId }),
-      signal: AbortSignal.timeout(UPSTREAM_TIMEOUT_MS),
+      body: JSON.stringify(body),
+      signal: AbortSignal.timeout(timeout),
     });
-    const payload = await upstream.json().catch(() => null);
-    return upstream.ok ? payload : null;
+    return upstream.ok ? upstream : null;
   } catch {
     // No detail in the log: the request carries a service key, and the mail is not ours to log.
     console.error('[api/approvals/original] upstream request failed');
     return null;
   }
+}
+
+const ask = async (approvalId: string, workspaceId: string): Promise<unknown> =>
+  (await post({ approval_id: approvalId, workspace_id: workspaceId }, UPSTREAM_TIMEOUT_MS))?.json().catch(() => null) ?? null;
+
+/**
+ * One file of a held forward's original, or of a saved draft that waits: its bytes,
+ * or why it can't be had. The caller has decided that this person may read the request.
+ */
+export async function fetchOriginalFile(approvalId: string, workspaceId: string, file: { position: number; name: string }): Promise<Response | string> {
+  const upstream = await post({ approval_id: approvalId, workspace_id: workspaceId, file }, FILE_TIMEOUT_MS);
+  if (upstream?.headers.get('content-type') === 'application/octet-stream') return upstream;
+  const answer = await upstream?.json().catch(() => null) as { reason?: unknown } | null | undefined;
+  return typeof answer?.reason === 'string' ? answer.reason : 'mailbox';
 }
 
 /**

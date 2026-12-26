@@ -5,13 +5,6 @@
     <string name="mcp_review">Revisar</string>
     <string name="mcp_approve">Aprovar…</string>
     <string name="mcp_reject">Recusar…</string>
-    <string name="mcp_done">Concluído</string>
-    <string name="mcp_previous">Anterior</string>
-    <string name="mcp_next">Próximo</string>
-    <string name="mcp_loading">Carregando PDF…</string>
-    <string name="mcp_page">Página %1$d de %2$d</string>
-    <string name="mcp_unavailable">Prévia de PDF indisponível</string>
-    <string name="mcp_chooser">Abrir anexo com</string>
     <string name="mcp_expiring">Pedido de aprovação expira em breve</string>
     <string name="mcp_expiring_many">%1$d pedidos de aprovação expiram em breve</string>
     <string name="mcp_reconnect">Caixa de e-mail precisa ser reconectada</string>

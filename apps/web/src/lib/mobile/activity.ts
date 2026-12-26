@@ -11,6 +11,7 @@ import { BATCH_MAX } from './approvals.ts';
 import type { Askers } from './assistants.ts';
 import { MobileError, type MobileContext } from './auth.ts';
 import { connectionStatus } from './connection.ts';
+import { fileRef } from './files.ts';
 
 type Tables = Database['public']['Tables'];
 type Box = Pick<Tables['inboxes']['Row'], 'id' | 'status' | 'visibility' | 'owner_user_id'>;
@@ -76,7 +77,7 @@ async function renewals(ctx: MobileContext, boxes: Box[], rows: Decision[]) {
   return result;
 }
 
-function details(ctx: MobileContext, approval?: Decision, send?: Send, offered = false) {
+function details(ctx: MobileContext, contents: boolean, approval?: Decision, send?: Send, offered = false) {
   const summary = readSummary(approval?.summary);
   const payload = ctx.role === 'viewer' ? null : ctx.fixture ? summary : readPayload(approval ?? send);
   const draft = (approval?.operation === 'draft_send' ? draftSnapshotFrom(payload) : payload) ?? summary;
@@ -84,15 +85,24 @@ function details(ctx: MobileContext, approval?: Decision, send?: Send, offered =
     ? forwardPreview(ctx.language, line(approval.triage_rule_name), payload.include_attachments !== false || payload.as_attachment === true,
       typeof payload.body === 'string' ? payload.body : '')
     : approval?.operation === 'draft_send' ? draft.body_text : draft.body;
-  const files = ctx.role === 'viewer' ? undefined : ctx.fixture && draft.mobile_files
+  const listed = ctx.role === 'viewer' ? undefined : ctx.fixture && draft.mobile_files
     ? readPayload({ payload: draft.mobile_files, payload_encrypted: true })?.attachments : draft.attachments;
+  const files = (Array.isArray(listed) ? listed.slice(0, 50) : []).flatMap(f => {
+    const name = line(f?.filename ?? f?.name);
+    // Only names and sizes are kept of a saved draft: its files stay in the mailbox.
+    const base64 = typeof f?.data === 'string' && f.data ? f.data as string : undefined;
+    return name ? [{ name, base64, mime: line(f.mime_type), bytes: base64 ? Buffer.byteLength(base64, 'base64') : Number(f.size_bytes) || null }] : [];
+  });
   return {
     canRenew: offered && (ctx.fixture || !!renewablePayload(approval!, payload)) || undefined,
     // Never empty: every build refuses the whole answer then. What a send was about is deleted after a week.
     subject: line(draft.subject) || line(summary.subject) || (send && phoneSend(send) ? payload ? 'No subject' : 'Email' : 'Scheduled email'),
     recipients: list(draft.to ?? summary.to), cc: list(draft.cc ?? summary.cc), bcc: ctx.role === 'viewer' ? [] : list(draft.bcc),
     body: ctx.role !== 'viewer' && typeof body === 'string' && body.length <= 20000 && !body.includes('\0') ? body : undefined,
-    attachmentNames: Array.isArray(files) ? files.slice(0, 50).map(f => line(f?.filename ?? f?.name)).filter(Boolean) : [],
+    attachmentNames: files.map(file => file.name),
+    // `open`: the app can ask for it (activityFile).
+    ...(files.length ? { files: files.map(({ name, bytes, base64 }) => ({ name, bytes, ...(base64 ? { open: true } : {}) })) } : {}),
+    ...(contents ? { contents: files } : {}),
   };
 }
 
@@ -136,7 +146,7 @@ export function activityTarget(input: unknown): ActivityTarget {
   return { id, mailboxId, createdAt, kind };
 }
 
-export async function readActivity(ctx: MobileContext, boxes: Box[], target?: ActivityTarget, askers?: Askers) {
+export async function readActivity(ctx: MobileContext, boxes: Box[], target?: ActivityTarget, askers?: Askers, contents = false) {
   boxes = boxes.filter(box => {
     const access = approvalAccess(ctx.role, ctx.userId, box, null, ctx.inboxIds.includes(box.id));
     return ctx.inboxIds.includes(box.id) && !access.hidden && !access.redacted;
@@ -221,7 +231,7 @@ export async function readActivity(ctx: MobileContext, boxes: Box[], target?: Ac
     return [{ id: a.id, mailboxId: a.inbox_id, kind: 'approval', status: expired ? 'expired' : a.status,
       createdAt: a.created_at, updatedAt: (expired ? a.expires_at : a.decided_at) ?? a.created_at,
       version: String(a.revision), actor: !expired && a.decided_by ? actors.get(a.decided_by) : undefined,
-      sendAt: a.send_at ?? undefined, renewedAs: renewed.get(a.id), ...details(ctx, a, undefined, offered.has(a.id)) }];
+      sendAt: a.send_at ?? undefined, renewedAs: renewed.get(a.id), ...details(ctx, contents, a, undefined, offered.has(a.id)) }];
   });
   const deliveries = [...rows.values()].flatMap(row => {
     const box = boxes.find(b => b.id === row.inbox_id);
@@ -236,9 +246,27 @@ export async function readActivity(ctx: MobileContext, boxes: Box[], target?: Ac
       updatedAt: row.sent_at ?? row.updated_at, version: row.updated_at, sendAt: phoneSend(row) ? undefined : held ? row.retry_after! : row.send_at,
       // Every build reads `actor` as who scheduled it.
       [phoneSend(row) ? 'sentBy' : 'actor']: actors.get(approval?.decided_by ?? row.created_by ?? ''), ...sendState(ctx, box, row),
-      ...details(ctx, approval, row) }];
+      ...details(ctx, contents, approval, row) }];
   });
   return [...decisionsList, ...deliveries].sort((a,b) => Date.parse(b.updatedAt) - Date.parse(a.updatedAt));
+}
+
+/**
+ * One file of an entry, for whoever sees that entry, for as long as what the send
+ * was about is kept. Read the way the list is, so that the same rules decide.
+ */
+export async function activityFile(ctx: MobileContext, input: Record<string, unknown>) {
+  const { position, name, ...key } = input;
+  const wanted = fileRef({ position, name });
+  const target = activityTarget(key);
+  const { data: box, error } = await ctx.db.from('inboxes').select('id,status,visibility,owner_user_id')
+    .eq('workspace_id', ctx.workspaceId).eq('id', target.mailboxId).is('parked_at', null).is('deleted_at', null).maybeSingle();
+  if (error) throw new MobileError(503);
+  const entries = box ? await readActivity(ctx, [box], target, undefined, true) : [];
+  const file = entries.find(entry => entry.id === target.id && entry.kind === target.kind && entry.createdAt === target.createdAt)
+    ?.contents?.[wanted.position];
+  if (file?.name !== wanted.name || !file.base64) throw new MobileError(404);
+  return { name: file.name, mime: file.mime, base64: file.base64 };
 }
 
 // Put an expired request back up for approval. Nothing is sent, and the phone

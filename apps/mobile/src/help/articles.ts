@@ -53,7 +53,7 @@ export function helpArticles(rule = t('Review before sending')): ArticleGroup[] 
         steps: [
           t('Open the request in {attention}. Check the recipients and the text.', { attention }),
           t('Tap {edit} to change the recipients, subject, message or files.', { edit: t('Edit') }),
-          t('To send it later, choose {later} under {edit}, pick a time and tap {save}.', { later: t('Later'), edit: t('Edit'), save: t('Save') }),
+          t('To send it later, tap {edit}, choose a time under {send} and tap {save}.', { edit: t('Edit'), send: t('Send'), save: t('Save') }),
           t('Tap {approve}. For a later time, the button says {schedule}.', { approve: t('Approve & send'), schedule: t('Approve schedule') }),
           t('Tap {reject} to stop it. Nothing is sent.', { reject: t('Reject') }),
         ],
