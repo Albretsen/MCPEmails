@@ -10,7 +10,7 @@
   ],
   "auth": {
     "method": "account-password",
-    "label": "GMX 密码",
+    "label": "GMX 密码，或应用专用密码",
     "helpUrl": "https://support.gmx.com/pop-imap/toggle.html",
     "usernameForm": "你的完整 GMX Mail 地址，包括域名：name@gmx.net、name@gmx.com、name@gmx.de 或 name@gmx.at。",
     "status": "active"
@@ -23,15 +23,15 @@
     "eyebrow": "GMX + AI",
     "titleLine1": "将 GMX 连接到 Claude，",
     "titleLine2": "以及 Cursor、ChatGPT、任意 MCP 客户端",
-    "lead": "几分钟即可为你的 AI 代理接入一个真正的 GMX 收件箱。通过 IMAP 和你的账户密码读取、搜索、发送、回复、定时与整理邮件，同一个收件箱可在所有 MCP 客户端中使用，而不止一个。",
+    "lead": "几分钟即可为你的 AI 代理接入一个真正的 GMX 收件箱。通过 IMAP 和你的账户密码或应用专用密码读取、搜索、发送、回复、定时与整理邮件，同一个收件箱可在所有 MCP 客户端中使用，而不止一个。",
     "meta0": "1 个收件箱永久免费",
-    "meta1": "使用账户密码，无需 OAuth 配置",
+    "meta1": "使用账户密码或应用专用密码，无需 OAuth 配置",
     "meta2": "邮件实时获取，绝不存储",
-    "answer": "Claude 无法自行访问 GMX。MCPEmails 是一个托管 MCP 服务器，使用你的账户密码通过 IMAP 与之连接，让 Claude、Cursor 或任意 MCP 客户端都能读取、搜索、发送并整理这些邮件。设置只需几分钟，1 个收件箱免费。"
+    "answer": "Claude 无法自行访问 GMX。MCPEmails 是一个托管 MCP 服务器，使用你的账户密码或应用专用密码通过 IMAP 与之连接，让 Claude、Cursor 或任意 MCP 客户端都能读取、搜索、发送并整理这些邮件。设置只需几分钟，1 个收件箱免费。"
   },
   "method": {
-    "title": "GMX 如何连接：IMAP 与你的账户密码",
-    "body": "GMX 通过 IMAP/SMTP 连接，但<b>POP3 和 IMAP 访问默认关闭</b>。德国 GMX 账户在 <b>E-Mail-Einstellungen</b>（邮件设置）、<b>E-Mail empfangen</b>、<b>POP3/IMAP</b> 中开启；gmx.com 账户则在 Email 标签、Settings、POP3 & IMAP 中开启。之后用你的 GMX 地址和密码连接，如果开启了双重身份验证，则使用 App-Passwort。德国账户使用 .net 服务器：<code>imap.gmx.net</code> 和 <code>mail.gmx.net</code>。GMX 国际版帮助为 gmx.com 列出的是 <code>imap.gmx.com</code> 和 <code>mail.gmx.com</code>。"
+    "title": "GMX 如何连接：IMAP 与账户密码或应用专用密码",
+    "body": "GMX 通过 IMAP/SMTP 连接，但<b>POP3 和 IMAP 访问默认关闭</b>。德国 GMX 账户在 <b>E-Mail-Einstellungen</b>（邮件设置）、<b>E-Mail empfangen</b>、<b>POP3/IMAP</b> 中开启；gmx.com 账户则在 Email 标签、Settings、POP3 & IMAP 中开启。之后用你的 GMX 地址和密码连接。如果 GMX 拒绝该密码，或开启了双重身份验证，则使用 App-Passwort。德国账户使用 .net 服务器：<code>imap.gmx.net</code> 和 <code>mail.gmx.net</code>。GMX 国际版帮助为 gmx.com 列出的是 <code>imap.gmx.com</code> 和 <code>mail.gmx.com</code>。"
   },
   "setup": [
     {
@@ -44,7 +44,7 @@
     },
     {
       "h": "在 MCPEmails 中添加邮箱",
-      "p": "选择 IMAP / SMTP，填入你的 GMX 地址、上方的服务器地址和密码，安全地连接收件箱。"
+      "p": "选择 IMAP / SMTP，填入你的 GMX 地址、上方的服务器地址和密码。如果 GMX 拒绝该密码，或开启了双重身份验证，请在 Account verwalten、Login & Sicherheit 中创建 App-Passwort 并改用它。"
     },
     {
       "h": "测试访问权限",
@@ -65,8 +65,8 @@
       "p": "GMX Mail 的提交服务器声明的单封邮件大小上限约为 135 MB，远远高于本站介绍的任何其他服务商。这是 GMX 愿意从你这里接收的上限，而不是送达的保证。接收方服务器有自己的限制，大多在 10 MB 到 50 MB 之间，所以 GMX 欣然接受的大附件，几分钟后仍可能被对方退回。如果代理要发送大文件，请改为分享链接。"
     },
     {
-      "h": "开启双重身份验证后，邮件程序需要 App-Passwort",
-      "p": "GMX 把应用专用密码放在双重身份验证之下，并将其描述为通过 POP3 和 IMAP 使用外部邮件程序时的密码。请在浏览器中创建：点击你的姓名首字母，然后依次进入 <b>Account verwalten</b>、<b>Login & Sicherheit</b>、<b>App-Passwörter (für externe Apps)</b>、<b>Neues App-Passwort erstellen</b>。给它起个名字，例如 MCPEmails，并立即复制，因为 GMX 只显示一次。如果丢失了，删除后重新创建一个即可。GMX 的 IMAP 只提供 <code>PLAIN</code> 和 <code>LOGIN</code> 两种机制，没有 OAuth，所以凭据始终是某一种密码。"
+      "h": "如果 GMX 拒绝你的密码，请试用 App-Passwort",
+      "p": "GMX 把应用专用密码放在双重身份验证之下，并将其描述为通过 POP3 和 IMAP 使用外部邮件程序时的密码。开启双重身份验证后必须使用它。未开启时，请先试用普通密码。如果 IMAP 已开启而密码仍被拒绝，请照样创建一个。GMX 帮助还说明，从欧洲、美国和加拿大以外访问时只能使用 App-Passwort。请在浏览器中创建：点击你的姓名首字母，然后依次进入 <b>Account verwalten</b>、<b>Login & Sicherheit</b>、<b>App-Passwörter (für externe Apps)</b>、<b>Neues App-Passwort erstellen</b>。给它起个名字，例如 MCPEmails，并立即复制，因为 GMX 只显示一次。如果丢失了，删除后重新创建一个即可。GMX 的 IMAP 只提供 <code>PLAIN</code> 和 <code>LOGIN</code> 两种机制，没有 OAuth，所以凭据始终是某一种密码。"
     },
     {
       "h": "邮件程序无法告诉你 GMX 为什么拒绝登录，但浏览器可以",
@@ -96,7 +96,7 @@
     },
     {
       "q": "GMX 需要应用专用密码吗？",
-      "a": "只有开启了双重身份验证时才需要。届时请在浏览器中进入 Account verwalten、Login & Sicherheit、App-Passwörter (für externe Apps) 创建一个 App-Passwort，并在 MCPEmails 中用它代替 GMX 密码。GMX 只显示一次；如果丢失，删除后重新创建即可。"
+      "a": "开启双重身份验证时需要。未开启时，请先试用普通 GMX 密码。如果 IMAP 已开启而密码仍被拒绝，请在浏览器中进入 Account verwalten、Login & Sicherheit、App-Passwörter (für externe Apps) 创建一个 App-Passwort，并在 MCPEmails 中用它代替 GMX 密码。GMX 只显示一次；如果丢失，删除后重新创建即可。GMX 帮助还说明，从欧洲、美国和加拿大以外访问时必须使用它。"
     },
     {
       "q": "我的 GMX 邮件会存储在你们的服务器上吗？",

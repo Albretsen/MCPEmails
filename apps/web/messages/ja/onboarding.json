@@ -97,8 +97,9 @@
         "step1Title": "{provider}でIMAPをオンにします。",
         "step1Body": "ウェブメールでE-Mail-Einstellungenを開き、POP3/IMAPに進んで、POP3- und IMAP-Zugriff erlauben（POP3とIMAPのアクセスを許可）をオンにします。",
         "step1Link": "IMAPをオンにする方法",
-        "step2Title": "2段階認証はオンですか",
-        "step2Body": "Sicherheit（セキュリティ）でアプリ パスワードを作成します。表示されるのは一度だけです。2段階認証がオフの場合は、通常の{provider}のパスワードを使います。",
+        "step2Title": "パスワードが拒否された、または2段階認証がオンですか",
+        "step2Body": "Account verwalten、Login & Sicherheit（ログインとセキュリティ）、App-Passwörter (für externe Apps) の順に開いて、アプリ パスワードを作成します。表示されるのは一度だけです。それ以外の場合は、通常の{provider}のパスワードを使います。",
+        "step2Link": "アプリ パスワードの作成方法",
         "step3Title": "下に貼り付けます。",
         "missingTitle": "以前は使えていたのに止まった場合",
         "missingBody": "{provider}はIMAPを再びオフにすることがあります。ステップ1を確認してください。"

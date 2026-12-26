@@ -10,7 +10,7 @@
   ],
   "auth": {
     "method": "account-password",
-    "label": "GMX password",
+    "label": "GMX password, or an app password",
     "helpUrl": "https://support.gmx.com/pop-imap/toggle.html",
     "usernameForm": "Your full GMX Mail address, including the domain: name@gmx.net, name@gmx.com, name@gmx.de or name@gmx.at.",
     "status": "active"
@@ -23,15 +23,15 @@
     "eyebrow": "GMX + AI",
     "titleLine1": "Connect GMX to Claude,",
     "titleLine2": "and Cursor, ChatGPT, any MCP client",
-    "lead": "Give your AI agent a real GMX inbox in minutes. Read, search, send, reply, schedule and organize mail with IMAP and your account password, and use the same inbox in every MCP client, not just one.",
+    "lead": "Give your AI agent a real GMX inbox in minutes. Read, search, send, reply, schedule and organize mail with IMAP and your account password or an app password, and use the same inbox in every MCP client, not just one.",
     "meta0": "1 inbox free, forever",
-    "meta1": "Your account password, no OAuth setup",
+    "meta1": "Account or app password, no OAuth setup",
     "meta2": "Email fetched live, never stored",
-    "answer": "Claude cannot reach GMX on its own. MCPEmails is a hosted MCP server that connects it over IMAP using your account password, so Claude, Cursor or any MCP client can read, search, send and organize that mail. Setup takes a couple of minutes and one inbox is free."
+    "answer": "Claude cannot reach GMX on its own. MCPEmails is a hosted MCP server that connects it over IMAP using your account password or an app password, so Claude, Cursor or any MCP client can read, search, send and organize that mail. Setup takes a couple of minutes and one inbox is free."
   },
   "method": {
-    "title": "How GMX connects: IMAP and your account password",
-    "body": "GMX connects over IMAP/SMTP, but <b>POP3 and IMAP access is switched off by default</b>. On a German GMX account, turn it on under <b>E-Mail-Einstellungen</b> (email settings), <b>E-Mail empfangen</b>, <b>POP3/IMAP</b>; on gmx.com it is the Email tab, Settings, POP3 & IMAP. Then connect with your GMX address and password, or with an App-Passwort if two-factor authentication is on. German accounts use the .net hosts, <code>imap.gmx.net</code> and <code>mail.gmx.net</code>. GMX's international help lists <code>imap.gmx.com</code> and <code>mail.gmx.com</code> for gmx.com."
+    "title": "How GMX connects: IMAP and your account or app password",
+    "body": "GMX connects over IMAP/SMTP, but <b>POP3 and IMAP access is switched off by default</b>. On a German GMX account, turn it on under <b>E-Mail-Einstellungen</b> (email settings), <b>E-Mail empfangen</b>, <b>POP3/IMAP</b>; on gmx.com it is the Email tab, Settings, POP3 & IMAP. Then connect with your GMX address and password. If GMX refuses the password, or two-factor authentication is on, use an App-Passwort instead. German accounts use the .net hosts, <code>imap.gmx.net</code> and <code>mail.gmx.net</code>. GMX's international help lists <code>imap.gmx.com</code> and <code>mail.gmx.com</code> for gmx.com."
   },
   "setup": [
     {
@@ -44,7 +44,7 @@
     },
     {
       "h": "Add the mailbox in MCPEmails",
-      "p": "Choose IMAP / SMTP, add your GMX address, the hosts above and the password to connect the inbox securely."
+      "p": "Choose IMAP / SMTP, add your GMX address, the hosts above and your password. If GMX refuses it, or two-factor authentication is on, create an App-Passwort under Account verwalten, Login & Sicherheit, and use that instead."
     },
     {
       "h": "Test one inbox",
@@ -65,8 +65,8 @@
       "p": "GMX Mail's submission server announces a maximum message size of roughly 135 MB, which is by a wide margin the largest of any provider on this site. That is a ceiling on what GMX will take from you, not a promise of delivery. The receiving server applies its own limit, and most sit somewhere between 10 MB and 50 MB, so a large attachment that GMX cheerfully accepts can still bounce minutes later from the other end. If an agent is sending something big, share a link instead."
     },
     {
-      "h": "With two-factor authentication on, mail programs need an App-Passwort",
-      "p": "GMX files its app password under two-factor authentication and describes it as the password for external mail programs over POP3 and IMAP. Create it in a browser: click your initials, then <b>Account verwalten</b>, then <b>Login & Sicherheit</b>, then <b>App-Passwörter (für externe Apps)</b>, then <b>Neues App-Passwort erstellen</b>. Give it a name such as MCPEmails and copy it straight away, because GMX shows it only once. If you lose it, delete it and create a new one. GMX's IMAP offers only the <code>PLAIN</code> and <code>LOGIN</code> mechanisms, with no OAuth path, so the credential is always a password of one kind or the other."
+      "h": "If GMX refuses your password, try an App-Passwort",
+      "p": "GMX files its app password under two-factor authentication and describes it as the password for external mail programs over POP3 and IMAP. With two-factor authentication on it is required. With it off, try your normal password first. If IMAP is on and the password is still refused, create one anyway. GMX's help also says access from outside Europe, the USA and Canada works only with an App-Passwort. Create it in a browser: click your initials, then <b>Account verwalten</b>, then <b>Login & Sicherheit</b>, then <b>App-Passwörter (für externe Apps)</b>, then <b>Neues App-Passwort erstellen</b>. Give it a name such as MCPEmails and copy it straight away, because GMX shows it only once. If you lose it, delete it and create a new one. GMX's IMAP offers only the <code>PLAIN</code> and <code>LOGIN</code> mechanisms, with no OAuth path, so the credential is always a password of one kind or the other."
     },
     {
       "h": "A mail program cannot tell you why GMX refused it, but the browser can",
@@ -96,7 +96,7 @@
     },
     {
       "q": "Does GMX need an app password?",
-      "a": "Only with two-factor authentication on. Then create an App-Passwort in a browser under Account verwalten, Login & Sicherheit, App-Passwörter (für externe Apps), and use it in MCPEmails instead of your GMX password. GMX shows it only once; if you lose it, delete it and create a new one."
+      "a": "With two-factor authentication on, yes. With it off, try your normal GMX password first. If IMAP is on and the password is still refused, create an App-Passwort in a browser under Account verwalten, Login & Sicherheit, App-Passwörter (für externe Apps), and use it in MCPEmails instead of your GMX password. GMX shows it only once; if you lose it, delete it and create a new one. GMX's help also says access from outside Europe, the USA and Canada needs one."
     },
     {
       "q": "Is my GMX mail stored on your servers?",

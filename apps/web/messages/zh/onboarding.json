@@ -97,8 +97,9 @@
         "step1Title": "在 {provider} 中开启 IMAP。",
         "step1Body": "在网页邮箱中打开 E-Mail-Einstellungen，然后进入 POP3/IMAP，开启 POP3- und IMAP-Zugriff erlauben（允许 POP3 和 IMAP 访问）。",
         "step1Link": "如何开启 IMAP",
-        "step2Title": "开启了双重认证？",
-        "step2Body": "在 Sicherheit（安全）下创建应用专用密码。它只显示一次。如果未开启双重认证，请使用你平时的 {provider} 密码。",
+        "step2Title": "密码被拒绝，或开启了双重认证？",
+        "step2Body": "依次打开 Account verwalten、Login & Sicherheit（登录与安全）、App-Passwörter (für externe Apps)，创建应用专用密码。它只显示一次。其他情况下，请使用你平时的 {provider} 密码。",
+        "step2Link": "如何创建应用专用密码",
         "step3Title": "粘贴到下方。",
         "missingTitle": "以前能用，现在不行了？",
         "missingBody": "{provider} 可能会再次关闭 IMAP。请检查第 1 步。"

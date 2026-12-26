@@ -50,6 +50,13 @@ export const ENTRIES = [
       'When Zoho reports that IMAP access is off, the message on your dashboard now has a "How to turn on IMAP at Zoho" button that opens Zoho\'s own steps in a new tab.',
   },
   {
+    date: '2026-12-26',
+    kind: 'improved',
+    title: 'Clearer app password steps for GMX and WEB.DE',
+    body:
+      'When you connect a GMX or WEB.DE mailbox, the setup steps now say what to do if your normal password is refused, and link to how to create an app password. Before, they mentioned app passwords only for accounts with two-factor authentication.',
+  },
+  {
     date: '2026-12-25',
     kind: 'fixed',
     title: 'Moving mail to Trash follows the Delete emails permission',

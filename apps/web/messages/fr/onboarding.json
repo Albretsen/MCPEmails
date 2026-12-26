@@ -97,8 +97,9 @@
         "step1Title": "Activez IMAP chez {provider}.",
         "step1Body": "Dans le webmail, ouvrez E-Mail-Einstellungen, puis POP3/IMAP, et activez POP3- und IMAP-Zugriff erlauben (autoriser l'accès POP3 et IMAP).",
         "step1Link": "Comment activer IMAP",
-        "step2Title": "Authentification à deux facteurs activée ?",
-        "step2Body": "Créez un mot de passe spécifique à l'application sous Sicherheit (sécurité). Il n'est affiché qu'une fois. Si l'authentification à deux facteurs est désactivée, utilisez votre mot de passe {provider} habituel.",
+        "step2Title": "Mot de passe refusé ou authentification à deux facteurs activée ?",
+        "step2Body": "Créez un mot de passe d'application sous Account verwalten, puis Login & Sicherheit (connexion et sécurité), puis App-Passwörter (für externe Apps). Il n'est affiché qu'une fois. Sinon, utilisez votre mot de passe {provider} habituel.",
+        "step2Link": "Comment créer un mot de passe d'application",
         "step3Title": "Collez-le ci-dessous.",
         "missingTitle": "Cela marchait et ne marche plus ?",
         "missingBody": "{provider} peut désactiver IMAP de nouveau. Vérifiez l'étape 1."

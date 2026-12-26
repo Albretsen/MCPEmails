@@ -535,7 +535,7 @@
       },
       "gmx": {
         "imap": "{provider} slår av POP3- og IMAP-tilgang som standard. Slå det på under E-Mail-Einstellungen, deretter POP3/IMAP.",
-        "twoFactor": "Med tofaktorautentisering på bruker du et appassord i stedet for det vanlige passordet."
+        "twoFactor": "Er IMAP allerede på, lager du et appassord under Account verwalten, Login & Sicherheit, og bruker det i stedet for det vanlige passordet. Prøv dette selv om tofaktorautentisering er av."
       },
       "zoho": {
         "imap": "Slå på IMAP-tilgang i Zoho Mail under Innstillinger, E-postkontoer, IMAP-tilgang.",
@@ -648,6 +648,7 @@
       "imap": "Slå på IMAP-tilgang for e-postapper i e-postinnstillingene hos {provider}.",
       "appPassword": "Lag et app-passord og lim det inn nedenfor. Det vanlige {provider}-passordet ditt virker ikke.",
       "appPasswordIfTwoStep": "Bruk {provider}-passordet ditt. Hvis totrinnsbekreftelse er slått på, lager du et app-passord og bruker det i stedet.",
+      "appPasswordIfRefused": "Bruk {provider}-passordet ditt. Hvis det blir avvist, eller tofaktorautentisering er slått på, lager du et app-passord under Account verwalten, Login & Sicherheit, og bruker det i stedet.",
       "code": "Lim inn autorisasjonskoden {provider} viser deg. Innloggingspassordet ditt virker ikke.",
       "mailboxPassword": "Bruk passordet til denne e-postadressen, som settes under Email i {provider}-kontoen din. Det er ikke passordet du logger inn hos {provider} med.",
       "tOnline": "Bruk det egne passordet for e-postprogrammer fra Telekom E-Mail Center. Innloggingspassordet ditt hos Telekom virker ikke.",

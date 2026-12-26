@@ -535,7 +535,7 @@
       },
       "gmx": {
         "imap": "{provider} désactive par défaut l’accès POP3 et IMAP. Activez-le sous E-Mail-Einstellungen, puis POP3/IMAP.",
-        "twoFactor": "Si l’authentification à deux facteurs est activée, utilisez un mot de passe d’application au lieu de votre mot de passe habituel."
+        "twoFactor": "Si IMAP est déjà activé, créez un mot de passe d’application sous Account verwalten, Login & Sicherheit, et utilisez-le au lieu de votre mot de passe habituel. Essayez même si l’authentification à deux facteurs est désactivée."
       },
       "zoho": {
         "imap": "Activez l’accès IMAP dans Zoho Mail sous Paramètres, Comptes de messagerie, Accès IMAP.",
@@ -648,6 +648,7 @@
       "imap": "Dans les réglages de messagerie {provider}, activez l'accès IMAP pour les applications de messagerie.",
       "appPassword": "Créez un mot de passe d'application et collez-le ci-dessous. Votre mot de passe {provider} habituel ne fonctionnera pas.",
       "appPasswordIfTwoStep": "Utilisez votre mot de passe {provider}. Si la validation en deux étapes est activée, créez un mot de passe d'application et utilisez-le à la place.",
+      "appPasswordIfRefused": "Utilisez votre mot de passe {provider}. S'il est refusé, ou si l'authentification à deux facteurs est activée, créez un mot de passe d'application sous Account verwalten, Login & Sicherheit, et utilisez-le à la place.",
       "code": "Collez le code d'autorisation que {provider} vous affiche. Votre mot de passe de connexion ne fonctionnera pas.",
       "mailboxPassword": "Utilisez le mot de passe de cette adresse e-mail, défini sous Email dans votre compte {provider}. Ce n'est pas le mot de passe avec lequel vous vous connectez à {provider}.",
       "tOnline": "Utilisez le mot de passe distinct pour les logiciels de messagerie, créé dans le Telekom E-Mail Center. Votre mot de passe de connexion Telekom ne fonctionnera pas.",

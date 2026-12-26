@@ -535,7 +535,7 @@
       },
       "gmx": {
         "imap": "{provider}에서는 POP3 및 IMAP 접근이 기본적으로 꺼져 있습니다. E-Mail-Einstellungen, POP3/IMAP 순서로 이동해 켜세요.",
-        "twoFactor": "2단계 인증이 켜져 있다면 일반 비밀번호 대신 앱 비밀번호를 사용하세요."
+        "twoFactor": "IMAP이 이미 켜져 있다면 Account verwalten, Login & Sicherheit 순서로 이동해 앱 비밀번호를 만들고 일반 비밀번호 대신 사용하세요. 2단계 인증이 꺼져 있어도 시도해 보세요."
       },
       "zoho": {
         "imap": "Zoho Mail의 Settings, Mail Accounts, IMAP Access에서 IMAP 접근을 켜세요.",
@@ -648,6 +648,7 @@
       "imap": "{provider} 메일 설정에서 메일 앱용 IMAP 사용을 켜세요.",
       "appPassword": "앱 비밀번호를 만들어 아래에 붙여넣으세요. 평소 쓰는 {provider} 비밀번호로는 연결되지 않습니다.",
       "appPasswordIfTwoStep": "{provider} 비밀번호를 사용하세요. 2단계 인증이 켜져 있다면 앱 비밀번호를 만들어 대신 사용하세요.",
+      "appPasswordIfRefused": "{provider} 비밀번호를 사용하세요. 비밀번호가 거부되거나 2단계 인증이 켜져 있다면 Account verwalten, Login & Sicherheit 순서로 이동해 앱 비밀번호를 만들어 대신 사용하세요.",
       "code": "{provider}에 표시되는 인증 코드를 붙여넣으세요. 로그인 비밀번호로는 연결되지 않습니다.",
       "mailboxPassword": "{provider} 계정의 Email 메뉴에서 설정한, 이 이메일 주소의 비밀번호를 사용하세요. {provider}에 로그인할 때 쓰는 비밀번호가 아닙니다.",
       "tOnline": "Telekom E-Mail Center에서 만든 이메일 프로그램용 별도 비밀번호를 사용하세요. Telekom 로그인 비밀번호로는 연결되지 않습니다.",

@@ -86,14 +86,14 @@
     {
       "id": "gmx-web-de-enable-imap",
       "title": "GMXとWEB.DE: POP3/IMAPアクセスを有効にする",
-      "summary": "どちらも、メール設定で許可するまでIMAPは無効です。それまでは、正しいパスワードでもログインはすべて拒否されます。",
+      "summary": "どちらも、メール設定で許可するまでIMAPは無効です。それまでは、正しいパスワードでもログインはすべて拒否されます。許可した後もパスワードが拒否される場合は、App-Passwortを使ってください。",
       "keywords": "gmx web.de webde pop3 imap アクセス 有効にする 許可 abruf zugriff erlauben パスワード 拒否 ログインできない app-passwort 2段階認証 2fa gmx.net gmx.com",
       "steps": [
         "ブラウザでGMXまたはWEB.DEにログインし、イニシャルの入った丸いアイコンをクリックします。",
         "E-Mail-Einstellungenを開き、E-Mail empfangenの下にあるPOP3/IMAPを選びます。",
         "スライダーをPOP3- und IMAP-Zugriff erlaubenに切り替え、パズル認証を解きます。",
         "MCPEmailsで「受信トレイを接続」、IMAP / SMTPの順に選び、アドレスとパスワードを入力します。",
-        "2要素認証を有効にしている場合は、Account verwalten、Login & Sicherheitの順に開いてApp-Passwortを作成し、それを貼り付けます。"
+        "パスワードが拒否された場合、または2要素認証を有効にしている場合は、Account verwalten、Login & Sicherheit、App-Passwörter (für externe Apps)の順に開いてApp-Passwortを作成し、代わりにそれを貼り付けます。"
       ],
       "body": [
         "gmx.comでは、Emailタブ、Settings、POP3 & IMAPの順に開き、Enable access to this account via POP3 and IMAPを選んでSaveをクリックします。",

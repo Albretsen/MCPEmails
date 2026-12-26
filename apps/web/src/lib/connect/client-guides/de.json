@@ -118,7 +118,7 @@
         },
         {
           "h": "Postfach in MCPEmails hinzufügen",
-          "p": "Wählen Sie im MCPEmails-Dashboard <b>Postfach verbinden</b>, dann <b>IMAP / SMTP</b> und <b>Zugangsdaten eingeben</b>. Geben Sie Ihre vollständige GMX-Adresse und Ihr GMX-Passwort nur hier ein, nie im Chat. Ist bei GMX die Zwei-Faktor-Authentifizierung aktiv, tragen Sie stattdessen ein App-Passwort von GMX ein. Klicken Sie auf <b>Postfach verbinden</b>."
+          "p": "Wählen Sie im MCPEmails-Dashboard <b>Postfach verbinden</b>, dann <b>IMAP / SMTP</b> und <b>Zugangsdaten eingeben</b>. Geben Sie Ihre vollständige GMX-Adresse und Ihr GMX-Passwort nur hier ein, nie im Chat. Lehnt GMX das Passwort ab oder ist die Zwei-Faktor-Authentifizierung aktiv, erstellen Sie bei GMX unter Account verwalten, Login & Sicherheit ein App-Passwort und tragen Sie stattdessen dieses ein. Klicken Sie auf <b>Postfach verbinden</b>."
         }
       ]
     },
@@ -437,7 +437,7 @@
           },
           {
             "q": "Brauche ich bei GMX ein App-Passwort?",
-            "a": "Nur wenn die Zwei-Faktor-Authentifizierung eingeschaltet ist. Dann erstellen Sie im Browser unter Account verwalten, Login & Sicherheit, App-Passwörter (für externe Apps) ein App-Passwort und tragen es in MCPEmails statt Ihres GMX-Passworts ein. GMX zeigt es nur einmal an. Ohne Zwei-Faktor-Authentifizierung ist Ihr normales GMX-Passwort richtig."
+            "a": "Mit aktiver Zwei-Faktor-Authentifizierung ja. Ohne sie versuchen Sie es zuerst mit Ihrem normalen GMX-Passwort. Ist der Zugriff für Mailprogramme eingeschaltet und das Passwort wird trotzdem abgelehnt, erstellen Sie im Browser unter Account verwalten, Login & Sicherheit, App-Passwörter (für externe Apps) ein App-Passwort und tragen es in MCPEmails statt Ihres GMX-Passworts ein. GMX zeigt es nur einmal an."
           },
           {
             "q": "Warum funktioniert meine GMX-Verbindung plötzlich nicht mehr?",
@@ -463,7 +463,7 @@
           },
           {
             "q": "Brauche ich bei GMX ein App-Passwort?",
-            "a": "Nur wenn die Zwei-Faktor-Authentifizierung eingeschaltet ist. Dann erstellen Sie im Browser unter Account verwalten, Login & Sicherheit, App-Passwörter (für externe Apps) ein App-Passwort und tragen es in MCPEmails statt Ihres GMX-Passworts ein. GMX zeigt es nur einmal an. Ohne Zwei-Faktor-Authentifizierung ist Ihr normales GMX-Passwort richtig."
+            "a": "Mit aktiver Zwei-Faktor-Authentifizierung ja. Ohne sie versuchen Sie es zuerst mit Ihrem normalen GMX-Passwort. Ist der Zugriff für Mailprogramme eingeschaltet und das Passwort wird trotzdem abgelehnt, erstellen Sie im Browser unter Account verwalten, Login & Sicherheit, App-Passwörter (für externe Apps) ein App-Passwort und tragen es in MCPEmails statt Ihres GMX-Passworts ein. GMX zeigt es nur einmal an."
           },
           {
             "q": "Warum funktioniert meine GMX-Verbindung plötzlich nicht mehr?",

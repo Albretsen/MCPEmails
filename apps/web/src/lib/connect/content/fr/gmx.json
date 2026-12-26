@@ -10,7 +10,7 @@
   ],
   "auth": {
     "method": "account-password",
-    "label": "Mot de passe GMX",
+    "label": "Mot de passe GMX, ou un mot de passe d'application",
     "helpUrl": "https://support.gmx.com/pop-imap/toggle.html",
     "usernameForm": "Votre adresse GMX Mail complète, domaine compris : name@gmx.net, name@gmx.com, name@gmx.de ou name@gmx.at.",
     "status": "active"
@@ -23,15 +23,15 @@
     "eyebrow": "GMX + IA",
     "titleLine1": "Connectez GMX à Claude,",
     "titleLine2": "et à Cursor, ChatGPT, tout client MCP",
-    "lead": "Offrez à votre agent IA une vraie boîte GMX en quelques minutes. Lisez, recherchez, envoyez, répondez, planifiez et organisez le courrier avec IMAP et le mot de passe de votre compte, et utilisez la même boîte dans tous les clients MCP, pas un seul.",
+    "lead": "Offrez à votre agent IA une vraie boîte GMX en quelques minutes. Lisez, recherchez, envoyez, répondez, planifiez et organisez le courrier avec IMAP et le mot de passe de votre compte ou un mot de passe d'application, et utilisez la même boîte dans tous les clients MCP, pas un seul.",
     "meta0": "1 boîte gratuite, pour toujours",
-    "meta1": "Le mot de passe de votre compte, sans configuration OAuth",
+    "meta1": "Mot de passe du compte ou d'application, sans configuration OAuth",
     "meta2": "E-mails récupérés en direct, jamais stockés",
-    "answer": "Claude ne peut pas accéder seul à GMX. MCPEmails est un serveur MCP hébergé qui s'y connecte en IMAP avec le mot de passe de votre compte, pour que Claude, Cursor ou tout client MCP puisse lire, rechercher, envoyer et organiser ce courrier. La configuration prend deux minutes et une boîte est gratuite."
+    "answer": "Claude ne peut pas accéder seul à GMX. MCPEmails est un serveur MCP hébergé qui s'y connecte en IMAP avec le mot de passe de votre compte ou un mot de passe d'application, pour que Claude, Cursor ou tout client MCP puisse lire, rechercher, envoyer et organiser ce courrier. La configuration prend deux minutes et une boîte est gratuite."
   },
   "method": {
-    "title": "Comment GMX se connecte : IMAP et le mot de passe de votre compte",
-    "body": "GMX se connecte en IMAP/SMTP, mais <b>l'accès POP3 et IMAP est désactivé par défaut</b>. Sur un compte GMX allemand, activez-le sous <b>E-Mail-Einstellungen</b> (paramètres de messagerie), <b>E-Mail empfangen</b>, <b>POP3/IMAP</b> ; sur gmx.com, c'est l'onglet Email, Settings, POP3 & IMAP. Connectez-vous ensuite avec votre adresse GMX et votre mot de passe, ou avec un App-Passwort si l'authentification à deux facteurs est active. Les comptes allemands utilisent les serveurs en .net, <code>imap.gmx.net</code> et <code>mail.gmx.net</code>. L'aide internationale de GMX indique <code>imap.gmx.com</code> et <code>mail.gmx.com</code> pour gmx.com."
+    "title": "Comment GMX se connecte : IMAP et un mot de passe de compte ou d'application",
+    "body": "GMX se connecte en IMAP/SMTP, mais <b>l'accès POP3 et IMAP est désactivé par défaut</b>. Sur un compte GMX allemand, activez-le sous <b>E-Mail-Einstellungen</b> (paramètres de messagerie), <b>E-Mail empfangen</b>, <b>POP3/IMAP</b> ; sur gmx.com, c'est l'onglet Email, Settings, POP3 & IMAP. Connectez-vous ensuite avec votre adresse GMX et votre mot de passe. Si GMX le refuse, ou si l'authentification à deux facteurs est active, utilisez un App-Passwort. Les comptes allemands utilisent les serveurs en .net, <code>imap.gmx.net</code> et <code>mail.gmx.net</code>. L'aide internationale de GMX indique <code>imap.gmx.com</code> et <code>mail.gmx.com</code> pour gmx.com."
   },
   "setup": [
     {
@@ -44,7 +44,7 @@
     },
     {
       "h": "Ajoutez la boîte dans MCPEmails",
-      "p": "Choisissez IMAP / SMTP, ajoutez votre adresse GMX, les serveurs ci-dessus et le mot de passe pour connecter la boîte en toute sécurité."
+      "p": "Choisissez IMAP / SMTP, ajoutez votre adresse GMX, les serveurs ci-dessus et votre mot de passe. Si GMX le refuse, ou si l'authentification à deux facteurs est active, créez un App-Passwort sous Account verwalten, Login & Sicherheit, et utilisez-le à la place."
     },
     {
       "h": "Tester l’accès",
@@ -65,8 +65,8 @@
       "p": "Le serveur d'envoi de GMX Mail annonce une taille maximale de message d'environ 135 MB, de loin la plus élevée de tous les fournisseurs de ce site. C'est un plafond sur ce que GMX accepte de vous, pas une promesse de livraison. Le serveur de réception applique sa propre limite, et la plupart se situent entre 10 MB et 50 MB : une grosse pièce jointe que GMX accepte sans broncher peut donc être renvoyée quelques minutes plus tard par l'autre côté. Si un agent envoie quelque chose de volumineux, partagez plutôt un lien."
     },
     {
-      "h": "Avec l'authentification à deux facteurs, les logiciels de messagerie ont besoin d'un App-Passwort",
-      "p": "GMX range son mot de passe d'application sous l'authentification à deux facteurs et le présente comme le mot de passe des logiciels de messagerie externes en POP3 et IMAP. Créez-le dans un navigateur : cliquez sur vos initiales, puis <b>Account verwalten</b>, puis <b>Login & Sicherheit</b>, puis <b>App-Passwörter (für externe Apps)</b>, puis <b>Neues App-Passwort erstellen</b>. Donnez-lui un nom, par exemple MCPEmails, et copiez-le tout de suite : GMX ne l'affiche qu'une fois. Si vous le perdez, supprimez-le et créez-en un nouveau. L'IMAP de GMX ne propose que les mécanismes <code>PLAIN</code> et <code>LOGIN</code>, sans OAuth, donc l'identifiant est toujours un mot de passe, de l'un ou l'autre type."
+      "h": "Si GMX refuse votre mot de passe, essayez un App-Passwort",
+      "p": "GMX range son mot de passe d'application sous l'authentification à deux facteurs et le présente comme le mot de passe des logiciels de messagerie externes en POP3 et IMAP. Avec l'authentification à deux facteurs, il est obligatoire. Sans elle, essayez d'abord votre mot de passe habituel. Si IMAP est activé et que le mot de passe est toujours refusé, créez-en un quand même. L'aide de GMX précise aussi que l'accès depuis l'extérieur de l'Europe, des États-Unis et du Canada ne fonctionne qu'avec un App-Passwort. Créez-le dans un navigateur : cliquez sur vos initiales, puis <b>Account verwalten</b>, puis <b>Login & Sicherheit</b>, puis <b>App-Passwörter (für externe Apps)</b>, puis <b>Neues App-Passwort erstellen</b>. Donnez-lui un nom, par exemple MCPEmails, et copiez-le tout de suite : GMX ne l'affiche qu'une fois. Si vous le perdez, supprimez-le et créez-en un nouveau. L'IMAP de GMX ne propose que les mécanismes <code>PLAIN</code> et <code>LOGIN</code>, sans OAuth, donc l'identifiant est toujours un mot de passe, de l'un ou l'autre type."
     },
     {
       "h": "Un logiciel de messagerie ne peut pas vous dire pourquoi GMX l'a refusé, le navigateur oui",
@@ -96,7 +96,7 @@
     },
     {
       "q": "GMX demande-t-il un mot de passe d'application ?",
-      "a": "Seulement si l'authentification à deux facteurs est active. Créez alors un App-Passwort dans un navigateur sous Account verwalten, Login & Sicherheit, App-Passwörter (für externe Apps), et utilisez-le dans MCPEmails à la place de votre mot de passe GMX. GMX ne l'affiche qu'une fois ; si vous le perdez, supprimez-le et créez-en un nouveau."
+      "a": "Oui si l'authentification à deux facteurs est active. Sans elle, essayez d'abord votre mot de passe GMX habituel. Si IMAP est activé et que le mot de passe est toujours refusé, créez un App-Passwort dans un navigateur sous Account verwalten, Login & Sicherheit, App-Passwörter (für externe Apps), et utilisez-le dans MCPEmails à la place de votre mot de passe GMX. GMX ne l'affiche qu'une fois ; si vous le perdez, supprimez-le et créez-en un nouveau. L'aide de GMX précise aussi que l'accès depuis l'extérieur de l'Europe, des États-Unis et du Canada en exige un."
     },
     {
       "q": "Mon courrier GMX est-il stocké sur vos serveurs ?",

@@ -110,14 +110,14 @@
     {
       "id": "gmx-web-de-enable-imap",
       "title": "GMX og WEB.DE: slå på POP3/IMAP-tilgang",
-      "summary": "Begge holder IMAP avslått til du tillater det i e-postinnstillingene. Før det avvises all innlogging, selv med riktig passord.",
+      "summary": "Begge holder IMAP avslått til du tillater det i e-postinnstillingene. Før det avvises all innlogging, selv med riktig passord. Blir passordet fortsatt avvist etter det, bruker du et App-Passwort.",
       "keywords": "gmx web.de webde pop3 imap tilgang abruf zugriff erlauben einschalten slå på aktivere imap passord avvist app-passwort tofaktor 2fa gmx.net gmx.com",
       "steps": [
         "Logg inn på GMX eller WEB.DE i en nettleser og klikk på sirkelen med initialene dine.",
         "Åpne E-Mail-Einstellungen og velg POP3/IMAP under E-Mail empfangen.",
         "Flytt glidebryteren til POP3- und IMAP-Zugriff erlauben og løs puslespillet.",
         "I MCPEmails velger du Koble til innboks, så IMAP / SMTP, og skriver inn adressen og passordet ditt.",
-        "Har du tofaktorinnlogging på, lager du et App-Passwort under Account verwalten, Login & Sicherheit, og limer inn det."
+        "Blir passordet avvist, eller har du tofaktorinnlogging på, lager du et App-Passwort under Account verwalten, Login & Sicherheit, App-Passwörter (für externe Apps), og limer inn det i stedet."
       ],
       "body": [
         "På gmx.com er veien fanen Email, Settings, POP3 & IMAP, så Enable access to this account via POP3 and IMAP, og Save.",

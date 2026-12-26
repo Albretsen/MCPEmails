@@ -9,7 +9,7 @@
   ],
   "auth": {
     "method": "account-password",
-    "label": "Mot de passe WEB.DE, ou un mot de passe d'application avec la 2FA",
+    "label": "Mot de passe WEB.DE, ou un mot de passe d'application",
     "helpUrl": "https://hilfe.web.de/pop-imap/einschalten.html",
     "usernameForm": "Votre adresse WEB.DE complète, domaine compris : nom@web.de.",
     "status": "active"
@@ -22,15 +22,15 @@
     "eyebrow": "WEB.DE + IA",
     "titleLine1": "Connectez WEB.DE à Claude,",
     "titleLine2": "et à Cursor, ChatGPT, tout client MCP",
-    "lead": "Offrez à votre agent IA une vraie boîte WEB.DE en quelques minutes. Lisez, recherchez, envoyez, répondez, planifiez et organisez le courrier avec IMAP et le mot de passe de votre compte, et utilisez la même boîte dans tous les clients MCP, pas un seul.",
+    "lead": "Offrez à votre agent IA une vraie boîte WEB.DE en quelques minutes. Lisez, recherchez, envoyez, répondez, planifiez et organisez le courrier avec IMAP et le mot de passe de votre compte ou un mot de passe d'application, et utilisez la même boîte dans tous les clients MCP, pas un seul.",
     "meta0": "1 boîte gratuite, pour toujours",
-    "meta1": "Le mot de passe de votre compte, sans configuration OAuth",
+    "meta1": "Mot de passe du compte ou d'application, sans configuration OAuth",
     "meta2": "E-mails récupérés en direct, jamais stockés",
-    "answer": "Claude ne peut pas accéder seul à WEB.DE. MCPEmails est un serveur MCP hébergé qui le connecte en IMAP avec le mot de passe de votre compte, pour que Claude, Cursor ou tout client MCP puisse lire, rechercher, envoyer et organiser ce courrier. La configuration prend quelques minutes et une boîte est gratuite."
+    "answer": "Claude ne peut pas accéder seul à WEB.DE. MCPEmails est un serveur MCP hébergé qui le connecte en IMAP avec le mot de passe de votre compte ou un mot de passe d'application, pour que Claude, Cursor ou tout client MCP puisse lire, rechercher, envoyer et organiser ce courrier. La configuration prend quelques minutes et une boîte est gratuite."
   },
   "method": {
-    "title": "Comment WEB.DE se connecte : IMAP et le mot de passe de votre compte",
-    "body": "WEB.DE se connecte en IMAP/SMTP, mais <b>l'accès POP3 et IMAP est désactivé par défaut</b>. Activez-le dans WEB.DE sous E-Mail-Einstellungen (réglages e-mail), E-Mail empfangen (réception), POP3/IMAP, puis connectez-vous avec votre adresse et votre mot de passe WEB.DE. WEB.DE répond sur les deux transports sortants standard, TLS implicite sur le port 465 et STARTTLS sur le port 587 : le port n'est donc presque jamais la raison d'un échec d'envoi. MCPEmails utilise la paire en 465 ci-dessous et bascule seul sur l'autre si besoin."
+    "title": "Comment WEB.DE se connecte : IMAP et un mot de passe de compte ou d'application",
+    "body": "WEB.DE se connecte en IMAP/SMTP, mais <b>l'accès POP3 et IMAP est désactivé par défaut</b>. Activez-le dans WEB.DE sous E-Mail-Einstellungen (réglages e-mail), E-Mail empfangen (réception), POP3/IMAP, puis connectez-vous avec votre adresse et votre mot de passe WEB.DE, ou avec un App-Passwort si WEB.DE refuse le mot de passe. WEB.DE répond sur les deux transports sortants standard, TLS implicite sur le port 465 et STARTTLS sur le port 587 : le port n'est donc presque jamais la raison d'un échec d'envoi. MCPEmails utilise la paire en 465 ci-dessous et bascule seul sur l'autre si besoin."
   },
   "setup": [
     {
@@ -43,7 +43,7 @@
     },
     {
       "h": "Ajoutez la boîte dans MCPEmails",
-      "p": "Choisissez IMAP / SMTP, ajoutez votre adresse WEB.DE, les serveurs ci-dessus et le mot de passe pour connecter la boîte de façon sécurisée."
+      "p": "Choisissez IMAP / SMTP, ajoutez votre adresse WEB.DE, les serveurs ci-dessus et votre mot de passe. Si WEB.DE le refuse, ou si l'authentification à deux facteurs est active, créez un App-Passwort sous Account verwalten, Login & Sicherheit, et utilisez-le à la place."
     },
     {
       "h": "Tester l’accès",
@@ -60,8 +60,8 @@
       "p": "Celui-ci piège les gens des mois plus tard. WEB.DE indique que si vous n'utilisez pas le programme ou l'application pendant une période prolongée, la récupération en POP3 et IMAP est automatiquement désactivée de nouveau. Une connexion qui a parfaitement fonctionné toute l'année peut donc se mettre à échouer après une période calme, sans notification et sans aucun changement de votre côté. Si une boîte qui fonctionnait s'arrête soudain, vérifiez le curseur avant de toucher au mot de passe. Un agent qui lit la boîte régulièrement maintient l'accès actif de lui-même."
     },
     {
-      "h": "Activer l'authentification à deux facteurs met votre mot de passe hors service pour les clients de messagerie",
-      "p": "WEB.DE range son mot de passe d'application sous l'authentification à deux facteurs et le présente comme le mot de passe des logiciels de messagerie externes en POP3 et IMAP. Une fois la 2FA active sur votre compte, créez-en un dans un navigateur : cliquez sur vos initiales, puis <b>Account verwalten</b>, puis <b>Login & Sicherheit</b>, puis <b>App-Passwörter (für externe Apps)</b>, puis <b>Neues App-Passwort erstellen</b>. Nommez-le, par exemple MCPEmails, et copiez-le aussitôt, car WEB.DE ne l'affiche qu'une fois. Collez-le dans MCPEmails à la place de votre mot de passe habituel, et gardez ce dernier pour le site web. Sans 2FA, le mot de passe du compte est le bon identifiant."
+      "h": "Si WEB.DE refuse votre mot de passe, essayez un App-Passwort",
+      "p": "WEB.DE range son mot de passe d'application sous l'authentification à deux facteurs et le présente comme le mot de passe des logiciels de messagerie externes en POP3 et IMAP. Avec la 2FA, il est obligatoire. Sans 2FA, essayez d'abord votre mot de passe habituel. Si la récupération est activée et que le mot de passe est toujours refusé, créez-en un dans un navigateur : cliquez sur vos initiales, puis <b>Account verwalten</b>, puis <b>Login & Sicherheit</b>, puis <b>App-Passwörter (für externe Apps)</b>, puis <b>Neues App-Passwort erstellen</b>. Nommez-le, par exemple MCPEmails, et copiez-le aussitôt, car WEB.DE ne l'affiche qu'une fois. Collez-le dans MCPEmails à la place de votre mot de passe habituel, et gardez ce dernier pour le site web."
     },
     {
       "h": "Les deux ports SMTP fonctionnent, un échec d'envoi vient donc rarement du port",
@@ -88,11 +88,11 @@
     },
     {
       "q": "Pourquoi mon mot de passe WEB.DE est-il refusé ?",
-      "a": "Presque toujours pour l'une de deux raisons. Soit la récupération POP3 et IMAP est désactivée dans vos réglages WEB.DE, ce qui produit un simple échec d'authentification sans indice sur la vraie cause, soit vous avez activé l'authentification à deux facteurs et il vous faut un mot de passe d'application au lieu du mot de passe de votre compte. Vérifiez d'abord le curseur, car c'est le cas le plus fréquent des deux."
+      "a": "Presque toujours pour l'une de deux raisons. Soit la récupération POP3 et IMAP est désactivée dans vos réglages WEB.DE, ce qui produit un simple échec d'authentification sans indice sur la vraie cause, soit vous avez activé l'authentification à deux facteurs et il vous faut un App-Passwort au lieu du mot de passe de votre compte. Vérifiez d'abord le curseur. S'il est activé et que le mot de passe est toujours refusé, créez un App-Passwort, même sans authentification à deux facteurs."
     },
     {
       "q": "WEB.DE a-t-il besoin d'un mot de passe d'application ?",
-      "a": "Seulement si l'authentification à deux facteurs est active. Sans 2FA, votre mot de passe WEB.DE habituel authentifie les logiciels de messagerie une fois la récupération activée. Avec la 2FA, créez un App-Passwort sous Account verwalten, Login & Sicherheit, App-Passwörter (für externe Apps), et utilisez-le dans MCPEmails. WEB.DE ne l'affiche qu'une fois ; si vous le perdez, supprimez-le et créez-en un nouveau."
+      "a": "Oui si l'authentification à deux facteurs est active. Sans 2FA, essayez d'abord votre mot de passe WEB.DE habituel. Si la récupération est activée et que le mot de passe est toujours refusé, créez un App-Passwort sous Account verwalten, Login & Sicherheit, App-Passwörter (für externe Apps), et utilisez-le dans MCPEmails. WEB.DE ne l'affiche qu'une fois ; si vous le perdez, supprimez-le et créez-en un nouveau."
     },
     {
       "q": "Mon courrier WEB.DE est-il stocké sur vos serveurs ?",

@@ -682,7 +682,10 @@ export const CONNECT_FIX_PROVIDERS: readonly FixProvider[] = [
     presetIds: ['gmx', 'gmx-com'],
     credential: {
       steps: ['connect.fix.gmx.imap', 'connect.fix.gmx.twoFactor'],
-      links: [{ id: 'gmx_imap', labelKey: 'connect.fix.link.imapSetting', url: 'https://hilfe.gmx.net/pop-imap/einschalten.html' }],
+      links: [
+        { id: 'gmx_imap', labelKey: 'connect.fix.link.imapSetting', url: 'https://hilfe.gmx.net/pop-imap/einschalten.html' },
+        { id: 'gmx_app_passwords', labelKey: 'connect.fix.link.appPasswords', url: 'https://hilfe.gmx.net/sicherheit/2fa/anwendungsspezifisches-passwort.html' },
+      ],
     },
     imapDisabled: {
       steps: ['connect.fix.gmx.imap'],
@@ -696,7 +699,10 @@ export const CONNECT_FIX_PROVIDERS: readonly FixProvider[] = [
     presetIds: ['web-de'],
     credential: {
       steps: ['connect.fix.gmx.imap', 'connect.fix.gmx.twoFactor'],
-      links: [{ id: 'web_de_imap', labelKey: 'connect.fix.link.imapSetting', url: 'https://hilfe.web.de/pop-imap/einschalten.html' }],
+      links: [
+        { id: 'web_de_imap', labelKey: 'connect.fix.link.imapSetting', url: 'https://hilfe.web.de/pop-imap/einschalten.html' },
+        { id: 'web_de_app_passwords', labelKey: 'connect.fix.link.appPasswords', url: 'https://hilfe.web.de/sicherheit/2fa/anwendungsspezifisches-passwort.html' },
+      ],
     },
     imapDisabled: {
       steps: ['connect.fix.gmx.imap'],

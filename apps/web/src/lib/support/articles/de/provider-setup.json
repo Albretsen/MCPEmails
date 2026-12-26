@@ -86,14 +86,14 @@
     {
       "id": "gmx-web-de-enable-imap",
       "title": "GMX und WEB.DE: POP3/IMAP-Abruf einschalten",
-      "summary": "Bei beiden ist IMAP aus, bis Sie es in den E-Mail-Einstellungen erlauben. Bis dahin scheitert jede Anmeldung, auch mit richtigem Passwort.",
+      "summary": "Bei beiden ist IMAP aus, bis Sie es in den E-Mail-Einstellungen erlauben. Bis dahin scheitert jede Anmeldung, auch mit richtigem Passwort. Wird Ihr Passwort danach weiterhin abgelehnt, nehmen Sie ein App-Passwort.",
       "keywords": "gmx web.de webde pop3 imap abruf zugriff erlauben einschalten aktivieren passwort abgelehnt anmeldung fehlgeschlagen app-passwort zwei-faktor 2fa gmx.net gmx.de gmx.com enable imap",
       "steps": [
         "Melden Sie sich im Browser bei GMX oder WEB.DE an und klicken Sie auf den Kreis mit Ihren Initialen.",
         "Öffnen Sie E-Mail-Einstellungen und wählen Sie unter E-Mail empfangen den Punkt POP3/IMAP.",
         "Schieben Sie den Regler auf POP3- und IMAP-Zugriff erlauben und lösen Sie das Puzzle.",
         "Wählen Sie in MCPEmails Postfach verbinden, dann IMAP / SMTP, und geben Sie Ihre Adresse und Ihr Passwort ein.",
-        "Ist die Zwei-Faktor-Anmeldung aktiv, erstellen Sie unter Account verwalten, Login & Sicherheit ein App-Passwort und fügen Sie dieses ein."
+        "Wird das Passwort abgelehnt oder ist die Zwei-Faktor-Anmeldung aktiv, erstellen Sie unter Account verwalten, Login & Sicherheit, App-Passwörter (für externe Apps) ein App-Passwort und fügen Sie stattdessen dieses ein."
       ],
       "body": [
         "Auf gmx.com führt der Weg über den Tab Email, Settings, POP3 & IMAP, dann Enable access to this account via POP3 and IMAP und Save.",

@@ -9,7 +9,7 @@
   ],
   "auth": {
     "method": "account-password",
-    "label": "WEB.DE 密码，开启两步验证后使用应用密码",
+    "label": "WEB.DE 密码，或应用密码",
     "helpUrl": "https://hilfe.web.de/pop-imap/einschalten.html",
     "usernameForm": "你完整的 WEB.DE 地址，包括域名：name@web.de。",
     "status": "active"
@@ -22,15 +22,15 @@
     "eyebrow": "WEB.DE + AI",
     "titleLine1": "将 WEB.DE 连接到 Claude，",
     "titleLine2": "以及 Cursor、ChatGPT、任意 MCP 客户端",
-    "lead": "几分钟即可为你的 AI 代理接入一个真正的 WEB.DE 收件箱。用 IMAP 和账户密码即可读取、搜索、发送、回复、定时与整理邮件，同一个收件箱可在所有 MCP 客户端中使用，而不止一个。",
+    "lead": "几分钟即可为你的 AI 代理接入一个真正的 WEB.DE 收件箱。用 IMAP 和账户密码或应用密码即可读取、搜索、发送、回复、定时与整理邮件，同一个收件箱可在所有 MCP 客户端中使用，而不止一个。",
     "meta0": "1 个收件箱永久免费",
-    "meta1": "你的账户密码，无需 OAuth 配置",
+    "meta1": "账户密码或应用密码，无需 OAuth 配置",
     "meta2": "邮件实时获取，绝不存储",
-    "answer": "Claude 无法自行连接 WEB.DE。MCPEmails 是一个托管 MCP 服务器，用你的账户密码通过 IMAP 与之连接，让 Claude、Cursor 或任意 MCP 客户端都能读取、搜索、发送并整理这些邮件。设置只需几分钟，一个收件箱免费。"
+    "answer": "Claude 无法自行连接 WEB.DE。MCPEmails 是一个托管 MCP 服务器，用你的账户密码或应用密码通过 IMAP 与之连接，让 Claude、Cursor 或任意 MCP 客户端都能读取、搜索、发送并整理这些邮件。设置只需几分钟，一个收件箱免费。"
   },
   "method": {
-    "title": "WEB.DE 如何连接：IMAP 与账户密码",
-    "body": "WEB.DE 通过 IMAP/SMTP 连接，但 <b>POP3 和 IMAP 访问默认是关闭的</b>。请在 WEB.DE 的 E-Mail-Einstellungen（邮件设置）、E-Mail empfangen（接收邮件）、POP3/IMAP 中开启，然后用 WEB.DE 地址和密码连接。WEB.DE 在两种标准发信传输方式上都会响应，即 465 端口的隐式 TLS 和 587 端口的 STARTTLS，所以端口几乎从来不是发信失败的原因。MCPEmails 使用下方的 465 组合，并会自动回退到另一种。"
+    "title": "WEB.DE 如何连接：IMAP 与账户密码或应用密码",
+    "body": "WEB.DE 通过 IMAP/SMTP 连接，但 <b>POP3 和 IMAP 访问默认是关闭的</b>。请在 WEB.DE 的 E-Mail-Einstellungen（邮件设置）、E-Mail empfangen（接收邮件）、POP3/IMAP 中开启，然后用 WEB.DE 地址和密码连接；如果 WEB.DE 拒绝该密码，则使用 App-Passwort。WEB.DE 在两种标准发信传输方式上都会响应，即 465 端口的隐式 TLS 和 587 端口的 STARTTLS，所以端口几乎从来不是发信失败的原因。MCPEmails 使用下方的 465 组合，并会自动回退到另一种。"
   },
   "setup": [
     {
@@ -43,7 +43,7 @@
     },
     {
       "h": "在 MCPEmails 中添加邮箱",
-      "p": "选择 IMAP / SMTP，填入你的 WEB.DE 地址、上方的服务器地址和密码，安全连接收件箱。"
+      "p": "选择 IMAP / SMTP，填入你的 WEB.DE 地址、上方的服务器地址和密码。如果 WEB.DE 拒绝该密码，或开启了双重身份验证，请在 Account verwalten、Login & Sicherheit 中创建 App-Passwort 并改用它。"
     },
     {
       "h": "测试访问权限",
@@ -60,8 +60,8 @@
       "p": "这个问题会在几个月后找上门来。WEB.DE 文档说明，如果你长时间不使用程序或 App，通过 POP3 和 IMAP 的收取会自动再次关闭。所以一个全年都工作正常的连接，可能会在一段空闲期后开始失败，没有任何通知，你这边也没有任何变化。如果一个原本正常的收件箱突然停止工作，在动密码之前先检查滑块。定期读取邮箱的代理本身就能让访问保持开启。"
     },
     {
-      "h": "开启两步验证会让你的密码在邮件客户端中失效",
-      "p": "WEB.DE 把应用专用密码放在双重身份验证之下，并将其描述为通过 POP3 和 IMAP 使用外部邮件程序时的密码。账户开启 2FA 后，请在浏览器中创建：点击你的姓名首字母，然后依次进入 <b>Account verwalten</b>、<b>Login & Sicherheit</b>、<b>App-Passwörter (für externe Apps)</b>、<b>Neues App-Passwort erstellen</b>。给它起个名字，例如 MCPEmails，并立即复制，因为 WEB.DE 只显示一次。把它粘贴到 MCPEmails 中代替平时的密码，平时的密码留给网页登录。未开启 2FA 时，账户密码就是正确的凭据。"
+      "h": "如果 WEB.DE 拒绝你的密码，请试用 App-Passwort",
+      "p": "WEB.DE 把应用专用密码放在双重身份验证之下，并将其描述为通过 POP3 和 IMAP 使用外部邮件程序时的密码。开启 2FA 后必须使用它。未开启 2FA 时，请先试用平时的密码。如果收取已开启而密码仍被拒绝，请在浏览器中创建：点击你的姓名首字母，然后依次进入 <b>Account verwalten</b>、<b>Login & Sicherheit</b>、<b>App-Passwörter (für externe Apps)</b>、<b>Neues App-Passwort erstellen</b>。给它起个名字，例如 MCPEmails，并立即复制，因为 WEB.DE 只显示一次。把它粘贴到 MCPEmails 中代替平时的密码，平时的密码留给网页登录。"
     },
     {
       "h": "两个 SMTP 端口都可用，所以发送失败很少是端口问题",
@@ -88,11 +88,11 @@
     },
     {
       "q": "为什么我的 WEB.DE 密码被拒绝？",
-      "a": "几乎总是以下两者之一。要么你的 WEB.DE 设置中 POP3 和 IMAP 收取处于关闭状态，这会产生一个毫无真实原因提示的普通认证失败；要么你开启了双重认证，需要应用专用密码而不是账户密码。先检查滑块，因为它是两者中更常见的那个。"
+      "a": "几乎总是以下两者之一。要么你的 WEB.DE 设置中 POP3 和 IMAP 收取处于关闭状态，这会产生一个毫无真实原因提示的普通认证失败；要么你开启了双重认证，需要 App-Passwort 而不是账户密码。先检查滑块；如果已开启而密码仍被拒绝，即使没有开启双重认证，也请创建 App-Passwort。"
     },
     {
       "q": "WEB.DE 需要应用密码吗？",
-      "a": "只有开启了双重身份验证时才需要。未开启 2FA 时，启用收取后，平时的 WEB.DE 密码即可让邮件客户端通过验证。开启 2FA 后，请在 Account verwalten、Login & Sicherheit、App-Passwörter (für externe Apps) 中创建一个 App-Passwort，并在 MCPEmails 中使用。WEB.DE 只显示一次；如果丢失，删除后重新创建即可。"
+      "a": "开启双重身份验证时需要。未开启 2FA 时，请先试用平时的 WEB.DE 密码。如果收取已启用而密码仍被拒绝，请在 Account verwalten、Login & Sicherheit、App-Passwörter (für externe Apps) 中创建一个 App-Passwort，并在 MCPEmails 中使用。WEB.DE 只显示一次；如果丢失，删除后重新创建即可。"
     },
     {
       "q": "我的 WEB.DE 邮件会存储在你们的服务器上吗？",

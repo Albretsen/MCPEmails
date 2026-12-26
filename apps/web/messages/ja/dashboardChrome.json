@@ -535,7 +535,7 @@
       },
       "gmx": {
         "imap": "{provider}では、POP3とIMAPのアクセスが初期設定でオフになっています。E-Mail-Einstellungen、POP3/IMAP の順に開いてオンにしてください。",
-        "twoFactor": "2要素認証がオンの場合は、通常のパスワードではなくアプリ パスワードを使ってください。"
+        "twoFactor": "IMAPがすでにオンの場合は、Account verwalten、Login & Sicherheit の順に開いてアプリ パスワードを作成し、通常のパスワードの代わりに使ってください。2要素認証がオフでも試してください。"
       },
       "zoho": {
         "imap": "Zoho Mailの Settings、Mail Accounts、IMAP Access でIMAPアクセスをオンにします。",
@@ -648,6 +648,7 @@
       "imap": "{provider}のメール設定で、メールアプリ用のIMAPアクセスをオンにしてください。",
       "appPassword": "アプリ パスワードを作成して、下に貼り付けてください。通常の{provider}のパスワードは使えません。",
       "appPasswordIfTwoStep": "{provider}のパスワードを使ってください。2要素認証がオンの場合は、アプリ パスワードを作成してそちらを使ってください。",
+      "appPasswordIfRefused": "{provider}のパスワードを使ってください。拒否された場合、または2要素認証がオンの場合は、Account verwalten、Login & Sicherheit の順に開いてアプリ パスワードを作成し、そちらを使ってください。",
       "code": "{provider}に表示される認証コードを貼り付けてください。ログイン用のパスワードは使えません。",
       "mailboxPassword": "{provider}アカウントの Email で設定した、このメールアドレスのパスワードを使ってください。{provider}へのログインに使うパスワードではありません。",
       "tOnline": "Telekom E-Mail Center で設定する、メールソフト用の専用パスワードを使ってください。Telekomのログインパスワードは使えません。",

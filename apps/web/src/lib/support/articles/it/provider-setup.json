@@ -86,14 +86,14 @@
     {
       "id": "gmx-web-de-enable-imap",
       "title": "GMX e WEB.DE: attiva l'accesso POP3/IMAP",
-      "summary": "Entrambi tengono IMAP disattivato finché non lo consenti nelle impostazioni della posta. Fino ad allora ogni accesso viene rifiutato, anche con la password giusta.",
+      "summary": "Entrambi tengono IMAP disattivato finché non lo consenti nelle impostazioni della posta. Fino ad allora ogni accesso viene rifiutato, anche con la password giusta. Se dopo la password viene ancora rifiutata, usa una App-Passwort.",
       "keywords": "gmx web.de webde pop3 imap accesso attivare abilitare consentire abruf zugriff erlauben password rifiutata accesso non riuscito app-passwort due fattori 2fa gmx.net gmx.com",
       "steps": [
         "Accedi a GMX o WEB.DE da un browser e fai clic sul cerchio con le tue iniziali.",
         "Apri E-Mail-Einstellungen e scegli POP3/IMAP sotto E-Mail empfangen.",
         "Sposta il cursore su POP3- und IMAP-Zugriff erlauben e risolvi il puzzle.",
         "In MCPEmails scegli Collega casella, poi IMAP / SMTP, e inserisci il tuo indirizzo e la tua password.",
-        "Con l'accesso a due fattori attivo, crea una App-Passwort sotto Account verwalten, Login & Sicherheit, e incolla quella."
+        "Se la password viene rifiutata, o l'accesso a due fattori è attivo, crea una App-Passwort sotto Account verwalten, Login & Sicherheit, App-Passwörter (für externe Apps), e incolla quella al suo posto."
       ],
       "body": [
         "Su gmx.com il percorso è la scheda Email, Settings, POP3 & IMAP, poi Enable access to this account via POP3 and IMAP e Save.",
