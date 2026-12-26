@@ -35,6 +35,8 @@ export type Shelf = Memory & {
   /** A file is written at once, and read when somebody asks for it. */
   putFile(key: string, bytes: Uint8Array): Promise<void>;
   file(key: string): Promise<Uint8Array | undefined>;
+  /** Takes every file away that nobody needs any more. */
+  onlyFiles(keys: string[]): Promise<void>;
 };
 export type Store = ReturnType<typeof createStore>;
 
@@ -279,6 +281,14 @@ export function createStore(phone?: Phone, {
         }
         return inner.values.get(key) as Uint8Array | undefined;
       }),
+      onlyFiles: keys => queue(async () => {
+        if (!inner.live) return;
+        for (const key of inner.values.keys()) if (kindOf(key) === 'file' && !keys.includes(key)) inner.values.delete(key);
+        if (!inner.set || !open) return;
+        const { key: own } = open;
+        const ids = await Promise.all(keys.map(key => named(own, [who, name, key])));
+        for (const file of [...files.values()]) if (file.set === inner.set && file.kind === 'file' && !ids.includes(file.id)) await remove(file);
+      }).then(() => {}),
     };
     return inner.api;
   }
