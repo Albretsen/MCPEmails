@@ -4,7 +4,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { detectFromAddress, type InboxDetection } from '../onboarding/inbox-detect.ts';
 import {
-  kindForCard, mailboxToCopy, noticeFor, ownAddress, sameServersHint, startByHand, startFor, startForCard, startLike,
+  addressIn, kindForCard, mailboxToCopy, noticeFor, ownAddress, sameServersHint, startByHand, startFor, startForCard, startLike,
   type ConnectedInbox,
 } from './start.ts';
 
@@ -24,6 +24,13 @@ const inbox = (over: Partial<ConnectedInbox> = {}): ConnectedInbox => ({
   address: 'post@firm.example', provider: 'imap', service: 'generic', status: 'active', connectionMode: 'both',
   imapHost: 'mail.firm.example', imapPort: 993, imapSecurity: 'tls', smtpHost: 'send.firm.example', smtpPort: 587, smtpSecurity: 'starttls',
   ...over,
+});
+
+test('a pasted address may bring its name or its full stop', () => {
+  for (const text of ['ada@firm.example', ' ada@firm.example ', 'Ada Berg <ada@firm.example>', '<ada@firm.example>', 'ada@firm.example.', 'ada@firm.example,']) {
+    assert.equal(addressIn(text), 'ada@firm.example', text);
+  }
+  for (const text of ['', 'ada', 'ada@', '<ada', 'a < b']) assert.equal(addressIn(text), text);
 });
 
 test('an address the table knows goes to its provider, with nothing to look up', () => {

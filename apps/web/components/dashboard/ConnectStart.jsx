@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Btn, ProviderLogo } from '../Primitives';
 import { connectIntentStorage } from '@/lib/connect/intent-carry.mjs';
 import { clearConnectResume, readConnectResume } from '@/lib/connect/resume';
-import { mailboxToCopy, noticeFor, ownAddress, sameServersHint, startByHand, startFor, startForCard, startLike } from '@/lib/connect/start';
+import { addressIn, mailboxToCopy, noticeFor, ownAddress, sameServersHint, startByHand, startFor, startForCard, startLike } from '@/lib/connect/start';
 import { emailDomain, providerNameIn } from '@/lib/email-providers/host-presets';
 import { suggestAddress } from '@/lib/onboarding/address-typo';
 import { takesAppPassword } from '@/lib/onboarding/app-password-format';
@@ -95,9 +95,9 @@ function shortcutFor(account, inboxes, another) {
     left = null;
   }
   if (left) {
-    const known = detectFromAddress(left.address)
+    const last = detectFromAddress(left.address)
       ?? (left.kind && left.kind !== 'imap' ? detectionForChoice(left.kind, left.address, null) : null);
-    return { type: 'resume', address: left.address, reason: left.reason, known };
+    return { type: 'resume', address: left.address, reason: left.reason, last };
   }
   const inbox = mailboxToCopy(inboxes);
   if (!inbox) return null;
@@ -130,7 +130,7 @@ export function ConnectStart({ tr, locale, account = null, inboxes = [], address
   const bodyRef = useRef(null);
   const emailRef = useRef(null);
   const localRef = useRef(null);
-  const typed = email.trim();
+  const typed = addressIn(email);
 
   // An answer that comes back after the screen, or the address, is gone.
   const dropLookup = () => {
@@ -144,6 +144,14 @@ export function ConnectStart({ tr, locale, account = null, inboxes = [], address
     if (!hasMouse()) return;
     bodyRef.current?.querySelector('.connect-box input, .connect-box button, #cm-start-email')?.focus();
   }, []);
+
+  // The button they pressed can be gone now, or switched off while we look. Focus
+  // stays in the dialog, or Escape and Tab stop working.
+  useEffect(() => {
+    const dialog = bodyRef.current?.closest('[role="dialog"]');
+    const at = document.activeElement;
+    if (dialog && (!dialog.contains(at) || at.disabled)) dialog.focus();
+  }, [email, waiting]);
 
   // Ask while they are still reaching for Continue, and the answer is there.
   useEffect(() => {
@@ -162,15 +170,16 @@ export function ConnectStart({ tr, locale, account = null, inboxes = [], address
   }, [typed]);
   const suggestion = questioned !== '' && questioned === typed ? suggestAddress(typed) : null;
 
-  const open = async (mailbox, way, from, known = null) => {
+  /** `last`: the provider they were at last time, for when nobody knows the domain. */
+  const open = async (mailbox, way, from, last = null) => {
     setInvalid(null);
     setNotice(null);
-    const copy = known ? null : mailboxToCopy(inboxes, emailDomain(mailbox));
+    const copy = mailboxToCopy(inboxes, emailDomain(mailbox));
     if (copy) {
       onStart(startLike(mailbox, copy), way);
       return;
     }
-    let detection = known ?? detectFromAddress(mailbox);
+    let detection = detectFromAddress(mailbox);
     if (!detection) {
       lookup.current += 1;
       const mine = lookup.current;
@@ -179,6 +188,7 @@ export function ConnectStart({ tr, locale, account = null, inboxes = [], address
       detection = await detectRemote(emailDomain(mailbox)).catch(() => null);
       if (lookup.current !== mine) return;
       setWaiting(null);
+      if (last && (detection?.source ?? 'none') === 'none') detection = last;
     }
     const unsupported = noticeFor(detection);
     if (unsupported) setNotice(unsupported);
@@ -204,7 +214,7 @@ export function ConnectStart({ tr, locale, account = null, inboxes = [], address
   const submitLocalPart = (event) => {
     event.preventDefault();
     if (waiting) return;
-    const value = localPart.trim();
+    const value = addressIn(localPart);
     // Somebody who writes the whole address means the whole address.
     const whole = value.includes('@');
     const mailbox = whole ? value : `${value}@${shortcut.domain}`;
@@ -228,10 +238,10 @@ export function ConnectStart({ tr, locale, account = null, inboxes = [], address
   };
 
   const resumeName = shortcut?.type === 'resume'
-    ? providerNameIn(locale, shortcut.known?.label ?? '') || emailDomain(shortcut.address)
+    ? providerNameIn(locale, shortcut.last?.label ?? '') || emailDomain(shortcut.address)
     : '';
   const resumeHint = shortcut?.reason === 'password'
-    ? tr(takesAppPassword(shortcut.known?.kind) ? 'connect.start.resumeAppPassword' : 'connect.start.resumePassword', { provider: resumeName })
+    ? tr(takesAppPassword(shortcut.last?.kind) ? 'connect.start.resumeAppPassword' : 'connect.start.resumePassword', { provider: resumeName })
     : shortcut?.reason === 'unreachable' ? tr('connect.start.resumeUnreachable') : null;
 
   let line = shortcut ? null : tr('connect.start.ownDomain');
@@ -253,10 +263,15 @@ export function ConnectStart({ tr, locale, account = null, inboxes = [], address
           <div className="connect-box-title">{tr('connect.start.resumeTitle')}</div>
           <div className="connect-row">
             <div className="connect-address">
-              <Logo kind={LOGO_BY_KIND[shortcut.known?.kind] ?? 'imap'} size={24} />
+              <Logo kind={LOGO_BY_KIND[shortcut.last?.kind] ?? 'imap'} size={24} />
               <span>{shortcut.address}</span>
             </div>
-            <Btn variant="primary" busy={waiting === 'shortcut'} onClick={() => open(shortcut.address, 'resume', 'shortcut', shortcut.known)}>
+            <Btn
+              variant="primary"
+              busy={waiting === 'shortcut'}
+              aria-label={`${tr('connect.start.continue')} ${shortcut.address}`}
+              onClick={() => open(shortcut.address, 'resume', 'shortcut', shortcut.last)}
+            >
               {tr('connect.start.continue')}
             </Btn>
           </div>
@@ -328,11 +343,14 @@ export function ConnectStart({ tr, locale, account = null, inboxes = [], address
         <div className="connect-hint" id="cm-start-line" role="status">{line}</div>
       </form>
 
-      {notice && (
-        <div className="connect-notice" role="status">
-          {notice === 'proton' ? <><strong>{tr('connect.start.protonTitle')}</strong> {tr('connect.start.protonBody')}</> : tr('connect.microsoft365ChinaNotice')}
-        </div>
-      )}
+      {/* There from the start: a screen reader reads what changes in it, not what arrives with it. */}
+      <div className="connect-live" role="status">
+        {notice && (
+          <div className="connect-notice">
+            {notice === 'proton' ? <><strong>{tr('connect.start.protonTitle')}</strong> {tr('connect.start.protonBody')}</> : tr('connect.microsoft365ChinaNotice')}
+          </div>
+        )}
+      </div>
 
       {!shortcut && <Or>{tr('connect.start.orProvider')}</Or>}
       <div className="connect-tiles">

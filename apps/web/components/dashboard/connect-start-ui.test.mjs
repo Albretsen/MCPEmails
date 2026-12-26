@@ -224,6 +224,41 @@ test('the unfinished mailbox comes first, with why it stopped', async (t) => {
   assert.equal(steps().at(-1).way, 'resume');
 });
 
+test('an unfinished one on an own domain: who runs it now decides, then who it was last time', async (t) => {
+  const zoho = { imapHost: 'imappro.zoho.eu', imapPort: 993, imapSecurity: 'tls', smtpHost: 'smtppro.zoho.eu', smtpPort: 465, smtpSecurity: 'tls' };
+  for (const [domain, answer, title, region] of [
+    ['left-eu.example', { kind: 'zoho', label: 'Zoho Mail', source: 'mx', customDomain: true, settings: zoho }, 'Zoho Mail', 'eu'],
+    ['left-moved.example', FOUND, 'IONOS', null],
+    ['left-unknown.example', NOTHING, 'Zoho Mail', 'com'],
+    ['left-down.example', null, 'Zoho Mail', 'com'],
+  ]) {
+    rememberConnectResume(window.localStorage, ACCOUNT, { address: `me@${domain}`, kind: 'zoho', reason: 'password' });
+    const { view, close } = await open(t, { detect: () => answer });
+    await click(button(view, connect.start.continue, '.connect-box'));
+    await waitFor(() => q(view, '#cm-email'), { message: `the form for ${domain}` });
+    assert.deepEqual([titleOf(view), value(view, 'cm-email'), value(view, 'cm-zoho-region')], [titleFor(title), `me@${domain}`, region]);
+    await close();
+  }
+});
+
+test('a pressed button that goes away, or waits, leaves focus in the dialog', async (t) => {
+  let answer;
+  const { view } = await open(t, { detect: () => new Promise(resolve => { answer = resolve; }), account: 'me@slow-focus.example' });
+  const at = () => document.activeElement?.getAttribute('role') ?? document.activeElement?.id ?? '';
+  const own = button(view, say(connect.start.useOwn, { address: 'me@slow-focus.example' }));
+  own.focus();
+  await click(own);
+  assert.equal(at(), 'dialog', 'the link that is gone');
+  await flush(async () => { answer({ kind: 'proton', label: 'Proton Mail', source: 'mx', settings: null, customDomain: true }); });
+  assert.ok(q(view, '.connect-live').textContent.includes(connect.start.protonBody));
+  assert.equal(at(), 'dialog');
+  await type(view, 'cm-start-email', 'me@slow-focus-two.example');
+  const go = button(view, connect.start.continue);
+  go.focus();
+  await click(go);
+  assert.deepEqual([go.disabled, at()], [true, 'dialog'], 'the button that is switched off');
+});
+
 test('another account on the same computer sees nothing of it', async (t) => {
   rememberConnectResume(window.localStorage, 'somebody@else.example', { address: 'me@icloud.com', kind: 'icloud' });
   const { view } = await open(t);
