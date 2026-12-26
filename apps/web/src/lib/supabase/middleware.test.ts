@@ -17,6 +17,8 @@ const nodeMock = mock as unknown as {
 };
 
 let refreshOnGetUser = true;
+let refreshOnGetSession = false;
+const authCalls: string[] = [];
 
 nodeMock.module('@supabase/ssr', {
   namedExports: {
@@ -26,7 +28,19 @@ nodeMock.module('@supabase/ssr', {
       { cookies }: { cookies: { setAll: (c: unknown[], h: Record<string, string>) => void } },
     ) => ({
       auth: {
+        // Answers from the cookie; only a token near expiry goes to the network.
+        getSession: async () => {
+          authCalls.push('getSession');
+          if (refreshOnGetSession) {
+            cookies.setAll(
+              [{ name: 'sb-test-auth-token', value: 'NEW', options: { path: '/', sameSite: 'lax' } }],
+              { 'Cache-Control': 'private, no-store' },
+            );
+          }
+          return { data: { session: null } };
+        },
         getUser: async () => {
+          authCalls.push('getUser');
           if (refreshOnGetUser) {
             cookies.setAll(
               [{ name: 'sb-test-auth-token', value: 'NEW', options: { path: '/', sameSite: 'lax' } }],
@@ -77,4 +91,43 @@ test('without a refresh the request passes through unchanged', async () => {
   const response = await updateSession(request('/dashboard'));
   assert.match(response.headers.get('x-middleware-request-cookie') ?? '', /sb-test-auth-token=OLD/);
   assert.equal(response.cookies.get('sb-test-auth-token'), undefined);
+});
+
+test('an API request is not validated here, only by its handler', async () => {
+  authCalls.length = 0;
+  refreshOnGetSession = false;
+  const response = await updateSession(request('/api/approvals'));
+  assert.deepEqual(authCalls, ['getSession']);
+  assert.match(response.headers.get('x-middleware-request-cookie') ?? '', /sb-test-auth-token=OLD/);
+});
+
+test('an API request with an expiring token still gets and forwards the new cookies', async () => {
+  refreshOnGetSession = true;
+  const response = await updateSession(request('/api/approvals'));
+  refreshOnGetSession = false;
+  assert.match(response.headers.get('x-middleware-request-cookie') ?? '', /sb-test-auth-token=NEW/);
+  assert.equal(response.cookies.get('sb-test-auth-token')?.value, 'NEW');
+  assert.match(response.headers.get('cache-control') ?? '', /no-store/);
+});
+
+test('pages are still validated with Supabase Auth, including look-alike paths', async () => {
+  refreshOnGetUser = false;
+  for (const path of ['/dashboard', '/approvals/1', '/onboarding', '/api-docs']) {
+    authCalls.length = 0;
+    await updateSession(request(path));
+    assert.deepEqual(authCalls, ['getUser'], path);
+  }
+});
+
+test('staging validates API requests too, for its address allowlist', async () => {
+  const before = { env: process.env.APP_ENV, list: process.env.EMAIL_RECIPIENT_ALLOWLIST };
+  process.env.APP_ENV = 'staging';
+  process.env.EMAIL_RECIPIENT_ALLOWLIST = 'someone-else@mcpemails.test';
+  try {
+    const response = await updateSession(request('/api/approvals'));
+    assert.equal(response.status, 403);
+  } finally {
+    if (before.env === undefined) delete process.env.APP_ENV; else process.env.APP_ENV = before.env;
+    if (before.list === undefined) delete process.env.EMAIL_RECIPIENT_ALLOWLIST; else process.env.EMAIL_RECIPIENT_ALLOWLIST = before.list;
+  }
 });
