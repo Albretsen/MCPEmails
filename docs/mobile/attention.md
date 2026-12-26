@@ -46,7 +46,7 @@ A signed-in account has four tabs: Attention, [Drafts](drafts.md), Automations a
 
 ## Editing a request
 
-**Edit** opens a sheet over the request (`src/approval/Sheets.tsx`). Cancel and Save stay above the keyboard, and Save keeps its size while it works. Everything that isn't saved, also photos and files, goes through `src/approval/unsaved.ts`. What is still on its way from a screen of the phone, a photo or a contact, waits in `arrivals.ts` and finds the form again after a lock. A mistake is shown where it is, and a save that failed at the top of the sheet, with all of the text still there.
+**Edit** opens a sheet over the request (`src/approval/Sheets.tsx`). Cancel and Save stay above the keyboard, and Save keeps its size while it works. Save without a change only closes the sheet, because the same email again would be a new version that everybody has to read. Everything that isn't saved, also photos and files, goes through `src/approval/unsaved.ts`. What is still on its way from a screen of the phone, a photo or a contact, waits in `arrivals.ts` and finds the form again after a lock. A mistake is shown where it is, and a save that failed at the top of the sheet, with all of the text still there.
 
 **Recipients** (`Recipients.tsx`, also the fields of a saved draft)
 
