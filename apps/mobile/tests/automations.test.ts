@@ -58,7 +58,7 @@ test('a forward is only called sent when it was', () => {
   assert.equal(title({ done: 3 }), 'Found 3 emails');
   assert.equal(title({ status: 'failed', cause: 'search' }), 'Failed run');
   const item = { id: 'i', subject: null, sender: null, action: 'forward' as Item['action'], withoutApproval: false };
-  assert.equal(itemState({ ...item, outcome: 'done', forward: null }).text, 'No longer known');
+  assert.equal(itemState({ ...item, outcome: 'done', forward: null }).text, 'Result no longer known');
   assert.equal(itemState({ ...item, outcome: 'queued', forward: 'sent', withoutApproval: true }).text, 'Sent without asking');
   assert.equal(itemState({ ...item, action: 'move', outcome: 'done', forward: null }).text, 'Moved');
 });

@@ -134,7 +134,7 @@ export default {
   "Skipped": ["Hoppet over","Omitido","Ignoré","已跳过","Übersprungen","Ignorado","スキップ","Saltata","건너뜀"],
   "Waiting for approval": ["Venter på godkjenning","Esperando aprobación","En attente d’approbation","等待审批","Wartet auf Freigabe","Aguardando aprovação","承認待ち","In attesa di approvazione","승인 대기 중"],
   "Sent without asking": ["Sendt uten godkjenning","Enviado sin aprobación","Envoyé sans approbation","未经审批已发送","Ohne Freigabe gesendet","Enviado sem aprovação","承認なしで送信済み","Inviata senza approvazione","승인 없이 발송됨"],
-  "No longer known": ["Resultatet er ikke lenger lagret","Resultado ya no registrado","Résultat non conservé","结果记录已不存在","Ergebnis nicht mehr gespeichert","Resultado não está mais registrado","結果の記録は残っていません","Esito non più registrato","결과 기록이 남아 있지 않음"],
+  "Result no longer known": ["Resultatet er ikke lenger lagret","Resultado ya no registrado","Résultat non conservé","结果记录已不存在","Ergebnis nicht mehr gespeichert","Resultado não está mais registrado","結果の記録は残っていません","Esito non più registrato","결과 기록이 남아 있지 않음"],
   "Moved": ["Flyttet","Movido","Déplacé","已移动","Verschoben","Movido","移動済み","Spostata","이동됨"],
   "Labeled": ["Merket","Etiquetado","Étiqueté","已加标签","Label zugewiesen","Marcador aplicado","ラベル付け済み","Etichettata","라벨 지정됨"],
   "Marked as read": ["Markert som lest","Marcado como leído","Marqué comme lu","已标记为已读","Als gelesen markiert","Marcado como lido","既読にしました","Segnata come letta","읽음으로 표시됨"],

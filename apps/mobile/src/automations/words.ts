@@ -206,7 +206,7 @@ export function itemState(item: Item): { text: string; tone: 'green' | 'amber' |
       case 'sent': return { text: item.withoutApproval ? t('Sent without asking') : t('Sent'), tone: 'green' };
       case 'rejected': return { text: t('Rejected'), tone: 'muted' };
       case 'expired': return { text: t('Expired'), tone: 'muted' };
-      default: return { text: t('No longer known'), tone: 'muted' };
+      default: return { text: t('Result no longer known'), tone: 'muted' };
     }
   }
   return { tone: 'green', text: action === 'move' ? t('Moved') : action === 'label' ? t('Labeled')

@@ -52,7 +52,7 @@ What the app says about an assistant comes from `assistantState` in `assistantSt
 | Access, and MCPEmails has answered a request from it (`verifiedAt`) | Connected · Used today, Used yesterday, or Last used with a date |
 | Access, no request yet | Connected · Not used yet |
 | A working credential without a profile of its own | Connected to MCPEmails |
-| Its access was removed | Disconnected |
+| Its access was removed | No longer connected |
 | Nothing | No line. It can still be connected under another name. |
 
 Each assistant’s page has one main button, from `nextStep`: connect it, share the install link or the setup, or try a question in a new chat. Once it has been used there is none, and setting it up again is behind a quiet button. The page checks by itself every few seconds and when the app comes back from the browser.

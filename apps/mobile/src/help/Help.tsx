@@ -191,9 +191,9 @@ export function ContactForm({ email, request, topic, done }: {
         <ErrorText field message={state.error === 'topic' ? errors.topic : null} />
       </Group>
       <View onLayout={event => setMessageTop(event.nativeEvent.layout.y)}>
-        <Group label={t('Message')}>
+        <Group label={t('Your message')}>
           <View onLayout={event => setFieldTop(event.nativeEvent.layout.y)} style={[panel, { backgroundColor: air.paper, borderWidth: 1, borderColor: focused ? air.blue : air.paper }]}>
-            <Field testID="help-message" accessibilityLabel={t('Message')} multiline value={state.message}
+            <Field testID="help-message" accessibilityLabel={t('Your message')} multiline value={state.message}
               maxLength={messageLimit} editable={!sending} selectionColor={air.blue} textAlignVertical="top"
               placeholder={t('What happened, and what did you expect?')} placeholderTextColor={air.muted}
               autoCapitalize="sentences" onChangeText={message => form.edit({ message })}

@@ -58,7 +58,7 @@ export function assistantState(name: Assistant, status?: AssistantStatus, now = 
   const profile = status.profiles?.find(row => row.client === id);
   const last = profile?.verifiedAt ?? (status.assistant?.client === id ? status.assistant.connectedAt : undefined);
   if (!profile && !last && status.connectedClient !== id && !status.initialized.includes(id))
-    return status.disconnected?.includes(id) ? { connected: false, text: t('Disconnected') } : undefined;
+    return status.disconnected?.includes(id) ? { connected: false, text: t('No longer connected') } : undefined;
   return {
     connected: true, used: !!last,
     // Only a profile says which requests are this assistant's own. Without one, not a word about use.

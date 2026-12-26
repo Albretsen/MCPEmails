@@ -18,7 +18,7 @@ test('the assistant row names the one that works now, not one that was connected
     { title: 'ChatGPT', text: 'Connected to MCPEmails', action: 'open', name: 'ChatGPT' });
   assert.equal(assistantCheck(connected, true).action, 'retry');
   assert.deepEqual(assistantCheck({ initialized: [], disconnected: ['claude'] }),
-    { title: 'Connect an assistant', text: 'Claude · Disconnected', action: 'connect' });
+    { title: 'Connect an assistant', text: 'Claude · No longer connected', action: 'connect' });
   assert.equal(assistantCheck({ initialized: [] }).action, 'connect');
   assert.equal(assistantCheck().action, undefined);
 });

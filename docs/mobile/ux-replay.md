@@ -90,7 +90,7 @@ Use the isolated test account for every case that sends. A normal account create
 | E3 Clears itself | Keep the page open while the assistant fails again. Then reconnect in the browser and return. | The page stays. Then Mailbox reconnected, and the item is gone without a restart. |
 | E4 Only a timeout | Make the mail server unreachable. | Nothing in Attention and no push. |
 | E5 Cannot fix it | As a member open a broken company mailbox. Open an Outlook account that has no mailbox. | Ask a workspace owner, or Mailbox unavailable with an explanation. No reconnect button. |
-| E6 Assistant gone | Revoke an assistant's only access and open Settings → Set up approvals. Connect it again. | Disconnected, then Connected · Not used yet. |
+| E6 Assistant gone | Revoke an assistant's only access and open Settings → Set up approvals. Connect it again. | No longer connected, then Connected · Not used yet. |
 | E7 Reconnect push | Free workspace: leave a mailbox broken for over 2 h. Repeat, but reconnect before 2 h. | One push that opens that mailbox, none later for the same break. No push in the second case. |
 | E8 No clash with email | Queue a notice, then: add an open alert email for that inbox; or upgrade to a paid plan while the experiment runs; or use quiet hours that end over 10 h later; or break a mailbox with an hourly automation. | No push in any of them. Emails are unchanged. |
 
