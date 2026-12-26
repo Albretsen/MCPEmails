@@ -78,12 +78,21 @@ const named = ({ to, cc }: Pick<Opened, 'to' | 'cc'>) => (to.length ? to : cc).s
 /** What a row shows of a draft. */
 const shown = (draft: Pick<Opened, 'to' | 'cc' | 'subject'>, text: string) =>
   ({ subject: draft.subject, to: named(draft), preview: text.replace(/\s+/g, ' ').trim().slice(0, 200) });
+const rowOf = (row: Listed, draft: Opened): Listed =>
+  ({ ...row, id: draft.id, writtenAt: draft.writtenAt ?? row.writtenAt, ...shown(draft, draft.edit?.body ?? draft.text ?? '') });
 /** The list as it is now: without what is leaving, and with what was typed. */
 export const listOf = ({ drafts, away, unsaved }: State) => drafts?.filter(row => !away.has(keyOf(row)))
   .map(row => unsaved.has(keyOf(row)) ? { ...row, ...unsaved.get(keyOf(row)) } : row);
-/** The server cuts a long subject in the list. The words of the text differ for each provider, so they can't be compared. */
+/** The server cuts a long subject in the list. */
 const looksLike = (row: Listed, draft: Opened) => draft.subject.slice(0, 300) === row.subject.slice(0, 300) &&
   Date.parse(draft.writtenAt ?? '') === Date.parse(row.writtenAt) && same(bare(named(draft)), bare(row.to));
+/** Each provider has its own spaces, bullets and quotation marks in the list. */
+const letters = (text: string) => text.slice(0, 2000).replace(/[\s!-/:-@[-`{-\u00bf\u2000-\u206f\u2190-\u2bff\u3000-\u303f\ufe0f\ufeff]+/g, '');
+/** Whether the row shows how the email begins. In Gmail and Outlook somebody can change the text, and the time stays the same. */
+function begins({ preview }: Listed, { text, edit }: Opened) {
+  const words = letters(preview);
+  return words ? letters(text ?? '').startsWith(words) : !letters(edit?.body ?? text ?? '');
+}
 /** The mailbox already holds this change: an earlier save landed and only its answer was lost. */
 export const holds = ({ to, cc, bcc, subject, edit }: Opened, change: Change) =>
   same([to, cc, bcc].map(bare), [change.to, change.cc, change.bcc].map(bare)) &&
@@ -301,6 +310,12 @@ export function createDrafts(request: Request, workspaceId: string, now = Date.n
       set({ drafts: state.drafts.map(row => keyOf(row) === key ? { ...row, unconfirmed } : row) });
   }
 
+  /** The row says what was read after the list was. */
+  function relist(draft: Opened) {
+    const old = state.drafts?.find(row => keyOf(row) === keyOf(draft));
+    if (old && !(looksLike(old, draft) && begins(old, draft))) set({ drafts: state.drafts!.map(row => row === old ? rowOf(row, draft) : row) });
+  }
+
   async function read(ref: Ref, theirs = false): Promise<Reading> {
     const before = changes;
     const reply = parseReading(await call('read', { mailboxId: ref.mailboxId, id: ref.id }, theirs));
@@ -309,7 +324,7 @@ export function createDrafts(request: Request, workspaceId: string, now = Date.n
     const { draft } = reply;
     const key = keyOf(draft);
     // One from before a save is older than what is already here.
-    if (before === changes) shelve(draft);
+    if (before === changes) { shelve(draft); relist(draft); }
     if (sending.has(key)) return reply;
     known(draft, draft.unconfirmed || draft.earlier);
     // The server knows every send of this version, also from before the app was closed.
@@ -332,8 +347,7 @@ export function createDrafts(request: Request, workspaceId: string, now = Date.n
     }
     mark(draft);
     set({ away: next ? new Set([...state.away].map(gone => gone === key ? keyOf(next) : gone)) : state.away,
-      drafts: state.drafts?.map(row => keyOf(row) !== key ? row : { ...row, ...state.unsaved.get(key),
-        ...(next ? { id: next.id, writtenAt: next.writtenAt ?? row.writtenAt, ...shown(next, next.edit?.body ?? next.text ?? '') } : {}) }) });
+      drafts: state.drafts?.map(row => keyOf(row) !== key ? row : next ? rowOf(row, next) : { ...row, ...state.unsaved.get(key) }) });
     saved(draft);
     // Saved, but not given back. The list knows its new id.
     if (!next && state.drafts) void refresh(false);
@@ -442,7 +456,7 @@ export function createDrafts(request: Request, workspaceId: string, now = Date.n
     if (reading.status === 'failed') return { status: 'refused', reason: reading.reason };
     if (reading.status !== 'ok') return reading;
     const { draft } = reading;
-    if (!looksLike(row, draft)) return { status: 'changed' };
+    if (!looksLike(row, draft) || !begins(row, draft)) return { status: 'changed' };
     if (doubt(draft)) return { status: 'uncertain' };
     // Nobody has seen yet who else gets it, or where the answers go.
     return draft.replyTo.length || draft.to.length + draft.cc.length + draft.bcc.length > row.to.length ? { status: 'refused', reason: 'recipients' } : draft;
