@@ -20,6 +20,7 @@ import { AddFiles, useAdding } from './AddFiles';
 import { draftProblem, senders, type Draft, type DraftProblem } from './fixture';
 import { finished, limitProblem, normalizeRecipients } from './addressUtils';
 import { unchanged } from './DraftCard';
+import { useChoice } from './contacts';
 import { Recipients } from './Recipients';
 import { Schedule } from './Schedule';
 import { FileContents, Files } from './Files';
@@ -133,6 +134,8 @@ export function EditDraft({ draft, local, simulation, cancel, save, live }: Edit
   const adding = useAdding(form);
   const { ready } = adding;
   const onWay = !!adding.open || !!adding.photos.length || !!ready.length;
+  /** Somebody is being chosen from the contacts. */
+  const choosingPerson = !!useChoice(form);
   const [choosing, choose] = useState(false);
   /** Files that were not added, or can’t be read. */
   const [refused, refuse] = useState<string>();
@@ -154,7 +157,7 @@ export function EditDraft({ draft, local, simulation, cancel, save, live }: Edit
   const keep = useRef(live?.keep);
   useLayoutEffect(() => { keep.current = live?.keep; });
   // Also when a lock takes the form away under a screen of the phone, before anything in it was changed.
-  useEffect(() => { keep.current?.(edited || onWay ? next : undefined); }, [next, edited, onWay]);
+  useEffect(() => { keep.current?.(edited || onWay || choosingPerson ? next : undefined); }, [next, edited, onWay, choosingPerson]);
   const [file, setFile] = useState<string>();
 
   const [saving, setSaving] = useState(false);
@@ -245,7 +248,8 @@ export function EditDraft({ draft, local, simulation, cancel, save, live }: Edit
       <Options title={t('From')} choices={senders} selected={[next.mailbox]} prefix="sender"
         choose={mailbox => change(now => ({ ...now, mailbox }))} />}
       {live?.recipientDomain && <Text style={[s.label, { color: air.muted }]}>{t('Use @{domain} addresses', { domain: live.recipientDomain })}</Text>}
-      <Recipients fixedTo={fixed('to')} domain={live?.recipientDomain} draft={next} onChange={change} simulation={simulation} problem={wrong ?? null} />
+      <Recipients form={form} fixedTo={fixed('to')} domain={live?.recipientDomain} draft={next} onChange={change} simulation={simulation} problem={wrong ?? null}
+        onDone={() => (subject.current ?? message.current)?.focus()} />
       <View onLayout={top('text')} style={[panel, { backgroundColor: air.paper }]}>
         {(['title', 'summary'] as const).map(key => {
           const first = key === 'title';

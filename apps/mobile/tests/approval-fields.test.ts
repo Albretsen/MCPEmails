@@ -28,9 +28,9 @@ test('reject missing To, malformed tokens and duplicate addresses across every f
 
 test('suggest by name or address excluding already chosen, duplicate and invalid entries', () => {
   const entries = [...examples, examples[0], { name: 'Chen', address: 'bad' }];
-  assert.deepEqual(suggestions(entries, 'chen', []), [examples[0]]);
-  assert.deepEqual(suggestions(entries, 'chen', ['MAYA@example.com']), []);
-  assert.equal(suggestions(entries, '@example', []).length, 3);
+  assert.deepEqual(suggestions([entries], 'chen', []), [examples[0]]);
+  assert.deepEqual(suggestions([entries], 'chen', ['MAYA@example.com']), []);
+  assert.equal(suggestions([entries], '@example', []).length, 3);
 });
 
 test('Now is explicit. Malformed, impossible, elapsed and exactly current instants fail validation', () => {
@@ -81,7 +81,7 @@ test('suggestion replaces only the final query after a paste, including multiple
   const { query, completed } = addressInput(['alex@example.org'], 'Sky <sky@example.org>; Maya Ch');
   assert.equal(query, 'Maya Ch');
   assert.deepEqual(completed, ['alex@example.org', 'sky@example.org']);
-  assert.deepEqual(suggestions(examples, query, completed), [examples[0]]);
+  assert.deepEqual(suggestions([examples], query, completed), [examples[0]]);
 });
 
 test('an unfinished draft can be saved, a held email can’t', () => {
@@ -148,7 +148,7 @@ test('the recipient fields write the draft only from that state', () => {
   assert.equal(source.match(/onChange\(/g)!.length, 1);
   assert.match(source, /const raw = rawOf\(next\);\s+onChange\(/);
   // The field that was left lets go of the focus.
-  assert.match(source, /reopen\(current => current === key \? undefined : current\);\s+const line = latest\.current\[key\];\s+if \(!line\.text \|\| leaving\.current\) return;\s+ended\.current = \{ key, line, at: Date\.now\(\) \};\s+update\(leaveLine\(line\)\)/);
+  assert.match(source, /reopen\(current => current === key \? undefined : current\);\s+const line = latest\.current\[key\];\s+if \(!line\.text \|\| leaving\.current\) return;\s+ended\.current = \{ key, line, at: Date\.now\(\) \};\s+update\(key, leaveLine\(line\)\)/);
 });
 
 test('a typed address takes its own line once it no longer fits beside a chip', () => {
