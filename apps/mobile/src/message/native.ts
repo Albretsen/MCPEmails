@@ -7,6 +7,8 @@ import { linkCard, type Choice, type Link } from './links.ts';
 
 const native = requireOptionalNativeModule<{
   copy: (text: string) => void;
+  /** iOS: starts what draws a formatted email. */
+  ready?: () => void;
   /** iOS: how high a text will be, before it is on screen. */
   height: (text: string, width: number, size: number, line: number, right: boolean, lines: number) => number;
 }>('Message');
@@ -35,3 +37,6 @@ export const WebView = native ? requireNativeView<ViewProps & OnLink & OnHeight<
 
 export const textHeight = native?.height;
 export const copy = (text: string) => native?.copy(text);
+
+/** Call it when somebody could open an email with formatting. The iPhone takes a second to start what draws it. */
+export const ready = () => native?.ready?.();

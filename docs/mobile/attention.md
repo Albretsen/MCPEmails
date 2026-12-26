@@ -101,6 +101,7 @@ Approve and Reject happen at the tap. Nobody is asked “Approve?” and nobody 
 - One card at a time. Doing something else settles the one before. What can still be undone goes first, then what failed.
 - Red is for what certainly didn't happen. An email that nobody could confirm as sent (`unsure()` in `src/drafts/words.ts`) is amber, as in Activity and Drafts.
 - A swipe down or to the side settles it now. A finger on it stops the time.
+- With large text, and where a word would break beside it, the button is below the words. On its side a phone has the width for both.
 - With a screen reader it stays 15 seconds, is read out in full and has Undo as an action. Android's own setting for how long messages stay counts as well.
 
 ### When a request runs out
@@ -112,7 +113,7 @@ Approve and Reject happen at the tap. Nobody is asked “Approve?” and nobody 
 
 ### Several at once
 
-The number on the button is what will happen: **Approve 3**. A request with a sender warning, or whose send time has passed, has to be opened by itself, and the bar says so before the tap. Whatever is changed or decided elsewhere meanwhile leaves the selection, with the reason in the bar. The bar lies over the list, so no row moves when it comes and goes. More than 50 go out in groups of 50 (`settings/Selection.tsx`, `batch.ts`).
+The number on the button is what will happen: **Approve 3**. A request with a sender warning, or whose send time has passed, has to be opened by itself, and the bar says so before the tap. Whatever is changed or decided elsewhere meanwhile leaves the selection, with the reason in the bar. The bar lies over the list, so no row moves when it comes and goes. It is one low row on a phone on its side. More than 50 go out in groups of 50 (`settings/Selection.tsx`, `batch.ts`).
 
 ### Questions and vibration
 
@@ -140,11 +141,30 @@ To check on a phone, open `held-list` and `held-problems`: approve by button, sw
 **With formatting** (`MessageBody.tsx`, `document.ts`, `exchange.ts`). When a request says `formatted`, the app asks [the server](backend.md#how-an-email-looks) how that version looks and offers **Show with formatting**. The text is there at once. The look takes its place by itself only within two seconds, while nothing was touched or scrolled, no screen reader is on and no buttons lie below it. After that only a tap changes what is on screen. If it fails, the text stays and only somebody who tapped is told.
 
 - The page is drawn by a web view of the app's own (`MessageWeb.swift`, `MessageWebView.kt`): no scripts, no network, nothing kept, and no page after the first. The page says so itself, and the view holds it to that. `react-native-webview` isn't used: without scripts it can't tell its height, and it opens some addresses by itself.
+- iOS takes a second to start what draws a page, and next to nothing to draw one. So one stands ready with an empty page (`ready`): for the first email as soon as a list has one with formatting, for the next when this one is on screen. Each email gets its own.
 - Every link is `link:0`, `link:1` and so on. The app looks the number up and follows the rules above. Words that name one place and go to another have the real one in red behind them.
 - Pictures from the internet are never loaded, because that would tell the sender. A line says so, and the place of each picture says what it shows and where it is kept.
 - An email without colors of its own follows the app, dark too. One with colors stays on white. A table wider than the phone is shown whole, and two fingers make it larger.
 
 **No Edit** (`noEdit.ts`). Where Edit would be, a muted Edit says why on a tap and what can be done: formatting that would be lost, a forward, a saved draft with parts that only a mail app can keep, somebody else's assistant, or an inbox that has to be connected again. A reason the app doesn't know shows nothing. The website can't edit a waiting request either, so no text sends anybody there.
+
+## The top of a page
+
+One header for the whole app: `src/ui/Header.tsx`. Its measures are plain functions with tests in `src/ui/bars.ts`.
+
+**A page that opens from a tab** has the phone's own bar in the color of the page: its back button, title, height and gestures. So do Settings, the examples, the pages before sign-in and a request from a notification. Give every navigator `pageOptions` and `pageLayout`, and every page a `title`. What scrolls up fades out in the 20 points below the bar, so nothing on a page starts higher than that. A button at the end of the bar is a `BarButton`.
+
+**The first page of a tab** has a large title that scrolls away with the page. `SkyScrollView page` draws a bar over it, as high as the phone's own. `TabHeader` tells it the title.
+
+- At the top of the page nothing of that bar can be seen but the settings button, which never moves.
+- Further down the sky is drawn once more behind the clock and the title, and fades out below them. The small title comes as the last of the large one goes. A title that is let go halfway opens or closes.
+- When the search in Drafts or the filter in Activity has scrolled away, the bar has a button that brings it back (`WayBack`).
+- A tap on the open tab goes to the top. On iPhone a tap on the clock does too.
+- With a screen reader the settings button is read with the title, and not after the whole list.
+
+**A request from a notification** is looked up behind the same bar (`OpeningReview.tsx`). That is a stack of its own, because there may be no account to navigate in yet. `RequestScreen` takes its place without a change on screen. When there is nothing to open, the page says so and has **Back to Attention**.
+
+[Large text and turning the phone](wording.md#every-text-size-both-ways-up) has the rules for both.
 
 ## Tabs
 

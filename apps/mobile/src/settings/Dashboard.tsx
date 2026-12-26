@@ -1,4 +1,5 @@
 import { t } from '../i18n/index.ts';
+import { ready } from '../message/native';
 import type { useAuth } from '../auth/useAuth';
 import { liveSetup } from '../onboarding/entry';
 import { ConnectorConsent } from '../onboarding/ConnectorConsent';
@@ -202,6 +203,8 @@ export function Dashboard({ auth, workspace, joined, guide, switchAccount, onRea
   // Kept for the next start. If the app is stopped while Undo is up nothing was decided, and the request is there again.
   useEffect(() => { if (untouched) glance.data(owner, untouched); }, [untouched, owner]);
   const data = useChanged(read);
+  const styled = !!data?.attention.some(item => item.formatted);
+  useEffect(() => { if (styled) ready(); }, [styled]);
   const decide = useDecisions({ request, data, verifyDecisions: auth.verifyDecisions, live: !!data && liveSetup(auth, data), arrived: state.edits?.arrived,
     refresh: () => void state.reload(),
     open: target => {

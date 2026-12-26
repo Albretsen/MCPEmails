@@ -7,6 +7,7 @@ import { Loading } from '../ui/Loading';
 import { TabList } from '../ui/TabList';
 import { feedback, useAttention } from '../attention/theme';
 import { t } from '../i18n/index.ts';
+import { ready } from '../message/native';
 import { headingAction, Mark, Row, Section, SectionHeading, Unlinked } from '../settings/Rows';
 import { Action, ErrorText } from '../ui/Air';
 import { Centered, LoadProblem } from '../ui/LoadProblem';
@@ -18,6 +19,7 @@ import { JoinedCard } from '../ui/JoinedCard';
 import { MailRow } from '../ui/MailRow';
 import { useReducedMotion } from '../ui/Motion';
 import { RowActions, type RowAction } from '../ui/RowActions';
+import { OVERLAY } from '../ui/scale.ts';
 import { SelectionBar, TextLink } from '../ui/Selection';
 import { SymbolView } from '../ui/Symbol';
 import { Touch, space } from '../ui/Touch';
@@ -146,17 +148,17 @@ function ActionBar({ selected, all, close }: { selected: Listed[]; all: ReactNod
   // How many it is about is on the button, before the tap.
   const several = selected.length > 1;
   return <SelectionBar id="drafts-cancel" count={selected.length} cancel={close} busy={busy} more={!busy && all}
+    buttons={[
+      { kind: 'softDanger', testID: 'drafts-discard', disabled: busy || !removable.length, onPress: () => go('discard', removable),
+        label: several && removable.length ? t('Discard {count}', { count: removable.length }) : t('Discard') },
+      { testID: 'drafts-send', disabled: busy || !ready.length, onPress: () => go('send', ready),
+        label: ready.length && ready.every(row => store.sendable(row) === 'held') ? t('Ask for approval')
+          : several && ready.length ? t('Send {count}', { count: ready.length }) : t('Send') },
+    ]}
     above={!!error && <ErrorText message={error} />}>
-    {unread > 0 && <Text testID="drafts-unread" accessibilityLiveRegion="polite" style={[s.detail, { color: air.amber, paddingBottom: 4 }]}>
+    {unread > 0 && <Text testID="drafts-unread" accessibilityLiveRegion="polite" maxFontSizeMultiplier={OVERLAY} style={[s.detail, { color: air.amber, paddingBottom: 4 }]}>
       {t('{count} must be opened before sending.', { count: unread })}
     </Text>}
-    <View style={s.pair}>
-      <View style={s.half}><Action fit kind="softDanger" testID="drafts-discard" disabled={busy || !removable.length} onPress={() => go('discard', removable)}
-        label={several && removable.length ? t('Discard {count}', { count: removable.length }) : t('Discard')} /></View>
-      <View style={s.half}><Action fit testID="drafts-send" disabled={busy || !ready.length} onPress={() => go('send', ready)}
-        label={ready.length && ready.every(row => store.sendable(row) === 'held') ? t('Ask for approval')
-          : several && ready.length ? t('Send {count}', { count: ready.length }) : t('Send')} /></View>
-    </View>
   </SelectionBar>;
 }
 
@@ -182,6 +184,8 @@ export function Drafts({ open, header, canWrite, selecting, reconnect, mailboxes
   const selection = useSelected(rows);
   const { active, selected } = selection;
   const { act } = useAct();
+  const some = !!rows.length;
+  useEffect(() => { if (some) ready(); }, [some]);
   const reduced = useReducedMotion();
   // The empty page comes in once the last draft has left. Not when there was none to begin with.
   const had = useRef(false);
@@ -197,7 +201,7 @@ export function Drafts({ open, header, canWrite, selecting, reconnect, mailboxes
   const everything = selected.length === selection.count;
   const control = canWrite && !active && <TextLink id="drafts-select" style={headingAction} label={t('Select')} onPress={() => { feedback(); selection.start(); }} />;
   // In the bar, not beside a day: it takes the loaded drafts of every day.
-  const all = <TextLink id="drafts-select-all" label={everything ? t('Clear all') : t('Select all {count}', { count: selection.count })}
+  const all = <TextLink bar id="drafts-select-all" label={everything ? t('Clear all') : t('Select all {count}', { count: selection.count })}
     onPress={() => { feedback(); if (everything) selection.none(); else selection.all(); }} />;
   const top = <View style={s.top}>
     {header}
@@ -248,8 +252,6 @@ const s = StyleSheet.create({
   input: { flex: 1, fontSize: 17, paddingVertical: 10, paddingHorizontal: 0 },
   clear: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
   press: { minHeight: 44, justifyContent: 'center' },
-  pair: { flexDirection: 'row', gap: 12 },
-  half: { flex: 1 },
   detail: { fontSize: 15, lineHeight: 21 },
   found: { alignItems: 'center', gap: space[12], paddingHorizontal: space[12], paddingTop: space[24] },
   emptyTitle: { fontSize: 21, fontWeight: '700', textAlign: 'center' },

@@ -266,7 +266,7 @@ function DraftReview({ item, onDecision, live, choice, check, editing, setEditin
     && <AllowOption offer={offer} mailbox={draft.mailbox} on={allowing} setOn={allow} disabled={!available} />;
   return (
     <View style={[s.grow, { backgroundColor: air.page, paddingLeft: inset.left, paddingRight: inset.right }]}>
-      <Waiting shown={live?.stale} />
+      <Waiting bar shown={live?.stale} />
       <PageScroll ref={scroll} contentOffset={offset} contentInsetAdjustmentBehavior="never" contentContainerStyle={reviewPage}>
         <DraftHeading assistant={item.assistant} time={edited ? t('Edited') : live?.justSaved ? t('Saved') : item.time} title={draft.title}
           expires={expired ? { text: t('Expired'), soon: true } : expires}

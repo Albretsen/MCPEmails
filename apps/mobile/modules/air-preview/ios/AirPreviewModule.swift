@@ -42,10 +42,10 @@ public final class AirPreviewModule: Module {
       return QLPreviewController.canPreview(file as NSURL)
     }.runOnQueue(.main)
     // Android gets its colors and words here. Quick Look has its own.
-    AsyncFunction("openViewer") { (files: [ViewerFile], index: Int, stays: Bool, _: [String: String]) -> Bool in
+    AsyncFunction("openViewer") { (files: [ViewerFile], index: Int, stays: Bool, _: [String: String], promise: Promise) in
       self.files.open(files.map { file in
         ViewerItem(name: file.name, url: file.uri.flatMap(FilePlace.file), source: { [weak self] in self?.view(file.tag) })
-      }, at: index, stays: stays, from: self.appContext?.utilities?.currentViewController())
+      }, at: index, stays: stays, from: self.appContext?.utilities?.currentViewController()) { promise.resolve($0) }
     }.runOnQueue(.main)
     AsyncFunction("setViewerFile") { (index: Int, uri: String) in
       if let file = FilePlace.file(uri) { self.files.set(file, at: index) }

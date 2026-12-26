@@ -1388,6 +1388,30 @@ test('what a search found is not kept, and the list is there again when the sear
   assert.equal(store.get().drafts, undefined);
 });
 
+test('what happens to a draft while a search is open also happens in the list behind it, here and on the phone', async () => {
+  const { kept, copy } = phone();
+  const rows = [row(1), row(2), row(3)];
+  let away = false;
+  const saved = copyOf(rows[1], { id: 'd2.1', version: 'v2', text: 'Newer words', edit: { body: 'Newer words', signature: null, quote: null } });
+  const { store } = setup(body => {
+    if (body.op === 'list') { if (away) throw new NotAsked('Offline', true); return page(body.q ? rows.slice(0, 2) : rows); }
+    return body.op === 'open' ? { drafts: rows.map(it => copyOf(it)) } : body.op === 'send' ? { status: 'sent' } : { status: 'saved', draft: saved };
+  }, undefined, { kept }, true);
+  await store.refresh();
+  await soon();
+  store.search('one or two');
+  await store.refresh();
+  await store.send(copyOf(rows[0]));
+  // Sent before the search was opened, and not among what it found.
+  await store.send(copyOf(rows[2]));
+  await store.save(copyOf(rows[1]), { to: rows[1].to, cc: [], bcc: [], subject: rows[1].subject, body: 'Newer words' });
+  assert.deepEqual(copy().drafts.map(({ id, preview }) => [id, preview]), [['d2.1', 'Newer words']]);
+  assert.deepEqual(copy().read.map(({ draft }) => draft.version), ['v2']);
+  away = true;
+  store.search('');
+  assert.deepEqual(store.get().drafts!.map(({ id, preview }) => [id, preview]), [['d2.1', 'Newer words']]);
+});
+
 test('a copy that isn’t whole is as good as none', () => {
   for (const text of ['{}', '[]', '3', '{"drafts":[{}],"read":[]}', JSON.stringify({ drafts: [row(1)], read: [{ draft: {} }] })]) {
     const { kept, texts } = phone();

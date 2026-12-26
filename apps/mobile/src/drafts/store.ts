@@ -138,10 +138,9 @@ export function createDrafts(request: Request, workspaceId: string, now = Date.n
     listeners.forEach(notify => notify());
   };
   /** Not what a search found. A draft that may have gone out has to be read again before somebody does anything with it. */
-  function keep() {
-    if (state.query || !state.drafts) return;
-    const drafts = state.drafts.slice(0, newest);
-    kept?.set(place, { drafts, read: drafts.flatMap(row => {
+  function keep(rows = state.query ? undefined : state.drafts) {
+    const drafts = rows?.slice(0, newest);
+    if (drafts) kept?.set(place, { drafts, read: drafts.flatMap(row => {
       const read = shelf.get(keyOf(row));
       return read && !doubt(read.draft) && (read.draft.text?.length ?? 0) < long ? [read] : [];
     }) } satisfies Copy);
@@ -157,9 +156,13 @@ export function createDrafts(request: Request, workspaceId: string, now = Date.n
         if (!shelf.has(keyOf(read))) shelf.set(keyOf(read), { draft: read, at });
       }
       return { drafts };
-    } catch { return {}; }
+    } catch {
+      kept?.set(place, undefined);
+      return {};
+    }
   }
-  if (!state.query) state = { ...state, ...before() };
+  const had = before();
+  if (!state.query) state = { ...state, ...had };
 
   /** Whatever waits for a better moment. */
   const waiting = new Set<() => void>();
@@ -314,13 +317,21 @@ export function createDrafts(request: Request, workspaceId: string, now = Date.n
   const names = new Map<string, string>();
   const nameOf = (ref: Ref) => names.get(keyOf(ref)) ?? keyOf(ref);
 
+  /** Changes the rows it is about, or takes them away. Also in the list that a search has taken the place of. */
+  function changeRows(which: (row: Listed) => boolean, to?: (row: Listed) => Listed) {
+    const over = (rows: Listed[]) => !rows.some(which) ? rows : to ? rows.map(row => which(row) ? to(row) : row) : rows.filter(row => !which(row));
+    const behind = state.query ? kept?.get<Copy>(place)?.drafts : undefined;
+    if (behind) keep(over(behind));
+    return state.drafts && over(state.drafts);
+  }
+
   function leave(refs: Ref[]) {
     if (!refs.length) return;
     changes++;
     refs.forEach(saved);
     const keys = new Set(refs.map(keyOf));
     keys.forEach(key => shelf.delete(key));
-    set({ drafts: state.drafts?.filter(row => !keys.has(keyOf(row))), away: new Set([...state.away].filter(key => !keys.has(key))) });
+    set({ drafts: changeRows(row => keys.has(keyOf(row))), away: new Set([...state.away].filter(key => !keys.has(key))) });
   }
   /** Out of the list at once, before the mailbox knows. */
   function hide(refs: Ref[]) { set({ away: new Set([...state.away, ...refs.map(keyOf)]) }); }
@@ -342,15 +353,15 @@ export function createDrafts(request: Request, workspaceId: string, now = Date.n
   /** The row says what was learned about its sends after the list was read. */
   function known(ref: Ref, unconfirmed: boolean) {
     const key = keyOf(ref);
-    if (state.drafts?.some(row => keyOf(row) === key && row.unconfirmed !== unconfirmed))
-      set({ drafts: state.drafts.map(row => keyOf(row) === key ? { ...row, unconfirmed } : row) });
+    const drafts = changeRows(row => keyOf(row) === key && row.unconfirmed !== unconfirmed, row => ({ ...row, unconfirmed }));
+    if (drafts !== state.drafts) set({ drafts });
   }
 
   /** The row says what was read after the list was. */
   function relist(draft: Opened) {
-    const old = state.drafts?.find(row => keyOf(row) === keyOf(draft));
-    if (!old || Date.parse(draft.writtenAt ?? '') < Date.parse(old.writtenAt) || looksLike(old, draft) && begins(old, draft)) return;
-    set({ drafts: state.drafts!.map(row => row === old ? rowOf(row, draft) : row) });
+    const drafts = changeRows(row => keyOf(row) === keyOf(draft) && !(Date.parse(draft.writtenAt ?? '') < Date.parse(row.writtenAt)) &&
+      !(looksLike(row, draft) && begins(row, draft)), row => rowOf(row, draft));
+    if (drafts !== state.drafts) set({ drafts });
   }
 
   async function read(ref: Ref, theirs = false): Promise<Reading> {
@@ -384,7 +395,7 @@ export function createDrafts(request: Request, workspaceId: string, now = Date.n
     }
     mark(draft);
     set({ away: next ? new Set([...state.away].map(gone => gone === key ? keyOf(next) : gone)) : state.away,
-      drafts: state.drafts?.map(row => keyOf(row) !== key ? row : next ? rowOf(row, next) : { ...row, ...state.unsaved.get(key) }) });
+      drafts: changeRows(row => keyOf(row) === key, row => next ? rowOf(row, next) : { ...row, ...state.unsaved.get(key) }) });
     saved(draft);
     // Saved, but not given back. The list knows its new id.
     if (!next && state.drafts) void refresh(false);

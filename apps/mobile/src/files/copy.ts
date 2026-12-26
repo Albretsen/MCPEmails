@@ -48,6 +48,9 @@ function encoding(bytes: Uint8Array): 'plain' | 'utf-8' | 'other' {
 // was opened, when and from where. Not even a picture. The styles in it stay.
 const guard = "<meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'none'; style-src 'unsafe-inline'; img-src data:; font-src data:; form-action 'none'; base-uri 'none'\">";
 
+// Without this a page is drawn for a desk and shrunk to the phone. A page that says something else itself, later on, still decides.
+const narrow = '<meta name="viewport" content="width=device-width">';
+
 const lower = (byte: number) => byte >= 0x41 && byte <= 0x5a ? byte | 0x20 : byte;
 const at = (bytes: Uint8Array, start: number, word: Uint8Array) => {
   for (let i = 0; i < word.length; i++) if (lower(bytes[start + i]) !== word[i]) return false;
@@ -70,7 +73,7 @@ export function pageCopy(file: Uint8Array) {
       if (!says.test(String.fromCharCode(...bytes.subarray(i + equiv.length, i + equiv.length + 40)))) bytes[i] = 0x78;
     } else if (bytes[i] === link[0] && at(bytes, i, link)) bytes[i + 1] = 0x78;
   }
-  const start = ascii('<!doctype html>' + guard);
+  const start = ascii('<!doctype html>' + guard + narrow);
   // With the mark nobody has to guess, and a wrong word about it in the page doesn't count.
   return marked(bytes) ? joined(mark, start, bytes.subarray(3)) : encoding(bytes) === 'utf-8' ? joined(mark, start, bytes) : joined(start, bytes);
 }

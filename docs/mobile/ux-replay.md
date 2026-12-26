@@ -127,7 +127,7 @@ Use the isolated test account for every case that sends. A normal account create
 | G4 Failure | Airplane mode, pull. | The plane fades and does not fly off. Updates paused and Try again show. |
 | G5 At rest | Fling the list hard to the top. Leave it open while a request arrives. Pull on All caught up. | No plane, no tick, no movement at rest. The same animation when empty. |
 | G6 Accessibility | Reduce Motion on. Then VoiceOver and TalkBack. | A still plane that fades, with Checking for updates. With a screen reader, the system spinner and spoken results. |
-| G7 Fit | Dark mode, largest text, a small iPhone and one with Dynamic Island. | The plane stays below the status bar and above the workspace name. |
+| G7 Fit | Dark mode, largest text, a small iPhone and one with Dynamic Island. | The plane stays below the status bar and above the workspace name. Sideways it stays below the bar. |
 
 ### Tabs
 
@@ -139,6 +139,21 @@ Use the isolated test account for every case that sends. A normal account create
 | K4 From an alert | Tap a review alert while on Automations, with the app open and from a cold start. | The review covers the bar. Back returns to Automations. |
 | K5 Between tabs | Open a stopped automation → Reconnect the inbox → Back. Tap 1 waiting for approval. | Back at the automation. Attention opens and Automations keeps its page. |
 | K6 Fit | iPhone SE, iOS before 26, landscape, Android dark mode switched while the app is open, German at the largest text. | No text under the bar at the end of a list. Labels are readable. |
+
+### The top of a page, large text and sideways
+
+Use `preview/attention/held-list` and `preview/drafts`, then a staging account.
+
+| ID and goal | Steps | Expected result |
+| --- | --- | --- |
+| T1 The title | In each tab scroll slowly down and up, then fling. Let go with the title half gone. Repeat in dark mode. | The large title goes and the small one comes in the middle. Settings never moves. The page fades out below the clock without a line. At the top nothing of that can be seen. A title that is let go halfway opens or closes. |
+| T2 To the top | Scroll far down and tap the clock (iPhone). Scroll down again and tap the open tab. | The page goes to its top both times. |
+| T3 Search and filter | Scroll down in Drafts → the button beside Settings. Repeat in Activity. | Drafts is at its search with the keyboard up. Activity is at its filter. |
+| T4 One header | Open a request from the list and from a notification, a draft, an entry in Activity, an automation, Settings, Help and an example. Swipe back from each. | The same back button, title, height and soft edge everywhere. |
+| T5 Too late | Decide a request on the web, then tap its notification. | The same bar, one sentence and Back to Attention. |
+| T6 Largest text | Every tab, a request, a draft, Edit, a question and the sign-in page. Hold the title in a bar (iPhone). | No broken word and nothing cut off. Icons have grown too. The title is shown large while it is held. |
+| T7 Sideways | Turn the phone in every tab, in a request, on the sign-in page and while typing in a draft. | The title is small from the start and nothing is under the notch. A request keeps its buttons in a low bar. The field with the cursor is above the keyboard. |
+| T8 There and back | Halfway down a long request turn the phone and turn it back. Repeat with Edit open and something typed, and with a question open. | The same part of the text is on screen. The sheet is open with everything in it. |
 
 ### Automations
 
@@ -201,7 +216,7 @@ Use the isolated test account for every case that sends. A normal account create
 | J18 Sending on hold | Staging: freeze the workspace, approve 2. Unfreeze and pause one inbox, approve one there and one elsewhere. Repeat with an inbox at 500 sends today. | Nothing on hold is approved. The reason is shown and the rest go. Reject works throughout. |
 | J19 Changed meanwhile | Select 4 and edit one on the web. With “Verify each decision” on, approve, edit another while Face ID shows, then let Face ID succeed. | The first leaves the selection, and the bar says 1 left out: changed since you looked. After Face ID only the two that are still as they were shown are approved. |
 | J20 Nothing left | Select some and edit every one of them on the web. Repeat, but reject them all there. | Nothing left in your selection, with the reason. Nothing is sent. |
-| J21 Large text | Two largest text sizes, iPhone SE and a large iPhone, upright and sideways: select 4 → Approve 4. | Both buttons can be read in full and tapped, and the last row can be scrolled above the bar. Undo is below the words of the card. |
+| J21 Large text | Two largest text sizes, iPhone SE and a large iPhone, upright and sideways: select 4 → Approve 4. | Both buttons can be read in full and tapped, and the last row can be scrolled above the bar. Upright, Undo is below the words of the card. |
 | J22 Sideways | Turn the phone while each of these is open: the selection bar, the card with Undo, Edit email, the always allow question, the setup statistics question. | Each follows the phone and nothing is cut off. |
 
 ### Editing a request

@@ -1,10 +1,10 @@
 import { useIsFocused } from '@react-navigation/native';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { AccessibilityInfo, AppState, BackHandler, Platform, StyleSheet, Text, View } from 'react-native';
+import { AccessibilityInfo, AppState, BackHandler, Platform, StyleSheet, Text } from 'react-native';
 import { useAttention } from '../attention/theme';
 import { t } from '../i18n/index';
-import { Action } from '../ui/Air';
 import { haptic } from '../ui/haptics';
+import { OVERLAY } from '../ui/scale.ts';
 import { SelectionBar as Bar, TextLink } from '../ui/Selection';
 import { undo } from '../ui/undo.ts';
 import { approvable, eligible, leftOut, leftOutText, selectionKey, type Decision } from './batch';
@@ -86,24 +86,21 @@ export function SelectionBar({ selection }: { selection: ReturnType<typeof useSe
   // How many it is about is on the button, before the tap.
   const several = selected.length > 1;
   return <Bar id="batch-cancel" count={selected.length} cancel={() => { dismiss(); reset(); }}
-    above={!!notice && <Text testID="batch-result" accessibilityLiveRegion="polite" style={[s.detail, { color: air.ink, paddingTop: 8 }]}>
+    buttons={[
+      { kind: 'softDanger', testID: 'batch-deny', disabled: !selected.length, onPress: () => press('reject'),
+        label: several ? t('Reject {count}', { count: selected.length }) : t('Reject') },
+      { testID: 'batch-approve', disabled: !approving.length, onPress: () => press('approve'),
+        label: several && approving.length ? t('Approve {count}', { count: approving.length }) : t('Approve') },
+    ]}
+    above={!!notice && <Text testID="batch-result" accessibilityLiveRegion="polite" maxFontSizeMultiplier={OVERLAY} style={[s.detail, { color: air.ink, paddingTop: 8 }]}>
       {notice.message}
     </Text>}>
-    {unsafe + late > 0 && <Text testID="batch-check-sender" accessibilityLiveRegion="polite" style={[s.detail, { color: air.amber, paddingBottom: 4 }]}>
+    {unsafe + late > 0 && <Text testID="batch-check-sender" accessibilityLiveRegion="polite" maxFontSizeMultiplier={OVERLAY} style={[s.detail, { color: air.amber, paddingBottom: 4 }]}>
       {[unsafe && (unsafe < selected.length ? t('Open {count} of these to check the sender before you approve.', { count: unsafe }) : t('Check the sender before you approve')),
         late && (late < selected.length ? t('Open {count} of these to choose a new send time.', { count: late }) : t('The send time has passed. Choose a new one before you approve.'))]
         .filter(Boolean).join('\n')}
     </Text>}
-    <View style={{ flexDirection: 'row', gap: 12 }}>
-      <View style={s.flex}><Action fit kind="softDanger" testID="batch-deny" disabled={!selected.length} onPress={() => press('reject')}
-        label={several ? t('Reject {count}', { count: selected.length }) : t('Reject')} /></View>
-      <View style={s.flex}><Action fit testID="batch-approve" disabled={!approving.length} onPress={() => press('approve')}
-        label={several && approving.length ? t('Approve {count}', { count: approving.length }) : t('Approve')} /></View>
-    </View>
   </Bar>;
 }
 
-const s = StyleSheet.create({
-  flex: { flex: 1 },
-  detail: { fontSize: 15, lineHeight: 21 },
-});
+const s = StyleSheet.create({ detail: { fontSize: 15, lineHeight: 21 } });

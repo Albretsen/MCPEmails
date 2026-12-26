@@ -4,7 +4,7 @@ import { locale, t } from '../i18n/index.ts';
 import { pageCopy, textCopy, textPage } from './copy.ts';
 import { besideFile } from './folder';
 import { ending, kindOf, mimeOf } from './kind.ts';
-import type { FileItem } from './loader.ts';
+import { beside, type FileItem } from './loader.ts';
 import { storedName } from './names.ts';
 import { native, type ViewerFile } from './native';
 
@@ -42,8 +42,6 @@ type Reading = {
   /** Closes the viewer. */
   signal: AbortSignal;
 };
-/** Read before somebody swipes there. A large file waits until it is asked for. */
-const small = 5 * 1024 * 1024;
 
 /** Shows `files`, starting at one that is on the phone already. `false`: it can't be shown. */
 export async function openViewer(files: FileItem[], start: number, uri: string, { colors, stays, load, tag, failed, closed, signal }: Reading) {
@@ -94,9 +92,8 @@ export async function openViewer(files: FileItem[], start: number, uri: string, 
       close();
       return failed(files[index]);
     }
-    for (const next of [index + 1, index - 1]) {
-      const file = files[next];
-      if (file && (file.uri || (file.bytes ?? Infinity) <= small)) await give(next);
+    for (const next of beside(files, index)) {
+      await give(next);
       if (gone()) return;
     }
   }

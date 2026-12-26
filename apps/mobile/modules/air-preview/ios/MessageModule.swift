@@ -23,6 +23,11 @@ public final class MessageModule: Module {
       MessageText.height(of: text, width: width, look: MessageText.Look(size: size, line: line, right: right, lines: lines))
     }
 
+    // A list has an email with formatting.
+    Function("ready") {
+      DispatchQueue.main.async { MessageWeb.ready() }
+    }
+
     Function("copy") { (text: String) in
       DispatchQueue.main.async { UIPasteboard.general.string = text }
     }

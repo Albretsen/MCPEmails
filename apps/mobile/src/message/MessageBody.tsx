@@ -95,17 +95,18 @@ function Both({ text, load, version }: { text: string; load?: LoadFormatted; ver
       <Words beside={80} style={[s.label, { color: now.look === 'none' ? air.muted : air.blue }]}>{line}</Words>
     </Touch>
     {!looks && <MessageText text={text} />}
-    {/* Drawn out of sight first, and kept: going back and forth takes no time. */}
-    {drawn && formatted && now.look !== 'failed' && <Animated.View pointerEvents={looks ? 'auto' : 'none'} accessibilityElementsHidden={!looks}
+    {/* Drawn out of sight first, and kept: going back and forth takes no time. On the iPhone it is here from the
+        beginning, still empty: what draws it takes as long to start as the server to answer. */}
+    {WebView && (drawn || Platform.OS === 'ios' && waits) && now.look !== 'failed' && <Animated.View pointerEvents={looks ? 'auto' : 'none'} accessibilityElementsHidden={!looks}
       importantForAccessibility={looks ? 'auto' : 'no-hide-descendants'} style={[looks ? s.look : s.behind, fades && fade]}>
-      {looks && !!formatted.before && <MessageText text={formatted.before} />}
-      {WebView && <WebView testID={looks ? 'formatted-message' : undefined} html={drawn.html} {...Platform.OS === 'ios' ? { links: said } : {}}
+      {looks && !!formatted?.before && <MessageText text={formatted.before} />}
+      <WebView testID={looks ? 'formatted-message' : undefined} html={drawn ? drawn.html : ''} {...Platform.OS === 'ios' ? { links: said ?? [] } : {}}
         style={{ height: looks ? height : 1 }}
-        onLink={({ nativeEvent }) => { if (drawn.links[nativeEvent.index]) follow(drawn.links[nativeEvent.index], nativeEvent.action); }}
+        onLink={({ nativeEvent }) => { const link = drawn?.links[nativeEvent.index]; if (link) follow(link, nativeEvent.action); }}
         onReady={({ nativeEvent }) => { setHeight(nativeEvent.height); step(calm() ? 'early' : 'late'); }}
-        onFail={() => step('failed')} />}
-      {looks && leftOut(formatted).map(line => <Text key={line} style={[s.note, { color: air.muted }]}>{line}</Text>)}
-      {looks && !!formatted.after && <MessageText text={formatted.after} />}
+        onFail={() => step('failed')} />
+      {looks && formatted && leftOut(formatted).map(line => <Text key={line} style={[s.note, { color: air.muted }]}>{line}</Text>)}
+      {looks && !!formatted?.after && <MessageText text={formatted.after} />}
     </Animated.View>}
   </View>;
 }
