@@ -8,6 +8,7 @@
 import { mailEdgeFetch, mailEdgeHeaders } from '@/lib/deploy/mail-edge';
 import { neutralizeText } from '@/lib/textSafety';
 import { MobileError, type MobileContext } from './auth';
+import { formattedReview, hasFormatting } from './formatted';
 import { reviewLabels } from './review-notes';
 import { reviewText } from './review-text';
 
@@ -19,6 +20,8 @@ type Op = keyof typeof operations;
 const operations = {
   list: { needs: [], may: ['cursor', 'q'], ms: 55_000, perMinute: 60 },
   read: { needs: ['mailboxId', 'id'], may: [], ms: 35_000, perMinute: 120 },
+  // How the version on screen looks. Nothing is kept here, so the mailbox is read again.
+  look: { needs: ['mailboxId', 'id', 'version'], may: [], ms: 35_000, perMinute: 120 },
   // The drafts on the first page, read ahead of a tap.
   open: { needs: ['items'], may: [], ms: 40_000, perMinute: 60 },
   save: { needs: ['mailboxId', 'id', 'version', 'to', 'cc', 'bcc', 'subject'], may: ['body'], ms: 80_000, perMinute: 30 },
@@ -91,14 +94,23 @@ function draftView(ctx: MobileContext, row: Row) {
     canSend: row.can_send === true && shown !== null, held: row.held === true,
     unconfirmed: row.unconfirmed === true, again: typeof row.again === 'string' ? row.again : null,
     earlier: row.earlier === true,
+    ...(shown !== null && typeof row.html === 'string' && hasFormatting(row.html) && { formatted: true }),
   };
+}
+
+/** Null: the draft changed, or only its text can be shown. */
+function look(ctx: MobileContext, row: unknown, version: unknown) {
+  if (!record(row) || row.version !== version || typeof row.html !== 'string' || typeof row.text !== 'string') return null;
+  const { text } = draftView(ctx, row);
+  return text === null ? null : formattedReview({ html: row.html, text: row.text }, text, ctx.language);
 }
 
 export async function drafts(ctx: MobileContext, body: unknown, limited: (key: string, limit: number) => Promise<boolean>) {
   const { op, workspaceId, args } = parse(body);
   if (workspaceId !== ctx.workspaceId) throw new MobileError(409);
   if (await limited('mobile-drafts:' + op + ':' + ctx.userId, operations[op].perMinute)) throw new MobileError(429);
-  const answer = await ask(ctx, op, args);
+  const { version, ...which } = args;
+  const answer = await (op === 'look' ? ask(ctx, 'read', which) : ask(ctx, op, args));
   if (!answer) {
     if (op === 'send') return { status: 'uncertain' };
     throw new MobileError(503);
@@ -113,6 +125,7 @@ export async function drafts(ctx: MobileContext, body: unknown, limited: (key: s
       cursor: answer.cursor ?? null,
     };
   }
+  if (op === 'look') return { formatted: look(ctx, answer.draft, version) };
   // One that is not in the answer is read when it is opened.
   if (op === 'open') return { drafts: (Array.isArray(answer.drafts) ? answer.drafts : []).filter(record).map(row => draftView(ctx, row)) };
   if (op === 'discard') {

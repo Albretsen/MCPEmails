@@ -1,5 +1,6 @@
 import { clock, dayName, fullTime } from '../i18n/dates.ts';
 import { t } from '../i18n/index.ts';
+import { MessageText } from '../message/MessageText';
 import { usePullRefresh } from '../settings/usePullRefresh';
 import { SymbolView, type SymbolViewProps } from '../ui/Symbol';
 import { useMemo, type ReactElement } from 'react';
@@ -165,9 +166,9 @@ export function ActivityDetail(props: DetailProps & { reconnect: () => void }) {
         <Text selectable style={[s.note, { color: air.ink, flex: 1 }]}>{value}</Text>
       </View>)}
       <View style={{ backgroundColor: air.line, height: StyleSheet.hairlineWidth }} />
-      <Text selectable style={[s.body, { color: entry.body ? air.ink : air.muted }]}>
-        {entry.body || (entry.sentBy && entry.status === 'sent' ? t('MCPEmails doesn’t keep the text. Look for this email in Sent in your mail app.') : t('Message text unavailable.'))}
-      </Text>
+      {entry.body ? <MessageText text={entry.body} size={17} line={25} /> : <Text style={[s.body, { color: air.muted }]}>
+        {entry.sentBy && entry.status === 'sent' ? t('MCPEmails doesn’t keep the text. Look for this email in Sent in your mail app.') : t('Message text unavailable.')}
+      </Text>}
     </View>
     {!!entry.attachmentNames?.length && <Section label={t('Attachments')}>
       {entry.attachmentNames.map((name, index) => <Row key={index} title={name}

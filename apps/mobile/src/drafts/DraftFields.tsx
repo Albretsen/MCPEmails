@@ -6,6 +6,8 @@ import { Recipients } from '../approval/Recipients';
 import { reading, unchanged } from '../approval/DraftCard';
 import { panel, useAttention } from '../attention/theme';
 import { t } from '../i18n/index.ts';
+import type { LoadFormatted } from '../message/formatted.ts';
+import { MessageBody } from '../message/MessageBody';
 import { fromRight, MessageText } from '../message/MessageText';
 import { Field } from '../ui/Field';
 import { space } from '../ui/Touch';
@@ -17,11 +19,13 @@ import type { Editing, Typed } from './editing.ts';
  * The draft as it reads, where To, Cc, Bcc, the subject and the text are fields.
  * It looks like the email and not like a form. What stays as it is, is plain text.
  */
-export function DraftFields({ editing, state, time, locked, domain, problem, people }: {
+export function DraftFields({ editing, state, time, locked, domain, problem, people, look }: {
   /** How far down To is, written here for a scroll to it. */
   people: { current: number };
   /** What is wrong, marked where it is. */
   problem?: DraftProblem;
+  /** How the text looks. It has formatting, so it can't be changed here. */
+  look?: LoadFormatted;
   editing: Editing; state: Typed; time: string; domain?: string;
   /** While a send or a discard is on its way. */
   locked: boolean;
@@ -63,7 +67,7 @@ export function DraftFields({ editing, state, time, locked, domain, problem, peo
         </View>
       </View>
       <View style={[s.body, { borderTopColor: air.line }]}>
-        {plain ? <MessageText text={base.text ?? ''} />
+        {plain ? <MessageBody text={base.text ?? ''} formatted={look} />
           : <Field testID="draft-summary" accessibilityLabel={t('Message')} placeholder={t('Write your message')} placeholderTextColor={air.muted} selectionColor={air.blue}
             value={next.summary} onChangeText={summary => editing.type(now => ({ ...now, summary }))} onBlur={leave} editable={!locked}
             style={[s.field, ...prose, !signature && !quote && { minHeight: 120 }]} multiline scrollEnabled={false} textAlignVertical="top" autoCapitalize="sentences" autoComplete="off" />}

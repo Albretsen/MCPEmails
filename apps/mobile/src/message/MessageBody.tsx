@@ -17,7 +17,8 @@ import { follow } from './open';
  * `formatted`: true while the page can't ask for that yet. Its place is kept. */
 export function MessageBody({ text, formatted }: { text: string; formatted?: LoadFormatted | true }) {
   if (!formatted || !WebView) return <MessageText text={text} />;
-  return <Both text={text} load={formatted === true ? undefined : formatted} />;
+  // Other words are another email. They never stand beside the look of the one before.
+  return <Both key={text} text={text} load={formatted === true ? undefined : formatted} />;
 }
 
 /** Longer than this after it opened, somebody is reading. */

@@ -21,7 +21,7 @@ const cases: Case[] = [
   { subject: 'Still on its way', preview: 'The first send hasn’t ended yet.', unconfirmed: true, send: 'uncertain', running: true },
   { subject: 'Needs someone’s approval', preview: 'We accept the offer.', held: true, send: 'held' },
   { subject: 'Someone else answered', preview: 'I’ll look at it today.', send: 'collision' },
-  { subject: 'Formatted text', preview: 'Prices for next year are in the table below.', edit: { body: null, signature: null, quote: null } },
+  { subject: 'Formatted text', preview: 'Prices for next year are in the table below.', edit: { body: null, signature: null, quote: null }, formatted: true },
   { subject: 'Can’t be shown as text', preview: 'Newsletter', text: null, edit: null, canSend: false },
   { subject: 'Can’t be edited here', preview: 'The signed contract is attached.', edit: null, attachments: [{ name: 'Contract.pdf', size: 45000000 }] },
   { subject: 'Read-only access', preview: 'Only for reading.', edit: null, canEdit: false, canSend: false, canDiscard: false },
@@ -110,6 +110,7 @@ export function sampleRequest(workspaceId: string, scenario: DraftScenario = 'dr
       if (row.opens) rows.delete(body.id);
       return reply(row.opens ? { status: row.opens } : { status: 'ok', draft });
     }
+    if (body.op === 'look') return reply({ formatted: { html: '<p>Prices for <b>next year</b> are in the table below.</p>', links: [], colors: false, remote: 0, missing: 0, before: '', after: '' } });
     const next = { ...draft, version: draft.version + '+', writtenAt: new Date().toISOString(), unconfirmed: false, again: null, earlier: draft.unconfirmed || draft.earlier };
     if (body.version !== draft.version) return reply({ status: 'changed' });
     if (body.op === 'save') {

@@ -3,6 +3,9 @@ import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { addressParts, dotted, firstOf } from '../src/approval/addressUtils.ts';
 import { noEdit } from '../src/approval/noEdit.ts';
+import { parseOpened } from '../src/drafts/contract.ts';
+import { sampleRequest } from '../src/drafts/sample.ts';
+import { createDrafts } from '../src/drafts/store.ts';
 import { leftOut, page, type Look } from '../src/message/document.ts';
 import { exchange, offer, start, type Step } from '../src/message/exchange.ts';
 import { loadFormatted, readFormatted, type Formatted } from '../src/message/formatted.ts';
@@ -86,6 +89,24 @@ test('the formatted email is asked for by the version on screen, and only a whol
   for (const patch of [{ html: '' }, { html: 7 }, { html: 'a'.repeat(1_000_001) }, { links: undefined }, { links: [{ text: 'a' }] }, { colors: 'yes' }, { remote: -1 }, { missing: 1.5 }, { before: null }, { after: undefined }])
     assert.throws(() => readFormatted({ ...answer, ...patch }), JSON.stringify(patch));
   assert.throws(() => readFormatted(undefined));
+});
+
+test('a saved draft is asked for by the version on screen too', async () => {
+  const sent: unknown[] = [];
+  const stored = { id: 'd1', mailboxId: 'box', mailbox: 'sam@example.com', version: 'v1', writtenAt: null, from: 'sam@example.com', replyTo: [], to: [], cc: [], bcc: [],
+    subject: '', text: 'Hi', attachments: [], edit: null };
+  const store = createDrafts(async (_path, options) => { sent.push(options!.body); return { workspaceId: 'w', formatted: email('<b>Hi</b>') }; }, 'w');
+  assert.ok(!('formatted' in parseOpened(stored)));
+  const draft = parseOpened({ ...stored, formatted: true });
+  assert.equal(draft.formatted, true);
+  assert.deepEqual(await store.look(draft), email('<b>Hi</b>'));
+  assert.deepEqual(sent, [{ op: 'look', workspaceId: 'w', mailboxId: 'box', id: 'd1', version: 'v1' }]);
+  // The sample has one as well.
+  const samples = createDrafts(sampleRequest('w', 'drafts', 0), 'w');
+  await samples.refresh();
+  const reading = await samples.read(samples.get().drafts!.find(row => row.subject === 'Formatted text')!);
+  assert.ok(reading.status === 'ok' && reading.draft.formatted);
+  assert.match((await samples.look(reading.draft))!.html, /<b>/);
 });
 
 test('the look takes the place of the text by itself only before anybody can be reading', () => {

@@ -23,6 +23,8 @@ export type Opened = Ref & {
   again: string | null;
   /** A send from before the draft was changed may have gone out. It's a warning, nothing is blocked. */
   earlier: boolean;
+  /** The text has formatting, and the store can ask how it looks. */
+  formatted?: boolean;
 };
 export type Missing = 'gone' | 'sent' | 'held';
 export type Reading = { status: 'ok'; draft: Opened } | { status: Missing } | { status: 'failed'; reason: Failed['reason'] };
@@ -86,6 +88,7 @@ export function parseOpened(value: unknown): Opened {
     edit: isRecord(edit) ? { body: typeof edit.body === 'string' ? edit.body : null, signature: maybe(edit.signature), quote: maybe(edit.quote) } : null,
     canEdit: value.canEdit === true, canDiscard: value.canDiscard === true, canSend: value.canSend === true && typeof value.text === 'string',
     held: value.held === true, unconfirmed: value.unconfirmed === true, again: maybe(value.again), earlier: value.earlier === true,
+    ...(value.formatted === true && { formatted: true }),
   };
 }
 
