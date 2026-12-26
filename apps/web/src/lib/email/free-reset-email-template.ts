@@ -20,6 +20,7 @@
  * lifecycle email. No token, no email.
  */
 
+import type { PlanCurrency } from '@/lib/stripe/plan-currency';
 import { FREE_ACTION_ALLOWANCE } from '@/lib/stripe/plans';
 import { appUrl, unsubscribeUrl } from '@/lib/email/lifecycle';
 import { POSTAL_ADDRESS_LINE } from '@/lib/email/legal';
@@ -43,6 +44,8 @@ export interface FreeResetInput {
   pass?: PaywallPassLine | null;
   /** The language to compose in. Absent composes English. */
   locale?: EmailLocale;
+  /** The currency prices are quoted in. Absent quotes dollars. */
+  currency?: PlanCurrency;
 }
 
 export interface ComposedFreeReset {
@@ -59,6 +62,7 @@ export function composeFreeReset(input: FreeResetInput): ComposedFreeReset | nul
   if (!Number.isFinite(input.refusedDays) || input.refusedDays < 1) return null;
 
   const locale = input.locale ?? 'en';
+  const currency = input.currency ?? 'usd';
   const lc = lifecycleCopy(locale);
   const c = paywallCopy(locale).reset;
   const base = appUrl();
@@ -70,10 +74,10 @@ export function composeFreeReset(input: FreeResetInput): ComposedFreeReset | nul
   const subject = c.subject;
   const lead = c.lead(FREE_ACTION_ALLOWANCE, dayMonthIn(locale, input.resetOn));
   const last = c.lastMonth(input.refusedDays);
-  const upgradeLine = c.upgradeLine(personalMonthlyPrice(locale));
+  const upgradeLine = c.upgradeLine(personalMonthlyPrice(locale, currency));
   const upgradeUrl = usageUpgradeUrl(base);
   const pass = promote && input.pass ? input.pass : null;
-  const passLine = pass ? passSentence(pass, locale) : null;
+  const passLine = pass ? passSentence(pass, locale, currency) : null;
 
   const text = [
     lc.hi,

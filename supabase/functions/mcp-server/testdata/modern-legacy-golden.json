@@ -915,6 +915,7 @@
     "dbCalls": [
       "GET mcp_client_capabilities",
       "GET workspaces",
+      "GET workspaces",
       "POST activity_log",
       "RPC checkout_link_issue",
       "RPC credential_inbox_scope_for_key",
