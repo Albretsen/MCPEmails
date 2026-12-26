@@ -723,7 +723,7 @@ test('china: the choices come last in English, and first and at once in Chinese'
   assert.equal(secretLabel(chinese), '授权码');
   await typeInto(q(chinese, '[data-testid="onb-email"]'), 'me@126.com');
   assert.ok(q(chinese, '[data-testid="onb-password"]'));
-  await waitFor(() => text(chinese).includes('imap.126.com'), { message: 'the servers of 126.com' });
+  await waitFor(() => new Set(text(chinese).match(/[a-z0-9.-]+/g)).has('imap.126.com'), { message: 'the servers of 126.com' });
   assert.ok(text(chinese).includes('网易'));
 });
 

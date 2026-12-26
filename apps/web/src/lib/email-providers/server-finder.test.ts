@@ -300,5 +300,6 @@ test('the MX owner\'s own mail names are not tried when it is a free mail servic
     servers: { [`${free}:993`]: ['*.163.com'], [`${free}:465`]: ['*.163.com'] },
   });
   assert.equal(await find('firma-eksempel.no', mx('mx9.newname.163.com'), deps), null);
-  assert.ok(!asked.includes('imap.163.com') && !asked.includes('mail.163.com'), asked.join(' '));
+  const tried = new Set(asked);
+  assert.ok(!tried.has('imap.163.com') && !tried.has('mail.163.com'), asked.join(' '));
 });
