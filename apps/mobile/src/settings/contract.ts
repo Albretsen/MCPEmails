@@ -40,6 +40,10 @@ export type AttentionItem = {
   edit?: HeldEdit;
   // Finished lines about what is sent that the draft has no field for.
   notes?: string[];
+  /** When the request stops waiting. Missing: it doesn't expire, or an older server. */
+  expiresAt?: string;
+  /** Who asks: the connected assistant, or the automation. Never a name out of the email. */
+  assistant?: string;
   id: string; mailboxId: string; kind: 'approval' | 'failed' | 'disconnected';
   subject: string; createdAt: string; recipients: string[]; revision: number;
 };
@@ -149,6 +153,8 @@ function validItem(item: unknown): item is AttentionItem {
     (item.canDecide === undefined || typeof item.canDecide === 'boolean') &&
     (item.notes === undefined || (Array.isArray(item.notes) && item.notes.every(note => typeof note === 'string'))) &&
     (item.senderWarning === undefined || line(item.senderWarning)) &&
+    (item.expiresAt === undefined || timestamp(item.expiresAt)) &&
+    (item.assistant === undefined || line(item.assistant)) &&
     (item.edit === undefined || (!!item.draft && validHeld(item.edit))) &&
     (item.forward === undefined || typeof item.forward === 'boolean') &&
     (item.saved === undefined || typeof item.saved === 'boolean') &&

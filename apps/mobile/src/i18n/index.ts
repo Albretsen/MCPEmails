@@ -14,6 +14,17 @@ import workspace from './workspace.ts';
 import original from './original.ts';
 import ask from './ask.ts';
 import drafts from './drafts.ts';
+import decisions from './decisions.ts';
+import lists from './lists.ts';
+import offline from './offline.ts';
+import files from './files.ts';
+import message from './message.ts';
+import compose from './compose.ts';
+import headers from './headers.ts';
+import signin from './signin.ts';
+import alerts from './alerts.ts';
+import launch from './launch.ts';
+import activity from './activity.ts';
 
 export const languages = ['en', 'nb', 'es', 'fr', 'zh', 'de', 'pt', 'ja', 'it', 'ko'] as const;
 export type Locale = typeof languages[number];
@@ -47,6 +58,7 @@ export const dateLocale = regionalTag(locale, Intl.DateTimeFormat().resolvedOpti
 
 export const catalogs: ReadonlyArray<Record<string, readonly string[]>> = [
   common, settings, welcome, setup, review, help, notices, allow, health, automations, batch, sender, original, ask, workspace, drafts,
+  decisions, lists, offline, files, message, compose, headers, signin, alerts, launch, activity,
   ...(typeof __DEV__ !== "undefined" && __DEV__ ? [require("./development.ts").default] : []),
 ];
 const messages = new Map<string, readonly string[]>();

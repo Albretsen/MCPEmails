@@ -1,16 +1,11 @@
-import * as Haptics from 'expo-haptics';
+import { haptic } from '../ui/haptics';
 import { rounded, useAir } from '../ui/Air';
 
 export const panel = { ...rounded, borderRadius: 22, overflow: 'hidden' } as const;
 
-export function feedback() {
-  void Haptics.selectionAsync().catch(() => {});
-}
-
-/** Something went through. Not for a refusal, a failure or an answer that never came. */
-export function success() {
-  void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
-}
+// The older names of two of them. See ui/haptics.ts for what each one means.
+export const feedback = haptic.select;
+export const success = haptic.success;
 
 export function useAttention() {
   const air = useAir();

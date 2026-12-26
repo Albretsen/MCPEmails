@@ -1,6 +1,7 @@
 import { NavigationContext } from '@react-navigation/native';
 import { createContext, useCallback, useContext, useSyncExternalStore } from 'react';
 import { Modal as NativeModal, View, type ModalProps } from 'react-native';
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { alerts } from './alert';
 import { AlertHost, Depth } from './AlertHost';
 import { useCover } from './covered';
@@ -35,7 +36,10 @@ export function Modal({ children, onRequestClose, visible = true, ...props }: Mo
   return <NativeModal supportedOrientations={orientations} {...props} visible={shown}
     onRequestClose={event => { if (!alerts.dismiss()) onRequestClose?.(event); }}>
     <Depth.Provider value={depth}>
-      <View style={{ flex: 1 }} importantForAccessibility={asking ? 'no-hide-descendants' : 'auto'}>{children}</View>
+      {/* A window of its own: gestures inside it need their own root. */}
+      <GestureHandlerRootView style={{ flex: 1 }}>
+        <View style={{ flex: 1 }} importantForAccessibility={asking ? 'no-hide-descendants' : 'auto'}>{children}</View>
+      </GestureHandlerRootView>
       <AlertHost apart />
     </Depth.Provider>
   </NativeModal>;

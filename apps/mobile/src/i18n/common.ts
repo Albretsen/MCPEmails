@@ -67,4 +67,10 @@ export default {
   "Connect your inbox": ["Koble til innboksen din","Conecta tu bandeja de entrada","Connectez votre boîte de réception","连接你的收件箱","Postfach verbinden","Conecte sua caixa de entrada","受信トレイを接続","Collega la tua casella","메일함 연결"],
   "Check again": ["Sjekk igjen","Volver a comprobar","Revérifier","再次检查","Erneut prüfen","Verificar de novo","再確認","Ricontrolla","다시 확인"],
   "Check your connection and try again.": ["Sjekk tilkoblingen og prøv igjen.","Comprueba la conexión y reintenta.","Vérifiez la connexion et réessayez.","请检查连接后重试。","Verbindung prüfen und erneut versuchen.","Confira a conexão e tente novamente.","接続を確認して再試行してください。","Controlla la connessione e riprova.","연결을 확인하고 다시 시도하세요."],
+  "Undo": ["Angre","Deshacer","Annuler","撤销","Rückgängig","Desfazer","元に戻す","Annulla","실행 취소"],
+  "Expires in less than a minute": ["Utløper om under ett minutt","Caduca en menos de un minuto","Expire dans moins d’une minute","不到一分钟后过期","Läuft in weniger als einer Minute ab","Expira em menos de um minuto","1分以内に期限切れ","Scade tra meno di un minuto","1분 이내 만료"],
+  "Expires in {count} min": ["Utløper om {count} min","Caduca en {count} min","Expire dans {count} min","{count} 分钟后过期","Läuft in {count} Min. ab","Expira em {count} min","あと{count}分で期限切れ","Scade tra {count} min","{count}분 후 만료"],
+  "Expires in {count} h": ["Utløper om {count} t","Caduca en {count} h","Expire dans {count} h","{count} 小时后过期","Läuft in {count} Std. ab","Expira em {count} h","あと{count}時間で期限切れ","Scade tra {count} h","{count}시간 후 만료"],
+  "Expires in 1 day": ["Utløper om 1 dag","Caduca en 1 día","Expire dans 1 jour","1 天后过期","Läuft in 1 Tag ab","Expira em 1 dia","あと1日で期限切れ","Scade tra 1 giorno","1일 후 만료"],
+  "Expires in {count} days": ["Utløper om {count} dager","Caduca en {count} días","Expire dans {count} jours","{count} 天后过期","Läuft in {count} Tagen ab","Expira em {count} dias","あと{count}日で期限切れ","Scade tra {count} giorni","{count}일 후 만료"],
 } as const;

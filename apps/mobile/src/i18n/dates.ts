@@ -25,3 +25,19 @@ export const moment = (at: Time, now = new Date()) => dayName(startOfDay(at), no
 export const fullTime = (at: Time) => new Date(at).toLocaleString(dateLocale, {
   day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit', timeZoneName: 'short',
 });
+
+const minute = 60_000;
+/** How long a request still waits. `soon`: it is worth a color. Used wherever a request is shown. */
+export function expiry(at: Time, now = Date.now()): { text: string; soon: boolean; over: boolean } {
+  const left = new Date(at).getTime() - now;
+  if (left <= 0) return { text: t('Expired'), soon: true, over: true };
+  const soon = left <= 60 * minute;
+  // Rounded down: never promises more time than there is.
+  const hours = Math.floor(left / (60 * minute));
+  const days = Math.floor(hours / 24);
+  const text = left < minute ? t('Expires in less than a minute')
+    : hours < 1 ? t('Expires in {count} min', { count: Math.floor(left / minute) })
+      : days < 1 ? t('Expires in {count} h', { count: hours })
+        : days === 1 ? t('Expires in 1 day') : t('Expires in {count} days', { count: days });
+  return { text, soon, over: false };
+}

@@ -20,6 +20,7 @@ import { arrival, fadeOut, skyPointerEvents } from './src/ui/arrivalTiming';
 import { useAttention } from './src/attention/theme';
 import { ResultToast } from './src/attention/DecisionToast';
 import { CloudSky, DepartingSky, type SkyLayout } from './src/ui/CloudSky';
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { useSuccessSounds } from './src/audio/useSuccessSounds';
 import { Account } from './src/auth/Account';
@@ -499,7 +500,7 @@ export default function App() {
     else if (Platform.OS === 'android' && Number(Platform.Version) < 33) void Capture.preventScreenCaptureAsync('app');
   }, []);
   return (
-    <SafeAreaProvider>
+    <GestureHandlerRootView style={{ flex: 1 }}><SafeAreaProvider>
       <StatusBar style="auto" />
       <ReducedMotion.Provider value={reducedMotion}>
         <DepartingSky.Provider value={departure}>
@@ -507,6 +508,6 @@ export default function App() {
           <AlertHost />
         </DepartingSky.Provider>
       </ReducedMotion.Provider>
-    </SafeAreaProvider>
+    </SafeAreaProvider></GestureHandlerRootView>
   );
 }

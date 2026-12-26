@@ -48,6 +48,14 @@
           "contactsPermission": "Use contact names and email addresses to suggest recipients while editing a draft."
         }
       ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": false,
+          "cameraPermission": "Take a photo and attach it to an email.",
+          "microphonePermission": false
+        }
+      ],
       "@react-native-community/datetimepicker"
     ]
   }
