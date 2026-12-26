@@ -21,8 +21,9 @@ dotenv files. Use a positive integer build number of at most nine digits.
 - Leave pairing, fixture CLI and legacy attention flags unset. The launcher
   sets both build profile variables to `staging-release` and disables test login.
 - For iOS set `MOBILE_APPLE_TEAM` and prepare cached Apple Development profiles
-  for `com.mcpemails.staging` and its `.review`, `.notify` and `.widget`
-  extensions, with the review and shared groups. No portal updates are requested.
+  for the app and its three extensions
+  ([what has to exist at Apple](native.md#what-a-signed-iphone-build-needs-at-apple)).
+  No portal updates are requested.
 - For Android set `ANDROID_HOME`, `MOBILE_STAGING_KEYSTORE` (absolute path),
   `MOBILE_STAGING_ALIAS`, `MOBILE_STORE_PASSWORD`, `MOBILE_KEY_PASSWORD` and the
   independently verified lowercase SHA-256 signing digest without separators

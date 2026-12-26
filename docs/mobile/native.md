@@ -76,6 +76,26 @@ swiftc -swift-version 5 -parse-as-library widget-extension/Waiting.swift tests/W
 
 In the simulator, hold the Home Screen and choose Edit → Add Widget. The build has the widget only after `scripts/wire-notification-extension.sh`, and shows subjects only while notifications and **Show the subject** are on.
 
+## What a signed iPhone build needs at Apple
+
+A build for the simulator needs none of this.
+
+| | Staging | Production |
+| --- | --- | --- |
+| The app | `com.mcpemails.staging` | `com.mcpemails.mobile` |
+| Notification review | `com.mcpemails.staging.review` | `com.mcpemails.mobile.review` |
+| Notification service, new in 0.3.0 | `com.mcpemails.staging.notify` | `com.mcpemails.mobile.notify` |
+| Widget, new in 0.3.0 | `com.mcpemails.staging.widget` | `com.mcpemails.mobile.widget` |
+| Keychain group, new in 0.3.0 | `<team ID>.com.mcpemails.staging.shared` | `<team ID>.com.mcpemails.mobile.shared` |
+| Profiles | Apple Development | App Store |
+
+- **Identifiers.** Push Notifications and Sign in with Apple belong to the app alone. The extensions have no capabilities, and there is no App Group. The silent count needs `UIBackgroundModes` in `app.json` and nothing at Apple.
+- **Keychain groups** aren't registered anywhere. A profile allows every group that starts with its team ID, so the profiles of the app and the review stay as they are.
+- **Staging.** `staging-release.sh` signs with what is installed on the Mac and asks Apple for nothing. The team's wildcard development profile (`*`) covers all three extensions, and then their identifiers don't have to be registered. Without it, register each one and make a development profile for it with the test phones. The app always needs its own, for push.
+- **Production.** Register `com.mcpemails.mobile.notify` and `com.mcpemails.mobile.widget` as App IDs, make an App Store profile for each with the certificate of the other two, and install both. Their names go in `MOBILE_NOTIFY_PROFILE` and `MOBILE_WIDGET_PROFILE`.
+
+`scripts/verify-ios-archive.sh` refuses an archive in which one of the four is missing, has another identifier or reads another group.
+
 ## Rebuild from this checkout
 
 Use Node 24, npm, Xcode with an iOS runtime and CocoaPods, Docker Desktop and the Android SDK with JDK 17. In zsh, source the mobile-agent environment if installed. Run `npm ci` at the repository root, then run these commands in apps/mobile.

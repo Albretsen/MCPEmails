@@ -78,6 +78,7 @@ test('signed staging identities isolate each extension from the host session', (
   assert.throws(() => verifyApple({ ...app, 'aps-environment': 'production' }, team, 'app'));
   assert.throws(() => verifyApple({ ...app, 'keychain-access-groups': [review, host, shared] }, team, 'app'));
   assert.throws(() => verifyApple({ ...app, 'keychain-access-groups': [host, review] }, team, 'app'));
+  assert.throws(() => verifyApple({ ...app, 'keychain-access-groups': [host, review, shared, host + '.other'] }, team, 'app'));
   assert.throws(() => verifyApple({ ...extension, 'keychain-access-groups': [review, host] }, team, 'review'));
   assert.throws(() => verifyApple({ ...extension, 'application-identifier': host }, team, 'review'));
   // What the app shares with the other two stays out of the review, and the approval grant out of them.
@@ -89,8 +90,15 @@ test('signed staging identities isolate each extension from the host session', (
     for (const group of [host, review]) {
       assert.throws(() => verifyApple({ ...signed, 'keychain-access-groups': [shared, group] }, team, name));
     }
+    assert.throws(() => verifyApple({ ...signed, 'keychain-access-groups': [team + '.com.mcpemails.mobile.shared'] }, team, name));
+    assert.throws(() => verifyApple({ ...signed, 'aps-environment': 'development' }, team, name));
   }
   assert.throws(() => verifyApple({ ...extension, 'application-identifier': host + '.other' }, team, 'other'));
+});
+
+test('iOS starts the app in the background for the silent count and for nothing else', () => {
+  const { ios } = load('../app.config.js')({ config: structuredClone(config) });
+  assert.deepEqual(ios.infoPlist.UIBackgroundModes, ['remote-notification']);
 });
 
 test('compiled Firebase resources reject lookalike apps and configuration overrides', () => {
