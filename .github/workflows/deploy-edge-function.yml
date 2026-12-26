@@ -33,6 +33,9 @@ on:
         type: choice
         options:
           - mcp-server
+          # Runs the automations with mcp-server's code. A deploy of mcp-server
+          # deploys it too, so this is only for deploying it alone.
+          - mcp-automations
           - client-api
           - system-notify
           - synthetic-monitor
@@ -136,21 +139,27 @@ jobs:
           PROJECT_REF: ${{ steps.target.outputs.project_ref }}
         run: |
           set -o pipefail
-          log=$(mktemp)
-          if supabase functions deploy "$FN" \
+          deploy() {
+            local log
+            log=$(mktemp)
+            if supabase functions deploy "$1" \
+                --project-ref "$PROJECT_REF" \
+                --no-verify-jwt \
+                --use-api 2>&1 | tee "$log"; then
+              return 0
+            fi
+            if ! grep -qiE '413|exceeds the maximum deployment size' "$log"; then
+              echo "::error::Deploy of $1 failed (not a size error). See the log above."
+              return 1
+            fi
+            echo "::warning::$1 is over the 5 MB --use-api source cap. Retrying with the Docker bundler."
+            supabase functions deploy "$1" \
               --project-ref "$PROJECT_REF" \
-              --no-verify-jwt \
-              --use-api 2>&1 | tee "$log"; then
-            exit 0
-          fi
-          if ! grep -qiE '413|exceeds the maximum deployment size' "$log"; then
-            echo "::error::Deploy of $FN failed (not a size error). See the log above."
-            exit 1
-          fi
-          echo "::warning::$FN is over the 5 MB --use-api source cap. Retrying with the Docker bundler."
-          supabase functions deploy "$FN" \
-            --project-ref "$PROJECT_REF" \
-            --no-verify-jwt
+              --no-verify-jwt
+          }
+          deploy "$FN"
+          # The automations run mcp-server's code in a function of their own.
+          if [ "$FN" = "mcp-server" ]; then deploy mcp-automations; fi
       # Automation Preview authenticates the site to mcp-server, and a failure
       # there breaks nothing else that would be noticed. 404 means the site has
       # not shipped the route yet, which is not a broken preview.
