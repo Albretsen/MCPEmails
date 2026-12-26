@@ -5,7 +5,7 @@ const translation = {
   coverAlt: 'Nå inbox zero med AI: Claude sorterer, arkiverer og skriver svarutkast på tvers av din ekte innboks over MCP',
   content: `Inbox zero har alltid hatt det samme problemet: å komme dit tar en time du ikke har, og i morgen er du tilbake til femti uleste. En AI-agent endrer regnestykket. I stedet for at du sorterer én melding om gangen, forteller du Claude hva «håndtert» betyr, og den jobber gjennom hele innboksen på én gang: sorterer, arkiverer, merker og skriver svarutkast mot din *ekte* e-post, live.
 
-Denne guiden er rutinen: en sløyfe du kan gjenta hver morgen, de eksakte promptene som driver den, og den ene regelen som holder den trygg (ingenting lagres noensinne). Den forutsetter at Claude allerede kan se innboksen din. Hvis den ikke kan det ennå, start med [hvordan koble Gmail til Claude](/blog/connect-gmail-to-claude) (eller [guiden for Outlook og Microsoft 365](/blog/connect-outlook-microsoft-365-ai-agent-mcp)), som tar omtrent to minutter, og kom så tilbake. Bruker du iCloud, Fastmail eller en annen IMAP-vert, følg heller [guiden for å koble e-post til Claude](/blog/connect-claude-to-email).
+Denne guiden er rutinen: en sløyfe du kan gjenta hver morgen, de eksakte promptene som driver den, og den ene regelen som holder den trygg (e-posten Claude leser, lagres aldri). Den forutsetter at Claude allerede kan se innboksen din. Hvis den ikke kan det ennå, start med [hvordan koble Gmail til Claude](/blog/connect-gmail-to-claude) (eller [guiden for Outlook og Microsoft 365](/blog/connect-outlook-microsoft-365-ai-agent-mcp)), som tar omtrent to minutter, og kom så tilbake. Bruker du iCloud, Fastmail eller en annen IMAP-vert, følg heller [guiden for å koble e-post til Claude](/blog/connect-claude-to-email).
 
 ## Hvorfor «inbox zero» endelig er realistisk med AI
 
@@ -43,9 +43,9 @@ Dette er delen som faktisk sparer deg for timen. Claude oppretter ekte \`draft\`
 
 **5. Utsett resten.**
 
-> «Planlegg en oppfølgingspåminnelse for de to trådene jeg ikke har bestemt meg for, til i morgen tidlig.»
+> «Utsett de to trådene jeg ikke har bestemt meg for, til i morgen kl. 08:00.»
 
-Alt du ikke får løst, får et \`schedule\`-dytt slik at det forsvinner ut av hodet ditt uten å forsvinne ut av innboksen for godt. Det er inbox zero: ingenting uhåndtert, ingenting glemt.
+Alt du ikke får løst, utsetter du med \`reminder\`-verktøyet: det forlater innboksen og kommer tilbake på tidspunktet du setter, slik at det forsvinner ut av hodet ditt uten å bli glemt. Utsettelse og oppfølgingspåminnelser er med i Pro og Business. Det er inbox zero: ingenting uhåndtert, ingenting glemt.
 
 ## Gjør det til en vane, ikke et ork
 

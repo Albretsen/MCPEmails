@@ -31,13 +31,13 @@ Nennen Sie das Konto. Adressen funktionieren überall dort, wo eine ID funktioni
 
 Sie können die Eingrenzung auch außerhalb des Prompts erzwingen. Im Dashboard hat jeder API-Schlüssel eine Einstellung **Postfachzugriff**: alle Postfächer oder eine ausdrückliche Liste. Ein Schlüssel, der auf Ihr Nebengeschäfts-Postfach beschränkt ist, kann die anderen beiden nicht lesen, egal was ein Prompt sagt.
 
-## Fan-out heißt: Der Agent ruft einmal pro Postfach auf
+## Alle Postfächer auf einmal durchsuchen
 
-Das ist der Teil, den viele falsch verstehen: **Ein Aufruf erreicht ein Postfach.** Auflisten, Lesen, Suchen, Verschieben und Löschen sind alle auf ein einzelnes Postfach begrenzt, und es gibt kein automatisches Fan-out. „Durchsuche alle meine Konten“ heißt also, dass der Agent die Suche einmal pro Postfach ausführt und die Ergebnisse selbst zusammenführt. Das funktioniert gut, mit drei Folgen:
+In Pro und Business kann ein Aufruf alle verbundenen Postfächer auflisten oder durchsuchen und ein zusammengeführtes Ergebnis liefern. In Free und Personal gilt: **Ein Aufruf erreicht ein Postfach.** „Durchsuche alle meine Konten“ heißt dann, dass der Agent die Suche einmal pro Postfach ausführt und die Ergebnisse selbst zusammenführt. Das Lesen einer Nachricht, Verschieben und Löschen sind in jedem Tarif auf ein einzelnes Postfach begrenzt. Drei Dinge helfen in beiden Fällen:
 
 - Lassen Sie ihn zuerst \`inbox_list\` aufrufen, oder sagen Sie, wie viele Konten Sie haben. Geht er von einem aus, berichtet er selbstbewusst über eines.
-- Bitten Sie um eine zusammengeführte Antwort („eine kombinierte Liste, markiert mit dem Konto, aus dem jeder Eintrag stammt“), sonst bekommen Sie drei getrennte Berichte.
-- Das Volumen wächst mit der Zahl der Postfächer. Eine Triage über drei Postfächer sind mindestens drei Aufrufe, nicht einer.
+- Bitten Sie um eine zusammengeführte Antwort („eine kombinierte Liste, markiert mit dem Konto, aus dem jeder Eintrag stammt“), sonst bekommen Sie womöglich drei getrennte Berichte.
+- In Free und Personal wächst das Volumen mit der Zahl der Postfächer. Eine Triage über drei Postfächer sind mindestens drei Aufrufe, nicht einer.
 
 ## Namen und Absenderidentität
 
@@ -56,9 +56,9 @@ Signaturen gelten ebenfalls pro Postfach: eine förmliche auf der Arbeitsadresse
 
 ## Prüfung vor dem Senden pro Postfach
 
-Die Prüfung wird pro Postfach eingestellt. Jedes Postfach hat eine Einstellung **Vor dem Senden prüfen** mit drei Optionen: sofort senden, eine Prüfkarte in der KI-Unterhaltung anzeigen oder nur im Dashboard prüfen.
+Die Prüfung wird pro Postfach eingestellt. Öffnen Sie das Postfach im Dashboard und wählen Sie seine **Versandregel**: **Vor dem Senden prüfen** (nichts geht hinaus, bis eine angemeldete Person freigibt; setzen Sie das Häkchen bei **Prüfkarte im Chat anzeigen**, um die E-Mail auch in der Unterhaltung zu sehen), **Im Chat bestätigen** (der Assistent zeigt Ihnen die E-Mail und bittet im Chat um ein Ja, was keine Freigabe durch eine angemeldete Person ist) oder **Automatisch senden** (keine reguläre Bestätigung; Sicherheitssperren gelten weiterhin).
 
-Das macht eine gemischte Einrichtung bequem: Das Nebengeschäfts-Postfach bleibt auf sofortigem Senden, jede Sendung von der Arbeit wird zur Prüfung angehalten. In beiden Prüfmodi wird die E-Mail vorbereitet, aber nicht zugestellt, und die Freigabe passiert nur in einer angemeldeten Browser-Sitzung eines Inhabers oder Admins. Die Karte in der Unterhaltung ist eine Bequemlichkeit, keine Berechtigungsgrenze. [Menschliche Freigabe für E-Mail-Sendungen von KI-Agenten](/blog/approve-ai-agent-email-sends) geht tiefer.
+Das macht eine gemischte Einrichtung bequem: Das Nebengeschäfts-Postfach bleibt auf **Automatisch senden**, jede Sendung von der Arbeit wird zur Prüfung angehalten. Mit **Vor dem Senden prüfen** wird die E-Mail vorbereitet, aber nicht zugestellt, bis jemand sie angemeldet freigibt: bei einem privaten Postfach der Inhaber des Postfachs, bei einem Firmenpostfach ein Inhaber oder Admin des Workspace. Freigegeben wird auf der Seite **Freigaben**, über die Freigabe-E-Mail oder in der MCPEmails-App auf dem Smartphone. Die Karte im Chat kann einen Versand ablehnen, aber nicht freigeben. [Menschliche Freigabe für E-Mail-Sendungen von KI-Agenten](/blog/approve-ai-agent-email-sends) geht tiefer.
 
 ## Drei kontoübergreifende Routinen zum Abschauen
 
@@ -82,7 +82,7 @@ Gemischte Einrichtungen sind der Normalfall, und die Anbieter sind sich nicht ei
 - **IMAP hat Ordner.** Ein Verschieben ist ein Verschieben: Die Nachricht verlässt einen Ordner und landet in einem anderen.
 - **Outlook hat verschachtelte Ordner.** Ein Verschieben ist ein Verschieben wie bei IMAP, und Ordner können in anderen Ordnern liegen. Outlook hat keine Labels, die Label-Aktion einer Automatisierung setzt also stattdessen eine Outlook-Kategorie.
 - **Ordnernamen unterscheiden sich.** Archiv, Alle Nachrichten, Spam, Junk und übersetzte Namen variieren pro Anbieter. Lassen Sie den Agenten \`folder_list\` für das Postfach aufrufen, das er gleich anfasst.
-- **Die Ordner-Eingrenzung gilt pro Postfach.** Eine Suche auf bestimmte Ordner zu beschränken gilt innerhalb eines Postfachs, eine ordnerbegrenzte Suche über Konten hinweg ist also weiterhin ein Aufruf pro Konto.
+- **Die Ordner-Eingrenzung gilt pro Postfach.** Eine Suche auf bestimmte Ordner zu beschränken gilt innerhalb eines Postfachs. Nennen Sie also das Postfach, wenn Sie eine Suche auf Ordner eingrenzen.
 
 [Gmail-Labels oder IMAP-Ordner](/blog/gmail-labels-vs-imap-folders-ai-agents) erklärt, was „Archivieren“ auf jeder Seite wirklich bedeutet.
 
@@ -92,10 +92,10 @@ Verbundene Postfächer sind das, wonach die Tarife bemessen sind:
 
 - **Free** verbindet ein Postfach.
 - **Personal** verbindet mehrere Postfächer für eine Person, mit höherem Burst-Ratenlimit und bevorzugtem Support per E-Mail.
-- **Pro** verbindet noch mehr Postfächer für eine Person, die ein Unternehmen führt, mit noch höherem Burst-Ratenlimit, längerem Analyseverlauf und Webhooks für neue E-Mails.
-- **Business** ist für ein Team und wird pro Person abgerechnet: Jede Person verbindet ihre eigenen Postfächer privat, gemeinsame Adressen gelten für das ganze Unternehmen (ein Kontingent inklusive, mit einem Preis pro weiterem Postfach), dazu Rollen, Admins, die angehaltene Sendungen freigeben, und ein eigener Workspace pro Kunde oder Unternehmen.
+- **Pro** verbindet noch mehr Postfächer für eine Person, die ein Unternehmen führt, mit einer Suche über alle Postfächer, Nachfass-Erinnerungen und Zurückstellen, einem Morgen-Briefing, eigenen Anweisungen für die KI pro Postfach, Webhooks für neue E-Mails, noch höherem Burst-Ratenlimit und längerem Analyseverlauf.
+- **Business** ist für ein Team, Mitglieder kosten nichts extra: Jede Person verbindet ihre eigenen Postfächer privat, gemeinsame Adressen gelten für das ganze Unternehmen, ein Kontingent an Postfächern ist inklusive, mit einem Preis pro weiterem Postfach, dazu Rollen, Admins, die angehaltene Sendungen freigeben, und ein eigener Workspace pro Kunde oder Unternehmen.
 
-Eine kontoübergreifende Routine ist ein Aufruf pro Postfach, die Zahl Ihrer Postfächer bestimmt das Volumen also genauso wie Ihre Gewohnheiten. Die aktuellen Zahlen und Preise stehen auf der [Preisseite](/pricing).
+In Free und Personal ist eine kontoübergreifende Routine ein Aufruf pro Postfach, die Zahl Ihrer Postfächer bestimmt das Volumen also genauso wie Ihre Gewohnheiten. Die aktuellen Zahlen und Preise stehen auf der [Preisseite](/pricing).
 
 ## FAQ
 
@@ -106,10 +106,10 @@ Aus \`inbox_list\`, das Adresse und Anzeigename jedes Postfachs zurückgibt, das
 Ja, wenn Sie aus dem Postfach senden, dem die Adresse gehört: Jedes Postfach sendet über seinen eigenen Anbieter, Anzeigenamen und seine eigene Signatur. Eine andere From-Adresse funktioniert bei einem IMAP-Postfach, sobald Sie sie mit einem Code bestätigt haben, der an diese Adresse geschickt wird. Outlook sendet von der verbundenen Adresse, und eine unbestätigte From-Adresse wird abgelehnt.
 
 **Kann ich den Agenten aus einem Postfach frei senden lassen und ein anderes anhalten?**
-Ja. „Vor dem Senden prüfen“ ist eine Einstellung pro Postfach, ein Postfach kann also sofort senden, während ein anderes in einem angemeldeten Browser auf Ihre Freigabe wartet.
+Ja. Die **Versandregel** wird pro Postfach eingestellt, ein Postfach kann also automatisch senden, während ein anderes auf die Freigabe durch eine angemeldete Person wartet.
 
 **Werden meine E-Mails aus all diesen Konten irgendwo gespeichert?**
-Nein. Nachrichteninhalte werden bei jeder Anfrage live von Ihrem Anbieter abgerufen und verworfen. Aufbewahrt wird nur die verschlüsselte Zugangsberechtigung für den Anbieter. Siehe [Sicherheit](/security).
+Die E-Mails, die Ihr Agent liest, nicht: Sie werden bei jeder Anfrage live von Ihrem Anbieter abgerufen und verworfen. Aufbewahrt werden die verschlüsselte Zugangsberechtigung für den Anbieter und das, was eine von Ihnen eingeschaltete Funktion braucht, etwa eine geplante E-Mail oder ein Versand, der auf Freigabe wartet. Siehe [Sicherheit](/security).
 
 ## Nächster Schritt
 

@@ -5,7 +5,7 @@
   "articles": [
     {
       "id": "microsoft-365-admin-approval",
-      "title": "Microsoft 365: peça ao admin de TI para aprovar o MCPEmails",
+      "title": "Microsoft 365: peça ao admin de TI para aprovar",
       "summary": "Muitas contas corporativas ou de estudante não podem aprovar um app sozinhas. Envie o link de aprovação ao admin; ele aprova uma vez para todos.",
       "keywords": "microsoft 365 office 365 outlook conta corporativa trabalho escola administrador admin aprovação consentimento precisa de aprovação do administrador ti link tenant entra bloqueado admin approval",
       "steps": [
@@ -16,12 +16,13 @@
         "Escolha Conectar com a Microsoft de novo e faça login."
       ],
       "body": [
-        "O admin não precisa de uma conta MCPEmails e, depois da aprovação, todas as pessoas da sua organização podem conectar o Outlook. Diga à TI o que o consentimento cobre: o MCPEmails pode ler e alterar e-mails, enviar e-mails e continuar conectado, sempre em nome da pessoa que faz login.",
+        "O admin não precisa de uma conta MCPEmails e, depois da aprovação, todas as pessoas da sua organização podem conectar a própria caixa do Outlook. Uma caixa compartilhada ou delegada precisa de uma aprovação própria: marque Caixa compartilhada ou delegada antes de pegar o link. Diga à TI o que o consentimento cobre: o MCPEmails pode ler e alterar e-mails, enviar e-mails e continuar conectado, sempre em nome da pessoa que faz login.",
         "Uma caixa de correio do Microsoft 365 não aceita senha de apps de e-mail, então IMAP / SMTP não é um jeito de contornar isso."
       ],
       "links": [
         { "label": "Guia de consentimento do administrador", "href": "/docs/microsoft-365-admin-consent" },
-        { "label": "Guia do Microsoft 365", "href": "/connect/office365" }
+        { "label": "Guia do Microsoft 365", "href": "/connect/office365" },
+        { "label": "Caixa compartilhada ou delegada", "href": "/help#article-connect-shared-microsoft-365-mailbox" }
       ]
     },
     {
@@ -44,8 +45,28 @@
       ]
     },
     {
+      "id": "connect-zoho-mail",
+      "title": "Zoho Mail: entre com o Zoho ou use senha",
+      "summary": "Ative o IMAP no Zoho e escolha Entrar com o Zoho ou digite sua senha. Seu plano do Zoho precisa incluir IMAP.",
+      "keywords": "zoho mail entrar com o zoho oauth conta região data center acesso imap senha de app 2fa zoho mail grátis",
+      "steps": [
+        "No Zoho Mail, ative o IMAP em Settings, Mail Accounts, IMAP Access. Ele vem desativado por padrão.",
+        "No MCPEmails, escolha Conectar caixa de entrada e depois Zoho Mail.",
+        "Deixe Região da conta Zoho em Automática ou escolha o domínio em que você faz login no Zoho, como zoho.eu. Depois escolha Entrar com o Zoho.",
+        "Ou digite seu endereço e a senha do Zoho e defina Tipo de conta e Região do data center.",
+        "Com o login em duas etapas ativado, o caminho por senha exige uma senha específica de aplicativo, criada na conta Zoho, em Security."
+      ],
+      "body": [
+        "O Zoho Mail Free não inclui IMAP, então não conecta de nenhum dos dois jeitos. Se o Zoho faz o seu login, mas nenhuma caixa de entrada é adicionada, o acesso IMAP da conta ainda está desativado."
+      ],
+      "links": [
+        { "label": "Guia do Zoho Mail", "href": "/connect/zoho" },
+        { "label": "Ajuda com senha de app", "href": "/help#article-app-password-required" }
+      ]
+    },
+    {
       "id": "ionos-mailbox-password",
-      "title": "IONOS: use a senha da caixa de correio, não o login da IONOS",
+      "title": "IONOS: use a senha da caixa de correio, não a do seu login",
       "summary": "Cada endereço de e-mail da IONOS tem a própria senha, definida em Email na sua conta IONOS. O login da conta é recusado.",
       "keywords": "ionos 1and1 1&1 senha da caixa de correio senha do e-mail login ionos número de cliente senha recusada imap.ionos.com imap.ionos.de alterar senha mailbox password change password",
       "steps": [
@@ -124,7 +145,7 @@
     },
     {
       "id": "qq-163-authorization-code",
-      "title": "QQ Mail e 163/126: ative o IMAP e use o código de autorização",
+      "title": "QQ Mail e 163/126: use o código de autorização",
       "summary": "Essas caixas de correio recusam a senha de login em apps de e-mail. Ative o serviço IMAP/SMTP e cole o código de autorização de 16 caracteres (授权码).",
       "keywords": "qq mail qq邮箱 163 126 netease 网易 foxmail 授权码 código de autorização authorization code imap smtp 开启 ativar habilitar senha recusada login falhou",
       "steps": [

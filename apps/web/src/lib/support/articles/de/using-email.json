@@ -6,13 +6,16 @@
       "id": "read-and-search-email",
       "title": "E-Mails lesen und durchsuchen",
       "summary": "Fragen Sie in normalen Worten, nach Absender, Betreff oder Datum. Lesen ändert Ihr Postfach nie.",
-      "keywords": "lesen suchen finden auflisten ungelesen nachrichten posteingang zusammenfassen von betreff datum anhang markiert ordner",
+      "keywords": "lesen suchen finden auflisten ungelesen zusammenfassen von betreff datum anhang markiert ordner unterhaltung thread alle postfächer",
       "steps": [
         "Fragen Sie nach Neuem, zum Beispiel: „Zeig mir meine ungelesenen E-Mails von heute.“",
         "Beschreiben Sie eine Nachricht über Absender, Empfänger, Wörter im Betreff, Datum oder Anhänge.",
-        "Bitten Sie Ihren Assistenten weiterzulesen, wenn eine lange E-Mail vorzeitig endet.",
+        "Fragen Sie nach der ganzen Unterhaltung, um ihre Nachrichten aus allen Ordnern zu bekommen, die älteste zuerst.",
         "Nennen Sie einen Ordner, etwa Gesendet oder Archiv, um E-Mails dort zu lesen.",
         "Bitten Sie ihn, Nachrichten als gelesen zu markieren. Das Lesen allein tut das nie."
+      ],
+      "body": [
+        "Bitten Sie Ihren Assistenten weiterzulesen, wenn eine lange E-Mail vorzeitig endet. Mit Pro und Business können Sie ihn bitten, alle Ihre Postfächer auf einmal zu durchsuchen. Wenn ein langsamer Mailserver eine Suche vorzeitig beendet, bekommen Sie, was bis dahin gefunden wurde."
       ],
       "links": [
         {
@@ -27,8 +30,8 @@
       "summary": "Nennen Sie den Ordner, nutzen Sie ganze Wörter, und suchen Sie bei Outlook Wörter und Filter getrennt.",
       "keywords": "suche fehlt nicht gefunden ordner archiv gesendet imap gmail outlook ganzes wort papierkorb spam filter gesendete e-mails kopie search missing not found sent folder trash",
       "steps": [
-        "Bei IMAP-Postfächern nennen Sie Ihren Archiv- oder Gesendet-Ordner. Durchsucht wird sonst nur der Posteingang.",
-        "Bei Gmail und Outlook nennen Sie den Papierkorb, um ihn zu durchsuchen. Gmail lässt außerdem Spam aus.",
+        "Bei IMAP-Postfächern, auch bei Gmail mit App-Passwort, wird nur der Posteingang durchsucht. Nennen Sie Ihren Archiv- oder Gesendet-Ordner, oder bitten Sie darum, alle Ordner zu durchsuchen.",
+        "Bei Outlook und bei Gmail, das über die Anmeldung mit Google verbunden ist, nennen Sie den Papierkorb, um ihn zu durchsuchen. Gmail lässt außerdem Spam aus.",
         "Bei Gmail und Outlook nutzen Sie für den Betreff ganze Wörter. Wortteile finden nichts.",
         "Bei Outlook fragen Sie nach Wörtern und nach Filtern wie ungelesen oder Datum in getrennten Suchen.",
         "Bei IMAP-Postfächern wird der Filter „hat einen Anhang“ ignoriert."
@@ -47,10 +50,10 @@
       "keywords": "senden schreiben verfassen neue e-mail empfänger an cc bcc antwort an kontakt adresse jemanden finden freigabe",
       "steps": [
         "Bitten Sie zum Beispiel: „Schreib an ola@example.com und frag, ob Donnerstag um 10 Uhr passt.“",
-        "Fragen Sie „Wie lautet Annas E-Mail-Adresse?“, um sie in Ihren letzten E-Mails zu finden.",
+        "Fragen Sie „Wie lautet Annas E-Mail-Adresse?“, um sie in Ihren letzten E-Mails oder einem verbundenen Adressbuch zu finden.",
         "Fügen Sie Cc, Bcc oder eine Antwortadresse hinzu. Bis zu 50 Empfänger pro Feld.",
         "Bitten Sie stattdessen um einen Entwurf, wenn Sie die E-Mail erst prüfen möchten.",
-        "Ist die Freigabe vor dem Senden eingeschaltet, muss ein Inhaber oder Admin sie unter Freigaben freigeben."
+        "Mit Vor dem Senden prüfen wartet sie unter Freigaben: Bei Ihrem eigenen privaten Postfach geben Sie sie frei, bei einem Firmenpostfach ein Inhaber oder Admin. Mit Im Chat bestätigen fragt Ihr Assistent zuerst nach Ihrem Ja."
       ],
       "links": [
         {
@@ -66,7 +69,7 @@
       "keywords": "antworten allen antworten erwidern weiterleiten wg unterhaltung thread anhänge notiz eml reply reply all forward fwd conversation attachments",
       "steps": [
         "Bitten Sie zum Beispiel: „Antworte Ola, dass Donnerstag passt.“",
-        "Sagen Sie „allen antworten“, um alle einzuschließen. Sonst bekommt nur der Absender die Antwort.",
+        "Sagen Sie „allen antworten“, um alle einzuschließen. Sonst geht die Antwort an den Absender oder an die Reply-To-Adresse, wenn die Nachricht eine hat.",
         "Zum Weiterleiten nennen Sie die Nachricht und die neuen Empfänger, auf Wunsch mit einer Notiz.",
         "Bitten Sie darum, die Anhänge wegzulassen oder das Original als Anhang weiterzuleiten.",
         "In einer Anfrage können Sie bis zu 50 Nachrichten an dieselben Personen weiterleiten."
@@ -96,15 +99,15 @@
       "id": "draft-editor-card",
       "title": "Einen Entwurf im Chat bearbeiten und senden",
       "summary": "Wo Ihr KI-Client sie anzeigt, erscheint ein vorbereiteter Entwurf als Karte, die Sie bearbeiten und senden können.",
-      "keywords": "entwurfskarte entwurf bearbeiten karte im chat senden rückgängig verwerfen speichern ausblenden ausschalten anzeigen draft editor card edit send undo discard hide",
+      "keywords": "entwurfskarte entwurf bearbeiten karte im chat senden rückgängig entwurf löschen datei anhängen speichern ausblenden",
       "body": [
-        "Blenden Sie die Karte für ein einzelnes Postfach in seinen Details unter Postfächer aus, oder für den ganzen Workspace unter Einstellungen, Entwurfskarte."
+        "Blenden Sie die Karte für ein einzelnes Postfach unter Postfächer aus: Öffnen Sie dort den Tab Zugriff und KI und entfernen Sie den Haken bei Entwurfskarte anzeigen. Ein Inhaber oder Admin kann sie für den ganzen Workspace unter Einstellungen, Entwurfskarte ausblenden. Bei einem Postfach mit der Einstellung Vor dem Senden prüfen legt Send die E-Mail unter Freigaben ab."
       ],
       "steps": [
         "Ändern Sie Empfänger, Betreff oder Text in der Karte und speichern Sie dann. Speichern sendet nichts.",
         "Wählen Sie Send. Drücken Sie innerhalb weniger Sekunden Undo, um den Entwurf zu behalten.",
-        "Mit dem Papierkorb-Symbol verwerfen Sie den Entwurf bei Ihrem Anbieter.",
-        "Bei Gmail und IMAP-Postfächern bitten Sie Ihren Assistenten, Entwürfe mit Anhängen zu bearbeiten.",
+        "Wählen Sie Delete draft und dann Yes, delete, um den Entwurf bei Ihrem Anbieter zu entfernen. Auf einer schmalen Karte stehen beide unter More options.",
+        "Wählen Sie Attach file, um eine Datei bis 5 MB hinzuzufügen, oder bitten Sie Ihren Assistenten um einen Upload-Link für eine größere. Dateien lassen sich in der Karte wieder entfernen, außer bei Outlook.",
         "Um die Karten auszublenden, öffnen Sie More options und wählen Turn off draft cards…"
       ],
       "links": [
@@ -121,16 +124,41 @@
     {
       "id": "email-attachments",
       "title": "Anhänge senden, lesen und speichern",
-      "summary": "Hängen Sie bis zu 20 Dateien an (insgesamt 10 MB), lesen Sie den Text einer Datei oder laden Sie Dateien bis 25 MB herunter.",
-      "keywords": "anhang anhängen datei pdf csv herunterladen auslesen lesen größe limit 10 MB 25 MB eml original word docx excel xlsx powerpoint pptx zip bild attachment attach file",
+      "summary": "Hängen Sie bis zu 20 Dateien an (insgesamt 15 MB), lesen Sie den Text einer Datei oder laden Sie Dateien bis 25 MB herunter.",
+      "keywords": "anhang anhängen datei pdf csv herunterladen auslesen lesen größe limit 15 MB 25 MB eml word excel powerpoint zip bild upload",
       "steps": [
-        "Bitten Sie Ihren Assistenten, eine Datei an eine E-Mail oder einen Entwurf anzuhängen.",
+        "Bitten Sie Ihren Assistenten, eine Datei an eine E-Mail oder einen Entwurf anzuhängen. Für eine Datei auf Ihrem Computer nutzen Sie Attach file in der Entwurfskarte oder bitten um einen Upload-Link.",
         "Nennen Sie eine Datei, die schon in Ihrem Postfach liegt, um sie weiterzusenden, ohne sie erneut hochzuladen.",
         "Bitten Sie ihn, den Text einer Datei zu lesen: PDF, Word, Excel, PowerPoint, OpenDocument, RTF, EPUB, angehängte E-Mails, Kalendereinladungen, Kontakte, ZIP-Archive oder jede reine Textdatei.",
         "In Claude kommen Bilder und gescannte PDFs als Bilder zurück, die es ansehen kann. Alte .xls- und .ppt-Dateien werden nicht gelesen.",
         "Fragen Sie nach dem Original einer E-Mail, um die ganze Nachricht als .eml-Datei zu bekommen."
       ],
-      "links": []
+      "links": [
+        {
+          "label": "Dateien in Google Drive oder OneDrive speichern",
+          "href": "/help#article-save-files-to-cloud"
+        }
+      ]
+    },
+    {
+      "id": "save-files-to-cloud",
+      "title": "Dateien in Google Drive oder OneDrive speichern",
+      "summary": "Verbinden Sie einmal ein Laufwerk und bitten Sie dann Ihren Assistenten, einen Anhang oder eine ganze E-Mail dort zu speichern.",
+      "keywords": "google drive onedrive cloud-speicher anhang speichern e-mail speichern datei kopie ordner laufwerk verbinden",
+      "steps": [
+        "Wählen Sie unter Einstellungen im Bereich Cloud-Speicher neben Google Drive oder OneDrive die Schaltfläche Verbinden.",
+        "Erlauben Sie auf dem Zustimmungsbildschirm den Zugriff auf Dateien.",
+        "Bitten Sie Ihren Assistenten, zum Beispiel: „Speichere das PDF aus Olas E-Mail in meinem Google Drive.“"
+      ],
+      "body": [
+        "MCPEmails kopiert die Datei, sie läuft also nie durch den Chat. Das Laufwerk gehört der Person, die es verbunden hat, und die Verbindung, die Ihr Assistent nutzt, braucht die Berechtigung für Ordner. Der Zugriff auf Google Drive umfasst Dateien, die MCPEmails erstellt hat. OneDrive gewährt Lese- und Schreibzugriff auf Ihre Dateien."
+      ],
+      "links": [
+        {
+          "label": "Einstellungen",
+          "href": "/dashboard/settings"
+        }
+      ]
     },
     {
       "id": "organize-email",
@@ -138,7 +166,7 @@
       "summary": "Nachrichten verschieben, kopieren, archivieren und markieren und Ordner verwalten. Das meiste lässt sich rückgängig machen.",
       "keywords": "verschieben archivieren ordner label markieren stern gelesen ungelesen kopieren organisieren sortieren erstellen umbenennen ordner löschen gmail labels massenhaft move archive flag",
       "body": [
-        "Gmail arbeitet mit Labels: Beim Verschieben bekommt die Nachricht das Label und verlässt den Posteingang."
+        "Gmail arbeitet mit Labels: Beim Verschieben bekommt die Nachricht das Label und verlässt den Posteingang. Um E-Mails in den Papierkorb zu verschieben oder einen Ordner zu löschen, der noch E-Mails enthält, ist die Berechtigung zum Löschen nötig. Nach massenhaftem Verschieben oder Löschen zeigt Claude bei IMAP-Postfächern 24 Stunden lang eine Karte mit Undo."
       ],
       "steps": [
         "Bitten Sie zum Beispiel: „Verschiebe die Belege dieser Woche in den Ordner Belege.“",
@@ -183,7 +211,10 @@
         "Fragen Sie „Welche E-Mails sind geplant?“, um zu sehen, was ansteht.",
         "Bitten Sie darum, eine geplante E-Mail abzubrechen, bevor das Senden beginnt.",
         "Geben Sie die Dateien direkt mit. Dateien aus anderen E-Mails lassen sich hier nicht wiederverwenden.",
-        "Ist die Freigabe vor dem Senden eingeschaltet, wartet die E-Mail zuerst unter Freigaben."
+        "Mit Vor dem Senden prüfen wartet die E-Mail zuerst unter Freigaben. Geben Sie sie frei, bevor die Anfrage abläuft."
+      ],
+      "body": [
+        "Ist der Zeitpunkt bei Ihrer Freigabe schon vorbei, geht die E-Mail sofort raus. Eine geplante E-Mail, die einen Tag oder länger überfällig ist oder unter die Sperre für eine Nachricht an viele Empfänger fällt, wartet ebenfalls unter Freigaben."
       ],
       "links": [
         {
@@ -193,21 +224,94 @@
       ]
     },
     {
+      "id": "follow-ups-and-snooze",
+      "title": "Nachfassen und E-Mails zurückstellen",
+      "summary": "Mit Pro und Business können Sie Ihren Assistenten bitten, Sie zu erinnern, wenn niemand antwortet, oder eine Nachricht auf später zurückzustellen.",
+      "keywords": "nachfassen erinnerung keine antwort erinnere mich zurückstellen später snooze MCPEmails Snoozed ordner warten antwort",
+      "steps": [
+        "Bitten Sie zum Beispiel: „Erinnere mich, wenn Ola in 3 Tagen nicht geantwortet hat.“",
+        "Bitten Sie zum Beispiel: „Stelle diese Nachricht bis Montag 09:00 zurück.“",
+        "Fragen Sie „Welche Nachfassaktionen sind fällig?“, um sie zu sehen.",
+        "Bitten Sie darum, eine Nachfassaktion als erledigt zu markieren oder eine Erinnerung abzubrechen. Wenn Sie ein Zurückstellen abbrechen, kommt die Nachricht sofort zurück."
+      ],
+      "body": [
+        "Eine zurückgestellte Nachricht wartet im Ordner MCPEmails Snoozed (bei Gmail ein Label) und kommt zur eingestellten Zeit in den Posteingang zurück. Eine Nachfassaktion sendet nichts: Sie wird als fällig angezeigt, wenn niemand geantwortet hat. Beides läuft auf unseren Servern, auch wenn der Chat geschlossen ist. Nachfassaktionen brauchen die Berechtigung für Automatisierungen, das Zurückstellen braucht die Berechtigung für Ordner."
+      ],
+      "links": [
+        {
+          "label": "API-Schlüssel",
+          "href": "/dashboard/keys"
+        }
+      ]
+    },
+    {
+      "id": "morning-brief",
+      "title": "Eine Morgenübersicht im Postfach erhalten",
+      "summary": "Mit Pro und Business legt MCPEmails täglich eine Übersicht über neue E-Mails, Nachfassaktionen und geplante E-Mails in eines Ihrer Postfächer.",
+      "keywords": "morgenübersicht tägliche übersicht zusammenfassung digest vip-absender zeitzone zustellen an postfach jeden tag pro",
+      "steps": [
+        "Suchen Sie unter Einstellungen im Bereich Workspace den Abschnitt Morgenübersicht.",
+        "Setzen Sie den Haken bei Jeden Tag eine Morgenübersicht in meinen Posteingang legen.",
+        "Stellen Sie Uhrzeit und Zeitzone ein und wählen Sie unter Zustellen an das Postfach.",
+        "Tragen Sie unter VIP-Absender eine Adresse oder Domain pro Zeile ein. Deren E-Mails stehen oben.",
+        "Wählen Sie Speichern."
+      ],
+      "body": [
+        "Nur ein Inhaber oder Admin des Workspace kann die Morgenübersicht ändern. Sie wird direkt in das Postfach gelegt, nicht als E-Mail gesendet, und Tage ohne Neues werden übersprungen."
+      ],
+      "links": [
+        {
+          "label": "Einstellungen",
+          "href": "/dashboard/settings"
+        }
+      ]
+    },
+    {
       "id": "signature-and-sender-name",
       "title": "Signatur und Absendernamen festlegen",
       "summary": "Jedes Postfach hat eine eigene Signatur und einen eigenen Absendernamen. Legen Sie beides unter Postfächer fest oder bitten Sie Ihren Assistenten darum.",
-      "keywords": "signatur grußformel fußzeile logo bild absendername anzeigename von name antwort weiterleitung html signature sender name display name",
+      "keywords": "signatur grußformel fußzeile logo bild absendername anzeigename von name antwort weiterleitung html firmensignatur",
       "steps": [
-        "Klicken Sie unter Postfächer auf das Postfach und öffnen Sie dann Signature & sending.",
-        "Füllen Sie Absendername aus und wählen Sie Name speichern.",
-        "Nutzen Sie unter E-Mail-Signatur Formatierter Text oder HTML-Quelltext und wählen Sie dann Signatur speichern.",
+        "Klicken Sie unter Postfächer auf das Postfach und öffnen Sie den Tab Senden.",
+        "Füllen Sie Absendername aus und speichern Sie.",
+        "Nutzen Sie unter E-Mail-Signatur Formatierter Text oder HTML-Quelltext.",
         "Wählen Sie unter Bei Antworten und Weiterleitungen: Immer hinzufügen, Nur bei erster Antwort oder Nie hinzufügen.",
-        "Schalten Sie Bilder in die Nachricht einbetten ein, wenn Ihr Logo nicht angezeigt wird."
+        "Schalten Sie Bilder in die Nachricht einbetten ein, wenn Ihr Logo nicht angezeigt wird. Outlook-Postfächer haben diese Option nicht. Speichern Sie dann."
       ],
       "links": [
         {
           "label": "Postfächer",
           "href": "/dashboard/inboxes"
+        },
+        {
+          "label": "Firmensignatur",
+          "href": "/help#article-instructions-for-your-ai"
+        }
+      ]
+    },
+    {
+      "id": "instructions-for-your-ai",
+      "title": "Ihrer KI feste Anweisungen geben",
+      "summary": "Schreiben Sie Anweisungen, die jeder KI-Client sieht, der ein Postfach nutzt, etwa mit welchem Namen er unterschreibt oder welche E-Mails er in Ruhe lässt.",
+      "keywords": "anweisungen für ihre ki postfach anweisungen ton grußformel disclaimer firmensignatur position telefon jede ki",
+      "steps": [
+        "Klicken Sie unter Postfächer auf das Postfach und öffnen Sie den Tab Zugriff und KI.",
+        "Schreiben Sie unter Anweisungen für Ihre KI und wählen Sie Speichern. Dafür brauchen Sie Pro oder Business.",
+        "Mit Business kann ein Inhaber oder Admin alle Firmenpostfächer abdecken: Suchen Sie unter Einstellungen den Abschnitt Firmenpostfächer.",
+        "Füllen Sie Anweisungen für jede KI und Firmensignatur aus und wählen Sie dann Speichern.",
+        "Jede Person trägt Position und Telefon in ihrem Profil unter Einstellungen ein. Beides wird in die Firmensignatur eingesetzt."
+      ],
+      "body": [
+        "Die eigenen Anweisungen eines Postfachs kommen zu denen der Firma hinzu. Die Firmensignatur gilt für Postfächer, die mit dem ganzen Unternehmen geteilt sind und keine eigene Signatur haben. Private Postfächer behalten die Einstellungen ihres Inhabers."
+      ],
+      "links": [
+        {
+          "label": "Postfächer",
+          "href": "/dashboard/inboxes"
+        },
+        {
+          "label": "Einstellungen",
+          "href": "/dashboard/settings"
         }
       ]
     },
@@ -230,6 +334,56 @@
         {
           "label": "Preise",
           "href": "/pricing"
+        }
+      ]
+    },
+    {
+      "id": "calendars-and-contacts",
+      "title": "Assistenten Kalender und Kontakte lesen lassen",
+      "summary": "Verbinden Sie ein Outlook- oder CalDAV/CardDAV-Konto, damit Ihr Assistent Ihre Kalender und Adressbücher lesen kann.",
+      "keywords": "kalender kontakte adressbuch outlook caldav carddav icloud nextcloud termine belegt verfügbarkeit verbinden",
+      "steps": [
+        "Öffnen Sie in der Seitenleiste unter Werkzeuge Kalender oder Kontakte.",
+        "Fügen Sie Ihr Konto hinzu und wählen Sie den Anbieter.",
+        "Wählen Sie unter Kalender für jeden Kalender: Privat, Belegte Zeiten sehen oder Termindetails sehen. Jede Auswahl wird sofort gespeichert."
+      ],
+      "body": [
+        "Der Zugriff wird pro API-Schlüssel oder App-Verbindung vergeben und ist von E-Mail getrennt: Wer ein Postfach verbindet, gibt damit keinen Kalender und kein Adressbuch frei. Ihr Assistent kann nur die Kalender nutzen, die Sie freigeben. Wenn er eine Person nachschlägt, durchsucht er die letzten E-Mails und jedes Adressbuch, das mit diesem Schlüssel verbunden ist."
+      ],
+      "links": [
+        {
+          "label": "Kalender",
+          "href": "/dashboard/calendars"
+        },
+        {
+          "label": "Kontakte",
+          "href": "/dashboard/contacts"
+        }
+      ]
+    },
+    {
+      "id": "collect-invoices",
+      "title": "Rechnungen und Belege sammeln",
+      "summary": "MCPEmails findet Rechnungen und Belege in Ihren Postfächern und kann sie an Ihre Buchhaltung oder Ihre Buchhaltungssoftware senden.",
+      "keywords": "rechnungen belege quittungen buchhaltung steuerberater sammeln weiterleiten zip csv vorschau lieferant automatisch",
+      "steps": [
+        "Öffnen Sie in der Seitenleiste Rechnungen.",
+        "Wählen Sie unter Vorschau der letzten 30 Tage Ihre Postfächer und dann Jetzt suchen. Nichts wird gesendet.",
+        "Wählen Sie Sammlung einrichten und dann die Postfächer und Ziele.",
+        "Wählen Sie unter Zustellung Automatisch, Vorher prüfen oder Nur sammeln.",
+        "Wählen Sie Sammlung aktivieren."
+      ],
+      "body": [
+        "Die Vorschau ist kostenlos. Automatisches Sammeln, das Senden von Dokumenten und der Download als ZIP brauchen einen kostenpflichtigen Tarif. Gesendet wird nur das Dokument, ohne den E-Mail-Verlauf. Bei Automatisch warten unsichere Dokumente auf Ihre Prüfung. Nur Inhaber und Admins des Workspace können Rechnungen verwalten."
+      ],
+      "links": [
+        {
+          "label": "Rechnungen",
+          "href": "/dashboard/invoices"
+        },
+        {
+          "label": "Rechnungen sammeln",
+          "href": "/invoice-collection"
         }
       ]
     },

@@ -6,7 +6,7 @@ const translation = {
     'E-Mail-Signaturen für Claude: einmal pro Postfach festlegen, und Claude signiert jede gesendete Nachricht, bei jedem Anbieter',
   content: `Wenn Claude eine E-Mail für Sie sendet, soll sie aussehen, als hätten Sie sie gesendet. Dazu gehört der Abschluss: Ihr Name, Ihre Funktion, die Firmenzeile, der Link zu Ihrem Terminkalender. Bisher haben Sie Ihre Signatur entweder in jeden Prompt getippt oder E-Mails akzeptiert, die etwas abrupt endeten. Das ändert sich jetzt: **MCPEmails fügt Ihre Signatur automatisch an jede Nachricht an, die Claude sendet.**
 
-Signaturen gelten **pro Postfach**. Jedes verbundene Postfach hat seine eigene, also kommt die Geschäftsführer-Signatur auf die Arbeitsadresse und ein schlichtes „Viele Grüße, Sam“ auf die private. Einmal festgelegt, müssen Sie nie wieder daran denken.
+Signaturen gelten **pro Postfach**. Jedes verbundene Postfach hat seine eigene, also kommt die Geschäftsführer-Signatur auf die Arbeitsadresse und ein schlichtes „Viele Grüße, Sam“ auf die private. Einmal festgelegt, müssen Sie nie wieder daran denken. In einem Business-Workspace nutzt ein Firmenpostfach ohne eigene Signatur die **Firmensignatur**, die ein Inhaber oder Admin unter **Einstellungen**, **Firmenpostfächer** festlegt, ausgefüllt mit Name, Titel, Telefon und E-Mail-Adresse des jeweiligen Absenders.
 
 ## Was signiert wird
 

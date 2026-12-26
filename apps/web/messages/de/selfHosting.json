@@ -20,7 +20,7 @@
   },
   "compare": {
     "title": "Self-Hosting oder gehostet",
-    "intro": "Der vollständige MCP-Server und seine E-Mail-Tools sind in beiden enthalten. Self-Hosting tauscht verwalteten Komfort gegen volle Kontrolle.",
+    "intro": "Der MCP-Server und seine zentralen E-Mail-Tools sind in beiden enthalten. Automatisierungen, Erinnerungen und alles, was das Dashboard braucht, etwa die Sendefreigabe, gibt es im gehosteten Dienst. Self-Hosting tauscht verwalteten Komfort gegen volle Kontrolle.",
     "thFeature": "",
     "thSelf": "Self-Hosting",
     "thHosted": "Gehostet",
@@ -28,7 +28,7 @@
       {
         "feature": "Preis",
         "self": "Kostenlos, Sie betreiben es",
-        "hosted": "Kostenlos, $9, $19 oder $29 pro Person"
+        "hosted": "Kostenlos, $9, $19 oder $39"
       },
       {
         "feature": "Der MCP-Server und seine E-Mail-Tools",
@@ -62,7 +62,7 @@
       },
       {
         "feature": "Versand geplanter Nachrichten",
-        "self": "Eigener Cronjob",
+        "self": "Enthalten, optional",
         "hosted": "Verwaltet"
       },
       {

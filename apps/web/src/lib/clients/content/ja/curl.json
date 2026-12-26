@@ -17,7 +17,7 @@
     "meta0": "受信トレイ1つはずっと無料",
     "meta1": "スコープ付きAPIキー、ワンクリックで無効化",
     "meta2": "メールはその場で取得、保存はしません",
-    "answer": "ダッシュボードで作成したAPIキーを入れたAuthorization Bearerヘッダーを付けて、https://mcpemails.com/api/mcpにJSON-RPC 2.0をPOSTします。対応メソッドはinitialize、tools/list、tools/call、prompts/list、prompts/getです。"
+    "answer": "ダッシュボードで作成したAPIキーを入れたAuthorization Bearerヘッダーを付けて、https://mcpemails.com/api/mcp にJSON-RPC 2.0をPOSTします。対応メソッドはinitialize、ping、tools/list、tools/call、prompts/list、prompts/get、resources/list、resources/read、resources/templates/listです。"
   },
   "method": {
     "title": "スクリプトやHTTPクライアントの接続方法：スコープ付きAPIキー",
@@ -52,7 +52,7 @@
     },
     {
       "h": "長い処理は本当に長い",
-      "p": "大きなメールボックス全体での検索と移動は、本番環境で約152秒かかった例があり、プロキシは自ら打ち切るまで最大270秒待ちます。クライアントのタイムアウトは、よくある数秒ではなくこれを踏まえた値にしてください。そうしないと、もう少しで成功する処理をキャンセルしてしまいます。"
+      "p": "一括移動や一括削除は約25秒間処理を行い、完了した分を<code>partial</code>と<code>remaining_message_ids</code>とともに返します。それらのIDを指定して、もう一度呼び出してください。時間がかかる可能性のある呼び出しでは、<code>Accept: application/json, text/event-stream</code>を送ってください。回答は1つの<code>data:</code>イベントとして届きます。JSONのみの場合、サーバーは約105秒後に504を返しますが、処理は実行され続けるため、書き込みを再試行するときは必ず同じ冪等性キー（idempotency key）を使ってください。"
     },
     {
       "h": "新着メールはポーリング、またはProとBusinessのWebhookで",
@@ -71,7 +71,7 @@
     },
     {
       "q": "対応しているJSON-RPCメソッドは？",
-      "a": "initialize、tools/list、tools/call、prompts/list、prompts/getです。成功した結果には、人が読むためのcontentに加えて型付きのstructuredContentオブジェクトが含まれ、スクリプトではこちらを読みます。"
+      "a": "initialize、ping、tools/list、tools/call、prompts/list、prompts/get、resources/list、resources/read、resources/templates/listです。成功した結果には、人が読むためのcontentに加えて型付きのstructuredContentオブジェクトが含まれ、スクリプトではこちらを読みます。"
     },
     {
       "q": "再試行を安全にするには？",

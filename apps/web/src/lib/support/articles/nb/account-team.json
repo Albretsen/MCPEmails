@@ -85,6 +85,9 @@
         "Ingen, heller ikke eier og administratorer, kan åpne andres personlige postkasse.",
         "Medlemmer ser sin egen tilgang under Hva du har tilgang til, på Medlemmer."
       ],
+      "body": [
+        "Eiere og administratorer endrer senderegelen for en innboks og godkjenner sendinger fra firmapostkasser. Sendinger fra en personlig postkasse godkjennes bare av eieren av postkassen. Medlemmer kan se forespørsler fra firmapostkasser, men ikke avgjøre dem."
+      ],
       "links": [
         {
           "label": "Medlemmer",
@@ -102,7 +105,7 @@
       "summary": "Nye postkasser starter private. Den som koblet til en postkasse, kan dele den med arbeidsområdet.",
       "keywords": "personlig privat hele bedriften firmapostkasse delt dele team synlighet hvem kan bruke den gjør personlig",
       "steps": [
-        "I Innbokser klikker du på postkassen for å åpne detaljene.",
+        "I Innbokser klikker du på postkassen og velger fanen Tilgang og KI.",
         "Under Hvem kan bruke den velger du Hele bedriften. Da kan alle i arbeidsområdet sende fra den.",
         "En eier eller administrator kan begrense det på Medlemmer, under Firmapostkasser.",
         "For å gi en firmapostkasse tilbake til én person åpner en eier eller administrator den der, og velger Avansert, Gjør personlig."
@@ -153,9 +156,9 @@
       "summary": "Dere holder hver deres egne postkasser private, og begge sender fra den delte.",
       "keywords": "to personer partnere separate firmaer dele én postkasse delt innboks oppsett eksempel kollega",
       "steps": [
-        "Eieren inviterer den andre fra Medlemmer, som Medlem.",
+        "Eieren inviterer den andre fra Medlemmer, som Medlem. Invitasjoner krever Business-planen.",
         "Dere kobler hver til deres egne postkasser. De starter som Privat, så bare du kan bruke dine.",
-        "Den som koblet til den delte postkassen, åpner den i Innbokser og setter Hvem kan bruke den til Hele bedriften.",
+        "Den som koblet til den delte postkassen, åpner den i Innbokser og setter Hvem kan bruke den til Hele bedriften i fanen Tilgang og KI.",
         "Nå kan dere begge sende fra den. Ingenting annet deles."
       ],
       "links": [
@@ -175,8 +178,8 @@
       "summary": "Del support@ med de som svarer på den, og velg hvem som får sende.",
       "keywords": "supportteam kundeservice delt postkasse support@ agenter oppsett eksempel hvem kan sende skrivebeskyttet",
       "steps": [
-        "Koble til support@, åpne den i Innbokser og sett Hvem kan bruke den til Hele bedriften.",
-        "Inviter hver person fra Medlemmer, som Medlem.",
+        "Koble til support@, åpne den i Innbokser og sett Hvem kan bruke den til Hele bedriften i fanen Tilgang og KI.",
+        "Inviter hver person fra Medlemmer, som Medlem. Invitasjoner krever Business-planen.",
         "Under Firmapostkasser åpner du support@ og setter Delt med til Bare utvalgte personer.",
         "Gi de som svarer Kan sende, og de som bare leser eller lager utkast Kan lese. Velg Lagre.",
         "Vil du se over svar før de sendes, slår du på gjennomgang for support@."
@@ -265,11 +268,12 @@
     {
       "id": "password-and-sign-in",
       "title": "Endre eller tilbakestill passordet",
-      "summary": "Endre det i Innstillinger, eller tilbakestill det med Glemt passord? på innloggingssiden.",
-      "keywords": "passord endre tilbakestill glemt logg inn innlogging magisk lenke google github",
+      "summary": "Endre det i Innstillinger, under Innlogging, eller tilbakestill det med Glemt passord? på innloggingssiden.",
+      "keywords": "passord endre tilbakestill glemt sett passord bekreft logg inn innlogging magisk lenke google github",
       "steps": [
-        "I Innstillinger fyller du inn Nåværende passord og Nytt passord, og velger Oppdater passord.",
+        "I Innstillinger, under Innlogging, fyller du inn Nåværende passord, Nytt passord og Bekreft nytt passord, og velger Oppdater passord.",
         "Bruk minst 8 tegn.",
+        "Registrerte du deg med Google eller GitHub? Under Sett et passord fyller du inn Nytt passord og Bekreft nytt passord, og velger Sett passord.",
         "Glemt det? Velg Glemt passord? på innloggingssiden. Lenken varer i 60 minutter.",
         "Du kan også logge inn med Google, GitHub eller en magisk lenke."
       ],
@@ -277,6 +281,39 @@
         {
           "label": "Innstillinger",
           "href": "/dashboard/settings"
+        },
+        {
+          "label": "Koble til Google eller GitHub",
+          "href": "/help#article-sign-in-methods"
+        }
+      ]
+    },
+    {
+      "id": "sign-in-methods",
+      "title": "Koble Google eller GitHub til kontoen din",
+      "summary": "I Innstillinger, under Innlogging, kobler du Google og GitHub til eller fra, så hver innlogging havner i samme konto.",
+      "keywords": "innloggingsmåter koble til koble fra google github innlogging passord fjernet api-nøkler tilkoblinger tilbakestill",
+      "steps": [
+        "Åpne Innstillinger, så Innlogging.",
+        "Under Innloggingsmåter velger du Koble til Google eller Koble til GitHub og fullfører på siden deres.",
+        "For å fjerne en velger du Koble fra. Du må ha minst én annen måte å logge inn på.",
+        "For å legge til et passord på en konto som er opprettet med Google eller GitHub, bruker du Sett et passord på samme side."
+      ],
+      "body": [
+        "Første gang du logger inn med eller kobler til en Google- eller GitHub-innlogging som har samme e-postadresse som en passordkonto, fjerner MCPEmails det gamle passordet, API-nøklene dine og tilkoblingene til AI-appene dine, og sender deg en e-post. Innbokser og innstillinger beholdes. Etterpå setter du et nytt passord og kobler til appene dine igjen."
+      ],
+      "links": [
+        {
+          "label": "Innstillinger",
+          "href": "/dashboard/settings"
+        },
+        {
+          "label": "Endre eller tilbakestill passordet",
+          "href": "/help#article-password-and-sign-in"
+        },
+        {
+          "label": "API-nøkler i dashbordet",
+          "href": "/dashboard/keys"
         }
       ]
     },
@@ -300,20 +337,47 @@
     {
       "id": "audit-log",
       "title": "Se hvilke verktøykall som ble kjørt",
-      "summary": "Revisjonsloggen under Sikkerhet viser hvert MCP-verktøykall, med innboks, API-nøkkel og status.",
+      "summary": "Revisjonsloggen under Sikkerhet viser MCP-verktøykall, med person, innboks, API-nøkkel og status.",
       "keywords": "revisjonslogg aktivitet historikk verktøykall hvem hva når api-nøkkel sikkerhet spor audit log",
       "steps": [
         "Åpne Sikkerhet.",
         "Bla ned til Revisjonslogg.",
-        "Hver rad viser verktøy, innboks, API-nøkkel, status, tidspunkt og varighet."
+        "Hver rad viser verktøy, person, innboks, API-nøkkel, status, tidspunkt og varighet.",
+        "For å finne én sending bruker du Søk etter sendings-ID eller Message-ID."
       ],
       "body": [
-        "Loggen lagrer aldri emner, innhold eller mottakere fra e-post."
+        "Eiere og administratorer ser alle kall, pluss Endringer i teamet og Eksporter CSV. Medlemmer ser kallene på innboksene de kan se. Loggen lagrer aldri emner, innhold eller mottakere fra e-post."
       ],
       "links": [
         {
           "label": "Sikkerhet",
           "href": "/dashboard/security"
+        }
+      ]
+    },
+    {
+      "id": "webhooks-new-mail",
+      "title": "Få en webhook når det kommer ny e-post",
+      "summary": "På Pro og Business sender MCPEmails en signert POST til URL-en din når det kommer e-post, vanligvis innen to minutter.",
+      "keywords": "webhook webhooks ny e-post hendelse post endepunkt url signeringsnøkkel n8n trigger leveringer send test innhold",
+      "steps": [
+        "Åpne API-nøkler og velg Legg til webhook.",
+        "Skriv inn Endepunkt-URL. Den må begynne med https://.",
+        "For å endre Innhold eller Innbokser åpner du Avansert. Velg så Opprett webhook.",
+        "Kopier signeringsnøkkelen. Den vises bare én gang.",
+        "Velg Send test for å sende en testhendelse. Leveringer viser hvert forsøk og resultatet."
+      ],
+      "body": [
+        "Innholdet lister ID-ene til de nye meldingene, pluss avsender og emne hvis du velger Meldings-ID-er, avsender og emne. Det inneholder aldri selve meldingsteksten: mottakeren din leser e-posten med en API-nøkkel. Eiere og administratorer administrerer webhooks. Et arbeidsområde kan ha opptil 10, som følger med på opptil 25 innbokser."
+      ],
+      "links": [
+        {
+          "label": "Webhook-referanse",
+          "href": "/docs/api"
+        },
+        {
+          "label": "API-nøkler i dashbordet",
+          "href": "/dashboard/keys"
         }
       ]
     },
@@ -362,14 +426,17 @@
     {
       "id": "data-and-privacy",
       "title": "Hva vi lagrer om e-posten din",
-      "summary": "E-postinnhold lagres aldri, unntatt planlagte og holdte sendinger. Postkassepassord er kryptert.",
+      "summary": "E-post assistenten leser, lagres ikke. Noen få funksjoner du slår på, beholder en liten del i en begrenset tid.",
       "keywords": "personvern data lagret lagring kryptering kryptert gdpr eu trening opplæring påloggingsdata passord token slett eksport",
       "steps": [
-        "E-post assistenten leser eller sender nå, hentes direkte og lagres aldri.",
+        "E-post assistenten leser eller sender nå, hentes direkte og lagres ikke.",
         "En planlagt eller holdt melding lagres til den er sendt eller avgjort. Innholdet slettes 7 dager etter det, og holdte forespørsler slettes etter 90 dager.",
-        "Postkassepassord og tokener krypteres med AES-256-GCM.",
-        "Kontodata lagres i EU, i Stockholm. E-posten din brukes aldri til å trene AI-modeller.",
-        "For å be om en kopi av dataene dine, skriv til oss."
+        "Oppfølginger og utsettelser beholder emne, avsender og mottakere, kryptert. Kjøreloggen for automatiseringer beholder avsenderen og de første 120 tegnene av emnet i 90 dager.",
+        "Kontodata lagres i EU, i Stockholm. Postkassepassord og tokener krypteres med AES-256-GCM.",
+        "E-posten din brukes aldri til å trene AI-modeller. For å be om en kopi av dataene dine, skriv til oss."
+      ],
+      "body": [
+        "Bilagsinnsamling beholder opplysninger om dokumentene den finner, kryptert. En fil du laster opp for å legge ved, beholdes i omtrent 2 timer. Personvernerklæringen har hele listen."
       ],
       "links": [
         {

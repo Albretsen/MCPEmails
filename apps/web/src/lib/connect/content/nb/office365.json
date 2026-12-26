@@ -27,7 +27,7 @@
   },
   "method": {
     "title": "Slik kobles Microsoft 365 til: Microsoft-innlogging, noen ganger med godkjenning fra administrator",
-    "body": "Microsoft 365 kobles til via <b>Microsoft Graph</b> med OAuth 2.0, ikke over IMAP. Du logger inn på Microsofts egen side og godkjenner tillatelsene MCPEmails ber om: lese og endre e-post (<b>Mail.ReadWrite</b>), sende e-post (<b>Mail.Send</b>), holde forbindelsen (<b>offline_access</b>) og den grunnleggende profilen og e-postadressen din. Microsoft viser MCPEmails som en app fra en verifisert utgiver. Om du selv kan godkjenne disse tillatelsene, bestemmer organisasjonen din. Siden slutten av 2025 lar Microsofts standard samtykkepolicy ikke lenger vanlige brukere godkjenne e-posttillatelser for en app, så i mange organisasjoner blir den første som kobler til bedt om administratorgodkjenning i stedet. En administrator godkjenner én gang for hele organisasjonen, ikke én gang per person."
+    "body": "Microsoft 365 kobles til via <b>Microsoft Graph</b> med OAuth 2.0, ikke over IMAP. Du logger inn på Microsofts egen side og godkjenner tillatelsene MCPEmails ber om: lese og endre e-post (<b>Mail.ReadWrite</b>), sende e-post (<b>Mail.Send</b>), holde forbindelsen (<b>offline_access</b>) og den grunnleggende profilen og e-postadressen din. For en delt eller delegert postkasse ber den om <b>Mail.ReadWrite.Shared</b> og <b>Mail.Send.Shared</b> i stedet. Microsoft viser MCPEmails som en app fra en verifisert utgiver. Om du selv kan godkjenne disse tillatelsene, bestemmer organisasjonen din. Siden slutten av 2025 lar Microsofts standard samtykkepolicy ikke lenger vanlige brukere godkjenne e-posttillatelser for en app, så i mange organisasjoner blir den første som kobler til bedt om administratorgodkjenning i stedet. En administrator godkjenner én gang for hele organisasjonen, ikke én gang per person."
   },
   "setup": [
     {
@@ -90,7 +90,7 @@
     },
     {
       "q": "Hva kan AI-en min gjøre i Microsoft 365?",
-      "a": "Lese, søke, sende, svare og videresende; jobbe med utkast; opprette og bruke mapper, også nestede; flytte, kopiere og arkivere; flagge; slette til papirkurven eller permanent; sende opptil 15 MB vedlegg per melding, og laste ned vedlegg eller videresende originaler opptil 25 MB; planlegge sending; kjøre automatiseringsregler; og administrere signaturen din."
+      "a": "Lese, søke, sende, svare og videresende; jobbe med utkast; opprette og bruke mapper, også nestede; flytte, kopiere og arkivere; flagge; slette til papirkurven eller permanent; sende opptil 15 MB vedlegg per melding, og laste ned vedlegg eller videresende originaler opptil 25 MB; planlegge sending; kjøre automatiseringsregler; og administrere signaturen din. Kalenderen og de lagrede kontaktene dine kobles til separat, under Kalendere og Kontakter i dashbordet."
     },
     {
       "q": "Lagres e-posten min på serverne deres?",

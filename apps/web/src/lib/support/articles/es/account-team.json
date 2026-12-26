@@ -85,6 +85,9 @@
         "Nadie, ni el propietario ni los administradores, puede abrir el buzón personal de otra persona.",
         "Los miembros ven su acceso en A qué tienes acceso, en Miembros."
       ],
+      "body": [
+        "Los propietarios y administradores cambian la regla de envío de una bandeja y aprueban los envíos de los buzones de empresa. Los envíos de un buzón personal solo los aprueba su propietario. Los miembros pueden ver las solicitudes de los buzones de empresa, pero no decidirlas."
+      ],
       "links": [
         {
           "label": "Miembros",
@@ -102,7 +105,7 @@
       "summary": "Los buzones nuevos empiezan privados. Quien conectó un buzón puede compartirlo con el espacio de trabajo.",
       "keywords": "personal privado toda la empresa buzón de empresa compartido compartir equipo visibilidad quién puede usarlo hacer personal",
       "steps": [
-        "En Bandejas de entrada, haz clic en el buzón para abrir sus detalles.",
+        "En Bandejas de entrada, haz clic en el buzón y elige la pestaña Acceso e IA.",
         "En Quién puede usarlo, elige Toda la empresa. Así todos en el espacio de trabajo pueden enviar desde él.",
         "Un propietario o administrador puede limitarlo en Miembros, en Buzones de empresa.",
         "Para devolver un buzón de empresa a una persona, un propietario o administrador lo abre ahí y elige Avanzado, Hacer personal."
@@ -153,9 +156,9 @@
       "summary": "Cada uno mantiene sus buzones privados y los dos envían desde el compartido.",
       "keywords": "dos personas socios negocios separados compartir un buzón bandeja compartida configuración ejemplo colega",
       "steps": [
-        "El propietario invita a la otra persona desde Miembros, como Miembro.",
+        "El propietario invita a la otra persona desde Miembros, como Miembro. Para invitar hace falta el plan Business.",
         "Cada uno conecta sus propios buzones. Empiezan como Privado, así que solo tú puedes usar los tuyos.",
-        "Quien conectó el buzón compartido lo abre en Bandejas de entrada y pone Quién puede usarlo en Toda la empresa.",
+        "Quien conectó el buzón compartido lo abre en Bandejas de entrada y, en la pestaña Acceso e IA, pone Quién puede usarlo en Toda la empresa.",
         "Ya podéis enviar los dos desde él. No se comparte nada más."
       ],
       "links": [
@@ -175,8 +178,8 @@
       "summary": "Comparte support@ con quienes lo atienden y elige quién puede enviar.",
       "keywords": "equipo de soporte atención al cliente buzón compartido support@ agentes configuración ejemplo quién puede enviar solo lectura",
       "steps": [
-        "Conecta support@, ábrelo en Bandejas de entrada y pon Quién puede usarlo en Toda la empresa.",
-        "Invita a cada persona desde Miembros, como Miembro.",
+        "Conecta support@, ábrelo en Bandejas de entrada y, en la pestaña Acceso e IA, pon Quién puede usarlo en Toda la empresa.",
+        "Invita a cada persona desde Miembros, como Miembro. Para invitar hace falta el plan Business.",
         "En Buzones de empresa, abre support@ y pon Compartido con en Solo personas elegidas.",
         "Da Puede enviar a quienes responden, y Puede leer a quien solo lee o redacta borradores. Elige Guardar.",
         "Para revisar las respuestas antes de que salgan, activa la revisión en support@."
@@ -265,11 +268,12 @@
     {
       "id": "password-and-sign-in",
       "title": "Cambiar o restablecer tu contraseña",
-      "summary": "Cámbiala en Ajustes, o restablécela con ¿Olvidaste tu contraseña? en la página de inicio de sesión.",
-      "keywords": "contraseña cambiar restablecer olvidada iniciar sesión acceso enlace mágico google github password",
+      "summary": "Cámbiala en Ajustes, en Inicio de sesión, o restablécela con ¿Olvidaste tu contraseña? en la página de inicio de sesión.",
+      "keywords": "contraseña cambiar restablecer olvidada crear contraseña confirmar iniciar sesión acceso enlace mágico google github",
       "steps": [
-        "En Ajustes, rellena Contraseña actual y Nueva contraseña y elige Actualizar contraseña.",
+        "En Ajustes, en Inicio de sesión, rellena Contraseña actual, Nueva contraseña y Confirmar nueva contraseña y elige Actualizar contraseña.",
         "Usa al menos 8 caracteres.",
+        "¿Te registraste con Google o GitHub? En Crear una contraseña, rellena Nueva contraseña y Confirmar nueva contraseña y elige Crear contraseña.",
         "¿La olvidaste? Elige ¿Olvidaste tu contraseña? en la página de inicio de sesión. El enlace dura 60 minutos.",
         "También puedes iniciar sesión con Google, GitHub o un enlace mágico."
       ],
@@ -277,6 +281,39 @@
         {
           "label": "Ajustes",
           "href": "/dashboard/settings"
+        },
+        {
+          "label": "Vincular Google o GitHub",
+          "href": "/help#article-sign-in-methods"
+        }
+      ]
+    },
+    {
+      "id": "sign-in-methods",
+      "title": "Vincular Google o GitHub a tu cuenta",
+      "summary": "En Ajustes, en Inicio de sesión, vincula o desvincula Google y GitHub para que todos los inicios de sesión lleguen a la misma cuenta.",
+      "keywords": "métodos de inicio de sesión vincular desvincular google github acceso contraseña eliminada claves de api conexiones",
+      "steps": [
+        "Abre Ajustes y luego Inicio de sesión.",
+        "En Métodos de inicio de sesión, elige Vincular Google o Vincular GitHub y termina en su página.",
+        "Para quitar uno, elige Desvincular. Necesitas al menos otra forma de iniciar sesión.",
+        "Para añadir una contraseña a una cuenta creada con Google o GitHub, usa Crear una contraseña en la misma página."
+      ],
+      "body": [
+        "La primera vez que inicias sesión con un acceso de Google o GitHub que tiene el mismo correo que una cuenta con contraseña, o que lo vinculas, MCPEmails elimina la contraseña antigua, tus claves de API y las conexiones de tus apps de IA, y te avisa por correo. Las bandejas y la configuración se mantienen. Después, crea una contraseña nueva y vuelve a conectar tus apps."
+      ],
+      "links": [
+        {
+          "label": "Ajustes",
+          "href": "/dashboard/settings"
+        },
+        {
+          "label": "Cambiar o restablecer tu contraseña",
+          "href": "/help#article-password-and-sign-in"
+        },
+        {
+          "label": "Claves de API del panel",
+          "href": "/dashboard/keys"
         }
       ]
     },
@@ -300,20 +337,47 @@
     {
       "id": "audit-log",
       "title": "Ver qué llamadas a herramientas se ejecutaron",
-      "summary": "El registro de auditoría en Seguridad lista cada llamada MCP, con su bandeja, clave de API y estado.",
+      "summary": "El registro de auditoría en Seguridad lista las llamadas MCP, con la persona, la bandeja, la clave de API y el estado.",
       "keywords": "registro de auditoría actividad historial llamadas a herramientas quién qué cuándo clave de api seguridad rastro audit log",
       "steps": [
         "Abre Seguridad.",
         "Baja hasta Registro de auditoría.",
-        "Cada fila muestra la herramienta, la bandeja, la clave de API, el estado, la hora y la duración."
+        "Cada fila muestra la herramienta, la persona, la bandeja, la clave de API, el estado, la marca de tiempo y la duración.",
+        "Para encontrar un envío, usa Buscar por ID de envío o Message-ID."
       ],
       "body": [
-        "El registro nunca guarda asuntos, cuerpos ni destinatarios de correos."
+        "Los propietarios y administradores ven todas las llamadas, además de Cambios en el equipo y Exportar CSV. Los miembros ven las llamadas de las bandejas que pueden ver. El registro nunca guarda asuntos, cuerpos ni destinatarios de correos."
       ],
       "links": [
         {
           "label": "Seguridad",
           "href": "/dashboard/security"
+        }
+      ]
+    },
+    {
+      "id": "webhooks-new-mail",
+      "title": "Recibir un webhook cuando llega correo nuevo",
+      "summary": "En Pro y Business, MCPEmails envía un POST firmado a tu URL cuando llega correo, normalmente en menos de dos minutos.",
+      "keywords": "webhook webhooks correo nuevo evento post endpoint url secreto de firma n8n trigger entregas enviar prueba contenido",
+      "steps": [
+        "Abre Claves de API y elige Añadir webhook.",
+        "Introduce la URL del endpoint. Debe empezar por https://.",
+        "Para cambiar el Contenido o las Bandejas de entrada, abre Avanzado. Luego elige Crear webhook.",
+        "Copia el secreto de firma. Solo se muestra una vez.",
+        "Elige Enviar prueba para enviar un evento de prueba. Entregas lista cada intento y su resultado."
+      ],
+      "body": [
+        "El contenido lista los ID de los mensajes nuevos, además del remitente y el asunto si eliges ID de mensaje, remitente y asunto. Nunca incluye el cuerpo del mensaje: tu receptor lee el correo con una clave de API. Los propietarios y administradores gestionan los webhooks. Un espacio de trabajo puede tener hasta 10, que vigilen hasta 25 bandejas."
+      ],
+      "links": [
+        {
+          "label": "Referencia de webhooks",
+          "href": "/docs/api"
+        },
+        {
+          "label": "Claves de API del panel",
+          "href": "/dashboard/keys"
         }
       ]
     },
@@ -362,14 +426,17 @@
     {
       "id": "data-and-privacy",
       "title": "Qué guardamos de tu correo",
-      "summary": "El contenido de los correos nunca se guarda, salvo envíos programados o retenidos. Las contraseñas van cifradas.",
+      "summary": "El correo que lee tu asistente no se guarda. Algunas funciones que activas conservan una pequeña parte durante un tiempo limitado.",
       "keywords": "privacidad datos almacenados almacenamiento cifrado rgpd gdpr ue entrenamiento credenciales contraseña token eliminar exportar privacy",
       "steps": [
-        "El correo que tu asistente lee o envía en el momento se obtiene en directo y nunca se guarda.",
+        "El correo que tu asistente lee o envía en el momento se obtiene en directo y no se guarda.",
         "Un mensaje programado o retenido se guarda hasta que se envía o se decide. Su contenido se borra 7 días después, y las solicitudes retenidas se eliminan a los 90 días.",
-        "Las contraseñas y tokens de buzón se cifran con AES-256-GCM.",
-        "Los datos de la cuenta se guardan en la UE, en Estocolmo. Tu correo nunca entrena modelos de IA.",
-        "Para pedir una copia de tus datos, escríbenos."
+        "Los seguimientos y las posposiciones conservan el asunto, el remitente y los destinatarios, cifrados. El registro de ejecuciones de las automatizaciones conserva el remitente y los primeros 120 caracteres del asunto durante 90 días.",
+        "Las contraseñas y tokens de buzón se cifran con AES-256-GCM. Los datos de la cuenta se guardan en la UE, en Estocolmo.",
+        "Tu correo nunca entrena modelos de IA. Para pedir una copia de tus datos, escríbenos."
+      ],
+      "body": [
+        "La recopilación de facturas conserva datos de los documentos que encuentra, cifrados. Un archivo que subes para adjuntarlo se conserva unas 2 horas. La Política de privacidad tiene la lista completa."
       ],
       "links": [
         {

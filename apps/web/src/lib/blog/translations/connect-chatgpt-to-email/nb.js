@@ -26,11 +26,11 @@ Hvis ordre@ videresender til en privat innboks, kan tilkoblingen gi tilgang til 
 - **En gratis MCPEmails-konto.** [Opprett en her](/signup). Gratisplanen rommer én tilkoblet innboks og krever ikke kort.
 - **Én postkasse.** Gmail, Outlook eller Microsoft 365, iCloud, Fastmail, Yahoo, Zoho, Yandex, eller hva som helst som snakker IMAP og SMTP.
 
-Hvis ChatGPT-abonnementet ditt ikke kan legge til en egen MCP-server, fungerer den samme innboksen og URL-en allerede i [Claude](/docs/claude), [Cursor](/docs/cursor), [VS Code](/docs/vscode) og de andre [støttede klientene](/docs/clients).
+Hvis ChatGPT-arbeidsområdet ditt verken tillater Any Mailbox eller en egen MCP-server, fungerer den samme innboksen og URL-en allerede i [Claude](/docs/claude), [Cursor](/docs/cursor), [VS Code](/docs/vscode) og de andre [støttede klientene](/docs/clients).
 
 ## Steg 1: Koble innboksen til MCPEmails
 
-I MCPEmails-dashbordet åpner du **Inboxes** og deretter **Connect Inbox**, og velger leverandøren din.
+I MCPEmails-dashbordet åpner du **Innbokser** og deretter **Koble til innboks**, og velger leverandøren din.
 
 ### Gmail og Google Workspace
 
@@ -38,7 +38,7 @@ Gmail kobles til med et Google-apppassord over IMAP. Slå på totrinnsbekreftels
 
 ### iCloud, Fastmail, Yahoo og Zoho
 
-Disse vil ha et apspesifikt passord, ikke passordet du skriver inn på nettet. Opprett ett hos leverandøren, velg leverandøren i MCPEmails, og lim det inn. [Veiledningen for iCloud, Fastmail og IMAP](/blog/connect-icloud-fastmail-imap-to-claude) har de nøyaktige stegene.
+Disse vil ha et apspesifikt passord, ikke passordet du skriver inn på nettet. Opprett ett hos leverandøren, velg leverandøren i MCPEmails, og lim det inn. Fastmail og Zoho har også en innloggingsknapp på kortet sitt: **Logg inn med Fastmail** og **Logg inn med Zoho**. [Veiledningen for iCloud, Fastmail og IMAP](/blog/connect-icloud-fastmail-imap-to-claude) har de nøyaktige stegene.
 
 ### Outlook og Microsoft 365
 
@@ -72,7 +72,7 @@ Velg OAuth, ikke "ingen autentisering". Denne serveren avviser anonyme kall, så
 
 Samtykkeskjermen er vår, ikke OpenAIs. For ChatGPT åpner den på **Full tilgang**, fordi ChatGPT ikke kommer tilbake senere for å be om mer tilgang. Velg et smalere nivå før du klikker **Gi tilgang** hvis du vil det: **Skrivebeskyttet** er nok til triagering, oppsummering og til å finne ting, og tar hver eneste irreversible handling av bordet. **Tilpass tillatelser** viser alle ni tillatelsene (lese, søke, sende, mapper, slette, utkast, kontakter, planlegging og automatiseringer). Skjermen gir også som standard tilgang til alle innbokser i arbeidsområdet, også dem du kobler til senere; velg bestemte innbokser der for å begrense det.
 
-Å gi for lite er til å rette opp i. Når et verktøy trenger en tillatelse ChatGPT-tilkoblingen mangler, sier verktøyresultatet hvilken som mangler og ber ChatGPT koble til på nytt. En innbokseier kan også kreve [menneskelig godkjenning](/blog/approve-ai-agent-email-sends) i dashbordet, som holder tilbake hver sending, hvert svar, hver videresending, hver utkastsending og hver planlagt sending til en person slipper den gjennom.
+Å gi for lite er til å rette opp i. Når et verktøy trenger en tillatelse ChatGPT-tilkoblingen mangler, sier verktøyresultatet hvilken som mangler og ber ChatGPT koble til på nytt. En eier eller administrator av arbeidsområdet kan også kreve [menneskelig godkjenning](/blog/approve-ai-agent-email-sends) ved å sette en innboks til **Se gjennom før sending** i dashbordet, som holder tilbake hver sending, hvert svar, hver videresending, hver utkastsending og hver planlagt sending til en innlogget person godkjenner den.
 
 ## Steg 4: Gi ChatGPT en trygg første oppgave
 
@@ -92,9 +92,9 @@ For rutiner du gjentar, start fra [triageringsoppskriften for innboksen](/blog/a
 
 Hva ChatGPT kan gjøre, avhenger av tilgangen du gir.
 
-- **Lesetilgang**. Spør hvilke innbokser som er tilgjengelige, og søk i én av dem etter avsender eller emne.
+- **Lesetilgang**. Spør hvilke innbokser som er koblet til, og søk deretter i én adresse etter en avsender og et emne. Be om teksten fra et støttet vedlegg.
 - **Standard**. Lagre et svar som utkast og sjekk det i e-postappen. Du trenger også SMTP for å sende.
-- **Full eller tilpasset tilgang**. Flytt en melding til en mappe eller planlegg en sending. Sjekk om sendingen må godkjennes først.
+- **Full eller tilpasset tilgang**. Flytt en melding til en mappe eller planlegg en sending. Sjekk senderegelen til innboksen før du regner med automatisk levering.
 
 Én begrensning å planlegge rundt: inne i en chat ser ChatGPT etter ny post når du ber den om det, ikke i det øyeblikket en melding lander. Ingenting i koblingen vekker ChatGPT av seg selv. (Din egen kode kan vekkes: Pro- og Business-arbeidsområder kan legge til en webhook under API-nøkler som poster til URL-en din når det kommer ny post.)
 
@@ -102,7 +102,7 @@ Hva ChatGPT kan gjøre, avhenger av tilgangen du gir.
 
 Codex er en annen flate enn ChatGPT-koblinger, og OAuth-flyten i nettleseren er ikke veien der. En terminalklient autentiserer med et bearer-token i stedet:
 
-1. I dashbordet åpner du **API Keys** og oppretter en nøkkel. Kryss av bare for tilgangene denne agenten trenger.
+1. I dashbordet åpner du **API-nøkler** og oppretter en nøkkel. Kryss av bare for tilgangene denne agenten trenger.
 2. Kopier nøkkelen med en gang. Den ser ut som \`mcpe_\` etterfulgt av 64 heksadesimale tegn, og vises bare én gang.
 3. Registrer \`https://mcpemails.com/api/mcp\` som en streambar HTTP MCP-server i Codex sin egen MCP-serverkonfigurasjon, og send nøkkelen som en \`Authorization: Bearer\`-header.
 
@@ -122,7 +122,7 @@ Avgrens nøkkelen stramt. Bare lesetilgang er som regel riktig for en kodeagent:
 ## Vanlige spørsmål
 
 **Kan ChatGPT lese og sende e-posten min?**
-Gjennom en egendefinert MCP-kobling, ja: lese, søke, sende, svare, videresende, organisere og planlegge, alt begrenset til tilgangene du godkjenner under oppsettet.
+Gjennom Any Mailbox-pluginen eller en egendefinert MCP-server, ja: lese, søke, sende, svare, videresende, organisere og planlegge, alt begrenset til tilgangene du godkjenner under oppsettet.
 
 **Trenger jeg en API-nøkkel for ChatGPT?**
 Nei. Velg OAuth, så registrerer ChatGPT seg selv og fullfører flyten. API-nøkler er for klienter som ikke kan kjøre en nettleserflyt, som Codex og skript.

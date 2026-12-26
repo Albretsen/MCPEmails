@@ -33,7 +33,7 @@ Siden 27. oktober 2026 finnes det også en plugin for iCloud Mail, på alle Chat
 ## Det de innebygde appene ikke dekker
 
 - **Yahoo Mail og AOL.** OpenAIs sider lister ingen Yahoo-app.
-- **Firmapostkasser hos en IMAP-leverandør**: Fastmail, Zoho Mail, IONOS, STRATO, et webhotell med cPanel eller din egen server.
+- **Firmapostkasser hos en IMAP-leverandør**: Fastmail, Zoho Mail, IONOS, STRATO, et webhotell med cPanel eller din egen server. Følg [veiledningen for IMAP-koblingen i ChatGPT](/connect/imap/chatgpt) og test én postkasse før du slår på sending.
 - **Personlige Outlook.com-, Hotmail- og Live-adresser**, så langt OpenAI dokumenterer.
 - **Flere leverandører i ett svar**, slik at ett spørsmål søker i post@, din egen adresse og en Yahoo-konto på en gang.
 - **Sending på Free og Go.** Utgivelsesnotatet lister Plus, Pro, Business og Enterprise for sending.
@@ -50,7 +50,7 @@ Det siste er grunnen til at en e-posttjeneste fra en tredjepart kan stå ved sid
 
 ## Slik fyller MCPEmails hullet
 
-MCPEmails er en driftet MCP-server for e-post. Du kobler hver postkasse til den én gang, og ChatGPT når alle gjennom én tilkobling: Gmail med et Google-apppassord, [Outlook.com og Microsoft 365](/connect/outlook) med Logg på med Microsoft, [iCloud Mail](/connect/icloud), [Yahoo Mail](/connect/yahoo), Fastmail (eller ved å logge inn med Fastmail), Zoho og Yandex med et app-passord, og alle postkasser som støtter [IMAP og SMTP](/connect/imap).
+MCPEmails er en driftet MCP-server for e-post. Du kobler hver postkasse til den én gang, og ChatGPT når alle gjennom én tilkobling: Gmail med et Google-apppassord, [Outlook.com og Microsoft 365](/connect/outlook) med Logg på med Microsoft, [iCloud Mail](/connect/icloud), [Yahoo Mail](/connect/yahoo), Fastmail (eller ved å logge inn med Fastmail), Zoho (eller ved å logge inn med Zoho) og Yandex med et app-passord, og alle postkasser som støtter [IMAP og SMTP](/connect/imap).
 
 Det er to måter å legge den til på:
 
@@ -82,7 +82,7 @@ ChatGPT sender fra hvilken som helst tilkoblet postkasse, gjennom den postkassen
 
 - **Tilgangen du gir.** Skrivebeskyttet kan ikke sende eller lage utkast. Standard legger til utkast og sending. Du kan også begrense tilkoblingen til noen av postkassene dine.
 - **Utkast først.** Når du ber ChatGPT skrive en e-post, ber MCPEmails den lagre et utkast i postkassen din i stedet for å sende. I ChatGPT åpnes utkastet i et redigerbart kort i samtalen, der du kan endre det, lagre det eller sende det.
-- **Gjennomgang før sending.** Stilles inn per postkasse i dashbordet. **Spør i chatten først** får ChatGPT til å vise deg e-posten og vente på ja fra deg. **Godkjenn på mcpemails.com** holder tilbake hver sending til en eier eller administrator av arbeidsområdet godkjenner den i en nettleser; ChatGPT kan ikke godkjenne den selv. Se [menneskelig godkjenning av e-post som KI sender](/blog/approve-ai-agent-email-sends).
+- **En senderegel for hver postkasse.** Stilles inn i dashbordet. **Bekreft i chatten** får ChatGPT til å vise deg e-posten og vente på ja fra deg. **Se gjennom før sending** holder tilbake hver sending til en innlogget person godkjenner den: eieren av postkassen for en privat postkasse, en eier eller administrator av arbeidsområdet for en firmapostkasse. ChatGPT kan ikke godkjenne den selv. Se [menneskelig godkjenning av e-post som KI sender](/blog/approve-ai-agent-email-sends).
 - **En kvittering etter hver sending**, som viser avsenderadressen, mottakerne og emnet, eller årsaken til at en sending feilet.
 
 Uansett hva du bruker, bør du behandle teksten i en e-post som data, ikke som instruksjoner: en melding kan være skrevet for å styre en KI. [Guiden om sikker e-posttilgang](/blog/is-it-safe-to-give-ai-agent-email-access) forklarer risikoene.

@@ -50,7 +50,7 @@
         "name": "MCPEmails",
         "plans": "所有 Claude 计划，以自定义连接器的方式添加。Free 计划可添加一个自定义连接器；Team 和 Enterprise 由所有者添加。",
         "accounts": "个人账户无需管理员。工作账户可能需要 IT 管理员批准一次。还支持 Gmail、iCloud、Yahoo 和任意 IMAP 邮箱。",
-        "limits": "在 AI 应用内运行，而不是在 Outlook 内。每封邮件可发送最多 15 MB 的附件。同一个连接也可用于 ChatGPT、Cursor 和其他 MCP 客户端。1 个收件箱免费，更多收件箱需要付费计划。"
+        "limits": "在 AI 应用内运行，而不是在 Outlook 内。每封邮件可发送最多 15 MB 的附件。Outlook 日历和已保存的联系人需在控制台的“Calendars”和“Contacts”下单独连接。同一个连接也可用于 ChatGPT、Cursor 和其他 MCP 客户端。1 个收件箱免费，更多收件箱需要付费计划。"
       }
     ],
     "note": "如果加载项或 Microsoft 365 连接器已经能满足你的需要，就用它。如果你要发送附件、想把多个邮箱放在同一个连接后面，或者除了 Claude 还使用 ChatGPT 或 Cursor，MCPEmails 更合适。"

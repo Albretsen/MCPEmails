@@ -78,7 +78,7 @@ Vil du ta neste steg og fjerne deg selv fra løkka helt, er det en annen form fo
 
 ## Kjøre sortering på fast plan
 
-Én begrensning å kjenne til: MCP er **poll, ikke push.** Verktøyene svarer når agenten din spør, og en agent i en chat får ikke et pling når post kommer. For å gjøre løpende sortering må noe kalle \`email_read\` med \`action: list\` og \`unread: true\` på en timer, eller din egen kode må vekkes av en webhook for ny post, som Pro- og Business-arbeidsområder kan legge til under API-nøkler i dashbordet.
+Én begrensning å kjenne til: MCP er **poll, ikke push.** Verktøyene svarer når agenten din spør, og en agent i en chat får ikke et pling når post kommer. For å gjøre løpende sortering må noe kalle \`email_read\` med \`action: list\` og \`unread: true\` på en timer, eller din egen kode må vekkes av en webhook for ny post, som Pro- og Business-arbeidsområder kan legge til under API-nøkler i dashbordet. Fast arkivering trenger ingen av delene: en [automatisering](/blog/automated-email-triage-rules) flytter, merker, markerer som lest, videresender eller skriver utkast til svar hos MCPEmails, etter sin egen tidsplan. Behold den planlagte prompten for post som krever skjønn.
 
 I praksis betyr det ett av to oppsett for en chatbasert agent:
 

@@ -31,7 +31,7 @@ https://mcpemails.com/api/mcp
 - **Cualquier combinación de proveedores.** [Gmail y Google Workspace](/connect/gmail) con una contraseña de aplicación de Google, [Outlook.com, Hotmail y Live personales](/connect/outlook) y [Microsoft 365 de trabajo](/connect/office365) con Iniciar sesión con Microsoft, [iCloud](/connect/icloud), [Yahoo](/connect/yahoo), [Fastmail](/connect/fastmail), [Zoho](/connect/zoho) y cualquier buzón compatible con [IMAP y SMTP](/connect/imap).
 - **Cada buzón por su nombre.** La tarea llama a \`inbox_list\` y ve cada dirección conectada con su nombre visible, así que "revisa info@ y mi Outlook" no necesita ninguna configuración extra.
 - **Respuestas desde la dirección correcta.** Cada buzón envía a través de su propio proveedor, con su propio nombre de remitente y su firma.
-- **Sin almacenamiento.** El correo se obtiene en directo de tu proveedor en cada solicitud y no se guarda en nuestros servidores.
+- **Sin almacenamiento.** El correo que lee una tarea se obtiene en directo de tu proveedor en cada solicitud y no se guarda en nuestros servidores.
 
 Una dirección personal de Outlook.com se conecta con Iniciar sesión con Microsoft y no necesita administrador. Una cuenta de trabajo de Microsoft 365 puede necesitar que su administrador de TI apruebe MCPEmails una vez para toda la organización; [aprobación del administrador de Microsoft 365](/docs/microsoft-365-admin-consent) explica qué aprueba y le da el enlace.
 
@@ -51,7 +51,7 @@ Cowork está en los planes Pro, Max, Team y Enterprise de Claude. El plan Free d
 Una tarea de Cowork avanza por muchos pasos por su cuenta, así que decide de antemano qué puede hacer sin preguntar.
 
 - **En Claude.** La guía de Cowork de Anthropic te permite configurar cada herramienta de un conector como **Always allow**, **Needs approval** o **Blocked**. Si pones las herramientas de envío de MCPEmails en **Needs approval**, Claude se detiene antes de cada envío. En Team y Enterprise, puede que tu organización exija aprobación para las herramientas de escritura de todos modos.
-- **En MCPEmails.** Activa la **Revisión antes de enviar** en un buzón y elige cómo: **Preguntar primero en el chat** hace que Claude te muestre el correo y espere tu sí, y **Aprobar en mcpemails.com** retiene cada envío hasta que un propietario o administrador del espacio de trabajo lo aprueba con la sesión iniciada, algo que Claude no puede hacer por ti. Consulta [aprobación humana de los envíos de correo de la IA](/blog/approve-ai-agent-email-sends).
+- **En MCPEmails.** Cada buzón tiene una **Regla de envío**. **Confirmar en el chat** hace que Claude te muestre el correo y espere tu sí. **Revisar antes de enviar** retiene cada envío hasta que una persona con la sesión iniciada lo aprueba, algo que Claude no puede hacer por ti: el propietario del buzón en un buzón privado, un propietario o administrador del espacio de trabajo en un buzón de empresa. Consulta [aprobación humana de los envíos de correo de la IA](/blog/approve-ai-agent-email-sends).
 - **Primero, un borrador.** Cuando pides un correo, MCPEmails le indica a Claude que lo guarde como borrador en ese buzón, donde puedes leerlo y editarlo antes de que se envíe nada.
 
 El correo lo escriben otras personas, y parte de él está escrito para manipular a una IA. Una tarea que lee correo y además puede enviar debería tener activada una de estas comprobaciones.

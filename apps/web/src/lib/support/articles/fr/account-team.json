@@ -85,6 +85,9 @@
         "Personne, ni le propriétaire ni les administrateurs, ne peut ouvrir la boîte personnelle de quelqu’un d’autre.",
         "Les membres voient leur accès sous Ce à quoi vous avez accès, dans Membres."
       ],
+      "body": [
+        "Les propriétaires et administrateurs modifient la règle d’envoi d’une boîte et approuvent les envois des boîtes d’entreprise. Les envois d’une boîte personnelle ne sont approuvés que par son propriétaire. Les membres peuvent consulter les demandes des boîtes d’entreprise, pas en décider."
+      ],
       "links": [
         {
           "label": "Membres",
@@ -102,7 +105,7 @@
       "summary": "Les nouvelles boîtes sont privées. La personne qui a connecté une boîte peut la partager avec l’espace de travail.",
       "keywords": "personnelle privée toute l’entreprise boîte d’entreprise partagée partager équipe visibilité qui peut l’utiliser rendre personnelle",
       "steps": [
-        "Dans Boîtes, cliquez sur la boîte pour ouvrir ses détails.",
+        "Dans Boîtes, cliquez sur la boîte, puis choisissez l’onglet Accès et IA.",
         "Sous Qui peut l'utiliser, choisissez Toute l'entreprise. Tout l’espace de travail peut alors envoyer depuis cette boîte.",
         "Un propriétaire ou un administrateur peut restreindre cet accès dans Membres, sous Boîtes d'entreprise.",
         "Pour rendre une boîte d’entreprise à une seule personne, un propriétaire ou un administrateur l’ouvre là, puis Avancé, Rendre personnelle."
@@ -153,9 +156,9 @@
       "summary": "Chacun garde ses propres boîtes privées, et vous envoyez tous les deux depuis la boîte partagée.",
       "keywords": "deux personnes associés entreprises séparées partager une boîte boîte partagée configuration exemple collègue",
       "steps": [
-        "Le propriétaire invite l’autre personne depuis Membres, en tant que Membre.",
+        "Le propriétaire invite l’autre personne depuis Membres, en tant que Membre. Inviter nécessite la formule Business.",
         "Chacun connecte ses propres boîtes. Elles sont Privée au départ : vous seul pouvez utiliser les vôtres.",
-        "La personne qui a connecté la boîte partagée l’ouvre dans Boîtes et règle Qui peut l'utiliser sur Toute l'entreprise.",
+        "La personne qui a connecté la boîte partagée l’ouvre dans Boîtes et, dans l’onglet Accès et IA, règle Qui peut l'utiliser sur Toute l'entreprise.",
         "Vous pouvez maintenant envoyer tous les deux depuis cette boîte. Rien d’autre n’est partagé."
       ],
       "links": [
@@ -175,8 +178,8 @@
       "summary": "Partagez support@ avec les personnes qui y répondent, et choisissez qui peut envoyer.",
       "keywords": "équipe support service client boîte partagée support@ agents configuration exemple qui peut envoyer lecture seule",
       "steps": [
-        "Connectez support@, ouvrez-la dans Boîtes et réglez Qui peut l'utiliser sur Toute l'entreprise.",
-        "Invitez chaque personne depuis Membres, en tant que Membre.",
+        "Connectez support@, ouvrez-la dans Boîtes et, dans l’onglet Accès et IA, réglez Qui peut l'utiliser sur Toute l'entreprise.",
+        "Invitez chaque personne depuis Membres, en tant que Membre. Inviter nécessite la formule Business.",
         "Sous Boîtes d'entreprise, ouvrez support@ et réglez Partagée avec sur Personnes choisies uniquement.",
         "Donnez Peut envoyer à ceux qui répondent, et Peut lire à ceux qui lisent ou rédigent seulement. Choisissez Enregistrer.",
         "Pour relire les réponses avant leur départ, activez la revue sur support@."
@@ -265,11 +268,12 @@
     {
       "id": "password-and-sign-in",
       "title": "Changer ou réinitialiser votre mot de passe",
-      "summary": "Changez-le dans Paramètres, ou réinitialisez-le via Mot de passe oublié ? sur la page de connexion.",
-      "keywords": "mot de passe changer réinitialiser oublié connexion se connecter lien magique google github password reset",
+      "summary": "Changez-le dans Paramètres, sous Connexion, ou réinitialisez-le via Mot de passe oublié ? sur la page de connexion.",
+      "keywords": "mot de passe changer réinitialiser oublié définir confirmer connexion se connecter lien magique google github",
       "steps": [
-        "Dans Paramètres, remplissez Mot de passe actuel et Nouveau mot de passe, puis Mettre à jour le mot de passe.",
+        "Dans Paramètres, sous Connexion, remplissez Mot de passe actuel, Nouveau mot de passe et Confirmer le nouveau mot de passe, puis Mettre à jour le mot de passe.",
         "Utilisez au moins 8 caractères.",
+        "Compte créé avec Google ou GitHub ? Sous Définir un mot de passe, remplissez Nouveau mot de passe et Confirmer le nouveau mot de passe, puis Définir le mot de passe.",
         "Oublié ? Choisissez Mot de passe oublié ? sur la page de connexion. Le lien est valable 60 minutes.",
         "Vous pouvez aussi vous connecter avec Google, GitHub ou un lien magique."
       ],
@@ -277,6 +281,39 @@
         {
           "label": "Paramètres",
           "href": "/dashboard/settings"
+        },
+        {
+          "label": "Lier Google ou GitHub",
+          "href": "/help#article-sign-in-methods"
+        }
+      ]
+    },
+    {
+      "id": "sign-in-methods",
+      "title": "Lier Google ou GitHub à votre compte",
+      "summary": "Dans Paramètres, sous Connexion, liez ou déliez Google et GitHub pour que chaque connexion mène au même compte.",
+      "keywords": "méthodes de connexion lier délier google github login mot de passe supprimé clés api supprimées connexions réinitialiser",
+      "steps": [
+        "Ouvrez Paramètres, puis Connexion.",
+        "Sous Méthodes de connexion, choisissez Lier Google ou Lier GitHub et terminez sur leur page.",
+        "Pour en retirer une, choisissez Délier. Il vous faut au moins une autre façon de vous connecter.",
+        "Pour ajouter un mot de passe à un compte créé avec Google ou GitHub, utilisez Définir un mot de passe sur la même page."
+      ],
+      "body": [
+        "La première fois que vous vous connectez avec un identifiant Google ou GitHub qui a la même adresse e-mail qu’un compte à mot de passe, ou que vous le liez, MCPEmails supprime l’ancien mot de passe, vos clés API et les connexions de vos applications d’IA, et vous envoie un e-mail. Les boîtes et les réglages restent. Ensuite, définissez un nouveau mot de passe et reconnectez vos applications."
+      ],
+      "links": [
+        {
+          "label": "Paramètres",
+          "href": "/dashboard/settings"
+        },
+        {
+          "label": "Changer ou réinitialiser votre mot de passe",
+          "href": "/help#article-password-and-sign-in"
+        },
+        {
+          "label": "Clés API du tableau de bord",
+          "href": "/dashboard/keys"
         }
       ]
     },
@@ -300,20 +337,47 @@
     {
       "id": "audit-log",
       "title": "Voir quels appels d’outils ont été faits",
-      "summary": "Le journal d’audit de Sécurité liste chaque appel d’outil MCP, avec sa boîte, sa clé API et son statut.",
+      "summary": "Le journal d’audit de Sécurité liste les appels d’outils MCP, avec la personne, la boîte, la clé API et le statut.",
       "keywords": "journal d’audit activité historique appels d’outils qui quoi quand clé api sécurité traçabilité audit log",
       "steps": [
         "Ouvrez Sécurité.",
         "Faites défiler jusqu’à Journal d'audit.",
-        "Chaque ligne montre l’outil, la boîte, la clé API, le statut, l’horodatage et la durée."
+        "Chaque ligne indique l’outil, la personne, la boîte, la clé API, le statut, l’horodatage et la durée.",
+        "Pour retrouver un envoi, utilisez Rechercher par ID d'envoi ou Message-ID."
       ],
       "body": [
-        "Le journal n’enregistre jamais l’objet, le contenu ni les destinataires des e-mails."
+        "Les propriétaires et administrateurs voient tous les appels, ainsi que Modifications de l'équipe et Exporter en CSV. Les membres voient les appels sur les boîtes qu’ils peuvent voir. Le journal n’enregistre jamais l’objet, le contenu ni les destinataires des e-mails."
       ],
       "links": [
         {
           "label": "Sécurité",
           "href": "/dashboard/security"
+        }
+      ]
+    },
+    {
+      "id": "webhooks-new-mail",
+      "title": "Recevoir un webhook à l’arrivée d’un e-mail",
+      "summary": "Avec Pro et Business, MCPEmails envoie un POST signé à votre URL quand un e-mail arrive, en général en moins de deux minutes.",
+      "keywords": "webhook nouvel e-mail événement post endpoint url secret de signature n8n déclencheur livraisons envoyer un test",
+      "steps": [
+        "Ouvrez Clés API et choisissez Ajouter un webhook.",
+        "Renseignez le champ URL de l'endpoint. Elle doit commencer par https://.",
+        "Pour modifier Contenu ou Boîtes, ouvrez Avancé. Choisissez ensuite Créer le webhook.",
+        "Copiez le secret de signature. Il n’est affiché qu’une seule fois.",
+        "Choisissez Envoyer un test pour envoyer un événement de test. Livraisons liste chaque tentative et son résultat."
+      ],
+      "body": [
+        "Le contenu liste les ID des nouveaux messages, plus l’expéditeur et l’objet si vous choisissez ID de message, expéditeur et objet. Il ne contient jamais le corps du message : votre récepteur lit l’e-mail avec une clé API. Les propriétaires et administrateurs gèrent les webhooks. Un espace de travail peut en avoir jusqu’à 10, qui surveillent jusqu’à 25 boîtes."
+      ],
+      "links": [
+        {
+          "label": "Référence des webhooks",
+          "href": "/docs/api"
+        },
+        {
+          "label": "Clés API du tableau de bord",
+          "href": "/dashboard/keys"
         }
       ]
     },
@@ -362,14 +426,17 @@
     {
       "id": "data-and-privacy",
       "title": "Ce que nous stockons de vos e-mails",
-      "summary": "Le contenu des e-mails n’est jamais stocké, sauf les envois programmés ou retenus. Les mots de passe sont chiffrés.",
+      "summary": "Les e-mails que lit votre assistant ne sont pas stockés. Quelques fonctions que vous activez en conservent une petite partie pendant une durée limitée.",
       "keywords": "confidentialité données stockées stockage chiffrement chiffré rgpd ue entraînement identifiants mot de passe jeton supprimer exporter privacy gdpr",
       "steps": [
-        "Les e-mails que votre assistant lit ou envoie sur le moment sont récupérés en direct et jamais stockés.",
+        "Les e-mails que votre assistant lit ou envoie sur le moment sont récupérés en direct et ne sont pas stockés.",
         "Un message programmé ou retenu est stocké jusqu’à son envoi ou la décision. Son contenu est effacé 7 jours plus tard, et les demandes retenues sont supprimées après 90 jours.",
-        "Les mots de passe et jetons des boîtes sont chiffrés en AES-256-GCM.",
-        "Les données de compte sont stockées dans l’UE, à Stockholm. Vos e-mails n’entraînent jamais de modèles d’IA.",
-        "Pour demander une copie de vos données, écrivez-nous."
+        "Les relances et les mises en attente conservent l’objet, l’expéditeur et les destinataires, chiffrés. Le journal d’exécution des automatisations conserve l’expéditeur et les 120 premiers caractères de l’objet pendant 90 jours.",
+        "Les mots de passe et jetons des boîtes sont chiffrés en AES-256-GCM. Les données de compte sont stockées dans l’UE, à Stockholm.",
+        "Vos e-mails n’entraînent jamais de modèles d’IA. Pour demander une copie de vos données, écrivez-nous."
+      ],
+      "body": [
+        "La collecte de factures conserve les détails des documents qu’elle trouve, chiffrés. Un fichier que vous téléversez pour le joindre est conservé environ 2 heures. La Politique de confidentialité en donne la liste complète."
       ],
       "links": [
         {
