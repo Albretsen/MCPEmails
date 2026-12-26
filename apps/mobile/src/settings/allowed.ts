@@ -1,5 +1,6 @@
 import { t } from '../i18n/index.ts';
 import type { MailStatus } from '../ui/MailRow';
+import type { Undo } from '../ui/undo.ts';
 import type { allowClient, Rule, RuleAction, Rules } from './allow.ts';
 
 /** What a row says below the recipients. The switch beside it already says whether it is on. */
@@ -25,33 +26,48 @@ export function changeProblem(action: RuleAction, result?: unknown): string | un
 const happened = (action: RuleAction, rule?: Rule) =>
   action === 'remove' ? !rule : action === 'pause' ? rule?.state !== 'on' : rule?.state === 'on';
 
-/** Changes to the rules, one after the other. Each answer is the list that is shown next, also when the page has been left. */
-export function ruleChanges(client: Pick<ReturnType<typeof allowClient>, 'change' | 'list'>, show: (rules: Rules) => void) {
+/** How a change ended: why it didn't happen, if it didn't, and the rule as the server has it now. */
+type Ending = { problem?: string; result?: unknown; rule: Rule };
+
+/** Changes to the rules, one after the other, also when the page has been left. */
+export function ruleChanges(client: Pick<ReturnType<typeof allowClient>, 'change' | 'list'>) {
   let last: Promise<unknown> = Promise.resolve();
-  let made = 0;
-  async function tell(action: RuleAction, rule: Rule) {
+  let moves = 0;
+  const pages = new Set<(rules: Rules) => void>();
+  async function tell(action: RuleAction, rule: Rule): Promise<Ending> {
     const { signal } = new AbortController();
+    function answered(rules: Rules) {
+      pages.forEach(show => show(rules));
+      return rules.rules.find(({ id }) => id === rule.id);
+    }
     try {
       const { result, rules } = await client.change(action, rule, signal);
-      show(rules);
-      return changeProblem(action, result);
+      return { problem: changeProblem(action, result), result, rule: answered(rules) ?? rule };
     } catch {
       // Only the answer may have been lost. The list says what became of it.
       const rules = await client.list(signal).catch(() => undefined);
-      if (!rules) return changeProblem(action);
-      show(rules);
-      return happened(action, rules.rules.find(({ id }) => id === rule.id)) ? undefined : changeProblem(action);
+      if (rules) {
+        const now = answered(rules);
+        return { problem: happened(action, now) ? undefined : changeProblem(action), rule: now ?? rule };
+      }
+      // Undo of a removal that never got an answer either: as far as anyone knows it was on all the time.
+      return { problem: action === 'resume' && rule.state === 'on' ? undefined : changeProblem(action), rule };
     }
   }
   return {
-    /** How many there were. A list that was asked for before the latest one is old. */
-    made: () => made,
+    /** A page that is open. Each answer is the list it shows next, also for a change made before it was opened. */
+    attach(page: (rules: Rules) => void) {
+      pages.add(page);
+      return () => { pages.delete(page); };
+    },
+    /** Goes up with every change and every answer. A list that was asked for before the latest one may be old. */
+    moves: () => moves,
     /** Once the server has answered all of them. */
     settled: () => last,
-    /** Resolves with why it didn't happen, if it didn't. */
-    make(action: RuleAction, rule: Rule): Promise<string | undefined> {
-      made++;
-      const change = last.then(() => tell(action, rule));
+    /** `rule`: with the version it has when its turn comes. */
+    make(action: RuleAction, rule: Rule | Promise<Rule>): Promise<Ending> {
+      moves++;
+      const change = last.then(async () => tell(action, await rule)).finally(() => { moves++; });
       last = change;
       return change;
     },
@@ -76,3 +92,36 @@ export function createRemovals() {
   };
 }
 export const removals = createRemovals();
+
+/** Removes a rule so that nothing goes out because of it from the tap on: it is turned off at once, and removed when
+ * nobody can take that back any more. If the app is closed in between, it is still there, turned off.
+ * `on`: as its switch stands. `again`: turns it on after Undo, as it was a moment ago. */
+export function removeRule(rule: Rule, on: boolean, { title, changes, undo, again }: {
+  title: string; changes: Pick<ReturnType<typeof ruleChanges>, 'make'>; undo: Undo; again: (now: Promise<Rule>) => void;
+}) {
+  const stopping: Promise<Ending> = on || rule.state === 'on' ? changes.make('pause', rule) : Promise.resolve({ rule });
+  const now = stopping.then(({ rule }) => rule);
+  // The server can't turn every rule off, such as one with an inbox that is gone. Removing always works.
+  const stopped = stopping.then(({ problem, result }) => !problem ? 'off' : result === 'blocked' ? 'stuck' : 'on');
+  const problem = { title, message: changeProblem('remove')!, failed: true, about: rule.id };
+  const back = () => removals.back(rule.id);
+  let failed = false;
+  removals.add(rule.id);
+  const card = undo.offer({ title, message: t('Removed'), about: rule.id,
+    undo() {
+      back();
+      if (on && !failed) again(now);
+    },
+    commit: async () => {
+      if (await stopped !== 'on' && !(await changes.make('remove', now)).problem) return;
+      back();
+      return problem;
+    } });
+  void stopped.then(state => {
+    if (state === 'off') return;
+    // Nothing would stop it while Undo is offered.
+    if (state === 'stuck') return void undo.dismiss(card);
+    failed = true;
+    if (undo.undo(card)) undo.tell(problem);
+  });
+}

@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { addRule, allowClient, allowFacts, allowSummary, readOffer, readRules, type Offer, type Outcome, type Rule, type RuleAction, type Rules } from '../src/settings/allow.ts';
-import { changeProblem, createRemovals, ruleChanges, ruleLine } from '../src/settings/allowed.ts';
+import { changeProblem, createRemovals, removals, removeRule, ruleChanges, ruleLine } from '../src/settings/allowed.ts';
+import { createUndo, times } from '../src/ui/undo.ts';
 
 const scope = { userId: 'u', workspaceId: 'w' };
 const key = { id: 'a', mailboxId: 'b', createdAt: 'c', revision: 2 };
@@ -12,6 +13,23 @@ const rule: Rule = { id: 'r', version: 'v1', name: 'books@example.com', recipien
   dailyLimit: 25, usedToday: 3, verifiedOnly: true, state: 'on' };
 const list = { canManage: true, pausedAll: false, rules: [rule] };
 const signal = () => new AbortController().signal;
+const settle = () => new Promise<void>(resolve => setImmediate(resolve));
+
+function manual() {
+  let now = 0;
+  let list: { at: number; run: () => void }[] = [];
+  return {
+    set(run: () => void, ms: number) { const timer = { at: now + ms, run }; list.push(timer); return timer; },
+    clear(timer: unknown) { list = list.filter(item => item !== timer); },
+    pass(ms: number) {
+      now += ms;
+      for (let next = list.find(item => item.at <= now); next; next = list.find(item => item.at <= now)) {
+        list = list.filter(item => item !== next);
+        next.run();
+      }
+    },
+  };
+}
 
 function client(answer: object | (() => Promise<object>)) {
   const sent: { path: string; body: unknown }[] = [];
@@ -94,56 +112,226 @@ test('why a change didn’t happen is said only when something may still go out'
     ['Couldn’t turn it off', 'Couldn’t turn it on', 'Couldn’t remove it']);
 });
 
-/** A server with one rule. `lost`: it does what it is told, but the answer never arrives. */
-function rules() {
-  let now: Rules = list;
-  const server = { calls: [] as [RuleAction, string][], lost: false, offline: false };
-  const shown: Rules[] = [];
+/** A server with one rule, which it changes the way apps/web/src/lib/mobile/allow.ts does. `lost`: it does what it is told,
+ * but the answer never arrives. `stuck`: it can only remove the rule. `hold`: what it is told next waits for this. */
+function rules(first: Partial<Rule> = {}) {
+  let stored: Rule | undefined = { ...rule, ...first };
+  let version = 1;
+  const server = { calls: [] as [RuleAction, string][], lost: false, offline: false, stuck: false, hold: undefined as Promise<void> | undefined,
+    /** Whether a forward goes out without asking. */
+    sends: () => stored?.state === 'on',
+    gone: () => !stored,
+    /** Somebody changed it on the web. */
+    edit(patch: Partial<Rule>) { stored = { ...stored!, ...patch, version: 'v' + ++version }; } };
+  const now = (): Rules => ({ ...list, rules: stored ? [stored] : [] });
+  function change(action: RuleAction, seen: string) {
+    if (!stored) return 'gone';
+    if (action === 'remove') { stored = undefined; return 'done'; }
+    if (action === 'resume' && stored.version !== seen) return 'changed';
+    if (action === 'resume' ? stored.state === 'on' : stored.state === 'off') return 'done';
+    if (server.stuck) return 'blocked';
+    server.edit({ state: action === 'resume' ? 'on' : 'off' });
+    return 'done';
+  }
   const changes = ruleChanges({
-    async list() { if (server.offline) throw Error('offline'); return now; },
+    async list() { if (server.offline) throw Error('offline'); return now(); },
     async change(action, { version }) {
       server.calls.push([action, version]);
-      await Promise.resolve();
+      await (server.hold ?? Promise.resolve());
       if (server.offline) throw Error('offline');
-      const [kept] = now.rules;
-      const next = { ...kept, version: 'v' + (server.calls.length + 1), state: action === 'pause' ? 'off' as const : 'on' as const };
-      now = { ...now, rules: action === 'remove' || !kept ? [] : [next] };
+      const result = change(action, version);
       if (server.lost) throw Error('no answer');
-      return { result: kept ? 'done' : 'gone', rules: now };
+      return { result, rules: now() };
     },
-  }, value => { shown.push(value); });
-  return { server, shown, ...changes };
+  });
+  const shown: Rules[] = [];
+  const close = changes.attach(value => { shown.push(value); });
+  return { server, shown, close, ...changes };
 }
 
 test('changes to the rules go one after another, and each answer is shown', async () => {
   const s = rules();
-  assert.equal(s.made(), 0);
+  const start = s.moves();
   const both = [s.make('pause', rule), s.make('resume', { ...rule, version: 'v2' })];
-  assert.equal(s.made(), 2);
-  await Promise.resolve();
-  assert.equal(s.server.calls.length, 1);
-  assert.deepEqual(await Promise.all(both), [undefined, undefined]);
+  const asked = s.moves();
+  assert.notEqual(asked, start);
+  await settle();
+  assert.deepEqual((await Promise.all(both)).map(({ problem, rule }) => [problem, rule.state, rule.version]), [[undefined, 'off', 'v2'], [undefined, 'on', 'v3']]);
   await s.settled();
   assert.deepEqual(s.server.calls, [['pause', 'v1'], ['resume', 'v2']]);
   assert.deepEqual(s.shown.map(({ rules: [{ state }] }) => state), ['off', 'on']);
+  // A list that was asked for while the server was busy may be from before its answer.
+  assert.notEqual(s.moves(), asked);
+});
+
+test('the second change waits for the first, and goes with the version the first one left', async () => {
+  const s = rules();
+  let answer!: () => void;
+  s.server.hold = new Promise(resolve => { answer = resolve; });
+  const paused = s.make('pause', rule);
+  const resumed = s.make('resume', paused.then(({ rule }) => rule));
+  await settle();
+  assert.deepEqual(s.server.calls, [['pause', 'v1']]);
+  answer();
+  assert.equal((await resumed).problem, undefined);
+  assert.deepEqual(s.server.calls, [['pause', 'v1'], ['resume', 'v2']]);
+});
+
+test('every open page hears an answer, also one that opened after the change was made', async () => {
+  const s = rules();
+  const change = s.make('pause', rule);
+  const later: Rules[] = [];
+  s.attach(value => { later.push(value); });
+  s.close();
+  await change;
+  assert.equal(s.shown.length, 0);
+  assert.equal(later.length, 1);
+  const third: Rules[] = [];
+  s.attach(value => { third.push(value); });
+  await s.make('remove', rule);
+  assert.deepEqual([later.length, third.length], [2, 1]);
 });
 
 test('a lost answer is no failure when the list shows that it happened', async () => {
   for (const action of ['pause', 'remove'] as const) {
     const s = rules();
     s.server.lost = true;
-    assert.equal(await s.make(action, rule), undefined, action);
+    assert.equal((await s.make(action, rule)).problem, undefined, action);
     assert.equal(s.shown.length, 1);
   }
   const s = rules();
   s.server.offline = true;
-  assert.match((await s.make('pause', rule))!, /turn it off/);
-  assert.match((await s.make('remove', rule))!, /remove it/);
+  assert.match((await s.make('pause', rule)).problem!, /turn it off/);
+  assert.match((await s.make('remove', rule)).problem!, /remove it/);
+  assert.match((await s.make('resume', { ...rule, state: 'off' })).problem!, /turn it on/);
   // Nothing is known, so nothing on the page changes.
   assert.equal(s.shown.length, 0);
   s.server.offline = false;
-  assert.equal(await s.make('remove', rule), undefined);
-  assert.equal(await s.make('remove', rule), undefined);
+  assert.equal((await s.make('remove', rule)).problem, undefined);
+  assert.equal((await s.make('remove', rule)).problem, undefined);
+});
+
+/** Somebody taps Remove on the rule, with its switch as the server has it. */
+function removing(first: Partial<Rule> = {}, server: Partial<ReturnType<typeof rules>['server']> = {}) {
+  removals.clear();
+  const clock = manual();
+  const undo = createUndo(clock);
+  const s = rules(first);
+  Object.assign(s.server, server);
+  const shown = { ...rule, ...first };
+  const turned: Promise<{ problem?: string }>[] = [];
+  removeRule(shown, shown.state === 'on', { title: 'books@example.com', changes: s, undo, again: now => { turned.push(s.make('resume', now)); } });
+  const card = () => { const { title, message, phase } = undo.get() ?? {}; return phase && [phase, title, message]; };
+  return { ...s, undo, turned, card, hidden: () => removals.get().has(rule.id),
+    async pass(ms: number) { clock.pass(ms); await settle(); }, async back() { assert.equal(undo.undo(undo.get()!.id), true); await settle(); } };
+}
+const failed = ['failed', 'books@example.com', 'Couldn’t remove it. Check your connection and try again.'];
+
+test('a removed rule sends nothing from the tap on, and is gone once nobody can take it back', async () => {
+  const s = removing();
+  assert.deepEqual(s.card(), ['open', 'books@example.com', 'Removed']);
+  assert.equal(s.hidden(), true);
+  await settle();
+  // Told at once, not after the time to undo.
+  assert.deepEqual(s.server.calls, [['pause', 'v1']]);
+  assert.deepEqual([s.server.sends(), s.server.gone()], [false, false]);
+  await s.pass(times.open);
+  assert.deepEqual(s.server.calls, [['pause', 'v1'], ['remove', 'v2']]);
+  assert.deepEqual([s.server.gone(), s.hidden(), s.card()], [true, true, undefined]);
+});
+
+test('Undo turns a removed rule on again as it was, with the version it has by then', async () => {
+  const s = removing();
+  await settle();
+  await s.back();
+  assert.equal(s.hidden(), false);
+  assert.deepEqual(s.server.calls, [['pause', 'v1'], ['resume', 'v2']]);
+  assert.equal((await s.turned[0]).problem, undefined);
+  await s.pass(60000);
+  assert.deepEqual([s.server.sends(), s.server.calls.length, s.card()], [true, 2, undefined]);
+});
+
+test('Undo before the server has answered still ends with the rule on', async () => {
+  let answer!: () => void;
+  const s = removing({}, { hold: new Promise<void>(resolve => { answer = resolve; }) });
+  await s.back();
+  assert.deepEqual([s.server.calls, s.hidden()], [[['pause', 'v1']], false]);
+  answer();
+  assert.equal((await s.turned[0]).problem, undefined);
+  assert.deepEqual([s.server.calls.at(-1), s.server.sends()], [['resume', 'v2'], true]);
+});
+
+test('what somebody else changed after the tap is not turned on by Undo', async () => {
+  const s = removing();
+  await settle();
+  s.server.edit({ recipients: ['other@example.com'] });
+  await s.back();
+  assert.match((await s.turned[0]).problem!, /check it first/);
+  assert.equal(s.server.sends(), false);
+});
+
+test('a rule that was off or paused is only removed, and Undo leaves it that way', async () => {
+  for (const state of ['off', 'paused'] as const) {
+    const s = removing({ state });
+    await settle();
+    assert.deepEqual(s.server.calls, []);
+    await s.pass(times.open);
+    assert.deepEqual([s.server.calls, s.server.gone()], [[['remove', 'v1']], true]);
+    const other = removing({ state });
+    await other.back();
+    await other.pass(60000);
+    assert.deepEqual([other.server.calls, other.turned.length, other.hidden()], [[], 0, false]);
+  }
+  // Its switch has just been moved to off, and the server hasn’t answered yet.
+  const s = rules();
+  const undo = createUndo(manual());
+  removeRule(rule, false, { title: 'x', changes: s, undo, again: () => assert.fail('it was off') });
+  assert.equal(undo.undo(undo.get()!.id), true);
+  await settle();
+  assert.equal(s.server.sends(), false);
+});
+
+test('a rule that can’t be turned off comes back at once, with a card that says so, and is not removed', async () => {
+  const s = removing({}, { offline: true });
+  await settle();
+  assert.deepEqual([s.hidden(), s.card(), s.turned.length], [false, failed, 0]);
+  s.server.offline = false;
+  await s.pass(60000);
+  assert.deepEqual([s.server.calls, s.card()], [[['pause', 'v1']], failed]);
+
+  // The same when the answer takes longer than the time to undo.
+  let answer!: () => void;
+  const slow = removing({}, { offline: true, hold: new Promise<void>(resolve => { answer = resolve; }) });
+  await slow.pass(times.open);
+  assert.deepEqual([slow.hidden(), slow.card()?.[0]], [true, 'working']);
+  answer();
+  await settle();
+  assert.deepEqual([slow.hidden(), slow.card(), slow.server.calls.length], [false, failed, 1]);
+});
+
+test('Undo of a removal that never reached the server says nothing: the rule is as it was', async () => {
+  let answer!: () => void;
+  const s = removing({}, { offline: true, hold: new Promise<void>(resolve => { answer = resolve; }) });
+  await s.back();
+  answer();
+  assert.equal((await s.turned[0]).problem, undefined);
+  await s.pass(60000);
+  assert.deepEqual([s.hidden(), s.card()], [false, undefined]);
+});
+
+test('a rule the server can only remove is removed at once: nothing else would stop it', async () => {
+  const s = removing({}, { stuck: true });
+  await settle();
+  assert.deepEqual(s.server.calls, [['pause', 'v1'], ['remove', 'v1']]);
+  assert.deepEqual([s.server.gone(), s.hidden(), s.card()], [true, true, undefined]);
+});
+
+test('a rule that couldn’t be removed is back, turned off', async () => {
+  const s = removing();
+  await settle();
+  s.server.offline = true;
+  await s.pass(times.open);
+  assert.deepEqual([s.hidden(), s.card(), s.server.sends()], [false, failed, false]);
 });
 
 test('a removed rule stays away, also from a page that opens later, until it is taken back', () => {
