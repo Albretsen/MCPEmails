@@ -1,6 +1,5 @@
 import { clock, dayName, fullTime } from '../i18n/dates.ts';
 import { t } from '../i18n/index.ts';
-import { MessageText } from '../message/MessageText';
 import { usePullRefresh } from '../settings/usePullRefresh';
 import { SymbolView, type SymbolViewProps } from '../ui/Symbol';
 import { useMemo, type ReactElement } from 'react';
@@ -8,6 +7,7 @@ import { useKept } from '../navigation/place';
 import { Platform, RefreshControl, SectionList, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { TabList } from '../ui/TabList';
+import { MessageText } from '../message/MessageText';
 import { feedback, panel, useAttention } from '../attention/theme';
 import { Mark, Page, PageTitle, Row, Section, SectionHeading, Unlinked } from '../settings/Rows';
 import type { ActivityEntry, AppData } from '../settings/contract';

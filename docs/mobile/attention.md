@@ -71,19 +71,6 @@ An address is shortened at its end and never broken inside a word. At the larges
 
 To check on a phone, open `held-list`: swipe a row slowly past the middle and back, let go early, let go late, hold one and pick each choice, hold and lift without choosing (the request must not open), swipe one while another is open, scroll with a row open, and leave the first request until it says Expired. Repeat with Reduce Motion, the largest text, VoiceOver and TalkBack.
 
-## Tabs
-
-A signed-in account has four tabs: Attention, [Drafts](drafts.md), Automations and Activity. The bar is the system's own (`src/navigation/TabBar.tsx`): `UITabBarController` on iOS, with Liquid Glass from iOS 26, and Material's bottom navigation on Android. Do not draw over it or restyle it. Settings stays a button at the top of each tab.
-
-- **Pages inside a tab keep the bar**, such as the details of a sent email. Each tab has its own stack in `Dashboard.tsx` and keeps its page and scroll position.
-- **Labels** have about 80 points each. A longer word gets a short form in `tabLabel()`, and the page keeps the full word.
-- **Tasks cover the bar**: a review, Settings, setup and assistants. They live in the stack around the tabs, so a notification can open one from any tab and Back returns to that tab.
-- **Selecting several requests or drafts** hides the bar. The decision bar takes its place.
-- **Insets**: `TabPane` measures the safe area inside the tab. Pad the end of a page with `inset.bottom` and it clears the bar. `SkyScrollView page` does this for the first page of a tab. Keep the scroll view the first native child, or tapping the open tab no longer scrolls to the top.
-- **Badges**: Attention shows the number on the app icon. Automations shows how many need a fix, from `useStoppedAutomations()`. iOS paints every badge in the open tab's color, so all tabs share one. Drafts never has a badge and never counts on the app icon.
-
-`@react-navigation/bottom-tabs` ships the native bar under its `unstable` entry, so its version is pinned. Read its changelog before raising it. The sample preview below keeps its single stack.
-
 ## The email on a request
 
 `src/approval/DraftCard.tsx` draws the email. Its text comes from `src/message`, which every page that shows an email's text uses: a request, the original of a forward, a saved draft and Activity.
@@ -107,6 +94,19 @@ A signed-in account has four tabs: Attention, [Drafts](drafts.md), Automations a
 - An email without colors of its own follows the app, dark too. One with colors stays on white. A table wider than the phone is shown whole, and two fingers make it larger.
 
 **No Edit** (`noEdit.ts`). Where Edit would be, a muted Edit says why on a tap and what can be done: formatting that would be lost, a forward, a saved draft with parts that only a mail app can keep, somebody else's assistant, or an inbox that has to be connected again. A reason the app doesn't know shows nothing. The website can't edit a waiting request either, so no text sends anybody there.
+
+## Tabs
+
+A signed-in account has four tabs: Attention, [Drafts](drafts.md), Automations and Activity. The bar is the system's own (`src/navigation/TabBar.tsx`): `UITabBarController` on iOS, with Liquid Glass from iOS 26, and Material's bottom navigation on Android. Do not draw over it or restyle it. Settings stays a button at the top of each tab.
+
+- **Pages inside a tab keep the bar**, such as the details of a sent email. Each tab has its own stack in `Dashboard.tsx` and keeps its page and scroll position.
+- **Labels** have about 80 points each. A longer word gets a short form in `tabLabel()`, and the page keeps the full word.
+- **Tasks cover the bar**: a review, Settings, setup and assistants. They live in the stack around the tabs, so a notification can open one from any tab and Back returns to that tab.
+- **Selecting several requests or drafts** hides the bar. The decision bar takes its place.
+- **Insets**: `TabPane` measures the safe area inside the tab. Pad the end of a page with `inset.bottom` and it clears the bar. `SkyScrollView page` does this for the first page of a tab. Keep the scroll view the first native child, or tapping the open tab no longer scrolls to the top.
+- **Badges**: Attention shows the number on the app icon. Automations shows how many need a fix, from `useStoppedAutomations()`. iOS paints every badge in the open tab's color, so all tabs share one. Drafts never has a badge and never counts on the app icon.
+
+`@react-navigation/bottom-tabs` ships the native bar under its `unstable` entry, so its version is pinned. Read its changelog before raising it. The sample preview below keeps its single stack.
 
 ## Session boundaries
 

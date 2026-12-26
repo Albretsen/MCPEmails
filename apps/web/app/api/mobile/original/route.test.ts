@@ -8,11 +8,11 @@ class MobileError extends Error {
 }
 const read: unknown[][] = [];
 let [fixture, limited, refused, operation] = [false, false, 0, 'email_forward'];
-let rich: { html: string; text: string } | undefined;
 const original = { status: 'ok', moved: false, from_name: 'Ann', from_email: 'ann@example.org', date: null, preview: 'Hi', attachments: [] };
 nodeMock.module('@/lib/mobile/auth', { namedExports: { MobileError, mobileContext: async () => ({ userId: 'u', workspaceId: 'w', fixture }) } });
 nodeMock.module('@/lib/mobile/deployment', { namedExports: { managedMobileReady: () => true } });
 nodeMock.module('@/lib/rate-limit', { namedExports: { checkRateLimit: async () => limited } });
+let rich: { html: string; text: string } | undefined;
 nodeMock.module('@/lib/mobile/approvals', { namedExports: { loadRevision: async () => {
   if (refused) throw new MobileError(refused);
   return { row: { id: 'stored-id', operation }, item: { draft: { body: 'Hi Maya' } }, rich };

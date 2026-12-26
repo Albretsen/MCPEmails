@@ -8,9 +8,9 @@
 import { mailEdgeFetch, mailEdgeHeaders } from '@/lib/deploy/mail-edge';
 import { neutralizeText } from '@/lib/textSafety';
 import { MobileError, type MobileContext } from './auth';
-import { formattedReview, hasFormatting } from './formatted';
 import { reviewLabels } from './review-notes';
 import { reviewText } from './review-text';
+import { formattedReview, hasFormatting } from './formatted';
 
 type Row = Record<string, unknown>;
 type Op = keyof typeof operations;
@@ -20,10 +20,10 @@ type Op = keyof typeof operations;
 const operations = {
   list: { needs: [], may: ['cursor', 'q'], ms: 55_000, perMinute: 60 },
   read: { needs: ['mailboxId', 'id'], may: [], ms: 35_000, perMinute: 120 },
-  // How the version on screen looks. Nothing is kept here, so the mailbox is read again.
-  look: { needs: ['mailboxId', 'id', 'version'], may: [], ms: 35_000, perMinute: 120 },
   // The drafts on the first page, read ahead of a tap.
   open: { needs: ['items'], may: [], ms: 40_000, perMinute: 60 },
+  // How the version on screen looks. Nothing is kept here, so the mailbox is read again.
+  look: { needs: ['mailboxId', 'id', 'version'], may: [], ms: 35_000, perMinute: 120 },
   save: { needs: ['mailboxId', 'id', 'version', 'to', 'cc', 'bcc', 'subject'], may: ['body'], ms: 80_000, perMinute: 30 },
   send: { needs: ['mailboxId', 'id', 'version'], may: ['sendAnyway', 'again'], ms: 75_000, perMinute: 30 },
   discard: { needs: ['items'], may: [], ms: 90_000, perMinute: 30 },

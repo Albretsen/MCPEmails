@@ -1,10 +1,10 @@
 import { addresses } from '../approval/addressUtils.ts';
 import { hasStatus, NotAsked, WorkspaceUnavailable } from '../auth/accountTransport.ts';
 import { t } from '../i18n/index.ts';
-import { readFormatted } from '../message/formatted.ts';
 import { parseAhead, parseDiscarded, parseListing, parseReading, parseReply, parseSaving, parseSending,
   type Cause, type Discarded, type Failed, type Listed, type Opened, type Reading, type Ref, type Saving, type Sending } from './contract.ts';
 import { sendProblem } from './words.ts';
+import { readFormatted } from '../message/formatted.ts';
 
 /**
  * Why a send that was turned away before the mailbox was asked certainly didn't happen.

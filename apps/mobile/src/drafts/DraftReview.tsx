@@ -276,6 +276,7 @@ function Loaded({ editing, unread, cut, reload, note, explain, seen, back, waiti
   const again = store.again(draft);
   const busy = verifying || preparing || checking || sending || unread;
   const view = asDraft(draft);
+  const look = draft.formatted ? () => store.look(draft) : undefined;
   const limit = limits(draft);
   const editable = draft.canEdit && !!draft.edit;
   const over = !!conflict && !conflict.latest;
@@ -403,7 +404,6 @@ function Loaded({ editing, unread, cut, reload, note, explain, seen, back, waiti
       <Text style={[s.note, { color: air.muted }]}>{t('You don’t have permission to send from this mailbox.')}</Text>}
   </ReviewControls>;
 
-  const look = draft.formatted ? () => store.look(draft) : undefined;
   const card = sendCard(view);
   const time = draft.writtenAt ? moment(draft.writtenAt) : t('Saved');
   // Android measures the keyboard from above the edge of the screen. Buttons below the page

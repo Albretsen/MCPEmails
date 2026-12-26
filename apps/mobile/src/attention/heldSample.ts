@@ -95,13 +95,6 @@ function longList(): AttentionItem[] {
   ];
 }
 
-/** What an email can hold, and every reason why there is no Edit. */
-const messageList = (): AttentionItem[] => messages.map(({ subject, body, to = ['maya@example.com'], cc = [], look, noEdit, forward }, i) => {
-  const item = request(200 + i, subject, body, { createdAt: ago(i * 7 + 2), recipients: to, assistant: 'Claude', forward, noEdit, formatted: !!look || undefined,
-    ...(noEdit === 'mailbox' ? { mailboxId: others[1].id } : {}), edit: noEdit ? undefined : { body } });
-  return { ...item, draft: { ...item.draft!, to, cc, editable: false } };
-});
-
 const saved = (body: string) => ({ saved: true, edit: { body } });
 const items = (): Record<HeldSample, AttentionItem[]> => ({
   held: [
@@ -122,6 +115,13 @@ const items = (): Record<HeldSample, AttentionItem[]> => ({
   'held-list': longList(),
   'held-message': messageList(),
   'held-activity': [request(8, 'Re: Frame sizes', 'Hi Maya,\n\nThe frames are 50 by 70 cm.', { edit: { body: 'Hi Maya,\n\nThe frames are 50 by 70 cm.', signature, fixed: ['to', 'subject'] } })],
+});
+
+/** What an email can hold, and every reason why there is no Edit. */
+const messageList = (): AttentionItem[] => messages.map(({ subject, body, to = ['maya@example.com'], cc = [], look, noEdit, forward }, i) => {
+  const item = request(200 + i, subject, body, { createdAt: ago(i * 7 + 2), recipients: to, assistant: 'Claude', forward, noEdit, formatted: !!look || undefined,
+    ...(noEdit === 'mailbox' ? { mailboxId: others[1].id } : {}), edit: noEdit ? undefined : { body } });
+  return { ...item, draft: { ...item.draft!, to, cc, editable: false } };
 });
 
 function rewrite(item: AttentionItem, body: string): AttentionItem {
@@ -235,6 +235,8 @@ export function heldRequest(sample: HeldSample, delay = 500, place?: Place & { w
     }
     if (path === '/drafts') return { user: data.user, ...await drafts(path, options as never) as object };
     await wait(delay);
+    if (path === '/original') return { user: data.user, workspaceId, original: forwarded };
+    if (path === '/formatted') return { user: data.user, workspaceId, formatted: await lookOf(data.attention.find(row => row.id === (body as { id: string }).id)!, delay * 12) };
     if (path === '/settings/approval') { decide(body as ApprovalChange); changed(); }
     else if (path === '/settings/approvals') {
       const { action, items } = body as BatchChange;
@@ -250,9 +252,6 @@ export function heldRequest(sample: HeldSample, delay = 500, place?: Place & { w
       const status = item?.revision === 1 && /changed/.test(item.subject) ? 'changed' : item && /gone/.test(item.subject) ? 'gone' : item && /another sender/.test(item.subject) ? 'blocked' : 'same';
       if (item && status === 'changed') data.attention = data.attention.map(row => row === item ? rewrite(row, 'Hi Maya,\n\nThis is the new text from the mailbox.') : row);
       return { user: data.user, workspaceId, status };
-    } else if (path === '/formatted' || path === '/original') {
-      const item = data.attention.find(row => row.id === (body as { id: string }).id)!;
-      return { user: data.user, workspaceId, ...(path === '/original' ? { original: forwarded } : { formatted: await lookOf(item, delay * 12) }) };
     } else if (path !== '/settings') throw Object.assign(new Error('Not in the sample'), { status: 503 });
     return structuredClone(data);
   }

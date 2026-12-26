@@ -50,12 +50,12 @@ type Live = {
   held?: HeldEdit;
   remote?: RemoteFiles;
   recipientDomain?: string;
-  allow?: LoadOffer;
-  original?: LoadOriginal;
   /** How the email looks, when it has formatting. */
   formatted?: LoadFormatted;
   /** Why this email can't be edited. */
   noEdit?: NoEdit;
+  allow?: LoadOffer;
+  original?: LoadOriginal;
   /** What is shown was just saved here. */
   justSaved?: boolean;
   /** The draft is a newer version than the one this screen opened with. */
