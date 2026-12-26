@@ -3,7 +3,10 @@ import { Account } from '../auth/Account';
 import { environment } from '../auth/providers';
 import type { useAuth } from '../auth/useAuth';
 import { transientGuide } from '../onboarding/progress';
+import { batchChange, type Outcome } from '../settings/batch';
+import { createSettingsClient } from '../settings/client';
 import { Dashboard } from '../settings/Dashboard';
+import { type Decide, Decisions } from '../settings/decisions';
 import { heldTaps } from '../settings/workspace';
 import { heldRequest, sampleUser } from './heldSample.ts';
 import type { HeldSample } from './model.ts';
@@ -21,7 +24,15 @@ export function HeldPreview({ sample, exit }: { sample: HeldSample; exit: () => 
   const [guide] = useState(transientGuide);
   useEffect(() => server.stop, [server]);
   const auth = sampleAuth(server.request, exit);
+  // Only until Dashboard has its own, with Undo: these are decided at once.
+  const decide: Decide = async (items, action) => {
+    const outcomes: Outcome[] = [];
+    await createSettingsClient(server.request).decideAll(batchChange(items, action), results => { outcomes.push(...results.values()); });
+    return outcomes.every(outcome => outcome === 'done');
+  };
   return <Account.Provider value={{ request: server.request, signOut: exit }}>
-    <Dashboard auth={auth} joined={false} guide={guide} taps={taps} onReady={() => {}} chooseWorkspace={() => {}} />
+    <Decisions.Provider value={decide}>
+      <Dashboard auth={auth} joined={false} guide={guide} taps={taps} onReady={() => {}} chooseWorkspace={() => {}} />
+    </Decisions.Provider>
   </Account.Provider>;
 }

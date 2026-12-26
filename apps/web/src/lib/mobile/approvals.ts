@@ -12,6 +12,7 @@ import { draftSnapshotFrom, readPayload, readSummary } from '@/lib/approvals/pay
 import { encryptToken } from '@/lib/crypto';
 import { neutralizeText } from '@/lib/textSafety';
 import type { Database } from '@/types/database.types';
+import type { Askers } from './assistants';
 import { MobileError, type MobileContext } from './auth';
 import { filesFor, metadata, type StoredFile } from './attachments';
 
@@ -24,6 +25,10 @@ type Fields = {
 };
 type AttentionItem = Key & {
   kind: 'approval'; canDecide: boolean; recipients: string[]; subject: string;
+  /** When it stops waiting. After that it is in Activity as expired, whether or not a job has marked it yet. */
+  expiresAt?: string;
+  /** The automation or the assistant that asks. Looked up for a whole answer at once (assistants.ts). */
+  assistant?: string;
   /** Why a person has to look at the sender. Beside the draft: build 11 refuses unknown keys inside it. */
   senderWarning?: string;
   /** The app can ask for the original email (/api/mobile/original). */
@@ -225,9 +230,14 @@ export function present(ctx: MobileContext, row: Row) {
   const access = approvalAccess(ctx.role, ctx.userId, row.inboxes, row.hold_reason, true);
   if (access.hidden || access.redacted) return null;
   const summary = readSummary(row.summary);
+  const ends = Date.parse(row.expires_at ?? '');
+  // True of the request whether or not its message can be shown.
+  const known = {
+    kind: 'approval' as const, id: row.id, revision: row.revision, createdAt: row.created_at, mailboxId: row.inbox_id,
+    ...(Number.isFinite(ends) && { expiresAt: new Date(ends).toISOString() }),
+  };
   const item: AttentionItem = {
-    kind: 'approval', id: row.id, revision: row.revision, createdAt: row.created_at,
-    mailboxId: row.inbox_id, subject: safe(summary.subject) ? summary.subject : 'Send awaiting approval',
+    ...known, subject: safe(summary.subject) ? summary.subject : 'Send awaiting approval',
     recipients: [], canDecide: false,
   };
   const readonly = { item, files: [] as StoredFile[], source: null, split: undefined as HeldSplit | undefined, rich: undefined };
@@ -260,16 +270,19 @@ export function present(ctx: MobileContext, row: Row) {
   } catch (error) {
     // One request that cannot be read never takes the others with it.
     if (!(error instanceof MobileError)) console.error('[mobile] approval could not be shown', row.id, (error as Error)?.name);
-    const { id, revision, createdAt, mailboxId, kind } = item;
-    return { ...readonly, item: { kind, id, revision, createdAt, mailboxId, subject: item.subject, recipients: [], canDecide: false } };
+    return { ...readonly, item: { ...known, subject: item.subject, recipients: [], canDecide: false } };
   }
 }
 
-export async function readApprovals(ctx: MobileContext): Promise<AttentionItem[]> {
+export async function readApprovals(ctx: MobileContext, askers?: Askers): Promise<AttentionItem[]> {
   if (!ctx.inboxIds.length) return [];
   const { data, error, count } = await pending(ctx).order('created_at', { ascending: false });
   if (error || !data || data.length !== count) throw new MobileError(503);
-  return data.flatMap(row => present(ctx, row)?.item ?? []);
+  return data.flatMap(row => {
+    const item = present(ctx, row)?.item;
+    if (item) askers?.set(row.id, row);
+    return item ?? [];
+  });
 }
 
 // A notification is a locator, never authority. Match the wire strings
@@ -300,7 +313,7 @@ export async function notificationApproval(ctx: MobileContext, input: unknown) {
   const review = present(ctx, data);
   if (!review?.item.draft || !review.item.canDecide || data.inboxes.id !== review.item.mailboxId)
     throw new MobileError(409);
-  return { item: review.item, box: data.inboxes, chatEnabled: data.workspaces.chat_send_confirm_enabled };
+  return { item: review.item, box: data.inboxes, chatEnabled: data.workspaces.chat_send_confirm_enabled, row: data };
 }
 
 // The exact version on the person's screen.

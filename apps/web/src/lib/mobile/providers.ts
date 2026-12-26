@@ -82,10 +82,13 @@ async function authorization(platform: Platform, route: Sender) {
 // A notice that is not an approval. Only opaque identifiers, like a review.
 export type NoticeRef = { kind: 'connection'; userId: string; workspaceId: string; mailboxId: string };
 // expiring: how many held emails this reminder covers. badge: the icon count.
-type Extras = { badge?: number; expiring?: number };
+// preview: sealed for this phone (preview.ts). widget: an iPhone that may show the
+// count on its Home Screen.
+type Extras = { badge?: number; expiring?: number; preview?: string; widget?: boolean };
 
 // The English source doubles as the lookup key so older bundles without
-// the localized resource have a readable fallback. Never include mail content.
+// the localized resource have a readable fallback. Never include mail content:
+// what a phone may say about the email is sealed, and it replaces this text itself.
 const alerts = {
   review: 'An approval is ready for review.',
   test: 'Your test notification arrived.',
@@ -98,29 +101,35 @@ export function iosAlert(kind: keyof typeof alerts, count = 1) {
   return { title: 'MCPEmails', 'loc-key': alerts[kind] };
 }
 
+// The count, and what lets the app's notification service run before iOS shows
+// the alert: to open the preview, or to keep the count for the widget.
+function counted({ badge, preview, widget }: Extras) {
+  return { ...(badge === undefined ? {} : { badge }), ...(preview || (widget && badge !== undefined) ? { 'mutable-content': 1 } : {}) };
+}
+
 // Never spread a database row into a provider payload.
-export function payloads(ref: Review, packageName = staging.package, { badge, expiring }: Extras = {}) {
+export function payloads(ref: Review, packageName = staging.package, extras: Extras = {}) {
+  const { badge, expiring, preview } = extras;
   const { userId, workspaceId, id, createdAt, revision } = ref;
   const review = { userId, workspaceId, id, createdAt, revision };
   const collapse = createHash('sha256').update(JSON.stringify(review)).digest('hex');
   return {
     collapse,
     ios: { aps: { alert: expiring ? iosAlert('expiring', expiring) : iosAlert('review'), sound: 'default', category,
-      ...(badge === undefined ? {} : { badge }) }, review, ...(expiring ? { expiring: String(expiring) } : {}) },
+      ...counted(extras) }, review, ...(expiring ? { expiring: String(expiring) } : {}), ...(preview ? { preview } : {}) },
     android: { data: { review: JSON.stringify(review), ...(expiring ? { expiring: String(expiring) } : {}),
-      ...(badge === undefined ? {} : { badge: String(badge) }) }, android: {
+      ...(badge === undefined ? {} : { badge: String(badge) }), ...(preview ? { preview } : {}) }, android: {
       priority: 'high', ttl: '60s', collapse_key: collapse, restricted_package_name: packageName,
     } },
   };
 }
 
-export function noticePayloads(ref: NoticeRef, job: string, packageName = staging.package, badge?: number, ttl = 3600) {
+export function noticePayloads(ref: NoticeRef, job: string, packageName = staging.package, badge?: number, ttl = 3600, widget = false) {
   const { kind, userId, workspaceId, mailboxId } = ref;
   const notice = { kind, userId, workspaceId, mailboxId };
   return {
     collapse: job, ttl,
-    ios: { aps: { alert: iosAlert(kind), sound: 'default', category: 'MCP_NOTICE_V1',
-      ...(badge === undefined ? {} : { badge }) }, notice },
+    ios: { aps: { alert: iosAlert(kind), sound: 'default', category: 'MCP_NOTICE_V1', ...counted({ badge, widget }) }, notice },
     android: { data: { notice: JSON.stringify(notice) }, android: {
       priority: 'high', ttl: ttl + 's', collapse_key: job, restricted_package_name: packageName,
     } },
@@ -135,9 +144,14 @@ function bodyOf(ref: Message, packageName: string, extras?: Extras): Body {
     ios: { aps: { alert: iosAlert('test'), sound: 'default' }, test: ref.test },
     android: { data: { test: ref.test }, android: { priority: 'high', ttl: '60s', restricted_package_name: packageName } },
   };
-  if ('notice' in ref) return noticePayloads(ref.notice, ref.job, packageName, ref.badge, ref.ttl);
+  if ('notice' in ref) return noticePayloads(ref.notice, ref.job, packageName, ref.badge, ref.ttl, extras?.widget);
   // No alert and no sound: iOS only repaints the icon. Android has no such push.
-  if (!('id' in ref)) return { collapse: 'badge', ttl: 3600, priority: '5', ios: { aps: { badge: ref.badge } } };
+  // `content-available` also lets iOS wake the app, to draw its widget again. The
+  // push type stays `alert`: a badge is something a person sees, and Apple may drop
+  // a `background` push that carries one. Priority 5 is what Apple asks for in both,
+  // when nothing is urgent.
+  if (!('id' in ref)) return { collapse: 'badge', ttl: 3600, priority: '5',
+    ios: { aps: { badge: ref.badge, ...(extras?.widget ? { 'content-available': 1 } : {}) } } };
   return payloads(ref, packageName, extras);
 }
 

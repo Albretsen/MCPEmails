@@ -47,13 +47,17 @@ Use an isolated test account and fictional content. Do not deliver an email. Rep
 
 ## Checkpoint 4 · Onboarding and first run
 
-Welcome offers **Try an example**, **Create account** and direct sign-in. The example picker offers a morning summary, an invoice with a tappable PDF, a list of outstanding replies and a reply to Maya. Each shows the request and result in the external assistant, then identifies the phone’s role. The reply goes directly to review. A sample decision never queues work. The result’s Back action leaves the completed decision behind.
+Welcome offers **Try an example**, **Create account** and direct sign-in. The example picker offers a morning summary, an invoice with a tappable PDF, a list of outstanding replies and a reply to Maya. Each shows the request and result in the external assistant, then identifies the phone’s role. The reply opens as a request to practice on, with both answers. The result’s Back action leaves the completed decision behind.
 
 An existing account can reach Attention without taking the tour. The entry button only selects a form. Opening browser signup never reserves a future setup flow. Email signup returns to password entry with a way back after cancellation. The optional guide remains available in Settings if account age cannot be established.
 
 Run `apps/mobile/scripts/preview-attention-ios.sh welcome` to inspect the welcome screen without replacing an existing session. In [test mode](native.md#one-tap-test-sign-in), provider taps open fictional setup or Attention. Switch to real staging before testing authentication. The developer Attention scenarios remain available separately for regression tests. No scenario or pending sample should cross into authenticated navigation.
 
 New accounts get an optional guide to connecting a real mailbox, setting up an assistant and reviewing phone approval availability. Signing in with Google does not authorize Gmail. Tapping a provider starts the staging browser handoff. Skipping an individual step moves forward. Leaving the guide early keeps progress accessible through Settings. Use the assistant’s platform label before choosing a guide. The system share sheet can transfer public setup instructions to a computer. A user can then ask the assistant which inboxes it sees before relying on the connection. Only server-confirmed activity can establish whether an inbox is connected or the account is all clear. Never substitute sample records for a missing or failed response.
+
+The last step has one main button and three rows: whether the inboxes ask first, whether an assistant is connected, and notifications on this phone. The button offers a practice request, or a question to ask when an assistant already works. Somebody who finished the guide finds the same things under [Approval setup](settings.md#approval-setup-030) in Settings.
+
+Practice is the same page before and after sign-in (`PracticeReview.tsx`), made of the parts of a real request: `DraftHeading`, `DraftCard` and `ReviewControls`. Change those and practice follows. One quiet line says that no email will be sent. Both answers lead on, with the card a real decision gets and Undo, which opens the request again. `practice.ts` holds the draft and the card. The card’s `commit` does nothing, so practice sends no request, never enters the store and never counts towards the rating prompt.
 
 The [staging handoff](setup-backend.md) opens external setup only on request. A browser may have a different identity or workspace. Check both before connecting anything. Opening a link does not prove authorization succeeded.
 

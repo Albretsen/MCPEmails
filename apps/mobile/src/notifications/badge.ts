@@ -13,7 +13,7 @@ export const badgeCount = (data: Fresh) => eligible(data as AppData).length;
 export function createBadge(native: Native | null) {
   let scope: string | undefined;
   const key = (user: string, workspace: string) => JSON.stringify([user, workspace]);
-  // Older builds have no setBadge. An icon is never worth an error either.
+  // Android has no setBadge: it counts the notifications on the screen. An icon is never worth an error either.
   const write = (count: number) => { try { native?.setBadge?.(count); } catch { /* Keep the app usable. */ } };
   return {
     allow(user: string, workspace: string) { scope = key(user, workspace); },

@@ -38,18 +38,25 @@ test('handoff has fixed targets without any user information, production servers
   ]);
 });
 
-test('password recovery opens only a fixed external URL for a signed-out hosted account', async () => {
+test('password recovery opens only our own page outside the app, for a signed-out hosted account', async () => {
   const launches: string[][] = [];
   const open = async (url: string, kind: string) => { launches.push([url, kind]); };
+  const typed = 'a+b&from=x#y@example.com';
   for (const auth of [null, signedIn, { ...signedOut, status: 'locked' }, { ...signedOut, automatic: true },
     { ...signedOut, userId: 'stale' }, { ...signedOut, environment: 'fixture' }, { ...signedOut, environment: 'production' }]) {
-    assert.equal(await openPasswordRecovery(auth, open), false);
+    assert.equal(await openPasswordRecovery(auth, typed, open), false);
   }
-  assert.equal(await openPasswordRecovery(signedOut, async () => { throw Error('private'); }), false);
-  const first = openPasswordRecovery(signedOut, open);
-  assert.equal(await openPasswordRecovery(signedOut, open), false);
+  assert.equal(await openPasswordRecovery(signedOut, typed, async () => { throw Error('private'); }), false);
+  const first = openPasswordRecovery(signedOut, typed, open);
+  assert.equal(await openPasswordRecovery(signedOut, typed, open), false);
   assert.equal(await first, true);
-  assert.deepEqual(launches, [['https://staging.mcpemails.com/forgot-password?from=mobile', 'external']]);
+  assert.equal(await openPasswordRecovery(signedOut, '', open), true);
+  const page = 'https://staging.mcpemails.com/forgot-password?from=mobile';
+  // The address stays in the fragment, which a browser never sends anywhere.
+  assert.deepEqual(launches, [[page + '#email=a%2Bb%26from%3Dx%23y%40example.com', 'external'], [page, 'external']]);
+  const url = new URL(launches[0][0]);
+  assert.equal(url.origin + url.pathname + url.search, page);
+  assert.deepEqual([...new URLSearchParams(url.hash.slice(1))], [['email', typed]]);
 });
 
 test('guest, fixture, wrong auth state and untrusted destination cannot initiate handoff', async () => {

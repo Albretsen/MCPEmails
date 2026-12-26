@@ -8,6 +8,7 @@ import { createClient } from '@supabase/supabase-js';
 import { readActivity } from '../activity';
 import { present } from '../approvals';
 import type { MobileContext } from '../auth';
+import { reviewSnapshot, snapshot as readSnapshot } from '../snapshot';
 import * as build11 from './build-11/contract';
 import * as build14 from './build-14/contract';
 
@@ -150,4 +151,44 @@ test('what only newer builds may edit is never marked editable for an older one'
     assert.ok(attention.edit, name);
     assert.equal(attention.draft!.editable, false, name);
   }
+});
+
+test('every build accepts whole answers with what only newer ones read: when a request expires and who asks', async () => {
+  const inbox = { id: mailboxId, email_address: 'a@example.org', provider: 'imap', status: 'active', visibility: 'private', owner_user_id: userId,
+    send_review_mode: 'dashboard', updated_at: at, push_preferences: [] };
+  const retry = '2099-02-01T12:00:00.123456+00:00';
+  const asked = (n: number, values: Record<string, unknown>) => ({ id: id(n), workspace_id: workspaceId, inbox_id: mailboxId, requested_by: userId, api_key_id: id(9),
+    operation: 'email_send', status: 'pending', revision: 1, created_at: at, expires_at: retry, send_at: null, hold_reason: null, payload_encrypted: true,
+    payload: seal(base), summary: seal({ to: base.to, subject: 'Letter' }), inboxes: inbox, workspaces: { chat_send_confirm_enabled: true }, ...values });
+  const tables: Record<string, Record<string, unknown>[]> = {
+    users: [{ id: userId, display_name: 'A' }], workspaces: [{ id: workspaceId, display_name: 'A', chat_send_confirm_enabled: true }],
+    inboxes: [inbox], push_preferences: [], api_keys: [{ id: id(9) }],
+    send_approvals: [asked(4, {}), asked(5, { expires_at: null, triage_rule_name: 'Receipts' }), asked(6, { expires_at: at }),
+      asked(7, { status: 'approved', decided_at: at, decided_by: userId })],
+    scheduled_sends: [direct({ id: id(8), status: 'pending', created_by: null, retry_after: retry, error_detail: null, payload_encrypted: false, payload: { approval_id: id(7) } })],
+  };
+  const db = createClient<Database>('https://test.invalid', 'test', {
+    auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
+    global: { fetch: async (input, init) => {
+      const { pathname, searchParams: query } = new URL(String(input));
+      const name = pathname.split('/').pop()!;
+      if (name === 'mobile_assistants') return Response.json([{ id: id(9), name: 'OAuth: Claude', client_id: 'dyn_1', client_name: 'Claude',
+        redirect_uris: ['https://claude.ai/api/mcp/auth_callback'] }]);
+      const rows = tables[name].filter(row => (query.get('status') ?? String(row.status)).includes(String(row.status)) &&
+        (!query.get('id')?.startsWith('eq.') || query.get('id') === 'eq.' + row.id) &&
+        // Still waiting, or run out: the two reads of pending requests.
+        (name !== 'send_approvals' || row.status !== 'pending' || query.has('expires_at') === (row.expires_at === at)));
+      return Response.json(new Headers(init?.headers).get('accept')?.includes('object') ? rows[0] : rows, { headers: { 'content-range': '0-0/' + rows.length } });
+    } },
+  });
+  const reader = { ...ctx, db, email: 'a@example.org' } as unknown as MobileContext;
+  const whole = JSON.parse(JSON.stringify(await readSnapshot(reader)));
+  const opened = JSON.parse(JSON.stringify(await reviewSnapshot(reader, { userId, workspaceId, id: id(4), createdAt: at, revision: '1' })));
+  const ends = '2099-02-01T12:00:00.123Z';
+  assert.deepEqual(whole.attention.map((row: Record<string, unknown>) => [row.id, row.expiresAt, row.assistant]),
+    [[id(4), ends, 'Claude'], [id(5), undefined, 'Receipts']]);
+  assert.deepEqual(opened.attention.map((row: Record<string, unknown>) => [row.id, row.expiresAt, row.assistant]), [[id(4), ends, 'Claude']]);
+  assert.deepEqual(whole.activity.map((row: Record<string, unknown>) => [row.id, row.kind, row.status, row.sendAt, row.assistant]), [
+    [id(6), 'approval', 'expired', undefined, 'Claude'], [id(7), 'approval', 'approved', undefined, 'Claude'], [id(8), 'send', 'scheduled', retry, 'Claude']]);
+  for (const answer of [whole, opened]) for (const [build, accepts] of Object.entries(builds)) assert.ok(accepts(answer), build);
 });

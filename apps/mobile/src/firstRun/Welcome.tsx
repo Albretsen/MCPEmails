@@ -12,9 +12,9 @@ export function Welcome({ onStart, onRegister, onSignIn, onExit }: Props) {
   return (
     <Sky onExit={onExit}>
       <Brand color={air.ink} />
-      <Text accessibilityRole="header" style={[s.title, { color: air.ink }]}>{t("Email in your AI app")}</Text>
+      <Text accessibilityRole="header" maxFontSizeMultiplier={1.6} style={[s.title, { color: air.ink }]}>{t("Email in your AI app")}</Text>
       <Text style={[s.promise, { color: air.body }]}>
-        {t("Connect your inbox to Claude, ChatGPT or another assistant. Ask it to find mail or draft replies. Review drafts here.")}</Text>
+        {t("Connect your inbox to Claude, ChatGPT or another assistant. Ask it to find mail or write replies. You approve what goes out here.")}</Text>
       <Action label={t("Try an example")} testID="welcome-start" onPress={onStart} />
       <View style={[s.secondary, { backgroundColor: air.dark ? '#ffffff11' : '#ffffff70' }]}>
         <Action secondary label={t("Create account")} testID="welcome-register" onPress={onRegister} />

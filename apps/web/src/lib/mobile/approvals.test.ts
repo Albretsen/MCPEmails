@@ -8,6 +8,7 @@ import { createClient } from '@supabase/supabase-js';
 import { encryptToken } from '@/lib/crypto';
 import { readPayload, readSummary } from '@/lib/approvals/payload';
 import { approveAndQueueFake } from '@/lib/approvals/queue.fake';
+import { assistantNames } from './assistants';
 import { changeApproval, checkHeld, notificationApproval, readApprovals } from './approvals';
 import { readActivity } from './activity';
 import { filesFor, readAttachment } from './attachments';
@@ -194,8 +195,69 @@ test('unsupported operations and viewers never expose actionable drafts', async 
   assert.equal((await readApprovals({ ...ctx, role: 'viewer' }))[0].draft, undefined);
 });
 
+test('every request says when it stops waiting, beside the draft, also when its message cannot be shown', async () => {
+  const stored = '2099-02-01T12:00:00.123456+00:00';
+  const items = await Promise.all([setup(), setup(false), setup(false, { payload: {} }), setup(false, { payload: seal({ ...source, to: ['x'] }) })]
+    .map(async ({ row, ctx }) => { Object.assign(row, { expires_at: stored }); return (await readApprovals(ctx))[0]; }));
+  assert.deepEqual(items.map(item => [item.canDecide, item.expiresAt]), [true, true, false, false].map(shown => [shown, '2099-02-01T12:00:00.123Z']));
+  assert.ok(!('expiresAt' in items[1].draft!));
+  const { ctx } = setup(false, { expires_at: stored });
+  assert.equal((await readApprovals({ ...ctx, role: 'viewer' }))[0].expiresAt, '2099-02-01T12:00:00.123Z');
+  const [open] = await readApprovals(setup(false, { expires_at: null }).ctx);
+  assert.ok(open.canDecide && !('expiresAt' in open));
+});
+
 const read = async (patch: Record<string, unknown>) =>
   (await readApprovals(setup(false, { payload: seal({ ...source, ...patch }) }).ctx))[0];
+
+test('who asks is called what the consent screen calls it, never what a client calls itself', async () => {
+  const claude = 'https://claude.ai/api/mcp/auth_callback';
+  const oauth = (client_id: string, client_name: string, ...redirect_uris: string[]) => ({ name: 'OAuth: ' + client_name, client_id, client_name, redirect_uris });
+  const byDocument = (client_id: string) => ({ ...oauth(client_id, new URL(client_id).host), redirect_uris: null });
+  const cases: [string | undefined, Record<string, unknown>][] = [
+    // Proven by where the connection goes, whatever name it was given there.
+    ['Claude', oauth('dyn_1', 'Work mail', claude)],
+    ['ChatGPT', oauth('dyn_1', 'MCPEmails', 'https://chatgpt.com/connector/oauth/abc')],
+    ['Cursor', oauth('dyn_1', 'Cursor', 'cursor://anysphere.cursor-mcp/oauth/callback', 'https://www.cursor.com/agents/mcp/oauth/callback')],
+    ['Perplexity', oauth('dyn_1', 'Search', 'https://www.perplexity.ai/rest/connections/oauth_callback')],
+    ['Claude', byDocument('https://claude.ai/oauth/mcp-oauth-client-metadata')],
+    ['Claude Code', byDocument('https://claude.ai/oauth/claude-code-client-metadata')],
+    ['ChatGPT', byDocument('https://chatgpt.com/oauth/client.json')],
+    ['Codex', byDocument('https://chatgpt.com/oauth/codex/client.json')],
+    // Registered by us.
+    ['Claude Desktop', oauth('claude-desktop', 'Claude Desktop', 'claude://oauth/callback', 'http://localhost:10101/oauth/callback')],
+    ['n8n workflow', oauth('n8n-self-hosted', 'n8n workflow', 'http://localhost:5678/oauth/callback')],
+    // A program on the person's own computer names itself, there too.
+    ['Gemini CLI', oauth('dyn_1', 'Gemini CLI', 'http://localhost:7777/oauth/callback')],
+    ['Visual Studio Code', oauth('dyn_1', 'Visual Studio Code', 'http://127.0.0.1/', 'https://vscode.dev/redirect')],
+    // Anything else is called by where it goes. A vendor's address beside its own changes nothing.
+    ['mail.example', oauth('dyn_1', 'Claude', 'https://mail.example/cb')],
+    ['mail.example', oauth('dyn_1', 'Claude', claude, 'https://mail.example/cb')],
+    ['Other', oauth('dyn_1', 'Other', 'http://127.0.0.1/', claude)],
+    ['Zapier', oauth('dyn_1', 'Claude', 'https://zapier.com/dashboard/auth/oauth/return/App222157CLIAPI/')],
+    ['tools.example', byDocument('https://tools.example/mcp.json')],
+    // The connection is long gone. Only the name on its key is left, and that proves nothing.
+    [undefined, { name: 'OAuth: Claude (2)' }],
+    [undefined, { name: 'OAuth: Cl\u0430ude' }],
+    ['Toffu', { name: 'OAuth: Toffu (2)' }],
+    [undefined, oauth('dyn_1', 'ChatGPT')],
+    // A person named these.
+    ['Invoice robot', { name: 'Invoice robot' }],
+    ['Claude', { name: 'Claude' }],
+    // One short line.
+    ['Two lines', { name: ' Two\u202e\r\n\tlines ' }],
+    ['x'.repeat(59), { name: 'x'.repeat(59) + '\u{1f468}\u200d\u{1f469}' }],
+    [undefined, { name: '\u200b \n' }],
+    [undefined, { name: null }],
+  ];
+  for (const [expected, answer] of cases) {
+    const db = { rpc: async () => ({ data: [{ id: 'key', client_id: null, client_name: null, redirect_uris: null, ...answer }] }) };
+    const ask = (triage_rule_name: string | null) =>
+      assistantNames({ db, workspaceId } as never, new Map([[key.id, { api_key_id: 'key', triage_rule_name }]]));
+    assert.equal((await ask(null)).get(key.id), expected, JSON.stringify(answer));
+    assert.equal((await ask('Receipts')).get(key.id), 'Receipts');
+  }
+});
 
 test('a signed message can be decided but not edited, and approval leaves its HTML untouched', async () => {
   const html = 'Hello<br>\nthere\n<div class="mcpemails-signature"><p>Ann<br><a href="https://example.org/x">Site</a></p></div>';
