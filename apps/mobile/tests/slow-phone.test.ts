@@ -14,7 +14,7 @@ import type { AppData, AttentionItem } from '../src/settings/contract.ts';
 import { createEdits, type RequestTyping } from '../src/settings/edits.ts';
 import { workspaceVisit } from '../src/settings/workspace.ts';
 import { outboxOf, type Outbox } from '../src/storage/outbox.ts';
-import { open, received } from '../src/storage/start.ts';
+import { open, prepare, received } from '../src/storage/start.ts';
 import { createStore, type Phone, type Store } from '../src/storage/store.ts';
 import { createUndo } from '../src/ui/undo.ts';
 
@@ -223,15 +223,19 @@ test('text that was typed in a draft is saved once the phone says so, unless som
     text: 'See you at ten.', attachments: [], edit: { body: 'See you at ten.', signature: null, quote: null }, canEdit: true, canDiscard: true, canSend: true, held: false, unconfirmed: false, again: null, earlier: false });
   const typing = (id: string, summary: string): Typing => ({ opened: draft(id), next: { ...fieldsOf(draft(id)), summary } });
   const key = (id: string) => 'typed/' + typingKey(draft(id));
-  const device = phone();
-  await device.before(shelf => { for (const id of ['d1', 'd2', 'd3']) shelf.set(key(id), typing(id, 'From before, ' + id)); });
+  const screen = { open: () => {}, asked: () => {}, feel: () => {} };
+  async function late() {
+    const device = phone();
+    await device.before(shelf => { for (const id of ['d1', 'd2', 'd3']) shelf.set(key(id), typing(id, 'From before, ' + id)); });
+    const app = await device.late();
+    const saved: string[] = [];
+    const store = { get: () => ({ away: new Set() }), saved: () => {}, pause: () => new Promise(() => {}),
+      edit: async (base: Opened, { body }: { body: string }) => { saved.push(base.id + ': ' + body); return { status: 'saved', draft: { ...base, version: 'v2', text: body, edit: { ...base.edit, body } } }; } } as unknown as DraftStore;
+    return { app, saved, outbox: createDraftsOutbox(store, createUndo(), { kept: within(app.shelf(), 'typed/') }) };
+  }
 
-  const app = await device.late();
-  const saved: string[] = [];
-  const store = { get: () => ({ away: new Set() }), saved: () => {}, pause: () => new Promise(() => {}),
-    edit: async (base: Opened, { body }: { body: string }) => { saved.push(base.id + ': ' + body); return { status: 'saved', draft: { ...base, version: 'v2', text: body, edit: { ...base.edit, body } } }; } } as unknown as DraftStore;
-  const outbox = createDraftsOutbox(store, createUndo(), { kept: within(app.shelf(), 'typed/') });
-  outbox.start({ open: () => {}, asked: () => {}, feel: () => {} });
+  const { app, saved, outbox } = await late();
+  outbox.start(screen);
   // Two of them open before that. In one of them somebody types.
   const [looked, typed] = ['d2', 'd3'].map(id => outbox.text(draft(id), draft(id))!);
   looked.refreshed({ status: 'ok', draft: draft('d2') }, 'v1');
@@ -245,6 +249,14 @@ test('text that was typed in a draft is saved once the phone says so, unless som
   await settle();
   await app.store.flush();
   assert.deepEqual([saved.slice(2), app.shelf().all('typed/')], [['d3: Typed since'], []]);
+
+  // Behind the lock nothing is asked, until somebody is back.
+  const locked = await late();
+  await locked.app.answer();
+  assert.deepEqual(locked.saved, []);
+  locked.outbox.start(screen);
+  await settle();
+  assert.equal(locked.saved.length, 3);
 });
 
 test('a message to us that was half written is in its form, unless another one was begun', async () => {
@@ -280,6 +292,17 @@ test('the first screen waits for what the phone has of the workspace, and for wh
     await opening;
     assert.deepEqual([shelf().get('copy/data'), store.shelf(owner, '').get(placeKey)], [account(), was]);
   }
+});
+
+test('another workspace opens with what the phone has of it, without a connection too', async () => {
+  const device = phone();
+  await device.before(shelf => shelf.set('copy/data', account(request(1))));
+  const answer = device.slow();
+  const { shelf } = device.start();
+  const there = prepare(shelf(), person, workspace, () => assert.fail('nobody has to ask'));
+  await settle();
+  await answer();
+  assert.equal(await there, true);
 });
 
 test('a place that comes too late is not gone back to, and never replaces where somebody is now', async () => {

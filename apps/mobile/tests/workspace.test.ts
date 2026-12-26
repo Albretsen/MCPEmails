@@ -79,6 +79,12 @@ test('the one request behind a notification never takes the place of the whole a
   await visit.request('/settings');
   await visit.request('/settings/approval', { method: 'PATCH', body: {} });
   assert.equal(kept, 2);
+  // Nor does an answer with less in it, or one about another workspace.
+  const answers: unknown[] = [{ user: { id: user }, workspaceId: a, ready: true }, data(b)];
+  const other = workspaceVisit(async <T>() => answers.shift() as T, a, () => assert.fail(), undefined, async () => { kept++; });
+  await other.request('/devices', { method: 'POST', body: {} });
+  await other.request('/settings', { workspaceId: b });
+  assert.deepEqual([kept, answers], [2, []]);
 });
 
 test('without a choice no workspace is named', async () => {

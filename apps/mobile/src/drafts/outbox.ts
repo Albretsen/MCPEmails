@@ -89,8 +89,8 @@ export function createOutbox(store: DraftStore, undo: Undo, { now = Date.now, ke
     here?.feel(false);
     tell(trouble([{ draft, editing }], why));
   }
-  /** Saves it now. A send or a discard sees to its own text. */
-  const bring = () => Promise.all([...texts.keys()].map(editing => taken.has(editing) ? editing.rest() : editing.flush()));
+  /** Saves it now, and waits for what is on its way. Nothing is saved to a draft that is being discarded. */
+  const bring = () => Promise.all([...texts.keys()].map(editing => editing.flush()));
   function watch(editing: Editing) {
     if (!texts.has(editing)) texts.set(editing, { stop: editing.subscribe(() => look(editing)) });
   }

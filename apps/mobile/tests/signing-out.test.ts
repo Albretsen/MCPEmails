@@ -179,7 +179,8 @@ test('the text of a draft whose page has closed is brought along, and a send see
     await answer();
     return { workspaceId: 'workspace', status: 'saved', draft: { ...draft, version: 'v' + (saves.length + 1), text: body, edit: { ...draft.edit, body } } } as never;
   }, 'workspace', undefined, { person: 'me', clock: { set: () => 0, clear() {} } });
-  const outbox = createDraftOutbox(store, queue(), { kept: within(kept.shelf('staging:me', 'workspace'), 'typed/') });
+  const drafts = queue();
+  const outbox = createDraftOutbox(store, drafts, { kept: within(kept.shelf('staging:me', 'workspace'), 'typed/') });
   const screen = { open() {}, asked() {}, feel() {} };
   const type = (summary: string, about = draft) => { const editing = outbox.text(about, about)!; editing.type(next => ({ ...next, summary })); return editing; };
   outbox.start(screen);
@@ -204,8 +205,20 @@ test('the text of a draft whose page has closed is brought along, and a send see
   await leaving;
   assert.deepEqual([kept.unsaved(), saves.slice(length)], [false, ['Yours']]);
 
-  // Behind the lock nothing is asked.
+  // The words of a draft that is being thrown away are not saved to it first.
   answer = undefined;
+  const last = type('Never mind', { ...draft, id: 'd3' });
+  outbox.discard([{ draft: { ...draft, id: 'd3' }, editing: last }]);
+  outbox.leave(last);
+  await patiently(bring);
+  assert.equal(saves.length, length + 1);
+  drafts.undo(drafts.get()!.id);
+  await patiently(bring);
+  assert.equal(saves.at(-1), 'Never mind');
+  last.drop();
+  saves.splice(length + 1);
+
+  // Behind the lock nothing is asked.
   outbox.leave(type('Later', { ...draft, id: 'd2' }));
   await new Promise(setImmediate);
   await patiently(bring);

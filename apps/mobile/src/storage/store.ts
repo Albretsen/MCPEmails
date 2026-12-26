@@ -187,8 +187,8 @@ export function createStore(phone?: Phone, {
     if (!shelf.live) return;
     shelf.set = set;
     const came = new Map(found.reverse());
-    // What was typed while this was read is newer.
-    shelf.values = new Map([...[...came].filter(([key]) => !shelf.values.has(key) && !shelf.dirty.has(key)), ...shelf.values]);
+    // What was typed or taken away while this was read is newer.
+    shelf.values = new Map([...[...came].filter(([key]) => !shelf.dirty.has(key)), ...shelf.values]);
     // Right here, before anything else is written or taken away.
     shelf.late.splice(0).forEach(take => take(reader(() => came)));
   }
@@ -270,9 +270,9 @@ export function createStore(phone?: Phone, {
         const kind = kindOf(key);
         const had = inner.values.delete(key);
         if (value !== undefined) inner.values.set(key, value);
-        // Nothing to take away. While the phone still has to say what there is, that is only so for text: nobody throws
-        // that away without having seen it.
-        else if (!had && (inner.set ? kind !== 'file' : kind === 'typed')) return;
+        // Nobody throws text away without having seen it. Anything else goes, also when the phone still has to say whether
+        // it is there.
+        else if (!had && kind === 'typed') return;
         if (!phone || !kind) return;
         inner.dirty.add(key);
         timer ??= clock.set(() => { timer = undefined; void flush(); }, wait);

@@ -203,8 +203,7 @@ export function createUndo(clock = realTime) {
     failed: () => entries.flatMap(({ id, phase }) => phase === 'failed' ? [id] : []),
     /** Of what failed this one is seen first, not the oldest. */
     first(id: number) {
-      const entry = find(id);
-      if (entry) entries = [entry, ...entries.filter(other => other !== entry)];
+      entries = [...entries.filter(entry => entry.id === id), ...entries.filter(entry => entry.id !== id)];
       changed();
     },
     /** Something is not settled yet. */

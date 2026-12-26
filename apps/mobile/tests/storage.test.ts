@@ -461,11 +461,11 @@ test('only the workspaces that are still theirs stay, also of those that were no
   assert.equal(device.files.size, 10);
 
   const app = device.start();
-  const [here, open] = [app.shelf(me, 'w'), app.shelf(me, 'open')];
-  await Promise.all([here.ready, open.ready]);
+  const [mine, here, open] = [app.shelf(me, ''), app.shelf(me, 'w'), app.shelf(me, 'open')];
+  await Promise.all([mine.ready, here.ready, open.ready]);
   // Somebody else's list says nothing about this person.
   await app.only('staging:alex', ['w']);
-  assert.equal(device.files.size, 10);
+  assert.deepEqual([device.files.size, open.all('')], [10, ['open', 'open']]);
   await app.only(me, ['w', 'other']);
   assert.equal(device.files.size, 5);
   // A page of it that is still on its way out brings nothing back.
@@ -473,13 +473,15 @@ test('only the workspaces that are still theirs stay, also of those that were no
   await open.putFile('file/a', new Uint8Array([1]));
   await app.flush();
   assert.equal(device.files.size, 5);
-  assert.deepEqual(here.all(''), ['w', 'w']);
+  assert.deepEqual([here.all(''), mine.all('')], [['w', 'w'], ['Drafts']]);
   here.set('typed/a', 'Still written');
+  // What belongs to no workspace is none of those that were left.
+  mine.set('typed/place', 'Activity');
   await app.flush();
 
   const again = device.start();
   const left = async (name: string) => { const shelf = again.shelf(me, name); await shelf.ready; return shelf.all(''); };
-  assert.deepEqual(await Promise.all(['', 'w', 'other', 'open', 'closed'].map(left)), [['Drafts'], ['w', 'Still written'], ['other', 'other'], [], []]);
+  assert.deepEqual(await Promise.all(['', 'w', 'other', 'open', 'closed'].map(left)), [['Activity'], ['w', 'Still written'], ['other', 'other'], [], []]);
 });
 
 test('what couldn’t be taken away goes the next time', async () => {
