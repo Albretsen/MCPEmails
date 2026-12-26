@@ -37,7 +37,7 @@ Test accounts, samples and previews keep nothing on the phone.
 ## When it goes
 
 - **Signing out**, a session that was refused for good, also because the account was deleted, and another person signing in: first the key, then everything else. If the app is closed in between, the rest goes at the next start, and nobody can read it without the key.
-- **A workspace that somebody can't open any more:** everything of that workspace.
+- **A workspace that somebody can't open any more:** everything of that workspace, whether it was open or not. Each answer of the server lists all workspaces of the person, and what belongs to any other goes with it (`received` in `start.ts`). An answer without the whole list takes nothing away.
 - **Over 40 MB:** first the oldest copies of what the server has as well, then added files, and typed text last.
 - **Removing the app.** An iPhone can keep the key, which then opens nothing.
 

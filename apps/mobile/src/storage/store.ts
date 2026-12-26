@@ -317,6 +317,19 @@ export function createStore(phone?: Phone, {
         for (const file of [...files.values()]) if (file.set === set) await remove(file);
       }).then(() => {});
     },
+    /** Everything of the workspaces that are not named: they are no longer theirs. What belongs to no workspace stays. */
+    only(who: string, names: readonly string[]): Promise<void> {
+      if (who === person) for (const [name, inner] of [...shelves]) if (name && !names.includes(name)) { close(inner); shelves.delete(name); }
+      return queue(async () => {
+        const key = who === person && await unlock(who);
+        if (!key) return;
+        // Nearly always there is nothing of any other.
+        const known = new Set([...shelves.values()].map(({ set }) => set));
+        if ([...files.values()].every(({ set }) => known.has(set))) return;
+        const theirs = await Promise.all(['', ...names].map(name => named(key, [who, name])));
+        for (const file of [...files.values()]) if (!theirs.includes(file.set)) await remove(file);
+      }).then(() => {});
+    },
     /** Everything, the key first. Whatever fails is done before anybody else's is kept. */
     wipe(): Promise<void> {
       forget();

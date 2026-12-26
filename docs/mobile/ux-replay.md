@@ -347,6 +347,7 @@ Use a staging account, or `preview/attention/held-activity` for every state at o
 | W12 Search drafts | Type a word that a draft in the list has. Repeat in airplane mode, also with a word that none has. Close the app with the search open, open it in airplane mode, then turn that off. Send one of the matches and search again. | The rows are there at the first letter, in the order of the list, and stay in place when the mailboxes answer. In airplane mode the drafts on the phone, or No matching drafts, never Couldn’t load. The sent one doesn't come back. |
 | W13 Saved | Open a draft and type. Repeat in airplane mode, close, open, airplane mode off. | Saving… for a moment, then Saved, and never Saving… for longer than three seconds. The text is in the mailbox afterwards. |
 | W14 All caught up | With an empty Attention open: airplane mode for ten seconds, then for two minutes. | Nothing changes the first time. The second time it says after a minute or so that it couldn't check, and is back by itself. |
+| W15 Removed from a workspace | With two workspaces, look around in both and go back to the first. On the web, remove the person from the second. Pull down in the app. | Nothing is said, and the second is no longer offered. In a development build `Documents/kept` has fewer files than before. Added to it again, that workspace opens fresh, without text from before. |
 
 ## Release matrix
 

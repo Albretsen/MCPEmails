@@ -10,6 +10,7 @@ import { isAppData, type AppData } from '../settings/contract.ts';
 import { senderKey } from '../settings/inboxChanges.ts';
 import type { PreferencePage } from '../settings/presentation.ts';
 import { activityEntry, type ActivityKey } from '../settings/recovery.ts';
+import { workspaceOptions } from '../settings/workspace.ts';
 import type { Shelf, Store } from './store.ts';
 
 const answer = 'copy/data';
@@ -20,6 +21,22 @@ const answer = 'copy/data';
  */
 export function keepAnswer(shelf: Memory, data: AppData) {
   if (JSON.stringify(shelf.get(answer)) !== JSON.stringify(data)) shelf.set(answer, data);
+}
+
+/** The server lists no more than this many. */
+const mostWorkspaces = 200;
+
+/** Every workspace this person can open. Undefined: the answer has no list, or one that may not be all of them. */
+function everyWorkspace(data: AppData) {
+  const ids = workspaceOptions(data).map(({ id }) => id);
+  if (ids.includes(data.workspaceId) && ids.length < mostWorkspaces && ids.length === (data.workspaces as unknown[]).length) return ids;
+}
+
+/** A whole answer: the app opens with it next time. What the phone still has of a workspace they were removed from goes. */
+export async function received(store: Store, owner: string, data: AppData) {
+  keepAnswer(store.shelf(owner, data.workspaceId), data);
+  const theirs = everyWorkspace(data);
+  if (theirs) await store.only(owner, theirs);
 }
 
 /** What the app opens with while the server is asked. A request that has expired meanwhile is not in it. */

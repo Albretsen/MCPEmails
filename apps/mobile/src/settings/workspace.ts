@@ -68,7 +68,8 @@ export function workspaceVisit(request: Request, chosen: string | undefined, los
       if (id && result.workspaceId !== id) throw new Error('Workspace changed');
       if (!id) { id = result.workspaceId; shown?.(id); }
     }
-    if (keep && isAppData(result) && result.workspaceId === id) keep(result);
+    // The answer to a tapped notification looks the same and holds that one request only.
+    if (keep && path !== '/settings/review' && isAppData(result) && result.workspaceId === id) keep(result);
     return result;
   };
   sessions.set(bound, sessionRequest(request));

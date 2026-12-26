@@ -71,6 +71,16 @@ test('a write keeps its workspace after a switch, and its late answer is dropped
   assert.equal(sent.length, 3, 'nothing more is sent for the workspace that was left');
 });
 
+test('the one request behind a notification never takes the place of the whole answer', async () => {
+  let kept = 0;
+  const visit = workspaceVisit(async <T>() => data(a) as T, a, () => assert.fail(), undefined, () => { kept++; });
+  await visit.request('/settings/review', { method: 'POST', body: {} });
+  assert.equal(kept, 0);
+  await visit.request('/settings');
+  await visit.request('/settings/approval', { method: 'PATCH', body: {} });
+  assert.equal(kept, 2);
+});
+
 test('without a choice no workspace is named', async () => {
   const { request, sent } = server();
   const visit = workspaceVisit(request, undefined, () => assert.fail());

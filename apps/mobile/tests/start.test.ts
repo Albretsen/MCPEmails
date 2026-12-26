@@ -5,7 +5,7 @@ import { WorkspaceUnavailable } from '../src/auth/accountTransport.ts';
 import { placeIn, placeKey, type Place } from '../src/navigation/place.ts';
 import { requestKey } from '../src/settings/approval.ts';
 import type { AppData, AttentionItem } from '../src/settings/contract.ts';
-import { goneFrom, keepAnswer, leave, open, prepare, returnTo, startFrom } from '../src/storage/start.ts';
+import { goneFrom, keepAnswer, leave, open, prepare, received, returnTo, startFrom } from '../src/storage/start.ts';
 import { createStore } from '../src/storage/store.ts';
 
 const id = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
@@ -44,6 +44,25 @@ test('the same answer again is not written again', () => {
   const next = data({ canWrite: false });
   keepAnswer(shelf, next);
   assert.equal(shelf.get('copy/data'), next);
+});
+
+test('what is kept of a workspace goes with the first answer that no longer lists it, and with no other', async () => {
+  const [other, gone] = [id(20), id(21)];
+  const names = (...ids: string[]) => ids.map(id => ({ id, name: 'Work' }));
+  const left = async (answer: Partial<AppData>) => {
+    const store = createStore();
+    for (const name of ['', here, other, gone]) store.shelf(owner, name).set('typed/a', 'Text');
+    await received(store, owner, data(answer));
+    assert.equal(startFrom(store.shelf(owner, here), person, here, start)?.workspaceId, here);
+    return ['', here, other, gone].filter(name => store.shelf(owner, name).get('typed/a'));
+  };
+  const all = ['', here, other, gone];
+  assert.deepEqual(await left({ workspaces: names(other, here) }), ['', here, other]);
+  assert.deepEqual(await left({ workspaces: names(here) }), ['', here]);
+  assert.deepEqual(await left({ workspaces: names(gone, other, here) }), all);
+  // No list, or one that can't be all of them.
+  for (const workspaces of [undefined, null, 'none', [], names(other), [...names(here), { id: 'odd', name: 'Work' }], [...names(here), null],
+    names(here, ...Array.from({ length: 199 }, (_, n) => id(100 + n)))]) assert.deepEqual(await left({ workspaces }), all);
 });
 
 test('nobody is taken to a workspace that the phone has nothing of and can’t read', async () => {

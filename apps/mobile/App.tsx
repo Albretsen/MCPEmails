@@ -42,7 +42,7 @@ import { Dashboard } from './src/settings/Dashboard';
 import { forgetDone } from './src/settings/decisions';
 import { settle } from './src/settings/signingOut';
 import { workspaces } from './src/storage/kept';
-import { keepAnswer, leave, open, prepare } from './src/storage/start';
+import { leave, open, prepare, received } from './src/storage/start';
 import { automaticOnLaunch, developmentAvailable, useAuth } from './src/auth/useAuth';
 import { Breeze, useBreeze } from './src/ui/Breeze';
 import { ReducedMotion, useReducedMotion } from './src/ui/Motion';
@@ -280,8 +280,7 @@ function WorkspaceHome({ auth: account, owner, switchAccount, onReady, consent, 
   chooseWorkspace: (id: string) => void; readWorkspace: (id: string) => Promise<boolean>; taps: ReturnType<typeof heldTaps>;
 }) {
   const air = useAttention();
-  const [visit] = useState(() => workspaceVisit(account.request, workspace, lost, shown,
-    data => keepAnswer(account.kept.shelf(owner, data.workspaceId), data)));
+  const [visit] = useState(() => workspaceVisit(account.request, workspace, lost, shown, data => void received(account.kept, owner, data)));
   useEffect(() => { visit.open(); return visit.close; }, [visit]);
   // First what the phone has of it, so it opens with something in it, also when the server doesn't answer.
   const [shelf] = useState(() => workspace ? account.kept.shelf(owner, workspace) : undefined);

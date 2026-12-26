@@ -415,6 +415,55 @@ test('a workspace that is no longer theirs leaves nothing, and the others stay',
   assert.deepEqual(again.all(''), []);
 });
 
+test('only the workspaces that are still theirs stay, also of those that were not opened', async () => {
+  const device = phone();
+  const before = device.start();
+  before.shelf(me, '').set('typed/place', 'Drafts');
+  for (const name of ['w', 'other', 'open', 'closed']) {
+    before.shelf(me, name).set('copy/data', name);
+    before.shelf(me, name).set('typed/a', name);
+  }
+  await before.shelf(me, 'closed').putFile('file/a', new Uint8Array([1]));
+  await before.flush();
+  assert.equal(device.files.size, 10);
+
+  const app = device.start();
+  const [here, open] = [app.shelf(me, 'w'), app.shelf(me, 'open')];
+  await Promise.all([here.ready, open.ready]);
+  // Somebody else's list says nothing about this person.
+  await app.only('staging:alex', ['w']);
+  assert.equal(device.files.size, 10);
+  await app.only(me, ['w', 'other']);
+  assert.equal(device.files.size, 5);
+  // A page of it that is still on its way out brings nothing back.
+  open.set('typed/a', 'Late');
+  await open.putFile('file/a', new Uint8Array([1]));
+  await app.flush();
+  assert.equal(device.files.size, 5);
+  assert.deepEqual(here.all(''), ['w', 'w']);
+  here.set('typed/a', 'Still written');
+  await app.flush();
+
+  const again = device.start();
+  const left = async (name: string) => { const shelf = again.shelf(me, name); await shelf.ready; return shelf.all(''); };
+  assert.deepEqual(await Promise.all(['', 'w', 'other', 'open', 'closed'].map(left)), [['Drafts'], ['w', 'Still written'], ['other', 'other'], [], []]);
+});
+
+test('what couldn’t be taken away goes the next time', async () => {
+  const device = phone();
+  const app = device.start();
+  app.shelf(me, 'w').set('typed/a', 'Here');
+  app.shelf(me, 'gone').set('typed/a', 'There');
+  await app.flush();
+  device.faults.remove = async () => { throw new Error('Busy'); };
+  await app.only(me, ['w']);
+  assert.equal(device.files.size, 2);
+  delete device.faults.remove;
+  await app.only(me, ['w']);
+  assert.equal(device.files.size, 1);
+  assert.equal(app.shelf(me, 'w').get('typed/a'), 'Here');
+});
+
 test('a phone that never answers doesn’t hold up the app, and what still comes is there afterwards', async () => {
   const device = phone();
   const first = device.start();
