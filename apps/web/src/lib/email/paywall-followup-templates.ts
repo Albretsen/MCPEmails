@@ -33,8 +33,10 @@
 
 import { PLANS, FREE_ACTION_ALLOWANCE, PERSONAL_PASS_3M, type Plan } from '@/lib/stripe/plans';
 import { annualOfferFromPlan, formatPriceCents } from '@/lib/stripe/annual-offer';
+import { chargesCny, cnyPassPrice, type ChinaWalletsMode } from '@/lib/stripe/china-wallets';
 import { pricingCompareHref } from '@/lib/billing/upgrade-intent.mjs';
 import { appUrl, unsubscribeUrl } from '@/lib/email/lifecycle';
+import { walletsSentence } from '@/lib/email/china-wallets-copy';
 import { POSTAL_ADDRESS_LINE } from '@/lib/email/legal';
 import { unsubscribeReasonFor, type LifecycleArm } from '@/lib/email/lifecycle-region';
 import { longDateIn, planNameIn, priceIn, type EmailLocale } from '@/lib/email/email-locale';
@@ -164,6 +166,8 @@ export interface PaywallPassLine {
   endsAt?: string | null;
   /** The pass checkout start URL, absolute. */
   url: string;
+  /** Mainland China: the link is the wallet checkout, at its price (china-wallets.ts). */
+  wallets?: ChinaWalletsMode;
 }
 
 /** A catalogue price in the email's language. English is formatPriceCents, as before. */
@@ -171,14 +175,21 @@ function money(cents: number, locale: EmailLocale): string {
   return locale === 'en' ? formatPriceCents(cents) : priceIn(locale, cents);
 }
 
-/** The pass sentence of step 3. Exported for the test and the reset email. */
+/**
+ * The pass sentence of step 3, and for mainland China what it can be paid
+ * with. Exported for the test and the reset email.
+ */
 export function passSentence(pass: PaywallPassLine, locale: EmailLocale = 'en'): string {
   const endsOn = locale === 'en' ? pass.endsOn : longDateIn(locale, pass.endsAt) ?? pass.endsOn;
-  return paywallCopy(locale).step3.pass(
+  const offer = paywallCopy(locale).step3.pass(
     planNameIn(locale, 'personal'),
-    money(PERSONAL_PASS_3M.priceCents, locale),
+    chargesCny(pass.wallets) ? cnyPassPrice(locale) : money(PERSONAL_PASS_3M.priceCents, locale),
     endsOn,
   );
+  const wallets = walletsSentence(pass.wallets, locale);
+  if (!wallets) return offer;
+  // No space after a full-width stop (Chinese, Japanese).
+  return `${offer}${offer.endsWith('。') ? '' : ' '}${wallets}`;
 }
 
 export interface ComposedPaywallFollowup {

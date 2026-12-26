@@ -1,7 +1,8 @@
 // ---------------------------------------------------------------------------
 // The 3-month Personal pass surfaces: who is offered it, which arm, the
 // 72-hour cap rule, the holder's Billing state, the renewal rule, the notice
-// freshness, the two emails, the paywall step 3 line and the board line.
+// freshness, the two emails, the paywall step 3 line and the board line. Last,
+// mainland China, who gets the pass with Alipay and WeChat Pay.
 //
 // Run: node --test --experimental-strip-types --import ./scripts/register-ts-alias.mjs \
 //        src/lib/billing/pass-offer.test.ts
@@ -15,6 +16,8 @@ import type { ExperimentStore } from '@/lib/experiments';
 import {
   CAP_DWELL_MS,
   capBannerDue,
+  chinaWalletsForPage,
+  chinaWalletsForPassNotice,
   evaluatePassOffer,
   loadPassBillingState,
   passBillingState,
@@ -28,6 +31,7 @@ import {
 import { isPassRenewal, passNoticeFreshness, passNoticeSink } from './pass-notices.ts';
 import type { ActivePass, PassRow } from './pass.ts';
 import { composeBillingEmail } from '@/lib/email/billing-lifecycle';
+import { composeFreeReset } from '@/lib/email/free-reset-email-template';
 import { composePaywallFollowup, passSentence } from '@/lib/email/paywall-followup-templates';
 import { passSummaryLine, summarisePasses } from '@/lib/analytics/pass-summary';
 
@@ -284,6 +288,10 @@ test('Billing state: the anchored first charge is the pass end, the queued pass 
   assert.equal(state.nextPassEndsAt, new Date(Date.UTC(2027, 2, 30, 12)).toISOString());
 
   assert.equal(state.monthlyOpensAt, null, 'monthly fits in the last month');
+  // Billing sends a CNY pass back to the wallet checkout, wherever its holder is.
+  assert.equal(state.paidInCny, false);
+  const cny: ActivePass = { ...active, current: { ...active.current, currency: 'cny' } };
+  assert.equal(passBillingState(cny, { now: NOW }).paidInCny, true);
 
   // A pass ending beyond the first monthly period: monthly is not offered
   // until it fits (no trial_end fallback); yearly is, from the pass end.
@@ -482,4 +490,288 @@ test('a paused subscriber is never offered a pass, and a holder among them canno
     });
     assert.equal(reminder.show, false);
   });
+});
+
+// ---------------------------------------------------------------------------
+// Mainland China (STRIPE_CHINA_WALLETS, src/lib/stripe/china-wallets.ts)
+// ---------------------------------------------------------------------------
+
+/** Run with the pass in `mode` and the wallet switch as given. */
+async function withWallets<T>(
+  wallets: string | undefined,
+  fn: () => Promise<T>,
+  { mode = 'holdout', forceUsd }: { mode?: string; forceUsd?: string } = {},
+): Promise<T> {
+  const names = ['STRIPE_CHINA_WALLETS', 'STRIPE_FORCE_USD'] as const;
+  const before = names.map((name) => process.env[name]);
+  const set = (name: string, value: string | undefined) => {
+    if (value === undefined) delete process.env[name];
+    else process.env[name] = value;
+  };
+  set('STRIPE_CHINA_WALLETS', wallets);
+  set('STRIPE_FORCE_USD', forceUsd);
+  try {
+    return await withMode(mode, fn);
+  } finally {
+    names.forEach((name, i) => set(name, before[i]));
+  }
+}
+
+const CHINA_LINK = '/api/stripe/checkout/start?product=personal_pass_3m&arm=china';
+
+test('mainland China sees the pass at once on every surface, and never enters the experiment', async () => {
+  await withWallets('cny', async () => {
+    const db = new FakeSupabase();
+    seedWorkspace(db);
+    // The arm that would hide the pass, and no cap reached: neither matters.
+    const held = store('holdout');
+    for (const surface of ['cap_banner', 'inbox_cap', 'checkout_return'] as const) {
+      for (const visitor of [{ country: 'CN' }, { country: 'US', timeZone: 'Asia/Shanghai' }]) {
+        assert.deepEqual(
+          await evaluatePassOffer({
+            userId: OWNER, workspaceId: WS, surface, ...visitor, now: NOW, db: asClient(db), store: held.store,
+          }),
+          { show: true, arm: 'china', endsAt: '2027-03-10T12:00:00.000Z', wallets: 'cny' },
+          `${surface} ${JSON.stringify(visitor)}`,
+        );
+      }
+    }
+    assert.deepEqual(held.calls, []);
+    // Filed under its own category, never under a surface the test counts.
+    const filed = new Set(db.table('product_funnel_events').map((row) => `${row.stage}/${row.category}`));
+    assert.deepEqual([...filed], ['pass_offer_shown/china_wallets']);
+  });
+});
+
+test('the offer carries the mode, and STRIPE_FORCE_USD turns cny into usd and wechat off', async () => {
+  const ask = async () => {
+    const db = new FakeSupabase();
+    seedWorkspace(db);
+    return evaluatePassOffer({ userId: OWNER, workspaceId: WS, surface: 'inbox_cap', country: 'CN', now: NOW, db: asClient(db) });
+  };
+  assert.equal((await withWallets('usd', ask)).wallets, 'usd');
+  assert.equal((await withWallets('wechat', ask)).wallets, 'wechat');
+  assert.equal((await withWallets('cny', ask, { forceUsd: 'true' })).wallets, 'usd');
+  assert.deepEqual(await withWallets('wechat', ask, { forceUsd: 'true' }), { show: false, arm: null, endsAt: null });
+});
+
+test('nobody outside mainland China sees anything new, whatever the switch says', async () => {
+  const visitors = [{}, { country: 'HK' }, { country: 'TW', timeZone: 'Asia/Taipei' }, { country: 'SG', timeZone: 'Asia/Singapore' }, { timeZone: 'Asia/Macau' }];
+  await withWallets('cny', async () => {
+    for (const visitor of visitors) {
+      const db = new FakeSupabase();
+      seedWorkspace(db);
+      const treated = store('pass');
+      const ask = (surface: 'checkout_return' | 'inbox_cap') =>
+        evaluatePassOffer({ userId: OWNER, workspaceId: WS, surface, ...visitor, now: NOW, db: asClient(db), store: treated.store });
+      assert.deepEqual(await ask('inbox_cap'), { show: false, arm: null, endsAt: null });
+      assert.deepEqual(treated.calls, [], 'the new surface assigns nobody');
+      assert.deepEqual(await ask('checkout_return'), { show: true, arm: 'pass', endsAt: '2027-03-10T12:00:00.000Z' });
+      assert.equal(treated.calls.length, 1);
+      assert.equal(db.table('product_funnel_events')[0].category, 'checkout_return');
+    }
+  });
+});
+
+test('a workspace that saw the wallet offer keeps it on a visit from elsewhere', async () => {
+  await withWallets('cny', async () => {
+    const db = new FakeSupabase();
+    seedWorkspace(db);
+    const treated = store('pass');
+    const ask = (visitor: { country?: string; timeZone?: string }) =>
+      evaluatePassOffer({ userId: OWNER, workspaceId: WS, surface: 'checkout_return', ...visitor, now: NOW, db: asClient(db), store: treated.store });
+    await ask({ timeZone: 'Asia/Shanghai' });
+    assert.equal((await ask({ country: 'DE', timeZone: 'Europe/Berlin' })).arm, 'china');
+    assert.deepEqual(treated.calls, []);
+  });
+});
+
+test('the wallet offer needs an eligible workspace and a pass on sale', async () => {
+  const db = new FakeSupabase();
+  seedWorkspace(db);
+  const ask = (userId = OWNER) =>
+    evaluatePassOffer({ userId, workspaceId: WS, surface: 'inbox_cap', country: 'CN', now: NOW, db: asClient(db) });
+  assert.equal((await withWallets('cny', ask, { mode: 'off' })).show, false);
+  await withWallets('cny', async () => {
+    assert.equal((await ask('00000000-0000-4000-8000-0000000000bb')).show, false);
+    assert.equal((await ask()).show, true);
+    db.seed('user_billing', [{ user_id: OWNER, plan: 'personal', subscription_status: 'active' }]);
+    assert.equal((await ask()).show, false);
+  });
+});
+
+test('from wechat to cny: a workspace that saw the offer sees the new one, with nothing to migrate', async () => {
+  const db = new FakeSupabase();
+  seedWorkspace(db);
+  const ask = (visitor: { country?: string }) => () =>
+    evaluatePassOffer({ userId: OWNER, workspaceId: WS, surface: 'cap_banner', ...visitor, now: NOW, db: asClient(db) });
+  assert.equal((await withWallets('wechat', ask({ country: 'CN' }))).wallets, 'wechat');
+  // From abroad, on the record the first visit left.
+  assert.equal((await withWallets('cny', ask({ country: 'DE' }))).wallets, 'cny');
+});
+
+test('switch off: a mainland visitor gets the answers of today, and nothing more is read', async () => {
+  const here = { country: 'CN', timeZone: 'Asia/Shanghai' };
+  for (const off of [undefined, 'off', 'true', 'eur']) {
+    await withWallets(off, async () => {
+      for (const arm of ['pass', 'holdout'] as const) {
+        const answers = [];
+        for (const visitor of [{}, here]) {
+          const db = new FakeSupabase();
+          seedWorkspace(db);
+          const experimentStore = store(arm);
+          const answer = await evaluatePassOffer({
+            userId: OWNER, workspaceId: WS, surface: 'checkout_return', ...visitor, now: NOW, db: asClient(db), store: experimentStore.store,
+          });
+          answers.push(JSON.stringify([answer, experimentStore.calls, [...db.tables.keys()], db.table('product_funnel_events')]));
+        }
+        assert.equal(answers[1], answers[0]);
+      }
+      const db = new FakeSupabase();
+      seedWorkspace(db);
+      assert.equal(
+        (await evaluatePassOffer({ userId: OWNER, workspaceId: WS, surface: 'inbox_cap', ...here, now: NOW, db: asClient(db) })).show,
+        false,
+      );
+      assert.equal(await chinaWalletsForPage('CN'), null);
+    });
+  }
+});
+
+test('what a page is told: the mode, and whether the country already says mainland China', async () => {
+  await withWallets('cny', async () => {
+    assert.deepEqual(await chinaWalletsForPage('CN'), { mode: 'cny', mainland: true });
+    assert.deepEqual(await chinaWalletsForPage('HK'), { mode: 'cny', mainland: false });
+    assert.deepEqual(await chinaWalletsForPage(null), { mode: 'cny', mainland: false });
+  });
+  assert.deepEqual(await withWallets('wechat', () => chinaWalletsForPage('CN')), { mode: 'wechat', mainland: true });
+  assert.equal(await withWallets('wechat', () => chinaWalletsForPage('CN'), { forceUsd: 'true' }), null);
+  // No pass on sale: nothing to pay for.
+  assert.equal(await withWallets('cny', () => chinaWalletsForPage('CN'), { mode: 'off' }), null);
+});
+
+test('the marketing emails sell a mainland workspace the wallet checkout, without an arm', async () => {
+  const line = async (db: FakeSupabase, held: ReturnType<typeof store>) =>
+    paywallEmailPassLine(WS, NOW, { db: asClient(db), store: held.store, base: 'https://mcpemails.com', surface: 'free_reset_email' });
+  await withWallets('cny', async () => {
+    // By the country it signed up from, or by the offer it saw behind a VPN.
+    const byCountry = new FakeSupabase();
+    seedWorkspace(byCountry, { acquisition_country: 'CN' });
+    const byOffer = new FakeSupabase();
+    seedWorkspace(byOffer, { acquisition_country: 'US' });
+    byOffer.seed('product_funnel_events', [{ workspace_id: WS, stage: 'pass_offer_shown', category: 'china_wallets' }]);
+    for (const db of [byCountry, byOffer]) {
+      const held = store('holdout');
+      assert.deepEqual(await line(db, held), {
+        endsOn: '10 March 2027',
+        endsAt: '2027-03-10T12:00:00.000Z',
+        url: `https://mcpemails.com${CHINA_LINK}&from=free_reset_email&tz=Asia%2FShanghai`,
+        wallets: 'cny',
+      });
+      assert.deepEqual(held.calls, []);
+    }
+    // Anyone else keeps the arm and the link of today.
+    const other = new FakeSupabase();
+    seedWorkspace(other, { acquisition_country: 'US' });
+    const treated = store('pass');
+    const ordinary = await line(other, treated);
+    assert.equal(ordinary?.url, 'https://mcpemails.com/api/stripe/checkout/start?product=personal_pass_3m&arm=pass&from=free_reset_email');
+    assert.equal('wallets' in (ordinary ?? {}), false);
+    assert.equal(treated.calls.length, 1);
+  });
+  // Off: a mainland workspace is one of the experiment again.
+  await withWallets('off', async () => {
+    const db = new FakeSupabase();
+    seedWorkspace(db, { acquisition_country: 'CN' });
+    assert.equal(await line(db, store('holdout')), null);
+  });
+});
+
+test('the email sentence quotes the price of the checkout it links to, and what it takes', () => {
+  const at = { endsOn: '10 March 2027', url: '' };
+  for (const mode of ['wechat', 'cny'] as const) {
+    assert.match(passSentence({ ...at, wallets: mode }), /paid once, CN¥199\./);
+    assert.match(passSentence({ ...at, endsAt: '2027-03-10T12:00:00.000Z', wallets: mode }, 'zh'), /(?<!CN)¥199/);
+  }
+  assert.equal(passSentence({ ...at, wallets: 'usd' }), `${passSentence(at)} You can pay for the 3 months with Alipay. No international card needed.`);
+  assert.match(passSentence({ ...at, wallets: 'wechat' }), / You can pay for the 3 months with WeChat Pay\. No international card needed\.$/);
+  assert.match(passSentence({ ...at, wallets: 'cny' }), / You can pay for the 3 months with Alipay or WeChat Pay\. No international card needed\.$/);
+});
+
+test('wechat: the marketing emails name WeChat Pay and never Alipay', () => {
+  const pass = { endsOn: '10 March 2027', url: 'https://mcpemails.com/x', wallets: 'wechat' as const };
+  const resetOn = new Date('2027-01-01T00:00:00Z');
+  for (const mail of [
+    composePaywallFollowup({ step: 3, paywallKind: 'action_cap', unsubscribeToken: 'tok', pass }),
+    composeFreeReset({ arm: 'consented', refusedDays: 2, resetOn, unsubscribeToken: 'tok', pass }),
+  ]) {
+    assert.ok(mail);
+    for (const part of [mail.text, mail.html]) {
+      assert.match(part, /CN¥199/);
+      assert.match(part, /with WeChat Pay\. No international card needed\./);
+      assert.doesNotMatch(part, /alipay/i);
+    }
+  }
+});
+
+test('a pass notice leads back to the wallets for whoever bought there or lives there', async () => {
+  const row = { user_id: OWNER, scope_key: 'held' };
+  const seeded = (currency: string, country: string | null) => {
+    const db = new FakeSupabase();
+    seedWorkspace(db, { acquisition_country: country });
+    db.seed('user_passes', [{ ...pass('held', NOW, NOW), currency }]);
+    return db;
+  };
+  await withWallets('cny', async () => {
+    assert.equal(await chinaWalletsForPassNotice(asClient(seeded('cny', 'US')), row), 'cny');
+    assert.equal(await chinaWalletsForPassNotice(asClient(seeded('usd', 'CN')), row), 'cny');
+    const shown = seeded('usd', null);
+    shown.seed('product_funnel_events', [{ workspace_id: WS, category: 'china_wallets' }]);
+    assert.equal(await chinaWalletsForPassNotice(asClient(shown), row), 'cny');
+    assert.equal(await chinaWalletsForPassNotice(asClient(seeded('usd', 'US')), row), null);
+    assert.equal(await chinaWalletsForPassNotice(asClient(seeded('cny', 'CN')), { ...row, user_id: null }), null);
+    // A failure sends the ordinary notice.
+    assert.equal(await chinaWalletsForPassNotice(null as never, row), null);
+  });
+  for (const mode of ['usd', 'wechat'] as const) {
+    await withWallets(mode, async () => {
+      assert.equal(await chinaWalletsForPassNotice(asClient(seeded('cny', 'CN')), row), mode);
+    });
+  }
+  await withWallets('off', async () => {
+    const db = seeded('cny', 'CN');
+    assert.equal(await chinaWalletsForPassNotice(asClient(db), row), null);
+  });
+});
+
+test('the ending emails offer another pass in the same wallet checkout', () => {
+  const payload = { planId: 'personal', periodEnd: '2027-03-10T12:00:00.000Z' } as const;
+  for (const template of ['pass_ending_7d', 'pass_ended'] as const) {
+    const plain = composeBillingEmail(template, payload);
+    const cny = composeBillingEmail(template, { ...payload, chinaWallets: 'cny' });
+    const usd = composeBillingEmail(template, { ...payload, chinaWallets: 'usd' });
+    const wechat = composeBillingEmail(template, { ...payload, chinaWallets: 'wechat' });
+    const zh = composeBillingEmail(template, { ...payload, chinaWallets: 'cny', locale: 'zh' });
+    assert.ok(plain && cny && usd && wechat && zh);
+    assert.match(cny.body, /Another 3 months, CN¥199, paid once/);
+    assert.ok(cny.body.includes(`${CHINA_LINK}&from=pass_reminder&tz=Asia%2FShanghai`));
+    assert.match(usd.body, /Another 3 months, \$29, paid once/);
+    assert.ok(usd.body.includes(CHINA_LINK));
+    assert.match(zh.body, /(?<!CN)¥199/);
+    assert.ok(zh.body.includes('product=personal_pass_3m&lang=zh&arm=china'));
+    // Each names what its checkout takes, after the link, in the text and the HTML.
+    for (const [mail, wallets] of [[usd, 'Alipay'], [wechat, 'WeChat Pay'], [cny, 'Alipay or WeChat Pay']] as const) {
+      const sentence = `You can pay for the 3 months with ${wallets}. No international card needed.`;
+      assert.ok(mail.body.indexOf(sentence) > mail.body.indexOf(CHINA_LINK), sentence);
+      assert.ok(mail.htmlBody.includes(`>${sentence}</p>`), sentence);
+    }
+    // wechat is that email with Alipay gone, and nothing else.
+    assert.equal(wechat.body, cny.body.replace('Alipay or ', ''));
+    assert.equal(wechat.htmlBody, cny.htmlBody.replace('Alipay or ', ''));
+    assert.doesNotMatch(wechat.body + wechat.htmlBody, /alipay/i);
+    // The subscriptions stay first and in USD, and everyone else's email is as it was.
+    assert.ok(cny.body.indexOf('plan=personal') < cny.body.indexOf(CHINA_LINK));
+    assert.deepEqual(composeBillingEmail(template, { ...payload, chinaWallets: null }), plain);
+    assert.equal(plain.body.includes('china'), false);
+  }
 });

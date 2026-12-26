@@ -245,7 +245,7 @@ export interface RunOptions {
   outOfTime?: () => boolean;
   /** Promotional arms, live sends only: the pass line, or null. Must not throw. */
   passOffer?: (workspaceId: string, now: Date) => Promise<PaywallPassLine | null>;
-  onPassOfferShown?: (workspaceId: string) => Promise<void>;
+  onPassOfferShown?: (workspaceId: string, pass: PaywallPassLine) => Promise<void>;
   /**
    * The language to write to this owner in (src/lib/email/email-locale.ts).
    * Absent, or a rejected promise, composes English. Must not throw.
@@ -425,7 +425,7 @@ export async function runFreeReset(options: RunOptions): Promise<RunReport> {
       entry.outcome = 'sent';
       if (pass && options.onPassOfferShown) {
         try {
-          await options.onPassOfferShown(ctx.workspaceId);
+          await options.onPassOfferShown(ctx.workspaceId, pass);
         } catch {
           // Analytics only.
         }

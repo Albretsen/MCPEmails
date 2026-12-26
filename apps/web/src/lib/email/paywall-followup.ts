@@ -514,7 +514,7 @@ export interface RunOptions {
    */
   localeFor?: (workspaceId: string, ownerId: string) => Promise<EmailLocale>;
   /** Called once after a step 3 that carried the pass line was sent. */
-  onPassOfferShown?: (workspaceId: string) => Promise<void>;
+  onPassOfferShown?: (workspaceId: string, pass: PaywallPassLine) => Promise<void>;
 }
 
 export interface RunEntry {
@@ -811,7 +811,7 @@ export async function runPaywallFollowup(options: RunOptions): Promise<RunReport
       entry.outcome = 'sent';
       if (pass && options.onPassOfferShown) {
         try {
-          await options.onPassOfferShown(ctx.workspaceId);
+          await options.onPassOfferShown(ctx.workspaceId, pass);
         } catch {
           // Analytics only.
         }

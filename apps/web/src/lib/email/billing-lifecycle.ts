@@ -114,6 +114,8 @@ import type { Resend } from 'resend';
 import { createResend } from '@/lib/email/resend';
 
 import { FREE_ACTION_ALLOWANCE, PERSONAL_PASS_3M, PLANS, type PlanId } from '@/lib/stripe/plans';
+import { chargesCny, chinaPassHref, cnyPassPrice, type ChinaWalletsMode } from '@/lib/stripe/china-wallets';
+import { walletsSentence } from '@/lib/email/china-wallets-copy';
 import { formatAmount } from '@/lib/email/purchase-confirmation';
 import { lifecycleFrom, lifecycleReplyTo, unsubscribeUrl } from '@/lib/email/lifecycle';
 import type { CapEmailArm } from '@/lib/email/cap-email-arm';
@@ -427,6 +429,14 @@ export type LifecyclePayload = {
    * composes the pre-2026-11-24 email unchanged.
    */
   capArm?: CapEmailArm | null;
+  /**
+   * Pass notices only: the owner is in mainland China, so "another 3 months"
+   * is the wallet checkout, at its price and with its wallets named
+   * (src/lib/stripe/china-wallets.ts).
+   * Decided and injected by the dispatcher at send time. Absent composes the
+   * ordinary notice.
+   */
+  chinaWallets?: ChinaWalletsMode | null;
   /**
    * True when the user carries the 2026-08-19 repricing grandfather
    * (`user_usage_entitlements.unlimited_inboxes`). They keep unlimited inboxes
@@ -745,7 +755,7 @@ function cancelMentionsParking(payload: LifecyclePayload): boolean {
  * Personal subscription bought by a pass holder is anchored to the pass end
  * by checkout-core, so nobody pays twice for the same days.
  */
-function passOptions(base: string, firstChargeOn: string | null, l: Lang) {
+function passOptions(base: string, firstChargeOn: string | null, l: Lang, china?: ChinaWalletsMode | null) {
   const monthly = dollars(PLANS.personal.monthlyPriceCents, l.locale);
   const yearlyCents = PLANS.personal.yearlyPriceCents;
   const options: Array<{ label: string; url: string }> = [
@@ -761,8 +771,12 @@ function passOptions(base: string, firstChargeOn: string | null, l: Lang) {
     });
   }
   options.push({
-    label: l.c.pass.optionAgain(dollars(PERSONAL_PASS_3M.priceCents, l.locale)),
-    url: `${base}/api/stripe/checkout/start?product=personal_pass_3m&arm=holder&from=pass_reminder`,
+    label: l.c.pass.optionAgain(
+      chargesCny(china) ? cnyPassPrice(l.locale) : dollars(PERSONAL_PASS_3M.priceCents, l.locale),
+    ),
+    url: china
+      ? chinaPassHref({ base, locale: l.locale, surface: 'pass_reminder' })
+      : `${base}/api/stripe/checkout/start?product=personal_pass_3m&arm=holder&from=pass_reminder`,
   });
   return options;
 }
@@ -2268,13 +2282,15 @@ export function composeBillingEmail(
       const lead = ending ? t.leadEnding(endsOn, free) : t.leadEnded(endsOn, free);
       const ask = ending ? t.askEnding : t.askEnded;
       // The first charge lands on the pass end only while the pass still runs.
-      const options = passOptions(base, ending ? endsOn : null, l);
+      const options = passOptions(base, ending ? endsOn : null, l, payload.chinaWallets);
+      const wallets = walletsSentence(payload.chinaWallets, l.locale);
       const body = [
         lead,
         '',
         ask,
         '',
         ...options.flatMap((option) => [opening(c, option.label), option.url, '']),
+        ...(wallets ? [wallets, ''] : []),
         ...signOff(c, base),
       ].join('\n');
 
@@ -2288,7 +2304,8 @@ export function composeBillingEmail(
           html:
             p(lead) +
             p(ask) +
-            options.slice(1).map((option) => pLink(opening(c, option.label), option.url)).join(''),
+            options.slice(1).map((option) => pLink(opening(c, option.label), option.url)).join('') +
+            (wallets ? p(wallets) : ''),
           ctaUrl: options[0].url,
           ctaLabel: options[0].label,
           footerNote: supportFooterHtml(c),
