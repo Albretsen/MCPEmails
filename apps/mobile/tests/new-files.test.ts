@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { editLimit, editType, unpackEdit } from '../../web/src/lib/mobile/edit-body.ts';
 import { maxWithNew, type AttachmentInfo } from '../src/approval/attachmentProtocol.ts';
@@ -6,9 +7,9 @@ import { hosted } from '../src/auth/accountTransport.ts';
 import type { Options } from '../src/auth/fixtureClient.ts';
 import { packed, packedType } from '../src/auth/packed.ts';
 import { reviewDraft, saveEdit } from '../src/settings/approval.ts';
-import { createSettingsClient } from '../src/settings/client.ts';
-import type { AppData, AttentionItem } from '../src/settings/contract.ts';
-import { createEdits } from '../src/settings/edits.ts';
+import { createSettingsClient, editTime } from '../src/settings/client.ts';
+import type { AppData, ApprovalChange, AttentionItem } from '../src/settings/contract.ts';
+import { createEdits, returnedText } from '../src/settings/edits.ts';
 import { sampleSettings } from '../src/settings/presentation.ts';
 import { createOutbox } from '../src/storage/outbox.ts';
 import { createStore } from '../src/storage/store.ts';
@@ -67,7 +68,9 @@ function setup(item = request()) {
       const files = [...item.draft!.attachments!, ...uploads];
       await saveEdit({ opened: shown(), base: shown() }, { ...reviewDraft(shown().draft!, ''), summary, attachments: files.map(file => file.name) }, files,
         { now: shown, act: async change => edits.save(change), refusal: () => undefined, reload: async () => {} });
+      const saved = shown();
       await settle();
+      return saved;
     },
     /** The next `times` that it tries again by itself. */
     async wait(times: number) {
@@ -99,8 +102,55 @@ test('photos and files that are too much for one request in base64 are saved at 
   }
 });
 
+test('a slow connection gets the time that new files need, within what the server allows', () => {
+  const time = (...sizes: number[]) => editTime({ draft: { attachments: [plan, ...sizes.map((size, i) => photo(i + 1, size))] } } as ApprovalChange);
+  assert.equal(editTime({} as ApprovalChange), 35_000);
+  assert.equal(time(), 35_000);
+  // 160 kbit/s is enough for all that fits.
+  assert.ok(time(1_000_000, 3_000_000) - 35_000 >= maxWithNew * 8 / 160);
+  const route = readFileSync('../web/app/api/mobile/settings/approval/route.ts', 'utf8');
+  assert.ok(time(maxWithNew) < 1000 * Number(route.match(/maxDuration = (\d+)/)![1]));
+});
+
 test('an edit without new files is the same request as before', async () => {
   const app = setup();
   await app.save([]);
   assert.deepEqual(app.server.asked.map(({ type, files }) => [type, files]), [['application/json', [plan]]]);
+});
+
+test('a request that is too large is refused at once, whoever says so, and everything is back in the form', async () => {
+  // Saved before there was a limit for new files, or on a network that takes less.
+  for (const [count, strange] of [[5, undefined], [1, () => new Response('Too large', { status: 413 })],
+    [1, () => Response.json({}, { status: 413, headers: { 'x-mcpemails-mobile': 'settings-v1' } })]] as const) {
+    const app = setup();
+    app.server.strange = strange;
+    const saved = await app.save(Array.from({ length: count }, (_, i) => photo(i + 1, 1_000_000)));
+    assert.equal(app.server.asked.length, 1);
+    const [{ why, next, files }, ...others] = app.returned();
+    assert.deepEqual([why, next.summary, next.attachments.length, files!.length, others], ['too_large', 'Here are the photos.', count + 1, count, []]);
+    assert.deepEqual(await app.file(files![0]), photo(1, 1_000_000).bytes);
+    // An approval that waits for it hears at once that it never arrived, so nothing is sent without the files.
+    assert.equal(await app.arrived(saved), undefined);
+    assert.deepEqual([app.shown().revision, app.shown().draft!.attachments], [5, [plan]]);
+    await app.wait(20);
+    assert.equal(app.server.asked.length, 1);
+  }
+  assert.equal(returnedText('too_large'), 'Couldn’t save your changes\nThe files are too large');
+});
+
+test('an answer that isn’t the server’s own is a try that counts, no connection is not', async () => {
+  const page = (status: number) => () => new Response('A page of something in between', { status });
+  for (const [strange, asked] of [[page(500), 8], [page(504), 8], [page(429), 8], [page(403), 8], [page(200), 8],
+    [() => { throw new TypeError('Network request failed'); }, 41]] as const) {
+    const app = setup();
+    app.server.strange = strange;
+    await app.save([photo(1, 1000)]);
+    await app.wait(40);
+    assert.equal(app.server.asked.length, asked);
+    // It waits for as long as there is no connection, and otherwise is back in the form.
+    assert.deepEqual([app.returned().map(({ why }) => why), app.shown().revision === 5], asked === 8 ? [['unknown'], true] : [[], false]);
+    app.server.strange = undefined;
+    await app.wait(1);
+    assert.equal(app.server.truth.attention[0].revision, asked === 8 ? 5 : 6);
+  }
 });

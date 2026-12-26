@@ -102,6 +102,14 @@ class RequestFailed extends Error {
 export const hasStatus = (error: unknown): error is { status: number; reason?: string } =>
   error instanceof Error && 'status' in error && typeof error.status === 'number';
 
+/** The server's no to this one request. The same request never gets through. 408 and 429 only mean not now. */
+export const turnedDown = (error: unknown) => hasStatus(error) && !(error instanceof AccountAccessLost) &&
+  error.status >= 400 && error.status < 500 && error.status !== 408 && error.status !== 429;
+
+/** Something answered in the server's place: Vercel with a page of its own, or a company's proxy. There is a connection,
+ * and nobody knows what became of the request. */
+export class NotOurs extends Error {}
+
 // Nothing left the phone, so the operation certainly did not happen.
 export class NotAsked extends Error {
   /** The server gave no answer: the connection is what to check. */
@@ -157,7 +165,8 @@ export async function hosted<T>(transport: typeof fetch, id: string, token: stri
     onAccessLost?.();
     throw new AccountAccessLost(response.status);
   }
-  if ((support || drafts || devices || path === '/mailbox' || path === '/settings/notifications') && valid() && response.status !== 200 && verified(response, url, response.status))
+  if ((support || drafts || devices || path === '/mailbox' || path === '/settings/notifications' || (method === 'PATCH' && path.startsWith('/automations/'))) &&
+      valid() && response.status !== 200 && verified(response, url, response.status))
     throw new RequestFailed(response.status);
   // The editor keeps the person's text and says why it was not saved, or why its
   // expired request could not go back up. A decision that was refused isn't asked again.
@@ -166,7 +175,11 @@ export async function hosted<T>(transport: typeof fetch, id: string, token: stri
     if (!valid()) throw new Error('Account changed');
     throw new RequestFailed(response.status, (answer as { reason?: unknown } | undefined)?.reason);
   }
-  if (!valid() || !verified(response, url, 200)) throw new Error('Request failed');
+  if (!valid()) throw new Error('Request failed');
+  // Also from whoever stands before the server. The same request never gets through, so this is no reason to try again.
+  if (response.status === 413) throw new RequestFailed(413);
+  if (!verified(response, url, response.status)) throw new NotOurs('Request failed');
+  if (response.status !== 200) throw new Error('Request failed');
   const data = await response.json();
   if (!valid()) throw new Error('Account changed');
   if (!attachment && data?.user?.id !== id) {

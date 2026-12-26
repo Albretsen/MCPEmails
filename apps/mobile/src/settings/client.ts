@@ -7,6 +7,10 @@ type Request = <T>(path: string, options?: {
   method?: 'GET' | 'PATCH'; body?: unknown; signal?: AbortSignal; files?: readonly Uint8Array[];
 }) => Promise<T>;
 
+/** How long an edit may take. New files get 20 KB a second, or a slow connection would start all over again for ever. */
+export const editTime = ({ draft }: ApprovalChange) =>
+  (draft?.attachments ?? []).reduce((ms, file) => 'id' in file ? ms : ms + file.bytes.length / 20, 35_000);
+
 export function createSettingsClient(request: Request) {
   let user: string | undefined;
   let workspace: string | undefined;

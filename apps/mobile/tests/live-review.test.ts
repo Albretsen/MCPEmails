@@ -96,9 +96,11 @@ test('an edit that was not saved says why, and typed text only goes into a versi
   assert.equal(unsaved({ status: 409, reason: 'locked' }, held, { ...later, edit: undefined }), 'locked');
   assert.equal(unsaved({ status: 409, reason: 'draft_gone' }, held, held), 'draft_gone');
   assert.equal(unsaved({ status: 400 }, held, held), 'invalid');
+  // True of every version of the request, so that comes first.
+  assert.equal(unsaved({ status: 413 }, held, later), 'too_large');
   assert.equal(unsaved({ status: 503 }, held, held), 'unknown');
   assert.equal(unsaved(undefined, held, held), 'unknown');
-  const messages = (['changed', 'replaced', 'gone', 'expired', 'draft_gone', 'locked', 'invalid', 'unknown'] as const).map(why => unsavedMessage(why).join());
+  const messages = (['changed', 'replaced', 'gone', 'expired', 'draft_gone', 'locked', 'too_large', 'invalid', 'unknown'] as const).map(why => unsavedMessage(why).join());
   assert.equal(new Set(messages).size, messages.length);
 });
 

@@ -1,7 +1,7 @@
 import { onPhone, type AttachmentInfo, type EditAttachment } from '../approval/attachmentProtocol.ts';
 import type { Draft } from '../approval/fixture.ts';
 import { within } from '../approval/memory.ts';
-import { AccountAccessLost, hasStatus } from '../auth/accountTransport.ts';
+import { AccountAccessLost, hasStatus, NotOurs } from '../auth/accountTransport.ts';
 import { t } from '../i18n/index.ts';
 import type { Courier, Outbox } from '../storage/outbox.ts';
 import type { Shelf } from '../storage/store.ts';
@@ -136,7 +136,7 @@ export function createEdits({ shelf, outbox, copies, name, data, refresh, load, 
       if (lost?.length) return { refused: { why: 'unknown', base: item, lost } };
       const latest = data();
       if (!latest) return 'later';
-      const server = { latest, fresh: false, refusal: undefined as { status: number; reason?: string } | undefined };
+      const server = { latest, fresh: false, refusal: undefined as { status: number; reason?: string } | undefined, inBetween: false };
       const read = () => load().then(latest => { Object.assign(server, { latest, fresh: true }); });
       const now = () => find(server.latest, item);
       const attempt = () => saveEdit({ opened: item, base: item }, reviewDraft(change.draft, box.email), files as EditAttachment[] | undefined, {
@@ -150,6 +150,7 @@ export function createEdits({ shelf, outbox, copies, name, data, refresh, load, 
             return confirmed(server.latest, next);
           } catch (error) {
             if (hasStatus(error) && !(error instanceof AccountAccessLost)) server.refusal = error;
+            server.inBetween = error instanceof NotOurs;
             return false;
           }
         },
@@ -158,8 +159,8 @@ export function createEdits({ shelf, outbox, copies, name, data, refresh, load, 
       });
       let result = await attempt();
       // What the app knew can be old, and what looks like somebody else’s words can be these, from a try that got no
-      // answer. So nobody gets a text back before a fresh answer says the same.
-      if ('why' in result && result.why !== 'unknown') {
+      // answer. So nobody gets a text back before a fresh answer says the same. Too large is too large for any version.
+      if ('why' in result && result.why !== 'unknown' && result.why !== 'too_large') {
         if (!server.fresh && !await read().then(() => true, () => false)) return 'later';
         result = await attempt();
       }
@@ -168,7 +169,7 @@ export function createEdits({ shelf, outbox, copies, name, data, refresh, load, 
         void refresh();
         return { done: result.saved };
       }
-      if (result.why === 'unknown') return server.refusal ? 'failed' : 'later';
+      if (result.why === 'unknown') return server.refusal || server.inBetween ? 'failed' : 'later';
       await refresh();
       return { refused: result };
     },
