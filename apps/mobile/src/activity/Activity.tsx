@@ -5,6 +5,7 @@ import { useKept } from '../navigation/place';
 import { StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { TabList } from '../ui/TabList';
+import { labelColumn, stackAddresses } from '../approval/addressUtils';
 import { panel, useAttention } from '../attention/theme';
 import { useAccount } from '../auth/Account';
 import { FileRows } from '../files/FileRows';
@@ -15,14 +16,14 @@ import type { ActivityEntry } from '../settings/contract';
 import { inboxState } from '../settings/feedState.ts';
 import { waitingFor } from '../settings/recovery';
 import { Action, ErrorText } from '../ui/Air';
-import { margin } from '../ui/bars.ts';
+import { margin, PAGE } from '../ui/bars.ts';
 import { haptic } from '../ui/haptics';
 import { WayBack } from '../ui/Header';
 import { JoinedCard } from '../ui/JoinedCard';
 import { Centered, LoadProblem } from '../ui/LoadProblem';
 import { MailRow, type MailStatus } from '../ui/MailRow';
 import { RowActions } from '../ui/RowActions';
-import { growth, LARGE } from '../ui/scale.ts';
+import { growth } from '../ui/scale.ts';
 import { Segments } from '../ui/Segments';
 import { useNow } from '../ui/useNow';
 import { Waiting } from '../ui/Waiting';
@@ -103,7 +104,6 @@ export function ActivityDetail({ entry: opened, back, reconnect, ...manage }: Ma
   const { data, stale, follow } = manage;
   const air = useAttention();
   const { width, fontScale } = useWindowDimensions();
-  const large = fontScale > LARGE;
   const { request } = useAccount();
   const now = new Date(useNow());
   const { actions, sheet, error } = useManage(manage);
@@ -127,6 +127,8 @@ export function ActivityDetail({ entry: opened, back, reconnect, ...manage }: Ma
   const lines = [
     [t('From'), box?.email], [t('To'), email.recipients.join(', ')], [t('Cc'), email.cc?.join(', ')], [t('Bcc'), email.bcc?.join(', ')],
   ].filter(([, value]) => value);
+  // As on a request (approval/DraftCard.tsx).
+  const column = stackAddresses(width, fontScale) ? undefined : labelColumn(lines.map(([name]) => name!), s.note.fontSize, fontScale);
   return <><Page id="activity-detail" waiting={stale}>
     <View style={s.heading}>
       <StateLine status={status} />
@@ -154,10 +156,11 @@ export function ActivityDetail({ entry: opened, back, reconnect, ...manage }: Ma
       })}
     </Section>}
     <View style={[panel, s.message, { backgroundColor: air.paper }]}>
-      {lines.map(([name, value]) => <View key={name} style={large ? { gap: 2 } : s.address}>
-        <Text style={[s.note, { color: air.muted, minWidth: 44 }]}>{name}</Text>
+      {lines.map(([name, value]) => <View key={name} style={column ? s.address : { gap: 2 }}>
+        <Text style={[s.note, { color: air.muted, width: column }]}>{name}</Text>
         {/* It can be copied, so nothing is added where it may break. Large text stops growing before an address does. */}
-        <Text selectable maxFontSizeMultiplier={growth(value!, s.note.fontSize, width - 72)} style={[s.note, { color: air.ink }, !large && { flex: 1 }]}>{value}</Text>
+        <Text selectable maxFontSizeMultiplier={growth(value!, s.note.fontSize, Math.min(width, PAGE) - 72 - (column ?? 0) - 8)}
+          style={[s.note, { color: air.ink }, column !== undefined && { flex: 1 }]}>{value}</Text>
       </View>)}
       <View style={{ backgroundColor: air.line, height: StyleSheet.hairlineWidth }} />
       {email.body ? <MessageText text={email.body} size={17} line={25} /> : <Text style={[s.body, { color: air.muted }]}>
