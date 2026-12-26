@@ -43,6 +43,13 @@ export const KINDS = ['added', 'improved', 'fixed', 'changed'];
 /** @type {{ date: string, kind: 'added'|'improved'|'fixed'|'changed', title: string, body: string }[]} */
 export const ENTRIES = [
   {
+    date: '2026-12-26',
+    kind: 'improved',
+    title: "Zoho IMAP message links to Zoho's instructions",
+    body:
+      'When Zoho reports that IMAP access is off, the message on your dashboard now has a "How to turn on IMAP at Zoho" button that opens Zoho\'s own steps in a new tab.',
+  },
+  {
     date: '2026-12-25',
     kind: 'fixed',
     title: 'Moving mail to Trash follows the Delete emails permission',
