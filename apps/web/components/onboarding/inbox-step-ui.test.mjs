@@ -150,6 +150,20 @@ test('a normal password is held back once, with the fix, and Connect again sends
   assert.equal(sent(), 0);
   assert.equal(failure().getAttribute('data-held'), 'true');
 
+  // The message slides in under the pointer: that second click opens nothing.
+  let click;
+  const keep = (e) => { click = e; };
+  window.addEventListener('click', keep, true);
+  t.after(() => window.removeEventListener('click', keep, true));
+  const link = failure().querySelector('a[href*="myaccount.google.com/apppasswords"]');
+  await flush(() => link.click());
+  assert.equal(click.defaultPrevented, true);
+  await flush(() => q(view, '[data-testid="onb-different"]').click());
+  assert.equal(failure() === null, false, 'nor starts over with another inbox');
+  later();
+  await flush(() => link.click());
+  assert.equal(click.defaultPrevented, false);
+
   // Another address starts over, with the same password too.
   await flush(() => q(view, '[data-testid="onb-use-signup"]').click());
   await waitFor(() => q(view, '[data-testid="onb-password"]'), { message: 'password field for the other address' });
