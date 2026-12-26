@@ -198,6 +198,18 @@ test('the model starts where we are in the month, with the signups who can still
   assert.deepEqual(waiting.slice(0, 3), [0, 0, 0]);
 });
 
+test('a customer renews in the month Stripe says, however close to midnight they started', async () => {
+  const original = await certain;
+  const now = Date.parse('2030-04-10T12:00:00+02:00') / 1000;
+  const cohorts = (started: string) => startFrom(original, [{ started: Date.parse(started) / 1000, ended: null, yearly: false, price: 10 }],
+    { ages: [], days: [] }, 0, now).monthly.map(({ month, renewing }) => [month, renewing]);
+  assert.deepEqual(cohorts('2030-03-05T12:00:00+01:00'), [[0, 0]], 'renewed on the 5th');
+  assert.deepEqual(cohorts('2030-03-20T12:00:00+01:00'), [[0, 1]], 'renews on the 20th');
+  assert.deepEqual(cohorts('2030-04-02T12:00:00+02:00'), [[1, 0]], 'started this month');
+  // 28 February in UTC, so it renews on 28 March and again on 28 April.
+  assert.deepEqual(cohorts('2030-03-01T00:30:00+01:00'), [[-1, 1]], 'started at half past midnight');
+});
+
 test('nothing has been measured on day one, so the live projection is the original', async () => {
   const original = await uncertain;
   const { customers, people, cash } = followed(original, madeAt);
@@ -328,6 +340,23 @@ test('fewer cancellations than projected is ahead, and a month nobody recorded s
   assert.equal(board.now.left.status, 'ahead');
   assert.equal(board.months[0].latest, null);
   assert.equal(board.outlook[0].before, null);
+});
+
+test('cash in starts from the last day recorded before the month', async () => {
+  const original = await uncertain;
+  const boardOn = async (now: number, days: DayRow[]) => {
+    const { customers, people, cash } = followed(original, now);
+    const live = await projectLive(original, customers, people, cash, now);
+    return { board: buildBoard({ original, live, customers, people, totalCash: cash, days, before: null, now }), cash, live };
+  };
+  const first = (await boardOn(madeAt, [])).board.months[0];
+  near(first.latest?.cash ?? 0, first.original.cash, 0.01, 'nothing recorded yet');
+
+  const now = Date.parse('2030-06-16T00:00:00+02:00') / 1000;
+  const april = { day: '2030-04-30', mrr: 1, paying: 1, totalCash: 90_000 };
+  const { board, cash, live } = await boardOn(now, [april]);
+  assert.equal(board.months[2].latest, null, 'nobody recorded May');
+  near(board.months[3].latest?.cash ?? 0, (cash - 90_000 + live.projection.cash[3]) * 10, 1e-9, 'June counts from April');
 });
 
 test('fading signups turn the headline while MRR is still on track', async () => {

@@ -145,9 +145,11 @@ export function buildBoard({ original, live, customers, people, totalCash, days,
     add(osloMonth(customer.started), 'started', 1);
     if (customer.ended !== null) add(osloMonth(customer.ended), 'left', 1);
   }
+  /** Total cash as a month began: the last day recorded before it, else what the original started its first month with. */
+  const cashBefore = (month: string) =>
+    days.findLast((row) => row.day < `${month}-01`)?.totalCash ?? start.cash - soFar.cash;
   const happened = (month: string, closedAt: number): Flows => ({
-    signups: 0, started: 0, left: 0, ...counts.get(month),
-    cash: closedAt - (closing.get(addMonths(month, -1))?.totalCash ?? 0),
+    signups: 0, started: 0, left: 0, ...counts.get(month), cash: closedAt - cashBefore(month),
   });
   const soFarThisMonth = happened(monthOf(from), totalCash);
 

@@ -95,21 +95,24 @@ export function startFrom(
   const monthly = new Map<number, Start['monthly'][number]>();
   const yearly = new Map<string, Start['yearly'][number]>();
   for (const customer of paying) {
+    const every = customer.yearly ? 12 : 1;
+    let renewals = 0;
+    while (renewalAt(customer.started, every * (renewals + 1)) <= now) renewals += 1;
+    const due = monthOfProjection(renewalAt(customer.started, every * (renewals + 1)));
     if (customer.yearly) {
-      let renewals = 0;
-      while (renewalAt(customer.started, 12 * (renewals + 1)) <= now) renewals += 1;
-      const due = monthOfProjection(renewalAt(customer.started, 12 * (renewals + 1)));
       const key = `${due}:${renewals}`;
       const cohort = yearly.get(key) ?? { due, renewals, count: 0, price: 0 };
       cohort.count += 1;
       cohort.price += customer.price;
       yearly.set(key, cohort);
     } else {
-      const month = monthOfProjection(customer.started);
+      // The month renewals are counted from: the one it started in, except for a few
+      // who started just after midnight on the 1st, when Stripe's UTC day was the month before.
+      const month = due - renewals - 1;
       const cohort = monthly.get(month) ?? { month, count: 0, price: 0, renewing: 0 };
       cohort.count += 1;
       cohort.price += customer.price;
-      if (renewalAt(customer.started, from - month) > now) cohort.renewing += 1;
+      if (due === from) cohort.renewing += 1;
       monthly.set(month, cohort);
     }
   }
