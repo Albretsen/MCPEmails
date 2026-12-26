@@ -12,8 +12,9 @@ export function labelColumn(labels: string[], size: number, fontScale: number) {
   return Math.ceil(Math.max(...labels.map(width)) * size * Math.max(1, fontScale));
 }
 
+/** Where large text can go on below: after the @ of an address, after a dot in it, and after an address. */
 export function addressParts(value: string) {
-  return value.match(/@?[^@,;]*[,;]?\s*/g)?.filter(Boolean) ?? [];
+  return value.match(/[^@.,;]*[@.,;]?\s*/g)?.filter(Boolean) ?? [];
 }
 
 export const fields = { recipient: t('To'), cc: t('Cc'), bcc: t('Bcc') };

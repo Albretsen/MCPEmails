@@ -16,6 +16,7 @@ import { ActivityDetail, ActivityList } from '../activity/Activity';
 import { activityEntry, type ActivityKey } from './recovery';
 import { useApprovalPush } from '../notifications/useApprovalPush';
 import { useNoticeOpening } from '../notifications/useNoticeOpening';
+import { useLaunch, usePress } from '../launch/useLaunch';
 import { inboxAccess, offerFirstApproval } from './feedState';
 import { Feed } from './Feed';
 import { requireOptionalNativeModule } from 'expo';
@@ -23,13 +24,13 @@ import { BannerLayer, useBannerLayers } from '../notifications/BannerLayer';
 import { ForegroundBanner } from '../notifications/foregroundBanner';
 import type { Lease } from '../notifications/bannerTransition';
 import { addNews, bannerScope, bannerTarget, dropNews, foregroundArrivals, newsCard, newsRows, noNews, reviewRef, type News, type ReviewIntent } from '../notifications/foreground';
-import { OpeningReview, ReviewHeader } from '../notifications/OpeningReview';
+import { OpeningReview } from '../notifications/OpeningReview';
 import { scopedReview, type ReviewPreview } from '../notifications/scopedReview';
 import { approvalOpening, type OpeningState } from '../notifications/opening';
 import { reviewOpener } from '../notifications/review';
-import { StackActions, useNavigationContainerRef, type NavigatorScreenParams, DarkTheme, DefaultTheme, NavigationContainer } from '@react-navigation/native';
+import { getFocusedRouteNameFromRoute, StackActions, useNavigationContainerRef, type NavigatorScreenParams, DarkTheme, DefaultTheme, NavigationContainer } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
-import { AccessibilityInfo, AppState, Platform, Text, useWindowDimensions, View } from 'react-native';
+import { AccessibilityInfo, AppState, Platform, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useAttention } from '../attention/theme';
 import { useAccount } from '../auth/Account';
@@ -43,10 +44,11 @@ import { allowClient, approvalKey } from './allow';
 import { sameRequest } from './approval';
 import { RequestFrame, requestOptions, RequestScreen } from './RequestScreen';
 import { UndoCard } from '../attention/DecisionToast';
+import { BarButton, pageLayout, pageOptions } from '../ui/Header';
+import { Loading } from '../ui/Loading';
 import { LoadProblem } from '../ui/LoadProblem';
 import { Overlaid } from '../ui/Modal';
 import { useReducedMotion } from '../ui/Motion';
-import { Touch } from '../ui/Touch';
 import type { AppData } from './contract';
 import { Preferences } from './Preferences';
 import { Finish, Page } from './Rows';
@@ -60,7 +62,7 @@ import { DraftsProvider } from '../drafts/Provider';
 import type { Ref as DraftRef } from '../drafts/contract';
 import { TabHeader } from '../navigation/TabHeader';
 import { SystemTabs, Tab, TabPane } from '../navigation/TabBar';
-import { attentionHome, type ActivityRoutes, type AttentionRoutes, type AutomationRoutes,
+import { attentionHome, tabHome, type ActivityRoutes, type AttentionRoutes, type AutomationRoutes,
   type DraftRoutes, type TabRoutes } from '../navigation/tabs';
 import { glance, includes, pagesOf, placeIn, PlaceProvider, without } from '../navigation/place';
 import { goneFrom, startFrom } from '../storage/start';
@@ -134,6 +136,8 @@ export function Dashboard({ auth, workspace, joined, guide, switchAccount, onRea
     },
   ));
   const previewOffset = useRef(0);
+  // Whether somebody went back from a notification before there was an account to go back to.
+  const [left, setLeft] = useState(false);
   /** `asked`: the phone has said whether a notification was tapped. */
   const [{ status: openingState, preview, asked }, setOpening] = useState<{
     status: OpeningState; preview?: ReviewPreview; asked?: boolean;
@@ -216,6 +220,7 @@ export function Dashboard({ auth, workspace, joined, guide, switchAccount, onRea
   }, [assistantCache, auth, data, foreground, joined, stale, state.revalidating]);
   const browser = useSetupBrowser(auth, data?.workspaceId, refresh);
   useApprovalPush(request, answered ? data : undefined, stale || state.revalidating || !foreground ? undefined : data);
+  useLaunch(stale || state.revalidating || !foreground ? undefined : data);
   const [mounted, setMounted] = useState(false);
   // A page that came back, about something that has gone since, closes by itself. One that was opened after that says what happened.
   useEffect(() => {
@@ -233,6 +238,13 @@ export function Dashboard({ auth, workspace, joined, guide, switchAccount, onRea
     if (route?.name !== 'Settings' || JSON.stringify(route.params) !== JSON.stringify(page))
       navigationRef.dispatch(StackActions.push('Settings', page));
   }, { taps, choose: chooseWorkspace });
+  usePress(mounted && foreground && (openingState === 'idle' || openingState === 'checking') ? data : undefined, (tab, item) => {
+    const route = navigationRef.getCurrentRoute();
+    if (item && route?.name === 'Request' && route.params.id === item.id) return;
+    // What was being typed is kept, and opens again from its row.
+    navigationRef.dispatch(StackActions.popTo('Tabs', tabHome(tab)));
+    if (item) navigationRef.dispatch(StackActions.push('Request', approvalKey(item)));
+  });
   useEffect(() => {
     // Keep the launch cover until a notification screen or the normal app is ready.
     if ((!data && stale) || (openingState !== 'idle' && openingState !== 'checking') ||
@@ -290,17 +302,26 @@ export function Dashboard({ auth, workspace, joined, guide, switchAccount, onRea
   }, [queued, scoped, layers.top, navigationRef]);
   const theme = air.dark ? DarkTheme : DefaultTheme;
   // Do not flash a progress view during an ordinary foreground check.
-  const covered = openingState !== 'idle' && openingState !== 'checking';
-  const cover = covered && <OpeningReview status={openingState} onScroll={y => { previewOffset.current = y; }}
-    preview={foreground && auth.status === 'signedIn' ? preview : undefined}
-    dismiss={data || stale ? opening?.clear : undefined} />;
-  if (!data && openingState !== 'failed' && (!stale || covered)) return cover || loading || null;
+  // Without an account the page below says itself what went wrong.
+  const covered = openingState !== 'idle' && openingState !== 'checking' && (!!data || openingState !== 'failed');
+  const openAttention = () => { if (navigationRef.isReady()) navigationRef.dispatch(StackActions.popTo('Tabs', attentionHome)); };
+  const leave = useCallback(() => { setLeft(true); opening?.clear(); }, [opening]);
+  // Always in the same place, so the cover stays while the account loads and the pages come up below it.
+  const shown = (page: ReactNode) => <>
+    <View style={{ flex: 1 }} pointerEvents={covered ? 'none' : 'auto'}
+      accessibilityElementsHidden={covered} importantForAccessibility={covered ? 'no-hide-descendants' : 'auto'}>{page}</View>
+    {covered && <OpeningReview status={openingState} onScroll={y => { previewOffset.current = y; }}
+      preview={foreground && auth.status === 'signedIn' ? preview : undefined}
+      left={leave} home={() => { leave(); openAttention(); }} />}
+  </>;
+  if (!data && openingState !== 'failed' && !stale) return shown(loading
+    || <View style={{ flex: 1, backgroundColor: air.page }}>{left && <Loading />}</View>);
   // No title bar above this one, so it clears the clock itself. iOS insets the page.
-  if (!data) return <View style={{ flex: 1, backgroundColor: air.page, paddingTop: Platform.OS === 'android' ? inset.top : 0 }}><Page>
+  if (!data) return shown(<View style={{ flex: 1, backgroundColor: air.page, paddingTop: Platform.OS === 'android' ? inset.top : 0 }}><Page>
     <LoadProblem id="retry-account" title={openingState === 'failed' ? t('Couldn’t open this request') : t('Can’t load this account')}
       retry={() => { if (stale) opening?.clear(); refresh(); }} />
     <Finish id="sign-out" label={t('Sign out')} action={signOut} danger />
-  </Page></View>;
+  </Page></View>);
 
   const fresh = scoped ? newsRows(news, scoped) : [];
   const live = liveSetup(auth, data);
@@ -315,8 +336,7 @@ export function Dashboard({ auth, workspace, joined, guide, switchAccount, onRea
       if (fresh.length > 1) openAttention();
       else if (fresh[0]) queue({ ref: reviewRef(scoped, fresh[0]), mailboxId: fresh[0].mailboxId, expires: Date.now() + 60_000 });
     }} />;
-  const stackOptions = { headerTintColor: air.blue, headerBackButtonDisplayMode: 'minimal',
-    headerShadowVisible: false, headerTitleStyle: { color: air.ink }, animation: reduced ? 'none' : 'default' } as const;
+  const pushed = { screenOptions: pageOptions(air, reduced), screenLayout: pageLayout };
   const toast = <><UndoCard />{!selecting && <DraftNotice open={ref => { if (navigationRef.isReady()) navigationRef.navigate('Draft', ref); }} />}</>;
   const header = (name: keyof TabRoutes) => <TabHeader data={data} title={t(name)}
     settings={() => { if (navigationRef.isReady()) navigationRef.navigate('Settings'); }} />;
@@ -327,7 +347,6 @@ export function Dashboard({ auth, workspace, joined, guide, switchAccount, onRea
     navigationRef.dispatch(StackActions.push('Request', approvalKey(problem)));
     return true;
   };
-  const openAttention = () => { if (navigationRef.isReady()) navigationRef.navigate('Tabs', attentionHome); };
   // Registered wherever it opens from, so Back returns there: a tab, or setup.
   const history = ({ route, navigation }: {
     route: { params: ActivityKey };
@@ -347,23 +366,21 @@ export function Dashboard({ auth, workspace, joined, guide, switchAccount, onRea
       return state.recover(command, navigation.isFocused);
     }} />;
   };
-  return <Decisions.Provider value={decide}><PlaceProvider value={place}><UnsavedProvider value={drafting}><AutomationsProvider auth={auth} userId={data.user.id} workspaceId={data.workspaceId}>
+  return shown(<Decisions.Provider value={decide}><PlaceProvider value={place}><UnsavedProvider value={drafting}><AutomationsProvider auth={auth} userId={data.user.id} workspaceId={data.workspaceId}>
     <DraftsProvider userId={data.user.id} workspaceId={data.workspaceId} verifyDecisions={auth.verifyDecisions} sample={data.noDelivery}>
     <BannerLayer.Provider value={{ ...layers, banner }}>
     <Overlaid.Provider value={covered}>
-    <View style={{ flex: 1 }} pointerEvents={covered ? 'none' : 'auto'}
-      accessibilityElementsHidden={covered} importantForAccessibility={covered ? 'no-hide-descendants' : 'auto'}>
     <NavigationContainer initialState={pages.current?.state ?? (start ? {
     routes: [{ name: 'Tabs' }, ...setupRoutes(guide.progress.setup)],
     index: setupRoutes(guide.progress.setup).length,
   } : undefined)} onStateChange={next => place?.set('pages', pagesOf(next))} ref={navigationRef} onReady={() => { setMounted(true); void reviews.flush(); }}
     theme={{ ...theme, colors: { ...theme.colors, background: air.page, card: air.page, primary: air.blue } }}>
-    <Stack.Navigator screenOptions={stackOptions}>
-      <Stack.Screen name="Tabs" options={{ headerShown: false }}>
+    <Stack.Navigator {...pushed}>
+      <Stack.Screen name="Tabs" options={({ route }) => ({ headerShown: false, title: t(getFocusedRouteNameFromRoute(route) ?? 'Attention') })}>
         {({ navigation }) => <SystemTabs data={data} reduced={reduced} hidden={selecting}>
           <Tab.Screen name="Attention">
-            {() => <TabPane toast={toast}><AttentionStack.Navigator screenOptions={stackOptions}>
-              <AttentionStack.Screen name="Feed" options={{ headerShown: false }}>
+            {() => <TabPane toast={toast}><AttentionStack.Navigator {...pushed}>
+              <AttentionStack.Screen name="Feed" options={{ headerShown: false, title: t('Attention') }}>
                 {({ navigation: inner }) => <Feed key={JSON.stringify([data.workspaceId, data.user.id, data.noDelivery, auth.verifyDecisions])}
                   {...{ data, refresh, refreshing, stale }} assistantAuth={live ? auth : undefined}
                   settings={() => navigation.navigate('Settings')} selecting={setSelecting}
@@ -385,16 +402,16 @@ export function Dashboard({ auth, workspace, joined, guide, switchAccount, onRea
             </AttentionStack.Navigator></TabPane>}
           </Tab.Screen>
           <Tab.Screen name="Drafts">
-            {() => <TabPane toast={toast}><DraftStack.Navigator screenOptions={stackOptions}>
-              <DraftStack.Screen name="DraftList" options={{ headerShown: false }}>
+            {() => <TabPane toast={toast}><DraftStack.Navigator {...pushed}>
+              <DraftStack.Screen name="DraftList" options={{ headerShown: false, title: t('Drafts') }}>
                 {() => <Drafts header={header('Drafts')} canWrite={data.canWrite} mailboxes={data.mailboxes.length} selecting={setSelecting} reconnect={reconnect}
                   open={ref => navigation.navigate('Draft', ref)} />}
               </DraftStack.Screen>
             </DraftStack.Navigator></TabPane>}
           </Tab.Screen>
           <Tab.Screen name="Automations">
-            {() => <TabPane toast={<>{toast}<AutomationProblem /></>}><AutomationStack.Navigator screenOptions={stackOptions}>
-              <AutomationStack.Screen name="AutomationList" options={{ headerShown: false }}>
+            {() => <TabPane toast={<>{toast}<AutomationProblem /></>}><AutomationStack.Navigator {...pushed}>
+              <AutomationStack.Screen name="AutomationList" options={{ headerShown: false, title: t('Automations') }}>
                 {({ navigation: inner }) => <Automations open={id => inner.navigate('Automation', { id })} header={header('Automations')} />}
               </AutomationStack.Screen>
               <AutomationStack.Screen name="Automation" options={{ title: t('Automation') }}>
@@ -408,8 +425,8 @@ export function Dashboard({ auth, workspace, joined, guide, switchAccount, onRea
             </AutomationStack.Navigator></TabPane>}
           </Tab.Screen>
           <Tab.Screen name="Activity">
-            {() => <TabPane toast={toast}><ActivityStack.Navigator screenOptions={stackOptions}>
-              <ActivityStack.Screen name="Timeline" options={{ headerShown: false }}>
+            {() => <TabPane toast={toast}><ActivityStack.Navigator {...pushed}>
+              <ActivityStack.Screen name="Timeline" options={{ headerShown: false, title: t('Activity') }}>
                 {({ navigation: inner }) => <ActivityList {...{ data, refreshing, refresh, stale }} header={header('Activity')}
                   open={({ id, mailboxId, createdAt, kind }) => inner.navigate('History', { id, mailboxId, createdAt, kind })} />}
               </ActivityStack.Screen>
@@ -421,14 +438,13 @@ export function Dashboard({ auth, workspace, joined, guide, switchAccount, onRea
       <Stack.Screen name="Ask" options={askSheetOptions(window)}>
         {({ navigation }) => <AskSheet key={data.user.id + data.workspaceId} store={{ ...state, data }} close={navigation.goBack} />}
       </Stack.Screen>
-      <Stack.Screen name="Draft" options={{ headerShown: false }} layout={({ navigation, children }) =>
-        <View style={{ flex: 1 }}><ReviewHeader back={navigation.goBack} title={t('Draft')} />{children}</View>}>
+      <Stack.Screen name="Draft" options={{ title: t('Draft') }}>
         {({ navigation, route }) => <DraftReview target={route.params} recipientDomain={data.recipientDomain} openAttention={openAttention}
           back={() => { if (navigation.isFocused()) navigation.goBack(); }} reconnect={reconnect}
           waiting={refresh} />}
       </Stack.Screen>
-      <Stack.Screen name="Practice" options={{ headerShown: false }}>
-        {({ navigation }) => <PracticeReview back={navigation.goBack} decide={decision => {
+      <Stack.Screen name="Practice" options={{ title: t('Practice') }}>
+        {({ navigation }) => <PracticeReview decide={decision => {
           if (!navigation.isFocused()) return;
           navigation.goBack();
           setPracticed(decision);
@@ -451,13 +467,10 @@ export function Dashboard({ auth, workspace, joined, guide, switchAccount, onRea
         focus: () => { if (!route.params.revisit) remember(route.params); },
         beforeRemove: () => setPracticed(undefined),
       })} options={({ navigation, route }) => ({
-        title: '', headerStyle: { backgroundColor: air.page },
+        title: '',
         // The last step has its own way out, which also ends the setup.
-        headerRight: () => route.params.step === 'approvals' ? null : <Touch testID="setup-skip" accessibilityRole="button"
-          style={{ minHeight: 48, paddingHorizontal: 12, justifyContent: 'center' }}
-          onPress={() => navigation.popToTop()}>
-          <Text style={{ color: air.blue, fontSize: 17 }}>{t('Finish later')}</Text>
-        </Touch>,
+        headerRight: route.params.step === 'approvals' ? undefined
+          : () => <BarButton id="setup-skip" label={t('Finish later')} press={() => navigation.popToTop()} />,
       })}>
         {({ navigation, route }) => live ? <Setup store={{ ...state, data }} auth={auth} workspaceId={data.workspaceId} state={route.params} canConnect={canConnect}
           status={liveInboxStatus(data.mailboxes, stale, refreshing)} retry={refresh}
@@ -503,8 +516,8 @@ export function Dashboard({ auth, workspace, joined, guide, switchAccount, onRea
           } : undefined}
           onExit={signOut} back={navigation.goBack} open={page => navigation.push('Settings', page)} />}
       </Stack.Screen>
-      <Stack.Screen name="Request" options={props => requestOptions(props, air.ink)}
-        layout={({ route, navigation, children }) => <RequestFrame {...{ route, navigation, children }} shown={ticket => opening?.shown(ticket)} />}>
+      <Stack.Screen name="Request" options={props => requestOptions(props, air.ink, data.attention.find(item => item.id === props.route.params.id)?.kind)}
+        layout={({ route, children }) => <RequestFrame {...{ route, children }} shown={opening?.shown} />}>
         {({ route, navigation }) => <RequestScreen {...{ route, navigation, auth, state, data, live, drafting, previewOffset, allowance }}
           openRules={() => { if (navigationRef.isReady()) navigationRef.navigate('Settings', { name: 'No-approval rules' }); }}
           renewing={id => ownRenewals.add(id)} />}
@@ -516,10 +529,8 @@ export function Dashboard({ auth, workspace, joined, guide, switchAccount, onRea
       email={data.user.email} workspace={data.workspaceName?.trim() ? data.workspaceName.trim() + ' · ' + data.workspaceId.slice(-8) : data.workspaceId} />}
     {(!layers.top || layers.top.modal) && banner}
     </NavigationContainer>
-    </View>
     </Overlaid.Provider>
-    {cover}
   </BannerLayer.Provider>
   </DraftsProvider>
-  </AutomationsProvider></UnsavedProvider></PlaceProvider></Decisions.Provider>;
+  </AutomationsProvider></UnsavedProvider></PlaceProvider></Decisions.Provider>);
 }

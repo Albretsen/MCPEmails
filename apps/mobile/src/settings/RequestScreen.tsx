@@ -1,7 +1,7 @@
 import { t } from '../i18n/index.ts';
 import type { NativeStackNavigationOptions, NativeStackScreenProps } from '@react-navigation/native-stack';
-import { type ReactNode, type RefObject, useLayoutEffect, useRef, useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { type ReactNode, type RefObject, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { Platform, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { needsTime, permitted, scheduleIssue } from '../activity/timeline';
 import type { EditAttachment } from '../approval/attachmentProtocol';
 import type { Memory } from '../approval/memory';
@@ -13,8 +13,8 @@ import type { useAuth } from '../auth/useAuth';
 import { moment } from '../i18n/dates.ts';
 import { attentionHome } from '../navigation/tabs';
 import { RequestBanner } from '../notifications/BannerLayer';
-import { ReviewHeader } from '../notifications/OpeningReview';
 import { Action } from '../ui/Air';
+import { PageFrame } from '../ui/Header';
 import { Centered, LoadProblem } from '../ui/LoadProblem';
 import { SymbolView } from '../ui/Symbol';
 import { Touch } from '../ui/Touch';
@@ -54,28 +54,40 @@ type Props = NativeStackScreenProps<Routes, 'Request'> & {
   renewing: (id: string) => void;
 };
 
-export function requestOptions({ route, navigation }: Pick<Props, 'route' | 'navigation'>, tint: string): NativeStackNavigationOptions {
+export function requestOptions({ route, navigation }: Pick<Props, 'route' | 'navigation'>, tint: string, kind?: Request['item']['kind']): NativeStackNavigationOptions {
+  const { id, mailboxId, fromNotification, sheet } = route.params;
   return {
-    headerShown: !!route.params.sheet,
-    ...(route.params.fromNotification ? { animation: 'none' as const } : {}),
-    ...(route.params.sheet ? {
-      title: t('Request'), presentation: 'modal', headerBackVisible: false,
+    // A mailbox to reconnect opens here too, and an email that wasn't sent.
+    title: id === mailboxId || kind === 'failed' ? t('Details') : t('Request'),
+    ...(fromNotification ? { animation: 'none' as const } : {}),
+    ...(sheet ? {
+      presentation: 'modal', headerBackVisible: false,
       headerLeft: () => <Touch testID="close-approval-sheet" accessibilityLabel={t('Close')} accessibilityRole="button"
-        onPress={navigation.goBack} style={{ minHeight: 44, minWidth: 44, justifyContent: 'center' }}>
-        <SymbolView name={{ ios: 'xmark', android: 'close' }} size={20} tintColor={tint} />
+        onPress={navigation.goBack} style={{ minHeight: 44, minWidth: 44, alignItems: 'center', justifyContent: 'center' }}>
+        <SymbolView fixed name={{ ios: 'xmark', android: 'close' }} size={20} tintColor={tint} />
       </Touch>,
-    } : { title: t('Details') }),
+    } : {}),
   };
 }
 
-/** The bar above a request, and the banner over a sheet. */
-export function RequestFrame({ route, navigation, shown, children }: Pick<Props, 'route' | 'navigation'> & {
-  shown: (ticket?: number) => void; children: ReactNode;
+/** Around a request: tells the cover of a notification when it can go, and holds the banner over a sheet. */
+export function RequestFrame({ route, shown, children }: Pick<Props, 'route'> & {
+  shown?: (ticket: number) => void; children: ReactNode;
 }) {
-  const { sheet, notificationTicket } = route.params;
-  return <View style={{ flex: 1 }} onLayout={notificationTicket ? () => shown(notificationTicket) : undefined}>
-    {!sheet && <ReviewHeader back={navigation.goBack} />}
-    {children}{sheet && <RequestBanner />}
+  const { sheet, notificationTicket: ticket } = route.params;
+  const { height } = useWindowDimensions();
+  // Whatever happens to the layout below, nothing keeps a request covered.
+  useEffect(() => {
+    if (!ticket) return;
+    const timer = setTimeout(() => shown?.(ticket), 1000);
+    return () => clearTimeout(timer);
+  }, [ticket, shown]);
+  // iOS first lays a page out as tall as the window, and then moves it below the bar. Nobody should see that.
+  return <View style={{ flex: 1 }} onLayout={ticket ? ({ nativeEvent: { layout } }) => {
+    if (Platform.OS !== 'ios' || layout.height < height - 20) shown?.(ticket);
+  } : undefined}>
+    <PageFrame>{children}</PageFrame>
+    {sheet && <RequestBanner />}
   </View>;
 }
 

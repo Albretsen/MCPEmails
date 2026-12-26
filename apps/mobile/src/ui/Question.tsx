@@ -9,6 +9,7 @@ import { useAttention } from '../attention/theme';
 import { Action } from './Air';
 import { useReducedMotion } from './Motion';
 import { SymbolView, type SymbolViewProps } from './Symbol';
+import { Words } from './Words';
 
 /** `quiet`: another way out, or Cancel. */
 export type Choice = { label: string; id: string; press: () => void; kind?: 'main' | 'destructive' | 'quiet'; busy?: boolean; disabled?: boolean };
@@ -101,15 +102,15 @@ export function Question({ id, title, text, email, choices, cancel, children, ab
       <ScrollView ref={scroll} bounces={false} scrollEnabled={scrolls} style={s.scroll} onLayout={event => setRoom(event.nativeEvent.layout.height)}
         onContentSizeChange={(_, content) => setSize(content)}
         contentContainerStyle={[s.content, { paddingLeft: Math.max(18, inset.left), paddingRight: Math.max(18, inset.right) }, !fixed && { paddingBottom: bottom }]}>
-        <Text ref={heading} accessibilityRole="header" style={[s.title, { color: air.ink }]}>{title}</Text>
+        <Words ref={heading} beside={36} page={560} accessibilityRole="header" style={[s.title, { color: air.ink }]}>{title}</Words>
         {!!text && <Text style={[s.text, { color: air.body }]}>{text}</Text>}
         {email && <View accessible style={[s.email, { backgroundColor: air.page }]}>
           <View style={[s.dot, { backgroundColor: red ? air.errorWash : air.wash }]}>
             <SymbolView name={icons[email.icon ?? (red ? 'bin' : 'send')]} size={22} tintColor={red ? air.error : air.blue} />
           </View>
           <View style={s.copy}>
-            <Text style={[s.subject, { color: air.ink }]}>{email.subject}</Text>
-            {!!email.detail && <Text style={[s.detail, { color: air.body }]}>{email.detail}</Text>}
+            <Words beside={124} page={560} style={[s.subject, { color: air.ink }]}>{email.subject}</Words>
+            {!!email.detail && <Words beside={124} page={560} style={[s.detail, { color: air.body }]}>{email.detail}</Words>}
           </View>
         </View>}
         {children}
@@ -131,7 +132,7 @@ const s = StyleSheet.create({
   title: { fontSize: 20, lineHeight: 25, fontWeight: '700', letterSpacing: -.4 },
   text: { fontSize: 16, lineHeight: 22 },
   email: { flexDirection: 'row', alignItems: 'center', gap: 12, borderRadius: 16, borderCurve: 'continuous', padding: 12 },
-  dot: { width: 38, height: 38, borderRadius: 19, alignItems: 'center', justifyContent: 'center' },
+  dot: { padding: 8, borderRadius: 100 },
   copy: { flex: 1, gap: 2 },
   subject: { fontSize: 16, lineHeight: 21, fontWeight: '600' },
   detail: { fontSize: 14, lineHeight: 20 },

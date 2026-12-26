@@ -1,10 +1,11 @@
 import { useIsFocused } from '@react-navigation/native';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { AccessibilityInfo, AppState, BackHandler, Platform, StyleSheet, Text, View } from 'react-native';
+import { AccessibilityInfo, AppState, BackHandler, Platform, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { useAttention } from '../attention/theme';
 import { t } from '../i18n/index';
 import { Action } from '../ui/Air';
 import { haptic } from '../ui/haptics';
+import { fits } from '../ui/scale.ts';
 import { SelectionBar as Bar, TextLink } from '../ui/Selection';
 import { approvable, eligible, leftOut, leftOutText, selectionKey, type Decision } from './batch';
 import type { AppData, AttentionItem } from './contract';
@@ -84,6 +85,11 @@ export function SelectionBar({ selection }: { selection: ReturnType<typeof useSe
   }
   // How many it is about is on the button, before the tap.
   const several = selected.length > 1;
+  const reject = several ? t('Reject {count}', { count: selected.length }) : t('Reject');
+  const approve = several && approving.length ? t('Approve {count}', { count: approving.length }) : t('Approve');
+  // Side by side while each fits on one line. Below each other, Approve comes first, as on a request.
+  const { width, fontScale } = useWindowDimensions();
+  const beside = fits([reject, approve], 17, Math.min(width - 40, 560) / 2 - 22, fontScale);
   return <Bar id="batch-cancel" count={selected.length} cancel={() => { dismiss(); reset(); }}
     above={!!notice && <Text testID="batch-result" accessibilityLiveRegion="polite" style={[s.detail, { color: air.ink, paddingTop: 8 }]}>
       {notice.message}
@@ -91,11 +97,9 @@ export function SelectionBar({ selection }: { selection: ReturnType<typeof useSe
     {held > 0 && <Text testID="batch-check-sender" accessibilityLiveRegion="polite" style={[s.detail, { color: air.amber, paddingBottom: 4 }]}>
       {approving.length ? t('Open {count} of these to check the sender before you approve.', { count: held }) : t('Check the sender before you approve')}
     </Text>}
-    <View style={{ flexDirection: 'row', gap: 12 }}>
-      <View style={s.flex}><Action fit kind="softDanger" testID="batch-deny" disabled={!selected.length} onPress={() => press('reject')}
-        label={several ? t('Reject {count}', { count: selected.length }) : t('Reject')} /></View>
-      <View style={s.flex}><Action fit testID="batch-approve" disabled={!approving.length} onPress={() => press('approve')}
-        label={several && approving.length ? t('Approve {count}', { count: approving.length }) : t('Approve')} /></View>
+    <View style={beside ? { flexDirection: 'row', gap: 12 } : { flexDirection: 'column-reverse', gap: 8 }}>
+      <View style={beside && s.flex}><Action fit={beside} kind="softDanger" testID="batch-deny" disabled={!selected.length} onPress={() => press('reject')} label={reject} /></View>
+      <View style={beside && s.flex}><Action fit={beside} testID="batch-approve" disabled={!approving.length} onPress={() => press('approve')} label={approve} /></View>
     </View>
   </Bar>;
 }

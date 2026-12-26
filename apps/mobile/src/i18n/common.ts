@@ -61,7 +61,6 @@ export default {
   "Friday’s design review": ["Designmøte på fredag","Revisión de diseño del viernes","Revue graphique de vendredi","周五设计评审","Designbesprechung am Freitag","Revisão de design de sexta","金曜のデザイン確認","Revisione di venerdì","금요일 디자인 검토"],
   "No email was sent.": ["Ingen e-post ble sendt.","No se envió ningún correo.","Aucun e-mail envoyé.","未发送邮件。","Keine E-Mail gesendet.","Nenhum e-mail foi enviado.","メールは送信されていません。","Nessuna email inviata.","전송된 이메일이 없습니다."],
   "Create account": ["Opprett konto","Crear cuenta","Créer un compte","创建账户","Konto erstellen","Criar conta","アカウントを作成","Crea account","계정 만들기"],
-  "Review draft": ["Se gjennom utkast","Revisar borrador","Vérifier le brouillon","审核草稿","Entwurf prüfen","Revisar rascunho","下書きを確認","Verifica bozza","초안 검토"],
   "Preview only · No account changes": ["Forhåndsvisning · Ingen kontoendringer","Vista previa · Sin cambios en la cuenta","Aperçu · Compte inchangé","仅预览 · 不会更改账号","Vorschau · Konto unverändert","Prévia · Conta inalterada","プレビューのみ · アカウント変更なし","Anteprima · Account invariato","미리보기 · 계정 변경 없음"],
   "Connect your inbox": ["Koble til innboksen din","Conecta tu buzón","Connectez votre boîte mail","连接你的邮箱","Postfach verbinden","Conecte sua caixa de entrada","受信トレイを接続","Collega la tua casella","메일함 연결"],
   "Check again": ["Sjekk igjen","Volver a comprobar","Revérifier","再次检查","Erneut prüfen","Verificar de novo","再確認","Ricontrolla","다시 확인"],

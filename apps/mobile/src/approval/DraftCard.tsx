@@ -2,6 +2,7 @@ import { StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { panel, useAttention } from '../attention/theme';
 import { t } from '../i18n/index.ts';
 import { ErrorText } from '../ui/Air';
+import { breakable } from '../ui/scale.ts';
 import { SymbolView } from '../ui/Symbol';
 import { Touch, space } from '../ui/Touch';
 import { AddressValue } from './AddressValue';
@@ -19,7 +20,7 @@ export function DraftHeading({ assistant, time, title, edit, reserveEdit, busy, 
   const { width, fontScale } = useWindowDimensions();
   const stacked = stackAddresses(width, fontScale);
   return <View style={s.heading}>
-    <View style={stacked ? { gap: space[8], alignItems: 'flex-start' } : s.line}>
+    <View style={stacked ? s.stack : s.line}>
       <Text style={[s.author, { color: air.blue }]}>{assistant}</Text>
       {time ? <Text style={[s.caption, !stacked && s.grow, { color: air.muted }]}>
         {time}{expires && <Text testID="request-expiry" style={expires.soon && { color: air.amber }}>{' · ' + expires.text}</Text>}
@@ -73,7 +74,7 @@ export function DraftCard({ draft, open, notice, problem }: {
           <Text style={[s.caption, { color: air.muted, width: stacked ? undefined : column }]}>{label}</Text>
           {reason && wrong && holds(address) ? <View style={!stacked && s.grow}><Marked stacked={stacked} value={address} wrong={wrong} /></View> : stacked && address
             ? <AddressValue value={address} style={[s.addressText, { color: air.ink }]} />
-            : <Text style={[s.addressText, !stacked && s.grow, { color: reason && !wrong ? air.error : address ? air.ink : air.muted }]}>{address || t('None')}</Text>}
+            : <Text style={[s.addressText, !stacked && s.grow, { color: reason && !wrong ? air.error : address ? air.ink : air.muted }]}>{breakable(address) || t('None')}</Text>}
         </View>
         <ErrorText field message={reason} said={problem?.said} />
         </View>;
@@ -102,6 +103,8 @@ const s = StyleSheet.create({
   heading: { paddingHorizontal: space[4], gap: space[2] },
   // As high as with Edit, so the title stays where it is without it.
   line: { flexDirection: 'row', alignItems: 'center', gap: space[12], minHeight: 44 },
+  // With large text, one below the other. It starts as far down as the words in that line, below the edge of the bar (ui/Header.tsx).
+  stack: { alignItems: 'flex-start', gap: space[8], paddingTop: space[12] },
   edit: { minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: space[4] },
   // An automation can have a long name. The time beside it keeps its room.
   author: { flexShrink: 1, maxWidth: '50%', fontSize: 15, fontWeight: '600' },
@@ -118,4 +121,4 @@ const s = StyleSheet.create({
 
 export const reviewPage = s.page;
 /** The look of a draft that is read, also for one whose text can be changed in place. */
-export const reading = { heading: s.heading, line: s.line, author: s.author, caption: s.caption, subject: s.subject, prose: s.prose, label: s.label, row: s.row };
+export const reading = { heading: s.heading, line: s.line, stack: s.stack, author: s.author, caption: s.caption, subject: s.subject, prose: s.prose, label: s.label, row: s.row };

@@ -1,0 +1,6 @@
+<!-- The sky of the app's first page, in the three colors a shape can have. -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+    <gradient android:angle="270" android:startColor="@color/widget_sky_top"
+        android:centerColor="@color/widget_sky" android:endColor="@color/widget_sky_bottom" />
+    <corners android:radius="@dimen/widget_radius" />
+</shape>

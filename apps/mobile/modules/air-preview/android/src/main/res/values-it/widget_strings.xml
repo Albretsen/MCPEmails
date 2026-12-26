@@ -1,0 +1,15 @@
+<resources>
+    <string name="widget_label">Da gestire</string>
+    <string name="widget_description">Quante email aspettano la tua decisione.</string>
+    <string name="widget_waiting">in attesa</string>
+    <string name="widget_one">1 email in attesa</string>
+    <string name="widget_many">%1$d email in attesa</string>
+    <string name="widget_clear">Tutto in ordine</string>
+    <string name="widget_sign_in">Apri MCPEmails per accedere</string>
+    <string name="widget_open">Apri e decidi cosa inviare</string>
+    <string name="widget_ends_now">Scade tra meno di un minuto</string>
+    <string name="widget_ends_minutes">Scade tra %1$d min</string>
+    <string name="widget_ends_hours">Scade tra %1$d h</string>
+    <string name="widget_ends_day">Scade tra 1 giorno</string>
+    <string name="widget_ends_days">Scade tra %1$d giorni</string>
+</resources>

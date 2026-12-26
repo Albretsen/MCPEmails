@@ -219,7 +219,7 @@ function AskMailboxes({ store, close }: { store: AskStore; close: () => void }) 
       <View style={s.side} />
       <Text accessibilityRole="header" maxFontSizeMultiplier={1.6} style={[s.heading, { color: air.ink }]}>{t('Ask me before sending')}</Text>
       <Touch testID="ask-done" accessibilityRole="button" accessibilityLabel={t('Done')} onPress={() => { feedback(); close(); }} style={s.side}>
-        <View style={s.done}><SymbolView name={{ ios: 'checkmark', android: 'check' }} size={19} tintColor="#fff" /></View>
+        <View style={s.done}><SymbolView fixed name={{ ios: 'checkmark', android: 'check' }} size={19} tintColor="#fff" /></View>
       </Touch>
     </View>
     <Waiting shown={store.stale} />
