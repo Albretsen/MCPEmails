@@ -58,7 +58,7 @@ function AttentionRow({ item, first, last, openItem, decide }: Pick<Props, 'open
   ];
   return <JoinedCard first={first} last={last}>
     <RowActions id={id} {...review && { lead: approve, trail: reject, menu: [approve, reject] }}>
-      <MailRow id={id} subject={failed ? t('Send failed') : item.title} to={review ? [item.recipient] : undefined} inbox={review ? undefined : item.mailbox}
+      <MailRow id={id} subject={failed ? t('Not sent') : item.title} to={review ? [item.recipient] : undefined} inbox={review ? undefined : item.mailbox}
         icon={!review && <ItemIcon kind={item.kind} subject={item.title} />} preview={review ? item.summary : failed ? item.title + ' · ' + item.recipient : undefined}
         scheduled={item.scheduled} source={review ? item.assistant + ' · ' + item.time : item.time} press={() => openItem(item)} />
     </RowActions>
@@ -100,7 +100,7 @@ function Status({ scenario, retry, openRecent, card }: { scenario: AttentionStat
         <CaughtUpSky />
       ) : <Loading />}
       <Words beside={40} accessibilityRole="header" accessibilityLiveRegion="polite"
-        style={[styles.statusTitle, { color: air.ink }]}>{clear ? t('You’re all caught up') : t('Checking for updates…')}</Words>
+        style={[styles.statusTitle, { color: air.ink }]}>{clear ? t('All caught up') : t('Checking for updates…')}</Words>
       {clear && openRecent && <Recent onPress={openRecent} />}
     </Animated.View>
   );
@@ -184,7 +184,7 @@ export function AccountHome({ auth, snapshot, retry, openSettings, openMailbox, 
   const staging = !!auth && isHosted(auth.environment);
   const counts = summary ? [
     [summary.pendingCount, t('Waiting for approval')],
-    [summary.failedCount, t('Failed sends')],
+    [summary.failedCount, t('Not sent')],
     [summary.disconnectedCount, t('Disconnected inboxes')],
   ] as const : [];
   const clear = summary?.mailboxConnected && counts.every(([count]) => count === 0);

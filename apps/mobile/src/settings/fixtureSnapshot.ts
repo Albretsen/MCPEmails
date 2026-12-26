@@ -89,7 +89,7 @@ export async function snapshot({ client, userId, workspaceId, inboxIds }: Scope,
     });
   }
   for (const row of complete(failures)) attention.push({
-    id: row.id, mailboxId: row.inbox_id, kind: 'failed', subject: t('Scheduled send failed'),
+    id: row.id, mailboxId: row.inbox_id, kind: 'failed', subject: t('Scheduled email not sent'),
     createdAt: row.created_at, revision: 0, recipients: [],
   });
   attention.sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt));

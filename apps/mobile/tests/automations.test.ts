@@ -38,12 +38,12 @@ test('each state has its own line and only what a person must act on needs a fix
   assert.equal(line({ ...stopped }), 'Stopped · Inbox reconnected');
   assert.equal(line({ ...stopped, cause: 'plan' }), 'Stopped · Runs kept failing');
   assert.equal(line({ mailbox: broken }), 'Inbox disconnected');
-  assert.equal(line({ state: 'off', lastCheckAt: at(9, 18) }), 'Paused · Last checked Friday');
-  assert.equal(line({ state: 'off', lastCheckAt: at(9, 8) }), 'Paused · Last checked December 8');
-  assert.equal(line({ state: 'off', lastCheckAt: null }), 'Paused · Hasn’t checked yet');
+  assert.equal(line({ state: 'off', lastCheckAt: at(9, 18) }), 'Off · Last checked Friday');
+  assert.equal(line({ state: 'off', lastCheckAt: at(9, 8) }), 'Off · Last checked December 8');
+  assert.equal(line({ state: 'off', lastCheckAt: null }), 'Off · Hasn’t checked yet');
   assert.equal(line({ failing: true, cause: 'folder', result: run({ done: 3 }) }), 'Last run failed · Folder not found');
   assert.equal(line({ failing: true, cause: 'unknown' }), 'Last run failed');
-  assert.equal(line({ paused: { reason: 'plan', until: at(9, 23) } }), 'Paused by your plan until Tomorrow');
+  assert.equal(line({ paused: { reason: 'plan', until: at(9, 23) } }), 'Paused by your plan until tomorrow');
   assert.equal(line({ paused: { reason: 'parked', until: null } }), 'Paused with its inbox');
   assert.match(line({ action: 'forward', waiting: 1, result: run({ queued: 1, forwards: { ...forwards, waiting: 1 } }) }), /^1 waiting for approval · 0?9:00/);
   assert.deepEqual([fix({ ...stopped }), fix({ mailbox: broken }), fix({ mailbox: { ...broken, state: 'unavailable' } })], [true, true, true]);
@@ -58,8 +58,8 @@ test('a forward is only called sent when it was', () => {
   assert.equal(title({ done: 3 }), 'Found 3 emails');
   assert.equal(title({ status: 'failed', cause: 'search' }), 'Failed run');
   const item = { id: 'i', subject: null, sender: null, action: 'forward' as Item['action'], withoutApproval: false };
-  assert.equal(itemState({ ...item, outcome: 'done', forward: null }).text, 'Outcome no longer on record');
-  assert.equal(itemState({ ...item, outcome: 'queued', forward: 'sent', withoutApproval: true }).text, 'Sent without approval');
+  assert.equal(itemState({ ...item, outcome: 'done', forward: null }).text, 'No longer known');
+  assert.equal(itemState({ ...item, outcome: 'queued', forward: 'sent', withoutApproval: true }).text, 'Sent without asking');
   assert.equal(itemState({ ...item, action: 'move', outcome: 'done', forward: null }).text, 'Moved');
 });
 
@@ -120,7 +120,7 @@ test('details are read back in full, and an unknown condition is admitted', () =
   assert.match(finds([{ field: 'from', value: 'a@example.org' }, { field: 'new_field', value: 'x' }]), /a@example.org\nSee the web/);
   assert.equal(then(row({ action: 'forward', targets: ['a@example.org', 'b@example.org'] })), 'Forward to a@example.org, b@example.org');
   assert.deepEqual([15, 60, 180, 1440].map(checks), ['Every 15 minutes', 'Every hour', 'Every 3 hours', 'Once a day']);
-  assert.match(plain(stateDetail(row({ nextCheckAt: at(11) }), now))!, /^Next check: Today, 11:00/);
+  assert.match(plain(stateDetail(row({ nextCheckAt: at(11) }), now))!, /^Next check: today, 11:00/);
   assert.equal(stateDetail(row(), now), 'Checking soon');
 });
 

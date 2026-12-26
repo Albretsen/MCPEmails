@@ -27,7 +27,7 @@ Record build SHA, platform, viewport, text size, session type, starting state, t
 | A7 Save reliably | Paired → repeat A6 rapidly, then reopen from Inboxes → the inbox → New mail in your browser. Repeat with network disconnected during save and once while backgrounding. Reconnect and relaunch. | The last chosen value survives relaunch and is saved once there is a connection. No changes leak to a second inbox. Restore original values. |
 | A8 Protect a scheduled send | Queue → Print estimate → Edit → Now → Cancel → Keep editing → Cancel → Discard → Approve schedule → Undo → Approve schedule | Original time remains. The request leaves at once and the card says Approved. Undo brings it back. No immediate-send wording. |
 | A9 Reject from an alert | Queue → Preview → walkthrough, or open the queue link ending in walkthrough instead of populated. Wait for arrival, expand → Reject → simulate verification → Recent activity | One rejection, no remaining request. Repeat with Review and cancel verification. The draft remains pending. |
-| A10 Recover from failure | Open queue with offline, then error in place of populated → Try again each time. Open Send failed and resolve the sample. | Retry restores items. Failed send explains that nothing was sent. Resolution moves the sample to history. |
+| A10 Recover from failure | Open queue with offline, then error in place of populated → Try again each time. Open Not sent and resolve the sample. | Retry restores items. Failed send explains that nothing was sent. Resolution moves the sample to history. |
 
 ## Support-driven scenarios
 
@@ -85,7 +85,7 @@ Use the isolated test account for every case that sends. A normal account create
 
 | ID and goal | Steps | Expected result |
 | --- | --- | --- |
-| E1 Refused password | Change an IMAP mailbox's password at the provider, then have the assistant read mail. | Attention shows Mailbox disconnected. Settings says 1 needs attention, and Reconnect needed for that inbox. |
+| E1 Refused password | Change an IMAP mailbox's password at the provider, then have the assistant read mail. | Attention shows Inbox disconnected. Settings says 1 needs a fix, and Disconnected for that inbox. |
 | E2 What waits | On that mailbox have one hold, two scheduled emails and one automation. Open the item. | Three lines under Waiting for you to reconnect, and one main button. |
 | E3 Clears itself | Keep the page open while the assistant fails again. Then reconnect in the browser and return. | The page stays. Then Mailbox reconnected, and the item is gone without a restart. |
 | E4 Only a timeout | Make the mail server unreachable. | Nothing in Attention and no push. |
@@ -110,7 +110,7 @@ Use the isolated test account for every case that sends. A normal account create
 | --- | --- | --- |
 | F1 Offer | As owner open a held automation forward with no rule. Turn the switch on. | The switch starts off. Recipients, automation, inbox, matching emails, note and limits are shown. |
 | F2 Switch off | Approve with the switch off. | No rule. The next forward waits. |
-| F3 Switch on | Approve with it on, with Face ID enabled. Send one more matching email from a verified sender. | The question lists everything, then Face ID, then Approved with Undo. After that the card says Sent · Rule saved. The next email goes without approval and today's count goes up by one. It says that these forwards go out without the inbox signature, and the next one does. |
+| F3 Switch on | Approve with it on, with Face ID enabled. Send one more matching email from a verified sender. | The question lists everything, then Face ID, then Approved with Undo. After that the card says Sent · Always allowed. The next email goes without approval and today's count goes up by one. It says that these forwards go out without the inbox signature, and the next one does. |
 | F4 Cancel | Cancel the question, then Face ID. Then let both through and tap Undo. | Nothing approved and no rule, all three times. |
 | F5 Lost answer | Block `/api/mobile/allow` after the offer loads and approve. Unblock it after a minute. | The email is approved. The card says that the rule couldn’t be confirmed, stays until it is closed and opens the rules. One rule at most. It never says that no rule was added after an unclear try. |
 | F6 Changed underneath | While the review is open, change the automation's filter, note or recipients on the web. Approve with the switch on. | The email is approved, no rule is saved, and a tap on the card opens the rules. |
@@ -295,7 +295,7 @@ Use a staging account, or `preview/attention/held-activity` for every state at o
 | R1 One row | Approve a request, one with a later time and a forward of an automation. Open Activity. | One row for each, that goes from Sending… to Sent, or says Scheduled for and when. Its page tells who asked, who approved and when it was sent. |
 | R2 It failed | Approve a request that the provider refuses. | One row that says Not sent, never Approved. Try again is on its page and on the row. |
 | R3 Ask again | Let a request expire → Activity → swipe right, or open it → Ask for approval again. Reject the new one. | The row says Asked again at once, and its page leads to the request in Attention. After the answer it says Rejected and leads there. |
-| R4 Cancel and Undo | Scheduled → swipe left → Undo. Cancel again and wait for the card to go. Repeat from the page, and in airplane mode. | It leaves the list at once, comes back, and is then Cancelled. No question. In airplane mode it comes back and a card says that it couldn’t be cancelled. |
+| R4 Cancel and Undo | Scheduled → swipe left → Undo. Cancel again and wait for the card to go. Repeat from the page, and in airplane mode. | It leaves the list at once, comes back, and is then Canceled. No question. In airplane mode it comes back and a card says that it couldn’t be cancelled. |
 | R5 Change the time | Change time on a scheduled send → pick one → Undo. | The new time shows at once, the old one after Undo. Nothing is sent early. |
 | R6 Filters | Open each one, also on an account where it is empty, then pull to refresh. | Its own words and icon when there is nothing. The list never jumps, and the filter stays in sight. |
 | R7 Days and size | Entries of today, yesterday, earlier this week and last month. Scroll fast through 200. Repeat at the largest text. | Today, Yesterday, the weekday, then the date. No gaps while scrolling, nothing cut off. |
@@ -304,7 +304,7 @@ Use a staging account, or `preview/attention/held-activity` for every state at o
 
 | ID and goal | Steps | Expected result |
 | --- | --- | --- |
-| S1 What an inbox needs | One disconnected inbox and one whose setup was never finished. Reconnect the first, then open the second. | 1 needs attention, as in Attention. After that 1 not finished, while Attention says that you’re all caught up. The tap goes on with the setup in the browser. |
+| S1 What an inbox needs | One disconnected inbox and one whose setup was never finished. Reconnect the first, then open the second. | 1 needs a fix, as in Attention. After that 1 not finished, while Attention says All caught up. The tap goes on with the setup in the browser. |
 | S2 Switches | Move each switch quickly several times. Repeat in airplane mode. | It moves at once and nobody says Saved. Without a connection it stays and is saved later. Only Ask me before sending goes back, and a card says why. |
 | S3 Sender name | Settings → Inboxes → an inbox → change the name → Back → return → Save. | The typed name is still there. Save shows only while it differs, then Saved. |
 | S4 Quiet hours | Turn them on with two inboxes, then change them for one of them only. Set the phone to another time zone. | One switch for both, then a row for each. The page says which city’s time it is. |

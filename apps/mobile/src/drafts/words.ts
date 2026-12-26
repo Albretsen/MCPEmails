@@ -34,9 +34,9 @@ const refusals = (): Record<Refusal, string> => ({
 });
 
 const causes = (address?: string): Partial<Record<Cause, string>> => ({
-  recipient_refused: address ? t('Not sent. The mail server didn’t accept {address}. Check the address, or remove it and send again.', { address })
-    : t('Not sent. The mail server didn’t accept one of the recipients. Check the addresses and try again.'),
-  recipient_not_allowed: address ? t('Not sent. This test server can’t send to {address}. Use a test address instead.', { address }) : undefined,
+  recipient_refused: address ? t('Not sent. Your email provider didn’t accept {address}. Check the address, or remove it and send again.', { address })
+    : t('Not sent. Your email provider didn’t accept one of the recipients. Check the addresses and try again.'),
+  recipient_not_allowed: address ? t('Not sent. This test version can’t send to {address}. Use a test address instead.', { address }) : undefined,
   sender_refused: address ? t('Not sent. Your email provider doesn’t allow sending from {address}. Check your sender addresses in your email account.', { address }) : undefined,
   too_large: t('Not sent. This email is too large for your email provider. Remove attachments in your mail app, then try again.'),
   content_refused: t('Not sent. Your email provider’s spam filter refused this email. Change the text, then try again.'),

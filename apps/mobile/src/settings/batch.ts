@@ -87,7 +87,7 @@ export function leftOut(keys: string[], data: AppData): Refusal[] {
 
 const reasons: Record<Refusal, () => string> = {
   changed: () => t('changed since you looked'), expired: () => t('expired'), handled: () => t('already handled'),
-  not_allowed: () => t('not yours to decide'), mailbox: () => t('inbox disconnected'), late: () => t('scheduled time passed'),
+  not_allowed: () => t('not yours to decide'), mailbox: () => t('inbox disconnected'), late: () => t('send time passed'),
   limit: () => t('plan limit reached'), review: () => t('open to check the sender'),
   paused: () => t('sending is paused'), daily: () => t('daily sending limit reached'), failed: () => t('try again'),
   gone: () => t('the email is no longer in the inbox'), blocked: () => t('the email changed in the inbox'),

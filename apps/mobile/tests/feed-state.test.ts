@@ -43,13 +43,13 @@ function account(...states: string[]) {
   return { mailboxes, attention };
 }
 
-test('Settings says that an inbox needs attention exactly when Attention lists it', () => {
+test('Settings says that an inbox needs a fix exactly when Attention lists it', () => {
   const { mailboxes, attention } = account('active', 'pending', 'error');
   assert.deepEqual(mailboxes.map(box => inboxState({ attention }, box)), ['connected', 'unfinished', 'attention']);
   // A failed send or a request says nothing about the inbox itself.
   const other = attention.map(item => ({ ...item, kind: 'failed' as const }));
   assert.equal(inboxState({ attention: other }, mailboxes[0]), 'connected');
-  // Whatever the status says: Attention has it, so it needs attention.
+  // Whatever the status says: Attention has it, so it needs a fix.
   assert.equal(inboxState({ attention: [{ ...attention[0], mailboxId: 'box0' }] }, mailboxes[0]), 'attention');
 });
 
@@ -60,7 +60,7 @@ test('the summary of all inboxes names the most urgent thing only', () => {
   assert.equal(text('active', 'active'), 'All connected');
   assert.equal(text('active', 'pending'), '1 not finished');
   assert.equal(text('pending', 'pending'), '2 not finished');
-  assert.equal(text('error', 'pending', 'active'), '1 needs attention');
-  assert.equal(text('error', 'error'), '2 need attention');
+  assert.equal(text('error', 'pending', 'active'), '1 needs a fix');
+  assert.equal(text('error', 'error'), '2 need a fix');
   assert.deepEqual(['active', 'pending', 'error'].map(status => inboxesState(account(status)).state), ['connected', 'unfinished', 'attention']);
 });

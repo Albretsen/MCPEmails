@@ -26,7 +26,7 @@ export function CheckConnection({ client, rejected }: { client: InboxClient; rej
     setBusy(true);
     const health = await client.check().catch(() => undefined);
     const text = health === 'healthy' ? t('Works. Checked at {time}.', { time: clock(new Date()) })
-      : health === 'rejected' ? t('Reconnect needed') : t('Couldn’t check the connection. Try again.');
+      : health === 'rejected' ? t('Disconnected') : t('Couldn’t check the connection. Try again.');
     setBusy(false);
     setResult(text);
     AccessibilityInfo.announceForAccessibility(text);

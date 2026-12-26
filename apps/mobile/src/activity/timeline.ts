@@ -85,7 +85,7 @@ export function statusOf({ entry, requests }: Pick<Story, 'entry' | 'requests'>,
     case 'unconfirmed': return { state, text: t('Not confirmed as sent'), tone: 'amber' };
     case 'failed': return { state, text: t('Not sent'), tone: 'error' };
     case 'rejected': return { state, text: t('Rejected'), tone: 'muted' };
-    case 'cancelled': return { state, text: t('Cancelled'), tone: 'muted' };
+    case 'cancelled': return { state, text: t('Canceled'), tone: 'muted' };
   }
 }
 
@@ -104,7 +104,7 @@ export function stepsOf({ requests, sends, entry }: Story, now = new Date()): St
     const at = row.updatedAt;
     if (row.status === 'expired') steps.push({ state: 'expired', text: t('Expired'), at });
     else if (row.status === 'rejected') steps.push({ state: 'rejected', text: by ? t('Rejected by {name}', by) : t('Rejected'), at });
-    else if (row.status === 'cancelled') steps.push({ state: 'cancelled', text: t('Cancelled'), at });
+    else if (row.status === 'cancelled') steps.push({ state: 'cancelled', text: t('Canceled'), at });
     else steps.push({ state: 'approved', text: by ? t('Approved by {name}', by) : t('Approved'), at });
   });
   // The new request is still waiting, or too long ago to be here.

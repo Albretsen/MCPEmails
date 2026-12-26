@@ -43,7 +43,7 @@ test('each inbox opens the page that changes it, and a disconnected one is never
   state.data.mailboxes[1].status = 'disconnected';
   const [works, broken] = state.data.mailboxes.map(box => sendingState(state, box));
   assert.deepEqual(works.page, { name: 'Sending rule', mailboxId: '0' });
-  assert.deepEqual(broken, { text: 'Reconnect needed', asks: false, page: { name: 'Mailbox', mailboxId: '1' } });
+  assert.deepEqual(broken, { text: 'Disconnected', asks: false, page: { name: 'Mailbox', mailboxId: '1' } });
   assert.equal(inboxSummary(state)?.title, 'inbox0@example.com');
 });
 

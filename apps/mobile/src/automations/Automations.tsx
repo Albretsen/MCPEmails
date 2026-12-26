@@ -144,7 +144,7 @@ function Facts({ row, canManage }: { row: Detail; canManage: boolean }) {
   const facts = [
     [t('Inbox'), row.mailbox.email], [t('Finds'), finds(row.filter)], [t('Then'), then(row)],
     [t('Approval'), row.action !== 'forward' || row.withoutApproval === null ? '' : row.withoutApproval
-      ? t('Sends without approval') : canManage ? t('You approve each forward') : t('An owner or admin approves each forward')],
+      ? t('Sends without asking') : canManage ? t('You approve each forward') : t('An owner or admin approves each forward')],
     [t('Checks'), checks(row.intervalMinutes)],
   ];
   const column = labelColumn(facts.map(([label]) => label), rowStyles.detail.fontSize, fontScale);
@@ -231,7 +231,7 @@ export function AutomationDetail({ id, openRun, openAttention, reconnect, back, 
     {row.state !== 'stopped' && <Section note={!canManage ? t('Only workspace owners and admins can turn automations on or off.')
       : row.paused ? row.paused.reason === 'parked' ? t('Your plan doesn’t include this inbox right now. It starts again by itself when the inbox is back.')
         : t('It starts again by itself.') : !on ? catchUp(row) : undefined}>
-      <Row title={on ? t('On') : t('Paused')} detail={broken ? undefined : stateDetail(row)}
+      <Row title={on ? t('On') : t('Off')} detail={broken ? undefined : stateDetail(row)}
         end={canManage ? <Toggle row={row} /> : undefined} />
     </Section>}
     {row.failing && !broken && <Section>

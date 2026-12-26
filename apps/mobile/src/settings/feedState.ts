@@ -7,7 +7,7 @@ export function showPullRefresh(focused: boolean, pulled: boolean, refreshing: b
 
 export function emptyFeed(mailboxes: readonly { status: string }[]) {
   if (mailboxes.some(box => box.status === 'active')) {
-    return { connected: true, title: t('You’re all caught up'), icon: { ios: 'checkmark.circle', android: 'check_circle' } } as const;
+    return { connected: true, title: t('All caught up'), icon: { ios: 'checkmark.circle', android: 'check_circle' } } as const;
   }
   return {
     connected: false,
@@ -30,7 +30,7 @@ export function inboxesState(data: Pick<AppData, 'attention' | 'mailboxes'>) {
   const attention = count('attention');
   const unfinished = count('unfinished');
   if (attention) return { state: 'attention',
-    text: attention === 1 ? t('{count} needs attention', { count: attention }) : t('{count} need attention', { count: attention }) } as const;
+    text: attention === 1 ? t('{count} needs a fix', { count: attention }) : t('{count} need a fix', { count: attention }) } as const;
   if (unfinished) return { state: 'unfinished', text: t('{count} not finished', { count: unfinished }) } as const;
   return { state: 'connected', text: !states.length ? t('No inboxes') : states.length === 1 ? t('Connected') : t('All connected') } as const;
 }
@@ -51,7 +51,7 @@ export function attentionSubject(item: Pick<AttentionItem, 'kind' | 'subject'> &
   if (item.kind === 'disconnected') return item.subject === 'Mailbox unavailable'
     ? t('Inbox unavailable') : t('Inbox disconnected');
   if (item.kind === 'failed') return item.subject === 'Check send status'
-    ? t('Check send status') : t('Scheduled send failed');
+    ? t('Not confirmed as sent') : t('Scheduled email not sent');
   // The server's own words, for a request whose email this person can't see.
   return !item.draft && item.subject === 'Send awaiting approval' ? t('Request') : item.subject;
 }

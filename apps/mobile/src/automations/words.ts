@@ -3,8 +3,8 @@ import { clock, dayName, moment, startOfDay } from '../i18n/dates.ts';
 import type { Automation, Cause, Detail, Filter, Item, Run } from './contract.ts';
 import { needsFix, type Problem } from './store.ts';
 
-/** Today by the clock, anything older by its day. */
-const brief = (at: string, now: Date) => startOfDay(at) === startOfDay(now) ? clock(at) : dayName(startOfDay(at), now);
+/** Today by the clock, anything older by its day. `inside` as in `dayName`. */
+const brief = (at: string, now: Date, inside = false) => startOfDay(at) === startOfDay(now) ? clock(at) : dayName(startOfDay(at), now, inside);
 const join = (...parts: (string | false | null | undefined)[]) => parts.filter(Boolean).join(' · ');
 
 const reasons = (row: Automation): Record<Cause, string> => ({
@@ -37,7 +37,7 @@ export function runTitle(run: Run): string {
       if (forwards.sending) parts.push(t('{count} sending', { count: forwards.sending }));
       if (forwards.rejected) parts.push(t('{count} rejected', { count: forwards.rejected }));
       if (forwards.expired) parts.push(t('{count} expired', { count: forwards.expired }));
-      if (forwards.failed + failed) parts.push(t('{count} failed', { count: forwards.failed + failed }));
+      if (forwards.failed + failed) parts.push(t('{count} not sent', { count: forwards.failed + failed }));
       return parts.join(', ');
     }
     // The approvals are no longer on record. Finding mail is all that is known.
@@ -50,7 +50,7 @@ export function runTitle(run: Run): string {
           : action === 'draft_reply' ? done === 1 ? t('Drafted {count} reply', { count }) : t('Drafted {count} replies', { count })
             : done === 1 ? t('Handled {count} email', { count }) : t('Handled {count} emails', { count }));
   }
-  if (failed) parts.push(t('{count} failed', { count: failed }));
+  if (failed) parts.push(action === 'forward' ? t('{count} not sent', { count: failed }) : t('{count} failed', { count: failed }));
   return parts.join(', ') || (run.status === 'failed' ? t('Failed run') : t('Nothing to do'));
 }
 
@@ -63,8 +63,8 @@ export function rowLine(row: Automation, now = new Date()): Line {
   if (row.state === 'stopped') return amber(join(t('Stopped'), reason(row)));
   if (needsFix(row)) return amber(reason(row));
   const waiting = row.waiting > 0 && t('{count} waiting for approval', { count: row.waiting });
-  if (row.state === 'off') return muted(join(t('Paused'), waiting ||
-    (row.lastCheckAt ? t('Last checked {date}', { date: brief(row.lastCheckAt, now) }) : t('Hasn’t checked yet'))));
+  if (row.state === 'off') return muted(join(t('Off'), waiting ||
+    (row.lastCheckAt ? t('Last checked {date}', { date: brief(row.lastCheckAt, now, true) }) : t('Hasn’t checked yet'))));
   if (row.paused) return amber(pausedText(row, now));
   if (waiting) return muted(join(waiting, row.result?.forwards?.waiting ? brief(row.result.at, now) : null));
   if (row.failing) return amber(join(t('Last run failed'), row.cause && row.cause !== 'unknown' ? reason(row) : null));
@@ -74,14 +74,14 @@ export function rowLine(row: Automation, now = new Date()): Line {
 
 export function pausedText(row: Automation, now = new Date()) {
   return row.paused?.reason === 'parked' ? t('Paused with its inbox')
-    : row.paused?.until ? t('Paused by your plan until {date}', { date: brief(row.paused.until, now) }) : t('Paused by your plan');
+    : row.paused?.until ? t('Paused by your plan until {date}', { date: brief(row.paused.until, now, true) }) : t('Paused by your plan');
 }
 
 export function stateDetail(row: Automation, now = new Date()): string | undefined {
-  if (row.state !== 'on') return row.lastCheckAt ? t('Last checked {date}', { date: moment(row.lastCheckAt, now) }) : t('Hasn’t checked yet');
+  if (row.state !== 'on') return row.lastCheckAt ? t('Last checked {date}', { date: moment(row.lastCheckAt, now, true) }) : t('Hasn’t checked yet');
   if (row.paused) return pausedText(row, now);
   if (row.running) return t('Checking now…');
-  return row.nextCheckAt ? t('Next check: {time}', { time: moment(row.nextCheckAt, now) }) : t('Checking soon');
+  return row.nextCheckAt ? t('Next check: {time}', { time: moment(row.nextCheckAt, now, true) }) : t('Checking soon');
 }
 
 /** Said before the switch is moved, never after. */
@@ -196,17 +196,17 @@ export function groupRuns(runs: Run[], now = new Date()): Group[] {
 }
 
 export function itemState(item: Item): { text: string; tone: 'green' | 'amber' | 'error' | 'muted' } {
-  if (item.outcome === 'failed' || item.forward === 'failed') return { text: t('Failed'), tone: 'error' };
+  if (item.outcome === 'failed' || item.forward === 'failed') return { text: item.action === 'forward' ? t('Not sent') : t('Failed'), tone: 'error' };
   if (item.outcome === 'skipped') return { text: t('Skipped'), tone: 'muted' };
   const { action } = item;
   if (item.outcome === 'queued' || action === 'forward') {
     switch (item.forward) {
       case 'waiting': return { text: t('Waiting for approval'), tone: 'amber' };
-      case 'sending': return { text: t('Sending'), tone: 'muted' };
-      case 'sent': return { text: item.withoutApproval ? t('Sent without approval') : t('Sent'), tone: 'green' };
+      case 'sending': return { text: t('Sending…'), tone: 'muted' };
+      case 'sent': return { text: item.withoutApproval ? t('Sent without asking') : t('Sent'), tone: 'green' };
       case 'rejected': return { text: t('Rejected'), tone: 'muted' };
       case 'expired': return { text: t('Expired'), tone: 'muted' };
-      default: return { text: t('Outcome no longer on record'), tone: 'muted' };
+      default: return { text: t('No longer known'), tone: 'muted' };
     }
   }
   return { tone: 'green', text: action === 'move' ? t('Moved') : action === 'label' ? t('Labeled')

@@ -276,7 +276,7 @@ function DraftReview({ item, onDecision, live, choice, check, editing, setEditin
           {t('This request changed. You’re looking at the latest version.')}
         </Text>}
         {live?.retimed && draft.scheduled && <Text testID="draft-retimed" style={[reading.caption, { color: air.body, marginHorizontal: space[4] }]}>
-          {t('Its send time had passed. New time: {time}.', { time: moment(draft.scheduled) })}
+          {t('Its send time had passed. New time: {time}.', { time: moment(draft.scheduled, new Date(), true) })}
         </Text>}
         <SenderWarning reason={live?.senderWarning} />
         {live?.original && <OriginalMessage load={live.original} />}

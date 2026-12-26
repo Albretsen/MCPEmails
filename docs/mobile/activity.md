@@ -7,7 +7,7 @@ Attention keeps what waits and what is wrong. Activity is its own [tab](attentio
 The server sends an approval and its send as separate entries, and a new entry for every request that is put up again. `stories` in `src/activity/timeline.ts` joins them on the phone, so it also works for older entries:
 
 - A send belongs to the request in its `approvalId`, and an expired request to the one in its `renewedAs`, in the same inbox. An entry whose partner isn't in the list stays alone.
-- The row says where the email is now (`statusOf`): Sent, Scheduled for tomorrow, 09:00, Sending…, Not sent, Not confirmed as sent, Rejected, Expired, Cancelled, or Approved when no send is known. With several sends the last one decides. A failure is never hidden behind “Approved”.
+- The row says where the email is now (`statusOf`): Sent, Scheduled for tomorrow, 09:00, Sending…, Not sent, Not confirmed as sent, Rejected, Expired, Canceled, or Approved when no send is known. With several sends the last one decides. A failure is never hidden behind “Approved”.
 - An expired request that was put up again says “Asked again” until the new one has a result. Its page leads to the request in Attention while it waits.
 - The page tells the whole story in order (`stepsOf`): who asked, who decided, when it was scheduled and how it ended. The queue gives every send a time, so a time is only told when somebody chose it.
 - The filters look at the joined rows.

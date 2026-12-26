@@ -74,7 +74,7 @@ const pending: Omit<AttentionItem, 'revision'>[] = [
   {
     id: 'booking', kind: 'failed', title: t('Studio booking'), assistant: 'Claude',
     mailbox: personal, recipient: 'Lina Park', time: t('24m ago'),
-    summary: t('The mail server didn’t accept this message. It hasn’t been sent.'),
+    summary: t('Your email provider didn’t accept this email. It hasn’t been sent.'),
   },
   {
     id: 'studio', kind: 'disconnected', title: t('Reconnect inbox'), assistant: 'ChatGPT',

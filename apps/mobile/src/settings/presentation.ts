@@ -73,8 +73,8 @@ export function pageTitle(name?: PreferencePage['name']) {
 export function health(status: string) {
   switch (status) {
     case 'active': return t('Connected');
-    case 'disconnected': case 'expired': return t('Reconnect needed');
-    case 'error': return t('Connection issue');
+    case 'disconnected': case 'expired': return t('Disconnected');
+    case 'error': return t('Check connection');
     case 'paused': return t('Paused');
     case 'pending': return t('Not finished');
     default: return t('Check connection');

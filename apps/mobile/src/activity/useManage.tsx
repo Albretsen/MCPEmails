@@ -32,7 +32,7 @@ const faces: Record<Operation, Pick<Offered, 'label' | 'short' | 'icon' | 'kind'
 /** What the card says: at once, and when it didn't go through. */
 function words({ action, sendAt }: ActivityCommand) {
   switch (action) {
-    case 'cancel': return [t('Send cancelled'), t('Couldn’t cancel the send. Open it to see where it is now.')];
+    case 'cancel': return [t('Send canceled'), t('Couldn’t cancel the send. Open it to see where it is now.')];
     case 'reschedule': return [t('Scheduled for {time}', { time: moment(sendAt!, new Date(), true) }), t('Couldn’t change the time. Open it to see when it goes out.')];
     case 'retry': return [t('Sending…'), t('Couldn’t try again. Open it to see where it is now.')];
     case 'renew': return [t('Waiting for approval again'), t('Couldn’t ask for approval. Try again, or ask your assistant to write the email again.')];

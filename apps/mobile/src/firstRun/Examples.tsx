@@ -107,7 +107,7 @@ export function Answer({ scenario, onRegister, onReview }: AnswerProps) {
         <SetupMark name="ChatGPT" />
         <Text style={[styles.contextLabel, { color: air.body }]}>{t("In Claude or ChatGPT")}</Text>
       </View>
-      <Words beside={80} page={540} accessibilityRole="header" style={[styles.question, { color: air.ink }]}>{`“${t(scenario.question)}”`}</Words>
+      <Words beside={80} page={540} accessibilityRole="header" style={[styles.question, { color: air.ink }]}>{t('“{value}”', { value: t(scenario.question) })}</Words>
       <View style={[styles.response, { borderColor: air.line }]}>
         {scenario.id === 'invoice' ? <Invoice /> : reply ? (
           <Text style={[styles.result, { color: air.ink }]}>{t("Your reply is ready. Review it on your phone.")}</Text>
