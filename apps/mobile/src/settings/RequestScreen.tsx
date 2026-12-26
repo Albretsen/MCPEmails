@@ -1,42 +1,47 @@
 import { t } from '../i18n/index.ts';
 import type { NativeStackNavigationOptions, NativeStackScreenProps } from '@react-navigation/native-stack';
-import { type ReactNode, type RefObject, useRef, useState } from 'react';
+import { type ReactNode, type RefObject, useLayoutEffect, useRef, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
-import { useAllow } from '../approval/Allow';
+import { needsTime, permitted, scheduleIssue } from '../activity/timeline';
+import type { EditAttachment } from '../approval/attachmentProtocol';
 import type { Memory } from '../approval/memory';
 import { noEdit } from '../approval/noEdit.ts';
 import { Review, type Typed } from '../approval/Review';
-import type { Activity } from '../attention/model';
+import { tomorrowAtNine } from '../approval/scheduleUtils';
 import { useAttention } from '../attention/theme';
 import { useAccount } from '../auth/Account';
 import type { useAuth } from '../auth/useAuth';
 import { filesOf } from '../files/server.ts';
 import { moment } from '../i18n/dates.ts';
-import { recordStep } from '../journey/events';
 import { loadFormatted } from '../message/formatted.ts';
 import { attentionHome } from '../navigation/tabs';
 import { RequestBanner } from '../notifications/BannerLayer';
 import { ReviewHeader } from '../notifications/OpeningReview';
-import { rating } from '../rating/rating';
 import { Action } from '../ui/Air';
 import { Centered, LoadProblem } from '../ui/LoadProblem';
 import { SymbolView } from '../ui/Symbol';
 import { Touch } from '../ui/Touch';
-import { type allowClient, approvalKey } from './allow';
-import { approvedMessage, checkDraft, requestShown, reviewDraft, sameRequest, saveEdit } from './approval';
+import { addRule, allowClient, approvalKey } from './allow';
+import { checkDraft, requestShown, reviewDraft, sameRequest, saveEdit, type DraftCheck } from './approval';
 import type { AppData } from './contract';
 import type { Routes } from './Dashboard';
+import { useDecide } from './decisions';
 import { ItemIcon } from './Feed';
 import { attentionSubject } from './feedState';
 import { loadOriginal } from './original';
 import { Reconnect } from './Reconnect';
+import { activityEntry } from './recovery';
 import { Mark, Page, Row, Section } from './Rows';
 import type { useSettings } from './useSettings';
+import { lasting } from './workspace';
 
 type Request = { item: AppData['attention'][0]; box: AppData['mailboxes'][0] };
 /** Text typed for a request that waits for approval. `item` is the version the editor opened with, `base` the one the next save is about. */
 export type RequestTyping = Request & { base: Request['item'] } & Pick<Typed, 'next'>;
 const requestKey = ({ id, createdAt, mailboxId }: { id: string; createdAt: string; mailboxId: string }) => 'request/' + JSON.stringify([id, createdAt, mailboxId]);
+/** Files the request already has, by the ids they have on `item`. */
+const onItem = (item: Request['item'], files?: EditAttachment[]) => files?.map(file =>
+  'id' in file ? item.draft?.attachments?.find(own => own.name === file.name) ?? file : file);
 
 type Props = NativeStackScreenProps<Routes, 'Request'> & {
   auth: ReturnType<typeof useAuth>;
@@ -47,8 +52,9 @@ type Props = NativeStackScreenProps<Routes, 'Request'> & {
   /** How far the notification view was scrolled, so the request opens at the same place. */
   previewOffset: RefObject<number>;
   allowance?: ReturnType<typeof allowClient>;
-  allow: ReturnType<typeof useAllow>['create'];
-  decided: (receipt: Activity) => void;
+  openRules: () => void;
+  /** This phone puts a request back up. Nobody needs a banner for their own. */
+  renewing: (id: string) => void;
 };
 
 export function requestOptions({ route, navigation }: Pick<Props, 'route' | 'navigation'>, tint: string): NativeStackNavigationOptions {
@@ -56,7 +62,7 @@ export function requestOptions({ route, navigation }: Pick<Props, 'route' | 'nav
     headerShown: !!route.params.sheet,
     ...(route.params.fromNotification ? { animation: 'none' as const } : {}),
     ...(route.params.sheet ? {
-      title: t('Approval request'), presentation: 'modal', headerBackVisible: false,
+      title: t('Request'), presentation: 'modal', headerBackVisible: false,
       headerLeft: () => <Touch testID="close-approval-sheet" accessibilityLabel={t('Close')} accessibilityRole="button"
         onPress={navigation.goBack} style={{ minHeight: 44, minWidth: 44, justifyContent: 'center' }}>
         <SymbolView name={{ ios: 'xmark', android: 'close' }} size={20} tintColor={tint} />
@@ -76,9 +82,10 @@ export function RequestFrame({ route, navigation, shown, children }: Pick<Props,
   </View>;
 }
 
-export function RequestScreen({ route, navigation, auth, state, data, live, drafting, previewOffset, allowance, allow, decided }: Props) {
+export function RequestScreen({ route, navigation, auth, state, data, live, drafting, previewOffset, allowance, openRules, renewing }: Props) {
   const air = useAttention();
   const { request } = useAccount();
+  const decide = useDecide();
   const { stale, refresh } = state;
   const { workspaceId } = data;
   // Of this screen alone: a notification can open a second request on top of it.
@@ -88,19 +95,57 @@ export function RequestScreen({ route, navigation, auth, state, data, live, draf
   const [held, hold] = useState<Request>();
   const shown = useRef(0);
   const base = useRef<Request['item']>(undefined);
+  // As it was last on screen. It stays there while the page closes after a decision, and once it has expired.
+  const last = useRef<Request>(undefined);
+  const closing = useRef(false);
+  const checking = useRef<{ id: string; answer: Promise<DraftCheck | undefined> }>(undefined);
+  const [saving, setSaving] = useState(false);
+  // Its own send time had passed when it was put back up.
+  const [retimed, retime] = useState<string>();
 
+  // Another one once it was put back up. The picked files are asked for when the page goes.
+  const form = useRef('');
+  useLayoutEffect(() => { form.current = requestKey(route.params); });
   const typing = drafting?.get<RequestTyping>(requestKey(route.params));
   const kept = held && sameRequest(held.item, route.params) ? held : typing;
-  const { item, moved } = requestShown(data.attention, route.params, kept?.item);
+  const { item: now, moved } = requestShown(data.attention, route.params, kept?.item);
+  const entry = activityEntry(data, { ...route.params, kind: 'approval' });
+  const expired = entry?.status === 'expired' && !data.attention.some(row => sameRequest(row, route.params));
+  const before = last.current && sameRequest(last.current.item, route.params) ? last.current : undefined;
+  const item = now ?? (expired || closing.current ? before?.item : undefined);
+  const box = data.mailboxes.find(row => row.id === item?.mailboxId) ?? kept?.box ?? before?.box;
+  useLayoutEffect(() => { if (now && box) last.current = { item: now, box }; });
   const changed = moved || !!route.params.changed;
   // A choice made on a notification was about the version it showed.
   const choice = item?.revision === route.params.revision ? route.params.choice : undefined;
-  const box = data.mailboxes.find(row => row.id === item?.mailboxId) ?? kept?.box;
+
+  /** What the account says about this request, and the one that replaced it after it expired. */
+  function replaced() {
+    const data = state.latest();
+    const entry = data && activityEntry(data, { ...route.params, kind: 'approval' });
+    return { entry, next: entry?.renewedAs ? data!.attention.find(row => row.kind === 'approval' && row.id === entry.renewedAs && row.draft) : undefined };
+  }
+  const renewable = (entry?: ReturnType<typeof replaced>['entry']) => !!entry && data.canWrite && box?.status === 'active' &&
+    (permitted(entry, 'renew') || !!replaced().next);
+  /** Puts it back up for approval. Nothing is sent: the new request is looked at and decided like any other. */
+  async function renew(sendAt?: string | null) {
+    const { entry, next } = replaced();
+    if (next || !entry) return next;
+    renewing(entry.id);
+    const { id, mailboxId, createdAt, version } = entry;
+    const time = needsTime(entry) ? sendAt && !scheduleIssue(sendAt, entry.sendAt) ? sendAt : tomorrowAtNine() : undefined;
+    if (!await state.recover({ action: 'renew', id, mailboxId, createdAt, version, ...(time ? { sendAt: time } : {}) }, navigation.isFocused)) return;
+    const renewed = replaced().next;
+    if (time) retime(renewed?.id);
+    return renewed;
+  }
+  const show = (next: Request['item']) => navigation.setParams({ ...approvalKey(next),
+    changed: undefined, edited: undefined, choice: undefined, edit: undefined });
+
   if (item?.kind === 'approval' && item.draft && box && typeof data.noDelivery === 'boolean') {
     const key = approvalKey(item);
     const { id, revision } = key;
-    const time = moment(item.createdAt);
-    const now = () => state.latest()?.attention.find(row => sameRequest(row, item));
+    const latest = (of = item) => state.latest()?.attention.find(row => sameRequest(row, of));
     const follow = () => {
       const typing = drafting?.get<RequestTyping>(requestKey(item));
       const mine = { item: typing?.item ?? item, box };
@@ -108,34 +153,50 @@ export function RequestScreen({ route, navigation, auth, state, data, live, draf
       base.current = typing?.base ?? mine.item;
       hold(mine);
       return () => {
-        const next = now();
+        const next = latest();
         if (next && next.revision !== shown.current && navigation.isFocused())
           navigation.setParams({ revision: next.revision, changed: true, choice: undefined });
         hold(old => old === mine ? undefined : old);
       };
     };
-    return <Review item={{ id, revision, time, assistant: t('Review') }} simulation={false} choice={choice}
+    /** Everything typed goes along to the request that replaced this one. */
+    const moveTo = (next: Request['item']) => {
+      const typing = drafting?.get<RequestTyping>(requestKey(item));
+      drafting?.set(requestKey(item), undefined);
+      if (typing) drafting?.set(requestKey(next), { ...typing, item: next, base: next } satisfies RequestTyping);
+      shown.current = next.revision;
+      base.current = next;
+      show(next);
+    };
+    return <Review item={{ id, revision, time: moment(item.createdAt), assistant: item.assistant ?? t('Review') }} choice={choice}
       live={{
         initialOffset: route.params.notificationTicket ? previewOffset.current : 0,
         verifyDecisions: auth.verifyDecisions,
         fromNotification: !!route.params.fromNotification,
-        // Words nobody has read on this screen yet are confirmed like an edit.
-        edited: !!route.params.edited || changed,
         changed,
         justSaved: !!route.params.edited && !changed,
+        expiresAt: item.expiresAt,
+        expired: expired ? { renew: renewable(entry) ? async () => {
+          const next = await renew();
+          if (next) show(next);
+          return !!next;
+        } : undefined } : undefined,
+        retimed: retimed === id,
+        edit: route.params.edit ? { edited: () => navigation.setParams({ edit: undefined }) } : undefined,
         hold: follow,
         form: requestKey(item),
         typed: typing && { draft: reviewDraft(typing.item.draft!, box.email), held: typing.item.edit, next: typing.next },
         keep: next => drafting?.set(requestKey(item), next && { ...(kept ?? { item, box }), base: base.current ?? item, next } satisfies RequestTyping | undefined),
-        check: live && item.saved && item.canDecide && auth.userId && workspaceId && !data.noDelivery ? async signal => {
+        check: live && now && item.saved && item.canDecide && auth.userId && workspaceId && !data.noDelivery ? () => {
+          const scope = { userId: auth.userId!, workspaceId };
           const release = follow();
-          try {
-            const status = await checkDraft(request, { userId: auth.userId!, workspaceId }, key, signal);
+          const answer = checkDraft(request, scope, key, new AbortController().signal).then(async status => {
             if (status === 'changed') await state.reload();
             return status;
-          } finally { release(); }
+          }).finally(release);
+          checking.current = { id, answer };
+          return answer;
         } : undefined,
-        revalidating: state.revalidating,
         readOnly: !data.canWrite || !(item.canDecide ?? data.noDelivery),
         editable: data.canWrite && (item.canDecide ?? data.noDelivery) && (!!item.edit || (item.draft.editable ?? data.noDelivery)),
         held: item.edit,
@@ -144,11 +205,11 @@ export function RequestScreen({ route, navigation, auth, state, data, live, draf
           fetch: (attachmentId, signal, onBytes) => request('/settings/attachment', {
             method: 'POST', signal, onBytes, body: { ...key, attachmentId },
           }),
-          kept: () => drafting?.get<RequestTyping>(requestKey(item))?.next.files,
+          kept: () => drafting?.get<RequestTyping>(form.current)?.next.files,
         },
         files: item.saved && item.files ? filesOf(request, '/original', { ...key, workspaceId }, item.files) : undefined,
         senderWarning: item.senderWarning,
-        draft: reviewDraft(item.draft, box.email), saving: state.saving, stale,
+        draft: reviewDraft(item.draft, box.email), saving: state.saving || saving, stale,
         // The app can't edit a forward, so an editable draft never has one.
         allow: live && allowance && !data.noDelivery && item.canDecide && item.draft.editable === false
           ? signal => allowance.offer(key, signal) : undefined,
@@ -158,40 +219,43 @@ export function RequestScreen({ route, navigation, auth, state, data, live, draf
           ? signal => loadFormatted(request, { userId: auth.userId!, workspaceId }, key, signal) : undefined,
         noEdit: noEdit(item.noEdit, () => navigation.navigate('Settings', { name: 'Mailbox', mailboxId: box.id })),
         noDelivery: data.noDelivery, recipientDomain: data.recipientDomain,
-        save: async (draft, files) => {
-          const result = await saveEdit({ opened: kept?.item ?? item, base: base.current ?? item }, draft, files, {
-            now, refusal: state.refusal, reload: state.reload,
-            act: change => navigation.isFocused() ? state.act(change) : Promise.resolve(false),
-          });
-          if ('why' in result) {
-            base.current = result.base;
-            // Also for an editor that a lock takes away after this answer.
-            const typing = drafting?.get<RequestTyping>(requestKey(item));
-            if (typing) drafting?.set(requestKey(item), { ...typing, base: result.base } satisfies RequestTyping);
-            return result.why;
-          }
-          shown.current = result.saved.revision;
-          if (navigation.isFocused()) navigation.setParams({ revision: shown.current, edited: true, changed: undefined, choice: undefined });
+        save: async (draft, files, again) => {
+          setSaving(true);
+          try {
+            const next = again ? await renew(draft.scheduled) : item;
+            if (!next) return 'unknown';
+            if (again) moveTo(next);
+            const result = await saveEdit({ opened: kept?.item ?? item, base: base.current ?? item }, draft, onItem(next, files), {
+              now: () => latest(next), refusal: state.refusal, reload: state.reload,
+              act: change => navigation.isFocused() ? state.edit(change) : Promise.resolve(false),
+            });
+            if ('why' in result) {
+              base.current = result.base;
+              // Also for an editor that a lock takes away after this answer.
+              const typing = drafting?.get<RequestTyping>(requestKey(next));
+              if (typing) drafting?.set(requestKey(next), { ...typing, base: result.base } satisfies RequestTyping);
+              const { entry } = replaced();
+              return result.why === 'gone' && entry?.status === 'expired' && renewable(entry) ? 'expired' : result.why;
+            }
+            shown.current = result.saved.revision;
+            drafting?.set(requestKey(next), undefined);
+            if (navigation.isFocused()) navigation.setParams({ ...approvalKey(result.saved), edited: true, changed: undefined, choice: undefined });
+          } finally { setSaving(false); }
         },
       }}
       onDecision={async (decision, _edited, always) => {
-        const action = decision === 'approved' ? 'approve' : 'reject';
         if (!navigation.isFocused()) return false;
-        const receipt = { id, title: item.subject, mailbox: box.email, time };
-        if (!await state.act({ ...key, action }, navigation.isFocused)) {
-          // The review says so itself while it is open.
-          if (!navigation.isFocused())
-            decided({ ...receipt, keep: true, outcome: t('Couldn’t confirm this decision. Check Attention for the latest status.') });
-          return false;
-        }
-        if (choice) rating.pass();
-        // After the approval, and only then. The server checks it again.
-        if (always && action === 'approve') void allow({ key, offer: always });
-        if (live) recordStep('review');
-        const outcome = action === 'reject' ? t('Draft rejected') : approvedMessage(state.latest(), item);
-        decided({ ...receipt, outcome });
-        if (navigation.isFocused()) navigation.goBack();
-        return true;
+        const action = decision === 'approved' ? 'approve' : 'reject';
+        const scope = { userId: data.user.id, workspaceId };
+        closing.current = true;
+        const done = await decide([item], action, { opened: true, choice: !!choice,
+          check: checking.current?.id === id ? checking.current.answer : undefined,
+          // After the approval, and only then. The server checks it again.
+          then: always && action === 'approve'
+            ? () => addRule(allowClient(lasting(request, scope), scope), key, always, openRules) : undefined });
+        if (!done) closing.current = false;
+        else if (navigation.isFocused()) navigation.goBack();
+        return done;
       }} />;
   }
   if (!item && !stale && route.params.id === route.params.mailboxId &&
@@ -206,7 +270,7 @@ export function RequestScreen({ route, navigation, auth, state, data, live, draf
     back={navigation.goBack} recover={state.recover} />;
   return <Page>
     {!stale && item && box ? <>
-      <Section label={item.kind === 'approval' ? t('Awaiting approval') : t('Needs a fix')}>
+      <Section label={item.kind === 'approval' ? t('Waiting for approval') : t('Needs a fix')}>
         <Row title={attentionSubject(item)} icon={<ItemIcon kind={item.kind} subject={item.subject} />} detail={moment(item.createdAt)} />
         <Row title={t('Mailbox')} detail={box.email} />
         {!!item.recipients.length && <Row title={t('To')} detail={item.recipients.join(', ')} />}
@@ -214,8 +278,12 @@ export function RequestScreen({ route, navigation, auth, state, data, live, draf
       {item.kind === 'approval' ? <Text style={[s.caption, { color: air.body }]}>{t('This request is read-only.')}</Text>
         : <Action label={t('Mailbox settings')} testID="request-mailbox"
           onPress={() => navigation.navigate('Settings', { name: 'Mailbox', mailboxId: box.id })} />}
-    </> : stale ? <LoadProblem id="request-retry" title={t('This request couldn’t be verified.')} retry={refresh} />
-      : <Centered alert icon={{ ios: 'envelope', android: 'mail' }} title={t('This request changed or is no longer pending.')} />}
+    </> : stale ? <LoadProblem id="request-retry" title={t('Couldn’t open this request')} retry={refresh} />
+      : <Centered alert icon={{ ios: 'envelope', android: 'mail' }} title={entry?.status === 'expired' ? t('This request expired')
+        : entry?.status === 'approved' ? t('This request was approved') : entry?.status === 'rejected' ? t('This request was rejected')
+          : t('This request is no longer waiting')} />}
+    {!item && entry && <Action label={t('Details')} testID="request-details"
+      onPress={() => navigation.push('History', { id: entry.id, mailboxId: entry.mailboxId, createdAt: entry.createdAt, kind: 'approval' })} />}
     <Action secondary label={t('Back to Attention')} testID="request-close" onPress={() => navigation.popTo('Tabs', attentionHome)} />
   </Page>;
 }

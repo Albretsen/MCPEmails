@@ -80,7 +80,7 @@ test('an edit that was not saved says why, and typed text only goes into a versi
   assert.equal(unsaved({ status: 400 }, held, held), 'invalid');
   assert.equal(unsaved({ status: 503 }, held, held), 'unknown');
   assert.equal(unsaved(undefined, held, held), 'unknown');
-  const messages = (['changed', 'replaced', 'gone', 'draft_gone', 'locked', 'invalid', 'unknown'] as const).map(why => unsavedMessage(why).join());
+  const messages = (['changed', 'replaced', 'gone', 'expired', 'draft_gone', 'locked', 'invalid', 'unknown'] as const).map(why => unsavedMessage(why).join());
   assert.equal(new Set(messages).size, messages.length);
 });
 

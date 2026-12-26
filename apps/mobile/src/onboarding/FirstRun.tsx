@@ -9,6 +9,7 @@ import type { Scenario } from '../firstRun/scenarios';
 import { useReducedMotion } from '../ui/Motion';
 import { Demo } from '../firstRun/Demo';
 import { Welcome } from '../firstRun/Welcome';
+import { UndoCard } from '../attention/DecisionToast';
 import { useAttention } from '../attention/theme';
 import { haptic } from '../ui/haptics';
 import { Help } from '../help/Help';
@@ -150,7 +151,10 @@ export function FirstRun({ onReady, auth, openPreview, onExit, onSample, onTestS
           {({ navigation }) => <Demo {...demo(navigation)} review />}
         </Stack.Screen>
         <Stack.Screen name="Result" options={{ headerShown: false }}>
-          {({ navigation, route }) => <Demo {...demo(navigation)} decision={route.params.decision} />}
+          {({ navigation, route }) => <>
+            <Demo {...demo(navigation)} decision={route.params.decision} />
+            <UndoCard />
+          </>}
         </Stack.Screen>
         <Stack.Screen name="Register" options={{ headerTransparent: true }}
           listeners={{

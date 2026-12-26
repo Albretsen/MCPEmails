@@ -237,11 +237,15 @@ export function createSession(api: typeof localAuth, device: Device, read?: Read
           state.status !== 'signedIn' || state.lockEnabled || requireVerification || userId !== active.id) return false;
       return write(active.access);
     },
-    async account<T>(send: (id: string, token: string, current: () => boolean) => Promise<T>) {
+    /** Nothing is asked for a person who isn't there. `decidedBy` is the one exception: what that person already did in
+     * the open app, such as approving, may still be told for as long as a return asks for no unlock. */
+    async account<T>(send: (id: string, token: string, current: () => boolean) => Promise<T>, decidedBy?: string) {
       if (renewal) await renewal;
       const snapshot = active;
-      const current = () => !!snapshot && active === snapshot && !logout && backgroundAt === null &&
-        snapshot.expiresAt > Date.now() && state.status === 'signedIn';
+      const left = () => backgroundAt !== null && Date.now() >= backgroundAt && Date.now() - backgroundAt < 60_000;
+      const current = () => !!snapshot && active === snapshot && !logout && snapshot.expiresAt > Date.now() &&
+        (backgroundAt === null && state.status === 'signedIn' ||
+          decidedBy === snapshot.id && left() && (state.status === 'signedIn' || state.status === 'locked'));
       if (!snapshot || !current()) throw new NotAsked('Session unavailable');
       const data = await send(snapshot.id, snapshot.access, current);
       if (!current()) throw new Error('Session changed');

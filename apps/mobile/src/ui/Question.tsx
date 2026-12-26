@@ -7,6 +7,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { scheduleOnRN } from 'react-native-worklets';
 import { useAttention } from '../attention/theme';
 import { Action } from './Air';
+import { exitTime, useLeaving } from './Exit';
 import { useReducedMotion } from './Motion';
 import { SymbolView, type SymbolViewProps } from './Symbol';
 
@@ -21,7 +22,8 @@ const icons: Record<NonNullable<AboutEmail['icon']>, SymbolViewProps['name']> = 
 const away = 600;
 
 /** Every question the app asks: a sheet from the bottom. It is only a view, so its owner decides where it lies
- * (approval/DecisionPrompt.tsx, ui/AlertHost.tsx) and takes just one answer. `cancel` is also a swipe down and a tap outside. */
+ * (ui/AlertHost.tsx) and takes just one answer. `cancel` is also a swipe down and a tap outside. In ui/Exit.tsx it goes
+ * the way it came. */
 export function Question({ id, title, text, email, choices, cancel, children, above, locked = false, scroll }: {
   id?: string; title: string; text?: string; email?: AboutEmail; choices: Choice[]; cancel: () => void; children?: ReactNode;
   /** Right above the buttons, however long the rest is. */
@@ -35,22 +37,24 @@ export function Question({ id, title, text, email, choices, cancel, children, ab
   const reduced = useReducedMotion();
   const { height, fontScale } = useWindowDimensions();
   const heading = useRef<ComponentRef<typeof Text>>(null);
-  const [leaving, leave] = useState(false);
+  const [thrown, throwDown] = useState(false);
+  const leaving = useLeaving();
   const shown = useSharedValue(reduced ? 1 : 0);
   const pulled = useSharedValue(0);
-  const latest = useRef({ cancel, locked });
-  useLayoutEffect(() => { latest.current = { cancel, locked }; });
+  const latest = useRef({ cancel, locked, leaving });
+  useLayoutEffect(() => { latest.current = { cancel, locked, leaving }; });
   const close = () => {
     if (!latest.current.locked) return latest.current.cancel();
     // It was locked on its way out.
-    leave(false);
+    throwDown(false);
     back();
   };
   const back = () => { pulled.value = withTiming(0, { duration: 160, easing: Easing.out(Easing.cubic) }); };
   useLayoutEffect(() => {
-    shown.value = reduced ? 1 : withTiming(1, { duration: 240, easing: Easing.bezier(.2, .8, .2, 1) });
-    return () => { cancelAnimation(shown); cancelAnimation(pulled); };
-  }, [reduced, shown, pulled]);
+    shown.value = leaving ? withTiming(0, { duration: exitTime, easing: Easing.bezier(.8, 0, .8, .2) })
+      : reduced ? 1 : withTiming(1, { duration: 240, easing: Easing.bezier(.2, .8, .2, 1) });
+  }, [leaving, reduced, shown]);
+  useLayoutEffect(() => () => { cancelAnimation(shown); cancelAnimation(pulled); }, [shown, pulled]);
   useEffect(() => {
     Keyboard.dismiss();
     if (heading.current) AccessibilityInfo.sendAccessibilityEvent(heading.current, 'focus');
@@ -73,8 +77,11 @@ export function Question({ id, title, text, email, choices, cancel, children, ab
       onPanResponderRelease: (_, { dy, vy }) => {
         if (latest.current.locked || dy < 90 && (dy < 6 || vy < .7)) back();
         else {
-          leave(true);
-          pulled.value = withTiming(away, { duration: 180, easing: Easing.in(Easing.quad) }, () => { scheduleOnRN(close); });
+          throwDown(true);
+          // In ui/Exit.tsx it moves on after the answer. Anywhere else the answer takes it away, so that waits.
+          const stays = latest.current.leaving !== undefined;
+          pulled.value = withTiming(away, { duration: 180, easing: Easing.in(Easing.quad) }, stays ? undefined : () => { scheduleOnRN(close); });
+          if (stays) close();
         }
       },
       onPanResponderTerminate: back,
@@ -92,7 +99,8 @@ export function Question({ id, title, text, email, choices, cancel, children, ab
   // Large text can make the buttons alone as high as the screen. Then everything scrolls together.
   const fixed = height > 540 && fontScale < 1.6;
   const bottom = Math.max(24, inset.bottom + 8);
-  return <View testID={id} accessibilityViewIsModal onAccessibilityEscape={close} pointerEvents={leaving ? 'none' : 'auto'}
+  return <View testID={id} accessibilityViewIsModal={!leaving} onAccessibilityEscape={close} pointerEvents={leaving || thrown ? 'none' : 'auto'}
+    accessibilityElementsHidden={!!leaving} importantForAccessibility={leaving ? 'no-hide-descendants' : 'auto'}
     style={[StyleSheet.absoluteFill, s.place, { paddingTop: inset.top + 12 }]}>
     <Animated.View style={[StyleSheet.absoluteFill, s.shade, shade]} />
     <Pressable testID="question-outside" accessible={false} importantForAccessibility="no" style={StyleSheet.absoluteFill} onPress={close} />

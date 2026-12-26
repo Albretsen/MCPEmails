@@ -40,7 +40,7 @@ export function useVerification({ id, revision, simulation }: Request,
         busy: null, done: null,
         incomplete: t('Verification incomplete. No decision was made.'),
         interrupted: t('Verification interrupted. No decision was made.'),
-        failed: t('Couldn’t confirm this decision. Check Attention for the latest status.'),
+        failed: t('This request just changed. Look at it again before you decide.'),
         ...words,
       }[result]);
     });

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { allowClient, allowFacts, allowSummary, readOffer, readRules, settled, type Offer, type Rule, type RuleAction, type Rules } from '../src/settings/allow.ts';
+import { addRule, allowClient, allowFacts, allowSummary, readOffer, readRules, type Offer, type Outcome, type Rule, type RuleAction, type Rules } from '../src/settings/allow.ts';
 import { changeProblem, createRemovals, ruleChanges, ruleLine } from '../src/settings/allowed.ts';
 
 const scope = { userId: 'u', workspaceId: 'w' };
@@ -161,10 +161,35 @@ test('a removed rule stays away, also from a page that opens later, until it is 
   assert.equal(told, 3);
 });
 
-test('after an unclear try, only a saved rule settles it', () => {
-  for (const result of ['changed', 'blocked', 'unknown'] as const) {
-    assert.equal(settled(result, true), 'unknown');
-    assert.equal(settled(result, false), result);
+/** The rule after its approval, with these answers one after another. */
+async function added(...answers: Outcome[]) {
+  const asked: object[] = [];
+  const waits: number[] = [];
+  const open = () => {};
+  const ended = await addRule({ create: async key => { asked.push(key); return answers.shift()!; } }, key, offer, open, async ms => { waits.push(ms); });
+  return { ended, asked: asked.length, waits, opens: ended.open === open };
+}
+
+test('the rule is added by itself after the approval, and only a problem has more to say', async () => {
+  assert.deepEqual(await added('saved'), { ended: { message: 'Rule saved' }, asked: 1, waits: [], opens: false });
+  for (const result of ['changed', 'blocked'] as const) {
+    const { ended, asked, opens } = await added(result);
+    assert.ok(ended.failed && opens);
+    assert.equal(asked, 1);
+    const [heading, reason] = ended.message.split('\n');
+    assert.equal(heading, 'Couldn’t add the rule');
+    // The email has gone out all the same.
+    assert.match(reason, /^The email was approved\. /);
   }
-  assert.equal(settled('saved', true), 'saved');
+});
+
+test('a lost answer is asked for again, and after one only a saved rule settles it', async () => {
+  assert.deepEqual(await added('unknown', 'saved'), { ended: { message: 'Rule saved' }, asked: 2, waits: [2000], opens: false });
+  // The first try may have saved it, so a refusal doesn't prove that there is no rule.
+  for (const answers of [['unknown', 'changed'], ['unknown', 'unknown', 'blocked'], ['unknown', 'unknown', 'unknown', 'unknown']] as Outcome[][]) {
+    const count = answers.length;
+    const { ended, asked } = await added(...answers);
+    assert.equal(asked, count);
+    assert.match(ended.message, /^Couldn’t confirm the rule\nThe email was approved\. .*check your rules\.$/);
+  }
 });

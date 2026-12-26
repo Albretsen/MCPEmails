@@ -52,7 +52,7 @@ export function developmentLogin(transport: typeof fetch, verify: () => Promise<
           }
           throw error;
         }
-      });
+      }, options?.decidedBy);
     },
   };
 }

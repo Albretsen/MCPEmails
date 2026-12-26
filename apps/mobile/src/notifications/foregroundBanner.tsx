@@ -13,7 +13,6 @@ import { haptic } from '../ui/haptics';
 import { Touch } from '../ui/Touch';
 import { useReducedMotion } from '../ui/Motion';
 import { topCard, topCardPlace, topCardSurface } from '../ui/topCard';
-import { topPlace } from '../ui/topPlace.ts';
 
 type Actions = {
   lease: RefObject<Lease | undefined>;
@@ -76,8 +75,6 @@ function Card({ banner, leaving, finished, dismiss, open, lease }: Actions & {
     return () => cancelAnimation(progress);
   }, [finished, key, leaving, progress, reduced]);
 
-  // Whatever else is said at the top waits until this is gone.
-  useLayoutEffect(() => topPlace.join(Symbol(), true), []);
   const spoken = [title, line, inbox].filter(Boolean).join('. ');
   useEffect(() => {
     if (leaving) return;
