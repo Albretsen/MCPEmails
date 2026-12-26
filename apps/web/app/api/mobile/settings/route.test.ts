@@ -18,6 +18,7 @@ import { POST as review } from './review/route.ts';
 import { POST as attachment } from './attachment/route.ts';
 import { PATCH as policy } from './policy/route.ts';
 import { PATCH as notifications } from './notifications/route.ts';
+import { PATCH as approval } from './approval/route.ts';
 import { readBody } from './handler.ts';
 import { admit } from '@/lib/mobile/auth';
 import { validPreferences } from '@/lib/mobile/settings';
@@ -425,6 +426,99 @@ test('viewer cannot change review gate but can update own notifications', async 
 
 test('body bound applies without Content-Length', async () => {
   await assert.rejects(readBody(request({ long: '12345' }), 4), { status: 413 });
+});
+
+const edit = { id: session, mailboxId, createdAt: '2026-12-16T16:20:07.975521+00:00', revision: 1, action: 'edit' };
+const words = { body: 'Hello ✓', subject: 'Plan', to: ['a@fixture.invalid'], cc: [], bcc: [], sendAt: null };
+const withFiles = (attachments: unknown, change: object = edit) => ({ ...change, draft: { ...words, attachments } });
+const notes = { name: 'notes.txt', mime: 'text/plain' };
+/** The length of the JSON, the JSON and the files, written out. The app does it in apps/mobile/src/auth/packed.ts. */
+function frame(body: unknown, files: Buffer[] = [], length?: number) {
+  const json = Buffer.isBuffer(body) ? body : Buffer.from(JSON.stringify(body));
+  const start = Buffer.alloc(4);
+  start.writeUInt32BE(length ?? json.length);
+  return Buffer.concat([start, json, ...files]);
+}
+const sent = (body: Buffer, headers: Record<string, string> = {}) => approval(new Request(url + '/approval', { method: 'PATCH', body: new Uint8Array(body),
+  headers: { Authorization: 'Bearer ' + token, 'Content-Type': 'application/vnd.mcpemails.edit', ...headers } }));
+
+test('an edit can bring its new files as they are, and is kept the same as one in JSON', async t => {
+  process.env.ENCRYPTION_KEY = 'cd'.repeat(32);
+  const writes = backend(t, { fixture: true, worker: 'ready' });
+  const files = [Buffer.from('Some notes'), randomBytes(70_001)];
+  const named = [notes, { name: 'Photo 26 Dec 14.30.jpg', mime: 'image/jpeg' }];
+  const plain = await sent(frame(withFiles(named.map((file, i) => ({ ...file, size: files[i].length }))), files));
+  assert.equal(plain.status, 200);
+  assert.equal(plain.headers.get('x-mcpemails-mobile'), 'settings-v1');
+  // Builds 11 and 14.
+  const json = await approval(request(withFiles(named.map((file, i) => ({ ...file, base64: files[i].toString('base64') })))));
+  assert.equal(json.status, 200);
+  const kept = writes.map(({ summary }) => {
+    const { mobile_files, ...rest } = summary as Record<string, unknown> & { mobile_files: { data: string } };
+    return { ...rest, files: JSON.parse(decryptToken(mobile_files.data)).attachments };
+  });
+  assert.deepEqual(kept[0], { ...words, files: named.map(({ name, mime }, i) => ({ filename: name, mime_type: mime, data: files[i].toString('base64') })) });
+  assert.deepEqual(kept[1], kept[0]);
+});
+
+test('an edit with files that do not add up is refused whole', async t => {
+  process.env.ENCRYPTION_KEY = 'cd'.repeat(32);
+  const writes = backend(t, { fixture: true, worker: 'ready' });
+  const ten = Buffer.alloc(10, 'a');
+  const one = withFiles([{ ...notes, size: 10 }]);
+  const cases: Record<string, Buffer> = {
+    'nothing': Buffer.alloc(0),
+    'less than a length': Buffer.alloc(3),
+    'only a length': Buffer.alloc(4),
+    'JSON longer than what is there': frame(one, [], 5000),
+    'JSON that ends too early': frame(one, [ten], 40),
+    'JSON over its own limit': frame({ ...one, long: 'a'.repeat(256 * 1024) }, [ten]),
+    'no JSON': frame(Buffer.from('{'), [ten]),
+    'no UTF-8': frame(Buffer.from([0x22, 0xff, 0x22]), [ten]),
+    'no draft': frame(edit, [ten]),
+    'no list of files': frame(withFiles({ 0: { ...notes, size: 10 } }), [ten]),
+    'one byte missing': frame(one, [ten.subarray(1)]),
+    'one byte left': frame(one, [ten, Buffer.alloc(1)]),
+    'a file nobody named': frame(withFiles([]), [ten]),
+    'an empty file': frame(withFiles([{ ...notes, size: 0 }])),
+    'a negative size': frame(withFiles([{ ...notes, size: -10 }, { ...notes, name: 'b.txt', size: 20 }]), [ten]),
+    'half a byte': frame(withFiles([{ ...notes, size: 9.5 }, { ...notes, name: 'b.txt', size: 0.5 }]), [ten]),
+    'a size in words': frame(withFiles([{ ...notes, size: '10' }]), [ten]),
+    'base64 in the JSON': frame(withFiles([{ ...notes, base64: ten.toString('base64') }])),
+    'base64 and a size': frame(withFiles([{ ...notes, size: 10, base64: ten.toString('base64') }]), [ten]),
+    'a file the request does not have': frame(withFiles([{ id: '0', ...notes, size: 10 }]), []),
+    'a program': frame(withFiles([{ ...notes, name: 'run.sh', size: 10 }]), [ten]),
+    'the same name twice': frame(withFiles([{ ...notes, size: 5 }, { ...notes, size: 5 }]), [ten]),
+    'eleven files': frame(withFiles(Array.from({ length: 11 }, (_, i) => ({ ...notes, name: i + '.txt', size: 1 }))), [Buffer.alloc(11, 'a')]),
+    'an approval': frame(withFiles([{ ...notes, size: 10 }], { ...edit, action: 'approve' }), [ten]),
+  };
+  for (const [name, body] of Object.entries(cases)) assert.equal((await sent(body)).status, 400, name);
+  for (const type of ['application/octet-stream', 'application/json', 'application/vnd.mcpemails.edit; charset=utf-8', ''])
+    assert.equal((await sent(frame(one, [ten]), { 'Content-Type': type })).status, 400, type);
+  assert.deepEqual(writes, []);
+  assert.equal((await sent(frame(one, [ten]))).status, 200);
+  assert.equal(writes.length, 1);
+});
+
+test('files of an edit can be 5 MB together, and no more than a little over that is read', async t => {
+  process.env.ENCRYPTION_KEY = 'cd'.repeat(32);
+  const writes = backend(t, { fixture: true, worker: 'ready' });
+  const most = 5 * 1024 * 1024;
+  const file = (size: number) => frame(withFiles([{ ...notes, size }]), [Buffer.alloc(size, 'a')]);
+  assert.equal((await sent(file(most))).status, 200);
+  assert.equal(writes.length, 1);
+  assert.equal((await sent(file(most + 1))).status, 400);
+  // Nothing says beforehand how long this one is.
+  let read = 0;
+  const endless = new ReadableStream({ pull(controller) { read += 65536; controller.enqueue(new Uint8Array(65536)); } });
+  const refused = await approval(new Request(url + '/approval', { method: 'PATCH', body: endless, duplex: 'half',
+    headers: { Authorization: 'Bearer ' + token, 'Content-Type': 'application/vnd.mcpemails.edit' } } as RequestInit));
+  assert.equal(refused.status, 413);
+  assert.equal(refused.headers.get('x-mcpemails-mobile'), 'settings-v1');
+  assert.ok(read > most && read < most + 1024 * 1024, String(read));
+  // This one says so itself, and nothing of it is read.
+  assert.equal((await sent(file(10), { 'Content-Length': String(most * 2) })).status, 413);
+  assert.equal(writes.length, 1);
 });
 
 const device = { workspaceId: workspace, installationId: session, token: 'ab'.repeat(32), platform: 'ios' };
