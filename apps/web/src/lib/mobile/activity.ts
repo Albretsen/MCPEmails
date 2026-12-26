@@ -7,6 +7,7 @@ import { deliveryReasonFromDetail, provablyNotSent } from '@/lib/approvals/deliv
 import { draftSnapshotFrom, readPayload, readSummary } from '@/lib/approvals/payload';
 import { neutralizeText } from '@/lib/textSafety';
 import type { Database } from '@/types/database.types';
+import type { Askers } from './assistants.ts';
 import { MobileError, type MobileContext } from './auth.ts';
 import { connectionStatus } from './connection.ts';
 
@@ -134,7 +135,7 @@ export function activityTarget(input: unknown): ActivityTarget {
   return { id, mailboxId, createdAt, kind };
 }
 
-export async function readActivity(ctx: MobileContext, boxes: Box[], target?: ActivityTarget) {
+export async function readActivity(ctx: MobileContext, boxes: Box[], target?: ActivityTarget, askers?: Askers) {
   boxes = boxes.filter(box => {
     const access = approvalAccess(ctx.role, ctx.userId, box, null, ctx.inboxIds.includes(box.id));
     return ctx.inboxIds.includes(box.id) && !access.hidden && !access.redacted;
@@ -210,6 +211,7 @@ export async function readActivity(ctx: MobileContext, boxes: Box[], target?: Ac
       for (const user of profiles.data) actors.set(user.id, line(user.display_name) || 'Workspace member');
     }
   }
+  for (const row of decisionsById.values()) askers?.set(row.id, row);
   const { offered, renewed } = await renewals(ctx, boxes, [...decisionsById.values()]);
   const decisionsList = [...decisionsById.values()].flatMap(a => {
     const expired = a.status === 'expired' || (a.status === 'pending' && a.expires_at && Date.parse(a.expires_at) <= Date.now());

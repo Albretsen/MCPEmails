@@ -122,6 +122,10 @@ function backend(t: { mock: typeof import('node:test').mock }, opts: {
         writes.push(value);
         return Response.json(value.p_operation === 'verify' ? opts.released === false ? null : encryptToken('device') : true);
       }
+      if (name === 'mobile_assistants') {
+        assert.deepEqual(value, { p_workspace: workspace, p_keys: ['key'] });
+        return Response.json([{ id: 'key', name: 'OAuth: Work', client_id: 'dyn_1', client_name: 'Work', redirect_uris: ['https://claude.ai/api/mcp/auth_callback'] }]);
+      }
       writes.push(value);
       if (name === 'mobile_push') {
         if (value.p_operation === 'verify') return Response.json(encryptToken('device'));
@@ -213,6 +217,7 @@ test('rule forward without a note reaches the private push worker and opens the 
   assert.equal(item.canDecide, true);
   assert.equal(item.draft.editable, false);
   assert.match(item.draft.body, /Receipts/);
+  assert.equal(item.assistant, 'Receipts');
   const home = await GET(request());
   assert.equal(home.status, 200);
   assert.deepEqual((await home.json()).attention, [item]);
@@ -830,7 +835,8 @@ test('production requires all deployment pins and isolated credentials before di
   }
   assert.equal((await GET(request())).status, 404);
   assert.equal((await GET(new Request(api))).status, 401);
-  assert.equal((await GET(new Request(api, { headers: request().headers }))).status, 200);
+  const home = await GET(new Request(api, { headers: request().headers }));
+  assert.deepEqual([home.status, (await home.json()).attention[0].assistant], [200, 'Claude']);
   assert.throws(() => admit({ id: userId, email, app_metadata: { fixture: 'mobile-v1' } }));
   const timestamp = String(Math.floor(Date.now() / 1000));
   const call = (secret: string) => wake(new Request(productionOrigin + '/api/internal/mobile-push', {

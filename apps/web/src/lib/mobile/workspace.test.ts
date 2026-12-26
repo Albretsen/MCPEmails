@@ -47,7 +47,7 @@ function backend(t: TestContext, change: (tables: Record<string, Row[]>) => void
       { workspace_id: foreign, user_id: foreign, role: 'owner', joined_at: '2025-01-01' },
     ],
     inboxes: [box(boxA, oldest), box(boxB, second)],
-    push_preferences: [], scheduled_sends: [], send_approvals: [],
+    push_preferences: [], scheduled_sends: [], send_approvals: [], api_keys: [],
   };
   change(tables);
   const calls: { name: string; body: Row }[] = [];
@@ -63,8 +63,10 @@ function backend(t: TestContext, change: (tables: Record<string, Row[]>) => void
       return Response.json(member ? tables.inboxes.filter(row => row.workspace_id === workspace).map(row => row.id) : []);
     }
     if (init?.method === 'POST' || init?.method === 'PATCH') {
-      calls.push({ name, body: JSON.parse(String(init.body)) });
-      return Response.json(true);
+      const body = JSON.parse(String(init.body));
+      calls.push({ name, body });
+      return Response.json(name !== 'mobile_assistants' ||
+        tables.api_keys.filter(row => row.workspace_id === body.p_workspace && body.p_keys.includes(row.id)));
     }
     let rows = tables[name];
     assert.ok(rows, 'unexpected ' + name);
@@ -218,18 +220,56 @@ test('a phone on an older build gets alerts for the default workspace only', asy
   }
 });
 
+const seal = (value: unknown) => ({ v: 1, data: encryptToken(JSON.stringify(value)) });
+const message = { inbox_id: boxA, to: ['a@example.com'], cc: [], bcc: [], subject: 'Letter', body: 'Hello', include_signature: false };
+const held = { id: id(8), workspace_id: oldest, inbox_id: boxA, api_key_id: id(9), requested_by: userId, operation: 'email_send',
+  status: 'pending', revision: 1, created_at: '2026-12-13T12:00:01.500123+00:00', expires_at: null,
+  payload_encrypted: true, payload: seal(message), summary: seal({ to: message.to, subject: 'Letter' }),
+  inboxes: { visibility: 'company', owner_user_id: userId, status: 'active' } };
+
+test('who asks is looked up once for a whole answer, and a lookup that fails only leaves the names out', async t => {
+  const [claude, robot] = ['c', 'd'].map(letter => letter + id(1).slice(1));
+  const fill = (tables: Record<string, Row[]>) => {
+    tables.api_keys = [
+      { id: claude, workspace_id: oldest, name: 'OAuth: Work', client_id: 'dyn_1', client_name: 'Work', redirect_uris: ['https://claude.ai/api/mcp/auth_callback'] },
+      { id: robot, workspace_id: oldest, name: 'Invoice robot', deleted_at: '2026-12-14' },
+    ];
+    tables.send_approvals = [
+      { ...held, id: id(1), api_key_id: claude }, { ...held, id: id(2), api_key_id: claude },
+      { ...held, id: id(3), api_key_id: robot }, { ...held, id: id(4), api_key_id: null },
+      { ...held, id: id(5), api_key_id: robot, status: 'approved', decided_at: '2026-12-13T13:00:00Z', decided_by: userId },
+      { ...held, id: id(6), api_key_id: robot, triage_rule_name: 'Receipts', status: 'rejected', decided_at: '2026-12-13T13:00:00Z', decided_by: userId },
+    ];
+    tables.scheduled_sends = [{ id: id(7), workspace_id: oldest, inbox_id: boxA, status: 'sent', payload: { approval_id: id(5) }, payload_encrypted: false,
+      created_at: '2026-12-13T13:00:00Z', updated_at: '2026-12-13T13:00:01Z', send_at: '2026-12-13T13:00:00Z', sent_at: '2026-12-13T13:00:01Z' }];
+  };
+  const names = (rows: Row[]) => Object.fromEntries(rows.map(row => [Number(String(row.id)[0]), row.assistant]));
+  const calls = backend(t, fill);
+  const answer = await (await settings(request())).json();
+  assert.deepEqual(names(answer.attention), { 1: 'Claude', 2: 'Claude', 3: 'Invoice robot', 4: undefined });
+  // A key that was revoked since, an automation, and the email that an approval sent.
+  assert.deepEqual(names(answer.activity), { 5: 'Invoice robot', 6: 'Receipts', 7: 'Invoice robot' });
+  assert.deepEqual(calls, [{ name: 'mobile_assistants', body: { p_workspace: oldest, p_keys: [claude, robot] } }]);
+
+  t.mock.restoreAll();
+  backend(t, fill, 'mobile_assistants');
+  const bare = await settings(request());
+  assert.equal(bare.status, 200);
+  const nameless = (row: Row) => ({ ...row, assistant: undefined });
+  const { attention, activity } = await bare.json();
+  assert.deepEqual(names(attention), { 1: undefined, 2: undefined, 3: undefined, 4: undefined });
+  assert.deepEqual(names(activity), { 5: undefined, 6: 'Receipts', 7: undefined });
+  assert.deepEqual(attention.map(nameless), answer.attention.map(nameless));
+  assert.deepEqual(activity.map(nameless), answer.activity.map(nameless));
+});
+
 test('a request that runs out while the app is open moves to Activity at the next read, and the stream says so', async t => {
-  const seal = (value: unknown) => ({ v: 1, data: encryptToken(JSON.stringify(value)) });
-  const message = { inbox_id: boxA, to: ['a@example.com'], cc: [], bcc: [], subject: 'Letter', body: 'Hello', include_signature: false };
   // The database's clock can be a moment behind. The request must not be in neither list then.
   for (const behind of [0, 2000]) {
     t.mock.timers.enable({ apis: ['Date'], now: Date.parse('2026-12-16T12:00:00Z') });
     backend(t, tables => {
       tables.api_keys = [{ id: id(9), workspace_id: oldest }];
-      tables.send_approvals = [{ id: id(8), workspace_id: oldest, inbox_id: boxA, api_key_id: id(9), requested_by: userId, operation: 'email_send',
-        status: 'pending', revision: 1, created_at: '2026-12-13T12:00:01.500123+00:00', expires_at: '2026-12-16T12:00:01.500123+00:00',
-        payload_encrypted: true, payload: seal(message), summary: seal({ to: message.to, subject: 'Letter' }),
-        inboxes: { visibility: 'company', owner_user_id: userId, status: 'active' } }];
+      tables.send_approvals = [{ ...held, expires_at: '2026-12-16T12:00:01.500123+00:00' }];
     }, undefined, behind);
     const read = async () => (await settings(request())).json();
     const before = await read();

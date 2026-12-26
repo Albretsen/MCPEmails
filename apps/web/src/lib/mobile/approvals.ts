@@ -11,6 +11,7 @@ import { draftSnapshotFrom, readPayload, readSummary } from '@/lib/approvals/pay
 import { encryptToken } from '@/lib/crypto';
 import { neutralizeText } from '@/lib/textSafety';
 import type { Database } from '@/types/database.types';
+import type { Askers } from './assistants';
 import { MobileError, type MobileContext } from './auth';
 import { filesFor, metadata, type StoredFile } from './attachments';
 
@@ -25,6 +26,8 @@ type AttentionItem = Key & {
   kind: 'approval'; canDecide: boolean; recipients: string[]; subject: string;
   /** When it stops waiting. After that it is in Activity as expired, whether or not a job has marked it yet. */
   expiresAt?: string;
+  /** The automation or the assistant that asks. Looked up for a whole answer at once (assistants.ts). */
+  assistant?: string;
   /** Why a person has to look at the sender. Beside the draft: build 11 refuses unknown keys inside it. */
   senderWarning?: string;
   /** The app can ask for the original email (/api/mobile/original). */
@@ -263,11 +266,15 @@ export function present(ctx: MobileContext, row: Row) {
   }
 }
 
-export async function readApprovals(ctx: MobileContext): Promise<AttentionItem[]> {
+export async function readApprovals(ctx: MobileContext, askers?: Askers): Promise<AttentionItem[]> {
   if (!ctx.inboxIds.length) return [];
   const { data, error, count } = await pending(ctx).order('created_at', { ascending: false });
   if (error || !data || data.length !== count) throw new MobileError(503);
-  return data.flatMap(row => present(ctx, row)?.item ?? []);
+  return data.flatMap(row => {
+    const item = present(ctx, row)?.item;
+    if (item) askers?.set(row.id, row);
+    return item ?? [];
+  });
 }
 
 // A notification is a locator, never authority. Match the wire strings
@@ -298,7 +305,7 @@ export async function notificationApproval(ctx: MobileContext, input: unknown) {
   const review = present(ctx, data);
   if (!review?.item.draft || !review.item.canDecide || data.inboxes.id !== review.item.mailboxId)
     throw new MobileError(409);
-  return { item: review.item, box: data.inboxes, chatEnabled: data.workspaces.chat_send_confirm_enabled };
+  return { item: review.item, box: data.inboxes, chatEnabled: data.workspaces.chat_send_confirm_enabled, row: data };
 }
 
 // The exact version on the person's screen.
