@@ -20,9 +20,12 @@ export function selectionKey({ id, mailboxId, revision, createdAt }: AttentionIt
   return JSON.stringify([mailboxId, id, createdAt, revision]);
 }
 
+/** Its time ran out while the list was open. The next snapshot takes it away. */
+export const over = ({ expiresAt }: Pick<AttentionItem, 'expiresAt'>, now = Date.now()) => !!expiresAt && Date.parse(expiresAt) <= now;
+
 export function eligible(data: AppData) {
   if (!data.canWrite || typeof data.noDelivery !== 'boolean') return [];
-  return data.attention.filter(item => item.kind === 'approval' && item.draft &&
+  return data.attention.filter(item => item.kind === 'approval' && item.draft && !over(item) &&
     (item.canDecide ?? data.noDelivery) && data.mailboxes.some(box => box.id === item.mailboxId));
 }
 
@@ -76,7 +79,7 @@ export function leftOut(keys: string[], data: AppData): Refusal[] {
   return keys.filter(key => !waiting.has(key)).map(key => {
     const [, id] = JSON.parse(key) as string[];
     const now = data.attention.find(item => item.kind === 'approval' && item.id === id);
-    if (now) return selectionKey(now) === key ? 'not_allowed' : 'changed';
+    if (now) return over(now) ? 'expired' : selectionKey(now) === key ? 'not_allowed' : 'changed';
     const status = data.activity?.find(entry => entry.kind === 'approval' && entry.id === id)?.status;
     return status === 'expired' ? 'expired' : status === 'approved' || status === 'rejected' ? 'handled' : 'changed';
   });

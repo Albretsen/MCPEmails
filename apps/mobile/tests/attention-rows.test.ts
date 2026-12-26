@@ -1,0 +1,80 @@
+/// <reference types="node" />
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { attentionGroups, rowActs } from '../src/settings/attentionRows.ts';
+import { eligible, leftOut, selectionKey } from '../src/settings/batch.ts';
+import type { AppData, AttentionItem } from '../src/settings/contract.ts';
+
+const box = '00000000-0000-4000-8000-000000000001';
+const id = (n: number) => '00000000-0000-4000-8000-' + String(n).padStart(12, '0');
+const now = Date.now();
+const at = (minutes: number) => new Date(now + minutes * 60_000).toISOString();
+const request = (n: number, more: Partial<AttentionItem> = {}): AttentionItem => ({
+  id: id(n), mailboxId: box, kind: 'approval', subject: 'Plan', createdAt: at(-n), recipients: ['anna@example.com'], revision: 1, canDecide: true,
+  draft: { subject: 'Plan', body: 'Hi', to: ['anna@example.com'], cc: [], bcc: [], sendAt: null, editable: true }, ...more,
+});
+const data = (attention: AttentionItem[], more: Partial<AppData> = {}): AppData => ({
+  user: { id: id(90), email: 'me@example.com' }, workspaceId: id(91), chatEnabled: true, canWrite: true, noDelivery: false, attention,
+  mailboxes: [{ id: box, email: 'me@example.com', provider: 'imap', status: 'active', canEdit: true, policy: 'dashboard',
+    notifications: { enabled: true, payloadMode: 'rich', quietStart: null, quietEnd: null, quietTimezone: null } }], ...more,
+});
+const acts = (item: AttentionItem, more?: Partial<AppData>, time = now) => rowActs(item, data([item], more), time);
+
+test('a request is approved to the right and rejected to the left, and the menu has both, the red one last', () => {
+  assert.deepEqual(acts(request(1)), { lead: 'approve', trail: 'reject', menu: ['approve', 'edit', 'select', 'reject'] });
+  const fixed = request(1, { draft: { ...request(1).draft!, editable: false } });
+  assert.deepEqual(acts(fixed).menu, ['approve', 'select', 'reject']);
+  assert.ok(acts({ ...fixed, edit: { body: 'Hi' } }).menu.includes('edit'));
+});
+
+test('with a warning about the sender it can only be opened, or rejected', () => {
+  const item = request(1, { senderWarning: 'sender_failed' });
+  assert.equal(acts(item).lead, 'open');
+  assert.equal(acts(item).trail, 'reject');
+  assert.ok(!acts(item).menu.includes('approve'));
+  assert.ok(!acts(request(1, { senderWarning: 'a word from a newer server' })).menu.includes('approve'));
+});
+
+test('one this person can’t decide has nothing to swipe', () => {
+  for (const [item, more] of [
+    [request(1, { canDecide: false }), {}],
+    [request(1), { canWrite: false }],
+    [request(1, { draft: undefined }), {}],
+    // An older server says neither.
+    [request(1, { canDecide: undefined }), { noDelivery: undefined }],
+    [request(1, { mailboxId: id(70) }), {}],
+  ] as const) assert.deepEqual(acts(item, more), { menu: ['open'] });
+});
+
+test('a request can’t be decided once its time is over, also before the next snapshot', () => {
+  const item = request(1, { expiresAt: at(5) });
+  assert.equal(acts(item).lead, 'approve');
+  assert.deepEqual(acts(item, {}, now + 5 * 60_000), { menu: ['open'] });
+  const gone = request(2, { expiresAt: at(-1) });
+  assert.deepEqual(eligible(data([gone, item])), [item]);
+  // One that was selected when it ran out says why it left the selection.
+  assert.deepEqual(leftOut([selectionKey(gone)], data([gone])), ['expired']);
+});
+
+test('what needs a fix has only its menu', () => {
+  const lost = request(1, { kind: 'disconnected', subject: 'Mailbox disconnected', recipients: [], draft: undefined });
+  assert.deepEqual(acts(lost, { canManageInboxes: true }), { menu: ['reconnect'] });
+  assert.deepEqual(acts(lost), { menu: ['reconnect'] });
+  assert.deepEqual(acts(lost, { canManageInboxes: false }), { menu: ['open'] });
+  assert.deepEqual(acts({ ...lost, kind: 'failed', subject: 'Check send status' }), { menu: ['open'] });
+});
+
+test('the newest request is first, and one that comes back is where it was', () => {
+  const list = [request(3), request(1), request(2, { kind: 'failed' }), request(5, { kind: 'disconnected' }), request(4)];
+  const groups = attentionGroups(list);
+  assert.deepEqual(groups.map(group => [group.key, group.data.map(item => Number(item.id.slice(-2)))]), [['approval', [1, 3, 4]], ['fix', [2, 5]]]);
+  // Undo may put it anywhere in the snapshot.
+  assert.deepEqual(attentionGroups([...list.slice(1), list[0]]), groups);
+  assert.deepEqual(attentionGroups([...list].reverse()), groups);
+  // Asked for in the same moment.
+  const twins = [request(1, { createdAt: at(0) }), request(2, { createdAt: at(0) })];
+  assert.deepEqual(attentionGroups(twins), attentionGroups([...twins].reverse()));
+  // A heading without rows is not there.
+  assert.deepEqual(attentionGroups([request(2, { kind: 'failed' })]).map(group => group.key), ['fix']);
+  assert.deepEqual(attentionGroups([]), []);
+});
