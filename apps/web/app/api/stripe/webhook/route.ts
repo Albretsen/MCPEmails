@@ -1024,8 +1024,9 @@ async function syncPlanFromCheckoutSession(
  *
  * A 3-month pass (mode 'payment') is different: its completed event arrived
  * 'unpaid' and granted nothing, so this is the moment it is paid, and it is
- * recorded here through the same idempotent handler. The pass Checkout offers
- * cards only, so this is a safety net for a session created before that.
+ * recorded here through the same idempotent handler. Every method the pass
+ * Checkout offers (cards, Pix, UPI, Alipay, WeChat Pay) confirms at once, so
+ * this is a safety net.
  */
 async function handleCheckoutAsyncPaymentSucceeded(
   session: Stripe.Checkout.Session,

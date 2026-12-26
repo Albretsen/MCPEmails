@@ -1119,6 +1119,12 @@
     "pass": {
       "offerLine": "Eller Personal i 3 måneder, betalt én gang, {price}. Ingenting fornyes.",
       "offerUntil": "Kjøpt i dag varer det til {date}, så går dette arbeidsområdet tilbake til Free.",
+      "walletsOffer": "Har du ikke internasjonalt kort? Betal med Alipay: Personal i 3 måneder, betalt én gang, {price}. Ingenting fornyes.",
+      "walletsOfferWechat": "Har du ikke internasjonalt kort? Betal med WeChat Pay: Personal i 3 måneder, betalt én gang, {price}. Ingenting fornyes.",
+      "walletsOfferCny": "Har du ikke internasjonalt kort? Betal med Alipay eller WeChat Pay: Personal i 3 måneder, betalt én gang, {price}. Ingenting fornyes.",
+      "walletsAnother": "Betal med Alipay eller kort.",
+      "walletsAnotherWechat": "Betal med WeChat Pay eller kort.",
+      "walletsAnotherCny": "Betal med Alipay, WeChat Pay eller kort.",
       "offerCta": "3 måneder for {price}",
       "returnTitle": "Personal: 3 tilkoblede innbokser, ingen månedlig handlingsgrense",
       "subscribeMonthly": "Abonner månedlig, {price} i måneden",

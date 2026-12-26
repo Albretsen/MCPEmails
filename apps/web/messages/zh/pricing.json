@@ -91,7 +91,10 @@
   },
   "cardsFootnote": {
     "all": "所有套餐都包含：邮件实时读取，从不存储 · 登录凭据静态加密 · 数据存储在欧盟（斯德哥尔摩） · 标价中的 $ 为美元",
-    "business": "一个人管理公司的好几个邮箱？选 Pro，最多 10 个。<business>看看所有工作邮箱怎样交给同一个智能体</business>。"
+    "business": "一个人管理公司的好几个邮箱？选 Pro，最多 10 个。<business>看看所有工作邮箱怎样交给同一个智能体</business>。",
+    "chinaWallets": "没有国际银行卡？在中国大陆可以用支付宝购买 <pass>Personal 3 个月，{price}</pass>。一次性付款，不会续费。",
+    "chinaWalletsWechat": "没有国际银行卡？在中国大陆可以用微信支付购买 <pass>Personal 3 个月，{price}</pass>。一次性付款，不会续费。",
+    "chinaWalletsCny": "没有国际银行卡？在中国大陆可以用支付宝或微信支付购买 <pass>Personal 3 个月，{price}</pass>。一次性付款，不会续费。"
   },
   "enterprise": {
     "title": "企业版：请联系我们",

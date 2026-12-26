@@ -1119,6 +1119,12 @@
     "pass": {
       "offerLine": "或者选择 Personal 3 个月，一次性付款 {price}，不会续费。",
       "offerUntil": "今天购买可以用到 {date}，之后这个工作区回到免费版。",
+      "walletsOffer": "没有国际银行卡？可以用支付宝购买 Personal 3 个月，一次性付款 {price}，不会续费。",
+      "walletsOfferWechat": "没有国际银行卡？可以用微信支付购买 Personal 3 个月，一次性付款 {price}，不会续费。",
+      "walletsOfferCny": "没有国际银行卡？可以用支付宝或微信支付购买 Personal 3 个月，一次性付款 {price}，不会续费。",
+      "walletsAnother": "支持支付宝和银行卡。",
+      "walletsAnotherWechat": "支持微信支付和银行卡。",
+      "walletsAnotherCny": "支持支付宝、微信支付和银行卡。",
       "offerCta": "购买 3 个月，{price}",
       "returnTitle": "Personal：可连接 3 个邮箱，没有每月操作上限",
       "subscribeMonthly": "按月订阅，每月 {price}",

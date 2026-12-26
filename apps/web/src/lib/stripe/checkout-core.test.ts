@@ -267,6 +267,12 @@ nodeMock.module('@/lib/analytics/billing-funnel', {
 /** Orphan clean-up: whether the customer is new this request, and what was discarded. */
 let customerCreatedThisRequest = false;
 let sessionCreateThrows = false;
+/**
+ * Mainland China (china-wallets.ts): the payment methods active on the
+ * account, or null for all of them. `refused` is Stripe rejecting a session
+ * that lists an inactive one; `dropped` is Stripe quietly leaving it out.
+ */
+let activeMethods: { methods: string[]; inactive: 'refused' | 'dropped' } | null = null;
 const discardedCustomers: Array<[string, string]> = [];
 
 nodeMock.module('@/lib/stripe/customer', {
@@ -332,8 +338,13 @@ nodeMock.module('@/lib/stripe/client', {
         sessions: {
           create: async (params: Record<string, unknown>) => {
             if (sessionCreateThrows) throw new Error('stripe_session_down');
+            const asked = (params.allowed_payment_method_types as string[] | undefined) ?? ['card'];
+            const offered = asked.filter((method) => !activeMethods || activeMethods.methods.includes(method));
+            if (activeMethods?.inactive === 'refused' && offered.length < asked.length) {
+              throw new Error('The payment method type provided is not activated for your account.');
+            }
             sessionsCreated.push(params);
-            return { url: SESSION_URL, id: 'cs_test_core_session' };
+            return { url: SESSION_URL, id: 'cs_test_core_session', payment_method_types: offered };
           },
         },
       },
@@ -392,6 +403,7 @@ nodeMock.module('@/lib/stripe/client', {
       prices: {
         retrieve: async (id: string) => ({
           unit_amount: id.startsWith('price_addon') ? 300 : 1500,
+          product: `prod_of_${id}`,
           // Brazil (brl.ts): a price in BRL_PRICED carries a BRL option.
           ...(BRL_PRICED.has(id) || JPY_PRICED.has(id) || INR_PRICED.has(id)
             ? {
@@ -2172,6 +2184,8 @@ const EUR_SWITCHES = [
   'STRIPE_INR_PRICES',
   'STRIPE_JPY_PRICES',
   'STRIPE_JPY_TEST_COUNTRIES',
+  'STRIPE_CHINA_WALLETS',
+  'STRIPE_CHINA_WALLETS_TEST_COUNTRIES',
 ] as const;
 
 /**
@@ -2589,6 +2603,8 @@ function livePass(id: string, startOffsetDays: number, endOffsetDays: number, st
 
 async function passCheckout(opts: {
   country?: string;
+  /** The browser's time zone, as the start route hands it over. */
+  timeZone?: unknown;
   mode?: string;
   price?: string | null;
   billing?: BillingRow;
@@ -2619,6 +2635,7 @@ async function passCheckout(opts: {
   try {
     const outcome = await runPassCheckout({
       ...(opts.country ? { country: opts.country } : {}),
+      ...('timeZone' in opts ? { timeZone: opts.timeZone } : {}),
       locale: opts.locale,
       experimentArm: opts.experimentArm,
       surface: opts.surface,
@@ -3298,6 +3315,278 @@ test('India: the pass is sold in INR with card and UPI when its price has an INR
   } finally {
     INR_PRICED.clear();
   }
+});
+
+// ---------------------------------------------------------------------------
+// Mainland China: the pass with Alipay and WeChat Pay (china-wallets.ts,
+// 2026-12-26, default off)
+// ---------------------------------------------------------------------------
+
+/** One pass session as sent to Stripe, serialised: same keys, order and values. */
+async function passSessionJson(opts: Parameters<typeof passCheckout>[0]): Promise<string> {
+  const { outcome, sessionsCreated } = await passCheckout(opts);
+  assert.equal(outcome.kind, 'checkout');
+  assert.equal(sessionsCreated.length, 1);
+  return JSON.stringify(sessionsCreated[0]);
+}
+
+test('China, wallet switch off: the pass session is byte for byte the one from before', async () => {
+  const buyer = { experimentArm: 'pass', surface: 'cap_banner', locale: 'zh' };
+  for (const value of [undefined, 'off', '', 'true', 'on', 'eur', 'wechat_pay']) {
+    await withSwitches({ ...(value === undefined ? {} : { STRIPE_CHINA_WALLETS: value }) }, async () => {
+      const before = await passSessionJson({ ...buyer, country: 'US' });
+      assert.equal(await passSessionJson({ ...buyer, country: 'CN' }), before, String(value));
+      assert.equal(await passSessionJson({ ...buyer, country: 'CN', timeZone: 'Asia/Shanghai' }), before, String(value));
+    });
+  }
+  // And what that session is, key by key, as it was before the wallets.
+  await withSwitches({}, async () => {
+    const { sessionsCreated } = await passCheckout({ ...buyer, country: 'CN', timeZone: 'Asia/Shanghai' });
+    const { custom_text: customText, success_url: success, cancel_url: cancel, ...rest } = sessionsCreated[0];
+    const metadata = {
+      user_id: USER_ID,
+      workspace_id: WORKSPACE_ID,
+      product: 'personal_pass_3m',
+      plan_id: 'personal',
+      experiment_arm: 'pass',
+      surface: 'cap_banner',
+    };
+    assert.deepEqual(rest, {
+      mode: 'payment',
+      customer: 'cus_test_grandfathered',
+      client_reference_id: USER_ID,
+      line_items: [{ price: 'price_pass_3m', quantity: 1 }],
+      allow_promotion_codes: false,
+      allowed_payment_method_types: ['card'],
+      billing_address_collection: 'auto',
+      adaptive_pricing: { enabled: true },
+      locale: 'zh',
+      submit_type: 'pay',
+      invoice_creation: { enabled: true, invoice_data: { metadata } },
+      tax_id_collection: { enabled: true },
+      customer_update: { name: 'auto', address: 'auto' },
+      payment_intent_data: { metadata },
+      metadata,
+    });
+    assert.ok(customText && success && cancel);
+  });
+});
+
+test('China, usd: the $29 session with Alipay beside the card, held in dollars, and the arm china', async () => {
+  await withSwitches({ STRIPE_CHINA_WALLETS: 'usd' }, async () => {
+    const ordinary = JSON.parse(await passSessionJson({ country: 'US', experimentArm: 'pass', surface: 'cap_banner' }));
+    const china = JSON.parse(await passSessionJson({ country: 'CN', experimentArm: 'pass', surface: 'cap_banner' }));
+    assert.deepEqual(china.allowed_payment_method_types, ['card', 'alipay']);
+    assert.deepEqual(china.line_items, [{ price: 'price_pass_3m', quantity: 1 }]);
+    for (const metadata of [china.metadata, china.payment_intent_data.metadata, china.invoice_creation.invoice_data.metadata]) {
+      assert.equal(metadata.experiment_arm, 'china');
+      assert.equal(metadata.surface, 'cap_banner');
+    }
+    // Nothing else differs.
+    const arm = { ...ordinary.metadata, experiment_arm: 'china' };
+    assert.deepEqual(china, {
+      ...ordinary,
+      currency: 'usd',
+      adaptive_pricing: { enabled: false },
+      allowed_payment_method_types: ['card', 'alipay'],
+      metadata: arm,
+      payment_intent_data: { metadata: arm },
+      invoice_creation: { enabled: true, invoice_data: { metadata: arm } },
+    });
+  });
+});
+
+test('China, cny: CNY 199 on the pass product, both wallets, no adaptive pricing', async () => {
+  await withSwitches({ STRIPE_CHINA_WALLETS: 'cny' }, async () => {
+    const { outcome, sessionsCreated, passRows: rows } = await passCheckout({ country: 'CN', surface: 'inbox_cap' });
+    assert.equal(outcome.kind, 'checkout');
+    assert.equal(sessionsCreated.length, 1);
+    const params = sessionsCreated[0];
+    assert.equal(params.mode, 'payment');
+    assert.deepEqual(params.line_items, [
+      { price_data: { currency: 'cny', unit_amount: 19900, product: 'prod_of_price_pass_3m' }, quantity: 1 },
+    ]);
+    assert.deepEqual(params.allowed_payment_method_types, ['card', 'alipay', 'wechat_pay']);
+    assert.deepEqual(params.payment_method_options, { wechat_pay: { client: 'web' } });
+    assert.deepEqual(params.adaptive_pricing, { enabled: false });
+    // `allowed_payment_method_types` cannot be combined with a configuration.
+    assert.equal('payment_method_configuration' in params, false);
+    assert.equal('currency' in params, false);
+    assert.equal((params.metadata as Record<string, string>).experiment_arm, 'china');
+    assert.deepEqual(rows, [{ stage: 'pass_checkout_started', failure: undefined }]);
+  });
+});
+
+test('China, wechat: the cny session with WeChat Pay and no Alipay', async () => {
+  const sessionIn = async (mode: string) =>
+    JSON.parse(await withSwitches({ STRIPE_CHINA_WALLETS: mode }, () => passSessionJson({ country: 'CN', surface: 'inbox_cap' })));
+  const wechat = await sessionIn('wechat');
+  assert.deepEqual(wechat.allowed_payment_method_types, ['card', 'wechat_pay']);
+  assert.deepEqual(wechat.line_items, [
+    { price_data: { currency: 'cny', unit_amount: 19900, product: 'prod_of_price_pass_3m' }, quantity: 1 },
+  ]);
+  assert.deepEqual(wechat.payment_method_options, { wechat_pay: { client: 'web' } });
+  assert.deepEqual(wechat.adaptive_pricing, { enabled: false });
+  assert.equal(wechat.metadata.experiment_arm, 'china');
+  assert.doesNotMatch(JSON.stringify(wechat), /alipay/i);
+  // Turning the switch on to cny adds Alipay and changes nothing else.
+  assert.deepEqual({ ...wechat, allowed_payment_method_types: ['card', 'alipay', 'wechat_pay'] }, await sessionIn('cny'));
+});
+
+test('China: the time zone alone is enough, and only a mainland one', async () => {
+  await withSwitches({ STRIPE_CHINA_WALLETS: 'cny' }, async () => {
+    const vpn = await passCheckout({ country: 'US', timeZone: 'Asia/Urumqi' });
+    assert.deepEqual(vpn.sessionsCreated[0].allowed_payment_method_types, ['card', 'alipay', 'wechat_pay']);
+    const ordinary = await passSessionJson({ country: 'US' });
+    for (const timeZone of ['Asia/Hong_Kong', 'Asia/Taipei', 'Asia/Singapore', 'Asia/Shanghai<', '', 8]) {
+      assert.equal(await passSessionJson({ country: 'US', timeZone }), ordinary, String(timeZone));
+    }
+    for (const country of ['HK', 'MO', 'TW', 'SG']) {
+      assert.equal(await passSessionJson({ country }), ordinary, country);
+    }
+  });
+});
+
+test('China wins over another local currency, so the fallback is always USD', async () => {
+  BRL_PRICED.clear();
+  BRL_PRICED.add('price_pass_3m');
+  activeMethods = { methods: ['card', 'pix'], inactive: 'refused' };
+  try {
+    await withSwitches({ STRIPE_CHINA_WALLETS: 'cny', STRIPE_BRL_PRICES: 'true' }, async () => {
+      const { result } = await captureLogs(() => passCheckout({ country: 'BR', timeZone: 'Asia/Shanghai' }));
+      assert.equal('currency' in result.sessionsCreated[0], false);
+      assert.deepEqual(result.sessionsCreated[0].allowed_payment_method_types, ['card']);
+    });
+  } finally {
+    BRL_PRICED.clear();
+    activeMethods = null;
+  }
+});
+
+test('China, a wallet not active and Stripe refuses: the card-only USD session, and a clear log', async () => {
+  activeMethods = { methods: ['card'], inactive: 'refused' };
+  try {
+    for (const mode of ['usd', 'wechat', 'cny']) {
+      await withSwitches({ STRIPE_CHINA_WALLETS: mode }, async () => {
+        const { result, logs } = await captureLogs(() => passCheckout({ country: 'CN' }));
+        assert.equal(result.outcome.kind, 'checkout', mode);
+        assert.equal(result.sessionsCreated.length, 1);
+        const params = result.sessionsCreated[0];
+        assert.deepEqual(params.line_items, [{ price: 'price_pass_3m', quantity: 1 }]);
+        assert.deepEqual(params.allowed_payment_method_types, ['card']);
+        assert.equal('payment_method_options' in params, false);
+        assert.deepEqual(params.adaptive_pricing, { enabled: true });
+        assert.deepEqual(result.passRows, [{ stage: 'pass_checkout_started', failure: undefined }]);
+        assert.equal(logs.length, 1);
+        assert.match(logs[0], new RegExp(`STRIPE_CHINA_WALLETS=${mode}, but Stripe refused the wallet session`));
+        assert.match(logs[0], /card-only USD session/);
+        assert.match(logs[0], /not activated for your account/);
+      });
+    }
+  } finally {
+    activeMethods = null;
+  }
+});
+
+test('China, a wallet Stripe quietly leaves out: the session stands and the log names it', async () => {
+  activeMethods = { methods: ['card', 'alipay'], inactive: 'dropped' };
+  try {
+    await withSwitches({ STRIPE_CHINA_WALLETS: 'cny' }, async () => {
+      const { result, logs } = await captureLogs(() => passCheckout({ country: 'CN' }));
+      assert.equal(result.sessionsCreated.length, 1);
+      assert.equal(result.outcome.kind, 'checkout');
+      assert.equal(logs.length, 1);
+      assert.match(logs[0], /does not offer wechat_pay/);
+    });
+    await withSwitches({ STRIPE_CHINA_WALLETS: 'usd' }, async () => {
+      const { logs } = await captureLogs(() => passCheckout({ country: 'CN' }));
+      assert.deepEqual(logs, []);
+    });
+  } finally {
+    activeMethods = null;
+  }
+});
+
+test('China, Alipay not approved yet: wechat sells the pass without a complaint, cny would not', async () => {
+  try {
+    for (const inactive of ['refused', 'dropped'] as const) {
+      activeMethods = { methods: ['card', 'wechat_pay'], inactive };
+      const inMode = (mode: string) =>
+        withSwitches({ STRIPE_CHINA_WALLETS: mode }, () => captureLogs(() => passCheckout({ country: 'CN' })));
+
+      const wechat = await inMode('wechat');
+      assert.deepEqual(wechat.logs, [], inactive);
+      assert.deepEqual(wechat.result.sessionsCreated[0].allowed_payment_method_types, ['card', 'wechat_pay']);
+
+      const cny = await inMode('cny');
+      assert.equal(cny.result.outcome.kind, 'checkout');
+      assert.equal(cny.logs.length, 1);
+      assert.match(cny.logs[0], inactive === 'refused' ? /refused the wallet session/ : /does not offer alipay\./);
+    }
+  } finally {
+    activeMethods = null;
+  }
+});
+
+test('China, Stripe down: one failure, recorded like any other', async () => {
+  sessionCreateThrows = true;
+  try {
+    await withSwitches({ STRIPE_CHINA_WALLETS: 'cny' }, async () => {
+      const { result } = await captureLogs(() => passCheckout({ country: 'CN' }));
+      assert.equal(result.outcome.kind === 'error' && result.outcome.reason, 'stripe_session_failed');
+      assert.deepEqual(result.passRows, [{ stage: 'pass_checkout_started', failure: 'stripe_error' }]);
+    });
+  } finally {
+    sessionCreateThrows = false;
+  }
+});
+
+test('China, STRIPE_FORCE_USD turns cny into the $29 price with Alipay', async () => {
+  await withSwitches({ STRIPE_CHINA_WALLETS: 'cny', STRIPE_FORCE_USD: 'true' }, async () => {
+    const { sessionsCreated } = await passCheckout({ country: 'CN' });
+    assert.deepEqual(sessionsCreated[0].line_items, [{ price: 'price_pass_3m', quantity: 1 }]);
+    assert.deepEqual(sessionsCreated[0].allowed_payment_method_types, ['card', 'alipay']);
+  });
+});
+
+test('China, STRIPE_FORCE_USD turns wechat off: the session is byte for byte the one without the switch', async () => {
+  const buyer = { country: 'CN', timeZone: 'Asia/Shanghai', experimentArm: 'pass', surface: 'cap_banner', locale: 'zh' };
+  const off = await withSwitches({ STRIPE_FORCE_USD: 'true' }, () => passSessionJson(buyer));
+  const wechat = await withSwitches({ STRIPE_CHINA_WALLETS: 'wechat', STRIPE_FORCE_USD: 'true' }, () => passSessionJson(buyer));
+  assert.equal(wechat, off);
+});
+
+test('China: a staging test country gets the wallets, and the pass switch still wins', async () => {
+  await withSwitches({ STRIPE_CHINA_WALLETS: 'cny', STRIPE_CHINA_WALLETS_TEST_COUNTRIES: 'no' }, async () => {
+    const tester = await passCheckout({ country: 'NO' });
+    assert.deepEqual(tester.sessionsCreated[0].allowed_payment_method_types, ['card', 'alipay', 'wechat_pay']);
+    const off = await passCheckout({ country: 'CN', mode: 'off' });
+    assert.equal(off.outcome.kind === 'error' && off.outcome.reason, 'pass_unavailable');
+    assert.equal(off.sessionsCreated.length, 0);
+  });
+});
+
+test('China: subscriptions stay exactly what they were, cards and all', async () => {
+  await withSwitches({}, async () => {
+    const off = await sessionFor('CN');
+    await withSwitches({ STRIPE_CHINA_WALLETS: 'cny' }, async () => {
+      assert.deepEqual(await sessionFor('CN'), off);
+    });
+  });
+});
+
+test('China: a pass holder pays the same way again, stacked on the pass they hold', async () => {
+  await withSwitches({ STRIPE_CHINA_WALLETS: 'cny' }, async () => {
+    const { outcome, sessionsCreated } = await passCheckout({
+      country: 'US',
+      timeZone: 'Asia/Shanghai',
+      experimentArm: 'china',
+      surface: 'pass_reminder',
+      passes: [livePass('a', -85, 5)],
+    });
+    assert.equal(outcome.kind, 'checkout');
+    assert.deepEqual(sessionsCreated[0].allowed_payment_method_types, ['card', 'alipay', 'wechat_pay']);
+  });
 });
 
 // ---------------------------------------------------------------------------

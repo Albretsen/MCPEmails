@@ -91,7 +91,10 @@
   },
   "cardsFootnote": {
     "all": "모든 요금제 공통: 이메일은 실시간으로 가져오며 저장하지 않습니다 · 인증 정보는 저장 시 암호화 · 데이터는 EU(스톡홀름)에 저장",
-    "business": "혼자서 회사 메일함 여러 개를 관리하시나요? 최대 10개까지 Pro로 충분합니다. <business>업무용 메일함 전체를 에이전트 하나로 운영하는 방법 보기</business>."
+    "business": "혼자서 회사 메일함 여러 개를 관리하시나요? 최대 10개까지 Pro로 충분합니다. <business>업무용 메일함 전체를 에이전트 하나로 운영하는 방법 보기</business>.",
+    "chinaWallets": "중국 본토에서는 알리페이로 결제할 수 있습니다. <pass>Personal 3개월, {price}</pass>. 한 번만 결제하며 자동 갱신되지 않고, 해외 결제 카드가 없어도 됩니다.",
+    "chinaWalletsWechat": "중국 본토에서는 위챗페이로 결제할 수 있습니다. <pass>Personal 3개월, {price}</pass>. 한 번만 결제하며 자동 갱신되지 않고, 해외 결제 카드가 없어도 됩니다.",
+    "chinaWalletsCny": "중국 본토에서는 알리페이나 위챗페이로 결제할 수 있습니다. <pass>Personal 3개월, {price}</pass>. 한 번만 결제하며 자동 갱신되지 않고, 해외 결제 카드가 없어도 됩니다."
   },
   "enterprise": {
     "title": "Enterprise: 문의해 주세요",
