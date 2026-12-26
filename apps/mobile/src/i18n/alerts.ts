@@ -92,4 +92,13 @@ export default {
     '在待办中显示这些请求', 'Zeigt die Anfragen in Offen', 'Mostra os pedidos em Pendências', '要対応で依頼を表示します',
     'Mostra le richieste in Da gestire', '확인 필요에서 요청을 표시합니다',
   ],
+  // Only in notify-extension/NotifyService.swift (scripts/ios-strings.cjs). Android has its own in approval_strings.xml.
+  'Expires soon': [
+    'Utløper snart', 'Caduca pronto', 'Expire bientôt', '即将过期', 'Läuft bald ab', 'Expira em breve', 'まもなく期限切れ', 'Scade tra poco', '곧 만료됨',
+  ],
+  'To {first} and {count} more': [
+    'Til {first} og {count} til', 'Para {first} y {count} más', 'À {first} et {count} de plus', '收件人：{first} 和另外 {count} 人',
+    'An {first} und {count} weitere', 'Para {first} e mais {count}', '宛先：{first}、ほか{count}名', 'A {first} e {count} in più',
+    '받는 사람: {first} 외 {count}명',
+  ],
 } as Record<string, readonly string[]>;

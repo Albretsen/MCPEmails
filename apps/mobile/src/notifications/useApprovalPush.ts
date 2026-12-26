@@ -71,6 +71,12 @@ const controller = createPushController({
   },
 });
 
+// Handled here, on the web or by someone else: its notification goes too. With notifications off there are none.
+function tidy(data?: AppData) {
+  if (data && (controller.snapshot() === 'on' || controller.elsewhere()))
+    native?.keepNotifications?.(data.user.id, data.workspaceId, stillOpen(data));
+}
+
 // fresh is the verified snapshot while the app is in front, never a stale one.
 export function useApprovalPush(request: Access['request'], data?: AppData, fresh?: AppData) {
   const latest = useRef(fresh);
@@ -93,6 +99,7 @@ export function useApprovalPush(request: Access['request'], data?: AppData, fres
         // A failed check keeps the last count. Only a settled "no" clears it.
         if (state === 'off' || state === 'denied' || state === 'unavailable') badge.clear();
       }
+      tidy(latest.current);
     });
     const sub = AppState.addEventListener('change', state => {
       if (state === 'active') void controller.refresh();
@@ -105,8 +112,7 @@ export function useApprovalPush(request: Access['request'], data?: AppData, fres
   useEffect(() => {
     if (!fresh) return;
     badge.show(fresh);
-    // Handled here, on the web or by someone else: its notification goes too.
-    native?.keepNotifications?.(fresh.user.id, fresh.workspaceId, stillOpen(fresh));
+    tidy(fresh);
   }, [fresh]);
 }
 
