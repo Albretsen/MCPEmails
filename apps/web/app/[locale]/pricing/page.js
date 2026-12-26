@@ -9,6 +9,7 @@ import { FOUNDER_VALID_UNTIL, pricesWithFounder } from '@/lib/stripe/founder-off
 import { requireLocale } from '@/i18n/require-locale';
 import { withBusinessSeatPrices } from '@/lib/stripe/business-seat-display';
 import { businessSeatPageCopy } from '@/lib/billing/business-seat-copy';
+import { chinaWalletsForPage } from '@/lib/billing/pass-offer';
 import { pageTitle } from '@/lib/seo/title.mjs';
 
 export async function generateMetadata({ params }) {
@@ -74,6 +75,10 @@ export default async function PricingPage({ params }) {
   // page built before the launch still asks /api/geo from the launch date on
   // (useDisplayCurrency), so a deploy is not needed for visitors to see EUR.
   const eurEnabled = await eurDisplayEnabled();
+  // The Chinese page has one line about paying with Alipay and WeChat Pay in
+  // mainland China, while STRIPE_CHINA_WALLETS is on
+  // (src/lib/stripe/china-wallets.ts). Every other language has none.
+  const china = locale === 'zh' ? await chinaWalletsForPage(null) : null;
 
   const t = await getTranslations({ locale, namespace: 'pricing' });
   const title = t.has('meta.title') ? t('meta.title') : 'Pricing';
@@ -97,7 +102,7 @@ export default async function PricingPage({ params }) {
   return (
     <>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
-      <PricingClient compact={variant === 'compact'} stripePrices={stripePrices} eurEnabled={eurEnabled} businessSeat={businessSeat} />
+      <PricingClient compact={variant === 'compact'} stripePrices={stripePrices} eurEnabled={eurEnabled} businessSeat={businessSeat} chinaWallets={china?.mode ?? null} />
     </>
   );
 }

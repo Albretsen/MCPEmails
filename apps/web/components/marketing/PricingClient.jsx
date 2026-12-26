@@ -14,8 +14,9 @@ import { withReadingLang } from '@/i18n/reading-lang.mjs';
 import { usePricingView } from '@/lib/analytics/use-pricing-view.mjs';
 import { destinationLimit, plans as invoicePlans, previewLimit } from '@/lib/invoices/limits';
 import { LOCALES as invoiceLocales, PATH as invoicePath } from '@/lib/invoices/landing.mjs';
-import { PLANS as CATALOGUE } from '@/lib/stripe/plans';
-import { formatAmountCents, formatUsdCopy } from '@/lib/stripe/annual-offer';
+import { PERSONAL_PASS_3M, PLANS as CATALOGUE } from '@/lib/stripe/plans';
+import { formatAmountCents, formatPriceCents, formatUsdCopy } from '@/lib/stripe/annual-offer';
+import { chargesCny, cnyPassPrice, walletsKey } from '@/lib/stripe/china-wallets';
 import { BLACK_WEEK_2026 } from '@/lib/stripe/seasonal-offer';
 import {
   seasonalOfferForPlan,
@@ -711,8 +712,11 @@ function FaqItem({ q, a }) {
  * `eurEnabled` is STRIPE_EUR_PRICES as the server read it. Off (the default),
  * the page never asks for the visitor's country and renders USD exactly as
  * before. On, an EU visitor sees the same digits in EUR with "incl. VAT".
+ * `chinaWallets` is the mode of STRIPE_CHINA_WALLETS on the Chinese page while
+ * the pass can be paid with Alipay or WeChat Pay in mainland China, and null
+ * everywhere else.
  */
-export default function PricingClient({ compact = false, stripePrices, eurEnabled = false, businessSeat = null }) {
+export default function PricingClient({ compact = false, stripePrices, eurEnabled = false, businessSeat = null, chinaWallets = null }) {
   // Annual is the default selection, not just an available option. Which
   // interval is preselected swings the annual mix far more than the size of
   // the discount does, and annual prepay is the cheapest working capital a
@@ -820,6 +824,20 @@ export default function PricingClient({ compact = false, stripePrices, eurEnable
             </aside>
           )}
           {air && !compact && <a className="fare-compare" href="#compare">{t('compact.compare')} <span aria-hidden>↓</span></a>}
+          {/* Billing shows the offer itself (PersonalPass.jsx), so a new
+              account lands there after signup. */}
+          {chinaWallets && (
+            <p className="pricing-footnote" style={{ marginTop: 24 }}>
+              {t.rich(walletsKey('cardsFootnote.chinaWallets', chinaWallets), {
+                price: chargesCny(chinaWallets) ? cnyPassPrice(locale) : formatPriceCents(PERSONAL_PASS_3M.priceCents),
+                pass: (chunks) => (
+                  <a href={user ? '/dashboard/settings#settings-billing' : withReadingLang('/signup?redirect=%2Fdashboard%2Fsettings%23settings-billing', locale)}>
+                    {chunks}
+                  </a>
+                ),
+              })}
+            </p>
+          )}
           <p className="pricing-footnote" style={{ marginTop: 24 }}>
             {t('cardsFootnote.all')}
           </p>
