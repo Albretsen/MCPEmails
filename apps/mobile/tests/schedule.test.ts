@@ -70,8 +70,8 @@ test('a chosen time is written like every other time, and never with a zone', ()
   const iso = (...date: [number, number, number, number]) => new Date(...date).toISOString();
   const time = clock(new Date(2026, 11, 29, 8));
   assert.equal(formatSchedule(iso(2026, 11, 30, 8), now), 'Tomorrow, ' + time);
-  assert.equal(formatSchedule(iso(2026, 11, 31, 8), now), 'Thu, Dec 31, ' + time);
-  assert.equal(formatSchedule(iso(2027, 0, 4, 8), now), 'Mon, Jan 4, 2027, ' + time);
+  assert.equal(formatSchedule(iso(2026, 11, 31, 8), now), 'Thursday, ' + time);
+  assert.equal(formatSchedule(iso(2027, 0, 8, 8), now), 'January 8, 2027, ' + time);
   const source = readFileSync('src/approval/Schedule.tsx', 'utf8');
   assert.doesNotMatch(source, /timeZone/);
   // As far ahead as the server takes a new time, and never before the one that is there.

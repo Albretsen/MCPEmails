@@ -1,6 +1,7 @@
 import { toByteArray } from 'base64-js';
 import { previewMatches, type AttachmentInfo } from '../approval/attachmentProtocol.ts';
-import type { FileItem, Load } from './loader.ts';
+import type { ActivityEntry } from '../settings/contract.ts';
+import { type FileItem, listed, type Load } from './loader.ts';
 
 export type OnBytes = (piece: Uint8Array, total: number | null) => void;
 export type Ask = (path: string, options: { method: 'POST'; body: unknown; signal: AbortSignal; onBytes: OnBytes }) => Promise<unknown>;
@@ -38,3 +39,8 @@ export function filesOf(ask: Ask, path: '/drafts' | '/original' | '/settings/att
       load: open ? fromServer(ask, path, { ...email, ...(path === '/original' ? { file } : file) }) : undefined };
   });
 }
+
+/** The files of an email in Activity. The server says which of them it still has. */
+export const activityFiles = (ask: Ask, { id, mailboxId, createdAt, kind, files, attachmentNames = [] }: ActivityEntry) => files
+  ? filesOf(ask, '/settings/attachment', { id, mailboxId, createdAt, kind }, files.map(file => ({ ...file, open: !!file.open })))
+  : listed(attachmentNames.map(name => ({ name })));

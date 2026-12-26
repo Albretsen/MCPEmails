@@ -5,8 +5,10 @@ import { pageCopy, textCopy, textPage } from '../src/files/copy.ts';
 import { iconOf, kindOf, mimeOf, refusal, showsElsewhere, showsInside } from '../src/files/kind.ts';
 import { createLoader, fromData, largest, listed, type Disk, type FileItem, type Load } from '../src/files/loader.ts';
 import { storedName } from '../src/files/names.ts';
-import { filesOf, fromServer, type Ask } from '../src/files/server.ts';
+import { activityFiles, filesOf, fromServer, type Ask } from '../src/files/server.ts';
 import { fileDetail, fileSize } from '../src/files/size.ts';
+import { filesIn } from '../src/activity/timeline.ts';
+import type { ActivityEntry } from '../src/settings/contract.ts';
 
 const bytes = (text: string) => new TextEncoder().encode(text);
 const text = (value: Uint8Array | null) => new TextDecoder('utf-8', { ignoreBOM: true }).decode(value!);
@@ -313,4 +315,23 @@ test('a file of the sample is written in one go', async () => {
   const { value } = disk();
   const uri = await createLoader(value).load({ key: 's', name: 's.txt', bytes: null, load: fromData(bytes('Hi')) }, new AbortController().signal);
   assert.ok(uri?.endsWith('/s.txt'));
+});
+
+test('an email in Activity asks the part of its story that still has the files', async () => {
+  const entry = (kind: 'send' | 'approval', files?: ActivityEntry['files'], more: Partial<ActivityEntry> = {}): ActivityEntry => ({ id: kind, mailboxId: 'm', kind, status: 'sent',
+    createdAt: '2026-12-01T00:00:00Z', updatedAt: '2026-12-01T00:00:00Z', version: '1', subject: 'S', recipients: ['a@example.com'], attachmentNames: files?.map(({ name }) => name), files, ...more });
+  const plan = { name: 'Plan.pdf', bytes: 5 };
+  const story = (request: ActivityEntry, send: ActivityEntry) => ({ requests: [request], sends: [send], entry: send });
+  const [kept, gone] = [entry('approval', [{ ...plan, open: true }]), entry('send', [plan])];
+  assert.equal(filesIn(story(kept, gone)), kept);
+  // Other files under the same name are not the ones that were sent.
+  assert.equal(filesIn(story(entry('approval', [{ ...plan, bytes: 6, open: true }]), gone)), gone);
+  const asked: unknown[] = [];
+  const ask: Ask = async (path, { body }) => { asked.push([path, body]); };
+  const [file] = activityFiles(ask, kept);
+  await file.load!(() => {}, new AbortController().signal);
+  assert.deepEqual(asked, [['/settings/attachment', { id: 'approval', mailboxId: 'm', createdAt: kept.createdAt, kind: 'approval', position: 0, name: 'Plan.pdf' }]]);
+  assert.equal(activityFiles(ask, gone)[0].load, undefined);
+  // An older server only has the names.
+  assert.deepEqual(activityFiles(ask, entry('send', undefined, { attachmentNames: ['Plan.pdf'] })).map(({ name, bytes, load }) => [name, bytes, load]), [['Plan.pdf', null, undefined]]);
 });
