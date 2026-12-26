@@ -107,6 +107,8 @@ test('a saved draft is asked for by the version on screen too', async () => {
   const reading = await samples.read(samples.get().drafts!.find(row => row.subject === 'Formatted text')!);
   assert.ok(reading.status === 'ok' && reading.draft.formatted);
   assert.match((await samples.look(reading.draft))!.html, /<b>/);
+  // One that changed meanwhile is no answer. It never counts as an email without a look.
+  await assert.rejects(samples.look({ ...reading.draft, version: 'older' }));
 });
 
 test('the look takes the place of the text by itself only before anybody can be reading', () => {
@@ -121,6 +123,10 @@ test('the look takes the place of the text by itself only before anybody can be 
   // Drawn again after the phone was turned: what was chosen stays.
   assert.deepEqual(after('early', 'press', 'early'), ['text', 'ready', 'Show with formatting']);
   assert.deepEqual(after('early', 'late'), ['look', 'ready', 'Show as text']);
+  // A saved draft got another version. A look that isn't its own never stays.
+  assert.deepEqual(after('early', 'none'), ['text', 'none', 'The formatting can’t be shown here.']);
+  assert.deepEqual(after('early', 'failed'), ['text', 'failed', 'Show with formatting']);
+  assert.deepEqual(after('none', 'late'), ['text', 'ready', 'Show with formatting']);
 });
 
 test('without the look the text simply stays, and only somebody who asked is told', () => {

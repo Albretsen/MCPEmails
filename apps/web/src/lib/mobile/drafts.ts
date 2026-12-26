@@ -98,11 +98,14 @@ function draftView(ctx: MobileContext, row: Row) {
   };
 }
 
-/** Null: the draft changed, or only its text can be shown. */
-function look(ctx: MobileContext, row: unknown, version: unknown) {
-  if (!record(row) || row.version !== version || typeof row.html !== 'string' || typeof row.text !== 'string') return null;
+/** `formatted` is null when only the text of this version can be shown. Without it, that version is not there any more. */
+function look(ctx: MobileContext, answer: Row, version: unknown) {
+  const row = answer.draft;
+  if (!record(row)) return answer;
+  if (row.version !== version) return { status: 'changed' };
   const { text } = draftView(ctx, row);
-  return text === null ? null : formattedReview({ html: row.html, text: row.text }, text, ctx.language);
+  const { html, text: plain } = row;
+  return { formatted: text !== null && typeof html === 'string' && typeof plain === 'string' ? formattedReview({ html, text: plain }, text, ctx.language) : null };
 }
 
 export async function drafts(ctx: MobileContext, body: unknown, limited: (key: string, limit: number) => Promise<boolean>) {
@@ -125,7 +128,7 @@ export async function drafts(ctx: MobileContext, body: unknown, limited: (key: s
       cursor: answer.cursor ?? null,
     };
   }
-  if (op === 'look') return { formatted: look(ctx, answer.draft, version) };
+  if (op === 'look') return look(ctx, answer, version);
   // One that is not in the answer is read when it is opened.
   if (op === 'open') return { drafts: (Array.isArray(answer.drafts) ? answer.drafts : []).filter(record).map(row => draftView(ctx, row)) };
   if (op === 'discard') {

@@ -417,7 +417,7 @@ function Loaded({ editing, unread, cut, reload, note, explain, seen, back, waiti
       {editable ? <DraftFields editing={editing} state={typed} time={time} locked={busy} domain={recipientDomain} problem={wrong} people={people} look={look} />
         : <DraftHeading assistant={t('Draft')} time={time} title={view.title} />}
       {limit && <Section><Row title={limit} icon={<Mark name={{ ios: 'info.circle', android: 'info' }} />} /></Section>}
-      {!editable && <DraftCard draft={view} formatted={look} problem={wrong} notice={draft.text === null ? t('Can’t be shown here') : !draft.text.trim() ? t('No text yet') : undefined} />}
+      {!editable && <DraftCard key={draft.version} draft={view} formatted={look} problem={wrong} notice={draft.text === null ? t('Can’t be shown here') : !draft.text.trim() ? t('No text yet') : undefined} />}
       {!!draft.replyTo.length && <Section><Row title={t('Replies go to')} detail={draft.replyTo.join(', ')} /></Section>}
       {!!draft.attachments.length && <Section label={t('Attachments')} note={t('Open the files in your mail app.')}>
         {draft.attachments.map((file, i) => <Row key={i} title={file.name} detail={size(file.size)}

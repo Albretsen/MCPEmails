@@ -110,9 +110,9 @@ export function sampleRequest(workspaceId: string, scenario: DraftScenario = 'dr
       if (row.opens) rows.delete(body.id);
       return reply(row.opens ? { status: row.opens } : { status: 'ok', draft });
     }
-    if (body.op === 'look') return reply({ formatted: { html: '<p>Prices for <b>next year</b> are in the table below.</p>', links: [], colors: false, remote: 0, missing: 0, before: '', after: '' } });
     const next = { ...draft, version: draft.version + '+', writtenAt: new Date().toISOString(), unconfirmed: false, again: null, earlier: draft.unconfirmed || draft.earlier };
     if (body.version !== draft.version) return reply({ status: 'changed' });
+    if (body.op === 'look') return reply({ formatted: { html: '<p>Prices for <b>next year</b> are in the table below.</p>', links: [], colors: false, remote: 0, missing: 0, before: '', after: '' } });
     if (body.op === 'save') {
       if (row.save === 'changed') { row.save = undefined; row.draft = { ...next, subject: draft.subject + ' (changed)' }; return reply({ status: 'changed' }); }
       if (row.save === 'sent') rows.delete(body.id);

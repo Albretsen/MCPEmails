@@ -67,7 +67,7 @@ export function DraftFields({ editing, state, time, locked, domain, problem, peo
         </View>
       </View>
       <View style={[s.body, { borderTopColor: air.line }]}>
-        {plain ? <MessageBody text={base.text ?? ''} formatted={look} />
+        {plain ? <MessageBody text={base.text ?? ''} formatted={look} version={base.version} />
           : <Field testID="draft-summary" accessibilityLabel={t('Message')} placeholder={t('Write your message')} placeholderTextColor={air.muted} selectionColor={air.blue}
             value={next.summary} onChangeText={summary => editing.type(now => ({ ...now, summary }))} onBlur={leave} editable={!locked}
             style={[s.field, ...prose, !signature && !quote && { minHeight: 120 }]} multiline scrollEnabled={false} textAlignVertical="top" autoCapitalize="sentences" autoComplete="off" />}

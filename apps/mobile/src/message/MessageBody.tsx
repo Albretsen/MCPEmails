@@ -14,11 +14,12 @@ import { described, WebView } from './native';
 import { follow } from './open';
 
 /** What an email says, and how it looks to who gets it when it has formatting.
- * `formatted`: true while the page can't ask for that yet. Its place is kept. */
-export function MessageBody({ text, formatted }: { text: string; formatted?: LoadFormatted | true }) {
+ * `formatted`: true while the page can't ask for that yet. Its place is kept.
+ * `version`: of an email that can get another one while it is on screen. */
+export function MessageBody({ text, formatted, version }: { text: string; formatted?: LoadFormatted | true; version?: string }) {
   if (!formatted || !WebView) return <MessageText text={text} />;
   // Other words are another email. They never stand beside the look of the one before.
-  return <Both key={text} text={text} load={formatted === true ? undefined : formatted} />;
+  return <Both key={text} text={text} load={formatted === true ? undefined : formatted} version={version} />;
 }
 
 /** Longer than this after it opened, somebody is reading. */
@@ -26,7 +27,7 @@ const early = 2000;
 /** The email is on the phone by then. A page that takes this long to be drawn never will be. */
 const drawing = 10_000;
 
-function Both({ text, load }: { text: string; load?: LoadFormatted }) {
+function Both({ text, load, version }: { text: string; load?: LoadFormatted; version?: string }) {
   const air = useAttention();
   const { fontScale } = useWindowDimensions();
   const inline = useInlineControls();
@@ -38,16 +39,22 @@ function Both({ text, load }: { text: string; load?: LoadFormatted }) {
   useLayoutEffect(() => { latest.current = load; });
   const waits = now.look === 'waiting';
 
+  // Another version with the same words is asked for behind the one on screen. Mostly only
+  // its recipients were changed, and then nothing is drawn again.
   useEffect(() => {
     if (!latest.current) return;
     const controller = new AbortController();
-    setFormatted(undefined);
-    setHeight(0);
     void latest.current(controller.signal).then(
-      answer => { if (!controller.signal.aborted) { if (answer) setFormatted(answer); else step('none'); } },
+      answer => { if (!controller.signal.aborted) { setFormatted(answer ?? undefined); if (!answer) step('none'); } },
       () => { if (!controller.signal.aborted) step('failed'); });
     return () => controller.abort();
-  }, [now.tries, !load]);
+  }, [now.tries, !load, version]);
+  function press() {
+    feedback();
+    // A page that couldn't be drawn is not tried a second time.
+    if (now.look === 'failed') { setFormatted(undefined); setHeight(0); }
+    step('press');
+  }
   useEffect(() => {
     if (!formatted || !waits) return;
     const timer = setTimeout(() => step('failed'), drawing);
@@ -79,7 +86,7 @@ function Both({ text, load }: { text: string; load?: LoadFormatted }) {
 
   return <View ref={frame} onTouchStart={() => { opened.current.touched = true; }}>
     <Touch testID="show-formatting" accessibilityRole={now.look === 'none' ? 'text' : 'button'} accessibilityState={{ busy: waits && now.asked }}
-      disabled={!load || now.look === 'none'} onPress={() => { feedback(); step('press'); }} style={s.offer}>
+      disabled={!load || now.look === 'none'} onPress={press} style={s.offer}>
       <View style={s.icon}>{waits && now.asked ? <ActivityIndicator size="small" color={air.blue} />
         : <SymbolView name={looks ? { ios: 'text.alignleft', android: 'notes' } : { ios: 'textformat', android: 'match_case' }}
           size={18} tintColor={now.look === 'none' ? air.muted : air.blue} />}</View>
