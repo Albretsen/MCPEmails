@@ -3,8 +3,8 @@ import type { Memory } from '../approval/memory.ts';
 /** `later`: no answer, or not now. `failed`: an answer that decides nothing, and after a few of them the change goes back. */
 export type Answer<Done, Why> = { done: Done } | { refused: Why } | 'later' | 'failed';
 /** Brings one kind of change to the server, and only as the version it was made from. */
-export type Courier<Value, Done = unknown, Why = unknown, Now = unknown> = {
-  deliver: (value: Value, now: Now | undefined) => Promise<Answer<Done, Why>>;
+export type Courier<Value, Done = unknown, Why = unknown> = {
+  deliver: (value: Value) => Promise<Answer<Done, Why>>;
   /** Two changes of the same thing, before either has left. The first one says what they were made from. */
   merge: (first: Value, second: Value) => Value;
   /** A change made while the one before it was on its way, once that one has become `done`. */
@@ -12,11 +12,12 @@ export type Courier<Value, Done = unknown, Why = unknown, Now = unknown> = {
   /** The server doesn’t take it. It goes back to where it was made, with the reason. */
   back: (value: Value, why: Why | undefined) => void;
 };
-type Entry = { kind: string; target: string; value: unknown; now?: unknown; tries?: number };
+type Entry = { kind: string; target: string; value: unknown; tries?: number };
 export type Outbox = ReturnType<typeof createOutbox>;
 
 const place = 'typed/outbox';
-const patience = 3;
+/** With the pauses in between, a server that is in trouble for a minute or two gives nobody their text back. */
+const patience = 8;
 
 /**
  * Changes a person has made and the server doesn't have yet. They go one at a time, in the order they were made, as
@@ -31,22 +32,20 @@ export function createOutbox(memory: Memory, { pauses = [2000, 5000, 15_000, 30_
 } = {}) {
   const saved = memory.get<Entry[]>(place);
   let entries: Entry[] = Array.isArray(saved) ? saved.filter(entry => typeof entry?.kind === 'string' && typeof entry.target === 'string') : [];
-  const couriers = new Map<string, Courier<any, any, any, any>>();
-  /** What the last delivery of a thing turned it into, for a decision that was made about the change itself. */
-  const became = new Map<string, unknown>();
+  const couriers = new Map<string, Courier<any, any, any>>();
   const listeners = new Set<() => void>();
   let running: Entry | undefined;
   let walk: Promise<void> | undefined;
   let again = false;
+  /** The server has answered, and it didn't help. Only time does, or somebody who saves again. */
+  let resting = false;
   let quiet = 0;
   let timer: unknown;
-  let stopped = false;
 
   const same = (kind: string, target: string) => (entry: Entry) => entry.kind === kind && entry.target === target;
   const name = (kind: string, target: string) => JSON.stringify([kind, target]);
   function change(next: Entry[]) {
     entries = next;
-    // What only this run of the app knows, such as a file it still has open, stays here.
     memory.set(place, next.length ? next.map(({ kind, target, value }) => ({ kind, target, value })) : undefined);
     listeners.forEach(listener => listener());
   }
@@ -55,22 +54,21 @@ export function createOutbox(memory: Memory, { pauses = [2000, 5000, 15_000, 30_
     const waiting = new Set<string>();
     for (;;) {
       const entry = entries.find(({ kind, target }) => couriers.has(kind) && !waiting.has(kind) && !waiting.has(name(kind, target)));
-      if (!entry || stopped) return;
+      if (!entry) return;
       const { kind, target } = entry;
       const courier = couriers.get(kind)!;
       running = entry;
-      const answer = await courier.deliver(entry.value, entry.now).catch((): 'later' => 'later');
+      const answer = await courier.deliver(entry.value).catch((): 'later' => 'later');
       running = undefined;
-      if (stopped) return;
       if (answer === 'later') { waiting.add(kind); continue; }
       if (answer === 'failed') {
+        resting = true;
         entry.tries = (entry.tries ?? 0) + 1;
         if (entry.tries < patience) { waiting.add(name(kind, target)); continue; }
       }
       const rest = entries.filter(other => other !== entry);
       quiet = 0;
       if (typeof answer === 'object' && 'done' in answer) {
-        became.set(name(kind, target), answer.done);
         change(rest.map(other => same(kind, target)(other) ? { ...other, value: courier.after(other.value, answer.done) } : other));
       } else {
         // Whatever was made on top of it goes back as well. It is the newest, so it holds everything.
@@ -81,18 +79,17 @@ export function createOutbox(memory: Memory, { pauses = [2000, 5000, 15_000, 30_
     }
   }
 
-  function go(): Promise<void> {
+  function go() {
     clock.clear(timer);
     timer = undefined;
-    if (walk) again = true;
-    walk ??= deliver().finally(() => {
+    if (walk) { again = true; return; }
+    resting = false;
+    walk = deliver().finally(() => {
       walk = undefined;
-      if (stopped) return;
-      if (again) { again = false; void go(); }
+      if (again) { again = false; go(); }
       else if (entries.some(({ kind }) => couriers.has(kind)))
-        timer = clock.set(() => void go(), pauses[Math.min(quiet++, pauses.length - 1)]);
+        timer = clock.set(go, pauses[Math.min(quiet++, pauses.length - 1)]);
     });
-    return walk;
   }
 
   const find = (kind: string, target: string) => entries.findLast(same(kind, target));
@@ -105,45 +102,32 @@ export function createOutbox(memory: Memory, { pauses = [2000, 5000, 15_000, 30_
     /** The last change of this thing that the server doesn’t have. */
     find: <Value,>(kind: string, target: string) => find(kind, target)?.value as Value | undefined,
     /** Nothing brings a kind of change anywhere until somebody can. */
-    courier<Value, Done, Why, Now>(kind: string, courier: Courier<Value, Done, Why, Now>) {
+    courier<Value, Done, Why>(kind: string, courier: Courier<Value, Done, Why>) {
       couriers.set(kind, courier);
-      void go();
+      go();
       return () => { if (couriers.get(kind) === courier) couriers.delete(kind); };
     },
-    /** `now` is for a delivery while the app is still open. */
-    put(kind: string, target: string, value: unknown, now?: unknown) {
+    put(kind: string, target: string, value: unknown) {
       const last = find(kind, target);
       const courier = couriers.get(kind);
-      became.delete(name(kind, target));
       if (last && last !== running && courier) {
-        change(entries.map(entry => entry === last ? { kind, target, value: courier.merge(entry.value, value), now } : entry));
-      } else change([...entries, { kind, target, value, now }]);
+        change(entries.map(entry => entry === last ? { kind, target, value: courier.merge(entry.value, value) } : entry));
+      } else change([...entries, { kind, target, value }]);
       quiet = 0;
-      void go();
-    },
-    /** Takes a change back before it leaves. Undefined when there is none, or it is already on its way. */
-    take<Value>(kind: string, target: string) {
-      const last = find(kind, target);
-      if (!last || last === running) return;
-      change(entries.filter(entry => entry !== last));
-      return last.value as Value;
-    },
-    /** Whether the server has everything that was changed about this thing, after one more try. `done` is what the last change became. */
-    async settled(kind: string, target: string): Promise<{ done?: unknown } | undefined> {
-      // The first walk may already have been past it.
-      for (let i = 0; i < 2 && find(kind, target); i++) await go();
-      if (find(kind, target)) return;
-      const key = name(kind, target);
-      return became.has(key) ? { done: became.get(key) } : {};
+      go();
     },
     /** There may be a connection again. */
-    poke() { quiet = 0; if (entries.length) void go(); },
-    /** Its screens are gone. What is still here is delivered by the next ones. */
-    stop() {
-      stopped = true;
-      clock.clear(timer);
-      couriers.clear();
-      listeners.clear();
+    poke() {
+      if (resting || !entries.length) return;
+      quiet = 0;
+      go();
     },
   };
+}
+
+const boxes = new WeakMap<Memory, Outbox>();
+/** The one of this person in this workspace. Like what it is kept in it outlives the screens, which only bring the couriers. */
+export function outboxOf(memory: Memory): Outbox {
+  if (!boxes.has(memory)) boxes.set(memory, createOutbox(memory));
+  return boxes.get(memory)!;
 }

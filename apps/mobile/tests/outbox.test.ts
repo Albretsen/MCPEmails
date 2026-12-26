@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { createOutbox, type Answer, type Courier } from '../src/storage/outbox.ts';
+import { createOutbox, outboxOf, type Answer, type Courier } from '../src/storage/outbox.ts';
 import { createStore } from '../src/storage/store.ts';
 
 const settle = async () => { for (let i = 0; i < 20; i++) await new Promise(resolve => setImmediate(resolve)); };
@@ -34,11 +34,11 @@ function phone() {
 
 /** A server that answers when the test says so. */
 function server() {
-  const asked: { value: Edit; now?: unknown; answer: (reply: Reply) => Promise<void>; lost: () => Promise<void> }[] = [];
+  const asked: { value: Edit; answer: (reply: Reply) => Promise<void>; lost: () => Promise<void> }[] = [];
   const back: { value: Edit; why?: string }[] = [];
   const courier: Courier<Edit, number, string> = {
-    deliver: (value, now) => new Promise((resolve, reject) => {
-      asked.push({ value, now, answer: async reply => { resolve(reply); await settle(); }, lost: async () => { reject(new Error('No connection')); await settle(); } });
+    deliver: value => new Promise((resolve, reject) => {
+      asked.push({ value, answer: async reply => { resolve(reply); await settle(); }, lost: async () => { reject(new Error('No connection')); await settle(); } });
     }),
     merge: (first, second) => ({ text: second.text, from: first.from }),
     after: (value, done) => ({ text: value.text, from: done }),
@@ -141,7 +141,7 @@ test('without a connection everything waits, and it tries less and less often', 
   assert.deepEqual(app.pauses(), []);
 });
 
-test('one that keeps failing doesn’t hold up the others, and goes back after three times', async () => {
+test('one that keeps failing doesn’t hold up the others, and goes back after a few minutes', async () => {
   const app = phone().start();
   const { asked, back, courier } = server();
   app.courier('request', courier);
@@ -151,36 +151,38 @@ test('one that keeps failing doesn’t hold up the others, and goes back after t
   await asked[0].answer('failed');
   await asked[1].answer({ done: 2 });
   assert.deepEqual(app.snapshot().map(({ target }) => target), ['a']);
-  await app.tick();
-  await asked[2].answer('failed');
-  await app.tick();
-  assert.deepEqual(back, []);
-  await asked[3].answer('failed');
+  let waited = 0;
+  for (let i = 2; i < 9; i++) {
+    assert.deepEqual(back, []);
+    waited += app.pauses()[0];
+    // Each answer reads the account again, which says that there is a connection. That is not what was missing.
+    app.poke();
+    await settle();
+    assert.equal(asked.length, i);
+    await app.tick();
+    await asked[i].answer('failed');
+  }
   assert.deepEqual(back, [{ value: { text: 'Stuck', from: 1 }, why: undefined }]);
+  assert.equal(waited, 142_000);
   assert.deepEqual(app.snapshot(), []);
   assert.deepEqual(app.pauses(), []);
 });
 
-test('an app closed in the middle of a delivery makes it again, and the late answer goes nowhere', async () => {
+test('an app closed in the middle of a delivery makes it again', async () => {
   const device = phone();
   const first = device.start();
   const before = server();
   first.courier('request', before.courier);
-  first.put('request', 'a', { text: 'One', from: 1 }, 'only while the app is open');
+  first.put('request', 'a', { text: 'One', from: 1 });
   first.put('request', 'b', { text: 'Two', from: 1 });
   await settle();
-  assert.equal(before.asked[0].now, 'only while the app is open');
-  first.stop();
+  assert.equal(before.asked.length, 1);
 
   const second = device.start();
   const after = server();
   second.courier('request', after.courier);
   await settle();
-  assert.deepEqual(after.asked.map(({ value, now }) => ({ value, now })), [{ value: { text: 'One', from: 1 }, now: undefined }]);
-  await before.asked[0].answer({ refused: 'changed' });
-  assert.deepEqual(before.back, []);
-  assert.deepEqual(first.pauses(), []);
-  assert.deepEqual(second.snapshot().map(({ target }) => target), ['a', 'b']);
+  assert.deepEqual(after.asked.map(({ value }) => value), [{ text: 'One', from: 1 }]);
   await after.asked[0].answer({ done: 2 });
   await after.asked[1].answer({ done: 2 });
   assert.equal(device.kept(), undefined);
@@ -205,50 +207,6 @@ test('a change waits for somebody who can bring it, and says so to nobody', asyn
   assert.deepEqual(app.pauses(), []);
 });
 
-test('a change can be taken back until it is on its way', async () => {
-  const device = phone();
-  const app = device.start();
-  const { asked, courier } = server();
-  app.courier('draft', courier);
-  app.put('draft', 'a', { text: 'On its way', from: 1 });
-  app.put('draft', 'b', { text: 'Waiting', from: 1 });
-  await settle();
-  assert.equal(app.take('draft', 'a'), undefined);
-  assert.deepEqual(app.take('draft', 'b'), { text: 'Waiting', from: 1 });
-  assert.equal(app.take('draft', 'b'), undefined);
-  await asked[0].answer({ done: 2 });
-  assert.equal(asked.length, 1);
-  assert.equal(device.kept(), undefined);
-});
-
-test('whoever needs the saved version gets it, and nothing while the server doesn’t have it', async () => {
-  const app = phone().start();
-  const { asked, courier } = server();
-  app.courier('draft', courier);
-  assert.deepEqual(await app.settled('draft', 'a'), {});
-  app.put('draft', 'a', { text: 'One', from: 1 });
-  await settle();
-  let answer: unknown = 'none yet';
-  void app.settled('draft', 'a').then(value => { answer = value; });
-  await settle();
-  assert.equal(answer, 'none yet');
-  await asked[0].answer({ done: 2 });
-  assert.deepEqual(answer, { done: 2 });
-  // Also a moment later, for somebody who still looks at the unsaved version.
-  assert.deepEqual(await app.settled('draft', 'a'), { done: 2 });
-
-  app.put('draft', 'a', { text: 'Two', from: 2 });
-  await settle();
-  void app.settled('draft', 'a').then(value => { answer = value; });
-  await asked[1].answer('later');
-  await asked[2].answer('later');
-  assert.equal(answer, undefined);
-  await app.tick();
-  // Refused: there is no version to go on with.
-  await asked[3].answer({ refused: 'changed' });
-  assert.deepEqual(await app.settled('draft', 'a'), {});
-});
-
 test('whoever shows a change hears about every step of it', async () => {
   const app = phone().start();
   const { asked, courier } = server();
@@ -262,6 +220,16 @@ test('whoever shows a change hears about every step of it', async () => {
   stop();
   await asked[1].answer({ done: 2 });
   assert.deepEqual(seen, [1, 2, 1]);
+});
+
+test('everybody who asks for the queue of a workspace gets the same one', () => {
+  const store = createStore();
+  const here = store.shelf('staging:casey', 'w');
+  assert.equal(outboxOf(here), outboxOf(store.shelf('staging:casey', 'w')));
+  assert.notEqual(outboxOf(here), outboxOf(store.shelf('staging:casey', 'other')));
+  // Another account: whatever was waiting is not theirs.
+  outboxOf(here).put('draft', 'a', { text: 'Of the one before', from: 1 });
+  assert.deepEqual(outboxOf(store.shelf('staging:sam', 'w')).snapshot(), []);
 });
 
 test('what can’t be read is not delivered', async () => {

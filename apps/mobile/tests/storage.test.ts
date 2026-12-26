@@ -378,6 +378,29 @@ test('a file that was added is kept until it is dropped', async () => {
   assert.deepEqual(await shelf.file('file/b'), new Uint8Array([4]));
 });
 
+test('files that nobody needs any more go, and only those', async () => {
+  const device = phone();
+  const app = device.start();
+  const shelf = app.shelf(me, 'w');
+  const other = app.shelf(me, 'other');
+  await Promise.all([shelf.putFile('file/a', new Uint8Array([1])), shelf.putFile('file/b', new Uint8Array([2])), other.putFile('file/a', new Uint8Array([3]))]);
+  shelf.set('typed/draft/a', 'With a file');
+  await app.flush();
+  await shelf.onlyFiles(['file/b', 'file/never there']);
+  assert.deepEqual([await shelf.file('file/a'), [...(await shelf.file('file/b'))!], [...(await other.file('file/a'))!]], [undefined, [2], [3]]);
+  assert.equal(shelf.get('typed/draft/a'), 'With a file');
+  const again = device.start().shelf(me, 'w');
+  await again.ready;
+  assert.deepEqual([await again.file('file/a'), [...(await again.file('file/b'))!]], [undefined, [2]]);
+
+  // The same without a phone to keep them on.
+  const memory = createStore().shelf(me, 'w');
+  await memory.putFile('file/a', new Uint8Array([1]));
+  await memory.putFile('file/b', new Uint8Array([2]));
+  await memory.onlyFiles(['file/b']);
+  assert.deepEqual([await memory.file('file/a'), [...(await memory.file('file/b'))!]], [undefined, [2]]);
+});
+
 test('a workspace that is no longer theirs leaves nothing, and the others stay', async () => {
   const device = phone();
   const app = device.start();
