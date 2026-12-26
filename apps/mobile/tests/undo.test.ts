@@ -147,17 +147,53 @@ test('swiping the card away settles it without another word, unless it fails', a
   assert.equal(queue.get()?.message, 'Couldn’t approve');
 });
 
-test('what ended without a card is said without an Undo, after what can still be undone', () => {
+test('what ended without a card is said without an Undo, after what can still be undone', async () => {
+  const { clock, queue, offer } = setup();
+  const id = queue.tell({ message: 'Assistant connected' });
+  assert.deepEqual(queue.get(), { id, title: undefined, message: 'Assistant connected', phase: 'done', open: undefined });
+  assert.equal(queue.undo(id), false);
+  assert.equal(queue.busy(), false);
+  offer('a');
+  const open = () => {};
+  queue.tell({ title: 'b', message: 'Not saved', failed: true, open });
+  assert.equal(queue.get()?.title, 'a');
+  clock.pass(times.open);
+  await settle();
+  assert.deepEqual([queue.get()?.title, queue.get()?.phase, queue.get()?.open], ['b', 'failed', open]);
+  clock.pass(600000);
+  assert.equal(queue.get()?.phase, 'failed');
+  // The caller hears whether it was still there.
+  assert.equal(queue.dismiss(queue.get()!.id), true);
+  assert.equal(queue.dismiss(id), false);
+  assert.equal(queue.get(), undefined);
+});
+
+test('a finger also keeps a card that can no longer be undone', async () => {
+  const { clock, queue, offer } = setup();
+  let answer!: (ended: Ended) => void;
+  const id = offer('a', new Promise<Ended>(resolve => { answer = resolve; }));
+  clock.pass(times.open);
+  await settle();
+  queue.hold(id, true);
+  clock.pass(times.working * 2);
+  assert.equal(queue.get()?.message, 'Sending…');
+  answer({ message: 'Sent' });
+  await settle();
+  clock.pass(times.done * 2);
+  assert.equal(queue.get()?.message, 'Sent');
+  queue.hold(id, false);
+  assert.equal(queue.get(), undefined);
+});
+
+test('what waited behind a card is said once that one was undone', () => {
   const { clock, queue, offer } = setup();
   const failed = queue.tell({ title: 'a', message: 'Not sent', failed: true });
-  assert.deepEqual([queue.get()?.title, queue.get()?.phase, queue.busy(), queue.undo(failed)], ['a', 'failed', false, false]);
+  assert.deepEqual([queue.get()?.phase, queue.busy(), queue.undo(failed)], ['failed', false, false]);
   offer('b');
   assert.equal(queue.get()?.title, 'b');
   assert.equal(queue.undo(queue.get()!.id), true);
   assert.equal(queue.get()?.title, 'a');
-  // Whoever said it can tell whether somebody has closed it.
   assert.equal(queue.dismiss(failed), true);
-  assert.equal(queue.dismiss(failed), false);
   queue.tell({ title: 'c', message: 'Sent' });
   assert.equal(queue.get()?.phase, 'done');
   clock.pass(times.done);

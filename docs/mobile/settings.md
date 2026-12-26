@@ -30,6 +30,17 @@ The dedicated account has no mail credentials. It accepts only synthetic recipie
 - `workspaceVisit` in `apps/mobile/src/settings/workspace.ts` binds every request to the workspace it was made in. Switching mounts a new `Dashboard`, so lists, selections, counts and late answers of the old one are dropped. New screens must use the `auth` or `request` they are given, never `useAuth` directly.
 - Browser handoffs carry their workspace in the sealed grant. A task for another workspace replaces an earlier paired sign-in of the same person. Tabs share that sign-in, so a tab still open for the old workspace reloads before it can save anything (`apps/web/src/lib/mobile/task-tab.mjs`). A browser with an ordinary web login in another active workspace is still refused with the recovery page.
 
+### The pages (0.3.0)
+
+What a person looks for most comes first: the account and workspace, their email, this phone, help, what opens on the web, signing out, and the version. The routes in the code keep their old names (`Mailboxes`, `Approvals`, `No-approval rules`, `New mail`). `pageTitle` in `presentation.ts` has what people read, and that is the text of the row that led there.
+
+- **What an inbox needs** comes from `inboxState` and `inboxesState` in `feedState.ts`, for Settings, the page of an inbox, Approval setup and Activity. Only what Attention lists “needs attention”. An inbox whose setup was never finished is “not finished”, and a tap goes on with it in the browser.
+- **A single inbox** has its switches right on “Ask me before sending” and “Notifications”. With several, each has a row.
+- **Quiet hours** are under Notifications, one switch for all inboxes as long as they have the same hours. They hold back the phone and the browser, and requests wait in Attention. The hours belong to the time zone of the phone that set them. On a phone where it is another time, the page says which city's time they are.
+- **Saving.** A switch moves at once and says nothing more. When it could not be saved, it goes back and a card says so. If the app is left before the server has answered, the account is read again first. A change to notifications that did not arrive is then saved once more, unless somebody changed them elsewhere. A sending rule is never sent a second time by itself: a card says that it was not saved. Only the sender's name has a Save button, and “Saved” (`src/ui/Saved.tsx`) after it, because nothing else on the page shows that.
+- **Nothing important ends with a single tap.** What can be taken back has Undo, everything else asks. Turning off a check always asks, or wants the phone's own check.
+- **Signing out asks** (`SignOut.tsx`), in Settings and on the page that shows when the account can't be loaded. The question says that requests wait and notifications stop, and that typed text is lost only when there is some. What was done a moment ago reaches the server first (`settle` in `signingOut.ts`, at most 8 seconds). When some of it did not work, the card is shown and the person stays signed in. Choosing another workspace settles it too.
+
 ### Approval setup (0.3.0)
 
 **Settings → Approval setup** (`apps/mobile/src/onboarding/ApprovalSetup.tsx`) shows how approvals are set up now. Each row opens the place that changes it: every inbox and whether it asks first, the connected assistants, notifications on this phone, and practice. The first-time guide opens for a new account, from Attention, and from **Resume setup** when it was left early.
@@ -48,7 +59,7 @@ Each assistant’s page has one main button, from `nextStep`: connect it, share 
 
 ### Editing a held message
 
-`draft.editable` means the whole text can be rewritten, which is all builds 11 and 14 know. `edit`, beside the draft, is for everything else: held replies, held saved drafts, and any message with an HTML signature, a sender alias or a Reply-To. `edit.body` is the person's own words. `signature`, `quote` and `files` are shown and never sent back, and `fixed` names the fields that cannot change. The app answers with `keep: true`, and the server puts the new words in front of exactly what was stored (`apps/web/src/lib/mobile/held-edit.ts`). Which HTML can be edited is decided in `own-words.ts`, for saved drafts too, and `testdata/plain-edit-cases.json` holds both to the same answers. HTML that a text field would flatten has no `edit` and stays read-only, as do forwards. `noEdit` then says [why](backend.md#how-an-email-looks). The same goes for a message whose text part has more in its kept end than the kept HTML shows.
+`draft.editable` means the whole text can be rewritten, which is all builds 11 and 14 know. `edit`, beside the draft, is for everything else: held replies, held saved drafts, and any message with an HTML signature, a sender alias, a Reply-To or [files that those builds refuse](files.md#the-server). `edit.body` is the person's own words. `signature`, `quote` and `files` are shown and never sent back, and `fixed` names the fields that cannot change. The app answers with `keep: true`, and the server puts the new words in front of exactly what was stored (`apps/web/src/lib/mobile/held-edit.ts`). Which HTML can be edited is decided in `own-words.ts`, for saved drafts too, and `testdata/plain-edit-cases.json` holds both to the same answers. HTML that a text field would flatten has no `edit` and stays read-only, as do forwards. `noEdit` then says [why](backend.md#how-an-email-looks). The same goes for a message whose text part has more in its kept end than the kept HTML shows.
 
 A saved draft lives in the mailbox, so `/mcp-server/approval-draft-edit` changes it there, in three steps: raise the approval's revision with its content untouched, so other screens can no longer approve the old version, rewrite the draft, then record the server's own new read of it. An edit can therefore raise the revision by two. Whatever fails after the first step leaves the request as it was, or records what the mailbox now holds as a new version, and the answer is `changed`. Only the draft is recovered that way, not a new send time.
 
@@ -71,11 +82,13 @@ Two fields beside the draft of an approval, never inside it: builds 11 and 14 re
 
 Entries in Activity carry `assistant` too. A send has it from its request.
 
-### No-approval rules
+### Always allowed
 
-`POST /api/mobile/allow` (`apps/web/src/lib/mobile/allow.ts`) offers and saves one of the dashboard's no-approval rules from a held automation forward, and lists, pauses, resumes and removes them. The phone sends the approval it showed and the version of the offer. Recipients, automation and inbox come from the stored request. The approval is always decided first through the ordinary route. The rule is then saved by `no_approval_rule_from_forward`, which locks the automation, refuses unless it is still exactly what the person was shown, and saves in the same transaction. Repeating a request finds the first one's rule. Until that migration is applied nothing is offered. Writes run as the person's own session.
+On the website these are the no-approval rules. `POST /api/mobile/allow` (`apps/web/src/lib/mobile/allow.ts`) offers and saves one of them from a held automation forward, and lists, pauses, resumes and removes them. The phone sends the approval it showed and the version of the offer. Recipients, automation and inbox come from the stored request. The approval is always decided first through the ordinary route. The rule is then saved by `no_approval_rule_from_forward`, which locks the automation, refuses unless it is still exactly what the person was shown, and saves in the same transaction. Repeating a request finds the first one's rule. Until that migration is applied nothing is offered. Writes run as the person's own session.
 
 Nothing is offered unless the automation's recipients and note still match the held email, or when a condition is not plain words (Gmail and Outlook read values such as `-invoice` or `in:inbox` as search operators) or the automation's name has control or direction characters. A lost answer is shown as not confirmed, never as not saved. The list and the resume prompt count the automations the person can't see, because resuming switches those on too.
+
+Settings → Always allowed has a switch for each entry. Turning one off happens at once, whatever changed about it meanwhile. Turning it on takes a check away, so it asks, wants the phone's own check, and sends the version that was on screen: a newer one is refused as `changed` and shown first. Remove takes the entry off the page with Undo on a card, and the server is told when that has passed. **Until then the entry still applies**, for a few seconds.
 
 ## Repeating the live test
 
@@ -84,7 +97,7 @@ Set `MOBILE_FIXTURE_CLI` to the absolute path of `scripts/mobile-fixture/run.py`
 Run `python3 "$MOBILE_FIXTURE_CLI" reset` for the original four inboxes, three approvals, a failed scheduled send and a disconnected mailbox. Reset preserves the identity and workspace. To expand the scenario, add a numbered SQL module and matching invariants in the fixture tools, then extend the mobile data contract and tests.
 
 1. Leave Attention open on both simulators with the same test account. Run `python3 "$MOBILE_FIXTURE_CLI" arrival` on the computer. Look for **New artwork ready for review** at the top without touching either screen. Repeating the command replaces that extra row.
-2. Change Studio’s sending rule and Projects’ browser notification details. Reopen the account and confirm both values. Run reset again, then `python3 "$MOBILE_FIXTURE_CLI" check`.
+2. Under **Ask me before sending** change what happens for Studio, and under **Notifications** the message details of Projects. Reopen the account and confirm both values. Run reset again, then `python3 "$MOBILE_FIXTURE_CLI" check`.
 3. Open one request on both devices. Edit its Cc and schedule on one phone. A stale decision from the other must be refused. Approve or reject the current revision and verify removal in a new session. Reset again.
 4. Separately test offline behavior and session expiry. A failed read should offer a retry and prevent edits until refreshed.
 5. Add a text file, save the draft, and verify a second session can preview the saved bytes. Confirm that a stale revision cannot retrieve them. Race two decisions and check that only one succeeds.

@@ -100,37 +100,34 @@ function list(outcomes: Outcome[]) {
     (found.length > 1 ? ' (' + outcomes.filter(value => value === reason).length + ')' : '')).join(', ');
 }
 
+const sentence = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
+
 export function leftOutText(left: Refusal[], rest: number) {
   return rest ? t('{count} left out: {reasons}', { count: left.length, reasons: list(left) })
     : t('Nothing left in your selection: {reasons}', { reasons: list(left) });
 }
 
-/** What was just done: on the card, while it can be undone. */
-export function decidedText(action: Decision, count: number) {
-  if (count === 1) return action === 'approve' ? t('Approved') : t('Rejected');
-  return action === 'approve' ? t('{count} approved', { count }) : t('{count} rejected', { count });
-}
+const decidedCount = (action: Decision, count: number) => action === 'approve' ? t('{count} approved', { count }) : t('{count} rejected', { count });
 
-/** What didn't work, and why. */
+/** What was just done: on the card, while it can be undone. */
+export const decidedText = (action: Decision, count: number) =>
+  count > 1 ? decidedCount(action, count) : action === 'approve' ? t('Approved') : t('Rejected');
+
+/** What didn't work, on the first line, and why. What did work comes last. */
 export function troubleText(action: Decision, outcomes: Outcome[]) {
   const approve = action === 'approve';
   const [first] = outcomes;
-  if (outcomes.every(outcome => outcome === 'connection')) return approve
-    ? t('Couldn’t approve. Check your connection and try again.') : t('Couldn’t reject. Check your connection and try again.');
-  if (outcomes.length === 1 && first !== 'done') {
-    if (first === 'unknown') return t('Couldn’t confirm your decision. Check if it’s still waiting before you try again.');
-    if (first === 'failed') return approve ? t('Couldn’t approve. Try again.') : t('Couldn’t reject. Try again.');
-    const reason = reasons[first]();
-    return approve ? t('Couldn’t approve: {reason}', { reason }) : t('Couldn’t reject: {reason}', { reason });
-  }
+  const none = approve ? t('Couldn’t approve') : t('Couldn’t reject');
+  if (outcomes.every(outcome => outcome === 'connection')) return none + '\n' + t('Check your connection and try again.');
+  if (outcomes.length === 1) return first === 'unknown' ? t('Couldn’t confirm your decision. Check if it’s still waiting before you try again.')
+    : none + '\n' + sentence(list(outcomes));
   const count = (outcome: Outcome) => outcomes.filter(value => value === outcome).length;
   const done = count('done');
   const unknown = count('unknown');
   const rest = outcomes.length - done - unknown;
-  const params = { count: rest, reasons: list(outcomes) };
   return [
-    done && (approve ? t('{count} approved', { count: done }) : t('{count} rejected', { count: done })),
-    rest && (approve ? t('{count} not approved: {reasons}', params) : t('{count} not rejected: {reasons}', params)),
+    rest && (approve ? t('{count} not approved', { count: rest }) : t('{count} not rejected', { count: rest })) + '\n' + sentence(list(outcomes)),
     unknown && t('{count} not confirmed. Check what’s still waiting before you try again.', { count: unknown }),
+    done && decidedCount(action, done),
   ].filter(Boolean).join('\n');
 }

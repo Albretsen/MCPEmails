@@ -56,19 +56,31 @@ const make: Record<string, () => Uint8Array> = {
   txt: () => text('Hi,\n\nThe prints arrive on Thursday, at Bj\u00f8rk & S\u00f8n.\n'),
   zip: () => join([text('PK\u0005\u0006'), new Uint8Array(18)]),
 };
+const made = new Map<string, Uint8Array>();
 /** What is in a sample file, by its ending. */
-export const sampleBytes = (name: string) => make[ending(name)]?.() ?? text(name);
+export function sampleBytes(name: string) {
+  const type = ending(name);
+  if (!make[type]) return text(name);
+  if (!made.has(type)) made.set(type, make[type]());
+  return made.get(type)!;
+}
+export const sampleFile = (name: string) => ({ name, bytes: /^Too large/.test(name) ? 45_000_000 : sampleBytes(name).length });
+export const everyKind = ['Photo from the first floor, seen from the street on a clear day.png', 'Invoice.pdf', 'Notes.rtf', 'Newsletter.html', 'Prices.csv', 'Read me.txt', 'Drawings.zip'];
+export const troubles = ['Invoice.pdf.exe', 'Fails.pdf', 'Opens the second time.pdf', 'Too large.mov'];
 
-export const sampleNames = ['Photo from the first floor, seen from the street.png', 'Invoice.pdf', 'Notes.rtf', 'Newsletter.html', 'Prices.csv', 'Read me.txt', 'Drawings.zip',
-  'Invoice.pdf.exe'];
-export const sampleList = (names = sampleNames) => names.map(name => ({ name, bytes: sampleBytes(name).length }));
-
+const tried = new Set<string>();
 /** Sends one the way the server does, piece by piece. */
 export async function sendSample(name: string, { signal, onBytes }: { signal?: AbortSignal; onBytes?: OnBytes }) {
+  if (/^Fails/.test(name) || /second time/.test(name) && !tried.has(name)) {
+    tried.add(name);
+    throw Object.assign(new Error('Sample'), { status: 503 });
+  }
+  if (/^Too large/.test(name)) return { status: 'too_large' };
   const bytes = sampleBytes(name);
   for (let from = 0; from < bytes.length; from += 65536) {
     await new Promise(done => setTimeout(done, 60));
     if (signal?.aborted) throw new Error('Stopped');
     onBytes?.(bytes.subarray(from, from + 65536), bytes.length);
   }
+  return undefined;
 }

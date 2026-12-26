@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { hosted } from '../src/auth/accountTransport.ts';
 import { approvalEdit, canAct, checkDraft, confirmed, reviewDraft, sameEdit, unsaved, unsavedMessage } from '../src/settings/approval.ts';
+import { namedOnce, withoutNames } from '../src/files/server.ts';
 import { sampleSettings } from '../src/settings/presentation.ts';
 import { isAppData, isApprovalChange, type AttentionItem } from '../src/settings/contract.ts';
 
@@ -65,6 +66,23 @@ test('a message with a kept signature sends back only the person’s own words',
   assert(!confirmed({ ...live, attention: [{ ...held, revision: 2 }] }, change));
 });
 
+test('files with rows of their own are not named in the text as well', () => {
+  const files = [{ name: 'plan.pdf', bytes: 9 }, { name: 'News: May, June.html', bytes: null }];
+  const line = 'Vedlegg: plan.pdf, News: May, June.html';
+  const listed = (body: string, notes = [line]) => ({ ...item, files, notes, draft: { ...draft, attachments: [], body } });
+  const shown = (row: typeof item) => namedOnce(row).draft!.body;
+  assert.equal(shown(listed(line + '\n\nHello\n\n\n\n' + line)), 'Hello\n\n\n\n' + line);
+  assert.equal(shown(listed('Replies go to: a@example.org\n' + line + '\n\nHello', ['Replies go to: a@example.org', line])), 'Replies go to: a@example.org\n\nHello');
+  // An email without words can be approved, and so has some to show.
+  assert.equal(shown(listed(line)), line);
+  // The names stay where nothing else shows them, and where they are the sender's own words.
+  assert.equal(shown({ ...listed(line + '\n\nHello'), files: undefined }), line + '\n\nHello');
+  assert.equal(shown(listed(line + '\n\nHello', [])), line + '\n\nHello');
+  // The same above the look of the email, where these notes can stand alone.
+  assert.equal(withoutNames(listed(line + '\n\nHello'), 'Sent from: b@example.org\n' + line), 'Sent from: b@example.org');
+  assert.equal(withoutNames(listed(line + '\n\nHello'), line), '');
+});
+
 test('an edit that was not saved says why, and typed text only goes into a version with the same kept parts', () => {
   const held = { ...item, edit: { body: 'Hello', signature: 'Ann' } };
   const later = { ...held, revision: 2, edit: { body: 'Other words', signature: 'Ann' } };
@@ -80,7 +98,7 @@ test('an edit that was not saved says why, and typed text only goes into a versi
   assert.equal(unsaved({ status: 400 }, held, held), 'invalid');
   assert.equal(unsaved({ status: 503 }, held, held), 'unknown');
   assert.equal(unsaved(undefined, held, held), 'unknown');
-  const messages = (['changed', 'replaced', 'gone', 'draft_gone', 'locked', 'invalid', 'unknown'] as const).map(why => unsavedMessage(why).join());
+  const messages = (['changed', 'replaced', 'gone', 'expired', 'draft_gone', 'locked', 'invalid', 'unknown'] as const).map(why => unsavedMessage(why).join());
   assert.equal(new Set(messages).size, messages.length);
 });
 

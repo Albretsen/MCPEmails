@@ -3,6 +3,7 @@ import { t } from '../i18n/index.ts';
 import { SheetBanner } from '../notifications/BannerLayer';
 import { maxBytes, maxFiles, type EditAttachment } from './attachmentProtocol';
 import { Action, ErrorOutline, ErrorText } from '../ui/Air';
+import { Exit } from '../ui/Exit';
 import { Touch, space } from '../ui/Touch';
 import { SymbolView } from '../ui/Symbol';
 import { type ComponentRef, type ReactNode, type Ref, useEffect, useLayoutEffect, useRef, useState } from 'react';
@@ -68,7 +69,7 @@ function Sheet({ title, children, close, save, busy = false, locked = false, scr
             </ScrollView>
           </KeyboardAvoidingView>
         </SafeAreaView>
-        {over}
+        <Exit>{over}</Exit>
         <SheetBanner />
       </SafeAreaProvider>
     </Modal>
@@ -91,7 +92,7 @@ type EditorProps = {
     /** Told about everything that isn’t saved yet, and `undefined` once there is nothing. */
     keep?: (next: Draft | undefined) => void;
     /** Resolves to why nothing is known to be saved. The editor then stays open, with everything typed in it. */
-    save: (draft: Draft, files?: EditAttachment[], again?: boolean) => Promise<Problem | undefined> };
+    save: (draft: Draft, files?: EditAttachment[], renew?: boolean) => Promise<Problem | undefined> };
   cancel: () => void;
   save: (draft: Draft) => void;
 };
@@ -180,6 +181,7 @@ export function EditDraft({ draft, local, simulation, cancel, save, live }: Edit
     if (choosing) return choose(false);
     wait(false);
     if (!edited && !onWay) return leave();
+    haptic.warning();
     showAlert(t('Discard changes?'), failed ? t('They aren’t saved. What you typed here will be lost.') : t('The email stays as it was.'), [
       { text: t('Keep editing'), style: 'cancel' },
       { text: t('Discard'), style: 'destructive', onPress: leave },
@@ -191,8 +193,8 @@ export function EditDraft({ draft, local, simulation, cancel, save, live }: Edit
     setFailed(live.problem);
     show();
   }, [live?.problem]);
-  /** `again`: after its request was put back up for approval. */
-  async function commit(again = false) {
+  /** `renew`: its request is put back up for approval first. */
+  async function commit(renew = false) {
     if (locked) return;
     Keyboard.dismiss();
     const about = words(latest.current);
@@ -215,7 +217,8 @@ export function EditDraft({ draft, local, simulation, cancel, save, live }: Edit
     if (!waiting) haptic.press();
     if (onWay) return wait(true);
     endAdding(form);
-    setFailed(undefined);
+    // Its own button stays where it is while it works.
+    if (!renew) setFailed(undefined);
     if (live) {
       setSaving(true);
       try {
@@ -225,7 +228,7 @@ export function EditDraft({ draft, local, simulation, cancel, save, live }: Edit
           refuse(t('Couldn’t read the files you added. Remove them and add them again.'));
           return show('files');
         }
-        const problem = await live.save(normalized, attachments, again);
+        const problem = await live.save(normalized, attachments, renew);
         if (problem) {
           haptic.error();
           setFailed(problem);
@@ -248,10 +251,8 @@ export function EditDraft({ draft, local, simulation, cancel, save, live }: Edit
     <Sheet title={t('Edit email')} busy={locked || waiting} locked={locked} close={dismiss} save={() => void commit()} scroll={scroll}
       over={choosing && <AddFiles form={form} count={maxFiles - next.attachments.length} close={() => choose(false)}
         room={Math.max(0, maxBytes - sizes.reduce((sum, { size = 0 }) => sum + size, 0))} />}>
-      {failed && <View testID="save-problem" style={[panel, s.problem, { backgroundColor: air.errorWash }]}>
-        <ErrorText field message={failed[0]} said={failed[1]} />
-        {failed[2] && <Action testID="save-again" label={failed[2]} busy={locked} onPress={() => void commit(true)} />}
-      </View>}
+      {failed && <View testID="save-problem" style={[panel, s.problem, { backgroundColor: air.errorWash }]}><ErrorText field message={failed[0]} said={failed[1]} /></View>}
+      {failed?.[2] && <Action testID="save-renew" label={failed[2]} busy={locked} onPress={() => void commit(true)} />}
       {live ? <Text style={[s.label, { color: air.body }]}>{t('From')} {draft.mailbox}</Text> :
       <Options title={t('From')} choices={senders} selected={[next.mailbox]} prefix="sender"
         choose={mailbox => change(now => ({ ...now, mailbox }))} />}

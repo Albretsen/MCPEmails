@@ -2,9 +2,10 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { NotAsked, WorkspaceUnavailable } from '../src/auth/accountTransport.ts';
 import type { Options } from '../src/auth/fixtureClient.ts';
+import type { DraftCheck } from '../src/settings/approval.ts';
 import { createDecisions, patience, type Order, type Target } from '../src/settings/decisionQueue.ts';
 import type { ActivityEntry, AppData, ApprovalChange, AttentionItem } from '../src/settings/contract.ts';
-import { createUndo, times } from '../src/ui/undo.ts';
+import { createUndo, times, type Ended } from '../src/ui/undo.ts';
 
 const uuid = (n: number) => '00000000-0000-4000-8000-' + String(n).padStart(12, '0');
 const me = uuid(1);
@@ -345,10 +346,10 @@ test('no connection for ten minutes: the request comes back, with a card that st
   await p.pass(times.open);
   assert.deepEqual(p.list(), ['Email 1', 'Email 2']);
   assert.equal(p.undo.get()?.title, 'Email 1');
-  assert.equal(p.card(), 'Couldn’t approve. Check your connection and try again.');
+  assert.equal(p.card(), 'Couldn’t approve\nCheck your connection and try again.');
   assert.equal(p.phase(), 'failed');
   p.undo.dismiss(p.undo.get()!.id);
-  assert.equal(p.card(), 'Couldn’t reject. Check your connection and try again.');
+  assert.equal(p.card(), 'Couldn’t reject\nCheck your connection and try again.');
   assert.deepEqual(p.server.asked, []);
   // Too late is too late: the connection doesn't decide it afterwards.
   online(p);
@@ -370,16 +371,15 @@ test('several without a connection arrive in order when it is back', async () =>
 
 test('the server refuses: the row comes back, the card says why, and a tap opens it', async () => {
   for (const [reason, text] of [
-    ['changed', 'Couldn’t approve: changed since you looked'], ['mailbox', 'Couldn’t approve: inbox disconnected'],
-    ['usage_limit', 'Couldn’t approve: plan limit reached'], ['late', 'Couldn’t approve: scheduled time passed'],
-    ['not_sendable', 'Couldn’t approve: not yours to decide'], ['paused', 'Couldn’t approve: sending is paused'],
+    ['changed', 'Changed since you looked'], ['mailbox', 'Inbox disconnected'], ['usage_limit', 'Plan limit reached'],
+    ['late', 'Scheduled time passed'], ['not_sendable', 'Not yours to decide'], ['paused', 'Sending is paused'],
   ]) {
     const a = item(1);
     const p = phone([a]);
     p.server.before = path => { if (path === '/settings/approval') throw failure(409, reason); };
     p.decide('approve', [a]);
     await p.pass(times.open);
-    assert.equal(p.card(), text);
+    assert.equal(p.card(), 'Couldn’t approve\n' + text);
     assert.equal(p.phase(), 'failed');
     assert.deepEqual(p.list(), ['Email 1']);
     assert.deepEqual(p.heard, ['trouble']);
@@ -400,7 +400,7 @@ test('it changed during Undo: the new version is never approved', async () => {
   p.seen();
   await p.pass(times.open);
   assert.deepEqual(p.server.calls.map(call => (call.options?.body as ApprovalChange).revision), [1]);
-  assert.equal(p.card(), 'Couldn’t approve: changed since you looked');
+  assert.equal(p.card(), 'Couldn’t approve\nChanged since you looked');
   assert.deepEqual(p.list(), ['Email 1']);
 });
 
@@ -412,11 +412,11 @@ test('somebody else was first', async () => {
   p.server.record(c, 'rejected', { actor: 'Workspace member' });
   p.decide('approve', [a]);
   await p.pass(times.open);
-  assert.equal(p.card(), 'Couldn’t approve: already handled');
+  assert.equal(p.card(), 'Couldn’t approve\nAlready handled');
   p.undo.dismiss(p.undo.get()!.id);
   p.decide('reject', [b]);
   await p.pass(times.open);
-  assert.equal(p.card(), 'Couldn’t reject: already handled');
+  assert.equal(p.card(), 'Couldn’t reject\nAlready handled');
   p.undo.dismiss(p.undo.get()!.id);
   // Rejected is what this person wanted.
   p.decide('reject', [c]);
@@ -493,7 +493,7 @@ test('the server is there but fails: three tries, then the request is back', asy
   p.decide('approve', [a]);
   await p.pass(times.open + 10_000);
   assert.equal(p.server.calls.filter(call => call.path === '/settings/approval').length, 3);
-  assert.equal(p.card(), 'Couldn’t approve. Try again.');
+  assert.equal(p.card(), 'Couldn’t approve\nTry again');
   assert.deepEqual(p.list(), ['Email 1']);
 });
 
@@ -503,7 +503,7 @@ test('no longer in this workspace', async () => {
   p.server.before = () => { throw new WorkspaceUnavailable(workspaceId); };
   p.decide('approve', [a]);
   await p.pass(times.open);
-  assert.equal(p.card(), 'Couldn’t approve: not yours to decide');
+  assert.equal(p.card(), 'Couldn’t approve\nNot yours to decide');
 });
 
 test('an answer about another person or workspace is never believed', async () => {
@@ -580,7 +580,7 @@ test('it expired before the server heard: said for an approval, and settled for 
   await p.pass(90_000);
   online(p);
   await p.pass(30_000);
-  assert.equal(p.card(), 'Couldn’t approve: expired');
+  assert.equal(p.card(), 'Couldn’t approve\nExpired');
   p.undo.get()!.open!();
   assert.deepEqual(p.opened, [{ item: a }]);
   p.undo.dismiss(p.undo.get()!.id);
@@ -631,7 +631,7 @@ test('the email wasn’t sent: said whenever that shows, with the reason, and it
   p.server.send(a, 'failed', { reason: 'A recipient was refused. No email was sent.' });
   p.seen();
   await settle();
-  assert.equal(p.card(), 'A recipient was refused. No email was sent.');
+  assert.equal(p.card(), 'Not sent\nA recipient was refused. No email was sent.');
   assert.equal(p.undo.get()?.title, 'Email 1');
   assert.equal(p.phase(), 'failed');
   p.undo.get()!.open!();
@@ -667,7 +667,7 @@ test('some of several didn’t go through: only those come back', async () => {
   p.server.attention = [rows[0], { ...rows[1], revision: 2 }, rows[2]];
   await p.pass(times.open);
   assert.deepEqual(p.list(), ['Email 2']);
-  assert.equal(p.card(), '2 approved\n1 not approved: changed since you looked');
+  assert.equal(p.card(), '1 not approved\nChanged since you looked\n2 approved');
   p.undo.get()!.open!();
   assert.deepEqual(p.opened, [{ item: rows[1] }]);
 });
@@ -699,12 +699,59 @@ test('undo of several puts all of them back', () => {
   assert.deepEqual(p.list(), ['Email 1', 'Email 2', 'Email 3']);
 });
 
+test('the email had already failed when a lost answer was looked up: one card, and no joy first', async () => {
+  const a = item(1);
+  const p = phone([a]);
+  p.server.after = path => {
+    if (path !== '/settings/approval') return;
+    p.server.after = () => undefined;
+    p.server.send(a, 'failed', { reason: 'A recipient was refused. No email was sent.' });
+    throw new TypeError('Network request failed');
+  };
+  p.decide('approve', [a]);
+  await p.pass(times.open + 2000);
+  assert.equal(p.card(), 'Not sent\nA recipient was refused. No email was sent.');
+  assert.deepEqual(p.heard, ['approve 1 empty', 'trouble']);
+  // The approval counted, so it doesn't come back.
+  assert.deepEqual(p.list(), []);
+});
+
+test('what the inbox itself showed ends an approval before the server is asked, and a rejection doesn’t wait for it', async () => {
+  for (const [found, text] of [['gone', 'The draft is no longer in the inbox'], ['blocked', 'The draft changed in the inbox']] as const) {
+    const a = item(1);
+    const p = phone([a]);
+    let answer!: (check: DraftCheck) => void;
+    p.decide('approve', [a], { check: new Promise(resolve => { answer = resolve; }) });
+    // Nobody waits for the inbox: the request has left, and the time to undo runs.
+    assert.deepEqual(p.list(), []);
+    await p.pass(times.open + 3000);
+    assert.equal(p.card(), 'Sending…');
+    assert.deepEqual(p.server.calls, []);
+    answer(found);
+    await settle();
+    assert.deepEqual(p.server.asked, []);
+    assert.equal(p.card(), 'Couldn’t approve\n' + text);
+    assert.deepEqual(p.list(), ['Email 1']);
+    p.undo.get()!.open!();
+    assert.deepEqual(p.opened, [{ item: a }]);
+  }
+  const [a, b, c, d] = [item(1), item(2), item(3), item(4)];
+  const p = phone([a, b, c, d]);
+  p.decide('approve', [a], { check: Promise.resolve('same') });
+  // Without an answer the server decides. It compares again before it sends.
+  p.decide('approve', [b], { check: Promise.reject(new Error('No answer')) });
+  p.decide('approve', [c], { check: Promise.resolve('changed') });
+  p.decide('reject', [d], { check: new Promise(() => {}) });
+  await p.pass(times.open);
+  assert.deepEqual(p.server.asked, ['approve Email 1', 'approve Email 2', 'approve Email 3', 'reject Email 4']);
+});
+
 test('what belongs to an approval happens after the yes, before the app may be stopped', async () => {
   const [a, b] = [item(1), item(2)];
   const p = phone([a, b]);
   const order: string[] = [];
   let finish!: () => void;
-  p.decide('approve', [a], { then: () => { order.push('then ' + p.server.asked.length); return new Promise<void>(resolve => { finish = resolve; }); } });
+  p.decide('approve', [a], { then: () => { order.push('then ' + p.server.asked.length); return new Promise<Ended>(resolve => { finish = () => resolve({ message: 'Rule saved' }); }); } });
   let left = false;
   void p.undo.flush().then(() => { left = true; });
   await settle();
@@ -713,11 +760,27 @@ test('what belongs to an approval happens after the yes, before the app may be s
   finish();
   await settle();
   assert.equal(left, true);
+  // Both are said on the one card.
+  p.server.send(a, 'sent');
+  p.seen();
+  await settle();
+  assert.equal(p.card(), 'Sent · Rule saved');
   // Never after a refusal.
   p.server.attention = [{ ...b, revision: 2 }];
-  p.decide('approve', [b], { then: () => { order.push('never'); } });
+  p.decide('approve', [b], { then: async () => { order.push('never'); return { message: 'Rule saved' }; } });
   await p.pass(times.open);
   assert.deepEqual(order, ['then 1']);
+  // One that didn't work is said instead of "Sent". The approval still counts.
+  const c = item(3);
+  const q = phone([c]);
+  const open = () => {};
+  q.decide('approve', [c], { then: async () => ({ message: 'Couldn’t add the rule\nThe email was approved.', failed: true, open }) });
+  await q.pass(times.open);
+  assert.equal(q.card(), 'Couldn’t add the rule\nThe email was approved.');
+  assert.equal(q.phase(), 'failed');
+  assert.equal(q.undo.get()?.title, 'Email 3');
+  assert.equal(q.undo.get()?.open, open);
+  assert.deepEqual(q.list(), []);
 });
 
 test('the pages of another workspace aren’t opened from its card', async () => {

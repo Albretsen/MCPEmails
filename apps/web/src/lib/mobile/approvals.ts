@@ -102,6 +102,15 @@ function draftFiles(value: unknown): ItemFile[] {
   });
 }
 
+/** `listed`: every build refuses an answer with a page, a program, more than ten files or more than 5 MB
+ * in `draft`. Such files are named beside it instead, as those of a saved draft are, and an edit keeps them. */
+function carried(input: unknown): { files: StoredFile[]; listed: ItemFile[] } {
+  try { return { files: filesFor(input), listed: [] }; } catch {
+    return { files: [], listed: draftFiles(Array.isArray(input) ? input.map(file => ({ filename: file?.filename,
+      size_bytes: typeof file?.data === 'string' ? Buffer.byteLength(file.data, 'base64') : null })) : input) };
+  }
+}
+
 // A held schedule is stored signed (signature-compose.ts#heldSchedulePayload):
 // the HTML part is the plain body plus one signature block. The phone shows the
 // text part, so this accepts that shape only when the block reads the same as
@@ -126,7 +135,7 @@ function signedHtml(text: string, html: unknown) {
 // A forward holds the original locator and optional note. A reply holds
 // threading arguments. The queue resolves subjects and reply recipients
 // before sealing its summary. Never rewrite these as composed email sends.
-function projection(ctx: MobileContext, row: Row, source: Record<string, unknown>, summary: Record<string, unknown>) {
+function projection(ctx: MobileContext, row: Row, source: Record<string, unknown>, summary: Record<string, unknown>, listed: ItemFile[] = []) {
   const editable = row.operation === 'email_send' || row.operation === 'schedule_create';
   let message = source;
   if (row.operation === 'draft_send') {
@@ -175,7 +184,7 @@ function projection(ctx: MobileContext, row: Row, source: Record<string, unknown
     try { shown = reviewText(html as string, text, labels); }
     catch { return null; }
   }
-  const kept = row.operation === 'draft_send' ? draftFiles(message.attachments) : [];
+  const kept = row.operation === 'draft_send' ? draftFiles(message.attachments) : listed;
   const names = kept.map(file => file.name);
   const notes = ctx.fixture ? '' : reviewNotes(labels, {
     // A saved draft records its sender only when that is not the mailbox itself.
@@ -200,7 +209,8 @@ function projection(ctx: MobileContext, row: Row, source: Record<string, unknown
   // A message whose words cannot be told apart is still shown and decided, just not edited.
   try { if (composed && !ctx.fixture && !locked) split = splitHeld(text, html, labels); } catch { /* Stays null. */ }
   const whole = editable && !rich && !notes;
-  const fixed: Fixed[] = row.operation === 'email_reply' ? ['subject', 'to'] : row.operation === 'draft_send' ? ['attachments'] : [];
+  const fixed: Fixed[] = row.operation === 'email_reply' ? ['subject', 'to'] : [];
+  if (row.operation === 'draft_send' || listed.length) fixed.push('attachments');
   const held = split && (!whole || split.html?.block) ? {
     split,
     edit: { body: split.body, ...(split.signature ? { signature: split.signature } : {}),
@@ -249,13 +259,13 @@ export function present(ctx: MobileContext, row: Row) {
   const source = ctx.fixture ? summary : readPayload(row);
   if (!source || (!ctx.fixture && source.inbox_id !== row.inbox_id)) return readonly;
   try {
-    const preview = projection(ctx, row, source, summary);
-    if (!preview) return readonly;
-    const { draft } = preview;
     const stored = ctx.fixture && source.mobile_files
       ? readPayload({ payload: source.mobile_files, payload_encrypted: true }) : source;
     if (!stored || (source.mobile_files && !Array.isArray(stored.attachments))) return readonly;
-    const files = filesFor(stored.attachments);
+    const { files, listed } = ctx.fixture ? { files: filesFor(stored.attachments), listed: [] } : carried(stored.attachments);
+    const preview = projection(ctx, row, source, summary, listed);
+    if (!preview) return readonly;
+    const { draft } = preview;
     const allowed = access.canDecide && (row.hold_reason !== 'recipient_rule' || canDecide(ctx.role));
     const mayEdit = allowed && row.requested_by === ctx.userId && row.inboxes.status === 'active';
     const editable = preview.editable && mayEdit;
@@ -381,11 +391,11 @@ async function keepEdit(ctx: MobileContext, { row, item, files: prior, source, s
   const fixed = item.edit.fixed ?? [];
   if ((fixed.includes('subject') && subject !== item.draft.subject) ||
       (fixed.includes('to') && !sameList(to, item.draft.to))) throw new MobileError(400);
+  if (fixed.includes('attachments') && attachments !== undefined && (!Array.isArray(attachments) || attachments.length)) throw new MobileError(400);
   const { text, html } = composeHeld(split, draft.body.replace(/\r\n/g, '\n').trimEnd());
   const summary = readSummary(row.summary);
 
   if (row.operation === 'draft_send') {
-    if (attachments !== undefined && (!Array.isArray(attachments) || attachments.length)) throw new MobileError(400);
     const snapshot = { ...record(source.draft_snapshot) ? source.draft_snapshot : {}, subject, to, cc, bcc, body_text: text, body_html: html };
     reviewable(ctx, row, { ...source, draft_snapshot: snapshot }, summary);
     // The recorded copy holds this much. A longer one could not be reviewed again.
@@ -394,7 +404,7 @@ async function keepEdit(ctx: MobileContext, { row, item, files: prior, source, s
       to, cc, bcc, subject, text, html, send_at: sendAt });
   }
 
-  const files = filesFor(attachments, prior);
+  const files = fixed.includes('attachments') ? source.attachments as unknown[] : filesFor(attachments, prior);
   const reply = row.operation === 'email_reply';
   const next = { ...source, ...(reply ? {} : { subject, to }), cc, bcc, body: text, attachments: files,
     ...(html === null ? {} : { html_body: html }) };

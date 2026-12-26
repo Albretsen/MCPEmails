@@ -165,9 +165,7 @@ export function Review(props: Props) {
   }, [id]);
   return <DraftReview key={editing ?? version} {...props} typed={typed} problem={problem} check={check} editing={open} setEditing={on => {
     setEditing(on ? version : undefined);
-    if (on) return;
-    setTyped(undefined);
-    setProblem(undefined);
+    if (!on) { setTyped(undefined); setProblem(undefined); }
   }} />;
 }
 
@@ -244,8 +242,8 @@ function DraftReview({ item, onDecision, live, choice, check, editing, setEditin
     else void decided().then(done => { if (!done) refuse(true); });
   }
 
-  async function save(next: Draft, files?: EditAttachment[], again?: boolean): Promise<Problem | undefined> {
-    const why = await live!.save(next, files, again);
+  async function save(next: Draft, files?: EditAttachment[], renew?: boolean): Promise<Problem | undefined> {
+    const why = await live!.save(next, files, renew);
     if (why) return unsavedMessage(why);
     live!.keep?.(undefined);
     setEditing(false);
@@ -277,7 +275,7 @@ function DraftReview({ item, onDecision, live, choice, check, editing, setEditin
           {t('This draft changed. You’re looking at the latest version.')}
         </Text>}
         {live?.retimed && draft.scheduled && <Text testID="draft-retimed" style={[reading.caption, { color: air.body, marginHorizontal: space[4] }]}>
-          {t('Its send time had passed. It’s now set to {time}.', { time: moment(draft.scheduled) })}
+          {t('Its send time had passed. New time: {time}.', { time: moment(draft.scheduled) })}
         </Text>}
         <SenderWarning reason={live?.senderWarning} />
         {live?.original && <OriginalMessage load={live.original} />}

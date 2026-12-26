@@ -38,6 +38,7 @@ import { assistantHints, createAssistantCache } from './src/onboarding/assistant
 import { AssistantCache } from './src/onboarding/useAssistantStatus';
 import { Dashboard } from './src/settings/Dashboard';
 import { decisions } from './src/settings/decisions';
+import { settle } from './src/settings/signingOut';
 import { workspaces } from './src/storage/kept';
 import { keepAnswer, leave, open } from './src/storage/start';
 import { automaticOnLaunch, developmentAvailable, useAuth } from './src/auth/useAuth';
@@ -422,6 +423,7 @@ function AppContent({ preview, exit, mode, changeMode }: {
     if (switching.current || (auth.status !== 'signedIn' && auth.status !== 'signedOut')) return;
     switching.current = true;
     try {
+      if (auth.status === 'signedIn' && !await settle(undo)) return;
       if (!auth.signedOut()) await auth.signOut();
       // Never leave an account mounted in memory if secure removal failed.
       if (auth.signedOut()) changeMode();

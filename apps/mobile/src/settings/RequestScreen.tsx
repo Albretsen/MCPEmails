@@ -11,7 +11,7 @@ import { tomorrowAtNine } from '../approval/scheduleUtils';
 import { useAttention } from '../attention/theme';
 import { useAccount } from '../auth/Account';
 import type { useAuth } from '../auth/useAuth';
-import { filesOf } from '../files/server.ts';
+import { filesOf, withoutNames } from '../files/server.ts';
 import { moment } from '../i18n/dates.ts';
 import { loadFormatted } from '../message/formatted.ts';
 import { attentionHome } from '../navigation/tabs';
@@ -38,7 +38,7 @@ import { lasting } from './workspace';
 
 type Request = Pick<RequestTyping, 'item' | 'box'>;
 /** Files the request already has, by the ids they have on `item`. */
-const theirs = (item: Request['item'], files?: EditAttachment[]) => files?.map(file =>
+const onItem = (item: Request['item'], files?: EditAttachment[]) => files?.map(file =>
   'id' in file ? item.draft?.attachments?.find(own => own.name === file.name) ?? file : file);
 
 type Props = NativeStackScreenProps<Routes, 'Request'> & {
@@ -121,7 +121,9 @@ export function RequestScreen({ route, navigation, auth, state, data, live, draf
     if (page && !page.ready) void page.bringBack().finally(() => setReady(page));
     return () => { void page?.close(); };
   }, [page]);
-
+  // Another one once it was put back up. The picked files are asked for when the page goes.
+  const form = useRef('');
+  useLayoutEffect(() => { form.current = place; });
   const typing = drafting?.get<RequestTyping>(place);
   const kept = held && sameRequest(held.item, route.params) ? held : typing;
   const { item: now, moved } = requestShown(data.attention, edits?.here(route.params) ?? route.params, kept?.item);
@@ -235,9 +237,11 @@ export function RequestScreen({ route, navigation, auth, state, data, live, draf
             const bytes = await edits?.file(attachments.find(file => file.id === attachmentId)!);
             return bytes ? onBytes(bytes, bytes.length) : request('/settings/attachment', { method: 'POST', signal, onBytes, body: { ...key, attachmentId } });
           },
-          kept: () => drafting?.get<RequestTyping>(requestKey(item))?.next.files,
+          kept: () => drafting?.get<RequestTyping>(form.current)?.next.files,
         },
-        files: item.saved && item.files ? filesOf(request, '/original', { ...key, workspaceId }, item.files) : undefined,
+        // Files that `remote` has no id for: they are in the mailbox with a saved draft, or the server only lists them.
+        files: item.draft.attachments?.length || !item.files ? undefined
+          : item.saved ? filesOf(request, '/original', { ...key, workspaceId }, item.files) : filesOf(request, '/settings/attachment', key, item.files),
         senderWarning: item.senderWarning,
         draft: reviewDraft(item.draft, box.email), saving, stale,
         // The app can't edit a forward, so an editable draft never has one.
@@ -246,7 +250,10 @@ export function RequestScreen({ route, navigation, auth, state, data, live, draf
         original: live && item.forward && auth.userId && workspaceId && !data.noDelivery
           ? signal => loadOriginal(request, { userId: auth.userId!, workspaceId }, key, signal) : undefined,
         formatted: live && item.formatted && auth.userId && workspaceId && !data.noDelivery
-          ? signal => loadFormatted(request, { userId: auth.userId!, workspaceId }, key, signal) : undefined,
+          ? async signal => {
+            const look = await loadFormatted(request, { userId: auth.userId!, workspaceId }, key, signal);
+            return look && { ...look, before: withoutNames(item, look.before) };
+          } : undefined,
         noEdit: noEdit(item.noEdit, () => navigation.navigate('Settings', { name: 'Mailbox', mailboxId: box.id })),
         noDelivery: data.noDelivery, recipientDomain: data.recipientDomain,
         // The page has the new text at once. The server gets it afterwards (edits.ts), and if it doesn't take it the text comes back.
@@ -259,7 +266,7 @@ export function RequestScreen({ route, navigation, auth, state, data, live, draf
             moveTo(next);
           }
           const to = next;
-          const result = await saveEdit({ opened: again ? to : kept?.item ?? item, base: again ? to : base.current ?? item }, draft, theirs(to, files), {
+          const result = await saveEdit({ opened: kept?.item ?? item, base: base.current ?? item }, draft, onItem(to, files), {
             now: () => latest(to), act: async change => state.edit(change), refusal: () => ({ status: 403 }), reload: async () => {},
           });
           if ('why' in result) {

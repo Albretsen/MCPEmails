@@ -138,10 +138,10 @@ export async function addRule(client: Pick<ReturnType<typeof allowClient>, 'crea
   open: () => void, pause = later): Promise<Ended> {
   const result = await saveRule(() => client.create(key, offer, new AbortController().signal), pause);
   if (result === 'saved') return { message: t('Rule saved') };
-  const [message, title] = result === 'unknown'
+  const [heading, reason] = result === 'unknown'
     ? [t('Couldn’t confirm the rule'), t('The email was approved. Emails like this may already be forwarded without approval, so check your rules.')]
     : [t('Couldn’t add the rule'), result === 'blocked'
       ? t('The email was approved. No-approval rules are paused, or one for this is off or needs a check.')
       : t('The email was approved. The automation, the email or your access changed.')];
-  return { failed: true, message, title, open };
+  return { failed: true, message: heading + '\n' + reason, open };
 }

@@ -4,21 +4,27 @@ import assert from 'node:assert/strict';
 import { heldRequest, holds, sampleUser, workspacesRequest } from '../src/attention/heldSample.ts';
 import { heldSamples } from '../src/attention/model.ts';
 import { previewMatches } from '../src/approval/attachmentProtocol.ts';
-import { approvalEdit, approvedMessage, canAct, checkDraft, confirmed, requestShown, reviewDraft, sameEdit, saveEdit, unsaved, type Editing } from '../src/settings/approval.ts';
+import { approvalEdit, canAct, checkDraft, confirmed, requestShown, reviewDraft, sameEdit, saveEdit, unsaved, type Editing } from '../src/settings/approval.ts';
 import { attentionGroups, rowActs } from '../src/settings/attentionRows.ts';
 import { batchChange } from '../src/settings/batch.ts';
 import { noEdit } from '../src/approval/noEdit.ts';
+import type { FileItem } from '../src/files/loader.ts';
+import { activityFiles, filesOf } from '../src/files/server.ts';
 import { page } from '../src/message/document.ts';
 import { loadFormatted } from '../src/message/formatted.ts';
 import { linkCard } from '../src/message/links.ts';
+import { approvalKey } from '../src/settings/allow.ts';
 import { createSettingsClient } from '../src/settings/client.ts';
+import { createDecisions } from '../src/settings/decisionQueue.ts';
 import { canRecover, recovered } from '../src/settings/recovery.ts';
+import { loadOriginal } from '../src/settings/original.ts';
 import { workspaceOptions, workspaceVisit } from '../src/settings/workspace.ts';
 import { WorkspaceUnavailable } from '../src/auth/accountTransport.ts';
 import { previewTarget } from '../src/onboarding/entry.ts';
 import { needsTime, statusOf, stories, unconfirmed } from '../src/activity/timeline.ts';
 import type { ActivityCommand, ApprovalChange, AppData, AttentionItem } from '../src/settings/contract.ts';
 import type { Request } from '../src/settings/scoped.ts';
+import { createUndo, times } from '../src/ui/undo.ts';
 
 const signal = new AbortController().signal;
 
@@ -71,6 +77,40 @@ test('the message samples have every reason without Edit, and show how each emai
       said + (links[index].text === linkCard(links[index]).copy || !/^https?:/.test(links[index].href) ? '' : ` (${links[index].href})`));
     assert.equal(words(shown.replace(/<[^>]*>/g, ' ')).replace(/ (?=[.,)])/g, ''), words(item.draft!.body).replace(/ (?=[.,)])/g, ''), item.subject);
   }
+  stop();
+});
+
+test('the file sample has files everywhere, and those that do not open say so', async () => {
+  const { request, stop } = heldRequest('held-files', 0);
+  const data = await createSettingsClient(request).load();
+  const [kinds, some, draft, several, single, closed] = data.attention;
+  const open = async ({ load }: FileItem) => {
+    let size = 0;
+    return await load!(piece => { size += piece.length; }, signal) ?? size;
+  };
+  // A page has no place in a draft of an older build. It is listed, and the form keeps it.
+  assert.deepEqual([kinds.draft!.attachments, kinds.edit!.fixed, kinds.files!.length], [[], ['attachments'], 7]);
+  // The line that names them for older builds is gone by the time a page shows it.
+  assert.deepEqual([kinds.notes!.length, kinds.draft!.body], [1, kinds.edit!.body]);
+  assert.deepEqual([some.draft!.attachments!.length, some.edit!.fixed], [3, undefined]);
+  for (const file of filesOf(request, '/settings/attachment', approvalKey(kinds), kinds.files!)) assert.equal(await open(file), file.bytes, file.name);
+  for (const file of filesOf(request, '/original', approvalKey(draft), draft.files!)) assert.equal(await open(file), file.bytes, file.name);
+  const scope = { userId: sampleUser, workspaceId: data.workspaceId! };
+  for (const [item, count] of [[several, 7], [single, 1]] as const) {
+    const original = await loadOriginal(request, scope, approvalKey(item), signal);
+    assert.ok(original.status === 'ok' && original.attachments.length === count);
+    for (const file of original.attachments) assert.ok(await open(file), file.name);
+  }
+  const [program, fails, second, large] = filesOf(request, '/settings/attachment', approvalKey(closed), closed.files!);
+  assert.ok(await open(program));
+  await assert.rejects(open(fails));
+  await assert.rejects(open(second));
+  assert.ok(await open(second));
+  assert.equal(await open(large), 'too_large');
+  // Activity: the files of one email are still there, of the other only their names.
+  const [kept, named] = data.activity!.map(entry => activityFiles(request, entry));
+  assert.equal(await open(kept[0]), kept[0].bytes);
+  assert.deepEqual(named.map(file => file.load), [undefined, undefined, undefined]);
   stop();
 });
 
@@ -167,6 +207,30 @@ test('a request that expires or changes during an edit is noticed before anythin
   }
 });
 
+test('text typed until a request ran out goes to the one that is put back up in its place', async t => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const { request, stop } = heldRequest('held-expiring', 0);
+  const client = createSettingsClient(request);
+  const answer = async <T>(asked: Promise<T>) => { t.mock.timers.tick(0); return asked; };
+  const [opened] = (await answer(client.load())).attention;
+  assert.ok(Date.parse(opened.expiresAt!) > Date.now());
+  t.mock.timers.tick(holds);
+  const data = await answer(client.load());
+  const entry = data.activity!.find(row => row.id === opened.id)!;
+  assert.deepEqual([entry.status, entry.canRenew, entry.createdAt], ['expired', true, opened.createdAt]);
+  const command: ActivityCommand = { action: 'renew', id: entry.id, mailboxId: entry.mailboxId, createdAt: entry.createdAt, version: entry.version };
+  assert.ok(canRecover(data, command));
+  const renewed = await answer(client.recover(command));
+  assert.ok(recovered(renewed, command));
+  const next = renewed.attention.find(row => row.id === renewed.activity!.find(row => row.id === opened.id)!.renewedAs)!;
+  assert.notEqual(next.id, opened.id);
+  const draft = { ...reviewDraft(opened.draft!, 'alex@example.com'), summary: 'What I typed' };
+  const change = approvalEdit(next, draft);
+  assert.ok(canAct(renewed, change));
+  assert.ok(confirmed(await answer(client.changeApproval(change)), change));
+  stop();
+});
+
 const screen = readFileSync('src/settings/RequestScreen.tsx', 'utf8');
 const held: AttentionItem = {
   id: 'r', mailboxId: 'box', kind: 'approval', createdAt: '2026-12-24T09:00:00Z', subject: 'S', recipients: ['maya@example.com'], revision: 1, canDecide: true,
@@ -237,7 +301,9 @@ test('an edit that can not be saved says why, and moves on only past a change', 
 test('the request screen keeps the version an edit is about, also through a lock', () => {
   assert.match(screen, /saveEdit\(\{ opened: kept\?\.item \?\? item, base: base\.current \?\? item \}/);
   assert.match(screen, /base\.current = typing\?\.base \?\? mine\.item;/);
-  assert.match(screen, /base\.current = result\.base;[\s\S]{0,250}drafting\?\.set\(requestKey\(item\), \{ \.\.\.typing, base: result\.base \}/);
+  assert.match(screen, /base\.current = result\.base;[\s\S]{0,250}drafting\?\.set\(requestKey\(to\), \{ \.\.\.typing, base: result\.base \}/);
+  // After the request ran out, everything typed goes along to the new one before anything is saved.
+  assert.match(screen, /moveTo\(next\);\s+\}\s+const to = next;\s+const result = await saveEdit\(/);
   assert.doesNotMatch(screen, /approvalEdit\(/);
 });
 
@@ -271,31 +337,40 @@ test('a tap meant for the old version never decides the new one', async () => {
   const data = { attention: [version(2, 'Rewritten')], canWrite: true, noDelivery: false } as AppData;
   const { id, mailboxId, createdAt } = held;
   for (const action of ['approve', 'reject'] as const) assert.equal(canAct(data, { id, mailboxId, createdAt, revision: 1, action }), false);
-  // The newer version drops a choice made on a notification, and is confirmed like an edit.
+  // The newer version drops a choice made on a notification, and the page says that it changed.
   assert.match(screen, /const choice = item\?\.revision === route\.params\.revision \? route\.params\.choice : undefined;/);
   assert.match(screen, /const changed = moved \|\| !!route\.params\.changed;/);
-  assert.match(screen, /edited: !!route\.params\.edited \|\| changed,/);
-  // Every version gets its own buttons, confirmation and device check.
-  assert.match(readFileSync('src/approval/Review.tsx', 'utf8'), /<DraftReview key=\{id \+ '-' \+ \(editing \?\? revision\)\}/);
+  assert.match(screen, /const key = edits\?\.known\(approvalKey\(item\)\) \?\? approvalKey\(item\);[\s\S]*await decide\(\[item\], action, \{ opened: true/);
+  // Every version gets its own buttons and device check.
+  const review = readFileSync('src/approval/Review.tsx', 'utf8');
+  assert.match(review, /const version = id \+ '-' \+ revision;/);
+  assert.match(review, /<DraftReview key=\{editing \?\? version\}/);
 });
 
-test('an approval says what the account shows about the send', async () => {
+test('an approval in the sample leaves the list at once, and its card follows the email', async t => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const pass = async (ms: number) => { t.mock.timers.tick(ms); for (let i = 0; i < 12; i++) await new Promise<void>(done => setImmediate(done)); };
+  const clock = { now: Date.now, set: (run: () => void, ms: number) => setTimeout(run, ms), clear: (timer: unknown) => clearTimeout(timer as ReturnType<typeof setTimeout>) };
   const { request, stop } = heldRequest('held', 0);
-  const client = createSettingsClient(request);
-  const [item] = (await client.load()).attention;
-  const { id, mailboxId, createdAt, revision } = item;
-  const after = await client.changeApproval({ id, mailboxId, createdAt, revision, action: 'approve' });
+  const read = async () => { const answer = request<AppData>('/settings'); await pass(0); return answer; };
+  const undo = createUndo(clock);
+  const felt: string[] = [];
+  const queue = createDecisions({ undo, clock, agreed: () => { felt.push('agreed'); }, trouble: () => { felt.push('trouble'); } });
+  const data = await read();
+  const [item, second] = data.attention;
+  const owner = { request, userId: data.user.id, workspaceId: data.workspaceId };
+  assert.ok(queue.decide({ owner, action: 'approve', items: [item], noDelivery: false }));
+  assert.equal(queue.visible(request, data)!.attention[0], second);
+  assert.equal(undo.get()?.message, 'Approved');
+  await pass(times.open);
+  await pass(0);
+  assert.deepEqual([undo.get()?.message, undo.get()?.title], ['Sending…', item.subject]);
+  await pass(5000);
+  queue.seen(request, await read());
+  await pass(0);
+  assert.equal(undo.get()?.message, 'Sent');
+  assert.deepEqual(felt, ['agreed']);
   stop();
-  assert.equal(approvedMessage(after, item), 'Approved. Sending…');
-  const as = (status: 'sent' | 'failed' | 'scheduled', sendAt?: string) => approvedMessage({ ...after,
-    activity: after.activity!.map(row => row.approvalId === id ? { ...row, status, sendAt } : row) }, item);
-  assert.equal(as('sent'), 'Email sent');
-  assert.equal(as('failed'), 'Draft approved');
-  assert.equal(as('scheduled', new Date().toISOString()), 'Approved. Sending…');
-  assert.equal(as('scheduled', new Date(Date.now() + 3600_000).toISOString()), 'Draft approved');
-  assert.equal(approvedMessage({ ...after, activity: [] }, item), 'Draft approved');
-  assert.equal(approvedMessage({ ...after, noDelivery: true }, item), 'Draft approved');
-  assert.equal(approvedMessage(after, { ...item, draft: { ...item.draft!, sendAt: '2027-01-04T09:00:00Z' } }), 'Schedule approved');
 });
 
 test('each sample workspace has its own content, and one can no longer be opened', async () => {

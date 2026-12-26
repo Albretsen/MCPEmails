@@ -16,6 +16,7 @@ import { allowClient, type Rule, type Rules } from './allow';
 import { removals, ruleChanges, ruleLine } from './allowed';
 import { Mark, Page, Row, Section } from './Rows';
 import { useWebPage, WebRow } from './web';
+import { lasting } from './workspace';
 
 const forward = { ios: 'arrowshape.turn.up.right', android: 'forward' } as const;
 const title = (rule: Rule) => rule.recipients.join(', ');
@@ -26,9 +27,11 @@ export function AllowRules({ auth, workspaceId }: { auth: ReturnType<typeof useA
   const air = useAttention();
   const focused = useIsFocused();
   const { request, userId } = auth;
-  const client = useMemo(() => allowClient(request, { userId: userId!, workspaceId }), [request, userId, workspaceId]);
+  const scope = useMemo(() => ({ userId: userId!, workspaceId }), [userId, workspaceId]);
+  const client = useMemo(() => allowClient(request, scope), [request, scope]);
   const [list, setList] = useState<Rules>();
-  const changes = useMemo(() => ruleChanges(client, setList), [client]);
+  // What was just done here is still told when the app is left right after it.
+  const changes = useMemo(() => ruleChanges(allowClient(lasting(request, scope), scope), setList), [request, scope]);
   const [missed, setMissed] = useState(false);
   const [reads, setReads] = useState(0);
   const [refreshing, setRefreshing] = useState(false);

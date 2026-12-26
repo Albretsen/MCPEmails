@@ -48,6 +48,7 @@ import { RequestFrame, requestOptions, RequestScreen } from './RequestScreen';
 import { UndoCard } from '../attention/DecisionToast';
 import { BarButton, pageLayout, pageOptions } from '../ui/Header';
 import { Loading } from '../ui/Loading';
+import { Exit } from '../ui/Exit';
 import { LoadProblem } from '../ui/LoadProblem';
 import { Overlaid } from '../ui/Modal';
 import { useReducedMotion } from '../ui/Motion';
@@ -542,10 +543,10 @@ export function Dashboard({ auth, workspace, joined, guide, switchAccount, onRea
           renewing={id => ownRenewals.add(id)} />}
       </Stack.Screen>
     </Stack.Navigator>
-    {live && answered && !stale && consent && <ConnectorConsent
+    <Exit>{live && answered && !stale && consent && <ConnectorConsent
       key={data.user.id + '/' + data.workspaceId}
       link={consent} request={request} userId={data.user.id} workspaceId={data.workspaceId}
-      email={data.user.email} workspace={data.workspaceName?.trim() ? data.workspaceName.trim() + ' · ' + data.workspaceId.slice(-8) : data.workspaceId} />}
+      email={data.user.email} workspace={data.workspaceName?.trim() ? data.workspaceName.trim() + ' · ' + data.workspaceId.slice(-8) : data.workspaceId} />}</Exit>
     <PageCard pages={navigationRef} />
     {(!layers.top || layers.top.modal) && banner}
     </NavigationContainer>
