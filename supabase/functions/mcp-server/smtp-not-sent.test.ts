@@ -170,3 +170,33 @@ Deno.test("SMTP EOF after DATA never invents a final acceptance or refusal", asy
     }
   }
 });
+
+Deno.test("end of DATA distinguishes rate limits, incomplete replies and failed QUIT", async () => {
+  const { SmtpSession, SmtpRateLimitError } = await import("./smtp-client.ts");
+  const { assertRejects, assertEquals } = await import("jsr:@std/assert@1");
+  const writes: string[] = [];
+  function session(reply: string) {
+    return new SmtpSession({
+      read(buf: Uint8Array) {
+        if (!reply) return Promise.resolve(null);
+        const n = new TextEncoder().encodeInto(reply, buf).written;
+        reply = "";
+        return Promise.resolve(n);
+      },
+      write(buf: Uint8Array) {
+        writes.push(new TextDecoder().decode(buf));
+        return Promise.resolve(buf.length);
+      },
+    } as Deno.Conn);
+  }
+  const limited = await assertRejects(
+    () => session("421 Too many messages (2.3.5.2) from 192.0.2.1\r\n").finishData(),
+    SmtpRateLimitError,
+  );
+  assertEquals(limited.retryable, false);
+  await assertRejects(() => session("421 Too many messages").finishData(), Error, "closed before");
+  assertEquals((await session("421 Service unavailable\r\n").finishData()).code, 421);
+  assertEquals(writes, []);
+  assertEquals((await session("250 Queued\r\n").finishData()).code, 250);
+  assertEquals(writes, ["QUIT\r\n"]);
+});

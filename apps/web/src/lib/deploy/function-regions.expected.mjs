@@ -20,14 +20,8 @@
 //   other    third parties the handler itself talks to, which is what can make
 //            arn1 the wrong answer.
 //
-// Staging overrides the production latency tradeoff. All Node routes, including
-// IMAP probes, OAuth callbacks, legacy TLS and preview, execute in Stockholm.
-// Supabase mailbox execution is separately pinned to Frankfurt. Network
-// ingress and session middleware may still touch requests outside the EU.
-// The top-level default covers framework functions without a source pattern.
-// ---------------------------------------------------------------------------
-
-/** The Vercel project's Function Region setting. A function no pattern matches runs here. */
+// All Node functions are pinned to Stockholm. The public MCP rewrite and
+// server-to-server calls select Frankfurt when EU routing is enabled.
 export const PROJECT_DEFAULT_REGION = 'arn1';
 
 /**
@@ -46,19 +40,17 @@ export const PATTERNS_ALLOWED_MAX_DURATION = [];
 
 /** Every `export const maxDuration` under app/, in seconds. */
 export const ROUTE_MAX_DURATIONS = {
-  'app/api/gmail-agent/route.ts': 90,
+  'app/inbox-host/[[...path]]/route.ts': 20,
   'app/api/internal/invoices/dispatch/route.ts': 300,
   'app/api/invoices/route.ts': 300,
   'app/api/automations/preview/route.ts': 90,
   'app/api/inboxes/[id]/connection/route.ts': 120, // as inboxes/imap: a new password is checked on both halves
   'app/api/inboxes/app-password/route.ts': 90, // a server may take 20 s to judge the password, on both halves
   'app/api/inboxes/fastmail-app-password/route.ts': 90, // as app-password
-  'app/api/mobile/mailbox/route.ts': 90, // credential health checks
-  'app/api/mobile/settings/approvals/route.ts': 60, // up to 50 decisions, none started after 15 s
   'app/api/mobile/drafts/route.ts': 300, // client-api asks a slow mailbox, and passes a whole file on
   'app/api/mobile/original/route.ts': 300, // passes a file of a held forward on, also to a slow phone
   'app/api/mobile/settings/approval/route.ts': 300, // up to 4 MB of new files from a slow phone
-  'app/api/mobile/inbox/route.ts': 120, // calls inboxes/imap
+  'app/api/mobile/settings/approvals/route.ts': 60, // up to 50 decisions, none started after 15 s
   'app/api/inboxes/imap/route.ts': 120, // as app-password, plus a relay retry after direct detection (relay-fallback.ts)
   'app/api/internal/activation-help/dispatch/route.ts': 60,
   'app/api/internal/annual-renewal-reminder/dispatch/route.ts': 60,
@@ -70,7 +62,8 @@ export const ROUTE_MAX_DURATIONS = {
   'app/api/internal/account-erasure-notices/dispatch/route.ts': 60,
   'app/api/internal/free-reset-email/dispatch/route.ts': 60,
   'app/api/internal/inbox-alert/dispatch/route.ts': 60,
-  'app/api/internal/mobile-push/route.ts': 60,
+  'app/api/internal/business-watch/route.ts': 120,
+  'app/api/internal/growth-projection/route.ts': 120,
   'app/api/internal/outage-watch/route.ts': 60,
   'app/api/internal/legacy-tls/route.ts': 300,
   'app/api/internal/plan-ending-reminder/route.ts': 60,
@@ -87,6 +80,9 @@ export const ROUTE_MAX_DURATIONS = {
   'app/auth/callback/route.ts': 15,
   'app/auth/fastmail/callback/route.ts': 20, // code exchange + JMAP session lookup + one IMAP sign-in
   'app/auth/gmail/callback/route.ts': 15,
+  'app/api/mobile/mailbox/route.ts': 90, // credential health checks
+  'app/api/mobile/inbox/route.ts': 120, // calls inboxes/imap
+  'app/api/internal/mobile-push/route.ts': 60,
   'app/auth/outlook/callback/route.ts': 15,
   'app/auth/mail-oauth/callback/route.ts': 20, // token exchange + userinfo + one IMAP sign-in
   'app/auth/zoho/callback/route.ts': 20, // code exchange + Zoho account lookup + one IMAP sign-in
@@ -111,8 +107,8 @@ export const ROUTES = [
   ['app/[locale]/blog/page.js', 'arn1', '0', '-'],
   ['app/[locale]/calendar/page.jsx', 'arn1', '0', '-'],
   ['app/[locale]/changelog/page.js', 'arn1', '0', '-'],
-  ['app/[locale]/connect/[provider]/page.js', 'arn1', '0', '-'],
   ['app/[locale]/connect/[provider]/[client]/page.js', 'arn1', '0', '-'],
+  ['app/[locale]/connect/[provider]/page.js', 'arn1', '0', '-'],
   ['app/[locale]/connect/caldav/page.jsx', 'arn1', '0', '-'],
   ['app/[locale]/connect/carddav/page.jsx', 'arn1', '0', '-'],
   ['app/[locale]/connect/custom-domain/page.js', 'arn1', '0', '-'],
@@ -137,7 +133,6 @@ export const ROUTES = [
   ['app/[locale]/invoice-collection/[provider]/page.js', 'arn1', '0', '-'],
   ['app/[locale]/invoice-collection/page.js', 'arn1', '0', '-'],
   ['app/[locale]/native-connectors-vs-mcp/page.js', 'arn1', '0', '-'],
-  ['app/[locale]/lab/air-final/page.tsx', 'arn1', '2', 'Stripe prices (cached 1h)'],
   ['app/[locale]/page.tsx', 'arn1', '2', 'Stripe prices (cached 1h)'],
   ['app/[locale]/pricing/page.js', 'arn1', '0', 'Stripe prices (cached 1h)'],
   ['app/[locale]/privacy/page.js', 'arn1', '0', '-'],
@@ -149,9 +144,13 @@ export const ROUTES = [
   ['app/[locale]/cancel/page.js', 'arn1', '0', '-'],
   ['app/[locale]/withdrawal/page.js', 'arn1', '0', '-'],
   ['app/[locale]/dpa/page.js', 'arn1', '0', '-'],
+  ['app/[locale]/impressum/page.js', 'arn1', '0', '-'],
   ['app/[locale]/trust/page.js', 'arn1', '0', '-'],
   ['app/[locale]/billing/feedback/page.js', 'arn1', '0', '-'],
   ['app/admin/early-access/page.js', 'arn1', '2+', 'EU staging only, Google access requests'],
+  ['app/admin/growth/watch/page.tsx', 'arn1', '2+', 'admin authorization and aggregate snapshot reads'],
+  ['app/admin/growth/test-account/action/route.ts', 'arn1', '4+', 'EU staging only, isolated test account'],
+  ['app/admin/growth/test-account/page.tsx', 'arn1', '3+', 'EU staging only, operator session'],
   ['app/admin/growth/dunning/page.tsx', 'arn1', '2+', '-'],
   ['app/admin/growth/first-30-days/page.tsx', 'arn1', '2+', '-'],
   ['app/admin/growth/inbox-alerts/page.tsx', 'arn1', '1', '-'],
@@ -161,9 +160,8 @@ export const ROUTES = [
   ['app/admin/growth/experiments/page.tsx', 'arn1', '2+', '-'],
   ['app/admin/growth/kiosk/page.tsx', 'arn1', 'many (growth RPCs, cached)', 'Stripe API (operator revenue, cached)'],
   ['app/admin/growth/page.tsx', 'arn1', 'many (growth RPCs, cached)', 'Stripe API (operator revenue, cached)'],
+  ['app/admin/growth/projection/page.tsx', 'arn1', '2+', 'Stripe API (subscriptions and charges, cached)'],
   ['app/admin/growth/refresh/route.ts', 'arn1', '2+', '-'],
-  ['app/admin/growth/test-account/action/route.ts', 'arn1', '4+', 'EU staging only, isolated test account'],
-  ['app/admin/growth/test-account/page.tsx', 'arn1', '3+', 'EU staging only, operator session'],
   ['app/admin/growth/usage-cap/exempt/route.ts', 'arn1', '2+', '-'],
   ['app/admin/growth/usage-cap/page.tsx', 'arn1', '2+', '-'],
   ['app/admin/growth/users/[id]/page.tsx', 'arn1', '2+', '-'],
@@ -189,6 +187,9 @@ export const ROUTES = [
   ['app/api/api-keys/[id]/revoke/route.ts', 'arn1', '3', '-'],
   ['app/api/api-keys/[id]/route.ts', 'arn1', '5', '-'],
   ['app/api/api-keys/route.ts', 'arn1', '8-9', '-'],
+  ['app/api/air-exposure/route.ts', 'arn1', '0-3', '-'],
+  ['app/api/air-preview/route.ts', 'arn1', '0', '-'],
+  ['app/api/home-pilot/[action]/route.ts', 'arn1', '0-4', '-'],
   ['app/api/no-approval-rules/route.ts', 'arn1', '3', '-'],
   ['app/api/no-approval-rules/[id]/route.ts', 'arn1', '3', '-'],
   ['app/api/no-approval-rules/[id]/confirm/route.ts', 'arn1', '3', '-'],
@@ -221,9 +222,6 @@ export const ROUTES = [
   // switch includes the launch flag, one pricing_switches read cached 60 s
   // (src/lib/stripe/eur-launch.ts); before it, no database at all.
   ['app/api/geo/route.ts', 'arn1', '0-1', '-'],
-  ['app/api/air-exposure/route.ts', 'arn1', '0-3', '-'],
-  ['app/api/air-preview/route.ts', 'arn1', '0', '-'],
-  ['app/api/home-pilot/[action]/route.ts', 'arn1', '0-4', '-'],
   ['app/api/inbox-memory/route.ts', 'arn1', '3-6', '-'],
   ['app/api/inboxes/[id]/check/route.ts', 'arn1', '5', 'IMAP login to the mail host, or Gmail API / Microsoft Graph'],
   ['app/api/inboxes/[id]/connection/route.ts', 'arn1', '4', 'IMAP or SMTP login probe to the mail host when a half is added'],
@@ -250,11 +248,12 @@ export const ROUTES = [
   ['app/api/internal/free-reset-email/dispatch/route.ts', 'arn1', '~8 + 1 per candidate', 'Resend per email, one run a month; caller is the scheduler'],
   ['app/api/internal/legacy-tls/route.ts', 'arn1', '0', 'IMAP/SMTP session to the mail host (WebSocket TLS bridge for the edge functions)'],
   ['app/api/internal/inbox-alert/dispatch/route.ts', 'arn1', '2+', 'Resend per email; caller is the scheduler'],
-  ['app/api/internal/mobile-push/route.ts', 'arn1', '~', 'managed staging only, signed approval push queue drain'],
+  ['app/api/internal/business-watch/route.ts', 'arn1', '2+', 'daily Supabase aggregates and alert delivery state'],
   ['app/api/internal/outage-watch/route.ts', 'arn1', '0', 'probes Supabase over HTTP (REST, Auth, metrics) next door; Resend on alert; caller is the Vercel scheduler'],
   ['app/api/internal/plan-ending-reminder/route.ts', 'arn1', '~8 per candidate', 'Stripe API (subscription list, one customer read per candidate); caller is the scheduler'],
   ['app/api/internal/forward-notices/dispatch/route.ts', 'arn1', '2+', 'Resend per email; reads send_approvals and members for each notice; caller is the scheduler'],
   ['app/api/internal/growth-expire/route.ts', 'arn1', '0', '-'],
+  ['app/api/internal/growth-projection/route.ts', 'arn1', '3+', 'Stripe API (subscriptions and charges, cached); caller is the Vercel scheduler'],
   ['app/api/internal/webhook-disabled/route.ts', 'arn1', '3', 'Resend (one email to the owner); caller is the client-api edge function'],
   ['app/api/internal/onboarding-morning-brief/dispatch/route.ts', 'arn1', '2-4', 'Resend per email; caller is the scheduler'],
   ['app/api/internal/paywall-followup/dispatch/route.ts', 'arn1', '2', 'Stripe API + Resend per queued email; caller is the scheduler'],
@@ -265,7 +264,7 @@ export const ROUTES = [
   ['app/api/kiosk/health/route.ts', 'arn1', '1+', '-'],
   ['app/api/kiosk/version/route.ts', 'arn1', '1+', '-'],
   ['app/api/mcp/server-card/route.ts', 'arn1', '0', '-'],
-  // Keep authenticated mobile reads, revision checks and mutations next to the database.
+  ['app/api/internal/mobile-push/route.ts', 'arn1', '~', 'managed staging only, signed approval push queue drain'],
   ['app/api/mobile/assistant/route.ts', 'arn1', '~', 'Verify assistant connection for mobile setup'],
   ['app/api/mobile/automations/[id]/route.ts', 'arn1', '~', 'One automation, and turning it on or off'],
   ['app/api/mobile/automations/[id]/runs/[runId]/route.ts', 'arn1', '~', 'What one run did'],
@@ -294,6 +293,7 @@ export const ROUTES = [
   ['app/api/mobile/settings/review/route.ts', 'arn1', '~', '-'],
   ['app/api/mobile/settings/route.ts', 'arn1', '~', '-'],
   ['app/api/mobile/settings/status/route.ts', 'arn1', '~', '-'],
+  ['app/onboarding/mobile/[task]/page.jsx', 'arn1', '3 (auth, workspace and membership)', 'Paired mobile setup on managed staging'],
   ['app/api/mobile/support/route.ts', 'arn1', '~', 'Resend, one support ticket from the app'],
   ['app/api/oauth/authorize/route.ts', 'arn1', '10-11', 'CIMD fetch (client-hosted, memoised)'],
   ['app/api/oauth/register/route.ts', 'arn1', '2', '-'],
@@ -310,12 +310,12 @@ export const ROUTES = [
   ['app/api/onboarding/first-week/route.ts', 'arn1', '4-7 (GET; most owners stop at 4)', '-'],
   ['app/api/onboarding/welcome/route.ts', 'arn1', '5-6 (auth, active workspace, membership + workspace, keys + first call)', '-'],
   ['app/api/onboarding/heard-about/route.ts', 'arn1', '5 (auth, active workspace, membership, conditional update, funnel insert)', '-'],
+  ['app/api/onboarding/yahoo-notify/route.ts', 'arn1', '2 (auth, upsert)', '-'],
   ['app/api/onboarding/route.ts', 'arn1', '4', '-'],
   ['app/api/onboarding/status/route.ts', 'arn1', '2 (auth, then 5 parallel reads)', '-'],
   ['app/api/seasonal-offer/route.ts', 'arn1', '0', 'Stripe API x0-4 in the Black Week window (cached 60 s), none outside it'],
   ['app/api/security/audit-log/route.ts', 'arn1', '3-50', 'CSV export pages up to 50k rows'],
   ['app/api/security/sessions/route.ts', 'arn1', '9', '-'],
-  ['app/api/signature-logo/[file]/route.ts', 'arn1', '0', 'One private Storage read for an explicitly shared staging logo'],
   ['app/api/sso/connection/route.ts', 'arn1', '~6', 'Supabase Management API x1-2 (PUT only)'],
   ['app/api/sso/domains/[id]/route.ts', 'arn1', '~6', '-'],
   ['app/api/sso/domains/[id]/verify/route.ts', 'arn1', '~7', 'DNS TXT lookup'],
@@ -371,10 +371,6 @@ export const ROUTES = [
   ['app/auth/fastmail/callback/route.ts', 'arn1', '11', 'Fastmail token endpoint + JMAP session + Fastmail IMAP (US hosted)'],
   ['app/auth/fastmail/route.ts', 'arn1', '3', '-'],
   ['app/auth/github/route.ts', 'arn1', '1', '-'],
-  ['app/api/gmail-agent/route.ts', 'arn1', '2–7', 'Google STS, Model Armor and Gmail MCP'],
-  ['app/auth/gmail-agent/route.ts', 'arn1', '2', '-'],
-  ['app/auth/gmail-agent/callback/route.ts', 'arn1', '2', 'Google token exchange and identity'],
-  ['app/dashboard/gmail-agent/page.tsx', 'arn1', '0', '-'],
   ['app/auth/gmail/callback/route.ts', 'arn1', '8', 'Google token endpoint + Gmail API (global)'],
   ['app/auth/gmail/route.ts', 'arn1', '3', '-'],
   ['app/auth/google/route.ts', 'arn1', '1', '-'],
@@ -394,17 +390,11 @@ export const ROUTES = [
   ['app/dashboard/[[...section]]/page.js', 'arn1', '5 serial stages', '-'],
   ['app/delete-account/page.js', 'arn1', '1', 'Verify current browser session'],
   ['app/data/guides/[lang]/[file]/route.js', 'arn1', '0', '-'],
+  ['app/data/pages/[...path]/route.js', 'arn1', '0', 'our own HTML page, once an hour per page (CDN)'],
   ['app/data/imap-providers.csv/route.ts', 'arn1', '0', '-'],
   ['app/data/imap-providers.json/route.ts', 'arn1', '0', '-'],
+  ['app/inbox-host/[[...path]]/route.ts', 'arn1', '0-12, by path', 'provider token endpoints, IMAP, Resend, CIMD fetch'],
   ['app/invite/[token]/page.js', 'arn1', '4', '-'],
-  ['app/lab/page.tsx', 'arn1', '0', '-'],
-  ['app/lab/air/page.tsx', 'arn1', '0', '-'],
-  ['app/lab/facelift/page.tsx', 'arn1', '0', '-'],
-  ['app/lab/air-final/page.tsx', 'arn1', '0', '-'],
-  ['app/lab/post/page.tsx', 'arn1', '0', '-'],
-  ['app/lab/relay/page.tsx', 'arn1', '0', '-'],
-  ['app/lab/signal/page.tsx', 'arn1', '0', '-'],
-  ['app/onboarding/mobile/[task]/page.jsx', 'arn1', '3 (auth, workspace and membership)', 'Paired mobile setup on managed staging'],
   ['app/onboarding/page.tsx', 'arn1', '4 serial (auth, workspace, member, variant); then a redirect to /dashboard?setup=1', '-'],
   ['app/onboarding/back-to-chat/page.js', 'arn1', '1 (auth)', '-'],
   ['app/opengraph-image.tsx', 'arn1', '0', 'prerendered at build; static'],

@@ -1,4 +1,4 @@
-import { getRollout as readPolicy } from "./calendar-rollout.ts";
+import { getRollout as readPolicy, rolloutMode } from "./calendar-rollout.ts";
 export type { Rollout } from "./calendar-rollout.ts";
 
 export function getRollout(
@@ -8,6 +8,9 @@ export function getRollout(
   return readPolicy(
     db,
     workspace,
-    Deno.env.get("APP_URL") === "https://mcpemails.com",
+    Deno.env.get("APP_URL") !== "https://mcpemails.com" ? false : rolloutMode(
+      Deno.env.get("APP_URL"),
+      Deno.env.get("CALENDAR_CONTACTS_RELEASE"),
+    ),
   );
 }

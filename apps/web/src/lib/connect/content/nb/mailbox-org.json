@@ -44,8 +44,8 @@
       "p": "Velg mailbox.org og skriv inn <b>hovedadressen</b> din hos mailbox.org som brukernavn, deretter app-passordet. Vertene er fylt inn på forhånd som <code>imap.mailbox.org</code> og <code>smtp.mailbox.org</code> og ble verifisert fra en direkte TLS-tilkobling. Påloggingsopplysninger er kryptert ved lagring, og selve e-posten hentes per forespørsel i stedet for å kopieres."
     },
     {
-      "h": "Lim MCP-URL-en inn i AI-en",
-      "p": "Lim https://mcpemails.com/api/mcp inn i Claude, Cursor eller ChatGPT, autoriser, så har agenten innboksen."
+      "h": "Test tilgangen",
+      "p": "Velg Any Mailbox i ChatGPT. I Claude legger du til https://mcpemails.com/api/mcp som en egendefinert kobling. Gi bare lesetilgang først, og spør hvilke innbokser som er tilgjengelige."
     }
   ],
   "gotchas": [

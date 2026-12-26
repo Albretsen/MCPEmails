@@ -1,4 +1,3 @@
-import { publicRequestUrl } from '@/lib/deploy/direct-staging';
 import { journeyDecision, consentChoice, siteEnabled } from '@/lib/experiments/air-journey';
 import { preferenceCookie } from '@/lib/experiments/air-preference';
 import { recordAirVisit } from '@/lib/experiments/store';
@@ -7,7 +6,7 @@ import { safeLandingPath, SOURCES } from '@/lib/acquisition-context.mjs';
 
 export async function POST(request: Request) {
   if (!siteEnabled()) return new Response(null, { status: 404 });
-  const url = publicRequestUrl(request.url);
+  const url = new URL(request.url);
   if (request.headers.get('origin') !== url.origin) return new Response(null, { status: 403 });
   if (url.searchParams.get('connector') === 'chatgpt') {
     const step = request.headers.get('x-connector-step') ?? '';

@@ -1,5 +1,3 @@
-import { useSessionStore } from "../../auth/session-store";
-import { EU_STAGING } from "../../config";
 import { Minimize2, PanelRightClose, RotateCcw } from "lucide-react";
 import { cx } from "../../lib/cx";
 import { modKey } from "../../lib/platform";
@@ -26,32 +24,6 @@ export function AssistantPane() {
   const { phone } = useShell();
   const chatFull = useUiStore((u) => u.chatFull);
   const showBody = !phone || chatFull;
-  const preview = useSessionStore((state) => !state.fromCache && state.session?.inbox_review);
-  // The staging API deliberately has no external inference provider.
-  if (EU_STAGING && preview) {
-    return (
-      <div className={s.root}>
-        {showBody ? (
-          <>
-            <Header phone={phone} />
-            <DailyReview preview />
-          </>
-        ) : (
-          <Button className={s.reviewDock} onClick={() => useUiStore.getState().setChatFull(true)}>Daily inbox review</Button>
-        )}
-      </div>
-    );
-  }
-  if (EU_STAGING) {
-    return (
-      <div className={s.root}>
-        {showBody ? <Header phone={phone} /> : null}
-        <div className={s.chat} role="note">
-          <span className={s.introText}>The built-in assistant is off during the EU processing test.</span>
-        </div>
-      </div>
-    );
-  }
   return (
     <div className={s.root}>
       {showBody ? (
@@ -67,7 +39,6 @@ export function AssistantPane() {
 }
 
 function Header({ phone }: { phone: boolean }) {
-  const preview = useSessionStore((state) => !state.fromCache && state.session?.inbox_review);
   const busy = useAssistantStore((a) => a.busy);
   const status = useAssistantStore((a) => a.status);
   const progress = useAssistantStore((a) => a.progress);
@@ -86,7 +57,7 @@ function Header({ phone }: { phone: boolean }) {
       <div className={s.headText}>
         <h2 className={s.title}>Assistant</h2>
         <span className={cx(s.sub, sub.tone === "held" && s.subHeld, sub.tone === "busy" && s.subBusy)} role="status" aria-live="polite">
-          {EU_STAGING ? (preview ? "Local preview · Chat disabled" : "Disabled in staging") : sub.text}
+          {sub.text}
         </span>
       </div>
       {busy && !held ? (

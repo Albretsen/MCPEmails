@@ -6,12 +6,15 @@
 // client setup page (src/lib/connect/translation-parity.test.mjs) must exist in
 // each of them.
 //
+// SCOPED locales need every message key too, but only some of the pages.
+//
 // FROZEN locales stay live and indexed with what they already have, but new
 // work no longer needs them: a new message key, provider, client page or blog
 // post may ship without a translation there. A message key missing in a frozen
 // locale renders the English string (withEnglishFallback below), and a page
 // missing in a frozen locale is simply not generated, not advertised in
-// hreflang, and not linked from the language switcher.
+// hreflang, and not linked from the language switcher. No locale is frozen
+// today: zh was, until its catalogs were completed on 2026-12-26.
 //
 // This file is the single source of truth for that split. It is plain .mjs so
 // the node:test suites and scripts can import it without a build.
@@ -27,10 +30,13 @@ export const FULL_LOCALES = /** @type {const} */ (['en', 'nb', 'es', 'fr']);
  * list or translations folder says so, and a missing page is not generated,
  * not advertised in hreflang, and the switcher sends that option home.
  */
-export const SCOPED_LOCALES = /** @type {const} */ (['de', 'pt', 'ja', 'it', 'ko']);
+export const SCOPED_LOCALES = /** @type {const} */ (['de', 'pt', 'ja', 'it', 'ko', 'zh']);
 
-/** Still served, no longer required. Missing strings fall back to English. */
-export const FROZEN_LOCALES = /** @type {const} */ (['zh']);
+/**
+ * Still served, no longer required. Missing strings fall back to English.
+ * Empty today; listing a locale here is all it takes to stop requiring it.
+ */
+export const FROZEN_LOCALES = /** @type {readonly string[]} */ ([]);
 
 /**
  * The BCP 47 tag a locale is declared as in hreflang and <html lang>, where it
@@ -85,10 +91,12 @@ export function deepMergeMessages(base, override) {
 /**
  * The messages a visitor in `locale` actually sees. For a frozen locale, its
  * catalog is laid over the English one so a key it lacks renders English
- * instead of a raw key path. Full locales are returned as they are: CI already
- * guarantees they are complete, and merging there would hide a real gap.
+ * instead of a raw key path. Every other locale is returned as it is: CI
+ * already guarantees it is complete, and merging there would hide a real gap.
+ * `frozen` is only passed by the tests, which keep the merge proven while no
+ * locale is frozen.
  */
-export function withEnglishFallback(locale, messages, englishMessages) {
-  if (!isFrozenLocale(locale)) return messages;
+export function withEnglishFallback(locale, messages, englishMessages, frozen = FROZEN_LOCALES) {
+  if (!frozen.includes(locale)) return messages;
   return deepMergeMessages(englishMessages ?? {}, messages ?? {});
 }

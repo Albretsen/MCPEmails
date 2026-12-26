@@ -43,8 +43,8 @@
       "p": "Elige IMAP / SMTP e introduce la dirección entera, incluido <code>@centurylink.net</code>, <code>@centurytel.net</code> o <code>@embarqmail.com</code>, con tu contraseña de correo. Los servidores y la combinación mixta de TLS en el 993 y STARTTLS en el 587 ya vienen rellenados."
     },
     {
-      "h": "Pega la URL MCP en tu IA",
-      "p": "Pon https://mcpemails.com/api/mcp en Claude, Cursor o ChatGPT, autoriza, y tu agente tendrá la bandeja."
+      "h": "Prueba el acceso",
+      "p": "En ChatGPT, elige Any Mailbox. En Claude, añade https://mcpemails.com/api/mcp como conector personalizado. Empieza con acceso de solo lectura y pregunta qué buzones puede ver."
     }
   ],
   "gotchas": [

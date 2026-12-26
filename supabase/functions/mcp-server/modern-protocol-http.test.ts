@@ -27,6 +27,15 @@ import { SERVER_VERSION } from "./server-version.ts";
 import { issueSessionId } from "./client-session.ts";
 
 const ALL = { MCP_MODERN: "all", MCP_FILES_EXTENSION: null, FILES_REQUEST_STATE_SECRET: null };
+/** A world on `plan`, with the Pro features launched. Both plan reads agree. */
+function onPlan(plan: string, base: World = world()): World {
+  return {
+    ...base,
+    workspace: { ...base.workspace, plan },
+    allowance: { ...base.allowance, plan },
+    proFeatures: { plan, rollout_enabled: true, public_launch: true },
+  };
+}
 const SERVER_INFO = { name: "mcpemails", version: SERVER_VERSION };
 const WEB = "http://edge.example.test/mcp-server/web";
 
@@ -66,7 +75,7 @@ function labelCount(labels: string[], label: string): number {
 // ── server/discover ───────────────────────────────────────────────────────
 
 Deno.test("server/discover: the full 2026-07-28 answer", async () => {
-  const out = await run(world(), modern("server/discover"), ALL);
+  const out = await run(onPlan("solo"), modern("server/discover"), ALL);
   assertEquals(out.status, 200);
   assertEquals(out.headers["content-type"], "application/json");
   assertEquals("mcp-session-id" in out.headers, false);
@@ -110,6 +119,25 @@ Deno.test("server/discover advertises the files extension only when its own flag
   assertEquals(extensions["io.modelcontextprotocol/files"].upload, {});
 });
 
+Deno.test("instructions name reminder_list only to a plan that can use it, on both protocols and both surfaces", async () => {
+  const initialize = (name: string) =>
+    rpc("initialize", { protocolVersion: "2025-11-25", capabilities: {}, clientInfo: { name, version: "1.0.0" } });
+  for (const [plan, told] of [["free", false], ["personal", false], ["solo", true], ["pro", true]] as const) {
+    for (const client of ["claude-code", "openai-mcp"]) {
+      for (const request of [initialize(client), modern("server/discover", {}, { clientName: client })]) {
+        const out = await run(onPlan(plan), request, ALL);
+        const text: string = out.body.result.instructions;
+        assertEquals(text.includes("reminder_list"), told, `${plan} ${client}`);
+        // Only that sentence goes: the text around it still reads on.
+        assert(text.includes("unless the user gave dates. For "), `${plan} ${client}`);
+      }
+    }
+  }
+  // An unreadable gate steers nobody.
+  const closed = await run(world(), modern("server/discover"), ALL);
+  assert(!closed.body.result.instructions.includes("reminder_list"));
+});
+
 Deno.test("server/discover instructions: OpenAI from this request's clientInfo or the key name, never the key's past", async () => {
   const rows: Array<[string, World, string | null, string]> = [
     ["openai-mcp in _meta", world(), "openai-mcp", withSkillsPointer(PER_OPERATION_SERVER_INSTRUCTIONS)],
@@ -119,7 +147,7 @@ Deno.test("server/discover instructions: OpenAI from this request's clientInfo o
     ["no clientInfo", world({ storedClientName: "openai-mcp" }), null, withSkillsPointer(SERVER_INSTRUCTIONS)],
   ];
   for (const [label, w, clientName, want] of rows) {
-    const out = await run(w, modern("server/discover", {}, { clientName }), ALL);
+    const out = await run(onPlan("solo", w), modern("server/discover", {}, { clientName }), ALL);
     assertEquals(out.body.result.instructions, want, label);
     assertEquals(labelCount(out.labels, "GET mcp_client_capabilities"), 0, label);
   }

@@ -8,7 +8,7 @@
       "summary": "It connects your mailboxes to AI assistants like Claude, ChatGPT and Cursor through one URL.",
       "keywords": "what is mcp emails mcpemails about overview how it works mcp server ai assistant agent stored privacy",
       "body": [
-        "Mail is fetched live for each request and not stored. The exception is scheduled or held sends, which are stored until they are sent. Apart from those, only your encrypted mailbox password or access token is kept."
+        "Mail is fetched live for each request and not stored. A few features you turn on keep part of a message for a limited time: scheduled and held sends, follow-ups and snoozes, and the automation run log. Your mailbox password or access token is kept encrypted."
       ],
       "links": [
         {
@@ -27,9 +27,10 @@
       "summary": "Connect a mailbox, then add the MCP server URL to your AI assistant.",
       "keywords": "get started setup first steps sign up create account onboarding quick start begin new",
       "steps": [
-        "In Overview, choose Connect inbox on the Get started card.",
-        "Copy the MCP server URL from the same card.",
-        "Under Choose your client, pick your assistant and follow its steps.",
+        "After you sign up, Set up MCPEmails opens. Under Connect your inbox, enter your email address and follow the steps.",
+        "Then follow its steps to add MCPEmails to your AI app.",
+        "Closed the window? Choose Finish setup in the dashboard to open it again.",
+        "The Get started card in Overview does the same: Connect inbox, then Choose your client.",
         "Ask your assistant: Summarize my unread email from today."
       ],
       "links": [
@@ -46,12 +47,13 @@
     {
       "id": "choose-connection-method",
       "title": "Pick how to connect your mailbox",
-      "summary": "Outlook signs in with Microsoft, Gmail and a few others use an app password, the rest use IMAP.",
-      "keywords": "connect inbox mailbox provider choose option app password imap smtp outlook gmail icloud yahoo zoho yandex fastmail which method limit",
+      "summary": "Outlook signs in with Microsoft, Zoho and Fastmail have their own sign-in, Gmail and a few others use an app password, the rest use IMAP.",
+      "keywords": "connect inbox mailbox provider choose app password imap smtp outlook gmail icloud yahoo zoho yandex fastmail mailbox.org",
       "steps": [
         "Outlook.com or Microsoft 365: choose Outlook and sign in with Microsoft.",
-        "Gmail, iCloud, Yahoo, Zoho, Yandex or Fastmail: choose its card and paste an app password. On the Fastmail card you can also choose Sign in with Fastmail.",
-        "Any other mailbox or your own domain: choose IMAP / SMTP."
+        "Gmail, iCloud, Yahoo or Yandex: choose its card and paste an app password.",
+        "Zoho Mail or Fastmail: choose its card, then Sign in with Zoho or Sign in with Fastmail. A password works too: an app password at Fastmail, and at Zoho when two-factor is on.",
+        "mailbox.org has its own card. Any other mailbox or your own domain: choose IMAP / SMTP."
       ],
       "body": [
         "Free connects one mailbox, Personal three and Pro up to 10. Business includes 10 and can add more."
@@ -70,14 +72,12 @@
     {
       "id": "connect-gmail",
       "title": "Connect Gmail",
-      "summary": "Paste a Google app password, or sign in with Google instead.",
-      "keywords": "gmail google connect app password 2-step verification google sign-in oauth unverified app warning advanced unsafe two factor 2fa two-step mfa",
+      "summary": "Create a Google app password and paste it. This works on every plan.",
+      "keywords": "gmail google connect app password 2-step verification two factor 2fa two-step mfa google sign-in oauth",
       "steps": [
         "Turn on 2-Step Verification in your Google account.",
         "Create an app password at myaccount.google.com/apppasswords.",
-        "Choose Connect inbox, then Gmail, and paste the app password.",
-        "Or open Prefer to sign in with Google? and choose Connect with Google.",
-        "On Google's warning screen, choose Advanced, then Go to mcpemails.com (unsafe)."
+        "Choose Connect inbox, then Gmail, and paste the app password."
       ],
       "links": [
         {
@@ -112,6 +112,35 @@
         {
           "label": "Microsoft 365 guide",
           "href": "/connect/office365"
+        },
+        {
+          "label": "Shared or delegated mailbox",
+          "href": "/help#article-connect-shared-microsoft-365-mailbox"
+        }
+      ]
+    },
+    {
+      "id": "connect-shared-microsoft-365-mailbox",
+      "title": "Connect a shared Microsoft 365 mailbox",
+      "summary": "Tick Shared or delegated mailbox, enter its address and sign in with your own work account.",
+      "keywords": "shared mailbox delegated delegate microsoft 365 outlook exchange full access send as send on behalf admin approval",
+      "steps": [
+        "Choose Connect inbox, then Outlook, and tick Shared or delegated mailbox.",
+        "Enter the address of the shared mailbox.",
+        "Choose Connect with Microsoft and sign in with your own Microsoft 365 work account.",
+        "If your organisation needs admin approval, keep the box ticked, choose Get the approval link for your admin and send it to your IT admin."
+      ],
+      "body": [
+        "You need Full Access to the mailbox to read it, and Send As or Send on Behalf to send from it. An approval your admin gave earlier for ordinary mailboxes does not cover shared ones. If the mailbox or the permission is new, wait until you can open it in Outlook on the web."
+      ],
+      "links": [
+        {
+          "label": "Microsoft 365 guide",
+          "href": "/connect/office365"
+        },
+        {
+          "label": "Admin approval",
+          "href": "/help#article-microsoft-365-admin-approval"
         }
       ]
     },
@@ -122,8 +151,8 @@
       "keywords": "imap smtp custom domain own domain hosting cpanel plesk work mailbox server settings host port ssl tls starttls receive only send only two factor 2fa mfa smtp error send failed sending failed",
       "steps": [
         "Choose Connect inbox, then IMAP / SMTP.",
-        "Enter your email address. Known providers fill in the server settings.",
-        "Otherwise enter the IMAP host and SMTP host from your provider.",
+        "Enter your email address. Known providers and many own domains get their server settings filled in.",
+        "Check IMAP host and SMTP host. Change them, or enter them from your provider if they are empty.",
         "Enter the mailbox password, or an app password if two-step verification is on.",
         "Choose Connect inbox. Checking can take up to a minute."
       ],
@@ -144,12 +173,12 @@
     {
       "id": "reconnect-inbox",
       "title": "Reconnect a mailbox that lost access",
-      "summary": "In Inboxes, choose Reconnect next to the mailbox showing Error.",
-      "keywords": "reconnect inbox lost access error status broken expired password changed revoked mailbox not working",
+      "summary": "In Inboxes, choose Reconnect next to the mailbox marked Needs reconnect or Error.",
+      "keywords": "reconnect inbox lost access needs reconnect error status broken expired password changed revoked mailbox not working",
       "steps": [
-        "Open Inboxes and find the mailbox with status Error.",
+        "Open Inboxes and find the mailbox marked Needs reconnect or Error.",
         "Choose Reconnect.",
-        "For an app password mailbox, paste a new app password."
+        "Enter the current password, or a new app password. For a mailbox that signs in, such as Outlook, sign in again."
       ],
       "links": [
         {
@@ -197,7 +226,7 @@
         "In a chat, type @ and pick Any Mailbox. Pick it again when a follow-up needs your mail."
       ],
       "body": [
-        "Any Mailbox is the name MCPEmails has in the ChatGPT plugin directory. Whether a plugin can be installed depends on your ChatGPT plan, workspace, role and region.",
+        "Any Mailbox is the name MCPEmails has in the ChatGPT plugin directory. It installs on every ChatGPT plan, including Free, Go and Plus. In a Business or Enterprise workspace, an admin may need to allow it first.",
         "If Any Mailbox is not available to you, add a custom MCP server instead: on chatgpt.com, open Plugins, then Personal, choose Add, then Add custom MCP server, paste https://mcpemails.com/api/mcp under Connection, choose OAuth, tick I understand and want to continue and choose Create as a plugin. This works in a browser on chatgpt.com, not in the mobile app. OpenAI's help page lists custom MCP servers for Business and Enterprise/Edu, where an admin or owner adds it for the workspace, and read-only access on Pro."
       ],
       "links": [
@@ -232,9 +261,9 @@
       "id": "connect-other-clients",
       "title": "Connect another AI client",
       "summary": "Every client uses https://mcpemails.com/api/mcp. Most sign in with OAuth, a few need an API key.",
-      "keywords": "vs code vscode copilot windsurf cascade gemini cli zed raycast warp cline jetbrains claude code curl other clients mcp client setup",
+      "keywords": "vs code vscode copilot windsurf devin desktop gemini cli zed raycast warp cline jetbrains claude code curl other clients mcp client setup",
       "steps": [
-        "Claude Code, VS Code, Windsurf, Gemini CLI, Zed, Raycast, Warp: paste the URL and authorize.",
+        "Claude Code, VS Code, Devin Desktop (formerly Windsurf), Gemini CLI, Zed, Raycast, Warp: paste the URL and authorize.",
         "Cline and JetBrains AI Assistant: add an API key as an Authorization: Bearer header."
       ],
       "links": [
@@ -277,7 +306,7 @@
         "To end access for a key or an assistant, choose Revoke on its row."
       ],
       "body": [
-        "Removing a connector inside Claude does not revoke it here. Revoke it on this page."
+        "Removing a connector inside Claude does not revoke it here. Access ends when you revoke it on this page, or automatically after 90 days without use."
       ],
       "links": [
         {

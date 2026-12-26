@@ -1,5 +1,4 @@
-import { limitedStagingFeatures } from '../env/app-env.ts';
-import { mailEdgeFetch, mailEdgeHeaders } from '../deploy/mail-edge.ts';
+import { mailEdgeFetch } from '../deploy/mail-edge.ts';
 import type { OcrLanguage } from './policy.ts';
 import { extractOcrFields } from './ocr.ts';
 import { createHash } from 'node:crypto';
@@ -16,7 +15,7 @@ async function request(ctx: InvoiceContext, payload: Record<string, unknown>, ti
   if (!base || !key) throw new Error('invoice_service_unavailable');
   const response = await mailEdgeFetch(`${base}/functions/v1/mcp-server/invoice-collection`, {
     method: 'POST',
-    headers: mailEdgeHeaders(key),
+    headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },
     body: JSON.stringify({ ...payload, workspaceId: ctx.workspaceId, userId: ctx.userId, inboxId: ctx.inboxId }),
     cache: 'no-store',
     redirect: 'error',
@@ -59,7 +58,6 @@ export async function readInvoice(ctx: InvoiceContext, source: InvoiceSource, ti
 }
 
 export async function deliverInvoice(ctx: InvoiceContext, source: InvoiceSource, destination: InvoiceDestination, manual = false, expectedStorage?: string, revision?: string): Promise<void> {
-  if (limitedStagingFeatures()) throw new Error('invoice_delivery_disabled_on_staging');
   const response = await request(ctx, { operation: 'deliver', source: reference(source), destination, manual, expectedStorage, revision });
   if (response.status !== 204) throw new Error('invoice_delivery_unconfirmed');
 }

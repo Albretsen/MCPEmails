@@ -45,8 +45,8 @@
       "p": "Allez sur accounts.kakao.com et ouvrez 계정 보안 (sécurité du compte), puis 2단계 인증 (validation en deux étapes), puis 앱 비밀번호 (mot de passe d'application). Le même écran est accessible dans KakaoTalk sous 설정, 카카오계정, 2단계 인증, 앱 비밀번호. La validation en deux étapes doit être activée avant de pouvoir créer un mot de passe d'application. Générez-en un, puis dans MCPEmails choisissez IMAP / SMTP, saisissez votre adresse Daum ou Hanmail complète et collez le mot de passe d'application plutôt que votre mot de passe Kakao. Depuis la scission du service Daum le 1er décembre 2025, l'aide de Kakao indique que le réglage du mot de passe d'application de Daum Mail se trouve dans la gestion des membres Daum (다음 회원 관리) : regardez là si l'option n'apparaît pas dans votre compte Kakao."
     },
     {
-      "h": "Collez l'URL MCP dans votre client IA",
-      "p": "Mettez https://mcpemails.com/api/mcp dans Claude, Cursor ou ChatGPT, autorisez, et votre agent peut lire, rechercher, envoyer, répondre, transférer, planifier et organiser cette boîte Daum."
+      "h": "Tester l’accès",
+      "p": "Dans ChatGPT, choisissez Any Mailbox. Dans Claude, ajoutez https://mcpemails.com/api/mcp comme connecteur personnalisé. Accordez un accès en lecture seule et demandez quelles boîtes sont accessibles."
     }
   ],
   "gotchas": [

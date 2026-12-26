@@ -143,6 +143,10 @@ export interface WebIngressOptions {
   sseUpgradeAfterMs?: number;
   heartbeatMs?: number;
   jsonOnlyDeadlineMs?: number;
+  /** The challenge for a request without a usable token, in place of discoveryChallenge. */
+  challenge?: (invalidToken: boolean) => string;
+  /** Take the credential from the Authorization header only, never from the query string. */
+  headerCredentialOnly?: boolean;
 }
 
 /** JSON-RPC id of a body, or null (batch, notification, unparsable). */
@@ -172,10 +176,12 @@ export async function handleWebIngress(
   }
 
   const url = new URL(req.url);
-  const queryKey = url.searchParams.get("key") ?? url.searchParams.get("api_key");
+  const queryKey = opts.headerCredentialOnly
+    ? null
+    : url.searchParams.get("key") ?? url.searchParams.get("api_key");
   const authorization = req.headers.get("authorization") ??
     (queryKey ? `Bearer ${queryKey}` : null);
-  const challenge = discoveryChallenge(opts.appUrl);
+  const challengeFor = opts.challenge ?? ((invalidToken: boolean) => discoveryChallenge(opts.appUrl, invalidToken));
 
   if (!authorization) {
     return new Response(
@@ -185,7 +191,7 @@ export async function handleWebIngress(
         headers: {
           ...WEB_CORS_HEADERS,
           "Content-Type": "application/json",
-          "WWW-Authenticate": challenge,
+          "WWW-Authenticate": challengeFor(false),
         },
       },
     );
@@ -207,7 +213,7 @@ export async function handleWebIngress(
 
   const pending = inner(forwarded);
   const wantsStream = (req.headers.get("accept") ?? "").toLowerCase().includes("text/event-stream");
-  const rejected = discoveryChallenge(opts.appUrl, true);
+  const rejected = challengeFor(true);
   const waitMs = wantsStream
     ? opts.sseUpgradeAfterMs ?? SSE_UPGRADE_AFTER_MS
     : opts.jsonOnlyDeadlineMs ?? JSON_ONLY_DEADLINE_MS;

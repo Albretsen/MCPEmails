@@ -24,7 +24,7 @@
     "eyebrow": "Google Workspace + KI",
     "titleLine1": "Google Workspace mit Claude verbinden,",
     "titleLine2": "und mit ChatGPT, Cursor und jedem MCP-Client",
-    "lead": "Geben Sie Ihrem KI-Agenten die Firmenpostfächer, die in Google Workspace auf Ihrer eigenen Domain liegen: Ihres, sales@, support@ und alle weiteren. Er liest, sucht, sendet, antwortet, plant und sortiert E-Mails über IMAP mit einem App-Passwort, und dieselben Postfächer funktionieren in jedem MCP-Client, nicht nur in einem.",
+    "lead": "Geben Sie Ihrem KI-Agenten die Firmenpostfächer, die in Google Workspace auf Ihrer eigenen Domain liegen: Ihres, sales@, support@ und alle weiteren. Er liest, sucht, sendet, antwortet, plant und sortiert E-Mails über IMAP mit einem App-Passwort, und dieselben Postfächer funktionieren in jedem MCP-Client, nicht nur in einem. Jedes Postfach wird mit seinem eigenen App-Passwort verbunden, und Ihr Administrator muss IMAP und App-Passwörter erlauben.",
     "meta0": "1 Postfach dauerhaft kostenlos",
     "meta1": "Verbindung mit einem Google App-Passwort",
     "meta2": "E-Mails werden live abgerufen, nie gespeichert",
@@ -45,11 +45,11 @@
     },
     {
       "h": "In MCPEmails einfügen",
-      "p": "Wählen Sie IMAP / SMTP oder Gmail, geben Sie die vollständige Adresse auf Ihrer Domain ein und fügen Sie das 16-stellige App-Passwort ein. Die Hosts werden anhand Ihrer Domain ausgefüllt."
+      "p": "Wählen Sie IMAP / SMTP oder Gmail, geben Sie die vollständige Adresse auf Ihrer Domain ein und fügen Sie das 16-stellige App-Passwort ein. Erstellen Sie für jedes Firmenpostfach ein eigenes App-Passwort."
     },
     {
-      "h": "MCP-URL in Ihre KI einfügen",
-      "p": "Fügen Sie https://mcpemails.com/api/mcp in Claude, ChatGPT oder Cursor ein, autorisieren Sie den Zugriff, und Ihr Agent hat das Postfach. Wiederholen Sie den Schritt mit dem App-Passwort für jedes Firmenpostfach, das er erreichen soll."
+      "h": "Zugriff testen",
+      "p": "Wählen Sie in ChatGPT <b>Any Mailbox</b> oder fügen Sie in Claude https://mcpemails.com/api/mcp als eigenen Konnektor hinzu. Erlauben Sie zunächst nur Lesezugriff und fragen Sie nach den drei neuesten Betreffzeilen."
     }
   ],
   "gotchas": [

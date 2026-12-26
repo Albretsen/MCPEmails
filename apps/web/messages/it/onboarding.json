@@ -15,15 +15,6 @@
   },
   "steps": {
     "inbox": {
-      "regional": {
-        "zohoRegionLabel": "Regione del data center",
-        "zohoAccountTypeLabel": "Tipo di account",
-        "zohoAccountTypeHint": "Gli account a pagamento su un dominio personalizzato usano i server di Zoho per le organizzazioni (imappro).",
-        "zohoOrganization": "Dominio personalizzato / organizzazione",
-        "zohoPersonal": "Personale (@zohomail.com)",
-        "hintYandex": "In Yandex Mail → Settings, attiva IMAP e abilita le password per le app e i token OAuth. Servono entrambi. Poi genera una password per le app in Yandex ID.",
-        "hintZoho": "Verifica l’accesso IMAP in Zoho Mail. Dipende dal piano e dalle regole dell’amministratore. Usa una password per le app se accedi con due fattori o SAML."
-      },
       "mobile": {
         "connected": "Casella collegata",
         "returned": "Di ritorno da Microsoft",
@@ -62,17 +53,19 @@
         "zoho": "Zoho",
         "yandex": "Yandex",
         "proton": "Proton Mail",
+        "qq": "QQ Mail",
+        "netease": "NetEase Mail (163/126)",
+        "company": "Posta aziendale cinese (Tencent, Alibaba, NetEase)",
         "imap": "Altro (IMAP)"
       },
       "gmail": {
-        "why": "Accedere a MCPEmails non dà accesso a Gmail. Usa una password per le app di Google.",
         "step1Title": "Attiva la verifica in due passaggi.",
         "step1Body": "È già attiva? Salta questo passaggio.",
         "step1Link": "Apri la verifica in due passaggi",
         "step2Title": "Crea una password per le app.",
-        "step2Body": "Chiamala MCPEmails e scegli Crea.",
+        "step2Body": "Scrivi MCPEmails come nome e premi Crea. Google mostra le 16 lettere una sola volta: copiale prima di chiudere la pagina.",
         "step2Link": "Crea password per le app",
-        "step3Title": "Torna in questa scheda e incolla le 16 lettere.",
+        "step3Title": "Incollala qui sotto.",
         "missingTitle": "Non trovi la pagina Password per le app?",
         "missingBody": "I motivi possibili sono tre: la verifica in due passaggi è disattivata (passaggio 1), un amministratore del lavoro o della scuola ha disattivato le password per le app, oppure l'account usa la Protezione avanzata o solo token di sicurezza.",
         "workspace": "Questo account è gestito dalla tua azienda. Se al passaggio 2 l'impostazione risulta non disponibile, il tuo amministratore deve consentire la verifica in due passaggi e le password per le app."
@@ -89,26 +82,35 @@
       },
       "yahoo": {
         "step1Title": "Apri Account Security (Sicurezza dell'account) di {provider}.",
-        "step1Link": "Crea password per le app",
+        "step1Link": "Apri Account Security",
+        "askTitle": "Vedi Create app password (Crea password per l'app) in quella pagina?",
+        "askYes": "Sì, la vedo",
+        "askNo": "No, non c'è",
         "step2Title": "Sotto External connections (Connessioni esterne), scegli Create app password (Crea password per l'app).",
         "step2Body": "Scrivi MCPEmails, poi scegli Generate password (Genera password).",
         "step3Title": "Incolla le 16 lettere qui sotto.",
-        "missingTitle": "Non c'è, o dice che al momento non è disponibile?",
-        "missingBody": "Se le password per le app non sono disponibili, controlla la sicurezza dell’account o prova un’altra casella."
+        "missingTitle": "{provider} non offre le password per le app su questo account",
+        "missingBody": "C'è una cosa da provare: attiva la verifica in due passaggi e ricarica la pagina. Se l'opzione manca ancora, questa casella non si può ancora collegare.",
+        "notifyBody": "Abbiamo chiesto a {provider} un accesso che non richiede password per le app. {provider} non l'ha ancora approvato e non c'è una data. Se viene attivato, possiamo mandarti una sola email.",
+        "notify": "Avvisami via email se viene attivato",
+        "notifyDone": "Salvato. Se l'accesso con {provider} viene attivato, manderemo una sola email all'indirizzo del tuo account MCPEmails.",
+        "notifyError": "Salvataggio non riuscito. Riprova.",
+        "foundIt": "Ho trovato l'opzione"
       },
       "gmx": {
         "step1Title": "Attiva IMAP in {provider}.",
         "step1Body": "Nella webmail, apri E-Mail-Einstellungen, poi POP3/IMAP, e attiva POP3- und IMAP-Zugriff erlauben (consenti l'accesso POP3 e IMAP).",
         "step1Link": "Come attivare IMAP",
-        "step2Title": "Hai l'autenticazione a due fattori attiva?",
-        "step2Body": "Crea una password specifica per l'applicazione in Sicherheit (sicurezza). Viene mostrata una sola volta. Se l'autenticazione a due fattori è disattivata, usa la tua normale password di {provider}.",
+        "step2Title": "Password rifiutata o autenticazione a due fattori attiva?",
+        "step2Body": "Crea una password per le app in Account verwalten, poi Login & Sicherheit (accesso e sicurezza), poi App-Passwörter (für externe Apps). Viene mostrata una sola volta. Altrimenti usa la tua normale password di {provider}.",
+        "step2Link": "Come creare una password per le app",
         "step3Title": "Incollala qui sotto.",
         "missingTitle": "Prima funzionava e ora non più?",
         "missingBody": "{provider} può disattivare di nuovo IMAP. Controlla il passaggio 1."
       },
       "microsoft": {
         "step1Title": "Premi Collega con Microsoft e accedi nella pagina di Microsoft.",
-        "step2Title": "Controlla l’account e le autorizzazioni richieste. Accetta solo se sei d’accordo.",
+        "step2Title": "Accetta la schermata dei permessi.",
         "note": "Qui non serve nessuna password. Accedi direttamente nella pagina di Microsoft.",
         "connect": "Collega con Microsoft",
         "adminTitle": "Account di lavoro o della scuola?",
@@ -121,6 +123,10 @@
       "proton": {
         "title": "Proton Mail richiede Proton Bridge",
         "body": "Proton Mail funziona con le app di posta solo tramite Proton Bridge, che gira sul tuo computer. MCPEmails gira nel cloud e non può raggiungerlo, quindi una casella Proton non si può collegare."
+      },
+      "microsoftChina": {
+        "title": "Questa edizione di Microsoft 365 non si può ancora collegare",
+        "body": "La posta della tua azienda è su Microsoft 365 gestito da 21Vianet in Cina. Ha un accesso proprio, separato da Microsoft 365 nel resto del mondo, e MCPEmails non lo supporta ancora."
       },
       "imap": {
         "step1": "Usa il tuo indirizzo email completo e la password della casella stessa, non le credenziali dell'hosting o del pannello di controllo.",
@@ -135,7 +141,7 @@
         "advanced": "Avanzate",
         "noteTOnline": "Qui T-Online accetta solo la Passwort für E-Mail-Programme, non la password del tuo Telekom Login. La imposti nell'E-Mail Center, in Einstellungen, poi Passwörter.",
         "noteYahooJapan": "Yahoo! JAPAN non ha password per le app. Nelle impostazioni di posta di Yahoo! JAPAN, consenti le altre app di posta e attiva IMAP e SMTP, poi usa la password del tuo Yahoo! JAPAN ID.",
-        "fastmail": "Usa una password per le app di Fastmail con accesso alla posta. I piani Basic non includono IMAP o SMTP."
+        "fastmail": "Per collegare Fastmail qui, usa una password per le app con accesso a «Mail, Contacts & Calendars», anche se la verifica in due passaggi è disattivata."
       },
       "guide": {
         "twoStep": "Attiva l'autenticazione a due fattori per il tuo account {provider}.",
@@ -151,19 +157,27 @@
         "domeneshopUsername": "Usa il nome utente della tua casella Domeneshop (ad esempio name1), non il tuo indirizzo email. Inseriscilo in Avanzate.",
         "attKey": "Crea una secure mail key nel tuo profilo AT&T (Settings, poi Add secure mail key) e incollala qui sotto. La tua password AT&T non funzionerà.",
         "yahooHosted": "La posta di questo indirizzo è gestita dai server di Yahoo. Se la password viene rifiutata, crea una password per le app o una mail key nelle impostazioni di sicurezza del tuo account email e usa quella.",
+        "adminAllows": "Chiedi all'amministratore della posta della tua azienda di consentire le app di posta di terze parti per il tuo account {provider}, se non l'ha già fatto.",
+        "clientPasswordIfMade": "Usa la tua password di {provider}. Se nelle impostazioni hai creato una password separata per le app di posta, usa quella.",
+        "exmailPassword": "Usa la password della tua casella {provider}. Se l'accesso sicuro (安全登录) è attivo, crea una password client (客户端专用密码) in 设置, 邮箱绑定, e usa quella.",
+        "alibabaPassword": "Usa la tua password di {provider}. Se la password di sicurezza client (三方客户端安全密码) è attiva, generane una in 设置, 账户与安全, 账户安全, e usa quella.",
+        "neteaseCompanyPassword": "Usa la tua password di {provider}. Se la tua azienda ha attivato i codici di autorizzazione (客户端授权码), generane uno in 设置, 客户端授权码, premi 复制授权码 per copiarlo e usa quello.",
+        "feishuPassword": "Genera una password per le app di posta (专用密码) nelle impostazioni di {provider} e incollala qui sotto. La tua password di accesso Feishu non funzionerà.",
+        "companyAddress": "Inserisci il tuo indirizzo email di lavoro. Da quello troviamo i server di posta.",
+        "companyPassword": "Usa la password della tua casella. Se la tua azienda ha attivato le password client o i codici di autorizzazione (授权码), creane uno nelle impostazioni della webmail e usa quello.",
         "open": "Apri le impostazioni di {provider}"
       },
       "password": {
         "labelApp": "Password per le app",
         "labelCode": "Codice di autorizzazione",
         "labelMailbox": "Password",
+        "labelEither": "Password o password client",
         "spaces": "Gli spazi non sono un problema.",
         "show": "Mostra",
         "hide": "Nascondi",
         "warnAccount": "Sembra una password normale. Qui {provider} richiede una password per le app: 16 lettere.",
         "warnLength": "Una password per le app ha 16 lettere. Controlla di averla copiata tutta.",
-        "warnNote": "Puoi provarla comunque.",
-        "yahooNotice": "Alcuni account Yahoo non offrono più le password per le app. Se nel tuo manca l'opzione Genera password per le app, non è ancora possibile collegarlo."
+        "warnNote": "Puoi provarla comunque."
       },
       "trust": {
         "appPassword": "Conserviamo la password per le app in forma cifrata a Stoccolma. Puoi revocarla in qualsiasi momento presso il tuo provider.",
@@ -261,7 +275,7 @@
         "step2": "Fai clic su Install plugin (Installa plugin), poi su Connect (Collega).",
         "step3": "Accedi a MCPEmails e consenti l'accesso.",
         "step4": "In una chat, scrivi @ e scegli Any Mailbox per usarlo.",
-        "note": "Non trovi Any Mailbox nel tuo account o nel tuo workspace? Aggiungi un server MCP personalizzato: su chatgpt.com, apri Plugins, fai clic su Add (Aggiungi), scegli Add custom MCP server (Aggiungi server MCP personalizzato), incolla l'URL qui sopra come Server URL e scegli OAuth. OpenAI prevede i server MCP personalizzati per Business ed Enterprise/Edu, con accesso in sola lettura su Pro."
+        "note": "Any Mailbox si installa con qualsiasi piano ChatGPT, compresi Free, Go e Plus. Nei piani Business ed Enterprise può essere necessario che un amministratore lo consenta prima. Non trovi Any Mailbox nel tuo account o nel tuo workspace? Aggiungi un server MCP personalizzato: su chatgpt.com, apri Plugins, fai clic su Add (Aggiungi), scegli Add custom MCP server (Aggiungi server MCP personalizzato), incolla l'URL qui sopra come Server URL e scegli OAuth. OpenAI prevede i server MCP personalizzati per Business ed Enterprise/Edu, con accesso in sola lettura su Pro."
       },
       "key": {
         "creating": "Creazione di una chiave API per {client}",

@@ -6,7 +6,7 @@ const translation = {
     'Chegue ao Inbox Zero com IA: o Claude faz a triagem, arquiva e rascunha respostas na sua caixa real via MCP',
   content: `O Inbox Zero, a caixa de entrada zerada, sempre teve o mesmo problema: chegar lá leva uma hora que você não tem, e amanhã você está de volta aos cinquenta não lidos. Um agente de IA muda a conta. Em vez de você classificar uma mensagem de cada vez, você diz ao Claude o que "resolvido" significa e ele trabalha a caixa inteira de uma vez: triagem, arquivamento, marcadores e rascunhos de resposta nos seus e-mails *de verdade*, ao vivo.
 
-Este guia é a rotina: um ciclo repetível para rodar toda manhã, os prompts exatos que o movem e a única regra que o mantém seguro (nada é armazenado, nunca). Ele presume que o Claude já enxerga sua caixa. Se ainda não enxerga, comece por [como conectar o Gmail ao Claude](/blog/connect-gmail-to-claude) (ou pelo [guia do Outlook e do Microsoft 365](/blog/connect-outlook-microsoft-365-ai-agent-mcp)), que leva uns dois minutos, e depois volte. No iCloud, no Fastmail ou em outro host IMAP, como um e-mail da empresa na Locaweb, use o [guia de conexão do Claude ao e-mail](/blog/connect-claude-to-email).
+Este guia é a rotina: um ciclo repetível para rodar toda manhã, os prompts exatos que o movem e a única regra que o mantém seguro (os e-mails que o Claude lê nunca são armazenados). Ele presume que o Claude já enxerga sua caixa. Se ainda não enxerga, comece por [como conectar o Gmail ao Claude](/blog/connect-gmail-to-claude) (ou pelo [guia do Outlook e do Microsoft 365](/blog/connect-outlook-microsoft-365-ai-agent-mcp)), que leva uns dois minutos, e depois volte. No iCloud, no Fastmail ou em outro host IMAP, como um e-mail da empresa na Locaweb, use o [guia de conexão do Claude ao e-mail](/blog/connect-claude-to-email).
 
 ## Por que o "Inbox Zero" finalmente é realista com IA
 
@@ -44,9 +44,9 @@ Esta é a parte que de fato economiza a hora. O Claude cria \`draft\`s reais na 
 
 **5. Adie o resto.**
 
-> "Agende um lembrete de acompanhamento para as duas conversas que ainda não decidi, para amanhã de manhã."
+> "Adie até amanhã às 08:00 as duas conversas que ainda não decidi."
 
-Tudo o que você não consegue resolver ganha um cutucão agendado com \`schedule\`, então sai da sua cabeça sem ficar na caixa para sempre. Isso é o Inbox Zero: nada sem tratamento, nada esquecido.
+Tudo o que você não consegue resolver é adiado com a ferramenta \`reminder\`: sai da caixa de entrada e volta no horário que você definir, então sai da sua cabeça sem ser esquecido. Adiamento e lembretes de acompanhamento fazem parte dos planos Pro e Business. Isso é o Inbox Zero: nada sem tratamento, nada esquecido.
 
 ## Transforme em hábito, não em obrigação
 

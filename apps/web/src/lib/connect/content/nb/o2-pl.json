@@ -42,8 +42,8 @@
       "p": "o2 dokumenterer at du med tofaktorautentisering på ikke skal bruke passordet du skriver i nettleseren. I stedet oppretter du et <b>hasło do programu pocztowego</b>, et eget passord for hver ekstern klient som bruker IMAP eller POP3. Det er verdien MCPEmails trenger. Er totrinnsinnlogging av, fungerer det vanlige kontopassordet som det er."
     },
     {
-      "h": "Lim det inn i MCPEmails, og lim så MCP-URL-en inn i AI-en",
-      "p": "Velg IMAP / SMTP, skriv inn hele adressen, for eksempel nazwa@o2.pl, og lim inn passordet. Verter og porter er forhåndsutfylt og ble verifisert via en direkte TLS-tilkobling. Lim så https://mcpemails.com/api/mcp inn i Claude, Cursor eller ChatGPT, autoriser, så har agenten innboksen."
+      "h": "Test tilgangen",
+      "p": "Velg IMAP / SMTP, skriv inn hele adressen, for eksempel nazwa@o2.pl, og lim inn passordet. Verter og porter er forhåndsutfylt og ble verifisert via en direkte TLS-tilkobling. Velg Any Mailbox i ChatGPT. I Claude legger du til https://mcpemails.com/api/mcp som en egendefinert kobling. Gi bare lesetilgang først, og spør hvilke innbokser som er tilgjengelige."
     }
   ],
   "gotchas": [

@@ -100,7 +100,7 @@ test('without guide copy the page renders no guides line (other callers stay unc
   assert.equal(hrefs.includes('/blog/connect-claude-to-email'), false);
 });
 
-test('connectable pages link the client setup pages and, outside zh, the settings lookup', async () => {
+test('connectable pages link the client setup pages and the settings lookup', async () => {
   const { clientsForLocale } = await import('../../src/lib/clients/clients.mjs');
   const gmail = PROVIDERS.find((p) => p.slug === 'gmail');
   for (const locale of gmail.locales) {
@@ -112,7 +112,7 @@ test('connectable pages link the client setup pages and, outside zh, the setting
       if (available.has(slug)) assert.ok(hrefs.includes(`/docs/${slug}`), `${locale}: no /docs/${slug}`);
     }
     assert.ok(hrefs.includes('/docs/clients'), `${locale}: no client hub link`);
-    assert.equal(hrefs.includes('/tools/email-settings-lookup'), locale !== 'zh', `${locale}: lookup link`);
+    assert.ok(hrefs.includes('/tools/email-settings-lookup'), `${locale}: lookup link`);
   }
 });
 

@@ -26,13 +26,16 @@ These are proposed classifications under the [Muse guidelines](https://platform.
 | reminder_list | Read | read:email | Filters return follow-ups and snoozes. |
 | signature_get | Read | read:email | Mailbox returns its signature. |
 | automation_read | Read | manage:automations | Action and rule parameters return rules, history or a preview. |
-| email_organize | Write | manage:folders | Message IDs and target or flags move, copy, archive or change flags. Check each batch result. |
-| email_search_and_move | Write | manage:folders | Filters and destination move matching messages. Review the match set first. |
+| inbox_memory | Read | read:email | Mailbox returns the last completed review, any open review window and saved shortcuts. |
+| inbox_review_start, inbox_review_finish, inbox_review_discard | Write | manage:automations | Open, complete or drop a review window. |
+| inbox_shortcut_save, inbox_shortcut_remove, inbox_shortcut_use | Write | manage:automations | Save, remove or use a saved shortcut. |
+| email_organize | Write | manage:folders, plus delete:email to move to Trash | Message IDs and target or flags move, copy, archive or change flags. Check each batch result. |
+| email_search_and_move | Write | manage:folders, plus delete:email to move to Trash | Filters and destination move matching messages. Review the match set first. |
 | reminder | Write | manage:automations or manage:folders for snooze | Message and time or reminder ID create or close a reminder. Snoozing can move mail. |
 | signature_set | Write | send:email | Signature content changes future outgoing mail. |
 | email_save_to_cloud | Sensitive write | manage:folders and a connected destination | Message, attachment selection and destination copy private data to cloud storage. Check returned file details. |
 | email_delete | Sensitive write | delete:email | IDs or search filters delete mail. Recovery depends on provider and options. |
-| folder | Sensitive write | manage:folders | Names and action create, rename or delete folders. Deletion can affect contained mail. |
+| folder | Sensitive write | manage:folders, plus delete:email to delete a folder that still holds mail | Names and action create, rename or delete folders. Deletion can affect contained mail. |
 | email_compose | Sensitive write | send:email | Recipients and content or source message send, reply or forward. Inspect delivery or held status. |
 | draft | Sensitive write | manage:drafts, plus send:email to send and read:email for source mail | Fields or draft ID create, edit, delete or send drafts. Check returned ID or send status. |
 | schedule | Sensitive write | schedule:email | Message and time queue future delivery. ID cancels a pending send. Verify with schedule_list. |
@@ -65,6 +68,6 @@ Mail is fetched from the provider and returned to the requesting client. MCPEmai
 
 ### What the data categories mean
 
-The connector handles email. A user can choose to read a message or open an attachment containing health or financial details, coordinates, biometric or genetic records, government identifiers, personal beliefs or information about children. These categories describe possible contents of unstructured mail. MCPEmails does not require those details to connect an inbox, maintain a separate database of those attributes or perform biometric identification. Correspondent lookup searches names and email addresses in the user's own mailbox headers. It does not search an external identity database.
+The connector handles email. A user can choose to read a message or open an attachment containing health or financial details, coordinates, biometric or genetic records, government identifiers, personal beliefs or information about children. These categories describe possible contents of unstructured mail. MCPEmails does not require those details to connect an inbox, maintain a separate database of those attributes or perform biometric identification. Correspondent lookup searches names and email addresses in the user's own mailbox headers and in address books the user has connected. It does not search an external identity database.
 
 Our [data processing agreement](https://mcpemails.com/dpa) identifies the infrastructure providers that operate the connector. Supabase handles authentication, storage and mailbox requests. Vercel hosts the web endpoint. For some providers, a Hetzner relay passes the encrypted mail connection through without decrypting its contents.

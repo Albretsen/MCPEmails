@@ -40,7 +40,7 @@ MCPEmailsはこの2つの間に入ります。一方ではModel Context Protocol
 
 ### IMAPやアプリ パスワードは使わない
 
-古いガイドの多くは、アプリ パスワードを作成してOutlookのIMAP設定を入力するよう説明しています。この方法はもう使えません。Microsoftは2024年9月16日に、[Microsoft以外のメールアプリでのOutlookアカウントのパスワードによるログインを終了](https://support.microsoft.com/en-us/office/modern-authentication-methods-now-needed-to-continue-syncing-outlook-email-in-non-microsoft-email-apps-c5d65390-9676-4763-b41f-d7986499a90d)しました。**IMAP / SMTP**を選んでHotmailやOutlook.comのアドレスを入力すると、ダッシュボードに案内が表示され、**Use Sign in with Microsoft**（Microsoftでログインを使う）ボタンからOutlookの選択肢に戻れます。プロバイダーの詳細は[Outlook.comの設定ページ](/connect/outlook)にまとめています。
+古いガイドの多くは、アプリ パスワードを作成してOutlookのIMAP設定を入力するよう説明しています。この方法はもう使えません。Microsoftは2024年9月16日に、[Microsoft以外のメールアプリでのOutlookアカウントのパスワードによるログインを終了](https://support.microsoft.com/en-us/office/modern-authentication-methods-now-needed-to-continue-syncing-outlook-email-in-non-microsoft-email-apps-c5d65390-9676-4763-b41f-d7986499a90d)しました。**IMAP / SMTP**を選んでHotmailやOutlook.comのアドレスを入力すると、ダッシュボードに案内が表示され、**Microsoftでログインする**ボタンからOutlookの選択肢に戻れます。プロバイダーの詳細は[Outlook.comの設定ページ](/connect/outlook)にまとめています。
 
 ## ステップ2：MCPEmailsをカスタムコネクタとしてClaudeに追加する
 
@@ -71,7 +71,7 @@ Claudeは\`email_read\`ツールでメッセージを一覧表示し、開きま
 - 「大家さんからの最新のメールへの返信を下書きして。ただし送信はしないで。」
 - 「今月のニュースレターをすべて『あとで読む』というフォルダーに移動して。」
 
-Gmail、iCloud、職場のメールボックスもある場合は、同じ方法で接続すれば、Claudeは同じコネクタからすべてを扱えます。Claudeがそれらをどう区別するかは、[ClaudeとChatGPTで複数のメールアカウントを使う方法](/blog/multiple-email-accounts-in-claude-and-chatgpt)で説明しています。
+Gmail、iCloud、職場のメールボックスもある場合は、同じ方法で接続すれば、Claudeは同じコネクタからすべてを扱えます。Claudeがそれらをどう区別するかは、[ClaudeとChatGPTに複数のGmailアカウントを接続する方法](/blog/multiple-email-accounts-in-claude-and-chatgpt)で説明しています。
 
 ## ClaudeがOutlook.comの受信トレイでできること
 
@@ -85,7 +85,7 @@ Gmail、iCloud、職場のメールボックスもある場合は、同じ方法
 - メッセージの「削除済みアイテム」への移動、または完全な削除。
 - その受信トレイに設定した署名を、送信するすべてのメッセージに追加。
 
-Outlook.comはラベルではなくフォルダーでメールを整理するため、Claudeはメールをフォルダーに移動して仕分けします。Microsoft Graphの制限で知っておきたい点が1つあります。テキスト検索は、未読、添付ファイル、フラグ付き、日付のフィルターと組み合わせられません。検索にテキストが含まれるとこれらのフィルターは外され、どれが外されたかが結果としてClaudeに伝わります。先にテキストで検索し、そのあとClaudeに結果を絞り込ませてください。
+Outlook.comはラベルではなくフォルダーでメールを整理するため、Claudeはメールをフォルダーに移動して仕分けします。Microsoft Graphの制限で知っておきたい点が1つあります。テキスト検索は、未読、添付ファイル、フラグ付き、日付のフィルターと組み合わせられません。検索にテキストが含まれるとこれらのフィルターは外され、どれが外されたかが結果としてClaudeに伝わります。先にテキストで検索し、そのあとClaudeに結果を絞り込ませてください。カレンダーと連絡先は別の接続です。ダッシュボードの**カレンダー**と**連絡先**のページで同じOutlookアカウントを接続すると、Claudeは空き時間を確認したり、保存された連絡先のアドレスを調べたりできます。
 
 MCPEmailsは新着メールをClaudeに自動で送りません。Claudeは依頼されたときに確認します。メールの仕分けや要約にはこの方式が合っています。
 
@@ -108,7 +108,7 @@ MCPEmailsは新着メールをClaudeに自動で送りません。Claudeは依�
 はい。Hotmail、Live、MSN、Outlook.comのアドレスはどれもMicrosoftの同じ個人向けメールサービスなので、接続方法も同じです。ログインしたMicrosoftアカウントにOutlookのメールボックスがない場合、MCPEmailsは接続を受け付けず、その旨を表示します。
 
 **同じ設定はChatGPTでも使えますか？**
-はい。URLは同じです。ChatGPT側ではカスタムMCPサーバーとして追加します。手順は[ChatGPTをHotmail・Outlook.comに接続する方法](/blog/connect-chatgpt-to-outlook-com-hotmail)で説明しています。
+はい。URLは同じです。ChatGPT側ではAny Mailboxプラグインをインストールします。手順は[ChatGPTをHotmail・Outlook.comに接続する方法](/blog/connect-chatgpt-to-outlook-com-hotmail)で説明しています。
 
 ## 次のステップ
 

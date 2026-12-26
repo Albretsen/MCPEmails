@@ -58,8 +58,8 @@
       "p": "La guida di Aruba dice che IMAP funziona solo se sul dominio è attivo il servizio aggiuntivo IMAP. È incluso in tutti i pacchetti attuali, quindi riguarda solo un piano Hosting Basic attivato prima di giugno 2017, dove IMAP andava acquistato a parte. Su un piano del genere, un accesso rifiutato dipende dal servizio aggiuntivo, non dalla password."
     },
     {
-      "h": "Incolla indirizzo e password in MCPEmails",
-      "p": "Scegli IMAP / SMTP, inserisci l'indirizzo completo, per esempio info@tuodominio.it, e inserisci la password della casella. Host e porte sono già compilati con i valori verificati di questa pagina. Poi incolla https://mcpemails.com/api/mcp in Claude, Cursor o ChatGPT, autorizza, e il tuo agente ha accesso alla casella."
+      "h": "Verifica l’accesso",
+      "p": "Scegli IMAP / SMTP, inserisci l'indirizzo completo, per esempio info@tuodominio.it, e inserisci la password della casella. Host e porte sono già compilati con i valori verificati di questa pagina. In ChatGPT scegli Any Mailbox. In Claude aggiungi https://mcpemails.com/api/mcp come connettore personalizzato. Inizia con l’accesso in sola lettura e chiedi quali caselle sono disponibili."
     }
   ],
   "gotchas": [

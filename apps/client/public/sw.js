@@ -319,12 +319,9 @@ async function onSubscriptionChange(event) {
   const oldAuth = old && old.keys ? old.keys.auth : null;
   if (!old || !old.endpoint || !oldAuth || !config || !config.apiBase) return;
   try {
-    const staging = self.location.origin === "https://app-staging.mcpemails.com";
-    if (staging && config.apiBase !== "https://wwsstwvvkjfqmuuasecu.supabase.co/functions/v1/client-api") return;
-    if (!staging && config.pinEU && config.apiBase !== "https://swvaxorwumispmjaaszb.supabase.co/functions/v1/client-api") return;
-    const region = staging || config.pinEU ? "?forceFunctionRegion=eu-central-1" : "";
+    const region = config.pinEU ? "?forceFunctionRegion=eu-central-1" : "";
     await fetch(`${config.apiBase}/push/resubscribe${region}`, {
-      redirect: "error",
+      ...(config.pinEU ? { redirect: "error" } : {}),
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ old_endpoint: old.endpoint, old_auth: oldAuth, subscription: next.toJSON() }),

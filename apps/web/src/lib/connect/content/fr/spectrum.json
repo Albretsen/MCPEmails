@@ -43,8 +43,8 @@
       "p": "Choisissez IMAP / SMTP, puis saisissez votre adresse complète et le mot de passe de la messagerie. Indiquez votre serveur comme hôte IMAP sur le port 993 et le même nom comme hôte SMTP sur le port 587, sauf s'ils sont déjà renseignés correctement pour votre domaine."
     },
     {
-      "h": "Collez l'URL MCP dans votre client IA",
-      "p": "Mettez https://mcpemails.com/api/mcp dans Claude, Cursor ou ChatGPT, autorisez, et votre agent peut lire, rechercher, envoyer, répondre, transférer, planifier et organiser votre courrier Spectrum."
+      "h": "Tester l’accès",
+      "p": "Dans ChatGPT, choisissez Any Mailbox. Dans Claude, ajoutez https://mcpemails.com/api/mcp comme connecteur personnalisé. Accordez un accès en lecture seule et demandez quelles boîtes sont accessibles."
     }
   ],
   "gotchas": [

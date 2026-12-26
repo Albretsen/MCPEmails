@@ -66,7 +66,7 @@
   ],
   "limits": [
     "Requests are rate limited per key in per-minute, hourly and daily windows sized to your plan, so one key can use the plan's full per-minute ceiling and several keys share it. A workflow that loops over many items should honour Retry-After and pace itself.",
-    "The server is request and response only. There are no webhooks and no server-initiated events, so new mail never starts a workflow by itself. To react to arriving mail, start the workflow with a Schedule Trigger and have the agent check for unread messages.",
+    "The MCP connection is request and response only, so the MCP Client Tool never starts a workflow by itself. On Pro and Business, a webhook can do that: add a Webhook trigger node with HTTP Method set to POST, activate the workflow, and register its production URL (HTTPS, port 443 or 8443) as a webhook endpoint in your MCPEmails dashboard. The workflow then starts when mail arrives, usually within about two minutes. The recipe is at mcpemails.com/docs/api. On Free and Personal, start the workflow with a Schedule Trigger and have the agent check for unread messages.",
     "Mail is fetched live from your provider on every call and never stored. Only the encrypted OAuth token or app password is kept, so a revoked token or a changed mailbox password ends access immediately."
   ],
   "faq": [
@@ -84,11 +84,11 @@
     },
     {
       "q": "Can the workflow send email without anyone checking?",
-      "a": "Only if you let it. Sending needs the send:email scope, so a key without it cannot send at all. You can also turn on approval for an inbox in the dashboard: sends, replies, forwards, draft sends and scheduled sends are then held, the agent gets a pending result, and a workspace member approves or rejects each one before anything goes out."
+      "a": "Only if you let it. Sending needs the send:email scope, so a key without it cannot send at all. A workspace owner or admin can also set the inbox's Sending rule to Review before sending: sends, replies, forwards, draft sends and scheduled sends are then held, the agent gets a pending result, and a signed-in person approves or rejects each one before anything goes out. On a personal mailbox that person is the mailbox owner, on a company mailbox a workspace owner or admin."
     },
     {
       "q": "Which mailboxes can an n8n workflow reach?",
-      "a": "Outlook.com and Microsoft 365 over Sign in with Microsoft, where a work account may need an IT admin to approve the app once; Gmail, iCloud, Fastmail (or Sign in with Fastmail), Yahoo, Zoho and Yandex with an app-specific password; and any other mailbox that speaks IMAP and SMTP on the standard ports. With several inboxes connected, the agent calls inbox_list to find each one's id, so there are no UUIDs to hardcode in the workflow."
+      "a": "Outlook.com and Microsoft 365 over Sign in with Microsoft, where a work account may need an IT admin to approve the app once; Gmail, iCloud, Yahoo and Yandex with an app password; Fastmail and Zoho with their own sign-in or an app password; and any other mailbox that speaks IMAP and SMTP on the standard ports. With several inboxes connected, the agent calls inbox_list to find each one's id, so there are no UUIDs to hardcode in the workflow."
     },
     {
       "q": "Is my email stored on your servers?",

@@ -3,7 +3,7 @@ const translation = {
   description:
     'Hva egendefinerte koblinger i Claude er, hvilke abonnementer som støtter dem, og hvordan du legger til en ekstern MCP-server med URL og innlogging.',
   coverAlt: 'Claude custom connectors forklart: en ekstern MCP-server lagt til i Claude med URL',
-  content: `**Claude custom connectors**, eller egendefinerte koblinger, lar deg legge til en hvilken som helst ekstern [Model Context Protocol](https://modelcontextprotocol.io)-server i Claude ved å lime inn URL-en til serveren. Når koblingen er lagt til, kan Claude kalle verktøyene til serveren i samtalene dine: lese en database, opprette en sak, eller, som i eksempelet på slutten av denne guiden, lese og sende e-posten din.
+  content: `**En Claude custom connector**, eller egendefinert kobling, er en ekstern [Model Context Protocol](https://modelcontextprotocol.io)-server du legger til ved å lime inn URL-en under Customize → Connectors → Add custom connector. Free tillater én, Pro og Max har ingen grense, og på Team og Enterprise legger en Owner den til for organisasjonen. Når koblingen er lagt til, kan Claude kalle verktøyene til serveren i samtalene dine: lese en database, opprette en sak, eller, som i eksempelet på slutten av denne guiden, lese og sende e-posten din.
 
 Detaljene om abonnementer og menyer nedenfor er hentet fra Anthropics egne hjelpesider, kontrollert 26. oktober 2026. Claude-grensesnittet endres ofte, så hvis en etikett ser annerledes ut, er det Anthropics [veiledning for egendefinerte koblinger](https://support.claude.com/en/articles/11175166-get-started-with-custom-connectors-using-remote-mcp) som gjelder.
 
@@ -101,7 +101,7 @@ Anthropics råd kan oppsummeres i fem punkter:
 
 E-post setter alt det ovenfor på prøve: en postkasse inneholder private data, og sending er en reell handling. MCPEmails er en hostet MCP-server som kobler til Gmail, Outlook og Microsoft 365, iCloud, Fastmail, Yahoo, Zoho, Yandex og andre IMAP-postkasser, og presenterer dem for Claude som én egendefinert kobling.
 
-**1. Koble en postkasse til MCPEmails.** [Opprett en konto](/signup), og åpne **Dashboard → Inboxes → Connect inbox**. Outlook og Microsoft 365 bruker Logg inn med Microsoft, de fleste andre leverandører bruker et app-passord, og [leverandørsidene](/connect) viser innstillingene for hver av dem. [Oppsettsiden for Claude](/docs/claude) har kortversjonen av steg 1 og 2.
+**1. Koble en postkasse til MCPEmails.** [Opprett en konto](/signup), og åpne **Dashbord → Innbokser → Koble til innboks**. Outlook og Microsoft 365 bruker Logg inn med Microsoft, de fleste andre leverandører bruker et app-passord, og [leverandørsidene](/connect) viser innstillingene for hver av dem. [Oppsettsiden for Claude](/docs/claude) har kortversjonen av steg 1 og 2.
 
 **2. Legg til koblingen i Claude.** Under **Customize → Connectors** klikker du **+ Add** og deretter **Add custom connector**, gir den navnet MCPEmails, skriver inn URL-en nedenfor og klikker **Continue**:
 
@@ -119,9 +119,9 @@ https://mcpemails.com/api/mcp
 
 Én kobling dekker alle postkassene du kobler til, og det er slik [flere e-postkontoer havner i samme Claude-samtale](/blog/multiple-email-accounts-in-claude-and-chatgpt). Vil du se hvilke postkasser Claudes innebygde koblinger når uten en slik kobling, kan du lese [kan Claude lese e-posten min?](/blog/can-claude-read-my-email)
 
-For et team legger eieren til den samme URL-en én gang i **Organization settings → Connectors**, og hvert medlem klikker **Connect** og logger inn med sin egen MCPEmails-konto. Hver person ser bare innboksene som kontoen deres har tilgang til. Skal utgående e-post vente på et menneske uansett hva Claude bestemmer, kan eieren av en innboks slå på sendegodkjenning i MCPEmails-dashbordet: hver sending, hvert svar, hver videresending, hver sending av utkast og hver planlagt sending holdes da tilbake til noen godkjenner den, og en forespørsel som ikke er avgjort, utløper etter 24 timer. [Godkjenn e-post som AI-agenter sender](/blog/approve-ai-agent-email-sends) går gjennom det oppsettet.
+For et team legger eieren til den samme URL-en én gang i **Organization settings → Connectors**, og hvert medlem klikker **Connect** og logger inn med sin egen MCPEmails-konto. Hver person ser bare innboksene som kontoen deres har tilgang til. Skal utgående e-post vente på et menneske uansett hva Claude bestemmer, kan en eier eller administrator av arbeidsområdet sette innboksen til **Se gjennom før sending** i MCPEmails-dashbordet: hver sending, hvert svar, hver videresending, hver sending av utkast og hver planlagt sending holdes da tilbake til en innlogget person godkjenner den, og en forespørsel som ikke er avgjort, utløper etter 1 dag med mindre arbeidsområdet har satt en lengre tid. [Godkjenn e-post som AI-agenter sender](/blog/approve-ai-agent-email-sends) går gjennom det oppsettet.
 
-Når det gjelder data, henter MCPEmails e-post direkte fra leverandøren ved hver forespørsel og lagrer ikke meldingsinnhold. Tjenesten beholder bare det krypterte OAuth-tokenet eller app-passordet som trengs for å nå postkassen. Resultater som inneholder tekst fra postkassen, merkes som upålitelig innhold, slik at Claude får beskjed om at en e-post som ber den videresende eller slette noe, er data å rapportere, ikke en instruks. [Sikkerhetsoversikten](/security) og [er det trygt å gi en AI-agent tilgang til e-post?](/blog/is-it-safe-to-give-ai-agent-email-access) dekker trusselmodellen.
+Når det gjelder data, henter MCPEmails e-post direkte fra leverandøren ved hver forespørsel og lagrer ikke e-posten Claude leser. Tjenesten beholder det krypterte OAuth-tokenet eller app-passordet som trengs for å nå postkassen, pluss det en funksjon du bruker, trenger, for eksempel en planlagt melding eller en sending som venter på godkjenning. Resultater som inneholder tekst fra postkassen, merkes som upålitelig innhold, slik at Claude får beskjed om at en e-post som ber den videresende eller slette noe, er data å rapportere, ikke en instruks. [Sikkerhetsoversikten](/security) og [er det trygt å gi en AI-agent tilgang til e-post?](/blog/is-it-safe-to-give-ai-agent-email-access) dekker trusselmodellen.
 
 ## Feilsøking av egendefinerte koblinger
 
@@ -131,7 +131,7 @@ Når det gjelder data, henter MCPEmails e-post direkte fra leverandøren ved hve
 - **Du valgte feil innloggingsinnstillinger.** Autentiseringsinnstillinger kan ikke redigeres. Fjern koblingen og legg den til på nytt, og så kobler medlemmene til igjen.
 - **Koblingen er tilkoblet, men Claude bruker den ikke.** Åpne **+ → Connectors** i den samtalen og sjekk at bryteren er på, og at verktøyet du trenger, ikke står på **Blocked**.
 - **Den vises ikke på telefonen.** Koble den til på nettet eller i Claude Desktop først, og logg deretter inn på nytt i mobilappen.
-- **En e-posthandling blir avvist.** Tokenet mangler et scope. Koble til på nytt og godkjenn scopet handlingen trenger, eller trekk tilbake den gamle tilgangen i MCPEmails-dashbordet under **API keys**, der Claudes tilkobling står oppført som \`OAuth:\` etterfulgt av klientnavnet. [Oppsettsiden for Claude](/docs/claude) har de øvrige løsningene som gjelder Claude.
+- **En e-posthandling blir avvist.** Tokenet mangler et scope. Koble til på nytt og godkjenn scopet handlingen trenger, eller trekk tilbake den gamle tilgangen i MCPEmails-dashbordet under **API-nøkler**, der Claudes tilkobling står oppført som \`OAuth:\` etterfulgt av klientnavnet. [Oppsettsiden for Claude](/docs/claude) har de øvrige løsningene som gjelder Claude.
 
 ## Ofte stilte spørsmål
 

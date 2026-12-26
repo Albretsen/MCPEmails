@@ -47,8 +47,8 @@
       "p": "选择 IMAP / SMTP，输入完整的邮箱地址和上一步得到的密码。如果服务器没有自动填好，请填写 <code>imap.exmail.qq.com</code>，端口 993，以及 <code>smtp.exmail.qq.com</code>，端口 465。"
     },
     {
-      "h": "将 MCP URL 粘贴到你的 AI 客户端",
-      "p": "把 https://mcpemails.com/api/mcp 粘贴到 Claude、Cursor 或 ChatGPT 中，完成授权，代理即可读取、搜索、发送、回复、转发、定时和整理你的腾讯企业邮箱邮件。"
+      "h": "测试访问权限",
+      "p": "在 ChatGPT 中选择 Any Mailbox。在 Claude 中将 https://mcpemails.com/api/mcp 添加为自定义连接器。先授予只读权限，再询问可以访问哪些邮箱。"
     }
   ],
   "gotchas": [

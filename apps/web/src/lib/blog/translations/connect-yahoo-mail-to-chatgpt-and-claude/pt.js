@@ -17,12 +17,12 @@ O que aparece quando você pesquisa, no lugar disso:
 - **Plataformas de automação** que repassam mensagens individuais do Yahoo a um modelo de IA quando um gatilho dispara. Servem para um fluxo fixo, não para fazer perguntas sobre seus e-mails em um chat.
 - **Copiar e colar** mensagens no chat, o que funciona para um e-mail de cada vez.
 
-Um servidor MCP é o caminho que entrega à IA a sua caixa de correio de verdade. O ChatGPT e o Claude aceitam um como conector personalizado, e é o servidor que faz o login no Yahoo.
+Um servidor MCP é o caminho que entrega à IA a sua caixa de correio de verdade. O ChatGPT e o Claude aceitam um como conector personalizado, e é o servidor que faz o login no Yahoo. [Como conectar qualquer conta de e-mail ao Claude ou ao ChatGPT](/blog/connect-any-email-to-claude-and-chatgpt) compara todos os caminhos, hospedados e auto-hospedados.
 
 ## O que você precisa
 
 - Um endereço do Yahoo Mail: yahoo.com, uma versão por país como yahoo.com.br, ou o endereço ymail.com ou rocketmail.com com que você se cadastrou.
-- **Para o ChatGPT:** um plano pago, no chatgpt.com em um navegador. A página de ajuda da OpenAI lista servidores MCP personalizados para Business e Enterprise/Edu, com ferramentas de leitura e busca apenas no Pro, e não menciona o Go nem o Plus. O Free não pode adicionar um, e o aplicativo de celular também não.
+- **Para o ChatGPT:** qualquer plano, com o plugin Any Mailbox. Em um espaço de trabalho Business ou Enterprise, talvez um administrador precise liberá-lo antes. Já adicionar um servidor MCP personalizado exige um plano pago, no chatgpt.com em um navegador. A página de ajuda da OpenAI lista servidores MCP personalizados para Business e Enterprise/Edu, com ferramentas de leitura e busca apenas no Pro, e não menciona o Go nem o Plus. O Free não pode adicionar um, e o aplicativo de celular também não.
 - **Para o Claude:** qualquer plano, inclusive o Free, que permite um conector personalizado.
 - Uma conta gratuita no MCPEmails. [Crie a sua aqui](/signup); o plano gratuito conecta uma caixa de entrada.
 
@@ -35,7 +35,7 @@ O Yahoo não deixa outros apps entrarem com a sua senha normal do Yahoo, então 
 3. Digite um nome, por exemplo MCPEmails, e clique em **Gerar senha**.
 4. Copie a senha. O Yahoo a mostra uma única vez.
 
-Se a opção não aparecer, ative a verificação em duas etapas na mesma página e procure de novo. Para revogar o acesso mais tarde, exclua essa senha de aplicativo na mesma tela.
+Se a opção não aparecer, ative a verificação em duas etapas na mesma página e procure de novo. Algumas contas do Yahoo não têm a opção **Create app password**, e essas ainda não podem ser conectadas. Para revogar o acesso mais tarde, exclua essa senha de aplicativo na mesma tela.
 
 ## Passo 2: conectar o Yahoo Mail ao MCPEmails
 
@@ -49,7 +49,7 @@ Um endereço da AOL é uma conta separada, com senha de aplicativo própria. Con
 
 ## Passo 3a: adicionar ao ChatGPT
 
-**Caminho mais rápido: o diretório de plugins.** Desde 16 de novembro de 2026, o MCPEmails está no diretório de plugins do ChatGPT como **Any Mailbox**. No ChatGPT, abra **Plugins**, procure Any Mailbox, clique em **Install plugin** e depois em **Connect**, e entre no MCPEmails. Poder instalar um plugin depende do seu plano do ChatGPT, espaço de trabalho, função e região. Se não conseguir instalar, adicione um servidor MCP personalizado com os passos abaixo.
+**Caminho mais rápido: o diretório de plugins.** Desde 16 de novembro de 2026, o MCPEmails está no diretório de plugins do ChatGPT como **Any Mailbox**. No ChatGPT, abra **Plugins**, procure Any Mailbox, clique em **Install plugin** e depois em **Connect**, e entre no MCPEmails. O Any Mailbox pode ser instalado em todos os planos do ChatGPT, inclusive Free, Go e Plus. Em um espaço de trabalho Business ou Enterprise, talvez um administrador precise liberá-lo antes. Se o seu espaço de trabalho não permitir, adicione um servidor MCP personalizado com os passos abaixo.
 
 1. No chatgpt.com, abra **Plugins**, depois **Personal** (Pessoais), e clique em **Add** (Adicionar).
 2. Escolha **Adicionar servidor MCP personalizado** e dê o nome MCPEmails.
@@ -99,22 +99,22 @@ O MCPEmails não empurra e-mails novos para a IA. Ele verifica quando você pede
 
 ## É seguro?
 
-Seus e-mails do Yahoo nunca ficam armazenados no MCPEmails. Cada mensagem é buscada ao vivo no Yahoo quando o ChatGPT ou o Claude pede, e depois descartada. Só a senha de aplicativo fica guardada, criptografada. Sua senha real do Yahoo nunca é digitada em lugar nenhum além do próprio Yahoo.
+Os e-mails do Yahoo que um assistente lê não ficam armazenados no MCPEmails. Cada mensagem é buscada ao vivo no Yahoo quando o ChatGPT ou o Claude pede, e depois descartada. A senha de aplicativo fica guardada, criptografada, junto com o que um recurso que você usa precisa manter, como um e-mail agendado. Sua senha real do Yahoo nunca é digitada em lugar nenhum além do próprio Yahoo.
 
-Você escolhe o que cada app de IA pode fazer quando aprova a conexão: só ler, ou ler e enviar. Quem é dono da caixa também pode segurar todo envio para aprovação no painel. [É seguro dar a um agente de IA acesso ao e-mail?](/blog/is-it-safe-to-give-ai-agent-email-access) cobre os riscos que vale conhecer, como instruções escondidas dentro de um e-mail.
+Você escolhe o que cada app de IA pode fazer quando aprova a conexão: só ler, ou ler e enviar. Você também pode definir a **Regra de envio** da caixa de entrada como **Revisar antes de enviar**, para que todo envio espere a aprovação de alguém com login feito. [É seguro dar a um agente de IA acesso ao e-mail?](/blog/is-it-safe-to-give-ai-agent-email-access) cobre os riscos que vale conhecer, como instruções escondidas dentro de um e-mail.
 
 ## Solução de problemas
 
 - **O Yahoo rejeita a senha.** Use uma senha de aplicativo, não a sua senha do Yahoo, e cole sem espaços.
-- **Não aparece a opção de criar senha de aplicativo.** Ative a verificação em duas etapas na página de segurança da conta primeiro.
-- **O ChatGPT não tem a opção de adicionar servidor MCP personalizado.** Você precisa de um plano pago, no chatgpt.com em um navegador: a OpenAI lista Business e Enterprise/Edu, com acesso somente leitura no Pro.
+- **Não aparece a opção de criar senha de aplicativo.** Ative a verificação em duas etapas na página de segurança da conta primeiro e recarregue a página. Algumas contas do Yahoo nunca recebem a opção, e essas ainda não podem ser conectadas.
+- **O ChatGPT não tem a opção de adicionar servidor MCP personalizado.** Instale o plugin Any Mailbox, que funciona em todos os planos. Um servidor MCP personalizado exige um plano pago, no chatgpt.com em um navegador: a OpenAI lista Business e Enterprise/Edu, com acesso somente leitura no Pro.
 - **A IA responde sem ler seus e-mails.** No ChatGPT, mencione o MCPEmails com @ naquela mensagem. No Claude, confira se o MCPEmails está ativado em Conectores.
-- **Você tem Yahoo e outra caixa de correio.** Conecte as duas ao MCPEmails. [Várias contas de e-mail no Claude e no ChatGPT](/blog/multiple-email-accounts-in-claude-and-chatgpt) explica como a IA as distingue.
+- **Você tem Yahoo e outra caixa de correio.** Conecte as duas ao MCPEmails. [Conectar várias contas do Gmail ao Claude e ao ChatGPT](/blog/multiple-email-accounts-in-claude-and-chatgpt) explica como a IA as distingue.
 
 ## Perguntas frequentes
 
 **O ChatGPT consegue ler o Yahoo Mail?**
-Sozinho, não: o ChatGPT não tem plugin para o Yahoo Mail. Conecte o Yahoo Mail a um servidor MCP como o MCPEmails com uma senha de aplicativo do Yahoo, adicione \`https://mcpemails.com/api/mcp\` ao ChatGPT como servidor MCP personalizado, e o ChatGPT passa a ler, pesquisar e enviar seus e-mails do Yahoo.
+Sozinho, não: o ChatGPT não tem plugin para o Yahoo Mail. Conecte o Yahoo Mail a um servidor MCP como o MCPEmails com uma senha de aplicativo do Yahoo, instale o plugin Any Mailbox no ChatGPT, disponível em todos os planos do ChatGPT, e o ChatGPT passa a ler, pesquisar e enviar seus e-mails do Yahoo.
 
 **O Claude funciona com o Yahoo Mail?**
 Sim, por um conector personalizado. Os conectores de e-mail próprios do Claude cobrem Gmail e Microsoft 365, então o Yahoo passa por um servidor MCP. Conectores personalizados funcionam em todos os planos do Claude, inclusive o Free.

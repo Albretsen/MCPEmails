@@ -44,8 +44,8 @@
       "p": "选择 IMAP / SMTP，然后输入邮箱地址和你的 UOL 密码。服务器和端口已自动填好，并已通过实时 TLS 连接确认。如果完整地址在登录时被拒绝，请试试不带 <code>@uol.com.br</code> 的登录名：UOL 文档中的用户名就是这种较短的形式，有些邮箱只接受这种形式。"
     },
     {
-      "h": "将 MCP URL 粘贴到你的 AI 客户端",
-      "p": "把 https://mcpemails.com/api/mcp 粘贴到 Claude、Cursor 或 ChatGPT 中，完成授权，代理即可读取、搜索、发送、回复、转发、定时和整理该 UOL 邮箱。"
+      "h": "测试访问权限",
+      "p": "在 ChatGPT 中选择 Any Mailbox。在 Claude 中将 https://mcpemails.com/api/mcp 添加为自定义连接器。先授予只读权限，再询问可以访问哪些邮箱。"
     }
   ],
   "gotchas": [

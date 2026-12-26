@@ -7,6 +7,8 @@
     "app/**": { "regions": ["arn1"] }
   },
   "schedules": {
-    "outage-watch": { "schedule": "* * * * *", "path": "/api/internal/outage-watch", "requestMethod": "GET", "jitter": 1 }
+    "business-watch": { "schedule": "*/5 * * * *", "path": "/api/internal/business-watch", "requestMethod": "GET", "jitter": 1 },
+    "outage-watch": { "schedule": "* * * * *", "path": "/api/internal/outage-watch", "requestMethod": "GET", "jitter": 1 },
+    "growth-projection": { "schedule": "55 5,11,17,23 * * *", "timezone": "Europe/Oslo", "path": "/api/internal/growth-projection", "requestMethod": "GET", "jitter": 1 }
   }
 }

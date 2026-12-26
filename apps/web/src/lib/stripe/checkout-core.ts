@@ -8,6 +8,7 @@ import { createServiceRoleClient } from '@/lib/supabase/service';
 import { stripe } from '@/lib/stripe/client';
 import { discardNewStripeCustomer, getOrCreateStripeCustomer } from '@/lib/stripe/customer';
 import { adaptivePricingParam } from '@/lib/stripe/adaptive-pricing';
+import { amountOnPrice } from '@/lib/stripe/billed-amount';
 import {
   BRL_PASS_METHODS,
   BRL_SUBSCRIPTION_METHODS,
@@ -473,9 +474,9 @@ async function previewPlanChange(args: {
         // the subscription's existing ones are passed through with it.
         ...(offer ? { discounts: offerDiscounts(subscription, offer) } : {}),
       }),
-      stripe.prices.retrieve(priceId),
+      stripe.prices.retrieve(priceId, { expand: ['currency_options'] }),
       extraMailboxes > 0 && addonPriceId
-        ? stripe.prices.retrieve(addonPriceId)
+        ? stripe.prices.retrieve(addonPriceId, { expand: ['currency_options'] })
         : Promise.resolve(null),
     ]);
 
@@ -488,12 +489,21 @@ async function previewPlanChange(args: {
       .filter((line) => line.amount < 0)
       .reduce((sum, line) => sum + Math.abs(line.amount), 0);
 
+    // Both prices in the currency the subscription is billed in, never the USD
+    // digits under another sign. If either is unreadable the renewal figure is
+    // left out (zero hides the row) and the rest of the quote stands.
+    const planAmount = amountOnPrice(price, preview.currency);
+    const addonAmount = addonPrice ? amountOnPrice(addonPrice, preview.currency) : 0;
+    const recurringCents =
+      planAmount == null || addonAmount == null
+        ? 0
+        : planAmount * (quantity ?? 1) + addonAmount * extraMailboxes;
+
     return {
       currency: preview.currency,
       amountDueNowCents: preview.amount_due,
       creditCents,
-      recurringCents:
-        (price.unit_amount ?? 0) * (quantity ?? 1) + (addonPrice?.unit_amount ?? 0) * extraMailboxes,
+      recurringCents,
       extraMailboxes,
       ...(isBusinessSeatPriceId(priceId) && quantity !== undefined ? { people: quantity } : {}),
       nextRenewalAt: renewalAfterChange(
@@ -673,6 +683,24 @@ function checkoutCustomText(
         },
         after_submit: {
           message: 'mcpemails.com으로 돌아가 메일함을 연결합니다.',
+        },
+      };
+    case 'zh':
+      // As in Japanese and Korean, the 14-day sentence is OUR refund promise
+      // (terms 5.4), not a statement of Chinese consumer law, so the link
+      // label names the refund. The link goes to /zh/withdrawal. Sentences
+      // end in a full-width stop and run together without spaces.
+      return {
+        submit: {
+          message:
+            '订阅即表示你同意按所示价格在每个计费周期付款，直到取消订阅为止。' +
+            reassurance +
+            `可以在控制台取消订阅，也可以前往 [${cancelLabel}](${cancelUrl}) 办理。` +
+            `退款的条件和办法见 [14 天退款说明](${withdrawalUrl})。` +
+            '购买前有疑问，请写信至 hello@mcpemails.com。',
+        },
+        after_submit: {
+          message: '即将返回 mcpemails.com 连接邮箱。',
         },
       };
     case 'nb':
@@ -2128,6 +2156,7 @@ const PASS_DATE_LOCALES: Record<CheckoutLocale, string> = {
   it: 'it-IT',
   ko: 'ko-KR',
   nb: 'nb-NO',
+  zh: 'zh-CN',
 };
 
 /** "3 Feb 2027" / "3. Februar 2027", always in UTC like the pass itself. */
@@ -2236,6 +2265,18 @@ function passCustomText(
         },
         after_submit: {
           message: 'mcpemails.com으로 돌아갑니다.',
+        },
+      };
+    case 'zh':
+      return {
+        submit: {
+          message:
+            `一次性付款。Personal 可使用至 ${until}。不会自动续费，也无需取消。` +
+            `14 天内可全额退款：[14 天退款说明](${withdrawalUrl})。` +
+            '购买前有疑问，请写信至 hello@mcpemails.com。',
+        },
+        after_submit: {
+          message: '即将返回 mcpemails.com。',
         },
       };
     case 'nb':

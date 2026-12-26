@@ -31,7 +31,7 @@ const post = {
     'A daily email briefing from Claude and ChatGPT summarizing new mail across connected inboxes',
   authorId: 'asgeir',
   publishedAt: '2026-10-29T09:00:00.000Z',
-  updatedAt: '2026-10-29T09:00:00.000Z',
+  updatedAt: '2026-12-22T00:00:00.000Z',
   tags: ['Claude', 'ChatGPT', 'Automation', 'MCP'],
   featured: false,
   content: `**You can get a daily email briefing from Claude or ChatGPT by giving the assistant two things: access to your mailbox and a schedule.** Both assistants now run scheduled tasks. Claude's run a prompt hourly, daily, weekly or on weekdays, and ChatGPT's run at a set time on every plan. Point the task at your mailbox through a connector, and each morning the summary is waiting for you.
@@ -42,7 +42,7 @@ There is a third route that needs no chat at all: MCPEmails can put a morning br
 
 ## First, give the assistant your mailbox
 
-A scheduled task can only summarize mail it can reach. Claude's own Gmail connector reaches one Google account, and its Microsoft 365 connector reaches work accounts once an administrator approves it. ChatGPT has its own Gmail app. For anything else, or for several mailboxes in one briefing, connect them through an MCP server.
+A scheduled task can only summarize mail it can reach. Claude's own Gmail connector reaches your Google accounts, and its Microsoft 365 connector reaches work accounts once an administrator approves it. ChatGPT has its own Gmail app. For anything else, or for mailboxes at several providers in one briefing, connect them through an MCP server.
 
 MCPEmails is a hosted MCP server. You connect each mailbox once, then add one connector URL to Claude or ChatGPT:
 
@@ -50,7 +50,7 @@ MCPEmails is a hosted MCP server. You connect each mailbox once, then add one co
 https://mcpemails.com/api/mcp
 \`\`\`
 
-It works with Gmail and Google Workspace, Outlook and Microsoft 365, iCloud, Yahoo, Fastmail, Zoho and any mailbox that speaks IMAP and SMTP. Every connected mailbox shows up in the assistant by name, so one briefing can cover your own address, info@ and a personal Gmail together. [Multiple email accounts in Claude and ChatGPT](/blog/multiple-email-accounts-in-claude-and-chatgpt) explains that setup.
+It works with Gmail and Google Workspace, Outlook and Microsoft 365, iCloud, Yahoo, Fastmail, Zoho and any mailbox that speaks IMAP and SMTP. Every connected mailbox shows up in the assistant by name, so one briefing can cover your own address, info@ and a personal Gmail together. [Connect multiple Gmail accounts to Claude and ChatGPT](/blog/multiple-email-accounts-in-claude-and-chatgpt) explains that setup.
 
 A briefing only reads, so connect with **Read-only** access when the consent screen asks. A task that runs while you are away then cannot send, move or delete anything, whatever the mail it reads says. [Read-only access](/docs/read-only-access) lists exactly what that connection can do.
 
@@ -116,7 +116,7 @@ For more triage prompts, see [AI agent triage and inbox summaries](/blog/ai-agen
 ## FAQ
 
 **Can Claude summarize my email every day?**
-Yes. Create a scheduled task in Claude (Pro, Max, Team or Enterprise) that runs daily or on weekdays, with a connector to your mailbox. Claude's Gmail connector covers one Google account; MCPEmails covers any provider and several mailboxes at once.
+Yes. Create a scheduled task in Claude (Pro, Max, Team or Enterprise) that runs daily or on weekdays, with a connector to your mailbox. Claude's Gmail connector covers Gmail; MCPEmails covers any provider, and several providers at once.
 
 **Can ChatGPT summarize my inbox on a schedule?**
 Yes. ChatGPT's scheduled tasks can use its Gmail app on any plan, with Free limited to once a day. OpenAI does not say whether a custom MCP server works inside a task, so test one run before relying on it.

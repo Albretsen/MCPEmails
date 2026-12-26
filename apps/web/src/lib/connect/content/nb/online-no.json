@@ -44,8 +44,8 @@
       "p": "Fortsatt på Mine Sider setter du passordet for selve e-postkontoen. Telenors vilkår for Online e-post sier at når en kunde bruker et e-postprogram, settes passordet for e-postkontoen opp på Mine Sider. Det er en annen pålogging enn TelenorID-innloggingen din, og forvekslingen er den vanligste årsaken til en avvist innlogging."
     },
     {
-      "h": "Lim det inn i MCPEmails, og lim så MCP-URL-en inn i AI-en",
-      "p": "Velg IMAP / SMTP, skriv inn brukernavnet som delen før <code>@online.no</code> og lim inn e-postpassordet. Telenors verter og porter er forhåndsutfylt og ble verifisert via en direkte TLS-tilkobling. Lim så https://mcpemails.com/api/mcp inn i Claude, Cursor eller ChatGPT, autoriser, så har agenten innboksen."
+      "h": "Test tilgangen",
+      "p": "Velg IMAP / SMTP, skriv inn brukernavnet som delen før <code>@online.no</code> og lim inn e-postpassordet. Telenors verter og porter er forhåndsutfylt og ble verifisert via en direkte TLS-tilkobling. Velg Any Mailbox i ChatGPT. I Claude legger du til https://mcpemails.com/api/mcp som en egendefinert kobling. Gi bare lesetilgang først, og spør hvilke innbokser som er tilgjengelige."
     }
   ],
   "gotchas": [

@@ -1,4 +1,4 @@
-import { publicRequestUrl } from '@/lib/deploy/direct-staging';
+import { safeReturnPath } from '@/lib/auth/safe-path.mjs';
 import { NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
 import { createServiceRoleClient } from '@/lib/supabase/service';
@@ -27,12 +27,12 @@ import { ssoRouteForEmail, type SsoLookupRpc } from '@/lib/sso/sign-in';
  */
 
 export async function GET(request: Request) {
-  const { origin } = publicRequestUrl(request.url);
+  const { origin } = new URL(request.url);
   return NextResponse.redirect(`${origin}/login?sso=1`);
 }
 
 export async function POST(request: Request) {
-  const { origin } = publicRequestUrl(request.url);
+  const { origin } = new URL(request.url);
 
   let body: { email?: unknown; next?: unknown };
   try {
@@ -62,8 +62,8 @@ export async function POST(request: Request) {
   }
 
   const callbackUrl = new URL('/auth/callback', origin);
-  const next = typeof body.next === 'string' ? body.next : null;
-  if (next && next.startsWith('/') && !next.startsWith('//') && !next.startsWith('/\\')) {
+  const next = safeReturnPath(body.next);
+  if (next) {
     callbackUrl.searchParams.set('next', next);
   }
 

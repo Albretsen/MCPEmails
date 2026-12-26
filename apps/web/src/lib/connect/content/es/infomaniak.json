@@ -48,8 +48,8 @@
       "p": "Elige IMAP / SMTP, introduce la dirección de correo completa y pega la contraseña de dispositivo. El servidor mail.infomaniak.com y los puertos 993 y 465 ya vienen rellenados y se verificaron con una conexión TLS real."
     },
     {
-      "h": "Pega la URL MCP en tu IA",
-      "p": "Pon https://mcpemails.com/api/mcp en Claude, Cursor o ChatGPT, autoriza, y tu agente tendrá la bandeja."
+      "h": "Prueba el acceso",
+      "p": "En ChatGPT, elige Any Mailbox. En Claude, añade https://mcpemails.com/api/mcp como conector personalizado. Empieza con acceso de solo lectura y pregunta qué buzones puede ver."
     }
   ],
   "gotchas": [

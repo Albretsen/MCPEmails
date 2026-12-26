@@ -2,7 +2,7 @@
   "links": {
     "compare": "对比",
     "connectHeading": "连接",
-    "connectAll": "全部邮箱服务商",
+    "connectAll": "所有邮箱服务商",
     "connectImap": "连接任意 IMAP 邮箱",
     "connectGmail": "连接 Gmail",
     "connectOutlook": "连接 Outlook",
@@ -12,6 +12,6 @@
     "connectZoho": "连接 Zoho",
     "connectYandex": "连接 Yandex",
     "connectGoogleWorkspace": "连接 Google Workspace",
-    "vsNative": "对比原生连接器"
+    "vsNative": "与原生连接器对比"
   }
 }

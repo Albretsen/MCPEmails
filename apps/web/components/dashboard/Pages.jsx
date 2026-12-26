@@ -1,6 +1,5 @@
 'use client';
 
-import { limitedStagingFeatures } from './limited-staging';
 import { choiceFor, choicesFor, modeFor, resolveMode } from '../../src/lib/approvals/sending-rule.mjs';
 import DeleteAccountSection from './DeleteAccountSection';
 import Syntax from '../Syntax';
@@ -8,7 +7,6 @@ import AirSettings, { DarkModeSwitch } from './AirSettings';
 import { useAirDashboard } from '@/components/DashboardDesign';
 import RecentActivity from './RecentActivity';
 import { CallsTimeline, UsageInsights } from './UsageInsights';
-import { StagingProcessingNotice } from './StagingProcessingNotice';
 
 import { useState, useEffect, useRef } from 'react';
 import { useTranslations } from 'next-intl';
@@ -88,6 +86,7 @@ import { pricingCompareHref } from '@/lib/billing/upgrade-intent.mjs';
 import { inboxCapOffer } from '@/lib/billing/inbox-cap-offer.mjs';
 import { founderCapCopy } from '@/lib/billing/founder-cap-copy.mjs';
 import FounderPriceNote from './FounderPriceNote';
+import { usePriceText } from './price-currency';
 import { multiInboxPromptVariant } from '@/lib/onboarding/multi-inbox-prompt.mjs';
 import { graceEndNote, showPlanSummary, usageMeterLevel as flowBMeterLevel } from '@/lib/onboarding/flow-b.mjs';
 import { PlanSummaryCard } from '../convert/PlanSummaryCard';
@@ -116,6 +115,7 @@ import UpgradeIntervalChoice, {
 } from './UpgradeIntervalChoice';
 import { liveSeasonalOffer, seasonalOfferValues } from '@/lib/billing/seasonal-offer-view.mjs';
 import { DashboardFetchError, DataPlaceholder, SkeletonTableRows, StableBlock, useDashboardData, useDashboardLoadedAt, useDashboardMutate } from './data/dashboardData';
+import { isKey } from '@/lib/keyboard.mjs';
 
 /* Pages.jsx: Overview, Inboxes, Keys, Usage, Settings, Security. */
 
@@ -718,7 +718,7 @@ export function PostConnectGuide({ initialClient, onClientSelected, onClose, ...
 
   if (client) return <ClientGuideModal client={client} onClose={onClose} {...guideProps} />;
   return (
-    <div className="scrim" onClick={onClose} onKeyDown={e => { if (e.key === 'Escape') onClose(); }}>
+    <div className="scrim" onClick={onClose} onKeyDown={e => { if (isKey(e, 'Escape')) onClose(); }}>
       <div className="modal" role="dialog" aria-modal="true" aria-labelledby="choose-client-title" onClick={e => e.stopPropagation()}>
         <div className="modal-h">
           <h2 id="choose-client-title">{t('guide.chooseClient')}</h2>
@@ -1430,7 +1430,7 @@ export function OverviewPage({ inboxes, apiKeys = [], activity, stats, usageData
           onClick={onGoToMembers}
           role={onGoToMembers ? 'button' : undefined}
           tabIndex={onGoToMembers ? 0 : undefined}
-          onKeyDown={onGoToMembers ? (e) => { if (e.key === 'Enter') onGoToMembers(); } : undefined}
+          onKeyDown={onGoToMembers ? (e) => { if (isKey(e, 'Enter')) onGoToMembers(); } : undefined}
           title={onGoToMembers ? t('overview.goToMembers') : undefined}
         >
           <div className="label">{t('overview.teamMembers')}</div>
@@ -1867,7 +1867,7 @@ function MailboxActions({ label, checking, actions }) {
 
   const navigate = event => {
     if (event.key === 'Tab') return close();
-    if (event.key === 'Escape') {
+    if (isKey(event, 'Escape')) {
       event.stopPropagation();
       return close();
     }
@@ -1924,6 +1924,7 @@ export function InboxesPage({ repairId = null, taskView = false, inboxes, planLi
   const historyDays = planLimits?.historyDays ?? 30;
   const t = useTranslations('dashboard');
   const { locale: appLocale } = useAppLocale();
+  const inCurrency = usePriceText();
   // The cap notice's interval copy and its annual buy label live beside the
   // modal's, in dashboardChrome, so the two surfaces cannot word the same
   // choice differently. They are read inside UpgradeIntervalChoice,
@@ -2128,7 +2129,7 @@ export function InboxesPage({ repairId = null, taskView = false, inboxes, planLi
     onVisibilityChanged,
   } : null;
   return (
-    <div className={airDashboard ? "page air-mailboxes" : "page inboxes-page"}>
+    <div className={airDashboard ? "page air-mailboxes" : "page"}>
       <PageHeader
         title={t('inboxes.title')}
         sub={
@@ -2223,7 +2224,7 @@ export function InboxesPage({ repairId = null, taskView = false, inboxes, planLi
                 color: 'var(--fg-3)',
                 lineHeight: 1.5,
               }}>
-                {t(capCopy.noticeBodyKey)}
+                {inCurrency(t(capCopy.noticeBodyKey))}
               </div>
               <ProPriceAppNotice plans={offer.offers.map(o => o.plan)} style={{ marginTop: 6 }} />
               <FounderPriceNote founder={capCopy.founder} size="sm" />
@@ -2437,7 +2438,7 @@ export function InboxesPage({ repairId = null, taskView = false, inboxes, planLi
                     tabIndex: 0,
                     role: 'button',
                     'aria-label': t('inboxes.detail.openAria', { label: ib.label }),
-                    onKeyDown: e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openDetail(ib); } },
+                    onKeyDown: e => { if (isKey(e, 'Enter') || e.key === ' ') { e.preventDefault(); openDetail(ib); } },
                   })}
                   className={ib.parked ? 'inbox-row-parked' : undefined}
                 >
@@ -2584,7 +2585,7 @@ export function InboxesPage({ repairId = null, taskView = false, inboxes, planLi
                   tabIndex={0}
                   role="button"
                   aria-label={t('inboxes.detail.openAria', { label: ib.label })}
-                  onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openDetail(ib); } }}
+                  onKeyDown={e => { if (isKey(e, 'Enter') || e.key === ' ') { e.preventDefault(); openDetail(ib); } }}
                 >
                   <div className="inbox-mobile-card-top">
                     <div className="inbox-mobile-identity">
@@ -3278,7 +3279,7 @@ export function SenderNameEditor({ inbox, onSave, t, readOnly = false, draft = n
           value={value}
           onChange={e => (draft ? draft.setValue : setValue)(e.target.value)}
           onKeyDown={e => {
-            if (e.key === 'Enter' && !e.nativeEvent.isComposing) {
+            if (isKey(e, 'Enter')) {
               e.preventDefault();
               if (draft) draft.submit();
               else handleSave();
@@ -3452,7 +3453,7 @@ export function SendAsEditor({ inbox, t, readOnly = false, onTrack = null }) {
                 placeholder={t('inboxes.detail.sendAs.codePlaceholder')}
                 value={codes[alias.id] ?? ''}
                 onChange={e => setCodes(c => ({ ...c, [alias.id]: e.target.value }))}
-                onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); handleVerify(alias); } }}
+                onKeyDown={e => { if (isKey(e, 'Enter')) { e.preventDefault(); handleVerify(alias); } }}
                 disabled={readOnly || !!busy}
                 style={{ width: 120, height: 30, padding: '0 10px' }}
               />
@@ -3478,7 +3479,7 @@ export function SendAsEditor({ inbox, t, readOnly = false, onTrack = null }) {
           placeholder={t('inboxes.detail.sendAs.placeholder')}
           value={address}
           onChange={e => setAddress(e.target.value)}
-          onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); handleAdd(); } }}
+          onKeyDown={e => { if (isKey(e, 'Enter')) { e.preventDefault(); handleAdd(); } }}
           disabled={readOnly || !!busy || aliases === null}
           style={{ flex: 1, minWidth: 0, height: 32, padding: '0 10px' }}
         />
@@ -4916,7 +4917,7 @@ function EditConnectionModal({ apiKey, inboxes, onSave, onClose, scopeCap = 'non
   // Close on Escape (parity with the ⌘K palette). The backdrop click already
   // dismisses; this adds keyboard parity. Blocked while a save is in flight.
   useEffect(() => {
-    const onKey = (e) => { if (e.key === 'Escape' && !submitting) onClose(); };
+    const onKey = (e) => { if (isKey(e, 'Escape') && !submitting) onClose(); };
     document.addEventListener('keydown', onKey);
     return () => document.removeEventListener('keydown', onKey);
   }, [submitting, onClose]);
@@ -5166,7 +5167,7 @@ function EditConnectionModal({ apiKey, inboxes, onSave, onClose, scopeCap = 'non
                             style={{ accentColor: 'var(--brand)', flexShrink: 0 }}
                           />
                           <ProviderLogo kind={ib.provider} size={18} />
-                          <div className="key-mailbox" style={{ minWidth: 0, flex: 1 }}>
+                          <div style={{ minWidth: 0, flex: 1 }}>
                             <div style={{
                               fontFamily: 'var(--font-sans)', fontSize: 13, fontWeight: 600,
                               color: 'var(--fg-1)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap',
@@ -5531,7 +5532,7 @@ export function KeysPage({ taskView = false, keys, workspaceId = null, inboxes =
   };
 
   return (
-    <div className={airDashboard ? "page air-keys" : "page keys-page"} data-key-task={taskView || undefined}>
+    <div className={airDashboard ? "page air-keys" : "page"} data-key-task={taskView || undefined}>
       <PageHeader
         title={t('apiKeys.title')}
         sub={t('apiKeys.sub')}
@@ -5590,7 +5591,7 @@ export function KeysPage({ taskView = false, keys, workspaceId = null, inboxes =
                       }
                     </div>}
                   </td>
-                  {!airDashboard && <td data-label={t('apiKeys.colAccess')}>
+                  {!airDashboard && <td>
                     {k.inboxIds == null
                       ? <Badge tone="live">{t('apiKeys.accessAll')}</Badge>
                       : <Badge tone="neutral">{t('apiKeys.accessCount', { count: k.inboxIds.length })}</Badge>
@@ -5680,7 +5681,7 @@ export function KeysPage({ taskView = false, keys, workspaceId = null, inboxes =
       </div>
 
       {/* Webhooks for new mail sit with the keys: both are how your own agents use MCPEmails. */}
-      {limitedStagingFeatures() ? <p>Webhook delivery is disabled on EU staging.</p> : <WebhooksPanel workspaceId={workspaceId} inboxes={inboxes} planName={planDisplayName} />}
+      <WebhooksPanel workspaceId={workspaceId} inboxes={inboxes} planName={planDisplayName} />
 
       {confirmKey && (
         <RevokeDialog
@@ -5841,6 +5842,7 @@ export function UsagePage({ usageData, planLimits, actionAllowance = null, strip
   // a conditional and hooks cannot live inside it.
   const [capInterval, setCapInterval] = useState('month');
   const { locale } = useAppLocale();
+  const inCurrency = usePriceText();
   const allowanceState = allowanceTileState(actionAllowance);
   const allowance = allowanceProgress(actionAllowance);
   const {
@@ -5952,7 +5954,7 @@ export function UsagePage({ usageData, planLimits, actionAllowance = null, strip
                 color: 'var(--fg-3)',
                 lineHeight: 1.5,
               }}>
-                {t(offer.bodyKey, copyValues)}
+                {inCurrency(t(offer.bodyKey, copyValues))}
               </div>
               {/* What $5 buys, in the Billing card's own words. */}
               <div style={{
@@ -6009,12 +6011,12 @@ export function UsagePage({ usageData, planLimits, actionAllowance = null, strip
                   whiteSpace: 'nowrap',
                 }}
               >
-                {upgradeCtaLabel(trc, {
+                {inCurrency(upgradeCtaLabel(trc, {
                   offer: annual,
                   interval: capInterval,
                   planName: planDisplayName(offer.plan),
                   monthlyLabel: t(offer.ctaKey),
-                })}
+                }))}
               </a>
             </div>
             {/* The action allowance is a Free-plan limit, so this button
@@ -6898,6 +6900,7 @@ function BillingSection({
   const businessMinPeople = stripePrices?.pro?.perPerson?.minPeople ?? null;
   const automaticUpgradeStarted = useRef(false);
   const { locale } = useAppLocale();
+  const inCurrency = usePriceText();
   // The quote an existing subscriber must accept before their live
   // subscription is re-priced: { planId, planName, interval, preview }.
   // Null whenever no dialog is open. See handleUpgrade.
@@ -7408,7 +7411,7 @@ function BillingSection({
               workspace on the subscription. Comped accounts pay nothing. */}
           {currentPlan === 'pro' && !compedScale && (
             <div style={{ fontFamily: 'var(--font-sans)', fontSize: 12, color: 'var(--fg-3)' }}>
-              {t('billing.businessMailboxRate')}
+              {inCurrency(t('billing.businessMailboxRate'))}
             </div>
           )}
           {allowanceLine && (
@@ -7565,7 +7568,7 @@ function BillingSection({
           >
             <div style={{ flex: '1 1 260px', minWidth: 0 }}>
               <div style={{ fontSize: 13, fontWeight: 500, color: 'var(--fg-1)', lineHeight: 1.5 }}>
-                {trc('seasonal.switchBody', switchValues)}
+                {inCurrency(trc('seasonal.switchBody', switchValues))}
               </div>
               <div style={{ fontSize: 11.5, color: 'var(--fg-3)', marginTop: 4 }}>
                 {trc('seasonal.ends', { date: switchValues.date, time: switchValues.time })}
@@ -7640,8 +7643,8 @@ function BillingSection({
                 const price = isCustom
                   ? null
                   : interval === 'year' && yearlyCents
-                  ? formatPriceCents(Math.round(yearlyCents / 12))
-                  : formatPriceCents(monthlyCents);
+                  ? inCurrency(formatPriceCents(Math.round(yearlyCents / 12)))
+                  : inCurrency(formatPriceCents(monthlyCents));
                 // The message writes its own "$"; hand it the bare amount.
                 const yearlyAnnualTotal = yearlyCents ? formatAmountCents(yearlyCents, locale) : null;
 
@@ -7681,15 +7684,15 @@ function BillingSection({
                       </div>
                       {perPerson && !isCustom && (
                         <div style={{ fontFamily: 'var(--font-sans)', fontSize: 11.5, color: 'var(--fg-3)', marginTop: 4, lineHeight: 1.4 }}>
-                          {t('billing.businessPerPersonNote', {
+                          {inCurrency(t('billing.businessPerPersonNote', {
                             price: formatAmountCents(monthlyCents, locale),
                             min: businessMinPeople,
-                          })}
+                          }))}
                         </div>
                       )}
                       {!isCustom && interval === 'year' && (
                         <div style={{ fontFamily: 'var(--font-sans)', fontSize: 11.5, color: 'var(--fg-3)', marginTop: 2 }}>
-                          {t('billing.billedYearly', { total: yearlyAnnualTotal })}
+                          {inCurrency(t('billing.billedYearly', { total: yearlyAnnualTotal }))}
                         </div>
                       )}
                       {/* India (inr.ts): the INR price checkout charges, when on. */}
@@ -7721,7 +7724,7 @@ function BillingSection({
                       {(perPerson && plan.seatFeatureKeys ? plan.seatFeatureKeys : plan.featureKeys).map(featKey => (
                         <li key={featKey} style={{ display: 'flex', alignItems: 'flex-start', gap: 6 }}>
                           <Icon name="check" size={12} color="var(--mint-600)" style={{ flexShrink: 0, marginTop: 2 }} />
-                          <span>{t(featKey)}</span>
+                          <span>{inCurrency(t(featKey))}</span>
                         </li>
                       ))}
                     </ul>
@@ -7922,7 +7925,7 @@ function PlanChangeDialog({ change, currentPlanId, currentPlanName, locale, busy
           boxShadow: '0 20px 60px rgba(0,0,0,0.25)',
           borderRadius: 12,
         }}
-        onKeyDown={(e) => { if (e.key === 'Escape' && !busy) onCancel(); }}
+        onKeyDown={(e) => { if (isKey(e, 'Escape') && !busy) onCancel(); }}
       >
         <div className="card-h">
           <div>
@@ -8624,8 +8627,8 @@ function DeleteWorkspaceSection({ workspace, isOwner, isOnlyWorkspace }) {
                     setError(null);
                   }}
                   onKeyDown={(e) => {
-                    if (e.key === 'Enter' && nameMatches) handleConfirm();
-                    if (e.key === 'Escape') handleCancel();
+                    if (isKey(e, 'Enter') && nameMatches) handleConfirm();
+                    if (isKey(e, 'Escape')) handleCancel();
                   }}
                   placeholder={wsName}
                   style={{ width: '100%', boxSizing: 'border-box' }}
@@ -8786,7 +8789,6 @@ export function SettingsPage({ user, workspace, workspaces = [], userRole, inbox
       {workspace?.referralEnabled === true && <BillingReferralCode />}
     </>,
     'workspace': <>
-      <StagingProcessingNotice />
       <WorkspaceSection workspace={workspace} onWorkspaceUpdate={onWorkspaceUpdate} />
       {/* Draft editor card: renders nothing unless gated into the rollout. */}
       <DraftEditorSection
@@ -8803,7 +8805,7 @@ export function SettingsPage({ user, workspace, workspaces = [], userRole, inbox
       <MorningBriefSection workspace={workspace} inboxes={inboxes} proFeatures={proFeatures} userRole={userRole} />
       {/* Google Drive / OneDrive for email_save_to_cloud (MCPE-33): the
           signed-in person's own drives in this workspace. */}
-      {limitedStagingFeatures() ? <p>Cloud export is disabled on EU staging.</p> : <CloudStorageSection />}
+      <CloudStorageSection />
     </>,
     'danger': <>
       <DeleteWorkspaceSection
@@ -8887,7 +8889,8 @@ function formatSessionAge(iso, t) {
  * Returns a CSS class suffix for the device icon based on OS label.
  */
 function deviceIcon(os) {
-  if (/iphone|ipad|ios|android/i.test(os)) return 'smartphone';
+  if (/iphone|ipad/i.test(os)) return 'smartphone';
+  if (/android/i.test(os)) return 'smartphone';
   if (/windows|macos|linux|chrome os/i.test(os)) return 'monitor';
   return 'globe';
 }
@@ -9086,7 +9089,7 @@ function ActiveSessionsSection() {
       )}
 
       {sessions !== null && sessions.length > 0 && (
-        <div className="tbl-wrap session-list">
+        <div className={airDashboard ? "tbl-wrap session-list" : "tbl-wrap"}>
         <table className="tbl">
           <SessionsHead t={t} />
           <tbody>
@@ -9121,7 +9124,7 @@ function ActiveSessionsSection() {
                 </td>
 
                 {/* IP address */}
-                <td data-label={t('security.colIp')}>
+                <td data-label={airDashboard ? t('security.colIp') : undefined}>
                   <code style={{
                     fontFamily: 'var(--font-mono)', fontSize: 12.5,
                     color: 'var(--fg-3)',
@@ -9131,7 +9134,7 @@ function ActiveSessionsSection() {
                 </td>
 
                 {/* Signed in (created_at) */}
-                <td data-label={t('security.colSignedIn')} style={{ whiteSpace: 'nowrap' }}>
+                <td data-label={airDashboard ? t('security.colSignedIn') : undefined} style={{ whiteSpace: 'nowrap' }}>
                   <span style={{
                     fontFamily: 'var(--font-mono)', fontSize: 12,
                     color: 'var(--fg-3)',
@@ -9141,7 +9144,7 @@ function ActiveSessionsSection() {
                 </td>
 
                 {/* Last active (refreshed_at or updated_at) */}
-                <td data-label={t('security.colLastActive')} style={{ whiteSpace: 'nowrap' }}>
+                <td data-label={airDashboard ? t('security.colLastActive') : undefined} style={{ whiteSpace: 'nowrap' }}>
                   <span style={{
                     fontFamily: 'var(--font-mono)', fontSize: 12,
                     color: 'var(--fg-3)',
@@ -9163,7 +9166,7 @@ function ActiveSessionsSection() {
                         onClick={() => handleRevokeSession(session.id)}
                         disabled={!isFresh || revokingIds.has(session.id) || signingOut}
                       >
-                        {revokingIds.has(session.id) ? t('apiKeys.revokeDialog.revoking') : t('apiKeys.revoke')}
+                        {revokingIds.has(session.id) ? 'Revoking…' : 'Revoke'}
                       </Btn>
                     </div>
                   )}
@@ -9232,7 +9235,7 @@ function AuditTable({ entries }) {
   }
 
   return (
-    <div className="tbl-wrap security-log">
+    <div className="tbl-wrap">
     <table className="tbl">
       <thead>
         <tr>
@@ -9249,7 +9252,7 @@ function AuditTable({ entries }) {
         {entries.map((entry) => (
           <tr key={entry.id}>
             {/* Tool name */}
-            <td data-label={t('security.colTool')}>
+            <td>
               <code
                 className="mono"
                 style={{ color: 'var(--cobalt-700)', fontWeight: 500 }}
@@ -9268,14 +9271,14 @@ function AuditTable({ entries }) {
             </td>
 
             {/* Person the call acted as (activity_log.user_id) */}
-            <td data-label={t('security.colPerson')}>
+            <td>
               <span style={{ fontFamily: 'var(--font-sans)', fontSize: 13, color: entry.person ? 'var(--fg-2)' : 'var(--fg-4)' }}>
                 {entry.person ? personLabel(entry.person, t) : '–'}
               </span>
             </td>
 
             {/* Inbox */}
-            <td data-label={t('security.colInbox')}>
+            <td>
               {entry.inbox ? (
                 <span style={{ fontFamily: 'var(--font-sans)', fontSize: 13, color: 'var(--fg-2)' }}>
                   {entry.inbox}
@@ -9288,7 +9291,7 @@ function AuditTable({ entries }) {
             </td>
 
             {/* API key */}
-            <td data-label={t('security.colApiKey')}>
+            <td>
               {entry.apiKeyName ? (
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
                   <span style={{ fontFamily: 'var(--font-sans)', fontSize: 13, color: 'var(--fg-2)', fontWeight: 500 }}>
@@ -9314,7 +9317,7 @@ function AuditTable({ entries }) {
             </td>
 
             {/* Timestamp (client-only to avoid TZ-driven hydration mismatch) */}
-            <td data-label={t('security.colTimestamp')} style={{ whiteSpace: 'nowrap' }}>
+            <td style={{ whiteSpace: 'nowrap' }}>
               <span
                 suppressHydrationWarning
                 style={{ fontFamily: 'var(--font-mono)', fontSize: 12, color: 'var(--fg-3)' }}
@@ -9324,7 +9327,7 @@ function AuditTable({ entries }) {
             </td>
 
             {/* Status badge */}
-            <td data-label={t('security.colStatus')}>
+            <td>
               {entry.status === 'success' ? (
                 <Badge tone="live" dot="live">{t('security.statusSuccess')}</Badge>
               ) : entry.status === 'rate_limited' ? (
@@ -9342,7 +9345,7 @@ function AuditTable({ entries }) {
             </td>
 
             {/* Duration */}
-            <td data-label={t('security.colDuration')}>
+            <td>
               <span style={{ fontFamily: 'var(--font-mono)', fontSize: 12, color: 'var(--fg-3)' }}>
                 {entry.durationMs != null ? `${entry.durationMs}ms` : '–'}
               </span>
@@ -9432,7 +9435,7 @@ export function SecurityPage({ auditLog, userRole, taskView = false }) {
   const rangeEnd   = Math.min((page + 1) * pageSize, total);
 
   return (
-    <div className={airDashboard ? "page air-security" : "page security-page"} data-task-section={taskView && airDashboard ? section : undefined}>
+    <div className={airDashboard ? "page air-security" : "page"} data-task-section={taskView && airDashboard ? section : undefined}>
       <PageHeader
         title={t('security.title')}
         sub={t('security.sub')}
@@ -9470,7 +9473,7 @@ export function SecurityPage({ auditLog, userRole, taskView = false }) {
         </section>
       ) : <AuditTeamChanges />)}
 
-      <div className="card security-calls" style={{ marginTop: 14 }} ref={auditRef}
+      <div className="card" style={{ marginTop: 14 }} ref={auditRef}
         id={airDashboard ? 'security-calls' : undefined}
         role={airDashboard ? 'region' : undefined}
         tabIndex={airDashboard ? -1 : undefined}
@@ -9502,8 +9505,8 @@ export function SecurityPage({ auditLog, userRole, taskView = false }) {
                 icon="chevron"
                 onClick={handlePrev}
                 disabled={page === 0 || loading}
-                className="audit-prev"
-                aria-label={t('security.prevPage')}
+                className={airDashboard ? 'audit-prev' : undefined}
+                aria-label={airDashboard ? t('security.prevPage') : undefined}
                 title={t('security.prevPage')}
               >
                 {''}
@@ -9514,7 +9517,7 @@ export function SecurityPage({ auditLog, userRole, taskView = false }) {
                 icon="chevron"
                 onClick={handleNext}
                 disabled={page >= totalPages - 1 || loading}
-                aria-label={t('security.nextPage')}
+                aria-label={airDashboard ? t('security.nextPage') : undefined}
                 title={t('security.nextPage')}
               >
                 {''}
@@ -9883,7 +9886,7 @@ export function MembersPage({
   };
 
   return (
-    <div className="page members-page">
+    <div className="page">
       <PageHeader
         title={t('members.title')}
         sub={`${members.length === 1 ? t('members.subOne') : t('members.subMany', { count: members.length })}${planLimits?.maxMembers ? t('members.seatLimit', { max: planLimits.maxMembers }) : ''}`}
@@ -9913,7 +9916,6 @@ export function MembersPage({
               <form onSubmit={handleInviteSubmit} style={{ display: 'flex', gap: 10, alignItems: 'flex-start', flexWrap: 'wrap' }}>
                 <input
                   type="email"
-                  aria-label={t('members.colEmail')}
                   placeholder={t('members.invitePlaceholder')}
                   value={inviteEmail}
                   onChange={e => setInviteEmail(e.target.value)}
@@ -9934,7 +9936,6 @@ export function MembersPage({
                 {teamRolesEnabled && (
                   <select
                     className="input"
-                    aria-label={t('members.colRole')}
                     value={inviteRole}
                     onChange={e => setInviteRole(e.target.value)}
                     disabled={inviting}
@@ -10020,10 +10021,9 @@ export function MembersPage({
                         </div>
                       </div>
                     </td>
-                    <td data-label={t('members.colRole')}>
+                    <td>
                       {canChangeRoles && showActions ? (
                         <select
-                          aria-label={t('members.colRole')}
                           value={m.role}
                           onChange={e => handleRoleChange(m.userId, e.target.value)}
                           disabled={changingRole === m.userId}
@@ -10050,7 +10050,7 @@ export function MembersPage({
                         <ReachCell member={m} mailboxAccess={companyAccess} personalCounts={personalCounts} onOpen={setReachMember} />
                       </td>
                     )}
-                    <td data-label={t('members.colJoined')} style={{ color: 'var(--fg-3)', fontSize: 13 }}>
+                    <td style={{ color: 'var(--fg-3)', fontSize: 13 }}>
                       {new Date(m.joinedAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}
                     </td>
                     {canManage && (
@@ -10139,11 +10139,11 @@ export function MembersPage({
                         </div>
                       )}
                     </td>
-                    <td data-label={t('members.colRole')}><RoleBadge role={inv.role} /></td>
-                    <td data-label={t('members.colSent')} style={{ color: 'var(--fg-3)', fontSize: 13 }}>
+                    <td><RoleBadge role={inv.role} /></td>
+                    <td style={{ color: 'var(--fg-3)', fontSize: 13 }}>
                       {new Date(inv.createdAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}
                     </td>
-                    <td data-label={t('members.colExpires')} style={{ color: 'var(--fg-3)', fontSize: 13 }}>
+                    <td style={{ color: 'var(--fg-3)', fontSize: 13 }}>
                       {new Date(inv.expiresAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}
                     </td>
                     <td className="right" style={{ whiteSpace: 'nowrap' }}>

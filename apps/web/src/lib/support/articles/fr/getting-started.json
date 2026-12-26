@@ -8,7 +8,7 @@
       "summary": "Il relie vos boîtes mail à des assistants IA comme Claude, ChatGPT et Cursor via une seule URL.",
       "keywords": "qu’est-ce que mcp emails mcpemails présentation fonctionnement serveur mcp assistant ia agent stockage confidentialité what is mcp server ai assistant",
       "body": [
-        "Les e-mails sont récupérés en direct à chaque demande et ne sont pas stockés, sauf les envois programmés ou retenus, stockés jusqu’à leur envoi. Pour le reste, seul le mot de passe ou le jeton d’accès de votre boîte est conservé, chiffré."
+        "Les e-mails sont récupérés en direct à chaque demande et ne sont pas stockés. Quelques fonctions que vous activez conservent une partie d’un message pendant une durée limitée : les envois programmés et retenus, les relances et les mises en attente, et le journal d’exécution des automatisations. Le mot de passe ou le jeton d’accès de votre boîte est conservé chiffré."
       ],
       "links": [
         {
@@ -27,9 +27,10 @@
       "summary": "Connectez une boîte, puis ajoutez l’URL du serveur MCP à votre assistant IA.",
       "keywords": "commencer démarrer configuration premiers pas inscription créer un compte prise en main démarrage rapide nouveau get started setup",
       "steps": [
-        "Dans Aperçu, choisissez Connecter la boîte sur la carte Commencer.",
-        "Copiez l’URL du serveur MCP depuis la même carte.",
-        "Sous Choisissez votre client, sélectionnez votre assistant et suivez ses étapes.",
+        "Après votre inscription, Configurer MCPEmails s’ouvre. Sous Connectez votre boîte de réception, saisissez votre adresse e-mail et suivez les étapes.",
+        "Suivez ensuite ses étapes pour ajouter MCPEmails à votre application d’IA.",
+        "Vous avez fermé la fenêtre ? Choisissez Terminer la configuration dans le tableau de bord pour la rouvrir.",
+        "La carte Commencer dans Aperçu fait la même chose : Connecter la boîte, puis Choisissez votre client.",
         "Demandez à votre assistant : Résume mes e-mails non lus d’aujourd’hui."
       ],
       "links": [
@@ -46,12 +47,13 @@
     {
       "id": "choose-connection-method",
       "title": "Choisir comment connecter votre boîte",
-      "summary": "Outlook se connecte avec Microsoft, Gmail et quelques autres avec un mot de passe d’application, le reste en IMAP.",
-      "keywords": "connecter boîte fournisseur choisir option mot de passe d’application imap smtp outlook gmail icloud yahoo zoho yandex fastmail quelle méthode limite app password",
+      "summary": "Outlook se connecte avec Microsoft, Zoho et Fastmail ont leur propre connexion, Gmail et quelques autres utilisent un mot de passe d’application, le reste passe en IMAP.",
+      "keywords": "connecter boîte fournisseur choisir mot de passe d’application imap smtp outlook gmail icloud yahoo zoho yandex fastmail mailbox.org app password",
       "steps": [
         "Outlook.com ou Microsoft 365 : choisissez Outlook et connectez-vous avec Microsoft.",
-        "Gmail, iCloud, Yahoo, Zoho, Yandex ou Fastmail : choisissez sa carte et collez un mot de passe d’application. Sur la carte Fastmail, vous pouvez aussi choisir Se connecter avec Fastmail.",
-        "Toute autre boîte ou votre propre domaine : choisissez IMAP / SMTP."
+        "Gmail, iCloud, Yahoo ou Yandex : choisissez sa carte et collez un mot de passe d’application.",
+        "Zoho Mail ou Fastmail : choisissez sa carte, puis Se connecter avec Zoho ou Se connecter avec Fastmail. Un mot de passe fonctionne aussi : un mot de passe d’application chez Fastmail, et chez Zoho quand la double authentification est active.",
+        "mailbox.org a sa propre carte. Toute autre boîte ou votre propre domaine : choisissez IMAP / SMTP."
       ],
       "body": [
         "Free connecte une boîte, Personal trois et Pro jusqu’à 10. Business en inclut 10 et peut en ajouter."
@@ -70,14 +72,12 @@
     {
       "id": "connect-gmail",
       "title": "Connecter Gmail",
-      "summary": "Collez un mot de passe d’application Google, ou connectez-vous plutôt avec Google.",
-      "keywords": "gmail google connecter mot de passe d’application validation en deux étapes connexion google oauth avertissement application non validée paramètres avancés non sécurisé app password 2-step verification double authentification deux facteurs 2fa mfa two factor",
+      "summary": "Créez un mot de passe d’application Google et collez-le. Cela fonctionne avec toutes les formules.",
+      "keywords": "gmail google connecter mot de passe d’application validation en 2 étapes double authentification 2fa mfa oauth",
       "steps": [
         "Activez la validation en deux étapes dans votre compte Google.",
         "Créez un mot de passe d’application sur myaccount.google.com/apppasswords.",
-        "Choisissez Connecter la boîte, puis Gmail, et collez le mot de passe d’application.",
-        "Ou ouvrez Vous préférez vous connecter avec Google ? et choisissez Se connecter avec Google.",
-        "Sur l’écran d’avertissement de Google, choisissez Advanced, puis Go to mcpemails.com (unsafe)."
+        "Choisissez Connecter la boîte, puis Gmail, et collez le mot de passe d’application."
       ],
       "links": [
         {
@@ -112,6 +112,35 @@
         {
           "label": "Guide Microsoft 365",
           "href": "/connect/office365"
+        },
+        {
+          "label": "Boîte partagée ou déléguée",
+          "href": "/help#article-connect-shared-microsoft-365-mailbox"
+        }
+      ]
+    },
+    {
+      "id": "connect-shared-microsoft-365-mailbox",
+      "title": "Connecter une boîte partagée Microsoft 365",
+      "summary": "Cochez Boîte partagée ou déléguée, saisissez son adresse et connectez-vous avec votre propre compte professionnel.",
+      "keywords": "boîte partagée déléguée délégation microsoft 365 outlook exchange full access send as send on behalf approbation admin",
+      "steps": [
+        "Choisissez Connecter la boîte, puis Outlook, et cochez Boîte partagée ou déléguée.",
+        "Saisissez l’adresse de la boîte partagée.",
+        "Choisissez Se connecter avec Microsoft et connectez-vous avec votre propre compte professionnel Microsoft 365.",
+        "Si votre organisation exige l’approbation d’un administrateur, laissez la case cochée, choisissez Obtenir le lien d'approbation pour votre administrateur et envoyez-le à votre administrateur informatique."
+      ],
+      "body": [
+        "Il vous faut Full Access sur la boîte pour la lire, et Send As ou Send on Behalf pour envoyer depuis celle-ci. Une approbation que votre administrateur a donnée plus tôt pour les boîtes ordinaires ne couvre pas les boîtes partagées. Si la boîte ou l’autorisation est récente, attendez de pouvoir l’ouvrir dans Outlook sur le web."
+      ],
+      "links": [
+        {
+          "label": "Guide Microsoft 365",
+          "href": "/connect/office365"
+        },
+        {
+          "label": "Approbation par l’administrateur",
+          "href": "/help#article-microsoft-365-admin-approval"
         }
       ]
     },
@@ -122,8 +151,8 @@
       "keywords": "imap smtp domaine personnalisé propre domaine hébergement cpanel plesk boîte professionnelle paramètres serveur hôte port ssl tls starttls réception uniquement envoi uniquement double authentification 2fa mfa erreur smtp échec d’envoi",
       "steps": [
         "Choisissez Connecter la boîte, puis IMAP / SMTP.",
-        "Saisissez votre adresse e-mail. Pour les fournisseurs connus, les réglages du serveur se remplissent seuls.",
-        "Sinon, saisissez l’hôte IMAP et l’hôte SMTP indiqués par votre fournisseur.",
+        "Saisissez votre adresse e-mail. Pour les fournisseurs connus et de nombreux domaines propres, les réglages du serveur se remplissent seuls.",
+        "Vérifiez Hôte IMAP et Hôte SMTP. Modifiez-les, ou saisissez ceux indiqués par votre fournisseur s’ils sont vides.",
         "Saisissez le mot de passe de la boîte, ou un mot de passe d’application si la validation en deux étapes est active.",
         "Choisissez Connecter la boîte. La vérification peut prendre jusqu’à une minute."
       ],
@@ -144,12 +173,12 @@
     {
       "id": "reconnect-inbox",
       "title": "Reconnecter une boîte qui a perdu l’accès",
-      "summary": "Dans Boîtes, choisissez Reconnecter à côté de la boîte qui affiche Erreur.",
-      "keywords": "reconnecter boîte accès perdu erreur statut cassée expirée mot de passe changé révoqué ne fonctionne plus reconnect",
+      "summary": "Dans Boîtes, choisissez Reconnecter à côté de la boîte marquée À reconnecter ou Erreur.",
+      "keywords": "reconnecter boîte accès perdu à reconnecter erreur statut expirée mot de passe changé révoqué ne fonctionne plus",
       "steps": [
-        "Ouvrez Boîtes et repérez la boîte au statut Erreur.",
+        "Ouvrez Boîtes et repérez la boîte marquée À reconnecter ou Erreur.",
         "Choisissez Reconnecter.",
-        "Pour une boîte avec mot de passe d’application, collez un nouveau mot de passe d’application."
+        "Saisissez le mot de passe actuel, ou un nouveau mot de passe d’application. Pour une boîte qui passe par une connexion, comme Outlook, connectez-vous de nouveau."
       ],
       "links": [
         {
@@ -197,7 +226,7 @@
         "Dans une conversation, tapez @ et choisissez Any Mailbox. Choisissez-le à nouveau quand une question de suivi porte sur vos e-mails."
       ],
       "body": [
-        "Any Mailbox est le nom de MCPEmails dans l’annuaire de plugins de ChatGPT. La possibilité d’installer un plugin dépend de votre offre ChatGPT, de votre espace de travail, de votre rôle et de votre région.",
+        "Any Mailbox est le nom de MCPEmails dans l’annuaire de plugins de ChatGPT. Il s’installe sur toutes les offres ChatGPT, y compris Free, Go et Plus. Dans un espace de travail Business ou Enterprise, un administrateur devra peut-être l’autoriser d’abord.",
         "Si Any Mailbox n’est pas disponible pour vous, ajoutez plutôt un serveur MCP personnalisé : sur chatgpt.com, ouvrez Plugins, puis Personal, choisissez Add, puis Add custom MCP server, collez https://mcpemails.com/api/mcp sous Connection, choisissez OAuth, cochez I understand and want to continue et choisissez Create as a plugin. Cela fonctionne dans un navigateur sur chatgpt.com, pas dans l’application mobile. La page d’aide d’OpenAI cite Business et Enterprise/Edu, où un administrateur ou un propriétaire l’ajoute pour l’espace de travail, et un accès en lecture seule sur Pro."
       ],
       "links": [
@@ -232,9 +261,9 @@
       "id": "connect-other-clients",
       "title": "Connecter un autre client IA",
       "summary": "Tous les clients utilisent https://mcpemails.com/api/mcp. La plupart passent par OAuth, quelques-uns par une clé API.",
-      "keywords": "vs code vscode copilot windsurf cascade gemini cli zed raycast warp cline jetbrains claude code curl autres clients client mcp configuration clé api api key",
+      "keywords": "vs code vscode copilot windsurf devin desktop gemini cli zed raycast warp cline jetbrains claude code curl client mcp",
       "steps": [
-        "Claude Code, VS Code, Windsurf, Gemini CLI, Zed, Raycast, Warp : collez l’URL et autorisez.",
+        "Claude Code, VS Code, Devin Desktop (anciennement Windsurf), Gemini CLI, Zed, Raycast, Warp : collez l’URL et autorisez.",
         "Cline et JetBrains AI Assistant : ajoutez une clé API dans un en-tête Authorization: Bearer."
       ],
       "links": [
@@ -277,7 +306,7 @@
         "Pour couper l’accès d’une clé ou d’un assistant, choisissez Révoquer sur sa ligne."
       ],
       "body": [
-        "Retirer un connecteur dans Claude ne le révoque pas ici. Révoquez-le sur cette page."
+        "Retirer un connecteur dans Claude ne le révoque pas ici. L’accès prend fin quand vous le révoquez sur cette page, ou automatiquement après 90 jours sans utilisation."
       ],
       "links": [
         {

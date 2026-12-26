@@ -15,15 +15,6 @@
   },
   "steps": {
     "inbox": {
-      "regional": {
-        "zohoRegionLabel": "Data center region",
-        "zohoAccountTypeLabel": "Account type",
-        "zohoAccountTypeHint": "Paid accounts on a custom domain use Zoho’s organization (imappro) servers.",
-        "zohoOrganization": "Custom domain / organization",
-        "zohoPersonal": "Personal (@zohomail.com)",
-        "hintYandex": "In Yandex Mail → Settings, enable IMAP and turn on app passwords and OAuth tokens. Both are required. Then generate an app password in Yandex ID.",
-        "hintZoho": "In Zoho Mail, check IMAP access for this account. Availability depends on the plan and admin policy. Use an app password for two-factor or SAML sign-in."
-      },
       "mobile": {
         "connected": "Inbox connected",
         "returned": "Back from Microsoft",
@@ -62,17 +53,19 @@
         "zoho": "Zoho",
         "yandex": "Yandex",
         "proton": "Proton Mail",
+        "qq": "QQ Mail",
+        "netease": "NetEase Mail (163/126)",
+        "company": "Chinese company mail (Tencent, Alibaba, NetEase)",
         "imap": "Other (IMAP)"
       },
       "gmail": {
-        "why": "Signing in to MCPEmails does not give it access to Gmail. Use a Google app password.",
         "step1Title": "Turn on 2-Step Verification.",
         "step1Body": "Already on? Skip this.",
         "step1Link": "Open 2-Step Verification",
         "step2Title": "Create an app password.",
-        "step2Body": "Name it MCPEmails and choose Create.",
+        "step2Body": "Type MCPEmails as the name and press Create. Google shows 16 letters once, so copy them before you close the page.",
         "step2Link": "Create app password",
-        "step3Title": "Return to this tab and paste the 16 letters.",
+        "step3Title": "Paste it below.",
         "missingTitle": "No App passwords page?",
         "missingBody": "One of three things: 2-Step Verification is off (step 1), a work or school admin has turned app passwords off, or the account uses Advanced Protection or security keys only.",
         "workspace": "Your company manages this account. If step 2 says the setting is not available, your admin must allow 2-Step Verification and app passwords."
@@ -89,26 +82,35 @@
       },
       "yahoo": {
         "step1Title": "Open {provider} Account Security.",
-        "step1Link": "Create app password",
+        "step1Link": "Open Account Security",
+        "askTitle": "Do you see “Create app password” on that page?",
+        "askYes": "Yes, I see it",
+        "askNo": "No, it's missing",
         "step2Title": "Under External connections, choose Create app password.",
         "step2Body": "Type MCPEmails, then Generate password.",
         "step3Title": "Paste the 16 letters below.",
-        "missingTitle": "Not there, or it says not available right now?",
-        "missingBody": "If app passwords are unavailable, check account security or try a different inbox."
+        "missingTitle": "{provider} isn't offering app passwords on this account",
+        "missingBody": "One thing to try: turn on two-step verification, then reload the page. If the option is still missing, this mailbox can't connect yet.",
+        "notifyBody": "We've asked {provider} for a sign-in that needs no app password. {provider} hasn't approved it and there is no date. If it opens, we can send you one email.",
+        "notify": "Email me if it opens",
+        "notifyDone": "Saved. If {provider} sign-in opens, we'll send one email to your MCPEmails account address.",
+        "notifyError": "Couldn't save that. Try again.",
+        "foundIt": "I found the option"
       },
       "gmx": {
         "step1Title": "Turn on IMAP in {provider}.",
         "step1Body": "In webmail, open E-Mail-Einstellungen, then POP3/IMAP, and switch on POP3- und IMAP-Zugriff erlauben (allow POP3 and IMAP access).",
         "step1Link": "How to turn on IMAP",
-        "step2Title": "Two-factor authentication on?",
-        "step2Body": "Create an application-specific password under Sicherheit (security). It is shown once. If two-factor authentication is off, use your normal {provider} password.",
+        "step2Title": "Password refused, or two-factor on?",
+        "step2Body": "Create an app password under Account verwalten, then Login & Sicherheit (login and security), then App-Passwörter (für externe Apps). It is shown once. Otherwise use your normal {provider} password.",
+        "step2Link": "How to create an app password",
         "step3Title": "Paste it below.",
         "missingTitle": "Worked before and stopped?",
         "missingBody": "{provider} can switch IMAP off again. Check step 1."
       },
       "microsoft": {
         "step1Title": "Press Connect with Microsoft and sign in on Microsoft's page.",
-        "step2Title": "Check the account and requested permissions. Approve only if you agree.",
+        "step2Title": "Accept the permissions screen.",
         "note": "No password needed here. You sign in on Microsoft's own page.",
         "connect": "Connect with Microsoft",
         "adminTitle": "Work or school account?",
@@ -121,6 +123,10 @@
       "proton": {
         "title": "Proton Mail needs Proton Bridge",
         "body": "Proton Mail works with mail apps only through Proton Bridge, which runs on your own computer. MCPEmails runs in the cloud and cannot reach it, so a Proton mailbox cannot be connected."
+      },
+      "microsoftChina": {
+        "title": "This Microsoft 365 edition cannot be connected yet",
+        "body": "Your company's mail is on Microsoft 365 operated by 21Vianet in China. It has its own sign-in, separate from Microsoft 365 elsewhere, and MCPEmails does not support it yet."
       },
       "imap": {
         "step1": "Use your full email address and the password of the mailbox itself, not your hosting or control panel login.",
@@ -135,7 +141,7 @@
         "advanced": "Advanced",
         "noteTOnline": "T-Online accepts only the Passwort für E-Mail-Programme here, not your Telekom Login password. Set it in the E-Mail Center under Einstellungen, then Passwörter.",
         "noteYahooJapan": "Yahoo! JAPAN has no app passwords. In Yahoo! JAPAN mail settings, allow other mail apps and turn on IMAP and SMTP, then use your Yahoo! JAPAN ID password.",
-        "fastmail": "Use a Fastmail app password with email access. Basic plans exclude IMAP and SMTP."
+        "fastmail": "For this setup, use a Fastmail app password with Mail, Contacts & Calendars access, even if two-step verification is off."
       },
       "guide": {
         "twoStep": "Turn on 2-step verification for your {provider} account.",
@@ -151,19 +157,27 @@
         "domeneshopUsername": "Use your Domeneshop mailbox username (like name1), not your email address. Enter it under Advanced.",
         "attKey": "Create a secure mail key in your AT&T profile (Settings, then Add secure mail key) and paste it below. Your AT&T password will not work.",
         "yahooHosted": "Mail for this address runs on Yahoo's servers. If your password is refused, create an app password or mail key in your email account's security settings and use that.",
+        "adminAllows": "Ask your company's mail admin to allow third-party mail apps for your {provider} account, if that is not done yet.",
+        "clientPasswordIfMade": "Use your {provider} password. If you have made a separate password for mail apps in its settings, use that one instead.",
+        "exmailPassword": "Use your {provider} mailbox password. If secure login (安全登录) is on, create a client password (客户端专用密码) under 设置, 邮箱绑定, and use that instead.",
+        "alibabaPassword": "Use your {provider} password. If the client security password (三方客户端安全密码) is on, generate one under 设置, 账户与安全, 账户安全, and use that instead.",
+        "neteaseCompanyPassword": "Use your {provider} password. If your company has authorization codes (客户端授权码) on, generate one under 设置, 客户端授权码, press 复制授权码 to copy it, and use that instead.",
+        "feishuPassword": "Generate a password for mail apps (专用密码) in your {provider} settings and paste it below. Your Feishu login password will not work.",
+        "companyAddress": "Enter your work email address. We look up the mail servers from it.",
+        "companyPassword": "Use your mailbox password. If your company has turned on client passwords or authorization codes (授权码), create one in your webmail settings and use that instead.",
         "open": "Open {provider} settings"
       },
       "password": {
         "labelApp": "App password",
         "labelCode": "Authorization code",
         "labelMailbox": "Password",
+        "labelEither": "Password or client password",
         "spaces": "Spaces are fine.",
         "show": "Show",
         "hide": "Hide",
         "warnAccount": "This looks like a normal password. {provider} needs an app password here: 16 letters.",
         "warnLength": "An app password has 16 letters. Check that you copied all of it.",
-        "warnNote": "You can still try it.",
-        "yahooNotice": "Some Yahoo accounts no longer offer app passwords. If yours has no Generate app password option, it can't connect yet."
+        "warnNote": "You can still try it."
       },
       "trust": {
         "appPassword": "We store your app password encrypted in Stockholm. You can revoke it at any time with your provider.",
@@ -261,7 +275,7 @@
         "step2": "Click Install plugin, then Connect.",
         "step3": "Sign in to MCPEmails and allow access.",
         "step4": "In a chat, type @ and pick Any Mailbox to use it.",
-        "note": "No Any Mailbox in your account or workspace? Add a custom MCP server instead: on chatgpt.com, open Plugins, click Add, choose Add custom MCP server, paste the URL above as the Server URL and choose OAuth. OpenAI lists custom MCP servers for Business and Enterprise/Edu, with read-only access on Pro."
+        "note": "Any Mailbox installs on every ChatGPT plan, including Free, Go and Plus. On Business and Enterprise, an admin may need to allow it first. No Any Mailbox in your account or workspace? Add a custom MCP server instead: on chatgpt.com, open Plugins, click Add, choose Add custom MCP server, paste the URL above as the Server URL and choose OAuth. OpenAI lists custom MCP servers for Business and Enterprise/Edu, with read-only access on Pro."
       },
       "key": {
         "creating": "Creating an API key for {client}",

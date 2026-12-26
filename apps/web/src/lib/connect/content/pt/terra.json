@@ -44,8 +44,8 @@
       "p": "Escolha IMAP / SMTP e digite o endereço completo, como <code>nome@terra.com.br</code>, com a senha da caixa de correio. Os hosts e portas do Terra já vêm preenchidos e foram confirmados em uma conexão TLS ao vivo. O Terra não emite senha específica de app, então, se você estava caçando uma nas configurações, não há nada para encontrar."
     },
     {
-      "h": "Cole a URL do MCP no seu cliente de IA",
-      "p": "Cole https://mcpemails.com/api/mcp no Claude, no Cursor ou no ChatGPT, autorize, e seu agente consegue ler, pesquisar, enviar, responder, encaminhar, agendar e organizar a caixa de correio do Terra."
+      "h": "Teste o acesso",
+      "p": "No ChatGPT, escolha Any Mailbox. No Claude, adicione https://mcpemails.com/api/mcp como conector personalizado. Comece com acesso somente para leitura e pergunte quais caixas estão disponíveis."
     }
   ],
   "gotchas": [

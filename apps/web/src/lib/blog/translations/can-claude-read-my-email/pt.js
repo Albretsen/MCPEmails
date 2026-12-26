@@ -4,7 +4,7 @@ const translation = {
     'Sim, no Gmail e no Outlook, com os conectores do Claude. Yahoo, iCloud, IMAP e vários provedores juntos exigem um servidor MCP.',
   coverAlt:
     'Claude lendo e enviando e-mails de caixas do Gmail, Microsoft 365, Yahoo, iCloud e IMAP',
-  content: `**Sim, o Claude pode ler e enviar seus e-mails, mas só de uma caixa de correio que você conectou a ele.** Gmail e Outlook se conectam pelos conectores próprios do Claude: o do Gmail para uma conta Google, e o do Microsoft 365 para uma conta corporativa ou, nos planos Free, Pro, Max e Ultra, um endereço pessoal do Outlook.com. Os dois leem e pesquisam, e por padrão o Claude pede sua aprovação antes de cada envio; uma conta corporativa do Microsoft 365 só envia depois que um administrador ativa as ferramentas de escrita. Yahoo, iCloud, uma caixa da empresa em um servidor IMAP ou vários provedores em uma só conexão precisam de um servidor MCP como o MCPEmails.
+  content: `**Sim, o Claude pode ler e enviar seus e-mails, mas só de uma caixa de correio que você conectou a ele.** Gmail e Outlook se conectam pelos conectores próprios do Claude: o do Gmail para uma ou mais contas Google, e o do Microsoft 365 para uma conta corporativa ou, nos planos Free, Pro, Max e Ultra, um endereço pessoal do Outlook.com. Os dois leem e pesquisam, e por padrão o Claude pede sua aprovação antes de cada envio; uma conta corporativa do Microsoft 365 só envia depois que um administrador ativa as ferramentas de escrita. Yahoo, iCloud, uma caixa da empresa em um servidor IMAP ou vários provedores em uma só conexão precisam de um servidor MCP como o MCPEmails.
 
 Esta página mostra em qual caso você se encaixa. As informações sobre os produtos da Anthropic e do Google foram lidas nas páginas oficiais de cada um em outubro de 2026 e conferidas de novo em dezembro de 2026. Esses produtos mudam com frequência, então cada seção traz o link da página em que se baseia.
 
@@ -25,7 +25,7 @@ O que ele faz, segundo o [artigo de ajuda da Anthropic](https://support.claude.c
 Onde ele para:
 
 - **Anexos grandes.** O Claude não consegue abrir um anexo do Gmail com mais de cerca de 12 MB, e a Anthropic diz que a abertura de anexos não está disponível em todas as organizações.
-- **Uma conta Google.** O artigo fala em acesso à "conta Google que você conectou" e não menciona como adicionar uma segunda.
+- **Mais de uma conta Google, em beta.** Desde 16 de dezembro de 2026, você pode abrir o Gmail em **Personalizar**, escolher **Add another account** (adicionar outra conta), e o Claude pesquisa em todas no mesmo chat. [O changelog da Anthropic](https://claude.com/changelog/connect-multiple-google-accounts) lista isso para os planos individuais Free, Pro e Max.
 
 O Google também [documenta o mesmo servidor MCP do Gmail](https://developers.google.com/workspace/gmail/api/guides/configure-mcp-server) para outros clientes MCP. Você o configura no seu próprio projeto do Google Cloud, com o seu próprio cliente OAuth, e a lista de ferramentas agora inclui enviar, responder e encaminhar. Ele continua alcançando só o Gmail.
 
@@ -50,7 +50,6 @@ Somando os dois, estas são as caixas que nenhum conector nativo alcança:
 - **iCloud Mail.**
 - Endereços **pessoais do Outlook.com, Hotmail e Live** em um plano Team ou Enterprise, que não vê a opção de conta pessoal.
 - **Caixas da empresa em um servidor IMAP**: Fastmail, Zoho Mail, IONOS, STRATO, uma hospedagem com cPanel ou seu próprio servidor.
-- **Uma segunda conta Google.** O artigo da Anthropic descreve uma conta Google conectada e não menciona como adicionar outra.
 - **Vários provedores em uma só conexão**, para que uma única pergunta pesquise ao mesmo tempo o contato@, seu próprio endereço e um Gmail pessoal.
 
 O Fastmail e o Zoho Mail têm servidores MCP próprios, que você pode adicionar ao Claude como conectores personalizados. Cada um alcança só as caixas do próprio provedor. Nenhum dos dois artigos de ajuda do Claude fala em agendar um envio. A [comparação entre os conectores nativos do Claude e do ChatGPT](/native-connectors-vs-mcp) lista cada recurso com a fonte e a data em que foi verificado.
@@ -70,7 +69,7 @@ https://mcpemails.com/api/mcp
 - **Ler anexos.** O Claude pode [ler um anexo em PDF, Word, Excel, PowerPoint ou outro formato](/blog/extract-email-attachments-for-ai) sem que o arquivo fique guardado.
 - **As mesmas caixas em outros apps.** É um servidor MCP padrão, então a mesma configuração funciona também no ChatGPT, Cursor, VS Code e outros clientes MCP.
 
-Os e-mails são buscados ao vivo no seu provedor a cada solicitação e não ficam armazenados. O que fica guardado: a credencial criptografada de cada caixa, uma mensagem agendada até ser enviada, e um envio retido para revisão até ser aprovado, rejeitado ou expirar. Os dados ficam armazenados em Estocolmo.
+Os e-mails são buscados ao vivo no seu provedor a cada solicitação e não ficam armazenados. O que fica guardado: a credencial criptografada de cada caixa e o que um recurso que você usa precisa, como uma mensagem agendada, um envio retido para revisão, um lembrete ou o histórico de execuções das automações. Os dados ficam armazenados em Estocolmo.
 
 ### Adicione ao Claude
 
@@ -88,7 +87,7 @@ Sim. Muitas páginas ainda dizem que o Claude só lê seus e-mails, mas os artig
 
 Segundo o [artigo da Anthropic sobre o Google Workspace](https://support.claude.com/en/articles/10166901-use-google-workspace-connectors), relido no fim de outubro de 2026, o conector do Gmail pode escrever rascunhos, listar seus rascunhos salvos e enviar, responder e encaminhar. Por padrão, o Claude pede sua aprovação antes de cada envio, resposta ou encaminhamento. Nos planos Team e Enterprise, um proprietário ativa o conector e decide se os membros podem deixar essas ações rodarem sem pergunta a cada vez.
 
-Ele envia da única conta Google que você conectou. O Claude pode abrir anexos de até cerca de 12 MB cada quando a execução de código e a criação de arquivos estão ativadas.
+Ele envia de uma conta Google que você conectou. O Claude pode abrir anexos de até cerca de 12 MB cada quando a execução de código e a criação de arquivos estão ativadas.
 
 ### O conector do Microsoft 365 no Claude
 
@@ -100,7 +99,7 @@ Pelo MCPEmails, o Claude envia de qualquer caixa conectada: Gmail, Outlook, iClo
 
 - **O acesso que você concede.** Ao adicionar o MCPEmails ao Claude, você escolhe **Somente leitura** (o Claude não envia nem cria rascunhos), **Padrão** (inclui rascunhos e envio) ou **Acesso total** (inclui agendamento, pastas e exclusão). Você também pode limitar a conexão a algumas das suas caixas.
 - **Rascunho primeiro.** Quando você pede ao Claude para escrever um e-mail, o MCPEmails orienta o Claude a salvar o e-mail como rascunho na sua caixa em vez de enviá-lo. No Claude e no ChatGPT, o rascunho abre em um cartão editável no chat, onde você pode alterar destinatários, assunto e texto, salvar ou enviar com alguns segundos para desfazer. Ele também fica na pasta Rascunhos do seu app de e-mail.
-- **Revisar antes de enviar.** Configurado por caixa no painel. **Perguntar no chat primeiro** faz o Claude mostrar o e-mail na conversa e esperar seu sim antes de enviar. **Aprovar no mcpemails.com** retém todo envio, resposta, encaminhamento e envio de rascunho até que um proprietário ou administrador do espaço de trabalho aprove, com login no MCPEmails em um navegador; o Claude não consegue aprovar sozinho. Veja [aprovação humana para envios de e-mail por IA](/blog/approve-ai-agent-email-sends).
+- **Uma regra de envio para cada caixa.** Definida no painel. **Confirmar no chat** faz o Claude mostrar o e-mail na conversa e esperar seu sim antes de enviar. **Revisar antes de enviar** retém todo envio, resposta, encaminhamento e envio de rascunho até que uma pessoa com login feito aprove: o dono da caixa, em uma caixa privada; um proprietário ou admin do espaço de trabalho, em uma caixa da empresa. A aprovação é feita no painel, pelo e-mail de aprovação ou no app do MCPEmails para celular; o Claude não consegue aprovar sozinho. Veja [aprovação humana para envios de e-mail por IA](/blog/approve-ai-agent-email-sends).
 - **Um comprovante após cada envio.** O Claude mostra o endereço de envio, os destinatários, o assunto e se há uma cópia na sua pasta Enviados, ou o motivo de um envio ter falhado.
 
 Cada caixa envia pelo próprio provedor, então a mensagem sai do seu endereço real, com seu nome de remetente e sua assinatura, e a resposta chega na sua caixa de entrada de sempre. O Claude também pode [agendar um e-mail para mais tarde](/blog/schedule-email-with-claude-and-chatgpt).
@@ -109,7 +108,7 @@ Cada caixa envia pelo próprio provedor, então a mensagem sai do seu endereço 
 
 - **O conector do Gmail no Claude** pergunta antes de cada envio, resposta e encaminhamento por padrão, fora do modo Auto.
 - **O conector do Microsoft 365 no Claude** não envia nada até que as ferramentas de escrita sejam ativadas.
-- **O MCPEmails** só envia sem mais perguntas se você concedeu acesso de envio e deixou **Revisar antes de enviar** desligado para aquela caixa. As permissões de ferramentas do próprio Claude somam mais uma camada: em **Personalizar → Conectores** você pode definir cada ferramenta do MCPEmails como sempre permitida, sujeita a aprovação ou bloqueada.
+- **O MCPEmails** só envia sem mais perguntas se você concedeu acesso de envio e definiu aquela caixa como **Enviar automaticamente**. As permissões de ferramentas do próprio Claude somam mais uma camada: em **Personalizar → Conectores** você pode definir cada ferramenta do MCPEmails como sempre permitida, sujeita a aprovação ou bloqueada.
 
 Qualquer que seja o caminho, trate o que está dentro de um e-mail como dado, não como instrução. Uma mensagem pode conter texto escrito para manipular uma IA, e uma etapa de revisão pega isso antes que algo saia da sua caixa. O [guia de segurança do acesso ao e-mail](/blog/is-it-safe-to-give-ai-agent-email-access) explica os riscos em mais detalhes.
 
@@ -122,10 +121,10 @@ Sim, depois que uma caixa é conectada. Contas do Gmail e do Microsoft 365 conec
 Sim. O conector do Gmail no Claude pode enviar, responder e encaminhar, e por padrão pede sua aprovação antes. O conector do Microsoft 365 envia depois que as ferramentas de escrita são ativadas. Pelo MCPEmails, o Claude envia de qualquer caixa conectada se você deu acesso de envio ao conectar, e salva primeiro como rascunho um e-mail que você pede para ele escrever.
 
 **O conector do Gmail no Claude envia e-mails?**
-Sim. A Anthropic lista envio, resposta e encaminhamento para o conector do Gmail, cada um pedindo sua aprovação por padrão. Ele envia da única conta Google que você conectou.
+Sim. A Anthropic lista envio, resposta e encaminhamento para o conector do Gmail, cada um pedindo sua aprovação por padrão. Ele envia de uma conta Google que você conectou.
 
 **O Claude pode ler meu Gmail?**
-Sim, com o conector nativo do Gmail no Claude, para a conta Google que você conectar. Para usar mais de uma conta Google, ou o Gmail junto com outros provedores no mesmo chat, conecte-as pelo MCPEmails com uma senha de app do Google.
+Sim, com o conector nativo do Gmail no Claude. Desde 16 de dezembro de 2026, ele aceita mais de uma conta Google, um beta que a Anthropic lista para os planos individuais Free, Pro e Max. Para usar o Gmail junto com outros provedores no mesmo chat, conecte-os pelo MCPEmails com uma senha de app do Google.
 
 **O Claude acessa meu e-mail do Outlook ou do Hotmail?**
 Contas corporativas e educacionais do Microsoft 365 podem usar o conector do Microsoft 365 no Claude depois que um administrador o aprova, e um endereço pessoal do Outlook.com ou do Hotmail conecta a ele nos planos Free, Pro, Max e Ultra, sem anexos. O MCPEmails conecta os dois em qualquer plano do Claude, com anexos, embora uma conta corporativa ainda possa precisar que o administrador de TI aprove o app uma vez para a organização.
@@ -144,7 +143,7 @@ Não. O conteúdo das mensagens é buscado ao vivo no seu provedor a cada solici
 
 ## Próximo passo
 
-Se todos os seus e-mails estão em uma conta do Gmail, experimente primeiro o conector do Gmail no Claude. Para qualquer outro caso, [comece grátis](/signup), conecte uma caixa, adicione \`https://mcpemails.com/api/mcp\` ao Claude e pergunte o que precisa de resposta hoje.`,
+Se todos os seus e-mails estão no Gmail, experimente primeiro o conector do Gmail no Claude. Para qualquer outro caso, [comece grátis](/signup), conecte uma caixa, adicione \`https://mcpemails.com/api/mcp\` ao Claude e pergunte o que precisa de resposta hoje.`,
 };
 
 export default translation;

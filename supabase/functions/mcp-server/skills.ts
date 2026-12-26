@@ -17,27 +17,7 @@
 // adds them from CACHE_HINTS, as for every other modern result.
 // ---------------------------------------------------------------------------
 
-import { SKILL_FILES as defaultFiles } from "./skills-bundle.generated.ts";
-
-// Use the same map for the manifest, its digest and resources/read. A cached
-// attachment skill must not advertise signed Storage slots to protected workers.
-let SKILL_FILES: Readonly<Record<string, string>> = defaultFiles;
-export function useLiveAttachmentSkill(): void {
-  SKILL_FILES = {
-    ...defaultFiles,
-    "attachments/SKILL.md": `---
-name: attachments
-description: Read, download or attach files directly through a mailbox.
----
-
-{{email_extract}} returns text. Check for truncation.
-{{email_attachment}} returns the original. Large files may return a short-lived live link.
-{{attach_files}} can be copied within this mailbox by source_message_id and attachment_index. For small files use filename, mime_type and base64 data inline.
-Serialize large reads. Let other reads finish before retrying a busy request. Stored uploads and cloud export are disabled.
-`,
-  };
-  bundled = null;
-}
+import { SKILL_FILES } from "./skills-bundle.generated.ts";
 
 export const SKILLS_EXTENSION_ID = "io.modelcontextprotocol/skills";
 export const SKILL_URI_PREFIX = "skill://";

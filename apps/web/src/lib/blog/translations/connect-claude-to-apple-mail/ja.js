@@ -3,7 +3,7 @@ const translation = {
   description:
     'Apple Mailのアカウント（iCloud、Gmail、Outlook.com、Yahoo、IMAP）をClaudeに接続し、iPhoneを含むどのデバイスからでもメールの読み取り、検索、下書き、送信ができるようにする方法です。',
   coverAlt: 'Apple MailのiCloud、Gmail、Outlook、YahooのアカウントをMCPでClaudeに接続した様子',
-  content: `ClaudeをApple Mailに接続するには、メールアプリそのものではなく、Apple Mailに表示されているメールアカウントを接続します。Apple Mailはクライアントで、iCloud、Gmail、Outlook.com、Yahoo、その他のIMAPアカウントを各プロバイダーのサーバーから同期しているだけです。MCPEmailsはサーバー側で同じアカウントにClaudeを接続するので、ClaudeにはApple Mailと同じ受信トレイ、フォルダー、下書き、送信済みメールが見えます。claude.ai、Claude Desktop、iPhoneのClaudeアプリから使え、Macの電源が入っている必要はありません。
+  content: `ClaudeにはApple MailやiCloud Mail用の組み込みコネクタがありません。Claude自身のメール用コネクタが対応しているのはGmailとMicrosoft 365です。ClaudeをApple Mailに接続するには、メールアプリそのものではなく、Apple Mailに表示されているメールアカウントを接続します。Apple Mailはクライアントで、iCloud、Gmail、Outlook.com、Yahoo、その他のIMAPアカウントを各プロバイダーのサーバーから同期しているだけです。MCPEmailsはサーバー側で同じアカウントにClaudeを接続するので、ClaudeにはApple Mailと同じ受信トレイ、フォルダー、下書き、送信済みメールが見えます。claude.ai、Claude Desktop、iPhoneのClaudeアプリから使え、Macの電源が入っている必要はありません。
 
 ## ClaudeはApple Mailに接続できる？
 
@@ -53,7 +53,7 @@ Appleは、ほかのアプリからAppleアカウントのパスワードでロ�
 3. **Generate an app-specific password**（アプリ用パスワードを生成）を選び、名前を\`MCPEmails\`にして、Appleが表示するパスワードをコピーします。
 4. MCPEmailsで**iCloud**を選び、iCloudのアドレスを入力して、そのパスワードを貼り付けます。
 
-これには、Appleアカウントで2ファクタ認証が有効になっている必要があります。注意点が1つあります。Appleアカウントのパスワードを変更すると、すべてのアプリ用パスワードが無効になるため、パスワード変更後は新しいものを生成して再接続してください。詳しくは[iCloud、Fastmail、IMAPのガイド](/blog/connect-icloud-fastmail-imap-to-claude)をご覧ください。
+これには、Appleアカウントで2ファクタ認証が有効になっている必要があります。注意点が1つあります。Appleアカウントのパスワードを変更すると、すべてのアプリ用パスワードが無効になるため、パスワード変更後は新しいものを生成して再接続してください。手順は[iCloud MailをClaudeやChatGPTに接続するページ](/connect/icloud)で順に説明しています。詳しくは[iCloud、Fastmail、IMAPのガイド](/blog/connect-icloud-fastmail-imap-to-claude)をご覧ください。
 
 ### Gmail
 
@@ -99,7 +99,11 @@ Claudeは各アカウントのサーバー上のコピー、つまりApple Mail�
 - **「このMac内」のメールボックスは見えません。** Appleはこれらを作成したMacだけに保存するため、サーバーへの接続からは見えません。Claudeに見つけてほしいものは、アカウントの下のメールボックスに移してください。
 - **POPアカウントは一部しか見えない場合があります。** Apple MailがPOPで使っているアカウントでは、Macにダウンロードした後に古いメールがサーバーから削除されていることがあります。MCPEmailsはIMAPで接続するため、Claudeが見られるのはサーバーに残っているメールだけです。
 
-メールはリクエストのたびにプロバイダーからリアルタイムで取得され、MCPEmailsには保存されません。唯一の例外は予約送信したメッセージで、送信されるまで保持されます。
+メールはリクエストのたびにプロバイダーからリアルタイムで取得され、MCPEmailsには保存されません。例外は、予約送信するメッセージや承認待ちの送信など、機能が保持する必要があるものと、リマインダーや自動化の実行ログが保持するわずかな情報です。
+
+## AppleのカレンダーとiCloudカレンダー
+
+メールとカレンダーは別々の接続です。iCloudカレンダーもAppleのアプリ用パスワードで接続します。MCPEmailsのダッシュボードで**Calendars**を開き、**Apple iCloud**を選んで、Appleアカウントのメールアドレスとアプリ用パスワードを入力してください。共有するカレンダーは自分で選べます。空き状況だけを共有することもでき、その場合Claudeには予定が入っている時間帯だけがわかり、予定のタイトルは非公開のままです。メールアプリと同じく、カレンダーアプリも複数のアカウントのカレンダーを表示できるので、接続する前にどのカレンダーがiCloudのものかを確認してください。
 
 ## 試してみたいプロンプト
 
@@ -115,7 +119,7 @@ Claudeは各アカウントのサーバー上のコピー、つまりApple Mail�
 
 ## 同じアカウントにChatGPTを接続する
 
-コネクタURLは標準的なMCPサーバーなので、ChatGPTからも同じApple Mailのアカウントを使えます。chatgpt.comでカスタムMCPサーバーとして追加します。OpenAIのヘルプセンターによると、この手順はWebでのみ行えます。追加できるプランやワークスペースの役割はよく変わるため、最新の手順は[ChatGPTの設定ページ](/docs/chatgpt)にまとめ、よくあるエラーは[ChatGPTのメールガイド](/blog/connect-chatgpt-to-email)で説明しています。
+ChatGPTには、すべてのプランでOpenAI製のiCloud Mailプラグインが組み込まれています。接続できるiCloudメールボックスは1つです。同じ受信トレイをClaudeでも使いたい場合や、Gmail、Outlookなどのアカウントも一緒に使いたい場合は、ChatGPTのプラグインディレクトリにあるMCPEmailsのプラグイン、**Any Mailbox**をインストールしてください。すべてのChatGPTプランで使えますが、BusinessやEnterpriseでは、先に管理者の許可が必要な場合があります。手順は[iCloud MailをClaudeやChatGPTに接続するページ](/connect/icloud)に、その他のアカウントは[ChatGPTの設定ページ](/docs/chatgpt)に、よくあるエラーは[ChatGPTのメールガイド](/blog/connect-chatgpt-to-email)にまとめています。
 
 ## 主導権を自分で握っておく
 
@@ -143,7 +147,7 @@ iCloudは、ほかのアプリからはアプリ用パスワードしか受け�
 いいえ。これらのメールボックスはMacの中にしかありません。メッセージをiCloudなどのアカウントの下のメールボックスに移せば、Claudeから見えるようになります。
 
 **メールは保存されますか？**
-いいえ。リクエストのたびにプロバイダーからメールをリアルタイムで取得し、破棄します。例外は、送信されるまで保持される予約メッセージと、MCPEmailsが保管する各アカウントの暗号化された認証情報です。すべてのプロバイダーの詳しい手順は、[Claudeをメールに接続するガイド](/blog/connect-claude-to-email)にあります。
+いいえ。リクエストのたびにプロバイダーからメールをリアルタイムで取得し、破棄します。MCPEmailsが保管するのは、各アカウントの暗号化された認証情報と、予約メッセージ、承認待ちの送信、自動化の実行ログなど、利用する機能に必要なものです。すべてのプロバイダーの詳しい手順は、[Claudeをメールに接続するガイド](/blog/connect-claude-to-email)にあります。
 
 ## 次のステップ
 

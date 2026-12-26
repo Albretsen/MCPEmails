@@ -6,7 +6,7 @@ const translation = {
     'Firmas de correo para Claude: configura una firma por bandeja una vez y Claude firma cada mensaje que envía, en todos los proveedores',
   content: `Cuando Claude envía un correo por ti, debería parecer que lo enviaste tú. Eso incluye la despedida: tu nombre, tu cargo, la línea de tu empresa, ese enlace a tu página de reservas. Hasta ahora, o bien escribías tu firma en cada prompt, o aceptabas correos que terminaban de forma un poco abrupta. Hoy eso cambia: **MCPEmails ahora aplica tu firma automáticamente a cada mensaje que Claude envía.**
 
-Las firmas son **por bandeja**. Cada buzón conectado conserva la suya, así que la firma de fundador va en tu dirección de trabajo y un sencillo "Un saludo, Sam" va en la personal. Una vez configurada, no vuelves a pensar en ella.
+Las firmas son **por bandeja**. Cada buzón conectado conserva la suya, así que la firma de fundador va en tu dirección de trabajo y un sencillo "Un saludo, Sam" va en la personal. Una vez configurada, no vuelves a pensar en ella. En un espacio de trabajo Business, un buzón de empresa sin firma propia usa la **Firma de la empresa** que un propietario o administrador define en **Ajustes**, **Buzones de la empresa**, rellenada con el nombre, el cargo, el teléfono y el correo de cada remitente.
 
 ## Qué se firma
 

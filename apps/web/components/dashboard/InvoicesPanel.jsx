@@ -1,6 +1,5 @@
 'use client';
 
-import { limitedStagingFeatures } from './limited-staging';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { destinationsFor } from '@/lib/invoices/policy';
 import { useLocale } from 'next-intl';
@@ -9,11 +8,10 @@ import { Badge, Btn, Icon } from '../Primitives';
 import { CollectionForm, ScanForm, destinationName } from './InvoiceSetup';
 import {
   InvoiceRowsSkeleton, InvoiceSkeleton, InvoiceFilters, InvoiceLoadingHeader, InvoiceLoadingMeta,
-  InvoicePaywall, emptyFilters, hasFilters, stagingNote, invoiceLayoutKey, useInvoiceSetupHint,
+  InvoicePaywall, emptyFilters, hasFilters, invoiceLayoutKey, useInvoiceSetupHint,
 } from './InvoiceSkeleton';
 import { invoiceCopy } from './invoice-copy.mjs';
 
-const stagingDeliveryDisabled = () => limitedStagingFeatures();
 const needsReview = item => ['review', 'failed'].includes(item.status);
 const disabledKind = item => ['disabled_kind', 'skipped_kind'].includes(item.reason);
 // Exclusions apply to the entire file. Keep the explanation visible but never
@@ -87,7 +85,7 @@ function Decisions({ items, c, data, run, pending, open }) {
       onClick={() => run({ action: 'skip', ids })}>{c.skip}</Btn>}
     {items.every(canExport) && <Btn variant="secondary" icon="download" disabled={!!pending} busy={pending === 'zip'}
       onClick={() => run({ action: 'zip', ids })}>{c.zip}</Btn>}
-    {!stagingDeliveryDisabled() && allowed && items.every(canSend) && (mixed
+    {allowed && items.every(canSend) && (mixed
       ? <span className="inv-sub">{c.mixedTargets}</span>
       : targets.length
       ? <Btn disabled={!!pending} onClick={() => open({ type: 'confirm', items, targets })}>{c.send}</Btn>
@@ -496,16 +494,15 @@ export default function InvoicesPanel({ invoiceSetup, air = false, workspaceId, 
         <div className="grow">
           <div className="inv-inline">
             <h1 className="page-title">{c.title}</h1>
-            {!stagingDeliveryDisabled() && paid && configured && (settings.enabled
+            {paid && configured && (settings.enabled
               ? <Badge tone="live" dot="live">{c.running}</Badge> : <Badge>{c.paused}</Badge>)}
           </div>
-          <div className="page-sub">{stagingDeliveryDisabled() ? stagingNote
-            : first ? c.intro : !configured ? c.safe
+          <div className="page-sub">{first ? c.intro : !configured ? c.safe
             : [mode, ...settings.destinations.map(destinationName)].join(' · ')}</div>
         </div>
         {!first && <div className="inv-inline">
           {settings.enabled && <Btn variant="ghost" busy={pending === 'pause'} disabled={!!pending} onClick={() => run({ action: 'pause' })}>{c.pause}</Btn>}
-          {!stagingDeliveryDisabled() && paid && canConfigure && configure}
+          {paid && canConfigure && configure}
           {canConfigure && <Btn icon="search" variant={configured ? 'primary' : 'secondary'}
             disabled={!!pending || data.busy || !data.inboxes.length} onClick={() => open({ type: 'scan' })}>{c.scan}</Btn>}
         </div>}
@@ -518,7 +515,7 @@ export default function InvoicesPanel({ invoiceSetup, air = false, workspaceId, 
         <div className="inv-intro">
           <span className="inv-symbol"><Icon name="invoice" size={22} /></span>
           <h2>{c.preview}</h2>
-          {!stagingDeliveryDisabled() && <div className="inv-sub">{c.setupHint}</div>}
+          <div className="inv-sub">{c.setupHint}</div>
         </div>
         {data.inboxes.length ? <ScanForm {...actions} error={error} />
           : <div className="modal-foot"><Btn icon="plus" onClick={onConnect}>{c.connect}</Btn></div>}

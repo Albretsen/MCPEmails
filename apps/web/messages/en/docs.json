@@ -23,13 +23,13 @@
       "signup": {
         "label": "Sign up & connect an inbox",
         "heading": "Create your account and connect your inbox",
-        "body": "Sign up at mcpemails.com, then go to Dashboard → Inboxes → Connect Inbox. Pick Gmail, Outlook, iCloud, Fastmail, or any IMAP inbox, then complete the OAuth flow or paste an app password. Your inbox is ready in under a minute.",
+        "body": "Sign up at mcpemails.com, then go to Dashboard → Inboxes → Connect inbox. Pick Gmail, Outlook, iCloud, Fastmail, or any IMAP inbox, then complete the OAuth flow or paste an app password. Your inbox is ready in under a minute.",
         "cta": "Connect your inbox →"
       },
       "apikey": {
         "label": "Create an API key",
         "heading": "Generate a bearer token for your agent",
-        "body": "In Dashboard → API Keys, click \"Create key\". Name it, select the scopes your agent needs (read:email, search:email, send:email, manage:folders, delete:email, manage:drafts, manage:contacts, schedule:email, and manage:automations), then copy the key. It is shown only once."
+        "body": "In Dashboard → API keys, click \"New key\". Name it, select the scopes your agent needs (read:email, search:email, send:email, manage:folders, delete:email, manage:drafts, manage:contacts, schedule:email, and manage:automations), then copy the key. It is shown only once."
       },
       "addclient": {
         "label": "Add MCPEmails to your agent",
@@ -58,7 +58,7 @@
     "eyebrow": "Endpoint",
     "heading": "One URL, standard MCP.",
     "sub": "All traffic goes to a single Streamable HTTP endpoint. Authenticate with a bearer token from your dashboard.",
-    "bodyMethods": "Send a JSON-RPC 2.0 request body. Supported methods: <code>initialize</code>, <code>tools/list</code>, <code>tools/call</code>, <code>prompts/list</code>, and <code>prompts/get</code>.",
+    "bodyMethods": "Send a JSON-RPC 2.0 request body. Supported methods: <code>initialize</code>, <code>ping</code>, <code>tools/list</code>, <code>tools/call</code>, <code>prompts/list</code>, <code>prompts/get</code>, <code>resources/list</code>, <code>resources/read</code> and <code>resources/templates/list</code>.",
     "infoTransport": "Transport: <b>Streamable HTTP</b> (MCP 2025-06-18)",
     "infoAuth": "Auth: <b>Authorization: Bearer &lt;api-key&gt;</b>",
     "infoRateLimits": "Rate limits: <b>per-minute, hourly and daily windows per key</b>, sized to your plan, plus the plan's workspace ceiling",
@@ -73,7 +73,7 @@
     "sub": "These are provider-aware capabilities of the same compact, action-based MCP interface, not a separate tool catalogue for every edge case.",
     "approval": {
       "heading": "Server-enforced send approval",
-      "body": "Turn on approval to hold sends, replies, forwards, draft sends and scheduled sends. Only the mailbox owner can approve mail from a private inbox. For company inboxes, a workspace owner or admin decides. If the scheduled time has passed, approval queues the email for immediate sending."
+      "body": "Each inbox has a sending rule: Review before sending, Confirm in chat or Send automatically. With Review before sending, nothing an AI assistant or API key sends leaves until a signed-in person approves it. The <b>Approvals</b> section below says who decides, where, and how long a held send waits."
     },
     "portable": {
       "heading": "Provider compatibility profiles",
@@ -81,7 +81,7 @@
     },
     "content": {
       "heading": "Attachments and original email",
-      "body": "Read a selected attachment as transient text for supported text files, CSV, HTML, JSON, and text-layer PDFs, or download the provider-stored original as a portable <code>.eml</code>. Extraction does not run embedded code or OCR images."
+      "body": "Read a selected attachment as transient text: Word, Excel, PowerPoint, OpenDocument, RTF, EPUB, attached emails, calendar invites, contact cards, zip and tar archives, text, CSV, HTML, JSON and PDFs that contain real text. Or download the provider-stored original as a portable <code>.eml</code>. Extraction does not run embedded code or OCR images."
     },
     "reliable": {
       "heading": "Reliable, reviewable automation",
@@ -96,25 +96,70 @@
       "body": "Create an unsent reply in its original conversation for human review. Sends, replies, and forwards can use another From address only when it is a verified Send As identity returned by <code>inbox_list</code>: for Gmail connected through the Gmail API, one Gmail has verified; for an IMAP inbox, an address verified in the dashboard with a code we email to it. Outlook sends from its connected address."
     }
   },
+  "approvals": {
+    "eyebrow": "Approvals",
+    "heading": "Who decides before an email goes out.",
+    "sub": "Each inbox has a sending rule. It covers sends, replies, forwards, draft sends and scheduled sends made by an AI assistant or an API key.",
+    "rules": {
+      "heading": "The three sending rules",
+      "review": "<b>Review before sending.</b> Nothing leaves until a signed-in person approves it.",
+      "chat": "<b>Confirm in chat.</b> The assistant shows the message and asks for a yes in chat, then sends that exact message. This is not a signed-in approval.",
+      "auto": "<b>Send automatically.</b> No routine confirmation. The workspace rule and safety holds below still apply."
+    },
+    "items": {
+      "set": {
+        "heading": "Where to set it",
+        "body": "In the dashboard, open <b>Inboxes</b>, click the inbox and open <b>Sending rule</b>. Choose a rule and press <b>Save review setting</b>. Only workspace owners and admins can change it."
+      },
+      "who": {
+        "heading": "Who can approve",
+        "body": "Company mailbox: a workspace owner or admin. Private mailbox: only its owner, and nobody else sees the request. An AI assistant or API key can never approve. The card in the chat can reject; approving opens mcpemails.com, where you must be signed in."
+      },
+      "where": {
+        "heading": "Where to approve",
+        "body": "On the <b>Approvals</b> page in the dashboard, from the approval email, or in the MCPEmails app for iPhone and Android. A workspace can also get a Slack message for each held send from a company mailbox shared with everyone: connect it on the Approvals page under <b>Settings</b>, <b>Slack channel</b>."
+      },
+      "expiry": {
+        "heading": "How long a held send waits",
+        "body": "One day by default. An owner or admin can choose 1, 3, 7 or 14 days on the Approvals page under <b>Settings</b>, <b>Held sends expire after</b>. After that the request expires and nothing is sent. An approved email goes out right away, or at its scheduled time."
+      },
+      "forwards": {
+        "heading": "Forwards from automations",
+        "body": "A forward made by an automation waits for approval whatever the sending rule says, for at least 7 days. The exception is a no-approval rule: an owner or admin adds one on the <b>Automations</b> page for up to 20 exact addresses, and forwards to those addresses go out without approval. On a private mailbox, only a rule its owner made counts."
+      },
+      "outside": {
+        "heading": "Outside recipients on Business",
+        "body": "An owner or admin can fill in <b>Allowed recipient domains</b> under Settings, Workspace, Advanced. Email to anyone outside those domains then waits for approval, also when the inbox is set to Send automatically. On a company mailbox a workspace owner or admin approves it, on a private mailbox its owner."
+      },
+      "holds": {
+        "heading": "Safety holds",
+        "body": "Two holds apply under every rule. When one identical message goes to many recipients within an hour, further copies wait for approval and other email sends normally. When the mail provider refuses several messages, sending from that inbox pauses for a while."
+      },
+      "api": {
+        "heading": "What a script or agent sees",
+        "body": "A held send returns <code>status: \"pending_approval\"</code> with an <code>approval_id</code> and a <code>review_url</code>. Nothing has left, so do not send it again. Under Confirm in chat the first call is refused with <code>chat_confirmation_required</code>: repeat the identical call with the <code>confirmation</code> code it gave, between 5 seconds and 30 minutes later."
+      }
+    }
+  },
   "oauth": {
     "eyebrow": "OAuth connection",
     "heading": "Zero-config for OAuth-capable clients.",
     "sub": "MCP clients that support OAuth 2.0 (claude.ai, Claude Desktop, Cursor, and others) connect automatically via authorization code + PKCE. No API key, no config file. Paste the URL and click Connect.",
-    "step1": "<b>Step 1:</b> Go to claude.ai → Customize → Connectors → Add connector",
-    "step2": "<b>Step 2:</b> Paste <code>https://mcpemails.com/api/mcp</code> as the server URL",
-    "step3": "<b>Step 3:</b> Click Connect. MCPEmails opens an authorization screen",
+    "step1": "<b>Step 1:</b> Go to claude.ai → Customize → Connectors → + Add → Add custom connector",
+    "step2": "<b>Step 2:</b> Name it MCPEmails and paste <code>https://mcpemails.com/api/mcp</code> as the URL",
+    "step3": "<b>Step 3:</b> Click Continue, then Add. MCPEmails opens an authorization screen",
     "step4": "<b>Step 4:</b> Sign in with your MCPEmails account and approve access",
     "stepDone": "<b>Done:</b> Every tool your approved scopes allow is live. claude.ai refreshes tokens automatically",
     "howTitle": "How it works under the hood",
     "howP1": "claude.ai registers itself via <b>RFC 7591 Dynamic Client Registration</b>, so you never pre-register a client ID.",
     "howP2": "Authorization uses <b>OAuth 2.0 Authorization Code + PKCE</b> (RFC 7636), so no client secret is ever transmitted.",
     "howP3": "Tokens are scoped to exactly the permissions you approve: <code>read:email</code>, <code>search:email</code>, <code>send:email</code>, <code>manage:folders</code>, <code>delete:email</code>, <code>manage:drafts</code>, <code>manage:contacts</code>, <code>schedule:email</code>, and <code>manage:automations</code>.",
-    "noOauthNote": "<b>Using a client without OAuth support?</b> Create an API key in Dashboard → API Keys and pass it as a bearer token. API key and OAuth connections use the same MCP endpoint and the same tool catalogue."
+    "noOauthNote": "<b>Using a client without OAuth support?</b> Create an API key in Dashboard → API keys and pass it as a bearer token. API key and OAuth connections use the same MCP endpoint and the same tool catalogue."
   },
   "tools": {
     "eyebrow": "Tool reference",
     "heading": "{toolCount} tools. Every email operation your agent needs.",
-    "sub": "<b>Targeting an inbox is optional.</b> When your key has exactly one inbox, every per-inbox tool auto-resolves it, with no <code>inbox_id</code> needed. With multiple inboxes, pass either <code>inbox_id</code> (the UUID from <code>inbox_list</code>) or <code>inbox</code> (the inbox's email address). Most tools take an <code>action</code> argument that selects the operation; the badges show the scope(s) each one needs, and <code>tools/list</code> only returns the tools your key (or OAuth token) is scoped for. A full-scope key sees {listedToolCount} tools in <code>tools/list</code>: these {toolCount} plus {appOnlyToolCount} approval, bulk-operation, draft-editor and automation-card tools your MCP client drives from the cards it renders for you, rather than ones you compose by hand. Click \"Show example\" to see a full request and response.",
+    "sub": "<b>Targeting an inbox is optional.</b> When your key has exactly one inbox, every per-inbox tool auto-resolves it, with no <code>inbox_id</code> needed. With multiple inboxes, pass either <code>inbox_id</code> (the UUID from <code>inbox_list</code>) or <code>inbox</code> (the inbox's email address). Most tools take an <code>action</code> argument that selects the operation; the badges show the scope(s) each one needs, and <code>tools/list</code> only returns the tools your key (or OAuth token) is scoped for. A full-scope key sees {listedToolCount} tools in <code>tools/list</code>: these {toolCount} plus {appOnlyToolCount} approval, bulk-operation, draft-editor and automation-card tools your MCP client drives from the cards it renders for you, rather than ones you compose by hand. A key with a calendar or address book connected in the dashboard also lists tools for reading them; they are not counted here. Click \"Show example request & response\" to see both in full.",
     "noParams": "No parameters. Call with an empty arguments object:",
     "showExample": "Show example request & response",
     "hideExample": "Hide example request & response",
@@ -128,23 +173,26 @@
     "badgeOptional": "optional",
     "inbox_list": {
       "title": "List Inboxes",
-      "desc": "Returns every inbox the current API key or OAuth token can access. Call this first to discover inbox_id values, so you never copy-paste UUIDs from the dashboard. Each result includes the email address, provider, optional service brand (icloud/yahoo/zoho/yandex/generic/fastmail), a capabilities object, and a versioned compatibility profile. The profile labels each normalized operation exact, different, or unavailable so an agent can choose a portable workflow without hiding provider differences.",
+      "desc": "Returns every inbox the current API key or OAuth token can access. Call this first to discover inbox_id values, so you never copy-paste UUIDs from the dashboard. Each result includes the email address, provider (the connector), optional service brand (gmail/fastmail/icloud/yahoo/zoho/yandex/generic, set on inboxes reached over IMAP), a capabilities object, and a versioned compatibility profile. A Gmail address connected with an app password has provider imap and service gmail. The profile labels each normalized operation exact, different, or unavailable so an agent can choose a portable workflow without hiding provider differences. The result also carries your review checkpoints, saved searches and workflows, and follow-up counts.",
       "params": {
-        "provider": "Optional filter: return only inboxes served by this provider. One of: gmail, outlook, fastmail, imap. Omit to list every inbox the key can access.",
-        "include_capabilities": "Whether each inbox includes its capabilities object and compatibility profile. Default true; set false for a compact list of just inbox_id, email address, display name, provider, and service brand."
+        "provider": "Optional filter: return only inboxes reached through this connector. One of: gmail, outlook, fastmail, imap. A Gmail mailbox connected over IMAP is provider imap. Omit to list every inbox the key can access.",
+        "service": "Optional filter: return only inboxes of this brand. One of: gmail, fastmail, icloud, yahoo, zoho, yandex, generic. Set on inboxes reached over IMAP, so service gmail means Gmail with an app password.",
+        "include_capabilities": "Whether each inbox includes its capabilities object and compatibility profile. Default true; set false for a compact list of just inbox_id, email address, display name, provider, and service brand.",
+        "inbox": "Return only this inbox, by its email address or inbox_id."
       }
     },
     "email_read": {
       "title": "Read Email",
-      "desc": "Read, list, and search messages in an inbox. Set action: 'list' for recent message summaries (newest first, with folder/unread filtering and pagination), 'read' for the full content of one message_id (text body, optional sanitized HTML and attachments), 'read_batch' to fetch up to 50 message_ids in one call, 'search' for structured, provider-agnostic filters (from, to, cc, subject, body, text, unread, has_attachment, flagged, since, before), 'attachment' to download a single attachment (by attachment_index or filename), returned in the MCP-native content block for its type (image/audio/embedded resource), up to 25 MB, 'extract' to return readable text from one selected attachment without returning its bytes, or 'original' to download the complete provider-stored MIME message as a portable .eml file, up to 25 MB. Original messages are returned as a saveable resource, never rendered or sanitized as model text. Extraction is transient and supports text, JSON, CSV/TSV, HTML, and best-effort text-layer PDF extraction; it does not perform OCR or execute embedded code. Read-only: never changes anything. The 'search' action is also unlocked on its own by the narrower search:email scope. Long bodies come back in windows: check body_truncated, then pass body_next_offset back as body_offset to continue. On Outlook, a text criterion (from, to, cc, subject, body, text or query) cannot be combined with unread, has_attachment, flagged, since or before: those filters are then not applied, and the result says which. With thread, the server returns the newest messages in chronological order. Check partial for gaps. On IMAP, a changed subject can hide replies.",
+      "desc": "Read, list, and search messages in an inbox. Set action: 'list' for recent message summaries (newest first, with folder/unread filtering and pagination), 'read' for the full content of one message_id (text body, optional sanitized HTML and attachments), 'read_batch' to fetch up to 50 message_ids in one call, 'search' for structured, provider-agnostic filters (from, to, cc, subject, body, text, unread, has_attachment, flagged, since, before), 'attachment' to download a single attachment (by attachment_index or filename), returned in the MCP-native content block for its type (image/audio/embedded resource), up to 25 MB, 'extract' to return readable text from one selected attachment without returning its bytes, 'original' to download the complete provider-stored MIME message as a portable .eml file, up to 30 MB, 'send_status' to ask whether an earlier send went out, by its idempotency_key or send_id, without sending anything, or 'invoice_status' for invoice collection counts for one inbox (workspace owner or admin). Original messages are returned as a saveable resource, never rendered or sanitized as model text. Extraction is transient and reads Word, Excel, PowerPoint, OpenDocument, RTF, EPUB, attached emails (.eml, .msg), calendar invites, contact cards, zip and tar archives, text, JSON, CSV/TSV, HTML and PDFs that contain real text, in any language; it does not perform OCR or execute embedded code. Images and scanned PDFs come back as pictures where the app shows them. Read-only: never changes anything. The 'search' action is also unlocked on its own by the narrower search:email scope, and 'send_status' by send:email. Long bodies come back in windows: check body_truncated, then pass body_next_offset back as body_offset to continue. On Outlook, a text criterion (from, to, cc, subject, body, text or query) cannot be combined with unread, has_attachment, flagged, since or before: those filters are then not applied, and the result says which. With thread, the server returns the newest messages in chronological order. Check partial for gaps. On IMAP, a changed subject can hide replies.",
       "params": {
-        "action": "Which operation to perform: \"list\" (recent message summaries), \"read\" (full content of one message_id), \"read_batch\" (several message_ids), \"thread\" (conversation from one message_id), \"search\" (structured filters), \"attachment\" (download one attachment as base64), \"extract\" (read one attachment as text, without returning its bytes), or \"original\" (download one complete provider-stored MIME message as a .eml file). Determines which other arguments apply.",
+        "action": "Which operation to perform: \"list\" (recent message summaries), \"read\" (full content of one message_id), \"read_batch\" (several message_ids), \"thread\" (conversation from one message_id), \"search\" (structured filters), \"attachment\" (download one attachment as base64), \"extract\" (read one attachment as text, without returning its bytes), \"original\" (download one complete provider-stored MIME message as a .eml file), \"send_status\" (whether an earlier send went out) or \"invoice_status\" (invoice collection counts for one inbox). Determines which other arguments apply.",
         "inbox_id": "UUID of the inbox to read from. Optional: auto-resolved when the key has exactly one inbox; otherwise pass this or inbox. Call inbox_list to discover inbox IDs.",
         "inbox": "Email address of the inbox to use, as a friendly alternative to inbox_id. Optional; ignored if inbox_id is given.",
         "message_id": "Provider message ID to read (actions 'read', 'thread', 'attachment', or 'original'), from a prior list or search.",
         "message_ids": "Provider message IDs to read (action 'read_batch'), from a prior list or search. Max 50 per call.",
         "attachment_index": "0-based index of the attachment to download (action 'attachment'), matching the order in 'read'’s attachments list. Takes precedence over filename. Omit both when the message has exactly one attachment.",
         "filename": "Name of the attachment to download (action 'attachment'), case-insensitive exact match. Ignored if attachment_index is given.",
+        "content_id": "An inline image's Content-ID, as the HTML body names it in src=\"cid:...\" (action 'attachment'). Takes precedence over attachment_index and filename.",
         "folder": "Folder to list (action 'list'). Default \"INBOX\". Other values: \"SENT\", \"DRAFTS\", \"TRASH\".",
         "limit": "Max results to return (action 'list' or 'search'). Default 20, max 100. thread: 1-50 (default 20).",
         "offset": "Zero-based pagination offset (action 'list' or 'search'). Default 0.",
@@ -152,8 +200,7 @@
         "body_offset": "Character offset into the plain-text body (action 'read'/'read_batch'). Default 0. Pass the returned body_next_offset back to continue.",
         "body_html_offset": "As body_offset, for the sanitized HTML body when include_html is true. Default 0.",
         "body_max_chars": "Characters of body returned per message. Default 8000 for 'read', 2000 for 'read_batch'. Maximum 50000. thread: default 2000 (0 = headers only).",
-        "include_attachments": "Include base64 attachment data (action 'read'/'read_batch'). On 'read_batch' the 10 MB total is shared across all messages in the call. Default false.",
-        "mark_as_read": "Mark the message(s) as read after fetching (action 'read'/'read_batch'). Default false.",
+        "include_attachments": "Include base64 attachment data (action 'read'/'read_batch'). A file over 2 MB is not inlined: fetch it with action 'attachment'. On 'read_batch' the 10 MB total is shared across all messages in the call. Default false.",
         "from": "Sender to match (action 'search'): email address, display name, or fragment (e.g. \"alice@example.com\" or \"Alice\").",
         "to": "Primary (To) recipient to match (action 'search'): email address, display name, or fragment.",
         "cc": "Carbon-copy (Cc) recipient to match (action 'search'): email address, display name, or fragment.",
@@ -166,7 +213,9 @@
         "since": "ISO 8601 date or datetime (action 'search'); return messages received on/after (>=) this instant. E.g. \"2026-06-01\".",
         "before": "ISO 8601 date or datetime (action 'search'); return messages received strictly before (<) this instant.",
         "query": "Raw provider-native query string (action 'search', escape hatch). Prefer the structured fields above. Combined with them where supported; ignored on Fastmail.",
-        "include_folders": "Restrict a search to these folder names (action 'search'). On generic IMAP, omitting it searches INBOX only; name your archive or sent folders to widen it. Gmail and Outlook search every folder except the trash (Deleted Items on Outlook; Gmail also skips Spam); name it to include it."
+        "include_folders": "Restrict a search to these folder names (action 'search'). On generic IMAP, omitting it searches INBOX only; name your archive or sent folders to widen it, or pass \"*\" for every folder (on IMAP, trash and spam only when named). Gmail and Outlook search every folder except the trash (Deleted Items on Outlook; Gmail also skips Spam); name it to include it.",
+        "idempotency_key": "The idempotency_key the send used, exactly as sent (action 'send_status'). Pass this or send_id.",
+        "send_id": "The send_id a send's result returned (action 'send_status'). Pass this or idempotency_key."
       }
     },
     "email_save_to_cloud": {
@@ -186,7 +235,7 @@
     },
     "email_organize": {
       "title": "Organize Email",
-      "desc": "Move, copy, flag, or archive messages you name by message_id. Set action: 'move'/'move_batch' (relocate to a destination_folder_id), 'copy'/'copy_batch' (duplicate into a destination_folder_id, leaving the original in place; available wherever inbox_list reports capabilities.copy true: every IMAP inbox, including a Gmail address connected over IMAP, and Outlook), 'flag' (set read/unread/flagged via flag_action on message_ids), or 'archive' (move one message out of the Inbox). Get the ids from email_read first. Every action touches only the ids you pass and is undone by another call: a move by a move back, archive by a move into the Inbox, flag by the opposite flag, and a copy leaves the original where it was. On Gmail, move adds the destination label and removes INBOX; other labels remain, moving a message out of Trash or Spam also clears TRASH/SPAM so it is a genuine restore, and the Gmail API connector (provider 'gmail') has no native copy — a Gmail mailbox connected over IMAP copies like any other IMAP inbox. To move everything matching a search instead of a list of ids, use email_search_and_move: it is its own tool because one wrong filter there relocates a whole inbox. Every action needs manage:folders. Deleting messages lives in its own email_delete tool.",
+      "desc": "Move, copy, flag, or archive messages you name by message_id. Set action: 'move'/'move_batch' (relocate to a destination_folder_id), 'copy'/'copy_batch' (duplicate into a destination_folder_id, leaving the original in place; available wherever inbox_list reports capabilities.copy true: every IMAP inbox, including a Gmail address connected over IMAP, and Outlook), 'flag' (set read/unread/flagged via flag_action on message_ids), or 'archive' (move one message out of the Inbox). Get the ids from email_read first. Every action touches only the ids you pass and is undone by another call: a move by a move back, archive by a move into the Inbox, flag by the opposite flag, and a copy leaves the original where it was. On Gmail, move adds the destination label and removes INBOX; other labels remain, moving a message out of Trash or Spam also clears TRASH/SPAM so it is a genuine restore, and the Gmail API connector (provider 'gmail') has no native copy; a Gmail mailbox connected over IMAP copies like any other IMAP inbox. To move everything matching a search instead of a list of ids, use email_search_and_move: it is its own tool because one wrong filter there relocates a whole inbox. Every action needs manage:folders. Moving a message to Trash also needs delete:email. To mark messages read, use action 'flag' with flag_action \"read\". Deleting messages lives in its own email_delete tool.",
       "params": {
         "action": "Which operation to perform: \"move\", \"move_batch\", \"copy\", \"copy_batch\", \"flag\", or \"archive\". Determines which other arguments apply. Moving every message a search matches is the separate email_search_and_move tool.",
         "inbox_id": "UUID of the inbox that owns the messages. Optional: auto-resolved when the key has exactly one inbox; otherwise pass this or inbox. Call inbox_list to get available inbox IDs.",
@@ -199,7 +248,7 @@
     },
     "email_search_and_move": {
       "title": "Search and Move",
-      "desc": "Move every message matching a search into a destination folder, in one server-side operation, so no message ID is ever stale by the time it is used. Search on the same structured, provider-agnostic fields as email_read (from, to, cc, subject, body, text, unread, has_attachment, flagged, since, before), which the server translates into the inbox's native syntax; query is a raw escape hatch. This is a separate tool from email_organize, and it is the one flagged destructive to your MCP client, because it acts on everything the filter matches rather than on ids you chose: one wrong filter relocates a whole inbox. To move messages you have already listed, use email_organize (action 'move' or 'move_batch') instead. Bounded by limit, default and maximum 500: check has_more in the result before reporting a mailbox fully swept, and finish any remainder with email_organize (action 'move_batch'). On Gmail, moving adds the destination label and removes INBOX. Returns succeeded/failed counts and a per-message result. Needs manage:folders.",
+      "desc": "Move every message matching a search into a destination folder, in one server-side operation, so no message ID is ever stale by the time it is used. Search on the same structured, provider-agnostic fields as email_read (from, to, cc, subject, body, text, unread, has_attachment, flagged, since, before), which the server translates into the inbox's native syntax; query is a raw escape hatch. This is a separate tool from email_organize, and it is the one flagged destructive to your MCP client, because it acts on everything the filter matches rather than on ids you chose: one wrong filter relocates a whole inbox. To move messages you have already listed, use email_organize (action 'move' or 'move_batch') instead. Bounded by limit, default and maximum 500: check has_more in the result before reporting a mailbox fully swept, and finish any remainder with email_organize (action 'move_batch'). On Gmail, moving adds the destination label and removes INBOX. Returns succeeded/failed counts and a per-message result. Needs manage:folders, and delete:email as well when the destination is Trash.",
       "params": {
         "inbox_id": "UUID of the inbox to sweep. Optional: auto-resolved when the key has exactly one inbox; otherwise pass this or inbox. Call inbox_list to get available inbox IDs.",
         "inbox": "Email address of the inbox to use, as a friendly alternative to inbox_id. Optional; ignored if inbox_id is given.",
@@ -249,13 +298,14 @@
     },
     "email_compose": {
       "title": "Compose Email",
-      "desc": "Send new mail or respond to existing messages. Set action: 'send' for a new email (to/subject/body, optional cc/bcc/html_body/reply_to/attachments), 'reply' to answer a message_id (threading headers are set automatically; optional reply_all), or 'forward' a message_id to new recipients, relaying the original byte for byte (HTML, inline images and attachments intact). The inbox's signature is appended automatically. On replies and forwards it sits after your text and before the quoted block, governed by the signature's reply mode; pass include_signature: false to suppress it for a single terse message. To retry automated sends safely, provide one idempotency_key per logical email and reuse it only for the same request within 24 hours. All three are irreversible once sent. 'forward' also takes message_ids for up to 50 messages in one call, reported one by one. To attach a file that is already in this inbox, reference it as '{' source_message_id, attachment_index '}' rather than reading and re-encoding it.",
+      "desc": "Send new mail or respond to existing messages. Set action: 'send' for a new email (to/subject/body, optional cc/bcc/html_body/reply_to/attachments), 'reply' to answer a message_id (threading headers are set automatically; optional reply_all), or 'forward' a message_id to new recipients, relaying the original byte for byte (HTML, inline images and attachments intact). The inbox's signature is appended automatically. On replies and forwards it sits after your text and before the quoted block, governed by the signature's reply mode; pass include_signature: false to suppress it for a single terse message. To retry automated sends safely, provide one idempotency_key per logical email and reuse it only for the same request within 24 hours. A sent message cannot be recalled. A call may not send right away. Under the inbox's sending rule Review before sending, under the Business rule for outside recipients, or under a safety hold, the result is status \"pending_approval\" with an approval_id: nothing has left, and it goes out when a person approves it. Under Confirm in chat the first call is refused with chat_confirmation_required: show the user the message, and after their yes repeat the identical call with the confirmation code. On a shared mailbox, a reply to a conversation a teammate answered in the last 24 hours is refused with reply_collision: repeat with send_anyway: true after the user's yes. 'forward' also takes message_ids for up to 50 messages in one call, reported one by one. To attach a file that is already in this inbox, reference it as '{' source_message_id, attachment_index '}' rather than reading and re-encoding it. A reply goes to the original's Reply-To address when it has one, otherwise to its sender.",
       "params": {
         "action": "Which operation to perform: \"send\", \"reply\", or \"forward\". Determines which other arguments apply.",
         "inbox_id": "UUID of the inbox to send from. Optional: auto-resolved when the key has exactly one inbox; otherwise pass this or inbox. Call inbox_list to get available inbox IDs.",
         "inbox": "Email address of the inbox to use, as a friendly alternative to inbox_id. Optional; ignored if inbox_id is given.",
         "message_id": "Provider message ID of the original message (action 'reply' or 'forward'), from a prior list, read, or search.",
         "message_ids": "Up to 50 provider message IDs to forward to the same recipients in one call (action 'forward'), instead of message_id. They are forwarded one at a time and the result reports each separately, so a failure part way through still names the ones that were sent. Duplicates are removed.",
+        "from": "Send As address (Gmail and IMAP inboxes). Must be a verified identity returned by inbox_list; anything else is rejected.",
         "to": "Recipient email addresses (required for 'send' and 'forward'). Max 50.",
         "subject": "Email subject line (action 'send'). Max 998 characters. On reply/forward it is derived from the original.",
         "body": "Plain-text body. For 'reply' this is your reply; for 'forward' an optional note prepended above the forwarded message.",
@@ -263,12 +313,17 @@
         "bcc": "BCC recipients (send, forward). Default [].",
         "html_body": "HTML version of the body (multipart/alternative). Caller is responsible for safe HTML.",
         "reply_to": "Reply-To header address (action 'send').",
+        "in_reply_to": "Message-ID of an email you are answering that is not in a connected inbox (action 'send'). Sets In-Reply-To so the send joins that thread. Gmail and IMAP inboxes only; 'reply' threads from message_id instead.",
+        "references": "That email's References chain, oldest first (action 'send'). in_reply_to is appended for you. Gmail and IMAP inboxes only.",
         "reply_all": "Reply to all original recipients: To + Cc (action 'reply'). Default false.",
         "include_attachments": "Carry the original's attachments (action 'forward'). Default true; set false to leave attached files behind. Inline images the body embeds always stay.",
         "as_attachment": "Forward the whole original as one message/rfc822 (.eml) part, headers included, instead of relaying its body inline (action 'forward'). Default false.",
         "include_signature": "Whether to append the inbox's configured signature to this message. Default true; set false to send this one message without the signature.",
-        "attachments": "File attachments. Each item is either inline bytes '{' filename, mime_type, data (base64) '}' or a reference to a file already in this inbox '{' source_message_id, attachment_index '}', which the server copies across without the bytes passing through the model. Max 20 items, 10 MB total.",
-        "idempotency_key": "Optional opaque key (1–200 characters) for one logical outbound request. Reuse it only to retry the exact same action and arguments within 24 hours; a reuse with different arguments is rejected."
+        "attachments": "File attachments. Each item is one of: a reference to a file already in this inbox '{' source_message_id, attachment_index '}', which the server copies across without the bytes passing through the model; '{' upload_id '}' for a file the user uploaded through a link from the draft tool's 'upload_link' action; or inline bytes '{' filename, mime_type, data (base64) '}', which suits small files. Max 20 files, 15 MB total; the mail provider's own limit can be lower.",
+        "idempotency_key": "Optional opaque key (1–200 characters) for one logical outbound request. Reuse it only to retry the exact same action and arguments within 24 hours; a reuse with different arguments is rejected.",
+        "follow_up_days": "Optional: track the sent message and show it as due in reminder_list when nobody has replied within this many days, 1 to 365. Nothing is sent to anyone. Pro and Business.",
+        "confirmation": "Only after a chat_confirmation_required refusal and the user's yes in chat: the code the refusal gave. Repeat the otherwise identical call, between 5 seconds and 30 minutes after the refusal.",
+        "send_anyway": "Only after a reply_collision refusal and the user's yes: true sends anyway."
       }
     },
     "folder_list": {
@@ -281,7 +336,7 @@
     },
     "folder": {
       "title": "Folders & Labels",
-      "desc": "Create, rename and delete mailbox folders or Gmail labels. The parameters use 'folder' for cross-provider compatibility, but Gmail manages labels (type: 'label'), not folders. Set action: 'create' (name), 'rename' (folder_id, new_name), or 'delete' (folder_id, irreversible; on Gmail it strips the label from every message carrying it, and on other providers messages inside may be lost). Reading the folders that exist is the separate read-only folder_list tool, which is also where the folder_id these actions take comes from. Every action needs manage:folders, and the tool is flagged destructive to your MCP client.",
+      "desc": "Create, rename and delete mailbox folders or Gmail labels. The parameters use 'folder' for cross-provider compatibility, but Gmail manages labels (type: 'label'), not folders. Set action: 'create' (name), 'rename' (folder_id, new_name), or 'delete' (folder_id, irreversible; on Gmail it strips the label from every message carrying it, and on other providers messages inside may be lost). Reading the folders that exist is the separate read-only folder_list tool, which is also where the folder_id these actions take comes from. Every action needs manage:folders, deleting a folder that still holds mail also needs delete:email, and the tool is flagged destructive to your MCP client.",
       "params": {
         "action": "Which operation to perform: \"create\", \"rename\", or \"delete\". Determines which other arguments apply. Listing folders is the separate folder_list tool.",
         "inbox_id": "UUID of the inbox whose folders to manage. Optional: auto-resolved when the key has exactly one inbox; otherwise pass this or inbox. Call inbox_list to get available inbox IDs.",
@@ -302,9 +357,9 @@
     },
     "draft": {
       "title": "Drafts",
-      "desc": "Create, update, send and delete unsent drafts in the inbox's Drafts folder. Set action: 'create' (subject/body required, optional to/cc/bcc/html_body), 'reply' (message_id/body required, optional reply_all; creates an unsent reply in the source conversation), 'update' (draft_id plus the fields to overwrite), 'send' (draft_id; removes the draft and sends it, irreversible), or 'delete' (draft_id). Reading the drafts that exist is the separate read-only draft_list tool. The inbox's signature is embedded when the draft is created or updated, so it is already present in the Drafts folder and is not re-appended on send; pass include_signature: false to create a draft without it. On IMAP-backed inboxes a draft_id changes on every update, so always use the latest one; Gmail and Outlook keep a stable draft_id. 'reply' needs read:email as well and never sends mail, 'send' needs send:email so a drafts-only key cannot use a draft to bypass send consent, and the rest need manage:drafts. Drafts take attachments like email_compose: inline base64, or a file already in this inbox by source_message_id. 'update' adds files and keeps the ones the draft already has.",
+      "desc": "Create, update, send and delete unsent drafts in the inbox's Drafts folder, or get a link the user uploads a file to. Set action: 'create' (subject/body required, optional to/cc/bcc/html_body), 'reply' (message_id/body required, optional reply_all; creates an unsent reply in the source conversation), 'update' (draft_id plus the fields to overwrite), 'send' (draft_id; removes the draft and sends it, irreversible), 'delete' (draft_id), or 'upload_link' (filename; returns a link the user uploads one file to, and an upload_id to pass in attachments). Reading the drafts that exist is the separate read-only draft_list tool. The inbox's signature is embedded when the draft is created or updated, so it is already present in the Drafts folder and is not re-appended on send; pass include_signature: false to create a draft without it. On IMAP-backed inboxes a draft_id changes on every update, so always use the latest one; Gmail and Outlook keep a stable draft_id. 'reply' needs read:email as well and never sends mail, 'send' needs send:email so a drafts-only key cannot use a draft to bypass send consent, and the rest need manage:drafts. Drafts take attachments like email_compose: a file already in this inbox by source_message_id, an upload_id, or inline base64. 'send' follows the inbox's sending rule exactly as email_compose does, so it can return pending_approval or be refused with chat_confirmation_required or reply_collision. 'update' adds files and keeps the ones the draft already has.",
       "params": {
-        "action": "Which operation to perform: \"create\", \"reply\", \"update\", \"send\", or \"delete\". Determines which other arguments apply. Listing drafts is the separate draft_list tool.",
+        "action": "Which operation to perform: \"create\", \"reply\", \"update\", \"send\", \"delete\", or \"upload_link\". Determines which other arguments apply. Listing drafts is the separate draft_list tool.",
         "inbox_id": "UUID of the inbox that owns the drafts. Optional: auto-resolved when the key has exactly one inbox; otherwise pass this or inbox. Call inbox_list to get available inbox IDs.",
         "inbox": "Email address of the inbox to use, as a friendly alternative to inbox_id. Optional; ignored if inbox_id is given.",
         "draft_id": "Provider draft ID (action 'update' or 'send'), from the most recent create or update, or from draft_list. On IMAP inboxes it changes after every update, so always use the latest one.",
@@ -316,9 +371,16 @@
         "cc": "CC recipients (action 'create'/'update'). Default [].",
         "bcc": "BCC recipients (action 'create'/'update'). Default [].",
         "html_body": "Optional HTML body (action 'create'/'update').",
-        "attachments": "Files to put on the draft (action 'create'/'reply'/'update'). Each item is either inline bytes '{' filename, mime_type, data (base64) '}' or a reference to a file already in this inbox '{' source_message_id, attachment_index '}', copied across without the bytes passing through the model. On 'update' they are added and the draft's existing attachments are kept. Max 20 items, 10 MB total per call.",
+        "attachments": "Files to put on the draft (action 'create'/'reply'/'update'). Each item is one of: a reference to a file already in this inbox '{' source_message_id, attachment_index '}', copied across without the bytes passing through the model; '{' upload_id '}' from action 'upload_link'; or inline bytes '{' filename, mime_type, data (base64) '}', which suits small files. On 'update' they are added and the draft's existing attachments are kept. Max 20 files, 15 MB total.",
+        "files_to_attach": "Short names of files the user will add themselves, e.g. 'signed contract'. The draft card shows each as an Attach button, so the file goes from the user's device to the draft without passing through the chat. Up to 5 MB per file there; use 'upload_link' for bigger files.",
+        "filename": "Filename the recipient sees, e.g. \"contract.pdf\" (action 'upload_link', required).",
+        "mime_type": "MIME type of the file, e.g. 'application/pdf' (action 'upload_link').",
+        "size_bytes": "File size when known (action 'upload_link'). A hint for the upload page; files up to 15 MB are accepted.",
         "include_signature": "Whether to embed the inbox's configured signature in the draft (action 'create'/'update'). Default true; set false to save a draft without the signature.",
-        "idempotency_key": "Optional opaque key (1–200 characters) for one draft send. Reuse it only to retry the exact same send within 24 hours; a reuse with different arguments is rejected."
+        "idempotency_key": "Optional opaque key (1–200 characters) for one draft send. Reuse it only to retry the exact same send within 24 hours; a reuse with different arguments is rejected.",
+        "follow_up_days": "Optional, with action 'send': track the sent message and show it as due in reminder_list when nobody has replied within this many days, 1 to 365. Pro and Business.",
+        "confirmation": "Only after a chat_confirmation_required refusal of action 'send' and the user's yes in chat: the code the refusal gave.",
+        "send_anyway": "Only after a reply_collision refusal of action 'send' and the user's yes: true sends anyway."
       }
     },
     "schedule_list": {
@@ -331,7 +393,7 @@
     },
     "schedule": {
       "title": "Scheduled Send",
-      "desc": "Queue mail for future delivery through a server-side queue, or cancel a send already queued. Set action: 'create' (to/subject/body plus a send_at ISO 8601 timestamp carrying a timezone; recipients and body are validated immediately, and an invalid message is never queued) or 'cancel' (id; only a send still 'pending' can be cancelled). Reading what is queued is the separate read-only schedule_list tool, which is also where the id 'cancel' takes comes from. Use email_compose to send now, and this only when a later time is named. The dispatcher runs every minute, so delivery may be up to 60 seconds after send_at. Every action needs schedule:email.",
+      "desc": "Queue mail for future delivery through a server-side queue, or cancel a send already queued. Set action: 'create' (to/subject/body plus a send_at ISO 8601 timestamp carrying a timezone; recipients and body are validated immediately, and an invalid message is never queued) or 'cancel' (id; only a send still 'pending' can be cancelled). Reading what is queued is the separate read-only schedule_list tool, which is also where the id 'cancel' takes comes from. Use email_compose to send now, and this only when a later time is named. The dispatcher runs every minute, so delivery may be up to 60 seconds after send_at. To schedule a reply that stays in its thread, pass message_id (Gmail and IMAP inboxes). Scheduling follows the inbox's sending rule: 'create' can return pending_approval, and the message then goes out at its time once a person approves it, or be refused with chat_confirmation_required. Every action needs schedule:email.",
       "params": {
         "action": "Which operation to perform: \"create\" or \"cancel\". Determines which other arguments apply. Listing queued sends is the separate schedule_list tool.",
         "inbox_id": "UUID of the inbox to send from (action 'create'). Optional: auto-resolved when the key has exactly one inbox; otherwise pass this or inbox. Call inbox_list to get available inbox IDs.",
@@ -344,9 +406,13 @@
         "bcc": "BCC recipients (action 'create'). Default [].",
         "html_body": "Optional HTML version of the body (action 'create').",
         "reply_to": "Optional Reply-To header address (action 'create').",
-        "attachments": "File attachments (action 'create'). Inline bytes only: '{' filename, mime_type, data (base64) '}'. The source_message_id reference form is available on email_compose, not here. Max 20 items, 10 MB total.",
+        "message_id": "Schedule a reply to this message (action 'create'), an id from email_read in this inbox. The reply stays in the thread; to defaults to the sender and subject to the original's. The body is sent as written, without a quote. Also needs read:email. Gmail and IMAP inboxes only.",
+        "in_reply_to": "Message-ID of an email you are answering that is not in a connected inbox (action 'create'). Sets In-Reply-To so the scheduled send joins that thread. Gmail and IMAP inboxes only.",
+        "references": "That email's References chain, oldest first (action 'create'). in_reply_to is appended for you. Gmail and IMAP inboxes only.",
+        "attachments": "File attachments (action 'create'). Inline bytes only: '{' filename, mime_type, data (base64) '}'. The source_message_id reference form is available on email_compose, not here. Max 20 files, 15 MB total.",
         "id": "UUID of the scheduled send to cancel (action 'cancel'), as returned by 'create' or by schedule_list.",
-        "idempotency_key": "Optional opaque key for one scheduled-send creation. Reuse it only to retry the exact same create request within 24 hours."
+        "idempotency_key": "Optional opaque key for one scheduled-send creation. Reuse it only to retry the exact same create request within 24 hours.",
+        "confirmation": "Only after a chat_confirmation_required refusal and the user's yes in chat: the code the refusal gave."
       }
     },
     "reminder_list": {
@@ -472,12 +538,13 @@
         "inbox": "Email address of the inbox, as a friendly alternative to inbox_id. Optional; ignored if inbox_id is given.",
         "filter": "The search to dry-run (action 'preview'), using the same structured criteria the email_read 'search' action accepts: from, to, cc, subject, body, text, unread, has_attachment, flagged, since, before. At least one criterion is required, because an empty filter would match your whole mailbox.",
         "max_messages_per_run": "How many matches a preview reports: 1 to 200, default 25. It mirrors the cap a real run would apply, so the preview shows the same blast radius the rule would have.",
-        "limit": "For action 'runs': how many runs to return, newest first. Default 20, max 100."
+        "limit": "For action 'runs': how many runs to return, newest first. Default 20, max 100.",
+        "include_past_mail": "false (the default): the rule only acts on mail that arrives after it is first enabled. true: it also acts on matching mail already in the inbox."
       }
     },
     "automation": {
       "title": "Automations",
-      "desc": "Create, change, enable, disable and delete unattended scheduled triage rules. A rule is a stored search plus one fixed action, re-evaluated on a fixed cadence with no model in the loop: mail is matched, never interpreted. Set action: 'create' (name, filter, rule_action and interval_minutes; a rule is always created disabled), 'update' (automation_id plus the fields to change), 'enable', 'disable', or 'delete' (automation_id; the run history is kept). Listing rules, reading one in full, seeing run history, and dry-running a filter are the separate read-only automation_read tool. The rule actions available are move, label (a Gmail label, an Outlook category or an IMAP keyword), mark_read, forward and draft_reply. Deleting mail is not available to an automation. A forward is held for human approval whatever the inbox's approval setting says, unless an owner or admin has allowed every address with a no-approval rule in the dashboard, which no tool or API key can set, and draft_reply only ever writes a draft. Preview before you enable. Every action needs manage:automations.",
+      "desc": "Create, change, enable, disable and delete unattended scheduled triage rules. A rule is a stored search plus one fixed action, re-evaluated on a fixed cadence with no model in the loop: mail is matched, never interpreted. Set action: 'create' (name, filter, rule_action and interval_minutes; a rule is always created disabled), 'update' (automation_id plus the fields to change), 'enable', 'disable', or 'delete' (automation_id; the run history is kept). Listing rules, reading one in full, seeing run history, and dry-running a filter are the separate read-only automation_read tool. The rule actions available are move, label (a Gmail label, an Outlook category or an IMAP keyword), mark_read, forward and draft_reply. Deleting mail is not available to an automation. A forward is held for human approval whatever the inbox's sending rule says, unless an owner or admin has allowed every address with a no-approval rule in the dashboard, which no tool or API key can set, and draft_reply only ever writes a draft. A new rule only acts on mail that arrives after it is first enabled, unless include_past_mail is true. Preview before you enable. Every action needs manage:automations.",
       "params": {
         "action": "Which operation to perform: \"create\", \"update\", \"enable\", \"disable\", or \"delete\". Determines which other arguments apply. Reading rules and previewing filters is the separate automation_read tool.",
         "automation_id": "UUID of the rule to act on, as returned by 'create' or by automation_read 'list'. Required for update, enable, disable and delete.",
@@ -487,17 +554,21 @@
         "filter": "The stored search, using the same structured criteria the email_read 'search' action accepts: from, to, cc, subject, body, text, unread, has_attachment, flagged, since, before. At least one criterion is required, because an empty filter would match your whole mailbox. Provider-native raw query strings are not accepted here: a rule re-runs unattended for months, and a raw string is a dialect nothing validates.",
         "rule_action": "The single fixed action applied to every match, as a tagged object with a type of move (plus folder), label (plus label; written as a Gmail label, an Outlook category, or an IMAP keyword), mark_read, forward (plus to, and an optional note), or draft_reply (plus template). It is called rule_action because action already selects the operation. There is no delete-shaped action and one is refused, not ignored. A forward is held for approval unless a no-approval rule a person set in the dashboard covers every address, and draft_reply only writes a draft. A template substitutes only '{{sender_name}}', '{{sender_email}}', '{{subject}}' and '{{date}}', each HTML-escaped; everything else is literal text and message bodies are never interpolated.",
         "interval_minutes": "Minutes between runs, from the fixed ladder 15, 30, 60, 180, 360, 720 or 1440. Required on 'create'. A ladder rather than a free integer, so a one-minute rule cannot hammer a provider into rate limiting.",
-        "max_messages_per_run": "How many matching messages one run may act on: 1 to 200, default 25. This is the blast radius, capping how much mail a wrong filter can touch before a human reads the run log."
+        "max_messages_per_run": "How many matching messages one run may act on: 1 to 200, default 25. This is the blast radius, capping how much mail a wrong filter can touch before a human reads the run log.",
+        "include_past_mail": "false (the default): the rule only acts on mail that arrives after it is first enabled. true: it also acts on matching mail already in the inbox."
       }
     },
     "contact_search": {
       "title": "Search Contacts",
-      "desc": "Search by name or email in recent messages and separately authorized address books. Message counts cover the recent mail searched, not your full history.",
+      "desc": "Search by name or email in recent messages and in any address book connected to the key. Message counts cover the recent mail searched, not your full history. Results are paged: follow next_offset while has_more is true. Needs manage:contacts or read:email.",
       "params": {
         "query": "Name or email fragment, matched case-insensitively against display name and address. At least 1 character.",
+        "source": "Where to search: \"all\", \"mail\" or \"address_book\".",
+        "connection_id": "Limit address books to one connection.",
         "inbox_id": "Optional. Restrict the live scan to one inbox. Omit to scan the inboxes the key can access (a bounded number).",
         "inbox": "Email address of the inbox to restrict to, as a friendly alternative to inbox_id. Optional; ignored if inbox_id is given.",
-        "limit": "Maximum number of contacts to return. Default 20, max 50."
+        "limit": "Maximum number of contacts to return. Default 20, max 50.",
+        "offset": "Zero-based page offset. Pass the previous response's next_offset, keeping every other argument unchanged."
       }
     },
     "draft_read": {
@@ -536,7 +607,7 @@
       },
       "forward": {
         "heading": "Forwards wait for a person, unless you allow the address.",
-        "body": "A forward from an automation is queued to the approval queue and leaves your mailbox only after a workspace owner or admin approves it, regardless of the per-inbox send approval setting. The one exception is a no-approval rule an owner or admin sets in the dashboard: forwards to the exact addresses it names go out on their own, up to a daily limit, with an email receipt. No AI assistant or API key can set or widen one. Recipients are capped per rule."
+        "body": "A forward from an automation goes to the approval queue and leaves your mailbox only after a person approves it, whatever the inbox's sending rule says: a workspace owner or admin on a company mailbox, the mailbox owner on a private one. It waits at least 7 days. The one exception is a no-approval rule an owner or admin sets in the dashboard: forwards to the exact addresses it names go out on their own, up to a daily limit, with an email receipt. Mail that failed sender verification, or arrived before the rule was on, still waits. No AI assistant or API key can set or widen one. Recipients are capped per rule."
       },
       "draftReply": {
         "heading": "Draft replies only ever draft.",
@@ -556,11 +627,11 @@
       },
       "autoDisable": {
         "heading": "Repeated failure turns it off.",
-        "body": "After 5 consecutive failed runs a rule is disabled automatically and the reason is recorded. A rule pointed at a mailbox that has stopped answering stops, instead of retrying against it every 15 minutes forever."
+        "body": "After 5 consecutive failed runs a rule is disabled automatically, the reason is recorded, and the workspace owner gets an email with the cause. Temporary refusals from the mail provider do not count. It stays off until someone switches it back on, so a rule pointed at a mailbox that has stopped answering stops, instead of retrying against it every 15 minutes forever."
       },
       "perRunCap": {
         "heading": "A capped blast radius per run.",
-        "body": "Each rule carries a maximum number of messages a single run may act on, 1 to 200 and 25 by default, so a filter broader than you intended touches at most that many messages before you see the run log. A rule is also created disabled, and preview is a dry run that shows what a filter matches right now without applying anything."
+        "body": "Each rule carries a maximum number of messages a single run may act on, 1 to 200 and 25 by default, so a filter broader than you intended touches at most that many messages before you see the run log. A rule is also created disabled and only acts on mail that arrives after it is first enabled, unless you choose to include mail already in the inbox, and preview is a dry run that shows what a filter matches right now without applying anything."
       }
     }
   },
@@ -577,10 +648,12 @@
     "rows": {
       "auth": "Missing, malformed, revoked, or expired API key (HTTP 401).",
       "scope": "The key is valid but lacks a scope the called tool action needs (HTTP 403). data.error_code is \"insufficient_scope\" and data.required_scopes lists what would authorise the call; the WWW-Authenticate header repeats it so OAuth clients can step up.",
-      "method": "Unknown JSON-RPC method (e.g. calling a method other than initialize, tools/list, tools/call)",
+      "method": "Unknown JSON-RPC method. The supported methods are listed under Endpoint.",
       "param": "Unknown tool name, or missing / invalid parameter in tools/call",
       "rate": "Per-key or per-workspace rate limit exceeded (HTTP 429). data.error_code is always \"rate_limit_exceeded\". Wait data.retry_after seconds, or read the Retry-After header, before retrying.",
       "tool": "Tool executed but encountered an error (inbox not found, message not found, provider auth failure, invalid recipient, attachment too large, provider 5xx). The error description is in content[0].text.",
+      "confirm": "The inbox is set to Confirm in chat, so the first send is refused and nothing is sent. _meta[\"com.mcpemails/chat_confirmation\"] carries error_code \"chat_confirmation_required\" and a confirmation code. After the user's yes, repeat the identical call with that code as confirmation, at least 5 seconds and at most 30 minutes later. A changed message needs a new code.",
+      "collision": "A reply on a shared mailbox was stopped because a teammate answered the same conversation in the last 24 hours. Nothing is sent. _meta[\"com.mcpemails/reply_collision\"] carries error_code \"reply_collision\", who replied and when. After the user's yes, repeat the same call with send_anyway: true.",
       "cap": "The workspace has used its monthly allowance of email actions: 150 a calendar month on Free, with the first 3 days after signup uncounted; Personal, Pro and Business have unlimited email actions under fair use. Returned as a normal tool result with isError: true, not as a JSON-RPC error. content[0].text starts with the count and the reset date (the 1st of the next month, UTC), and _meta[\"com.mcpemails/usage_limit\"] carries error_code \"usage_limit_reached\" and reset_at. inbox_list still works. Retrying cannot succeed before reset_at."
     }
   },
@@ -598,7 +671,7 @@
     "capBody": "A Free workspace gets 150 email actions per calendar month (UTC). Nothing is counted during the first 3 days after signup, and <code>inbox_list</code> and the dashboard are never counted. Personal, Pro and Business have unlimited email actions, subject to fair use. Reaching the allowance is not a JSON-RPC error: the call returns HTTP 200 with a normal tool result carrying <code>isError: true</code>. The text in <code>content[0].text</code> opens with the count and the reset date, the 1st of the next month, and states that retrying will not help; <code>_meta[\"com.mcpemails/usage_limit\"]</code> carries <code>error_code: \"usage_limit_reached\"</code> and <code>reset_at</code>. There is no <code>retry_after</code>. Every other email action is refused until the reset, unattended automations pause and resume on their own on the 1st, and the workspace owner is emailed at 80% and at 100%. Treat it as a stop, not a backoff.",
     "retryTag": "Retrying safely",
     "retryHeading": "Always honour retry_after; never retry sends blindly",
-    "retryBody": "For <code>rate_limit_exceeded</code> errors, wait <code>data.retry_after</code> seconds before retrying. Use exponential backoff for <code>provider_error</code>. Do not auto-retry <code>email_compose</code> sends on <code>provider_error</code>, since the message may have already been accepted by the provider. Never retry <code>usage_limit_reached</code>: it clears only at <code>reset_at</code>."
+    "retryBody": "For <code>rate_limit_exceeded</code> errors, wait <code>data.retry_after</code> seconds before retrying. Use exponential backoff for <code>provider_error</code>. Do not auto-retry <code>email_compose</code> sends on <code>provider_error</code>, since the message may have already been accepted by the provider. Ask <code>email_read</code> with <code>action: \"send_status\"</code> whether it went out. Never retry <code>usage_limit_reached</code>: it clears only at <code>reset_at</code>."
   },
   "cta": {
     "heading": "Ready to connect your inbox?",
@@ -658,7 +731,7 @@
       "supported": "Supported",
       "notSupported": "Not supported",
       "planned": "Planned (not yet shipped)",
-      "imapNote": "<b>Gmail (IMAP), Fastmail, iCloud, Yahoo, Zoho, Yandex, and Generic IMAP</b> all connect over the same IMAP/SMTP transport (Gmail and iCloud use an app-specific password; Fastmail uses one or Sign in with Fastmail) and share an identical feature set, including IMAP search syntax. The columns are shown separately for clarity. <b>Gmail (API)</b> is the one Gmail column that is not IMAP: the same mailbox, reached through Google sign-in and the Gmail API instead. <b>Outlook</b> is not IMAP either: it connects by signing in with Microsoft and works through Microsoft Graph."
+      "imapNote": "<b>Gmail (IMAP), Fastmail, iCloud, Yahoo, Zoho, Yandex, and Generic IMAP</b> all connect over the same IMAP/SMTP transport (Gmail and iCloud use an app-specific password; Fastmail uses one or Sign in with Fastmail; Zoho uses one or Sign in with Zoho) and share an identical feature set, including IMAP search syntax. The columns are shown separately for clarity. <b>Gmail (API)</b> is the one Gmail column that is not IMAP: the same mailbox, reached through Google sign-in and the Gmail API instead. <b>Outlook</b> is not IMAP either: it connects by signing in with Microsoft and works through Microsoft Graph."
     },
     "profiles": {
       "title": "Compatibility profiles",
@@ -672,12 +745,12 @@
     },
     "notes": {
       "gmail": "<b>Gmail folders vs labels:</b> Gmail uses a flat label system rather than hierarchical folders. \"Move\" is implemented as label add/remove. Native copy is not available via the Gmail REST API. These Gmail rows describe the Gmail API connector: a Gmail mailbox connected with an app password over IMAP follows the IMAP columns instead, copy included.",
-      "outlook": "<b>Outlook (Microsoft Graph):</b> search uses KQL. A text criterion (from, to, cc, subject, body, text or query) cannot be combined with the unread, has_attachment, flagged or date filters: when both are sent, those filters are not applied and the result says which were dropped, while a tool that acts on every match refuses the combination instead. Outlook has folders, not labels, so the label tools are Gmail-only; an automation's label action applies an Outlook category. Attachments: up to 10 MB per message when sending, and up to 25 MB when downloading an attachment or forwarding an original.",
+      "outlook": "<b>Outlook (Microsoft Graph):</b> search uses KQL. A text criterion (from, to, cc, subject, body, text or query) cannot be combined with the unread, has_attachment, flagged or date filters: when both are sent, those filters are not applied and the result says which were dropped, while a tool that acts on every match refuses the combination instead. Outlook has folders, not labels, so the label tools are Gmail-only; an automation's label action applies an Outlook category. Attachments: up to 15 MB per message when sending, and up to 25 MB when downloading an attachment or forwarding an original.",
       "permanentDelete": "<b>Permanent delete:</b> the Gmail API moves a deleted message to Trash and does not expose permanent expunge. Microsoft Graph does: permanent: true on an Outlook inbox uses its permanentDelete, which skips Deleted Items. Every IMAP inbox (Gmail on an app password, Fastmail, iCloud, Yahoo, Zoho, Yandex, Generic) supports both trash and hard expunge.",
       "contacts_db": "<b>Contact search (live scan):</b> All providers support <code>contact_search</code>, which finds matching correspondents with a live, header-only scan of a recent window of your matching mail. There is no contacts table: nothing is stored between calls, and counts reflect only matched messages in the scanned window.",
-      "scheduling": "<b>Scheduling:</b> Supported for all providers via a server-side <code>scheduled_sends</code> queue. Use the <code>schedule</code> tool's <code>create</code>, <code>list</code>, and <code>cancel</code> actions. Delivery uses each provider's existing send path, so no provider-native scheduling API is required.",
-      "signatures": "<b>Signatures:</b> A per-inbox signature is appended server-side on every send, reply, forward, draft, and scheduled message. This works on <b>all</b> providers. Signatures support rich HTML formatting (bold, italic, headings, lists, colors, alignment, links) and a hosted logo/image; set them in the dashboard rich editor or via the <code>signature</code> MCP tool (which accepts <code>signature_html</code>). Images are referenced as hosted https URLs and render across every provider, though some clients (e.g. Gmail) may hide them until the recipient clicks \"display images\", which is normal for any hosted-image signature. Use <code>signature_reply_mode</code> to control whether the signature appears on replies and forwards. Per call, pass <code>include_signature: false</code> on <code>email_compose</code> or <code>draft</code> to skip it. The same inbox panel in the dashboard also has a Sender name field, the display name recipients see next to the address on everything the inbox sends.",
-      "forward": "<b>Forwarding:</b> On every provider a forward relays the original message byte for byte: its HTML, inline images, attachments and MIME structure arrive exactly as they were sent, under your note and the usual forwarded-message header. Originals up to 25 MB. <code>as_attachment</code> sends the whole original as a .eml part instead, and <code>include_attachments: false</code> leaves attached files behind."
+      "scheduling": "<b>Scheduling:</b> Supported for all providers via a server-side <code>scheduled_sends</code> queue. Use the <code>schedule</code> tool's <code>create</code> and <code>cancel</code> actions, and <code>schedule_list</code> to see what is queued. Delivery uses each provider's existing send path, so no provider-native scheduling API is required.",
+      "signatures": "<b>Signatures:</b> A per-inbox signature is appended server-side on every send, reply, forward, draft, and scheduled message. This works on <b>all</b> providers. Signatures support rich HTML formatting (bold, italic, headings, lists, colors, alignment, links) and a hosted logo/image; set them in the dashboard rich editor or via the <code>signature_set</code> MCP tool (which accepts <code>signature_html</code>). Images are referenced as hosted https URLs and render across every provider, though some clients (e.g. Gmail) may hide them until the recipient clicks \"display images\", which is normal for any hosted-image signature. Use <code>signature_reply_mode</code> to control whether the signature appears on replies and forwards. Per call, pass <code>include_signature: false</code> on <code>email_compose</code> or <code>draft</code> to skip it. The same inbox panel in the dashboard also has a Sender name field, the display name recipients see next to the address on everything the inbox sends.",
+      "forward": "<b>Forwarding:</b> On every provider a forward relays the original message byte for byte: its HTML, inline images, attachments and MIME structure arrive exactly as they were sent, under your note and the usual forwarded-message header. Originals up to 40 MB from IMAP inboxes and 25 MB from Outlook and Gmail (API); the receiving side's own limit still applies. <code>as_attachment</code> sends the whole original as a .eml part instead, and <code>include_attachments: false</code> leaves attached files behind."
     },
     "cta": {
       "heading": "Ready to connect your inbox?",
@@ -705,6 +778,7 @@
         "microsoftOauth": "Microsoft OAuth",
         "appPassword": "App-specific password",
         "fastmailOauthOrAppPassword": "Fastmail OAuth or app password",
+        "zohoOauthOrAppPassword": "Zoho OAuth or app password",
         "mailboxPassword": "Mailbox password"
       },
       "api": "Provider API, no IMAP",
@@ -712,13 +786,13 @@
       "varies": "Your host’s settings",
       "breaks": {
         "gmailImap": "The app password option does not exist on the Google account until 2-Step Verification is on, and it disappears again for everyone in a Workspace whose administrator switches app passwords off for the domain. Google shows the password in four blocks; the spaces are display only and are stripped before the login is sent.",
-        "gmail": "Google has not verified this app. If Google shows a warning, stop and review the requested access. Cancel if you do not trust the developer or understand the permissions.",
+        "gmail": "Nothing at the transport layer: this row talks to gmail.googleapis.com rather than IMAP. What breaks is consent. The app is not verified by Google, so the sign-in screen carries a warning you have to click past, and Google lets an unverified app be granted consent by at most 100 accounts in its whole lifetime, a counter that cannot be reset. That ceiling is why the app password above is the default way in. The limits afterwards are semantic: labels instead of folders, no native copy, and no permanent expunge.",
         "fastmail": "The ordinary account password is refused outright. Fastmail issues a 16-character app password, and submitting the login password instead is the most common single cause of a failed connection. Sign in with Fastmail avoids the password altogether.",
         "icloud": "Two-factor authentication has to be on before Apple will generate an app-specific password. Apple displays that password as four hyphenated blocks; the hyphens are display only and are stripped before the login is sent.",
         "yahoo": "Yahoo accepts at most 5 simultaneous connections. Its rejection text, “Incorrect username or password”, names both halves on purpose and will not tell you which one was wrong.",
-        "zoho": "IMAP access ships switched off and has to be enabled first. Zoho also runs six regional data centres, and paid custom-domain mailboxes live on imappro/smtppro rather than imap/smtp, so the right host depends on both region and account type.",
+        "zoho": "With a password, IMAP access ships switched off and has to be enabled first. Zoho also runs six regional data centres, and paid custom-domain mailboxes live on imappro/smtppro rather than imap/smtp, so the right host depends on both region and account type. Sign in with Zoho needs no password. Either way the Zoho plan must include IMAP, which Zoho Mail Free does not.",
         "yandex": "Yandex does not implement RFC 4959 SASL-IR, so the inline login form comes back as a command syntax error rather than a credential error. Both “IMAP” and “App passwords and OAuth tokens” have to be switched on, and Yandex 360 custom-domain accounts may sign in with a login name that is not the address.",
-        "outlook": "Personal Microsoft accounts (outlook.com, hotmail.com, live.com, msn.com) connect directly. Work and school accounts are different: Microsoft’s default consent policy stops employees from approving mail permissions themselves, so the dashboard gives you a shareable approval link to send to your IT admin, who approves the app once for the whole organisation and does not need an MCPEmails account; after that everyone connects normally. A Microsoft account with no Exchange Online mailbox is refused, with a hint to connect the address over IMAP instead. Microsoft may temporarily block sending from a brand-new outlook.com account that sends in bursts, as part of its own anti-abuse checks.",
+        "outlook": "Personal Microsoft accounts (outlook.com, hotmail.com, live.com, msn.com) connect directly. Work and school accounts are different: Microsoft’s default consent policy stops employees from approving mail permissions themselves, so the dashboard gives you a shareable approval link to send to your IT admin, who approves the app once for the whole organisation and does not need an MCPEmails account; after that everyone connects normally. A shared or delegated Microsoft 365 mailbox connects with your own work sign-in: tick Shared or delegated mailbox and enter its address. Reading needs Full Access in Exchange, sending needs Send As or Send on Behalf, and an admin approval given for ordinary mailboxes does not cover it. A Microsoft account with no Exchange Online mailbox is refused, with a hint to connect the address over IMAP instead. Microsoft may temporarily block sending from a brand-new outlook.com account that sends in bursts, as part of its own anti-abuse checks.",
         "generic": "A port and a security mode that disagree. Choosing STARTTLS while the port stays 993 opens a plaintext socket to a TLS-only listener, and the connection just times out. Failed transports are now retried automatically on the other standard combination."
       },
       "notes": {
@@ -726,6 +800,7 @@
         "autodetect": "<b>Transport autodetect:</b> a connection that never established a session is retried on the other standard transport (IMAP <code>993</code>/TLS and <code>143</code>/STARTTLS; SMTP <code>465</code>/TLS, <code>587</code>/STARTTLS and <code>25</code>). A rejected password is never retried, because re-sending it counts against the provider’s own lockout.",
         "authMechanism": "<b>Login mechanism:</b> most servers take <code>AUTH PLAIN</code> in a single round trip. Servers that advertise only GSSAPI, NTLM and LOGIN, with Microsoft Exchange the common case, answer it with <code>504 5.7.4</code>, and the client falls back to <code>AUTH LOGIN</code> on its own.",
         "otherHosts": "<b>Other hosts:</b> IONOS, Hostinger, OVH, OVH Hosted Exchange, DreamHost, Titan Email, Namecheap Private Email, Migadu, InMotion Hosting, OpenSRS, GMX and mail.com are recognised from the address or the mail host you type, and their hosts, ports and transport security are filled in for you.",
+        "connectionRoute": "<b>Connection route:</b> some mail hosts only accept sign-ins from addresses they know. A mailbox connected over IMAP and SMTP can send every connection through one fixed address, set under <b>Connection route</b> on the inbox's <b>Advanced</b> tab. The address to allow is on the <route>connection addresses</route> page.",
         "dataset": "<b>Raw data:</b> the hosts, ports, login mechanisms and size limits we probed for every provider are published as an <data>open dataset</data>, with free JSON and CSV downloads."
       }
     },

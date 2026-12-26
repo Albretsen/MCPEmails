@@ -45,8 +45,8 @@
       "p": "Elige IMAP / SMTP e introduce la dirección de correo y la contraseña del buzón. Escribe tu nombre de kasserver.com como servidor IMAP, puerto 993, y como servidor SMTP, puerto 465."
     },
     {
-      "h": "Pega la URL MCP en tu cliente de IA",
-      "p": "Pon https://mcpemails.com/api/mcp en Claude, Cursor o ChatGPT, autoriza, y tu agente podrá leer, buscar, enviar, responder, reenviar, programar y organizar tu correo de ALL-INKL.COM."
+      "h": "Prueba el acceso",
+      "p": "En ChatGPT, elige Any Mailbox. En Claude, añade https://mcpemails.com/api/mcp como conector personalizado. Empieza con acceso de solo lectura y pregunta qué buzones puede ver."
     }
   ],
   "gotchas": [

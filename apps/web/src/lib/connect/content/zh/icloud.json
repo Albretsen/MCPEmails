@@ -7,7 +7,7 @@
     "method": "app-password",
     "label": "App 专用密码",
     "helpUrl": "https://support.apple.com/en-us/102654",
-    "usernameForm": "Apple 的文档规定用户名是 iCloud 地址中的名称部分，即 johnappleseed 而不是 johnappleseed@icloud.com。如果被拒绝，请使用完整地址。",
+    "usernameForm": "在 MCPEmails 中请填写完整的 iCloud 地址，例如 johnappleseed@icloud.com。Apple 的文档把名称部分 johnappleseed 作为 IMAP 用户名。在 MCPEmails 中这只是备选方案：如果正确的 App 专用密码被拒绝，请改用 IMAP / SMTP 而不是 iCloud Mail 卡片来连接邮箱，并在“高级设置”下的“用户名（选填）”中填写名称部分。",
     "status": "active"
   },
   "meta": {
@@ -22,7 +22,7 @@
     "meta0": "1 个收件箱永久免费",
     "meta1": "App 专用密码，无需 OAuth",
     "meta2": "邮件实时获取，绝不存储",
-    "answer": "Apple 没有为 iCloud 邮件提供 OAuth，所以 Claude 无法直接连接它。MCPEmails 使用 Apple App 专用密码通过 IMAP 连接你的 iCloud 收件箱，让 Claude、Cursor 或任意 MCP 客户端都能读取、搜索、发送并整理这些邮件。设置大约只需两分钟，1 个收件箱免费。"
+    "answer": "Claude 没有内置的 iCloud 邮件连接器：它自带的邮件连接器支持 Gmail 和 Microsoft 365。要连接 iCloud 邮件，先用 Apple App 专用密码把收件箱添加到 MCPEmails，然后在 Claude 中将 MCPEmails 添加为自定义连接器，或在 ChatGPT 中连接 Any Mailbox。设置大约两分钟。之后 Claude 或 ChatGPT 就能读取、搜索、起草、发送、定时发送并整理你的 iCloud 邮件，包括发到 iCloud+ 自定义域名的邮件。1 个收件箱免费。"
   },
   "method": {
     "title": "iCloud 如何连接：App 专用密码",
@@ -39,21 +39,21 @@
     },
     {
       "h": "粘贴到 MCPEmails",
-      "p": "填入你的 iCloud 地址和 App 专用密码，安全地连接收件箱。"
+      "p": "在 MCPEmails 控制台中选择<b>连接邮箱</b>，再选择 <b>iCloud Mail</b> 和<b>填写登录信息</b>。在这里输入完整地址和 App 专用密码。不要把密码发到对话里。"
     },
     {
-      "h": "将 MCP URL 粘贴到你的 AI",
-      "p": "把 https://mcpemails.com/api/mcp 粘贴到 Claude、Cursor 或 ChatGPT 中，完成授权，代理便拥有该收件箱。"
+      "h": "测试访问权限",
+      "p": "在 ChatGPT 中选择 Any Mailbox。在 Claude 中将 https://mcpemails.com/api/mcp 添加为自定义连接器。先授予只读权限，再询问可以访问哪些邮箱。"
     }
   ],
   "gotchas": [
     {
       "h": "双重认证是前提条件，而不是可选项",
-      "p": "Apple 只为受双重认证保护的 Apple 账户签发 App 专用密码。如果 account.apple.com 的 Sign-In and Security 中没有 App-Specific Passwords，原因就在这里，开启双重认证是第一步，而不是可有可无的加固措施。没有其他途径：Apple 没有为 iCloud 邮件提供 OAuth，而你的普通 Apple 账户密码在任何配置下都无法让邮件客户端通过认证。"
+      "p": "Apple 只为受双重认证保护的 Apple 账户签发 App 专用密码。如果 account.apple.com 的 Sign-In and Security 中没有 App-Specific Passwords，原因就在这里，开启双重认证是第一步，而不是可有可无的加固措施。"
     },
     {
-      "h": "用户名通常不是你的完整邮箱地址",
-      "p": "Apple 的文档规定，收信用户名是 iCloud 地址的<b>名称部分</b>，例如 <code>johnappleseed</code> 而不是 <code>johnappleseed@icloud.com</code>。这与本站几乎所有其他服务商正好相反，习惯性地填入完整地址的人常会因此出错。较早的 <code>@me.com</code> 和 <code>@mac.com</code> 地址，以及 iCloud+ 自定义域名地址，都以同一个主账户名称登录。如果短格式被拒绝，Apple 自己的文档给出的备选方案是完整地址。"
+      "h": "在 MCPEmails 中填写完整的 iCloud 地址",
+      "p": "请使用<b>完整地址</b>（例如 <code>johnappleseed@icloud.com</code>）和 App 专用密码登录。Apple 的文档规定，收信用户名是地址的名称部分，即 <code>johnappleseed</code>，其他一些邮件程序要求使用这种格式。较早的 <code>@me.com</code> 和 <code>@mac.com</code> 地址，以及 iCloud+ 自定义域名地址，都属于同一个账户，并使用该账户的 iCloud 主地址登录。如果正确的 App 专用密码仍被拒绝，请改用 <b>IMAP / SMTP</b> 而不是 iCloud Mail 卡片来连接邮箱：填写 <code>imap.mail.me.com</code>（端口 993）和 <code>smtp.mail.me.com</code>（端口 587，STARTTLS），打开<b>高级设置</b>，在<b>用户名（选填）</b>中填写名称部分。"
     },
     {
       "h": "发信使用 587 上的 STARTTLS，升级之前什么都不提供",
@@ -67,28 +67,36 @@
   "limits": [
     "iCloud 不支持 IDLE，所以新邮件是在代理查询时发现的，而不是在到达的那一刻推送。",
     "由于没有 MOVE 扩展，移动操作不是原子的。操作中途连接断开，可能会让邮件短暂地出现在两个文件夹中。",
-    "Apple 没有为 iCloud 邮件提供 OAuth。App 专用密码是唯一的途径，在你的 Apple 账户中撤销它会立即断开收件箱。"
+    "更改 Apple 账户密码会撤销所有 App 专用密码。请为 MCPEmails 生成新密码并重新连接邮箱。"
   ],
   "faq": [
     {
       "q": "Claude 能用于 iCloud 邮件吗？",
-      "a": "不能单独使用。Claude 没有内置的 iCloud 连接器，Apple 也没有为 iCloud 邮件公布 OAuth 接口。使用 Apple App 专用密码，通过 IMAP 将 MCPEmails 这样的 MCP 服务器连接到邮箱后，Claude 就能读取、搜索、发送、回复、定时和整理邮件，而且同一个连接也可在 Cursor 和 ChatGPT 中使用。"
+      "a": "不能单独使用。使用 Apple App 专用密码，通过 IMAP 将 MCPEmails 这样的 MCP 服务器连接到邮箱后，Claude 就能读取、搜索、发送、回复、定时和整理邮件，而且同一个连接也可在 Cursor 和 ChatGPT 中使用。"
+    },
+    {
+      "q": "Claude 有官方的 iCloud 连接器吗？",
+      "a": "没有。Claude 内置的邮件连接器支持 Gmail 和 Microsoft 365，不支持 iCloud。iCloud 邮件需要通过自定义连接器来连接：先用 Apple App 专用密码把邮箱连接到 MCPEmails，再在 Claude 中将 https://mcpemails.com/api/mcp 添加为自定义连接器。"
     },
     {
       "q": "Claude 能连接 Apple Mail 吗？",
       "a": "不能连接这个应用本身，也不需要。Apple Mail 显示的是存放在邮件服务商那里的邮箱。如果你的是 iCloud 地址，在这里用 App 专用密码连接，Claude 或 ChatGPT 就能看到相同的文件夹和邮件，仅存放在“我的 Mac 上”的文件夹除外。如果 Apple Mail 里显示的是 Gmail、Outlook、Yahoo 或工作邮箱，请改为连接对应的服务商。MCPEmails 是托管服务，Mac 无需开机。"
     },
     {
+      "q": "Claude 能读取我的 iCloud 日历吗？",
+      "a": "可以。日历和邮件是两个独立的连接：在 MCPEmails 控制台打开 Calendars，选择 Apple iCloud，然后输入你的 Apple 账户邮箱和一个 App 专用密码。共享哪些日历由你决定，日历也可以只共享忙闲状态，这样 Claude 能看到你什么时候有安排，而日程标题保持私密。"
+    },
+    {
       "q": "iCloud 邮件的 IMAP 和 SMTP 设置是什么？",
-      "a": "IMAP 为 imap.mail.me.com，端口 993，使用隐式 TLS。SMTP 为 smtp.mail.me.com，端口 587，使用 STARTTLS，而不是 465 上的隐式 TLS。两者的密码都是 Apple App 专用密码。Apple 的文档规定收信用户名为地址的名称部分。两个服务器均已在本页所示日期通过实时 TLS 连接确认。"
+      "a": "IMAP 为 imap.mail.me.com，端口 993，使用隐式 TLS。SMTP 为 smtp.mail.me.com，端口 587，使用 STARTTLS，而不是 465 上的隐式 TLS。两者的密码都是 Apple App 专用密码。在 MCPEmails 中，用户名是你的完整 iCloud 地址。Apple 的文档规定收信用户名为地址的名称部分，其他一些邮件程序要求使用这种格式。两个服务器均已在本页所示日期通过实时 TLS 连接确认。"
     },
     {
       "q": "为什么我的 Apple 密码被拒绝？",
-      "a": "因为 iCloud 从不接受邮件客户端使用 Apple 账户密码。你需要在 account.apple.com 的 Sign-In and Security 下创建一个 App 专用密码，而该部分只有在开启双重认证后才会出现。如果密码正确但登录仍然失败，请尝试以地址的名称部分而不是完整地址作为用户名。"
+      "a": "因为 iCloud 从不接受邮件客户端使用 Apple 账户密码。你需要在 account.apple.com 的 Sign-In and Security 下创建一个 App 专用密码，而该部分只有在开启双重认证后才会出现。如果 App 专用密码正确，但在 MCPEmails 中登录仍然失败，请改用 IMAP / SMTP 而不是 iCloud Mail 卡片来连接，打开“高级设置”，在“用户名（选填）”中填写地址的名称部分（@ 之前的部分）。"
     },
     {
       "q": "可以用于 @me.com、@mac.com 或 iCloud+ 自定义域名吗？",
-      "a": "可以。它们都是同一个 iCloud 邮箱，通过相同的服务器和相同的 App 专用密码访问。iCloud+ 自定义域名地址是你 iCloud 账户上的一个别名，而不是单独的邮箱，所以它以你的主账户名称认证，其邮件也会进入同样的文件夹。"
+      "a": "可以。它们都是同一个 iCloud 邮箱，通过相同的服务器和相同的 App 专用密码访问。iCloud+ 自定义域名地址是你 iCloud 账户上的一个别名，而不是单独的邮箱，所以你使用 iCloud 主地址登录，其邮件也会进入同样的文件夹。"
     },
     {
       "q": "我的 iCloud 邮件会存储在你们的服务器上吗？",

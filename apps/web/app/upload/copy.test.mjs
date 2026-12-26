@@ -34,6 +34,7 @@ test('no em dashes, angle brackets or curly quotes; placeholders kept', () => {
 test('language from Accept-Language, English otherwise', () => {
   assert.equal(uploadLocale('nb-NO,en;q=0.5'), 'nb');
   assert.equal(uploadLocale('de-AT'), 'de');
+  assert.equal(uploadLocale('zh-CN,zh;q=0.9,en;q=0.8'), 'zh');
   assert.equal(uploadLocale('it-IT'), 'en');
   assert.equal(uploadCopy('xx'), UPLOAD_COPY.en);
   assert.equal(humanBytes(1536), '1.5 KB');

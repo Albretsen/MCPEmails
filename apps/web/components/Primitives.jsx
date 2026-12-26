@@ -3,9 +3,6 @@
 /* Primitives.jsx: Icons, Badge, Button, Avatar. */
 
 const I = {
-  smartphone: <g><rect x="5" y="2" width="14" height="20" rx="3"/><path d="M11 18h2"/></g>,
-  monitor: <g><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M12 17v4M8 21h8"/></g>,
-  globe: <g><circle cx="12" cy="12" r="10"/><ellipse cx="12" cy="12" rx="4" ry="10"/><path d="M2 12h20"/></g>,
   invoice: <g><path d="M5 3h14v18l-3.5-2-3.5 2-3.5-2L5 21z" /><path d="M9 8h6M9 12h4"/></g>,
   mail:     <path d="M2 6l10 7 10-7M2 6h20v12H2z" />,
   inbox:    <g><polyline points="22 12 16 12 14 15 10 15 8 12 2 12" /><path d="M5.45 5.11L2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/></g>,
@@ -116,6 +113,24 @@ export function ProviderLogo({ kind, size = 22 }) {
     <svg width={size} height={size} viewBox="0 0 24 24" fill="none">
       <rect x="2" y="4" width="20" height="16" rx="2" fill="#1B55E3"/>
       <path d="M6 9h12M6 12h8M6 15h5" stroke="#fff" strokeWidth="1.8" strokeLinecap="round"/>
+    </svg>
+  );
+  if (kind === "qq") return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none">
+      <rect x="2" y="4" width="20" height="16" rx="2" fill="#1E9BE9"/>
+      <text x="12" y="16" textAnchor="middle" fontFamily="Geist, sans-serif" fontWeight="700" fontSize="10.5" fill="#fff">QQ</text>
+    </svg>
+  );
+  if (kind === "netease") return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none">
+      <rect x="2" y="4" width="20" height="16" rx="2" fill="#D93A2B"/>
+      <path d="M6 9l6 4.5L18 9" stroke="#fff" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"/>
+    </svg>
+  );
+  if (kind === "company") return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="#0B1020" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
+      <rect x="5" y="3" width="14" height="18" rx="1.5"/>
+      <path d="M9 7.5h1.5M13.5 7.5H15M9 11.5h1.5M13.5 11.5H15M10 21v-4.5h4V21"/>
     </svg>
   );
   if (kind === "icloud") return (

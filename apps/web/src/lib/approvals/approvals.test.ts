@@ -541,57 +541,6 @@ test('Reply-To is on the review model (from the draft snapshot or the send argum
   assert.deepEqual(viewer.reply_to, []);
 });
 
-// A rule's forward counts when it is sent, so the approve click is where the
-// allowance has to be asked. It stays pending, and nothing is queued.
-function allowanceDb(row: Record<string, unknown>, allowance: Record<string, unknown> | null, rpcError: unknown = null,
-  queued: unknown = { data: 0, error: null }) {
-  const fake = db(row);
-  const rpc = fake.rpc.bind(fake);
-  (fake as any).rpc = (name: string, args: Row) => name === 'workspace_action_allowance'
-    ? { maybeSingle: async () => ({ data: allowance, error: rpcError }) }
-    : name === 'queued_rule_forwards' ? Promise.resolve(queued) : rpc(name, args);
-  return fake;
-}
-
-const asRuleForward = (extra: Record<string, unknown> = {}) => ({ ...approval(), operation: 'email_forward', ...extra });
-const approveAt = (fake: any) => decide(fake, 'approve', 1);
-
-test('a rule forward at the allowance limit is refused and stays pending', async () => {
-  const fake = allowanceDb(asRuleForward({ triage_rule_name: 'Invoices' }), { exempt: false, in_grace: false, cap: 150, remaining: 0 });
-  const outcome = await approveAt(fake);
-  assert.equal(outcome.ok, false);
-  assert.equal(outcome.ok === false && outcome.code, 'usage_limit');
-  assert.equal(fake.tables.send_approvals[0].status, 'pending');
-  assert.equal(fake.tables.scheduled_sends.length, 0);
-});
-
-test('with allowance left, exempt, in grace, or an unreadable allowance, a rule forward is approved', async () => {
-  for (const [allowance, error] of [
-    [{ exempt: false, in_grace: false, cap: 150, remaining: 1 }, null],
-    [{ exempt: true, in_grace: false, cap: null, remaining: null }, null],
-    [{ exempt: false, in_grace: true, cap: 150, remaining: 0 }, null],
-    [null, { message: 'boom' }],
-  ] as const) {
-    const outcome = await approveAt(allowanceDb(asRuleForward({ triage_rule_name: 'Invoices' }), allowance as any, error));
-    assert.equal(outcome.ok, true);
-  }
-});
-
-test('forwards approved but not sent yet come out of what is left', async () => {
-  const left = { exempt: false, in_grace: false, cap: 150, remaining: 2 };
-  for (const [queued, ok] of [[{ data: 1, error: null }, true], [{ data: 2, error: null }, false],
-    [{ data: null, error: { message: 'boom' } }, true]] as const) {
-    const fake = allowanceDb(asRuleForward({ triage_rule_name: 'Invoices' }), left, null, queued);
-    assert.equal((await approveAt(fake)).ok, ok);
-    assert.equal(fake.tables.scheduled_sends.length, ok ? 1 : 0);
-  }
-});
-
-test("an AI's forward is not asked about the allowance here", async () => {
-  const outcome = await approveAt(allowanceDb(asRuleForward(), { exempt: false, in_grace: false, cap: 150, remaining: 0 }));
-  assert.equal(outcome.ok, true);
-});
-
 // ---------------------------------------------------------------------------
 // Business privacy model (migration 20261111190000) on the review page
 // ---------------------------------------------------------------------------
@@ -665,4 +614,55 @@ test('review: a held send with a Send As address shows that address, not the inb
   const plain = await loadApprovalForReview(db(approval(), 'owner'), ID, USER);
   if (plain === 'not_found') throw new Error('not found');
   assert.equal(plain.identity.email_address, 'box@example.com');
+});
+
+// A rule's forward counts when it is sent, so the approve click is where the
+// allowance has to be asked. It stays pending, and nothing is queued.
+function allowanceDb(row: Record<string, unknown>, allowance: Record<string, unknown> | null, rpcError: unknown = null,
+  queued: unknown = { data: 0, error: null }) {
+  const fake = db(row);
+  const rpc = fake.rpc.bind(fake);
+  (fake as any).rpc = (name: string, args: Row) => name === 'workspace_action_allowance'
+    ? { maybeSingle: async () => ({ data: allowance, error: rpcError }) }
+    : name === 'queued_rule_forwards' ? Promise.resolve(queued) : rpc(name, args);
+  return fake;
+}
+
+const asRuleForward = (extra: Record<string, unknown> = {}) => ({ ...approval(), operation: 'email_forward', ...extra });
+const approveAt = (fake: any) => decide(fake, 'approve', 1);
+
+test('a rule forward at the allowance limit is refused and stays pending', async () => {
+  const fake = allowanceDb(asRuleForward({ triage_rule_name: 'Invoices' }), { exempt: false, in_grace: false, cap: 150, remaining: 0 });
+  const outcome = await approveAt(fake);
+  assert.equal(outcome.ok, false);
+  assert.equal(outcome.ok === false && outcome.code, 'usage_limit');
+  assert.equal(fake.tables.send_approvals[0].status, 'pending');
+  assert.equal(fake.tables.scheduled_sends.length, 0);
+});
+
+test('with allowance left, exempt, in grace, or an unreadable allowance, a rule forward is approved', async () => {
+  for (const [allowance, error] of [
+    [{ exempt: false, in_grace: false, cap: 150, remaining: 1 }, null],
+    [{ exempt: true, in_grace: false, cap: null, remaining: null }, null],
+    [{ exempt: false, in_grace: true, cap: 150, remaining: 0 }, null],
+    [null, { message: 'boom' }],
+  ] as const) {
+    const outcome = await approveAt(allowanceDb(asRuleForward({ triage_rule_name: 'Invoices' }), allowance as any, error));
+    assert.equal(outcome.ok, true);
+  }
+});
+
+test('forwards approved but not sent yet come out of what is left', async () => {
+  const left = { exempt: false, in_grace: false, cap: 150, remaining: 2 };
+  for (const [queued, ok] of [[{ data: 1, error: null }, true], [{ data: 2, error: null }, false],
+    [{ data: null, error: { message: 'boom' } }, true]] as const) {
+    const fake = allowanceDb(asRuleForward({ triage_rule_name: 'Invoices' }), left, null, queued);
+    assert.equal((await approveAt(fake)).ok, ok);
+    assert.equal(fake.tables.scheduled_sends.length, ok ? 1 : 0);
+  }
+});
+
+test("an AI's forward is not asked about the allowance here", async () => {
+  const outcome = await approveAt(allowanceDb(asRuleForward(), { exempt: false, in_grace: false, cap: 150, remaining: 0 }));
+  assert.equal(outcome.ok, true);
 });

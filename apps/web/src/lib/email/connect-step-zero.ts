@@ -1,6 +1,16 @@
 // Browser-safe: the connect modal calls this on render. The only runtime
 // import is the host-preset table the modal already bundles.
-import { findMailHostPreset, TELEKOM_MAIL_PASSWORD_HELP } from '@/lib/email-providers/host-presets';
+import {
+  FEISHU_CLIENT_HELP,
+  findMailHostPreset,
+  MAIL_139_CLIENT_HELP,
+  NETEASE_CODE_HELP,
+  NETEASE_VIP_CODE_HELP,
+  providerNameIn,
+  SINA_CODE_HELP,
+  SINA_VIP_CODE_HELP,
+  TELEKOM_MAIL_PASSWORD_HELP,
+} from '@/lib/email-providers/host-presets';
 
 /**
  * "Step zero": what to do on the provider's side BEFORE typing a password.
@@ -20,9 +30,9 @@ import { findMailHostPreset, TELEKOM_MAIL_PASSWORD_HELP } from '@/lib/email-prov
  * exact settings page. Data only: keys and URLs, rendered by the modal in the
  * user's language.
  *
- * Every link is the provider's own page, checked on 2026-12-02. A provider
- * with no stable official deep link (Naver, Daum, NetEase) gets the steps and
- * no link rather than a third-party guide.
+ * Every link is the provider's own page, checked on 2026-12-02 (the Chinese
+ * ones on 2026-12-26). A provider with no stable official deep link (Naver,
+ * Daum, Sohu) gets the steps and no link rather than a third-party guide.
  */
 
 export interface StepZeroLine {
@@ -49,13 +59,23 @@ export interface StepZeroGuide {
   steps: readonly string[];
   /** The provider's own page for the switch or the password, when it has one. */
   url: string | null;
+  /** `url` explains the steps; it does not open the setting itself. */
+  helpPage?: boolean;
 }
 
 const TWO_STEP = 'connect.step0.twoStep';
 const IMAP_ON = 'connect.step0.imap';
 const APP_PASSWORD = 'connect.step0.appPassword';
 const APP_PASSWORD_IF_TWO_STEP = 'connect.step0.appPasswordIfTwoStep';
+// GMX and WEB.DE do not say when a normal password is refused, so this line does not depend on two-factor.
+const APP_PASSWORD_IF_REFUSED = 'connect.step0.appPasswordIfRefused';
 const AUTH_CODE = 'connect.step0.code';
+// An administrator decides whether mail programs may sign in at all.
+const ADMIN_ALLOWS = 'connect.step0.adminAllows';
+// The mailbox password works until a separate one for mail programs exists.
+const CLIENT_PASSWORD_IF_MADE = 'connect.step0.clientPasswordIfMade';
+
+export const NETEASE_COMPANY_CODE = 'connect.step0.neteaseCompanyPassword';
 
 export const STEP_ZERO_GUIDES: readonly StepZeroGuide[] = [
   {
@@ -137,14 +157,14 @@ export const STEP_ZERO_GUIDES: readonly StepZeroGuide[] = [
     id: 'gmx',
     label: 'GMX',
     presetIds: ['gmx', 'gmx-com'],
-    steps: [IMAP_ON, APP_PASSWORD_IF_TWO_STEP],
+    steps: [IMAP_ON, APP_PASSWORD_IF_REFUSED],
     url: 'https://hilfe.gmx.net/pop-imap/einschalten.html',
   },
   {
     id: 'web_de',
     label: 'WEB.DE',
     presetIds: ['web-de'],
-    steps: [IMAP_ON, APP_PASSWORD_IF_TWO_STEP],
+    steps: [IMAP_ON, APP_PASSWORD_IF_REFUSED],
     url: 'https://hilfe.web.de/pop-imap/einschalten.html',
   },
   {
@@ -163,16 +183,125 @@ export const STEP_ZERO_GUIDES: readonly StepZeroGuide[] = [
     presetIds: ['qq'],
     steps: [IMAP_ON, AUTH_CODE],
     url: 'https://help.mail.qq.com/detail/106/985',
+    helpPage: true,
   },
   {
     // NetEase FAQ: Settings, POP3/SMTP/IMAP, turn on IMAP/SMTP, verify by SMS,
     // then a 16-character authorization code shown once. Same for 126 and yeah.net.
     id: 'netease',
     label: 'NetEase Mail',
-    presetIds: [],
-    domains: ['163.com', '126.com', 'yeah.net'],
+    presetIds: ['netease-163', 'netease-126', 'netease-yeah'],
     steps: [IMAP_ON, AUTH_CODE],
+    url: NETEASE_CODE_HELP,
+    helpPage: true,
+  },
+  {
+    // help.vip.163.com: the same code, "in place of your mailbox password",
+    // for vip.163.com, vip.126.com and 188.com.
+    id: 'netease_vip',
+    label: 'NetEase VIP Mail',
+    presetIds: ['netease-vip-163', 'netease-vip-126', 'netease-188'],
+    steps: [IMAP_ON, AUTH_CODE],
+    url: NETEASE_VIP_CODE_HELP,
+    helpPage: true,
+  },
+  {
+    // help.sina.com.cn 1566: a 16-character authorization code, and the
+    // POP/IMAP/SMTP service ticked on.
+    id: 'sina',
+    label: 'Sina Mail',
+    presetIds: ['sina', 'sina-cn'],
+    steps: [IMAP_ON, AUTH_CODE],
+    url: SINA_CODE_HELP,
+    helpPage: true,
+  },
+  {
+    // help.sina.com.cn 1567: IMAP can be turned on only once the code is on.
+    id: 'sina_vip',
+    label: 'Sina VIP',
+    presetIds: ['sina-vip'],
+    steps: [IMAP_ON, AUTH_CODE],
+    url: SINA_VIP_CODE_HELP,
+    helpPage: true,
+  },
+  {
+    // help.mail.10086.cn 3421 and 3292: IMAP is off by default, and the
+    // password is the 139 authorization code.
+    id: 'mail_139',
+    label: '139 Mail',
+    presetIds: ['china-mobile-139'],
+    steps: [IMAP_ON, AUTH_CODE],
+    url: MAIL_139_CLIENT_HELP,
+    helpPage: true,
+  },
+  {
+    // help.189.cn/client/client.html: turn the service on; the account
+    // password works until a client password is made, then only that one.
+    id: 'mail_189',
+    label: '189 Mail',
+    presetIds: ['china-telecom-189'],
+    steps: [IMAP_ON, CLIENT_PASSWORD_IF_MADE],
+    url: 'https://help.189.cn/client/client.html',
+    helpPage: true,
+  },
+  {
+    // Sohu has no public help page on this, so the line stays neutral.
+    id: 'sohu',
+    label: 'Sohu Mail',
+    presetIds: ['sohu'],
+    steps: [IMAP_ON, CLIENT_PASSWORD_IF_MADE],
     url: null,
+  },
+  {
+    // help.aliyun.com 465546: where the personal mailbox turns IMAP on. No page
+    // of theirs says which password it takes, so the line stays neutral.
+    id: 'aliyun_personal',
+    label: 'Aliyun Mail',
+    presetIds: ['aliyun-personal'],
+    steps: [IMAP_ON, CLIENT_PASSWORD_IF_MADE],
+    url: 'https://help.aliyun.com/zh/document_detail/465546.html',
+    helpPage: true,
+  },
+  {
+    // open.work.weixin.qq.com/help2/pc/19886: the mailbox password, or with
+    // secure login (安全登录) on, a client password from 设置 > 邮箱绑定.
+    id: 'tencent_exmail',
+    label: 'Tencent Exmail',
+    presetIds: ['tencent-exmail'],
+    steps: [IMAP_ON, 'connect.step0.exmailPassword'],
+    url: 'https://open.work.weixin.qq.com/help2/pc/19886',
+    helpPage: true,
+  },
+  {
+    // help.aliyun.com 444269: mail programs are blocked until the
+    // administrator allows them; the login password works unless the client
+    // security password (三方客户端安全密码) is on.
+    id: 'alibaba_mail',
+    label: 'Alibaba Mail',
+    presetIds: ['alibaba-mail'],
+    steps: [ADMIN_ALLOWS, 'connect.step0.alibabaPassword'],
+    url: 'https://help.aliyun.com/zh/document_detail/444269.html',
+    helpPage: true,
+  },
+  {
+    // office.163.com, client authorization code (客户端授权码): optional per
+    // company, on by default for new ones since February 2026.
+    id: 'netease_qiye',
+    label: 'NetEase business mail',
+    presetIds: ['netease-qiye', 'netease-qiye-north'],
+    steps: [NETEASE_COMPANY_CODE],
+    url: 'https://office.163.com/helpCenter/mail/d/1892483316119646210.html',
+    helpPage: true,
+  },
+  {
+    // feishu.cn/hc 360049068017: the administrator turns on third-party mail
+    // clients, then each member generates a password for them.
+    id: 'feishu',
+    label: 'Feishu Mail',
+    presetIds: ['feishu'],
+    steps: [ADMIN_ALLOWS, 'connect.step0.feishuPassword'],
+    url: FEISHU_CLIENT_HELP,
+    helpPage: true,
   },
   {
     // id.yandex.com/security/app-passwords; IMAP access sits under Email clients.
@@ -258,6 +387,37 @@ export const STEP_ZERO_GUIDES: readonly StepZeroGuide[] = [
   },
 ];
 
+/**
+ * For someone who picked "Company mail (Tencent, Alibaba, NetEase)" and whose
+ * address has not told us which one yet: what holds for all of them.
+ */
+export const CHINA_COMPANY_GUIDE: StepZeroGuide = {
+  id: 'china_company',
+  label: '',
+  presetIds: [],
+  steps: ['connect.step0.companyAddress', 'connect.step0.companyPassword'],
+  url: null,
+};
+
+const CODE_STEPS = [AUTH_CODE];
+const APP_STEPS = [APP_PASSWORD, 'connect.step0.virginMedia', 'connect.step0.attKey', 'connect.step0.feishuPassword'];
+const EITHER_STEPS = [
+  CLIENT_PASSWORD_IF_MADE, NETEASE_COMPANY_CODE,
+  'connect.step0.exmailPassword', 'connect.step0.alibabaPassword', 'connect.step0.companyPassword',
+];
+
+/**
+ * What the guide has the person paste, for the field's label and hint: an
+ * authorization code, an app password, either the mailbox password or a
+ * separate one, or null for guides that leave it at the password.
+ */
+export type StepZeroSecret = 'code' | 'app' | 'either' | null;
+
+export function stepZeroSecret(guide: StepZeroGuide | null | undefined): StepZeroSecret {
+  const has = (keys: readonly string[]) => Boolean(guide?.steps.some((step) => keys.includes(step)));
+  return has(CODE_STEPS) ? 'code' : has(APP_STEPS) ? 'app' : has(EITHER_STEPS) ? 'either' : null;
+}
+
 function domainOf(email: string | null | undefined): string {
   const value = String(email ?? '').trim().toLowerCase().replace(/\.$/, '');
   const at = value.lastIndexOf('@');
@@ -297,7 +457,7 @@ export function findStepZeroGuide(input: {
   return STEP_ZERO_GUIDES.find((guide) => guide.hostedOn === detected) ?? byPreset(detected);
 }
 
-/** The lines to render, with the provider name filled in. */
-export function stepZeroLines(guide: StepZeroGuide): StepZeroLine[] {
-  return guide.steps.map((key) => ({ key, values: { provider: guide.label } }));
+/** The lines to render, with the provider name filled in, in Chinese for a Chinese reader. */
+export function stepZeroLines(guide: StepZeroGuide, locale?: string): StepZeroLine[] {
+  return guide.steps.map((key) => ({ key, values: { provider: providerNameIn(locale, guide.label) } }));
 }

@@ -24,7 +24,7 @@ import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
-import { CARD_LISTING_STALE } from './card-listing.ts';
+import { CARD_LISTING_STALE, invalidateGrantListings } from './card-listing.ts';
 
 // src/lib/mcp/ -> apps/web/ -> apps/ -> repo root
 const repoRoot = fileURLToPath(new URL('../../../../../', import.meta.url));
@@ -754,4 +754,31 @@ test('stripComments leaves string literals alone', () => {
     'comment markers inside a string survive',
   );
   assert.equal(stripComments('a/* x */b'), 'ab', 'block comments are removed');
+});
+
+test('a saved grant invalidates only the affected personal keys, including dormant OAuth links', async () => {
+  const calls: unknown[][] = [];
+  const query = {
+    from(table: string) { calls.push(['from', table]); return this; },
+    update(patch: unknown) { calls.push(['update', patch]); return this; },
+    eq(field: string, value: string) { calls.push([field, value]); return this; },
+    in(field: string, values: string[]) { calls.push([field, values]); return this; },
+    is(field: string, value: null) { calls.push([field, value]); return this; },
+    abortSignal(signal: AbortSignal) { calls.push(['bounded', signal instanceof AbortSignal]); return {error:null}; },
+  };
+  const ctx = {db:query, owner:{workspace_id:'team', user_id:'owner'}} as unknown as Parameters<typeof invalidateGrantListings>[0];
+  await invalidateGrantListings(ctx, []);
+  assert.deepEqual(calls, []);
+  await invalidateGrantListings(ctx, ['a', 'b', 'b']);
+  assert.deepEqual(calls, [
+    ['from', 'api_keys'], ['update', {card_build_notified: CARD_LISTING_STALE}],
+    ['workspace_id', 'team'], ['created_by', 'owner'], ['id', ['a','b']],
+    ['deleted_at', null], ['bounded', true],
+  ]);
+});
+
+test('an unavailable refresh marker does not fail an already committed provider change', async () => {
+  const db = {from() { throw new Error('network'); }};
+  const ctx = {db, owner:{workspace_id:'team', user_id:'owner'}} as unknown as Parameters<typeof invalidateGrantListings>[0];
+  await assert.doesNotReject(invalidateGrantListings(ctx, ['a']));
 });

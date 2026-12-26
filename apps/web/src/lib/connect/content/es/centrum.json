@@ -55,8 +55,8 @@
       "p": "Si usas <b>dvoufaktorové ověření</b>, los programas de correo rechazan la contraseña de tu cuenta. En los ajustes web abre la sección <b>Dvoufaktorové ověření</b> y genera ahí una contraseña de aplicación; la versión móvil del buzón y la app no la ofrecen. Usa ese valor en MCPEmails. Con los dos factores desactivados, la credencial es tu contraseña normal de Centrum."
     },
     {
-      "h": "Pega la dirección y la contraseña en MCPEmails",
-      "p": "Elige IMAP / SMTP, escribe la dirección completa con su dominio y pega la contraseña que corresponda. Los servidores y puertos vienen rellenados para las direcciones de centrum.cz, atlas.cz y volny.cz. Después pon https://mcpemails.com/api/mcp en Claude, Cursor o ChatGPT, autoriza, y tu agente tendrá la bandeja."
+      "h": "Prueba el acceso",
+      "p": "Elige IMAP / SMTP, escribe la dirección completa con su dominio y pega la contraseña que corresponda. Los servidores y puertos vienen rellenados para las direcciones de centrum.cz, atlas.cz y volny.cz. En ChatGPT, elige Any Mailbox. En Claude, añade https://mcpemails.com/api/mcp como conector personalizado. Empieza con acceso de solo lectura y pregunta qué buzones puede ver."
     }
   ],
   "gotchas": [

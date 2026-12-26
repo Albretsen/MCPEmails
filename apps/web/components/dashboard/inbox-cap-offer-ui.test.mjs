@@ -93,6 +93,8 @@ async function renderInboxes(t, {
   route = 'inboxes',
   overviewStats = {},
   inboxPatch = null,
+  priceCurrency = undefined,
+  extra = {},
 }) {
   const requests = [];
   const previousFetch = globalThis.fetch;
@@ -123,6 +125,7 @@ async function renderInboxes(t, {
       userRole: isOwner ? 'owner' : 'member',
       planLimits: { maxInboxes, historyDays: 30 },
       stripePrices,
+      priceCurrency,
       overviewStats,
       activityFeed: [],
       inboxes: addresses.map(inbox).map(ib => (inboxPatch ? { ...ib, ...inboxPatch } : ib)),
@@ -131,6 +134,7 @@ async function renderInboxes(t, {
       auditLog: [],
       members: [],
       pendingInvites: [],
+      ...extra,
     })));
 
   t.after(async () => {
@@ -733,4 +737,69 @@ test('handoff offers mobile setup and keeps advanced connect below the cap', asy
   await click(buttonIn(view.container, dashboard.inboxes.advancedConnect));
   assert.ok(modalOf(view), 'advanced setup should open the connect modal');
   assert.deepEqual(buyButtons(view.container), []);
+});
+
+// ===========================================================================
+// Euro viewers: every plan price on every surface, and no dollar left behind
+// ===========================================================================
+
+const DOLLAR = /\$\s?\d|\d\s?\$/;
+
+function noDollars(view, where) {
+  const text = view.container.textContent;
+  assert.match(text, /€\d/, `${where}: shows euro prices`);
+  assert.doesNotMatch(text, DOLLAR, `${where}: ${text.match(/.{0,60}\$.{0,20}/)?.[0]}`);
+}
+
+async function pickAnnual(root) {
+  for (const b of [...root.querySelectorAll('button[aria-pressed]')].filter(n => /^(Annual|Yearly)/.test(n.textContent))) await click(b);
+}
+
+test('euro: the cap notice and the connect modal, monthly and annual', async (t) => {
+  for (const airDashboard of [false, true]) {
+    for (const [addresses, maxInboxes, plan] of [
+      [['ada@gmail.com'], 1, 'free'],
+      [['info@acme.example'], 1, 'free'],
+      [['a@acme.example', 'b@acme.example', 'c@acme.example'], 3, 'personal'],
+      [Array.from({ length: 10 }, (_, i) => `m${i}@acme.example`), 10, 'solo'],
+    ]) {
+      const where = `${plan} ${addresses[0]} air=${airDashboard}`;
+      const view = await renderInboxes(t, { addresses, maxInboxes, plan, airDashboard, priceCurrency: 'eur' });
+      noDollars(view, where);
+      await pickAnnual(view.container);
+      noDollars(view, `${where} annual`);
+      const connect = [...view.container.querySelectorAll('button')].find(b => b.textContent.includes(dashboard.inboxes.connectInbox));
+      if (!connect) continue;
+      await click(connect);
+      noDollars(view, `${where} modal`);
+      await pickAnnual(modalOf(view));
+      noDollars(view, `${where} modal annual`);
+    }
+  }
+});
+
+test('euro: the billing cards, the Business mailbox rate, and the usage cap', async (t) => {
+  const billing = await renderInboxes(t, { addresses: ['ada@gmail.com'], route: 'settings', priceCurrency: 'eur' });
+  noDollars(billing, 'billing');
+  await click([...billing.container.querySelectorAll('button[aria-pressed]')].find(b => b.textContent === dashboard.billing.monthly));
+  noDollars(billing, 'billing monthly');
+
+  const business = await renderInboxes(t, { addresses: ['a@acme.example'], maxInboxes: null, plan: 'pro', route: 'settings', priceCurrency: 'eur' });
+  assert.ok(business.container.textContent.includes('€3 a month, or €28.80 a year'));
+
+  const usage = await renderInboxes(t, {
+    addresses: ['ada@gmail.com'],
+    route: 'usage',
+    priceCurrency: 'eur',
+    extra: { actionAllowance: { plan: 'free', exempt: false, in_grace: false, grace_ends_at: null, monthly: { used: 150, limit: 150, cap: 150, remaining: 0, resets_at: '2027-01-01T00:00:00.000Z' } } },
+  });
+  noDollars(usage, 'usage');
+});
+
+test('dollar viewers read exactly what they did, and never a euro', async (t) => {
+  for (const route of ['inboxes', 'settings']) {
+    const view = await renderInboxes(t, { addresses: ['info@acme.example'], route });
+    assert.match(view.container.textContent, DOLLAR);
+    assert.doesNotMatch(view.container.textContent, /€/);
+  }
 });

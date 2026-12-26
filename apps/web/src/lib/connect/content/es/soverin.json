@@ -44,8 +44,8 @@
       "p": "Elige IMAP / SMTP y escribe esa dirección completa y la contraseña de tu cuenta de Soverin. Los servidores vienen rellenados como <code>imap.soverin.net</code> y <code>smtp.soverin.net</code> y se verificaron mediante una conexión TLS real. No los sustituyas por un nombre de servidor construido a partir de tu dominio; el certificado está emitido para el nombre propio de Soverin y un cliente que valide de forma estricta lo rechazará."
     },
     {
-      "h": "Pega la URL MCP en tu IA",
-      "p": "Pon https://mcpemails.com/api/mcp en Claude, Cursor o ChatGPT, autoriza, y tu agente tendrá la bandeja."
+      "h": "Prueba el acceso",
+      "p": "En ChatGPT, elige Any Mailbox. En Claude, añade https://mcpemails.com/api/mcp como conector personalizado. Empieza con acceso de solo lectura y pregunta qué buzones puede ver."
     }
   ],
   "gotchas": [

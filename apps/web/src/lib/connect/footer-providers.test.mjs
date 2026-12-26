@@ -32,7 +32,10 @@ test('every footer guide lists exactly the locales it is translated into', () =>
 
 test('an untranslated footer guide is not marked localized', () => {
   const pt = footerGuides('pt');
-  assert.ok(pt.every((g) => g.localized === false));
+  assert.ok(pt.some((g) => !g.localized));
+  for (const g of pt) {
+    assert.equal(g.localized, FOOTER_GUIDES.find((f) => f.slug === g.slug).locales.includes('pt'), g.slug);
+  }
   assert.ok(footerGuides('en').every((g) => g.localized));
 });
 

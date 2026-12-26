@@ -26,6 +26,7 @@ export const examples = [
 ];
 
 export const copy = {
+  eu: 'EU mailbox processing',
   title: 'All your email,',
   emphasis: 'one prompt away.',
   body: 'Connect Gmail, Outlook, iCloud or any IMAP inbox to Claude, ChatGPT and more. Find emails, read files and draft replies right in your chat.',

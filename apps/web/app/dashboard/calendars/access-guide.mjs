@@ -81,6 +81,26 @@ const labels = {
     search: 'Eine Suche prüft bis zu 6 Verbindungen und liefert bis zu 50 Treffer. Die Ergebnisse können unvollständig sein.',
     visibility: 'Deine Rolle im Arbeitsbereich bestimmt, welche Tool-Aufrufe du im Protokoll siehst.',
   },
+  zh: {
+    summary: '设置、隐私和限制',
+    usage: '用量',
+    history: '活动日志',
+    providers: '可用的连接',
+    calendar: 'MCPEmails 会把请求的日期范围发送给你的日历服务商，并可能读取日程来计算空闲时间。你的 AI 应用能看到账户、日历名称和忙闲时间。只读权限还会共享日程详情和参与者。',
+    retention: 'MCPEmails 会加密每项更改请求，以及为审核保存的当前日程详情。请求在创建 10 分钟后过期，已经批准的也一样。拒绝或使用后，审核记录随即删除。过期的审核每 5 分钟清理一次。',
+    contacts: 'MCPEmails 读取通讯录来匹配姓名和邮箱地址，结果会发送给你的 AI 应用。发送邮件或邀请前，请核对收件人。',
+    continued: '我们会加密存储登录信息，用于持续访问。在这里断开连接，可以删除已保存的访问权限。要撤销服务商那边的授权，请到服务商的账户设置中操作。',
+    calendarConsent: '选择助手可以看到哪些日历，以及共享多少信息。',
+    privacy: '访问与隐私',
+    eventChanges: '开启编辑后，我们还可以在获准的日历上创建、更改和取消日程。对话中提出的更改先在这里批准，再回到对话确认。参与者可能收到通知。',
+    storage: '登录信息已加密。断开连接会删除这里保存的访问权限，但无法清除已经共享给 AI 应用的数据。还请到服务商处撤销这个应用或应用专用密码。',
+    limits: '每次查询空闲时间，最多覆盖 12 个日历和 31 天。能否生成视频会议链接取决于服务商。',
+    writes: '只能邀请两个测试邮箱。',
+    pilotWrites: '向参与者发送通知有两个条件：工作区已获准参加试点，并且是不重复的 Outlook 日程。',
+    safety: '每个密钥的更改请求 · 每分钟 30 次，每小时 180 次。每个工作区可能通知参与者的更改 · 每分钟 10 次，每小时 60 次。',
+    search: '一次搜索最多检查 6 个连接，最多返回 50 条匹配结果。结果可能不完整。',
+    visibility: '活动日志按你在工作区的角色显示工具调用。',
+  },
 };
 export function guideCopy(locale, appUrl = process.env.NEXT_PUBLIC_APP_URL) {
   const copy = Object.hasOwn(labels,locale) ? labels[locale] : labels.en;

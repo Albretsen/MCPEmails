@@ -75,7 +75,7 @@ export const ERROR_CODE_EXPLANATIONS: Record<string, ErrorExplanation> = {
   },
   inbox_not_found: {
     title: 'Inbox not found',
-    detail: 'The call named an inbox id that does not exist or is not reachable by this key. Commonly a stale client still using an inbox the user has since disconnected.',
+    detail: 'The call named an inbox this key cannot use. Usually the assistant guessed an address the user owns but never connected, most often in the first call of a chat. The response lists the inboxes the key can use. error_details.input_class says what kind of value it was.',
     blame: 'client',
   },
   inbox_ambiguous: {

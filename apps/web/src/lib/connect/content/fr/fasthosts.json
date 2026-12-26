@@ -44,8 +44,8 @@
       "p": "Choisissez IMAP / SMTP, puis saisissez l'adresse de la boîte et son mot de passe. Si les serveurs ne sont pas renseignés automatiquement, indiquez <code>mail.livemail.co.uk</code> sur le port 993 et <code>smtp.livemail.co.uk</code> sur le port 465."
     },
     {
-      "h": "Collez l'URL MCP dans votre client IA",
-      "p": "Mettez https://mcpemails.com/api/mcp dans Claude, Cursor ou ChatGPT, autorisez, et votre agent peut lire, rechercher, envoyer, répondre, transférer, planifier et organiser votre courrier Fasthosts."
+      "h": "Tester l’accès",
+      "p": "Dans ChatGPT, choisissez Any Mailbox. Dans Claude, ajoutez https://mcpemails.com/api/mcp comme connecteur personnalisé. Accordez un accès en lecture seule et demandez quelles boîtes sont accessibles."
     }
   ],
   "gotchas": [

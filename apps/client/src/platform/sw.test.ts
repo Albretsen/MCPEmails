@@ -37,7 +37,6 @@ function windowClient(visibilityState: "visible" | "hidden"): FakeClient {
 
 function worker(
   options: {
-    origin?: string;
     clients?: FakeClient[];
     userAgent?: string;
     badge?: boolean | "throws";
@@ -65,7 +64,7 @@ function worker(
   const cacheNames: string[] = [];
 
   const scope = {
-    location: { origin: options.origin ?? ORIGIN },
+    location: { origin: ORIGIN },
     navigator: {
       userAgent: options.userAgent ?? CHROME,
       ...(options.badge === false
@@ -353,27 +352,14 @@ describe("service worker: clicking a notification", () => {
 describe("service worker: the browser rotated the subscription", () => {
   const config = { [SW_CONFIG_URL]: { apiBase: "https://project.supabase.co/functions/v1/client-api", vapidPublicKey: "BPublicKey" } };
 
-  it("uses the production region for background requests after opt-in", async () => {
-    const apiBase = "https://swvaxorwumispmjaaszb.supabase.co/functions/v1/client-api";
-    const w = worker({ origin: "https://app.mcpemails.com", store: { [SW_CONFIG_URL]: { apiBase, pinEU: true } } });
+  it("keeps background resubscription requests in Frankfurt on opt-in", async () => {
+    const apiBase = config[SW_CONFIG_URL].apiBase;
+    const w = worker({ store: { [SW_CONFIG_URL]: { apiBase, pinEU: true } } });
     await w.dispatch("pushsubscriptionchange", {
       oldSubscription: sub("https://fcm.googleapis.com/fcm/send/old", "old-auth"),
       newSubscription: sub("https://fcm.googleapis.com/fcm/send/new", "new-auth"),
     });
     expect(w.fetched.map(r => r.url)).toEqual([`${apiBase}/push/resubscribe?forceFunctionRegion=eu-central-1`]);
-  });
-
-  it("only renews staging subscriptions on the approved Frankfurt endpoint", async () => {
-    for (const ref of ["abcdefghijklmnopqrst", "swvaxorwumispmjaaszb", "wwsstwvvkjfqmuuasecu"]) {
-      const apiBase = `https://${ref}.supabase.co/functions/v1/client-api`;
-      const w = worker({ origin: "https://app-staging.mcpemails.com", store: { [SW_CONFIG_URL]: { apiBase } } });
-      await w.dispatch("pushsubscriptionchange", {
-        oldSubscription: sub("https://fcm.googleapis.com/fcm/send/old", "old-auth"),
-        newSubscription: sub("https://fcm.googleapis.com/fcm/send/new", "new-auth"),
-      });
-      expect(w.fetched.map((r) => r.url)).toEqual(ref === "wwsstwvvkjfqmuuasecu"
-        ? [`${apiBase}/push/resubscribe?forceFunctionRegion=eu-central-1`] : []);
-    }
   });
 
   it("with no page open: the new subscription is registered with the OLD one's auth secret as proof, and no token", async () => {

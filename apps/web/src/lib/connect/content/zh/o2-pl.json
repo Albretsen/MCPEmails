@@ -42,8 +42,8 @@
       "p": "o2 在文档中说明，开启双重认证后不应使用你在浏览器中输入的密码，而是创建一个 <b>hasło do programu pocztowego</b>，即为每个使用 IMAP 或 POP3 的外部客户端单独设置的专用密码。MCPEmails 需要的就是它。如果未开启两步登录，普通账户密码即可直接使用。"
     },
     {
-      "h": "粘贴到 MCPEmails，再把 MCP URL 粘贴到你的 AI",
-      "p": "选择 IMAP / SMTP，输入完整地址（例如 nazwa@o2.pl）并粘贴密码。服务器和端口已自动填好，并已通过实时 TLS 连接验证。然后把 https://mcpemails.com/api/mcp 粘贴到 Claude、Cursor 或 ChatGPT 中，完成授权，代理便拥有该收件箱。"
+      "h": "测试访问权限",
+      "p": "选择 IMAP / SMTP，输入完整地址（例如 nazwa@o2.pl）并粘贴密码。服务器和端口已自动填好，并已通过实时 TLS 连接验证。在 ChatGPT 中选择 Any Mailbox。在 Claude 中将 https://mcpemails.com/api/mcp 添加为自定义连接器。先授予只读权限，再询问可以访问哪些邮箱。"
     }
   ],
   "gotchas": [

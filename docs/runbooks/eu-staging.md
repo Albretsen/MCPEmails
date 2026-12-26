@@ -1,5 +1,7 @@
 # EU execution on staging
 
+Replaced on 2026-12-26. Staging now runs production's own region setting, described in [eu-processing.md](eu-processing.md), and the staging-only guards below are gone from the code. The last version that had them is the branch `backup/staging-before-sync-20261226`. Kept for the history of the managed staging features.
+
 Use synthetic mailboxes only. The goal is to exercise the existing connector and webmail application with EU application servers. Regional execution does not establish where TLS terminates, where service metadata travels, who can access diagnostics, or where mail and AI providers operate.
 
 ## Before rollout

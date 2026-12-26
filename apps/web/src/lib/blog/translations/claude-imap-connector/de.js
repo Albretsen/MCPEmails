@@ -7,7 +7,7 @@ const translation = {
 
 Claude meldet sich nicht selbst am Mailserver an und bekommt Ihr Postfach-Passwort nicht direkt in die Hand. MCPEmails sitzt dazwischen. Es verbindet sich mit dem Anbieter über IMAP für eingehende und SMTP für ausgehende E-Mails und stellt Claude einheitliche Tools des [Model Context Protocol](https://modelcontextprotocol.io) bereit. Dieser Unterschied ist wichtig: IMAP und SMTP kümmern sich um das Postfach, MCP gibt Claude sichere, strukturierte Aktionen wie Lesen, Suchen, Antworten und Verschieben.
 
-Diese Anleitung behandelt den allgemeinen Konnektor und die Einrichtung auf der Claude-Seite. Wenn Sie iCloud oder Fastmail nutzen und die genauen Bildschirme für App-Passwörter und Servernamen brauchen, halten Sie die [Anleitung für iCloud, Fastmail und IMAP](/blog/connect-icloud-fastmail-imap-to-claude) daneben offen.
+Für eine schnelle Einrichtung folgen Sie der [IMAP-Anleitung für Claude](/connect/imap/claude). Wenn Sie beide Assistenten nutzen, kann der [IMAP-Konnektor für ChatGPT](/connect/imap/chatgpt) dasselbe Postfach mit eigenen Berechtigungen verwenden. Wenn Sie iCloud oder Fastmail nutzen und die genauen Bildschirme für App-Passwörter und Servernamen brauchen, halten Sie die [Anleitung für iCloud, Fastmail und IMAP](/blog/connect-icloud-fastmail-imap-to-claude) daneben offen.
 
 ## Was der Claude IMAP-Konnektor tatsächlich macht
 
@@ -33,26 +33,26 @@ Raten Sie die Servernamen nicht aus der Domain, wenn Ihr Anbieter Einstellungen 
 
 Verwenden Sie ein **App-Passwort**, wann immer der Anbieter eines anbietet. Es ist von Ihrem Hauptpasswort getrennt und lässt sich widerrufen, ohne das Passwort zu ändern, mit dem Sie sich anmelden. Anbieter verlangen oft die Zwei-Faktor-Authentifizierung, bevor Sie eines erstellen können. Manche verlangen außerdem, dass Sie zuerst den IMAP-Zugriff in den E-Mail-Einstellungen aktivieren.
 
-MCPEmails enthält Vorlagen für [iCloud](/connect/icloud), [Yahoo](/connect/yahoo), [Zoho](/connect/zoho) und [Yandex](/connect/yandex) sowie einen eigenen Ablauf für [Fastmail](/connect/fastmail), per Fastmail-Anmeldung oder App-Passwort. Diese Auswahl füllt die bekannten Hosts und Ports für Sie aus. Wählen Sie **Generic IMAP** für einen anderen Anbieter oder Ihren eigenen Mailserver und geben Sie die Werte selbst ein. Siehe die [Einrichtungsseite für allgemeines IMAP](/connect/imap).
+MCPEmails enthält Vorlagen für [iCloud](/connect/icloud), [Yahoo](/connect/yahoo), [Zoho](/connect/zoho) und [Yandex](/connect/yandex) sowie einen eigenen Ablauf für [Fastmail](/connect/fastmail), per Fastmail-Anmeldung oder App-Passwort. Auch Zoho bietet eine eigene Anmeldung, „Mit Zoho anmelden“. Diese Auswahl füllt die bekannten Hosts und Ports für Sie aus. Wählen Sie **IMAP / SMTP** für einen anderen Anbieter oder Ihren eigenen Mailserver und geben Sie die Werte selbst ein. Siehe die [Einrichtungsseite für allgemeines IMAP](/connect/imap).
 
 ## Schritt 1: das IMAP/SMTP-Postfach verbinden
 
 1. [Erstellen Sie Ihr MCPEmails-Konto oder melden Sie sich an](/signup) und öffnen Sie dann **Dashboard → Postfächer → Postfach verbinden**.
 2. Wählen Sie den Anbieter mit Namen, wenn es ihn in der Liste gibt. Sonst wählen Sie **IMAP / SMTP**.
-3. Geben Sie E-Mail-Adresse und App-Passwort ein. Beim allgemeinen Konnektor tragen Sie außerdem IMAP-Host und Port, SMTP-Host und Port sowie einen abweichenden Benutzernamen ein, falls Ihr Hoster Ihnen einen gegeben hat.
+3. Wählen Sie **Zugangsdaten eingeben**. Prüfen Sie Hosts und Ports und geben Sie dann das Postfach- oder App-Passwort ein. Öffnen Sie **Erweiterte Einstellungen** für einen abweichenden Benutzernamen oder für **Nur empfangen (IMAP)**, wenn Sie kein SMTP-Konto haben.
 4. Speichern Sie die Verbindung. MCPEmails prüft die Zugangsdaten gegen den IMAP-Server, bevor das Postfach gespeichert wird. Eine abgelehnte Anmeldung oder ein nicht erreichbarer TLS-Endpunkt fällt also hier auf und nicht erst später in Claude.
 
-Die üblichen sicheren Standardwerte sind IMAP \`993\`, dazu SMTP \`465\` oder \`587\`. Sie sind nicht austauschbar: Verwenden Sie den Port und den Sicherheitsmodus, die Ihr Anbieter dokumentiert. MCPEmails behandelt SMTP-Port \`587\` als STARTTLS und alle anderen eingetragenen SMTP-Ports als implizites TLS. Verbindungen ohne TLS-Unterstützung werden abgelehnt.
+Verwenden Sie den Port und den Sicherheitsmodus, die Ihr Anbieter angibt. Üblich sind 993 für IMAP und 465 für SMTP mit implizitem TLS oder 143 und 587 mit STARTTLS.
 
 ## Schritt 2: MCPEmails als Claude-Konnektor hinzufügen
 
 Wenn das Postfach verbunden ist, richten Sie Claude auf MCPEmails aus:
 
 1. Öffnen Sie in claude.ai **Anpassen → Konnektoren**.
-2. Wählen Sie **Konnektor hinzufügen** und geben Sie \`https://www.mcpemails.com/api/mcp\` ein.
+2. Wählen Sie **Konnektor hinzufügen** und geben Sie \`https://mcpemails.com/api/mcp\` ein.
 3. Wählen Sie **Verbinden**, melden Sie sich bei MCPEmails an und genehmigen Sie nur die Berechtigungen, die der Workflow braucht.
 
-Ein Zusammenfassungs-Workflow braucht zum Beispiel Lese- und Suchzugriff, aber keinen Sende- oder Löschzugriff. Ein Antwort-Workflow braucht Sendezugriff. Ordnerverwaltung und endgültiges Löschen haben eigene Berechtigungen, sodass destruktive Aktionen gesperrt bleiben, bis Sie sie wirklich brauchen. Der Ablauf auf der Client-Seite steht ausführlicher in der [Anleitung zur Verbindung von Claude mit E-Mail](/blog/connect-claude-to-email).
+Ein Zusammenfassungs-Workflow braucht zum Beispiel Lese- und Suchzugriff, aber keinen Sende- oder Löschzugriff. Ein Antwort-Workflow braucht Sendezugriff. Ordnerverwaltung und Löschen, auch das Verschieben in den Papierkorb, haben eigene Berechtigungen, sodass destruktive Aktionen gesperrt bleiben, bis Sie sie wirklich brauchen. Der Ablauf auf der Client-Seite steht ausführlicher in der [Anleitung zur Verbindung von Claude mit E-Mail](/blog/connect-claude-to-email).
 
 Machen Sie dann einen kleinen Funktionstest:
 
@@ -72,7 +72,7 @@ Sobald die Verbindung steht, kann Claude:
 - Neue Nachrichten über SMTP senden oder antworten und weiterleiten, wobei der relevante Nachrichtenkontext erhalten bleibt.
 - E-Mails in IMAP-Ordnern verschieben, kopieren, markieren, archivieren und organisieren.
 - Entwürfe erstellen und verwalten, Nachrichten planen und Kontakte durchsuchen, wo das Tool den Vorgang unterstützt.
-- E-Mails in den Papierkorb verschieben oder, mit ausdrücklicher Löschberechtigung und \`permanent: true\`, über IMAP endgültig entfernen.
+- E-Mails in den Papierkorb verschieben oder, mit \`permanent: true\`, über IMAP endgültig entfernen. Für beides ist die Berechtigung „E-Mails löschen“ (\`delete:email\`) nötig.
 
 Mit dieser letzten Fähigkeit sollten Sie vorsichtig sein. Endgültiges Löschen über IMAP umgeht den Papierkorb und lässt sich unter Umständen nicht rückgängig machen. MCPEmails stellt das Löschen als eigenes destruktives Tool bereit, und der MCP-Client steuert das Bestätigungsverhalten. Gewähren Sie \`delete:email\` trotzdem nur Workflows, die es brauchen.
 
@@ -90,7 +90,7 @@ Ein IMAP-Konnektor deckt viel ab, macht aber nicht jeden Anbieter gleich.
 
 ### „Authentication failed“ beim Verbinden des Postfachs
 
-Verwenden Sie ein App-Passwort, nicht das Passwort für die Website des Anbieters. Prüfen Sie, ob Zwei-Faktor-Authentifizierung und IMAP-Zugriff aktiviert sind, falls der Anbieter das verlangt. Kopieren Sie das erzeugte Passwort erneut, ohne Leerzeichen am Anfang oder Ende. Liegt die Adresse auf einer eigenen Domain, prüfen Sie, ob der Benutzername die vollständige E-Mail-Adresse oder ein separater Kontoname ist.
+Prüfen Sie, ob Ihr Anbieter ein App-Passwort verlangt und ob der Anmeldename Ihrer E-Mail-Adresse entspricht. Prüfen Sie, ob Zwei-Faktor-Authentifizierung und IMAP-Zugriff aktiviert sind, falls der Anbieter das verlangt. Kopieren Sie das erzeugte Passwort erneut, ohne Leerzeichen am Anfang oder Ende. Liegt die Adresse auf einer eigenen Domain, prüfen Sie, ob der Benutzername die vollständige E-Mail-Adresse oder ein separater Kontoname ist.
 
 ### Der Server antwortet nicht oder TLS schlägt fehl
 
@@ -116,9 +116,9 @@ Diese klare Grenze ist der Hauptgrund, eine MCP-Brücke zu nutzen, statt Zugangs
 
 ## Kurz zusammengefasst
 
-Ein Claude IMAP-Konnektor ist eine IMAP/SMTP-Verbindung zu einem Postfach, die Claude als MCP-Tools angeboten wird. Sammeln Sie die sicheren Servereinstellungen, erstellen Sie ein widerrufbares App-Passwort, verbinden Sie das Postfach in MCPEmails und fügen Sie \`https://www.mcpemails.com/api/mcp\` in Claude hinzu. Testen Sie zuerst den Lesezugriff, fügen Sie Sende- oder destruktive Berechtigungen bewusst hinzu, und nutzen Sie die Checkliste zur Fehlerbehebung oben, wenn der Anbieter die Verbindung ablehnt.
+Ein Claude IMAP-Konnektor ist eine IMAP/SMTP-Verbindung zu einem Postfach, die Claude als MCP-Tools angeboten wird. Sammeln Sie die sicheren Servereinstellungen, erstellen Sie ein widerrufbares App-Passwort, verbinden Sie das Postfach in MCPEmails und fügen Sie \`https://mcpemails.com/api/mcp\` in Claude hinzu. Testen Sie zuerst den Lesezugriff, fügen Sie Sende- oder destruktive Berechtigungen bewusst hinzu, und nutzen Sie die Checkliste zur Fehlerbehebung oben, wenn der Anbieter die Verbindung ablehnt.
 
-Bereit für einen Versuch? [Verbinden Sie ein IMAP-Postfach](/signup) oder nutzen Sie die [Anleitung für einzelne Anbieter](/blog/connect-icloud-fastmail-imap-to-claude) für Details zu iCloud und Fastmail.`,
+Bereit für einen Versuch? [Verbinden Sie ein IMAP-Postfach](/signup?provider=imap) oder nutzen Sie die [Anleitung für einzelne Anbieter](/blog/connect-icloud-fastmail-imap-to-claude) für Details zu iCloud und Fastmail.`,
 };
 
 export default translation;

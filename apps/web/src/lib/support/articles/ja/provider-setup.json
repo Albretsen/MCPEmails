@@ -5,7 +5,7 @@
   "articles": [
     {
       "id": "microsoft-365-admin-approval",
-      "title": "Microsoft 365: IT管理者にMCPEmailsを承認してもらう",
+      "title": "Microsoft 365: IT管理者に承認を依頼する",
       "summary": "職場や学校のアカウントの多くは、自分でアプリを承認できません。管理者に承認リンクを送れば、1回の承認で全員が使えます。",
       "keywords": "microsoft 365 office 365 outlook 職場 学校 アカウント 管理者 承認 同意 管理者の承認が必要 情シス 承認リンク テナント entra ブロック admin approval consent",
       "steps": [
@@ -16,12 +16,13 @@
         "もう一度「Microsoftで接続」を選び、サインインします。"
       ],
       "body": [
-        "管理者がMCPEmailsのアカウントを作る必要はありません。承認が済めば、組織内の全員がOutlookを接続できます。IT部門には同意の範囲を伝えてください。MCPEmailsはメールの閲覧と変更、メールの送信、接続の維持を行えますが、いずれもサインインした本人の分に限られます。",
+        "管理者がMCPEmailsのアカウントを作る必要はありません。承認が済めば、組織内の全員が自分のOutlookメールボックスを接続できます。共有または委任されたメールボックスには別の承認が必要です。リンクを取得する前に「共有または委任されたメールボックス」にチェックを入れてください。IT部門には同意の範囲を伝えてください。MCPEmailsはメールの閲覧と変更、メールの送信、接続の維持を行えますが、いずれもサインインした本人の分に限られます。",
         "Microsoft 365のメールボックスはメールアプリからのパスワードを受け付けないため、IMAP / SMTPで回避することはできません。"
       ],
       "links": [
         { "label": "管理者の同意ガイド", "href": "/docs/microsoft-365-admin-consent" },
-        { "label": "Microsoft 365ガイド", "href": "/connect/office365" }
+        { "label": "Microsoft 365ガイド", "href": "/connect/office365" },
+        { "label": "共有または委任されたメールボックス", "href": "/help#article-connect-shared-microsoft-365-mailbox" }
       ]
     },
     {
@@ -44,8 +45,28 @@
       ]
     },
     {
+      "id": "connect-zoho-mail",
+      "title": "Zoho Mail：Zohoでサインインかパスワードで接続",
+      "summary": "ZohoでIMAPを有効にしてから、「Zoho でサインイン」を選ぶかパスワードを入力します。IMAPが含まれるZohoプランが必要です。",
+      "keywords": "zoho zoho mail ゾーホー サインイン ログイン oauth アカウント リージョン データセンター imap アプリ固有のパスワード 2段階認証 無料プラン",
+      "steps": [
+        "Zoho Mailで、Settings、Mail Accounts、IMAP Accessの順に開き、IMAPを有効にします。初期状態ではオフです。",
+        "MCPEmailsで「受信トレイを接続」を選び、Zoho Mailを選びます。",
+        "「Zoho アカウントのリージョン」は「自動」のままにするか、zoho.euのようにZohoへのサインインに使っているドメインを選びます。次に「Zoho でサインイン」を選びます。",
+        "または、メールアドレスとZohoのパスワードを入力し、「アカウントの種類」と「データセンターのリージョン」を設定します。",
+        "2要素認証が有効な場合、パスワードで接続するには、Zoho AccountのSecurityで発行するアプリケーション固有のパスワードが必要です。"
+      ],
+      "body": [
+        "Zoho Mail FreeにはIMAPが含まれないため、どちらの方法でも接続できません。Zohoでサインインできたのに受信トレイが追加されない場合は、そのアカウントのIMAPアクセスがオフのままです。"
+      ],
+      "links": [
+        { "label": "Zoho Mailの接続ガイド", "href": "/connect/zoho" },
+        { "label": "アプリ パスワードのヘルプ", "href": "/help#article-app-password-required" }
+      ]
+    },
+    {
       "id": "ionos-mailbox-password",
-      "title": "IONOS: IONOSのログインではなくメールボックスのパスワードを使う",
+      "title": "IONOS: ログインではなくメールボックスのパスワードを使う",
       "summary": "IONOSのメールアドレスにはそれぞれ専用のパスワードがあり、IONOSアカウントのEmailで設定します。アカウントのログイン情報は拒否されます。",
       "keywords": "ionos 1and1 1&1 メールボックス パスワード メールパスワード ionos ログイン 顧客番号 パスワード 拒否 imap.ionos.com imap.ionos.de パスワード変更 change password",
       "steps": [
@@ -86,14 +107,14 @@
     {
       "id": "gmx-web-de-enable-imap",
       "title": "GMXとWEB.DE: POP3/IMAPアクセスを有効にする",
-      "summary": "どちらも、メール設定で許可するまでIMAPは無効です。それまでは、正しいパスワードでもログインはすべて拒否されます。",
+      "summary": "どちらも、メール設定で許可するまでIMAPは無効です。それまでは、正しいパスワードでもログインはすべて拒否されます。許可した後もパスワードが拒否される場合は、App-Passwortを使ってください。",
       "keywords": "gmx web.de webde pop3 imap アクセス 有効にする 許可 abruf zugriff erlauben パスワード 拒否 ログインできない app-passwort 2段階認証 2fa gmx.net gmx.com",
       "steps": [
         "ブラウザでGMXまたはWEB.DEにログインし、イニシャルの入った丸いアイコンをクリックします。",
         "E-Mail-Einstellungenを開き、E-Mail empfangenの下にあるPOP3/IMAPを選びます。",
         "スライダーをPOP3- und IMAP-Zugriff erlaubenに切り替え、パズル認証を解きます。",
         "MCPEmailsで「受信トレイを接続」、IMAP / SMTPの順に選び、アドレスとパスワードを入力します。",
-        "2要素認証を有効にしている場合は、Account verwalten、Login & Sicherheitの順に開いてApp-Passwortを作成し、それを貼り付けます。"
+        "パスワードが拒否された場合、または2要素認証を有効にしている場合は、Account verwalten、Login & Sicherheit、App-Passwörter (für externe Apps)の順に開いてApp-Passwortを作成し、代わりにそれを貼り付けます。"
       ],
       "body": [
         "gmx.comでは、Emailタブ、Settings、POP3 & IMAPの順に開き、Enable access to this account via POP3 and IMAPを選んでSaveをクリックします。",
@@ -124,7 +145,7 @@
     },
     {
       "id": "qq-163-authorization-code",
-      "title": "QQメールと163/126: IMAPを有効にして認証コードを使う",
+      "title": "QQメールと163/126: 認証コードを使う",
       "summary": "これらのメールボックスは、メールアプリでログインパスワードを受け付けません。IMAP/SMTPサービスを有効にして、16文字の認証コード（授权码）を貼り付けます。",
       "keywords": "qq mail qqメール qq邮箱 163 126 netease 网易 foxmail 授权码 認証コード 承認コード authorization code imap smtp 开启 有効にする パスワード 拒否 ログイン失敗",
       "steps": [

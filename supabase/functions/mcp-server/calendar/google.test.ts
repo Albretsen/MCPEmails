@@ -144,6 +144,9 @@ Deno.test("Google calendar: expanded event pages retain occurrence ids and calen
     assertEquals(events[0].attendees, [guest]);
     assertEquals(events[0].start, "2027-03-27T09:00:00Z");
     assertEquals(events[1].start, "2027-03-27T23:00:00Z");
+    // A cancel request names no zone. The review uses the event's own.
+    assertEquals(events[0].time_zone, "Europe/Oslo");
+    assertEquals(events[1].time_zone, "Europe/Oslo");
     assertEquals(events[1].end, "2027-03-28T22:00:00Z");
     assert(events[1].all_day && !events[1].busy);
     assertEquals(events[1].all_day_dates, {

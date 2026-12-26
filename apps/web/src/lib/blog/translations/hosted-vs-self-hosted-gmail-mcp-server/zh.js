@@ -61,7 +61,7 @@ MCP 还很年轻。规范在变，Google 在轮换要求，你克隆的那个仓
 
 ### 配置只需几分钟，而不是一个下午
 
-你注册，进入 **Dashboard → Inboxes → Connect Inbox**，选 Gmail，粘贴一个 Google 应用专用密码（Google 要求你先开启两步验证才能创建）。不用自建 Cloud 项目，不用配置同意屏幕，没有验证排队。然后你连接你的代理。对于 [claude.ai 或 Claude Desktop](/blog/connect-email-to-ai-agent-under-2-minutes)，你粘贴 MCP 端点 URL，登录，批准权限范围，不需要 API 密钥。对于没有 OAuth 的客户端，比如 [Cursor、Cline 或一段原始脚本](/blog/email-for-ai-agents-cursor-cline-vscode)，你在 **Dashboard → API Keys** 里铸一个限定范围的 API 密钥，然后把它作为 bearer token 发送。
+你注册，进入 **控制台 → 收件箱 → 连接收件箱**，选 Gmail，粘贴一个 Google 应用专用密码（Google 要求你先开启两步验证才能创建）。不用自建 Cloud 项目，不用配置同意屏幕，没有验证排队。然后你连接你的代理。对于 [claude.ai 或 Claude Desktop](/blog/connect-email-to-ai-agent-under-2-minutes)，你粘贴 MCP 端点 URL，登录，批准权限范围，不需要 API 密钥。对于没有 OAuth 的客户端，比如 [Cursor、Cline 或一段原始脚本](/blog/email-for-ai-agents-cursor-cline-vscode)，你在 **控制台 → API 密钥** 里铸一个限定范围的 API 密钥，然后把它作为 bearer token 发送。
 
 ### 凭据已加密，邮件从不存储
 
@@ -81,7 +81,7 @@ MCPEmails 从不从自己的域名转发邮件。\`email_compose\`（配合 \`se
 
 ## 在美元上它花多少钱
 
-MCPEmails 起步免费：一个已连接收件箱，API 密钥不限数量，无需信用卡。免费套餐配有用量分析、帮助中心和邮件支持。[Personal](/pricing) 增加收件箱、更高的突发上限、更长的分析历史和优先邮件支持；Pro 再增加更多收件箱、更高一级的突发上限、长达数年的分析历史，以及新邮件 webhook；Business 面向团队、按人计费：每人有自己的私有邮箱，另有全公司共用的邮箱（含一组，超出部分按邮箱计价），支持角色，每个客户一个独立工作区。当前价格见[价格页](/pricing)。自托管的订阅费是 $0，外加你的 VPS 和你的工时所花的一切。把工时算清楚。
+MCPEmails 起步免费：一个已连接收件箱，API 密钥不限数量，无需信用卡。免费套餐配有用量分析、帮助中心和邮件支持。[Personal](/pricing) 增加收件箱、更高的突发上限、更长的分析历史和优先邮件支持；Pro 再增加更多收件箱、更高一级的突发上限、长达数年的分析历史，以及新邮件 webhook；Business 面向团队，成员不另外收费：每人有自己的私有邮箱，另有全公司共用的邮箱，包含一组邮箱，超出部分按邮箱计价，支持角色，每个客户一个独立工作区。当前价格见[价格页](/pricing)。自托管的订阅费是 $0，外加你的 VPS 和你的工时所花的一切。把工时算清楚。
 
 ## 那么你该选哪个？
 

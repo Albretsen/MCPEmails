@@ -28,6 +28,15 @@ Deno.test("remote: posts raw bytes with the service key and the escaped name", a
   assertEquals(new Uint8Array(await seen[0].arrayBuffer()), pdf);
 });
 
+Deno.test("remote: a pinned region travels in the header and a redirect is refused; unpinned sends neither", async () => {
+  const wire: WireResult = { outcome: "ok", format: "pdf", text: "x", truncated: false, warnings: [], images: [], ms: 1 };
+  const seen: Request[] = [];
+  const deps = { url: "https://x/functions/v1/attachment-extract", serviceKey: "k", fetch: fakeFetch(200, wire, seen) };
+  await runExtraction(pdf, "a.pdf", "application/pdf", { ...deps, region: "eu-central-1" });
+  await runExtraction(pdf, "a.pdf", "application/pdf", deps);
+  assertEquals(seen.map((r) => [r.headers.get("x-region"), r.redirect]), [["eu-central-1", "error"], [null, "follow"]]);
+});
+
 Deno.test("text and images are read in-process: no hop, no dependency on attachment-extract", async () => {
   const txt = await runExtraction(bytes, "a.txt", "text/plain", { url: "https://x", serviceKey: "k", fetch: neverFetch });
   assertEquals([txt.outcome, txt.text, txt.engine], ["ok", "plain words", "local"]);
@@ -128,19 +137,4 @@ Deno.test("legacy status words stay for older callers", () => {
     "limit_exceeded",
     "failed",
   ]);
-});
-
-Deno.test("regional extraction pins the worker and refuses redirects", async () => {
-  for (const region of ["eu-central-1", undefined]) {
-    const seen: Request[] = [];
-    await runExtraction(pdf, "file.pdf", "application/pdf", {
-      url: "https://example.invalid/functions/v1/attachment-extract",
-      serviceKey: "k",
-      region,
-      fetch: fakeFetch(503, {}, seen),
-    });
-    assertEquals(seen.length, 1);
-    assertEquals(seen[0].headers.get("x-region"), region ?? null);
-    assertEquals(seen[0].redirect, region ? "error" : "follow");
-  }
 });

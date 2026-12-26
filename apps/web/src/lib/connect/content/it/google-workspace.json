@@ -24,7 +24,7 @@
     "eyebrow": "Google Workspace + AI",
     "titleLine1": "Collega Google Workspace a Claude,",
     "titleLine2": "ChatGPT, Cursor e qualsiasi client MCP",
-    "lead": "Dai al tuo agente AI le caselle aziendali che si trovano in Google Workspace sul tuo dominio: la tua, vendite@, assistenza@ e tutte le altre. Legge, cerca, invia, risponde, programma e organizza la posta via IMAP con una password per le app, e le stesse caselle funzionano in tutti i client MCP, non in uno solo.",
+    "lead": "Trova le richieste commerciali senza risposta o prepara bozze di risposta dalla tua casella Gmail di lavoro. Collega ogni casella Google Workspace con la sua password per le app. Il tuo amministratore deve consentire IMAP e le password per le app.",
     "meta0": "1 casella gratis, per sempre",
     "meta1": "Si collega con una password per le app di Google",
     "meta2": "Email lette in tempo reale, mai salvate",
@@ -45,11 +45,11 @@
     },
     {
       "h": "Incollala in MCPEmails",
-      "p": "Scegli IMAP / SMTP oppure Gmail, digita l'indirizzo completo sul tuo dominio e incolla la password per le app di 16 caratteri. Gli host vengono compilati in base al tuo dominio."
+      "p": "Scegli IMAP / SMTP oppure Gmail, digita l'indirizzo completo sul tuo dominio e incolla la password per le app di 16 caratteri. Crea una password per le app separata per ogni casella aziendale."
     },
     {
-      "h": "Incolla l'URL MCP nella tua AI",
-      "p": "Incolla https://mcpemails.com/api/mcp in Claude, ChatGPT o Cursor, autorizza, e il tuo agente ha accesso alla casella. Ripeti il passaggio della password per le app per ogni casella aziendale che vuoi rendergli accessibile."
+      "h": "Verifica l’accesso",
+      "p": "In ChatGPT scegli Any Mailbox. In Claude aggiungi https://mcpemails.com/api/mcp come connettore personalizzato. Inizia con l’accesso in sola lettura e chiedi quali caselle sono disponibili."
     }
   ],
   "gotchas": [

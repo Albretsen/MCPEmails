@@ -148,7 +148,9 @@ test('the hosted page follows the workspace language, then the first browser lan
   assert.equal(lib.checkoutLinkLocale(null, 'nn-NO'), 'nb');
   assert.equal(lib.checkoutLinkLocale('en', 'es-MX'), 'es');
   // A workspace or browser language without a deck is English, never a guess.
-  assert.equal(lib.checkoutLinkLocale('zh', 'zh-CN'), 'en');
+  assert.equal(lib.checkoutLinkLocale('zh', 'en-US'), 'zh');
+  assert.equal(lib.checkoutLinkLocale(null, 'zh-CN,zh;q=0.9'), 'zh');
+  assert.equal(lib.checkoutLinkLocale('sv', 'sv-SE'), 'en');
   assert.equal(lib.checkoutLinkLocale(null, 'sv-SE,fr;q=0.8'), 'en');
   assert.equal(lib.checkoutLinkLocale(undefined, undefined), 'en');
   assert.equal(lib.checkoutLinkLocale(null, 'deu'), 'en');

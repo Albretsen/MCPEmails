@@ -185,7 +185,7 @@ export const providers = {
     "title": "Google Calendar MCP access and permissions",
     "description": "Learn how Google Calendar permissions work in MCPEmails, why Google may be missing from setup and how to test availability when access is enabled.",
     "h1": "How Google Calendar access works in MCPEmails",
-    "intro": "Google Calendar is excluded from the current production pilot. These steps describe the connection in enabled test workspaces. Connecting Gmail alone does not grant calendar access.",
+    "intro": "Google Calendar is not yet available in production. These steps describe the connection in enabled test workspaces. Connecting Gmail alone does not grant calendar access.",
     "prompt": "Check my primary Google calendar for a 30-minute opening after lunch tomorrow, between 1 and 4 pm in Paris.",
     "answer": "The first opening I found is 1:30 to 2 pm Paris time on your primary calendar.",
     "steps": [
@@ -197,7 +197,7 @@ export const providers = {
     "faq": [
       [
         "Why is Google missing from Calendars?",
-        "The production pilot excludes Google even in workspaces with other calendar providers. Reconnecting Gmail will not change the provider list."
+        "Google is not available yet even in workspaces with other calendar providers. Reconnecting Gmail will not change the provider list."
       ],
       [
         "Why does Google block sign-in in a test workspace?",
@@ -211,7 +211,7 @@ export const providers = {
     "title": "Google Contacts MCP access and permissions",
     "description": "Understand saved Google contacts, Other Contacts and Workspace directory searches. Check which sources require consent and where setup is available.",
     "h1": "How Google Contacts searches work in MCPEmails",
-    "intro": "Google Contacts is excluded from the current production pilot. In enabled test workspaces, the default search covers saved contacts. A person you have emailed may appear only in Google’s separate Other Contacts list.",
+    "intro": "Google Contacts is not yet available in production. In enabled test workspaces, the default search covers saved contacts. A person you have emailed may appear only in Google’s separate Other Contacts list.",
     "prompt": "Search Google Contacts for Alex. Show the matches and let me pick the address.",
     "answer": "I found Alex Day at day@example.org and Alex Park at park@example.org. Which address should I use?",
     "steps": [

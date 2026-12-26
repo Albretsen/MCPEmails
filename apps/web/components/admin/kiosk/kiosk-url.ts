@@ -23,6 +23,12 @@ import { DEFAULT_KIOSK_WINDOW_DAYS } from './windows';
 
 export const KIOSK_PATH = '/admin/growth/kiosk';
 
+/**
+ * Set by the wall display's cover for the length of one reveal. Without it the
+ * server renders the cover and fetches nothing. Grants no access.
+ */
+export const KIOSK_REVEAL_COOKIE = 'mcpe-kiosk-reveal';
+
 export type KioskLocation = {
   view?: KioskViewId;
   days?: number;

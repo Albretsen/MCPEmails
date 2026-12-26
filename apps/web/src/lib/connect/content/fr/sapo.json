@@ -42,8 +42,8 @@
       "p": "SAPO ne délivre aucun mot de passe propre à une application. L'identifiant est votre mot de passe SAPO habituel, avec l'adresse complète comme nom d'utilisateur, en entrée comme en sortie. Si le webmail l'accepte et le client non, le compte est presque certainement sur l'offre Base plutôt que Premium."
     },
     {
-      "h": "Collez-le dans MCPEmails, puis collez l'URL MCP dans votre IA",
-      "p": "Choisissez IMAP / SMTP, saisissez l'adresse complète, par exemple nome@sapo.pt, puis le mot de passe. Les serveurs et ports SAPO sont préremplis et ont été vérifiés via une connexion TLS réelle. Mettez ensuite https://mcpemails.com/api/mcp dans Claude, Cursor ou ChatGPT, autorisez, et votre agent a la boîte."
+      "h": "Tester l’accès",
+      "p": "Choisissez IMAP / SMTP, saisissez l'adresse complète, par exemple nome@sapo.pt, puis le mot de passe. Les serveurs et ports SAPO sont préremplis et ont été vérifiés via une connexion TLS réelle. Dans ChatGPT, choisissez Any Mailbox. Dans Claude, ajoutez https://mcpemails.com/api/mcp comme connecteur personnalisé. Accordez un accès en lecture seule et demandez quelles boîtes sont accessibles."
     }
   ],
   "gotchas": [

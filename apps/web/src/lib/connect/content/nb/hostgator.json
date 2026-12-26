@@ -45,8 +45,8 @@
       "p": "IMAP autentiserer mot passordet som er satt på den enkelte adressen. Åpne <b>Email Accounts</b> i cPanel og klikk <b>Manage</b> ved siden av adressen for å sette et. Lim det deretter inn i MCPEmails sammen med hele e-postadressen som brukernavn og servernavnet du nettopp kopierte."
     },
     {
-      "h": "Lim MCP-URL-en inn i AI-en",
-      "p": "Lim https://mcpemails.com/api/mcp inn i Claude, Cursor eller ChatGPT, autoriser, så har agenten innboksen."
+      "h": "Test tilgangen",
+      "p": "Velg Any Mailbox i ChatGPT. I Claude legger du til https://mcpemails.com/api/mcp som en egendefinert kobling. Gi bare lesetilgang først, og spør hvilke innbokser som er tilgjengelige."
     }
   ],
   "gotchas": [

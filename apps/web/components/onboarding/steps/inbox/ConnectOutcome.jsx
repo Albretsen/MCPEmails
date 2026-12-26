@@ -42,15 +42,15 @@ export function ProofCard({ address, proof, readOnly, onContinue }) {
           <>
             <p className="onb-muted" data-testid="onb-proof-count">{t('proof.count', { count: Number(proof.count) || 0 })}</p>
             {subjects.length > 0 && (
-              <details>
-                <summary className="onb-proof-label">{t('proof.newest')}</summary>
+              <>
+                <p className="onb-proof-label">{t('proof.newest')}</p>
                 <ol className="onb-proof-subjects">
                   {subjects.map((subject, i) => (
                     <li key={i}>{subject || t('proof.noSubject')}</li>
                   ))}
                 </ol>
                 <p className="onb-hint">{t('proof.private')}</p>
-              </details>
+              </>
             )}
           </>
         ) : (
@@ -82,7 +82,7 @@ export function SuccessMark({ size = 22 }) {
  * fallbacks. The address stays in the field, so a retry is one paste.
  * `failure.held`: nothing was sent yet, and Connect again sends it (InboxStep).
  */
-export function FailurePanel({ returnTo, panelRef, failure, failures, kind, funnelProvider, onReadOnly, onDifferentInbox, onSeePlans = null, mobile = false, onClickCapture }) {
+export function FailurePanel({ failure, failures, kind, funnelProvider, onReadOnly, onDifferentInbox, onSeePlans = null, mobile = false, onClickCapture }) {
   const t = useTranslations('onboarding.steps.inbox');
   const provider = failure.provider || t(`kinds.${kind}`);
   // Opened from the app, which is still signed in: reopen it there. The web
@@ -100,7 +100,7 @@ export function FailurePanel({ returnTo, panelRef, failure, failures, kind, funn
   }) ?? `mailto:${SUPPORT_EMAIL}`;
 
   return (
-    <div ref={panelRef} tabIndex={-1} className="onb-failure" role="alert" data-testid="onb-failure" data-message={failure.message} data-held={failure.held ? 'true' : undefined} onClickCapture={onClickCapture}>
+    <div className="onb-failure" role="alert" data-testid="onb-failure" data-message={failure.message} data-held={failure.held ? 'true' : undefined} onClickCapture={onClickCapture}>
       <p className="onb-fail">{t(ended ? 'fail.sessionExpiredMobile' : `fail.${failure.message}`, { provider })}</p>
       {failure.links.length > 0 && (
         <ul className="onb-fix-links">
@@ -120,7 +120,7 @@ export function FailurePanel({ returnTo, panelRef, failure, failures, kind, funn
         </ul>
       )}
       {failure.message === 'sessionExpired' && !ended && (
-        <p><a className="onb-ext-link" href={`/login?redirect=${encodeURIComponent(returnTo?.startsWith('/authorize?') ? returnTo : '/onboarding')}`}>{t('fail.signIn')}</a></p>
+        <p><a className="onb-ext-link" href={`/login?redirect=${encodeURIComponent('/onboarding')}`}>{t('fail.signIn')}</a></p>
       )}
       {failure.passwordProblem && <p className="onb-hint">{t(failure.held ? 'fail.held' : 'fail.kept')}</p>}
       <div className="onb-actions">

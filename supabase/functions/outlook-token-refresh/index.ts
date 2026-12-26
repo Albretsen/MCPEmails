@@ -1,3 +1,4 @@
+import { refuseRegion } from "../mcp-server/mail-region.ts";
 /**
  * Outlook Token Refresh — Supabase Edge Function
  *
@@ -26,7 +27,6 @@
  *   https://learn.microsoft.com/en-us/azure/active-directory/develop/v2-oauth2-auth-code-flow#refresh-the-access-token
  */
 
-import { policy, regionUnavailable } from "../mcp-server/staging-region.ts";
 import { bindMailbox, outlookCredential, SHARED_SCOPES } from '../mcp-server/outlook-identity.ts';
 import { createClient } from 'npm:@supabase/supabase-js@2';
 import {
@@ -395,7 +395,8 @@ function authorised(req: Request): boolean {
 // ─── Edge Function entry point ────────────────────────────────────────────────
 
 Deno.serve(async (req: Request): Promise<Response> => {
-  if (!policy.allowed) return regionUnavailable();
+  const refused = refuseRegion(req);
+  if (refused) return refused;
   if (req.method !== 'POST') {
     return new Response(
       JSON.stringify({ error: 'Method not allowed, use POST' }),
@@ -473,7 +474,7 @@ Deno.serve(async (req: Request): Promise<Response> => {
     if (queryError) {
       console.error('[outlook-token-refresh] Query failed:', queryError.message);
       return new Response(
-        JSON.stringify({ error: 'Database query failed', detail: policy.restricted ? undefined : queryError.message }),
+        JSON.stringify({ error: 'Database query failed', detail: queryError.message }),
         { status: 500, headers: { 'Content-Type': 'application/json' } }
       );
     }

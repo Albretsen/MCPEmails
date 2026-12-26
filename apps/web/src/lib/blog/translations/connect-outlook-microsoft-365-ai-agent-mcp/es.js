@@ -30,7 +30,7 @@ Dos partes: conectar el buzón y luego conectar el agente. Están separadas a pr
 4. Inicia sesión con tu cuenta de Microsoft y completa la autenticación multifactor (MFA) si tu cuenta la usa.
 5. Revisa la pantalla de consentimiento y apruébala. Microsoft muestra que la aplicación viene de un editor verificado, y pide permiso para leer y escribir tu correo, enviar correo en tu nombre y mantener el acceso hasta que desconectes.
 
-MCPEmails guarda cifrado el token OAuth resultante y nada más de tu buzón. Nunca escribes tu contraseña de Microsoft en MCPEmails y no hay contraseña de aplicación que generar. Esa es la principal diferencia con los proveedores IMAP: [iCloud, Fastmail y los buzones IMAP genéricos](/blog/connect-icloud-fastmail-imap-to-claude) usan en su lugar una contraseña específica de aplicación (Fastmail también tiene su propio inicio de sesión).
+MCPEmails guarda cifrado el token OAuth resultante, no una copia de tu buzón. Nunca escribes tu contraseña de Microsoft en MCPEmails y no hay contraseña de aplicación que generar. Esa es la principal diferencia con los proveedores IMAP: [iCloud, Fastmail y los buzones IMAP genéricos](/blog/connect-icloud-fastmail-imap-to-claude) usan en su lugar una contraseña específica de aplicación (Fastmail también tiene su propio inicio de sesión).
 
 ### Si tu organización tiene que aprobar antes la aplicación
 
@@ -48,11 +48,15 @@ Tu administrador aprueba la aplicación para la organización, y cada persona si
 
 Algunas cuentas de Microsoft no tienen buzón de Exchange Online, por ejemplo una cuenta de administrador sin licencia de Exchange, o una organización cuyo correo está alojado en otro sitio. MCPEmails rechaza esas cuentas porque no hay nada que conectar, y te lo dice. Si tu correo vive realmente en otro servidor, conecta la dirección por IMAP.
 
+### Si es un buzón compartido o delegado
+
+Un buzón compartido no tiene inicio de sesión propio, así que lo conectas a través del tuyo. Ve a **Bandejas de entrada → Conectar bandeja**, elige **Outlook**, marca **Buzón compartido o delegado**, introduce la dirección del buzón, haz clic en **Conectar con Microsoft** e inicia sesión con tu propia cuenta de trabajo. Necesitas Full Access para leer el buzón, y Send As o Send on Behalf para enviar desde él. Una aprobación de administrador concedida antes para buzones normales no cubre los compartidos: marca primero la casilla y luego envía a tu administrador el nuevo enlace de aprobación.
+
 ### Paso 2: conecta tu agente
 
 Conectas un cliente una vez, y la misma configuración sirve para todas las bandejas de tu cuenta. Para clientes compatibles con OAuth (claude.ai, Claude Desktop, Cursor), en claude.ai es:
 
-**Customize → Connectors → Add connector → pega la URL → Connect → inicia sesión y aprueba.**
+**Customize → Connectors → + Add → Add custom connector → pega la URL → Continue → Add → inicia sesión y aprueba.**
 
 El endpoint es:
 
@@ -60,9 +64,9 @@ El endpoint es:
 https://mcpemails.com/api/mcp
 \`\`\`
 
-Al hacer clic en Connect, inicias sesión en tu cuenta de MCPEmails y eliges el acceso en nuestra pantalla de consentimiento: **Solo lectura**, **Estándar** (añade el envío y los borradores) o **Acceso completo** (añade la programación, las carpetas y la eliminación), o bien **Personalizado** para activar los permisos uno a uno. No se intercambia ninguna clave de API.
+Al hacer clic en **Add**, inicias sesión en tu cuenta de MCPEmails y eliges el acceso en nuestra pantalla de consentimiento: **Solo lectura**, **Estándar** (añade el envío y los borradores) o **Acceso completo** (añade la programación, las carpetas y la eliminación), o bien **Personalizado** para activar los permisos uno a uno. No se intercambia ninguna clave de API.
 
-Para clientes que no hablan OAuth (Cline, plugins de JetBrains, tus propios scripts, cURL directamente), genera una clave con permisos acotados en **Panel → Claves de API** y envíala como \`Authorization: Bearer <api-key>\`. La guía completa para esos clientes está en [correo para agentes de IA en Cursor, Cline y VS Code](/blog/email-for-ai-agents-cursor-cline-vscode). Si estás comparando los dos enfoques, [OAuth frente a claves de API para el acceso de la IA al correo](/blog/oauth-vs-api-keys-ai-email-access) expone las ventajas e inconvenientes.
+Para clientes que no hablan OAuth (Cline, plugins de JetBrains, tus propios scripts, cURL directamente), genera una clave con permisos acotados en **Panel → Claves de API** y envíala como \`Authorization: Bearer YOUR_API_KEY\`. La guía completa para esos clientes está en [correo para agentes de IA en Cursor, Cline y VS Code](/blog/email-for-ai-agents-cursor-cline-vscode). Si estás comparando los dos enfoques, [OAuth frente a claves de API para el acceso de la IA al correo](/blog/oauth-vs-api-keys-ai-email-access) expone las ventajas e inconvenientes.
 
 ¿Tienes dos cuentas de trabajo? [Conecta varias cuentas de Microsoft 365 a Claude](/blog/multiple-microsoft-365-accounts-in-claude) y prueba cada dirección por separado.
 
@@ -73,7 +77,7 @@ Outlook se conecta a través de Microsoft Graph, no de IMAP. Cada llamada a una 
 ## Qué puede hacer tu agente con una bandeja de Outlook
 
 - Leer y buscar correo.
-- Enviar, responder y reenviar. Un mensaje que envías puede llevar hasta 10 MB de adjuntos, y descargar un adjunto o reenviar un original con sus adjuntos funciona hasta 25 MB.
+- Enviar, responder y reenviar. Un mensaje que envías puede llevar hasta 15 MB de adjuntos, y descargar un adjunto o reenviar un original con sus adjuntos funciona hasta 25 MB.
 - Trabajar con borradores y programar un envío para más tarde.
 - Trabajar con carpetas, incluidas las carpetas anidadas.
 - Mover, copiar y archivar mensajes.

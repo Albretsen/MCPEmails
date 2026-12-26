@@ -45,8 +45,8 @@
       "p": "前往 accounts.kakao.com，依次打开 계정 보안（账户安全）、2단계 인증（两步验证）、앱 비밀번호（应用专用密码）。在 KakaoTalk 中也可以通过 설정、카카오계정、2단계 인증、앱 비밀번호 进入同一页面。必须先开启两步验证，才能创建应用专用密码。生成一个密码，然后在 MCPEmails 中选择 IMAP / SMTP，输入完整的 Daum 或 Hanmail 地址，并粘贴应用专用密码，而不是你的 Kakao 密码。自 2025 年 12 月 1 日 Daum 服务分拆后，Kakao 的帮助文档说明 Daum Mail 的应用专用密码设置需在 Daum 会员管理（다음 회원 관리）中查看；如果在 Kakao 账户中找不到该选项，请到那里查看。"
     },
     {
-      "h": "将 MCP URL 粘贴到你的 AI 客户端",
-      "p": "把 https://mcpemails.com/api/mcp 粘贴到 Claude、Cursor 或 ChatGPT 中，完成授权，你的代理就能读取、搜索、发送、回复、转发、定时和整理这个 Daum 邮箱。"
+      "h": "测试访问权限",
+      "p": "在 ChatGPT 中选择 Any Mailbox。在 Claude 中将 https://mcpemails.com/api/mcp 添加为自定义连接器。先授予只读权限，再询问可以访问哪些邮箱。"
     }
   ],
   "gotchas": [

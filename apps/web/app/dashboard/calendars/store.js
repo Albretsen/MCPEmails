@@ -1,9 +1,11 @@
+import { invalidateGrantListings } from '@/lib/mcp/card-listing';
 import 'server-only';
 import { stagingReauthorizationKeys } from '../contacts/access.mjs';
 import { isAdminEmail } from '@/lib/admin/require-admin';
 import {canConnect} from '../provider-setup.mjs';
 import { recordWorkspaceAuditEvent } from '@/lib/workspace/audit-events';
-import { calendarEnabled, calendarStaging, getRollout } from '../../../../../supabase/functions/mcp-server/calendar-rollout.ts';
+import { calendarEnabled, rolloutMode, getRollout } from '../../../../../supabase/functions/mcp-server/calendar-rollout.ts';
+import { googleConnectionsClient } from '../../../../../supabase/functions/mcp-server/google-connections-client.ts';
 import { randomUUID } from 'node:crypto';
 import { CalendarConnectionError, failureDetails, healthFailure, msScope, sharing } from './health.mjs';
 import { cookies } from 'next/headers';
@@ -50,7 +52,7 @@ export async function context() {
   const operator = canOperateWorkspace(role);
   const now = Date.now();
   const [rollout, renewable] = await Promise.all([
-    getRollout(db, workspace, !calendarStaging(appUrl)),
+    getRollout(db, workspace, rolloutMode(appUrl, process.env.NEXT_PUBLIC_CALENDAR_CONTACTS_RELEASE)),
     renewableKeys(db, owner, data, now),
   ]);
   const writable = new Set(data.filter(k => k.scopes?.includes('manage:contacts')).map(k => k.id));
@@ -74,6 +76,7 @@ export async function connect(ctx, key, write, provider, account, credentials, r
       .eq('api_key_id', key).eq('provider', provider).eq('account', account)
     : source.insert({ ...ctx.owner, api_key_id: key, provider, account, can_write: write, secret });
   const { data } = await query.select('id').single();
+  if (data?.id && replacement) await invalidateGrantListings(ctx, [key]);
   if (data?.id) await recordCalendarAudit(ctx, replacement ? 'calendar_reconnected' : 'calendar_connected');
   return data?.id;
 }
@@ -97,10 +100,12 @@ async function microsoftTokens(write, params, shared = false) {
 }
 
 async function googleTokens(write, params) {
+  const client = googleConnectionsClient(name => process.env[name]);
+  if (!client) throw new GoogleCalendarError('googleAuth');
   const response = await fetch('https://oauth2.googleapis.com/token', {
     method: 'POST', redirect: 'error', signal: AbortSignal.timeout(8000),
     body: new URLSearchParams({
-      client_id: process.env.GMAIL_CLIENT_ID, client_secret: process.env.GMAIL_CLIENT_SECRET, ...params,
+      client_id: client.id, client_secret: client.secret, ...params,
     }),
   });
   if (response.status === 429) throw new GoogleCalendarError('rateLimited');

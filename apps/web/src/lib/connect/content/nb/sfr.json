@@ -43,8 +43,8 @@
       "p": "De samme serverne betjener @sfr.fr-, @neuf.fr-, @cegetel.net-, @club-internet.fr-, @9online.fr- og @9business.fr-adresser. En @numericable.fr- eller @noos.fr-postkasse bruker imap.numericable.fr og smtps.numericable.fr i stedet, fra Numericable-delen av SFRs side. Det som kobler til må snakke TLS 1.2 eller 1.3, og det gjør MCPEmails."
     },
     {
-      "h": "Legg til postkassen i MCPEmails",
-      "p": "Velg IMAP / SMTP, skriv inn hele adressen, for eksempel prenom.nom@sfr.fr, og SFR-passordet ditt. SFR-vertene og portene er forhåndsutfylt og ble verifisert via en direkte TLS-tilkobling. Lim så https://mcpemails.com/api/mcp inn i Claude, Cursor eller ChatGPT, godkjenn, og agenten din har innboksen."
+      "h": "Test tilgangen",
+      "p": "Velg IMAP / SMTP, skriv inn hele adressen, for eksempel prenom.nom@sfr.fr, og SFR-passordet ditt. SFR-vertene og portene er forhåndsutfylt og ble verifisert via en direkte TLS-tilkobling. Velg Any Mailbox i ChatGPT. I Claude legger du til https://mcpemails.com/api/mcp som en egendefinert kobling. Gi bare lesetilgang først, og spør hvilke innbokser som er tilgjengelige."
     }
   ],
   "gotchas": [

@@ -128,11 +128,20 @@ export async function alertGmailOAuthCapClosed(
 }
 
 
+/** Most unknown addresses one app-review invite may add. */
+export const GMAIL_OAUTH_MAX_EXTRA_ADDRESSES = 3;
+
 /**
  * Only trust app_metadata from auth.getUser(). Support can invite a confirmed
  * user to connect their own address and an optional second approved mailbox.
  * Check Google's returned identity too: login_hint alone is not enforcement.
+ *
+ * `extra_addresses` (a small number) is for an app-review account only: the
+ * reviewer connects a Google account of their own, whose address we cannot
+ * know in advance. Every address ever connected through Google in that
+ * workspace, other than the named ones, uses one of them, deleted rows included.
  */
+
 export async function resolveGmailOAuthAccess(
   db: SupabaseClient<Database>,
   input: {
@@ -160,6 +169,21 @@ export async function resolveGmailOAuthAccess(
     addresses.push(invite.secondary_email.toLowerCase());
   }
   const returned = returnedEmail?.toLowerCase();
+  const extra = 'extra_addresses' in invite && Number.isInteger(invite.extra_addresses)
+    ? Math.min(Number(invite.extra_addresses), GMAIL_OAUTH_MAX_EXTRA_ADDRESSES)
+    : 0;
+  if (extra > 0 && (returned === undefined || !addresses.includes(returned))) {
+    const { data: rows, error: rowsError } = await db.from('inboxes').select('email_address,deleted_at')
+      .eq('workspace_id', workspaceId).in('provider', ['gmail']);
+    if (rowsError || !rows) return normal;
+    const others = rows.filter(row => !addresses.includes(row.email_address.toLowerCase()));
+    const taken = new Set(others.map(row => row.email_address.toLowerCase()));
+    // A counted address may come back after a disconnect: it uses no new place.
+    const mayReturn = returned === undefined ? others.some(row => row.deleted_at) : taken.has(returned);
+    if (taken.size < extra || mayReturn) {
+      return { allowed: true, refusal: null, selectAccount: true };
+    }
+  }
   if (returned !== undefined && !addresses.includes(returned)) return normal;
 
   // Retire each grant independently. A disconnected IMAP inbox has never

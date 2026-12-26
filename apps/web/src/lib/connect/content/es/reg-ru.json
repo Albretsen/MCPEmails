@@ -48,8 +48,8 @@
       "p": "Elige IMAP / SMTP e introduce la dirección completa, por ejemplo info@your.domain, con la contraseña del buzón. Para un dominio .рф, introduce la parte del dominio como Punycode, como hacen las propias instrucciones de iOS de REG.RU. El host <code>mail.hosting.reg.ru</code> viene rellenado en ambos sentidos, con 993 y SSL para IMAP y 465 y SSL para SMTP, y se verificó con una conexión TLS real."
     },
     {
-      "h": "Pega la URL MCP en tu IA",
-      "p": "Pega https://mcpemails.com/api/mcp en Claude, Cursor o ChatGPT, autoriza, y tu agente tiene el buzón."
+      "h": "Prueba el acceso",
+      "p": "En ChatGPT, elige Any Mailbox. En Claude, añade https://mcpemails.com/api/mcp como conector personalizado. Empieza con acceso de solo lectura y pregunta qué buzones puede ver."
     }
   ],
   "gotchas": [

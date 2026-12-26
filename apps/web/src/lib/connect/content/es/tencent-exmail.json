@@ -47,8 +47,8 @@
       "p": "Elige IMAP / SMTP e introduce la dirección completa del buzón y la contraseña del paso anterior. Si los servidores no aparecen ya rellenados, introduce <code>imap.exmail.qq.com</code> en el puerto 993 y <code>smtp.exmail.qq.com</code> en el puerto 465."
     },
     {
-      "h": "Pega la URL MCP en tu cliente de IA",
-      "p": "Pon https://mcpemails.com/api/mcp en Claude, Cursor o ChatGPT, autoriza, y tu agente podrá leer, buscar, enviar, responder, reenviar, programar y organizar tu correo de Tencent Exmail."
+      "h": "Prueba el acceso",
+      "p": "En ChatGPT, elige Any Mailbox. En Claude, añade https://mcpemails.com/api/mcp como conector personalizado. Empieza con acceso de solo lectura y pregunta qué buzones puede ver."
     }
   ],
   "gotchas": [

@@ -44,8 +44,8 @@
       "p": "En la interfaz de administración de Poste.io, abre los ajustes del certificado TLS y confirma que de verdad se emitió un certificado de Let's Encrypt y que no se sigue sirviendo el autofirmado. Después añade la bandeja en MCPEmails: elige IMAP / SMTP e introduce el nombre de servidor del contenedor, la dirección completa del buzón y su contraseña de la interfaz de administración."
     },
     {
-      "h": "Pega la URL MCP en tu IA",
-      "p": "Pon https://mcpemails.com/api/mcp en Claude, Cursor o ChatGPT, autoriza, y tu agente tendrá la bandeja."
+      "h": "Prueba el acceso",
+      "p": "En ChatGPT, elige Any Mailbox. En Claude, añade https://mcpemails.com/api/mcp como conector personalizado. Empieza con acceso de solo lectura y pregunta qué buzones puede ver."
     }
   ],
   "gotchas": [

@@ -24,7 +24,7 @@
       "sender": {
         "tag": "Delt innboks",
         "h": "Flere svarer fra support@",
-        "p": "Med Business får kollegene egne innlogginger og tilgang til den delte innboksen. Én person kan <b>lage et utkast</b> som en kollega med senderettigheter ser over i samme innboks."
+        "p": "Med Business får kollegene egne innlogginger og tilgang til den delte innboksen. Én person kan <b>lage et utkast</b>, og en eier eller administrator av arbeidsområdet kan se over og godkjenne det før det går ut."
       },
       "routine": {
         "tag": "Godkjenning",
@@ -80,7 +80,7 @@
       },
       "stored": {
         "h": "E-posten den leser, lagres aldri",
-        "p": "Meldinger hentes direkte fra leverandøren din for hver forespørsel og gis videre til AI-klienten, uten at noe beholdes mellom kallene. Det vi lagrer per postkasse, er det krypterte tokenet eller passordet. Unntaket er en melding du planlegger til senere: den lagrer vi til den er sendt, og etterpå beholder vi en oppføring i historikken din."
+        "p": "Meldinger hentes direkte fra leverandøren din for hver forespørsel og gis videre til AI-klienten, uten at noe beholdes mellom kallene. Det vi lagrer per postkasse, er det krypterte tokenet eller passordet. Noen få funksjoner beholder deler av en melding i en begrenset tid: planlagte sendinger, sendinger som venter på godkjenning, oppfølginger og utsettelser, og automatiseringsloggen. Sikkerhetssiden lister opp hver av dem."
       },
       "keys": {
         "h": "Nøkler begrenset til postkassene du velger",
@@ -96,7 +96,7 @@
   "providers": {
     "eyebrow": "Enhver vert",
     "title": "Koble til alle postkassene firmaet har, uansett hvem som drifter dem",
-    "sub": "Det meste av firma-e-post ligger hos webhotellet eller domeneregistraren, og det er helt greit. Enhver postkasse som snakker IMAP og SMTP på standardportene, kobles til med adresse, vert og passord. IONOS, Hostinger, OVH, Namecheap og andre vanlige verter gjenkjennes ut fra adressen og fylles ut for deg. Gmail og Google Workspace kobles til med et Google-app-passord. Microsoft 365 og Outlook kobles til ved å logge inn med Microsoft; på en Microsoft 365-konto i firmaet kan IT-administratoren måtte godkjenne MCPEmails én gang for hele organisasjonen. iCloud, Fastmail (eller ved å logge inn med Fastmail), Yahoo, Zoho og Yandex kobles til med et app-passord.",
+    "sub": "Det meste av firma-e-post ligger hos webhotellet eller domeneregistraren, og det er helt greit. Enhver postkasse som snakker IMAP og SMTP på standardportene, kobles til med adresse, vert og passord. IONOS, Hostinger, OVH, Namecheap og andre vanlige verter gjenkjennes ut fra adressen og fylles ut for deg. Gmail og Google Workspace kobles til med et Google-app-passord. Microsoft 365 og Outlook kobles til ved å logge inn med Microsoft; på en Microsoft 365-konto i firmaet kan IT-administratoren måtte godkjenne MCPEmails én gang for hele organisasjonen. iCloud, Yahoo og Yandex kobles til med et app-passord. Fastmail og Zoho kobles til med egen innlogging eller et app-passord.",
     "ctaImap": "Koble til enhver IMAP-postkasse",
     "ctaGmail": "Koble til Gmail eller Google Workspace",
     "ctaMicrosoft": "Koble til Microsoft 365",
@@ -147,7 +147,7 @@
       },
       {
         "q": "Lagres firmaets e-post på serverne deres?",
-        "a": "Nei. E-posten agenten leser, hentes direkte fra leverandøren din for hver forespørsel og beholdes ikke. Det vi lagrer, er det krypterte tokenet eller passordet for hver postkasse. Unntaket er en melding du planlegger til senere: den lagrer vi til den er sendt, og etterpå beholder vi en oppføring i historikken din."
+        "a": "Nei. E-posten agenten leser, hentes direkte fra leverandøren din for hver forespørsel og beholdes ikke. Det vi lagrer, er det krypterte tokenet eller passordet for hver postkasse. Noen få funksjoner beholder deler av en melding i en begrenset tid: planlagte sendinger, sendinger som venter på godkjenning, oppfølginger og utsettelser, og automatiseringsloggen. Sikkerhetssiden lister opp hver av dem."
       },
       {
         "q": "Hva om en kollega også trenger tilgang?",

@@ -1,4 +1,5 @@
 import { AUTOMATION_WORKER_FLAG } from "../mcp-server/automation-worker.ts";
+import { refuseRegion } from "../mcp-server/mail-region.ts";
 
 export type Handler = (req: Request) => Promise<Response>;
 
@@ -19,9 +20,11 @@ export async function loadAutomationHandler(
   return handleRequest as Handler;
 }
 
-/** One route. mcp-server checks the region, the method and the dispatch secret. */
+/** One route. mcp-server checks the method and the dispatch secret. */
 export function serveAutomations(handler: Handler): Handler {
   return (req) => {
+    const refused = refuseRegion(req);
+    if (refused) return Promise.resolve(refused);
     if (!new URL(req.url).pathname.endsWith("/mcp-automations/triage-dispatch")) {
       return Promise.resolve(new Response(null, { status: 404 }));
     }

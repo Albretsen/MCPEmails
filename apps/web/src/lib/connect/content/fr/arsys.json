@@ -47,8 +47,8 @@
       "p": "Choisissez IMAP / SMTP et saisissez l'adresse complète, par exemple info@tudominio.es, avec le mot de passe de la boîte. Les hôtes <code>imap.serviciodecorreo.es</code> et <code>smtp.serviciodecorreo.es</code> sont préremplis avec 993 et 465, tous deux en SSL/TLS, et ont été vérifiés par une connexion TLS réelle."
     },
     {
-      "h": "Collez l'URL MCP dans votre IA",
-      "p": "Collez https://mcpemails.com/api/mcp dans Claude, Cursor ou ChatGPT, autorisez, et votre agent a la boîte."
+      "h": "Tester l’accès",
+      "p": "Dans ChatGPT, choisissez Any Mailbox. Dans Claude, ajoutez https://mcpemails.com/api/mcp comme connecteur personnalisé. Accordez un accès en lecture seule et demandez quelles boîtes sont accessibles."
     }
   ],
   "gotchas": [

@@ -12,7 +12,7 @@ Um agente de IA em todas elas elimina a troca, mas só se o agente souber qual c
 
 ## Por que um agente ganha de ficar trocando de cliente de e-mail
 
-Um cliente de e-mail mostra contas. Ele não responde perguntas. "Em qual das minhas contas caiu o recibo da Stripe?" é uma busca em três caixas mais um julgamento. Um agente com acesso a todas as caixas faz isso em um pedido, e você deixa de ser o roteador. O segundo ganho: um só conjunto de hábitos, porque as mesmas ferramentas estão por trás de cada conta. [Várias contas de e-mail no Claude e no ChatGPT](/blog/multiple-email-accounts-in-claude-and-chatgpt) cobre a configuração do conector nos dois apps.
+Um cliente de e-mail mostra contas. Ele não responde perguntas. "Em qual das minhas contas caiu o recibo da Stripe?" é uma busca em três caixas mais um julgamento. Um agente com acesso a todas as caixas faz isso em um pedido, e você deixa de ser o roteador. O segundo ganho: um só conjunto de hábitos, porque as mesmas ferramentas estão por trás de cada conta. [Conectar várias contas do Gmail ao Claude e ao ChatGPT](/blog/multiple-email-accounts-in-claude-and-chatgpt) cobre a configuração do conector nos dois apps.
 
 ## Seu agente encontra as caixas sozinho
 
@@ -31,13 +31,13 @@ Diga o nome da conta. Endereços funcionam em todo lugar em que um ID funciona, 
 
 Você também pode impor o limite fora do prompt. No painel, toda chave de API tem uma configuração de **Acesso às caixas de entrada**: todas as caixas ou uma lista explícita. Uma chave limitada à caixa do negócio paralelo não consegue ler as outras duas, diga o prompt o que disser.
 
-## Buscar em todas é o agente chamando uma vez por caixa
+## Buscar em todas as caixas de uma vez
 
-Esta é a parte que as pessoas erram: **uma chamada alcança uma caixa.** Listar, ler, pesquisar, mover e excluir são todos limitados a uma única caixa, e não há distribuição automática. Então "pesquise em todas as minhas contas" é o agente rodando a pesquisa uma vez por caixa e juntando os resultados por conta própria. Isso funciona bem, com três consequências:
+No Pro e no Business, uma única chamada pode listar ou pesquisar todas as caixas conectadas e retornar um resultado consolidado. No Free e no Personal, **uma chamada alcança uma caixa**, então "pesquise em todas as minhas contas" é o agente rodando a pesquisa uma vez por caixa e juntando os resultados por conta própria. Ler uma mensagem, mover e excluir são limitados a uma única caixa em todos os planos. Três coisas ajudam nos dois casos:
 
 - Deixe-o chamar \`inbox_list\` primeiro, ou diga quantas contas você tem. Se ele presumir uma, vai relatar uma com toda a confiança.
-- Peça uma resposta consolidada ("uma lista única, marcada com a conta de origem"), ou você recebe três relatórios separados.
-- O volume cresce com o número de caixas. Uma triagem em três caixas são pelo menos três chamadas, não uma.
+- Peça uma resposta consolidada ("uma lista única, marcada com a conta de origem"), ou você pode receber três relatórios separados.
+- No Free e no Personal, o volume cresce com o número de caixas. Uma triagem em três caixas são pelo menos três chamadas, não uma.
 
 ## Nomes e identidade do remetente
 
@@ -56,9 +56,9 @@ As assinaturas também são por caixa: uma formal no endereço do trabalho, nenh
 
 ## Revisão de envio por caixa
 
-A revisão é configurada por caixa. Cada caixa tem uma configuração **Revisar antes de enviar** com três opções: enviar imediatamente, mostrar um cartão de revisão na conversa com a IA, ou revisar só no painel.
+A revisão é configurada por caixa. Abra a caixa no painel e escolha a **Regra de envio** dela: **Revisar antes de enviar** (nada sai até que alguém com login feito aprove; marque **Mostrar cartão de revisão no chat** para ver o e-mail também na conversa), **Confirmar no chat** (o assistente mostra o e-mail e pede um sim no chat, o que não é uma aprovação com login) ou **Enviar automaticamente** (sem confirmação de rotina; as retenções de segurança continuam valendo).
 
-É isso que torna uma configuração mista confortável: deixe a caixa do negócio paralelo em envio imediato e segure todo envio do trabalho para revisão. Nos dois modos de revisão, o e-mail é preparado mas não entregue, e a aprovação acontece só em uma sessão de navegador autenticada de um proprietário ou administrador. O cartão na conversa é uma conveniência, não um limite de permissão. [Aprovação humana para envios de e-mail por agentes de IA](/blog/approve-ai-agent-email-sends) aprofunda o assunto.
+É isso que torna uma configuração mista confortável: deixe a caixa do negócio paralelo em **Enviar automaticamente** e segure todo envio do trabalho para revisão. Com **Revisar antes de enviar**, o e-mail é preparado, mas não é entregue até que alguém com login feito aprove: o dono da caixa, em uma caixa privada; um proprietário ou admin do espaço de trabalho, em uma caixa da empresa. Aprove na página **Aprovações**, pelo e-mail de aprovação ou no app do MCPEmails para celular. O cartão no chat pode rejeitar um envio, mas não aprová-lo. [Aprovação humana para envios de e-mail por agentes de IA](/blog/approve-ai-agent-email-sends) aprofunda o assunto.
 
 ## Três rotinas entre caixas que vale copiar
 
@@ -82,7 +82,7 @@ Configurações mistas são o caso normal, e os provedores discordam sobre o que
 - **O IMAP tem pastas.** Mover é mover: a mensagem sai de uma pasta e chega em outra.
 - **O Outlook tem pastas aninhadas.** Mover é mover, como no IMAP, e pastas podem ficar dentro de outras pastas. O Outlook não tem marcadores, então a ação de marcador de uma automação aplica uma categoria do Outlook.
 - **Os nomes das pastas variam.** Arquivo, Todos os e-mails, Spam, Lixo Eletrônico e os nomes traduzidos mudam de provedor para provedor. Peça ao agente para chamar \`folder_list\` na caixa que ele vai mexer.
-- **O escopo de pastas é por caixa.** Restringir uma pesquisa a um conjunto de pastas vale dentro de uma caixa, então uma pesquisa por pastas em várias contas continua sendo uma chamada por conta.
+- **O escopo de pastas é por caixa.** Restringir uma pesquisa a um conjunto de pastas vale dentro de uma caixa, então indique a caixa quando limitar uma pesquisa a pastas.
 
 [Marcadores do Gmail e pastas IMAP](/blog/gmail-labels-vs-imap-folders-ai-agents) explica o que "arquivar" significa de fato em cada lado.
 
@@ -92,10 +92,10 @@ Os planos são precificados por caixas conectadas:
 
 - **Free.** Uma caixa conectada.
 - **Personal.** Algumas caixas para uma pessoa, limite de pico maior, suporte prioritário por e-mail.
-- **Pro.** Mais caixas para uma pessoa que toca um negócio, limite de pico maior ainda, histórico de análises mais longo, webhooks de e-mail novo.
-- **Business.** Para uma equipe, cobrado por pessoa: cada pessoa conecta as próprias caixas de forma privada, os endereços compartilhados valem para a empresa toda (um conjunto incluído e um valor por caixa extra), papéis, administradores que aprovam envios retidos, um espaço de trabalho separado por cliente ou empresa.
+- **Pro.** Mais caixas para uma pessoa que toca um negócio, uma única pesquisa em todas as caixas, lembretes de acompanhamento e adiamento, um resumo matinal, as suas próprias instruções para a IA em cada caixa, webhooks de e-mail novo, limite de pico maior ainda, histórico de análises mais longo.
+- **Business.** Para uma equipe, com membros sem custo extra: cada pessoa conecta as próprias caixas de forma privada, os endereços compartilhados valem para a empresa toda, um conjunto de caixas está incluído com um valor por caixa extra, papéis, administradores que aprovam envios retidos, um espaço de trabalho separado por cliente ou empresa.
 
-Uma rotina entre caixas é uma chamada por caixa, então o número de caixas pesa no volume tanto quanto os seus hábitos. Os preços e o número de caixas atuais estão em [preços](/pricing).
+No Free e no Personal, uma rotina entre caixas é uma chamada por caixa, então o número de caixas pesa no volume tanto quanto os seus hábitos. Os preços e o número de caixas atuais estão em [preços](/pricing).
 
 ## Perguntas frequentes
 
@@ -106,10 +106,10 @@ Por \`inbox_list\`, que devolve o endereço e o nome de exibição de cada caixa
 Sim, quando você envia da caixa dona do endereço: cada caixa envia pelo próprio provedor, nome de exibição e assinatura. Um endereço De diferente funciona em uma caixa IMAP depois que você o verifica com um código enviado para esse endereço. O Outlook envia do endereço conectado, e um endereço De não verificado é recusado.
 
 **Posso deixar o agente enviar livremente de uma caixa e segurar outra?**
-Sim. Revisar antes de enviar é uma configuração por caixa, então uma caixa pode enviar imediatamente enquanto outra espera sua aprovação em um navegador autenticado.
+Sim. A **Regra de envio** é definida por caixa, então uma caixa pode enviar automaticamente enquanto outra espera uma aprovação com login.
 
 **Os e-mails de todas essas contas ficam armazenados em algum lugar?**
-Não. O conteúdo das mensagens é buscado ao vivo no seu provedor a cada solicitação e descartado. Só a credencial criptografada do provedor é guardada. Veja [segurança](/security).
+Os e-mails que o seu agente lê não ficam: são buscados ao vivo no seu provedor a cada solicitação e descartados. A credencial criptografada do provedor fica guardada, além do que um recurso que você ativa precisa, como um e-mail agendado ou um envio aguardando aprovação. Veja [segurança](/security).
 
 ## Próximo passo
 

@@ -135,11 +135,11 @@ test('every locale fills every placeholder, in its own number format', () => {
       assert.ok(!/\{\w+\}/.test(value), `${locale}: ${key} has an unfilled placeholder: ${value}`);
     }
     const yearly = leaves(copy as unknown as Json).find(([k]) => k === 'card.billedYearly')![1];
-    const sep = ['en', 'ja', 'ko'].includes(locale) ? '.' : ',';
+    const sep = ['en', 'ja', 'ko', 'zh'].includes(locale) ? '.' : ',';
     assert.ok(yearly.includes(usd(BUSINESS_SEAT_YEARLY_CENTS).replace('.', sep)), `${locale}: ${yearly}`);
   }
-  // zh is frozen and renders the English copy.
-  assert.deepEqual(businessSeatCopyFor('zh', seatPrices()), businessSeatCopyFor('en', seatPrices()));
+  // A locale without a file renders the English copy.
+  assert.deepEqual(businessSeatCopyFor('en-AU', seatPrices()), businessSeatCopyFor('en', seatPrices()));
 });
 
 test('a reprice moves every sentence with it', () => {
@@ -161,7 +161,7 @@ test('switch off: no per-person price map, no copy', () => {
 
 test('no copy rule is broken in any locale', () => {
   const EM_DASH = new RegExp('[' + String.fromCharCode(0x2014, 0x2015) + ']');
-  const BANNED = /soc\s*-?\s*2|\bsso\b|single sign|saml|hipaa|iso\s*27001|enterprise|30 days|30 dager|30 días|30 jours|30 Tage|30 dias|30日/i;
+  const BANNED = /soc\s*-?\s*2|\bsso\b|single sign|saml|hipaa|iso\s*27001|enterprise|30 days|30 dager|30 días|30 jours|30 Tage|30 dias|30日|30 ?天|您/i;
   for (const locale of BUSINESS_SEAT_COPY_LOCALES) {
     for (const [key, value] of leaves(businessSeatCopyFor(locale, seatPrices()) as unknown as Json)) {
       assert.ok(!EM_DASH.test(value), `${locale}: ${key} has an em dash`);
@@ -202,7 +202,7 @@ test('/for/business: the team story is laid over the page, meta untouched', asyn
 
 /* ─── Dashboard strings (messages/, no placeholders for the counts) ─── */
 
-const DASH_LOCALES = ['en', 'nb', 'es', 'fr', 'de', 'pt', 'ja'] as const;
+const DASH_LOCALES = ['en', 'nb', 'es', 'fr', 'de', 'pt', 'ja', 'zh'] as const;
 const msg = (locale: string, ns: string) =>
   JSON.parse(readFileSync(path.join(webRoot, `messages/${locale}/${ns}.json`), 'utf8'));
 

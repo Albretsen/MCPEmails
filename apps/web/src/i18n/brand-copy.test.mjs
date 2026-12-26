@@ -40,6 +40,7 @@ const ALLOWED = [
   /[\w.+-]*@?(?:www\.)?mcpemails\.com\b/g, // the domain and addresses on it
   /\bcom\.mcpemails\/[\w-]+/g, // MCP registry id / _meta keys
   /\bnpx -y mcpemails\b/g, // npm package
+  /"-y", "mcpemails"/g, // npm package, in a JSON args list
   /\bAlbretsen\/MCPEmails\b/g, // GitHub repo
   /--transport http mcpemails\b/g, // CLI server name
   /--type http mcpemails\b/g, // CLI server name (Antigravity: agy mcp add --type http)
@@ -47,6 +48,10 @@ const ALLOWED = [
   /\\?"mcpemails\\?"\s*:/g, // server key in a JSON config sample
   /\/mcp auth mcpemails\b/g, // Gemini CLI sign-in command for the server named above
 ];
+
+// Strings that quote Google's consent screen, which shows the app name
+// registered there: "MCP Emails". The step must match what the user sees.
+const QUOTES_GOOGLE = /^connect\.google(?:ConsentAlt|Step3)$/;
 
 const BAD = /MCP[ -]Emails|(?<![\w./@-])[Mm]cpemails(?![\w/@]|\.\w)/g;
 
@@ -78,7 +83,8 @@ function jsonProblems(dirs) {
       const json = JSON.parse(readFileSync(file, 'utf8'));
       for (const [key, value] of strings(json, '')) {
         checked++;
-        for (const hit of brandProblems(value)) problems.push(`${path.relative(webDir, file)} ${key}: "${hit}"`);
+        const text = QUOTES_GOOGLE.test(key) ? value.replaceAll('MCP Emails', ' ') : value;
+        for (const hit of brandProblems(text)) problems.push(`${path.relative(webDir, file)} ${key}: "${hit}"`);
       }
     }
   }

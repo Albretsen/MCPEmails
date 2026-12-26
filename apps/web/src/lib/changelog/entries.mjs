@@ -44,6 +44,27 @@ export const KINDS = ['added', 'improved', 'fixed', 'changed'];
 export const ENTRIES = [
   {
     date: '2026-12-26',
+    kind: 'fixed',
+    title: 'Searching QQ Mail in Chinese finds the right emails',
+    body:
+      'Searching a QQ Mail inbox for Chinese words now returns the emails that contain them. Before, QQ Mail could misread the search and answer with other emails instead.',
+  },
+  {
+    date: '2026-12-26',
+    kind: 'improved',
+    title: 'The dashboard opens faster',
+    body:
+      'The dashboard and its panels now load their data side by side, so every page opens sooner. Before, each lookup waited for the one before it.',
+  },
+  {
+    date: '2026-12-26',
+    kind: 'improved',
+    title: 'Chinese mailboxes get the right servers and steps',
+    body:
+      "When you connect QQ, NetEase (163 and 126), Sina, 139 and other Chinese mailboxes, or company mail on Tencent, Alibaba, NetEase or Feishu, setup now fills in the servers and says whether to paste an authorization code or your password. Before, some of these addresses got an empty form, and companies on NetEase business mail could get the servers of its free mail service.",
+  },
+  {
+    date: '2026-12-26',
     kind: 'improved',
     title: "Sign-up, sign-in and approval pages open in your browser's language",
     body:
@@ -64,6 +85,146 @@ export const ENTRIES = [
       'Desktop AI apps that use a different local address each time they sign in can now connect again after their first sign-in. Before, the approval page could refuse them with an error about the address.',
   },
   {
+    date: '2026-12-26',
+    kind: 'improved',
+    title: 'Setup finds the mail servers for your own domain',
+    body:
+      'When you connect a mailbox on your own domain, such as you@yourcompany.com, setup now looks for its mail servers itself in more cases, shows the ones it found and lets you change them before you connect. Before, many of these domains got an empty form, and you had to ask your web host for the server names and type them in.',
+  },
+  {
+    date: '2026-12-26',
+    kind: 'improved',
+    title: 'The dashboard, payment page and emails in Simplified Chinese',
+    body:
+      'The site, dashboard, setup and payment page are now in Simplified Chinese, and so are account emails such as receipts and team invites. Before, parts of the dashboard showed English text and these emails came in English.',
+  },
+  {
+    date: '2026-12-26',
+    kind: 'fixed',
+    title: 'Setup fills the whole screen on phones',
+    body:
+      'On phones, the setup window now fills the screen from top to bottom. Before, further down the steps, the page behind it showed through and text ran together.',
+  },
+  {
+    date: '2026-12-26',
+    kind: 'improved',
+    title: 'The right password steps before you connect',
+    body:
+      'If you type your normal password where a provider such as Gmail or iCloud only takes an app password, setup now says so and links to the page where you create one, before anything is sent to your mail provider. Providers such as Naver, QQ Mail, Mail.ru and AT&T now show their own steps instead of general advice.',
+  },
+  {
+    date: '2026-12-26',
+    kind: 'improved',
+    title: 'The approval page says when no mailbox is connected',
+    body:
+      'When you add MCPEmails to ChatGPT, Claude or another assistant without connecting a mailbox, the approval page now says that no mailbox is connected and has a button to connect one.',
+  },
+  {
+    date: '2026-12-26',
+    kind: 'fixed',
+    title: '"Email me this link" and "Email me the steps" send the email',
+    body:
+      'In setup, the "Email me this link" button on phones and the "Email me the steps" button in the 10-minute help now send the email to your own address. Before, both showed an error and sent nothing.',
+  },
+  {
+    date: '2026-12-26',
+    kind: 'improved',
+    title: 'More time to finish Microsoft sign-in and assistant approval',
+    body:
+      'The Microsoft sign-in and the approval page for your AI assistant now stay valid for an hour, so you can step away to create an app password, find an admin or get a code from your phone. Before, coming back after about ten minutes ended in an error.',
+  },
+  {
+    date: '2026-12-26',
+    kind: 'fixed',
+    title: 'Sign-in for Nate and Sina mailboxes',
+    body:
+      'MCPEmails now signs in to Nate and Sina mailboxes the way their mail servers expect. Before, every attempt to connect one was reported as a rejected password.',
+  },
+  {
+    date: '2026-12-26',
+    kind: 'changed',
+    title: 'Mailbox connections now run from Frankfurt',
+    body:
+      'The servers that connect to your mailbox now run in Frankfurt, Germany, and the sign-in that happens when you connect a mailbox runs in Stockholm, Sweden, where your stored data already is. The privacy policy and the data processing agreement are updated to say this.',
+  },
+  {
+    date: '2026-12-26',
+    kind: 'improved',
+    title: 'A direct link when no calendar is connected',
+    body:
+      'When your assistant asks for your calendar and none is connected, it now gets a link straight to the page where you connect one. Sign in, pick your provider and choose which assistant gets access.',
+  },
+  {
+    date: '2026-12-26',
+    kind: 'fixed',
+    title: 'Sign-in for 139.com (China Mobile) mailboxes',
+    body:
+      'MCPEmails now signs in to 139.com (China Mobile) mailboxes the way their mail server expects. Before, every attempt to connect one was reported as a rejected password.',
+  },
+  {
+    date: '2026-12-26',
+    kind: 'improved',
+    title: "Zoho IMAP message links to Zoho's instructions",
+    body:
+      'When Zoho reports that IMAP access is off, the message on your dashboard now has a "How to turn on IMAP at Zoho" button that opens Zoho\'s own steps in a new tab.',
+  },
+  {
+    date: '2026-12-26',
+    kind: 'improved',
+    title: 'Clearer app password steps for GMX and WEB.DE',
+    body:
+      'When you connect a GMX or WEB.DE mailbox, the setup steps now say what to do if your normal password is refused, and link to how to create an app password. Before, they mentioned app passwords only for accounts with two-factor authentication.',
+  },
+  {
+    date: '2026-12-25',
+    kind: 'fixed',
+    title: 'Moving mail to Trash follows the Delete emails permission',
+    body:
+      'A connection now needs the Delete emails permission to move mail to Trash or to delete a folder that still holds mail, and your AI can ask you for it. Before, the Manage folders & labels permission was enough.',
+  },
+  {
+    date: '2026-12-25',
+    kind: 'added',
+    title: 'Automations and bulk approvals in the MCPEmails app',
+    body:
+      "In the MCPEmails app for iPhone and Android you can now turn automations on or off and see what they did, and select several approval requests to approve or reject together. A held forward also shows the original message's sender, date and first lines, and you can get a reminder before a request expires.",
+  },
+  {
+    date: '2026-12-25',
+    kind: 'fixed',
+    title: 'Reply drafts with nothing written yet can be updated',
+    body:
+      'Your AI can now update a reply draft that has nothing written above the quoted message yet, and you can save one from the draft card in your chat. Before, either could keep running and never finish.',
+  },
+  {
+    date: '2026-12-25',
+    kind: 'fixed',
+    title: 'Replies keep the original message, your signature and your line breaks in order',
+    body:
+      'Replies and reply drafts now include the original message once, below your signature, and keep the links in your signature and the line breaks in your text. Before, depending on the mailbox and on how your AI wrote the reply, the original could be missing or appear twice, the signature could end up below it or lose its links, and line breaks could disappear on Outlook.',
+  },
+  {
+    date: '2026-12-24',
+    kind: 'improved',
+    title: 'Quiet hours also cover approval notifications on your phone',
+    body:
+      "Quiet hours you set for an inbox, in the web mail client's notification settings or in the mobile app, now also silence approval notifications on your phone. Previously, they applied only to the web mail client's notifications.",
+  },
+  {
+    date: '2026-12-24',
+    kind: 'fixed',
+    title: 'Complete previews of short messages on IMAP inboxes',
+    body:
+      'On IMAP inboxes, previews of short messages in email lists and search results are now complete. Before, a preview could be missing its last one or two letters, though the message itself was always whole.',
+  },
+  {
+    date: '2026-12-24',
+    kind: 'fixed',
+    title: 'Clearer answers when a mail server refuses a sign-in',
+    body:
+      'When a mail server turns down a sign-in with a reason of its own, such as wrong server details or a required app password, your assistant is now told sooner that the sign-in was refused. Before, it could be told the mailbox had too many connections.',
+  },
+  {
     date: '2026-12-24',
     kind: 'fixed',
     title: 'Automations stay on when a mail provider briefly refuses connections',
@@ -78,11 +239,32 @@ export const ENTRIES = [
       'Automations on Yahoo and AOL inboxes now start close to the time they are due, including when many are due at once. Before, at busy times they could start late, in the worst case by most of an hour.',
   },
   {
+    date: '2026-12-24',
+    kind: 'fixed',
+    title: 'Deleting a draft you already sent leaves the sent email alone on Outlook',
+    body:
+      'On Outlook inboxes, when your assistant is asked to delete a draft you have already sent, the sent email now stays in Sent Items, and reading such a draft no longer shows it as unsent. Before, Outlook kept the same id after sending, so deleting the draft could remove the sent copy.',
+  },
+  {
+    date: '2026-12-23',
+    kind: 'fixed',
+    title: 'Sending works with AI clients that fill in every default option',
+    body:
+      'Sending a new email or a saved draft, creating a draft upload link, marking a reminder done or cancelled, and turning an automation on, off or deleting it now work with AI clients that fill in every default option. Before, MCPEmails refused these calls from such a client, and nothing was sent by a refused call.',
+  },
+  {
     date: '2026-12-23',
     kind: 'improved',
     title: 'See exactly what a no-approval rule covers before you confirm',
     body:
       "When you turn on or re-confirm a no-approval rule on the Automations page, the dialog now shows each chosen automation's inbox, conditions, addresses and note. The rule saves only if the automation still matches what you were shown, and if it changed in the meantime you are asked to check it again.",
+  },
+  {
+    date: '2026-12-22',
+    kind: 'fixed',
+    title: 'Search values are matched as plain text on Gmail and Outlook',
+    body:
+      'On inboxes connected through Google or Microsoft sign-in, a search or automation filter value such as "-invoice" or "in:inbox" (on Gmail also "invoice OR offer") is now matched as the text you typed. Previously, the provider could read it as a search command, so "-invoice" matched mail without that word.',
   },
   {
     date: '2026-12-22',
@@ -94,9 +276,9 @@ export const ENTRIES = [
   {
     date: '2026-12-22',
     kind: 'added',
-    title: 'An email when an automation switches itself off',
+    title: "MCPEmails app for iPhone and Android",
     body:
-      'When an automation switches itself off after repeated failed runs, the workspace owner now gets an email that names the automation and the reason, with a link to the automations page. One email covers every automation that stopped, and you get at most one a day.',
+      "The free MCPEmails app is now on the App Store and Google Play. Use it to review, edit, approve or reject emails your AI assistant wants to send, turn on optional notifications, and connect inboxes and assistants from your phone.",
   },
   {
     date: '2026-12-22',
@@ -106,10 +288,10 @@ export const ENTRIES = [
   },
   {
     date: '2026-12-22',
-    kind: 'improved',
-    title: 'Approvals show the complete message',
+    kind: 'added',
+    title: 'An email when an automation switches itself off',
     body:
-      'When a reply, a forward or a scheduled email waits for approval, the approval page now shows it with your signature in the text and every added file listed by name, so what you approve is what gets sent. Previously, the signature and files picked from the mailbox were added at sending time.',
+      'When an automation switches itself off after repeated failed runs, the workspace owner now gets an email that names the automation and the reason, with a link to the automations page. One email covers every automation that stopped, and you get at most one a day.',
   },
   {
     date: '2026-12-22',
@@ -120,10 +302,43 @@ export const ENTRIES = [
   },
   {
     date: '2026-12-22',
+    kind: 'improved',
+    title: 'Approvals show the complete message',
+    body:
+      'When a reply, a forward or a scheduled email waits for approval, the approval page now shows it with your signature in the text and every added file listed by name, so what you approve is what gets sent. Previously, the signature and files picked from the mailbox were added at sending time.',
+  },
+  {
+    date: '2026-12-22',
+    kind: 'improved',
+    title: 'Clearer setup for Yahoo and AOL mailboxes',
+    body: 'Setup now asks whether your account offers app passwords before showing the password field. If it does not, you can ask for one email if Yahoo sign-in opens, or connect a different inbox.',
+  },
+  {
+    date: '2026-12-22',
     kind: 'fixed',
     title: 'Searches on slow mail servers keep what they found',
     body:
       'When a search on an IMAP mailbox reaches its time limit, your assistant now gets any messages found so far and a note of which folders or messages were not covered, so it can continue from there. Previously, the search returned only an error, even when some folders had already been searched.',
+  },
+  {
+    date: '2026-12-22',
+    kind: 'fixed',
+    title: 'Your assistant sees which mailboxes it can use',
+    body:
+      'When your assistant asks for a mailbox that is not connected, MCPEmails now replies with the mailboxes it can use, or a link to connect one if there are none, and never switches to another mailbox on its own. Previously the reply only said no inbox matched, and assistants often guessed again or stopped.',
+  },
+  {
+    date: '2026-12-22',
+    kind: 'improved',
+    title: 'Clearer answers when a send is refused or its outcome is unknown',
+    body:
+      'When a mail server refuses a send because of its sending limit, your assistant is now told that this attempt was not sent and to wait for the limit to clear, where before it was told the outcome was unknown. When the outcome really is unknown, it is told that a missing copy in Sent does not prove the email was not delivered, and to confirm with the recipient or the provider before sending again.',
+  },
+  {
+    date: '2026-12-21',
+    kind: 'added',
+    title: 'Check your calendar and look up saved contacts in chat',
+    body: 'Connect Outlook or a compatible CalDAV or CardDAV account to find a free time or look up an email address. You choose which calendars and address books to share, and can share busy times without event details.',
   },
   {
     date: '2026-12-20',
@@ -131,6 +346,13 @@ export const ENTRIES = [
     title: 'Clearer sending errors for Aruba PEC',
     body:
       'When Aruba PEC blocks the sending IP, MCPEmails now confirms that the message was refused and explains how to send it through webmail.',
+  },
+  {
+    date: '2026-12-20',
+    kind: 'fixed',
+    title: 'Login and sign-up accept details filled in by your browser',
+    body:
+      'The login and sign-up forms on mcpemails.com now accept the email and password your browser or password manager fills in, even when it fills them before the page has finished loading. Before, the form could treat visibly filled fields as empty.',
   },
   {
     date: '2026-12-17',
@@ -143,6 +365,13 @@ export const ENTRIES = [
     kind: 'fixed',
     title: 'Choose whether to show the review card in chat',
     body: 'For each inbox, you can choose to review before sending, confirm in chat when available, or send automatically. Previously, the message preview and approval controls could appear in chat even when you chose to review only in the dashboard.',
+  },
+  {
+    date: '2026-12-17',
+    kind: 'fixed',
+    title: 'Reading mail on Spectrum (Charter) mailboxes',
+    body:
+      "MCPEmails now falls back to a connection method that Spectrum's incoming mail server accepts. Before, that server could drop the secure connection, so mail could not be read.",
   },
   {
     date: '2026-12-16',
@@ -162,6 +391,13 @@ export const ENTRIES = [
     kind: 'fixed',
     title: 'NetEase automation searches',
     body: 'Automation previews and scheduled rules can now find messages that appeared in a regular NetEase search but were missing from the automation results.',
+  },
+  {
+    date: '2026-12-15',
+    kind: 'improved',
+    title: 'Clearer messages when a secure connection to an IMAP server fails',
+    body:
+      'When connecting an IMAP mailbox fails because the mail server uses a weak encryption key, or because the server name does not match its certificate, the message now says which it is and what to ask your provider for. Before, it only said that the secure connection failed.',
   },
   {
     date: '2026-12-14',

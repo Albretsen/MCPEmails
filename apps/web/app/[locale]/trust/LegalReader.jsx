@@ -1,4 +1,3 @@
-import ReaderIndex from './ReaderIndex';
 import { Children } from 'react';
 import { getTranslations } from 'next-intl/server';
 import { airJourney } from '@/lib/experiments/air-journey';
@@ -18,9 +17,9 @@ export function LegalSection({ id, title, children, className = 'legal-section' 
 
 // Each direct child is a LegalSection. Read the same translated titles and
 // fragment IDs that appear in the document, including the English-only DPA.
-export default async function LegalReader({ children, className = 'legal-body', lang, reader = false }) {
+export default async function LegalReader({ children, className = 'legal-body', lang }) {
   const body = <div className={className} lang={lang}>{children}</div>;
-  if (!reader && !(await airJourney())) {
+  if (!(await airJourney())) {
     return <div className="container" style={{ maxWidth: 800 }}>{body}</div>;
   }
 
@@ -34,12 +33,6 @@ export default async function LegalReader({ children, className = 'legal-body', 
         </li>
       ))}
     </ul>
-  );
-  if (reader) return (
-    <div className="container reader-document">
-      <ReaderIndex label={label}>{links}</ReaderIndex>
-      {body}
-    </div>
   );
   return (
     <div className="container legal-reader">

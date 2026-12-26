@@ -70,6 +70,8 @@ export type Entry = {
   schedule_status?: string;
   all_day?: boolean;
   all_day_dates?: { start: string; end: string };
+  // Zone the provider keeps the event in, so a review can show local times.
+  time_zone?: string;
 };
 export type Provider = {
   list(): Promise<
@@ -186,7 +188,10 @@ function tool(
       readOnlyHint: !write,
       destructiveHint: write,
       idempotentHint: !write,
-      openWorldHint: true,
+      // A read stays inside the person's own calendar account. Only a change
+      // can reach other people, through the invitations the provider sends.
+      // Same rule as TOOL_ANNOTATIONS in index.ts.
+      openWorldHint: write,
     },
   };
 }

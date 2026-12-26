@@ -80,7 +80,7 @@
       },
       "stored": {
         "h": "Os e-mails que ele lê nunca são armazenados",
-        "p": "As mensagens são buscadas ao vivo do seu provedor a cada requisição e entregues ao seu cliente de IA, sem nada guardado entre as chamadas. O que armazenamos por caixa de e-mail é o token ou a senha, criptografados. Uma mensagem que você agenda para depois é a exceção: guardamos até o envio e mantemos um registro no seu histórico depois."
+        "p": "As mensagens são buscadas ao vivo do seu provedor a cada requisição e entregues ao seu cliente de IA, sem nada guardado entre as chamadas. O que armazenamos por caixa de e-mail é o token ou a senha, criptografados. Alguns recursos guardam parte de uma mensagem por tempo limitado: envios agendados, envios retidos para aprovação, acompanhamentos e adiamentos e o histórico das automações. A página de segurança lista cada um."
       },
       "keys": {
         "h": "Chaves limitadas às caixas que você escolher",
@@ -96,7 +96,7 @@
   "providers": {
     "eyebrow": "Qualquer host",
     "title": "Conecte todas as caixas de e-mail da empresa, seja quem for o host",
-    "sub": "A maioria dos e-mails de empresa fica no provedor de hospedagem ou no registrador do domínio, e tudo bem. Qualquer caixa que fale IMAP e SMTP nas portas padrão se conecta com endereço, host e senha. IONOS, Hostinger, OVH, Namecheap e outros hosts comuns são reconhecidos pelo endereço e preenchidos para você. Gmail e Google Workspace se conectam com uma senha de app do Google. Microsoft 365 e Outlook se conectam pelo login da Microsoft; em uma conta Microsoft 365 da empresa, seu administrador de TI pode precisar aprovar o MCPEmails uma vez para toda a organização. iCloud, Fastmail (ou entrando com a conta Fastmail), Yahoo, Zoho e Yandex se conectam com senha de app.",
+    "sub": "A maioria dos e-mails de empresa fica no provedor de hospedagem ou no registrador do domínio, e tudo bem. Qualquer caixa que fale IMAP e SMTP nas portas padrão se conecta com endereço, host e senha. IONOS, Hostinger, OVH, Namecheap e outros hosts comuns são reconhecidos pelo endereço e preenchidos para você. Gmail e Google Workspace se conectam com uma senha de app do Google. Microsoft 365 e Outlook se conectam pelo login da Microsoft; em uma conta Microsoft 365 da empresa, seu administrador de TI pode precisar aprovar o MCPEmails uma vez para toda a organização. iCloud, Yahoo e Yandex se conectam com senha de app. Fastmail e Zoho se conectam com o próprio login ou com uma senha de app.",
     "ctaImap": "Conectar qualquer caixa IMAP",
     "ctaGmail": "Conectar Gmail ou Google Workspace",
     "ctaMicrosoft": "Conectar Microsoft 365",
@@ -147,7 +147,7 @@
       },
       {
         "q": "O e-mail da empresa fica armazenado nos seus servidores?",
-        "a": "Não. Os e-mails que seu agente lê são buscados ao vivo do seu provedor a cada requisição e não são guardados. O que armazenamos é o token ou a senha de cada caixa, criptografados. Uma mensagem que você agenda para depois é a exceção: guardamos até o envio e mantemos um registro no seu histórico depois."
+        "a": "Não. Os e-mails que seu agente lê são buscados ao vivo do seu provedor a cada requisição e não são guardados. O que armazenamos é o token ou a senha de cada caixa, criptografados. Alguns recursos guardam parte de uma mensagem por tempo limitado: envios agendados, envios retidos para aprovação, acompanhamentos e adiamentos e o histórico das automações. A página de segurança lista cada um."
       },
       {
         "q": "E se um colega também precisar de acesso?",

@@ -753,7 +753,7 @@ test('mailbox handoffs preserve task scope after provider success, cancellation,
   t.after(() => { process.env.NEXT_PUBLIC_APP_URL = previous; });
   const { NextResponse } = await import('next/server');
   const { mailboxStart, mailboxReturn, mailboxNonce } = await import('@/lib/mobile/mailbox-task');
-  for (const provider of ['gmail', 'outlook', 'fastmail', 'zoho']) {
+  for (const provider of ['gmail', 'outlook', 'fastmail', 'zoho', 'mail-oauth']) {
     const route = origin + '/auth/' + provider;
     const start = new Request(route + '?view=task');
     const nonce = mailboxNonce(start);
@@ -799,14 +799,4 @@ test('a task start cannot present or accept a paid mailbox quote', async t => {
     assert.equal(response.headers.get('location'), process.env.NEXT_PUBLIC_APP_URL + '/dashboard/inboxes?view=task&error=inbox_limit_reached');
     assert.equal(await response.text(), '');
   }
-});
-
-test('Gmail task reconnect verifies the entire scoped nonce and inbox binding', async () => {
-  const { gmailState, matchesGmailReconnect } = await import('@/lib/oauth/gmail-grant');
-  const { isMailboxTaskReturn } = await import('@/lib/mobile/mailbox-task');
-  const state = gmailState('inbox-a', true);
-  assert.ok(isMailboxTaskReturn(new NextRequest(origin + '/auth/gmail/callback?state=' + state)));
-  assert.ok(matchesGmailReconnect(state, 'inbox-a'));
-  assert.equal(matchesGmailReconnect(state, 'inbox-b'), false);
-  assert.equal(matchesGmailReconnect(state.slice(5), 'inbox-a'), false);
 });

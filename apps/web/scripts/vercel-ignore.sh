@@ -13,4 +13,4 @@ fi
 
 B=${VERCEL_GIT_PREVIOUS_SHA:-HEAD^}
 git merge-base --is-ancestor "$B" HEAD || B=HEAD^
-git diff --quiet "$B" HEAD -- . ../../packages ../../package*.json ../../server.json ../../supabase/functions/mcp-server/search-translate.ts
+git diff --quiet "$B" HEAD -- . ../../packages ../../package*.json ../../server.json ../../supabase/functions/mcp-server/search-translate.ts ../../supabase/functions/mcp-server/inbox-surface.ts ../../supabase/functions/mcp-server/inbox-catalog.ts ../../supabase/functions/mcp-server/directory-inbox.ts ../../supabase/functions/mcp-server/file-limits.ts

@@ -48,8 +48,8 @@
       "p": "Still under <b>Mailboxes</b>, click <b>Manage</b> next to the address and use <b>Edit password</b>. The webmail offers the same under <b>Settings</b>, <b>Password</b>. This mailbox password is what IMAP checks, not your My Combell login."
     },
     {
-      "h": "Enter them in MCPEmails and paste the MCP URL into your AI",
-      "p": "Choose IMAP / SMTP, enter the full address such as info@uwbedrijf.be and the mailbox password. The hosts <code>imap.mailprotect.be</code> and <code>smtp-auth.mailprotect.be</code> are prefilled with 993 and 465 and were verified from a live TLS connection. Then drop https://mcpemails.com/api/mcp into Claude, Cursor or ChatGPT, authorize, and your agent has the mailbox."
+      "h": "Test one inbox",
+      "p": "Choose IMAP / SMTP, enter the full address such as info@uwbedrijf.be and the mailbox password. The hosts <code>imap.mailprotect.be</code> and <code>smtp-auth.mailprotect.be</code> are prefilled with 993 and 465 and were verified from a live TLS connection. In ChatGPT, connect <b>Any Mailbox</b>. In Claude, add https://mcpemails.com/api/mcp as a custom connector. Choose read-only access and ask “Which inboxes can you see? List the three newest subjects in my Inbox.”"
     }
   ],
   "gotchas": [

@@ -87,6 +87,16 @@ body { margin: 0; }
   font-size: 13px; font-weight: 500; line-height: 1.4;
   letter-spacing: 0.06em; text-transform: uppercase; color: var(--brand);
 }
+.eu-badge {
+  display: inline-flex; align-items: center; gap: 8px; margin-bottom: 18px;
+  font-family: var(--font-sans); font-size: 13px; font-weight: 550; line-height: 1.4;
+  letter-spacing: -0.01em; color: var(--cobalt-700); text-decoration: none;
+  background: var(--cobalt-50); border: 1px solid rgba(37,71,229,0.18);
+  padding: 6px 12px 6px 10px; border-radius: 999px;
+}
+.eu-badge svg { flex: none; }
+.eu-badge:hover { border-color: var(--cobalt-600); }
+.eu-badge:focus-visible { outline: 2px solid var(--cobalt-600); outline-offset: 3px; }
 .hero-cta { margin-top: 28px; display: flex; gap: 10px; align-items: center; }
 .hero-meta {
   flex-wrap: wrap;
@@ -1632,6 +1642,25 @@ a.footer-copy-value:hover { color: #fff; text-decoration: none; }
 }
 .providers-conn-tbl .feat-name a { color: var(--fg-1); font-weight: 600; }
 .providers-conn-tbl .feat-name a:hover { text-decoration: underline; }
+/* The "which way fits you" table (ConnectProviderView `routes`): its cells are
+   sentences, so on a phone each row stacks into a card instead of scrolling
+   the useful columns off screen. */
+.connect-routes tbody th {
+  padding: 11px 20px; text-align: left; vertical-align: top;
+  font-weight: 600; border-bottom: 1px solid var(--border-1);
+}
+.connect-routes tbody tr:last-child th { border-bottom: none; }
+@media (max-width: 760px) {
+  .connect-routes thead { display: none; }
+  .connect-routes, .connect-routes tbody, .connect-routes tr, .connect-routes td, .connect-routes tbody th { display: block; }
+  .connect-routes tbody tr { padding: 14px 0; border-bottom: 1px solid var(--border-1); }
+  .connect-routes tbody tr:last-child { border-bottom: none; }
+  .comparison-tbl.connect-routes tbody :is(th, td) { padding: 4px 18px; border-bottom: none; }
+  .connect-routes td[data-label]::before {
+    content: attr(data-label); display: block;
+    margin-top: 6px; font-size: 12px; font-weight: 600; color: var(--fg-3);
+  }
+}
 
 /* ---------------------------------------------------------------------------
    Connect provider pages and the /connect hub.
@@ -1643,6 +1672,7 @@ a.footer-copy-value:hover { color: #fff; text-decoration: none; }
    --------------------------------------------------------------------------- */
 
 .connect-callout {
+  overflow-wrap: anywhere;
   border: 1px solid var(--border-1); border-radius: 12px;
   background: var(--bg-surface, #fff); padding: 20px 22px;
   display: flex; gap: 14px; align-items: flex-start;
@@ -1723,7 +1753,7 @@ a.footer-copy-value:hover { color: #fff; text-decoration: none; }
   color: var(--fg-3); font-size: 18px; line-height: 1;
 }
 .connect-fold[open] summary::after { content: '\2013'; }
-.connect-fold-body { padding: 0 20px 18px 49px; }
+.connect-fold-body { overflow-wrap: anywhere; padding: 0 20px 18px 49px; }
 .connect-fold-body p,
 .connect-fold-body li { margin: 0; font-size: 14.5px; line-height: 1.65; color: var(--fg-2); }
 .connect-fold-body ul { margin: 0; padding-left: 18px; }
@@ -1932,3 +1962,113 @@ a.footer-copy-value:hover { color: #fff; text-decoration: none; }
 .compact-comparison { padding-block: 28px; }
 .compact-comparison summary { cursor: pointer; font-size: 20px; font-weight: 600; }
 .compact-comparison[open] summary { margin-bottom: 20px; }
+
+/* IMAP provider and assistant setup guides */
+.imap-guide-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 20px;
+  margin-top: 16px;
+  font-size: 14px;
+}
+.imap-guide-links a, .imap-guide-block a {
+  color: var(--cobalt-700);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.imap-guide-block {
+  max-width: 800px;
+  margin: 0 auto;
+  padding-top: 44px;
+  scroll-margin-top: 56px;
+  line-height: 1.6;
+  color: var(--fg-2);
+}
+.imap-guide-block h2 { font-size: clamp(23px, 3vw, 32px); line-height: 1.2; }
+.imap-guide-block p { margin: 12px 0 20px; }
+.imap-guide-block dl { margin: 16px 0 24px; }
+.imap-guide-block dl div {
+  padding: 14px 0;
+  border-top: 1px solid var(--border-1);
+  display: grid;
+  grid-template-columns: minmax(180px, 28%) 1fr;
+  gap: 4px 16px;
+}
+.imap-guide-block dt, .imap-guide-block h2 { color: var(--fg-1); font-weight: 600; }
+.imap-guide-block dd { margin: 0; }
+@media (max-width: 600px) {
+  .imap-guide-block dl div { grid-template-columns: 1fr; }
+}
+
+.connect-guide-setup {
+  max-width: 840px;
+  margin-inline: auto;
+  overflow-wrap: anywhere;
+}
+.connect-guide-setup .how-steps {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0;
+}
+.connect-guide-setup .step {
+  padding: 20px 0 20px 48px;
+  border: 0;
+  border-top: 1px solid var(--border-1);
+  background: transparent;
+  border-radius: 0;
+}
+.connect-guide-setup .num { position: absolute; left: 0; top: 22px; }
+.connect-guide-setup h3 { margin: 0 0 6px; }
+.connect-guide-setup .step p { font-size: 16px; color: var(--fg-2); }
+
+/* The line under the Google and GitHub buttons on /signup and /login when the
+   provider did not open (components/auth/useSocialSignIn.js). */
+.auth-social-note { margin: 0; font: 400 13px/1.5 var(--font-sans); color: var(--fg-2); }
+.auth-social-note:not(:empty) { margin: 4px 0 12px; }
+
+/* "This page exists in your language" (components/marketing/LanguageBar.jsx).
+   Over the page, never in it, so it moves nothing when it appears. */
+.language-bar {
+  position: fixed; inset: auto 16px max(16px, env(safe-area-inset-bottom)) 16px; z-index: 50;
+  box-sizing: border-box; width: fit-content; max-width: min(560px, calc(100% - 32px)); margin-inline: auto;
+  display: flex; align-items: center; gap: 4px 14px;
+  padding: 4px 4px 4px 18px;
+  background: var(--bg-surface); color: var(--fg-1);
+  border: 1px solid var(--border-2); border-radius: 12px; box-shadow: var(--shadow-3);
+  font: 400 14px/1.5 "PingFang SC", "Microsoft YaHei", "Noto Sans SC", sans-serif;
+}
+.language-bar p { margin: 0; }
+.language-bar a {
+  display: inline-flex; align-items: center; min-height: 44px; flex-shrink: 0;
+  color: var(--cobalt-600); font-weight: 600; text-decoration: underline; text-underline-offset: 3px;
+}
+.language-bar button {
+  width: 44px; height: 44px; flex-shrink: 0; padding: 0;
+  background: none; border: 0; border-radius: 8px; color: var(--fg-2); font-size: 20px; line-height: 1; cursor: pointer;
+}
+.language-bar :is(a, button):hover { color: var(--fg-1); }
+.language-bar :is(a, button):focus-visible { outline: 3px solid var(--brand); outline-offset: -2px; border-radius: 8px; }
+html[data-theme="dark"] .language-bar a { color: var(--cobalt-300); }
+html[data-theme="dark"] .language-bar :is(a, button):hover { color: var(--fg-1); }
+@media print { .language-bar { display: none; } }
+
+/* Chinese. Its glyphs come from the reader's own system: Geist has none, and
+   the display face is a Latin italic, so the browser slanted the characters and
+   the tight Latin tracking pushed them together. The classes of the Air design
+   that need the same are at the end of air/foundation.css, and the font tokens
+   for Chinese are in colors_and_type.css. !important, because
+   every design sets these per component. An element marked as another language
+   inside a Chinese page is not matched. */
+:root:lang(zh) {
+  line-break: strict;
+  word-break: normal;
+}
+:lang(zh):is(h1, h2, h3, h4, h5, h6, em, i, cite, blockquote, summary, .accent, .com,
+  .quote .text, .eu-badge, .marquee-item, .pricing-cta-h, .proof-quote p, .cl-entry-title,
+  .page-title, .review-subject, .sig-preview-empty) {
+  font-style: normal !important;
+  letter-spacing: 0 !important;
+}
+:lang(zh):is(h1, h2) { line-height: 1.25 !important; }
+:lang(zh):is(h1, h2, h3, .pricing-cta-h, .quote .text) { text-wrap: balance; }
+em:lang(zh) { font-weight: 600; }
+:lang(zh):is(h1, h2, h3) :is(em, .accent) { font-weight: inherit !important; }

@@ -43,8 +43,8 @@
       "p": "In MCPEmails choose IMAP / SMTP, enter your full AT&T address, and paste the secure mail key into the password field. Every AT&T domain uses <code>imap.mail.att.net</code> and <code>smtp.mail.att.net</code>, so the hosts are prefilled for you."
     },
     {
-      "h": "Paste the MCP URL into your AI",
-      "p": "Drop https://mcpemails.com/api/mcp into Claude, Cursor or ChatGPT, authorise, and your agent has the inbox."
+      "h": "Test one inbox",
+      "p": "In ChatGPT, connect <b>Any Mailbox</b>. In Claude, add https://mcpemails.com/api/mcp as a custom connector. Choose read-only access and ask “Which inboxes can you see? List the three newest subjects in my Inbox.”"
     }
   ],
   "gotchas": [

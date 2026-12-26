@@ -115,3 +115,9 @@ Deno.test("a final SMTP IP refusal is definitive for draft and direct sends", ()
     assert(result.message.includes("webmail"));
   }
 });
+
+Deno.test("a rate-limited submission failed without inviting an immediate resend", () => {
+  const result = resolveSendStatus(row({ status: "error", error_code: "provider_smtp_rate_limited" }), null, null);
+  assertEquals([result.status, result.sent, result.safe_to_send_again], ["failed", false, false]);
+  assert(result.message.includes("limit"));
+});

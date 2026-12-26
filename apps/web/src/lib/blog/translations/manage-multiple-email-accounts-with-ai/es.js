@@ -12,7 +12,7 @@ Un solo agente de IA sobre todas ellas elimina el cambio constante, pero solo si
 
 ## Por qué un solo agente supera cambiar de cliente de correo
 
-Un cliente de correo te muestra cuentas. No responde preguntas. «¿En cuál de mis cuentas llegó el recibo de Stripe?» es una búsqueda en tres buzones más una valoración. Un agente con acceso a todos los buzones hace eso en una sola solicitud, y dejas de hacer tú de intermediario. La segunda ventaja: un único conjunto de hábitos, porque las mismas herramientas están detrás de cada cuenta. [Varias cuentas de correo en Claude y ChatGPT](/blog/multiple-email-accounts-in-claude-and-chatgpt) explica la configuración del conector en las dos apps.
+Un cliente de correo te muestra cuentas. No responde preguntas. «¿En cuál de mis cuentas llegó el recibo de Stripe?» es una búsqueda en tres buzones más una valoración. Un agente con acceso a todos los buzones hace eso en una sola solicitud, y dejas de hacer tú de intermediario. La segunda ventaja: un único conjunto de hábitos, porque las mismas herramientas están detrás de cada cuenta. [Conectar varias cuentas de Gmail a Claude y ChatGPT](/blog/multiple-email-accounts-in-claude-and-chatgpt) explica la configuración del conector en las dos apps.
 
 ## El agente encuentra los buzones por su cuenta
 
@@ -31,13 +31,13 @@ Nombra la cuenta. Las direcciones funcionan en todos los sitios donde funciona u
 
 También puedes imponer el alcance fuera del prompt. En el panel, cada clave de API tiene un ajuste **Acceso a bandejas**: todos los buzones, o una lista explícita. Una clave limitada al buzón de tu negocio paralelo no puede leer los otros dos, diga lo que diga un prompt.
 
-## Buscar en varios buzones es una llamada por buzón
+## Buscar en todos los buzones a la vez
 
-Esta es la parte que la gente entiende mal: **una llamada llega a un solo buzón.** Listar, leer, buscar, mover y eliminar están siempre acotados a un único buzón, y no hay reparto automático entre buzones. Así que «busca en todas mis cuentas» es el agente ejecutando la búsqueda una vez por buzón y combinando él mismo los resultados. Funciona bien, con tres consecuencias:
+En Pro y Business, una sola llamada puede listar o buscar en todos los buzones conectados y devolver un único resultado combinado. En los planes Gratis y Personal, **una llamada llega a un solo buzón**, así que «busca en todas mis cuentas» es el agente ejecutando la búsqueda una vez por buzón y combinando él mismo los resultados. Leer un mensaje, mover y eliminar están acotados a un único buzón en todos los planes. Tres cosas ayudan en cualquier caso:
 
 - Deja que llame primero a \`inbox_list\`, o dile cuántas cuentas tienes. Si supone que hay una, informará con total seguridad sobre una sola.
-- Pide una respuesta combinada («una sola lista, etiquetada con la cuenta de la que viene»), o recibirás tres informes separados.
-- El volumen crece con el número de buzones. Un triaje de tres buzones son al menos tres llamadas, no una.
+- Pide una respuesta combinada («una sola lista, etiquetada con la cuenta de la que viene»), o puede que recibas tres informes separados.
+- En los planes Gratis y Personal, el volumen crece con el número de buzones. Un triaje de tres buzones son al menos tres llamadas, no una.
 
 ## Nombres e identidad de remitente
 
@@ -56,9 +56,9 @@ Las firmas también son por buzón: una formal en la dirección de trabajo, ning
 
 ## Revisión de envíos por buzón
 
-La revisión se configura buzón a buzón. Cada uno tiene un ajuste **Revisión antes de enviar** con tres opciones: enviar de inmediato, mostrar una tarjeta de revisión en la conversación con la IA, o revisar solo en el panel.
+La revisión se configura buzón a buzón. Abre el buzón en el panel y elige su **Regla de envío**: **Revisar antes de enviar** (nada sale hasta que una persona con la sesión iniciada lo aprueba; marca **Mostrar tarjeta de revisión en el chat** para ver además el correo en la conversación), **Confirmar en el chat** (el asistente te muestra el correo y te pide un sí en el chat, lo cual no es una aprobación con la sesión iniciada) o **Enviar automáticamente** (sin confirmación habitual; los bloqueos de seguridad se mantienen).
 
-Eso es lo que hace cómoda una configuración mixta: deja el buzón del negocio paralelo en envío inmediato y retén para revisión cada envío del trabajo. En los dos modos de revisión el correo se prepara pero no se entrega, y la aprobación ocurre únicamente en una sesión de navegador iniciada por un propietario o un administrador. La tarjeta dentro de la conversación es una comodidad, no un límite de permisos. [Aprobación humana para los envíos de correo de un agente de IA](/blog/approve-ai-agent-email-sends) profundiza en el tema.
+Eso es lo que hace cómoda una configuración mixta: deja el buzón del negocio paralelo en **Enviar automáticamente** y retén para revisión cada envío del trabajo. Con **Revisar antes de enviar** el correo se prepara pero no se entrega hasta que alguien lo aprueba, con la sesión iniciada: el propietario del buzón en un buzón privado, un propietario o administrador del espacio de trabajo en un buzón de empresa. Aprueba en la página **Aprobaciones**, desde el correo de aprobación o en la aplicación MCPEmails para el móvil. La tarjeta del chat puede rechazar un envío, pero no aprobarlo. [Aprobación humana para los envíos de correo de un agente de IA](/blog/approve-ai-agent-email-sends) profundiza en el tema.
 
 ## Tres rutinas entre buzones que merece la pena copiar
 
@@ -82,7 +82,7 @@ Las configuraciones mixtas son lo normal, y los proveedores no se ponen de acuer
 - **IMAP tiene carpetas.** Un movimiento es un movimiento: el mensaje sale de una carpeta y llega a otra.
 - **Outlook tiene carpetas anidadas.** Un movimiento es un movimiento, como en IMAP, y las carpetas pueden estar dentro de otras carpetas. Outlook no tiene etiquetas, así que la acción de etiqueta de una automatización aplica una categoría de Outlook.
 - **Los nombres de carpeta cambian.** Archive, All Mail, Spam, Junk y los nombres localizados varían según el proveedor. Haz que el agente llame a \`folder_list\` en el buzón que va a tocar.
-- **El alcance por carpetas es por buzón.** Restringir una búsqueda a un conjunto de carpetas se aplica dentro de un solo buzón, así que una búsqueda acotada por carpetas en varias cuentas sigue siendo una llamada por cuenta.
+- **El alcance por carpetas es por buzón.** Restringir una búsqueda a un conjunto de carpetas se aplica dentro de un solo buzón, así que indica el buzón cuando acotes una búsqueda a carpetas.
 
 [Etiquetas de Gmail frente a carpetas IMAP](/blog/gmail-labels-vs-imap-folders-ai-agents) explica qué significa de verdad «archivar» en cada lado.
 
@@ -92,10 +92,10 @@ Los buzones conectados son lo que marca el precio de los planes:
 
 - **Gratis.** Un buzón conectado.
 - **Personal.** Unos cuantos buzones para una sola persona, un límite de ráfaga más alto y soporte prioritario por correo.
-- **Pro.** Más buzones para una persona que lleva un negocio, un límite de ráfaga aún mayor, un historial de analíticas más largo y webhooks de correo nuevo.
-- **Business.** Para un equipo, con precio por persona: cada persona conecta sus propios buzones en privado, las direcciones compartidas son de toda la empresa (un bloque incluido, con un precio por buzón a partir de ahí), roles, administradores que aprueban los envíos retenidos y un espacio de trabajo separado por cliente o negocio.
+- **Pro.** Más buzones para una persona que lleva un negocio, una sola búsqueda en todos los buzones, recordatorios de seguimiento y posponer, un resumen matinal, tus propias instrucciones para la IA en cada buzón, webhooks de correo nuevo, un límite de ráfaga aún mayor y un historial de analíticas más largo.
+- **Business.** Para un equipo, con miembros sin coste adicional: cada persona conecta sus propios buzones en privado, las direcciones compartidas son de toda la empresa, hay un bloque de buzones incluido con un precio por buzón a partir de ahí, roles, administradores que aprueban los envíos retenidos y un espacio de trabajo separado por cliente o negocio.
 
-Una rutina entre buzones es una llamada por buzón, así que tu número de buzones marca el volumen tanto como tus hábitos. Los precios y el número de buzones actuales están en [precios](/pricing).
+En los planes Gratis y Personal, una rutina entre buzones es una llamada por buzón, así que tu número de buzones marca el volumen tanto como tus hábitos. Los precios y el número de buzones actuales están en [precios](/pricing).
 
 ## Preguntas frecuentes
 
@@ -106,10 +106,10 @@ Por \`inbox_list\`, que devuelve la dirección y el nombre visible de cada buzó
 Sí, cuando envías desde el buzón al que pertenece esa dirección: cada buzón envía a través de su propio proveedor, su nombre visible y su firma. Una dirección From distinta funciona en un buzón IMAP una vez que la verificas con un código enviado a esa dirección. Outlook envía desde la dirección conectada, y una dirección From sin verificar se rechaza.
 
 **¿Puedo dejar que el agente envíe libremente desde un buzón y retener otro?**
-Sí. Revisión antes de enviar es un ajuste por buzón, así que un buzón puede enviar de inmediato mientras otro espera tu aprobación en un navegador con la sesión iniciada.
+Sí. La **Regla de envío** se configura por buzón, así que un buzón puede enviar automáticamente mientras otro espera una aprobación con la sesión iniciada.
 
 **¿Se almacena en algún sitio el correo de todas esas cuentas?**
-No. El contenido de los mensajes se obtiene en tiempo real de tu proveedor en cada solicitud y luego se descarta. Solo se conserva la credencial cifrada del proveedor. Consulta [seguridad](/security).
+El correo que lee tu agente, no: se obtiene en tiempo real de tu proveedor en cada solicitud y luego se descarta. Se conserva la credencial cifrada del proveedor, además de lo que necesita una función que actives, como un correo programado o un envío a la espera de aprobación. Consulta [seguridad](/security).
 
 ## Siguiente paso
 

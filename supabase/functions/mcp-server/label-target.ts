@@ -142,6 +142,11 @@ export function normalizeImapKeyword(label: string): LabelTargetResult {
 export function labelTargetFor(provider: string | null, label: string): LabelTargetResult {
   const trimmed = label.trim();
   if (!trimmed) return { ok: false, error: "A label is required." };
+  // Gmail keeps its system labels in the same namespace: adding TRASH deletes
+  // the message, and automations never delete.
+  if ((provider === null || provider === "gmail") && trimmed.toLowerCase() === "trash") {
+    return { ok: false, error: "On Gmail the label Trash deletes the message. Choose another label." };
+  }
   switch (provider) {
     case null:
     case "gmail":

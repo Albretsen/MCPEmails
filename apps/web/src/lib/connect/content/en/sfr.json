@@ -43,8 +43,8 @@
       "p": "The same servers serve @sfr.fr, @neuf.fr, @cegetel.net, @club-internet.fr, @9online.fr and @9business.fr addresses. A @numericable.fr or @noos.fr mailbox uses imap.numericable.fr and smtps.numericable.fr instead, from the Numericable section of SFR's page. Whatever connects must speak TLS 1.2 or 1.3, which MCPEmails does."
     },
     {
-      "h": "Add the mailbox in MCPEmails",
-      "p": "Choose IMAP / SMTP, enter the full address such as prenom.nom@sfr.fr, and your SFR password. The SFR hosts and ports are prefilled and were verified from a live TLS connection. Then drop https://mcpemails.com/api/mcp into Claude, Cursor or ChatGPT, authorize, and your agent has the inbox."
+      "h": "Test one inbox",
+      "p": "Choose IMAP / SMTP, enter the full address such as prenom.nom@sfr.fr, and your SFR password. The SFR hosts and ports are prefilled and were verified from a live TLS connection. In ChatGPT, connect <b>Any Mailbox</b>. In Claude, add https://mcpemails.com/api/mcp as a custom connector. Choose read-only access and ask “Which inboxes can you see? List the three newest subjects in my Inbox.”"
     }
   ],
   "gotchas": [

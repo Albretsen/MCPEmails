@@ -16,7 +16,7 @@
       "Per innboks lagrer vi et tilgangstoken eller app-passord, kryptert med AES-256-GCM, slik at vi kan gjøre neste kall du ber om. Noen funksjoner tar vare på en liten del av en melding mens du bruker dem: planlagte og tilbakeholdte sendinger, oppfølging og utsettelse, og kjøreloggen for automatiseringer. Avsnitt 2 viser hver av dem.",
       "Vi trener aldri noen KI-modell på e-posten din, og vi sender aldri e-posten din til en modell vi selv velger. Agenten din er det eneste som leser den, under din kontroll.",
       "Tilgang er begrenset av legitimasjonen du konfigurerer: API-nøkler kan avgrenses til valgte innbokser eller få tilgang til alle innboksene i arbeidsområdet. Du kan når som helst tilbakekalle leverandørtilgang fra innstillingene hos Google, Microsoft eller leverandøren din.",
-      "Koden som driver tjenesten er åpen. Du kan lese den, revidere den eller drifte hele greia selv."
+      "Koden som driver tjenesten er åpen. Du kan lese den, revidere den eller drifte MCP-serveren selv."
     ]
   },
   "access": {
@@ -29,7 +29,7 @@
       {
         "data": "Meldingstekster, emnefelt, vedlegg",
         "accessed": "I sanntid, kun når agenten din gjør et lese- eller søkekall",
-        "stored": "Skrives aldri til disk, hurtigbuffer eller logger"
+        "stored": "Skrives ikke til databasen eller hurtigbufferen vår. Hvis et kall feiler, logges feilmeldingen leverandøren din returnerte"
       },
       {
         "data": "Kontakter / adressebok",
@@ -59,7 +59,7 @@
       {
         "data": "Oppfølging og utsettelse",
         "accessed": "Sjekkes i bakgrunnen til påminnelsen er fullført",
-        "stored": "Emne, avsender og mottakere, kryptert, til påminnelsen er fullført. Aldri brødteksten"
+        "stored": "Emne, avsender og mottakere, kryptert, til 90 dager etter at påminnelsen er fullført eller avbrutt. Aldri brødteksten"
       },
       {
         "data": "Kjørelogg for automatiseringer",
@@ -77,7 +77,7 @@
         "stored": "Verktøynavn, innboks, nøkkelen eller personen som gjorde kallet, tidsstempel, varighet, status og feilkode. Ikke noe e-postinnhold"
       }
     ],
-    "outro": "De bevisste unntakene er funksjoner som må huske deler av en melding, eller en fil du gir oss: en planlagt eller tilbakeholdt sending, en oppfølging eller utsettelse, kjøreloggen for automatiseringer og en fil du laster opp som vedlegg. Hver av dem beholder bare det den trenger, så lenge tabellen over sier."
+    "outro": "De bevisste unntakene er funksjoner som må huske deler av en melding, eller en fil du gir oss: en planlagt eller tilbakeholdt sending, en oppfølging eller utsettelse, kjøreloggen for automatiseringer og en fil du laster opp som vedlegg. Bilagsinnsamling beholder også avsender, leverandørreferanse og beløp for dokumentene den finner, i 365 dager, og et utkast du sender fra mobilappen, etterlater mottakere, emne og filnavn, kryptert, i 7 dager. Hver av dem beholder bare det den trenger, så lenge det står her."
   },
   "verify": {
     "title": "3. Du trenger ikke å stole på meg, du kan sjekke",
@@ -95,11 +95,13 @@
     "p1": "Den ærlige trusselen her er ikke at jeg leser e-posten din. Det er en fiendtlig e-post som forsøker å kapre agenten: instruksjoner skjult inne i en melding som forsøker å få KI-en din til å videresende, slette eller lekke noe. Dette er et reelt, uløst problem for enhver e-postagent. Jeg vil ikke påstå at det er løst. Jeg kan vise hvordan det begrenses:",
     "points": [
       "<b>Innbokstilgang kan konfigureres.</b> API-nøkler kan avgrenses til valgte innbokser eller bevisst få tilgang til alle innbokser i et arbeidsområde. En avgrenset nøkkel kan ikke nå en innboks den ikke har fått tilgang til.",
-      "<b>Destruktive handlinger er adskilt og merket.</b> Sending og sletting er egne verktøy med separate omfang; sletting krever <code>confirm: true</code>. Om klienten viser brukeren en bekreftelse, styres av klientens policy.",
-      "<b>Bare e-post.</b> Tilkoblinger ber om tilgang til e-post, aldri til hele kontoen din: ingen kalender, filer eller kontakter. Innenfor e-post er tilgangen bred, fordi verktøyene trenger det: lese, organisere, slette og sende. Med Google-pålogging lar Gmail oss også lese «Send e-post som»-adressene dine. Hva agenten din får gjøre med tilgangen, begrenses av tillatelsene du gir hver KI-app eller API-nøkkel, og av innboksbegrensninger.",
-      "<b>Hastighetsbegrenset.</b> Hver nøkkel er hastighetsbegrenset, så en løpsk eller kapret agent kan ikke utløse tusenvis av handlinger ubemerket."
+      "<b>E-postinnhold merkes som data.</b> Resultater med innhold fra postkassen merkes som ikke-klarert, og serveren forteller AI-appen din at e-post, vedlegg og lagrede maler er data, aldri tillatelser. Usynlige tegn og tegn som snur tekstretningen, fjernes fra emner, avsendernavn og filnavn på vedlegg. Brødtekst sendes videre uendret. MCPEmails skanner ikke e-post for injeksjonsforsøk og blokkerer dem ikke.",
+      "<b>Sending og sletting er separate tillatelser.</b> Hver har egne verktøy og eget omfang, og sletteverktøyene er merket som destruktive, slik at AI-appen din kan spørre deg først. Serveren selv ber ikke om bekreftelse. Slettet e-post havner i papirkurven, med mindre kallet ber om permanent sletting.",
+      "<b>Godkjenning av sendinger er valgfritt og avslått som standard.</b> Med Se gjennom før sending på en innboks venter sendinger AI-appen din gjør derfra, på en person. Videresendinger fra automatiseringer venter også, uansett innstillingen for innboksen, med mindre en regel uten godkjenning dekker alle adressene de går til. En AI-app eller API-nøkkel kan ikke godkjenne en sending eller slå av godkjenning.",
+      "<b>Bare e-post.</b> Når du kobler til en innboks, ber vi om tilgang til e-post, aldri til hele kontoen din. Kalender, kontakter og skylagring er egne tilkoblinger, hver av dem valgfri og satt opp for seg. Innenfor e-post er tilgangen bred, fordi verktøyene trenger det: lese, organisere, slette og sende. Med Google-pålogging lar Gmail oss også lese «Send e-post som»-adressene dine. Hva agenten din får gjøre med tilgangen, begrenses av tillatelsene du gir hver KI-app eller API-nøkkel, og av innboksbegrensninger.",
+      "<b>Hastighetsbegrenset.</b> Hver nøkkel er hastighetsbegrenset, så en løpsk eller kapret agent kan ikke utløse tusenvis av handlinger ubemerket. En innboks kan sende høyst 500 meldinger i løpet av 24 timer. Som standard holdes videre kopier tilbake for en person når samme melding har gått til mer enn 25 ulike mottakere på en time."
     ],
-    "outro": "Ikke løst. Begrenset: irreversible handlinger er sikret, og API-nøkkelomfang og innboksbegrensninger kan redusere skadeomfanget."
+    "outro": "Ikke løst. Redusert: e-post merkes som data, godkjenning kan kreves for sendinger, og API-nøkkelomfang og innboksbegrensninger begrenser hva en kapret agent kan nå."
   },
   "credentials": {
     "title": "5. Slik beskyttes legitimasjonen din",
@@ -124,7 +126,7 @@
       },
       {
         "what": "Passord og tokener for innbokser",
-        "when": "Slettes med en gang. For Gmail som er koblet til med Google-pålogging, ber vi også Google om å avslutte tilgangen vår."
+        "when": "Slettes med en gang, sammen med kalender-, kontakt- og skylagringstilkoblingene dine. For tilkoblinger gjort med Google-pålogging ber vi også Google om å avslutte tilgangen vår, med mindre en annen gjenværende tilkobling bruker samme tilgang. En felles postkasse du har koblet til i andres arbeidsområde, blir værende i det arbeidsområdet."
       },
       {
         "what": "API-nøkler og tilkoblinger til KI-apper",
@@ -165,7 +167,7 @@
     "title": "7. Google-, Microsoft- og leverandørverifisering",
     "p1": "Tilgang til Gmail bruker Googles begrensede omfang (restricted scopes), nivået Google gransker tettest.",
     "p2": "MCPEmails' bruk og overføring av informasjon mottatt fra Google APIs til enhver annen app følger <link>Google API Services User Data Policy</link>, inkludert kravene om Limited Use.",
-    "p3": "Tilgang til Outlook og Microsoft 365 går gjennom Microsoft Graph, fra en app med utgiver verifisert av Microsoft, og ber bare om et navngitt sett med tillatelser som vises på Microsofts samtykkeskjerm: Mail.ReadWrite, Mail.Send, offline_access, openid, profile og email. For Fastmail, iCloud, Yahoo, Zoho, Yandex og andre IMAP-leverandører kobler du til med et app-passord utstedt av leverandøren som du kan tilbakekalle når som helst, uten brede OAuth-omfang for oss å be om for mye av. Fastmail kan også kobles til ved å logge inn med Fastmail, som ber om én enkelt e-posttillatelse."
+    "p3": "Tilgang til e-post i Outlook og Microsoft 365 går gjennom Microsoft Graph, fra en app med utgiver verifisert av Microsoft, og ber bare om et navngitt sett med tillatelser som vises på Microsofts samtykkeskjerm: Mail.ReadWrite, Mail.Send, offline_access, openid, profile og email. En delt eller delegert postkasse ber i stedet om Mail.ReadWrite.Shared og Mail.Send.Shared, og kalender og kontakter er egne tilkoblinger med eget samtykke. For Fastmail, iCloud, Yahoo, Zoho, Yandex og andre IMAP-leverandører kobler du til med et app-passord utstedt av leverandøren som du kan tilbakekalle når som helst, uten brede OAuth-omfang for oss å be om for mye av. Fastmail kan også kobles til ved å logge inn med Fastmail, som ber om én enkelt e-posttillatelse, og Zoho ved å logge inn med Zoho."
   },
   "subprocessors": {
     "title": "8. Underleverandører",
@@ -177,12 +179,12 @@
       {
         "provider": "Supabase",
         "purpose": "Database, autentisering, edge-funksjoner",
-        "location": "Data lagres i EU (Stockholm, Sverige); e-post behandles direkte i USA (øst)"
+        "location": "Data lagres i EU (Stockholm, Sverige); e-post behandles direkte i EU (Frankfurt, Tyskland)"
       },
       {
         "provider": "Vercel",
         "purpose": "Hosting av nettsted, dashbord og MCP-endepunkt",
-        "location": "Globalt CDN; servere i USA (øst) og EU (Stockholm)"
+        "location": "Globalt CDN; servere i EU (Stockholm)"
       },
       {
         "provider": "Hetzner",
@@ -191,7 +193,7 @@
       },
       {
         "provider": "Resend",
-        "purpose": "E-post om konto, fakturering og support, og markedsførings-e-post hvis du har samtykket (aldri innhold fra postkassen din)",
+        "purpose": "E-post om konto, fakturering og support, godkjenningsforespørsler for tilbakeholdte sendinger (de inneholder deler av den tilbakeholdte meldingen), og markedsførings-e-post hvis du har samtykket",
         "location": "EU (Irland); Resend Inc. er et amerikansk selskap"
       },
       {

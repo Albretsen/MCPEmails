@@ -44,8 +44,8 @@
       "p": "In the Email & Office dashboard, open Manage next to the address and set or reset its email password. This is the mailbox's own password, not your GoDaddy account login. If the login is still refused, check the mailbox's security settings for the third-party or external email client toggle, and note that Titan blocks external clients while two-factor authentication is switched on for that mailbox."
     },
     {
-      "h": "Paste the MCP URL into your AI",
-      "p": "Add your address and password in MCPEmails, then drop https://mcpemails.com/api/mcp into Claude, Cursor or ChatGPT, authorize, and your agent has the inbox."
+      "h": "Test one inbox",
+      "p": "Add your address and password in MCPEmails. In ChatGPT, connect <b>Any Mailbox</b>. In Claude, add https://mcpemails.com/api/mcp as a custom connector. Choose read-only access and ask “Which inboxes can you see? List the three newest subjects in my Inbox.”"
     }
   ],
   "gotchas": [

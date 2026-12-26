@@ -45,8 +45,8 @@
       "p": "Open 设置, then 查看更多设置 (view more settings), then 账户与安全 (Account and security) and 账户安全 (Account safety), and look at 三方客户端登录安全管理, the third-party client login security section. If 三方客户端安全密码 is off, your mailbox password is the credential and there is nothing more to do. If it is on, or if you switch it on here, click 生成新密码 (generate new password), pass the mobile verification, and copy the 16-character password. Alibaba shows it once. Paste your full address and whichever of the two passwords applies into MCPEmails; the hosts are prefilled."
     },
     {
-      "h": "Paste the MCP URL into your AI client",
-      "p": "Drop https://mcpemails.com/api/mcp into Claude, Cursor or ChatGPT, authorize, and your agent can read, search, send, reply, forward, schedule and organize that Aliyun mailbox."
+      "h": "Test one inbox",
+      "p": "In ChatGPT, connect <b>Any Mailbox</b>. In Claude, add https://mcpemails.com/api/mcp as a custom connector. Choose read-only access and ask “Which inboxes can you see? List the three newest subjects in my Inbox.”"
     }
   ],
   "gotchas": [

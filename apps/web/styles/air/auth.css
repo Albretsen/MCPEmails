@@ -207,15 +207,3 @@ html[data-air="air"] .auth-entry:has(#signup-email):not(:has(.auth-back)) {
     & .auth-fields { gap: 12px; }
   }
 }
-
-/* The connector sign-in link is inline, outside the card footer. */
-html[data-air="air"] .auth-entry .connector-signin .auth-footer {
-  margin: 0 0 10px;
-  padding: 0;
-  border: 0;
-  background: transparent;
-  text-align: center;
-}
-html[data-air="air"] .auth-entry:has(#signup-email) .auth-card:has(.connector-signin) .sub {
-  margin-bottom: 0;
-}

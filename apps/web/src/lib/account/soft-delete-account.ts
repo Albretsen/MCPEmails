@@ -10,7 +10,10 @@
  *      unpaged select at 1000 rows without an error).
  *   2. Cancels the user's Stripe subscriptions. If Stripe fails, stops here:
  *      the account stays usable rather than an erased account keeps charging.
- *   3. Revokes the Google grant of every Gmail inbox, while tokens still exist.
+ *   3. Revokes the Google grants (Gmail, Calendar, Contacts, Drive), while
+ *      tokens still exist, then deletes the calendar, address book and drive
+ *      connections and disconnects the private mailboxes the person connected
+ *      in other people's workspaces. Which ones: revoke-connections.ts.
  *   4. Per owned workspace: soft-deletes API keys, revokes OAuth refresh
  *      chains, disconnects inboxes and nulls their encrypted credentials,
  *      deletes pending invites, soft-deletes the workspace; then cancels
@@ -29,7 +32,8 @@ import type Stripe from 'stripe';
 import type { Database } from '@/types/database.types';
 import { selectAllRows } from '@/lib/supabase/paginate';
 import { cancelSubscriptionsForDeletedAccount } from '@/lib/stripe/cancel-on-account-delete';
-import { cancelQueuedMail, revokeGmailGrantsForWorkspaces } from '@/lib/inboxes/teardown';
+import { deleteConnections, findDoomedConnections, revokeDoomedGoogleGrants, type DoomedConnections } from '@/lib/account/revoke-connections';
+import { cancelQueuedMail } from '@/lib/inboxes/teardown';
 
 export interface OwnedWorkspace {
   id: string;
@@ -101,8 +105,20 @@ export async function softDeleteAccount(params: {
     };
   }
 
-  // 3. Google grants, while the encrypted tokens still exist. Best effort.
-  await revokeGmailGrantsForWorkspaces(service, ownedIds, { label });
+  // 3. Google grants, while the encrypted tokens still exist (best effort),
+  //    then the tokens themselves (required). Before the workspaces go, so a
+  //    retry after a failure still finds everything.
+  let doomed: DoomedConnections;
+  try {
+    doomed = await findDoomedConnections(service, userId, ownedIds);
+  } catch (err) {
+    return { ok: false, status: 500, error: 'Failed to delete account data. Please try again.', log: `connection lookup failed: ${(err as Error).message}` };
+  }
+  await revokeDoomedGoogleGrants(service, doomed, label);
+  const connectionError = await deleteConnections(service, doomed, now, label);
+  if (connectionError) {
+    return { ok: false, status: 500, error: 'Failed to delete account data. Please try again.', log: `connection teardown failed: ${connectionError.message}` };
+  }
 
   // 4. Owned workspaces.
   if (ownedIds.length > 0) {

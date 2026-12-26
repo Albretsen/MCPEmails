@@ -308,9 +308,9 @@ const en = {
               ['`search:email`', 'Kept for older keys. Search is covered by `read:email`.'],
               ['`send:email`', 'Send, reply and forward.'],
               ['`manage:drafts`', 'Create, update and delete drafts. Sending a draft also needs `send:email`.'],
-              ['`manage:folders`', 'Move, copy, flag and archive messages; create, rename and delete folders.'],
-              ['`delete:email`', 'Delete and bulk-delete messages.'],
-              ['`manage:contacts`', 'Search contacts from your recent mail.'],
+              ['`manage:folders`', 'Move, copy, flag and archive messages; create, rename and delete folders; save files to Google Drive or OneDrive.'],
+              ['`delete:email`', 'Delete and bulk-delete messages. Also needed to move mail to Trash or delete a folder that still holds mail.'],
+              ['`manage:contacts`', 'Search contacts from your recent mail and connected address books.'],
               ['`schedule:email`', 'Schedule sends and manage scheduled emails.'],
               ['`manage:automations`', 'Create rules that run on a schedule with nobody watching.'],
             ],
@@ -318,7 +318,7 @@ const en = {
         },
         { p: 'Start with `read:email` and add a write scope only when the workflow needs it. A call outside the key\'s scopes is refused before we contact your mail server. A key never reaches past its owner\'s access: on a company mailbox where they have Can read, it cannot send.' },
         { h3: 'Inbox access' },
-        { p: 'A key reaches every inbox in the workspace by default. To pin it to some of them, open **Edit access** on the key and choose the inboxes under **Inbox access**. The limit is checked on every call, so a key pinned to the support inbox cannot read the finance one, whatever the request says.' },
+        { p: 'By default a key reaches every inbox its creator can use: company mailboxes and their own personal ones. To pin it to some of them, open **Edit access** on the key and choose the inboxes under **Inbox access**. The limit is checked on every call, so a key pinned to the support inbox cannot read the finance one, whatever the request says.' },
         { h3: 'OAuth for connector apps' },
         { p: 'Apps that people connect themselves, such as claude.ai, ChatGPT and other MCP clients, sign in with OAuth instead of a key: dynamic client registration, authorization code with PKCE, and a consent screen where the user picks the scopes and inboxes. See [OAuth connection](/docs#oauth). For your own scripts, servers and workflows, an API key is simpler.' },
       ],
@@ -356,6 +356,8 @@ const en = {
               ['`-32602`', 'Unknown tool name. `data.available_tools` lists the names this key can call.', 'Use a name from `tools/list`.'],
               ['`isError: true`, `invalid_arguments`', 'The arguments failed the tool\'s schema. Nothing ran. The text names each bad argument, and when an argument name was guessed, it names the one that exists.', 'Fix the arguments. The same arguments are rejected the same way.'],
               ['`isError: true`, `usage_limit_reached`', 'A Free workspace used its monthly email actions.', 'Wait for the reset date in `_meta`, or upgrade. Paid plans have unlimited email actions.'],
+              ['`isError: true`, `chat_confirmation_required`', 'The inbox is set to **Confirm in chat**. Nothing was sent.', 'Repeat the identical call with the `confirmation` code from `_meta`, 5 seconds to 30 minutes later. See [Send approval](/docs/api#approval).'],
+              ['`isError: true`, `reply_collision`', 'On a shared mailbox, a teammate answered the same conversation in the last 24 hours. Nothing was sent.', 'Repeat the same call with `send_anyway: true` if the reply should still go out.'],
               ['`isError: true`, other', 'The tool ran and failed: message not found, provider refused, invalid recipient and so on.', 'Read `content[0].text`. It says what happened and whether anything was sent.'],
             ],
           },
@@ -397,6 +399,7 @@ const en = {
             'A retry while the first call is still running returns `status: "processing"`. Retry shortly.',
             'When the mail provider refused a send before accepting it, nothing was sent and the key is released, so the identical retry really sends.',
             'When the outcome is uncertain, the replay says `status: "unknown"`. Check Sent before sending again under a new key.',
+            'To ask whether a send went out, call `email_read` with `action: "send_status"` and the `idempotency_key` you used, or the `send_id` from the send\'s result. It reads our records only and never sends. The answer has a `status` such as `sent`, `held`, `scheduled`, `failed` or `not_found`, and `safe_to_send_again`.',
           ],
         },
         { code: 'replay', lang: 'json' },
@@ -406,7 +409,16 @@ const en = {
       id: 'approval',
       h: 'Send approval',
       blocks: [
-        { p: 'Any inbox can hold every send for a person to approve. A send from your script then returns an `approval_id` with `status: "pending_approval"` instead of going out, and it goes out when someone approves it in the dashboard. This works on every plan and is a good default while a new automation proves itself. A retry with the same `idempotency_key` reports the approval instead of creating a second one.' },
+        { p: 'Each inbox has a sending rule, set in the dashboard under **Inboxes** → the inbox → **Sending rule**. It decides what a send from your script returns.' },
+        {
+          items: [
+            '**Send automatically**: the send goes out and the result carries its `message_id`.',
+            '**Review before sending**: the send returns `status: "pending_approval"` with an `approval_id` and a `review_url`. Nothing has left. It goes out when a signed-in person approves it: on the **Approvals** page, from the approval email, or in the MCPEmails phone app. An API key can never approve.',
+            '**Confirm in chat**: the first call is refused with `isError: true` and `chat_confirmation_required`, and nothing is sent. `_meta["com.mcpemails/chat_confirmation"]` carries a `confirmation` code. Repeat the identical call with that code as `confirmation`, at least 5 seconds and at most 30 minutes later. A changed message needs a new code. This rule is meant for chat assistants; an unattended script should use one of the other two.',
+          ],
+        },
+        { p: 'A send can also come back as `pending_approval` from an inbox set to **Send automatically**: when the same message has gone to many recipients within an hour, or when a Business workspace only allows certain recipient domains. The result then carries `hold_reason`. Do not send a held message again; a retry with the same `idempotency_key` reports the same approval instead of creating a second one.' },
+        { p: 'A held send expires after 1 day unless the workspace chose 3, 7 or 14 days, and then nothing is sent. Sending rules work on every plan. On a shared mailbox, a reply to a conversation a teammate answered in the last 24 hours is refused with `reply_collision`; repeat it with `send_anyway: true` to send it.' },
       ],
     },
     {
@@ -429,13 +441,13 @@ const en = {
       id: 'webhooks',
       h: 'Webhooks for new mail',
       blocks: [
-        { p: 'On Pro and Business, MCPEmails can POST to your URL when mail arrives in an inbox, so a workflow starts on new mail instead of polling. Create an endpoint in the dashboard, choose its inboxes, and copy the signing secret, which is shown once. The URL must be HTTPS, on port 443 or 8443. Use the test button to send a signed `ping` event.' },
+        { p: 'On Pro and Business, MCPEmails can POST to your URL when mail arrives in an inbox, so a workflow starts on new mail instead of polling. Create an endpoint on the **API keys** page under **Webhooks** → **Add webhook**, choose its inboxes, and copy the signing secret, which is shown once. A workspace can have up to 10 endpoints, watching up to 25 inboxes between them. The URL must be HTTPS, on port 443 or 8443. Use the test button to send a signed `ping` event.' },
         { h3: 'The event' },
         { code: 'webhookPayload', lang: 'http' },
         {
           items: [
             '`type` is `message.received`. `message_ids` lists the new messages in that inbox\'s `INBOX` folder, up to 10 per event; `count` is how many arrived, which can be more.',
-            'By default the payload carries ids only, no content. An endpoint set to include headers also gets a `messages` list with the `id`, `from` and `subject` of each message.',
+            'By default the payload carries ids only, no content. An endpoint set to include headers also gets a `messages` list with the `id`, `from` and `subject` of each message. When the headers could not be read, the event carries ids only and `headers_omitted: true`.',
             'Fetch the message with `email_read` (`action: "read"`, the `inbox_id` and a `message_id`) using an API key. That key\'s scopes and inbox access apply as usual.',
             'Delivery is usually within about two minutes of the message arriving. Inboxes are checked on a schedule, so this is not instant.',
           ],
@@ -553,9 +565,9 @@ const nb = {
               ['`search:email`', 'Beholdt for eldre nøkler. Søk dekkes av `read:email`.'],
               ['`send:email`', 'Sende, svare og videresende.'],
               ['`manage:drafts`', 'Opprette, oppdatere og slette utkast. Å sende et utkast krever også `send:email`.'],
-              ['`manage:folders`', 'Flytte, kopiere, flagge og arkivere meldinger; opprette, gi nytt navn til og slette mapper.'],
-              ['`delete:email`', 'Slette og masseslette meldinger.'],
-              ['`manage:contacts`', 'Søke etter kontakter i nylig e-post.'],
+              ['`manage:folders`', 'Flytte, kopiere, flagge og arkivere meldinger; opprette, gi nytt navn til og slette mapper; lagre filer i Google Drive eller OneDrive.'],
+              ['`delete:email`', 'Slette og masseslette meldinger. Trengs også for å flytte e-post til papirkurven eller slette en mappe som fortsatt inneholder e-post.'],
+              ['`manage:contacts`', 'Søke etter kontakter i nylig e-post og tilkoblede adressebøker.'],
               ['`schedule:email`', 'Planlegge sendinger og håndtere planlagte e-poster.'],
               ['`manage:automations`', 'Opprette regler som kjører etter en tidsplan uten at noen følger med.'],
             ],
@@ -563,7 +575,7 @@ const nb = {
         },
         { p: 'Start med `read:email` og legg til et skriveomfang bare når arbeidsflyten trenger det. Et kall utenfor nøkkelens omfang avvises før vi kontakter e-postserveren din. En nøkkel når aldri lenger enn eierens tilgang: på en firmapostkasse der eieren har Kan lese, kan den ikke sende.' },
         { h3: 'Innbokstilgang' },
-        { p: 'En nøkkel når som standard alle innbokser i arbeidsområdet. For å låse den til noen av dem, åpne **Rediger tilgang** på nøkkelen og velg innboksene under **Innbokstilgang**. Begrensningen sjekkes på hvert kall, så en nøkkel låst til support-innboksen kan ikke lese økonomi-innboksen, uansett hva forespørselen sier.' },
+        { p: 'En nøkkel når som standard alle innbokser den som opprettet den, kan bruke: firmapostkasser og egne personlige postkasser. For å låse den til noen av dem, åpne **Rediger tilgang** på nøkkelen og velg innboksene under **Innbokstilgang**. Begrensningen sjekkes på hvert kall, så en nøkkel låst til support-innboksen kan ikke lese økonomi-innboksen, uansett hva forespørselen sier.' },
         { h3: 'OAuth for koblingsapper' },
         { p: 'Apper som folk kobler til selv, som claude.ai, ChatGPT og andre MCP-klienter, logger inn med OAuth i stedet for en nøkkel: dynamisk klientregistrering, autorisasjonskode med PKCE og en samtykkeskjerm der brukeren velger omfang og innbokser. Se [OAuth-tilkobling](/docs#oauth). For dine egne skript, servere og arbeidsflyter er en API-nøkkel enklere.' },
       ],
@@ -595,13 +607,51 @@ const nb = {
           table: {
             head: ['Svar', 'Når', 'Hva du gjør'],
             rows: [
-              ['HTTP 401, `-32001`', 'Manglende, feilformet, tilbakekalt eller utløpt nøkkel.', 'Rett `Authorization`-headeren eller opprett en ny nøkkel. Nye forsøk hjelper ikke.'],
-              ['HTTP 403, `-32004`, `insufficient_scope`', 'Nøkkelen mangler et omfang denne verktøyhandlingen krever. `data.required_scopes` lister hva som ville tillatt den.', 'Legg til omfanget med **Rediger tilgang**, eller bruk en annen nøkkel.'],
-              ['HTTP 429, `-32003`, `rate_limit_exceeded`', 'For mange forespørsler. `data.window` sier hvilket vindu som ble fullt.', 'Vent `Retry-After` sekunder (også i `data.retry_after`), og send så samme forespørsel på nytt.'],
-              ['`-32602`', 'Ukjent verktøynavn. `data.available_tools` lister navnene denne nøkkelen kan kalle.', 'Bruk et navn fra `tools/list`.'],
-              ['`isError: true`, `invalid_arguments`', 'Argumentene besto ikke verktøyets skjema. Ingenting kjørte. Teksten navngir hvert ugyldige argument, og når et argumentnavn var gjettet, navngir den det som finnes.', 'Rett argumentene. De samme argumentene avvises på samme måte.'],
-              ['`isError: true`, `usage_limit_reached`', 'Et Gratis-arbeidsområde har brukt opp månedens e-posthandlinger.', 'Vent til tilbakestillingsdatoen i `_meta`, eller oppgrader. Betalte planer har ubegrensede e-posthandlinger.'],
-              ['`isError: true`, annet', 'Verktøyet kjørte og feilet: melding ikke funnet, leverandøren avviste, ugyldig mottaker og så videre.', 'Les `content[0].text`. Den sier hva som skjedde og om noe ble sendt.'],
+              [
+                'HTTP 401, `-32001`',
+                'Manglende, feilformet, tilbakekalt eller utløpt nøkkel.',
+                'Rett `Authorization`-headeren eller opprett en ny nøkkel. Nye forsøk hjelper ikke.',
+              ],
+              [
+                'HTTP 403, `-32004`, `insufficient_scope`',
+                'Nøkkelen mangler et omfang denne verktøyhandlingen krever. `data.required_scopes` lister hva som ville tillatt den.',
+                'Legg til omfanget med **Rediger tilgang**, eller bruk en annen nøkkel.',
+              ],
+              [
+                'HTTP 429, `-32003`, `rate_limit_exceeded`',
+                'For mange forespørsler. `data.window` sier hvilket vindu som ble fullt.',
+                'Vent `Retry-After` sekunder (også i `data.retry_after`), og send så samme forespørsel på nytt.',
+              ],
+              [
+                '`-32602`',
+                'Ukjent verktøynavn. `data.available_tools` lister navnene denne nøkkelen kan kalle.',
+                'Bruk et navn fra `tools/list`.',
+              ],
+              [
+                '`isError: true`, `invalid_arguments`',
+                'Argumentene besto ikke verktøyets skjema. Ingenting kjørte. Teksten navngir hvert ugyldige argument, og når et argumentnavn var gjettet, navngir den det som finnes.',
+                'Rett argumentene. De samme argumentene avvises på samme måte.',
+              ],
+              [
+                '`isError: true`, `usage_limit_reached`',
+                'Et Gratis-arbeidsområde har brukt opp månedens e-posthandlinger.',
+                'Vent til tilbakestillingsdatoen i `_meta`, eller oppgrader. Betalte planer har ubegrensede e-posthandlinger.',
+              ],
+              [
+                '`isError: true`, `chat_confirmation_required`',
+                'Innboksen er satt til **Bekreft i chatten**. Ingenting ble sendt.',
+                'Gjenta det identiske kallet med `confirmation`-koden fra `_meta`, 5 sekunder til 30 minutter senere. Se [Godkjenning av sending](/docs/api#approval).',
+              ],
+              [
+                '`isError: true`, `reply_collision`',
+                'I en delt postkasse svarte en kollega på den samme samtalen i løpet av de siste 24 timene. Ingenting ble sendt.',
+                'Gjenta det samme kallet med `send_anyway: true` hvis svaret likevel skal sendes.',
+              ],
+              [
+                '`isError: true`, annet',
+                'Verktøyet kjørte og feilet: melding ikke funnet, leverandøren avviste, ugyldig mottaker og så videre.',
+                'Les `content[0].text`. Den sier hva som skjedde og om noe ble sendt.',
+              ],
             ],
           },
         },
@@ -642,6 +692,7 @@ const nb = {
             'Et nytt forsøk mens det første kallet fortsatt kjører returnerer `status: "processing"`. Prøv igjen om kort tid.',
             'Når e-postleverandøren avviste en sending før den ble godtatt, ble ingenting sendt og nøkkelen frigis, så det identiske nye forsøket sender faktisk.',
             'Når utfallet er usikkert, sier gjentakelsen `status: "unknown"`. Sjekk Sendt før du sender igjen under en ny nøkkel.',
+            'For å spørre om en sending gikk ut, kaller du `email_read` med `action: "send_status"` og den `idempotency_key` du brukte, eller `send_id` fra resultatet av sendingen. Kallet leser bare våre egne registreringer og sender aldri noe. Svaret har en `status`, for eksempel `sent`, `held`, `scheduled`, `failed` eller `not_found`, og `safe_to_send_again`.',
           ],
         },
         { code: 'replay', lang: 'json' },
@@ -651,7 +702,22 @@ const nb = {
       id: 'approval',
       h: 'Godkjenning av sending',
       blocks: [
-        { p: 'Enhver innboks kan holde tilbake alle sendinger til en person godkjenner dem. En sending fra skriptet ditt returnerer da en `approval_id` med `status: "pending_approval"` i stedet for å gå ut, og den går ut når noen godkjenner den i dashbordet. Dette fungerer på alle planer og er et godt utgangspunkt mens en ny automatisering beviser seg. Et nytt forsøk med samme `idempotency_key` rapporterer godkjenningen i stedet for å opprette en ny.' },
+        {
+          p: 'Hver innboks har en senderegel, som du angir i dashbordet under **Innbokser** → innboksen → **Senderegel**. Den avgjør hva en sending fra skriptet ditt returnerer.',
+        },
+        {
+          items: [
+            '**Send automatisk**: sendingen går ut, og resultatet inneholder `message_id`.',
+            '**Se gjennom før sending**: sendingen returnerer `status: "pending_approval"` med en `approval_id` og en `review_url`. Ingenting har gått ut. Den sendes når en innlogget person godkjenner den: på siden **Godkjenninger**, fra godkjennings-e-posten eller i MCPEmails-appen på mobilen. En API-nøkkel kan aldri godkjenne.',
+            '**Bekreft i chatten**: det første kallet avvises med `isError: true` og `chat_confirmation_required`, og ingenting sendes. `_meta["com.mcpemails/chat_confirmation"]` inneholder en `confirmation`-kode. Gjenta det identiske kallet med den koden som `confirmation`, minst 5 sekunder og høyst 30 minutter senere. En endret melding trenger en ny kode. Denne regelen er laget for chat-assistenter; et skript uten tilsyn bør bruke en av de to andre.',
+          ],
+        },
+        {
+          p: 'En sending kan også komme tilbake som `pending_approval` fra en innboks satt til **Send automatisk**: når den samme meldingen har gått til mange mottakere i løpet av en time, eller når et Business-arbeidsområde bare tillater visse mottakerdomener. Resultatet inneholder da `hold_reason`. Ikke send en tilbakeholdt melding på nytt; et nytt forsøk med samme `idempotency_key` melder den samme godkjenningen i stedet for å opprette en ny.',
+        },
+        {
+          p: 'En tilbakeholdt sending utløper etter 1 dag, med mindre arbeidsområdet har valgt 3, 7 eller 14 dager, og da sendes ingenting. Senderegler virker på alle planer. I en delt postkasse avvises et svar på en samtale en kollega har svart på de siste 24 timene, med `reply_collision`; gjenta det med `send_anyway: true` for å sende det.',
+        },
       ],
     },
     {
@@ -674,13 +740,13 @@ const nb = {
       id: 'webhooks',
       h: 'Webhooks for ny e-post',
       blocks: [
-        { p: 'På Pro og Business kan MCPEmails sende en POST til din URL når e-post kommer inn i en innboks, så en arbeidsflyt starter på ny e-post i stedet for å polle. Opprett et endepunkt i dashbordet, velg innboksene og kopier signeringsnøkkelen, som vises én gang. URL-en må være HTTPS, på port 443 eller 8443. Bruk testknappen til å sende en signert `ping`-hendelse.' },
+        { p: 'På Pro og Business kan MCPEmails sende en POST til din URL når e-post kommer inn i en innboks, så en arbeidsflyt starter på ny e-post i stedet for å polle. Opprett et endepunkt på siden **API-nøkler** under **Webhooks** → **Legg til webhook**, velg innboksene og kopier signeringsnøkkelen, som vises én gang. Et arbeidsområde kan ha opptil 10 endepunkter, som til sammen følger med på opptil 25 innbokser. URL-en må være HTTPS, på port 443 eller 8443. Bruk testknappen til å sende en signert `ping`-hendelse.' },
         { h3: 'Hendelsen' },
         { code: 'webhookPayload', lang: 'http' },
         {
           items: [
             '`type` er `message.received`. `message_ids` lister de nye meldingene i innboksens `INBOX`-mappe, opptil 10 per hendelse; `count` er hvor mange som kom, og kan være flere.',
-            'Som standard inneholder nyttelasten bare id-er, ikke innhold. Et endepunkt satt til å inkludere headere får også en `messages`-liste med `id`, `from` og `subject` for hver melding.',
+            'Som standard inneholder nyttelasten bare id-er, ikke innhold. Et endepunkt satt til å inkludere headere får også en `messages`-liste med `id`, `from` og `subject` for hver melding. Når headerne ikke kunne leses, inneholder hendelsen bare id-er og `headers_omitted: true`.',
             'Hent meldingen med `email_read` (`action: "read"`, `inbox_id` og en `message_id`) med en API-nøkkel. Nøkkelens omfang og innbokstilgang gjelder som vanlig.',
             'Levering skjer vanligvis innen rundt to minutter etter at meldingen kom. Innbokser sjekkes etter en tidsplan, så dette er ikke umiddelbart.',
           ],
@@ -798,9 +864,9 @@ const es = {
               ['`search:email`', 'Se conserva para claves antiguas. La búsqueda está cubierta por `read:email`.'],
               ['`send:email`', 'Enviar, responder y reenviar.'],
               ['`manage:drafts`', 'Crear, actualizar y eliminar borradores. Enviar un borrador también necesita `send:email`.'],
-              ['`manage:folders`', 'Mover, copiar, marcar y archivar mensajes; crear, renombrar y eliminar carpetas.'],
-              ['`delete:email`', 'Eliminar mensajes, uno a uno o en bloque.'],
-              ['`manage:contacts`', 'Buscar contactos en tu correo reciente.'],
+              ['`manage:folders`', 'Mover, copiar, marcar y archivar mensajes; crear, renombrar y eliminar carpetas; guardar archivos en Google Drive o OneDrive.'],
+              ['`delete:email`', 'Eliminar mensajes, uno a uno o en bloque. También hace falta para mover correo a la papelera o eliminar una carpeta que aún tiene correo.'],
+              ['`manage:contacts`', 'Buscar contactos en tu correo reciente y en las libretas de direcciones conectadas.'],
               ['`schedule:email`', 'Programar envíos y gestionar los correos programados.'],
               ['`manage:automations`', 'Crear reglas que se ejecutan según un horario sin que nadie las vigile.'],
             ],
@@ -808,7 +874,7 @@ const es = {
         },
         { p: 'Empieza con `read:email` y añade un ámbito de escritura solo cuando el flujo de trabajo lo necesite. Una llamada fuera de los ámbitos de la clave se rechaza antes de contactar con tu servidor de correo. Una clave nunca va más allá del acceso de su dueño: en un buzón de empresa donde tiene Puede leer, no puede enviar.' },
         { h3: 'Acceso a buzones' },
-        { p: 'Por defecto una clave llega a todos los buzones del espacio de trabajo. Para fijarla a algunos, abre **Editar acceso** en la clave y elige los buzones en **Acceso a buzones**. El límite se comprueba en cada llamada, así que una clave fijada al buzón de soporte no puede leer el de finanzas, diga lo que diga la solicitud.' },
+        { p: 'Por defecto una clave llega a todos los buzones que puede usar quien la creó: los buzones de empresa y sus propios buzones personales. Para fijarla a algunos, abre **Editar acceso** en la clave y elige los buzones en **Acceso a buzones**. El límite se comprueba en cada llamada, así que una clave fijada al buzón de soporte no puede leer el de finanzas, diga lo que diga la solicitud.' },
         { h3: 'OAuth para apps conectoras' },
         { p: 'Las apps que la gente conecta por su cuenta, como claude.ai, ChatGPT y otros clientes MCP, inician sesión con OAuth en lugar de con una clave: registro dinámico de cliente, código de autorización con PKCE y una pantalla de consentimiento donde el usuario elige los ámbitos y los buzones. Consulta [Conexión OAuth](/docs#oauth). Para tus propios scripts, servidores y flujos de trabajo, una clave de API es más sencilla.' },
       ],
@@ -840,13 +906,51 @@ const es = {
           table: {
             head: ['Respuesta', 'Cuándo', 'Qué hacer'],
             rows: [
-              ['HTTP 401, `-32001`', 'Clave ausente, mal formada, revocada o caducada.', 'Corrige la cabecera `Authorization` o crea una clave nueva. Reintentar no ayudará.'],
-              ['HTTP 403, `-32004`, `insufficient_scope`', 'A la clave le falta un ámbito que esta acción de la herramienta necesita. `data.required_scopes` lista lo que la permitiría.', 'Añade el ámbito con **Editar acceso**, o usa otra clave.'],
-              ['HTTP 429, `-32003`, `rate_limit_exceeded`', 'Demasiadas solicitudes. `data.window` indica qué ventana se llenó.', 'Espera `Retry-After` segundos (también en `data.retry_after`) y repite la misma solicitud.'],
-              ['`-32602`', 'Nombre de herramienta desconocido. `data.available_tools` lista los nombres que esta clave puede llamar.', 'Usa un nombre de `tools/list`.'],
-              ['`isError: true`, `invalid_arguments`', 'Los argumentos no pasaron el esquema de la herramienta. No se ejecutó nada. El texto nombra cada argumento incorrecto y, cuando un nombre de argumento fue adivinado, indica el que existe.', 'Corrige los argumentos. Los mismos argumentos se rechazan de la misma forma.'],
-              ['`isError: true`, `usage_limit_reached`', 'Un espacio de trabajo Gratis ha agotado sus acciones de correo del mes.', 'Espera a la fecha de reinicio en `_meta`, o mejora de plan. Los planes de pago tienen acciones de correo ilimitadas.'],
-              ['`isError: true`, otro', 'La herramienta se ejecutó y falló: mensaje no encontrado, el proveedor lo rechazó, destinatario inválido, etcétera.', 'Lee `content[0].text`. Dice qué pasó y si se envió algo.'],
+              [
+                'HTTP 401, `-32001`',
+                'Clave ausente, mal formada, revocada o caducada.',
+                'Corrige la cabecera `Authorization` o crea una clave nueva. Reintentar no ayudará.',
+              ],
+              [
+                'HTTP 403, `-32004`, `insufficient_scope`',
+                'A la clave le falta un ámbito que esta acción de la herramienta necesita. `data.required_scopes` lista lo que la permitiría.',
+                'Añade el ámbito con **Editar acceso**, o usa otra clave.',
+              ],
+              [
+                'HTTP 429, `-32003`, `rate_limit_exceeded`',
+                'Demasiadas solicitudes. `data.window` indica qué ventana se llenó.',
+                'Espera `Retry-After` segundos (también en `data.retry_after`) y repite la misma solicitud.',
+              ],
+              [
+                '`-32602`',
+                'Nombre de herramienta desconocido. `data.available_tools` lista los nombres que esta clave puede llamar.',
+                'Usa un nombre de `tools/list`.',
+              ],
+              [
+                '`isError: true`, `invalid_arguments`',
+                'Los argumentos no pasaron el esquema de la herramienta. No se ejecutó nada. El texto nombra cada argumento incorrecto y, cuando un nombre de argumento fue adivinado, indica el que existe.',
+                'Corrige los argumentos. Los mismos argumentos se rechazan de la misma forma.',
+              ],
+              [
+                '`isError: true`, `usage_limit_reached`',
+                'Un espacio de trabajo Gratis ha agotado sus acciones de correo del mes.',
+                'Espera a la fecha de reinicio en `_meta`, o mejora de plan. Los planes de pago tienen acciones de correo ilimitadas.',
+              ],
+              [
+                '`isError: true`, `chat_confirmation_required`',
+                'El buzón está en **Confirmar en el chat**. No se envió nada.',
+                'Repite la misma llamada con el código `confirmation` de `_meta`, entre 5 segundos y 30 minutos después. Consulta [Aprobación de envíos](/docs/api#approval).',
+              ],
+              [
+                '`isError: true`, `reply_collision`',
+                'En un buzón compartido, un compañero respondió a la misma conversación en las últimas 24 horas. No se envió nada.',
+                'Repite la misma llamada con `send_anyway: true` si la respuesta debe salir igualmente.',
+              ],
+              [
+                '`isError: true`, otro',
+                'La herramienta se ejecutó y falló: mensaje no encontrado, el proveedor lo rechazó, destinatario inválido, etcétera.',
+                'Lee `content[0].text`. Dice qué pasó y si se envió algo.',
+              ],
             ],
           },
         },
@@ -887,6 +991,7 @@ const es = {
             'Un reintento mientras la primera llamada aún se ejecuta devuelve `status: "processing"`. Reintenta en breve.',
             'Cuando el proveedor de correo rechazó un envío antes de aceptarlo, no se envió nada y la clave se libera, así que el reintento idéntico sí envía.',
             'Cuando el resultado es incierto, la repetición dice `status: "unknown"`. Revisa Enviados antes de enviar otra vez con una clave nueva.',
+            'Para saber si un envío salió, llama a `email_read` con `action: "send_status"` y la `idempotency_key` que usaste, o el `send_id` del resultado del envío. Solo lee nuestros registros y nunca envía. La respuesta trae un `status` como `sent`, `held`, `scheduled`, `failed` o `not_found`, y `safe_to_send_again`.',
           ],
         },
         { code: 'replay', lang: 'json' },
@@ -896,7 +1001,22 @@ const es = {
       id: 'approval',
       h: 'Aprobación de envíos',
       blocks: [
-        { p: 'Cualquier buzón puede retener todos los envíos hasta que una persona los apruebe. Un envío desde tu script devuelve entonces un `approval_id` con `status: "pending_approval"` en lugar de salir, y sale cuando alguien lo aprueba en el panel. Funciona en todos los planes y es un buen valor por defecto mientras una automatización nueva demuestra lo que vale. Un reintento con la misma `idempotency_key` informa de la aprobación en lugar de crear una segunda.' },
+        {
+          p: 'Cada buzón tiene una regla de envío, que se ajusta en el panel en **Bandejas de entrada** → el buzón → **Regla de envío**. Decide qué devuelve un envío hecho desde tu script.',
+        },
+        {
+          items: [
+            '**Enviar automáticamente**: el envío sale y el resultado trae su `message_id`.',
+            '**Revisar antes de enviar**: el envío devuelve `status: "pending_approval"` con un `approval_id` y una `review_url`. No ha salido nada. Sale cuando lo aprueba una persona con la sesión iniciada: en la página **Aprobaciones**, desde el correo de aprobación o en la app de MCPEmails para el teléfono. Una clave de API nunca puede aprobar.',
+            '**Confirmar en el chat**: la primera llamada se rechaza con `isError: true` y `chat_confirmation_required`, y no se envía nada. `_meta["com.mcpemails/chat_confirmation"]` trae un código `confirmation`. Repite la misma llamada con ese código como `confirmation`, como mínimo 5 segundos y como máximo 30 minutos después. Un mensaje modificado necesita un código nuevo. Esta regla está pensada para asistentes de chat; un script desatendido debería usar una de las otras dos.',
+          ],
+        },
+        {
+          p: 'Un envío también puede volver como `pending_approval` desde un buzón en **Enviar automáticamente**: cuando el mismo mensaje ha ido a muchos destinatarios en una hora, o cuando un espacio de trabajo Business solo permite ciertos dominios de destinatario. El resultado trae entonces `hold_reason`. No vuelvas a enviar un mensaje retenido; un reintento con la misma `idempotency_key` informa de la misma aprobación en lugar de crear una segunda.',
+        },
+        {
+          p: 'Un envío retenido caduca tras 1 día, salvo que el espacio de trabajo haya elegido 3, 7 o 14 días, y entonces no se envía nada. Las reglas de envío funcionan en todos los planes. En un buzón compartido, una respuesta a una conversación que un compañero respondió en las últimas 24 horas se rechaza con `reply_collision`; repítela con `send_anyway: true` para enviarla.',
+        },
       ],
     },
     {
@@ -919,13 +1039,13 @@ const es = {
       id: 'webhooks',
       h: 'Webhooks para el correo nuevo',
       blocks: [
-        { p: 'En Pro y Business, MCPEmails puede hacer un POST a tu URL cuando llega correo a un buzón, para que un flujo de trabajo arranque con el correo nuevo en lugar de consultar periódicamente. Crea un endpoint en el panel, elige sus buzones y copia el secreto de firma, que se muestra una sola vez. La URL debe ser HTTPS, en el puerto 443 u 8443. Usa el botón de prueba para enviar un evento `ping` firmado.' },
+        { p: 'En Pro y Business, MCPEmails puede hacer un POST a tu URL cuando llega correo a un buzón, para que un flujo de trabajo arranque con el correo nuevo en lugar de consultar periódicamente. Crea un endpoint en la página **Claves de API**, en **Webhooks** → **Añadir webhook**, elige sus buzones y copia el secreto de firma, que se muestra una sola vez. Un espacio de trabajo puede tener hasta 10 endpoints, que vigilen hasta 25 buzones entre todos. La URL debe ser HTTPS, en el puerto 443 u 8443. Usa el botón de prueba para enviar un evento `ping` firmado.' },
         { h3: 'El evento' },
         { code: 'webhookPayload', lang: 'http' },
         {
           items: [
             '`type` es `message.received`. `message_ids` lista los mensajes nuevos de la carpeta `INBOX` de ese buzón, hasta 10 por evento; `count` es cuántos llegaron, que pueden ser más.',
-            'Por defecto la carga lleva solo ids, sin contenido. Un endpoint configurado para incluir cabeceras recibe además una lista `messages` con el `id`, `from` y `subject` de cada mensaje.',
+            'Por defecto la carga lleva solo ids, sin contenido. Un endpoint configurado para incluir cabeceras recibe además una lista `messages` con el `id`, `from` y `subject` de cada mensaje. Cuando no se pudieron leer las cabeceras, el evento lleva solo ids y `headers_omitted: true`.',
             'Obtén el mensaje con `email_read` (`action: "read"`, el `inbox_id` y un `message_id`) usando una clave de API. Los ámbitos y el acceso a buzones de esa clave se aplican como siempre.',
             'La entrega suele producirse unos dos minutos después de llegar el mensaje. Los buzones se revisan según un horario, así que no es instantánea.',
           ],
@@ -1043,9 +1163,9 @@ const fr = {
               ['`search:email`', 'Conservée pour les anciennes clés. La recherche est couverte par `read:email`.'],
               ['`send:email`', 'Envoyer, répondre et transférer.'],
               ['`manage:drafts`', 'Créer, modifier et supprimer des brouillons. Envoyer un brouillon demande aussi `send:email`.'],
-              ['`manage:folders`', 'Déplacer, copier, marquer et archiver des messages ; créer, renommer et supprimer des dossiers.'],
-              ['`delete:email`', 'Supprimer des messages, un par un ou en masse.'],
-              ['`manage:contacts`', 'Rechercher des contacts dans votre courrier récent.'],
+              ['`manage:folders`', 'Déplacer, copier, marquer et archiver des messages ; créer, renommer et supprimer des dossiers ; enregistrer des fichiers dans Google Drive ou OneDrive.'],
+              ['`delete:email`', 'Supprimer des messages, un par un ou en masse. Également nécessaire pour déplacer des e-mails vers la corbeille ou supprimer un dossier qui en contient encore.'],
+              ['`manage:contacts`', "Rechercher des contacts dans votre courrier récent et vos carnets d'adresses connectés."],
               ['`schedule:email`', 'Programmer des envois et gérer les e-mails programmés.'],
               ['`manage:automations`', 'Créer des règles qui s\'exécutent selon un calendrier sans que personne ne surveille.'],
             ],
@@ -1053,7 +1173,7 @@ const fr = {
         },
         { p: 'Commencez avec `read:email` et n\'ajoutez une portée d\'écriture que lorsque le workflow en a besoin. Un appel hors des portées de la clé est refusé avant que nous contactions votre serveur de messagerie. Une clé ne dépasse jamais l\'accès de son propriétaire : sur une boîte d\'entreprise où il a Peut lire, elle ne peut pas envoyer.' },
         { h3: 'Accès aux boîtes' },
-        { p: 'Par défaut, une clé atteint toutes les boîtes de l\'espace de travail. Pour la restreindre à certaines d\'entre elles, ouvrez **Modifier l\'accès** sur la clé et choisissez les boîtes sous **Accès aux boîtes**. La restriction est vérifiée à chaque appel : une clé limitée à la boîte support ne peut pas lire celle de la comptabilité, quoi que dise la requête.' },
+        { p: "Par défaut, une clé atteint toutes les boîtes que son créateur peut utiliser : les boîtes de l'entreprise et ses propres boîtes personnelles. Pour la restreindre à certaines d'entre elles, ouvrez **Modifier l'accès** sur la clé et choisissez les boîtes sous **Accès aux boîtes**. La restriction est vérifiée à chaque appel : une clé limitée à la boîte support ne peut pas lire celle de la comptabilité, quoi que dise la requête." },
         { h3: 'OAuth pour les applications connecteurs' },
         { p: 'Les applications que les gens connectent eux-mêmes, comme claude.ai, ChatGPT et les autres clients MCP, se connectent avec OAuth plutôt qu\'avec une clé : enregistrement dynamique du client, code d\'autorisation avec PKCE et un écran de consentement où l\'utilisateur choisit les portées et les boîtes. Voir [Connexion OAuth](/docs#oauth). Pour vos propres scripts, serveurs et workflows, une clé API est plus simple.' },
       ],
@@ -1085,13 +1205,51 @@ const fr = {
           table: {
             head: ['Réponse', 'Quand', 'Que faire'],
             rows: [
-              ['HTTP 401, `-32001`', 'Clé absente, malformée, révoquée ou expirée.', 'Corrigez l\'en-tête `Authorization` ou créez une nouvelle clé. Réessayer ne servira à rien.'],
-              ['HTTP 403, `-32004`, `insufficient_scope`', 'La clé n\'a pas une portée dont cette action d\'outil a besoin. `data.required_scopes` liste ce qui l\'autoriserait.', 'Ajoutez la portée avec **Modifier l\'accès**, ou utilisez une autre clé.'],
-              ['HTTP 429, `-32003`, `rate_limit_exceeded`', 'Trop de requêtes. `data.window` indique quelle fenêtre est saturée.', 'Attendez `Retry-After` secondes (aussi dans `data.retry_after`), puis renvoyez la même requête.'],
-              ['`-32602`', 'Nom d\'outil inconnu. `data.available_tools` liste les noms que cette clé peut appeler.', 'Utilisez un nom tiré de `tools/list`.'],
-              ['`isError: true`, `invalid_arguments`', 'Les arguments n\'ont pas passé le schéma de l\'outil. Rien n\'a été exécuté. Le texte nomme chaque argument fautif et, quand un nom d\'argument a été deviné, indique celui qui existe.', 'Corrigez les arguments. Les mêmes arguments sont refusés de la même manière.'],
-              ['`isError: true`, `usage_limit_reached`', 'Un espace de travail Gratuit a épuisé ses actions e-mail du mois.', 'Attendez la date de réinitialisation dans `_meta`, ou passez à une formule supérieure. Les formules payantes offrent des actions e-mail illimitées.'],
-              ['`isError: true`, autre', 'L\'outil s\'est exécuté et a échoué : message introuvable, refus du fournisseur, destinataire invalide, etc.', 'Lisez `content[0].text`. Il dit ce qui s\'est passé et si quelque chose a été envoyé.'],
+              [
+                'HTTP 401, `-32001`',
+                'Clé absente, malformée, révoquée ou expirée.',
+                "Corrigez l'en-tête `Authorization` ou créez une nouvelle clé. Réessayer ne servira à rien.",
+              ],
+              [
+                'HTTP 403, `-32004`, `insufficient_scope`',
+                "La clé n'a pas une portée dont cette action d'outil a besoin. `data.required_scopes` liste ce qui l'autoriserait.",
+                "Ajoutez la portée avec **Modifier l'accès**, ou utilisez une autre clé.",
+              ],
+              [
+                'HTTP 429, `-32003`, `rate_limit_exceeded`',
+                'Trop de requêtes. `data.window` indique quelle fenêtre est saturée.',
+                'Attendez `Retry-After` secondes (aussi dans `data.retry_after`), puis renvoyez la même requête.',
+              ],
+              [
+                '`-32602`',
+                "Nom d'outil inconnu. `data.available_tools` liste les noms que cette clé peut appeler.",
+                'Utilisez un nom tiré de `tools/list`.',
+              ],
+              [
+                '`isError: true`, `invalid_arguments`',
+                "Les arguments n'ont pas passé le schéma de l'outil. Rien n'a été exécuté. Le texte nomme chaque argument fautif et, quand un nom d'argument a été deviné, indique celui qui existe.",
+                'Corrigez les arguments. Les mêmes arguments sont refusés de la même manière.',
+              ],
+              [
+                '`isError: true`, `usage_limit_reached`',
+                'Un espace de travail Gratuit a épuisé ses actions e-mail du mois.',
+                'Attendez la date de réinitialisation dans `_meta`, ou passez à une formule supérieure. Les formules payantes offrent des actions e-mail illimitées.',
+              ],
+              [
+                '`isError: true`, `chat_confirmation_required`',
+                "La boîte est réglée sur **Confirmer dans le chat**. Rien n'a été envoyé.",
+                "Répétez l'appel à l'identique avec le code `confirmation` de `_meta`, de 5 secondes à 30 minutes plus tard. Voir [Approbation des envois](/docs/api#approval).",
+              ],
+              [
+                '`isError: true`, `reply_collision`',
+                "Sur une boîte partagée, un collègue a répondu à la même conversation au cours des dernières 24 heures. Rien n'a été envoyé.",
+                'Répétez le même appel avec `send_anyway: true` si la réponse doit quand même partir.',
+              ],
+              [
+                '`isError: true`, autre',
+                "L'outil s'est exécuté et a échoué : message introuvable, refus du fournisseur, destinataire invalide, etc.",
+                "Lisez `content[0].text`. Il dit ce qui s'est passé et si quelque chose a été envoyé.",
+              ],
             ],
           },
         },
@@ -1124,14 +1282,15 @@ const fr = {
         { code: 'send', lang: 'bash' },
         {
           items: [
-            'Acceptée sur les envois, réponses, transferts, envois programmés, écritures de brouillons et modifications de boîte comme déplacer, marquer et supprimer. `tools/list` affiche `idempotency_key` dans le schéma d\'entrée de chaque outil qui l\'accepte.',
-            'Jusqu\'à 200 caractères. Utilisez quelque chose de votre propre système, comme un numéro de commande et un nom d\'événement.',
+            "Acceptée sur les envois, réponses, transferts, envois programmés, écritures de brouillons et modifications de boîte comme déplacer, marquer et supprimer. `tools/list` affiche `idempotency_key` dans le schéma d'entrée de chaque outil qui l'accepte.",
+            "Jusqu'à 200 caractères. Utilisez quelque chose de votre propre système, comme un numéro de commande et un nom d'événement.",
             'Les clés sont rattachées à la clé API qui les a envoyées et mémorisées pendant 24 heures.',
-            'Une nouvelle tentative avec la même clé et les mêmes arguments ne s\'exécute pas à nouveau. Elle renvoie `idempotent_replay: true`, le `status` d\'origine et le résultat d\'origine dans `result`, y compris le `message_id` que vous avez peut-être perdu.',
+            "Une nouvelle tentative avec la même clé et les mêmes arguments ne s'exécute pas à nouveau. Elle renvoie `idempotent_replay: true`, le `status` d'origine et le résultat d'origine dans `result`, y compris le `message_id` que vous avez peut-être perdu.",
             'La même clé avec des arguments différents est refusée avec `idempotency_key_conflict`. Utilisez une nouvelle clé pour une nouvelle opération.',
             'Une nouvelle tentative pendant que le premier appel s\'exécute encore renvoie `status: "processing"`. Réessayez peu après.',
-            'Quand le fournisseur de messagerie a refusé un envoi avant de l\'accepter, rien n\'a été envoyé et la clé est libérée, de sorte que la nouvelle tentative identique envoie réellement.',
+            "Quand le fournisseur de messagerie a refusé un envoi avant de l'accepter, rien n'a été envoyé et la clé est libérée, de sorte que la nouvelle tentative identique envoie réellement.",
             'Quand l\'issue est incertaine, la relecture indique `status: "unknown"`. Vérifiez les éléments envoyés avant de renvoyer sous une nouvelle clé.',
+            'Pour savoir si un envoi est parti, appelez `email_read` avec `action: "send_status"` et l\'`idempotency_key` que vous avez utilisée, ou le `send_id` du résultat de l\'envoi. Cet appel lit uniquement nos enregistrements et n\'envoie jamais rien. La réponse contient un `status` tel que `sent`, `held`, `scheduled`, `failed` ou `not_found`, ainsi que `safe_to_send_again`.',
           ],
         },
         { code: 'replay', lang: 'json' },
@@ -1141,7 +1300,22 @@ const fr = {
       id: 'approval',
       h: 'Approbation des envois',
       blocks: [
-        { p: 'N\'importe quelle boîte peut retenir chaque envoi jusqu\'à ce qu\'une personne l\'approuve. Un envoi depuis votre script renvoie alors un `approval_id` avec `status: "pending_approval"` au lieu de partir, et il part quand quelqu\'un l\'approuve dans le tableau de bord. Cela fonctionne sur toutes les formules et constitue un bon réglage par défaut le temps qu\'une nouvelle automatisation fasse ses preuves. Une nouvelle tentative avec la même `idempotency_key` signale l\'approbation au lieu d\'en créer une seconde.' },
+        {
+          p: "Chaque boîte a une règle d'envoi, définie dans le tableau de bord sous **Boîtes** → la boîte → **Règle d’envoi**. Elle détermine ce que renvoie un envoi fait par votre script.",
+        },
+        {
+          items: [
+            "**Envoyer automatiquement** : l'envoi part et le résultat contient son `message_id`.",
+            '**Vérifier avant l’envoi** : l\'envoi renvoie `status: "pending_approval"` avec un `approval_id` et une `review_url`. Rien n\'est parti. Il part quand une personne connectée l\'approuve : sur la page **Approbations**, depuis l\'e-mail d\'approbation ou dans l\'application mobile MCPEmails. Une clé API ne peut jamais approuver.',
+            '**Confirmer dans le chat** : le premier appel est refusé avec `isError: true` et `chat_confirmation_required`, et rien n\'est envoyé. `_meta["com.mcpemails/chat_confirmation"]` contient un code `confirmation`. Répétez l\'appel à l\'identique avec ce code comme `confirmation`, au moins 5 secondes et au plus 30 minutes plus tard. Un message modifié demande un nouveau code. Cette règle est pensée pour les assistants de chat ; un script sans surveillance doit utiliser l\'une des deux autres.',
+          ],
+        },
+        {
+          p: "Un envoi peut aussi revenir en `pending_approval` depuis une boîte réglée sur **Envoyer automatiquement** : quand le même message est parti vers de nombreux destinataires en une heure, ou quand un espace de travail Business n'autorise que certains domaines de destinataires. Le résultat contient alors `hold_reason`. Ne renvoyez pas un message retenu ; une nouvelle tentative avec la même `idempotency_key` signale la même approbation au lieu d'en créer une seconde.",
+        },
+        {
+          p: "Un envoi retenu expire après 1 jour, sauf si l'espace de travail a choisi 3, 7 ou 14 jours, et rien n'est alors envoyé. Les règles d'envoi fonctionnent sur toutes les formules. Sur une boîte partagée, une réponse à une conversation à laquelle un collègue a répondu au cours des dernières 24 heures est refusée avec `reply_collision` ; répétez-la avec `send_anyway: true` pour l'envoyer.",
+        },
       ],
     },
     {
@@ -1164,13 +1338,13 @@ const fr = {
       id: 'webhooks',
       h: 'Webhooks pour le nouveau courrier',
       blocks: [
-        { p: 'Sur Pro et Business, MCPEmails peut envoyer un POST à votre URL quand du courrier arrive dans une boîte, pour qu\'un workflow démarre sur le nouveau courrier au lieu d\'interroger le serveur. Créez un endpoint dans le tableau de bord, choisissez ses boîtes et copiez le secret de signature, affiché une seule fois. L\'URL doit être en HTTPS, sur le port 443 ou 8443. Utilisez le bouton de test pour envoyer un événement `ping` signé.' },
+        { p: "Sur Pro et Business, MCPEmails peut envoyer un POST à votre URL quand du courrier arrive dans une boîte, pour qu'un workflow démarre sur le nouveau courrier au lieu d'interroger le serveur. Créez un endpoint sur la page **Clés API**, sous **Webhooks** → **Ajouter un webhook**, choisissez ses boîtes et copiez le secret de signature, affiché une seule fois. Un espace de travail peut avoir jusqu'à 10 endpoints, qui surveillent jusqu'à 25 boîtes au total. L'URL doit être en HTTPS, sur le port 443 ou 8443. Utilisez le bouton de test pour envoyer un événement `ping` signé." },
         { h3: 'L\'événement' },
         { code: 'webhookPayload', lang: 'http' },
         {
           items: [
             '`type` vaut `message.received`. `message_ids` liste les nouveaux messages du dossier `INBOX` de cette boîte, jusqu\'à 10 par événement ; `count` indique combien sont arrivés, ce qui peut être plus.',
-            'Par défaut, la charge utile ne contient que des identifiants, aucun contenu. Un endpoint réglé pour inclure les en-têtes reçoit aussi une liste `messages` avec `id`, `from` et `subject` de chaque message.',
+            "Par défaut, la charge utile ne contient que des identifiants, aucun contenu. Un endpoint réglé pour inclure les en-têtes reçoit aussi une liste `messages` avec `id`, `from` et `subject` de chaque message. Quand les en-têtes n'ont pas pu être lus, l'événement ne contient que des identifiants et `headers_omitted: true`.",
             'Récupérez le message avec `email_read` (`action: "read"`, l\'`inbox_id` et un `message_id`) en utilisant une clé API. Les portées et l\'accès aux boîtes de cette clé s\'appliquent comme d\'habitude.',
             'La livraison intervient généralement dans les deux minutes environ après l\'arrivée du message. Les boîtes sont vérifiées selon un calendrier, ce n\'est donc pas instantané.',
           ],
@@ -1288,9 +1462,9 @@ const de = {
               ['`search:email`', 'Für ältere Schlüssel beibehalten. Die Suche ist durch `read:email` abgedeckt.'],
               ['`send:email`', 'Senden, antworten und weiterleiten.'],
               ['`manage:drafts`', 'Entwürfe erstellen, aktualisieren und löschen. Einen Entwurf zu senden braucht zusätzlich `send:email`.'],
-              ['`manage:folders`', 'Nachrichten verschieben, kopieren, markieren und archivieren; Ordner erstellen, umbenennen und löschen.'],
-              ['`delete:email`', 'Nachrichten einzeln oder gesammelt löschen.'],
-              ['`manage:contacts`', 'Kontakte in Ihren letzten E-Mails suchen.'],
+              ['`manage:folders`', 'Nachrichten verschieben, kopieren, markieren und archivieren; Ordner erstellen, umbenennen und löschen; Dateien in Google Drive oder OneDrive speichern.'],
+              ['`delete:email`', 'Nachrichten einzeln oder gesammelt löschen. Auch nötig, um E-Mails in den Papierkorb zu verschieben oder einen Ordner zu löschen, der noch E-Mails enthält.'],
+              ['`manage:contacts`', 'Kontakte in Ihren letzten E-Mails und verbundenen Adressbüchern suchen.'],
               ['`schedule:email`', 'Sendungen planen und geplante E-Mails verwalten.'],
               ['`manage:automations`', 'Regeln erstellen, die nach Zeitplan laufen, ohne dass jemand zusieht.'],
             ],
@@ -1298,7 +1472,7 @@ const de = {
         },
         { p: 'Beginnen Sie mit `read:email` und ergänzen Sie einen Schreib-Scope erst, wenn der Workflow ihn braucht. Ein Aufruf außerhalb der Scopes des Schlüssels wird abgelehnt, bevor wir Ihren Mailserver kontaktieren. Ein Schlüssel reicht nie weiter als der Zugriff seines Inhabers: Bei einem Firmenpostfach mit Kann lesen kann er nicht senden.' },
         { h3: 'Postfachzugriff' },
-        { p: 'Ein Schlüssel erreicht standardmäßig jedes Postfach im Workspace. Um ihn auf einige davon festzulegen, öffnen Sie **Zugriff bearbeiten** am Schlüssel und wählen die Postfächer unter **Postfachzugriff**. Die Einschränkung wird bei jedem Aufruf geprüft: Ein Schlüssel, der auf das Support-Postfach festgelegt ist, kann das Finanz-Postfach nicht lesen, egal was die Anfrage sagt.' },
+        { p: 'Ein Schlüssel erreicht standardmäßig jedes Postfach, das sein Ersteller nutzen kann: Firmenpostfächer und die eigenen persönlichen. Um ihn auf einige davon festzulegen, öffnen Sie **Zugriff bearbeiten** am Schlüssel und wählen die Postfächer unter **Postfachzugriff**. Die Einschränkung wird bei jedem Aufruf geprüft: Ein Schlüssel, der auf das Support-Postfach festgelegt ist, kann das Finanz-Postfach nicht lesen, egal was die Anfrage sagt.' },
         { h3: 'OAuth für Konnektor-Apps' },
         { p: 'Apps, die Nutzer selbst verbinden, etwa claude.ai, ChatGPT und andere MCP-Clients, melden sich mit OAuth statt mit einem Schlüssel an: dynamische Client-Registrierung, Authorization Code mit PKCE und ein Zustimmungsbildschirm, auf dem der Nutzer Scopes und Postfächer wählt. Siehe [OAuth-Verbindung](/docs#oauth). Für Ihre eigenen Skripte, Server und Workflows ist ein API-Schlüssel einfacher.' },
       ],
@@ -1330,13 +1504,51 @@ const de = {
           table: {
             head: ['Antwort', 'Wann', 'Was zu tun ist'],
             rows: [
-              ['HTTP 401, `-32001`', 'Fehlender, fehlerhafter, widerrufener oder abgelaufener Schlüssel.', 'Korrigieren Sie den `Authorization`-Header oder erstellen Sie einen neuen Schlüssel. Ein erneuter Versuch hilft nicht.'],
-              ['HTTP 403, `-32004`, `insufficient_scope`', 'Dem Schlüssel fehlt ein Scope, den diese Tool-Aktion braucht. `data.required_scopes` listet, was sie erlauben würde.', 'Ergänzen Sie den Scope unter **Zugriff bearbeiten** oder verwenden Sie einen anderen Schlüssel.'],
-              ['HTTP 429, `-32003`, `rate_limit_exceeded`', 'Zu viele Anfragen. `data.window` sagt, welches Zeitfenster voll ist.', 'Warten Sie `Retry-After` Sekunden (auch in `data.retry_after`) und senden Sie dann dieselbe Anfrage erneut.'],
-              ['`-32602`', 'Unbekannter Tool-Name. `data.available_tools` listet die Namen, die dieser Schlüssel aufrufen kann.', 'Verwenden Sie einen Namen aus `tools/list`.'],
-              ['`isError: true`, `invalid_arguments`', 'Die Argumente haben das Schema des Tools nicht bestanden. Nichts wurde ausgeführt. Der Text nennt jedes fehlerhafte Argument und, wenn ein Argumentname geraten wurde, den, der existiert.', 'Korrigieren Sie die Argumente. Dieselben Argumente werden auf dieselbe Weise abgelehnt.'],
-              ['`isError: true`, `usage_limit_reached`', 'Ein Free-Workspace hat seine E-Mail-Aktionen für den Monat verbraucht.', 'Warten Sie auf das Rücksetzdatum in `_meta` oder führen Sie ein Upgrade durch. Bezahlte Tarife haben unbegrenzte E-Mail-Aktionen.'],
-              ['`isError: true`, sonstige', 'Das Tool lief und ist gescheitert: Nachricht nicht gefunden, Anbieter hat abgelehnt, ungültiger Empfänger und so weiter.', 'Lesen Sie `content[0].text`. Dort steht, was passiert ist und ob etwas gesendet wurde.'],
+              [
+                'HTTP 401, `-32001`',
+                'Fehlender, fehlerhafter, widerrufener oder abgelaufener Schlüssel.',
+                'Korrigieren Sie den `Authorization`-Header oder erstellen Sie einen neuen Schlüssel. Ein erneuter Versuch hilft nicht.',
+              ],
+              [
+                'HTTP 403, `-32004`, `insufficient_scope`',
+                'Dem Schlüssel fehlt ein Scope, den diese Tool-Aktion braucht. `data.required_scopes` listet, was sie erlauben würde.',
+                'Ergänzen Sie den Scope unter **Zugriff bearbeiten** oder verwenden Sie einen anderen Schlüssel.',
+              ],
+              [
+                'HTTP 429, `-32003`, `rate_limit_exceeded`',
+                'Zu viele Anfragen. `data.window` sagt, welches Zeitfenster voll ist.',
+                'Warten Sie `Retry-After` Sekunden (auch in `data.retry_after`) und senden Sie dann dieselbe Anfrage erneut.',
+              ],
+              [
+                '`-32602`',
+                'Unbekannter Tool-Name. `data.available_tools` listet die Namen, die dieser Schlüssel aufrufen kann.',
+                'Verwenden Sie einen Namen aus `tools/list`.',
+              ],
+              [
+                '`isError: true`, `invalid_arguments`',
+                'Die Argumente haben das Schema des Tools nicht bestanden. Nichts wurde ausgeführt. Der Text nennt jedes fehlerhafte Argument und, wenn ein Argumentname geraten wurde, den, der existiert.',
+                'Korrigieren Sie die Argumente. Dieselben Argumente werden auf dieselbe Weise abgelehnt.',
+              ],
+              [
+                '`isError: true`, `usage_limit_reached`',
+                'Ein Free-Workspace hat seine E-Mail-Aktionen für den Monat verbraucht.',
+                'Warten Sie auf das Rücksetzdatum in `_meta` oder führen Sie ein Upgrade durch. Bezahlte Tarife haben unbegrenzte E-Mail-Aktionen.',
+              ],
+              [
+                '`isError: true`, `chat_confirmation_required`',
+                'Das Postfach steht auf **Im Chat bestätigen**. Nichts wurde gesendet.',
+                'Wiederholen Sie den identischen Aufruf mit dem `confirmation`-Code aus `_meta`, 5 Sekunden bis 30 Minuten später. Siehe [Sendefreigabe](/docs/api#approval).',
+              ],
+              [
+                '`isError: true`, `reply_collision`',
+                'In einem gemeinsamen Postfach hat ein Teammitglied in den letzten 24 Stunden auf dieselbe Unterhaltung geantwortet. Nichts wurde gesendet.',
+                'Wiederholen Sie denselben Aufruf mit `send_anyway: true`, wenn die Antwort trotzdem rausgehen soll.',
+              ],
+              [
+                '`isError: true`, sonstige',
+                'Das Tool lief und ist gescheitert: Nachricht nicht gefunden, Anbieter hat abgelehnt, ungültiger Empfänger und so weiter.',
+                'Lesen Sie `content[0].text`. Dort steht, was passiert ist und ob etwas gesendet wurde.',
+              ],
             ],
           },
         },
@@ -1377,6 +1589,7 @@ const de = {
             'Eine Wiederholung, während der erste Aufruf noch läuft, liefert `status: "processing"`. Versuchen Sie es kurz darauf erneut.',
             'Wenn der Mailanbieter einen Versand abgelehnt hat, bevor er ihn angenommen hat, wurde nichts gesendet und der Schlüssel wird freigegeben, sodass die identische Wiederholung tatsächlich sendet.',
             'Wenn der Ausgang ungewiss ist, meldet die Wiedergabe `status: "unknown"`. Prüfen Sie den Ordner Gesendet, bevor Sie unter einem neuen Schlüssel erneut senden.',
+            'Um zu fragen, ob eine Sendung rausgegangen ist, rufen Sie `email_read` mit `action: "send_status"` und dem `idempotency_key` auf, den Sie verwendet haben, oder mit der `send_id` aus dem Ergebnis der Sendung. Der Aufruf liest nur unsere Aufzeichnungen und sendet nie. Die Antwort enthält einen `status` wie `sent`, `held`, `scheduled`, `failed` oder `not_found` sowie `safe_to_send_again`.',
           ],
         },
         { code: 'replay', lang: 'json' },
@@ -1386,7 +1599,22 @@ const de = {
       id: 'approval',
       h: 'Sendefreigabe',
       blocks: [
-        { p: 'Jedes Postfach kann jede Sendung zurückhalten, bis eine Person sie freigibt. Eine Sendung aus Ihrem Skript liefert dann eine `approval_id` mit `status: "pending_approval"`, statt rauszugehen, und geht raus, sobald jemand sie im Dashboard freigibt. Das funktioniert in jedem Tarif und ist eine gute Voreinstellung, solange sich eine neue Automatisierung erst bewähren muss. Eine Wiederholung mit demselben `idempotency_key` meldet die Freigabe, statt eine zweite anzulegen.' },
+        {
+          p: 'Jedes Postfach hat eine Versandregel, die Sie im Dashboard unter **Postfächer** → das Postfach → **Versandregel** festlegen. Sie bestimmt, was eine Sendung aus Ihrem Skript zurückgibt.',
+        },
+        {
+          items: [
+            '**Automatisch senden**: Die Sendung geht raus, und das Ergebnis enthält ihre `message_id`.',
+            '**Vor dem Senden prüfen**: Die Sendung liefert `status: "pending_approval"` mit einer `approval_id` und einer `review_url`. Nichts hat das Postfach verlassen. Sie geht raus, wenn eine angemeldete Person sie freigibt: auf der Seite **Freigaben**, über die Freigabe-E-Mail oder in der MCPEmails-App auf dem Handy. Ein API-Schlüssel kann nie freigeben.',
+            '**Im Chat bestätigen**: Der erste Aufruf wird mit `isError: true` und `chat_confirmation_required` abgelehnt, und nichts wird gesendet. `_meta["com.mcpemails/chat_confirmation"]` enthält einen `confirmation`-Code. Wiederholen Sie den identischen Aufruf mit diesem Code als `confirmation`, frühestens 5 Sekunden und spätestens 30 Minuten später. Eine geänderte Nachricht braucht einen neuen Code. Diese Regel ist für Chat-Assistenten gedacht; ein unbeaufsichtigtes Skript sollte eine der beiden anderen nutzen.',
+          ],
+        },
+        {
+          p: 'Eine Sendung kann auch aus einem Postfach mit **Automatisch senden** als `pending_approval` zurückkommen: wenn dieselbe Nachricht innerhalb einer Stunde an viele Empfänger gegangen ist oder wenn ein Business-Workspace nur bestimmte Empfängerdomains erlaubt. Das Ergebnis enthält dann `hold_reason`. Senden Sie eine zurückgehaltene Nachricht nicht erneut; eine Wiederholung mit demselben `idempotency_key` meldet dieselbe Freigabe, statt eine zweite anzulegen.',
+        },
+        {
+          p: 'Eine zurückgehaltene Sendung läuft nach 1 Tag ab, sofern der Workspace nicht 3, 7 oder 14 Tage gewählt hat, und dann wird nichts gesendet. Versandregeln funktionieren in jedem Tarif. In einem gemeinsamen Postfach wird eine Antwort auf eine Unterhaltung, die ein Teammitglied in den letzten 24 Stunden beantwortet hat, mit `reply_collision` abgelehnt; wiederholen Sie sie mit `send_anyway: true`, um sie zu senden.',
+        },
       ],
     },
     {
@@ -1409,13 +1637,13 @@ const de = {
       id: 'webhooks',
       h: 'Webhooks für neue E-Mails',
       blocks: [
-        { p: 'In Pro und Business kann MCPEmails einen POST an Ihre URL senden, wenn E-Mails in einem Postfach eintreffen, sodass ein Workflow bei neuer Post startet, statt abzufragen. Erstellen Sie im Dashboard einen Endpunkt, wählen Sie seine Postfächer und kopieren Sie das Signaturgeheimnis, das einmal angezeigt wird. Die URL muss HTTPS sein, auf Port 443 oder 8443. Mit der Testschaltfläche senden Sie ein signiertes `ping`-Ereignis.' },
+        { p: 'In Pro und Business kann MCPEmails einen POST an Ihre URL senden, wenn E-Mails in einem Postfach eintreffen, sodass ein Workflow bei neuer Post startet, statt abzufragen. Erstellen Sie auf der Seite **API-Schlüssel** unter **Webhooks** → **Webhook hinzufügen** einen Endpunkt, wählen Sie seine Postfächer und kopieren Sie den Signaturschlüssel, der einmal angezeigt wird. Ein Workspace kann bis zu 10 Endpunkte haben, die zusammen bis zu 25 Postfächer beobachten. Die URL muss HTTPS sein, auf Port 443 oder 8443. Mit der Testschaltfläche senden Sie ein signiertes `ping`-Ereignis.' },
         { h3: 'Das Ereignis' },
         { code: 'webhookPayload', lang: 'http' },
         {
           items: [
             '`type` ist `message.received`. `message_ids` listet die neuen Nachrichten im Ordner `INBOX` dieses Postfachs, bis zu 10 pro Ereignis; `count` ist die Zahl der eingetroffenen Nachrichten und kann höher sein.',
-            'Standardmäßig enthält die Nutzlast nur IDs, keinen Inhalt. Ein Endpunkt, der auf Header einschließen gestellt ist, erhält zusätzlich eine `messages`-Liste mit `id`, `from` und `subject` jeder Nachricht.',
+            'Standardmäßig enthält die Nutzlast nur IDs, keinen Inhalt. Ein Endpunkt, der auf Header einschließen gestellt ist, erhält zusätzlich eine `messages`-Liste mit `id`, `from` und `subject` jeder Nachricht. Konnten die Header nicht gelesen werden, enthält das Ereignis nur IDs und `headers_omitted: true`.',
             'Holen Sie die Nachricht mit `email_read` (`action: "read"`, der `inbox_id` und einer `message_id`) über einen API-Schlüssel. Die Scopes und der Postfachzugriff dieses Schlüssels gelten wie gewohnt.',
             'Die Zustellung erfolgt in der Regel innerhalb von etwa zwei Minuten nach Eintreffen der Nachricht. Postfächer werden nach Zeitplan geprüft, es geschieht also nicht sofort.',
           ],
@@ -1533,17 +1761,17 @@ const pt = {
               ['`search:email`', 'Mantido para chaves antigas. A pesquisa já está coberta por `read:email`.'],
               ['`send:email`', 'Enviar, responder e encaminhar.'],
               ['`manage:drafts`', 'Criar, atualizar e excluir rascunhos. Enviar um rascunho também exige `send:email`.'],
-              ['`manage:folders`', 'Mover, copiar, sinalizar e arquivar mensagens; criar, renomear e excluir pastas.'],
-              ['`delete:email`', 'Excluir mensagens, uma a uma ou em massa.'],
-              ['`manage:contacts`', 'Pesquisar contatos nos seus e-mails recentes.'],
+              ['`manage:folders`', 'Mover, copiar, sinalizar e arquivar mensagens; criar, renomear e excluir pastas; salvar arquivos no Google Drive ou no OneDrive.'],
+              ['`delete:email`', 'Excluir mensagens, uma a uma ou em massa. Também é necessário para mover e-mails para a Lixeira ou excluir uma pasta que ainda tem e-mails.'],
+              ['`manage:contacts`', 'Pesquisar contatos nos seus e-mails recentes e nos catálogos de endereços conectados.'],
               ['`schedule:email`', 'Agendar envios e gerenciar e-mails agendados.'],
               ['`manage:automations`', 'Criar regras que rodam em um horário programado sem ninguém acompanhando.'],
             ],
           },
         },
-        { p: 'Comece com `read:email` e adicione um escopo de escrita só quando o fluxo de trabalho precisar. Uma chamada fora dos escopos da chave é recusada antes de entrarmos em contato com o seu servidor de e-mail. Visualizadores de um espaço de trabalho só podem ter escopos de leitura.' },
+        { p: 'Comece com `read:email` e adicione um escopo de escrita só quando o fluxo de trabalho precisar. Uma chamada fora dos escopos da chave é recusada antes de entrarmos em contato com o seu servidor de e-mail. Uma chave nunca vai além do acesso de quem é dono dela: em uma caixa da empresa em que essa pessoa tem Pode ler, a chave não consegue enviar.' },
         { h3: 'Acesso às caixas de entrada' },
-        { p: 'Por padrão, uma chave alcança todas as caixas de entrada do espaço de trabalho. Para restringi-la a algumas delas, abra **Editar acesso** na chave e escolha as caixas em **Acesso às caixas de entrada**. O limite é verificado em toda chamada, então uma chave restrita à caixa de suporte não consegue ler a do financeiro, diga o que disser a requisição.' },
+        { p: 'Por padrão, uma chave alcança todas as caixas de entrada que quem a criou pode usar: as caixas da empresa e as pessoais dessa pessoa. Para restringi-la a algumas delas, abra **Editar acesso** na chave e escolha as caixas em **Acesso às caixas de entrada**. O limite é verificado em toda chamada, então uma chave restrita à caixa de suporte não consegue ler a do financeiro, diga o que disser a requisição.' },
         { h3: 'OAuth para apps de conector' },
         { p: 'Apps que as próprias pessoas conectam, como o claude.ai, o ChatGPT e outros clientes MCP, entram com OAuth em vez de uma chave: registro dinâmico de cliente, código de autorização com PKCE e uma tela de consentimento onde o usuário escolhe os escopos e as caixas de entrada. Veja [Conexão OAuth](/docs#oauth). Para os seus próprios scripts, servidores e fluxos de trabalho, uma chave de API é mais simples.' },
       ],
@@ -1575,13 +1803,51 @@ const pt = {
           table: {
             head: ['Resposta', 'Quando', 'O que fazer'],
             rows: [
-              ['HTTP 401, `-32001`', 'Chave ausente, malformada, revogada ou expirada.', 'Corrija o cabeçalho `Authorization` ou crie uma chave nova. Tentar de novo não resolve.'],
-              ['HTTP 403, `-32004`, `insufficient_scope`', 'Falta à chave um escopo de que essa ação da ferramenta precisa. `data.required_scopes` lista o que a permitiria.', 'Adicione o escopo em **Editar acesso** ou use outra chave.'],
-              ['HTTP 429, `-32003`, `rate_limit_exceeded`', 'Requisições demais. `data.window` diz qual janela encheu.', 'Espere os segundos de `Retry-After` (também em `data.retry_after`) e repita a mesma requisição.'],
-              ['`-32602`', 'Nome de ferramenta desconhecido. `data.available_tools` lista os nomes que essa chave pode chamar.', 'Use um nome de `tools/list`.'],
-              ['`isError: true`, `invalid_arguments`', 'Os argumentos não passaram no schema da ferramenta. Nada foi executado. O texto aponta cada argumento inválido e, quando o nome de um argumento foi chutado, indica o que existe.', 'Corrija os argumentos. Os mesmos argumentos são rejeitados do mesmo jeito.'],
-              ['`isError: true`, `usage_limit_reached`', 'Um espaço de trabalho Free usou suas ações de e-mail do mês.', 'Espere a data de renovação em `_meta` ou faça upgrade. Os planos pagos têm ações de e-mail ilimitadas.'],
-              ['`isError: true`, outro', 'A ferramenta rodou e falhou: mensagem não encontrada, provedor recusou, destinatário inválido e assim por diante.', 'Leia `content[0].text`. Ele diz o que aconteceu e se algo foi enviado.'],
+              [
+                'HTTP 401, `-32001`',
+                'Chave ausente, malformada, revogada ou expirada.',
+                'Corrija o cabeçalho `Authorization` ou crie uma chave nova. Tentar de novo não resolve.',
+              ],
+              [
+                'HTTP 403, `-32004`, `insufficient_scope`',
+                'Falta à chave um escopo de que essa ação da ferramenta precisa. `data.required_scopes` lista o que a permitiria.',
+                'Adicione o escopo em **Editar acesso** ou use outra chave.',
+              ],
+              [
+                'HTTP 429, `-32003`, `rate_limit_exceeded`',
+                'Requisições demais. `data.window` diz qual janela encheu.',
+                'Espere os segundos de `Retry-After` (também em `data.retry_after`) e repita a mesma requisição.',
+              ],
+              [
+                '`-32602`',
+                'Nome de ferramenta desconhecido. `data.available_tools` lista os nomes que essa chave pode chamar.',
+                'Use um nome de `tools/list`.',
+              ],
+              [
+                '`isError: true`, `invalid_arguments`',
+                'Os argumentos não passaram no schema da ferramenta. Nada foi executado. O texto aponta cada argumento inválido e, quando o nome de um argumento foi chutado, indica o que existe.',
+                'Corrija os argumentos. Os mesmos argumentos são rejeitados do mesmo jeito.',
+              ],
+              [
+                '`isError: true`, `usage_limit_reached`',
+                'Um espaço de trabalho Free usou suas ações de e-mail do mês.',
+                'Espere a data de renovação em `_meta` ou faça upgrade. Os planos pagos têm ações de e-mail ilimitadas.',
+              ],
+              [
+                '`isError: true`, `chat_confirmation_required`',
+                'A caixa de entrada está definida como **Confirmar no chat**. Nada foi enviado.',
+                'Repita a chamada idêntica com o código `confirmation` de `_meta`, de 5 segundos a 30 minutos depois. Veja [Aprovação de envio](/docs/api#approval).',
+              ],
+              [
+                '`isError: true`, `reply_collision`',
+                'Em uma caixa compartilhada, um colega respondeu à mesma conversa nas últimas 24 horas. Nada foi enviado.',
+                'Repita a mesma chamada com `send_anyway: true` se a resposta ainda precisar sair.',
+              ],
+              [
+                '`isError: true`, outro',
+                'A ferramenta rodou e falhou: mensagem não encontrada, provedor recusou, destinatário inválido e assim por diante.',
+                'Leia `content[0].text`. Ele diz o que aconteceu e se algo foi enviado.',
+              ],
             ],
           },
         },
@@ -1622,6 +1888,7 @@ const pt = {
             'Uma nova tentativa enquanto a primeira chamada ainda está rodando retorna `status: "processing"`. Tente de novo em instantes.',
             'Quando o provedor de e-mail recusou um envio antes de aceitá-lo, nada foi enviado e a chave é liberada, então a nova tentativa idêntica envia de fato.',
             'Quando o resultado é incerto, a resposta repetida diz `status: "unknown"`. Confira os Enviados antes de enviar de novo com uma chave nova.',
+            'Para saber se um envio saiu, chame `email_read` com `action: "send_status"` e a `idempotency_key` que você usou, ou o `send_id` do resultado do envio. Ela só lê os nossos registros e nunca envia. A resposta traz um `status`, como `sent`, `held`, `scheduled`, `failed` ou `not_found`, e `safe_to_send_again`.',
           ],
         },
         { code: 'replay', lang: 'json' },
@@ -1631,7 +1898,22 @@ const pt = {
       id: 'approval',
       h: 'Aprovação de envios',
       blocks: [
-        { p: 'Qualquer caixa de entrada pode segurar todos os envios até que uma pessoa os aprove. Um envio do seu script passa então a retornar um `approval_id` com `status: "pending_approval"` em vez de sair, e ele sai quando alguém o aprova no painel. Isso funciona em todos os planos e é um bom padrão enquanto uma automação nova ainda está provando seu valor. Uma nova tentativa com a mesma `idempotency_key` informa a aprovação existente em vez de criar uma segunda.' },
+        {
+          p: 'Cada caixa de entrada tem uma regra de envio, definida no painel em **Caixas de entrada** → a caixa → **Regra de envio**. Ela decide o que um envio do seu script retorna.',
+        },
+        {
+          items: [
+            '**Enviar automaticamente**: a mensagem é enviada e o resultado traz o `message_id` dela.',
+            '**Revisar antes de enviar**: o envio retorna `status: "pending_approval"` com um `approval_id` e uma `review_url`. Nada saiu. A mensagem é enviada quando alguém com login feito aprova: na página **Aprovações**, pelo e-mail de aprovação ou no app do MCPEmails para celular. Uma chave de API nunca pode aprovar.',
+            '**Confirmar no chat**: a primeira chamada é recusada com `isError: true` e `chat_confirmation_required`, e nada é enviado. `_meta["com.mcpemails/chat_confirmation"]` traz um código `confirmation`. Repita a chamada idêntica com esse código em `confirmation`, no mínimo 5 segundos e no máximo 30 minutos depois. Uma mensagem alterada precisa de um novo código. Essa regra foi pensada para assistentes de chat; um script sem supervisão deve usar uma das outras duas.',
+          ],
+        },
+        {
+          p: 'Um envio também pode voltar como `pending_approval` de uma caixa de entrada definida como **Enviar automaticamente**: quando a mesma mensagem foi para muitos destinatários em uma hora ou quando um espaço de trabalho Business só permite certos domínios de destinatário. Nesse caso, o resultado traz `hold_reason`. Não envie de novo uma mensagem retida; uma nova tentativa com a mesma `idempotency_key` informa a mesma aprovação em vez de criar outra.',
+        },
+        {
+          p: 'Um envio retido expira após 1 dia, a menos que o espaço de trabalho tenha escolhido 3, 7 ou 14 dias, e então nada é enviado. As regras de envio funcionam em todos os planos. Em uma caixa compartilhada, uma resposta a uma conversa que um colega respondeu nas últimas 24 horas é recusada com `reply_collision`; repita com `send_anyway: true` para enviá-la.',
+        },
       ],
     },
     {
@@ -1654,13 +1936,13 @@ const pt = {
       id: 'webhooks',
       h: 'Webhooks para e-mails novos',
       blocks: [
-        { p: 'No Pro e no Business, o MCPEmails pode fazer um POST na sua URL quando chega e-mail em uma caixa de entrada, para que um fluxo de trabalho comece com o e-mail novo em vez de fazer polling. Crie um endpoint no painel, escolha as caixas de entrada dele e copie o segredo de assinatura, que aparece uma única vez. A URL precisa ser HTTPS, na porta 443 ou 8443. Use o botão de teste para enviar um evento `ping` assinado.' },
+        { p: 'No Pro e no Business, o MCPEmails pode fazer um POST na sua URL quando chega e-mail em uma caixa de entrada, para que um fluxo de trabalho comece com o e-mail novo em vez de fazer polling. Crie um endpoint na página **Chaves de API**, em **Webhooks** → **Adicionar webhook**, escolha as caixas de entrada dele e copie o segredo de assinatura, que aparece uma única vez. Um espaço de trabalho pode ter até 10 endpoints, que acompanham no máximo 25 caixas de entrada no total. A URL precisa ser HTTPS, na porta 443 ou 8443. Use o botão de teste para enviar um evento `ping` assinado.' },
         { h3: 'O evento' },
         { code: 'webhookPayload', lang: 'http' },
         {
           items: [
             '`type` é `message.received`. `message_ids` lista as mensagens novas na pasta `INBOX` daquela caixa de entrada, até 10 por evento; `count` é quantas chegaram, o que pode ser mais.',
-            'Por padrão, o payload traz só ids, sem conteúdo. Um endpoint configurado para incluir cabeçalhos também recebe uma lista `messages` com o `id`, o `from` e o `subject` de cada mensagem.',
+            'Por padrão, o payload traz só ids, sem conteúdo. Um endpoint configurado para incluir cabeçalhos também recebe uma lista `messages` com o `id`, o `from` e o `subject` de cada mensagem. Quando não é possível ler os cabeçalhos, o evento traz só ids e `headers_omitted: true`.',
             'Busque a mensagem com `email_read` (`action: "read"`, o `inbox_id` e um `message_id`) usando uma chave de API. Os escopos e o acesso às caixas de entrada dessa chave valem normalmente.',
             'A entrega costuma acontecer em cerca de dois minutos depois que a mensagem chega. As caixas de entrada são verificadas em intervalos programados, então não é instantâneo.',
           ],
@@ -1778,17 +2060,17 @@ const ja = {
               ['`search:email`', '古いキーのために残しています。検索は`read:email`に含まれます。'],
               ['`send:email`', '送信、返信、転送。'],
               ['`manage:drafts`', '下書きの作成、更新、削除。下書きを送信するには`send:email`も必要です。'],
-              ['`manage:folders`', 'メッセージの移動、コピー、フラグ設定、アーカイブ。フォルダーの作成、名前の変更、削除。'],
-              ['`delete:email`', 'メッセージの削除と一括削除。'],
-              ['`manage:contacts`', '最近のメールから連絡先を検索。'],
+              ['`manage:folders`', 'メッセージの移動、コピー、フラグ設定、アーカイブ。フォルダーの作成、名前の変更、削除。Google DriveまたはOneDriveへのファイル保存。'],
+              ['`delete:email`', 'メッセージの削除と一括削除。メールをゴミ箱に移動する場合や、メールが残っているフォルダーを削除する場合にも必要です。'],
+              ['`manage:contacts`', '最近のメールと接続済みのアドレス帳から連絡先を検索。'],
               ['`schedule:email`', '予約送信の設定と、予約済みメールの管理。'],
               ['`manage:automations`', '誰も見ていなくてもスケジュールどおりに実行されるルールの作成。'],
             ],
           },
         },
-        { p: 'まずは`read:email`から始め、ワークフローに必要になった時点で書き込み系のスコープを追加してください。キーのスコープ外の呼び出しは、メールサーバーに接続する前に拒否されます。ワークスペースの閲覧者が持てるのは読み取り系のスコープだけです。' },
+        { p: 'まずは`read:email`から始め、ワークフローに必要になった時点で書き込み系のスコープを追加してください。キーのスコープ外の呼び出しは、メールサーバーに接続する前に拒否されます。キーが所有者のアクセス権を超えることはありません。所有者の権限が閲覧可である会社のメールボックスからは、キーで送信できません。' },
         { h3: '受信トレイへのアクセス' },
-        { p: '既定では、キーはワークスペース内のすべての受信トレイにアクセスできます。一部に限定するには、キーの**アクセスを編集**を開き、**受信トレイへのアクセス**で受信トレイを選びます。この制限は呼び出しのたびに確認されるため、サポート用の受信トレイに限定したキーは、リクエストの内容にかかわらず経理用の受信トレイを読めません。' },
+        { p: '既定では、キーは作成者が使えるすべての受信トレイ（会社のメールボックスと、作成者自身の個人用メールボックス）にアクセスできます。一部に限定するには、キーの**アクセスを編集**を開き、**受信トレイへのアクセス**で受信トレイを選びます。この制限は呼び出しのたびに確認されるため、サポート用の受信トレイに限定したキーは、リクエストの内容にかかわらず経理用の受信トレイを読めません。' },
         { h3: 'コネクタアプリのOAuth' },
         { p: 'claude.ai、ChatGPT、その他のMCPクライアントなど、ユーザーが自分で接続するアプリは、キーではなくOAuthでログインします。動的クライアント登録、PKCE付きの認可コード、そしてユーザーがスコープと受信トレイを選ぶ同意画面を使います。詳しくは[OAuth接続](/docs#oauth)をご覧ください。自分のスクリプト、サーバー、ワークフローには、APIキーのほうが簡単です。' },
       ],
@@ -1820,13 +2102,51 @@ const ja = {
           table: {
             head: ['レスポンス', '発生する状況', '対処'],
             rows: [
-              ['HTTP 401、`-32001`', 'キーがない、形式が不正、取り消し済み、または期限切れ。', '`Authorization`ヘッダーを修正するか、新しいキーを作成します。再試行しても解決しません。'],
-              ['HTTP 403、`-32004`、`insufficient_scope`', 'このツール操作に必要なスコープがキーにない。許可に必要なスコープは`data.required_scopes`に一覧されます。', '**アクセスを編集**でスコープを追加するか、別のキーを使います。'],
-              ['HTTP 429、`-32003`、`rate_limit_exceeded`', 'リクエストが多すぎる。どの時間枠が上限に達したかは`data.window`に示されます。', '`Retry-After`の秒数 (`data.retry_after`にも記載) だけ待ってから、同じリクエストを再試行します。'],
-              ['`-32602`', '不明なツール名。このキーで呼び出せる名前は`data.available_tools`に一覧されます。', '`tools/list`にある名前を使います。'],
-              ['`isError: true`、`invalid_arguments`', '引数がツールのスキーマに合わない。何も実行されていません。テキストに問題のある引数がそれぞれ示され、引数名が推測で付けられていた場合は、実在する引数名も示されます。', '引数を修正します。同じ引数は同じように拒否されます。'],
-              ['`isError: true`、`usage_limit_reached`', 'Freeのワークスペースが月間のメール操作回数を使い切った。', '`_meta`にあるリセット日まで待つか、アップグレードします。有料プランではメール操作は無制限です。'],
-              ['`isError: true`、その他', 'ツールは実行されたが失敗した。メッセージが見つからない、プロバイダーに拒否された、宛先が無効、など。', '`content[0].text`を読んでください。何が起きたか、何かが送信されたかどうかが書かれています。'],
+              [
+                'HTTP 401、`-32001`',
+                'キーがない、形式が不正、取り消し済み、または期限切れ。',
+                '`Authorization`ヘッダーを修正するか、新しいキーを作成します。再試行しても解決しません。',
+              ],
+              [
+                'HTTP 403、`-32004`、`insufficient_scope`',
+                'このツール操作に必要なスコープがキーにない。許可に必要なスコープは`data.required_scopes`に一覧されます。',
+                '**アクセスを編集**でスコープを追加するか、別のキーを使います。',
+              ],
+              [
+                'HTTP 429、`-32003`、`rate_limit_exceeded`',
+                'リクエストが多すぎる。どの時間枠が上限に達したかは`data.window`に示されます。',
+                '`Retry-After`の秒数 (`data.retry_after`にも記載) だけ待ってから、同じリクエストを再試行します。',
+              ],
+              [
+                '`-32602`',
+                '不明なツール名。このキーで呼び出せる名前は`data.available_tools`に一覧されます。',
+                '`tools/list`にある名前を使います。',
+              ],
+              [
+                '`isError: true`、`invalid_arguments`',
+                '引数がツールのスキーマに合わない。何も実行されていません。テキストに問題のある引数がそれぞれ示され、引数名が推測で付けられていた場合は、実在する引数名も示されます。',
+                '引数を修正します。同じ引数は同じように拒否されます。',
+              ],
+              [
+                '`isError: true`、`usage_limit_reached`',
+                'Freeのワークスペースが月間のメール操作回数を使い切った。',
+                '`_meta`にあるリセット日まで待つか、アップグレードします。有料プランではメール操作は無制限です。',
+              ],
+              [
+                '`isError: true`, `chat_confirmation_required`',
+                '受信トレイは**チャットで確認**に設定されています。何も送信されていません。',
+                '`_meta`の`confirmation`コードを付けて、5秒後から30分後までの間に同じ呼び出しを繰り返してください。[送信の承認](/docs/api#approval)をご覧ください。',
+              ],
+              [
+                '`isError: true`, `reply_collision`',
+                '共有メールボックスで、過去24時間以内にチームメイトが同じ会話に返信しています。何も送信されていません。',
+                'それでも返信を送る場合は、`send_anyway: true`を付けて同じ呼び出しを繰り返してください。',
+              ],
+              [
+                '`isError: true`、その他',
+                'ツールは実行されたが失敗した。メッセージが見つからない、プロバイダーに拒否された、宛先が無効、など。',
+                '`content[0].text`を読んでください。何が起きたか、何かが送信されたかどうかが書かれています。',
+              ],
             ],
           },
         },
@@ -1867,6 +2187,7 @@ const ja = {
             '最初の呼び出しがまだ実行中のときに再試行すると、`status: "processing"`が返ります。少し待ってから再試行してください。',
             'メールプロバイダーが受け付ける前に送信を拒否した場合は、何も送信されずキーが解放されるため、同じ内容で再試行すると実際に送信されます。',
             '結果が不確かな場合、再実行の応答は`status: "unknown"`になります。新しいキーで送り直す前に、送信済みフォルダーを確認してください。',
+            '送信されたかどうかを確認するには、`action: "send_status"`と、使用した`idempotency_key`または送信結果の`send_id`を指定して`email_read`を呼び出します。当社の記録を読むだけで、何かを送信することはありません。回答には、`sent`、`held`、`scheduled`、`failed`、`not_found`などの`status`と、`safe_to_send_again`が含まれます。',
           ],
         },
         { code: 'replay', lang: 'json' },
@@ -1876,7 +2197,22 @@ const ja = {
       id: 'approval',
       h: '送信の承認',
       blocks: [
-        { p: 'どの受信トレイでも、すべての送信を保留して担当者の承認を待つように設定できます。その場合、スクリプトからの送信はすぐには送られず、`status: "pending_approval"`とともに`approval_id`が返ります。誰かがダッシュボードで承認すると送信されます。この機能はすべてのプランで使え、新しい自動化の動作を確かめている間の既定の設定として適しています。同じ`idempotency_key`で再試行すると、2つ目の承認を作らずに既存の承認が返されます。' },
+        {
+          p: '各受信トレイには送信ルールがあり、ダッシュボードの**受信トレイ** → 対象の受信トレイ → **送信ルール**で設定します。スクリプトからの送信に何が返るかは、このルールで決まります。',
+        },
+        {
+          items: [
+            '**自動送信**：メールは送信され、結果に`message_id`が含まれます。',
+            '**送信前に確認**：`status: "pending_approval"`が、`approval_id`と`review_url`とともに返ります。この時点では何も送信されていません。サインインした人が承認すると送信されます。承認は**承認**ページ、承認依頼のメール、MCPEmailsのスマートフォンアプリで行えます。APIキーが承認することはできません。',
+            '**チャットで確認**：最初の呼び出しは`isError: true`と`chat_confirmation_required`で拒否され、何も送信されません。`_meta["com.mcpemails/chat_confirmation"]`に`confirmation`コードが入っています。そのコードを`confirmation`に指定して、5秒以上30分以内に同じ呼び出しを繰り返してください。メッセージを変更した場合は、新しいコードが必要です。このルールはチャットアシスタント向けです。無人で動くスクリプトには、ほかの2つのいずれかを使ってください。',
+          ],
+        },
+        {
+          p: '**自動送信**に設定した受信トレイからの送信でも、`pending_approval`が返ることがあります。同じメッセージが1時間以内に多数の宛先に送られた場合や、Businessのワークスペースで宛先ドメインが制限されている場合です。このとき結果には`hold_reason`が含まれます。保留されたメッセージを送り直さないでください。同じ`idempotency_key`で再試行した場合は、2件目を作らず、同じ承認リクエストが返ります。',
+        },
+        {
+          p: '保留中の送信は、ワークスペースで3日、7日、14日を選んでいなければ1日で期限切れになり、何も送信されません。送信ルールはすべてのプランで使えます。共有メールボックスでは、過去24時間以内にチームメイトが返信した会話への返信は`reply_collision`で拒否されます。それでも送る場合は、`send_anyway: true`を付けて繰り返してください。',
+        },
       ],
     },
     {
@@ -1899,13 +2235,13 @@ const ja = {
       id: 'webhooks',
       h: '新着メール向けのWebhook',
       blocks: [
-        { p: 'ProとBusinessでは、受信トレイにメールが届いたときにMCPEmailsから指定のURLへPOSTできます。ワークフローはポーリングせずに新着メールで起動します。ダッシュボードでエンドポイントを作成し、対象の受信トレイを選んで、署名シークレットをコピーしてください。シークレットが表示されるのは1回だけです。URLはHTTPSで、ポートは443または8443である必要があります。テストボタンを使うと、署名付きの`ping`イベントを送信できます。' },
+        { p: 'ProとBusinessでは、受信トレイにメールが届いたときにMCPEmailsから指定のURLへPOSTできます。ワークフローはポーリングせずに新着メールで起動します。**APIキー**ページの**Webhook** → **Webhookを追加**でエンドポイントを作成し、対象の受信トレイを選んで、署名シークレットをコピーしてください。シークレットが表示されるのは1回だけです。ワークスペースには最大10個のエンドポイントを作成でき、監視できる受信トレイは全体で25個までです。URLはHTTPSで、ポートは443または8443である必要があります。テストボタンを使うと、署名付きの`ping`イベントを送信できます。' },
         { h3: 'イベント' },
         { code: 'webhookPayload', lang: 'http' },
         {
           items: [
             '`type`は`message.received`です。`message_ids`には、その受信トレイの`INBOX`フォルダーに届いた新しいメッセージが、1イベントあたり最大10件まで含まれます。`count`は届いた件数で、それより多いこともあります。',
-            '既定では、ペイロードに含まれるのはIDだけで、内容は含まれません。ヘッダーを含めるよう設定したエンドポイントには、各メッセージの`id`、`from`、`subject`を含む`messages`リストも届きます。',
+            '既定では、ペイロードに含まれるのはIDだけで、内容は含まれません。ヘッダーを含めるよう設定したエンドポイントには、各メッセージの`id`、`from`、`subject`を含む`messages`リストも届きます。ヘッダーを読み取れなかった場合、イベントにはIDと`headers_omitted: true`だけが含まれます。',
             'メッセージはAPIキーを使い、`email_read` (`action: "read"`、`inbox_id`、`message_id`) で取得します。そのキーのスコープと受信トレイへのアクセスは通常どおり適用されます。',
             '配信は通常、メッセージの到着から約2分以内です。受信トレイは一定の間隔で確認されるため、即時ではありません。',
           ],
@@ -2023,17 +2359,17 @@ const it = {
               ['`search:email`', 'Mantenuto per le chiavi meno recenti. La ricerca è coperta da `read:email`.'],
               ['`send:email`', 'Inviare, rispondere e inoltrare.'],
               ['`manage:drafts`', 'Creare, aggiornare ed eliminare bozze. Per inviare una bozza serve anche `send:email`.'],
-              ['`manage:folders`', 'Spostare, copiare, contrassegnare e archiviare messaggi; creare, rinominare ed eliminare cartelle.'],
-              ['`delete:email`', 'Eliminare messaggi, anche in blocco.'],
-              ['`manage:contacts`', 'Cercare contatti nella tua posta recente.'],
+              ['`manage:folders`', 'Spostare, copiare, contrassegnare e archiviare messaggi; creare, rinominare ed eliminare cartelle; salvare file su Google Drive o OneDrive.'],
+              ['`delete:email`', 'Eliminare messaggi, anche in blocco. Serve anche per spostare la posta nel Cestino o eliminare una cartella che contiene ancora posta.'],
+              ['`manage:contacts`', 'Cercare contatti nella tua posta recente e nelle rubriche collegate.'],
               ['`schedule:email`', 'Programmare invii e gestire le email programmate.'],
               ['`manage:automations`', 'Creare regole che vengono eseguite a orari programmati senza che nessuno le sorvegli.'],
             ],
           },
         },
-        { p: 'Parti da `read:email` e aggiungi uno scope di scrittura solo quando il workflow ne ha bisogno. Una chiamata fuori dagli scope della chiave viene rifiutata prima che contattiamo il tuo server di posta. I membri del workspace con ruolo di visualizzatore possono avere solo scope di lettura.' },
+        { p: 'Parti da `read:email` e aggiungi uno scope di scrittura solo quando il workflow ne ha bisogno. Una chiamata fuori dagli scope della chiave viene rifiutata prima che contattiamo il tuo server di posta. Una chiave non va mai oltre l\'accesso del suo proprietario: su una casella aziendale in cui ha Può leggere, non può inviare.' },
         { h3: 'Accesso alle caselle' },
-        { p: 'Per impostazione predefinita una chiave raggiunge tutte le caselle del workspace. Per limitarla ad alcune, apri **Modifica accesso** sulla chiave e scegli le caselle in **Accesso alle caselle**. Il limite viene verificato a ogni chiamata: una chiave limitata alla casella dell\'assistenza non può leggere quella dell\'amministrazione, qualunque cosa dica la richiesta.' },
+        { p: "Per impostazione predefinita una chiave raggiunge tutte le caselle che chi l'ha creata può usare: le caselle aziendali e le proprie caselle personali. Per limitarla ad alcune, apri **Modifica accesso** sulla chiave e scegli le caselle in **Accesso alle caselle**. Il limite viene verificato a ogni chiamata: una chiave limitata alla casella dell'assistenza non può leggere quella dell'amministrazione, qualunque cosa dica la richiesta." },
         { h3: 'OAuth per le app con connettore' },
         { p: 'Le app che le persone collegano da sole, come claude.ai, ChatGPT e altri client MCP, accedono con OAuth invece che con una chiave: registrazione dinamica del client, authorization code con PKCE e una schermata di consenso in cui l\'utente sceglie scope e caselle. Vedi [Collegamento OAuth](/docs#oauth). Per i tuoi script, server e workflow, una chiave API è più semplice.' },
       ],
@@ -2065,13 +2401,51 @@ const it = {
           table: {
             head: ['Risposta', 'Quando', 'Cosa fare'],
             rows: [
-              ['HTTP 401, `-32001`', 'Chiave mancante, malformata, revocata o scaduta.', 'Correggi l\'intestazione `Authorization` o crea una nuova chiave. Riprovare non serve.'],
-              ['HTTP 403, `-32004`, `insufficient_scope`', 'Alla chiave manca uno scope richiesto da questa azione dello strumento. `data.required_scopes` elenca quelli che la consentirebbero.', 'Aggiungi lo scope con **Modifica accesso** o usa un\'altra chiave.'],
-              ['HTTP 429, `-32003`, `rate_limit_exceeded`', 'Troppe richieste. `data.window` indica quale finestra si è riempita.', 'Attendi `Retry-After` secondi (presenti anche in `data.retry_after`), poi ripeti la stessa richiesta.'],
-              ['`-32602`', 'Nome di strumento sconosciuto. `data.available_tools` elenca i nomi che questa chiave può chiamare.', 'Usa un nome restituito da `tools/list`.'],
-              ['`isError: true`, `invalid_arguments`', 'Gli argomenti non rispettano lo schema dello strumento. Non è stato eseguito nulla. Il testo indica ogni argomento errato e, quando il nome di un argomento è stato tirato a indovinare, indica quello che esiste.', 'Correggi gli argomenti. Gli stessi argomenti vengono rifiutati allo stesso modo.'],
-              ['`isError: true`, `usage_limit_reached`', 'Un workspace Free ha esaurito le azioni email del mese.', 'Attendi la data di azzeramento indicata in `_meta` o passa a un piano a pagamento. I piani a pagamento hanno azioni email illimitate.'],
-              ['`isError: true`, altro', 'Lo strumento è stato eseguito ed è fallito: messaggio non trovato, rifiuto del provider, destinatario non valido e così via.', 'Leggi `content[0].text`. Dice cosa è successo e se è stato inviato qualcosa.'],
+              [
+                'HTTP 401, `-32001`',
+                'Chiave mancante, malformata, revocata o scaduta.',
+                "Correggi l'intestazione `Authorization` o crea una nuova chiave. Riprovare non serve.",
+              ],
+              [
+                'HTTP 403, `-32004`, `insufficient_scope`',
+                'Alla chiave manca uno scope richiesto da questa azione dello strumento. `data.required_scopes` elenca quelli che la consentirebbero.',
+                "Aggiungi lo scope con **Modifica accesso** o usa un'altra chiave.",
+              ],
+              [
+                'HTTP 429, `-32003`, `rate_limit_exceeded`',
+                'Troppe richieste. `data.window` indica quale finestra si è riempita.',
+                'Attendi `Retry-After` secondi (presenti anche in `data.retry_after`), poi ripeti la stessa richiesta.',
+              ],
+              [
+                '`-32602`',
+                'Nome di strumento sconosciuto. `data.available_tools` elenca i nomi che questa chiave può chiamare.',
+                'Usa un nome restituito da `tools/list`.',
+              ],
+              [
+                '`isError: true`, `invalid_arguments`',
+                'Gli argomenti non rispettano lo schema dello strumento. Non è stato eseguito nulla. Il testo indica ogni argomento errato e, quando il nome di un argomento è stato tirato a indovinare, indica quello che esiste.',
+                'Correggi gli argomenti. Gli stessi argomenti vengono rifiutati allo stesso modo.',
+              ],
+              [
+                '`isError: true`, `usage_limit_reached`',
+                'Un workspace Free ha esaurito le azioni email del mese.',
+                'Attendi la data di azzeramento indicata in `_meta` o passa a un piano a pagamento. I piani a pagamento hanno azioni email illimitate.',
+              ],
+              [
+                '`isError: true`, `chat_confirmation_required`',
+                'La casella è impostata su **Conferma in chat**. Non è stato inviato nulla.',
+                'Ripeti la chiamata identica con il codice `confirmation` preso da `_meta`, da 5 secondi a 30 minuti dopo. Vedi [Approvazione degli invii](/docs/api#approval).',
+              ],
+              [
+                '`isError: true`, `reply_collision`',
+                'In una casella condivisa, un collega ha risposto alla stessa conversazione nelle ultime 24 ore. Non è stato inviato nulla.',
+                'Ripeti la stessa chiamata con `send_anyway: true` se la risposta deve partire comunque.',
+              ],
+              [
+                '`isError: true`, altro',
+                'Lo strumento è stato eseguito ed è fallito: messaggio non trovato, rifiuto del provider, destinatario non valido e così via.',
+                'Leggi `content[0].text`. Dice cosa è successo e se è stato inviato qualcosa.',
+              ],
             ],
           },
         },
@@ -2105,13 +2479,14 @@ const it = {
         {
           items: [
             'Accettata su invii, risposte, inoltri, invii programmati, scritture di bozze e modifiche alla casella come spostamento, contrassegno ed eliminazione. `tools/list` mostra `idempotency_key` nello schema di input di ogni strumento che la accetta.',
-            'Fino a 200 caratteri. Usa qualcosa che viene dal tuo sistema, come un numero d\'ordine e il nome di un evento.',
+            "Fino a 200 caratteri. Usa qualcosa che viene dal tuo sistema, come un numero d'ordine e il nome di un evento.",
             'Le chiavi valgono solo per la chiave API che le ha inviate e vengono ricordate per 24 ore.',
-            'Un nuovo tentativo con la stessa chiave e gli stessi argomenti non viene eseguito di nuovo. Restituisce `idempotent_replay: true`, lo `status` originale e l\'esito originale in `result`, compreso il `message_id` che potresti aver perso.',
+            "Un nuovo tentativo con la stessa chiave e gli stessi argomenti non viene eseguito di nuovo. Restituisce `idempotent_replay: true`, lo `status` originale e l'esito originale in `result`, compreso il `message_id` che potresti aver perso.",
             'La stessa chiave con argomenti diversi viene rifiutata con `idempotency_key_conflict`. Usa una chiave nuova per una nuova operazione.',
             'Un nuovo tentativo mentre la prima chiamata è ancora in corso restituisce `status: "processing"`. Riprova poco dopo.',
             'Quando il provider di posta ha rifiutato un invio prima di accettarlo, non è stato inviato nulla e la chiave viene liberata: il nuovo tentativo identico invia davvero.',
             'Quando l\'esito è incerto, la risposta ripetuta riporta `status: "unknown"`. Controlla la Posta inviata prima di inviare di nuovo con una chiave nuova.',
+            'Per chiedere se un invio è partito, chiama `email_read` con `action: "send_status"` e la `idempotency_key` che hai usato, oppure il `send_id` del risultato dell\'invio. Legge solo i nostri registri e non invia mai nulla. La risposta contiene uno `status` come `sent`, `held`, `scheduled`, `failed` o `not_found`, e `safe_to_send_again`.',
           ],
         },
         { code: 'replay', lang: 'json' },
@@ -2121,7 +2496,22 @@ const it = {
       id: 'approval',
       h: 'Approvazione degli invii',
       blocks: [
-        { p: 'Qualsiasi casella può mettere in attesa ogni invio finché una persona non lo approva. Un invio dal tuo script restituisce allora un `approval_id` con `status: "pending_approval"` invece di partire, e parte quando qualcuno lo approva nella dashboard. Funziona con ogni piano ed è una buona impostazione predefinita mentre una nuova automazione dimostra di funzionare. Un nuovo tentativo con la stessa `idempotency_key` riporta l\'approvazione esistente invece di crearne una seconda.' },
+        {
+          p: 'Ogni casella ha una regola di invio, impostata nella dashboard in **Caselle** → la casella → **Regola di invio**. Decide che cosa restituisce un invio fatto dal tuo script.',
+        },
+        {
+          items: [
+            "**Invia automaticamente**: l'invio parte e il risultato contiene il suo `message_id`.",
+            '**Controlla prima di inviare**: l\'invio restituisce `status: "pending_approval"` con un `approval_id` e un `review_url`. Non è partito nulla. Parte quando lo approva una persona che ha effettuato l\'accesso: nella pagina **Approvazioni**, dall\'email di approvazione o nell\'app MCPEmails per telefono. Una chiave API non può mai approvare.',
+            '**Conferma in chat**: la prima chiamata viene rifiutata con `isError: true` e `chat_confirmation_required`, e non viene inviato nulla. `_meta["com.mcpemails/chat_confirmation"]` contiene un codice `confirmation`. Ripeti la chiamata identica con quel codice come `confirmation`, almeno 5 secondi e al massimo 30 minuti dopo. Un messaggio modificato richiede un nuovo codice. Questa regola è pensata per gli assistenti in chat; uno script non presidiato dovrebbe usare una delle altre due.',
+          ],
+        },
+        {
+          p: "Un invio può tornare come `pending_approval` anche da una casella impostata su **Invia automaticamente**: quando lo stesso messaggio è andato a molti destinatari nel giro di un'ora, o quando un workspace Business consente solo certi domini dei destinatari. Il risultato contiene allora `hold_reason`. Non inviare di nuovo un messaggio trattenuto; un nuovo tentativo con la stessa `idempotency_key` riporta la stessa approvazione invece di crearne una seconda.",
+        },
+        {
+          p: 'Un invio trattenuto scade dopo 1 giorno, a meno che il workspace non abbia scelto 3, 7 o 14 giorni, e a quel punto non viene inviato nulla. Le regole di invio funzionano con tutti i piani. In una casella condivisa, una risposta a una conversazione a cui un collega ha risposto nelle ultime 24 ore viene rifiutata con `reply_collision`; ripetila con `send_anyway: true` per inviarla.',
+        },
       ],
     },
     {
@@ -2144,13 +2534,13 @@ const it = {
       id: 'webhooks',
       h: 'Webhook per la nuova posta',
       blocks: [
-        { p: 'Con Pro e Business, MCPEmails può inviare una POST al tuo URL quando arriva posta in una casella, così un workflow parte all\'arrivo di nuova posta invece di fare polling. Crea un endpoint nella dashboard, scegli le sue caselle e copia il segreto di firma, che viene mostrato una sola volta. L\'URL deve essere HTTPS, sulla porta 443 o 8443. Usa il pulsante di test per inviare un evento `ping` firmato.' },
+        { p: "Con Pro e Business, MCPEmails può inviare una POST al tuo URL quando arriva posta in una casella, così un workflow parte all'arrivo di nuova posta invece di fare polling. Crea un endpoint nella pagina **Chiavi API** in **Webhook** → **Aggiungi webhook**, scegli le sue caselle e copia il segreto di firma, che viene mostrato una sola volta. Un workspace può avere fino a 10 endpoint, che insieme monitorano fino a 25 caselle. L'URL deve essere HTTPS, sulla porta 443 o 8443. Usa il pulsante di test per inviare un evento `ping` firmato." },
         { h3: 'L\'evento' },
         { code: 'webhookPayload', lang: 'http' },
         {
           items: [
             '`type` è `message.received`. `message_ids` elenca i nuovi messaggi nella cartella `INBOX` di quella casella, fino a 10 per evento; `count` indica quanti ne sono arrivati, e possono essere di più.',
-            'Per impostazione predefinita il payload contiene solo gli ID, nessun contenuto. Un endpoint impostato per includere le intestazioni riceve anche un elenco `messages` con `id`, `from` e `subject` di ogni messaggio.',
+            "Per impostazione predefinita il payload contiene solo gli ID, nessun contenuto. Un endpoint impostato per includere le intestazioni riceve anche un elenco `messages` con `id`, `from` e `subject` di ogni messaggio. Quando non è stato possibile leggere le intestazioni, l'evento contiene solo gli ID e `headers_omitted: true`.",
             'Recupera il messaggio con `email_read` (`action: "read"`, l\'`inbox_id` e un `message_id`) usando una chiave API. Gli scope e l\'accesso alle caselle di quella chiave si applicano come sempre.',
             'La consegna avviene di solito entro due minuti circa dall\'arrivo del messaggio. Le caselle vengono controllate a intervalli programmati, quindi non è istantanea.',
           ],
@@ -2268,9 +2658,9 @@ const ko = {
               ['`search:email`', '이전에 만든 키를 위해 남아 있습니다. 검색은 `read:email`에 포함됩니다.'],
               ['`send:email`', '보내기, 답장, 전달.'],
               ['`manage:drafts`', '초안 만들기, 수정, 삭제. 초안을 보내려면 `send:email`도 필요합니다.'],
-              ['`manage:folders`', '메일 이동, 복사, 표시, 보관. 폴더 만들기, 이름 변경, 삭제.'],
-              ['`delete:email`', '메일 삭제와 일괄 삭제.'],
-              ['`manage:contacts`', '최근 메일에서 연락처 검색.'],
+              ['`manage:folders`', '메일 이동, 복사, 표시, 보관. 폴더 만들기, 이름 변경, 삭제. Google Drive 또는 OneDrive에 파일 저장.'],
+              ['`delete:email`', '메일 삭제와 일괄 삭제. 메일을 휴지통으로 옮기거나 메일이 남아 있는 폴더를 삭제할 때도 필요합니다.'],
+              ['`manage:contacts`', '최근 메일과 연결한 주소록에서 연락처 검색.'],
               ['`schedule:email`', '예약 발송과 예약 메일 관리.'],
               ['`manage:automations`', '지켜보는 사람 없이 일정에 따라 실행되는 규칙 만들기.'],
             ],
@@ -2278,7 +2668,7 @@ const ko = {
         },
         { p: '`read:email`로 시작하고, 쓰기 권한은 워크플로에 필요할 때만 추가하세요. 키의 권한을 벗어난 호출은 메일 서버에 연결하기 전에 거부됩니다. 키는 소유자의 접근 권한을 넘어서지 못합니다. 소유자가 읽기 가능 권한만 가진 회사 메일함에서는 키로 메일을 보낼 수 없습니다.' },
         { h3: '메일함 접근 권한' },
-        { p: '키는 기본적으로 워크스페이스의 모든 메일함에 접근합니다. 일부 메일함으로 제한하려면 키에서 **접근 권한 편집**을 열고 **메일함 접근 권한**에서 메일함을 선택하세요. 이 제한은 호출할 때마다 확인하므로, 고객 지원 메일함으로 제한한 키는 요청에 무엇이 담겨 있든 재무 메일함을 읽을 수 없습니다.' },
+        { p: '키는 기본적으로 만든 사람이 사용할 수 있는 모든 메일함, 즉 회사 메일함과 본인의 개인 메일함에 접근합니다. 일부 메일함으로 제한하려면 키에서 **접근 권한 편집**을 열고 **메일함 접근 권한**에서 메일함을 선택하세요. 이 제한은 호출할 때마다 확인하므로, 고객 지원 메일함으로 제한한 키는 요청에 무엇이 담겨 있든 재무 메일함을 읽을 수 없습니다.' },
         { h3: '커넥터 앱을 위한 OAuth' },
         { p: 'claude.ai, ChatGPT를 비롯한 MCP 클라이언트처럼 사용자가 직접 연결하는 앱은 키 대신 OAuth로 로그인합니다. 동적 클라이언트 등록, PKCE를 사용하는 인증 코드 방식, 그리고 사용자가 권한과 메일함을 고르는 접근 허용 화면을 거칩니다. [OAuth 연결](/docs#oauth)을 참고하세요. 직접 만든 스크립트, 서버, 워크플로에는 API 키가 더 간단합니다.' },
       ],
@@ -2310,13 +2700,51 @@ const ko = {
           table: {
             head: ['응답', '발생하는 경우', '해결 방법'],
             rows: [
-              ['HTTP 401, `-32001`', '키가 없거나, 형식이 잘못되었거나, 폐기 또는 만료되었습니다.', '`Authorization` 헤더를 고치거나 새 키를 만드세요. 다시 시도해도 해결되지 않습니다.'],
-              ['HTTP 403, `-32004`, `insufficient_scope`', '이 도구 작업에 필요한 권한이 키에 없습니다. `data.required_scopes`에 필요한 권한이 나열됩니다.', '**접근 권한 편집**에서 권한을 추가하거나 다른 키를 사용하세요.'],
-              ['HTTP 429, `-32003`, `rate_limit_exceeded`', '요청이 너무 많습니다. `data.window`가 어느 구간이 찼는지 알려 줍니다.', '`Retry-After`초(`data.retry_after`에도 있음) 동안 기다린 뒤 같은 요청을 다시 보내세요.'],
-              ['`-32602`', '알 수 없는 도구 이름입니다. `data.available_tools`에 이 키로 호출할 수 있는 이름이 나열됩니다.', '`tools/list`에 있는 이름을 사용하세요.'],
-              ['`isError: true`, `invalid_arguments`', '인수가 도구의 스키마를 통과하지 못했습니다. 아무것도 실행되지 않았습니다. 응답 텍스트가 잘못된 인수를 하나씩 알려 주고, 인수 이름을 추측해서 쓴 경우에는 실제로 있는 이름을 알려 줍니다.', '인수를 고치세요. 같은 인수는 같은 방식으로 거부됩니다.'],
-              ['`isError: true`, `usage_limit_reached`', 'Free 워크스페이스가 이번 달 이메일 작업을 모두 사용했습니다.', '`_meta`에 있는 초기화 날짜까지 기다리거나 업그레이드하세요. 유료 요금제는 이메일 작업이 무제한입니다.'],
-              ['`isError: true`, 기타', '도구가 실행되었지만 실패했습니다. 메일을 찾을 수 없음, 메일 서비스의 거부, 잘못된 수신자 등입니다.', '`content[0].text`를 읽으세요. 무슨 일이 있었는지, 발송된 것이 있는지 알려 줍니다.'],
+              [
+                'HTTP 401, `-32001`',
+                '키가 없거나, 형식이 잘못되었거나, 폐기 또는 만료되었습니다.',
+                '`Authorization` 헤더를 고치거나 새 키를 만드세요. 다시 시도해도 해결되지 않습니다.',
+              ],
+              [
+                'HTTP 403, `-32004`, `insufficient_scope`',
+                '이 도구 작업에 필요한 권한이 키에 없습니다. `data.required_scopes`에 필요한 권한이 나열됩니다.',
+                '**접근 권한 편집**에서 권한을 추가하거나 다른 키를 사용하세요.',
+              ],
+              [
+                'HTTP 429, `-32003`, `rate_limit_exceeded`',
+                '요청이 너무 많습니다. `data.window`가 어느 구간이 찼는지 알려 줍니다.',
+                '`Retry-After`초(`data.retry_after`에도 있음) 동안 기다린 뒤 같은 요청을 다시 보내세요.',
+              ],
+              [
+                '`-32602`',
+                '알 수 없는 도구 이름입니다. `data.available_tools`에 이 키로 호출할 수 있는 이름이 나열됩니다.',
+                '`tools/list`에 있는 이름을 사용하세요.',
+              ],
+              [
+                '`isError: true`, `invalid_arguments`',
+                '인수가 도구의 스키마를 통과하지 못했습니다. 아무것도 실행되지 않았습니다. 응답 텍스트가 잘못된 인수를 하나씩 알려 주고, 인수 이름을 추측해서 쓴 경우에는 실제로 있는 이름을 알려 줍니다.',
+                '인수를 고치세요. 같은 인수는 같은 방식으로 거부됩니다.',
+              ],
+              [
+                '`isError: true`, `usage_limit_reached`',
+                'Free 워크스페이스가 이번 달 이메일 작업을 모두 사용했습니다.',
+                '`_meta`에 있는 초기화 날짜까지 기다리거나 업그레이드하세요. 유료 요금제는 이메일 작업이 무제한입니다.',
+              ],
+              [
+                '`isError: true`, `chat_confirmation_required`',
+                '메일함이 **채팅에서 확인**으로 설정되어 있습니다. 아무것도 발송되지 않았습니다.',
+                '5초에서 30분 뒤에 `_meta`의 `confirmation` 코드를 넣어 동일한 호출을 반복하세요. [발송 승인](/docs/api#approval)을 참고하세요.',
+              ],
+              [
+                '`isError: true`, `reply_collision`',
+                '공유 메일함에서 지난 24시간 안에 팀원이 같은 대화에 답장했습니다. 아무것도 발송되지 않았습니다.',
+                '그래도 답장을 보내야 한다면 `send_anyway: true`를 넣어 같은 호출을 반복하세요.',
+              ],
+              [
+                '`isError: true`, 기타',
+                '도구가 실행되었지만 실패했습니다. 메일을 찾을 수 없음, 메일 서비스의 거부, 잘못된 수신자 등입니다.',
+                '`content[0].text`를 읽으세요. 무슨 일이 있었는지, 발송된 것이 있는지 알려 줍니다.',
+              ],
             ],
           },
         },
@@ -2357,6 +2785,7 @@ const ko = {
             '첫 호출이 아직 실행 중일 때 재시도하면 `status: "processing"`을 반환합니다. 잠시 후 다시 시도하세요.',
             '메일 서비스가 발송을 접수하기 전에 거부한 경우에는 아무것도 발송되지 않았고 키가 해제되므로, 똑같은 재시도가 실제로 발송됩니다.',
             '결과가 불확실하면 재실행 응답에 `status: "unknown"`이 표시됩니다. 새 키로 다시 보내기 전에 보낸편지함을 확인하세요.',
+            '발송이 나갔는지 확인하려면 `action: "send_status"`와 사용한 `idempotency_key`, 또는 발송 결과의 `send_id`를 넣어 `email_read`를 호출하세요. 저희 기록만 읽으며 아무것도 발송하지 않습니다. 응답에는 `sent`, `held`, `scheduled`, `failed`, `not_found` 같은 `status`와 `safe_to_send_again`이 담깁니다.',
           ],
         },
         { code: 'replay', lang: 'json' },
@@ -2366,7 +2795,22 @@ const ko = {
       id: 'approval',
       h: '발송 승인',
       blocks: [
-        { p: '어느 메일함이든 모든 발송을 사람이 승인할 때까지 보류하도록 설정할 수 있습니다. 그러면 스크립트에서 보낸 메일은 바로 나가지 않고 `status: "pending_approval"`과 함께 `approval_id`를 반환하며, 누군가 대시보드에서 승인하면 발송됩니다. 모든 요금제에서 사용할 수 있고, 새 자동화가 검증되는 동안 기본값으로 두기 좋습니다. 같은 `idempotency_key`로 재시도하면 두 번째 승인을 만들지 않고 기존 승인을 알려 줍니다.' },
+        {
+          p: '메일함마다 전송 규칙이 있으며, 대시보드의 **메일함** → 해당 메일함 → **전송 규칙**에서 설정합니다. 스크립트에서 보낸 발송이 무엇을 반환할지는 이 규칙에 따라 정해집니다.',
+        },
+        {
+          items: [
+            '**자동 전송**: 메일이 발송되고 결과에 `message_id`가 담깁니다.',
+            '**전송 전 검토**: 발송은 `approval_id`와 `review_url`이 담긴 `status: "pending_approval"`을 반환합니다. 아직 아무것도 나가지 않았습니다. 로그인한 사람이 **승인** 페이지, 승인 이메일, MCPEmails 휴대전화 앱 중 한 곳에서 승인하면 발송됩니다. API 키는 절대 승인할 수 없습니다.',
+            '**채팅에서 확인**: 첫 호출은 `isError: true`와 `chat_confirmation_required`로 거부되며 아무것도 발송되지 않습니다. `_meta["com.mcpemails/chat_confirmation"]`에 `confirmation` 코드가 담깁니다. 최소 5초, 최대 30분 뒤에 그 코드를 `confirmation`으로 넣어 동일한 호출을 반복하세요. 메일이 바뀌면 새 코드가 필요합니다. 이 규칙은 채팅 어시스턴트용이므로, 무인 스크립트에는 나머지 둘 중 하나를 사용하세요.',
+          ],
+        },
+        {
+          p: '**자동 전송**으로 설정된 메일함에서도 발송이 `pending_approval`로 돌아올 수 있습니다. 같은 메일이 1시간 안에 많은 수신자에게 갔거나, Business 워크스페이스에서 특정 수신 도메인만 허용하는 경우입니다. 이때 결과에는 `hold_reason`이 담깁니다. 보류된 메일을 다시 보내지 마세요. 같은 `idempotency_key`로 재시도하면 두 번째 승인 요청을 만들지 않고 같은 승인 요청을 알려 줍니다.',
+        },
+        {
+          p: '보류된 발송은 워크스페이스에서 3일, 7일, 14일을 선택하지 않았다면 1일 뒤에 만료되며, 그 뒤에는 아무것도 발송되지 않습니다. 전송 규칙은 모든 요금제에서 작동합니다. 공유 메일함에서 팀원이 지난 24시간 안에 답장한 대화에 보내는 답장은 `reply_collision`으로 거부됩니다. 보내려면 `send_anyway: true`를 넣어 반복하세요.',
+        },
       ],
     },
     {
@@ -2389,13 +2833,13 @@ const ko = {
       id: 'webhooks',
       h: '새 메일 웹훅',
       blocks: [
-        { p: 'Pro와 Business에서는 메일함에 메일이 도착하면 MCPEmails가 지정한 URL로 POST 요청을 보내므로, 워크플로가 폴링 없이 새 메일에 맞춰 시작됩니다. 대시보드에서 엔드포인트를 만들고, 메일함을 선택하고, 한 번만 표시되는 서명 시크릿을 복사하세요. URL은 HTTPS여야 하며 포트는 443 또는 8443이어야 합니다. 테스트 버튼으로 서명된 `ping` 이벤트를 보낼 수 있습니다.' },
+        { p: 'Pro와 Business에서는 메일함에 메일이 도착하면 MCPEmails가 지정한 URL로 POST 요청을 보내므로, 워크플로가 폴링 없이 새 메일에 맞춰 시작됩니다. **API 키** 페이지의 **웹훅** → **웹훅 추가**에서 엔드포인트를 만들고, 메일함을 선택하고, 한 번만 표시되는 서명 시크릿을 복사하세요. 워크스페이스당 엔드포인트는 최대 10개이며, 모두 합쳐 최대 25개의 메일함을 지켜봅니다. URL은 HTTPS여야 하며 포트는 443 또는 8443이어야 합니다. 테스트 버튼으로 서명된 `ping` 이벤트를 보낼 수 있습니다.' },
         { h3: '이벤트' },
         { code: 'webhookPayload', lang: 'http' },
         {
           items: [
             '`type`은 `message.received`입니다. `message_ids`는 해당 메일함의 `INBOX` 폴더에 새로 온 메일을 이벤트당 최대 10개까지 나열하고, `count`는 도착한 메일 수이며 그보다 많을 수 있습니다.',
-            '기본적으로 페이로드에는 id만 담기고 내용은 없습니다. 헤더를 포함하도록 설정한 엔드포인트는 각 메일의 `id`, `from`, `subject`가 담긴 `messages` 목록도 받습니다.',
+            '기본적으로 페이로드에는 id만 담기고 내용은 없습니다. 헤더를 포함하도록 설정한 엔드포인트는 각 메일의 `id`, `from`, `subject`가 담긴 `messages` 목록도 받습니다. 헤더를 읽지 못한 경우에는 이벤트에 id와 `headers_omitted: true`만 담깁니다.',
             'API 키를 사용해 `email_read`(`action: "read"`, `inbox_id`, `message_id`)로 메일을 가져오세요. 그 키의 권한과 메일함 접근 권한이 평소처럼 적용됩니다.',
             '전달은 보통 메일이 도착한 뒤 약 2분 안에 이루어집니다. 메일함은 일정에 따라 확인하므로 즉시 전달되지는 않습니다.',
           ],
@@ -2504,7 +2948,7 @@ const zh = {
           ],
         },
         { h3: '权限范围' },
-        { p: '每个密钥只拥有你在创建时勾选的权限。之后可以通过 **编辑访问权限** 修改，改动在下一次调用时生效，无需重新连接。' },
+        { p: '每个密钥只拥有你在创建时勾选的权限。之后可以通过 **修改权限** 调整，改动在下一次调用时生效，无需重新连接。' },
         {
           table: {
             head: ['权限范围', '允许的操作'],
@@ -2513,9 +2957,9 @@ const zh = {
               ['`search:email`', '为旧密钥保留。搜索已由 `read:email` 覆盖。'],
               ['`send:email`', '发送、回复和转发。'],
               ['`manage:drafts`', '创建、更新和删除草稿。发送草稿还需要 `send:email`。'],
-              ['`manage:folders`', '移动、复制、标记和归档邮件；创建、重命名和删除文件夹。'],
-              ['`delete:email`', '删除和批量删除邮件。'],
-              ['`manage:contacts`', '从最近的邮件中搜索联系人。'],
+              ['`manage:folders`', '移动、复制、标记和归档邮件；创建、重命名和删除文件夹；将文件保存到 Google Drive 或 OneDrive。'],
+              ['`delete:email`', '删除和批量删除邮件。把邮件移到 Trash 或删除仍有邮件的文件夹时也需要它。'],
+              ['`manage:contacts`', '从最近的邮件和已连接的通讯录中搜索联系人。'],
               ['`schedule:email`', '定时发送以及管理已定时的邮件。'],
               ['`manage:automations`', '创建按计划运行、无需有人看管的规则。'],
             ],
@@ -2523,7 +2967,7 @@ const zh = {
         },
         { p: '从 `read:email` 开始，只在工作流确实需要时再添加写入权限。超出密钥权限范围的调用会在我们联系你的邮件服务器之前被拒绝。密钥的权限永远不会超过其所有者的访问权限：在所有者只有 Can read 的公司邮箱上，它无法发送。' },
         { h3: '收件箱访问' },
-        { p: '默认情况下，密钥可以访问工作区中的所有收件箱。要把它限定在其中几个，请在密钥上打开 **编辑访问权限**，在 **收件箱访问** 下选择收件箱。这一限制在每次调用时都会检查，所以限定在支持收件箱的密钥读不到财务收件箱，无论请求怎么写。' },
+        { p: '默认情况下，密钥可以访问其创建者可使用的所有收件箱：公司邮箱以及创建者自己的个人邮箱。要把它限定在其中几个，请在密钥上打开 **修改权限**，在 **可用邮箱** 下选择收件箱。这一限制在每次调用时都会检查，所以限定在支持收件箱的密钥读不到财务收件箱，无论请求怎么写。' },
         { h3: '连接器应用的 OAuth' },
         { p: '由用户自行连接的应用，例如 claude.ai、ChatGPT 和其他 MCP 客户端，使用 OAuth 而不是密钥登录：动态客户端注册、带 PKCE 的授权码，以及一个由用户选择权限范围和收件箱的授权页面。参见 [OAuth 连接](/docs#oauth)。对于你自己的脚本、服务器和工作流，API 密钥更简单。' },
       ],
@@ -2555,13 +2999,51 @@ const zh = {
           table: {
             head: ['响应', '何时出现', '如何处理'],
             rows: [
-              ['HTTP 401, `-32001`', '密钥缺失、格式错误、已撤销或已过期。', '修正 `Authorization` 头或创建新密钥。重试没有用。'],
-              ['HTTP 403, `-32004`, `insufficient_scope`', '密钥缺少此工具操作所需的权限范围。`data.required_scopes` 列出了可以放行的权限。', '通过 **编辑访问权限** 添加该权限范围，或换用另一个密钥。'],
-              ['HTTP 429, `-32003`, `rate_limit_exceeded`', '请求过多。`data.window` 说明哪个窗口已满。', '等待 `Retry-After` 秒（也在 `data.retry_after` 中），然后重试同一请求。'],
-              ['`-32602`', '未知的工具名。`data.available_tools` 列出该密钥可以调用的名称。', '使用 `tools/list` 中的名称。'],
-              ['`isError: true`, `invalid_arguments`', '参数未通过工具的 schema 校验。什么都没有执行。文本会指出每个错误的参数，如果参数名是猜的，还会给出实际存在的那个。', '修正参数。同样的参数会以同样的方式被拒绝。'],
-              ['`isError: true`, `usage_limit_reached`', '免费工作区已用完当月的邮件操作额度。', '等待 `_meta` 中的重置日期，或升级套餐。付费套餐的邮件操作不限量。'],
-              ['`isError: true`, 其他', '工具已运行但失败：邮件不存在、服务商拒绝、收件人无效等。', '阅读 `content[0].text`。它会说明发生了什么，以及是否有邮件被发出。'],
+              [
+                'HTTP 401, `-32001`',
+                '密钥缺失、格式错误、已撤销或已过期。',
+                '修正 `Authorization` 头或创建新密钥。重试没有用。',
+              ],
+              [
+                'HTTP 403, `-32004`, `insufficient_scope`',
+                '密钥缺少此工具操作所需的权限范围。`data.required_scopes` 列出了可以放行的权限。',
+                '通过 **修改权限** 添加该权限范围，或换用另一个密钥。',
+              ],
+              [
+                'HTTP 429, `-32003`, `rate_limit_exceeded`',
+                '请求过多。`data.window` 说明哪个窗口已满。',
+                '等待 `Retry-After` 秒（也在 `data.retry_after` 中），然后重试同一请求。',
+              ],
+              [
+                '`-32602`',
+                '未知的工具名。`data.available_tools` 列出该密钥可以调用的名称。',
+                '使用 `tools/list` 中的名称。',
+              ],
+              [
+                '`isError: true`, `invalid_arguments`',
+                '参数未通过工具的 schema 校验。什么都没有执行。文本会指出每个错误的参数，如果参数名是猜的，还会给出实际存在的那个。',
+                '修正参数。同样的参数会以同样的方式被拒绝。',
+              ],
+              [
+                '`isError: true`, `usage_limit_reached`',
+                '免费工作区已用完当月的邮件操作额度。',
+                '等待 `_meta` 中的重置日期，或升级套餐。付费套餐的邮件操作不限量。',
+              ],
+              [
+                '`isError: true`, `chat_confirmation_required`',
+                '收件箱设为 **在对话中确认**。没有发送任何内容。',
+                '在 5 秒到 30 分钟之后，带上 `_meta` 中的 `confirmation` 代码重复完全相同的调用。参见[发送审批](/docs/api#approval)。',
+              ],
+              [
+                '`isError: true`, `reply_collision`',
+                '在共享邮箱上，过去 24 小时内已有同事回复过同一对话。没有发送任何内容。',
+                '如果仍应发出回复，请带上 `send_anyway: true` 重复同一调用。',
+              ],
+              [
+                '`isError: true`, 其他',
+                '工具已运行但失败：邮件不存在、服务商拒绝、收件人无效等。',
+                '阅读 `content[0].text`。它会说明发生了什么，以及是否有邮件被发出。',
+              ],
             ],
           },
         },
@@ -2602,6 +3084,7 @@ const zh = {
             '在第一次调用仍在运行时重试会返回 `status: "processing"`。稍后再试。',
             '如果邮件服务商在接受之前就拒绝了发送，则什么都没有发出，键会被释放，这样完全相同的重试会真正发送。',
             '当结果不确定时，重放会返回 `status: "unknown"`。在用新键再次发送之前，请先检查已发送文件夹。',
+            '要查询某次发送是否已发出，请用 `action: "send_status"` 以及你用过的 `idempotency_key`，或发送结果中的 `send_id`，调用 `email_read`。它只读取我们的记录，从不发送。返回结果包含一个 `status`（例如 `sent`、`held`、`scheduled`、`failed` 或 `not_found`）以及 `safe_to_send_again`。',
           ],
         },
         { code: 'replay', lang: 'json' },
@@ -2611,7 +3094,22 @@ const zh = {
       id: 'approval',
       h: '发送审批',
       blocks: [
-        { p: '任何收件箱都可以暂留每一次发送，等人工审批。此时脚本的发送会返回带 `status: "pending_approval"` 的 `approval_id` 而不是直接发出，等有人在控制台批准后才会发送。这在所有套餐上都可用，是新自动化在证明自己之前的好默认设置。用同一个 `idempotency_key` 重试会报告该审批，而不是再创建一个。' },
+        {
+          p: '每个收件箱都有一条发送规则，在控制台的 **邮箱** → 该收件箱 → **发送规则** 中设置。它决定你的脚本发送邮件后会返回什么。',
+        },
+        {
+          items: [
+            '**自动发送**：邮件发出，结果中带有它的 `message_id`。',
+            '**发送前审批**：发送返回 `status: "pending_approval"`，附带 `approval_id` 和 `review_url`。此时没有任何内容发出。由已登录的人批准后才会发出：在 **审批** 页面、通过审批邮件，或在 MCPEmails 手机应用中。API 密钥永远不能批准。',
+            '**在对话中确认**：首次调用以 `isError: true` 和 `chat_confirmation_required` 被拒绝，不发送任何内容。`_meta["com.mcpemails/chat_confirmation"]` 带有一个 `confirmation` 代码。在至少 5 秒、最多 30 分钟之后，带上该代码作为 `confirmation` 重复完全相同的调用。邮件内容有变动则需要新代码。此规则面向聊天助手；无人值守的脚本应使用另外两种之一。',
+          ],
+        },
+        {
+          p: '即使收件箱设为 **自动发送**，发送也可能返回 `pending_approval`：当同一封邮件在一小时内发给了许多收件人，或 Business 工作区只允许某些收件人域名时。此时结果会带有 `hold_reason`。不要重新发送暂缓的邮件；用相同的 `idempotency_key` 重试会返回同一条审批请求，而不会创建第二条。',
+        },
+        {
+          p: '暂缓的发送默认在 1 天后过期（工作区也可选择 3、7 或 14 天），过期后不会发送任何内容。发送规则在所有套餐上都可用。在共享邮箱上，回复过去 24 小时内已被同事回复过的对话会以 `reply_collision` 被拒绝；带上 `send_anyway: true` 重复调用即可发出。',
+        },
       ],
     },
     {
@@ -2634,13 +3132,13 @@ const zh = {
       id: 'webhooks',
       h: '新邮件 webhook',
       blocks: [
-        { p: '在 Pro 和 Business 套餐上，当邮件到达收件箱时，MCPEmails 可以向你的 URL 发送 POST，让工作流由新邮件触发，而不必轮询。在控制台创建端点，选择它的收件箱，并复制只显示一次的签名密钥。URL 必须是 HTTPS，端口为 443 或 8443。用测试按钮发送一个带签名的 `ping` 事件。' },
+        { p: '在 Pro 和 Business 套餐上，当邮件到达收件箱时，MCPEmails 可以向你的 URL 发送 POST，让工作流由新邮件触发，而不必轮询。在 **API 密钥** 页面的 **Webhook** → **添加 Webhook** 下创建端点，选择它的收件箱，并复制只显示一次的签名密钥。一个工作区最多可有 10 个端点，它们合计最多监听 25 个收件箱。URL 必须是 HTTPS，端口为 443 或 8443。用测试按钮发送一个带签名的 `ping` 事件。' },
         { h3: '事件' },
         { code: 'webhookPayload', lang: 'http' },
         {
           items: [
             '`type` 为 `message.received`。`message_ids` 列出该收件箱 `INBOX` 文件夹中的新邮件，每个事件最多 10 条；`count` 是到达的数量，可能更多。',
-            '默认情况下负载只包含 id，不含内容。设置为包含邮件头的端点还会收到一个 `messages` 列表，含每封邮件的 `id`、`from` 和 `subject`。',
+            '默认情况下负载只包含 id，不含内容。设置为包含邮件头的端点还会收到一个 `messages` 列表，含每封邮件的 `id`、`from` 和 `subject`。当邮件头无法读取时，事件只携带 id，并带有 `headers_omitted: true`。',
             '用 API 密钥通过 `email_read`（`action: "read"`、`inbox_id` 和 `message_id`）获取邮件。该密钥的权限范围和收件箱访问照常生效。',
             '投递通常在邮件到达后约两分钟内完成。收件箱按计划检查，所以不是即时的。',
           ],

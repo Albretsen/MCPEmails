@@ -4,8 +4,8 @@
  * the build if a `new Resend(` appears anywhere else.
  *
  * IN EVERY ENVIRONMENT a refused or thrown send is reported to the owner
- * (./resend-failure-alert.ts). Staging retains the failure status but
- * redacts the provider response before logging or returning it.
+ * (./resend-failure-alert.ts). The answer passed back to the caller is
+ * unchanged.
  *
  * IN PRODUCTION (APP_ENV unset or `production`) nothing else changes: the
  * payload goes to Resend as given.
@@ -32,11 +32,9 @@
  * a lifecycle sequence) and a batch fills the position with an id starting
  * `skipped-invalid-recipient`.
  */
-import { createHash } from 'node:crypto';
-import { stagingNotice } from './staging-notice.ts';
 import { Resend } from 'resend';
 
-import { isAllowlistedAddress, isProduction, isStaging, recipientAllowlist } from '@/lib/env/app-env';
+import { isAllowlistedAddress, isProduction, recipientAllowlist } from '@/lib/env/app-env';
 
 import { fromDomain, reportResendFailure, type ResendFailure } from '@/lib/email/resend-failure-alert';
 
@@ -62,7 +60,7 @@ function maskAddress(address: string): string {
  * Removes every recipient outside the allowlist. Returns the filtered payload,
  * or null when no `to` recipient is left (cc/bcc alone never carry a send).
  */
-export function filterRecipients<T extends Addressed>(payload: T, allowlist: string[], redact = isStaging()): T | null {
+export function filterRecipients<T extends Addressed>(payload: T, allowlist: string[]): T | null {
   const dropped: string[] = [];
   const keep = (value: Recipients): string[] =>
     asList(value).filter((address) => {
@@ -74,7 +72,7 @@ export function filterRecipients<T extends Addressed>(payload: T, allowlist: str
   const cc = keep(payload.cc);
   const bcc = keep(payload.bcc);
   if (dropped.length > 0) {
-    console.warn(`[resend] non-production: dropped ${dropped.length} recipient(s) outside EMAIL_RECIPIENT_ALLOWLIST: ${redact ? '[redacted]' : dropped.join(', ')}`);
+    console.warn(`[resend] non-production: dropped ${dropped.length} recipient(s) outside EMAIL_RECIPIENT_ALLOWLIST: ${dropped.join(', ')}`);
   }
   if (to.length === 0) return null;
   const next = { ...payload, to };
@@ -101,7 +99,7 @@ export function isPlausibleAddress(address: unknown): boolean {
  * unchanged when all are fine, the filtered payload otherwise, or null when no
  * `to` recipient is left.
  */
-export function dropImplausibleRecipients<T extends Addressed>(payload: T, redact = isStaging()): T | null {
+export function dropImplausibleRecipients<T extends Addressed>(payload: T): T | null {
   const dropped: string[] = [];
   const keep = (value: Recipients): string[] =>
     asList(value).filter((address) => {
@@ -113,7 +111,7 @@ export function dropImplausibleRecipients<T extends Addressed>(payload: T, redac
   const cc = keep(payload.cc);
   const bcc = keep(payload.bcc);
   if (dropped.length === 0) return payload;
-  console.warn(`[resend] dropped ${dropped.length} recipient(s) that are not valid addresses: ${redact ? '[redacted]' : dropped.join(', ')}`);
+  console.warn(`[resend] dropped ${dropped.length} recipient(s) that are not valid addresses: ${dropped.join(', ')}`);
   if (to.length === 0) return null;
   const next = { ...payload, to };
   if (payload.cc !== undefined) next.cc = cc;
@@ -125,10 +123,10 @@ export function dropImplausibleRecipients<T extends Addressed>(payload: T, redac
  * Runs before the failure watcher, so a typo'd address never reaches Resend
  * and never raises the owner alert.
  */
-function guardRecipients(resend: Resend, staging: boolean): void {
+function guardRecipients(resend: Resend): void {
   const sendOne = resend.emails.send.bind(resend.emails);
   resend.emails.send = (async (payload, options) => {
-    const checked = dropImplausibleRecipients(payload as Addressed, staging);
+    const checked = dropImplausibleRecipients(payload as Addressed);
     if (!checked) {
       return {
         data: null,
@@ -147,7 +145,7 @@ function guardRecipients(resend: Resend, staging: boolean): void {
   if (!resend.batch) return;
   const sendBatch = resend.batch.send.bind(resend.batch);
   resend.batch.send = (async (payloads, options) => {
-    const checked = payloads.map((p) => dropImplausibleRecipients(p as Addressed, staging) as typeof p | null);
+    const checked = payloads.map((p) => dropImplausibleRecipients(p as Addressed) as typeof p | null);
     const live = checked.filter((p): p is (typeof payloads)[number] => p !== null);
     const invalidId = () => ({ id: `${INVALID_RECIPIENT_ID_PREFIX}-${crypto.randomUUID()}` });
     if (live.length === checked.length) return sendBatch(live, options);
@@ -183,15 +181,9 @@ function errorFields(error: unknown): { name: string; statusCode: number | null;
  * passed back unchanged, so callers keep their own handling. The report is not
  * awaited: a slow alert must never hold up a send.
  */
-function watchFailures(resend: Resend, report: Reporter, staging: boolean): void {
-  // Provider errors can echo addresses and body text. Strip them before
-  // reporting and before returning to dispatchers that persist a failure.
-  const safeFailure = (failure: ResendFailure): ResendFailure => staging ? {
-    ...failure, from: null, message: 'Email delivery failed',
-    name: failure.name === 'rate_limit_exceeded' ? failure.name : 'delivery_failed',
-  } : failure;
+function watchFailures(resend: Resend, report: Reporter): void {
   const fire = (failure: ResendFailure) => {
-    void report(safeFailure(failure)).catch(() => {});
+    void report(failure).catch(() => {});
   };
   const sendOne = resend.emails.send.bind(resend.emails);
   resend.emails.send = (async (payload, options) => {
@@ -199,14 +191,10 @@ function watchFailures(resend: Resend, report: Reporter, staging: boolean): void
     try {
       const result = await sendOne(payload, options);
       if (result.error) fire({ kind: 'one', from, count: 1, ...errorFields(result.error) });
-      if (staging && result.error) {
-        const { name, message, statusCode } = safeFailure({ kind: 'one', count: 1, from, ...errorFields(result.error) });
-        return { data: null, error: { name, message, statusCode }, headers: null };
-      }
       return result;
     } catch (err) {
       fire({ kind: 'one', from, count: 1, ...errorFields(err) });
-      throw staging ? new Error('Email delivery failed') : err;
+      throw err;
     }
   }) as typeof resend.emails.send;
 
@@ -217,14 +205,10 @@ function watchFailures(resend: Resend, report: Reporter, staging: boolean): void
     try {
       const result = await sendBatch(payloads, options);
       if (result.error) fire({ kind: 'batch', from, count: payloads.length, ...errorFields(result.error) });
-      if (staging && result.error) {
-        const { name, message, statusCode } = safeFailure({ kind: 'batch', count: payloads.length, from, ...errorFields(result.error) });
-        return { data: null, error: { name, message, statusCode }, headers: null };
-      }
       return result;
     } catch (err) {
       fire({ kind: 'batch', from, count: payloads.length, ...errorFields(err) });
-      throw staging ? new Error('Email delivery failed') : err;
+      throw err;
     }
   }) as typeof resend.batch.send;
 }
@@ -233,49 +217,29 @@ export function createResend(
   key: string,
   env: Record<string, string | undefined> = process.env,
   report: Reporter = reportResendFailure,
-  purpose: 'notice' | 'approval' | 'account' = 'notice',
 ): Resend {
   const resend = new Resend(key);
-  watchFailures(resend, report, isStaging(env));
-  guardRecipients(resend, isStaging(env));
+  watchFailures(resend, report);
+  guardRecipients(resend);
   if (isProduction(env)) return resend;
 
-  // Rebuild from a fixed template after recipient filtering. New senders default
-  // to a content-free notice. Only reviewed transactional senders keep their body.
-  const staging = isStaging(env);
-  function safePayload<T extends Addressed>(payload: T): T {
-    if (!staging || purpose === 'account') return payload;
-    const { subject, text, html } = stagingNotice(purpose === 'approval');
-    return {
-      from: env.BILLING_EMAIL_FROM ?? env.RESEND_FROM_EMAIL ?? 'MCPEmails <hello@mcpemails.com>',
-      to: asList(payload.to).map(address => (/<([^<>]+)>\s*$/.exec(address)?.[1] ?? address).trim()),
-      subject, text, html,
-      headers: { 'X-MCPEmails-Rule-Forward': 'notice' },
-    } as unknown as T;
-  }
-  function safeOptions<T extends { idempotencyKey?: string }>(options?: T) {
-    if (!staging) return options;
-    return options?.idempotencyKey
-      ? { idempotencyKey: createHash('sha256').update(options.idempotencyKey).digest('hex') }
-      : undefined;
-  }
   const allowlist = recipientAllowlist(env);
   const sendOne = resend.emails.send.bind(resend.emails);
 
   resend.emails.send = (async (payload, options) => {
-    const filtered = filterRecipients(payload as Addressed, allowlist, staging);
+    const filtered = filterRecipients(payload as Addressed, allowlist);
     if (!filtered) {
       console.warn('[resend] non-production: no allowlisted recipient left; send skipped');
       return { data: { id: skippedId() }, error: null, headers: null };
     }
-    return sendOne(safePayload(filtered) as typeof payload, safeOptions(options));
+    return sendOne(filtered as typeof payload, options);
   }) as typeof resend.emails.send;
 
   // Test doubles of the client may have no batch API.
   if (!resend.batch) return resend;
   const sendBatch = resend.batch.send.bind(resend.batch);
   resend.batch.send = (async (payloads, options) => {
-    const filtered = payloads.map((p) => filterRecipients(p as Addressed, allowlist, staging) as typeof p | null);
+    const filtered = payloads.map((p) => filterRecipients(p as Addressed, allowlist) as typeof p | null);
     const live = filtered.filter((p): p is (typeof payloads)[number] => p !== null);
     if (live.length < payloads.length) {
       console.warn(`[resend] non-production: ${payloads.length - live.length} of ${payloads.length} batch email(s) skipped`);
@@ -283,7 +247,7 @@ export function createResend(
     if (live.length === 0) {
       return { data: { data: payloads.map(() => ({ id: skippedId() })) }, error: null, headers: null };
     }
-    const result = await sendBatch(live.map(safePayload), safeOptions(options) as typeof options);
+    const result = await sendBatch(live, options);
     if (result.error || !result.data) return result;
     const sentIds = [...result.data.data];
     const data = filtered.map((p) => (p === null ? { id: skippedId() } : sentIds.shift() ?? { id: skippedId() }));

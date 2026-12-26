@@ -6,6 +6,7 @@ import {
   calendarEnabled,
   calendarStaging,
   getRollout,
+  rolloutMode,
   rolloutPolicy,
 } from "./calendar-rollout.ts";
 import { calendarCall, calendarListing } from "./calendar/service.ts";
@@ -237,4 +238,84 @@ Deno.test("pilot excludes Google from both provider lists and existing grants wh
   assertEquals(empty.calendarProviders, []);
   assertEquals(empty.contactProviders, []);
   assert(!empty.writes && !empty.contactWrites);
+});
+
+Deno.test("public read release honors pauses and forbids writes, imports and Google", () => {
+  const url = "https://mcpemails.com";
+  assert(calendarEnabled(url, "read"));
+  assert(!calendarEnabled(url + ".example.org", "read"));
+  const mode = rolloutMode(url, "read");
+  const row = {
+    ...active,
+    contact_imports: true,
+    contact_writes: true,
+    contact_providers: ["google", "graph", "carddav"],
+  };
+  const policy = rolloutPolicy(row, key.workspace_id, mode);
+  assertEquals(policy.calendarProviders, ["migadu"]);
+  assertEquals(policy.contactProviders, ["graph", "carddav"]);
+  assert(!policy.writes && !policy.contactWrites);
+  for (
+    const restricted of [{ enabled: false }, { workspace_ids: [] }, {
+      workspace_ids: ["elsewhere"],
+    }]
+  ) {
+    const closed = rolloutPolicy(
+      { ...row, ...restricted },
+      key.workspace_id,
+      mode,
+    );
+    assert(!closed.calendarProviders.length && !closed.contactProviders.length);
+  }
+});
+
+Deno.test("production admits Google only for named workspaces or the general release", () => {
+  const url = "https://mcpemails.com";
+  const row = {
+    ...active,
+    workspace_ids: null,
+    contact_providers: ["google", "graph"],
+    contact_writes: true,
+  };
+  const read = (extra: Record<string, unknown>, workspace = key.workspace_id) =>
+    rolloutPolicy({ ...row, ...extra }, workspace, rolloutMode(url, "read"));
+  for (
+    const extra of [
+      {},
+      { google_open: "true" },
+      { google_workspace_ids: null },
+      { google_workspace_ids: [crypto.randomUUID()] },
+      { google_open: true, enabled: false },
+      { google_workspace_ids: [key.workspace_id], enabled: false },
+    ]
+  ) {
+    const closed = read(extra);
+    assert(!closed.calendar("google", "") && !closed.contact("google"));
+    assert(!closed.googleApproved && !closed.writes);
+  }
+
+  const named = { google_workspace_ids: [key.workspace_id] };
+  const pilot = read(named);
+  assert(pilot.calendar("google", "") && pilot.contact("google"));
+  assert(pilot.googleApproved && pilot.writes);
+  assert(!pilot.contactWrites && !pilot.googleContactWrites);
+  assert(!read({ ...named, writes: false }).writes);
+  const elsewhere = read(named, crypto.randomUUID());
+  assert(!elsewhere.calendar("google", "") && !elsewhere.writes);
+  assert(elsewhere.calendar("caldav", "a · cdav.migadu.com"));
+
+  const open = read({ google_open: true });
+  assert(open.calendar("google", "") && open.contact("google"));
+  assert(open.googleApproved && !open.writes);
+  // Removing Google from the provider lists still pauses it.
+  assert(
+    !read({ google_open: true, calendar_providers: ["migadu"] })
+      .calendar("google", ""),
+  );
+
+  assertEquals(rolloutMode(url, "full"), "full");
+  assert(calendarEnabled(url, "full"));
+  const full = rolloutPolicy(row, key.workspace_id, "full");
+  assert(full.writes && full.contactWrites && !full.googleContactWrites);
+  assert(!full.calendar("google", ""));
 });

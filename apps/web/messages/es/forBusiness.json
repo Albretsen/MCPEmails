@@ -24,7 +24,7 @@
       "sender": {
         "tag": "Buzón común",
         "h": "Varias personas responden desde soporte@",
-        "p": "Con Business, cada miembro del equipo tiene su propio acceso al buzón compartido. Una persona puede <b>preparar un borrador</b> y otra con permiso de envío puede revisarlo en el mismo buzón."
+        "p": "Con Business, cada miembro del equipo tiene su propio acceso al buzón compartido. Una persona puede <b>preparar un borrador</b>, y un propietario o administrador del espacio de trabajo puede revisarlo y aprobarlo antes de que salga."
       },
       "routine": {
         "tag": "Aprobación",
@@ -80,7 +80,7 @@
       },
       "stored": {
         "h": "El correo que lee nunca se almacena",
-        "p": "Los mensajes se obtienen en vivo de tu proveedor en cada petición y se entregan a tu cliente de IA, sin guardar nada entre llamadas. Lo que almacenamos por buzón es el token o la contraseña, cifrados. La excepción es un mensaje que programes para más tarde: lo guardamos hasta que se envía y después conservamos un registro en tu historial."
+        "p": "Los mensajes se obtienen en vivo de tu proveedor en cada petición y se entregan a tu cliente de IA, sin guardar nada entre llamadas. Lo que almacenamos por buzón es el token o la contraseña, cifrados. Algunas funciones conservan parte de un mensaje durante un tiempo limitado: los envíos programados, los envíos retenidos para aprobación, los seguimientos y las posposiciones, y el registro de las automatizaciones. La página de seguridad detalla cada una."
       },
       "keys": {
         "h": "Claves limitadas a los buzones que elijas",
@@ -96,7 +96,7 @@
   "providers": {
     "eyebrow": "Cualquier proveedor",
     "title": "Conecta todos los buzones de la empresa, los aloje quien los aloje",
-    "sub": "La mayor parte del correo de empresa vive en el proveedor de hosting o en el registrador del dominio, y eso no es ningún problema. Cualquier buzón que hable IMAP y SMTP en los puertos estándar se conecta con su dirección, su servidor y su contraseña. IONOS, Hostinger, OVH, Namecheap y otros proveedores habituales se reconocen por la dirección y se rellenan solos. Gmail y Google Workspace se conectan con una contraseña de aplicación de Google. Microsoft 365 y Outlook se conectan iniciando sesión con Microsoft; en una cuenta de empresa de Microsoft 365, puede que tu administrador de TI tenga que aprobar MCPEmails una vez para toda la organización. iCloud, Fastmail (o iniciando sesión con Fastmail), Yahoo, Zoho y Yandex se conectan con una contraseña de aplicación.",
+    "sub": "La mayor parte del correo de empresa vive en el proveedor de hosting o en el registrador del dominio, y eso no es ningún problema. Cualquier buzón que hable IMAP y SMTP en los puertos estándar se conecta con su dirección, su servidor y su contraseña. IONOS, Hostinger, OVH, Namecheap y otros proveedores habituales se reconocen por la dirección y se rellenan solos. Gmail y Google Workspace se conectan con una contraseña de aplicación de Google. Microsoft 365 y Outlook se conectan iniciando sesión con Microsoft; en una cuenta de empresa de Microsoft 365, puede que tu administrador de TI tenga que aprobar MCPEmails una vez para toda la organización. iCloud, Yahoo y Yandex se conectan con una contraseña de aplicación. Fastmail y Zoho se conectan con su propio inicio de sesión o con una contraseña de aplicación.",
     "ctaImap": "Conecta cualquier buzón IMAP",
     "ctaGmail": "Conecta Gmail o Google Workspace",
     "ctaMicrosoft": "Conecta Microsoft 365",
@@ -147,7 +147,7 @@
       },
       {
         "q": "¿El correo de la empresa se almacena en vuestros servidores?",
-        "a": "No. El correo que lee tu agente se obtiene en vivo de tu proveedor en cada petición y no se conserva. Lo que almacenamos es el token o la contraseña de cada buzón, cifrados. La excepción es un mensaje que programes para más tarde: lo guardamos hasta que se envía y después conservamos un registro en tu historial."
+        "a": "No. El correo que lee tu agente se obtiene en vivo de tu proveedor en cada petición y no se conserva. Lo que almacenamos es el token o la contraseña de cada buzón, cifrados. Algunas funciones conservan parte de un mensaje durante un tiempo limitado: los envíos programados, los envíos retenidos para aprobación, los seguimientos y las posposiciones, y el registro de las automatizaciones. La página de seguridad detalla cada una."
       },
       {
         "q": "¿Y si un compañero también necesita acceso?",

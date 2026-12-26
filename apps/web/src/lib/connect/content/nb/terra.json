@@ -44,8 +44,8 @@
       "p": "Velg IMAP / SMTP og skriv inn hele adressen, for eksempel <code>nome@terra.com.br</code>, med postkassepassordet. Terra-vertene og -portene er forhåndsutfylt og ble bekreftet via en direkte TLS-tilkobling. Terra utsteder ikke programspesifikke passord, så har du lett etter et i innstillingene, er det ingenting å finne."
     },
     {
-      "h": "Lim MCP-URL-en inn i AI-klienten",
-      "p": "Lim https://mcpemails.com/api/mcp inn i Claude, Cursor eller ChatGPT, autoriser, så kan agenten lese, søke, sende, svare, videresende, planlegge og organisere Terra-postkassen."
+      "h": "Test tilgangen",
+      "p": "Velg Any Mailbox i ChatGPT. I Claude legger du til https://mcpemails.com/api/mcp som en egendefinert kobling. Gi bare lesetilgang først, og spør hvilke innbokser som er tilgjengelige."
     }
   ],
   "gotchas": [

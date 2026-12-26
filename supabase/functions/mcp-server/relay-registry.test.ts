@@ -108,6 +108,7 @@ Deno.test("origin refusal text: the measured cases match, the ordinary refusals 
       "NO [AUTHENTICATIONFAILED] Authentication failed.",
       "535 5.7.8 Error: authentication failed:",
       "NO [ALERT] Application-specific password required: https://support.google.com/accounts/answer/185833 (Failure)",
+      "NO [ALERT] The server details you are using seems incorrect.",
       "SMTP RCPT TO <x@sis.uz> rejected: 550 The account or domain may not exist, they may be blacklisted, or missing the proper dns entries.",
       "SMTP: expected 250, got 554 5.7.1 Message rejected due to content restrictions",
       "554 5.7.1 Message refused as spam AUP#In-1000",
@@ -251,6 +252,9 @@ Deno.test("smtp: a relayed 465 row is submitted on 587, everything else is untou
   assertEquals(relayedTransport({ ...base, port: 587, security: "starttls" }), { ...base, port: 587, security: "starttls" });
   const aruba = { ...base, host: "out.postassl.it", port: 465, security: "tls" as const };
   assertEquals(relayedTransport(aruba, false), { ...aruba, port: 587, security: "starttls" }, "465 stays off until the box carries it");
+  const bt = { ...aruba, host: "mail.btinternet.com" };
+  assertEquals(relayedTransport(bt, true), bt);
+  assertEquals(relayedTransport(bt, false), { ...bt, port: 587, security: "starttls" });
   const pec = { ...aruba, host: "smtps.pec.aruba.it" };
   assertEquals(relayedTransport(pec, true), pec);
   assertEquals(relayedTransport(pec, false), { ...pec, port: 587, security: "starttls" });

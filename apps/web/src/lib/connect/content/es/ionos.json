@@ -51,8 +51,8 @@
       "p": "Elige IMAP / SMTP y añade tu dirección de IONOS y la contraseña del buzón. Los servidores que se muestran arriba son los de ionos.com: para un buzón comprado en ionos.de, usa imap.ionos.de y smtp.ionos.de, y para ionos.co.uk los nombres .co.uk."
     },
     {
-      "h": "Pega la URL MCP en tu IA",
-      "p": "Pon https://mcpemails.com/api/mcp en Claude, Cursor o ChatGPT, autoriza, y tu agente tendrá la bandeja."
+      "h": "Prueba el acceso",
+      "p": "En ChatGPT, elige Any Mailbox. En Claude, añade https://mcpemails.com/api/mcp como conector personalizado. Empieza con acceso de solo lectura y pregunta qué buzones puede ver."
     }
   ],
   "gotchas": [

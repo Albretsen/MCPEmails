@@ -1,4 +1,5 @@
 import { checkProviderEvent, googleRules } from "./recurrence.ts";
+import { googleConnectionsClient } from "../google-connections-client.ts";
 import { Temporal } from "npm:@js-temporal/polyfill@0.5.1";
 import {
   CalendarError,
@@ -19,14 +20,13 @@ export async function refreshGoogle(
   write: boolean,
   save: (refresh: string) => Promise<void>,
 ): Promise<Provider> {
-  const id = Deno.env.get("GMAIL_CLIENT_ID");
-  const secret = Deno.env.get("GMAIL_CLIENT_SECRET");
-  requireValid(id && secret && refresh, "Reconnect Google Calendar.");
+  const client = googleConnectionsClient((name) => Deno.env.get(name));
+  requireValid(client && refresh, "Reconnect Google Calendar.");
   const { text } = await request(TOKEN, {
     method: "POST",
     body: new URLSearchParams({
-      client_id: id,
-      client_secret: secret,
+      client_id: client.id,
+      client_secret: client.secret,
       grant_type: "refresh_token",
       refresh_token: refresh,
     }),
@@ -113,6 +113,7 @@ function entry(event: Event, zone: string): Entry {
     title: event.summary ?? "",
     start: instant(event.start, zone),
     end: instant(event.end, zone),
+    time_zone: event.start.timeZone ?? zone,
     busy: event.status !== "cancelled" &&
       event.transparency !== "transparent" &&
       self?.responseStatus !== "declined",

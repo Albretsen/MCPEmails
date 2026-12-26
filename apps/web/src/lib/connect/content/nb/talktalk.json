@@ -44,8 +44,8 @@
       "p": "Velg IMAP / SMTP og skriv inn hele e-postadressen og passordet. Er ikke serverne fylt ut for deg, skriver du inn <code>mail.talktalk.net</code> på port 993 for IMAP og <code>smtp.talktalk.net</code> på port 587 for SMTP."
     },
     {
-      "h": "Lim MCP-URL-en inn i AI-klienten",
-      "p": "Lim https://mcpemails.com/api/mcp inn i Claude, Cursor eller ChatGPT, autoriser, så kan agenten lese, søke, sende, svare, videresende, planlegge og organisere TalkTalk Mail-e-posten din."
+      "h": "Test tilgangen",
+      "p": "Velg Any Mailbox i ChatGPT. I Claude legger du til https://mcpemails.com/api/mcp som en egendefinert kobling. Gi bare lesetilgang først, og spør hvilke innbokser som er tilgjengelige."
     }
   ],
   "gotchas": [

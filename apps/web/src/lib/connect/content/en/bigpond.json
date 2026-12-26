@@ -43,8 +43,8 @@
       "p": "Choose IMAP / SMTP and type the address in full, including <code>@bigpond.com</code>, <code>@bigpond.net.au</code> or <code>@telstra.com</code>. The Telstra hosts are prefilled. Do not substitute an older bigpond server name that you may still have saved in another mail app."
     },
     {
-      "h": "Paste the MCP URL into your AI",
-      "p": "Drop https://mcpemails.com/api/mcp into Claude, Cursor or ChatGPT, authorise, and your agent has the inbox."
+      "h": "Test one inbox",
+      "p": "In ChatGPT, connect <b>Any Mailbox</b>. In Claude, add https://mcpemails.com/api/mcp as a custom connector. Choose read-only access and ask “Which inboxes can you see? List the three newest subjects in my Inbox.”"
     }
   ],
   "gotchas": [

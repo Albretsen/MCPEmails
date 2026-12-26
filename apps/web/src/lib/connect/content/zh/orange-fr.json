@@ -42,8 +42,8 @@
       "p": "登录 orange.fr 上的 Espace client，打开 <b>Connexion et sécurité</b> 部分。那里显示的专用密码就是 Orange 希望你用于 POP、IMAP 和 SMTP 的密码。它与你登录 orange.fr 的密码是不同的值，Orange 专门推荐将其用于邮件软件。"
     },
     {
-      "h": "粘贴到 MCPEmails，再把 MCP URL 粘贴到你的 AI",
-      "p": "选择 IMAP / SMTP，输入完整地址（例如 nom@orange.fr），粘贴专用密码。Orange 的服务器和端口已自动填好。然后把 https://mcpemails.com/api/mcp 粘贴到 Claude、Cursor 或 ChatGPT 中，完成授权，代理便拥有该收件箱。"
+      "h": "测试访问权限",
+      "p": "选择 IMAP / SMTP，输入完整地址（例如 nom@orange.fr），粘贴专用密码。Orange 的服务器和端口已自动填好。在 ChatGPT 中选择 Any Mailbox。在 Claude 中将 https://mcpemails.com/api/mcp 添加为自定义连接器。先授予只读权限，再询问可以访问哪些邮箱。"
     }
   ],
   "gotchas": [

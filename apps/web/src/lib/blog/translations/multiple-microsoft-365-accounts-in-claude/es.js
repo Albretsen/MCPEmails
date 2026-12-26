@@ -6,9 +6,11 @@ const translation = {
 
 ## Comprueba qué tienes en Outlook
 
-- **Dos cuentas con credenciales distintas.** Comprueba que tu [plan](/pricing) admite los dos buzones y que tu empresa permite usar Claude.
-- **Dos alias de una cuenta.** Conecta una vez el buzón receptor. Revisa el campo Para en un mensaje de prueba. El reenvío puede ocultar la dirección original.
-- **Un buzón compartido al que accedes con tu cuenta.** Puede que no tenga credenciales propias. El [conector de Microsoft 365 de Claude](https://support.claude.com/en/articles/15183774-connect-to-microsoft-365) permite buscar con tus permisos de Outlook. Consulta a TI antes de tratarlo como otra cuenta.
+Abre Outlook y comprueba cómo cambias de dirección. Conviene distinguirlo antes de elegir un plan.
+
+- **Dos cuentas con inicios de sesión distintos.** Sigue los pasos de más abajo. Comprueba que tu [plan de MCPEmails](/pricing) admite las dos bandejas y que tu organización permite el acceso a través de Claude.
+- **Dos alias en una misma cuenta.** Conecta una sola vez el buzón receptor. Pide a Claude que revise la línea Para de un mensaje de prueba. Si una regla de reenvío reescribe esa cabecera, filtrar por la dirección original puede dejar correo sin encontrar.
+- **Un buzón compartido al que accedes con tu cuenta.** Un buzón delegado no tiene credenciales propias. En **Conectar bandeja**, selecciona Outlook, marca **Buzón compartido o delegado**, introduce su dirección e inicia sesión con tu propia cuenta de trabajo. Leer requiere Full Access a ese buzón, y enviar requiere Send As o Send on Behalf. Si TI ya aprobó MCPEmails antes, tiene que aprobar una vez más para los buzones compartidos.
 - **Clientes distintos.** Usa un [espacio de trabajo por cliente](/blog/ai-email-for-agencies-and-client-work) y una conversación aparte para cada proyecto.
 
 ## Conecta las dos cuentas de trabajo

@@ -85,6 +85,9 @@
         "Nobody, owner and admins included, can open someone else's personal mailbox.",
         "Members see their own access under What you can reach, on Members."
       ],
+      "body": [
+        "Owners and admins change an inbox's sending rule and approve sends from company mailboxes. Sends from a personal mailbox are approved by its owner only. Members can look at requests from company mailboxes, not decide them."
+      ],
       "links": [
         {
           "label": "Members",
@@ -102,7 +105,7 @@
       "summary": "New mailboxes start private. The person who connected one can share it with the workspace.",
       "keywords": "personal private company-wide company mailbox shared share team visibility who can use it make personal",
       "steps": [
-        "In Inboxes, click the mailbox to open its details.",
+        "In Inboxes, click the mailbox, then choose the Access and AI tab.",
         "Under Who can use it, pick Company-wide. Everyone in the workspace can then send from it.",
         "An owner or admin can narrow that on Members, under Company mailboxes.",
         "To give a company mailbox back to one person, an owner or admin opens it there, then Advanced, Make personal."
@@ -153,9 +156,9 @@
       "summary": "Each of you keeps your own mailboxes private, and you both send from the shared one.",
       "keywords": "two people partners separate businesses share one mailbox shared inbox setup example colleague",
       "steps": [
-        "The owner invites the other person from Members, as Member.",
+        "The owner invites the other person from Members, as Member. Inviting needs the Business plan.",
         "Each of you connects your own mailboxes. They start Private, so only you can use yours.",
-        "Whoever connected the shared mailbox opens it in Inboxes and sets Who can use it to Company-wide.",
+        "Whoever connected the shared mailbox opens it in Inboxes and, on the Access and AI tab, sets Who can use it to Company-wide.",
         "You can both send from it now. Nothing else is shared."
       ],
       "links": [
@@ -175,8 +178,8 @@
       "summary": "Share support@ with the people who answer it, and choose who may send.",
       "keywords": "support team helpdesk shared mailbox support@ agents setup example who can send read only",
       "steps": [
-        "Connect support@, open it in Inboxes and set Who can use it to Company-wide.",
-        "Invite each person from Members, as Member.",
+        "Connect support@, open it in Inboxes and, on the Access and AI tab, set Who can use it to Company-wide.",
+        "Invite each person from Members, as Member. Inviting needs the Business plan.",
         "Under Company mailboxes, open support@ and set Shared with to Chosen people only.",
         "Give the people who answer Can send, and anyone who only reads or drafts Can read. Choose Save.",
         "To check replies before they go out, turn on review for support@."
@@ -265,11 +268,12 @@
     {
       "id": "password-and-sign-in",
       "title": "Change or reset your password",
-      "summary": "Change it in Settings, or reset it from Forgot password? on the sign-in page.",
-      "keywords": "password change reset forgot sign in login magic link google github",
+      "summary": "Change it in Settings, under Sign-in, or reset it from Forgot password? on the sign-in page.",
+      "keywords": "password change reset forgot set password confirm sign in login magic link google github",
       "steps": [
-        "In Settings, fill in Current password and New password, then Update password.",
+        "In Settings, under Sign-in, fill in Current password, New password and Confirm new password, then Update password.",
         "Use at least 8 characters.",
+        "Signed up with Google or GitHub? Under Set a password, fill in New password and Confirm new password, then Set password.",
         "Forgot it? Choose Forgot password? on the sign-in page. The link lasts 60 minutes.",
         "You can also sign in with Google, GitHub or a magic link."
       ],
@@ -277,6 +281,39 @@
         {
           "label": "Settings",
           "href": "/dashboard/settings"
+        },
+        {
+          "label": "Link Google or GitHub",
+          "href": "/help#article-sign-in-methods"
+        }
+      ]
+    },
+    {
+      "id": "sign-in-methods",
+      "title": "Link Google or GitHub to your account",
+      "summary": "In Settings, under Sign-in, link or unlink Google and GitHub so every sign-in lands in the same account.",
+      "keywords": "sign-in methods link unlink google github login social password removed api keys removed connections reset",
+      "steps": [
+        "Open Settings, then Sign-in.",
+        "Under Sign-in methods, choose Link Google or Link GitHub and finish on their page.",
+        "To remove one, choose Unlink. You need at least one other way to sign in.",
+        "To add a password to an account made with Google or GitHub, use Set a password on the same page."
+      ],
+      "body": [
+        "The first time you sign in with or link a Google or GitHub login that has the same email address as a password account, MCPEmails removes the old password, your API keys and your AI app connections, and emails you. Inboxes and settings stay. Afterwards, set a new password and connect your apps again."
+      ],
+      "links": [
+        {
+          "label": "Settings",
+          "href": "/dashboard/settings"
+        },
+        {
+          "label": "Change or reset your password",
+          "href": "/help#article-password-and-sign-in"
+        },
+        {
+          "label": "Dashboard API keys",
+          "href": "/dashboard/keys"
         }
       ]
     },
@@ -300,20 +337,47 @@
     {
       "id": "audit-log",
       "title": "See which tool calls ran",
-      "summary": "The audit log on Security lists every MCP tool call, with its inbox, API key and status.",
+      "summary": "The audit log on Security lists MCP tool calls, with the person, inbox, API key and status.",
       "keywords": "audit log activity history tool calls who what when api key security trail",
       "steps": [
         "Open Security.",
         "Scroll to Audit log.",
-        "Each row shows the tool, inbox, API key, status, timestamp and duration."
+        "Each row shows the tool, person, inbox, API key, status, timestamp and duration.",
+        "To find one send, use Search by send ID or Message-ID."
       ],
       "body": [
-        "The log never records email subjects, bodies or recipients."
+        "Owners and admins see every call, plus Team changes and Export CSV. Members see the calls on inboxes they can see. The log never records email subjects, bodies or recipients."
       ],
       "links": [
         {
           "label": "Security",
           "href": "/dashboard/security"
+        }
+      ]
+    },
+    {
+      "id": "webhooks-new-mail",
+      "title": "Get a webhook when new mail arrives",
+      "summary": "On Pro and Business, MCPEmails sends a signed POST to your URL when mail arrives, usually within two minutes.",
+      "keywords": "webhook webhooks new mail event post endpoint url signing secret n8n trigger deliveries send test payload",
+      "steps": [
+        "Open API keys and choose Add webhook.",
+        "Enter the Endpoint URL. It must start with https://.",
+        "To change the Payload or the Inboxes, open Advanced. Then choose Create webhook.",
+        "Copy the signing secret. It is shown only once.",
+        "Choose Send test to send a test event. Deliveries lists each attempt and its result."
+      ],
+      "body": [
+        "The payload lists the IDs of the new messages, plus sender and subject if you pick Message IDs, sender and subject. It never holds the message body: your receiver reads the mail with an API key. Owners and admins manage webhooks. A workspace can have up to 10, watching up to 25 inboxes."
+      ],
+      "links": [
+        {
+          "label": "Webhook reference",
+          "href": "/docs/api"
+        },
+        {
+          "label": "Dashboard API keys",
+          "href": "/dashboard/keys"
         }
       ]
     },
@@ -362,14 +426,17 @@
     {
       "id": "data-and-privacy",
       "title": "What we store about your email",
-      "summary": "Email content is never stored, except scheduled or held sends. Mailbox passwords are encrypted.",
+      "summary": "Mail your assistant reads is not stored. A few features you turn on keep a small part for a limited time.",
       "keywords": "privacy data stored storage encryption encrypted gdpr eu training credentials password token delete export",
       "steps": [
-        "Mail your assistant reads or sends now is fetched live and never stored.",
+        "Mail your assistant reads or sends now is fetched live and not stored.",
         "A scheduled or held message is stored until it is sent or decided. Its content is cleared 7 days after that, and held requests are deleted after 90 days.",
-        "Mailbox passwords and tokens are encrypted with AES-256-GCM.",
-        "Account data is stored in the EU, in Stockholm. Your email never trains AI models.",
-        "To request a copy of your data, write to us."
+        "Follow-ups and snoozes keep the subject, sender and recipients, encrypted. The automation run log keeps the sender and the first 120 characters of the subject for 90 days.",
+        "Mailbox passwords and tokens are encrypted with AES-256-GCM. Account data is stored in the EU, in Stockholm.",
+        "Your email never trains AI models. To request a copy of your data, write to us."
+      ],
+      "body": [
+        "Invoice collection keeps details of the documents it finds, encrypted. A file you upload to attach is kept for about 2 hours. The Privacy policy has the full list."
       ],
       "links": [
         {

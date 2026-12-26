@@ -25,12 +25,12 @@ Deux parties : connecter la boîte, puis connecter l'agent. Elles sont séparée
 ### Étape 1 : ajoutez la boîte
 
 1. [Commencez gratuitement](/signup) et ouvrez le tableau de bord.
-2. Allez dans **Inboxes → Connect Inbox** et choisissez **Outlook**.
+2. Allez dans **Boîtes → Connecter la boîte** et choisissez **Outlook**.
 3. Cliquez sur **Se connecter avec Microsoft**. Vous êtes envoyé sur la page de connexion de Microsoft.
 4. Connectez-vous avec votre compte Microsoft et terminez la MFA si votre compte l'utilise.
 5. Lisez l'écran de consentement et approuvez. Microsoft indique que l'application provient d'un éditeur vérifié, et demande l'autorisation de lire et d'écrire vos e-mails, d'envoyer des e-mails en votre nom et de garder l'accès jusqu'à ce que vous déconnectiez.
 
-MCPEmails stocke le jeton OAuth obtenu, chiffré, et rien d'autre de votre boîte. Vous ne saisissez jamais votre mot de passe Microsoft dans MCPEmails, et il n'y a pas de mot de passe d'application à générer. C'est la principale différence avec les fournisseurs IMAP : [iCloud, Fastmail et les boîtes IMAP génériques](/blog/connect-icloud-fastmail-imap-to-claude) utilisent à la place un mot de passe spécifique à l'application (Fastmail propose aussi sa propre connexion).
+MCPEmails stocke le jeton OAuth obtenu, chiffré, et non une copie de votre boîte. Vous ne saisissez jamais votre mot de passe Microsoft dans MCPEmails, et il n'y a pas de mot de passe d'application à générer. C'est la principale différence avec les fournisseurs IMAP : [iCloud, Fastmail et les boîtes IMAP génériques](/blog/connect-icloud-fastmail-imap-to-claude) utilisent à la place un mot de passe spécifique à l'application (Fastmail propose aussi sa propre connexion).
 
 ### Si votre organisation doit d'abord approuver l'application
 
@@ -48,11 +48,15 @@ Votre administrateur approuve l'application pour l'organisation, et chaque perso
 
 Certains comptes Microsoft n'ont pas de boîte Exchange Online, par exemple un compte administrateur sans licence Exchange, ou une organisation dont les e-mails sont hébergés ailleurs. MCPEmails refuse ces comptes parce qu'il n'y a rien à connecter, et vous le dit. Si vos e-mails se trouvent en réalité sur un autre serveur, connectez l'adresse en IMAP.
 
+### S'il s'agit d'une boîte partagée ou déléguée
+
+Une boîte partagée n'a pas de connexion à elle : vous la connectez donc par la vôtre. Allez dans **Boîtes → Connecter la boîte**, choisissez **Outlook**, cochez **Boîte partagée ou déléguée**, saisissez l'adresse de la boîte, cliquez sur **Se connecter avec Microsoft** et connectez-vous avec votre propre compte professionnel. Il vous faut Full Access pour lire la boîte, et Send As ou Send on Behalf pour envoyer depuis celle-ci. Une approbation d'administrateur donnée plus tôt pour des boîtes ordinaires ne couvre pas les boîtes partagées : cochez d'abord la case, puis envoyez le nouveau lien d'approbation à votre administrateur.
+
 ### Étape 2 : connectez votre agent
 
 Vous connectez un client une fois, et la même configuration fonctionne pour toutes les boîtes de votre compte. Pour les clients compatibles OAuth (claude.ai, Claude Desktop, Cursor), dans claude.ai c'est :
 
-**Customize → Connectors → Add connector → collez l'URL → Connect → connectez-vous et approuvez.**
+**Customize → Connectors → + Add → Add custom connector → collez l'URL → Continue → Add → connectez-vous et approuvez.**
 
 L'endpoint est :
 
@@ -60,9 +64,9 @@ L'endpoint est :
 https://mcpemails.com/api/mcp
 \`\`\`
 
-Quand vous cliquez sur Connect, vous vous connectez à votre compte MCPEmails et choisissez le niveau d'accès sur notre écran de consentement : **Lecture seule**, **Standard** (ajoute l'envoi et les brouillons), **Accès complet** (ajoute la programmation, les dossiers et la suppression), ou **Personnalisé** pour activer les permissions une par une. Aucune clé d'API ne change de mains.
+Quand vous cliquez sur **Add**, vous vous connectez à votre compte MCPEmails et choisissez le niveau d'accès sur notre écran de consentement : **Lecture seule**, **Standard** (ajoute l'envoi et les brouillons), **Accès complet** (ajoute la programmation, les dossiers et la suppression), ou **Personnalisé** pour activer les permissions une par une. Aucune clé d'API ne change de mains.
 
-Pour les clients qui ne parlent pas OAuth (Cline, plugins JetBrains, vos propres scripts, cURL brut), générez une clé à portée limitée dans **Dashboard → API Keys** et envoyez-la sous la forme \`Authorization: Bearer <api-key>\`. Le guide complet pour ces clients se trouve dans [l'e-mail pour les agents IA dans Cursor, Cline et VS Code](/blog/email-for-ai-agents-cursor-cline-vscode). Si vous hésitez entre les deux approches, [OAuth ou clés d'API pour l'accès IA à l'e-mail](/blog/oauth-vs-api-keys-ai-email-access) détaille les compromis.
+Pour les clients qui ne parlent pas OAuth (Cline, plugins JetBrains, vos propres scripts, cURL brut), générez une clé à portée limitée dans **Tableau de bord → Clés API** et envoyez-la sous la forme \`Authorization: Bearer YOUR_API_KEY\`. Le guide complet pour ces clients se trouve dans [l'e-mail pour les agents IA dans Cursor, Cline et VS Code](/blog/email-for-ai-agents-cursor-cline-vscode). Si vous hésitez entre les deux approches, [OAuth ou clés d'API pour l'accès IA à l'e-mail](/blog/oauth-vs-api-keys-ai-email-access) détaille les compromis.
 
 Vous avez deux comptes professionnels ? [Connectez plusieurs comptes Microsoft 365 à Claude](/blog/multiple-microsoft-365-accounts-in-claude) et testez chaque adresse séparément.
 
@@ -73,7 +77,7 @@ Outlook se connecte via Microsoft Graph, pas via IMAP. Chaque appel d'outil de v
 ## Ce que votre agent peut faire avec une boîte Outlook
 
 - Lire et rechercher des e-mails.
-- Envoyer, répondre et transférer. Un message envoyé peut contenir jusqu'à 10 Mo de pièces jointes, et le téléchargement d'une pièce jointe ou le transfert d'un original avec ses pièces jointes fonctionne jusqu'à 25 Mo.
+- Envoyer, répondre et transférer. Un message envoyé peut contenir jusqu'à 15 Mo de pièces jointes, et le téléchargement d'une pièce jointe ou le transfert d'un original avec ses pièces jointes fonctionne jusqu'à 25 Mo.
 - Travailler avec des brouillons et programmer un envoi pour plus tard.
 - Travailler avec les dossiers, y compris les dossiers imbriqués.
 - Déplacer, copier et archiver des messages.

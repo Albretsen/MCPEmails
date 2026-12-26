@@ -1,5 +1,5 @@
 {
-  "_rules": "Every claim here must be backed by code or an existing page: approval hold (dashboard, every plan), read-only keys (/docs/read-only-access), key limited to chosen mailboxes, live fetch with the stored exceptions listed on /security section 2, database in Stockholm with edge functions in US East (/privacy), self-host (/self-hosting). No compliance, certification, privilege or ethics-rule claims. Prompts use example.com style names only.",
+  "_rules": "Every claim here must be backed by code or an existing page: approval hold (dashboard, every plan), read-only keys (/docs/read-only-access), key limited to chosen mailboxes, live fetch with the stored exceptions listed on /security section 2, database in Stockholm with edge functions in Frankfurt (/privacy), self-host (/self-hosting). No compliance, certification, privilege or ethics-rule claims. Prompts use example.com style names only.",
   "meta": {
     "title": "IA y correo para despachos de abogados: Claude y ChatGPT",
     "description": "Claude o ChatGPT leen, buscan y redactan en los buzones del despacho. Los envíos pueden esperar la aprobación de un abogado. IMAP, Gmail o Microsoft 365."
@@ -80,7 +80,7 @@
     "title": "Los hechos, sin adornos, para tu revisión de TI o de riesgos",
     "items": [
       "Los datos de cuenta y de configuración se almacenan en la UE, en Estocolmo (Suecia), para todos los clientes.",
-      "Las funciones que se conectan a tu buzón se ejecutan en Estados Unidos (US East). El correo pasa por ellas para responder a una petición y no se almacena allí.",
+      "Las funciones que se conectan a tu buzón se ejecutan en la UE (Fráncfort, Alemania). El correo pasa por ellas para responder a una petición y no se almacena allí. Una petición puede pasar por un punto de red fuera de la UE de camino a ellas.",
       "Las contraseñas de los buzones y los tokens de OAuth se cifran con AES-256-GCM antes de escribirse en la base de datos.",
       "El cliente de IA que elijas (Claude, ChatGPT u otro) recibe los mensajes que tu asistente pide leer, bajo las condiciones de ese proveedor. Revisa esas condiciones, y tus propias normas profesionales, antes de conectar correo de clientes.",
       "MCPEmails no dispone de un informe SOC 2 ni de ninguna certificación del sector jurídico. Si tu despacho necesita que el correo permanezca en sus propios servidores, todo el sistema puede alojarse en ellos."

@@ -43,8 +43,8 @@
       "p": "In the mailcow UI, open Configuration then Mailboxes. Confirm the address is active and, if you do not know its password, set a new one there. Then add the inbox in MCPEmails: choose IMAP / SMTP, enter the MAILCOW_HOSTNAME host and the mailbox credentials."
     },
     {
-      "h": "Paste the MCP URL into your AI",
-      "p": "Drop https://mcpemails.com/api/mcp into Claude, Cursor or ChatGPT, authorize, and your agent has the inbox."
+      "h": "Test one inbox",
+      "p": "In ChatGPT, connect <b>Any Mailbox</b>. In Claude, add https://mcpemails.com/api/mcp as a custom connector. Choose read-only access and ask “Which inboxes can you see? List the three newest subjects in my Inbox.”"
     }
   ],
   "gotchas": [

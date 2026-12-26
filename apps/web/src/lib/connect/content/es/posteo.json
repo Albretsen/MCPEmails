@@ -45,8 +45,8 @@
       "p": "Elige IMAP / SMTP e introduce tu dirección completa de Posteo y luego la contraseña. El servidor ya viene rellenado como <code>posteo.de</code> para ambos sentidos, verificado con una conexión TLS en vivo, y la contraseña de salida debe rellenarse además de la de entrada, porque Posteo siempre autentica el envío."
     },
     {
-      "h": "Pega la URL MCP en tu IA",
-      "p": "Pon https://mcpemails.com/api/mcp en Claude, Cursor o ChatGPT, autoriza, y tu agente tendrá la bandeja."
+      "h": "Prueba el acceso",
+      "p": "En ChatGPT, elige Any Mailbox. En Claude, añade https://mcpemails.com/api/mcp como conector personalizado. Empieza con acceso de solo lectura y pregunta qué buzones puede ver."
     }
   ],
   "gotchas": [

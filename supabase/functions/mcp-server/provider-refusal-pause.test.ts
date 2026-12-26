@@ -198,7 +198,8 @@ Deno.test("every send path keys its refusals and answers a content refusal plain
   for (const [handler, key, result] of sites) {
     const start = SOURCE.indexOf(`async function ${handler}(`);
     const body = SOURCE.slice(start, SOURCE.indexOf("\nasync function ", start + 1));
-    assert(body.includes(result.replace("contentRefusedResult", "ipBlockedResult")));
+    assert(body.includes(result.replace("contentRefusedResult", "smtpRefusalResult")));
+    assert(body.includes("instanceof SmtpIpBlockedError || err instanceof SmtpRateLimitError"));
     assert(body.indexOf("instanceof SmtpIpBlockedError") < body.indexOf("instanceof SmtpNotSentError)"));
     assert(body.includes(key), `${handler} passes a message key`);
     assert(body.includes(result), `${handler} returns the content-refused result`);

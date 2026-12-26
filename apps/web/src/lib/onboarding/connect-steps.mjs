@@ -10,6 +10,7 @@
  * Wait timings: .../11-live-first-call-detection.md (R2, R3).
  */
 import { deviceClass } from '../acquisition-device.mjs';
+import { helpHref } from '../support/help-links.mjs';
 
 // ── Vocabulary shared with the server (src/lib/onboarding/assist.ts) ────────
 
@@ -64,10 +65,10 @@ export function restartKind(client) {
   return 'cli';
 }
 
-/** /docs/<slug> for a chip id. */
+/** /docs/<slug> for a chip id, in the reader's language when the guide exists in it, else in English. */
 const DOCS_SLUGS = Object.freeze({ claude_code: 'claude-code', gemini: 'gemini-cli' });
-export function docsPath(client) {
-  return `/docs/${DOCS_SLUGS[client] ?? client}`;
+export function docsPath(client, locale = 'en') {
+  return helpHref(locale, `/docs/${DOCS_SLUGS[client] ?? client}`);
 }
 
 /**

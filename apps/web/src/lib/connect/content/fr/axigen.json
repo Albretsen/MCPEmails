@@ -45,8 +45,8 @@
       "p": "Sous Domains and Accounts, ouvrez le compte ou la classe de compte à laquelle il appartient et vérifiez qu'IMAP figure parmi les services autorisés. Ajoutez ensuite la boîte dans MCPEmails : choisissez IMAP / SMTP, saisissez votre nom d'hôte Axigen, l'adresse complète du compte et son mot de passe."
     },
     {
-      "h": "Collez l'URL MCP dans votre IA",
-      "p": "Ajoutez https://mcpemails.com/api/mcp dans Claude, Cursor ou ChatGPT, autorisez l'accès, et votre agent dispose de la boîte."
+      "h": "Tester l’accès",
+      "p": "Dans ChatGPT, choisissez Any Mailbox. Dans Claude, ajoutez https://mcpemails.com/api/mcp comme connecteur personnalisé. Accordez un accès en lecture seule et demandez quelles boîtes sont accessibles."
     }
   ],
   "gotchas": [

@@ -6,6 +6,7 @@ import { Icon, Btn } from '../Primitives';
 import { useAppLocale } from '../i18n/AppLocaleProvider';
 import { planDisplayName } from './Pages';
 import { eurCentsFor } from '@/lib/stripe/eur-prices';
+import { isKey } from '@/lib/keyboard.mjs';
 
 /**
  * CheckoutSuccessPanel: the confirmation a customer sees on return from Stripe.
@@ -153,7 +154,7 @@ export function CheckoutSuccessPanel({
   // Escape dismisses, like every other dialog in the dashboard.
   useEffect(() => {
     const onKeyDown = (e) => {
-      if (e.key === 'Escape' && onDismiss) onDismiss();
+      if (isKey(e, 'Escape') && onDismiss) onDismiss();
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);

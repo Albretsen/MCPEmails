@@ -58,8 +58,8 @@
       "p": "Le mot de passe appartient à chaque boîte et a été défini à sa création sous <b>MAIL</b>, <b>LISTA KONT</b> dans cyber_Admin (ou sous <b>Konta e-mail</b> dans DirectAdmin). Ce n'est pas le mot de passe du Panel Klienta. Si vous ne le connaissez pas, définissez-en un nouveau pour cette boîte ; rien d'autre n'est touché."
     },
     {
-      "h": "Saisissez-les dans MCPEmails et collez l'URL MCP dans votre IA",
-      "p": "Choisissez IMAP / SMTP, saisissez l'adresse complète, par exemple biuro@twojadomena.pl, le mot de passe de la boîte et le nom de votre serveur, avec 993 et SSL pour IMAP et 465 et SSL pour SMTP. Puis collez https://mcpemails.com/api/mcp dans Claude, Cursor ou ChatGPT, autorisez, et votre agent a la boîte."
+      "h": "Tester l’accès",
+      "p": "Choisissez IMAP / SMTP, saisissez l'adresse complète, par exemple biuro@twojadomena.pl, le mot de passe de la boîte et le nom de votre serveur, avec 993 et SSL pour IMAP et 465 et SSL pour SMTP. Dans ChatGPT, choisissez Any Mailbox. Dans Claude, ajoutez https://mcpemails.com/api/mcp comme connecteur personnalisé. Accordez un accès en lecture seule et demandez quelles boîtes sont accessibles."
     }
   ],
   "gotchas": [

@@ -173,6 +173,20 @@ const COPY: Record<EmailLocale, LifecycleCopy> = {
     reasonPaywall: 'MCPEmails 워크스페이스가 Free 요금제의 한도에 도달하여 이 메일을 보내드립니다.',
     reasonReset: '지난달 MCPEmails 워크스페이스가 Free 요금제의 월간 한도에 도달하여 이 메일을 보내드립니다.',
   },
+  zh: {
+    lang: 'zh-CN',
+    hi: '你好，',
+    repliesToMe: '回复会直接发到我这里，不进工单系统。',
+    unsubscribeLabel: '退订这类邮件',
+    stop: '。',
+    notAffected: '账单和账户通知不受影响。',
+    textUnsubscribe: '退订',
+    colon: '：',
+    separate: '账单和账户通知单独发送，不受影响。',
+    reasonConsented: '你在注册时选择了接收产品技巧和优惠信息，所以收到这封邮件。',
+    reasonPaywall: '你的 MCPEmails 工作区达到了免费版的上限，所以收到这封邮件。',
+    reasonReset: '你的 MCPEmails 工作区上个月达到了免费版的月度上限，所以收到这封邮件。',
+  },
 };
 
 export function lifecycleCopy(locale: EmailLocale): LifecycleCopy {

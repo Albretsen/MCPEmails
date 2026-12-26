@@ -42,8 +42,8 @@
       "p": "SAPO issues no application-specific password. The credential is your ordinary SAPO password with the complete address as the username, used on both the incoming and the outgoing side. If the webmail accepts it and the client does not, the account is almost certainly on the Base tier rather than Premium."
     },
     {
-      "h": "Paste it into MCPEmails, then paste the MCP URL into your AI",
-      "p": "Choose IMAP / SMTP, enter the full address such as nome@sapo.pt, and enter the password. The SAPO hosts and ports are prefilled and were verified from a live TLS connection. Then drop https://mcpemails.com/api/mcp into Claude, Cursor or ChatGPT, authorize, and your agent has the inbox."
+      "h": "Test one inbox",
+      "p": "Choose IMAP / SMTP, enter the full address such as nome@sapo.pt, and enter the password. The SAPO hosts and ports are prefilled and were verified from a live TLS connection. In ChatGPT, connect <b>Any Mailbox</b>. In Claude, add https://mcpemails.com/api/mcp as a custom connector. Choose read-only access and ask “Which inboxes can you see? List the three newest subjects in my Inbox.”"
     }
   ],
   "gotchas": [

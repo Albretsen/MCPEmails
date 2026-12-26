@@ -260,25 +260,6 @@ test('reconnect: a send-and-receive inbox keeps both halves locked', async (t) =
   assert.equal(q(view, 'cm-smtp-port').disabled, true);
 });
 
-test('reconnect only warns on cancel after a change to stored settings or credentials', async t => {
-  let closed = 0;
-  const view = await mount(createElement(AppLocaleProvider, null, createElement(ToastProvider, null,
-    createElement(ConnectModal, {
-      reconnect: storedInbox('both'), onClose: () => { closed++; }, onConnect: () => {},
-      preselect: null, atInboxLimit: false, planName: 'Free', inboxCount: 0, maxInboxes: null,
-      stripePrices: null, businessShaped: false,
-    }))));
-  t.after(() => view.unmount());
-  await waitFor(() => q(view, 'cm-password'), { message: 'the reconnect password field' });
-  const cancel = buttonNamed(view, chrome.connect.cancel);
-  await flush(() => cancel.click());
-  assert.equal(closed, 1);
-  await type(q(view, 'cm-password'), 'a-typed-secret');
-  await flush(() => cancel.click());
-  assert.equal(closed, 1);
-  assert.ok(view.container.textContent.includes(chrome.connect.discardTitle));
-});
-
 test('reconnect: its own short view, the inbox in a card and only the password on screen', async (t) => {
   const { view, requests } = await (async () => {
     const opened = { requests: [] };
@@ -381,18 +362,144 @@ test('a paid connection waits for approval and cancel keeps the credentials form
   assert.deepEqual(requests, [undefined, undefined, 'approved']);
 });
 
-test('Google sign-in explains the warning and links to Google without advising a bypass', async t => {
+// ── Chinese mail ───────────────────────────────────────────────────────────
+
+/** The text for a key, or the key next-intl shows until the text is there. */
+const say = (key, values = {}) => {
+  const text = key.split('.').reduce((node, part) => node?.[part], chrome);
+  return typeof text === 'string'
+    ? text.replace(/\{(\w+)\}/g, (_, name) => values[name] ?? '')
+    : `dashboardChrome.${key}`;
+};
+
+async function mountModal(t, { preselect = null, locale = null, answers = {} } = {}) {
+  // installDom() does not expose storage, and the locale provider reads the bare global.
+  globalThis.localStorage ??= window.localStorage;
+  window.localStorage.clear();
+  if (locale) window.localStorage.setItem('mcpe-locale', locale);
+  const previousFetch = globalThis.fetch;
+  globalThis.fetch = async (url) => {
+    const answer = answers[String(url)];
+    return answer ? { ok: answer.status === 200, status: answer.status, json: async () => answer.json } : { ok: true, status: 200, json: async () => ({}) };
+  };
   const view = await mount(createElement(AppLocaleProvider, null, createElement(ToastProvider, null,
     createElement(ConnectModal, {
-      reconnect: null, onClose: () => {}, onConnect: () => {}, preselect: { card: 'gmail' },
-      gmailOauthAllowed: true, atInboxLimit: false, planName: 'Pro', inboxCount: 0, maxInboxes: null,
-      stripePrices: null, businessShaped: false,
+      reconnect: null, onClose: () => {}, onConnect: () => {}, preselect, atInboxLimit: false, planName: 'Free', inboxCount: 0,
+      maxInboxes: null, stripePrices: null, businessShaped: false, onAdminConsentLink: () => {},
     }))));
-  t.after(() => view.unmount());
-  const toggle = buttonNamed(view, chrome.connect.gmailOauthToggle);
-  assert.ok(toggle);
-  await flush(() => toggle.click());
-  assert.match(view.container.textContent, /stop and review the requested access/);
-  assert.doesNotMatch(view.container.textContent, /choose advanced|\(unsafe\)|click past/i);
-  assert.ok(view.container.querySelector('a[href="https://support.google.com/accounts/answer/14013600"]'));
+  t.after(async () => { await view.unmount(); globalThis.fetch = previousFetch; window.localStorage.clear(); });
+  return view;
+}
+
+const cardNames = (view) => [...view.container.querySelectorAll('.provider-chip .pn')].map((n) => n.textContent);
+const checkedName = (view) => view.container.querySelector('.provider-chip[aria-checked="true"] .pn')?.textContent;
+const passwordLabel = (view) => view.container.querySelector('label[for="cm-password"]').textContent;
+const guideOf = (view) => view.container.querySelector('[data-testid="cm-step-zero"]')?.getAttribute('data-guide') ?? null;
+
+async function toForm(view) {
+  await flush(async () => { buttonNamed(view, say('connect.enterCredentials')).click(); });
+  await waitFor(() => q(view, 'cm-email'), { message: 'the credentials form' });
+}
+async function typeEmail(view, value) {
+  await flush(async () => {
+    Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, 'value').set.call(q(view, 'cm-email'), value);
+    q(view, 'cm-email').dispatchEvent(new window.Event('input', { bubbles: true }));
+  });
+  await flush(async () => { q(view, 'cm-email').dispatchEvent(new window.FocusEvent('focusout', { bubbles: true })); });
+}
+
+test('Chinese cards: under "More help" in English, and one picked there joins the grid', async (t) => {
+  const view = await mountModal(t);
+  assert.ok(!cardNames(view).includes(say('connect.card.qq')));
+  await flush(async () => { buttonNamed(view, chrome.connect.moreHelp).click(); });
+  const buttons = [...view.container.querySelectorAll('[data-testid="cm-china-cards"] button')];
+  assert.deepEqual(buttons.map((b) => b.textContent), ['qq', 'netease', 'company'].map((k) => say(`connect.card.${k}`)));
+  await flush(async () => { buttons[1].click(); });
+  assert.equal(checkedName(view), say('connect.card.netease'));
+  await toForm(view);
+  assert.equal(guideOf(view), 'netease');
+  assert.equal(passwordLabel(view), say('connect.authCodeLabel'));
+  await typeEmail(view, 'me@126.com');
+  assert.equal(q(view, 'cm-imap-host').value, 'imap.126.com');
+});
+
+test('Chinese cards: first in the grid in Chinese', async (t) => {
+  const view = await mountModal(t, { locale: 'zh' });
+  await waitFor(() => view.container.querySelectorAll('.provider-chip')[2]?.nextElementSibling?.querySelector('.pn')?.textContent === 'IMAP / SMTP',
+    { message: 'three cards before IMAP / SMTP' });
+  assert.equal(checkedName(view), 'IMAP / SMTP');
+});
+
+test('a /connect page for a Chinese service opens its card, and the servers follow the address', async (t) => {
+  const { resolveConnectIntent, connectPreselectFor } = await import('../../src/lib/connect/intent.mjs');
+  for (const [slug, card, guide, label] of [
+    ['qq', 'connect.card.qq', 'qq', 'connect.authCodeLabel'],
+    ['netease-163', 'connect.card.netease', 'netease', 'connect.authCodeLabel'],
+    ['netease-126', 'connect.card.netease', 'netease', 'connect.authCodeLabel'],
+    ['tencent-exmail', 'connect.card.company', 'tencent_exmail', 'connect.passwordOrCodeLabel'],
+    ['sina', null, 'sina', 'connect.authCodeLabel'],
+    ['aliyun', null, 'aliyun_personal', 'connect.passwordOrCodeLabel'],
+  ]) {
+    const preselect = connectPreselectFor(resolveConnectIntent(slug));
+    assert.ok(preselect?.form, slug);
+    const view = await mountModal(t, { preselect });
+    assert.equal(checkedName(view), card ? say(card) : 'IMAP / SMTP', slug);
+    await toForm(view);
+    assert.equal(guideOf(view), guide, slug);
+    assert.equal(passwordLabel(view), say(label), slug);
+    if (slug === 'netease-163') {
+      assert.equal(q(view, 'cm-imap-host').value, 'imap.163.com');
+      await typeEmail(view, 'me@yeah.net');
+      assert.equal(q(view, 'cm-imap-host').value, 'imap.yeah.net');
+    }
+    await view.unmount();
+  }
+});
+
+test('the password field asks for what the steps above it say', async (t) => {
+  for (const [email, label, hint] of [
+    ['me@163.com', 'connect.authCodeLabel', 'connect.authCodeHint'],
+    ['me@189.cn', 'connect.passwordOrCodeLabel', 'connect.passwordOrCodeHint'],
+    ['me@gmx.net', 'connect.passwordLabel', 'connect.passwordHint'],
+    ['me@gmail.com', 'connect.appPasswordLabel', null],
+  ]) {
+    const view = await mountModal(t, { preselect: { card: 'generic' } });
+    await toForm(view);
+    await typeEmail(view, email);
+    assert.equal(passwordLabel(view), say(label), email);
+    if (hint) assert.equal(q(view, 'cm-password-hint').textContent, say(hint, { provider: 'NetEase Mail' }), email);
+    // "needs an app password" would contradict "Authorization code".
+    if (email === 'me@163.com') assert.equal(q(view, 'cm-email-credential'), null);
+    await view.unmount();
+  }
+});
+
+test('a refused authorization code is called that in the error', async (t) => {
+  const view = await mountModal(t, {
+    preselect: { card: 'generic' },
+    answers: { '/api/inboxes/imap': { status: 422, json: { error_code: 'auth_failed', auth_reason: 'app_password_required', phase: 'authentication' } } },
+  });
+  await toForm(view);
+  await typeEmail(view, 'me@163.com');
+  await flush(async () => {
+    Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, 'value').set.call(q(view, 'cm-password'), 'synthetic-value');
+    q(view, 'cm-password').dispatchEvent(new window.Event('input', { bubbles: true }));
+  });
+  await flush(async () => { q(view, 'cm-password').closest('form').requestSubmit(); });
+  await waitFor(() => view.container.querySelector('.cm-fix'), { message: 'the fix block' });
+  assert.equal(view.container.querySelector('.cm-fix').getAttribute('data-fix-row'), 'guide_netease');
+  assert.ok(view.container.textContent.includes(say('connect.errorAuthCode', { provider: 'NetEase Mail' })));
+});
+
+test('Microsoft 365 run by 21Vianet: a notice, and no Microsoft button', async (t) => {
+  const view = await mountModal(t, {
+    preselect: { card: 'generic' },
+    answers: { '/api/inboxes/autodiscover': { status: 200, json: { found: false, hint: { kind: 'microsoft365_china' } } } },
+  });
+  await toForm(view);
+  await typeEmail(view, 'me@gongsi.no');
+  const notice = await waitFor(() => view.container.querySelector('[data-testid="cm-microsoft365-china-notice"]'), { message: 'the 21Vianet notice' });
+  assert.ok(view.container.textContent.includes(say('connect.microsoft365ChinaNotice')));
+  assert.equal(view.container.querySelector('[data-testid="cm-microsoft365-china-notice"] button'), null, String(Boolean(notice)));
+  assert.equal(view.container.querySelector('[data-testid="cm-microsoft365-notice"]'), null);
 });

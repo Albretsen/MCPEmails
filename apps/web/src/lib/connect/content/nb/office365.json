@@ -27,7 +27,7 @@
   },
   "method": {
     "title": "Slik kobles Microsoft 365 til: Microsoft-innlogging, noen ganger med godkjenning fra administrator",
-    "body": "Microsoft 365 kobles til via <b>Microsoft Graph</b> med OAuth 2.0, ikke over IMAP. Du logger inn på Microsofts egen side og godkjenner tillatelsene MCPEmails ber om: lese og endre e-post (<b>Mail.ReadWrite</b>), sende e-post (<b>Mail.Send</b>), holde forbindelsen (<b>offline_access</b>) og den grunnleggende profilen og e-postadressen din. Microsoft viser MCPEmails som en app fra en verifisert utgiver. Om du selv kan godkjenne disse tillatelsene, bestemmer organisasjonen din. Siden slutten av 2025 lar Microsofts standard samtykkepolicy ikke lenger vanlige brukere godkjenne e-posttillatelser for en app, så i mange organisasjoner blir den første som kobler til bedt om administratorgodkjenning i stedet. En administrator godkjenner én gang for hele organisasjonen, ikke én gang per person."
+    "body": "Microsoft 365 kobles til via <b>Microsoft Graph</b> med OAuth 2.0, ikke over IMAP. Du logger inn på Microsofts egen side og godkjenner tillatelsene MCPEmails ber om: lese og endre e-post (<b>Mail.ReadWrite</b>), sende e-post (<b>Mail.Send</b>), holde forbindelsen (<b>offline_access</b>) og den grunnleggende profilen og e-postadressen din. For en delt eller delegert postkasse ber den om <b>Mail.ReadWrite.Shared</b> og <b>Mail.Send.Shared</b> i stedet. Microsoft viser MCPEmails som en app fra en verifisert utgiver. Om du selv kan godkjenne disse tillatelsene, bestemmer organisasjonen din. Siden slutten av 2025 lar Microsofts standard samtykkepolicy ikke lenger vanlige brukere godkjenne e-posttillatelser for en app, så i mange organisasjoner blir den første som kobler til bedt om administratorgodkjenning i stedet. En administrator godkjenner én gang for hele organisasjonen, ikke én gang per person."
   },
   "setup": [
     {
@@ -43,8 +43,8 @@
       "p": "Hvis Microsoft lar deg godkjenne, godtar du tillatelsene og innboksen kobles til. Hvis organisasjonen krever administratorgodkjenning, gir dashbordet deg en godkjenningslenke du kan sende til IT-administratoren. Administratoren åpner den, logger inn med Microsoft og godkjenner appen én gang for hele organisasjonen; vedkommende trenger ingen MCPEmails-konto. Klikk deretter Koble til med Microsoft igjen."
     },
     {
-      "h": "Lim MCP-URL-en inn i AI-en",
-      "p": "Lim https://mcpemails.com/api/mcp inn i Claude, Cursor eller ChatGPT, autoriser, så har agenten innboksen."
+      "h": "Test tilgangen",
+      "p": "Velg Any Mailbox i ChatGPT. I Claude legger du til https://mcpemails.com/api/mcp som en egendefinert kobling. Gi bare lesetilgang først, og spør hvilke innbokser som er tilgjengelige."
     }
   ],
   "gotchas": [
@@ -68,7 +68,7 @@
   "limits": [
     "Outlook organiserer e-post i mapper, også nestede mapper. Etikettverktøyene gjelder bare Gmail, men etiketthandlingen i en automatisering setter en Outlook-kategori på meldingen.",
     "Microsoft Graph kan ikke kombinere et tekstsøk med filtrene for ulest, vedlegg, flagget eller dato. Når et søk inneholder tekst, brukes ikke disse filtrene, og resultatet sier hvilke som ble utelatt.",
-    "Ved sending kan hver melding ha opptil 10 MB vedlegg; nedlasting av vedlegg og videresending av originaler fungerer opptil 25 MB.",
+    "Ved sending kan hver melding ha opptil 15 MB vedlegg; nedlasting av vedlegg og videresending av originaler fungerer opptil 25 MB.",
     "Den selvdriftede versjonen kobler bare til over IMAP og SMTP. Innlogging med Microsoft er en del av den driftede tjenesten."
   ],
   "faq": [
@@ -90,7 +90,7 @@
     },
     {
       "q": "Hva kan AI-en min gjøre i Microsoft 365?",
-      "a": "Lese, søke, sende, svare og videresende; jobbe med utkast; opprette og bruke mapper, også nestede; flytte, kopiere og arkivere; flagge; slette til papirkurven eller permanent; sende opptil 10 MB vedlegg per melding, og laste ned vedlegg eller videresende originaler opptil 25 MB; planlegge sending; kjøre automatiseringsregler; og administrere signaturen din."
+      "a": "Lese, søke, sende, svare og videresende; jobbe med utkast; opprette og bruke mapper, også nestede; flytte, kopiere og arkivere; flagge; slette til papirkurven eller permanent; sende opptil 15 MB vedlegg per melding, og laste ned vedlegg eller videresende originaler opptil 25 MB; planlegge sending; kjøre automatiseringsregler; og administrere signaturen din. Kalenderen og de lagrede kontaktene dine kobles til separat, under Kalendere og Kontakter i dashbordet."
     },
     {
       "q": "Lagres e-posten min på serverne deres?",

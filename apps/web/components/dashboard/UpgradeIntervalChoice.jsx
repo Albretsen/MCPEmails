@@ -11,6 +11,7 @@ import { buysAnnual, sharedIntervalChoice } from '@/lib/billing/inbox-cap-offer.
 import { reportInboxPaywallClick } from '@/lib/analytics/use-inbox-paywall.mjs';
 import { liveSeasonalOffer, seasonalOfferValues } from '@/lib/billing/seasonal-offer-view.mjs';
 import ProPriceNotice from '../ProPriceNotice';
+import { usePriceText } from './price-currency';
 
 /**
  * The monthly / annual choice on the in-product upsell surfaces.
@@ -154,6 +155,7 @@ export function annualOfferForPlan(stripePrices, planId) {
 export function SeasonalOfferNote({ offer, size = 'md' }) {
   const tr = useTranslations('dashboardChrome');
   const { locale } = useAppLocale();
+  const inCurrency = usePriceText();
   const values = seasonalOfferValues(offer, locale);
   if (!values) return null;
   const compact = size === 'sm';
@@ -170,7 +172,7 @@ export function SeasonalOfferNote({ offer, size = 'md' }) {
       }}
     >
       <div style={{ fontSize: compact ? 11.5 : 12, fontWeight: 500, color: 'var(--fg-1)' }}>
-        {tr('seasonal.line', values)}
+        {inCurrency(tr('seasonal.line', values))}
       </div>
       <div style={{ fontSize: compact ? 10.5 : 11, color: 'var(--fg-3)', marginTop: 2 }}>
         {tr('seasonal.ends', { date: values.date, time: values.time })}
@@ -195,22 +197,23 @@ export function SeasonalOfferNote({ offer, size = 'md' }) {
  */
 export default function UpgradeIntervalChoice({ offer, value, onChange, size = 'md' }) {
   const tr = useTranslations('dashboardChrome');
+  const inCurrency = usePriceText();
   if (!offer) return null;
 
   const options = [
     {
       value: 'month',
       label: tr('connect.intervalMonthly'),
-      note: tr('connect.intervalPerMonth', {
+      note: inCurrency(tr('connect.intervalPerMonth', {
         price: formatPriceCents(offer.monthlyPriceCents),
-      }),
+      })),
     },
     {
       value: 'year',
       label: tr('connect.intervalAnnual'),
-      note: tr('connect.intervalPerMonth', {
+      note: inCurrency(tr('connect.intervalPerMonth', {
         price: formatPriceCents(offer.yearlyPerMonthCents),
-      }),
+      })),
       // No saving, no saving claim. A yearly price that is not cheaper is still
       // real and still buyable, it just does not get a badge for it. During
       // Black Week the badge names the offer instead; the line under the
@@ -248,9 +251,9 @@ export default function UpgradeIntervalChoice({ offer, value, onChange, size = '
             color: 'var(--fg-3)',
           }}
         >
-          {tr('connect.intervalAnnualNote', {
+          {inCurrency(tr('connect.intervalAnnualNote', {
             price: formatPriceCents(offer.yearlyPriceCents),
-          })}
+          }))}
         </div>
       )}
     </div>
@@ -267,6 +270,9 @@ export default function UpgradeIntervalChoice({ offer, value, onChange, size = '
  * dark pattern this whole change exists to avoid.
  *
  * Not a hook, so it can be called from inside a conditional block.
+ *
+ * The label comes out in dollars; the caller passes it through
+ * `usePriceText()` so it reads in the viewer's currency.
  *
  * @param {(key: string, values?: Record<string, unknown>) => string} tr A
  *   `dashboardChrome` translator.
@@ -379,6 +385,7 @@ export function PlanCheckoutLink({
 }) {
   const tr = useTranslations('dashboardChrome');
   const { locale } = useAppLocale();
+  const inCurrency = usePriceText();
   const annual = buysAnnual(interval, annualOffer);
   const compact = size === 'sm';
   const height = compact ? 32 : 34;
@@ -414,12 +421,12 @@ export function PlanCheckoutLink({
       }}
     >
       {children}
-      {upgradeCtaLabel(tr, {
+      {inCurrency(upgradeCtaLabel(tr, {
         offer: annualOffer,
         interval: annual ? 'year' : 'month',
         planName,
         monthlyLabel,
-      })}
+      }))}
     </a>
   );
 }

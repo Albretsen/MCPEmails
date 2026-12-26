@@ -6,7 +6,7 @@ test('calendar reviews preserve exclusive all-day dates and show local time on D
   assert.match(formatReviewTime('2027-03-28T09:00:00Z','Europe/Oslo','en'), /11:00:00/);
 });
 test('every review locale labels conflict coverage, affected count, rule and exceptions', () => {
-  for(const k of ['en','nb','es','de','fr']){
+  for(const k of ['en','nb','es','de','fr','zh']){
     const c=reviewCopy[k];
     assert.ok(c.affected && c.partial && c.checked && c.clear && c.overlap);
     for(const name of ['all_day','weekdays','until','future','exclude_dates','exclude_norwegian_holidays'])assert.ok(c.fields[name]);

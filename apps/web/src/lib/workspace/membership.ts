@@ -87,6 +87,49 @@ export async function revokeMemberOAuthGrants(
     .is('revoked_at', null);
 }
 
+/**
+ * End the inbox-host keys that would lose their last mailbox when this
+ * member's private mailboxes leave. `move_member_mailboxes_on_leave` empties
+ * `inbox_ids` on every key naming one, whoever made it and also when it was
+ * revoked long ago, and `directory_explicit_grant` refuses an empty list while
+ * `directory_grant` is set. The main product's keys have none.
+ */
+async function endKeysLeftWithoutMailbox(
+  service: SupabaseClient<Database>,
+  workspaceId: string,
+  userId: string,
+): Promise<WriteFailure> {
+  const keys = await service
+    .from('api_keys')
+    .select('id, inbox_ids')
+    .eq('workspace_id', workspaceId)
+    .not('directory_grant', 'is', null);
+  if (keys.error || keys.data.length === 0) return keys;
+
+  // The same mailboxes the function moves or drops.
+  const leaving = await service
+    .from('inboxes')
+    .select('id')
+    .eq('workspace_id', workspaceId)
+    .eq('owner_user_id', userId)
+    .eq('visibility', 'private')
+    .is('deleted_at', null);
+  if (leaving.error) return leaving;
+
+  const gone = new Set(leaving.data.map(({ id }) => id));
+  const ids = keys.data.filter((key) => key.inbox_ids?.every((id) => gone.has(id))).map(({ id }) => id);
+  if (ids.length === 0) return { error: null };
+
+  // Revoked first: a live key is never without its bound.
+  const revoked = await service
+    .from('api_keys')
+    .update({ deleted_at: new Date().toISOString() })
+    .in('id', ids)
+    .is('deleted_at', null);
+  if (revoked.error) return revoked;
+  return service.from('api_keys').update({ directory_grant: null }).in('id', ids);
+}
+
 /** What happened to the leaving person's mailboxes (MCPE-6). */
 export interface MailboxHandover {
   /** The workspace their private mailboxes moved to (theirs), if any moved. */
@@ -131,6 +174,9 @@ export async function removeWorkspaceMember(
 
   const grants = await revokeMemberOAuthGrants(service, workspaceId, userId);
   if (grants.error) return grants;
+
+  const ended = await endKeysLeftWithoutMailbox(service, workspaceId, userId);
+  if (ended.error) return { error: ended.error };
 
   const moved = await service.rpc('move_member_mailboxes_on_leave', {
     p_workspace_id: workspaceId,

@@ -43,8 +43,8 @@
       "p": "Elige IMAP / SMTP e introduce tu dirección completa y tu contraseña. Si los servidores no aparecen ya rellenados, introduce el servidor IMAP de tu dominio en el puerto 993 y el servidor SMTP en el puerto 25 con STARTTLS. Si falla la comprobación de envío, abre Configuración avanzada y pon el tipo de conexión en Solo recibir."
     },
     {
-      "h": "Pega la URL MCP en tu cliente de IA",
-      "p": "Pon https://mcpemails.com/api/mcp en Claude, Cursor o ChatGPT, autoriza, y tu agente podrá leer, buscar y organizar tu correo de Movistar, y enviarlo cuando el servidor de Movistar acepte la conexión."
+      "h": "Prueba el acceso",
+      "p": "En ChatGPT, elige Any Mailbox. En Claude, añade https://mcpemails.com/api/mcp como conector personalizado. Empieza con acceso de solo lectura y pregunta qué buzones puede ver."
     }
   ],
   "gotchas": [

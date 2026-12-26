@@ -70,47 +70,22 @@ export async function summarize(
   };
 }
 
-// Managed staging has no approved inference endpoint. Exercise the real
-// worker, encryption and composer using an extract and a fixed local template.
-// No address, URL or instruction from the message enters the suggested reply.
-export function stagingPreview(mail: Mail) {
-  const content = mail.body.split(/^>|^On .+ wrote:|^-- $/m, 1)[0].trim();
-  const lines = content.split(/(?<=[.!?])\s+|\n+/).filter(Boolean);
-  const question = lines.find((line) => line.endsWith("?"));
-  const request = question ??
-    lines.find((line) => /\b(please|could you|can you)\b/i.test(line));
-  const automated =
-    /\b(unsubscribe|newsletter|do not reply|password|verification code)\b/i
-      .test(mail.subject + " " + content);
-  const urgent = /\b(urgent|today|asap|deadline)\b/i.test(
-    mail.subject + " " + content,
-  );
-  return {
-    id: mail.id,
-    subject: mail.subject,
-    summary: (request ?? lines[0] ?? mail.subject).slice(0, 300),
-    priority: automated
-      ? "fyi"
-      : urgent
-      ? "urgent"
-      : request
-      ? "normal"
-      : "fyi",
-    draft: request && !automated
-      ? "Thanks for reaching out. Could you share a little more context?"
-      : null,
-  };
-}
-
 export function createInboxReview(
   mcp: McpSeam,
   key: (w: string) => Promise<ApiKeyRow>,
-  model: ResolvedProvider | "staging-preview",
+  model: ResolvedProvider,
 ) {
   const rpc: Rpc = async (name, args) => {
     const { data, error } = await mcp.serviceRoleClient.rpc(name, args);
     if (error) throw new Error("review_unavailable");
     return data;
+  };
+  // Google user data is never sent to the model used here, so a mailbox
+  // connected with Google sign-in is refused. Unknown counts as refused.
+  const reviewable = async (id: string) => {
+    const { data, error } = await mcp.serviceRoleClient.from("inboxes")
+      .select("provider").eq("id", id).maybeSingle();
+    return !error && Boolean(data) && data.provider !== "gmail";
   };
   return {
     async eligible(u: string, w: string) {
@@ -133,6 +108,9 @@ export function createInboxReview(
         (typeof target !== "string" ||
           !/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(target))
       ) throw invalidRequest("Invalid inbox.");
+      if (target && !await reviewable(target)) {
+        throw invalidRequest("This inbox cannot be reviewed.");
+      }
       const row = await rpc("inbox_review_settings", {
         u,
         w,
@@ -156,6 +134,7 @@ export function createInboxReview(
         return { processed: 0 };
       }
       const { u, w, i } = job;
+      if (!await reviewable(i)) return { processed: 0 };
       const row = await key(w);
       if (row.workspace_id !== w) throw new Error("review_workspace");
       const env: MailEnv = {
@@ -206,14 +185,11 @@ export function createInboxReview(
             !mail.body_text
           ) continue;
           if (!await rpc("check_inbox_review", job)) return { processed: 0 };
-          const input = {
+          const item = await summarize(model, {
             id: message.id,
             subject: (mail.subject ?? "").slice(0, 180),
             body: mail.body_text.slice(0, 3000),
-          };
-          const item = model === "staging-preview"
-            ? stagingPreview(input)
-            : await summarize(model, input);
+          });
           if (item) items.push(item);
         }
         const encrypted = await encryptForStorage(

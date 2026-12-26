@@ -14,7 +14,15 @@ export function scope(provider, options = {}) {
   return '';
 }
 
+// New Google consents ask for saved contacts only. The organization directory
+// and Other Contacts are not part of the Google review. Connections made with
+// them earlier keep the permissions they already have.
+export function consentOptions(provider, options = {}) {
+  return provider === 'google' ? {write: options.write === true} : options;
+}
+
 export function mayWrite(ctx, key, provider) {
+  if (provider === 'google' && ctx?.rollout?.googleContactWrites === false) return false;
   const keys = selectedKeys(ctx,key);
   return !!ctx?.operator && !!ctx.rollout?.contactWrites && provider !== 'vcf' &&
     ctx.rollout.contact(provider) && keys.length > 0 && keys.every(k => k.contactWrite);

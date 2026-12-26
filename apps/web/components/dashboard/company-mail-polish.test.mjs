@@ -17,7 +17,7 @@ import { readFileSync } from 'node:fs';
 import { textareaRows } from './CompanyMailSection.jsx';
 import { eventTargetLabel } from './AuditTeamChanges.jsx';
 
-const LOCALES = ['en', 'de', 'es', 'fr', 'it', 'ja', 'nb', 'pt'];
+const LOCALES = ['en', 'de', 'es', 'fr', 'it', 'ja', 'nb', 'pt', 'zh'];
 
 function messages(locale) {
   return JSON.parse(readFileSync(new URL(`../../messages/${locale}/dashboard.json`, import.meta.url), 'utf8'));

@@ -29,12 +29,12 @@
   },
   "method": {
     "title": "Slik kobler Codex seg til: OAuth, ingen API-nøkkel",
-    "body": "Codex kjører standard MCP OAuth-flyt mot denne serveren. Den registrerer seg selv, enten med et <b>metadatadokument for klient-ID</b> eller med <b>RFC 7591 dynamisk klientregistrering</b>, så du trenger ikke opprette noen klient-ID, og autoriserer med <b>autorisasjonskode pluss PKCE</b> med S256. Ingen klienthemmelighet sendes noen gang, og tokenet har bare de tilgangene (scopes) du godkjenner på samtykkeskjermen vår. Tilgangstokenet den får varer i én time og fornyes automatisk. Det vises under Dashboard, API Keys som <code>OAuth:</code> etterfulgt av klientnavnet, og det er der du tilbakekaller tilkoblingen."
+    "body": "Codex kjører standard MCP OAuth-flyt mot denne serveren. Den registrerer seg selv, enten med et <b>metadatadokument for klient-ID</b> eller med <b>RFC 7591 dynamisk klientregistrering</b>, så du trenger ikke opprette noen klient-ID, og autoriserer med <b>autorisasjonskode pluss PKCE</b> med S256. Ingen klienthemmelighet sendes noen gang, og tokenet har bare de tilgangene (scopes) du godkjenner på samtykkeskjermen vår. Tilgangstokenet den får varer i én time og fornyes automatisk. Det vises under Dashbord, API-nøkler som <code>OAuth:</code> etterfulgt av klientnavnet, og det er der du tilbakekaller tilkoblingen."
   },
   "setup": [
     {
       "h": "Opprett en gratis konto og koble til en postkasse",
-      "p": "Registrer deg på mcpemails.com, uten kort, og koble til innboksen under Dashboard, Inboxes. Én innboks er gratis, for alltid."
+      "p": "Registrer deg på mcpemails.com, uten kort, og koble til innboksen under Dashbord, Innbokser. Én innboks er gratis, for alltid."
     },
     {
       "h": "Legg til serveren fra CLI-en",
@@ -68,7 +68,7 @@
     },
     {
       "h": "På en maskin uten skjerm hopper du over den lokale nettleseren",
-      "p": "På en server du når over SSH, kjører du <code>codex mcp login mcpemails --no-browser</code>: Codex skriver ut innloggingslenken, du åpner den på en hvilken som helst maskin, og limer så inn adressen nettleseren ender opp på. I CI oppretter du en avgrenset nøkkel under Dashboard, API Keys, legger den i en miljøvariabel og setter <code>bearer_token_env_var</code> på serveroppføringen til navnet på den variabelen (eller sender <code>--bearer-token-env-var</code> til <code>codex mcp add</code>). Codex sender den da i <code>Authorization</code>-headeren, og nøkkelen blir aldri liggende i konfigurasjonsfilen."
+      "p": "På en server du når over SSH, kjører du <code>codex mcp login mcpemails --no-browser</code>: Codex skriver ut innloggingslenken, du åpner den på en hvilken som helst maskin, og limer så inn adressen nettleseren ender opp på. I CI oppretter du en avgrenset nøkkel under Dashbord, API-nøkler, legger den i en miljøvariabel og setter <code>bearer_token_env_var</code> på serveroppføringen til navnet på den variabelen (eller sender <code>--bearer-token-env-var</code> til <code>codex mcp add</code>). Codex sender den da i <code>Authorization</code>-headeren, og nøkkelen blir aldri liggende i konfigurasjonsfilen."
     },
     {
       "h": "Behold standard tidsavbrudd for verktøy",
@@ -76,8 +76,8 @@
     }
   ],
   "limits": [
-    "Forespørsler er begrenset til 100 per minutt, 1 000 per time og 10 000 per døgn per nøkkel.",
-    "Serveren er rent forespørsel og svar. Det finnes ingen webhooks og ingen hendelser startet av serveren, så ny e-post vekker aldri agenten din av seg selv. Vil du reagere på innkommende e-post, må du polle etter en tidsplan.",
+    "Forespørsler er begrenset etter plan: 60 per minutt på Free, 120 på Personal, 300 på Pro og 1 000 på Business. Hver nøkkel har også grenser per time og per døgn som øker med planen.",
+    "MCP-tilkoblingen er rent forespørsel og svar. Den sender aldri ny e-post inn i appen, så ny e-post vekker aldri agenten din av seg selv. Vil du reagere på innkommende e-post, kan du polle etter en tidsplan, eller på Pro og Business bruke en webhook til å starte en arbeidsflyt eller et skript.",
     "E-post hentes direkte fra leverandøren ved hvert kall og lagres aldri. Bare det krypterte OAuth-tokenet eller app-passordet beholdes, så et tilbakekalt token eller et endret passord for postkassen stopper tilgangen umiddelbart."
   ],
   "faq": [
@@ -95,11 +95,11 @@
     },
     {
       "q": "Hvilke postkasser kan Codex nå på denne måten?",
-      "a": "Outlook.com og Microsoft 365 via Microsoft-innlogging, der en jobbkonto kan trenge at en IT-administrator godkjenner appen én gang; Gmail, iCloud, Fastmail (eller ved å logge inn med Fastmail), Yahoo, Zoho og Yandex med et app-spesifikt passord; og enhver annen postkasse som støtter IMAP og SMTP på standardportene. Klienten ser alle gjennom den samme tilkoblingen: agenten kaller inbox_list først for å finne alle tilkoblede postkasser og ID-ene deres, så du slipper å lime inn UUID-er noe sted."
+      "a": "Outlook.com og Microsoft 365 via Microsoft-innlogging, der en jobbkonto kan trenge at en IT-administrator godkjenner appen én gang; Gmail, iCloud, Yahoo og Yandex med et app-passord; Fastmail og Zoho med egen innlogging eller et app-passord; og enhver annen postkasse som støtter IMAP og SMTP på standardportene. Klienten ser alle gjennom den samme tilkoblingen: agenten kaller inbox_list først for å finne alle tilkoblede postkasser og ID-ene deres, så du slipper å lime inn UUID-er noe sted."
     },
     {
       "q": "Kan Codex sende e-post uten at jeg ser det?",
-      "a": "Bare hvis du tillater det. Sending krever tilgangen send:email, så et token uten den tilgangen kan ikke sende i det hele tatt. I tillegg kan eieren av en innboks kreve menneskelig godkjenning i dashbordet, som holder tilbake hver sending, hvert svar, hver videresending, hvert utkast som sendes og hver planlagte sending til en person slipper den gjennom."
+      "a": "Bare hvis du tillater det. Sending krever tilgangen send:email, så et token uten den tilgangen kan ikke sende i det hele tatt. I tillegg kan en eier eller administrator av arbeidsområdet sette innboksens Senderegel til Se gjennom før sending, og da venter hver sending til en person godkjenner den."
     },
     {
       "q": "Lagres e-posten min på serverne deres?",

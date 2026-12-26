@@ -155,12 +155,12 @@ const COPY: Record<AccountDeletedLocale, Copy> = {
   zh: {
     subject: '你的 MCPEmails 账户已删除',
     greeting: '你好，',
-    deleted: (email, date) => `你的 MCPEmails 账户（${email}）已于 ${date} 删除。`,
+    deleted: (email, date) => `你的 MCPEmails 账户（${email}）已于 ${date}删除。`,
     immediate:
-      '我们已删除你所连接收件箱的已存储密码和令牌，撤销了你的 API 密钥和 AI 应用连接，取消了排队中的定时邮件和任何订阅，并已针对通过 Google 登录连接的 Gmail 收件箱，请求 Google 终止我们的访问。',
-    rest: (date) => `其余账户数据，包括工作区和收件箱设置、活动日志以及发送记录，将在 ${date} 之前清除，之后无法恢复。`,
-    payments: '发票和付款记录由我们的支付服务商 Stripe 按会计法规要求保存。',
-    notYou: (support) => `如果这不是你本人的操作，请回复此邮件或写信至 ${support}。`,
+      '我们已经删除了已连接邮箱保存的密码和令牌，撤销了 API 密钥和 AI 应用连接，取消了还在排队的定时邮件，也取消了订阅（如果有）。对于通过 Google 登录连接的 Gmail 邮箱，我们已请求 Google 终止我们的访问权限。',
+    rest: (date) => `账户的其余数据，包括工作区和邮箱设置、活动日志和发送记录，会在 ${date}之前清除，之后无法恢复。`,
+    payments: '账单和付款记录由我们的支付服务商 Stripe 保存，这是会计法规的要求。',
+    notYou: (support) => `如果这不是你本人的操作，请回复这封邮件或写信至 ${support}。`,
     signoff: 'MCPEmails',
   },
   it: {
@@ -257,7 +257,7 @@ export async function sendAccountDeletedEmail(params: {
   }
   try {
     const email = buildAccountDeletedEmail({ email: params.to, deletedAt: params.deletedAt, locale: params.locale });
-    const { error } = await createResend(key, undefined, undefined, 'account').emails.send({
+    const { error } = await createResend(key).emails.send({
       from: process.env.ACCOUNT_EMAIL_FROM || SUPPORT_FROM,
       to: params.to,
       replyTo: SUPPORT_INBOX,

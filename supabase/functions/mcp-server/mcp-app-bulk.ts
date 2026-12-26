@@ -68,6 +68,7 @@
 import { CARD_SCHEMA_VERSION, type CardState } from "./mcp-app-approvals.ts";
 import { neutralizeText } from "./text-safety.ts";
 import { withoutSchemaDescriptions } from "./advertised-schema.ts";
+import { DELETE_SCOPE } from "./trash-destination.ts";
 
 // ---------------------------------------------------------------------------
 // Contract §4 — the receipt
@@ -256,6 +257,8 @@ export interface BulkDeps {
    * `index.ts`, shared with the immediate-execution path.
    */
   execute(request: BulkExecutionRequest): Promise<BulkExecutionOutcome>;
+  /** Is this folder the inbox's Trash? Asked before a caller without delete:email runs a move. */
+  isTrash?(inboxId: string, folderId: string): Promise<boolean>;
   /** Canonical app origin, no trailing slash. Receipts carry absolute URLs. */
   appUrl: string;
   /** Injectable clock, for tests. */
@@ -1174,6 +1177,30 @@ export async function runBulkExecute(
       "bulk_plan_decrypt_failed",
       row.id,
     );
+  }
+
+  // A move into Trash, planned by a connection that may delete, is a delete to
+  // the one running it. Before the claim, so a refusal leaves the plan pending.
+  if (requiredScope !== DELETE_SCOPE && !caller.scopes.includes(DELETE_SCOPE) && scope.destination_id && deps.isTrash) {
+    const intoTrash = await deps.isTrash(row.inbox_id, scope.destination_id).catch(() => null);
+    if (intoTrash !== false) {
+      return failureResult(
+        "error",
+        {
+          outcome: "failed",
+          headline: intoTrash ? "This API key cannot run this plan." : "The destination folder could not be checked.",
+          detail: intoTrash
+            ? `It moves mail to Trash, which needs the '${DELETE_SCOPE}' scope, and this key does not hold it. Nothing was changed.`
+            : "Nothing was changed in the mailbox. Try again in a moment.",
+          affected_count: 0,
+          dashboard_url: dashboardUrl(deps),
+          error_code: intoTrash ? "scope_denied" : "destination_check_failed",
+        },
+        intoTrash ? "viewer_role" : "not_pending",
+        intoTrash ? "scope_denied" : "destination_check_failed",
+        row.id,
+      );
+    }
   }
 
   const at = nowMs(deps);

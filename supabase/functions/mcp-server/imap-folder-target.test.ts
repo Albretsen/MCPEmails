@@ -965,7 +965,7 @@ Deno.test("WRITE PROOF, wiring: only the three read call sites ask for the read-
       `${name} picks a destination and must never ask for the read-only fallback`,
     );
   }
-  const runnerResolve = CODE.slice(CODE.indexOf("async resolveFolder(inbox, nameOrId, session)"));
+  const runnerResolve = CODE.slice(CODE.indexOf("async resolveFolder(inbox, nameOrId, session, scopes)"));
   const runnerBody = runnerResolve.slice(0, runnerResolve.indexOf("applyAction: applyTriageAction"));
   assert(runnerBody.length > 0, "the runner's resolveFolder moved; re-anchor this scan");
   assert(

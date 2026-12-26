@@ -46,8 +46,8 @@
       "p": "La mayoría de los buzones de Titan usan los servidores que vienen rellenados arriba. Si tu dominio se gestiona a través de GoDaddy, GoDaddy documenta en su lugar <code>imap.secureserver.net</code> en el 993 y <code>smtpout.secureserver.net</code> en el 465. Si compraste Titan a Blacknight, MonoVM, DomainDiscount24, Fluccs o Domain Central, Titan documenta <code>imap0101.titan.email</code> y <code>smtp0101.titan.email</code>. Elige IMAP / SMTP en MCPEmails y escribe tu dirección completa de Titan y su contraseña."
     },
     {
-      "h": "Pega la URL MCP en tu IA",
-      "p": "Pon https://mcpemails.com/api/mcp en Claude, Cursor o ChatGPT, autoriza, y tu agente tendrá la bandeja."
+      "h": "Prueba el acceso",
+      "p": "En ChatGPT, elige Any Mailbox. En Claude, añade https://mcpemails.com/api/mcp como conector personalizado. Empieza con acceso de solo lectura y pregunta qué buzones puede ver."
     }
   ],
   "gotchas": [

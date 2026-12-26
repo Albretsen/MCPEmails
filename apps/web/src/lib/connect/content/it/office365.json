@@ -23,11 +23,11 @@
     "meta0": "1 casella gratis, per sempre",
     "meta1": "Accedi con Microsoft, senza password per le app",
     "meta2": "Link di approvazione per l'amministratore IT incluso",
-    "answer": "Sì, a una condizione che dipende dalla tua organizzazione. MCPEmails collega le caselle Microsoft 365 aziendali e scolastiche tramite Microsoft Graph: fai clic su Collega con Microsoft e accedi con il tuo account aziendale. In molte organizzazioni, però, un amministratore IT deve prima approvare l'app una volta, perché i criteri di consenso predefiniti di Microsoft, in vigore dalla fine del 2025, impediscono ai dipendenti di approvare da soli i permessi di lettura della posta. Se succede, la dashboard ti dà un link di approvazione da inviare al tuo amministratore IT. L'amministratore lo apre, accede con il suo account Microsoft aziendale e approva MCPEmails una volta per tutta l'organizzazione, senza bisogno di un account MCPEmails; da quel momento tu e i tuoi colleghi vi collegate normalmente. Poi incolla un solo URL in Claude, ChatGPT, Cursor o in qualsiasi client MCP. Una casella è gratis, per sempre."
+    "answer": "MCPEmails usa Microsoft Graph per collegare la tua casella o una che la tua organizzazione ti ha delegato. Per una casella condivisa, chiedi al tuo amministratore IT l'Accesso completo (Full Access) per leggerla e Invia come (Send As) o Invia per conto di (Send on Behalf) per inviare da quella casella. L'Accesso completo da solo non dà il diritto di inviare. Se Microsoft chiede l'approvazione dell'amministratore, lascia selezionata l'opzione per la casella condivisa quando richiedi il link di approvazione."
   },
   "method": {
     "title": "Come si collega Microsoft 365: accesso con Microsoft, a volte con l'approvazione dell'amministratore",
-    "body": "Microsoft 365 si collega tramite <b>Microsoft Graph</b> con OAuth 2.0, non via IMAP. Accedi sulla pagina di Microsoft e approvi i permessi richiesti da MCPEmails: leggere e modificare la posta (<b>Mail.ReadWrite</b>), inviare posta (<b>Mail.Send</b>), restare collegato (<b>offline_access</b>) e il tuo profilo di base con l'indirizzo email. Microsoft indica che MCPEmails proviene da un autore verificato. È la tua organizzazione a decidere se puoi approvare tu quei permessi. Dalla fine del 2025 i criteri di consenso predefiniti di Microsoft non permettono più agli utenti normali di approvare i permessi di posta per un'app, quindi in molte organizzazioni alla prima persona che si collega viene chiesta l'approvazione dell'amministratore. Un amministratore approva una volta per tutta l'organizzazione, non una volta per persona."
+    "body": "Microsoft 365 si collega tramite <b>Microsoft Graph</b> con OAuth 2.0, non via IMAP. Accedi sulla pagina di Microsoft e approvi i permessi richiesti da MCPEmails: leggere e modificare la posta (<b>Mail.ReadWrite</b>), inviare posta (<b>Mail.Send</b>), restare collegato (<b>offline_access</b>) e il tuo profilo di base con l'indirizzo email. Per una casella condivisa o delegata chiede invece <b>Mail.ReadWrite.Shared</b> e <b>Mail.Send.Shared</b>. Microsoft indica che MCPEmails proviene da un autore verificato. È la tua organizzazione a decidere se puoi approvare tu quei permessi. Dalla fine del 2025 i criteri di consenso predefiniti di Microsoft non permettono più agli utenti normali di approvare i permessi di posta per un'app, quindi in molte organizzazioni alla prima persona che si collega viene chiesta l'approvazione dell'amministratore. Un amministratore approva una volta per tutta l'organizzazione, non una volta per persona."
   },
   "setup": [
     {
@@ -36,15 +36,15 @@
     },
     {
       "h": "Scegli Outlook e collega con Microsoft",
-      "p": "Nella dashboard apri Collega casella, scegli Outlook, fai clic su Collega con Microsoft e accedi con il tuo account aziendale o scolastico."
+      "p": "Apri Collega casella e scegli Outlook. Per una casella condivisa o delegata, seleziona prima Casella condivisa o delegata e inserisci il suo nome dell'entità utente (UPN) di Microsoft 365. Usa una casella il cui indirizzo email principale corrisponde a quell'UPN. Fai clic su Collega con Microsoft e accedi con il tuo account aziendale o scolastico della stessa organizzazione. Collega ogni casella separatamente."
     },
     {
       "h": "Approva l'accesso, oppure invia il link all'amministratore",
       "p": "Se Microsoft ti permette di approvare, accetta i permessi e la casella si collega. Se la tua organizzazione richiede l'approvazione dell'amministratore, la dashboard ti dà un link di approvazione da inviare al tuo amministratore IT. L'amministratore lo apre, accede con Microsoft e approva l'app una volta per tutta l'organizzazione; non ha bisogno di un account MCPEmails. Poi fai di nuovo clic su Collega con Microsoft."
     },
     {
-      "h": "Incolla l'URL MCP nella tua AI",
-      "p": "Incolla https://mcpemails.com/api/mcp in Claude, Cursor o ChatGPT, autorizza, e il tuo agente ha accesso alla casella."
+      "h": "Verifica l’accesso",
+      "p": "In ChatGPT scegli Any Mailbox. In Claude aggiungi https://mcpemails.com/api/mcp come connettore personalizzato. Inizia con l’accesso in sola lettura e chiedi quali caselle sono disponibili."
     }
   ],
   "gotchas": [
@@ -68,13 +68,13 @@
   "limits": [
     "Outlook organizza la posta in cartelle, comprese le sottocartelle. Gli strumenti per le etichette valgono solo per Gmail, ma l'azione etichetta di un'automazione applica al messaggio una categoria di Outlook.",
     "Microsoft Graph non può combinare una ricerca testuale con i filtri per non lette, allegati, contrassegnate o data. Quando una ricerca include del testo, quei filtri non vengono applicati e il risultato indica quali sono stati esclusi.",
-    "In invio sono ammessi fino a 10 MB di allegati per messaggio; il download degli allegati e l'inoltro dei messaggi originali funzionano fino a 25 MB.",
+    "In invio sono ammessi fino a 15 MB di allegati per messaggio; il download degli allegati e l'inoltro dei messaggi originali funzionano fino a 25 MB.",
     "La versione self-hosted si collega solo via IMAP e SMTP. L'accesso con Microsoft fa parte del servizio gestito."
   ],
   "faq": [
     {
-      "q": "Claude funziona con la posta Microsoft 365?",
-      "a": "Sì. Collega la tua casella aziendale o scolastica a MCPEmails accedendo con Microsoft, incolla un solo URL MCP in Claude e Claude può leggere, cercare, inviare, rispondere, inoltrare, programmare e smistare la tua posta. Se la tua organizzazione richiede l'approvazione dell'amministratore, il tuo amministratore IT approva prima MCPEmails una volta, con il link che ti dà la dashboard."
+      "q": "Posso collegare una casella condivisa di Microsoft 365 a Claude o ChatGPT?",
+      "a": "Sì. Scegli Outlook, seleziona Casella condivisa o delegata e inserisci il nome dell'entità utente (UPN) della casella. Accedi con il tuo account di lavoro. Può servire che il tuo amministratore IT approvi l'app e ti dia l'Accesso completo (Full Access) a quella casella. Per inviare servono anche Invia come (Send As) o Invia per conto di (Send on Behalf). Con Invia per conto di, i destinatari vedono il tuo nome insieme alla casella."
     },
     {
       "q": "Perché mi viene chiesta l'approvazione dell'amministratore?",
@@ -82,7 +82,7 @@
     },
     {
       "q": "Che cosa deve fare il mio amministratore IT?",
-      "a": "Aprire il link di approvazione che gli invii, accedere con il suo account Microsoft aziendale e approvare l'app per l'organizzazione nella schermata di consenso di Microsoft, dove MCPEmails compare come autore verificato. Non ha bisogno di un account MCPEmails. Si fa una volta sola per tutta l'organizzazione. Dopo, tutti nell'organizzazione si collegano normalmente con Collega con Microsoft."
+      "a": "Aprire il link di approvazione che gli invii, accedere con il suo account Microsoft aziendale e approvare l'app per l'organizzazione nella schermata di consenso di Microsoft, dove MCPEmails compare come autore verificato. Non ha bisogno di un account MCPEmails. Per le caselle condivise, richiedi il link di approvazione con Casella condivisa o delegata selezionata. L'accesso alla casella ordinaria e l'accesso condiviso usano permessi diversi. L'approvazione dell'app non dà il permesso di leggere o inviare dalla casella di un'altra persona."
     },
     {
       "q": "Mi servono una password per le app o le impostazioni IMAP?",
@@ -90,7 +90,7 @@
     },
     {
       "q": "Che cosa può fare la mia AI in Microsoft 365?",
-      "a": "Leggere, cercare, inviare, rispondere e inoltrare; lavorare con le bozze; creare e usare cartelle, comprese le sottocartelle; spostare, copiare e archiviare; contrassegnare; eliminare spostando nel Cestino o in modo definitivo; inviare fino a 10 MB di allegati per messaggio e scaricare allegati o inoltrare messaggi originali fino a 25 MB; programmare gli invii; eseguire regole di automazione; gestire la tua firma."
+      "a": "Leggere, cercare, inviare, rispondere e inoltrare; lavorare con le bozze; creare e usare cartelle, comprese le sottocartelle; spostare, copiare e archiviare; contrassegnare; eliminare spostando nel Cestino o in modo definitivo; inviare fino a 15 MB di allegati per messaggio e scaricare allegati o inoltrare messaggi originali fino a 25 MB; programmare gli invii; eseguire regole di automazione; gestire la tua firma. Il calendario e i contatti salvati si collegano a parte, in Calendars e Contacts nella dashboard."
     },
     {
       "q": "La mia posta viene salvata sui vostri server?",

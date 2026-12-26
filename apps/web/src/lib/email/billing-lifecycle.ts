@@ -92,8 +92,8 @@
  * fail in.
  *   NEXT_PUBLIC_APP_URL   Base URL for the dashboard links.
  *
- * LOCALE. Every template exists in en, nb, de, pt, ja, es, fr, it and ko
- * (src/lib/email/billing-copy, one file per language; zh reads English). The
+ * LOCALE. Every template exists in en, nb, de, pt, ja, es, fr, it, ko and zh
+ * (src/lib/email/billing-copy, one file per language). The
  * language is the owner's `workspaces.acquisition_locale`, looked up by the
  * dispatcher at send time and handed in as `payload.locale`
  * (src/lib/email/email-locale.ts). The interface language itself never reaches
@@ -996,6 +996,9 @@ function cancelReasonLinks(
 function cancelIsMonthly(payload: LifecyclePayload): boolean {
   if (payload.interval) return payload.interval === 'month';
   if (!payload.planId || payload.amountCents == null || payload.amountCents <= 0) return false;
+  // The catalogue is in USD and EUR has the same digits. In any other currency
+  // the comparison means nothing: 49900 paise is a month, not a year.
+  if (!['usd', 'eur'].includes((payload.currency ?? 'usd').toLowerCase())) return false;
   const plan = PLANS[payload.planId];
   if (!plan?.yearlyPriceCents) return false;
   return payload.amountCents < plan.yearlyPriceCents / 2;
@@ -2520,7 +2523,7 @@ export function composeBillingEmail(
 
 function getResend(): Resend | null {
   const key = process.env.RESEND_API_KEY;
-  return key ? createResend(key, undefined, undefined, 'account') : null;
+  return key ? createResend(key) : null;
 }
 
 /** Keep anything unexpected out of the logs verbatim; short safe strings only. */

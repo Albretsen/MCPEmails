@@ -37,7 +37,7 @@ const es = {
       ['¿Puedo buscar sin dar permiso de edición?', 'Sí. Elige acceso de lectura. El asistente necesita otro permiso para proponer cambios en los contactos guardados.'],
     ],
   },
-  labels: ['Calendario', 'Contactos', 'Ejemplo de conversación', 'Tú', 'Asistente', 'Configuración', 'Elige tu proveedor', 'Preguntas frecuentes', 'Instrucciones del proveedor', 'Abrir Calendarios', 'Abrir Contactos', 'Las conexiones disponibles dependen de tu espacio de trabajo.', 'Guías relacionadas'],
+  labels: ['Calendario', 'Contactos', 'Ejemplo de conversación', 'Tú', 'Asistente', 'Configuración', 'Elige tu proveedor', 'Preguntas frecuentes', 'Instrucciones del proveedor', 'Abrir Calendarios', 'Abrir Contactos', 'Acceso de solo lectura. Tú decides qué compartir y puedes desconectar la cuenta cuando quieras.', 'Guías relacionadas'],
   providers: {
     "icloud/calendar": {
       "title": "Conecta el Calendario de iCloud a tu IA con MCP",
@@ -223,7 +223,7 @@ const es = {
       "faq": [
         [
           "¿Por qué falta Google en Calendarios?",
-          "El programa piloto en producción excluye a Google incluso cuando hay otros proveedores. Volver a conectar Gmail no cambia la lista."
+          "Google aún no está disponible incluso cuando hay otros proveedores. Volver a conectar Gmail no cambia la lista."
         ],
         [
           "¿Por qué bloquea Google el acceso en un espacio de pruebas?",

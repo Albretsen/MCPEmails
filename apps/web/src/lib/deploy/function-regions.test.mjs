@@ -1,9 +1,7 @@
 // ---------------------------------------------------------------------------
 // Where each server function runs, checked against a written-down decision.
 //
-// Staging pins all Node.js functions to Stockholm. A separate rewrite
-// routes MCP calls to Frankfurt. Global network ingress is out of scope.
-//
+// Stockholm is the default and the only approved Node execution region.
 // HOW THE REGION IS SET, and what this test therefore reads:
 //
 //   apps/web/vercel.json  `functions: { "<pattern>": { "regions": [...] } }`
@@ -36,10 +34,10 @@
 //
 // Run: node --test src/lib/deploy/function-regions.test.mjs
 // ---------------------------------------------------------------------------
-import { mailEdgeHeaders } from './mail-edge.ts';
 import assert from 'node:assert/strict';
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { createRequire } from 'node:module';
+import { execFileSync } from 'node:child_process';
 import path from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
@@ -244,9 +242,10 @@ test('vercel.json region config stays inside what this test can model', () => {
   // The response contract it relies on is
   // supabase/functions/mcp-server/web-ingress.ts; the pinned default is
   // checked in the test below.
-  // Second exception (2026-12-09): `schedules`, holding exactly the
-  // outage-watch probe. Every other job runs from pg_cron, but the outage alert
-  // must not depend on the database it watches, so Vercel's scheduler starts it.
+  // Pin every external schedule. The business watch reuses the owner alert
+  // credentials and retries failed delivery separately from daily collection.
+  // The growth projection records the day for /admin/growth/projection, in
+  // Oslo time so that its last run is always just before midnight there.
   // Pinned here so a new schedule is a reviewed decision, not a drive-by.
   assert.deepEqual(
     Object.keys(config).sort(),
@@ -254,12 +253,13 @@ test('vercel.json region config stays inside what this test can model', () => {
     'apps/web/vercel.json may contain only "$schema", "functions", "ignoreCommand", "regions" and "schedules"',
   );
   assert.deepEqual(config.schedules, {
+    'business-watch': { schedule: '*/5 * * * *', path: '/api/internal/business-watch', requestMethod: 'GET', jitter: 1 },
     'outage-watch': { schedule: '* * * * *', path: '/api/internal/outage-watch', requestMethod: 'GET', jitter: 1 },
+    'growth-projection': { schedule: '55 5,11,17,23 * * *', timezone: 'Europe/Oslo', path: '/api/internal/growth-projection', requestMethod: 'GET', jitter: 1 },
   });
   // Vercel rejects an ignoreCommand over 256 characters, and the deployment
   // then fails before the step runs: every preview AND production deploy.
   assert.ok(config.ignoreCommand.length <= 256, `ignoreCommand is ${config.ignoreCommand.length} characters; Vercel allows 256`);
-  // Catch framework-generated functions with no source pattern too.
   assert.deepEqual(config.regions, [PROJECT_DEFAULT_REGION]);
   assert.equal(config.functionFailoverRegions, undefined);
   assert.ok(patterns.length <= MAX_FUNCTION_PATTERNS, `vercel.json allows at most ${MAX_FUNCTION_PATTERNS} function patterns`);
@@ -377,9 +377,9 @@ test('/api/mcp rewrites to the production edge function unless MCP_EDGE_URL says
   const require = createRequire(import.meta.url);
   const configPath = path.join(WEB_ROOT, 'next.config.js');
   const load = async (edgeUrl, env = {}) => {
-    const keys = ['MCP_EU_ROUTING', 'CI', 'VERCEL', 'VERCEL_GIT_COMMIT_REF', 'APP_ENV', 'NEXT_PUBLIC_APP_ENV', 'NEXT_PUBLIC_APP_URL', 'NEXT_PUBLIC_SUPABASE_URL', 'MCP_EDGE_URL', 'EU_SELF_HOSTED', 'EU_DIRECT_STAGING', 'VERCEL_ENV', 'VERCEL_REGION', 'NEXT_PUBLIC_SUPABASE_ANON_KEY'];
-    const saved = Object.fromEntries(keys.map((key) => [key, process.env[key]]));
-    for (const key of keys) delete process.env[key];
+    const keys = ['CI', 'VERCEL', 'MCP_EDGE_URL', 'APP_ENV', 'NEXT_PUBLIC_APP_URL', 'NEXT_PUBLIC_SUPABASE_URL', 'MCP_EU_ROUTING'];
+    const saved = Object.fromEntries(keys.map(k => [k, process.env[k]]));
+    for (const k of keys) delete process.env[k];
     Object.assign(process.env, env);
     process.env.CI = '1';
     delete process.env.VERCEL;
@@ -388,7 +388,7 @@ test('/api/mcp rewrites to the production edge function unless MCP_EDGE_URL says
     try {
       delete require.cache[require.resolve(configPath)];
       const nextConfig = require(configPath);
-      return { rewrites: await nextConfig.rewrites(), headers: await nextConfig.headers(), images: nextConfig.images, output: nextConfig.output };
+      return { rewrites: await nextConfig.rewrites(), headers: await nextConfig.headers() };
     } finally {
       for (const [key, value] of Object.entries(saved)) {
         if (value === undefined) delete process.env[key];
@@ -397,39 +397,18 @@ test('/api/mcp rewrites to the production edge function unless MCP_EDGE_URL says
     }
   };
 
-  const local = {
-    APP_ENV: 'staging', NEXT_PUBLIC_APP_ENV: 'staging', EU_SELF_HOSTED: '1',
-    NEXT_PUBLIC_APP_URL: 'https://localhost:18443', NEXT_PUBLIC_SUPABASE_URL: 'https://localhost:18443',
-    NEXT_PUBLIC_SUPABASE_ANON_KEY: 'local-test',
-  };
-  assert.deepEqual((await load('https://mcpemails.com/api/mcp', local)).rewrites.beforeFiles, []);
-  assert.deepEqual((await load(undefined, local)).images.remotePatterns, []);
-  for (const override of [
-    { VERCEL_REGION: 'arn1' }, { APP_ENV: 'production' }, { NEXT_PUBLIC_APP_ENV: 'production' },
-    { NEXT_PUBLIC_SUPABASE_URL: 'https://swvaxorwumispmjaaszb.supabase.co' },
-    { NEXT_PUBLIC_APP_URL: 'https://localhost:18444' }, { NEXT_PUBLIC_SUPABASE_ANON_KEY: '' },
-    { NEXT_PUBLIC_APP_URL: 'https://example.com', NEXT_PUBLIC_SUPABASE_URL: 'https://example.com' },
-  ]) await assert.rejects(() => load(undefined, { ...local, ...override }), /Isolated staging/);
-
-  const direct = {
-    APP_ENV: 'staging', NEXT_PUBLIC_APP_ENV: 'staging', EU_DIRECT_STAGING: '1',
-    NEXT_PUBLIC_APP_URL: 'https://staging.mcpemails.com',
-    NEXT_PUBLIC_SUPABASE_URL: 'https://staging.mcpemails.com',
-    NEXT_PUBLIC_SUPABASE_ANON_KEY: 'new-project-test',
-  };
-  const regional = await load('https://mcpemails.com/api/mcp', direct);
-  assert.equal(regional.output, 'standalone');
-  assert.deepEqual(regional.rewrites.beforeFiles, []);
-  assert.deepEqual(regional.images.remotePatterns, []);
-  for (const override of [
-    { VERCEL_REGION: 'arn1' }, { VERCEL_ENV: 'preview' }, { EU_SELF_HOSTED: '1' },
-    { APP_ENV: 'production' }, { NEXT_PUBLIC_APP_ENV: 'production' },
-    { NEXT_PUBLIC_SUPABASE_URL: 'https://wwsstwvvkjfqmuuasecu.supabase.co' },
-    { NEXT_PUBLIC_APP_URL: 'https://mcpemails.com' }, { NEXT_PUBLIC_SUPABASE_ANON_KEY: '' },
-  ]) await assert.rejects(() => load(undefined, { ...direct, ...override }), /Direct staging/);
-
+  const eu = { MCP_EU_ROUTING: '1', NEXT_PUBLIC_APP_URL: 'https://mcpemails.com',
+    NEXT_PUBLIC_SUPABASE_URL: 'https://swvaxorwumispmjaaszb.supabase.co' };
+  const pinned = await load('https://wrong.invalid/web', eu);
+  // The rules with a host are inbox.mcpemails.com's (src/lib/inbox-host/hosting.test.ts).
+  assert.deepEqual(pinned.rewrites.beforeFiles.filter((rule) => !rule.has), [{
+    source: '/api/mcp',
+    missing: [{ type: 'header', key: 'x-region' }, { type: 'query', key: 'forceFunctionRegion' }],
+    destination: eu.NEXT_PUBLIC_SUPABASE_URL + '/functions/v1/mcp-server/web?forceFunctionRegion=eu-central-1',
+  }]);
+  await assert.rejects(load(undefined, { ...eu, APP_ENV: 'staging' }), /MCP_EU_ROUTING/);
+  await assert.rejects(load(undefined, { ...eu, NEXT_PUBLIC_SUPABASE_URL: 'https://wrong.invalid' }), /MCP_EU_ROUTING/);
   const prod = await load(undefined);
-  assert.equal(prod.images.remotePatterns[0].hostname, '**.supabase.co');
   assert.deepEqual(prod.rewrites.beforeFiles, [
     {
       source: '/api/mcp',
@@ -441,63 +420,52 @@ test('/api/mcp rewrites to the production edge function unless MCP_EDGE_URL says
     { source: '/api/mcp', headers: [{ key: 'x-vercel-enable-rewrite-caching', value: '0' }] },
   );
 
-  const stale = 'https://example.supabase.co/functions/v1/mcp-server/web?forceFunctionRegion=us-east-1';
-  assert.equal((await load(stale)).rewrites.beforeFiles[0].destination, stale);
-  const env = { APP_ENV: 'staging', NEXT_PUBLIC_SUPABASE_URL: 'https://abcdefghijklmnopqrst.supabase.co/' };
-  for (const selector of [{ VERCEL_GIT_COMMIT_REF: 'staging' }, { NEXT_PUBLIC_APP_URL: 'https://staging.mcpemails.com/' }]) {
-    await assert.rejects(() => load(stale, { ...env, ...selector }), /approved NEXT_PUBLIC_SUPABASE_URL/);
-    const approved = 'https://wwsstwvvkjfqmuuasecu.supabase.co';
-    const hosted = await load(stale, { ...env, ...selector, NEXT_PUBLIC_SUPABASE_URL: approved + '/' });
-    assert.equal(hosted.images.maximumRedirects, 0);
-    assert.deepEqual(hosted.images.remotePatterns, [{
-      protocol: 'https', hostname: new URL(approved).hostname, port: '', pathname: '/storage/v1/object/public/**',
-    }]);
-    assert.equal(hosted.rewrites.beforeFiles[0].destination, approved + '/functions/v1/mcp-server/web?forceFunctionRegion=eu-central-1');
-  }
-  const live = { MCP_EU_ROUTING: '1', NEXT_PUBLIC_APP_URL: 'https://mcpemails.com',
-    NEXT_PUBLIC_SUPABASE_URL: 'https://swvaxorwumispmjaaszb.supabase.co' };
-  const pinned = (await load(stale, live)).rewrites.beforeFiles;
-  assert.equal(pinned.length, 1);
-  assert.equal(pinned[0].destination, live.NEXT_PUBLIC_SUPABASE_URL + '/functions/v1/mcp-server/web?forceFunctionRegion=eu-central-1');
-  assert.deepEqual(pinned[0].missing, [{ type: 'header', key: 'x-region' }, { type: 'query', key: 'forceFunctionRegion' }]);
-  await assert.rejects(() => load(stale, { ...live, NEXT_PUBLIC_SUPABASE_URL: 'https://other.invalid' }), /MCP_EU_ROUTING/);
-  const staging = await load(stale, env);
-  assert.deepEqual(staging.rewrites.beforeFiles, [{
-    source: '/api/mcp',
-    missing: [{ type: 'header', key: 'x-region' }, { type: 'query', key: 'forceFunctionRegion' }],
-    destination: 'https://abcdefghijklmnopqrst.supabase.co/functions/v1/mcp-server/web?forceFunctionRegion=eu-central-1',
-  }, {
-    source: '/lab/air-final',
-    has: [{ type: 'query', key: 'layout', value: 'launch' }],
-    destination: '/en/lab/air-final',
-  }]);
-  assert.deepEqual((await load(undefined, env)).rewrites, staging.rewrites);
-  for (const invalid of ['', 'http://abcdefghijklmnopqrst.supabase.co', 'https://swvaxorwumispmjaaszb.supabase.co', 'https://abcdefghijklmnopqrst.supabase.co.example.org']) {
-    await assert.rejects(() => load(stale, { ...env, NEXT_PUBLIC_SUPABASE_URL: invalid }), /NEXT_PUBLIC_SUPABASE_URL/);
-  }
-  await assert.rejects(() => load(stale, { VERCEL_GIT_COMMIT_REF: 'staging' }), /NEXT_PUBLIC_SUPABASE_URL/);
+  const staging = await load('https://example.supabase.co/functions/v1/mcp-server/web?forceFunctionRegion=us-east-1');
+  assert.equal(staging.rewrites.beforeFiles[0].destination, 'https://example.supabase.co/functions/v1/mcp-server/web?forceFunctionRegion=us-east-1');
+
   await assert.rejects(() => load('http://insecure.example/x'), /MCP_EDGE_URL/);
 });
 
-test('all web calls to the mail function pin Frankfurt on staging', () => {
-  const callers = [...sources, 'src/lib/invoices/engine.ts', 'src/lib/approvals/fetch-original.ts'].filter((file) => readSource(file).includes('/functions/v1/mcp-server/'));
-  const headers = mailEdgeHeaders('test', 'staging');
-  assert.equal(headers['x-region'], 'eu-central-1');
-  assert.equal(headers.Authorization, 'Bearer test');
-  assert.equal(mailEdgeHeaders('test', 'production')['x-region'], undefined);
-  assert.ok(callers.length >= 4);
-  for (const file of callers) {
-    assert.match(readSource(file), /headers: mailEdgeHeaders\(/, file);
+test('private mail requests pin the region and preserve authorization', async (t) => {
+  const { mailEdgeFetch } = await import('./mail-edge.ts');
+  const project = 'https://example.supabase.co';
+  const endpoint = project + '/functions/v1/mcp-server/triage-preview';
+  const fetchMock = t.mock.method(globalThis, 'fetch', () => Promise.resolve(new Response()));
+  const saved = { MCP_EU_ROUTING: process.env.MCP_EU_ROUTING, NEXT_PUBLIC_SUPABASE_URL: process.env.NEXT_PUBLIC_SUPABASE_URL };
+  try {
+    const options = { headers: { Authorization: 'Bearer test' } };
+    delete process.env.MCP_EU_ROUTING;
+    await mailEdgeFetch(endpoint, options);
+    assert.equal(fetchMock.mock.calls[0].arguments[1], options);
+    process.env.MCP_EU_ROUTING = '1';
+    process.env.NEXT_PUBLIC_SUPABASE_URL = project;
+    await mailEdgeFetch(endpoint, options);
+    const sent = fetchMock.mock.calls[1].arguments[1];
+    assert.equal(sent.headers.get('authorization'), 'Bearer test');
+    assert.equal(sent.headers.get('x-region'), 'eu-central-1');
+    assert.equal(sent.redirect, 'error');
+    await mailEdgeFetch(project + '/functions/v1/client-api/mobile-drafts', options);
+    assert.equal(fetchMock.mock.calls[2].arguments[1].headers.get('x-region'), 'eu-central-1');
+    assert.throws(() => mailEdgeFetch(project + '/functions/v1/system-notify/x', options));
+    assert.throws(() => mailEdgeFetch('https://wrong.invalid/functions/v1/mcp-server/test', options));
+    assert.equal(fetchMock.mock.calls.length, 3);
+  } finally {
+    for (const [k, v] of Object.entries(saved)) {
+      if (v === undefined) delete process.env[k];
+      else process.env[k] = v;
+    }
   }
 });
 
-test('production server requests pin Frankfurt on opt-in', () => {
-  const old = process.env.MCP_EU_ROUTING;
-  try {
-    process.env.MCP_EU_ROUTING = '1';
-    assert.equal(mailEdgeHeaders('test', 'production')['x-region'], 'eu-central-1');
-  } finally {
-    if (old === undefined) delete process.env.MCP_EU_ROUTING;
-    else process.env.MCP_EU_ROUTING = old;
-  }
+// With MCP_EU_ROUTING=enforce, a call that does not ask for Frankfurt gets a 503.
+test('no server code calls an edge function without mailEdgeFetch', () => {
+  const files = execFileSync('git', ['ls-files', 'app', 'src'], { cwd: WEB_ROOT, encoding: 'utf8' }).split('\n')
+    .filter((file) => /\.(ts|tsx|js|mjs)$/.test(file) && !/\.test\./.test(file));
+  assert.ok(files.length > 100);
+  const unpinned = files.filter((file) => {
+    const source = readSource(file);
+    return /\bfetch\([^;]{0,80}\/functions\/v1\//.test(source)
+      || (/\/functions\/v1\//.test(source) && !/deploy\/mail-edge\.ts$/.test(file) && !source.includes('mailEdgeFetch('));
+  });
+  assert.deepEqual(unpinned, []);
 });

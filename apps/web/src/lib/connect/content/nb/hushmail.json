@@ -43,8 +43,8 @@
       "p": "Velg IMAP / SMTP og skriv inn hele Hushmail-adressen din. I passordfeltet skriver du Hushmail-passordet ditt, deretter et mellomrom, deretter de fire kodegruppene nøyaktig slik de vises, med mellomrom og uten mellomrom til slutt. Vertene er forhåndsutfylt som <code>imap.hushmail.com</code> og <code>smtp.hushmail.com</code>."
     },
     {
-      "h": "Lim MCP-URL-en inn i AI-en",
-      "p": "Lim https://mcpemails.com/api/mcp inn i Claude, Cursor eller ChatGPT, autoriser, så har agenten innboksen."
+      "h": "Test tilgangen",
+      "p": "Velg Any Mailbox i ChatGPT. I Claude legger du til https://mcpemails.com/api/mcp som en egendefinert kobling. Gi bare lesetilgang først, og spør hvilke innbokser som er tilgjengelige."
     }
   ],
   "gotchas": [

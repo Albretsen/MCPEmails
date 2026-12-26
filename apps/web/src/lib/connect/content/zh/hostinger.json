@@ -23,7 +23,7 @@
     "meta0": "1 个收件箱永久免费",
     "meta1": "使用邮箱密码，无需 OAuth 配置",
     "meta2": "邮件实时获取，绝不存储",
-    "answer": "Claude 无法自行访问 Hostinger。MCPEmails 是一个托管 MCP 服务器，使用你的邮箱密码通过 IMAP 与之连接，让 Claude、Cursor 或任意 MCP 客户端都能读取、搜索、发送并整理这些邮件。设置只需几分钟，1 个收件箱免费。"
+    "answer": "Claude 无法自行访问 Hostinger。MCPEmails 是一个托管 MCP 服务器，使用你的完整地址和邮箱密码，通过 imap.hostinger.com 端口 993 的 IMAP 与之连接，SMTP 使用 smtp.hostinger.com 端口 465，让 Claude、Cursor 或任意 MCP 客户端都能读取、搜索、发送并整理这些邮件。Business 和 Enterprise Email 套餐运行在 Titan 上，应改用 imap.titan.email 和 smtp.titan.email；在 hPanel 的 Emails、Manage、Connect Apps & Devices 下可以看到你用的是哪一套。设置只需几分钟，1 个收件箱免费。"
   },
   "method": {
     "title": "Hostinger 如何连接：IMAP 与你的邮箱密码",
@@ -36,15 +36,15 @@
     },
     {
       "h": "获取你的 Hostinger 邮箱密码",
-      "p": "在 hPanel 中打开 Emails，选择该地址，设置或重置其密码。MCPEmails 就用这个密码进行认证。"
+      "p": "在 hPanel 中打开 Emails，点击域名旁的 Manage，为该地址设置或重置密码。MCPEmails 就用这个密码进行认证。同一侧边栏中的 Connect Apps & Devices 会显示该邮箱所在平台的服务器名称。"
     },
     {
       "h": "粘贴到 MCPEmails",
       "p": "选择 IMAP / SMTP，填入你的 Hostinger 地址、上方的服务器地址和密码，安全地连接收件箱。"
     },
     {
-      "h": "将 MCP URL 粘贴到你的 AI",
-      "p": "把 https://mcpemails.com/api/mcp 粘贴到 Claude、Cursor 或 ChatGPT 中，完成授权，代理便拥有该收件箱。"
+      "h": "测试访问权限",
+      "p": "在 ChatGPT 中选择 Any Mailbox。在 Claude 中将 https://mcpemails.com/api/mcp 添加为自定义连接器。先授予只读权限，再询问可以访问哪些邮箱。"
     }
   ],
   "gotchas": [

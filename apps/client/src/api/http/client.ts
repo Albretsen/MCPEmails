@@ -1,3 +1,4 @@
+import { apiUrl } from "../../config";
 /* ApiClient: the one place that talks to `client-api`, over a WebSocket when
  * one is open and authenticated (see ./socket.ts) and over HTTP otherwise.
  * Callers cannot tell which: the same typed errors, timeout, de-duplication,
@@ -22,7 +23,6 @@
  * - On a live socket reads go out as single frames, not batches (see `enqueue`).
  */
 
-import { apiUrl } from "../../config";
 import { ApiSocket, type ApiSocketOptions, type SocketDiagnostics, socketUrl } from "./socket";
 
 export class ApiError extends Error {

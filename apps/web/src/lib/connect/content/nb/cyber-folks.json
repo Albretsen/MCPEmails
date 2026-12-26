@@ -58,8 +58,8 @@
       "p": "Passordet hører til den enkelte postkassen og ble satt da den ble opprettet under <b>MAIL</b>, <b>LISTA KONT</b> i cyber_Admin (eller under <b>Konta e-mail</b> i DirectAdmin). Det er ikke passordet til Panel Klienta. Kjenner du det ikke, setter du et nytt på den postkassen; ingenting annet påvirkes."
     },
     {
-      "h": "Skriv dem inn i MCPEmails og lim MCP-URL-en inn i AI-en din",
-      "p": "Velg IMAP / SMTP, skriv inn hele adressen, for eksempel biuro@twojadomena.pl, postkassepassordet og servernavnet ditt, med 993 og SSL for IMAP og 465 og SSL for SMTP. Lim så https://mcpemails.com/api/mcp inn i Claude, Cursor eller ChatGPT, godkjenn, og agenten din har postkassen."
+      "h": "Test tilgangen",
+      "p": "Velg IMAP / SMTP, skriv inn hele adressen, for eksempel biuro@twojadomena.pl, postkassepassordet og servernavnet ditt, med 993 og SSL for IMAP og 465 og SSL for SMTP. Velg Any Mailbox i ChatGPT. I Claude legger du til https://mcpemails.com/api/mcp som en egendefinert kobling. Gi bare lesetilgang først, og spør hvilke innbokser som er tilgjengelige."
     }
   ],
   "gotchas": [

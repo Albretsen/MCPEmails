@@ -43,8 +43,8 @@
       "p": "If two-step login is off, use your ordinary WP account password. If it is on, open the account security section, go to the <b>Two-step login</b> tab, find the mail program passwords section, choose <b>Create password</b>, and fill in the program name and device name WP asks for. The generated string appears once on screen. Create a separate one for each program you connect."
     },
     {
-      "h": "Paste the MCP URL into your AI",
-      "p": "Enter the address and password in MCPEmails under IMAP / SMTP, with the WP hosts prefilled, then drop https://mcpemails.com/api/mcp into Claude, Cursor or ChatGPT and authorise."
+      "h": "Test one inbox",
+      "p": "Enter the address and password in MCPEmails under IMAP / SMTP, with the WP hosts prefilled. In ChatGPT, connect <b>Any Mailbox</b>. In Claude, add https://mcpemails.com/api/mcp as a custom connector. Choose read-only access and ask “Which inboxes can you see? List the three newest subjects in my Inbox.”"
     }
   ],
   "gotchas": [

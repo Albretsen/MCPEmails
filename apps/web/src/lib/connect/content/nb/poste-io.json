@@ -44,8 +44,8 @@
       "p": "I Poste.io-admingrensesnittet åpner du TLS-sertifikatinnstillingene og bekrefter at et Let's Encrypt-sertifikat faktisk ble utstedt, i stedet for at det selvsignerte fortsatt leveres. Legg så til innboksen i MCPEmails: velg IMAP / SMTP, skriv inn containerens vertsnavn, hele postkasseadressen og passordet fra admingrensesnittet."
     },
     {
-      "h": "Lim MCP-URL-en inn i AI-en",
-      "p": "Lim https://mcpemails.com/api/mcp inn i Claude, Cursor eller ChatGPT, autoriser, så har agenten innboksen."
+      "h": "Test tilgangen",
+      "p": "Velg Any Mailbox i ChatGPT. I Claude legger du til https://mcpemails.com/api/mcp som en egendefinert kobling. Gi bare lesetilgang først, og spør hvilke innbokser som er tilgjengelige."
     }
   ],
   "gotchas": [

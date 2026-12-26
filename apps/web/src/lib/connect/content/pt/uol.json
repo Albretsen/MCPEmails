@@ -44,8 +44,8 @@
       "p": "Escolha IMAP / SMTP e digite o endereço da caixa de correio e sua senha do UOL. Os hosts e portas já vêm preenchidos e foram confirmados em uma conexão TLS ao vivo. Se o endereço completo for recusado no login, tente o nome de login sozinho, sem <code>@uol.com.br</code>: o UOL documenta o nome de usuário nessa forma mais curta, e algumas caixas de correio dele só aceitam assim."
     },
     {
-      "h": "Cole a URL do MCP no seu cliente de IA",
-      "p": "Cole https://mcpemails.com/api/mcp no Claude, no Cursor ou no ChatGPT, autorize, e seu agente consegue ler, pesquisar, enviar, responder, encaminhar, agendar e organizar a caixa de correio do UOL."
+      "h": "Teste o acesso",
+      "p": "No ChatGPT, escolha Any Mailbox. No Claude, adicione https://mcpemails.com/api/mcp como conector personalizado. Comece com acesso somente para leitura e pergunte quais caixas estão disponíveis."
     }
   ],
   "gotchas": [

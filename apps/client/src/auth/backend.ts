@@ -1,4 +1,3 @@
-import { accountStorageKey } from "../account-storage";
 /* What the app needs from an auth provider. The Supabase adapter
  * (`./supabase.ts`) is the only implementation in the app; tests use a fake. */
 
@@ -50,4 +49,4 @@ export interface AuthBackend {
 }
 
 /** localStorage key of the Supabase session (watched for multi-tab sign-out). */
-export const AUTH_STORAGE_KEY = accountStorageKey("mc-auth");
+export const AUTH_STORAGE_KEY = "mc-auth";

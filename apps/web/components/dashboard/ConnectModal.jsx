@@ -1,12 +1,12 @@
 'use client';
 
 import { useAirDashboard } from '@/components/DashboardDesign';
-import { StagingProcessingNotice } from './StagingProcessingNotice';
 
 import { MailboxChargeDialog } from '../MailboxChargeDialog';
 import { useEffect, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { useTranslations } from 'next-intl';
+import { useClosedGaps } from '../i18n/useClosedGaps';
 import { Icon, Btn, ProviderLogo } from '../Primitives';
 import { trackProductEvent } from '@/lib/analytics.mjs';
 import { useInboxPaywallView } from '@/lib/analytics/use-inbox-paywall.mjs';
@@ -18,6 +18,7 @@ import { inboxCapOffer, splitSharedFeatures } from '@/lib/billing/inbox-cap-offe
 import { formatAmountCents, formatPriceCents } from '@/lib/stripe/annual-offer';
 import { founderCapCopy } from '@/lib/billing/founder-cap-copy.mjs';
 import FounderPriceNote from './FounderPriceNote';
+import { usePriceText } from './price-currency';
 import { CheckoutReassurance } from '../CheckoutReassurance';
 import { useAppLocale } from '../i18n/AppLocaleProvider';
 import UpgradeIntervalChoice, {
@@ -45,18 +46,22 @@ import { ZOHO_DATA_CENTERS } from '@/lib/email-providers/zoho-oauth';
 // own module because host-guard.ts, where the policy is enforced, depends on
 // node:dns and cannot be pulled into a client bundle.
 import { ALLOWED_MAIL_PORTS, allowedMailPorts } from '@/lib/email/mail-ports';
+import { isKey } from '@/lib/keyboard.mjs';
 import { useToast } from './Toast';
-import { emailDomain, findMailHostPreset, prefillFromDomain } from '@/lib/email-providers/host-presets';
+import { emailDomain, findMailHostPreset, prefillFromDomain, providerNameIn } from '@/lib/email-providers/host-presets';
 import { isMicrosoftConsumerAddress, isMicrosoftMailHost } from '@/lib/email-providers/microsoft-accounts';
 import { inboxHealth } from '@/lib/inboxes/health';
 import { parseMxHint, ownHostWhereKey } from '@/lib/email-providers/mx-hints';
-import { findStepZeroGuide, stepZeroLines } from '@/lib/email/connect-step-zero';
+import {
+  CHINA_COMPANY_GUIDE, findStepZeroGuide, NETEASE_COMPANY_CODE, stepZeroLines, stepZeroSecret,
+} from '@/lib/email/connect-step-zero';
 import {
   identifyAppPasswordProvider,
   checkAppPasswordShape,
 } from '@/lib/email-providers/app-password';
 import { authFailureHelp, connectFix } from '@/lib/email/auth-failure-help';
 import { recordActivationEvent } from '@/lib/analytics/record-activation-event';
+import { useYahooNotify } from '@/lib/onboarding/use-yahoo-notify.mjs';
 import { yahooOAuthEnabled } from '@/lib/auth/yahoo-oauth-flag.mjs';
 import { CONNECTION_ADDRESSES_PATH } from '@/lib/email/outbound-addresses';
 
@@ -97,7 +102,11 @@ const CLIENT_NAMES = {
  * are still shown in groups, so a pasted space is never part of the secret.
  * T-Online is not here: its mail-program password is chosen by the user.
  */
-const GENERATED_TOKEN_PRESETS = new Set(['aol', 'qq', 'mail-ru', 'infomaniak']);
+const GENERATED_TOKEN_PRESETS = new Set([
+  'aol', 'qq', 'mail-ru', 'infomaniak',
+  'netease-163', 'netease-126', 'netease-yeah', 'netease-vip-163', 'netease-vip-126', 'netease-188',
+  'sina', 'sina-cn', 'china-mobile-139',
+]);
 
 /**
  * Zoho serves personal (@zohomail.com) and organization (paid custom-domain)
@@ -109,6 +118,18 @@ const ZOHO_ACCOUNT_TYPES = [
   { value: 'personal', labelKey: 'connect.zohoPersonal' },
   { value: 'organization', labelKey: 'connect.zohoOrganization' },
 ];
+
+/** The password field's label and hint, by what the steps above it ask for (stepZeroSecret). */
+const PASSWORD_LABEL_KEYS = {
+  app: 'connect.appPasswordLabel',
+  code: 'connect.authCodeLabel',
+  either: 'connect.passwordOrCodeLabel',
+};
+const PASSWORD_HINT_KEYS = {
+  app: 'connect.appPasswordHint',
+  code: 'connect.authCodeHint',
+  either: 'connect.passwordOrCodeHint',
+};
 
 /** Per-provider guidance key in dashboardChrome. */
 const HINT_KEYS = {
@@ -575,6 +596,22 @@ const PROVIDERS = [
 ];
 
 /**
+ * Chinese mail, for people who look for it by name. Each card is the generic
+ * form with that provider's steps in front of it; the servers come from the
+ * address, because 126.com is not on 163.com's. First in Chinese, under "More
+ * help" in other languages.
+ */
+const CHINA_CARDS = [
+  { k: 'qq', labelKey: 'connect.card.qq', subKey: 'connect.subAuthCode', logoKind: 'qq', shortKey: 'connect.short.authCode' },
+  { k: 'netease', labelKey: 'connect.card.netease', subKey: 'connect.subAuthCode', logoKind: 'netease', shortKey: 'connect.short.authCode' },
+  { k: 'company', labelKey: 'connect.card.company', subKey: 'connect.subCompany', logoKind: 'company', shortKey: 'connect.short.company' },
+];
+/** The card for a /connect/<slug> page. Sina and Aliyun have none: the generic form, filled in. */
+const CHINA_CARD_BY_SLUG = { qq: 'qq', 'netease-163': 'netease', 'netease-126': 'netease', 'tencent-exmail': 'company' };
+/** Pages for one mail service only: its servers must not outlive an address from another one. */
+const SERVERS_FOLLOW_ADDRESS = new Set(['qq', 'netease-163', 'netease-126', 'sina', 'aliyun']);
+
+/**
  * The props that tell a browser and a password manager that this is NOT a
  * sign-in form for mcpemails.com.
  *
@@ -733,6 +770,42 @@ export function ConnectModal(props) {
   );
 }
 
+/** Yahoo and AOL credentials step: what to do when the account has no app password option. */
+function YahooMissing({ kind, provider, onDifferentInbox }) {
+  const tr = useClosedGaps(useTranslations('dashboardChrome'));
+  const [open, setOpen] = useState(false);
+  const { status, request } = useYahooNotify(kind);
+  return (
+    <div style={{ marginTop: 8 }}>
+      <Disclosure
+        open={open}
+        onToggle={() => setOpen(v => !v)}
+        label={tr('connect.yahooMissing.toggle')}
+        testId="cm-yahoo-missing"
+      >
+        <p style={{ margin: 0, fontWeight: 600, color: 'var(--fg-1)' }}>{tr('connect.yahooMissing.title', { provider })}</p>
+        <p style={{ margin: 0 }}>{tr('connect.yahooMissing.body', { provider })}</p>
+        <p role="status" style={{ margin: 0 }}>
+          {tr(status === 'done' ? 'connect.yahooMissing.notifyDone' : 'connect.yahooMissing.notifyBody', { provider })}
+        </p>
+        {status === 'error' && <p role="alert" style={{ margin: 0 }}>{tr('connect.yahooMissing.notifyError')}</p>}
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+          {status !== 'done' && (
+            <Btn variant="secondary" size="sm" busy={status === 'saving'} onClick={request} className="cm-yahoo-notify">
+              {tr('connect.yahooMissing.notify')}
+            </Btn>
+          )}
+          {onDifferentInbox && (
+            <Btn variant="ghost" size="sm" onClick={onDifferentInbox} className="cm-yahoo-different">
+              {tr('connect.fix.differentInbox')}
+            </Btn>
+          )}
+        </div>
+      </Disclosure>
+    </div>
+  );
+}
+
 function ConnectAttempt({
   taskView = false,
   onDifferentInbox,
@@ -783,11 +856,12 @@ function ConnectAttempt({
   // The client chosen during onboarding, when the page already knows it.
   onboardingClient = null,
 }) {
-  const tr = useTranslations('dashboardChrome');
+  const tr = useClosedGaps(useTranslations('dashboardChrome'));
   const tConvert = useTranslations('convert');
   const airDashboard = useAirDashboard();
   const [showPlanFeatures, setShowPlanFeatures] = useState(false);
   const { locale: appLocale } = useAppLocale();
+  const inCurrency = usePriceText();
   /**
    * A check this modal should pick up from a previous one (see checkMemory):
    * read once, on mount, and only for an ordinary connect. Seeds the initial
@@ -833,11 +907,14 @@ function ConnectAttempt({
   const [sharedAddress, setSharedAddress] = useState('');
   const sharedInput = useRef(null);
   const [selectedCard, setSelectedCard] = useState(
-    reconnectProvider ?? seed?.card ?? restoredSnapshot?.provider ?? (returnNotice === 'outlook_cancelled' ? 'outlook' : 'generic')
+    reconnectProvider ?? CHINA_CARD_BY_SLUG[seed?.slug] ?? seed?.card ?? restoredSnapshot?.provider ?? (returnNotice === 'outlook_cancelled' ? 'outlook' : 'generic')
   );
   // mailbox.org uses the regular IMAP route, including on reconnect.
   const isMailboxOrg = selectedCard === 'mailbox-org';
-  const provider = isMailboxOrg ? 'generic' : selectedCard;
+  const chinaCard = CHINA_CARDS.find(card => card.k === selectedCard) ?? null;
+  const provider = isMailboxOrg || chinaCard ? 'generic' : selectedCard;
+  // One picked outside Chinese joins the grid, so the choice stays visible.
+  const cards = appLocale === 'zh' ? [...CHINA_CARDS, ...PROVIDERS] : chinaCard ? [chinaCard, ...PROVIDERS] : PROVIDERS;
   // 1 = provider, 2 = credentials, 3 = connected ("Now connect your AI app").
   const [step, setStep] = useState(isReconnect || restoredSnapshot ? 2 : 1);
   /**
@@ -902,11 +979,6 @@ function ConnectAttempt({
     isReconnect && reconnectProvider === 'yandex' ? (reconnect.username ?? '') : (restoredSnapshot?.yandexLogin ?? '')
   );
   const [yandexAccountType, setYandexAccountType] = useState(restoredSnapshot?.yandexAccountType ?? 'personal');
-  // Reconnect pre-fills the stored identity and server settings. Cancel
-  // should protect edits, including clearing a stored override.
-  const [initialReconnect] = useState(() => isReconnect && !restoredSnapshot ? {
-    form, relayMode, zohoRegion, zohoAccountType, yandexLogin, yandexAccountType,
-  } : null);
   const [lastFailure, setLastFailure] = useState({ code: null, count: 0 });
   // Set when a connect route answers 402 inbox_limit_reached. The client-side
   // `atInboxLimit` prop is computed from the inbox list this page loaded with,
@@ -993,7 +1065,10 @@ function ConnectAttempt({
   // the next keystroke, which is unrecoverable when the field is dots.
   const selectPasswordOnFocus = useRef(false);
   const [passwordVisible, setPasswordVisible] = useState(false);
-  // Show the Google sign-in guidance when that route is expanded.
+  // Whether the secondary Gmail route (Google sign-in) is expanded. Closed by
+  // default: it is the option the app-password default exists to move traffic
+  // away from, and the walkthrough of Google's unverified-app screens inside
+  // it is three paragraphs that nobody taking the default has to read.
   const [gmailOauthOpen, setGmailOauthOpen] = useState(false);
   const [appPwHelpOpen, setAppPwHelpOpen] = useState(false);
   // "More help" under the provider picker, and the locked server fields on a
@@ -1332,7 +1407,9 @@ function ConnectAttempt({
    * firma.co, on the way to firma.com, used to leave firma.co's servers in the
    * form for good. Hosts the user typed, or a landing page brought, stay.
    */
-  const discoveredHostsRef = useRef(null);
+  const discoveredHostsRef = useRef(
+    seedForm && SERVERS_FOLLOW_ADDRESS.has(seed.slug) ? { imapHost: seedForm.imapHost, smtpHost: seedForm.smtpHost } : null
+  );
 
   /**
    * Fill the server fields in from the address, when we can work out where the
@@ -1644,8 +1721,8 @@ function ConnectAttempt({
   const chipRefs = useRef({});
 
   const selectProviderAt = index => {
-    const count = PROVIDERS.length;
-    const next = PROVIDERS[((index % count) + count) % count];
+    const count = cards.length;
+    const next = cards[((index % count) + count) % count];
     if (!next) return;
     setSelectedCard(next.k);
     chipRefs.current[next.k]?.focus();
@@ -1658,7 +1735,7 @@ function ConnectAttempt({
    * has to be prevented too, or it selects the chip and scrolls the modal.
    */
   const handleChipKeyDown = (event, p) => {
-    const current = PROVIDERS.findIndex(item => item.k === selectedCard);
+    const current = cards.findIndex(item => item.k === selectedCard);
     const from = current === -1 ? 0 : current;
     switch (event.key) {
       case 'Enter':
@@ -1682,7 +1759,7 @@ function ConnectAttempt({
         break;
       case 'End':
         event.preventDefault();
-        selectProviderAt(PROVIDERS.length - 1);
+        selectProviderAt(cards.length - 1);
         break;
       default:
         break;
@@ -1769,10 +1846,10 @@ function ConnectAttempt({
     startOAuth('fastmail');
   };
 
+  /** Yahoo sign-in: OAuth over IMAP/SMTP, no app password (lib/email-providers/mail-oauth.ts). */
   const handleYahooOauth = () => {
     recordProviderSelected('yahoo');
-    // eslint-disable-next-line @next/next/no-location-assign-relative-destination
-    window.location.href = OAUTH_ROUTES.yahoo;
+    startOAuth('yahoo');
   };
 
   /** The secondary Gmail route: Google sign-in, unchanged, one click down. */
@@ -1780,8 +1857,9 @@ function ConnectAttempt({
     recordProviderSelected('gmail');
     // A whole-document navigation, not a router push: /auth/gmail is a server
     // route handler that answers with a redirect to Google's consent screen,
-    // not a page this app renders.
-    startOAuth('gmail');
+    // not a page this app renders. The data-use notice is right above the
+    // button, so the route does not show it a second time.
+    startOAuth('gmail', { data_use: 'seen' });
   };
 
   // Gmail is absent on purpose: its primary button now opens the credentials
@@ -1797,6 +1875,7 @@ function ConnectAttempt({
   const providerLabel = () => {
     if (provider === 'fastmail') return 'Fastmail';
     if (isMailboxOrg) return 'mailbox.org';
+    if (chinaCard) return tr(chinaCard.labelKey);
     if (preset) return preset.label;
     if (isGeneric) return tr('connect.genericLabel');
     return tr('connect.providerInboxFallback');
@@ -1824,6 +1903,10 @@ function ConnectAttempt({
     email: form.email,
     host: isGeneric ? form.imapHost : null,
   });
+  // AOL runs on Yahoo's account system but has no policy of its own here.
+  const yahooKind = provider === 'yahoo' || activePolicy?.provider === 'yahoo'
+    ? 'yahoo'
+    : isGeneric && findMailHostPreset({ email: form.email, host: form.imapHost })?.id === 'aol' ? 'aol' : null;
   const appPasswordUrl = activePolicy?.helpUrl ?? null;
   const appPasswordProvider = activePolicy?.label ?? providerLabel();
   /** Named guidance for the credential, when we know what this provider calls it. */
@@ -1873,6 +1956,8 @@ function ConnectAttempt({
     connectionMode: isGeneric ? connectionMode : null,
     providerLabel: appPasswordProvider,
   });
+  /** A line's values with the provider under the name the reader knows it by. */
+  const namedValues = values => (values?.provider ? { ...values, provider: providerNameIn(appLocale, values.provider) } : values);
   /** The one fix block under the error, or null. */
   const fix = failureContext ? connectFix(fixInputFor(failureContext)) : null;
   const fixEventFields = fix
@@ -1954,13 +2039,15 @@ function ConnectAttempt({
     const key = hostPrefill.source === 'table'
       ? (filled ? 'connect.hostPrefillNote' : 'connect.hostPrefillNoteKept')
       : (filled ? 'connect.hostDetectedProviderNote' : 'connect.hostDetectedProviderNoteKept');
-    return tr(key, { provider: hostPrefill.label });
+    return tr(key, { provider: providerNameIn(appLocale, hostPrefill.label) });
   })();
 
   /** The credential this detected provider actually takes, when it takes a special one. */
   const hostPrefillAppPasswordNote =
     isGeneric && hostPrefill?.requiresAppPassword && hostPrefill.label
-      ? tr('connect.hostPrefillAppPassword', { provider: hostPrefill.label })
+      // An authorization code is not an app password; "Before you connect" says which.
+      && stepZeroSecret(findStepZeroGuide({ email: form.email, host: form.imapHost, detectedProvider: hostPrefill.provider })) !== 'code'
+      ? tr('connect.hostPrefillAppPassword', { provider: providerNameIn(appLocale, hostPrefill.label) })
       : null;
 
   /** "Moved port 993 into the IMAP port field", for whichever field it was. */
@@ -2257,7 +2344,11 @@ function ConnectAttempt({
         // The certificate names another server: say that, not "security mode".
         const weakDh = code === 'tls_dh_key_too_small';
         const certHost = !weakDh && typeof data.cert_host === 'string' ? data.cert_host : null;
-        const headline = reason
+        const needsCode = (reason === 'app_password_required' || reason === 'password_rejected') && passwordKind === 'code'
+          || (reason === 'app_password_required' && Boolean(stepZero?.steps.includes(NETEASE_COMPANY_CODE)));
+        const headline = needsCode
+          ? tr('connect.errorAuthCode', { provider: stepZeroName })
+          : reason
           ? tr(AUTH_REASON_HEADLINE_KEYS[reason], { provider: appPasswordProvider })
           : certHost
             ? tr('connect.errorCertNameShort')
@@ -2546,9 +2637,12 @@ function ConnectAttempt({
   const microsoftHostTyped =
     step === 2 && isGeneric && !isReconnect && connectionMode !== 'smtp' && isMicrosoftMailHost(form.imapHost);
   const microsoft365Notice = !microsoftAddress && (microsoftHostTyped || currentMxHint?.kind === 'microsoft365');
+  /** Microsoft 365 run by 21Vianet in China: another sign-in than ours, so there is no button to offer. */
+  const microsoftChinaNotice = !microsoftAddress && !microsoft365Notice && (currentMxHint?.kind === 'microsoft365_china'
+    || (step === 2 && isGeneric && !isReconnect && /(^|\.)partner\.outlook\.cn$/i.test(form.imapHost.trim())));
   /** One line for a gateway or per-account-host MX, or null. */
   const mxHintNote = (() => {
-    if (!currentMxHint || currentMxHint.kind === 'microsoft365') return null;
+    if (!currentMxHint || currentMxHint.kind === 'microsoft365' || currentMxHint.kind === 'microsoft365_china') return null;
     if (currentMxHint.kind === 'gateway') return tr('connect.mxHint.gateway', { provider: currentMxHint.label });
     const whereKey = ownHostWhereKey(currentMxHint.id);
     return whereKey ? tr(whereKey, { provider: currentMxHint.label }) : null;
@@ -2558,14 +2652,27 @@ function ConnectAttempt({
    * for a provider the card, the address, the host or the domain's DNS has
    * named (lib/email/connect-step-zero.ts). Shown above the password field.
    */
-  const stepZero = step === 2 && provider !== 'outlook'
-    ? findStepZeroGuide({
-        card: isGeneric ? null : provider,
-        email: form.email,
-        host: isGeneric ? form.imapHost : null,
-        detectedProvider: isGeneric ? hostPrefill?.provider ?? null : null,
-      })
-    : null;
+  const stepZero = (() => {
+    if (step !== 2 || provider === 'outlook' || microsoftChinaNotice) return null;
+    const named = findStepZeroGuide({
+      card: isGeneric ? null : provider,
+      email: form.email,
+      host: isGeneric ? form.imapHost : null,
+      detectedProvider: isGeneric ? hostPrefill?.provider ?? null : null,
+    });
+    if (!chinaCard) return named;
+    // The card's own steps until there is an address, and after that when
+    // nothing has named the provider. An unknown domain is never a free
+    // 163.com mailbox, so NetEase then means its business mail.
+    const typed = emailDomain(form.email.trim()).includes('.');
+    if (chinaCard.k === 'company') return named ?? CHINA_COMPANY_GUIDE;
+    if (chinaCard.k === 'netease' && typed) return named ?? CHINA_COMPANY_GUIDE;
+    const own = findStepZeroGuide({ card: chinaCard.k === 'qq' ? 'qq' : 'netease-163' });
+    return typed ? named ?? own : own;
+  })();
+  const stepZeroName = stepZero ? providerNameIn(appLocale, stepZero.label) || providerLabel() : '';
+  /** What the password field takes, for its label and hint: what the steps above it say. */
+  const passwordKind = needsAppPassword ? 'app' : stepZeroSecret(stepZero);
   const handleUseOutlook = () => {
     setSelectedCard('outlook');
     setStep(1);
@@ -2591,19 +2698,13 @@ function ConnectAttempt({
       // happened. It now counts as unsaved input in its own right, so the same
       // confirmation stands in front of it, with copy that says what is at
       // stake (see `confirmingCloseDuringCheck` below).
-      submitting || (initialReconnect
-        ? Object.keys(form).some(key => form[key] !== initialReconnect.form[key]) ||
-          relayMode !== initialReconnect.relayMode ||
-          zohoRegion !== initialReconnect.zohoRegion ||
-          zohoAccountType !== initialReconnect.zohoAccountType ||
-          yandexLogin !== initialReconnect.yandexLogin ||
-          yandexAccountType !== initialReconnect.yandexAccountType
-        : form.email.trim() ||
+      submitting ||
+        form.email.trim() ||
         form.username.trim() ||
         form.password ||
         form.imapHost.trim() ||
         form.smtpHost.trim() ||
-        yandexLogin.trim())
+        yandexLogin.trim()
     );
 
   /**
@@ -2770,7 +2871,7 @@ function ConnectAttempt({
    * dismisses it back to the form rather than closing everything.
    */
   const handleDialogKeyDown = event => {
-    if (event.key === 'Escape') {
+    if (isKey(event, 'Escape')) {
       event.stopPropagation();
       if (confirmingClose) {
         setConfirmingClose(false);
@@ -2925,7 +3026,7 @@ function ConnectAttempt({
                   aria-invalid={isInvalid('email') || undefined}
                   aria-describedby={describedBy(
                     microsoftAddress ? 'cm-email-microsoft' : null,
-                    microsoft365Notice ? 'cm-email-microsoft365' : null,
+                    microsoft365Notice || microsoftChinaNotice ? 'cm-email-microsoft365' : null,
                     mxHintNote ? 'cm-email-mx-hint' : null,
                     hostPrefillNote ? 'cm-email-detected' : null,
                     hostPrefillAppPasswordNote ? 'cm-email-credential' : null,
@@ -2982,10 +3083,10 @@ function ConnectAttempt({
                 {/* Microsoft 365 on a custom domain (its MX), or a Microsoft
                     host typed into the server fields. Same notice style as
                     the personal-account one above, same way out. */}
-                {microsoft365Notice && (
+                {(microsoft365Notice || microsoftChinaNotice) && (
                   <div
                     id="cm-email-microsoft365"
-                    data-testid="cm-microsoft365-notice"
+                    data-testid={microsoftChinaNotice ? 'cm-microsoft365-china-notice' : 'cm-microsoft365-notice'}
                     style={{
                       marginTop: 6,
                       padding: '10px 12px',
@@ -3002,10 +3103,12 @@ function ConnectAttempt({
                       gap: 8,
                     }}
                   >
-                    <span>{tr('connect.microsoft365Notice')}</span>
-                    <Btn variant="secondary" size="sm" onClick={handleUseOutlook}>
-                      {tr('connect.microsoftAddressAction')}
-                    </Btn>
+                    <span>{tr(microsoftChinaNotice ? 'connect.microsoft365ChinaNotice' : 'connect.microsoft365Notice')}</span>
+                    {!microsoftChinaNotice && (
+                      <Btn variant="secondary" size="sm" onClick={handleUseOutlook}>
+                        {tr('connect.microsoftAddressAction')}
+                      </Btn>
+                    )}
                   </div>
                 )}
                 {/* A security gateway or a per-account host: we cannot fill
@@ -3479,7 +3582,6 @@ function ConnectAttempt({
                       ? tr('connect.titleConnectProvider', { provider: providerLabel() })
                       : tr('connect.titleConnectInbox')}
               </h2>
-              {!showLimitPanel && step !== 3 && <StagingProcessingNotice compact />}
               <div className="sub" style={{ marginTop: 4 }}>
                 {showLimitPanel
                   ? (typeof limitInboxCount === 'number' && typeof limitMaxInboxes === 'number'
@@ -3589,7 +3691,7 @@ function ConnectAttempt({
                       color: 'var(--fg-3)',
                       lineHeight: 1.5,
                     }}>
-                      {tr(capCopy.bodyKey)}
+                      {inCurrency(tr(capCopy.bodyKey))}
                     </div>}
                     {!upgradeCopy.dual && (
                       <ProPriceAppNotice plans={[upgradeCopy.plan]} style={{ marginTop: 6 }} />
@@ -3681,7 +3783,7 @@ function ConnectAttempt({
                             lineHeight: 1.5,
                             marginBottom: 2,
                           }}>
-                            {tr(o.pitchKey)}
+                            {inCurrency(tr(o.pitchKey))}
                           </div>}
                           {dualFeatures.byPlan[o.plan].slice(0, airDashboard ? 1 : undefined).map(fKey => (
                             <div key={fKey} style={{
@@ -3696,7 +3798,7 @@ function ConnectAttempt({
                               <span style={{ flexShrink: 0, paddingTop: 2 }}>
                                 <Icon name="check" size={12} color="var(--mint-600)" />
                               </span>
-                              {tr(fKey)}
+                              {inCurrency(tr(fKey))}
                             </div>
                           ))}
                           {/* `marginTop: auto` pins the button to the bottom
@@ -3717,9 +3819,9 @@ function ConnectAttempt({
                                 color: 'var(--fg-3)',
                                 lineHeight: 1.4,
                               }}>
-                                {tr('connect.intervalAnnualNote', {
+                                {inCurrency(tr('connect.intervalAnnualNote', {
                                   price: formatPriceCents(planAnnual.yearlyPriceCents),
-                                })}
+                                }))}
                               </div>
                             )}
                             <PlanCheckoutLink
@@ -3752,7 +3854,7 @@ function ConnectAttempt({
                         color: 'var(--fg-3)',
                       }}>
                         <Icon name="check" size={12} color="var(--mint-600)" />
-                        {tr(fKey)}
+                        {inCurrency(tr(fKey))}
                       </div>
                     ))}
                   </div>}
@@ -3772,7 +3874,7 @@ function ConnectAttempt({
                   color: 'var(--fg-2)',
                 }}>
                   <Icon name="check" size={13} color="var(--mint-600)" />
-                  {tr(fKey)}
+                  {inCurrency(tr(fKey))}
                 </div>
               ))}
 
@@ -3798,12 +3900,12 @@ function ConnectAttempt({
                   {upgradeCopy.dual && upgradeCopy.offers.map(o => (
                     <div key={o.plan}>
                       <strong>{planDisplayName(o.plan)}</strong>
-                      {' '}{dualFeatures.byPlan[o.plan].slice(1).map(key => tr(key)).join(' · ')}
+                      {' '}{dualFeatures.byPlan[o.plan].slice(1).map(key => inCurrency(tr(key))).join(' · ')}
                     </div>
                   ))}
                   {(upgradeCopy.dual ? dualFeatures.shared : upgradeCopy.featureKeys)
                     .filter(key => !(limitIsNewPurchase && key === 'connect.featureTeam'))
-                    .map(key => <div key={key}>{tr(key)}</div>)}
+                    .map(key => <div key={key}>{inCurrency(tr(key))}</div>)}
                 </Disclosure>
               )}
 
@@ -3822,7 +3924,7 @@ function ConnectAttempt({
           {!showLimitPanel && step === 1 && (
             <>
               <div className="provider-grid" role="radiogroup" aria-label={tr('connect.subChooseProvider')}>
-                {PROVIDERS.map(p => (
+                {cards.map(p => (
                   <div
                     key={p.k}
                     ref={el => { chipRefs.current[p.k] = el; }}
@@ -3837,7 +3939,7 @@ function ConnectAttempt({
                     onKeyDown={e => handleChipKeyDown(e, p)}
                   >
                     <ProviderLogo kind={p.logoKind} size={26} />
-                    <div className="pn">{p.label}</div>
+                    <div className="pn">{p.labelKey ? tr(p.labelKey) : p.label}</div>
                     <div className="ps">{tr(p.subKey)}</div>
                   </div>
                 ))}
@@ -3858,7 +3960,7 @@ function ConnectAttempt({
                 {/* With Sign in with Fastmail offered just below (and its own
                     note), "Needs an app password" would contradict it; the
                     app-password form still says so on the next step. */}
-                {!(provider === 'fastmail' && fastmailOauthAllowed) && tr(isMailboxOrg ? 'connect.short.mailboxOrg' : SHORT_HINT_KEYS[provider] ?? 'connect.short.generic')}
+                {!(provider === 'fastmail' && fastmailOauthAllowed) && tr(chinaCard ? chinaCard.shortKey : isMailboxOrg ? 'connect.short.mailboxOrg' : SHORT_HINT_KEYS[provider] ?? 'connect.short.generic')}
                 {provider === 'outlook' && onAdminConsentLink && (
                   <>
                     {' '}
@@ -3959,19 +4061,102 @@ function ConnectAttempt({
                             fontFamily: 'var(--font-sans)',
                           }}
                         >
-                          <p style={{ margin: 0, fontSize: 13, lineHeight: 1.55 }}>
-                            <strong>{tr('connect.googleStepsTitle')}</strong>{' '}
+                          <div style={{ fontSize: 13, fontWeight: 600, color: 'var(--fg-1)', marginBottom: 4 }}>
+                            {tr('connect.googleStepsTitle')}
+                          </div>
+                          <p style={{ margin: '0 0 12px', fontSize: 12.5, lineHeight: 1.55, color: 'var(--fg-2)' }}>
                             {tr('connect.googleStepsIntro')}
                           </p>
-                          <a href="https://support.google.com/accounts/answer/14013600" target="_blank" rel="noopener noreferrer"
-                            style={{ display: 'inline-block', paddingBlock: 10 }}>
-                            {tr('connect.googleReview')}
-                          </a>
+
+                          {/* This asset is the icon registered on our Google OAuth
+                              consent screen, so it is the mark the user is about to see
+                              on Google's own page. Shown at badge size next to a line
+                              saying exactly that: it helps the user confirm they are in
+                              the right flow. It is deliberately NOT presented as a
+                              screenshot of Google's screen, which is not what it is. */}
+                          <div style={{
+                            display: 'flex',
+                            alignItems: 'center',
+                            gap: 10,
+                            marginBottom: 12,
+                            padding: '8px 10px',
+                            background: 'var(--bg-surface)',
+                            border: '1px solid var(--border-1)',
+                            borderRadius: 6,
+                          }}>
+                            <img
+                              src="/google-consent-logo.png"
+                              alt=""
+                              width={28}
+                              height={28}
+                              style={{ flexShrink: 0, borderRadius: 4 }}
+                            />
+                            <span style={{ fontSize: 12, lineHeight: 1.5, color: 'var(--fg-2)' }}>
+                              {tr('connect.googleConsentAlt')}
+                            </span>
+                          </div>
+
+                          <ol style={{
+                            margin: 0,
+                            paddingLeft: 18,
+                            fontSize: 12.5,
+                            lineHeight: 1.55,
+                            color: 'var(--fg-2)',
+                            display: 'flex',
+                            flexDirection: 'column',
+                            gap: 6,
+                          }}>
+                            <li>{tr('connect.googleStep1')}</li>
+                            <li>{tr('connect.googleStep2')}</li>
+                            <li>{tr('connect.googleStep3')}</li>
+                          </ol>
+
+                          <p style={{
+                            margin: '12px 0 0',
+                            paddingTop: 12,
+                            borderTop: '1px solid var(--border-1)',
+                            fontSize: 12,
+                            lineHeight: 1.55,
+                            color: 'var(--fg-3)',
+                          }}>
+                            {tr('connect.googleStepsWhy')}
+                          </p>
+                          {/* The old copy claimed access expired "roughly every 7 days".
+                              It does not. Access tokens last an hour and are renewed by
+                              a background job the user never sees; the refresh token
+                              behind them is only invalidated if the user revokes it.
+                              Production bears this out: the oldest Gmail inbox has been
+                              connected and healthy for 82 days, and of 41 Gmail inboxes
+                              the only 3 in an error state were explicit revocations.
+                              The 7-day figure applies to Google projects left in
+                              "Testing" publishing status, which is a different thing
+                              from being unverified. */}
                           <p style={{ margin: '8px 0 0', fontSize: 12, lineHeight: 1.55, color: 'var(--fg-3)' }}>
                             {tr('connect.googleStepsDuration')}
                           </p>
                         </div>
                       )}
+
+                      {/* Google's Workspace API policy wants this in the product,
+                          immediately before the consent request: what we access,
+                          what for, and who receives it. A privacy policy alone
+                          does not count, so it stays after verification too. */}
+                      <div role="note" data-testid="cm-gmail-data-use" style={{
+                        fontFamily: 'var(--font-sans)',
+                        fontSize: 12.5,
+                        lineHeight: 1.55,
+                        color: 'var(--fg-2)',
+                      }}>
+                        <div style={{ fontSize: 13, fontWeight: 600, color: 'var(--fg-1)', marginBottom: 4 }}>
+                          {tr('connect.gmailOauthDataTitle')}
+                        </div>
+                        <p style={{ margin: 0 }}>
+                          {tr('connect.gmailOauthDataBody')}{' '}
+                          <a href="/privacy" target="_blank" rel="noopener noreferrer" style={{ color: 'inherit', textDecoration: 'underline' }}>
+                            {tr('connect.gmailOauthDataPrivacy')}
+                          </a>
+                        </p>
+                      </div>
 
                       <Btn variant="secondary" onClick={handleGmailOauth}>
                         {tr('connect.connectWithGoogle')}
@@ -4099,6 +4284,18 @@ function ConnectAttempt({
                 testId="cm-more-help"
               >
                 {isGeneric && <p style={{ margin: 0 }}>{tr('connect.imapLeadBody')}</p>}
+                {appLocale !== 'zh' && (
+                  <div data-testid="cm-china-cards" style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+                    <span>{tr('connect.chinaCardsLead')}</span>
+                    <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+                      {CHINA_CARDS.map(card => (
+                        <Btn key={card.k} variant="secondary" size="sm" onClick={() => setSelectedCard(card.k)}>
+                          {tr(card.labelKey)}
+                        </Btn>
+                      ))}
+                    </div>
+                  </div>
+                )}
                 {provider === 'outlook' && (
                   <>
                     <ul
@@ -4127,8 +4324,8 @@ function ConnectAttempt({
                 )}
                 {/* Yahoo no longer shows "Generate app password" on some
                     accounts (help.yahoo.com SLN15241), and there is no OAuth
-                    path until Yahoo approves our mail access (MCPE-20). It is
-                    said again, unfolded, on the Yahoo credentials step. */}
+                    path until Yahoo approves our mail access (MCPE-20). The
+                    credentials step says what to do about it (YahooMissing). */}
                 {provider === 'yahoo' && (
                   <p data-testid="cm-yahoo-notice" style={{ margin: 0, color: 'var(--fg-3)' }}>
                     {tr('connect.yahooNotice')}
@@ -4219,7 +4416,7 @@ function ConnectAttempt({
                 >
                   <span style={{ fontSize: 13, fontWeight: 600, color: 'var(--fg-1)' }}>{tr('connect.step0.title')}</span>
                   <ol style={{ margin: 0, paddingLeft: 18, fontSize: 12.5, lineHeight: 1.5, color: 'var(--fg-2)', display: 'flex', flexDirection: 'column', gap: 2 }}>
-                    {stepZeroLines(stepZero).map(line => (
+                    {stepZeroLines(stepZero, appLocale).map(line => (
                       <li key={line.key}>{tr(line.key, line.values)}</li>
                     ))}
                   </ol>
@@ -4231,7 +4428,7 @@ function ConnectAttempt({
                       data-testid="cm-step-zero-link"
                       style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 12.5, fontWeight: 600, color: 'var(--brand)', width: 'fit-content' }}
                     >
-                      {tr('connect.step0.openSettings', { provider: stepZero.label })}
+                      {tr(stepZero.helpPage ? 'connect.fix.link.providerHelp' : 'connect.step0.openSettings', { provider: stepZeroName })}
                       <Icon name="external" size={12} />
                     </a>
                   )}
@@ -4239,7 +4436,7 @@ function ConnectAttempt({
               )}
 
               <div className="field">
-                <label htmlFor="cm-password">{needsAppPassword ? tr('connect.appPasswordLabel') : tr('connect.passwordLabel')}</label>
+                <label htmlFor="cm-password">{tr(PASSWORD_LABEL_KEYS[passwordKind] ?? 'connect.passwordLabel')}</label>
                 {/* An app password is 16+ characters typed or pasted blind. With
                     no way to read it back, a single wrong character is not
                     correctable, only replaceable, so the field gets a reveal
@@ -4375,9 +4572,9 @@ function ConnectAttempt({
                 )}
 
                 <span id="cm-password-hint" style={{ fontFamily: 'var(--font-sans)', fontSize: 12, color: 'var(--fg-3)' }}>
-                  {needsAppPassword
-                    ? tr('connect.appPasswordHint', { provider: appPasswordProvider })
-                    : tr('connect.passwordHint')}
+                  {tr(PASSWORD_HINT_KEYS[passwordKind] ?? 'connect.passwordHint', {
+                    provider: needsAppPassword ? appPasswordProvider : stepZeroName,
+                  })}
                 </span>
 
                 {/* The per-provider detail (what it is called, where it lives,
@@ -4428,16 +4625,13 @@ function ConnectAttempt({
                     )}
                   </div>
                 )}
-                {(provider === 'yahoo' || activePolicy?.provider === 'yahoo') && (
-                  <p data-testid="cm-yahoo-notice-form" style={{
-                    margin: '8px 0 0',
-                    fontFamily: 'var(--font-sans)',
-                    fontSize: 12,
-                    lineHeight: 1.5,
-                    color: 'var(--fg-3)',
-                  }}>
-                    {tr('connect.yahooNotice')}
-                  </p>
+                {yahooKind && (
+                  <YahooMissing
+                    key={yahooKind}
+                    kind={yahooKind}
+                    provider={yahooKind === 'aol' ? 'AOL' : 'Yahoo'}
+                    onDifferentInbox={isReconnect ? null : onDifferentInbox}
+                  />
                 )}
               </div>
 
@@ -4567,7 +4761,7 @@ function ConnectAttempt({
                       {fix.steps.length > 0 && (
                         <ol style={{ margin: 0, paddingLeft: 18, display: 'flex', flexDirection: 'column', gap: 4 }}>
                           {fix.steps.map(line => (
-                            <li key={line.key}>{tr(line.key, line.values)}</li>
+                            <li key={line.key}>{tr(line.key, namedValues(line.values))}</li>
                           ))}
                         </ol>
                       )}
@@ -4582,7 +4776,7 @@ function ConnectAttempt({
                           style={{ display: 'inline-flex', alignItems: 'center', gap: 5, color: 'var(--red-700)', fontWeight: 600, width: 'fit-content' }}
                         >
                           <Icon name="external" size={12} />
-                          {tr(link.labelKey, link.values)}
+                          {tr(link.labelKey, namedValues(link.values))}
                         </a>
                       ))}
                       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginTop: 4 }}>

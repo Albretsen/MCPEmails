@@ -43,8 +43,8 @@
       "p": "IMAP sjekker passordet på adressen, som ikke er innloggingen til ScalaHostings kundeområde. I SPanel oppretter eller redigerer du adressen under Email Accounts, og bruker Generate-knappen hvis du vil ha en sterk verdi. Lim det så inn i MCPEmails med hele adressen som brukernavn og vertsnavnet du kopierte."
     },
     {
-      "h": "Lim MCP-URL-en inn i AI-en",
-      "p": "Lim https://mcpemails.com/api/mcp inn i Claude, Cursor eller ChatGPT, autoriser, så har agenten innboksen."
+      "h": "Test tilgangen",
+      "p": "Velg Any Mailbox i ChatGPT. I Claude legger du til https://mcpemails.com/api/mcp som en egendefinert kobling. Gi bare lesetilgang først, og spør hvilke innbokser som er tilgjengelige."
     }
   ],
   "gotchas": [

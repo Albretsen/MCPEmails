@@ -1,4 +1,4 @@
-import { mailEdgeFetch, mailEdgeHeaders } from '@/lib/deploy/mail-edge';
+import { mailEdgeFetch } from '@/lib/deploy/mail-edge';
 import { MobileError } from './auth';
 
 /** The app waits 35 seconds for a change, and 15 for a check. */
@@ -17,7 +17,7 @@ async function ask(body: DraftEdit | Version & { check: true }, timeout: number)
   try {
     const upstream = await mailEdgeFetch(`${url}/functions/v1/mcp-server/approval-draft-edit`, {
       method: 'POST',
-      headers: mailEdgeHeaders(serviceKey),
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${serviceKey}` },
       redirect: 'error',
       body: JSON.stringify(body),
       signal: AbortSignal.timeout(timeout),

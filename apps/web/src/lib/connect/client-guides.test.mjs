@@ -29,8 +29,15 @@ const copy = (locale) =>
 
 test('Claude and ChatGPT in English and German, Gemini in English only', () => {
   const params = clientGuideParams(new Date('2026-12-01T00:00:00Z'));
-  // claude + chatgpt in both locales, gemini in English only.
-  assert.equal(params.length, CLIENT_GUIDE_PROVIDERS.length * (2 * CLIENT_GUIDE_LOCALES.length + 1));
+  // claude + chatgpt in both locales for every provider, gemini in English for
+  // yahoo, icloud and imap.
+  assert.equal(params.length, CLIENT_GUIDE_PROVIDERS.length * 2 * CLIENT_GUIDE_LOCALES.length + 3);
+  for (const provider of ['strato', 'gmx', 'ionos']) {
+    for (const locale of CLIENT_GUIDE_LOCALES) {
+      assert.ok(params.some((p) => p.locale === locale && p.provider === provider && p.client === 'chatgpt'), `${locale} ${provider}`);
+    }
+    assert.ok(!params.some((p) => p.provider === provider && p.client === 'gemini'), provider);
+  }
   assert.ok(CLIENT_GUIDE_CLIENTS.includes('gemini'));
   assert.ok(params.some((p) => p.locale === 'de' && p.provider === 'yahoo' && p.client === 'chatgpt'));
   assert.ok(params.some((p) => p.locale === 'en' && p.provider === 'imap' && p.client === 'gemini'));
@@ -87,4 +94,21 @@ test('the provider page links both guides where they exist, nothing elsewhere', 
   assert.deepEqual(en.links.map((l) => l.href), ['/connect/icloud/claude', '/connect/icloud/chatgpt', '/connect/icloud/gemini']);
   assert.equal(await clientGuideLinksFor('icloud', 'fr'), null);
   assert.equal(await clientGuideLinksFor('gmail', 'en'), null);
+});
+
+test('every supported mailbox guide separates the ChatGPT listing from the Claude URL', async () => {
+  const { readdirSync } = await import('node:fs');
+  const root = new URL('./content/', import.meta.url);
+  for (const locale of readdirSync(root)) {
+    const dir = new URL(locale + '/', root);
+    for (const file of readdirSync(dir).filter((name) => name.endsWith('.json'))) {
+      const { auth, setup } = JSON.parse(readFileSync(new URL(file, dir), 'utf8'));
+      if (auth.method === 'none') continue;
+      const step = setup.at(-1).p;
+      for (const term of ['ChatGPT', 'Any Mailbox', 'Claude', 'https://mcpemails.com/api/mcp']) {
+        assert.ok(step.includes(term), locale + '/' + file + ' missing ' + term);
+      }
+      assert.ok(step.indexOf('Any Mailbox') < step.indexOf('https://'), locale + '/' + file);
+    }
+  }
 });

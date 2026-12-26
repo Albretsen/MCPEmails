@@ -48,10 +48,11 @@ test('the app: the analysis actually saw the routes and their reads', () => {
   assert.deepEqual(real.locales.slice().sort(), ['de', 'en', 'es', 'fr', 'it', 'ja', 'ko', 'nb', 'pt', 'zh']);
 });
 
-test('the app: every full locale is required, the frozen ones are not', () => {
-  // The locale policy (src/i18n/locale-policy.mjs): en, nb, es and fr must hold
-  // every key a route reads; zh falls back to English at runtime and may lag.
+test('the app: every full and scoped locale is required, zh included', () => {
+  // The locale policy (src/i18n/locale-policy.mjs): each of them must hold every
+  // key a route reads. Only a frozen locale may lag, and none is frozen today.
   assert.deepEqual(real.requiredLocales.slice().sort(), [...FULL_LOCALES, ...SCOPED_LOCALES].sort());
+  assert.ok(real.requiredLocales.includes('zh'));
 });
 
 test('the app: nothing outside app/[locale] reads a marketing namespace', () => {
@@ -248,8 +249,10 @@ test('parsing helpers', () => {
     ['./a', './b.css', './d', './e', './f', '@/c'],
   );
   assert.deepEqual(translationUses("const t = useTranslations('home.meta');").map((u) => u.namespace), ['home']);
+  assert.deepEqual(translationUses("const t = useClosedGaps(useTranslations('home.meta'));").map((u) => u.namespace), ['home']);
   assert.deepEqual(
     literalKeys("function A(){ const t = useTranslations('home'); return t('a.b'); }\nfunction B(){ const t = useTranslations('compare'); return t.rich('c', {}) + t(`skip.${x}`); }\n").sort(),
     ['compare.c', 'home.a.b'],
   );
+  assert.deepEqual(literalKeys("const t = useClosedGaps(useTranslations('home'));\nt('a.b');\n"), ['home.a.b']);
 });

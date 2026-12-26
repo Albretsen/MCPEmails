@@ -197,8 +197,8 @@ test('the Outlook guide is indexable now that the connector is live', () => {
 /**
  * House rule is no em dashes, in any language. Every English post and every
  * fr, es, nb, de, pt and ja translation is clean (swept 2026-11-10); only the
- * frozen zh translations of 16 posts still carry them, so this pins every
- * slug whose files are all clean. Add a slug here as its zh file is cleaned.
+ * zh translations of 16 posts still carry them, so this pins every slug whose
+ * files are all clean. Add a slug here as its zh file is cleaned.
  */
 const EM_DASH_CLEAN_SLUGS = [
   'ai-agent-email-workflows-and-prompts',

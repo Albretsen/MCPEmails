@@ -34,6 +34,8 @@ No horário de envio, um despachante no servidor do MCPEmails, que confere a fil
 
 Se o servidor de e-mail recusar a mensagem antes de aceitar qualquer parte dela, o despachante tenta de novo a cada minuto por até 15 minutos depois do horário de envio. Se a caixa tiver sido desconectada nesse meio-tempo, a mensagem não é enviada.
 
+Se a **Regra de envio** da caixa for **Revisar antes de enviar**, o e-mail agendado primeiro espera na página **Aprovações** do painel. Abra a solicitação, leia e clique em **Aprovar e agendar**; o assistente não pode aprovar por você. Depois ele sai no horário que você definiu, ou na hora, se esse horário já tiver passado. Uma solicitação que ninguém aprova expira, depois de um dia, a menos que um proprietário ou admin do espaço de trabalho tenha escolhido um prazo maior, e nada é enviado. Um e-mail agendado que cai em uma retenção de segurança, ou que está atrasado um dia ou mais, também vai para **Aprovações** e espera por uma pessoa.
+
 ## Prompts que agendam sem erro
 
 > Escreva um agradecimento curto para dana@example.com pela reunião de hoje e agende para segunda às 09:00, Europe/Oslo. Mostre o texto e o horário de envio antes de agendar.
@@ -63,8 +65,8 @@ A confirmação informa o horário em UTC. Peça ao assistente para repeti-lo no
 
 ## O que o agendamento não faz
 
-- **Responder dentro de uma conversa.** Um e-mail agendado é uma mensagem nova, com assunto próprio, então não entra na conversa como resposta. Para uma resposta que pertence à conversa, peça ao assistente para salvar um rascunho de resposta (\`draft\` com a ação \`reply\`) e envie você mesmo na hora certa.
-- **Apontar para um anexo de outro e-mail.** O arquivo precisa vir no próprio pedido, com 10 MB no total. Um envio imediato pode anexar um arquivo direto de uma mensagem da sua caixa; o agendamento não.
+- **Responder na conversa no Outlook.** Em caixas Gmail e IMAP, uma resposta agendada continua na conversa: peça ao assistente para agendar uma resposta àquela mensagem. Em uma caixa do Outlook, um e-mail agendado sai como uma mensagem nova, então, para responder ali, peça ao assistente para salvar um rascunho de resposta (\`draft\` com a ação \`reply\`) e envie você mesmo na hora certa.
+- **Apontar para um anexo de outro e-mail.** O arquivo precisa vir no próprio pedido, com 15 MB no total. Um envio imediato pode anexar um arquivo direto de uma mensagem da sua caixa; o agendamento não.
 - **Repetir.** Cada e-mail agendado sai uma vez. Um lembrete semanal significa agendar cada um.
 - **Acertar o segundo exato.** A fila é conferida uma vez por minuto.
 

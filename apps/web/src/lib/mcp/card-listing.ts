@@ -56,3 +56,31 @@
  * a card their owner had switched off.
  */
 export const CARD_LISTING_STALE = 'stale';
+
+type GrantContext = {
+  db: ReturnType<typeof import('../supabase/service').createServiceRoleClient>;
+  owner: {workspace_id: string; user_id: string};
+};
+
+/**
+ * Called only after a successful conditional grant write. Use IDs from the
+ * committed rows, never a form's key selection. OAuth renewal reuses the row,
+ * so include expired keys. Invalidation is advisory, authorization is live.
+ */
+export async function invalidateGrantListings({db, owner}: GrantContext, keyIds: string[]) {
+  const ids = [...new Set(keyIds.filter(Boolean))];
+  if (!ids.length) return;
+  try {
+    const {error} = await db.from('api_keys')
+      .update({card_build_notified: CARD_LISTING_STALE})
+      .eq('workspace_id', owner.workspace_id)
+      .eq('created_by', owner.user_id)
+      .in('id', ids)
+      .is('deleted_at', null)
+      .abortSignal(AbortSignal.timeout(1500));
+    if (!error) return;
+  } catch {
+    // A network failure must not turn a committed grant into a failed save.
+  }
+  console.warn('[mcp] Could not invalidate the tool list after a grant change');
+}
