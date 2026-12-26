@@ -57,7 +57,7 @@ type SettingsProps = {
 export function Settings({ auth, setup, exitPreview }: SettingsProps) {
   const air = useAttention();
   const lock = Boolean(auth?.biometric || auth?.lockEnabled);
-  const label = t('Unlock with {method}', { method: auth?.biometric ?? t('device security') });
+  const label = t('Unlock with {method}', { method: auth?.biometric ?? t('your screen lock') });
   return (
     <Screen>
       {auth && (

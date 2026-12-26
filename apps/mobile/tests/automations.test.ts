@@ -25,9 +25,9 @@ const plain = (text?: string) => text?.replace(/\s/g, ' ');
 test('the line under a name is the last run that found mail, not the last check', () => {
   assert.match(line({ result: run({ done: 6 }) }), /^Moved 6 emails · 0?9:00/);
   assert.equal(line({ result: run({ action: 'label', done: 1, at: at(9, 21) }) }), 'Labeled 1 email · Yesterday');
-  assert.match(line({ result: run({ action: 'mark_read', done: 4, failed: 1 }) }), /^Marked 4 read, 1 failed · /);
+  assert.match(line({ result: run({ action: 'mark_read', done: 4, failed: 1 }) }), /^Marked 4 as read, 1 failed · /);
   assert.match(line({ result: run({ action: 'draft_reply', done: 2 }) }), /^Drafted 2 replies · /);
-  assert.equal(line({}), 'No matching mail lately');
+  assert.equal(line({}), 'No matching emails lately');
   assert.equal(line({ lastCheckAt: null }), 'Waiting for its first check');
 });
 

@@ -2,7 +2,7 @@ import { useIsFocused } from '@react-navigation/native';
 import { type ComponentRef, type ReactElement, type ReactNode, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, AppState, BackHandler, Keyboard, StyleSheet, Text, View } from 'react-native';
 import Animated, { FadeIn } from 'react-native-reanimated';
-import { useVerification } from '../approval/useVerification';
+import { notYou, useVerification } from '../approval/useVerification';
 import { Loading } from '../ui/Loading';
 import { TabList } from '../ui/TabList';
 import { feedback, useAttention } from '../attention/theme';
@@ -29,7 +29,7 @@ import type { Listed, Ref } from './contract.ts';
 import { useKept } from '../navigation/place';
 import { useDrafts } from './Provider';
 import { keyOf, listOf } from './store.ts';
-import { byDay, checkWords, rowStatus, subjectOf } from './words.ts';
+import { byDay, rowStatus, subjectOf } from './words.ts';
 
 /** The keyboard is open during a search, so this is right under it. */
 function NoMatch({ title, detail }: { title: string; detail?: string }) {
@@ -71,7 +71,7 @@ type Act = (what: 'send' | 'discard', rows: Listed[]) => Promise<boolean>;
 /** Sends or discards what the rows say, after Face ID for whoever asked for that. False: nothing happened. */
 function useAct() {
   const { store, outbox, verifyDecisions } = useDrafts();
-  const { verify, busy, error } = useVerification({ id: 'drafts', revision: 0, simulation: false }, checkWords());
+  const { verify, busy, error } = useVerification({ id: 'drafts', revision: 0, simulation: false }, notYou());
   const act: Act = async (what, rows) => {
     const go = () => { outbox[what](rows.map(draft => ({ draft }))); return true; };
     if (!verifyDecisions) return go();

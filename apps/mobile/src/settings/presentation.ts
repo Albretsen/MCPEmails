@@ -19,8 +19,8 @@ export function ruleText(policy: Policy, grouped: boolean, chatEnabled: boolean)
     // falls through
     case 'dashboard': return [t('Asks you first'), t('Each email waits in Attention until you approve it.')];
     case 'chat': return chatEnabled
-      ? [t('Asks you in chat'), t('Your assistant asks in the chat before it sends. Nothing waits in Attention.')]
-      : [t('Asks you in chat (inactive)'), t('This is turned off in your workspace, so emails can go out without asking.')];
+      ? [t('Asks you in the chat'), t('Your assistant asks in the chat before it sends. Nothing waits in Attention.')]
+      : [t('Asks you in the chat (turned off)'), t('This is turned off in your workspace, so emails can go out without asking.')];
     case 'off': return [t('Sends without asking'), t('Emails go out right away. Safety checks still apply.')];
   }
 }

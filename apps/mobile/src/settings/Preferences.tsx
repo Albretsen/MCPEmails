@@ -103,7 +103,7 @@ function SettingsRoot({ store, open, onExit, scenarios, auth, setup, switchAccou
   const labels = accountLabels(data);
   const { state, text } = inboxesState(data);
   const live = !preview && auth;
-  const method = auth?.biometric ?? t('device security');
+  const method = auth?.biometric ?? t('your screen lock');
   return <Page id="settings-home" waiting={store.stale}>
     <Section>
       <Row icon={<Mark name={{ ios: 'person.crop.circle', android: 'account_circle' }} />}
@@ -151,7 +151,7 @@ function SettingsRoot({ store, open, onExit, scenarios, auth, setup, switchAccou
     {live && !auth.automatic && <JourneyChoice settings />}
     {live && switchAccount && <Section>
       <Row id="switch-account" title={auth.automatic ? t('Switch to real sign-in') : t('Switch to test account')}
-        detail={t('Signs out of this account on this device')} onPress={switchAccount}
+        detail={t('Signs out of this account on this phone')} onPress={switchAccount}
         icon={<Mark name={{ ios: 'arrow.left.arrow.right', android: 'swap_horiz' }} />} />
     </Section>}
     {scenarios && <Section><Row id="preview-scenarios" title={t('Preview scenarios')}
@@ -199,7 +199,7 @@ function Notifications({ store, open }: Pick<Props, 'store' | 'open'>) {
     {!store.preview && <PushPreference several={workspaceOptions(store.data).length > 1} />}
     {mailboxes.length > 0 && <QuietHours boxes={mailboxes} store={store} open={box => each(box.id)} />}
     {mailboxes.length === 1 ? <BrowserSwitches box={mailboxes[0]} store={store} /> : mailboxes.length > 1 &&
-      <Section label={t('New mail in your browser')} note={t('Shown in browsers where you turned on notifications.')}>
+      <Section label={t('New emails in your browser')} note={t('Shown in browsers where you turned on notifications.')}>
         {mailboxes.map((box, index) => <Row key={box.id} id={'settings-mailbox-' + index} title={box.email} icon={<SetupMark name={providerOf(box)} />}
           value={box.notifications.enabled ? t('On') : t('Off')} onPress={() => each(box.id)} />)}
       </Section>}

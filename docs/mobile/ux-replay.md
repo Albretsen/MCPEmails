@@ -24,7 +24,7 @@ Record build SHA, platform, viewport, text size, session type, starting state, t
 | A4 Verify recipients | Queue → Friday’s design review → scroll From through Bcc → Conversation → Review notes → close it → Edit → type invalid Bcc → Save | No hidden characters or clipped chips. At XL, labels stack above addresses. Invalid Bcc blocks save. Cancel and discard. |
 | A5 Repair access | Queue → Settings → Inboxes → Studio → Reconnect → Simulate resolution → Back to Attention → Recent activity | Studio shows Connected, the reconnect action and pending problem disappear, and history records resolution. Repeat from Attention and check Settings. |
 | A6 Quiet notifications | Queue → Settings → Notifications → turn on Quiet hours → Alex → toggle message details → immediately Back twice → reopen. Change Ends, leave, return. | No Save button. Both changes and the time persist within preview. The same time twice is marked and not saved. The page says that quiet hours go for the phone and the browser. |
-| A7 Save reliably | Paired → repeat A6 rapidly, then reopen from Inboxes → the inbox → New mail in your browser. Repeat with network disconnected during save and once while backgrounding. Reconnect and relaunch. | The last chosen value survives relaunch and is saved once there is a connection. No changes leak to a second inbox. Restore original values. |
+| A7 Save reliably | Paired → repeat A6 rapidly, then reopen from Inboxes → the inbox → New emails in your browser. Repeat with network disconnected during save and once while backgrounding. Reconnect and relaunch. | The last chosen value survives relaunch and is saved once there is a connection. No changes leak to a second inbox. Restore original values. |
 | A8 Protect a scheduled send | Queue → Print estimate → Edit → Now → Cancel → Keep editing → Cancel → Discard → Approve schedule → Undo → Approve schedule | Original time remains. The request leaves at once and the card says Approved. Undo brings it back. No immediate-send wording. |
 | A9 Reject from an alert | Queue → Preview → walkthrough, or open the queue link ending in walkthrough instead of populated. Wait for arrival, expand → Reject → simulate verification → Recent activity | One rejection, no remaining request. Repeat with Review and cancel verification. The draft remains pending. |
 | A10 Recover from failure | Open queue with offline, then error in place of populated → Try again each time. Open Not sent and resolve the sample. | Retry restores items. Failed send explains that nothing was sent. Resolution moves the sample to history. |
@@ -78,7 +78,7 @@ Use the isolated test account for every case that sends. A normal account create
 | D7 Quiet hours | Set quiet hours to cover now and hold an email. Repeat on build 11. | No alert or sound on either. The request is in Attention. On the new iPhone build the icon count still goes up. |
 | D8 Quiet hours end | Hold one email at 23:00, one at 06:30 and one at 07:01 with quiet hours 22:00 to 07:00. | Only the last one alerts. |
 | D9 Two mailboxes | Two mailboxes, one quiet (Settings → Inboxes → the inbox → Quiet hours), both with a hold about to expire. Repeat with two people sharing one mailbox where only one has quiet hours. | The reminder covers only the other mailbox. Only the other person's phone alerts. |
-| D10 Browser off | New mail in your browser off, quiet hours on, hold an email. | No phone alert during quiet hours. |
+| D10 Browser off | New emails in your browser off, quiet hours on, hold an email. | No phone alert during quiet hours. |
 | D11 Older app | Build 11 against the new server: hold an email, then queue a connection notice. Upgrade it to the new build. | Normal approval alert, no connection notice. Notifications stay on after the upgrade. |
 
 ### Connection health
@@ -323,7 +323,7 @@ Use a staging account, or `preview/attention/held-activity` for every state at o
 | N6 Hold it | Hold the notification from N5. Approve one and reject one. | The same preview and buttons as without the subject. |
 | N7 Handled elsewhere | Two requests on the lock screen. Decide one on the web and open the app. Close it and decide the other on the web. | The first is gone when the app has opened. On iPhone the other goes a little later, and the widget follows. |
 | N8 Somebody else | Turn it on, sign out and sign in as another person. Then as the first one again. | Off for the other person, on for the first. |
-| N9 Private inbox | Turn off Show message details for one inbox and make a request there. | The usual text for that inbox only. |
+| N9 Private inbox | Turn off Show email details for one inbox and make a request there. | The usual text for that inbox only. |
 
 ### Closed or without a connection
 

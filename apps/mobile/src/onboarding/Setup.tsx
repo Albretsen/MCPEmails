@@ -121,7 +121,7 @@ export function Setup({ auth, browser, store, workspaceId, canConnect = true, st
     : suggestion ? t('Ask your assistant') : t('You decide what goes out');
   const description = step === 'mailbox'
     ? connected ? t('MCPEmails found a connected inbox on your account.')
-      : t('Signing in doesn’t give access to email. Connect an inbox so your assistant can find messages and draft replies.')
+      : t('Signing in doesn’t give access to email. Connect an inbox so your assistant can find emails and draft replies.')
     : step === 'assistant' ? !live ? t('Where do you want to use MCPEmails?') :
       connected ? t('Ask your assistant which inboxes it can access.') :
       t('Choose your assistant and review access in your browser. Return here when you’re done.')

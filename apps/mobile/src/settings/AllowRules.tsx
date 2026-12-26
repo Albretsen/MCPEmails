@@ -39,11 +39,8 @@ export function AllowRules({ auth, workspaceId }: { auth: ReturnType<typeof useA
   const [moved, setMoved] = useState<ReadonlyMap<string, boolean>>(new Map());
   const [asking, setAsking] = useState<Rule>();
   const removed = useSyncExternalStore(removals.subscribe, removals.get);
-  const { verify, busy: verifying, error } = useVerification({ id: 'always-allowed', revision: 0, simulation: false }, {
-    incomplete: t('Verification incomplete. Nothing was changed.'),
-    interrupted: t('Verification interrupted. Nothing was changed.'),
-    failed: t('Couldn’t turn it on. Check your connection and try again.'),
-  });
+  const { verify, busy: verifying, error } = useVerification({ id: 'always-allowed', revision: 0, simulation: false },
+    t('Couldn’t turn it on. Check your connection and try again.'));
   const read = useCallback(() => setReads(value => value + 1), []);
   const web = useWebPage(auth, workspaceId, read);
   const latest = useRef({ list, focused });

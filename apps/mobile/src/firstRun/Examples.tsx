@@ -80,7 +80,7 @@ function Invoice() {
 }
 
 const phoneCopy = {
-  summary: t("Connect your inbox here. Ask your assistant to sort mail by priority."),
+  summary: t("Connect your inbox here. Ask your assistant to sort your emails by priority."),
   invoice: t("Connect your inbox here. Ask your assistant to find attachments."),
   followup: t("Connect your inbox here. Ask your assistant to draft a follow-up."),
   reply: t("Maya Chen · Friday’s design review"),

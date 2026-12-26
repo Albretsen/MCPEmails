@@ -92,7 +92,7 @@ export function helpArticles(ios: boolean): ArticleGroup[] {
         summary: t('Notifications stay off until you turn them on. Do it on each phone, for each account.'),
         steps: [
           t('Open “{settings}”, then “{notifications}”, and turn on “{notify}”.', { settings, notifications, notify: t('Notify me on this phone') }),
-          t('If it says “{denied}”, tap it and allow notifications for MCPEmails.', { denied: t('Allow notifications in device settings') }),
+          t('If it says “{denied}”, tap it and allow notifications for MCPEmails.', { denied: t('Allow notifications in your phone’s settings') }),
           t('Check “{quiet}”. During those hours, requests wait in “{attention}” without a notification.', { quiet: t('Quiet hours'), attention }),
           t('Several workspaces? Each of them has its own switch.'),
         ],
@@ -107,7 +107,7 @@ export function helpArticles(ios: boolean): ArticleGroup[] {
           steps: [
             t('Hold a notification to read the email.'),
             t('Tap “{approve}” or “{reject}”.', { approve, reject }),
-            t('The email doesn’t show? Turn on “{details}” for the inbox under “{notifications}”.', { details: t('Show message details'), notifications }),
+            t('The email doesn’t show? Turn on “{details}” for the inbox under “{notifications}”.', { details: t('Show email details'), notifications }),
             showSubject,
           ],
           note: t('Long emails and emails with files open in the app. So does everything while the app lock or “{verify}” is on.', { verify: t('Verify each decision') }),

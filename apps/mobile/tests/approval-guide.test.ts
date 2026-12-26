@@ -29,7 +29,7 @@ test('an inbox is only said to ask when its rule stops the email', () => {
     return sendingState(state, state.data.mailboxes[0]);
   };
   for (const policy of ['dashboard', 'inline'] as const) assert.deepEqual([said(policy).text, said(policy, false).asks], ['Asks you first', true]);
-  assert.equal(said('chat').text, 'Asks you in chat');
+  assert.equal(said('chat').text, 'Asks you in the chat');
   // The workspace paused the question in chat, so the email goes straight out.
   for (const state of [said('off'), said('chat', false)]) assert.deepEqual([state.text, state.asks], ['Sends without asking', false]);
   // The rule that is being saved is the one shown, as on every other page.

@@ -34,10 +34,10 @@ import { useManage, type Manage } from './useManage';
 
 const history = { ios: 'clock.arrow.circlepath', android: 'history' } as const;
 const empty: Record<Filter, [title: string, detail: string]> = {
-  All: [t('No activity yet'), t('Emails you approve, reject or send will appear here.')],
-  Scheduled: [t('Nothing scheduled'), t('Emails that go out later will appear here, the next one first.')],
-  Decisions: [t('No decisions yet'), t('You’ll see approved, rejected and expired requests here.')],
-  Problems: [t('No problems'), t('Emails that weren’t sent, or may not have been, will appear here.')],
+  All: [t('No activity yet'), t('Emails you approve, reject or send show up here.')],
+  Scheduled: [t('Nothing scheduled'), t('Emails that go out later show up here, the next one first.')],
+  Decisions: [t('No decisions yet'), t('Approved, rejected and expired requests show up here.')],
+  Problems: [t('No problems'), t('Emails that weren’t sent, or may not have been, show up here.')],
 };
 
 /** One email. Drawn again when something about it changes, not every time the clock is looked at. */

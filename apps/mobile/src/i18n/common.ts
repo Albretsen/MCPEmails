@@ -39,7 +39,7 @@ export default {
   "Resume setup": ["Fortsett oppsettet","Continuar configuración","Reprendre la configuration","继续设置","Einrichtung fortsetzen","Continuar configuração","設定を再開","Riprendi configurazione","설정 계속"],
   "Email": ["E-post","Correo electrónico","E-mail","电子邮箱","E-Mail","E-mail","メールアドレス","Email","이메일"],
   "Unlock with {method}": ["Lås opp med {method}","Desbloquear con {method}","Déverrouiller avec {method}","使用{method}解锁","Mit {method} entsperren","Desbloquear com {method}","{method}でロック解除","Sblocca con {method}","{method} 잠금 해제"],
-  "device security": ["enhetssikkerhet","seguridad del dispositivo","la sécurité de l’appareil","设备安全验证","Geräteschutz","segurança do dispositivo","端末認証","sicurezza del dispositivo","기기 보안"],
+  "your screen lock": ["enhetssikkerhet","seguridad del dispositivo","la sécurité de l’appareil","设备安全验证","Geräteschutz","segurança do dispositivo","端末認証","sicurezza del dispositivo","기기 보안"],
   "Exit preview": ["Avslutt forhåndsvisning","Salir de la vista previa","Quitter l’aperçu","退出预览","Vorschau beenden","Sair da prévia","プレビュー終了","Esci dall’anteprima","미리보기 종료"],
   "Go back": ["Tilbake","Volver","Retour","返回","Zurück","Voltar","戻る","Indietro","뒤로"],
   "Opening…": ["Åpner…","Abriendo…","Ouverture…","正在打开…","Wird geöffnet…","Abrindo…","開いています…","Apertura…","여는 중…"],

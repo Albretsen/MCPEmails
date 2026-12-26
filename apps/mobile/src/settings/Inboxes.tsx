@@ -82,7 +82,7 @@ export function InboxPage({ box, store, open, tools, reconnect }: Props & { box:
       {client && <SenderName box={box} save={name => void store.save(box.id, { name })} />}
       <Section label={t('Notifications')}>
         <Row title={t('Quiet hours')} id="mailbox-quiet" value={hoursText(hours)} onPress={notifications} />
-        <Row title={t('New mail in your browser')} id="mailbox-alerts" value={enabled ? t('On') : t('Off')} onPress={notifications} />
+        <Row title={t('New emails in your browser')} id="mailbox-alerts" value={enabled ? t('On') : t('Off')} onPress={notifications} />
       </Section>
       {client && <DraftsInChat box={box} client={client} stale={stale} />}
     </>}

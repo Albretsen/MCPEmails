@@ -8,8 +8,8 @@ import type { AppData } from '../src/settings/contract.ts';
 test('the switch shows what was asked for at once, and one line when that didn’t work', () => {
   const states: Record<PushState, [on: boolean, detail?: RegExp, error?: RegExp]> = {
     on: [true], off: [false], busy: [true],
-    waiting: [true, /Waiting/],
-    denied: [false, /device settings/],
+    waiting: [true, /Turning on/],
+    denied: [false, /phone’s settings/],
     unavailable: [false, /aren’t available/],
     error: [false, undefined, /^Couldn’t turn on/],
     retryOff: [true, undefined, /^Couldn’t turn off/],

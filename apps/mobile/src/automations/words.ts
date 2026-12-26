@@ -46,7 +46,7 @@ export function runTitle(run: Run): string {
   } else if (done) {
     parts.push(action === 'move' ? done === 1 ? t('Moved {count} email', { count }) : t('Moved {count} emails', { count })
       : action === 'label' ? done === 1 ? t('Labeled {count} email', { count }) : t('Labeled {count} emails', { count })
-        : action === 'mark_read' ? t('Marked {count} read', { count })
+        : action === 'mark_read' ? t('Marked {count} as read', { count })
           : action === 'draft_reply' ? done === 1 ? t('Drafted {count} reply', { count }) : t('Drafted {count} replies', { count })
             : done === 1 ? t('Handled {count} email', { count }) : t('Handled {count} emails', { count }));
   }
@@ -69,7 +69,7 @@ export function rowLine(row: Automation, now = new Date()): Line {
   if (waiting) return muted(join(waiting, row.result?.forwards?.waiting ? brief(row.result.at, now) : null));
   if (row.failing) return amber(join(t('Last run failed'), row.cause && row.cause !== 'unknown' ? reason(row) : null));
   if (row.result) return muted(join(runTitle(row.result), brief(row.result.at, now)));
-  return muted(row.lastCheckAt ? t('No matching mail lately') : t('Waiting for its first check'));
+  return muted(row.lastCheckAt ? t('No matching emails lately') : t('Waiting for its first check'));
 }
 
 export function pausedText(row: Automation, now = new Date()) {
@@ -85,9 +85,9 @@ export function stateDetail(row: Automation, now = new Date()): string | undefin
 }
 
 /** Said before the switch is moved, never after. */
-export const catchUp = (row: Automation) => row.catchUp === 'new' ? t('It will handle mail that arrives after you turn it on.')
-  : row.catchUp === 'all' ? t('Turning it on also handles mail that arrived while it was off, and older matching mail still in the inbox.')
-    : t('Turning it on also handles mail that arrived while it was off.');
+export const catchUp = (row: Automation) => row.catchUp === 'new' ? t('It will handle emails that arrive after you turn it on.')
+  : row.catchUp === 'all' ? t('Turning it on also handles emails that arrived while it was off, and older matching emails still in the inbox.')
+    : t('Turning it on also handles emails that arrived while it was off.');
 
 /** What to ask before turning one on, or null when the screen already says it all.
  * Forwards that leave with nobody asked are always said, wherever the switch is. */
@@ -215,7 +215,7 @@ export function itemState(item: Item): { text: string; tone: 'green' | 'amber' |
 
 export function problemText({ kind }: Problem) {
   switch (kind) {
-    case 'running': return t('It’s checking mail right now. Try again in a moment.');
+    case 'running': return t('It’s checking emails right now. Try again in a moment.');
     case 'key_missing_scope': return t('Its API key is missing a permission it needs. Change that on the web.');
     case 'invalid': return t('Its settings don’t work with this inbox. Edit it on the web.');
     case 'changed': return t('It was just changed somewhere else. This is how it is now.');

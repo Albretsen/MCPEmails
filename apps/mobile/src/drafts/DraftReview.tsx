@@ -9,7 +9,7 @@ import { ReviewControls, useInlineControls } from '../approval/ReviewControls';
 import { sendCard } from '../approval/sendSummary';
 import { glance, usePlace } from '../navigation/place';
 import { useReturned } from '../navigation/useReturned';
-import { useVerification } from '../approval/useVerification';
+import { notYou, useVerification } from '../approval/useVerification';
 import { feedback, useAttention } from '../attention/theme';
 import { FileRows } from '../files/FileRows';
 import { moment } from '../i18n/dates.ts';
@@ -31,7 +31,7 @@ import { Loading } from '../ui/Loading';
 import type { Editing, Typing } from './editing.ts';
 import { useDrafts } from './Provider';
 import { keyOf, type SendOptions } from './store.ts';
-import { checkWords, gone, limits, refusal, refusedRecipient, sendMessage, sendProblem, subjectOf } from './words.ts';
+import { gone, limits, refusal, refusedRecipient, sendMessage, sendProblem, subjectOf } from './words.ts';
 
 type Props = {
   target: Ref;
@@ -241,7 +241,7 @@ function Loaded({ target, editing, unread, cut, changed, reload, seen, back, rec
   // What belongs to a field is there, and what is tried again by itself needs nobody. The top of the page already says “Not saved”.
   const trouble = typed.mark || typed.retry ? undefined : typed.problem?.filter(line => line !== t('Not saved')).join('\n');
 
-  const { verify, busy: verifying, error } = useVerification({ id: keyOf(target) + '/' + seed, revision: 0, simulation: false }, checkWords());
+  const { verify, busy: verifying, error } = useVerification({ id: keyOf(target) + '/' + seed, revision: 0, simulation: false }, notYou());
   const result = store.last(draft);
   /** Everyone who gets it, as it is on screen. */
   const everyone = [next.recipient, next.cc, next.bcc].flatMap(addresses).map(address => address.toLowerCase());

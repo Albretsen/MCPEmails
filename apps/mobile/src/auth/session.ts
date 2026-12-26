@@ -358,7 +358,7 @@ export function createSession(api: typeof localAuth, device: Device, read?: Read
     setVerifyDecisions: (enabled: boolean) => run(async () => {
       if (state.status !== 'signedIn' || !active || requireVerification === enabled || backgroundAt !== null) return;
       const { id } = active;
-      if (!await device.verify()) return update(state.status, 'Device authentication was canceled or unavailable.');
+      if (!await device.verify()) return update(state.status, 'Couldn’t confirm it’s you. Nothing was changed.');
       if (logout || backgroundAt !== null || active?.id !== id || state.status !== 'signedIn') return;
       requireVerification = enabled;
       await resave(active, state.lockEnabled);
@@ -366,7 +366,7 @@ export function createSession(api: typeof localAuth, device: Device, read?: Read
     setLockEnabled: (enabled: boolean) => run(async () => {
       if (state.status !== 'signedIn' || !active || state.lockEnabled === enabled) return;
       if (!await device.verify()) {
-        return update(state.status, 'Device authentication was canceled or unavailable.');
+        return update(state.status, 'Couldn’t confirm it’s you. Nothing was changed.');
       }
       if (!active || state.status !== 'signedIn') return;
       await resave(active, enabled);

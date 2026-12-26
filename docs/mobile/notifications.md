@@ -44,7 +44,7 @@ New pending rows enqueue jobs for registered devices inside the approval transac
 
 Build iOS with `MOBILE_APNS_ENV=development` and a provisioning profile with sandbox push enabled. Build Android with `MOBILE_GOOGLE_SERVICES_FILE` pointing to the staging Firebase client configuration and use a device with Play Services. Regenerate native configuration using Expo prebuild without cleaning hand-edited projects, then rebuild. Never put provider signing secrets in the app.
 
-Both OS notifications use generic copy and an opaque review reference containing only userId, workspaceId, id, createdAt and revision as strings. iOS uses category `MCP_APPROVAL_REVIEW_V1` and Android uses a data-only message. An authenticated foreground read verifies the exact pending request before opening. No mail content goes to either provider in readable form. Review opens the current draft. Android actions open confirmation in the authenticated app. On iPhone, the extension offers authenticated decisions when the complete, current draft fits, has no attachments and the mailbox permits details. Otherwise Review remains available. A signed-in user must have opted into phone alerts, have an unexpired access grant and have app lock disabled. The system must permit previews and the device must be unlocked to access shared data. The **Show message details** preference applies independently of web push subscriptions.
+Both OS notifications use generic copy and an opaque review reference containing only userId, workspaceId, id, createdAt and revision as strings. iOS uses category `MCP_APPROVAL_REVIEW_V1` and Android uses a data-only message. An authenticated foreground read verifies the exact pending request before opening. No mail content goes to either provider in readable form. Review opens the current draft. Android actions open confirmation in the authenticated app. On iPhone, the extension offers authenticated decisions when the complete, current draft fits, has no attachments and the mailbox permits details. Otherwise Review remains available. A signed-in user must have opted into phone alerts, have an unexpired access grant and have app lock disabled. The system must permit previews and the device must be unlocked to access shared data. The **Show email details** preference applies independently of web push subscriptions.
 
 ### Verification
 
@@ -65,7 +65,7 @@ With EU staging revision `44adc9558`, separate panel arrivals reached the backgr
 
 The signed build with the embedded content extension installed on the physical iPhone and confirmed its hosted session. Lock-screen decisions on physical hardware still need a hands-on test. Keep Android on the authenticated confirmation flow.
 
-A third live arrival with Show message details disabled showed only generic copy and Review. Review opened the matching draft in the app and left the request pending. Details were re-enabled on the first synthetic mailbox for hands-on testing.
+A third live arrival with Show email details disabled showed only generic copy and Review. Review opened the matching draft in the app and left the request pending. Details were re-enabled on the first synthetic mailbox for hands-on testing.
 
 ## Reminders, icon count and notices (0.2.0)
 
@@ -147,7 +147,7 @@ Off until a person turns it on, on one phone. Then the push for a new request al
 | `at` | Send time, ISO with milliseconds. Missing when it goes out at once |
 
 - **Which pushes:** a new request, and a reminder about exactly one. Not a reminder about several, a connection notice or a test.
-- **Which inboxes:** every one where this person has **Show message details** on. For the others `verify` does not release the key.
+- **Which inboxes:** every one where this person has **Show email details** on. For the others `verify` does not release the key.
 - **Same version:** the subject comes from the request the worker loaded, and `verify` confirms that version before anything is sent.
 - **When it cannot be made,** for whatever reason, the alert goes out without it. Nothing about it is logged. A phone that cannot open one shows the generic alert.
 - **Size:** texts are cut between characters. The largest push in the tests is under 3,800 of the 4,096 bytes Apple takes.

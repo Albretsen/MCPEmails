@@ -43,11 +43,8 @@ function words({ action, sendAt }: ActivityCommand) {
  * as it will, and the card at the bottom takes it back. `sheet` belongs on the page. */
 export function useManage(props: Manage): { actions: (entry: ActivityEntry) => Offered[]; sheet: ReactNode; error: string | null } {
   const { data, stale } = props;
-  const { verify, error } = useVerification({ id: 'activity', revision: 0, simulation: false }, {
-    incomplete: t('Verification incomplete. Nothing was changed.'),
-    interrupted: t('Verification interrupted. Nothing was changed.'),
-    failed: t('This email just changed. Look at it again first.'),
-  });
+  const { verify, error } = useVerification({ id: 'activity', revision: 0, simulation: false },
+    t('This email just changed. Look at it again first.'));
   const latest = useRef({ ...props, verify });
   useLayoutEffect(() => { latest.current = { ...props, verify }; });
   const [timing, setTiming] = useState<{ entry: ActivityEntry; operation: 'renew' | 'reschedule' }>();

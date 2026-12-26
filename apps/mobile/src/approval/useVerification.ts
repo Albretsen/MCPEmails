@@ -9,6 +9,9 @@ import { haptic } from '../ui/haptics';
 
 type Request = { id: string; revision: number; simulation: boolean };
 
+/** The check for Face ID, a fingerprint or the screen lock ended without a yes. */
+export const notYou = () => t('Couldn’t confirm it’s you. Nothing was changed.');
+
 // Offered before a device prompt for fictional guest samples only. A failed
 // or cancelled OS challenge always ends the attempt.
 type Method = 'device' | 'simulate' | 'cancel';
@@ -24,8 +27,8 @@ function chooseMethod(prompt: string) {
   });
 }
 
-export function useVerification({ id, revision, simulation }: Request,
-  words?: { incomplete: string; interrupted: string; failed: string }) {
+/** `failed`: what to say when the person was right but what comes after it didn't work. */
+export function useVerification({ id, revision, simulation }: Request, failed = t('This request just changed. Look at it again before you decide.')) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const gate = useRef<ReturnType<typeof createVerification> | null>(null);
@@ -36,13 +39,7 @@ export function useVerification({ id, revision, simulation }: Request,
     const attempt = createVerification(decisionForeground, result => {
       setBusy(result === 'busy');
       if (result === 'incomplete') haptic.error();
-      setError({
-        busy: null, done: null,
-        incomplete: t('Verification incomplete. No decision was made.'),
-        interrupted: t('Verification interrupted. No decision was made.'),
-        failed: t('This request just changed. Look at it again before you decide.'),
-        ...words,
-      }[result]);
+      setError(result === 'busy' || result === 'done' ? null : result === 'failed' ? failed : notYou());
     });
     gate.current = attempt;
     const listener = AppState.addEventListener('change', state => {

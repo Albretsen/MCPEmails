@@ -138,9 +138,3 @@ export function discardProblem(results: Discarded[]): string | null {
   if (!count) return left === 1 ? t('Couldn’t discard the draft. Try again.') : t('Couldn’t discard the drafts. Try again.');
   return t('{count} discarded, {left} couldn’t be discarded.', { count, left });
 }
-
-/** For the check before a send or a discard. What comes after it can't fail: the mailbox is told later. */
-export const checkWords = () => {
-  const incomplete = t('Verification incomplete. Nothing was changed.');
-  return { incomplete, interrupted: t('Verification interrupted. Nothing was changed.'), failed: incomplete };
-};

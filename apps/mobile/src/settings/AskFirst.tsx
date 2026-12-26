@@ -234,7 +234,7 @@ function AskMailboxes({ store, close }: { store: Store; close: () => void }) {
         {boxes.length ? boxes.map(box => {
           const on = switches.on(box);
           return <Row key={box.id} id={'ask-row-' + box.id} title={box.email}
-            detail={!on ? t('Sends without asking') : switches.inChat(box) ? t('Asks you in chat') : t('Asks you first')}
+            detail={!on ? t('Sends without asking') : switches.inChat(box) ? t('Asks you in the chat') : t('Asks you first')}
             icon={<Mark name={{ ios: 'envelope', android: 'mail' }} tone={on ? 'blue' : 'amber'} />}
             end={canAsk(store.data, box) ? <AskSwitch box={box} switches={switches} />
               : <SymbolView name={{ ios: 'lock', android: 'lock' }} size={18} tintColor={air.muted} />} />;

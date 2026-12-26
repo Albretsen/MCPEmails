@@ -116,7 +116,7 @@ export function Automations({ open, header }: {
     ListEmptyComponent={!automations ? stale
       ? <LoadProblem id="automations-retry" title={t('Couldn’t load your automations')} busy={state.refreshing} retry={refresh} /> : <Loading />
       : <Centered icon={icons.unknown} title={t('No automations yet')}
-        detail={t('An automation checks an inbox for the mail you choose, then moves, labels or forwards it, marks it read, or drafts a reply.') + ' ' + (canManage
+        detail={t('An automation checks an inbox for the emails you choose, then moves, labels or forwards them, marks them as read, or drafts a reply.') + ' ' + (canManage
           ? t('Ask your assistant to set one up, or create one on the web.') : t('Ask a workspace owner or admin to create one.'))}
         problem={web.failed ? t('Couldn’t open this page. Check your connection and try again.') : undefined}
         action={canManage ? { id: 'automations-create', label: t('Create on the web'), busy: web.opening, press: () => void web.open() } : undefined} />}
@@ -186,9 +186,9 @@ function History({ id, page, openRun }: { id: string; page: Opened; openRun: (ru
   const { store } = useAutomations();
   const { runs, next, loadingMore, moreFailed } = page;
   const groups = useMemo(() => groupRuns(runs), [runs]);
-  return <Section label={t('Run history')} note={groups.length ? t('Checks that found no mail aren’t listed.') : undefined}>
+  return <Section label={t('Run history')} note={groups.length ? t('Checks that found no emails aren’t listed.') : undefined}>
     {groups.length ? groups.map(group => <Row key={group.id} id={'automation-run-' + group.id} title={group.title} detail={group.time}
-      onPress={() => openRun(group.id)} />) : <Row title={t('No runs yet')} detail={t('Runs appear here once it finds mail.')} />}
+      onPress={() => openRun(group.id)} />) : <Row title={t('No runs yet')} detail={t('Runs show up here once it finds emails.')} />}
     {next && <Row id="automation-runs-more" tone="blue" title={t('Show older runs')} disabled={loadingMore} end={false}
       detail={loadingMore ? t('Loading') : moreFailed ? t('Couldn’t load more. Tap to try again.') : undefined} onPress={() => void store.more(id)} />}
   </Section>;
