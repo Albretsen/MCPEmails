@@ -1,4 +1,4 @@
-import { dateLocale, t } from './index.ts';
+import { dateLocale, locale, t, within } from './index.ts';
 
 type Time = string | number | Date;
 
@@ -7,24 +7,25 @@ export const clock = (at: Time) => new Date(at).toLocaleTimeString(dateLocale, {
 export const shortDate = (at: Time) => new Date(at).toLocaleDateString(dateLocale, { dateStyle: 'medium' });
 export const startOfDay = (at: Time) => new Date(at).setHours(0, 0, 0, 0);
 
-/** `day` is the start of one. */
-export function dayName(day: number, now = new Date()) {
-  const midnight = new Date(now);
-  const date = midnight.getDate();
-  if (day === midnight.setHours(0, 0, 0, 0)) return t('Today');
-  if (day === midnight.setDate(date - 1)) return t('Yesterday');
-  if (day === midnight.setDate(midnight.getDate() + 2)) return t('Tomorrow');
-  return new Date(day).toLocaleDateString(dateLocale, {
-    weekday: 'short', month: 'short', day: 'numeric',
-    year: new Date(day).getFullYear() === now.getFullYear() ? undefined : 'numeric',
+const day = 86_400_000;
+
+/** A day as people say it: Today, Yesterday, Tomorrow, Monday within a week, otherwise 12 December. `at` is the start of one.
+ * `inside`: in the middle of a sentence. Intl knows which languages write a weekday large. */
+export function dayName(at: number, now = new Date(), inside = false) {
+  // Rounded: a day is an hour shorter or longer when the clocks change.
+  const away = Math.round((at - startOfDay(now)) / day);
+  const word = away === 0 ? t('Today') : away === -1 ? t('Yesterday') : away === 1 ? t('Tomorrow') : undefined;
+  if (word) return inside ? within(word) : word;
+  const date = new Date(at);
+  const name = date.toLocaleDateString(dateLocale, Math.abs(away) < 7 ? { weekday: 'long' } : {
+    month: 'long', day: 'numeric', year: date.getFullYear() === now.getFullYear() ? undefined : 'numeric',
   });
+  return inside ? name : name[0].toLocaleUpperCase(locale) + name.slice(1);
 }
 
-export const moment = (at: Time, now = new Date()) => dayName(startOfDay(at), now) + ', ' + clock(at);
-
-export const fullTime = (at: Time) => new Date(at).toLocaleString(dateLocale, {
-  day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit', timeZoneName: 'short',
-});
+const between = ['zh', 'ja', 'ko'].includes(locale) ? ' ' : ', ';
+/** "Today, 14:30". `inside` as in `dayName`: "Scheduled for tomorrow, 09:00". */
+export const moment = (at: Time, now = new Date(), inside = false) => dayName(startOfDay(at), now, inside) + between + clock(at);
 
 const minute = 60_000;
 /** How long a request still waits. `soon`: it is worth a color. Used wherever a request is shown. */

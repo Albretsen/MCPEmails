@@ -77,3 +77,6 @@ export function translate(language: Locale, key: string, params?: Params): strin
 export function t(key: string, params?: Params) {
   return translate(locale, key, params);
 }
+
+/** One of the app's own words in the middle of a sentence: "Approved by you". */
+export const within = (word: string) => word[0].toLocaleLowerCase(locale) + word.slice(1);

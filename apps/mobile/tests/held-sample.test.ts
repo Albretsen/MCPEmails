@@ -9,7 +9,7 @@ import { canRecover, recovered } from '../src/settings/recovery.ts';
 import { workspaceOptions, workspaceVisit } from '../src/settings/workspace.ts';
 import { WorkspaceUnavailable } from '../src/auth/accountTransport.ts';
 import { previewTarget } from '../src/onboarding/entry.ts';
-import { needsTime, sentOnApproval, unconfirmed } from '../src/activity/timeline.ts';
+import { needsTime, statusOf, stories, unconfirmed } from '../src/activity/timeline.ts';
 import type { ActivityCommand, ApprovalChange, AppData, AttentionItem } from '../src/settings/contract.ts';
 import type { Request } from '../src/settings/scoped.ts';
 
@@ -31,8 +31,28 @@ test('the activity sample has every outcome of a send', async () => {
   stop();
   const direct = activity!.filter(row => row.sentBy);
   assert.deepEqual(direct.map(row => [row.status, unconfirmed(row)]), [['failed', true], ['failed', false], ['sent', false]]);
-  const approved = activity!.filter(row => row.kind === 'send' && row.approvalId);
-  assert.deepEqual(approved.map(row => !!sentOnApproval(row, activity)), [true, false]);
+  const joined = stories(activity!).filter(({ requests, sends }) => requests.length && sends.length);
+  assert.deepEqual(joined.map(story => [story.requests.length, statusOf(story).state]), [[1, 'sent'], [1, 'sent'], [1, 'failed'], [1, 'scheduled'], [2, 'sent']]);
+  const states = stories(activity!).map(story => statusOf(story).state);
+  for (const state of ['sent', 'scheduled', 'failed', 'unconfirmed', 'rejected', 'expired', 'again']) assert.ok(states.includes(state as never), state);
+});
+
+test('a send in the sample can be cancelled, moved and tried again', async () => {
+  const { request, stop } = heldRequest('held-activity', 0);
+  const client = createSettingsClient(request);
+  let data = await client.load();
+  const run = async (subject: string, action: ActivityCommand['action'], sendAt?: string) => {
+    const { id, version, createdAt } = data.activity!.find(row => row.kind === 'send' && row.subject === subject)!;
+    const command: ActivityCommand = { action, id, mailboxId: data.mailboxes[0].id, createdAt, version, ...(sendAt ? { sendAt } : {}) };
+    assert.ok(canRecover(data, command), action);
+    data = await client.recover(command);
+    assert.ok(recovered(data, command), action);
+    await assert.rejects(client.recover(command), 'the version is an old one now');
+  };
+  await run('Reminder: Paper samples', 'reschedule', new Date(Date.now() + 7200000).toISOString());
+  await run('Reminder: Paper samples', 'cancel');
+  await run('Order confirmation', 'retry');
+  stop();
 });
 
 test('a held sample can be edited, and answers the mailbox check like the server', async () => {

@@ -11,7 +11,8 @@ import { displayName } from '../onboarding/instructions';
 import { type Assistant, initialSetup, liveInboxStatus, reduceSetup, setupRoutes, type SetupState } from '../onboarding/model';
 import type { Guide } from '../onboarding/progress';
 import { ActivityDetail, ActivityList } from '../activity/Activity';
-import { activityEntry, type ActivityKey } from './recovery';
+import { useChanged } from '../activity/changes.ts';
+import { activityEntry, deliver, waitingFor, type ActivityKey } from './recovery';
 import { useApprovalPush } from '../notifications/useApprovalPush';
 import { useNoticeOpening } from '../notifications/useNoticeOpening';
 import { inboxAccess, offerFirstApproval } from './feedState';
@@ -45,7 +46,7 @@ import type { Activity, AttentionAction } from '../attention/model';
 import { Overlaid } from '../ui/Modal';
 import { useReducedMotion } from '../ui/Motion';
 import { Touch } from '../ui/Touch';
-import type { AppData } from './contract';
+import type { ActivityCommand, AppData } from './contract';
 import { Preferences } from './Preferences';
 import { Finish, Page } from './Rows';
 import type { PreferencePage } from './presentation';
@@ -164,8 +165,9 @@ export function Dashboard({ auth, joined, guide, switchAccount, onReady, consent
   const dismiss = useCallback((event: AttentionAction) => {
     if (event.type === 'clearReceipt') setReceipt(prev => prev === event.activity ? undefined : prev);
   }, []);
-  const { data, refresh, refreshing, stale } = state;
-  useEffect(() => { if (data) glance.data(owner, data); }, [data, owner]);
+  const { data: read, refresh, refreshing, stale } = state;
+  useEffect(() => { if (read) glance.data(owner, read); }, [read, owner]);
+  const data = useChanged(read);
   const workspaceId = data?.workspaceId;
   const allowance = useMemo(() => workspaceId && auth.userId
     ? allowClient(request, { userId: auth.userId, workspaceId }) : undefined, [request, auth.userId, workspaceId]);
@@ -326,25 +328,26 @@ export function Dashboard({ auth, joined, guide, switchAccount, onReady, consent
     return true;
   };
   const openAttention = () => { if (navigationRef.isReady()) navigationRef.navigate('Tabs', attentionHome); };
+  // What is done in Activity is told to the server a little later, from whatever page a person is on by then.
+  const managing = { data, stale, verifyDecisions: auth.verifyDecisions,
+    act: (command: ActivityCommand) => {
+      if (command.action === 'renew') ownRenewals.add(command.id);
+      return deliver(command, { ...state, recover: change => state.recover(change, () => true) });
+    },
+    follow: ({ id, mailboxId, createdAt, kind }: ActivityKey) => {
+      if (!navigationRef.isReady()) return;
+      const now = state.latest(), key = { id, mailboxId, createdAt, kind };
+      const entry = now && activityEntry(now, key), waiting = entry && waitingFor(now, entry);
+      const route = navigationRef.getCurrentRoute();
+      if (waiting) navigationRef.navigate('Request', approvalKey(waiting));
+      else if (route?.name !== 'History' || route.params.id !== id) navigationRef.dispatch(StackActions.push('History', key));
+    } };
   // Registered wherever it opens from, so Back returns there: a tab, or setup.
   const history = ({ route, navigation }: {
     route: { params: ActivityKey };
     navigation: { goBack: () => void; isFocused: () => boolean };
-  }) => {
-    const entry = activityEntry(data, route.params);
-    const renewed = entry?.renewedAs && data.attention.find(item => item.kind === 'approval' && item.id === entry.renewedAs);
-    return <ActivityDetail data={data} entry={entry} verifyDecisions={auth.verifyDecisions}
-    review={renewed ? () => {
-      if (navigation.isFocused() && navigationRef.isReady()) navigationRef.navigate('Request', approvalKey(renewed));
-    } : undefined}
-    stale={stale} saving={state.saving} back={navigation.goBack}
-    reconnect={() => { if (navigation.isFocused()) reconnect(route.params.mailboxId); }}
-    act={command => {
-      if (!navigation.isFocused()) return Promise.resolve(false);
-      if (command.action === 'renew') ownRenewals.add(command.id);
-      return state.recover(command, navigation.isFocused);
-    }} />;
-  };
+  }) => <ActivityDetail {...managing} entry={activityEntry(data, route.params)} back={navigation.goBack}
+    reconnect={() => { if (navigation.isFocused()) reconnect(route.params.mailboxId); }} />;
   return <PlaceProvider value={place}><UnsavedProvider value={drafting}><AutomationsProvider auth={auth} userId={data.user.id} workspaceId={data.workspaceId}>
     <DraftsProvider userId={data.user.id} workspaceId={data.workspaceId} verifyDecisions={auth.verifyDecisions} sample={data.noDelivery}>
     <BannerLayer.Provider value={{ ...layers, banner }}>
@@ -415,7 +418,7 @@ export function Dashboard({ auth, joined, guide, switchAccount, onReady, consent
           <Tab.Screen name="Activity">
             {() => <TabPane toast={toast}><ActivityStack.Navigator screenOptions={stackOptions}>
               <ActivityStack.Screen name="Timeline" options={{ headerShown: false }}>
-                {({ navigation: inner }) => <ActivityList {...{ data, refreshing, refresh, stale }} header={header('Activity')}
+                {({ navigation: inner }) => <ActivityList {...managing} {...{ refreshing, refresh }} header={header('Activity')}
                   open={({ id, mailboxId, createdAt, kind }) => inner.navigate('History', { id, mailboxId, createdAt, kind })} />}
               </ActivityStack.Screen>
               <ActivityStack.Screen name="History" options={{ title: t('Details') }}>{history}</ActivityStack.Screen>
@@ -433,7 +436,7 @@ export function Dashboard({ auth, joined, guide, switchAccount, onReady, consent
           waiting={refresh} />}
       </Stack.Screen>
       <Stack.Screen name="Practice" options={{ title: t('Activity') }}>
-        {({ navigation }) => <ActivityList {...{ data, refreshing, refresh, stale }}
+        {({ navigation }) => <ActivityList {...managing} {...{ refreshing, refresh }}
           practice={live ? navigation.goBack : undefined}
           open={({ id, mailboxId, createdAt, kind }) => navigation.navigate('History', { id, mailboxId, createdAt, kind })} />}
       </Stack.Screen>

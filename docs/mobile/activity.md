@@ -1,18 +1,34 @@
 # Checkpoint 7 · Activity and delivery tracking
 
-Attention keeps pending requests and problems at the top level. Activity is its own [tab](attention.md#tabs). Older snapshots without activity still load. Select Scheduled for upcoming sends in dispatch order, Decisions for approval outcomes or Problems for sends that failed or could not be confirmed. The device displays dates in its local time zone.
+Attention keeps what waits and what is wrong. Activity is its own [tab](attention.md#tabs) and tells what happened to each email. Older snapshots without activity still load. Select Scheduled for upcoming sends in the order they go out, Decisions for emails somebody was asked about, or Problems for sends that failed or could not be confirmed. The device displays dates in its local time zone, grouped by day: Today, Yesterday, the weekday within a week, then the date.
+
+## One row for each email
+
+The server sends an approval and its send as separate entries, and a new entry for every request that is put up again. `stories` in `src/activity/timeline.ts` joins them on the phone, so it also works for older entries:
+
+- A send belongs to the request in its `approvalId`, and an expired request to the one in its `renewedAs`, in the same inbox. An entry whose partner isn't in the list stays alone.
+- The row says where the email is now (`statusOf`): Sent, Scheduled for tomorrow, 09:00, Sending…, Not sent, Not confirmed as sent, Rejected, Expired, Cancelled, or Approved when no send is known. With several sends the last one decides. A failure is never hidden behind “Approved”.
+- An expired request that was put up again says “Requested again” until the new one has a result. Its page leads to the request in Attention while it waits.
+- The page tells the whole story in order (`stepsOf`): who asked, who decided, when it was scheduled and how it ended. The queue gives every send a time, so a time is only told when somebody chose it.
+- The filters look at the joined rows.
+
+## What can be done, and Undo
+
+`useManage` offers what `offers` in `src/settings/recovery.ts` allows: Request approval again, Try again, Change time and Cancel send, on the page and on the row. Nothing asks first. The email looks at once as it will (`src/activity/changes.ts`), and the card at the bottom takes it back. The server can't put a cancelled send back in the queue, so it is told when the time to undo has passed (`src/ui/undo.ts`), or at once when the send is due within a minute. Requesting approval again sends nothing and goes out at once.
+
+`deliver` tells the server, from whatever page the person is on by then. The command names the version they saw, so trying again never does it twice, and a newer version is left alone. When it didn't go through, the email looks as it did and a card says so. With Verify each decision on, the phone checks who it is before a send is cancelled, moved or tried again, as before.
 
 ## Data contract
 
-The authenticated `GET /api/mobile/settings` snapshot includes visible decisions and delivery records. An approval and its delivery may have the same identifier. Their kind, mailbox, creation time and ID together identify one record. The native navigation stack stores this key and resolves it against current data each render. Approval records and actual sends are separate so an approved draft never implies delivery. This is recent history, bounded to 40 decisions, 40 terminal deliveries and 100 active or failed sends per response. It is unsuitable as a compliance archive.
+The authenticated `GET /api/mobile/settings` snapshot includes visible decisions and delivery records. An approval and its delivery may have the same identifier. Their kind, mailbox, creation time and ID together identify one record. The native navigation stack stores this key and resolves it against current data each render, and any entry of an email opens its page. Approval records and actual sends stay separate in the contract, so an approved draft never implies delivery. This is recent history, bounded to 40 decisions, 40 terminal deliveries and 100 active or failed sends per response. It is unsuitable as a compliance archive.
 
 The server filters visible mailboxes and excludes hidden and redacted decision content. Fields depend on the retained payload and actor profile. Unavailable information is omitted. The server stream sends invalidations, then the client requests a fresh authorized snapshot. Foreground resume and pull to refresh reconcile missed events. A changed or unavailable version cannot authorize a write.
 
-`PATCH /api/mobile/settings` accepts cancel, reschedule and retry commands. Each checks mailbox, send identity, creation time, version, state and eligibility. The app requires confirmation and uses device verification outside the synthetic account. Rescheduling accepts a UTC timestamp one minute to 365 days ahead. A failure with uncertain provider handoff is never retried from the app. Mailbox recovery for normal accounts opens the staging inbox dashboard for the provider's authentication flow. A fixture-only reconnect changes only an isolated mailbox. See [operations](operations.md) before enabling production.
+`PATCH /api/mobile/settings` accepts cancel, reschedule and retry commands. Each checks mailbox, send identity, creation time, version, state and eligibility. Rescheduling accepts a UTC timestamp one minute to 365 days ahead. A failure with uncertain provider handoff is never retried from the app. Mailbox recovery for normal accounts opens the staging inbox dashboard for the provider's authentication flow. A fixture-only reconnect changes only an isolated mailbox. See [operations](operations.md) before enabling production.
 
 ## Sends that could not be confirmed
 
-A send that may have gone out has status `failed` and `outcomeUnknown: true`, because builds 11 and 14 refuse a status they do not know. The app shows it in amber as “Not confirmed as sent”, never as “Failed”, and offers no retry. That is the same for direct, approved and scheduled sends. `reason` is an English line. `reasonOf` in `src/activity/timeline.ts` shows the known ones in the app's language and leaves others as they are, so a changed line in `apps/web/src/lib/mobile/activity.ts` must change there too (a test compares them). Released builds show a new line as it is, in English.
+A send that may have gone out has status `failed` and `outcomeUnknown: true`, because builds 11 and 14 refuse a status they do not know. The app shows it in amber as “Not confirmed as sent”, never as “Not sent”, and offers no retry. That is the same for direct, approved and scheduled sends. `reason` is an English line. `reasonOf` in `src/activity/timeline.ts` shows the known ones in the app's language and leaves others as they are, so a changed line in `apps/web/src/lib/mobile/activity.ts` must change there too (a test compares them). Released builds show a new line as it is, in English.
 
 ## Emails sent from Drafts
 
@@ -53,9 +69,13 @@ Use the [Growth test account](https://staging.mcpemails.com/admin/growth/test-ac
 
 1. Add the history examples, a scheduled send and a failed send, then disconnect Archive. Leave Attention open to see both problems arrive.
 2. Open the failed send and reconnect Archive. Verify retry appears. Retry and check Scheduled. On staging, retry moves the sample to a simulated schedule.
-3. Change the workshop reminder using the native date and time picker. Keep a second device on its details to check the update without navigating. Cancel the reminder and check its final state.
-4. Trigger a future approval, approve it and check the separate decision and scheduled delivery. Clear Attention and check that history stays accessible. A full reset replaces test state.
-5. Repeat after changing the request on a second device while the first picker or confirmation is open. A stale command must leave the newer version unchanged.
+3. Change the time of the workshop reminder. Keep a second device on its details to check the update without navigating. Cancel the reminder, undo it, cancel it again and check its final state on the second device after the card is gone.
+4. Trigger a future approval, approve it and check that Activity shows one row for it, with the request, the decision and the send on its page. Clear Attention and check that history stays accessible. A full reset replaces test state.
+5. Repeat after changing the send on a second device while the first one shows the picker or Undo. A stale command must leave the newer version unchanged, and a card says that it didn't go through.
+
+An approved or retried sample is a simulated schedule that nothing dispatches, so it says “Sending…” once its time has come.
+
+A development build shows every state without an account: open the [local route](attention.md) `preview/attention/held-activity`.
 
 On a paired operator Mac run these checks in `apps/mobile` with Node 24. The first command only reads the hosted snapshot. The second changes the isolated examples in step 1. Recreate those examples first and again after the check if needed.
 
@@ -66,7 +86,7 @@ node --experimental-strip-types scripts/check-activity.ts --exercise-fixture
 
 The second check confirms reconnection, rescheduling, stale cancellation rejection, cancellation and retry. The checks use a separate fixture session and log out that session only. Test real mailbox OAuth and real dispatch separately with an authorized recipient before release.
 
-For a non-mutating iOS navigation check, start on Attention with a scheduled workshop reminder and run `maestro --device "$SIMULATOR_UDID" test .maestro/ios-activity.yaml` from the mobile directory. The flow opens the picker and dismisses the cancellation confirmation.
+For a non-mutating iOS navigation check, start on Attention with a scheduled workshop reminder and run `maestro --device "$SIMULATOR_UDID" test .maestro/ios-activity.yaml` from the mobile directory. The flow opens and closes the picker, cancels the send and takes that back with Undo.
 
 ## EU staging verification on 16 December 2026
 

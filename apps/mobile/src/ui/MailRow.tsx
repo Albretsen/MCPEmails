@@ -15,7 +15,8 @@ export function MailRow({ id, subject, time, to, status, preview, source, inbox,
   id: string; subject: string;
   /** When it was written or asked for. */
   time: string;
-  to: string[];
+  /** Missing when nobody knows any more. */
+  to?: string[];
   /** What is happening to it, or what it needs. The first in color. */
   status?: MailStatus;
   preview?: string;
@@ -42,7 +43,7 @@ export function MailRow({ id, subject, time, to, status, preview, source, inbox,
         <Text numberOfLines={lines} style={[rowStyles.subject, s.grow, { color: air.ink }]}>{subject}</Text>
         {!large && when}
       </View>
-      <Text numberOfLines={lines} style={[rowStyles.detail, { color: air.body }]}>{to.length ? t('To') + ' ' + to.join(', ') : t('No recipients yet')}</Text>
+      {to && <Text numberOfLines={lines} style={[rowStyles.detail, { color: air.body }]}>{to.length ? t('To') + ' ' + to.join(', ') : t('No recipients yet')}</Text>}
       {status && <Text testID={id + '-status'} style={[rowStyles.detail, s.status, { color: air[status.tone] }]}>{status.text}</Text>}
       {!!preview && <Text numberOfLines={large ? 3 : 1} style={[rowStyles.detail, { color: air.muted }]}>{preview}</Text>}
       {!!from && <Text numberOfLines={lines} style={[s.small, { color: air.muted }]}>{from}</Text>}
