@@ -176,14 +176,15 @@ import {
 } from "./search-sweep-limit.ts";
 import {
   applyGmailFolderScope,
-  gmailFolderScopeQuery,
   gmailLabelIdsNeedingNames,
   gmailResultFolder,
   mergeOutlookFolderPages,
   OUTLOOK_FOLDER_FANOUT_CAP,
   type OutlookFolderPage,
+  planGmailFolderScope,
   planOutlookFolderFanout,
 } from "./search-folder-scope.ts";
+import { collectGmailSearchRefs, type GmailSearchLeg } from "./gmail-search-legs.ts";
 import {
   graphAddAttachments,
   graphCreateDraft,
@@ -892,6 +893,7 @@ import {
   buildUnappliedSearchNote,
   buildUnappliedSearchRefusal,
   DATE_INPUT_EXAMPLES,
+  gmailContactQuery,
   isIsoDateOrDateTime,
   normalizeDateOrDateTime,
   type NormalizedSearch,
@@ -24731,72 +24733,33 @@ async function searchGmailMessages(
   // where `labelIds` took ids, so the account's labels are listed once — and
   // only when the set actually contains a user label, since a search across
   // INBOX and SENT is expressible from the static operator table alone.
+  //
+  // A label whose NAME holds query syntax ("A OR B") cannot be written in `q`
+  // without matching other labels too, so it becomes a leg of its own, selected
+  // by id. See planGmailFolderScope.
   const scopeInQuery = includeFolders.length > 1;
   let labelNamesById: Record<string, string> = {};
   if (scopeInQuery && gmailLabelIdsNeedingNames(includeFolders).length > 0) {
     labelNamesById = await gmailLabelNamesById(accessToken);
   }
-  const q = applyGmailFolderScope(
-    toGmailQuery(search),
-    scopeInQuery ? gmailFolderScopeQuery(includeFolders, labelNamesById) : null,
+  const baseQuery = toGmailQuery(search);
+  const legs: GmailSearchLeg[] = [];
+  if (scopeInQuery) {
+    const scope = planGmailFolderScope(includeFolders, labelNamesById);
+    if (scope.query) legs.push({ q: applyGmailFolderScope(baseQuery, scope.query) });
+    for (const labelId of scope.byId) legs.push({ q: baseQuery, labelId });
+  } else if (includeFolders.length === 1) {
+    legs.push({ q: baseQuery, labelId: gmailFolderToLabel(includeFolders[0]) });
+  } else {
+    legs.push({ q: baseQuery });
+  }
+  const q = legs[0].q;
+
+  const { refs: allRefs, total, totalIsEstimate, hasMore } = await collectGmailSearchRefs(
+    accessToken,
+    legs,
+    offset + limit,
   );
-
-  // Gmail has cursor pagination only. Follow its cursors until we have enough
-  // refs to form the requested numeric-offset page; limiting a single request
-  // to 100 would incorrectly return an empty page for offset >= 100.
-  const target = offset + limit;
-  const allRefs: { id: string; threadId: string }[] = [];
-  let pageToken: string | undefined;
-  let nextPageToken: string | undefined;
-  let resultSizeEstimate = 0;
-
-  do {
-    const params = new URLSearchParams({
-      q,
-      maxResults: String(Math.min(target - allRefs.length, 500)),
-    });
-    // Exactly one folder restricts through `labelIds`, unchanged. Several are
-    // already in `q` above: `labelIds` ANDs its values, so sending them here
-    // would ask for the intersection of the caller's folders instead of their
-    // union, and none would be sent at all if the query carried the scope too.
-    if (includeFolders.length === 1) {
-      params.set("labelIds", gmailFolderToLabel(includeFolders[0]));
-    }
-    if (pageToken) params.set("pageToken", pageToken);
-
-    const listResp = await fetch(
-      `https://gmail.googleapis.com/gmail/v1/users/me/messages?${params}`,
-      { headers: { Authorization: `Bearer ${accessToken}` } },
-    );
-
-    if (!listResp.ok) {
-      if (listResp.status === 401) throw new Error("gmail_auth_failed");
-      const errBody = (await listResp.json()) as {
-        error?: { message?: string };
-      };
-      throw new Error(
-        `Gmail API error: ${errBody.error?.message ?? listResp.statusText}`,
-      );
-    }
-
-    const listData = (await listResp.json()) as {
-      messages?: { id: string; threadId: string }[];
-      resultSizeEstimate?: number;
-      nextPageToken?: string;
-    };
-    allRefs.push(...(listData.messages ?? []));
-    resultSizeEstimate = listData.resultSizeEstimate ?? resultSizeEstimate;
-    nextPageToken = listData.nextPageToken;
-    pageToken = nextPageToken;
-  } while (pageToken && allRefs.length < target);
-
-  // Gmail's resultSizeEstimate is an approximation, not an exact count: a
-  // 14-result subject search reported 201 in production on 2026-08-30. When the
-  // page walk ran out of pages, though, allRefs holds the WHOLE result set, so
-  // its length is measured rather than guessed — prefer it and say it is exact.
-  const total = nextPageToken ? (resultSizeEstimate || allRefs.length) : allRefs.length;
-  const totalIsEstimate = !!nextPageToken;
-  const hasMore = !!nextPageToken || allRefs.length > target;
 
   const pageRefs = allRefs.slice(offset, offset + limit);
 
@@ -36853,11 +36816,11 @@ async function gmailSearchContacts(
   cap: number,
 ): Promise<ContactScan> {
   const accessToken = await withFreshGmailToken(inbox);
-  // Gmail's `q` grammar: quote the term and escape embedded quotes/backslashes
-  // so a value like  a" OR is:starred  cannot break out of the quoted operand.
-  const q = `"${query.replace(/\\/g, "\\\\").replace(/"/g, '\\"')}"`;
+  const q = gmailContactQuery(query);
   const listParams = new URLSearchParams({
-    q: `from:${q} OR to:${q} OR cc:${q}`,
+    // Nothing Gmail can search for (only punctuation or emoji): scan the newest
+    // mail instead. foldContactEntries still keeps only people who match.
+    ...(q ? { q } : {}),
     maxResults: String(cap),
     fields: "messages(id),nextPageToken",
   });
