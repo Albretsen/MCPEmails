@@ -25,7 +25,9 @@ export const state: {
   db: FakeSupabase;
   ledger: Set<string>;
   retrieve: Record<string, unknown> | null;
-} = { db: new FakeSupabase(), ledger: new Set(), retrieve: null };
+  /** What `prices.retrieve` answers, for a subscription not billed in USD. */
+  price: Record<string, unknown> | null;
+} = { db: new FakeSupabase(), ledger: new Set(), retrieve: null, price: null };
 
 function ledgerTable() {
   let outcome: { data: unknown; error: { code: string; message: string } | null } = { data: null, error: null };
@@ -59,6 +61,7 @@ nodeMock.module('@/lib/stripe/client', {
     stripe: {
       webhooks: { constructEvent: (raw: Buffer) => JSON.parse(raw.toString('utf8')) },
       subscriptions: { retrieve: async () => state.retrieve },
+      prices: { retrieve: async () => state.price },
       customers: { retrieve: async () => ({ id: 'cus_test', email: 'owner@example.test' }) },
     },
   },
@@ -88,6 +91,7 @@ export function seed(billing: Record<string, unknown> = {}) {
   state.db = new FakeSupabase();
   state.ledger = new Set();
   state.retrieve = null;
+  state.price = null;
   const db = state.db;
   db.seed('workspaces', [
     { id: 'ws-owner', owner_id: OWNER, plan: 'solo', deleted_at: null, created_at: '2026-01-01T00:00:00Z', pro_unlimited_inboxes_exempt: false },

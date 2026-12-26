@@ -9,6 +9,7 @@ import { formatPriceCents } from '@/lib/stripe/annual-offer';
 import { checkoutStartHref } from '@/lib/billing/upgrade-intent.mjs';
 import { checkoutReassurance } from '@/lib/billing/checkout-reassurance.mjs';
 import { CheckoutReassurance } from '../CheckoutReassurance';
+import { usePriceText } from './price-currency';
 
 /**
  * The 3-month Personal pass on the dashboard (plan sections 2 and 3; the
@@ -47,16 +48,17 @@ export function passStartHref({ locale, arm, surface }) {
   return `/api/stripe/checkout/start?${params.toString()}`;
 }
 
-function personalPrices(stripePrices) {
+function personalPrices(stripePrices, inCurrency) {
   const live = stripePrices?.personal ?? {};
   const monthlyCents = live.monthlyCents > 0 ? live.monthlyCents : CATALOGUE.personal.monthlyPriceCents;
   const yearlyCents = live.yearlyCents > 0 ? live.yearlyCents : CATALOGUE.personal.yearlyPriceCents;
   return {
-    monthly: formatPriceCents(monthlyCents),
-    yearly: yearlyCents ? formatPriceCents(yearlyCents) : null,
+    monthly: inCurrency(formatPriceCents(monthlyCents)),
+    yearly: yearlyCents ? inCurrency(formatPriceCents(yearlyCents)) : null,
   };
 }
 
+// Always dollars: the pass has no EUR amount in Stripe, unlike the plans.
 const PASS_PRICE = formatPriceCents(PERSONAL_PASS_3M.priceCents);
 
 /**
@@ -157,9 +159,10 @@ export function PassOfferLine({ surface, workspaceId, enabled = true }) {
 export function CheckoutReturnPassCard({ workspaceId, stripePrices, onDismiss }) {
   const t = useTranslations('dashboard');
   const { locale } = useAppLocale();
+  const inCurrency = usePriceText();
   const answer = usePassOffer('checkout_return', workspaceId, true);
   if (!answer) return null;
-  const prices = personalPrices(stripePrices);
+  const prices = personalPrices(stripePrices, inCurrency);
   return (
     <section
       aria-label={t('billing.pass.returnTitle')}
@@ -208,9 +211,10 @@ export function CheckoutReturnPassCard({ workspaceId, stripePrices, onDismiss })
  * a button.
  */
 export function PassBillingPanel({ passState, stripePrices, onSubscribe, busy = null }) {
+  const inCurrency = usePriceText();
   const t = useTranslations('dashboard');
   const { locale } = useAppLocale();
-  const prices = personalPrices(stripePrices);
+  const prices = personalPrices(stripePrices, inCurrency);
   const chargeLabel = (interval, price) => {
     // Null when the subscription would charge today (decided server-side).
     const at = passState.firstCharge?.[interval];

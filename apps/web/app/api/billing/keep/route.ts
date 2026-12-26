@@ -28,6 +28,7 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import type Stripe from 'stripe';
 
+import { billedPlanAmount } from '@/lib/stripe/billed-amount';
 import { stripe } from '@/lib/stripe/client';
 import { createServiceRoleClient } from '@/lib/supabase/service';
 import { keepPlanEnabledFor } from '@/lib/billing/plan-change-flags';
@@ -46,7 +47,7 @@ function fail(status: number, error: string, code: string) {
   return NextResponse.json({ error, error_code: code }, { status });
 }
 
-function quoteBody(subscription: Stripe.Subscription, now: Date) {
+function quoteBody(subscription: Stripe.Subscription, amountCents: number, now: Date) {
   const pausable = subscription as unknown as PausableSubscription;
   const facts = pauseFacts(pausable, now);
   const quote = keepPlanQuote(pausable, now);
@@ -57,7 +58,7 @@ function quoteBody(subscription: Stripe.Subscription, now: Date) {
     keepRefusal: quote.refusal,
     planId: facts.planId,
     interval: facts.interval,
-    amountCents: facts.amountCents,
+    amountCents,
     currency: facts.currency,
   };
 }
@@ -75,7 +76,10 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
   if (!own.ok) return fail(own.status, own.error, own.code);
   const { subscription, customerId } = own.value;
   const now = new Date();
-  const quote = quoteBody(subscription, now);
+  // The renewal in the currency the customer pays in. Unreadable: no quote.
+  const amountCents = await billedPlanAmount(stripe, subscription);
+  if (amountCents == null) return fail(502, 'Could not reach the billing provider. Please try again.', 'stripe_error');
+  const quote = quoteBody(subscription, amountCents, now);
 
   if (action === 'quote') return NextResponse.json(quote, { status: 200 });
 
@@ -124,5 +128,5 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
     }
   }
 
-  return NextResponse.json({ ...quoteBody(updated, now), changed: true, action }, { status: 200 });
+  return NextResponse.json({ ...quoteBody(updated, amountCents, now), changed: true, action }, { status: 200 });
 }
