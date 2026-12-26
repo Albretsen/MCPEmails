@@ -7,6 +7,8 @@ import {
   detectTransport,
   isTransportFailure,
   shouldTryNextTransport,
+  reachedSignIn,
+  timedOutAtSignIn,
   transportPlan,
 } from './transport-autodetect.ts';
 
@@ -94,7 +96,7 @@ test('retries get a shorter socket timeout than the requested transport', () => 
 });
 
 /** A fake validator that answers from a script keyed by "port/security". */
-function scriptedAttempt(script: Record<string, { ok: boolean; code?: string }>) {
+function scriptedAttempt(script: Record<string, { ok: boolean; code?: string; phase?: string }>) {
   const tried: string[] = [];
   return {
     tried,
@@ -169,7 +171,7 @@ test('SMTP walks 465, 587 then 25 and stops at the first that answers', async ()
   assert.equal(outcome.candidate.port, 587);
 });
 
-test('a run that exhausts every transport reports the last failure, not a success', async () => {
+test('a run where no port answers reports the port that was asked for, not a success', async () => {
   const { tried, attempt } = scriptedAttempt({});
   const outcome = await detectTransport(
     transportPlan('smtp', { port: 465, security: 'tls' }),
@@ -179,7 +181,51 @@ test('a run that exhausts every transport reports the last failure, not a succes
   assert.equal(outcome.result.ok, false);
   assert.equal(outcome.attempts, MAX_TRANSPORT_ATTEMPTS);
   assert.equal(tried.length, MAX_TRANSPORT_ATTEMPTS);
+  assert.equal(outcome.candidate.port, 465);
   assert.equal(outcome.adjusted, false);
+});
+
+test('the port where a server answered is reported, not the silence on the next one', async () => {
+  // An expired certificate on 993, a firewall on 143: "no answer" hid the
+  // certificate from the person who could fix it.
+  const imap = await detectTransport(transportPlan('imap', { port: 993, security: 'tls' }), scriptedAttempt({
+    '993/tls': { ok: false, code: 'TLS_HANDSHAKE_FAILED', phase: 'tls' },
+  }).attempt, { now: () => 0 });
+  assert.equal(imap.result.code, 'TLS_HANDSHAKE_FAILED');
+  assert.equal(imap.candidate.port, 993);
+  // The relay decision still sees the last attempt (relay-fallback.ts).
+  assert.equal(imap.last.code, 'CONNECTION_TIMEOUT');
+
+  // Also when the port that answered was a guess.
+  const smtp = await detectTransport(transportPlan('smtp', { port: 465, security: 'tls' }), scriptedAttempt({
+    '587/starttls': { ok: false, code: 'SMTP_PROTOCOL_ERROR', phase: 'greeting' },
+  }).attempt, { now: () => 0 });
+  assert.equal(smtp.result.code, 'SMTP_PROTOCOL_ERROR');
+  assert.equal(smtp.candidate.port, 587);
+  assert.equal(smtp.adjusted, false);
+});
+
+test('an answer that settles it wins over an earlier port that did not', async () => {
+  const outcome = await detectTransport(transportPlan('imap', { port: 993, security: 'tls' }), scriptedAttempt({
+    '993/tls': { ok: false, code: 'TLS_HANDSHAKE_FAILED', phase: 'tls' },
+    '143/starttls': { ok: false, code: 'AUTH_FAILED', phase: 'authentication' },
+  }).attempt, { now: () => 0 });
+  assert.equal(outcome.result.code, 'AUTH_FAILED');
+  assert.equal(outcome.candidate.port, 143);
+});
+
+test('a server that goes quiet with the password is not sent it again on another port', async () => {
+  const slow = { ok: false, code: 'CONNECTION_TIMEOUT', phase: 'authentication' };
+  assert.equal(timedOutAtSignIn(slow), true);
+  assert.equal(timedOutAtSignIn({ ...slow, phase: 'greeting' }), false);
+  assert.equal(timedOutAtSignIn({ code: 'AUTH_FAILED', phase: 'authentication' }), false);
+  // Refused and accepted settle it just as well.
+  assert.deepEqual([slow, { code: 'AUTH_FAILED' }, { ok: true }, { ...slow, phase: 'tls' }, { code: 'TLS_HANDSHAKE_FAILED' }].map(reachedSignIn), [true, true, true, false, false]);
+
+  const { tried, attempt } = scriptedAttempt({ '993/tls': slow, '143/starttls': { ok: true } });
+  const outcome = await detectTransport(transportPlan('imap', { port: 993, security: 'tls' }), attempt, { now: () => 0 });
+  assert.deepEqual(tried, ['993/tls']);
+  assert.equal(outcome.result.phase, 'authentication');
 });
 
 test('a real clock cannot push the run past its budget', async () => {

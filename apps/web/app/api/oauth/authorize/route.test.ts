@@ -64,7 +64,8 @@ const serviceClient = () => ({
 nodeMock.module('@/lib/supabase/server', { namedExports: { createClient: async () => userClient() } });
 nodeMock.module('@/lib/supabase/service', { namedExports: { createServiceRoleClient: () => serviceClient() } });
 nodeMock.module('@/lib/oauth/csrf', { namedExports: { validateCsrfToken: async () => true } });
-nodeMock.module('@/lib/oauth/state', { namedExports: { consumeStateNonce: async () => true } });
+let stateValid = true;
+nodeMock.module('@/lib/oauth/state', { namedExports: { consumeStateNonce: async () => stateValid } });
 nodeMock.module('@/lib/workspace/active', {
   namedExports: { resolveActiveWorkspaceId: async () => activeWorkspace },
 });
@@ -100,6 +101,15 @@ test('owner: every requested scope is granted, unchanged', async () => {
   assert.ok(redirect_to.startsWith(`${REDIRECT}?code=`));
   assert.deepEqual(codeScopes(), [[...ALL, 'openid']]);
   assert.deepEqual(consentScopes(), [[...ALL, 'openid']]);
+});
+
+test('a page left open too long: the code the page turns into its own reload text', async (t) => {
+  stateValid = false;
+  t.after(() => { stateValid = true; });
+  const res = await POST(consent(['read:email']));
+  assert.equal(res.status, 403);
+  assert.equal((await res.json() as { code: string }).code, 'consent_expired');
+  assert.equal(db.table('oauth_auth_codes').length, 0);
 });
 
 test('admin and member: every requested scope is granted', async () => {

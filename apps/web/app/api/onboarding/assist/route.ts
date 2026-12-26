@@ -33,7 +33,7 @@ type FunnelStage = Parameters<typeof recordProductFunnelEvent>[1]['stage'];
  *   email_link    {kind: add_to_ai | help_steps, client, locale}  one service
  *                 email to the SIGNED-IN user's own address: the setup link
  *                 (phones) or the help steps (10-minute help). Never any other
- *                 recipient. Internal accounts only in v1. 5 per hour per user.
+ *                 recipient. 5 per hour per user.
  *   morning_brief {client, timeZone, locale}  store "Email me this tomorrow at
  *                 8": one row in onboarding_morning_brief_optins, sent by
  *                 /api/internal/onboarding-morning-brief/dispatch. Internal
@@ -65,7 +65,7 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
 
   const db = createServiceRoleClient();
   const email = user.email ?? null;
-  if (!email || !(await isInternalViewer(email, db))) {
+  if (!email || (body.action === 'morning_brief' && !(await isInternalViewer(email, db)))) {
     return NextResponse.json({ error: 'Not available.' }, { status: 403 });
   }
   const client = normalizeChipClient(body.client) ?? 'claude';

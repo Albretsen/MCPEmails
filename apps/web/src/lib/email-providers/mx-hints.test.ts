@@ -5,6 +5,10 @@ import { isMicrosoftMailHost } from './microsoft-accounts.ts';
 
 test('Microsoft 365 is recognised from its MX and from the hosts people type', () => {
   assert.equal(isMicrosoft365MxHost('contoso-com.mail.protection.outlook.com.'), true);
+  // What domains added since July 2026 publish.
+  assert.equal(isMicrosoft365MxHost('contoso-com.i-v1.mx.microsoft.'), true);
+  assert.equal(mxHintForHost('contoso-com.i-v1.mx.microsoft')?.kind, 'microsoft365');
+  assert.equal(isMicrosoft365MxHost('notmx.microsoft'), false);
   assert.equal(isMicrosoft365MxHost('aspmx.l.google.com'), false);
   for (const host of ['outlook.office365.com', 'OUTLOOK.OFFICE365.COM', 'smtp.office365.com', 'imap-mail.outlook.com', 'eur.office365.com']) {
     assert.equal(isMicrosoftMailHost(host), true, host);

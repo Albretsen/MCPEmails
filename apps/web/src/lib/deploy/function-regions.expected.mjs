@@ -50,14 +50,16 @@ export const ROUTE_MAX_DURATIONS = {
   'app/api/internal/invoices/dispatch/route.ts': 300,
   'app/api/invoices/route.ts': 300,
   'app/api/automations/preview/route.ts': 90,
-  'app/api/inboxes/[id]/connection/route.ts': 90, // same detection + relay retry as inboxes/imap, one half
-  'app/api/inboxes/app-password/route.ts': 60,
-  'app/api/inboxes/fastmail-app-password/route.ts': 60,
+  'app/api/inboxes/[id]/connection/route.ts': 120, // as inboxes/imap: a new password is checked on both halves
+  'app/api/inboxes/app-password/route.ts': 90, // a server may take 20 s to judge the password, on both halves
+  'app/api/inboxes/fastmail-app-password/route.ts': 90, // as app-password
   'app/api/mobile/mailbox/route.ts': 90, // credential health checks
   'app/api/mobile/settings/approvals/route.ts': 60, // up to 50 decisions, none started after 15 s
-  'app/api/mobile/drafts/route.ts': 120, // client-api asks a slow mailbox, then answers
-  'app/api/mobile/inbox/route.ts': 90, // shared IMAP and SMTP probes
-  'app/api/inboxes/imap/route.ts': 90, // relay retry after direct detection (relay-fallback.ts)
+  'app/api/mobile/drafts/route.ts': 300, // client-api asks a slow mailbox, and passes a whole file on
+  'app/api/mobile/original/route.ts': 300, // passes a file of a held forward on, also to a slow phone
+  'app/api/mobile/settings/approval/route.ts': 300, // up to 4 MB of new files from a slow phone
+  'app/api/mobile/inbox/route.ts': 120, // calls inboxes/imap
+  'app/api/inboxes/imap/route.ts': 120, // as app-password, plus a relay retry after direct detection (relay-fallback.ts)
   'app/api/internal/activation-help/dispatch/route.ts': 60,
   'app/api/internal/annual-renewal-reminder/dispatch/route.ts': 60,
   'app/api/internal/billing-lifecycle/dispatch/route.ts': 60,
@@ -234,7 +236,7 @@ export const ROUTES = [
   ['app/api/inboxes/[id]/visibility/route.ts', 'arn1', '4', '-'],
   ['app/api/inboxes/app-password/route.ts', 'arn1', '~12', 'IMAP + SMTP login probes to the mail host'],
   ['app/api/inboxes/swap-parked/route.ts', 'arn1', '~15', '-'],
-  ['app/api/inboxes/autodiscover/route.ts', 'arn1', '2', 'DNS SRV/MX + autoconfig fetch to the mailbox domain'],
+  ['app/api/inboxes/autodiscover/route.ts', 'arn1', '2-3', 'DNS SRV/MX + autoconfig.thunderbird.net (fixed origin), then a greeting from the domain\'s own mail servers'],
   ['app/api/inboxes/fastmail-app-password/route.ts', 'arn1', '~12', 'IMAP + SMTP login probes to the mail host'],
   ['app/api/inboxes/imap/route.ts', 'arn1', '~12', 'IMAP + SMTP login probes to the mail host'],
   ['app/api/internal/annual-renewal-reminder/dispatch/route.ts', 'arn1', '2+', 'Stripe API x1-2 per annual candidate (subscription read, upcoming invoice preview); caller is the scheduler'],
@@ -302,7 +304,7 @@ export const ROUTES = [
   ['app/api/onboarding/assist/route.ts', 'arn1', '3-5', 'Resend for the two email actions'],
   ['app/api/onboarding/authorize-event/route.ts', 'arn1', '4 (auth, workspace, dedupe read, insert)', '-'],
   // Onboarding provider detection: the same lookups as inboxes/autodiscover.
-  ['app/api/onboarding/detect/route.ts', 'arn1', '1', 'DNS MX/SRV + autoconfig.thunderbird.net (fixed origin)'],
+  ['app/api/onboarding/detect/route.ts', 'arn1', '1-2', 'DNS MX/SRV + autoconfig.thunderbird.net (fixed origin), then a greeting from the domain\'s own mail servers'],
   // The onboarding proof card logs in to the mail host like inboxes/[id]/check.
   ['app/api/onboarding/inbox-proof/route.ts', 'arn1', '4', 'IMAP login + STATUS/SEARCH/FETCH to the mail host'],
   ['app/api/onboarding/first-week/route.ts', 'arn1', '4-7 (GET; most owners stop at 4)', '-'],

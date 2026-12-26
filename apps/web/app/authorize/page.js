@@ -16,11 +16,16 @@ import { isSafeRedirectScheme } from '@/lib/oauth/redirect-scheme';
 import { issuerBase } from '@/lib/oauth/metadata';
 import { describeClientIdentity } from '@/lib/oauth/client-identity';
 import { validateResourceIndicator } from '@/lib/oauth/resource';
-import { isClaudeMetadataUnavailable, looksLikeUrlClientId, redirectUriAllowed, resolveCimdClient } from '@/lib/oauth/cimd';
+import { isClaudeMetadataUnavailable, looksLikeUrlClientId, redirectUriAllowed, registeredRedirectUriAllowed, resolveCimdClient } from '@/lib/oauth/cimd';
 import { identifyClaudeAiClient, identifyStepUpLimitedClient } from '@/lib/oauth/consent-presets';
 import { createServiceRoleClient } from '@/lib/supabase/service';
 import { getOnboardingVariant, ENROLL_WINDOW_MS } from '@/lib/onboarding/variant';
 import { chipClientFromUrl } from '@/lib/onboarding/clients.mjs';
+import { deviceClassFromHeaders } from '@/lib/acquisition-device.mjs';
+import { shouldStampDeviceOnDashboard, stampAcquisitionDevice } from '@/lib/acquisition-device-stamp';
+import { countryFromHeaders } from '@/lib/acquisition-country.mjs';
+import { stampAcquisitionCountry } from '@/lib/acquisition-country-stamp';
+import { stampArabicGuideBrowserLanguage } from '@/lib/acquisition-browser-language';
 import { isYoungWorkspace, recordAuthorizeFunnelOnce, SIGNUP_ENTRY_PARAM, SIGNUP_ENTRY_VALUE } from '@/lib/onboarding/authorize-funnel';
 import { checkRateLimit } from '@/lib/rate-limit';
 import { linkExperimentSubjectForRequest } from '@/lib/experiments/link-request';
@@ -246,7 +251,7 @@ export default async function AuthorizePage({ searchParams }) {
     // wrongly refuse http://[::1]/…, which the connector docs name explicitly
     // as a native-client redirect.
   } else {
-    if (!oauthClient.redirect_uris.includes(resolvedRedirectUri)) {
+    if (!registeredRedirectUriAllowed(oauthClient.redirect_uris, resolvedRedirectUri)) {
       return <ErrorPage title="Invalid redirect_uri" message="The redirect_uri does not match any URI registered for this application." />;
     }
 
@@ -414,6 +419,21 @@ export default async function AuthorizePage({ searchParams }) {
       userEmail: user.email ?? null,
       redirectUri: resolvedRedirectUri,
     }));
+  }
+
+  //    A password signup that started in an AI app lands here first and may
+  //    never open the dashboard, where its device and country are otherwise
+  //    recorded (app/dashboard/[[...section]]/page.js): a third of the email
+  //    signups in December 2026 had no country for that reason. Same gate, same
+  //    headers, and the first write wins, so both places can do it.
+  if (shouldStampDeviceOnDashboard({ provider: user.app_metadata?.provider, userCreatedAt: user.created_at })) {
+    const requestHeaders = await headers();
+    const device = deviceClassFromHeaders(requestHeaders);
+    const country = countryFromHeaders(requestHeaders);
+    const acceptLanguage = requestHeaders.get('accept-language');
+    after(() => stampAcquisitionDevice(createServiceRoleClient(), { ownerId: user.id, device }));
+    after(() => stampAcquisitionCountry(createServiceRoleClient(), { ownerId: user.id, country }));
+    after(() => stampArabicGuideBrowserLanguage(createServiceRoleClient(), { ownerId: user.id, acceptLanguage }));
   }
 
   // Paired sessions authorize future inboxes directly. Mailbox setup needs a full web session.

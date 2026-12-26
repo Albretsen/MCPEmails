@@ -7,7 +7,7 @@
  * Three cases, each taken from the autofill misses in production
  * (inbox_autofill_lookups, 2026-10-30 to 2026-12-02):
  *
- *  - microsoft365: the MX is <tenant>.mail.protection.outlook.com. Exchange
+ *  - microsoft365: the MX is Microsoft's (isMicrosoft365MxHost). Exchange
  *    Online refuses password sign-in over IMAP, so no host we could fill in
  *    would work; the mailbox connects through Microsoft sign-in. 21 workspaces
  *    tried such a mailbox over IMAP in 90 days and none connected.
@@ -73,12 +73,17 @@ function matches(host: string, suffixes: readonly string[]): boolean {
 }
 
 /**
- * True for a Microsoft 365 (Exchange Online) MX host. Every tenant publishes
- * `<tenant>.mail.protection.outlook.com`; nothing else does.
+ * MX names only Microsoft 365 (Exchange Online) publishes:
+ * `<tenant>.mail.protection.outlook.com`, its China twin, and
+ * `<domain>.<id>.mx.microsoft`, which domains added since July 2026 get
+ * (message center MC1048624).
  */
+const MICROSOFT_365_MX = ['.mail.protection.outlook.com', '.mail.protection.partner.outlook.cn', '.mx.microsoft'];
+
+/** True for a Microsoft 365 (Exchange Online) MX host. */
 export function isMicrosoft365MxHost(exchange: unknown): boolean {
   const host = normalize(exchange);
-  return host.endsWith('.mail.protection.outlook.com') || host.endsWith('.mail.protection.partner.outlook.cn');
+  return MICROSOFT_365_MX.some((suffix) => host.endsWith(suffix));
 }
 
 /** The hint one MX name carries, or null. */

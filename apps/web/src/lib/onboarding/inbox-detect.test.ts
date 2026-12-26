@@ -2,15 +2,21 @@
 // Run with: npm run test:onboarding-inbox
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { STEP_ZERO_GUIDES } from '../email/connect-step-zero.ts';
 import {
   connectRequestFor,
   detectFromAddress,
+  detectFromTable,
   detectionForChoice,
   isCompleteAddress,
   kindFromProviderSlug,
+  panelGuide,
   panelLinks,
   panelNoteKey,
+  serversFor,
   type InboxDetection,
+  type ManualServers,
 } from './inbox-detect.ts';
 import { detectInboxDomain } from './inbox-detect-server.ts';
 import type { AutodiscoverDeps, MxRecord, SrvRecord } from '../email-providers/autodiscover.ts';
@@ -59,6 +65,11 @@ test('consumer domains are detected in the browser from the table', () => {
 
 test('a custom domain is not guessed in the browser', () => {
   assert.equal(detectFromAddress('hello@some-company.example.org'), null);
+});
+
+test('server: Microsoft 365 from the MX names new domains get', async () => {
+  const { d } = deps({ mx: [{ exchange: 'contoso-com.i-v1.mx.microsoft', priority: 0 }] });
+  assert.equal((await detectInboxDomain('contoso.com', d)).kind, 'microsoft365');
 });
 
 test('server: Microsoft 365 from the MX', async () => {
@@ -169,6 +180,26 @@ test('Microsoft, Proton and an unknown domain without servers have nothing to su
   );
 });
 
+test('typed servers win over found ones, field by field, and security follows the port', () => {
+  const found = detectFromTable('strato.de')?.settings;
+  assert.deepEqual([found?.imapPort, found?.smtpPort, found?.smtpSecurity], [993, 465, 'tls']);
+  assert.equal(serversFor(found).imapHost, found?.imapHost);
+  assert.equal(serversFor(found, { username: 'me' }).smtpHost, found?.smtpHost);
+  const typed = serversFor(found, { smtpHost: 'smtp.example.org', smtpPort: 587 });
+  assert.deepEqual([typed.imapHost, typed.smtpHost, typed.smtpPort, typed.smtpSecurity], [found?.imapHost, 'smtp.example.org', 587, 'starttls']);
+  // Emptied is not the same as left alone.
+  assert.equal(serversFor(found, { imapHost: '' }).imapHost, '');
+  // A found port no menu lists keeps the security that was found with it.
+  assert.equal(serversFor({ ...found!, imapPort: 143, imapSecurity: 'tls' }).imapSecurity, 'tls');
+  assert.deepEqual(serversFor(null), { imapHost: '', imapPort: 993, imapSecurity: 'tls', smtpHost: '', smtpPort: 465, smtpSecurity: 'tls' });
+
+  const detection: InboxDetection = { kind: 'imap', label: null, source: 'probe', settings: found!, customDomain: true };
+  const body = (manual: ManualServers) => connectRequestFor({ detection, email: 'me@x.org', password: 'x', manual })?.body;
+  assert.equal(body({ imapHost: ' Mail.X.org ' })?.imapHost, 'mail.x.org');
+  assert.equal(body({ imapHost: ' ' }), undefined);
+  assert.equal(body({ smtpHost: '' }), undefined);
+});
+
 test('Google links pick the right account with authuser', () => {
   const links = panelLinks('gmail', 'Me@Gmail.com');
   assert.equal(links.app_passwords, 'https://myaccount.google.com/apppasswords?authuser=me%40gmail.com');
@@ -205,6 +236,42 @@ test('T-Online and Yahoo! JAPAN get a note naming the password they want', () =>
     panelLinks('imap', 'a@t-online.de', tOnline?.settings).app_passwords,
     'https://www.telekom.de/hilfe/apps-dienste/e-mail/programm-passwort-verwalten',
   );
+});
+
+test('a provider that refuses the mailbox password gets its own steps in the panel', () => {
+  const guide = (email: string) => {
+    const found = detectFromAddress(email);
+    return panelGuide(found?.kind ?? 'imap', email, found?.settings);
+  };
+  const keys = (email: string) => guide(email)?.steps.map((step) => step.key) ?? null;
+  assert.deepEqual(keys('a@naver.com'), ['twoStep', 'imap', 'appPassword']);
+  assert.deepEqual(keys('a@qq.com'), ['imap', 'code']);
+  assert.deepEqual(keys('a@163.com'), ['imap', 'code']);
+  assert.deepEqual(keys('a@mail.ru'), ['appPassword']);
+  assert.deepEqual(keys('a@yandex.ru'), ['imap', 'appPassword']);
+  assert.deepEqual(keys('a@zoho.com'), ['imap', 'appPasswordIfTwoStep']);
+  assert.deepEqual(keys('a@sbcglobal.net'), ['attKey']);
+  // Named for the message: "QQ Mail needs the authorization code", not "imap".
+  assert.equal(guide('a@naver.com')?.provider, 'Naver');
+  // And for the field's label: what the steps have them paste.
+  assert.deepEqual(['a@naver.com', 'a@virginmedia.com', 'a@att.net', 'a@qq.com', 'a@163.com', 'a@zoho.com'].map((email) => guide(email)?.secret),
+    ['app', 'app', 'app', 'code', 'code', null]);
+  // The links sit on the step they are about.
+  const zoho = guide('a@zoho.com');
+  assert.deepEqual(zoho?.steps.map((step) => step.link?.id ?? null), [null, 'app_passwords'], 'one page here, linked once');
+  // Panels and notes with steps of their own keep them, and so does an unknown host.
+  for (const email of ['a@gmail.com', 'a@icloud.com', 'a@yahoo.com', 'a@gmx.de', 'a@t-online.de', 'a@yahoo.co.jp', 'a@fastmail.com', 'a@firm.example']) {
+    assert.equal(guide(email), null, email);
+  }
+});
+
+test('setup has a text, in every language, for every step a guide can show', () => {
+  for (const locale of ['en', 'nb', 'es', 'fr', 'de', 'pt', 'ja', 'it', 'ko', 'zh']) {
+    const messages = JSON.parse(readFileSync(new URL(`../../../messages/${locale}/onboarding.json`, import.meta.url), 'utf8'));
+    for (const key of ['open', ...STEP_ZERO_GUIDES.flatMap((g) => g.steps.map((step) => step.slice(step.lastIndexOf('.') + 1)))]) {
+      assert.equal(typeof messages.steps.inbox.guide[key], 'string', `${locale}: ${key}`);
+    }
+  }
 });
 
 test('gmx.com is the GMX panel too', () => {

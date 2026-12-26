@@ -60,7 +60,6 @@ const tunnelDown = async () => {
 
 test('a timeout, a refused connection and a greeting refusal earn a relay retry', () => {
   assert.equal(shouldTryRelayAfter({ code: 'CONNECTION_TIMEOUT', phase: 'tcp' }), true);
-  assert.equal(shouldTryRelayAfter({ code: 'CONNECTION_TIMEOUT', phase: 'authentication' }), true);
   assert.equal(shouldTryRelayAfter({ code: 'CONNECTION_REFUSED', phase: 'tcp' }), true);
   assert.equal(
     shouldTryRelayAfter({ code: 'SMTP_PROTOCOL_ERROR', phase: 'greeting', detail: '550 Service refused. OFR_99' }),
@@ -69,6 +68,8 @@ test('a timeout, a refused connection and a greeting refusal earn a relay retry'
 });
 
 test('a wrong password, a bad certificate and an unknown name never do', () => {
+  // Quiet with the password in hand: the relay would only send it again.
+  assert.equal(shouldTryRelayAfter({ code: 'CONNECTION_TIMEOUT', phase: 'authentication' }), false);
   assert.equal(
     shouldTryRelayAfter({ code: 'AUTH_FAILED', phase: 'authentication', detail: 'NO [AUTHENTICATIONFAILED] Authentication failed.' }, 'password_rejected'),
     false
@@ -150,6 +151,19 @@ test('Telstra: every direct submission port times out, the relay works on 587, t
   assert.equal(calls[1].args.p_host, 'smtp.telstra.com');
   assert.equal(calls[1].args.p_protocol, 'smtp');
   assert.equal(relayRouteForHost('smtp.telstra.com', 'smtp'), 'learned');
+});
+
+test('a bad certificate on one port and silence on the next: the relay is tried, the certificate is reported', async () => {
+  resetRelayFallbackCacheForTests();
+  const { db } = fakeDb();
+  const { attempt, seen } = scripted({ 'direct:993': { ok: false, code: 'TLS_HANDSHAKE_FAILED', phase: 'tls' } });
+  const out = await detectWithRelay<Result>({
+    protocol: 'imap', host: 'mail.firm.example', requested: { port: 993, security: 'tls' },
+    relay: RELAY, db, authReasonOf: () => null, attempt, openTunnel: tunnelOk,
+  });
+  assert.equal(seen.some((key) => key.startsWith('relay:')), true);
+  assert.equal(out.detection.result.code, 'TLS_HANDSHAKE_FAILED');
+  assert.equal(out.detection.candidate.port, 993);
 });
 
 test('a refused learning does not relay the host in this process', async () => {
@@ -318,6 +332,21 @@ test('direct and relayed attempts both unanswered: the direct failure, flagged r
   assert.equal(out.route, null);
   assert.equal(out.detection.result.code, 'CONNECTION_TIMEOUT');
   assert.equal(out.relayAlsoFailed, true);
+});
+
+test('a server that goes quiet over the relayed sign-in is slow, not closed to us', async () => {
+  resetRelayFallbackCacheForTests();
+  const { db } = fakeDb();
+  const slow = { ok: false, code: 'CONNECTION_TIMEOUT', phase: 'authentication' };
+  const { attempt } = scripted({ 'relay:993': slow });
+  for (const host of ['mail.school.example', 'imap.orange.fr']) {
+    const out = await detectWithRelay<Result>({
+      protocol: 'imap', host, requested: { port: 993, security: 'tls' },
+      relay: RELAY, db, authReasonOf: () => null, attempt, openTunnel: tunnelOk,
+    });
+    assert.equal(out.detection.result.phase, 'authentication', host);
+    assert.equal(out.relayAlsoFailed, undefined, host);
+  }
 });
 
 test('a relay that is down is not the host refusing us: no relayAlsoFailed', async () => {

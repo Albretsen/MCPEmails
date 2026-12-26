@@ -8,11 +8,12 @@
  */
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { Database } from '@/types/database.types';
+import type { AutodiscoverSource } from './autodiscover.ts';
 
 export type AutofillSurface = 'connect_modal' | 'onboarding';
-export type AutofillLogSource = 'table' | 'srv' | 'mx' | 'ispdb' | 'ispdb_mx' | 'none' | 'timeout';
+export type AutofillLogSource = AutodiscoverSource | 'none' | 'timeout';
 
-const SOURCES: readonly string[] = ['table', 'srv', 'mx', 'ispdb', 'ispdb_mx', 'none', 'timeout'];
+const SOURCES: readonly string[] = ['table', 'srv', 'mx', 'ispdb', 'ispdb_mx', 'cname', 'probe', 'none', 'timeout'];
 
 export interface AutofillLookup {
   surface: AutofillSurface;
@@ -21,6 +22,8 @@ export interface AutofillLookup {
   kind?: string | null;
   imapHost?: string | null;
   smtpHost?: string | null;
+  /** How long the user waited for the answer. Absent when it was memoised. */
+  tookMs?: number;
 }
 
 type Row = Database['public']['Tables']['inbox_autofill_lookups']['Insert'];
@@ -45,6 +48,7 @@ export function autofillLookupRow(userId: string, lookup: AutofillLookup): Row |
     kind,
     imap_host: host(lookup.imapHost),
     smtp_host: host(lookup.smtpHost),
+    took_ms: lookup.tookMs === undefined ? null : Math.round(lookup.tookMs),
   };
 }
 

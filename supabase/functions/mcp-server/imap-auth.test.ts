@@ -428,6 +428,26 @@ Deno.test("139.com: PLAIN is BAD as an unknown command, so LOGIN follows", async
   assertEquals(conn.written.at(-1), `${tagOf(conn.written.at(-1)!)} LOGIN "someone@139.com" "pw"\r\n`);
 });
 
+// imap.nate.com and imap.sina.com, probed 2026-12-26 with a made-up account.
+Deno.test("Nate and Sina: AUTHENTICATE is an unknown command, so LOGIN follows", async () => {
+  for (
+    const [greeting, email, refusal] of [
+      ["* OK [CAPABILITY IMAP4rev1 ID LITERAL+] IMAP4rev1 SEINE IMAP server ready", "someone@nate.com", "NO Command unrecognized IMAP command : AUTHENTICATE"],
+      ["* OK [CAPABILITY IMAP4rev1 ID] sina imap server ready", "someone@sina.com", "BAD AUTHENTICATE not support"],
+    ]
+  ) {
+    const conn: ScriptedConn = new ScriptedConn((chunk): string | undefined => {
+      if (chunk.includes(" AUTHENTICATE PLAIN")) return `${tagOf(chunk)} ${refusal}\r\n`;
+      if (chunk.includes(" LOGIN ")) return `${tagOf(chunk)} OK LOGIN completed\r\n`;
+      return `${tagOf(chunk)} BAD unexpected\r\n`;
+    });
+    const result = await loginOn(conn, greeting, email, "pw");
+    assertEquals(result.mechanism, "LOGIN");
+    assertEquals(result.resp.status, "OK");
+    assertEquals(conn.written.at(-1), `${tagOf(conn.written.at(-1)!)} LOGIN "${email}" "pw"\r\n`);
+  }
+});
+
 Deno.test("a PLAIN rejected on the credential is not retried with LOGIN", async () => {
   const conn = new ScriptedConn((chunk) => `${tagOf(chunk)} NO [AUTHENTICATIONFAILED] Authentication failed.\r\n`);
   const result = await loginOn(conn, TONLINE_GREETING, "me@example.com", "pw");

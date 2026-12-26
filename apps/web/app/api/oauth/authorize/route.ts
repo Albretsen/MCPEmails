@@ -7,7 +7,7 @@ import { createServiceRoleClient } from '@/lib/supabase/service';
 import { validateCsrfToken } from '@/lib/oauth/csrf';
 import { consumeStateNonce } from '@/lib/oauth/state';
 import { validateResourceIndicator } from '@/lib/oauth/resource';
-import { isClaudeMetadataUnavailable, looksLikeUrlClientId, redirectUriAllowed, resolveCimdClient } from '@/lib/oauth/cimd';
+import { isClaudeMetadataUnavailable, looksLikeUrlClientId, redirectUriAllowed, registeredRedirectUriAllowed, resolveCimdClient } from '@/lib/oauth/cimd';
 import { isSafeRedirectScheme } from '@/lib/oauth/redirect-scheme';
 import { resolveActiveWorkspaceId } from '@/lib/workspace/active';
 import { IDENTITY_SCOPES, issuerBase } from '@/lib/oauth/metadata';
@@ -162,7 +162,9 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
   if (oauthState) {
     const stateValid = await consumeStateNonce(user.id, oauthState);
     if (!stateValid) {
-      return NextResponse.json({ error: 'Invalid or expired state parameter.' }, { status: 403 });
+      // Same code as the CSRF token above: the page answers it with its own
+      // "open too long" text and a reload, not this sentence.
+      return NextResponse.json({ error: 'Invalid or expired state parameter.', code: 'consent_expired' }, { status: 403 });
     }
   }
 
@@ -266,11 +268,11 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
     return NextResponse.json({ error: 'code_challenge is required.' }, { status: 400 });
   }
 
-  // Same-origin or port-agnostic loopback for CIMD (RFC 8252 §7.3), exact
-  // membership for a registered client.
+  // CIMD: same origin as the document. A registered client: exact membership.
+  // Both accept a loopback redirect on any port (RFC 8252 §7.3).
   const redirectOk = isCimd
     ? redirectUriAllowed(oauthClient.client_id, oauthClient.redirect_uris, redirect_uri)
-    : oauthClient.redirect_uris.includes(redirect_uri);
+    : registeredRedirectUriAllowed(oauthClient.redirect_uris, redirect_uri);
 
   if (!redirectOk) {
     return NextResponse.json({ error: 'redirect_uri does not match registered URIs.' }, { status: 400 });

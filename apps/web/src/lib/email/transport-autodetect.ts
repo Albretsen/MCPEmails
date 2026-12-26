@@ -25,6 +25,9 @@
  *
  *   "could not establish a usable session"  → try another transport
  *   "session established, credential refused" → stop, report a credential error
+ *
+ * A server that takes the password and then goes quiet is the second case: see
+ * {@link timedOutAtSignIn}.
  */
 
 import type { SmtpSecurity as MailSecurity } from '../email-providers/imap-presets';
@@ -70,6 +73,24 @@ export const TRANSPORT_RETRY_CODES: ReadonlySet<string> = new Set([
 /** True when a failure code is worth retrying on a different transport. */
 export function isTransportFailure(code: string | undefined | null): boolean {
   return typeof code === 'string' && TRANSPORT_RETRY_CODES.has(code.toUpperCase());
+}
+
+/**
+ * The server has the password and did not answer in time. Some hold a refusal
+ * for 20 seconds. Another port or the relay would only send the same password
+ * again: in 75 days of connect logs (22 hosts) neither ever helped.
+ */
+export function timedOutAtSignIn(failure: { code?: string | null; phase?: string | null }): boolean {
+  return String(failure.code ?? '').toUpperCase() === 'CONNECTION_TIMEOUT' && failure.phase === 'authentication';
+}
+
+/**
+ * The server got the password: it accepted it, refused it, or went quiet over
+ * it. Whatever route or name led there is the right one, and its answer is the
+ * one to show.
+ */
+export function reachedSignIn(result: { ok?: boolean; code?: string | null; phase?: string | null }): boolean {
+  return result.ok === true || String(result.code ?? '').toUpperCase() === 'AUTH_FAILED' || timedOutAtSignIn(result);
 }
 
 /**
@@ -132,13 +153,10 @@ export function transportPlan(
  * timeouts inside it.
  *
  * IMAP and SMTP are detected in sequence, so the request's worst case is roughly
- * twice PROTOCOL_BUDGET_MS plus the database round trips: about 40 seconds of
- * connecting inside the 60 the connect routes declare as `maxDuration`. (The
- * note here used to say the route had no maxDuration override and ran on the
- * platform default; all three connect routes have declared `maxDuration = 60`
- * since the autodetect loop landed.) That 40 seconds is also what the connect
- * modal's busy state has to be honest about, which is why it says the check can
- * take up to a minute rather than inventing per-protocol stages it cannot see.
+ * twice PROTOCOL_BUDGET_MS plus twice SIGN_IN_EXTRA_MS: what each route's
+ * `maxDuration` has to hold, with room for the relay where a route uses it.
+ * The connect modal says the check can take up to a minute rather than
+ * inventing per-protocol stages it cannot see.
  * The budget is checked BEFORE each attempt rather than racing it, so an attempt
  * already in flight always finishes on its own timeout.
  *
@@ -150,6 +168,14 @@ export function transportPlan(
 export const FIRST_ATTEMPT_TIMEOUT_MS = 10_000;
 export const RETRY_ATTEMPT_TIMEOUT_MS = 6_000;
 export const PROTOCOL_BUDGET_MS = 20_000;
+
+/**
+ * What an attempt gets on top of its timeout once the server has the password.
+ * serveriai.lt takes 20 seconds to refuse a wrong one, and was reported as a
+ * server that never answered. No retry follows (timedOutAtSignIn), so this is
+ * spent once per protocol.
+ */
+export const SIGN_IN_EXTRA_MS = 20_000;
 
 /** Per-attempt socket timeout: generous for the requested combination, tight for guesses. */
 export function attemptTimeoutMs(attemptIndex: number): number {
@@ -168,21 +194,36 @@ export function attemptTimeoutMs(attemptIndex: number): number {
  */
 export function shouldTryNextTransport(state: {
   code: string | undefined | null;
+  phase?: string | null;
   attemptsMade: number;
   candidatesRemaining: number;
   elapsedMs: number;
   budgetMs?: number;
 }): boolean {
-  if (!isTransportFailure(state.code)) return false;
+  if (!isTransportFailure(state.code) || timedOutAtSignIn(state)) return false;
   if (state.candidatesRemaining <= 0) return false;
   if (state.attemptsMade >= MAX_TRANSPORT_ATTEMPTS) return false;
   const budget = state.budgetMs ?? PROTOCOL_BUDGET_MS;
   return state.elapsedMs + attemptTimeoutMs(state.attemptsMade) <= budget;
 }
 
+/**
+ * Which attempt to report. The last, when it settled something: it worked, or
+ * no other port could have changed it. Otherwise the first port where a server
+ * answered at all ("the certificate has expired" on 993 says more than "no
+ * answer" on 143), or else the port that was asked for.
+ */
+function attemptToReport(results: readonly { ok: boolean; code?: string; phase?: string }[]): number {
+  const last = results.length - 1;
+  if (results[last].ok || !isTransportFailure(results[last].code) || timedOutAtSignIn(results[last])) return last;
+  return Math.max(0, results.findIndex((r) => r.code !== 'CONNECTION_TIMEOUT' && r.code !== 'CONNECTION_REFUSED'));
+}
+
 export interface TransportAttemptOutcome<R> {
-  /** The last result produced, successful or not. */
+  /** The result to act on and to show: see {@link attemptToReport}. */
   result: R;
+  /** The last result produced. The relay decision reads this one (relay-fallback.ts). */
+  last: R;
   /** The transport that produced it, which is what gets persisted on success. */
   candidate: TransportCandidate;
   /** How many transports were tried, including the first. */
@@ -198,7 +239,7 @@ export interface TransportAttemptOutcome<R> {
  * `attempt` is injected so this stays testable without a network, and `now` so
  * the budget logic can be tested without waiting 20 seconds.
  */
-export async function detectTransport<R extends { ok: boolean; code?: string }>(
+export async function detectTransport<R extends { ok: boolean; code?: string; phase?: string }>(
   candidates: readonly TransportCandidate[],
   attempt: (candidate: TransportCandidate, timeoutMs: number) => Promise<R>,
   options: { budgetMs?: number; now?: () => number } = {}
@@ -208,27 +249,30 @@ export async function detectTransport<R extends { ok: boolean; code?: string }>(
   const budgetMs = options.budgetMs ?? PROTOCOL_BUDGET_MS;
   const started = now();
 
-  let index = 0;
-  let result = await attempt(candidates[0], attemptTimeoutMs(0));
+  let last = await attempt(candidates[0], attemptTimeoutMs(0));
+  const results = [last];
 
   while (
-    !result.ok &&
+    !last.ok &&
     shouldTryNextTransport({
-      code: result.code,
-      attemptsMade: index + 1,
-      candidatesRemaining: candidates.length - index - 1,
+      code: last.code,
+      phase: last.phase,
+      attemptsMade: results.length,
+      candidatesRemaining: candidates.length - results.length,
       elapsedMs: now() - started,
       budgetMs,
     })
   ) {
-    index += 1;
-    result = await attempt(candidates[index], attemptTimeoutMs(index));
+    last = await attempt(candidates[results.length], attemptTimeoutMs(results.length));
+    results.push(last);
   }
 
+  const index = attemptToReport(results);
   return {
-    result,
+    result: results[index],
+    last,
     candidate: candidates[index],
-    attempts: index + 1,
-    adjusted: result.ok && !candidates[index].requested,
+    attempts: results.length,
+    adjusted: results[index].ok && !candidates[index].requested,
   };
 }

@@ -16,6 +16,7 @@ import { detectTransport, transportPlan } from '@/lib/email/transport-autodetect
 import { guardMailHost } from '@/lib/email/host-guard';
 import { findConflictingInbox } from '@/lib/email/imap-login-collision';
 import { explainAuthFailure } from '@/lib/email/auth-failure';
+import { connectFailureContext } from '@/lib/email/auth-failure-help';
 import { captureError } from '@/lib/errors/capture';
 import { recordProductFunnelEvent } from '@/lib/analytics/product-funnel';
 import { canManageInboxes, fetchWorkspaceRole, insufficientRoleBody, mailboxManageRefusal } from '@/lib/workspace/roles';
@@ -32,8 +33,11 @@ import { connectedInAnotherAccount } from '@/lib/accounts/other-accounts';
  * Declared here rather than in a `functions` block in vercel.json: the Vercel
  * project's Root Directory is apps/web, so a repo-root vercel.json is never
  * loaded and its maxDuration values silently do nothing.
+ *
+ * 90: two detection budgets, plus 20 seconds each for a server that is slow to
+ * judge the password (lib/email/transport-autodetect.ts).
  */
-export const maxDuration = 60;
+export const maxDuration = 90;
 
 /**
  * POST /api/inboxes/fastmail-app-password
@@ -258,9 +262,10 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
     // needs it to tell a timeout or a TLS failure (fixable in Advanced
     // settings) from a rejected credential (not fixable there).
     const userMessage = isAuthFailed ? FASTMAIL_AUTH_FAILED_MESSAGE : validation.message;
-    const body: Record<string, string> = {
+    const body: Record<string, string | boolean> = {
       error: userMessage,
       error_code: validation.code.toLowerCase(),
+      ...connectFailureContext({ host: FASTMAIL_IMAP_HOST, phase: validation.phase, viaRelay: false }),
     };
     // The sub-case behind the rejection, so the dashboard can say which of the
     // credential situations this is rather than repeating one sentence for all
@@ -321,6 +326,7 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
       {
         error: smtpValidation.message,
         error_code: smtpValidation.code.toLowerCase(),
+        ...connectFailureContext({ host: FASTMAIL_SMTP_HOST, phase: `smtp_${smtpValidation.phase}`, viaRelay: false, imapOk: true }),
         ...(smtpAuthFailure?.fields ?? {}),
       },
       { status: 422 },

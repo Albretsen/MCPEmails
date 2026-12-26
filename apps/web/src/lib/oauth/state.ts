@@ -1,7 +1,10 @@
 import { createServiceRoleClient } from '@/lib/supabase/service';
 import { sha256hex } from './crypto';
+import { CSRF_TTL_MS } from './csrf';
 
-const TTL_MS = 10 * 60 * 1000; // 10 minutes
+// Issued with the consent page's CSRF token, so it lasts as long: people leave
+// that page to create an app password and come back. Single use either way.
+const TTL_MS = CSRF_TTL_MS;
 
 /**
  * Store an OAuth state nonce server-side, keyed to the user's session.

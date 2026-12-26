@@ -8,7 +8,7 @@
 
 BEGIN;
 
-SELECT plan(22);
+SELECT plan(23);
 
 INSERT INTO auth.users (
   id, instance_id, aud, role, email, encrypted_password, email_confirmed_at,
@@ -120,6 +120,9 @@ SELECT ok(pg_get_functiondef('public.dispatch_triage_rules()'::regprocedure) LIK
 
 SELECT ok(pg_get_functiondef('public.dispatch_triage_rules()'::regprocedure) LIKE '%INTERVAL ''3 minutes''%',
           'the cron function wakes the sweep after three minutes');
+
+SELECT ok(pg_get_functiondef('public.dispatch_triage_rules()'::regprocedure) LIKE '%_functions_base_url() || ''/mcp-automations''%',
+          'automations are sent to their own function');
 
 SELECT * FROM finish();
 ROLLBACK;

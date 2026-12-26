@@ -1,9 +1,11 @@
 /**
  * The inline format check on the onboarding password field (plan A4).
  *
- * A WARNING, never a block: the user can always press Connect. It reuses the
- * dashboard's shape rules (email-providers/app-password.ts), keyed by the
- * onboarding panel instead of the modal card. Client-safe.
+ * A warning while typing, and one stop at Connect: InboxStep holds such a
+ * password back once, and a second Connect on the same one sends it. Never a
+ * block. It reuses the dashboard's shape rules
+ * (email-providers/app-password.ts), keyed by the onboarding panel instead of
+ * the modal card. Client-safe.
  */
 import { appPasswordPolicyFor, checkAppPasswordShape } from '../email-providers/app-password.ts';
 import { normalizeAppPassword } from '../email-providers/imap-presets.ts';

@@ -419,6 +419,76 @@ test('a domain behind a security gateway: one line saying to ask IT', async (t) 
   assert.equal(line.textContent, chrome.connect.mxHint.gateway.replace('{provider}', 'Proofpoint'));
 });
 
+// ── The servers belong to the address they were found for ──────────────────
+
+const hosts = (view) => ['#cm-imap-host', '#cm-imap-port', '#cm-smtp-host'].map((id) => q(view, id).value);
+const lookUp = (t) => stubFetch(t, ({ domain }) => ({
+  status: 200,
+  body: domain === 'none.example' ? { found: false } : {
+    found: true,
+    settings: { label: null, source: 'srv', imapHost: `imap.${domain}`, imapPort: 143, imapSecurity: 'starttls', smtpHost: `smtp.${domain}`, smtpPort: 587, smtpSecurity: 'starttls' },
+  },
+}));
+
+test('servers found for a half-typed domain are replaced by those of the finished one', async (t) => {
+  lookUp(t);
+  const { view } = await render(t);
+  await openGenericForm(view);
+  await type(q(view, '#cm-email'), 'me@half.example');
+  await waitFor(() => q(view, '#cm-imap-host').value === 'imap.half.example', { message: 'the first servers' });
+  await type(q(view, '#cm-email'), 'me@whole.example');
+  await waitFor(() => q(view, '#cm-imap-host').value === 'imap.whole.example', { message: "the finished domain's servers" });
+  assert.deepEqual(hosts(view), ['imap.whole.example', '143', 'smtp.whole.example']);
+  // A provider we know by its domain replaces them as well.
+  await type(q(view, '#cm-email'), 'me@aol.com');
+  await waitFor(() => q(view, '#cm-imap-host').value === 'imap.aol.com', { message: "AOL's servers" });
+});
+
+test('nothing found for the finished domain: the earlier servers are cleared', async (t) => {
+  lookUp(t);
+  const { view } = await render(t);
+  await openGenericForm(view);
+  await type(q(view, '#cm-email'), 'me@half.example');
+  await waitFor(() => q(view, '#cm-imap-host').value === 'imap.half.example', { message: 'the first servers' });
+  await type(q(view, '#cm-email'), 'me@none.example');
+  await waitFor(() => q(view, '#cm-imap-host').value === '', { message: 'an empty form' });
+  assert.deepEqual(hosts(view), ['', '993', '']);
+});
+
+test('servers the user typed stay, before a lookup and after one', async (t) => {
+  const { requests } = lookUp(t);
+  const { view } = await render(t);
+  await openGenericForm(view);
+  await type(q(view, '#cm-imap-host'), 'mail.mine.example');
+  await type(q(view, '#cm-email'), 'me@half.example');
+  await waitFor(() => requests.length === 1, { message: 'the lookup' });
+  await flush();
+  assert.equal(q(view, '#cm-imap-host').value, 'mail.mine.example');
+
+  await type(q(view, '#cm-imap-host'), '');
+  await type(q(view, '#cm-email'), 'me@whole.example');
+  await waitFor(() => q(view, '#cm-imap-host').value === 'imap.whole.example', { message: 'the found servers' });
+  await type(q(view, '#cm-imap-host'), 'mail.mine.example');
+  await type(q(view, '#cm-email'), 'me@none.example');
+  await waitFor(() => requests.length === 3, { message: 'the last lookup' });
+  await flush();
+  assert.equal(q(view, '#cm-imap-host').value, 'mail.mine.example');
+});
+
+test('one server changed by hand: the other one still goes with the address it was found for', async (t) => {
+  const { requests } = lookUp(t);
+  const { view } = await render(t);
+  await openGenericForm(view);
+  await type(q(view, '#cm-email'), 'me@half.example');
+  await waitFor(() => q(view, '#cm-imap-host').value === 'imap.half.example', { message: 'the first servers' });
+  await type(q(view, '#cm-smtp-host'), 'smtp.mine.example');
+  await type(q(view, '#cm-email'), 'me@whole.example');
+  await waitFor(() => requests.length === 2, { message: 'the second lookup' });
+  await flush();
+  assert.deepEqual(hosts(view), ['', '993', 'smtp.mine.example']);
+  assert.equal(q(view, '#cm-smtp-port').value, '587', 'the port beside the typed server is left alone');
+});
+
 test('Yahoo password rejection: choosing another mailbox starts clean without a retry', async (t) => {
   const { requests, events } = stubFetch(t, () => ({
     status: 422,

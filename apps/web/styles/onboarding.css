@@ -191,10 +191,12 @@
   .onb-bars span::after { transition: none; }
 }
 
-/* A phone: the dialog is the whole screen. */
+/* A phone: the dialog is the whole screen, and grows past it. Without
+   align-self the flex row stretches it to exactly one screen, and everything
+   below (password, Connect, the error) is drawn over the dimmed page. */
 @media (max-width: 520px) {
   .onb-overlay { padding: 0; }
-  .onb-dialog { max-width: none; min-height: 100%; margin: 0; border-radius: 0; padding: 16px 16px 20px; }
+  .onb-dialog { align-self: flex-start; max-width: none; min-height: 100%; margin: 0; border-radius: 0; padding: 16px 16px 20px; }
 }
 
 /* The client chip at the foot: logo, name, chevron. The menu opens upwards. */

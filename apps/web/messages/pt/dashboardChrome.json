@@ -545,6 +545,7 @@
         "blocked": "Seu servidor de e-mail não aceita conexões dos nossos servidores. Isso é comum em servidores de e-mail de escolas e empresas.",
         "blockedNext": "Peça à sua equipe de TI para liberar o acesso externo, ou conecte outro endereço."
       },
+      "signInSlow": "{host} não concluiu o login a tempo. Alguns servidores de e-mail fazem isso depois de uma senha errada. Confira a senha, espere alguns minutos e teste de novo.",
       "certName": {
         "for": "O certificado é para {certHost}, não para {host}.",
         "next": "Peça ao seu provedor o nome do servidor de e-mail e teste novamente."

@@ -166,3 +166,26 @@ test('a Claude outage is retryable without minting a code or granting access', a
     assert.equal(inserts.oauth_consents, undefined);
   }
 });
+
+test('a desktop app gets its code on the port it asks for now, not the one it registered (RFC 8252 7.3)', async () => {
+  clients.push({
+    client_id: 'dyn_desktop',
+    client_name: 'Desktop app',
+    redirect_uris: ['http://127.0.0.1:51225/callback'],
+    scopes_allowed: ['read:email'],
+    deactivated_at: null,
+  });
+  const res = await consent({ client_id: 'dyn_desktop', redirect_uri: 'http://127.0.0.1:64404/callback' });
+  assert.equal(res.status, 200);
+  const url = new URL((await res.json()).redirect_to);
+  assert.equal(url.host, '127.0.0.1:64404');
+  // The token endpoint compares with what is stored here, so it must be the
+  // address the app used, not the one it registered.
+  assert.equal(inserts.oauth_auth_codes[0].redirect_uri, 'http://127.0.0.1:64404/callback');
+
+  for (const redirect_uri of ['http://127.0.0.1:64404/other', 'http://localhost:64404/callback', 'http://192.168.1.4:51225/callback']) {
+    const refused = await consent({ client_id: 'dyn_desktop', redirect_uri });
+    assert.equal(refused.status, 400, redirect_uri);
+  }
+  assert.equal(inserts.oauth_auth_codes.length, 1, 'one code in all');
+});

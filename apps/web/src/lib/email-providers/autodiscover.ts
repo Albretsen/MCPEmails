@@ -80,9 +80,10 @@ import {
 import { isMicrosoftMailHost } from './microsoft-accounts.ts';
 import { isMicrosoft365MxHost, mxHintFromRecords, type MxHint } from './mx-hints.ts';
 import { isAllowedMailPort, parseIpv6, parseLooseIpv4 } from '../email/host-guard.ts';
+import type { FoundServers } from './server-finder.ts';
 
-/** Which of the four sources produced the incoming-server half of an answer. */
-export type AutodiscoverSource = 'table' | 'srv' | 'mx' | 'ispdb' | 'ispdb_mx';
+/** Which source produced the incoming-server half of an answer. */
+export type AutodiscoverSource = 'table' | 'srv' | 'mx' | 'ispdb' | 'ispdb_mx' | FoundServers['source'];
 
 export interface AutodiscoveredSettings extends MailHostPrefill {
   /** Where the settings came from, so the form can say so. */
@@ -317,11 +318,10 @@ export function mxBaseDomain(exchange: string | null | undefined): string | null
 }
 
 /**
- * True for a Microsoft 365 (Exchange Online) MX host. Every tenant publishes
- * `<tenant>.mail.protection.outlook.com`; nothing else does. Such a mailbox
- * connects through Microsoft sign-in, because IMAP password sign-in is off in
- * Exchange Online. A suggestion for the form, never a block: the connect
- * routes do not refuse by MX (see microsoft-accounts.ts).
+ * True for a Microsoft 365 (Exchange Online) MX host; mx-hints.ts has the
+ * names. Such a mailbox connects through Microsoft sign-in, because IMAP
+ * password sign-in is off in Exchange Online. A suggestion for the form, never
+ * a block: the connect routes do not refuse by MX (see microsoft-accounts.ts).
  */
 export function isMicrosoft365Mx(exchange: string | null | undefined): boolean {
   return isMicrosoft365MxHost(normalizeDomain(exchange));
@@ -400,6 +400,12 @@ export interface AutodiscoverDeps {
   resolveMx: (name: string) => Promise<MxRecord[]>;
   /** Fetches ONE fixed URL. Returns the body, or null for any non-answer. */
   fetchIspdb?: (url: string) => Promise<string | null>;
+  /**
+   * Looks for the servers on the domain's own machines (server-finder.ts).
+   * Unlike everything above it connects to hosts the caller named, so only the
+   * signed-in routes pass it, never the public lookup tool.
+   */
+  findServers?: (domain: string, mx: readonly MxRecord[]) => Promise<FoundServers | null>;
 }
 
 /** A resolver that fails is the same as a resolver that found nothing. */
@@ -527,6 +533,15 @@ export async function autodiscoverMail(rawDomain: string, deps: AutodiscoverDeps
         if (!smtp && parsed.smtp) smtp = { ...parsed.smtp, source: 'ispdb_mx' };
         ispdbLabel = ispdbLabel ?? parsed.label;
       }
+    }
+  }
+
+  // 6. Nobody names the servers, so look on the domain's own machines.
+  if ((!imap || !smtp) && deps.findServers) {
+    const found = await quiet(deps.findServers(domain, mxRecords), null);
+    if (found) {
+      imap ??= { ...found.imap, source: found.source };
+      smtp ??= { ...found.smtp, source: found.source };
     }
   }
 

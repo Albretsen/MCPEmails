@@ -3,6 +3,7 @@ import { certFromNameMismatch, certNameMessage, type CertNameSource } from './ce
 import * as tls from 'tls';
 import { sanitizeAuthDiagnostic } from './connection-config.ts';
 import { legacyTlsOptions } from './legacy-tls.ts';
+import { SIGN_IN_EXTRA_MS, timedOutAtSignIn } from './transport-autodetect.ts';
 import {
   chooseImapPasswordMechanism,
   shouldRetryPlainWithLogin,
@@ -110,6 +111,10 @@ export const IMAP_VALIDATION_MESSAGES: Record<ImapValidationErrorCode, string> =
   TLS_HANDSHAKE_FAILED: 'The server would not start an encrypted session on any standard mail port. If your provider gave you a non-standard port, enter it in the IMAP port field.',
   IMAP_PROTOCOL_ERROR: 'The server answered with something that is not IMAP. Check that the host is the IMAP host rather than a webmail or website address.',
 };
+
+/** CONNECTION_TIMEOUT, when the server already had the password (timedOutAtSignIn). */
+export const SIGN_IN_TIMEOUT_MESSAGE =
+  'The mail server did not finish the sign-in in time. Some servers do that after a wrong password. Check it and try again in a few minutes.';
 
 function readLine(socket: net.Socket): Promise<string> {
   return new Promise((resolve, reject) => {
@@ -405,9 +410,14 @@ export async function validateImapCredential(cred: ImapCredential): Promise<Imap
   let phase: ConnectionPhase = 'tcp';
   let timeoutHandle: NodeJS.Timeout | undefined;
   const timeout = new Promise<ImapValidationResult>((resolve) => {
-    timeoutHandle = setTimeout(() => {
+    const giveUp = () => {
       activeSocket?.destroy();
-      resolve({ ok: false, code: 'CONNECTION_TIMEOUT', message: IMAP_VALIDATION_MESSAGES.CONNECTION_TIMEOUT, phase });
+      const failure = { ok: false, code: 'CONNECTION_TIMEOUT', phase } as const;
+      resolve({ ...failure, message: timedOutAtSignIn(failure) ? SIGN_IN_TIMEOUT_MESSAGE : IMAP_VALIDATION_MESSAGES.CONNECTION_TIMEOUT });
+    };
+    timeoutHandle = setTimeout(() => {
+      if (phase === 'authentication') timeoutHandle = setTimeout(giveUp, SIGN_IN_EXTRA_MS);
+      else giveUp();
     }, cred.timeoutMs ?? IMAP_VALIDATION_TIMEOUT_MS);
   });
 

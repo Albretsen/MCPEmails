@@ -545,6 +545,7 @@
         "blocked": "Ihr Mailserver nimmt keine Verbindungen von unseren Servern an. Das ist bei Mailservern von Schulen und Unternehmen häufig.",
         "blockedNext": "Bitten Sie Ihre IT, den Zugriff von außen zu erlauben, oder verbinden Sie eine andere Adresse."
       },
+      "signInSlow": "{host} hat die Anmeldung nicht rechtzeitig abgeschlossen. Manche Mailserver tun das nach einem falschen Passwort. Prüfen Sie das Passwort, warten Sie ein paar Minuten und testen Sie dann erneut.",
       "certName": {
         "for": "Das Zertifikat gilt für {certHost}, nicht für {host}.",
         "next": "Fragen Sie Ihren Anbieter nach dem Namen des Mailservers und testen Sie erneut."

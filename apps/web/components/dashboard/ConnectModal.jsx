@@ -1327,6 +1327,12 @@ function ConnectAttempt({
    * own, so it never needs to schedule a render of its own.
    */
   const discoveryFilledHostsRef = useRef(Boolean(seedForm));
+  /**
+   * The servers the last detection wrote. They follow the address: a pause at
+   * firma.co, on the way to firma.com, used to leave firma.co's servers in the
+   * form for good. Hosts the user typed, or a landing page brought, stay.
+   */
+  const discoveredHostsRef = useRef(null);
 
   /**
    * Fill the server fields in from the address, when we can work out where the
@@ -1339,17 +1345,37 @@ function ConnectAttempt({
    * alternating between the two standard pairs. Every entry in the lookup table
    * is a provider that produced repeated failures like it.
    *
-   * Only ever fills EMPTY fields, and the check is made inside the state
+   * Only ever fills empty fields, and the check is made inside the state
    * updater rather than against a captured render, because a network answer
-   * arrives after the user has had time to type into them. A host the user
-   * typed came from their provider's own documentation and is better than
+   * arrives after the user has had time to type into them. Without a match it
+   * empties each field that still holds what the last detection wrote. A host
+   * the user typed came from their provider's own documentation and is better than
    * anything we can derive by definition, and silently rewriting it would be
    * the same class of bug as a browser autofilling the wrong login.
    */
   const applyDiscovery = (match, run) => {
     // A stale answer: the address changed while this one was in flight.
     if (run !== detectRunRef.current) return;
-    if (!match) { setHostPrefill(null); return; }
+    if (!match) {
+      const earlier = discoveredHostsRef.current;
+      setHostPrefill(null);
+      discoveredHostsRef.current = null;
+      if (!earlier) return;
+      setForm(prev => {
+        const next = { ...prev };
+        // One at a time: changing one server by hand must not leave the other
+        // one pointing at the domain the address had before.
+        for (const side of ['imap', 'smtp']) {
+          if (prev[`${side}Host`] !== earlier[`${side}Host`]) continue;
+          next[`${side}Host`] = '';
+          if (portsTouched.current) continue;
+          next[`${side}Port`] = GENERIC_IMAP_DEFAULTS[`${side}Port`];
+          next[`${side}Security`] = 'tls';
+        }
+        return next;
+      });
+      return;
+    }
     // Recognising the provider and filling the fields are two different things,
     // and only the second one is unsafe to repeat. This used to return before
     // recording the match, so anyone who typed their host BEFORE their address
@@ -1372,6 +1398,7 @@ function ConnectAttempt({
       // was, and the next thing the user does is look for values that are not
       // there. Read back at render, which happens after this updater has run.
       discoveryFilledHostsRef.current = !alreadyHasHosts;
+      discoveredHostsRef.current = alreadyHasHosts ? null : { imapHost: match.imapHost, smtpHost: match.smtpHost };
       if (alreadyHasHosts) return prev;
       const ports = portsTouched.current
         ? null
@@ -1405,9 +1432,6 @@ function ConnectAttempt({
    */
   const detectMailSettings = (rawEmail) => {
     if (!isGeneric || isMailboxOrg || isReconnect) return;
-    // A personal Microsoft address has no IMAP settings worth filling in: the
-    // notice under the field sends it to the Outlook card instead.
-    if (isMicrosoftConsumerAddress(String(rawEmail ?? '').trim())) return;
     const domain = emailDomain(String(rawEmail ?? '').trim());
     // Not an address yet, or a domain still being typed. `example.` and
     // `example` are both "keep going", not "no such provider".
@@ -1418,8 +1442,12 @@ function ConnectAttempt({
     detectRunRef.current = run;
 
     setMxHint(null);
+    applyDiscovery(null, run);
     const local = prefillFromDomain(domain);
     if (local) { applyDiscovery({ ...local, source: 'table' }, run); return; }
+    // A personal Microsoft address has no IMAP settings worth filling in: the
+    // notice under the field sends it to the Outlook card instead.
+    if (isMicrosoftConsumerAddress(String(rawEmail ?? '').trim())) return;
 
     fetch('/api/inboxes/autodiscover', {
       method: 'POST',

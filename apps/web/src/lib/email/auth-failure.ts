@@ -79,11 +79,22 @@ export type AuthFailureReason =
 const IMAP_DISABLED = /\b(imap|pop)\b[^.]{0,40}\b(disabled|not enabled|not allowed|turned off)\b|\benable\s+(imap|pop)\b/i;
 
 /**
+ * Yandex's one answer to every refused login, a made-up address included:
+ * "invalid credentials or IMAP is disabled". It names IMAP only as the other
+ * possibility, so it is not evidence that IMAP is off.
+ */
+const EITHER_PASSWORD_OR_IMAP = /\binvalid credentials or IMAP is disabled\b/i;
+
+/**
  * The server naming the credential it wants. Gmail's `[ALERT] Application-
  * specific password required` is the archetype, and several smaller hosts copy
- * the wording.
+ * the wording. The rest are real refusals that say the same in their own words:
+ * Mail.ru "Application password is REQUIRED", Seznam "Requesting two-factor
+ * verification, please visit .../protocol-password", and NetEase's company mail
+ * "ERR.LOGIN.REQCODE" (its authorization code).
  */
-const APP_PASSWORD_NAMED = /\bapp(lication)?[-\s]?specific\s+password\b|\bapp\s?password\b/i;
+const APP_PASSWORD_NAMED =
+  /\bapp(lication)?[-\s]?(specific\s+)?password\b|\btwo-factor verification\b|\bprotocol-password\b|\bERR\.LOGIN\.REQCODE\b/i;
 
 /**
  * The server rejecting the IDENTITY rather than the secret.
@@ -164,7 +175,7 @@ export function classifyAuthFailure(input: AuthFailureInput): AuthFailureReason 
 
   // 1. The server said the door is shut. No credential fixes this, so it has to
   //    outrank every credential explanation.
-  if (IMAP_DISABLED.test(detail)) return 'imap_disabled';
+  if (IMAP_DISABLED.test(detail) && !EITHER_PASSWORD_OR_IMAP.test(detail)) return 'imap_disabled';
 
   // 2. The server named the credential it wants.
   if (APP_PASSWORD_NAMED.test(detail)) return 'app_password_required';

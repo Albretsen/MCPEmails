@@ -280,6 +280,8 @@ html[data-theme="dark"] .auth-social-btn { border-color: var(--ink-400); }
   margin: 0 0 6px; font-family: var(--font-sans); font-size: 24px;
   font-weight: 600; letter-spacing: -0.02em; color: var(--fg-1);
 }
+/* The email form comes first where Google does not load (signin-order.mjs). */
+.auth-card h1:has(+ .auth-fields) { margin-bottom: 18px; }
 .auth-card .sub {
   margin: 0 0 24px; font-family: var(--font-sans); font-size: 14px;
   color: var(--fg-3); line-height: 1.55;

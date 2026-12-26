@@ -113,6 +113,11 @@ file_size_limit = "50MiB"
 [functions.mcp-server]
 verify_jwt = false
 
+# pg_cron's automations route, with mcp-server's code in workers of its own. It
+# checks the X-Dispatch-Secret header itself.
+[functions.mcp-automations]
+verify_jwt = false
+
 [functions.synthetic-monitor]
 verify_jwt = false
 

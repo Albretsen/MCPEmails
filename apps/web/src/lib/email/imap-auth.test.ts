@@ -273,6 +273,35 @@ test('validator on 139.com: both PLAIN forms are BAD "imap command error", then 
   assert.equal(shouldRetryPlainWithLogin(caps, 'NO', result.text), false);
 });
 
+// imap.nate.com and imap.sina.com, probed 2026-12-26 with a made-up account.
+test('validator on Nate and Sina: AUTHENTICATE is an unknown command, then LOGIN reaches the password check', async () => {
+  for (const { greeting, email, plain, bare, verdict } of [
+    {
+      greeting: '* OK [CAPABILITY IMAP4rev1 ID LITERAL+] IMAP4rev1 SEINE IMAP server ready', email: 'someone@nate.com',
+      plain: 'NO Command unrecognized IMAP command : AUTHENTICATE', bare: false,
+      verdict: 'NO LOGIN fail to authenticate, please contact to administrator',
+    },
+    {
+      greeting: '* OK [CAPABILITY IMAP4rev1 ID] sina imap server ready', email: 'someone@sina.com',
+      plain: 'BAD AUTHENTICATE not support', bare: true,
+      verdict: 'NO LOGIN authentication error',
+    },
+  ]) {
+    const token = Buffer.from(`\x00${email}\x00pw`, 'utf8').toString('base64');
+    const { result, received } = await transcript(greeting, email, 'pw', (line) =>
+      line.startsWith('A000') ? `${line.slice(0, 5)} ${plain}\r\n` : line.startsWith('L0001 LOGIN ') ? `L0001 ${verdict}\r\n` : undefined);
+    assert.equal(result.mechanism, 'LOGIN', email);
+    assert.equal(`${result.status} ${result.text}`, verdict);
+    assert.deepEqual(received, [
+      `A0001 AUTHENTICATE PLAIN ${token}`,
+      ...(bare ? ['A0002 AUTHENTICATE PLAIN'] : []),
+      `L0001 LOGIN "${email}" "pw"`,
+    ]);
+    // Their refusal of the password itself is final.
+    assert.equal(shouldRetryPlainWithLogin(parseImapCapabilities([greeting]), result.status, result.text), false);
+  }
+});
+
 test('validator does not retry a PLAIN the server rejected on the credential', async () => {
   const { result, received } = await transcript(TONLINE_GREETING, 'someone@example.com', 'pw', (line) =>
     line.startsWith('A0001 ') ? 'A0001 NO [AUTHENTICATIONFAILED] Authentication failed.\r\n' : undefined

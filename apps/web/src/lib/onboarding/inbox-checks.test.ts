@@ -6,6 +6,7 @@ import assert from 'node:assert/strict';
 import { appPasswordFormatWarning, passwordForSubmit, takesAppPassword } from './app-password-format.ts';
 import { describeConnectFailure, failureCodeOf } from './connect-failure.ts';
 import { buildConnectHelpTicket } from './connect-help.ts';
+import { detectFromAddress, panelGuide } from './inbox-detect.ts';
 import { onboardingReturnCookieValue, onboardingReturnLocation, onboardingReturnTarget } from './outlook-return.ts';
 import { decodeMimeWords } from '../email/mime-words.ts';
 import { parseStatusResponse } from '../email/imap.ts';
@@ -61,6 +62,46 @@ test('failure: sending refused after reading worked offers reading only', () => 
   assert.equal(f.passwordProblem, false);
 });
 
+test('failure: a sending refusal keeps the password whatever the provider, and never blames it', () => {
+  // Every branded card too: Fastmail and the presets used to clear it.
+  for (const [kind, auth_reason] of [['fastmail', 'app_password_required'], ['zoho', 'password_rejected'], ['gmail', 'account_password_used'], ['imap', 'login_username_required']] as const) {
+    const f = describeConnectFailure({
+      result: { ok: false, status: 422, data: { error_code: 'auth_failed', auth_reason, phase: 'smtp_authentication', imap_ok: true } },
+      kind, email: 'me@x.org',
+    });
+    assert.deepEqual([f.message, f.passwordProblem, f.offerReadOnly], ['smtpRejected', false, true], kind);
+  }
+});
+
+test('failure: a refused password is explained in the words of the steps above it', () => {
+  const refused = (email: string, data: Record<string, unknown> = {}) => {
+    const found = detectFromAddress(email);
+    const kind = found?.kind ?? 'imap';
+    return describeConnectFailure({
+      result: { ok: false, status: 422, data: { error_code: 'auth_failed', auth_reason: 'password_rejected', phase: 'authentication', ...data } },
+      kind, email, providerLabel: found?.label ?? null, guide: panelGuide(kind, email, found?.settings),
+      imapHost: found?.settings?.imapHost ?? null,
+    });
+  };
+  const naver = refused('a@naver.com');
+  assert.deepEqual([naver.message, naver.provider, naver.passwordProblem], ['reason.app_password_required', 'Naver', true]);
+  assert.equal(refused('a@qq.com').message, 'codeRequired');
+  assert.equal(refused('a@163.com').message, 'codeRequired');
+  // Zoho's normal password works until two-step is on. Our rule says "app
+  // password" for every Zoho refusal; the server saying it is another matter.
+  assert.equal(refused('a@zoho.com', { auth_reason: 'app_password_required', auth_provider: 'Zoho' }).message, 'twoStepPassword');
+  assert.equal(refused('a@zoho.com', { auth_reason: 'app_password_required' }).message, 'reason.app_password_required');
+  assert.equal(refused('a@seznam.cz').message, 'twoStepPassword');
+  assert.equal(refused('a@virginmedia.com').message, 'reason.app_password_required');
+  // AT&T calls it a mail key, IONOS and Domeneshop refuse something else than
+  // the password: "check it and paste it again" sent people round in circles.
+  const att = refused('a@att.net');
+  assert.deepEqual([att.message, att.provider, att.passwordProblem], ['checkSteps', 'AT&T', true]);
+  assert.equal(refused('a@att.net', { auth_reason: 'login_username_required' }).message, 'reason.login_username_required');
+  // No steps of its own: the plain message, as before.
+  assert.equal(refused('a@firm.example').message, 'reason.password_rejected');
+});
+
 test('failure: codes outside the mailbox get their own message', () => {
   const at = (data: Record<string, unknown>, status = 422) => describeConnectFailure({ result: { ok: false, status, data }, kind: 'imap' }).message;
   assert.equal(at({}, 401), 'sessionExpired');
@@ -68,6 +109,8 @@ test('failure: codes outside the mailbox get their own message', () => {
   assert.equal(at({ error_code: 'microsoft_account_use_outlook' }), 'useMicrosoft');
   assert.equal(at({ error_code: 'host_not_found', phase: 'tcp' }), 'hostNotFound');
   assert.equal(at({ error_code: 'connection_timeout', phase: 'tcp' }), 'unreachable');
+  assert.equal(at({ error_code: 'connection_timeout', phase: 'authentication' }), 'signInSlow');
+  assert.equal(at({ error_code: 'connection_timeout', phase: 'smtp_authentication', imap_ok: true }), 'signInSlow');
   assert.equal(at({ error_code: 'tls_dh_key_too_small', phase: 'tls' }), 'tlsWeakDh');
   assert.equal(at({ error_code: 'tls_handshake_failed', phase: 'tls', cert_host: '*.example.test' }), 'tlsCertName');
   assert.equal(at({ error_code: 'tls_handshake_failed', phase: 'tls' }), 'tls');

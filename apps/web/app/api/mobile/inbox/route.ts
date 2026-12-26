@@ -11,7 +11,7 @@ import { POST as branded } from '../../inboxes/app-password/route';
 import { POST as fastmail } from '../../inboxes/fastmail-app-password/route';
 import { POST as imap } from '../../inboxes/imap/route';
 
-export const maxDuration = 90;
+export const maxDuration = 120;
 export const runtime = 'nodejs';
 
 const headers = { 'x-mcpemails-mobile': 'settings-v1', 'Cache-Control': 'private, no-store', Vary: 'Authorization' };

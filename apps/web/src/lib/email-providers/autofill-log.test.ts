@@ -31,6 +31,13 @@ test('an unknown source is stored as none, not passed to the check constraint', 
   assert.equal(autofillLookupRow(USER, { surface: 'onboarding', domain: 'a.io', source: 'timeout' })?.source, 'timeout');
 });
 
+test('the server finder\'s two sources are stored, with how long the answer took', () => {
+  const lookup = { surface: 'onboarding', domain: 'a.io', imapHost: 'mail.a.io' } as const;
+  for (const source of ['cname', 'probe']) assert.equal(autofillLookupRow(USER, { ...lookup, source })?.source, source);
+  assert.equal(autofillLookupRow(USER, { ...lookup, source: 'probe', tookMs: 1234.6 })?.took_ms, 1235);
+  assert.equal(autofillLookupRow(USER, { ...lookup, source: 'probe' })?.took_ms, null);
+});
+
 test('no row without a user or a domain', () => {
   assert.equal(autofillLookupRow('', { surface: 'onboarding', domain: 'a.io', source: 'mx' }), null);
   assert.equal(autofillLookupRow(USER, { surface: 'onboarding', domain: ' ', source: 'mx' }), null);

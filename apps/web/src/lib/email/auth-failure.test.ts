@@ -37,6 +37,21 @@ test('a server that names the credential it wants is believed', () => {
   assert.equal(classify('Sommer2024!', null, 'NO Please use an app password'), 'app_password_required');
 });
 
+test('providers that name an app password in their own words are believed', () => {
+  // Real answers, probed 2026-12-26 with made-up accounts or seen in our logs.
+  assert.equal(classify('Sommer2024!', null, '535 5.7.0 NEOBHODIM parol prilozheniya / Application password is REQUIRED'), 'app_password_required');
+  assert.equal(classify('Sommer2024!', null, 'NO Requesting two-factor verification, please visit https://ucet.seznam.cz/protocol-password'), 'app_password_required');
+  assert.equal(classify('Sommer2024!', null, 'NO LOGIN Login error ERR.LOGIN.REQCODE'), 'app_password_required');
+});
+
+test("Yandex's one answer to every refused login is not a mailbox with IMAP off", () => {
+  const detail = 'NO [AUTHENTICATIONFAILED] LOGIN invalid credentials or IMAP is disabled sc=abc';
+  assert.notEqual(classify('Sommer2024!', 'yandex', detail), 'imap_disabled');
+  assert.equal(classify('Sommer2024!', null, detail), 'password_rejected');
+  // A server that says only that IMAP is off still means it.
+  assert.equal(classify('Sommer2024!', null, 'NO IMAP is disabled'), 'imap_disabled');
+});
+
 test('an unrecognised login name is a separate case from a wrong password', () => {
   // Several hosts issue a mail login that is not the address. The fix is a
   // different field, so it must not be reported as a password problem.

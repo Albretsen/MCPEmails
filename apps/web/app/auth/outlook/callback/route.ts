@@ -80,7 +80,7 @@ export const maxDuration = 15;
  * Token security:
  *   - Tokens are never logged.
  *   - Encrypted immediately after receipt; only ciphertext touches the DB.
- *   - State nonce is single-use and expires in 10 minutes.
+ *   - State nonce is single-use and expires in an hour.
  *
  * References:
  *   https://learn.microsoft.com/en-us/azure/active-directory/develop/v2-oauth2-auth-code-flow

@@ -16,7 +16,7 @@ import { ONBOARDING_RETURN_COOKIE, ONBOARDING_RETURN_TTL_SECONDS, onboardingRetu
  *
  * Initiates the Outlook (Microsoft) OAuth 2.0 flow. Generates a
  * cryptographically random state nonce, persists it in the `oauth_states`
- * table (expires in 10 minutes), and redirects the user to Microsoft's
+ * table (expires in an hour), and redirects the user to Microsoft's
  * authorization endpoint.
  *
  * Tenant: OUTLOOK_TENANT_ID, default "common", which accepts both personal
@@ -63,7 +63,7 @@ export async function GET(request: Request): Promise<NextResponse> {
   if (!location?.startsWith(outlookAuthorizeEndpoint() + '?') || !state || !/^[\w-]{43}$/.test(state))
     return NextResponse.redirect(mobileScheme() + '://browser/complete', 303);
   response.cookies.set('__Host-mcpe-outlook', state, {
-    path: '/', httpOnly: true, secure: true, sameSite: 'lax', maxAge: 600,
+    path: '/', httpOnly: true, secure: true, sameSite: 'lax', maxAge: ONBOARDING_RETURN_TTL_SECONDS,
   });
   return response;
 }
@@ -129,7 +129,7 @@ async function startOutlook(request: Request): Promise<NextResponse> {
   if (consent.response) return consent.response;
   const state = outlookState(mailboxNonce(request), shared);
   const redirectUri = `${process.env.NEXT_PUBLIC_APP_URL}/auth/outlook/callback`;
-  const expiresAt = new Date(Date.now() + 10 * 60 * 1000).toISOString();
+  const expiresAt = new Date(Date.now() + ONBOARDING_RETURN_TTL_SECONDS * 1000).toISOString();
 
   // Persist the state nonce. The callback handler looks this up and deletes
   // it immediately (single-use) before processing the authorization code.
@@ -170,7 +170,7 @@ async function startOutlook(request: Request): Promise<NextResponse> {
 
   const response = consent.redirect(`${outlookAuthorizeEndpoint()}?${params.toString()}`, state);
   // Started on /onboarding: the callback sends the user back there
-  // (lib/onboarding/outlook-return.ts). Scoped to /auth/outlook, gone in 15 min.
+  // (lib/onboarding/outlook-return.ts). Scoped to /auth/outlook, gone in an hour.
   // With ?return_to=/authorize?… (the inbox step inside OAuth consent) it goes
   // back to that consent screen instead; anything but an /authorize path is
   // ignored.

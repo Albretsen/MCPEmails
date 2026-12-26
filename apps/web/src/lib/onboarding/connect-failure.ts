@@ -9,7 +9,7 @@
  * copy. Pure and client-safe. The password is never an input.
  */
 import { connectFix } from '../email/auth-failure-help.ts';
-import type { InboxKind } from './inbox-detect.ts';
+import type { InboxKind, PanelGuide } from './inbox-detect.ts';
 
 export const FAILURE_REASONS = [
   'imap_disabled', 'app_password_required', 'account_password_used', 'app_password_length',
@@ -18,9 +18,9 @@ export const FAILURE_REASONS = [
 export type FailureReason = (typeof FAILURE_REASONS)[number];
 
 export type FailureMessage =
-  | `reason.${FailureReason}`
+  | `reason.${FailureReason}` | 'codeRequired' | 'twoStepPassword' | 'checkSteps'
   | 'network' | 'limit' | 'sessionExpired' | 'notAllowed' | 'alreadyConnected' | 'useMicrosoft'
-  | 'smtpRejected' | 'blocked' | 'hostNotFound' | 'unreachable' | 'tls' | 'tlsCertName' | 'tlsWeakDh' | 'hostRefused'
+  | 'smtpRejected' | 'signInSlow' | 'blocked' | 'hostNotFound' | 'unreachable' | 'tls' | 'tlsCertName' | 'tlsWeakDh' | 'hostRefused'
   | 'saveFailed' | 'generic';
 
 export type FailureLinkKind = 'twoStep' | 'appPasswords' | 'imapSetting' | 'providerHelp' | 'adminGuide';
@@ -80,6 +80,26 @@ const LINK_KINDS: Record<string, FailureLinkKind> = {
 
 const NOT_A_CREDENTIAL = new Set<FailureReason>(['imap_disabled', 'login_username_required', 'provider_refused_signin']);
 
+/**
+ * A refused password, in the words of the steps the panel shows above it. The
+ * routes know app-password rules for six providers only: Naver comes back as a
+ * plain refusal, and Zoho as "needs an app password" although its normal one
+ * works until two-step verification is on. `inferred`: that rule said so, not
+ * the server (auth-failure.ts sends `auth_provider` with it).
+ */
+function refusedPassword(reason: FailureReason, guide: PanelGuide | null | undefined, inferred: boolean): FailureMessage {
+  if (guide && (reason === 'password_rejected' || reason === 'app_password_required')) {
+    const has = (key: string) => guide.steps.some((step) => step.key === key);
+    if (guide.secret === 'code') return 'codeRequired';
+    if (has('appPassword') || has('virginMedia')) return 'reason.app_password_required';
+    if (has('appPasswordIfTwoStep') && (reason === 'password_rejected' || inferred)) return 'twoStepPassword';
+    // The rest have a step in words of its own: a mail key, a mailbox password
+    // that is not the account's, a username that is not the address.
+    if (reason === 'password_rejected') return 'checkSteps';
+  }
+  return `reason.${reason}`;
+}
+
 export function describeConnectFailure(input: {
   result: ConnectResult;
   kind: InboxKind | null | undefined;
@@ -88,6 +108,8 @@ export function describeConnectFailure(input: {
   email?: string | null;
   imapHost?: string | null;
   smtpHost?: string | null;
+  /** The steps the panel shows for this mailbox (inbox-detect.ts panelGuide). */
+  guide?: PanelGuide | null;
   readOnly?: boolean;
 }): ConnectFailure {
   const providerLabel = String(input.providerLabel ?? '');
@@ -134,17 +156,21 @@ export function describeConnectFailure(input: {
   const links: FailureLink[] = (fix?.links ?? [])
     .filter((link) => LINK_KINDS[link.labelKey])
     .map((link) => ({ id: link.id, kind: LINK_KINDS[link.labelKey], url: link.url, provider: link.values?.provider ?? providerLabel }));
-  const provider = (fix?.links?.[0]?.values?.provider ?? providerLabel) || providerLabel;
+  const provider = (fix?.links?.[0]?.values?.provider ?? input.guide?.provider ?? providerLabel) || providerLabel;
 
   if (fix?.action === 'use_outlook') return fixed('useMicrosoft', { offerMicrosoft: true, provider });
 
   const smtpSide = Boolean(phase && phase.startsWith('smtp_'));
   let message: FailureMessage;
   if (code === 'auth_failed') {
-    if (fix?.row === 'smtp_rejected') message = 'smtpRejected';
-    else message = `reason.${out.reason ?? 'password_rejected'}`;
+    // Reading worked with this password, so it is not the thing to replace.
+    message = smtpSide && data.imap_ok === true
+      ? 'smtpRejected'
+      : refusedPassword(out.reason ?? 'password_rejected', input.guide, typeof data.auth_provider === 'string');
   } else if (code === 'app_password_too_short') {
     message = 'reason.app_password_length';
+  } else if (fix?.row === 'sign_in_slow') {
+    message = 'signInSlow';
   } else if (fix?.row === 'server_blocks_us') {
     message = 'blocked';
   } else if (fix?.row === 'host_not_found' || code === 'host_not_found') {

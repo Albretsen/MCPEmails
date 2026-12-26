@@ -1,4 +1,4 @@
-import { authorizeReturnPath } from '@/lib/onboarding/outlook-return';
+import { ONBOARDING_RETURN_TTL_SECONDS, authorizeReturnPath } from '@/lib/onboarding/outlook-return';
 import { DIRECTORY_CLIENT } from '../../../../../supabase/functions/mcp-server/directory-inbox.ts';
 import { mailboxCopy } from '@/lib/stripe/mailbox-copy';
 import { NextResponse, type NextRequest } from 'next/server';
@@ -53,7 +53,7 @@ export async function beginMailboxOAuth(
     const response = NextResponse.redirect(url, 303);
     const back = directoryTarget(new URL(request.url).searchParams.get('return_to'));
     if (back) response.cookies.set('directory-' + cookieName(state), encodeURIComponent(back), {
-      httpOnly: true, secure: true, sameSite: 'lax', path: '/auth/' + provider + '/callback', maxAge: 600,
+      httpOnly: true, secure: true, sameSite: 'lax', path: '/auth/' + provider + '/callback', maxAge: ONBOARDING_RETURN_TTL_SECONDS,
     });
     if (result.approval) response.cookies.set(cookieName(state), token, {
       httpOnly: true, secure: true, sameSite: 'lax', path: '/auth/' + provider + '/callback', maxAge: 600,

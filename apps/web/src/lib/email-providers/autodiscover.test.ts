@@ -13,6 +13,7 @@ import {
   type MxRecord,
   type SrvRecord,
 } from './autodiscover.ts';
+import type { FoundServers } from './server-finder.ts';
 
 /**
  * Nothing here touches the network. The resolver is a table of canned answers
@@ -450,4 +451,58 @@ test('MX names the table used to miss now resolve: Infomaniak, Alibaba, Domenesh
   for (const [exchange, imapHost] of cases) {
     assert.equal(presetFromMxRecords([{ exchange, priority: 10 }])?.imapHost, imapHost, exchange);
   }
+});
+
+/* ── The domain's own servers, last (server-finder.ts) ──────────────────── */
+
+const FOUND: FoundServers = {
+  source: 'probe',
+  imap: { host: 'mail.kunde.no', port: 993, security: 'tls' },
+  smtp: { host: 'smtp.kunde.no', port: 587, security: 'starttls' },
+};
+
+test('the domain\'s own servers are asked when nobody names them, with the MX already in hand', async () => {
+  const asked: unknown[] = [];
+  const mx = [{ exchange: 'mx.ukjent-vert.no', priority: 10 }];
+  const { settings, hint } = await autodiscoverMail('kunde.no', {
+    ...resolverFor({ 'MX:kunde.no': mx }),
+    fetchIspdb: async () => null,
+    findServers: async (domain, records) => { asked.push([domain, records]); return FOUND; },
+  });
+  assert.deepEqual(asked, [['kunde.no', mx]]);
+  assert.equal(hint, null);
+  assert.equal(settings?.source, 'probe');
+  assert.equal(settings?.label, '');
+  assert.deepEqual([settings?.imapHost, settings?.imapPort, settings?.smtpHost, settings?.smtpPort, settings?.smtpSecurity], ['mail.kunde.no', 993, 'smtp.kunde.no', 587, 'starttls']);
+});
+
+test('they are not asked when the answer is already known, or is Microsoft', async () => {
+  const never = async () => { throw new Error('must not be called'); };
+  const known = resolverFor({ 'MX:kunde.no': [{ exchange: 'aspmx1.migadu.com', priority: 10 }] });
+  assert.equal((await autodiscoverMail('kunde.no', { ...known, findServers: never })).settings?.source, 'mx');
+  const microsoft = resolverFor({ 'MX:kunde.no': [{ exchange: 'kunde-no.mail.protection.outlook.com', priority: 0 }] });
+  assert.deepEqual(await autodiscoverMail('kunde.no', { ...microsoft, findServers: never }), { settings: null, hint: { kind: 'microsoft365' } });
+});
+
+test('a server the domain published itself is kept, and only the missing half is filled in', async () => {
+  const deps = resolverFor({ '_imaps._tcp.kunde.no': [srv('imap.kunde.no', 993)] });
+  const { settings } = await autodiscoverMail('kunde.no', { ...deps, findServers: async () => FOUND });
+  assert.equal(settings?.imapHost, 'imap.kunde.no');
+  assert.equal(settings?.source, 'srv');
+  assert.equal(settings?.smtpHost, 'smtp.kunde.no');
+});
+
+test('a found server replaces the "ask your IT" hint, and a failed search leaves it', async () => {
+  const deps = resolverFor({ 'MX:kunde.no': [{ exchange: 'eu-smtp-inbound-1.mimecast.com', priority: 10 }] });
+  assert.equal((await autodiscoverMail('kunde.no', { ...deps, findServers: async () => FOUND })).hint, null);
+  for (const findServers of [async () => null, async () => { throw new Error('down'); }]) {
+    const { settings, hint } = await autodiscoverMail('kunde.no', { ...deps, findServers });
+    assert.equal(settings, null);
+    assert.equal(hint?.kind, 'gateway');
+  }
+});
+
+test('a server that turns out to be Microsoft\'s becomes the Microsoft sign-in', async () => {
+  const microsoft: FoundServers = { ...FOUND, imap: { host: 'outlook.office365.com', port: 993, security: 'tls' } };
+  assert.deepEqual(await autodiscoverMail('kunde.no', { ...resolverFor({}), findServers: async () => microsoft }), { settings: null, hint: { kind: 'microsoft365' } });
 });

@@ -67,6 +67,7 @@ import {
   validateTriageInterval,
   validateTriageMaxMessages,
 } from "./triage-engine.ts";
+import { ruleQuota } from "./automation-worker.ts";
 
 /** U+202E RIGHT-TO-LEFT OVERRIDE - see text-safety.test.ts. */
 const RLO = "‮";
@@ -676,6 +677,18 @@ Deno.test("one invocation claims at most one batch", async () => {
   const body = await (await handleTriageDispatch(fakeDeps(state, [], { calls: [] }))).json();
   assertEquals(body.ran, MAX_RULES_PER_INVOCATION, "the rest are left for another invocation");
   assertEquals(state.claimed.size, MAX_RULES_PER_INVOCATION, "and are not claimed either");
+});
+
+Deno.test("a worker's quota is shared by its invocations, and an empty claim costs nothing", async () => {
+  const rules = Array.from({ length: 30 }, (_, i) => fakeRule({ id: `rule-${i}`, inbox_id: `inbox-${i}` }));
+  const state = freshState({ dueRules: [] });
+  const workerQuota = ruleQuota(25);
+  const dispatch = async () =>
+    (await (await handleTriageDispatch({ ...fakeDeps(state, [], { calls: [] }), workerQuota })).json()).ran;
+  assertEquals(await dispatch(), 0, "nothing due");
+  state.dueRules = rules;
+  assertEquals([await dispatch(), await dispatch(), await dispatch()], [20, 5, 0], "25 in all, across invocations");
+  assertEquals(state.claimed.size, 25, "the rest are left unclaimed for a fresh worker");
 });
 
 Deno.test("each claim asks to stay on the mailbox the last rule was on", async () => {

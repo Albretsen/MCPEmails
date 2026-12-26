@@ -11,7 +11,7 @@ import {
   withConnectIntent,
 } from '@/lib/connect/intent-carry.mjs';
 import { admittedAccount } from '@/lib/mobile/apple-admission';
-import { STAGING_RESTRICTED_REASON } from '@/lib/env/app-env';
+import { isStaging, STAGING_RESTRICTED_REASON } from '@/lib/env/app-env';
 
 /**
  * Refreshes the Supabase session on every request and enforces route-level
@@ -61,6 +61,18 @@ export async function updateSession(request: NextRequest): Promise<NextResponse>
       },
     }
   );
+
+  // API requests: only keep the session fresh. Nothing below decides anything
+  // for an /api/ path in production, and every handler that needs a user calls
+  // getUser() itself, so validating here as well only made each of the
+  // dashboard's panel requests wait for Supabase Auth twice. getSession()
+  // refreshes a token near expiry (writing the cookies through setAll above)
+  // and otherwise sends nothing. Its result is NOT trusted and not used.
+  // Staging still validates: its address allowlist below covers /api/ too.
+  if (request.nextUrl.pathname.startsWith('/api/') && !isStaging()) {
+    await supabase.auth.getSession();
+    return supabaseResponse;
+  }
 
   // IMPORTANT: getUser() makes a server-side request to Supabase Auth to
   // validate the token and detect revoked sessions. Do not replace this with

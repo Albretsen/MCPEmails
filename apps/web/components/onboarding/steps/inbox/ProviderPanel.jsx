@@ -2,7 +2,6 @@
 
 import { useState } from 'react';
 import { useTranslations } from 'next-intl';
-import { takesAppPassword } from '@/lib/onboarding/app-password-format';
 import { isCompleteAddress, panelLinks, panelNoteKey } from '@/lib/onboarding/inbox-detect';
 import { recordActivationEvent } from '@/lib/analytics/record-activation-event';
 
@@ -12,10 +11,11 @@ import { recordActivationEvent } from '@/lib/analytics/record-activation-event';
  * Google" can be told apart from "went and got stuck" (report 33).
  *
  * Props: kind, label (provider name), email, settings (detected servers),
- * funnelProvider, onDifferentInbox, outlookError (code from the Microsoft
- * return, or null).
+ * server (the servers that will be used, named here unless label says it all),
+ * guide (the provider's own steps, panelGuide), funnelProvider,
+ * onDifferentInbox, outlookError (code from the Microsoft return, or null).
  */
-export function ProviderPanel({ onProviderVisit, kind, label, email, settings, funnelProvider, onDifferentInbox, outlookError = null, returnTo = null }) {
+export function ProviderPanel({ onProviderVisit, kind, label, email, settings, server = '', guide = null, funnelProvider, onDifferentInbox, outlookError = null, returnTo = null }) {
   const t = useTranslations('onboarding.steps.inbox');
   const links = panelLinks(kind, email, settings);
   const provider = label || t(`kinds.${kind}`);
@@ -100,24 +100,26 @@ export function ProviderPanel({ onProviderVisit, kind, label, email, settings, f
     );
   }
 
-  // Fastmail, Zoho, Yandex and any other IMAP mailbox.
+  // Fastmail, Zoho, Yandex and any other IMAP mailbox: the provider's own
+  // steps when it has some, and only then the general advice, which is wrong
+  // for a provider that refuses the mailbox password.
   const noteKey = panelNoteKey(settings);
-  const custom = noteKey || settings?.requiresAppPassword || takesAppPassword(kind) || kind === 'zoho';
-  const instruction = noteKey ? t('imap.' + noteKey)
-    : kind === 'fastmail' ? t('imap.fastmail')
-    : kind === 'zoho' ? t('regional.hintZoho')
-    : kind === 'yandex' ? t('regional.hintYandex')
-    : custom ? t('fail.reason.app_password_required', { provider }) : t('imap.step1');
+  const appPasswordLink = (text) => ext('app_passwords', links.app_passwords, text ?? t('imap.appPasswordLink', { provider }));
+  const single = noteKey ? `imap.${noteKey}` : { fastmail: 'imap.fastmail', zoho: 'regional.hintZoho', yandex: 'regional.hintYandex' }[kind];
+  const steps = single
+    ? [{ text: t(single), link: appPasswordLink(kind === 'zoho' ? t('gmx.step1Link') : null) }]
+    : guide
+      ? guide.steps.map(({ key, link }) => ({
+          text: t(`guide.${key}`, { provider: guide.provider }),
+          link: link && ext(link.id, link.url, t(link.id === 'app_passwords' ? 'imap.appPasswordLink' : 'guide.open', { provider: guide.provider })),
+        }))
+      : [{ text: t('imap.step1') }, { text: t('imap.step2'), link: appPasswordLink() }];
   return (
     <div className="onb-provider" data-kind={kind}>
       <ol className="onb-checklist">
-        <li>{instruction}</li>
-        {(!custom || links.app_passwords) && <li>
-          {!custom && t('imap.step2')}{' '}
-          {ext('app_passwords', links.app_passwords, kind === 'zoho' ? t('gmx.step1Link') : t('imap.appPasswordLink', { provider }))}
-        </li>}
+        {steps.map(({ text, link }) => <li key={text}>{text} {link}</li>)}
       </ol>
-      {settings?.imapHost && <p className="onb-note">{t('imap.servers', { host: settings.imapHost })}</p>}
+      {settings && server && server !== label && <p className="onb-note">{t('imap.servers', { host: server })}</p>}
     </div>
   );
 }

@@ -112,10 +112,12 @@ export function shouldRetryPlainWithLogin(
  * probed 2026-12-09) words it "NO AUTHENTICATE Not support mechanism". 139.com
  * (probed 2026-12-26) calls the command itself unknown: "BAD errno:1404, imap
  * command error". Its credential refusal is worded differently ("NO LOGIN
- * errno:1424, Invalid credentials").
+ * errno:1424, Invalid credentials"). So do Nate ("NO Command unrecognized IMAP
+ * command : AUTHENTICATE") and Sina ("BAD AUTHENTICATE not support"), both
+ * probed 2026-12-26.
  */
 const PLAIN_MECHANISM_REFUSAL =
-  /mechanism[^.]{0,40}not (supported|available|allowed)|unsupported (authentication|mechanism|sasl)|does not support plain|unknown (authentication )?mechanism|not support(ed)? mechanism|imap command error/i;
+  /mechanism[^.]{0,40}not (supported|available|allowed)|unsupported (authentication|mechanism|sasl)|does not support plain|unknown (authentication )?mechanism|not support(ed)? mechanism|imap command error|unrecognized imap command|authenticate not support/i;
 
 /** One argument of the LOGIN command: a quoted string, or a literal's octets. */
 export type ImapLoginArgument =

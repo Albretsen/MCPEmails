@@ -12,7 +12,8 @@
  *                               /api/onboarding/detect). The same table, then
  *                               the domain's MX (Microsoft 365, Google
  *                               Workspace), then autodiscover.ts (SRV, MX,
- *                               ISPDB, ISPDB on the MX base domain).
+ *                               ISPDB, ISPDB on the MX base domain, and last
+ *                               the domain's own mail servers).
  *
  * This file is client-safe; the server half is split out because
  * autodiscover.ts reaches node:dns through host-guard.ts.
@@ -23,7 +24,9 @@ import {
   prefillFromPreset,
   type MailHostPrefill,
 } from '../email-providers/host-presets.ts';
+import type { AutodiscoverSource } from '../email-providers/autodiscover.ts';
 import { isMicrosoftConsumerDomain } from '../email-providers/microsoft-accounts.ts';
+import { findStepZeroGuide } from '../email/connect-step-zero.ts';
 
 /** The provider panels the inbox step knows. `imap` = any other mailbox. */
 export const INBOX_KINDS = [
@@ -32,7 +35,7 @@ export const INBOX_KINDS = [
 ] as const;
 export type InboxKind = (typeof INBOX_KINDS)[number];
 
-export type InboxDetectSource = 'table' | 'srv' | 'mx' | 'ispdb' | 'ispdb_mx' | 'none';
+export type InboxDetectSource = AutodiscoverSource | 'none';
 
 export interface InboxDetection {
   kind: InboxKind;
@@ -175,11 +178,12 @@ export interface ConnectRequest {
   body: Record<string, unknown>;
 }
 
+/** What was typed in the server form. A field left alone is undefined. */
 export interface ManualServers {
-  imapHost: string;
-  imapPort: number;
-  smtpHost: string;
-  smtpPort: number;
+  imapHost?: string;
+  imapPort?: number;
+  smtpHost?: string;
+  smtpPort?: number;
   /** Login name when it is not the address (generic route only). Blank = the address. */
   username?: string;
 }
@@ -189,6 +193,20 @@ function securityFor(protocol: 'imap' | 'smtp', port: number): 'tls' | 'starttls
   return port === 587 ? 'starttls' : 'tls';
 }
 
+/** The servers the form shows and sends: what was typed, else what was found. */
+export function serversFor(settings: MailHostPrefill | null | undefined, manual?: ManualServers | null) {
+  const imapPort = manual?.imapPort ?? settings?.imapPort ?? 993;
+  const smtpPort = manual?.smtpPort ?? settings?.smtpPort ?? 465;
+  return {
+    imapHost: manual?.imapHost ?? settings?.imapHost ?? '',
+    imapPort,
+    imapSecurity: imapPort === settings?.imapPort ? settings.imapSecurity : securityFor('imap', imapPort),
+    smtpHost: manual?.smtpHost ?? settings?.smtpHost ?? '',
+    smtpPort,
+    smtpSecurity: smtpPort === settings?.smtpPort ? settings.smtpSecurity : securityFor('smtp', smtpPort),
+  };
+}
+
 /**
  * Which existing connect route a detection goes to, and with what body. The
  * routes are the dashboard's own (no forked backend):
@@ -196,7 +214,7 @@ function securityFor(protocol: 'imap' | 'smtp', port: number): 'tls' | 'starttls
  *   gmail / icloud / yahoo / yandex on the provider's own domain
  *                         -> /api/inboxes/app-password { service }
  *   fastmail (own domain) -> /api/inboxes/fastmail-app-password
- *   everything else       -> /api/inboxes/imap with the detected (or typed)
+ *   everything else       -> /api/inboxes/imap with the typed (or detected)
  *                            servers; `readOnly` sends mode 'imap'
  *
  * A read-only connection always takes the generic route, the only one with a
@@ -226,20 +244,9 @@ export function connectRequestFor(input: {
   }
 
   const username = String(input.manual?.username ?? '').trim();
-  const s = detection.settings;
-  const servers = s
-    ? { imapHost: s.imapHost, imapPort: s.imapPort, imapSecurity: s.imapSecurity, smtpHost: s.smtpHost, smtpPort: s.smtpPort, smtpSecurity: s.smtpSecurity }
-    : input.manual && input.manual.imapHost.trim()
-      ? {
-          imapHost: input.manual.imapHost.trim().toLowerCase(),
-          imapPort: input.manual.imapPort,
-          imapSecurity: securityFor('imap', input.manual.imapPort),
-          smtpHost: input.manual.smtpHost.trim().toLowerCase(),
-          smtpPort: input.manual.smtpPort,
-          smtpSecurity: securityFor('smtp', input.manual.smtpPort),
-        }
-      : null;
-  if (!servers) return null;
+  const shown = serversFor(detection.settings, input.manual);
+  const servers = { ...shown, imapHost: shown.imapHost.trim().toLowerCase(), smtpHost: shown.smtpHost.trim().toLowerCase() };
+  if (!servers.imapHost) return null;
   if (readOnly) {
     return {
       endpoint: '/api/inboxes/imap',
@@ -334,4 +341,45 @@ export function panelLinks(
       return (settings?.requiresAppPassword || settings?.provider === 'mailbox-org') && settings.appPasswordHelpUrl ? { app_passwords: settings.appPasswordHelpUrl } : {};
     default: return {};
   }
+}
+
+export interface PanelGuide {
+  provider: string;
+  /** In the order to do them: `onboarding.steps.inbox.guide.<key>`, and the page for that step. */
+  steps: { key: string; link: { id: PanelLinkId | 'account_security'; url: string } | null }[];
+  /** What the last step has them paste, for the field's label. Null: a password. */
+  secret: 'app' | 'code' | null;
+}
+
+const APP_PASSWORD_STEPS = ['appPassword', 'virginMedia', 'attKey'];
+
+/**
+ * The provider's own steps for the IMAP, Zoho and Yandex panels, from the list
+ * the dashboard shows (email/connect-step-zero.ts). Null when the panel's
+ * general advice is right: the password of the mailbox. Naver, QQ, Kakao and
+ * others refuse that one, and people were told to use it.
+ */
+export function panelGuide(
+  kind: InboxKind | null | undefined,
+  email: string,
+  settings: MailHostPrefill | null | undefined,
+): PanelGuide | null {
+  if ((kind !== 'imap' && kind !== 'zoho' && kind !== 'yandex') || panelNoteKey(settings)) return null;
+  const found = findStepZeroGuide({ email, host: settings?.imapHost, detectedProvider: settings?.provider });
+  if (!found && !settings?.requiresAppPassword) return null;
+
+  const keys = found ? found.steps.map((key) => key.slice(key.lastIndexOf('.') + 1)) : ['appPassword'];
+  const appPasswords = panelLinks(kind, email, settings).app_passwords;
+  const steps: PanelGuide['steps'] = keys.map((key) => ({
+    key,
+    link: appPasswords && key.startsWith('appPassword') ? { id: 'app_passwords', url: appPasswords } : null,
+  }));
+  // The provider's other page, on the step it is about.
+  if (found?.url && !steps.some((step) => step.link?.url === found.url)) {
+    const onImap = keys.includes('imap');
+    const step = steps[onImap ? keys.indexOf('imap') : steps.length - 1];
+    step.link ??= { id: onImap ? 'imap_setting' : 'account_security', url: found.url };
+  }
+  const secret = keys.includes('code') ? 'code' : keys.some((key) => APP_PASSWORD_STEPS.includes(key)) ? 'app' : null;
+  return { provider: found?.label ?? settings?.label ?? '', steps, secret };
 }

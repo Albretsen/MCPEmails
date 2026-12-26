@@ -113,6 +113,7 @@ nodeMock.module('@/lib/email/relay-fallback', {
 nodeMock.module('@/lib/email/transport-autodetect', {
   namedExports: {
     transportPlan: (_p: string, requested: unknown) => [requested],
+    reachedSignIn: (result: { ok: boolean; code?: string }) => result.ok || result.code === 'AUTH_FAILED',
     detectTransport: async (plan: Array<{ port: number; security: string }>, attempt: (c: unknown, t: number) => Promise<Outcome>) => {
       const result = await attempt(plan[0], 1000);
       return { result, candidate: plan[0], adjusted: false, attempts: 1 };
