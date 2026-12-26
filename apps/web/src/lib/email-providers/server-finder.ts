@@ -85,6 +85,11 @@ const CLOUDFLARE_ORIGIN = /^_dc-mx\.[0-9a-f]+\./;
 
 /** How long a better candidate may still take once a worse one has answered. */
 const SETTLE_MS = 1000;
+/**
+ * The same for the DNS answer of a better name. Names on one machine came
+ * within a millisecond of each other, so this is for zones that hardly answer.
+ */
+const DNS_SETTLE_MS = 250;
 
 /** The domain someone registered: `host.co.il` for `mx.host.co.il`, null for `co.il`. */
 const ownerDomain = (host: string) => getDomain(host, { allowPrivateDomains: true });
@@ -210,11 +215,17 @@ export async function findMailServers(
   const hostNames = base && base !== domain ? [`imap.${base}`, `mail.${base}`] : [];
   const everyName = [...names, domain, ...hostNames];
 
-  // Every name is followed at once, and a machine with two names once.
+  // Every name is followed at once, and a machine with two names asked once:
+  // under the better one, not the one whose DNS answer came first.
   const asked = new Set<string>();
-  const follow = async (name: string): Promise<FoundServers | null> => {
+  const follow = async (name: string, rank: number, all: readonly string[]): Promise<FoundServers | null> => {
     const address = await deps.address(name);
-    if (!address || asked.has(address)) return null;
+    if (!address) return null;
+    const better = await Promise.race([
+      Promise.all(all.slice(0, rank).map((host) => deps.address(host))),
+      new Promise<null>((resolve) => { setTimeout(resolve, DNS_SETTLE_MS, null); }),
+    ]);
+    if (better?.includes(address) || asked.has(address)) return null;
     asked.add(address);
     const imap = await serverAt('imap', address, name, everyName, deps, settleMs);
     const smtp = imap ? await outgoingFor(imap.host, domain, deps, settleMs) : null;
