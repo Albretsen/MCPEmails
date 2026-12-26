@@ -32,15 +32,17 @@ function Choices<Value extends string>({ options, value, choose, columns }: Pick
   const [places, setPlaces] = useState<Partial<Record<Value, LayoutRectangle>>>({});
   const place = places[value];
   const wraps = columns < options.length;
-  return <View style={[s.choices, { backgroundColor: air.wash, borderColor: air.line }]}>
+  // The one that is picked lies on top. In the dark that is the lighter of the two, as in the phone's own control.
+  const [track, thumb] = air.dark ? [air.paper, air.line] : [air.wash, air.paper];
+  return <View style={[s.choices, { backgroundColor: track, borderColor: air.line }]}>
     {/* It slides to what was picked. Until the first layout the choice itself has the color. */}
-    {place && <Animated.View layout={reduced ? undefined : slide} style={[s.thumb, { backgroundColor: air.paper,
+    {place && <Animated.View layout={reduced ? undefined : slide} style={[s.thumb, { backgroundColor: thumb,
       left: place.x, top: place.y, width: place.width, height: place.height }]} />}
     {options.map(({ value: option, label, id }) => {
       const selected = option === value;
       return <Touch key={option} testID={id} accessibilityRole="button" accessibilityState={{ selected }}
         onLayout={({ nativeEvent: { layout } }) => setPlaces(old => ({ ...old, [option]: layout }))}
-        style={[s.choice, wraps ? { width: columns === 2 ? '50%' : '100%' } : { flexGrow: 1 }, selected && !place && { backgroundColor: air.paper }]}
+        style={[s.choice, wraps ? { width: columns === 2 ? '50%' : '100%' } : { flexGrow: 1 }, selected && !place && { backgroundColor: thumb }]}
         onPress={() => { if (!selected) { haptic.select(); choose(option); } }}>
         <Text {...wraps && fit} style={[s.label, { color: selected ? air.blue : air.body }]}>{label}</Text>
       </Touch>;
