@@ -14,9 +14,9 @@
  * checkout page the link opens shows the right one. The 14-day refund sentence
  * matches the pricing FAQ in each language.
  *
- * LOCALES. en, nb, es, fr, de, pt, ja, it, ko. zh is frozen (src/i18n/locale-policy.mjs) and
- * renders English, as a missing zh message key would. German uses formal Sie,
- * like the German checkout text.
+ * LOCALES. en, nb, es, fr, de, pt, ja, it, ko, zh. German uses formal Sie,
+ * like the German checkout text. Chinese uses 你 and full-width punctuation,
+ * including the colon in front of a link in the text part.
  *
  * STYLE. Plain, short, first person from Asgeir, matching the paywall
  * follow-up. No em dashes, no fake "Re:", no urgency.
@@ -28,7 +28,7 @@ import { POSTAL_ADDRESS_LINE } from '@/lib/email/legal';
 
 export const ABANDONED_CHECKOUT_CATEGORY = 'lifecycle' as const;
 
-export const REMINDER_LOCALES = ['en', 'nb', 'es', 'fr', 'de', 'pt', 'ja', 'it', 'ko'] as const;
+export const REMINDER_LOCALES = ['en', 'nb', 'es', 'fr', 'de', 'pt', 'ja', 'it', 'ko', 'zh'] as const;
 export type ReminderLocale = (typeof REMINDER_LOCALES)[number];
 
 /** Any app locale (or junk) to a locale this email has copy for. */
@@ -57,6 +57,8 @@ interface Copy {
   unsubscribeLink: string;
   notAffected: string;
   textUnsubscribe: string;
+  /** Between a label and a link in the text part. Default ": ". */
+  colon?: string;
 }
 
 const COPY: Record<ReminderLocale, Copy> = {
@@ -213,6 +215,24 @@ const COPY: Record<ReminderLocale, Copy> = {
     notAffected: '결제 및 계정 관련 안내에는 영향이 없습니다.',
     textUnsubscribe: '수신 거부',
   },
+  zh: {
+    lang: 'zh-CN',
+    greeting: '你好，',
+    subject: (plan) => `你的 MCPEmails ${plan} 订阅付款未完成`,
+    title: (plan) => `${plan} 订阅付款未完成`,
+    intro: (plan, interval) =>
+      `你之前开始订阅 MCPEmails ${plan}（${interval === 'year' ? '按年付款' : '按月付款'}），但没有完成付款。如果还想订阅，点击下面的按钮会打开同一套餐的新付款页面。`,
+    help: '如果是遇到了问题，比如对套餐有疑问，或者付款没有成功，直接回复这封邮件告诉我。每封回复我都会看。',
+    refund: '如果第一笔扣款和你预想的不一样，请在 14 天内联系我们，我们会全额退款。',
+    cta: '继续付款',
+    footerNote: '回复会直接发给我，不会进入工单系统。',
+    unsubscribeReason: '你收到这封邮件，是因为注册时选择了接收产品使用技巧和优惠信息。',
+    softOptInReason: '你收到这封邮件，是因为你在 MCPEmails 账户里开始过一次付款。',
+    unsubscribeLink: '退订这类邮件',
+    notAffected: '账单和账户通知不受影响。',
+    textUnsubscribe: '退订',
+    colon: '：',
+  },
 };
 
 /** Exported for the tests, which check every locale for banned wording. */
@@ -244,6 +264,8 @@ function shell(o: {
   unsubscribeReason: string;
   unsubscribeLink: string;
   notAffected: string;
+  /** The full stop after the unsubscribe link: "." or "。". */
+  stop: string;
 }): string {
   return `<!DOCTYPE html>
 <html lang="${escapeHtml(o.lang)}">
@@ -284,7 +306,7 @@ function shell(o: {
               <p style="margin:0;font-size:13px;color:#64748b;line-height:1.6;">${escapeHtml(o.footerNote)}</p>
               <p style="margin:12px 0 0;font-size:12px;color:#94a3b8;line-height:1.6;">
                 ${escapeHtml(o.unsubscribeReason)}
-                <a href="${escapeHtml(o.unsubscribeUrl)}" style="color:#94a3b8;text-decoration:underline;">${escapeHtml(o.unsubscribeLink)}</a>.
+                <a href="${escapeHtml(o.unsubscribeUrl)}" style="color:#94a3b8;text-decoration:underline;">${escapeHtml(o.unsubscribeLink)}</a>${o.stop}
                 ${escapeHtml(o.notAffected)}
               </p>
               <p style="margin:14px 0 0;font-size:11px;color:#94a3b8;line-height:1.6;">${escapeHtml(POSTAL_ADDRESS_LINE)}</p>
@@ -328,17 +350,18 @@ export function composeAbandonedCheckout(input: AbandonedCheckoutInput): Compose
   const reason = input.arm === 'soft_opt_in' ? c.softOptInReason : c.unsubscribeReason;
   const unsub = unsubscribeUrl(token, ABANDONED_CHECKOUT_CATEGORY);
   const paragraphs = [c.intro(plan.name, input.interval), c.help, c.refund];
+  const colon = c.colon ?? ': ';
 
   const text = [
     c.greeting,
     '',
     ...paragraphs.flatMap((para) => [para, '']),
-    `${c.cta}: ${input.resumeUrl}`,
+    `${c.cta}${colon}${input.resumeUrl}`,
     '',
     'Asgeir',
     'MCPEmails',
     '',
-    `${reason} ${c.textUnsubscribe}: ${unsub}`,
+    `${reason}${c.colon ? '' : ' '}${c.textUnsubscribe}${colon}${unsub}`,
     c.notAffected,
     '',
     POSTAL_ADDRESS_LINE,
@@ -355,6 +378,7 @@ export function composeAbandonedCheckout(input: AbandonedCheckoutInput): Compose
     unsubscribeReason: reason,
     unsubscribeLink: c.unsubscribeLink,
     notAffected: c.notAffected,
+    stop: c.colon ? '。' : '.',
   });
 
   return {

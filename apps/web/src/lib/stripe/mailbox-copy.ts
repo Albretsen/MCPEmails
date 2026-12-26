@@ -39,10 +39,18 @@ const messages = {
     unavailable: 'Preisprüfung fehlgeschlagen. Kein Postfach hinzugefügt. Bitte erneut versuchen.',
     owner: 'Nur der Abonnementinhaber kann ein zusätzliches kostenpflichtiges Postfach genehmigen.',
   },
+  zh: {
+    title: '添加付费邮箱？', cancel: '取消', today: '今日应付', renews: '下次续费日',
+    year: '每年', month: '每月', pay: '连接并付款', continue: '继续，连接时付款',
+    detail: 'Business 包含 10 个邮箱，所有工作区合并计算。同一个地址在另一个工作区连接，会再算一个。',
+    notice: '新邮箱连接后，我们会立即从你保存的付款方式扣取本计费周期剩余时间的费用。之后移除邮箱不会退款。重新连接已有的邮箱不收费。',
+    unavailable: '无法确认价格，没有添加邮箱。请重试。',
+    owner: '只有订阅所有者可以批准增加付费邮箱。',
+  },
 };
 
 export function mailboxCopy(language?: string | null) {
   const code = language?.toLowerCase().split(/[-,;]/)[0];
-  const locale = code === 'nb' || code === 'no' ? 'nb' : code === 'es' || code === 'fr' || code === 'de' ? code : 'en';
+  const locale = code === 'nb' || code === 'no' ? 'nb' : code === 'es' || code === 'fr' || code === 'de' || code === 'zh' ? code : 'en';
   return { locale, ...messages[locale] };
 }

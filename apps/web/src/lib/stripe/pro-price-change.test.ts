@@ -103,8 +103,18 @@ test('every locale quotes both prices and both dates, computed from the constant
   assert.equal(proPriceNoticeValues('en').lastDate, '7 December');
   assert.equal(proPriceNoticeValues('en').nextYear, '$182.40');
   assert.equal(proPriceNoticeValues('fr').nextYear, '182,40 $');
-  // zh is frozen and reads English.
-  assert.equal(proPriceNoticeCopy('zh').pricing, proPriceNoticeCopy('en').pricing);
+  // Chinese has its own sentences, dates and no 您. An unknown locale reads English.
+  assert.ok(PRO_PRICE_NOTICE_LOCALES.includes('zh'));
+  assert.equal(proPriceNoticeValues('zh').switchDate, '2026年12月8日');
+  assert.equal(proPriceNoticeValues('zh').lastDate, '12月7日');
+  assert.equal(proPriceNoticeValues('zh').nextYear, '$182.40');
+  const zh = proPriceNoticeCopy('zh');
+  assert.equal(zh.faq.q, 'Pro 的价格会变吗？');
+  assert.match(zh.pricing, /^从 2026年12月8日起，/);
+  for (const line of [zh.pricing, zh.app, zh.faq.q, zh.faq.a]) {
+    assert.doesNotMatch(line, /您|–|[\u4e00-\u9fff][,:;?!(]|[a-z]{4,} [a-z]{4,}/, line);
+  }
+  assert.equal(proPriceNoticeCopy('sv').pricing, proPriceNoticeCopy('en').pricing);
 });
 
 test('formatUsdCents writes whole dollars bare and cents with two places', () => {
