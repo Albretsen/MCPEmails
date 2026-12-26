@@ -68,14 +68,15 @@ export function ToastProvider({ children }) {
    * @param {string}   options.variant  - 'success' | 'error' | 'info' | 'warning'
    * @param {number}  [options.duration] - Override auto-dismiss duration (ms). 0 = never.
    * @param {object}  [options.action]  - Optional { label: string, onClick: () => void }
+   * @param {object}  [options.link]    - Optional { label: string, href: string }, an outside page opened in a new tab
    */
   const toast = useCallback(
-    ({ message, variant = 'info', duration, action }) => {
+    ({ message, variant = 'info', duration, action, link }) => {
       const id = `t-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
       const ms = duration !== undefined ? duration : (DEFAULT_DURATION[variant] ?? 5000);
 
       setToasts((ts) => {
-        const next = [...ts, { id, message, variant, action, ms }];
+        const next = [...ts, { id, message, variant, action, link, ms }];
         // Maximum 3 toasts visible simultaneously.
         // Evict the oldest if we'd exceed the cap.
         if (next.length > 3) {
@@ -136,7 +137,7 @@ function ToastContainer({ toasts, dismiss, timers }) {
 
 function ToastItem({ t, dismiss, timers }) {
   const tr = useTranslations('dashboardChrome');
-  const { id, message, variant, action, ms } = t;
+  const { id, message, variant, action, link, ms } = t;
 
   /**
    * Pause the dismiss countdown while the user hovers over the toast.
@@ -168,7 +169,7 @@ function ToastItem({ t, dismiss, timers }) {
 
   // A long message with an action stacks the button under the text, so the
   // text keeps the toast's full width instead of a narrow column beside it.
-  const stacked = Boolean(action) && typeof message === 'string' && message.length > 70;
+  const stacked = Boolean(action || link) && typeof message === 'string' && message.length > 70;
 
   return (
     <div
@@ -185,6 +186,11 @@ function ToastItem({ t, dismiss, timers }) {
       <div className="toast-body">
         <span className="toast-msg">{message}</span>
 
+        {link && (
+          <a className="toast-action" href={link.href} target="_blank" rel="noopener noreferrer">
+            {link.label}
+          </a>
+        )}
         {action && (
           <button className="toast-action" onClick={action.onClick} type="button">
             {action.label}

@@ -50,6 +50,13 @@ export const ENTRIES = [
       'MCPEmails now signs in to 139.com (China Mobile) mailboxes the way their mail server expects. Before, every attempt to connect one was reported as a rejected password.',
   },
   {
+    date: '2026-12-26',
+    kind: 'improved',
+    title: "Zoho IMAP message links to Zoho's instructions",
+    body:
+      'When Zoho reports that IMAP access is off, the message on your dashboard now has a "How to turn on IMAP at Zoho" button that opens Zoho\'s own steps in a new tab.',
+  },
+  {
     date: '2026-12-25',
     kind: 'fixed',
     title: 'Moving mail to Trash follows the Delete emails permission',

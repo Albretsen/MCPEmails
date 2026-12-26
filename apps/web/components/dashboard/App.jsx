@@ -50,6 +50,7 @@ import {
   takeConnectSettings,
   withoutConnectIntent,
 } from '@/lib/connect/intent-carry.mjs';
+import { ZOHO_IMAP } from '@/lib/email/auth-failure-help';
 import { findMailHostPreset } from '@/lib/email-providers/host-presets';
 import { backToChatPath, rememberChatReturn, takeChatReturn, withoutChatLinkParams } from '@/lib/onboarding/chat-return.mjs';
 
@@ -875,7 +876,14 @@ function DashboardInner({ repairId = null, taskView = false, invoiceSetup = fals
     } else if (errorParam === 'zoho_imap_disabled') {
       // Signed in with Zoho, but IMAP is off for the account (or its plan has
       // none, like Zoho Mail Free), so no inbox was created.
-      toast({ message: tr('app.zohoImapDisabled'), variant: 'error', duration: 0, action: contactSupportAction(null, errorParam) });
+      // The link is Zoho's own page on turning IMAP on.
+      toast({
+        message: tr('app.zohoImapDisabled'),
+        variant: 'error',
+        duration: 0,
+        link: { label: tr('connect.fix.link.imapSetting', { provider: 'Zoho' }), href: ZOHO_IMAP },
+        action: contactSupportAction(null, errorParam),
+      });
       setRouteState('inboxes');
     } else if (errorParam === 'fastmail_imap_refused') {
       // Signed in with Fastmail, but the token could not open IMAP, so no
