@@ -3,7 +3,7 @@ import test from 'node:test';
 import { hosted } from '../src/auth/accountTransport.ts';
 import { pageCopy, textCopy, textPage } from '../src/files/copy.ts';
 import { iconOf, kindOf, mimeOf, refusal, showsElsewhere, showsInside } from '../src/files/kind.ts';
-import { createLoader, fromData, largest, listed, type Disk, type FileItem, type Load } from '../src/files/loader.ts';
+import { beside, createLoader, fromData, largest, listed, type Disk, type FileItem, type Load } from '../src/files/loader.ts';
 import { storedName } from '../src/files/names.ts';
 import { activityFiles, filesOf, fromServer, type Ask } from '../src/files/server.ts';
 import { fileDetail, fileSize } from '../src/files/size.ts';
@@ -70,6 +70,14 @@ test('a web page can neither run anything, load anything nor send the reader on'
   const original = bytes(page);
   pageCopy(original);
   assert.deepEqual(original, bytes(page));
+});
+
+test('a web page is drawn for the phone, unless it says otherwise itself', () => {
+  const safe = text(pageCopy(bytes('<head><meta name="viewport" content="width=600"></head>Hi')));
+  const widths = [...safe.matchAll(/name="viewport" content="([^"]+)"/g)].map(match => match[1]);
+  // The last one counts.
+  assert.deepEqual(widths, ['width=device-width', 'width=600']);
+  assert.ok(safe.indexOf('Content-Security-Policy') < safe.indexOf('viewport'));
 });
 
 test('the policy stays first whatever the page is written in', () => {
@@ -334,4 +342,14 @@ test('an email in Activity asks the part of its story that still has the files',
   assert.equal(activityFiles(ask, gone)[0].load, undefined);
   // An older server only has the names.
   assert.deepEqual(activityFiles(ask, entry('send', undefined, { attachmentNames: ['Plan.pdf'] })).map(({ name, bytes, load }) => [name, bytes, load]), [['Plan.pdf', null, undefined]]);
+});
+
+test('the files beside the one on screen are fetched first, then the others, until it would be too much', () => {
+  const files = (...sizes: (number | null | 'here')[]) => sizes.map((size, i): FileItem =>
+    ({ key: String(i), name: i + '.pdf', bytes: size === 'here' ? null : size, ...(size === 'here' && { uri: 'file:///' + i }) }));
+  assert.deepEqual(beside(files(1, 1, 1, 1, 1), 2), [3, 1, 4, 0]);
+  assert.deepEqual(beside(files(1), 0), []);
+  // A large one doesn't stop the small ones after it, and neither does one whose size nobody knows.
+  assert.deepEqual(beside(files(0, 80, null, 30, 'here', 71, 20), 0, 100), [1, 4, 6]);
+  assert.deepEqual(beside(files(1, 5 * 1024 * 1024, 5 * 1024 * 1024, 1), 0), [1, 2]);
 });

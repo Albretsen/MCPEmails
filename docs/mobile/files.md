@@ -21,7 +21,8 @@ A list needs `FileItem`s (`loader.ts`): `filesOf` for files on the server, `list
 | Text, CSV, web pages | Quick Look | A page without scripts and without internet |
 | Word, Excel, PowerPoint, Pages, Numbers, Keynote, RTF, sound, video | Quick Look | Another app on the phone, with a link that can only read this file |
 
-- **Swiping** goes to the other files of the same email that the viewer can show. Its neighbors are fetched before somebody swipes there, unless they are over 5 MB.
+- **Swiping** goes to the other files of the same email that the viewer can show. They are fetched while somebody looks at the first, its neighbors before the others, up to 10 MB together (`beside` in `loader.ts`). One that isn't here yet shows its name and a spinner.
+- **Quick Look** reads a file before it comes up, a moment after it was asked to. `openViewer` answers when it is there, and after 10 seconds that this file can't be shown.
 - **What nobody can show** (a zip, an unknown type) says so with its name and size, and offers **Open in…**, the phone's share sheet. Android first asks for an app that knows it, except for archives and unknown types.
 - **Never opened or handed on:** programs, installers, disk images, scripts and shortcuts, a name with characters that can't be seen or that turn the letters around, and a web page that looks like a document (`invoice.pdf.html`). `refusal` in `kind.ts` decides, by the name only. What the sender says about a type is never used.
 - **Web pages and texts** are shown as a copy (`copy.ts`). A page gets a policy in front that stops scripts, forms and everything from the internet, also pictures, and what would lead somewhere else is made unreadable. So a page can't tell its sender that it was opened. A text gets the mark that names its encoding. Quick Look shares what it shows, so there this copy goes out. Android shares the file itself.

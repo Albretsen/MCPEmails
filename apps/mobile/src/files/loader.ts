@@ -24,6 +24,19 @@ const megabyte = 1024 * 1024;
 /** The most the server hands out, and about the most an email can carry. */
 export const largest = 25 * megabyte;
 
+/** What to fetch while one file is on screen, in this order: the ones beside it, then the others. Then every page is ready,
+ * and the viewer's own list knows what they all are. A large file waits until somebody goes there. */
+export function beside(files: FileItem[], index: number, room = 10 * megabyte) {
+  const order = files.map((_, i) => i).filter(i => i !== index).sort((a, b) => Math.abs(a - index) - Math.abs(b - index) || b - a);
+  return order.filter(i => {
+    const { uri, bytes } = files[i];
+    if (uri) return true;
+    if (bytes === null || bytes > room) return false;
+    room -= bytes;
+    return true;
+  });
+}
+
 /** Fetches files and keeps them for a while, so that one opens at once the next time. */
 export function createLoader(disk: Disk, { now = Date.now, room = 150 * megabyte, age = 12 * 3600_000,
   // The server first has to find the file in the mailbox. After that a pause means that it is over.

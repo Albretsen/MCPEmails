@@ -24,14 +24,14 @@ enum FilePlace {
   }
 }
 
-/// One file in the viewer. Quick Look shows a spinner while it has no address.
+/// One file in the viewer. Quick Look shows only its name while it has no address.
 final class ViewerItem: NSObject, QLPreviewItem {
   let previewItemTitle: String?
   /// What the file opens out of, and closes back into.
   let source: () -> UIView?
   fileprivate var url: URL?
-  /// Quick Look asked before the file was here, so the spinner is what it drew.
-  fileprivate var spinning = false
+  /// Quick Look asked before the file was here, so the name is all it drew.
+  fileprivate var missing = false
 
   init(name: String, url: URL?, source: @escaping () -> UIView?) {
     previewItemTitle = name
@@ -40,7 +40,7 @@ final class ViewerItem: NSObject, QLPreviewItem {
   }
 
   var previewItemURL: URL? {
-    spinning = url == nil
+    missing = url == nil
     return url
   }
 }
@@ -53,14 +53,19 @@ final class FileViewer: NSObject, QLPreviewControllerDataSource, QLPreviewContro
   private var items: [ViewerItem] = []
   private var index = 0
   private var stays = false
-  private weak var controller: QLPreviewController?
+  private var controller: QLPreviewController?
   private weak var sheet: UIViewController?
   private var watch: Timer?
+  /// Quick Look reads the file before it comes up, so right after `present` nothing is there yet.
+  private var came: ((Bool) -> Void)?
+  private var looks = 0
+  private lazy var wheel = UIActivityIndicatorView(style: .medium)
 
   /// `stays`: whether it is still open after the app was left. Both lie above the app lock, so never with one.
-  func open(_ files: [ViewerItem], at start: Int, stays: Bool, from presenter: UIViewController?) -> Bool {
+  /// `came`: whether it is on screen. Also true when it was closed before it got there.
+  func open(_ files: [ViewerItem], at start: Int, stays: Bool, from presenter: UIViewController?, came: @escaping (Bool) -> Void) {
     close()
-    guard files.indices.contains(start), let presenter = ready(presenter) else { return false }
+    guard files.indices.contains(start), let presenter = ready(presenter) else { return came(false) }
     items = files
     index = start
     self.stays = stays
@@ -68,14 +73,14 @@ final class FileViewer: NSObject, QLPreviewControllerDataSource, QLPreviewContro
     preview.dataSource = self
     preview.delegate = self
     preview.currentPreviewItemIndex = start
-    presenter.present(preview, animated: true)
-    guard preview.presentingViewController != nil else { return false }
     controller = preview
-    // Quick Look doesn't say when somebody swipes to another file.
+    self.came = came
+    looks = 0
+    presenter.present(preview, animated: true)
+    // Quick Look doesn't say when it is there, nor when somebody swipes to another file.
     let timer = Timer(timeInterval: 0.2, repeats: true) { [weak self] _ in self?.look() }
     RunLoop.main.add(timer, forMode: .common)
     watch = timer
-    return true
   }
 
   func set(_ url: URL, at place: Int) {
@@ -125,23 +130,55 @@ final class FileViewer: NSObject, QLPreviewControllerDataSource, QLPreviewContro
     watch = nil
     controller = nil
     items = []
+    wheel.stopAnimating()
+    wheel.removeFromSuperview()
+    let waiting = came
+    came = nil
+    waiting?(true)
   }
 
   private func look() {
     guard let controller else { return }
+    if let came {
+      looks += 1
+      let up = controller.presentingViewController != nil
+      // The system can refuse without a word. After ten seconds it isn't coming, and must not come later either.
+      guard up || looks > 50 else { return }
+      self.came = nil
+      if !up { close() }
+      came(up)
+    }
+    guard self.controller != nil else { return }
     let now = controller.currentPreviewItemIndex
     guard items.indices.contains(now) else { return }
     if now != index {
       index = now
       turned(now)
     }
-    guard items[now].spinning, items[now].url != nil else { return }
-    items[now].spinning = false
+    spin(items[now].url == nil, in: controller.view)
+    guard items[now].missing, items[now].url != nil else { return }
+    items[now].missing = false
     controller.refreshCurrentPreviewItem()
   }
 
+  /// Under the name of a file that is still on its way.
+  private func spin(_ on: Bool, in view: UIView) {
+    guard on else { return wheel.stopAnimating() }
+    guard !wheel.isAnimating else { return }
+    wheel.translatesAutoresizingMaskIntoConstraints = false
+    view.addSubview(wheel)
+    NSLayoutConstraint.activate([
+      wheel.centerXAnchor.constraint(equalTo: view.centerXAnchor),
+      wheel.centerYAnchor.constraint(equalTo: view.centerYAnchor, constant: 56),
+    ])
+    wheel.startAnimating()
+  }
+
   func numberOfPreviewItems(in controller: QLPreviewController) -> Int { items.count }
-  func previewController(_ controller: QLPreviewController, previewItemAt index: Int) -> QLPreviewItem { items[index] }
+  /// One that is closed before it came up still asks.
+  func previewController(_ controller: QLPreviewController, previewItemAt index: Int) -> QLPreviewItem {
+    items.indices.contains(index) ? items[index] : ViewerItem(name: "", url: nil, source: { nil })
+  }
   /// A file never takes anybody out of the app.
   func previewController(_ controller: QLPreviewController, shouldOpen url: URL, for item: QLPreviewItem) -> Bool { false }
   func previewController(_ controller: QLPreviewController, editingModeFor item: QLPreviewItem) -> QLPreviewItemEditingMode { .disabled }
@@ -158,11 +195,11 @@ final class FileViewer: NSObject, QLPreviewControllerDataSource, QLPreviewContro
 }
 
 private extension UIViewController {
-  /// The system ignores this while something is still opening, so then it is done again afterwards.
-  func leave() {
-    if isBeingPresented {
-      transitionCoordinator?.animate(alongsideTransition: nil) { _ in self.presentingViewController?.dismiss(animated: false) }
-    }
-    presentingViewController?.dismiss(animated: false)
+  /// The system can't close what is still opening, and Quick Look may not even be up yet. Then it is out of sight until it can.
+  func leave(_ tries: Int = 100) {
+    if !isBeingPresented, let presenter = presentingViewController { return presenter.dismiss(animated: false) }
+    view.isHidden = true
+    guard tries > 0 else { return }
+    DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) { [weak self] in self?.leave(tries - 1) }
   }
 }
