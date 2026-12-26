@@ -20,8 +20,8 @@ Record build SHA, platform, viewport, text size, session type, starting state, t
 | --- | --- | --- |
 | A1 Recover access | Guest → I already have an account → Use password → submit blank → type an address and a password → Forgot password? → Back by swipe, then by button → Forgot password? → Continue in browser → return to the app → Back to sign in | Email validation, then a Reset password page with the address filled in. Back keeps the address and the password. The browser shows the correct environment’s reset form with the same address, and no address in the URL. Stop before requesting mail. The form then has the address, an empty password and a line about the new one. |
 | A2 Resume registration | Guest → Create account → Sign up with email in browser → Back without completing → Resume signup in browser | Signup reopens. Back to sign in still offers providers. Open Google and GitHub separately and cancel each. |
-| A3 Verify a receipt | Example → Find an invoice → Adobe Invoice.pdf → Done. Immediately open again twice. Repeat on a cold launch. | One page shows paid status and total. If opening fails, retry or dismiss without any claim that you can remove the sample. |
-| A4 Verify recipients | Queue → Friday’s design review → scroll From through Bcc → Conversation → Review notes → Done → Edit → type invalid Bcc → Save | No hidden characters or clipped chips. At XL, labels stack above addresses. Invalid Bcc blocks save. Cancel and discard. |
+| A3 Verify a receipt | Example → Find an invoice → Adobe Invoice.pdf → close it. Immediately open again twice. Repeat on a cold launch. | One page shows paid status and total. If opening fails, retry or dismiss without any claim that you can remove the sample. |
+| A4 Verify recipients | Queue → Friday’s design review → scroll From through Bcc → Conversation → Review notes → close it → Edit → type invalid Bcc → Save | No hidden characters or clipped chips. At XL, labels stack above addresses. Invalid Bcc blocks save. Cancel and discard. |
 | A5 Repair access | Queue → Settings → Mailboxes → Studio → Reconnect mailbox → Simulate resolution → Back to Attention → Recent activity | Studio shows Connected, the reconnect action and pending problem disappear, and history records resolution. Repeat from Attention and check Settings. |
 | A6 Silence alerts | Queue → Settings → Notifications → Alex → toggle message details and quiet hours → immediately Back → reopen. Change Until, leave, return. | No Save button. Both changes and time persist within preview. Matching start and end are rejected. The page says that quiet hours also silence the phone, and that the other web alert settings do not. |
 | A7 Save reliably | Paired → repeat A6 rapidly, then reopen from Mailboxes → Web notifications. Repeat with network disconnected during save and once while backgrounding. Reconnect and relaunch. | Last confirmed value survives relaunch. Unconfirmed changes are visible as pending or a warning. Refresh before retry. No changes leak to a second mailbox. Restore original values. |
@@ -98,7 +98,7 @@ Use the isolated test account for every case that sends. A normal account create
 
 | ID and goal | Steps | Expected result |
 | --- | --- | --- |
-| O1 Who sent it | Open a held forward, also one with a sender warning. | Original message shows the sender's name and address, date, attachments and the start of the text, above the forward itself. |
+| O1 Who sent it | Open a held forward, also one with a sender warning. | Original message shows the sender's name and address, date, attachments and the start of the text, above the forward itself. Each attachment opens. |
 | O2 Slow or broken mailbox | Open one offline, and one whose mailbox cannot be read. | It says that the message cannot be shown. Reject still works at once. |
 | O3 Gone or moved | Delete the original, then open the request. Repeat after moving it to another folder. | Deleted: it cannot be forwarded. Moved: it says so and still shows the message. |
 | O4 Not a forward | Open an ordinary held email. | No Original message section. |
@@ -204,6 +204,21 @@ Use `preview/attention/held` → Re: Delivery date → Edit, or a request on a s
 | K9 Own time | Pick a date and time → today, an hour ago → Save. | The reason is right below, and nothing is saved. In 12 and 24 hours the times follow the phone. |
 | K10 Lock in between | Android with the app lock on: go to photos, the camera, contacts and Files, and come back. | After the unlock the same form has everything that was typed, and what was chosen. |
 | K11 Keyboard | Largest text, and sideways: type in every field with Return. | The line being typed in and the people suggested for it are above the keyboard. Cancel and Save stay in sight. |
+
+### Files
+
+Use `preview/attention/held-files`, then repeat P1 to P4 with an email on a staging account and on a phone. [Files of an email](files.md) says what each phone shows.
+
+| ID and goal | Steps | Expected result |
+| --- | --- | --- |
+| P1 Every kind | A file of every kind → tap the picture → pinch, double tap, swipe through all of them → swipe down. | The picture opens out of its row. The first line of each document is in sight below the bar. The bar is dark in dark mode. The page of the newsletter says Blocked and shows no picture. The zip isn't among them. |
+| P2 On its way | Tap a large file twice, then go back before it is there. Open it again and wait. Tap it once more. | The row shows how far it is. Nothing opens after going back. The last time it opens at once. |
+| P3 Not shown here | Tap Drawings.zip, then Open in… Tap Invoice.pdf.exe. | Its name and size, and the share sheet. The program stays closed and can't be shared. |
+| P4 Every place | Open a file in Edit, also one that was just added, in a draft, in Activity, and in Original message of both forwards. | The same viewer everywhere. In Edit the typed text is as it was. |
+| P5 Fails | Files that stay closed → tap each. | One says to try again and goes on failing. One opens the second time. One is too large and says where to open it. |
+| P6 Changed | Staging: open a saved draft, change it on the web, then tap a file. | No file of the new version opens beside the old text. The page reads the draft again. |
+| P7 Lock | App lock on: open a PDF, go to the home screen, look at the app switcher and come back. Repeat with the share sheet. | The app switcher shows nothing of the file. It is closed when the app comes back, and nothing lies above the lock. |
+| P8 Nothing left | Open some files and sign out. Look in the app's cache folder in a development build. | `Attachments` is gone. |
 
 ### Store rating
 
