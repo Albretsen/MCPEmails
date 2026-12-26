@@ -15,6 +15,11 @@ export type Courier<Value, Done = unknown, Why = unknown> = {
 type Entry = { kind: string; target: string; value: unknown; tries?: number };
 export type Outbox = ReturnType<typeof createOutbox>;
 
+/** Every queue that can bring something to the server right now. The one of the drafts is in it as well. */
+export const bringers = new Set<() => Promise<unknown>>();
+/** Whoever signs out has no later: what waits is tried now, also after a failure. Ends when there is nothing more to try. */
+export const bring = () => Promise.all([...bringers].map(run => run()));
+
 const place = 'typed/outbox';
 /** With the pauses in between, a server that is in trouble for a minute or two gives nobody their text back. */
 const patience = 8;
@@ -104,8 +109,12 @@ export function createOutbox(memory: Memory, { pauses = [2000, 5000, 15_000, 30_
     /** Nothing brings a kind of change anywhere until somebody can. */
     courier<Value, Done, Why>(kind: string, courier: Courier<Value, Done, Why>) {
       couriers.set(kind, courier);
+      bringers.add(go);
       void go();
-      const leave = () => { if (couriers.get(kind) === courier) couriers.delete(kind); };
+      const leave = () => {
+        if (couriers.get(kind) === courier) couriers.delete(kind);
+        if (!couriers.size) bringers.delete(go);
+      };
       // The app can be locked while it is delivering. That is finished first.
       return () => { if (walk) void walk.finally(leave); else leave(); };
     },

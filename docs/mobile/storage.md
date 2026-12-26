@@ -41,7 +41,7 @@ Test accounts, samples and previews keep nothing on the phone.
 - **Over 40 MB:** first the oldest copies of what the server has as well, then added files, and typed text last.
 - **Removing the app.** An iPhone can keep the key, which then opens nothing.
 
-The question before signing out says when text or a save would be lost.
+Somebody who signs out has been told that their edits are saved. So what still waits goes to the server before the question comes, also what was to be tried again later, and for eight seconds at most (`bring` in `outbox.ts`). The question speaks of a loss only when there still is something: text that nobody saved, or a save that can't arrive. A save from another workspace can't, because only the open one brings its own. Behind the app lock nothing can, and the question comes at once.
 
 ## Without a connection
 

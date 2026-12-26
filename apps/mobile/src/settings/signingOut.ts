@@ -1,5 +1,6 @@
 import { t } from '../i18n/index.ts';
 import type { Undo } from '../ui/undo.ts';
+import { within } from './client.ts';
 
 /** What signing out means, said before it happens. `unsaved`: somebody typed something that is nowhere else yet. */
 export function leavingWords(unsaved: boolean) {
@@ -7,14 +8,15 @@ export function leavingWords(unsaved: boolean) {
   return unsaved ? words + ' ' + t('Text you haven’t saved will be lost.') : words;
 }
 
+/** Waits for something on the way out. A server that doesn't answer holds nobody back. */
+export const patiently = (work: () => Promise<unknown>, patience = 8000) => within(patience, work).then(() => {}, () => {});
+
 /** What was done a moment ago reaches the server before its account or workspace is left. False when some of it
- * didn't work: a card says so, and it has to be seen first. A server that doesn't answer holds nobody back. */
-export async function settle(undo: Pick<Undo, 'flush' | 'get'>, patience = 8000) {
+ * didn't work: a card says so, and it has to be seen first. */
+export async function settle(undo: Pick<Undo, 'flush' | 'get'>, patience?: number) {
   const failed = () => { const card = undo.get(); return card?.phase === 'failed' ? card.id : undefined; };
   const known = failed();
-  let timer: ReturnType<typeof setTimeout> | undefined;
-  await Promise.race([undo.flush(), new Promise<void>(resolve => { timer = setTimeout(resolve, patience); })]);
-  clearTimeout(timer);
+  await patiently(undo.flush, patience);
   const now = failed();
   return now === undefined || now === known;
 }

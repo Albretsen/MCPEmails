@@ -1,5 +1,6 @@
 import type { Memory } from '../approval/memory.ts';
 import { t } from '../i18n/index.ts';
+import { bringers } from '../storage/outbox.ts';
 import type { Ended, Undo } from '../ui/undo.ts';
 import type { Opened, Ref, Sending } from './contract.ts';
 import { createEditing, typingKey, type Editing, type Typing } from './editing.ts';
@@ -82,6 +83,8 @@ export function createOutbox(store: DraftStore, undo: Undo, { now = Date.now, ke
     here?.feel(false);
     tell(trouble([{ draft, editing }], why));
   }
+  /** Saves it now. A send or a discard sees to its own text. */
+  const bring = () => Promise.all([...texts.keys()].map(editing => taken.has(editing) ? editing.rest() : editing.flush()));
   function watch(editing: Editing) {
     if (!texts.has(editing)) texts.set(editing, { stop: editing.subscribe(() => look(editing)) });
   }
@@ -215,7 +218,8 @@ export function createOutbox(store: DraftStore, undo: Undo, { now = Date.now, ke
     },
     start(screen: Screen) {
       here = screen;
-      texts.forEach((_, editing) => { if (!taken.has(editing)) void editing.flush(); });
+      bringers.add(bring);
+      void bring();
       const late = untold;
       untold = [];
       late.forEach(tell);
@@ -223,6 +227,7 @@ export function createOutbox(store: DraftStore, undo: Undo, { now = Date.now, ke
     /** The app is locked, or another workspace is open. Nothing of this one is shown there. */
     stop() {
       here = undefined;
+      bringers.delete(bring);
       told.forEach((what, id) => { if (undo.dismiss(id)) untold.push(what); });
       told.clear();
     },
