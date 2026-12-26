@@ -6,6 +6,8 @@ import type { useAuth } from '../auth/useAuth';
 import { production } from '../auth/deployment';
 import { useBrowserLifetime } from '../onboarding/useBrowserLifetime';
 import { openSetupPage } from '../onboarding/services';
+import { outboxOf } from '../storage/outbox.ts';
+import { createStore, type Shelf } from '../storage/store.ts';
 import { createAutomations, needsFix, type AutomationStore, type State } from './store.ts';
 
 type Shared = { store: AutomationStore; workspaceId: string; auth?: ReturnType<typeof useAuth> };
@@ -13,16 +15,19 @@ const Automated = createContext<Shared | null>(null);
 
 /** Holds the automations of one signed-in account and workspace. Mount it above
  * the tabs, so the badge and every automation screen read the same rows. */
-export function AutomationsProvider({ auth, userId, workspaceId, children }: {
+export function AutomationsProvider({ auth, userId, workspaceId, shelf, children }: {
   auth?: ReturnType<typeof useAuth>; userId: string; workspaceId: string; children: ReactNode;
+  /** What the phone keeps of them. In a preview nothing outlives the screen. */
+  shelf?: Shelf;
 }) {
   const { request } = useAccount();
   const latest = useRef(request);
   latest.current = request;
   // A renewed token gives a new request function, not a new account.
-  const store = useMemo(() => createAutomations((path, options) => latest.current(path, options), workspaceId),
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [userId, workspaceId]);
+  const store = useMemo(() => {
+    const kept = shelf ?? createStore().shelf(userId, workspaceId);
+    return createAutomations((path, options) => latest.current(path, options), workspaceId, { kept, outbox: outboxOf(kept) });
+  }, [userId, workspaceId, shelf]);
   useEffect(() => {
     store.start();
     void store.refresh();
