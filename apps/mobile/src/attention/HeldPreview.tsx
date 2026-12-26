@@ -4,8 +4,10 @@ import { environment } from '../auth/providers';
 import type { useAuth } from '../auth/useAuth';
 import { transientGuide } from '../onboarding/progress';
 import { Dashboard } from '../settings/Dashboard';
+import { decisions } from '../settings/decisions';
 import { heldTaps } from '../settings/workspace';
 import { createStore } from '../storage/store.ts';
+import { undo } from '../ui/undo.ts';
 import { heldRequest, sampleUser } from './heldSample.ts';
 import type { HeldSample } from './model.ts';
 
@@ -21,7 +23,8 @@ export function HeldPreview({ sample, exit }: { sample: HeldSample; exit: () => 
   const [server] = useState(() => heldRequest(sample));
   const [taps] = useState(() => heldTaps());
   const [guide] = useState(transientGuide);
-  useEffect(() => server.stop, [server]);
+  // What was decided on a sample is never said over real requests.
+  useEffect(() => () => { server.stop(); decisions.clear(); undo.clear(); }, [server]);
   const auth = sampleAuth(server.request, exit);
   return <Account.Provider value={{ request: server.request, signOut: exit, locks: false }}>
     <Dashboard auth={auth} joined={false} guide={guide} taps={taps} onReady={() => {}} chooseWorkspace={() => {}} />

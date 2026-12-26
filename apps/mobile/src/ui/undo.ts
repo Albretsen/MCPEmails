@@ -25,11 +25,13 @@ export type Card = {
   open?: () => void;
 };
 
-type Entry = Card & { offer: Offer; quiet: boolean; held: boolean; due: boolean; timer?: unknown };
+type Entry = Card & { offer: Offer; quiet: boolean; held: boolean; due: boolean; timer?: unknown;
+  /** Its time to leave came while a finger was on it. */
+  leave?: () => void };
 type Clock = { set: (run: () => void, ms: number) => unknown; clear: (timer: unknown) => void; now?: () => number };
 
 /** How long each card stays. `open` is the time to undo. A screen reader needs more (setReading). */
-export const times = { open: 5000, working: 8000, done: 2500 } as const;
+export const times = { open: 5000, working: 8000, done: 3000 } as const;
 /** The shortest time to undo with a screen reader. */
 export const reading = 15000;
 
@@ -65,8 +67,12 @@ export function createUndo(clock: Clock = { set: setTimeout, clear: timer => cle
   const find = (id: number) => entries.find(entry => entry.id === id);
   const drop = (entry: Entry) => { clock.clear(entry.timer); entries = entries.filter(other => other !== entry); };
   function leaveAfter(entry: Entry, ms: number, then: () => void) {
+    stay(entry);
+    entry.timer = clock.set(() => { if (entry.held) entry.leave = then; else then(); }, Math.max(slow, ms));
+  }
+  function stay(entry: Entry) {
     clock.clear(entry.timer);
-    entry.timer = clock.set(then, Math.max(slow, ms));
+    entry.leave = undefined;
   }
   const left = (entry: Entry) => entry.offer.until === undefined ? Infinity : entry.offer.until - now();
 
@@ -102,7 +108,7 @@ export function createUndo(clock: Clock = { set: setTimeout, clear: timer => cle
       if (!ended || (entry.quiet && !ended.failed)) return drop(entry);
       Object.assign(entry, { message: ended.message, title: ended.title ?? entry.title, open: ended.open,
         phase: ended.failed ? 'failed' : 'done', quiet: false });
-      clock.clear(entry.timer);
+      stay(entry);
       if (!ended.failed) leaveAfter(entry, times.done, () => { drop(entry); changed(); });
     }, () => drop(entry)).then(told);
   }
@@ -137,15 +143,27 @@ export function createUndo(clock: Clock = { set: setTimeout, clear: timer => cle
       const entry = find(id);
       if (!entry) return;
       entry.held = held;
-      if (!held && entry.due) { entry.due = false; commit(entry); changed(); }
+      if (held) return;
+      if (entry.due) { entry.due = false; commit(entry); changed(); }
+      entry.leave?.();
     },
-    /** Swiped away. What could still be undone is settled now. */
-    dismiss(id: number) {
+    /** Swiped away. What could still be undone is settled now. False: it had already gone. */
+    dismiss(id: number): boolean {
       const entry = find(id);
-      if (!entry) return;
+      if (!entry) return false;
       if (entry.phase === 'done' || entry.phase === 'failed') drop(entry);
       else { entry.quiet = true; commit(entry); }
       changed();
+      return true;
+    },
+    /** Says how something ended after its own card was gone: the app was locked, or another workspace was open. */
+    tell(ended: Ended): number {
+      const entry: Entry = { id: ++count, title: ended.title, message: ended.message, open: ended.open, phase: ended.failed ? 'failed' : 'done',
+        offer: { message: ended.message, commit: async () => {}, undo() {} }, quiet: false, held: false, due: false };
+      entries = [...entries, entry];
+      if (!ended.failed) leaveAfter(entry, times.done, () => { drop(entry); changed(); });
+      changed();
+      return entry.id;
     },
     /** Before the app is left, the account signed out or the workspace changed. Resolves when the server has answered. */
     async flush(): Promise<void> {

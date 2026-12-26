@@ -39,8 +39,6 @@ export type Decision = PreviewDecision;
 export type Activity = {
   id: string; title: string; mailbox: string; time: string; outcome: string;
   draft?: DraftEdit;
-  /** The receipt stays until it is dismissed. */
-  keep?: boolean;
 };
 export type AttentionState = {
   scenario: Exclude<Scenario, 'walkthrough' | AskSample>;
@@ -53,7 +51,8 @@ export type AttentionState = {
   desktop: boolean;
   seen: string[];
   notification: number | null;
-  receipt: string | null;
+  /** What was decided on the sample computer, for the card. */
+  receipt: { title: string; message: string } | null;
   items: AttentionItem[];
   recent: Activity[];
   refreshing: boolean;
@@ -119,8 +118,8 @@ export type AttentionAction =
   | { type: 'dismiss'; revision: number }
   | { type: 'resolve'; target: Target }
   | { type: 'decide'; target: Target; decision: Decision; edited?: DraftEdit }
+  | { type: 'undo'; item: AttentionItem; before: AttentionState }
   | { type: 'peer'; eventId: string; decision: Decision; generation: number }
-  | { type: 'clearReceipt'; activity: Activity }
   | { type: 'refresh' | 'retry' | 'ready' };
 
 export function reduceAttention(state: AttentionState, action: AttentionAction): AttentionState {
@@ -145,14 +144,22 @@ export function reduceAttention(state: AttentionState, action: AttentionAction):
       return {
         ...state, serial: revision, scenario: 'populated', walkthrough: false,
         seen: eventId ? [...state.seen, eventId] : state.seen,
-        items: [item, ...state.items], notification: revision, receipt: null,
+        items: [item, ...state.items], notification: revision,
       };
     }
     case 'dismiss':
       return state.notification === action.revision ? { ...state, notification: null } : state;
-    case 'clearReceipt':
-      // A late timeout or tap must never dismiss the next decision, even with identical text.
-      return state.receipt && state.recent[0] === action.activity ? { ...state, receipt: null } : state;
+    case 'undo': {
+      const { item, before } = action;
+      if (before.generation !== state.generation || state.items.includes(item)) return state;
+      const done = state.recent.find(row => row.id === (item.eventId ?? item.id));
+      return {
+        ...state, scenario: 'populated', recent: state.recent.filter(row => row !== done),
+        // Back where it was. What came or was handled in the meantime stays as it is.
+        items: [...state.items.filter(row => !before.items.includes(row)),
+          ...before.items.filter(row => row === item || state.items.includes(row))],
+      };
+    }
     case 'peer':
     case 'decide':
     case 'resolve': {
@@ -172,7 +179,7 @@ export function reduceAttention(state: AttentionState, action: AttentionAction):
       return {
         ...state, items, scenario: items.length ? 'populated' : 'clear',
         notification: state.notification === item.revision ? null : state.notification,
-        receipt: action.type === 'resolve' ? null : outcome + (action.type === 'peer' ? ' ' + t('on another device') : ' ' + t('in preview')),
+        receipt: action.type === 'peer' ? { title: activity.title, message: outcome + ' ' + t('on another device') } : state.receipt,
         recent: [activity, ...state.recent],
       };
     }

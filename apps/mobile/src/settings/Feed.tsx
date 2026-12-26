@@ -1,4 +1,3 @@
-import { ResultToast } from '../attention/DecisionToast';
 import { SelectionBar, useSelection } from './Selection';
 import { t } from '../i18n/index.ts';
 import type { useAuth } from '../auth/useAuth';
@@ -166,7 +165,6 @@ export function Feed({ data, settings, selecting, open, refresh, refreshing, sta
       renderItem={({ item, index, section }) => <AttentionRow item={item} id={'attention-' + item.kind + '-' + index} data={data} now={now}
         first={!index} last={index === section.data.length - 1} selecting={selection.active} checked={selection.selected.includes(item)}
         selectable={selection.available.includes(item)} toggle={() => selection.toggle(item)} open={open} />} />
-    {selection.notice && !selection.active && <ResultToast {...selection.notice} dismiss={selection.dismiss} />}
     {selection.active && <SelectionBar selection={selection} />}
   </View>;
 }

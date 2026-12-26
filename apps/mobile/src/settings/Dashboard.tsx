@@ -28,7 +28,7 @@ import { OpeningReview } from '../notifications/OpeningReview';
 import { scopedReview, type ReviewPreview } from '../notifications/scopedReview';
 import { approvalOpening, type OpeningState } from '../notifications/opening';
 import { reviewOpener } from '../notifications/review';
-import { getFocusedRouteNameFromRoute, StackActions, useNavigationContainerRef, type NavigatorScreenParams, DarkTheme, DefaultTheme, NavigationContainer } from '@react-navigation/native';
+import { getFocusedRouteNameFromRoute, StackActions, useNavigationContainerRef, type NavigationContainerRefWithCurrent, type NavigatorScreenParams, DarkTheme, DefaultTheme, NavigationContainer } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { AccessibilityInfo, AppState, Platform, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -36,7 +36,7 @@ import { useAttention } from '../attention/theme';
 import { useAccount } from '../auth/Account';
 import { AssistantCache } from '../onboarding/useAssistantStatus';
 import { recordConnections, recordStep } from '../journey/events';
-import { type ReactNode, useContext, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { type ReactNode, useContext, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { decisionForeground } from '../approval/foreground';
 import { KnownPeople } from '../approval/contacts';
 import { within } from '../approval/memory';
@@ -82,6 +82,16 @@ const AttentionStack = createNativeStackNavigator<AttentionRoutes>();
 const DraftStack = createNativeStackNavigator<DraftRoutes>();
 const AutomationStack = createNativeStackNavigator<AutomationRoutes>();
 const ActivityStack = createNativeStackNavigator<ActivityRoutes>();
+
+// The tabs have the card above their bar. The others have buttons of their own at the bottom: it waits on the page behind them.
+const withoutCard: string[] = ['Tabs', 'Request', 'Draft', 'Ask', 'Practice'] satisfies (keyof Routes)[];
+
+/** The card for every page that lies over the tabs, such as settings and setup. */
+function PageCard({ pages }: { pages: NavigationContainerRefWithCurrent<Routes> }) {
+  const subscribe = useCallback((changed: () => void) => pages.addListener('state', changed), [pages]);
+  const page = useSyncExternalStore(subscribe, () => pages.isReady() ? pages.getRootState()?.routes.at(-1)?.name : undefined);
+  return !page || withoutCard.includes(page) ? null : <UndoCard />;
+}
 
 // Shows one workspace. Another one mounts a new Dashboard (App.tsx), so no list,
 // selection or pending answer moves along.
@@ -529,6 +539,7 @@ export function Dashboard({ auth, workspace, joined, guide, switchAccount, onRea
       key={data.user.id + '/' + data.workspaceId}
       link={consent} request={request} userId={data.user.id} workspaceId={data.workspaceId}
       email={data.user.email} workspace={data.workspaceName?.trim() ? data.workspaceName.trim() + ' · ' + data.workspaceId.slice(-8) : data.workspaceId} />}
+    <PageCard pages={navigationRef} />
     {(!layers.top || layers.top.modal) && banner}
     </NavigationContainer>
     </Overlaid.Provider>
