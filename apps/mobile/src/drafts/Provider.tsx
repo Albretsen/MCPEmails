@@ -4,6 +4,7 @@ import { useUnsaved } from '../approval/unsaved';
 import { usePlace } from '../navigation/place';
 import { useAccount } from '../auth/Account';
 import { lasting } from '../settings/workspace';
+import type { Shelf } from '../storage/store.ts';
 import { haptic } from '../ui/haptics';
 import { undo } from '../ui/undo.ts';
 import type { Ref } from './contract.ts';
@@ -17,15 +18,17 @@ const Saved = createContext<Shared | null>(null);
 type Living = Omit<Shared, 'verifyDecisions'> & {
   /** Of the visit that is open now. */
   link: { request: Request };
-  /** Never written to the phone. */
+  /** There is no text for it, so the phone doesn't keep it. */
   toJSON: () => undefined;
 };
 
 /** Holds the drafts of one signed-in account and workspace. The list and the
  * text of its first page are read when the app opens, so that a tap shows a
  * draft at once. The server contacts only mailboxes that have drafts. */
-export function DraftsProvider({ userId, workspaceId, sample, ...props }: Screens & {
+export function DraftsProvider({ userId, workspaceId, shelf, sample, ...props }: Screens & {
   userId: string; workspaceId: string;
+  /** What the phone keeps of them. */
+  shelf?: Shelf;
   /** The test account has no mailbox. Development builds show sample drafts instead. */
   sample?: boolean;
 }) {
@@ -39,7 +42,7 @@ export function DraftsProvider({ userId, workspaceId, sample, ...props }: Screen
     // The visit ends with its screens. What a person did in it still has to arrive.
     const store = createDrafts(samples || ((path, options) => (options?.decidedBy
       ? lasting(link.request as typeof request, { userId, workspaceId }) : link.request)(path, options)), workspaceId, undefined, {
-      person: userId, current: () => !unsaved || unsaved.get('sends') === made,
+      person: userId, current: () => !unsaved || unsaved.get('sends') === made, kept: shelf,
     });
     const made: Living = { store, outbox: createOutbox(store, undo, { kept: unsaved }), link, toJSON: () => undefined };
     unsaved?.set('sends', made);

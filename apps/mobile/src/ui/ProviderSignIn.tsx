@@ -13,6 +13,8 @@ import { isHosted } from '../auth/deployment';
 import { Action, ErrorText, Page, rounded, useAir } from './Air';
 import { haptic } from './haptics';
 import { Policies } from './Policies';
+import { SKY_PAGE } from './skyLayout.ts';
+import { Words } from './Words';
 
 // Apple REST /appleid/button/logo (size=56, scale=3, color=white, border=false,
 // border_radius=0), developers.google.com/static/identity/images/g-logo.png,
@@ -78,7 +80,7 @@ export function ProviderSignIn({
     <Page openPreview={testLogin || busy ? undefined : openPreview}
       testLogin={!!testLogin} welcome registration={registration} environment={auth?.environment ?? 'sample'}>
       {registration ? (
-        <Text accessibilityRole="header" style={[styles.title, { color: air.ink }]}>{t("Create your account")}</Text>
+        <Words beside={48} page={SKY_PAGE} accessibilityRole="header" style={[styles.title, { color: air.ink }]}>{t("Create your account")}</Words>
       ) : (
         <Text style={[styles.promise, { color: air.ink }]}>
           {t("Your assistant drafts the email.\nYou decide what gets sent.")}
@@ -168,7 +170,7 @@ export function ProviderSignIn({
                 style={[styles.password, { backgroundColor: air.dark ? '#ffffff1c' : '#ffffffd9' }, busy && styles.disabled]}
                 onPress={testLogin ?? (() => { auth?.clearError(); openPassword?.(); })}>
                 <SymbolView name={{ ios: 'key', android: 'key' }} size={19} tintColor={air.blue} />
-                <Text style={[styles.link, { color: air.blue }]}>{t("Use password")}</Text>
+                <Words beside={124} page={SKY_PAGE} style={[styles.link, { color: air.blue }]}>{t("Use password")}</Words>
               </Touch>
             )}
             {canRegister && openRegistration && (
@@ -186,12 +188,12 @@ export function ProviderSignIn({
                 {showWelcome && <Touch accessibilityRole="button" accessibilityLabel={t("Explore examples")} testID="explore-examples"
                   disabled={busy} style={[styles.inline, busy && styles.disabled]} onPress={showWelcome}>
                   <SymbolView name={{ ios: 'play.circle', android: 'play_circle' }} size={18} tintColor={air.blue} />
-                  <Text style={[styles.link, { fontSize: 15, color: air.blue }]}>{t("Explore examples")}</Text>
+                  <Words beside={84} page={SKY_PAGE} style={[styles.link, { fontSize: 15, color: air.blue }]}>{t("Explore examples")}</Words>
                 </Touch>}
                 {openHelp && <Touch accessibilityRole="button" accessibilityLabel={t('Help')} testID="sign-in-help"
                   disabled={busy} style={[styles.inline, busy && styles.disabled]} onPress={openHelp}>
                   <SymbolView name={{ ios: 'questionmark.circle', android: 'help' }} size={18} tintColor={air.blue} />
-                  <Text style={[styles.link, { fontSize: 15, color: air.blue }]}>{t('Help')}</Text>
+                  <Words beside={84} page={SKY_PAGE} style={[styles.link, { fontSize: 15, color: air.blue }]}>{t('Help')}</Words>
                 </Touch>}
               </View>
             )}

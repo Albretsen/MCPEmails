@@ -6,10 +6,12 @@ import { Recipients } from '../approval/Recipients';
 import { reading, unchanged } from '../approval/DraftCard';
 import { panel, useAttention } from '../attention/theme';
 import { t } from '../i18n/index.ts';
+import { titleGrows } from '../settings/Rows';
 import type { LoadFormatted } from '../message/formatted.ts';
 import { MessageBody } from '../message/MessageBody';
 import { fromRight, MessageText } from '../message/MessageText';
 import { Field } from '../ui/Field';
+import { breakable } from '../ui/scale.ts';
 import { space } from '../ui/Touch';
 import { ErrorText } from '../ui/Air';
 import type { DraftProblem } from '../approval/fixture';
@@ -50,7 +52,7 @@ export function DraftFields({ editing, state, time, locked, domain, problem, peo
   const failed = state.phase === 'failed' && !saving;
   return <View key={seed} style={{ gap: space[16] }} pointerEvents={locked ? 'none' : 'auto'}>
     <View style={reading.heading}>
-      <View style={stacked ? { gap: space[8], alignItems: 'flex-start' } : reading.line}>
+      <View style={stacked ? reading.stack : reading.line}>
         <Text style={[reading.author, { color: air.blue }]}>{t('Draft')}</Text>
         <Text testID="draft-status" accessibilityLiveRegion="polite" style={[reading.caption, !stacked && s.grow, { color: failed ? air.error : air.muted }]}>
           {saving ? t('Saving…') : failed ? t('Not saved') : state.phase === 'saved' ? t('Saved') : time}
@@ -59,7 +61,7 @@ export function DraftFields({ editing, state, time, locked, domain, problem, peo
       <Field testID="draft-title" accessibilityLabel={t('Subject')} placeholder={t('Subject')} placeholderTextColor={air.muted} selectionColor={air.blue}
         value={next.title} onChangeText={title => editing.type(now => ({ ...now, title }))} onBlur={leave} editable={!locked}
         style={[s.field, reading.subject, { color: air.ink }]} multiline scrollEnabled={false} submitBehavior="blurAndSubmit" returnKeyType="done"
-        autoCapitalize="sentences" autoComplete="off" />
+        maxFontSizeMultiplier={titleGrows} autoCapitalize="sentences" autoComplete="off" />
       <ErrorText field message={problem?.field === 'title' ? problem.reason : undefined} />
     </View>
     {note}
@@ -68,7 +70,7 @@ export function DraftFields({ editing, state, time, locked, domain, problem, peo
         <View accessible accessibilityLabel={t('From') + ' ' + next.mailbox} style={[s.from, stacked && { flexDirection: 'column', gap: 4 }]}>
           <Text style={[reading.caption, { color: air.muted, width: stacked ? undefined : labelColumn([t('From'), ...Object.values(fields)], 16, fontScale) + space[8] }]}>{t('From')}</Text>
           {stacked ? <AddressValue value={next.mailbox} style={{ fontSize: 16, color: air.body }} />
-            : <Text style={[s.grow, { fontSize: 16, color: air.body }]}>{next.mailbox}</Text>}
+            : <Text style={[s.grow, { fontSize: 16, color: air.body }]}>{breakable(next.mailbox)}</Text>}
         </View>
         <View onLayout={({ nativeEvent }) => { peopleTop.current = nativeEvent.layout.y; measured(); }}>
         <Recipients form={typingKey(base)} quiet locked={locked} domain={domain} draft={next} onChange={editing.type} simulation={false} onBlur={leave} onCovered={onCovered} problem={problem} />

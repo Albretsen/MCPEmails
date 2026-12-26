@@ -1,8 +1,6 @@
 // Approving and rejecting, the card that says how it went, and a request that ran out.
 // nb, es, fr, zh, de, pt, ja, it, ko
 export default {
-  "Request": ["Forespørsel","Solicitud","Demande","请求","Anfrage","Pedido","依頼","Richiesta","요청"],
-  "Couldn’t open this request": ["Kunne ikke åpne forespørselen","No se pudo abrir la solicitud","Impossible d’ouvrir la demande","无法打开请求","Anfrage konnte nicht geöffnet werden","Não foi possível abrir o pedido","依頼を開けません","Impossibile aprire la richiesta","요청을 열 수 없습니다"],
   "This request was approved": ["Forespørselen er godkjent","Esta solicitud se ha aprobado","Cette demande a été approuvée","此请求已批准","Diese Anfrage wurde freigegeben","Este pedido foi aprovado","この依頼は承認されました","Questa richiesta è stata approvata","이 요청은 승인되었습니다"],
   "This request was rejected": ["Forespørselen er avvist","Esta solicitud se ha rechazado","Cette demande a été rejetée","此请求已拒绝","Diese Anfrage wurde abgelehnt","Este pedido foi rejeitado","この依頼は却下されました","Questa richiesta è stata rifiutata","이 요청은 거부되었습니다"],
   "This request is no longer waiting": ["Forespørselen venter ikke lenger","Esta solicitud ya no está pendiente","Cette demande n’est plus en attente","此请求已不再等待处理","Diese Anfrage wartet nicht mehr","Este pedido não está mais pendente","この依頼は承認待ちではなくなりました","Questa richiesta non è più in attesa","이 요청은 더 이상 대기 중이 아닙니다"],

@@ -123,7 +123,7 @@ test('a sheet is out of sight before the taps under it count again, and takes no
     'src/activity/SendTime.tsx': ['src/activity/useManage.tsx', /<Exit>\{entry && operation && <SendTime/],
     'src/approval/AddFiles.tsx': ['src/approval/Sheets.tsx', /<Exit>\{over\}<\/Exit>/],
     'src/journey/JourneyChoice.tsx': ['src/journey/JourneyChoice.tsx', /<Exit>\{open && <Modal/],
-    'src/onboarding/ConnectorConsent.tsx': ['src/settings/Dashboard.tsx', /<Exit>\{live && !stale && consent && <ConnectorConsent/],
+    'src/onboarding/ConnectorConsent.tsx': ['src/settings/Dashboard.tsx', /<Exit>\{live && answered && !stale && consent && <ConnectorConsent/],
     'src/ui/AlertHost.tsx': ['src/ui/AlertHost.tsx', /<Exit cut/],
   };
   assert.deepEqual(globSync('src/**/*.tsx').filter(file => /<Question\b/.test(readFileSync(file, 'utf8'))).sort(), Object.keys(owners).sort());
@@ -208,7 +208,7 @@ test('what takes those taps is no stop for a screen reader', () => {
   // The card goes with a tap on it, and the row or button under it doesn't get the second one.
   const card = readFileSync('src/attention/DecisionToast.tsx', 'utf8');
   assert.match(card, /const back = \(\) => \{ alerts\.settle\(\); if \(undo\.undo\(id\)\)/);
-  assert.equal(card.match(/onPress=\{\(\) => \{ alerts\.settle\(\); haptic\.select\(\); close\(\);/g)?.length, 2);
+  assert.equal(card.match(/onPress=\{\(\) => \{ alerts\.settle\(\); haptic\.select\(\); close\((true)?\);/g)?.length, 2);
 });
 
 test('every alert in the app is its own', () => {

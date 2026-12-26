@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
 import { test } from 'node:test';
-import { memory } from '../src/approval/memory.ts';
 import { leavingWords, settle } from '../src/settings/signingOut.ts';
+import { createStore } from '../src/storage/store.ts';
 import { createUndo, type Ended } from '../src/ui/undo.ts';
 
 const plain = 'Requests wait until someone signs in again, and notifications stop on this phone.';
@@ -12,22 +12,22 @@ test('signing out says what it means, and that typed text is lost only when ther
   assert.equal(leavingWords(true), plain + ' Text you haven’t saved will be lost.');
 });
 
-test('typed text is found in every workspace, and nothing else counts as text', () => {
-  const typed = memory();
-  const found = (part: string) => typed.holds(part);
-  assert.equal(found('draft/'), false);
-  const mine = typed.for('staging:me');
-  // What the drafts keep about their own sends is no text somebody typed.
-  mine.set('workspace/sends', { sends: new Map() });
-  assert.equal(['request/', 'draft/', 'sender/'].some(found), false);
-  mine.set('workspace/draft/b', 'Hello');
-  assert.equal(found('draft/'), true);
-  mine.set('workspace/draft/b', undefined);
-  assert.equal(found('draft/'), false);
-  mine.set('other/request/["a"]', 'Hello');
-  assert.equal(found('request/'), true);
-  typed.clear();
-  assert.equal(found('request/'), false);
+test('typed text is found in every workspace, and nothing else counts as text', async () => {
+  const kept = createStore();
+  assert.equal(kept.unsaved(), false);
+  const mine = kept.shelf('staging:me', 'workspace');
+  // What the drafts keep about their own sends is no text somebody typed, and neither is what the server said.
+  mine.set('typed/sends', { sends: new Map(), toJSON: () => undefined });
+  mine.set('copy/data', { attention: [] });
+  assert.equal(kept.unsaved(), false);
+  mine.set('typed/draft/b', 'Hello');
+  assert.equal(kept.unsaved(), true);
+  mine.set('typed/draft/b', undefined);
+  assert.equal(kept.unsaved(), false);
+  kept.shelf('staging:me', 'other').set('typed/request/["a"]', 'Hello');
+  assert.equal(kept.unsaved(), true);
+  await kept.wipe();
+  assert.equal(kept.unsaved(), false);
 });
 
 // The cards stay as long as the test does.

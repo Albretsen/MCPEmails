@@ -2,16 +2,18 @@ import { localAuth } from '../src/auth/localAuth.ts';
 /// <reference types="node" />
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { NotAsked } from '../src/auth/accountTransport.ts';
 import { createSession, type Saved } from '../src/auth/session.ts';
 import { AuthError, InvalidSession, Refused } from '../src/auth/api.ts';
 
 const hour = 3600_000;
+const settle = () => new Promise(resolve => setImmediate(resolve));
 const account = { id: '1', email: 'test@example.com', refresh: 'one', access: 'short', expiresAt: hour };
 
 function setup(lock = false) {
   const f = {
     saved: { id: account.id, refresh: account.refresh, lock } as Saved | null,
-    verified: true, rotations: 0, offline: false, revoked: false,
+    verified: true, rotations: 0, offline: false, revoked: false, known: false,
     api: {
       async authenticate() { return account; },
       async refresh(token: string) {
@@ -30,6 +32,7 @@ function setup(lock = false) {
       async save(value: Saved) { f.saved = value; },
       async remove() { f.saved = null; },
       async verify() { return f.verified; },
+      async known() { return f.known; },
     },
   };
   return Object.assign(f, { controller: createSession(f.api, f.device) });
@@ -222,6 +225,111 @@ test('offline restoration preserves token for retry, revocation clears it at ren
   await c.checkExpiry(hour - 60_000);
   assert.equal(c.snapshot().status, 'signedOut');
   assert.equal(f.saved, null);
+});
+
+test('with something on the phone the app opens without the server, and nothing is sent before it has answered', async () => {
+  const f = setup();
+  Object.assign(f, { known: true, offline: true });
+  const c = f.controller;
+  await c.retry();
+  assert.deepEqual([c.snapshot().status, c.snapshot().userId, c.snapshot().error], ['signedIn', account.id, null]);
+  let sent = 0;
+  const send = async (_id: string, token: string) => { sent++; return token; };
+  // Not a word about the session: only the server is missing.
+  await assert.rejects(c.account(send), error => error instanceof NotAsked && error.offline);
+  await c.checkExpiry(Date.now());
+  assert.equal(c.snapshot().status, 'signedIn');
+  assert.deepEqual([sent, f.saved?.refresh], [0, 'one']);
+  f.offline = false;
+  const { refresh } = f.api;
+  f.api.refresh = async token => ({ ...await refresh(token), expiresAt: Date.now() + hour });
+  assert.equal(await c.account(send), 'short');
+  assert.deepEqual([sent, f.saved?.refresh, c.snapshot().email], [1, 'onex', account.email]);
+  // Nothing on the phone: there is nothing to open with, so it says so as before.
+  const empty = setup();
+  empty.offline = true;
+  await empty.controller.retry();
+  assert.equal(empty.controller.snapshot().status, 'offline');
+});
+
+test('an account the server refuses closes also when it was open already, and leaves no record', async () => {
+  const f = setup();
+  Object.assign(f, { known: true, revoked: true });
+  await f.controller.retry();
+  await settle();
+  assert.deepEqual([f.controller.snapshot().status, f.controller.snapshot().error, f.saved], ['signedOut', 'Expired', null]);
+  const other = setup();
+  other.known = true;
+  other.saved!.id = 'somebody else';
+  await other.controller.retry();
+  await settle();
+  assert.deepEqual([other.controller.snapshot().status, other.saved], ['signedOut', null]);
+});
+
+test('what is on the phone is not asked for before the unlock', async () => {
+  const f = setup(true);
+  Object.assign(f, { known: true, offline: true, verified: false });
+  let asked = 0;
+  f.device.known = async () => { asked++; return true; };
+  await f.controller.retry();
+  await f.controller.unlock();
+  assert.deepEqual([f.controller.snapshot().status, asked], ['locked', 0]);
+  f.verified = true;
+  await f.controller.unlock();
+  assert.deepEqual([f.controller.snapshot().status, asked], ['signedIn', 1]);
+  // Out of the app for long, still without a connection: locked, and open again after an unlock.
+  f.controller.background(0);
+  void f.controller.foreground(61_000);
+  assert.equal(f.controller.snapshot().status, 'locked');
+  await f.controller.unlock();
+  assert.equal(f.controller.snapshot().status, 'signedIn');
+});
+
+test('a renewal without an answer leaves an open account open', async () => {
+  const f = setup();
+  const c = f.controller;
+  await c.retry();
+  f.offline = true;
+  await c.checkExpiry(hour - 60_000);
+  assert.deepEqual([c.snapshot().status, c.snapshot().error], ['signedIn', null]);
+  c.background(0);
+  await c.foreground(61_000);
+  assert.equal(c.snapshot().status, 'signedIn');
+  await assert.rejects(c.account(async () => assert.fail('nothing may be sent')), NotAsked);
+  assert.equal(f.saved?.refresh, 'onex');
+});
+
+test('a setting changed during a renewal, and the token of that renewal, both stay', async () => {
+  const f = setup();
+  const c = f.controller;
+  await c.retry();
+  let answer = () => {};
+  const { refresh } = f.api;
+  f.api.refresh = async token => { await new Promise<void>(resolve => { answer = resolve; }); return refresh(token); };
+  const renewing = c.checkExpiry(hour - 60_000);
+  await c.setLockEnabled(true);
+  assert.deepEqual([f.saved?.lock, f.saved?.refresh], [true, 'onex']);
+  answer();
+  await renewing;
+  assert.deepEqual([f.saved?.lock, f.saved?.refresh, c.snapshot().lockEnabled], [true, 'onexx', true]);
+});
+
+test('signing out during a renewal ends the session the server just made', async () => {
+  const f = setup();
+  Object.assign(f, { known: true });
+  let answer = () => {};
+  f.api.refresh = async () => { await new Promise<void>(resolve => { answer = resolve; }); return { ...account, access: 'newest' }; };
+  const ended: string[] = [];
+  f.api.revoke = async (access?: string) => { ended.push(access!); };
+  await f.controller.retry();
+  const leaving = f.controller.signOut();
+  assert.equal(f.controller.snapshot().status, 'signingOut');
+  await settle();
+  // Gone from the phone at once, whatever the server does.
+  assert.equal(f.saved, null);
+  answer();
+  await leaving;
+  assert.deepEqual([ended, f.saved, f.controller.snapshot().status], [['newest'], null, 'signedOut']);
 });
 
 test('offline logout always removes local record and reports incomplete revocation', async () => {

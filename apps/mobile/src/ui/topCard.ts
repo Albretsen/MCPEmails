@@ -14,7 +14,7 @@ export const topCard = StyleSheet.create({
   surface: { flexDirection: 'row', alignItems: 'center', borderRadius: 24, borderCurve: 'continuous', borderWidth: StyleSheet.hairlineWidth,
     boxShadow: '0 8px 30px rgba(11, 36, 69, 0.22)' },
   content: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12, paddingHorizontal: 14, minHeight: 62 },
-  dot: { width: 38, height: 38, borderRadius: 19, alignItems: 'center', justifyContent: 'center' },
+  dot: { padding: 8, borderRadius: 100 },
   copy: { flex: 1, gap: 1 },
   title: { fontSize: 16, lineHeight: 21, fontWeight: '600', letterSpacing: -.2 },
   line: { fontSize: 14, lineHeight: 19 },

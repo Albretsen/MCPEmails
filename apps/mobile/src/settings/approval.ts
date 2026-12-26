@@ -25,6 +25,9 @@ export function approvalEdit(item: AttentionItem, draft: Draft, attachments?: Ed
   };
 }
 
+/** Where the text typed for a request is kept, whichever version of it. */
+export const requestKey = ({ id, createdAt, mailboxId }: Pick<ApprovalKey, 'id' | 'createdAt' | 'mailboxId'>) => 'request/' + JSON.stringify([id, createdAt, mailboxId]);
+
 /** The same request, whichever version of it. */
 export function sameRequest(item: AttentionItem, change: Pick<ApprovalKey, 'id' | 'createdAt' | 'mailboxId'>) {
   return item.kind === 'approval' && item.id === change.id && item.createdAt === change.createdAt &&
@@ -137,11 +140,10 @@ export function requestShown(rows: AttentionItem[], key: ApprovalKey, kept?: Att
   return { item: moved ? latest : item, moved };
 }
 
-/** For showAlert. Without buttons it has one, to close it. */
 /** `renew`: what a button says that puts the request back up for approval first, and then saves the text to it. */
 export type Problem = [title: string, message: string, renew?: string];
 
-/** The editor stays open after each of these, with everything the person typed. */
+/** The editor stays open after each of these, or opens again, with everything the person typed. */
 export function unsavedMessage(why: Unsaved): Problem {
   switch (why) {
     case 'expired': return [t('This request expired'), t('Request approval again to keep your changes. You can then look at it once more before you approve.'),

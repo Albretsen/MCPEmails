@@ -16,7 +16,7 @@ import { Touch, space } from '../ui/Touch';
 import { useIsFocused } from '@react-navigation/native';
 import { SymbolView } from '../ui/Symbol';
 import { type ComponentRef, useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { type ScrollView, StyleSheet, Text, View } from 'react-native';
 import Animated, { FadeInDown } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { AttentionItem } from '../attention/model';
@@ -24,6 +24,7 @@ import { feedback, panel, useAttention } from '../attention/theme';
 import { ErrorText } from '../ui/Air';
 import { haptic } from '../ui/haptics';
 import { useReducedMotion } from '../ui/Motion';
+import { PageScroll } from '../ui/PageScroll';
 import { Waiting } from '../ui/Waiting';
 import { contextFor, draftFor, draftProblem, type Draft } from './fixture';
 import { unsavedMessage, type DraftCheck, type Problem, type Unsaved } from '../settings/approval';
@@ -35,8 +36,8 @@ import { EditDraft } from './Sheets';
 import { useVerification } from './useVerification';
 
 type Decision = 'approved' | 'rejected';
-/** `draft` and `held` are what the editor opened with. */
-export type Typed = { draft: Draft; held?: HeldEdit; next: Draft };
+/** `draft` and `held` are what the editor opened with. `why`: this was saved, and the server didn’t take it. */
+export type Typed = { draft: Draft; held?: HeldEdit; next: Draft; why?: Unsaved };
 type Live = {
   initialOffset?: number;
   draft: Draft;
@@ -77,8 +78,10 @@ type Live = {
   hold: () => () => void;
   /** Names the editor of this request, in every version of it. */
   form: string;
-  /** Typed before the app was locked, or Android rebuilt the screens. */
+  /** Typed before the app was locked or closed, or saved and come back. */
   typed?: Typed;
+  /** The form says now why its text came back. */
+  told?: () => void;
   /** Told about everything that isn’t saved yet, and `undefined` once there is nothing. */
   keep?: (next: Draft | undefined) => void;
   /** Says why, when the text was not saved. With `renew` an expired request is put back up first. */
@@ -137,6 +140,19 @@ export function Review(props: Props) {
   const [typed, setTyped] = useState(props.live?.typed);
   const open = editing !== undefined;
   useLayoutEffect(() => open ? live.current?.hold() : undefined, [open]);
+  // What was saved here and not taken opens in its form again, with the reason above it.
+  const [problem, setProblem] = useState<Problem>();
+  const why = props.live?.typed?.why;
+  const focused = useIsFocused();
+  useEffect(() => {
+    if (!why || !focused) return;
+    if (!open) {
+      setTyped(props.live!.typed);
+      setEditing(version);
+    }
+    setProblem(unsavedMessage(why));
+    live.current?.told?.();
+  }, [why, focused]);
   // Once per request, when it opens. Nobody waits for it: an approval in the meantime is told to the
   // server after it (settings/decisionQueue.ts). A check that fails is no answer: the send compares again.
   const [check, setCheck] = useState<'gone' | 'blocked'>();
@@ -148,17 +164,17 @@ export function Review(props: Props) {
     });
     return () => { current = false; };
   }, [id]);
-  return <DraftReview key={editing ?? version} {...props} typed={typed} check={check} editing={open} setEditing={on => {
+  return <DraftReview key={editing ?? version} {...props} typed={typed} problem={problem} check={check} editing={open} setEditing={on => {
     setEditing(on ? version : undefined);
-    if (!on) setTyped(undefined);
+    if (!on) { setTyped(undefined); setProblem(undefined); }
   }} />;
 }
 
 /** As long as a tap that was meant for the words before them can take. */
 const unread = 1000;
 
-function DraftReview({ item, onDecision, live, choice, check, editing, setEditing, typed }: Props & {
-  typed?: Typed; check?: 'gone' | 'blocked'; editing: boolean; setEditing: (on: boolean) => void;
+function DraftReview({ item, onDecision, live, choice, check, editing, setEditing, typed, problem: unsaved }: Props & {
+  typed?: Typed; problem?: Problem; check?: 'gone' | 'blocked'; editing: boolean; setEditing: (on: boolean) => void;
 }) {
   const [offset] = useState(() => live?.initialOffset ? { x: 0, y: live.initialOffset } : undefined);
   const [selection, select] = useState(choice);
@@ -251,7 +267,7 @@ function DraftReview({ item, onDecision, live, choice, check, editing, setEditin
   return (
     <View style={[s.grow, { backgroundColor: air.page, paddingLeft: inset.left, paddingRight: inset.right }]}>
       <Waiting shown={live?.stale} />
-      <ScrollView ref={scroll} contentOffset={offset} contentInsetAdjustmentBehavior="never" contentContainerStyle={reviewPage}>
+      <PageScroll ref={scroll} contentOffset={offset} contentInsetAdjustmentBehavior="never" contentContainerStyle={reviewPage}>
         <DraftHeading assistant={item.assistant} time={edited ? t('Edited') : live?.justSaved ? t('Saved') : item.time} title={draft.title}
           expires={expired ? { text: t('Expired'), soon: true } : expires}
           problem={problem?.field === 'title' ? problem.reason : undefined} noEdit={expired ? undefined : live?.noEdit} busy={!canEdit}
@@ -270,13 +286,13 @@ function DraftReview({ item, onDecision, live, choice, check, editing, setEditin
         {inline && controls}
         {/* It arrives late. Below the buttons it can't push them away from a finger. */}
         {inline && always}
-      </ScrollView>
+      </PageScroll>
       {!inline && controls}
       {available && asking && offer && <DecisionPrompt destructive={false} title={approval + '?'} action={t('Approve & always allow')}
         details={allowSummary(offer, draft.mailbox)} email={sendCard(draft)}
         cancel={() => ask(false)} confirm={() => { ask(false); decide('approved', true); }} />}
       {editing && <EditDraft draft={typed?.draft ?? draft} local={local} simulation={!live}
-        live={live && { ...live, held: typed ? typed.held : live.held, typed: typed?.next, save }}
+        live={live && { ...live, held: typed ? typed.held : live.held, typed: typed?.next, problem: unsaved, save }}
         cancel={() => { live?.keep?.(undefined); local.keep(draft.attachments); setEditing(false); }}
         save={next => { local.keep(next.attachments); setDraft(next); setEdited(true); setEditing(false); }} />}
     </View>

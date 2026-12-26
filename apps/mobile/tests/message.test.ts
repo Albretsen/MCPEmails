@@ -156,9 +156,9 @@ test('every reason without Edit says what can be done, and an unknown one says n
   for (const code of [undefined, '', 'something_new']) assert.equal(noEdit(code, open), undefined);
 });
 
-test('an address breaks at "@" first, then behind a dot, and never inside a word', () => {
-  assert.deepEqual(addressParts('a.long.name@mail.example.com'), ['a.long.name', '@mail.example.com']);
-  assert.deepEqual(addressParts('a.long.name@mail.example.com').map(dotted), [['a.', 'long.', 'name'], ['@mail.', 'example.', 'com']]);
+test('an address breaks behind its "@" first, then behind a dot, and never inside a word', () => {
+  assert.deepEqual(addressParts('a.long.name@mail.example.com'), ['a.long.name@', 'mail.example.com']);
+  assert.deepEqual(addressParts('a.long.name@mail.example.com').map(dotted), [['a.', 'long.', 'name@'], ['mail.', 'example.', 'com']]);
   for (const odd of ['', '.', '..a', 'a..b.', 'no-dots']) assert.equal(dotted(odd).join(''), odd);
 });
 

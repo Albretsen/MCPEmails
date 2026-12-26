@@ -98,6 +98,16 @@ test('denied or stale sessions are revoked locally and never accepted', async ()
   }
 });
 
+test('only the server’s own answer to a renewal ends a session', async () => {
+  const answer = (body: BodyInit | null, status: number, type?: string) => stagingAuth(config, async () =>
+    new Response(body, { status, headers: type ? { 'content-type': type } : {} })).refresh('previous');
+  await assert.rejects(answer('{"error_code":"refresh_token_not_found"}', 400, 'application/json'), InvalidSession);
+  // A hotel's sign-in page, a proxy or a server that is down. The account and what was typed in it stay.
+  for (const [body, status] of [['<html>Welcome to our Wi-Fi</html>', 403], ['', 404], ['"no"', 400], ['{}', 502]] as const) {
+    await assert.rejects(answer(body, status, 'text/html'), error => error instanceof AuthError && !(error instanceof InvalidSession), String(status));
+  }
+});
+
 test('failed region checks and unavailable policy service cannot admit a new login', async () => {
   for (const { api, calls } of [fake(503), fake(200, true, 'unknown')]) {
     await assert.rejects(api.authenticate(false, 'test@example.com', ''), AuthError);

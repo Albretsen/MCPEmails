@@ -10,6 +10,7 @@ import { gliding } from './JoinedCard';
 import { useReducedMotion } from './Motion';
 import { SymbolView } from './Symbol';
 import { Touch } from './Touch';
+import { Words } from './Words';
 
 // The tab bar of the iPhone slides away first, and the room it leaves is measured by then. Android's is gone at once.
 const after = Platform.OS === 'ios' ? 80 : 0;
@@ -35,7 +36,7 @@ export function TextLink({ label, id, onPress, disabled, style }: {
 }) {
   const air = useAttention();
   return <Touch testID={id} accessibilityRole="button" disabled={disabled} hitSlop={8} style={[s.press, style]} onPress={onPress}>
-    <Text style={[s.link, { color: air.blue, opacity: disabled ? .45 : 1 }]}>{label}</Text>
+    <Words beside={48} style={[s.link, { color: air.blue, opacity: disabled ? .45 : 1 }]}>{label}</Words>
   </Touch>;
 }
 

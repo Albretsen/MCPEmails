@@ -10,10 +10,9 @@ import type { Access } from '../auth/Account';
 import { AppState } from 'react-native';
 import { undo } from '../ui/undo.ts';
 import { createSettingsClient } from './client';
-import { canAct, confirmed } from './approval';
 import { decisions } from './decisions';
 import { canRecover, canFinishRecovery, recovered } from './recovery';
-import type { AppData, ApprovalChange, RecoveryCommand } from './contract';
+import type { AppData, RecoveryCommand } from './contract';
 import { afterwards, createNotificationWriter, type Interrupted, type PendingNotifications } from './notificationWriter';
 import { createRuleWriter } from './ruleWriter';
 import { samePreferences, type PendingRule, type Selection, type Update } from './presentation';
@@ -26,7 +25,7 @@ const notSaved = () => undo.tell({ message: t('Couldn’t save the change. Check
 
 // One in-flight read, superseded by saves and
 // invalidated immediately when the app leaves the foreground.
-// Approving and rejecting go their own way (decisions.ts). `data` is already without what was just decided,
+// Approving, rejecting and edits go their own way (decisions.ts, useEdits.ts). `data` is already without what was just decided,
 // for every list, count and badge. `untouched` still has it until the server agrees: it is what may be stored.
 export function useSettings(request: Request, onResume: (value: AppData, signal: AbortSignal) => Promise<void>, opening?: ReturnType<typeof approvalOpening>,
   /** Shown as after any return to the app. It can be decided on, but nothing else is changed until it is read again. */
@@ -51,18 +50,16 @@ export function useSettings(request: Request, onResume: (value: AppData, signal:
   const pending = useRef<AbortController | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const failures = useRef(0);
-  // The server's answer to the last approval change, when it refused it.
-  const refusal = useRef<{ status: number; reason?: string } | undefined>(undefined);
   const connected = useRef(false);
   const dirty = useRef(false);
   const writing = useRef(false);
 
   const run = useCallback(async function sync(
-    write?: ApprovalChange | RecoveryCommand | { id: string; update: Update },
+    write?: RecoveryCommand | { id: string; update: Update },
     manual = false,
     focused?: () => boolean,
   ): Promise<boolean> {
-    if (write && 'version' in write && write.action !== 'reconnect') {
+    if (write && 'action' in write && write.action !== 'reconnect') {
       // Face ID can leave the JS event cache inactive. Read UIKit again at the
       // write boundary and re-check focus, session and revision after the await.
       const session = resumed.current;
@@ -93,8 +90,7 @@ export function useSettings(request: Request, onResume: (value: AppData, signal:
     setRefreshing(manual);
 
     try {
-      const value = write && 'action' in write ? 'version' in write
-        ? await client.recover(write, signal) : await client.changeApproval(write, signal)
+      const value = write && 'action' in write ? await client.recover(write, signal)
         : write ? 'policy' in write.update
         ? await client.setPolicy(write.id, write.update.policy, write.update.expectedPolicy, signal)
         : await client.setNotifications(write.id, write.update.notifications, signal)
@@ -117,7 +113,7 @@ export function useSettings(request: Request, onResume: (value: AppData, signal:
         }
         return true;
       }
-      if ('action' in write) return 'version' in write ? recovered(value, write) : confirmed(value, write);
+      if ('action' in write) return recovered(value, write);
       const box = value.mailboxes.find(item => item.id === write.id);
       return !!box && ('policy' in write.update ? box.policy === write.update.policy
         : samePreferences(box.notifications, write.update.notifications));
@@ -129,7 +125,6 @@ export function useSettings(request: Request, onResume: (value: AppData, signal:
           current.current = undefined;
           setData(undefined);
         }
-        if (write && 'action' in write && write.action === 'edit' && hasStatus(error)) refusal.current = error;
         rating.hold();
         // The server turned a renewal down, so the connection works. Read the account
         // again at once. The screen says itself what failed.
@@ -278,19 +273,6 @@ export function useSettings(request: Request, onResume: (value: AppData, signal:
     return ids.length === 1 ? rules.select(ids[0], update) : Promise.resolve(false);
   }
 
-  function edit(change: ApprovalChange) {
-    refusal.current = undefined;
-    const value = current.current;
-    if (!value || value.workspaceId !== data?.workspaceId || value.user.id !== data.user.id ||
-        value.noDelivery !== data.noDelivery || stale || failures.current || !canAct(value, change)) return Promise.resolve(false);
-    const saved = run(change).then(done => {
-      if (!done) rating.hold();
-      return done;
-    });
-    decisions.after(saved);
-    return saved;
-  }
-
   function recover(command: RecoveryCommand, focused?: () => boolean) {
     const value = current.current;
     if (!value || !canRecover(value, command)) return Promise.resolve(false);
@@ -301,7 +283,8 @@ export function useSettings(request: Request, onResume: (value: AppData, signal:
     return run(command, false, focused);
   }
 
-  return { edit, latest: () => decisions.visible(request, current.current), refusal: () => refusal.current, reload: () => run(), recover, checkReview, data, untouched, stale, revalidating, saving, pendingRule, pendingNotifications, refreshing, save, refresh: () => {
+  return { latest: () => decisions.visible(request, current.current), account: () => decisions.kept(request, current.current), reload: () => run(),
+    recover, checkReview, data, untouched, stale, revalidating, saving, pendingRule, pendingNotifications, refreshing, save, refresh: () => {
     if (active.current) void run(undefined, true);
     else void startup.current?.check();
   } };

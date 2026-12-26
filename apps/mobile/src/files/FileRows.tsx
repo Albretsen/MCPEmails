@@ -5,6 +5,7 @@ import { feedback, useAttention } from '../attention/theme';
 import { t } from '../i18n/index.ts';
 import { ErrorText } from '../ui/Air';
 import { Chevron, rowStyles } from '../ui/JoinedCard';
+import { iconScale } from '../ui/scale.ts';
 import { SymbolView } from '../ui/Symbol';
 import { Touch, space } from '../ui/Touch';
 import { loader } from './folder';
@@ -29,12 +30,16 @@ function Ring({ part }: { part: number }) {
   </Svg>;
 }
 
+/** How wide the picture of a file is. It grows with the icon in it. */
+export const useMarkSize = () => 20 + 20 * iconScale(useWindowDimensions().fontScale);
+
 /** A file at the start of its row: a small picture of a photo that is on the phone, or what kind of file it is.
  * `working`: it is on its way, and how far when that is known. */
 export function FileMark({ name = '', picture, working }: { name?: string; picture?: string; working?: true | number }) {
   const air = useAttention();
+  const size = useMarkSize();
   const [broken, setBroken] = useState<string>();
-  return <View style={[s.mark, { backgroundColor: air.wash, borderColor: air.line }]}>
+  return <View style={[s.mark, { width: size, height: size, backgroundColor: air.wash, borderColor: air.line }]}>
     {picture && picture !== broken
       ? <Image source={{ uri: picture }} resizeMode="cover" resizeMethod="resize" onError={() => setBroken(picture)}
         style={[StyleSheet.absoluteFill, !!working && { opacity: .4 }]} />
@@ -103,7 +108,7 @@ const s = StyleSheet.create({
   line: { flexDirection: 'row', alignItems: 'center' },
   figures: { fontVariant: ['tabular-nums'] },
   divider: { height: StyleSheet.hairlineWidth, marginLeft: space[16] },
-  mark: { width: 40, height: 40, borderRadius: 10, borderCurve: 'continuous', borderWidth: StyleSheet.hairlineWidth, overflow: 'hidden', alignItems: 'center', justifyContent: 'center' },
+  mark: { borderRadius: 10, borderCurve: 'continuous', borderWidth: StyleSheet.hairlineWidth, overflow: 'hidden', alignItems: 'center', justifyContent: 'center' },
   remove: { width: 52, minHeight: 52, alignItems: 'center', justifyContent: 'center' },
 });
 /** Also for a photo that is still being made ready. */

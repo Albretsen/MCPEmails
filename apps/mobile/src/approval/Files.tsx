@@ -3,7 +3,7 @@ import { Touch, space } from '../ui/Touch';
 import { SymbolView } from '../ui/Symbol';
 import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 import { panel, useAttention } from '../attention/theme';
-import { fileRow, FileRows } from '../files/FileRows';
+import { fileRow, FileRows, useMarkSize } from '../files/FileRows';
 import { fileSize } from '../files/size.ts';
 import { ErrorText } from '../ui/Air';
 import { maxBytes, maxFiles } from './attachmentProtocol';
@@ -24,6 +24,8 @@ type Props = {
 export function Files({ local, names, setNames, form, add, problem }: Props) {
   const air = useAttention();
   const { open, photos, failed } = useAdding(form);
+  // As wide as the picture of a file, so all names start at the same place.
+  const mark = useMarkSize();
   const working = !!open || !!photos.length;
   const full = names.length >= maxFiles;
   const wrong = problem?.reason ?? (failed ? t('Couldn’t add a file. Check your connection and try again, or choose another one.') : undefined);
@@ -38,7 +40,7 @@ export function Files({ local, names, setNames, form, add, problem }: Props) {
         <Preparing form={form} />
         <Touch accessibilityRole="button" testID="add-files" disabled={working || full} accessibilityState={{ disabled: working || full, busy: working }} onPress={add}
           style={[fileRow, full && { opacity: .45 }]}>
-          <View style={s.plus}>{working ? <ActivityIndicator color={air.blue} /> :
+          <View style={{ width: mark, alignItems: 'center' }}>{working ? <ActivityIndicator color={air.blue} /> :
             <SymbolView name={{ ios: 'plus', android: 'add' }} size={18} tintColor={air.blue} />}</View>
           <Text style={[s.control, { color: air.blue }]}>{t('Add files')}</Text>
         </Touch>
@@ -55,6 +57,4 @@ const s = StyleSheet.create({
   control: { flexShrink: 1, fontSize: 17 },
   section: { fontSize: 15, fontWeight: '600', marginHorizontal: space[4] },
   line: { borderBottomWidth: StyleSheet.hairlineWidth },
-  // As wide as the picture of a file, so all names start at the same place.
-  plus: { width: 40, alignItems: 'center' },
 });

@@ -3,22 +3,25 @@ import { Touch, space } from '../ui/Touch';
 import { formatSchedule } from '../approval/scheduleUtils';
 import { SymbolView, type SymbolViewProps } from '../ui/Symbol';
 import { type ReactNode, useRef } from 'react';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { Switch } from '../ui/Switch';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Finish } from '../settings/Rows';
 import { SignOut } from '../settings/SignOut';
 import type { useAuth } from '../auth/useAuth';
 import { Action, ErrorText } from '../ui/Air';
+import { margin } from '../ui/bars.ts';
+import { Words } from '../ui/Words';
 import type { Activity, AttentionItem, Scenario } from './model';
 import { feedback, panel, success, useAttention } from './theme';
 
 function Screen({ children }: { children: ReactNode }) {
   const { page } = useAttention();
   const insets = useSafeAreaInsets();
+  const { width } = useWindowDimensions();
   return (
     <ScrollView style={{ backgroundColor: page }} contentInsetAdjustmentBehavior="automatic"
-      contentContainerStyle={[s.content, { paddingHorizontal: Math.max(space[20], insets.left, insets.right) }]}>
+      contentContainerStyle={[s.content, { paddingHorizontal: margin(width, insets) }]}>
       {children}
     </ScrollView>
   );
@@ -186,7 +189,7 @@ export function Detail({ item, resolve }: { item: AttentionItem; resolve: () => 
           </Text>
           <Text style={[s.caption, { color: air.body }]}>{time}</Text>
         </View>
-        <Text accessibilityRole="header" style={[s.title, { color: air.ink }]}>{title}</Text>
+        <Words beside={48} accessibilityRole="header" style={[s.title, { color: air.ink }]}>{title}</Words>
       </View>
       <Group>
         {[[disconnected ? t('Mailbox') : t('From'), mailbox], [t('To'), recipient]]
@@ -217,7 +220,7 @@ export function Detail({ item, resolve }: { item: AttentionItem; resolve: () => 
 }
 
 const s = StyleSheet.create({
-  content: { paddingTop: space[20], paddingBottom: space[32], gap: space[24], width: '100%', maxWidth: 600, alignSelf: 'center' },
+  content: { paddingTop: space[20], paddingBottom: space[32], gap: space[24] },
   group: { gap: space[8] },
   section: { fontSize: 15, fontWeight: '600', marginHorizontal: space[4] },
   note: { fontSize: 14, lineHeight: 20, marginHorizontal: space[4] },

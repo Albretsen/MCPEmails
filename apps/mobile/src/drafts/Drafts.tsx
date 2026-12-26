@@ -1,5 +1,5 @@
 import { useIsFocused } from '@react-navigation/native';
-import { type ReactElement, type ReactNode, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { type ComponentRef, type ReactElement, type ReactNode, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, AppState, BackHandler, Keyboard, StyleSheet, Text, View } from 'react-native';
 import Animated, { FadeIn } from 'react-native-reanimated';
 import { useVerification } from '../approval/useVerification';
@@ -14,6 +14,7 @@ import { Centered, LoadProblem } from '../ui/LoadProblem';
 import { useRetry, Waiting } from '../ui/Waiting';
 import { Field } from '../ui/Field';
 import { haptic } from '../ui/haptics';
+import { WayBack } from '../ui/Header';
 import { JoinedCard } from '../ui/JoinedCard';
 import { MailRow } from '../ui/MailRow';
 import { useReducedMotion } from '../ui/Motion';
@@ -22,6 +23,7 @@ import { SelectionBar, TextLink } from '../ui/Selection';
 import { SymbolView } from '../ui/Symbol';
 import { Touch, space } from '../ui/Touch';
 import { useFresh } from '../ui/useFresh';
+import { Words } from '../ui/Words';
 import type { Listed, Ref } from './contract.ts';
 import { useKept } from '../navigation/place';
 import { useDrafts } from './Provider';
@@ -32,7 +34,7 @@ import { byDay, checkWords, rowStatus, subjectOf } from './words.ts';
 function NoMatch({ title, detail }: { title: string; detail?: string }) {
   const air = useAttention();
   return <View style={s.found}>
-    <Text accessibilityRole="header" style={[s.emptyTitle, { color: air.ink }]}>{title}</Text>
+    <Words beside={64} accessibilityRole="header" style={[s.emptyTitle, { color: air.ink }]}>{title}</Words>
     {detail && <Text style={[s.detail, { color: air.body, textAlign: 'center' }]}>{detail}</Text>}
   </View>;
 }
@@ -41,21 +43,24 @@ function Search() {
   const { store, state } = useDrafts();
   const air = useAttention();
   const [text, setText] = useKept('drafts-search', state.query);
+  const input = useRef<ComponentRef<typeof Field>>(null);
   useEffect(() => {
     // Each search asks the mailboxes, so it waits for a pause in the typing.
     const timer = setTimeout(() => store.search(text), text.trim() ? 500 : 0);
     return () => clearTimeout(timer);
   }, [store, text]);
-  return <View style={[s.search, { backgroundColor: air.dark ? air.paper : '#0b244514' }]}>
-    <SymbolView name={{ ios: 'magnifyingglass', android: 'search' }} size={18} tintColor={air.body} />
-    <Field testID="drafts-search" accessibilityLabel={t('Search drafts')} placeholder={t('Search drafts')} placeholderTextColor={air.body}
-      value={text} onChangeText={setText} onSubmitEditing={() => store.search(text)} selectionColor={air.blue}
-      autoCapitalize="none" autoCorrect={false} autoComplete="off" returnKeyType="search" maxLength={200} style={[s.input, { color: air.ink }]} />
-    {!!text && <Touch testID="drafts-search-clear" accessibilityRole="button" accessibilityLabel={t('Clear search')} style={s.clear}
-      onPress={() => { feedback(); setText(''); }}>
-      <SymbolView name={{ ios: 'xmark.circle.fill', android: 'cancel' }} size={18} tintColor={air.muted} />
-    </Touch>}
-  </View>;
+  return <WayBack to="search" label={t('Search drafts')} press={() => input.current?.focus()}>
+    <View style={[s.search, { backgroundColor: air.dark ? air.paper : '#0b244514' }]}>
+      <SymbolView name={{ ios: 'magnifyingglass', android: 'search' }} size={18} tintColor={air.body} />
+      <Field ref={input} testID="drafts-search" accessibilityLabel={t('Search drafts')} placeholder={t('Search drafts')} placeholderTextColor={air.body}
+        value={text} onChangeText={setText} onSubmitEditing={() => store.search(text)} selectionColor={air.blue}
+        autoCapitalize="none" autoCorrect={false} autoComplete="off" returnKeyType="search" maxLength={200} style={[s.input, { color: air.ink }]} />
+      {!!text && <Touch testID="drafts-search-clear" accessibilityRole="button" accessibilityLabel={t('Clear search')} style={s.clear}
+        onPress={() => { feedback(); setText(''); }}>
+        <SymbolView name={{ ios: 'xmark.circle.fill', android: 'cancel' }} size={18} tintColor={air.muted} />
+      </Touch>}
+    </View>
+  </WayBack>;
 }
 
 /** What a row says. A swipe, a menu and a choice are about this, and end when somebody else changes it. */

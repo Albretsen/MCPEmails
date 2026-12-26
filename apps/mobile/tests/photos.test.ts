@@ -262,7 +262,7 @@ test('a form keeps its photos through a lock, and lets go of them when it is sav
   // Also while the phone shows its own screen over a form nobody has changed yet.
   assert.match(form, /keep\.current\?\.\(edited \|\| onWay \|\| choosingPerson \? next : undefined\)/);
   // The next editor starts from what was saved, not from what was typed before the lock.
-  assert.match(readFileSync('src/approval/Review.tsx', 'utf8'), /if \(!on\) setTyped\(undefined\)/);
+  assert.match(readFileSync('src/approval/Review.tsx', 'utf8'), /if \(!on\) \{ setTyped\(undefined\);/);
 });
 
 test('Save waits for what is on its way, and makes no new version of an email that is the same', () => {

@@ -1,2 +1,7 @@
 // nb, es, fr, zh, de, pt, ja, it, ko
-export default {} as Record<string, readonly string[]>;
+export default {
+  "Request": ["Forespørsel","Solicitud","Demande","请求","Anfrage","Pedido","依頼","Richiesta","요청"],
+  "Couldn’t open this request": ["Kunne ikke åpne forespørselen","No se pudo abrir la solicitud","Impossible d’ouvrir la demande","无法打开请求","Anfrage konnte nicht geöffnet werden","Não foi possível abrir o pedido","依頼を開けません","Impossibile aprire la richiesta","요청을 열 수 없습니다"],
+  "Check your connection and open it again from Attention.": ["Sjekk tilkoblingen og åpne den fra Oppfølging.","Comprueba la conexión y abre la solicitud desde Pendientes.","Vérifiez la connexion et rouvrez la demande dans « À traiter ».","请检查连接并从“待办”重新打开。","Verbindung prüfen und unter „Offen“ erneut öffnen.","Confira a conexão e reabra em Pendências.","接続を確認し「要対応」から開き直してください。","Controlla la connessione e riapri da Da gestire.","연결을 확인하고 확인 필요에서 다시 여세요."],
+  "Filter activity": ["Filtrer aktivitet","Filtrar actividad","Filtrer l’activité","筛选活动","Aktivität filtern","Filtrar atividade","アクティビティを絞り込む","Filtra attività","활동 필터"],
+};

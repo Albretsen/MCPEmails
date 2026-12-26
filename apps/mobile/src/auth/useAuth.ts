@@ -12,6 +12,7 @@ import { hosted, prepareAccount } from './accountTransport';
 import type { Options } from './fixtureClient';
 import { createSession, type Provider } from './session';
 import { attentionReader, environment, apple, signInMethods, oauth, staging, storageKey as key } from './providers';
+import { kept, known, passing } from '../storage/kept';
 
 const developmentTools: typeof import('./development') | null = __DEV__ ? require('./development') : null;
 const regular = createSession(developmentTools && environment === 'fixture' ? developmentTools.localAuth : staging, {
@@ -35,6 +36,7 @@ const regular = createSession(developmentTools && environment === 'fixture' ? de
     return SecureStore.deleteItemAsync(key);
   },
   verify,
+  known: id => known(environment, id),
 }, attentionReader);
 
 async function verify() {
@@ -156,6 +158,8 @@ export function useAuth(mode: 'automatic' | 'buttons' | 'regular' = 'regular') {
   return {
     ...state, error: state.error ? t(state.error) : state.error, environment, automatic: !!local,
     setVerifyDecisions: session.setVerifyDecisions,
+    /** What this person has on the phone. */
+    kept: local ? passing : kept,
     request: local?.request ?? regularRequest, methods, biometric: biometric === 'Biometrics' ? t(biometric) : biometric,
     retryMethods() { setMethods(undefined); retryMethods(n => n + 1); },
     signedOut: () => session.snapshot().status === 'signedOut',

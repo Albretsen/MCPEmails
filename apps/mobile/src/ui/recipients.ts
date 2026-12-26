@@ -5,8 +5,5 @@ export function shortTo(to: readonly string[]): { first?: string; more: number }
   return { first: all[0], more: Math.max(0, different.size - 1) };
 }
 
-/** An address that may go on the next line after its @ and its dots. In one piece it is broken in the middle of a word. */
-export const foldable = (address: string) => address.replace(/[@.](?=.)/g, '$&\u200b');
-
 /** The beginning of an email as one line. */
 export const firstWords = (body?: string) => body?.replace(/\s+/g, ' ').trim().slice(0, 240) || undefined;

@@ -1,8 +1,9 @@
 import { SymbolView } from '../ui/Symbol';
-import { Image, View } from 'react-native';
+import { Image, useWindowDimensions, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 import { useAttention } from '../attention/theme';
 import type { Assistant } from './model';
+import { iconScale } from '../ui/scale.ts';
 import { CLIENT_LOGOS as logos } from '../../../web/components/dashboard/clientLogos.js';
 import { paths } from './marks/paths';
 
@@ -33,14 +34,17 @@ function isVector(name: Assistant | MailProvider): name is keyof typeof vectors 
 
 export function SetupMark({ name, large }: { name: Assistant | MailProvider; large?: boolean }) {
   const air = useAttention();
-  const size = large ? 42 : name === 'gmail' || name === 'outlook' ? 32 : name === 'icloud' ? 28 : 24;
+  // Beside text it grows like any icon.
+  const grown = iconScale(useWindowDimensions().fontScale);
+  const size = large ? 42 : grown * (name === 'gmail' || name === 'outlook' ? 32 : name === 'icloud' ? 28 : 24);
+  const box = large ? 48 : 32 * grown;
   const colors: Partial<Record<Assistant | MailProvider, string>> = {
     Claude: '#D97757', 'VS Code': '#0078D4', Muse: '#0866FF', Zed: '#2673DF', Raycast: '#FF6363', Warp: '#01A4FF',
   };
   const color = colors[name] ?? (air.dark ? '#fff' : '#000');
   return (
     <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants"
-      style={{ width: large ? 48 : 32, height: large ? 48 : 32, alignItems: 'center', justifyContent: 'center' }}>
+      style={{ width: box, height: box, alignItems: 'center', justifyContent: 'center' }}>
       {name === 'imap' ? <SymbolView name={{ ios: 'at', android: 'alternate_email' }} size={25} tintColor={air.blue} />
         : isVector(name) ? <Svg width={size} height={size} viewBox={vectors[name].viewBox}>
           <Path d={vectors[name].d} fill={color} fillRule={name === 'Other' ? 'evenodd' : 'nonzero'} />

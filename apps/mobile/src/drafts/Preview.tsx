@@ -1,16 +1,17 @@
 import { DarkTheme, DefaultTheme, NavigationContainer, useNavigationContainerRef } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { useState } from 'react';
-import { typed, UnsavedProvider } from '../approval/unsaved';
+import { UnsavedProvider } from '../approval/unsaved';
 import { UndoCard } from '../attention/DecisionToast';
 import { useAttention } from '../attention/theme';
 import { t } from '../i18n/index.ts';
 import { SystemTabs, Tab, TabPane } from '../navigation/TabBar';
 import { TabHeader } from '../navigation/TabHeader';
 import type { TabRoutes } from '../navigation/tabs';
-import { ReviewHeader } from '../notifications/OpeningReview';
 import { sampleSettings } from '../settings/presentation';
 import { Page } from '../settings/Rows';
+import { createStore } from '../storage/store.ts';
+import { pageLayout, pageOptions } from '../ui/Header';
 import { useReducedMotion } from '../ui/Motion';
 import { undo } from '../ui/undo.ts';
 import type { Ref } from './contract.ts';
@@ -24,15 +25,15 @@ import { createDrafts } from './store.ts';
 
 type Routes = { Tabs: undefined; Draft: Ref };
 const Stack = createNativeStackNavigator<Routes>();
+const kept = createStore().shelf('sample', '');
 
 /** The Drafts tab with sample data, for a development build without an account. */
 export function DraftsPreview({ scenario, exit }: { scenario: DraftScenario; exit: () => void }) {
   const air = useAttention();
   const reduced = useReducedMotion();
-  const [{ store, outbox, kept }] = useState(() => {
+  const [{ store, outbox }] = useState(() => {
     const store = createDrafts(sampleRequest('sample', scenario), 'sample');
-    const kept = typed.for('sample');
-    return { store, kept, outbox: createOutbox(store, undo, { kept }) };
+    return { store, outbox: createOutbox(store, undo, { kept }) };
   });
   const pages = useNavigationContainerRef<Routes>();
   const [selecting, setSelecting] = useState(false);
@@ -45,8 +46,8 @@ export function DraftsPreview({ scenario, exit }: { scenario: DraftScenario; exi
     <NavigationContainer ref={pages} initialState={{ routes: [{ name: 'Tabs', state: { index: 1, routes:
       [{ name: 'Attention' }, { name: 'Drafts' }, { name: 'Automations' }, { name: 'Activity' }] } }] }}
       theme={{ ...theme, colors: { ...theme.colors, background: air.page, card: air.page, primary: air.blue } }}>
-      <Stack.Navigator screenOptions={{ headerShown: false, animation: reduced ? 'none' : 'default' }}>
-        <Stack.Screen name="Tabs">
+      <Stack.Navigator screenOptions={pageOptions(air, reduced)} screenLayout={pageLayout}>
+        <Stack.Screen name="Tabs" options={{ headerShown: false, title: t('Drafts') }}>
           {({ navigation }) => <SystemTabs data={data} reduced={reduced} hidden={selecting}>
             <Tab.Screen name="Attention">{() => empty('Attention')}</Tab.Screen>
             <Tab.Screen name="Drafts">
@@ -57,7 +58,7 @@ export function DraftsPreview({ scenario, exit }: { scenario: DraftScenario; exi
             <Tab.Screen name="Activity">{() => empty('Activity')}</Tab.Screen>
           </SystemTabs>}
         </Stack.Screen>
-        <Stack.Screen name="Draft" layout={({ navigation, children }) => <><ReviewHeader back={navigation.goBack} title={t('Draft')} />{children}</>}>
+        <Stack.Screen name="Draft" options={{ title: t('Draft') }}>
           {({ navigation, route }) => <DraftReview target={route.params} back={navigation.goBack} openAttention={navigation.goBack} reconnect={() => false} />}
         </Stack.Screen>
       </Stack.Navigator>

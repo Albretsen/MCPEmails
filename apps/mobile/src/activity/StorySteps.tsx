@@ -1,9 +1,10 @@
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { panel, useAttention } from '../attention/theme';
 import { moment } from '../i18n/dates.ts';
 import { rowStyles } from '../ui/JoinedCard';
 import type { MailStatus } from '../ui/MailRow';
 import { SymbolView, type SymbolViewProps } from '../ui/Symbol';
+import { Words } from '../ui/Words';
 import type { State, Step } from './timeline.ts';
 
 const icons: Record<Step['state'], SymbolViewProps['name']> = {
@@ -25,7 +26,7 @@ export function StateLine({ status }: { status: MailStatus & { state: State } })
   const color = useAttention()[status.tone];
   return <View style={s.state}>
     <SymbolView name={icons[status.state]} size={18} tintColor={color} />
-    <Text accessibilityLiveRegion="polite" style={[s.now, { color }]}>{status.text}</Text>
+    <Words beside={75} accessibilityLiveRegion="polite" style={[s.now, { color }]}>{status.text}</Words>
   </View>;
 }
 
@@ -41,8 +42,8 @@ export function StorySteps({ steps, tone, now }: { steps: Step[]; tone: MailStat
           {!last && <View style={[s.thread, { backgroundColor: air.line }]} />}
         </View>
         <View style={[s.copy, !last && s.apart]}>
-          <Text style={[rowStyles.name, { color: air.ink }]}>{text}</Text>
-          {at && <Text style={[rowStyles.detail, { color: air.muted }]}>{moment(at, now)}</Text>}
+          <Words beside={119} style={[rowStyles.name, { color: air.ink }]}>{text}</Words>
+          {at && <Words beside={119} style={[rowStyles.detail, { color: air.muted }]}>{moment(at, now)}</Words>}
         </View>
       </View>;
     })}
@@ -54,7 +55,7 @@ const s = StyleSheet.create({
   now: { fontSize: 15, lineHeight: 20, fontWeight: '600', flexShrink: 1 },
   steps: { paddingHorizontal: 16, paddingVertical: 14 },
   step: { flexDirection: 'row', gap: 12 },
-  rail: { width: 28, alignItems: 'center' },
+  rail: { minWidth: 28, alignItems: 'center' },
   thread: { flex: 1, width: 2, borderRadius: 1, marginVertical: 4 },
   copy: { flex: 1, gap: 2 },
   apart: { paddingBottom: 18 },

@@ -9,6 +9,7 @@ import { Action, ErrorText } from '../ui/Air';
 import { BrandMark } from '../ui/Brand';
 import { haptic } from '../ui/haptics';
 import { Touch, space } from '../ui/Touch';
+import { Words } from '../ui/Words';
 import { SetupMark } from '../onboarding/SetupMark';
 import { invoicePdf, scenarios, type Scenario } from './scenarios';
 
@@ -36,7 +37,7 @@ export function Choices({ choose }: { choose: (scenario: Scenario) => void }) {
   return <>
     {!narrow && <Wisps dark={air.dark} />}
     <View style={styles.intro}>
-      <Text accessibilityRole="header" maxFontSizeMultiplier={1.6} style={[styles.title, { color: air.ink }]}>{t("What should your assistant do?")}</Text>
+      <Words beside={40} page={540} accessibilityRole="header" style={[styles.title, { color: air.ink }]}>{t("What should your assistant do?")}</Words>
       <Text style={[styles.explanation, { color: air.body }]}>{t("Pick an example. No inbox needed.")}</Text>
     </View>
     <View style={styles.options}>
@@ -106,7 +107,7 @@ export function Answer({ scenario, onRegister, onReview }: AnswerProps) {
         <SetupMark name="ChatGPT" />
         <Text style={[styles.contextLabel, { color: air.body }]}>{t("In Claude or ChatGPT")}</Text>
       </View>
-      <Text accessibilityRole="header" maxFontSizeMultiplier={1.6} style={[styles.question, { color: air.ink }]}>“{t(scenario.question)}”</Text>
+      <Words beside={80} page={540} accessibilityRole="header" style={[styles.question, { color: air.ink }]}>{`“${t(scenario.question)}”`}</Words>
       <View style={[styles.response, { borderColor: air.line }]}>
         {scenario.id === 'invoice' ? <Invoice /> : reply ? (
           <Text style={[styles.result, { color: air.ink }]}>{t("Your reply is ready. Review it on your phone.")}</Text>

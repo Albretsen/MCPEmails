@@ -1305,6 +1305,97 @@ test('text from before the app was closed is saved when it opens, and nothing is
   assert.equal(out.undo.get()?.phase, 'open');
 });
 
+/** What an app that was closed finds on the phone: only what can be written down. */
+function phone() {
+  const texts = new Map<string, string>();
+  const kept: Memory = {
+    get: <T,>(key: string) => texts.has(key) ? JSON.parse(texts.get(key)!) as T : undefined,
+    set(key, value) { if (value === undefined) texts.delete(key); else texts.set(key, JSON.stringify(value)); },
+    all: () => [],
+  };
+  return { kept, texts, copy: () => kept.get<{ drafts: Listed[]; read: { draft: Opened }[] }>('copy/drafts')! };
+}
+const copyOf = ({ id, mailboxId, subject, to, writtenAt }: Listed, more: Partial<Opened> = {}) => opened({ id, mailboxId, subject, to, writtenAt, ...more });
+
+test('the app opens with the drafts and the texts it had, also without a connection, until the mailbox answers', async () => {
+  const { kept, copy } = phone();
+  const rows = [row(1), row(2), row(3)];
+  const first = setup(body => body.op === 'list' ? page(rows, 'more') : { drafts: [copyOf(rows[0], { text: 'Hello' }), copyOf(rows[1], { text: 'x'.repeat(60_000) })] }, undefined, { kept }, true);
+  await first.store.refresh();
+  await soon();
+  // A very long text is read again when it is opened. The list has it.
+  assert.deepEqual([copy().drafts.map(d => d.id), copy().read.map(({ draft }) => draft.id)], [['d1', 'd2', 'd3'], ['d1']]);
+
+  let answer: object | undefined;
+  const next = setup(body => { if (!answer) throw new NotAsked('Offline', true); return body.op === 'list' ? answer : { drafts: [] }; }, undefined, { kept }, true);
+  assert.deepEqual(next.store.get().drafts, rows);
+  assert.equal(next.store.peek(rows[0])!.text, 'Hello');
+  assert.equal(next.store.peek(rows[2]), undefined);
+  // Coming to the list asks for it. Without an answer everything stays.
+  next.store.visit();
+  await next.store.refresh();
+  assert.deepEqual([next.store.get().drafts, next.asked.length], [rows, 1]);
+  // What the mailbox says takes the place of all of it. Nothing older is joined to it from the phone.
+  answer = page([row(2), row(4)], 'more');
+  await next.store.refresh(false);
+  assert.deepEqual([next.store.get().drafts!.map(d => d.id), next.store.get().cursor, next.store.peek(rows[0])], [['d2', 'd4'], 'more', undefined]);
+  assert.deepEqual(copy().drafts.map(d => d.id), ['d2', 'd4']);
+});
+
+test('a lock gives the drafts back at once, and what ended behind it is not among them, here or on the phone', async () => {
+  const { kept, copy } = phone();
+  let done = (_: object) => {};
+  const { store } = setup(body => body.op === 'list' ? page([row(1), row(2)]) : body.op === 'open' ? { drafts: [copyOf(row(1)), copyOf(row(2))] }
+    : new Promise(resolve => { done = resolve; }), undefined, { kept }, true);
+  await store.refresh();
+  await soon();
+  const sent = store.send(copyOf(row(1)));
+  store.stop();
+  assert.deepEqual(store.get().drafts!.map(d => d.id), ['d1', 'd2']);
+  done({ workspaceId: 'w', status: 'sent' });
+  assert.deepEqual(await sent, { status: 'sent' });
+  store.start();
+  assert.deepEqual([store.get().drafts!.map(d => d.id), store.peek(row(2))!.id, store.peek(row(1))], [['d2'], 'd2', undefined]);
+  assert.deepEqual([copy().drafts.map(d => d.id), copy().read.map(({ draft }) => draft.id)], [['d2'], ['d2']]);
+});
+
+test('a draft that may have been sent is read again after the app was closed', async () => {
+  const { kept, copy } = phone();
+  const { store } = setup(body => { if (body.op === 'send') throw new Error('Network'); return body.op === 'list' ? page([row(1)]) : { drafts: [copyOf(row(1))] }; }, undefined, { kept }, true);
+  await store.refresh();
+  await soon();
+  assert.equal(copy().read.length, 1);
+  assert.deepEqual(await store.send(copyOf(row(1))), { status: 'uncertain' });
+  assert.deepEqual([copy().drafts[0].unconfirmed, copy().read], [true, []]);
+  const next = setup(() => { throw new NotAsked('Offline', true); }, undefined, { kept });
+  assert.equal(next.store.peek(row(1)), undefined);
+  assert.equal(next.store.sendable(next.store.get().drafts![0]), undefined);
+});
+
+test('what a search found is not kept, and the list is there again when the search is cleared', async () => {
+  const { kept, copy } = phone();
+  const { store } = setup(body => page(body.q ? [row(7)] : [row(1), row(2)]), undefined, { kept });
+  await store.refresh();
+  store.search('seven');
+  assert.equal(store.get().drafts, undefined);
+  await store.refresh();
+  assert.deepEqual([store.get().drafts!.map(d => d.id), copy().drafts.map(d => d.id)], [['d7'], ['d1', 'd2']]);
+  store.search('');
+  assert.deepEqual(store.get().drafts!.map(d => d.id), ['d1', 'd2']);
+  // The search somebody had open is a search from the start.
+  store.stop();
+  store.start('seven');
+  assert.equal(store.get().drafts, undefined);
+});
+
+test('a copy that isn’t whole is as good as none', () => {
+  for (const text of ['{}', '[]', '3', '{"drafts":[{}],"read":[]}', JSON.stringify({ drafts: [row(1)], read: [{ draft: {} }] })]) {
+    const { kept, texts } = phone();
+    texts.set('copy/drafts', text);
+    assert.equal(setup(() => page([]), undefined, { kept }).store.get().drafts, undefined, text);
+  }
+});
+
 test('every tab uses the same pull to refresh and the same first load', () => {
   const tabs = ['settings/Feed', 'drafts/Drafts', 'automations/Automations', 'activity/Activity'].map(name => readFileSync(`src/${name}.tsx`, 'utf8'));
   assert.match(tabs[0], /<TabList testID="home" /);

@@ -3,8 +3,10 @@ import { t } from '../i18n/index.ts';
 import { SheetBanner } from '../notifications/BannerLayer';
 import { maxBytes, maxFiles, type EditAttachment } from './attachmentProtocol';
 import { Action, ErrorOutline, ErrorText } from '../ui/Air';
+import { isLow, PAGE } from '../ui/bars.ts';
 import { Exit } from '../ui/Exit';
-import { Touch, space } from '../ui/Touch';
+import { barTitle, PageFrame } from '../ui/Header';
+import { holdToRead, Touch, space } from '../ui/Touch';
 import { SymbolView } from '../ui/Symbol';
 import { type ComponentRef, type ReactNode, type Ref, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import {
@@ -39,34 +41,41 @@ type SheetProps = { title: string; children: ReactNode; close: () => void; save:
   /** A question about the sheet. It lies over all of it. */
   over?: ReactNode };
 
-// At the largest text sizes a word gets smaller rather than broken in two.
-const fit = { numberOfLines: 1, adjustsFontSizeToFit: true, minimumFontScale: .4 };
+const ios = Platform.OS === 'ios';
+// As in the bar of a page: on iOS its words don't grow, and are shown large while a finger rests on them.
+const word = { numberOfLines: 1, adjustsFontSizeToFit: true, minimumFontScale: .7, allowFontScaling: !ios, maxFontSizeMultiplier: 1.3 };
 
 function Sheet({ title, children, close, save, busy = false, locked = false, scroll, over }: SheetProps) {
   const air = useAttention();
-  // A phone on its side has little left above the keyboard.
-  const low = useWindowDimensions().height < 500;
+  const low = isLow(useWindowDimensions().height);
+  const [cancel, done] = [t('Cancel'), t('Save')];
   return (
     <Modal visible animationType="slide" presentationStyle="pageSheet" onRequestClose={close}>
       <SafeAreaProvider>
         <SafeAreaView importantForAccessibility={over ? 'no-hide-descendants' : 'auto'} style={[s.fill, { backgroundColor: air.page }]}>
-          <KeyboardAvoidingView style={s.fill} behavior={Platform.OS === 'android' ? 'height' : undefined}>
-            <View style={[s.top, low && { minHeight: 48 }, { borderBottomColor: air.line }]}>
-              <Touch accessibilityRole="button" testID="cancel-draft" disabled={locked} onPress={close} style={s.action}>
-                <Text {...fit} style={[s.control, { color: air.blue }, locked && { opacity: .45 }]}>{t('Cancel')}</Text>
+          <KeyboardAvoidingView style={s.fill} behavior={ios ? undefined : 'height'}>
+            <View style={[s.top, low && { minHeight: 48 }]}>
+              <Touch accessibilityRole="button" accessibilityLabel={cancel} {...holdToRead(cancel)} testID="cancel-draft" disabled={locked} onPress={close}
+                android_ripple={{ color: air.line, borderless: true, radius: 24 }} style={[s.action, locked && { opacity: .45 }]}>
+                {ios ? <Text {...word} style={[s.control, { color: air.blue }]}>{cancel}</Text>
+                  : <SymbolView fixed name={{ ios: 'xmark', android: 'close' }} size={24} tintColor={air.ink} />}
               </Touch>
-              <Text {...fit} accessibilityRole="header" style={[s.title, { color: air.ink }]}>{title}</Text>
-              <Touch accessibilityRole="button" testID="save-draft" accessibilityState={{ busy, disabled: busy }}
+              <View {...holdToRead(title)} style={s.title}>
+                <Text {...word} maxFontSizeMultiplier={1.6} accessibilityRole="header" style={[barTitle, { color: air.ink }]}>{title}</Text>
+              </View>
+              <Touch accessibilityRole="button" accessibilityLabel={done} {...holdToRead(done)} testID="save-draft" accessibilityState={{ busy, disabled: busy }}
                 disabled={busy} onPress={save} style={s.action}>
-                <Text {...fit} style={[s.control, { color: air.blue, fontWeight: '600' }, busy && { opacity: 0 }]}>{t('Save')}</Text>
+                <Text {...word} style={[s.control, { color: air.blue, fontWeight: '600' }, busy && { opacity: 0 }]}>{done}</Text>
                 {busy && <ActivityIndicator color={air.blue} style={StyleSheet.absoluteFill} />}
               </Touch>
             </View>
-            <ScrollView ref={scroll} pointerEvents={locked ? 'none' : 'auto'} contentContainerStyle={s.scroll} automaticallyAdjustKeyboardInsets
-              // On Android a drag would close the keyboard at once, and with it the people somebody scrolls to.
-              keyboardShouldPersistTaps="handled" keyboardDismissMode={Platform.OS === 'ios' ? 'interactive' : 'none'}>
-              {children}
-            </ScrollView>
+            <PageFrame>
+              <ScrollView ref={scroll} pointerEvents={locked ? 'none' : 'auto'} contentContainerStyle={s.scroll} automaticallyAdjustKeyboardInsets
+                // On Android a drag would close the keyboard at once, and with it the people somebody scrolls to.
+                keyboardShouldPersistTaps="handled" keyboardDismissMode={ios ? 'interactive' : 'none'}>
+                {children}
+              </ScrollView>
+            </PageFrame>
           </KeyboardAvoidingView>
         </SafeAreaView>
         <Exit>{over}</Exit>
@@ -87,6 +96,8 @@ type EditorProps = {
     form: string;
     /** What was typed here before the app was locked or restarted. */
     typed?: Draft;
+    /** It was saved, and the server didn’t take it. */
+    problem?: Problem;
     /** Told about everything that isn’t saved yet, and `undefined` once there is nothing. */
     keep?: (next: Draft | undefined) => void;
     /** Resolves to why nothing is known to be saved. The editor then stays open, with everything typed in it. */
@@ -156,7 +167,7 @@ export function EditDraft({ draft, local, simulation, cancel, save, live }: Edit
   /** Save was tapped while a photo was still on its way. */
   const [waiting, wait] = useState(false);
   const locked = saving || !!live?.saving;
-  const [failed, setFailed] = useState<Problem>();
+  const [failed, setFailed] = useState(live?.problem);
   // What kept the last try from being saved, shown where it is until something changes.
   const [wrong, setWrong] = useState<DraftProblem & { about: string }>();
   // Not when only the keyboard closed: that turns typed addresses into the same ones, a moment later.
@@ -185,6 +196,13 @@ export function EditDraft({ draft, local, simulation, cancel, save, live }: Edit
       { text: t('Discard'), style: 'destructive', onPress: leave },
     ]);
   }
+  useEffect(() => {
+    if (!live?.problem) return;
+    haptic.error();
+    setFailed(live.problem);
+    show();
+  }, [live?.problem]);
+  /** `renew`: its request is put back up for approval first. */
   async function commit(renew = false) {
     if (locked) return;
     Keyboard.dismiss();
@@ -340,11 +358,12 @@ function Options({ title, choices, selected, choose, prefix }: OptionsProps) {
 
 const s = StyleSheet.create({
   fill: { flex: 1 },
-  top: { paddingHorizontal: space[12], minHeight: 60, flexDirection: 'row', alignItems: 'center', borderBottomWidth: StyleSheet.hairlineWidth },
-  title: { fontSize: 17, fontWeight: '600', flex: 1, textAlign: 'center' },
-  action: { minHeight: 44, minWidth: 70, maxWidth: '32%', paddingHorizontal: 6, justifyContent: 'center', alignItems: 'center' },
+  top: { paddingHorizontal: ios ? space[12] : space[4], minHeight: 60, flexDirection: 'row', alignItems: 'center' },
+  title: { flex: 1, marginLeft: ios ? 0 : space[8] },
+  action: { ...ios ? { minHeight: 44, minWidth: 70, maxWidth: '32%' } : { minHeight: 48, minWidth: 48, maxWidth: '40%' },
+    paddingHorizontal: 6, justifyContent: 'center', alignItems: 'center' },
   control: { fontSize: 17 },
-  scroll: { padding: space[20], gap: space[20], width: '100%', maxWidth: 600, alignSelf: 'center' },
+  scroll: { padding: space[20], gap: space[20], width: '100%', maxWidth: PAGE, alignSelf: 'center' },
   options: { gap: space[8] },
   option: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 52, paddingHorizontal: space[16], paddingVertical: space[12] },
   section: { fontSize: 15, fontWeight: '600', marginHorizontal: space[4] },

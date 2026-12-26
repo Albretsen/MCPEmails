@@ -17,12 +17,10 @@ function clear() {
   for (const name of ['Attachments', ...pickers]) remove(new Directory(Paths.cache, name));
 }
 
-/** A file somebody added to a text waits with that text, also when the app is closed and opened again. */
-const own = 'own-';
-const week = 7 * 24 * 3600_000;
 const started = Date.now();
 let begun = false;
-/** What an earlier run fetched goes before this one adds anything: nobody knows any more which email it was in. */
+/** What an earlier run left here goes before this one adds anything. A file that was added to a text waits with that
+ * text, encrypted (settings/edits.ts), and is brought back from there. */
 function begin() {
   if (begun) return;
   begun = true;
@@ -33,23 +31,21 @@ function begin() {
       // A file that was chosen just now is still on its way from there.
       if (place.exists && changed(place) < started) remove(place);
     }
-    for (const place of home().list()) {
-      if (place instanceof Directory && !(place.name.startsWith(own) && started - changed(place) < week)) remove(place);
-    }
+    for (const place of home().list()) if (place instanceof Directory) remove(place);
   } catch { /* Nothing was ever there. */ }
 }
 // Also when no file is opened. After the first screen, which is waiting for other things.
 setTimeout(begin, 4000);
 
-function newPlace(kind = '') {
+function newPlace(name: string = randomUUID()) {
   begin();
   const folder = home();
   if (!folder.exists) {
     folder.create({ intermediates: true, idempotent: true });
     native?.keepPrivate?.(folder.uri);
   }
-  const place = new Directory(folder, kind + randomUUID());
-  place.create();
+  const place = new Directory(folder, name);
+  place.create({ idempotent: true });
   return place;
 }
 
@@ -87,7 +83,7 @@ export const wipeFiles = loader.wipe;
 
 /** Takes over a file somebody chose. A copy that a picker made for the app is moved, anything else is copied. */
 export function takeFile(uri: string, name: string) {
-  const file = new File(newPlace(own), storedName(name));
+  const file = new File(newPlace(), storedName(name));
   const from = new File(uri);
   if (uri.startsWith(Paths.cache.uri)) from.moveSync(file);
   else from.copySync(file);
@@ -96,9 +92,19 @@ export function takeFile(uri: string, name: string) {
 }
 /** Where a file that was added earlier is now. An update of the app moves its folders, so only the end of the address counts. */
 export function foundFile(uri: string) {
+  // One that an earlier run left is about to go.
+  begin();
   const before = new File(uri);
   const file = new File(home(), before.parentDirectory.name, before.name);
   return file.exists ? file.uri : undefined;
+}
+/** Makes such a file again, where `foundFile` looks for it. */
+export async function bringFile(uri: string, bytes: Uint8Array) {
+  const before = new File(uri);
+  const file = new File(newPlace(before.parentDirectory.name), before.name);
+  file.create({ overwrite: true });
+  native?.keepPrivate?.(file.uri);
+  await file.write(bytes);
 }
 /** A copy nobody needs any more: one from here, or one a picker left. */
 export function dropFile(uri: string) {

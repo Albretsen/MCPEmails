@@ -53,7 +53,7 @@ export function SendTime({ email, text, value, original, action, gone, waiting, 
             const options = { value: date, mode, onValueChange: change,
               ...(mode === 'date' ? { minimumDate: new Date(now), maximumDate: new Date(now + 365 * 86400000) } : {}) };
             return Platform.OS === 'ios'
-              ? <Row key={mode} title={title} end={<DateTimePicker {...options} display="compact" testID={'activity-' + mode}
+              ? <Row key={mode} title={title} value={<DateTimePicker {...options} display="compact" testID={'activity-' + mode}
                 accessibilityLabel={mode === 'date' ? t('Send date') : t('Send time')} themeVariant={air.dark ? 'dark' : 'light'} accentColor={air.blue} />} />
               : <Row key={mode} id={'activity-' + mode} title={title} detail={mode === 'date' ? shortDate(date) : clock(date)}
                 onPress={() => DateTimePickerAndroid.open(options)} />;

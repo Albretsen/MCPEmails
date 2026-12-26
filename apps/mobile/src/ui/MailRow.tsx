@@ -6,11 +6,13 @@ import { clock, type expiry, moment, recent } from '../i18n/dates.ts';
 import { t } from '../i18n/index.ts';
 import { Chevron, glide, gliding, rowStyles } from './JoinedCard';
 import { useReducedMotion } from './Motion';
-import { foldable, shortTo } from './recipients.ts';
+import { shortTo } from './recipients.ts';
 import { useRowActions } from './RowActions';
+import { iconScale, LARGE } from './scale.ts';
 import { Check } from './Selection';
 import { SymbolView } from './Symbol';
 import { Touch, space } from './Touch';
+import { Words } from './Words';
 
 export type MailStatus = { text: string; tone: 'blue' | 'amber' | 'error' | 'green' | 'muted' };
 
@@ -55,9 +57,12 @@ export function MailRow({ id, subject, time, dated, to, files = 0, scheduled, st
   const air = useAttention();
   const calm = useReducedMotion();
   const actions = useRowActions();
-  const large = useWindowDimensions().fontScale > 1.55;
+  const { fontScale } = useWindowDimensions();
+  const large = fontScale > LARGE;
   const lines = large ? undefined : 1;
   const choosing = checked !== undefined;
+  // The margins, the icon, and a check in front or an arrow at the end.
+  const beside = 72 + (icon ? 28 * iconScale(fontScale) + 12 : 0) + (choosing ? 52 : 36);
   const moves = calm ? undefined : move;
   const small = [s.small, { color: air.muted }];
   const { first, more } = shortTo(to ?? []);
@@ -82,11 +87,11 @@ export function MailRow({ id, subject, time, dated, to, files = 0, scheduled, st
         {icon}
         <Animated.View {...moves?.text} style={rowStyles.copy}>
           <View style={s.line}>
-            <Text numberOfLines={lines} style={[rowStyles.subject, s.grow, { color: air.ink }]}>{subject}</Text>
+            <Words beside={beside} numberOfLines={lines} style={[rowStyles.subject, s.grow, { color: air.ink }]}>{subject}</Words>
             {!large && written}
           </View>
           {(!!place || files > 0) && <View style={[s.line, large && s.wrap]}>
-            {!!place && <Text numberOfLines={lines} style={[rowStyles.detail, s.shrink, { color: air.body }]}>{large ? foldable(place) : place}</Text>}
+            {!!place && <Words beside={beside} numberOfLines={lines} style={[rowStyles.detail, s.shrink, { color: air.body }]}>{place}</Words>}
             {more > 0 && <Text style={[rowStyles.detail, { color: air.muted }]}>+{more}</Text>}
             {files > 0 && <Animated.View {...moves?.text} style={[s.fact, !large && s.end]}>
               <SymbolView name={{ ios: 'paperclip', android: 'attach_file' }} size={14} tintColor={air.muted} />

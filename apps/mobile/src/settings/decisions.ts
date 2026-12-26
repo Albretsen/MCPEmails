@@ -1,4 +1,3 @@
-import { requireOptionalNativeModule } from 'expo';
 import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { AccessibilityInfo, AppState, Platform } from 'react-native';
 import { approvalLabel } from '../approval/ReviewControls';
@@ -13,6 +12,7 @@ import { reviewDraft, type DraftCheck } from './approval';
 import { approvable, eligible, selectionKey, type Decision } from './batch';
 import type { AppData, AttentionItem } from './contract';
 import { createDecisions, type Order, type Target } from './decisionQueue.ts';
+import { finish } from './extraTime';
 
 /** `opened`: decided on its own page, which has shown everything about it and has asked for Face ID where that is needed.
  * `check`: the comparison with the inbox that page started. An approval waits for it, the person doesn't. */
@@ -44,9 +44,6 @@ export const decisions = createDecisions({
   trouble() { haptic.error(); rating.hold(); },
 });
 
-// iOS stops the app moments after it is left. This gives it the time to tell the server.
-const extra = requireOptionalNativeModule<{ begin(): void; end(): void }>('BackgroundTime');
-
 /** Undo stays as long as this person needs to read it and get there. */
 async function setReading() {
   const [reader, recommended] = await Promise.all([
@@ -62,13 +59,10 @@ AppState.addEventListener('change', state => {
   if (state === 'active') {
     decisions.wake();
     void setReading();
-  } else if (state === 'background' && undo.busy()) {
-    extra?.begin();
-    void undo.flush().finally(() => extra?.end());
-  }
+  } else if (state === 'background' && undo.busy()) finish(undo.flush());
 });
 
-type Signed = {
+type Signed = Pick<Order, 'arrived'> & {
   request: Access['request']; data?: AppData; verifyDecisions: boolean;
   /** A real account, not a sample. */
   live: boolean;
@@ -108,7 +102,7 @@ export function useDecisions(signed: Signed): Decide {
     function run() {
       const { request, data, live } = now.current;
       const left = new Set(current().map(selectionKey));
-      return !!data && decisions.decide({ ...how, live, action, noDelivery: data.noDelivery === true,
+      return !!data && decisions.decide({ ...how, live, action, noDelivery: data.noDelivery === true, arrived: now.current.arrived,
         owner: { request, userId: data.user.id, workspaceId: data.workspaceId }, items: chosen.filter(item => left.has(selectionKey(item))) });
     }
     if (opened || !now.current.verifyDecisions) return run();

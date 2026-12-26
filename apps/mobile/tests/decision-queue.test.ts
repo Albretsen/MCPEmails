@@ -209,21 +209,53 @@ test('a second tap on the way out decides nothing twice', async () => {
   assert.deepEqual(p.server.asked, ['approve Email 1', 'reject Email 2']);
 });
 
-test('a write under way is waited for, never refused', async () => {
-  const a = item(1);
-  const p = phone([a]);
-  let saved!: () => void;
-  p.queue.after(new Promise<void>(resolve => { saved = resolve; }));
-  p.decide('approve', [a]);
+test('words that were just edited arrive first, and the decision is about them', async () => {
+  // On this phone they have a number of their own until the server has them.
+  const [a, b] = [item(1, { revision: 2 }), item(2)];
+  const p = phone([a, b]);
+  let saved!: (item: AttentionItem) => void;
+  const arrived = (item: AttentionItem) => item.id === a.id ? new Promise<AttentionItem>(resolve => { saved = resolve; }) : Promise.resolve(item);
+  p.decide('approve', [{ ...a, revision: 1.5 }], { arrived });
   await p.pass(times.open + 3000);
   assert.deepEqual(p.server.calls, []);
-  assert.deepEqual(p.list(), []);
-  saved();
+  assert.deepEqual(p.list(), ['Email 2']);
+  // Another decision doesn’t wait for them.
+  p.decide('reject', [b], { arrived });
+  await p.pass(times.open);
+  assert.deepEqual(p.server.asked, ['reject Email 2']);
+  saved(a);
   await settle();
-  assert.deepEqual(p.server.asked, ['approve Email 1']);
-  // One that failed doesn't stop it either.
-  p.queue.after(Promise.reject(new Error('Not saved')));
-  await settle();
+  assert.deepEqual(p.server.asked, ['reject Email 2', 'approve Email 1']);
+  assert.deepEqual(p.server.attention, []);
+});
+
+test('nothing is decided about words that never arrived', async () => {
+  const [a, b] = [item(1), item(2)];
+  // The server didn’t take the edit. One of several: the others are decided.
+  const p = phone([a, b]);
+  p.decide('approve', [{ ...a, revision: 1.5 }, b], { arrived: async item => item.id === a.id ? undefined : item });
+  await p.pass(times.open);
+  assert.deepEqual(p.server.asked, ['approve Email 2']);
+  assert.deepEqual(p.list(), ['Email 1']);
+  assert.equal(p.phase(), 'failed');
+  assert.ok(p.server.calls.every(({ path }) => path !== '/settings/approval'));
+
+  // No connection for as long as a decision is tried.
+  const q = phone([a]);
+  q.decide('approve', [{ ...a, revision: 1.5 }], { arrived: () => new Promise(() => {}) });
+  await q.pass(times.open + patience - 1);
+  assert.deepEqual(q.list(), []);
+  await q.pass(1);
+  assert.deepEqual([q.server.calls, q.list(), q.phase()], [[], ['Email 1'], 'failed']);
+
+  // Signed out in between.
+  const r = phone([a]);
+  r.decide('approve', [{ ...a, revision: 1.5 }], { arrived: () => new Promise(() => {}) });
+  await r.pass(times.open);
+  r.undo.clear();
+  r.queue.clear();
+  await r.pass(patience);
+  assert.deepEqual([r.server.calls, r.heard], [[], []]);
 });
 
 test('a snapshot that still lists it doesn’t bring the row back, and nothing is drawn twice', async () => {

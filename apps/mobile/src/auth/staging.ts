@@ -190,7 +190,8 @@ export function stagingAuth(config: Config, transport: Transport) {
         throw new InvalidSession('Your organization requires single sign-on.');
       }
       if (response.status >= 500 || response.status === 408) throw new AuthError(unavailable);
-      if (type === 'refresh_token') throw new InvalidSession(invalid);
+      // Only the server's own answer ends a session, and with it what was typed. Something in between can answer anything.
+      if (type === 'refresh_token') throw reason && typeof reason === 'object' ? new InvalidSession(invalid) : new AuthError(unavailable);
       // Show only fixed copy. Auth errors can include an email or raw details.
       if ([reason?.message, reason?.msg, reason?.error_description].includes(hookDenial))
         throw new AuthError(expected?.provider === 'apple' ? appleRestricted : denied);

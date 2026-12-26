@@ -301,9 +301,9 @@ test('an edit that can not be saved says why, and moves on only past a change', 
 test('the request screen keeps the version an edit is about, also through a lock', () => {
   assert.match(screen, /saveEdit\(\{ opened: kept\?\.item \?\? item, base: base\.current \?\? item \}/);
   assert.match(screen, /base\.current = typing\?\.base \?\? mine\.item;/);
-  assert.match(screen, /base\.current = result\.base;[\s\S]{0,250}drafting\?\.set\(requestKey\(next\), \{ \.\.\.typing, base: result\.base \}/);
+  assert.match(screen, /base\.current = result\.base;[\s\S]{0,250}drafting\?\.set\(requestKey\(to\), \{ \.\.\.typing, base: result\.base \}/);
   // After the request ran out, everything typed goes along to the new one before anything is saved.
-  assert.match(screen, /if \(again\) moveTo\(next\);\s+const result = await saveEdit\(/);
+  assert.match(screen, /moveTo\(next\);\s+\}\s+const to = next;\s+const result = await saveEdit\(/);
   assert.doesNotMatch(screen, /approvalEdit\(/);
 });
 
@@ -340,7 +340,7 @@ test('a tap meant for the old version never decides the new one', async () => {
   // The newer version drops a choice made on a notification, and the page says that it changed.
   assert.match(screen, /const choice = item\?\.revision === route\.params\.revision \? route\.params\.choice : undefined;/);
   assert.match(screen, /const changed = moved \|\| !!route\.params\.changed;/);
-  assert.match(screen, /const key = approvalKey\(item\);[\s\S]*await decide\(\[item\], action, \{ opened: true/);
+  assert.match(screen, /const key = edits\?\.known\(approvalKey\(item\)\) \?\? approvalKey\(item\);[\s\S]*await decide\(\[item\], action, \{ opened: true/);
   // Every version gets its own buttons and device check.
   const review = readFileSync('src/approval/Review.tsx', 'utf8');
   assert.match(review, /const version = id \+ '-' \+ revision;/);

@@ -6,16 +6,20 @@ import { showAlert } from '../ui/alert';
 import { Switch } from '../ui/Switch';
 import { Loading } from '../ui/Loading';
 import { TabList } from '../ui/TabList';
+import { labelColumn } from '../approval/addressUtils';
 import { feedback, useAttention } from '../attention/theme';
+import { useReturned } from '../navigation/useReturned';
 import { Mark, Page, PageTitle, Row, Section, SectionHeading } from '../settings/Rows';
 import { ErrorText } from '../ui/Air';
 import { Centered, LoadProblem } from '../ui/LoadProblem';
 import { useRetry, Waiting } from '../ui/Waiting';
 import { SymbolView, type SymbolViewProps } from '../ui/Symbol';
 import { Chevron, JoinedCard, rowStyles } from '../ui/JoinedCard';
+import { iconScale, LARGE } from '../ui/scale.ts';
 import { Touch } from '../ui/Touch';
 import { undo } from '../ui/undo.ts';
 import { useFresh } from '../ui/useFresh';
+import { Words } from '../ui/Words';
 import type { Automation, Detail, Item, Run } from './contract.ts';
 import { AutomationsProvider, useAutomations, useStoppedAutomations, useWeb } from './Provider';
 import { needsFix, type Opened } from './store.ts';
@@ -50,7 +54,7 @@ function useSwitch(row: Automation, onList: boolean) {
 }
 
 // At the largest text sizes nothing is cut off, and a label gets its own line.
-const useLarge = () => useWindowDimensions().fontScale > 1.55;
+const useLarge = () => useWindowDimensions().fontScale > LARGE;
 
 function Toggle({ row, onList = false, disabled }: { row: Automation; onList?: boolean; disabled?: boolean }) {
   const { value, change } = useSwitch(row, onList);
@@ -126,24 +130,28 @@ export function Automations({ open, header }: {
 
 function Step({ value, done }: { value: number; done?: boolean }) {
   const air = useAttention();
+  const grown = iconScale(useWindowDimensions().fontScale);
   if (done) return <Mark name={{ ios: 'checkmark', android: 'check' }} tone="green" />;
-  return <View style={[s.number, { backgroundColor: air.wash }]}><Text style={[rowStyles.detail, { color: air.blue, fontWeight: '600' }]}>{value}</Text></View>;
+  return <View style={[s.number, { width: 28 * grown, height: 28 * grown, backgroundColor: air.wash }]}>
+    <Text maxFontSizeMultiplier={grown} style={[rowStyles.detail, { color: air.blue, fontWeight: '600' }]}>{value}</Text>
+  </View>;
 }
 
 function Facts({ row, canManage }: { row: Detail; canManage: boolean }) {
   const air = useAttention();
-  const large = useLarge();
+  const { fontScale } = useWindowDimensions();
+  const large = fontScale > LARGE;
   const facts = [
     [t('Inbox'), row.mailbox.email], [t('Finds'), finds(row.filter)], [t('Then'), then(row)],
     [t('Approval'), row.action !== 'forward' || row.withoutApproval === null ? '' : row.withoutApproval
       ? t('Sends without approval') : canManage ? t('You approve each forward') : t('An owner or admin approves each forward')],
     [t('Checks'), checks(row.intervalMinutes)],
   ];
+  const column = labelColumn(facts.map(([label]) => label), rowStyles.detail.fontSize, fontScale);
   return <View style={s.facts}>
     {facts.map(([label, value]) => !!value && <View key={label} accessible style={large ? s.stacked : s.fact}>
-      <Text style={[rowStyles.detail, !large && s.factLabel, { color: air.muted }]}>{label}</Text>
-      {/* A long address breaks before the @, not in the middle of a word. */}
-      <Text style={[rowStyles.detail, { color: air.ink }, !large && { flex: 1 }]}>{value.replaceAll('@', '\u200b@')}</Text>
+      <Text style={[rowStyles.detail, { color: air.muted, width: large ? undefined : column }]}>{label}</Text>
+      <Words beside={72} style={[rowStyles.detail, { color: air.ink }, !large && { flex: 1 }]}>{value}</Words>
     </View>)}
   </View>;
 }
@@ -186,8 +194,10 @@ function History({ id, page, openRun }: { id: string; page: Opened; openRun: (ru
   </Section>;
 }
 
-export function AutomationDetail({ id, openRun, openAttention, reconnect, back }: {
+export function AutomationDetail({ id, openRun, openAttention, reconnect, back, returned = false }: {
   id: string; openRun: (runId: string) => void; openAttention: () => void; back: () => void;
+  /** The app opened this page again by itself. */
+  returned?: boolean;
   /** Open the app's reconnect page for this mailbox. False when it can't, and the browser page opens instead. */
   reconnect: (mailboxId: string) => boolean;
 }) {
@@ -203,7 +213,8 @@ export function AutomationDetail({ id, openRun, openAttention, reconnect, back }
   };
   const page = state.opened[id];
   useRetry(typeof page === 'object' && page.stale, read);
-  if (!page) return <Page><Loading /></Page>;
+  const leaves = useReturned(returned, page === 'gone', back);
+  if (!page || leaves) return <Page><Loading /></Page>;
   if (typeof page !== 'object') return <Page refresh={refresh} refreshing={pulling}>
     {page === 'gone' ? <Centered alert icon={icons.unknown} title={t('This automation is no longer available.')}
       detail={t('It was deleted, or you no longer have access to its inbox.')} action={{ label: t('Go back'), id: 'automation-back', press: back }} />
@@ -240,7 +251,9 @@ export function AutomationDetail({ id, openRun, openAttention, reconnect, back }
   </Page>;
 }
 
-export function AutomationRun({ id, runId, openAttention }: { id: string; runId: string; openAttention: () => void }) {
+export function AutomationRun({ id, runId, openAttention, back, returned = false }: {
+  id: string; runId: string; openAttention: () => void; back: () => void; returned?: boolean;
+}) {
   const { store, state } = useAutomations();
   const air = useAttention();
   const [result, setResult] = useState<{ run: Run; items: Item[] } | 'gone' | 'failed'>();
@@ -261,7 +274,8 @@ export function AutomationRun({ id, runId, openAttention }: { id: string; runId:
   const refresh = () => void load(() => true);
   const row = store.known(id);
   const page = state.opened[id];
-  if (!result) return <Page><Loading /></Page>;
+  const leaves = useReturned(returned, result === 'gone' || page === 'gone', back);
+  if (!result || leaves) return <Page><Loading /></Page>;
   if (typeof result !== 'object' || !row || page === 'gone') return <Page refresh={refresh} refreshing={busy}>
     {result === 'failed' ? <LoadProblem id="run-retry" title={t('Couldn’t load this run')} busy={busy} retry={refresh} />
       : <Centered alert icon={icons.unknown} title={t('This run is no longer available.')} />}
@@ -296,10 +310,9 @@ const s = StyleSheet.create({
   fill: { flex: 1 },
   switch: { paddingRight: 16 },
   note: { fontSize: 15, lineHeight: 21 },
-  number: { width: 28, height: 28, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
+  number: { borderRadius: 100, alignItems: 'center', justifyContent: 'center' },
   facts: { paddingHorizontal: 16, paddingVertical: 14, gap: 10 },
   fact: { flexDirection: 'row', gap: 12 },
   stacked: { gap: 2 },
-  factLabel: { width: 104 },
   item: { paddingHorizontal: 16, paddingVertical: 14, gap: 3 },
 });

@@ -1,6 +1,6 @@
 import { useIsFocused, useNavigation, usePreventRemove } from '@react-navigation/native';
 import { type ComponentRef, useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
-import { AppState, Keyboard, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { AppState, Keyboard, Platform, type ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { DecisionPrompt } from '../approval/DecisionPrompt';
 import type { Draft, DraftProblem } from '../approval/fixture';
@@ -8,6 +8,7 @@ import { DraftCard, DraftHeading, reading, reviewPage } from '../approval/DraftC
 import { ReviewControls, useInlineControls } from '../approval/ReviewControls';
 import { sendCard } from '../approval/sendSummary';
 import { glance, usePlace } from '../navigation/place';
+import { useReturned } from '../navigation/useReturned';
 import { useVerification } from '../approval/useVerification';
 import { feedback, useAttention } from '../attention/theme';
 import { FileRows } from '../files/FileRows';
@@ -21,6 +22,7 @@ import { addresses } from '../approval/addressUtils';
 import { showAlert } from '../ui/alert';
 import { haptic } from '../ui/haptics';
 import { useReducedMotion } from '../ui/Motion';
+import { PageScroll } from '../ui/PageScroll';
 import { space } from '../ui/Touch';
 import { useKeyboard } from '../ui/useKeyboard';
 import type { Opened, Reading, Ref, Sending } from './contract.ts';
@@ -37,6 +39,8 @@ type Props = {
   openAttention: () => void;
   reconnect: (mailboxId: string) => boolean;
   recipientDomain?: string;
+  /** The app opened this page again by itself. */
+  returned?: boolean;
 };
 /** What Undo can't help with: an email that may have gone out before, or a reply to something that was already answered. */
 type Asking = 'send' | 'anyway' | 'again';
@@ -119,9 +123,10 @@ export function DraftReview(props: Props) {
   useEffect(() => { if (!cut) store.wake(); }, [store, cut]);
   // Closed by the person. The lock takes the page away only while the app is out of sight.
   useEffect(() => () => { if (AppState.currentState === 'active') glance.page(newest); }, [newest]);
+  const leaves = useReturned(!!props.returned, !!closed && closed.status !== 'failed', props.back);
   if (editing) return <Loaded {...props} editing={editing} unread={waiting} cut={cut} changed={changed} reload={load}
     seen={draft => { if (!waiting) glance.page(newest, draft); }} />;
-  if (!closed) return <Opening />;
+  if (!closed || leaves) return <Opening />;
   return <Closed {...props} reading={closed} retry={() => { setClosed(undefined); setAgain(n => n + 1); }} />;
 }
 
@@ -160,10 +165,10 @@ function Loaded({ target, editing, unread, cut, changed, reload, seen, back, rec
   const { base: draft, next, dirty, conflict, seed, lost } = typed;
   const air = useAttention();
   const inset = useSafeAreaInsets();
-  const inline = useInlineControls();
+  const keyboard = useKeyboard();
+  const inline = useInlineControls(!!keyboard);
   const focused = useIsFocused();
   const navigation = useNavigation();
-  const keyboard = useKeyboard();
   const reduced = useReducedMotion();
   /** A question is about the words on screen. It's gone as soon as there are others. */
   const [asked, setAsked] = useState<{ what: Asking; seed: number }>();
@@ -321,7 +326,7 @@ function Loaded({ target, editing, unread, cut, changed, reload, seen, back, rec
       : told ? undefined : error ? { text: error } : found && { text: found.text, color: air.body };
   const disconnected = typed.disconnected || result?.status === 'refused' && result.reason === 'reconnect';
   const controls = (draft.canSend || draft.canDiscard || !!about) && <ReviewControls approval={uncertain ? t('Check again') : question === 'anyway' ? t('Send anyway') : verb} decline={t('Discard')}
-    ids={{ primary: 'draft-send', secondary: 'draft-discard' }} busy={busy} spinning={checking} blocked={!uncertain && (editable && !!wrong || known !== seed)}
+    ids={{ primary: 'draft-send', secondary: 'draft-discard' }} busy={busy} spinning={checking} blocked={!uncertain && (editable && !!wrong || known !== seed)} typing={!!keyboard}
     actions={{
       primary: draft.canSend && !over ? send : undefined,
       secondary: draft.canDiscard && !over ? discard : undefined,
@@ -350,7 +355,7 @@ function Loaded({ target, editing, unread, cut, changed, reload, seen, back, rec
   </Text>;
   return <View style={{ flex: 1, backgroundColor: air.page, paddingLeft: inset.left, paddingRight: inset.right, paddingBottom: covered }}>
     <Waiting shown={cut} />
-    <ScrollView ref={scroll} testID="draft-review" contentInsetAdjustmentBehavior="never" contentContainerStyle={reviewPage}
+    <PageScroll ref={scroll} testID="draft-review" contentInsetAdjustmentBehavior="never" contentContainerStyle={reviewPage}
       // On Android a drag would close the keyboard at once, and with it the people somebody scrolls to.
       keyboardShouldPersistTaps="handled" keyboardDismissMode={Platform.OS === 'ios' ? 'interactive' : 'none'}>
       {editable ? <DraftFields editing={editing} state={typed} time={time} locked={busy} domain={recipientDomain} problem={wrong} look={look} note={latest}
@@ -363,7 +368,7 @@ function Loaded({ target, editing, unread, cut, changed, reload, seen, back, rec
         <FileRows id="draft-file" files={store.files(draft)} changed={() => void reload()} />
       </Section>}
       {inline && controls}
-    </ScrollView>
+    </PageScroll>
     {!inline && controls}
     {focused && !busy && asking && <DecisionPrompt destructive={false}
       title={asking === 'again' ? t('Send this email again?') : draft.held ? t('Ask for approval?') : t('Send this email?')}
