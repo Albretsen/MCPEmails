@@ -52,7 +52,7 @@ export type ActivityEntry = {
   status: 'approved' | 'sent' | 'scheduled' | 'rejected' | 'expired' | 'failed' | 'cancelled' | 'sending';
   createdAt: string; updatedAt: string; version: string; subject: string; recipients: string[];
   actor?: string;
-  /** Who asked, as on an attention item. */
+  /** Who asked for the approval, as on an attention item. A send has it from its request. */
   assistant?: string;
   /** The person who sent it straight from Drafts. */
   sentBy?: string; body?: string; cc?: string[]; bcc?: string[]; sendAt?: string;

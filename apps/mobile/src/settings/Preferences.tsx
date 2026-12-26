@@ -18,7 +18,10 @@ import { useAttention } from '../attention/theme';
 import { SetupMark, type MailProvider } from '../onboarding/SetupMark';
 import { AllowRules } from './AllowRules';
 import { AlertsEditor, RuleEditor } from './Editors';
+import { settle } from './leaving.ts';
 import { Finish, Mark, Page, Row, Section } from './Rows';
+import { SignOut } from './SignOut';
+import { undo } from '../ui/undo.ts';
 import { ErrorText } from '../ui/Air';
 import { Centered } from '../ui/LoadProblem';
 import type { Mailbox } from './contract';
@@ -157,8 +160,27 @@ function SettingsRoot({ store, open, onExit, scenarios, auth, setup, switchAccou
     </Section>}
     {scenarios && <Section><Row id="preview-scenarios" title={t('Preview scenarios')}
       icon={<Mark name={{ ios: 'square.grid.2x2', android: 'grid_view' }} />} onPress={scenarios} /></Section>}
-    <Finish label={preview ? t('Exit preview') : t('Sign out')} id={preview ? 'exit-preview' : 'sign-out'} action={onExit} danger={!preview} />
+    {preview ? <Finish id="exit-preview" label={t('Exit preview')} action={onExit} /> : <SignOut signOut={onExit} />}
     <AppVersion />
+  </Page>;
+}
+
+function Workspaces({ store: { data, saving, stale }, back, chooseWorkspace }: Props) {
+  const [next, setNext] = useState<string>();
+  async function choose(id: string) {
+    if (id === data.workspaceId) return back?.();
+    setNext(id);
+    if (await settle(undo)) chooseWorkspace?.(id);
+    setNext(undefined);
+  }
+  return <Page waiting={stale}>
+    <Section note={t('Requests, drafts, activity, automations and settings belong to one workspace.')}>
+      {workspaceOptions(data).map(({ id, name }, index) => <Row key={id} id={'workspace-' + index}
+        title={accountLabels({ user: data.user, workspaceName: name }).workspace}
+        // Wait for a change in this workspace to finish before leaving it.
+        selected={id === data.workspaceId} disabled={!!next || saving || (stale && id !== data.workspaceId)}
+        end={id === next ? <ActivityIndicator /> : undefined} onPress={() => void choose(id)} />)}
+    </Section>
   </Page>;
 }
 
@@ -193,15 +215,7 @@ export function Preferences(props: Props) {
       </Section>
     </Page>;
   }
-  if (page.name === 'Workspace') return <Page waiting={stale}>
-    <Section note={t('Requests, drafts, activity, automations and settings belong to one workspace.')}>
-      {workspaceOptions(data).map(({ id, name }, index) => <Row key={id} id={'workspace-' + index}
-        title={accountLabels({ user: data.user, workspaceName: name }).workspace}
-        // Wait for a change in this workspace to finish before leaving it.
-        selected={id === data.workspaceId} disabled={saving || (stale && id !== data.workspaceId)}
-        onPress={() => { if (id === data.workspaceId) props.back?.(); else props.chooseWorkspace?.(id); }} />)}
-    </Section>
-  </Page>;
+  if (page.name === 'Workspace') return <Workspaces {...props} />;
   if (page.name === 'No-approval rules') return props.auth && !store.preview
     ? <AllowRules key={data.user.id + data.workspaceId} auth={props.auth} workspaceId={data.workspaceId} /> : null;
   const connectedId = !store.preview && recentInbox(data.user.id, data.workspaceId);

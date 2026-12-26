@@ -9,7 +9,8 @@ import { Switch } from '../ui/Switch';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { Summary } from './account';
 import { openSetupPage } from '../onboarding/services';
-import { Mark, Row, Section } from '../settings/Rows';
+import { Finish, Mark, Row, Section } from '../settings/Rows';
+import { SignOut } from '../settings/SignOut';
 import type { useAuth } from '../auth/useAuth';
 import { Action, ErrorText } from '../ui/Air';
 import type { Activity, AttentionItem, Scenario } from './model';
@@ -107,11 +108,7 @@ export function Settings({ auth, setup, summary, exitPreview }: SettingsProps) {
         </Section>
         <ErrorText message={failed ? t('Couldn’t open the dashboard. Try again.') : null} />
       </>}
-      <Touch testID={auth ? 'sign-out' : 'exit-preview'} accessibilityRole="button"
-        onPress={auth ? auth.signOut : exitPreview}
-        style={[panel, s.row, s.center, { backgroundColor: air.paper }]}>
-        <Text style={[s.control, { color: auth ? air.error : air.blue }]}>{auth ? t('Sign out') : t('Exit preview')}</Text>
-      </Touch>
+      {auth ? <SignOut signOut={auth.signOut} /> : <Finish id="exit-preview" label={t('Exit preview')} action={exitPreview} />}
     </Screen>
   );
 }
@@ -247,7 +244,6 @@ const s = StyleSheet.create({
   note: { fontSize: 14, lineHeight: 20, marginHorizontal: space[4] },
   row: { minHeight: 54, paddingHorizontal: space[16], paddingVertical: space[12], flexDirection: 'row', gap: space[12], alignItems: 'center' },
   divider: { height: StyleSheet.hairlineWidth, marginLeft: space[16] },
-  center: { justifyContent: 'center' },
   centerText: { textAlign: 'center' },
   stack: { flex: 1, gap: space[4] },
   text: { fontSize: 17, flex: 1 },

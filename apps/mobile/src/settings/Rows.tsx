@@ -1,6 +1,6 @@
 import { SymbolView, type SymbolViewProps } from '../ui/Symbol';
 import { Children, Fragment, type ReactNode } from 'react';
-import { Platform, RefreshControl, ScrollView, StyleSheet, Text, type TextStyle, useWindowDimensions, View } from 'react-native';
+import { ActivityIndicator, Platform, RefreshControl, ScrollView, StyleSheet, Text, type TextStyle, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { feedback, panel, useAttention } from '../attention/theme';
 import { Touch, space } from '../ui/Touch';
@@ -105,11 +105,15 @@ export function Row({ title, detail, lines, clip, icon, onPress, onLongPress, se
   ) : <View testID={id} style={s.row} accessible={!end}>{content}</View>;
 }
 
-export function Finish({ id, label, action, danger }: { id: string; label: string; action: () => void; danger?: boolean }) {
+export function Finish({ id, label, action, danger, busy }: {
+  id: string; label: string; action: () => void; danger?: boolean; busy?: boolean;
+}) {
   const air = useAttention();
-  return <Touch testID={id} accessibilityRole="button" onPress={action}
-    style={[panel, s.row, { justifyContent: 'center', backgroundColor: air.paper }]}>
-    <Text style={[rowStyles.name, { color: danger ? air.error : air.blue }]}>{label}</Text>
+  const color = danger ? air.error : air.blue;
+  return <Touch testID={id} accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ busy, disabled: busy }}
+    disabled={busy} onPress={action} style={[panel, s.row, { justifyContent: 'center', backgroundColor: air.paper }]}>
+    {busy && <ActivityIndicator color={color} />}
+    <Text style={[rowStyles.name, { color }]}>{label}</Text>
   </Touch>;
 }
 

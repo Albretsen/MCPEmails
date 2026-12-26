@@ -48,7 +48,8 @@ import { useReducedMotion } from '../ui/Motion';
 import { Touch } from '../ui/Touch';
 import type { ActivityCommand, AppData } from './contract';
 import { Preferences } from './Preferences';
-import { Finish, Page } from './Rows';
+import { Page } from './Rows';
+import { SignOut } from './SignOut';
 import type { PreferencePage } from './presentation';
 import { type heldTaps, otherWorkspace } from './workspace';
 import { AutomationDetail, AutomationProblem, AutomationRun, Automations, AutomationsProvider } from '../automations/Automations';
@@ -290,7 +291,7 @@ export function Dashboard({ auth, joined, guide, switchAccount, onReady, consent
   if (!data) return <View style={{ flex: 1, backgroundColor: air.page, paddingTop: Platform.OS === 'android' ? inset.top : 0 }}><Page>
     <LoadProblem id="retry-account" title={openingState === 'failed' ? t('Couldn’t open this approval') : t('Can’t load this account')}
       retry={() => { if (stale) opening?.clear(); refresh(); }} />
-    <Finish id="sign-out" label={t('Sign out')} action={signOut} danger />
+    <SignOut signOut={signOut} />
   </Page></View>;
 
   const target = scoped && resolveReview(notice, scoped);
