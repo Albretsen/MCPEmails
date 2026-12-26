@@ -48,7 +48,8 @@ function Dialog({ alert }: { alert: Shown }) {
   }, [leaving]);
   const buttons: AlertButton[] = alert.buttons.length ? alert.buttons : [{}];
   const cancel = buttons.length > 1 ? buttons.find(button => button.style === 'cancel') : undefined;
-  return <View style={s.above}>
+  // iOS only hides what lies beside the view that says so, and the app's pages lie beside this one.
+  return <View accessibilityViewIsModal={!leaving} style={s.above}>
     <Question id="alert" title={alert.title} text={alert.message} email={alert.email} cancel={alerts.dismiss} choices={[
       ...buttons.filter(button => button !== cancel).map((button, index): Choice => ({
         label: button.text ?? t('OK'), id: button.id ?? (index ? 'alert-action-' + index : 'alert-action'),

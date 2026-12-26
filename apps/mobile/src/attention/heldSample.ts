@@ -28,11 +28,11 @@ const signature = 'Alex Berg\nSample Studio';
 const quote = 'On Monday, Maya Lund wrote:\n> Can you confirm the delivery date?\n> We need the prints before Friday.';
 
 function request(n: number, subject: string, body: string, more: Partial<AttentionItem> = {}): AttentionItem {
-  const { edit } = more;
+  const { edit, noEdit } = more;
   return {
     id: uuid(10 + n), mailboxId, kind: 'approval', subject, createdAt: ago(n * 7), recipients: ['maya@example.com'], revision: 1, canDecide: true,
     draft: { subject, body: [body, edit?.signature, edit?.quote].filter(Boolean).join('\n\n'), to: ['maya@example.com'], cc: [], bcc: [],
-      sendAt: null, editable: !edit },
+      sendAt: null, editable: !edit && !noEdit },
     ...more,
   };
 }
