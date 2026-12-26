@@ -21,6 +21,7 @@
  * registered in every language.
  */
 
+import { minorUnitDivisor } from '@/lib/money/minor-units';
 import { formatAmountCents, formatUsdCopy } from '@/lib/stripe/annual-offer';
 import { formatMoneyCents } from '@/lib/stripe/eur-prices';
 import { planDisplayName } from '@/lib/stripe/plans';
@@ -107,24 +108,7 @@ export function priceIn(locale: EmailLocale, cents: number, currency: string | n
   return formatUsdCopy(cents, INTL_TAG[locale]);
 }
 
-/**
- * Stripe's minor-unit exponent per currency. Most are two-decimal; these are
- * the exceptions Stripe documents (https://docs.stripe.com/currencies#zero-decimal).
- * They matter once Adaptive Pricing hands us a local amount: 1500 JPY is
- * ¥1,500, not ¥15.
- */
-const ZERO_DECIMAL = new Set([
-  'bif', 'clp', 'djf', 'gnf', 'jpy', 'kmf', 'krw', 'mga', 'pyg', 'rwf', 'ugx', 'vnd', 'vuv',
-  'xaf', 'xof', 'xpf',
-]);
-const THREE_DECIMAL = new Set(['bhd', 'jod', 'kwd', 'omr', 'tnd']);
-
-export function minorUnitDivisor(currency: string): number {
-  const code = currency.toLowerCase();
-  if (ZERO_DECIMAL.has(code)) return 1;
-  if (THREE_DECIMAL.has(code)) return 1000;
-  return 100;
-}
+export { minorUnitDivisor };
 
 /**
  * A charged amount in a language other than English. USD and EUR follow the

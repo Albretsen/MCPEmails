@@ -8,6 +8,7 @@ import { createServiceRoleClient } from '@/lib/supabase/service';
 import { stripe } from '@/lib/stripe/client';
 import { discardNewStripeCustomer, getOrCreateStripeCustomer } from '@/lib/stripe/customer';
 import { adaptivePricingParam } from '@/lib/stripe/adaptive-pricing';
+import { amountOnPrice } from '@/lib/stripe/billed-amount';
 import {
   BRL_PASS_METHODS,
   BRL_SUBSCRIPTION_METHODS,
@@ -473,9 +474,9 @@ async function previewPlanChange(args: {
         // the subscription's existing ones are passed through with it.
         ...(offer ? { discounts: offerDiscounts(subscription, offer) } : {}),
       }),
-      stripe.prices.retrieve(priceId),
+      stripe.prices.retrieve(priceId, { expand: ['currency_options'] }),
       extraMailboxes > 0 && addonPriceId
-        ? stripe.prices.retrieve(addonPriceId)
+        ? stripe.prices.retrieve(addonPriceId, { expand: ['currency_options'] })
         : Promise.resolve(null),
     ]);
 
@@ -488,12 +489,21 @@ async function previewPlanChange(args: {
       .filter((line) => line.amount < 0)
       .reduce((sum, line) => sum + Math.abs(line.amount), 0);
 
+    // Both prices in the currency the subscription is billed in, never the USD
+    // digits under another sign. If either is unreadable the renewal figure is
+    // left out (zero hides the row) and the rest of the quote stands.
+    const planAmount = amountOnPrice(price, preview.currency);
+    const addonAmount = addonPrice ? amountOnPrice(addonPrice, preview.currency) : 0;
+    const recurringCents =
+      planAmount == null || addonAmount == null
+        ? 0
+        : planAmount * (quantity ?? 1) + addonAmount * extraMailboxes;
+
     return {
       currency: preview.currency,
       amountDueNowCents: preview.amount_due,
       creditCents,
-      recurringCents:
-        (price.unit_amount ?? 0) * (quantity ?? 1) + (addonPrice?.unit_amount ?? 0) * extraMailboxes,
+      recurringCents,
       extraMailboxes,
       ...(isBusinessSeatPriceId(priceId) && quantity !== undefined ? { people: quantity } : {}),
       nextRenewalAt: renewalAfterChange(
