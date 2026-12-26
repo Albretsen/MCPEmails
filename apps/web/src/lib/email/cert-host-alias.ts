@@ -16,8 +16,9 @@
  * so nothing about TLS is weakened: we only pick a name the server proves.
  *
  * Candidates, best first: the CNAME chain of the typed host (the provider's
- * own name for it), reverse DNS of the address, then the plain (non-wildcard)
- * names on the certificate.
+ * own name for it), reverse DNS of the address, the plain (non-wildcard) names
+ * on the certificate, then for `*.host.net` the server named after the domain
+ * (`example-com.host.net`, as Dinahosting does).
  */
 import { promises as dnsPromises } from 'node:dns';
 import tls from 'node:tls';

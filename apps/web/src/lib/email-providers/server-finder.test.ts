@@ -15,6 +15,8 @@ interface World {
   servers?: Record<string, string[]>;
   cnames?: Record<string, string>;
   ptr?: Record<string, string>;
+  /** "address:port" -> name asked for -> the certificate it has for that name. */
+  perName?: Record<string, Record<string, string[]>>;
   /** Milliseconds before "address:port" answers. */
   slow?: Record<string, number>;
 }
@@ -22,14 +24,14 @@ interface World {
 const covers = (names: string[], host: string) => names.some((name) =>
   name === host || (name.startsWith('*.') && host.endsWith(name.slice(1)) && !host.slice(0, -name.length + 1).includes('.')));
 
-function world({ hosts = {}, servers = {}, cnames = {}, ptr = {}, slow = {} }: World) {
+function world({ hosts = {}, servers = {}, perName = {}, cnames = {}, ptr = {}, slow = {} }: World) {
   const dialled: string[] = [];
   const asked: string[] = [];
   const deps: ServerFinderDeps = {
     address: async (host) => { asked.push(host); return hosts[host] ?? null; },
     probe: async ({ host, address, port }: ProbeTarget) => {
       dialled.push(`${host}@${address}:${port}`);
-      const names = servers[`${address}:${port}`];
+      const names = perName[`${address}:${port}`]?.[host] ?? servers[`${address}:${port}`];
       await new Promise((resolve) => setTimeout(resolve, slow[`${address}:${port}`] ?? 0));
       if (!names) return { ok: false, cert: null };
       return covers(names, host) ? { ok: true } : { ok: false, cert: { subjectaltname: names.map((name) => `DNS:${name}`).join(', ') } };
@@ -59,9 +61,9 @@ test('mail.example.com answers for both', async () => {
   });
 });
 
-test('a DNS alias of a known provider is the answer, and nothing is connected to', async () => {
+test('a DNS alias of a known provider beats a server that answers', async () => {
   for (const label of ['imap', 'autoconfig']) {
-    const { deps, dialled } = world({
+    const { deps } = world({
       hosts: { 'mail.firma-eksempel.it': OWN },
       servers: { [`${OWN}:993`]: ['mail.firma-eksempel.it'], [`${OWN}:465`]: ['mail.firma-eksempel.it'] },
       cnames: { [`${label}.firma-eksempel.it`]: 'imaps.aruba.it' },
@@ -70,7 +72,6 @@ test('a DNS alias of a known provider is the answer, and nothing is connected to
     assert.equal(found?.source, 'cname');
     assert.equal(found?.imap.host, 'imaps.aruba.it');
     assert.equal(found?.smtp.host, 'smtps.aruba.it');
-    assert.equal(dialled.length, 0);
   }
 });
 
@@ -83,6 +84,32 @@ test('shared hosting: the certificate name on the same machine is returned', asy
   const found = await find('firma-eksempel.no', mx('firma-eksempel.no'), deps);
   assert.equal(found?.imap.host, 's28.vert-eksempel.net');
   assert.equal(found?.smtp.host, 's28.vert-eksempel.net');
+});
+
+test('a machine with a certificate per name is asked for each name it has', async () => {
+  const other = '203.0.113.12';
+  const at = (port: number) => `${OWN}:${port}`;
+  const own = { 'firma-eksempel.no': ['firma-eksempel.no'] };
+  const { deps, dialled } = world({
+    hosts: { 'mail.firma-eksempel.no': OWN, 'firma-eksempel.no': OWN, 'imap.firma-eksempel.no': other },
+    servers: { [at(993)]: ['vert-eksempel.net'], [at(465)]: ['vert-eksempel.net'] },
+    perName: { [at(993)]: own, [at(465)]: own },
+  });
+  assert.equal((await find('firma-eksempel.no', mx('mail.firma-eksempel.no'), deps))?.imap.host, 'firma-eksempel.no');
+  assert.ok(!dialled.includes(`imap.firma-eksempel.no@${at(993)}`), 'a name on another machine is not asked here');
+});
+
+test('the mail host\'s own name for the machine `mail.` is on', async () => {
+  const names = ['mail.vert-eksempel.net', 'www.vert-eksempel.net'];
+  const { deps } = world({
+    hosts: { 'mail.firma-eksempel.no': OWN, 'mail.vert-eksempel.net': OWN, 'mx1.vert-eksempel.net': '203.0.113.41' },
+    servers: { [`${OWN}:993`]: ['*.vert-eksempel.net'], [`${OWN}:587`]: names },
+  });
+  assert.deepEqual(await find('firma-eksempel.no', mx('mx1.vert-eksempel.net'), deps), {
+    source: 'probe',
+    imap: { host: 'mail.vert-eksempel.net', port: 993, security: 'tls' },
+    smtp: { host: 'mail.vert-eksempel.net', port: 587, security: 'starttls' },
+  });
 });
 
 test('a certificate name on ANOTHER machine is never used', async () => {
@@ -145,6 +172,16 @@ test('the outgoing server: smtp for imap, port 587 when 465 is closed, and none 
   assert.deepEqual((await find('firma-eksempel.no', mx('mx.firma-eksempel.no'), starttls.deps))?.smtp, { host: 'smtp.firma-eksempel.no', port: 587, security: 'starttls' });
   const closed = world({ hosts, servers: { [`${OWN}:993`]: ['imap.firma-eksempel.no'] } });
   assert.equal(await find('firma-eksempel.no', mx('mx.firma-eksempel.no'), closed.deps), null);
+});
+
+test('one slow name server does not hold up the rest', async () => {
+  const { deps } = world({
+    hosts: { 'mail.firma-eksempel.no': OWN },
+    servers: { [`${OWN}:993`]: ['mail.firma-eksempel.no'], [`${OWN}:465`]: ['mail.firma-eksempel.no'] },
+  });
+  const never = new Promise<never>(() => {});
+  const slow: ServerFinderDeps = { ...deps, address: (host) => (host.startsWith('mail.') ? deps.address(host) : never), alias: { ...deps.alias, resolveCname: () => never } };
+  assert.equal((await find('firma-eksempel.no', mx('mx.mottak-eksempel.com'), slow))?.imap.host, 'mail.firma-eksempel.no');
 });
 
 test('mail. wins over the MX, unless it is much slower', async () => {

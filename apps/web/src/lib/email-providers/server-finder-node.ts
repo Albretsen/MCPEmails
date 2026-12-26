@@ -14,8 +14,8 @@ import { legacyTlsOptions } from '../email/legacy-tls.ts';
 import type { MxRecord } from './autodiscover.ts';
 import { findMailServers, type FoundServers, type ProbeAnswer, type ProbeTarget, type ServerFinderDeps } from './server-finder.ts';
 
-/** A server across the world connects well inside this; a firewall never does. */
-const CONNECT_TIMEOUT_MS = 2000;
+/** Time for one lost packet to be sent again; a firewall never answers. */
+const CONNECT_TIMEOUT_MS = 1500;
 const PROBE_TIMEOUT_MS = 4000;
 /** Names are asked for all at once, so one slow name server costs this much. */
 const DNS_TIMEOUT_MS = 1500;
