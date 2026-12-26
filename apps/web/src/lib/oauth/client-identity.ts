@@ -371,6 +371,9 @@ const NATIVE_APP_SCHEMES: ReadonlyMap<string, VendorId | null> = new Map<string,
   ['kiro', null],
   ['raycast', null],
   ['warp', null],
+  // Tencent's desktop agent: workbuddy://workbuddy/mcp/<server>/oauth/callback
+  // on every production registration (2026-08..12).
+  ['workbuddy', null],
 ]);
 
 export type RedirectDestination =
