@@ -73,7 +73,7 @@ export function MailRow({ id, subject, time, dated, to, files = 0, scheduled, st
   const label = [subject, status?.text, place, more > 0 && (more === 1 ? t('{count} more recipient', { count: more }) : t('{count} more recipients', { count: more })),
     files > 0 && (files === 1 ? t('{count} attachment', { count: files }) : t('{count} attachments', { count: files })),
     goes && t('Scheduled for') + ' ' + goes, expires?.text, preview, source, to && inbox, when].filter(Boolean).join('. ');
-  const clockLine = !!when && <Animated.Text {...moves?.text} style={small}>{when}</Animated.Text>;
+  const written = !!when && <Animated.View {...moves?.text}><Text style={small}>{when}</Text></Animated.View>;
   return <Touch testID={id} accessibilityLabel={label} accessibilityRole={choosing ? 'checkbox' : 'button'} accessibilityState={choosing ? { checked, disabled } : { disabled }}
     {...actions} disabled={disabled} onPress={() => { feedback(); press(); }}>
     <Animated.View style={[rowStyles.row, { opacity: disabled ? .45 : 1 }, moves?.row]}>
@@ -83,7 +83,7 @@ export function MailRow({ id, subject, time, dated, to, files = 0, scheduled, st
         <Animated.View {...moves?.text} style={rowStyles.copy}>
           <View style={s.line}>
             <Text numberOfLines={lines} style={[rowStyles.subject, s.grow, { color: air.ink }]}>{subject}</Text>
-            {!large && clockLine}
+            {!large && written}
           </View>
           {(!!place || files > 0) && <View style={[s.line, large && s.wrap]}>
             {!!place && <Text numberOfLines={lines} style={[rowStyles.detail, s.shrink, { color: air.body }]}>{large ? foldable(place) : place}</Text>}
@@ -101,7 +101,7 @@ export function MailRow({ id, subject, time, dated, to, files = 0, scheduled, st
               {facts.map(({ text, look }, i) => <Fragment key={i}>{i > 0 && ' · '}<Text style={look}>{text}</Text></Fragment>)}
             </Text>
           </View>}
-          {large && clockLine}
+          {large && written}
         </Animated.View>
         {!choosing && <Animated.View {...moves?.chevron}><Chevron /></Animated.View>}
       </LayoutAnimationConfig>

@@ -161,14 +161,14 @@ export function RowActions({ id, lead, trail, menu, off = false, children }: {
       if (key) went.delete(key);
       back();
     };
-    // Out of sight first. Its place in the list closes after that. Done even when the row is gone by then: it was asked for.
+    // Out of sight first, and a frame to spare. Its place in the list closes after that. Done even when the row is gone by then: it was asked for.
     setTimeout(() => {
       if (key && !calm) went.set(key, side);
       const answer = action.press();
       // The list normally takes the row away. One that is still there after a moment comes back, never an empty place.
       if (answer) void answer.then(done => { if (done) setTimeout(stay, 1500); else stay(); }, stay);
       else stay();
-    }, calm ? 0 : OUT);
+    }, calm ? 0 : OUT + 20);
   }, [x, width, settled, calm, key, window.width, back, fold]);
   const sideOf = (action: string) => action === latest.current.lead?.id ? 1 : action === latest.current.trail?.id ? -1 : undefined;
   const chosen = useCallback((name: string) => {
