@@ -1,8 +1,10 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { languages, translate } from '../src/i18n/index.ts';
 import {
-  barOf, collapsedAt, COLUMN, docks, edge, FADE, fade, firstLine, goneAt, horizon, isLow, margin, PAGE, settledAt, sized, skyAt, smallTitle,
+  barOf, CARD, cardLayout, cardScale, collapsedAt, COLUMN, docks, edge, FADE, fade, firstLine, goneAt, horizon, isLow, margin, PAGE, settledAt, sized, skyAt, smallTitle,
 } from '../src/ui/bars.ts';
+import { textWidth } from '../src/ui/scale.ts';
 
 const phone = { ios: true, glass: true, width: 402, height: 874 };
 const bar = barOf(phone);
@@ -53,6 +55,31 @@ test('the buttons of a request stay at the bottom, also on its side, but never a
   for (const height of [402, 667, 874, 1366]) for (const fontScale of [1.6, 2, 3.1]) assert.ok(!docks({ height, fontScale }));
   // Half of a small Android screen.
   assert.ok(!docks({ height: 300, fontScale: 1 }));
+});
+
+test('the button of the card with Undo stands beside the words, or below them with large text and where a word would break', () => {
+  const upright = { width: 402, height: 874, side: 16 };
+  const low = { width: 874, height: 402, side: 62 };
+  assert.ok(!cardLayout({ ...upright, fontScale: 1 }, 'Approved', 'Undo').below);
+  assert.ok(cardLayout({ ...upright, fontScale: 1.6 }, 'Approved', 'Undo').below);
+  // A long word goes first, and only when the text is larger than normal.
+  assert.ok(!cardLayout({ ...upright, fontScale: 1 }, 'Freigegeben', 'Rückgängig').below);
+  assert.ok(cardLayout({ ...upright, fontScale: 1.3 }, 'Freigegeben', 'Rückgängig').below);
+  // Nothing to place, and no height for it.
+  assert.ok(!cardLayout({ ...upright, fontScale: 3 }, 'Sending…').below);
+  assert.ok(!cardLayout({ ...low, fontScale: 3 }, 'Freigegeben', 'Rückgängig').below);
+  assert.ok(cardLayout({ ...low, fontScale: 1 }, 'Sent').room < CARD);
+});
+
+test('no word on the card with Undo breaks, in any language, on any phone and at any text size', () => {
+  for (const [width, height, side] of [[320, 568, 16], [375, 667, 16], [402, 874, 16], [667, 375, 16], [874, 402, 62]]) {
+    for (const fontScale of [1, 1.35, 1.5, 2, 3.571]) for (const language of languages) for (const key of ['Approved', 'Rejected', 'Discarded', 'Removed']) {
+      const heading = translate(language, key);
+      const { room, beside, below } = cardLayout({ width, height, fontScale, side }, heading, translate(language, 'Undo'));
+      const size = 16 * Math.min(fontScale, cardScale({ width, height }));
+      for (const word of heading.split(' ')) assert.ok(textWidth(word) * size <= (below ? room : beside), [language, word, width, fontScale].join(' '));
+    }
+  }
 });
 
 test('a long text keeps its place when the phone is turned, there and back', () => {

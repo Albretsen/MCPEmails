@@ -3,6 +3,9 @@
 /** From here on, what stood side by side gets a line of its own. */
 export const LARGE = 1.55;
 
+/** What lies over a page, a card or a bar with buttons, grows this much at most. Larger, it would hide the page. */
+export const OVERLAY = 2;
+
 /** Icons grow with the text beside them. Beyond this they would take the room that the words need. */
 export const iconScale = (fontScale: number) => Math.min(1.6, Math.max(1, fontScale));
 
