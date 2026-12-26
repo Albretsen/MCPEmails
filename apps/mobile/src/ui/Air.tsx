@@ -125,7 +125,7 @@ export function Page({ children, sky, environment, welcome = false, registration
             </Touch>
           )}
           {!testLogin && <Text style={[styles.note, { color: air.dark ? air.body : skyDay.body }]}>
-            {environment === 'unconfigured' ? t("Sign-in is unavailable in this build") : environment === 'sample' ? t("Preview only · No account changes")
+            {environment === 'unconfigured' ? t("You can’t sign in with this version of the app.") : environment === 'sample' ? t("Preview only · No account changes")
               : environment === 'fixture' ? t("Local test · Use only @example.com accounts")
               : environment === 'production' ? 'MCPEmails' : t("MCPEmails · Staging")}
           </Text>}

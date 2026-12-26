@@ -7,7 +7,6 @@ export default {
   "Personal workspace": ["Personlig arbeidsområde","Espacio personal","Espace personnel","个人工作区","Persönlicher Arbeitsbereich","Espaço pessoal","個人用ワークスペース","Spazio personale","개인 워크스페이스"],
   "Confirm in chat": ["Bekreft i chatten","Confirmar en el chat","Confirmer dans le chat","在聊天中确认","Im Chat bestätigen","Confirmar no chat","チャットで確認","Conferma in chat","채팅에서 확인"],
   "Paused": ["Pauset","Inactiva","Inactive","已关闭","Aus","Desativada","オフ","In pausa","일시 중지됨"],
-  "Can’t load this account": ["Kan ikke laste kontoen","No se puede cargar la cuenta","Impossible de charger le compte","无法加载账户","Konto nicht verfügbar","Não foi possível carregar a conta","アカウントを読み込めません","Impossibile caricare l’account","계정을 불러올 수 없습니다"],
   "Details": ["Detaljer","Detalles","Détails","详细信息","Details","Detalhes","詳細","Dettagli","세부 정보"],
   "Inbox reconnected": ["Postkassen er tilkoblet igjen","Buzón reconectado","Boîte reconnectée","邮箱已重新连接","Postfach wieder verbunden","Caixa reconectada","再接続しました","Casella ricollegata","메일함 다시 연결됨"],
   "This request is read-only.": ["Du kan bare lese denne forespørselen.","Solicitud de solo lectura.","Demande en lecture seule.","此请求为只读。","Anfrage schreibgeschützt.","Pedido somente leitura.","この依頼は読み取り専用です。","Richiesta in sola lettura.","읽기 전용 요청입니다."],

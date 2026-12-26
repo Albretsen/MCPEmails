@@ -93,7 +93,7 @@ export function ProviderSignIn({
         </View>
       ) : <View style={[styles.actions, registration ? styles.registration : styles.signIn]}>
         {loading && <ActivityIndicator accessibilityLabel={t("Checking sign-in methods")} color={air.blue} />}
-        {closed && <Text accessibilityLiveRegion="polite" style={[styles.context, { color: air.body }]}>{t("New accounts are unavailable right now. You can still sign in with an existing account.")}</Text>}
+        {closed && <Text accessibilityLiveRegion="polite" style={[styles.context, { color: air.body }]}>{t("You can’t create an account right now. You can still sign in.")}</Text>}
         {unavailable && (
           <>
             {focused && <ErrorText id="auth-notice" message={t("Couldn’t load the sign-in options. Check your connection and try again.")} />}

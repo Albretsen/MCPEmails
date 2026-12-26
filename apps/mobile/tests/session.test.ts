@@ -107,7 +107,7 @@ test('failed secure removal keeps the user on a recoverable screen until sign-ou
   f.device.remove = async () => { throw Error('internal'); };
   await f.controller.signOut();
   assert.equal(f.controller.snapshot().status, 'offline');
-  assert.match(f.controller.snapshot().error ?? '', /Unlock your device/);
+  assert.match(f.controller.snapshot().error ?? '', /Unlock your phone/);
   assert.ok(f.saved);
   f.device.remove = remove;
   await f.controller.signOut();
@@ -771,13 +771,13 @@ test('logout clears local state and preserves real revocation warnings after acc
     const f = setup();
     await f.controller.retry();
     f.api.revoke = async () => {
-      if (banned) throw new InvalidSession('This account is no longer accessible.');
+      if (banned) throw new InvalidSession('This account can’t be used anymore.');
       throw new Error('offline');
     };
     await f.controller.signOut();
     assert.equal(f.saved, null);
     assert.equal(f.controller.snapshot().status, 'signedOut');
-    assert.match(f.controller.snapshot().error ?? '', banned ? /no longer accessible/ : /confirm sign-out/);
+    assert.match(f.controller.snapshot().error ?? '', banned ? /can’t be used anymore/ : /signed out on this phone, but we couldn’t confirm it/);
   }
 });
 
