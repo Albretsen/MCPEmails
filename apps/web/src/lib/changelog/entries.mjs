@@ -44,6 +44,13 @@ export const KINDS = ['added', 'improved', 'fixed', 'changed'];
 export const ENTRIES = [
   {
     date: '2026-12-26',
+    kind: 'fixed',
+    title: 'Searching QQ Mail in Chinese finds the right emails',
+    body:
+      'Searching a QQ Mail inbox for Chinese words now returns the emails that contain them. Before, QQ Mail could misread the search and answer with other emails instead.',
+  },
+  {
+    date: '2026-12-26',
     kind: 'improved',
     title: "Sign-up, sign-in and approval pages open in your browser's language",
     body:
