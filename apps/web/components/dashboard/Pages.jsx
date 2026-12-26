@@ -86,7 +86,7 @@ import { pricingCompareHref } from '@/lib/billing/upgrade-intent.mjs';
 import { inboxCapOffer } from '@/lib/billing/inbox-cap-offer.mjs';
 import { founderCapCopy } from '@/lib/billing/founder-cap-copy.mjs';
 import FounderPriceNote from './FounderPriceNote';
-import { usePriceText } from './price-currency';
+import { usePaysInRupees, usePriceText } from './price-currency';
 import { multiInboxPromptVariant } from '@/lib/onboarding/multi-inbox-prompt.mjs';
 import { graceEndNote, showPlanSummary, usageMeterLevel as flowBMeterLevel } from '@/lib/onboarding/flow-b.mjs';
 import { PlanSummaryCard } from '../convert/PlanSummaryCard';
@@ -6780,28 +6780,6 @@ const BILLING_PLANS = [
   },
 ];
 
-/**
- * Format a Stripe amount for display.
- *
- * Stripe reports money in the currency's smallest unit, which is NOT always
- * 1/100 of a unit (JPY has no minor unit at all), so the divisor comes from
- * Intl rather than from a hardcoded 100. Falls back to a plain decimal if the
- * runtime rejects the currency code, because a confirmation dialog that cannot
- * render its own number is worse than an unstyled one.
- */
-/** Whole rupees from paise, with the rupee sign: "₹499", "₹4,799". */
-function formatInr(paise, locale) {
-  try {
-    return new Intl.NumberFormat(locale === 'en' ? 'en-IN' : locale, {
-      style: 'currency',
-      currency: 'INR',
-      maximumFractionDigits: 0,
-    }).format(Math.round(paise / 100));
-  } catch {
-    return `₹${Math.round(paise / 100)}`;
-  }
-}
-
 function formatMoney(cents, currency, locale) {
   const code = (currency || 'usd').toUpperCase();
   try {
@@ -6901,6 +6879,7 @@ function BillingSection({
   const automaticUpgradeStarted = useRef(false);
   const { locale } = useAppLocale();
   const inCurrency = usePriceText();
+  const paysInRupees = usePaysInRupees();
   // The quote an existing subscriber must accept before their live
   // subscription is re-priced: { planId, planName, interval, preview }.
   // Null whenever no dialog is open. See handleUpgrade.
@@ -7695,17 +7674,9 @@ function BillingSection({
                           {inCurrency(t('billing.billedYearly', { total: yearlyAnnualTotal }))}
                         </div>
                       )}
-                      {/* India (inr.ts): the INR price checkout charges, when on. */}
-                      {!isCustom && stripePrices?.[plan.id]?.inr && (
+                      {!isCustom && paysInRupees && (plan.id === 'personal' || plan.id === 'solo') && (
                         <div style={{ fontFamily: 'var(--font-sans)', fontSize: 11.5, color: 'var(--fg-2)', marginTop: 4, lineHeight: 1.4 }}>
-                          {t(interval === 'year' ? 'billing.indiaPriceYearly' : 'billing.indiaPriceMonthly', {
-                            price: formatInr(
-                              interval === 'year'
-                                ? stripePrices[plan.id].inr.yearlyCents
-                                : stripePrices[plan.id].inr.monthlyCents,
-                              locale,
-                            ),
-                          })}
+                          {t('billing.payWithUpi')}
                         </div>
                       )}
                       {/* Black Week 2026: annual Personal and Pro only. */}

@@ -7,12 +7,13 @@
  * A country cookie set by proxy.ts would have done the same, but it would need
  * its own line in the privacy policy; a response nobody stores does not.
  *
- * WHAT IT ANSWERS. `{ country, eur }`. `country` is Vercel's
+ * WHAT IT ANSWERS. `{ country, eur, currency }`. `country` is Vercel's
  * `x-vercel-ip-country` code through the same sanitizer signups use (two
  * letters or null; the IP itself is never read). `eur` is true only when EUR
  * prices are on right now AND the country is in the EU. "On" is the same
  * answer checkout gets (eur-launch.ts): STRIPE_EUR_PRICES, or the automatic
- * launch once it has completed, and never under STRIPE_FORCE_USD. The page
+ * launch once it has completed, and never under STRIPE_FORCE_USD. `currency` is
+ * the one Checkout opens in (plan-currency.ts): eur, brl, jpy, inr or usd. The page
  * calls this when the server rendered it with EUR on, or, from the launch
  * date, because the browser's clock says so (a static page built before the
  * launch still learns of it). Before the date nothing calls it unless the
@@ -23,16 +24,17 @@
  */
 import { NextResponse } from 'next/server';
 import { countryFromHeaders } from '@/lib/acquisition-country.mjs';
-import { isEuCountry } from '@/lib/stripe/eur-prices';
-import { eurDisplayEnabled } from '@/lib/stripe/eur-launch';
+import { effectiveStripeEnv } from '@/lib/stripe/eur-launch';
+import { planCurrencyFor } from '@/lib/stripe/plan-currency';
 
 export const dynamic = 'force-dynamic';
 
 export async function GET(request: Request): Promise<NextResponse> {
   const country = countryFromHeaders(request.headers);
-  const eur = isEuCountry(country) && (await eurDisplayEnabled());
+  const currency = planCurrencyFor(country, await effectiveStripeEnv());
   return NextResponse.json(
-    { country, eur },
+    // `eur` is what a page loaded before `currency` existed still reads.
+    { country, eur: currency === 'eur', currency },
     { headers: { 'Cache-Control': 'private, no-store, max-age=0' } },
   );
 }
