@@ -104,7 +104,7 @@ ${INBOX_CATALOG.map((tool) => html`<tr id="tool-${tool.name}"><td><code>${tool.n
 <ul>
 <li><strong>Mailboxes.</strong> A free MCPEmails account includes one mailbox. Every mailbox on the account counts, also one connected in another MCPEmails product.</li>
 <li><strong>Usage allowance.</strong> A free account includes a monthly usage allowance. When it is used up, listing, searching, reading, organizing, drafting and sending are refused until it resets at the start of the next month, and Claude says when that is. A new account is not counted for its first days.</li>
-<li><strong>Paid plans.</strong> Paid plans include more mailboxes and use. They are described on the <a href="https://mcpemails.com/pricing">MCPEmails pricing page</a>.</li>
+<li><strong>Paid plans.</strong> Paid plans include more mailboxes and use. They are described on the <a href="https://mcpemails.com/pricing">MCPEmails pricing page</a>. That page also lists providers and features of other MCPEmails products that are not part of this connector.</li>
 <li>The limits of each tool, such as how many messages one call can list, read, move or delete, are in the table above.</li>
 <li>Files attached to one email or draft can total ${formatMb(SEND_MAX_BYTES)}, in at most 20 files. Your provider can set a lower limit.</li>
 <li><code>email_attachment</code> returns a file of up to about 10 MB in Claude. A larger file is refused, and you get it by opening the message in your mail app. <code>email_extract</code> reads the text of files up to 25 MB.</li>
