@@ -82,6 +82,7 @@ const { connectPage, disconnectApp, FAILURES, listMailboxes, providerButtons, re
 const { callback, failureOf, start } = await import('./providers.ts');
 const { isInboxState, newState, replacesStoredLogin } = await import('./provider-state.ts');
 const { NEVER_ASKS, OTHER_MAILBOXES } = await import('./content/shared.ts');
+const { safeReturnPath } = await import('@/lib/auth/safe-path.mjs');
 const { encryptToken } = await import('@/lib/crypto');
 const { bindMailbox } = await import('../../../../../supabase/functions/mcp-server/outlook-identity.ts');
 
@@ -156,8 +157,10 @@ test('buttons are shown for the configured providers only', () => {
 
 test('the way to connect a mailbox at another provider is said once, to someone who may connect one', async () => {
   const count = async () => (await (await connectPage(get('/connect'))).text()).split(`<a href="${OTHER_MAILBOXES.href}">${OTHER_MAILBOXES.link}</a>`).length - 1;
-  assert.equal(OTHER_MAILBOXES.href, 'https://mcpemails.com/onboarding');
-  assert.match(OTHER_MAILBOXES.text, /separate connector.*will not appear here/);
+  const { origin: site, pathname, searchParams } = new URL(OTHER_MAILBOXES.href);
+  assert.deepEqual([site + pathname, searchParams.get('redirect')], ['https://mcpemails.com/login', '/onboarding?step=inbox']);
+  assert.equal(safeReturnPath(searchParams.get('redirect')), '/onboarding?step=inbox');
+  assert.match(OTHER_MAILBOXES.text, /separate MCPEmails connector, added in Claude on its own.*will not appear here/);
   assert.equal(await count(), 1);
   const all = (role: string) => { for (const row of db.table('workspace_members')) row.role = role; };
   all('owner');

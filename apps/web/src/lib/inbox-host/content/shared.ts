@@ -10,9 +10,11 @@ export const NEVER_ASKS = 'MCPEmails Mailboxes never asks for a mailbox password
  * connector alone, and the pages test holds them to that.
  */
 export const OTHER_MAILBOXES = {
-  text: 'Mailbox somewhere else? MCPEmails has a separate connector for other mailboxes that use IMAP/SMTP, including Gmail, Yahoo and iCloud. A mailbox added there will not appear here.',
+  text: 'Mailbox somewhere else? Mailboxes that use IMAP/SMTP, including Gmail, Yahoo and iCloud, need a separate MCPEmails connector, added in Claude on its own. Those mailboxes will not appear here.',
   link: 'Set it up at mcpemails.com',
-  href: 'https://mcpemails.com/onboarding',
+  // Through /login: it keeps the step for someone who has to sign in first,
+  // and passes a signed-in person straight on to the mailbox form.
+  href: 'https://mcpemails.com/login?redirect=%2Fonboarding%3Fstep%3Dinbox',
 } as const;
 
 export const SUPPORT_EMAIL = 'support@mcpemails.com';
