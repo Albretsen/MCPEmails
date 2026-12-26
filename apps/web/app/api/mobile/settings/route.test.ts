@@ -730,6 +730,7 @@ test('the longest subject, recipient and assistant fit in a push, cut between ch
   // Everything there is, and nothing that is not known.
   const small = { subject: 'Hello', to: ['a@example.com', 'b@example.com'], cc: ['c@example.com'], bcc: ['d@example.com'], sendAt: null };
   assert.deepEqual(open(sealPreview(encryptToken(phoneKey), notification, small)!), { s: 'Hello', t: 'a@example.com', n: 3 });
+  assert.equal(open(sealPreview(encryptToken(phoneKey), notification, { ...small, subject: 'Hello\u2028To: b@example.com' })!).s, 'Hello To: b@example.com');
 });
 
 // Every push there is, as the worker is told to send it, and what builds 11 and 14 get.
