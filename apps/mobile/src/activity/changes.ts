@@ -2,8 +2,8 @@ import { useMemo, useSyncExternalStore } from 'react';
 import type { ActivityCommand, ActivityEntry, AppData } from '../settings/contract.ts';
 
 type Change = Partial<ActivityEntry>;
-/** `card`: the one that can still take it back. Without it the server is being told. */
-type Made = ReadonlyMap<string, { change: Change; card?: number }>;
+/** `card`: the one that can still take it back. Without it the server is being told. `was`: the email as the server has it. */
+type Made = ReadonlyMap<string, { change: Change; card?: number; was: ActivityEntry }>;
 
 // Bound to the version a person saw. The server's next version says itself how things are, and this is over.
 const keyOf = ({ mailboxId, kind, id, version }: Pick<ActivityEntry, 'mailboxId' | 'kind' | 'id' | 'version'>) =>
@@ -22,6 +22,10 @@ export function after({ action, sendAt }: ActivityCommand, now = new Date().toIS
   }
 }
 
+/** A new time that is the one it has. The server takes no such change, and there is none to make. */
+export const sameTime = (was: ActivityEntry, { action, sendAt }: ActivityCommand) =>
+  action === 'reschedule' && !!was.sendAt && !!sendAt && Date.parse(was.sendAt) === Date.parse(sendAt);
+
 /** Asked for again, and the server hasn't answered yet. */
 export const renewing = (entry: ActivityEntry) => entry.renewedAs === unnamed;
 
@@ -34,7 +38,7 @@ export function createChanges() {
     listeners.forEach(notify => notify());
   }
   return {
-    set(entry: ActivityEntry, change: Change, card?: number) { put(new Map(made).set(keyOf(entry), { change, card })); },
+    set(was: ActivityEntry, change: Change, card?: number) { put(new Map(made).set(keyOf(was), { change, card, was })); },
     /** Taken back, refused, or in the account by now. */
     drop(entry: ActivityEntry) {
       const next = new Map(made);
