@@ -126,7 +126,7 @@ test('skipped without a mailbox: the card says so, and its button goes back to c
   assert.ok(notice().textContent.includes(auth.authorize.noMailbox.title));
   assert.ok(notice().textContent.includes('Claude cannot read, search or send email'));
   // The line beside Allow does not promise "all inboxes" when there are none.
-  assert.equal(container.querySelector('.az-foot .grow').textContent, 'Claude gets access when you connect a mailbox.');
+  assert.equal(container.querySelector('.az-foot .grow').textContent, 'Claude gets access once a mailbox is connected.');
 
   container.querySelector('[data-testid="az-connect-now"]').click();
   await flush();

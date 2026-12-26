@@ -179,7 +179,7 @@ test('phone without a mailbox: All is the only choice that can be allowed, so it
   const { container } = await render(t, [], { phoneSetup: true });
   assert.equal(container.querySelector('input[name="az-inbox-mode"]').checked, true);
   assert.equal(allowButton(container).disabled, false);
-  assert.match(footer(container), /gets access when you connect a mailbox/);
+  assert.match(footer(container), /gets access once a mailbox is connected/);
   await chooseSpecific(container);
   assert.equal(allowButton(container).disabled, true);
 });

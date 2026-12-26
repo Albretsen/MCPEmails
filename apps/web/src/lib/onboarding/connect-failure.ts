@@ -18,7 +18,7 @@ export const FAILURE_REASONS = [
 export type FailureReason = (typeof FAILURE_REASONS)[number];
 
 export type FailureMessage =
-  | `reason.${FailureReason}` | 'codeRequired' | 'twoStepPassword'
+  | `reason.${FailureReason}` | 'codeRequired' | 'twoStepPassword' | 'checkSteps'
   | 'network' | 'limit' | 'sessionExpired' | 'notAllowed' | 'alreadyConnected' | 'useMicrosoft'
   | 'smtpRejected' | 'signInSlow' | 'blocked' | 'hostNotFound' | 'unreachable' | 'tls' | 'tlsCertName' | 'tlsWeakDh' | 'hostRefused'
   | 'saveFailed' | 'generic';
@@ -88,11 +88,14 @@ const NOT_A_CREDENTIAL = new Set<FailureReason>(['imap_disabled', 'login_usernam
  * the server (auth-failure.ts sends `auth_provider` with it).
  */
 function refusedPassword(reason: FailureReason, guide: PanelGuide | null | undefined, inferred: boolean): FailureMessage {
-  if (reason === 'password_rejected' || reason === 'app_password_required') {
-    const has = (key: string) => guide?.steps.some((step) => step.key === key);
-    if (has('code')) return 'codeRequired';
-    if (has('appPassword')) return 'reason.app_password_required';
+  if (guide && (reason === 'password_rejected' || reason === 'app_password_required')) {
+    const has = (key: string) => guide.steps.some((step) => step.key === key);
+    if (guide.secret === 'code') return 'codeRequired';
+    if (has('appPassword') || has('virginMedia')) return 'reason.app_password_required';
     if (has('appPasswordIfTwoStep') && (reason === 'password_rejected' || inferred)) return 'twoStepPassword';
+    // The rest have a step in words of its own: a mail key, a mailbox password
+    // that is not the account's, a username that is not the address.
+    if (reason === 'password_rejected') return 'checkSteps';
   }
   return `reason.${reason}`;
 }

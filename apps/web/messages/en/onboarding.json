@@ -138,7 +138,7 @@
       },
       "guide": {
         "twoStep": "Turn on 2-step verification for your {provider} account.",
-        "imap": "In your {provider} mail settings, turn on IMAP access for mail apps.",
+        "imap": "Turn on IMAP access for mail apps in your {provider} settings.",
         "appPassword": "Create an app password and paste it below. Your normal {provider} password will not work.",
         "appPasswordIfTwoStep": "Use your {provider} password. If 2-step verification is on, create an app password and use that instead.",
         "appPasswordIfRefused": "Use your {provider} password. If it is refused, or two-factor authentication is on, create an app password under Account verwalten, Login & Sicherheit, and use that instead.",
@@ -154,6 +154,7 @@
       },
       "password": {
         "labelApp": "App password",
+        "labelCode": "Authorization code",
         "labelMailbox": "Password",
         "spaces": "Spaces are fine.",
         "show": "Show",
@@ -194,6 +195,7 @@
         },
         "codeRequired": "{provider} needs the authorization code from its mail settings here, not your login password.",
         "twoStepPassword": "{provider} did not accept that password. If 2-step verification is on, use an app password.",
+        "checkSteps": "{provider} did not accept that login. Check it against the steps above.",
         "network": "We could not reach MCPEmails. Check your connection and try again.",
         "limit": "This workspace already has all the inboxes its plan includes.",
         "sessionExpired": "You were signed out. Sign in again, then come back to this page.",

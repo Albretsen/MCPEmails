@@ -50,6 +50,7 @@ import {
 } from './mail-relay.ts';
 import {
   detectTransport,
+  reachedSignIn,
   timedOutAtSignIn,
   transportPlan,
   type MailSecurity,
@@ -395,10 +396,7 @@ export async function detectWithRelay<R extends DirectFailure & { ok: boolean }>
   if (relay && knownRoute) {
     const relayed = await viaRelay(relay, knownRoute);
     if (!relayed.relayDown || knownRoute === 'listed') {
-      const failedThere =
-        !relayed.relayDown &&
-        !relayed.detection.result.ok &&
-        String(relayed.detection.result.code).toUpperCase() !== 'AUTH_FAILED';
+      const failedThere = !relayed.relayDown && !reachedSignIn(relayed.detection.result);
       return { detection: relayed.detection, route: knownRoute, ...(failedThere ? { relayAlsoFailed: true } : {}) };
     }
   }
@@ -416,7 +414,7 @@ export async function detectWithRelay<R extends DirectFailure & { ok: boolean }>
     if (db) await learnRelayHost(db, host, protocol, describeDirectFailure(direct.last));
     return { detection: retried.detection, route: 'fallback' };
   }
-  if (!retried.relayDown && String(retried.detection.result.code).toUpperCase() === 'AUTH_FAILED') {
+  if (!retried.relayDown && reachedSignIn(retried.detection.result)) {
     return { detection: retried.detection, route: 'fallback' };
   }
   return { detection: direct, route: null, ...(retried.relayDown ? {} : { relayAlsoFailed: true }) };

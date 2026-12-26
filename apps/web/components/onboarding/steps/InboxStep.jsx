@@ -55,6 +55,7 @@ import { SECOND_INBOX_DASHBOARD_HREF } from '@/lib/onboarding/second-inbox.mjs';
  */
 const CHOOSER_KINDS = ['gmail', 'icloud', 'yahoo', 'outlook', 'microsoft365', 'gmx', 'fastmail', 'zoho', 'yandex', 'mailbox.org', 'aol', 'web_de', 'imap'];
 const DEFAULT_MANUAL = { imapHost: '', imapPort: 993, smtpHost: '', smtpPort: 465, username: '' };
+const DOUBLE_CLICK_MS = 800;
 
 export function InboxStep({ step, status, refreshStatus, provider, userEmail, goNext, goTo, variant, secondInbox = false, finish, returnTo = null, onProof = null }) {
   const t = useTranslations('onboarding');
@@ -157,7 +158,8 @@ function ConnectInbox({ step, refreshStatus, provider, userEmail, goNext, onSeeP
   const selectedRef = useRef(new Set());
   const emailRef = useRef(null);
   const passwordRef = useRef(null);
-  // The password `submit` held back once. Connect again on the same one sends it.
+  // The password `submit` held back once, and when. Connect again on the same
+  // one sends it.
   const heldRef = useRef(null);
   const visitingProvider = useRef(false);
   useEffect(() => {
@@ -240,7 +242,7 @@ function ConnectInbox({ step, refreshStatus, provider, userEmail, goNext, onSeeP
   const chooserVisible = showChooser || (detectionFailed && !choice && !urlKind);
   const needsManual = kind === 'imap' && !detection?.settings;
   const guide = panelGuide(kind, email, detection?.settings);
-  const appPasswordOnly = takesAppPassword(kind) || Boolean(guide?.steps.some((s) => s.key === 'appPassword'));
+  const appPasswordOnly = takesAppPassword(kind) || guide?.secret === 'app';
 
   // provider_selected once per panel shown, as the dashboard modal records it.
   useEffect(() => {
@@ -259,6 +261,7 @@ function ConnectInbox({ step, refreshStatus, provider, userEmail, goNext, onSeeP
   const differentInbox = useCallback(() => {
     setEmail('');
     setPassword('');
+    heldRef.current = null;
     setDetected(null);
     setChoice(null);
     setShowChooser(false);
@@ -312,8 +315,10 @@ function ConnectInbox({ step, refreshStatus, provider, userEmail, goNext, onSeeP
     // and count a failed login. Say so first, with the same fix and links a
     // refusal shows. Once per password: Connect again on the same one sends it,
     // so this never stops a valid but unusual one (ConnectModal, shapeWarnedFor).
-    if (formatWarning && heldRef.current !== secret) {
-      heldRef.current = secret;
+    // The second click of a double click is not "again".
+    const now = Date.now();
+    if (formatWarning && (heldRef.current?.secret !== secret || now - heldRef.current.at < DOUBLE_CLICK_MS)) {
+      heldRef.current = { secret, at: now };
       const reason = formatWarning === 'account_password' ? 'account_password_used' : 'app_password_length';
       setFailure({ ...describe({ ok: false, status: 422, data: { error_code: 'auth_failed', auth_reason: reason } }), held: true });
       return;
@@ -524,7 +529,7 @@ function ConnectInbox({ step, refreshStatus, provider, userEmail, goNext, onSeeP
               </div>
             )}
             <label className="onb-label" htmlFor="onb-mailbox-secret">
-              {appPasswordOnly ? t('password.labelApp') : t('password.labelMailbox')}
+              {t(guide?.secret === 'code' ? 'password.labelCode' : appPasswordOnly ? 'password.labelApp' : 'password.labelMailbox')}
             </label>
             <div className="onb-secret">
               <input

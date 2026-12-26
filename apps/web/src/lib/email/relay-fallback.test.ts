@@ -335,6 +335,21 @@ test('direct and relayed attempts both unanswered: the direct failure, flagged r
   assert.equal(out.relayAlsoFailed, true);
 });
 
+test('a server that goes quiet over the relayed sign-in is slow, not closed to us', async () => {
+  resetRelayFallbackCacheForTests();
+  const { db } = fakeDb();
+  const slow = { ok: false, code: 'CONNECTION_TIMEOUT', phase: 'authentication' };
+  const { attempt } = scripted({ 'relay:993': slow });
+  for (const host of ['mail.school.example', 'imap.orange.fr']) {
+    const out = await detectWithRelay<Result>({
+      protocol: 'imap', host, requested: { port: 993, security: 'tls' },
+      relay: RELAY, db, authReasonOf: () => null, attempt, openTunnel: tunnelOk,
+    });
+    assert.equal(out.detection.result.phase, 'authentication', host);
+    assert.equal(out.relayAlsoFailed, undefined, host);
+  }
+});
+
 test('a relay that is down is not the host refusing us: no relayAlsoFailed', async () => {
   resetRelayFallbackCacheForTests();
   const { db } = fakeDb();
