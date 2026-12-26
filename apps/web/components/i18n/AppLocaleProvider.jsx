@@ -48,9 +48,9 @@ prefetchPreferredLocale(NAMESPACES, ENGLISH);
 
 export { preferredAppLocale, useAppLocale };
 
-export default function AppLocaleProvider({ children, initialLocale = null, readLangParam = false }) {
+export default function AppLocaleProvider({ children, initialLocale = null, guessLocale = null, readLangParam = false }) {
   return (
-    <LocaleRoot initialLocale={initialLocale} readLangParam={readLangParam} namespaces={NAMESPACES} english={ENGLISH}>
+    <LocaleRoot initialLocale={initialLocale} guessLocale={guessLocale} readLangParam={readLangParam} namespaces={NAMESPACES} english={ENGLISH}>
       {children}
     </LocaleRoot>
   );
