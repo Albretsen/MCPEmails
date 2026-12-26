@@ -91,8 +91,8 @@ export function aiClientFromSignal(category) {
  * @param {string | null | undefined} referer the Referer header
  */
 export function aiClientFromRequest(url, referer) {
-  // Muse is a display preference only. Persisted acquisition categories
-  // have a separate allowlist in the signup trigger.
+  // Muse has its own check, ahead of the acquisition categories. `muse` is one
+  // of those too since 2026-12-26, but aiClientFromSignal does not map it.
   const isMuse = (tag) => /^muse(?:\.ai)?$/i.test(tag ?? '');
   const utm = url.searchParams.get('utm_source');
   if (isMuse(utm)) return 'muse';
