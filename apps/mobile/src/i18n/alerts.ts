@@ -2,7 +2,7 @@
 // Order: nb, es, fr, zh, de, pt, ja, it, ko.
 export default {
   'Phone notifications': [
-    'Telefonvarsler', 'Notificaciones del móvil', 'Notifications du téléphone', '手机通知', 'Handybenachrichtigungen', 'Notificações do celular',
+    'Varsler på telefonen', 'Notificaciones del móvil', 'Notifications du téléphone', '手机通知', 'Handybenachrichtigungen', 'Notificações do celular',
     'スマホの通知', 'Notifiche sul telefono', '휴대폰 알림',
   ],
   'Notifications aren’t available on this phone.': [

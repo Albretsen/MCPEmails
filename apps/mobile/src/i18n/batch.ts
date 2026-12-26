@@ -2,10 +2,10 @@
 export default {
   "changed since you looked": ["endret siden du så sist","con cambios desde que miraste","contenu modifié depuis votre lecture","查看后有改动","seit deinem letzten Blick geändert","com alterações desde que você viu","確認後に変更あり","contenuto modificato dopo la tua lettura","확인 후 변경됨"],
   "expired": ["utløpt","fuera de plazo","délai expiré","已过期","abgelaufen","fora do prazo","期限切れ","termine scaduto","만료됨"],
-  "already handled": ["allerede avgjort","decisión ya tomada","décision déjà prise","已处理","bereits entschieden","decisão já tomada","対応済み","decisione già presa","이미 처리됨"],
+  "already handled": ["allerede behandlet","decisión ya tomada","décision déjà prise","已处理","bereits entschieden","decisão já tomada","対応済み","decisione già presa","이미 처리됨"],
   "not yours to decide": ["ikke opp til deg","no te corresponde decidir","pas à vous de décider","无权决定","nicht deine Entscheidung","não cabe a você decidir","決定権限なし","non spetta a te decidere","결정 권한 없음"],
-  "send time passed": ["planlagt tidspunkt er passert","hora programada ya pasada","heure programmée dépassée","定时时间已过","geplanter Zeitpunkt verstrichen","horário agendado já passou","予約時刻を経過","orario programmato già passato","예약 시간 지남"],
-  "plan limit reached": ["grensen i planen er nådd","límite del plan alcanzado","limite de la formule atteinte","已达套餐上限","Tariflimit erreicht","limite do plano atingido","プランの上限に到達","limite del piano raggiunto","요금제 한도 도달"],
+  "send time passed": ["sendetiden er passert","hora programada ya pasada","heure programmée dépassée","定时时间已过","geplanter Zeitpunkt verstrichen","horário agendado já passou","予約時刻を経過","orario programmato già passato","예약 시간 지남"],
+  "plan limit reached": ["grensen i abonnementet er nådd","límite del plan alcanzado","limite de la formule atteinte","已达套餐上限","Tariflimit erreicht","limite do plano atingido","プランの上限に到達","limite del piano raggiunto","요금제 한도 도달"],
   "sending is paused": ["sending er satt på pause","envío en pausa","envoi en pause","发送已暂停","Versand pausiert","envio em pausa","送信を一時停止中","invio in pausa","전송 일시 중지됨"],
   "daily sending limit reached": ["den daglige sendegrensen er nådd","límite diario de envío alcanzado","limite d’envoi quotidienne atteinte","已达每日发送上限","tägliches Versandlimit erreicht","limite diário de envio atingido","1日の送信上限に到達","limite giornaliero di invio raggiunto","일일 전송 한도 도달"],
   "open to check the sender": ["åpne for å sjekke avsenderen","abrir para revisar el remitente","à ouvrir pour vérifier l’expéditeur","需打开核对发件人","öffnen, um den Absender zu prüfen","abrir para conferir o remetente","開いて差出人を確認","da aprire per controllare il mittente","열어서 보낸사람 확인 필요"],
