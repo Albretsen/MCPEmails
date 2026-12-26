@@ -50,10 +50,13 @@ test('the widget counts what the app icon counts', () => {
 });
 
 test('a subject is one line of a sensible length, and never empty', () => {
-  const [long, broken, empty] = widgetValue(data([item('1', '👋🏽'.repeat(200)), item('2', ' Two\r\n\tlines '), item('3', ' ')]), true, now).items;
-  assert.equal([...long.subject].length, 120);
-  assert.equal(broken.subject, 'Two lines');
-  assert.equal(empty.subject, 'No subject');
+  const subjects = (...list: string[]) => widgetValue(data(list.map((subject, i) => item(String(i), subject))), true, now).items.map(row => row.subject);
+  const [long, broken, empty] = subjects('👋🏽'.repeat(200), ' Two\r\n\tlines ', ' ');
+  assert.equal([...long].length, 120);
+  assert.equal(broken, 'Two lines');
+  assert.equal(empty, 'No subject');
+  // Half an emoji, as a tool leaves it that cuts a subject in the middle.
+  assert.deepEqual(subjects('Party 🎉'.slice(0, -1), '\ude00 again 🎉', '\ud83d'), ['Party ', ' again 🎉', 'No subject']);
 });
 
 test('the menu of the app icon says how many wait, and only when some do', () => {

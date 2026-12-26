@@ -5,7 +5,9 @@ import type { AppData } from '../settings/contract.ts';
 type Fresh = Pick<AppData, 'attention' | 'canWrite' | 'mailboxes' | 'noDelivery'>;
 
 const instant = (value?: string) => value && !Number.isNaN(Date.parse(value)) ? new Date(value).toISOString() : null;
-const line = (value?: string) => [...(value ?? '').replace(/\s+/g, ' ').trim()].slice(0, 120).join('');
+// One line. A subject can hold half an emoji, and an iPhone reads nothing at all from a text with that in it.
+const line = (value?: string) => [...(value ?? '').replace(/\s+/g, ' ').trim()].filter(sign => !/^[\ud800-\udfff]$/.test(sign))
+  .slice(0, 120).join('');
 
 /**
  * What the widget knows while the app is closed. Read by widget-extension/Waiting.swift and Waiting.kt.
