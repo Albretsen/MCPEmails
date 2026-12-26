@@ -6,7 +6,7 @@ import { MailboxChargeDialog } from '../MailboxChargeDialog';
 import { useEffect, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { useTranslations } from 'next-intl';
-import { useNameTranslations } from '../i18n/useNameTranslations';
+import { useClosedGaps } from '../i18n/useClosedGaps';
 import { Icon, Btn, ProviderLogo } from '../Primitives';
 import { trackProductEvent } from '@/lib/analytics.mjs';
 import { useInboxPaywallView } from '@/lib/analytics/use-inbox-paywall.mjs';
@@ -771,7 +771,7 @@ export function ConnectModal(props) {
 
 /** Yahoo and AOL credentials step: what to do when the account has no app password option. */
 function YahooMissing({ kind, provider, onDifferentInbox }) {
-  const tr = useNameTranslations('dashboardChrome');
+  const tr = useClosedGaps(useTranslations('dashboardChrome'));
   const [open, setOpen] = useState(false);
   const { status, request } = useYahooNotify(kind);
   return (
@@ -855,7 +855,7 @@ function ConnectAttempt({
   // The client chosen during onboarding, when the page already knows it.
   onboardingClient = null,
 }) {
-  const tr = useNameTranslations('dashboardChrome');
+  const tr = useClosedGaps(useTranslations('dashboardChrome'));
   const tConvert = useTranslations('convert');
   const airDashboard = useAirDashboard();
   const [showPlanFeatures, setShowPlanFeatures] = useState(false);
