@@ -47,8 +47,8 @@ const adding = createAdding<DocumentPickerAsset>({
 });
 export const { get: addingTo, subscribe: onAdding, take: takeReady, leaveOut, end: endAdding } = adding;
 
-/** On sign-out: the copies of what this account wanted to send go with its text. */
-export function forgetFiles() { adding.clear(); empty('DocumentPicker'); }
+/** On sign-out: the copies of what this account wanted to send go with its text, and what a closed app left behind. */
+export function forgetFiles() { adding.clear(); clear(); empty('DocumentPicker'); }
 
 async function add(form: string, room: number, choose: Parameters<typeof adding.add>[2]) {
   if (!busy++) clear();

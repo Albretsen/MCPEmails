@@ -36,15 +36,13 @@ type SheetProps = { title: string; children: ReactNode; close: () => void; save?
   /** A question about the sheet. It lies over all of it. */
   over?: ReactNode };
 
-/** A phone on its side has little left above the keyboard. */
-const useLow = () => useWindowDimensions().height < 500;
-
 // At the largest text sizes a word gets smaller rather than broken in two.
 const fit = { numberOfLines: 1, adjustsFontSizeToFit: true, minimumFontScale: .4 };
 
 function Sheet({ title, children, close, save, busy = false, locked = false, scroll, over }: SheetProps) {
   const air = useAttention();
-  const low = useLow();
+  // A phone on its side has little left above the keyboard.
+  const low = useWindowDimensions().height < 500;
   return (
     <Modal visible animationType="slide" presentationStyle="pageSheet" onRequestClose={close}>
       <SafeAreaProvider>
@@ -65,7 +63,8 @@ function Sheet({ title, children, close, save, busy = false, locked = false, scr
               </Touch>
             </View>
             <ScrollView ref={scroll} pointerEvents={locked ? 'none' : 'auto'} contentContainerStyle={s.scroll} automaticallyAdjustKeyboardInsets
-              keyboardShouldPersistTaps="handled" keyboardDismissMode={Platform.OS === 'ios' ? 'interactive' : 'on-drag'}>
+              // On Android a drag would close the keyboard at once, and with it the people somebody scrolls to.
+              keyboardShouldPersistTaps="handled" keyboardDismissMode={Platform.OS === 'ios' ? 'interactive' : 'none'}>
               {children}
             </ScrollView>
           </KeyboardAvoidingView>
@@ -112,7 +111,6 @@ const words = (next: Draft) => JSON.stringify(whole(next));
 export function EditDraft({ draft, local, simulation, cancel, save, live }: EditorProps) {
   const air = useAttention();
   const reduced = useReducedMotion();
-  const low = useLow();
   const scroll = useRef<ScrollViewInstance>(null);
   const subject = useRef<ComponentRef<typeof Field>>(null);
   const message = useRef<ComponentRef<typeof Field>>(null);
@@ -181,11 +179,14 @@ export function EditDraft({ draft, local, simulation, cancel, save, live }: Edit
     scroll.current?.scrollTo({ y: Math.max(0, y - space[12]), animated: !reduced });
   }
 
+  function leave() {
+    endAdding(form);
+    cancel();
+  }
   function dismiss() {
     if (locked) return;
     if (choosing) return choose(false);
     wait(false);
-    const leave = () => { endAdding(form); cancel(); };
     if (!edited && !onWay) return leave();
     showAlert(t('Discard changes?'), failed ? t('They aren’t saved. What you typed here will be lost.') : t('The email stays as it was.'), [
       { text: t('Keep editing'), style: 'cancel' },
@@ -210,6 +211,8 @@ export function EditDraft({ draft, local, simulation, cancel, save, live }: Edit
       AccessibilityInfo.announceForAccessibility(tooMuch.reason);
       return show('files');
     }
+    // The same email again would be a new version, which everybody has to read again.
+    if (!onWay && !failed && about === words(initial)) return leave();
     if (!waiting) haptic.press();
     if (onWay || local.busy) return wait(true);
     endAdding(form);
@@ -253,8 +256,7 @@ export function EditDraft({ draft, local, simulation, cancel, save, live }: Edit
       {live?.recipientDomain && <Text style={[s.label, { color: air.muted }]}>{t('Use @{domain} addresses', { domain: live.recipientDomain })}</Text>}
       <View onLayout={top('people')}><Recipients form={form} fixedTo={fixed('to')} domain={live?.recipientDomain} draft={next} onChange={change} simulation={simulation}
         problem={wrong ?? null} onDone={() => (subject.current ?? message.current)?.focus()}
-        // On its side a phone has room for one line above the keyboard. The people to choose from would be behind it.
-        onSuggest={low ? y => scroll.current?.scrollTo({ y: tops.current.people + y, animated: !reduced }) : undefined} /></View>
+        onCovered={y => scroll.current?.scrollTo({ y: Math.max(0, tops.current.people + y), animated: !reduced })} /></View>
       <View onLayout={top('text')} style={[panel, { backgroundColor: air.paper }]}>
         {(['title', 'summary'] as const).map(key => {
           const first = key === 'title';

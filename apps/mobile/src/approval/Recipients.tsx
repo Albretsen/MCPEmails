@@ -1,8 +1,8 @@
 import { Field } from '../ui/Field';
 import { t } from '../i18n/index.ts';
 import { AddressValue } from './AddressValue';
-import { type ComponentRef, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { AppState, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { type ComponentRef, type ReactNode, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { AppState, Keyboard, Pressable, StyleSheet, Text, useWindowDimensions, View, type ViewStyle } from 'react-native';
 import { feedback, panel, useAttention } from '../attention/theme';
 import { SymbolView } from '../ui/Symbol';
 import { Touch, space } from '../ui/Touch';
@@ -20,15 +20,25 @@ type Props = {
   quiet?: boolean; locked?: boolean; onBlur?: () => void;
   /** Return on the last line, once it is empty. Otherwise the keyboard closes. */
   onDone?: () => void;
-  /** There are people to choose from now, under the line that starts at `y`. */
-  onSuggest?: (y: number) => void;
+  /** The keyboard lies over the people to choose from. They and the text they are for fit on the screen from `y` on. */
+  onCovered?: (y: number) => void;
   /** Marked where it is, with the reason right under it. Without an address it is about the whole field. */
   problem?: DraftProblem | null;
   fixedTo?: boolean; domain?: string; draft: Draft; onChange: (change: (draft: Draft) => Draft) => void; simulation: boolean };
 type Field = keyof typeof fields;
 const keys = Object.keys(fields) as Field[];
 
-export function Recipients({ form, draft, onChange, simulation, domain, fixedTo, quiet, locked, onBlur, onDone, onSuggest, problem: given }: Props) {
+/** What opens under a line while somebody types in it. `covered`: the keyboard lies over it. */
+function Below({ children, style, covered }: { children: ReactNode; style: ViewStyle; covered: (y: number) => void }) {
+  const view = useRef<ComponentRef<typeof View>>(null);
+  return <View ref={view} style={style} onLayout={({ nativeEvent: { layout } }) => view.current?.measureInWindow((_x, y, _width, height) => {
+    const keyboard = Keyboard.metrics();
+    // A sheet can start a little below the top of the screen, which a view inside it doesn't know.
+    if (height && keyboard && y + height > keyboard.screenY - 72) covered(layout.y);
+  })}>{children}</View>;
+}
+
+export function Recipients({ form, draft, onChange, simulation, domain, fixedTo, quiet, locked, onBlur, onDone, onCovered, problem: given }: Props) {
   const air = useAttention();
   const { width, fontScale } = useWindowDimensions();
   const stacked = stackAddresses(width, fontScale);
@@ -281,7 +291,9 @@ export function Recipients({ form, draft, onChange, simulation, domain, fixedTo,
             </View>
             {!long && why}
             {closed === key && <View style={s.reason}><ErrorText field message={t('Couldn’t open your contacts. Type the address instead.')} /></View>}
-            <View style={{ marginLeft: stacked ? 0 : labelWidth }} onLayout={({ nativeEvent }) => { if (nativeEvent.layout.height) onSuggest?.(tops.current[key] ?? 0); }}>
+            <Below style={{ marginLeft: stacked ? 0 : labelWidth }}
+              // Not for an address that is changed in the middle of others: it could go off the screen.
+              covered={y => { if (!after.length) onCovered?.((tops.current[key] ?? 0) + y - s.row.minHeight * Math.max(1, fontScale)); }}>
               {matches.map(({ name, address }) => (
                 <Pressable key={address} accessibilityRole="button" style={s.match} onPress={() => { feedback(); add(key, address); settle(key); }}>
                   {!!name && <Text style={{ color: air.ink, fontWeight: '600' }}>{name}</Text>}
@@ -291,7 +303,7 @@ export function Recipients({ form, draft, onChange, simulation, domain, fixedTo,
               {offered && !offered.length && <View style={s.reason}><ErrorText field message={t('This contact has no email address.')} /></View>}
               {focused === key && canShareOne(contacts) && query.trim().length > 1 && !validEmail(query) &&
                 <ShareOne query={query} ignored={[...used, ...matches.map(({ address }) => address)]} look={look} touched={() => { moving.current = key; }} />}
-            </View>
+            </Below>
           </View>
         );
       })}
