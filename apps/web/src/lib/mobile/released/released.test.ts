@@ -138,6 +138,14 @@ test('every build accepts a scheduled or approved send that could not be confirm
   }
 });
 
+test('what only newer builds may edit is never marked editable for an older one', () => {
+  for (const name of ['signed', 'reply-to and alias', 'editable reply', 'editable saved draft']) {
+    const attention = cases.find(([label]) => label === name)![1]!;
+    assert.ok(attention.edit, name);
+    assert.equal(attention.draft!.editable, false, name);
+  }
+});
+
 test('every build accepts whole answers with what only newer ones read: when a request expires and who asks', async () => {
   const inbox = { id: mailboxId, email_address: 'a@example.org', provider: 'imap', status: 'active', visibility: 'private', owner_user_id: userId,
     send_review_mode: 'dashboard', updated_at: at, push_preferences: [] };
@@ -176,12 +184,4 @@ test('every build accepts whole answers with what only newer ones read: when a r
   assert.deepEqual(whole.activity.map((row: Record<string, unknown>) => [row.id, row.kind, row.status, row.sendAt, row.assistant]), [
     [id(6), 'approval', 'expired', undefined, 'Claude'], [id(7), 'approval', 'approved', undefined, 'Claude'], [id(8), 'send', 'scheduled', retry, 'Claude']]);
   for (const answer of [whole, opened]) for (const [build, accepts] of Object.entries(builds)) assert.ok(accepts(answer), build);
-});
-
-test('what only newer builds may edit is never marked editable for an older one', () => {
-  for (const name of ['signed', 'reply-to and alias', 'editable reply', 'editable saved draft']) {
-    const attention = cases.find(([label]) => label === name)![1]!;
-    assert.ok(attention.edit, name);
-    assert.equal(attention.draft!.editable, false, name);
-  }
 });

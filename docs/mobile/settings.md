@@ -30,15 +30,6 @@ The dedicated account has no mail credentials. It accepts only synthetic recipie
 - `workspaceVisit` in `apps/mobile/src/settings/workspace.ts` binds every request to the workspace it was made in. Switching mounts a new `Dashboard`, so lists, selections, counts and late answers of the old one are dropped. New screens must use the `auth` or `request` they are given, never `useAuth` directly.
 - Browser handoffs carry their workspace in the sealed grant. A task for another workspace replaces an earlier paired sign-in of the same person. Tabs share that sign-in, so a tab still open for the old workspace reloads before it can save anything (`apps/web/src/lib/mobile/task-tab.mjs`). A browser with an ordinary web login in another active workspace is still refused with the recovery page.
 
-### When it expires and who asks
-
-Two fields beside the draft of an approval, never inside it: builds 11 and 14 refuse unknown keys there. Both are also in the answer to a tapped notification.
-
-- `expiresAt`: when the request stops waiting. Left out when it never does. From that moment it is gone from `attention` and stands in `activity` as `expired`, whether or not a job has marked it, and the event stream says `changed`.
-- `assistant`: who asks, one line of at most 60 characters. An automation gives its own name, a key somebody made by hand the name they gave it, and a connected assistant the name on the consent screen (`apps/web/src/lib/oauth/client-identity.ts`). A vendor gets its plain name, such as Claude, only when every address registered for the connection is that vendor's. A revoked key keeps its name. Left out when nothing is known, and for an email sent from the web client. `apps/web/src/lib/mobile/assistants.ts` finds all names of an answer with one query, and a failed one only costs the names.
-
-Entries in Activity carry `assistant` too. A send has it from its request.
-
 ### Editing a held message
 
 `draft.editable` means the whole text can be rewritten, which is all builds 11 and 14 know. `edit`, beside the draft, is for everything else: held replies, held saved drafts, and any message with an HTML signature, a sender alias or a Reply-To. `edit.body` is the person's own words. `signature`, `quote` and `files` are shown and never sent back, and `fixed` names the fields that cannot change. The app answers with `keep: true`, and the server puts the new words in front of exactly what was stored (`apps/web/src/lib/mobile/held-edit.ts`). Which HTML can be edited is decided in `own-words.ts`, for saved drafts too, and `testdata/plain-edit-cases.json` holds both to the same answers. HTML that a text field would flatten has no `edit` and stays read-only, as do forwards. The same goes for a message whose text part has more in its kept end than the kept HTML shows.
@@ -54,6 +45,15 @@ A draft that a rewrite would change (another From address, `format=flowed`, a ca
 The app's editor stays open with the typed text after every refused or unanswered save, also when the request changes or disappears behind it. `/settings/approval` adds one word, `reason`, to a refusal so the app can say why. Text is only saved to a newer version when that version keeps the same signature, quote and files.
 
 Deploy `mcp-server` before the web app: until then saving such an edit fails and changes nothing.
+
+### When it expires and who asks
+
+Two fields beside the draft of an approval, never inside it: builds 11 and 14 refuse unknown keys there. Both are also in the answer to a tapped notification.
+
+- `expiresAt`: when the request stops waiting. Left out when it never does. From that moment it is gone from `attention` and stands in `activity` as `expired`, whether or not a job has marked it, and the event stream says `changed`.
+- `assistant`: who asks, one line of at most 60 characters. An automation gives its own name, a key somebody made by hand the name they gave it, and a connected assistant the name on the consent screen (`apps/web/src/lib/oauth/client-identity.ts`). A vendor gets its plain name, such as Claude, only when every address registered for the connection is that vendor's. A revoked key keeps its name. Left out when nothing is known, and for an email sent from the web client. `apps/web/src/lib/mobile/assistants.ts` finds all names of an answer with one query, and a failed one only costs the names.
+
+Entries in Activity carry `assistant` too. A send has it from its request.
 
 ### No-approval rules
 

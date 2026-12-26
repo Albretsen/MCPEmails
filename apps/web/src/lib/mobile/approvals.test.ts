@@ -8,9 +8,9 @@ import { createClient } from '@supabase/supabase-js';
 import { encryptToken } from '@/lib/crypto';
 import { readPayload, readSummary } from '@/lib/approvals/payload';
 import { approveAndQueueFake } from '@/lib/approvals/queue.fake';
+import { assistantNames } from './assistants';
 import { changeApproval, checkHeld, notificationApproval, readApprovals } from './approvals';
 import { readActivity } from './activity';
-import { assistantNames } from './assistants';
 import { filesFor, readAttachment } from './attachments';
 import type { MobileContext } from './auth';
 
