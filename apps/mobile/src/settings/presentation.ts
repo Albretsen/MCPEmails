@@ -1,15 +1,11 @@
 import { t } from '../i18n/index.ts';
 import type { Topic } from '../help/form.ts';
+import type { MailProvider } from '../onboarding/SetupMark';
 import type { PendingNotifications } from './notificationWriter.ts';
 import { isRecord } from './contract.ts';
 import type { AppData, Mailbox, NotificationPreferences, Policy } from './contract.ts';
 
-export const rules = {
-  dashboard: [t('Dashboard approval'), t('Review each send on your phone or in the dashboard.')],
-  inline: [t('Review card in chat'), t('Show a card in your AI app. Open the secure review page to decide.')],
-  chat: [t('Confirm in chat'), t('Your assistant asks first. No separate approval request is created.')],
-  off: [t('No approval'), t('Your assistant can send without asking first.')],
-} satisfies Record<Policy, [string, string]>;
+const policies: Policy[] = ['dashboard', 'inline', 'chat', 'off'];
 
 export function groupedRules({ data, stale }: Pick<Store, 'data' | 'stale'>, platform: string) {
   const flags = data.sendingRuleV2;
@@ -17,15 +13,16 @@ export function groupedRules({ data, stale }: Pick<Store, 'data' | 'stale'>, pla
     && (platform === 'ios' || platform === 'android') && flags[platform] === true;
 }
 
-export function ruleText(policy: Policy, grouped: boolean, chatEnabled: boolean) {
-  if (!grouped) return rules[policy];
+/** What happens to an email the assistant wants to send, in a few words and in a sentence. Grouped, the card in the chat is a switch of its own. */
+export function ruleText(policy: Policy, grouped: boolean, chatEnabled: boolean): [string, string] {
   switch (policy) {
-    case 'dashboard': return [t('Review before sending'), t('Approve or reject requests on your phone or in the dashboard.')];
-    case 'inline': return [t('Review before sending'), t('Also show a review card in supported chats.')];
+    case 'inline': if (!grouped) return [t('Asks you first, also in the chat'), t('Each email waits in Attention, and a card in the chat leads to it.')];
+    // falls through
+    case 'dashboard': return [t('Asks you first'), t('Each email waits in Attention until you approve it.')];
     case 'chat': return chatEnabled
-      ? [t('Confirm in chat'), t('Your assistant asks first. No separate approval is required.')]
-      : [t('Confirm in chat (inactive)'), t('Your workspace paused confirmation. Mail may send without asking.')];
-    case 'off': return [t('Send automatically'), t('Your assistant can send without asking. Safety checks still apply.')];
+      ? [t('Asks you in chat'), t('Your assistant asks in the chat before it sends. Nothing waits in Attention.')]
+      : [t('Asks you in chat (inactive)'), t('This is turned off in your workspace, so emails can go out without asking.')];
+    case 'off': return [t('Sends without asking'), t('Emails go out right away. Safety checks still apply.')];
   }
 }
 
@@ -47,7 +44,7 @@ export function policyLabel(store: Store, box: Mailbox, platform: string) {
 }
 
 export function ruleOptions(current: Policy, grouped: boolean, chatEnabled: boolean): Policy[] {
-  if (!grouped) return Object.keys(rules) as Policy[];
+  if (!grouped) return policies;
   return chatEnabled || current === 'chat' ? ['dashboard', 'chat', 'off'] : ['dashboard', 'off'];
 }
 
@@ -61,15 +58,36 @@ export type PreferencePage =
   | { name: 'Send us a message'; topic?: Topic }
   | { name: 'Mailbox' | 'Sending rule' | 'New mail'; mailboxId: string };
 
+/** The title of a page is what the row that opened it says. The names above are only for the code and saved places. */
+export function pageTitle(name?: PreferencePage['name']) {
+  switch (name) {
+    case undefined: return t('Settings');
+    case 'Mailboxes': return t('Inboxes');
+    case 'Mailbox': return t('Inbox');
+    case 'Approvals': case 'Sending rule': return t('Ask me before sending');
+    case 'Notifications': case 'New mail': return t('Notifications');
+    case 'No-approval rules': return t('Always allowed');
+    default: return t(name);
+  }
+}
+
 export function health(status: string) {
   switch (status) {
     case 'active': return t('Connected');
     case 'disconnected': case 'expired': return t('Reconnect needed');
     case 'error': return t('Connection issue');
     case 'paused': return t('Paused');
-    case 'pending': return t('Connection pending');
+    case 'pending': return t('Not finished');
     default: return t('Check connection');
   }
+}
+
+export function providerOf({ provider }: Pick<Mailbox, 'provider'>): MailProvider {
+  const key = provider.toLowerCase();
+  if (/google|gmail/.test(key)) return 'gmail';
+  if (/microsoft|outlook/.test(key)) return 'outlook';
+  if (/icloud|apple/.test(key)) return 'icloud';
+  return 'imap';
 }
 
 export function canSelect(data: AppData, box: Mailbox, policy: Policy) {
@@ -101,14 +119,19 @@ type RuleChange = { policy: Policy; expectedPolicy: Policy };
 export type Update = RuleChange | { notifications: NotificationPreferences };
 export type Selection = RuleChange | { notifications: Partial<NotificationPreferences> };
 
-export function displayedNotifications(store: Store, box: Mailbox) {
-  return store.pendingNotifications?.id === box.id ? store.pendingNotifications.next : box.notifications;
+export function displayedNotifications(store: Pick<Store, 'pendingNotifications'>, box: Pick<Mailbox, 'id' | 'notifications'>) {
+  return store.pendingNotifications?.get(box.id) ?? box.notifications;
 }
+
+/** Notifications can't be changed now. While they are being saved they can: the last choice counts. */
+export const notificationsLocked = ({ data, stale, saving, pendingNotifications }: Store) =>
+  !data.canWrite || stale || (saving && !pendingNotifications);
 
 export type PendingRule = { id: string; policy: Policy; inFlight: Policy };
 export type Store = {
   data: AppData;
-  save: (id: string, change: Selection) => Promise<boolean>;
+  /** Moves at once. A card says when it couldn't be saved. Several inboxes only for notifications. */
+  save: (id: string | readonly string[], change: Selection) => Promise<boolean>;
   saving: boolean;
   pendingNotifications?: PendingNotifications;
   refresh?: () => void;

@@ -7,6 +7,7 @@ import { reviewLabels, reviewNotes } from './review-notes';
 import { reviewText } from './review-text';
 import { composeHeld, plainHtml, splitHeld, type HeldSplit } from './held-edit';
 import { checkHeldDraft, editHeldDraft } from './held-draft';
+import { hasFormatting } from './formatted';
 import { draftSnapshotFrom, readPayload, readSummary } from '@/lib/approvals/payload';
 import { encryptToken } from '@/lib/crypto';
 import { neutralizeText } from '@/lib/textSafety';
@@ -46,6 +47,10 @@ type AttentionItem = Key & {
    * An edit made from this carries `keep: true`.
    */
   edit?: HeldEdit;
+  /** Why this person cannot edit it, for the app to say. Only when they may decide it. */
+  noEdit?: 'mailbox' | 'requester' | 'forward' | 'draft' | 'formatting';
+  /** The app can ask how the email looks (/api/mobile/formatted). `draft.body` has the same words. */
+  formatted?: true;
 };
 type ItemFile = { name: string; bytes: number | null };
 type Fixed = 'subject' | 'to' | 'attachments';
@@ -202,7 +207,8 @@ function projection(ctx: MobileContext, row: Row, source: Record<string, unknown
       ...(split.quote ? { quote: split.quote } : {}), ...(names.length ? { files: names } : {}),
       ...(fixed.length ? { fixed } : {}) } satisfies HeldEdit,
   } : undefined;
-  return { draft, lines, kept, editable: whole, held };
+  const noEdit = row.operation === 'email_forward' ? 'forward' : locked ? 'draft' : 'formatting';
+  return { draft, lines, kept, editable: whole, held, noEdit, rich: rich ? { html: html as string, text } : undefined } as const;
 }
 
 function pending(ctx: MobileContext) {
@@ -238,7 +244,7 @@ export function present(ctx: MobileContext, row: Row) {
     ...known, subject: safe(summary.subject) ? summary.subject : 'Send awaiting approval',
     recipients: [], canDecide: false,
   };
-  const readonly = { item, files: [] as StoredFile[], source: null, split: undefined as HeldSplit | undefined };
+  const readonly = { item, files: [] as StoredFile[], source: null, split: undefined as HeldSplit | undefined, rich: undefined };
   if (ctx.role === 'viewer') return readonly;
   const source = ctx.fixture ? summary : readPayload(row);
   if (!source || (!ctx.fixture && source.inbox_id !== row.inbox_id)) return readonly;
@@ -259,11 +265,13 @@ export function present(ctx: MobileContext, row: Row) {
     item.draft = { ...draft, editable, attachments: metadata(files) };
     if (files.length || preview.kept.length) item.files = files.length ? item.draft.attachments.map(({ name, size }) => ({ name, bytes: size })) : preview.kept;
     if (mayEdit && preview.held) item.edit = preview.held.edit;
+    if (allowed && !editable && !item.edit) item.noEdit = row.inboxes.status !== 'active' ? 'mailbox' : mayEdit ? preview.noEdit : 'requester';
+    if (preview.rich && hasFormatting(preview.rich.html)) item.formatted = true;
     if (row.operation === 'email_forward') item.forward = true;
     if (row.operation === 'draft_send' && allowed) item.saved = true;
     if (preview.lines.length) item.notes = preview.lines;
     if (hasSenderWarning(row.no_approval_wait_reason)) item.senderWarning = row.no_approval_wait_reason!;
-    return { item, files, source, split: item.edit && preview.held?.split };
+    return { item, files, source, split: item.edit && preview.held?.split, rich: preview.rich };
   } catch (error) {
     // One request that cannot be read never takes the others with it.
     if (!(error instanceof MobileError)) console.error('[mobile] approval could not be shown', row.id, (error as Error)?.name);

@@ -86,11 +86,11 @@ function Opening({ status, preview, home, onScroll }: Shown) {
           detail: t('Check your connection and open it again from Attention.'),
         } : { icon: { ios: 'envelope', android: 'mail' }, title: t('This request changed or is no longer waiting.') }} />)}
       {known && <>
-        <DraftHeading assistant={t('Review')} title={known.draft.title} reserveEdit={known.editable} busy
+        <DraftHeading assistant={t('Review')} title={known.draft.title} reserveEdit={known.editable} noEdit={known.noEdit || undefined} busy
           time={moment(known.createdAt)} />
         <SenderWarning reason={known.senderWarning} />
         {known.forward && !known.noDelivery && <OriginalView />}
-        <DraftCard draft={known.draft} />
+        <DraftCard draft={known.draft} formatted={known.formatted || undefined} files={known.files} />
         {slow && <Text accessibilityLiveRegion="polite" style={{ color: air.body, fontSize: 16 }}>
           {t('You can read the draft while we check whether it still needs a decision.')}
         </Text>}

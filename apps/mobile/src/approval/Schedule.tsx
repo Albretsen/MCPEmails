@@ -1,4 +1,4 @@
-import { clock, moment, shortDate } from '../i18n/dates.ts';
+import { clock, moment, shortDate, startOfDay } from '../i18n/dates.ts';
 import { t } from '../i18n/index.ts';
 import DateTimePicker, { DateTimePickerAndroid } from '@react-native-community/datetimepicker';
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -52,9 +52,14 @@ export function Schedule({ value, onChange, reveal }: Props) {
   }
 
   const wholeMinute = (at: Date) => new Date(new Date(at).setSeconds(0, 0)).toISOString();
-  const change = (_: unknown, at: Date) => onChange(wholeMinute(at));
+  function change(_: unknown, at: Date) {
+    setPicked(true);
+    onChange(wholeMinute(at));
+  }
+  // Whole days: a limit in the middle of one would change the time that was chosen.
+  const today = startOfDay(now);
   const options = (mode: 'date' | 'time') => ({ value: date, mode, onValueChange: change, ...(mode === 'date' ? {
-    minimumDate: new Date(now), maximumDate: new Date(Math.max(now + 365 * day, +date)),
+    minimumDate: new Date(today), maximumDate: new Date(Math.max(today + 365 * day - 1, +date)),
   } : {}) });
   function pick() {
     if (Platform.OS === 'ios') return choose(date.toISOString(), true);

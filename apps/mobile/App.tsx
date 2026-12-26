@@ -412,7 +412,7 @@ function AppContent({ preview, exit, mode, changeMode }: {
   useEffect(() => {
     if (auth.status === 'signingOut' || auth.status === 'signedOut') { void hints.clear(); void auth.kept.wipe(); forgetFiles(); forgetChoices(); clearLaunch(); }
   }, [auth.status, auth.kept]);
-  // Nothing of the account that was left is said or decided any more. What was done just before is told first (settings/leaving.ts).
+  // Nothing of the account that was left is said or decided any more. What was done just before is told first (settings/signingOut.ts).
   useEffect(() => {
     if (auth.status === 'signedOut') { decisions.clear(); undo.clear(); }
   }, [auth.status]);

@@ -12,9 +12,17 @@ export function labelColumn(labels: string[], size: number, fontScale: number) {
   return Math.ceil(Math.max(...labels.map(width)) * size * Math.max(1, fontScale));
 }
 
-/** Where large text can go on below: after the @ of an address, after a dot in it, and after an address. */
 export function addressParts(value: string) {
-  return value.match(/[^@.,;]*[@.,;]?\s*/g)?.filter(Boolean) ?? [];
+  return value.match(/@?[^@,;]*[,;]?\s*/g)?.filter(Boolean) ?? [];
+}
+
+/** Where a part that is still too long for a line may break: behind its dots, never inside a word. */
+export const dotted = (part: string) => part.match(/[^.]*\.+|[^.]+/g) ?? [];
+
+/** What a row of many recipients shows at first. The rest is one tap away, and there at once when the wrong one is in it. */
+export function firstOf(all: string[], wrong?: string) {
+  const first = all.slice(0, 4);
+  return all.length <= 5 || (wrong && all.slice(4).some(address => address.toLowerCase() === wrong.toLowerCase())) ? all : first;
 }
 
 export const fields = { recipient: t('To'), cc: t('Cc'), bcc: t('Bcc') };

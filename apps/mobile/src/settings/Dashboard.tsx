@@ -13,7 +13,8 @@ import { displayName } from '../onboarding/instructions';
 import { type Assistant, initialSetup, liveInboxStatus, reduceSetup, setupRoutes, type SetupState } from '../onboarding/model';
 import type { Guide } from '../onboarding/progress';
 import { ActivityDetail, ActivityList } from '../activity/Activity';
-import { activityEntry, type ActivityKey } from './recovery';
+import { useChanged } from '../activity/changes.ts';
+import { activityEntry, deliver, waitingFor, type ActivityKey } from './recovery';
 import { useApprovalPush } from '../notifications/useApprovalPush';
 import { useNoticeOpening } from '../notifications/useNoticeOpening';
 import { useLaunch, usePress } from '../launch/useLaunch';
@@ -50,13 +51,13 @@ import { Loading } from '../ui/Loading';
 import { LoadProblem } from '../ui/LoadProblem';
 import { Overlaid } from '../ui/Modal';
 import { useReducedMotion } from '../ui/Motion';
-import type { AppData } from './contract';
+import type { ActivityCommand, AppData } from './contract';
 import { Preferences } from './Preferences';
-import { Finish, Page } from './Rows';
-import type { PreferencePage } from './presentation';
+import { Page } from './Rows';
+import { SignOut } from './SignOut';
+import { pageTitle, type PreferencePage } from './presentation';
 import { type heldTaps, otherWorkspace } from './workspace';
 import { AutomationDetail, AutomationProblem, AutomationRun, Automations, AutomationsProvider } from '../automations/Automations';
-import { DraftNotice } from '../drafts/DraftNotice';
 import { DraftReview } from '../drafts/DraftReview';
 import { Drafts } from '../drafts/Drafts';
 import { DraftsProvider } from '../drafts/Provider';
@@ -107,14 +108,9 @@ export function Dashboard({ auth, workspace, joined, guide, switchAccount, onRea
   auth: ReturnType<typeof useAuth>; guide: Guide; switchAccount?: () => void;
 }) {
   const [progress, setProgress] = useState(guide.progress);
-  const [saveFailed, setSaveFailed] = useState(false);
-  const lastWrite = useRef(0);
   function remember(setup: SetupState, completed = false) {
-    const write = ++lastWrite.current;
     setProgress({ setup, completed });
-    void guide.save({ setup, completed }).then(ok => {
-      if (write === lastWrite.current) setSaveFailed(!ok);
-    });
+    void guide.save({ setup, completed });
   }
 
   const { request, signOut } = useAccount();
@@ -190,9 +186,10 @@ export function Dashboard({ auth, workspace, joined, guide, switchAccount, onRea
   }, [state.checkReview]);
   const [selecting, setSelecting] = useState(false);
   const [practiced, setPracticed] = useState<Decision>();
-  const { data, untouched, refresh, refreshing, stale } = state;
+  const { data: read, untouched, refresh, refreshing, stale } = state;
   // Kept for the next start. If the app is stopped while Undo is up nothing was decided, and the request is there again.
   useEffect(() => { if (untouched) glance.data(owner, untouched); }, [untouched, owner]);
+  const data = useChanged(read);
   const decide = useDecisions({ request, data, verifyDecisions: auth.verifyDecisions, live: !!data && liveSetup(auth, data),
     refresh: () => void state.reload(),
     open: target => {
@@ -331,7 +328,7 @@ export function Dashboard({ auth, workspace, joined, guide, switchAccount, onRea
   if (!data) return shown(<View style={{ flex: 1, backgroundColor: air.page, paddingTop: Platform.OS === 'android' ? inset.top : 0 }}><Page>
     <LoadProblem id="retry-account" title={openingState === 'failed' ? t('Couldn’t open this request') : t('Can’t load this account')}
       retry={() => { if (stale) opening?.clear(); refresh(); }} />
-    <Finish id="sign-out" label={t('Sign out')} action={signOut} danger />
+    <SignOut signOut={signOut} />
   </Page></View>);
 
   const fresh = scoped ? newsRows(news, scoped) : [];
@@ -348,7 +345,7 @@ export function Dashboard({ auth, workspace, joined, guide, switchAccount, onRea
       else if (fresh[0]) queue({ ref: reviewRef(scoped, fresh[0]), mailboxId: fresh[0].mailboxId, expires: Date.now() + 60_000 });
     }} />;
   const pushed = { screenOptions: pageOptions(air, reduced), screenLayout: pageLayout };
-  const toast = <><UndoCard />{!selecting && <DraftNotice open={ref => { if (navigationRef.isReady()) navigationRef.navigate('Draft', ref); }} />}</>;
+  const toast = <UndoCard />;
   const header = (name: keyof TabRoutes) => <TabHeader data={data} title={t(name)}
     settings={() => { if (navigationRef.isReady()) navigationRef.navigate('Settings'); }} />;
   /** False when nothing is waiting to be reconnected. The caller then reads again. */
@@ -358,27 +355,29 @@ export function Dashboard({ auth, workspace, joined, guide, switchAccount, onRea
     navigationRef.dispatch(StackActions.push('Request', approvalKey(problem)));
     return true;
   };
+  // What is done in Activity is told to the server a little later, from whatever page a person is on by then.
+  const managing = { data, stale, verifyDecisions: auth.verifyDecisions,
+    act: (command: ActivityCommand) => {
+      if (command.action === 'renew') ownRenewals.add(command.id);
+      return deliver(command, { ...state, recover: change => state.recover(change, () => true) });
+    },
+    follow: ({ id, mailboxId, createdAt, kind }: ActivityKey) => {
+      if (!navigationRef.isReady()) return;
+      const now = state.latest(), key = { id, mailboxId, createdAt, kind };
+      const entry = now && activityEntry(now, key), waiting = entry && waitingFor(now, entry);
+      const route = navigationRef.getCurrentRoute();
+      if (waiting) navigationRef.navigate('Request', approvalKey(waiting));
+      else if (route?.name !== 'History' || route.params.id !== id) navigationRef.dispatch(StackActions.push('History', key));
+    } };
   // Registered wherever it opens from, so Back returns there: a tab, or setup.
   const history = ({ route, navigation }: {
     route: { params: ActivityKey };
     navigation: { goBack: () => void; isFocused: () => boolean };
-  }) => {
-    const entry = activityEntry(data, route.params);
-    const renewed = entry?.renewedAs && data.attention.find(item => item.kind === 'approval' && item.id === entry.renewedAs);
-    return <ActivityDetail data={data} entry={entry} verifyDecisions={auth.verifyDecisions}
-    review={renewed ? () => {
-      if (navigation.isFocused() && navigationRef.isReady()) navigationRef.navigate('Request', approvalKey(renewed));
-    } : undefined}
-    stale={stale} saving={state.saving} back={navigation.goBack}
-    reconnect={() => { if (navigation.isFocused()) reconnect(route.params.mailboxId); }}
-    act={command => {
-      if (!navigation.isFocused()) return Promise.resolve(false);
-      if (command.action === 'renew') ownRenewals.add(command.id);
-      return state.recover(command, navigation.isFocused);
-    }} />;
-  };
+  }) => <ActivityDetail {...managing} entry={activityEntry(data, route.params)} back={navigation.goBack}
+    reconnect={() => { if (navigation.isFocused()) reconnect(route.params.mailboxId); }} />;
   return shown(<Decisions.Provider value={decide}><PlaceProvider value={place}><UnsavedProvider value={drafting}><AutomationsProvider auth={auth} userId={data.user.id} workspaceId={data.workspaceId}>
-    <DraftsProvider userId={data.user.id} workspaceId={data.workspaceId} verifyDecisions={auth.verifyDecisions} sample={data.noDelivery}>
+    <DraftsProvider userId={data.user.id} workspaceId={data.workspaceId} verifyDecisions={auth.verifyDecisions} sample={data.noDelivery}
+      asked={refresh} open={ref => { if (navigationRef.isReady()) navigationRef.navigate('Draft', ref); }}>
     <KnownPeople data={data}>
     <BannerLayer.Provider value={{ ...layers, banner }}>
     <Overlaid.Provider value={covered}>
@@ -439,7 +438,7 @@ export function Dashboard({ auth, workspace, joined, guide, switchAccount, onRea
           <Tab.Screen name="Activity">
             {() => <TabPane toast={toast}><ActivityStack.Navigator {...pushed}>
               <ActivityStack.Screen name="Timeline" options={{ headerShown: false, title: t('Activity') }}>
-                {({ navigation: inner }) => <ActivityList {...{ data, refreshing, refresh, stale }} header={header('Activity')}
+                {({ navigation: inner }) => <ActivityList {...managing} {...{ refreshing, refresh }} header={header('Activity')}
                   open={({ id, mailboxId, createdAt, kind }) => inner.navigate('History', { id, mailboxId, createdAt, kind })} />}
               </ActivityStack.Screen>
               <ActivityStack.Screen name="History" options={{ title: t('Details') }}>{history}</ActivityStack.Screen>
@@ -452,8 +451,7 @@ export function Dashboard({ auth, workspace, joined, guide, switchAccount, onRea
       </Stack.Screen>
       <Stack.Screen name="Draft" options={{ title: t('Draft') }}>
         {({ navigation, route }) => <DraftReview target={route.params} recipientDomain={data.recipientDomain} openAttention={openAttention}
-          back={() => { if (navigation.isFocused()) navigation.goBack(); }} reconnect={reconnect}
-          waiting={refresh} />}
+          back={() => { if (navigation.isFocused()) navigation.goBack(); }} reconnect={reconnect} />}
       </Stack.Screen>
       <Stack.Screen name="Practice" options={{ title: t('Practice') }}>
         {({ navigation }) => <PracticeReview decide={decision => {
@@ -508,14 +506,13 @@ export function Dashboard({ auth, workspace, joined, guide, switchAccount, onRea
           {...{ auth, browser, data }} focused={navigation.isFocused} client={route.params?.client}
           choose={client => navigation.push('Assistants', { client })} /> : null}
       </Stack.Screen>
-      <Stack.Screen name="Settings" options={({ route }) => ({ title: t(route.params?.name ?? 'Settings') })}>
+      <Stack.Screen name="Settings" options={({ route }) => ({ title: pageTitle(route.params?.name) })}>
         {({ navigation, route }) => <Preferences store={{ ...state, data }} page={route.params} retry={refresh}
           auth={auth} switchAccount={switchAccount} chooseWorkspace={chooseWorkspace}
           reconnect={live && !canConnect ? undefined : id => { if (navigation.isFocused() && !reconnect(id)) refresh(); }}
           setup={live ? {
             resumed: !progress.completed && progress.setup.step !== 'mailbox',
             practice: () => navigation.push('ApprovalSetup'),
-            saveFailed,
             open: () => {
               if (!navigation.isFocused()) return;
               if (progress.setup.step === 'assistant') return navigation.navigate('Assistants');

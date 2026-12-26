@@ -8,7 +8,7 @@ import { native } from './native';
 // own so that it can keep its name. The native side opens and shares nothing else.
 const home = () => new Directory(Paths.cache, 'Attachments');
 /** Where the system's pickers put their copies. They are moved from there, or left when the app was closed in between. */
-const pickers = ['DocumentPicker', 'ImagePicker', 'ImageManipulator', 'Camera'];
+const pickers = ['DocumentPicker', 'ImagePicker', 'ImageManipulator'];
 
 function remove(place: Directory) {
   try { if (place.exists) place.delete(); } catch { /* The system may be emptying it too. */ }
@@ -17,24 +17,38 @@ function clear() {
   for (const name of ['Attachments', ...pickers]) remove(new Directory(Paths.cache, name));
 }
 
+/** A file somebody added to a text waits with that text, also when the app is closed and opened again. */
+const own = 'own-';
+const week = 7 * 24 * 3600_000;
+const started = Date.now();
 let begun = false;
-/** What an earlier run left goes before this one adds anything. */
+/** What an earlier run fetched goes before this one adds anything: nobody knows any more which email it was in. */
 function begin() {
   if (begun) return;
   begun = true;
-  clear();
+  const changed = (place: Directory) => place.info().modificationTime ?? 0;
+  try {
+    for (const name of pickers) {
+      const place = new Directory(Paths.cache, name);
+      // A file that was chosen just now is still on its way from there.
+      if (place.exists && changed(place) < started) remove(place);
+    }
+    for (const place of home().list()) {
+      if (place instanceof Directory && !(place.name.startsWith(own) && started - changed(place) < week)) remove(place);
+    }
+  } catch { /* Nothing was ever there. */ }
 }
 // Also when no file is opened. After the first screen, which is waiting for other things.
 setTimeout(begin, 4000);
 
-function newPlace() {
+function newPlace(kind = '') {
   begin();
   const folder = home();
   if (!folder.exists) {
     folder.create({ intermediates: true, idempotent: true });
     native?.keepPrivate?.(folder.uri);
   }
-  const place = new Directory(folder, randomUUID());
+  const place = new Directory(folder, kind + randomUUID());
   place.create();
   return place;
 }
@@ -71,18 +85,26 @@ export const loader = createLoader(disk);
 /** Nothing of an email stays on the phone when its session ends. */
 export const wipeFiles = loader.wipe;
 
-/** Takes over a file from a picker or the camera. The app's own copy is moved, anything else copied. */
-export async function takeFile(uri: string, name: string) {
-  const file = new File(newPlace(), name);
+/** Takes over a file somebody chose. A copy that a picker made for the app is moved, anything else is copied. */
+export function takeFile(uri: string, name: string) {
+  const file = new File(newPlace(own), storedName(name));
   const from = new File(uri);
-  if (uri.startsWith(Paths.cache.uri)) await from.move(file);
-  else await from.copy(file);
+  if (uri.startsWith(Paths.cache.uri)) from.moveSync(file);
+  else from.copySync(file);
   native?.keepPrivate?.(file.uri);
-  // `from` follows the file it moved, so a new one looks at the result.
-  const taken = new File(file.uri);
-  return { uri: taken.uri, bytes: taken.size };
+  return { uri: file.uri, size: new File(file.uri).size };
 }
-export const dropFile = disk.remove;
+/** Where a file that was added earlier is now. An update of the app moves its folders, so only the end of the address counts. */
+export function foundFile(uri: string) {
+  const before = new File(uri);
+  const file = new File(home(), before.parentDirectory.name, before.name);
+  return file.exists ? file.uri : undefined;
+}
+/** A copy nobody needs any more: one from here, or one a picker left. */
+export function dropFile(uri: string) {
+  if (placeOf(uri)) return disk.remove(uri);
+  try { if (uri.startsWith(Paths.cache.uri)) new File(uri).delete(); } catch { /* The system was first. */ }
+}
 
 /** Another copy beside a file, for the viewer. It goes when the file goes. */
 export async function besideFile(uri: string, name: string, bytes: Uint8Array) {

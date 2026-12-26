@@ -30,6 +30,22 @@ Run `npm test`, `npm run typecheck`, and with the service up, `node --experiment
 - The website sends the reset link, not the app. The link only works in the browser that asked for it (PKCE), and an app that asked by itself would need a page and a proof of its own. The app opens the website’s page with the typed address in the URL fragment. The page takes it out of the URL before the site’s statistics load, so publish that page before a build that sends the address. The way back, `password/return` in the app’s scheme, leads to the sign-in form and carries nothing.
 - Sign-out removes the local record first. With an access token the app requests revocation of that server session only. Offline or locked sign-out without a usable access token can only guarantee local removal. Sign in again to switch accounts.
 
+## How an email looks
+
+`draft.body` is always the text of what is sent, with everything a person has to know (`review-text.ts`, `review-notes.ts`). `formatted: true` beside the draft says that the message also has formatting of its own: bold, a list, a table, a color, a picture. Paragraphs, links and the formatting of a signature or a quote don't count.
+
+`POST /api/mobile/formatted` answers how it looks, for exactly `id`, `mailboxId`, `createdAt` and `revision` in `workspaceId`. It goes through the same `loadRevision` as the other routes about a request: another person's request, a private inbox and an older version are refused. It is never part of the snapshot, is not stored and is sent with `no-store`. Saved drafts have the same through `look` on `/api/mobile/drafts`, which reads the mailbox again and compares `version`.
+
+`src/lib/mobile/formatted.ts` in the web app writes the HTML anew from the parsed message:
+
+- Only listed tags and styles are written (`formatted-style.ts`), and the result goes through the website's sanitizer with a stricter list. Scripts, forms, frames, `svg`, `meta` and addresses in styles have no way in.
+- Links become `link:0` and so on, and `links` holds what each says and where it goes. A picture is only kept when it is inside the message. Each other one leaves a place with its description and host, counted in `remote` or `missing`.
+- **It has to say the same as the text.** The words of both are compared. When they differ, or a message holds words that only some mail apps show, the answer is `formatted: null` and the text is all there is. Words in nearly the color behind them get a color that can be read.
+- `before` and `after` are the notes and a text part that says something else. The app shows them as text around the message.
+- One megabyte, 1000 links and 500 style rules at most.
+
+`noEdit` beside the draft is one word for why there is no `edit`: `formatting`, `forward`, `draft`, `requester` or `mailbox`. It is only there for somebody who may decide. An app ignores a word it doesn't know, so more can be added. Builds 11 and 14 ignore both fields.
+
 ## Repository integration points
 
 - README.md describes Next.js, Deno edge services and Postgres with RLS. MCP OAuth/API keys authorize assistants. Human sessions use Supabase Auth. See apps/web/components/auth and supabase/config.toml. Never put service-role or mailbox credentials in mobile.

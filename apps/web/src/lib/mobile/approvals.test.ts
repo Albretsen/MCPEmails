@@ -12,6 +12,7 @@ import { assistantNames } from './assistants';
 import { changeApproval, checkHeld, notificationApproval, readApprovals } from './approvals';
 import { activityFile, readActivity } from './activity';
 import { filesFor, readAttachment } from './attachments';
+import { formatted, formattedReview, hasFormatting } from './formatted';
 import type { MobileContext } from './auth';
 import { fileAnswer } from './files';
 
@@ -945,4 +946,109 @@ test('random held text and HTML: the kept part is never lost and reading always 
     check('Hello' + long + 'x', 'Hello' + signedHtml);
     check('Hello', 'Hello' + long);
   }
+});
+
+const signed = '\n<div class="mcpemails-signature"><p><b>Sam</b> <span style="color:#0a7d5a">Example</span></p><img src="https://cdn.example.org/logo.png"></div>';
+
+test('only formatting in the words of the message itself is offered', async () => {
+  for (const html of ['<p>Hi <b>Maya</b></p>', '<p>Hi</p><ul><li>One</li></ul>', '<h2>Plan</h2><p>Hi</p>', '<table><tr><td>Total</td><td>$5</td></tr></table>',
+    '<p style="color:#c00">Late</p>', '<p>Hi <span style="font-weight:600">Maya</span></p>', '<p>Hi</p><img src="https://example.org/a.png">',
+    '<style>.b{background:#0a7d5a;color:#fff}</style><p>Hi <a class="b" href="https://example.org">Open</a></p>', '<p>Hi</p><div style="background:#fff3cd">Note</div>',
+    '<p><b>Hi</b></p>' + signed]) assert.equal(hasFormatting(html), true, html);
+  for (const html of ['<p>Hi Maya,</p><p>See you.</p>', '<div style="font:14px Arial;color:#333;background:#fff"><p>Hi <a href="https://example.org">map</a></p><hr></div>',
+    '<body style="background:#f4f4f4"><table width="600"><tr><td style="padding:20px">Hi</td></tr></table></body>', '<p>Hi</p>' + signed,
+    '<p>Hi</p><blockquote>Quoted</blockquote>', '<p>Hi</p><div class="gmail_quote"><b>Then</b> <ul><li>one</li></ul></div>', '<p><b> </b>Hi</p>',
+    '<b>Hi</b><!--[if mso]><p>Only Outlook</p><![endif]-->']) assert.equal(hasFormatting(html), false, html);
+  const flags = async (patch: Record<string, unknown>) => {
+    const [item] = await readApprovals(setup(false, patch).ctx);
+    return [item.formatted, item.draft && 'formatted' in item.draft];
+  };
+  assert.deepEqual(await flags({ payload: seal({ ...source, html_body: '<p><b>Hello</b></p>' }) }), [true, false]);
+  assert.deepEqual(await flags({}), [undefined, false]);
+  assert.deepEqual(await flags({ operation: 'draft_send', payload: seal({ ...saved, draft_snapshot: { ...snapshot, body_html: '<b>Thanks</b>' } }) }), [true, false]);
+});
+
+test('the formatted version holds the words, their look and nothing that could act', () => {
+  const page = formatted(`<html><head><meta http-equiv="refresh" content="0;url=https://evil.example.org"><base href="https://evil.example.org"><link rel="stylesheet" href="https://evil.example.org/a.css">
+    <title>T</title><style>@import "https://evil.example.org/b.css"; @media print{p{color:red}} .total > b, #x{color:#C00!important} p a:hover{color:red}</style></head>
+    <body onload="alert(1)"><script>alert(1)</script><p class="total" onclick="alert(1)" style="behavior:x;position:fixed;top:0">Total <b style="color:blue">$1.00</b></p>
+    <p><a href="https://example.org/pay?a=1&amp;b=2" target="_blank" onmouseover="x()">Pay <i>now</i></a> <a href="javascript:alert(1)">Go</a> <a name="x" href="#x">Top</a></p>
+    <svg onload="alert(1)"></svg><img src="https://track.example.org/p.gif" alt="Logo" onerror="alert(1)"><img src="cid:a@b"><img src="data:image/png;base64,iVBORw0KGgo="><img src="data:image/svg+xml;base64,PHN2Zz4=">
+    </body></html>`, 'Image')!;
+  assert.doesNotMatch(page.html, /script|alert|evil|refresh|onload|onclick|onerror|javascript|https?:|cid:|svg|position|behavior|target|name=/i);
+  assert.match(page.html, /<b style="color: rgb\(204, 0, 0\)">\$1\.00<\/b>/);
+  assert.deepEqual(page.links, [{ text: 'Pay now', href: 'https://example.org/pay?a=1&b=2' }, { text: 'Go', href: 'javascript:alert(1)' }]);
+  assert.match(page.html, /<a href="link:0">Pay <i>now<\/i><\/a> <a href="link:1">Go<\/a> Top/);
+  assert.match(page.html, /<span class="picture">Image: Logo, track\.example\.org<\/span><span class="picture">Image<\/span><img src="data:image\/png;base64,iVBORw0KGgo="/);
+  assert.deepEqual([page.remote, page.missing, page.colors], [2, 1, true]);
+  // Its own marks cannot be written by the email.
+  assert.doesNotMatch(formatted('<p><b>Hi</b> <span class="picture">there</span></p>', 'Image')!.html, /picture/);
+});
+
+test('nothing that a style hides from the reader is hidden from the person who approves it', () => {
+  const look = (inside: string) => formatted('<p><b>Hello</b></p>' + inside, 'Image')?.html ?? '';
+  const readable = /<span style="color: rgb\(0, 0, 0\)">secret<\/span>/;
+  for (const style of ['color:#fff', 'color:white', 'color:rgba(0,0,0,.05)', 'color:#fdfdfd;font-size:1px', 'background:#eee;color:#e5e5e5'])
+    assert.match(look(`<p style="${style}">secret</p>`), readable, style);
+  assert.match(look('<div style="background:#111"><p style="color:#222">secret</p></div>'), /<span style="color: rgb\(255, 255, 255\)">secret/);
+  assert.match(look('<style>.x{color:#fff}</style><p class="x">secret</p>'), readable);
+  for (const style of ['position:absolute;left:-9999px', 'max-height:0;overflow:hidden', 'height:0;width:0', 'line-height:0', 'margin-top:-500px', 'letter-spacing:-1em',
+    'transform:scale(0)', 'clip-path:inset(100%)', 'filter:opacity(0)', 'color:transparent', 'z-index:-1', 'text-shadow:0 0 9px', 'font-family:Wingdings'])
+    assert.match(look(`<p style="${style}">secret</p>`), /<p(?: style="(?:margin-top: 0px|font-family: sans-serif)")?>secret<\/p>/, style);
+  assert.match(look('<p style="font-size:2px">secret</p>'), /font-size: 0\.647rem/);
+  assert.match(look('<br>'.repeat(300) + '<p>secret</p>'), /<\/p>(?:<br>){4}<p>secret/);
+  assert.match(look('<p>&nbsp;</p>'.repeat(300) + '<p>secret</p>'), /<\/p>(?:<p>\u00a0<\/p>){4}<p>secret/);
+  assert.match(look('<details><summary>More</summary>secret</details>'), /<div><div>More<\/div>secret<\/div>/);
+  // What cannot be shown like this is left to the text.
+  for (const inside of ['<svg><text>secret</text></svg>', '<!--[if mso]><p>secret</p><![endif]-->', '<b></b>'.repeat(20) + '<style>' + 'p{color:red}'.repeat(501) + '</style>'])
+    assert.equal(look(inside), '', inside.slice(0, 60));
+  assert.equal(formatted('<p>Hello</p>', 'Image'), null);
+});
+
+test('a table keeps its shape and a page made for a computer gives its width up', () => {
+  const { html } = formatted('<table border="1" cellpadding="6" width="600" align="center"><tr><th colspan="2" bgcolor="f0f7f4">Order</th></tr><tr><td width="90" valign="top">Pens</td><td width="400" nowrap>10</td></tr></table>', 'Image')!;
+  assert.match(html, /<table style="[^"]*margin-right: auto; margin-left: auto; max-width: 600px; width: 100%">/);
+  assert.match(html, /<th colspan="2" style="padding: 6px; border: 1px solid rgb\(204, 204, 204\); background-color: rgb\(240, 247, 244\)">Order/);
+  assert.match(html, /<td style="vertical-align: top; padding: 6px; [^"]*width: 90px">Pens<\/td><td style="padding: 6px; [^"w]*">10/);
+  // The usual colors of text and links are the app's. Any other one needs the white it was made for.
+  const plain = formatted('<div style="color:#333;background:#fff"><b>Hi</b> <span style="color:#777">small</span> <a style="color:#1155cc" href="https://example.org">map</a></div>', 'Image')!;
+  assert.deepEqual([plain.html, plain.colors], ['<div><b>Hi</b> <span class="soft">small</span> <a href="link:0">map</a></div>', false]);
+  assert.equal(formatted('<p>Hi <span style="color:#c00">now</span></p>', 'Image')!.colors, true);
+});
+
+test('notes and a differing text part stay beside the formatted version', async () => {
+  const html = '<p>Pay <b>$100</b></p>';
+  const look = async (patch: Record<string, unknown>, text: string) => {
+    const [item] = await readApprovals(setup(false, patch).ctx);
+    return { item, page: formattedReview({ html, text }, item.draft!.body) };
+  };
+  const { page } = await look({ payload: seal({ ...source, body: 'Pay $10', html_body: html, reply_to: 'b@example.org' }) }, 'Pay $10');
+  assert.equal(page!.before, 'Replies go to: b@example.org');
+  assert.equal(page!.after, 'Plain-text version (differs from the text above)\nPay $10');
+  const forwarded = await look({ ...rule, triage_rule_name: null, payload: seal({ ...forward, body: 'Pay $100', html_body: html }) }, 'Pay $100');
+  assert.equal(forwarded.page!.before, 'Forwards the original message and its attachments.\n\nNote');
+  assert.equal(forwarded.page!.after, '');
+  assert.equal(formattedReview({ html, text: 'Pay $100' }, 'Another body'), null);
+});
+
+test('a request that cannot be edited says why, to the person who may decide it', async () => {
+  const why = async (patch: Record<string, unknown>, reader: Partial<MobileContext> = {}) =>
+    (await readApprovals({ ...setup(false, patch).ctx, ...reader }))[0]?.noEdit;
+  assert.equal(await why({}), undefined);
+  assert.equal(await why({ payload: seal({ ...source, html_body: 'Hello' + signed, body: 'Hello\n\n-- \nSam Example' }) }), undefined);
+  assert.equal(await why({ payload: seal({ ...source, html_body: '<ul><li>Hello</li></ul>' }) }), 'formatting');
+  assert.equal(await why(rule), 'forward');
+  assert.equal(await why({ operation: 'draft_send', payload: seal({ ...saved, draft_snapshot: { ...snapshot, locked: true } }) }), 'draft');
+  assert.equal(await why({ inboxes: { id: key.mailboxId, visibility: 'private', owner_user_id: userId, status: 'error' } }), 'mailbox');
+  assert.equal(await why({ requested_by: workspaceId, inboxes: { id: key.mailboxId, visibility: 'company', owner_user_id: null, status: 'active' } }), 'requester');
+  // Someone who may only read it is told that instead.
+  assert.equal(await why(rule, { role: 'viewer' }), undefined);
+});
+
+test('the largest formatted messages are built quickly', () => {
+  const start = performance.now();
+  for (const html of ['<p><b>Hi</b> there</p>'.repeat(40_000), '<div>'.repeat(300) + '<b>Hi</b>', '<style>' + 'div p b{color:red}'.repeat(400) + '</style>' + '<p><b>Hi</b></p>'.repeat(4000),
+    '<b>Hi</b>' + '<!--[if mso]><style>'.repeat(20_000), '<b>Hi</b><style>' + '/*'.repeat(200_000) + '</style>', '<b>Hi</b><p style="' + 'a:b;'.repeat(100_000) + '">x</p>',
+    '<b>Hi</b><p style="background:' + 'rgb('.repeat(100_000) + '">x</p>']) hasFormatting(html);
+  assert.ok(performance.now() - start < 6000, String(performance.now() - start));
 });

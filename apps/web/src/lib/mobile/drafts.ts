@@ -11,6 +11,7 @@ import { MobileError, type MobileContext } from './auth';
 import { fileAnswer } from './files';
 import { reviewLabels } from './review-notes';
 import { reviewText } from './review-text';
+import { formattedReview, hasFormatting } from './formatted';
 
 type Row = Record<string, unknown>;
 type Op = keyof typeof operations;
@@ -24,6 +25,8 @@ const operations = {
   file: { needs: ['mailboxId', 'id', 'version', 'position', 'name'], may: [], ms: 280_000, perMinute: 60 },
   // The drafts on the first page, read ahead of a tap.
   open: { needs: ['items'], may: [], ms: 40_000, perMinute: 60 },
+  // How the version on screen looks. Nothing is kept here, so the mailbox is read again.
+  look: { needs: ['mailboxId', 'id', 'version'], may: [], ms: 35_000, perMinute: 120 },
   save: { needs: ['mailboxId', 'id', 'version', 'to', 'cc', 'bcc', 'subject'], may: ['body'], ms: 80_000, perMinute: 30 },
   send: { needs: ['mailboxId', 'id', 'version'], may: ['sendAnyway', 'again'], ms: 75_000, perMinute: 30 },
   discard: { needs: ['items'], may: [], ms: 90_000, perMinute: 30 },
@@ -95,14 +98,26 @@ function draftView(ctx: MobileContext, row: Row) {
     canSend: row.can_send === true && shown !== null, held: row.held === true,
     unconfirmed: row.unconfirmed === true, again: typeof row.again === 'string' ? row.again : null,
     earlier: row.earlier === true,
+    ...(shown !== null && typeof row.html === 'string' && hasFormatting(row.html) && { formatted: true }),
   };
+}
+
+/** `formatted` is null when only the text of this version can be shown. Without it, that version is not there any more. */
+function look(ctx: MobileContext, answer: Row, version: unknown) {
+  const row = answer.draft;
+  if (!record(row)) return answer;
+  if (row.version !== version) return { status: 'changed' };
+  const { text } = draftView(ctx, row);
+  const { html, text: plain } = row;
+  return { formatted: text !== null && typeof html === 'string' && typeof plain === 'string' ? formattedReview({ html, text: plain }, text, ctx.language) : null };
 }
 
 export async function drafts(ctx: MobileContext, body: unknown, limited: (key: string, limit: number) => Promise<boolean>) {
   const { op, workspaceId, args } = parse(body);
   if (workspaceId !== ctx.workspaceId) throw new MobileError(409);
   if (await limited('mobile-drafts:' + op + ':' + ctx.userId, operations[op].perMinute)) throw new MobileError(429);
-  const answer = await ask(ctx, op, args);
+  const { version, ...which } = args;
+  const answer = await (op === 'look' ? ask(ctx, 'read', which) : ask(ctx, op, args));
   if (!answer) {
     if (op === 'send') return { status: 'uncertain' };
     throw new MobileError(503);
@@ -118,6 +133,7 @@ export async function drafts(ctx: MobileContext, body: unknown, limited: (key: s
       cursor: answer.cursor ?? null,
     };
   }
+  if (op === 'look') return look(ctx, answer, version);
   // One that is not in the answer is read when it is opened.
   if (op === 'open') return { drafts: (Array.isArray(answer.drafts) ? answer.drafts : []).filter(record).map(row => draftView(ctx, row)) };
   if (op === 'discard') {

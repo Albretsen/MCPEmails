@@ -50,6 +50,11 @@ export const kept = createStore(phone);
 // now, and they keep what they still had while the first one is on its way.
 AppState.addEventListener('change', state => { if (state !== 'active') void kept.flush().then(kept.flush); });
 
+/** A test account leaves nothing on the phone. */
+export const passing = createStore();
+/** Whether signing out loses something that somebody wrote. */
+export const unsaved = () => kept.unsaved() || passing.unsaved();
+
 /** The workspace each account was in last. */
 export const workspaces = workspaceChoice({
   digest,

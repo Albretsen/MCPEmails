@@ -16,6 +16,8 @@ import { Modal } from '../ui/Modal';
 import { useReducedMotion } from '../ui/Motion';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { feedback, panel, useAttention } from '../attention/theme';
+import { FileRows } from '../files/FileRows';
+import { type FileItem, listed } from '../files/loader.ts';
 import { AddFiles, useAdding } from './AddFiles';
 import { draftProblem, senders, type Draft, type DraftProblem } from './fixture';
 import { finished, limitProblem, normalizeRecipients } from './addressUtils';
@@ -23,14 +25,14 @@ import { unchanged } from './DraftCard';
 import { useChoice } from './contacts';
 import { Recipients } from './Recipients';
 import { Schedule } from './Schedule';
-import { FileContents, Files } from './Files';
+import { Files } from './Files';
 import type { LocalFiles } from './localFiles';
 import { endAdding, takeReady } from './photos';
 import { filesProblem } from './photoUtils';
 import type { Problem } from '../settings/approval';
 import type { HeldEdit } from '../settings/contract';
 
-type SheetProps = { title: string; children: ReactNode; close: () => void; save?: () => void; scroll?: Ref<ScrollViewInstance>;
+type SheetProps = { title: string; children: ReactNode; close: () => void; save: () => void; scroll?: Ref<ScrollViewInstance>;
   /** Save is at work. `locked`: and nothing can be changed any more. */
   busy?: boolean; locked?: boolean;
   /** A question about the sheet. It lies over all of it. */
@@ -49,21 +51,19 @@ function Sheet({ title, children, close, save, busy = false, locked = false, scr
         <SafeAreaView importantForAccessibility={over ? 'no-hide-descendants' : 'auto'} style={[s.fill, { backgroundColor: air.page }]}>
           <KeyboardAvoidingView style={s.fill} behavior={Platform.OS === 'android' ? 'height' : undefined}>
             <View style={[s.top, low && { minHeight: 48 }, { borderBottomColor: air.line }]}>
-              {!save && <View style={s.action} />}
-              {save && (
-                <Touch accessibilityRole="button" testID="cancel-draft" disabled={locked} onPress={close} style={s.action}>
-                  <Text {...fit} style={[s.control, { color: air.blue }, locked && { opacity: .45 }]}>{t('Cancel')}</Text>
-                </Touch>
-              )}
+              <Touch accessibilityRole="button" testID="cancel-draft" disabled={locked} onPress={close} style={s.action}>
+                <Text {...fit} style={[s.control, { color: air.blue }, locked && { opacity: .45 }]}>{t('Cancel')}</Text>
+              </Touch>
               <Text {...fit} accessibilityRole="header" style={[s.title, { color: air.ink }]}>{title}</Text>
-              <Touch accessibilityRole="button" testID={save ? 'save-draft' : 'close-attachment'} accessibilityState={{ busy, disabled: busy }}
-                disabled={busy} onPress={save ?? close} style={s.action}>
-                <Text {...fit} style={[s.control, { color: air.blue, fontWeight: '600' }, busy && { opacity: 0 }]}>{save ? t('Save') : t('Done')}</Text>
+              <Touch accessibilityRole="button" testID="save-draft" accessibilityState={{ busy, disabled: busy }}
+                disabled={busy} onPress={save} style={s.action}>
+                <Text {...fit} style={[s.control, { color: air.blue, fontWeight: '600' }, busy && { opacity: 0 }]}>{t('Save')}</Text>
                 {busy && <ActivityIndicator color={air.blue} style={StyleSheet.absoluteFill} />}
               </Touch>
             </View>
             <ScrollView ref={scroll} pointerEvents={locked ? 'none' : 'auto'} contentContainerStyle={s.scroll} automaticallyAdjustKeyboardInsets
-              keyboardShouldPersistTaps="handled" keyboardDismissMode={Platform.OS === 'ios' ? 'interactive' : 'on-drag'}>
+              // On Android a drag would close the keyboard at once, and with it the people somebody scrolls to.
+              keyboardShouldPersistTaps="handled" keyboardDismissMode={Platform.OS === 'ios' ? 'interactive' : 'none'}>
               {children}
             </ScrollView>
           </KeyboardAvoidingView>
@@ -75,21 +75,13 @@ function Sheet({ title, children, close, save, busy = false, locked = false, scr
   );
 }
 
-type AttachmentProps = { name: string; local: LocalFiles; close: () => void };
-
-export function Attachment({ name, local, close }: AttachmentProps) {
-  return (
-    <Sheet title={t('Attachment')} close={close}>
-      <FileContents name={name} asset={local.find(name)} />
-    </Sheet>
-  );
-}
-
 type EditorProps = {
   draft: Draft;
   local: LocalFiles;
   simulation: boolean;
   live?: { held?: HeldEdit; saving: boolean; recipientDomain?: string;
+    /** Of a saved draft. They stay in the mailbox, and an edit keeps them. */
+    files?: FileItem[];
     /** Names this form, so that what was chosen on a screen of the phone finds the way back to it. */
     form: string;
     /** What was typed here before the app was locked or restarted. */
@@ -158,7 +150,6 @@ export function EditDraft({ draft, local, simulation, cancel, save, live }: Edit
   useLayoutEffect(() => { keep.current = live?.keep; });
   // Also when a lock takes the form away under a screen of the phone, before anything in it was changed.
   useEffect(() => { keep.current?.(edited || onWay || choosingPerson ? next : undefined); }, [next, edited, onWay, choosingPerson]);
-  const [file, setFile] = useState<string>();
 
   const [saving, setSaving] = useState(false);
   /** Save was tapped while a photo was still on its way. */
@@ -170,7 +161,7 @@ export function EditDraft({ draft, local, simulation, cancel, save, live }: Edit
   // Not when only the keyboard closed: that turns typed addresses into the same ones, a moment later.
   useEffect(() => setWrong(old => old?.about === words(next) ? old : undefined), [next]);
   const reason = (field: DraftProblem['field']) => wrong?.field === field ? wrong?.reason : undefined;
-  const tops = useRef({ text: 0, summary: 0, files: 0, scheduled: 0 });
+  const tops = useRef({ people: 0, text: 0, summary: 0, files: 0, scheduled: 0 });
   const top = (part: keyof typeof tops.current) => ({ nativeEvent }: LayoutChangeEvent) => { tops.current[part] = nativeEvent.layout.y; };
   function show(field?: DraftProblem['field'] | 'files') {
     const { text, summary, files, scheduled } = tops.current;
@@ -178,11 +169,14 @@ export function EditDraft({ draft, local, simulation, cancel, save, live }: Edit
     scroll.current?.scrollTo({ y: Math.max(0, y - space[12]), animated: !reduced });
   }
 
+  function leave() {
+    endAdding(form);
+    cancel();
+  }
   function dismiss() {
     if (locked) return;
     if (choosing) return choose(false);
     wait(false);
-    const leave = () => { endAdding(form); cancel(); };
     if (!edited && !onWay) return leave();
     showAlert(t('Discard changes?'), failed ? t('They aren’t saved. What you typed here will be lost.') : t('The email stays as it was.'), [
       { text: t('Keep editing'), style: 'cancel' },
@@ -207,8 +201,10 @@ export function EditDraft({ draft, local, simulation, cancel, save, live }: Edit
       AccessibilityInfo.announceForAccessibility(tooMuch.reason);
       return show('files');
     }
+    // The same email again would be a new version, which everybody has to read again.
+    if (!onWay && !failed && about === words(initial)) return leave();
     if (!waiting) haptic.press();
-    if (onWay || local.busy) return wait(true);
+    if (onWay) return wait(true);
     endAdding(form);
     setFailed(undefined);
     if (live) {
@@ -232,13 +228,13 @@ export function EditDraft({ draft, local, simulation, cancel, save, live }: Edit
     AccessibilityInfo.announceForAccessibility(t('Saved'));
   }
   useEffect(() => {
-    if (!waiting || onWay || local.busy) return;
+    if (!waiting || onWay) return;
     wait(false);
     // Never without the photo somebody waited for.
     if (!adding.failed && !refused) return void commit();
     haptic.error();
     show('files');
-  }, [waiting, onWay, local.busy]);
+  }, [waiting, onWay]);
   return (
     <Sheet title={t('Edit email')} busy={locked || waiting} locked={locked} close={dismiss} save={commit} scroll={scroll}
       over={choosing && <AddFiles form={form} count={maxFiles - next.attachments.length} close={() => choose(false)}
@@ -248,8 +244,9 @@ export function EditDraft({ draft, local, simulation, cancel, save, live }: Edit
       <Options title={t('From')} choices={senders} selected={[next.mailbox]} prefix="sender"
         choose={mailbox => change(now => ({ ...now, mailbox }))} />}
       {live?.recipientDomain && <Text style={[s.label, { color: air.muted }]}>{t('Use @{domain} addresses', { domain: live.recipientDomain })}</Text>}
-      <Recipients form={form} fixedTo={fixed('to')} domain={live?.recipientDomain} draft={next} onChange={change} simulation={simulation} problem={wrong ?? null}
-        onDone={() => (subject.current ?? message.current)?.focus()} />
+      <View onLayout={top('people')}><Recipients form={form} fixedTo={fixed('to')} domain={live?.recipientDomain} draft={next} onChange={change} simulation={simulation}
+        problem={wrong ?? null} onDone={() => (subject.current ?? message.current)?.focus()}
+        onCovered={y => scroll.current?.scrollTo({ y: Math.max(0, tops.current.people + y), animated: !reduced })} /></View>
       <View onLayout={top('text')} style={[panel, { backgroundColor: air.paper }]}>
         {(['title', 'summary'] as const).map(key => {
           const first = key === 'title';
@@ -281,17 +278,17 @@ export function EditDraft({ draft, local, simulation, cancel, save, live }: Edit
       {(held?.signature || held?.quote) && <Text style={[s.label, { color: air.muted, marginHorizontal: space[4] }]}>
         {unchanged(held)}
       </Text>}
-      {fixed('attachments') ? !!held?.files?.length && <View style={[panel, { backgroundColor: air.paper }]}>
-        <Kept first label={t('Attachments')} text={held.files.join('\n')} />
+      {fixed('attachments') ? !!held?.files?.length && <View style={s.options}>
+        <Text accessibilityRole="header" style={[s.section, { color: air.body }]}>{t('Attachments')}</Text>
+        <View style={[panel, { backgroundColor: air.paper }]}><FileRows id="file" files={live?.files ?? listed(held.files.map(name => ({ name })))} /></View>
       </View> : (!live || local.remote) && <View onLayout={top('files')} style={{ gap: space[8] }}>
         {lost && <ErrorText field message={t('Files you added are no longer here. Add them again.')} />}
-        <Files local={local} names={next.attachments} show={setFile} setNames={attach} form={form}
+        <Files local={local} names={next.attachments} setNames={attach} form={form}
           problem={tooMuch ?? (refused ? { reason: refused } : null)} add={() => { refuse(undefined); feedback(); choose(true); }} />
       </View>}
       {/* Last in the sheet, so its end is where the date and time are. */}
       {!fixed('schedule') && <View onLayout={top('scheduled')}><Schedule value={next.scheduled} reveal={() => scroll.current?.scrollToEnd({ animated: !reduced })}
         onChange={scheduled => change(now => ({ ...now, scheduled }))} /></View>}
-      {file && <Attachment local={local} name={file} close={() => setFile(undefined)} />}
     </Sheet>
   );
 }

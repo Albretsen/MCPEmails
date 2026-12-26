@@ -1,4 +1,4 @@
-import { WorkspaceUnavailable } from '../auth/accountTransport.ts';
+import { NotAsked, WorkspaceUnavailable } from '../auth/accountTransport.ts';
 import type { Access } from '../auth/Account';
 import { isAppData, isId, isRecord, type AppData } from './contract.ts';
 
@@ -46,7 +46,7 @@ export function workspaceVisit(request: Request, chosen: string | undefined, los
     lost(id!);
   }
   const bound: Request = async <T>(path: string, options?: Parameters<Request>[1]) => {
-    if (!live) throw new Error('Workspace changed');
+    if (!live) throw new NotAsked('Workspace changed');
     // Only push registration names another workspace than the open one.
     const named = options?.workspaceId ?? id;
     let result: T;

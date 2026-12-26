@@ -1,8 +1,10 @@
 import { toByteArray } from 'base64-js';
 import { previewMatches, type AttachmentInfo } from '../approval/attachmentProtocol.ts';
-import type { Load } from './loader.ts';
+import type { ActivityEntry } from '../settings/contract.ts';
+import { type FileItem, listed, type Load } from './loader.ts';
 
-type Ask = (path: string, options: { method: 'POST'; body: unknown; signal: AbortSignal; onBytes: (piece: Uint8Array, total: number | null) => void }) => Promise<unknown>;
+export type OnBytes = (piece: Uint8Array, total: number | null) => void;
+export type Ask = (path: string, options: { method: 'POST'; body: unknown; signal: AbortSignal; onBytes: OnBytes }) => Promise<unknown>;
 
 /** The email changed, was sent or is gone since it was shown. Asking for its file again doesn't help. */
 const over = ['changed', 'draft_changed', 'gone', 'draft_gone', 'held', 'sent'];
@@ -26,3 +28,19 @@ export function fromServer(ask: Ask, path: string, body: object, exact?: Attachm
     return status === 'too_large' ? status : over.includes(String(status)) ? 'changed' : 'failed';
   };
 }
+
+/** The files of one email, which the server finds by their place in it and their name. `email` names exactly this
+ * version of it, as `path` wants it. `open`: false for a file that is no longer kept, which is only listed. */
+export function filesOf(ask: Ask, path: '/drafts' | '/original' | '/settings/attachment', email: object,
+  files: readonly { name: string; bytes: number | null; open?: boolean }[]): FileItem[] {
+  return files.map(({ name, bytes, open = true }, position) => {
+    const file = { position, name };
+    return { key: JSON.stringify([path, email, file]), name, bytes,
+      load: open ? fromServer(ask, path, { ...email, ...(path === '/original' ? { file } : file) }) : undefined };
+  });
+}
+
+/** The files of an email in Activity. The server says which of them it still has. */
+export const activityFiles = (ask: Ask, { id, mailboxId, createdAt, kind, files, attachmentNames = [] }: ActivityEntry) => files
+  ? filesOf(ask, '/settings/attachment', { id, mailboxId, createdAt, kind }, files.map(file => ({ ...file, open: !!file.open })))
+  : listed(attachmentNames.map(name => ({ name })));

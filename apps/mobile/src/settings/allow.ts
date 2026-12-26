@@ -85,14 +85,7 @@ export function allowSummary(offer: Offer, mailbox: string) {
   return [t('From now on, nobody approves these forwards before they go out:'),
     allowFacts(offer, mailbox).map(([label, value]) => label + ': ' + value).join('\n'),
     t('Emails already received still wait for approval.'),
-    t('These forwards go out without the inbox signature.'), t('You can undo this in Settings, under No-approval rules.')].join('\n\n');
-}
-
-export function ruleStatus(rule: Rule, pausedAll: boolean) {
-  if (rule.state === 'off') return t('Off. Forwards wait for approval.');
-  if (rule.state === 'paused') return t('Paused after repeated send failures');
-  if (pausedAll) return t('All rules are paused');
-  return t('On. {used} of {count} sent today', { used: rule.usedToday, count: rule.dailyLimit });
+    t('These forwards go out without the inbox signature.'), t('You can undo this in Settings, under Always allowed.')].join('\n\n');
 }
 
 type Reply = ScopedReply & { offer?: unknown; result?: unknown };
@@ -151,14 +144,4 @@ export async function addRule(client: Pick<ReturnType<typeof allowClient>, 'crea
       ? t('The email was approved. No-approval rules are paused, or one for this is off or needs a check.')
       : t('The email was approved. The automation, the email or your access changed.')];
   return { failed: true, message, title, open };
-}
-
-export function changeMessage(result: unknown) {
-  switch (result) {
-    case 'done': return '';
-    case 'changed': return t('This rule changed. Check it and try again.');
-    case 'gone': return t('This rule was already removed.');
-    case 'blocked': return t('This rule can’t be changed here. Edit it on the web or remove it.');
-    default: return t('Couldn’t confirm the change. Check the rule and try again.');
-  }
 }

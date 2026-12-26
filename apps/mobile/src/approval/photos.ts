@@ -37,7 +37,7 @@ const adding = createAdding<DocumentPickerAsset>({
   remove,
   async prepare(photo, room) {
     const { uri, size, type } = await preparePhoto(photo, room, { draw, remove, read: uri => new File(uri).bytes() });
-    // Beside the copies of other files, where the viewer and the clean-up look for them.
+    // Beside the copies of other files. The form takes them all from there, to where the viewer reads.
     const folder = new Directory(Paths.cache, 'DocumentPicker');
     folder.create({ idempotent: true, intermediates: true });
     const copy = new File(folder, randomUUID() + '.' + type);
@@ -47,8 +47,8 @@ const adding = createAdding<DocumentPickerAsset>({
 });
 export const { get: addingTo, subscribe: onAdding, take: takeReady, leaveOut, end: endAdding } = adding;
 
-/** On sign-out: the copies of what this account wanted to send go with its text. */
-export function forgetFiles() { adding.clear(); empty('DocumentPicker'); }
+/** On sign-out: the copies of what this account wanted to send go with its text, and what a closed app left behind. */
+export function forgetFiles() { adding.clear(); clear(); empty('DocumentPicker'); }
 
 async function add(form: string, room: number, choose: Parameters<typeof adding.add>[2]) {
   if (!busy++) clear();

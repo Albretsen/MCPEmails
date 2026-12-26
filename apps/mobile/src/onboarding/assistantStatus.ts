@@ -45,9 +45,10 @@ export type AssistantState = { connected: boolean; used?: boolean; text: string;
 
 function lastUsed(at: string, now: Date) {
   // A phone whose clock is behind doesn’t get a day in the future.
-  const day = dayName(Math.min(startOfDay(at), startOfDay(now)), now);
+  const start = Math.min(startOfDay(at), startOfDay(now));
+  const day = dayName(start, now);
   return day === t('Today') ? t('Connected · Used today') : day === t('Yesterday') ? t('Connected · Used yesterday')
-    : t('Connected · Last used {date}', { date: day });
+    : t('Connected · Last used {date}', { date: dayName(start, now, true) });
 }
 
 /** What is known about one assistant, or undefined. Connected means its access works now, not that it was set up once. */

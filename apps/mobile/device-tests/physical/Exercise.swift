@@ -22,8 +22,8 @@ final class StagingUITests: XCTestCase {
             tap("open-settings")
             tap("settings-notifications")
             XCTAssertEqual(item("approval-push-switch").value as? String, "1")
-            XCTAssertFalse(item("settings-mailbox-1").exists)
-            tap("settings-mailbox-0")
+            // With one inbox its switches are on this page.
+            XCTAssertFalse(item("settings-mailbox-0").exists)
             wait("show-details")
         }
         func verify(_ details: String, _ quiet: String) {
@@ -117,7 +117,7 @@ final class StagingUITests: XCTestCase {
             tap("show-details")
             tap("quiet-hours")
             tap("BackButton")
-            tap("settings-mailbox-0")
+            tap("settings-notifications")
             verify("0", "1")
             app.terminate()
             app.launch()
@@ -127,7 +127,6 @@ final class StagingUITests: XCTestCase {
             tap("quiet-hours")
             verify("1", "0")
             Thread.sleep(forTimeInterval: 3)
-            tap("BackButton")
             tap("BackButton")
             print("UX_PASS autosave")
         }

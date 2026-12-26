@@ -1,5 +1,6 @@
 import { t } from '../i18n/index.ts';
 import { isHosted } from './deployment.ts';
+import { wipeFiles } from '../files/folder';
 import { bindApprovalSession, disconnectPush, pushSessionEnded } from '../notifications/useApprovalPush';
 import { useCallback, useEffect, useState, useSyncExternalStore } from 'react';
 import { AppState, NativeModules, Platform } from 'react-native';
@@ -11,8 +12,7 @@ import { hosted, prepareAccount } from './accountTransport';
 import type { Options } from './fixtureClient';
 import { createSession, type Provider } from './session';
 import { attentionReader, environment, apple, signInMethods, oauth, staging, storageKey as key } from './providers';
-import { kept, known } from '../storage/kept';
-import { createStore } from '../storage/store.ts';
+import { kept, known, passing } from '../storage/kept';
 
 const developmentTools: typeof import('./development') | null = __DEV__ ? require('./development') : null;
 const regular = createSession(developmentTools && environment === 'fixture' ? developmentTools.localAuth : staging, {
@@ -32,6 +32,7 @@ const regular = createSession(developmentTools && environment === 'fixture' ? de
   // Every end of a session comes through here, whoever ended it.
   remove() {
     pushSessionEnded();
+    wipeFiles();
     return SecureStore.deleteItemAsync(key);
   },
   verify,
@@ -60,8 +61,6 @@ export const automaticOnLaunch = developmentAvailable && loopback;
 if (developmentAvailable && !loopback && process.env.EXPO_PUBLIC_TEST_SIGN_IN !== "disabled") developmentTools?.prepareDevice(nativeFetch);
 const development = developmentAvailable && developmentTools
   ? developmentTools.developmentLogin(nativeFetch, verify, process.env.EXPO_PUBLIC_PAIRED_FIXTURE === 'enabled' ? developmentTools.pairedLogin : undefined) : null;
-/** A test account leaves nothing on the phone. */
-const passing = createStore();
 
 function regularRequest<T>(path: string, options?: Options) {
   return regular.account((id, token, current) => hosted<T>(nativeFetch, id, token, current, path, options,

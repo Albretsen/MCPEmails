@@ -26,7 +26,7 @@ export type Phone = {
  * - `copy`: the server has it too.
  * - `file`: a file somebody added to what they are writing.
  * - `typed`: written on this phone, and nowhere else yet.
- * Any other word: only while the app runs.
+ * Any other word: only while the app runs. So is a value that JSON has no text for.
  */
 export type Shelf = Memory & {
   /** Everything from the phone is here. Never fails and never takes long: what can't be read was never there. */
@@ -217,7 +217,8 @@ export function createStore(phone?: Phone, {
       if (!shelf.live) return;
       shelf.dirty.delete(name);
       const value = shelf.values.get(name);
-      try { await put(shelf, name, value === undefined ? undefined : encoder.encode(JSON.stringify(value))); }
+      const text = value === undefined ? undefined : JSON.stringify(value);
+      try { await put(shelf, name, text === undefined ? undefined : encoder.encode(text)); }
       catch { if (shelf.live) shelf.dirty.add(name); }
     }
   }
@@ -298,6 +299,12 @@ export function createStore(phone?: Phone, {
     shelf,
     /** Writes what is still waiting. For the moment the app leaves the screen. */
     flush,
+    /** Whether this person wrote something that is nowhere else yet, in any of their workspaces. */
+    unsaved(): boolean {
+      const open = [...shelves.values()];
+      return open.some(({ values }) => [...values].some(([key, value]) => kindOf(key) === 'typed' && JSON.stringify(value) !== undefined))
+        || [...files.values()].some(({ kind, set }) => kind === 'typed' && !open.some(shelf => shelf.set === set));
+    },
     /** Everything of one workspace, once it is no longer theirs. */
     drop(who: string, name: string): Promise<void> {
       const inner = who === person ? shelves.get(name) : undefined;

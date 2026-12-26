@@ -114,7 +114,7 @@ export async function hosted<T>(transport: typeof fetch, id: string, token: stri
   const signal = options?.signal;
   const workspaceId = options?.workspaceId;
   const valid = () => current() && !signal?.aborted;
-  const setup = (path === '/mailbox' || path === '/handoff' || path === '/consent' || path === '/allow' || path === '/original' || path === '/held') && method === 'POST';
+  const setup = (path === '/mailbox' || path === '/handoff' || path === '/consent' || path === '/allow' || path === '/original' || path === '/formatted' || path === '/held') && method === 'POST';
   const assistant = path === '/assistant' && method === 'GET';
   const devices = path === '/devices' && (method === 'POST' || method === 'DELETE');
   const recovery = method === 'PATCH' && path === '/settings';

@@ -32,7 +32,7 @@ export function AllowOption({ offer, mailbox, on, setOn, disabled }: {
   offer: Offer; mailbox: string; on: boolean; setOn: (on: boolean) => void; disabled: boolean;
 }) {
   const title = allowTitle(offer);
-  return <Section note={on ? t('You can undo this in Settings, under No-approval rules.') : undefined}>
+  return <Section note={on ? t('You can undo this in Settings, under Always allowed.') : undefined}>
     <Row title={title} detail={t('New emails like this are forwarded without anyone approving them first.')}
       end={<Switch testID="allow-recipient" accessibilityLabel={title} value={on} disabled={disabled} onValueChange={setOn} />} />
     {on && allowFacts(offer, mailbox).map(([label, value]) => <Row key={label} title={label} detail={value} />)}

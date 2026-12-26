@@ -453,3 +453,40 @@ test('without a phone it remembers for as long as the app runs, for one person',
 test('the store writes nothing about what it keeps to a log', () => {
   for (const file of ['src/storage/store.ts']) assert.doesNotMatch(readFileSync(file, 'utf8'), /console\.|captureException/);
 });
+
+test('text that is nowhere else yet is found in every workspace, also one that was not opened', async () => {
+  const device = phone();
+  const first = device.start();
+  const other = first.shelf(me, 'other');
+  await other.ready;
+  other.set('copy/data', { attention: [] });
+  await first.flush();
+  assert.equal(first.unsaved(), false);
+  other.set('typed/draft/a', 'Hello');
+  assert.equal(first.unsaved(), true);
+  await first.flush();
+  const next = device.start();
+  const shelf = next.shelf(me, 'w');
+  await shelf.ready;
+  assert.equal(next.unsaved(), true);
+  const again = next.shelf(me, 'other');
+  await again.ready;
+  again.set('typed/draft/a', undefined);
+  assert.equal(next.unsaved(), false);
+  shelf.set('typed/draft/b', 'Hello');
+  await next.wipe();
+  assert.equal(next.unsaved(), false);
+});
+
+test('a value without a text of its own lives as long as the app, and counts as nothing', async () => {
+  const device = phone();
+  const first = device.start();
+  const shelf = first.shelf(me, 'w');
+  await shelf.ready;
+  const sends = { waiting: new Map(), toJSON: () => undefined };
+  shelf.set('typed/sends', sends);
+  await first.flush();
+  assert.equal(shelf.get('typed/sends'), sends);
+  assert.equal(first.unsaved(), false);
+  assert.equal(device.files.size, 0);
+});

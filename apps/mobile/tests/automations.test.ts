@@ -38,7 +38,8 @@ test('each state has its own line and only what a person must act on needs a fix
   assert.equal(line({ ...stopped }), 'Stopped · Inbox connected again');
   assert.equal(line({ ...stopped, cause: 'plan' }), 'Stopped · Runs kept failing');
   assert.equal(line({ mailbox: broken }), 'Inbox disconnected');
-  assert.match(line({ state: 'off', lastCheckAt: at(9, 18) }), /^Paused · Last checked .*18/);
+  assert.equal(line({ state: 'off', lastCheckAt: at(9, 18) }), 'Paused · Last checked Friday');
+  assert.equal(line({ state: 'off', lastCheckAt: at(9, 8) }), 'Paused · Last checked December 8');
   assert.equal(line({ state: 'off', lastCheckAt: null }), 'Paused · Hasn’t checked yet');
   assert.equal(line({ failing: true, cause: 'folder', result: run({ done: 3 }) }), 'Last run failed · Folder not found');
   assert.equal(line({ failing: true, cause: 'unknown' }), 'Last run failed');

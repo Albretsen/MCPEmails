@@ -147,6 +147,23 @@ test('swiping the card away settles it without another word, unless it fails', a
   assert.equal(queue.get()?.message, 'Couldn’t approve');
 });
 
+test('what ended without a card is said without an Undo, after what can still be undone', () => {
+  const { clock, queue, offer } = setup();
+  const failed = queue.tell({ title: 'a', message: 'Not sent', failed: true });
+  assert.deepEqual([queue.get()?.title, queue.get()?.phase, queue.busy(), queue.undo(failed)], ['a', 'failed', false, false]);
+  offer('b');
+  assert.equal(queue.get()?.title, 'b');
+  assert.equal(queue.undo(queue.get()!.id), true);
+  assert.equal(queue.get()?.title, 'a');
+  // Whoever said it can tell whether somebody has closed it.
+  assert.equal(queue.dismiss(failed), true);
+  assert.equal(queue.dismiss(failed), false);
+  queue.tell({ title: 'c', message: 'Sent' });
+  assert.equal(queue.get()?.phase, 'done');
+  clock.pass(times.done);
+  assert.equal(queue.get(), undefined);
+});
+
 test('a slow answer lets the card go. A late failure brings it back', async () => {
   const { clock, queue, offer } = setup();
   let answer!: (ended: Ended) => void;
