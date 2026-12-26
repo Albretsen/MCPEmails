@@ -32,7 +32,7 @@ export function raw(value: string): Html {
 const STYLE = `
 :root{color-scheme:light dark;--bg:#f7f6f2;--card:#fff;--ink:#163530;--soft:#54706a;--line:#dcdfd8;--brand:#134e43;--on:#fff;--warn:#8a3b12;--ok:#17633f}
 @media (prefers-color-scheme:dark){:root{--bg:#0e1b18;--card:#15262280;--ink:#e8efe9;--soft:#a5b9b2;--line:#2b3f39;--brand:#8fd3bd;--on:#0b1f1a;--warn:#f0a47c;--ok:#8fd3a8}}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 system-ui,-apple-system,"Segoe UI",sans-serif}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 system-ui,-apple-system,"Segoe UI",sans-serif;overflow-wrap:break-word}
 a{color:var(--brand)}header,main,footer{max-width:44rem;margin:0 auto;padding:1rem 1.25rem}
 header{display:flex;align-items:center;gap:.6rem;padding-top:1.5rem;font-weight:650}header img{width:26px;height:26px;border-radius:6px}header a{color:inherit;text-decoration:none}
 nav{margin-left:auto;display:flex;gap:1rem;font-weight:400;font-size:.93rem}nav a{color:var(--soft)}
