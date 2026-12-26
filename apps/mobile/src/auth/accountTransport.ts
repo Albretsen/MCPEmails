@@ -129,8 +129,8 @@ export async function hosted<T>(transport: typeof fetch, id: string, token: stri
   }
   if ((support || drafts) && valid() && response.status !== 200 && verified(response, url, response.status))
     throw new RequestFailed(response.status);
-  // The editor keeps the person's text and says why it was not saved.
-  if (path === '/settings/approval' && response.status !== 200 && verified(response, url, response.status)) {
+  // The editor keeps the person's text and says why it was not saved. A decision that was refused isn't asked again.
+  if (path.startsWith('/settings/approval') && response.status !== 200 && verified(response, url, response.status)) {
     const answer: unknown = await response.json().catch(() => undefined);
     if (!valid()) throw new Error('Account changed');
     throw new RequestFailed(response.status, (answer as { reason?: unknown } | undefined)?.reason);

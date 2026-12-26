@@ -1,4 +1,5 @@
 import { t } from '../i18n/index.ts';
+import type { Ended } from '../ui/undo.ts';
 import { scoped, type Request, type Scope, type ScopedReply } from './scoped.ts';
 
 // No-approval rules: https://mcpemails.com/dashboard/automations. The server
@@ -124,9 +125,32 @@ export function allowClient(request: Request, { userId, workspaceId }: Scope) {
 }
 
 export type Outcome = 'saved' | 'changed' | 'blocked' | 'unknown';
-/** Once a try had no clear answer it may have saved the rule, so a later refusal can't promise that it didn't. */
-export function settled(result: Outcome, unsure: boolean): Outcome {
-  return unsure && result !== 'saved' ? 'unknown' : result;
+const later = (ms: number) => new Promise<void>(resolve => setTimeout(resolve, ms));
+
+/** A lost answer is asked for again. It may have saved the rule all the same, so a later refusal can't promise that it didn't. */
+async function saveRule(create: () => Promise<Outcome>, pause: (ms: number) => Promise<void>): Promise<Outcome> {
+  const first = await create();
+  if (first !== 'unknown') return first;
+  for (const ms of [2000, 4000, 8000]) {
+    await pause(ms);
+    const again = await create();
+    if (again !== 'unknown') return again === 'saved' ? again : 'unknown';
+  }
+  return 'unknown';
+}
+
+/** Adds the rule after the approval it was offered with, for the card that says the email was sent. Never says what
+ * future forwards do: another rule may let them through as well. `open` shows the rules, where that is true or not. */
+export async function addRule(client: Pick<ReturnType<typeof allowClient>, 'create'>, key: ApprovalKey, offer: Offer,
+  open: () => void, pause = later): Promise<Ended> {
+  const result = await saveRule(() => client.create(key, offer, new AbortController().signal), pause);
+  if (result === 'saved') return { message: t('Rule saved') };
+  const [message, title] = result === 'unknown'
+    ? [t('Couldn’t confirm the rule'), t('The email was approved. Emails like this may already be forwarded without approval, so check your rules.')]
+    : [t('Couldn’t add the rule'), result === 'blocked'
+      ? t('The email was approved. No-approval rules are paused, or one for this is off or needs a check.')
+      : t('The email was approved. The automation, the email or your access changed.')];
+  return { failed: true, message, title, open };
 }
 
 export function changeMessage(result: unknown) {

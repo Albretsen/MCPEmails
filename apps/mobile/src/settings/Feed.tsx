@@ -1,5 +1,5 @@
 import { ResultToast } from '../attention/DecisionToast';
-import { SelectionBar, useSelection, type BatchProps } from './Selection';
+import { SelectionBar, useSelection } from './Selection';
 import { t } from '../i18n/index.ts';
 import type { useAuth } from '../auth/useAuth';
 import { useAssistantStatus } from '../onboarding/useAssistantStatus';
@@ -43,7 +43,7 @@ function AssistantSkeleton() {
 
 const retireSetup = FadeOut.duration(230).easing(Easing.inOut(Easing.quad)).reduceMotion(ReduceMotion.System);
 
-export function Feed({ data, settings, selecting, open, refresh, refreshing, stale, connect, setup, opening, assistantAuth, practice, access, askFirst, ...batch }: BatchProps & {
+export function Feed({ data, settings, selecting, open, refresh, refreshing, stale, connect, setup, opening, assistantAuth, practice, access, askFirst }: {
   askFirst: { store: AskStore; environment: string; open: () => void };
   access?: ReturnType<typeof inboxAccess>;
   practice?: () => void;
@@ -135,7 +135,7 @@ export function Feed({ data, settings, selecting, open, refresh, refreshing, sta
         </>}
     </SkyScrollView>
     {selection.notice && !selection.active && <ResultToast {...selection.notice} dismiss={selection.dismiss} />}
-    {selection.active && <SelectionBar {...batch} blocked={batch.blocked || stale} waiting={stale} data={data} selection={selection} />}
+    {selection.active && <SelectionBar selection={selection} />}
     </>
   );
 }

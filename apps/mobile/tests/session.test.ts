@@ -672,3 +672,42 @@ test('logout clears local state and preserves real revocation warnings after acc
     assert.match(f.controller.snapshot().error ?? '', banned ? /no longer accessible/ : /confirm sign-out/);
   }
 });
+
+test('what was decided in the open app is still told just after it was left, and nothing else is', async () => {
+  for (const lock of [false, true]) {
+    const f = live(lock);
+    const c = f.controller;
+    await c.mount(0, true, true);
+    if (lock) await c.unlock();
+    const read = () => c.account(async id => id);
+    const told = (person: string) => c.account(async id => id, person);
+    assert.equal(await told(account.id), account.id);
+    // Somebody else's decision is never told, not even with the app open and this account behind it.
+    c.background(Date.now());
+    assert.equal(c.snapshot().status, lock ? 'locked' : 'signedIn');
+    await assert.rejects(read(), /unavailable/);
+    await assert.rejects(told('2'), /unavailable/);
+    assert.equal(await told(account.id), account.id);
+    // It shows nothing and unlocks nothing.
+    assert.equal(c.snapshot().status, lock ? 'locked' : 'signedIn');
+    // Signing out ends it at once.
+    const leaving = c.signOut();
+    await assert.rejects(told(account.id));
+    await leaving;
+  }
+});
+
+test('a decision isn’t told behind the lock any longer than a return would open without asking', async () => {
+  const f = live(true);
+  const c = f.controller;
+  await c.mount(0, true, true);
+  await c.unlock();
+  c.background(Date.now() - 60_000);
+  await assert.rejects(c.account(async () => assert.fail('told too late'), account.id), /unavailable/);
+  await c.foreground(Date.now());
+  assert.equal(c.snapshot().status, 'locked');
+  await assert.rejects(c.account(async () => assert.fail('told behind the lock'), account.id), /unavailable/);
+  // The same person is back.
+  await c.unlock();
+  assert.equal(await c.account(async id => id, account.id), account.id);
+});

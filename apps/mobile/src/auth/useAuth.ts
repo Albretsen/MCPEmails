@@ -60,7 +60,7 @@ const development = developmentAvailable && developmentTools
 
 function regularRequest<T>(path: string, options?: Options) {
   return regular.account((id, token, current) => hosted<T>(nativeFetch, id, token, current, path, options,
-    () => { void regular.signOut(undefined, () => disconnectPush(null)); }));
+    () => { void regular.signOut(undefined, () => disconnectPush(null)); }), options?.decidedBy);
 }
 
 type Biometric = 'Face ID' | 'Touch ID' | 'Biometrics' | null;

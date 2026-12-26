@@ -142,7 +142,7 @@ function LockedPreview({ exit }: { exit: () => void }) {
     const session = createSession({ authenticate: async () => person(), refresh: async () => person(), revoke: async () => {} }, {
       load: async () => saved, save: async value => { saved = value; }, remove: async () => { saved = null; }, verify: async () => true,
     });
-    const request = ((path, options) => session.account(() => server.request(path, options))) as typeof server.request;
+    const request = ((path, options) => session.account(() => server.request(path, options), options?.decidedBy)) as typeof server.request;
     return { server, session, base: sampleAuth(request, exit) };
   });
   const session = sample?.session;
