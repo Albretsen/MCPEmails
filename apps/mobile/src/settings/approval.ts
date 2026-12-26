@@ -90,6 +90,25 @@ export function unsaved(error: { status: number; reason?: string } | undefined, 
 const sameWords = (a: AttentionItem, b: AttentionItem) => a.revision === b.revision ||
   JSON.stringify([a.draft, a.edit]) === JSON.stringify([b.draft, b.edit]);
 
+/**
+ * The request that a text is saved to. One that ran out while somebody was writing is put back up first, without a
+ * question: nothing is sent, and it is read and decided like any other. Undefined: it couldn’t be put back up.
+ */
+export async function savesTo(item: AttentionItem, { again, over, now, reload, ranOut, renew }: {
+  /** The button that puts it back up was tapped. */
+  again?: boolean;
+  /** It ran out by the phone’s clock, which can know it before the account does. */
+  over: boolean;
+  now: () => AttentionItem | undefined;
+  reload: () => Promise<unknown>;
+  /** The account says that it ran out, and that it can be put back up. */
+  ranOut: () => boolean;
+  renew: () => Promise<AttentionItem | undefined>;
+}): Promise<AttentionItem | undefined> {
+  if (over && !again && now()) await reload();
+  return again || !now() && ranOut() ? renew() : item;
+}
+
 /** An open editor: the version it opened with, and the last one the person was told about. */
 export type Editing = { opened: AttentionItem; base: AttentionItem };
 type EditServer = {

@@ -22,7 +22,8 @@ import { Centered, LoadProblem } from '../ui/LoadProblem';
 import { SymbolView } from '../ui/Symbol';
 import { Touch } from '../ui/Touch';
 import { addRule, allowClient, approvalKey } from './allow';
-import { checkDraft, requestKey, requestShown, reviewDraft, sameRequest, saveEdit, type DraftCheck, type Unsaved } from './approval';
+import { checkDraft, requestKey, requestShown, reviewDraft, sameRequest, saveEdit, savesTo, type DraftCheck, type Unsaved } from './approval';
+import { isOver } from './batch.ts';
 import type { AppData } from './contract';
 import type { Routes } from './Dashboard';
 import { useDecide } from './decisions';
@@ -159,11 +160,10 @@ export function RequestScreen({ route, navigation, auth, state, data, live, draf
   }
   const show = (next: Request['item']) => navigation.setParams({ ...approvalKey(next),
     changed: undefined, edited: undefined, choice: undefined, edit: undefined });
-  /** Why a text wasn't saved. One that ran out and can be put back up has a way on. */
-  const reason = (why: Unsaved): Unsaved => {
-    const { entry } = replaced();
-    return why === 'gone' && entry?.status === 'expired' && renewable(entry) ? 'expired' : why;
-  };
+  /** It ran out, and can be put back up. */
+  const ranOut = () => { const { entry } = replaced(); return entry?.status === 'expired' && renewable(entry); };
+  /** Why a text wasn't saved. One that ran out has a way on. */
+  const reason = (why: Unsaved): Unsaved => why === 'gone' && ranOut() ? 'expired' : why;
 
   if (page && !page.ready && ready !== page) return <View style={{ flex: 1, backgroundColor: air.page }} />;
   if (item?.kind === 'approval' && item.draft && box && typeof data.noDelivery === 'boolean') {
@@ -258,14 +258,10 @@ export function RequestScreen({ route, navigation, auth, state, data, live, draf
         noDelivery: data.noDelivery, recipientDomain: data.recipientDomain,
         // The page has the new text at once. The server gets it afterwards (edits.ts), and if it doesn't take it the text comes back.
         save: async (draft, files, again) => {
-          let next: Request['item'] | undefined = item;
-          if (again) {
-            setSaving(true);
-            next = await renew(draft.scheduled).finally(() => setSaving(false));
-            if (!next) return 'unknown';
-            moveTo(next);
-          }
-          const to = next;
+          const to = await savesTo(item, { again, over: !stale && isOver(item), now: () => latest(), reload: state.reload, ranOut,
+            renew: () => { setSaving(true); return renew(draft.scheduled).finally(() => setSaving(false)); } });
+          if (!to) return again ? 'unknown' : 'expired';
+          if (to !== item) moveTo(to);
           const result = await saveEdit({ opened: kept?.item ?? item, base: base.current ?? item }, draft, onItem(to, files), {
             now: () => latest(to), act: async change => state.edit(change), refusal: () => ({ status: 403 }), reload: async () => {},
           });
