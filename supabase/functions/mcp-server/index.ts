@@ -4,6 +4,7 @@ import { gmailInvoiceIndexes, gmailInvoicePage, invoiceEmail, outlookInvoicePage
 import { invoiceUidOrder, performInvoiceOperation } from "./invoice-collection.ts";
 import { isServiceRoleBearer } from "./service-bearer.ts";
 import { directoryDescriptions } from "./directory-descriptions.ts";
+import { compactDescriptions, compactListing, isTraeClientName } from "./compact-listing.ts";
 import { directoryInbox } from "./directory-inbox.ts";
 import { inboxNotFoundChoice, type InboxSelectorAuditDetails, inboxSelectorAuditDetails } from "./inbox-not-found.ts";
 import { AsyncLocalStorage } from "node:async_hooks";
@@ -5611,7 +5612,7 @@ const MAX_PERSISTED_CAPABILITIES_BYTES = 4_096;
  * declared at `initialize`.
  *
  * **Mostly observability.** Two helpers read the rows back, and neither decides
- * whether a call is allowed: isOpenAiClientKey picks a listing and a refusal
+ * whether a call is allowed: listingSurface picks a listing and a refusal
  * shape, and requestMayShowDraftCard picks the note on a legacy draft write.
  * MCP Apps `_meta.ui` metadata is emitted unconditionally and is never gated on
  * `supports_ui`: the Phase 0 spike found the official reference host sends
@@ -5698,15 +5699,16 @@ async function recordClientCapabilities(
 }
 
 /**
- * Whether this key belongs to an OpenAI client (ChatGPT or Codex): its OAuth
- * key name says so, or the client most recently seen on it at `initialize`
- * (recordClientCapabilities) is one.
+ * Which tool listing this key's client gets: one tool per operation for an
+ * OpenAI client (ChatGPT or Codex; see PER_OPERATION_LISTING), short
+ * descriptions for TRAE (compact-listing.ts), the consolidated tools for every
+ * other. The client is the one most recently seen on the key at `initialize`
+ * (recordClientCapabilities); an OpenAI client's OAuth key name also says so.
  *
  * One of the two places a `mcp_client_capabilities` row changes behaviour (the
  * other is requestMayShowDraftCard), and it never decides whether a call is
- * allowed. It picks two SHAPES: that of an
- * insufficient-scope refusal, and that of the tool listing (an OpenAI key is
- * listed one tool per operation; see PER_OPERATION_LISTING). The key name and
+ * allowed. It picks two SHAPES: that of the tool listing and, through
+ * isOpenAiClientKey, that of an insufficient-scope refusal. The key name and
  * this table are the only per-key client signals that survive past
  * `initialize` — the server is stateless, and the User-Agent is never stored
  * (it was the /api/mcp proxy's own `node` until 2026-10-20).
@@ -5716,21 +5718,30 @@ async function recordClientCapabilities(
  * Runs on `tools/list` (once per session), when a call has already been
  * refused for scope, and when `email_read` or `email_delete` arrives with no
  * `action`. So it adds no query to any other successful call, and none at all
- * for a key whose name already answers. Fails closed to `false`, which is the
- * consolidated listing and today's 403.
+ * for a key whose name already answers. Fails closed to the consolidated
+ * listing and today's 403.
  */
+async function listingSurface(
+  apiKey: ApiKeyRow,
+  modern: ModernRequest | null | undefined = modernRequestStore.getStore(),
+): Promise<"per_operation" | "compact" | "consolidated"> {
+  // The key's own name first: free, and set by our OAuth issuer from the
+  // client's registration (`OAuth: ChatGPT`). See isOpenAiOAuthKeyName.
+  if (isOpenAiOAuthKeyName(apiKey.name)) return "per_operation";
+  // A 2026-07-28 request names its client in its own `_meta`, and must not
+  // rely on an earlier request: no table read. A failed lookup (undefined) is
+  // "not OpenAI" here, as it always was.
+  const clientName = modern ? modern.clientName : await latestInitializeClientName(apiKey);
+  if (isOpenAiClientName(clientName)) return "per_operation";
+  return isTraeClientName(clientName) ? "compact" : "consolidated";
+}
+
+/** Whether this key belongs to an OpenAI client (ChatGPT or Codex). See listingSurface. */
 async function isOpenAiClientKey(
   apiKey: ApiKeyRow,
   modern: ModernRequest | null | undefined = modernRequestStore.getStore(),
 ): Promise<boolean> {
-  // The key's own name first: free, and set by our OAuth issuer from the
-  // client's registration (`OAuth: ChatGPT`). See isOpenAiOAuthKeyName.
-  if (isOpenAiOAuthKeyName(apiKey.name)) return true;
-  // A 2026-07-28 request names its client in its own `_meta`, and must not
-  // rely on an earlier request: no table read.
-  if (modern) return isOpenAiClientName(modern.clientName);
-  // A failed lookup (undefined) is "not OpenAI" here, as it always was.
-  return isOpenAiClientName((await latestInitializeClientName(apiKey)) ?? null);
+  return (await listingSurface(apiKey, modern)) === "per_operation";
 }
 
 /**
@@ -6298,7 +6309,7 @@ function isOAuthIssuedKey(apiKey: ApiKeyRow): boolean {
 function toolsForListing(apiKey: ApiKeyRow, perOperation = false): ToolDefinition[] {
   // An OpenAI key is listed one tool per operation instead of the consolidated
   // tools; everything below applies to either list unchanged. The caller
-  // resolves which (isOpenAiClientKey), so this stays synchronous and pure.
+  // resolves which (listingSurface), so this stays synchronous and pure.
   const advertised = perOperation
     ? PER_OPERATION_LISTING
     : TOOL_REGISTRY.filter((tool) => isAdvertisedTool(tool.name));
@@ -12067,7 +12078,7 @@ TOOL_REGISTRY.push({ ...AUTOMATION_CARD_TOOL_DEFINITION } as ToolDefinition);
 // activity_log and in the usage meter. Every other client keeps the
 // consolidated listing above, byte for byte, because that is the surface that
 // stays under the tool-count threshold where claude.ai defers tools behind a
-// search index.
+// search index. TRAE gets it with short descriptions (compact-listing.ts).
 //
 // Two lists come out of this:
 //
@@ -12264,6 +12275,7 @@ const listingBuild = listingBuildId(REVIEW_CARD_BUILD_ID, {
       delete listed._meta;
       return listed;
     }),
+  compact: compactDescriptions,
 });
 
 /** Per-operation tools `tools/call` cannot find in TOOL_REGISTRY, by name. */
@@ -38991,16 +39003,17 @@ async function handleToolsList(
   // inbox still get no metadata.
   //
   // Both reads below are independent pure reads, so they share one round trip:
-  // `perOperation` is started here and only taken further down.
+  // `surface` is started here and only taken further down.
   // The Pro gate joins them only when some Pro tool or argument exists to hide;
   // until then tools/list makes no extra read.
-  const [perOperation, subscriptions, proAccess] = await Promise.all([
-    isOpenAiClientKey(apiKey),
+  const [surface, subscriptions, proAccess] = await Promise.all([
+    listingSurface(apiKey),
     workspaceSubscriptionCleanupEnabled(apiKey.workspace_id, apiKey),
     // Always read since cross-inbox search (a Pro VALUE, inbox_id "all") has
     // listing changes of its own; memoised, so one read per request.
     proFeatureAccess(apiKey),
   ]);
+  const perOperation = surface === "per_operation";
   const baseGates = await keyReviewCardGates(apiKey, supabase, perOperation);
   // The automation card is a scope fact: any key
   // that can call the automation tools (mcp-app-resources.ts#ReviewCardGates).
@@ -39111,23 +39124,24 @@ async function handleToolsList(
     }
   }
 
+  // Skills are built from the long descriptions, whichever client asks.
+  const tools = surface === "compact" && !forSkills ? compactListing(visibleTools) : visibleTools;
+
   if (!forSkills) console.log("[mcp-server] tools/list", {
     key_id: apiKey.id,
     scopes: apiKey.scopes,
     // Recorded so a support question ("why can this connection see send?")
     // is answerable from the log without re-deriving the credential's origin.
     scope_filtered: !isOAuthIssuedKey(apiKey),
-    surface: perOperation ? "per_operation" : "consolidated",
-    visible_tool_count: visibleTools.length,
-    visible_tools: visibleTools.map((t) => t.name).join(","),
+    surface,
+    visible_tool_count: tools.length,
+    visible_tools: tools.map((t) => t.name).join(","),
   });
 
   return {
     jsonrpc: "2.0",
     id,
-    result: {
-      tools: visibleTools,
-    },
+    result: { tools },
   };
 }
 
