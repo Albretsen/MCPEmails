@@ -3,6 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { heldRequest, holds, sampleUser, workspacesRequest } from '../src/attention/heldSample.ts';
 import { heldSamples } from '../src/attention/model.ts';
+import { previewMatches } from '../src/approval/attachmentProtocol.ts';
 import { approvalEdit, approvedMessage, canAct, checkDraft, confirmed, requestShown, reviewDraft, sameEdit, saveEdit, unsaved, type Editing } from '../src/settings/approval.ts';
 import { attentionGroups, rowActs } from '../src/settings/attentionRows.ts';
 import { batchChange } from '../src/settings/batch.ts';
@@ -68,6 +69,22 @@ test('a held sample can be edited, and answers the mailbox check like the server
   const saved = data.attention.filter(item => item.saved);
   const found = await Promise.all(saved.map(item => checkDraft(request as Request, scope, item, signal)));
   assert.deepEqual(found, ['same', 'changed', 'gone', 'blocked']);
+  stop();
+});
+
+test('a held sample with files can lose one, get another and show it again', async () => {
+  const { request, stop } = heldRequest('held', 0);
+  const client = createSettingsClient(request);
+  const data = await client.load();
+  const item = data.attention.find(row => row.draft?.attachments)!;
+  const photo = { name: 'Photo.jpg', mime: 'image/jpeg', base64: 'AAECAw==' };
+  const change = approvalEdit(item, reviewDraft(item.draft!, 'alex@example.com'), [...item.draft!.attachments!, photo]);
+  const saved = await client.changeApproval(change);
+  assert.ok(confirmed(saved, change));
+  const [plan, added] = saved.attention.find(row => row.id === item.id)!.draft!.attachments!;
+  const open = (attachmentId: string) => request('/settings/attachment', { method: 'POST', body: { attachmentId } });
+  assert.ok(previewMatches(plan, await open(plan.id)));
+  assert.deepEqual(await open(added.id), photo);
   stop();
 });
 

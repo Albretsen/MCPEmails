@@ -5,8 +5,12 @@ import { SymbolView } from '../ui/Symbol';
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, Image, StyleSheet, Text, View } from 'react-native';
 import { feedback, panel, useAttention } from '../attention/theme';
+import { size } from '../drafts/words';
+import { ErrorText } from '../ui/Air';
+import { maxBytes, maxFiles } from './attachmentProtocol';
 import { files } from './fixture';
 import { inlineType, previewFile, type LocalFile, type LocalFiles } from './localFiles';
+import { FileMark, fileRow, Preparing, RemoveFile, useAdding } from './AddFiles';
 
 export function FileContents({ name, asset }: { name: string; asset?: LocalFile }) {
   const air = useAttention();
@@ -53,53 +57,63 @@ type Props = {
   names: string[];
   setNames: (names: string[]) => void;
   show: (name: string) => void;
+  /** The form that photos and files are on their way to. */
+  form: string;
+  add: () => void;
+  /** Why the email can’t be saved with these files, or which one was not added. `name`: the file it is about. */
+  problem?: { name?: string; reason: string } | null;
 };
 
-export function Files({ local, names, setNames, show }: Props) {
+export function Files({ local, names, setNames, show, form, add, problem }: Props) {
   const air = useAttention();
-  async function add() {
-    const added = await local.pick();
-    if (added.length) setNames([...names, ...added]);
-  }
+  const { open, photos, failed } = useAdding(form);
+  const working = local.busy || !!open || !!photos.length;
+  const full = names.length >= maxFiles;
+  const wrong = problem?.reason ?? (failed ? t('Couldn’t add a file. Check your connection and try again, or choose another one.') : undefined);
   return (
     <View style={{ gap: space[8] }}>
       <Text accessibilityRole="header" style={[s.section, { color: air.body }]}>{t('Attachments')}</Text>
       <View style={[panel, { backgroundColor: air.paper }]}>
-        {names.map((name, index) => (
-          <View key={name} style={[s.line, { borderBottomColor: air.line }]}>
-            <Touch testID={'file-' + index} accessibilityRole="button" accessibilityLabel={t('Preview') + ' ' + name}
-              onPress={() => showFile(name, local, show)} style={[s.row, s.grow]}>
-              <SymbolView name={{ ios: 'paperclip', android: 'attach_file' }} size={18} tintColor={air.blue} />
-              <Text style={[s.grow, s.control, { color: air.blue }]}>{name}</Text>
+        {names.map((name, index) => {
+          const file = local.find(name);
+          const bytes = local.size(name);
+          const color = problem?.name === name ? air.error : air.blue;
+          return <View key={name} style={[fileRow.line, { borderBottomColor: air.line }]}>
+            <Touch testID={'file-' + index} accessibilityRole="button" accessibilityLabel={t('Preview') + ' ' + name + (bytes ? ', ' + size(bytes) : '')}
+              onPress={() => showFile(name, local, show)} style={[fileRow.row, fileRow.grow]}>
+              <FileMark picture={file && inlineType(file) === 'image' ? file.uri : undefined} />
+              <View style={fileRow.grow}>
+                <Text style={[fileRow.name, { color }]}>{name}</Text>
+                {!!bytes && <Text style={[fileRow.detail, { color: air.muted }]}>{size(bytes)}</Text>}
+              </View>
             </Touch>
-            <Touch accessibilityRole="button" testID={'remove-file-' + index}
-              accessibilityLabel={t('Remove') + ' ' + name} style={s.remove}
-              onPress={() => { feedback(); setNames(names.filter(value => value !== name)); }}>
-              <SymbolView name={{ ios: 'minus.circle', android: 'remove_circle_outline' }} size={21} tintColor={air.error} />
-            </Touch>
-          </View>
-        ))}
-        <Touch accessibilityRole="button" testID="add-files" disabled={local.busy} onPress={add}
-          style={s.row}>
-          {local.busy ? <ActivityIndicator color={air.blue} /> :
-            <SymbolView name={{ ios: 'plus', android: 'add' }} size={18} tintColor={air.blue} />}
+            <RemoveFile id={'remove-file-' + index} label={t('Remove') + ' ' + name}
+              onPress={() => setNames(names.filter(value => value !== name))} />
+          </View>;
+        })}
+        <Preparing form={form} />
+        <Touch accessibilityRole="button" testID="add-files" disabled={working || full} accessibilityState={{ disabled: working || full, busy: working }} onPress={add}
+          style={[fileRow.row, full && { opacity: .45 }]}>
+          <View style={s.plus}>{working ? <ActivityIndicator color={air.blue} /> :
+            <SymbolView name={{ ios: 'plus', android: 'add' }} size={18} tintColor={air.blue} />}</View>
           <Text style={[s.control, { color: air.blue }]}>{t('Add files')}</Text>
         </Touch>
       </View>
-      <Text style={[s.hint, { color: air.body }]}>{local.remote ? t('Up to 10 files, 5 MB total. Files upload when you save.') : t('Files stay on this device for the preview.')}</Text>
+      <View style={{ marginHorizontal: space[4] }}>
+        {wrong ? <ErrorText field message={wrong} />
+          : <Text style={{ fontSize: 14, color: air.body }}>{t('Up to {count} files, {size} in total.', { count: maxFiles, size: size(maxBytes) })}</Text>}
+      </View>
     </View>
   );
 }
 
 const s = StyleSheet.create({
-  grow: { flex: 1 },
   document: { padding: 22, gap: space[16] },
   filename: { fontSize: 23, fontWeight: '700', letterSpacing: -.5 },
   prose: { fontSize: 17, lineHeight: 25 },
   control: { flexShrink: 1, fontSize: 17 },
   section: { fontSize: 15, fontWeight: '600', marginHorizontal: space[4] },
-  hint: { fontSize: 14, marginHorizontal: space[4] },
-  line: { flexDirection: 'row', alignItems: 'center', borderBottomWidth: StyleSheet.hairlineWidth },
   row: { flexDirection: 'row', gap: space[12], alignItems: 'center', paddingHorizontal: space[16], paddingVertical: space[12], minHeight: 52 },
-  remove: { width: 52, minHeight: 52, alignItems: 'center', justifyContent: 'center' },
+  // As wide as the picture of a file, so all names start at the same place.
+  plus: { width: 40, alignItems: 'center' },
 });

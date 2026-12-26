@@ -33,7 +33,6 @@ import type { useSettings } from './useSettings';
 type Request = { item: AppData['attention'][0]; box: AppData['mailboxes'][0] };
 /** Text typed for a request that waits for approval. `item` is the version the editor opened with, `base` the one the next save is about. */
 export type RequestTyping = Request & { base: Request['item'] } & Pick<Typed, 'next'>;
-const onServer = (item: Request['item']) => (name: string) => !!item.draft?.attachments?.some(file => file.name === name);
 const requestKey = ({ id, createdAt, mailboxId }: { id: string; createdAt: string; mailboxId: string }) => 'request/' + JSON.stringify([id, createdAt, mailboxId]);
 
 type Props = NativeStackScreenProps<Routes, 'Request'> & {
@@ -122,11 +121,8 @@ export function RequestScreen({ route, navigation, auth, state, data, live, draf
         changed,
         justSaved: !!route.params.edited && !changed,
         hold: follow,
-        typed: typing && {
-          draft: reviewDraft(typing.item.draft!, box.email), held: typing.item.edit,
-          next: { ...typing.next, attachments: typing.next.attachments.filter(onServer(typing.item)) },
-          lost: !typing.next.attachments.every(onServer(typing.item)),
-        },
+        form: requestKey(item),
+        typed: typing && { draft: reviewDraft(typing.item.draft!, box.email), held: typing.item.edit, next: typing.next },
         keep: next => drafting?.set(requestKey(item), next && { ...(kept ?? { item, box }), base: base.current ?? item, next } satisfies RequestTyping | undefined),
         check: live && item.saved && item.canDecide && auth.userId && workspaceId && !data.noDelivery ? async signal => {
           const release = follow();
@@ -145,6 +141,7 @@ export function RequestScreen({ route, navigation, auth, state, data, live, draf
           fetch: (attachmentId, signal) => request('/settings/attachment', {
             method: 'POST', signal, body: { ...key, attachmentId },
           }),
+          kept: () => drafting?.get<RequestTyping>(requestKey(item))?.next.files,
         },
         senderWarning: item.senderWarning,
         draft: reviewDraft(item.draft, box.email), saving: state.saving, stale,

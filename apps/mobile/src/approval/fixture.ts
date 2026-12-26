@@ -2,6 +2,7 @@ import { t } from '../i18n/index.ts';
 import { recipientError, recipientProblem } from './addressUtils.ts';
 import { scheduleError } from './scheduleUtils.ts';
 import type { AttentionItem } from '../attention/model.ts';
+import type { LocalFile } from './localFiles.ts';
 
 // Closed sample data. Never infer addresses or attachment contents for live mail.
 export const files: Record<string, string> = {
@@ -23,7 +24,9 @@ export function draftFor(item: AttentionItem) {
     attachments: design ? ['Review notes.txt'] : [],
   };
 }
-export type Draft = ReturnType<typeof draftFor>;
+export type Draft = ReturnType<typeof draftFor> & {
+  /** While it is edited: where the attachments that were added on this phone are. */
+  files?: LocalFile[] };
 
 export function contextFor(item: AttentionItem) {
   return item.id === 'design' ? [
