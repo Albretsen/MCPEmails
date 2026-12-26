@@ -45,6 +45,8 @@
 // in place. A no-inbox answer must never get worse because this broke.
 // ---------------------------------------------------------------------------
 
+import { namedClient } from "./client-label.ts";
+
 /** Providers the connect page can preselect (apps/web MODAL_CARD_BY_SLUG). */
 export type ProviderGuess = "gmail" | "outlook" | "icloud" | "yahoo" | "fastmail" | "zoho" | "yandex";
 
@@ -52,6 +54,9 @@ export type ProviderGuess = "gmail" | "outlook" | "icloud" | "yahoo" | "fastmail
 const CHIP_CLIENTS = new Set([
   "claude", "chatgpt", "claude_code", "cursor", "vscode", "cline", "windsurf",
   "gemini", "zed", "jetbrains", "raycast", "warp", "muse", "curl",
+  "cowork", "codex", "grok", "grok_bot", "perplexity", "copilot", "github_copilot", "copilot_cli",
+  "gemini_cli", "kimi", "workbuddy", "doubao", "deepseek", "qwenwork", "qwen", "qwen_code", "trae",
+  "cherry_studio", "openclaw", "hermes", "other",
 ]);
 
 /** How long a connect link stays in chat mode. Users who return, return within the hour. */
@@ -147,18 +152,9 @@ export function guessProviderFromEmail(email: string | null | undefined): Provid
  * the connect URL so the page can say "Go back to Claude".
  */
 export function chatClientFor(userAgent: string | null | undefined, keyName: string | null | undefined): string | null {
-  for (const source of [userAgent, keyName]) {
-    const text = (source ?? "").toLowerCase();
-    if (!text) continue;
-    if (text.includes("claude-code") || text.includes("claude code")) return "claude_code";
-    if (text.includes("claude")) return "claude";
-    if (text.includes("chatgpt") || text.includes("openai")) return "chatgpt";
-    if (/\bmuse\b/.test(text)) return "muse";
-    if (text.includes("visual studio code") || text.includes("vscode") || text.includes("vs code")) return "vscode";
-    for (const id of ["cursor", "cline", "windsurf", "gemini", "zed", "jetbrains", "raycast", "warp"]) {
-      if (text.includes(id)) return id;
-    }
-  }
+  const named = namedClient(userAgent) ?? namedClient(keyName);
+  // curl is a script, with no chat to go back to.
+  if (named && named !== "curl") return named;
   // The Gemini app's User-Agent names neither Gemini nor Google, and its DCR
   // registration calls itself "Google", so its OAuth key is "OAuth: Google".
   // Matched whole, never as a substring: "Google Sheets MCP" is not Gemini.
