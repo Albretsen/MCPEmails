@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from 'react';
 import { prepareIndex, searchIndex } from '@/lib/support/search-filter.mjs';
+import { isComposing } from '@/lib/keyboard.mjs';
 
 const LIST_ID = 'help-search-results';
 const optionId = (i) => `help-search-option-${i}`;
@@ -32,6 +33,8 @@ export default function HelpSearch({ index, copy, onSelect }) {
   const current = expanded && activeIndex < results.length ? activeIndex : -1;
 
   function onKeyDown(e) {
+    // Enter, Escape and the arrows belong to the input method while it is open.
+    if (isComposing(e)) return;
     if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
       if (!expanded) return;
       e.preventDefault();

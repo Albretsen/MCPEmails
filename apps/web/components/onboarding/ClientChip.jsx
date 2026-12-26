@@ -9,6 +9,7 @@ import {
   chipClientLabel,
 } from '@/lib/onboarding/clients.mjs';
 import { ClientLogo } from './ClientLogo';
+import { isKey } from '@/lib/keyboard.mjs';
 
 /**
  * The AI app in use: its logo, its name and a chevron (owner feedback F1).
@@ -32,7 +33,7 @@ export function ClientChip({ client, onChange }) {
       if (rootRef.current && !rootRef.current.contains(event.target)) setOpen(false);
     };
     const onKey = (event) => {
-      if (event.key !== 'Escape') return;
+      if (!isKey(event, 'Escape')) return;
       // Handled here, so the dialog around it stays open.
       event.preventDefault();
       setOpen(false);
