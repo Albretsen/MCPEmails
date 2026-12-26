@@ -19,8 +19,8 @@ function chooseMethod(prompt: string) {
   return new Promise<Method>(resolve => {
     const ios = Platform.OS === 'ios';
     showAlert(ios ? t('Verify sample decision') : t('Simulate device verification?'),
-      prompt + '\n\n' + (ios ? '' : t('Device verification isn’t set up.') + ' ') + t('Only sample data will change.'), [
-        ...(ios ? [{ text: t('Use device authentication'), onPress: () => resolve('device') }] : []),
+      prompt + '\n\n' + (ios ? '' : t('This phone has no screen lock.') + ' ') + t('Only sample data will change.'), [
+        ...(ios ? [{ text: t('Use your screen lock'), onPress: () => resolve('device') }] : []),
         { text: t('Cancel'), style: 'cancel', onPress: () => resolve('cancel') },
         { text: t('Simulate verification'), onPress: () => resolve('simulate') },
       ]);

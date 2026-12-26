@@ -147,6 +147,6 @@ export function desktopInstructions(name: Assistant, installed = false) {
     ...(production && name === 'ChatGPT' ? [] : [guide.command ?? stagingServer]),
     ...(name === 'Codex' ? [commands.Codex, 'codex mcp login mcpemails'] : []),
     ...(usesApiKey(clientIds[name]) ? [t('On your signed-in computer:') + ' ' + new URL('/dashboard/keys', stagingServer).href, t('Keep your API key on your computer. Never send it in a message.')] : []),
-    ...(name === 'API / curl' ? [] : [t('To check access, ask your assistant “{prompt}”', { prompt: testPrompt })]),
+    ...(name === 'API / curl' ? [] : [t('To check access, ask your assistant: “{prompt}”', { prompt: testPrompt })]),
   ].join('\n\n');
 }
