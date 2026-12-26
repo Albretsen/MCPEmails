@@ -66,7 +66,7 @@ export default {
   ],
   '{name} wants to send an email': [
     '{name} vil sende en e-post', '{name} quiere enviar un correo', '{name} veut envoyer un e-mail', '{name} 想发送一封邮件',
-    '{name} möchte eine E-Mail senden', '{name} quer enviar um e-mail', '{name} がメールの送信を求めています',
+    '{name} möchte eine E-Mail senden', '{name} quer enviar um e-mail', '{name}がメールを送信しようとしています',
     '{name} vuole inviare un’email', '{name}에서 이메일을 보내려고 합니다',
   ],
   'New request': [
@@ -78,7 +78,7 @@ export default {
   ],
   'Shows the requests in Attention': [
     'Viser forespørslene i Oppfølging', 'Muestra las solicitudes en Pendientes', 'Affiche les demandes dans À traiter',
-    '在“待办”中显示这些请求', 'Zeigt die Anfragen unter „Offen“', 'Mostra as solicitações em Pendências', '要対応で依頼を表示します',
+    '在“待办”中显示这些请求', 'Zeigt die Anfragen unter „Offen“', 'Mostra as solicitações em Pendências', '「要対応」で依頼を表示します',
     'Mostra le richieste in Da gestire', '확인 필요에서 요청을 표시합니다',
   ],
   // Only in notify-extension/NotifyService.swift (scripts/ios-strings.cjs). Android has its own in approval_strings.xml.
@@ -87,7 +87,7 @@ export default {
   ],
   'To {first} and {count} more': [
     'Til {first} og {count} til', 'Para {first} y {count} más', 'À {first} et {count} de plus', '收件人：{first} 和另外 {count} 人',
-    'An {first} und {count} weitere', 'Para {first} e mais {count}', '宛先：{first}、ほか{count}名', 'A {first} e {count} in più',
+    'An {first} und {count} weitere', 'Para {first} e mais {count}', '宛先：{first}、ほか{count}件', 'A {first} e {count} in più',
     '받는 사람: {first} 외 {count}명',
   ],
 } as Record<string, readonly string[]>;
