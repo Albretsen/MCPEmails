@@ -25,6 +25,7 @@
  */
 
 import { basePlanItem, getPlanByStripePriceId, type BillingInterval, type PlanId } from '@/lib/stripe/plans';
+import { amountOnPrice } from '@/lib/stripe/billed-amount';
 
 // ── Constants ────────────────────────────────────────────────────────────────
 
@@ -73,7 +74,9 @@ export interface PausableSubscription {
       id: string;
       price: {
         id: string;
+        currency?: string | null;
         unit_amount?: number | null;
+        currency_options?: Record<string, { unit_amount?: number | null }> | null;
         recurring?: { interval?: string | null; interval_count?: number | null } | null;
       };
       quantity?: number | null;
@@ -272,6 +275,10 @@ export interface PauseFacts {
   periodEnd: number | null;
   anchor: number | null;
   /** The price the customer resumes on, per period, minor units. */
+  /**
+   * In `currency`. Null when the price object is in another currency than the
+   * subscription: quote those with billedPlanAmount (stripe/billed-amount.ts).
+   */
   amountCents: number | null;
   currency: string;
   cancelScheduled: boolean;
@@ -282,13 +289,15 @@ export interface PauseFacts {
 export function pauseFacts(subscription: PausableSubscription, now: Date = new Date()): PauseFacts {
   const item = basePlanItem(subscription.items.data);
   const resolved = item ? getPlanByStripePriceId(item.price.id) : null;
+  const currency = subscription.currency ?? 'usd';
+  const unitAmount = item ? amountOnPrice(item.price, currency) : null;
   return {
     planId: resolved?.plan.id ?? null,
     interval: resolved?.interval ?? null,
     periodEnd: item?.current_period_end ?? null,
     anchor: subscription.billing_cycle_anchor ?? null,
-    amountCents: item?.price.unit_amount != null ? item.price.unit_amount * (item.quantity ?? 1) : null,
-    currency: subscription.currency ?? 'usd',
+    amountCents: unitAmount != null ? unitAmount * (item?.quantity ?? 1) : null,
+    currency,
     cancelScheduled: subscription.cancel_at_period_end === true || subscription.cancel_at != null,
     history: parsePauseHistory(subscription.metadata?.[PAUSE_HISTORY_KEY]),
     pause: pauseState(subscription, now),

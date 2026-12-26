@@ -26,6 +26,7 @@ import { useTranslations } from 'next-intl';
 import { Btn, Icon } from '../Primitives';
 import { useAppLocale } from '../i18n/AppLocaleProvider';
 import { FREE_ACTION_ALLOWANCE, planDisplayName } from '@/lib/stripe/plans';
+import { formatMinorUnits } from '@/lib/money/minor-units';
 
 /** The reasons, fixed, one tap each (plan section 4). */
 export const CANCEL_REASONS = [
@@ -66,15 +67,6 @@ function clearPlanAction() {
     window.history.replaceState(window.history.state, '', url.toString());
   } catch {
     // Nothing to clean up.
-  }
-}
-
-function formatMoney(cents, currency, locale) {
-  const code = (currency || 'usd').toUpperCase();
-  try {
-    return new Intl.NumberFormat(locale || 'en', { style: 'currency', currency: code }).format(cents / 100);
-  } catch {
-    return `${(cents / 100).toFixed(2)} ${code}`;
   }
 }
 
@@ -335,7 +327,7 @@ export default function PlanChangeBlock({ toast }) {
   }, []);
 
 
-  const money = (cents, currency) => (typeof cents === 'number' ? formatMoney(cents, currency, locale) : '');
+  const money = (cents, currency) => (typeof cents === 'number' ? formatMinorUnits(cents, currency, locale) : '');
   const date = (iso) => formatDate(iso, locale);
 
   const openDialog = (kind) => {

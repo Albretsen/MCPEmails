@@ -8,9 +8,12 @@
  * derived numbers through `ratio()`, which refuses to print a percentage
  * unless the denominator is large enough for one to mean anything.
  *
- * Keep this module dependency free and side-effect free: it is imported by
+ * Keep this module side-effect free, with nothing heavier than the pure
+ * minor-units helper imported: it is used by
  * Server Components and by the (very small) client tooltip layer.
  */
+
+import { minorUnitDivisor } from '../../../src/lib/money/minor-units.ts';
 
 /**
  * Placeholder for "there is no number here". Written as an escape so the
@@ -91,7 +94,8 @@ export function slugify(value: string): string {
  */
 export function formatMoney(minorUnits: number, currency = 'usd'): string {
   if (!Number.isFinite(minorUnits)) return NO_DATA;
-  const major = minorUnits / 100;
+  // Yen has no minor unit: 1480 is 1,480 yen, not 14.80.
+  const major = minorUnits / minorUnitDivisor(currency);
   const whole = Number.isInteger(major);
   const digits = whole || Math.abs(major) >= 100 ? 0 : 2;
   try {

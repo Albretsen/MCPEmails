@@ -148,6 +148,7 @@
 
 import { NextRequest, NextResponse, after } from 'next/server';
 import type Stripe from 'stripe';
+import { billedPlanAmount } from '@/lib/stripe/billed-amount';
 import { stripe } from '@/lib/stripe/client';
 import { isAccountDeletionCancellation } from '@/lib/stripe/cancel-on-account-delete';
 import { accountState } from '@/lib/billing/deleted-account';
@@ -1535,6 +1536,15 @@ async function handleSubscriptionUpserted(
 }
 
 /**
+ * Written on the cancel payload so the email never has to infer monthly or
+ * yearly from the size of an amount, which only works in dollars and euros.
+ */
+function planItemInterval(item: Stripe.SubscriptionItem | null | undefined): 'month' | 'year' | null {
+  const interval: string | undefined = item?.price?.recurring?.interval;
+  return interval === 'month' || interval === 'year' ? interval : null;
+}
+
+/**
  * Queue the cancellation question and the two win-backs, if this subscription
  * is on its way out.
  *
@@ -1604,7 +1614,8 @@ async function maybeQueueCancellation(
 
     const payload: LifecyclePayload = {
       planId,
-      amountCents: item?.price?.unit_amount ?? null,
+      interval: planItemInterval(item),
+      amountCents: await billedPlanAmount(stripe, subscription),
       currency: subscription.currency ?? null,
       periodEnd: periodEnd ? new Date(periodEnd * 1000).toISOString() : null,
       grandfathered: await isGrandfathered(db, userId),
@@ -1771,7 +1782,7 @@ async function maybeQueuePaymentRestart(
       subscriptionId: subscription.id,
       payload: {
         planId: decision.planId,
-        amountCents: kept ? item?.price?.unit_amount ?? null : null,
+        amountCents: kept ? await billedPlanAmount(stripe, subscription) : null,
         currency: subscription.currency ?? null,
         restartInterval: decision.interval,
         restartKeepsPrice: Boolean(kept),
@@ -1868,7 +1879,8 @@ async function maybeQueueCancellationOnDelete(
       periodEndSeconds: periodEnd,
       payload: {
         planId: resolved?.plan.id ?? null,
-        amountCents: item?.price?.unit_amount ?? null,
+        interval: planItemInterval(item),
+        amountCents: await billedPlanAmount(stripe, subscription),
         currency: subscription.currency ?? null,
         periodEnd: periodEnd ? new Date(periodEnd * 1000).toISOString() : null,
         grandfathered: await isGrandfathered(db, userId),

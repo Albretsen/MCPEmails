@@ -26,6 +26,7 @@ import { parseConnectEntryPoint } from '@/lib/analytics/connect-entry-point.mjs'
 import { CheckoutSuccessPanel } from './CheckoutSuccessPanel';
 import { CheckoutCancelFeedback } from './CheckoutCancelFeedback';
 import { CheckoutReturnPassCard, PassEndingBanner } from './PersonalPass';
+import { PriceCurrencyProvider } from './price-currency';
 import { FinishSetupLink } from './OnboardingEntry';
 import { WelcomeChecklist } from './WelcomeChecklist';
 import { welcomeShowsAtLoad } from '@/lib/onboarding/welcome-checklist';
@@ -160,7 +161,9 @@ export function DashboardApp(props) {
     <ToastProvider>
       <DashboardDataProvider workspaceId={props.workspace?.id ?? null}>
         <DashboardDesign.Provider value={props.airDashboard === true}>
-          <DashboardInner {...props} />
+          <PriceCurrencyProvider value={props.priceCurrency === 'eur' ? 'eur' : 'usd'}>
+            <DashboardInner {...props} />
+          </PriceCurrencyProvider>
         </DashboardDesign.Provider>
       </DashboardDataProvider>
     </ToastProvider>
