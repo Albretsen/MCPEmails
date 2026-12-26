@@ -756,11 +756,37 @@ test('a mailbox that stores a draft in its own way does not make it look unsaved
   assert.equal(back.saves[0].change.body, 'From before');
 });
 
-test('a draft page has fields and no Edit button, and a send is asked about after the save', () => {
+test('a draft page has fields and no Edit button, and closes at the tap', () => {
   const source = readFileSync('src/drafts/DraftReview.tsx', 'utf8');
   assert.doesNotMatch(source, /EditDraft|t\('Edit'\)/);
-  assert.match(source, /action === 'send' \? await editing\.settle\(\)/);
-  assert.match(source, /if \(editing\.get\(\)\.dirty\) return void prepare\('send'\);/);
+  // The outbox saves and sends behind it. The page never waits for the mailbox.
+  assert.match(source, /outbox\.send\(pieces, options\); else outbox\.discard\(pieces\);\s*back\(\);/);
+  assert.doesNotMatch(source, /store\.(send|discard|save)\(/);
+  // Whatever Undo can't help with is asked first.
+  assert.match(source, /if \(uncertain\) return void check\(\);[^}]*choose\(\);[^]*if \(!question\) return go\('send'\);/);
+});
+
+test('only what Undo can’t help with is asked before a send', async () => {
+  let answer: unknown;
+  const { store } = setup(body => { if (body.op === 'send') { if (!answer) throw new Error('Lost'); return answer; } return { status: 'failed', reason: 'unavailable' }; }, undefined, { pauses: [] });
+  assert.deepEqual([store.question(opened(), false), store.question(opened(), true)], [undefined, undefined]);
+  // Refused, for a reason that has gone or that the server tells again: nothing went out.
+  for (const reason of ['unavailable', 'recipients', 'limit'] as const) {
+    answer = { status: 'refused', reason };
+    await store.send(opened());
+    assert.equal(store.question(opened(), false), undefined);
+  }
+  // Somebody else has answered. With other words it is another answer, and the server looks again.
+  answer = { status: 'collision', by: 'Sam', at: null };
+  await store.send(opened());
+  assert.deepEqual([store.question(opened(), false), store.question(opened(), true)], ['anyway', undefined]);
+  // This very email may be out: it isn't sent by the same tap again. Changed since, it is another email, and a question.
+  answer = undefined;
+  await store.send(opened());
+  assert.deepEqual([store.question(opened(), false), store.question(opened(), true), store.question(opened({ version: 'v2' }), false)], ['check', 'send', 'send']);
+  // The server knows of such a send too, from another phone or an assistant.
+  assert.equal(store.question(opened({ id: 'd2', unconfirmed: true }), false), 'check');
+  assert.equal(store.question(opened({ id: 'd2', earlier: true }), false), 'send');
 });
 
 /** The undo card on a clock that only moves when it is told to, over a mailbox that answers what the test says. */
@@ -908,13 +934,29 @@ test('what changed in between is not sent, also for a draft nobody has opened', 
   // Not read ahead: what the mailbox holds is compared with the row before anything is sent.
   const { writtenAt } = row(1);
   for (const [now, sends] of [[opened({ version: 'v7', writtenAt }), ['send d1 v7']], [opened({ writtenAt, to: ['noor@example.com'] }), []],
-    [opened({ writtenAt, subject: 'Other' }), []], [opened({ writtenAt, unconfirmed: true }), []]] as const) {
+    [opened({ writtenAt, subject: 'Other' }), []], [opened({ writtenAt, unconfirmed: true }), []],
+    // The row named only maya@example.com, and says nothing about where the answers go.
+    [opened({ writtenAt, bcc: ['noor@example.com'] }), []], [opened({ writtenAt, replyTo: ['desk@example.com'] }), []]] as const) {
     const d = await desk(body => body.op === 'read' ? { status: 'ok', draft: now } : { status: 'sent' }, [row(1)], { copies: [] }).ready();
     d.outbox.send([{ draft: d.store.get().drafts![0] }]);
     await d.pass(times.open);
     assert.deepEqual(d.ops('send'), sends);
     assert.equal(d.undo.get()?.phase, sends.length ? 'done' : 'failed');
   }
+});
+
+test('a swipe sends only what its row says, and anything else has to be opened', async () => {
+  const rows = [row(1), row(2), row(3), row(4), row(5), { ...row(6), to: [] }, { ...row(7), unconfirmed: true }];
+  const like = ({ id, subject, to, writtenAt }: Listed, more: Partial<Opened> = {}) => opened({ id, subject, to, writtenAt, ...more });
+  const d = await desk(() => ({ status: 'refused', reason: 'limit' }), rows, { copies: [like(rows[0], { cc: ['noor@example.com'] }), like(rows[1], { held: true }),
+    like(rows[2], { canSend: false }), like(rows[3], { replyTo: ['desk@example.com'] })] }).ready();
+  const can = () => d.store.get().drafts!.map(d.store.sendable);
+  // The fifth wasn't read ahead: it is read before it is sent.
+  assert.deepEqual(can(), ['sent', 'held', undefined, undefined, 'sent', undefined, undefined]);
+  // Refused for a reason that somebody has to read.
+  d.outbox.send([{ draft: rows[0] }]);
+  await d.pass(times.open);
+  assert.equal(can()[0], undefined);
 });
 
 test('leaving the app during the time to undo sends everything, and a lock in the middle loses nothing', async () => {

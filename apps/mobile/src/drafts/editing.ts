@@ -21,6 +21,8 @@ export type Typed = {
   mark?: DraftProblem;
   /** Nothing is wrong with it, so it is saved again by itself. */
   retry: boolean;
+  /** The mailbox has to be reconnected before anything can be saved. */
+  disconnected?: boolean;
   /** The mailbox no longer accepts this text as it is: the person decides. `mine`: it can still be saved to `latest`.
    * `over`: it isn't a draft any more, so the text can only be copied. */
   conflict?: { latest?: Opened; mine: boolean; over: boolean };
@@ -118,7 +120,7 @@ export function createEditing(save: (base: Opened, change: Change) => Promise<Ed
     const { change, mark } = checked();
     if (mark) { if (!quiet) refuse(mark); return false; }
     running = (async () => {
-      set({ phase: 'saving', problem: undefined, mark: undefined, retry: false });
+      set({ phase: 'saving', problem: undefined, mark: undefined, retry: false, disconnected: false });
       const result = await save(base, change).catch((): Edited => ({ status: 'unavailable' }));
       if (result.status === 'saved') {
         failures = 0;
@@ -133,7 +135,7 @@ export function createEditing(save: (base: Opened, change: Change) => Promise<Ed
       const latest = result.latest?.status === 'ok' ? result.latest.draft : undefined;
       const ended = !['unavailable', 'reconnect', 'recipients'].includes(result.status);
       const retry = result.status === 'unavailable';
-      set({ phase: 'failed', problem: saveProblem(result.status), retry,
+      set({ phase: 'failed', problem: saveProblem(result.status), retry, disconnected: result.status === 'reconnect',
         conflict: ended ? { latest, mine: result.status === 'changed' && !!latest, over: ['gone', 'sent', 'held'].includes(result.status) } : undefined });
       if (retry) later();
       return false;
@@ -184,10 +186,16 @@ export function createEditing(save: (base: Opened, change: Change) => Promise<Ed
      * Typed text always stays: the next save finds out about the other version.
      */
     refreshed(reading: Reading, since: string): 'same' | 'changed' | 'ended' | 'ignored' {
-      if (running || since !== state.base.version || state.lost) return 'ignored';
-      if (reading.status === 'failed') return 'ignored';
-      if (reading.status !== 'ok') return state.dirty ? 'ignored' : 'ended';
+      if (running || since !== state.base.version || reading.status === 'failed') return 'ignored';
+      if (reading.status !== 'ok') return state.dirty || state.lost ? 'ignored' : 'ended';
       const { draft: now } = reading;
+      if (state.lost) {
+        if (now.version === state.base.version) return 'ignored';
+        // What was just saved, as the mailbox has it.
+        adopt(now);
+        set({ lost: false, phase: 'saved' });
+        return 'same';
+      }
       if (now.version === state.base.version) { set({ base: now }); return 'same'; }
       if (state.dirty) return 'ignored';
       adopt(now);

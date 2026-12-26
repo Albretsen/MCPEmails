@@ -120,14 +120,15 @@ export function createDrafts(request: Request, workspaceId: string, now = Date.n
   const waiting = new Set<() => void>();
   /** The moment may have come: the app is back, or the server has just answered. */
   const wake = () => [...waiting].forEach(go => go());
-  const pause = (ms: number) => new Promise<void>((resolve, reject) => {
+  /** `full`: the time itself is what is waited for. */
+  const pause = (ms: number, full = false) => new Promise<void>((resolve, reject) => {
     const go = () => {
       clearTimeout(timer);
       waiting.delete(go);
       if (current()) resolve(); else reject(new NotAsked('Signed out'));
     };
     const timer = setTimeout(go, ms);
-    waiting.add(go);
+    if (!full) waiting.add(go);
   });
   /** Tries for as long as nothing has left the phone: there is no connection, or the app is locked. */
   async function insist<T>(work: () => Promise<T>, until: number): Promise<T> {
@@ -367,7 +368,7 @@ export function createDrafts(request: Request, workspaceId: string, now = Date.n
   async function trace(draft: Opened): Promise<Sending> {
     const until = now() + patience;
     for (const wait of pauses) {
-      await pause(wait);
+      await pause(wait, true);
       const { status, ...found } = await look(draft, until).catch((): Reading => ({ status: 'failed', reason: 'unavailable' }));
       if (status === 'sent' || status === 'held' || status === 'gone') return { status };
       // It ended without an answer from the mailbox. Asking again tells nothing new.
@@ -430,14 +431,22 @@ export function createDrafts(request: Request, workspaceId: string, now = Date.n
     const draft = shelf.get(keyOf(row))?.draft;
     return draft && looksLike(row, draft) ? draft : undefined;
   }
-  /** The draft behind a row nobody has opened, as long as it still is what the row shows. Otherwise, how the send ends here. */
+  /** The draft behind a row that wasn't read ahead, as long as it still is what the row shows. Otherwise, how the send ends here. */
   async function exact(row: Listed, until = now() + patience): Promise<Opened | Sending> {
     const reading = await look(row, until).catch((error: unknown): Sending =>
       ({ status: 'refused', reason: 'unavailable', detail: { code: turnedAway(error) ?? 'our_side' } }));
     if (reading.status === 'failed') return { status: 'refused', reason: reading.reason };
     if (reading.status !== 'ok') return reading;
     const { draft } = reading;
-    return !looksLike(row, draft) ? { status: 'changed' } : doubt(draft) ? { status: 'uncertain' } : draft;
+    if (!looksLike(row, draft)) return { status: 'changed' };
+    if (doubt(draft)) return { status: 'uncertain' };
+    // Nobody has seen yet who else gets it, or where the answers go.
+    return draft.replyTo.length || draft.to.length + draft.cc.length + draft.bcc.length > row.to.length ? { status: 'refused', reason: 'recipients' } : draft;
+  }
+  /** How the last send of exactly this version ended. */
+  function last(draft: Opened): Problem | undefined {
+    const found = state.sends.get(keyOf(draft));
+    return found && 'version' in found.draft && found.draft.version === draft.version ? found.result : undefined;
   }
 
   /** A few at a time. What changed since it was shown stays. What isn't confirmed counts as not discarded, and the list is read again. */
@@ -472,18 +481,27 @@ export function createDrafts(request: Request, workspaceId: string, now = Date.n
     preload() { wake(); if (!state.query && now() - readAt > ageing) void refresh(false); },
     /** When the list comes into view. */
     visit() { if (!state.drafts || state.stale || now() - readAt > fresh) void refresh(false); },
-    /** Whether a row can be sent as it is. Undefined: somebody has to read or decide something first. `held`: someone else is asked to approve it. */
+    /**
+     * Whether a row can be sent as it is. Undefined: somebody has to read or decide something first. A row doesn't say
+     * where the answers go when that is another address, so such a draft has to be opened too. `held`: someone else is asked to approve it.
+     */
     sendable(row: Listed): 'sent' | 'held' | undefined {
-      const last = state.sends.get(keyOf(row))?.result;
+      const failed = state.sends.get(keyOf(row))?.result;
       const draft = copy(row);
-      if (!row.to.length || doubtful(row) || draft && (!draft.canSend || doubt(draft)) ||
-        last && !(last.status === 'refused' && last.reason === 'unavailable')) return;
+      if (!row.to.length || doubtful(row) || draft && (!draft.canSend || !!draft.replyTo.length || !!doubt(draft)) ||
+        failed && !(failed.status === 'refused' && failed.reason === 'unavailable')) return;
       return draft?.held ? 'held' : 'sent';
     },
-    /** How the last send of exactly this version ended. */
-    last(draft: Opened): Problem | undefined {
-      const last = state.sends.get(keyOf(draft));
-      return last && 'version' in last.draft && last.draft.version === draft.version ? last.result : undefined;
+    last,
+    /**
+     * What somebody has to decide before this is sent, because Undo can't help with it. `check`: this very email may be
+     * out already. `anyway`: somebody else has answered. `send`: an earlier version may be out. `typed`: what is on screen
+     * isn't what the mailbox holds, so it will be another email.
+     */
+    question(draft: Opened, typed: boolean): 'check' | 'anyway' | 'send' | undefined {
+      if (!typed && last(draft)?.status === 'collision') return 'anyway';
+      const why = doubt(draft);
+      return why && (why === 'open' && !typed ? 'check' : 'send');
     },
     /**
      * What a confirmed second send gives back. Used up while a send with it has no clear
