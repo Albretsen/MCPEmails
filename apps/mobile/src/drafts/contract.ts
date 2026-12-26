@@ -32,11 +32,11 @@ export type Saving = { status: 'saved'; draft: Opened | null } | { status: Missi
   | { status: 'failed'; reason: Failed['reason'] };
 export type Refusal = 'role' | 'mailbox' | 'receive_only' | 'reconnect' | 'recipients' | 'frozen' | 'paused' | 'limit' | 'domain' | 'provider' | 'unavailable';
 /**
- * Why, more exactly than `reason`, which is all the first build with Drafts knows. The last three
+ * Why, more exactly than `reason`, which is all the first build with Drafts knows. The last four
  * are the phone's own. `address` is the one it is about, `said` the provider's words.
  */
 export type Cause = 'recipient_refused' | 'recipient_not_allowed' | 'sender_refused' | 'too_large' | 'content_refused' | 'account_blocked'
-  | 'mailbox_full' | 'connection_refused' | 'provider_refused' | 'server_unreachable' | 'server_busy' | 'our_side' | 'offline' | 'too_fast' | 'access';
+  | 'mailbox_full' | 'connection_refused' | 'provider_refused' | 'server_unreachable' | 'server_busy' | 'our_side' | 'offline' | 'too_fast' | 'access' | 'unseen';
 export type Next = 'recipients' | 'edit' | 'later' | 'reconnect' | 'admin' | 'provider' | 'support';
 export type Detail = { code?: Cause; next?: Next; address?: string; said?: string };
 export type Sending = { status: 'sent' | 'held' | 'gone' | 'changed' | 'uncertain' } | { status: 'refused'; reason: Refusal; detail?: Detail }

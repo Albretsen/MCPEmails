@@ -48,6 +48,7 @@ const causes = (address?: string): Partial<Record<Cause, string>> => ({
   offline: t('Not sent. Check your connection and try again.'),
   too_fast: t('Not sent. Too many attempts in a short time. Wait a minute, then try again.'),
   access: t('Not sent. Your access to this workspace may have changed. Go back to Drafts and try again.'),
+  unseen: t('Not sent. The list doesn’t show everything in this draft. Check it, then send it.'),
 });
 
 /** What happened, then what to do, then what the provider said about it. */

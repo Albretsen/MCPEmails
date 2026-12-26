@@ -2,9 +2,18 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { NotAsked, WorkspaceUnavailable } from '../src/auth/accountTransport.ts';
 import type { Options } from '../src/auth/fixtureClient.ts';
-import type { DraftCheck } from '../src/settings/approval.ts';
+import { within } from '../src/approval/memory.ts';
+import { createOutside } from '../src/launch/outside.ts';
+import { badgeCount } from '../src/notifications/badge.ts';
+import { stillOpen } from '../src/notifications/delivered.ts';
+import { requestKey, reviewDraft, type DraftCheck } from '../src/settings/approval.ts';
+import { rowActs } from '../src/settings/attentionRows.ts';
+import { approvable, type Outcome } from '../src/settings/batch.ts';
 import { createDecisions, patience, type Order, type Target } from '../src/settings/decisionQueue.ts';
 import type { ActivityEntry, AppData, ApprovalChange, AttentionItem } from '../src/settings/contract.ts';
+import { createEdits, type RequestTyping } from '../src/settings/edits.ts';
+import { createOutbox } from '../src/storage/outbox.ts';
+import { createStore } from '../src/storage/store.ts';
 import { createUndo, times, type Ended } from '../src/ui/undo.ts';
 
 const uuid = (n: number) => '00000000-0000-4000-8000-' + String(n).padStart(12, '0');
@@ -72,7 +81,7 @@ function phone(rows: AttentionItem[], more: { noDelivery?: boolean; other?: Atte
         updatedAt: at(now - start), version: '1', subject: row.subject, recipients: row.recipients, ...entry },
         ...server.activity.filter(other => other.approvalId !== row.id)];
     },
-    decide(action: 'approve' | 'reject', key: Pick<AttentionItem, 'id' | 'revision'>) {
+    decide(action: 'approve' | 'reject', key: Pick<AttentionItem, 'id' | 'revision'>): Outcome {
       server.asked.push(action + ' ' + rows.find(row => row.id === key.id)!.subject);
       const row = server.attention.find(other => other.id === key.id);
       if (!row) return 'handled';
@@ -114,6 +123,25 @@ function phone(rows: AttentionItem[], more: { noDelivery?: boolean; other?: Atte
   return { clock, pass, server, request, undo, queue, owner, decide, list, heard, opened, detach, refreshed: () => refreshed,
     card: () => undo.get()?.message, phase: () => undo.get()?.phase, seen: () => queue.seen(request, server.data()) };
 }
+/** What can be seen of the account while the app is closed: the number on the icon, and whose notifications are still there. */
+function closed(p: ReturnType<typeof phone>) {
+  const outside = createOutside(p.queue);
+  const numbers: number[] = [];
+  /** A notification that was taken away doesn't come back. */
+  let notifications = p.server.attention.map(row => row.subject);
+  outside.subscribe(({ waiting, open }) => {
+    if (numbers.at(-1) !== badgeCount(waiting)) numbers.push(badgeCount(waiting));
+    const left = stillOpen(open);
+    notifications = notifications.filter(subject => open.attention.some(row => row.subject === subject && left.includes([row.id, row.createdAt, row.revision].join('/'))));
+  });
+  const know = () => outside.know({ request: p.request, data: p.server.data(), view: data => data });
+  know();
+  return { outside, know,
+    /** Every number that was on the icon since the last look. */
+    numbers: () => numbers.splice(0, numbers.length - 1).concat(numbers), notifications: () => notifications,
+    /** Undo ends with it, and with the app lock on every screen goes. */
+    async leave() { outside.again(); outside.know(); void p.undo.flush(); await settle(); } };
+}
 const offline = (p: ReturnType<typeof phone>) => { p.server.before = () => { throw new NotAsked('Account unavailable', true); }; };
 const online = (p: ReturnType<typeof phone>) => { p.server.before = () => undefined; };
 
@@ -148,6 +176,111 @@ test('exactly the version on screen is asked for, in this person’s name and wo
   await p.pass(times.open);
   assert.deepEqual(p.server.calls.map(({ path, options }) => [path, options?.body, options?.workspaceId, options?.decidedBy]), [
     ['/settings/approval', { id: a.id, mailboxId, createdAt: a.createdAt, revision: 7, action: 'approve' }, workspaceId, me]]);
+});
+
+test('closed by the phone while Undo is there, nothing was decided: the icon and the notification say so', async () => {
+  const [a, b] = [item(1), item(2)];
+  const p = phone([a, b]);
+  const seen = closed(p);
+  p.decide('approve', [a]);
+  // The list is without it. Nobody corrects the rest if the app is stopped now.
+  assert.deepEqual(p.list(), ['Email 2']);
+  assert.deepEqual([seen.numbers(), seen.notifications()], [[2], ['Email 1', 'Email 2']]);
+  p.undo.undo(p.undo.get()!.id);
+  assert.deepEqual([seen.numbers(), seen.notifications()], [[2], ['Email 1', 'Email 2']]);
+  p.decide('reject', [a]);
+  await p.pass(times.open);
+  assert.deepEqual([seen.numbers(), seen.notifications()], [[2, 1], ['Email 2']]);
+});
+
+test('whoever goes home right after the tap sees the number fall at once, and the notification go with the answer', async () => {
+  const [a, b] = [item(1), item(2)];
+  const p = phone([a, b]);
+  const seen = closed(p);
+  p.decide('approve', [a]);
+  let answer = () => {};
+  p.server.after = () => new Promise<void>(resolve => { answer = resolve; });
+  await seen.leave();
+  assert.deepEqual([seen.numbers(), seen.notifications()], [[2, 1], ['Email 1', 'Email 2']]);
+  answer();
+  await settle();
+  assert.deepEqual([seen.numbers(), seen.notifications()], [[1], ['Email 2']]);
+});
+
+test('what didn’t go through after leaving counts again, by itself', async () => {
+  const [a, b] = [item(1), item(2)];
+  // Refused, while it still waits.
+  const refused = phone([a, b]);
+  const seen = closed(refused);
+  refused.server.decide = () => 'mailbox';
+  refused.decide('approve', [a]);
+  await seen.leave();
+  assert.deepEqual([seen.numbers(), seen.notifications()], [[2, 1, 2], ['Email 1', 'Email 2']]);
+  // Without a connection, for as long as there is none.
+  const away = phone([a, b]);
+  const there = closed(away);
+  offline(away);
+  away.decide('approve', [a]);
+  await there.leave();
+  assert.deepEqual([there.numbers(), there.notifications()], [[2, 1, 2], ['Email 1', 'Email 2']]);
+  online(away);
+  await away.pass(60_000);
+  assert.deepEqual([there.numbers(), there.notifications()], [[2, 1], ['Email 2']]);
+});
+
+test('the answer knows more than what the app read before it was left', async () => {
+  const [a, b, c] = [item(1), item(2), item(3)];
+  const p = phone([a, b]);
+  const seen = closed(p);
+  p.decide('approve', [a]);
+  // Another one comes in, and somebody else decides the second.
+  p.server.before = () => { p.server.attention = [a, c]; };
+  await seen.leave();
+  assert.deepEqual([seen.numbers(), seen.notifications()], [[2, 1], []]);
+  // In front the app reads by itself, and that can be newer than an answer that was under way.
+  const front = phone([a, b]);
+  const shown = closed(front);
+  front.server.after = () => { front.server.attention = [b, c]; shown.know(); front.server.attention = [b]; };
+  front.decide('approve', [a]);
+  await front.pass(times.open);
+  assert.deepEqual([shown.numbers(), shown.notifications()], [[2, 1, 2], ['Email 2']]);
+  // About another workspace it says nothing.
+  const other = phone([a, b, c]);
+  const open = closed(other);
+  open.outside.know({ request: other.request, data: { ...other.server.data(), workspaceId: uuid(9) }, view: data => data });
+  other.server.attention = [a];
+  other.decide('approve', [a]);
+  await open.leave();
+  assert.deepEqual(open.numbers(), [3, 2]);
+});
+
+test('a number that a push has left there since is only written over by something newer', async () => {
+  const [a, b] = [item(1), item(2)];
+  const p = phone([a, b]);
+  const seen = closed(p);
+  let said = 0;
+  seen.outside.subscribe(() => { said++; });
+  // For example when notifications were just turned on.
+  seen.outside.again();
+  assert.equal(said, 1);
+  await seen.leave();
+  assert.equal(said, 2);
+  seen.outside.again();
+  assert.equal(said, 2);
+  // Back in the app, and read again.
+  seen.know();
+  seen.outside.again();
+  assert.equal(said, 4);
+});
+
+test('after signing out nothing of the account is said any more', async () => {
+  const [a, b] = [item(1), item(2)];
+  const p = phone([a, b]);
+  const seen = closed(p);
+  p.decide('approve', [a]);
+  seen.outside.clear();
+  await seen.leave();
+  assert.deepEqual([seen.numbers(), seen.notifications()], [[2], ['Email 1', 'Email 2']]);
 });
 
 test('undo brings the row back where it was, and the server never hears of it', async () => {
@@ -227,6 +360,35 @@ test('words that were just edited arrive first, and the decision is about them',
   await settle();
   assert.deepEqual(p.server.asked, ['reject Email 2', 'approve Email 1']);
   assert.deepEqual(p.server.attention, []);
+});
+
+test('text that was typed and not saved is never passed over: approving opens its form, and rejecting takes it along', async () => {
+  const rows = [item(1), item(2)];
+  const p = phone(rows);
+  const data = p.server.data();
+  const [box] = data.mailboxes;
+  const shelf = createStore().shelf('staging:alex', workspaceId);
+  const typed = within(shelf, 'typed/');
+  const edits = createEdits({ shelf, outbox: createOutbox(shelf), name: () => 'n', data: () => data, refresh: async () => {}, load: async () => data, change: async () => data,
+    copies: { has: () => true, drop() {}, read: async () => new Uint8Array(), write: async () => {} } });
+  // They left the app in the middle of a sentence, and came back to the list through the widget.
+  edits.keep(rows[0], { item: rows[0], box, base: rows[0], next: { ...reviewDraft(rows[0].draft!, box.email), summary: 'Noon is better.' } });
+  const text = () => typed.get<RequestTyping>(requestKey(rows[0]))?.next.summary;
+  const answered = () => edits.tidy(p.queue.kept(p.request, p.server.data())!);
+  await answered();
+  assert.deepEqual(rows.map(row => rowActs(row, data, typed, start)), [
+    { lead: 'open', trail: 'reject', menu: ['open', 'select', 'reject'] }, { lead: 'approve', trail: 'reject', menu: ['approve', 'select', 'reject'] }]);
+  assert.deepEqual(approvable(rows, data, typed, start), [rows[1]]);
+  // Undo brings the row back with the text in its form.
+  p.decide('reject', [rows[0]]);
+  await answered();
+  assert.deepEqual(p.list(), ['Email 2']);
+  p.undo.undo(p.undo.get()!.id);
+  assert.deepEqual([p.list(), text()], [['Email 1', 'Email 2'], 'Noon is better.']);
+  p.decide('reject', [rows[0]]);
+  await p.pass(times.open);
+  await answered();
+  assert.deepEqual([p.server.asked, p.list(), text()], [['reject Email 1'], ['Email 2'], undefined]);
 });
 
 test('nothing is decided about words that never arrived', async () => {
@@ -672,6 +834,53 @@ test('some of several didn’t go through: only those come back', async () => {
   assert.deepEqual(p.opened, [{ item: rows[1] }]);
 });
 
+test('why one of several didn’t go through is only in the answer about it: the card says it, and nobody asks again', async () => {
+  const rows = [item(1), item(2), item(3)];
+  const p = phone(rows);
+  const { decide } = p.server;
+  // In the account it still waits as it was.
+  p.server.decide = (action, key) => {
+    if (key.id !== rows[1].id) return decide(action, key);
+    p.server.asked.push(action + ' Email 2');
+    return 'mailbox';
+  };
+  p.decide('approve', rows);
+  await p.pass(times.open);
+  assert.deepEqual(p.server.asked, ['approve Email 1', 'approve Email 2', 'approve Email 3']);
+  assert.deepEqual(p.list(), ['Email 2']);
+  assert.equal(p.card(), '1 not approved\nInbox disconnected\n2 approved');
+  await p.pass(60_000);
+  assert.equal(p.server.asked.length, 3);
+});
+
+test('an answer about one of several that settles nothing is not the last word', async () => {
+  const rows = [item(1), item(2)];
+  const failing = phone(rows);
+  const { decide } = failing.server;
+  let first = true;
+  failing.server.decide = (action, key) => {
+    if (key.id !== rows[1].id || !first) return decide(action, key);
+    first = false;
+    return 'failed';
+  };
+  failing.decide('approve', rows);
+  await failing.pass(times.open + 2000);
+  assert.deepEqual(failing.server.asked, ['approve Email 1', 'approve Email 2']);
+  assert.deepEqual([failing.list(), failing.heard], [[], ['approve 2 shown empty']]);
+  // Handled already: by this person, with a first try that arrived late.
+  const late = phone(rows);
+  let tries = 0;
+  late.server.before = path => {
+    if (path !== '/settings/approvals' || ++tries > 2) return;
+    if (tries === 1) throw new TypeError('Network request failed');
+    rows.forEach(row => late.server.decide('approve', row));
+  };
+  late.decide('approve', rows);
+  await late.pass(times.open + 2000);
+  assert.equal(tries, 2);
+  assert.deepEqual([late.list(), late.heard], [[], ['approve 2 shown empty']]);
+});
+
 test('a lost answer about several: what landed counts, and only the rest is asked again', async () => {
   const rows = [item(1), item(2), item(3)];
   const p = phone(rows);
@@ -781,6 +990,24 @@ test('what belongs to an approval happens after the yes, before the app may be s
   assert.equal(q.undo.get()?.title, 'Email 3');
   assert.equal(q.undo.get()?.open, open);
   assert.deepEqual(q.list(), []);
+});
+
+test('what failed behind the app lock is opened from its card after it', async () => {
+  const [a, b] = [item(1), item(2)];
+  const p = phone([a, b]);
+  p.server.before = path => { if (path === '/settings/approval') throw failure(409, 'changed'); };
+  p.decide('approve', [a]);
+  // The lock takes the screens away. After it there are new ones.
+  p.detach();
+  await p.pass(times.open);
+  assert.equal(p.card(), 'Couldn’t approve\nChanged since you looked');
+  const open = p.undo.get()!.open!;
+  // Not from the lock itself.
+  open();
+  assert.deepEqual(p.opened, []);
+  p.queue.attach({ owner: p.owner, open: target => { p.opened.push(target); }, refresh() {} });
+  open();
+  assert.deepEqual(p.opened, [{ item: a }]);
 });
 
 test('the pages of another workspace aren’t opened from its card', async () => {

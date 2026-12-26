@@ -101,7 +101,7 @@ export function MailRow({ id, subject, time, dated, to, files = 0, scheduled, st
               <Text style={small}>{files}</Text>
             </Animated.View>}
           </View>}
-          {status && <Text testID={id + '-status'} style={[rowStyles.detail, s.strong, { color: air[status.tone] }]}>{status.text}</Text>}
+          {status && <Text testID={id + '-status'} style={[rowStyles.detail, s.strong, { color: air[status.tone] }]}>{breakable(status.text)}</Text>}
           {!!preview && <Text numberOfLines={large ? 3 : 1} style={[rowStyles.detail, { color: air.muted }]}>{preview}</Text>}
           {facts.length > 0 && <View style={s.fact}>
             {!!goes && <SymbolView name={{ ios: 'clock', android: 'schedule' }} size={14} tintColor={air.body} />}

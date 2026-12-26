@@ -56,6 +56,10 @@ const margin = 2000;
 const real = { now: Date.now, set: setTimeout as (run: () => void, ms: number) => unknown,
   clear: (timer: unknown) => clearTimeout(timer as ReturnType<typeof setTimeout>) };
 
+/** How far a decision has come: it was made here, the server is being asked, or it has agreed. */
+const steps = ['made', 'asked', 'agreed'] as const;
+type Step = typeof steps[number];
+
 const keyOf = ({ id, createdAt, mailboxId }: Pick<AttentionItem, 'id' | 'createdAt' | 'mailboxId'>) => JSON.stringify([id, createdAt, mailboxId]);
 const sameOwner = (a: Owner, b: Owner) => sessionRequest(a.request) === sessionRequest(b.request) &&
   a.userId === b.userId && a.workspaceId === b.workspaceId;
@@ -73,10 +77,10 @@ const unsent = (row: ActivityEntry) => [unconfirmed(row) ? '' : t('Not sent'), r
  * version only once, but an answer that never came is first looked up.
  */
 export function createDecisions({ undo, agreed, trouble, clock = real }: Ports) {
-  /** What was decided here, and whether the server knows. Per account: a rebuilt sample starts afresh. */
-  let decided = new WeakMap<Request, Map<string, { told: boolean }>>();
+  /** What was decided here. Per account: a rebuilt sample starts afresh. */
+  let decided = new WeakMap<Request, Map<string, Step>>();
   const shown = new WeakMap<AppData, Record<string, { rows: string; data: AppData }>>();
-  const listeners = new Set<() => void>();
+  const listeners = new Set<(latest?: AppData) => void>();
   const screens = new Set<Screen>();
   const followed = new Set<{ owner: Owner; look: (data?: AppData) => void }>();
   let line: Promise<unknown> = Promise.resolve();
@@ -89,21 +93,22 @@ export function createDecisions({ undo, agreed, trouble, clock = real }: Ports) 
     if (!decided.has(account)) decided.set(account, new Map());
     return decided.get(account)!;
   }
-  const changed = () => listeners.forEach(notify => notify());
+  const changed = (latest?: AppData) => listeners.forEach(notify => notify(latest));
   const screenOf = (owner: Owner) => [...screens].find(screen => sameOwner(screen.owner, owner));
+  /** Behind the app lock there are no pages, so the tap looks for them. Those of another workspace are no use to it. */
+  const opens = (owner: Owner, target: Target) => screenOf(owner) || !screens.size ? () => screenOf(owner)?.open(target) : undefined;
 
-  /** The account without what was decided here. With `told`, only without what the server has agreed to. */
-  function without(request: Request, data: AppData | undefined, told: boolean) {
+  /** The account without what was decided here and has come this far. */
+  function without(request: Request, data: AppData | undefined, step: Step) {
     const rows = marks(request);
     if (!data || !rows.size) return data;
-    const left = data.attention.filter(row => row.kind !== 'approval' || !(told ? rows.get(keyOf(row))?.told : rows.has(keyOf(row))));
+    const left = data.attention.filter(row => row.kind !== 'approval' || steps.indexOf(rows.get(keyOf(row))!) < steps.indexOf(step));
     if (left.length === data.attention.length) return data;
     // The same object while nothing changes, so that nothing is drawn again.
-    const kind = told ? 'told' : 'all';
     const known = shown.get(data) ?? {};
     const ids = JSON.stringify(left.map(row => row.id));
-    if (known[kind]?.rows !== ids) shown.set(data, { ...known, [kind]: { rows: ids, data: { ...data, attention: left } } });
-    return shown.get(data)![kind].data;
+    if (known[step]?.rows !== ids) shown.set(data, { ...known, [step]: { rows: ids, data: { ...data, attention: left } } });
+    return shown.get(data)![step].data;
   }
 
   /** A transport that ignores the signal doesn't hold up the rest. */
@@ -131,6 +136,8 @@ export function createDecisions({ undo, agreed, trouble, clock = real }: Ports) 
     const doubt = () => left().some(item => unsure.has(item));
     const lists = (data: AppData, item: AttentionItem) => data.attention.some(row => sameRequest(row, item));
     let latest: AppData | undefined;
+    const rows = marks(owner.request);
+    const mark = (items: AttentionItem[], step: Step) => { items.forEach(item => rows.set(keyOf(item), step)); changed(); };
 
     function read(data: AppData) {
       if (data.user.id !== owner.userId || data.workspaceId !== owner.workspaceId) throw new WorkspaceUnavailable(owner.workspaceId);
@@ -150,6 +157,7 @@ export function createDecisions({ undo, agreed, trouble, clock = real }: Ports) 
       const open = left().filter(item => !unsure.has(item));
       if (!open.length || !current()) return;
       open.forEach(item => unsure.add(item));
+      mark(open, 'asked');
       try {
         if (items.length > 1) {
           const data = read(await within(35_000 * Math.ceil(open.length / batchSize), signal => client.decideAll(batchChange(open, action), results => {
@@ -170,6 +178,8 @@ export function createDecisions({ undo, agreed, trouble, clock = real }: Ports) 
         const reason = refused(error);
         if (reason) outcomes.set(open[0].id, reason);
         else if (error.status !== 409) throw error;
+      } finally {
+        mark(left(), 'made');
       }
     }
 
@@ -232,7 +242,7 @@ export function createDecisions({ undo, agreed, trouble, clock = real }: Ports) 
         const later = ends.flatMap(end => 'later' in end! ? [end.later] : []);
         const failed = ends.flatMap(end => 'failed' in end! ? [end.failed] : []);
         if (failed.length) trouble();
-        const open = failed.length === 1 && screenOf(owner) ? () => screenOf(owner)?.open({ entry: failed[0] }) : undefined;
+        const open = failed.length === 1 ? opens(owner, { entry: failed[0] }) : undefined;
         if (items.length === 1) return finish(failed.length ? { message: unsent(failed[0]), failed: true, open }
           : later.length ? { message: t('Scheduled for {time}', { time: moment(later[0], new Date(), true) }) } : sent ? { message: t('Sent') } : undefined);
         const message = [sent && t('{count} sent', { count: sent }), later.length && t('{count} scheduled', { count: later.length }),
@@ -266,21 +276,19 @@ export function createDecisions({ undo, agreed, trouble, clock = real }: Ports) 
     // Rejected too late is still gone, which is what the person wanted.
     const outcomes = result.outcomes.map(outcome => action === 'reject' && outcome === 'expired' ? 'done' : outcome);
     const rows = marks(owner.request);
-    items.forEach((item, i) => { if (outcomes[i] === 'done') rows.set(keyOf(item), { told: true }); else rows.delete(keyOf(item)); });
-    changed();
+    items.forEach((item, i) => { if (outcomes[i] === 'done') rows.set(keyOf(item), 'agreed'); else rows.delete(keyOf(item)); });
+    changed(result.latest);
     screenOf(owner)?.refresh();
     const back = items.filter((_, i) => outcomes[i] !== 'done');
     if (back.length) {
       trouble();
       told();
-      const [item] = back;
-      return { message: troubleText(action, outcomes), failed: true,
-        open: back.length === 1 && screenOf(owner) ? () => screenOf(owner)?.open({ item }) : undefined };
+      return { message: troubleText(action, outcomes), failed: true, open: back.length === 1 ? opens(owner, { item: back[0] }) : undefined };
     }
     // Looked up late, the answer can already show that an email wasn't sent. The card says that next.
     const { latest } = result;
     const good = noDelivery || !latest || !items.some(item => 'failed' in (delivery(item, latest) ?? {}));
-    agreed(order, { shown: good && undo.get()?.id === id, empty: !without(owner.request, latest, false)?.attention.length });
+    agreed(order, { shown: good && undo.get()?.id === id, empty: !without(owner.request, latest, 'made')?.attention.length });
     const more = await order.then?.();
     told();
     if (now !== visit) return;
@@ -297,7 +305,7 @@ export function createDecisions({ undo, agreed, trouble, clock = real }: Ports) 
       const items = order.items.filter(item => !rows.has(keyOf(item)) && !isOver(item, clock.now()));
       if (!items.length) return false;
       const put = (back: boolean) => {
-        items.forEach(item => back ? rows.delete(keyOf(item)) : rows.set(keyOf(item), { told: false }));
+        items.forEach(item => back ? rows.delete(keyOf(item)) : rows.set(keyOf(item), 'made'));
         changed();
       };
       const ends = items.flatMap(item => [item.expiresAt, order.action === 'approve' ? item.draft?.sendAt : undefined])
@@ -312,10 +320,14 @@ export function createDecisions({ undo, agreed, trouble, clock = real }: Ports) 
       return true;
     },
     /** What the app shows: without the requests that were just decided, and with them again after Undo. */
-    visible: (request: Request, data: AppData | undefined) => without(request, data, false),
+    visible: (request: Request, data: AppData | undefined) => without(request, data, 'made'),
     /** What the phone may keep: without the requests the server has agreed to, never without one it hasn't heard of. */
-    kept: (request: Request, data: AppData | undefined) => without(request, data, true),
-    subscribe(notify: () => void) { listeners.add(notify); return () => { listeners.delete(notify); }; },
+    kept: (request: Request, data: AppData | undefined) => without(request, data, 'agreed'),
+    /** What the phone says while the app is closed (launch/outside.ts): a request counts until the server is asked about it,
+     * and again as long as that has no answer. */
+    unasked: (request: Request, data: AppData | undefined) => without(request, data, 'asked'),
+    /** `latest`: the account in the answer that this comes from. */
+    subscribe(notify: (latest?: AppData) => void) { listeners.add(notify); return () => { listeners.delete(notify); }; },
     /** The account was read. That may answer how an email ended, and the connection is there again. */
     seen(request: Request, data: AppData) {
       const owner = { request, userId: data.user.id, workspaceId: data.workspaceId };

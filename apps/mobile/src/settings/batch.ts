@@ -1,4 +1,7 @@
+import type { Memory } from '../approval/memory.ts';
+import { fileNote } from '../files/server.ts';
 import { t } from '../i18n/index.ts';
+import { requestKey } from './approval.ts';
 import type { AppData, ApprovalChange, AttentionItem } from './contract.ts';
 
 export type Decision = 'approve' | 'reject';
@@ -27,10 +30,41 @@ export function eligible(data: AppData, now = Date.now()) {
     (item.canDecide ?? data.noDelivery) && data.mailboxes.some(box => box.id === item.mailboxId));
 }
 
-// The others have to be opened first: to check the sender, or to choose a new send time because this one has passed.
-// The server refuses them too. They can still be selected and rejected together, and they count on the icon.
-export const approvable = (items: AttentionItem[], now = Date.now()) => items.filter(({ senderWarning, draft }) =>
-  !senderWarning && !(draft?.sendAt && Date.parse(draft.sendAt) <= now));
+/** What the server says about a sender, or an address for replies, that isn't the inbox itself. They are finished lines,
+ * "Replies go to: …", because the draft has no field for them. The rest of `notes` is in a row already: the files are
+ * counted, and what a forward takes along, always the last line, is how its text begins. */
+export function otherAddresses(item: AttentionItem, { mailboxes }: Pick<AppData, 'mailboxes'>) {
+  const own = mailboxes.find(box => box.id === item.mailboxId)?.email.toLowerCase();
+  const files = fileNote(item);
+  return (item.notes ?? []).slice(0, item.forward ? -1 : undefined)
+    .filter((note, i) => i !== files && note.slice(note.indexOf(': ') + 2).toLowerCase() !== own);
+}
+
+/** Why somebody has to open a request before it can be approved: to check the sender or the other addresses, to finish what
+ * they were typing in it, or to choose a new send time because this one has passed. The server refuses the first and the
+ * last too. What a row has shown and what is in `typed` (approval/unsaved.ts) it can't know. They can still be selected
+ * and rejected with the others, and they count on the icon. */
+function openFirst(item: AttentionItem, data: Pick<AppData, 'mailboxes'>, typed: Memory | undefined, now: number) {
+  if (item.senderWarning) return 'sender';
+  if (otherAddresses(item, data).length) return 'addresses';
+  if (typed?.get(requestKey(item))) return 'changes';
+  return item.draft?.sendAt && Date.parse(item.draft.sendAt) <= now ? 'time' : undefined;
+}
+export const approvable = (items: AttentionItem[], data: Pick<AppData, 'mailboxes'>, typed: Memory | undefined, now = Date.now()) =>
+  items.filter(item => !openFirst(item, data, typed, now));
+
+/** What the bar says about the selected ones that can't be approved together. Nothing when all of them can. */
+export function openFirstText(items: AttentionItem[], data: Pick<AppData, 'mailboxes'>, typed: Memory | undefined, now = Date.now()) {
+  const reasons = items.map(item => openFirst(item, data, typed, now));
+  const [sender, addresses, changes, time] = (['sender', 'addresses', 'changes', 'time'] as const).map(why => reasons.filter(reason => reason === why).length);
+  const some = (count: number) => count < items.length;
+  return [
+    sender && (some(sender) ? t('Open {count} of these to check the sender before you approve.', { count: sender }) : t('Check the sender before you approve')),
+    addresses && (some(addresses) ? t('Open {count} of these to check the addresses before you approve.', { count: addresses }) : t('Check the addresses before you approve')),
+    changes && (some(changes) ? t('Open {count} of these to finish your changes before you approve.', { count: changes }) : t('Finish your changes before you approve')),
+    time && (some(time) ? t('Open {count} of these to choose a new send time.', { count: time }) : t('The send time has passed. Choose a new one before you approve.')),
+  ].filter(Boolean).join('\n');
+}
 
 export function batchChange(items: BatchKey[], action: Decision): BatchChange {
   return { action, items: items.map(({ id, mailboxId, createdAt, revision }) => ({ id, mailboxId, createdAt, revision })) };

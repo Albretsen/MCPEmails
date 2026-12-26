@@ -54,6 +54,17 @@ test('the widget counts what the app icon counts', () => {
   assert.deepEqual(widgetValue(data([]), true, now), { v: 1, at: now, count: 0, items: [], expires: [] });
 });
 
+test('nothing outside the app goes by a decision that the server hasn’t heard of', () => {
+  const read = (file: string) => readFileSync('src/' + file, 'utf8');
+  // How it is worked out is in decision-queue.test.ts. The screens only say what they have read, and only while that is fresh.
+  assert.match(read('settings/Dashboard.tsx'), /useLaunch\(useMemo\(\(\) => untouched && !stale && !state\.revalidating && foreground \? \{ request, data: untouched, view: state\.view \} : undefined,\s+\[request, untouched, data, /);
+  assert.match(read('launch/useLaunch.ts'), /outside\.know\(known\);\s+return \(\) => outside\.know\(\);/);
+  assert.match(read('launch/useLaunch.ts'), /if \(state !== 'active'\) outside\.again\(\);\s+outside\.know\(\);/);
+  // Behind the app lock there are no screens, so whoever shows it listens by itself.
+  assert.match(read('launch/useLaunch.ts'), /^outside\.subscribe\(\(\{ waiting \}\) => \{[\s\S]{0,120}widgetValue\(waiting, /m);
+  assert.match(read('notifications/useApprovalPush.ts'), /^outside\.subscribe\(\(\{ waiting, open \}\) => \{\s+badge\.show\(waiting\);[\s\S]{0,400}stillOpen\(open\)/m);
+});
+
 test('a subject is one line of a sensible length, and never empty', () => {
   const subjects = (...list: string[]) => widgetValue(data(list.map((subject, i) => item(String(i), subject))), true, now).items.map(row => row.subject);
   const [long, broken, empty] = subjects('👋🏽'.repeat(200), ' Two\r\n\tlines ', ' ');

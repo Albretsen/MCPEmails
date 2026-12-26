@@ -1,80 +1,55 @@
 import { useIsFocused } from '@react-navigation/native';
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useState, useSyncExternalStore } from 'react';
 import { AccessibilityInfo, AppState, BackHandler, Platform, StyleSheet, Text } from 'react-native';
+import { useUnsaved } from '../approval/unsaved';
 import { useAttention } from '../attention/theme';
 import { t } from '../i18n/index';
 import { haptic } from '../ui/haptics';
 import { OVERLAY } from '../ui/scale.ts';
 import { SelectionBar as Bar, TextLink } from '../ui/Selection';
 import { undo } from '../ui/undo.ts';
-import { approvable, eligible, leftOut, leftOutText, selectionKey, type Decision } from './batch';
-import type { AppData, AttentionItem } from './contract';
+import { approvable, eligible, openFirstText, selectionKey, type Decision } from './batch';
+import type { AppData } from './contract';
 import { useDecide } from './decisions';
 import { headingAction } from './Rows';
+import { createSelecting } from './selecting.ts';
 
 export function useSelection(data: AppData, stale: boolean) {
   const focused = useIsFocused();
-  const [keys, select] = useState<string[]>();
-  const [notice, report] = useState<{ message: string; left: ReturnType<typeof leftOut> }>();
-  const dismiss = useCallback(() => report(undefined), []);
-  // Decided from here. They leave the list at once, and that is no news to the person who did it.
-  const mine = useRef(new Set<string>());
+  const typed = useUnsaved();
+  const [selecting] = useState(() => createSelecting(message => { undo.tell({ message }); }));
+  const { keys, notice } = useSyncExternalStore(selecting.subscribe, selecting.get);
   const available = eligible(data);
   const selected = available.filter(item => keys?.includes(selectionKey(item)));
   const active = !!keys && focused && !!available.length;
-  // Edited or decided somewhere else since it was selected.
-  const gone = keys && !stale ? leftOut(keys.filter(key => !mine.current.has(key)), data) : [];
-  const reset = () => { mine.current.clear(); select(undefined); };
+  // Each time the list is drawn, because a request can also run out.
   useLayoutEffect(() => {
-    if (gone.length) {
-      select(selected.map(selectionKey));
-      const left = [...notice?.left ?? [], ...gone];
-      const message = leftOutText(left, selected.length);
-      if (available.length) report({ message, left });
-      else { dismiss(); undo.tell({ message }); }
-    }
-    if (keys && !active) reset();
-    if (!focused) dismiss();
-  }, [active, keys, focused, dismiss, gone.length]);
+    if (!stale) selecting.look(data);
+    if (!active) selecting.stop();
+  });
   useLayoutEffect(() => {
     if (!active) return;
-    const back = BackHandler.addEventListener('hardwareBackPress', () => { reset(); return true; });
-    const listener = AppState.addEventListener('change', state => { if (state === 'background') reset(); });
+    const back = BackHandler.addEventListener('hardwareBackPress', () => { selecting.stop(); return true; });
+    const listener = AppState.addEventListener('change', state => { if (state === 'background') selecting.stop(); });
     return () => { back.remove(); listener.remove(); };
-  }, [active]);
-  function toggle(item: AttentionItem) {
-    dismiss();
-    const key = selectionKey(item);
-    select(previous => previous?.includes(key) ? previous.filter(k => k !== key) : [...(previous ?? []), key]);
-  }
-  /** `run` decides these. What still waits stays selected, and nothing else is: then the selection is over. */
-  async function take(items: AttentionItem[], run: () => Promise<boolean>) {
-    dismiss();
-    const taken = items.map(selectionKey);
-    taken.forEach(key => mine.current.add(key));
-    const done = await run();
-    if (done) select(old => { const rest = old?.filter(key => !taken.includes(key)); return rest?.length ? rest : undefined; });
-    else taken.forEach(key => mine.current.delete(key));
-  }
+  }, [active, selecting]);
   const all = selected.length === available.length;
   const control = available.length > 0 && <TextLink id="batch-select" style={headingAction}
     label={!active ? t('Select') : all ? t('Clear all') : t('Select all')} onPress={() => {
       haptic.select();
-      dismiss();
-      select(active && !all ? available.map(selectionKey) : []);
+      selecting.choose(active && !all ? available : []);
     }} />;
-  return { active, control, selected, toggle, take, available, reset, notice, dismiss };
+  // The rest has to be opened one by one. Rejecting takes everything.
+  const approving = approvable(selected, data, typed);
+  const { toggle, take, stop } = selecting;
+  return { active, control, selected, approving, openFirst: openFirstText(selected, data, typed), toggle, take, stop, available, notice };
 }
 
 /** Approve or reject what is selected, at once and without a question: the card at the bottom takes it back. */
 export function SelectionBar({ selection }: { selection: ReturnType<typeof useSelection> }) {
   const air = useAttention();
   const decide = useDecide();
-  const { selected, take, reset, dismiss, notice } = selection;
-  // The rest has to be opened one by one. Rejecting takes everything.
-  const approving = approvable(selected);
-  const unsafe = selected.filter(item => item.senderWarning).length;
-  const late = selected.length - approving.length - unsafe;
+  const { selected, approving, openFirst, take, stop, notice } = selection;
   useEffect(() => {
     if (notice && Platform.OS === 'ios') AccessibilityInfo.announceForAccessibility(notice.message);
   }, [notice]);
@@ -85,7 +60,7 @@ export function SelectionBar({ selection }: { selection: ReturnType<typeof useSe
   }
   // How many it is about is on the button, before the tap.
   const several = selected.length > 1;
-  return <Bar id="batch-cancel" count={selected.length} cancel={() => { dismiss(); reset(); }}
+  return <Bar id="batch-cancel" count={selected.length} cancel={stop}
     buttons={[
       { kind: 'softDanger', testID: 'batch-deny', disabled: !selected.length, onPress: () => press('reject'),
         label: several ? t('Reject {count}', { count: selected.length }) : t('Reject') },
@@ -95,10 +70,8 @@ export function SelectionBar({ selection }: { selection: ReturnType<typeof useSe
     above={!!notice && <Text testID="batch-result" accessibilityLiveRegion="polite" maxFontSizeMultiplier={OVERLAY} style={[s.detail, { color: air.ink, paddingTop: 8 }]}>
       {notice.message}
     </Text>}>
-    {unsafe + late > 0 && <Text testID="batch-check-sender" accessibilityLiveRegion="polite" maxFontSizeMultiplier={OVERLAY} style={[s.detail, { color: air.amber, paddingBottom: 4 }]}>
-      {[unsafe && (unsafe < selected.length ? t('Open {count} of these to check the sender before you approve.', { count: unsafe }) : t('Check the sender before you approve')),
-        late && (late < selected.length ? t('Open {count} of these to choose a new send time.', { count: late }) : t('The send time has passed. Choose a new one before you approve.'))]
-        .filter(Boolean).join('\n')}
+    {!!openFirst && <Text testID="batch-check-sender" accessibilityLiveRegion="polite" maxFontSizeMultiplier={OVERLAY} style={[s.detail, { color: air.amber, paddingBottom: 4 }]}>
+      {openFirst}
     </Text>}
   </Bar>;
 }

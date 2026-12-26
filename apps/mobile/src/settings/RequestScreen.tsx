@@ -21,7 +21,7 @@ import { Centered, LoadProblem } from '../ui/LoadProblem';
 import { SymbolView } from '../ui/Symbol';
 import { Touch } from '../ui/Touch';
 import { addRule, allowClient, approvalKey } from './allow';
-import { checkDraft, requestKey, requestShown, reviewDraft, sameRequest, saveEdit, savesTo, type DraftCheck, type Unsaved } from './approval';
+import { checkDraft, requestKey, requestShown, reviewDraft, sameEmail, sameRequest, sameVersion, saveEdit, savesTo, type DraftCheck, type Unsaved } from './approval';
 import { isOver } from './batch.ts';
 import type { AppData } from './contract';
 import type { Routes } from './Dashboard';
@@ -100,7 +100,8 @@ export function RequestScreen({ route, navigation, auth, state, data, live, draf
   // moves on to a newer version, and stays when the request is gone, so typed
   // text is not lost. Any other screen shows a newer version and says so.
   const [held, hold] = useState<Request>();
-  const shown = useRef(0);
+  // What somebody has read here, or written themselves. Under another number it is still the same email to them.
+  const read = useRef<Request['item']>(undefined);
   const base = useRef<Request['item']>(undefined);
   // As it was last on screen. It stays there while the page closes after a decision, and once it has expired.
   const last = useRef<Request>(undefined);
@@ -123,16 +124,25 @@ export function RequestScreen({ route, navigation, auth, state, data, live, draf
   useLayoutEffect(() => { form.current = place; });
   const typing = drafting?.get<RequestTyping>(place);
   const kept = held && sameRequest(held.item, route.params) ? held : typing;
-  const { item: now, moved } = requestShown(data.attention, edits?.here(route.params) ?? route.params, kept?.item);
+  const opened = edits?.here(route.params) ?? route.params;
+  const { item: now, moved } = requestShown(data.attention, opened, kept?.item, read.current);
   const entry = activityEntry(data, { ...route.params, kind: 'approval' });
   const expired = entry?.status === 'expired' && !data.attention.some(row => sameRequest(row, route.params));
   const before = last.current && sameRequest(last.current.item, route.params) ? last.current : undefined;
   const item = now ?? (expired || closing.current ? before?.item : undefined);
   const box = data.mailboxes.find(row => row.id === item?.mailboxId) ?? kept?.box ?? before?.box;
-  useLayoutEffect(() => { if (now && box) last.current = { item: now, box }; });
+  useLayoutEffect(() => {
+    if (now && box) last.current = { item: now, box };
+    if (now && !kept && now.revision === opened.revision) read.current = now;
+  });
   const changed = moved || !!route.params.changed;
+  // Until somebody has answered for this version. The route knows, so a lock changes nothing about it.
+  const unseen = moved || route.params.changed === true;
+  useEffect(() => {
+    if (moved) navigation.setParams({ revision: now!.revision, changed: true, choice: undefined });
+  }, [moved, now]);
   // A choice made on a notification was about the version it showed.
-  const choice = item?.revision === route.params.revision ? route.params.choice : undefined;
+  const choice = item && sameVersion(item, route.params, edits?.here) ? route.params.choice : undefined;
 
   /** What the account says about this request, and the one that replaced it after it expired. */
   function replaced() {
@@ -154,8 +164,8 @@ export function RequestScreen({ route, navigation, auth, state, data, live, draf
     if (time) retime(renewed?.id);
     return renewed;
   }
-  const show = (next: Request['item']) => navigation.setParams({ ...approvalKey(next),
-    changed: undefined, edited: undefined, choice: undefined, edit: undefined });
+  const show = (next: Request['item'], unseen = false) => navigation.setParams({ ...approvalKey(next),
+    changed: unseen || undefined, edited: undefined, choice: undefined, edit: undefined });
   /** It ran out, and can be put back up. */
   const ranOut = () => { const { entry } = replaced(); return entry?.status === 'expired' && renewable(entry); };
   /** Why a text wasn't saved. One that ran out has a way on. */
@@ -163,7 +173,9 @@ export function RequestScreen({ route, navigation, auth, state, data, live, draf
 
   if (page && !page.ready && ready !== page) return <View style={{ flex: 1, backgroundColor: air.page }} />;
   if (item?.kind === 'approval' && item.draft && box && typeof data.noDelivery === 'boolean') {
-    const { id, revision } = item;
+    const { id } = item;
+    // Another number for the email that is on the page already is no other page: nothing on it moves.
+    const { revision } = read.current && sameEmail(read.current, item) ? read.current : item;
     // What was just edited has a number that only this phone knows. The server is asked by its own.
     const key = edits?.known(approvalKey(item)) ?? approvalKey(item);
     const attachments = item.draft.attachments && [...item.draft.attachments,
@@ -172,12 +184,12 @@ export function RequestScreen({ route, navigation, auth, state, data, live, draf
     const follow = () => {
       const typing = drafting?.get<RequestTyping>(requestKey(item));
       const mine = { item: typing?.item ?? item, box };
-      shown.current = mine.item.revision;
+      read.current = mine.item;
       base.current = typing?.base ?? mine.item;
       hold(mine);
       return () => {
         const next = latest();
-        if (next && next.revision !== shown.current && navigation.isFocused())
+        if (next && !(read.current && sameEmail(read.current, next)) && navigation.isFocused())
           navigation.setParams({ revision: next.revision, changed: true, choice: undefined });
         hold(old => old === mine ? undefined : old);
       };
@@ -187,21 +199,23 @@ export function RequestScreen({ route, navigation, auth, state, data, live, draf
       const typing = drafting?.get<RequestTyping>(requestKey(item));
       drafting?.set(requestKey(item), undefined);
       if (typing) drafting?.set(requestKey(next), { ...typing, item: next, base: next } satisfies RequestTyping);
-      shown.current = next.revision;
+      read.current = next;
       base.current = next;
       show(next);
     };
     return <Review item={{ id, revision, time: moment(item.createdAt), assistant: item.assistant }} choice={choice}
       live={{
-        initialOffset: route.params.notificationTicket ? previewOffset.current : 0,
+        // Other words start at the top, where it says that they are others.
+        initialOffset: route.params.notificationTicket && !changed ? previewOffset.current : 0,
         verifyDecisions: auth.verifyDecisions,
         fromNotification: !!route.params.fromNotification,
         changed,
+        seen: unseen ? () => navigation.setParams({ changed: 'seen' }) : undefined,
         justSaved: !!route.params.edited && !changed,
         expiresAt: item.expiresAt,
         expired: expired ? { renew: renewable(entry) ? async () => {
           const next = await renew();
-          if (next) show(next);
+          if (next) show(next, unseen);
           return !!next;
         } : undefined } : undefined,
         retimed: retimed === id,
@@ -268,7 +282,7 @@ export function RequestScreen({ route, navigation, auth, state, data, live, draf
             if (typing) drafting?.set(requestKey(to), { ...typing, base: result.base } satisfies RequestTyping);
             return reason(result.why);
           }
-          shown.current = result.saved.revision;
+          read.current = result.saved;
           edits?.keep(to, undefined);
           if (navigation.isFocused()) navigation.setParams({ ...approvalKey(result.saved), edited: true, changed: undefined, choice: undefined });
         },

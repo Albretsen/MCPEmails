@@ -2,7 +2,8 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { EditAttachment } from '../src/approval/attachmentProtocol.ts';
 import type { Draft } from '../src/approval/fixture.ts';
-import { approvalEdit, requestKey, requestShown, reviewDraft, saveEdit, type Unsaved } from '../src/settings/approval.ts';
+import { approvalKey } from '../src/settings/allow.ts';
+import { approvalEdit, requestKey, requestShown, reviewDraft, sameVersion, saveEdit, type Unsaved } from '../src/settings/approval.ts';
 import type { ActivityEntry, AppData, ApprovalChange, AttentionItem } from '../src/settings/contract.ts';
 import { createEdits, returnedText, tellReturned, type RequestTyping } from '../src/settings/edits.ts';
 import { createOutbox } from '../src/storage/outbox.ts';
@@ -129,6 +130,28 @@ test('the page shows what was saved at once, and the server gets it as a change 
   // A notification only knows the server’s number.
   assert.equal(app.here({ ...request(), revision: 6 }).revision, item.revision);
   assert.equal(phone.typed(), undefined);
+});
+
+test('a notification about words that were edited here is about the page that shows them', async () => {
+  const phone = setup();
+  const app = phone.start();
+  const before = approvalKey(app.shown()!);
+  await app.save({ summary: 'See you at eleven.' });
+  const page = approvalKey(app.shown()!);
+  // The server doesn't have it yet, so a notification is about what the edit was made from. The words on the page are
+  // this person's own, not somebody else's change.
+  assert.ok(sameVersion(page, before, app.here));
+  await settle();
+  // A reminder names the version that the server has now.
+  const reminder = approvalKey(phone.server.seen!.attention[0]);
+  assert.deepEqual([before.revision, reminder.revision, page.revision], [5, 6, app.shown()!.revision]);
+  assert.ok(sameVersion(page, reminder, app.here) && sameVersion(reminder, page, app.here));
+  // A page that another notification opened has that number too.
+  assert.ok(sameVersion(reminder, { ...reminder }, app.here));
+  // What came before, what comes after it and another request are not on that page.
+  for (const other of [before, { ...reminder, revision: 7 }]) assert.ok(!sameVersion(page, other, app.here), JSON.stringify(other));
+  for (const other of [{ id: 'other' }, { mailboxId: 'other' }, { createdAt: '2026-01-01T00:00:00Z' }])
+    assert.ok(!sameVersion(reminder, { ...reminder, ...other }), JSON.stringify(other));
 });
 
 test('an edit of an edit goes after the first one, and only once', async () => {

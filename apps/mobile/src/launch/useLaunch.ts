@@ -4,6 +4,7 @@ import { AppState } from 'react-native';
 import type { TabRoutes } from '../navigation/tabs';
 import { badgeCount } from '../notifications/badge';
 import type { AppData, AttentionItem } from '../settings/contract';
+import { outside } from '../settings/decisions';
 import { pressedRequest, readPress, shortcuts } from './shortcuts';
 import { widgetValue } from './widget';
 
@@ -18,40 +19,39 @@ const native = requireOptionalNativeModule<{
 let widget: string | undefined;
 let menu: string | undefined;
 
-function show(data: AppData) {
+outside.subscribe(({ waiting }) => {
   // Neither is ever worth an error.
   try {
-    const value = widgetValue(data, shared?.hasPreviewKey?.() ?? false);
+    const value = widgetValue(waiting, shared?.hasPreviewKey?.() ?? false);
     const key = JSON.stringify({ ...value, at: 0 });
     if (key !== widget) shared?.setWidget?.(JSON.stringify(value));
     widget = key;
-    const items = shortcuts(badgeCount(data));
+    const items = shortcuts(badgeCount(waiting));
     if (JSON.stringify(items) !== menu) native?.set?.(items);
     menu = JSON.stringify(items);
   } catch { /* Keep the app usable. */ }
-}
+});
 
 /** Nobody is signed in: the widget says so, and the icon has no menu. */
 export function clearLaunch() {
+  outside.clear();
   widget = menu = undefined;
   try { shared?.setWidget?.(null); native?.set?.([]); } catch { /* As above. */ }
 }
 
-/** Keeps the widget and the menu of the app icon up to date. `fresh` is as for useApprovalPush. */
-export function useLaunch(fresh?: AppData) {
-  const latest = useRef<AppData>(undefined);
+/** Keeps what is outside the app up to date. `known`: what the server has just said, while the app is in front. */
+export function useLaunch(known: Parameters<typeof outside.know>[0]) {
   useEffect(() => {
-    if (!fresh) return;
-    latest.current = fresh;
-    show(fresh);
-  }, [fresh]);
+    outside.know(known);
+    return () => outside.know();
+  }, [known]);
   useEffect(() => {
     const subscription = AppState.addEventListener('change', state => {
-      // Said once more when the app closes: Settings may have changed whether subjects are shown,
-      // and a notification the number. After that, only the next read knows better than those.
-      const known = latest.current;
-      latest.current = widget = undefined;
-      if (state !== 'active' && known) show(known);
+      // Said once more when the app closes: Settings may have changed whether subjects are shown, and a notification the
+      // number. After that, only the next read knows better than those, or the answer about a decision.
+      widget = undefined;
+      if (state !== 'active') outside.again();
+      outside.know();
     });
     return () => subscription.remove();
   }, []);

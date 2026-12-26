@@ -9,19 +9,20 @@ import { SenderWarning } from './SenderWarning';
 import { DraftCard, DraftHeading, reading, reviewPage } from './DraftCard';
 import { approvalLabel, DeliveryNote, ReviewControls, useInlineControls } from './ReviewControls';
 import { DecisionPrompt } from './DecisionPrompt';
-import { mustVerify } from './decisionProtection';
+import { asksFirst, mustVerify } from './decisionProtection';
 import type { EditAttachment } from './attachmentProtocol';
 import { Expired, useExpiry } from './Expired';
 import { Touch, space } from '../ui/Touch';
 import { useIsFocused } from '@react-navigation/native';
 import { SymbolView } from '../ui/Symbol';
 import { type ComponentRef, useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { type ScrollView, StyleSheet, Text, View } from 'react-native';
+import { AccessibilityInfo, AppState, type ScrollView, StyleSheet, Text, View } from 'react-native';
 import Animated, { FadeInDown } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { AttentionItem } from '../attention/model';
 import { feedback, panel, useAttention } from '../attention/theme';
 import { ErrorText } from '../ui/Air';
+import { alerts } from '../ui/alert';
 import { haptic } from '../ui/haptics';
 import { useReducedMotion } from '../ui/Motion';
 import { PageScroll } from '../ui/PageScroll';
@@ -68,6 +69,8 @@ type Live = {
   justSaved?: boolean;
   /** The draft is a newer version than the one this screen opened with. */
   changed?: boolean;
+  /** Nobody has answered for this version yet, so Approve asks first. Called with either answer. */
+  seen?: () => void;
   /** Opened to be changed. `edited` says that the editor is open now. */
   edit?: { edited: () => void };
   /** Compares a saved draft with the inbox. */
@@ -168,9 +171,6 @@ export function Review(props: Props) {
   }} />;
 }
 
-/** As long as a tap that was meant for the words before them can take. */
-const unread = 1000;
-
 function DraftReview({ item, onDecision, live, choice, check, editing, setEditing, typed, problem: unsaved }: Props & {
   typed?: Typed; problem?: Problem; check?: 'gone' | 'blocked'; editing: boolean; setEditing: (on: boolean) => void;
 }) {
@@ -189,20 +189,22 @@ function DraftReview({ item, onDecision, live, choice, check, editing, setEditin
   const focused = useIsFocused();
   const expires = useExpiry(live?.expiresAt);
   const expired = live?.expired ?? (expires?.over ? {} : undefined);
-  // The words changed while somebody was looking at them.
-  const [fresh, setFresh] = useState(!!live?.changed);
-  useEffect(() => {
-    if (!fresh) return;
-    const timer = setTimeout(() => setFresh(false), unread);
-    return () => clearTimeout(timer);
-  }, [fresh]);
   // Not beside a choice made on a notification: that is for this email only.
   const { offer, on: allowing, setOn: allow } = useAllowOffer(selection ? undefined : live?.allow);
+  const allowed = allowing ? offer : undefined;
   const [asking, ask] = useState(false);
   // Only after a try: until then the draft says nothing is wrong.
   const [tried, setTried] = useState(false);
   const problem = tried ? draftProblem(draft) : null;
   const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
+  // Back to the top, also for a screen reader. Only once the question is gone: until then it holds the focus.
+  const note = useRef<ComponentRef<typeof Text>>(null);
+  const [again, setAgain] = useState(0);
+  useEffect(() => {
+    if (!again) return;
+    scroll.current?.scrollTo({ y: 0, animated: !reduced });
+    if (note.current) AccessibilityInfo.sendAccessibilityEvent(note.current, 'focus');
+  }, [again]);
   const unsendable = !!check || !!problem;
   const available = focused && !busy && !expired && !live?.readOnly;
   useLayoutEffect(() => { if (!available) ask(false); }, [available]);
@@ -220,7 +222,7 @@ function DraftReview({ item, onDecision, live, choice, check, editing, setEditin
 
   function decide(decision: Decision, sure = false) {
     const approving = decision === 'approved';
-    if (!available || (approving && (unsendable || fresh))) return;
+    if (!available || (approving && unsendable)) return;
     if (approving && draftProblem(draft)) {
       haptic.error();
       setTried(true);
@@ -228,17 +230,25 @@ function DraftReview({ item, onDecision, live, choice, check, editing, setEditin
       scroll.current?.scrollTo({ y: 0, animated: !reduced });
       return;
     }
-    const always = approving && allowing ? offer : undefined;
-    // The only question left. Undo can’t help with what is let through later.
-    if (always && !sure) {
+    if (!sure && asksFirst(decision, { unseen: !!live?.seen, always: !!allowed })) {
       haptic.warning();
+      // The second tap of a double tap is no answer.
+      alerts.settle();
       return ask(true);
     }
     haptic.press();
     refuse(false);
-    const decided = () => onDecision(decision, approving && !live ? draft : undefined, always);
+    const decided = () => onDecision(decision, approving && !live ? draft : undefined, approving ? allowed : undefined);
     if (live && mustVerify(live)) void verify(approving ? approval : t('Reject'), decided, true, sure);
     else void decided().then(done => { if (!done) refuse(true); });
+  }
+
+  function cancel() {
+    ask(false);
+    // Leaving the app takes the question away too. That is no answer.
+    if (!live?.seen || AppState.currentState !== 'active') return;
+    live.seen();
+    setAgain(count => count + 1);
   }
 
   async function save(next: Draft, files?: EditAttachment[], renew?: boolean): Promise<Problem | undefined> {
@@ -251,7 +261,7 @@ function DraftReview({ item, onDecision, live, choice, check, editing, setEditin
   const controls = live?.readOnly ? (
     <Text style={[s.note, { color: air.muted, paddingBottom: inset.bottom + 12 }]}>{t('Read-only access')}</Text>
   ) : expired ? <Expired renew={expired.renew} known={!!live?.expired} /> : (
-    <ReviewControls approval={approval} choice={selection} busy={busy} blocked={(unsendable || fresh) && selection !== 'REJECT'}
+    <ReviewControls approval={approval} choice={selection} busy={busy} blocked={unsendable && selection !== 'REJECT'}
       actions={{ secondary: selection ? () => { feedback(); select(undefined); } : () => decide('rejected'),
         primary: () => decide(selection === 'REJECT' ? 'rejected' : 'approved') }}>
       <ErrorText message={error ?? (refused ? t('This request just changed. Look at it again before you decide.') : undefined)} />
@@ -269,7 +279,7 @@ function DraftReview({ item, onDecision, live, choice, check, editing, setEditin
           expires={expired ? { text: t('Expired'), soon: true } : expires}
           problem={problem?.field === 'title' ? problem.reason : undefined} noEdit={expired ? undefined : live?.noEdit} busy={!canEdit}
           edit={!expired && (!unsendable || problem) && (!live || live.editable) ? () => { feedback(); setEditing(true); } : undefined} />
-        {live?.changed && <Text accessibilityRole="alert" testID="draft-changed" style={[reading.caption, { color: air.body, marginHorizontal: space[4] }]}>
+        {live?.changed && <Text ref={note} accessibilityRole="alert" testID="draft-changed" style={[reading.caption, { color: air.body, marginHorizontal: space[4] }]}>
           {t('This request changed. You’re looking at the latest version.')}
         </Text>}
         {live?.retimed && draft.scheduled && <Text testID="draft-retimed" style={[reading.caption, { color: air.body, marginHorizontal: space[4] }]}>
@@ -285,9 +295,10 @@ function DraftReview({ item, onDecision, live, choice, check, editing, setEditin
         {inline && always}
       </PageScroll>
       {!inline && controls}
-      {available && asking && offer && <DecisionPrompt destructive={false} title={approval + '?'} action={t('Approve & always allow')}
-        details={allowSummary(offer, draft.mailbox)} email={sendCard(draft)}
-        cancel={() => ask(false)} confirm={() => { ask(false); decide('approved', true); }} />}
+      {available && asking && <DecisionPrompt destructive={false} title={live?.seen ? t('This email changed while it was open') : approval + '?'}
+        action={allowed ? t('Approve & always allow') : approval} details={allowed && allowSummary(allowed, draft.mailbox)} email={sendCard(draft)}
+        cancelLabel={live?.seen && t('Read it again')} cancel={cancel}
+        confirm={() => { ask(false); live?.seen?.(); decide('approved', true); }} />}
       {editing && <EditDraft draft={typed?.draft ?? draft} local={local} simulation={!live}
         live={live && { ...live, held: typed ? typed.held : live.held, typed: typed?.next, problem: unsaved, save }}
         cancel={() => { live?.keep?.(undefined); local.keep(draft.attachments); setEditing(false); }}

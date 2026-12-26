@@ -90,7 +90,13 @@ On the website these are the no-approval rules. `POST /api/mobile/allow` (`apps/
 
 Nothing is offered unless the automation's recipients and note still match the held email, or when a condition is not plain words (Gmail and Outlook read values such as `-invoice` or `in:inbox` as search operators) or the automation's name has control or direction characters. A lost answer is shown as not confirmed, never as not saved. The list and the resume prompt count the automations the person can't see, because resuming switches those on too.
 
-Settings → Always allowed has a switch for each entry. Turning one off happens at once, whatever changed about it meanwhile. Turning it on takes a check away, so it asks, wants the phone's own check, and sends the version that was on screen: a newer one is refused as `changed` and shown first. Remove takes the entry off the page with Undo on a card, and the server is told when that has passed. **Until then the entry still applies**, for a few seconds.
+Settings → Always allowed has a switch for each entry. Turning one off happens at once, whatever changed about it meanwhile. Turning it on takes a check away, so it asks, wants the phone's own check, and sends the version that was on screen: a newer one is refused as `changed` and shown first. **Remove stops the entry from the tap on** (`removeRule` in `allowed.ts`):
+
+1. The entry leaves the page, a card offers Undo, and the server turns the entry off at once. Its forwards wait for approval.
+2. When the time for Undo has passed, the server removes it. If the app was closed before that, the entry is still there, turned off.
+3. Undo turns it on again as it was, with the version the first step left. It asks nothing, because nothing is allowed that wasn't a moment ago. If somebody changed the entry in between, it stays off and a card says so.
+
+An entry that was off is only removed. When it can't be turned off, it is back at once and a card says that it couldn't be removed. One that the server can't turn off, because what it covers is gone, is removed right away.
 
 ## Repeating the live test
 

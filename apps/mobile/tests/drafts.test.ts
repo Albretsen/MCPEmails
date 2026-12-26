@@ -1007,6 +1007,9 @@ test('what changed in between is not sent, also for a draft nobody has opened', 
     [opened({ writtenAt, subject: 'Other' }), []], [opened({ writtenAt, unconfirmed: true }), []],
     // The row named only maya@example.com, and says nothing about where the answers go.
     [opened({ writtenAt, bcc: ['noor@example.com'] }), []], [opened({ writtenAt, replyTo: ['desk@example.com'] }), []],
+    // Nor that it goes out from somewhere else, or has files.
+    [opened({ writtenAt, from: 'Sam <desk@example.com>' }), []], [opened({ writtenAt, from: 'Sam <Sam@example.com>' }), ['send d1 v1']],
+    [opened({ writtenAt, attachments: [{ name: 'customers.csv', size: 9 }] }), []],
     // Changed in Gmail, which leaves the time as it was. The same words can look different in a list.
     [opened({ writtenAt, text: 'No' }), []], [opened({ version: 'v8', writtenAt, text: '\n> “Hi”,\n\n- there' }), ['send d1 v8']],
     // Too long to be shown here, so nobody has read it.
@@ -1017,6 +1020,7 @@ test('what changed in between is not sent, also for a draft nobody has opened', 
     assert.deepEqual(d.ops('send'), sends);
     assert.equal(d.undo.get()?.phase, sends.length ? 'done' : 'failed');
     if (now.text === null) assert.equal(d.undo.get()!.message, limits(now));
+    if (now.attachments.length) assert.equal(d.undo.get()!.message, 'Not sent. The list doesn’t show everything in this draft. Check it, then send it.');
   }
 });
 
@@ -1063,13 +1067,15 @@ test('a row says what was read after the list was, and never something older', a
 });
 
 test('a swipe sends only what its row says, and anything else has to be opened', async () => {
-  const rows = [row(1), row(2), row(3), row(4), row(5), { ...row(6), to: [] }, { ...row(7), unconfirmed: true }];
+  const rows = [row(1), row(2), row(3), row(4), row(5), { ...row(6), to: [] }, { ...row(7), unconfirmed: true }, row(8), row(9)];
   const like = ({ id, subject, to, writtenAt }: Listed, more: Partial<Opened> = {}) => opened({ id, subject, to, writtenAt, ...more });
   const d = await desk(() => ({ status: 'refused', reason: 'limit' }), rows, { copies: [like(rows[0], { cc: ['noor@example.com'] }), like(rows[1], { held: true }),
-    like(rows[2], { canSend: false }), like(rows[3], { replyTo: ['desk@example.com'] })] }).ready();
+    like(rows[2], { canSend: false }), like(rows[3], { replyTo: ['desk@example.com'] }), like(rows[7], { from: '"sam@example.com" <desk@example.com>' }),
+    like(rows[8], { from: 'Sam <sam@example.com>', attachments: [{ name: 'customers.csv', size: 9 }] })] }).ready();
   const can = () => d.store.get().drafts!.map(d.store.sendable);
-  // The fifth wasn't read ahead: it is read before it is sent.
-  assert.deepEqual(can(), ['sent', 'held', undefined, undefined, 'sent', undefined, undefined]);
+  // The fifth wasn't read ahead: it is read before it is sent. The last one has a file, and its row counts them.
+  assert.deepEqual(can(), ['sent', 'held', undefined, undefined, 'sent', undefined, undefined, undefined, 'sent']);
+  assert.match(readFileSync('src/drafts/Drafts.tsx', 'utf8'), /const copy = store\.copy\(row\);[\s\S]*<MailRow[^>]* files=\{copy\?\.attachments\.length\}/);
   // Typed just now: the words are others, and who decides about them is the same.
   for (const [n, may] of [[1, { held: true }], [2, { canSend: false }]] as const) {
     const editing = d.outbox.text(rows[n], like(rows[n], may))!;

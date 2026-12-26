@@ -249,5 +249,7 @@ test('whoever ends a session, its notifications go with it', () => {
   const remove = steps('auth/useAuth.ts', 'async remove');
   assert.ok(remove.includes('pushSessionEnded()') && remove.includes('SecureStore.deleteItemAsync(key)'));
   const ended = steps('notifications/useApprovalPush.ts', 'function pushSessionEnded');
-  for (const step of ['grants.revoke()', 'badge.clear()', 'return controller.sessionEnded()']) assert.ok(ended.includes(step), step);
+  // The answer about a last decision can still come in after that. Then the icon and the widget say nothing about it.
+  for (const step of ['grants.revoke()', 'outside.clear()', 'badge.clear()', 'return controller.sessionEnded()']) assert.ok(ended.includes(step), step);
+  assert.ok(steps('launch/useLaunch.ts', 'function clearLaunch').includes('outside.clear()'));
 });

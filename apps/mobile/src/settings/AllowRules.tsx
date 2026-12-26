@@ -1,6 +1,6 @@
 import { t } from '../i18n/index.ts';
 import { useIsFocused } from '@react-navigation/native';
-import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { Text } from 'react-native';
 import { useAttention } from '../attention/theme';
 import { DecisionPrompt } from '../approval/DecisionPrompt';
@@ -13,13 +13,24 @@ import { Switch } from '../ui/Switch';
 import { undo } from '../ui/undo.ts';
 import { useRetry } from '../ui/useRetry';
 import { allowClient, type Rule, type Rules } from './allow';
-import { removals, ruleChanges, ruleLine } from './allowed';
+import { removals, removeRule, ruleChanges, ruleLine } from './allowed';
 import { Mark, Page, Row, Section } from './Rows';
+import type { Scope } from './scoped';
 import { useWebPage, WebRow } from './web';
 import { lasting } from './workspace';
 
 const forward = { ios: 'arrowshape.turn.up.right', android: 'forward' } as const;
 const title = (rule: Rule) => rule.recipients.join(', ');
+
+type Request = ReturnType<typeof useAuth>['request'];
+let kept: Scope & { request: Request; changes: ReturnType<typeof ruleChanges> } | undefined;
+/** What was just done here is still told when the page or the app is left right after it. The same for every time the
+ * page is opened, so that one opened meanwhile hears the answer. */
+function changesFor(request: Request, scope: Scope) {
+  if (kept?.request !== request || kept.userId !== scope.userId || kept.workspaceId !== scope.workspaceId)
+    kept = { ...scope, request, changes: ruleChanges(allowClient(lasting(request, scope), scope)) };
+  return kept.changes;
+}
 
 /** Forwards that go out without asking. Turning one off or removing it moves at once. Turning one on asks first: it
  * takes a check away. */
@@ -30,8 +41,8 @@ export function AllowRules({ auth, workspaceId }: { auth: ReturnType<typeof useA
   const scope = useMemo(() => ({ userId: userId!, workspaceId }), [userId, workspaceId]);
   const client = useMemo(() => allowClient(request, scope), [request, scope]);
   const [list, setList] = useState<Rules>();
-  // What was just done here is still told when the app is left right after it.
-  const changes = useMemo(() => ruleChanges(allowClient(lasting(request, scope), scope), setList), [request, scope]);
+  const changes = useMemo(() => changesFor(request, scope), [request, scope]);
+  useLayoutEffect(() => changes.attach(setList), [changes]);
   const [missed, setMissed] = useState(false);
   const [reads, setReads] = useState(0);
   const [refreshing, setRefreshing] = useState(false);
@@ -49,21 +60,22 @@ export function AllowRules({ auth, workspaceId }: { auth: ReturnType<typeof useA
   useEffect(() => {
     if (!focused) { setAsking(undefined); return; }
     const controller = new AbortController();
-    const before = changes.made();
+    const before = changes.moves();
     client.list(controller.signal).then(value => {
       if (controller.signal.aborted) return;
-      if (before === changes.made()) setList(value);
+      if (before === changes.moves()) setList(value); else read();
       setMissed(false);
     }, () => { if (!controller.signal.aborted) setMissed(true); })
       .finally(() => { if (!controller.signal.aborted) setRefreshing(false); });
     return () => controller.abort();
-  }, [client, changes, focused, reads]);
+  }, [client, changes, focused, read, reads]);
   useRetry(missed && !!list, read);
 
-  async function turn(rule: Rule, on: boolean) {
+  /** `now`: the rule with the version it will have by then. */
+  async function turn(rule: Rule, on: boolean, now: Rule | Promise<Rule> = rule) {
     undo.again(rule.id);
     setMoved(old => new Map(old).set(rule.id, on));
-    const problem = await changes.make(on ? 'resume' : 'pause', rule);
+    const { problem } = await changes.make(on ? 'resume' : 'pause', now);
     setMoved(old => {
       if (old.get(rule.id) !== on) return old;
       const next = new Map(old);
@@ -78,16 +90,9 @@ export function AllowRules({ auth, workspaceId }: { auth: ReturnType<typeof useA
     const { list, focused } = latest.current;
     if (focused) setAsking(list?.rules.find(rule => rule.id === id && rule.state !== 'on'));
   }
-  function remove(rule: Rule) {
-    removals.add(rule.id);
-    const back = () => removals.back(rule.id);
-    undo.offer({ title: title(rule), message: t('Removed'), about: rule.id, undo: back, commit: async () => {
-      const problem = await changes.make('remove', rule);
-      if (!problem) return;
-      back();
-      return { message: problem, failed: true };
-    } });
-  }
+  /** Undo asks nothing: it only gives back what was allowed a moment ago. */
+  const remove = (rule: Rule) => removeRule(rule, moved.get(rule.id) ?? rule.state === 'on',
+    { title: title(rule), changes, undo, again: now => void turn(rule, true, now) });
 
   if (!list) return <Page>{missed ? <LoadProblem id="allow-retry" title={t('Couldn’t load this page')} retry={() => { setMissed(false); read(); }} /> : <Loading />}</Page>;
   const { canManage, pausedAll } = list;

@@ -38,13 +38,13 @@ import { useAttention } from '../attention/theme';
 import { useAccount } from '../auth/Account';
 import { AssistantCache } from '../onboarding/useAssistantStatus';
 import { recordConnections, recordStep } from '../journey/events';
-import { type ReactNode, useContext, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import { type ReactNode, useContext, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { decisionForeground } from '../approval/foreground';
 import { KnownPeople } from '../approval/contacts';
 import { within } from '../approval/memory';
 import { UnsavedProvider } from '../approval/unsaved';
 import { allowClient, approvalKey } from './allow';
-import { sameRequest } from './approval';
+import { sameRequest, sameVersion } from './approval';
 import { RequestFrame, requestOptions, RequestScreen } from './RequestScreen';
 import { UndoCard } from '../attention/DecisionToast';
 import { Exit } from '../ui/Exit';
@@ -75,7 +75,7 @@ import { useEdits } from './useEdits';
 import { useSettings } from './useSettings';
 import { AskSheet, askSheetOptions } from './AskFirst';
 
-export type Routes = { Ask: undefined; Assistants: { client: Assistant } | undefined; Setup: SetupState & { revisit?: boolean }; ApprovalSetup: undefined; Practice: undefined; Draft: DraftRef; History: ActivityKey; Tabs: NavigatorScreenParams<TabRoutes> | undefined; Settings: PreferencePage | undefined; Request: { fromNotification?: boolean; notificationTicket?: number; edited?: boolean; changed?: boolean; edit?: boolean; choice?: 'APPROVE' | 'REJECT'; sheet?: boolean; id: string; revision: number; createdAt: string; mailboxId: string } };
+export type Routes = { Ask: undefined; Assistants: { client: Assistant } | undefined; Setup: SetupState & { revisit?: boolean }; ApprovalSetup: undefined; Practice: undefined; Draft: DraftRef; History: ActivityKey; Tabs: NavigatorScreenParams<TabRoutes> | undefined; Settings: PreferencePage | undefined; Request: { fromNotification?: boolean; notificationTicket?: number; edited?: boolean; changed?: true | 'seen'; edit?: boolean; choice?: 'APPROVE' | 'REJECT'; sheet?: boolean; id: string; revision: number; createdAt: string; mailboxId: string } };
 const alerts = requireOptionalNativeModule<{
   takeAsync(): Promise<unknown>;
   statusAsync?: () => Promise<string>;
@@ -143,11 +143,11 @@ export function Dashboard({ auth, workspace, joined, guide, switchAccount, onRea
     const route = navigationRef.isReady() ? navigationRef.getCurrentRoute() : undefined;
     return route?.name === 'Request' ? dropNews(old, route.params.id) : old;
   }, [navigationRef]);
+  const edits = useRef<ReturnType<typeof useEdits>['edits']>(undefined);
   const [reviews] = useState(() => reviewOpener<Routes['Request']>(
     () => navigationRef.isReady(), decisionForeground, target => {
       const route = navigationRef.getCurrentRoute();
-      const same = route?.name === 'Request' && route.params.id === target.id &&
-        route.params.createdAt === target.createdAt && route.params.revision === target.revision;
+      const same = route?.name === 'Request' && sameVersion(route.params, target, edits.current?.here);
       // Also protect a request that was already open before the notification tap.
       const params = { ...target, fromNotification: true };
       navigationRef.dispatch(same ? StackActions.replace('Request', params) : StackActions.push('Request', params));
@@ -198,6 +198,7 @@ export function Dashboard({ auth, workspace, joined, guide, switchAccount, onRea
     },
     open: item => { if (navigationRef.isReady()) navigationRef.navigate('Request', approvalKey(item)); },
   });
+  useLayoutEffect(() => { edits.current = state.edits; });
   /** By the server, since the app opened with what the phone had. */
   const [answered, setAnswered] = useState(!stored || !!before);
   useEffect(() => {
@@ -213,7 +214,8 @@ export function Dashboard({ auth, workspace, joined, guide, switchAccount, onRea
   const data = useChanged(read);
   const styled = !!data?.attention.some(item => item.formatted);
   useEffect(() => { if (styled) ready(); }, [styled]);
-  const decide = useDecisions({ request, data, verifyDecisions: auth.verifyDecisions, live: !!data && liveSetup(auth, data), arrived: state.edits?.arrived,
+  const drafting = useMemo(() => shelf && within(shelf, 'typed/'), [shelf]);
+  const decide = useDecisions({ request, data, typed: drafting, verifyDecisions: auth.verifyDecisions, live: !!data && liveSetup(auth, data), arrived: state.edits?.arrived,
     refresh: () => void state.reload(),
     open: target => {
       if (!navigationRef.isReady()) return;
@@ -226,7 +228,6 @@ export function Dashboard({ auth, workspace, joined, guide, switchAccount, onRea
     } });
   const allowance = useMemo(() => workspaceId && auth.userId
     ? allowClient(request, { userId: auth.userId, workspaceId }) : undefined, [request, auth.userId, workspaceId]);
-  const drafting = useMemo(() => shelf && within(shelf, 'typed/'), [shelf]);
   const place = useMemo(() => workspaceId && auth.userId
     ? placeIn(auth.kept.shelf(owner, ''), workspaceId) : undefined, [auth.kept, owner, auth.userId, workspaceId]);
   // Read once, for the first screen. Later it only follows along.
@@ -251,8 +252,10 @@ export function Dashboard({ auth, workspace, joined, guide, switchAccount, onRea
     return assistantCache.subscribe(check);
   }, [assistantCache, auth, data, foreground, joined, stale, state.revalidating]);
   const browser = useSetupBrowser(auth, data?.workspaceId, refresh);
-  useApprovalPush(request, answered ? server.data : undefined, stale || state.revalidating || !foreground ? undefined : server.data);
-  useLaunch(stale || state.revalidating || !foreground ? undefined : data);
+  useApprovalPush(request, answered ? server.data : undefined);
+  // An edit made here can change what the widget says as well, and that is only in `data`.
+  useLaunch(useMemo(() => untouched && !stale && !state.revalidating && foreground ? { request, data: untouched, view: state.view } : undefined,
+    [request, untouched, data, stale, state.revalidating, foreground]));
   const [mounted, setMounted] = useState(false);
   // A page that came back, about something that has gone since, closes by itself. One that was opened after that says what happened.
   useEffect(() => {

@@ -25,7 +25,7 @@ The launcher takes an optional scenario argument. Development builds accept the 
 | `ask-paused` | Two mailboxes set to confirm in chat, which the workspace paused |
 | `ask-fail` | Every change fails and goes back |
 | `held` | The signed-in screens: a held reply, saved drafts (same, changed, gone), a signed email with a quote. Activity has expired requests |
-| `held-list` | The signed-in list with every kind of row: about to expire, scheduled, with files, several recipients, a sender warning, one this person can't decide, a disconnected inbox and a send that failed. Three inboxes, and enough requests to scroll |
+| `held-list` | The signed-in list with every kind of row: about to expire, scheduled, with files, several recipients, a sender warning, another address for replies, one this person can't decide, a disconnected inbox and a send that failed. Three inboxes, and enough requests to scroll |
 | `held-message` | What the text of an email can hold: links that open at once and links that ask first, emails with formatting (their own colors, a wide table, right to left, slow, failing once), 17 recipients, a forward, 17 000 characters, and every reason why there is no Edit |
 | `held-files` | [Files](files.md) in a request, a saved draft, the original of a forward and Activity, and files that don't open |
 | `held-expiring` | A request that expires 40 seconds after the link is opened |
@@ -42,8 +42,8 @@ iOS uses `com.mcpemails.staging://preview/attention`. Android uses `mcpemails-de
 **A row** is `src/ui/MailRow.tsx`, the same one for every email in the app:
 
 1. The subject, and the time it was asked for. An older one says its day.
-2. The first recipient and "+2" for everyone else, Cc and Bcc included. A paperclip with the number of files at the end.
-3. The first line of the email. With a sender warning it says **Check the sender** instead.
+2. The first recipient and "+2" for everyone else, Cc and Bcc included. A paperclip with the number of files at the end, also of [files that the draft has no place for](files.md#the-server). What a forward takes along from the original isn't counted. The first line says it.
+3. The first line of the email. With something to check it says that instead, in amber: **Check the sender** after a sender warning, and **Sent from** or **Replies go to** with the address when that isn't the inbox (`rowSays`).
 4. The small print: when it goes out if it is scheduled, how long it waits (`expiry()`, amber in the last hour), who asks, and the inbox when there is more than one.
 
 An address is shortened at its end and never broken inside a word. At the largest text sizes nothing on the row is cut off except the first line of the email, and the time gets its own line. A screen reader hears one row as sentences.
@@ -53,7 +53,7 @@ An address is shortened at its end and never broken inside a word. At the larges
 | Row | Swipe right | Swipe left | Hold |
 | --- | --- | --- | --- |
 | Request | Approve | Reject | Approve & send or Approve schedule, Edit when it can be edited, Select, Reject |
-| Request with a sender warning | Open | Reject | Open, Edit, Select, Reject. It is never approved without being opened |
+| Request with something to check (3. above), or whose send time has passed | Open | Reject | Open, Edit, Select, Reject. It is never approved without being opened |
 | Request this person can't decide, or that has expired | | | Open |
 | Disconnected inbox | | | Reconnect, which opens its page |
 | Send that failed | | | Open |
@@ -78,20 +78,22 @@ To check on a phone, open `held-list`: swipe a row slowly past the middle and ba
 Approve and Reject happen at the tap. Nobody is asked “Approve?” and nobody waits for the server. The page of a request, a swipe, the menu of a held row, a selection and every sample use the same `useDecide()` from `src/settings/decisions.ts`.
 
 1. **Who is it?** With “Verify each decision” on, and for every request that was opened from a notification, the phone asks for the face, finger or code first. After Cancel nothing has changed. This check is security and stays.
-2. **The request leaves at once**: from the list, the badge, the icon and every count, and its page closes. They all read `data` from `useSettings`, which is already without it.
+2. **The request leaves at once**: from the list, the badge and every count in the app, and its page closes. They all read `data` from `useSettings`, which is already without it.
 3. **The card at the bottom** says Approved or Rejected and has Undo for five seconds, or less when the request or its send time runs out before that. Undo puts the row back where it was.
 4. **Then the server is told** (`decisionQueue.ts`, a plain module with tests). One decision goes after another, with the exact `id`, `mailboxId`, `createdAt` and `revision` that were on screen at the tap. The server refuses any other version, so words nobody has seen are never approved.
 5. **The card follows the email**: Sending…, then Sent once Activity has the send, or Scheduled for tomorrow, 09:00. After a rejection it just leaves. The test server sends nothing, and the card says so.
 
-**When it didn't work** the request is back in the list. The card says why (`troubleText` in `batch.ts`), stays until it is closed, and opens the request.
+**When it didn't work** the request is back in the list. The card says why (`troubleText` in `batch.ts`), stays until it is closed, and opens the request, also when the app was locked in the meantime.
 
 **Without an answer** it is tried again by itself for ten minutes, and the app never says that it is offline. An answer that was lost is looked up in the account first. It is only asked again while the request still waits as it was. After ten minutes the request comes back with a card.
 
 **Leaving the app** ends the time for Undo. iOS then gives the app a little longer (`BackgroundTime` in `modules/air-preview`). A request that has to be told after leaving names who decided it (`lasting` in `workspace.ts`), and the session lets only those through, for a minute. Signing out and choosing another workspace or account wait for what is still open, eight seconds at most (`settle` in `signingOut.ts`). If the phone closes the app while Undo is on screen, nothing was decided and the request still waits.
 
+**Outside the app** nothing can be corrected once the app is closed (`launch/outside.ts`). The number on the icon and in its menu, and the widget, count a request until the server is asked about it. That is when the app is left at the latest, so they fall at once for whoever goes home right after the tap. They count it again as long as there is no answer, or when it was refused. Its notification can't be put back, so it goes once the server has agreed. The answer brings the whole account, so they are also right about anything else that happened. None of this is in a screen: it works the same behind the app lock.
+
 **What the phone stores** is `untouched`, not `data`. It is only without a request once the server has agreed, so one the server never heard of is there again at the next start.
 
-**One question is left**: “Approve & always allow”, because later emails like it go out unseen. Its rule is made after the server has agreed to the approval, and the same card says how that went.
+**Two questions are left**, where Undo is no help (`asksFirst` in `src/approval/decisionProtection.ts`). An email that [changed while it was open](drafts.md#editing) may not be the one somebody read. “Approve & always allow” lets later emails like it go out unseen. Its rule is made after the server has agreed to the approval, and the same card says how that went. Both at once are one question.
 
 ### The card
 
@@ -103,6 +105,7 @@ Approve and Reject happen at the tap. Nobody is asked “Approve?” and nobody 
 - A swipe down or to the side settles it now. A finger on it stops the time.
 - With large text, and where a word would break beside it, the button is below the words. On its side a phone has the width for both.
 - With a screen reader it stays 15 seconds, is read out in full and has Undo as an action. Android's own setting for how long messages stay counts as well.
+- What only had to be said and lay under another card has its whole time once it can be seen.
 
 ### When a request runs out
 
@@ -113,7 +116,7 @@ Approve and Reject happen at the tap. Nobody is asked “Approve?” and nobody 
 
 ### Several at once
 
-The number on the button is what will happen: **Approve 3**. A request with a sender warning, or whose send time has passed, has to be opened by itself, and the bar says so before the tap. Whatever is changed or decided elsewhere meanwhile leaves the selection, with the reason in the bar. The bar lies over the list, so no row moves when it comes and goes. It is one low row on a phone on its side. More than 50 go out in groups of 50 (`settings/Selection.tsx`, `batch.ts`).
+The number on the button is what will happen: **Approve 3**. A request with a sender warning, with another address for the sender or for replies, with text somebody typed and hasn't saved, or whose send time has passed, has to be opened by itself, and the bar says why before the tap (`openFirst` in `batch.ts`, the one rule for swipe, menu, screen reader and selection). One with typed text opens with its form, and the row doesn't mention it. It can be rejected from the list: the text goes with it, and Undo brings both back. Whatever is changed or decided elsewhere meanwhile leaves the selection, with the reason in the bar. When nothing is left, the selection is over and a card gives the reason (`settings/selecting.ts`). The bar lies over the list, so no row moves when it comes and goes. It is one low row on a phone on its side. More than 50 go out in groups of 50 (`settings/Selection.tsx`, `batch.ts`).
 
 ### Questions and vibration
 

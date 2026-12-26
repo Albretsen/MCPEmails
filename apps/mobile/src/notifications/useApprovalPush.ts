@@ -8,6 +8,7 @@ import { useEffect, useRef, useSyncExternalStore } from 'react';
 import type { Access } from '../auth/Account';
 import { rating } from '../rating/rating';
 import type { AppData } from '../settings/contract';
+import { outside } from '../settings/decisions';
 import { createPushController } from './pushController';
 import { stillOpen } from './delivered';
 import { previewChoice } from './previewChoice';
@@ -71,16 +72,15 @@ const controller = createPushController({
   },
 });
 
-// Handled here, on the web or by someone else: its notification goes too. With notifications off there are none.
-function tidy(data?: AppData) {
-  if (!data || (controller.snapshot() !== 'on' && !controller.elsewhere())) return;
-  try { native?.keepNotifications?.(data.user.id, data.workspaceId, stillOpen(data)); } catch { /* Never worth an error. */ }
-}
+outside.subscribe(({ waiting, open }) => {
+  badge.show(waiting);
+  // Handled here, on the web or by someone else: its notification goes too. With notifications off there are none.
+  // Behind the app lock the controller still says what it said before.
+  if (controller.snapshot() !== 'on' && !controller.elsewhere()) return;
+  try { native?.keepNotifications?.(open.user.id, open.workspaceId, stillOpen(open)); } catch { /* Never worth an error. */ }
+});
 
-// fresh is the verified snapshot while the app is in front, never a stale one.
-export function useApprovalPush(request: Access['request'], data?: AppData, fresh?: AppData) {
-  const latest = useRef(fresh);
-  latest.current = fresh;
+export function useApprovalPush(request: Access['request'], data?: AppData) {
   const userId = data?.user.id;
   const workspaceId = data?.workspaceId;
   const others = data ? workspaceOptions(data).map(({ id }) => id).filter(id => id !== workspaceId).join() : '';
@@ -92,14 +92,10 @@ export function useApprovalPush(request: Access['request'], data?: AppData, fres
       // The extension checks each alert's own workspace with the server.
       if (state === 'on' || controller.elsewhere()) grants.registered(sessionRequest(request), userId, workspaceId);
       else grants.revoke();
-      if (state === 'on') {
-        badge.allow(userId, workspaceId);
-        if (latest.current) badge.show(latest.current);
-      } else {
-        // A failed check keeps the last count. Only a settled "no" clears it.
-        if (state === 'off' || state === 'denied' || state === 'unavailable') badge.clear();
-      }
-      tidy(latest.current);
+      if (state === 'on') badge.allow(userId, workspaceId);
+      // A failed check keeps the last count. Only a settled "no" clears it.
+      else if (state === 'off' || state === 'denied' || state === 'unavailable') badge.clear();
+      outside.again();
     });
     const sub = AppState.addEventListener('change', state => {
       if (state === 'active') void controller.refresh();
@@ -109,11 +105,6 @@ export function useApprovalPush(request: Access['request'], data?: AppData, fres
     });
     return () => { sub.remove(); rotated?.remove(); stop(); grants.revoke(); leave(); };
   }, [request, userId, workspaceId, others]);
-  useEffect(() => {
-    if (!fresh) return;
-    badge.show(fresh);
-    tidy(fresh);
-  }, [fresh]);
 }
 
 const enable = () => controller.enable().then(() => {
@@ -138,12 +129,14 @@ export function usePushPreference() {
 /** Every end of a session, whoever ended it. Nothing of the account stays on this phone. */
 export function pushSessionEnded() {
   grants.revoke();
+  outside.clear();
   badge.clear();
   return controller.sessionEnded();
 }
 
 export function disconnectPush(...args: Parameters<typeof controller.signOut>) {
   grants.revoke();
+  outside.clear();
   badge.clear();
   return controller.signOut(...args);
 }

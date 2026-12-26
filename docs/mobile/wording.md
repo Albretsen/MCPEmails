@@ -88,7 +88,7 @@ The words for the things above. A sentence bends them as its grammar wants, and 
 | --- | --- |
 | A card at the bottom | What you just did, with Undo while it can be taken back. The thumb is already there |
 | A card at the top | News that arrives by itself: a new request |
-| A sheet from the bottom | A question. Only when Undo can't help: signing out, something already sent, an email that may have gone out before |
+| A sheet from the bottom | A question. Only when Undo can't help: signing out, something already sent, an email that may have gone out before or that changed while it was open |
 | In the page | What belongs to one thing on it: a field that isn't right, a request that expired. Also a page that has nothing to show yet and couldn't load |
 
 Nobody waits for the app. The screen moves on at once and the server is told afterwards. When that doesn't work, what was done comes back with a card that says so.

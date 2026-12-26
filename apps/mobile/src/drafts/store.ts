@@ -89,6 +89,8 @@ function sameParts(before: Opened, now: Opened) {
   return !!now.edit && now.canEdit && same(kept(before), kept(now));
 }
 const bare = (list: string[]) => list.flatMap(addresses).map(address => address.toLowerCase());
+/** It goes out from another address than the inbox, or the answers go to another one. Only its page says so. */
+const elsewhere = (draft: Opened) => !!draft.replyTo.length || !same(bare([draft.from]), bare([draft.mailbox]));
 /** A row names the first five recipients: of Cc when there is no To. */
 const named = ({ to, cc }: Pick<Opened, 'to' | 'cc'>) => (to.length ? to : cc).slice(0, 5);
 /** What a row shows of a draft. */
@@ -543,8 +545,9 @@ export function createDrafts(request: Request, workspaceId: string, now = Date.n
     const { draft } = reading;
     if (!looksLike(row, draft) || !begins(row, draft)) return { status: 'changed' };
     if (doubt(draft)) return { status: 'uncertain' };
-    // Nobody has seen yet who else gets it, or where the answers go.
-    return draft.replyTo.length || draft.to.length + draft.cc.length + draft.bcc.length > row.to.length ? { status: 'refused', reason: 'recipients' } : draft;
+    // Nobody has seen yet who else gets it, that it has files, or that another address is involved.
+    const seen = !elsewhere(draft) && !draft.attachments.length && draft.to.length + draft.cc.length + draft.bcc.length <= row.to.length;
+    return seen ? draft : { status: 'refused', reason: 'recipients', detail: { code: 'unseen' } };
   }
   /** How the last send of exactly this version ended. */
   function last(draft: Opened): Problem | undefined {
@@ -588,14 +591,15 @@ export function createDrafts(request: Request, workspaceId: string, now = Date.n
     visit() { if (!state.drafts || state.stale || now() - readAt > fresh) void refresh(false); },
     /**
      * Whether a row can be sent as it is. Undefined: somebody has to read or decide something first. A row doesn't say
-     * where the answers go when that is another address, so such a draft has to be opened too. `held`: someone else is asked to approve it.
+     * that it goes out from another address, or that the answers go to one, so such a draft has to be opened too.
+     * `held`: someone else is asked to approve it.
      */
     sendable(row: Listed): 'sent' | 'held' | undefined {
       const failed = state.sends.get(keyOf(row))?.result;
       const draft = copy(row);
       // What this person may do with it doesn't depend on its words, which can have been typed just now.
       const read = shelf.get(keyOf(row))?.draft;
-      if (!row.to.length || doubtful(row) || read && !read.canSend || draft && (!!draft.replyTo.length || !!doubt(draft)) ||
+      if (!row.to.length || doubtful(row) || read && !read.canSend || draft && (elsewhere(draft) || !!doubt(draft)) ||
         failed && !(failed.status === 'refused' && failed.reason === 'unavailable')) return;
       return read?.held ? 'held' : 'sent';
     },
