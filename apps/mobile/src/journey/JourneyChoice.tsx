@@ -3,9 +3,9 @@ import { SymbolView } from '../ui/Symbol';
 import { useState, useSyncExternalStore } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { initialWindowMetrics, SafeAreaProvider } from 'react-native-safe-area-context';
-import { feedback } from '../attention/theme';
 import { Modal } from '../ui/Modal';
 import { rounded, useAir } from '../ui/Air';
+import { haptic } from '../ui/haptics';
 import { Question } from '../ui/Question';
 import { Switch } from '../ui/Switch';
 import { Touch } from '../ui/Touch';
@@ -21,7 +21,7 @@ export function JourneyChoice({ settings = false }: { settings?: boolean }) {
   return <>
     <Touch testID="setup-privacy" accessibilityRole="button" accessibilityLabel={t("Setup statistics")}
       accessibilityValue={{ text: status }} accessibilityHint={t("Review or change sharing for this session")}
-      onPress={() => { feedback(); setOpen(true); }} style={s.link}>
+      onPress={() => { haptic.select(); setOpen(true); }} style={s.link}>
       <SymbolView name={{ ios: 'chart.bar', android: 'bar_chart' }} size={16} tintColor={air.body} />
       <Text style={[s.linkText, { color: air.body }]}>{t("Setup statistics")}</Text>
       <Text style={[s.status, { color: enabled ? air.blue : air.body }]}>{status}</Text>

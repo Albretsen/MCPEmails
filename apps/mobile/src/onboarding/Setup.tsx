@@ -18,8 +18,9 @@ import { SymbolView } from '../ui/Symbol';
 import { useState } from 'react';
 import { Image, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { feedback, panel, useAttention } from '../attention/theme';
+import { panel, useAttention } from '../attention/theme';
 import { Action, ErrorText } from '../ui/Air';
+import { haptic } from '../ui/haptics';
 import { TextButton } from '../ui/TextButton';
 import { Touch, space } from '../ui/Touch';
 import { SetupMark, type MailProvider } from './SetupMark';
@@ -78,7 +79,7 @@ function Choice({ label, id, onPress, mark, detail, first, disabled }: {
   const air = useAttention();
   return (
     <Touch accessibilityRole="button" testID={id} disabled={disabled}
-      onPress={() => { feedback(); onPress(); }}
+      onPress={() => { haptic.select(); onPress(); }}
       style={[s.row, !detail ? [panel, s.provider, { backgroundColor: air.paper }] :
         !first && { borderTopWidth: StyleSheet.hairlineWidth, borderColor: air.line }]}>
       <SetupMark name={mark} />

@@ -7,9 +7,10 @@ import { Image, useWindowDimensions, StyleSheet, Text, View } from 'react-native
 import { showAlert } from '../ui/alert';
 import { writePreviewCopy } from '../approval/previewCopy';
 import { previewFile } from '../approval/localFiles';
-import { feedback, panel, useAttention } from '../attention/theme';
+import { panel, useAttention } from '../attention/theme';
 import { Action } from '../ui/Air';
 import { BrandMark } from '../ui/Brand';
+import { haptic } from '../ui/haptics';
 import { Touch, space } from '../ui/Touch';
 import { SetupMark } from '../onboarding/SetupMark';
 import { invoicePdf, scenarios, type Scenario } from './scenarios';
@@ -44,7 +45,7 @@ export function Choices({ choose }: { choose: (scenario: Scenario) => void }) {
     <View style={styles.options}>
       {scenarios.map(item => (
         <Touch key={item.id} testID={'demo-' + item.id} accessibilityRole="button"
-          onPress={() => { feedback(); choose(item); }}
+          onPress={() => { haptic.select(); choose(item); }}
           style={[panel, styles.row, { backgroundColor: air.paper }]}>
           <SymbolView name={symbols[item.id]} size={24} tintColor={air.blue} weight="regular" />
           <View style={{ flex: 1, gap: 4 }}>

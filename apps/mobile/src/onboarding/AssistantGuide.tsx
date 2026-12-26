@@ -5,9 +5,10 @@ import { SymbolView } from '../ui/Symbol';
 import { useState } from 'react';
 import { Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { feedback, panel, useAttention } from '../attention/theme';
+import { panel, useAttention } from '../attention/theme';
 import { Action, ErrorText, rounded } from '../ui/Air';
 import { BrandMark } from '../ui/Brand';
+import { haptic } from '../ui/haptics';
 import { TextButton } from '../ui/TextButton';
 import { Touch } from '../ui/Touch';
 import { SetupMark } from './SetupMark';
@@ -70,7 +71,7 @@ export function AssistantGuide({ assistant, next }: { assistant: Assistant; next
                 <Text selectable style={[s.code, { color: air.ink }]}>{value}</Text>}
             </View>
             <Touch testID="setup-manual" accessibilityRole="button" accessibilityState={{ expanded: details }}
-              style={[s.toggle, { borderColor: air.line }]} onPress={() => { feedback(); setDetails(old => !old); }}>
+              style={[s.toggle, { borderColor: air.line }]} onPress={() => { haptic.select(); setDetails(old => !old); }}>
               <Text style={[s.bold, s.flex, { color: air.ink }]}>{details ? t('Hide setup details') : t('Setup details')}</Text>
               <SymbolView name={details ? { ios: 'chevron.up', android: 'expand_less' } : { ios: 'chevron.down', android: 'expand_more' }}
                 size={16} tintColor={air.muted} />
