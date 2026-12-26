@@ -561,6 +561,7 @@
         "blocked": "Your mail server does not accept connections from our servers. This is common with school and company mail servers.",
         "blockedNext": "Ask your IT team to allow access from outside, or connect a different address."
       },
+      "signInSlow": "{host} did not finish the sign-in in time. Some mail servers do this after a wrong password. Check the password, wait a few minutes, then test again.",
       "certName": {
         "for": "The certificate is for {certHost}, not {host}.",
         "next": "Ask your provider for the mail server name, then test again."

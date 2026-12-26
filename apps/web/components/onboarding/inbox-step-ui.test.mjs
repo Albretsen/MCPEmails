@@ -102,16 +102,83 @@ test('Fastmail asks for an app password even without two-factor authentication',
   assert.ok(q(view, 'a[data-link="app_passwords"]'));
 });
 
-test('a normal password gets a warning that never blocks Connect', async (t) => {
-  stubFetch(t, {});
+test('a normal password is held back once, with the fix, and Connect again sends it', async (t) => {
+  const calls = stubFetch(t, {
+    '/api/inboxes/app-password': () => ({ status: 422, json: { error_code: 'auth_failed', auth_reason: 'account_password_used', phase: 'authentication' } }),
+  });
+  const sent = () => calls.filter((c) => c.path === '/api/inboxes/app-password').length;
+  const failure = () => q(view, '[data-testid="onb-failure"]');
+  const connect = () => flush(() => q(view, '[data-testid="onb-connect"]').click());
   const view = await render(t);
   await typeInto(q(view, '[data-testid="onb-email"]'), 'me@gmail.com');
   await waitFor(() => q(view, '[data-testid="onb-password"]'), { message: 'password field' });
   await typeInto(q(view, '[data-testid="onb-password"]'), 'Sommer2024!');
   assert.ok(q(view, '[data-testid="onb-format-warning"]').textContent.includes('normal password'));
   assert.equal(q(view, '[data-testid="onb-connect"]').disabled, false);
+
+  await connect();
+  assert.equal(sent(), 0, 'nothing goes to the mail provider');
+  assert.equal(failure().getAttribute('data-held'), 'true');
+  assert.equal(failure().getAttribute('data-message'), 'reason.account_password_used');
+  assert.ok(failure().querySelector('a[href*="myaccount.google.com/apppasswords"]'), 'the page where one is made');
+  assert.ok(failure().textContent.includes('press Connect again'));
+  assert.equal(q(view, '[data-testid="onb-format-warning"]') === null, true, 'said once, not twice');
+  assert.equal(q(view, '[data-testid="onb-password"]').value, 'Sommer2024!', 'still there to send');
+
+  // Another normal password is held back too; an app password has nothing to say.
+  await typeInto(q(view, '[data-testid="onb-password"]'), 'Sommer2025!');
+  assert.equal(failure() === null, true, 'typing clears the old message');
+  await connect();
+  assert.equal(sent(), 0);
   await typeInto(q(view, '[data-testid="onb-password"]'), 'abcd efgh ijkl mnop');
-  assert.equal(q(view, '[data-testid="onb-format-warning"]'), null);
+  assert.equal(q(view, '[data-testid="onb-format-warning"]') === null, true);
+
+  // The same one twice is the person saying they are sure.
+  await typeInto(q(view, '[data-testid="onb-password"]'), 'Sommer2026!');
+  await connect();
+  await connect();
+  await waitFor(() => sent() === 1, { message: 'second Connect sends it' });
+  await waitFor(() => failure() && !failure().getAttribute('data-held'), { message: "the provider's own refusal" });
+});
+
+test('an app password goes straight through', async (t) => {
+  const calls = stubFetch(t, { '/api/inboxes/app-password': () => ({ status: 422, json: { error_code: 'auth_failed', auth_reason: 'app_password_required', phase: 'authentication' } }) });
+  const view = await render(t);
+  await typeInto(q(view, '[data-testid="onb-email"]'), 'me@gmail.com');
+  await waitFor(() => q(view, '[data-testid="onb-password"]'), { message: 'password field' });
+  await typeInto(q(view, '[data-testid="onb-password"]'), 'abcd efgh ijkl mnop');
+  await flush(() => q(view, '[data-testid="onb-connect"]').click());
+  await waitFor(() => calls.some((c) => c.path === '/api/inboxes/app-password'), { message: 'sent on the first Connect' });
+});
+
+test('a slip of a common domain gets a one-tap correction', async (t) => {
+  stubFetch(t, { '/api/onboarding/detect': () => ({ status: 200, json: { detection: { kind: 'imap', label: null, source: 'none', settings: null, customDomain: true } } }) });
+  const view = await render(t);
+  await typeInto(q(view, '[data-testid="onb-email"]'), 'me@gmail.con');
+  assert.equal(q(view, '[data-testid="onb-use-suggestion"]') === null, true, 'not while still typing');
+  await waitFor(() => q(view, '[data-testid="onb-use-suggestion"]'), { message: 'suggestion', timeout: 3000 });
+  const chip = q(view, '[data-testid="onb-use-suggestion"]');
+  assert.equal(chip.textContent, 'Did you mean me@gmail.com?');
+  assert.equal(q(view, '[data-testid="onb-use-signup"]') === null, true, 'one suggestion at a time');
+  await flush(() => chip.click());
+  assert.equal(q(view, '[data-testid="onb-email"]').value, 'me@gmail.com');
+  await waitFor(() => q(view, '.onb-provider[data-kind="gmail"]'), { message: 'Gmail panel' });
+  assert.equal(q(view, '[data-testid="onb-use-suggestion"]') === null, true);
+});
+
+test("a provider that refuses the mailbox password shows its own steps, not the general advice", async (t) => {
+  stubFetch(t, { '/api/inboxes/imap': () => ({ status: 422, json: { error_code: 'auth_failed', auth_reason: 'password_rejected', phase: 'authentication' } }) });
+  const view = await render(t);
+  await typeInto(q(view, '[data-testid="onb-email"]'), 'me@mail.ru');
+  await waitFor(() => q(view, '.onb-provider[data-kind="imap"]'), { message: 'panel' });
+  assert.match(text(view), /Your normal Mail\.ru password will not work/);
+  assert.doesNotMatch(text(view), /password of the mailbox itself/);
+  assert.ok(q(view, '.onb-provider a[data-link="app_passwords"]'));
+  assert.equal(q(view, 'label[for="onb-mailbox-secret"]').textContent, 'App password');
+  await typeInto(q(view, '[data-testid="onb-password"]'), 'Sommer2024!');
+  await flush(() => q(view, '[data-testid="onb-connect"]').click());
+  await waitFor(() => q(view, '[data-testid="onb-failure"]'), { message: 'refusal' });
+  assert.ok(q(view, '[data-testid="onb-failure"]').textContent.includes('Mail.ru needs an app password here'));
 });
 
 test('the password fields do not read as a sign-in form for this site', async (t) => {
@@ -205,9 +272,15 @@ test('failures keep the address, show the fix, and offer a support email after t
   const view = await render(t);
   await typeInto(q(view, '[data-testid="onb-email"]'), 'me@gmail.com');
   await waitFor(() => q(view, '[data-testid="onb-password"]'), { message: 'password field' });
+  // Twice: the first Connect holds a normal password back.
+  const connectTwice = async () => {
+    await flush(() => q(view, '[data-testid="onb-connect"]').click());
+    await flush(() => q(view, '[data-testid="onb-connect"]').click());
+  };
+  const failed = () => q(view, '[data-testid="onb-failure"]:not([data-held])');
   await typeInto(q(view, '[data-testid="onb-password"]'), 'Sommer2024!');
-  await flush(() => q(view, '[data-testid="onb-connect"]').click());
-  await waitFor(() => q(view, '[data-testid="onb-failure"]'), { message: 'first failure' });
+  await connectTwice();
+  await waitFor(failed, { message: 'first failure' });
 
   const sent = calls.find((c) => c.path === '/api/inboxes/app-password');
   assert.deepEqual(sent.body, { service: 'gmail', email: 'me@gmail.com', appPassword: 'Sommer2024!' });
@@ -218,7 +291,7 @@ test('failures keep the address, show the fix, and offer a support email after t
   assert.equal(q(view, '[data-testid="onb-support"]'), null, 'no support offer after one failure');
 
   await typeInto(q(view, '[data-testid="onb-password"]'), 'Sommer2025!');
-  await flush(() => q(view, '[data-testid="onb-connect"]').click());
+  await connectTwice();
   await waitFor(() => q(view, '[data-testid="onb-support"]'), { message: 'support offer' });
   const mail = q(view, '[data-testid="onb-support-send"]').getAttribute('href');
   assert.ok(mail.startsWith('mailto:support@mcpemails.com?subject='), mail);
