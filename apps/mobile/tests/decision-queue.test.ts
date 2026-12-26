@@ -5,7 +5,7 @@ import type { Options } from '../src/auth/fixtureClient.ts';
 import { within } from '../src/approval/memory.ts';
 import { requestKey, reviewDraft, type DraftCheck } from '../src/settings/approval.ts';
 import { rowActs } from '../src/settings/attentionRows.ts';
-import { approvable } from '../src/settings/batch.ts';
+import { approvable, type Outcome } from '../src/settings/batch.ts';
 import { createDecisions, patience, type Order, type Target } from '../src/settings/decisionQueue.ts';
 import type { ActivityEntry, AppData, ApprovalChange, AttentionItem } from '../src/settings/contract.ts';
 import { createEdits, type RequestTyping } from '../src/settings/edits.ts';
@@ -78,7 +78,7 @@ function phone(rows: AttentionItem[], more: { noDelivery?: boolean; other?: Atte
         updatedAt: at(now - start), version: '1', subject: row.subject, recipients: row.recipients, ...entry },
         ...server.activity.filter(other => other.approvalId !== row.id)];
     },
-    decide(action: 'approve' | 'reject', key: Pick<AttentionItem, 'id' | 'revision'>) {
+    decide(action: 'approve' | 'reject', key: Pick<AttentionItem, 'id' | 'revision'>): Outcome {
       server.asked.push(action + ' ' + rows.find(row => row.id === key.id)!.subject);
       const row = server.attention.find(other => other.id === key.id);
       if (!row) return 'handled';
@@ -705,6 +705,53 @@ test('some of several didn’t go through: only those come back', async () => {
   assert.equal(p.card(), '1 not approved\nChanged since you looked\n2 approved');
   p.undo.get()!.open!();
   assert.deepEqual(p.opened, [{ item: rows[1] }]);
+});
+
+test('why one of several didn’t go through is only in the answer about it: the card says it, and nobody asks again', async () => {
+  const rows = [item(1), item(2), item(3)];
+  const p = phone(rows);
+  const { decide } = p.server;
+  // In the account it still waits as it was.
+  p.server.decide = (action, key) => {
+    if (key.id !== rows[1].id) return decide(action, key);
+    p.server.asked.push(action + ' Email 2');
+    return 'mailbox';
+  };
+  p.decide('approve', rows);
+  await p.pass(times.open);
+  assert.deepEqual(p.server.asked, ['approve Email 1', 'approve Email 2', 'approve Email 3']);
+  assert.deepEqual(p.list(), ['Email 2']);
+  assert.equal(p.card(), '1 not approved\nInbox disconnected\n2 approved');
+  await p.pass(60_000);
+  assert.equal(p.server.asked.length, 3);
+});
+
+test('an answer about one of several that settles nothing is not the last word', async () => {
+  const rows = [item(1), item(2)];
+  const failing = phone(rows);
+  const { decide } = failing.server;
+  let first = true;
+  failing.server.decide = (action, key) => {
+    if (key.id !== rows[1].id || !first) return decide(action, key);
+    first = false;
+    return 'failed';
+  };
+  failing.decide('approve', rows);
+  await failing.pass(times.open + 2000);
+  assert.deepEqual(failing.server.asked, ['approve Email 1', 'approve Email 2']);
+  assert.deepEqual([failing.list(), failing.heard], [[], ['approve 2 shown empty']]);
+  // Handled already: by this person, with a first try that arrived late.
+  const late = phone(rows);
+  let tries = 0;
+  late.server.before = path => {
+    if (path !== '/settings/approvals' || ++tries > 2) return;
+    if (tries === 1) throw new TypeError('Network request failed');
+    rows.forEach(row => late.server.decide('approve', row));
+  };
+  late.decide('approve', rows);
+  await late.pass(times.open + 2000);
+  assert.equal(tries, 2);
+  assert.deepEqual([late.list(), late.heard], [[], ['approve 2 shown empty']]);
 });
 
 test('a lost answer about several: what landed counts, and only the rest is asked again', async () => {
