@@ -5,6 +5,7 @@
  * Next price cache: this module is for pages (/pricing and the dashboard).
  */
 
+import { unstable_cache } from 'next/cache';
 import {
   BUSINESS_EXTRA_INBOX_MONTHLY_CENTS,
   basePlanItem,
@@ -64,19 +65,30 @@ export function attachFounder(
  * Whether this owner's live subscription is on a founder price. Only asked for
  * an owner already on Business, and only when the founder prices exist, so it
  * costs one Stripe read for a handful of accounts. A failed read is "no".
+ *
+ * The price id is cached per user_billing.updated_at: the Stripe webhook writes
+ * that row on every subscription change, so a change is read fresh, and an
+ * unchanged subscription does not hold up every dashboard view.
  */
 export async function ownerIsOnFounderPrice(userId: string): Promise<boolean> {
   if (!founderPriceIdFor('month') || !founderPriceIdFor('year')) return false;
   try {
     const { data } = await createServiceRoleClient()
       .from('user_billing')
-      .select('stripe_subscription_id')
+      .select('stripe_subscription_id, updated_at')
       .eq('user_id', userId)
       .maybeSingle();
     const subscriptionId = data?.stripe_subscription_id;
     if (!subscriptionId) return false;
-    const subscription = await stripe.subscriptions.retrieve(subscriptionId);
-    return isFounderPriceId(basePlanItem(subscription.items.data)?.price?.id ?? null);
+    const priceId = await unstable_cache(
+      async () => {
+        const subscription = await stripe.subscriptions.retrieve(subscriptionId);
+        return basePlanItem(subscription.items.data)?.price?.id ?? null;
+      },
+      ['owner-base-price', 'v1', subscriptionId, data.updated_at],
+      { revalidate: 3600 },
+    )();
+    return isFounderPriceId(priceId);
   } catch (err) {
     console.error(
       '[founder-display] founder subscriber check failed',
