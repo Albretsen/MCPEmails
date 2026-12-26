@@ -1,5 +1,5 @@
 /** The questions and messages of the app itself. Drawn by ui/AlertHost.tsx, so none of them outlives the screens under it. */
-export type AlertButton = { text?: string; style?: 'default' | 'cancel' | 'destructive'; onPress?: () => void };
+export type AlertButton = { text?: string; style?: 'default' | 'cancel' | 'destructive' | 'quiet'; onPress?: () => void };
 export type Shown = { title: string; message?: string; buttons: AlertButton[]; host: symbol };
 /** `apart`: in a window of its own, with nothing of the places below it. */
 type Host = { id: symbol; depth: number; apart: boolean };

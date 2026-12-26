@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, type LayoutChangeEvent, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { feedback, useAttention } from '../attention/theme';
 import { dateLocale, t } from '../i18n/index';
+import { MessageText } from '../message/MessageText';
 import { fileSize, longOriginal, unread, whyUnread, type Original } from '../settings/original';
 import { Row, Section } from '../settings/Rows';
 import { SymbolView } from '../ui/Symbol';
@@ -80,10 +81,10 @@ export function OriginalView({ view }: { view?: Original }) {
       {line}
       <Row title={t('Attachments')} detail={!read ? BLANK : files.join(expanded ? '\n' : ', ') || t('None')} clip={!expanded} />
       {line}
-      <Text testID={read && 'original-preview'} selectable={!!read} numberOfLines={expanded ? undefined : LINES}
-        style={{ marginHorizontal: space[16], marginVertical: space[16], fontSize: 16, lineHeight: LINE,
-          // Real lines come out a fraction taller than their line height.
-          minHeight: Math.ceil(LINES * LINE * fontScale) + 1, color: air.ink }}>{read?.preview.trim() || BLANK}</Text>
+      {/* Real lines come out a fraction taller than their line height. */}
+      <View style={{ margin: space[16], minHeight: Math.ceil(LINES * LINE * fontScale) + 1 }}>
+        {read && <MessageText id="original-preview" text={read.preview.trim()} size={16} line={LINE} lines={expanded ? 0 : LINES} />}
+      </View>
     </View>
   </Section></View>;
 }
