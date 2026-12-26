@@ -9,7 +9,7 @@ import { createOutbox } from '../src/drafts/outbox.ts';
 import { ageing, createDrafts, fresh, keyOf, listOf, patience, type Change, type Edited, type Request } from '../src/drafts/store.ts';
 import { byDay, discardProblem, limits, rowStatus, saveProblem, sendMessage, sendProblem, stillUnsure, unsure } from '../src/drafts/words.ts';
 import { previewTarget } from '../src/onboarding/entry.ts';
-import { memory, type Memory } from '../src/approval/memory.ts';
+import type { Memory } from '../src/approval/memory.ts';
 import { createUndo, times } from '../src/ui/undo.ts';
 
 type Body = { op: string; id?: string; version?: string; cursor?: string; q?: string; sendAnyway?: boolean; again?: string; workspaceId: string; items?: { id: string; mailboxId: string; version?: string; writtenAt?: string }[] };
@@ -826,6 +826,15 @@ function desk(answer: (body: Body, call: number) => unknown, rows = [row(1), row
     async ready() { await store.refresh(); await soon(); return this; },
   };
 }
+/** Keeps what isn't saved yet, as the phone does. */
+function shelf(): Memory {
+  const values = new Map<string, unknown>();
+  return {
+    get: <T,>(key: string) => values.get(key) as T | undefined,
+    set(key, value) { values.delete(key); if (value !== undefined) values.set(key, value); },
+    all: <T,>(prefix: string) => [...values].flatMap(([key, value]) => key.startsWith(prefix) ? [value as T] : []),
+  };
+}
 const sentAll = () => ({ status: 'sent' });
 /** An answer that comes when the test says so. */
 function held() {
@@ -1120,7 +1129,7 @@ test('drafts are discarded as they were on screen, and only what stays is spoken
 });
 
 test('a discard takes the text on screen along, and Undo gives it back', async () => {
-  const kept = memory().for('me');
+  const kept = shelf();
   const d = await desk(box(), undefined, { kept }).ready();
   const editing = typing(d);
   assert.equal(kept.all('draft/').length, 1);
@@ -1143,7 +1152,7 @@ test('a discard takes the text on screen along, and Undo gives it back', async (
 test('text of a closed page goes on saving, and somebody is only told when they are needed', async () => {
   let cut = true;
   const inbox = box();
-  const kept = memory().for('me');
+  const kept = shelf();
   const d = await desk(body => { if (cut) throw new NotAsked('Offline', true); return inbox(body); }, undefined, { kept }).ready();
   const editing = typing(d);
   d.outbox.leave(editing);
@@ -1197,7 +1206,7 @@ test('the list shows what was typed before the inbox has it, and a save doesn’
 });
 
 test('text from before the app was closed is saved when it opens, and nothing is asked once signed out', async () => {
-  const kept = memory().for('me');
+  const kept = shelf();
   kept.set('draft/' + keyOf(opened()), { opened: opened(), next: { ...fieldsOf(opened()), summary: 'From before' } } satisfies Typing);
   const d = await desk(box(), undefined, { kept }).ready();
   assert.deepEqual([d.ops('save'), kept.all('draft/')], [['save d1 v1'], []]);

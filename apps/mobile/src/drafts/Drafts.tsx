@@ -137,17 +137,20 @@ function ActionBar({ selected, all, close }: { selected: Listed[]; all: ReactNod
     haptic.press();
     void act(what, rows).then(done => { if (done) close(); });
   };
+  // How many it is about is on the button, before the tap.
+  const several = selected.length > 1;
   return <SelectionBar id="drafts-cancel" count={selected.length} cancel={close} busy={busy} more={!busy && all}
     above={!!error && <ErrorText message={error} />}>
-    <View style={s.pair}>
-      <View style={s.half}><Action fit kind="softDanger" testID="drafts-discard" label={t('Discard')} disabled={busy || !removable.length}
-        onPress={() => go('discard', removable)} /></View>
-      <View style={s.half}><Action fit testID="drafts-send" label={ready.length && ready.every(row => store.sendable(row) === 'held') ? t('Ask for approval') : t('Send')}
-        disabled={busy || !ready.length} onPress={() => go('send', ready)} /></View>
-    </View>
-    {unread > 0 && <Text testID="drafts-unread" accessibilityLiveRegion="polite" style={[s.detail, { color: air.amber, paddingTop: 4 }]}>
+    {unread > 0 && <Text testID="drafts-unread" accessibilityLiveRegion="polite" style={[s.detail, { color: air.amber, paddingBottom: 4 }]}>
       {t('{count} must be opened before sending.', { count: unread })}
     </Text>}
+    <View style={s.pair}>
+      <View style={s.half}><Action fit kind="softDanger" testID="drafts-discard" disabled={busy || !removable.length} onPress={() => go('discard', removable)}
+        label={several && removable.length ? t('Discard {count}', { count: removable.length }) : t('Discard')} /></View>
+      <View style={s.half}><Action fit testID="drafts-send" disabled={busy || !ready.length} onPress={() => go('send', ready)}
+        label={ready.length && ready.every(row => store.sendable(row) === 'held') ? t('Ask for approval')
+          : several && ready.length ? t('Send {count}', { count: ready.length }) : t('Send')} /></View>
+    </View>
   </SelectionBar>;
 }
 
