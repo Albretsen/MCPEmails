@@ -1,4 +1,4 @@
-import { hasStatus } from '../auth/accountTransport.ts';
+import { turnedDown } from '../auth/accountTransport.ts';
 import type { Answer, Courier, Outbox } from '../storage/outbox.ts';
 import { validPreferences, type AppData, type Mailbox, type NotificationPreferences } from './contract.ts';
 import type { InboxChange } from './presentation.ts';
@@ -75,7 +75,7 @@ export function createInboxChanges({ outbox, account, fresh, load, notify, renam
           return look(data) ?? 'failed';
         }
         await rename(id, next.name, box.displayName ?? '');
-      } catch (error) { refused = hasStatus(error) && error.status < 500 && error.status !== 429; }
+      } catch (error) { refused = turnedDown(error); }
       // The account says what became of it. Perhaps only the answer was lost.
       return look(await read()) ?? (refused ? { refused: 'other' } : 'failed');
     },

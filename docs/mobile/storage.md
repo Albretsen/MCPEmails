@@ -67,6 +67,8 @@ A new kind needs a `Courier` that can tell three things apart (`accountTransport
 - **An answer that decides nothing.** The server is in trouble or wants a pause, or something answered in its place (`NotOurs`): Vercel, or a company's proxy. It comes back after eight tries.
 - **No answer.** No connection, the sign-in page of a hotel, or too slow. It is tried for as long as it takes. New files get their own time on top (`editTime`), or a slow connection would send them again and again.
 
+Every change that the server turns down carries its status, whatever the path (`hosted`), so a no never looks like no answer. `tests/saving-later.test.ts` sends each kind through the app's own transport, and fails for a kind that it doesn't know.
+
 Saved drafts have the same in a queue of their own ([Editing](drafts.md#editing)). What was saved in one workspace waits while another one is open.
 
 Never for later:
@@ -75,4 +77,4 @@ Never for later:
 - **Sending rules.** Whoever reads “Asks you first” relies on it, so it isn't so until the server has it. Without a connection the switch goes back and a card says why.
 - **What is done in Activity, and messages to support.** Cancelling a send, a new time and asking again are tried for about 20 seconds. Then the email looks as before and a card says so. A message stays in its form, which says that it didn't work.
 
-`tests/storage.test.ts`, `outbox.test.ts`, `edits.test.ts`, `inbox-changes.test.ts`, `start.test.ts` and `signing-out.test.ts` close the app at every point of this. By hand, see [the replay guide](ux-replay.md#closed-or-without-a-connection).
+`tests/storage.test.ts`, `outbox.test.ts`, `edits.test.ts`, `inbox-changes.test.ts`, `automations.test.ts`, `start.test.ts` and `signing-out.test.ts` close the app at every point of this. By hand, see [the replay guide](ux-replay.md#closed-or-without-a-connection).
