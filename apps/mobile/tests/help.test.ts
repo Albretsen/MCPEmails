@@ -153,8 +153,7 @@ test('articles name controls as another screen shows them', () => {
   const known = new Set(catalogs.filter(catalog => catalog !== help).flatMap(catalog => Object.keys(catalog)));
   const names = texts('src/help/articles.ts').filter(text => known.has(text));
   assert.ok(names.length > 25);
-  // The card with Undo comes with the decisions.
-  assert.deepEqual(names.filter(name => name !== 'Undo' && !shown.has(name)), []);
+  assert.deepEqual(names.filter(name => !shown.has(name)), []);
 });
 
 test('help never talks about how the app keeps things', () => {
