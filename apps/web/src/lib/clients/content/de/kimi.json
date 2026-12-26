@@ -1,0 +1,147 @@
+{
+  "_sources": [
+    "https://www.kimi.ai/resources/mcp-use (custom plugins with an MCP integration in Kimi Web and Kimi Work: Plugins, Custom plugin, Personal, Install)",
+    "https://www.kimi.ai/zh-hans/resources/mcp-use (the same guide in Chinese: 插件, 自定义插件, 个人, 安装)",
+    "https://www.kimi.com/help/plugins-and-skills/create (Plugin Builder in Kimi Work, install from the Personal tab, no restart)",
+    "https://www.kimi.com/en/help/plugins-and-skills/overview (where plugins work, Kimi Claw and Kimi Plus, credits, the + and / entry points)",
+    "https://www.kimi.com/features/plugins (Kimi's own Email, Outlook and Gmail plugins)",
+    "https://www.kimi.com/code/docs/en/kimi-code-cli/customization/mcp.html (~/.kimi-code/mcp.json, /mcp-config login, /mcp, Ask When Needed mode)",
+    "Kimi web app interface strings on www.kimi.ai and www.kimi.com, read 2026-12-26 (Custom plugin, Custom, Install, Connect, Connected, Use in chat, both connection error messages, the 120 second wait for the sign-in window)",
+    "Platform research report p11 and the platform plan, 2026-12-26 (sign-in methods on kimi.ai and kimi.com, the prompt text)",
+    "apps/web/src/lib/clients/content/en/manus.json (shared limits and FAQ copy)",
+    "apps/web/src/lib/connect/content/zh/qq.json, netease-163.json and tencent-exmail.json (where each mailbox issues its authorization code or client password)"
+  ],
+  "meta": {
+    "title": "E-Mail mit Kimi verbinden: ein MCP-Plugin für jedes Postfach",
+    "description": "Fügen Sie Kimi jedes Postfach als eigenes MCP-Plugin hinzu. Schritte für Kimi Web, Kimi Work und Kimi Code mit OAuth-Anmeldung: Gmail, Outlook, iCloud, IMAP."
+  },
+  "hero": {
+    "eyebrow": "Kimi + E-Mail",
+    "titleLine1": "Ihr Postfach mit Kimi verbinden",
+    "titleLine2": "als eigenes MCP-Plugin",
+    "lead": "Kimi bringt eigene Plugins für Email, Outlook und Gmail mit. MCPEmails ist ein einziges Plugin für alle Ihre Postfächer: Gmail, Outlook, iCloud, Yahoo, QQ, 163, die eigene Domain oder jeder IMAP-Server, mehrere gleichzeitig, mit Zugriff, den Sie je Postfach festlegen, und auf Wunsch mit einer Freigabe vor dem Senden.",
+    "meta0": "1 Postfach kostenlos, dauerhaft",
+    "meta1": "OAuth, kein API-Schlüssel nötig",
+    "meta2": "E-Mails werden live abgerufen, nie gespeichert",
+    "answer": "Um E-Mail mit Kimi zu verbinden, öffnen Sie auf kimi.ai (in Festlandchina kimi.com) Plugins, klicken Sie auf Custom plugin und senden Sie Kimi die MCP-Server-URL https://mcpemails.com/api/mcp mit dem Hinweis, dass der Server eine OAuth-Anmeldung und keinen API-Schlüssel nutzt. Installieren Sie das Plugin, das Kimi erstellt, klicken Sie auf Connect und geben Sie den Zugriff innerhalb von zwei Minuten auf der MCPEmails-Seite frei. Kimi Work erstellt das Plugin auf dieselbe Weise, und Kimi Code liest die URL aus ~/.kimi-code/mcp.json, gefolgt von /mcp-config login mcpemails."
+  },
+  "method": {
+    "title": "So verbindet sich Kimi: OAuth, kein API-Schlüssel",
+    "body": "Kimi registriert sich selbst per <b>dynamischer Client-Registrierung nach RFC 7591</b>, Sie müssen also weder Client-ID noch Secret anlegen. Wenn Sie auf <b>Connect</b> klicken, öffnet Kimi Web den Zustimmungsbildschirm von MCPEmails in einem Pop-up-Fenster, Kimi Work und Kimi Code öffnen ihn im Browser. Dort geben Sie die Scopes und die Postfächer frei, die Kimi nutzen darf. Kein Passwort und kein Token gelangt je in den Chat. Die Verbindung erscheint unter Dashboard, API-Schlüssel, und dort können Sie sie widerrufen."
+  },
+  "prompt": {
+    "intro": "Zuerst Kimi Web, in fünf Schritten. Den Prompt für Schritt 2 finden Sie darunter. Kimi Work und Kimi Code haben weiter unten eigene Schritte.",
+    "label": "An Kimi senden",
+    "text": "Help me create a plugin. The requirement or source is: {url} (remote MCP server, Streamable HTTP, OAuth sign-in, no API key). Name it MCPEmails and add it to my personal plugins."
+  },
+  "setup": [
+    {
+      "h": "Zuerst Konto erstellen und Postfach verbinden",
+      "p": "Registrieren Sie sich auf mcpemails.com, ohne Kreditkarte, und verbinden Sie Ihr Postfach unter Dashboard, Postfächer. Ein Postfach ist dauerhaft kostenlos. Erledigen Sie das, bevor Sie Kimi öffnen: Das Anmeldefenster wartet zwei Minuten. Das reicht für die Freigabe, aber nicht, um ein Konto anzulegen."
+    },
+    {
+      "h": "Kimi das Plugin erstellen lassen",
+      "p": "Melden Sie sich auf <code>kimi.ai</code> an (in Festlandchina <code>kimi.com</code>), öffnen Sie <b>Plugins</b> und klicken Sie auf <b>Custom plugin</b>. Es öffnet sich ein Chat, in dem bereits <b>Help me create a plugin. The requirement or source is:</b> steht. Ergänzen Sie <code>https://mcpemails.com/api/mcp</code> und schreiben Sie dazu, dass es ein Remote-MCP-Server mit OAuth-Anmeldung und ohne API-Schlüssel ist, oder nutzen Sie stattdessen den Prompt unten, und senden Sie die Nachricht ab. Wenn Sie über die Schaltfläche auf dieser Seite zu Kimi gekommen sind, steht der Prompt schon im Nachrichtenfeld: Prüfen Sie, ob Sie angemeldet sind, und senden Sie ihn ab. Antwortet Kimi, ohne ein Plugin zu erstellen, gehen Sie zurück zu <b>Plugins</b> und beginnen Sie erneut bei <b>Custom plugin</b>."
+    },
+    {
+      "h": "Plugin installieren",
+      "p": "Öffnen Sie <b>Plugins</b> erneut und suchen Sie das neue Plugin unter <b>Custom</b> (in Kimis Hilfeseiten heißt dieser Tab <b>Personal</b>). Klicken Sie auf <b>Install</b>."
+    },
+    {
+      "h": "Innerhalb von zwei Minuten verbinden",
+      "p": "Ein Dialog meldet, dass das Plugin installiert ist. Klicken Sie auf <b>Connect</b>. Ein Pop-up-Fenster öffnet <code>mcpemails.com</code>: Melden Sie sich an, wählen Sie Nur-Lese-Zugriff oder eine weitere Stufe und die Postfächer, die Kimi erreichen darf, und geben Sie den Zugriff frei. Kimi wartet zwei Minuten und zeigt danach <b>Connection failed. Please try again.</b> In diesem Fall klicken Sie noch einmal auf <b>Connect</b>."
+    },
+    {
+      "h": "Im Chat verwenden",
+      "p": "Sobald das Plugin <b>Connected</b> anzeigt, klicken Sie auf <b>Use in chat</b>, oder tippen Sie <code>/</code> ins Nachrichtenfeld und wählen Sie MCPEmails. Bitten Sie Kimi dann, Ihre Postfächer aufzulisten."
+    }
+  ],
+  "fallback": {
+    "eyebrow": "Kimi Work und Kimi Code",
+    "title": "E-Mail in Kimi Work und Kimi Code einrichten",
+    "sub": "Kimi Work erstellt das Plugin mit dem Plugin Builder, wie im Web. Kimi Code liest den Server aus einer Konfigurationsdatei. Auch hier gilt: Erstellen Sie zuerst Ihr MCPEmails-Konto und verbinden Sie ein Postfach.",
+    "steps": [
+      {
+        "h": "Kimi Work: Plugin erstellen",
+        "p": "Installieren Sie die aktuelle Version von Kimi Work und melden Sie sich an. Klicken Sie auf <b>Plugins</b> und dann im Plugin-Marktplatz auf <b>Custom plugin</b>, oder tippen Sie in einem Chat <code>/</code> und wählen Sie <b>Plugin Builder</b>. Senden Sie <code>https://mcpemails.com/api/mcp</code> mit dem Hinweis, dass der Server eine OAuth-Anmeldung und keinen API-Schlüssel nutzt."
+      },
+      {
+        "h": "Kimi Work: installieren und anmelden",
+        "p": "Öffnen Sie <b>Plugins</b>, dann <b>Personal</b>, suchen Sie das neue Plugin und klicken Sie auf <b>+</b> oder <b>Install</b>. Ein Neustart ist nicht nötig. Geben Sie die MCPEmails-Anmeldung im Browser frei, tippen Sie dann in einem Chat <code>/</code> und wählen Sie das Plugin."
+      },
+      {
+        "h": "Kimi Code: Server hinzufügen",
+        "p": "Tragen Sie <code>{\"mcpServers\":{\"mcpemails\":{\"url\":\"https://mcpemails.com/api/mcp\"}}}</code> in <code>~/.kimi-code/mcp.json</code> ein, oder führen Sie in Kimi Code <code>/mcp-config</code> aus und fügen Sie den Server dort hinzu. Ein Eintrag mit <code>url</code> und ohne <code>transport</code> wird als HTTP behandelt, und genau das spricht dieser Server."
+      },
+      {
+        "h": "Kimi Code: anmelden und prüfen",
+        "p": "Führen Sie <code>/mcp-config login mcpemails</code> aus und geben Sie den Zugriff im Browser frei. Mit <code>/mcp</code> sehen Sie anschließend, dass der Server verbunden ist."
+      }
+    ]
+  },
+  "gotchas": [
+    {
+      "h": "Das Anmeldefenster schließt nach zwei Minuten",
+      "p": "Kimi Web öffnet die MCPEmails-Anmeldung in einem Pop-up-Fenster und wartet höchstens 120 Sekunden. Erstellen Sie Ihr Konto und verbinden Sie ein Postfach vorher, dann braucht das Fenster nur noch Ihre Freigabe. Blockiert der Browser das Pop-up, meldet Kimi <b>Your browser blocked the authorization window. Allow pop-ups and try again.</b> Erlauben Sie Pop-ups für die Kimi-Website und klicken Sie erneut auf <b>Connect</b>."
+    },
+    {
+      "h": "kimi.ai und kimi.com sind zwei Websites",
+      "p": "<code>kimi.ai</code> ist für Nutzer außerhalb von Festlandchina gedacht, die Anmeldung läuft über Telefonnummer, Google oder SSO. <code>kimi.com</code> ist die Website für Festlandchina, mit Anmeldung über WeChat oder eine Telefonnummer mit +86. Die Schritte sind auf beiden gleich, die Beschriftungen folgen der Sprache der Oberfläche. Nutzen Sie die Website, bei der Sie sich sonst auch anmelden."
+    },
+    {
+      "h": "Kimis eigene Mail-Plugins oder MCPEmails",
+      "p": "Der Plugin-Marktplatz von Kimi führt eigene Plugins für Email, Outlook und Gmail. Was Sie sehen, hängt von Region und Konto ab. Für ein einzelnes Postfach reichen sie möglicherweise aus. MCPEmails ist für alles Übrige da: mehrere Postfächer in einem Plugin, jeder Anbieter mit IMAP wie iCloud, Yahoo, QQ, 163 oder eine eigene Domain, Zugriff je Postfach und eine Freigabe, bevor eine Nachricht hinausgeht."
+    },
+    {
+      "h": "Erscheint das Plugin nicht, prüfen Sie Modell und Modus",
+      "p": "Laut Kimis Hilfe werden Plugins in Unterhaltungen mit Kimi Claw und Kimi Plus nicht unterstützt. Sie funktionieren mit K3.1 Pro, K3 und weiteren Modellen, mit Agent Swarm und in den Szenarien Deep Research, Build und PPT. Auf dem Smartphone öffnen Sie Plugins über <b>+</b> oder <code>/</code> im Eingabefeld. Das Erstellen eines eigenen Plugins ist nur für das Web und für Kimi Work beschrieben. Die Hilfe nennt außerdem, dass manche Plugin-Aufrufe Guthaben aus der Mitgliedschaft verbrauchen."
+    },
+    {
+      "h": "Kimi Code fragt nach, solange Sie den Modus nicht ändern",
+      "p": "Standardmäßig (<b>Always Ask</b>) fragt Kimi Code vor jedem Aufruf, der nicht nur liest. In den Modi <b>Ask When Needed</b> und <b>Never Ask</b> werden MCP-Werkzeugaufrufe automatisch genehmigt. Wenn Sie einen davon nutzen, schalten Sie im MCPEmails-Dashboard die menschliche Freigabe für das Postfach ein, damit jedes Senden auf Sie wartet, oder wählen Sie auf dem Zustimmungsbildschirm Nur-Lese-Zugriff, damit die Verbindung den Scope <code>send:email</code> gar nicht erhält."
+    }
+  ],
+  "limits": [
+    "Anfragen sind je nach Tarif begrenzt: 60 pro Minute in Free, 120 in Personal, 300 in Pro und 1.000 in Business. Jeder Schlüssel hat außerdem Stunden- und Tageslimits, die mit dem Tarif steigen.",
+    "Die MCP-Verbindung arbeitet rein nach Anfrage und Antwort. Sie schickt neue E-Mails nie von sich aus in die App, neue E-Mails wecken Ihren Agenten also nie von selbst. Um auf eingehende E-Mails zu reagieren, fragen Sie in festen Abständen ab oder starten Sie in Pro und Business per Webhook einen Workflow oder ein Skript.",
+    "E-Mails werden bei jedem Aufruf live von Ihrem Anbieter abgerufen und nie gespeichert. Gespeichert wird nur das verschlüsselte OAuth-Token oder App-Passwort. Ein widerrufenes Token oder ein geändertes Postfachpasswort beendet den Zugriff deshalb sofort."
+  ],
+  "faq": [
+    {
+      "q": "Wie verbinde ich E-Mail mit Kimi?",
+      "a": "Öffnen Sie auf kimi.ai (in Festlandchina kimi.com) Plugins, klicken Sie auf Custom plugin und senden Sie Kimi https://mcpemails.com/api/mcp mit dem Hinweis, dass der Server eine OAuth-Anmeldung und keinen API-Schlüssel nutzt. Installieren Sie das erstellte Plugin, klicken Sie auf Connect und geben Sie den Zugriff innerhalb von zwei Minuten auf der MCPEmails-Seite frei. Kimi kann dann in den verbundenen Postfächern E-Mails lesen, durchsuchen, als Entwurf anlegen, senden und ablegen."
+    },
+    {
+      "q": "Kimi hat schon Plugins für Gmail, Outlook und Email. Wozu dieses?",
+      "a": "Für ein einzelnes Postfach reichen Kimis eigene Plugins möglicherweise aus. MCPEmails bündelt mehrere Postfächer in einem Plugin, verbindet Anbieter, die nur IMAP bieten, etwa iCloud, Yahoo, QQ, 163 und eigene Domains, lässt Sie den Zugriff je Postfach festlegen und kann jedes Senden zurückhalten, bis Sie es freigeben."
+    },
+    {
+      "q": "Wie füge ich Kimi einen MCP-Server hinzu?",
+      "a": "Kimi Web und Kimi Work nehmen einen Remote-MCP-Server als eigenes Plugin auf: Öffnen Sie Plugins, klicken Sie auf Custom plugin und geben Sie dem Plugin Builder die Server-URL. Kimi Code liest Server aus ~/.kimi-code/mcp.json oder über den Befehl /mcp-config. Für E-Mail lautet die Server-URL https://mcpemails.com/api/mcp."
+    },
+    {
+      "q": "Wie füge ich E-Mail zu Kimi Code hinzu?",
+      "a": "Tragen Sie in ~/.kimi-code/mcp.json unter mcpServers einen Eintrag namens <code>mcpemails</code> mit der Server-URL ein, oder fügen Sie ihn mit /mcp-config hinzu. Führen Sie dann <code>/mcp-config login mcpemails</code> aus, geben Sie den Zugriff im Browser frei und prüfen Sie die Verbindung mit /mcp. Ein API-Schlüssel ist nicht nötig."
+    },
+    {
+      "q": "Warum meldet Kimi „Connection failed. Please try again“?",
+      "a": "Meist war das Anmeldefenster länger als zwei Minuten offen, oder der Browser hat das Pop-up blockiert. Melden Sie sich zuerst in einem anderen Tab bei MCPEmails an und verbinden Sie ein Postfach, erlauben Sie Pop-ups für die Kimi-Website und klicken Sie dann auf der Detailseite des Plugins erneut auf Connect. Jeder Klick startet eine neue Anmeldung, das alte Fenster können Sie also schließen."
+    },
+    {
+      "q": "Welche Postfächer erreicht Kimi auf diesem Weg?",
+      "a": "Outlook.com und Microsoft 365 über „Mit Microsoft anmelden“, wobei bei einem Arbeitskonto eventuell einmalig die IT-Administration die App freigeben muss; Gmail, iCloud, Yahoo und Yandex mit einem App-Passwort; Fastmail und Zoho mit ihrer eigenen Anmeldung oder einem App-Passwort; QQ Mail und 163 Mail mit dem Autorisierungscode (授权码), den diese Dienste ausstellen; und jedes andere Postfach, das IMAP und SMTP auf den Standardports spricht. Kimi ruft zuerst inbox_list auf und findet so jedes verbundene Postfach samt ID."
+    },
+    {
+      "q": "Kann Kimi E-Mails senden, ohne dass ich es mitbekomme?",
+      "a": "Nur wenn Sie es zulassen. Senden erfordert den Scope send:email, eine als Nur-Lese-Zugriff freigegebene Verbindung kann also überhaupt nicht senden. Zusätzlich kann ein Inhaber oder Admin des Workspace die Versandregel des Postfachs auf „Vor dem Senden prüfen“ stellen. Dann wartet jeder Versand, bis eine Person ihn freigibt."
+    },
+    {
+      "q": "Werden meine E-Mails auf Ihren Servern gespeichert?",
+      "a": "Nein. Jede Nachricht wird für die Anfrage, die sie anfordert, live von Ihrem Anbieter abgerufen und direkt an Kimi übergeben. Gespeichert wird nur das verschlüsselte OAuth-Token oder App-Passwort, in einer einzigen Datenregion, Stockholm, damit spätere Aufrufe sich authentifizieren können. Wenn Sie das Postfach im Dashboard löschen oder den Zugriff bei Ihrem Anbieter widerrufen, endet die Verbindung sofort."
+    }
+  ],
+  "ctaBand": {
+    "title": "Geben Sie Kimi alle Ihre Postfächer",
+    "sub": "Ein Plugin, eine Anmeldung. Ein Postfach dauerhaft kostenlos, keine Kreditkarte nötig."
+  }
+}

@@ -85,6 +85,9 @@
         "Niemand kann das persönliche Postfach einer anderen Person öffnen, auch Inhaber und Admins nicht.",
         "Mitglieder sehen ihren eigenen Zugriff auf der Seite Mitglieder unter Worauf Sie zugreifen können."
       ],
+      "body": [
+        "Inhaber und Admins ändern die Versandregel eines Postfachs und geben E-Mails aus Firmenpostfächern frei. E-Mails aus einem persönlichen Postfach gibt nur dessen Inhaber frei. Mitglieder können Anfragen aus Firmenpostfächern ansehen, aber nicht darüber entscheiden."
+      ],
       "links": [
         {
           "label": "Mitglieder",
@@ -102,7 +105,7 @@
       "summary": "Neue Postfächer sind zunächst privat. Wer eines verbunden hat, kann es mit dem Workspace teilen.",
       "keywords": "persönlich privat ganzes unternehmen firmenpostfach geteilt teilen team sichtbarkeit wer es nutzen kann persönlich machen",
       "steps": [
-        "Klicken Sie unter Postfächer auf das Postfach, um seine Details zu öffnen.",
+        "Klicken Sie unter Postfächer auf das Postfach und wählen Sie dann den Tab Zugriff und KI.",
         "Wählen Sie unter Wer es nutzen kann die Option Ganzes Unternehmen. Dann kann jede Person im Workspace von diesem Postfach senden.",
         "Ein Inhaber oder Admin kann das auf der Seite Mitglieder unter Firmenpostfächer einschränken.",
         "Um ein Firmenpostfach wieder einer einzelnen Person zu geben, öffnet ein Inhaber oder Admin es dort und wählt Erweitert, dann Persönlich machen."
@@ -153,9 +156,9 @@
       "summary": "Jede Person behält ihre eigenen Postfächer privat, und beide senden aus dem gemeinsamen.",
       "keywords": "zwei personen partner getrennte firmen ein postfach teilen gemeinsames postfach einrichtung beispiel kollege",
       "steps": [
-        "Der Inhaber lädt die andere Person unter Mitglieder ein, mit der Rolle Mitglied.",
+        "Der Inhaber lädt die andere Person unter Mitglieder ein, mit der Rolle Mitglied. Für Einladungen brauchen Sie den Business-Tarif.",
         "Jede Person verbindet ihre eigenen Postfächer. Sie sind zunächst Privat, also kann nur sie selbst sie nutzen.",
-        "Wer das gemeinsame Postfach verbunden hat, öffnet es unter Postfächer und stellt Wer es nutzen kann auf Ganzes Unternehmen.",
+        "Wer das gemeinsame Postfach verbunden hat, öffnet es unter Postfächer und stellt im Tab Zugriff und KI Wer es nutzen kann auf Ganzes Unternehmen.",
         "Jetzt können beide aus diesem Postfach senden. Sonst wird nichts geteilt."
       ],
       "links": [
@@ -175,8 +178,8 @@
       "summary": "Teilen Sie support@ mit den Personen, die dort antworten, und legen Sie fest, wer senden darf.",
       "keywords": "support-team kundendienst helpdesk gemeinsames postfach support@ einrichtung beispiel wer darf senden nur lesen",
       "steps": [
-        "Verbinden Sie support@, öffnen Sie es unter Postfächer und stellen Sie Wer es nutzen kann auf Ganzes Unternehmen.",
-        "Laden Sie jede Person unter Mitglieder ein, mit der Rolle Mitglied.",
+        "Verbinden Sie support@, öffnen Sie es unter Postfächer und stellen Sie im Tab Zugriff und KI Wer es nutzen kann auf Ganzes Unternehmen.",
+        "Laden Sie jede Person unter Mitglieder ein, mit der Rolle Mitglied. Für Einladungen brauchen Sie den Business-Tarif.",
         "Öffnen Sie unter Firmenpostfächer support@ und stellen Sie Geteilt mit auf Nur ausgewählte Personen.",
         "Geben Sie den Personen, die antworten, Kann senden, und allen, die nur lesen oder Entwürfe schreiben, Kann lesen. Wählen Sie Speichern.",
         "Um Antworten zu prüfen, bevor sie rausgehen, schalten Sie für support@ die Prüfung vor dem Senden ein."
@@ -265,11 +268,12 @@
     {
       "id": "password-and-sign-in",
       "title": "Passwort ändern oder zurücksetzen",
-      "summary": "Ändern Sie es unter Einstellungen, oder setzen Sie es auf der Anmeldeseite über Passwort vergessen? zurück.",
-      "keywords": "passwort ändern zurücksetzen vergessen anmelden login magic link anmeldelink google github password reset sign in",
+      "summary": "Ändern Sie es unter Einstellungen im Bereich Anmeldung, oder setzen Sie es auf der Anmeldeseite über Passwort vergessen? zurück.",
+      "keywords": "passwort ändern zurücksetzen vergessen festlegen bestätigen anmelden login magic link anmeldelink google github",
       "steps": [
-        "Füllen Sie unter Einstellungen Aktuelles Passwort und Neues Passwort aus und wählen Sie Passwort aktualisieren.",
+        "Füllen Sie unter Einstellungen im Bereich Anmeldung Aktuelles Passwort, Neues Passwort und Neues Passwort bestätigen aus und wählen Sie Passwort aktualisieren.",
         "Nehmen Sie mindestens 8 Zeichen.",
+        "Mit Google oder GitHub registriert? Füllen Sie unter Passwort festlegen Neues Passwort und Neues Passwort bestätigen aus und wählen Sie Passwort festlegen.",
         "Vergessen? Wählen Sie auf der Anmeldeseite Passwort vergessen?. Der Link gilt 60 Minuten.",
         "Sie können sich auch mit Google, GitHub oder einem Anmeldelink per E-Mail anmelden."
       ],
@@ -277,6 +281,39 @@
         {
           "label": "Einstellungen",
           "href": "/dashboard/settings"
+        },
+        {
+          "label": "Google oder GitHub verknüpfen",
+          "href": "/help#article-sign-in-methods"
+        }
+      ]
+    },
+    {
+      "id": "sign-in-methods",
+      "title": "Google oder GitHub mit Ihrem Konto verknüpfen",
+      "summary": "Verknüpfen oder trennen Sie Google und GitHub unter Einstellungen im Bereich Anmeldung, damit jede Anmeldung im selben Konto landet.",
+      "keywords": "anmeldemethoden verknüpfen trennen google github login anmeldung passwort entfernt api-schlüssel entfernt verbindungen",
+      "steps": [
+        "Öffnen Sie Einstellungen und dann Anmeldung.",
+        "Wählen Sie unter Anmeldemethoden Google verknüpfen oder GitHub verknüpfen und schließen Sie den Vorgang auf der Seite des Anbieters ab.",
+        "Zum Entfernen wählen Sie Trennen. Sie brauchen mindestens einen anderen Weg, sich anzumelden.",
+        "Um einem Konto, das mit Google oder GitHub erstellt wurde, ein Passwort zu geben, nutzen Sie Passwort festlegen auf derselben Seite."
+      ],
+      "body": [
+        "Wenn Sie sich zum ersten Mal mit einem Google- oder GitHub-Login anmelden oder einen verknüpfen, der dieselbe E-Mail-Adresse hat wie ein Konto mit Passwort, entfernt MCPEmails das alte Passwort, Ihre API-Schlüssel und die Verbindungen Ihrer KI-Apps und schreibt Ihnen eine E-Mail. Postfächer und Einstellungen bleiben. Legen Sie danach ein neues Passwort fest und verbinden Sie Ihre Apps erneut."
+      ],
+      "links": [
+        {
+          "label": "Einstellungen",
+          "href": "/dashboard/settings"
+        },
+        {
+          "label": "Passwort ändern oder zurücksetzen",
+          "href": "/help#article-password-and-sign-in"
+        },
+        {
+          "label": "API-Schlüssel im Dashboard",
+          "href": "/dashboard/keys"
         }
       ]
     },
@@ -300,20 +337,47 @@
     {
       "id": "audit-log",
       "title": "Sehen, welche Tool-Aufrufe gelaufen sind",
-      "summary": "Das Audit-Log unter Sicherheit listet jeden MCP-Tool-Aufruf mit Postfach, API-Schlüssel und Status.",
+      "summary": "Das Audit-Log unter Sicherheit listet MCP-Tool-Aufrufe mit Person, Postfach, API-Schlüssel und Status.",
       "keywords": "audit-log audit log protokoll aktivität verlauf tool-aufrufe wer was wann api-schlüssel sicherheit nachweis activity history tool calls",
       "steps": [
         "Öffnen Sie Sicherheit.",
         "Scrollen Sie zu Audit-Log.",
-        "Jede Zeile zeigt Tool, Postfach, API-Schlüssel, Status, Zeitstempel und Dauer."
+        "Jede Zeile zeigt Tool, Person, Postfach, API-Schlüssel, Status, Zeitstempel und Dauer.",
+        "Um eine bestimmte gesendete E-Mail zu finden, nutzen Sie Nach Sende-ID oder Message-ID suchen."
       ],
       "body": [
-        "Das Log enthält nie Betreff, Text oder Empfänger einer E-Mail."
+        "Inhaber und Admins sehen jeden Aufruf, dazu Änderungen im Team und Als CSV exportieren. Mitglieder sehen die Aufrufe zu den Postfächern, die sie sehen können. Das Log enthält nie Betreff, Text oder Empfänger einer E-Mail."
       ],
       "links": [
         {
           "label": "Sicherheit",
           "href": "/dashboard/security"
+        }
+      ]
+    },
+    {
+      "id": "webhooks-new-mail",
+      "title": "Einen Webhook bei neuen E-Mails erhalten",
+      "summary": "Mit Pro und Business sendet MCPEmails einen signierten POST an Ihre URL, wenn E-Mails eingehen, meist innerhalb von zwei Minuten.",
+      "keywords": "webhook webhooks neue e-mail ereignis post endpunkt url signaturschlüssel n8n trigger zustellungen test senden inhalt",
+      "steps": [
+        "Öffnen Sie API-Schlüssel und wählen Sie Webhook hinzufügen.",
+        "Geben Sie die Endpunkt-URL ein. Sie beginnt zwingend mit https://.",
+        "Um Inhalt oder Postfächer zu ändern, öffnen Sie Erweitert. Wählen Sie dann Webhook erstellen.",
+        "Kopieren Sie den Signaturschlüssel. Er wird nur einmal angezeigt.",
+        "Wählen Sie Test senden, um ein Testereignis zu senden. Unter Zustellungen steht jeder Versuch mit seinem Ergebnis."
+      ],
+      "body": [
+        "Der Inhalt nennt die IDs der neuen Nachrichten, dazu Absender und Betreff, wenn Sie Nachrichten-IDs, Absender und Betreff wählen. Den Text der Nachricht enthält er nie: Ihr Empfänger liest die E-Mail mit einem API-Schlüssel. Inhaber und Admins verwalten Webhooks. Ein Workspace kann bis zu 10 haben, die bis zu 25 Postfächer beobachten."
+      ],
+      "links": [
+        {
+          "label": "Webhook-Referenz",
+          "href": "/docs/api"
+        },
+        {
+          "label": "API-Schlüssel im Dashboard",
+          "href": "/dashboard/keys"
         }
       ]
     },
@@ -362,14 +426,17 @@
     {
       "id": "data-and-privacy",
       "title": "Was wir über Ihre E-Mails speichern",
-      "summary": "E-Mail-Inhalte werden nie gespeichert, außer bei geplanten oder zurückgehaltenen E-Mails. Postfach-Passwörter sind verschlüsselt.",
+      "summary": "E-Mails, die Ihr Assistent liest, werden nicht gespeichert. Einige Funktionen, die Sie einschalten, bewahren einen kleinen Teil für begrenzte Zeit auf.",
       "keywords": "datenschutz daten gespeichert speicherung verschlüsselung verschlüsselt dsgvo eu training zugangsdaten passwort token löschen export auskunft privacy gdpr",
       "steps": [
-        "E-Mails, die Ihr Assistent jetzt liest oder sendet, werden live abgerufen und nie gespeichert.",
+        "E-Mails, die Ihr Assistent jetzt liest oder sendet, werden live abgerufen und nicht gespeichert.",
         "Eine geplante oder zurückgehaltene Nachricht bleibt gespeichert, bis sie gesendet oder über sie entschieden ist. Ihr Inhalt wird 7 Tage danach gelöscht, und zurückgehaltene Anfragen werden nach 90 Tagen gelöscht.",
-        "Postfach-Passwörter und Token sind mit AES-256-GCM verschlüsselt.",
-        "Kontodaten liegen in der EU, in Stockholm. Mit Ihren E-Mails werden nie KI-Modelle trainiert.",
-        "Wenn Sie eine Kopie Ihrer Daten möchten, schreiben Sie uns."
+        "Nachfassaktionen und zurückgestellte Nachrichten speichern Betreff, Absender und Empfänger, verschlüsselt. Das Ausführungsprotokoll der Automatisierungen bewahrt den Absender und die ersten 120 Zeichen des Betreffs 90 Tage lang auf.",
+        "Postfach-Passwörter und Token sind mit AES-256-GCM verschlüsselt. Kontodaten liegen in der EU, in Stockholm.",
+        "Mit Ihren E-Mails werden nie KI-Modelle trainiert. Wenn Sie eine Kopie Ihrer Daten möchten, schreiben Sie uns."
+      ],
+      "body": [
+        "Die Rechnungssammlung speichert Angaben zu den Dokumenten, die sie findet, verschlüsselt. Eine Datei, die Sie zum Anhängen hochladen, bleibt etwa 2 Stunden gespeichert. Die vollständige Liste steht in der Datenschutzerklärung."
       ],
       "links": [
         {

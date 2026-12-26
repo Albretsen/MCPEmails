@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { useTranslations } from 'next-intl';
+import { useLocale, useTranslations } from 'next-intl';
 import {
   blockingFailure,
   canDraftWith,
@@ -43,6 +43,7 @@ import { CopyField, EmailMeButton, PromptBlock } from './ConnectParts';
  */
 export function WaitPanel({ step, status, setPolling, client, clientLabel, mcpUrl, goTo }) {
   const t = useTranslations('onboarding');
+  const locale = useLocale();
   const vars = { client: clientLabel };
   // { nowMs, waitStartedAtMs } on the server clock, refreshed every 5 s.
   const [timing, setTiming] = useState(null);
@@ -144,7 +145,7 @@ export function WaitPanel({ step, status, setPolling, client, clientLabel, mcpUr
           <p className="onb-callout-body">{t('help.reconnect.body', vars)}</p>
           <div className="onb-actions">
             <button type="button" className="btn btn-secondary" onClick={() => goTo('add_to_ai')}>{t('help.reconnect.back')}</button>
-            <a className="btn btn-secondary" href={docsPath(client)} target="_blank" rel="noopener noreferrer">{t('help.reconnect.docs', vars)}</a>
+            <a className="btn btn-secondary" href={docsPath(client, locale)} target="_blank" rel="noopener noreferrer">{t('help.reconnect.docs', vars)}</a>
             <EmailMeButton kind="help_steps" client={client} label={t('help.reconnect.email')} />
           </div>
         </div>

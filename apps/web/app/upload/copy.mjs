@@ -11,7 +11,7 @@
  * STYLE. Straight quotes, no em dashes, no angle brackets.
  */
 
-export const UPLOAD_LOCALES = /** @type {const} */ (['en', 'nb', 'es', 'fr', 'de']);
+export const UPLOAD_LOCALES = /** @type {const} */ (['en', 'nb', 'es', 'fr', 'de', 'zh']);
 
 const COPY = {
   en: {
@@ -114,6 +114,26 @@ const COPY = {
     errorBody: 'Prüfen Sie Ihre Verbindung und versuchen Sie es erneut.',
     tooBig: 'Diese Datei ist größer als 10 MB, das Limit für eine E-Mail.',
   },
+  zh: {
+    metaTitle: '上传文件',
+    title: '上传邮件要用的文件',
+    asked: 'AI 应用需要：{name}',
+    choose: '选择文件',
+    drop: '或把文件拖到这里',
+    once: '这个链接只能上传一个文件，两小时内有效。',
+    uploading: '正在上传…',
+    doneTitle: '文件已上传',
+    doneBody: '回到对话，说一声已上传。AI 应用现在可以把这个文件添加为附件。',
+    expiredTitle: '这个上传链接已过期',
+    expiredBody: '请让 AI 应用重新生成链接。',
+    invalidTitle: '这个上传链接不完整',
+    invalidBody: '请从对话中打开完整的链接，或让 AI 应用重新生成链接。',
+    usedTitle: '这个链接已经用过了',
+    usedBody: '已经有文件通过它上传。要再上传一个文件，请让 AI 应用重新生成链接。',
+    errorTitle: '上传没有完成',
+    errorBody: '请检查网络连接后重试。',
+    tooBig: '这个文件超过 10 MB，超出了单封邮件的上限。',
+  },
 };
 
 /**
@@ -129,6 +149,7 @@ export function uploadLocale(header) {
     if (low.startsWith('es')) return 'es';
     if (low.startsWith('fr')) return 'fr';
     if (low.startsWith('de')) return 'de';
+    if (low.startsWith('zh')) return 'zh';
     if (low.startsWith('en')) return 'en';
   }
   return 'en';

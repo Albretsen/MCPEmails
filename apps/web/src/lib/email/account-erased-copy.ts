@@ -88,12 +88,12 @@ export const ACCOUNT_ERASED_COPY: Record<AccountDeletedLocale, AccountErasedCopy
   zh: {
     subject: "你的 MCPEmails 账户数据已清除",
     greeting: "你好，",
-    erased: "你的 MCPEmails 账户（{email}）已于 {date} 删除，我们现已清除该账户的数据。",
-    what: "清除的内容包括你的工作区、邮箱设置、活动日志、安全日志、发送记录、规则、提醒，以及你通过应用内客服表单发送的消息内容。这些数据无法恢复。",
-    stripeDeleted: "你在我们的支付服务商 Stripe 处的客户记录也已删除。",
-    stripeKept: "按照挪威簿记法的要求，发票和付款记录会在我们的支付服务商 Stripe 处保留 5 年。",
-    backups: "我们的加密数据库每日备份保留 7 天，因此最后的副本会在 {date} 前消失。",
-    questions: "你无需做任何操作。如有疑问，请写信至 {support}。",
+    erased: "你的 MCPEmails 账户（{email}）已于 {date}删除，账户里的数据现在也已清除。",
+    what: "清除的内容包括工作区、邮箱设置、活动日志、安全日志、发送记录、规则、提醒，以及你通过应用内的客服表单发来的内容。这些数据无法恢复。",
+    stripeDeleted: "你在我们的支付服务商 Stripe 那里的客户记录也已删除。",
+    stripeKept: "账单和付款记录会在我们的支付服务商 Stripe 那里保留 5 年，这是挪威簿记法的要求。",
+    backups: "我们的加密数据库备份每天一份，保留 7 天，所以最后的副本会在 {date}之前清除。",
+    questions: "你不需要做任何操作。如有疑问，请写信至 {support}。",
     signoff: "MCPEmails",
   },
   it: {

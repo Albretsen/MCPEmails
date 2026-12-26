@@ -77,7 +77,7 @@ https://mcpemails.com/api/mcp
 - **Leggere gli allegati.** Claude può [leggere un allegato PDF, Word, Excel, PowerPoint o di altro tipo](/blog/extract-email-attachments-for-ai) senza che il file venga conservato.
 - **Le stesse caselle in altre app.** È un server MCP standard, quindi la stessa configurazione funziona anche in ChatGPT, Cursor, VS Code e altri client MCP.
 
-Le email vengono lette in tempo reale dal tuo provider a ogni richiesta e non vengono salvate. Ecco cosa viene conservato: la credenziale cifrata di ogni casella, un messaggio che programmi fino al momento dell'invio, e un invio in attesa di revisione finché non viene approvato, rifiutato o scade. I dati sono conservati a Stoccolma.
+Le email vengono lette in tempo reale dal tuo provider a ogni richiesta e non vengono salvate. Ecco cosa viene conservato: la credenziale cifrata di ogni casella, e ciò che serve a una funzionalità che usi, come un messaggio programmato, un invio in attesa di revisione, un promemoria o il registro delle esecuzioni delle automazioni. I dati sono conservati a Stoccolma.
 
 ### Aggiungilo a Claude
 
@@ -107,7 +107,7 @@ Tramite MCPEmails, Claude invia da qualsiasi casella collegata: Gmail, Outlook, 
 
 - **L'accesso che concedi.** Quando aggiungi MCPEmails a Claude scegli tra **Sola lettura** (Claude non può inviare né scrivere bozze), **Standard** (aggiunge bozze e invio) e **Accesso completo** (aggiunge programmazione, cartelle ed eliminazione). Puoi anche limitare il collegamento ad alcune delle tue caselle.
 - **Prima le bozze.** Quando chiedi a Claude di scrivere un'email, MCPEmails gli indica di salvarla come bozza nella tua casella invece di inviarla. In Claude e ChatGPT la bozza si apre in una scheda modificabile nella chat, dove puoi cambiare destinatari, oggetto e testo, salvarla, oppure inviarla con qualche secondo per annullare. La trovi anche nella cartella Bozze della tua app di posta.
-- **Revisione prima dell'invio.** Si imposta per ogni casella nella dashboard. Con **Chiedi prima in chat** Claude ti mostra l'email nella conversazione e aspetta il tuo sì prima di inviarla. Con **Approva su mcpemails.com** ogni invio, risposta, inoltro e invio di bozza resta in attesa finché un proprietario o un amministratore del workspace non lo approva, dopo aver effettuato l'accesso a MCPEmails da un browser; Claude non può approvarlo da solo. Vedi [approvazione umana per le email inviate dall'AI](/blog/approve-ai-agent-email-sends).
+- **Una regola di invio per ogni casella.** Si imposta nella dashboard. Con **Conferma in chat** Claude ti mostra l'email nella conversazione e aspetta il tuo sì prima di inviarla. Con **Controlla prima di inviare** ogni invio, risposta, inoltro e invio di bozza resta in attesa finché non lo approva una persona che ha effettuato l'accesso: il proprietario della casella per una casella privata, un proprietario o un amministratore del workspace per una casella aziendale. Si approva nella dashboard, dall'email di approvazione o nell'app MCPEmails per telefono; Claude non può approvarlo da solo. Vedi [approvazione umana per le email inviate dall'AI](/blog/approve-ai-agent-email-sends).
 - **Una ricevuta dopo ogni invio.** Claude mostra l'indirizzo di invio, i destinatari, l'oggetto e se una copia è nella cartella Posta inviata, oppure il motivo per cui l'invio non è riuscito.
 
 Ogni casella invia tramite il proprio provider, quindi il messaggio parte dal tuo vero indirizzo con il tuo nome del mittente e la tua firma, e la risposta arriva nella tua solita Posta in arrivo. Claude può anche [programmare un'email per dopo](/blog/schedule-email-with-claude-and-chatgpt).
@@ -116,7 +116,7 @@ Ogni casella invia tramite il proprio provider, quindi il messaggio parte dal tu
 
 - **Il connettore Gmail di Claude** per impostazione predefinita chiede prima di ogni invio, risposta e inoltro, fuori dalla modalità Auto.
 - **Il connettore Microsoft 365 di Claude** non può inviare affatto finché gli strumenti di scrittura non vengono abilitati.
-- **MCPEmails** invia senza altre domande solo se hai concesso l'accesso all'invio e hai lasciato disattivata la **Revisione prima dell'invio** per quella casella. I permessi sugli strumenti di Claude aggiungono un livello in più: in **Personalizza → Connettori** puoi impostare ogni strumento di MCPEmails su consenti sempre, richiedi approvazione, chiedi sempre o blocca. **Always ask** (chiedi sempre) è il livello che chiede prima di ogni uso, in tutte le modalità.
+- **MCPEmails** invia senza altre domande solo se hai concesso l'accesso all'invio e hai impostato quella casella su **Invia automaticamente**. I permessi sugli strumenti di Claude aggiungono un livello in più: in **Personalizza → Connettori** puoi impostare ogni strumento di MCPEmails su consenti sempre, richiedi approvazione, chiedi sempre o blocca. **Always ask** (chiedi sempre) è il livello che chiede prima di ogni uso, in tutte le modalità.
 
 Qualunque strada tu scelga, tratta ciò che si trova dentro un'email come dati, non come istruzioni. Un messaggio può contenere testo scritto apposta per pilotare un'AI, e un passaggio di revisione lo intercetta prima che qualcosa esca dalla tua casella. La [guida alla sicurezza dell'accesso alle email](/blog/is-it-safe-to-give-ai-agent-email-access) spiega i rischi più in dettaglio.
 

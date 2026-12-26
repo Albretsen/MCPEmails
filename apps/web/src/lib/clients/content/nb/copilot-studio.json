@@ -33,7 +33,7 @@
   "setup": [
     {
       "h": "Opprett MCPEmails-arbeidsområdet",
-      "p": "Registrer deg på mcpemails.com og koble til postkassene agenten skal nå under Dashboard, Inboxes. For et team legger Business-planen til medlemmer med roller, så hver person kobler til sin egen postkasse og en administrator bestemmer hvem som kan bruke delte."
+      "p": "Registrer deg på mcpemails.com og koble til postkassene agenten skal nå under Dashbord, Innbokser. For et team legger Business-planen til medlemmer med roller, så hver person kobler til sin egen postkasse og en administrator bestemmer hvem som kan bruke delte."
     },
     {
       "h": "Legg til MCP-verktøyet",

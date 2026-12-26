@@ -78,7 +78,7 @@ Si vous voulez aller plus loin et vous retirer complètement de la boucle, c’e
 
 ## Exécuter le tri de façon planifiée
 
-Une limite à connaître : MCP fonctionne en **interrogation, pas en notification poussée.** Les outils répondent quand votre agent les appelle, et un agent dans une conversation n’est pas prévenu quand un courrier arrive. Pour faire du tri en continu, quelque chose doit appeler \`email_read\` avec \`action: list\` et \`unread: true\` sur une minuterie, ou votre propre code doit être réveillé par un webhook de nouveau message, que les espaces de travail Pro et Business peuvent ajouter sous Clés API dans le tableau de bord.
+Une limite à connaître : MCP fonctionne en **interrogation, pas en notification poussée.** Les outils répondent quand votre agent les appelle, et un agent dans une conversation n’est pas prévenu quand un courrier arrive. Pour faire du tri en continu, quelque chose doit appeler \`email_read\` avec \`action: list\` et \`unread: true\` sur une minuterie, ou votre propre code doit être réveillé par un webhook de nouveau message, que les espaces de travail Pro et Business peuvent ajouter sous Clés API dans le tableau de bord. Le classement fixe n’a besoin ni de l’un ni de l’autre : une [automatisation](/blog/automated-email-triage-rules) déplace, étiquette, marque comme lu, transfère ou rédige une réponse du côté de MCPEmails, selon son propre calendrier. Gardez le prompt programmé pour le courrier qui demande du jugement.
 
 En pratique, cela signifie l’une de deux configurations pour un agent dans une conversation :
 

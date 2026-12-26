@@ -26,12 +26,12 @@
   },
   "method": {
     "title": "Slik kobler Perplexity seg til: OAuth, ingen API-nøkkel",
-    "body": "De egendefinerte eksterne koblingene i Perplexity støtter OAuth 2.0 med automatisk oppdagelse (discovery), og MCPEmails publiserer endepunktene sine på <code>/.well-known/oauth-authorization-server</code>. Perplexity identifiserer seg automatisk overfor serveren vår, så du trenger ikke opprette noen Client ID eller Client Secret, og autoriserer med <b>autorisasjonskode pluss PKCE</b> med S256. Tokenet har bare de tilgangene (scopes) du godkjenner på samtykkeskjermen vår. Tilgangstokenet varer i én time og fornyes automatisk. Det vises under Dashboard, API Keys som <code>OAuth:</code> etterfulgt av klientnavnet, og det er der du tilbakekaller tilkoblingen."
+    "body": "De egendefinerte eksterne koblingene i Perplexity støtter OAuth 2.0 med automatisk oppdagelse (discovery), og MCPEmails publiserer endepunktene sine på <code>/.well-known/oauth-authorization-server</code>. Perplexity identifiserer seg automatisk overfor serveren vår, så du trenger ikke opprette noen Client ID eller Client Secret, og autoriserer med <b>autorisasjonskode pluss PKCE</b> med S256. Tokenet har bare de tilgangene (scopes) du godkjenner på samtykkeskjermen vår. Tilgangstokenet varer i én time og fornyes automatisk. Det vises under Dashbord, API-nøkler som <code>OAuth:</code> etterfulgt av klientnavnet, og det er der du tilbakekaller tilkoblingen."
   },
   "setup": [
     {
       "h": "Opprett en gratis konto og koble til en postkasse",
-      "p": "Registrer deg på mcpemails.com, uten kort, og koble til innboksen under Dashboard, Inboxes. Én innboks er gratis, for alltid."
+      "p": "Registrer deg på mcpemails.com, uten kort, og koble til innboksen under Dashbord, Innbokser. Én innboks er gratis, for alltid."
     },
     {
       "h": "Logg inn på Perplexity og åpne Add custom",
@@ -103,11 +103,11 @@
     },
     {
       "q": "Hvilke postkasser kan Perplexity nå på denne måten?",
-      "a": "Outlook.com og Microsoft 365 via Microsoft-innlogging, der en jobbkonto kan trenge at en IT-administrator godkjenner appen én gang; Gmail, iCloud, Fastmail (eller ved å logge inn med Fastmail), Yahoo, Zoho og Yandex med et app-spesifikt passord; og enhver annen postkasse som støtter IMAP og SMTP på standardportene. Perplexity ser alle gjennom den samme tilkoblingen: den kaller inbox_list først for å finne alle tilkoblede postkasser og ID-ene deres, så du slipper å lime inn UUID-er noe sted."
+      "a": "Outlook.com og Microsoft 365 via Microsoft-innlogging, der en jobbkonto kan trenge at en IT-administrator godkjenner appen én gang; Gmail, iCloud, Yahoo og Yandex med et app-passord; Fastmail og Zoho med egen innlogging eller et app-passord; og enhver annen postkasse som støtter IMAP og SMTP på standardportene. Perplexity ser alle gjennom den samme tilkoblingen: den kaller inbox_list først for å finne alle tilkoblede postkasser og ID-ene deres, så du slipper å lime inn UUID-er noe sted."
     },
     {
       "q": "Kan Perplexity sende e-post uten at jeg ser det?",
-      "a": "Bare hvis du tillater det. Sending krever tilgangen send:email, så et token uten den tilgangen kan ikke sende i det hele tatt. I tillegg kan eieren av en innboks kreve menneskelig godkjenning i dashbordet, som holder tilbake hver sending, hvert svar, hver videresending, hvert utkast som sendes og hver planlagte sending til en person slipper den gjennom."
+      "a": "Bare hvis du tillater det. Sending krever tilgangen send:email, så et token uten den tilgangen kan ikke sende i det hele tatt. I tillegg kan en eier eller administrator av arbeidsområdet sette innboksens Senderegel til Se gjennom før sending, og da venter hver sending til en person godkjenner den."
     },
     {
       "q": "Lagres e-posten min på serverne deres?",

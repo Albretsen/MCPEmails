@@ -35,7 +35,7 @@ Yahoo lässt andere Apps nicht mit Ihrem normalen Yahoo-Passwort anmelden, desha
 3. Geben Sie einen Namen ein, zum Beispiel MCPEmails, und klicken Sie auf **Passwort generieren**.
 4. Kopieren Sie das Passwort. Yahoo zeigt es nur einmal an.
 
-Wenn Sie die Option nicht finden, aktivieren Sie auf derselben Seite die Bestätigung in zwei Schritten und sehen Sie erneut nach. Um den Zugriff später zu entziehen, löschen Sie dieses App-Passwort auf demselben Bildschirm.
+Wenn Sie die Option nicht finden, aktivieren Sie auf derselben Seite die Bestätigung in zwei Schritten und sehen Sie erneut nach. Manche Yahoo-Konten haben die Option **App-Passwort erstellen** gar nicht, und diese Konten lassen sich noch nicht verbinden. Um den Zugriff später zu entziehen, löschen Sie dieses App-Passwort auf demselben Bildschirm.
 
 ## Schritt 2: Yahoo Mail mit MCPEmails verbinden
 
@@ -99,15 +99,15 @@ MCPEmails schickt neue E-Mails nicht von sich aus an die KI. Es prüft, wenn Sie
 
 ## Ist das sicher?
 
-Ihre Yahoo-E-Mails werden von MCPEmails nie gespeichert. Jede Nachricht wird live von Yahoo abgerufen, wenn ChatGPT oder Claude danach fragt, und danach verworfen. Aufbewahrt wird nur das App-Passwort, verschlüsselt. Ihr echtes Yahoo-Passwort geben Sie nirgends ein außer bei Yahoo.
+Die Yahoo-E-Mails, die ein Assistent liest, werden von MCPEmails nicht gespeichert. Jede Nachricht wird live von Yahoo abgerufen, wenn ChatGPT oder Claude danach fragt, und danach verworfen. Aufbewahrt wird das App-Passwort, verschlüsselt, und dazu das, was eine von Ihnen genutzte Funktion festhalten muss, etwa eine geplante E-Mail. Ihr echtes Yahoo-Passwort geben Sie nirgends ein außer bei Yahoo.
 
-Beim Genehmigen der Verbindung legen Sie fest, was jede KI-App darf: nur lesen oder auch senden. Der Inhaber eines Postfachs kann außerdem jeden Versand im Dashboard zur Freigabe anhalten. [Ist es sicher, einem KI-Agenten Zugriff auf E-Mails zu geben?](/blog/is-it-safe-to-give-ai-agent-email-access) behandelt die Risiken, die man kennen sollte, etwa Anweisungen, die in einer E-Mail versteckt sind.
+Beim Genehmigen der Verbindung legen Sie fest, was jede KI-App darf: nur lesen oder auch senden. Sie können außerdem die **Versandregel** des Postfachs auf **Vor dem Senden prüfen** stellen, dann wartet jeder Versand auf die Freigabe durch eine angemeldete Person. [Ist es sicher, einem KI-Agenten Zugriff auf E-Mails zu geben?](/blog/is-it-safe-to-give-ai-agent-email-access) behandelt die Risiken, die man kennen sollte, etwa Anweisungen, die in einer E-Mail versteckt sind.
 
 ## Fehlerbehebung
 
 - **Yahoo lehnt das Passwort ab.** Verwenden Sie ein App-Passwort, nicht Ihr Yahoo-Passwort, und fügen Sie es ohne Leerzeichen ein.
-- **Keine Option, ein App-Passwort zu erstellen.** Aktivieren Sie zuerst die Bestätigung in zwei Schritten auf der Seite Account-Sicherheit.
-- **ChatGPT hat keine Option für einen benutzerdefinierten MCP-Server.** Sie brauchen einen kostenpflichtigen Tarif, auf chatgpt.com im Browser: OpenAI nennt Business und Enterprise/Edu, mit reinem Lesezugriff in Pro.
+- **Keine Option, ein App-Passwort zu erstellen.** Aktivieren Sie zuerst die Bestätigung in zwei Schritten auf der Seite Account-Sicherheit und laden Sie die Seite dann neu. Manche Yahoo-Konten bekommen die Option nie, und diese lassen sich noch nicht verbinden.
+- **ChatGPT hat keine Option für einen benutzerdefinierten MCP-Server.** Installieren Sie stattdessen das Plugin Any Mailbox, das in jedem Tarif funktioniert. Ein benutzerdefinierter MCP-Server braucht einen kostenpflichtigen Tarif, auf chatgpt.com im Browser: OpenAI nennt Business und Enterprise/Edu, mit reinem Lesezugriff in Pro.
 - **Die KI antwortet, ohne Ihre E-Mails zu lesen.** Erwähnen Sie MCPEmails in ChatGPT in dieser Nachricht mit @. Prüfen Sie in Claude, ob MCPEmails unter Konnektoren eingeschaltet ist.
 - **Sie haben Yahoo und ein weiteres Postfach.** Verbinden Sie beide mit MCPEmails. [Mehrere Gmail-Konten mit Claude und ChatGPT verbinden](/blog/multiple-email-accounts-in-claude-and-chatgpt) erklärt, wie die KI sie auseinanderhält.
 

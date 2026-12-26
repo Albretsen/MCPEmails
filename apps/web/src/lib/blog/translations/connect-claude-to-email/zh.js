@@ -10,15 +10,23 @@ const translation = {
 
 **跳转到你的服务商：** [Gmail](#gmail-与-google-workspace) · [iCloud](#icloud-邮件) · [Apple Mail](#apple-mail) · [Fastmail](#fastmail) · [Outlook](#outlook-与-microsoft-365) · [Yahoo、Zoho、Yandex 或自定义 IMAP](#yahoozohoyandex-和自定义-imap)
 
+## 如何将公司邮箱连接到 Claude
+
+先确认公司允许 Claude 访问这个邮箱。即使你用 Apple Mail 或 Outlook 读邮件，也要查一查[企业邮件主机](/connect/custom-domain)。托管邮箱可能需要服务商提供的 IMAP 设置，而 [Microsoft 365](/connect/office365) 使用 Microsoft 登录。
+
+在第 1 步连接邮箱。在第 2 步授权连接器时，检查工作区名称，并将访问权限限制在你需要的公司地址上。新开一个对话，让 Claude 列出已连接的地址，但不要打开任何邮件。如果出现无关的地址，请先检查连接权限，然后再搜索。
+
+如果有两个工作账号，请参阅[在 Claude 中使用多个 Microsoft 365 账户](/blog/multiple-microsoft-365-accounts-in-claude)。如果多人回复 support@，请参阅[团队共享邮箱](/for/teams)。
+
 ## 你需要准备什么
 
 - 网页版 **Claude**（claude.ai）、Claude Desktop 或手机上的 Claude。所有 Claude 套餐都可以添加自定义连接器：Free 最多一个，Pro、Max 和 Ultra 可以添加更多。
 - 一个免费的 **MCPEmails** 账户：[在此创建](/signup)。
-- 一个邮件收件箱。Outlook 通过**使用 Microsoft 登录**连接。Gmail、iCloud、Fastmail（也可用 Fastmail 登录）、Yahoo、Zoho 以及多数其他服务商使用应用专用密码。
+- 一个邮件收件箱。Outlook 通过**使用 Microsoft 登录**连接。Gmail、iCloud、Fastmail（也可用 Fastmail 登录）、Yahoo、Zoho（也可用 Zoho 登录）以及多数其他服务商使用应用专用密码。
 
 ## 第 1 步：将收件箱连接到 MCPEmails
 
-在 MCPEmails 控制台中，打开 **Inboxes → Connect Inbox**，然后选择你的服务商。
+在 MCPEmails 控制台中，打开 **收件箱 → 连接收件箱**，然后选择你的服务商。
 
 ### Gmail 与 Google Workspace
 
@@ -42,7 +50,7 @@ Apple Mail 是一个邮件应用，所以 Claude 连接的是它背后的账户�
 
 ### Yahoo、Zoho、Yandex 和自定义 IMAP
 
-创建应用密码，选择 **IMAP**，然后输入地址和密码。常见的服务器设置会自动识别；自定义域名可能需要服务商提供的 IMAP/SMTP 主机、端口和加密方式。各服务的设置见[Yahoo Mail](/connect/yahoo)、[Zoho Mail](/connect/zoho)、[Yandex Mail](/connect/yandex)和[自定义 IMAP](/connect/imap)页面。你也可以查看[所有支持的服务商](/connect)。
+Yahoo、Zoho 和 Yandex 各有自己的卡片：在服务商处创建应用密码，选择对应卡片，然后输入地址和密码。Zoho 还支持**使用 Zoho 登录**。其他主机请选择 **IMAP**。常见的服务器设置会自动识别；自定义域名可能需要服务商提供的 IMAP/SMTP 主机、端口和加密方式。各服务的设置见[Yahoo Mail](/connect/yahoo)、[Zoho Mail](/connect/zoho)、[Yandex Mail](/connect/yandex)和[自定义 IMAP](/connect/imap)页面。你也可以查看[所有支持的服务商](/connect)。
 
 你可以连接多个收件箱。Claude 会通过 \`inbox_list\` 发现它们，因此无需在提示词中粘贴邮箱 ID。
 
@@ -99,11 +107,20 @@ MCPEmails 为 Claude 提供的是专用邮件工具，而不是密码或原始 I
 
 Claude 通过调用工具来读取邮件：它会在你要求时检查新邮件，邮件到达的瞬间不会有任何内容被推送进聊天。如果你自己的代码需要推送，Pro 和 Business 工作区可以在仪表盘的 API 密钥页面添加一个带签名的新邮件 webhook。
 
+## 连接与 Claude 设置的故障排查
+
+- **服务商拒绝密码：** 请使用服务商生成的应用密码，而不是网页登录密码。如有要求，请在启用双重认证后重新生成。
+- **自定义 IMAP 连接超时：** 确认服务商的 IMAP/SMTP 主机、端口和 TLS 模式。993 端口通常使用隐式 TLS，143 端口通常使用 STARTTLS。
+- **Claude 已连接但看不到邮件：** 先确认该收件箱在 MCPEmails 中处于启用状态，然后重新连接 Claude 并批准 **read:email**。让 Claude 在读取邮件前先调用 **inbox_list**。
+- **Claude 能读但不能发送：** 带上 **send:email** 重新连接，并确认服务商连接支持 SMTP 或服务商原生发送。
+
+仍然卡住？先用[服务商对照表](/docs/providers)检查支持的功能，然后[打开设置指南](/docs#quickstart)，在开启发送之前先测试一个只读请求。
+
 ## 将 Claude 连接到邮件安全吗？
 
 可以，前提是只授予连接所需的访问权限，并让人工参与对外操作。
 
-- **邮件不会被存储。** MCPEmails 在每次调用时实时获取邮件内容，并在交付后丢弃。唯一保留的收件箱数据，是重新连接到服务商所需的加密凭证。
+- **邮件不会被存储。** MCPEmails 在每次调用时实时获取邮件内容，并在交付后丢弃。它保留的是重新连接到服务商所需的加密凭证，以及你使用的功能所需的内容，例如定时邮件或待审批的发送。
 - **你的服务商仍控制身份验证。** Outlook 使用 OAuth，因此 MCPEmails 永远看不到你的 Microsoft 密码。对于 Gmail 和其他使用应用专用密码的服务商，应用专用密码是一个独立的凭据，不是你的账户密码，你可以随时撤销。
 - **权限范围明确。** 如果 Claude 永远不应发送邮件，就只授予读取权限。仅在需要时添加发送权限，并可随时撤销。
 
@@ -121,7 +138,7 @@ Claude 的 OAuth 连接器流程不需要。粘贴端点 URL 并登录即可。A
 可以，前提是你授予 \`send:email\`。如果需要人工审核，请先使用只读权限，或要求 Claude 先起草。
 
 **MCPEmails 会存储我的收件箱吗？**  
-不会。邮件从你的服务商实时读取后即被丢弃。MCPEmails 只保存完成这些实时请求所需的加密凭证。
+不会。邮件从你的服务商实时读取后即被丢弃。MCPEmails 保存完成这些实时请求所需的加密连接凭证，以及你使用的功能所需的内容，例如定时邮件或待审批的发送。
 
 ## 下一步
 

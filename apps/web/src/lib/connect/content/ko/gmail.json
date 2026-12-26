@@ -38,7 +38,7 @@
     },
     {
       "h": "Google 앱 비밀번호 만들기",
-      "p": "Google 계정에서 2단계 인증이 꺼져 있다면 먼저 켠 다음, myaccount.google.com/apppasswords로 이동해 앱 비밀번호를 만드세요. 16자리 비밀번호를 Gmail 주소 전체와 함께 MCPEmails에 붙여 넣습니다. 비밀번호에 공백이 있어도 상관없습니다."
+      "p": "Google 계정에서 2단계 인증이 꺼져 있다면 먼저 켠 다음, myaccount.google.com/apppasswords로 이동해 앱 비밀번호를 만드세요. MCPEmails 대시보드에서 <b>메일함 연결</b>, <b>Gmail</b>, <b>로그인 정보 입력</b>을 차례로 선택합니다. 16자리 비밀번호를 Gmail 주소 전체와 함께 MCPEmails에 붙여 넣습니다. Google 계정 비밀번호가 아니라 이 16자리 앱 비밀번호를 사용하세요. 비밀번호에 공백이 있어도 상관없습니다."
     },
     {
       "h": "접근 권한 확인하기",

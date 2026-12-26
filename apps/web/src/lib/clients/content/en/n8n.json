@@ -84,11 +84,11 @@
     },
     {
       "q": "Can the workflow send email without anyone checking?",
-      "a": "Only if you let it. Sending needs the send:email scope, so a key without it cannot send at all. You can also turn on approval for an inbox in the dashboard: sends, replies, forwards, draft sends and scheduled sends are then held, the agent gets a pending result, and a workspace member approves or rejects each one before anything goes out."
+      "a": "Only if you let it. Sending needs the send:email scope, so a key without it cannot send at all. A workspace owner or admin can also set the inbox's Sending rule to Review before sending: sends, replies, forwards, draft sends and scheduled sends are then held, the agent gets a pending result, and a signed-in person approves or rejects each one before anything goes out. On a personal mailbox that person is the mailbox owner, on a company mailbox a workspace owner or admin."
     },
     {
       "q": "Which mailboxes can an n8n workflow reach?",
-      "a": "Outlook.com and Microsoft 365 over Sign in with Microsoft, where a work account may need an IT admin to approve the app once; Gmail, iCloud, Fastmail (or Sign in with Fastmail), Yahoo, Zoho and Yandex with an app-specific password; and any other mailbox that speaks IMAP and SMTP on the standard ports. With several inboxes connected, the agent calls inbox_list to find each one's id, so there are no UUIDs to hardcode in the workflow."
+      "a": "Outlook.com and Microsoft 365 over Sign in with Microsoft, where a work account may need an IT admin to approve the app once; Gmail, iCloud, Yahoo and Yandex with an app password; Fastmail and Zoho with their own sign-in or an app password; and any other mailbox that speaks IMAP and SMTP on the standard ports. With several inboxes connected, the agent calls inbox_list to find each one's id, so there are no UUIDs to hardcode in the workflow."
     },
     {
       "q": "Is my email stored on your servers?",

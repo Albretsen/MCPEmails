@@ -29,7 +29,7 @@ For two work sign-ins, follow [multiple Microsoft 365 accounts in Claude](/blog/
 
 - **Claude** on the web (claude.ai), in Claude Desktop or on your phone. Every Claude plan can add custom connectors: Free allows one, and Pro, Max and Ultra allow more.
 - A free **MCPEmails** account: [create one here](/signup).
-- One email inbox. Outlook connects with Sign in with Microsoft. Gmail, iCloud, Fastmail (or Sign in with Fastmail), Yahoo, Zoho, and most other providers use an app-specific password.
+- One email inbox. Outlook connects with Sign in with Microsoft. Gmail, iCloud, Fastmail (or Sign in with Fastmail), Yahoo, Zoho (or Sign in with Zoho), and most other providers use an app-specific password.
 
 ## Step 1: Connect your inbox to MCPEmails
 
@@ -57,7 +57,7 @@ Outlook connects with Sign in with Microsoft, not an app password: choose **Outl
 
 ### Yahoo, Zoho, Yandex, and custom IMAP
 
-Create an app password, choose **IMAP**, and enter the address and password. Common settings are detected automatically; custom domains may need the IMAP/SMTP host, port, and security mode supplied by the provider. Settings for each are on the [Yahoo Mail](/connect/yahoo), [Zoho Mail](/connect/zoho), [Yandex Mail](/connect/yandex), and [custom IMAP](/connect/imap) pages. You can also browse [every supported provider](/connect).
+Yahoo, Zoho and Yandex each have their own card: create an app password at the provider, pick its card, and enter the address and password. Zoho also has **Sign in with Zoho**. For any other host, choose **IMAP**. Common settings are detected automatically; custom domains may need the IMAP/SMTP host, port, and security mode supplied by the provider. Settings for each are on the [Yahoo Mail](/connect/yahoo), [Zoho Mail](/connect/zoho), [Yandex Mail](/connect/yandex), and [custom IMAP](/connect/imap) pages. You can also browse [every supported provider](/connect).
 
 You can connect more than one inbox. Claude discovers them with \`inbox_list\`, so you do not have to paste mailbox IDs into a prompt.
 
@@ -127,7 +127,7 @@ Still blocked? Use the [provider matrix](/docs/providers) to check capabilities,
 
 Yes, provided you give the connection only the access it needs and keep a person involved for outgoing actions.
 
-- **Email is not stored.** MCPEmails retrieves message content live for each call and discards it after delivery. The encrypted credential needed to reconnect to your provider is the only inbox data retained.
+- **Email is not stored.** MCPEmails retrieves message content live for each call and discards it after delivery. What it keeps is the encrypted credential needed to reconnect to your provider, plus what a feature you use needs, such as a scheduled message or a send waiting for approval.
 - **Your provider keeps control of authentication.** Outlook uses OAuth, so MCPEmails never sees your Microsoft password. For Gmail and other app-password providers, the app password is a separate credential, not your account password, and you can revoke it anytime.
 - **Scopes are explicit.** Grant read-only access if Claude should never send. Add send access only when you need it, and revoke either access path at any time.
 
@@ -145,7 +145,7 @@ No, not for Claude's OAuth connector flow. Paste the endpoint URL and sign in. A
 Yes, if you grant \`send:email\`. Start with read-only access or ask Claude to draft replies first if you want a review step.
 
 **Does MCPEmails store my inbox?**  
-No. Messages are read live from your provider and discarded. MCPEmails stores only the encrypted connection credential required to make those live requests.
+No. Messages are read live from your provider and discarded. MCPEmails stores the encrypted connection credential required to make those live requests, plus what a feature you use needs, such as a scheduled message or a send waiting for approval.
 
 ## Next step
 

@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { Icon, Btn } from '../Primitives';
+import { isKey } from '@/lib/keyboard.mjs';
 
 /**
  * CreateWorkspaceModal: names and creates a new workspace.
@@ -82,7 +83,7 @@ export function CreateWorkspaceModal({ onClose, planLabel = 'Business' }) {
               placeholder={tr('workspace.namePlaceholder')}
               value={name}
               onChange={(e) => setName(e.target.value)}
-              onKeyDown={(e) => { if (e.key === 'Enter' && !submitting) handleCreate(); }}
+              onKeyDown={(e) => { if (isKey(e, 'Enter') && !submitting) handleCreate(); }}
               autoFocus
             />
           </div>

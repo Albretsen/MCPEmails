@@ -56,8 +56,8 @@ function fakeDb(rows: Array<Record<string, unknown>>, options: { fail?: boolean;
   return { db, calls };
 }
 
-test('every site locale with email copy is listed, and zh is not (it reads English)', () => {
-  assert.deepEqual([...EMAIL_LOCALES].sort(), ['de', 'en', 'es', 'fr', 'it', 'ja', 'ko', 'nb', 'pt']);
+test('every site locale has email copy, Simplified Chinese included', () => {
+  assert.deepEqual([...EMAIL_LOCALES].sort(), ['de', 'en', 'es', 'fr', 'it', 'ja', 'ko', 'nb', 'pt', 'zh']);
 });
 
 test('a stored locale maps to a language with copy; anything else is English', () => {
@@ -73,9 +73,10 @@ test('a stored locale maps to a language with copy; anything else is English', (
   // Norwegian in any spelling is Bokmal copy.
   assert.equal(emailLocale('no'), 'nb');
   assert.equal(emailLocale('nn-NO'), 'nb');
-  // zh is frozen on the site and has no email copy: English.
-  assert.equal(emailLocale('zh'), 'en');
-  assert.equal(emailLocale('zh-CN'), 'en');
+  // Chinese in any spelling is the Simplified Chinese copy.
+  assert.equal(emailLocale('zh'), 'zh');
+  assert.equal(emailLocale('zh-CN'), 'zh');
+  assert.equal(emailLocale('ZH_hans'), 'zh');
   for (const junk of ['sv', '', '   ', 'xx-YY', null, undefined, 42, {}, 'english']) {
     assert.equal(emailLocale(junk), 'en', `${String(junk)} must fall back to English`);
   }
@@ -177,6 +178,9 @@ test('dates are written the way each language writes them', () => {
   assert.equal(longDateIn('it', '2026-12-11T00:00:00Z'), '11 dicembre 2026');
   assert.equal(longDateIn('ko', first), '2026년 12월 1일');
   assert.equal(dayMonthIn('ko', new Date(first)), '12월 1일');
+  assert.equal(longDateIn('zh', first), '2026年12月1日');
+  assert.equal(longDateIn('zh', '2026-12-08T00:00:00Z'), '2026年12月8日');
+  assert.equal(dayMonthIn('zh', new Date(first)), '12月1日');
   // The 11th and 21st are not firsts.
   assert.equal(longDateIn('fr', '2026-12-11T00:00:00Z'), '11 décembre 2026');
   assert.equal(longDateIn('fr', '2026-12-21T00:00:00Z'), '21 décembre 2026');
@@ -187,6 +191,7 @@ test('dates are written the way each language writes them', () => {
   assert.equal(expiryMonthIn('fr', '09/2026'), 'septembre 2026');
   assert.equal(expiryMonthIn('it', '09/2026'), 'settembre 2026');
   assert.equal(expiryMonthIn('ko', '09/2026'), '2026년 9월');
+  assert.equal(expiryMonthIn('zh', '09/2026'), '2026年9月');
   assert.equal(expiryMonthIn('ja', '9/2026'), '2026年9月');
   // Anything odd is returned as it came.
   assert.equal(expiryMonthIn('de', '13/2026'), '13/2026');
@@ -208,6 +213,11 @@ test('prices follow the site copy of each language, and the Free plan its pricin
   // Korean writes prices as messages/ko does: the dollar sign first, a decimal point.
   assert.equal(priceIn('ko', 900), '$9');
   assert.equal(priceIn('ko', 8640), '$86.40');
+  // Chinese writes prices as messages/zh does: the dollar sign first, a decimal point, never converted.
+  assert.equal(priceIn('zh', 900), '$9');
+  assert.equal(priceIn('zh', 8640), '$86.40');
+  assert.equal(priceIn('zh', 900, 'eur'), '€9');
+  assert.equal(amountIn('zh', 8640, 'usd'), '$86.40');
   // EUR follows Intl for the language.
   assert.match(priceIn('de', 900, 'eur'), /^9\s€$/);
   assert.match(priceIn('fr', 8640, 'eur'), /^86,40\s€$/);
@@ -222,6 +232,9 @@ test('prices follow the site copy of each language, and the Free plan its pricin
   assert.equal(planNameIn('es', 'free'), 'Gratis');
   assert.equal(planNameIn('nb', null), 'Gratis');
   for (const locale of ['en', 'de', 'pt', 'ja', 'it', 'ko'] as const) assert.equal(planNameIn(locale, 'free'), 'Free');
+  // Chinese never leaves "Free" in a sentence: the plan is 免费版.
+  assert.equal(planNameIn('zh', 'free'), '免费版');
+  assert.equal(planNameIn('zh', null), '免费版');
   // Paid plans keep their names everywhere, and a slug is never printed.
   for (const locale of EMAIL_LOCALES) {
     assert.equal(planNameIn(locale, 'personal'), 'Personal');

@@ -1,0 +1,147 @@
+{
+  "_sources": [
+    "https://www.kimi.ai/resources/mcp-use (custom plugins with an MCP integration in Kimi Web and Kimi Work: Plugins, Custom plugin, Personal, Install)",
+    "https://www.kimi.ai/zh-hans/resources/mcp-use (the same guide in Chinese: 插件, 自定义插件, 个人, 安装)",
+    "https://www.kimi.com/help/plugins-and-skills/create (Plugin Builder in Kimi Work, install from the Personal tab, no restart)",
+    "https://www.kimi.com/en/help/plugins-and-skills/overview (where plugins work, Kimi Claw and Kimi Plus, credits, the + and / entry points)",
+    "https://www.kimi.com/features/plugins (Kimi's own Email, Outlook and Gmail plugins)",
+    "https://www.kimi.com/code/docs/en/kimi-code-cli/customization/mcp.html (~/.kimi-code/mcp.json, /mcp-config login, /mcp, Ask When Needed mode)",
+    "Kimi web app interface strings on www.kimi.ai and www.kimi.com, read 2026-12-26 (Custom plugin, Custom, Install, Connect, Connected, Use in chat, both connection error messages, the 120 second wait for the sign-in window)",
+    "Platform research report p11 and the platform plan, 2026-12-26 (sign-in methods on kimi.ai and kimi.com, the prompt text)",
+    "apps/web/src/lib/clients/content/en/manus.json (shared limits and FAQ copy)",
+    "apps/web/src/lib/connect/content/zh/qq.json, netease-163.json and tencent-exmail.json (where each mailbox issues its authorization code or client password)"
+  ],
+  "meta": {
+    "title": "Kimi 连接邮箱教程：QQ邮箱、163 邮箱、企业邮箱的 MCP 插件",
+    "description": "在 Kimi 网页版、Kimi Work 和 Kimi Code 中接入邮箱 MCP：用自定义插件连接 QQ邮箱、163 邮箱、腾讯企业邮箱、Outlook 和 Gmail，OAuth 登录，不需要 API 密钥。"
+  },
+  "hero": {
+    "eyebrow": "Kimi + 邮箱",
+    "titleLine1": "把邮箱接入 Kimi",
+    "titleLine2": "用一个自定义 MCP 插件",
+    "lead": "Kimi 自带 Email 和 Outlook 插件，只用一个邮箱时可以先试试它们。MCPEmails 是邮箱 MCP 服务器，把 QQ邮箱、163 邮箱、腾讯企业邮箱、Outlook、Gmail 和自有域名邮箱放进同一个插件：可以同时连接多个邮箱，按邮箱设置权限，还可以让邮件先写成草稿，你确认后再发送。",
+    "meta0": "1 个邮箱永久免费",
+    "meta1": "OAuth 登录，不需要 API 密钥",
+    "meta2": "邮件实时读取，不存储",
+    "answer": "Kimi 连接邮箱的方法：登录 kimi.com（海外用 kimi.ai），打开“插件”，点击“自定义插件”，把 MCP 服务器地址 https://mcpemails.com/api/mcp 发给 Kimi，并说明用 OAuth 登录、不需要 API 密钥。插件创建好后点击“安装”，再点击“连接”，2 分钟内在 MCPEmails 页面确认授权。Kimi Work 的做法相同；Kimi Code 把地址写进 ~/.kimi-code/mcp.json，再运行 /mcp-config login mcpemails。"
+  },
+  "method": {
+    "title": "Kimi 的连接方式：OAuth 登录，不需要 API 密钥",
+    "body": "Kimi 通过 <b>RFC 7591 动态客户端注册</b>自行登记，不需要你创建 client ID 或密钥。点击“连接”后，Kimi 网页版在弹出窗口中打开 MCPEmails 的授权页面，Kimi Work 和 Kimi Code 在浏览器中打开。你在这个页面上选择权限范围和 Kimi 可以使用的邮箱。密码和令牌都不用写进对话。连接会出现在控制台的 API 密钥页面，可以在那里撤销。"
+  },
+  "prompt": {
+    "intro": "先看 Kimi 网页版，共五步，第 2 步要发送的提示词在步骤下方。Kimi Work 和 Kimi Code 的步骤在后面。",
+    "label": "发给 Kimi 的提示词",
+    "text": "请帮我创建插件，需求或来源是：{url}（远程 MCP 服务，Streamable HTTP，OAuth 登录，不需要 API Key）。插件名称用 MCPEmails，并登记到我的个人插件。"
+  },
+  "setup": [
+    {
+      "h": "先注册并连接邮箱",
+      "p": "在 mcpemails.com 注册，不需要银行卡，然后在控制台连接邮箱。QQ邮箱和 163 邮箱要先在网页版邮箱的设置里开启 IMAP/SMTP 服务并生成授权码，连接时用授权码代替登录密码；腾讯企业邮箱用邮箱密码，开启了安全登录时改用客户端专用密码；Outlook 用 Microsoft 账户登录，不需要授权码。这一步请在打开 Kimi 之前做完：Kimi 的授权窗口只等 2 分钟，够点一次确认，不够新注册账户。1 个邮箱永久免费。"
+    },
+    {
+      "h": "让 Kimi 创建插件",
+      "p": "登录 <code>kimi.com</code>（海外用户用 <code>kimi.ai</code>），打开“插件”，点击“自定义插件”。Kimi 会新开一个对话，输入框里已经写好“请帮我创建插件，需求或来源是：”。在后面补上 <code>https://mcpemails.com/api/mcp</code>，并说明这是远程 MCP 服务器，用 OAuth 登录，不需要 API 密钥；也可以换成下方的提示词，然后发送。如果是从本页的按钮进入 Kimi，提示词已经在输入框里，确认已登录后发送。Kimi 没有开始创建插件时，回到“插件”，从“自定义插件”重新开始。"
+    },
+    {
+      "h": "安装插件",
+      "p": "再次打开“插件”，在“自定义”页签（Kimi 帮助文档里叫“个人”）找到刚创建的插件，点击“安装”。"
+    },
+    {
+      "h": "2 分钟内完成连接",
+      "p": "安装后会弹出已安装的提示，点击其中的“连接”。浏览器会弹出 <code>mcpemails.com</code> 的授权窗口：登录，选择只读或更高的权限，选好 Kimi 可以使用的邮箱，然后确认。Kimi 只等 2 分钟，超时后提示“连接失败，请重试”，这时再点一次“连接”。"
+    },
+    {
+      "h": "在对话中使用",
+      "p": "插件显示“已连接”后，点击“在聊天中使用”，或者在输入框输入 <code>/</code> 选择 MCPEmails，然后让 Kimi 列出你的邮箱。"
+    }
+  ],
+  "fallback": {
+    "eyebrow": "Kimi Work 和 Kimi Code",
+    "title": "在 Kimi Work 和 Kimi Code 中接入邮箱",
+    "sub": "Kimi Work 也用 Plugin Builder 创建插件，Kimi Code 从配置文件读取服务器。开始之前，请先注册 MCPEmails 并连接好邮箱。",
+    "steps": [
+      {
+        "h": "Kimi Work：创建插件",
+        "p": "安装最新版 Kimi Work 并登录。点击“插件”，在插件市场选择“自定义插件”；也可以在对话中输入 <code>/</code> 唤起 Plugin Builder。把 <code>https://mcpemails.com/api/mcp</code> 发给它，并说明用 OAuth 登录，不需要 API 密钥。"
+      },
+      {
+        "h": "Kimi Work：安装并登录",
+        "p": "打开“插件”→“个人”页签，找到新插件，点击“＋”或“安装”，不需要重启。在浏览器中确认 MCPEmails 的授权，然后在对话中输入 <code>/</code> 选择这个插件。"
+      },
+      {
+        "h": "Kimi Code：添加服务器",
+        "p": "把 <code>{\"mcpServers\":{\"mcpemails\":{\"url\":\"https://mcpemails.com/api/mcp\"}}}</code> 写入 <code>~/.kimi-code/mcp.json</code>，或者在 Kimi Code 中运行 <code>/mcp-config</code> 按提示添加。条目里只有 <code>url</code>、没有 <code>transport</code> 时按 HTTP 处理，和这个服务器的传输方式一致。"
+      },
+      {
+        "h": "Kimi Code：登录并检查",
+        "p": "运行 <code>/mcp-config login mcpemails</code>，在浏览器中确认授权。再运行 <code>/mcp</code>，确认服务器已连接。"
+      }
+    ]
+  },
+  "gotchas": [
+    {
+      "h": "授权窗口只等 2 分钟",
+      "p": "Kimi 网页版用弹出窗口打开 MCPEmails 的授权页面，等待 120 秒后就不再等。先注册好账户、连接好邮箱，这个窗口里就只剩确认这一步。弹窗被浏览器拦截时，Kimi 会提示“浏览器拦截了授权窗口，请允许弹窗后重试”：为 Kimi 网站允许弹窗，再点一次“连接”。"
+    },
+    {
+      "h": "kimi.com 和 kimi.ai 是两个站点",
+      "p": "<code>kimi.com</code> 面向中国大陆用户，用微信扫码或 +86 手机号登录；<code>kimi.ai</code> 面向其他地区，用手机号、Google 或 SSO 登录。两个站点的步骤相同，按钮名称跟随界面语言。用你平时登录的那个站点操作。"
+    },
+    {
+      "h": "Kimi 自带的邮箱插件和 MCPEmails 怎么选",
+      "p": "Kimi 插件市场里有官方的 Email 和 Outlook 插件，Kimi 也发布过 Gmail 插件，具体以你的账户里显示的为准。只用一个邮箱时，它们可能就够用。有这些需要时再接入 MCPEmails：在同一个插件里连接多个邮箱；连接 QQ邮箱、163 邮箱、腾讯企业邮箱、自有域名邮箱这类支持 IMAP 的邮箱；按邮箱设置权限；邮件先写草稿，确认后再发送。"
+    },
+    {
+      "h": "找不到插件时，先看模型和模式",
+      "p": "Kimi 帮助文档写明，Kimi Claw 和 Kimi Plus 会话中暂不支持插件；使用 K3.1 Pro、K3 等模型和 Agent 集群时，以及在深度研究、构建应用、PPT 场景中，都可以使用插件。手机端可以从输入框的“+”或 <code>/</code> 进入插件，而创建自定义插件的方法，帮助文档只写了网页版和 Kimi Work。文档还提到，部分插件的调用会消耗会员积分。"
+    },
+    {
+      "h": "Kimi Code 默认会先询问",
+      "p": "Kimi Code 默认使用“Always Ask”模式，只读以外的调用都会先请你确认。换成“Ask When Needed”或“Never Ask”模式后，MCP 工具调用会自动批准。使用这两种模式时，可以在 MCPEmails 控制台为邮箱开启发送前审批，让每封邮件都等你确认；也可以在授权页面选择只读，这样连接就没有 <code>send:email</code> 权限。"
+    }
+  ],
+  "limits": [
+    "请求按套餐限速：免费版每分钟 60 次，Personal 120 次，Pro 300 次，Business 1,000 次。每个密钥还有按小时和按天的上限，随套餐提高。",
+    "MCP 连接只有请求和响应，不会把新邮件推送给应用，所以新邮件不会自己唤醒你的智能体。想在新邮件到达时处理，可以定时查询；Pro 和 Business 还可以用 Webhook 启动工作流或脚本。",
+    "每次调用都从邮箱服务商实时读取邮件，不存储邮件内容。只保存加密后的 OAuth 令牌，或者你填写的授权码、应用专用密码，所以令牌一旦撤销或邮箱密码一改，访问立即终止。"
+  ],
+  "faq": [
+    {
+      "q": "Kimi 怎么连接邮箱？",
+      "a": "登录 kimi.com（海外用 kimi.ai），打开“插件”，点击“自定义插件”，把 https://mcpemails.com/api/mcp 发给 Kimi，说明用 OAuth 登录、不需要 API 密钥。插件创建好后点击“安装”，再点击“连接”，2 分钟内在 MCPEmails 页面确认授权。之后 Kimi 可以在你连接的邮箱里读取、搜索、起草、发送和整理邮件。"
+    },
+    {
+      "q": "Kimi 可以收发邮件吗？",
+      "a": "可以，前提是给它接上邮箱。Kimi 自带 Email 和 Outlook 插件；接入 MCPEmails 后，Kimi 可以在 QQ邮箱、163 邮箱、腾讯企业邮箱、Outlook、Gmail 等邮箱里读取、搜索、起草、回复、转发和发送邮件，多个邮箱共用一个插件。能做哪些操作，取决于你在授权页面批准的权限。"
+    },
+    {
+      "q": "Kimi 怎么添加 MCP 服务器？",
+      "a": "Kimi 网页版和 Kimi Work 把远程 MCP 服务器做成自定义插件：打开“插件”，点击“自定义插件”，把服务器地址交给 Plugin Builder。Kimi Code 从 ~/.kimi-code/mcp.json 读取服务器，也可以用 /mcp-config 添加，再运行 <code>/mcp-config login mcpemails</code> 登录。邮箱 MCP 的服务器地址是 https://mcpemails.com/api/mcp。"
+    },
+    {
+      "q": "Kimi 能连接 QQ邮箱、163 邮箱和腾讯企业邮箱吗？",
+      "a": "能。这几种邮箱先连接到 MCPEmails，再通过插件交给 Kimi 使用。QQ邮箱和 163 邮箱用授权码连接，腾讯企业邮箱用邮箱密码或客户端专用密码，阿里邮箱和自有域名邮箱只要支持 IMAP 和 SMTP 也可以。163 邮箱要求客户端先表明身份才允许读取邮件，MCPEmails 会自动完成这一步。"
+    },
+    {
+      "q": "Kimi 提示“连接失败，请重试”怎么办？",
+      "a": "多半是授权窗口开了超过 2 分钟，或者弹窗被浏览器拦截。先在另一个标签页登录 MCPEmails 并连接好邮箱，为 Kimi 网站允许弹窗，然后在插件详情页再点一次“连接”。每次点击都会重新发起授权，旧窗口可以直接关掉。"
+    },
+    {
+      "q": "授权码是什么，在哪里生成？",
+      "a": "授权码是邮箱发给第三方客户端的专用密码，用来代替登录密码。QQ邮箱：在网页版“设置”→“账号与安全”→“安全设置”中开启 POP3/IMAP/SMTP 服务，按提示用手机完成短信验证后得到授权码。163 邮箱：在网页版“设置”→“POP3/SMTP/IMAP”中开启 IMAP 服务，按页面提示完成验证后得到授权码，网易称为客户端授权码。授权码只显示一次，拿到后粘贴到 MCPEmails 的密码栏；修改 QQ 密码会让已有的授权码全部失效，需要重新生成。Outlook 不需要授权码，Gmail 用的是应用专用密码。"
+    },
+    {
+      "q": "Kimi 会不会不经我确认就发邮件？",
+      "a": "只有你允许才会。发送需要 send:email 权限，授权时选择只读，Kimi 就无法发送。也可以在控制台为邮箱开启发送前审批：发送、回复、转发和定时邮件都会先停下来，等你确认后才发出。"
+    },
+    {
+      "q": "邮件会存到你们的服务器上吗？",
+      "a": "不会。每封邮件都是在 Kimi 发起请求时从邮箱服务商实时读取，经我们的服务器转交给 Kimi，不做存储。我们只保存加密后的 OAuth 令牌，或者你填写的授权码和密码，数据存放在瑞典斯德哥尔摩。在控制台删除这个邮箱，或者在邮箱服务商那里撤销授权，连接立即终止。"
+    }
+  ],
+  "ctaBand": {
+    "title": "让 Kimi 用上你的邮箱",
+    "sub": "一个插件，一次登录。1 个邮箱永久免费，不需要银行卡。"
+  }
+}

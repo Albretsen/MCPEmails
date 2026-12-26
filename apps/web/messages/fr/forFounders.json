@@ -76,7 +76,7 @@
   "providers": {
     "eyebrow": "N'importe quelle boîte, n'importe quelle IA",
     "title": "Connectez la boîte depuis laquelle vous gérez déjà votre support",
-    "sub": "Outlook via la connexion Microsoft, Gmail via un mot de passe d'application Google, le reste via un mot de passe d'application. La même boîte fonctionne ensuite dans Claude, Cursor, VS Code, ChatGPT et tout client MCP, pour que vous ne soyez jamais enfermé dans une seule application.",
+    "sub": "Outlook via la connexion Microsoft, Gmail via un mot de passe d'application Google, Fastmail et Zoho via leur propre connexion ou un mot de passe d'application, le reste via un mot de passe d'application. La même boîte fonctionne ensuite dans Claude, Cursor, VS Code, ChatGPT et tout client MCP, pour que vous ne soyez jamais enfermé dans une seule application.",
     "ctaGmail": "Connecter Gmail",
     "ctaOutlook": "Connecter Outlook",
     "ctaFastmail": "Connecter Fastmail",
@@ -101,7 +101,7 @@
       },
       {
         "q": "Mes e-mails clients sont-ils stockés quelque part ?",
-        "a": "Non. Les e-mails sont récupérés en direct depuis votre fournisseur à chaque fois et ne sont jamais stockés sur nos serveurs. Seul un jeton chiffré ou un mot de passe d'application est conservé pour que les requêtes futures puissent s'authentifier, et vous pouvez révoquer l'accès en un clic."
+        "a": "Non. Les e-mails que lit votre agent sont récupérés en direct depuis votre fournisseur à chaque fois et ne sont pas stockés sur nos serveurs. Un jeton chiffré ou un mot de passe d'application est conservé pour que les requêtes futures puissent s'authentifier, et quelques fonctions que vous activez, comme les envois programmés et les relances, conservent une partie d'un message pendant une durée limitée. Vous pouvez révoquer l'accès en un clic."
       },
       {
         "q": "Combien ça coûte tant que je suis encore petit ?",

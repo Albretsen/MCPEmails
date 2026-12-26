@@ -1,5 +1,6 @@
 import { routing } from './routing';
 import { languageTag } from './locale-policy.mjs';
+import { isMarkdownPage } from '@/lib/llms/markdown-paths.mjs';
 import { BUSINESS_MIN_SEATS, PLANS } from '@/lib/stripe/plans';
 import { EU_COUNTRIES } from '@/lib/stripe/eur-prices';
 import { REVIEW_SOURCES, publishedReviews, reviewSummary } from '../../components/marketing/reviews.mjs';
@@ -39,22 +40,29 @@ export function languageAlternates(pathname: string): Record<string, string> {
   return languages;
 }
 
+/** Points tools at the page's Markdown copy, where one exists (English only). */
+function markdownAlternate(locale: string, pathname: string): { types?: Record<string, string> } {
+  if (locale !== routing.defaultLocale || !isMarkdownPage(pathname)) return {};
+  return { types: { 'text/markdown': `${APP_URL}${pathname}.md` } };
+}
+
 /** Metadata `alternates` block (canonical + hreflang languages) for a marketing path. */
 export function metaAlternates(locale: string, pathname: string) {
   return {
     canonical: localePath(locale, pathname),
     languages: languageAlternates(pathname),
+    ...markdownAlternate(locale, pathname),
   };
 }
 
 /**
  * hreflang for a page that exists in only some locales.
  *
- * Per the locale policy (src/i18n/locale-policy.mjs), en, nb, es and fr are
- * kept fully translated, while zh is frozen: existing zh pages stay, but a new
- * provider, client page or blog post may ship without one. /best-email-mcp-servers
- * is English-only by design, and a blog post exists only in the locales it is
- * translated into. An hreflang pointing at a locale that does not exist is
+ * Per the locale policy (src/i18n/locale-policy.mjs), en, nb, es and fr have
+ * every page, while in the other locales a provider, client page or blog post
+ * may ship without one. /best-email-mcp-servers is English-only by design, and
+ * a blog post exists only in the locales it is translated into. An hreflang
+ * pointing at a locale that does not exist is
  * worse than no hreflang, so the alternates have to be built from the same
  * list that decides which pages get generated. The footer language switcher
  * reads the same list (src/i18n/language-switcher.mjs).
@@ -83,6 +91,7 @@ export function metaAlternatesFor(
   return {
     canonical: localePath(locale, pathname),
     languages: languageAlternatesFor(pathname, locales),
+    ...markdownAlternate(locale, pathname),
   };
 }
 

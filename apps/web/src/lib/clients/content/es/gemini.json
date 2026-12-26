@@ -25,7 +25,7 @@
   },
   "method": {
     "title": "Cómo se conecta Gemini a un servidor MCP personalizado: OAuth, sin clave de API",
-    "body": "La app de Gemini inicia sesión en MCPEmails con OAuth. Se registra sola mediante <b>Dynamic Client Registration</b> y autoriza con <b>authorization code más PKCE</b> usando S256, así que no hay ID de cliente, secreto de cliente ni clave de API que crear, y no hay nada que rellenar en Additional settings. Eliges el nivel de acceso en la página de inicio de sesión de MCPEmails: Read-only, Standard, Full access o Custom, para todas las bandejas o solo para algunas. La conexión aparece luego en Dashboard, API Keys como <code>OAuth: Google</code>."
+    "body": "La app de Gemini inicia sesión en MCPEmails con OAuth. Se registra sola mediante <b>Dynamic Client Registration</b> y autoriza con <b>authorization code más PKCE</b> usando S256, así que no hay ID de cliente, secreto de cliente ni clave de API que crear, y no hay nada que rellenar en Additional settings. Eliges el nivel de acceso en la página de inicio de sesión de MCPEmails: Read-only, Standard, Full access o Custom, para todas las bandejas o solo para algunas. La conexión aparece luego en Panel, Claves de API como <code>OAuth: Google</code>."
   },
   "prompt": {
     "intro": "Empieza por el enlace: rellena la URL del servidor por ti. Añadir la URL a mano es la alternativa.",
@@ -35,7 +35,7 @@
   "setup": [
     {
       "h": "Crea una cuenta gratis de MCPEmails y conecta un buzón",
-      "p": "Regístrate en mcpemails.com, sin tarjeta. En Dashboard, Inboxes conecta Outlook.com o Microsoft 365 con Sign in with Microsoft, o Gmail, iCloud, Yahoo y otros proveedores con una contraseña de aplicación. Una bandeja es gratis, para siempre."
+      "p": "Regístrate en mcpemails.com, sin tarjeta. En Panel, Bandejas de entrada conecta Outlook.com o Microsoft 365 con Sign in with Microsoft, o Gmail, iCloud, Yahoo y otros proveedores con una contraseña de aplicación. Una bandeja es gratis, para siempre."
     },
     {
       "h": "Abre el enlace ya rellenado",
@@ -96,7 +96,7 @@
     },
     {
       "q": "¿Qué cuentas de correo puede usar Gemini de este modo?",
-      "a": "Outlook.com y Microsoft 365 mediante Sign in with Microsoft; Gmail, iCloud, Fastmail (o iniciando sesión con Fastmail), Yahoo, Zoho y Yandex con una contraseña de aplicación; y cualquier otro buzón que ofrezca IMAP y SMTP. Cada bandeja que conectes a MCPEmails está disponible para Gemini a través del mismo conector, limitada a las bandejas que elegiste al iniciar sesión."
+      "a": "Outlook.com y Microsoft 365 mediante Sign in with Microsoft; Gmail, iCloud, Yahoo y Yandex con una contraseña de aplicación; Fastmail y Zoho con su propio inicio de sesión o con una contraseña de aplicación; y cualquier otro buzón que ofrezca IMAP y SMTP. Cada bandeja que conectes a MCPEmails está disponible para Gemini a través del mismo conector, limitada a las bandejas que elegiste al iniciar sesión."
     },
     {
       "q": "¿Necesito una clave de API o un proyecto de Google Cloud?",

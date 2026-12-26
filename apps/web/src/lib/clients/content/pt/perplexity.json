@@ -103,11 +103,11 @@
     },
     {
       "q": "Quais caixas de correio o Perplexity alcança assim?",
-      "a": "Outlook.com e Microsoft 365 com Entrar com a Microsoft, em que uma conta de trabalho pode precisar que um administrador de TI aprove o app uma vez; Gmail, iCloud, Fastmail (ou entrando com a conta Fastmail), Yahoo, Zoho e Yandex com uma senha específica de app; e qualquer outra caixa de correio que fale IMAP e SMTP nas portas padrão. O Perplexity vê todas pela mesma conexão: ele chama inbox_list primeiro para descobrir cada caixa conectada e o id dela, então não há UUIDs para colar em lugar nenhum."
+      "a": "Outlook.com e Microsoft 365 com Entrar com a Microsoft, em que uma conta de trabalho pode precisar que um administrador de TI aprove o app uma vez; Gmail, iCloud, Yahoo e Yandex com uma senha de app; Fastmail e Zoho com o próprio login ou uma senha de app; e qualquer outra caixa de correio que fale IMAP e SMTP nas portas padrão. O Perplexity vê todas pela mesma conexão: ele chama inbox_list primeiro para descobrir cada caixa conectada e o id dela, então não há UUIDs para colar em lugar nenhum."
     },
     {
       "q": "O Perplexity pode enviar e-mails sem eu ver?",
-      "a": "Só se você deixar. O envio depende do escopo send:email, então um token sem esse escopo não consegue enviar nada. Além disso, o dono de uma caixa de entrada pode exigir aprovação humana no painel, que segura todo envio, resposta, encaminhamento, envio de rascunho e envio agendado até que uma pessoa libere."
+      "a": "Só se você deixar. O envio depende do escopo send:email, então um token sem esse escopo não consegue enviar nada. Além disso, um proprietário ou admin do espaço de trabalho pode definir a Regra de envio da caixa de entrada como Revisar antes de enviar, e então cada envio espera até uma pessoa aprovar."
     },
     {
       "q": "Meus e-mails ficam armazenados nos seus servidores?",

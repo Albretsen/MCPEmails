@@ -25,12 +25,12 @@
   },
   "method": {
     "title": "Cómo se conecta Cowork: OAuth, sin clave de API",
-    "body": "Cowork usa los conectores personalizados de tu cuenta de Claude, y Claude abre la conexión desde la nube de Anthropic, no desde tu ordenador, aunque ejecutes Cowork en la app de escritorio. Claude ejecuta el flujo OAuth estándar de MCP contra este servidor. Por defecto se identifica con su identidad de cliente publicada, y también puede registrarse solo mediante <b>registro dinámico de clientes RFC 7591</b>; aquí se admiten las dos opciones, así que no hay ningún client ID que crear. Se autoriza con <b>código de autorización más PKCE</b> usando S256, no se transmite ningún secreto de cliente y el token solo lleva los permisos que apruebas en nuestra pantalla de consentimiento. El token de acceso dura una hora y se renueva solo; aparece en Dashboard, API Keys como <code>OAuth:</code> seguido del nombre del cliente, y ahí es donde revocas la conexión."
+    "body": "Cowork usa los conectores personalizados de tu cuenta de Claude, y Claude abre la conexión desde la nube de Anthropic, no desde tu ordenador, aunque ejecutes Cowork en la app de escritorio. Claude ejecuta el flujo OAuth estándar de MCP contra este servidor. Por defecto se identifica con su identidad de cliente publicada, y también puede registrarse solo mediante <b>registro dinámico de clientes RFC 7591</b>; aquí se admiten las dos opciones, así que no hay ningún client ID que crear. Se autoriza con <b>código de autorización más PKCE</b> usando S256, no se transmite ningún secreto de cliente y el token solo lleva los permisos que apruebas en nuestra pantalla de consentimiento. El token de acceso dura una hora y se renueva solo; aparece en Panel, Claves de API como <code>OAuth:</code> seguido del nombre del cliente, y ahí es donde revocas la conexión."
   },
   "setup": [
     {
       "h": "Crea una cuenta gratis y conecta un buzón",
-      "p": "Regístrate en mcpemails.com, sin tarjeta, y conecta tu bandeja en Dashboard, Inboxes. Una bandeja es gratis, para siempre."
+      "p": "Regístrate en mcpemails.com, sin tarjeta, y conecta tu bandeja en Panel, Bandejas de entrada. Una bandeja es gratis, para siempre."
     },
     {
       "h": "Abre la página de conectores",
@@ -88,7 +88,7 @@
     },
     {
       "q": "¿Puede Cowork enviar correo sin que yo lo vea?",
-      "a": "Puede, si tú lo permites. El envío depende del permiso send:email, así que un token sin ese permiso no puede enviar nada. Además, el propietario de una bandeja puede exigir aprobación humana en el panel, que retiene cada envío, respuesta, reenvío, envío de borrador y envío programado hasta que una persona lo libera, sea cual sea el modo en que se ejecute Cowork."
+      "a": "Puede, si tú lo permites. El envío depende del permiso send:email, así que un token sin ese permiso no puede enviar nada. Un propietario o administrador del espacio de trabajo puede poner la Regla de envío de la bandeja en Revisar antes de enviar, y entonces cada envío espera hasta que una persona lo aprueba, sea cual sea el modo en que se ejecute Cowork."
     },
     {
       "q": "¿Se guarda mi correo en los servidores de MCPEmails?",

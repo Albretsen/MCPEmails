@@ -99,7 +99,7 @@ Claude arbeitet mit der Serverkopie jedes Kontos, also mit der Kopie, die Apple 
 - **Postfächer unter „Auf meinem Mac“ sind nicht sichtbar.** Apple speichert sie nur auf dem Mac, auf dem Sie sie angelegt haben, daher kann keine Serververbindung sie sehen. Verschieben Sie alles, was Claude finden soll, in ein Postfach unter dem Konto.
 - **POP-Konten sind unter Umständen unvollständig.** Ein Konto, das Apple Mail über POP abruft, hat ältere E-Mails nach dem Herunterladen auf den Mac womöglich vom Server gelöscht. MCPEmails verbindet sich über IMAP, Claude erreicht also nur, was noch auf dem Server liegt.
 
-E-Mails werden bei jeder Anfrage live von Ihrem Anbieter abgerufen und von MCPEmails nicht gespeichert. Die einzige Ausnahme ist eine Nachricht, die Sie für später planen: Sie wird aufbewahrt, bis sie gesendet ist.
+E-Mails werden bei jeder Anfrage live von Ihrem Anbieter abgerufen und von MCPEmails nicht gespeichert. Ausnahmen sind das, was eine Funktion aufbewahren muss, etwa eine Nachricht, die Sie für später planen, oder ein Versand, der auf Freigabe wartet, sowie die wenigen Angaben, die Erinnerungen und das Ausführungsprotokoll der Automatisierungen festhalten.
 
 ## Apple Kalender und iCloud-Kalender
 
@@ -147,7 +147,7 @@ iCloud akzeptiert von anderen Apps nur ein App-spezifisches Passwort. Erstellen 
 Nein. Diese Postfächer gibt es nur auf Ihrem Mac. Verschieben Sie die Nachrichten in ein Postfach unter Ihrem iCloud- oder einem anderen Konto, dann kann Claude sie sehen.
 
 **Werden meine E-Mails gespeichert?**
-Nein. Jede Anfrage ruft E-Mails live von Ihrem Anbieter ab und verwirft sie danach. Ausnahmen sind Nachrichten, die Sie planen und die bis zum Versand aufbewahrt werden, sowie die verschlüsselten Zugangsdaten jedes Kontos, die MCPEmails speichert. Die vollständige Schritt-für-Schritt-Anleitung für jeden Anbieter steht in der [Anleitung, um Claude mit E-Mail zu verbinden](/blog/connect-claude-to-email).
+Nein. Jede Anfrage ruft E-Mails live von Ihrem Anbieter ab und verwirft sie danach. MCPEmails speichert die verschlüsselten Zugangsdaten jedes Kontos und das, was eine von Ihnen genutzte Funktion braucht, etwa eine geplante Nachricht, einen Versand, der auf Freigabe wartet, oder das Ausführungsprotokoll der Automatisierungen. Die vollständige Schritt-für-Schritt-Anleitung für jeden Anbieter steht in der [Anleitung, um Claude mit E-Mail zu verbinden](/blog/connect-claude-to-email).
 
 ## Nächster Schritt
 

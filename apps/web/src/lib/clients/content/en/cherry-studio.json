@@ -1,0 +1,116 @@
+{
+  "_sources": [
+    "https://cherryai.com/docs/en/advanced-basic/extensions/mcp/ (read 2026-12-26: Settings, MCP, MCP Servers, Add, Quick Create, Import from JSON, Export as JSON, enabling a server and reviewing its tools, binding a server to an Agent)",
+    "https://cherryai.com.cn/docs/zh-cn/advanced-basic/extensions/mcp/ (the same guide in Chinese: 设置, MCP, MCP 服务器, 添加, 快速创建, 从 JSON 导入, 导出为 JSON, 工作, 编辑)",
+    "https://cherryai.com/docs/en/advanced-basic/extensions/mcp/troubleshooting/ (401 and 403, an Agent that cannot find the tools, send a new message after a change)",
+    "https://github.com/CherryHQ/cherry-studio at v2.2.12 (src/renderer/components/mcp/AddMcpServerModal.tsx, confirmMcpImportTrust.tsx and src/renderer/types/mcp.ts: JSON shape and server types; src/main/ai/mcp/oauth/provider.ts: OAuth sign-in for remote servers; interface strings: Trust and Connect, Sign in required, Sign in, Connected, 信任并连接, 待授权, 去授权, 已连接; src/shared/data/presets/mcpServers.ts: built-in servers)",
+    "Platform research reports c02 and c08 and the platform plan, 2026-12-26 (search terms, page plan)",
+    "apps/web/src/lib/clients/content/en/manus.json and cline.json (shared limits, FAQ and API key copy)",
+    "apps/web/src/lib/connect/content/zh/qq.json, netease-163.json and tencent-exmail.json (where each mailbox issues its authorization code or client password)"
+  ],
+  "meta": {
+    "title": "Connect Email to Cherry Studio: MCP Server for Any Inbox",
+    "description": "Add your mailbox to Cherry Studio as a remote MCP server: import one JSON entry, sign in with OAuth, bind it to an Agent. Gmail, Outlook, iCloud, QQ, 163, IMAP."
+  },
+  "hero": {
+    "eyebrow": "Cherry Studio + email",
+    "titleLine1": "Connect your inbox to Cherry Studio",
+    "titleLine2": "as a remote MCP server",
+    "lead": "Cherry Studio's built-in MCP servers do not include a mailbox, so an Agent reaches mail through a server you add. MCPEmails is that server for any provider: Gmail, Outlook, iCloud, Yahoo, QQ, 163, your own domain or any IMAP mailbox, several at once, with access chosen per mailbox and an approval step before sending if you want one.",
+    "meta0": "1 inbox free, forever",
+    "meta1": "OAuth, no API key needed",
+    "meta2": "Email fetched live, never stored",
+    "answer": "To connect email to Cherry Studio, open Settings, then MCP, then MCP Servers, click Add and choose Import from JSON. Paste an entry of type streamableHttp with the URL https://mcpemails.com/api/mcp, click Trust and Connect, and sign in to MCPEmails in your browser. Then enable the server for your Agent under Work, the Agent's menu, Edit, MCP, and send a new message."
+  },
+  "method": {
+    "title": "How Cherry Studio connects: OAuth, or an API key header",
+    "body": "When the entry carries no <code>Authorization</code> header, Cherry Studio signs in with OAuth: it opens your browser and waits for the answer on a local address, and there is no client ID or secret for you to create. On the MCPEmails consent screen you pick Read-only, Standard, Full access or Custom, for all inboxes or specific ones. The connection is listed in Dashboard, API Keys as <code>OAuth:</code> followed by the client name, which is where you revoke it. If you would rather use a key, add a <code>headers</code> block with an MCPEmails API key and Cherry Studio sends that instead."
+  },
+  "setup": [
+    {
+      "h": "Create a free account and connect a mailbox",
+      "p": "Sign up at mcpemails.com, no card needed, and connect your mailbox under Dashboard, Inboxes. One inbox is free, forever."
+    },
+    {
+      "h": "Open the MCP server list",
+      "p": "In Cherry Studio, open <b>Settings</b>, then <b>MCP</b>, then <b>MCP Servers</b>. Click <b>Add</b> and choose <b>Import from JSON</b>."
+    },
+    {
+      "h": "Paste the entry and trust it",
+      "p": "Paste the configuration shown below these steps: one server named <code>mcpemails</code> with the type <code>streamableHttp</code> and the URL <code>https://mcpemails.com/api/mcp</code>. Cherry Studio then asks <b>Trust and connect imported MCP?</b> Click <b>Trust and Connect</b>."
+    },
+    {
+      "h": "Sign in to MCPEmails",
+      "p": "Cherry Studio opens your browser for the sign-in. If the server shows <b>Sign in required</b> instead, click <b>Sign in</b>. In the browser, choose an access level and the inboxes Cherry Studio may use, and approve. The status changes to <b>Connected</b>, and the server's details list the mail tools."
+    },
+    {
+      "h": "Enable it for your Agent",
+      "p": "A server is not bound to every Agent automatically. Open <b>Work</b>, the Agent's menu, <b>Edit</b>, then <b>MCP</b>, and enable the server for that Agent. Send a new message so it loads the tools, and ask it to list your inboxes."
+    }
+  ],
+  "gotchas": [
+    {
+      "h": "The type is streamableHttp",
+      "p": "Cherry Studio knows three server types: <code>stdio</code>, <code>sse</code> and <code>streamableHttp</code>. MCPEmails is a Streamable HTTP server, so keep the <code>type</code> line from the configuration. If you use <b>Quick Create</b> instead of JSON, pick <b>Streamable HTTP (streamableHttp)</b> under <b>Type</b> and paste <code>https://mcpemails.com/api/mcp</code> under <b>URL</b>."
+    },
+    {
+      "h": "Connected, but the Agent finds no mail tools",
+      "p": "The server has to be enabled for that Agent: <b>Work</b>, the Agent's menu, <b>Edit</b>, <b>MCP</b>. A server that is not running cannot be bound, and after any change the Agent needs a new message before it sees the tools."
+    },
+    {
+      "h": "If you prefer an API key",
+      "p": "Create a key in Dashboard, API Keys and import this entry instead: <code>{\"mcpServers\":{\"mcpemails\":{\"type\":\"streamableHttp\",\"url\":\"https://mcpemails.com/api/mcp\",\"headers\":{\"Authorization\":\"Bearer mcpe_YOUR_API_KEY\"}}}}</code>. With the header in place there is no browser sign-in. A 401 or 403 error then means the key is missing, mistyped or revoked."
+    },
+    {
+      "h": "Export as JSON includes your key",
+      "p": "Cherry Studio's <b>Export as JSON</b> keeps request headers as they are, API key included. Do not share an exported configuration that contains a key. An entry that signs in with OAuth has no key in it."
+    },
+    {
+      "h": "What Cherry Studio has built in, and what this adds",
+      "p": "Cherry Studio's built-in MCP servers cover things like web search, fetching pages, memory and local files. None of them opens a mailbox. MCPEmails adds that: any mail provider, several mailboxes behind one server, access chosen per mailbox, and sends that can wait for your approval."
+    }
+  ],
+  "limits": [
+    "Requests are rate limited by plan: 60 per minute on Free, 120 on Personal, 300 on Pro and 1,000 on Business. Each key also has hourly and daily limits that grow with the plan.",
+    "The MCP connection is request and response only. It never pushes new mail into the app, so new mail never wakes your agent by itself. To react to arriving mail, poll on a schedule, or on Pro and Business use a webhook to start a workflow or script.",
+    "Mail is fetched live from your provider on every call and never stored. Only the encrypted OAuth token or app password is kept, so a revoked token or a changed mailbox password ends access immediately."
+  ],
+  "faq": [
+    {
+      "q": "How do I connect email to Cherry Studio?",
+      "a": "Open Settings, then MCP, then MCP Servers, click Add and choose Import from JSON. Paste an entry of type streamableHttp with the URL https://mcpemails.com/api/mcp, click Trust and Connect and sign in to MCPEmails in your browser. Enable the server for your Agent under Work, the Agent's menu, Edit, MCP. The Agent can then read, search, draft, send and file mail in the mailboxes you connected."
+    },
+    {
+      "q": "How do I add a remote MCP server to Cherry Studio?",
+      "a": "Under Settings, MCP, MCP Servers, click Add. Import from JSON takes an entry under mcpServers with a type, a url and optional headers. Quick Create is a form with Name, Type, URL and Headers. For a remote server the type is sse or streamableHttp, depending on the server. MCPEmails uses streamableHttp."
+    },
+    {
+      "q": "Does Cherry Studio support OAuth for MCP servers?",
+      "a": "Yes. For a remote server that asks for a sign-in, Cherry Studio's MCP settings show Sign in required with a Sign in button, and the sign-in itself happens in your browser. That is how MCPEmails connects when the entry has no Authorization header, so you do not need an API key."
+    },
+    {
+      "q": "Why can my Agent not find the mail tools?",
+      "a": "Most often the server is connected but not enabled for that Agent. Open Work, the Agent's menu, Edit, MCP, enable it and send a new message. Also check the server's status in MCP Servers: it has to be Connected, not Sign in required."
+    },
+    {
+      "q": "Can I use an API key instead of OAuth?",
+      "a": "Yes. Create a key in Dashboard, API Keys with only the scopes you need and add it to the entry as a header named Authorization with the value Bearer followed by the key. Remember that Export as JSON writes that key out in full."
+    },
+    {
+      "q": "Which mailboxes can Cherry Studio reach this way?",
+      "a": "Outlook.com and Microsoft 365 over Sign in with Microsoft, where a work account may need an IT admin to approve the app once; Gmail, iCloud, Yahoo and Yandex with an app password; Fastmail and Zoho with their own sign-in or an app password; QQ Mail and 163 Mail with the authorization code (授权码) those services issue; and any other mailbox that speaks IMAP and SMTP on the standard ports. The Agent calls inbox_list first to discover every connected mailbox and its id."
+    },
+    {
+      "q": "Can Cherry Studio send email without me seeing it?",
+      "a": "Only if you let it. Sending is gated on the send:email scope, so a connection approved as read-only cannot send at all. On top of that, a workspace owner or admin can set the inbox's Sending rule to Review before sending, and then each send waits until a person approves it."
+    },
+    {
+      "q": "Is my email stored on your servers?",
+      "a": "No. Every message is fetched live from your provider for the request that asked for it and handed straight to Cherry Studio. Only the encrypted OAuth token or app password is kept, in one data region, Stockholm, so future calls can authenticate. Deleting the inbox in the dashboard, or revoking access at your provider, ends the connection at once."
+    }
+  ],
+  "ctaBand": {
+    "title": "Give Cherry Studio the mailboxes you already use",
+    "sub": "One server, one sign-in. One inbox free forever, no card required."
+  }
+}

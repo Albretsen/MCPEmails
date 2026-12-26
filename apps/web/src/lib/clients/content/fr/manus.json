@@ -23,12 +23,12 @@
   },
   "method": {
     "title": "Comment Manus se connecte : OAuth, sans clé API",
-    "body": "Manus lit nos métadonnées OAuth à partir de l'URL du serveur et s'enregistre lui-même via l'<b>enregistrement dynamique de client RFC 7591</b> : laissez donc vides le client ID et le secret OAuth sous Advanced settings. Quand vous cliquez sur Connect, l'écran de consentement de MCPEmails s'ouvre et vous approuvez les autorisations et les boîtes que Manus peut utiliser. La connexion apparaît dans Dashboard, API Keys, où vous pouvez la révoquer."
+    "body": "Manus lit nos métadonnées OAuth à partir de l'URL du serveur et s'enregistre lui-même via l'<b>enregistrement dynamique de client RFC 7591</b> : laissez donc vides le client ID et le secret OAuth sous Advanced settings. Quand vous cliquez sur Connect, l'écran de consentement de MCPEmails s'ouvre et vous approuvez les autorisations et les boîtes que Manus peut utiliser. La connexion apparaît dans Tableau de bord, Clés API, où vous pouvez la révoquer."
   },
   "setup": [
     {
       "h": "Créez un compte gratuit et connectez une boîte",
-      "p": "Inscrivez-vous sur mcpemails.com, sans carte bancaire, et connectez votre boîte dans Dashboard, Inboxes. Une boîte est gratuite, pour toujours."
+      "p": "Inscrivez-vous sur mcpemails.com, sans carte bancaire, et connectez votre boîte dans Tableau de bord, Boîtes. Une boîte est gratuite, pour toujours."
     },
     {
       "h": "Ajoutez MCPEmails par URL",
@@ -69,7 +69,7 @@
     },
     {
       "q": "Quelles boîtes peut-il atteindre ?",
-      "a": "Outlook.com et Microsoft 365 via la connexion Microsoft, où un compte professionnel peut nécessiter qu'un administrateur informatique approuve l'application une fois ; Gmail, iCloud, Fastmail (ou en se connectant avec Fastmail), Yahoo, Zoho et Yandex avec un mot de passe d'application ; et toute autre boîte compatible IMAP et SMTP sur les ports standard. L'assistant appelle d'abord inbox_list pour découvrir chaque boîte connectée et son identifiant."
+      "a": "Outlook.com et Microsoft 365 via la connexion Microsoft, où un compte professionnel peut nécessiter qu'un administrateur informatique approuve l'application une fois ; Gmail, iCloud, Yahoo et Yandex avec un mot de passe d'application ; Fastmail et Zoho avec leur propre connexion ou un mot de passe d'application ; et toute autre boîte compatible IMAP et SMTP sur les ports standard. L'assistant appelle d'abord inbox_list pour découvrir chaque boîte connectée et son identifiant."
     },
     {
       "q": "Mes e-mails sont-ils stockés sur vos serveurs ?",

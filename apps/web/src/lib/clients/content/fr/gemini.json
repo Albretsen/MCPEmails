@@ -25,7 +25,7 @@
   },
   "method": {
     "title": "Comment Gemini se connecte à un serveur MCP personnalisé : OAuth, sans clé API",
-    "body": "L'app Gemini se connecte à MCPEmails avec OAuth. Elle s'enregistre elle-même via <b>Dynamic Client Registration</b> et s'autorise avec <b>authorization code plus PKCE</b> en S256 : il n'y a donc ni identifiant client, ni secret client, ni clé API à créer, et rien à renseigner sous Additional settings. Vous choisissez le niveau d'accès sur la page de connexion de MCPEmails : Read-only, Standard, Full access ou Custom, pour toutes les boîtes ou certaines seulement. La connexion apparaît ensuite dans Dashboard, API Keys sous le nom <code>OAuth: Google</code>."
+    "body": "L'app Gemini se connecte à MCPEmails avec OAuth. Elle s'enregistre elle-même via <b>Dynamic Client Registration</b> et s'autorise avec <b>authorization code plus PKCE</b> en S256 : il n'y a donc ni identifiant client, ni secret client, ni clé API à créer, et rien à renseigner sous Additional settings. Vous choisissez le niveau d'accès sur la page de connexion de MCPEmails : Read-only, Standard, Full access ou Custom, pour toutes les boîtes ou certaines seulement. La connexion apparaît ensuite dans Tableau de bord, Clés API sous le nom <code>OAuth: Google</code>."
   },
   "prompt": {
     "intro": "Commencez par le lien : il remplit l'URL du serveur pour vous. L'ajout de l'URL à la main est la solution de repli.",
@@ -35,7 +35,7 @@
   "setup": [
     {
       "h": "Créez un compte MCPEmails gratuit et connectez une boîte",
-      "p": "Inscrivez-vous sur mcpemails.com, sans carte bancaire. Dans Dashboard, Inboxes, connectez Outlook.com ou Microsoft 365 avec Sign in with Microsoft, ou Gmail, iCloud, Yahoo et d'autres fournisseurs avec un mot de passe d'application. Une boîte est gratuite, pour toujours."
+      "p": "Inscrivez-vous sur mcpemails.com, sans carte bancaire. Dans Tableau de bord, Boîtes, connectez Outlook.com ou Microsoft 365 avec Sign in with Microsoft, ou Gmail, iCloud, Yahoo et d'autres fournisseurs avec un mot de passe d'application. Une boîte est gratuite, pour toujours."
     },
     {
       "h": "Ouvrez le lien prérempli",
@@ -96,7 +96,7 @@
     },
     {
       "q": "Quels comptes e-mail Gemini peut-il utiliser de cette façon ?",
-      "a": "Outlook.com et Microsoft 365 via Sign in with Microsoft ; Gmail, iCloud, Fastmail (ou en se connectant avec Fastmail), Yahoo, Zoho et Yandex avec un mot de passe d'application ; et toute autre boîte proposant IMAP et SMTP. Chaque boîte que vous connectez à MCPEmails est disponible pour Gemini via le même connecteur, limitée aux boîtes choisies à la connexion."
+      "a": "Outlook.com et Microsoft 365 via Sign in with Microsoft ; Gmail, iCloud, Yahoo et Yandex avec un mot de passe d'application ; Fastmail et Zoho avec leur propre connexion ou un mot de passe d'application ; et toute autre boîte proposant IMAP et SMTP. Chaque boîte que vous connectez à MCPEmails est disponible pour Gemini via le même connecteur, limitée aux boîtes choisies à la connexion."
     },
     {
       "q": "Faut-il une clé API ou un projet Google Cloud ?",

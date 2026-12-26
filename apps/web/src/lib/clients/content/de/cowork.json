@@ -88,7 +88,7 @@
     },
     {
       "q": "Kann Cowork E-Mails senden, ohne dass ich es mitbekomme?",
-      "a": "Ja, wenn Sie es zulassen. Senden erfordert den Scope send:email, ein Token ohne diesen Scope kann also überhaupt nicht senden. Zusätzlich kann der Inhaber eines Postfachs im Dashboard eine menschliche Freigabe verlangen. Dann wartet jedes Senden, Antworten, Weiterleiten, Senden eines Entwurfs und geplante Senden, bis eine Person es freigibt, ganz gleich, in welchem Modus Cowork läuft."
+      "a": "Ja, wenn Sie es zulassen. Senden erfordert den Scope send:email, ein Token ohne diesen Scope kann also überhaupt nicht senden. Ein Inhaber oder Admin des Workspace kann die Versandregel des Postfachs auf „Vor dem Senden prüfen“ stellen. Dann wartet jeder Versand, bis eine Person ihn freigibt, ganz gleich, in welchem Modus Cowork läuft."
     },
     {
       "q": "Werden meine E-Mails auf Ihren Servern gespeichert?",

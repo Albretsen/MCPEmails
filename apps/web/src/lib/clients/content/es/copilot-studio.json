@@ -33,7 +33,7 @@
   "setup": [
     {
       "h": "Crea el espacio de trabajo de MCPEmails",
-      "p": "Regístrate en mcpemails.com y conecta en Dashboard, Inboxes los buzones a los que debe llegar el agente. Para un equipo, el plan Business añade miembros con roles: cada persona conecta su propio buzón y un administrador decide quién puede usar los compartidos."
+      "p": "Regístrate en mcpemails.com y conecta en Panel, Bandejas de entrada los buzones a los que debe llegar el agente. Para un equipo, el plan Business añade miembros con roles: cada persona conecta su propio buzón y un administrador decide quién puede usar los compartidos."
     },
     {
       "h": "Añade la herramienta MCP",

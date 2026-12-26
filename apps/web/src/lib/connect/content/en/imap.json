@@ -93,7 +93,7 @@
     },
     {
       "q": "Can I review outgoing messages?",
-      "a": "Yes. Enable the approval hold for the inbox. Review pending requests in Approvals. If you only need summaries, grant Read-only access instead."
+      "a": "Yes. In Inboxes, open the inbox, choose Review before sending on the Sending rule tab and click Save review setting. Waiting emails appear under Approvals. If you only need summaries, grant Read-only access instead."
     },
     {
       "q": "Can I connect the same account to more than one AI app?",

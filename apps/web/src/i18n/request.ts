@@ -18,8 +18,9 @@ async function loadNamespace(locale: string, ns: string): Promise<Record<string,
     return mod.default;
   } catch (error) {
     // A frozen locale may lack a namespace added after it was frozen; it then
-    // renders that namespace in English (see locale-policy.mjs). A full locale
-    // missing a file is a real bug, and the i18n-coverage test catches it first.
+    // renders that namespace in English (see locale-policy.mjs). Any other
+    // locale missing a file is a real bug, and the i18n-coverage test catches
+    // it first.
     if (isFrozenLocale(locale)) return {};
     throw error;
   }
@@ -34,9 +35,9 @@ export default getRequestConfig(async ({ requestLocale }) => {
   const entries = await Promise.all(
     MARKETING_NAMESPACES.map(async (ns) => {
       const own = await loadNamespace(locale, ns);
-      // Frozen locales (zh) are laid over English, so a key added after the
-      // freeze renders English instead of a raw key path or a logged
-      // MISSING_MESSAGE error. Full locales are used as they are.
+      // A frozen locale is laid over English, so a key added after the freeze
+      // renders English instead of a raw key path or a logged MISSING_MESSAGE
+      // error. The others are used as they are.
       const messages = isFrozenLocale(locale)
         ? withEnglishFallback(locale, own, await loadNamespace(FALLBACK_LOCALE, ns))
         : own;

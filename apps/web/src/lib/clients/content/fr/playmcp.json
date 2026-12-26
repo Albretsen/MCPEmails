@@ -26,7 +26,7 @@
   "setup": [
     {
       "h": "Créez un compte gratuit et connectez une boîte",
-      "p": "Inscrivez-vous sur mcpemails.com, sans carte bancaire, et connectez votre boîte dans Dashboard, Inboxes. Une boîte est gratuite, pour toujours."
+      "p": "Inscrivez-vous sur mcpemails.com, sans carte bancaire, et connectez votre boîte dans Tableau de bord, Boîtes. Une boîte est gratuite, pour toujours."
     },
     {
       "h": "Activez IMAP pour Naver ou Daum",
@@ -44,7 +44,7 @@
   "gotchas": [
     {
       "h": "Chaque connecteur a sa propre connexion",
-      "p": "Retirer la boîte à outils PlayMCP ne retire pas MCPEmails, et retirer MCPEmails ne retire pas la boîte à outils. Pour révoquer MCPEmails, passez par Dashboard, API Keys, ou retirez le connecteur dans votre assistant."
+      "p": "Retirer la boîte à outils PlayMCP ne retire pas MCPEmails, et retirer MCPEmails ne retire pas la boîte à outils. Pour révoquer MCPEmails, passez par Tableau de bord, Clés API, ou retirez le connecteur dans votre assistant."
     }
   ],
   "limits": [

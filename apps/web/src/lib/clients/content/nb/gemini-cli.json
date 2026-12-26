@@ -22,12 +22,12 @@
   },
   "method": {
     "title": "Slik kobler Gemini CLI seg til MCP-serveren: OAuth, ingen API-nøkkel",
-    "body": "Gemini CLI kjører MCP OAuth-flyten mot MCPEmails. Ved første tilkobling henter den OAuth-metadata fra serveren, registrerer seg selv med <b>Dynamic Client Registration</b> og autoriserer med <b>authorization code pluss PKCE</b> med S256. Det finnes ingen klient-ID eller klienthemmelighet å opprette. På innloggingssiden velger du Read-only, Standard, Full access eller Custom, for alle innbokser eller bestemte. Koblingen vises i Dashboard, API Keys, og det er der du tilbakekaller den."
+    "body": "Gemini CLI kjører MCP OAuth-flyten mot MCPEmails. Ved første tilkobling henter den OAuth-metadata fra serveren, registrerer seg selv med <b>Dynamic Client Registration</b> og autoriserer med <b>authorization code pluss PKCE</b> med S256. Det finnes ingen klient-ID eller klienthemmelighet å opprette. På innloggingssiden velger du Read-only, Standard, Full access eller Custom, for alle innbokser eller bestemte. Koblingen vises i Dashbord, API-nøkler, og det er der du tilbakekaller den."
   },
   "setup": [
     {
       "h": "Opprett en gratis konto og koble til en postkasse",
-      "p": "Registrer deg på mcpemails.com uten kort og legg til postkassen under Dashboard, Inboxes: Sign in with Microsoft for Outlook.com og Microsoft 365, et app-passord for Gmail, iCloud eller Yahoo, eller IMAP- og SMTP-opplysninger for alt annet. Én innboks er gratis, for alltid."
+      "p": "Registrer deg på mcpemails.com uten kort og legg til postkassen under Dashbord, Innbokser: Sign in with Microsoft for Outlook.com og Microsoft 365, et app-passord for Gmail, iCloud eller Yahoo, eller IMAP- og SMTP-opplysninger for alt annet. Én innboks er gratis, for alltid."
     },
     {
       "h": "Legg til serveren med én kommando",
@@ -88,7 +88,7 @@
     },
     {
       "q": "Hvilke postkasser kan Gemini CLI nå på denne måten?",
-      "a": "Outlook.com og Microsoft 365 via Sign in with Microsoft, der en jobbkonto kan trenge godkjenning fra IT én gang. Gmail, iCloud, Fastmail (eller ved å logge inn med Fastmail), Yahoo, Zoho og Yandex med et app-passord. Alle andre postkasser over IMAP og SMTP."
+      "a": "Outlook.com og Microsoft 365 via Sign in with Microsoft, der en jobbkonto kan trenge godkjenning fra IT én gang. Gmail, iCloud, Yahoo og Yandex med et app-passord; Fastmail og Zoho med egen innlogging eller et app-passord. Alle andre postkasser over IMAP og SMTP."
     },
     {
       "q": "Lagres e-posten min på serverne dere?",

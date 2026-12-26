@@ -27,7 +27,7 @@
   "setup": [
     {
       "h": "Créez un compte gratuit et connectez une boîte",
-      "p": "Créez un compte sur mcpemails.com, sans carte bancaire, puis ouvrez Dashboard, Inboxes et connectez la boîte dans laquelle vos agents doivent travailler. Une boîte est gratuite, pour toujours."
+      "p": "Créez un compte sur mcpemails.com, sans carte bancaire, puis ouvrez Tableau de bord, Boîtes et connectez la boîte dans laquelle vos agents doivent travailler. Une boîte est gratuite, pour toujours."
     },
     {
       "h": "Ajoutez-le dans l'app Antigravity",
@@ -88,7 +88,7 @@
     },
     {
       "q": "Antigravity peut-elle lire les e-mails Outlook, Gmail ou iCloud ?",
-      "a": "Oui. Le Marketplace d'Antigravity propose un plugin Gmail de Google. MCPEmails connecte Outlook.com et Microsoft 365 via Sign in with Microsoft, Gmail, iCloud, Fastmail (ou en se connectant avec Fastmail), Yahoo, Zoho et Yandex avec un mot de passe d'application, et toute autre boîte via IMAP et SMTP. Un compte professionnel Microsoft peut nécessiter une fois l'approbation du service informatique."
+      "a": "Oui. Le Marketplace d'Antigravity propose un plugin Gmail de Google. MCPEmails connecte Outlook.com et Microsoft 365 via Sign in with Microsoft ; Gmail, iCloud, Yahoo et Yandex avec un mot de passe d'application ; Fastmail et Zoho avec leur propre connexion ou un mot de passe d'application ; et toute autre boîte via IMAP et SMTP. Un compte professionnel Microsoft peut nécessiter une fois l'approbation du service informatique."
     },
     {
       "q": "Puis-je utiliser une clé API au lieu d'OAuth ?",

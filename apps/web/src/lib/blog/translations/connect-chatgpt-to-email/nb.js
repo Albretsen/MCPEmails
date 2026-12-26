@@ -1,77 +1,86 @@
 const translation = {
-  title: 'Koble jobb-e-post på eget domene til ChatGPT',
+  title: 'Koble ChatGPT til e-posten din: Yahoo, iCloud, Outlook og IMAP',
   description:
-    'Koble en jobbpostkasse på eget domene til ChatGPT med Any Mailbox: finn e-postverten, legg inn IMAP-innstillingene, begrens tilgangen til én innboks og test.',
+    'Koble e-post til ChatGPT med Any Mailbox. Velg innbokser, test IMAP-tilgangen og styr hva ChatGPT får gjøre. Med veiledning for egne MCP-servere og Codex.',
   coverAlt:
     'Koble ChatGPT og OpenAI Codex til Gmail, Outlook, iCloud, Fastmail og IMAP-e-post med MCPEmails',
-  content: `For å koble jobb-e-post på eget domene til ChatGPT legger du postkassen til i MCPEmails med IMAP- og SMTP-innstillingene fra e-postverten din. Deretter åpner du [Any Mailbox i ChatGPT](https://chatgpt.com/plugins/plugin_asdk_app_6ace084f569081919174189f44ccc61e), velger **Connect** og logger inn. Any Mailbox er MCPEmails-pluginen i pluginkatalogen til ChatGPT, og den kan installeres på alle ChatGPT-abonnementer. ChatGPTs egne plugins for Gmail og Outlook når postkasser som ligger hos Google og Microsoft, så en adresse hos et webhotell eller på din egen server trenger denne veien.
+  content: `Har du e-post på eget domene? Koble [IMAP-postkassen](/connect/imap) til MCPEmails og velg **Any Mailbox** i ChatGPT. For Gmail og Outlook kan du først sjekke om arbeidsområdet allerede har en app som dekker behovet ditt.
 
-Denne guiden gjelder en adresse som orders@example.com. For en personlig Outlook.com-, Hotmail-, Yahoo-, iCloud- eller Gmail-adresse bruker du [oppsettsiden for ChatGPT](/docs/chatgpt), som lenker til en guide for hver av dem.
+To OpenAI-flater er involvert, og de autentiserer på hver sin måte. ChatGPT kjører en OAuth-flyt i nettleseren, så det finnes ingen API-nøkkel å lime inn. OpenAI Codex kjører i terminalen, så den bruker en avgrenset bearer-nøkkel i stedet. Samme endepunkt, samme verktøy.
 
-**Hopp til:** [Finn e-postverten](#steg-1-finn-ut-hvem-som-drifter-postkassen) · [Koble til postkassen](#steg-2-koble-postkassen-til-mcpemails) · [Legg den til i ChatGPT](#steg-3-åpne-any-mailbox-i-chatgpt) · [Feilsøking](#feilsøking)
+**Hopp til:** [Oppsett i ChatGPT](#steg-2-legg-til-koblingen-i-chatgpt) · [OpenAI Codex](#openai-codex-i-terminalen) · [Feilsøking](#feilsøking)
 
-## Slik kobler du jobb-e-posten til ChatGPT
+## Koble jobbmailen til ChatGPT
 
-Start med å sjekke hvilke apper arbeidsgiveren tillater. Har du allerede tilgang til en godkjent e-postapp i ChatGPT, prøver du den med en testmelding først. For en adresse som orders@example.com som ligger utenfor Gmail og Outlook, [finner du e-postleverandøren](/connect/custom-domain) og kobler til postkassen som mottar e-posten, i steg 2. Velg den [ChatGPT-tilkoblingen](#steg-3-åpne-any-mailbox-i-chatgpt) arbeidsområdet ditt tillater.
+Sjekk først hvilke apper arbeidsgiveren tillater. Er en godkjent e-postapp allerede tilgjengelig i ChatGPT, kan du prøve den med en testmelding. For en adresse hos en annen leverandør enn Google eller Microsoft kan du [finne e-postverten](/connect/custom-domain), koble til innboksen i steg 1 og følge oppsettet i steg 2.
 
-Hold den første tilkoblingen til én jobbinnboks. Hvis orders@ videresender til den private adressen din, kan det å koble til den innboksen også vise frem meldinger som ikke har noe med saken å gjøre. Be IT om en egen postkasse før du [setter opp en felles kø](/for/customer-support).
+Begrens tilgangen til én jobbkonto. Send en testmelding fra webmail og bytt ut eksempeladressen med din egen.
+
+> Søk bare i ordre@example.com etter «Ordretest 218». Vis avsender, dato og emne. Ikke endre noe.
+
+Hvis ordre@ videresender til en privat innboks, kan tilkoblingen gi tilgang til annen post. Be IT om en egen postkasse før dere [deler kundeposten](/for/customer-support).
 
 ## Dette trenger du
 
-- **ChatGPT, uansett abonnement.** Any Mailbox kan installeres på alle ChatGPT-abonnementer, også Free, Go og Plus. I et Business- eller Enterprise-arbeidsområde må en administrator kanskje tillate den først.
-- **En gratis MCPEmails-konto.** [Opprett en her](/signup). Gratisabonnementet har én tilkoblet innboks og krever ikke kort.
-- **Innloggingsdetaljene til postkassen.** Hele e-postadressen, passordet eller et app-passord, og navnene på IMAP- og SMTP-serverne fra e-postverten din.
+- **ChatGPT, uansett abonnement.** Any Mailbox kan installeres på alle ChatGPT-abonnementer, også Free, Go og Plus. I et Business- eller Enterprise-arbeidsområde kan det hende en administrator må tillate den først. Det gjelder egne krav for [egendefinerte MCP-servere](https://help.openai.com/en/articles/12584461).
+- **En gratis MCPEmails-konto.** [Opprett en her](/signup). Gratisplanen rommer én tilkoblet innboks og krever ikke kort.
+- **Én postkasse.** Gmail, Outlook eller Microsoft 365, iCloud, Fastmail, Yahoo, Zoho, Yandex, eller hva som helst som snakker IMAP og SMTP.
 
-## Steg 1: Finn ut hvem som drifter postkassen
+Hvis ChatGPT-arbeidsområdet ditt verken tillater Any Mailbox eller en egen MCP-server, fungerer den samme innboksen og URL-en allerede i [Claude](/docs/claude), [Cursor](/docs/cursor), [VS Code](/docs/vscode) og de andre [støttede klientene](/docs/clients).
 
-Domenet i adressen sier ikke hvor postkassen ligger. Tre tilfeller dekker de fleste firmaadresser:
+## Steg 1: Koble innboksen til MCPEmails
 
-- **Google Workspace.** Postkassen er en Gmail-postkasse, og ChatGPTs egen Gmail-plugin kan være alt du trenger hvis arbeidsområdet tillater den. For å bruke den gjennom Any Mailbox kobler du den til med et Google-app-passord. Se [oppsett for Google Workspace](/connect/google-workspace).
-- **Microsoft 365.** OpenAI beskriver sin egen Outlook-plugin for jobb- og skolekontoer, med godkjenning fra en administrator. Gjennom Any Mailbox velger du **Outlook** og klikker **Koble til med Microsoft**. En jobb- eller skolekonto i Microsoft 365 kan trenge at en IT-ansvarlig godkjenner appen én gang for hele organisasjonen. Dashbordet gir deg en lenke du kan sende dem. Se [oppsett for Microsoft 365](/connect/office365).
-- **Et webhotell eller din egen server.** En postkasse hos IONOS, STRATO, en cPanel-leverandør eller en e-postserver firmaet drifter selv, er en IMAP-postkasse. ChatGPT har ingen egen plugin for den. Resten av denne guiden handler om dette tilfellet.
+I MCPEmails-dashbordet åpner du **Innbokser** og deretter **Koble til innboks**, og velger leverandøren din.
 
-Vet du ikke hvilket du har, skriver du adressen inn i [oppslaget for IMAP- og SMTP-innstillinger](/tools/email-settings-lookup). Det leser MX-postene til domenet og viser hvilken leverandør som drifter postkassen, med servernavn og porter.
+### Gmail og Google Workspace
 
-## Steg 2: Koble postkassen til MCPEmails
+Gmail kobles til med et Google-apppassord over IMAP. Slå på totrinnsbekreftelse, lag apppassordet på myaccount.google.com/apppasswords, og lim inn de 16 bokstavene sammen med hele Gmail-adressen din; det vanlige Google-passordet ditt fungerer ikke. En Google Workspace-administrator kan slå av apppassord for domenet, så spør administratoren hvis valget mangler. [Gmail-veiledningen](/blog/connect-gmail-to-claude) har stegene.
 
-I MCPEmails-dashbordet åpner du **Inboxes** og deretter **Connect Inbox**. Velg **IMAP / SMTP**, og velg så å skrive inn innloggingsdetaljene selv. Kontroller servernavn og porter mot innstillingene hos e-postverten. Bruk passordet til postkassen eller et app-passord, alt etter hva som kreves. Under avanserte innstillinger kan du angi et eget brukernavn eller velge kun mottak.
+### iCloud, Fastmail, Yahoo og Zoho
 
-[Siden for IMAP i ChatGPT](/connect/imap/chatgpt) forklarer hvert felt, og [IONOS](/connect/ionos/chatgpt) og [STRATO](/connect/strato/chatgpt) har egne sider med sine servernavn. Alle andre leverandører finner du i [oppsettsveiledningene](/connect) og [leverandøroversikten](/docs/providers).
+Disse vil ha et apspesifikt passord, ikke passordet du skriver inn på nettet. Opprett ett hos leverandøren, velg leverandøren i MCPEmails, og lim det inn. Fastmail og Zoho har også en innloggingsknapp på kortet sitt: **Logg inn med Fastmail** og **Logg inn med Zoho**. [Veiledningen for iCloud, Fastmail og IMAP](/blog/connect-icloud-fastmail-imap-to-claude) har de nøyaktige stegene.
 
-Koble til mer enn én postkasse hvis abonnementet ditt tillater det. ChatGPT finner dem med \`inbox_list\`, så du limer aldri inn en postkasse-ID i en forespørsel.
+### Outlook og Microsoft 365
 
-## Steg 3: Åpne Any Mailbox i ChatGPT
+Outlook kobles til med Logg inn med Microsoft, ikke et app-passord: velg **Outlook**, klikk **Koble til med Microsoft** og godkjenn. Personlige Outlook.com-, Hotmail-, Live- og MSN-kontoer kobles til med en gang. Jobb- eller skolekontoer i Microsoft 365 kan trenge at en IT-ansvarlig først godkjenner appen én gang for hele organisasjonen; dashbordet gir deg en lenke du kan sende dem. [Guiden for Outlook og Microsoft 365](/blog/connect-outlook-microsoft-365-ai-agent-mcp) har detaljene.
 
-[**Åpne Any Mailbox i ChatGPT**](https://chatgpt.com/plugins/plugin_asdk_app_6ace084f569081919174189f44ccc61e) og velg **Connect** (eller **Install plugin** først, hvis du ser den). Er du logget ut, ber ChatGPT deg logge inn og tar deg tilbake til samme side. Lenken fungerer også på mobil. I skrivebordsappen åpner du **Plugins** i sidepanelet og søker etter Any Mailbox.
+### Alle andre IMAP-postkasser
 
-I et Business- eller Enterprise-arbeidsområde må en administrator kanskje tillate Any Mailbox først. Tillater ikke arbeidsområdet den, kan en administrator legge til MCPEmails som en egen MCP-server i stedet. OpenAI tilbyr [egne MCP-servere](https://help.openai.com/en/articles/12584461) til Business-, Enterprise- og Edu-arbeidsområder, bare på chatgpt.com:
+Velg **IMAP / SMTP**. Kontroller servernavn og porter hos leverandøren. Bruk passordet til postkassen eller et app-passord hvis leverandøren krever det. Under avanserte innstillinger kan du angi et eget brukernavn eller velge kun mottak. Se [leverandøroversikten](/docs/providers) og [oppsettsveiledningene](/connect).
 
-1. På chatgpt.com åpner du **Plugins**, velger plussknappen og deretter **Add custom MCP server**.
-2. Gi den navnet MCPEmails og lim inn denne URL-en under **Connection**:
+Koble til mer enn én postkasse hvis planen din tillater det. ChatGPT finner dem med \`inbox_list\`, så du limer aldri inn en postkasse-id i en forespørsel.
+
+## Steg 2: Legg til koblingen i ChatGPT
+
+**Raskeste vei: pluginkatalogen.** Siden 16. november 2026 finnes MCPEmails i pluginkatalogen i ChatGPT som **Any Mailbox**. I ChatGPT åpner du **Plugins**, søker etter Any Mailbox, velger **Install plugin** hvis knappen vises, og deretter **Connect**, og logger inn hos MCPEmails. Any Mailbox kan installeres på alle ChatGPT-abonnementer, også Free, Go og Plus. I et Business- eller Enterprise-arbeidsområde kan det hende en administrator må tillate den først. Tillater ikke arbeidsområdet den, legger du til en egendefinert MCP-server med stegene under.
+
+1. På chatgpt.com åpner du **Plugins**, deretter **Personal**, og klikker **Add** øverst til høyre.
+2. Velg **Add custom MCP server** og kall den MCPEmails.
+3. Lim inn denne URL-en under **Connection**:
 
 \`\`\`
 https://mcpemails.com/api/mcp
 \`\`\`
 
-3. Velg **OAuth**, kryss av for **I understand and want to continue**, og klikk **Create as a plugin**.
-4. Logg inn med MCPEmails og godkjenn.
-5. I en samtale skriver du **@** og velger MCPEmails. Valget gjelder for den meldingen, så nevn MCPEmails med @ igjen når en oppfølging trenger e-posten din.
+4. Velg **OAuth**, kryss av for **I understand and want to continue**, og klikk **Create as a plugin**.
+5. Logg inn med MCPEmails og godkjenn.
+6. I en samtale skriver du **@** og velger MCPEmails. Valget gjelder den ene meldingen, så @-nevn MCPEmails igjen når et oppfølgingsspørsmål trenger e-posten din.
 
-OpenAI flytter på disse menyene fra tid til annen, så sjekk [oppsettsiden for ChatGPT](/docs/chatgpt) for gjeldende vei.
+Velg OAuth, ikke "ingen autentisering". Denne serveren avviser anonyme kall, så en kobling opprettet uten autentisering ser riktig ut under oppsettet og feiler så ved første verktøykall, som er den forvirrende rekkefølgen. Med OAuth registrerer ChatGPT seg selv og fullfører en authorization code-flyt med PKCE: ingen klient-id å opprette, ingen klienthemmelighet noe sted. OpenAI flytter disse menyene innimellom, så sjekk [oppsettssiden for ChatGPT](/docs/chatgpt) for gjeldende sti.
 
-## Steg 4: Begrens ChatGPT til jobbinnboksen
+## Steg 3: Godkjenn bare de tilgangene du trenger
 
-Samtykkeskjermen er vår, ikke OpenAIs. For ChatGPT åpner den på **Full tilgang**, fordi ChatGPT ikke kommer tilbake senere for å be om mer tilgang. For en første tilkobling velger du **Skrivebeskyttet** og bestemte innbokser, fjerner avkrysningen for alle postkasser unntatt jobbadressen, og klikker **Gi tilgang**. **Skrivebeskyttet** er nok til triagering, oppsummering og til å finne ting, og tar hver eneste irreversible handling av bordet. **Tilpass tillatelser** viser alle ni tillatelsene (lese, søke, sende, mapper, slette, utkast, kontakter, planlegging og automatiseringer).
+Samtykkeskjermen er vår, ikke OpenAIs. For ChatGPT åpner den på **Full tilgang**, fordi ChatGPT ikke kommer tilbake senere for å be om mer tilgang. Velg et smalere nivå før du klikker **Gi tilgang** hvis du vil det: **Skrivebeskyttet** er nok til triagering, oppsummering og til å finne ting, og tar hver eneste irreversible handling av bordet. **Tilpass tillatelser** viser alle ni tillatelsene (lese, søke, sende, mapper, slette, utkast, kontakter, planlegging og automatiseringer). Skjermen gir også som standard tilgang til alle innbokser i arbeidsområdet, også dem du kobler til senere; velg bestemte innbokser der for å begrense det.
 
-Å gi for lite er til å rette opp i. Når et verktøy trenger en tillatelse ChatGPT-tilkoblingen mangler, sier verktøyresultatet hvilken som mangler og ber ChatGPT koble til på nytt. En innbokseier kan også kreve [menneskelig godkjenning](/blog/approve-ai-agent-email-sends) i dashbordet, som holder tilbake hver sending, hvert svar, hver videresending, hver utkastsending og hver planlagt sending til en person slipper den gjennom.
+Å gi for lite er til å rette opp i. Når et verktøy trenger en tillatelse ChatGPT-tilkoblingen mangler, sier verktøyresultatet hvilken som mangler og ber ChatGPT koble til på nytt. En eier eller administrator av arbeidsområdet kan også kreve [menneskelig godkjenning](/blog/approve-ai-agent-email-sends) ved å sette en innboks til **Se gjennom før sending** i dashbordet, som holder tilbake hver sending, hvert svar, hver videresending, hver utkastsending og hver planlagt sending til en innlogget person godkjenner den.
 
-## Steg 5: Test med én melding
+## Steg 4: Gi ChatGPT en trygg første oppgave
 
-Send en testmelding til jobbadressen fra Outlook eller webmail med et unikt emne, og prøv så dette i en ny samtale.
+Start med lesetilgang:
 
-> Søk bare i orders@example.com etter «Ordretest 218». Vis avsender, dato og emne. La meldingen ligge der den er, og gjør ingen endringer.
+> Oppsummer de tre nyeste uleste e-postene mine og marker alt som trenger svar i dag. Ikke send, flytt eller slett noe.
 
-Svarer ChatGPT uten å se i e-posten din, skriver du **@** og velger Any Mailbox. Når søket fungerer, kan du prøve:
+ChatGPT finner innboksen først, og leser så bare meldingene den trenger. Når det fungerer, kan du prøve:
 
 - "Finn fakturaen fra Stripe fra forrige måned og fortell meg beløpet."
 - "Skriv et svar til den nyeste meldingen fra Alex, men la det ligge som utkast."
@@ -81,44 +90,55 @@ For rutiner du gjentar, start fra [triageringsoppskriften for innboksen](/blog/a
 
 ## Dette kan ChatGPT gjøre når det er koblet til
 
-Prøv disse oppgavene i rekkefølge. Hver av dem krever de tilhørende tillatelsene.
+Hva ChatGPT kan gjøre, avhenger av tilgangen du gir.
 
-- **Skrivebeskyttet**. Spør hvilke innbokser som er koblet til, og søk deretter i én adresse etter en avsender og et emne. Be om tekst fra et vedlegg som støttes.
-- **Standard**. Lagre et svar som utkast og se over det i e-postappen din. Sending krever også SMTP.
-- **Full eller tilpasset tilgang**. Flytt en melding til en eksisterende mappe eller planlegg et svar. Sjekk godkjenningsinnstillingene for innboksen før du stoler på automatisk levering.
+- **Lesetilgang**. Spør hvilke innbokser som er koblet til, og søk deretter i én adresse etter en avsender og et emne. Be om teksten fra et støttet vedlegg.
+- **Standard**. Lagre et svar som utkast og sjekk det i e-postappen. Du trenger også SMTP for å sende.
+- **Full eller tilpasset tilgang**. Flytt en melding til en mappe eller planlegg en sending. Sjekk senderegelen til innboksen før du regner med automatisk levering.
 
-Én begrensning å planlegge rundt: inne i en samtale sjekker ChatGPT etter ny e-post når du ber om det, ikke i det øyeblikket en melding kommer inn. Ingenting i koblingen vekker ChatGPT av seg selv. (Din egen kode kan vekkes: Pro- og Business-arbeidsområder kan legge til en webhook under API Keys som sender til URL-en din når ny e-post kommer.)
+Én begrensning å planlegge rundt: inne i en chat ser ChatGPT etter ny post når du ber den om det, ikke i det øyeblikket en melding lander. Ingenting i koblingen vekker ChatGPT av seg selv. (Din egen kode kan vekkes: Pro- og Business-arbeidsområder kan legge til en webhook under API-nøkler som poster til URL-en din når det kommer ny post.)
+
+## OpenAI Codex i terminalen
+
+Codex er en annen flate enn ChatGPT-koblinger, og OAuth-flyten i nettleseren er ikke veien der. En terminalklient autentiserer med et bearer-token i stedet:
+
+1. I dashbordet åpner du **API-nøkler** og oppretter en nøkkel. Kryss av bare for tilgangene denne agenten trenger.
+2. Kopier nøkkelen med en gang. Den ser ut som \`mcpe_\` etterfulgt av 64 heksadesimale tegn, og vises bare én gang.
+3. Registrer \`https://mcpemails.com/api/mcp\` som en streambar HTTP MCP-server i Codex sin egen MCP-serverkonfigurasjon, og send nøkkelen som en \`Authorization: Bearer\`-header.
+
+Nøkkel- og OAuth-tilkoblinger treffer det samme endepunktet og ser den samme verktøykatalogen. Den eneste forskjellen er hvor tokenet kom fra. For å teste endepunktet først har [veiledningen for rå HTTP](/docs/curl) et \`tools/list\`-kall på én linje, og [OAuth mot API-nøkler](/blog/oauth-vs-api-keys-ai-email-access) forklarer når hver vei er den riktige.
+
+Avgrens nøkkelen stramt. Bare lesetilgang er som regel riktig for en kodeagent: en som kan oppsummere en supporttråd er nyttig, en som kan sende e-post uten tilsyn er en helt annen risikokategori.
 
 ## Feilsøking
 
-- **ChatGPT svarer uten å røre e-posten din.** Skriv **@** og velg **Any Mailbox**, eller navnet du ga din egen server.
-- **Any Mailbox kan ikke installeres i arbeidsområdet ditt.** I et Business- eller Enterprise-arbeidsområde bestemmer en administrator hvilke plugins medlemmene kan bruke. Be dem tillate den.
-- **Ingen mulighet til å legge til en egen MCP-server.** Egne MCP-servere legges til på chatgpt.com i en nettleser, ikke i mobilappene, og OpenAI tilbyr dem til Business-, Enterprise- og Edu-arbeidsområder. I et Business-arbeidsområde kan bare en administrator eller eier opprette en.
-- **Leverandøren avviser passordet ditt.** Sjekk innloggingsnavnet og om leverandøren krever et app-passord. Noen leverandører utsteder det først når tofaktorautentisering er slått på.
-- **En egendefinert IMAP-tilkobling får tidsavbrudd.** Kontroller vert, port og TLS-modus. Port 993 bruker vanligvis implisitt TLS, og port 143 bruker vanligvis STARTTLS.
+- **Ingen mulighet til å legge til en egen MCP-server.** Egne MCP-servere legges til på chatgpt.com i en nettleser, ikke i mobilappen. OpenAI lister dem for Business og Enterprise/Edu, med lese- og henteverktøy bare på Pro, så i et Business- eller Enterprise-arbeidsområde må en administrator eller eier kanskje legge den til.
+- **Koblingen feiler ved første verktøykall.** Den ble sannsynligvis opprettet uten autentisering. Slett den og opprett den på nytt med OAuth.
+- **Koblingen er opprettet, men ChatGPT svarer uten å røre e-posten din.** Skriv **@** og velg **Any Mailbox** eller navnet på din egen kobling.
+- **Leverandøren avviser passordet ditt.** Kontroller brukernavnet og sjekk om leverandøren krever et app-passord. Noen leverandører utsteder det bare når tofaktorautentisering er slått på.
+- **En egendefinert IMAP-tilkobling får tidsavbrudd.** Bekreft vert, port og TLS-modus. Port 993 bruker normalt implisitt TLS. Port 143 bruker normalt STARTTLS.
 - **ChatGPT kobler til, men ser ingen post.** Sjekk at innboksen er aktiv i dashbordet, bekreft at tilkoblingen har \`read:email\`, og be ChatGPT kalle \`inbox_list\` først.
-- **ChatGPT leser e-post, men kan ikke sende.** Sjekk at SMTP er koblet til for postkassen, og at tilkoblingen har tillatelse til å sende. Krever innboksen godkjenning, ser du etter en tilbakeholdt sending under Approvals i dashbordet.
 
 ## Vanlige spørsmål
 
-**Kan jeg koble bedriftens e-post til ChatGPT?**
-Ja. Koble postkassen til MCPEmails, åpne Any Mailbox i ChatGPT og logg inn. Det fungerer for en adresse på eget domene enten postkassen ligger hos et webhotell, hos Google Workspace eller hos Microsoft 365.
-
-**Fungerer ChatGPT med IMAP-e-post?**
-Ikke alene. ChatGPTs egne e-postplugins er for Gmail, Outlook og iCloud Mail. Any Mailbox kobler til alle postkasser som snakker IMAP og SMTP.
+**Kan ChatGPT lese og sende e-posten min?**
+Gjennom Any Mailbox-pluginen eller en egendefinert MCP-server, ja: lese, søke, sende, svare, videresende, organisere og planlegge, alt begrenset til tilgangene du godkjenner under oppsettet.
 
 **Trenger jeg en API-nøkkel for ChatGPT?**
-Nei. Any Mailbox logger inn med OAuth, og det gjør også en egen MCP-server når du velger OAuth. API-nøkler er for skript og for klienter som ikke kan kjøre en innlogging i nettleseren. OpenAI Codex har sin egen [oppsettside](/docs/codex).
+Nei. Velg OAuth, så registrerer ChatGPT seg selv og fullfører flyten. API-nøkler er for klienter som ikke kan kjøre en nettleserflyt, som Codex og skript.
+
+**Settes Codex opp på samme måte?**
+Nei. Codex er en terminalflate, så den bruker en avgrenset API-nøkkel i en \`Authorization: Bearer\`-header i stedet for OAuth-flyten i nettleseren. Samme endepunkt, samme verktøy.
 
 **Lagres e-posten min på serverne deres?**
-MCPEmails henter meldinger fra leverandøren din når det blir bedt om dem. Legitimasjonen til postkassen krypteres, og innhold som trengs for funksjoner som ventende godkjenninger og planlagte sendinger, kan bli oppbevart. ChatGPT mottar verktøyresultatene i tråd med datainnstillingene til arbeidsområdet ditt.
+MCPEmails henter meldinger ved behov og lagrer påloggingsopplysningene kryptert. Innhold kan lagres i påvente av godkjenning eller planlagt sending. ChatGPT mottar resultatene fra verktøyene.
 
 **Hva koster det?**
-Gratis dekker én tilkoblet innboks. Betalte abonnementer gir flere innbokser. Se [prissiden](/pricing).
+Gratis dekker én tilkoblet innboks, med grensene som står på [prissiden](/pricing). Betalte planer legger til innbokser.
 
 ## Neste steg
 
-[Start gratis](/signup), legg til postkassen og åpne Any Mailbox i ChatGPT. Spør hvilke innbokser den har tilgang til. For andre postkasser, se [oppsettsveiledningen for ChatGPT](/docs/chatgpt) eller [verktøyreferansen](/docs).`,
+[Start gratis](/signup), koble til innboksen og åpne Any Mailbox i ChatGPT. Spør hvilke innbokser den har tilgang til. Se [oppsettsveiledningen](/docs/chatgpt) og [dokumentasjonen](/docs).`,
 };
 
 export default translation;

@@ -88,7 +88,7 @@
     },
     {
       "q": "Cowork può inviare email senza che io le veda?",
-      "a": "Sì, se glielo permetti. L'invio dipende dallo scope send:email, quindi un token senza quello scope non può inviare nulla. Il proprietario di una casella può anche richiedere l'approvazione umana nella dashboard: ogni invio, risposta, inoltro, invio di bozza e invio programmato resta in attesa finché una persona non lo sblocca, in qualunque modalità stia lavorando Cowork."
+      "a": "Sì, se glielo permetti. L'invio dipende dallo scope send:email, quindi un token senza quello scope non può inviare nulla. Un proprietario o un amministratore del workspace può impostare la Regola di invio della casella su Controlla prima di inviare: da quel momento ogni invio resta in attesa finché una persona non lo approva, in qualunque modalità stia lavorando Cowork."
     },
     {
       "q": "Le mie email vengono salvate sui vostri server?",

@@ -25,12 +25,12 @@
   },
   "method": {
     "title": "Comment Cowork se connecte : OAuth, sans clé API",
-    "body": "Cowork utilise les connecteurs personnalisés de votre compte Claude, et Claude ouvre la connexion depuis le cloud d'Anthropic, pas depuis votre ordinateur, même quand vous lancez Cowork dans l'app de bureau. Claude exécute le flux OAuth MCP standard auprès de ce serveur. Par défaut, il s'identifie avec son identité de client publiée, et il peut aussi s'enregistrer lui-même via l'<b>enregistrement dynamique de client RFC 7591</b> ; les deux sont pris en charge ici : vous n'avez donc aucun client ID à créer. Il obtient son autorisation via le flux <b>code d'autorisation avec PKCE</b> en S256, aucun secret client n'est transmis, et le jeton ne porte que les autorisations que vous approuvez sur notre écran de consentement. Le jeton d'accès dure une heure et se renouvelle tout seul ; il apparaît dans Dashboard, API Keys sous la forme <code>OAuth:</code> suivi du nom du client, et c'est là que vous révoquez la connexion."
+    "body": "Cowork utilise les connecteurs personnalisés de votre compte Claude, et Claude ouvre la connexion depuis le cloud d'Anthropic, pas depuis votre ordinateur, même quand vous lancez Cowork dans l'app de bureau. Claude exécute le flux OAuth MCP standard auprès de ce serveur. Par défaut, il s'identifie avec son identité de client publiée, et il peut aussi s'enregistrer lui-même via l'<b>enregistrement dynamique de client RFC 7591</b> ; les deux sont pris en charge ici : vous n'avez donc aucun client ID à créer. Il obtient son autorisation via le flux <b>code d'autorisation avec PKCE</b> en S256, aucun secret client n'est transmis, et le jeton ne porte que les autorisations que vous approuvez sur notre écran de consentement. Le jeton d'accès dure une heure et se renouvelle tout seul ; il apparaît dans Tableau de bord, Clés API sous la forme <code>OAuth:</code> suivi du nom du client, et c'est là que vous révoquez la connexion."
   },
   "setup": [
     {
       "h": "Créez un compte gratuit et connectez une boîte",
-      "p": "Inscrivez-vous sur mcpemails.com, sans carte bancaire, et connectez votre boîte dans Dashboard, Inboxes. Une boîte est gratuite, pour toujours."
+      "p": "Inscrivez-vous sur mcpemails.com, sans carte bancaire, et connectez votre boîte dans Tableau de bord, Boîtes. Une boîte est gratuite, pour toujours."
     },
     {
       "h": "Ouvrez la page des connecteurs",
@@ -88,7 +88,7 @@
     },
     {
       "q": "Cowork peut-il envoyer un e-mail sans que je le voie ?",
-      "a": "Oui, si vous l'y autorisez. L'envoi dépend de l'autorisation send:email : un jeton sans cette autorisation ne peut rien envoyer du tout. Le propriétaire d'une boîte peut aussi exiger une validation humaine dans le tableau de bord, qui retient chaque envoi, réponse, transfert, envoi de brouillon et envoi planifié jusqu'à ce qu'une personne le libère, quel que soit le mode de Cowork."
+      "a": "Oui, si vous l'y autorisez. L'envoi dépend de l'autorisation send:email : un jeton sans cette autorisation ne peut rien envoyer du tout. Un propriétaire ou un administrateur de l'espace de travail peut régler la Règle d’envoi de la boîte sur Vérifier avant l’envoi : chaque envoi attend alors qu'une personne l'approuve, quel que soit le mode de Cowork."
     },
     {
       "q": "Mes e-mails sont-ils stockés sur vos serveurs ?",

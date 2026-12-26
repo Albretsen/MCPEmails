@@ -44,6 +44,13 @@ export const KINDS = ['added', 'improved', 'fixed', 'changed'];
 export const ENTRIES = [
   {
     date: '2026-12-26',
+    kind: 'added',
+    title: 'Setup guides and connect buttons for more AI assistants',
+    body:
+      'Kimi, WorkBuddy, Doubao, DeepSeek Harness, QwenWork, Qwen, Qwen Code, TRAE and Cherry Studio now have their own setup guides. For Kimi, TRAE and Gemini a button opens the app with the MCPEmails details filled in, and for the others you copy the server address, configuration or command from the same place.',
+  },
+  {
+    date: '2026-12-26',
     kind: 'fixed',
     title: 'Searching QQ Mail in Chinese finds the right emails',
     body:
@@ -55,6 +62,13 @@ export const ENTRIES = [
     title: 'The dashboard opens faster',
     body:
       'The dashboard and its panels now load their data side by side, so every page opens sooner. Before, each lookup waited for the one before it.',
+  },
+  {
+    date: '2026-12-26',
+    kind: 'improved',
+    title: 'Chinese mailboxes get the right servers and steps',
+    body:
+      "When you connect QQ, NetEase (163 and 126), Sina, 139 and other Chinese mailboxes, or company mail on Tencent, Alibaba, NetEase or Feishu, setup now fills in the servers and says whether to paste an authorization code or your password. Before, some of these addresses got an empty form, and companies on NetEase business mail could get the servers of its free mail service.",
   },
   {
     date: '2026-12-26',
@@ -83,6 +97,13 @@ export const ENTRIES = [
     title: 'Setup finds the mail servers for your own domain',
     body:
       'When you connect a mailbox on your own domain, such as you@yourcompany.com, setup now looks for its mail servers itself in more cases, shows the ones it found and lets you change them before you connect. Before, many of these domains got an empty form, and you had to ask your web host for the server names and type them in.',
+  },
+  {
+    date: '2026-12-26',
+    kind: 'improved',
+    title: 'The dashboard, payment page and emails in Simplified Chinese',
+    body:
+      'The site, dashboard, setup and payment page are now in Simplified Chinese, and so are account emails such as receipts and team invites. Before, parts of the dashboard showed English text and these emails came in English.',
   },
   {
     date: '2026-12-26',

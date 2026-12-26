@@ -22,12 +22,12 @@
   },
   "method": {
     "title": "Comment Gemini CLI se connecte au serveur MCP : OAuth, sans clé API",
-    "body": "Gemini CLI exécute le flux OAuth de MCP avec MCPEmails. À la première connexion, elle découvre les métadonnées OAuth du serveur, s'enregistre elle-même via <b>Dynamic Client Registration</b> et s'autorise avec <b>authorization code plus PKCE</b> en S256. Il n'y a ni identifiant client ni secret client à créer. Sur la page de connexion, vous choisissez Read-only, Standard, Full access ou Custom, pour toutes les boîtes ou certaines seulement. La connexion est listée dans Dashboard, API Keys, c'est là que vous la révoquez."
+    "body": "Gemini CLI exécute le flux OAuth de MCP avec MCPEmails. À la première connexion, elle découvre les métadonnées OAuth du serveur, s'enregistre elle-même via <b>Dynamic Client Registration</b> et s'autorise avec <b>authorization code plus PKCE</b> en S256. Il n'y a ni identifiant client ni secret client à créer. Sur la page de connexion, vous choisissez Read-only, Standard, Full access ou Custom, pour toutes les boîtes ou certaines seulement. La connexion est listée dans Tableau de bord, Clés API, c'est là que vous la révoquez."
   },
   "setup": [
     {
       "h": "Créez un compte gratuit et connectez une boîte",
-      "p": "Inscrivez-vous sur mcpemails.com sans carte bancaire et ajoutez votre boîte dans Dashboard, Inboxes : Sign in with Microsoft pour Outlook.com et Microsoft 365, un mot de passe d'application pour Gmail, iCloud ou Yahoo, ou les paramètres IMAP et SMTP pour tout le reste. Une boîte est gratuite, pour toujours."
+      "p": "Inscrivez-vous sur mcpemails.com sans carte bancaire et ajoutez votre boîte dans Tableau de bord, Boîtes : Sign in with Microsoft pour Outlook.com et Microsoft 365, un mot de passe d'application pour Gmail, iCloud ou Yahoo, ou les paramètres IMAP et SMTP pour tout le reste. Une boîte est gratuite, pour toujours."
     },
     {
       "h": "Ajoutez le serveur avec une commande",
@@ -88,7 +88,7 @@
     },
     {
       "q": "Quelles boîtes Gemini CLI peut-il atteindre ainsi ?",
-      "a": "Outlook.com et Microsoft 365 via Sign in with Microsoft, où un compte professionnel peut nécessiter une fois l'approbation du service informatique. Gmail, iCloud, Fastmail (ou en se connectant avec Fastmail), Yahoo, Zoho et Yandex avec un mot de passe d'application. Toute autre boîte via IMAP et SMTP."
+      "a": "Outlook.com et Microsoft 365 via Sign in with Microsoft, où un compte professionnel peut nécessiter une fois l'approbation du service informatique. Gmail, iCloud, Yahoo et Yandex avec un mot de passe d'application ; Fastmail et Zoho avec leur propre connexion ou un mot de passe d'application. Toute autre boîte via IMAP et SMTP."
     },
     {
       "q": "Mes e-mails sont-ils stockés sur vos serveurs ?",

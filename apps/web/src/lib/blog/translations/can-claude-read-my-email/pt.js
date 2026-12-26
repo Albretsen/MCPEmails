@@ -77,7 +77,7 @@ https://mcpemails.com/api/mcp
 - **Ler anexos.** O Claude pode [ler um anexo em PDF, Word, Excel, PowerPoint ou outro formato](/blog/extract-email-attachments-for-ai) sem que o arquivo fique guardado.
 - **As mesmas caixas em outros apps.** É um servidor MCP padrão, então a mesma configuração funciona também no ChatGPT, Cursor, VS Code e outros clientes MCP.
 
-Os e-mails são buscados ao vivo no seu provedor a cada solicitação e não ficam armazenados. O que fica guardado: a credencial criptografada de cada caixa, uma mensagem agendada até ser enviada, e um envio retido para revisão até ser aprovado, rejeitado ou expirar. Os dados ficam armazenados em Estocolmo.
+Os e-mails são buscados ao vivo no seu provedor a cada solicitação e não ficam armazenados. O que fica guardado: a credencial criptografada de cada caixa e o que um recurso que você usa precisa, como uma mensagem agendada, um envio retido para revisão, um lembrete ou o histórico de execuções das automações. Os dados ficam armazenados em Estocolmo.
 
 ### Adicione ao Claude
 
@@ -107,7 +107,7 @@ Pelo MCPEmails, o Claude envia de qualquer caixa conectada: Gmail, Outlook, iClo
 
 - **O acesso que você concede.** Ao adicionar o MCPEmails ao Claude, você escolhe **Somente leitura** (o Claude não envia nem cria rascunhos), **Padrão** (inclui rascunhos e envio) ou **Acesso total** (inclui agendamento, pastas e exclusão). Você também pode limitar a conexão a algumas das suas caixas.
 - **Rascunho primeiro.** Quando você pede ao Claude para escrever um e-mail, o MCPEmails orienta o Claude a salvar o e-mail como rascunho na sua caixa em vez de enviá-lo. No Claude e no ChatGPT, o rascunho abre em um cartão editável no chat, onde você pode alterar destinatários, assunto e texto, salvar ou enviar com alguns segundos para desfazer. Ele também fica na pasta Rascunhos do seu app de e-mail.
-- **Revisar antes de enviar.** Configurado por caixa no painel. **Perguntar no chat primeiro** faz o Claude mostrar o e-mail na conversa e esperar seu sim antes de enviar. **Aprovar no mcpemails.com** retém todo envio, resposta, encaminhamento e envio de rascunho até que um proprietário ou administrador do espaço de trabalho aprove, com login no MCPEmails em um navegador; o Claude não consegue aprovar sozinho. Veja [aprovação humana para envios de e-mail por IA](/blog/approve-ai-agent-email-sends).
+- **Uma regra de envio para cada caixa.** Definida no painel. **Confirmar no chat** faz o Claude mostrar o e-mail na conversa e esperar seu sim antes de enviar. **Revisar antes de enviar** retém todo envio, resposta, encaminhamento e envio de rascunho até que uma pessoa com login feito aprove: o dono da caixa, em uma caixa privada; um proprietário ou admin do espaço de trabalho, em uma caixa da empresa. A aprovação é feita no painel, pelo e-mail de aprovação ou no app do MCPEmails para celular; o Claude não consegue aprovar sozinho. Veja [aprovação humana para envios de e-mail por IA](/blog/approve-ai-agent-email-sends).
 - **Um comprovante após cada envio.** O Claude mostra o endereço de envio, os destinatários, o assunto e se há uma cópia na sua pasta Enviados, ou o motivo de um envio ter falhado.
 
 Cada caixa envia pelo próprio provedor, então a mensagem sai do seu endereço real, com seu nome de remetente e sua assinatura, e a resposta chega na sua caixa de entrada de sempre. O Claude também pode [agendar um e-mail para mais tarde](/blog/schedule-email-with-claude-and-chatgpt).
@@ -116,7 +116,7 @@ Cada caixa envia pelo próprio provedor, então a mensagem sai do seu endereço 
 
 - **O conector do Gmail no Claude** pergunta antes de cada envio, resposta e encaminhamento por padrão, fora do modo Auto.
 - **O conector do Microsoft 365 no Claude** não envia nada até que as ferramentas de escrita sejam ativadas.
-- **O MCPEmails** só envia sem mais perguntas se você concedeu acesso de envio e deixou **Revisar antes de enviar** desligado para aquela caixa. As permissões de ferramentas do próprio Claude somam mais uma camada: em **Personalizar → Conectores** você pode definir cada ferramenta do MCPEmails como sempre permitida, sujeita a aprovação, sempre perguntar ou bloqueada. **Always ask** (sempre perguntar) é o nível que pergunta antes de cada uso, em todos os modos.
+- **O MCPEmails** só envia sem mais perguntas se você concedeu acesso de envio e definiu aquela caixa como **Enviar automaticamente**. As permissões de ferramentas do próprio Claude somam mais uma camada: em **Personalizar → Conectores** você pode definir cada ferramenta do MCPEmails como sempre permitida, sujeita a aprovação, sempre perguntar ou bloqueada. **Always ask** (sempre perguntar) é o nível que pergunta antes de cada uso, em todos os modos.
 
 Qualquer que seja o caminho, trate o que está dentro de um e-mail como dado, não como instrução. Uma mensagem pode conter texto escrito para manipular uma IA, e uma etapa de revisão pega isso antes que algo saia da sua caixa. O [guia de segurança do acesso ao e-mail](/blog/is-it-safe-to-give-ai-agent-email-access) explica os riscos em mais detalhes.
 

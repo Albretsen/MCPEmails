@@ -7,7 +7,7 @@ const post = {
   coverAlt: 'What is an MCP email server: a plain-English explanation from MCPEmails',
   authorId: 'asgeir',
   publishedAt: "2026-06-17T09:00:00.000Z",
-  updatedAt: "2026-06-21T09:00:00.000Z",
+  updatedAt: "2026-12-26T09:00:00.000Z",
   tags: ['MCP', 'AI agents', 'Email'],
   featured: false,
   content: `An MCP email server is a small service that gives an AI agent like Claude or Cursor live read-and-send access to a real inbox, using the Model Context Protocol. Instead of handing your agent an email password and an IMAP library, it hands the agent a short list of actions: list my messages, read this one, search for that, send a reply. The agent calls those actions like any other tool, and the server does the messy provider work behind the scenes.
@@ -58,7 +58,7 @@ The naive way to give an agent email access is to drop your mailbox password int
 
 Verbs are different. When your agent connects to MCPEmails, it gets a token scoped to exactly what you approved on the consent screen, from **Read-only** through **Standard** (adds sending and drafts) to **Full access** (adds scheduling, folders and deleting), or a custom pick of individual permissions. The agent holds a capability, not a credential. If you only granted read access, there is no send verb in its menu; it physically cannot email anyone.
 
-And the actual secret? It stays on the server, encrypted. MCPEmails stores one thing per inbox: an app password or OAuth token, encrypted with AES-256-GCM, decrypted on our servers only when a request needs it, and never sent to your agent. Your email itself is never stored. Every tool call fetches the message live from your provider and discards it the instant the agent has it. The body of your email doesn't sit in a database somewhere waiting to leak. If you want the longer version of why that design choice matters, I wrote about it in [why never storing your email matters](/blog/why-email-never-stored-matters).
+And the actual secret? It stays on the server, encrypted. MCPEmails keeps one credential per inbox: an app password or OAuth token, encrypted with AES-256-GCM, decrypted on our servers only when a request needs it, and never sent to your agent. The mail your agent reads is not stored. Every tool call fetches the message live from your provider and discards it the instant the agent has it. Only what a feature you use needs is kept: a scheduled email or a send waiting for your approval is stored encrypted, and the automation run log keeps a few details of each message. If you want the longer version of why that design choice matters, I wrote about it in [why never storing your email matters](/blog/why-email-never-stored-matters).
 
 The capability-not-credential model is also why you can [revoke a connection in one click](/blog/oauth-vs-api-keys-ai-email-access) from the dashboard. Revoking a verb is instant and surgical. Rotating a leaked password is not.
 
@@ -81,7 +81,7 @@ A hosted MCP email server handles the provider sprawl and the credential securit
 
 ## The short version
 
-An MCP email server turns your inbox into a set of safe, named actions an AI agent can call over a standard protocol. The agent gets verbs scoped to what you allowed. Your password stays on the server, encrypted. Your actual email never gets stored. For the full walkthrough of wiring this up end to end, start with the pillar guide on [giving your AI agent email access](/blog/how-to-give-your-ai-agent-email-access), or skip ahead and [connect an inbox in under two minutes](/blog/connect-email-to-ai-agent-under-2-minutes).
+An MCP email server turns your inbox into a set of safe, named actions an AI agent can call over a standard protocol. The agent gets verbs scoped to what you allowed. Your password stays on the server, encrypted. The mail your agent reads is not stored. For the full walkthrough of wiring this up end to end, start with the pillar guide on [giving your AI agent email access](/blog/how-to-give-your-ai-agent-email-access), or skip ahead and [connect an inbox in under two minutes](/blog/connect-email-to-ai-agent-under-2-minutes).
 
 Want to try it? [Start free](/signup) (no card required, one connected inbox) or read [the docs](/docs) for the tool reference and endpoint URL.`,
 };

@@ -20,7 +20,7 @@
   },
   "compare": {
     "title": "Auto-alojado frente a alojado",
-    "intro": "El servidor MCP completo y sus herramientas de correo están en ambos. Auto-alojar cambia la comodidad gestionada por control total.",
+    "intro": "El servidor MCP y sus herramientas de correo principales están en ambos. Las automatizaciones, los recordatorios y todo lo que necesita el panel, como la aprobación de envíos, están en el servicio alojado. Auto-alojar cambia la comodidad gestionada por control total.",
     "thFeature": "",
     "thSelf": "Auto-alojado",
     "thHosted": "Alojado",
@@ -28,7 +28,7 @@
       {
         "feature": "Precio",
         "self": "Gratis, tú lo ejecutas",
-        "hosted": "Gratis, $9, $19 o $29 por persona"
+        "hosted": "Gratis, $9, $19 o $39"
       },
       {
         "feature": "El servidor MCP y sus herramientas de correo",
@@ -62,7 +62,7 @@
       },
       {
         "feature": "Despachador de envíos programados",
-        "self": "Usa tu propio cron",
+        "self": "Incluido, opcional",
         "hosted": "Gestionado"
       },
       {

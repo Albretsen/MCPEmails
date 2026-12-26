@@ -1,6 +1,6 @@
 import { APP_STORE_URL, GOOGLE_PLAY_URL, storeLabels } from '@/lib/store-links.mjs';
 export const steps = [
-  ['Connect your mailbox', 'Keep your address and your email app. Sign in with Microsoft or Fastmail, or connect your provider with an app password.', '/connect', 'Find your provider'],
+  ['Connect your mailbox', 'Keep your address and your email app. Sign in with Microsoft, Fastmail or Zoho, or connect your provider with an app password.', '/connect', 'Find your provider'],
   ['Choose what AI can do', 'Start with read-only access. When you’re ready to send, you can require approval for each message.', '/docs/read-only-access', 'Explore permissions'],
   ['Ask in your own words', 'Link your AI app and ask which emails need an answer today. Save replies as drafts in the original threads.', '/docs/clients', 'Choose a setup guide'],
 ];

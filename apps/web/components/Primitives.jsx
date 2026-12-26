@@ -115,6 +115,24 @@ export function ProviderLogo({ kind, size = 22 }) {
       <path d="M6 9h12M6 12h8M6 15h5" stroke="#fff" strokeWidth="1.8" strokeLinecap="round"/>
     </svg>
   );
+  if (kind === "qq") return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none">
+      <rect x="2" y="4" width="20" height="16" rx="2" fill="#1E9BE9"/>
+      <text x="12" y="16" textAnchor="middle" fontFamily="Geist, sans-serif" fontWeight="700" fontSize="10.5" fill="#fff">QQ</text>
+    </svg>
+  );
+  if (kind === "netease") return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none">
+      <rect x="2" y="4" width="20" height="16" rx="2" fill="#D93A2B"/>
+      <path d="M6 9l6 4.5L18 9" stroke="#fff" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"/>
+    </svg>
+  );
+  if (kind === "company") return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="#0B1020" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
+      <rect x="5" y="3" width="14" height="18" rx="1.5"/>
+      <path d="M9 7.5h1.5M13.5 7.5H15M9 11.5h1.5M13.5 11.5H15M10 21v-4.5h4V21"/>
+    </svg>
+  );
   if (kind === "icloud") return (
     <svg width={size} height={size} viewBox="0 0 24 24" fill="none">
       <path d="M7.5 18.5h9.2a3.3 3.3 0 0 0 .3-6.58 4.5 4.5 0 0 0-8.63-1.6A3.75 3.75 0 0 0 7.5 18.5z"

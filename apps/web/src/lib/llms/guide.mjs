@@ -1,4 +1,4 @@
-import { MCP_URL } from '../clients/clients.mjs';
+import { MCP_URL, localizedClient } from '../clients/clients.mjs';
 import { clientUi, fill } from '../clients/ui.mjs';
 
 export function guidePath(locale, slug) {
@@ -15,7 +15,8 @@ function steps(items) {
   return items.map(({ h, p }, i) => `${i + 1}. **${inline(h)}** ${inline(p)}`).join('\n');
 }
 
-export function guideMarkdown(locale, client, content, canonical) {
+export function guideMarkdown(locale, entry, content, canonical) {
+  const client = localizedClient(entry, locale);
   const ui = clientUi(locale).page;
   const title = (section) => `## ${fill(section.title, { client: client.name })}`;
   const parts = [

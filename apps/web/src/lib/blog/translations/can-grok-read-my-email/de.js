@@ -36,7 +36,7 @@ Die Seite von Grok dokumentiert die Anmeldung mit einem Microsoft-Arbeits- oder 
 
 ## Wie MCPEmails die Lücke schließt
 
-MCPEmails ist ein gehosteter MCP-Server für E-Mails. Sie verbinden jedes Postfach einmal damit, und Grok erreicht alle über einen Custom Connector: Gmail mit einem App-Passwort von Google, [Outlook.com und Microsoft 365](/connect/outlook) mit Anmeldung bei Microsoft, [iCloud Mail](/connect/icloud), [Yahoo Mail](/connect/yahoo), Fastmail (oder per Fastmail-Anmeldung), Zoho und Yandex mit einem App-Passwort und jedes Postfach, das [IMAP und SMTP](/connect/imap) spricht.
+MCPEmails ist ein gehosteter MCP-Server für E-Mails. Sie verbinden jedes Postfach einmal damit, und Grok erreicht alle über einen Custom Connector: Gmail mit einem App-Passwort von Google, [Outlook.com und Microsoft 365](/connect/outlook) mit Anmeldung bei Microsoft, [iCloud Mail](/connect/icloud), [Yahoo Mail](/connect/yahoo), Fastmail (oder per Fastmail-Anmeldung), Zoho (oder per Zoho-Anmeldung) und Yandex mit einem App-Passwort und jedes Postfach, das [IMAP und SMTP](/connect/imap) spricht.
 
 ### In Grok hinzufügen
 
@@ -55,7 +55,7 @@ Was Sie über die integrierten Konnektoren hinaus bekommen:
 - **Anhänge lesen**, etwa eine PDF-, Word- oder Excel-Datei, ohne dass MCPEmails sie aufbewahrt.
 - **Dieselben Postfächer anderswo.** Dieselbe Verbindung funktioniert in [Claude](/docs/claude), [ChatGPT](/docs/chatgpt), Cursor und anderen MCP-Clients.
 
-E-Mails werden für jede Anfrage live bei Ihrem Anbieter abgerufen und nicht gespeichert. Gespeichert bleiben: die verschlüsselten Zugangsdaten jedes Postfachs, eine geplante Nachricht bis zu ihrem Versand und ein zur Prüfung zurückgehaltener Versand, bis er freigegeben oder abgelehnt wird oder abläuft.
+E-Mails werden für jede Anfrage live bei Ihrem Anbieter abgerufen und nicht gespeichert. Gespeichert bleiben: die verschlüsselten Zugangsdaten jedes Postfachs und das, was eine von Ihnen genutzte Funktion braucht, etwa eine geplante Nachricht, ein zur Prüfung zurückgehaltener Versand, eine Erinnerung oder das Ausführungsprotokoll der Automatisierungen.
 
 ## Grok Bot
 
@@ -75,7 +75,7 @@ Ja. Der Gmail-Konnektor von Grok sendet, antwortet und leitet weiter, sobald Sch
 
 - **Der Zugriff, den Sie gewähren.** Nur-Lese-Zugriff kann weder senden noch Entwürfe anlegen. Standard fügt Entwürfe und Senden hinzu. Sie können die Verbindung auch auf einige Ihrer Postfächer beschränken.
 - **Zuerst ein Entwurf.** Wenn Sie Grok bitten, eine E-Mail zu schreiben, weist MCPEmails es an, sie als Entwurf in Ihrem Postfach zu speichern, statt sie zu senden.
-- **Vor dem Senden prüfen.** Wird im Dashboard pro Postfach eingestellt. **Zuerst im Chat fragen** lässt Grok Ihnen die E-Mail zeigen und auf Ihr Ja warten. **Auf mcpemails.com freigeben** hält jedes Senden zurück, bis ein Inhaber oder Admin des Workspace es im Browser freigibt; Grok kann es nicht selbst freigeben. Siehe [menschliche Freigabe für E-Mails von KI-Agenten](/blog/approve-ai-agent-email-sends).
+- **Eine Versandregel für jedes Postfach.** Wird im Dashboard eingestellt. **Im Chat bestätigen** lässt Grok Ihnen die E-Mail zeigen und auf Ihr Ja warten. **Vor dem Senden prüfen** hält jedes Senden zurück, bis eine angemeldete Person es freigibt: bei einem privaten Postfach der Inhaber des Postfachs, bei einem Firmenpostfach ein Inhaber oder Admin des Workspace. Grok kann es nicht selbst freigeben. Siehe [menschliche Freigabe für E-Mails von KI-Agenten](/blog/approve-ai-agent-email-sends).
 
 Behandeln Sie den Text in einer E-Mail als Daten, nicht als Anweisungen: Eine Nachricht kann so geschrieben sein, dass sie eine KI steuert, und ein Prüfschritt fängt das ab, bevor etwas Ihr Postfach verlässt.
 

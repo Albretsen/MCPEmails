@@ -88,7 +88,7 @@
     },
     {
       "q": "Kann Antigravity Outlook-, Gmail- oder iCloud-E-Mails lesen?",
-      "a": "Ja. Im Marketplace von Antigravity gibt es ein Gmail-Plugin von Google. MCPEmails verbindet Outlook.com und Microsoft 365 über „Mit Microsoft anmelden“, Gmail, iCloud, Fastmail (oder per Fastmail-Anmeldung), Yahoo, Zoho und Yandex mit einem App-Passwort und jedes andere Postfach über IMAP und SMTP. Bei einem Microsoft-Arbeitskonto muss die IT-Administration die App eventuell einmalig freigeben."
+      "a": "Ja. Im Marketplace von Antigravity gibt es ein Gmail-Plugin von Google. MCPEmails verbindet Outlook.com und Microsoft 365 über „Mit Microsoft anmelden“; Gmail, iCloud, Yahoo und Yandex mit einem App-Passwort; Fastmail und Zoho mit ihrer eigenen Anmeldung oder einem App-Passwort; und jedes andere Postfach über IMAP und SMTP. Bei einem Microsoft-Arbeitskonto muss die IT-Administration die App eventuell einmalig freigeben."
     },
     {
       "q": "Kann ich statt OAuth einen API-Schlüssel verwenden?",

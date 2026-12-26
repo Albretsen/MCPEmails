@@ -27,7 +27,7 @@
   },
   "method": {
     "title": "How Microsoft 365 connects: Microsoft sign-in, sometimes with admin approval",
-    "body": "Microsoft 365 connects through <b>Microsoft Graph</b> with OAuth 2.0, not over IMAP. You sign in on Microsoft's own page and approve the permissions MCPEmails asks for: read and change mail (<b>Mail.ReadWrite</b>), send mail (<b>Mail.Send</b>), stay connected (<b>offline_access</b>) and your basic profile and email address. Microsoft shows MCPEmails as coming from a verified publisher. Whether you may approve those permissions yourself is decided by your organisation. Since late 2025 Microsoft's default consent policy no longer lets ordinary users approve mail permissions for an app, so in many organisations the first person to connect is asked for admin approval instead. An admin approves once for the whole organisation, not once per person."
+    "body": "Microsoft 365 connects through <b>Microsoft Graph</b> with OAuth 2.0, not over IMAP. You sign in on Microsoft's own page and approve the permissions MCPEmails asks for: read and change mail (<b>Mail.ReadWrite</b>), send mail (<b>Mail.Send</b>), stay connected (<b>offline_access</b>) and your basic profile and email address. For a shared or delegated mailbox it asks for <b>Mail.ReadWrite.Shared</b> and <b>Mail.Send.Shared</b> instead. Microsoft shows MCPEmails as coming from a verified publisher. Whether you may approve those permissions yourself is decided by your organisation. Since late 2025 Microsoft's default consent policy no longer lets ordinary users approve mail permissions for an app, so in many organisations the first person to connect is asked for admin approval instead. An admin approves once for the whole organisation, not once per person."
   },
   "setup": [
     {
@@ -90,7 +90,7 @@
     },
     {
       "q": "What can my AI do in Microsoft 365?",
-      "a": "Read, search, send, reply and forward; work with drafts; create and use folders, including nested ones; move, copy and archive; flag; delete to trash or permanently; send up to 15 MB of attachments per message, and download attachments or forward originals up to 25 MB; schedule sends; run automation rules; and manage your signature."
+      "a": "Read, search, send, reply and forward; work with drafts; create and use folders, including nested ones; move, copy and archive; flag; delete to trash or permanently; send up to 15 MB of attachments per message, and download attachments or forward originals up to 25 MB; schedule sends; run automation rules; and manage your signature. Your calendar and saved contacts connect separately, under Calendars and Contacts in the dashboard."
     },
     {
       "q": "Is my email stored on your servers?",

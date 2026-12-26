@@ -31,13 +31,13 @@ Nommez le compte. Les adresses fonctionnent partout où un identifiant fonctionn
 
 Vous pouvez aussi imposer ce cadrage en dehors du prompt. Dans le tableau de bord, chaque clé API possède un réglage **Accès aux boîtes** (Inbox access) : toutes les boîtes, ou une liste explicite. Une clé limitée à la boîte de votre activité secondaire ne peut pas lire les deux autres, quoi que dise un prompt.
 
-## Le fan-out, c'est l'agent qui appelle une fois par boîte
+## Chercher dans toutes les boîtes à la fois
 
-C'est le point que l'on comprend souvent de travers : **un appel atteint une seule boîte.** Lister, lire, rechercher, déplacer et supprimer sont toujours limités à une seule boîte, et il n'y a pas de fan-out automatique. Donc « cherche dans tous mes comptes » revient à ce que l'agent lance la recherche une fois par boîte et fusionne lui-même les résultats. Cela fonctionne bien, avec trois conséquences :
+Avec Pro et Business, un seul appel peut lister ou rechercher dans toutes les boîtes connectées et renvoyer un seul résultat fusionné. Avec les formules Gratuit et Personal, **un appel atteint une seule boîte** : « cherche dans tous mes comptes » revient donc à ce que l'agent lance la recherche une fois par boîte et fusionne lui-même les résultats. Lire un message, déplacer et supprimer sont limités à une seule boîte, quelle que soit la formule. Trois choses aident dans les deux cas :
 
 - Laissez-le appeler \`inbox_list\` d'abord, ou indiquez combien de comptes vous avez. S'il suppose qu'il y en a un, il rendra un rapport très assuré sur une seule boîte.
-- Demandez une réponse fusionnée (« une seule liste combinée, étiquetée avec le compte d'origine »), sinon vous recevrez trois rapports séparés.
-- Le volume augmente avec le nombre de boîtes. Un tri sur trois boîtes représente au moins trois appels, pas un.
+- Demandez une réponse fusionnée (« une seule liste combinée, étiquetée avec le compte d'origine »), sinon vous risquez de recevoir trois rapports séparés.
+- Avec les formules Gratuit et Personal, le volume augmente avec le nombre de boîtes. Un tri sur trois boîtes représente au moins trois appels, pas un.
 
 ## Noms et identité d'expéditeur
 
@@ -56,9 +56,9 @@ Les signatures sont elles aussi propres à chaque boîte : une signature formell
 
 ## Validation des envois, boîte par boîte
 
-La validation se configure boîte par boîte. Chaque boîte a un réglage **Vérifier avant d'envoyer** (Review before sending) avec trois options : envoyer immédiatement, afficher une carte de validation dans la conversation avec l'IA, ou valider uniquement dans le tableau de bord.
+La validation se configure boîte par boîte. Ouvrez la boîte dans le tableau de bord et choisissez sa **Règle d’envoi** : **Vérifier avant l’envoi** (rien ne part tant qu'une personne connectée n'a pas approuvé ; cochez **Afficher la carte de vérification dans le chat** pour voir aussi l'e-mail dans la conversation), **Confirmer dans le chat** (l'assistant vous montre l'e-mail et vous demande un oui dans la conversation, ce qui n'est pas une approbation par une personne connectée) ou **Envoyer automatiquement** (pas de confirmation systématique ; les blocages de sécurité s'appliquent toujours).
 
-C'est ce qui rend un montage mixte confortable : laissez la boîte de votre activité secondaire en envoi immédiat, et retenez chaque envoi professionnel pour validation. Dans les deux modes de validation, l'e-mail est préparé mais pas remis, et l'approbation n'a lieu que dans une session de navigateur connectée détenue par un propriétaire ou un administrateur. La carte affichée dans la conversation est un confort, pas une frontière de permissions. [La validation humaine des envois par un agent IA](/blog/approve-ai-agent-email-sends) entre davantage dans le détail.
+C'est ce qui rend un montage mixte confortable : laissez la boîte de votre activité secondaire sur **Envoyer automatiquement**, et retenez chaque envoi professionnel pour validation. Avec **Vérifier avant l’envoi**, l'e-mail est préparé mais pas remis tant qu'une personne connectée ne l'a pas approuvé : le propriétaire de la boîte pour une boîte privée, un propriétaire ou un administrateur de l'espace de travail pour une boîte d'entreprise. Approuvez sur la page **Approbations**, depuis l'e-mail d'approbation ou dans l'application mobile MCPEmails. La carte dans la conversation peut rejeter un envoi, mais pas en approuver un. [La validation humaine des envois par un agent IA](/blog/approve-ai-agent-email-sends) entre davantage dans le détail.
 
 ## Trois routines multi-boîtes à reprendre
 
@@ -82,7 +82,7 @@ Les configurations mixtes sont le cas normal, et les fournisseurs ne s'accordent
 - **IMAP a des dossiers.** Un déplacement est un déplacement : le message quitte un dossier et arrive dans un autre.
 - **Outlook a des dossiers imbriqués.** Un déplacement est un déplacement, comme en IMAP, et les dossiers peuvent se trouver dans d'autres dossiers. Outlook n'a pas de libellés : l'action de libellé d'une automatisation applique donc une catégorie Outlook.
 - **Les noms de dossiers diffèrent.** Archive, All Mail, Spam, Junk et les noms localisés varient selon le fournisseur. Faites appeler \`folder_list\` par l'agent sur la boîte qu'il s'apprête à toucher.
-- **Le cadrage par dossiers vaut pour une boîte.** Restreindre une recherche à un ensemble de dossiers s'applique à l'intérieur d'une seule boîte, donc une recherche par dossiers sur plusieurs comptes reste un appel par compte.
+- **Le cadrage par dossiers vaut pour une boîte.** Restreindre une recherche à un ensemble de dossiers s'applique à l'intérieur d'une seule boîte, donc nommez la boîte quand vous limitez une recherche à des dossiers.
 
 [Libellés Gmail et dossiers IMAP](/blog/gmail-labels-vs-imap-folders-ai-agents) explique ce que « archiver » signifie vraiment de chaque côté.
 
@@ -90,12 +90,12 @@ Les configurations mixtes sont le cas normal, et les fournisseurs ne s'accordent
 
 Les boîtes connectées sont ce sur quoi les forfaits sont tarifés :
 
-- **Free.** Une boîte connectée.
+- **Gratuit.** Une boîte connectée.
 - **Personal.** Quelques boîtes pour une seule personne, une limite de débit en rafale plus élevée, support prioritaire par e-mail.
-- **Pro.** Plus de boîtes pour une personne qui gère une activité professionnelle, une limite de débit en rafale plus élevée encore, un historique analytique plus long, des webhooks pour les nouveaux messages.
-- **Business.** Pour une équipe, facturé par personne. Chacun connecte ses propres boîtes en privé, les adresses partagées sont communes à toute l'entreprise (un lot inclus, avec un tarif par boîte au-delà), avec des rôles, des administrateurs qui valident les envois retenus, un espace de travail distinct par client ou par activité.
+- **Pro.** Plus de boîtes pour une personne qui gère une activité professionnelle, une recherche unique dans toutes les boîtes, des rappels de relance et la mise en attente, un brief du matin, vos propres instructions pour l'IA par boîte, des webhooks pour les nouveaux messages, une limite de débit en rafale plus élevée encore, un historique analytique plus long.
+- **Business.** Pour une équipe, avec des membres sans coût supplémentaire. Chacun connecte ses propres boîtes en privé, les adresses partagées sont communes à toute l'entreprise, un lot de boîtes est inclus avec un tarif par boîte au-delà, avec des rôles, des administrateurs qui valident les envois retenus, un espace de travail distinct par client ou par activité.
 
-Une routine multi-boîtes représente un appel par boîte, donc votre nombre de boîtes détermine le volume autant que vos habitudes. Les tarifs et le nombre de boîtes à jour sont sur la page [tarifs](/pricing).
+Avec les formules Gratuit et Personal, une routine multi-boîtes représente un appel par boîte, donc votre nombre de boîtes détermine le volume autant que vos habitudes. Les tarifs et le nombre de boîtes à jour sont sur la page [tarifs](/pricing).
 
 ## FAQ
 
@@ -106,10 +106,10 @@ Par \`inbox_list\`, qui renvoie l'adresse et le nom affiché de chaque boîte qu
 Oui, quand vous envoyez depuis la boîte propriétaire de l'adresse : chaque boîte envoie via son propre fournisseur, son nom affiché et sa signature. Une adresse From différente fonctionne sur une boîte IMAP une fois vérifiée avec un code envoyé à cette adresse. Outlook envoie depuis l'adresse connectée, et une adresse From non vérifiée est refusée.
 
 **Puis-je laisser l'agent envoyer librement depuis une boîte et en retenir une autre ?**
-Oui. La vérification avant envoi est un réglage par boîte, donc une boîte peut envoyer immédiatement pendant qu'une autre attend votre approbation dans un navigateur connecté.
+Oui. La **Règle d’envoi** se règle boîte par boîte, donc une boîte peut envoyer automatiquement pendant qu'une autre attend l'approbation d'une personne connectée.
 
 **Mon courrier de tous ces comptes est-il stocké quelque part ?**
-Non. Le contenu des messages est récupéré en direct chez votre fournisseur à chaque demande, puis écarté. Seule la référence de connexion chiffrée du fournisseur est conservée. Voir [sécurité](/security).
+Pas le courrier que lit votre agent : il est récupéré en direct chez votre fournisseur à chaque demande, puis écarté. L'identifiant de connexion chiffré du fournisseur est conservée, ainsi que ce dont a besoin une fonction que vous activez, par exemple un e-mail programmé ou un envoi en attente d'approbation. Voir [sécurité](/security).
 
 ## Prochaine étape
 

@@ -56,7 +56,7 @@ Jedes Plugin ist eine eigene Verbindung mit eigener Anmeldung, und ChatGPT muss 
 
 ## iCloud Mail in Claude
 
-Claude hat zwei eigene E-Mail-Konnektoren, einen für Gmail und einen für geschäftliche Microsoft 365-Konten. Eine iCloud-Option gibt es in Claude nicht. Apple erlaubt zwar, dass eine unterstützte App eines anderen Entwicklers iCloud Mail mit dem Apple Account statt mit einem App-spezifischen Passwort autorisiert, aber Claude hat keinen solchen Konnektor, und MCPEmails verbindet iCloud mit einem App-spezifischen Passwort über IMAP. [Kann Claude meine E-Mails lesen?](/blog/can-claude-read-my-email) geht die Optionen von Claude Postfach für Postfach durch.
+Claude hat zwei eigene E-Mail-Konnektoren, einen für Gmail und einen für Microsoft 365 (geschäftliche Konten und, in den Einzeltarifen, persönliche Outlook.com-Konten). Eine iCloud-Option gibt es in Claude nicht. Apple erlaubt zwar, dass eine unterstützte App eines anderen Entwicklers iCloud Mail mit dem Apple Account statt mit einem App-spezifischen Passwort autorisiert, aber Claude hat keinen solchen Konnektor, und MCPEmails verbindet iCloud mit einem App-spezifischen Passwort über IMAP. [Kann Claude meine E-Mails lesen?](/blog/can-claude-read-my-email) geht die Optionen von Claude Postfach für Postfach durch.
 
 Um iCloud in Claude zu nutzen, fügen Sie einen MCP-Server hinzu, der die iCloud-Verbindung hält, und genau das ist MCPEmails. Es verbindet sich mit iCloud auf dieselbe Weise wie das Plugin von OpenAI, mit einem App-spezifischen Passwort über IMAP, und stellt das Postfach dann jeder App bereit, die das Model Context Protocol spricht: Claude, ChatGPT, Cursor und den anderen [unterstützten Clients](/docs/clients).
 
@@ -78,9 +78,9 @@ MCPEmails lohnt einen Blick, wenn:
 - **Sie mehr als ein Postfach haben.** Verbinden Sie iCloud, Gmail, Yahoo, Outlook.com, GMX und Firmenpostfächer per IMAP mit einem Konto, und jeder Client sieht alle über eine URL. [Mehrere Gmail-Konten mit Claude und ChatGPT verbinden](/blog/multiple-email-accounts-in-claude-and-chatgpt) zeigt, wie der Agent sie auseinanderhält.
 - **Sie E-Mails ablegen und aufräumen wollen**, nicht nur lesen: Ordner, Verschieben, Archivieren, geplante Sendungen und feste Regeln.
 
-In ChatGPT wird MCPEmails als benutzerdefinierter MCP-Server hinzugefügt, den OpenAI auf chatgpt.com für Business und Enterprise/Edu aufführt, in Pro nur mit Lese- und Abruf-Tools und in Free gar nicht. Die [Einrichtungsseite für ChatGPT](/docs/chatgpt) enthält die Schritte.
+In ChatGPT ist MCPEmails das Plugin **Any Mailbox** im Plugin-Verzeichnis und lässt sich in jedem Tarif installieren. In einem Business- oder Enterprise-Workspace muss ein Admin es eventuell erst zulassen, und als Ausweichlösung bleibt ein benutzerdefinierter MCP-Server. Die [Einrichtungsseite für ChatGPT](/docs/chatgpt) enthält die Schritte.
 
-Ihre E-Mails werden von MCPEmails nie gespeichert. Jede Nachricht wird live von Apple abgerufen, wenn der Agent danach fragt, und nur das verschlüsselte App-spezifische Passwort wird aufbewahrt. Widerrufen Sie dieses Passwort bei Apple, ist das Postfach sofort getrennt.
+MCPEmails speichert die E-Mails nicht, die Ihr Agent liest. Jede Nachricht wird live von Apple abgerufen, wenn der Agent danach fragt. Aufbewahrt werden das verschlüsselte App-spezifische Passwort und das, was eine von Ihnen genutzte Funktion braucht, etwa eine geplante Nachricht oder ein Versand, der auf Freigabe wartet. Widerrufen Sie dieses Passwort bei Apple, ist das Postfach sofort getrennt.
 
 ## FAQ
 
@@ -94,7 +94,7 @@ Nein. Es meldet sich bei den Mailservern von iCloud an, nicht bei der Mail-App, 
 Weil das Plugin ein App-spezifisches Passwort erwartet, nicht Ihr normales Passwort. Apple lässt zwar [unterstützte Drittanbieter-Apps](https://support.apple.com/de-de/102654) direkt mit dem Apple Account auf iCloud Mail zugreifen, alle anderen bekommen ein App-spezifisches Passwort; so verbindet auch MCPEmails iCloud, über IMAP. Erstellen Sie eines auf account.apple.com unter Anmelden und Sicherheit, App-spezifische Passwörter. Die Zwei-Faktor-Authentifizierung muss aktiv sein.
 
 **Hat Claude einen iCloud-Konnektor?**
-Nein. Die eigenen E-Mail-Konnektoren von Claude decken Gmail und geschäftliche Microsoft 365-Konten ab. Fügen Sie iCloud über einen MCP-Server als benutzerdefinierten Konnektor zu Claude hinzu: Verbinden Sie das Postfach mit einem App-spezifischen Passwort mit MCPEmails und fügen Sie \`https://mcpemails.com/api/mcp\` in Claude ein.
+Nein. Die eigenen E-Mail-Konnektoren von Claude decken Gmail und Microsoft 365 ab (geschäftliche Konten und, in den Einzeltarifen, persönliche). Fügen Sie iCloud über einen MCP-Server als benutzerdefinierten Konnektor zu Claude hinzu: Verbinden Sie das Postfach mit einem App-spezifischen Passwort mit MCPEmails und fügen Sie \`https://mcpemails.com/api/mcp\` in Claude ein.
 
 **Wie trenne ich iCloud vollständig von ChatGPT?**
 Trennen Sie das Plugin in den Einstellungen von ChatGPT und entfernen Sie dann das App-spezifische Passwort auf account.apple.com. Nur in ChatGPT zu trennen lässt das Passwort bei Apple gültig.

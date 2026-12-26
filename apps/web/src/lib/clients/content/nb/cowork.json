@@ -25,12 +25,12 @@
   },
   "method": {
     "title": "Slik kobler Cowork seg til: OAuth, ingen API-nøkkel",
-    "body": "Cowork bruker de egendefinerte koblingene på Claude-kontoen din, og Claude åpner tilkoblingen fra Anthropics sky, ikke fra datamaskinen din, også når du kjører Cowork i skrivebordsappen. Claude kjører standard MCP OAuth-flyt mot denne serveren. Som standard identifiserer den seg med sin publiserte klientidentitet, og den kan også registrere seg selv med <b>RFC 7591 dynamisk klientregistrering</b>. Begge deler støttes her, så du trenger ikke opprette noen klient-ID. Den autoriserer med <b>autorisasjonskode pluss PKCE</b> med S256, ingen klienthemmelighet sendes, og tokenet har bare de tilgangene (scopes) du godkjenner på samtykkeskjermen vår. Tilgangstokenet varer i én time og fornyes automatisk. Det vises under Dashboard, API Keys som <code>OAuth:</code> etterfulgt av klientnavnet, og det er der du tilbakekaller tilkoblingen."
+    "body": "Cowork bruker de egendefinerte koblingene på Claude-kontoen din, og Claude åpner tilkoblingen fra Anthropics sky, ikke fra datamaskinen din, også når du kjører Cowork i skrivebordsappen. Claude kjører standard MCP OAuth-flyt mot denne serveren. Som standard identifiserer den seg med sin publiserte klientidentitet, og den kan også registrere seg selv med <b>RFC 7591 dynamisk klientregistrering</b>. Begge deler støttes her, så du trenger ikke opprette noen klient-ID. Den autoriserer med <b>autorisasjonskode pluss PKCE</b> med S256, ingen klienthemmelighet sendes, og tokenet har bare de tilgangene (scopes) du godkjenner på samtykkeskjermen vår. Tilgangstokenet varer i én time og fornyes automatisk. Det vises under Dashbord, API-nøkler som <code>OAuth:</code> etterfulgt av klientnavnet, og det er der du tilbakekaller tilkoblingen."
   },
   "setup": [
     {
       "h": "Opprett en gratis konto og koble til en postkasse",
-      "p": "Registrer deg på mcpemails.com, uten kort, og koble til innboksen under Dashboard, Inboxes. Én innboks er gratis, for alltid."
+      "p": "Registrer deg på mcpemails.com, uten kort, og koble til innboksen under Dashbord, Innbokser. Én innboks er gratis, for alltid."
     },
     {
       "h": "Åpne siden for koblinger",
@@ -88,7 +88,7 @@
     },
     {
       "q": "Kan Cowork sende e-post uten at jeg ser det?",
-      "a": "Ja, hvis du tillater det. Sending krever tilgangen send:email, så et token uten den tilgangen kan ikke sende i det hele tatt. Eieren av en innboks kan også kreve menneskelig godkjenning i dashbordet, som holder tilbake hver sending, hvert svar, hver videresending, hvert utkast som sendes og hver planlagte sending til en person slipper den gjennom, uansett hvilken modus Cowork kjører i."
+      "a": "Ja, hvis du tillater det. Sending krever tilgangen send:email, så et token uten den tilgangen kan ikke sende i det hele tatt. En eier eller administrator av arbeidsområdet kan sette innboksens Senderegel til Se gjennom før sending, og da venter hver sending til en person godkjenner den, uansett hvilken modus Cowork kjører i."
     },
     {
       "q": "Lagres e-posten min på serverne deres?",

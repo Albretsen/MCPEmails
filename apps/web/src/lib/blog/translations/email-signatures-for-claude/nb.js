@@ -6,7 +6,7 @@ const translation = {
     'E-postsignaturer for Claude: angi en signatur per innboks én gang, så signerer Claude hver melding den sender, hos alle leverandører',
   content: `Når Claude sender en e-post for deg, bør den se ut som om du sendte den. Det inkluderer avslutningen: navnet ditt, tittelen din, firmalinjen din, den lenken til bestillingssiden din. Frem til nå måtte du enten skrive signaturen din inn i hver melding, eller godta e-post som sluttet litt brått. I dag endres det: **MCPEmails legger nå signaturen din automatisk til i hver melding Claude sender.**
 
-Signaturer er **per innboks**. Hver tilkoblet postkasse beholder sin egen, så gründerhatten havner på jobbadressen din og et enkelt "Mvh Sam" på den private. Når den først er satt, tenker du aldri på den igjen.
+Signaturer er **per innboks**. Hver tilkoblet postkasse beholder sin egen, så gründerhatten havner på jobbadressen din og et enkelt "Mvh Sam" på den private. Når den først er satt, tenker du aldri på den igjen. I et Business-arbeidsområde bruker en firmapostkasse uten egen signatur **Firmasignatur**, som en eier eller administrator setter under **Innstillinger**, **Felles postbokser**, og som fylles ut med hver avsenders navn, tittel, telefon og e-post.
 
 ## Hva som blir signert
 

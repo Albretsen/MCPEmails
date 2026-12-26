@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { Icon, Btn } from '../Primitives';
 import { useAppLocale } from '../i18n/AppLocaleProvider';
+import { isKey } from '@/lib/keyboard.mjs';
 
 // Both surfaces confirm the address from the signed-in session. The server
 // independently verifies it in case the active session changed during review.
@@ -213,8 +214,8 @@ export default function DeleteAccountSection({ email, onDeleted }) {
                     setError(null);
                   }}
                   onKeyDown={(e) => {
-                    if (e.key === 'Enter' && emailMatches) handleConfirm();
-                    if (e.key === 'Escape') handleCancel();
+                    if (isKey(e, 'Enter') && emailMatches) handleConfirm();
+                    if (isKey(e, 'Escape')) handleCancel();
                   }}
                   placeholder={email}
                   style={{ width: '100%', boxSizing: 'border-box' }}

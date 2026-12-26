@@ -1,77 +1,86 @@
 const translation = {
-  title: "Collega a ChatGPT l'email di lavoro sul tuo dominio",
+  title: 'Collega ChatGPT alla tua email: Yahoo, iCloud, Outlook, IMAP',
   description:
-    "Collega a ChatGPT una casella di lavoro sul tuo dominio con Any Mailbox: trova il provider di posta, inserisci i dati IMAP, limita l'accesso e fai una prova.",
+    'Collega una casella esistente a ChatGPT con Any Mailbox, scegli i permessi e prova l\'accesso IMAP. Con configurazione MCP personalizzata e istruzioni per Codex.',
   coverAlt:
     'Collegare ChatGPT e OpenAI Codex a Gmail, Outlook, iCloud, Fastmail e alle caselle IMAP con MCPEmails',
-  content: `Per collegare a ChatGPT l'email di lavoro sul tuo dominio, aggiungi la casella a MCPEmails con le impostazioni IMAP e SMTP del tuo provider di posta, poi apri [Any Mailbox in ChatGPT](https://chatgpt.com/plugins/plugin_asdk_app_6ace084f569081919174189f44ccc61e), seleziona **Connect** (Collega) e accedi. Any Mailbox è il plugin di MCPEmails nella directory dei plugin di ChatGPT e si installa con qualsiasi piano ChatGPT. I plugin Gmail e Outlook di ChatGPT raggiungono le caselle ospitate da Google e Microsoft, quindi per un indirizzo presso un provider di hosting o sul tuo server serve questa strada.
+  content: `Per una casella sul tuo dominio, usa il [connettore IMAP per ChatGPT](/connect/imap/chatgpt). Aggiungi la casella a MCPEmails, poi scegli **Any Mailbox** in ChatGPT. Per Gmail o Outlook, controlla se il tuo workspace offre già l'accesso che ti serve.
 
-Questa guida è per un indirizzo come orders@example.com. Per un indirizzo personale Outlook.com, Hotmail, Yahoo, iCloud o Gmail, usa la [pagina di configurazione di ChatGPT](/docs/chatgpt), che rimanda a una guida per ciascuno.
+Sono coinvolti due prodotti OpenAI, e si autenticano in modo diverso. ChatGPT esegue un flusso OAuth nel browser, quindi non c'è nessuna chiave API da incollare. OpenAI Codex gira nel terminale e usa invece una chiave bearer con scope limitati. Stesso endpoint, stessi strumenti.
 
-**Vai a:** [Trova il provider di posta](#passaggio-1-scopri-chi-ospita-la-casella) · [Collega la casella](#passaggio-2-collega-la-casella-a-mcpemails) · [Aggiungila a ChatGPT](#passaggio-3-apri-any-mailbox-in-chatgpt) · [Risoluzione dei problemi](#risoluzione-dei-problemi)
+**Vai a:** [Configurazione di ChatGPT](#passaggio-2-aggiungi-il-connettore-in-chatgpt) · [OpenAI Codex](#openai-codex-nel-terminale) · [Risoluzione dei problemi](#risoluzione-dei-problemi)
 
-## Come collegare la tua email di lavoro a ChatGPT
+## Come collegare l'email di lavoro a ChatGPT
 
-Per prima cosa controlla quali app consente la tua azienda. Se hai già accesso a un'app email approvata in ChatGPT, provala prima con un messaggio di prova. Per un indirizzo come orders@example.com ospitato fuori da Gmail o Outlook, [individua il tuo provider di posta](/connect/custom-domain) e collega la casella che riceve i messaggi nel passaggio 2. Scegli il [collegamento a ChatGPT](#passaggio-3-apri-any-mailbox-in-chatgpt) che il tuo workspace consente.
+Per prima cosa controlla quali app consente il tuo datore di lavoro. Se in ChatGPT hai già accesso a un'app di posta approvata, provala prima con un messaggio di prova. Per un indirizzo come orders@example.com ospitato fuori da Gmail o Outlook, [individua il tuo provider di posta](/connect/custom-domain) e collega la casella che riceve la posta nel passaggio 1. Scegli il [collegamento ChatGPT](#passaggio-2-aggiungi-il-connettore-in-chatgpt) consentito dal tuo workspace.
 
-Limita il primo collegamento a una sola casella di lavoro. Se orders@ inoltra al tuo indirizzo personale, collegare quella casella potrebbe esporre anche messaggi che non c'entrano. Chiedi al reparto IT una casella separata prima di [configurare una coda condivisa](/for/customer-support).
+Limita il primo collegamento a una sola casella di lavoro. Invia un messaggio di prova da Outlook o dalla webmail con un oggetto unico, poi prova questo in una nuova chat.
+
+> Cerca solo in orders@example.com “Order test 218”. Mostra mittente, data e oggetto. Lascia il messaggio dov'è e non modificare nulla.
+
+Se orders@ inoltra al tuo indirizzo personale, collegare quella casella potrebbe esporre anche messaggi non pertinenti. Chiedi all'IT una casella separata prima di [impostare una coda condivisa](/for/customer-support).
 
 ## Che cosa ti serve
 
-- **ChatGPT, con qualsiasi piano.** Any Mailbox si installa con qualsiasi piano ChatGPT, compresi Free, Go e Plus. In un workspace Business o Enterprise può servire che prima un amministratore lo consenta.
+- **ChatGPT, con qualsiasi piano.** Any Mailbox si installa su tutti i piani ChatGPT, compresi Free, Go e Plus. In un workspace Business o Enterprise un amministratore potrebbe doverlo consentire prima. I [server MCP personalizzati](https://help.openai.com/en/articles/12584461) hanno requisiti a parte.
 - **Un account MCPEmails gratuito.** [Crealo qui](/signup). Il piano gratuito include una casella collegata e non richiede carta di credito.
-- **I dati di accesso della casella.** L'indirizzo email completo, la sua password o una password per le app, e i nomi dei server IMAP e SMTP del tuo provider di posta.
+- **Una casella di posta.** Gmail, Outlook o Microsoft 365, iCloud, Fastmail, Yahoo, Zoho, Yandex o qualsiasi servizio che parli IMAP e SMTP.
 
-## Passaggio 1: scopri chi ospita la casella
+Se il tuo workspace ChatGPT non consente né Any Mailbox né un server MCP personalizzato, la stessa casella e lo stesso URL funzionano già in [Claude](/docs/claude), [Cursor](/docs/cursor), [VS Code](/docs/vscode) e negli altri [client supportati](/docs/clients).
 
-Il dominio del tuo indirizzo non dice dove si trova la casella. Tre casi coprono la maggior parte degli indirizzi aziendali:
+## Passaggio 1: collega la tua casella a MCPEmails
 
-- **Google Workspace.** La casella è una casella Gmail, e il plugin Gmail di ChatGPT può bastarti, se il tuo workspace lo consente. Per usarla con Any Mailbox, collegala con una password per le app di Google. Vedi la [configurazione di Google Workspace](/connect/google-workspace).
-- **Microsoft 365.** OpenAI descrive il proprio plugin Outlook per gli account di lavoro e della scuola, con l'approvazione di un amministratore. Con Any Mailbox, scegli **Outlook** e fai clic su **Collega con Microsoft**. Per un account Microsoft 365 di lavoro o della scuola può servire che un amministratore IT approvi l'app una volta per tutta l'organizzazione; la dashboard ti dà un link da inviargli. Vedi la [configurazione di Microsoft 365](/connect/office365).
-- **Un provider di hosting o un tuo server.** Una casella presso IONOS, STRATO, un hosting cPanel o un server di posta gestito dalla tua azienda è una casella IMAP. ChatGPT non ha un plugin suo per questo caso. Il resto della guida riguarda proprio questo.
+Nella dashboard di MCPEmails apri **Caselle**, poi **Collega casella**, poi scegli il tuo provider.
 
-Se non sai quale dei tre è il tuo, scrivi l'indirizzo nella [ricerca delle impostazioni IMAP e SMTP](/tools/email-settings-lookup). Legge i record MX del dominio e mostra quale provider gestisce la casella, con i nomi dei server e le porte.
+### Gmail e Google Workspace
 
-## Passaggio 2: collega la casella a MCPEmails
+Gmail si collega con una password per le app di Google via IMAP. Attiva la verifica in due passaggi, crea la password per le app su myaccount.google.com/apppasswords e incolla le 16 lettere insieme al tuo indirizzo Gmail completo; la tua normale password di Google non funziona. Un amministratore di Google Workspace può disattivare le password per le app per il dominio, quindi chiedi a lui se l'opzione non compare. La [guida passo passo per Gmail](/blog/connect-gmail-to-claude) riporta i passaggi.
 
-Nella dashboard di MCPEmails apri **Caselle**, poi **Collega casella**. Scegli **IMAP / SMTP**, poi **Inserisci le credenziali**. Controlla i nomi dei server e le porte con le impostazioni del tuo provider. Usa la password della casella o una password per le app, a seconda di ciò che viene richiesto. In **Impostazioni avanzate** puoi inserire un nome utente diverso o scegliere **Solo ricezione**.
+### iCloud, Fastmail, Yahoo e Zoho
 
-La [pagina del connettore IMAP per ChatGPT](/connect/imap/chatgpt) spiega ogni campo, e [IONOS](/connect/ionos/chatgpt) e [STRATO](/connect/strato/chatgpt) hanno pagine con i loro nomi di server. Tutti gli altri provider sono nelle [guide di configurazione](/connect) e nella [tabella dei provider](/docs/providers).
+Questi provider vogliono una password per le app, non quella che digiti sul web. Creala presso il provider, scegli il provider in MCPEmails e incollala. Fastmail e Zoho hanno anche un pulsante di accesso sulla loro scheda: **Accedi con Fastmail** e **Accedi con Zoho**. La [guida per iCloud, Fastmail e IMAP](/blog/connect-icloud-fastmail-imap-to-claude) riporta i passaggi esatti.
+
+### Outlook e Microsoft 365
+
+Outlook si collega con Accedi con Microsoft, non con una password per le app: scegli **Outlook**, fai clic su **Collega con Microsoft** e approva. Gli account personali Outlook.com, Hotmail, Live e MSN si collegano subito. Per gli account Microsoft 365 aziendali o scolastici può servire che prima un amministratore IT approvi l'app una volta per tutta l'organizzazione; la dashboard ti dà un link da inviargli. La [guida a Outlook e Microsoft 365](/blog/connect-outlook-microsoft-365-ai-agent-mcp) spiega i dettagli.
+
+### Qualsiasi altra casella IMAP
+
+Scegli **IMAP / SMTP**, poi **Inserisci le credenziali**. Controlla i nomi dei server e le porte nelle impostazioni del tuo host. Usa la password della casella o una password per le app, secondo quanto richiesto. In **Impostazioni avanzate** puoi inserire un nome utente diverso o scegliere **Solo ricezione**. Vedi la [tabella dei provider](/docs/providers) e le [guide alla configurazione](/connect).
 
 Collega più di una casella, se il tuo piano lo consente. ChatGPT le trova con \`inbox_list\`, quindi non devi mai incollare l'ID di una casella in un prompt.
 
-## Passaggio 3: apri Any Mailbox in ChatGPT
+## Passaggio 2: aggiungi il connettore in ChatGPT
 
-[**Apri Any Mailbox in ChatGPT**](https://chatgpt.com/plugins/plugin_asdk_app_6ace084f569081919174189f44ccc61e) e seleziona **Connect** (Collega), oppure prima **Install plugin** (Installa plugin), se lo vedi. Se non hai effettuato l'accesso, ChatGPT ti chiede di accedere e ti riporta alla stessa pagina. Il link funziona anche su telefono. Nell'app desktop, apri **Plugins** nella barra laterale e cerca Any Mailbox.
+**La strada più rapida: la directory dei plugin.** Dal 16 novembre 2026 MCPEmails è nella directory dei plugin di ChatGPT con il nome **Any Mailbox**. In ChatGPT apri **Plugins**, cerca Any Mailbox, scegli **Install plugin** (Installa plugin) se compare, poi **Connect** (Collega) quando richiesto, e accedi a MCPEmails. Any Mailbox si installa su tutti i piani ChatGPT, compresi Free, Go e Plus. In un workspace Business o Enterprise un amministratore potrebbe doverlo consentire prima. Se il tuo workspace non lo consente, aggiungi un server MCP personalizzato con i passaggi qui sotto.
 
-In un workspace Business o Enterprise può servire che prima un amministratore consenta Any Mailbox. Se il workspace non lo consente, un amministratore può aggiungere MCPEmails come server MCP personalizzato. OpenAI offre i [server MCP personalizzati](https://help.openai.com/en/articles/12584461) ai workspace Business, Enterprise ed Edu, solo su chatgpt.com:
-
-1. Su chatgpt.com apri **Plugins**, seleziona il pulsante più e scegli **Add custom MCP server** (Aggiungi server MCP personalizzato).
-2. Chiamalo MCPEmails e incolla questo URL in **Connection** (Connessione):
+1. Su chatgpt.com apri **Plugins**, poi **Personal** (Personali) e fai clic su **Add** (Aggiungi) in alto a destra.
+2. Scegli **Add custom MCP server** (Aggiungi server MCP personalizzato) e chiamalo MCPEmails.
+3. In **Connection** (Connessione) incolla questo URL:
 
 \`\`\`
 https://mcpemails.com/api/mcp
 \`\`\`
 
-3. Scegli **OAuth**, spunta **I understand and want to continue** (Ho capito e voglio continuare) e fai clic su **Create as a plugin** (Crea come plugin).
-4. Accedi con MCPEmails e approva.
-5. In una chat digita **@** e scegli MCPEmails. La scelta vale per quel messaggio, quindi menziona di nuovo MCPEmails con @ quando una richiesta successiva riguarda la tua email.
+4. Scegli **OAuth**, spunta **I understand and want to continue** (Ho capito e voglio continuare) e fai clic su **Create as a plugin** (Crea come plugin).
+5. Accedi con MCPEmails e approva.
+6. In una chat digita **@** e scegli MCPEmails. La scelta vale per quel messaggio, quindi menziona di nuovo MCPEmails con @ quando una richiesta successiva riguarda la tua email.
 
-OpenAI sposta questi menu di tanto in tanto, quindi controlla il percorso aggiornato nella [pagina di configurazione di ChatGPT](/docs/chatgpt).
+Scegli OAuth, non "nessuna autenticazione". Questo server rifiuta le chiamate anonime, quindi un connettore creato senza autenticazione sembra a posto durante la configurazione e poi fallisce alla prima chiamata a uno strumento, ed è proprio questo a trarre in inganno. Con OAuth, ChatGPT si registra da solo e completa un flusso authorization code con PKCE: nessun client ID da creare, nessun client secret da nessuna parte. OpenAI sposta questi menu di tanto in tanto, quindi controlla il percorso aggiornato nella [pagina di configurazione di ChatGPT](/docs/chatgpt).
 
-## Passaggio 4: limita ChatGPT alla casella di lavoro
+## Passaggio 3: approva solo gli scope che ti servono
 
-La schermata di consenso è nostra, non di OpenAI. Per ChatGPT si apre su **Accesso completo**, perché ChatGPT non torna a chiedere altri permessi in un secondo momento. Per un primo collegamento scegli **Sola lettura** e **Caselle specifiche**, togli la spunta a tutte le caselle tranne l'indirizzo di lavoro, poi fai clic su **Consenti l'accesso**. **Sola lettura** basta per smistare, riassumere e trovare le cose, ed esclude ogni azione irreversibile. **Personalizza i permessi** elenca tutti e nove i permessi (lettura, ricerca, invio, cartelle, eliminazione, bozze, contatti, programmazione e automazioni).
+La schermata di consenso è nostra, non di OpenAI. Per ChatGPT si apre su **Accesso completo**, perché ChatGPT non torna a chiedere altri permessi in un secondo momento. Se vuoi un livello più ristretto, sceglilo prima di fare clic su **Consenti l'accesso**: **Sola lettura** basta per smistare, riassumere e trovare le cose, ed esclude ogni azione irreversibile. **Personalizza i permessi** elenca tutti e nove i permessi (lettura, ricerca, invio, cartelle, eliminazione, bozze, contatti, programmazione e automazioni). Per impostazione predefinita la schermata rende inoltre raggiungibili tutte le caselle del workspace, comprese quelle che collegherai in seguito; per limitare l'accesso, scegli lì caselle specifiche.
 
-Concedere troppo poco non è un problema: si rimedia. Quando a uno strumento serve un permesso che il collegamento di ChatGPT non ha, il risultato dello strumento dice quale manca e chiede a ChatGPT di ricollegarsi. Il proprietario di una casella può anche richiedere l'[approvazione di una persona](/blog/approve-ai-agent-email-sends) nella dashboard, che mette in attesa ogni invio, risposta, inoltro, invio di una bozza e invio programmato finché qualcuno non lo sblocca.
+Concedere troppo poco non è un problema: si rimedia. Quando a uno strumento serve un permesso che il collegamento di ChatGPT non ha, il risultato dello strumento dice quale manca e chiede a ChatGPT di ricollegarsi. Un proprietario o un amministratore del workspace può anche richiedere l'[approvazione di una persona](/blog/approve-ai-agent-email-sends) impostando una casella su **Controlla prima di inviare** nella dashboard: ogni invio, risposta, inoltro, invio di una bozza e invio programmato resta così in attesa finché non lo approva una persona che ha effettuato l'accesso.
 
-## Passaggio 5: verifica con un messaggio
+## Passaggio 4: dai a ChatGPT un primo compito sicuro
 
-Invia all'indirizzo di lavoro un messaggio di prova da Outlook o dalla webmail, con un oggetto unico, poi prova questo in una nuova chat.
+Inizia in sola lettura:
 
-> Cerca solo in orders@example.com “Test ordine 218”. Mostra mittente, data e oggetto. Lascia il messaggio dov'è e non modificare nulla.
+> Riassumi le mie tre email non lette più recenti e segnalami quelle che richiedono una risposta entro oggi. Non inviare, spostare o eliminare nulla.
 
-Se ChatGPT risponde senza guardare la tua posta, digita **@** e scegli Any Mailbox. Quando la ricerca funziona, prova con:
+ChatGPT trova prima la casella, poi legge solo i messaggi che gli servono. Quando funziona, prova con:
 
 - "Trova la fattura di Stripe del mese scorso e dimmi l'importo."
 - "Prepara una risposta all'ultimo messaggio di Alex, ma lasciala come bozza."
@@ -81,44 +90,55 @@ Per le routine da ripetere, parti dal [playbook per lo smistamento della casella
 
 ## Che cosa può fare ChatGPT una volta collegato
 
-Prova questi compiti nell'ordine. Ciascuno richiede i permessi corrispondenti.
+Prova queste attività nell'ordine. Ognuna richiede i permessi corrispondenti.
 
-- **Sola lettura**. Chiedi quali caselle sono collegate, poi cerca in un indirizzo un mittente e un oggetto. Chiedi il testo di un allegato in un formato supportato.
-- **Standard**. Salva una risposta come bozza e rileggila nella tua app di posta. Per inviare serve anche SMTP.
-- **Accesso completo o permessi personalizzati**. Sposta un messaggio in una cartella esistente o programma una risposta. Controlla le impostazioni di approvazione della casella prima di contare sulla consegna automatica.
+- **Sola lettura**. Chiedi quali caselle sono collegate, poi cerca in un indirizzo per mittente e oggetto. Chiedi il testo di un allegato supportato.
+- **Standard**. Salva una risposta come bozza e controllala nella tua app di posta. Per inviare serve anche SMTP.
+- **Accesso completo o permessi personalizzati**. Sposta un messaggio in una cartella esistente o programma una risposta. Controlla la regola di invio della casella prima di contare su un invio automatico.
 
 Un limite di cui tenere conto: in una chat, ChatGPT controlla se ci sono nuove email quando glielo chiedi, non nel momento in cui arriva un messaggio. Nel connettore non c'è nulla che attivi ChatGPT in autonomia. (Il tuo codice invece può essere avvisato: i workspace Pro e Business possono aggiungere in Chiavi API un webhook che invia una richiesta POST al tuo URL quando arriva una nuova email.)
 
+## OpenAI Codex nel terminale
+
+Codex è un prodotto diverso dai connettori di ChatGPT, e lì il flusso OAuth nel browser non è la strada giusta. Un client da terminale si autentica invece con un token bearer:
+
+1. Nella dashboard apri **Chiavi API** e crea una chiave, spuntando solo gli scope che servono a questo agente.
+2. Copiala subito. La chiave ha la forma \`mcpe_\` seguito da 64 caratteri esadecimali e viene mostrata una sola volta.
+3. Registra \`https://mcpemails.com/api/mcp\` come server MCP streamable HTTP nella configurazione MCP di Codex, passando la chiave in un'intestazione \`Authorization: Bearer\`.
+
+I collegamenti con chiave e con OAuth arrivano allo stesso endpoint e vedono lo stesso catalogo di strumenti. L'unica differenza è la provenienza del token. Per verificare prima l'endpoint, la [guida all'HTTP diretto](/docs/curl) ha una chiamata \`tools/list\` di una riga, e [OAuth o chiavi API](/blog/oauth-vs-api-keys-ai-email-access) spiega quando conviene l'una o l'altra strada.
+
+Limita gli scope della chiave al minimo. Per un agente di programmazione la sola lettura è di solito la scelta giusta: uno che sa riassumere una conversazione di assistenza è utile, uno che può inviare email senza supervisione appartiene a un'altra categoria di rischio.
+
 ## Risoluzione dei problemi
 
-- **ChatGPT risponde senza toccare la tua posta.** Digita **@** e seleziona **Any Mailbox**, oppure il nome che hai scelto per il tuo server personalizzato.
-- **Any Mailbox non si può installare nel tuo workspace.** In un workspace Business o Enterprise è un amministratore a decidere quali plugin possono usare i membri. Chiedigli di consentirlo.
-- **Manca l'opzione per aggiungere un server MCP personalizzato.** I server MCP personalizzati si aggiungono su chatgpt.com da un browser, non dalle app per telefono, e OpenAI li offre ai workspace Business, Enterprise ed Edu. In un workspace Business solo un amministratore o un proprietario può crearne uno.
-- **Il provider rifiuta la tua password.** Controlla il nome utente e verifica se il tuo provider richiede una password per le app. Alcuni provider la rilasciano solo dopo che hai attivato l'autenticazione a due fattori.
+- **Manca l'opzione per aggiungere un server MCP personalizzato.** I server MCP personalizzati si aggiungono su chatgpt.com da un browser, non dall'app mobile. OpenAI li elenca per Business ed Enterprise/Edu, con i soli strumenti di lettura e recupero su Pro, quindi in un workspace Business o Enterprise può doverlo aggiungere un amministratore o un proprietario.
+- **Il connettore fallisce alla prima chiamata a uno strumento.** Probabilmente è stato creato senza autenticazione. Eliminalo e ricrealo con OAuth.
+- **Il connettore è stato creato, ma ChatGPT risponde senza toccare la tua posta.** Digita **@** e scegli **Any Mailbox**, o il nome che hai dato al tuo server personalizzato.
+- **Il provider rifiuta la tua password.** Controlla il nome di accesso e se il tuo provider richiede una password per le app. Alcuni provider la rilasciano solo dopo che hai attivato l'autenticazione a due fattori.
 - **Un collegamento IMAP personalizzato va in timeout.** Verifica host, porta e modalità TLS. Di norma la porta 993 usa TLS implicito e la porta 143 usa STARTTLS.
 - **ChatGPT si collega ma non vede nessuna email.** Controlla che la casella sia attiva nella dashboard, verifica che il collegamento abbia \`read:email\` e chiedi a ChatGPT di chiamare prima \`inbox_list\`.
-- **ChatGPT legge la posta ma non riesce a inviare.** Controlla che SMTP sia collegato per la casella e che il collegamento abbia il permesso di invio. Se la casella richiede l'approvazione, cerca in Approvazioni, nella dashboard, un invio in attesa.
 
 ## Domande frequenti
 
-**Posso collegare la mia email aziendale a ChatGPT?**
-Sì. Collega la casella a MCPEmails, apri Any Mailbox in ChatGPT e accedi. Funziona per un indirizzo sul tuo dominio, che la casella sia presso un provider di hosting, su Google Workspace o su Microsoft 365.
-
-**ChatGPT funziona con le caselle IMAP?**
-Da solo no. I plugin di posta di ChatGPT sono per Gmail, Outlook e iCloud Mail. Any Mailbox collega qualsiasi casella che parli IMAP e SMTP.
+**ChatGPT può leggere e inviare le mie email?**
+Con il plugin Any Mailbox o un server MCP personalizzato, sì: lettura, ricerca, invio, risposta, inoltro, organizzazione e programmazione, il tutto limitato agli scope che approvi durante la configurazione.
 
 **Mi serve una chiave API per ChatGPT?**
-No. Any Mailbox accede con OAuth, e lo stesso fa un server MCP personalizzato quando scegli OAuth. Le chiavi API servono agli script e ai client che non possono eseguire un accesso nel browser. OpenAI Codex ha la sua [pagina di configurazione](/docs/codex).
+No. Scegli OAuth e ChatGPT si registra da solo e completa il flusso. Le chiavi API servono ai client che non possono eseguire un flusso nel browser, come Codex e gli script.
+
+**Codex si configura allo stesso modo?**
+No. Codex funziona nel terminale, quindi usa una chiave API con scope limitati in un'intestazione \`Authorization: Bearer\` al posto del flusso OAuth nel browser. Stesso endpoint, stessi strumenti.
 
 **Le mie email vengono salvate sui vostri server?**
-MCPEmails legge i messaggi dal tuo provider quando vengono richiesti. Cifra le credenziali della casella e può conservare i contenuti necessari a funzioni come le approvazioni in attesa e gli invii programmati. ChatGPT riceve i risultati degli strumenti secondo le impostazioni sui dati del tuo workspace.
+MCPEmails recupera i messaggi dal tuo provider quando vengono richiesti. Cifra le credenziali della casella e può conservare il contenuto necessario a funzionalità come le approvazioni in attesa e gli invii programmati. ChatGPT riceve i risultati degli strumenti secondo le impostazioni sui dati del tuo workspace.
 
 **Quanto costa?**
-Il piano Free include una casella collegata. I piani a pagamento aggiungono altre caselle; vedi la [pagina dei prezzi](/pricing).
+Il piano Free include una casella collegata, con i limiti indicati nella [pagina dei prezzi](/pricing). I piani a pagamento aggiungono altre caselle.
 
 ## Prossimo passo
 
-[Inizia gratis](/signup), aggiungi la casella e apri Any Mailbox in ChatGPT. Chiedigli a quali caselle può accedere. Per altre caselle, vedi la [guida alla configurazione di ChatGPT](/docs/chatgpt) o il [riferimento degli strumenti](/docs).`,
+[Inizia gratis](/signup), aggiungi la casella e apri Any Mailbox in ChatGPT. Chiedi a quali caselle può accedere. Vedi la [guida alla configurazione di ChatGPT](/docs/chatgpt) o il [riferimento degli strumenti](/docs).`,
 };
 
 export default translation;

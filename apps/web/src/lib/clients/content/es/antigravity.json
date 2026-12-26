@@ -27,7 +27,7 @@
   "setup": [
     {
       "h": "Crea una cuenta gratis y conecta un buzón",
-      "p": "Crea una cuenta en mcpemails.com, sin tarjeta, y abre Dashboard, Inboxes para conectar el buzón en el que deben trabajar tus agentes. Una bandeja es gratis, para siempre."
+      "p": "Crea una cuenta en mcpemails.com, sin tarjeta, y abre Panel, Bandejas de entrada para conectar el buzón en el que deben trabajar tus agentes. Una bandeja es gratis, para siempre."
     },
     {
       "h": "Añádelo en la app de Antigravity",
@@ -88,7 +88,7 @@
     },
     {
       "q": "¿Puede Antigravity leer correo de Outlook, Gmail o iCloud?",
-      "a": "Sí. El Marketplace de Antigravity tiene un plugin de Gmail hecho por Google. MCPEmails conecta Outlook.com y Microsoft 365 mediante Sign in with Microsoft, Gmail, iCloud, Fastmail (o iniciando sesión con Fastmail), Yahoo, Zoho y Yandex con una contraseña de aplicación, y cualquier otro buzón por IMAP y SMTP. Una cuenta de trabajo de Microsoft puede necesitar la aprobación de TI una vez."
+      "a": "Sí. El Marketplace de Antigravity tiene un plugin de Gmail hecho por Google. MCPEmails conecta Outlook.com y Microsoft 365 mediante Sign in with Microsoft; Gmail, iCloud, Yahoo y Yandex con una contraseña de aplicación; Fastmail y Zoho con su propio inicio de sesión o con una contraseña de aplicación; y cualquier otro buzón por IMAP y SMTP. Una cuenta de trabajo de Microsoft puede necesitar la aprobación de TI una vez."
     },
     {
       "q": "¿Puedo usar una clave de API en lugar de OAuth?",

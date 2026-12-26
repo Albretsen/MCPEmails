@@ -1,0 +1,101 @@
+{
+  "_sources": [
+    "apps/web/src/lib/clients/content/en/claude.json (shared MCPEmails facts: scopes, limits, storage)",
+    "apps/web/app/.well-known/oauth-authorization-server/route.ts (client_id_metadata_document_supported, dynamic registration, PKCE S256)",
+    "https://support.claude.com/en/articles/11175166-get-started-with-custom-connectors-using-remote-mcp",
+    "https://support.claude.com/en/articles/13345190-get-started-with-cowork",
+    "https://support.claude.com/en/articles/13455879-use-claude-cowork-on-team-and-enterprise-plans",
+    "https://academy.claude.com/tutorials/get-started-in-claude-cowork-in-three-steps",
+    "https://support.claude.com/en/articles/11176164-use-connectors-to-extend-claude-s-capabilities (Tool permissions labels; web connectors on Claude, Cowork, Claude Desktop and Claude Mobile)"
+  ],
+  "meta": {
+    "title": "Claude Cowork 连接邮箱：自定义连接器设置",
+    "description": "给 Claude Cowork 接上你的邮箱，QQ邮箱、163 邮箱、Outlook 和 Gmail 都可以。在 Customize → Connectors 里添加一个地址，OAuth 登录后，Cowork 就能读取、搜索、起草和发送邮件。1 个邮箱免费。"
+  },
+  "hero": {
+    "eyebrow": "Claude Cowork + 邮箱",
+    "titleLine1": "把邮箱连接到 Claude Cowork",
+    "titleLine2": "把整件邮件任务交给它",
+    "lead": "Cowork 会自己把一件任务做完，而不是一次只回一条消息。把 MCPEmails 添加为自定义连接器后，这件任务就可以读取、搜索、起草、发送、回复、转发、定时发送和整理你所有已连接邮箱里的邮件，包括 Outlook、Gmail、QQ邮箱和 163 邮箱。",
+    "meta0": "1 个邮箱永久免费",
+    "meta1": "OAuth 登录，不需要 API 密钥",
+    "meta2": "邮件实时读取，从不存储",
+    "answer": "在 Claude 里打开 Customize → Connectors，点击“+ Add”，再点击“Add custom connector”。粘贴 https://mcpemails.com/api/mcp（要求填名称时填 MCPEmails），点击“Continue”，保留默认的登录方式，点击“Add”，出现“Connect”时点击它，然后用 MCPEmails 账户登录。消息框里有 Chat 和 Cowork 两个选项时选 Cowork，没有就直接描述邮件任务。Cowork 需要付费的 Claude 套餐。"
+  },
+  "method": {
+    "title": "Cowork 怎样连接：OAuth 登录，不需要 API 密钥",
+    "body": "Cowork 用的是你 Claude 账户上的自定义连接器。即使在桌面应用里运行 Cowork，连接也是从 Anthropic 的云端发起的，不是从你的电脑。Claude 对这个服务器走标准的 MCP OAuth 流程：默认用它公开的客户端身份表明自己，也可以通过 <b>RFC 7591 动态客户端注册</b>登记，两种方式这里都支持，所以不用创建 client ID。授权用的是 <b>OAuth 授权码加 PKCE</b>（S256），不传输客户端密钥，令牌只包含你在授权页面上批准的权限范围。访问令牌一小时后过期，会自动刷新。这个连接显示在控制台的“API 密钥”页面，名称是 <code>OAuth:</code> 加客户端名称，可以在那里撤销。"
+  },
+  "setup": [
+    {
+      "h": "注册免费账户并连接邮箱",
+      "p": "在 mcpemails.com 注册，用邮箱地址就可以，不需要银行卡，然后在控制台的“邮箱”页面连接你的邮箱：Outlook 用 Microsoft 账户登录，QQ邮箱和 163 邮箱填授权码。1 个邮箱永久免费。"
+    },
+    {
+      "h": "打开连接器页面",
+      "p": "在网页版 Claude 或 Claude Desktop 里，打开 <b>Customize</b> → <b>Connectors</b>。点击 <b>+ Add</b>，再点击 <b>Add custom connector</b>。"
+    },
+    {
+      "h": "添加服务器",
+      "p": "把 <code>https://mcpemails.com/api/mcp</code> 粘贴为服务器地址，要求填名称时填 MCPEmails，然后点击 <b>Continue</b>。这个窗口不止一个版本：看到登录方式的选项时，保留检测到的或推荐的那一项，有的版本需要再点一次 <b>Continue</b>，最后点击 <b>Add</b>。"
+    },
+    {
+      "h": "登录并批准权限范围",
+      "p": "Claude 要求登录时（有的版本要先点击 <b>Connect</b>），用你的 MCPEmails 账户登录，选好交给 Cowork 的权限范围并允许。不需要 API 密钥。"
+    },
+    {
+      "h": "开始一个 Cowork 任务",
+      "p": "消息框里有 Chat 和 Cowork 两个选项时，选 <b>Cowork</b>；没有这个选项就直接往下做。点击 <b>+</b> 按钮，打开 <b>Connectors</b>，确认 MCPEmails 已经开启，然后描述任务，例如“列出我的邮箱，总结今天的未读邮件”。"
+    }
+  ],
+  "gotchas": [
+    {
+      "h": "Auto 模式下，发信可能不会停下来等你",
+      "p": "Cowork 的模式选择器里有 Manual、Auto 和 Skip。Manual 模式下，每个操作都要你允许或拒绝；Auto 模式下，Claude 会一直做下去，由安全检查拦住它判断为不安全的操作。Auto 正在逐步成为 Pro、Max、Ultra 和 Team 的默认模式，Enterprise 默认是 Manual。对邮件来说，这意味着任务做到一半时，邮件可能不经询问就发出去。不希望这样的话，可以用 Manual 运行邮件任务；或者不给这个连接 <code>send:email</code>，改给 <code>manage:drafts</code>；或者在 MCPEmails 控制台开启审批，每封邮件都要等你批准才会发出。如果工具权限里已经有 Always ask，也可以把发信的工具设成它，它在任何模式下都会先问你。"
+    },
+    {
+      "h": "Team 和 Enterprise 由所有者添加连接器",
+      "p": "由 Owner 或 Primary Owner 为整个组织添加自定义连接器：Organization settings → Connectors，点击 Add，把鼠标移到 Custom 上，选择 Web，再输入地址。之后成员在 Customize → Connectors 里找到它，点击 Connect，用各自的 MCPEmails 账户登录。所有者可以在 Tool permissions 里为每个工具设定权限，成员不能改动。在 Cowork 里，写入类的工具每个任务都会请求批准，除非所有者在组织的 Cowork 设置里开启 Always allow。"
+    },
+    {
+      "h": "一个连接器，Claude 各处都能用",
+      "p": "自定义连接器属于你的 Claude 账户，Cowork 和普通对话在同一个 Customize → Connectors 页面管理它们。为 Cowork 连接的邮箱和对话里用的是同一个连接，不用设置两次。普通 claude.ai 对话的设置见单独的 Claude 指南。"
+    }
+  ],
+  "limits": [
+    "Cowork 需要付费的 Claude 套餐（Pro、Max、Ultra、Team 或 Enterprise）。Anthropic 公布的支持地区不包括中国大陆、香港和澳门。",
+    "请求按套餐限速：免费版每分钟 60 次，Personal 120 次，Pro 300 次，Business 1,000 次。每个密钥还有每小时和每天的上限，随套餐提高。",
+    "MCP 连接只有请求和响应，所以新邮件到达时不会唤醒 Cowork 任务，任务请求时 Cowork 才会看到邮件。Pro 和 Business 套餐的 Webhook 通知的是你自己的工作流或脚本，不会启动 Cowork 任务。",
+    "每次调用都从邮箱服务商实时读取邮件，从不存储。我们只保存加密后的 OAuth 令牌、授权码或应用专用密码，所以撤销令牌或修改邮箱密码后，访问立即终止。"
+  ],
+  "faq": [
+    {
+      "q": "Claude Cowork 怎么连接邮箱？",
+      "a": "打开 Customize → Connectors，点击“+ Add”，再点击“Add custom connector”。粘贴 https://mcpemails.com/api/mcp（要求填名称时填 MCPEmails），点击“Continue”，保留默认的登录方式，点击“Add”，出现“Connect”时点击它，再用 MCPEmails 账户登录。消息框里有 Cowork 选项时选中它，在“+”按钮的 Connectors 菜单里确认 MCPEmails 已经开启，然后描述你的邮件任务。"
+    },
+    {
+      "q": "Cowork 用邮箱需要哪个 Claude 套餐？",
+      "a": "Cowork 在付费套餐上提供：Pro、Max、Ultra、Team 和 Enterprise。在 Team 和 Enterprise 里，由所有者为组织添加自定义连接器，每位成员再点击 Connect，用自己的 MCPEmails 账户登录。"
+    },
+    {
+      "q": "Cowork 的连接器和我在 claude.ai 里添加的是分开的吗？",
+      "a": "不是。自定义连接器属于你的 Claude 账户，都在同一个 Customize → Connectors 页面管理，Cowork 用的也是这个页面。如果你已经为对话添加了 MCPEmails，Cowork 可以直接使用。"
+    },
+    {
+      "q": "Cowork 需要 API 密钥吗？",
+      "a": "不需要。Claude 通过 OAuth 登录这个服务器，不用输入任何密钥。API 密钥是给其他不支持 OAuth 的客户端准备的。"
+    },
+    {
+      "q": "Cowork 会不会不经我同意就发邮件？",
+      "a": "你允许的话，它可以。发信需要 send:email 权限，没有这项权限的连接不能发信。工作区所有者或管理员还可以把邮箱的“发送规则”设为“发送前审批”，之后每一次发送都会等有人批准才发出，Cowork 处于哪种模式都一样。"
+    },
+    {
+      "q": "我的邮件会存储在你们的服务器上吗？",
+      "a": "不会。每封邮件都是在收到请求时从邮箱服务商实时读取，直接交给 Claude。我们只保存加密后的 OAuth 令牌、授权码或应用专用密码，存放在斯德哥尔摩的数据区域，用来完成之后的登录。在控制台删除邮箱，或者在邮箱服务商那里撤销访问，连接立即终止。"
+    }
+  ],
+  "ctaBand": {
+    "title": "让 Cowork 用上你现有的邮箱",
+    "sub": "一个地址，一次登录。1 个邮箱永久免费，不需要银行卡。"
+  }
+}

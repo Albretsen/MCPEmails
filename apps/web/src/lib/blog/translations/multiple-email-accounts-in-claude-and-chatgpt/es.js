@@ -48,7 +48,7 @@ https://mcpemails.com/api/mcp
 - **El agente sabe qué buzón es cuál.** Llama a \`inbox_list\` y obtiene todas las direcciones conectadas con su nombre visible. Todas las demás herramientas indican el buzón sobre el que actúan, así que basta con decir «en ventas@» con tus propias palabras.
 - **Las respuestas salen desde la dirección correcta.** Cada buzón envía a través de su propio proveedor o servidor SMTP, con su propio nombre de remitente y su propia firma. Una respuesta a un hilo de soporte@ sale desde soporte@.
 
-El correo se obtiene en vivo en cada solicitud y no se almacena. La única excepción es un mensaje que programas para más tarde, que se guarda hasta que se envía.
+El correo que lee un asistente se obtiene en vivo en cada solicitud y no se almacena. Lo que se guarda es lo que tiene que esperar o lo que necesita una función que actives, como un mensaje que programas para más tarde o un envío retenido hasta que lo apruebes.
 
 ## Conecta los buzones
 
@@ -96,11 +96,11 @@ La [guía de ChatGPT](/blog/connect-chatgpt-to-email) explica los menús y los e
 
 > Redacta una respuesta desde soporte@ a la última queja sobre una entrega. Enséñamela antes de enviarla.
 
-Una llamada llega a un solo buzón, así que «busca en todos los buzones» es el agente ejecutando la búsqueda una vez por buzón y combinando las respuestas. Pide una sola lista combinada, o recibirás un informe por cuenta. [Cómo gestionar varias cuentas de correo con IA](/blog/manage-multiple-email-accounts-with-ai) profundiza en cómo acotar solicitudes, la identidad del remitente y la revisión por buzón.
+En Pro y Business, una sola llamada puede buscar en todos los buzones a la vez. En los planes Gratis y Personal una llamada llega a un solo buzón, así que «busca en todos los buzones» es el agente ejecutando la búsqueda una vez por buzón y combinando las respuestas. Pide una sola lista combinada, o puede que recibas un informe por cuenta. [Cómo gestionar varias cuentas de correo con IA](/blog/manage-multiple-email-accounts-with-ai) profundiza en cómo acotar solicitudes, la identidad del remitente y la revisión por buzón.
 
 ## Deja a una persona en el botón de enviar
 
-Activa **Revisión antes de enviar** en cualquier buzón y cada envío, respuesta, reenvío, envío de borrador y envío programado desde él esperará tu aprobación en el panel. Se configura por buzón, así que la bandeja de facturas puede quedar retenida mientras la tuya envía libremente. Está incluido en todos los planes, también en el plan Gratis. Consulta [aprobación humana para los envíos de correo de un agente de IA](/blog/approve-ai-agent-email-sends).
+Pon la **Regla de envío** de un buzón en **Revisar antes de enviar** y cada envío, respuesta, reenvío, envío de borrador y envío programado desde él esperará una aprobación con la sesión iniciada: en la página **Aprobaciones** del panel, desde el correo de aprobación o en la aplicación MCPEmails para el móvil. Se configura por buzón, así que la bandeja de facturas puede quedar retenida mientras la tuya envía libremente. Está incluido en todos los planes, también en el plan Gratis. Consulta [aprobación humana para los envíos de correo de un agente de IA](/blog/approve-ai-agent-email-sends).
 
 ## Cuántos buzones conecta cada plan
 
@@ -131,7 +131,7 @@ No. Una sola URL de conector cubre todos los buzones de tu espacio de trabajo de
 Sí. Cada buzón envía a través de su propio proveedor o servidor de correo, con su propio nombre visible y su propia firma. Para enviar desde otra dirección en un buzón IMAP, añádela en los ajustes de ese buzón en el panel y verifícala con el código que se envía a esa dirección. Outlook envía desde la dirección conectada, y se rechaza cualquier dirección de remitente (From) que no esté verificada.
 
 **¿Se almacena el correo de todas esas cuentas?**
-No. El contenido de los mensajes se obtiene en vivo de tu proveedor en cada solicitud y se descarta. Lo que se conserva es la credencial cifrada de cada buzón. Consulta [seguridad](/security).
+El correo que lee un asistente, no: se obtiene en vivo de tu proveedor en cada solicitud y se descarta. Se conserva la credencial cifrada de cada buzón, además de lo que necesita una función que actives, como un mensaje programado. Consulta [seguridad](/security).
 
 ## Siguiente paso
 

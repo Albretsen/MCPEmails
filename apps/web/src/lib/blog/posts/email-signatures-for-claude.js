@@ -8,12 +8,12 @@ const post = {
     'Email signatures for Claude: set a per-inbox signature once and Claude signs every message it sends, on every provider',
   authorId: 'asgeir',
   publishedAt: '2026-06-23T12:00:00.000Z',
-  updatedAt: '2026-06-23T12:00:00.000Z',
+  updatedAt: '2026-12-26T12:00:00.000Z',
   tags: ['Feature', 'Email', 'Claude', 'MCP'],
   featured: false,
   content: `When Claude sends an email for you, it should look like you sent it. That includes the sign-off: your name, your title, your company line, that link to your booking page. Until now you either typed your signature into every prompt or accepted mail that ended a little abruptly. Today that changes: **MCPEmails now applies your signature automatically to every message Claude sends.**
 
-Signatures are **per-inbox**. Each connected mailbox keeps its own, so the founder hat goes on your work address and a plain "Cheers, Sam" goes on your personal one. Once it's set, you never think about it again.
+Signatures are **per-inbox**. Each connected mailbox keeps its own, so the founder hat goes on your work address and a plain "Cheers, Sam" goes on your personal one. Once it's set, you never think about it again. On a Business workspace, a company mailbox with no signature of its own uses the **Company signature** an owner or admin sets under **Settings**, **Company mailboxes**, filled in with each sender's name, title, phone and email.
 
 ## What gets signed
 

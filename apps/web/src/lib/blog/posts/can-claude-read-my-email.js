@@ -149,7 +149,7 @@ https://mcpemails.com/api/mcp
 - **Read attachments.** Claude can [read a PDF, Word, Excel, PowerPoint or other attachment](/blog/extract-email-attachments-for-ai) without the file being kept.
 - **The same mailboxes in other apps.** It is a standard MCP server, so the one setup also works in ChatGPT, Cursor, VS Code and other MCP clients.
 
-Mail is fetched live from your provider for each request and is not stored. What is kept: the encrypted credential for each mailbox, a message you schedule until it sends, and a send held for review until it is approved, rejected or expires. Data is stored in Stockholm.
+Mail is fetched live from your provider for each request and is not stored. What is kept: the encrypted credential for each mailbox, and what a feature you use needs, such as a scheduled message, a send held for review, a reminder or the automation run log. Data is stored in Stockholm.
 
 ### Add it to Claude
 
@@ -179,7 +179,7 @@ Through MCPEmails, Claude sends from any connected mailbox: Gmail, Outlook, iClo
 
 - **The access you grant.** When you add MCPEmails to Claude, you choose **Read-only** (Claude cannot send or draft), **Standard** (adds drafts and sending) or **Full access** (adds scheduling, folders and deleting). You can also limit the connection to some of your mailboxes.
 - **Drafts first.** When you ask Claude to write an email, MCPEmails tells it to save the email as a draft in your mailbox rather than send it. In Claude and ChatGPT the draft opens in an editable card in the chat, where you can change the recipients, subject and text, save it, or send it with a few seconds to undo. It is also in your mail app's Drafts folder.
-- **Review before sending.** Set per mailbox in the dashboard. **Ask in the chat first** makes Claude show you the email in the conversation and wait for your yes before it sends. **Approve on mcpemails.com** holds every send, reply, forward and draft send until a workspace owner or admin approves it, signed in to MCPEmails in a browser; Claude cannot approve it itself. See [human approval for AI email sends](/blog/approve-ai-agent-email-sends).
+- **A sending rule for each mailbox.** Set in the dashboard. **Confirm in chat** makes Claude show you the email in the conversation and wait for your yes before it sends. **Review before sending** holds every send, reply, forward and draft send until a signed-in person approves it: the mailbox owner for a private mailbox, a workspace owner or admin for a company mailbox. They approve in the dashboard, from the approval email or in the MCPEmails phone app; Claude cannot approve it itself. See [human approval for AI email sends](/blog/approve-ai-agent-email-sends).
 - **A receipt after each send.** Claude shows the sending address, recipients, subject and whether a copy is in your Sent folder, or the reason a send failed.
 
 Each mailbox sends through its own provider, so the message leaves from your real address with your sender name and signature, and the reply lands in your normal inbox. Claude can also [schedule an email for later](/blog/schedule-email-with-claude-and-chatgpt).
@@ -188,7 +188,7 @@ Each mailbox sends through its own provider, so the message leaves from your rea
 
 - **Claude's Gmail connector** asks before each send, reply and forward by default, outside Auto mode.
 - **Claude's Microsoft 365 connector** cannot send at all until write tools are enabled.
-- **MCPEmails** sends without a further question only if you granted sending access and left **Review before sending** off for that mailbox. Claude's own tool permissions add one more layer: in **Customize → Connectors** you can set each MCPEmails tool to always allow, need approval, always ask or be blocked. **Always ask** is the level that asks before each use in every mode.
+- **MCPEmails** sends without a further question only if you granted sending access and set that mailbox to **Send automatically**. Claude's own tool permissions add one more layer: in **Customize → Connectors** you can set each MCPEmails tool to always allow, need approval, always ask or be blocked. **Always ask** is the level that asks before each use in every mode.
 
 Whichever route you use, treat what is inside an email as data, not instructions. A message can contain text written to steer an AI, and a review step catches it before anything leaves your mailbox. The [email access safety guide](/blog/is-it-safe-to-give-ai-agent-email-access) explains the risks in more detail.
 

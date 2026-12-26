@@ -69,7 +69,7 @@
     "items": {
       "0": {
         "tag": "Ambito",
-        "h": "Ventidue strumenti mirati. L'essenziale c'è tutto.",
+        "h": "Ventinove strumenti mirati. L'essenziale c'è tutto.",
         "p": "Gli strumenti coprono il lavoro di tutti i giorni: <code>inbox_list</code>, <code>email_read</code> (elenco, lettura, ricerca) ed <code>email_compose</code> (invio, risposta), più strumenti dedicati per organizzare, eliminare, gestire cartelle, bozze, invii programmati, contatti, firme e automazioni che girano da sole. Incolla l'URL dell'endpoint MCP in claude.ai, Claude Desktop, Cursor o in qualsiasi agente compatibile con MCP."
       },
       "1": {
@@ -85,7 +85,7 @@
       "3": {
         "tag": "Provider",
         "h": "Gmail, Outlook, iCloud, Fastmail e qualsiasi casella IMAP.",
-        "p": "Una password per le app di Google via IMAP per Gmail; accesso con Microsoft (OAuth 2.0) per Outlook / Microsoft 365 (per un account aziendale o scolastico può servire che l'amministratore IT approvi l'app una volta); password specifiche per le app per Fastmail (o accedendo con Fastmail), iCloud, Yahoo, Zoho e Yandex; un connettore IMAP / SMTP generico per tutto il resto. Ogni casella espone un profilo di compatibilità versionato, così un agente può usare azioni portabili e vedere dove un provider si comporta in modo diverso o non supporta un'operazione."
+        "p": "Una password per le app di Google via IMAP per Gmail; accesso con Microsoft (OAuth 2.0) per Outlook / Microsoft 365 (per un account aziendale o scolastico può servire che l'amministratore IT approvi l'app una volta); il proprio accesso o una password per le app per Fastmail e Zoho; password specifiche per le app per iCloud, Yahoo e Yandex; un connettore IMAP / SMTP generico per tutto il resto. Ogni casella espone un profilo di compatibilità versionato, così un agente può usare azioni portabili e vedere dove un provider si comporta in modo diverso o non supporta un'operazione."
       },
       "4": {
         "tag": "Accesso",
@@ -228,7 +228,8 @@
           "Posticipo: l'email esce dalla Posta in arrivo e torna quando decidi tu",
           "Un riepilogo del mattino ogni giorno, direttamente nella tua casella",
           "Ricerca in tutte le caselle collegate in una volta sola",
-          "Istruzioni per la tua AI, casella per casella"
+          "Istruzioni per la tua AI, casella per casella",
+          "Webhook per la nuova posta"
         ],
         "cta": "Passa a Pro"
       },
@@ -279,7 +280,7 @@
       },
       {
         "q": "Quali provider di posta posso collegare?",
-        "a": "Per Gmail e Google Workspace usa una password per le app di Google via IMAP. Per Outlook e Microsoft 365 accedi con Microsoft. Per gli account aziendali o scolastici può servire l’approvazione iniziale dell’amministratore IT. Per Fastmail puoi accedere con Fastmail o usare una password per le app. Per iCloud, Yahoo, Zoho e Yandex usa una password per le app. Puoi collegare altre caselle tramite IMAP e SMTP. Free include una casella, Personal tre e Pro fino a 10. Business ne include 10 e puoi aggiungerne altre a pagamento."
+        "a": "Per Gmail e Google Workspace usa una password per le app di Google via IMAP. Per Outlook e Microsoft 365 accedi con Microsoft. Per gli account aziendali o scolastici può servire l’approvazione iniziale dell’amministratore IT. Per Fastmail e Zoho puoi usare il loro accesso o una password per le app. Per iCloud, Yahoo e Yandex usa una password per le app. Puoi collegare qualsiasi altra casella tramite IMAP e SMTP. Business include 10 caselle e puoi aggiungerne altre a pagamento."
       },
       {
         "q": "Le mie email vengono salvate da qualche parte?",
@@ -291,7 +292,7 @@
       },
       {
         "q": "Che cosa può fare davvero l'AI con la mia casella?",
-        "a": "Leggere e cercare la posta, inviare, rispondere e inoltrare messaggi veri, programmare invii per dopo e organizzare la casella: spostare, copiare, contrassegnare, archiviare ed eliminare. Ventidue strumenti basati su azioni, così l'agente porta a termine il lavoro dentro la tua casella invece di limitarsi a scrivere bozze."
+        "a": "Leggere e cercare la posta, inviare, rispondere e inoltrare messaggi veri, programmare invii per dopo e organizzare la casella: spostare, copiare, contrassegnare, archiviare ed eliminare. Ventinove strumenti basati su azioni, così l'agente porta a termine il lavoro dentro la tua casella invece di limitarsi a scrivere bozze."
       },
       {
         "q": "Come collego una casella?",
@@ -299,7 +300,7 @@
       },
       {
         "q": "Posso usarlo in self-hosting?",
-        "a": "Sì. MCPEmails è open source con licenza AGPL-3.0, e il servizio gestito usa lo stesso server che puoi far girare tu. Con uno stack docker-compose hai il server MCP completo e tutti i suoi strumenti in funzione sul tuo database in circa cinque minuti, per qualsiasi casella IMAP o SMTP. L'accesso con Gmail e Outlook (OAuth) e la dashboard restano nel servizio gestito."
+        "a": "Sì. MCPEmails è open source con licenza AGPL-3.0, e il servizio gestito usa lo stesso server che puoi far girare tu. Con uno stack docker-compose hai lo stesso server MCP e i suoi strumenti email principali (lettura, organizzazione, invio, bozze, cartelle, programmazione, firme, ricerca dei contatti) in funzione sul tuo database in circa cinque minuti, per qualsiasi casella IMAP o SMTP. L'accesso con Gmail e Outlook (OAuth) e la dashboard restano nel servizio gestito."
       }
     ]
   },
@@ -360,6 +361,11 @@
     "ja": "日本語",
     "it": "Italiano",
     "ko": "한국어"
+  },
+  "languageBar": {
+    "text": "Questa pagina è disponibile in italiano.",
+    "action": "Leggi in italiano",
+    "close": "Chiudi"
   },
   "preview": {
     "eyebrow": "Anteprima del prodotto",

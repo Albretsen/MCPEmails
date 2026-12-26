@@ -1,0 +1,113 @@
+{
+  "_sources": [
+    "https://docs.trae.ai/ide/mcp-server-install-links (install link format, the Configure Manually window, Confirm; read 2026-12-26)",
+    "https://docs.trae.cn/ide_mcp-server-install-links (TRAE CN link format and Chinese labels: 手动配置, 确认)",
+    "https://docs.trae.ai/ide/add-mcp-servers (Settings, MCP, Local or Cloud, MCP Servers Management, Add, Create Manually, JSON fields url and headers, project file .trae/mcp.json; Chinese labels from the same page on docs.trae.cn)",
+    "https://docs.trae.cn/ide_troubleshoot-mcp-server-related-issues.md and its English version on docs.trae.ai (limits across all MCP servers: tool count and description characters; fix: deselect servers and tools in the agent configuration panel)",
+    "https://docs.trae.ai/ide/changelog (full OAuth authorization flow for MCP servers)",
+    "Platform research report p06 (Doubao, Dola, TRAE, DeepSeek), 2026-12-26, including the measured size of our tool list",
+    "apps/web/src/lib/clients/content/en/manus.json and cursor.json (shared setup, limits and FAQ copy)",
+    "apps/web/src/lib/connect/content/en/qq.json, netease-163.json, tencent-exmail.json, outlook.json, gmail.json (mailbox credentials)"
+  ],
+  "meta": {
+    "title": "TRAEにメールを接続：ワンクリックでMCPを設定",
+    "description": "インストールリンク1つで、Gmail、Outlook、任意のIMAPメールボックスをTRAEに追加できます。確認してOAuthでログインすれば、エージェントがメールの閲覧、検索、下書き作成、送信をできるようになります。受信トレイ1つは無料。"
+  },
+  "hero": {
+    "eyebrow": "TRAE + メール",
+    "titleLine1": "TRAEにメールを接続",
+    "titleLine2": "インストールリンク1つで",
+    "lead": "TRAEはMCPサーバーを通じて外部のツールを使います。メールボックスもその方法でつながります。インストールリンク1つでMCPEmailsをTRAEまたはTRAE CNに追加すれば、エージェントがエディターを離れずに、Gmail、Outlook、QQメール、任意のIMAPメールボックスからバグ報告を探し、返信の下書きを書いて送信できます。",
+    "meta0": "受信トレイ1つはずっと無料",
+    "meta1": "OAuth認証、APIキー不要",
+    "meta2": "メールはその場で取得、保存はしません",
+    "answer": "このページにあるTRAEのインストールリンク（TRAE用とTRAE CN用があります）をクリックし、ブラウザーがTRAEを開くのを許可して、Configure ManuallyウィンドウでConfirmをクリックします。このウィンドウは、名前と https://mcpemails.com/api/mcp が入力済みの状態で開きます。そのあと、ブラウザーでMCPEmailsにログインしてアクセスを承認します。TRAEはすべてのMCPサーバーのツールを合計40個までに制限しているので、使わないサーバーはオフにしてください。"
+  },
+  "method": {
+    "title": "TRAEの接続方法：OAuth、APIキー不要",
+    "body": "TRAEはMCPサーバーのOAuth認可フロー全体に対応しているため、インストールリンクに含まれるのはサーバー名とURLだけで、シークレットは含まれません。TRAEがサーバーの認可を求めると、ブラウザーでMCPEmailsが開きます。ログインして、TRAEに許可するスコープと受信トレイを選びます。トークンにはそれ以外のものは含まれません。接続はダッシュボードの「APIキー」に<code>OAuth:</code>とクライアント名の形で表示され、そこから取り消せます。"
+  },
+  "setup": [
+    {
+      "h": "無料アカウントを作成してメールボックスを接続",
+      "p": "mcpemails.comで新規登録し（カード登録は不要）、ダッシュボードの「受信トレイ」でメールボックスを接続します。受信トレイ1つはずっと無料です。"
+    },
+    {
+      "h": "インストールリンクをクリック",
+      "p": "このページの上部にあるインストールリンクを使います。1つはTRAE（trae.ai）用、もう1つはTRAE CN（trae.cn）用です。ブラウザーに聞かれたら、TRAEを開くことを許可します。"
+    },
+    {
+      "h": "TRAEで確認",
+      "p": "TRAEで<b>Configure Manually</b>ウィンドウが開き、サーバー名と<code>https://mcpemails.com/api/mcp</code>がすでに入力されています。<b>Confirm</b>をクリックします。"
+    },
+    {
+      "h": "ログインして承認",
+      "p": "TRAEがサーバーの認可を求めると、ブラウザーでMCPEmailsが開きます。ログインし、読み取り専用かそれより広いレベルと、TRAEが使える受信トレイを選んで承認します。"
+    },
+    {
+      "h": "エージェントにメールについて聞く",
+      "p": "チャットで、受信トレイの一覧を出すよう、または修正中のバグに関するメールを探して返信の下書きを書くよう、エージェントに頼んでみてください。"
+    }
+  ],
+  "gotchas": [
+    {
+      "h": "TRAEが読み込むツールの数には上限があります",
+      "p": "TRAEがMCPツールに割り当てる枠は決まっています。すべてのMCPサーバーを合わせて、ツール数の上限は40個、ツールの説明文の上限は8,000文字です。どちらかの上限を超えると、TRAEは収まらないツールをエラーなしで除外します。MCPEmailsはツールの一覧が長く、それだけでこの枠を使い切ることがあります。エージェントの設定パネルで、いまのタスクに不要なMCPサーバーとツールの選択を外してください。エージェントがメールの操作に使えるツールがないと答えるときは、この上限が原因である可能性が高いです。"
+    },
+    {
+      "h": "TRAEとTRAE CNではリンクが異なります",
+      "p": "国際版TRAEのリンクはtrae://で、TRAE CNのリンクはtrae-cn://で始まります。違うほうを使っても何も起こりません。リンクをブラウザーのアドレスバーに貼り付けてEnterを押す方法もあります。TRAE：<code>trae://trae.ai-ide/mcp-import?type=http&name=mcpemails&config=eyJ1cmwiOiJodHRwczovL21jcGVtYWlscy5jb20vYXBpL21jcCJ9</code> TRAE CN：<code>trae-cn://trae.ai-ide/mcp-import?type=http&name=mcpemails&config=eyJ1cmwiOiJodHRwczovL21jcGVtYWlscy5jb20vYXBpL21jcCJ9</code>"
+    },
+    {
+      "h": "手動で追加する",
+      "p": "IDEまたはAgentのウィンドウで<b>Settings</b>、<b>MCP</b>の順に進みます。Agentウィンドウでは、先に<b>Local</b>か<b>Cloud</b>を選びます。ローカルのサーバーはローカルのタスクだけで、クラウドのサーバーはクラウドのタスクだけで使えます。<b>MCP Servers Management</b>の右上で<b>Add</b>、<b>Create Manually</b>の順にクリックし、次のJSONを<b>Configure Manually</b>ウィンドウに貼り付けて<b>Confirm</b>をクリックします：<code>{\"mcpServers\":{\"mcpemails\":{\"url\":\"https://mcpemails.com/api/mcp\"}}}</code>"
+    },
+    {
+      "h": "ログイン画面が開かない",
+      "p": "MCPサーバーのOAuthには新しいビルドのTRAEが必要なので、まずTRAEをアップデートしてください。OAuthを使わない方法もあります。ダッシュボードの「APIキー」でAPIキーを作成し、サーバーを手動で追加して、JSONのurlの隣に<code>\"headers\":{\"Authorization\":\"Bearer mcpe_YOUR_API_KEY\"}</code>を入れます。mcpe_YOUR_API_KEYは自分のキーに置き換えてください。"
+    },
+    {
+      "h": "エディターにはメールアプリより狭い権限を",
+      "p": "コーディングエージェントがメールを削除する必要はほとんどありません。同意画面では、閲覧、検索、下書きのスコープがあれば、エディターでの作業の大半をこなせます。送信も許可する場合は、MCPEmailsのダッシュボードで受信トレイの人による承認をオンにして、すべての送信が自分の許可を待つようにしてください。"
+    }
+  ],
+  "limits": [
+    "リクエストのレート制限はプランごとに異なり、1分あたりFreeは60件、Personalは120件、Proは300件、Businessは1,000件です。各キーには1時間あたりと1日あたりの上限もあり、プランに応じて大きくなります。",
+    "MCP接続はリクエストとレスポンスだけで動作します。新着メールをアプリに自動で送り込むことはないため、新着メールがエージェントを自動で起動することはありません。届いたメールに反応するには、定期的にポーリングしてください。ProとBusinessでは、Webhookでワークフローやスクリプトを起動することもできます。",
+    "メールは呼び出しのたびにプロバイダーからその場で取得され、保存されることはありません。保存するのは暗号化したOAuthトークンまたはアプリ パスワードだけなので、トークンを取り消すかメールボックスのパスワードを変更すれば、アクセスはすぐに終わります。"
+  ],
+  "faq": [
+    {
+      "q": "TRAEにメールを接続するには？",
+      "a": "このページにあるTRAEのインストールリンクをクリックし、ブラウザーがTRAEを開くことを許可して、Configure ManuallyウィンドウでConfirmをクリックします。そのあと、ブラウザーでMCPEmailsにログインしてアクセスを承認します。これでエージェントは、メールの閲覧、検索、下書き作成、送信、返信、転送、整理のツールを使えます。"
+    },
+    {
+      "q": "TRAE CNでも使えますか？",
+      "a": "はい。TRAE CNにはtrae-cn://で始まる専用のインストールリンクがあり、同じウィンドウが中国語のラベル（手动配置、次に确认）で開きます。QQメールと163メールは、それぞれがメールクライアント向けに発行する認証コード（授权码）でMCPEmailsに接続します。"
+    },
+    {
+      "q": "TRAEが一部のメールツールを見つけられないのはなぜですか？",
+      "a": "TRAEは、すべてのMCPサーバーに共通の枠を1つだけ持っています。ツール数の上限は40個、ツールの説明文は8,000文字までです。収まらないものはエラーなしで除外されます。エージェントの設定パネルで、タスクに不要なMCPサーバーとツールの選択を外してください。"
+    },
+    {
+      "q": "TRAEにAPIキーは必要ですか？",
+      "a": "いいえ。TRAEがサーバーのOAuthログインを実行するので、設定にシークレットは含まれません。ログインができない場合は、代わりにheadersエントリにBearerのAPIキーを入れる方法があります。"
+    },
+    {
+      "q": "この方法でTRAEが使えるメールボックスは？",
+      "a": "Outlook.comとMicrosoft 365は「Microsoftでサインイン」で接続します（職場アカウントでは、IT管理者による一度きりのアプリ承認が必要な場合があります）。Gmail、iCloud、Yahoo、Yandexはアプリ パスワードで、FastmailとZohoはそれぞれのログインまたはアプリ パスワードで接続します。QQメールと163メールは認証コードで接続でき、標準ポートでIMAPとSMTPに対応するその他のメールボックスも使えます。エージェントは最初にinbox_listを呼び出して、接続済みのすべてのメールボックスとそのIDを取得するので、IDをどこかに貼り付ける必要はありません。"
+    },
+    {
+      "q": "TRAEが私の知らないうちにメールを送信することはありますか？",
+      "a": "許可した場合に限ります。送信にはsend:emailスコープが必要なので、このスコープを持たない接続では一切送信できません。さらに、ワークスペースのオーナーまたは管理者は、受信トレイの「送信ルール」を「送信前に確認」に設定できます。その場合、送信はどれも人が承認するまで保留されます。"
+    },
+    {
+      "q": "メールはサーバーに保存されますか？",
+      "a": "いいえ。メッセージはすべて、それを求めたリクエストのためにプロバイダーからその場で取得され、そのままエージェントに渡されます。保存するのは、以降の呼び出しで認証するための暗号化したOAuthトークンまたはアプリ パスワードだけで、保存先のデータリージョンはストックホルムの1か所です。ダッシュボードで受信トレイを削除するか、プロバイダー側でアクセスを取り消せば、接続はすぐに切れます。"
+    }
+  ],
+  "ctaBand": {
+    "title": "TRAEに本物のメールボックスを",
+    "sub": "リンク1つ、ログイン1回。受信トレイ1つはずっと無料、カード登録は不要です。"
+  }
+}

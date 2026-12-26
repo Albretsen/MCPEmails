@@ -49,7 +49,7 @@
   "does": {
     "eyebrow": "O que ele faz de fato",
     "title": "Uma caixa de entrada de verdade, não uma espiada somente leitura",
-    "sub": "Vinte e duas ferramentas de ação que seu agente usa de ponta a ponta.",
+    "sub": "Vinte e nove ferramentas de ação que seu agente usa de ponta a ponta.",
     "items": {
       "read": {
         "h": "Ler e pesquisar",
@@ -76,7 +76,7 @@
   "providers": {
     "eyebrow": "Qualquer caixa de entrada, qualquer IA",
     "title": "Conecte a caixa de entrada de onde você já faz o suporte",
-    "sub": "Outlook com login da Microsoft, Gmail com uma senha de app do Google, os demais com uma senha de app. Depois, a mesma caixa de entrada funciona no Claude, Cursor, VS Code, ChatGPT e em qualquer cliente MCP, então você nunca fica preso a um único app.",
+    "sub": "Outlook com login da Microsoft, Gmail com uma senha de app do Google, Fastmail e Zoho com o próprio login ou uma senha de app, os demais com uma senha de app. Depois, a mesma caixa de entrada funciona no Claude, Cursor, VS Code, ChatGPT e em qualquer cliente MCP, então você nunca fica preso a um único app.",
     "ctaGmail": "Conectar Gmail",
     "ctaOutlook": "Conectar Outlook",
     "ctaFastmail": "Conectar Fastmail",
@@ -101,7 +101,7 @@
       },
       {
         "q": "Os e-mails dos meus clientes ficam armazenados em algum lugar?",
-        "a": "Não. As mensagens são buscadas em tempo real no seu provedor a cada vez e nunca ficam armazenadas nos nossos servidores. Guardamos apenas um token criptografado ou uma senha de app para autenticar as próximas solicitações, e você pode revogar o acesso com um clique."
+        "a": "Não. As mensagens que o seu agente lê são buscadas em tempo real no seu provedor a cada vez e não ficam armazenadas nos nossos servidores. Guardamos um token criptografado ou uma senha de app para autenticar as próximas solicitações, e alguns recursos que você ativa, como envios agendados e acompanhamentos, guardam parte de uma mensagem por tempo limitado. Você pode revogar o acesso com um clique."
       },
       {
         "q": "Quanto custa enquanto ainda sou pequeno?",

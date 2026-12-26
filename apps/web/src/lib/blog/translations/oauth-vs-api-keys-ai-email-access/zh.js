@@ -8,7 +8,7 @@ const translation = {
 
 ## 30 秒速选建议
 
-当你的 MCP 客户端支持时，用 **OAuth**。目前这涵盖了 claude.ai、Claude Desktop 和 Cursor。你粘贴一个 URL、登录、批准权限范围，就完成了。没有密钥要复制，没有密钥要保存，也没有密钥会泄露。
+当你的 MCP 客户端支持时，用 **OAuth**。目前这涵盖了 claude.ai、Claude Desktop、Cursor 和 VS Code。你粘贴一个 URL、登录、批准权限范围，就完成了。没有密钥要复制，没有密钥要保存，也没有密钥会泄露。
 
 当你的客户端没有 OAuth 流程时，用 **API 密钥**。Cline、JetBrains 的 AI 助手、一个 Python 定时任务、一段把 JSON-RPC 通过 cURL 传出去的 shell 脚本——这些都需要一个 bearer 令牌。你在仪表盘里创建一个，设定它的权限范围，复制一次，然后放进 \`Authorization\` 请求头里传递。
 
@@ -18,7 +18,7 @@ const translation = {
 
 OAuth 是免密钥的那条路。不是由你生成一个凭据再把它粘贴到某处，而是客户端和服务器直接协商出一个，令牌就存在客户端内部，而不是放在一个由你管理的配置文件里。
 
-在 claude.ai 里，流程是：**Customize → Connectors → Add connector → 粘贴 URL → Connect → 登录并批准。** 这个 URL 就是 MCP 端点 \`https://mcpemails.com/api/mcp\`。批准之后，智能体就获得了访问权限，而你自始至终没碰过任何密钥。
+在 claude.ai 里，流程是：**Customize → Connectors → + Add → Add custom connector → 粘贴 URL → Continue → Add → 登录并批准。** 这个 URL 就是 MCP 端点 \`https://mcpemails.com/api/mcp\`。批准之后，智能体就获得了访问权限，而你自始至终没碰过任何密钥。
 
 在底层，它用的是标准、当下通行的 OAuth：
 
@@ -33,7 +33,7 @@ OAuth 是免密钥的那条路。不是由你生成一个凭据再把它粘贴�
 
 有些客户端不会说 OAuth。这并不是在贬低它们。Cline、JetBrains，以及任何你自己写的东西，都只是期待一个 bearer 令牌——这是更老、但完全没问题的机器认证方式。
 
-你在 **Dashboard → API Keys** 里创建一个：
+你在 **控制台 → API 密钥** 里创建一个：
 
 1. 给密钥起一个日后你能认出来的名字（\`cline-laptop\`、\`triage-cron\`）。
 2. 选择它的权限范围：从 \`read:email\` 起步，只有必须发送时才加上 \`send:email\`，文件夹、删除、草稿、联系人、定时和自动化这些权限也只在任务需要时才加。
@@ -76,7 +76,7 @@ API 密钥要求你做、而 OAuth 不要求的唯一一件事：把密钥当成
 
 你的客户端不支持 OAuth——Cline、JetBrains、OpenAI 风格的工具运行器，或者你自己的代码。你正在用 cURL 或一个小程序对着端点写脚本。你需要一个稳定的凭据，好让一个无人值守的进程在没有人去点同意页的情况下也能用。受限的密钥在这里恰到好处，而且有一份针对 [Cursor、Cline 和 VS Code 客户端](/blog/email-for-ai-agents-cursor-cline-vscode)的完整操作指南。
 
-还有一件事无论你选哪个都成立：速率限制。每个工作区都有一个由套餐决定的每分钟上限（见[定价](/pricing)），每个 API 密钥会得到按该套餐确定大小的每分钟、每小时和每天窗口，所以单个密钥就能用满整个上限，多个密钥则共享它。当你触及限制时，服务器会返回一个以秒为单位的 \`retry_after\` 值。请遵守它，而且绝不要盲目重试 \`email_compose\` 发送，那样你会重复发送。
+还有一件事无论你选哪个都成立：速率限制。每个工作区都有一个由套餐决定的每分钟上限（见[定价](/pricing)），每个 API 密钥会得到按该套餐确定大小的每分钟、每小时和每天窗口，所以单个密钥就能用满整个上限，多个密钥则共享它。当你触及限制时，服务器会返回一个以秒为单位的 \`retry_after\` 值。请遵守它，而且绝不要盲目重试 \`email_compose\` 发送，那样你会重复发送：用 action \`send_status\` 调用 \`email_read\`，查询它是否已发出。
 
 ## 结论
 

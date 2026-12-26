@@ -101,7 +101,7 @@
     },
     {
       "q": "Lagres e-posten min på serverne deres?",
-      "a": "Nei. Meldinger hentes direkte fra serveren din over IMAP for hver forespørsel og sendes videre til AI-klienten din. Påloggingsopplysninger er kryptert ved lagring, og meldingsinnhold blir ikke beholdt. Endrer du postkassepassordet hos leverandøren, kobles innboksen fra til du legger inn det nye, og det er den raskeste måten å stenge tilgangen på."
+      "a": "E-posten AI-klienten din leser, lagres ikke: meldinger hentes direkte fra serveren din over IMAP for hver forespørsel og sendes videre til AI-klienten. Påloggingsopplysninger er kryptert ved lagring. Det som ellers beholdes, er det en funksjon du bruker, trenger, for eksempel en planlagt melding eller en sending som venter på godkjenning. Endrer du postkassepassordet hos leverandøren, kobles innboksen fra til du legger inn det nye, og det er den raskeste måten å stenge tilgangen på."
     }
   ],
   "ctaBand": {

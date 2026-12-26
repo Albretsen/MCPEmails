@@ -194,7 +194,7 @@ test('row 19: the sentence states the real values before saving', async (t) => {
   assert.ok(sentence.includes('from billing@vendor.example'), sentence);
   assert.ok(sentence.includes('copied to accounts@acme.example'), sentence);
   assert.ok(sentence.includes('received on or after 2026-09-01'), sentence);
-  assert.ok(sentence.includes('approve it, and only then goes to bookkeeper@acme.example'), sentence);
+  assert.ok(sentence.includes('waits for approval, and only then goes to bookkeeper@acme.example'), sentence);
 });
 
 test('row 19: no sentence while the form cannot say anything true', async (t) => {

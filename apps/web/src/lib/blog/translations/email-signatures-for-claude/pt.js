@@ -6,7 +6,7 @@ const translation = {
     'Assinaturas de e-mail para o Claude: defina uma assinatura por caixa de entrada uma vez e o Claude assina toda mensagem que envia, em qualquer provedor',
   content: `Quando o Claude envia um e-mail por você, ele deve parecer que foi você quem enviou. Isso inclui o fechamento: seu nome, seu cargo, a linha da empresa, aquele link para a sua agenda. Até agora, você digitava a assinatura em cada prompt ou aceitava mensagens que terminavam de forma um pouco seca. Isso muda hoje: **o MCPEmails agora aplica sua assinatura automaticamente a toda mensagem que o Claude envia.**
 
-As assinaturas são **por caixa de entrada**. Cada caixa conectada tem a sua, então a assinatura de fundador vai no endereço do trabalho e um simples "Abraço, Sam" vai no pessoal. Depois de definida, você nunca mais pensa nisso.
+As assinaturas são **por caixa de entrada**. Cada caixa conectada tem a sua, então a assinatura de fundador vai no endereço do trabalho e um simples "Abraço, Sam" vai no pessoal. Depois de definida, você nunca mais pensa nisso. Em um espaço de trabalho Business, uma caixa da empresa sem assinatura própria usa a **Assinatura da empresa** que um proprietário ou admin define em **Configurações**, **Caixas da empresa**, preenchida com o nome, o cargo, o telefone e o e-mail de cada remetente.
 
 ## O que é assinado
 

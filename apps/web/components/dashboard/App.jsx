@@ -53,6 +53,7 @@ import {
 import { ZOHO_IMAP } from '@/lib/email/auth-failure-help';
 import { findMailHostPreset } from '@/lib/email-providers/host-presets';
 import { backToChatPath, rememberChatReturn, takeChatReturn, withoutChatLinkParams } from '@/lib/onboarding/chat-return.mjs';
+import { isKey } from '@/lib/keyboard.mjs';
 
 
 /* App.jsx: dashboard root. Owns state, route, modals.
@@ -598,7 +599,7 @@ function DashboardInner({ repairId = null, taskView = false, invoiceSetup = fals
         setShowCommand(v => !v);
         return;
       }
-      if (e.key === 'Escape') {
+      if (isKey(e, 'Escape')) {
         setSidebarOpen(false);
       }
     };

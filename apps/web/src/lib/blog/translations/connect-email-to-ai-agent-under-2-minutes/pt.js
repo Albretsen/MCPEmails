@@ -4,7 +4,7 @@ const translation = {
     'Conecte seu e-mail a um agente de IA em menos de 2 minutos. Passo a passo para Gmail, Outlook, iCloud, Fastmail e IMAP via MCP, sem armazenar e-mails.',
   coverAlt:
     'Conecte seu e-mail a um agente de IA em menos de 2 minutos: Gmail, Outlook, iCloud, Fastmail e IMAP via MCP',
-  content: `Você conecta seu e-mail a um agente de IA em dois movimentos: conecte a caixa de entrada no painel do MCPEmails e depois aponte seu agente para uma única URL de endpoint. Com um cliente compatível com OAuth, como o claude.ai, é só isso. Sem código, sem SDK, e seu e-mail nunca é armazenado em lugar nenhum: cada leitura e cada envio chega ao seu provedor ao vivo e é descartado no momento em que o agente recebe.
+  content: `Você conecta seu e-mail a um agente de IA em dois movimentos: conecte a caixa de entrada no painel do MCPEmails e depois aponte seu agente para uma única URL de endpoint. Com um cliente compatível com OAuth, como o claude.ai, é só isso. Sem código, sem SDK, e os e-mails que o seu agente lê não ficam armazenados: cada leitura chega ao seu provedor ao vivo e é descartada no momento em que o agente recebe.
 
 Este é o guia rápido. Escolha seu provedor abaixo, siga os quatro ou cinco passos e você terá o Claude (ou o Cursor, ou um script próprio) lendo e enviando e-mails de verdade mais ou menos no tempo que leva para ler este parágrafo duas vezes. Para a versão mais profunda de "o que é isso e é seguro", comece pelo [guia completo para dar acesso ao e-mail ao seu agente de IA](/blog/how-to-give-your-ai-agent-email-access).
 
@@ -14,9 +14,9 @@ Antes de mexer em um provedor, decida como seu agente de IA vai falar com o MCPE
 
 **Caminho A: cliente OAuth (claude.ai, Claude Desktop, Cursor).** Sem chave de API. Você cola uma URL e aprova um login:
 
-1. No claude.ai, vá em **Personalizar → Conectores**, depois **Add connector** (Adicionar conector).
-2. Cole o endpoint: \`https://www.mcpemails.com/api/mcp\`
-3. Clique em **Conectar**, faça login na sua conta do MCPEmails e aprove o nível de acesso que você quiser (**Somente leitura**, **Padrão**, **Acesso total** ou um conjunto personalizado de permissões).
+1. No claude.ai, vá em **Personalizar → Conectores**, clique em **+ Add** e depois em **Add custom connector** (Adicionar conector personalizado).
+2. Digite um nome, cole o endpoint \`https://mcpemails.com/api/mcp\` e clique em **Continue** (Continuar) e em **Add** (Adicionar).
+3. Faça login na sua conta do MCPEmails e escolha o nível de acesso do Claude: **Somente leitura**, **Padrão** (inclui envio e rascunhos) ou **Acesso total** (inclui agendamento, pastas e exclusão).
 
 Isso é todo o lado do cliente. Os tokens têm exatamente o escopo que você aprovou, e você pode revogar a conexão no painel com um clique. Se quiser os prós e contras explicados, veja [OAuth vs. chaves de API para acesso de IA ao e-mail](/blog/oauth-vs-api-keys-ai-email-access). Para um passo a passo por cliente, veja como [conectar o Claude ao seu e-mail](/blog/connect-claude-to-email) ou [conectar o ChatGPT ao seu e-mail](/blog/connect-chatgpt-to-email).
 
@@ -24,7 +24,7 @@ Isso é todo o lado do cliente. Os tokens têm exatamente o escopo que você apr
 
 1. Vá em **Painel → Chaves de API** e crie uma chave.
 2. Escolha os escopos dela (\`read:email\`, \`send:email\`).
-3. Copie uma vez (ela só é mostrada uma vez) e envie como cabeçalho: \`Authorization: Bearer <your-api-key>\`, também contra \`https://www.mcpemails.com/api/mcp\`.
+3. Copie uma vez (ela só é mostrada uma vez) e envie como cabeçalho: \`Authorization: Bearer <your-api-key>\`, também contra \`https://mcpemails.com/api/mcp\`.
 
 Se você vive dentro de um editor, a [configuração de e-mail para Cursor, Cline e VS Code](/blog/email-for-ai-agents-cursor-cline-vscode) cobre esse caminho do início ao fim.
 
@@ -58,7 +58,7 @@ Contas pessoais do Outlook.com, Hotmail, Live e MSN se conectam assim, sem envol
 
 O iCloud não oferece OAuth a terceiros, então você gera uma senha específica do app. Leva um minuto a mais.
 
-1. Acesse [appleid.apple.com](https://appleid.apple.com), faça login e abra a seção **Início de sessão e segurança**.
+1. Acesse [account.apple.com](https://account.apple.com), faça login e abra a seção **Início de sessão e segurança**.
 2. Em **Senhas específicas de apps**, crie uma nova e dê a ela o nome "MCPEmails".
 3. Copie a senha gerada (ela tem o formato \`xxxx-xxxx-xxxx-xxxx\`).
 4. Em **Painel → Caixas de entrada → Conectar caixa de entrada → iCloud**, digite seu endereço do iCloud e cole essa senha de app.
@@ -78,10 +78,10 @@ O Fastmail oferece dois caminhos. O mais rápido: em **Painel → Caixas de entr
 
 ### IMAP genérico (Yahoo, Zoho, Yandex e os demais)
 
-Qualquer serviço que fale IMAP/SMTP funciona por um único conector. O padrão é idêntico ao do iCloud e do Fastmail: crie uma senha de app no seu provedor e depois cole.
+Qualquer serviço que fale IMAP/SMTP funciona por um único conector. O padrão é idêntico ao do iCloud e do Fastmail: crie uma senha de app no seu provedor e depois cole. O Zoho também tem **Entrar com o Zoho**, que dispensa a senha de app.
 
 1. Nas configurações de segurança do seu provedor, crie uma **senha de app** (Yahoo, Zoho e Yandex escondem isso na segurança da conta). Use uma senha de app de verdade, não a senha de login: a maioria dos provedores já bloqueia IMAP com senha comum de qualquer forma.
-2. **Painel → Caixas de entrada → Conectar caixa de entrada → IMAP.**
+2. **Painel → Caixas de entrada → Conectar caixa de entrada**, depois o cartão do seu provedor (Yahoo, Zoho e Yandex têm o próprio) ou **IMAP** para qualquer outro host.
 3. Digite seu endereço de e-mail e a senha de app. O MCPEmails detecta automaticamente os servidores comuns; se o seu for incomum, informe o host e a porta IMAP e SMTP que o provedor lista.
 4. Salve. A caixa de entrada se conecta e está pronta.
 
@@ -108,7 +108,7 @@ Uma ressalva que vale deixar clara desde o início: um agente dentro de um chat 
 
 ## Por que é seguro fazer isso rápido
 
-A velocidade aqui não vem de cortar caminho na segurança. O e-mail é buscado ao vivo em cada chamada e nunca é armazenado: corpos, assuntos e anexos são entregues ao agente e descartados na hora. A única coisa mantida por caixa de entrada é o seu token OAuth ou senha de app, criptografado em repouso com AES-256-GCM e descriptografado nos nossos servidores apenas quando uma requisição precisa. Ele nunca é enviado ao seu agente. O envio sempre passa pelo seu próprio provedor, então a reputação do seu domínio continua sendo sua. Se quiser a arquitetura em detalhes, leia [por que "o e-mail nunca é armazenado" importa de verdade](/blog/why-email-never-stored-matters).
+A velocidade aqui não vem de cortar caminho na segurança. Os e-mails que o seu agente lê são buscados ao vivo em cada chamada e não ficam armazenados: corpos, assuntos e anexos são entregues ao agente e descartados na hora. O que fica guardado por caixa de entrada é o seu token OAuth ou senha de app, criptografado em repouso com AES-256-GCM e descriptografado nos nossos servidores apenas quando uma requisição precisa, além do que um recurso que você usa precisa, como uma mensagem agendada ou um envio aguardando aprovação. A credencial nunca é enviada ao seu agente. O envio sempre passa pelo seu próprio provedor, então a reputação do seu domínio continua sendo sua. Se quiser a arquitetura em detalhes, leia [por que "o e-mail nunca é armazenado" importa de verdade](/blog/why-email-never-stored-matters).
 
 ## Resumindo
 

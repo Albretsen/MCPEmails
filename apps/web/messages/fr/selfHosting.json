@@ -20,7 +20,7 @@
   },
   "compare": {
     "title": "Auto-hébergé ou hébergé",
-    "intro": "Le serveur MCP complet et ses outils e-mail sont présents dans les deux cas. L'auto-hébergement échange le confort du service géré contre un contrôle total.",
+    "intro": "Le serveur MCP et ses outils e-mail essentiels sont présents dans les deux cas. Les automatisations, les rappels et tout ce qui a besoin du tableau de bord, comme l'approbation des envois, se trouvent sur le service hébergé. L'auto-hébergement échange le confort du service géré contre un contrôle total.",
     "thFeature": "",
     "thSelf": "Auto-hébergé",
     "thHosted": "Hébergé",
@@ -28,7 +28,7 @@
       {
         "feature": "Prix",
         "self": "Gratuit, à vous de l'exécuter",
-        "hosted": "Gratuit, 9 $, 19 $ ou 29 $ par personne"
+        "hosted": "Gratuit, 9 $, 19 $ ou 39 $"
       },
       {
         "feature": "Le serveur MCP et ses outils e-mail",
@@ -62,7 +62,7 @@
       },
       {
         "feature": "Répartiteur d'envois programmés",
-        "self": "Votre propre cron",
+        "self": "Inclus, facultatif",
         "hosted": "Géré"
       },
       {

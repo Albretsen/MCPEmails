@@ -31,12 +31,12 @@
   },
   "method": {
     "title": "Cómo se conecta Mistral Vibe: OAuth, sin clave de API",
-    "body": "Cuando introduces el Server, Mistral Vibe detecta cómo se autentica el servidor. Mistral pide a los servidores OAuth que respondan a una solicitud sin autenticar con un <b>401</b> y una cabecera <code>WWW-Authenticate</code>, y este servidor lo hace, apuntando a sus metadatos OAuth, así que Vibe ejecuta OAuth 2.1 en lugar de pedirte un token bearer. Se registra solo mediante <b>registro dinámico de clientes RFC 7591</b>, así que no hay ningún client ID que crear, y se autoriza con <b>código de autorización más PKCE</b> usando S256. Nunca se transmite un secreto de cliente, y el token solo lleva los permisos que apruebas en nuestra pantalla de consentimiento. El token de acceso que recibe dura una hora y se renueva solo; aparece en Dashboard, API Keys como <code>OAuth:</code> seguido del nombre del cliente, y ahí es donde revocas la conexión."
+    "body": "Cuando introduces el Server, Mistral Vibe detecta cómo se autentica el servidor. Mistral pide a los servidores OAuth que respondan a una solicitud sin autenticar con un <b>401</b> y una cabecera <code>WWW-Authenticate</code>, y este servidor lo hace, apuntando a sus metadatos OAuth, así que Vibe ejecuta OAuth 2.1 en lugar de pedirte un token bearer. Se registra solo mediante <b>registro dinámico de clientes RFC 7591</b>, así que no hay ningún client ID que crear, y se autoriza con <b>código de autorización más PKCE</b> usando S256. Nunca se transmite un secreto de cliente, y el token solo lleva los permisos que apruebas en nuestra pantalla de consentimiento. El token de acceso que recibe dura una hora y se renueva solo; aparece en Panel, Claves de API como <code>OAuth:</code> seguido del nombre del cliente, y ahí es donde revocas la conexión."
   },
   "setup": [
     {
       "h": "Crea una cuenta gratis y conecta un buzón",
-      "p": "Regístrate en mcpemails.com, sin tarjeta, y conecta tu bandeja en Dashboard, Inboxes. Una bandeja es gratis, para siempre."
+      "p": "Regístrate en mcpemails.com, sin tarjeta, y conecta tu bandeja en Panel, Bandejas de entrada. Una bandeja es gratis, para siempre."
     },
     {
       "h": "Abre Add custom connector",
@@ -48,7 +48,7 @@
     },
     {
       "h": "Añádelo e inicia sesión",
-      "p": "Haz clic en <b>Add connector</b>. Se abre la pantalla de consentimiento de MCPEmails: elige cuánto acceso recibe Vibe y a qué bandejas puede llegar, y haz clic en <b>Allow access</b>. En Connections, el conector aparece entonces como Valid."
+      "p": "Haz clic en <b>Add connector</b>. Se abre la pantalla de consentimiento de MCPEmails: elige cuánto acceso recibe Vibe y a qué bandejas puede llegar, y haz clic en <b>Permitir acceso</b>. En Connections, el conector aparece entonces como Valid."
     },
     {
       "h": "Úsalo en un chat",
@@ -89,11 +89,11 @@
     },
     {
       "q": "¿Qué buzones puede alcanzar Le Chat de esta forma?",
-      "a": "Outlook.com y Microsoft 365 con el inicio de sesión de Microsoft, donde una cuenta del trabajo puede necesitar que un administrador de TI apruebe la aplicación una vez; Gmail, iCloud, Fastmail (o iniciando sesión con Fastmail), Yahoo, Zoho y Yandex con una contraseña de aplicación; y cualquier otro buzón que hable IMAP y SMTP en los puertos estándar. Tu agente llama primero a inbox_list para descubrir cada buzón conectado y su id, así que no hay UUID que pegar en ningún sitio."
+      "a": "Outlook.com y Microsoft 365 con el inicio de sesión de Microsoft, donde una cuenta del trabajo puede necesitar que un administrador de TI apruebe la aplicación una vez; Gmail, iCloud, Yahoo y Yandex con una contraseña de aplicación; Fastmail y Zoho con su propio inicio de sesión o con una contraseña de aplicación; y cualquier otro buzón que hable IMAP y SMTP en los puertos estándar. Tu agente llama primero a inbox_list para descubrir cada buzón conectado y su id, así que no hay UUID que pegar en ningún sitio."
     },
     {
       "q": "¿Puede Le Chat enviar correo sin que yo lo vea?",
-      "a": "Solo si tú lo permites. El envío depende del permiso send:email, así que un token sin ese permiso no puede enviar nada, y Le Chat pide aprobación antes de que un conector actúe, salvo que hayas elegido Always allow para esa función. Además, el propietario de una bandeja puede exigir aprobación humana en el panel, que retiene cada envío, respuesta, reenvío, envío de borrador y envío programado hasta que una persona lo libera."
+      "a": "Solo si tú lo permites. El envío depende del permiso send:email, así que un token sin ese permiso no puede enviar nada, y Le Chat pide aprobación antes de que un conector actúe, salvo que hayas elegido Always allow para esa función. Además, un propietario o administrador del espacio de trabajo puede poner la Regla de envío de la bandeja en Revisar antes de enviar, y entonces cada envío espera hasta que una persona lo aprueba."
     },
     {
       "q": "¿Se guarda mi correo en los servidores de MCPEmails?",

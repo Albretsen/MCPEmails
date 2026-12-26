@@ -11,7 +11,8 @@ import { CLIENTS, getClient, clientLocales } from './clients.mjs';
  *
  * Returns null rather than throwing when a locale has no translation, so
  * generateStaticParams and the hreflang alternates agree on exactly which
- * locale/client pairs exist. Every client ships in all five locales. The
+ * locale/client pairs exist. A client's `locales` in clients.mjs lists
+ * its pages. A page named in `originals` is its own text; in every other one the
  * config snippets, field names and URLs are kept byte-identical to English,
  * which src/lib/connect/translation-parity.test.mjs enforces, so a translation
  * can reword the prose but never the value a reader pastes.

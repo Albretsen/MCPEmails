@@ -36,7 +36,7 @@ La página de Grok documenta el inicio de sesión con una cuenta de trabajo o ed
 
 ## Cómo MCPEmails cubre ese hueco
 
-MCPEmails es un servidor MCP alojado para correo. Conectas cada buzón una vez, y Grok llega a todos a través de un solo conector personalizado: Gmail con una contraseña de aplicación de Google, [Outlook.com y Microsoft 365](/connect/outlook) con Iniciar sesión con Microsoft, [iCloud Mail](/connect/icloud), [Yahoo Mail](/connect/yahoo), Fastmail (o iniciando sesión con Fastmail), Zoho y Yandex con una contraseña de aplicación, y cualquier buzón que use [IMAP y SMTP](/connect/imap).
+MCPEmails es un servidor MCP alojado para correo. Conectas cada buzón una vez, y Grok llega a todos a través de un solo conector personalizado: Gmail con una contraseña de aplicación de Google, [Outlook.com y Microsoft 365](/connect/outlook) con Iniciar sesión con Microsoft, [iCloud Mail](/connect/icloud), [Yahoo Mail](/connect/yahoo), Fastmail (o iniciando sesión con Fastmail), Zoho (o iniciando sesión con Zoho) y Yandex con una contraseña de aplicación, y cualquier buzón que use [IMAP y SMTP](/connect/imap).
 
 ### Añádelo a Grok
 
@@ -55,7 +55,7 @@ Lo que obtienes además de los conectores integrados:
 - **Leer adjuntos**, como un archivo PDF, Word o Excel, sin que MCPEmails los guarde.
 - **Los mismos buzones en otros sitios.** La misma conexión funciona en [Claude](/docs/claude), [ChatGPT](/docs/chatgpt), Cursor y otros clientes MCP.
 
-El correo se obtiene en directo de tu proveedor en cada solicitud y no se almacena. Lo que se guarda: la credencial cifrada de cada buzón, un mensaje que programes hasta que se envíe, y un envío retenido para revisión hasta que se apruebe, se rechace o caduque.
+El correo se obtiene en directo de tu proveedor en cada solicitud y no se almacena. Lo que se guarda: la credencial cifrada de cada buzón, y lo que necesita una función que uses, como un mensaje programado, un envío retenido para revisión, un recordatorio o el registro de ejecuciones de las automatizaciones.
 
 ## Grok Bot
 
@@ -75,7 +75,7 @@ A través de MCPEmails, Grok envía desde cualquier buzón conectado, a través 
 
 - **El acceso que concedes.** Solo lectura no puede enviar ni crear borradores. Estándar añade borradores y envío. También puedes limitar la conexión a algunos de tus buzones.
 - **Primero, un borrador.** Cuando le pides a Grok que escriba un correo, MCPEmails le indica que guarde un borrador en tu buzón en lugar de enviarlo.
-- **Revisión antes de enviar.** Se configura por buzón en el panel. **Preguntar primero en el chat** hace que Grok te muestre el correo y espere tu sí. **Aprobar en mcpemails.com** retiene cada envío hasta que un propietario o administrador del espacio de trabajo lo aprueba en un navegador; Grok no puede aprobarlo por sí mismo. Consulta [aprobación humana de los envíos de correo de la IA](/blog/approve-ai-agent-email-sends).
+- **Una regla de envío para cada buzón.** Se configura en el panel. **Confirmar en el chat** hace que Grok te muestre el correo y espere tu sí. **Revisar antes de enviar** retiene cada envío hasta que una persona con la sesión iniciada lo aprueba: el propietario del buzón en un buzón privado, un propietario o administrador del espacio de trabajo en un buzón de empresa. Grok no puede aprobarlo por sí mismo. Consulta [aprobación humana de los envíos de correo de la IA](/blog/approve-ai-agent-email-sends).
 
 Trata el texto dentro de un correo como datos, no como instrucciones: un mensaje puede estar escrito para manipular a una IA, y un paso de revisión lo detecta antes de que nada salga de tu buzón.
 

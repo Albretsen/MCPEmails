@@ -19,6 +19,7 @@ import { PATH as COMPARE_PATH, PAGE_UPDATED as COMPARE_UPDATED } from '@/lib/com
 import { DATE_MODIFIED as NATIVE_MODIFIED } from '@/lib/compare/native-connectors.mjs';
 import { PATH as ARABIC_GUIDE_PATH, DATE_MODIFIED as ARABIC_GUIDE_MODIFIED } from './[locale]/docs/claude-email-arabic/content.mjs';
 import { PATH as CUSTOM_DOMAIN_PATH, DATE_MODIFIED as CUSTOM_DOMAIN_MODIFIED, LOCALES as CUSTOM_DOMAIN_LOCALES } from './[locale]/connect/custom-domain/content.mjs';
+import { TRUST_LOCALES } from './[locale]/trust/content.mjs';
 import { PATH as LOOKUP_PATH, DATE_MODIFIED as LOOKUP_MODIFIED, LOCALES as LOOKUP_LOCALES } from '@/lib/tools/email-settings-lookup.mjs';
 
 /**
@@ -61,14 +62,13 @@ const MARKETING_PAGES: {
   { path: '/native-connectors-vs-mcp', lastModified: NATIVE_MODIFIED, changeFrequency: 'monthly', priority: 0.7 },
   { path: '/self-hosting', lastModified: '2026-08-27', changeFrequency: 'monthly', priority: 0.7 },
   { path: '/security', lastModified: '2026-12-22', changeFrequency: 'monthly', priority: 0.6 },
-  { path: '/trust', lastModified: '2026-12-22', changeFrequency: 'monthly', priority: 0.6 },
   { path: '/about', lastModified: '2026-08-29', changeFrequency: 'yearly', priority: 0.5 },
   { path: '/for/founders', lastModified: '2026-08-27', changeFrequency: 'monthly', priority: 0.8 },
   { path: '/for/business', lastModified: '2026-12-15', changeFrequency: 'monthly', priority: 0.8 },
   { path: '/connect', lastModified: '2026-09-26', changeFrequency: 'weekly', priority: 0.9 },
   { path: '/blog', lastModified: '2026-08-02', changeFrequency: 'weekly', priority: 0.7 },
   // Bump lastModified whenever a changelog entry is added.
-  { path: '/changelog', lastModified: '2026-12-21', changeFrequency: 'weekly', priority: 0.6 },
+  { path: '/changelog', lastModified: '2026-12-26', changeFrequency: 'weekly', priority: 0.6 },
   // The monitor writes a new run every five minutes, so the page's content
   // changes daily even when nothing ships.
   { path: '/status', lastModified: '2026-09-08', changeFrequency: 'daily', priority: 0.6 },
@@ -90,6 +90,11 @@ function providerLastModified(p: ReturnType<typeof releasedProviders>[number]): 
   const setupUpdated = p.category === 'blocked' ? '' : '2026-12-21';
   return [probed, edited ?? '', setupUpdated].sort().pop()!;
 }
+
+const CLIENTS_UPDATED_DEC_26 = new Set([
+  'kimi', 'workbuddy', 'doubao', 'deepseek', 'qwenwork', 'qwen', 'qwen-code', 'trae', 'cherry-studio',
+  'codex', 'openclaw', 'cowork', 'gemini', 'grok', 'perplexity', 'muse', 'hermes', 'chatgpt',
+]);
 
 export default function sitemap(): MetadataRoute.Sitemap {
   // The two hubs list their children, so their content changes whenever a
@@ -119,8 +124,8 @@ export default function sitemap(): MetadataRoute.Sitemap {
   // there were six of them; at 106 a hand-maintained list is a list that drifts,
   // and a sitemap that promises a URL the router does not generate is worse
   // than one that omits it. `languageAlternatesFor` keeps the hreflang honest
-  // when a provider is missing a locale: zh is frozen (src/i18n/locale-policy.mjs),
-  // so a provider added after the freeze may have no zh page.
+  // when a provider is missing a locale: the scoped locales
+  // (src/i18n/locale-policy.mjs) have only some of the provider pages.
   //
   // Priority follows how much the page can be expected to earn: the generic
   // IMAP page is the largest and best-retaining cohort of connected inboxes,
@@ -173,16 +178,16 @@ export default function sitemap(): MetadataRoute.Sitemap {
   // through `languageAlternatesFor` rather than the five-locale
   // `languageAlternates` the static map applies: advertising a locale whose
   // route 404s is a worse signal than omitting it. The client pages take their
-  // list from the same registry their routes are generated from (all five
-  // today; zh may be absent for a client added after the freeze). The
+  // list from the same registry their routes are generated from. The
   // comparison is English-only by design.
   const partialLocaleEntries: MetadataRoute.Sitemap = [
     ...organizerPaths.map(path => ({ path, lastModified: '2026-12-21', priority: 0.8, locales: organizerLocales })),
-    { path: '/docs/clients', lastModified: '2026-12-13', priority: 0.9, locales: clientHubLocales() },
-    // 2026-12-22: every client page but Muse was corrected on webhooks and limits.
+    { path: '/docs/clients', lastModified: '2026-12-26', priority: 0.9, locales: clientHubLocales() },
+    // 2026-12-22: the client pages were corrected on webhooks and limits.
+    // 2026-12-26: nine new pages, eight now in Chinese too, and connect buttons.
     ...CLIENTS.map((c) => ({
       path: `/docs/${c.slug}`,
-      lastModified: c.slug === 'muse' ? '2026-12-13' : '2026-12-22',
+      lastModified: CLIENTS_UPDATED_DEC_26.has(c.slug) ? '2026-12-26' : '2026-12-22',
       priority: 0.8,
       locales: c.locales,
     })),
@@ -207,7 +212,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
       locales: VERTICALS[slug].locales,
     })),
     { path: INVOICE_PATH, lastModified: INVOICE_UPDATED, priority: 0.9, locales: INVOICE_LOCALES },
-    // The free IMAP/SMTP settings lookup. No zh content file (zh is frozen).
+    // The free IMAP/SMTP settings lookup.
     { path: LOOKUP_PATH, lastModified: LOOKUP_MODIFIED, priority: 0.7, locales: LOOKUP_LOCALES },
     // One guide per assistant under the top provider pages
     // (/connect/yahoo/claude ...), in the locales each one exists in.
@@ -219,6 +224,8 @@ export default function sitemap(): MetadataRoute.Sitemap {
         locales: clientGuideLocales(provider, client),
       })),
     ).filter((e) => e.locales.length > 0),
+    // Only the languages it is written in; the others show the English text.
+    { path: '/trust', lastModified: '2026-12-22', priority: 0.6, locales: TRUST_LOCALES },
     // The German provider identification.
     { path: '/impressum', lastModified: '2026-12-22', priority: 0.3, locales: ['de'] },
     // The own-domain email hub, English only (see its content.mjs).

@@ -7,7 +7,7 @@ const translation = {
 
 Claude가 메일 서버에 직접 로그인하거나 메일함 비밀번호를 직접 다루지는 않습니다. 그 사이에 MCPEmails가 있습니다. MCPEmails는 받는 메일은 IMAP으로, 보내는 메일은 SMTP로 이메일 서비스에 연결한 다음, Claude에 일관된 [Model Context Protocol](https://modelcontextprotocol.io) 도구를 제공합니다. 이 구분이 중요합니다. IMAP과 SMTP는 메일함을 다루고, MCP는 Claude에 읽기, 검색, 답장, 이동 같은 안전하고 구조화된 작업을 줍니다.
 
-이 가이드는 일반 커넥터와 Claude 쪽 설정을 다룹니다. iCloud나 Fastmail을 쓰고 있고 정확한 앱 비밀번호 화면과 서버 이름이 필요하다면 [서비스별 iCloud, Fastmail, IMAP 가이드](/blog/connect-icloud-fastmail-imap-to-claude)를 함께 열어 두세요.
+빠르게 설정하려면 [Claude IMAP 커넥터 가이드](/connect/imap/claude)를 따라 하세요. 두 어시스턴트를 모두 쓴다면 [ChatGPT IMAP 커넥터](/connect/imap/chatgpt)에서 같은 메일함을 별도의 권한으로 사용할 수 있습니다. iCloud나 Fastmail을 쓰고 있고 정확한 앱 비밀번호 화면과 서버 이름이 필요하다면 [서비스별 iCloud, Fastmail, IMAP 가이드](/blog/connect-icloud-fastmail-imap-to-claude)를 함께 열어 두세요.
 
 ## Claude IMAP 커넥터가 실제로 하는 일
 
@@ -33,13 +33,13 @@ Claude가 메일 서버에 직접 로그인하거나 메일함 비밀번호를 �
 
 서비스가 지원한다면 항상 **앱 비밀번호**를 사용하세요. 기본 계정 비밀번호와 별개이며, 로그인에 쓰는 비밀번호를 바꾸지 않고도 폐기할 수 있습니다. 대부분의 서비스는 2단계 인증을 켜야 앱 비밀번호를 만들 수 있습니다. 메일 설정에서 IMAP 접근을 먼저 켜야 하는 서비스도 있습니다.
 
-MCPEmails에는 [iCloud](/connect/icloud), [Yahoo](/connect/yahoo), [Zoho](/connect/zoho), [Yandex](/connect/yandex)용 프리셋과 로그인 또는 앱 비밀번호로 연결하는 [Fastmail](/connect/fastmail) 전용 흐름이 있습니다. 이 항목을 선택하면 알려진 호스트와 포트가 자동으로 채워집니다. 다른 서비스나 자체 메일 서버는 **일반 IMAP**을 선택하고 값을 직접 입력하세요. [일반 IMAP 설정 페이지](/connect/imap)를 참고하세요.
+MCPEmails에는 [iCloud](/connect/icloud), [Yahoo](/connect/yahoo), [Zoho](/connect/zoho), [Yandex](/connect/yandex)용 프리셋과 로그인 또는 앱 비밀번호로 연결하는 [Fastmail](/connect/fastmail) 전용 흐름이 있습니다. Zoho에도 Zoho로 로그인이 있습니다. 이 항목을 선택하면 알려진 호스트와 포트가 자동으로 채워집니다. 다른 서비스나 자체 메일 서버는 **IMAP / SMTP**를 선택하고 값을 직접 입력하세요. [일반 IMAP 설정 페이지](/connect/imap)를 참고하세요.
 
 ## 1단계: IMAP/SMTP 메일함 연결
 
 1. [MCPEmails 계정을 만들거나 로그인](/signup)한 다음 **대시보드 → 메일함 → 메일함 연결**을 엽니다.
 2. 목록에 사용 중인 서비스가 있으면 그 서비스를 선택합니다. 없으면 **IMAP / SMTP**를 선택합니다.
-3. 이메일 주소와 앱 비밀번호를 입력합니다. 일반 커넥터에서는 IMAP 호스트와 포트, SMTP 호스트와 포트도 입력하고, 호스팅 업체에서 별도의 로그인 사용자 이름을 받았다면 그것도 입력합니다.
+3. **로그인 정보 입력**을 선택합니다. 호스트와 포트를 확인한 다음 메일함 비밀번호나 앱 비밀번호를 입력합니다. 별도의 사용자 이름이 있거나 SMTP 계정이 없어 **수신 전용(IMAP)**을 쓰려면 **고급 설정**을 여세요.
 4. 연결을 저장합니다. MCPEmails는 메일함을 저장하기 전에 IMAP 서버에서 자격 증명을 검증합니다. 그래서 로그인이 거부되거나 TLS 엔드포인트에 닿지 못하면 나중에 Claude에서 드러나지 않고 이 단계에서 실패합니다.
 
 일반적인 보안 기본값은 IMAP \`993\`, 그리고 SMTP \`465\` 또는 \`587\`입니다. 이 값들은 서로 바꿔 쓸 수 없으므로 서비스에서 안내하는 포트와 보안 방식을 사용하세요. MCPEmails는 SMTP \`587\` 포트를 STARTTLS로, 그 밖에 설정된 SMTP 포트를 암시적 TLS로 처리합니다. TLS를 지원하지 않는 연결은 거부됩니다.
@@ -52,7 +52,7 @@ MCPEmails에는 [iCloud](/connect/icloud), [Yahoo](/connect/yahoo), [Zoho](/conn
 2. **Add connector**를 선택하고 \`https://mcpemails.com/api/mcp\`를 입력합니다.
 3. **Connect**를 선택하고 MCPEmails에 로그인한 다음, 워크플로에 필요한 권한만 승인합니다.
 
-예를 들어 요약 작업에는 읽기와 검색 권한이 필요하지만 발송이나 삭제 권한은 필요 없습니다. 답장 워크플로에는 발송 권한이 필요합니다. 폴더 관리와 영구 삭제에는 각각 별도의 권한이 있으므로, 정말 쓸모가 생길 때까지 파괴적인 작업을 막아 둘 수 있습니다. 클라이언트 쪽 흐름은 [Claude 이메일 연결 안내](/blog/connect-claude-to-email)에서 더 자세히 볼 수 있습니다.
+예를 들어 요약 작업에는 읽기와 검색 권한이 필요하지만 발송이나 삭제 권한은 필요 없습니다. 답장 워크플로에는 발송 권한이 필요합니다. 폴더 관리와 삭제(휴지통으로 이동 포함)에는 각각 별도의 권한이 있으므로, 정말 쓸모가 생길 때까지 파괴적인 작업을 막아 둘 수 있습니다. 클라이언트 쪽 흐름은 [Claude 이메일 연결 안내](/blog/connect-claude-to-email)에서 더 자세히 볼 수 있습니다.
 
 그런 다음 간단한 동작 확인을 해 보세요.
 
@@ -72,7 +72,7 @@ Use inbox_list to find my IMAP inbox. List my five newest unread messages and su
 - SMTP로 새 메일을 보내거나, 관련 메일 맥락을 유지한 채 답장하고 전달합니다.
 - IMAP 폴더에서 메일을 이동, 복사, 플래그 지정, 보관, 정리합니다.
 - 도구가 해당 작업을 지원하는 범위에서 초안을 만들고 관리하고, 메일 발송을 예약하고, 연락처를 검색합니다.
-- 메일을 휴지통으로 옮기거나, 명시적인 삭제 권한과 \`permanent: true\`가 있으면 IMAP에서 영구 삭제합니다.
+- 메일을 휴지통으로 옮기거나, \`permanent: true\`를 지정해 IMAP에서 영구 삭제합니다. 두 작업 모두 메일 삭제 권한(\`delete:email\`)이 필요합니다.
 
 마지막 기능은 주의해서 다뤄야 합니다. IMAP 영구 삭제는 휴지통을 거치지 않으며 되돌릴 수 없을 수 있습니다. MCPEmails는 삭제를 별도의 파괴적 도구로 제공하고 확인 동작은 MCP 클라이언트가 제어하지만, 그래도 \`delete:email\`은 필요한 워크플로에만 부여하세요.
 
@@ -118,7 +118,7 @@ MCPEmails는 이후 호출에 필요한 OAuth 토큰 또는 IMAP 앱 비밀번�
 
 Claude IMAP 커넥터는 IMAP/SMTP 메일함 연결을 MCP 도구 형태로 Claude에 제공하는 것입니다. 보안 서버 설정을 모으고, 폐기할 수 있는 앱 비밀번호를 만들고, MCPEmails에서 메일함을 연결한 다음, Claude에 \`https://mcpemails.com/api/mcp\`를 추가하세요. 읽기 전용 접근부터 테스트하고, 발송이나 파괴적인 권한은 신중하게 추가하며, 서비스가 연결을 거부하면 위의 문제 해결 목록을 활용하세요.
 
-바로 시작해 볼까요? [IMAP 메일함을 연결](/signup)하거나, iCloud와 Fastmail의 세부 내용은 [서비스별 설정 가이드](/blog/connect-icloud-fastmail-imap-to-claude)를 참고하세요.`,
+바로 시작해 볼까요? [IMAP 메일함을 연결](/signup?provider=imap)하거나, iCloud와 Fastmail의 세부 내용은 [서비스별 설정 가이드](/blog/connect-icloud-fastmail-imap-to-claude)를 참고하세요.`,
 };
 
 export default translation;

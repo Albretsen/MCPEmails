@@ -15,7 +15,7 @@
   },
   "meta": {
     "title": "Servidor MCP de Gmail para Claude, Cursor y ChatGPT",
-    "description": "Un servidor MCP de Gmail alojado. Conecta Gmail con una contraseña de aplicación de Google por IMAP y lee, busca, envía y programa correo desde Claude o Cursor."
+    "description": "Servidor MCP de Gmail para Claude, ChatGPT y Cursor. Conecta Gmail con una contraseña de aplicación y lee, busca, envía y programa correo. Una bandeja gratis."
   },
   "hero": {
     "eyebrow": "Gmail + IA",
