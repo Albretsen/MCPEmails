@@ -27,6 +27,9 @@ const between = ['zh', 'ja', 'ko'].includes(locale) ? ' ' : ', ';
 /** "Today, 14:30". `inside` as in `dayName`: "Scheduled for tomorrow, 09:00". */
 export const moment = (at: Time, now = new Date(), inside = false) => dayName(startOfDay(at), now, inside) + between + clock(at);
 
+/** The time today, and the day before that. For a list without a heading for each day. */
+export const recent = (at: Time, now = new Date()) => startOfDay(at) === startOfDay(now) ? clock(at) : dayName(startOfDay(at), now);
+
 const minute = 60_000;
 /** How long a request still waits. `soon`: it is worth a color. Used wherever a request is shown. */
 export function expiry(at: Time, now = Date.now()): { text: string; soon: boolean; over: boolean } {

@@ -5,6 +5,7 @@ import * as Local from 'expo-local-authentication';
 import { useLayoutEffect, useRef, useState } from 'react';
 import { AppState, Platform } from 'react-native';
 import { showAlert } from '../ui/alert';
+import { haptic } from '../ui/haptics';
 
 type Request = { id: string; revision: number; simulation: boolean };
 
@@ -34,6 +35,7 @@ export function useVerification({ id, revision, simulation }: Request,
     setBusy(false);
     const attempt = createVerification(decisionForeground, result => {
       setBusy(result === 'busy');
+      if (result === 'incomplete') haptic.error();
       setError({
         busy: null, done: null,
         incomplete: t('Verification incomplete. No decision was made.'),

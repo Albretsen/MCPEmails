@@ -10,6 +10,8 @@ export type Session = {
 
 export class AuthError extends Error {}
 export class InvalidSession extends AuthError {}
+/** The server said no to this email address and password. Not: it couldn't be asked. */
+export class Refused extends AuthError {}
 
 export function readSession(data: {
   user?: { id?: string; email?: string }; access_token?: string; refresh_token?: string; expires_in?: number;

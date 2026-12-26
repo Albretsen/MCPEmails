@@ -19,11 +19,11 @@ export type Manage = {
   follow: (entry: ActivityEntry) => void;
 };
 type Operation = ActivityCommand['action'];
-export type Offered = RowAction & { operation: Operation };
+export type Offered = RowAction & { operation: Operation; /** Under a swiped row, where the label is too long. */ short?: string };
 
 const again = { ios: 'arrow.clockwise', android: 'refresh' } as const;
-const faces: Record<Operation, Pick<RowAction, 'label' | 'icon' | 'kind'>> = {
-  renew: { label: t('Request approval again'), icon: again, kind: 'main' },
+const faces: Record<Operation, Pick<Offered, 'label' | 'short' | 'icon' | 'kind'>> = {
+  renew: { label: t('Request approval again'), short: t('Ask again'), icon: again, kind: 'main' },
   retry: { label: t('Try again'), icon: again, kind: 'main' },
   reschedule: { label: t('Change time'), icon: { ios: 'calendar', android: 'calendar_today' } },
   cancel: { label: t('Cancel send'), icon: { ios: 'xmark.circle', android: 'cancel' }, kind: 'destructive' },

@@ -19,7 +19,7 @@ import { useNow } from '../ui/useNow';
 import { Waiting } from '../ui/Waiting';
 import { changes, renewing } from './changes.ts';
 import { StateLine, StorySteps } from './StorySteps';
-import { emailOf, filters, needsTime, reasonOf, stamp, statusOf, stepsOf, stories, storyOf, subjectOf, timeline, type Filter, type Story } from './timeline.ts';
+import { emailOf, filters, leaves, needsTime, reasonOf, stamp, statusOf, stepsOf, stories, storyOf, subjectOf, timeline, type Filter, type Story } from './timeline.ts';
 import { useManage, type Manage } from './useManage';
 
 const history = { ios: 'clock.arrow.circlepath', android: 'history' } as const;
@@ -31,18 +31,20 @@ const empty: Record<Filter, [title: string, detail: string]> = {
 };
 
 /** One email. Drawn again when something about it changes, not every time the clock is looked at. */
-const StoryRow = memo(function StoryRow({ story, text, tone, time, inbox, first, last, off, actions, open }: {
-  story: Story; text: string; tone: MailStatus['tone']; time: string; inbox?: string; first: boolean; last: boolean; off: boolean;
+const StoryRow = memo(function StoryRow({ story, filter, text, tone, time, inbox, first, last, off, actions, open }: {
+  story: Story; filter: Filter; text: string; tone: MailStatus['tone']; time: string; inbox?: string; first: boolean; last: boolean; off: boolean;
   actions: ReturnType<typeof useManage>['actions']; open: (entry: ActivityEntry) => void;
 }) {
   const { entry, requests } = story;
-  const { recipients, subject, body } = emailOf(story);
+  const { recipients, subject, body, attachmentNames } = emailOf(story);
   const id = 'activity-' + entry.kind + '-' + entry.id;
-  const menu = actions(entry);
+  const menu = actions(entry).map(action => ({ ...action, stays: !leaves(filter, action.operation) }));
+  const main = menu.find(({ kind }) => kind === 'main');
   return <JoinedCard first={first} last={last}>
-    <RowActions id={id} menu={menu} off={off || !menu.length} lead={menu.find(({ kind }) => kind === 'main')} trail={menu.find(({ kind }) => kind === 'destructive')}>
+    <RowActions key={entry.kind + entry.id + entry.version} id={id} menu={menu} off={off || !menu.length}
+      lead={main && { ...main, label: main.short ?? main.label }} trail={menu.find(({ kind }) => kind === 'destructive')}>
       <MailRow id={id} subject={subjectOf({ subject, recipients, body })} time={time} to={recipients.length ? recipients : undefined}
-        status={{ text, tone }} source={requests[0]?.assistant ?? entry.assistant} inbox={inbox} press={() => open(entry)} />
+        files={attachmentNames?.length} status={{ text, tone }} source={requests[0]?.assistant ?? entry.assistant} inbox={inbox} press={() => open(entry)} />
     </RowActions>
   </JoinedCard>;
 });
@@ -75,7 +77,7 @@ export function ActivityList({ refreshing, refresh, open, header, ...manage }: M
     renderSectionHeader={({ section }) => <SectionHeading apart title={dayName(section.day, new Date(now))} />}
     renderItem={({ item, index, section }) => {
       const { text, tone } = statusOf(item, new Date(now));
-      return <StoryRow story={item} tone={tone} time={stamp(item, filter)} open={press} actions={actions} off={stale}
+      return <StoryRow story={item} filter={filter} tone={tone} time={stamp(item, filter)} open={press} actions={actions} off={stale}
         // The day and the time are said already.
         text={filter === 'Scheduled' ? t('Scheduled') : text} first={!index} last={index === section.data.length - 1}
         inbox={data.mailboxes.length > 1 ? data.mailboxes.find(box => box.id === item.entry.mailboxId)?.email : undefined} />;

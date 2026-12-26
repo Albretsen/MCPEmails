@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { after, createChanges, renewing, withChanges } from '../src/activity/changes.ts';
-import { statusOf, stories, timeline } from '../src/activity/timeline.ts';
+import { filters, leaves, statusOf, stories, timeline } from '../src/activity/timeline.ts';
 import type { ActivityCommand, ActivityEntry, AppData } from '../src/settings/contract.ts';
 import { deliver, offers, waitingFor } from '../src/settings/recovery.ts';
 
@@ -48,6 +48,18 @@ test('an email looks at once as it will, and goes back when that is undone or re
   const [moved] = withChanges(account, made.get()).activity!;
   assert.deepEqual([moved.sendAt, moved.status, offers(account, moved)], [time, 'scheduled', ['reschedule', 'cancel']]);
   assert.equal(made.of(moved)?.card, 7);
+});
+
+test('a swiped row only slides away from a list that it really leaves', () => {
+  for (const [entry, action] of [[send, 'cancel'], [send, 'reschedule'], [failed, 'retry'], [expired, 'renew']] as const) {
+    const made = createChanges();
+    made.set(entry, after(command(entry, action, later(1200))), 1);
+    for (const filter of filters) {
+      const shown = (value: AppData) => timeline(stories(value.activity!), filter).length > 0;
+      if (!shown(data([entry]))) continue;
+      assert.equal(leaves(filter, action), !shown(withChanges(data([entry]), made.get())), [filter, action].join(' '));
+    }
+  }
 });
 
 test('what the server says next ends it', () => {

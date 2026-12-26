@@ -174,6 +174,10 @@ export function timeline(all: Story[], filter: Filter, now = new Date()) {
   return Array.from(days, ([day, data]) => ({ day, key: String(day), data }));
 }
 
+/** Whether the row goes out of the list it is in once this has been done to the email. */
+export const leaves = (filter: Filter, action: ActivityCommand['action']) =>
+  filter === 'Scheduled' ? action === 'cancel' : filter === 'Problems' && action === 'retry';
+
 export function scheduleIssue(sendAt: string, original?: string, now = Date.now()) {
   const at = time(sendAt);
   if (!Number.isFinite(at) || at < now + minute) return t('Choose a time at least one minute from now.');

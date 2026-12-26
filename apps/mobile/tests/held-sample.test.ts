@@ -4,6 +4,8 @@ import assert from 'node:assert/strict';
 import { heldRequest, holds, sampleUser, workspacesRequest } from '../src/attention/heldSample.ts';
 import { heldSamples } from '../src/attention/model.ts';
 import { approvalEdit, approvedMessage, canAct, checkDraft, confirmed, requestShown, reviewDraft, sameEdit, saveEdit, unsaved, type Editing } from '../src/settings/approval.ts';
+import { attentionGroups, rowActs } from '../src/settings/attentionRows.ts';
+import { batchChange } from '../src/settings/batch.ts';
 import { createSettingsClient } from '../src/settings/client.ts';
 import { canRecover, recovered } from '../src/settings/recovery.ts';
 import { workspaceOptions, workspaceVisit } from '../src/settings/workspace.ts';
@@ -20,9 +22,27 @@ test('every held sample passes the checks of the real screens', async () => {
     const { request, stop } = heldRequest(name, 0);
     const data = await createSettingsClient(request).load();
     assert.equal(data.user.id, sampleUser);
-    assert.ok(data.attention.every(item => item.edit && item.draft));
+    assert.ok(data.attention.every(item => item.kind !== 'approval' || item.edit && item.draft));
     stop();
   }
+});
+
+test('the long list has every kind of row, and what is decided there leaves it', async () => {
+  const { request, stop } = heldRequest('held-list', 0);
+  const client = createSettingsClient(request);
+  const data = await client.load();
+  const [requests, problems] = attentionGroups(data.attention).map(group => group.data);
+  assert.ok(requests.length > 25);
+  assert.deepEqual(problems.map(item => item.kind), ['disconnected', 'failed']);
+  const swipes = new Set(requests.map(item => rowActs(item, data).lead));
+  assert.deepEqual([...swipes].sort(), ['approve', 'open', undefined]);
+  const [first, second] = requests;
+  const fails = requests.find(item => /fails$/.test(item.subject))!;
+  const outcomes: unknown[] = [];
+  const after = await client.decideAll(batchChange([first, second, fails], 'reject'), results => { outcomes.push(...results.values()); });
+  stop();
+  assert.deepEqual(outcomes, ['done', 'done', 'failed']);
+  assert.equal(after.attention.length, data.attention.length - 2);
 });
 
 test('the activity sample has every outcome of a send', async () => {

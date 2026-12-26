@@ -3,13 +3,14 @@ import type { NativeStackNavigationOptions } from '@react-navigation/native-stac
 import { CryptoDigestAlgorithm, digestStringAsync } from 'expo-crypto';
 import * as SecureStore from 'expo-secure-store';
 import { useEffect, useLayoutEffect, useReducer, useRef, useState } from 'react';
-import { Linking, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { AlertHost } from '../ui/AlertHost';
 import Animated, { FadeIn, FadeInDown } from 'react-native-reanimated';
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { feedback, panel, useAttention } from '../attention/theme';
 import { t } from '../i18n/index.ts';
 import { SheetBanner } from '../notifications/BannerLayer';
+import { pushLook } from '../notifications/pushLook.ts';
 import { usePushPreference } from '../notifications/useApprovalPush';
 import { Action, ErrorText, fill } from '../ui/Air';
 import { useReducedMotion } from '../ui/Motion';
@@ -17,7 +18,7 @@ import { Switch } from '../ui/Switch';
 import { SymbolView } from '../ui/Symbol';
 import { Touch, space } from '../ui/Touch';
 import { Waiting } from '../ui/Waiting';
-import { askCard, asks, canAsk, createAskMemory, createAskWriter, notifyText, sendable, type AskCardState } from './asking';
+import { askCard, asks, canAsk, createAskMemory, createAskWriter, sendable, type AskCardState } from './asking';
 import { confirmRule } from './confirmRule';
 import type { Mailbox, Policy } from './contract';
 import { displayedRule, groupedRules, type Store } from './presentation';
@@ -115,23 +116,20 @@ function Failure({ switches, store }: { switches: Switches; store: AskStore }) {
   return <ErrorText field message={!store.stale && switches.failed && t('We couldn’t confirm the change for {mailbox}. The switch shows the latest setting.', { mailbox: switches.failed }) || null} />;
 }
 
-type Push = Pick<ReturnType<typeof usePushPreference>, 'state'> & { enable: () => unknown; disable: () => unknown };
+type Push = Pick<ReturnType<typeof usePushPreference>, 'state' | 'wants'>
+  & { enable: () => unknown; disable: () => unknown; allow?: () => void };
 
 /** Notifications on this phone, with their switch. The system's own question comes only after a tap. */
-function NotifyRow({ id, push: { state, enable, disable }, changed }: { id: string; push: Push; changed?: () => void }) {
-  const [wants, want] = useState(false);
+function NotifyRow({ id, push: { state, wants, enable, disable, allow }, changed }: { id: string; push: Push; changed?: () => void }) {
+  const { on, disabled, text, error } = pushLook(state, wants);
   const denied = state === 'denied';
-  const change = (on: boolean) => { want(on); changed?.(); void (on ? enable() : disable()); };
   return <>
-    <Row id={id} title={t('Notify me on this phone')} detail={notifyText[state]}
+    <Row id={id} title={t('Notify me on this phone')} detail={text}
       icon={<Mark name={{ ios: 'bell', android: 'notifications' }} />}
-      onPress={denied ? () => void Linking.openSettings() : undefined}
+      onPress={denied ? () => { changed?.(); allow?.(); } : undefined}
       end={denied ? undefined : <Switch testID={id + '-switch'} accessibilityLabel={t('Notify me on this phone')}
-        disabled={state === 'busy' || state === 'unavailable'}
-        value={state === 'busy' ? wants : state === 'on' || state === 'waiting' || state === 'retryOff'}
-        onValueChange={change} />} />
-    {state === 'error' && <RowError message={t('Couldn’t turn on. Try again.')} />}
-    {state === 'retryOff' && <RowError message={t('Couldn’t turn off. Try again.')} />}
+        disabled={disabled} value={on} onValueChange={next => { changed?.(); void (next ? enable() : disable()); }} />} />
+    {error && <RowError message={error} />}
   </>;
 }
 export const PhoneNotifications = ({ id }: { id: string }) => <NotifyRow id={id} push={usePushPreference()} />;
@@ -150,7 +148,7 @@ function Notify({ push }: { push: Push }) {
 function LiveNotify() { return <Notify push={usePushPreference()} />; }
 function SampleNotify() {
   const [state, set] = useState<Push['state']>('off');
-  return <Notify push={{ state, enable: () => set('on'), disable: () => set('off') }} />;
+  return <Notify push={{ state, wants: state === 'on', enable: () => set('on'), disable: () => set('off') }} />;
 }
 const Offer = ({ store }: { store: Store }) => store.preview ? <SampleNotify /> : <LiveNotify />;
 

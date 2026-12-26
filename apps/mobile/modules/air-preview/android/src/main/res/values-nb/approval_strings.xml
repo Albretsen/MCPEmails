@@ -17,4 +17,10 @@
     <string name="mcp_reconnect">Postkasse må kobles til på nytt</string>
     <string name="mcp_reconnect_open">Åpne MCPEmails for å koble den til igjen.</string>
     <string name="mcp_mailboxes">Postkassetilkobling</string>
+    <string name="mcp_asks">%1$s vil sende en e-post</string>
+    <string name="mcp_new">Ny forespørsel</string>
+    <string name="mcp_expires">Utløper snart</string>
+    <string name="mcp_no_subject">Uten emne</string>
+    <string name="mcp_to">Til %1$s</string>
+    <string name="mcp_to_more">Til %1$s og %2$d til</string>
 </resources>

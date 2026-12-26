@@ -39,7 +39,7 @@ export function helpArticles(rule = t('Review before sending')): ArticleGroup[] 
         summary: t('Notifications stay off until you turn them on. Do it on each phone, for each account.'),
         steps: [
           t('Open {settings}, then {notifications}.', { settings, notifications: t('Notifications') }),
-          t('Under {device}, look at {requests}. Tap it only if it says {off}.', { device: t('This device'), requests: t('Approval requests'), off: t('Turn on notifications') }),
+          t('Under {phone}, turn on {notify}.', { phone: t('Phone notifications'), notify: t('Notify me on this phone') }),
           t('If it says {denied}, tap it and allow notifications for MCPEmails.', { denied: t('Allow notifications in device settings') }),
           t('Signed in to another account? Turn notifications on for that one too.'),
         ],
@@ -120,7 +120,7 @@ export function helpArticles(rule = t('Review before sending')): ArticleGroup[] 
         summary: t('Use the same email address, Google or Apple account as when you signed up.'),
         steps: [
           t('Signed up with a password? Tap {password}.', { password: t('Use password') }),
-          t('Forgot it? Tap {forgot}, then {request}.', { forgot: t('Forgot password?'), request: t('Request link in browser') }),
+          t('Forgot it? Tap {forgot}, then {request}.', { forgot: t('Forgot password?'), request: t('Continue in browser') }),
           t('Open the link from the email in that same browser, on this phone, and choose a new password.'),
           t('Return to the app and sign in with the new password.'),
         ],

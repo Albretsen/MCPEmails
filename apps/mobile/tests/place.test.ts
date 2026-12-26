@@ -67,7 +67,7 @@ test('the pages come back without anything that was asked on them', () => {
     { key: '1', name: 'Tabs', params: { screen: 'Attention', params: { screen: 'Feed' } }, state: { index: 1, routes: [
       { key: 'a', name: 'Attention' }, { key: 'b', name: 'Automations', state: { index: 1, routes: [
         { key: 'c', name: 'AutomationList' }, { key: 'd', name: 'Automation', params: { id: 'x' } }] } }] } },
-    { key: '2', name: 'Request', params: { id: 'r', revision: 3, fromNotification: true, choice: 'APPROVE', sheet: true, notificationTicket: 9 } },
+    { key: '2', name: 'Request', params: { id: 'r', revision: 3, fromNotification: true, choice: 'APPROVE', sheet: true, notificationTicket: 9, edit: true } },
     { key: '3', name: 'Ask' }] };
   assert.deepEqual(pagesOf(state), { index: 1, routes: [
     { name: 'Tabs', state: { index: 1, routes: [{ name: 'Attention' }, { name: 'Automations', state: { index: 1, routes: [

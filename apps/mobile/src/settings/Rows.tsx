@@ -79,18 +79,16 @@ export function Section({ children, label, note, action }: { action?: ReactNode;
 type RowProps = {
   // lines keeps room for that many lines of detail. clip shows only the first.
   title: string; detail?: string; lines?: number; clip?: boolean; id?: string; icon?: ReactNode; end?: ReactNode;
-  onLongPress?: () => void; onPress?: () => void; selected?: boolean; disabled?: boolean; tone?: 'ink' | 'blue' | 'error';
-  /** The title is the subject of an email. */
-  mail?: boolean;
+  onPress?: () => void; selected?: boolean; disabled?: boolean; tone?: 'ink' | 'blue' | 'error';
 };
 
-export function Row({ title, detail, lines, clip, icon, onPress, onLongPress, selected, end, id, disabled, mail, tone = 'ink' }: RowProps) {
+export function Row({ title, detail, lines, clip, icon, onPress, selected, end, id, disabled, tone = 'ink' }: RowProps) {
   const air = useAttention();
   const { fontScale } = useWindowDimensions();
   const content = <>
     {icon}
     <View style={rowStyles.copy}>
-      <Text style={[mail ? rowStyles.subject : rowStyles.name, { color: disabled ? air.muted : air[tone] }]}>{title}</Text>
+      <Text style={[rowStyles.name, { color: disabled ? air.muted : air[tone] }]}>{title}</Text>
       {detail && <Text numberOfLines={clip ? 1 : undefined}
         style={[rowStyles.detail, { color: air.muted }, lines ? { minHeight: Math.ceil(lines * rowStyles.detail.lineHeight * fontScale) + 1 } : undefined]}>{detail}</Text>}
     </View>
@@ -100,7 +98,6 @@ export function Row({ title, detail, lines, clip, icon, onPress, onLongPress, se
   </>;
   return onPress ? (
     <Touch testID={id} disabled={disabled} accessibilityRole="button" accessibilityState={{ selected, disabled }}
-      delayLongPress={400} onLongPress={onLongPress ? () => { feedback(); onLongPress(); } : undefined}
       onPress={() => { feedback(); onPress(); }} style={s.row}>{content}</Touch>
   ) : <View testID={id} style={s.row} accessible={!end}>{content}</View>;
 }
