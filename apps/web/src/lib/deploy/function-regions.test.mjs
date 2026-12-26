@@ -397,7 +397,8 @@ test('/api/mcp rewrites to the production edge function unless MCP_EDGE_URL says
   const eu = { MCP_EU_ROUTING: '1', NEXT_PUBLIC_APP_URL: 'https://mcpemails.com',
     NEXT_PUBLIC_SUPABASE_URL: 'https://swvaxorwumispmjaaszb.supabase.co' };
   const pinned = await load('https://wrong.invalid/web', eu);
-  assert.deepEqual(pinned.rewrites.beforeFiles, [{
+  // The rules with a host are inbox.mcpemails.com's (src/lib/inbox-host/hosting.test.ts).
+  assert.deepEqual(pinned.rewrites.beforeFiles.filter((rule) => !rule.has), [{
     source: '/api/mcp',
     missing: [{ type: 'header', key: 'x-region' }, { type: 'query', key: 'forceFunctionRegion' }],
     destination: eu.NEXT_PUBLIC_SUPABASE_URL + '/functions/v1/mcp-server/web?forceFunctionRegion=eu-central-1',

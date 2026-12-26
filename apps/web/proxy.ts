@@ -1,5 +1,6 @@
 import createMiddleware from 'next-intl/middleware';
 import { signedInDashboardRedirect, updateSession } from '@/lib/supabase/middleware';
+import { isInboxHost } from '@/lib/inbox-host/config';
 import { isSignedInHomeCandidate } from '@/lib/home-redirect';
 import { isKioskPath, kioskUrlRedirect, refreshKioskCookie } from '@/lib/admin/kiosk-cookie';
 import { buildContentSecurityPolicy, generateNonce } from '@/lib/csp';
@@ -172,6 +173,9 @@ function isLocalizedRoute(pathname: string): boolean {
 const MARKETING_CACHE_CONTROL = 'private, max-age=0, must-revalidate';
 
 export default async function proxy(request: NextRequest) {
+  // inbox.mcpemails.com has its own pages and its own cookies. Nothing below applies.
+  if (isInboxHost(request.headers.get('host'))) return NextResponse.next();
+
   // A fresh nonce per request, and the policy built around it. src/lib/csp.ts
   // documents what the policy allows, why 'unsafe-inline' had to leave
   // `script-src`, and what was deliberately left alone (`style-src`).
