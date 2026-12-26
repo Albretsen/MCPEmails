@@ -188,7 +188,7 @@ export function createSession(api: typeof localAuth, device: Device, read?: Read
     let session: Session;
     try {
       session = await api.refresh(saved.refresh);
-      if (session.id !== saved.id) throw new InvalidSession('You’ve been signed out. Sign in again.');
+      if (session.id !== saved.id) throw new InvalidSession('Account changed. Please sign in again.');
     } catch (error) {
       active = null;
       if (error instanceof InvalidSession) {
