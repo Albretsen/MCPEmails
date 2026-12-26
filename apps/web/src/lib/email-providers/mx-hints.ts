@@ -4,7 +4,7 @@
  * Browser-safe, no imports: the autodiscover route returns one of these next
  * to `found: false`, and the connect modal turns it into one notice.
  *
- * Three cases, each taken from the autofill misses in production
+ * The cases, the first three taken from the autofill misses in production
  * (inbox_autofill_lookups, 2026-10-30 to 2026-12-02):
  *
  *  - microsoft365: the MX is Microsoft's (isMicrosoft365MxHost). Exchange
@@ -18,6 +18,9 @@
  *  - own_host: the MX names a host whose customers each read mail from their
  *    own server (SiteGround, Krystal). We cannot prefill the name, but we can
  *    say where the host shows it. SiteGround alone was 30 autofill misses.
+ *  - microsoft365_china: the MX is that of Microsoft 365 operated by 21Vianet,
+ *    the separate Chinese edition. Its accounts do not exist at the sign-in we
+ *    use, so there is nothing to offer yet and the form has to say so.
  *
  * Patterns are MX names checked against live DNS of each vendor's own and
  * customers' domains on 2026-12-02 (Cisco's against docs.ces.cisco.com
@@ -26,6 +29,7 @@
 
 export type MxHint =
   | { kind: 'microsoft365' }
+  | { kind: 'microsoft365_china'; id: string; label: string }
   | { kind: 'gateway'; id: string; label: string }
   | { kind: 'own_host'; id: string; label: string };
 
@@ -74,13 +78,23 @@ function matches(host: string, suffixes: readonly string[]): boolean {
 
 /**
  * MX names only Microsoft 365 (Exchange Online) publishes:
- * `<tenant>.mail.protection.outlook.com`, its China twin, and
- * `<domain>.<id>.mx.microsoft`, which domains added since July 2026 get
- * (message center MC1048624).
+ * `<tenant>.mail.protection.outlook.com`, and `<domain>.<id>.mx.microsoft`,
+ * which domains added since July 2026 get (message center MC1048624).
  */
-const MICROSOFT_365_MX = ['.mail.protection.outlook.com', '.mail.protection.partner.outlook.cn', '.mx.microsoft'];
+const MICROSOFT_365_MX = ['.mail.protection.outlook.com', '.mx.microsoft'];
 
-/** True for a Microsoft 365 (Exchange Online) MX host. */
+/**
+ * Microsoft 365 operated by 21Vianet, in China. Not the entry above: "All the
+ * national clouds authenticate users separately", at
+ * login.partner.microsoftonline.cn, and an app is registered there on its own
+ * (learn.microsoft.com/entra/identity-platform/authentication-national-cloud).
+ * The MX name is from the 21Vianet endpoint list, row 27
+ * (learn.microsoft.com/microsoft-365/enterprise/urls-and-ip-address-ranges-21vianet).
+ */
+const MICROSOFT_365_CHINA_MX = ['.mail.protection.partner.outlook.cn'];
+const MICROSOFT_365_CHINA: MxHint = { kind: 'microsoft365_china', id: '21vianet', label: 'Microsoft 365 (21Vianet)' };
+
+/** True for a Microsoft 365 (Exchange Online) MX host that our Microsoft sign-in reaches. */
 export function isMicrosoft365MxHost(exchange: unknown): boolean {
   const host = normalize(exchange);
   return MICROSOFT_365_MX.some((suffix) => host.endsWith(suffix));
@@ -91,6 +105,7 @@ export function mxHintForHost(exchange: unknown): MxHint | null {
   const host = normalize(exchange);
   if (!host) return null;
   if (isMicrosoft365MxHost(host)) return { kind: 'microsoft365' };
+  if (matches(host, MICROSOFT_365_CHINA_MX)) return MICROSOFT_365_CHINA;
   const gateway = MAIL_GATEWAYS.find((entry) => matches(host, entry.suffixes));
   if (gateway) return { kind: 'gateway', id: gateway.id, label: gateway.label };
   const own = OWN_HOST_PROVIDERS.find((entry) => matches(host, entry.suffixes));
@@ -120,6 +135,7 @@ export function parseMxHint(value: unknown): MxHint | null {
   if (!value || typeof value !== 'object') return null;
   const raw = value as Record<string, unknown>;
   if (raw.kind === 'microsoft365') return { kind: 'microsoft365' };
+  if (raw.kind === 'microsoft365_china') return MICROSOFT_365_CHINA;
   if (raw.kind === 'gateway') {
     const entry = MAIL_GATEWAYS.find((item) => item.id === raw.id);
     return entry ? { kind: 'gateway', id: entry.id, label: entry.label } : null;

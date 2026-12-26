@@ -107,6 +107,16 @@ export function ProviderPanel({ onProviderVisit, kind, label, email, settings, s
     return <MicrosoftPanel email={email} kind={kind} funnelProvider={funnelProvider} outlookError={outlookError} returnTo={returnTo} />;
   }
 
+  if (kind === 'microsoft365_china') {
+    return (
+      <div className="onb-provider" data-kind={kind}>
+        <p className="onb-strong">{t('microsoftChina.title')}</p>
+        <p className="onb-muted">{t('microsoftChina.body')}</p>
+        <button type="button" className="btn btn-secondary" onClick={onDifferentInbox}>{t('fail.different')}</button>
+      </div>
+    );
+  }
+
   if (kind === 'proton') {
     return (
       <div className="onb-provider" data-kind={kind}>
@@ -125,7 +135,7 @@ export function ProviderPanel({ onProviderVisit, kind, label, email, settings, s
   const steps = guide
     ? guide.steps.map(({ key, link }) => ({
         text: t(`guide.${key}`, { provider: guide.provider }),
-        link: link && ext(link.id, link.url, t(link.id === 'app_passwords' ? 'imap.appPasswordLink' : 'guide.open', { provider: guide.provider })),
+        link: link && ext(link.id, link.url, t(link.help ? 'fail.link.providerHelp' : link.id === 'app_passwords' ? 'imap.appPasswordLink' : 'guide.open', { provider: guide.provider })),
       }))
     : single
       ? [{ text: t(`imap.${single}`), link: ext('app_passwords', links.app_passwords, t('imap.appPasswordLink', { provider })) }]

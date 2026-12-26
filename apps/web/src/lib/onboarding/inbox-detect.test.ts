@@ -3,18 +3,29 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { STEP_ZERO_GUIDES } from '../email/connect-step-zero.ts';
+import { CHINA_COMPANY_GUIDE, STEP_ZERO_GUIDES } from '../email/connect-step-zero.ts';
+import { APP_PASSWORD_LINKS } from '../analytics/activation-events.ts';
+import { findMailHostPreset, prefillFromPreset } from '../email-providers/host-presets.ts';
+import { describeConnectFailure } from './connect-failure.ts';
 import {
+  companyGuide,
   connectRequestFor,
   detectFromAddress,
   detectFromTable,
   detectionForChoice,
+  detectionForStart,
+  guideAfterRefusal,
+  imapStartForChoice,
+  imapStartFromSlug,
   isCompleteAddress,
+  isMicrosoftKind,
+  isUnsupportedKind,
   kindFromProviderSlug,
   panelGuide,
   panelLinks,
   panelNoteKey,
   serversFor,
+  withChinaMicrosoft,
   type InboxDetection,
   type ManualServers,
 } from './inbox-detect.ts';
@@ -270,7 +281,7 @@ test('a provider that refuses the mailbox password gets its own steps in the pan
 test('setup has a text, in every language, for every step a guide can show', () => {
   for (const locale of ['en', 'nb', 'es', 'fr', 'de', 'pt', 'ja', 'it', 'ko', 'zh']) {
     const messages = JSON.parse(readFileSync(new URL(`../../../messages/${locale}/onboarding.json`, import.meta.url), 'utf8'));
-    for (const key of ['open', ...STEP_ZERO_GUIDES.flatMap((g) => g.steps.map((step) => step.slice(step.lastIndexOf('.') + 1)))]) {
+    for (const key of ['open', ...[...STEP_ZERO_GUIDES, CHINA_COMPANY_GUIDE].flatMap((g) => g.steps.map((step) => step.slice(step.lastIndexOf('.') + 1)))]) {
       assert.equal(typeof messages.steps.inbox.guide[key], 'string', `${locale}: ${key}`);
     }
   }
@@ -278,4 +289,96 @@ test('setup has a text, in every language, for every step a guide can show', () 
 
 test('gmx.com is the GMX panel too', () => {
   assert.equal(detectFromAddress('a@gmx.com')?.kind, 'gmx');
+});
+
+// ── Chinese mail ───────────────────────────────────────────────────────────
+
+test('china: a /connect page for a Chinese service opens its own form', () => {
+  const at = (slug: string, email = '') => {
+    const start = imapStartFromSlug(slug);
+    assert.ok(start, slug);
+    return { choice: start.choice, found: detectionForStart(start, email, null) };
+  };
+  for (const [slug, choice, imapHost] of [
+    ['qq', 'qq', 'imap.qq.com'], ['netease-163', 'netease', 'imap.163.com'], ['netease-126', 'netease', 'imap.126.com'],
+    ['sina', null, 'imap.sina.com'], ['aliyun', null, 'imap.aliyun.com'], ['tencent-exmail', 'company', 'imap.exmail.qq.com'],
+  ] as const) {
+    const { choice: picked, found } = at(slug);
+    assert.equal(picked, choice, slug);
+    assert.equal(found.settings?.imapHost, imapHost, slug);
+    assert.ok(panelGuide('imap', '', found.settings), slug);
+  }
+  assert.equal(imapStartFromSlug('gmail'), null);
+  assert.equal(imapStartFromSlug(null), null);
+  // The address decides once there is one.
+  assert.equal(at('netease-163', 'me@126.com').found.settings?.imapHost, 'imap.126.com');
+  // A company address never gets the free service's servers.
+  for (const slug of ['netease-163', 'netease-126', 'sina', 'aliyun']) {
+    assert.equal(at(slug, 'me@gongsi.no').found.settings, null, slug);
+  }
+  // Tencent runs other people's domains, so there the page's servers stand.
+  assert.equal(at('tencent-exmail', 'me@gongsi.no').found.settings?.imapHost, 'imap.exmail.qq.com');
+});
+
+test('china: the choices in the list follow what the address turned out to be', () => {
+  const exmail: InboxDetection = { ...detectionForStart(imapStartFromSlug('tencent-exmail')!, '', null), source: 'mx', customDomain: true };
+  assert.equal(detectionForStart(imapStartForChoice('company'), 'me@gongsi.no', exmail), exmail);
+  assert.equal(detectionForStart(imapStartForChoice('company'), '', null).settings, null);
+  assert.deepEqual(companyGuide().steps.map((step) => step.key), ['companyAddress', 'companyPassword']);
+  assert.equal(companyGuide().secret, 'either');
+});
+
+test('china: steps, field and vendor page per service', () => {
+  const guide = (host: string) => panelGuide('imap', 'me@gongsi.no', prefillFromPreset(findMailHostPreset({ host })!));
+  const cases: [string, string[], string][] = [
+    ['imap.vip.163.com', ['imap', 'code'], 'code'],
+    ['imap.188.com', ['imap', 'code'], 'code'],
+    ['imap.sina.com', ['imap', 'code'], 'code'],
+    ['imap.139.com', ['imap', 'code'], 'code'],
+    ['imap.189.cn', ['imap', 'clientPasswordIfMade'], 'either'],
+    ['imap.sohu.com', ['imap', 'clientPasswordIfMade'], 'either'],
+    ['imap.aliyun.com', ['imap', 'clientPasswordIfMade'], 'either'],
+    ['imap.exmail.qq.com', ['imap', 'exmailPassword'], 'either'],
+    ['imap.qiye.aliyun.com', ['adminAllows', 'alibabaPassword'], 'either'],
+    ['imap.qiye.163.com', ['neteaseCompanyPassword'], 'either'],
+    ['imap.feishu.cn', ['adminAllows', 'feishuPassword'], 'app'],
+  ];
+  for (const [host, keys, secret] of cases) {
+    const found = guide(host);
+    assert.deepEqual(found?.steps.map((step) => step.key), keys, host);
+    assert.equal(found?.secret, secret, host);
+    const links = found?.steps.map((step) => step.link).filter(Boolean) ?? [];
+    assert.equal(links.length, host === 'imap.sohu.com' ? 0 : 1, host);
+    // A link id outside the activation list would drop the click event.
+    for (const link of links) assert.ok(link?.help && (APP_PASSWORD_LINKS as readonly string[]).includes(link.id), host);
+  }
+});
+
+test('china: a refusal names the authorization code once the server asked for it', () => {
+  const qiye = panelGuide('imap', 'me@gongsi.no', prefillFromPreset(findMailHostPreset({ host: 'imap.qiye.163.com' })!));
+  const message = (auth_reason: string) => describeConnectFailure({
+    result: { ok: false, status: 422, data: { error_code: 'auth_failed', auth_reason, phase: 'authentication' } },
+    kind: 'imap', email: 'me@gongsi.no', imapHost: 'imap.qiye.163.com', guide: guideAfterRefusal(qiye, auth_reason),
+  });
+  assert.equal(message('app_password_required').message, 'codeRequired');
+  assert.equal(message('password_rejected').message, 'checkSteps');
+  assert.deepEqual(message('app_password_required').links.map((link) => [link.kind, link.id]), [['providerHelp', 'netease_qiye_help']]);
+  // Other guides are left as they are.
+  const exmail = panelGuide('imap', 'me@gongsi.no', prefillFromPreset(findMailHostPreset({ host: 'imap.exmail.qq.com' })!));
+  assert.equal(guideAfterRefusal(exmail, 'app_password_required'), exmail);
+});
+
+test('china: Microsoft 365 run by 21Vianet is not sent to the Microsoft sign-in', async () => {
+  const mx: MxRecord[] = [{ exchange: 'gongsi-no.mail.protection.partner.outlook.cn', priority: 0 }];
+  const deps: AutodiscoverDeps = { resolveSrv: async () => [], resolveMx: async () => mx };
+  const found = withChinaMicrosoft(await detectInboxDomain('gongsi.no', deps), mx);
+  assert.equal(found.kind, 'microsoft365_china');
+  assert.equal(isMicrosoftKind(found.kind), false);
+  assert.equal(isUnsupportedKind(found.kind), true);
+  assert.equal(connectRequestFor({ detection: found, email: 'me@gongsi.no', password: 'x' }), null);
+  // Settings the domain published itself are kept, and other domains are untouched.
+  const own = detectionForStart(imapStartFromSlug('tencent-exmail')!, '', null);
+  assert.equal(withChinaMicrosoft(own, mx), own);
+  const none: InboxDetection = { kind: 'imap', label: null, source: 'none', settings: null, customDomain: true };
+  assert.equal(withChinaMicrosoft(none, [{ exchange: 'mx.gongsi.no', priority: 0 }]), none);
 });

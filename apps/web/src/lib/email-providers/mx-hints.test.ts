@@ -61,3 +61,13 @@ test('parseMxHint only accepts hints it knows, with its own labels', () => {
   assert.equal(parseMxHint('microsoft365'), null);
   assert.equal(parseMxHint(null), null);
 });
+
+test('Microsoft 365 run by 21Vianet in China is its own case, not our Microsoft sign-in', () => {
+  const host = 'gongsi-example.mail.protection.partner.outlook.cn.';
+  assert.equal(isMicrosoft365MxHost(host), false);
+  const hint = mxHintForHost(host);
+  assert.deepEqual(hint, { kind: 'microsoft365_china', id: '21vianet', label: 'Microsoft 365 (21Vianet)' });
+  // It survives the trip through the autodiscover route, with our own label.
+  assert.deepEqual(parseMxHint({ kind: 'microsoft365_china', label: 'anything' }), hint);
+  assert.equal(mxHintForHost('mail.protection.partner.outlook.cn.example.org'), null);
+});

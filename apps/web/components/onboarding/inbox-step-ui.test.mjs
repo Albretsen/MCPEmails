@@ -696,3 +696,61 @@ test('an ended session sends app visitors back to the app and web visitors to si
     assert.equal(text(view).includes('Go back to the MCPEmails app'), mobile);
   }
 });
+
+// ── Chinese mail ───────────────────────────────────────────────────────────
+
+const chooserKinds = (view) => [...view.container.querySelectorAll('[data-testid="onb-chooser"] [data-kind]')].map((b) => b.dataset.kind);
+const secretLabel = (view) => q(view, 'label[for="onb-mailbox-secret"]')?.textContent;
+
+test('china: the choices come last in English, and first and at once in Chinese', async (t) => {
+  stubFetch(t, { '/api/onboarding/detect': () => ({ status: 200, json: { detection: { kind: 'imap', label: null, source: 'none', settings: null, customDomain: true } } }) });
+  const english = await render(t);
+  assert.equal(q(english, '[data-testid="onb-chooser"]'), null);
+  await typeInto(q(english, '[data-testid="onb-email"]'), 'me@gongsi.no');
+  await waitFor(() => q(english, '[data-testid="onb-chooser"]'), { message: 'the provider list' });
+  assert.deepEqual(chooserKinds(english).slice(-3), ['qq', 'netease', 'company']);
+  await english.unmount();
+
+  // installDom() does not expose storage, and the locale provider reads the bare global.
+  globalThis.localStorage ??= window.localStorage;
+  window.localStorage.setItem('mcpe-locale', 'zh');
+  t.after(() => window.localStorage.removeItem('mcpe-locale'));
+  const chinese = await render(t);
+  await waitFor(() => q(chinese, '[data-testid="onb-chooser"]'), { message: 'the provider list, before an address' });
+  assert.deepEqual(chooserKinds(chinese).slice(0, 4), ['qq', 'netease', 'company', 'gmail']);
+  // Picked before an address: its steps, and typing does not take them away.
+  await flush(() => q(chinese, '[data-kind="netease"]').click());
+  assert.equal(secretLabel(chinese), '授权码');
+  await typeInto(q(chinese, '[data-testid="onb-email"]'), 'me@126.com');
+  assert.ok(q(chinese, '[data-testid="onb-password"]'));
+  await waitFor(() => text(chinese).includes('imap.126.com'), { message: 'the servers of 126.com' });
+  assert.ok(text(chinese).includes('网易'));
+});
+
+test('china: a /connect page preselects its form, and a company address never gets a free service', async (t) => {
+  stubFetch(t, { '/api/onboarding/detect': () => ({ status: 200, json: { detection: { kind: 'imap', label: null, source: 'none', settings: null, customDomain: true } } }) });
+  for (const slug of ['qq', 'netease-163', 'netease-126', 'sina']) {
+    const view = await render(t, { provider: slug });
+    assert.equal(secretLabel(view), 'Authorization code', slug);
+    assert.equal(q(view, '[data-testid="onb-manual-servers"]'), null, slug);
+    await view.unmount();
+  }
+  for (const slug of ['tencent-exmail', 'aliyun']) {
+    const view = await render(t, { provider: slug });
+    assert.ok(q(view, '[data-testid="onb-password"]'), slug);
+    await view.unmount();
+  }
+  const view = await render(t, { provider: 'netease-163' });
+  await typeInto(q(view, '[data-testid="onb-email"]'), 'me@gongsi-ett.no');
+  await waitFor(() => q(view, '[data-testid="onb-manual-servers"]'), { message: 'the server form' });
+  assert.equal(q(view, '#onb-imap-host').value, '');
+});
+
+test('china: Microsoft 365 run by 21Vianet gets a notice instead of a sign-in', async (t) => {
+  stubFetch(t, { '/api/onboarding/detect': () => ({ status: 200, json: { detection: { kind: 'microsoft365_china', label: 'Microsoft 365 (21Vianet)', source: 'mx', settings: null, customDomain: true } } }) });
+  const view = await render(t);
+  await typeInto(q(view, '[data-testid="onb-email"]'), 'me@gongsi-to.no');
+  await waitFor(() => q(view, '.onb-provider[data-kind="microsoft365_china"]'), { message: 'the 21Vianet panel' });
+  assert.equal(q(view, '[data-testid="onb-microsoft-connect"]'), null);
+  assert.equal(q(view, '[data-testid="onb-password"]'), null);
+});

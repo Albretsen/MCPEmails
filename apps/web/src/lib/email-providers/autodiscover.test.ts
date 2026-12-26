@@ -506,3 +506,59 @@ test('a server that turns out to be Microsoft\'s becomes the Microsoft sign-in',
   const microsoft: FoundServers = { ...FOUND, imap: { host: 'outlook.office365.com', port: 993, security: 'tls' } };
   assert.deepEqual(await autodiscoverMail('kunde.no', { ...resolverFor({}), findServers: async () => microsoft }), { settings: null, hint: { kind: 'microsoft365' } });
 });
+
+/* ── A company on a free mail service's other product ───────────────────── */
+
+test('a company on NetEase business mail never gets the free 163.com servers', async () => {
+  // What the ISPDB answers for 163.com. Asking it about the MX owner's base
+  // domain is how companies ended up on imap.163.com.
+  const asked: string[] = [];
+  const fetchIspdb = async (url: string) => {
+    asked.push(url);
+    return `<clientConfig version="1.1"><emailProvider id="163.com"><displayName>163</displayName>
+      <incomingServer type="imap"><hostname>imap.163.com</hostname><port>993</port><socketType>SSL</socketType></incomingServer>
+      <outgoingServer type="smtp"><hostname>smtp.163.com</hostname><port>465</port><socketType>SSL</socketType></outgoingServer>
+      </emailProvider></clientConfig>`;
+  };
+  for (const [exchange, imapHost] of [
+    ['mx.qiye.163.com', 'imap.qiye.163.com'],
+    ['qiye163mx01.mxmail.netease.com', 'imap.qiye.163.com'],
+    ['hzmx01.mxmail.netease.com', 'imaphz.qiye.163.com'],
+  ]) {
+    const found = await autodiscoverMailSettings('gongsi.example.org', {
+      ...resolverFor({ 'MX:gongsi.example.org': [{ exchange, priority: 5 }] }), fetchIspdb,
+    });
+    assert.equal(found?.imapHost, imapHost, exchange);
+  }
+  // An MX in those domains that the table does not know: nothing, rather than the free service.
+  for (const exchange of ['mx9.newname.163.com', 'mx.corp.126.com', 'mx.team.yeah.net', 'mx.corp.qq.com', 'mx.corp.sina.com', 'mx.corp.139.com']) {
+    asked.length = 0;
+    const found = await autodiscoverMailSettings('gongsi.kunde.no', {
+      ...resolverFor({ 'MX:gongsi.kunde.no': [{ exchange, priority: 5 }] }),
+      fetchIspdb: async (url) => (url.endsWith('gongsi.kunde.no') ? null : fetchIspdb(url)),
+    });
+    assert.equal(found, null, exchange);
+    assert.deepEqual(asked, [], exchange);
+  }
+});
+
+test('a domain kept on QQ Mail itself keeps the QQ servers, and a company on Exmail its own', async () => {
+  for (const [exchange, imapHost] of [
+    ['mxdomain.qq.com', 'imap.qq.com'],
+    ['mx3.qq.com', 'imap.qq.com'],
+    ['mxbiz1.qq.com', 'imap.exmail.qq.com'],
+  ]) {
+    const found = await autodiscoverMailSettings('domene.example.org', {
+      ...resolverFor({ 'MX:domene.example.org': [{ exchange, priority: 5 }] }), fetchIspdb: async () => null,
+    });
+    assert.equal(found?.imapHost, imapHost, exchange);
+  }
+});
+
+test('Microsoft 365 run by 21Vianet: named as such, and nothing else is tried', async () => {
+  const never = async () => { throw new Error('must not be asked'); };
+  const records = { 'MX:gongsi.kunde.no': [{ exchange: 'gongsi-kunde-no.mail.protection.partner.outlook.cn', priority: 0 }] };
+  const found = await autodiscoverMail('gongsi.kunde.no', { ...resolverFor(records), fetchIspdb: never, findServers: never });
+  assert.equal(found.settings, null);
+  assert.equal(found.hint?.kind, 'microsoft365_china');
+});

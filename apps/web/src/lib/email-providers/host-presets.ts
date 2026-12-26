@@ -100,6 +100,48 @@ export interface MailHostPreset {
 /** Telekom's help article on the separate password for mail programs. */
 export const TELEKOM_MAIL_PASSWORD_HELP = 'https://www.telekom.de/hilfe/apps-dienste/e-mail/programm-passwort-verwalten';
 
+/**
+ * The Chinese vendors' own pages on the credential a mail program needs. Opened
+ * on 2026-12-26; the long NetEase ids are how its help centre addresses a page.
+ */
+export const NETEASE_CODE_HELP = 'https://help.mail.163.com/faqDetail.do?code=d7a5dc8471cd0c0e8b4b8f4f8e49998b374173cfe9171305fa1ce630d7f67ac286624f309a1a7089';
+export const NETEASE_VIP_CODE_HELP = 'https://help.vip.163.com/faqDetail.do?code=d7a5dc8471cd0c0e8b4b8f4f8e49998b374173cfe9171305fa1ce630d7f67ac26322b70fe063261c';
+export const SINA_CODE_HELP = 'https://help.sina.com.cn/comquestiondetail/view/1566/';
+export const SINA_VIP_CODE_HELP = 'https://help.sina.com.cn/comquestiondetail/view/1567/';
+export const MAIL_139_CLIENT_HELP = 'https://help.mail.10086.cn/statichtml/0/Content/3421.html';
+export const FEISHU_CLIENT_HELP = 'https://www.feishu.cn/hc/zh-CN/articles/360049068017';
+
+/**
+ * What the Chinese services call themselves, by the label used above. A person
+ * reading Chinese looks for 网易邮箱, not "NetEase Mail".
+ */
+const CHINESE_NAMES: Readonly<Record<string, string>> = {
+  'QQ Mail': 'QQ邮箱',
+  'NetEase Mail': '网易邮箱',
+  'NetEase 163': '网易163邮箱',
+  'NetEase 126': '网易126邮箱',
+  'NetEase yeah.net': '网易yeah.net邮箱',
+  'NetEase VIP Mail': '网易VIP邮箱',
+  'NetEase VIP 163': '网易VIP邮箱',
+  'NetEase VIP 126': '网易VIP邮箱',
+  'NetEase 188': '网易188邮箱',
+  'NetEase business mail': '网易企业邮箱',
+  'Sina Mail': '新浪邮箱',
+  'Sina VIP': '新浪VIP邮箱',
+  'Sohu Mail': '搜狐邮箱',
+  '139 Mail': '139邮箱',
+  '189 Mail': '189邮箱',
+  'Aliyun Mail': '阿里云邮箱',
+  'Alibaba Mail': '阿里邮箱',
+  'Tencent Exmail': '腾讯企业邮箱',
+  'Feishu Mail': '飞书邮箱',
+};
+
+/** A provider's name in the reader's language: its own Chinese name in Chinese, otherwise as given. */
+export function providerNameIn(locale: string | null | undefined, label: string): string {
+  return locale === 'zh' ? CHINESE_NAMES[label] ?? label : label;
+}
+
 export const MAIL_HOST_PRESETS: readonly MailHostPreset[] = [
   // IONOS runs two mail platforms, and the host names are not interchangeable
   // labels for one server. The .com names (imap.ionos.com, mx00.ionos.com)
@@ -574,8 +616,11 @@ export const MAIL_HOST_PRESETS: readonly MailHostPreset[] = [
     // Tencent issues a 16-character authorization code once IMAP is on.
     id: 'qq',
     label: 'QQ Mail',
-    domains: ['qq.com', 'foxmail.com'],
+    domains: ['qq.com', 'foxmail.com', 'vip.qq.com'],
     hostSuffixes: ['imap.qq.com', 'smtp.qq.com'],
+    // Its own MX, and mxdomain.qq.com for people who keep a domain on QQ Mail.
+    // mxbiz1/2.qq.com is the company service, tencent-exmail below.
+    mxSuffixes: ['mxdomain.qq.com', 'mx1.qq.com', 'mx2.qq.com', 'mx3.qq.com'],
     imapHost: 'imap.qq.com',
     imapPort: 993,
     imapSecurity: 'tls',
@@ -584,6 +629,196 @@ export const MAIL_HOST_PRESETS: readonly MailHostPreset[] = [
     smtpSecurity: 'tls',
     requiresAppPassword: true,
     appPasswordHelpUrl: 'https://help.mail.qq.com/detail/106/985',
+  },
+  {
+    // The Chinese consumer services below all answered on 993 and 465 with a
+    // valid certificate and their own greeting on 2026-12-26 (TLS only, no login).
+    // Each domain has its own servers: a 126.com address is refused on
+    // imap.163.com. A mail client signs in with an authorization code, never the
+    // login password (connect-step-zero.ts has the pages that say so).
+    id: 'netease-163',
+    label: 'NetEase 163',
+    domains: ['163.com'],
+    hostSuffixes: ['imap.163.com', 'smtp.163.com'],
+    imapHost: 'imap.163.com',
+    imapPort: 993,
+    imapSecurity: 'tls',
+    smtpHost: 'smtp.163.com',
+    smtpPort: 465,
+    smtpSecurity: 'tls',
+    requiresAppPassword: true,
+    appPasswordHelpUrl: NETEASE_CODE_HELP,
+  },
+  {
+    id: 'netease-126',
+    label: 'NetEase 126',
+    domains: ['126.com'],
+    hostSuffixes: ['imap.126.com', 'smtp.126.com'],
+    imapHost: 'imap.126.com',
+    imapPort: 993,
+    imapSecurity: 'tls',
+    smtpHost: 'smtp.126.com',
+    smtpPort: 465,
+    smtpSecurity: 'tls',
+    requiresAppPassword: true,
+    appPasswordHelpUrl: NETEASE_CODE_HELP,
+  },
+  {
+    id: 'netease-yeah',
+    label: 'NetEase yeah.net',
+    domains: ['yeah.net'],
+    hostSuffixes: ['imap.yeah.net', 'smtp.yeah.net'],
+    imapHost: 'imap.yeah.net',
+    imapPort: 993,
+    imapSecurity: 'tls',
+    smtpHost: 'smtp.yeah.net',
+    smtpPort: 465,
+    smtpSecurity: 'tls',
+    requiresAppPassword: true,
+    appPasswordHelpUrl: NETEASE_CODE_HELP,
+  },
+  {
+    id: 'netease-vip-163',
+    label: 'NetEase VIP 163',
+    domains: ['vip.163.com'],
+    hostSuffixes: ['imap.vip.163.com', 'smtp.vip.163.com'],
+    imapHost: 'imap.vip.163.com',
+    imapPort: 993,
+    imapSecurity: 'tls',
+    smtpHost: 'smtp.vip.163.com',
+    smtpPort: 465,
+    smtpSecurity: 'tls',
+    requiresAppPassword: true,
+    appPasswordHelpUrl: NETEASE_VIP_CODE_HELP,
+  },
+  {
+    id: 'netease-vip-126',
+    label: 'NetEase VIP 126',
+    domains: ['vip.126.com'],
+    hostSuffixes: ['imap.vip.126.com', 'smtp.vip.126.com'],
+    imapHost: 'imap.vip.126.com',
+    imapPort: 993,
+    imapSecurity: 'tls',
+    smtpHost: 'smtp.vip.126.com',
+    smtpPort: 465,
+    smtpSecurity: 'tls',
+    requiresAppPassword: true,
+    appPasswordHelpUrl: NETEASE_VIP_CODE_HELP,
+  },
+  {
+    id: 'netease-188',
+    label: 'NetEase 188',
+    domains: ['188.com'],
+    hostSuffixes: ['imap.188.com', 'smtp.188.com'],
+    imapHost: 'imap.188.com',
+    imapPort: 993,
+    imapSecurity: 'tls',
+    smtpHost: 'smtp.188.com',
+    smtpPort: 465,
+    smtpSecurity: 'tls',
+    requiresAppPassword: true,
+    appPasswordHelpUrl: NETEASE_VIP_CODE_HELP,
+  },
+  {
+    // mail.sina.com.cn/mobile/help/help_s.html lists one pair of servers for
+    // each of the three endings.
+    id: 'sina',
+    label: 'Sina Mail',
+    domains: ['sina.com'],
+    hostSuffixes: ['imap.sina.com', 'smtp.sina.com'],
+    imapHost: 'imap.sina.com',
+    imapPort: 993,
+    imapSecurity: 'tls',
+    smtpHost: 'smtp.sina.com',
+    smtpPort: 465,
+    smtpSecurity: 'tls',
+    requiresAppPassword: true,
+    appPasswordHelpUrl: SINA_CODE_HELP,
+  },
+  {
+    id: 'sina-cn',
+    label: 'Sina Mail',
+    domains: ['sina.cn'],
+    hostSuffixes: ['imap.sina.cn', 'smtp.sina.cn'],
+    imapHost: 'imap.sina.cn',
+    imapPort: 993,
+    imapSecurity: 'tls',
+    smtpHost: 'smtp.sina.cn',
+    smtpPort: 465,
+    smtpSecurity: 'tls',
+    requiresAppPassword: true,
+    appPasswordHelpUrl: SINA_CODE_HELP,
+  },
+  {
+    id: 'sina-vip',
+    label: 'Sina VIP',
+    domains: ['vip.sina.com'],
+    hostSuffixes: ['imap.vip.sina.com', 'smtp.vip.sina.com'],
+    imapHost: 'imap.vip.sina.com',
+    imapPort: 993,
+    imapSecurity: 'tls',
+    smtpHost: 'smtp.vip.sina.com',
+    smtpPort: 465,
+    smtpSecurity: 'tls',
+    requiresAppPassword: true,
+    appPasswordHelpUrl: SINA_VIP_CODE_HELP,
+  },
+  {
+    // help.mail.10086.cn article 1454 lists the servers, 3421 the authorization
+    // code.
+    id: 'china-mobile-139',
+    label: '139 Mail',
+    domains: ['139.com'],
+    hostSuffixes: ['imap.139.com', 'smtp.139.com'],
+    imapHost: 'imap.139.com',
+    imapPort: 993,
+    imapSecurity: 'tls',
+    smtpHost: 'smtp.139.com',
+    smtpPort: 465,
+    smtpSecurity: 'tls',
+    requiresAppPassword: true,
+    appPasswordHelpUrl: MAIL_139_CLIENT_HELP,
+  },
+  {
+    // help.189.cn/client/client.html. The login password still works there until
+    // a client password is made, so there is no flag.
+    id: 'china-telecom-189',
+    label: '189 Mail',
+    domains: ['189.cn'],
+    hostSuffixes: ['imap.189.cn', 'smtp.189.cn'],
+    imapHost: 'imap.189.cn',
+    imapPort: 993,
+    imapSecurity: 'tls',
+    smtpHost: 'smtp.189.cn',
+    smtpPort: 465,
+    smtpSecurity: 'tls',
+  },
+  {
+    // No public help page lists the servers; both answered as above.
+    id: 'sohu',
+    label: 'Sohu Mail',
+    domains: ['sohu.com'],
+    hostSuffixes: ['imap.sohu.com', 'smtp.sohu.com'],
+    imapHost: 'imap.sohu.com',
+    imapPort: 993,
+    imapSecurity: 'tls',
+    smtpHost: 'smtp.sohu.com',
+    smtpPort: 465,
+    smtpSecurity: 'tls',
+  },
+  {
+    // Alibaba Cloud free personal mail, help.aliyun.com document 465307. Not the
+    // company service: that one is alibaba-mail, on qiye.aliyun.com.
+    id: 'aliyun-personal',
+    label: 'Aliyun Mail',
+    domains: ['aliyun.com'],
+    hostSuffixes: ['imap.aliyun.com', 'smtp.aliyun.com'],
+    imapHost: 'imap.aliyun.com',
+    imapPort: 993,
+    imapSecurity: 'tls',
+    smtpHost: 'smtp.aliyun.com',
+    smtpPort: 465,
+    smtpSecurity: 'tls',
   },
   {
     // Only the "Passwort für E-Mail-Programme" authenticates, never the
@@ -1941,11 +2176,11 @@ export const MAIL_HOST_PRESETS: readonly MailHostPreset[] = [
     appPasswordHelpUrl: 'https://help.worksmobile.com/en/use-guides/settings/security/3rd-party-app-password/',
   },
   {
-    // NetEase business mail, Hangzhou node (a Wuhan University of Technology
-    // setup guide, 2024-10, and working logins): imaphz.qiye.163.com 993 and
-    // smtphz.qiye.163.com 465. Only that node's own MX names are listed.
+    // NetEase business mail runs on two sites. office.163.com (client setup
+    // guides) lists imaphz/smtphz.qiye.163.com for East China, and its DNS page
+    // lists hzmx01/02 as the MX of that site.
     id: 'netease-qiye',
-    label: 'NetEase',
+    label: 'NetEase business mail',
     hostSuffixes: ['imaphz.qiye.163.com', 'smtphz.qiye.163.com'],
     mxSuffixes: ['hzmx01.mxmail.netease.com', 'hzmx02.mxmail.netease.com'],
     imapHost: 'imaphz.qiye.163.com',
@@ -1954,6 +2189,38 @@ export const MAIL_HOST_PRESETS: readonly MailHostPreset[] = [
     smtpHost: 'smtphz.qiye.163.com',
     smtpPort: 465,
     smtpSecurity: 'tls',
+  },
+  {
+    // The North China site: every other MX name live company domains publish
+    // (checked 2026-12-26). The certificate is *.qiye.163.com, not the free
+    // service on imap.163.com.
+    id: 'netease-qiye-north',
+    label: 'NetEase business mail',
+    hostSuffixes: ['imap.qiye.163.com', 'smtp.qiye.163.com'],
+    mxSuffixes: ['.qiye.163.com', 'qiye163mx01.mxmail.netease.com', 'qiye163mx02.mxmail.netease.com'],
+    imapHost: 'imap.qiye.163.com',
+    imapPort: 993,
+    imapSecurity: 'tls',
+    smtpHost: 'smtp.qiye.163.com',
+    smtpPort: 465,
+    smtpSecurity: 'tls',
+  },
+  {
+    // Feishu Mail (Lark in China) on a company domain. feishu.cn publishes these
+    // MX names; the servers answered on 2026-12-26. Lark outside China uses other
+    // hosts and is not assumed.
+    id: 'feishu',
+    label: 'Feishu Mail',
+    hostSuffixes: ['imap.feishu.cn', 'smtp.feishu.cn'],
+    mxSuffixes: ['mx1.feishu.cn', 'mx2.feishu.cn', 'mx3.feishu.cn'],
+    imapHost: 'imap.feishu.cn',
+    imapPort: 993,
+    imapSecurity: 'tls',
+    smtpHost: 'smtp.feishu.cn',
+    smtpPort: 465,
+    smtpSecurity: 'tls',
+    requiresAppPassword: true,
+    appPasswordHelpUrl: FEISHU_CLIENT_HELP,
   },
   {
     // support.rebel.com Outlook guides: imap.rebel.com 993 and smtp.rebel.com

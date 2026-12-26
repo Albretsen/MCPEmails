@@ -287,3 +287,18 @@ test('Cloudflare\'s name for the hidden machine is dialled, never returned', asy
   const unproven = world({ hosts: { [hidden]: OWN }, servers: { [`${OWN}:993`]: ['*.13539f7bd10d.firma-eksempel.no'], [`${OWN}:465`]: ['*.13539f7bd10d.firma-eksempel.no'] } });
   assert.equal(await find('firma-eksempel.no', mx(hidden), unproven.deps), null);
 });
+
+test('real domains one character from a Chinese mail service are looked up', () => {
+  for (const domain of ['263.com', '88.com', 'sika.com']) assert.equal(isLookalikeDomain(domain), false, domain);
+  for (const domain of ['1163.com', '16.com', 'sinna.com', '136.com']) assert.equal(isLookalikeDomain(domain), true, domain);
+});
+
+test('the MX owner\'s own mail names are not tried when it is a free mail service', async () => {
+  const free = '203.0.113.20';
+  const { deps, asked } = world({
+    hosts: { 'imap.163.com': free, 'mail.163.com': free },
+    servers: { [`${free}:993`]: ['*.163.com'], [`${free}:465`]: ['*.163.com'] },
+  });
+  assert.equal(await find('firma-eksempel.no', mx('mx9.newname.163.com'), deps), null);
+  assert.ok(!asked.includes('imap.163.com') && !asked.includes('mail.163.com'), asked.join(' '));
+});
