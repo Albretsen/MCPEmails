@@ -60,8 +60,11 @@ export interface ProbeTarget extends FoundServer {
   address: string;
 }
 
-/** `cert` is set when the only problem was the name on a valid certificate. */
-export type ProbeAnswer = { ok: true } | { ok: false; cert: CertNameSource | null };
+/**
+ * `untrusted`: a server is there, but its certificate does not hold for this
+ * name. `cert` is set when the name was the only thing wrong with it.
+ */
+export type ProbeAnswer = { ok: true } | { ok: false; untrusted: boolean; cert: CertNameSource | null };
 
 export interface ServerFinderDeps {
   /** A public address for the name, through the host guard, or null. */
@@ -167,12 +170,12 @@ async function serverAt(
     );
     const first = await ask(host);
     if (first.ok) return isPublicMailDomain(host) ? { host, port, security } : null;
-    // Another name only helps when the name was the problem.
-    if (!first.cert) continue;
+    // Another name only helps when a server is there and the name was the problem.
+    if (!first.untrusted) continue;
     const found = await bestOf([
       // Asked themselves: a machine can hold a certificate for each name.
       ...otherNames.map(async (name) => (name !== host && (await deps.address(name)) === address ? under(name) : null)),
-      findCertHostAlias({ host, address, cert: first.cert }, deps.alias).then(under),
+      first.cert ? findCertHostAlias({ host, address, cert: first.cert }, deps.alias).then(under) : Promise.resolve(null),
     ], settleMs);
     if (found) return found;
   }
@@ -221,11 +224,11 @@ export async function findMailServers(
   const follow = async (name: string, rank: number, all: readonly string[]): Promise<FoundServers | null> => {
     const address = await deps.address(name);
     if (!address) return null;
-    const better = await Promise.race([
-      Promise.all(all.slice(0, rank).map((host) => deps.address(host))),
+    const better = await Promise.all(all.slice(0, rank).map((host) => Promise.race([
+      deps.address(host),
       new Promise<null>((resolve) => { setTimeout(resolve, DNS_SETTLE_MS, null); }),
-    ]);
-    if (better?.includes(address) || asked.has(address)) return null;
+    ])));
+    if (better.includes(address) || asked.has(address)) return null;
     asked.add(address);
     const imap = await serverAt('imap', address, name, everyName, deps, settleMs);
     const smtp = imap ? await outgoingFor(imap.host, domain, deps, settleMs) : null;

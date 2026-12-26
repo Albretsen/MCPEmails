@@ -60,6 +60,7 @@ const submission = () => listen(net.createServer((socket) => {
   socket.on('data', onData);
 }));
 
+const NO = { ok: false, untrusted: false, cert: null };
 const imap = (port: number, host = 'mail.example.com') => ({ protocol: 'imap' as const, host, address: '127.0.0.1', port, security: 'tls' as const });
 const smtp = (port: number, host = 'mail.example.com') => ({ protocol: 'smtp' as const, host, address: '127.0.0.1', port, security: 'starttls' as const });
 
@@ -77,21 +78,23 @@ test('the name decides: right name yes, another name no, with the certificate to
   assert.deepEqual(await probeMailServer(imap(imapPort), { ca: cert }), { ok: true });
   for (const target of [imap(imapPort, 'mail.example.org'), smtp(smtpPort, 'mail.example.org')]) {
     const answer = await probeMailServer(target, { ca: cert });
-    assert.equal(answer.ok, false);
+    assert.equal(!answer.ok && answer.untrusted, true);
     assert.equal(!answer.ok && answer.cert?.subjectaltname, 'DNS:mail.example.com');
   }
 });
 
-test('a certificate nobody vouches for is a no, and offers no name to try', async () => {
-  const port = await speaking('* OK ready\r\n');
-  assert.deepEqual(await probeMailServer(imap(port)), { ok: false, cert: null });
+test('no certificate that holds: a no, from a server that is there', async () => {
+  const none = await listen(tls.createServer({}).on('tlsClientError', () => {}));
+  for (const target of [imap(await speaking('* OK ready\r\n')), smtp(await submission()), imap(none)]) {
+    assert.deepEqual(await probeMailServer(target), { ok: false, untrusted: true, cert: null });
+  }
 });
 
 test('only a mail greeting counts', async () => {
   const web = await speaking('HTTP/1.1 400 Bad Request\r\n\r\n');
   const wrong = await speaking('220 hello ESMTP\r\n');
   const refusing = await speaking('* BYE too many connections\r\n');
-  for (const port of [web, wrong, refusing]) assert.deepEqual(await probeMailServer(imap(port), { ca: cert }), { ok: false, cert: null });
+  for (const port of [web, wrong, refusing]) assert.deepEqual(await probeMailServer(imap(port), { ca: cert }), NO);
 });
 
 test('a server that hangs up, never speaks, or is not there ends as a no', async () => {
@@ -102,8 +105,8 @@ test('a server that hangs up, never speaks, or is not there ends as a no', async
   const abort = new AbortController();
   setTimeout(() => abort.abort(), 60);
   for (const port of [slam, silent, gone]) {
-    assert.deepEqual(await probeMailServer(imap(port), { ca: cert, signal: abort.signal }), { ok: false, cert: null });
-    assert.deepEqual(await probeMailServer(smtp(port), { ca: cert, signal: abort.signal }), { ok: false, cert: null });
+    assert.deepEqual(await probeMailServer(imap(port), { ca: cert, signal: abort.signal }), NO);
+    assert.deepEqual(await probeMailServer(smtp(port), { ca: cert, signal: abort.signal }), NO);
   }
 });
 
@@ -111,7 +114,7 @@ test('a server that connects and never speaks, or never answers at all, is given
   const silent = await listen(net.createServer(quiet));
   const took = async (work: Promise<unknown>) => {
     const started = Date.now();
-    assert.deepEqual(await work, { ok: false, cert: null });
+    assert.deepEqual(await work, NO);
     return Date.now() - started;
   };
   assert.ok(await took(probeMailServer(imap(silent), { ca: cert, probeMs: 60 })) < 1000);
