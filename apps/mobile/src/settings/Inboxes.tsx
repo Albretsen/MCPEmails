@@ -12,7 +12,7 @@ import type { Mailbox } from './contract';
 import { inboxState } from './feedState';
 import { inboxClient } from './inboxClient';
 import { CheckConnection, DraftsInChat, SenderName } from './InboxTools';
-import { displayedNotifications, policyLabel, providerOf, type PreferencePage, type Store } from './presentation';
+import { policyLabel, providerOf, type PreferencePage, type Store } from './presentation';
 import { hoursText } from './quiet';
 import { Page, Row, Section } from './Rows';
 import { useWebPage, WebRow } from './web';
@@ -63,7 +63,7 @@ export function InboxPage({ box, store, open, tools, reconnect }: Props & { box:
   const { request, userId } = tools?.auth ?? {};
   const client = useMemo(() => request && userId ? inboxClient(request, { userId, workspaceId: data.workspaceId }, box.id) : undefined,
     [request, userId, data.workspaceId, box.id]);
-  const { enabled, ...hours } = displayedNotifications(store, box);
+  const { enabled, ...hours } = box.notifications;
   const notifications = () => open({ name: 'New mail', mailboxId: box.id });
   return <Page waiting={stale}>
     <Section note={state === 'attention' && !reconnect ? t('Ask a workspace owner to reconnect this inbox.')
@@ -79,7 +79,7 @@ export function InboxPage({ box, store, open, tools, reconnect }: Props & { box:
         <Row title={t('Ask me before sending')} id="mailbox-rule" detail={policyLabel(store, box, Platform.OS)}
           onPress={() => open({ name: 'Sending rule', mailboxId: box.id })} />
       </Section>
-      {client && <SenderName box={box} client={client} refresh={tools?.refresh} />}
+      {client && <SenderName box={box} save={name => void store.save(box.id, { name })} />}
       <Section label={t('Notifications')}>
         <Row title={t('Quiet hours')} id="mailbox-quiet" value={hoursText(hours)} onPress={notifications} />
         <Row title={t('New mail in your browser')} id="mailbox-alerts" value={enabled ? t('On') : t('Off')} onPress={notifications} />

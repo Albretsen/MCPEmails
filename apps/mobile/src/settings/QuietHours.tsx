@@ -8,7 +8,7 @@ import { SetupMark } from '../onboarding/SetupMark';
 import { ErrorOutline } from '../ui/Air';
 import { Switch } from '../ui/Switch';
 import type { Mailbox } from './contract';
-import { displayedNotifications, notificationsLocked, providerOf, type Store } from './presentation';
+import { providerOf, type Store } from './presentation';
 import { commonHours, elsewhere, hoursText, night, noHours, phoneZone, wallTime, type Hours } from './quiet';
 import { Row, RowError, Section } from './Rows';
 
@@ -20,7 +20,7 @@ export function QuietHours({ boxes, store, label: heading, open }: {
   const [wrong, setWrong] = useState<Hours>();
   // Turned off by mistake and on again: the same hours come back.
   const last = useRef<Hours>(undefined);
-  const list = boxes.map(box => displayedNotifications(store, box));
+  const list = boxes.map(box => box.notifications);
   const common = commonHours(list);
   const label = t('Quiet hours');
   const note = t('No notifications during these hours, on your phone or in your browser. New requests wait in Attention.');
@@ -30,7 +30,7 @@ export function QuietHours({ boxes, store, label: heading, open }: {
   </Section>;
 
   const hours = wrong ?? common;
-  const locked = notificationsLocked(store);
+  const locked = !store.data.canWrite;
   const save = (next: Hours) => void store.save(boxes.map(box => box.id), { notifications: next });
   function choose(time: Partial<Hours>) {
     const next = { ...hours, ...time, quietTimezone: phoneZone() };

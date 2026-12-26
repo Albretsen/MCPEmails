@@ -27,7 +27,7 @@ import { SignOut } from './SignOut';
 import { undo } from '../ui/undo.ts';
 import { ErrorText } from '../ui/Air';
 import { Centered } from '../ui/LoadProblem';
-import { displayedNotifications, policyLabel, providerOf, sampleSettings, type PreferencePage, type Store } from './presentation';
+import { policyLabel, providerOf, sampleSettings, type PreferencePage, type Store } from './presentation';
 
 // Created only inside the disposable sample stack. No account or transport.
 export function useSampleSettings(): Store {
@@ -35,7 +35,7 @@ export function useSampleSettings(): Store {
   return { data, preview: true, saving: false, stale: false, async save(id, update) {
     setData(current => ({ ...current, mailboxes: current.mailboxes.map(box =>
       !(typeof id === 'string' ? [id] : id).includes(box.id) ? box : 'policy' in update ? { ...box, policy: update.policy }
-        : { ...box, notifications: { ...box.notifications, ...update.notifications } }) }));
+        : 'name' in update ? { ...box, displayName: update.name } : { ...box, notifications: { ...box.notifications, ...update.notifications } }) }));
     return true;
   } };
 }
@@ -201,7 +201,7 @@ function Notifications({ store, open }: Pick<Props, 'store' | 'open'>) {
     {mailboxes.length === 1 ? <BrowserSwitches box={mailboxes[0]} store={store} /> : mailboxes.length > 1 &&
       <Section label={t('New mail in your browser')} note={t('Shown in browsers where you turned on notifications.')}>
         {mailboxes.map((box, index) => <Row key={box.id} id={'settings-mailbox-' + index} title={box.email} icon={<SetupMark name={providerOf(box)} />}
-          value={displayedNotifications(store, box).enabled ? t('On') : t('Off')} onPress={() => each(box.id)} />)}
+          value={box.notifications.enabled ? t('On') : t('Off')} onPress={() => each(box.id)} />)}
       </Section>}
   </Page>;
 }
