@@ -181,9 +181,10 @@ export function createEdits({ shelf, outbox, copies, name, data, refresh, load, 
     merge: (first, second) => ({ ...second, item: first.item }),
     after: (edit, done, first) => {
       const { attachments } = edit.change.draft;
-      // The server has the files of the first one now, in the same order, and calls them something else.
+      // The server has the files of the first one now, in the same order. It names a file by its place in one version, so
+      // also those it had before are called something else once one is taken out.
       const had = first.change.draft.attachments ?? [];
-      const there = attachments?.map(file => fileKey(file) && done.draft?.attachments?.[had.findIndex(({ id }) => id === file.id)] || file);
+      const there = attachments?.map(file => done.draft?.attachments?.[had.findIndex(({ id }) => id === file.id)] ?? file);
       return { ...edit, item: done, change: { ...edit.change, draft: { ...edit.change.draft, ...(there ? { attachments: there } : {}) } } };
     },
     back({ item, box, change }, refused) {
@@ -257,8 +258,10 @@ export function createEdits({ shelf, outbox, copies, name, data, refresh, load, 
       const box = latest?.mailboxes.find(row => row.id === change.mailboxId);
       if (!latest || !item || !box || !change.draft || !canAct({ ...latest, attention: [item] }, { ...change, revision: item.revision })) return false;
       const { attachments, ...draft } = change.draft;
+      // The page can have been drawn before the last edit arrived, when these files were still called something else.
+      const there = [...pending(item)?.change.draft.attachments ?? [], ...item.draft!.attachments ?? []];
       const files = attachments?.map((file): AttachmentInfo => {
-        if ('id' in file) return file;
+        if ('id' in file) return there.find(({ name }) => name === file.name) ?? file;
         const id = name();
         void shelf.putFile('file/' + id, file.bytes);
         return { id: onPhone + id, name: file.name, mime: file.mime, size: file.bytes.length };

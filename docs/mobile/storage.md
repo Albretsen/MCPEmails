@@ -70,6 +70,8 @@ Nobody is told that there is none. No banner, no line on a page that has somethi
 
 A change that the server was asked for may have arrived, whatever was heard since. So nothing is added to it any more. A newer change of the same thing goes behind it and is made from what became of it, and an approval waits for both. Of an automation only the last position is ever asked for: one that is on starts at once.
 
+The server names a file of a request by its place in one version. Once an edit has taken a file out, the others have new names, so an edit that was made meanwhile gets them as well (`after` and `save` in `edits.ts`).
+
 A new kind needs a `Courier` that can tell three things apart (`accountTransport.ts`):
 
 - **A refusal** (`turnedDown`, and a 413 from anybody). The same request never gets through, so it comes back at once.

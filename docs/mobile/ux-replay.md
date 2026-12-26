@@ -357,7 +357,7 @@ Use a staging account, or `preview/attention/held-activity` for every state at o
 | W13 Saved | Open a draft and type. Repeat in airplane mode, close, open, airplane mode off. | Saving… for a moment, then Saved, and never Saving… for longer than three seconds. The text is in the mailbox afterwards. |
 | W14 All caught up | With an empty Attention open: airplane mode for ten seconds, then for two minutes. | Nothing changes the first time. The second time it says after a minute or so that it couldn't check, and is back by itself. |
 | W15 Removed from a workspace | With two workspaces, look around in both and go back to the first. On the web, remove the person from the second. Pull down in the app. | Nothing is said, and the second is no longer offered. In a development build `Documents/kept` has fewer files than before. Added to it again, that workspace opens fresh, without text from before. |
-| W16 Changed back | Airplane mode: turn an automation on and off again. Edit and save a request, then edit and save it once more. Airplane mode off. | The automation is off, and its page has no run from in between. The request has the last text here and on the web, and nothing comes back to its form. |
+| W16 Changed back | Airplane mode: turn an automation on and off again. Edit and save a request, then edit and save it once more. In one with three files, take out the first and save, then change its text and save. Airplane mode off. | The automation is off, and its page has no run from in between. Each request has the last text here and on the web, the second one with its two files, and nothing comes back to a form. |
 
 ## Release matrix
 
