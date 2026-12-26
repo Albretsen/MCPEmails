@@ -76,7 +76,7 @@ function HelpScreen({ page, open, store, auth, setup, back }: Props & {
 }) {
   const { data, preview } = store;
   const live = !preview && auth;
-  if (page.name === 'Send us a message') return live ? <ContactForm owner={data.user.id} email={data.user.email}
+  if (page.name === 'Send us a message') return live ? <ContactForm email={data.user.email}
     request={(path, options) => auth.request(path, options)} topic={page.topic} done={() => back?.()} /> : null;
   return <Help article={page.article}
     open={article => open({ name: 'Help', article })}
