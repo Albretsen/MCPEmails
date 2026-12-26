@@ -3,6 +3,7 @@
 // modal already bundles, plus the constants-only address list.
 import { emailDomain, findMailHostPreset, prefillFromDomain, TELEKOM_MAIL_PASSWORD_HELP } from '@/lib/email-providers/host-presets';
 import type { AuthFailureReason } from '@/lib/email/auth-failure';
+import { findStepZeroGuide, stepZeroLines } from '@/lib/email/connect-step-zero';
 import { isMicrosoftMailHost } from '@/lib/email-providers/microsoft-accounts';
 import { CONNECTION_ADDRESSES_PATH } from '@/lib/email/outbound-addresses';
 
@@ -1174,7 +1175,7 @@ export interface ConnectFix {
   action: 'test_again' | 'use_outlook';
   /** The password is the thing to replace: Test again clears and focuses that field only. */
   passwordProblem: boolean;
-  /** Offer "Connect for reading only" (generic form, both halves, sending failed). */
+  /** Offer "Connect for reading only" (generic form, both halves, only sending failed). */
   offerReceiveOnly: boolean;
   /** A step points at the Username field, which lives under Advanced. */
   showsUsernameField: boolean;
@@ -1204,12 +1205,15 @@ export function connectFix(input: ConnectFixInput): ConnectFix | null {
   const host = normalizeHost(input.host) || normalizeHost(smtpPhase ? input.smtpHost : input.imapHost);
   const label = String(input.providerLabel ?? '');
   const both = !input.connectionMode || input.connectionMode === 'both';
+  // Reading signed in with this same password: it stays in the field, and
+  // reading only is on offer whoever the provider is.
+  const onlySending = smtpPhase && input.imapOk === true;
 
   const base = {
     analyticsProvider: fixAnalyticsProvider(card),
     action: 'test_again' as 'test_again' | 'use_outlook',
     passwordProblem: false,
-    offerReceiveOnly: false,
+    offerReceiveOnly: onlySending && generic && both,
     showsUsernameField: false,
     suggestedHost: null as SuggestedHost | null,
   };
@@ -1217,6 +1221,8 @@ export function connectFix(input: ConnectFixInput): ConnectFix | null {
     keys.map((key) => ({ key, values }));
   const withValues = (links: readonly FixLink[], values: Record<string, string>): FixLink[] =>
     links.map((link) => ({ ...link, values }));
+  /** The sentence that goes with the reading-only button. */
+  const readOnlyStep: AuthHelpLine[] = base.offerReceiveOnly ? [{ key: 'connect.fix.smtp.readOnly' }] : [];
 
   if (code === 'auth_failed') {
     const reason = String(input.reason ?? '') || 'password_rejected';
@@ -1245,7 +1251,8 @@ export function connectFix(input: ConnectFixInput): ConnectFix | null {
       return { ...base, row: 'imap_disabled', provider: null, steps: [{ key: 'connect.imapDisabledDetail' }], links: [] };
     }
 
-    if (reason === 'login_username_required') {
+    // Not when reading worked: that login is right, and sending wants another.
+    if (reason === 'login_username_required' && !onlySending) {
       const help = authFailureHelp({ reason, email: input.email, generic });
       return { ...base, row: 'login_username', provider: null, steps: help.lines, links: [], showsUsernameField: help.showsUsernameField };
     }
@@ -1260,7 +1267,7 @@ export function connectFix(input: ConnectFixInput): ConnectFix | null {
       };
     }
 
-    if (!CREDENTIAL_REASONS.has(reason)) return null;
+    if (!CREDENTIAL_REASONS.has(reason) && !onlySending) return null;
 
     // A provider we have steps for: its steps, whichever half refused.
     if (fixProvider?.credential) {
@@ -1273,20 +1280,21 @@ export function connectFix(input: ConnectFixInput): ConnectFix | null {
       if (fixProvider.id === 'ionos' && generic && isIonosUsHost(normalizeHost(input.imapHost) || host)) {
         steps.push({ key: 'connect.fix.ionos.platform', values });
       }
+      if (onlySending) steps.unshift({ key: 'connect.fix.smtp.readingOk' });
       return {
         ...base,
         row: `${fixProvider.id}_${reason === 'password_rejected' ? 'password_rejected' : 'app_password'}`,
         provider: fixProvider.id,
-        steps,
+        steps: [...steps, ...readOnlyStep],
         links: withValues(block.links, values),
-        passwordProblem: true,
+        passwordProblem: !onlySending,
         showsUsernameField: generic && block.usernameField === true,
       };
     }
 
     // The sending half refused a login the reading half accepted, on a server
     // we have no steps for: a separate sending login, or reading only for now.
-    if (smtpPhase && input.imapOk) {
+    if (onlySending) {
       return {
         ...base,
         row: 'smtp_rejected',
@@ -1294,11 +1302,28 @@ export function connectFix(input: ConnectFixInput): ConnectFix | null {
         steps: [
           { key: 'connect.fix.smtp.readingOk' },
           ...(generic ? [{ key: 'connect.fix.smtp.username' }] : []),
-          ...(generic && both ? [{ key: 'connect.fix.smtp.readOnly' }] : []),
+          ...readOnlyStep,
         ],
         links: [],
-        offerReceiveOnly: generic && both,
         showsUsernameField: generic,
+      };
+    }
+
+    // A provider with steps of its own before the password
+    // (connect-step-zero.ts) but no row above, Naver and Kakao among them:
+    // those steps, not the own-domain advice below about hosting panels.
+    const guide = generic ? findStepZeroGuide({ email: input.email, host: normalizeHost(input.imapHost) || host }) : null;
+    if (guide) {
+      return {
+        ...base,
+        row: `guide_${guide.id}`,
+        provider: null,
+        steps: stepZeroLines(guide),
+        links: guide.url
+          ? [{ id: `${guide.id}_settings`, labelKey: 'connect.step0.openSettings', url: guide.url, values: { provider: guide.label } }]
+          : [],
+        passwordProblem: true,
+        showsUsernameField: guide.id === 'domeneshop',
       };
     }
 
@@ -1327,6 +1352,11 @@ export function connectFix(input: ConnectFixInput): ConnectFix | null {
       passwordProblem: true,
       showsUsernameField: help.showsUsernameField,
     };
+  }
+
+  // ── It has the password and is slow to judge it (transport-autodetect.ts) ─
+  if (code === 'connection_timeout' && phase.endsWith('authentication')) {
+    return { ...base, row: 'sign_in_slow', provider: null, steps: [{ key: 'connect.fix.signInSlow', values: { host } }, ...readOnlyStep], links: [] };
   }
 
   // ── The server never answered, or answered with nothing usable ───────────
@@ -1379,7 +1409,7 @@ export function connectFix(input: ConnectFixInput): ConnectFix | null {
 
   // ── TLS: say which two transports were tried, and what to change ─────────
   if (code === 'tls_dh_key_too_small') {
-    return { ...base, row: 'tls_weak_dh', provider: null, steps: [{ key: 'connect.fix.tls.weakDh' }], links: [] };
+    return { ...base, row: 'tls_weak_dh', provider: null, steps: [{ key: 'connect.fix.tls.weakDh' }, ...readOnlyStep], links: [] };
   }
   if (code === 'tls_handshake_failed' || TLS_PHASES.has(phase)) {
     // The certificate is for another name, and we could not prove that name
@@ -1393,6 +1423,7 @@ export function connectFix(input: ConnectFixInput): ConnectFix | null {
         steps: [
           { key: 'connect.fix.certName.for', values: { certHost, host } },
           { key: 'connect.fix.certName.next' },
+          ...readOnlyStep,
         ],
         links: [],
       };
@@ -1404,6 +1435,7 @@ export function connectFix(input: ConnectFixInput): ConnectFix | null {
       steps: [
         { key: 'connect.fix.tls.tried', values: smtpPhase ? { tlsPort: '465', starttlsPort: '587' } : { tlsPort: '993', starttlsPort: '143' } },
         ...(generic ? [{ key: 'connect.fix.tls.next' }] : []),
+        ...readOnlyStep,
       ],
       links: [],
     };

@@ -43,8 +43,11 @@ import { connectedInAnotherAccount } from '@/lib/accounts/other-accounts';
  * Declared here rather than in a `functions` block in vercel.json: the Vercel
  * project's Root Directory is apps/web, so a repo-root vercel.json is never
  * loaded and its maxDuration values silently do nothing.
+ *
+ * 90: two detection budgets, plus 20 seconds each for a server that is slow to
+ * judge the password (lib/email/transport-autodetect.ts).
  */
-export const maxDuration = 60;
+export const maxDuration = 90;
 
 /**
  * POST /api/inboxes/app-password

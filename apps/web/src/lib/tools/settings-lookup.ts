@@ -285,6 +285,8 @@ const LIMITED_DOMAINS: Readonly<Record<string, string>> = Object.freeze({
  */
 const MX_SPECIAL: readonly { suffix: string; slug: string; microsoft?: true }[] = [
   { suffix: '.mail.protection.outlook.com', slug: 'office365', microsoft: true },
+  // Domains added to Microsoft 365 since July 2026 (see mx-hints.ts).
+  { suffix: '.mx.microsoft', slug: 'office365', microsoft: true },
   { suffix: '.protonmail.ch', slug: 'proton' },
   { suffix: 'mail.tutanota.de', slug: 'tutanota' },
   { suffix: '.app.hey.com', slug: 'hey' },

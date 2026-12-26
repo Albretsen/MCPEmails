@@ -317,11 +317,10 @@ export function mxBaseDomain(exchange: string | null | undefined): string | null
 }
 
 /**
- * True for a Microsoft 365 (Exchange Online) MX host. Every tenant publishes
- * `<tenant>.mail.protection.outlook.com`; nothing else does. Such a mailbox
- * connects through Microsoft sign-in, because IMAP password sign-in is off in
- * Exchange Online. A suggestion for the form, never a block: the connect
- * routes do not refuse by MX (see microsoft-accounts.ts).
+ * True for a Microsoft 365 (Exchange Online) MX host; mx-hints.ts has the
+ * names. Such a mailbox connects through Microsoft sign-in, because IMAP
+ * password sign-in is off in Exchange Online. A suggestion for the form, never
+ * a block: the connect routes do not refuse by MX (see microsoft-accounts.ts).
  */
 export function isMicrosoft365Mx(exchange: string | null | undefined): boolean {
   return isMicrosoft365MxHost(normalizeDomain(exchange));
