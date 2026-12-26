@@ -1,7 +1,7 @@
 import { t } from '../i18n/index.ts';
 import { toByteArray } from 'base64-js';
 import { randomUUID } from 'expo-crypto';
-import { maxBytes, maxFiles, previewMatches, safeName, validFiles, type AttachmentInfo, type EditAttachment } from './attachmentProtocol';
+import { maxBytes, maxFiles, previewMatches, validFiles, type AttachmentInfo, type EditAttachment } from './attachmentProtocol';
 import type { DocumentPickerAsset } from 'expo-document-picker';
 import { Directory, File, Paths } from 'expo-file-system';
 import { requireOptionalNativeModule } from 'expo';
