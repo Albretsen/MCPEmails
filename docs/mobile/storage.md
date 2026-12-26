@@ -29,6 +29,7 @@ Test accounts, samples and previews keep nothing on the phone.
 - **Bound to its owner.** Each file says inside whose it is, in which workspace, and what. One that belongs to somebody else, is from another version or can't be read is deleted.
 - **Behind the app lock.** Nothing of it is on screen before the lock is open.
 - **Never in a log.**
+- **No copy made by the system.** Unless a server forbids it, iOS writes its answers into a file of the app, not encrypted and with the request, and the request of a sign-in has the password in it. React Native does something similar on Android. The app turns both off before its first request and deletes what versions before 0.3.0 left there (`AnswerSubscriber` in `KeptFolderModule.swift`, `plugins/withConnectionCheck.js`).
 
 ## When it goes
 

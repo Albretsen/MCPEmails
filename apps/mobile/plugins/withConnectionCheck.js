@@ -8,6 +8,9 @@ const { withMainApplication } = require('expo/config-plugins');
 // OkHttp also resends by itself what was on a connection that broke. An approve
 // or deny may already have arrived, so whatever has a body is sent once. The
 // app reads the account again and shows what the server says.
+//
+// React Native also keeps answers in a folder of the app, not encrypted. The app
+// needs none of them twice, so it has no such folder, and an older one goes.
 module.exports = function withConnectionCheck(config) {
   return withMainApplication(config, (mod) => {
     const application = mod.modResults;
@@ -16,8 +19,9 @@ module.exports = function withConnectionCheck(config) {
     if (application.language !== 'kt' || !application.contents.includes(anchor)) {
       throw new Error('Check MainApplication.onCreate before setting up the connection check.');
     }
-    application.contents = application.contents.replace(anchor, `    com.facebook.react.modules.network.OkHttpClientProvider.setOkHttpClientFactory {
-      com.facebook.react.modules.network.OkHttpClientProvider.createClientBuilder(this)
+    application.contents = application.contents.replace(anchor, `    java.io.File(cacheDir, "http-cache").deleteRecursively()
+    com.facebook.react.modules.network.OkHttpClientProvider.setOkHttpClientFactory {
+      com.facebook.react.modules.network.OkHttpClientProvider.createClientBuilder(this, 0)
         .pingInterval(10, java.util.concurrent.TimeUnit.SECONDS)
         .addInterceptor { chain ->
           val request = chain.request()
