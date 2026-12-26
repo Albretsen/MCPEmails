@@ -36,13 +36,15 @@ type SheetProps = { title: string; children: ReactNode; close: () => void; save?
   /** A question about the sheet. It lies over all of it. */
   over?: ReactNode };
 
+/** A phone on its side has little left above the keyboard. */
+const useLow = () => useWindowDimensions().height < 500;
+
 // At the largest text sizes a word gets smaller rather than broken in two.
 const fit = { numberOfLines: 1, adjustsFontSizeToFit: true, minimumFontScale: .4 };
 
 function Sheet({ title, children, close, save, busy = false, locked = false, scroll, over }: SheetProps) {
   const air = useAttention();
-  // A phone on its side has little left above the keyboard.
-  const low = useWindowDimensions().height < 500;
+  const low = useLow();
   return (
     <Modal visible animationType="slide" presentationStyle="pageSheet" onRequestClose={close}>
       <SafeAreaProvider>
@@ -110,6 +112,7 @@ const words = (next: Draft) => JSON.stringify(whole(next));
 export function EditDraft({ draft, local, simulation, cancel, save, live }: EditorProps) {
   const air = useAttention();
   const reduced = useReducedMotion();
+  const low = useLow();
   const scroll = useRef<ScrollViewInstance>(null);
   const subject = useRef<ComponentRef<typeof Field>>(null);
   const message = useRef<ComponentRef<typeof Field>>(null);
@@ -170,7 +173,7 @@ export function EditDraft({ draft, local, simulation, cancel, save, live }: Edit
   // Not when only the keyboard closed: that turns typed addresses into the same ones, a moment later.
   useEffect(() => setWrong(old => old?.about === words(next) ? old : undefined), [next]);
   const reason = (field: DraftProblem['field']) => wrong?.field === field ? wrong?.reason : undefined;
-  const tops = useRef({ text: 0, summary: 0, files: 0, scheduled: 0 });
+  const tops = useRef({ people: 0, text: 0, summary: 0, files: 0, scheduled: 0 });
   const top = (part: keyof typeof tops.current) => ({ nativeEvent }: LayoutChangeEvent) => { tops.current[part] = nativeEvent.layout.y; };
   function show(field?: DraftProblem['field'] | 'files') {
     const { text, summary, files, scheduled } = tops.current;
@@ -248,8 +251,10 @@ export function EditDraft({ draft, local, simulation, cancel, save, live }: Edit
       <Options title={t('From')} choices={senders} selected={[next.mailbox]} prefix="sender"
         choose={mailbox => change(now => ({ ...now, mailbox }))} />}
       {live?.recipientDomain && <Text style={[s.label, { color: air.muted }]}>{t('Use @{domain} addresses', { domain: live.recipientDomain })}</Text>}
-      <Recipients form={form} fixedTo={fixed('to')} domain={live?.recipientDomain} draft={next} onChange={change} simulation={simulation} problem={wrong ?? null}
-        onDone={() => (subject.current ?? message.current)?.focus()} />
+      <View onLayout={top('people')}><Recipients form={form} fixedTo={fixed('to')} domain={live?.recipientDomain} draft={next} onChange={change} simulation={simulation}
+        problem={wrong ?? null} onDone={() => (subject.current ?? message.current)?.focus()}
+        // On its side a phone has room for one line above the keyboard. The people to choose from would be behind it.
+        onSuggest={low ? y => scroll.current?.scrollTo({ y: tops.current.people + y, animated: !reduced }) : undefined} /></View>
       <View onLayout={top('text')} style={[panel, { backgroundColor: air.paper }]}>
         {(['title', 'summary'] as const).map(key => {
           const first = key === 'title';

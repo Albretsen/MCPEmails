@@ -20,13 +20,15 @@ type Props = {
   quiet?: boolean; locked?: boolean; onBlur?: () => void;
   /** Return on the last line, once it is empty. Otherwise the keyboard closes. */
   onDone?: () => void;
+  /** There are people to choose from now, under the line that starts at `y`. */
+  onSuggest?: (y: number) => void;
   /** Marked where it is, with the reason right under it. Without an address it is about the whole field. */
   problem?: DraftProblem | null;
   fixedTo?: boolean; domain?: string; draft: Draft; onChange: (change: (draft: Draft) => Draft) => void; simulation: boolean };
 type Field = keyof typeof fields;
 const keys = Object.keys(fields) as Field[];
 
-export function Recipients({ form, draft, onChange, simulation, domain, fixedTo, quiet, locked, onBlur, onDone, problem: given }: Props) {
+export function Recipients({ form, draft, onChange, simulation, domain, fixedTo, quiet, locked, onBlur, onDone, onSuggest, problem: given }: Props) {
   const air = useAttention();
   const { width, fontScale } = useWindowDimensions();
   const stacked = stackAddresses(width, fontScale);
@@ -37,6 +39,7 @@ export function Recipients({ form, draft, onChange, simulation, domain, fixedTo,
   /** Cc and Bcc are behind one line until they are needed. These stay on screen, also when they are empty. */
   const [opened, open] = useState<readonly Field[]>(() => quiet ? [] : keys.filter(key => draft[key]));
   const inputs = useRef<Partial<Record<Field, ComponentRef<typeof Field> | null>>>({});
+  const tops = useRef<Partial<Record<Field, number>>>({});
   // Only this writes these fields of the draft.
   const [lines, setLines] = useState(() => linesOf(draft));
   // Leaving can come before the render for the last key, so nothing here is read from a render.
@@ -251,7 +254,8 @@ export function Recipients({ form, draft, onChange, simulation, domain, fixedTo,
           <SymbolView name={{ ios: 'person.crop.circle.badge.plus', android: 'person_add' }} size={23} tintColor={air.blue} />
         </Touch>;
         return (
-          <View key={key} style={!quiet && key !== 'recipient' && { borderTopWidth: StyleSheet.hairlineWidth, borderColor: air.line }}>
+          <View key={key} onLayout={({ nativeEvent }) => { tops.current[key] = nativeEvent.layout.y; }}
+            style={!quiet && key !== 'recipient' && { borderTopWidth: StyleSheet.hairlineWidth, borderColor: air.line }}>
             {long && why && <View style={{ paddingTop: 10 }}>{why}</View>}
             <View style={[s.row, stacked && { flexDirection: 'column' }]}>
               <View style={stacked && s.head}>
@@ -277,17 +281,17 @@ export function Recipients({ form, draft, onChange, simulation, domain, fixedTo,
             </View>
             {!long && why}
             {closed === key && <View style={s.reason}><ErrorText field message={t('Couldn’t open your contacts. Type the address instead.')} /></View>}
-            {matches.map(({ name, address }) => (
-              <Pressable key={address} accessibilityRole="button" style={[s.match, { marginLeft: stacked ? 0 : labelWidth }]}
-                onPress={() => { feedback(); add(key, address); settle(key); }}>
-                {!!name && <Text style={{ color: air.ink, fontWeight: '600' }}>{name}</Text>}
-                <Text style={{ color: air.blue }}>{address}</Text>
-              </Pressable>
-            ))}
-            {offered && !offered.length && <View style={s.reason}><ErrorText field message={t('This contact has no email address.')} /></View>}
-            {focused === key && canShareOne(contacts) && query.trim().length > 1 && !validEmail(query) &&
-              <View style={{ marginLeft: stacked ? 0 : labelWidth }}><ShareOne query={query} ignored={[...used, ...matches.map(({ address }) => address)]} look={look}
-                touched={() => { moving.current = key; }} /></View>}
+            <View style={{ marginLeft: stacked ? 0 : labelWidth }} onLayout={({ nativeEvent }) => { if (nativeEvent.layout.height) onSuggest?.(tops.current[key] ?? 0); }}>
+              {matches.map(({ name, address }) => (
+                <Pressable key={address} accessibilityRole="button" style={s.match} onPress={() => { feedback(); add(key, address); settle(key); }}>
+                  {!!name && <Text style={{ color: air.ink, fontWeight: '600' }}>{name}</Text>}
+                  <Text style={{ color: air.blue }}>{address}</Text>
+                </Pressable>
+              ))}
+              {offered && !offered.length && <View style={s.reason}><ErrorText field message={t('This contact has no email address.')} /></View>}
+              {focused === key && canShareOne(contacts) && query.trim().length > 1 && !validEmail(query) &&
+                <ShareOne query={query} ignored={[...used, ...matches.map(({ address }) => address)]} look={look} touched={() => { moving.current = key; }} />}
+            </View>
           </View>
         );
       })}
