@@ -108,6 +108,7 @@ export function saveProblem(why: Exclude<Edited, { status: 'saved' }>['status'])
     case 'sent': return [t('Already sent'), kept];
     case 'held': return [t('Waiting for approval'), kept];
     case 'refused': return [t('Read-only access'), kept];
+    case 'turned_down': return [t('Not saved'), kept];
     case 'unsupported': return [t('Not saved'), t('This change would lose part of the email, so nothing was saved.')];
     case 'recipients': return [t('Check recipients'), t('Check the email addresses.')];
     case 'reconnect': return [t('Inbox disconnected'), t('Reconnect this inbox, then try again.')];

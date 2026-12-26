@@ -56,7 +56,13 @@ Nobody is told that there is none. No banner, no line on a page that has somethi
 
 ## Saving later
 
-`outbox.ts` takes edits of a request, automations that were turned on or off, the notifications of an inbox and its sender name. The page has the change at once. The server gets one after the other, in the order they were made and also after the app was closed, each as a change of the version it was made from. So asking twice changes nothing, and nothing that was changed elsewhere since is written over. What the server refuses comes back: a text to its form with the reason, a switch with a card. A new kind needs a `Courier` that can tell a refusal from no answer.
+`outbox.ts` takes edits of a request, automations that were turned on or off, the notifications of an inbox and its sender name. The page has the change at once. The server gets one after the other, in the order they were made and also after the app was closed, each as a change of the version it was made from. So asking twice changes nothing, and nothing that was changed elsewhere since is written over. What the server refuses comes back: a text to its form with the reason, a switch with a card.
+
+A new kind needs a `Courier` that can tell three things apart (`accountTransport.ts`):
+
+- **A refusal** (`turnedDown`, and a 413 from anybody). The same request never gets through, so it comes back at once.
+- **An answer that decides nothing.** The server is in trouble or wants a pause, or something answered in its place (`NotOurs`): Vercel, or a company's proxy. It comes back after eight tries.
+- **No answer.** No connection, the sign-in page of a hotel, or too slow. It is tried for as long as it takes. New files get their own time on top (`editTime`), or a slow connection would send them again and again.
 
 Saved drafts have the same in a queue of their own ([Editing](drafts.md#editing)). What was saved in one workspace waits while another one is open.
 

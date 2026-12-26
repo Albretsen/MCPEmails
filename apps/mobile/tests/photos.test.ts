@@ -2,12 +2,12 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { createAdding } from '../src/approval/arrivals.ts';
-import { maxBytes, safeName } from '../src/approval/attachmentProtocol.ts';
+import { maxBytes, maxWithNew, safeName } from '../src/approval/attachmentProtocol.ts';
 import { asName, filesProblem, freeName, longSide, photoName, preparePhoto, type Look, type Photo } from '../src/approval/photoUtils.ts';
 import { hours } from '../src/i18n/dates.ts';
 import { languages } from '../src/i18n/index.ts';
 
-const mega = 1024 * 1024;
+const mega = 1_000_000;
 const place = 'GPS 59.91 10.75';
 const heic: Photo = { uri: 'ImagePicker/IMG_1.heic', width: 4032, height: 3024, mimeType: 'image/heic' };
 
@@ -139,20 +139,31 @@ test('times follow the 24 hour switch of the phone, not only its region', () => 
 });
 
 test('files that do not fit say which one it is and how much is left', () => {
-  const file = (name: string, size?: number) => ({ name, size });
+  const file = (name: string, size?: number) => ({ name, size, added: true });
   assert.equal(filesProblem([]), null);
-  assert.equal(filesProblem([file('a', maxBytes)]), null);
-  assert.equal(filesProblem([file('a', 3 * mega), file('b', 2 * mega), file('sample')]), null);
-  assert.deepEqual(filesProblem([file('a', 1), file('film.mov', maxBytes + 1)]),
-    { name: 'film.mov', reason: '“film.mov” is too large. Files can be 5 MB in total. Remove it or choose a smaller one.' });
-  assert.deepEqual(filesProblem([file('plan.pdf', 3.04 * mega), file('b.jpg', 2 * mega)]),
-    { name: 'b.jpg', reason: '“b.jpg” doesn’t fit. 1.9 MB of 5 MB is left. Remove a file or choose a smaller one.' });
-  assert.match(filesProblem([file('plan.pdf', maxBytes - 90_500), file('b.jpg', mega)])!.reason, / 88 KB of 5 MB is left\./);
-  assert.match(filesProblem([file('plan.pdf', maxBytes - 100), file('b.jpg', mega)])!.reason, /already take up all 5 MB/);
+  assert.equal(filesProblem([file('a', maxWithNew)]), null);
+  assert.equal(filesProblem([file('a', 3 * mega), file('b', mega), file('sample')]), null);
+  assert.deepEqual(filesProblem([file('a', 1), file('film.mov', maxWithNew + 1)]),
+    { name: 'film.mov', reason: '“film.mov” is too large. Files can be 4 MB in total. Remove it or choose a smaller one.' });
+  assert.deepEqual(filesProblem([file('plan.pdf', 2.14 * mega), file('b.jpg', 2 * mega)]),
+    { name: 'b.jpg', reason: '“b.jpg” doesn’t fit. 1.8 MB of 4 MB is left. Remove a file or choose a smaller one.' });
+  assert.match(filesProblem([file('plan.pdf', maxWithNew - 88_500), file('b.jpg', mega)])!.reason, / 88 KB of 4 MB is left\./);
+  assert.match(filesProblem([file('plan.pdf', maxWithNew - 100), file('b.jpg', mega)])!.reason, /already take up all 4 MB/);
   assert.match(filesProblem([file('empty.txt', 0)])!.reason, /is empty/);
   // The next file is only in the way until there is room for it.
   assert.equal(filesProblem([file('b.jpg', 2 * mega)]), null);
   assert.deepEqual(filesProblem(Array.from({ length: 12 }, (_, n) => file(n + '.txt', 1))), { reason: 'An email takes up to 10 files. Remove 2 of them.' });
+});
+
+test('files of the assistant can be more than what somebody adds, and are never what is in the way', () => {
+  const plan = { name: 'plan.pdf', size: maxBytes };
+  assert.equal(filesProblem([plan]), null);
+  // Whichever is named first, it is the added one that has no room.
+  const photo = { name: 'b.jpg', size: 1000, added: true };
+  for (const files of [[plan, photo], [photo, plan]])
+    assert.deepEqual(filesProblem(files), { name: 'b.jpg', reason: '“b.jpg” doesn’t fit. The other files already take up all 4 MB. Remove one of them.' });
+  assert.match(filesProblem([{ ...photo, size: 2 * mega }, { ...plan, size: 3 * mega }])!.reason, /1 MB of 4 MB is left/);
+  assert.equal(filesProblem([{ ...plan, size: maxWithNew - 1000 }, photo]), null);
 });
 
 type Copy = { uri: string; size?: number };

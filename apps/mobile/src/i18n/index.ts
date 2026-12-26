@@ -37,24 +37,23 @@ export function resolveLocale(tag: string): Locale {
   return 'en';
 }
 
-function deviceLanguage(): Locale {
-  if (typeof navigator === 'undefined' || navigator.product !== 'ReactNative') return 'en';
-  // Respect per-app language overrides independently of the region used for dates.
-  // Older development clients do not export the preferred language list.
-  const { requireOptionalNativeModule } = require('expo') as typeof import('expo');
-  const native = requireOptionalNativeModule<{ preferredLanguages?: string }>('AirPreview');
-  return resolveLocale(native?.preferredLanguages || Intl.DateTimeFormat().resolvedOptions().locale);
-}
+const onPhone = typeof navigator !== 'undefined' && navigator.product === 'ReactNative';
+const device = Intl.DateTimeFormat().resolvedOptions().locale;
+// Older development clients export neither of these. Android has the region in `device`.
+const native = onPhone ? (require('expo') as typeof import('expo'))
+  .requireOptionalNativeModule<{ preferredLanguages?: string; region?: string | null }>('AirPreview') : null;
 
-// The app's language decides the words, the phone's region the date format:
+// The app's language decides the words, the phone's region the format of dates and numbers:
 // English on a Norwegian phone reads "22.12.2026, 15:46", not "12/22/2026".
-export function regionalTag(language: Locale, device: string): string {
-  const region = /^[a-z]{2,3}(?:[-_][a-z]{4})?[-_]([a-z]{2}|\d{3})\b/i.exec(device)?.[1];
+export function regionalTag(language: Locale, device: string,
+  region = /^[a-z]{2,3}(?:[-_][a-z]{4})?[-_]([a-z]{2}|\d{3})\b/i.exec(device)?.[1]): string {
   return region ? language + '-' + region.toUpperCase() : language;
 }
 
-export const locale = deviceLanguage();
-export const dateLocale = regionalTag(locale, Intl.DateTimeFormat().resolvedOptions().locale);
+// Respect per-app language overrides independently of the region used for dates.
+export const locale = onPhone ? resolveLocale(native?.preferredLanguages || device) : 'en';
+/** An iPhone keeps a region that isn't the one of its language apart, and then `device` is without it. */
+export const dateLocale = regionalTag(locale, device, native?.region ?? undefined);
 
 export const catalogs: ReadonlyArray<Record<string, readonly string[]>> = [
   common, settings, welcome, setup, review, help, allow, health, automations, batch, sender, original, ask, workspace, drafts,

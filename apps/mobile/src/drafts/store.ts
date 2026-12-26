@@ -1,6 +1,6 @@
 import { addresses } from '../approval/addressUtils.ts';
 import type { Memory } from '../approval/memory.ts';
-import { hasStatus, NotAsked, WorkspaceUnavailable } from '../auth/accountTransport.ts';
+import { hasStatus, NotAsked, turnedDown, WorkspaceUnavailable } from '../auth/accountTransport.ts';
 import { filesOf, type OnBytes } from '../files/server.ts';
 import { readFormatted } from '../message/formatted.ts';
 import { realTime } from '../ui/undo.ts';
@@ -16,6 +16,13 @@ function turnedAway(error: unknown): Cause | undefined {
   if (error instanceof WorkspaceUnavailable) return 'access';
   if (!hasStatus(error) || error.status < 400 || error.status >= 500 || error.status === 408) return;
   return error.status === 429 ? 'too_fast' : [401, 403, 409].includes(error.status) ? 'access' : 'our_side';
+}
+
+/** Why a text wasn't saved. `refused`: this person can't change anything in the workspace any more. Only without an
+ * answer, or with one that decides nothing, does saving it again help. */
+function notSaved(error: unknown): Saving | { status: 'turned_down' } {
+  if (error instanceof WorkspaceUnavailable || (hasStatus(error) && (error.status === 403 || error.status === 409))) return { status: 'refused' };
+  return turnedDown(error) ? { status: 'turned_down' } : { status: 'failed', reason: 'unavailable' };
 }
 
 export type Request = (path: string, options?: { method?: 'POST'; body?: unknown; signal?: AbortSignal; onBytes?: OnBytes;
@@ -44,7 +51,7 @@ export type State = {
 };
 /** `latest`: what the mailbox holds now, when it was asked after the save. */
 export type Edited = { status: 'saved'; draft: Opened | null }
-  | { status: Exclude<Saving['status'], 'saved' | 'failed'> | 'replaced' | Failed['reason']; latest?: Reading };
+  | { status: Exclude<Saving['status'], 'saved' | 'failed'> | 'replaced' | 'turned_down' | Failed['reason']; latest?: Reading };
 export type Change = { to: string[]; cc: string[]; bcc: string[]; subject: string; body?: string };
 export type Problem = Exclude<Sending, { status: 'sent' | 'held' }>;
 /** `draft`: what was sent, or the row when it never came that far. */
@@ -446,7 +453,7 @@ export function createDrafts(request: Request, workspaceId: string, now = Date.n
     const key = keyOf(draft);
     set({ unsaved: new Map(state.unsaved).set(key, { ...shown(change, change.body ?? draft.edit?.body ?? draft.text ?? ''),
       writtenAt: state.unsaved.get(key)?.writtenAt ?? new Date(now()).toISOString() }) });
-    const reply = await save(draft, change).catch((): Saving => ({ status: 'failed', reason: 'unavailable' }));
+    const reply = await save(draft, change).catch(notSaved);
     if (reply.status === 'saved') return reply;
     if (reply.status !== 'failed' && reply.status !== 'changed')
       return { status: reply.status, ...(reply.status === 'gone' || reply.status === 'sent' || reply.status === 'held' ? { latest: { status: reply.status } } : {}) };

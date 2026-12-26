@@ -4,7 +4,7 @@ import { useLayoutEffect, useRef } from 'react';
 import { dropFile, foundFile, takeFile } from '../files/folder';
 import { fromData, type FileItem } from '../files/loader.ts';
 import { fromServer, type OnBytes } from '../files/server.ts';
-import { maxBytes, maxFiles, validFiles, type AttachmentInfo, type EditAttachment } from './attachmentProtocol';
+import { isNew, maxBytes, maxFiles, validFiles, type AttachmentInfo, type EditAttachment } from './attachmentProtocol';
 import { files } from './fixture';
 import { asName, freeName } from './photoUtils';
 
@@ -58,7 +58,7 @@ export function useLocalFiles(remote?: RemoteFiles) {
     for (const asset of chosen) {
       const name = freeName(asName(asset.name), [...assets.current.keys(), ...remote ? remote.attachments.map(item => item.name) : Object.keys(files)]);
       const mimeType = asset.mimeType || 'application/octet-stream';
-      if (validFiles([{ name, mime: mimeType, base64: 'AA==' }], true)) {
+      if (validFiles([{ name, mime: mimeType, bytes: new Uint8Array(1) }], true)) {
         let place = { uri: asset.uri, size: asset.size ?? new File(asset.uri).size };
         try { place = takeFile(asset.uri, name); } catch { /* It can still be sent from where the picker left it. */ }
         assets.current.set(name, { ...asset, name, mimeType, ...place });
@@ -95,7 +95,7 @@ export function useLocalFiles(remote?: RemoteFiles) {
       if (!mounted.current || bytes > maxBytes) throw new Error();
       if (meta) attachments.push(meta);
       else if (file && asset && file.size > 0) attachments.push({
-        name, mime: asset.mimeType || 'application/octet-stream', base64: await file.base64(),
+        name, mime: asset.mimeType || 'application/octet-stream', bytes: await file.bytes(),
       });
       else throw new Error();
     }
@@ -106,7 +106,11 @@ export function useLocalFiles(remote?: RemoteFiles) {
     item, keep, add, prepare, remote: !!remote,
     /** Whether this file can be shown and sent. */
     has: (name: string) => !!metaOf(name) || assets.current.has(name) || sample(name),
-    size: (name: string) => (metaOf(name) ?? assets.current.get(name))?.size,
+    /** For `filesProblem`. */
+    sized(name: string) {
+      const meta = metaOf(name);
+      return { name, size: (meta ?? assets.current.get(name))?.size, added: !meta || isNew(meta) };
+    },
     /** Those of these files that are only on this phone. */
     picked: (names: string[]) => names.flatMap(name => metaOf(name) ? [] : assets.current.get(name) ?? []),
   };
