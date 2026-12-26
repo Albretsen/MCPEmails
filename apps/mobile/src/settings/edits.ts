@@ -93,6 +93,7 @@ export function createEdits({ shelf, outbox, copies, name, data, refresh, load, 
   const listeners = new Set<() => void>();
   let version = 0;
   const changed = () => { version++; listeners.forEach(notify => notify()); };
+  shelf.late?.(changed);
   const views = new WeakMap<AppData, { version: number; view: AppData }>();
 
   const pending = (key: Name) => outbox.find<Edit>(kind, requestKey(key));
@@ -113,13 +114,17 @@ export function createEdits({ shelf, outbox, copies, name, data, refresh, load, 
     return edit?.shown === key.revision ? { ...key, revision: edit.item.revision } : own?.shown === key.revision ? { ...key, revision: own.now.revision } : key;
   }
 
-  /** Nothing of a file stays once the text it was added to is saved or thrown away. */
-  function tidyFiles() {
+  /** The files that some text still needs. */
+  function wanted() {
     const edits = outbox.snapshot().flatMap(entry => entry.kind === kind ? (entry.value as Edit).change.draft.attachments ?? [] : []);
     const typing = typed.all<RequestTyping>('request/');
-    const wanted = [...[...edits, ...typing.flatMap(({ files }) => files ?? [])].flatMap(file => fileKey(file) ?? []),
+    return [...[...edits, ...typing.flatMap(({ files }) => files ?? [])].flatMap(file => fileKey(file) ?? []),
       ...typing.flatMap(({ next }) => next.files ?? []).map(({ uri }) => addedKey(uri))];
-    for (const key of added.keys()) if (!wanted.includes(key)) added.delete(key);
+  }
+  /** Nothing of a file stays once the text it was added to is saved or thrown away. */
+  function tidyFiles() {
+    const now = wanted();
+    for (const key of added.keys()) if (!now.includes(key)) added.delete(key);
     return shelf.onlyFiles(wanted);
   }
 

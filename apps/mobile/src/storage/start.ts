@@ -32,11 +32,18 @@ function everyWorkspace(data: AppData) {
   if (ids.includes(data.workspaceId) && ids.length < mostWorkspaces && ids.length === (data.workspaces as unknown[]).length) return ids;
 }
 
-/** A whole answer: the app opens with it next time. What the phone still has of a workspace they were removed from goes. */
+/**
+ * A whole answer: the app opens with it next time. What the phone still has of a workspace they were removed from goes.
+ *
+ * It can be what says which workspace opens. Nobody sees it before this has ended: by then the phone has said what is
+ * waiting there, and what somebody typed.
+ */
 export async function received(store: Store, owner: string, data: AppData) {
-  keepAnswer(store.shelf(owner, data.workspaceId), data);
+  const shelf = store.shelf(owner, data.workspaceId);
+  await shelf.ready;
+  keepAnswer(shelf, data);
   const theirs = everyWorkspace(data);
-  if (theirs) await store.only(owner, theirs);
+  if (theirs) void store.only(owner, theirs);
 }
 
 /** What the app opens with while the server is asked. A request that has expired meanwhile is not in it. */
@@ -111,11 +118,13 @@ export async function open(store: Store, owner: string, userId: string, workspac
   if (mine.get('open')) return;
   mine.set('open', true);
   const place = mine.get<Place>(placeKey);
-  if (!place) return;
   // Off the phone before anything is shown. A page that can't be opened would otherwise be tried again at every start.
+  // Also one that it hasn't come up with by now: nobody is taken there in the middle of something else.
   mine.set(placeKey, undefined);
+  if (!place) return;
   await store.flush();
-  mine.set(placeKey, returnTo(place, workspaceId, startFrom(here, userId, workspaceId, now), within(here, 'typed/'), now));
+  // The first screen doesn't wait for this for ever, and somebody can be somewhere else by now.
+  if (!mine.get(placeKey)) mine.set(placeKey, returnTo(place, workspaceId, startFrom(here, userId, workspaceId, now), within(here, 'typed/'), now));
 }
 
 /** The moment the app is left is what an absence is counted from. */

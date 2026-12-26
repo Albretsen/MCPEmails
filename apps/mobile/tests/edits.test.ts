@@ -410,7 +410,7 @@ test('a file that is gone from the phone is said to be, and the rest comes back'
   const app = phone.start();
   await app.save({ summary: 'Both', attachments: ['a.txt', 'b.txt'] }, ['a.txt', 'b.txt'].map(name => ({ name, mime: 'text/plain', bytes: bytes(name) })));
   const [a, b] = app.shown()!.draft!.attachments!;
-  await phone.shelf().onlyFiles(['file/' + b.id.slice('local:'.length)]);
+  await phone.shelf().onlyFiles(() => ['file/' + b.id.slice('local:'.length)]);
   phone.server.online = true;
   await app.tick();
   const typing = phone.typed()!;

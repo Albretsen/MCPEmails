@@ -25,6 +25,14 @@ Never kept here: passwords, codes and tokens, what was opened from an email, how
 
 Test accounts, samples and previews keep nothing on the phone.
 
+## When the phone is slow
+
+The app opens as soon as the phone has said what it has, and after three seconds without it. An answer of the server that names the workspace waits for the same (`received` in `start.ts`): it is what opens when the phone doesn't know the last workspace, or when somebody can't open that one any more.
+
+What comes later than that is not lost. Saves that waited go before the ones made since, and typed text is in its form or saves itself. Only something newer about the same thing takes its place. Until then no file is taken away, and closing a form that nobody typed in clears nothing. The pages of last time are the one thing that isn't gone back to any more.
+
+Whoever reads the phone only once asks for the rest with `late` (`store.ts`). `tests/slow-phone.test.ts` goes through all of them.
+
 ## How it is protected
 
 - **Encrypted** with AES-GCM and a random 256-bit key. The key is in the Keychain or the Keystore and never leaves this phone. On iPhone it can only be read while the phone is unlocked.

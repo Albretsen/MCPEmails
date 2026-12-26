@@ -52,7 +52,13 @@ export function createOutbox(store: DraftStore, undo: Undo, { now = Date.now, ke
     } });
   }
   // Typed before the app was closed.
-  kept?.all<Typing>('draft/').forEach(typing => watch(write(typing.opened, typing)));
+  const wake = (typings: Typing[] = []) => typings.forEach(typing => watch(write(typing.opened, typing)));
+  wake(kept?.all('draft/'));
+  // The phone was slower than the screens. What was typed on them since is newer.
+  kept?.late?.(came => {
+    wake(came.all<Typing>('draft/').filter(typing => kept.get(typingKey(typing.opened)) === typing));
+    if (here) void bring();
+  });
   const typed = (ref: Ref) => [...texts.keys()].find(editing => keyOf(editing.get().base) === keyOf(ref));
   /** A save can give a draft a new id. */
   const latest = ({ draft, editing }: Piece) => editing ? editing.get().base : draft;

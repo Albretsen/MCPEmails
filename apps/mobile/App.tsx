@@ -280,7 +280,7 @@ function WorkspaceHome({ auth: account, owner, switchAccount, onReady, consent, 
   chooseWorkspace: (id: string) => void; readWorkspace: (id: string) => Promise<boolean>; taps: ReturnType<typeof heldTaps>;
 }) {
   const air = useAttention();
-  const [visit] = useState(() => workspaceVisit(account.request, workspace, lost, shown, data => void received(account.kept, owner, data)));
+  const [visit] = useState(() => workspaceVisit(account.request, workspace, lost, shown, data => received(account.kept, owner, data)));
   useEffect(() => { visit.open(); return visit.close; }, [visit]);
   // First what the phone has of it, so it opens with something in it, also when the server doesn't answer.
   const [shelf] = useState(() => workspace ? account.kept.shelf(owner, workspace) : undefined);

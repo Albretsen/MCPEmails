@@ -34,6 +34,13 @@ export function createSupportForm(uuid: () => string, typed?: Memory, timeout = 
     typed?.set(supportKey, message ? { topic, message, attempt } satisfies Written : undefined);
     for (const listener of listeners) listener();
   }
+  // The phone was slower than whoever opened this. A message that was begun since is newer.
+  typed?.late?.(came => {
+    const before = came.get<Written>(supportKey);
+    if (!before || state.message || state.status !== 'editing') return;
+    attempt = before.attempt;
+    update({ ...state, topic: before.topic, message: before.message });
+  });
   return {
     /** There is no text for the form itself, so the phone doesn't keep it. */
     toJSON: () => undefined,

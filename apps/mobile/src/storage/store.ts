@@ -1,4 +1,4 @@
-import type { Memory } from '../approval/memory.ts';
+import type { Known, Memory } from '../approval/memory.ts';
 
 /** What the phone does for the store. Another one takes its place in tests. */
 export type Phone = {
@@ -29,14 +29,15 @@ export type Phone = {
  * Any other word: only while the app runs. So is a value that JSON has no text for.
  */
 export type Shelf = Memory & {
-  /** Everything from the phone is here. Never fails and never takes long: what can't be read was never there. */
+  /** Everything from the phone is here. Never fails: what can't be read was never there. And never takes long: what
+   * comes after that is `late`. */
   ready: Promise<void>;
   loaded: () => boolean;
   /** A file is written at once, and read when somebody asks for it. */
   putFile(key: string, bytes: Uint8Array): Promise<void>;
   file(key: string): Promise<Uint8Array | undefined>;
-  /** Takes every file away that nobody needs any more. */
-  onlyFiles(keys: string[]): Promise<void>;
+  /** Takes every file away that isn't wanted any more. Asked when the phone has said what else there is, not before. */
+  onlyFiles(wanted: () => readonly string[]): Promise<void>;
 };
 export type Store = ReturnType<typeof createStore>;
 
@@ -50,6 +51,8 @@ type Inner = {
   live: boolean;
   /** Its files start with this. Unknown until they are read, and for good when they couldn't be: then nothing is written over them. */
   set?: string;
+  /** Who gets what the phone had, once that comes. */
+  late: ((came: Known) => void)[];
   loaded: boolean; api: Shelf;
 };
 
@@ -58,6 +61,10 @@ const version = 1;
 const encoder = new TextEncoder();
 const decoder = new TextDecoder();
 const kindOf = (key: string) => kinds.find(kind => key.startsWith(kind + '/'));
+const reader = (values: () => Map<string, unknown>): Known => ({
+  get: <T,>(key: string) => values().get(key) as T | undefined,
+  all: <T,>(prefix: string) => [...values()].flatMap(([key, value]) => key.startsWith(prefix) ? [value as T] : []),
+});
 
 // Who and what it is stands inside the encrypted part, so a file can't be passed off as another one.
 function pack(head: object, body: Uint8Array) {
@@ -177,9 +184,13 @@ export function createStore(phone?: Phone, {
       seen.add(file.id);
       try { found.push([kept.key, JSON.parse(decoder.decode(kept.body))]); } catch { await remove(file).catch(() => {}); }
     }
+    if (!shelf.live) return;
     shelf.set = set;
+    const came = new Map(found.reverse());
     // What was typed while this was read is newer.
-    shelf.values = new Map([...found.reverse().filter(([key]) => !shelf.values.has(key) && !shelf.dirty.has(key)), ...shelf.values]);
+    shelf.values = new Map([...[...came].filter(([key]) => !shelf.values.has(key) && !shelf.dirty.has(key)), ...shelf.values]);
+    // Right here, before anything else is written or taken away.
+    shelf.late.splice(0).forEach(take => take(reader(() => came)));
   }
 
   /** The new one is on the phone before the old one leaves it, so the app can be closed at any point in between. */
@@ -244,7 +255,7 @@ export function createStore(phone?: Phone, {
     if (who !== person) { forget(); person = who; }
     const known = shelves.get(name);
     if (known) return known.api;
-    const inner: Inner = { person: who, name, values: new Map(), dirty: new Set(), live: true, loaded: false, api: undefined! };
+    const inner: Inner = { person: who, name, values: new Map(), dirty: new Set(), live: true, late: [], loaded: false, api: undefined! };
     shelves.set(name, inner);
     // The app opens without it when the phone doesn't answer. Whatever still comes is there for the next screen.
     let slow: unknown;
@@ -252,19 +263,21 @@ export function createStore(phone?: Phone, {
     const ready = (phone ? Promise.race([read, new Promise<void>(resolve => { slow = clock.set(resolve, patience); })]) : read)
       .then(() => { inner.loaded = true; });
     inner.api = {
-      get: <T,>(key: string) => inner.values.get(key) as T | undefined,
+      ...reader(() => inner.values),
       set(key, value) {
         // A screen that is still on its way out must not write to the next account's.
         if (!inner.live || (value !== undefined && inner.values.get(key) === value)) return;
         const kind = kindOf(key);
         const had = inner.values.delete(key);
         if (value !== undefined) inner.values.set(key, value);
-        else if (!had && inner.set && kind !== 'file') return;
+        // Nothing to take away. While the phone still has to say what there is, that is only so for text: nobody throws
+        // that away without having seen it.
+        else if (!had && (inner.set ? kind !== 'file' : kind === 'typed')) return;
         if (!phone || !kind) return;
         inner.dirty.add(key);
         timer ??= clock.set(() => { timer = undefined; void flush(); }, wait);
       },
-      all: <T,>(prefix: string) => [...inner.values].flatMap(([key, value]) => key.startsWith(prefix) ? [value as T] : []),
+      late: take => { if (!inner.set) inner.late.push(take); },
       ready,
       loaded: () => inner.loaded,
       putFile: (key, bytes) => queue(async () => {
@@ -282,8 +295,9 @@ export function createStore(phone?: Phone, {
         }
         return inner.values.get(key) as Uint8Array | undefined;
       }),
-      onlyFiles: keys => queue(async () => {
+      onlyFiles: wanted => queue(async () => {
         if (!inner.live) return;
+        const keys = wanted();
         for (const key of inner.values.keys()) if (kindOf(key) === 'file' && !keys.includes(key)) inner.values.delete(key);
         if (!inner.set || !open) return;
         const { key: own } = open;

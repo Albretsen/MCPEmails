@@ -102,23 +102,27 @@ test('typing is written together, once in a while and when the app is left', asy
   assert.equal(app.timers.size, 0);
 });
 
-test('what was thrown away stays away, also when that happened before anything was read', async () => {
+test('before anything was read only a copy can be thrown away, and text only with what was typed over it', async () => {
   const device = phone();
   const first = device.start();
-  first.shelf(me, 'w').set('typed/draft/a', 'Old');
-  first.shelf(me, 'w').set('typed/draft/b', 'Old');
+  for (const key of ['copy/place', 'typed/draft/a', 'typed/draft/b', 'typed/draft/c']) first.shelf(me, 'w').set(key, 'Old ' + key);
   await first.flush();
   const second = device.start();
   const shelf = second.shelf(me, 'w');
+  shelf.set('copy/place', undefined);
+  // Nobody has seen that there is a text here.
   shelf.set('typed/draft/a', undefined);
   shelf.set('typed/draft/b', 'Newer');
+  shelf.set('typed/draft/c', 'Newer');
+  shelf.set('typed/draft/c', undefined);
   await shelf.ready;
-  assert.deepEqual(shelf.all(''), ['Newer']);
+  const left = ['Old typed/draft/a', 'Newer'];
+  assert.deepEqual(shelf.all(''), left);
   await second.flush();
   const third = device.start().shelf(me, 'w');
   await third.ready;
-  assert.deepEqual(third.all(''), ['Newer']);
-  assert.equal(device.files.size, 1);
+  assert.deepEqual(third.all(''), left);
+  assert.equal(device.files.size, 2);
 });
 
 test('an app closed in the middle of a write still has the older text', async () => {
@@ -390,7 +394,7 @@ test('files that nobody needs any more go, and only those', async () => {
   await Promise.all([shelf.putFile('file/a', new Uint8Array([1])), shelf.putFile('file/b', new Uint8Array([2])), other.putFile('file/a', new Uint8Array([3]))]);
   shelf.set('typed/draft/a', 'With a file');
   await app.flush();
-  await shelf.onlyFiles(['file/b', 'file/never there']);
+  await shelf.onlyFiles(() => ['file/b', 'file/never there']);
   assert.deepEqual([await shelf.file('file/a'), [...(await shelf.file('file/b'))!], [...(await other.file('file/a'))!]], [undefined, [2], [3]]);
   assert.equal(shelf.get('typed/draft/a'), 'With a file');
   const again = device.start().shelf(me, 'w');
@@ -401,7 +405,7 @@ test('files that nobody needs any more go, and only those', async () => {
   const memory = createStore().shelf(me, 'w');
   await memory.putFile('file/a', new Uint8Array([1]));
   await memory.putFile('file/b', new Uint8Array([2]));
-  await memory.onlyFiles(['file/b']);
+  await memory.onlyFiles(() => ['file/b']);
   assert.deepEqual([await memory.file('file/a'), [...(await memory.file('file/b'))!]], [undefined, [2]]);
 });
 

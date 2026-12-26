@@ -40,10 +40,12 @@ export function createOutbox(memory: Memory, { pauses = [2000, 5000, 15_000, 30_
 } = {}) {
   const same = (kind: string, target: string) => (entry: Entry) => entry.kind === kind && entry.target === target;
   const name = (kind: string, target: string) => JSON.stringify([kind, target]);
-  const saved = memory.get<Entry[]>(place);
-  const kept = Array.isArray(saved) ? saved.filter(entry => typeof entry?.kind === 'string' && typeof entry.target === 'string') : [];
   // An app that was closed can have asked for the first change of each thing. The one behind it only leaves after it.
-  let entries: Entry[] = kept.map(({ kind, target, value }, i) => ({ kind, target, value, asked: kept.findIndex(same(kind, target)) === i }));
+  const read = (saved: unknown): Entry[] => !Array.isArray(saved) ? [] : saved.filter(entry => typeof entry?.kind === 'string' && typeof entry.target === 'string')
+    .map(({ kind, target, value }, i, all) => ({ kind, target, value, asked: all.findIndex(same(kind, target)) === i }));
+  let entries = read(memory.get(place));
+  /** Everything that was changed since the app was opened. */
+  const since = new Set<string>();
   const couriers = new Map<string, Courier<any, any, any>>();
   const listeners = new Set<() => void>();
   let walk: Promise<void> | undefined;
@@ -100,6 +102,14 @@ export function createOutbox(memory: Memory, { pauses = [2000, 5000, 15_000, 30_
     });
   }
 
+  // The phone was slower than somebody who saved something. What waited there goes first, but never over a newer change.
+  memory.late?.(came => {
+    const before = read(came.get(place)).filter(({ kind, target }) => !since.has(name(kind, target)));
+    if (!before.length) return;
+    change([...before, ...entries]);
+    void go();
+  });
+
   const find = (kind: string, target: string) => entries.findLast(same(kind, target));
   return {
     subscribe(listener: () => void) {
@@ -124,6 +134,7 @@ export function createOutbox(memory: Memory, { pauses = [2000, 5000, 15_000, 30_
     put(kind: string, target: string, value: unknown) {
       const last = find(kind, target);
       const courier = couriers.get(kind);
+      since.add(name(kind, target));
       // Whoever saves it again gives it the whole time again.
       for (const entry of entries) if (same(kind, target)(entry)) entry.tries = 0;
       if (last && !last.asked && courier) {
