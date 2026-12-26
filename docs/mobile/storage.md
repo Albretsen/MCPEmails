@@ -1,0 +1,54 @@
+# What the phone keeps
+
+The app opens with what it showed last, and what somebody typed is never lost, with or without a connection. Nobody has to do anything for it. The privacy text depends on this page, so change both together.
+
+`apps/mobile/src/storage` has four parts: `store.ts` keeps values and files, `kept.ts` connects it to the phone, `start.ts` says what the app opens with, and `outbox.ts` holds the saves that the server doesn't have yet.
+
+## What is kept
+
+One set for each workspace of the account that is signed in.
+
+| What | Until |
+| --- | --- |
+| The last answer about the account: requests with their text, recipients and the names of their files, Activity, inboxes and settings. A request that has expired isn't shown | The next answer |
+| The newest 60 drafts, and the text of those that were read, up to 50,000 characters each | The next answer |
+| Automations, and the 20 that were opened last with their history | The next answer |
+| Text that isn't saved, with recipients and time: a request, a draft, the sender name of an inbox, a message to support | It is saved, sent or thrown away, or there is nothing left to save it to |
+| Photos and files somebody added to a request | The save has arrived, or the text is gone |
+| Saves that the server doesn't have yet | It has them, or refuses them |
+| The open tab and pages, the search words and the filter | 30 minutes after the app was left. A form with typed text opens again after any time |
+
+Never kept here: passwords, codes and tokens, what was opened from an email, how an email looks, what a search found, and decisions. The [sign-in](backend.md), the [key for subjects](notifications.md#show-the-subject-on-the-phone-030), the [number on the widget](native.md#widget-icon-menu-and-launch-screen) and [opened files](files.md#on-the-phone) have places of their own.
+
+Test accounts, samples and previews keep nothing on the phone.
+
+## How it is protected
+
+- **Encrypted** with AES-GCM and a random 256-bit key. The key is in the Keychain or the Keystore and never leaves this phone. On iPhone it can only be read while the phone is unlocked.
+- **Only on this phone.** The files are in the app's own documents, out of iCloud and every backup (`KeptFolderModule` on iPhone, `allowBackup` on Android). Their names say what kind of thing they are and nothing else.
+- **Bound to its owner.** Each file says inside whose it is, in which workspace, and what. One that belongs to somebody else, is from another version or can't be read is deleted.
+- **Behind the app lock.** Nothing of it is on screen before the lock is open.
+- **Never in a log.**
+
+## When it goes
+
+- **Signing out**, a session that was refused for good, also because the account was deleted, and another person signing in: first the key, then everything else. If the app is closed in between, the rest goes at the next start, and nobody can read it without the key.
+- **A workspace that somebody can't open any more:** everything of that workspace.
+- **Over 40 MB:** first the oldest copies of what the server has as well, then added files, and typed text last.
+- **Removing the app.** An iPhone can keep the key, which then opens nothing.
+
+The question before signing out says when text or a save would be lost.
+
+## Saving later
+
+`outbox.ts` takes edits of a request, automations that were turned on or off, the notifications of an inbox and its sender name. The page has the change at once. The server gets one after the other, in the order they were made and also after the app was closed, each as a change of the version it was made from. So asking twice changes nothing, and nothing that was changed elsewhere since is written over. What the server refuses comes back: a text to its form with the reason, a switch with a card. A new kind needs a `Courier` that can tell a refusal from no answer.
+
+Saved drafts have the same in a queue of their own ([Editing](drafts.md#editing)). What was saved in one workspace waits while another one is open.
+
+Never for later:
+
+- **Decisions and sends.** They are tried again for ten minutes while the app is there. If it is closed before the server has one, nothing was decided and the request still waits.
+- **Sending rules.** Whoever reads “Asks you first” relies on it, so it isn't so until the server has it. Without a connection the switch goes back and a card says why.
+- **A new time in Activity, and messages to support.** A card or the form says that it didn't work. The message stays in its form.
+
+`tests/storage.test.ts`, `outbox.test.ts`, `edits.test.ts`, `inbox-changes.test.ts`, `start.test.ts` and `signing-out.test.ts` close the app at every point of this. By hand, see [the replay guide](ux-replay.md#closed-or-without-a-connection).

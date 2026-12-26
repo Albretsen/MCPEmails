@@ -1,8 +1,10 @@
 /// <reference types="node" />
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { createSettingsClient } from '../src/settings/client.ts';
 import type { AppData, NotificationPreferences } from '../src/settings/contract.ts';
 import { createInboxChanges } from '../src/settings/inboxChanges.ts';
+import { inboxClient } from '../src/settings/inboxClient.ts';
 import { sampleSettings } from '../src/settings/presentation.ts';
 import { createOutbox } from '../src/storage/outbox.ts';
 import { createStore } from '../src/storage/store.ts';
@@ -247,4 +249,42 @@ test('the same answer gives the same view, until something is changed', () => {
   const view = changes.view(app.account);
   assert.notEqual(view, app.account);
   assert.equal(changes.view(app.account), view);
+});
+
+test('the server is asked with the same requests as by the versions that saved at once', async () => {
+  const id = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
+  const data: AppData = { ...sampleSettings(), user: { id: id(1), email: 'casey@example.com' }, workspaceId: id(2) };
+  data.mailboxes.forEach((box, i) => { box.id = id(10 + i); });
+  const [first] = data.mailboxes;
+  const scope = { userId: data.user.id, workspaceId: data.workspaceId };
+  const asked: unknown[] = [];
+  const request = async (path: string, { method, body }: { method: string; body: Record<string, unknown> }) => {
+    asked.push([method, path, body]);
+    if (path === '/mailbox') {
+      first.displayName = body.name as string;
+      return { user: data.user, workspaceId: data.workspaceId, mailboxId: body.mailboxId, name: body.name };
+    }
+    if (path === '/settings/notifications') first.notifications = body.preferences as NotificationPreferences;
+    return copy(data);
+  };
+  const client = createSettingsClient(request as never);
+  const shown = { data: copy(data) };
+  const changes = createInboxChanges({
+    outbox: createOutbox(createStore().shelf('staging:casey', 'w')), account: () => shown.data, fresh: () => shown.data, load: client.load,
+    notify: client.setNotifications, rename: (id, name, previous) => inboxClient(request as never, scope, id).rename(name, previous),
+    show: data => { shown.data = data; }, back: () => assert.fail('nothing was refused'),
+  });
+  const stop = changes.start();
+  changes.save([first.id], { notifications: quiet });
+  await settle();
+  changes.save([first.id], { name: 'Alex S' });
+  await settle();
+  stop();
+  assert.deepEqual(asked, [
+    // Exactly these five: the server refuses any other number of them.
+    ['PATCH', '/settings/notifications', { mailboxId: first.id, preferences: { enabled: true, payloadMode: 'private', ...quiet } }],
+    ['POST', '/mailbox', { action: 'sender', name: 'Alex S', previous: 'Alex', mailboxId: first.id, workspaceId: scope.workspaceId }],
+    // What the server made of a name is read from the account.
+    ['GET', '/settings', undefined],
+  ]);
 });

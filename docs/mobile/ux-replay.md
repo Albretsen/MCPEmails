@@ -24,7 +24,7 @@ Record build SHA, platform, viewport, text size, session type, starting state, t
 | A4 Verify recipients | Queue → Friday’s design review → scroll From through Bcc → Conversation → Review notes → close it → Edit → type invalid Bcc → Save | No hidden characters or clipped chips. At XL, labels stack above addresses. Invalid Bcc blocks save. Cancel and discard. |
 | A5 Repair access | Queue → Settings → Inboxes → Studio → Reconnect → Simulate resolution → Back to Attention → Recent activity | Studio shows Connected, the reconnect action and pending problem disappear, and history records resolution. Repeat from Attention and check Settings. |
 | A6 Quiet notifications | Queue → Settings → Notifications → turn on Quiet hours → Alex → toggle message details → immediately Back twice → reopen. Change Ends, leave, return. | No Save button. Both changes and the time persist within preview. The same time twice is marked and not saved. The page says that quiet hours go for the phone and the browser. |
-| A7 Save reliably | Paired → repeat A6 rapidly, then reopen from Inboxes → the inbox → New mail in your browser. Repeat with network disconnected during save and once while backgrounding. Reconnect and relaunch. | Last confirmed value survives relaunch. A change that could not be saved goes back and a card says so. No changes leak to a second inbox. Restore original values. |
+| A7 Save reliably | Paired → repeat A6 rapidly, then reopen from Inboxes → the inbox → New mail in your browser. Repeat with network disconnected during save and once while backgrounding. Reconnect and relaunch. | The last chosen value survives relaunch and is saved once there is a connection. No changes leak to a second inbox. Restore original values. |
 | A8 Protect a scheduled send | Queue → Print estimate → Edit → Now → Cancel → Keep editing → Cancel → Discard → Approve schedule → Undo → Approve schedule | Original time remains. The request leaves at once and the card says Approved. Undo brings it back. No immediate-send wording. |
 | A9 Reject from an alert | Queue → Preview → walkthrough, or open the queue link ending in walkthrough instead of populated. Wait for arrival, expand → Reject → simulate verification → Recent activity | One rejection, no remaining request. Repeat with Review and cancel verification. The draft remains pending. |
 | A10 Recover from failure | Open queue with offline, then error in place of populated → Try again each time. Open Send failed and resolve the sample. | Retry restores items. Failed send explains that nothing was sent. Resolution moves the sample to history. |
@@ -161,7 +161,7 @@ Use `preview/attention/held-list` and `preview/drafts`, then a staging account.
 | --- | --- | --- |
 | H1 Read the list | Open the tab with several automations on. | Each shows its last run that found mail and a switch. |
 | H2 Pause and start | Turn one off, compare the web. Turn a paused one on from the list, cancel, then accept. | The web agrees. Turning on asks first and says it also handles mail that arrived meanwhile. |
-| H3 Rapid taps | Tap a switch four times quickly. Repeat offline. | It ends where the last tap left it. Offline it returns to the stored state with a short message. |
+| H3 Rapid taps | Tap a switch four times quickly. Repeat offline. | It ends where the last tap left it, also offline. The web agrees once the phone is back. |
 | H4 Changed elsewhere | Pause one on the web and return. Delete one on the web while its page is open and refresh. | The switch follows without a pull. The page says that it is no longer available. |
 | H5 Needs a fix | Open one that stopped because its inbox is disconnected. Reconnect and come back. | Listed under Needs a fix and counted on the tab. Step 2 stays disabled until step 1 is done, then turning it on clears the count. |
 | H6 Cannot start | Turn one on whose API key lacks the permission, then one that is running. | Both stay off, each with its own reason. |
@@ -305,7 +305,7 @@ Use a staging account, or `preview/attention/held-activity` for every state at o
 | ID and goal | Steps | Expected result |
 | --- | --- | --- |
 | S1 What an inbox needs | One disconnected inbox and one whose setup was never finished. Reconnect the first, then open the second. | 1 needs attention, as in Attention. After that 1 not finished, while Attention says that you’re all caught up. The tap goes on with the setup in the browser. |
-| S2 Switches | Move each switch quickly several times. Repeat in airplane mode. | It moves at once and nobody says Saved. Without a connection it goes back and a card says why. |
+| S2 Switches | Move each switch quickly several times. Repeat in airplane mode. | It moves at once and nobody says Saved. Without a connection it stays and is saved later. Only Ask me before sending goes back, and a card says why. |
 | S3 Sender name | Settings → Inboxes → an inbox → change the name → Back → return → Save. | The typed name is still there. Save shows only while it differs, then Saved. |
 | S4 Quiet hours | Turn them on with two inboxes, then change them for one of them only. Set the phone to another time zone. | One switch for both, then a row for each. The page says which city’s time it is. |
 | S5 One inbox | An account with a single inbox: Ask me before sending, then Notifications. | Its switches are on the page itself. |
@@ -325,6 +325,23 @@ Use a staging account, or `preview/attention/held-activity` for every state at o
 | N8 Somebody else | Turn it on, sign out and sign in as another person. Then as the first one again. | Off for the other person, on for the first. |
 | N9 Private inbox | Turn off Show message details for one inbox and make a request there. | The usual text for that inbox only. |
 
+### Closed or without a connection
+
+“Close” is swiping the app away in the app switcher. The server log or the web shows what arrived. [What the phone keeps](storage.md) says what to expect of anything else.
+
+| ID and goal | Steps | Expected result |
+| --- | --- | --- |
+| K1 Open without a connection | Look at every tab and open two drafts. Close, airplane mode, open. Repeat with app lock on. | After the lock every tab has its content at once, and so do those two drafts. Nobody is signed out. Back online it is up to date without a jump. |
+| K2 Half an edit | Request → Edit → change text, recipients and time, add a photo and a file. Close without saving. Open. | The same sheet with everything in it, also the files. Repeat with a draft and with a message under Help. |
+| K3 Save in airplane mode | Edit a request, Save. Close, open, airplane mode off. | The sheet closes at once and the page has the new text, also after the restart. The server gets it once, as one new version. |
+| K4 Approve what was just saved | Airplane mode: edit, Save, Approve & send. Airplane mode off within ten minutes. | First the edit, then the approval of that version. |
+| K5 Changed elsewhere | Airplane mode: edit and Save. Change the same request on the web. Airplane mode off. | The sheet opens again, or a card leads to it. Every word is there, and nothing on the web was overwritten. |
+| K6 A decision is not kept | Airplane mode: approve, then close at once. Open. | The request waits as before. Nothing was sent. |
+| K7 Switches | Airplane mode: quiet hours, message details, a sender name and an automation. Close, open, airplane mode off. | All of it stays as it was chosen and is on the web afterwards. |
+| K8 A sending rule | Airplane mode: turn on Ask me before sending. | It goes back and a card says that it wasn't saved. |
+| K9 Where somebody was | Open a request, close, open within half an hour. Again after an hour. Again by tapping a notification. | The same page. Then Attention. Then the request from the notification. |
+| K10 Somebody else | Type half an edit and save another one in airplane mode. Sign out, sign in as another person, then as the first one. | The question before signing out mentions it. Neither account finds any of it. In a development build `Documents/kept` has nothing of the first one. |
+
 ## Release matrix
 
 Use every lane for a full review. Log the outcome of each variant separately. Record the actual app build, backend revision, device, test account class and any missing access. Leave a failed attempt in the evidence when a rerun succeeds.
@@ -337,7 +354,7 @@ Use every lane for a full review. Log the outcome of each variant separately. Re
 | Assistant user | Deny consent → retry with minimum scope → complete PKCE → repeat a read → revoke → retry. Check both hosted setup guides. Test each sending rule on isolated test state and restore it. |
 | Approver | Run A1–A10, U1–U10 and B4. Compare unchanged, edited, scheduled and rejected decisions. Include attachment preview and removal, peer edits and duplicate decisions. Check the original thread and recipient mailbox separately. |
 | Away from desk | Run the [physical suite](../../apps/mobile/device-tests/README.md). Repeat when notifications are off, when a peer handled the request, after switching account and on locked hardware. Check notification content, long press, protected review, biometric cancellation, retry and privacy in app switcher. |
-| Interrupted user | Flip preferences quickly → Back → cold launch. Repeat offline, on reconnect and during a competing change. Verify no silent loss or stale overwrite. Repeat with failed rule writes. |
+| Interrupted user | Flip preferences quickly → Back → cold launch. Repeat offline, on reconnect and during a competing change, and run K1–K10. Verify no silent loss or stale overwrite. Repeat with failed rule writes. |
 | Scheduler | Try invalid time, reschedule, cancel, peer change and delivery at the new time. Force disconnected mailbox at dispatch. Verify retry unavailable until repaired. Distinguish failed, retrying, uncertain and already sent. Check destination after the due time and count copies. |
 | Leaving user | Switch account, sign out, reopen, attempt stale deep link. Check prior data is hidden. For a disposable user only, try deletion cancellation and completion, then verify access is gone. |
 | Accessibility | Repeat dense screens in dark and light mode, compact width, large text, reduced motion, screen reader and keyboard visible. Check focus order, truncation, tappable controls and error recovery. |
