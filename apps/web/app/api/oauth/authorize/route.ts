@@ -162,7 +162,9 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
   if (oauthState) {
     const stateValid = await consumeStateNonce(user.id, oauthState);
     if (!stateValid) {
-      return NextResponse.json({ error: 'Invalid or expired state parameter.' }, { status: 403 });
+      // Same code as the CSRF token above: the page answers it with its own
+      // "open too long" text and a reload, not this sentence.
+      return NextResponse.json({ error: 'Invalid or expired state parameter.', code: 'consent_expired' }, { status: 403 });
     }
   }
 
