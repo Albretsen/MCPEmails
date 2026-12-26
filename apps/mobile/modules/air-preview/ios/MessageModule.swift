@@ -62,7 +62,6 @@ final class MessageTextView: ExpoView {
 
   required init(appContext: AppContext? = nil) {
     super.init(appContext: appContext)
-    clipsToBounds = true
     content.onLink = { [weak self] index, action in self?.onLink(["index": index, "action": action]) }
     addSubview(content)
   }
