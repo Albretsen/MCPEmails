@@ -118,7 +118,6 @@ export default {
   "Verification interrupted. No decision was made.": ["Kontroll avbrutt. Ingen avgjørelse tatt.","Verificación interrumpida. Sin decisión.","Vérification interrompue. Aucune décision.","验证中断。未作决定。","Prüfung unterbrochen. Keine Entscheidung.","Verificação interrompida. Nenhuma decisão.","認証中断。判断は行われていません。","Verifica interrotta. Nessuna decisione.","인증 중단. 결정되지 않았습니다."],
   "Send failed": ["Sending feilet","Error de envío","Échec d’envoi","发送失败","Versand fehlgeschlagen","Falha de envio","送信失敗","Invio fallito","전송 실패"],
   "Checking for updates…": ["Ser etter oppdateringer…","Buscando actualizaciones…","Vérification en cours…","正在检查更新…","Suche nach Updates…","Buscando atualizações…","更新を確認中…","Verifico aggiornamenti…","업데이트 확인 중…"],
-  "You’re offline": ["Du er frakoblet","Sin conexión","Hors ligne","你已离线","Du bist offline","Você está offline","オフラインです","Sei offline","오프라인 상태입니다"],
   "Couldn’t load your items": ["Kunne ikke laste inn","Error al cargar los elementos","Chargement impossible","无法加载项目","Laden fehlgeschlagen","Erro ao carregar itens","項目を読み込めません","Impossibile caricare gli elementi","항목을 불러올 수 없습니다"],
   "Failed sends": ["Mislykkede sendinger","Envíos fallidos","Échecs d’envoi","发送失败","Fehlgeschlagene Sendungen","Falhas de envio","送信失敗","Invii falliti","전송 실패"],
   "Disconnected mailboxes": ["Frakoblede postkasser","Buzones desconectados","Boîtes déconnectées","已断开连接的邮箱","Getrennte Postfächer","Caixas desconectadas","切断済みメールボックス","Caselle disconnesse","연결 해제된 메일함"],

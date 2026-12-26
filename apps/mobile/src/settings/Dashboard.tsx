@@ -93,16 +93,24 @@ const withoutCard: string[] = ['Tabs', 'Request', 'Draft', 'Ask', 'Practice'] sa
 /** The card for every page that lies over the tabs, such as settings and setup. */
 function PageCard({ pages }: { pages: NavigationContainerRefWithCurrent<Routes> }) {
   const subscribe = useCallback((changed: () => void) => pages.addListener('state', changed), [pages]);
-  const page = useSyncExternalStore(subscribe, () => pages.isReady() ? pages.getRootState()?.routes.at(-1)?.name : undefined);
-  return !page || withoutCard.includes(page) ? null : <UndoCard />;
+  const shown = useSyncExternalStore(subscribe, () => {
+    const page = pages.isReady() ? pages.getRootState()?.routes.at(-1) : undefined;
+    if (!page) return false;
+    // An inbox to reconnect opens as a request, without its buttons.
+    const { id, mailboxId } = (page.name === 'Request' && page.params || {}) as Partial<Routes['Request']>;
+    return !withoutCard.includes(page.name) || !!id && id === mailboxId;
+  });
+  return shown && <UndoCard />;
 }
 
 // Shows one workspace. Another one mounts a new Dashboard (App.tsx), so no list,
 // selection or pending answer moves along.
-export function Dashboard({ auth, workspace, joined, guide, switchAccount, onReady, consent, chooseWorkspace, taps, loading }: {
+export function Dashboard({ auth, workspace, joined, guide, switchAccount, onReady, consent, chooseWorkspace, readWorkspace, taps, loading }: {
   /** Undefined until the server has said which one it is. */
   workspace?: string;
   chooseWorkspace: (id: string) => void;
+  /** Before it is chosen from a list. False: there would be nothing to show in it now. */
+  readWorkspace: (id: string) => Promise<boolean>;
   taps: ReturnType<typeof heldTaps>;
   loading?: ReactNode;
   joined: boolean;
@@ -199,7 +207,7 @@ export function Dashboard({ auth, workspace, joined, guide, switchAccount, onRea
   }, [state.checkReview]);
   const [selecting, setSelecting] = useState(false);
   const [practiced, setPracticed] = useState<Decision>();
-  const { data: read, untouched, refresh, refreshing, stale } = state;
+  const { data: read, untouched, refresh, refreshing, stale, unsure } = state;
   // Kept for the next start. If the app is stopped while Undo is up nothing was decided, and the request is there again.
   useEffect(() => { if (untouched) glance.data(owner, untouched); }, [untouched, owner]);
   const data = useChanged(read);
@@ -372,7 +380,7 @@ export function Dashboard({ auth, workspace, joined, guide, switchAccount, onRea
     return true;
   };
   // What is done in Activity is told to the server a little later, from whatever page a person is on by then.
-  const managing = { data, stale, verifyDecisions: auth.verifyDecisions,
+  const managing = { data, verifyDecisions: auth.verifyDecisions,
     act: (command: ActivityCommand) => {
       if (command.action === 'renew') ownRenewals.add(command.id);
       return deliver(command, { ...state, recover: change => state.recover(change, () => true) });
@@ -409,7 +417,7 @@ export function Dashboard({ auth, workspace, joined, guide, switchAccount, onRea
             {() => <TabPane toast={toast}><AttentionStack.Navigator {...pushed}>
               <AttentionStack.Screen name="Feed" options={{ headerShown: false, title: t('Attention') }}>
                 {({ navigation: inner }) => <Feed key={JSON.stringify([data.workspaceId, data.user.id, data.noDelivery, auth.verifyDecisions])}
-                  {...{ data, refresh, refreshing, stale }} assistantAuth={live ? auth : undefined}
+                  {...{ data, refresh, refreshing, stale, unsure }} assistantAuth={live ? auth : undefined}
                   settings={() => navigation.navigate('Settings')} selecting={setSelecting}
                   opening={!!browser.pending}
                   askFirst={{ store: { ...state, data }, environment: auth.environment, open: () => navigation.navigate('Ask') }}
@@ -455,7 +463,7 @@ export function Dashboard({ auth, workspace, joined, guide, switchAccount, onRea
           <Tab.Screen name="Activity">
             {() => <TabPane toast={toast}><ActivityStack.Navigator {...pushed}>
               <ActivityStack.Screen name="Timeline" options={{ headerShown: false, title: t('Activity') }}>
-                {({ navigation: inner }) => <ActivityList {...managing} {...{ refreshing, refresh }} header={header('Activity')}
+                {({ navigation: inner }) => <ActivityList {...managing} {...{ refreshing, refresh, stale }} header={header('Activity')}
                   open={({ id, mailboxId, createdAt, kind }) => inner.navigate('History', { id, mailboxId, createdAt, kind })} />}
               </ActivityStack.Screen>
               <ActivityStack.Screen name="History" options={{ title: t('Details') }}>{history}</ActivityStack.Screen>
@@ -500,7 +508,7 @@ export function Dashboard({ auth, workspace, joined, guide, switchAccount, onRea
           : () => <BarButton id="setup-skip" label={t('Finish later')} press={() => navigation.popToTop()} />,
       })}>
         {({ navigation, route }) => live ? <Setup store={{ ...state, data }} auth={auth} workspaceId={data.workspaceId} state={route.params} canConnect={canConnect}
-          status={liveInboxStatus(data.mailboxes, stale, refreshing)} retry={refresh}
+          status={liveInboxStatus(data.mailboxes, refreshing)} retry={refresh}
           browser={{ pending: browser.pending, start: step => step === 'assistant' ? navigation.navigate('Assistants') : browser.start(step, navigation.isFocused) }}
           practice={{ open: () => navigation.navigate('Practice'), answer: practiced }}
           openAssistant={client => navigation.push('Assistants', { client })}
@@ -525,7 +533,7 @@ export function Dashboard({ auth, workspace, joined, guide, switchAccount, onRea
       </Stack.Screen>
       <Stack.Screen name="Settings" options={({ route }) => ({ title: pageTitle(route.params?.name) })}>
         {({ navigation, route }) => <Preferences store={{ ...state, data }} page={route.params} retry={refresh}
-          auth={auth} switchAccount={switchAccount} chooseWorkspace={chooseWorkspace}
+          auth={auth} {...{ switchAccount, chooseWorkspace, readWorkspace }}
           reconnect={live && !canConnect ? undefined : id => { if (navigation.isFocused() && !reconnect(id)) refresh(); }}
           setup={live ? {
             resumed: !progress.completed && progress.setup.step !== 'mailbox',

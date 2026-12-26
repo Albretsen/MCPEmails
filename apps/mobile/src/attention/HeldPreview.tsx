@@ -27,6 +27,6 @@ export function HeldPreview({ sample, exit }: { sample: HeldSample; exit: () => 
   useEffect(() => () => { server.stop(); decisions.clear(); undo.clear(); }, [server]);
   const auth = sampleAuth(server.request, exit);
   return <Account.Provider value={{ request: server.request, signOut: exit, locks: false }}>
-    <Dashboard auth={auth} joined={false} guide={guide} taps={taps} onReady={() => {}} chooseWorkspace={() => {}} />
+    <Dashboard auth={auth} joined={false} guide={guide} taps={taps} onReady={() => {}} chooseWorkspace={() => {}} readWorkspace={async () => false} />
   </Account.Provider>;
 }

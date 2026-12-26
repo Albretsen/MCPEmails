@@ -49,12 +49,14 @@ export function recovered(data: AppData, command: RecoveryCommand) {
 }
 
 /** Tells the server what a person decided a moment ago, when they may be on another page by now. Every command names the
- * version it was made for, so asking again can never do it twice. False: the account says it didn't happen. */
+ * version it was made for, so asking again can never do it twice. False: the account says it didn't happen. Undefined:
+ * nobody answered, and somebody is waiting to hear how it went. */
 export async function deliver(command: ActivityCommand, { recover, reload, latest }: {
   recover: (command: ActivityCommand) => Promise<boolean>; reload: () => Promise<boolean>; latest: () => AppData | undefined;
-}, pause = (ms: number) => new Promise<void>(resolve => { setTimeout(resolve, ms); })) {
+}, pause = (ms: number) => new Promise<void>(resolve => { setTimeout(resolve, ms); }), now = Date.now): Promise<boolean | undefined> {
   let refused = 0;
-  for (let tries = 0; tries < 5; tries++) {
+  const since = now();
+  for (let tries = 0; tries < 5 && now() - since < 20_000; tries++) {
     if (await recover(command)) return true;
     // No answer is not a no, and only one change goes out at a time. What the account shows now decides.
     const read = await reload();
@@ -64,5 +66,4 @@ export async function deliver(command: ActivityCommand, { recover, reload, lates
     // The connection works, and it still didn't happen.
     else if (!data || !canRecover(data, command) || ++refused > 1) return false;
   }
-  return false;
 }

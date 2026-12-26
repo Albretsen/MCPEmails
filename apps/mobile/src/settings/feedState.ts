@@ -1,9 +1,19 @@
 import { t } from '../i18n/index.ts';
+import { undo } from '../ui/undo.ts';
 import type { AppData, AttentionItem, Mailbox } from './contract.ts';
 
 export function showPullRefresh(focused: boolean, pulled: boolean, refreshing: boolean) {
   return focused && pulled && refreshing;
 }
+
+/** Somebody pulled, and there was no answer. Returns what puts the card away. */
+export function notChecked() {
+  const card = undo.tell({ message: t('Couldn’t refresh. Check your connection and try again.'), failed: true, about: 'updates' });
+  return () => { undo.dismiss(card, true); };
+}
+
+/** Whether an empty list may have changed since somebody looked. One look that fails says nothing yet, so "All caught up" stays. */
+export const outdated = (checkedAt: number, now = Date.now()) => now < checkedAt || now - checkedAt > 60_000;
 
 export function emptyFeed(mailboxes: readonly { status: string }[]) {
   if (mailboxes.some(box => box.status === 'active')) {

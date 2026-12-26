@@ -11,7 +11,7 @@ import { TextLink } from '../ui/Selection';
 import { Switch } from '../ui/Switch';
 import { space } from '../ui/Touch';
 import { undo } from '../ui/undo.ts';
-import { useRetry } from '../ui/Waiting';
+import { useRetry } from '../ui/useRetry';
 import type { Mailbox } from './contract';
 import { draftSwitch, type InboxClient } from './inboxClient';
 import { senderKey } from './inboxChanges';
@@ -69,19 +69,19 @@ export function SenderName({ box, save: rename }: { box: Mailbox; save: (name: s
 }
 
 /** Only the server knows whether this workspace has it. Last on its page, so nothing moves when it comes. */
-export function DraftsInChat({ box, client, stale }: { box: Mailbox; client: InboxClient; stale: boolean }) {
+export function DraftsInChat({ box, client }: { box: Mailbox; client: InboxClient }) {
   const focused = useIsFocused();
   const [on, show] = useState<boolean>();
   const [missed, setMissed] = useState(false);
   const [drafts] = useState(() => draftSwitch(client, show, () => undo.tell({ title: box.email,
-    message: t('Couldn’t save the change. Check your connection and try again.'), failed: true })));
+    message: t('Couldn’t save the change. Check your connection and try again.'), failed: true, about: 'drafts/' + box.id })));
   const load = useCallback(() => { void drafts.load().then(ok => setMissed(!ok)); }, [drafts]);
-  useEffect(() => { if (focused && !stale) load(); }, [focused, stale, load]);
-  useRetry(missed && !stale, load);
+  useEffect(() => { if (focused) load(); }, [focused, load]);
+  useRetry(missed, load);
   if (on === undefined) return null;
   const label = t('Show drafts in the chat');
   return <Section>
     <Row title={label} detail={t('You can read and edit them there, in assistants that support it.')}
-      end={<Switch testID="mailbox-draft" accessibilityLabel={label} value={on} disabled={stale} onValueChange={next => void drafts.set(next)} />} />
+      end={<Switch testID="mailbox-draft" accessibilityLabel={label} value={on} onValueChange={next => void drafts.set(next)} />} />
   </Section>;
 }

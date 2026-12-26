@@ -75,7 +75,7 @@ appId: com.mcpemails.mobile.dev
     id: open-scenarios
 - tapOn:
     id: scenario-offline
-- assertVisible: "You’re offline"
+- assertVisible: "Couldn’t load your items"
 - tapOn:
     id: retry-attention
 - extendedWaitUntil:

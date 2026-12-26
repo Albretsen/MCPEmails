@@ -10,18 +10,15 @@ import { ErrorText, rounded } from '../ui/Air';
 import { Modal } from '../ui/Modal';
 import { Question, type AboutEmail } from '../ui/Question';
 import { useNow } from '../ui/useNow';
-import { Waiting } from '../ui/Waiting';
 import { scheduleIssue } from './timeline.ts';
 
 /** When an email goes out. `original`: the time it has now, which is not a choice. */
-export function SendTime({ email, text, value, original, action, gone, waiting, choose, close }: {
+export function SendTime({ email, text, value, original, action, gone, choose, close }: {
   email: AboutEmail; text?: string; value: string; original?: string;
   /** What the button does with the time. */
   action: string;
   /** The email changed while this was open. */
   gone: boolean;
-  /** For the connection. */
-  waiting: boolean;
   choose: (sendAt: string) => void; close: () => void;
 }) {
   const air = useAttention();
@@ -43,9 +40,9 @@ export function SendTime({ email, text, value, original, action, gone, waiting, 
   return <Modal transparent animationType="none" onRequestClose={close}>
     <SafeAreaProvider initialMetrics={initialWindowMetrics}>
       <Question title={t('When should it go out?')} text={text} email={email} cancel={close} choices={[
-        { label: action, id: 'activity-save-time', kind: 'main', disabled: gone || waiting || !!issue, press: () => choose(at) },
+        { label: action, id: 'activity-save-time', kind: 'main', disabled: gone || !!issue, press: () => choose(at) },
         { label: t('Cancel'), id: 'activity-close-time', kind: 'quiet', press: close },
-      ]} above={waiting ? <Waiting shown /> : gone ? <ErrorText message={t('This email just changed. Close this to see how it is now.')} />
+      ]} above={gone ? <ErrorText message={t('This email just changed. Close this to see how it is now.')} />
         : issue && <Text accessibilityLiveRegion="polite" style={[s.issue, { color: air.muted }]}>{issue}</Text>}>
         <View style={[s.time, { backgroundColor: air.page }]}>
           {(['date', 'time'] as const).map(mode => {

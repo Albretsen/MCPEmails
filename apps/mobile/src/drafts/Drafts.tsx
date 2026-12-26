@@ -11,7 +11,6 @@ import { ready } from '../message/native';
 import { headingAction, Mark, Row, Section, SectionHeading, Unlinked } from '../settings/Rows';
 import { Action, ErrorText } from '../ui/Air';
 import { Centered, LoadProblem } from '../ui/LoadProblem';
-import { useRetry, Waiting } from '../ui/Waiting';
 import { Field } from '../ui/Field';
 import { haptic } from '../ui/haptics';
 import { WayBack } from '../ui/Header';
@@ -24,6 +23,7 @@ import { SelectionBar, TextLink } from '../ui/Selection';
 import { SymbolView } from '../ui/Symbol';
 import { Touch, space } from '../ui/Touch';
 import { useFresh } from '../ui/useFresh';
+import { useRetry } from '../ui/useRetry';
 import { Words } from '../ui/Words';
 import type { Listed, Ref } from './contract.ts';
 import { useKept } from '../navigation/place';
@@ -46,7 +46,8 @@ function Search() {
   const [text, setText] = useKept('drafts-search', state.query);
   const input = useRef<ComponentRef<typeof Field>>(null);
   useEffect(() => {
-    // Each search asks the mailboxes, so it waits for a pause in the typing.
+    store.find(text);
+    // The mailboxes are asked after a pause in the typing.
     const timer = setTimeout(() => store.search(text), text.trim() ? 500 : 0);
     return () => clearTimeout(timer);
   }, [store, text]);
@@ -205,7 +206,6 @@ export function Drafts({ open, header, canWrite, selecting, reconnect, mailboxes
     onPress={() => { feedback(); if (everything) selection.none(); else selection.all(); }} />;
   const top = <View style={s.top}>
     {header}
-    <Waiting start shown={!!drafts && stale} />
     <Search />
     {!!failed.length && <Section>
       {failed.map(row => <Row key={row.mailboxId} id={'drafts-failed-' + row.mailboxId} title={row.mailbox} end={false}
@@ -217,7 +217,7 @@ export function Drafts({ open, header, canWrite, selecting, reconnect, mailboxes
   const nothing = !drafts ? stale
     ? <LoadProblem id="drafts-retry" title={t('Couldn’t load your drafts')} busy={state.refreshing} retry={refresh} />
     : <Loading />
-    : query ? <NoMatch title={t('No matching drafts')} detail={cursor ? t('Only your newest drafts were searched.') : undefined} />
+    : query ? <NoMatch title={t('No matching drafts')} detail={cursor || stale ? t('Only your newest drafts were searched.') : undefined} />
       : cursor ? undefined
         // Not known while a mailbox could not be asked. The rows above say so.
         : failed.length ? undefined
