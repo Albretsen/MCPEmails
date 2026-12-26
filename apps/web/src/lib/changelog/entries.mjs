@@ -44,6 +44,48 @@ export const KINDS = ['added', 'improved', 'fixed', 'changed'];
 export const ENTRIES = [
   {
     date: '2026-12-26',
+    kind: 'fixed',
+    title: 'Setup fills the whole screen on phones',
+    body:
+      'On phones, the setup window now fills the screen from top to bottom. Before, further down the steps, the page behind it showed through and text ran together.',
+  },
+  {
+    date: '2026-12-26',
+    kind: 'improved',
+    title: 'The right password steps before you connect',
+    body:
+      'If you type your normal password where a provider such as Gmail or iCloud only takes an app password, setup now says so and links to the page where you create one, before anything is sent to your mail provider. Providers such as Naver, QQ Mail, Mail.ru and AT&T now show their own steps instead of general advice.',
+  },
+  {
+    date: '2026-12-26',
+    kind: 'improved',
+    title: 'The approval page says when no mailbox is connected',
+    body:
+      'When you add MCPEmails to ChatGPT, Claude or another assistant without connecting a mailbox, the approval page now says that no mailbox is connected and has a button to connect one.',
+  },
+  {
+    date: '2026-12-26',
+    kind: 'fixed',
+    title: '"Email me this link" and "Email me the steps" send the email',
+    body:
+      'In setup, the "Email me this link" button on phones and the "Email me the steps" button in the 10-minute help now send the email to your own address. Before, both showed an error and sent nothing.',
+  },
+  {
+    date: '2026-12-26',
+    kind: 'improved',
+    title: 'More time to finish Microsoft sign-in and assistant approval',
+    body:
+      'The Microsoft sign-in and the approval page for your AI assistant now stay valid for an hour, so you can step away to create an app password, find an admin or get a code from your phone. Before, coming back after about ten minutes ended in an error.',
+  },
+  {
+    date: '2026-12-26',
+    kind: 'fixed',
+    title: 'Sign-in for Nate and Sina mailboxes',
+    body:
+      'MCPEmails now signs in to Nate and Sina mailboxes the way their mail servers expect. Before, every attempt to connect one was reported as a rejected password.',
+  },
+  {
+    date: '2026-12-26',
     kind: 'improved',
     title: 'A direct link when no calendar is connected',
     body:
