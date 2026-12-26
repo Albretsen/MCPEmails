@@ -282,8 +282,10 @@ export function Recipients({ form, draft, onChange, simulation, domain, fixedTo,
             {long && why && <View style={{ paddingTop: 10 }}>{why}</View>}
             <View style={[s.row, stacked && { flexDirection: 'column' }]}>
               <View style={stacked && s.head}>
-                <Text style={[s.label, { width: stacked ? undefined : labelWidth, color: focused === key ? air.blue : air.body }]}
-                  {...rests && { accessibilityRole: 'button', accessibilityLabel: label + ', ' + t('Add recipients'), onPress: begin }}>{label}</Text>
+                <Pressable accessible={rests} accessibilityRole="button" accessibilityLabel={label + ', ' + t('Add recipients')} onPress={begin}
+                  style={{ width: stacked ? undefined : labelWidth }}>
+                  <Text style={[s.label, { color: focused === key ? air.blue : air.body }]}>{label}</Text>
+                </Pressable>
                 {stacked && contactsButton}
               </View>
               <Pressable accessible={false} style={[s.chips, !stacked && { flex: 1 }]} onPress={begin}>

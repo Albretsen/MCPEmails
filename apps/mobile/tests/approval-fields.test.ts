@@ -157,8 +157,21 @@ test('the recipient fields write the draft only from that state', () => {
 test('a typed address takes its own line once it no longer fits beside a chip', () => {
   // The same text, in the same style, decides the size. The field only fills it, so it is never remounted.
   const source = readFileSync('src/approval/Recipients.tsx', 'utf8');
-  assert.match(source, /<View key="input" style=\{s\.typing\}>\s+<Text [^>]*style=\{\[s\.input, s\.measure\]\}>\{input\}<\/Text>\s+<Field /);
+  assert.match(source, /<View key="input" collapsable=\{false\} style=\{rests \? s\.resting : s\.typing\}[^>]*>\s+<Text [^>]*style=\{\[s\.input, s\.measure\]\}>\{input\}<\/Text>\s+<Field /);
   assert.match(source, /style=\{\[s\.input, StyleSheet\.absoluteFill,/);
+});
+
+test('a line full of addresses has no empty line for the next one, and a tap anywhere on it still opens the field', () => {
+  const source = readFileSync('src/approval/Recipients.tsx', 'utf8');
+  // Only while nobody types in it and nothing is half typed. Without an address the field itself is what is tapped.
+  assert.match(source, /const rests = focused !== key && !input && !!chips\.length;/);
+  assert.match(source, /const begin = \(\) => inputs\.current\[key\]\?\.focus\(\);/);
+  // The label and the space around the addresses. A screen reader has one button for it, not a field without a size.
+  assert.match(source, /<Pressable accessible=\{rests\} accessibilityRole="button" accessibilityLabel=\{label \+ ', ' \+ t\('Add recipients'\)\} onPress=\{begin\}/);
+  assert.match(source, /<Pressable accessible=\{false\} style=\{\[s\.chips, [^\n]*onPress=\{begin\}>/);
+  assert.match(source, /accessibilityElementsHidden=\{rests\} importantForAccessibility=\{rests \? 'no-hide-descendants' : 'auto'\}/);
+  // A field without a size can't be focused on Android.
+  assert.match(source, /resting: \{ position: 'absolute', right: 0, bottom: 0, width: 1, height: 1, opacity: 0 \}/);
 });
 
 test('an address that was half typed when the app was left is text again', () => {
