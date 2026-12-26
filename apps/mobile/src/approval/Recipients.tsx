@@ -60,6 +60,8 @@ export function Recipients({ form, draft, onChange, simulation, domain, fixedTo,
   const moving = useRef<Field>(undefined);
   /** The text that became an address just now. The phone can still send it once more, in front of the next letter. */
   const taken = useRef<{ key: Field; text: string }>(undefined);
+  /** How often. After a paste in an empty field its text is empty as before, and only this tells the field to empty itself. */
+  const [pastes, pasted] = useState(0);
   /** What the last field held when it was left. Android takes the focus away just before it says that the app is left. */
   const ended = useRef<{ key: Field; line: Line; at: number }>(undefined);
   const leaving = useRef(false);
@@ -124,7 +126,9 @@ export function Recipients({ form, draft, onChange, simulation, domain, fixedTo,
     moving.current = undefined;
     if (next.late) startOver(key);
     change(key, next.line);
-    if (next.taken) taken.current = { key, text: next.taken };
+    if (!next.taken) return;
+    taken.current = { key, text: next.taken };
+    pasted(count => count + 1);
   }
   function edit(key: Field, index: number) {
     startOver(key);
@@ -279,7 +283,7 @@ export function Recipients({ form, draft, onChange, simulation, domain, fixedTo,
                   // a chip. The same text behind it does: once it no longer fits, both take a new line.
                   <View key="input" style={s.typing}>
                     <Text accessible={false} accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={[s.input, s.measure]}>{input}</Text>
-                    <Field ref={field => { inputs.current[key] = field; }} autoFocus={reopened === key || quiet} selectionColor={air.blue} testID={'draft-' + key} accessibilityLabel={label} value={input}
+                    <Field ref={field => { inputs.current[key] = field; }} autoFocus={reopened === key || quiet} selectionColor={air.blue} testID={'draft-' + key} accessibilityLabel={label} value={input} taken={pastes}
                       style={[s.input, StyleSheet.absoluteFill, { color: air.ink }]} keyboardType="email-address" autoCapitalize="none"
                       textContentType="emailAddress" autoCorrect={false} autoComplete="off" spellCheck={false}
                       multiline submitBehavior="submit" returnKeyType="next"
