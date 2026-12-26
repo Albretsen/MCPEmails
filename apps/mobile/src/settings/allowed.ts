@@ -71,6 +71,7 @@ export function createRemovals() {
     add(id: string) { put([...ids, id]); },
     /** Taken back, or it couldn't be removed. */
     back(id: string) { put([...ids].filter(other => other !== id)); },
+    clear() { put([]); },
     subscribe(notify: () => void) { listeners.add(notify); return () => { listeners.delete(notify); }; },
   };
 }

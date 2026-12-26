@@ -1,3 +1,4 @@
+import { useFocusEffect } from '@react-navigation/native';
 import { useCallback, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { tomorrowAtNine } from '../approval/scheduleUtils';
 import { useVerification } from '../approval/useVerification';
@@ -7,7 +8,7 @@ import type { ActivityCommand, ActivityEntry, AppData } from '../settings/contra
 import { activityEntry, canFinishRecovery, offers } from '../settings/recovery';
 import { Exit } from '../ui/Exit';
 import type { RowAction } from '../ui/RowActions';
-import { undo } from '../ui/undo.ts';
+import { titleAndReason, undo } from '../ui/undo.ts';
 import { after, changes } from './changes.ts';
 import { SendTime } from './SendTime';
 import { needsTime, subjectOf } from './timeline.ts';
@@ -44,10 +45,12 @@ function words({ action, sendAt }: ActivityCommand) {
   }
 }
 
-/** What can be done to an email in Activity, from its page and from its row. Nobody waits for it: the email looks at once
- * as it will, and the card at the bottom takes it back. `sheet` belongs on the page. */
-export function useManage(props: Manage): { actions: (entry: ActivityEntry) => Offered[]; sheet: ReactNode; error: string | null } {
+/** What can be done to an email in Activity, from its page (`own`) and from its row. Nobody waits for it: the email looks
+ * at once as it will, and the card at the bottom takes it back. `sheet` belongs on the page. */
+export function useManage(props: Manage, own = false): { actions: (entry: ActivityEntry) => Offered[]; sheet: ReactNode; error: string | null } {
   const { data } = props;
+  const here = useRef(false);
+  useFocusEffect(useCallback(() => { here.current = own; return () => { here.current = false; }; }, [own]));
   const { verify, error } = useVerification({ id: 'activity', revision: 0, simulation: false },
     t('This email just changed. Look at it again first.'));
   const latest = useRef({ ...props, verify });
@@ -73,8 +76,11 @@ export function useManage(props: Manage): { actions: (entry: ActivityEntry) => O
         changes.set(entry, change);
         const done = await act(command);
         changes.drop(entry);
-        return done ? { message: now, open: action === 'renew' ? open : undefined }
-          : { message: done === false ? refused : unanswered, failed: true, open };
+        if (done) return { message: now, open: action === 'renew' ? open : undefined };
+        const message = done === false ? refused : unanswered;
+        if (!here.current) return { message, failed: true, open };
+        // The page itself shows where the email is now.
+        return { message: message === refused && action !== 'renew' ? titleAndReason(refused)[0] : message, failed: true };
       } });
       changes.set(entry, change, card);
       // Asking again sends nothing, so there is nothing to take back. A send that is about to leave can't wait for a card.

@@ -179,7 +179,7 @@ export function Drafts({ open, header, canWrite, selecting, reconnect, mailboxes
   const refresh = useCallback(() => { void store.refresh(); }, [store]);
   // Older pages that are open stay.
   useRetry(!!state.drafts && state.stale, useCallback(() => { void store.refresh(false); }, [store]));
-  const { drafts, away, unsaved, failed, query, stale, cursor, loadingMore, moreFailed } = state;
+  const { drafts, away, unsaved, failed, query, stale, cursor, partial, loadingMore, moreFailed } = state;
   const rows = useMemo(() => listOf(state) ?? [], [drafts, away, unsaved]);
   const sections = useMemo(() => byDay(rows), [rows]);
   const selection = useSelected(rows);
@@ -217,7 +217,7 @@ export function Drafts({ open, header, canWrite, selecting, reconnect, mailboxes
   const nothing = !drafts ? stale
     ? <LoadProblem id="drafts-retry" title={t('Couldn’t load your drafts')} busy={state.refreshing} retry={refresh} />
     : <Loading />
-    : query ? <NoMatch title={t('No matching drafts')} detail={cursor || stale ? t('Only your newest drafts were searched.') : undefined} />
+    : query ? <NoMatch title={t('No matching drafts')} detail={cursor || stale && partial ? t('Only your newest drafts were searched.') : undefined} />
       : cursor ? undefined
         // Not known while a mailbox could not be asked. The rows above say so.
         : failed.length ? undefined

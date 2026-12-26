@@ -52,7 +52,7 @@ Files are in `Attachments` in the cache folder, each in a folder of its own so t
 - The same people can read a file as the email it is in: the role, the workspace and the inbox are checked each time, and the version must be the one on screen. `position` only counts together with the name that was shown there.
 - The answer is the file itself with `no-store`, as `application/octet-stream` and never as a page. It is streamed, because Vercel refuses other answers over 4.5 MB. Anything else is JSON with a `status`, such as `changed` or `too_large`. Files from a mailbox can be 25 MB.
 - `open: true` on a file in Activity says that it is still kept.
-- **What builds 11 and 14 refuse.** Their list takes ten files, 5 MB together, and no web pages or programs. One more, and they refuse the whole answer. A request with such files has an empty `draft.attachments`, the names in the first lines of its text for those builds, and all of them in `files`. An edit can change its text. The files go along as they are (`fixed: ['attachments']`).
+- **What builds 11 and 14 refuse.** Their list takes ten files, 5 MB together, and no web pages or programs. One more, and they refuse the whole answer. A request with such files has an empty `draft.attachments`, the names in the first lines of its text for those builds, and all of them in `files`. An edit can change its text. The files go along as they are (`fixed: ['attachments']`). The view that opens when a notification is held on iPhone [gets no draft at all](notifications.md#holding-a-notification-on-iphone-030) in those builds: it would say that there are no files.
 - `client-api` and `mcp-server` go out before the web app.
 
 ## Trying it

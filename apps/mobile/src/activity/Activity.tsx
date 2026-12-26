@@ -105,7 +105,7 @@ export function ActivityDetail({ entry: opened, back, reconnect, ...manage }: Ma
   const { width, fontScale } = useWindowDimensions();
   const { request } = useAccount();
   const now = new Date(useNow());
-  const { actions, sheet, error } = useManage(manage);
+  const { actions, sheet, error } = useManage(manage, true);
   const story = opened && storyOf(data.activity ?? [], opened);
   if (!story) return <Page>
     <Centered alert icon={history} title={t('No longer in Activity')}

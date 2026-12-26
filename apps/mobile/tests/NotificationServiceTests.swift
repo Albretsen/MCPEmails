@@ -19,8 +19,9 @@ private final class Fixture: @unchecked Sendable {
   private let lock = NSLock()
   private var scenario = ""
   private var count = 0
-  func reset(_ next: String) {
-    lock.withLock { scenario = next; count = 0 }
+  private var presented: [String: Any]?
+  func reset(_ next: String, item: [String: Any]? = nil) {
+    lock.withLock { scenario = next; count = 0; presented = item }
   }
   var calls: Int { lock.withLock { count } }
   func grant() -> ApprovalGrant? {
@@ -33,36 +34,44 @@ private final class Fixture: @unchecked Sendable {
   }
 
   func reply(_ request: URLRequest) -> (HTTPURLResponse, Data) {
-    let mode = lock.withLock { count += 1; return scenario }
+    let (mode, presented) = lock.withLock { count += 1; return (scenario, self.presented) }
     let patch = request.httpMethod == "PATCH"
     let url = request.url!
     precondition(url.absoluteString == "https://staging.mcpemails.com/api/mobile/settings" + (patch ? "/approval" : ""))
     precondition(request.value(forHTTPHeaderField: "Authorization") == "Bearer test")
     precondition(request.value(forHTTPHeaderField: "X-MCPEmails-Workspace") == ref["workspaceId"])
+    precondition(request.value(forHTTPHeaderField: "X-MCPEmails-View") == "notification/2")
     precondition(!request.httpShouldHandleCookies)
     let headers = ["Content-Type": "application/json", "x-mcpemails-mobile": mode == "header" ? "invalid" : "settings-v1"]
     let response = HTTPURLResponse(url: url, statusCode: mode == "redirect" ? 302 : mode == "removed" ? 412 : 200,
                                    httpVersion: "HTTP/1.1", headerFields: headers)!
-    let boxID = mode == "wrongMailbox" ? ref["id"]! : mailbox
+    let boxID = presented?["mailboxId"] as? String ?? (mode == "wrongMailbox" ? ref["id"]! : mailbox)
     let prefs: [String: Any] = ["enabled": mode != "disabled", "payloadMode": mode == "private" ? "private" : "rich"]
     let box: [String: Any] = ["id": boxID, "email": "from@fixture.invalid", "status": "active", "notifications": prefs]
     var draft: [String: Any] = ["subject": "Sample", "to": ["to@fixture.invalid"], "cc": ["copy@fixture.invalid"],
                                 "bcc": ["blind@fixture.invalid"], "body": mode == "changed" ? "Edited" : "Ready",
                                 "sendAt": mode == "past" ? "2020-01-01T00:00:00Z" : "2099-01-01T00:00:00Z",
-                                "attachments": [["id": "a", "name": "a.png", "mime": "image/png", "size": 100]]]
+                                "attachments": mode == "file" ? [["id": "a", "name": "a.png", "mime": "image/png", "size": 100]] : []]
     if mode == "missingTime" { draft.removeValue(forKey: "sendAt") }
     if mode == "immediate" { draft["sendAt"] = NSNull() }
     var item: [String: Any] = ["id": ref["id"]!, "kind": "approval", "mailboxId": boxID, "createdAt": ref["createdAt"]!,
                                "revision": mode == "edited" ? 3 : 2, "subject": "Sample", "recipients": ["to@fixture.invalid"],
                                "canDecide": mode != "readonly", "draft": draft]
     if mode == "redacted" { item.removeValue(forKey: "draft") }
-    let outcome: [String: Any] = ["id": ref["id"]!, "kind": "approval", "mailboxId": boxID, "createdAt": ref["createdAt"]!,
-                                  "version": mode == "staleOutcome" ? "1" : "2",
+    let beside: [String: [String: Any]] = [
+      "named": ["files": [["name": "invoice.exe", "bytes": NSNull()]]], "forward": ["forward": true], "warning": ["senderWarning": "new_reason"],
+      "untold": ["notes": ["Replies go to: other@fixture.invalid"]], "over": ["expiresAt": "2020-01-01T00:00:00Z"],
+      "noTime": ["expiresAt": "soon"], "twoLines": ["assistant": "Claude\nClaude"], "badFiles": ["files": 2]]
+    item.merge(beside[mode] ?? [:]) { $1 }
+    item = presented ?? item
+    let outcome: [String: Any] = ["id": item["id"]!, "kind": "approval", "mailboxId": boxID, "createdAt": item["createdAt"]!,
+                                  "version": mode == "staleOutcome" ? "1" : String(item["revision"] as! Int),
                                   "status": mode == "reject" ? "rejected" : "approved"]
-    let result: [String: Any] = ["user": ["id": ref["userId"]!], "workspaceId": mode == "cross" ? "55555555-5555-4555-8555-555555555555" : ref["workspaceId"]!,
+    var result: [String: Any] = ["user": ["id": ref["userId"]!], "workspaceId": mode == "cross" ? "55555555-5555-4555-8555-555555555555" : ref["workspaceId"]!,
                                   "mailboxes": [box], "canWrite": true, "noDelivery": true,
                                   "attention": patch && mode != "pending" ? [] : [item],
-                                  "activity": patch && mode != "absent" ? [outcome] : []]
+                                  "activity": patch && mode != "absent" ? [outcome] : [], "view": "notification/2"]
+    if mode == "olderServer" { result.removeValue(forKey: "view") }
     return (response, try! JSONSerialization.data(withJSONObject: result))
   }
 }
@@ -79,24 +88,36 @@ final class StubTransport: URLProtocol, @unchecked Sendable {
   override func stopLoading() {}
 }
 
+/// It is shown with that many files, and neither answer to it leaves the phone.
+private func refuses(_ ref: [String: String], _ preview: NotificationPreview, _ files: Int?, _ name: String) async throws {
+  precondition(!preview.complete && preview.attachmentCount == files, name)
+  let before = Fixture.shared.calls
+  for approve in [true, false] {
+    do { try await NotificationService.decide(ref, preview: preview, approve: approve); fatalError(name) } catch {}
+  }
+  precondition(Fixture.shared.calls == before, name)
+}
+
 @main enum RunTests {
   static func main() async throws {
     let fixture = Fixture.shared
     let preview = try await NotificationService.preview(ref)
     precondition(preview.to.count == 1 && preview.cc.count == 1 && preview.bcc.count == 1)
-    precondition(preview.sender == "from@fixture.invalid" && preview.attachmentCount == 1 && preview.sendAt != nil)
+    precondition(preview.sender == "from@fixture.invalid" && preview.attachmentCount == 0 && preview.sendAt != nil && preview.complete)
     fixture.reset("immediate")
     let immediate = try await NotificationService.preview(ref)
     precondition(immediate.sendAt == nil)
     fixture.reset("disabled") // Browser subscription is independent of iPhone preview privacy.
     _ = try await NotificationService.preview(ref)
     for mode in ["locked", "expired", "lockDuringRead", "header", "redirect", "private",
-                 "past", "missingTime", "redacted", "edited", "readonly", "cross", "removed", "otherUser"] {
+                 "past", "missingTime", "redacted", "edited", "readonly", "cross", "removed", "otherUser",
+                 "over", "noTime", "twoLines", "badFiles"] {
       fixture.reset(mode)
       do { _ = try await NotificationService.preview(ref); fatalError(mode) } catch {}
       precondition(fixture.calls <= 1)
     }
-    for mode in ["wrongMailbox", "changed", "private", "edited", "pending", "absent", "staleOutcome"] {
+    for mode in ["wrongMailbox", "changed", "private", "edited", "pending", "absent", "staleOutcome",
+                 "file", "named", "forward", "warning", "untold", "olderServer"] {
       fixture.reset(mode)
       do { try await NotificationService.decide(ref, preview: preview, approve: true); fatalError(mode) } catch {}
       precondition(fixture.calls == (["pending", "absent", "staleOutcome"].contains(mode) ? 2 : 1))
@@ -106,6 +127,48 @@ final class StubTransport: URLProtocol, @unchecked Sendable {
       try await NotificationService.decide(ref, preview: preview, approve: approve)
       precondition(fixture.calls == 2)
     }
+
+    // Only Review, also for a server from before this view, which doesn't say what it leaves out. A number only when it is known.
+    let only: [String: Int?] = ["file": 1, "named": 1, "forward": nil, "warning": 0, "untold": nil, "olderServer": nil]
+    for (mode, files) in only {
+      fixture.reset(mode)
+      try await refuses(ref, NotificationService.preview(ref), files, mode)
+    }
+    // The same for everything the server presents. Its own test keeps the file right (apps/web/src/lib/mobile/released/released.test.ts).
+    let file = URL(fileURLWithPath: #filePath).deletingLastPathComponent().appendingPathComponent("notification-requests.json")
+    let presented = try JSONSerialization.jsonObject(with: Data(contentsOf: file)) as! [String: [String: Any]]
+    let whole: Set = ["plain", "signed", "HTML with controls", "reply-to and alias", "saved draft without files", "editable reply", "formatted"]
+    precondition(whole.isSubset(of: presented.keys) && presented.count > whole.count)
+    for (name, item) in presented {
+      var pushed = ref
+      for key in ["id", "createdAt"] { pushed[key] = item[key] as? String }
+      pushed["revision"] = String(item["revision"] as! Int)
+      fixture.reset("approve", item: item)
+      let seen = try await NotificationService.preview(pushed)
+      precondition(seen.senderWarning == item["senderWarning"] as? String && seen.formatted == (item["formatted"] != nil), name)
+      precondition((item["notes"] as? [String] ?? []).allSatisfy { seen.body.contains($0) }, name)
+      guard whole.contains(name) else {
+        let files = (item["files"] as? [Any])?.count
+        try await refuses(pushed, seen, files ?? (item["forward"] == nil ? 0 : nil), name)
+        continue
+      }
+      precondition(seen.complete && seen.attachmentCount == 0, name)
+      try await NotificationService.decide(pushed, preview: seen, approve: true)
+      precondition(fixture.calls == 3, name)
+    }
+
+    fixture.reset("plain", item: presented["plain"]!.merging(["id": ref["id"]!, "createdAt": ref["createdAt"]!, "revision": 2, "assistant": "Claude"]) { $1 })
+    let plain = try await NotificationService.preview(ref), end = plain.expiresAt!
+    precondition(plain.assistant == "Claude")
+    let words: [(left: TimeInterval, text: String, soon: Bool)] = [
+      (1, "Expires in less than a minute", true), (60, "Expires in 1 min", true), (3599, "Expires in 59 min", true),
+      (3600, "Expires in 1 h", true), (3601, "Expires in 1 h", false), (86_399, "Expires in 23 h", false),
+      (86_400, "Expires in 1 day", false), (172_800, "Expires in 2 days", false)]
+    for (left, text, soon) in words {
+      let said = plain.expiry(end.addingTimeInterval(-left))!
+      precondition(said.text == text && said.soon == soon, text)
+    }
+    precondition(preview.expiry(end) == nil)
     print("Notification service offline checks passed")
   }
 }

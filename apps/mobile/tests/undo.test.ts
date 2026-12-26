@@ -350,6 +350,12 @@ test('whoever tries again sees one card about it, not the old one as well', asyn
   assert.equal(queue.get()?.id, second);
   queue.dismiss(second);
   assert.equal(queue.get(), undefined);
+  // A switch has no card of its own. The failure still leaves with the next tap on it.
+  failed('settings');
+  queue.again('updates');
+  assert.ok(queue.get());
+  queue.again('settings');
+  assert.equal(queue.get(), undefined);
   // The next try offers Undo. It takes the place of the failure right away.
   failed('settings');
   queue.offer({ message: 'Turned on', about: 'settings', undo() {}, commit: async () => {} });

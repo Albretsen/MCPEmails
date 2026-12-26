@@ -15,7 +15,10 @@ const permissions = {
 };
 const shared = ['Review', 'No subject', 'Attachments', 'Approve', 'Approve & send', 'Approve schedule',
   '{name} wants to send an email', 'New request', 'Expires soon', 'To {value}', 'To {first} and {count} more',
-  'Reject', 'From', 'To', 'Cc', 'Bcc', 'Staging · No email will be sent',
+  'Reject', 'From', 'To', 'Cc', 'Bcc', 'Staging · No email will be sent', 'The formatting can’t be shown here.',
+  'Check the sender before you approve',
+  'This email failed the checks that show who sent it, so it may not be from who it says. Check it carefully before you approve.',
+  'The sender couldn’t be verified, so this email may not be from who it says. Check it before you approve.',
   // What the widget shares with the app.
   'Attention', 'All caught up', 'Friday’s design review', 'Paper samples', 'Expires in less than a minute', 'Expires in {count} min',
   'Expires in {count} h', 'Expires in 1 day', 'Expires in {count} days'];

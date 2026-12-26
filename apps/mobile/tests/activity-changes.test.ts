@@ -77,6 +77,8 @@ test('what the server says next ends it', () => {
   made.set(expired, after(command(expired, 'renew')));
   const [row] = withChanges(data([{ ...expired, canRenew: undefined, renewedAs: 'new-request' }]), made.get()).activity!;
   assert.equal(row.renewedAs, 'new-request');
+  made.clear();
+  assert.equal(made.of(expired), undefined, 'and so does signing out');
 });
 
 test('a send that failed leaves Attention with the same tap', () => {

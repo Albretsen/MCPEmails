@@ -159,6 +159,10 @@ test('a removed rule stays away, also from a page that opens later, until it is 
   stop();
   removals.back('s');
   assert.equal(told, 3);
+  // Signed out while it could still be taken back: the rule is still there, so it is seen again.
+  removals.add('r');
+  removals.clear();
+  assert.deepEqual([...removals.get()], []);
 });
 
 /** The rule after its approval, with these answers one after another. */

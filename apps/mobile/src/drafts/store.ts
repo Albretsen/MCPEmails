@@ -27,6 +27,8 @@ export type State = {
   drafts?: Listed[];
   failed: Failed[];
   cursor: string | null;
+  /** The mailboxes hold older drafts than the phone. */
+  partial: boolean;
   query: string;
   refreshing: boolean;
   /** The last read failed: what is shown may be out of date. */
@@ -55,7 +57,7 @@ export type DraftStore = ReturnType<typeof createDrafts>;
 export const keyOf = ({ mailboxId, id }: Ref) => mailboxId + '\n' + id;
 // Longer than the server waits for the mailbox, so its answer always comes first.
 const limits = { list: 65000, open: 50000, read: 45000, look: 45000, save: 95000, send: 90000, discard: 105000 };
-const empty: Omit<State, 'sends' | 'away' | 'unsaved'> = { drafts: undefined, failed: [], cursor: null, query: '', refreshing: false, stale: false, loadingMore: false, moreFailed: false };
+const empty: Omit<State, 'sends' | 'away' | 'unsaved'> = { drafts: undefined, failed: [], cursor: null, partial: false, query: '', refreshing: false, stale: false, loadingMore: false, moreFailed: false };
 /** Coming back to the list within this time doesn't ask every mailbox again. */
 export const fresh = 60000;
 /** With the tab closed, the drafts are read ahead again after this time. */
@@ -70,7 +72,7 @@ export const patience = 10 * 60000;
 const place = 'copy/drafts';
 const newest = 60;
 const long = 50_000;
-type Copy = { drafts: Listed[]; read: { draft: Opened; at: number }[] };
+type Copy = { drafts: Listed[]; partial: boolean; read: { draft: Opened; at: number }[] };
 
 const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
 /** Text typed for `before` can be saved to `now`. Not when another part is kept: words could be sent twice or left out. */
@@ -143,13 +145,13 @@ export function createDrafts(request: Request, workspaceId: string, now = Date.n
   /** Not what a search found. A draft that may have gone out has to be read again before somebody does anything with it. */
   function keep(rows = state.query ? undefined : state.drafts) {
     const drafts = rows?.slice(0, newest);
-    if (drafts) kept?.set(place, { drafts, read: drafts.flatMap(row => {
+    if (drafts) kept?.set(place, { drafts, partial: state.partial || drafts.length < rows!.length, read: drafts.flatMap(row => {
       const read = shelf.get(keyOf(row));
       return read && !doubt(read.draft) && (read.draft.text?.length ?? 0) < long ? [read] : [];
     }) } satisfies Copy);
   }
   /** What the phone has. */
-  function before(): Pick<State, 'drafts'> {
+  function before(): Partial<State> {
     const copy = kept?.get<Copy>(place);
     if (!copy) return {};
     try {
@@ -158,7 +160,7 @@ export function createDrafts(request: Request, workspaceId: string, now = Date.n
         const read = parseOpened(draft);
         if (!shelf.has(keyOf(read))) shelf.set(keyOf(read), { draft: read, at });
       }
-      return { drafts };
+      return { drafts, partial: copy.partial };
     } catch {
       kept?.set(place, undefined);
       return {};
@@ -178,7 +180,7 @@ export function createDrafts(request: Request, workspaceId: string, now = Date.n
     return matches.some(row => !state.away.has(keyOf(row))) || over && behind() ? matches : undefined;
   }
   const had = before();
-  state = { ...state, ...(state.query ? { drafts: found(state.query, false) } : had) };
+  state = { ...state, ...had, ...(state.query ? { drafts: found(state.query, false) } : {}) };
 
   /** Whatever waits for a better moment. */
   const waiting = new Set<() => void>();
@@ -256,7 +258,8 @@ export function createDrafts(request: Request, workspaceId: string, now = Date.n
             : state.drafts?.filter(row => Date.parse(row.writtenAt) < Date.parse(last)) ?? [];
           readAt = now();
           wake();
-          set({ ...page, stale: false, moreFailed: false, ...(older.length ? { drafts: [...page.drafts, ...older], cursor: state.cursor } : {}) });
+          const rows = older.length ? { drafts: [...page.drafts, ...older], cursor: state.cursor } : page;
+          set({ ...page, ...rows, stale: false, moreFailed: false, ...(query ? {} : { partial: !!rows.cursor }) });
           if (!query) void readAhead(page.drafts);
           return;
         }
@@ -309,7 +312,7 @@ export function createDrafts(request: Request, workspaceId: string, now = Date.n
       // A refresh or another search in between started the list over.
       if (mine !== turn || state.cursor !== cursor) return;
       const known = new Set(state.drafts?.map(keyOf));
-      set({ drafts: [...state.drafts ?? [], ...page.drafts.filter(row => !known.has(keyOf(row)))], cursor: page.cursor,
+      set({ drafts: [...state.drafts ?? [], ...page.drafts.filter(row => !known.has(keyOf(row)))], cursor: page.cursor, ...(query ? {} : { partial: !!page.cursor }),
         failed: [...state.failed, ...page.failed.filter(row => !state.failed.some(old => old.mailboxId === row.mailboxId))] });
       if (!query) void readAhead(page.drafts);
     } catch { if (mine === turn) set({ moreFailed: true }); }
@@ -324,8 +327,8 @@ export function createDrafts(request: Request, workspaceId: string, now = Date.n
     reading = undefined;
     readAt = -Infinity;
     due = true;
-    const { failed, stale } = state;
-    set({ ...empty, failed, stale, ...(query ? { drafts: found(query, stale) } : before()), query });
+    const { failed, stale, partial } = state;
+    set({ ...empty, failed, stale, partial, ...(query ? { drafts: found(query, stale) } : before()), query });
   }
   /** Looks through the mailboxes too. */
   function search(text: string) {

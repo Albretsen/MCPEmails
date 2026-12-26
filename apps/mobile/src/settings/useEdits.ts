@@ -74,7 +74,7 @@ export function useEdits(server: ReturnType<typeof useSettings>, { request, shel
           const place = 'typed/' + senderKey(box);
           // Somebody can be typing another one by now.
           if (shelf.get(place) === undefined) shelf.set(place, name);
-          undo.tell({ title: box.email, message: t('Couldn’t save the name. Check your connection and try again.'), failed: true });
+          undo.tell({ title: box.email, message: t('Couldn’t save the name. Check your connection and try again.'), failed: true, about: 'settings' });
         },
       }),
     };
@@ -114,6 +114,7 @@ export function useEdits(server: ReturnType<typeof useSettings>, { request, shel
     edit: (change: ApprovalChange) => !!edits?.save(change),
     async save(id: string | readonly string[], change: Selection) {
       const ids = typeof id === 'string' ? [id] : id;
+      undo.again('settings');
       return 'policy' in change ? server.save(ids[0], change) : !!inboxes?.save(ids, change);
     },
   };

@@ -78,7 +78,7 @@ export function createUndo(clock = realTime) {
   }
   const find = (id: number) => entries.find(entry => entry.id === id);
   const drop = (entry: Entry) => { clock.clear(entry.timer); entries = entries.filter(other => other !== entry); };
-  function again(about?: string) {
+  function forget(about?: string) {
     if (about) entries.filter(({ phase, offer }) => phase === 'failed' && offer.about === about).forEach(drop);
   }
   function leaveAfter(entry: Entry, ms: number, then: () => void) {
@@ -131,7 +131,7 @@ export function createUndo(clock = realTime) {
   return {
     /** Offers Undo for something the screen already shows as done. Settles whatever could still be undone. */
     offer(offer: Offer): number {
-      again(offer.about);
+      forget(offer.about);
       for (const entry of [...entries]) {
         commit(entry);
         // Its result is old news now. A failure still speaks up.
@@ -177,7 +177,7 @@ export function createUndo(clock = realTime) {
     },
     /** Says how something ended that has no card: it moved by itself, or its own card was gone. */
     tell(ended: Ended): number {
-      again(ended.about);
+      forget(ended.about);
       const entry: Entry = { id: ++count, title: ended.title, message: ended.message, open: ended.open, closed: ended.closed, phase: ended.failed ? 'failed' : 'done',
         offer: { message: ended.message, about: ended.about, commit: async () => {}, undo() {} }, quiet: false, held: false, due: false };
       entries = [...entries, entry];
@@ -185,6 +185,8 @@ export function createUndo(clock = realTime) {
       changed();
       return entry.id;
     },
+    /** Somebody tries the same thing again: that it failed before is no news any more, however it goes this time. */
+    again(about: string) { forget(about); changed(); },
     /** Before the app is left, the account signed out or the workspace changed. Resolves when the server has answered. */
     async flush(): Promise<void> {
       entries.forEach(commit);

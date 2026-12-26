@@ -94,3 +94,19 @@ test('every push text the server names is said in the words of the app, in every
     assert.doesNotMatch(texts[0], /approval|mailbox/i);
   }
 });
+
+test('every text of a held notification comes with it, in every language', () => {
+  const code = ['NotificationService', 'NotificationViewController'].map(name => readFileSync(`notification-extension/${name}.swift`, 'utf8')).join('\n');
+  const texts = [...code.matchAll(/NSLocalizedString\("([^"]+)"/g), ...code.matchAll(/"(Expires [^"]+)"/g)].map(([, text]) => text);
+  assert.ok(texts.length > 25);
+  // launch.test.ts asks the same of the rest of the native code, and that each one is translated.
+  for (const language of languages) for (const text of texts) assert.ok(iosStrings(language)[text]?.trim(), `${language} ${text}`);
+});
+
+test('a held notification names itself in the words the server knows', () => {
+  const server = readFileSync('../web/src/lib/mobile/notification-view.ts', 'utf8');
+  const view = readFileSync('notification-extension/NotificationService.swift', 'utf8');
+  const [header, version] = ['viewHeader', 'current'].map(name => new RegExp(`const ${name} = '([^']+)'`).exec(server)![1]);
+  assert.ok(view.includes(`let view = "${version}"`));
+  assert.ok(view.includes(`request.setValue(view, forHTTPHeaderField: "${header}")`));
+});

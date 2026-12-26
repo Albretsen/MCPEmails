@@ -76,3 +76,11 @@ test('no screen signs out on one tap', () => {
     assert.doesNotMatch(readFileSync('src/' + file, 'utf8'), /(?:onPress|action)=\{(?:\w+\.)?signOut\}/, file);
   }
 });
+
+test('whoever ends a session, its notifications go with it', () => {
+  const steps = (file: string, name: string) => new RegExp(name + '\\(\\) \\{([^}]+)\\}').exec(readFileSync('src/' + file, 'utf8'))![1];
+  const remove = steps('auth/useAuth.ts', 'async remove');
+  assert.ok(remove.includes('pushSessionEnded()') && remove.includes('SecureStore.deleteItemAsync(key)'));
+  const ended = steps('notifications/useApprovalPush.ts', 'function pushSessionEnded');
+  for (const step of ['grants.revoke()', 'badge.clear()', 'return controller.sessionEnded()']) assert.ok(ended.includes(step), step);
+});
