@@ -40,11 +40,10 @@ export const DATE_MODIFIED = '2026-10-20';
 export const CHECKED_ON = '2026-10-20';
 
 /**
- * Locales with a content file. zh is frozen (src/i18n/locale-policy.mjs) and
- * has none, so /zh/tools/email-settings-lookup 404s and is left out of
- * hreflang.
+ * Locales with a content file. A locale not listed here 404s on this page and
+ * is left out of hreflang.
  */
-export const LOCALES = ['en', 'nb', 'es', 'fr', 'de', 'pt', 'ja', 'it', 'ko'];
+export const LOCALES = ['en', 'nb', 'es', 'fr', 'de', 'pt', 'ja', 'it', 'ko', 'zh'];
 
 /**
  * Link targets for `[label](key)` in the copy, as English paths. The page

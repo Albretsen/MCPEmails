@@ -525,12 +525,10 @@ export default function ProvidersClient() {
                 data: (chunks) => <a href="/docs/providers/data">{chunks}</a>,
               })}
             </p>
-            {/* The lookup tool for any address; it has no zh page. */}
-            {locale !== 'zh' && (
-              <p style={{ margin: 0 }}>
-                <Link href="/tools/email-settings-lookup">{th('footer.linkSettingsLookup')}</Link>
-              </p>
-            )}
+            {/* The lookup tool for any address. */}
+            <p style={{ margin: 0 }}>
+              <Link href="/tools/email-settings-lookup">{th('footer.linkSettingsLookup')}</Link>
+            </p>
           </div>
         </div>
       </section>
