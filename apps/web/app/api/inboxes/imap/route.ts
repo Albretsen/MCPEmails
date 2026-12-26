@@ -59,11 +59,11 @@ async function storedRelayMode(
  * project's Root Directory is apps/web, so a repo-root vercel.json is never
  * loaded and its maxDuration values silently do nothing.
  *
- * 90 rather than 60 since the relay retry (lib/email/relay-fallback.ts): a host
- * that refuses our address can spend the direct detection budget and then one
- * relayed attempt, on each of IMAP and SMTP.
+ * 120: on each of IMAP and SMTP, a host that refuses our address can spend the
+ * direct detection budget and then one relayed attempt (lib/email/relay-fallback.ts),
+ * with 20 seconds more for a server that is slow to judge the password.
  */
-export const maxDuration = 90;
+export const maxDuration = 120;
 
 /**
  * POST /api/inboxes/imap
