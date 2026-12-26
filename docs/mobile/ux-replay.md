@@ -312,6 +312,7 @@ Use a staging account, or `preview/attention/held-activity` for every state at o
 | S4 Quiet hours | Turn them on with two inboxes, then change them for one of them only. Set the phone to another time zone. | One switch for both, then a row for each. The page says which city’s time it is. |
 | S5 One inbox | An account with a single inbox: Ask me before sending, then Notifications. | Its switches are on the page itself. |
 | S6 Sign out | Sign out → Cancel, then confirm. Repeat with an edit that was typed and not saved, within 5 s of approving a request, in airplane mode, and from the page that shows when the account can’t be loaded. | It always asks. It mentions lost text only when there is some. The approval is on the web afterwards. When it couldn’t be sent, you stay signed in and a card says so. |
+| S7 Websites | iPhone: open a link from an email, sign in to that website and tap Done. Sign out of the app, sign in as another person and open the same link. Repeat with the page open while this session is ended on the web, and by closing the app right after signing out. | The website is signed out every time, and the open page closes by itself. Safari is as it was. |
 
 ### Notifications
 
@@ -362,7 +363,7 @@ Use every lane for a full review. Log the outcome of each variant separately. Re
 | Away from desk | Run the [physical suite](../../apps/mobile/device-tests/README.md). Repeat when notifications are off, when a peer handled the request, after switching account and on locked hardware. Check notification content, long press, protected review, biometric cancellation, retry and privacy in app switcher. |
 | Interrupted user | Flip preferences quickly → Back → cold launch. Repeat offline, on reconnect and during a competing change, and run W1–W14. Verify no silent loss or stale overwrite. Repeat with failed rule writes. |
 | Scheduler | Try invalid time, reschedule, cancel, peer change and delivery at the new time. Force disconnected mailbox at dispatch. Verify retry unavailable until repaired. Distinguish failed, retrying, uncertain and already sent. Check destination after the due time and count copies. |
-| Leaving user | Switch account, sign out, reopen, attempt stale deep link. Check prior data is hidden. For a disposable user only, try deletion cancellation and completion, then verify access is gone. |
+| Leaving user | Switch account, sign out, reopen, attempt stale deep link. Check prior data is hidden, and run S7. For a disposable user only, try deletion cancellation and completion, then verify access is gone. |
 | Accessibility | Repeat dense screens in dark and light mode, compact width, large text, reduced motion, screen reader and keyboard visible. Check focus order, truncation, tappable controls and error recovery. |
 
 Use the device-tests subdirectories for onboarding, physical alerts, isolated failures and delivery. Run delivery only with explicit permission for actual messages between the two owned seed addresses. Keep all write fixtures separate from store reviewer accounts. Record server evidence and screen evidence separately. A successful service call cannot certify its native controls.

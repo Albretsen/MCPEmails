@@ -2,6 +2,7 @@ import { t } from '../i18n/index.ts';
 import { isHosted } from './deployment.ts';
 import { wipeFiles } from '../files/folder';
 import { bindApprovalSession, disconnectPush, pushSessionEnded } from '../notifications/useApprovalPush';
+import { forgetWebsites } from '../onboarding/browser';
 import { useCallback, useEffect, useState, useSyncExternalStore } from 'react';
 import { AppState, NativeModules, Platform } from 'react-native';
 import * as Apple from 'expo-apple-authentication';
@@ -19,7 +20,12 @@ const regular = createSession(developmentTools && environment === 'fixture' ? de
   async load() {
     if (environment === 'unconfigured') throw new Error('Authentication requires a configured build');
     const value = await SecureStore.getItemAsync(key);
-    if (value === null) return null;
+    if (value === null) {
+      // Also at a start without an account. The app may have been closed right after signing out, and versions before
+      // 0.3.0 left the websites signed in.
+      forgetWebsites();
+      return null;
+    }
     const saved = JSON.parse(value);
     if (typeof saved.id !== 'string' || typeof saved.refresh !== 'string' || typeof saved.lock !== 'boolean') {
       throw new Error('Invalid local session');
@@ -33,6 +39,7 @@ const regular = createSession(developmentTools && environment === 'fixture' ? de
   async remove() {
     const cleaned = pushSessionEnded();
     wipeFiles();
+    forgetWebsites();
     await SecureStore.deleteItemAsync(key);
     await cleaned;
   },
