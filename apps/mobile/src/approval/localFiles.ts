@@ -2,14 +2,15 @@ import { t } from '../i18n/index.ts';
 import { toByteArray } from 'base64-js';
 import { randomUUID } from 'expo-crypto';
 import { maxBytes, maxFiles, previewMatches, safeName, validFiles, type AttachmentInfo, type EditAttachment } from './attachmentProtocol';
-import { getDocumentAsync, type DocumentPickerAsset } from 'expo-document-picker';
+import type { DocumentPickerAsset } from 'expo-document-picker';
 import { Directory, File, Paths } from 'expo-file-system';
 import { requireOptionalNativeModule } from 'expo';
 import { useLayoutEffect, useRef, useState } from 'react';
-import { Keyboard, Platform } from 'react-native';
+import { Platform } from 'react-native';
 import { showAlert } from '../ui/alert';
 import { writePreviewCopy } from './previewCopy';
 import { files } from './fixture';
+import { asName, freeName } from './photoUtils';
 
 export type LocalFile = DocumentPickerAsset;
 const preview = requireOptionalNativeModule<{
@@ -27,18 +28,28 @@ function removeCopy(asset: LocalFile) {
   }
 }
 
+/** Those whose copy is still on the phone. An update of the app moves its folders, so only the name of a copy counts. */
+function stillHere(kept: LocalFile[] = []) {
+  return kept.flatMap(asset => {
+    const copy = new File(Paths.cache, 'DocumentPicker', new File(asset.uri).name);
+    return copy.exists ? [{ ...asset, uri: copy.uri }] : [];
+  });
+}
+
 // A review owns its picker copies. Never put a URI, file contents or native
 // object in navigation, activity history or a decision sent to another device.
 export type RemoteFiles = {
   attachments: AttachmentInfo[];
   fetch: (id: string, signal: AbortSignal) => Promise<unknown>;
+  /** The files of text that isn’t saved yet. Like the text, they stay when a lock takes this screen away. */
+  kept?: () => LocalFile[] | undefined;
 };
 
 export function useLocalFiles(remote?: RemoteFiles) {
   const fetching = useRef<AbortController | null>(null);
-  const assets = useRef(new Map<string, LocalFile>());
+  const assets = useRef<Map<string, LocalFile>>(null!);
+  assets.current ??= new Map(stillHere(remote?.kept?.()).map(asset => [asset.name, asset]));
   const mounted = useRef(false);
-  const selecting = useRef(false);
   const [busy, setBusy] = useState(false);
 
   function keep(names: string[]) {
@@ -52,46 +63,29 @@ export function useLocalFiles(remote?: RemoteFiles) {
 
   useLayoutEffect(() => {
     mounted.current = true;
-    return () => { mounted.current = false; fetching.current?.abort(); keep([]); };
+    return () => { mounted.current = false; fetching.current?.abort(); keep((remote?.kept?.() ?? []).map(({ name }) => name)); };
   }, []);
 
-  async function pick() {
-    if (selecting.current) return [];
-    selecting.current = true;
-    setBusy(true);
-    Keyboard.dismiss();
+  const metaOf = (name: string) => remote?.attachments.find(item => item.name === name);
+  /** Takes files that were chosen on this phone, each under a name no other file has. */
+  function add(chosen: readonly LocalFile[]) {
     const added: string[] = [];
-    try {
-      const result = await getDocumentAsync({ multiple: true, copyToCacheDirectory: true });
-      if (result.canceled) return [];
-      if (!mounted.current) {
-        result.assets.forEach(removeCopy);
-        return [];
+    const refused: string[] = [];
+    for (const asset of chosen) {
+      const name = freeName(asName(asset.name), [...assets.current.keys(), ...remote ? remote.attachments.map(item => item.name) : Object.keys(files)]);
+      const mimeType = asset.mimeType || 'application/octet-stream';
+      if (validFiles([{ name, mime: mimeType, base64: 'AA==' }], true)) {
+        assets.current.set(name, { ...asset, name, mimeType, size: asset.size ?? new File(asset.uri).size });
+        added.push(name);
+      } else {
+        removeCopy(asset);
+        refused.push(asset.name);
       }
-      for (const asset of result.assets) {
-        const { name } = asset;
-        if (!name.trim() || /[\u0000-\u001f\u202a-\u202e\u2066-\u2069/\\]/.test(name) ||
-            (!remote && Object.hasOwn(files, name)) || assets.current.has(name) ||
-            (remote && (!safeName(name) || remote.attachments.some(meta => meta.name.toLowerCase() === name.toLowerCase())))) {
-          removeCopy(asset);
-        } else {
-          assets.current.set(name, asset);
-          added.push(name);
-        }
-      }
-      if (added.length < result.assets.length) {
-        showAlert(t('Some files were skipped'), t('Choose files with unique names or rename them in Files.'));
-      }
-    } catch {
-      if (mounted.current) showAlert(t('Couldn’t add files'), t('Check that the files are available on this device and try again.'));
-    } finally {
-      selecting.current = false;
-      if (mounted.current) setBusy(false);
     }
-    return added;
+    return { added, refused };
   }
   async function download(name: string) {
-    const meta = remote?.attachments.find(item => item.name === name);
+    const meta = metaOf(name);
     if (!remote || !meta || assets.current.has(name)) return assets.current.get(name);
     if (!mounted.current || fetching.current) return;
     const controller = new AbortController();
@@ -125,7 +119,7 @@ export function useLocalFiles(remote?: RemoteFiles) {
     let bytes = 0;
     const attachments: EditAttachment[] = [];
     for (const name of names) {
-      const meta = remote.attachments.find(item => item.name === name);
+      const meta = metaOf(name);
       const asset = assets.current.get(name);
       const file = !meta && asset ? new File(asset.uri) : null;
       bytes += meta?.size ?? file?.size ?? 0;
@@ -139,7 +133,14 @@ export function useLocalFiles(remote?: RemoteFiles) {
     if (!mounted.current || !validFiles(attachments, true)) throw new Error();
     return attachments;
   }
-  return { find: (name: string) => assets.current.get(name), keep, pick, busy, download, prepare, remote: !!remote };
+  return {
+    find: (name: string) => assets.current.get(name), keep, add, busy, download, prepare, remote: !!remote,
+    /** Whether this file can be shown and sent. */
+    has: (name: string) => !!metaOf(name) || assets.current.has(name) || (!remote && Object.hasOwn(files, name)),
+    size: (name: string) => (metaOf(name) ?? assets.current.get(name))?.size,
+    /** Those of these files that are only on this phone. */
+    picked: (names: string[]) => names.flatMap(name => metaOf(name) ? [] : assets.current.get(name) ?? []),
+  };
 }
 
 export type LocalFiles = ReturnType<typeof useLocalFiles>;

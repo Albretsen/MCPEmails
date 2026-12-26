@@ -2,7 +2,18 @@ import { dateLocale, t } from './index.ts';
 
 type Time = string | number | Date;
 
-export const clock = (at: Time) => new Date(at).toLocaleTimeString(dateLocale, { hour: 'numeric', minute: '2-digit' });
+/** `day24`: the phone's own switch for 24 hours. Asked for only where a clock of this region is another one. */
+export function hours(tag: string, day24?: boolean): Intl.DateTimeFormatOptions {
+  const usual = { hour: 'numeric', minute: '2-digit' } as const;
+  const same = day24 === undefined || day24 === new Date(2026, 0, 1, 13).toLocaleTimeString(tag, usual).includes('13');
+  return same ? usual : { ...usual, hourCycle: day24 ? 'h23' : 'h12' };
+}
+// Unknown in a test, and in a build from before the phone was asked.
+const phone = typeof navigator !== 'undefined' && navigator.product === 'ReactNative'
+  ? (require('expo') as typeof import('expo')).requireOptionalNativeModule<{ hour24: boolean }>('Phone') : null;
+const time = hours(dateLocale, phone?.hour24);
+
+export const clock = (at: Time) => new Date(at).toLocaleTimeString(dateLocale, time);
 /** With `clock`, what the buttons that open Android's date and time pickers say. */
 export const shortDate = (at: Time) => new Date(at).toLocaleDateString(dateLocale, { dateStyle: 'medium' });
 export const startOfDay = (at: Time) => new Date(at).setHours(0, 0, 0, 0);
@@ -23,7 +34,7 @@ export function dayName(day: number, now = new Date()) {
 export const moment = (at: Time, now = new Date()) => dayName(startOfDay(at), now) + ', ' + clock(at);
 
 export const fullTime = (at: Time) => new Date(at).toLocaleString(dateLocale, {
-  day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit', timeZoneName: 'short',
+  day: 'numeric', month: 'short', year: 'numeric', ...time, timeZoneName: 'short',
 });
 
 const minute = 60_000;

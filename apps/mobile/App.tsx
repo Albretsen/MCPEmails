@@ -28,6 +28,7 @@ import { heldTaps, workspaceChoice, workspaceVisit } from './src/settings/worksp
 import { t } from './src/i18n';
 import { useConsentLink, type ConsentLink } from './src/onboarding/useConsentLink';
 import { decisionForeground } from './src/approval/foreground';
+import { forgetFiles } from './src/approval/photos';
 import { typed } from './src/approval/unsaved';
 import { glance, places } from './src/navigation/place';
 import { createSession } from './src/auth/session';
@@ -399,7 +400,7 @@ function AppContent({ preview, exit, mode, changeMode }: {
     }
   }, [auth.status]);
   useEffect(() => {
-    if (auth.status === 'signingOut' || auth.status === 'signedOut') { void hints.clear(); typed.clear(); places.clear(); }
+    if (auth.status === 'signingOut' || auth.status === 'signedOut') { void hints.clear(); typed.clear(); forgetFiles(); places.clear(); }
   }, [auth.status]);
   const consent = useConsentLink(auth, !!preview);
   const switching = useRef(false);
