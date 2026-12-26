@@ -622,6 +622,29 @@ const CHANNEL_LABELS: Record<string, string> = {
   connector_cursor: 'Cursor connector',
   connector_vscode: 'VS Code connector',
   connector_other: 'Other MCP client',
+  // Since 2026-12-26: Chinese search engines, communities and AI apps, and the
+  // last assistants without a name of their own. All of these used to be Other.
+  baidu: 'Baidu',
+  sogou: 'Sogou',
+  so360: '360 Search',
+  shenma: 'Shenma / Quark',
+  toutiao: 'Toutiao',
+  zhihu: 'Zhihu',
+  csdn: 'CSDN',
+  juejin: 'Juejin',
+  xiaohongshu: 'Xiaohongshu (RedNote)',
+  wechat: 'WeChat',
+  bilibili: 'Bilibili',
+  v2ex: 'V2EX',
+  doubao: 'Doubao',
+  kimi: 'Kimi',
+  deepseek: 'DeepSeek',
+  qwen: 'Qwen',
+  yuanbao: 'Yuanbao',
+  wenxin: 'Wenxin (Baidu AI)',
+  meta_ai: 'Meta AI',
+  muse: 'Muse',
+  grok: 'Grok',
 };
 
 export function prettyChannel(source: string): string {

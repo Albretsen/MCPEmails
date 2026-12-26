@@ -23,7 +23,11 @@ test('aiClientFromSignal maps assistant categories and nothing else', () => {
     ['cursor', 'cursor'], ['cursor_directory', 'cursor'], ['connector_cursor', 'cursor'],
     ['perplexity', 'perplexity'], ['gemini', 'gemini'],
   ]) assert.equal(aiClientFromSignal(category), slug, category);
-  for (const category of ['direct', 'organic_google', 'reddit', 'smithery', 'other', 'copilot', null, undefined, 42]) {
+  for (const category of [
+    'direct', 'organic_google', 'reddit', 'smithery', 'other', 'copilot', null, undefined, 42,
+    // Acquisition labels without a client page here (Muse has its own check).
+    'baidu', 'wechat', 'zhihu', 'doubao', 'kimi', 'deepseek', 'qwen', 'yuanbao', 'wenxin', 'meta_ai', 'muse', 'grok',
+  ]) {
     assert.equal(aiClientFromSignal(category), null, String(category));
   }
 });

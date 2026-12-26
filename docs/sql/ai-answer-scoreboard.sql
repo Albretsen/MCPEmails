@@ -21,9 +21,11 @@
 --   Weeks        Monday-start (date_trunc('week')), the last 12 weeks
 --                including the current, partial one.
 --
--- acquisition_source today only has three AI buckets: chatgpt, claude and
--- perplexity. gemini and copilot are listed so they show up if the classifier
--- ever learns them; they return no rows until then.
+-- acquisition_source has one value per AI assistant. chatgpt, claude and
+-- perplexity are the oldest. gemini and copilot came with migration
+-- 20261022180000; meta_ai, muse, grok, doubao, kimi, deepseek, qwen, yuanbao
+-- and wenxin with 20261226214512. Before that, visits from them were filed as
+-- organic_google (gemini) or other, and those rows were not relabelled.
 
 
 -- (a) Weekly signups, inbox connected, tool used and current payers per AI
@@ -47,7 +49,9 @@ c AS (
   LEFT JOIN public.user_billing b ON b.user_id = u.id
   WHERE NOT public.growth_is_internal_email(u.email)
     AND u.created_at >= date_trunc('week', now()) - interval '11 weeks'
-    AND fw.acquisition_source IN ('chatgpt', 'claude', 'perplexity', 'gemini', 'copilot')
+    AND fw.acquisition_source IN ('chatgpt', 'claude', 'perplexity', 'gemini', 'copilot',
+                                  'meta_ai', 'muse', 'grok',
+                                  'doubao', 'kimi', 'deepseek', 'qwen', 'yuanbao', 'wenxin')
 )
 SELECT
   date_trunc('week', created_at)::date AS week,
