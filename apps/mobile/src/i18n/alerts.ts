@@ -40,7 +40,7 @@ export default {
   ],
   'You also get a reminder before a request expires, and a notification when an inbox needs to be reconnected.': [
     'Du får også en påminnelse før en forespørsel utløper, og et varsel når en innboks må kobles til på nytt.',
-    'También recibes un recordatorio antes de que caduque una solicitud y una notificación cuando hay que volver a conectar un buzón.',
+    'También recibes un recordatorio antes de que caduque una solicitud y una notificación cuando hay que reconectar un buzón.',
     'Vous recevez aussi un rappel avant l’expiration d’une demande, et une notification quand une boîte mail doit être reconnectée.',
     '请求过期前你还会收到提醒，邮箱需要重新连接时也会收到通知。',
     'Du bekommst auch eine Erinnerung, bevor eine Anfrage abläuft, und eine Benachrichtigung, wenn ein Postfach neu verbunden werden muss.',
