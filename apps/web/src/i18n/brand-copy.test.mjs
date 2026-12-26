@@ -47,6 +47,8 @@ const ALLOWED = [
   /\b(?:codex|openclaw|hermes) mcp (?:add|login|logout|remove|get|show|status|test) mcpemails\b/g, // CLI server name (Codex, OpenClaw, Hermes)
   /\\?"mcpemails\\?"\s*:/g, // server key in a JSON config sample
   /\/mcp auth mcpemails\b/g, // Gemini CLI sign-in command for the server named above
+  /\/mcp-config login mcpemails\b/g, // the same in Kimi Code
+  /(?:\b[Nn](?:ame|avn|ombre|om)|名称)\s?[:：]?\s?mcpemails\b/g, // the name to type for the connector (WorkBuddy)
 ];
 
 // Strings that quote Google's consent screen, which shows the app name

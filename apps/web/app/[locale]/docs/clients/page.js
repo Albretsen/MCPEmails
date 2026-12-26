@@ -3,7 +3,7 @@ import { notFound } from 'next/navigation';
 import { setRequestLocale } from 'next-intl/server';
 import { Link } from '@/i18n/navigation';
 import { metaAlternatesFor, localePath, APP_URL, OG_LOCALE, OG_IMAGE } from '@/i18n/seo';
-import { CLIENT_CATEGORIES, MCP_URL, clientsForLocale } from '@/lib/clients/clients.mjs';
+import { CLIENT_CATEGORIES, MCP_URL, clientsForLocale, homeFirst } from '@/lib/clients/clients.mjs';
 import { clientHubLocales } from '@/lib/clients/content.mjs';
 import { clientUi, fill } from '@/lib/clients/ui.mjs';
 import { Nav, Footer } from '../../../../components/marketing/Sections';
@@ -63,7 +63,8 @@ export async function generateMetadata({ params }) {
 export default async function ClientHubPage({ params }) {
   const { locale } = await params;
   requireLocale(locale);
-  const available = clientsForLocale(locale);
+  // Chinese readers get the Chinese assistants first, in the list and the JSON-LD.
+  const available = homeFirst(clientsForLocale(locale), locale);
   if (available.length === 0) notFound();
   setRequestLocale(locale);
 
@@ -72,7 +73,7 @@ export default async function ClientHubPage({ params }) {
   const oauth = available.filter((c) => c.auth === 'oauth').length;
   // The visible list puts the visitor's AI assistant first in its group
   // (src/lib/clients/preferred.mjs). The JSON-LD ItemList below keeps the
-  // registry order for everyone, so crawlers and visitors without one see the
+  // language's order for everyone, so crawlers and visitors without one see the
   // same page.
   const preferred = await getPreferredClient();
   const groups = CLIENT_CATEGORIES.map((c) => ({

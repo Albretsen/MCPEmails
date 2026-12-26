@@ -28,7 +28,7 @@ import { canOperateWorkspace } from '@/lib/workspace/roles';
 import { startVisiblePoll } from '@/lib/polling/visible-poll';
 import { recordActivationEvent } from '@/lib/analytics/record-activation-event';
 import { customChatGPTSetup } from '@/lib/clients/custom-setup.mjs';
-import { getInstallAction } from '@/lib/clients/install-links.mjs';
+import { setupInstallAction } from '@/lib/clients/install-links.mjs';
 import {
   FIRST_CALL_POLL_MAX_MS,
   FIRST_CALL_POLL_MS,
@@ -357,7 +357,7 @@ export const MCP_CLIENTS = [
     oauth: true,
     guide: 'https://cursor.com/docs/mcp',
     stepKeys: ['clients.cursor.step1', 'clients.cursor.step2', 'clients.cursor.step3'],
-    config: (url) => getInstallAction('cursor', { mcpUrl: url }).config,
+    config: (url) => setupInstallAction('cursor', { mcpUrl: url }).config,
   },
   {
     k: 'vscode',
@@ -554,7 +554,7 @@ export function ClientGuideModal({ client, mcpUrl, onClose, onGoToKeys, inbox = 
   const t = useTranslations('dashboard');
   const locale = useAppLocale()?.locale ?? 'en';
   const custom = customChatGPTSetup(client.k, mcpUrl, locale);
-  const action = custom ?? getInstallAction(client.k, { locale, mcpUrl });
+  const action = custom ?? setupInstallAction(client.k, { locale, mcpUrl });
   const steps = custom?.steps ?? client.stepKeys.map((k) => t(k));
   const config = client.config ? client.config(mcpUrl) : null;
   const [checking, setChecking] = useState(false);

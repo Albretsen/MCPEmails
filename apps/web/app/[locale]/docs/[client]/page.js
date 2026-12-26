@@ -4,7 +4,7 @@ import { notFound } from 'next/navigation';
 import { setRequestLocale } from 'next-intl/server';
 import { guidePath } from '@/lib/llms/guide.mjs';
 import { APP_URL, metaAlternatesFor, localePath, OG_LOCALE, OG_IMAGE, connectJsonLd } from '@/i18n/seo';
-import { getClient, clientLocales } from '@/lib/clients/clients.mjs';
+import { getClient, clientLocales, localizedClient } from '@/lib/clients/clients.mjs';
 import { getClientContent, clientParams } from '@/lib/clients/content.mjs';
 import { clientUi, fill } from '@/lib/clients/ui.mjs';
 import { stripTags } from '../../../../components/marketing/RichText';
@@ -84,7 +84,7 @@ export default async function ClientSetupPage({ params }) {
     path: `/docs/${slug}`,
     title: content.meta.title,
     description: content.meta.description,
-    howToName: fill(ui.how.title, { client: client.name }),
+    howToName: fill(ui.how.title, { client: localizedClient(client, locale).name }),
     steps: content.setup.map((s) => ({ h: s.h, p: stripTags(s.p) })),
     faq: (content.faq ?? []).map((f) => ({ q: f.q, a: stripTags(f.a) })),
     connectLabel: ui.breadcrumb,
