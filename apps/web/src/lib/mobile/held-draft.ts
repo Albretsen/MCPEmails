@@ -1,3 +1,4 @@
+import { mailEdgeFetch } from '@/lib/deploy/mail-edge';
 import { MobileError } from './auth';
 
 /** The app waits 35 seconds for a change, and 15 for a check. */
@@ -14,7 +15,7 @@ async function ask(body: DraftEdit | Version & { check: true }, timeout: number)
   const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
   if (!url || !serviceKey) throw new MobileError(503);
   try {
-    const upstream = await fetch(`${url}/functions/v1/mcp-server/approval-draft-edit`, {
+    const upstream = await mailEdgeFetch(`${url}/functions/v1/mcp-server/approval-draft-edit`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${serviceKey}` },
       redirect: 'error',
