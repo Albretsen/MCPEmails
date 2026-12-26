@@ -1,0 +1,15 @@
+<resources>
+    <string name="widget_label">Attention</string>
+    <string name="widget_description">How many emails are waiting for your decision.</string>
+    <string name="widget_waiting">waiting</string>
+    <string name="widget_one">1 email waiting</string>
+    <string name="widget_many">%1$d emails waiting</string>
+    <string name="widget_clear">All caught up</string>
+    <string name="widget_sign_in">Open MCPEmails to sign in</string>
+    <string name="widget_open">Open to decide what goes out</string>
+    <string name="widget_ends_now">Expires in less than a minute</string>
+    <string name="widget_ends_minutes">Expires in %1$d min</string>
+    <string name="widget_ends_hours">Expires in %1$d h</string>
+    <string name="widget_ends_day">Expires in 1 day</string>
+    <string name="widget_ends_days">Expires in %1$d days</string>
+</resources>

@@ -16,6 +16,7 @@ import { ActivityDetail, ActivityList } from '../activity/Activity';
 import { activityEntry, type ActivityKey } from './recovery';
 import { useApprovalPush } from '../notifications/useApprovalPush';
 import { useNoticeOpening } from '../notifications/useNoticeOpening';
+import { useLaunch, usePress } from '../launch/useLaunch';
 import { inboxAccess, offerFirstApproval } from './feedState';
 import { Feed } from './Feed';
 import { requireOptionalNativeModule } from 'expo';
@@ -62,7 +63,7 @@ import { DraftsProvider } from '../drafts/Provider';
 import type { Ref as DraftRef } from '../drafts/contract';
 import { TabHeader } from '../navigation/TabHeader';
 import { SystemTabs, Tab, TabPane } from '../navigation/TabBar';
-import { attentionHome, type ActivityRoutes, type AttentionRoutes, type AutomationRoutes,
+import { attentionHome, tabHome, type ActivityRoutes, type AttentionRoutes, type AutomationRoutes,
   type DraftRoutes, type TabRoutes } from '../navigation/tabs';
 import { glance, pagesOf, PlaceProvider, places } from '../navigation/place';
 import { useSettings } from './useSettings';
@@ -204,6 +205,7 @@ export function Dashboard({ auth, joined, guide, switchAccount, onReady, consent
   }, [assistantCache, auth, data, foreground, joined, stale, state.revalidating]);
   const browser = useSetupBrowser(auth, data?.workspaceId, refresh);
   useApprovalPush(request, data, stale || state.revalidating || !foreground ? undefined : data);
+  useLaunch(stale || state.revalidating || !foreground ? undefined : data);
   const [mounted, setMounted] = useState(false);
   // Back to an editor that a lock, or another text size, took away. Not over
   // anything else that is opening, and once: later it opens from its row.
@@ -233,6 +235,14 @@ export function Dashboard({ auth, joined, guide, switchAccount, onReady, consent
     if (route?.name !== 'Settings' || JSON.stringify(route.params) !== JSON.stringify(page))
       navigationRef.dispatch(StackActions.push('Settings', page));
   }, { taps, choose: chooseWorkspace });
+  usePress(mounted && foreground && (openingState === 'idle' || openingState === 'checking') ? data : undefined, (tab, item) => {
+    const route = navigationRef.getCurrentRoute();
+    if (item && route?.name === 'Request' && route.params.id === item.id) return;
+    // What was being typed is kept, and opens again from its row.
+    returned.current = true;
+    navigationRef.dispatch(StackActions.popTo('Tabs', tabHome(tab)));
+    if (item) navigationRef.dispatch(StackActions.push('Request', approvalKey(item)));
+  });
   useEffect(() => {
     // Keep the launch cover until a notification screen or the normal app is ready.
     if ((!data && stale) || (openingState !== 'idle' && openingState !== 'checking') ||

@@ -1,0 +1,16 @@
+<!-- The mark, the number and a word. Without a number a sentence takes all of the room. -->
+<merge xmlns:android="http://schemas.android.com/apk/res/android">
+    <ImageView android:layout_width="27dp" android:layout_height="23dp"
+        android:src="@drawable/widget_mark" android:importantForAccessibility="no" />
+    <TextView android:id="@+id/widget_number" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1"
+        android:gravity="bottom|start" android:includeFontPadding="false" android:fontFamily="sans-serif-medium"
+        android:text="2" android:textColor="@color/widget_ink" android:maxLines="1"
+        android:textSize="48dp" android:autoSizeTextType="uniform" android:autoSizeMinTextSize="16dp" android:autoSizeMaxTextSize="56dp" />
+    <TextView android:id="@+id/widget_label" android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:fontFamily="sans-serif-medium" android:singleLine="true" android:ellipsize="end"
+        android:text="@string/widget_waiting" android:textColor="@color/widget_ink" android:textSize="15dp" />
+    <TextView android:id="@+id/widget_message" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1"
+        android:gravity="bottom|start" android:fontFamily="sans-serif-medium" android:maxLines="4"
+        android:textColor="@color/widget_ink" android:visibility="gone"
+        android:textSize="17sp" android:autoSizeTextType="uniform" android:autoSizeMinTextSize="9sp" android:autoSizeMaxTextSize="17sp" />
+</merge>

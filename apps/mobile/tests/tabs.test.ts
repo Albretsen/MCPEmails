@@ -3,7 +3,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { CommonActions, StackActions, StackRouter, TabRouter } from '@react-navigation/routers';
 import { languages, translate } from '../src/i18n/index.ts';
-import { attentionHome, badge, labelSize, tabBadges, tabIcons, tabLabel, type TabRoutes } from '../src/navigation/tabs.ts';
+import { attentionHome, badge, labelSize, tabBadges, tabHome, tabIcons, tabLabel, type TabRoutes } from '../src/navigation/tabs.ts';
 import { badgeCount } from '../src/notifications/badge.ts';
 import type { AppData } from '../src/settings/contract.ts';
 
@@ -54,6 +54,16 @@ test('Back to Attention leaves the review and asks for the Attention list', () =
   const home = root.getStateForAction(start, StackActions.popTo('Tabs', attentionHome), rootOptions)!;
   assert.deepEqual(names(home), ['Tabs']);
   assert.deepEqual(home.routes[0].params, attentionHome);
+});
+
+test('any tab opens at its list, without a second set of tabs above a page', () => {
+  const start = root.getRehydratedState({ routes: [{ name: 'Tabs' }, { name: 'Settings' }] }, rootOptions);
+  for (const [tab, list] of [['Attention', 'Feed'], ['Drafts', 'DraftList'], ['Automations', 'AutomationList'], ['Activity', 'Timeline']] as const) {
+    const home = root.getStateForAction(start, StackActions.popTo('Tabs', tabHome(tab)), rootOptions)!;
+    assert.deepEqual(names(home), ['Tabs']);
+    assert.deepEqual(home.routes[0].params, { screen: tab, params: { screen: list, pop: true } });
+  }
+  assert.deepEqual(tabHome('Attention'), attentionHome);
 });
 
 test('Android Back goes to Attention first and then leaves the app', () => {
