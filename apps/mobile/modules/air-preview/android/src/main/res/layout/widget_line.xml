@@ -1,0 +1,19 @@
+<!-- One row high. Also there for a moment before the first drawing. -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@android:id/background"
+    android:layout_width="match_parent" android:layout_height="match_parent"
+    android:background="@drawable/widget_sky" android:clipToOutline="true">
+    <ImageView android:layout_width="106dp" android:layout_height="54dp" android:layout_gravity="bottom|end"
+        android:src="@drawable/widget_corner" android:importantForAccessibility="no" />
+    <LinearLayout android:layout_width="match_parent" android:layout_height="match_parent"
+        android:gravity="center_vertical" android:paddingStart="14dp" android:paddingEnd="12dp">
+        <ImageView android:id="@+id/widget_mark" android:layout_width="27dp" android:layout_height="23dp"
+            android:layout_marginEnd="12dp" android:src="@drawable/widget_mark" android:importantForAccessibility="no" />
+        <TextView android:id="@+id/widget_number" android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:layout_marginEnd="8dp" android:includeFontPadding="false" android:fontFamily="sans-serif-medium"
+            android:textSize="32dp" android:textColor="@color/widget_ink" android:visibility="gone" />
+        <TextView android:id="@+id/widget_label" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1"
+            android:gravity="center_vertical" android:fontFamily="sans-serif-medium" android:maxLines="2" android:textColor="@color/widget_ink"
+            android:textSize="14sp" android:autoSizeTextType="uniform" android:autoSizeMinTextSize="9sp" android:autoSizeMaxTextSize="15sp" />
+    </LinearLayout>
+</FrameLayout>

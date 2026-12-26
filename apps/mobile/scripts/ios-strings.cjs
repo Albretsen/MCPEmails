@@ -23,6 +23,10 @@ const shared = ['Review', 'Attachment', 'No subject', 'Attachments', 'Approve', 
   '{name} wants to send an email', 'New request', 'Expires soon', 'To {value}', 'To {first} and {count} more',
   'An approval expires soon.', '%@ approvals expire soon.', 'A mailbox needs to be reconnected.',
   'Reject', 'From', 'To', 'Cc', 'Bcc', 'Staging · No email will be sent'];
+// The widget's own texts, and those it shares with the app.
+shared.push(...Object.keys(require('../src/i18n/launch.ts').default), 'Attention', 'All caught up',
+  'Friday’s design review', 'Paper samples', 'Expires in less than a minute', 'Expires in {count} min', 'Expires in {count} h',
+  'Expires in 1 day', 'Expires in {count} days');
 function write(folder, file, entries) {
   const lines = Object.entries(entries).map(([key, value]) => {
     if (!value) throw new Error('Missing iOS translation for ' + key);
