@@ -33,6 +33,7 @@ import { graphFetch } from "../mcp-server/outlook-graph.ts";
 import { collisionMetaOf } from "../mcp-server/reply-collision.ts";
 import { decryptStoredToken, encryptForStorage } from "../mcp-server/storage-crypto.ts";
 import { normalizePreview, stripHtmlToText } from "../mcp-server/text-extract.ts";
+import { neutralizeText } from "../mcp-server/text-safety.ts";
 import { settleAfterResponse } from "../mcp-server/request-pipeline.ts";
 import type { WorkspaceRole } from "./auth.ts";
 import { ApiError, invalidRequest } from "./errors.ts";
@@ -42,7 +43,7 @@ import type { HealthRow } from "./mail/health.ts";
 import type { ApiKeyRow, InboxRow, McpSeam } from "./seam.ts";
 import { type Cause, refusalOf, refused } from "./send-refusal.ts";
 
-type StoredDraft = ProviderDraft & DraftReadForSnapshot;
+type StoredDraft = ProviderDraft & DraftReadForSnapshot & { fileAt?: (position: number) => Uint8Array };
 
 type SendState = { status: string; created_at: string };
 
@@ -66,6 +67,10 @@ export interface DraftSeam extends McpSeam {
   releaseFailedDraftSend(apiKey: ApiKeyRow, key: string): Promise<void>;
   isValidEmailAddress(address: string): boolean;
   readDraftForApproval(inbox: InboxRow, draftId: string): Promise<StoredDraft | null>;
+  /** The file at that place of the draft just read, if it still has that name. */
+  readDraftFile(inbox: InboxRow, draftId: string, draft: StoredDraft, wanted: { position: number; name: string }): Promise<
+    { status: "ok"; bytes: Uint8Array } | { status: "changed" | "too_large" | "unavailable" }
+  >;
   /** The same for a page of one mailbox's drafts. Leaves out any that is too large, gone or unreadable. */
   readDraftsForApproval(
     inbox: InboxRow,
@@ -110,6 +115,8 @@ const MAILBOX_MS = 12_000;
 /** The list does not wait longer than this to hear which drafts may already be sent. */
 const OPEN_SENDS_MS = 4_000;
 const READ_MS = 25_000;
+/** A file of up to 25 MB, which Outlook hands over in a second read. */
+const FILE_MS = 45_000;
 const WRITE_MS = 45_000;
 const SEND_MS = 60_000;
 /** One send, and how often a person may confirm that it never arrived and send again. */
@@ -837,7 +844,7 @@ async function shown(caller: DraftCaller, inbox: InboxRow, line: ResolvedDraft, 
     subject: draft.subjectAbsent ? "" : draft.subject,
     text: oversized ? null : text,
     html: oversized ? null : html || null,
-    attachments: (draft.attachments ?? []).map((a) => ({ name: a.filename, size: a.size_bytes })),
+    attachments: (draft.attachments ?? []).map((a) => ({ name: neutralizeText(a.filename), size: a.size_bytes })),
     // Recipients and subject can change whenever the message can be saved again.
     edit: mayEdit(caller) && fits
       ? { body: split?.body ?? null, signature: split?.signature ?? null, quote: split?.quote ?? null }
@@ -876,6 +883,33 @@ export async function readDraft(caller: DraftCaller, args: Record<string, unknow
     // `earlier`: one from before it was changed may have.
     const earlier = state === null && changedSince;
     return { status: "ok" as const, draft: { ...view, unconfirmed: state === "uncertain", again, earlier } };
+  } catch (error) {
+    if (error instanceof ApiError && error.body.code === "invalid_request") throw error;
+    return { status: "failed" as const, reason: problemOf(error) };
+  }
+}
+
+/**
+ * One file of a draft, as bytes. Only of the version on screen, and only the one
+ * that was tapped: its place in the list and the name shown there.
+ */
+export async function draftFile(caller: DraftCaller, args: Record<string, unknown>) {
+  const { version, position, name } = args;
+  if (typeof version !== "string" || typeof name !== "string" || typeof position !== "number" ||
+      !Number.isSafeInteger(position) || position < 0) throw invalidRequest("The file is not valid.");
+  const inbox = await mailboxOf(caller, args.inbox_id);
+  if (!inbox) return { status: "gone" as const };
+  if (!connected(caller, inbox)) return { status: "failed" as const, reason: "reconnect" as const };
+  try {
+    const line = await lineOf(caller, inbox, args.draft_id);
+    if (typeof line === "string") return { status: line };
+    const read = async () => {
+      const draft = await seamOf(caller.env).readDraftForApproval(inbox, line.draftId);
+      if (!draft) return await missing(caller, inbox, line);
+      if (await draftDigest(draft) !== version) return { status: "changed" as const };
+      return await seamOf(caller.env).readDraftFile(inbox, line.draftId, draft, { position, name });
+    };
+    return await within(onMailbox(caller, inbox.id, read), FILE_MS);
   } catch (error) {
     if (error instanceof ApiError && error.body.code === "invalid_request") throw error;
     return { status: "failed" as const, reason: problemOf(error) };
@@ -1390,6 +1424,7 @@ export async function discardDrafts(caller: DraftCaller, args: Record<string, un
 export const DRAFT_OPS = {
   list: { run: listDrafts, limit: "read" },
   read: { run: readDraft, limit: "read" },
+  file: { run: draftFile, limit: "read" },
   open: { run: openDrafts, limit: "read" },
   save: { run: saveDraft, limit: "write" },
   send: { run: sendDraft, limit: "send" },
