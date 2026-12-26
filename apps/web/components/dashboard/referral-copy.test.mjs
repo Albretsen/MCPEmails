@@ -37,7 +37,20 @@ function leaves(value, path = '', out = new Map()) {
   } else out.set(path, value);
   return out;
 }
-const tokens = (s) => [...(String(s).match(/\{\w+\}/g) ?? [])].sort();
+/**
+ * The arguments a message takes, as `{name}`. Read the ICU way, by nesting:
+ * `{free, select, other {...}}` takes `free` just as `{free}` does, and the
+ * text inside its branches is not an argument.
+ */
+function tokens(message) {
+  const names = [];
+  let depth = 0;
+  for (const [brace, name] of String(message).matchAll(/\{\s*(\w*)|\}/g)) {
+    if (brace === '}') depth--;
+    else if (depth++ === 0) names.push(`{${name}}`);
+  }
+  return names.sort();
+}
 
 test('every locale has every referral key, with the same tokens as English', () => {
   const en = leaves(referralCopy('en'));

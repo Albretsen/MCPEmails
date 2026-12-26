@@ -136,7 +136,7 @@ function loadNamespace(locale, ns) {
 
 /**
  * What `locale` renders for these namespaces, or null while a file is still
- * missing. A frozen locale (zh) is laid over English (src/i18n/locale-policy.mjs).
+ * missing. A frozen locale is laid over English (src/i18n/locale-policy.mjs).
  */
 function readyMessages(locale, namespaces, english) {
   if (locale === routing.defaultLocale) return english;

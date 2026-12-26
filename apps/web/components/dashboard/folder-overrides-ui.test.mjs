@@ -109,7 +109,7 @@ test('every locale has every Folders key, without < or an em dash', async () => 
   const keys = (obj, prefix = '') =>
     Object.entries(obj).flatMap(([k, v]) => (typeof v === 'object' ? keys(v, `${prefix}${k}.`) : [`${prefix}${k}`]));
   const want = keys(F).sort();
-  for (const locale of ['en', 'es', 'fr', 'nb', 'de']) {
+  for (const locale of ['en', 'es', 'fr', 'nb', 'de', 'zh']) {
     const messages = (await import(`../../messages/${locale}/dashboard.json`, { with: { type: 'json' } })).default;
     const detail = messages.inboxes.detail;
     assert.equal(typeof detail.advanced, 'string', `${locale}: advanced`);
