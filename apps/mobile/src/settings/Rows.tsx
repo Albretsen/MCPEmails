@@ -91,8 +91,8 @@ type RowProps = {
   // lines keeps room for that many lines of detail. clip shows only one, with the end of a file's name.
   title: string; detail?: string; lines?: number; clip?: boolean; id?: string; icon?: ReactNode; end?: ReactNode;
   onPress?: () => void; selected?: boolean; disabled?: boolean; tone?: 'ink' | 'blue' | 'error';
-  /** How a setting is now, in a word or two at the right. */
-  value?: string;
+  /** How a setting is now, in a word or two at the right, or what shows and changes it. */
+  value?: ReactNode;
   /** What this needs. Looks like the status of an email. */
   status?: MailStatus;
 };
@@ -104,7 +104,9 @@ export function Row({ title, detail, value, status, lines, clip, icon, onPress, 
   const beside = 72 + (icon ? 28 * iconScale(fontScale) + 12 : 0) + (end || selected ? 76 : 36);
   // Beside large text there is no room for it.
   const below = fontScale > 1.3;
-  const now = value && <Words beside={beside} style={[rowStyles.detail, { color: air.muted }, !below && s.value]}>{value}</Words>;
+  const text = typeof value === 'string' ? value : undefined;
+  const now = text ? <Words beside={beside} style={[rowStyles.detail, { color: air.muted }, !below && s.value]}>{text}</Words>
+    : !!value && <View style={below && s.below}>{value}</View>;
   const content = <>
     {icon}
     <View style={rowStyles.copy}>
@@ -122,7 +124,7 @@ export function Row({ title, detail, value, status, lines, clip, icon, onPress, 
   return onPress ? (
     <Touch testID={id} disabled={disabled} accessibilityRole="button" accessibilityState={{ selected, disabled }}
       onPress={() => { feedback(); onPress(); }} style={s.row}>{content}</Touch>
-  ) : <View testID={id} style={s.row} accessible={!end}>{content}</View>;
+  ) : <View testID={id} style={s.row} accessible={!end && value === text}>{content}</View>;
 }
 
 export function Finish({ id, label, action, danger, busy }: {
@@ -149,6 +151,7 @@ const s = StyleSheet.create({
   divider: { height: StyleSheet.hairlineWidth, marginLeft: space[16] },
   row: { ...rowStyles.row, minHeight: 54 },
   value: { flexShrink: 1, maxWidth: '50%', textAlign: 'right' },
+  below: { marginTop: 5, alignItems: 'flex-start' },
   status: { fontWeight: '600' },
 });
 

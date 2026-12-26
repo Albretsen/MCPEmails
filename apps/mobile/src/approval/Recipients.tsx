@@ -2,11 +2,12 @@ import { Field } from '../ui/Field';
 import { t } from '../i18n/index.ts';
 import { AddressValue } from './AddressValue';
 import { type ComponentRef, type ReactNode, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { AppState, Keyboard, Pressable, StyleSheet, Text, useWindowDimensions, View, type ViewStyle } from 'react-native';
+import { AppState, Keyboard, Platform, Pressable, StyleSheet, Text, useWindowDimensions, View, type ViewStyle } from 'react-native';
 import { feedback, panel, useAttention } from '../attention/theme';
 import { breakable } from '../ui/scale.ts';
 import { SymbolView } from '../ui/Symbol';
 import { Touch, space } from '../ui/Touch';
+import { Words } from '../ui/Words';
 import { ErrorText } from '../ui/Air';
 import type { Draft, DraftProblem } from './fixture';
 import { Marked } from './Marked';
@@ -228,7 +229,10 @@ export function Recipients({ form, draft, onChange, simulation, domain, fixedTo,
         if (key === 'recipient' && fixedTo) return (
           <View key={key} accessible accessibilityLabel={label + ' ' + draft[key]} style={[s.row, s.locked, { backgroundColor: air.wash }, stacked && { flexDirection: 'column' }]}>
             <Text style={[s.label, { width: stacked ? undefined : labelWidth, color: air.body }]}>{label}</Text>
-            <Text style={[s.fixed, !stacked && { flex: 1 }, { color: air.body }]}>{draft[key]}</Text>
+            <View style={[s.fixed, !stacked && { flex: 1 }]}>
+              {stacked ? <AddressValue value={draft[key]} style={{ fontSize: 16, color: air.body }} />
+                : <Text style={{ fontSize: 16, color: air.body }}>{breakable(draft[key])}</Text>}
+            </View>
           </View>
         );
         const { before, text: input, after } = lines[key];
@@ -236,6 +240,7 @@ export function Recipients({ form, draft, onChange, simulation, domain, fixedTo,
         const { query, completed } = addressInput(before, input, after);
         const used = [...completed, ...after, ...keys.filter(k => k !== key).flatMap(k => addresses(draft[k]))];
         const offered = offer?.key === key ? offer.entries : undefined;
+        const beside = 72 + (stacked ? 0 : labelWidth);
         const matches = focused !== key ? [] : offered ?? (query.trim() ? suggestions(people, query, used) : []);
         const items = chips.map((address, index) => {
           const lower = address.toLowerCase();
@@ -250,13 +255,13 @@ export function Recipients({ form, draft, onChange, simulation, domain, fixedTo,
                 accessibilityLabel={t('Edit {address} in {field}', { address, field: label }) + (marked ? ', ' + problem!.reason : issue ? ', ' + issue : '')}
                 onPress={() => { feedback(); edit(key, index); }}>
                 {stacked ? <AddressValue value={address} style={{ color: bad ? air.error : air.blue, fontSize: 15 }} />
-                  : <Text style={{ color: bad ? air.error : air.blue, fontSize: 15 }}>{address}</Text>}
+                  : <Text style={{ color: bad ? air.error : air.blue, fontSize: 15 }}>{breakable(address)}</Text>}
                 {!!issue && <Text style={{ color: air.error, fontSize: 13, fontWeight: '600' }}>{issue}</Text>}
               </Pressable>
               <Pressable testID={'remove-' + key + '-' + index} accessibilityRole="button" style={s.remove}
                 accessibilityLabel={t('Remove {address} from {field}', { address, field: label })}
                 onPress={() => { feedback(); change(key, removeFrom(latest.current[key], index)); }}>
-                <Text style={{ fontSize: 20, color: bad ? air.error : air.blue }}>×</Text>
+                <SymbolView name={{ ios: 'xmark', android: 'close' }} size={Platform.OS === 'ios' ? 12 : 18} tintColor={bad ? air.error : air.blue} />
               </Pressable>
             </View>
           );
@@ -301,8 +306,8 @@ export function Recipients({ form, draft, onChange, simulation, domain, fixedTo,
               covered={y => { if (!after.length) onCovered?.((tops.current[key] ?? 0) + y - s.row.minHeight * Math.max(1, fontScale)); }}>
               {matches.map(({ name, address }) => (
                 <Pressable key={address} accessibilityRole="button" style={s.match} onPress={() => { feedback(); add(key, address); settle(key); }}>
-                  {!!name && <Text style={{ color: air.ink, fontWeight: '600' }}>{name}</Text>}
-                  <Text style={{ color: air.blue }}>{address}</Text>
+                  {!!name && <Words beside={beside} style={{ color: air.ink, fontSize: 14, fontWeight: '600' }}>{name}</Words>}
+                  <Words beside={beside} style={{ color: air.blue, fontSize: 14 }}>{address}</Words>
                 </Pressable>
               ))}
               {offered && !offered.length && <View style={s.reason}><ErrorText field message={t('This contact has no email address.')} /></View>}
@@ -324,7 +329,7 @@ const s = StyleSheet.create({
   label: { paddingTop: 10, fontSize: 16 },
   // As wide as the panel, like the signature and the quote.
   locked: { marginHorizontal: -16, paddingHorizontal: 16 },
-  fixed: { fontSize: 16, paddingVertical: 10 },
+  fixed: { paddingVertical: 10 },
   chips: { flexDirection: 'row', alignItems: 'center', gap: 5, flexWrap: 'wrap' },
   chip: { flexDirection: 'row', alignItems: 'center', maxWidth: '100%', minHeight: 44, paddingLeft: 12, borderRadius: 14, borderCurve: 'continuous' },
   address: { flexShrink: 1, minHeight: 44, justifyContent: 'center', paddingVertical: 4 },

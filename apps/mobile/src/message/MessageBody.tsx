@@ -4,8 +4,10 @@ import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-na
 import { useInlineControls } from '../approval/ReviewControls';
 import { feedback, useAttention } from '../attention/theme';
 import { useReducedMotion } from '../ui/Motion';
+import { iconScale } from '../ui/scale.ts';
 import { SymbolView } from '../ui/Symbol';
 import { Touch, space } from '../ui/Touch';
+import { Words } from '../ui/Words';
 import { leftOut, page } from './document.ts';
 import { exchange, offer, start } from './exchange.ts';
 import type { Formatted, LoadFormatted } from './formatted.ts';
@@ -87,10 +89,10 @@ function Both({ text, load, version }: { text: string; load?: LoadFormatted; ver
   return <View ref={frame} onTouchStart={() => { opened.current.touched = true; }}>
     <Touch testID="show-formatting" accessibilityRole={now.look === 'none' ? 'text' : 'button'} accessibilityState={{ busy: waits && now.asked }}
       disabled={!load || now.look === 'none'} onPress={press} style={s.offer}>
-      <View style={s.icon}>{waits && now.asked ? <ActivityIndicator size="small" color={air.blue} />
+      <View style={{ width: 20 * iconScale(fontScale), alignItems: 'center' }}>{waits && now.asked ? <ActivityIndicator size="small" color={air.blue} />
         : <SymbolView name={looks ? { ios: 'text.alignleft', android: 'notes' } : { ios: 'textformat', android: 'match_case' }}
           size={18} tintColor={now.look === 'none' ? air.muted : air.blue} />}</View>
-      <Text style={[s.label, { color: now.look === 'none' ? air.muted : air.blue }]}>{line}</Text>
+      <Words beside={80} style={[s.label, { color: now.look === 'none' ? air.muted : air.blue }]}>{line}</Words>
     </Touch>
     {!looks && <MessageText text={text} />}
     {/* Drawn out of sight first, and kept: going back and forth takes no time. */}
@@ -110,7 +112,6 @@ function Both({ text, load, version }: { text: string; load?: LoadFormatted; ver
 
 const s = StyleSheet.create({
   offer: { minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: space[8], marginTop: -space[12], marginBottom: space[4] },
-  icon: { width: 20, alignItems: 'center' },
   label: { flexShrink: 1, fontSize: 16, fontWeight: '500' },
   look: { gap: space[16] },
   // As wide as it will be, so it is drawn at the right size.

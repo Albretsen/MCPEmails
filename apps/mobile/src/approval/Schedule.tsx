@@ -78,7 +78,7 @@ export function Schedule({ value, onChange, reveal }: Props) {
         const title = mode === 'date' ? t('Date') : t('Time');
         const label = mode === 'date' ? t('Send date') : t('Send time');
         return Platform.OS === 'ios' ?
-          <Row key={mode} title={title} end={<DateTimePicker {...options(mode)} display="compact" testID={'schedule-' + mode} accessibilityLabel={label}
+          <Row key={mode} title={title} value={<DateTimePicker {...options(mode)} display="compact" testID={'schedule-' + mode} accessibilityLabel={label}
             themeVariant={air.dark ? 'dark' : 'light'} accentColor={air.blue} />} /> :
           <Row key={mode} id={'schedule-' + mode} title={title} detail={mode === 'date' ? shortDate(date) : clock(date)}
             onPress={() => { Keyboard.dismiss(); DateTimePickerAndroid.open(options(mode)); }} />;

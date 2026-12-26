@@ -55,7 +55,7 @@ function Time({ value, label, disabled, wrong, choose }: {
   const date = wallTime(value);
   const change = (_: unknown, chosen: Date) => choose(chosen.getHours() * 60 + chosen.getMinutes());
   return <View>
-    {Platform.OS === 'ios' ? <Row title={label} end={<DateTimePicker accessibilityLabel={label} value={date} disabled={disabled}
+    {Platform.OS === 'ios' ? <Row title={label} value={<DateTimePicker accessibilityLabel={label} value={date} disabled={disabled}
       mode="time" display="compact" accentColor={air.blue} themeVariant={air.dark ? 'dark' : 'light'} onValueChange={change} />} />
       : <Row title={label} disabled={disabled} value={clock(date)}
         onPress={() => DateTimePickerAndroid.open({ mode: 'time', value: date, onValueChange: change })} />}

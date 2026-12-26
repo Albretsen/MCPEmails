@@ -13,6 +13,8 @@ import { SheetBanner } from '../notifications/BannerLayer';
 import { pushLook } from '../notifications/pushLook.ts';
 import { usePushPreference } from '../notifications/useApprovalPush';
 import { Action, ErrorText, fill } from '../ui/Air';
+import { PAGE } from '../ui/bars.ts';
+import { PageFrame } from '../ui/Header';
 import { useReducedMotion } from '../ui/Motion';
 import { Switch } from '../ui/Switch';
 import { SymbolView } from '../ui/Symbol';
@@ -184,8 +186,8 @@ export function AskCard({ store, card, hide, keep, open }: {
       {locked && <Text style={[s.text, { color: air.body }]}>{t('Ask a workspace owner to change this.')}</Text>}
       {single && <View style={s.single}>
         <View style={{ flex: 1, gap: 3 }}>
-          <Text style={[s.label, { color: air.ink }]}>{t('Ask me before sending')}</Text>
-          <Text style={[s.text, { color: air.muted }]}>{single.email}</Text>
+          <Words beside={150} style={[s.label, { color: air.ink }]}>{t('Ask me before sending')}</Words>
+          <Words beside={150} style={[s.text, { color: air.muted }]}>{single.email}</Words>
         </View>
         <AskSwitch box={single} switches={switches} chosen={keep} />
       </View>}
@@ -224,7 +226,7 @@ function AskMailboxes({ store, close }: { store: AskStore; close: () => void }) 
       </Touch>
     </View>
     <Waiting shown={store.stale} />
-    <ScrollView nestedScrollEnabled style={{ flex: 1 }} contentInsetAdjustmentBehavior="never"
+    <PageFrame><ScrollView nestedScrollEnabled style={{ flex: 1 }} contentInsetAdjustmentBehavior="never"
       contentContainerStyle={[s.list, { paddingBottom: inset.bottom + space[24],
         paddingHorizontal: Math.max(space[20], inset.left, inset.right) }]}>
       <Text style={[s.text, { color: air.body, textAlign: 'center' }]}>
@@ -246,7 +248,7 @@ function AskMailboxes({ store, close }: { store: AskStore; close: () => void }) 
         {[fixed.length < boxes.length && t('Changes save right away.'),
           fixed.length > 0 && t('Ask a workspace owner to change the locked mailboxes.')].filter(Boolean).join(' ')}
       </Text>
-    </ScrollView>
+    </ScrollView></PageFrame>
   </>;
 }
 
@@ -268,10 +270,10 @@ const s = StyleSheet.create({
   label: { fontSize: 17, fontWeight: '500', letterSpacing: -.25 },
   single: { flexDirection: 'row', alignItems: 'center', gap: space[12], marginTop: space[8] },
   handle: { width: 36, height: 4, borderRadius: 2, alignSelf: 'center', marginTop: space[8] },
-  bar: { flexDirection: 'row', alignItems: 'center', gap: space[8], paddingTop: space[16], paddingBottom: space[8] },
+  bar: { flexDirection: 'row', alignItems: 'center', gap: space[8], paddingTop: space[16] },
   side: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
   done: { width: 40, height: 40, borderRadius: 20, backgroundColor: fill.solid, alignItems: 'center', justifyContent: 'center' },
   heading: { flex: 1, textAlign: 'center', fontSize: 17, fontWeight: '600', letterSpacing: -.25 },
-  list: { gap: space[16], paddingTop: space[4], width: '100%', maxWidth: 600, alignSelf: 'center' },
+  list: { gap: space[16], paddingTop: space[20], width: '100%', maxWidth: PAGE, alignSelf: 'center' },
   note: { fontSize: 14, lineHeight: 20, textAlign: 'center' },
 });

@@ -85,7 +85,7 @@ function Choice({ label, id, onPress, mark, detail, first, disabled }: {
         !first && { borderTopWidth: StyleSheet.hairlineWidth, borderColor: air.line }]}>
       <SetupMark name={mark} />
       <View style={[s.grow, s.rowLabel]}>
-        <Text style={[s.label, { color: air.ink }]}>{label}</Text>
+        <Words beside={170} page={540} style={[s.label, { color: air.ink }]}>{label}</Words>
         {!!detail && <Text style={[s.caption, { color: air.muted }]}>{detail}</Text>}
       </View>
       <SymbolView size={16} tintColor={air.muted} name={{ ios: 'chevron.right', android: 'chevron_right' }} />
@@ -180,7 +180,7 @@ export function Setup({ auth, browser, store, workspaceId, canConnect = true, st
           </Section>
         </>}
         {step === 'approvals' && !current && assistant && <View style={[panel, s.card, { backgroundColor: air.paper }]}>
-          <Text style={[s.label, { color: air.ink }]}>{t('Check assistant access')}</Text>
+          <Words beside={88} page={540} style={[s.label, { color: air.ink }]}>{t('Check assistant access')}</Words>
           <Text style={[s.instruction, { color: air.body }]}>{t('Ask {name} after connecting your inbox.', { name: assistant === 'Other' ? t('your assistant') : assistant })}</Text>
           <Text selectable style={[s.instruction, { color: air.ink }]}>“{testPrompt}”</Text>
           <TextButton testID="setup-share-prompt" label={t('Copy or share prompt')} onPress={() => void share(testPrompt)} />
