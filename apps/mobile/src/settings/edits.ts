@@ -93,6 +93,7 @@ export function createEdits({ shelf, outbox, copies, name, data, refresh, load, 
   const listeners = new Set<() => void>();
   let version = 0;
   const changed = () => { version++; listeners.forEach(notify => notify()); };
+  shelf.late?.(changed);
   const views = new WeakMap<AppData, { version: number; view: AppData }>();
 
   const pending = (key: Name) => outbox.find<Edit>(kind, requestKey(key));
@@ -113,13 +114,17 @@ export function createEdits({ shelf, outbox, copies, name, data, refresh, load, 
     return edit?.shown === key.revision ? { ...key, revision: edit.item.revision } : own?.shown === key.revision ? { ...key, revision: own.now.revision } : key;
   }
 
-  /** Nothing of a file stays once the text it was added to is saved or thrown away. */
-  function tidyFiles() {
+  /** The files that some text still needs. */
+  function wanted() {
     const edits = outbox.snapshot().flatMap(entry => entry.kind === kind ? (entry.value as Edit).change.draft.attachments ?? [] : []);
     const typing = typed.all<RequestTyping>('request/');
-    const wanted = [...[...edits, ...typing.flatMap(({ files }) => files ?? [])].flatMap(file => fileKey(file) ?? []),
+    return [...[...edits, ...typing.flatMap(({ files }) => files ?? [])].flatMap(file => fileKey(file) ?? []),
       ...typing.flatMap(({ next }) => next.files ?? []).map(({ uri }) => addedKey(uri))];
-    for (const key of added.keys()) if (!wanted.includes(key)) added.delete(key);
+  }
+  /** Nothing of a file stays once the text it was added to is saved or thrown away. */
+  function tidyFiles() {
+    const now = wanted();
+    for (const key of added.keys()) if (!now.includes(key)) added.delete(key);
     return shelf.onlyFiles(wanted);
   }
 
@@ -174,11 +179,12 @@ export function createEdits({ shelf, outbox, copies, name, data, refresh, load, 
       return { refused: result };
     },
     merge: (first, second) => ({ ...second, item: first.item }),
-    after: (edit, done) => {
+    after: (edit, done, first) => {
       const { attachments } = edit.change.draft;
-      // The server has these files now, and calls them something else.
-      const there = attachments?.map(file => fileKey(file) && done.draft?.attachments?.find(({ name, mime, size }) =>
-        name === file.name && mime === file.mime && size === file.size) || file);
+      // The server has the files of the first one now, in the same order. It names a file by its place in one version, so
+      // also those it had before are called something else once one is taken out.
+      const had = first.change.draft.attachments ?? [];
+      const there = attachments?.map(file => done.draft?.attachments?.[had.findIndex(({ id }) => id === file.id)] ?? file);
       return { ...edit, item: done, change: { ...edit.change, draft: { ...edit.change.draft, ...(there ? { attachments: there } : {}) } } };
     },
     back({ item, box, change }, refused) {
@@ -252,8 +258,10 @@ export function createEdits({ shelf, outbox, copies, name, data, refresh, load, 
       const box = latest?.mailboxes.find(row => row.id === change.mailboxId);
       if (!latest || !item || !box || !change.draft || !canAct({ ...latest, attention: [item] }, { ...change, revision: item.revision })) return false;
       const { attachments, ...draft } = change.draft;
+      // The page can have been drawn before the last edit arrived, when these files were still called something else.
+      const there = [...pending(item)?.change.draft.attachments ?? [], ...item.draft!.attachments ?? []];
       const files = attachments?.map((file): AttachmentInfo => {
-        if ('id' in file) return file;
+        if ('id' in file) return there.find(({ name }) => name === file.name) ?? file;
         const id = name();
         void shelf.putFile('file/' + id, file.bytes);
         return { id: onPhone + id, name: file.name, mime: file.mime, size: file.bytes.length };

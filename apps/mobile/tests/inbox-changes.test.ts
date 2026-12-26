@@ -5,7 +5,7 @@ import { createSettingsClient } from '../src/settings/client.ts';
 import type { AppData, NotificationPreferences } from '../src/settings/contract.ts';
 import { createInboxChanges } from '../src/settings/inboxChanges.ts';
 import { inboxClient } from '../src/settings/inboxClient.ts';
-import { sampleSettings } from '../src/settings/presentation.ts';
+import { sampleSettings, type InboxChange } from '../src/settings/presentation.ts';
 import { createOutbox } from '../src/storage/outbox.ts';
 import { createStore } from '../src/storage/store.ts';
 
@@ -19,7 +19,8 @@ const copy = <T,>(value: T): T => JSON.parse(JSON.stringify(value));
 function office() {
   const data = sampleSettings();
   const [first, second] = data.mailboxes;
-  const server = { data, online: true, /** Of the next write: only its answer is lost. */ lost: false, status: undefined as number | undefined, writes: [] as unknown[], reads: 0 };
+  const server = { data, online: true, /** Of the next write: only its answer is lost. */ lost: false,
+    /** With the next answer the connection goes as well. */ cut: false, status: undefined as number | undefined, writes: [] as unknown[], reads: 0 };
   const failure = () => Object.assign(new Error('Request failed'), server.status ? { status: server.status } : {});
   async function write(what: unknown, run: () => void) {
     await soon();
@@ -27,7 +28,8 @@ function office() {
     server.writes.push(what);
     if (server.status) throw failure();
     run();
-    if (server.lost) { server.lost = false; throw new Error('No answer'); }
+    if (server.cut) server.online = server.cut = false;
+    if (server.lost || !server.online) { server.lost = false; throw new Error('No answer'); }
   }
   const find = (id: string) => data.mailboxes.find(box => box.id === id)!;
 
@@ -75,6 +77,7 @@ test('a switch moves at once, and taps while it is being saved become one more c
   const before = first.notifications;
   const { shown, save, app } = phone();
   await settle();
+  const other = shown()[1];
   assert.equal(save([first.id], { notifications: { enabled: false } }), true);
   assert.equal(shown()[0].enabled, false);
   assert.equal(app.account.mailboxes[0].notifications.enabled, true);
@@ -82,12 +85,13 @@ test('a switch moves at once, and taps while it is being saved become one more c
   save([first.id], { notifications: { payloadMode: 'rich' } });
   save([first.id], { notifications: { enabled: true } });
   const all = { enabled: true, payloadMode: 'rich', ...quiet };
-  assert.deepEqual(shown()[0], { ...all, name: 'Alex' });
+  // In the inbox it was made for, and in no other.
+  assert.deepEqual(shown(), [{ ...all, name: 'Alex' }, other]);
   await settle();
   assert.deepEqual(server.writes, [[first.id, { ...before, enabled: false }], [first.id, all]]);
   assert.deepEqual(first.notifications, all);
   // Nothing moved on the screen when the server had it.
-  assert.deepEqual(shown()[0], { ...all, name: 'Alex' });
+  assert.deepEqual(shown(), [{ ...all, name: 'Alex' }, other]);
 });
 
 test('without a connection it stays as it was chosen, also after the app was closed, and is saved when there is one', async () => {
@@ -153,6 +157,29 @@ test('a lost answer is no lost change: it isn’t written twice and nobody is to
   assert.deepEqual([back, outbox.snapshot()], [[], []]);
 });
 
+test('chosen again after a lost answer: the server ends with the last choice, and nobody is told', async () => {
+  const at = (quietStart: number): InboxChange => ({ notifications: { quietStart } });
+  // Back to what it was, on to something else, and the same for a name.
+  const choices: [InboxChange, InboxChange, unknown][] = [[at(1380), at(1320), 1320], [at(1380), at(1260), 1260],
+    [{ name: 'Al' }, { name: 'Alex' }, 'Alex'], [{ name: 'Al' }, { name: 'Alex S' }, 'Alex S']];
+  for (const stale of [true, false]) for (const [once, again, last] of choices) {
+    const { server, first, phone } = office();
+    first.notifications = { ...first.notifications, ...quiet };
+    const { save, shown, back, tick, app, outbox } = phone();
+    server.cut = true;
+    save([first.id], once);
+    await settle();
+    assert.equal(server.online, false);
+    save([first.id], again);
+    await settle();
+    server.online = true;
+    app.stale = stale;
+    await tick();
+    const [now, here] = 'name' in again ? [first.displayName, shown()[0].name] : [first.notifications.quietStart, shown()[0].quietStart];
+    assert.deepEqual([now, here, back, outbox.snapshot()], [last, last, [], []]);
+  }
+});
+
 test('what the server refuses goes back, and trouble there is waited out for a while', async () => {
   const { server, first, phone } = office();
   const { save, shown, back, tick } = phone();
@@ -208,10 +235,11 @@ test('what can’t be saved is not chosen: hours that are no period, an inbox th
 test('a name is saved the way the server writes it, next to everything else about its inbox', async () => {
   const { server, first, phone } = office();
   const { save, shown, back, tick, app } = phone();
+  const other = shown()[1];
   server.online = false;
   save([first.id], { name: '  Alex \n <Studio>  ' });
   save([first.id], { notifications: { enabled: false } });
-  assert.deepEqual([shown()[0].name, shown()[0].enabled], ['Alex Studio', false]);
+  assert.deepEqual([shown()[0].name, shown()[0].enabled, shown()[1]], ['Alex Studio', false, other]);
   await settle();
   server.online = true;
   app.stale = true;

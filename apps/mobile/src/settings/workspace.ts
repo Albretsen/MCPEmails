@@ -36,8 +36,8 @@ export const lasting = (request: Request, { userId, workspaceId }: { userId: str
  * on: the default can change, and an open app must not move with it.
  */
 export function workspaceVisit(request: Request, chosen: string | undefined, lost: (id: string) => void, shown?: (id: string) => void,
-  /** Every whole answer about this workspace, for the next time the app opens. */
-  keep?: (data: AppData) => void) {
+  /** Every whole answer about this workspace, for the next time the app opens. Nobody gets it before this has ended. */
+  keep?: (data: AppData) => Promise<void>) {
   let live = true;
   let id = chosen;
   function leave() {
@@ -68,7 +68,11 @@ export function workspaceVisit(request: Request, chosen: string | undefined, los
       if (id && result.workspaceId !== id) throw new Error('Workspace changed');
       if (!id) { id = result.workspaceId; shown?.(id); }
     }
-    if (keep && isAppData(result) && result.workspaceId === id) keep(result);
+    // The answer to a tapped notification looks the same and holds that one request only.
+    if (keep && path !== '/settings/review' && isAppData(result) && result.workspaceId === id) {
+      await keep(result);
+      if (!live) throw new Error('Workspace changed');
+    }
     return result;
   };
   sessions.set(bound, sessionRequest(request));

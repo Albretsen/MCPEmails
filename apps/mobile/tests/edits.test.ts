@@ -18,6 +18,8 @@ const account = (attention: AttentionItem[], activity: Partial<ActivityEntry>[] 
   ({ user: { id: 'casey', email: '' }, workspaceId: 'w', canWrite: true, noDelivery: false, mailboxes: [box], attention, activity }) as unknown as AppData;
 const text = (item: AttentionItem | undefined) => item?.draft?.body;
 const bytes = (text: string) => new TextEncoder().encode(text);
+/** A file as the server names it: by its place in one version of a request. */
+const inFile = (place: number, name: string, size = 3) => ({ id: 'server-' + place, name, mime: 'text/plain', size });
 
 /** A phone, its server, and the app opened on it as often as needed. */
 function setup(first = account([request()])) {
@@ -30,30 +32,36 @@ function setup(first = account([request()])) {
     seen: first as AppData | undefined, reads: true,
     online: true, refuse: undefined as { status: number; reason?: string } | undefined,
     /** Holds every change until the test lets it go. */
-    hold: undefined as Promise<void> | undefined, lost: false, asked: [] as ApprovalChange[],
+    hold: undefined as Promise<void> | undefined, lost: false, asked: [] as ApprovalChange[], loads: 0,
   };
   const reload = async () => { if (server.online && server.reads) server.seen = server.truth; };
+  /** Every file that is there already is named as this version has it. */
+  const knows = ({ draft }: ApprovalChange, item: AttentionItem) => (draft!.attachments ?? []).every(file =>
+    !('id' in file) || item.draft!.attachments!.some(own => JSON.stringify(own) === JSON.stringify(file)));
   /** What the server does with an edit. */
   function write(change: ApprovalChange) {
     const { attachments, ...draft } = change.draft!;
-    const files = attachments?.map((file: EditAttachment, i) => 'id' in file ? file
-      : { id: 'server-' + i, name: file.name, mime: file.mime, size: file.bytes.length });
+    const files = attachments?.map((file: EditAttachment, i) => inFile(i, file.name, 'id' in file ? file.size : file.bytes.length));
     server.truth = { ...server.truth, attention: server.truth.attention.map(item => item.id !== change.id ? item : { ...item, revision: item.revision + 1, subject: draft.subject,
       recipients: draft.to, ...(item.edit ? { edit: { ...item.edit, body: draft.body } } : {}),
       draft: { ...item.draft!, ...draft, body: item.edit ? item.draft!.body.replace(item.edit.body, draft.body) : draft.body, attachments: files ?? item.draft!.attachments } }) };
   }
   const refused = (answer: { status: number; reason?: string }) => Object.assign(new Error('Refused'), answer);
+  const reach = () => { if (!server.online) throw new Error('No connection'); };
   async function load() {
-    if (!server.online) throw new Error('No connection');
+    server.loads++;
+    reach();
     return server.truth;
   }
   async function change(change: ApprovalChange) {
     assert.equal(Number.isInteger(change.revision), true, 'the server knows whole numbers only');
-    await load();
+    reach();
     server.asked.push(change);
     await server.hold;
     if (server.refuse) throw refused(server.refuse);
-    if (server.truth.attention.find(item => item.id === change.id)?.revision !== change.revision) throw refused({ status: 409 });
+    const item = server.truth.attention.find(item => item.id === change.id);
+    if (item?.revision !== change.revision) throw refused({ status: 409 });
+    if (!knows(change, item)) throw refused({ status: 400 });
     write(change);
     if (server.lost) { server.lost = false; throw new Error('No connection'); }
     return server.truth;
@@ -61,13 +69,14 @@ function setup(first = account([request()])) {
   let files = 0;
   /** Where the form and the viewer read what somebody added. The phone may empty it. */
   const cache = new Map<string, Uint8Array>();
+  const read: string[] = [];
   const copies = {
     has: (uri: string) => cache.has(uri), drop: (uri: string) => { cache.delete(uri); },
-    async read(uri: string) { await undefined; return cache.get(uri) ?? assert.fail('gone'); },
+    async read(uri: string) { read.push(uri); await undefined; return cache.get(uri) ?? assert.fail('gone'); },
     async write(uri: string, bytes: Uint8Array) { cache.set(uri, bytes); },
   };
   return {
-    server, shelf, write, reload, cache,
+    server, shelf, write, reload, cache, read,
     typed: () => shelf().get<RequestTyping>('typed/' + requestKey(request())),
     type: (typing: RequestTyping | undefined) => shelf().set('typed/' + requestKey(request()), typing),
     start() {
@@ -112,7 +121,8 @@ test('the page shows what was saved at once, and the server gets it as a change 
   phone.server.online = true;
   await app.tick();
   assert.deepEqual(phone.server.asked.map(({ revision, action, draft }) => [revision, action, draft!.body]), [[5, 'edit', 'See you at eleven.']]);
-  assert.deepEqual(app.outbox.snapshot(), []);
+  // Its answer says it all.
+  assert.deepEqual([app.outbox.snapshot(), phone.server.loads], [[], 0]);
   // For whoever looks at it nothing happened, and a decision names the server’s number.
   assert.deepEqual([app.shown()!.revision, text(app.shown())], [item.revision, 'See you at eleven.']);
   assert.equal(app.known(app.shown()!).revision, 6);
@@ -294,6 +304,47 @@ test('a save whose answer was lost is not made twice, and nobody hears that some
   assert.deepEqual([app.outbox.snapshot(), app.returned(), app.known(app.shown()!).revision], [[], [], 6]);
 });
 
+test('saved again after a lost answer: the server gets both in order, and a decision goes to the last words', async () => {
+  for (const closed of [false, true]) {
+    const phone = setup();
+    let app = phone.start();
+    phone.server.lost = true;
+    await app.save({ summary: 'One' });
+    await settle();
+    assert.deepEqual([text(phone.server.truth.attention[0]), app.outbox.snapshot().length], ['One', 1]);
+    phone.server.online = false;
+    if (closed) { app.stop(); app = phone.start(); }
+    await app.save({ summary: 'Two' });
+    const decided = app.arrived(app.shown()!);
+    await app.tick();
+    assert.equal(text(app.shown()), 'Two');
+    phone.server.online = true;
+    await phone.reload();
+    await app.tick();
+    assert.deepEqual([text(phone.server.truth.attention[0]), text(app.shown()), app.returned(), app.outbox.snapshot()], ['Two', 'Two', [], []]);
+    assert.deepEqual(phone.server.asked.map(({ revision, draft }) => [revision, draft!.body]), [[5, 'One'], [6, 'Two']]);
+    const item = await decided;
+    assert.deepEqual([item?.revision, text(item)], [7, 'Two']);
+  }
+});
+
+test('saved again after a lost answer, and changed by somebody else: the last text comes back', async () => {
+  const phone = setup();
+  const app = phone.start();
+  phone.server.lost = true;
+  await app.save({ summary: 'One' });
+  await settle();
+  phone.server.online = false;
+  await app.save({ summary: 'Two' });
+  const [item] = phone.server.truth.attention;
+  phone.write(approvalEdit(item, { ...reviewDraft(item.draft!, ''), summary: 'Theirs' }));
+  phone.server.online = true;
+  await phone.reload();
+  await app.tick();
+  assert.deepEqual([text(phone.server.truth.attention[0]), text(app.shown()), phone.server.asked.length], ['Theirs', 'Theirs', 1]);
+  assert.deepEqual(app.returned().map(({ why, next }) => [why, next.summary]), [['changed', 'Two']]);
+});
+
 test('a decision waits for the words it is about, and never goes to others', async () => {
   const phone = setup();
   phone.server.online = false;
@@ -363,13 +414,118 @@ test('a second edit names a file as the server does, once it has it', async () =
   assert.deepEqual(phone.server.asked[1].draft!.attachments, [{ id: 'server-0', name: 'notes.txt', mime: 'text/plain', size: 3 }]);
 });
 
+test('files in another order, and a new one that looks like the one it replaces, are not mixed up by the next edit', async () => {
+  const names = ['a.txt', 'b.txt', 'c.txt'];
+  const like = { name: 'a.txt', mime: 'text/plain', bytes: bytes('xyz') };
+  /** `make` saves the edits, and none of them has arrived when it is done. */
+  async function sent(first: AttentionItem, make: (app: ReturnType<ReturnType<typeof setup>['start']>) => Promise<void>) {
+    const phone = setup(account([first]));
+    const app = phone.start();
+    let go = () => {};
+    phone.server.hold = new Promise(resolve => { go = resolve; });
+    await make(app);
+    go();
+    await settle();
+    assert.deepEqual([app.returned(), app.outbox.snapshot()], [[], []]);
+    return phone.server.asked.map(({ draft }) => draft!.attachments?.map(file => 'id' in file ? file.id + ' ' + file.name : new TextDecoder().decode(file.bytes)));
+  }
+  // Three files are added. Then one of them is replaced, and then the text is changed.
+  assert.deepEqual(await sent(request(), async app => {
+    await app.save({ attachments: names }, names.map(name => ({ ...like, name, bytes: bytes('abc') })));
+    await settle();
+    const [, b, c] = app.shown()!.draft!.attachments!;
+    await app.save({ attachments: ['c.txt', 'a.txt', 'b.txt'] }, [c, like, b]);
+    await app.save({ summary: 'More' }, app.shown()!.draft!.attachments);
+  }), [['abc', 'abc', 'abc'], ['server-2 c.txt', 'xyz', 'server-1 b.txt']]);
+  // The first edit leaves the files alone.
+  assert.deepEqual(await sent(request(), async app => {
+    await app.save({ summary: 'One' });
+    await settle();
+    await app.save({ attachments: ['a.txt'] }, [like]);
+  }), [undefined, ['xyz']]);
+  // The request had them already.
+  const files = names.map((name, i) => inFile(i, name));
+  assert.deepEqual(await sent(request({ draft: { ...request().draft!, attachments: files } }), async app => {
+    await app.save({ attachments: ['c.txt', 'a.txt', 'b.txt'] }, [files[2], like, files[1]]);
+    await settle();
+    await app.save({ summary: 'More' }, app.shown()!.draft!.attachments);
+  }), [['server-2 c.txt', 'xyz', 'server-1 b.txt'], ['server-0 c.txt', 'server-1 a.txt', 'server-2 b.txt']]);
+});
+
+test('without one of its files a request has the others under new ids, and the edit after that finds them', async () => {
+  const names = ['a.txt', 'b.txt', 'c.txt'];
+  const files = names.map((name, i) => inFile(i, name));
+  // The answer of the first one is lost, or it is on its way while the second one is made.
+  for (const lost of [true, false]) {
+    const phone = setup(account([request({ draft: { ...request().draft!, attachments: files } })]));
+    const app = phone.start();
+    let go = () => {};
+    if (lost) phone.server.lost = true; else phone.server.hold = new Promise(resolve => { go = resolve; });
+    await app.save({ attachments: ['b.txt', 'c.txt'] }, files.slice(1));
+    await settle();
+    await app.save({ summary: 'Without the first' }, app.shown()!.draft!.attachments);
+    go();
+    await phone.reload();
+    await app.tick();
+    assert.deepEqual([app.returned(), app.outbox.snapshot(), text(phone.server.truth.attention[0])], [[], [], 'Without the first']);
+    assert.deepEqual(app.shown()!.draft!.attachments, [inFile(0, 'b.txt'), inFile(1, 'c.txt')]);
+  }
+
+  // It arrived while the form was open, so what is saved now still has the old ids.
+  const phone = setup(account([request({ draft: { ...request().draft!, attachments: files } })]));
+  const app = phone.start();
+  await app.save({ attachments: ['b.txt', 'c.txt'] }, files.slice(1));
+  const opened = app.shown()!;
+  await settle();
+  assert.deepEqual(app.shown()!.draft!.attachments, [inFile(0, 'b.txt'), inFile(1, 'c.txt')]);
+  await app.save({ summary: 'Without the first' }, opened.draft!.attachments, app.shown());
+  await settle();
+  assert.deepEqual([app.returned(), text(phone.server.truth.attention[0])], [[], 'Without the first']);
+
+  // So does one from this phone that the server has by now, and the phone no longer.
+  await app.save({ attachments: ['b.txt', 'new.txt'] }, [inFile(0, 'b.txt'), { name: 'new.txt', mime: 'text/plain', bytes: bytes('New') }]);
+  const added = app.shown()!.draft!.attachments!;
+  await settle();
+  await app.tidy(phone.server.seen!);
+  assert.equal(await app.file(added[1]), undefined);
+  await app.save({ summary: 'With a new one' }, added, app.shown());
+  await settle();
+  assert.deepEqual([app.returned(), text(phone.server.truth.attention[0])], [[], 'With a new one']);
+  assert.deepEqual(phone.server.asked.at(-1)!.draft!.attachments, [inFile(0, 'b.txt'), inFile(1, 'new.txt')]);
+});
+
+test('a file that came back with its text goes along when that is saved again', async () => {
+  const phone = setup();
+  phone.server.online = false;
+  const app = phone.start();
+  const notes = { name: 'notes.txt', mime: 'text/plain', bytes: bytes('Some notes') };
+  await app.save({ summary: 'With notes', attachments: ['notes.txt'] }, [notes]);
+  phone.write(approvalEdit(request(), { ...reviewDraft(request().draft!, ''), summary: 'Theirs' }));
+  phone.server.online = true;
+  await phone.reload();
+  await app.tick();
+  const { item, base, next, files } = phone.typed()!;
+  await app.save(next, files, item, base);
+  await settle();
+  assert.deepEqual(phone.server.asked.map(({ revision, draft }) => [revision, draft!.body, draft!.attachments]), [[6, 'With notes', [notes]]]);
+});
+
+test('a request whose files the server doesn’t list is saved without a word about them', async () => {
+  const { attachments: _, ...draft } = request().draft!;
+  const phone = setup(account([request({ draft })]));
+  const app = phone.start();
+  await app.save({ summary: 'Mine' });
+  await settle();
+  assert.deepEqual([text(phone.server.truth.attention[0]), 'attachments' in phone.server.asked[0].draft!], ['Mine', false]);
+});
+
 test('a file that is gone from the phone is said to be, and the rest comes back', async () => {
   const phone = setup();
   phone.server.online = false;
   const app = phone.start();
   await app.save({ summary: 'Both', attachments: ['a.txt', 'b.txt'] }, ['a.txt', 'b.txt'].map(name => ({ name, mime: 'text/plain', bytes: bytes(name) })));
   const [a, b] = app.shown()!.draft!.attachments!;
-  await phone.shelf().onlyFiles(['file/' + b.id.slice('local:'.length)]);
+  await phone.shelf().onlyFiles(() => ['file/' + b.id.slice('local:'.length)]);
   phone.server.online = true;
   await app.tick();
   const typing = phone.typed()!;
@@ -420,6 +576,15 @@ test('typed text stays as long as there is something to save it to, or somebody 
     const moved = phone.shelf().get<RequestTyping>('typed/' + requestKey(next))!;
     assert.deepEqual([moved.item, moved.base, moved.next, moved.why], [next, next, typing.next, why && 'changed']);
   }
+
+  // Not over what somebody has typed there by now.
+  const phone = setup();
+  const app = phone.start();
+  const newer: RequestTyping = { item: next, box, base: next, next: { ...typing.next, summary: 'Typed since' } };
+  phone.type(typing);
+  phone.shelf().set('typed/' + requestKey(next), newer);
+  void app.tidy(account([next], [{ ...(expired as object), renewedAs: 'again' }]));
+  assert.deepEqual([phone.typed(), phone.shelf().get('typed/' + requestKey(next))], [undefined, newer]);
 });
 
 test('the number of a request goes with the request', async () => {
@@ -441,6 +606,20 @@ test('a request that nobody here may change any more is not queued', async () =>
   phone.server.seen = { ...phone.server.seen!, canWrite: false };
   assert.deepEqual(await app.save({ summary: 'Mine' }, undefined, opened).then(result => 'why' in result && result.why), 'locked');
   assert.deepEqual(app.outbox.snapshot(), []);
+});
+
+test('an edit that waited is not sent once nobody here may change the request any more, and its text comes back', async () => {
+  for (const change of [{ canWrite: false }, { attention: [request({ canDecide: false })] }]) {
+    const phone = setup();
+    phone.server.online = false;
+    const app = phone.start();
+    await app.save({ summary: 'Mine' });
+    phone.server.truth = { ...phone.server.truth, ...change };
+    phone.server.online = true;
+    await phone.reload();
+    await app.tick();
+    assert.deepEqual([phone.server.asked, app.outbox.snapshot(), app.returned().map(({ why, next }) => [why, next.summary])], [[], [], [['locked', 'Mine']]]);
+  }
 });
 
 test('how a formatted email looks is not shown for other words', async () => {
@@ -503,6 +682,8 @@ test('a file goes with the text it was added to, and with the tap that takes it 
   app.keep(request(), withPhoto([other]));
   await settle();
   assert.deepEqual([await phone.shelf().file(stored), await phone.shelf().file('file/b2/plan.pdf')], [undefined, bytes('pdf')]);
+  // The one that stays is not read again.
+  assert.deepEqual(phone.read, [photo.uri, other.uri]);
   await app.tidy(phone.server.seen!);
   assert.deepEqual(await phone.shelf().file('file/b2/plan.pdf'), bytes('pdf'));
   // Thrown away.

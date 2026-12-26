@@ -77,6 +77,11 @@ export function knownAssistants(status?: AssistantStatus, now = new Date()) {
   return [...known.filter(({ state }) => state.connected), ...known.filter(({ state }) => !state.connected)];
 }
 
+/** The assistant somebody chose and hasn't connected. Only when an answer says so: without one it can just as well be connected. */
+export function unfinished(chosen?: Assistant, status?: AssistantStatus) {
+  if (chosen && chosen !== 'Other' && status && !assistantState(chosen, status)?.connected) return chosen;
+}
+
 /** What to do next with an assistant: the one main button of its page. Nothing once it has been used, because then it works. */
 export function nextStep(name: Assistant, state?: AssistantState) {
   // An API key has no chat to try a question in.
@@ -108,7 +113,8 @@ export async function readAssistantSnapshot(
   auth: Pick<Access, 'request'> & { userId: string | null },
   signal: AbortSignal,
 ): Promise<AssistantResult> {
-  const failure = () => new Error(t('Couldn’t check your assistants. Try again.'));
+  // Nobody reads it: whoever asked looks again by itself.
+  const failure = () => new Error('Assistants unavailable');
   if (signal.aborted || !auth.userId) throw failure();
   const result = await auth.request<unknown>('/assistant', { method: 'GET', signal });
   if (signal.aborted || !isRecord(result)) throw failure();

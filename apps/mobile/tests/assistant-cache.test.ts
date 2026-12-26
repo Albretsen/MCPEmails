@@ -2,7 +2,9 @@ import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import test from 'node:test';
 import { assistantHints, assistantView, createAssistantCache } from '../src/onboarding/assistantCache.ts';
+import { assistantState } from '../src/onboarding/assistantStatus.ts';
 import { AccountAccessLost } from '../src/auth/accountTransport.ts';
+import { createStore } from '../src/storage/store.ts';
 
 const workspaceId = 'workspace-a';
 const user = { id: 'owner-secret' };
@@ -323,4 +325,77 @@ test('later redemptions outside setup are not confirmation events', async () => 
   response = additional;
   await cache.refresh(workspaceId, true);
   assert.equal(cache.takeSuccess(), false);
+});
+
+/** What the phone keeps for this person, workspace by workspace. */
+function shelves() {
+  const store = createStore();
+  let over = false;
+  return {
+    kept(id: string) {
+      assert.equal(over, false, 'after signing out nobody opens it again');
+      return store.shelf('staging:' + user.id, id);
+    },
+    async signOut() { over = true; await store.wipe(); over = false; },
+  };
+}
+const offline = account(async () => { throw new Error('Offline'); });
+
+test('what the server said last is shown after a restart without a connection, and proves nothing', async () => {
+  const { kept } = shelves();
+  const first = createAssistantCache(account(async () => verified), undefined, kept);
+  assert.equal(first.last(workspaceId), undefined);
+  await first.refresh(workspaceId);
+  // Two minutes later nobody can say whether it still holds. It is shown all the same.
+  assert.equal(assistantView(first.snapshot(), workspaceId, Date.now() + 121000).status, undefined);
+  assert.equal(assistantState('Claude', first.last(workspaceId))?.connected, true);
+  assert.doesNotMatch(JSON.stringify(kept(workspaceId).all('')), new RegExp(verified.connection.id + '|' + verified.connection.attempt));
+
+  const cache = createAssistantCache(offline, undefined, kept);
+  for (const look of [false, true]) {
+    if (look) await cache.refresh(workspaceId, true);
+    assert.equal(assistantState('Claude', cache.last(workspaceId))?.connected, true);
+    const { status, completed, hint } = assistantView(cache.snapshot(), workspaceId);
+    assert.deepEqual([status, completed, hint], [undefined, undefined, undefined]);
+    assert.equal(cache.takeSuccess(), false);
+  }
+  cache.beginSetup(workspaceId);
+  cache.endSetup(workspaceId);
+  assert.equal(cache.takeSuccess(), false);
+  // Each workspace has its own.
+  assert.equal(cache.last('workspace-b'), undefined);
+});
+
+test('a newer answer takes the place of the kept one, whatever it says', async () => {
+  const { kept } = shelves();
+  let response: unknown = verified;
+  const cache = createAssistantCache(account(async () => response), undefined, kept);
+  const last = () => createAssistantCache(offline, undefined, kept).last(workspaceId);
+  await cache.refresh(workspaceId);
+  response = { ...empty, milestone: verified.milestone, disconnected: ['claude'] };
+  await cache.refresh(workspaceId, true);
+  assert.equal(assistantState('Claude', last())?.connected, false);
+  // Connected in the browser just now, before any other read.
+  cache.beginSetup(workspaceId);
+  cache.expectSetup(workspaceId, additional.connection.attempt);
+  cache.endSetup(workspaceId, additional);
+  assert.equal(assistantState('ChatGPT', last())?.connected, true);
+  // From another version of the app.
+  kept(workspaceId).set('copy/assistants', { clients: ['claude'] });
+  assert.equal(last(), undefined);
+});
+
+test('signing out takes the kept answer along, also one that is still on its way', async () => {
+  const phone = shelves();
+  const pending = Promise.withResolvers<unknown>();
+  let response: unknown = verified;
+  const cache = createAssistantCache(account(async () => response), undefined, phone.kept);
+  await cache.refresh(workspaceId);
+  response = pending.promise;
+  const late = cache.refresh(workspaceId, true);
+  cache.reset();
+  const out = phone.signOut();
+  pending.resolve(verified);
+  await Promise.all([late, out]);
+  assert.equal(createAssistantCache(offline, undefined, phone.kept).last(workspaceId), undefined);
 });

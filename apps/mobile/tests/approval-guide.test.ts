@@ -2,7 +2,7 @@ import { inboxAccess, offerFirstApproval } from '../src/settings/feedState.ts';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { prompts } from '../src/journey/funnel.ts';
-import { assistantCheck, inboxSummary, sendingState } from '../src/onboarding/firstApproval.ts';
+import { assistantCheck, assistantStep, inboxSummary, sendingState } from '../src/onboarding/firstApproval.ts';
 import type { Mailbox, Policy } from '../src/settings/contract.ts';
 import { sampleSettings, type Store } from '../src/settings/presentation.ts';
 
@@ -16,13 +16,20 @@ test('the assistant row names the one that works now, not one that was connected
   const connected = { initialized: ['claude'], connected: true, connectedClient: 'chatgpt' };
   assert.deepEqual(assistantCheck({ ...connected, initialized: [] }),
     { title: 'ChatGPT', text: 'Connected to MCPEmails', action: 'open', name: 'ChatGPT' });
-  // What was known stays when a check fails. Only without any is there something to try again.
-  assert.equal(assistantCheck(connected, true).action, 'open');
-  assert.equal(assistantCheck(undefined, true).action, 'retry');
   assert.deepEqual(assistantCheck({ initialized: [], disconnected: ['claude'] }),
     { title: 'Connect an assistant', text: 'Claude · No longer connected', action: 'connect' });
   assert.equal(assistantCheck({ initialized: [] }).action, 'connect');
-  assert.equal(assistantCheck().action, undefined);
+  // Before any answer nothing is claimed. The page it opens looks by itself.
+  assert.deepEqual(assistantCheck(), { title: 'Assistants', action: 'connect' });
+});
+
+test('an answer from before finishes no step of the guide, it only stands in its row', () => {
+  const before = { initialized: ['claude'] };
+  assert.deepEqual(assistantStep({ shown: before }),
+    { row: { title: 'Claude', text: 'Connected to MCPEmails', action: 'open', name: 'Claude' }, connected: false, ask: false });
+  assert.deepEqual(assistantStep({ shown: before, status: { initialized: [], disconnected: ['claude'] } }).connected, false);
+  const now = assistantStep({ shown: before, status: before });
+  assert.deepEqual([now.connected, now.ask], [true, true]);
 });
 
 test('an inbox is only said to ask when its rule stops the email', () => {

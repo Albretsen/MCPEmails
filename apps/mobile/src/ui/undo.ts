@@ -199,6 +199,13 @@ export function createUndo(clock = realTime) {
       entries = [];
       changed();
     },
+    /** Everything that says that it failed, also behind the card on screen. */
+    failed: () => entries.flatMap(({ id, phase }) => phase === 'failed' ? [id] : []),
+    /** Of what failed this one is seen first, not the oldest. */
+    first(id: number) {
+      entries = [...entries.filter(entry => entry.id === id), ...entries.filter(entry => entry.id !== id)];
+      changed();
+    },
     /** Something is not settled yet. */
     busy: () => running.size > 0 || entries.some(entry => entry.phase === 'open'),
     /** What this person needs at least, for a card to be read and reached: a screen reader (`true`), or the phone's own setting. */

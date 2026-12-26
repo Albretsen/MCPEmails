@@ -42,7 +42,7 @@ test('no control waits for a connection, and none is talked about', () => {
     const source = readFileSync('src/' + file, 'utf8');
     for (const [control] of source.matchAll(/\b(?:disabled|busy|locked)=\{[^{}]*\}/g))
       assert.doesNotMatch(control, /\b(stale|unsure|missed|cut|revalidating|online|offline)\b/, file);
-    assert.doesNotMatch(source, /'(You’re offline|Waiting for connection|Updates paused)/, file);
+    assert.doesNotMatch(source, /'(You’re offline|Waiting for connection|Updates paused|Couldn’t check your assistants)/, file);
   }
 });
 

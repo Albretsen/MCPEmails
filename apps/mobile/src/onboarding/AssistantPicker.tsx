@@ -1,5 +1,5 @@
 import { t } from '../i18n/index.ts';
-import { type ReactNode, useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Platform, Text, View } from 'react-native';
 import { useIsFocused } from '@react-navigation/native';
 import * as SecureStore from 'expo-secure-store';
@@ -15,7 +15,7 @@ import { Page, Row, Section } from '../settings/Rows';
 import { SetupMark } from './SetupMark';
 import { useAssistantStatus } from './useAssistantStatus';
 import { useShare } from './useShare';
-import { assistantState, nextStep } from './assistantStatus';
+import { assistantState, nextStep, unfinished } from './assistantStatus';
 import type { useSetupBrowser } from './useSetupBrowser';
 import { assistants, clientIds, type Assistant } from './model';
 import { instructions, desktopInstructions, displayName, chatGPTExisting } from './instructions';
@@ -67,37 +67,35 @@ const groups: [string, Assistant[]][] = [
 export function AssistantPicker({ auth, data, browser, client, focused, choose }: Props) {
   const air = useAttention();
   const recent = useRecent(auth, data.workspaceId, client);
-  const { status, retry, mismatch, unavailable } = useAssistantStatus(auth, data.workspaceId, 'guide');
-  const failed = mismatch || unavailable;
-  // The page looks again by itself every few seconds and when the app comes back from the browser.
-  const check = failed && !status && <Row id="assistant-check" title={t('Couldn’t check your assistants. Try again.')} tone="blue" onPress={() => void retry()} />;
+  // The page looks again by itself every few seconds and when the app comes back from the browser. Until there is an
+  // answer it shows the last one, and without any it says nothing about how an assistant is.
+  const { shown, retry, mismatch, unavailable } = useAssistantStatus(auth, data.workspaceId, 'guide');
   const account = [data.workspaceName, data.user.email].filter(Boolean).join(' · ');
   const [refreshing, setRefreshing] = useState(false);
-  const pull = { failed, refreshing, refresh: () => { setRefreshing(true); void retry().finally(() => setRefreshing(false)); } };
-  if (client) return <Guide {...{ client, browser, focused, check, account, pull }} email={data.user.email}
-    state={assistantState(client, status)} loading={!status && !failed} />;
-  const started = recent && recent !== 'Other' && !assistantState(recent, status)?.connected && recent;
+  const pull = { failed: mismatch || unavailable, refreshing,
+    refresh: () => { setRefreshing(true); void retry().finally(() => setRefreshing(false)); } };
+  if (client) return <Guide {...{ client, browser, focused, account, pull }} email={data.user.email} state={assistantState(client, shown)} />;
+  const started = unfinished(recent, shown);
   return <Page {...pull} id="assistant-picker">
     <View style={{ gap: space[4] }}>
       <Text style={{ color: air.ink, fontSize: 17, lineHeight: 24 }}>{t('Where do you want to use MCPEmails?')}</Text>
       <Text style={{ color: air.muted, fontSize: 14, lineHeight: 20 }}>{account}</Text>
     </View>
-    {(started || check) && <Section>
-      {started && <Row id="assistant-resume" title={t('Finish connecting {name}', { name: started })} icon={<SetupMark name={started} />} onPress={() => choose(started)} />}
-      {check}
+    {started && <Section>
+      <Row id="assistant-resume" title={t('Finish connecting {name}', { name: started })} icon={<SetupMark name={started} />} onPress={() => choose(started)} />
     </Section>}
     {groups.map(([label, names]) => <Section key={label} label={label}>
       {names.map(name => <Row id={'assistant-' + clientIds[name]} key={name} title={displayName(name)}
-        icon={<SetupMark name={name} />} detail={assistantState(name, status)?.text}
+        icon={<SetupMark name={name} />} detail={assistantState(name, shown)?.text}
         onPress={() => choose(name)} />)}
     </Section>)}
   </Page>;
 }
 
 /** One assistant: how it is, and the one thing to do next. Setting it up stays within reach once it works. */
-function Guide({ client, state, loading, account, email, check, pull, browser, focused }: Pick<Props, 'browser' | 'focused'> & {
-  client: Assistant; state: ReturnType<typeof assistantState>; loading: boolean; account: string; email: string;
-  check: ReactNode; pull: { failed: boolean; refreshing: boolean; refresh: () => void };
+function Guide({ client, state, account, email, pull, browser, focused }: Pick<Props, 'browser' | 'focused'> & {
+  client: Assistant; state: ReturnType<typeof assistantState>; account: string; email: string;
+  pull: { failed: boolean; refreshing: boolean; refresh: () => void };
 }) {
   const air = useAttention();
   const { share, failed } = useShare();
@@ -119,8 +117,7 @@ function Guide({ client, state, loading, account, email, check, pull, browser, f
   return <Page {...pull} id="assistant-guide">
     <Section note={account}>
       <Row title={displayName(client)} icon={<SetupMark name={client} large />}
-        detail={state ? [state.text, state.scope].filter(Boolean).join('\n') : loading ? t('Checking…') : t(guide.platform)} />
-      {check}
+        detail={state ? [state.text, state.scope].filter(Boolean).join('\n') : t(guide.platform)} />
     </Section>
     {nextStep(client, state) === 'try' && <View style={{ gap: space[12] }}>
       <Text style={text}>{t('Ask this in a new chat to see that it works:')}</Text>

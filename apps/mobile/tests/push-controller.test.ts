@@ -231,7 +231,7 @@ test('a build that shows reminders and notices says so when it registers, never 
 
 // One phone and one server, as seen across several workspaces of one account.
 function phone(start: { saved?: string; consent?: string } = {}) {
-  let saved = start.saved ?? null, consent = start.consent ?? null, token = 'one', time = 0, ids = 0, revoked = 0;
+  let saved = start.saved ?? null, consent = start.consent ?? null, token = 'one', time = 0, ids = 0, revoked = 0, permission = 'authorized';
   const lost = new Set<string>();
   const offline = new Set<string>();
   const declined = new Set<string>();
@@ -240,7 +240,7 @@ function phone(start: { saved?: string; consent?: string } = {}) {
   const c = createPushController({
     consent: pushConsent({ digest: async value => 'hash:' + value, get: async () => consent,
       set: async value => { consent = value; }, remove: async () => { consent = null; } }),
-    native: { capabilities: ['expiring', 'badge'], statusAsync: async () => 'authorized',
+    native: { capabilities: ['expiring', 'badge'], statusAsync: async () => permission,
       registerAsync: async () => ({ platform: 'ios', token }), unregisterAsync: async () => { revoked++; } },
     uuid: () => 'id' + ++ids, now: () => time,
     read: async () => saved, save: async value => { saved = value; },
@@ -264,7 +264,8 @@ function phone(start: { saved?: string; consent?: string } = {}) {
     await c.refresh();
   }
   return { c, open, sent, rows, lost, offline, declined, takeSent: () => sent.splice(0), leave: () => leave(), consent: () => consent,
-    saved: () => saved, revoked: () => revoked, rotate() { token = 'two'; }, wait(ms: number) { time += ms; } };
+    saved: () => saved, revoked: () => revoked, rotate() { token = 'two'; }, wait(ms: number) { time += ms; },
+    allow(value: boolean) { permission = value ? 'authorized' : 'denied'; } };
 }
 const day = 24 * 60 * 60 * 1000;
 
@@ -432,6 +433,41 @@ test('another account turning alerts on replaces the first one entirely', async 
   await h.open('A');
   assert.equal(h.c.snapshot(), 'off');
   assert.deepEqual(h.takeSent(), []);
+
+  // Also when a sign-out was cut short and the phone still has the registrations of the first one.
+  const row = { platform: 'ios', token: 'one', userId: 'first', badge: true };
+  const cut = phone({ saved: JSON.stringify([{ ...row, installationId: 'a', workspaceId: 'A' }, { ...row, installationId: 'b', workspaceId: 'B' }]) });
+  await cut.open('X', [], 'second');
+  assert.deepEqual([cut.c.snapshot(), cut.takeSent()], ['off', []]);
+  await cut.c.enable();
+  assert.deepEqual(JSON.parse(cut.saved()!).map((row: { userId: string; workspaceId: string }) => [row.userId, row.workspaceId]), [['second', 'X']]);
+  cut.takeSent();
+  await cut.open('A');
+  assert.deepEqual([cut.c.snapshot(), cut.takeSent()], ['off', []]);
+});
+
+test('notifications that were forbidden on the phone end in every workspace, and come back in none by themselves', async () => {
+  const h = phone();
+  const everywhere = async () => { for (const workspace of ['A', 'B']) { await h.open(workspace); await h.c.enable(); } h.takeSent(); };
+  await everywhere();
+  h.allow(false);
+  await h.c.refresh();
+  assert.deepEqual([h.c.snapshot(), h.takeSent(), h.rows.size, h.saved()], ['denied', ['DELETE B', 'DELETE A'], 0, null]);
+  h.allow(true);
+  await h.open('A');
+  assert.deepEqual([h.c.snapshot(), h.takeSent()], ['off', []]);
+
+  // Neither does what was only remembered since the last sign-out.
+  await everywhere();
+  await h.c.signOut();
+  h.leave();
+  h.takeSent();
+  h.allow(false);
+  await h.open('A');
+  assert.deepEqual([h.c.snapshot(), h.consent()], ['denied', null]);
+  h.allow(true);
+  await h.open('C');
+  assert.deepEqual([h.c.snapshot(), h.takeSent()], ['off', []]);
 });
 
 test('what build 14 saved still counts: one registration, one consent', async () => {

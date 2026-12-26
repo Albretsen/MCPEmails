@@ -42,7 +42,7 @@ import { Dashboard } from './src/settings/Dashboard';
 import { forgetDone } from './src/settings/decisions';
 import { settle } from './src/settings/signingOut';
 import { workspaces } from './src/storage/kept';
-import { keepAnswer, leave, open, prepare } from './src/storage/start';
+import { leave, open, prepare, received } from './src/storage/start';
 import { automaticOnLaunch, developmentAvailable, useAuth } from './src/auth/useAuth';
 import { Breeze, useBreeze } from './src/ui/Breeze';
 import { ReducedMotion, useReducedMotion } from './src/ui/Motion';
@@ -281,8 +281,7 @@ function WorkspaceHome({ auth: account, owner, switchAccount, onReady, consent, 
   chooseWorkspace: (id: string) => void; readWorkspace: (id: string) => Promise<boolean>; taps: ReturnType<typeof heldTaps>;
 }) {
   const air = useAttention();
-  const [visit] = useState(() => workspaceVisit(account.request, workspace, lost, shown,
-    data => keepAnswer(account.kept.shelf(owner, data.workspaceId), data)));
+  const [visit] = useState(() => workspaceVisit(account.request, workspace, lost, shown, data => received(account.kept, owner, data)));
   useEffect(() => { visit.open(); return visit.close; }, [visit]);
   // First what the phone has of it, so it opens with something in it, also when the server doesn't answer.
   const [shelf] = useState(() => workspace ? account.kept.shelf(owner, workspace) : undefined);
@@ -290,7 +289,8 @@ function WorkspaceHome({ auth: account, owner, switchAccount, onReady, consent, 
   useEffect(() => { if (!read) void shelf?.ready.then(() => setRead(true)); }, [shelf, read]);
   const auth = { ...account, request: visit.request };
   const [assistant] = useState(() => (auth.environment === 'staging' || auth.environment === 'production') && !auth.automatic && auth.userId
-    ? createAssistantCache({ userId: auth.userId, environment: auth.environment, request: auth.request }, hints) : null);
+    ? createAssistantCache({ userId: auth.userId, environment: auth.environment, request: auth.request }, hints,
+      id => account.kept.shelf(owner, id)) : null);
   useEffect(() => {
     if (!assistant) return;
     // Race guide selection and the initial Settings load. Neither awaits us.

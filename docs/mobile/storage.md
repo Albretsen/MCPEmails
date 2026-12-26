@@ -15,6 +15,7 @@ One set for each workspace of the account that is signed in.
 | The last answer about the account: requests with their text, recipients and the names of their files, Activity, inboxes and settings. A request that has expired isn't shown | The next answer |
 | The newest 60 drafts, and the text of those that were read, up to 50,000 characters each | The next answer |
 | Automations, and the 20 that were opened last with their history | The next answer |
+| How each assistant is: connected or not, how many inboxes it can use, and when it was used last. [Only to be shown](settings.md#set-up-approvals-030) | The next answer |
 | Text that isn't saved, with recipients and time: a request, a draft, the sender name of an inbox, a message to support | It is saved, sent or thrown away, or there is nothing left to save it to |
 | Photos and files somebody added to a request | The save has arrived, or the text is gone |
 | Saves that the server doesn't have yet | It has them, or refuses them |
@@ -23,6 +24,14 @@ One set for each workspace of the account that is signed in.
 Never kept here: passwords, codes and tokens, what was opened from an email, how an email looks, what a search found, and decisions. The [sign-in](backend.md), the [key for subjects](notifications.md#show-the-subject-on-the-phone-030), the [number on the widget](native.md#widget-icon-menu-and-launch-screen) and [opened files](files.md#on-the-phone) have places of their own.
 
 Test accounts, samples and previews keep nothing on the phone.
+
+## When the phone is slow
+
+The app opens as soon as the phone has said what it has, and after three seconds without it. An answer of the server that names the workspace waits for the same (`received` in `start.ts`): it is what opens when the phone doesn't know the last workspace, or when somebody can't open that one any more.
+
+What comes later than that is not lost. Saves that waited go before the ones made since, and typed text is in its form or saves itself. Only something newer about the same thing takes its place. Until then no file is taken away, and closing a form that nobody typed in clears nothing. The pages of last time are the one thing that isn't gone back to any more.
+
+Whoever reads the phone only once asks for the rest with `late` (`store.ts`). `tests/slow-phone.test.ts` goes through all of them.
 
 ## How it is protected
 
@@ -36,12 +45,12 @@ Test accounts, samples and previews keep nothing on the phone.
 ## When it goes
 
 - **Signing out**, a session that was refused for good, also because the account was deleted, and another person signing in: first the key, then everything else. If the app is closed in between, the rest goes at the next start, and nobody can read it without the key.
-- **A workspace that somebody can't open any more:** everything of that workspace.
+- **A workspace that somebody can't open any more:** everything of that workspace, whether it was open or not. Each answer of the server lists all workspaces of the person, and what belongs to any other goes with it (`received` in `start.ts`). An answer without the whole list takes nothing away.
 - **Over 40 MB:** first the oldest copies of what the server has as well, then added files, and typed text last.
 - **Websites opened in the app** (iPhone). Such a page has cookies of its own, apart from Safari, and they stay when it is closed. They go when the session on this phone ends, whoever ended it, and at a start without an account (`forgetWebsites` in `src/onboarding/browser.ts`). A page that is still open closes first. On Android these pages are in the person's own browser.
 - **Removing the app.** Android removes everything with it. An iPhone keeps what is in its Keychain, also the sign-in, for whoever installs the app again. So the app leaves an empty file in its documents, `signed-in`, and the saved sign-in says that there was one (`src/auth/record.ts`). A start that finds such a sign-in without the file removes it and everything that goes with signing out, before it asks for an unlock or the server. A sign-in that a version before 0.3.0 saved says nothing about a file and stays good. It is written anew the first time the server answers.
 
-The question before signing out says when text or a save would be lost.
+Somebody who signs out has been told that their edits are saved. So what still waits goes to the server before the question comes, also what was to be tried again later, and for eight seconds at most (`bring` in `outbox.ts`). The question speaks of a loss only when there still is something: text that nobody saved, or a save that can't arrive. A save from another workspace can't, because only the open one brings its own. Behind the app lock nothing can, and the question comes at once.
 
 ## Without a connection
 
@@ -59,11 +68,17 @@ Nobody is told that there is none. No banner, no line on a page that has somethi
 
 `outbox.ts` takes edits of a request, automations that were turned on or off, the notifications of an inbox and its sender name. The page has the change at once. The server gets one after the other, in the order they were made and also after the app was closed, each as a change of the version it was made from. So asking twice changes nothing, and nothing that was changed elsewhere since is written over. What the server refuses comes back: a text to its form with the reason, a switch with a card.
 
+A change that the server was asked for may have arrived, whatever was heard since. So nothing is added to it any more. A newer change of the same thing goes behind it and is made from what became of it, and an approval waits for both. Of an automation only the last position is ever asked for: one that is on starts at once.
+
+The server names a file of a request by its place in one version. Once an edit has taken a file out, the others have new names, so an edit that was made meanwhile gets them as well (`after` and `save` in `edits.ts`).
+
 A new kind needs a `Courier` that can tell three things apart (`accountTransport.ts`):
 
 - **A refusal** (`turnedDown`, and a 413 from anybody). The same request never gets through, so it comes back at once.
 - **An answer that decides nothing.** The server is in trouble or wants a pause, or something answered in its place (`NotOurs`): Vercel, or a company's proxy. It comes back after eight tries.
 - **No answer.** No connection, the sign-in page of a hotel, or too slow. It is tried for as long as it takes. New files get their own time on top (`editTime`), or a slow connection would send them again and again.
+
+Every change that the server turns down carries its status, whatever the path (`hosted`), so a no never looks like no answer. `tests/saving-later.test.ts` sends each kind through the app's own transport, and fails for a kind that it doesn't know.
 
 Saved drafts have the same in a queue of their own ([Editing](drafts.md#editing)). What was saved in one workspace waits while another one is open.
 
@@ -73,4 +88,4 @@ Never for later:
 - **Sending rules.** Whoever reads “Asks you first” relies on it, so it isn't so until the server has it. Without a connection the switch goes back and a card says why.
 - **What is done in Activity, and messages to support.** Cancelling a send, a new time and asking again are tried for about 20 seconds. Then the email looks as before and a card says so. A message stays in its form, which says that it didn't work.
 
-`tests/storage.test.ts`, `outbox.test.ts`, `edits.test.ts`, `inbox-changes.test.ts`, `start.test.ts` and `signing-out.test.ts` close the app at every point of this. By hand, see [the replay guide](ux-replay.md#closed-or-without-a-connection).
+`tests/storage.test.ts`, `outbox.test.ts`, `edits.test.ts`, `inbox-changes.test.ts`, `automations.test.ts`, `start.test.ts` and `signing-out.test.ts` close the app at every point of this. By hand, see [the replay guide](ux-replay.md#closed-or-without-a-connection).

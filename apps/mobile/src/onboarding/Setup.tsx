@@ -4,13 +4,12 @@ import { chosenPrompt } from '../journey/events';
 import { isHosted } from '../auth/deployment.ts';
 import { usePracticeCard } from './PracticeReview';
 import { type Decision, practiceReceipt } from './practice';
-import { assistantCheck, inboxSummary } from './firstApproval';
+import { assistantStep, inboxSummary } from './firstApproval';
 import { PhoneNotifications } from '../settings/AskFirst';
 import { Mark, Row, Section } from '../settings/Rows';
 import type { PreferencePage, Store } from '../settings/presentation';
 import type { BrowserStep } from './useSetupBrowser';
 import { useAssistantStatus } from './useAssistantStatus';
-import { needsAssistant } from './assistantStatus';
 import { AssistantGuide } from './AssistantGuide';
 import { useShare } from './useShare';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -102,6 +101,7 @@ export function Setup({ auth, browser, store, workspaceId, canConnect = true, st
   const [more, setMore] = useState(false);
   const live = !!auth && isHosted(auth.environment) && auth.status === 'signedIn' && !auth.automatic;
   const progress = useAssistantStatus(live && step !== 'mailbox' ? auth : null, workspaceId, 'guide');
+  const { row, connected: works, ask } = assistantStep(progress);
   const next = () => send({ type: 'next' });
   const skip = () => send({ type: 'skip' });
   usePracticeCard();
@@ -111,10 +111,8 @@ export function Setup({ auth, browser, store, workspaceId, canConnect = true, st
     store.data.user.id === auth.userId ? store : null;
   const inboxes = current ? inboxSummary(current) : undefined;
   // An inbox that was here a moment ago still is while the list is read again.
-  const connected = live && (step === 'mailbox' ? status === 'connected' || !!inboxes :
-    !!progress.status && !needsAssistant(progress.status));
-  const check = assistantCheck(progress.status, progress.unavailable || progress.mismatch);
-  const suggestion = inboxes && check.action === 'open' ? chosenPrompt() : undefined;
+  const connected = live && (step === 'mailbox' ? status === 'connected' || !!inboxes : works);
+  const suggestion = inboxes && ask ? chosenPrompt() : undefined;
   const connect = canConnect && browser ? () => browser.start('inbox') : undefined;
   const title = step === 'mailbox' ? connected ? t('Inbox connected') : t('Connect an inbox')
     : step === 'assistant' ? !live ? t('Choose your assistant') : connected ? t('Assistant connected') : t('Connect an assistant')
@@ -174,9 +172,8 @@ export function Setup({ auth, browser, store, workspaceId, canConnect = true, st
                   icon={<Mark name={{ ios: 'envelope', android: 'mail' }} tone={inboxes.asks ? 'blue' : 'amber'} />} />
               : <Row id="setup-inboxes" title={connect ? t('Connect an inbox') : t('No inboxes')} detail={connect ? undefined : t('Ask a workspace owner or admin to connect an inbox.')} onPress={connect}
                   icon={<Mark name={{ ios: 'envelope', android: 'mail' }} />} disabled={!!browser?.pending} />}
-            <Row id="setup-check-assistant" title={check.title} detail={check.text} icon={<Mark name={{ ios: 'sparkles', android: 'auto_awesome' }} />}
-              onPress={check.action === 'retry' ? () => void progress.retry() : check.action === 'connect' && browser ? () => browser.start('assistant')
-                : check.action === 'open' && openAssistant ? () => openAssistant(check.name) : undefined} />
+            <Row id="setup-check-assistant" title={row.title} detail={row.text} icon={<Mark name={{ ios: 'sparkles', android: 'auto_awesome' }} />}
+              onPress={row.action === 'connect' ? browser && (() => browser.start('assistant')) : openAssistant && (() => openAssistant(row.name))} />
             <PhoneNotifications id="setup-notify" />
           </Section>
         </>}

@@ -4,7 +4,11 @@ import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { createStore, type Phone } from '../src/storage/store.ts';
 
-const settle = async () => { for (let i = 0; i < 40; i++) await new Promise(resolve => setImmediate(resolve)); };
+/** What is being encrypted or decrypted right now. Nothing else on this phone takes time, and on a busy machine that takes long. */
+let working = 0;
+const work = async <T,>(run: () => Promise<T>) => { working++; try { return await run(); } finally { working--; } };
+/** Until the store has done all it can. What a test holds back doesn't count. */
+const settle = async () => { do await new Promise(resolve => setImmediate(resolve)); while (working); };
 
 /** A phone with real encryption. It outlives the app: `start` is the app opened on it again. */
 function phone() {
@@ -28,18 +32,25 @@ function phone() {
     },
     cipher: {
       key: async () => randomBytes(32).toString('base64'),
-      async lock(bytes, text) {
+      lock: (bytes, text) => work(async () => {
         const iv = randomBytes(12);
         return new Uint8Array(Buffer.concat([iv, Buffer.from(await webcrypto.subtle.encrypt({ name: 'AES-GCM', iv }, await key(text), bytes))]));
-      },
-      async open(bytes, text) {
+      }),
+      open: (bytes, text) => work(async () => {
         return new Uint8Array(await webcrypto.subtle.decrypt({ name: 'AES-GCM', iv: bytes.slice(0, 12) }, await key(text), bytes.slice(12)));
-      },
+      }),
       digest: async text => createHash('sha256').update(text).digest('hex').toUpperCase(),
     },
   };
   return {
     files, log, faults, secret: () => secret, setSecret: (value: string | null) => { secret = value; }, wait: (ms: number) => { time += ms; },
+    /** Other text of the same length inside a file, locked with the key of this phone. */
+    async rewrite(name: string, was: string, is: string) {
+      const { key } = JSON.parse(secret!);
+      const inside = Buffer.from(await device.cipher.open(files.get(name)!, key)).toString('latin1');
+      assert.ok(inside.includes(was) && was.length === is.length);
+      files.set(name, await device.cipher.lock(Buffer.from(inside.replace(was, is), 'latin1'), key));
+    },
     start(limit?: number) {
       const timers = new Map<number, () => void>();
       let next = 0;
@@ -98,23 +109,27 @@ test('typing is written together, once in a while and when the app is left', asy
   assert.equal(app.timers.size, 0);
 });
 
-test('what was thrown away stays away, also when that happened before anything was read', async () => {
+test('before anything was read only a copy can be thrown away, and text only with what was typed over it', async () => {
   const device = phone();
   const first = device.start();
-  first.shelf(me, 'w').set('typed/draft/a', 'Old');
-  first.shelf(me, 'w').set('typed/draft/b', 'Old');
+  for (const key of ['copy/place', 'typed/draft/a', 'typed/draft/b', 'typed/draft/c']) first.shelf(me, 'w').set(key, 'Old ' + key);
   await first.flush();
   const second = device.start();
   const shelf = second.shelf(me, 'w');
+  shelf.set('copy/place', undefined);
+  // Nobody has seen that there is a text here.
   shelf.set('typed/draft/a', undefined);
   shelf.set('typed/draft/b', 'Newer');
+  shelf.set('typed/draft/c', 'Newer');
+  shelf.set('typed/draft/c', undefined);
   await shelf.ready;
-  assert.deepEqual(shelf.all(''), ['Newer']);
+  const left = ['Old typed/draft/a', 'Newer'];
+  assert.deepEqual(shelf.all(''), left);
   await second.flush();
   const third = device.start().shelf(me, 'w');
   await third.ready;
-  assert.deepEqual(third.all(''), ['Newer']);
-  assert.equal(device.files.size, 1);
+  assert.deepEqual(third.all(''), left);
+  assert.equal(device.files.size, 2);
 });
 
 test('an app closed in the middle of a write still has the older text', async () => {
@@ -196,7 +211,7 @@ test('another account finds nothing, and what was there is gone', async () => {
   assert.deepEqual(back.all(''), []);
 });
 
-test('a file from somebody else, another workspace or another version is thrown away', async () => {
+test('a file that stands where another one was is thrown away, and so is one that the app didn’t write', async () => {
   const device = phone();
   const app = device.start();
   app.shelf(me, 'w').set('typed/draft/a', 'Mine');
@@ -210,6 +225,24 @@ test('a file from somebody else, another workspace or another version is thrown 
   await again.ready;
   assert.deepEqual(again.all(''), []);
   assert.deepEqual([...device.files.keys()], [other]);
+});
+
+test('the right name and the right key are not enough: a file says itself whose it is and who wrote it', async () => {
+  async function kept(was: string, is: string) {
+    const device = phone();
+    const app = device.start();
+    app.shelf(me, 'w').set('typed/draft/a', 'Mine');
+    await app.flush();
+    await device.rewrite([...device.files.keys()][0], was, is);
+    const again = device.start().shelf(me, 'w');
+    await again.ready;
+    return [again.all(''), device.files.size];
+  }
+  assert.deepEqual(await kept('Mine', 'Mice'), [['Mice'], 1]);
+  assert.deepEqual(await kept(me, 'staging:robin'), [[], 0]);
+  assert.deepEqual(await kept('"set":"w"', '"set":"v"'), [[], 0]);
+  assert.deepEqual(await kept('"v":1', '"v":2'), [[], 0]);
+  assert.deepEqual(await kept('"key"', '"kee"'), [[], 0]);
 });
 
 test('without the right key nothing can be read, and nothing is left', async () => {
@@ -386,7 +419,7 @@ test('files that nobody needs any more go, and only those', async () => {
   await Promise.all([shelf.putFile('file/a', new Uint8Array([1])), shelf.putFile('file/b', new Uint8Array([2])), other.putFile('file/a', new Uint8Array([3]))]);
   shelf.set('typed/draft/a', 'With a file');
   await app.flush();
-  await shelf.onlyFiles(['file/b', 'file/never there']);
+  await shelf.onlyFiles(() => ['file/b', 'file/never there']);
   assert.deepEqual([await shelf.file('file/a'), [...(await shelf.file('file/b'))!], [...(await other.file('file/a'))!]], [undefined, [2], [3]]);
   assert.equal(shelf.get('typed/draft/a'), 'With a file');
   const again = device.start().shelf(me, 'w');
@@ -397,7 +430,7 @@ test('files that nobody needs any more go, and only those', async () => {
   const memory = createStore().shelf(me, 'w');
   await memory.putFile('file/a', new Uint8Array([1]));
   await memory.putFile('file/b', new Uint8Array([2]));
-  await memory.onlyFiles(['file/b']);
+  await memory.onlyFiles(() => ['file/b']);
   assert.deepEqual([await memory.file('file/a'), [...(await memory.file('file/b'))!]], [undefined, [2]]);
 });
 
@@ -413,6 +446,57 @@ test('a workspace that is no longer theirs leaves nothing, and the others stay',
   const again = app.shelf(me, 'gone');
   await again.ready;
   assert.deepEqual(again.all(''), []);
+});
+
+test('only the workspaces that are still theirs stay, also of those that were not opened', async () => {
+  const device = phone();
+  const before = device.start();
+  before.shelf(me, '').set('typed/place', 'Drafts');
+  for (const name of ['w', 'other', 'open', 'closed']) {
+    before.shelf(me, name).set('copy/data', name);
+    before.shelf(me, name).set('typed/a', name);
+  }
+  await before.shelf(me, 'closed').putFile('file/a', new Uint8Array([1]));
+  await before.flush();
+  assert.equal(device.files.size, 10);
+
+  const app = device.start();
+  const [mine, here, open] = [app.shelf(me, ''), app.shelf(me, 'w'), app.shelf(me, 'open')];
+  await Promise.all([mine.ready, here.ready, open.ready]);
+  // Somebody else's list says nothing about this person.
+  await app.only('staging:alex', ['w']);
+  assert.deepEqual([device.files.size, open.all('')], [10, ['open', 'open']]);
+  await app.only(me, ['w', 'other']);
+  assert.equal(device.files.size, 5);
+  // A page of it that is still on its way out brings nothing back.
+  open.set('typed/a', 'Late');
+  await open.putFile('file/a', new Uint8Array([1]));
+  await app.flush();
+  assert.equal(device.files.size, 5);
+  assert.deepEqual([here.all(''), mine.all('')], [['w', 'w'], ['Drafts']]);
+  here.set('typed/a', 'Still written');
+  // What belongs to no workspace is none of those that were left.
+  mine.set('typed/place', 'Activity');
+  await app.flush();
+
+  const again = device.start();
+  const left = async (name: string) => { const shelf = again.shelf(me, name); await shelf.ready; return shelf.all(''); };
+  assert.deepEqual(await Promise.all(['', 'w', 'other', 'open', 'closed'].map(left)), [['Activity'], ['w', 'Still written'], ['other', 'other'], [], []]);
+});
+
+test('what couldn’t be taken away goes the next time', async () => {
+  const device = phone();
+  const app = device.start();
+  app.shelf(me, 'w').set('typed/a', 'Here');
+  app.shelf(me, 'gone').set('typed/a', 'There');
+  await app.flush();
+  device.faults.remove = async () => { throw new Error('Busy'); };
+  await app.only(me, ['w']);
+  assert.equal(device.files.size, 2);
+  delete device.faults.remove;
+  await app.only(me, ['w']);
+  assert.equal(device.files.size, 1);
+  assert.equal(app.shelf(me, 'w').get('typed/a'), 'Here');
 });
 
 test('a phone that never answers doesn’t hold up the app, and what still comes is there afterwards', async () => {

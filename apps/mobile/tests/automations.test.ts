@@ -282,13 +282,65 @@ test('without an answer the switch stays where it was put and the change goes ag
   (await s.next()).answer({ outcome: 'saved', automation: row({ state: 'off' }) });
   await s.flush();
   assert.deepEqual([listed(s), s.store.get().pending.a, s.calls.length], ['off', undefined, 0]);
-  // Tapped twice without a connection: nothing has changed, so nothing is asked.
-  s.store.turn('a', true);
-  (await s.next()).fail();
-  await s.flush();
+});
+
+test('switched back after a lost answer: only the last tap is asked for, and the server ends there', async () => {
+  for (const on of [true, false]) for (const arrived of [true, false]) {
+    const at = (on: boolean) => row({ state: on ? 'on' : 'off' });
+    /** What it is on the server. */
+    let truth = !on;
+    const s = server([at(!on)]);
+    const answer = (call: Call) => { truth = call.enabled!; call.answer({ outcome: 'saved', automation: at(truth) }); };
+    await s.ready();
+    s.store.turn('a', on);
+    const first = await s.next();
+    if (arrived) truth = on;
+    first.fail();
+    await s.flush();
+    s.store.turn('a', !on);
+    const second = await s.next();
+    // Never the tap before it: an automation that is on starts at once.
+    assert.equal(second.enabled, !on);
+    // And once more while that is on its way.
+    s.store.turn('a', on);
+    s.store.turn('a', !on);
+    answer(second);
+    await s.flush();
+    assert.deepEqual([truth, s.store.get().automations?.[0].state === 'on', s.store.get().pending.a, s.store.get().problem, s.calls.length],
+      [!on, !on, undefined, undefined, 0]);
+    // Lost, switched back, lost again, and switched once more, also by an app that was closed in between.
+    s.store.turn('a', on);
+    (await s.next()).fail();
+    await s.flush();
+    s.store.turn('a', !on);
+    (await s.next()).fail();
+    await s.flush();
+    s.store.stop();
+    s.shelf.set('typed/outbox', JSON.parse(JSON.stringify(s.shelf.get('typed/outbox'))));
+    const later = server([at(truth)], 0, s.shelf);
+    later.store.turn('a', on);
+    const last = await later.next();
+    assert.deepEqual([last.enabled, last.body], [!on, on ? { enabled: false, workspaceId: 'w' } : { enabled: true, version: 'v1', workspaceId: 'w' }]);
+    last.fail();
+    await later.tick();
+    const end = await later.next();
+    assert.equal(end.enabled, on);
+    answer(end);
+    await later.flush();
+    assert.deepEqual([truth, later.store.get().pending.a, later.store.get().problem, later.calls.length], [on, undefined, undefined, 0]);
+  }
+});
+
+test('switched twice before anybody was asked: nothing has changed, so nothing is asked', async () => {
+  const s = server([row(), row({ id: 'b' })]);
+  await s.ready();
   s.store.turn('a', false);
-  await s.tick();
-  assert.deepEqual([listed(s), s.store.get().pending.a, s.calls.length], ['off', undefined, 0]);
+  const first = await s.next();
+  s.store.turn('b', false);
+  s.store.turn('b', true);
+  first.answer({ outcome: 'saved', automation: row({ state: 'off' }) });
+  await s.flush();
+  assert.deepEqual([s.calls.length, s.store.get().pending, s.outbox.snapshot()], [0, {}, []]);
 });
 
 test('an answer that decides nothing is checked with the server, never assumed', async () => {

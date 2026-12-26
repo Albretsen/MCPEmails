@@ -369,6 +369,23 @@ test('whoever tries again sees one card about it, not the old one as well', asyn
   let left = 0;
   for (; queue.get(); left++) queue.dismiss(queue.get()!.id);
   assert.equal(left, 3);
+  // Done twice in a row: the first one hadn't been told yet. Then a third time, while the second is on its way.
+  const told: string[] = [];
+  let answer = () => {};
+  const turn = (message: string) => queue.offer({ message, about: 'settings', undo() {}, commit: () => { told.push(message); return new Promise<void>(resolve => { answer = resolve; }); } });
+  turn('Turned off');
+  turn('Turned on');
+  await Promise.resolve();
+  assert.deepEqual(told, ['Turned off']);
+  answer();
+  queue.tell({ message: 'Couldn’t save', failed: true, about: 'settings' });
+  assert.equal(queue.get()?.message, 'Turned on', 'it can still be undone');
+  const flushed = queue.flush();
+  await Promise.resolve();
+  assert.deepEqual(told, ['Turned off', 'Turned on']);
+  answer();
+  await flushed;
+  assert.equal(queue.get()?.message, 'Couldn’t save');
 });
 
 test('the phone’s own setting for how long a choice stays is followed', async () => {

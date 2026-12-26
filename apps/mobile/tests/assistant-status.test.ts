@@ -118,6 +118,17 @@ test('the page of an assistant says how many inboxes it can use, but only for a 
   assert.equal(assistantState('Claude', { initialized: ['claude'] })?.scope, undefined);
 });
 
+test('connecting an assistant is only unfinished when an answer says so', async () => {
+  const { unfinished } = await import('../src/onboarding/assistantStatus.ts');
+  assert.equal(unfinished('Claude'), undefined);
+  assert.equal(unfinished('Claude', { initialized: ['claude'] }), undefined);
+  assert.equal(unfinished('Claude', { initialized: ['chatgpt'] }), 'Claude');
+  assert.equal(unfinished('Claude', { initialized: [], disconnected: ['claude'] }), 'Claude');
+  // It has no name to go on with.
+  assert.equal(unfinished('Other', { initialized: [] }), undefined);
+  assert.equal(unfinished(undefined, { initialized: [] }), undefined);
+});
+
 test('each assistant has one thing to do next, until it has been used', async () => {
   const { nextStep } = await import('../src/onboarding/assistantStatus.ts');
   const { assistants } = await import('../src/onboarding/model.ts');

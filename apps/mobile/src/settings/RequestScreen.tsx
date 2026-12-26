@@ -3,7 +3,6 @@ import type { NativeStackNavigationOptions, NativeStackScreenProps } from '@reac
 import { type ReactNode, type RefObject, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Platform, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { needsTime, permitted, scheduleIssue } from '../activity/timeline';
-import type { EditAttachment } from '../approval/attachmentProtocol';
 import type { Memory } from '../approval/memory';
 import { noEdit } from '../approval/noEdit.ts';
 import { Review } from '../approval/Review';
@@ -38,9 +37,6 @@ import type { useEdits } from './useEdits';
 import { lasting } from './workspace';
 
 type Request = Pick<RequestTyping, 'item' | 'box'>;
-/** Files the request already has, by the ids they have on `item`. */
-const onItem = (item: Request['item'], files?: EditAttachment[]) => files?.map(file =>
-  'id' in file ? item.draft?.attachments?.find(own => own.name === file.name) ?? file : file);
 
 type Props = NativeStackScreenProps<Routes, 'Request'> & {
   auth: ReturnType<typeof useAuth>;
@@ -262,7 +258,7 @@ export function RequestScreen({ route, navigation, auth, state, data, live, draf
             renew: () => { setSaving(true); return renew(draft.scheduled).finally(() => setSaving(false)); } });
           if (!to) return again ? 'unknown' : 'expired';
           if (to !== item) moveTo(to);
-          const result = await saveEdit({ opened: kept?.item ?? item, base: base.current ?? item }, draft, onItem(to, files), {
+          const result = await saveEdit({ opened: kept?.item ?? item, base: base.current ?? item }, draft, files, {
             now: () => latest(to), act: async change => state.edit(change), refusal: () => ({ status: 403 }), reload: async () => {},
           });
           if ('why' in result) {

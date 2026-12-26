@@ -204,9 +204,12 @@ export function createAutomations(request: Request, workspaceId: string, { kept,
   /** One change at a time. Taps while it is on its way only move the goal, so an earlier answer can never land after a
    * later one. Without an answer it goes again later, also after the app was closed: asking twice changes nothing. */
   const courier: Courier<Goal, boolean, Problem['kind']> = {
-    async deliver({ id, from, enabled, version }) {
+    async deliver(goal) {
+      const { id, from } = goal;
       // Tapped twice. Nothing changed.
-      if (from === enabled) return { done: enabled };
+      if (from === goal.enabled) return { done: from };
+      // Tapped again since this one got no answer: only the last tap is asked for. An automation that is on starts at once.
+      const { enabled, version } = outbox.find<Goal>(kind, id)!;
       begin();
       try {
         const reply = await call(path(id), { method: 'PATCH', body: enabled ? { enabled, version, workspaceId } : { enabled, workspaceId } });

@@ -89,7 +89,7 @@ export class WorkspaceUnavailable extends Error {
   constructor(workspaceId: string) { super('Workspace unavailable'); this.workspaceId = workspaceId; }
 }
 
-// Only for requests whose screen explains the outcome, such as a rate limit.
+// The server's answer to something it was asked to do and didn't. A page that can't be read is read again, whatever the reason.
 class RequestFailed extends Error {
   readonly status: number;
   readonly reason?: string;
@@ -165,9 +165,6 @@ export async function hosted<T>(transport: typeof fetch, id: string, token: stri
     onAccessLost?.();
     throw new AccountAccessLost(response.status);
   }
-  if ((support || drafts || devices || path === '/mailbox' || path === '/settings/notifications' || (method === 'PATCH' && path.startsWith('/automations/'))) &&
-      valid() && response.status !== 200 && verified(response, url, response.status))
-    throw new RequestFailed(response.status);
   // The editor keeps the person's text and says why it was not saved, or why its
   // expired request could not go back up. A decision that was refused isn't asked again.
   if ((path.startsWith('/settings/approval') || recovery) && response.status !== 200 && verified(response, url, response.status)) {
@@ -175,6 +172,8 @@ export async function hosted<T>(transport: typeof fetch, id: string, token: stri
     if (!valid()) throw new Error('Account changed');
     throw new RequestFailed(response.status, (answer as { reason?: unknown } | undefined)?.reason);
   }
+  // Every other no has its number as well. Without one it looks like no answer, and what waits for an answer asks for ever.
+  if (method !== 'GET' && valid() && response.status !== 200 && verified(response, url, response.status)) throw new RequestFailed(response.status);
   if (!valid()) throw new Error('Request failed');
   // Also from whoever stands before the server. The same request never gets through, so this is no reason to try again.
   if (response.status === 413) throw new RequestFailed(413);
