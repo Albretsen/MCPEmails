@@ -163,7 +163,11 @@ export function useSettings(request: Request, onResume: (value: AppData, signal:
 
   const rules = useMemo(() => createRuleWriter({
     shown: () => current.current, fresh,
-    read: async () => await run() ? current.current : undefined,
+    async read() {
+      // Another read can take the place of this one. That is no reason to give up.
+      while (!await run()) if (!active.current || writing.current || failures.current) return;
+      return current.current;
+    },
     write: (id, update) => run({ id, update }),
     display: displayRule,
     failed() {
