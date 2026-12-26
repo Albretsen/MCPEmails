@@ -1,7 +1,7 @@
 ---
 name: mcpemails
-description: Read, search, draft, send, reply to, forward and file email in any inbox (Gmail, Microsoft 365, Outlook, iCloud, Fastmail, Yahoo, or any IMAP/SMTP mailbox) through the hosted MCPEmails MCP server, signed in with OAuth. No mailbox password is stored on this machine.
-version: 1.0.0
+description: Read, search, draft, send, reply to, forward and file email in any inbox (Gmail, Outlook, Microsoft 365, iCloud, Yahoo, QQ Mail, 163, any IMAP mailbox) through the hosted MCPEmails MCP server with OAuth. No mailbox password on this machine. 让智能体读取、搜索、起草、发送和整理 QQ邮箱、网易163邮箱、Outlook 等邮箱的邮件。
+version: 1.0.1
 homepage: https://mcpemails.com/docs/openclaw
 metadata:
   openclaw:
@@ -12,7 +12,7 @@ metadata:
         required: false
         description: Optional scoped API key (mcpe_...) for headless setups that cannot open a browser. Leave unset to sign in with OAuth.
   hermes:
-    tags: [email, inbox, imap, gmail, outlook, mcp]
+    tags: [email, inbox, imap, gmail, outlook, qq-mail, 163-mail, mcp]
     category: productivity
 ---
 
@@ -87,3 +87,31 @@ header on the server entry instead of `auth: oauth`.
 
 Full guides: https://mcpemails.com/docs/openclaw and
 https://mcpemails.com/docs/hermes. Source: https://github.com/Albretsen/MCPEmails
+
+## 中文说明
+
+MCPEmails 是托管的邮件 MCP 服务器。邮箱先连接到 MCPEmails，智能体再用 OAuth 登录 MCP 服务器地址 `https://mcpemails.com/api/mcp`，读取、搜索、起草、发送和整理邮件。授权码和邮箱密码不保存在运行智能体的机器上。这个 Skill 不包含代码，也不会索要邮箱密码。
+
+**第一步：连接邮箱。** 在 https://mcpemails.com/zh 注册免费账户，在控制台的“邮箱”页面连接邮箱。1 个邮箱免费。
+
+- QQ邮箱、网易163邮箱、网易126邮箱：先在邮箱设置里开启 IMAP/SMTP 服务并生成授权码，连接时填授权码，不填登录密码。
+- 腾讯企业邮箱、阿里邮箱：填邮箱密码。腾讯企业邮箱开启了安全登录的，填客户端专用密码；阿里邮箱开启了三方客户端安全密码的，填三方客户端安全密码。
+- Outlook 和 Microsoft 365：使用 Microsoft 登录，不需要授权码。
+- 各邮箱的步骤：https://mcpemails.com/zh/connect
+
+**第二步：在 OpenClaw 里添加 MCP 服务器。** 在运行 Gateway 的机器上依次运行：
+
+```bash
+openclaw gateway stop
+openclaw mcp add mcpemails --url https://mcpemails.com/api/mcp --transport streamable-http --auth oauth
+openclaw mcp login mcpemails
+openclaw gateway start
+```
+
+打开终端里打印的授权链接，在浏览器里选好交给智能体的邮箱和权限范围，然后允许。智能体只需要读邮件和写草稿的话，不要勾选 `send:email`。
+
+- 机器上没有浏览器：在控制台的“API 密钥”页面创建限定权限范围的 API 密钥，保存为 `MCPEMAILS_API_KEY`，用它代替 OAuth 登录。
+- 智能体起草的邮件保存在你自己邮箱的草稿箱里。
+- 可以按邮箱开启发送前审批：邮件等你在 MCPEmails 控制台批准后才发出。
+
+完整步骤和常见问题：https://mcpemails.com/zh/docs/openclaw
