@@ -724,13 +724,26 @@ test('the longest subject, recipient and assistant fit in a push, cut between ch
     assert.deepEqual([n, at], [49, '2026-12-16T16:20:07.975Z']);
     for (const [value, max] of [[s, 180], [t, 120]] as const) {
       assert.ok(value.length <= max && value.length > max - character.length, character);
-      assert.equal(value, character.repeat(value.length / character.length));
+      assert.equal(value.toWellFormed(), character.toWellFormed().repeat(value.length / character.length));
     }
   }
   // Everything there is, and nothing that is not known.
   const small = { subject: 'Hello', to: ['a@example.com', 'b@example.com'], cc: ['c@example.com'], bcc: ['d@example.com'], sendAt: null };
   assert.deepEqual(open(sealPreview(encryptToken(phoneKey), notification, small)!), { s: 'Hello', t: 'a@example.com', n: 3 });
-  assert.equal(open(sealPreview(encryptToken(phoneKey), notification, { ...small, subject: 'Hello\u2028To: b@example.com' })!).s, 'Hello To: b@example.com');
+  // One line, without the half of an emoji that an iPhone refuses to read.
+  assert.equal(open(sealPreview(encryptToken(phoneKey), notification, { ...small, subject: 'Hello\u2028To: b@example.com \ud83d' })!).s, 'Hello To: b@example.com \ufffd');
+});
+
+// The app's own tests open this very value (apps/mobile/tests/NotifyServiceTests.swift).
+const example = 'ICEiIyQlJicoKSorqRjVUla6U2BsEyutpDiSlqJpo__z7wGLHtRAMD2oZCsU4ItlzkBNu3mNAvd2anClwAbO4LgGH03sA10nbvFmvK1CqCm6tYTiqVDLFYtvD0zkpR42j6-2JvV_8hAqLLDsMmR0dLW6Pc8VX3aPg_Z8ZUmxdhOf';
+test('what is sealed here has the form that the phone opens', () => {
+  process.env.ENCRYPTION_KEY = 'cd'.repeat(32);
+  const key = Buffer.from(Array.from({ length: 32 }, (_, i) => i)).toString('base64url');
+  const ref = { ...notification, workspaceId: '22222222-2222-4222-8222-222222222222', id: '33333333-3333-4333-8333-333333333333', revision: '2' };
+  const draft = { subject: 'Invoice for October', to: ['anna@example.com', 'b@example.com'], cc: ['c@example.com'], bcc: [], sendAt: '2026-12-28T08:00:00.000Z' };
+  const sealed = sealPreview(encryptToken(key), ref, draft, 'Claude')!;
+  assert.deepEqual(open(sealed, ref, key), open(example, ref, key));
+  assert.equal(sealed.length, example.length);
 });
 
 // Every push there is, as the worker is told to send it, and what builds 11 and 14 get.

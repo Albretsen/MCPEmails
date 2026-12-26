@@ -25,9 +25,11 @@ export function sealPreview(sealedKey: string | undefined, { workspaceId, id, re
   if (!sealedKey || !draft) return;
   try {
     const { subject, to, cc, bcc, sendAt } = draft;
-    // Bounded, so that a payload stays far below the 4096 bytes that Apple takes. And
-    // always one line: these two are the only breaks a subject can still have here.
-    const text = JSON.stringify({ s: clip(subject.replace(/[\u2028\u2029]/g, ' '), 180), t: clip(to[0], 120), n: to.length + cc.length + bcc.length - 1,
+    // Always one line, and one that an iPhone can read: a subject can still hold two
+    // kinds of break here, and half an emoji. Bounded, so that a payload stays far
+    // below the 4096 bytes that Apple takes.
+    const line = subject.toWellFormed().replace(/[\u2028\u2029]/g, ' ');
+    const text = JSON.stringify({ s: clip(line, 180), t: clip(to[0], 120), n: to.length + cc.length + bcc.length - 1,
       a: assistant, at: sendAt ?? undefined });
     const nonce = randomBytes(12);
     const cipher = createCipheriv('aes-256-gcm', Buffer.from(decryptToken(sealedKey), 'base64url'), nonce);

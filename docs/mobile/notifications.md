@@ -102,7 +102,7 @@ Off until a person turns it on, on one phone. Then the push for a new request al
 
 | Field | Meaning |
 | --- | --- |
-| `s` | Subject, at most 180 UTF-16 units |
+| `s` | Subject, one line of at most 180 UTF-16 units |
 | `t` | First recipient, at most 120 |
 | `n` | How many other recipients (To, Cc and Bcc) |
 | `a` | Who asks, as `assistant` on the [approval](settings.md#when-it-expires-and-who-asks). Missing when unknown |
