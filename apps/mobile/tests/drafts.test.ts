@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
-import { hosted, NotAsked, WorkspaceUnavailable } from '../src/auth/accountTransport.ts';
+import { hosted, NotAsked, NotOurs, WorkspaceUnavailable } from '../src/auth/accountTransport.ts';
 import { parseListing, parseOpened, parseSending, type Listed, type Opened } from '../src/drafts/contract.ts';
 import { sampleRequest } from '../src/drafts/sample.ts';
 import { createEditing, fieldsOf, type Typing } from '../src/drafts/editing.ts';
@@ -339,6 +339,13 @@ test('a save whose answer was lost is settled by what the mailbox holds', async 
   assert.deepEqual(await after({ status: 'failed', reason: 'reconnect' }, { status: 'failed', reason: 'reconnect' }).store.edit(opened(), typed), { status: 'reconnect' });
   for (const status of ['unsupported', 'recipients', 'refused'])
     assert.deepEqual(await after({ status }, new Error('not asked')).store.edit(opened(), typed), { status });
+});
+
+test('a save goes on by itself until somebody is needed: not for somebody who can’t change this workspace any more', async () => {
+  const save = (error: Error) => after(error, new Error('not asked')).store.edit(opened(), typed);
+  for (const error of [failure(403), failure(409), new WorkspaceUnavailable('w')]) assert.deepEqual(await save(error), { status: 'refused' });
+  for (const error of [failure(408), failure(429), failure(503), new NotOurs('Request failed'), new NotAsked('Account unavailable', true)])
+    assert.deepEqual(await save(error), { status: 'unavailable' });
 });
 
 test('a search starts a new list and drops the answer to the previous one', async () => {

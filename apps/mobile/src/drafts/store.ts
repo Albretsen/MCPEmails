@@ -17,6 +17,9 @@ function turnedAway(error: unknown): Cause | undefined {
   return error.status === 429 ? 'too_fast' : [401, 403, 409].includes(error.status) ? 'access' : 'our_side';
 }
 
+/** This person can't change anything in this workspace any more, so asking again doesn't help. */
+const shutOut = (error: unknown) => error instanceof WorkspaceUnavailable || (hasStatus(error) && (error.status === 403 || error.status === 409));
+
 export type Request = (path: string, options?: { method?: 'POST'; body?: unknown; signal?: AbortSignal; onBytes?: OnBytes;
   /** Something this person did while the app was open. It may still be told right after the app was left. */
   decidedBy?: string }) => Promise<unknown>;
@@ -414,7 +417,7 @@ export function createDrafts(request: Request, workspaceId: string, now = Date.n
     const key = keyOf(draft);
     set({ unsaved: new Map(state.unsaved).set(key, { ...shown(change, change.body ?? draft.edit?.body ?? draft.text ?? ''),
       writtenAt: state.unsaved.get(key)?.writtenAt ?? new Date(now()).toISOString() }) });
-    const reply = await save(draft, change).catch((): Saving => ({ status: 'failed', reason: 'unavailable' }));
+    const reply = await save(draft, change).catch((error): Saving => shutOut(error) ? { status: 'refused' } : { status: 'failed', reason: 'unavailable' });
     if (reply.status === 'saved') return reply;
     if (reply.status !== 'failed' && reply.status !== 'changed')
       return { status: reply.status, ...(reply.status === 'gone' || reply.status === 'sent' || reply.status === 'held' ? { latest: { status: reply.status } } : {}) };

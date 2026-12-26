@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { hosted } from '../src/auth/accountTransport.ts';
+import { hosted, NotOurs } from '../src/auth/accountTransport.ts';
 import { parseAutomation, parseDetail, type Detail, type Item, type Run } from '../src/automations/contract.ts';
 import { createAutomations, needsFix } from '../src/automations/store.ts';
 import { createOutbox } from '../src/storage/outbox.ts';
@@ -142,7 +142,7 @@ test('an unreadable reply is refused, while a new kind or cause is still listed'
   assert.throws(() => parseDetail({ ...row(), filter: 'x' }));
 });
 
-type Call = { path: string; method: string; enabled?: boolean; body?: unknown; answer(value: object): void; fail(status?: number): void };
+type Call = { path: string; method: string; enabled?: boolean; body?: unknown; answer(value: object): void; fail(why?: number | Error): void };
 function server(rows = [row()], again = 0, shelf = createStore().shelf('casey', 'w')) {
   const calls: Call[] = [];
   const timers = new Map<number, () => void>();
@@ -150,7 +150,7 @@ function server(rows = [row()], again = 0, shelf = createStore().shelf('casey', 
   const outbox = createOutbox(shelf, { clock: { set: run => { timers.set(++timer, run); return timer; }, clear: id => { timers.delete(id as number); } } });
   const store = createAutomations((path, options) => new Promise((resolve, reject) => {
     calls.push({ path, method: options?.method ?? 'GET', body: options?.body, enabled: (options?.body as { enabled: boolean } | undefined)?.enabled,
-      answer: value => resolve({ workspaceId: 'w', canManage: true, ...value }), fail: status => reject(Object.assign(new Error('Request failed'), { status })) });
+      answer: value => resolve({ workspaceId: 'w', canManage: true, ...value }), fail: why => reject(why instanceof Error ? why : Object.assign(new Error('Request failed'), { status: why })) });
   }), 'w', { kept: shelf, outbox, again });
   store.start();
   const flush = async () => { for (let i = 0; i < 10; i++) await new Promise(resolve => setImmediate(resolve)); };
@@ -282,18 +282,20 @@ test('an answer that decides nothing is checked with the server, never assumed',
   check.answer({ automations: [row({ state: 'off' })] });
   await s.flush();
   assert.deepEqual([listed(s), s.store.get().problem?.kind, s.store.get().pending.a], ['off', 'failed', undefined]);
-  // A server in trouble gets a little time.
-  s.store.turn('a', true);
-  for (let i = 0; i < 7; i++) {
-    (await s.next()).fail(503);
+  // A server in trouble gets a little time, and so does whoever answers in its place.
+  for (const why of [503, 408, 429, new NotOurs('Request failed')]) {
+    s.store.turn('a', true);
+    for (let i = 0; i < 7; i++) {
+      (await s.next()).fail(why);
+      await s.flush();
+      assert.deepEqual([s.store.get().problem, s.store.get().pending.a], [undefined, true]);
+      await s.tick();
+    }
+    (await s.next()).fail(why);
+    (await s.next()).answer({ automations: [row({ state: 'off' })] });
     await s.flush();
-    assert.deepEqual([s.store.get().problem, s.store.get().pending.a], [undefined, true]);
-    await s.tick();
+    assert.deepEqual([listed(s), s.store.get().problem?.kind, s.store.get().pending.a], ['off', 'failed', undefined]);
   }
-  (await s.next()).fail(503);
-  (await s.next()).answer({ automations: [row({ state: 'off' })] });
-  await s.flush();
-  assert.deepEqual([listed(s), s.store.get().problem?.kind, s.store.get().pending.a], ['off', 'failed', undefined]);
 });
 
 test('the app opens with the automations it had, and brings a switch from before to the server', async () => {
@@ -496,4 +498,20 @@ test('the account transport reaches only the automation reads and the one switch
     ['/automations/' + uuid + '/runs', 'PATCH'], ['/automations/' + uuid + '/runs?before=x&run_id=' + uuid], ['/automations/' + uuid + '\n']] as const)
     await assert.rejects(go(path, method));
   assert.equal(sent.length, allowed.length);
+});
+
+test('a switch the server turns down says so, and never waits for a connection', async () => {
+  let status = 404;
+  let ours = true;
+  const transport = (async (input: string, options: { method?: string }) => {
+    const response = Response.json({}, { status: options.method ? status : 401, headers: ours || !options.method ? { 'x-mcpemails-mobile': 'settings-v1' } : {} });
+    Object.defineProperty(response, 'url', { value: input });
+    return response;
+  }) as unknown as typeof fetch;
+  const go = (method: 'GET' | 'PATCH') => hosted(transport, 'me', 'test-token', () => true, '/automations/11111111-aaaa-4aaa-8aaa-aaaaaaaaaaaa', { method, body: {} });
+  for (status of [400, 403, 404, 409, 429, 503]) await assert.rejects(go('PATCH'), { status });
+  // A page is read again without anybody asking why it failed.
+  await assert.rejects(go('GET'), error => error instanceof Error && !('status' in error));
+  ours = false;
+  for (status of [200, 404, 502]) await assert.rejects(go('PATCH'), NotOurs);
 });

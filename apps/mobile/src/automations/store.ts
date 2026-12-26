@@ -1,5 +1,5 @@
 import type { Memory } from '../approval/memory.ts';
-import { hasStatus } from '../auth/accountTransport.ts';
+import { hasStatus, NotOurs, turnedDown } from '../auth/accountTransport.ts';
 import type { Courier, Outbox } from '../storage/outbox.ts';
 import { parseDetail, parseItem, parseList, parseOutcome, parsePage, parseReply, parseRun,
   type Automation, type Detail, type Item, type Outcome, type Page, type Run } from './contract.ts';
@@ -217,7 +217,7 @@ export function createAutomations(request: Request, workspaceId: string, { kept,
         if (outcome !== 'saved' || !result) return { refused: outcome === 'saved' ? 'gone' : outcome };
         return (result.state === 'on') === enabled ? { done: enabled } : { refused: 'changed' };
       } catch (error) {
-        return !hasStatus(error) ? 'later' : error.status < 500 && error.status !== 429 ? { refused: 'failed' } : 'failed';
+        return turnedDown(error) ? { refused: 'failed' } : hasStatus(error) || error instanceof NotOurs ? 'failed' : 'later';
       } finally { end(); }
     },
     merge: (first, second) => ({ ...second, from: first.from }),
