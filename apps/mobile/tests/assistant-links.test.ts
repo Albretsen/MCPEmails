@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { CHIP_CLIENTS, chipClientLabel } from '../../web/src/lib/onboarding/clients.mjs';
-import { cursorWebInstallHref, vscodeWebInstallHref, getInstallAction } from '../../web/src/lib/clients/install-links.mjs';
+import { cursorWebInstallHref, vscodeWebInstallHref, setupInstallAction } from '../../web/src/lib/clients/install-links.mjs';
 import { desktopLink, commands, stagingServer } from '../src/onboarding/assistantLinks.ts';
 import { clientIds, instructions, desktopInstructions } from '../src/onboarding/instructions.ts';
 import { assistants } from '../src/onboarding/model.ts';
@@ -15,7 +15,7 @@ test('every web onboarding assistant has one native branded guide and a staging-
     assert.ok(desktopInstructions(clients[0]).includes(stagingServer));
   }
   for (const name of ['Claude Code', 'Codex', 'Gemini CLI'] as const)
-    assert.equal(commands[name], getInstallAction(clientIds[name], { mcpUrl: stagingServer })?.command);
+    assert.equal(commands[name], setupInstallAction(clientIds[name], { mcpUrl: stagingServer })?.command);
   assert.equal(desktopLink('Cursor'), cursorWebInstallHref(stagingServer));
   assert.equal(desktopLink('VS Code'), vscodeWebInstallHref(stagingServer));
   for (const name of ['Cursor', 'VS Code']) {
