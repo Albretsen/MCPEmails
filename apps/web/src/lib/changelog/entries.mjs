@@ -44,6 +44,13 @@ export const KINDS = ['added', 'improved', 'fixed', 'changed'];
 export const ENTRIES = [
   {
     date: '2026-12-26',
+    kind: 'fixed',
+    title: 'Perplexity Enterprise and the GitHub Copilot app can connect',
+    body:
+      'The enterprise version of Perplexity and the GitHub Copilot app now get the approval page when they connect and return to the app afterwards, and the page shows WorkBuddy, TRAE and Grok Bot under their own names. Before, Perplexity Enterprise and the Copilot app were refused with an error about the address, and Grok Bot, for example, appeared as "Cursor".',
+  },
+  {
+    date: '2026-12-26',
     kind: 'added',
     title: 'Setup guides and connect buttons for more AI assistants',
     body:
