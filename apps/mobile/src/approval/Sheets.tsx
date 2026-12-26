@@ -18,7 +18,7 @@ import { haptic } from '../ui/haptics';
 import { Modal } from '../ui/Modal';
 import { useReducedMotion } from '../ui/Motion';
 import { breakable } from '../ui/scale.ts';
-import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
+import { SafeAreaProvider, SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { feedback, panel, useAttention } from '../attention/theme';
 import { FileRows } from '../files/FileRows';
 import { type FileItem, listed } from '../files/loader.ts';
@@ -53,7 +53,7 @@ function Sheet({ title, children, close, save, busy = false, locked = false, scr
   return (
     <Modal visible animationType="slide" presentationStyle="pageSheet" onRequestClose={close}>
       <SafeAreaProvider>
-        <SafeAreaView importantForAccessibility={over ? 'no-hide-descendants' : 'auto'} style={[s.fill, { backgroundColor: air.page }]}>
+        <SafeAreaView edges={['top', 'left', 'right']} importantForAccessibility={over ? 'no-hide-descendants' : 'auto'} style={[s.fill, { backgroundColor: air.page }]}>
           <KeyboardAvoidingView style={s.fill} behavior={ios ? undefined : 'height'}>
             <View style={[s.top, low && { minHeight: 48 }]}>
               <Touch accessibilityRole="button" accessibilityLabel={cancel} {...holdToRead(cancel)} testID="cancel-draft" disabled={locked} onPress={close}
@@ -71,11 +71,7 @@ function Sheet({ title, children, close, save, busy = false, locked = false, scr
               </Touch>
             </View>
             <PageFrame>
-              <ScrollView ref={scroll} pointerEvents={locked ? 'none' : 'auto'} contentContainerStyle={s.scroll} automaticallyAdjustKeyboardInsets
-                // On Android a drag would close the keyboard at once, and with it the people somebody scrolls to.
-                keyboardShouldPersistTaps="handled" keyboardDismissMode={ios ? 'interactive' : 'none'}>
-                {children}
-              </ScrollView>
+              <Body scroll={scroll} locked={locked}>{children}</Body>
             </PageFrame>
           </KeyboardAvoidingView>
         </SafeAreaView>
@@ -84,6 +80,16 @@ function Sheet({ title, children, close, save, busy = false, locked = false, scr
       </SafeAreaProvider>
     </Modal>
   );
+}
+
+/** Runs on under the phone's lower edge. Only its end stays clear of it. */
+function Body({ children, locked, scroll }: Pick<SheetProps, 'children' | 'locked' | 'scroll'>) {
+  const { bottom } = useSafeAreaInsets();
+  return <ScrollView ref={scroll} pointerEvents={locked ? 'none' : 'auto'} contentContainerStyle={[s.scroll, { paddingBottom: space[20] + bottom }]} automaticallyAdjustKeyboardInsets
+    // On Android a drag would close the keyboard at once, and with it the people somebody scrolls to.
+    keyboardShouldPersistTaps="handled" keyboardDismissMode={ios ? 'interactive' : 'none'}>
+    {children}
+  </ScrollView>;
 }
 
 type EditorProps = {

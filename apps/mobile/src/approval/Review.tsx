@@ -89,7 +89,7 @@ type Live = {
 };
 type Props = {
   live?: Live;
-  item: AttentionItem | (Pick<AttentionItem, 'id' | 'revision' | 'time'> & { assistant: string });
+  item: AttentionItem | (Pick<AttentionItem, 'id' | 'revision' | 'time'> & { assistant?: string });
   choice?: 'APPROVE' | 'REJECT';
   /** False: it wasn’t decided, and nothing changed. */
   onDecision: (decision: Decision, edited?: Draft, allow?: Offer) => Promise<boolean>;

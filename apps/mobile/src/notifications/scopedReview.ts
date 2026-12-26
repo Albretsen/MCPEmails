@@ -12,6 +12,8 @@ export type ReviewPreview = {
   files?: FileItem[];
   mailboxId: string;
   createdAt: string;
+  assistant?: string;
+  expiresAt?: string;
   editable?: boolean;
   noDelivery?: boolean;
   senderWarning?: string;
@@ -36,11 +38,11 @@ export async function scopedReview(request: Access['request'], userId: string | 
   const result = await request<unknown>('/settings/review', { method: 'POST', body, signal });
   if (signal.aborted || !isAppData(result) || result.mailboxes.length !== 1 || result.attention.length !== 1 ||
       result.activity?.length !== 0 || !notificationDestination(reference, result)) return;
-  const { draft, edit, files, mailboxId, createdAt } = namedOnce(result.attention[0]);
+  const { draft, edit, files, mailboxId, createdAt, assistant, expiresAt } = namedOnce(result.attention[0]);
   if (!draft || result.canWrite !== true || result.attention[0].canDecide !== true) return;
   // Project into presentation fields only. This can never serve as the
   // dashboard snapshot, a permission check, or a source of write commands.
-  return { draft: reviewDraft(draft, result.mailboxes[0].email), files: files && listed(files), mailboxId, createdAt,
+  return { draft: reviewDraft(draft, result.mailboxes[0].email), files: files && listed(files), mailboxId, createdAt, assistant, expiresAt,
     editable: !!edit || (draft.editable ?? result.noDelivery), noDelivery: result.noDelivery,
     senderWarning: result.attention[0].senderWarning, forward: result.attention[0].forward,
     noEdit: !!noEdit(result.attention[0].noEdit), formatted: !!result.attention[0].formatted && !result.noDelivery };

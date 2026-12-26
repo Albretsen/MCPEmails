@@ -21,14 +21,15 @@ import { formatSchedule } from './scheduleUtils';
  * `noEdit`: why it can't be edited, said by a tap where Edit would be. True: not known yet. */
 export function DraftHeading({ assistant, time, title, edit, reserveEdit, busy, problem, expires, noEdit }: {
   problem?: string; expires?: { text: string; soon: boolean }; noEdit?: NoEdit | true;
-  assistant: string; time?: string; title?: string; edit?: () => void; reserveEdit?: boolean; busy?: boolean;
+  /** Who asks. An older server doesn’t say. */
+  assistant?: string; time?: string; title?: string; edit?: () => void; reserveEdit?: boolean; busy?: boolean;
 }) {
   const air = useAttention();
   const { width, fontScale } = useWindowDimensions();
   const stacked = stackAddresses(width, fontScale);
   return <View style={s.heading}>
     <View style={stacked ? s.stack : s.line}>
-      <Text style={[s.author, !stacked && s.half, { color: air.blue }]}>{assistant}</Text>
+      {!!assistant && <Text style={[s.author, !stacked && s.half, { color: air.blue }]}>{assistant}</Text>}
       {time ? <Text style={[s.caption, !stacked && s.grow, { color: air.muted }]}>
         {time}{expires && <Text testID="request-expiry" style={expires.soon && { color: air.amber }}>{' · ' + expires.text}</Text>}
       </Text>

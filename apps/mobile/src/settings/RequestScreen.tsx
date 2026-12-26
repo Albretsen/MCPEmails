@@ -195,7 +195,7 @@ export function RequestScreen({ route, navigation, auth, state, data, live, draf
       base.current = next;
       show(next);
     };
-    return <Review item={{ id, revision, time: moment(item.createdAt), assistant: item.assistant ?? t('Review') }} choice={choice}
+    return <Review item={{ id, revision, time: moment(item.createdAt), assistant: item.assistant }} choice={choice}
       live={{
         initialOffset: route.params.notificationTicket ? previewOffset.current : 0,
         verifyDecisions: auth.verifyDecisions,

@@ -27,7 +27,7 @@ test('POST uses only the five opaque identifiers and projects no account state o
     assert.deepEqual(options, { method: 'POST', signal: session.signal, body: ref });
     return data as T;
   }, ref.userId, undefined, { ...ref, localChoice: 'REJECT' }, session.signal);
-  assert.deepEqual(Object.keys(preview!).sort(), ['createdAt', 'draft', 'editable', 'files', 'formatted', 'forward', 'mailboxId', 'noDelivery', 'noEdit', 'senderWarning']);
+  assert.deepEqual(Object.keys(preview!).sort(), ['assistant', 'createdAt', 'draft', 'editable', 'expiresAt', 'files', 'formatted', 'forward', 'mailboxId', 'noDelivery', 'noEdit', 'senderWarning']);
   assert.equal(preview?.senderWarning, undefined);
   assert.equal(preview?.editable, true);
   assert.equal(preview?.noDelivery, true);
@@ -43,6 +43,15 @@ test('preview labels follow the verified draft even with editing disabled or a s
   assert.equal(preview?.editable, false);
   assert.equal(preview?.noDelivery, false);
   assert.ok(preview?.draft.scheduled);
+});
+
+test('who asks and how long it waits are there from the start, so the heading does not change when the review opens', async () => {
+  const expiresAt = '2027-01-01T12:00:00Z';
+  const preview = await read({ ...data, attention: [{ ...data.attention[0], assistant: 'Claude', expiresAt }] });
+  assert.deepEqual([preview?.assistant, preview?.expiresAt], ['Claude', expiresAt]);
+  // An older server says neither.
+  const older = await read(data);
+  assert.deepEqual([older?.assistant, older?.expiresAt], [undefined, undefined]);
 });
 
 test('a review opened from a notification carries the sender warning', async () => {
