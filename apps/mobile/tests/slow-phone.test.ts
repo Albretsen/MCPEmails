@@ -272,6 +272,43 @@ test('a message to us that was half written is in its form, unless another one w
     await app.answer();
     assert.deepEqual([form.snapshot().message, app.shelf().get<{ message: string }>('typed/' + supportKey)?.message, drawn], [expected, expected, begun ? 0 : 1]);
   }
+
+  const mobile = { version: '1', platform: 'ios', os: '27' };
+  // Another one was sent by then. That is what the page goes on saying.
+  const app = await device.late();
+  const form = createSupportForm(() => 'one', within(app.shelf(), 'typed/'));
+  form.edit({ topic: 'other', message: 'Hello' });
+  await form.send(async () => ({ reference: 'R1' }), mobile);
+  await app.answer();
+  assert.deepEqual([form.snapshot().status, form.snapshot().message], ['sent', '']);
+});
+
+test('a message to us whose answer was lost keeps its id, and without any message the others still get what is theirs', async () => {
+  const mobile = { version: '1', platform: 'ios', os: '27' };
+  const asked: unknown[] = [];
+  const ask = (reference?: string) => async (_: string, { body }: { body: unknown }) => {
+    asked.push((body as { id: string }).id);
+    return reference ? { reference } : assert.fail('No answer');
+  };
+  const device = phone();
+  await device.before(async shelf => {
+    const form = createSupportForm(() => 'first', within(shelf, 'typed/'));
+    form.edit({ topic: 'bug', message: 'It stops' });
+    await form.send(ask(), mobile);
+  });
+  const app = await device.late();
+  const form = createSupportForm(() => 'second', within(app.shelf(), 'typed/'));
+  await app.answer();
+  await form.send(ask('R1'), mobile);
+  assert.deepEqual([asked, form.snapshot().status], [['first', 'first'], 'sent']);
+
+  const other = phone();
+  await other.before(shelf => outboxOf(shelf).put('request', 'r1', 'A careful edit'));
+  const { shelf, answer } = await other.late();
+  createSupportForm(() => 'one', within(shelf(), 'typed/'));
+  const outbox = outboxOf(shelf());
+  await answer();
+  assert.deepEqual(waiting(outbox), ['r1: A careful edit']);
 });
 
 const place = (tab: string): Place => ({ workspace, at: Date.now(), values: { pages: { index: 0, routes: [{ name: 'Tabs', state: { index: 0, routes: [{ name: tab }] } }] } } });

@@ -494,6 +494,31 @@ test('without one of its files a request has the others under new ids, and the e
   assert.deepEqual(phone.server.asked.at(-1)!.draft!.attachments, [inFile(0, 'b.txt'), inFile(1, 'new.txt')]);
 });
 
+test('a file that came back with its text goes along when that is saved again', async () => {
+  const phone = setup();
+  phone.server.online = false;
+  const app = phone.start();
+  const notes = { name: 'notes.txt', mime: 'text/plain', bytes: bytes('Some notes') };
+  await app.save({ summary: 'With notes', attachments: ['notes.txt'] }, [notes]);
+  phone.write(approvalEdit(request(), { ...reviewDraft(request().draft!, ''), summary: 'Theirs' }));
+  phone.server.online = true;
+  await phone.reload();
+  await app.tick();
+  const { item, base, next, files } = phone.typed()!;
+  await app.save(next, files, item, base);
+  await settle();
+  assert.deepEqual(phone.server.asked.map(({ revision, draft }) => [revision, draft!.body, draft!.attachments]), [[6, 'With notes', [notes]]]);
+});
+
+test('a request whose files the server doesn’t list is saved without a word about them', async () => {
+  const { attachments: _, ...draft } = request().draft!;
+  const phone = setup(account([request({ draft })]));
+  const app = phone.start();
+  await app.save({ summary: 'Mine' });
+  await settle();
+  assert.deepEqual([text(phone.server.truth.attention[0]), 'attachments' in phone.server.asked[0].draft!], ['Mine', false]);
+});
+
 test('a file that is gone from the phone is said to be, and the rest comes back', async () => {
   const phone = setup();
   phone.server.online = false;
