@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
-  barOf, collapsedAt, COLUMN, docks, edge, FADE, fade, firstLine, goneAt, horizon, isLow, margin, PAGE, settledAt, skyAt, smallTitle,
+  barOf, collapsedAt, COLUMN, docks, edge, FADE, fade, firstLine, goneAt, horizon, isLow, margin, PAGE, placeIn, settledAt, skyAt, smallTitle,
 } from '../src/ui/bars.ts';
 
 const phone = { ios: true, glass: true, width: 402, height: 874 };
@@ -53,6 +53,19 @@ test('the buttons of a request stay at the bottom, also on its side, but never a
   for (const height of [402, 667, 874, 1366]) for (const fontScale of [1.6, 2, 3.1]) assert.ok(!docks({ height, fontScale }));
   // Half of a small Android screen.
   assert.ok(!docks({ height: 300, fontScale: 1 }));
+});
+
+test('a long text keeps its place when the phone is turned, there and back', () => {
+  const upright = { y: 1200, width: 402, height: 3000 };
+  // The safe areas come a moment after the turn, and take some of the width again.
+  const first = placeIn(upright, 874, 1500)!;
+  assert.equal(first, 600);
+  const second = placeIn({ y: first, width: 874, height: 1500 }, 750, 1700)!;
+  assert.equal(Math.round(placeIn({ y: second, width: 750, height: 1700 }, 402, 3000)!), 1200);
+  // At its top it stays there, and a page that grows without being turned doesn't move.
+  assert.equal(placeIn({ ...upright, y: 0 }, 874, 1500), undefined);
+  assert.equal(placeIn(upright, 402, 4000), undefined);
+  assert.equal(placeIn({ y: 40, width: 0, height: 0 }, 402, 3000), undefined);
 });
 
 test('at rest nothing of the bar can be seen, and scrolled away the small title is there', () => {

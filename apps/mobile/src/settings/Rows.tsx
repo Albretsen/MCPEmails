@@ -1,12 +1,13 @@
 import { SymbolView, type SymbolViewProps } from '../ui/Symbol';
 import { Children, Fragment, type ReactNode } from 'react';
-import { Platform, RefreshControl, ScrollView, StyleSheet, Text, type TextStyle, useWindowDimensions, View } from 'react-native';
+import { Platform, RefreshControl, StyleSheet, Text, type TextStyle, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { feedback, panel, useAttention } from '../attention/theme';
 import { Touch, space } from '../ui/Touch';
 import { ErrorText } from '../ui/Air';
 import { Chevron, rowStyles } from '../ui/JoinedCard';
 import { margin, PAGE } from '../ui/bars.ts';
+import { PageScroll } from '../ui/PageScroll';
 import { growth, iconScale } from '../ui/scale.ts';
 import { Waiting } from '../ui/Waiting';
 import { Words } from '../ui/Words';
@@ -30,14 +31,14 @@ export function Page({ children, refresh, refreshing = false, id, waiting }: {
   const inset = useSafeAreaInsets();
   const { width } = useWindowDimensions();
   return (
-    <ScrollView testID={id} style={{ backgroundColor: air.page }} contentInsetAdjustmentBehavior="automatic"
+    <PageScroll testID={id} style={{ backgroundColor: air.page }} contentInsetAdjustmentBehavior="automatic"
       refreshControl={refresh ? <RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={air.blue} /> : undefined}
       contentContainerStyle={[s.page, { paddingHorizontal: margin(width, inset),
         // iOS adds the safe area itself, the tab bar included.
         paddingBottom: (Platform.OS === 'ios' ? 0 : inset.bottom) + 28 }]}>
       <Waiting shown={waiting} />
       {children}
-    </ScrollView>
+    </PageScroll>
   );
 }
 

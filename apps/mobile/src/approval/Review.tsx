@@ -12,13 +12,14 @@ import { Touch, space } from '../ui/Touch';
 import { useIsFocused } from '@react-navigation/native';
 import { SymbolView } from '../ui/Symbol';
 import { type ComponentRef, useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { type ScrollView, StyleSheet, Text, View } from 'react-native';
 import { showAlert } from '../ui/alert';
 import Animated, { FadeInDown } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { AttentionItem } from '../attention/model';
 import { feedback, panel, success, useAttention } from '../attention/theme';
 import { ErrorText } from '../ui/Air';
+import { PageScroll } from '../ui/PageScroll';
 import { Waiting } from '../ui/Waiting';
 import { contextFor, draftFor, draftProblem, type Draft } from './fixture';
 import { unsavedMessage, type DraftCheck, type Unsaved } from '../settings/approval';
@@ -216,7 +217,7 @@ function DraftReview({ item, simulation, onDecision, live, choice, check, editin
   return (
     <View style={[s.grow, { backgroundColor: air.page, paddingLeft: inset.left, paddingRight: inset.right }]}>
       <Waiting shown={live?.stale} />
-      <ScrollView ref={scroll} contentOffset={offset} contentInsetAdjustmentBehavior="never" contentContainerStyle={reviewPage}>
+      <PageScroll ref={scroll} contentOffset={offset} contentInsetAdjustmentBehavior="never" contentContainerStyle={reviewPage}>
         <DraftHeading assistant={item.assistant} time={edited ? t('Edited') : live?.justSaved ? t('Draft saved.') : item.time} title={draft.title}
           problem={problem?.field === 'title' ? problem.reason : undefined} busy={busy} edit={(!unsendable || problem) && (!live || live.editable) ? () => { feedback(); setEditing(true); } : undefined} />
         {live?.changed && <Text accessibilityRole="alert" testID="draft-changed" style={[reading.caption, { color: air.body, marginHorizontal: space[4] }]}>
@@ -230,7 +231,7 @@ function DraftReview({ item, simulation, onDecision, live, choice, check, editin
         {inline && controls}
         {/* It arrives late. Below the buttons it can't push them away from a finger. */}
         {inline && always}
-      </ScrollView>
+      </PageScroll>
       {!inline && controls}
       {available && prompt && <DecisionPrompt destructive={prompt === 'rejected'}
         title={prompt === 'approved' ? approval + '?' : t('Reject this draft?')}

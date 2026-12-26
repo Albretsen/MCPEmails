@@ -1,6 +1,6 @@
 import { useIsFocused, useNavigation, usePreventRemove } from '@react-navigation/native';
 import { type ComponentRef, useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
-import { AppState, Keyboard, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { AppState, Keyboard, Platform, type ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { DecisionPrompt } from '../approval/DecisionPrompt';
 import type { Draft, DraftProblem } from '../approval/fixture';
@@ -20,6 +20,7 @@ import { useRetry, Waiting } from '../ui/Waiting';
 import { addresses } from '../approval/addressUtils';
 import { showAlert } from '../ui/alert';
 import { useReducedMotion } from '../ui/Motion';
+import { PageScroll } from '../ui/PageScroll';
 import { useKeyboard } from '../ui/useKeyboard';
 import type { Opened, Reading, Ref, Sending } from './contract.ts';
 import { DraftFields } from './DraftFields';
@@ -411,7 +412,7 @@ function Loaded({ editing, unread, cut, reload, note, explain, seen, back, waiti
   const covered = keyboard ? keyboard + edge - (inline ? 0 : edge || Math.max(0, inset.bottom - 12)) : 0;
   return <View style={{ flex: 1, backgroundColor: air.page, paddingLeft: inset.left, paddingRight: inset.right, paddingBottom: covered }}>
     <Waiting shown={cut} />
-    <ScrollView ref={scroll} testID="draft-review" contentInsetAdjustmentBehavior="never" contentContainerStyle={reviewPage}
+    <PageScroll ref={scroll} testID="draft-review" contentInsetAdjustmentBehavior="never" contentContainerStyle={reviewPage}
       keyboardShouldPersistTaps="handled" keyboardDismissMode={Platform.OS === 'ios' ? 'interactive' : 'on-drag'}>
       {editable ? <DraftFields editing={editing} state={typed} time={time} locked={busy} domain={recipientDomain} problem={wrong} people={people} />
         : <DraftHeading assistant={t('Draft')} time={time} title={view.title} />}
@@ -423,7 +424,7 @@ function Loaded({ editing, unread, cut, reload, note, explain, seen, back, waiti
           icon={<Mark name={{ ios: 'paperclip', android: 'attach_file' }} />} />)}
       </Section>}
       {inline && controls}
-    </ScrollView>
+    </PageScroll>
     {!inline && controls}
     {focused && !busy && asking && (asking === 'discard'
       ? <DecisionPrompt destructive title={t('Discard this draft?')} action={t('Discard draft')} cancel={close}
