@@ -31,7 +31,7 @@ test('independent contact grants require a refresh token and contact-specific re
 });
 
 test('contacts screen provides the same labels for all supported locales', () => {
-  for (const locale of ['nb','es','fr','de']) {
+  for (const locale of ['nb','es','fr','de','zh']) {
     assert.deepEqual(Object.keys(copy(locale)),Object.keys(copy('en')));
     assert.notEqual(copy(locale).title,copy('en').title);
   }

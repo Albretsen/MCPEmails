@@ -103,7 +103,7 @@ test('every locale has every Instructions key, without < or an em dash', async (
   const keys = (obj, prefix = '') =>
     Object.entries(obj).flatMap(([k, v]) => (typeof v === 'object' ? keys(v, `${prefix}${k}.`) : [`${prefix}${k}`]));
   const want = keys(I).sort();
-  for (const locale of ['en', 'es', 'fr', 'nb', 'de']) {
+  for (const locale of ['en', 'es', 'fr', 'nb', 'de', 'zh']) {
     const messages = (await import(`../../messages/${locale}/dashboard.json`, { with: { type: 'json' } })).default;
     const section = messages.inboxes.detail.instructions;
     assert.deepEqual(keys(section).sort(), want, `${locale} has the same keys`);

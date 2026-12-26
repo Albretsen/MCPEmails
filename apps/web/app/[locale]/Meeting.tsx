@@ -1,11 +1,12 @@
 import type { Locale } from '@/i18n/routing';
-import { isFullLocale } from '@/i18n/locale-policy.mjs';
+import { organizerLocales } from '@/lib/organizer/routes.mjs';
 import { meeting } from './meeting-copy';
 import s from './meeting.module.css';
 
 export default function Meeting({ locale }: { locale: Locale }) {
   const t = meeting[locale];
-  const prefix = locale !== 'en' && isFullLocale(locale) ? '/' + locale : '';
+  // The two pages exist only in these languages; the others link the English ones.
+  const prefix = locale !== 'en' && organizerLocales.includes(locale) ? '/' + locale : '';
   return (
     <section className={s.meeting}>
       <div>

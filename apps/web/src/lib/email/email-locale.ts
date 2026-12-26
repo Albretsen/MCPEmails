@@ -10,12 +10,11 @@
  * value, an unknown tag and a failed read, so a lookup problem can only make
  * an email English, never stop it.
  *
- * LOCALES. en, nb, de, pt (Brazilian), ja, es, fr, it, ko. zh is a frozen locale on
- * the site (src/i18n/locale-policy.mjs) and reads English here, as its pages
- * do for every key without a zh translation.
+ * LOCALES. en, nb, de, pt (Brazilian), ja, es, fr, it, ko, zh (Simplified
+ * Chinese, written for mainland readers).
  *
  * REGISTER. German formal Sie, French vous, Spanish and Italian tu, Korean polite
- * 합니다/하세요, as the site.
+ * 합니다/하세요, Chinese 你 (never 您), as the site.
  *
  * LEGAL LINES. The postal line (legal.ts) is a legal identifier and stays as
  * registered in every language.
@@ -25,7 +24,7 @@ import { formatAmountCents, formatUsdCopy } from '@/lib/stripe/annual-offer';
 import { formatMoneyCents } from '@/lib/stripe/eur-prices';
 import { planDisplayName } from '@/lib/stripe/plans';
 
-export const EMAIL_LOCALES = ['en', 'nb', 'de', 'pt', 'ja', 'es', 'fr', 'it', 'ko'] as const;
+export const EMAIL_LOCALES = ['en', 'nb', 'de', 'pt', 'ja', 'es', 'fr', 'it', 'ko', 'zh'] as const;
 export type EmailLocale = (typeof EMAIL_LOCALES)[number];
 
 /** Any stored locale (or junk, or a region tag like `fr-CA`) to one with copy. */
@@ -47,6 +46,7 @@ export const INTL_TAG: Record<EmailLocale, string> = {
   fr: 'fr-FR',
   it: 'it-IT',
   ko: 'ko-KR',
+  zh: 'zh-CN',
 };
 
 /**
@@ -61,7 +61,7 @@ function firstOfMonth(locale: EmailLocale, formatted: string): string {
   return formatted;
 }
 
-/** "8 December 2026", "8. Dezember 2026", "2026年12月8日", "2026년 12월 8일". Null on a bad date. */
+/** "8 December 2026", "8. Dezember 2026", "2026年12月8日" (ja and zh), "2026년 12월 8일". Null on a bad date. */
 export function longDateIn(
   locale: EmailLocale,
   value: string | Date | null | undefined,
@@ -97,7 +97,7 @@ export function expiryMonthIn(locale: EmailLocale, expiry: string): string {
 
 /**
  * A catalogue price the way the site's copy in this language writes it:
- * "$9" and "$86.40" in en, ja and ko, "$86,40" in nb, de, es, pt and it, "86,40 $" in
+ * "$9" and "$86.40" in en, ja, ko and zh, "$86,40" in nb, de, es, pt and it, "86,40 $" in
  * fr. EUR follows Intl ("9 €"). Whole amounts drop the cents.
  */
 export function priceIn(locale: EmailLocale, cents: number, currency: string | null = 'usd'): string {
@@ -155,6 +155,7 @@ const FREE_NAME: Record<EmailLocale, string> = {
   fr: 'Gratuit',
   it: 'Free',
   ko: 'Free',
+  zh: '免费版',
 };
 
 /** The plan name a customer sees on the pricing page in this language. Never a slug. */
@@ -163,7 +164,7 @@ export function planNameIn(locale: EmailLocale, planId: string | null | undefine
   return planDisplayName(planId);
 }
 
-/** Upper case for a plain-text heading. Japanese and Korean have no case and are returned as is. */
+/** Upper case for a plain-text heading. Japanese, Korean and Chinese have no case and are returned as is. */
 export function upperIn(locale: EmailLocale, text: string): string {
   return text.toLocaleUpperCase(INTL_TAG[locale]);
 }

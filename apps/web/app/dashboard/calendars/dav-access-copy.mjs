@@ -34,5 +34,14 @@ const messages = {
     grants:'Entfernen Sie zuerst bei allen Kalendern die Berechtigung für Änderungsanfragen.',
     confirm:'Kontozugriff bestätigen', davReadOnly:'Für dieses Konto wurde kein bearbeitbarer Kalender gefunden.',
   },
+  zh: {
+    enable: '允许请求更改',
+    disable: '切换为只读',
+    up: '用已保存的 CalDAV 密码检查访问权限。之后再逐个选择可以更改的日历。每项更改仍然需要你批准。',
+    down: '这个账户将只允许读取和查询忙闲。已选择的日历保持不变。',
+    grants: '请先移除所有日历的更改权限，再把这个账户切换为只读。',
+    confirm: '确认账户访问权限',
+    davReadOnly: '这个账户下没有可编辑的日历。',
+  },
 };
 export const davAccessCopy = locale => messages[locale] ?? messages.en;

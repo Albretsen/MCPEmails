@@ -14,7 +14,7 @@
  * loudly in every language.
  *
  * STYLE. Plain, short, first person from Asgeir. German Sie, French vous,
- * Spanish tu. No em dashes, no angle brackets, no urgency. Numbered steps
+ * Spanish tu, Chinese 你. No em dashes, no angle brackets, no urgency. Numbered steps
  * start with "1. " in every language (the composer groups them by that).
  */
 
@@ -976,7 +976,99 @@ const ko: PaywallCopy = {
   },
 };
 
-const COPY: Record<EmailLocale, PaywallCopy> = { en, nb, de, pt, ja, es, fr, it, ko };
+// ── Simplified Chinese ─────────────────────────────────────────────────────
+
+/** "可连接 3 个邮箱", "连接的邮箱数量不限". Reads after a plan name, a colon or a comma. */
+const zhConnected = (n: number | null): string => (n === null ? '连接的邮箱数量不限' : `可连接 ${n} 个邮箱`);
+/** A plan name in front of Chinese text: "免费版可连接", "Pro 可连接". */
+const zhLead = (name: string): string => (/[\u4e00-\u9fff]$/.test(name) ? name : `${name} `);
+
+const zh: PaywallCopy = {
+  opening: {
+    first: {
+      inbox_cap: (n) => `你最近达到了免费版的邮箱数量上限（${n} 个）。`,
+      action_cap: (actions) => `你的工作区最近用完了免费版本月的 ${actions} 次邮件操作。`,
+      unknown: '你最近达到了免费版的一项上限。',
+    },
+    later: {
+      inbox_cap: (n) => `几天前，你达到了免费版的邮箱数量上限（${n} 个）。`,
+      action_cap: (actions) => `几天前，你的工作区用完了免费版每月的 ${actions} 次邮件操作。`,
+      unknown: '几天前，你达到了免费版的一项上限。',
+    },
+  },
+  step1: {
+    subject: '在 MCPEmails 连接第二个邮箱后能做什么',
+    title: '连接第二个邮箱后能做什么',
+    changes:
+      '连接的邮箱不止一个时，用法会有这些变化：你的智能体用同一个连接就能访问你连接的每个邮箱。所以在一次对话里，你可以让它检查工作邮箱和个人邮箱里还有哪些邮件没回复，分别起草回复，再把两个邮箱都整理好。',
+    prices: (personal, pro) =>
+      `${personal.name} 每月 ${personal.price}，${zhConnected(personal.inboxes)}。${pro.name} 每月 ${pro.price}，${zhConnected(pro.inboxes)}。两个套餐都没有每月邮件操作次数上限。`,
+    reply: '如果是别的原因让你停了下来，直接回复这封邮件告诉我。每封回复我都会看。',
+    cta: '对比套餐',
+  },
+  step2: {
+    subject: '让智能体同时处理两个邮箱的一种用法',
+    title: '两个邮箱的用法示例',
+    intro:
+      '下面是两个邮箱的一种具体用法。假设一个是公司邮箱，另一个是你自己的邮箱。在一次对话里，你可以让智能体：',
+    steps: [
+      '1. 总结公司邮箱从周五到现在收到的邮件，标出需要你处理的。',
+      '2. 给询价邮件起草回复，用公司地址发出。',
+      '3. 把这些回复定时在周一 8:00 发送。所有套餐都支持定时发送，免费版也一样。',
+      '4. 把发票转发到你自己的邮箱，集中放在一处。',
+    ],
+    coverage: (free, personal, pro) =>
+      `${zhLead(free.name)}${zhConnected(free.inboxes)}，${personal.name}（每月 ${personal.price}）${zhConnected(personal.inboxes)}，${pro.name}（每月 ${pro.price}）${zhConnected(pro.inboxes)}。`,
+    cta: '查看套餐',
+  },
+  step3: {
+    subject: 'MCPEmails 各套餐对比',
+    title: '各套餐对比',
+    intro: '这是这组邮件的最后一封。各套餐的区别如下：',
+    free: (free, actions) =>
+      `${free.name}，${free.price}：${zhConnected(free.inboxes)}，每月 ${actions} 次邮件操作。`,
+    personal: (personal) =>
+      `${personal.name}，每月 ${personal.price}：${zhConnected(personal.inboxes)}，没有每月邮件操作次数上限，优先邮件支持。`,
+    pro: (pro, _everythingIn, personalName) =>
+      `${pro.name}，每月 ${pro.price}：${zhConnected(pro.inboxes)}，包含 ${personalName} 的全部功能。`,
+    annual: (parts, saving) =>
+      `如果想按年付款：${parts.map((p) => `${p.name} 每年 ${p.price}`).join('，')}${
+        saving === null ? '' : `，比按月付款省 ${saving}%`
+      }。`,
+    pass: (personalName, price, endsOn) =>
+      `如果不想订阅：${personalName} 3 个月，一次付清 ${price}，不会续费。今天购买可以用到 ${endsOn}，之后账户回到免费版。`,
+    everyPlan: '所有套餐都包含定时发送和发送前审批，免费版也一样。无论怎么选，你的免费账户都保持原样。',
+    cta: '对比套餐',
+  },
+  notice: {
+    subject: '你的 MCPEmails 工作区已达到免费版上限',
+    title: '已达到免费版上限',
+    whatAction: (actions) =>
+      `你的工作区已用完免费版本月包含的 ${actions} 次邮件操作。下月 1 日次数重置之前，邮件操作无法执行。`,
+    whatInbox: (n) => `你的工作区已达到免费版的邮箱数量上限（${n} 个），所以没能再添加邮箱。`,
+    whatUnknown: '你的工作区已达到免费版的一项上限。',
+    includes: (n, actions) =>
+      `免费版${zhConnected(n)}，每月包含 ${actions} 次邮件操作，也包含定时发送和发送前审批。`,
+    nothingDeleted: '没有删除任何内容，账户里的其他功能照常可用。',
+    inboxesLabel: '已连接的邮箱',
+    usageLabel: '本月用量',
+    plansLabel: '各套餐包含的内容',
+    ctaUsage: '查看用量',
+    ctaInboxes: '管理邮箱',
+    footer: '这是一封关于你工作区的一次性通知。',
+  },
+  reset: {
+    subject: '免费版的邮件操作次数已重置',
+    lead: (actions, resetOn) => `你的工作区的免费版额度（${actions} 次邮件操作）已从 ${resetOn}起重新计算。`,
+    lastMonth: (days) => `上个月工作区达到了上限，有 ${days} 天无法执行邮件操作。`,
+    usageLine: '本月的次数可以在用量页面查看：',
+    upgradeLine: (monthly) => `升级到 Personal 后没有每月上限，每月 ${monthly}。`,
+    cta: '查看用量页面',
+    noticeFooter: '这是一封关于你工作区的每月通知。',
+  },
+};
+
+const COPY: Record<EmailLocale, PaywallCopy> = { en, nb, de, pt, ja, es, fr, it, ko, zh };
 
 export function paywallCopy(locale: EmailLocale): PaywallCopy {
   return COPY[locale] ?? en;

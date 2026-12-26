@@ -184,6 +184,46 @@ test('an ordinary cancellation on a later date carries the date to the record an
   assert.match(String(notice?.payload.text), new RegExp(`set cancel_at in Stripe to ${date} or the end of the paid period, whichever is later`));
 });
 
+test('the receipt is Chinese from the Chinese form; the notice to support and the record stay English', async () => {
+  reset();
+  const date = isoDay(40);
+  const [y, m, d] = date.split('-').map(Number);
+  assert.equal((await post(body({ locale: 'zh', effectiveDate: date }))).status, 201);
+  const receipt = sends.find((s) => s.payload.to === 'kari@example.com');
+  const notice = sends.find((s) => s.payload.to === 'support@mcpemails.com');
+  assert.equal(receipt?.payload.subject, '已收到你的取消订阅申请（MCPE-1001）');
+  const text = String(receipt?.payload.text);
+  assert.ok(text.startsWith('我们已收到你的取消订阅申请。这封邮件就是确认，请留存备查。'));
+  assert.ok(text.includes('编号：MCPE-1001'));
+  assert.match(text, /收到时间：\d{4}-\d{2}-\d{2} \d{2}:\d{2} UTC/);
+  assert.ok(text.includes('申请内容：取消 MCPEmails 订阅'));
+  assert.ok(text.includes(`生效时间：${y}年${m}月${d}日；如果已付费的周期在这之后才结束，则以周期结束日为准`));
+  assert.ok(text.includes('两个工作日内'));
+  assert.ok(text.includes('organisation number'), 'the postal line stays as registered');
+  assert.doesNotMatch(text, /您|—|Takes effect|Reference|We received/);
+  assert.match(String(receipt?.payload.html), /<html lang="zh-CN">/);
+  // Support reads English whatever the form language was.
+  assert.match(String(notice?.payload.text), /Takes effect: /);
+  assert.match(String(notice?.payload.text), /Locale: zh/);
+  assert.doesNotMatch(String(notice?.payload.text), /[\u4e00-\u9fff]/);
+  assert.doesNotMatch(String(tickets[0].message), /[\u4e00-\u9fff]/);
+
+  // Both withdrawals promise the 14-day refund, in Chinese.
+  for (const kind of ['withdraw', 'withdraw_pass']) {
+    reset();
+    assert.equal((await post(body({ locale: 'zh', kind, cancelType: undefined }))).status, 201);
+    const mail = sends.find((s) => s.payload.to === 'kari@example.com');
+    assert.equal(mail?.payload.subject, '已收到你的撤回申请（MCPE-1001）');
+    assert.match(String(mail?.payload.text), /14 天内.*全额退回/);
+    assert.ok(String(mail?.payload.text).includes('生效时间：立即生效'));
+  }
+
+  // A form language without receipt copy reads English.
+  reset();
+  assert.equal((await post(body({ locale: 'ja' }))).status, 201);
+  assert.match(String(sends.find((s) => s.payload.to === 'kari@example.com')?.payload.subject), /cancellation is received/);
+});
+
 test('today is a valid effective date', async () => {
   reset();
   assert.equal((await post(body({ effectiveDate: isoDay(0) }))).status, 201);

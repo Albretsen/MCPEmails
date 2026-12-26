@@ -1,73 +1,85 @@
 {
   "meta": {
-    "title": "关于 MCPEmails 与 Asgeir Albretsen",
-    "description": "MCPEmails 由挪威卑尔根的软件开发者 Asgeir Albretsen 一人开发和运营：一个人，一家已注册的挪威企业，一份开源代码。"
+    "title": "关于 MCPEmails 和 Asgeir Albretsen",
+    "description": "MCPEmails 由挪威卑尔根的软件开发者 Asgeir Albretsen 开发和运营：一个人，一家在挪威注册的公司，以及开源的代码。"
   },
   "hero": {
     "eyebrow": "关于",
     "title": "谁在运营 MCPEmails",
-    "lead": "你要让 AI 智能体访问你的邮件。中间这层服务是谁在运营？一个人，一家已注册的企业，一份你能读的代码。"
+    "lead": "你要让 AI 智能体访问你的邮件。这里说明中间这项服务由谁运营：一个人，一家注册公司，还有你可以读的代码。"
   },
   "who": {
     "title": "我是谁",
-    "p1": "我叫 Asgeir Albretsen，是挪威卑尔根的一名软件开发者，拥有卑尔根大学计算机技术学士学位。MCPEmails 由我一个人开发和运营。",
+    "p1": "我叫 Asgeir Albretsen，是挪威卑尔根的一名软件开发者，拥有卑尔根大学计算机技术理学学士学位。MCPEmails 由我一个人开发和运营。",
     "p2": "工作经历：",
     "thPeriod": "时间",
     "thRole": "职位",
     "rows": [
-      { "period": "2019 年 8 月至 2022 年 2 月", "role": "Chess.com 应用开发工程师" },
-      { "period": "2022 年 2 月至 2023 年 1 月", "role": "GlobeTech 软件测试工程师（合同制）" },
-      { "period": "2023 年 1 月至 2024 年 9 月", "role": "BI 挪威商学院 IT 咨询" },
-      { "period": "2024 年 9 月至今", "role": "全职软件开发" }
+      {
+        "period": "2019年8月至2022年2月",
+        "role": "Chess.com 应用开发者"
+      },
+      {
+        "period": "2022年2月至2023年1月",
+        "role": "GlobeTech 软件 QA 工程师（合同制）"
+      },
+      {
+        "period": "2023年1月至2024年9月",
+        "role": "BI 挪威商学院 IT 咨询"
+      },
+      {
+        "period": "2024年9月至今",
+        "role": "软件开发者，全职"
+      }
     ],
-    "p3": "我目前仍在别处全职做软件开发。MCPEmails 是独立项目，自筹资金，用我自己的时间开发。",
+    "p3": "我现在仍在别处全职做软件开发。MCPEmails 是独立的项目，靠自己的资金，用业余时间做出来。",
     "linksIntro": "其他链接：",
     "linkGithubNote": "代码，包括 MCPEmails",
     "linkSiteNote": "个人网站",
     "linkLinkedinNote": "工作经历"
   },
   "why": {
-    "title": "为什么做这个",
-    "p1": "我想让自己的智能体帮我处理收件箱。可我找到的每个方案，都要先拿走一份我的邮件：同步、建索引，只要账号还在，就一直存在别人的数据库里。邮箱里全是发票、合同和密码重置邮件，为了一个偶尔才用的功能交出这些，代价太大了。",
-    "p2": "所以我做了一个自己愿意用的版本。智能体发出请求时才实时拉取邮件，响应发出后随即丢弃，不留任何副本。每个收件箱保存的是邮箱凭据，静态加密，因为下一次调用还要用到；此外还有你开启的功能所需的少量信息，例如一封等待发送的定时邮件。我自己的邮件每天都走这套系统。"
+    "title": "为什么做它",
+    "p1": "我想让自己的智能体帮我处理邮箱。可我找到的每个产品都要先拿走一份我的邮件：同步、建索引，只要账户还在，就一直存在别人的数据库里。邮箱里全是发票、合同和重置密码的邮件，为了一个偶尔才用的功能交出这么多，代价太大。",
+    "p2": "所以我做了一个自己愿意用的版本。邮件在智能体请求时实时读取，响应发出后就丢弃，所以没有存储的副本。每个邮箱保留的是邮箱凭据（静态加密），因为下一次调用要用到它；另外还有你开启的功能所需的少量信息，比如一封等待发出的定时邮件。我自己的邮件每天都通过它处理。"
   },
   "trusting": {
     "title": "你信任的是什么",
     "intro": "三样东西：",
     "points": [
-      "<b>一个有名有姓的人。</b>就是我，不是某个客服别名。出了问题，你知道该找谁负责。",
-      "<b>一家已注册的公司。</b>MCPEmails 由 Albretsen AS 运营，这是一家挪威有限责任公司，登记在 Brønnøysundregistrene 的 Foretaksregisteret（挪威企业登记册）中。公司归我所有，我同时担任董事会主席。",
-      "<b>你能读的代码。</b>服务端以 AGPL-3.0 许可在 GitHub 上公开，托管服务运行的就是同一份代码。"
+      "<b>一个有名有姓的人。</b>是我本人，不是一个客服代号。出了问题，你知道该找谁。",
+      "<b>一家注册公司。</b>MCPEmails 由 Albretsen AS 运营，这是一家挪威私人有限责任公司（aksjeselskap），在 Brønnøysundregistrene 的 Foretaksregisteret（企业登记册）登记。公司归我所有，我担任董事长。",
+      "<b>你可以读的代码。</b>服务器代码以 AGPL-3.0 在 GitHub 上公开，托管服务运行的是同一份代码。"
     ],
     "entityTitle": "法律实体",
-    "entityName": "Albretsen AS（aksjeselskap，挪威有限责任公司）",
-    "entityOrgNo": "组织机构号 938 702 373",
-    "entityAddress": "Håsteins gate 9, 5160 Laksevåg, Norway",
-    "entityRegistry": "已在 Brønnøysundregistrene 的 Foretaksregisteret 登记",
+    "entityName": "Albretsen AS（aksjeselskap）",
+    "entityOrgNo": "组织机构编号 938 702 373",
+    "entityAddress": "Håsteins gate 9, 5160 Laksevåg, Norway（挪威）",
+    "entityRegistry": "登记于 Brønnøysundregistrene 的 Foretaksregisteret",
     "entityNote": "完整的法律信息见<terms>服务条款</terms>和<privacy>隐私政策</privacy>。"
   },
   "busFactor": {
-    "title": "如果我被车撞了",
-    "p1": "一个人运营邮件服务，风险是实实在在的。我可能生病，可能没了兴趣，也可能被车撞了。如果服务是闭源的，你的智能体就会接在一个没人维护的东西上。",
-    "p2": "这正是许可证的用处。MCPEmails 以 AGPL-3.0 开源，托管服务运行的就是你能克隆的那个服务端。如果我不干了，你克隆仓库，一条命令把整套服务跑起来，把智能体指向你自己的实例，照常继续。工具名称不变。凭据是你的，你的邮件也从来没有存在这里。",
-    "p3": "趁一切正常，先把自托管流程走一遍。真到需要的时候，你已经知道它能用。",
+    "title": "万一我出了意外",
+    "p1": "一个人运营邮件服务，确实有风险。我可能生病，可能失去兴趣，也可能出意外。如果这是一项闭源服务，你的智能体就会连着一个没人维护的东西。",
+    "p2": "开源许可证就是为此准备的。MCPEmails 以 AGPL-3.0 开源，托管服务运行的就是你可以克隆的同一个服务器。如果我不做了，你可以克隆代码仓库，用一条命令把整套服务跑起来，让智能体指向你自己的实例，然后照常使用。工具名称不变。凭据是你自己的，你的邮件也从没有存在这里。",
+    "p3": "趁一切正常，先把自托管走一遍，这样在用得上之前，你就知道它行得通。",
     "ctaSelfHost": "自托管指南",
     "ctaSource": "源代码"
   },
   "contact": {
     "title": "联系方式",
-    "p1": "这里没有客服队列。你的消息直接到我这里，由我回复。",
+    "p1": "这里没有客服工单队列。你的邮件直接发到我这里，由我来回复。",
     "points": [
-      "<hello>support@mcpemails.com</hello>：产品、账号、账单或 bug 相关问题。一般一个工作日内回复。",
-      "<securityEmail>security@mcpemails.com</securityEmail>：漏洞报告。24 小时内确认收到。披露流程（含安全港条款）见<security>安全页面</security>。",
-      "我在挪威卑尔根。北美时间当天较晚发来的消息，我通常会在欧洲时间次日上午回复。"
+      "<hello>support@mcpemails.com</hello>：产品、账户、账单问题或 bug。一个工作日内回复。",
+      "<securityEmail>security@mcpemails.com</securityEmail>：报告漏洞。24 小时内确认收到。披露流程（包括安全港条款）见<security>安全页面</security>。",
+      "我在挪威卑尔根。在北美的傍晚以后发来的邮件，通常在欧洲时间第二天上午回复。"
     ]
   },
   "cta": {
     "title": "还在考虑？",
-    "sub": "看看这项服务会接触什么、保留什么，或者自己部署一套。",
-    "primary": "你的邮件如何处理",
-    "secondary": "自己部署"
+    "sub": "看看这项服务会接触什么、保留什么，或者自己运行一套。",
+    "primary": "我们怎样处理你的邮件",
+    "secondary": "自己运行"
   },
   "portraitAlt": "Asgeir Albretsen"
 }

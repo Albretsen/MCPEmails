@@ -86,6 +86,13 @@ export const ENTRIES = [
   },
   {
     date: '2026-12-26',
+    kind: 'improved',
+    title: 'The dashboard, payment page and emails in Simplified Chinese',
+    body:
+      'The site, dashboard, setup and payment page are now in Simplified Chinese, and so are account emails such as receipts and team invites. Before, parts of the dashboard showed English text and these emails came in English.',
+  },
+  {
+    date: '2026-12-26',
     kind: 'fixed',
     title: 'Setup fills the whole screen on phones',
     body:
