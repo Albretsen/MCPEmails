@@ -22,7 +22,7 @@ import { Centered, LoadProblem } from '../ui/LoadProblem';
 import { SymbolView } from '../ui/Symbol';
 import { Touch } from '../ui/Touch';
 import { addRule, allowClient, approvalKey } from './allow';
-import { checkDraft, requestKey, requestShown, reviewDraft, sameEmail, sameRequest, saveEdit, savesTo, type DraftCheck, type Unsaved } from './approval';
+import { checkDraft, requestKey, requestShown, reviewDraft, sameEmail, sameRequest, sameVersion, saveEdit, savesTo, type DraftCheck, type Unsaved } from './approval';
 import { isOver } from './batch.ts';
 import type { AppData } from './contract';
 import type { Routes } from './Dashboard';
@@ -146,7 +146,7 @@ export function RequestScreen({ route, navigation, auth, state, data, live, draf
     if (moved) navigation.setParams({ revision: now!.revision, changed: true, choice: undefined });
   }, [moved, now]);
   // A choice made on a notification was about the version it showed.
-  const choice = item?.revision === route.params.revision ? route.params.choice : undefined;
+  const choice = item && sameVersion(item, route.params, edits?.here) ? route.params.choice : undefined;
 
   /** What the account says about this request, and the one that replaced it after it expired. */
   function replaced() {

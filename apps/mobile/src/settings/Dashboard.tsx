@@ -38,13 +38,13 @@ import { useAttention } from '../attention/theme';
 import { useAccount } from '../auth/Account';
 import { AssistantCache } from '../onboarding/useAssistantStatus';
 import { recordConnections, recordStep } from '../journey/events';
-import { type ReactNode, useContext, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import { type ReactNode, useContext, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { decisionForeground } from '../approval/foreground';
 import { KnownPeople } from '../approval/contacts';
 import { within } from '../approval/memory';
 import { UnsavedProvider } from '../approval/unsaved';
 import { allowClient, approvalKey } from './allow';
-import { sameRequest } from './approval';
+import { sameRequest, sameVersion } from './approval';
 import { RequestFrame, requestOptions, RequestScreen } from './RequestScreen';
 import { UndoCard } from '../attention/DecisionToast';
 import { Exit } from '../ui/Exit';
@@ -143,11 +143,11 @@ export function Dashboard({ auth, workspace, joined, guide, switchAccount, onRea
     const route = navigationRef.isReady() ? navigationRef.getCurrentRoute() : undefined;
     return route?.name === 'Request' ? dropNews(old, route.params.id) : old;
   }, [navigationRef]);
+  const edits = useRef<ReturnType<typeof useEdits>['edits']>(undefined);
   const [reviews] = useState(() => reviewOpener<Routes['Request']>(
     () => navigationRef.isReady(), decisionForeground, target => {
       const route = navigationRef.getCurrentRoute();
-      const same = route?.name === 'Request' && route.params.id === target.id &&
-        route.params.createdAt === target.createdAt && route.params.revision === target.revision;
+      const same = route?.name === 'Request' && sameVersion(route.params, target, edits.current?.here);
       // Also protect a request that was already open before the notification tap.
       const params = { ...target, fromNotification: true };
       navigationRef.dispatch(same ? StackActions.replace('Request', params) : StackActions.push('Request', params));
@@ -198,6 +198,7 @@ export function Dashboard({ auth, workspace, joined, guide, switchAccount, onRea
     },
     open: item => { if (navigationRef.isReady()) navigationRef.navigate('Request', approvalKey(item)); },
   });
+  useLayoutEffect(() => { edits.current = state.edits; });
   /** By the server, since the app opened with what the phone had. */
   const [answered, setAnswered] = useState(!stored || !!before);
   useEffect(() => {

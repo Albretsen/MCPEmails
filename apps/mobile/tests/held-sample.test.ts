@@ -424,7 +424,11 @@ test('a tap meant for the old version never decides the new one', async () => {
   const { id, mailboxId, createdAt } = held;
   for (const action of ['approve', 'reject'] as const) assert.equal(canAct(data, { id, mailboxId, createdAt, revision: 1, action }), false);
   // The newer version drops a choice made on a notification, and the page says that it changed.
-  assert.match(screen, /const choice = item\?\.revision === route\.params\.revision \? route\.params\.choice : undefined;/);
+  assert.match(screen, /const choice = item && sameVersion\(item, route\.params, edits\?\.here\) \? route\.params\.choice : undefined;/);
+  // The page that shows this version already is opened anew, with Face ID. A second one isn't put on top of it.
+  const dashboard = readFileSync('src/settings/Dashboard.tsx', 'utf8');
+  assert.match(dashboard, /const same = route\?\.name === 'Request' && sameVersion\(route\.params, target, edits\.current\?\.here\);/);
+  assert.match(dashboard, /useLayoutEffect\(\(\) => \{ edits\.current = state\.edits; \}\);/);
   assert.match(screen, /const changed = moved \|\| !!route\.params\.changed;/);
   assert.match(screen, /const key = edits\?\.known\(approvalKey\(item\)\) \?\? approvalKey\(item\);[\s\S]*await decide\(\[item\], action, \{ opened: true/);
   // Every version gets its own buttons and device check.

@@ -34,6 +34,11 @@ export function sameRequest(item: AttentionItem, change: Pick<ApprovalKey, 'id' 
     item.mailboxId === change.mailboxId;
 }
 
+/** The same version of a request. What was edited on this phone has a number of its own here, and a notification has the
+ * server's: `here` in edits.ts knows both. */
+export const sameVersion = (a: ApprovalKey, b: ApprovalKey, here: (key: ApprovalKey) => ApprovalKey = key => key) =>
+  requestKey(a) === requestKey(b) && here(a).revision === here(b).revision;
+
 export function canAct(data: AppData, change: ApprovalChange) {
   return data.canWrite && data.attention.some(row => sameRequest(row, change) && row.draft && row.revision === change.revision &&
     (row.canDecide ?? data.noDelivery !== false) &&

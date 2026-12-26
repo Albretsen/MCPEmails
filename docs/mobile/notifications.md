@@ -104,6 +104,8 @@ Settings → Notifications → **Show the subject** is for this phone alone and 
 
 **Handled requests.** A notification disappears when its request was decided, changed or expired, or when its inbox works again. The app compares them with every verified snapshot (`delivered.ts`, `keepNotifications`). While the app is closed, a silent count of 0 clears the requests of the workspace that was open last. With a higher count nobody can say which one was handled, so they stay until the app is opened. Android has one notification for each request, in one stack.
 
+**A tap on one** whose request is on screen already opens that page anew, so Back still leads to the list. A request that was edited on this phone keeps a number of its own here for as long as it waits, and a notification names the server's. `sameVersion` in `settings/approval.ts` knows both, so what was chosen on the notification still counts.
+
 **Trying it.** The rules have tests that need no phone:
 
 ```sh

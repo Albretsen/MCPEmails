@@ -82,6 +82,7 @@ Use the isolated test account for every case that sends. A normal account create
 | D11 Older app | Build 11 against the new server: hold an email, then queue a connection notice. Upgrade it to the new build. | Normal approval alert, no connection notice. Notifications stay on after the upgrade. |
 | D12 Hold a notification | iPhone, previews on, app lock off. Hold the notification of a plain email, of one with a PDF, one with a program, a forward and one with a sender warning. Repeat on build 14. | Approve & send and Reject only on the plain one. The others say how many files there are, or what to check, and have only Review. Build 14 says "Open MCPEmails to check the latest status." for the last three. |
 | D13 Ended elsewhere | Turn on Show the subject and leave two requests on the lock screen. End the phone's session from the web, then open the app. Repeat on Android. | The sign-in screen. Both notifications and the number on the icon are gone. The same person gets notifications back after signing in. |
+| D14 After an edit | As D1, but edit the email on the phone first and leave its page open. Hold the reminder and choose Reject. | One page with the new text, with Reject and Cancel. Back leads to the list, not to a second page. |
 
 ### Connection health
 
