@@ -5,9 +5,9 @@ export default {
   "copied to {value}": ["med kopi til {value}","con copia a {value}","avec {value} en copie","抄送给 {value}","mit {value} in Kopie","com cópia para {value}","Cc: {value}","in copia a {value}","참조: {value}"],
   // A quote on its own. The marks are the ones each language uses.
   "“{value}”": ["«{value}»","«{value}»","« {value} »","“{value}”","„{value}“","“{value}”","「{value}」","«{value}»","“{value}”"],
-  "with “{value}” in the subject": ["med «{value}» i emnet","con «{value}» en el asunto","avec « {value} » dans l’objet","主题包含“{value}”","mit „{value}“ im Betreff","com \"{value}\" no assunto","件名に「{value}」を含む","con \"{value}\" nell'oggetto","제목에 \"{value}\" 포함"],
-  "with “{value}” in the text": ["med «{value}» i teksten","con «{value}» en el texto","avec « {value} » dans le texte","正文包含“{value}”","mit „{value}“ im Text","com \"{value}\" no texto","本文に「{value}」を含む","con \"{value}\" nel testo","본문에 \"{value}\" 포함"],
-  "containing “{value}”": ["som inneholder «{value}»","que contiene «{value}»","contenant « {value} »","包含“{value}”","die „{value}“ enthalten","que contenham \"{value}\"","「{value}」を含む","che contiene \"{value}\"","\"{value}\" 포함"],
+  "with “{value}” in the subject": ["med «{value}» i emnet","con «{value}» en el asunto","avec « {value} » dans l’objet","主题包含“{value}”","mit „{value}“ im Betreff","com “{value}” no assunto","件名に「{value}」を含む","con \"{value}\" nell'oggetto","제목에 \"{value}\" 포함"],
+  "with “{value}” in the text": ["med «{value}» i teksten","con «{value}» en el texto","avec « {value} » dans le texte","正文包含“{value}”","mit „{value}“ im Text","com “{value}” no texto","本文に「{value}」を含む","con \"{value}\" nel testo","본문에 \"{value}\" 포함"],
+  "containing “{value}”": ["som inneholder «{value}»","que contiene «{value}»","contenant « {value} »","包含“{value}”","die „{value}“ enthalten","que contêm “{value}”","「{value}」を含む","che contiene \"{value}\"","\"{value}\" 포함"],
   "received on or after {value}": ["mottatt {value} eller senere","recibido el {value} o después","reçus le {value} ou après","在 {value} 或之后收到","eingegangen am {value} oder später","recebidos em ou após {value}","{value}以降に受信","ricevuta il {value} o dopo","{value} 이후 수신(당일 포함)"],
   "received before {value}": ["mottatt før {value}","recibido antes del {value}","reçus avant le {value}","在 {value} 之前收到","eingegangen vor dem {value}","recebidos antes de {value}","{value}より前に受信","ricevuta prima del {value}","{value} 이전 수신"],
   "that is unread": ["som er ulest","sin leer","non lus","未读","die ungelesen sind","não lidos","未読","non letta","읽지 않음"],

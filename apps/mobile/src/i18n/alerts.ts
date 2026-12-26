@@ -44,7 +44,7 @@ export default {
     'Vous recevez aussi un rappel avant l’expiration d’une demande, et une notification quand une boîte mail doit être reconnectée.',
     '请求过期前你还会收到提醒，邮箱需要重新连接时也会收到通知。',
     'Du bekommst auch eine Erinnerung, bevor eine Anfrage abläuft, und eine Benachrichtigung, wenn ein Postfach neu verbunden werden muss.',
-    'Você também recebe um lembrete antes de um pedido expirar e uma notificação quando uma caixa de entrada precisa ser reconectada.',
+    'Você também recebe um lembrete antes de uma solicitação expirar e uma notificação quando uma caixa de entrada precisa ser reconectada.',
     '依頼の期限が切れる前のリマインダーと、受信トレイの再接続が必要なときの通知も届きます。',
     'Ricevi anche un promemoria prima che una richiesta scada e una notifica quando una casella va ricollegata.',
     '요청이 만료되기 전에 미리 알려 드리고, 메일함을 다시 연결해야 할 때도 알림을 보냅니다.',
@@ -70,15 +70,15 @@ export default {
     '{name} vuole inviare un’email', '{name}에서 이메일을 보내려고 합니다',
   ],
   'New request': [
-    'Ny forespørsel', 'Nueva solicitud', 'Nouvelle demande', '新请求', 'Neue Anfrage', 'Novo pedido', '新しい依頼', 'Nuova richiesta', '새 요청',
+    'Ny forespørsel', 'Nueva solicitud', 'Nouvelle demande', '新请求', 'Neue Anfrage', 'Nova solicitação', '新しい依頼', 'Nuova richiesta', '새 요청',
   ],
   '{count} new requests': [
     '{count} nye forespørsler', '{count} solicitudes nuevas', '{count} nouvelles demandes', '{count} 个新请求', '{count} neue Anfragen',
-    '{count} novos pedidos', '新しい依頼が{count}件', '{count} nuove richieste', '새 요청 {count}개',
+    '{count} novas solicitações', '新しい依頼が{count}件', '{count} nuove richieste', '새 요청 {count}개',
   ],
   'Shows the requests in Attention': [
     'Viser forespørslene i Oppfølging', 'Muestra las solicitudes en Pendientes', 'Affiche les demandes dans À traiter',
-    '在“待办”中显示这些请求', 'Zeigt die Anfragen unter „Offen“', 'Mostra os pedidos em Pendências', '要対応で依頼を表示します',
+    '在“待办”中显示这些请求', 'Zeigt die Anfragen unter „Offen“', 'Mostra as solicitações em Pendências', '要対応で依頼を表示します',
     'Mostra le richieste in Da gestire', '확인 필요에서 요청을 표시합니다',
   ],
   // Only in notify-extension/NotifyService.swift (scripts/ios-strings.cjs). Android has its own in approval_strings.xml.
