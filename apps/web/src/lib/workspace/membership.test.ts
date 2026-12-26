@@ -115,6 +115,80 @@ test('removal keeps the membership when the mailbox move fails', async () => {
   assert.ok(db.table('workspace_members').some((r: Row) => r.workspace_id === WS && r.user_id === USER));
 });
 
+/** Keys from the inbox host carry a directory_grant, and the CHECK on it refuses an empty inbox_ids. */
+function inboxHostWorld(): FakeSupabase {
+  const db = world();
+  db.seed('inboxes', [
+    { id: 'mine', workspace_id: WS, owner_user_id: USER, visibility: 'private', deleted_at: null },
+    { id: 'mine-too', workspace_id: WS, owner_user_id: USER, visibility: 'private', deleted_at: null },
+    { id: 'mine-gone', workspace_id: WS, owner_user_id: USER, visibility: 'private', deleted_at: '2026-01-01' },
+    { id: 'mine-shared', workspace_id: WS, owner_user_id: USER, visibility: 'company', deleted_at: null },
+    { id: 'theirs', workspace_id: WS, owner_user_id: COLLEAGUE, visibility: 'private', deleted_at: null },
+  ]);
+  const key = (name: string, inbox_ids: string[] | null, over: Row = {}) => ({
+    key: name, workspace_id: WS, created_by: COLLEAGUE, scopes: ['read:email'], inbox_ids, directory_grant: inbox_ids, deleted_at: null, ...over,
+  });
+  db.seed('api_keys', [
+    key('host-mine', ['mine'], { created_by: USER }),
+    key('host-colleague', ['mine', 'mine-too']),
+    key('host-revoked', ['mine'], { deleted_at: '2026-02-02' }),
+    key('host-shared', ['mine', 'mine-shared']),
+    key('host-disconnected', ['mine', 'mine-gone']),
+    key('host-theirs', ['theirs']),
+    key('main', ['mine'], { directory_grant: null }),
+  ]);
+  // The key steps of the SQL function, with the CHECK it runs into.
+  db.rpcs.set('move_member_mailboxes_on_leave', (_args, store) => {
+    const gone = store.table('inboxes')
+      .filter((r) => r.workspace_id === WS && r.owner_user_id === USER && r.visibility === 'private' && !r.deleted_at).map((r) => r.id);
+    const next = store.table('api_keys').filter((r) => r.workspace_id === WS)
+      .filter((r) => (r.inbox_ids as string[] | null | undefined)?.some((id) => gone.includes(id)))
+      .map((r) => ({ row: r, left: (r.inbox_ids as string[]).filter((id) => !gone.includes(id)) }));
+    if (next.some(({ row, left }) => row.directory_grant && left.length === 0)) {
+      return { data: null, error: { code: '23514', message: 'violates check constraint "directory_explicit_grant"' } };
+    }
+    for (const { row, left } of next) {
+      row.inbox_ids = left;
+      if (left.length === 0) row.deleted_at ??= 'now';
+    }
+    return { data: { moved_inbox_ids: gone }, error: null };
+  });
+  return db;
+}
+
+test('removal is not stopped by inbox-host keys that lose their last mailbox', async () => {
+  const db = inboxHostWorld();
+  const { error, mailboxes } = await removeWorkspaceMember(asClient(db), WS, USER);
+  assert.equal(error, null);
+  assert.deepEqual(mailboxes?.movedInboxIds, ['mine', 'mine-too']);
+  assert.ok(!db.table('workspace_members').some((r: Row) => r.workspace_id === WS && r.user_id === USER));
+
+  const row = (name: string) => db.table('api_keys').find((r: Row) => r.key === name)!;
+  for (const name of ['host-mine', 'host-colleague', 'host-revoked']) {
+    assert.ok(row(name).deleted_at, name);
+    assert.equal(row(name).directory_grant, null, name);
+  }
+  assert.equal(row('host-revoked').deleted_at, '2026-02-02', 'an earlier end is kept');
+  assert.deepEqual(liveKeys(db), ['colleague', 'host-disconnected', 'host-shared', 'host-theirs', 'own-ws']);
+  assert.deepEqual([row('host-shared').inbox_ids, row('host-shared').directory_grant], [['mine-shared'], ['mine', 'mine-shared']]);
+  assert.deepEqual(row('host-theirs').directory_grant, ['theirs']);
+});
+
+test('without inbox-host keys the mailboxes are not even read', async () => {
+  const db = world();
+  db.failOnce('inboxes', { message: 'must not be read' });
+  assert.equal((await removeWorkspaceMember(asClient(db), WS, USER)).error, null);
+});
+
+test('removal keeps the membership when the inbox-host keys cannot be read or ended', async () => {
+  const db = inboxHostWorld();
+  db.failOnce('inboxes', { message: 'boom' });
+  assert.ok((await removeWorkspaceMember(asClient(db), WS, USER)).error);
+  assert.deepEqual(db.rpcCalls, []);
+  assert.ok(db.table('workspace_members').some((r: Row) => r.workspace_id === WS && r.user_id === USER));
+  assert.equal((await removeWorkspaceMember(asClient(db), WS, USER)).error, null, 'and a retry goes through');
+});
+
 test('removal stops before dropping the membership if the OAuth revocation fails', async () => {
   const db = world();
   db.failOnce('oauth_auth_codes', { message: 'boom' });

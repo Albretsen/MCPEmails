@@ -40,6 +40,7 @@ export const PATTERNS_ALLOWED_MAX_DURATION = [];
 
 /** Every `export const maxDuration` under app/, in seconds. */
 export const ROUTE_MAX_DURATIONS = {
+  'app/inbox-host/[[...path]]/route.ts': 20,
   'app/api/internal/invoices/dispatch/route.ts': 300,
   'app/api/invoices/route.ts': 300,
   'app/api/automations/preview/route.ts': 90,
@@ -386,6 +387,7 @@ export const ROUTES = [
   ['app/data/guides/[lang]/[file]/route.js', 'arn1', '0', '-'],
   ['app/data/imap-providers.csv/route.ts', 'arn1', '0', '-'],
   ['app/data/imap-providers.json/route.ts', 'arn1', '0', '-'],
+  ['app/inbox-host/[[...path]]/route.ts', 'arn1', '0-12, by path', 'provider token endpoints, IMAP, Resend, CIMD fetch'],
   ['app/invite/[token]/page.js', 'arn1', '4', '-'],
   ['app/onboarding/page.tsx', 'arn1', '4 serial (auth, workspace, member, variant); then a redirect to /dashboard?setup=1', '-'],
   ['app/onboarding/back-to-chat/page.js', 'arn1', '1 (auth)', '-'],
