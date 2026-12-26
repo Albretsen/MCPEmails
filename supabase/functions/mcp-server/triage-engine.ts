@@ -73,6 +73,7 @@ import { labelTargetFor } from "./label-target.ts";
 // two different accounts of what went wrong.
 import { classifyProviderError, isTemporaryServerRefusal, providerErrorLogCode } from "./provider-error.ts";
 import { RULE_FORWARD_APPROVAL_TTL_MS } from "./mcp-app-approvals.ts";
+import type { RuleQuota } from "./automation-worker.ts";
 
 // ---------------------------------------------------------------------------
 // Budgets and constants
@@ -1009,6 +1010,8 @@ export interface TriageFolderTarget {
 
 export interface TriageDeps {
   store: TriageStore;
+  /** Rules this worker may still start. Absent means no limit (automation-worker.ts). */
+  workerQuota?: RuleQuota;
   /** HMAC-SHA256(ENCRYPTION_KEY, provider_message_id). Keyed and one-way. */
   digest(providerMessageId: string): Promise<string>;
   /** AES-256-GCM, the same helper scheduled_sends.payload uses. */
@@ -2461,6 +2464,13 @@ export async function handleTriageDispatch(deps: TriageDeps): Promise<Response> 
       break;
     }
 
+    // This worker has started its share. What is left is still due, and the
+    // next minute's calls go to a fresh worker (automation-worker.ts).
+    if (deps.workerQuota && !deps.workerQuota.take()) {
+      budgetExhausted = true;
+      break;
+    }
+
     // Who runs what is decided in the database, in one step. See claimNextRule.
     let rule: TriageRuleRow | null;
     try {
@@ -2473,7 +2483,10 @@ export async function handleTriageDispatch(deps: TriageDeps): Promise<Response> 
         { status: 500, headers: { "Content-Type": "application/json" } },
       );
     }
-    if (!rule) break;
+    if (!rule) {
+      deps.workerQuota?.giveBack();
+      break;
+    }
     claimedCount++;
     lastInboxId = rule.inbox_id;
 
