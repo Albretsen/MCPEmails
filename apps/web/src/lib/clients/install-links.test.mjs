@@ -201,8 +201,6 @@ test('the snippet on a page is the one its install action copies', () => {
     if (json) assert.equal(c.config(MCP_URL), json.value, c.slug);
     if (action.kind === 'command' && c.configFile === 'terminal') assert.equal(c.config(MCP_URL), action.command, c.slug);
   }
-  assert.equal(getClient('grok').fallbackCommand(PRODUCTION_MCP_URL), 'grok mcp add --transport http mcpemails https://mcpemails.com/api/mcp');
-  assert.equal(getClient('perplexity').fallbackCommand(PRODUCTION_MCP_URL), 'perplexity computer connectors create "MCPEmails" --url https://mcpemails.com/api/mcp');
 });
 
 test('names and order for Chinese readers', () => {

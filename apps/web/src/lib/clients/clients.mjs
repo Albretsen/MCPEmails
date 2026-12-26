@@ -159,8 +159,6 @@ export const ALL_CLIENTS = [
     configFile: null,
     config: null,
     guide: 'https://docs.grok.com/grok/connectors',
-    fallbackCommand: INSTALL_COMMANDS.grok,
-    fallbackGuide: 'https://docs.grok.com/build/features/mcp-servers',
     locales: ['en', 'nb', 'es', 'fr', 'de', 'pt', 'ja', 'zh'],
   },
   {
@@ -204,8 +202,6 @@ export const ALL_CLIENTS = [
     configFile: null,
     config: null,
     guide: 'https://www.perplexity.ai/help-center/en/articles/13915507-adding-custom-remote-connectors',
-    fallbackCommand: INSTALL_COMMANDS.perplexity,
-    fallbackGuide: 'https://www.perplexity.ai/help-center/en/articles/11502712-local-and-remote-mcps-for-perplexity',
     locales: ['en', 'nb', 'es', 'fr', 'de', 'pt', 'ja', 'zh'],
   },
   {

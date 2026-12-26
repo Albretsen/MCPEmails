@@ -12,7 +12,7 @@
     "apps/web/src/lib/connect/content/zh/qq.json, netease-163.json and tencent-exmail.json (where each mailbox issues its authorization code or client password)"
   ],
   "meta": {
-    "title": "Conecte seu e-mail ao Kimi: um plugin MCP para todas as caixas",
+    "title": "Conecte seu e-mail ao Kimi: plugin MCP para todas as caixas",
     "description": "Adicione qualquer caixa de correio ao Kimi como plugin MCP personalizado. Passos para Kimi Web, Kimi Work e Kimi Code com login OAuth: Gmail, Outlook ou IMAP."
   },
   "hero": {

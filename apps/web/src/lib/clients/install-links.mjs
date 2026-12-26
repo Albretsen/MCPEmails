@@ -622,10 +622,8 @@ export const INSTALL_COMMANDS = Object.freeze({
   codex: (url) => `codex mcp add ${INSTALL_SERVER_ID} --url ${url}`,
   'gemini-cli': (url) => `gemini mcp add --transport http ${INSTALL_SERVER_ID} ${url}`,
   'qwen-code': (url) => `qwen mcp add --transport http ${INSTALL_SERVER_ID} ${url}`,
-  // The terminal tools of Grok, Perplexity and WorkBuddy: a second way in on
-  // those pages (`fallbackCommand` in clients.mjs), not their install action.
-  grok: (url) => `grok mcp add --transport http ${INSTALL_SERVER_ID} ${url}`,
-  perplexity: (url) => `perplexity computer connectors create "${INSTALL_DISPLAY_NAME}" --url ${url}`,
+  // WorkBuddy's terminal tool: a second way in on that page (`fallbackCommand`
+  // in clients.mjs), not its install action.
   codebuddy: (url) => `codebuddy mcp add --scope user --transport http ${INSTALL_SERVER_ID} ${url}`,
 });
 
