@@ -1,4 +1,4 @@
-import { size } from '../drafts/words.ts';
+import { fileSize as size } from '../files/size.ts';
 import { clock } from '../i18n/dates.ts';
 import { dateLocale, t } from '../i18n/index.ts';
 import { maxBytes, maxFiles } from './attachmentProtocol.ts';

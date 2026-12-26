@@ -23,10 +23,10 @@ import { Waiting } from '../ui/Waiting';
 import { contextFor, draftFor, draftProblem, type Draft } from './fixture';
 import { unsavedMessage, type DraftCheck, type Unsaved } from '../settings/approval';
 import type { HeldEdit } from '../settings/contract';
+import type { FileItem } from '../files/loader.ts';
 import { sendCard } from './sendSummary';
-import { showFile } from './Files';
 import { useLocalFiles, type RemoteFiles } from './localFiles';
-import { Attachment, EditDraft } from './Sheets';
+import { EditDraft } from './Sheets';
 import { useVerification } from './useVerification';
 
 type Decision = 'approved' | 'rejected';
@@ -47,6 +47,8 @@ type Live = {
   editable: boolean;
   held?: HeldEdit;
   remote?: RemoteFiles;
+  /** Of a saved draft. They stay in the mailbox, and an edit keeps them. */
+  files?: FileItem[];
   recipientDomain?: string;
   allow?: LoadOffer;
   original?: LoadOriginal;
@@ -150,10 +152,9 @@ function DraftReview({ item, simulation, onDecision, live, choice, check, editin
   const draft = live?.draft ?? preview!;
   const [edited, setEdited] = useState(false);
   const [reopened, reopen] = useState(typed);
-  const [file, setFile] = useState<string>();
   const { verify, busy: verifying, error } = useVerification({ id: item.id, revision: item.revision, simulation });
   const focused = useIsFocused();
-  const busy = !!(local.busy || verifying || live?.saving || live?.stale || live?.revalidating || check === 'busy');
+  const busy = !!(verifying || live?.saving || live?.stale || live?.revalidating || check === 'busy');
   // Not beside a choice made on a notification: that is for this email only.
   const { offer, on: allowing, setOn: allow } = useAllowOffer(selection ? undefined : live?.allow);
   const [prompt, setPrompt] = useState<Decision>();
@@ -227,7 +228,7 @@ function DraftReview({ item, simulation, onDecision, live, choice, check, editin
         </Text>}
         <SenderWarning reason={live?.senderWarning} />
         {live?.original && <OriginalMessage load={live.original} />}
-        <DraftCard draft={draft} problem={problem} open={name => showFile(name, local, setFile)} />
+        <DraftCard draft={draft} problem={problem} files={live?.files ?? draft.attachments.map(local.item)} />
         {!inline && always}
         {!live && 'kind' in item && <Conversation item={item} />}
         {inline && controls}
@@ -251,7 +252,6 @@ function DraftReview({ item, simulation, onDecision, live, choice, check, editin
         } }}
         cancel={() => { live?.keep?.(undefined); reopen(undefined); local.keep(draft.attachments); setEditing(false); }}
         save={next => { local.keep(next.attachments); setDraft(next); setEdited(true); setEditing(false); }} />}
-      {file && <Attachment local={local} name={file} close={() => setFile(undefined)} />}
     </View>
   );
 }

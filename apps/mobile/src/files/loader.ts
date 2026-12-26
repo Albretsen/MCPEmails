@@ -146,3 +146,10 @@ export function createLoader(disk: Disk, { now = Date.now, room = 150 * megabyte
   };
 }
 export type Loader = ReturnType<typeof createLoader>;
+
+/** Files that are only named, with nothing to open. */
+export const listed = (files: readonly { name: string; bytes?: number | null }[]) =>
+  files.map(({ name, bytes = null }, position): FileItem => ({ key: position + '/' + name, name, bytes }));
+
+/** For a file that comes with the app. */
+export const fromData = (bytes: Uint8Array): Load => async write => write(bytes, bytes.length);

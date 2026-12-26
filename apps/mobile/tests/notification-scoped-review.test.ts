@@ -27,7 +27,7 @@ test('POST uses only the five opaque identifiers and projects no account state o
     assert.deepEqual(options, { method: 'POST', signal: session.signal, body: ref });
     return data as T;
   }, ref.userId, undefined, { ...ref, localChoice: 'REJECT' }, session.signal);
-  assert.deepEqual(Object.keys(preview!).sort(), ['createdAt', 'draft', 'editable', 'forward', 'mailboxId', 'noDelivery', 'senderWarning']);
+  assert.deepEqual(Object.keys(preview!).sort(), ['createdAt', 'draft', 'editable', 'files', 'forward', 'mailboxId', 'noDelivery', 'senderWarning']);
   assert.equal(preview?.senderWarning, undefined);
   assert.equal(preview?.editable, true);
   assert.equal(preview?.noDelivery, true);
@@ -48,6 +48,13 @@ test('preview labels follow the verified draft even with editing disabled or a s
 test('a review opened from a notification carries the sender warning', async () => {
   const preview = await read({ ...data, attention: [{ ...data.attention[0], senderWarning: 'sender_failed' }] });
   assert.equal(preview?.senderWarning, 'sender_failed');
+});
+
+test('the files are listed with their sizes, and nothing in the preview can fetch them', async () => {
+  const preview = await read({ ...data, attention: [{ ...data.attention[0], files: [{ name: 'Plan.pdf', bytes: 2048 }] }] });
+  assert.deepEqual(preview?.files?.map(({ name, bytes, load, uri }) => [name, bytes, load, uri]), [['Plan.pdf', 2048, undefined, undefined]]);
+  // An older server: the names in the draft are what there is.
+  assert.equal((await read(data))?.files, undefined);
 });
 
 test('a forward keeps room for its original email before the review opens', async () => {

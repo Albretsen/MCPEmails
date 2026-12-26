@@ -77,7 +77,7 @@ export function Section({ children, label, note, action }: { action?: ReactNode;
 }
 
 type RowProps = {
-  // lines keeps room for that many lines of detail. clip shows only the first.
+  // lines keeps room for that many lines of detail. clip shows only one, with the end of a file's name.
   title: string; detail?: string; lines?: number; clip?: boolean; id?: string; icon?: ReactNode; end?: ReactNode;
   onPress?: () => void; selected?: boolean; disabled?: boolean; tone?: 'ink' | 'blue' | 'error';
 };
@@ -89,7 +89,7 @@ export function Row({ title, detail, lines, clip, icon, onPress, selected, end, 
     {icon}
     <View style={rowStyles.copy}>
       <Text style={[rowStyles.name, { color: disabled ? air.muted : air[tone] }]}>{title}</Text>
-      {detail && <Text numberOfLines={clip ? 1 : undefined}
+      {detail && <Text numberOfLines={clip ? 1 : undefined} ellipsizeMode="middle"
         style={[rowStyles.detail, { color: air.muted }, lines ? { minHeight: Math.ceil(lines * rowStyles.detail.lineHeight * fontScale) + 1 } : undefined]}>{detail}</Text>}
     </View>
     {end ?? (selected ? <SymbolView name={{ ios: 'checkmark', android: 'check' }} size={19} tintColor={air.blue} />

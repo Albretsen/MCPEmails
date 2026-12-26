@@ -1,5 +1,6 @@
 import { addresses } from '../approval/addressUtils.ts';
 import { hasStatus, NotAsked, WorkspaceUnavailable } from '../auth/accountTransport.ts';
+import { filesOf, type OnBytes } from '../files/server.ts';
 import { t } from '../i18n/index.ts';
 import { parseAhead, parseDiscarded, parseListing, parseReading, parseReply, parseSaving, parseSending,
   type Cause, type Discarded, type Failed, type Listed, type Opened, type Reading, type Ref, type Saving, type Sending } from './contract.ts';
@@ -16,7 +17,7 @@ function turnedAway(error: unknown): Cause | undefined {
   return error.status === 429 ? 'too_fast' : [401, 403, 409].includes(error.status) ? 'access' : 'our_side';
 }
 
-export type Request = (path: string, options?: { method?: 'POST'; body?: unknown; signal?: AbortSignal }) => Promise<unknown>;
+export type Request = (path: string, options?: { method?: 'POST'; body?: unknown; signal?: AbortSignal; onBytes?: OnBytes }) => Promise<unknown>;
 export type State = {
   /** Undefined until the first read for this search lands. */
   drafts?: Listed[];
@@ -400,6 +401,9 @@ export function createDrafts(request: Request, workspaceId: string, now = Date.n
       const used = last?.draft === draft && (!last.result || last.result.status === 'uncertain');
       return this.doubt(draft) === 'open' && !used && draft.again || undefined;
     },
+    /** The files of a draft, as it was when it was read. */
+    files: ({ mailboxId, id, version, attachments }: Opened) => filesOf(request, '/drafts', { op: 'file', workspaceId, mailboxId, id, version },
+      attachments.map(({ name, size }) => ({ name, bytes: size }))),
     /** The send of this draft that is running, whichever page started it. */
     running: (ref: Ref) => sending.get(keyOf(ref)),
     notify, dismiss,

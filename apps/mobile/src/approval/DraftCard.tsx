@@ -1,5 +1,7 @@
 import { StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { panel, useAttention } from '../attention/theme';
+import { FileRows } from '../files/FileRows';
+import { type FileItem, listed } from '../files/loader.ts';
 import { t } from '../i18n/index.ts';
 import { ErrorText } from '../ui/Air';
 import { SymbolView } from '../ui/Symbol';
@@ -45,11 +47,11 @@ export const unchanged = ({ signature, quote }: { signature?: string | null; quo
   signature && quote ? t('The signature and the quoted message are sent unchanged.')
     : quote ? t('The quoted message is sent unchanged.') : signature ? t('The signature is sent unchanged.') : undefined;
 
-/** Shared by the authenticated read-only preview and the full review. Only the review supplies `open`.
+/** Shared by the authenticated read-only preview and the full review. Only the files of the review can be opened.
  * `notice`: said by the app in place of the text, so it doesn’t look like the email.
  * `problem`: what is wrong, marked where it is. The subject's belongs to DraftHeading. */
-export function DraftCard({ draft, open, notice, problem }: {
-  notice?: string; draft: Draft; open?: (name: string) => void; problem?: DraftProblem | null;
+export function DraftCard({ draft, files = listed(draft.attachments.map(name => ({ name }))), notice, problem }: {
+  notice?: string; draft: Draft; files?: FileItem[]; problem?: DraftProblem | null;
 }) {
   const air = useAttention();
   const { width, fontScale } = useWindowDimensions();
@@ -82,15 +84,9 @@ export function DraftCard({ draft, open, notice, problem }: {
         : <Text selectable style={[s.prose, { color: air.ink }, fromRight(draft.summary)]}>{draft.summary}</Text>}
       <ErrorText field message={field === 'summary' ? problem?.reason : undefined} />
     </View>
-    {draft.attachments.map((name, index) => (
-      <Touch key={name} disabled={!open} testID={open ? 'attachment-' + index : undefined} accessibilityRole="button"
-        accessibilityLabel={t('View attachment,') + ' ' + name} onPress={open ? () => open(name) : undefined}
-        style={[s.row, { opacity: open ? 1 : 0.45, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: air.line }]}>
-        <SymbolView name={{ ios: 'paperclip', android: 'attach_file' }} size={20} tintColor={air.blue} />
-        <Text style={[s.label, s.grow, { color: air.blue }]}>{name}</Text>
-        <SymbolView name={{ ios: 'chevron.right', android: 'chevron_right' }} size={14} tintColor={air.muted} />
-      </Touch>
-    ))}
+    {!!files.length && <View style={{ borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: air.line }}>
+      <FileRows id="attachment" files={files} />
+    </View>}
   </View>;
 }
 

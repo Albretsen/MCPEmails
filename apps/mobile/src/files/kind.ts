@@ -47,9 +47,6 @@ export function kindOf(name: string): Kind {
 /** For other apps, which choose by it. */
 export const mimeOf = (name: string) => find(ending(name))?.[1] ?? 'application/octet-stream';
 
-/** The ending a file of this type has. The first one listed is the usual one. */
-export const endingOf = (mime: string | null | undefined) => Object.keys(known).find(end => known[end][1] === mime?.toLowerCase());
-
 /** Why the app neither opens a file nor hands it to another app. */
 export function refusal(name: string): 'program' | 'disguised' | undefined {
   if (hidden.test(name)) return 'disguised';

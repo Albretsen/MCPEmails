@@ -11,6 +11,7 @@ import { useUnsaved } from '../approval/unsaved';
 import { glance, usePlace } from '../navigation/place';
 import { useVerification } from '../approval/useVerification';
 import { feedback, success, useAttention } from '../attention/theme';
+import { FileRows } from '../files/FileRows';
 import { moment } from '../i18n/dates.ts';
 import { t } from '../i18n/index.ts';
 import { Mark, Page, Row, Section, unlinked } from '../settings/Rows';
@@ -28,7 +29,7 @@ import { Loading } from '../ui/Loading';
 import { createEditing, typingKey, type Editing, type Typing } from './editing.ts';
 import { useDrafts } from './Provider';
 import { keyOf, type Change, type SendOptions } from './store.ts';
-import { discardResult, gone, limits, refusal, refusedRecipient, sendMessage, sendProblem, size, subjectOf, unsure, unsureDiscard } from './words.ts';
+import { discardResult, gone, limits, refusal, refusedRecipient, sendMessage, sendProblem, subjectOf, unsure, unsureDiscard } from './words.ts';
 
 type Props = {
   target: Ref;
@@ -418,9 +419,8 @@ function Loaded({ editing, unread, cut, reload, note, explain, seen, back, waiti
       {limit && <Section><Row title={limit} icon={<Mark name={{ ios: 'info.circle', android: 'info' }} />} /></Section>}
       {!editable && <DraftCard draft={view} problem={wrong} notice={draft.text === null ? t('Can’t be shown here') : !draft.text.trim() ? t('No text yet') : undefined} />}
       {!!draft.replyTo.length && <Section><Row title={t('Replies go to')} detail={draft.replyTo.join(', ')} /></Section>}
-      {!!draft.attachments.length && <Section label={t('Attachments')} note={t('Open the files in your mail app.')}>
-        {draft.attachments.map((file, i) => <Row key={i} title={file.name} detail={size(file.size)}
-          icon={<Mark name={{ ios: 'paperclip', android: 'attach_file' }} />} />)}
+      {!!draft.attachments.length && <Section label={t('Attachments')}>
+        <FileRows id="draft-file" files={store.files(draft)} changed={() => void reload()} />
       </Section>}
       {inline && controls}
     </ScrollView>

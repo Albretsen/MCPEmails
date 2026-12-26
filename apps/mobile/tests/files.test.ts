@@ -3,9 +3,9 @@ import test from 'node:test';
 import { hosted } from '../src/auth/accountTransport.ts';
 import { pageCopy, textCopy, textPage } from '../src/files/copy.ts';
 import { iconOf, kindOf, mimeOf, refusal, showsElsewhere, showsInside } from '../src/files/kind.ts';
-import { createLoader, largest, type Disk, type FileItem, type Load } from '../src/files/loader.ts';
-import { addedName, freeName, storedName } from '../src/files/names.ts';
-import { fromServer } from '../src/files/server.ts';
+import { createLoader, fromData, largest, listed, type Disk, type FileItem, type Load } from '../src/files/loader.ts';
+import { storedName } from '../src/files/names.ts';
+import { filesOf, fromServer, type Ask } from '../src/files/server.ts';
 import { fileDetail, fileSize } from '../src/files/size.ts';
 
 const bytes = (text: string) => new TextEncoder().encode(text);
@@ -54,16 +54,6 @@ test('a file keeps its name on the phone, without becoming a path', () => {
   assert.equal(storedName('invoice\u202efdp.exe'), 'invoicefdp.exe');
   const long = storedName('資料'.repeat(120) + '.pdf');
   assert.ok(bytes(long).length <= 180 && long.endsWith('料.pdf') || long.endsWith('資.pdf'), long);
-});
-
-test('a file somebody adds always gets a name of its own', () => {
-  assert.equal(addedName('Report', 'application/pdf', 'File'), 'Report.pdf');
-  assert.equal(addedName('Report.pages', 'application/pdf', 'File'), 'Report.pages');
-  assert.equal(addedName(null, 'image/jpeg', 'Photo'), 'Photo.jpg');
-  assert.equal(addedName(' ', undefined, 'File'), 'File');
-  assert.equal(freeName('Photo.jpg', []), 'Photo.jpg');
-  assert.equal(freeName('Photo.jpg', ['photo.JPG', 'Photo 2.jpg']), 'Photo 3.jpg');
-  assert.equal(freeName('Bjørk', ['Bjørk'.normalize('NFD')]), 'Bjørk 2');
 });
 
 test('a web page can neither run anything, load anything nor send the reader on', () => {
@@ -291,4 +281,36 @@ test('a file travels as it is, only from the server itself and only when it is c
   // Nowhere else, and not when nobody asked for one.
   await assert.rejects(run('/allow'));
   await assert.rejects(run('/drafts', { take: false }));
+});
+
+test('every list asks for exactly the email and the file it shows', async () => {
+  const asked: unknown[] = [];
+  const ask: Ask = async (path, { body }) => { asked.push([path, body]); };
+  const two = [{ name: 'a.pdf', bytes: 5 }, { name: 'a.pdf', bytes: null, open: false }];
+  const { signal } = new AbortController();
+  const lists = [
+    filesOf(ask, '/drafts', { op: 'file', id: 'x', version: 'v1' }, two),
+    filesOf(ask, '/drafts', { op: 'file', id: 'x', version: 'v2' }, two),
+    filesOf(ask, '/original', { id: 'x' }, two),
+    filesOf(ask, '/settings/attachment', { id: 'x', kind: 'send' }, two),
+  ];
+  for (const [first, second] of lists) {
+    assert.deepEqual([first.name, first.bytes, second.load], ['a.pdf', 5, undefined]);
+    await first.load!(() => {}, signal);
+  }
+  assert.deepEqual(asked, [
+    ['/drafts', { op: 'file', id: 'x', version: 'v1', position: 0, name: 'a.pdf' }],
+    ['/drafts', { op: 'file', id: 'x', version: 'v2', position: 0, name: 'a.pdf' }],
+    ['/original', { id: 'x', file: { position: 0, name: 'a.pdf' } }],
+    ['/settings/attachment', { id: 'x', kind: 'send', position: 0, name: 'a.pdf' }],
+  ]);
+  // Another version, another email and another place are other files, also under the same name.
+  const keys = [...lists.flat(), ...listed(two)].map(file => file.key);
+  assert.equal(new Set(keys).size, keys.length);
+});
+
+test('a file of the sample is written in one go', async () => {
+  const { value } = disk();
+  const uri = await createLoader(value).load({ key: 's', name: 's.txt', bytes: null, load: fromData(bytes('Hi')) }, new AbortController().signal);
+  assert.ok(uri?.endsWith('/s.txt'));
 });

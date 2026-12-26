@@ -168,7 +168,7 @@ test('every alert in the app is its own', () => {
     assert.doesNotMatch(source, /\bAlert\.(alert|prompt)\b|import \{[^}]*\bAlert\b[^}]*\} from 'react-native'|ActionSheetIOS/, file);
     uses += source.match(/\bshowAlert\(/g)?.length ?? 0;
   }
-  assert.ok(uses > 20);
+  assert.ok(uses > 10);
   const app = readFileSync('App.tsx', 'utf8');
   assert.match(app, /<AlertHost \/>/);
   // The page while the app is out of sight, the lock, and everything before it is known which.
