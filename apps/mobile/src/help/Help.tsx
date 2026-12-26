@@ -10,6 +10,7 @@ import { rating } from '../rating/rating';
 import { Mark, Page, PageTitle, Row, RowError, Section } from '../settings/Rows';
 import { installedVersion } from '../settings/version.ts';
 import { Action, ErrorOutline, ErrorText } from '../ui/Air';
+import { margin } from '../ui/bars.ts';
 import { Field } from '../ui/Field';
 import { Touch, space } from '../ui/Touch';
 import { findArticle, helpArticles, helpCenter, type Shortcut } from './articles.ts';
@@ -123,7 +124,7 @@ export function ContactForm({ owner, email, request, topic, done }: {
   const [focused, setFocused] = useState(false);
   const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
   const { frame, space: keyboard } = useKeyboardSpace();
-  const { fontScale, height } = useWindowDimensions();
+  const { width, height, fontScale } = useWindowDimensions();
   // Sideways, or with very large text, a docked button would leave no room to write.
   const docked = height >= 480 * fontScale;
   const [room, setRoom] = useState(0);
@@ -161,7 +162,7 @@ export function ContactForm({ owner, email, request, topic, done }: {
     <Action testID="help-done" label={t('Done')} onPress={done} />
   </Page>;
 
-  const side = Math.max(space[20], inset.left, inset.right);
+  const side = margin(width, inset);
   const footer = <View style={[s.footer, { paddingHorizontal: docked ? side : 0, paddingBottom: keyboard || !docked ? space[12] : inset.bottom + space[12] }]}>
     <ErrorText message={general && errors[general]} />
     <Action testID="help-send" label={sending ? t('Sending…') : t('Send message')} busy={sending}
@@ -228,12 +229,12 @@ const s = StyleSheet.create({
   step: { flexDirection: 'row', gap: space[12], paddingHorizontal: space[16], paddingVertical: 14 },
   number: { fontSize: 17, lineHeight: 24, fontWeight: '700', minWidth: 14, fontVariant: ['tabular-nums'] },
   sent: { alignItems: 'center', gap: space[12], paddingTop: space[32], paddingHorizontal: space[12] },
-  form: { width: '100%', maxWidth: 600, alignSelf: 'center', paddingTop: space[20], paddingBottom: space[24], gap: space[24] },
+  form: { paddingTop: space[20], paddingBottom: space[24], gap: space[24] },
   label: { fontSize: 15, fontWeight: '600', marginHorizontal: space[4] },
   topics: { flexDirection: 'row', flexWrap: 'wrap', gap: space[8] },
   topic: { minHeight: 44, borderRadius: 22, paddingHorizontal: space[16], paddingVertical: 10, justifyContent: 'center' },
   topicText: { fontSize: 16, fontWeight: '500' },
   // Long messages scroll inside the field, so the caret stays in view.
   input: { fontSize: 17, lineHeight: 24, paddingHorizontal: space[16], paddingTop: 14, paddingBottom: 14 },
-  footer: { width: '100%', maxWidth: 600, alignSelf: 'center', paddingTop: 10, gap: 10 },
+  footer: { paddingTop: 10, gap: 10 },
 });

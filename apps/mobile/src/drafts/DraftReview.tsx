@@ -162,10 +162,10 @@ function Loaded({ editing, unread, cut, reload, note, explain, seen, back, waiti
   const { base: draft, dirty, conflict } = typed;
   const air = useAttention();
   const inset = useSafeAreaInsets();
-  const inline = useInlineControls();
+  const keyboard = useKeyboard();
+  const inline = useInlineControls(!!keyboard);
   const focused = useIsFocused();
   const navigation = useNavigation();
-  const keyboard = useKeyboard();
   const reduced = useReducedMotion();
   /** A question is about one version. It's gone as soon as the draft is another one. */
   const [asked, setAsked] = useState<{ what: Asking; version: string }>();
@@ -385,7 +385,7 @@ function Loaded({ editing, unread, cut, reload, note, explain, seen, back, waiti
   const blocked = !uncertain && editable && !!wrong;
   const primary = uncertain ? () => { feedback(); void check(); } : () => { void prepare('send'); };
   const controls = (draft.canSend || draft.canDiscard || !!about) && <ReviewControls approval={sending ? t('Sending…') : preparing && typed.phase === 'saving' ? t('Saving…') : uncertain ? t('Check again') : collision ? t('Send anyway') : verb} decline={t('Discard draft')} ids={{ primary: 'draft-send', secondary: 'draft-discard' }}
-    busy={busy || cut} spinning={busy} blocked={blocked}
+    busy={busy || cut} spinning={busy} blocked={blocked} typing={!!keyboard}
     actions={{
       // Sent, deleted or waiting for approval meanwhile: only the text is left, to copy.
       primary: draft.canSend && !over ? primary : undefined,

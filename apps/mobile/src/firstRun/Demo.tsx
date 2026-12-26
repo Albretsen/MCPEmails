@@ -45,7 +45,7 @@ function Finished({ decision, onAgain, onSignIn, onRegister }: Pick<Props, 'onAg
   }, []);
   usePracticeCard();
   return (
-    <Sky>
+    <Sky bar="clear">
       <ArrivalCheck clock={clock} dark={air.dark} />
       <Animated.View entering={reduced ? undefined : FadeInDown.duration(180)}>
         <Text accessibilityRole="header" maxFontSizeMultiplier={1.6} style={[s.title, { color: air.ink }]}>{t("You decide what goes out")}</Text>

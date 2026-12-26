@@ -7,13 +7,12 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { scheduleOnRN } from 'react-native-worklets';
 import { useAttention } from '../attention/theme';
 import { barOf, collapsedAt, edge, FADE, fade, firstLine, goneAt, isLow, margin, skyAt, smallTitle } from './bars.ts';
+import { glass } from './ClockEdge';
 import { SettingsButton } from './Sliders';
 import { SymbolView } from './Symbol';
 import { holdToRead, Touch } from './Touch';
 
 const ios = Platform.OS === 'ios';
-/** Since iOS 26 the system draws the buttons in its bar on glass, and makes the bar taller. */
-export const glass = ios && parseInt(String(Platform.Version), 10) >= 26;
 
 // A page that opens from a tab has the system's own bar, in the color of the
 // page: its back button, its title, its gestures. All that is drawn here is
@@ -186,18 +185,6 @@ export function TopBar({ y, bar, toTop }: { y: SharedValue<number>; bar: ReturnT
       </View>
     </View>}
   </>;
-}
-
-/** Only the soft edge, below the clock: for a page that draws its own title. */
-export function ClockEdge({ y }: { y: SharedValue<number> }) {
-  const air = useAttention();
-  const { top } = useSafeAreaInsets();
-  const shade = useAnimatedStyle(() => ({ opacity: edge(y.value) }));
-  const { colors, locations } = fade(air.sky);
-  return <Animated.View pointerEvents="none" style={[s.top, { height: top + FADE }, shade]}>
-    <LinearGradient style={{ flex: 1 }} colors={colors}
-      locations={locations.map(at => (top + at * FADE) / (top + FADE)) as [number, number, ...number[]]} />
-  </Animated.View>;
 }
 
 const s = StyleSheet.create({

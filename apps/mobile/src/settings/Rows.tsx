@@ -6,6 +6,7 @@ import { feedback, panel, useAttention } from '../attention/theme';
 import { Touch, space } from '../ui/Touch';
 import { ErrorText } from '../ui/Air';
 import { Chevron, rowStyles } from '../ui/JoinedCard';
+import { margin, PAGE } from '../ui/bars.ts';
 import { growth, iconScale } from '../ui/scale.ts';
 import { Waiting } from '../ui/Waiting';
 import { Words } from '../ui/Words';
@@ -27,10 +28,11 @@ export function Page({ children, refresh, refreshing = false, id, waiting }: {
 }) {
   const air = useAttention();
   const inset = useSafeAreaInsets();
+  const { width } = useWindowDimensions();
   return (
     <ScrollView testID={id} style={{ backgroundColor: air.page }} contentInsetAdjustmentBehavior="automatic"
       refreshControl={refresh ? <RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={air.blue} /> : undefined}
-      contentContainerStyle={[s.page, { paddingHorizontal: Math.max(space[20], inset.left, inset.right),
+      contentContainerStyle={[s.page, { paddingHorizontal: margin(width, inset),
         // iOS adds the safe area itself, the tab bar included.
         paddingBottom: (Platform.OS === 'ios' ? 0 : inset.bottom) + 28 }]}>
       <Waiting shown={waiting} />
@@ -48,7 +50,7 @@ export function RowError({ message }: { message: string }) {
 export function PageTitle({ title, selectable, style }: { title: string; selectable?: boolean; style?: TextStyle }) {
   const air = useAttention();
   const { width } = useWindowDimensions();
-  return <Text accessibilityRole="header" selectable={selectable} maxFontSizeMultiplier={Math.min(1.6, growth(title, s.title.fontSize, width - 48))}
+  return <Text accessibilityRole="header" selectable={selectable} maxFontSizeMultiplier={Math.min(1.6, growth(title, s.title.fontSize, Math.min(width, PAGE) - 48))}
     style={[s.title, { color: air.ink }, style]}>{title}</Text>;
 }
 
@@ -117,7 +119,7 @@ export function Finish({ id, label, action, danger }: { id: string; label: strin
 }
 
 const s = StyleSheet.create({
-  page: { flexGrow: 1, width: '100%', maxWidth: 600, alignSelf: 'center', paddingTop: space[20], gap: space[24] },
+  page: { flexGrow: 1, paddingTop: space[20], gap: space[24] },
   mark: { minWidth: 28, minHeight: 28, alignItems: 'center', justifyContent: 'center' },
   title: { fontSize: 28, fontWeight: '700', letterSpacing: -.8 },
   // At the largest text a button goes below the title.

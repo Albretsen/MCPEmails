@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
-  barOf, collapsedAt, COLUMN, edge, FADE, fade, firstLine, goneAt, horizon, isLow, margin, settledAt, skyAt, smallTitle,
+  barOf, collapsedAt, COLUMN, docks, edge, FADE, fade, firstLine, goneAt, horizon, isLow, margin, PAGE, settledAt, skyAt, smallTitle,
 } from '../src/ui/bars.ts';
 
 const phone = { ios: true, glass: true, width: 402, height: 874 };
@@ -34,7 +34,25 @@ test('content clears the notch, is centered when there is room and is never wide
     assert.ok(side >= 20 && width - 2 * side <= COLUMN, String(width));
   }
   // An iPhone on its side: more than the 476 points a settings page used to have.
-  assert.equal(874 - 2 * margin(874, { left: 62, right: 62 }), COLUMN);
+  const side = margin(874, { left: 62, right: 62 });
+  assert.equal(874 - 2 * side, COLUMN);
+  // A request keeps clear of the notch with its whole page, and then has a margin of 20. It ends up in line with the others.
+  assert.equal(62 + (874 - 124 - Math.min(874 - 124, PAGE)) / 2 + 20, side);
+});
+
+test('the buttons of a request stay at the bottom, also on its side, but never at the cost of its text', () => {
+  const upright = { height: 874, fontScale: 1 };
+  const low = { height: 402, fontScale: 1 };
+  assert.ok(docks(upright) && docks({ ...upright, typing: true }));
+  // A row of buttons takes 79 points there and the bar 44, which leaves the text more than two thirds.
+  assert.ok(docks(low));
+  assert.ok(barOf({ ...phone, width: 874, height: 402 }).height + 6 + 52 + 21 < 402 / 3);
+  // The keyboard takes another 209.
+  assert.ok(!docks({ ...low, typing: true }));
+  // With large text the buttons alone are as high as a third of the page.
+  for (const height of [402, 667, 874, 1366]) for (const fontScale of [1.6, 2, 3.1]) assert.ok(!docks({ height, fontScale }));
+  // Half of a small Android screen.
+  assert.ok(!docks({ height: 300, fontScale: 1 }));
 });
 
 test('at rest nothing of the bar can be seen, and scrolled away the small title is there', () => {

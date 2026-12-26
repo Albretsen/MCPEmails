@@ -95,6 +95,7 @@ function Choice({ label, id, onPress, mark, detail, first, disabled }: {
 export function Setup({ auth, browser, store, workspaceId, canConnect = true, state: { step, assistant, revisit }, send, finish, status, retry, testMode, practice, openAssistant, openSettings }: Props) {
   const air = useAttention();
   const insets = useSafeAreaInsets();
+  const side = Math.max(space[24], insets.left, insets.right);
   const { share, failed } = useShare();
   const [provider, choose] = useState<MailProvider>();
   const [more, setMore] = useState(false);
@@ -129,7 +130,7 @@ export function Setup({ auth, browser, store, workspaceId, canConnect = true, st
     <ScrollView style={{ backgroundColor: air.page }}
       contentContainerStyle={[s.page, { paddingBottom: Math.max(16, insets.bottom) + 8 }]}>
       <Illustration step={step} />
-      <View style={[s.column, { paddingHorizontal: Math.max(space[24], insets.left, insets.right) }]}>
+      <View style={[s.column, { maxWidth: 492 + 2 * side, paddingHorizontal: side }]}>
         <View style={s.heading}>
           {current && !revisit && <Text style={[s.hint, { color: air.body }]}>
             {step === 'mailbox' ? t('1 of 3 · Inbox') : step === 'assistant' ? t('2 of 3 · Assistant') : t('3 of 3 · Requests')}
@@ -216,7 +217,7 @@ export function Setup({ auth, browser, store, workspaceId, canConnect = true, st
 const s = StyleSheet.create({
   grow: { flex: 1 },
   page: { alignItems: 'center', flexGrow: 1 },
-  column: { width: '100%', maxWidth: 540, flexGrow: 1, gap: space[20], paddingTop: space[8] },
+  column: { width: '100%', flexGrow: 1, gap: space[20], paddingTop: space[8] },
   heading: { gap: space[8], marginBottom: space[4] },
   title: { fontSize: 31, lineHeight: 37, fontWeight: '700', letterSpacing: -1.1, textAlign: 'center' },
   description: { fontSize: 17, lineHeight: 24, textAlign: 'center' },

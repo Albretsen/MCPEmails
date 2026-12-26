@@ -40,7 +40,7 @@ const PullView = Platform.OS === 'android' && requireOptionalNativeModule<{ pull
     ViewProps & { gap: number; onPull?: (event: PullEvent) => void }>)
   : null;
 
-function useScreenReader() {
+export function useScreenReader() {
   const [on, set] = useState(false);
   useEffect(() => {
     let live = true;
@@ -83,12 +83,12 @@ function apply(drive: Drive, next: Pull) {
   wake(drive);
 }
 
+/** `above`: how much at the top stays where it is while the page is pulled. The plane flies below it. */
 export function usePullToRefresh(refresh: Refresh | undefined, props: Pick<ScrollViewProps,
-  'contentInset' | 'contentInsetAdjustmentBehavior' | 'onScroll'>) {
+  'contentInset' | 'contentInsetAdjustmentBehavior' | 'onScroll'>, reader: boolean, above: number) {
   const air = useAttention();
   const safe = useSafeAreaInsets();
   const calm = useReducedMotion();
-  const reader = useScreenReader();
   const focused = useIsFocused();
   const drawn = !!refresh && !reader && (ios || !!PullView);
 
@@ -213,12 +213,12 @@ export function usePullToRefresh(refresh: Refresh | undefined, props: Pick<Scrol
   }), [top, left, right, bottom]);
 
   return {
-    drawn, page, shift, reader, wrap: PullView && refresh ? { View: PullView, gap: open ? READY : 0, onPull: drawn ? pulled : undefined } : null,
+    drawn, page, shift, wrap: PullView && refresh ? { View: PullView, gap: open ? READY : 0, onPull: drawn ? pulled : undefined } : null,
     scroll: drawn && ios ? { onScroll: scrolled, scrollEventThrottle: 1, animatedProps: inset, alwaysBounceVertical: true }
       : { nestedScrollEnabled: drawn || undefined },
     control: refresh && !drawn ? <RefreshControl enabled={!refresh.paused} refreshing={refreshing} onRefresh={start}
-      progressViewOffset={safe.top} tintColor={air.blue} colors={[air.blue]} /> : undefined,
-    drawing: (drawn ? <Flight state={state} rest={rest} top={safe.top} calm={calm} /> : null) as ReactNode,
+      progressViewOffset={above} tintColor={air.blue} colors={[air.blue]} /> : undefined,
+    drawing: (drawn ? <Flight state={state} rest={rest} top={above} calm={calm} /> : null) as ReactNode,
   };
 }
 

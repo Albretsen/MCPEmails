@@ -1,9 +1,13 @@
-// The bar at the top of a page, in points, as plain steps: they run on the UI
-// thread and in a test. Worklets capture each other when they are defined: keep
-// helpers above the functions that use them. Header.tsx draws what they say.
+// The bar at the top of a page and the buttons at its bottom, in points, as
+// plain steps: they run on the UI thread and in a test. Worklets capture each
+// other when they are defined: keep helpers above the functions that use them.
+// Header.tsx draws what they say.
+import { LARGE } from './scale.ts';
 
 /** How wide text can be and still be easy to read. The phone's own apps stop at the same width. */
 export const COLUMN = 672;
+/** How wide a page is at most, with a margin of 20 on both sides. */
+export const PAGE = COLUMN + 40;
 /** A page is still fading out this far below a bar. At rest nothing on a page starts higher. */
 export const FADE = 20;
 
@@ -23,6 +27,11 @@ export const margin = (width: number, { left, right }: { left: number; right: nu
 
 /** A phone on its side. There a large title would take a third of the page, so the small one is there from the start. */
 export const isLow = (height: number) => height < 500;
+
+/** Whether the buttons of a request stay at the bottom of the screen. They go to the end of the page where they would leave
+ * too little of it: with large text, and on a phone on its side while the keyboard is up. */
+export const docks = ({ height, fontScale, typing }: { height: number; fontScale: number; typing?: boolean }) =>
+  height >= 320 && fontScale <= LARGE && !(typing && isLow(height));
 
 /** `row`: what the title and the buttons are centered in. `height`: where the bar ends. */
 export type Bar = { row: number; height: number };

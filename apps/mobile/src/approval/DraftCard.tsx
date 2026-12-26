@@ -2,6 +2,7 @@ import { StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { panel, useAttention } from '../attention/theme';
 import { t } from '../i18n/index.ts';
 import { ErrorText } from '../ui/Air';
+import { PAGE } from '../ui/bars.ts';
 import { breakable } from '../ui/scale.ts';
 import { SymbolView } from '../ui/Symbol';
 import { Touch, space } from '../ui/Touch';
@@ -97,7 +98,7 @@ export function DraftCard({ draft, open, notice, problem }: {
 
 const s = StyleSheet.create({
   grow: { flex: 1 },
-  page: { paddingHorizontal: space[20], paddingTop: space[8], paddingBottom: space[24], width: '100%', maxWidth: 600, alignSelf: 'center', gap: space[16] },
+  page: { paddingHorizontal: space[20], paddingTop: space[8], paddingBottom: space[24], width: '100%', maxWidth: PAGE, alignSelf: 'center', gap: space[16] },
   heading: { paddingHorizontal: space[4], gap: space[2] },
   // As high as with Edit, so the title stays where it is without it.
   line: { flexDirection: 'row', alignItems: 'center', gap: space[12], minHeight: 44 },
