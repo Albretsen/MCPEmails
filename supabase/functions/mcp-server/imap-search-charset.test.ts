@@ -35,6 +35,8 @@ import {
   hasNonAscii,
   ImapClient,
   isCharsetRejection,
+  misreadsSearchLiterals,
+  quoteSearchSegments,
   splitSearchLiterals,
 } from "./imap-client.ts";
 
@@ -124,9 +126,9 @@ class FakeImapConn {
  * loopback by design. Casting the constructor is the seam that keeps the
  * production API unwidened.
  */
-function clientOn(conn: FakeImapConn): ImapClient {
-  const ctor = ImapClient as unknown as { new (conn: unknown): ImapClient };
-  return new ctor(conn);
+function clientOn(conn: FakeImapConn, host?: string): ImapClient {
+  const ctor = ImapClient as unknown as { new (conn: unknown, host?: string): ImapClient };
+  return new ctor(conn, host);
 }
 
 /** UTF-8 octet count, spelled out so the expectations read as bytes. */
@@ -541,4 +543,55 @@ Deno.test("only a charset refusal counts as one", () => {
   assert(isCharsetRejection("BAD", "Command Error. 11"));
   assert(!isCharsetRejection("NO", "Mailbox is not selected"));
   assert(!isCharsetRejection("OK", "SEARCH completed"));
+});
+
+// -- QQ Mail: a literal is answered OK with the wrong mail ---------------------
+
+const utf8Line = (conn: FakeImapConn, i: number) => new TextDecoder().decode(conn.writes[i]);
+
+Deno.test("QQ Mail gets a Chinese word in quotes, in one write, never as a literal", async () => {
+  const conn = new FakeImapConn((_chunk, c) => c.send("* SEARCH 7 9\r\nA00001 OK SEARCH completed\r\n"));
+  assertEquals(await clientOn(conn, "imap.qq.com").uidSearch('SINCE 1-Dec-2026 SUBJECT "淘宝"'), [7, 9]);
+  assertEquals(conn.writes.length, 1);
+  assertEquals(utf8Line(conn, 0), 'A00001 UID SEARCH CHARSET UTF-8 SINCE 1-Dec-2026 SUBJECT "淘宝"\r\n');
+});
+
+Deno.test("QQ Mail: every operand is quoted, a bare one too, and quotes inside a word are escaped", async () => {
+  const conn = new FakeImapConn((_chunk, c) => c.send("* SEARCH\r\nA00001 OK done\r\n"));
+  await clientOn(conn, "IMAP.QQ.COM.").uidSearch('OR FROM "张\\"三\\\\" SUBJECT 发票');
+  assertEquals(utf8Line(conn, 0), 'A00001 UID SEARCH CHARSET UTF-8 OR FROM "张\\"三\\\\" SUBJECT "发票"\r\n');
+});
+
+Deno.test("QQ Mail: an ASCII search is sent as it always was", async () => {
+  const conn = new FakeImapConn((_chunk, c) => c.send("* SEARCH 1\r\nA00001 OK done\r\n"));
+  await clientOn(conn, "imap.qq.com").uidSearch('SUBJECT "invoice"');
+  assertEquals(conn.chunks, ['A00001 UID SEARCH SUBJECT "invoice"\r\n']);
+});
+
+Deno.test("QQ Mail: a refused quoted word falls back to the literal", async () => {
+  const conn = new FakeImapConn((chunk, c) => {
+    if (chunk.startsWith("A00001 ")) c.send("A00001 BAD command error\r\n");
+    else if (chunk.startsWith("A00002 ")) c.send("+ go\r\n");
+    else if (chunk === "\r\n") c.send("* SEARCH 3\r\nA00002 OK done\r\n");
+  });
+  assertEquals(await clientOn(conn, "imap.qq.com").uidSearch('SUBJECT "发票"'), [3]);
+  assertEquals(conn.chunks[1], "A00002 UID SEARCH CHARSET UTF-8 SUBJECT {6}\r\n");
+});
+
+Deno.test("QQ Mail: an ordinary NO is reported, not retried", async () => {
+  const conn = new FakeImapConn((_chunk, c) => c.send("A00001 NO mailbox busy\r\n"));
+  await assertRejects(() => clientOn(conn, "imap.qq.com").uidSearch('SUBJECT "发票"'), Error, "mailbox busy");
+  assertEquals(conn.writes.length, 1);
+});
+
+Deno.test("only imap.qq.com is treated as misreading literals", () => {
+  for (const host of ["imap.qq.com", " IMAP.QQ.com ", "imap.qq.com."]) assert(misreadsSearchLiterals(host), host);
+  for (const host of ["imap.exmail.qq.com", "imap.163.com", "imap.gmail.com", "qq.com", "imap.qq.com.evil.example", ""]) {
+    assert(!misreadsSearchLiterals(host), host);
+  }
+});
+
+Deno.test("a word with a line break cannot be quoted, so it stays a literal", () => {
+  assertEquals(quoteSearchSegments([{ kind: "literal", value: "发\r\n票", quoted: true }]), null);
+  assertEquals(quoteSearchSegments([{ kind: "literal", value: "发\0票", quoted: true }]), null);
 });
