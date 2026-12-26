@@ -9,6 +9,7 @@ import { watchLeaving } from './leaving';
 import { Policies } from './Policies';
 import { Touch, space } from './Touch';
 import { SymbolView } from './Symbol';
+import { Sentence } from './Words';
 import { type ComponentRef, useCallback, useEffect, useRef, useState } from 'react';
 import { AppState, Keyboard, StyleSheet, Text, TextInput, View } from 'react-native';
 import type { useAuth } from '../auth/useAuth';
@@ -150,9 +151,9 @@ function CredentialsForm({
   return (
     <Page openPreview={openPreview} form environment={auth.environment}>
       {(resetFor || afterBrowserSignup) && (
-        <Text style={{ fontSize: 16, lineHeight: 22, color: air.body, textAlign: 'center' }}>
+        <Sentence style={{ fontSize: 16, lineHeight: 22, color: air.body, textAlign: 'center' }}>
           {resetFor ? t("Once you’ve chosen a new password, sign in with it here.")
-            : t("If you created an account in your browser, enter the same email and password here.")}</Text>
+            : t("If you created an account in your browser, enter the same email and password here.")}</Sentence>
       )}
       {!staging && <Heading
         title={registration ? t("Ready to try it with your own email?") : t("Sign in")}

@@ -14,7 +14,7 @@ import { Action, ErrorText, Page, rounded, useAir } from './Air';
 import { haptic } from './haptics';
 import { Policies } from './Policies';
 import { SKY_PAGE } from './skyLayout.ts';
-import { Words } from './Words';
+import { Sentence, Words } from './Words';
 
 // Apple REST /appleid/button/logo (size=56, scale=3, color=white, border=false,
 // border_radius=0), developers.google.com/static/identity/images/g-logo.png,
@@ -82,18 +82,18 @@ export function ProviderSignIn({
       {registration ? (
         <Words beside={48} page={SKY_PAGE} accessibilityRole="header" style={[styles.title, { color: air.ink }]}>{t("Create your account")}</Words>
       ) : (
-        <Text style={[styles.promise, { color: air.ink }]}>
+        <Sentence style={[styles.promise, { color: air.ink }]}>
           {t("Your assistant drafts the email.\nYou decide what gets sent.")}
-        </Text>
+        </Sentence>
       )}
       {!auth && !testLogin ? (
         <View style={styles.actions}>
-          <Text style={[styles.promise, { color: air.body }]}>{t("This preview uses sample data.")}</Text>
+          <Sentence style={[styles.promise, { color: air.body }]}>{t("This preview uses sample data.")}</Sentence>
           {onPreviewRegistration && <Action label={t("Try sample setup")} testID="register-preview" onPress={onPreviewRegistration} />}
         </View>
       ) : <View style={[styles.actions, registration ? styles.registration : styles.signIn]}>
         {loading && <ActivityIndicator accessibilityLabel={t("Checking sign-in methods")} color={air.blue} />}
-        {closed && <Text accessibilityLiveRegion="polite" style={[styles.context, { color: air.body }]}>{t("New accounts are unavailable right now. You can still sign in with an existing account.")}</Text>}
+        {closed && <Sentence accessibilityLiveRegion="polite" style={[styles.context, { color: air.body }]}>{t("New accounts are unavailable right now. You can still sign in with an existing account.")}</Sentence>}
         {unavailable && (
           <>
             {focused && <ErrorText id="auth-notice" message={t("Couldn’t load the sign-in options. Check your connection and try again.")} />}
@@ -134,12 +134,12 @@ export function ProviderSignIn({
         {!testLogin && !!visible.length && (
           <View>
             {/* Keeps its room while a sign-in is on its way, so nothing below it moves. */}
-            <Text style={[styles.context, { color: air.body, opacity: pendingProvider ? 0 : 1 }]}
+            <Sentence style={[styles.context, { color: air.body, opacity: pendingProvider ? 0 : 1 }]}
               accessibilityElementsHidden={!!pendingProvider} importantForAccessibility={pendingProvider ? 'no' : 'auto'}>
               {registration
                 ? t("Use {choices} to create your account. Connecting an inbox is a separate step.", { choices })
                 : t("Connecting an inbox is a separate step.")}
-            </Text>
+            </Sentence>
             {pendingProvider && <Text style={[styles.context, StyleSheet.absoluteFill, { color: air.body }]} accessibilityLiveRegion="polite">
               {t("Continuing with {name}…", { name: pendingProvider })}</Text>}
           </View>
@@ -153,8 +153,8 @@ export function ProviderSignIn({
                 testID="register-email" secondary disabled={busy} busy={opening} onPress={testLogin ?? registerByEmail} />
             )}
             {!testLogin && !nativeEmail && canRegister && auth?.methods?.email && (
-              <Text style={{ color: air.body, textAlign: 'center' }}>
-                {t("Create your account in the browser, confirm your email if asked, then sign in here.")}</Text>
+              <Sentence style={{ color: air.body, textAlign: 'center' }}>
+                {t("Create your account in the browser, confirm your email if asked, then sign in here.")}</Sentence>
             )}
             {canRegister && !unavailable && <Policies disabled={busy} />}
             {onSignIn && (
