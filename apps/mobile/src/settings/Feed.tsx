@@ -11,7 +11,7 @@ import { selectionKey } from './batch.ts';
 import { useDecide } from './decisions';
 import { LoadProblem } from '../ui/LoadProblem';
 import { SymbolView } from '../ui/Symbol';
-import { type ComponentProps, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { type ComponentProps, memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useAttention } from '../attention/theme';
 import { Action, ActionFootprint } from '../ui/Air';
@@ -24,7 +24,6 @@ import { Mark, SectionHeading, Unlinked } from './Rows';
 import { RatingMoment } from '../rating/RatingMoment';
 import { CaughtUpSky } from '../ui/CaughtUpSky';
 import { AskCard, useAskFirst } from './AskFirst';
-import { expiry } from '../i18n/dates.ts';
 import { JoinedCard } from '../ui/JoinedCard';
 import { MailRow } from '../ui/MailRow';
 import { firstWords } from '../ui/recipients.ts';
@@ -54,42 +53,42 @@ const retireSetup = FadeOut.duration(230).easing(Easing.inOut(Easing.quad)).redu
 
 type Open = (item: AttentionItem, edit?: boolean) => void;
 
-/** A request, or something that needs a fix. */
-function AttentionRow({ item, id, data, now, first, last, selecting, checked, selectable, toggle, open }: {
-  item: AttentionItem; id: string; data: AppData; now: number; first: boolean; last: boolean;
-  selecting: boolean; checked: boolean; selectable: boolean; toggle: () => void; open: Open;
-}) {
+type RowProps = {
+  item: AttentionItem; id: string; first: boolean; last: boolean;
+  says: ReturnType<typeof rowSays> & ReturnType<typeof rowActs>;
+  selecting: boolean; checked: boolean; selectable: boolean; toggle: (item: AttentionItem) => void; open: Open;
+};
+const sameRow = ({ says: said, ...before }: RowProps, { says, ...now }: RowProps) =>
+  (Object.keys(now) as (keyof typeof now)[]).every(key => before[key] === now[key]) && JSON.stringify(said) === JSON.stringify(says);
+
+/** A request, or something that needs a fix. Drawn again when something about it changes, not every time the clock is looked at. */
+const AttentionRow = memo(function AttentionRow({ item, id, says, first, last, selecting, checked, selectable, toggle, open }: RowProps) {
   const decide = useDecide();
-  const typed = useUnsaved();
   const { draft, kind } = item;
+  const { files, check, expires, inbox, about, lead, trail, menu } = says;
   const request = kind === 'approval';
-  const inbox = data.mailboxes.find(box => box.id === item.mailboxId)?.email;
   const everyone = [...item.recipients, ...draft?.cc ?? [], ...draft?.bcc ?? []];
   // What they are about is the item in this row, so a newer version is never decided unseen.
   const actions: Record<Act, RowAction> = {
     approve: { id: 'approve', label: draft?.sendAt ? t('Approve schedule') : t('Approve & send'), icon: { ios: 'checkmark', android: 'check' }, kind: 'main', press: () => decide([item], 'approve') },
     reject: { id: 'reject', label: t('Reject'), icon: { ios: 'xmark', android: 'close' }, kind: 'destructive', press: () => decide([item], 'reject') },
     edit: { id: 'edit', label: t('Edit'), icon: { ios: 'pencil', android: 'edit' }, stays: true, press: () => open(item, true) },
-    select: { id: 'select', label: t('Select'), icon: { ios: 'checkmark.circle', android: 'check_circle' }, stays: true, press: toggle },
+    select: { id: 'select', label: t('Select'), icon: { ios: 'checkmark.circle', android: 'check_circle' }, stays: true, press: () => toggle(item) },
     open: { id: 'open', label: t('Open'), icon: { ios: 'envelope.open', android: 'drafts' }, stays: true, press: () => open(item) },
     reconnect: { id: 'reconnect', label: t('Reconnect'), icon: { ios: 'link', android: 'link' }, stays: true, press: () => open(item) },
   };
-  const { lead, trail, menu } = rowActs(item, data, typed, now);
-  const { files, check } = rowSays(item, data);
   const mail: Partial<ComponentProps<typeof MailRow>> = request ? {
-    dated: true, time: item.createdAt, to: everyone.length ? everyone : undefined, files, scheduled: draft?.sendAt,
-    expires: item.expiresAt ? expiry(item.expiresAt, now) : undefined, source: item.assistant,
+    dated: true, time: item.createdAt, to: everyone.length ? everyone : undefined, files, scheduled: draft?.sendAt, expires, source: item.assistant,
     ...(check ? { status: { text: check, tone: 'amber' } } : { preview: firstWords(item.edit?.body ?? draft?.body) }),
-  } : { icon: <ItemIcon {...item} />, preview: data.activity?.find(entry => entry.kind === 'send' && entry.id === item.id)?.subject };
+  } : { icon: <ItemIcon {...item} />, preview: about };
   return <JoinedCard first={first} last={last}>
     <RowActions key={selectionKey(item)} id={id} off={selecting} menu={menu.map(act => actions[act])} trail={trail && actions[trail]}
       lead={lead === 'approve' ? { ...actions.approve, label: t('Approve') } : lead && actions[lead]}>
-      <MailRow {...mail} id={id} subject={attentionSubject(item).trim() || t('No subject')}
-        inbox={!request || !everyone.length || data.mailboxes.length > 1 ? inbox : undefined}
-        checked={selecting && request ? checked : undefined} disabled={selecting && !selectable} press={selecting ? toggle : () => open(item)} />
+      <MailRow {...mail} id={id} subject={attentionSubject(item).trim() || t('No subject')} inbox={inbox}
+        checked={selecting && request ? checked : undefined} disabled={selecting && !selectable} press={selecting ? () => toggle(item) : () => open(item)} />
     </RowActions>
   </JoinedCard>;
-}
+}, sameRow);
 
 export function Feed({ data, settings, selecting, open, refresh, refreshing, stale, unsure, connect, setup, opening, assistantAuth, practice, access, askFirst }: {
   askFirst: { store: Store; environment: string; open: () => void };
@@ -120,7 +119,11 @@ export function Feed({ data, settings, selecting, open, refresh, refreshing, sta
   const unknown = assistant.completed === undefined;
   // Without an assistant nothing can be sent yet. Connecting one comes first.
   const ask = useAskFirst({ ...askFirst, ready: empty.connected && (!setup || assistant.completed === true) });
+  const typed = useUnsaved();
   const selection = useSelection(data, stale);
+  const latest = useRef(open);
+  useLayoutEffect(() => { latest.current = open; });
+  const press = useCallback<Open>((...asked) => latest.current(...asked), []);
   // The decision bar takes the place of the tab bar.
   useLayoutEffect(() => {
     if (!selection.active) return;
@@ -164,9 +167,10 @@ export function Feed({ data, settings, selecting, open, refresh, refreshing, sta
       ListEmptyComponent={unsure ? <LoadProblem id="retry-attention" title={t('Couldn’t check for new requests.')} busy={refreshing} retry={refresh} /> : clear}
       renderSectionHeader={({ section }) => section.key === 'approval' ? <SectionHeading apart title={t('Waiting for approval')} action={selection.control} />
         : <SectionHeading apart title={t('Needs a fix')} />}
-      renderItem={({ item, index, section }) => <AttentionRow item={item} id={'attention-' + item.kind + '-' + index} data={data} now={now}
-        first={!index} last={index === section.data.length - 1} selecting={selection.active} checked={selection.selected.includes(item)}
-        selectable={selection.available.includes(item)} toggle={() => selection.toggle(item)} open={open} />} />
+      renderItem={({ item, index, section }) => <AttentionRow item={item} id={'attention-' + item.kind + '-' + index}
+        says={{ ...rowSays(item, data, now), ...rowActs(item, data, typed, now) }} first={!index} last={index === section.data.length - 1}
+        selecting={selection.active} checked={selection.selected.includes(item)} selectable={selection.available.includes(item)}
+        toggle={selection.toggle} open={press} />} />
     {selection.active && <SelectionBar selection={selection} />}
   </View>;
 }

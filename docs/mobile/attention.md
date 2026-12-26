@@ -165,7 +165,7 @@ One header for the whole app: `src/ui/Header.tsx`. Its measures are plain functi
 - A tap on the open tab goes to the top. On iPhone a tap on the clock does too.
 - With a screen reader the settings button is read with the title, and not after the whole list.
 
-**A request from a notification** is looked up behind the same bar (`OpeningReview.tsx`). That is a stack of its own, because there may be no account to navigate in yet. `RequestScreen` takes its place without a change on screen. When there is nothing to open, the page says so and has **Back to Attention**.
+**A request from a notification** is looked up behind the same bar (`OpeningReview.tsx`). That is a stack of its own, because there may be no account to navigate in yet. `RequestScreen` takes its place without a change on screen. When there is nothing to open, the page says so and has **Back to Attention**. One that was edited or answered since [still opens](notifications.md#handled-requests).
 
 [Large text and turning the phone](wording.md#every-text-size-both-ways-up) has the rules for both.
 

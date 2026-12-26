@@ -1,4 +1,5 @@
 import type { Memory } from '../approval/memory.ts';
+import { expiry } from '../i18n/dates.ts';
 import { t } from '../i18n/index.ts';
 import { approvable, eligible, otherAddresses } from './batch.ts';
 import type { AppData, AttentionItem } from './contract.ts';
@@ -21,12 +22,24 @@ export const closing = (items: readonly AttentionItem[], now = Date.now()) => it
   return left > 0 && left <= 60_000;
 });
 
-/** What a row says about a request that its fields don't: how many files go along, also those the server only lists beside
- * the draft, and what has to be looked at before it can be approved, in the place of the first words. */
-export const rowSays = (item: AttentionItem, data: AppData) => ({
-  files: item.files?.length ?? item.draft?.attachments?.length,
-  check: [item.senderWarning && t('Check the sender'), ...otherAddresses(item, data)].filter(Boolean).join('\n'),
-});
+/** What a row says that its item doesn't, as of now. */
+export function rowSays(item: AttentionItem, data: AppData, now = Date.now()) {
+  const { draft, kind } = item;
+  const named = kind === 'approval' && !!(item.recipients.length || draft?.cc?.length || draft?.bcc?.length);
+  return {
+    /** How many go along, also those the server only lists beside the draft. */
+    files: item.files?.length ?? draft?.attachments?.length,
+    /** What has to be looked at before it can be approved, in the place of the first words. */
+    check: [item.senderWarning && t('Check the sender'), ...otherAddresses(item, data)].filter(Boolean).join('\n'),
+    expires: item.expiresAt ? expiry(item.expiresAt, now) : undefined,
+    /** Not when it is the only one, unless the row has nobody the email is for. */
+    inbox: !named || data.mailboxes.length > 1 ? data.mailboxes.find(box => box.id === item.mailboxId)?.email : undefined,
+    /** The email that wasn't sent. */
+    about: kind === 'approval' ? undefined : data.activity?.find(entry => entry.kind === 'send' && entry.id === item.id)?.subject,
+    /** At midnight the times of a row are written in another way. */
+    day: new Date(now).toDateString(),
+  };
+}
 
 /** What swiping a row right (`lead`) and left (`trail`) does, and what its menu offers. Nothing that this person can't do,
  * that is over, or that has to be looked at first. */

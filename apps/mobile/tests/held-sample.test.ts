@@ -413,7 +413,7 @@ test('after a change on the open page Approve asks once, whatever the answer is'
   assert.match(screen, /if \(next\) show\(next, unseen\);/);
   const review = readFileSync('src/approval/Review.tsx', 'utf8');
   assert.match(review, /asksFirst\(decision, \{ unseen: !!live\?\.seen, always: !!allowed \}\)/);
-  assert.match(review, /title=\{live\?\.seen \? t\('This email changed while it was open'\) : approval \+ '\?'\}/);
+  assert.match(review, /title=\{live\?\.seen \? t\('This request changed'\) : approval \+ '\?'\}/);
   assert.match(review, /confirm=\{\(\) => \{ ask\(false\); live\?\.seen\?\.\(\); decide\('approved', true\); \}\}/);
   // Leaving the app takes the question away too, and is no answer.
   assert.match(review, /if \(!live\?\.seen \|\| AppState\.currentState !== 'active'\) return;\s+live\.seen\(\);/);
@@ -425,10 +425,12 @@ test('a tap meant for the old version never decides the new one', async () => {
   for (const action of ['approve', 'reject'] as const) assert.equal(canAct(data, { id, mailboxId, createdAt, revision: 1, action }), false);
   // The newer version drops a choice made on a notification, and the page says that it changed.
   assert.match(screen, /const choice = item && sameVersion\(item, route\.params, edits\?\.here\) \? route\.params\.choice : undefined;/);
-  // The page that shows this version already is opened anew, with Face ID. A second one isn't put on top of it.
+  // The page that shows this request already is opened anew, with Face ID. A second one isn't put on top of it.
   const dashboard = readFileSync('src/settings/Dashboard.tsx', 'utf8');
-  assert.match(dashboard, /const same = route\?\.name === 'Request' && sameVersion\(route\.params, target, edits\.current\?\.here\);/);
-  assert.match(dashboard, /useLayoutEffect\(\(\) => \{ edits\.current = state\.edits; \}\);/);
+  assert.match(dashboard, /target => arrive\(\{ \.\.\.target, fromNotification: true \}\)/);
+  // By the root's key: anything else goes to the tabs first, and they have no requests.
+  assert.match(dashboard, /withRequest\(root\.routes, params, unsaved\.current\) \}\), target: root\.key \}\);/);
+  assert.match(dashboard, /useLayoutEffect\(\(\) => \{ unsaved\.current = drafting; \}, \[drafting\]\);/);
   assert.match(screen, /const changed = moved \|\| !!route\.params\.changed;/);
   assert.match(screen, /const key = edits\?\.known\(approvalKey\(item\)\) \?\? approvalKey\(item\);[\s\S]*await decide\(\[item\], action, \{ opened: true/);
   // Every version gets its own buttons and device check.

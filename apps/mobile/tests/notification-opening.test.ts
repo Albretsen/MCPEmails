@@ -47,14 +47,29 @@ test('ordinary resume and missing native bridge do not show progress or wait for
 
 test('an announced tap signals immediately but cannot reuse stale, cross-account or cross-workspace data', async () => {
   for (const snapshot of [{ ...data, attention: [] }, { ...data, workspaceId: 'different' },
-    { ...data, user: { ...data.user, id: 'different' } },
-    { ...data, attention: [{ ...data.attention[0], revision: 2 }] }]) {
+    { ...data, user: { ...data.user, id: 'different' } }]) {
     const { opening, routes, signal, state } = example();
     opening.begin(signal, true);
     assert.equal(state(), 'opening');
     await opening.resolve(snapshot, signal);
     assert.equal(routes.length, 0);
     assert.equal(state(), 'changed');
+  }
+});
+
+test('a request that was edited or answered since still opens, without the choice', async () => {
+  const entry = { id: item.id, mailboxId: item.mailboxId, createdAt: item.createdAt, updatedAt: item.createdAt, kind: 'approval', status: 'rejected',
+    version: '2', subject: 'Private subject', recipients: [] } as const;
+  for (const [snapshot, target] of [
+    [{ ...data, attention: [{ ...data.attention[0], revision: 2 }] }, { ...item, revision: 2, changed: true }],
+    [{ ...data, attention: [], activity: [entry] }, item],
+  ] as [AppData, object][]) {
+    const { opening, routes, signal, state } = example(async () => ({ ...ref, localChoice: 'APPROVE' }));
+    opening.begin(signal, true);
+    await opening.resolve(snapshot, signal);
+    assert.deepEqual(routes, [{ target, ticket: 1 }]);
+    opening.shown(1);
+    assert.equal(state(), 'idle');
   }
 });
 

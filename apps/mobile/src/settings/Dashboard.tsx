@@ -29,8 +29,8 @@ import { addNews, bannerScope, bannerTarget, dropNews, foregroundArrivals, newsC
 import { OpeningReview } from '../notifications/OpeningReview';
 import { scopedReview, type ReviewPreview } from '../notifications/scopedReview';
 import { approvalOpening, type OpeningState } from '../notifications/opening';
-import { reviewOpener } from '../notifications/review';
-import { getFocusedRouteNameFromRoute, StackActions, useNavigationContainerRef, type NavigationContainerRefWithCurrent, type NavigatorScreenParams, DarkTheme, DefaultTheme, NavigationContainer } from '@react-navigation/native';
+import { reviewOpener, withRequest } from '../notifications/review';
+import { CommonActions, getFocusedRouteNameFromRoute, StackActions, useNavigationContainerRef, type NavigationContainerRefWithCurrent, type NavigatorScreenParams, DarkTheme, DefaultTheme, NavigationContainer } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { AccessibilityInfo, AppState, Platform, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -41,10 +41,10 @@ import { recordConnections, recordStep } from '../journey/events';
 import { type ReactNode, useContext, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { decisionForeground } from '../approval/foreground';
 import { KnownPeople } from '../approval/contacts';
-import { within } from '../approval/memory';
+import { type Memory, within } from '../approval/memory';
 import { UnsavedProvider } from '../approval/unsaved';
 import { allowClient, approvalKey } from './allow';
-import { sameRequest, sameVersion } from './approval';
+import { sameRequest } from './approval';
 import { RequestFrame, requestOptions, RequestScreen } from './RequestScreen';
 import { UndoCard } from '../attention/DecisionToast';
 import { Exit } from '../ui/Exit';
@@ -143,16 +143,16 @@ export function Dashboard({ auth, workspace, joined, guide, switchAccount, onRea
     const route = navigationRef.isReady() ? navigationRef.getCurrentRoute() : undefined;
     return route?.name === 'Request' ? dropNews(old, route.params.id) : old;
   }, [navigationRef]);
-  const edits = useRef<ReturnType<typeof useEdits>['edits']>(undefined);
-  const [reviews] = useState(() => reviewOpener<Routes['Request']>(
-    () => navigationRef.isReady(), decisionForeground, target => {
-      const route = navigationRef.getCurrentRoute();
-      const same = route?.name === 'Request' && sameVersion(route.params, target, edits.current?.here);
-      // Also protect a request that was already open before the notification tap.
-      const params = { ...target, fromNotification: true };
-      navigationRef.dispatch(same ? StackActions.replace('Request', params) : StackActions.push('Request', params));
-    },
-  ));
+  // What was typed in requests and isn't saved yet. Known once the account is.
+  const unsaved = useRef<Memory>(undefined);
+  const arrive = useCallback((params: Routes['Request']) => {
+    const root = navigationRef.getRootState();
+    // Without a target it would go to the tabs, which have no requests.
+    if (root) navigationRef.dispatch({ ...CommonActions.reset({ ...root, ...withRequest(root.routes, params, unsaved.current) }), target: root.key });
+  }, [navigationRef]);
+  const [reviews] = useState(() => reviewOpener<Routes['Request']>(() => navigationRef.isReady(), decisionForeground,
+    // Also protect a request that was already open before the notification tap.
+    target => arrive({ ...target, fromNotification: true })));
   const previewOffset = useRef(0);
   // Whether somebody went back from a notification before there was an account to go back to.
   const [left, setLeft] = useState(false);
@@ -198,7 +198,6 @@ export function Dashboard({ auth, workspace, joined, guide, switchAccount, onRea
     },
     open: item => { if (navigationRef.isReady()) navigationRef.navigate('Request', approvalKey(item)); },
   });
-  useLayoutEffect(() => { edits.current = state.edits; });
   /** By the server, since the app opened with what the phone had. */
   const [answered, setAnswered] = useState(!stored || !!before);
   useEffect(() => {
@@ -215,6 +214,7 @@ export function Dashboard({ auth, workspace, joined, guide, switchAccount, onRea
   const styled = !!data?.attention.some(item => item.formatted);
   useEffect(() => { if (styled) ready(); }, [styled]);
   const drafting = useMemo(() => shelf && within(shelf, 'typed/'), [shelf]);
+  useLayoutEffect(() => { unsaved.current = drafting; }, [drafting]);
   const decide = useDecisions({ request, data, typed: drafting, verifyDecisions: auth.verifyDecisions, live: !!data && liveSetup(auth, data), arrived: state.edits?.arrived,
     refresh: () => void state.reload(),
     open: target => {
@@ -330,11 +330,10 @@ export function Dashboard({ auth, workspace, joined, guide, switchAccount, onRea
     void decisionForeground(() => current).catch(() => false).then(active => {
       if (!current) return;
       queue(undefined);
-      if (active && Date.now() < queued.expires && navigationRef.isReady())
-        navigationRef.dispatch(StackActions.push('Request', target));
+      if (active && Date.now() < queued.expires && navigationRef.isReady()) arrive(target);
     });
     return () => { current = false; };
-  }, [queued, scoped, layers.top, navigationRef]);
+  }, [queued, scoped, layers.top, navigationRef, arrive]);
   const theme = air.dark ? DarkTheme : DefaultTheme;
   // Do not flash a progress view during an ordinary foreground check.
   // Without an account the page below says itself what went wrong.

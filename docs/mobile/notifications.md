@@ -44,7 +44,7 @@ New pending rows enqueue jobs for registered devices inside the approval transac
 
 Build iOS with `MOBILE_APNS_ENV=development` and a provisioning profile with sandbox push enabled. Build Android with `MOBILE_GOOGLE_SERVICES_FILE` pointing to the staging Firebase client configuration and use a device with Play Services. Regenerate native configuration using Expo prebuild without cleaning hand-edited projects, then rebuild. Never put provider signing secrets in the app.
 
-Both OS notifications use generic copy and an opaque review reference containing only userId, workspaceId, id, createdAt and revision as strings. iOS uses category `MCP_APPROVAL_REVIEW_V1` and Android uses a data-only message. An authenticated foreground read verifies the exact pending request before opening. No mail content goes to either provider in readable form. Review opens the current draft. Android actions open confirmation in the authenticated app. On iPhone, the extension offers authenticated decisions when it [shows all of the current draft](#holding-a-notification-on-iphone-030) and the mailbox permits details. Otherwise Review remains available. A signed-in user must have opted into phone alerts, have an unexpired access grant and have app lock disabled. The system must permit previews and the device must be unlocked to access shared data. The **Show email details** preference applies independently of web push subscriptions.
+Both OS notifications use generic copy and an opaque review reference containing only userId, workspaceId, id, createdAt and revision as strings. iOS uses category `MCP_APPROVAL_REVIEW_V1` and Android uses a data-only message. An authenticated foreground read verifies the exact pending request before opening. When that version no longer waits, the tap [leads to what became of it](#handled-requests). No mail content goes to either provider in readable form. Review opens the current draft. Android actions open confirmation in the authenticated app. On iPhone, the extension offers authenticated decisions when it [shows all of the current draft](#holding-a-notification-on-iphone-030) and the mailbox permits details. Otherwise Review remains available. A signed-in user must have opted into phone alerts, have an unexpired access grant and have app lock disabled. The system must permit previews and the device must be unlocked to access shared data. The **Show email details** preference applies independently of web push subscriptions.
 
 ### Verification
 
@@ -102,10 +102,6 @@ Settings → Notifications → **Show the subject** is for this phone alone and 
 
 **Android.** `SealedEmail.kt` has the same rules. The lock screen shows the generic text unless the person lets it show private notifications.
 
-**Handled requests.** A notification disappears when its request was decided, changed or expired, or when its inbox works again. The app compares them with every verified snapshot and with the answer to a decision (`delivered.ts`, `keepNotifications`), so one that was decided here stays until the server has agreed. While the app is closed, a silent count of 0 clears the requests of the workspace that was open last. With a higher count nobody can say which one was handled, so they stay until the app is opened. Android has one notification for each request, in one stack.
-
-**A tap on one** whose request is on screen already opens that page anew, so Back still leads to the list. A request that was edited on this phone keeps a number of its own here for as long as it waits, and a notification names the server's. `sameVersion` in `settings/approval.ts` knows both, so what was chosen on the notification still counts.
-
 **Trying it.** The rules have tests that need no phone:
 
 ```sh
@@ -125,6 +121,20 @@ xcrun simctl push booted com.mcpemails.staging /tmp/push.json
 ```
 
 `--review` takes the five fields of a real request, to open it from the notification. `--count 0` makes the silent push. A push from `simctl` may be shown without running the service, depending on the Xcode version. Then the generic text is right, and only the first way shows the subject.
+
+## Handled requests
+
+A notification disappears when its request was decided, changed or expired, or when its inbox works again. The app compares them with every verified snapshot and with the answer to a decision (`delivered.ts`, `keepNotifications`), so one that was decided here stays until the server has agreed. While the app is closed, a silent count of 0 clears the requests of the workspace that was open last. With a higher count nobody can say which one was handled, so they stay until the app is opened. Android has one notification for each request, in one stack.
+
+**A tap on one** opens one request at a time (`withRequest` in `review.ts`). It takes the place of a request that is in front, so Back leads out of both, and the same request is never there twice. A request somebody is typing in stays below it with its form. The card at the top does the same.
+
+When the version it names no longer waits (`laterDestination`):
+
+- **It was edited since.** The request opens as it is now, to be read like any other. A choice made on the notification was about other words and is dropped. The page then says that the request changed, and Approve asks first.
+- **It was answered or expired.** The page says how, with Details from Activity. When Activity doesn't have it, it says that the request is no longer waiting, with Back to Attention.
+- **This person may no longer decide it.** Nothing opens over a preview that was already shown.
+
+A request that was edited on this phone keeps a number of its own here for as long as it waits, and a notification names the server's. `sameVersion` in `settings/approval.ts` knows both, so what was chosen on the notification still counts.
 
 ## Holding a notification on iPhone (0.3.0)
 

@@ -28,7 +28,7 @@ wait_for approval-notification
 tap approval-notification
 wait_for edit-draft
 tap edit-draft
-mode stale
+mode peer
 wait_for request-close
 capture changed
 tap request-close

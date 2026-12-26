@@ -167,6 +167,17 @@ test('the full read can revoke preview access before any decision UI is mounted'
   assert.deepEqual(routed, []);
 });
 
+test('a request that is edited while its preview is up is opened again as it is now, and says so', async () => {
+  const targets: unknown[] = [];
+  const session = new AbortController();
+  const opening = approvalOpening(async () => ref, () => {}, target => targets.push(target), () => {}, () => read(data));
+  opening.begin(session.signal, true, ref.workspaceId);
+  await settle();
+  await opening.resolve({ ...data, attention: [{ ...data.attention[0], revision: 9 }] }, session.signal);
+  const { id, mailboxId, createdAt } = data.attention[0];
+  assert.deepEqual(targets, [{ id, mailboxId, createdAt, revision: 9, changed: true }]);
+});
+
 test('a warm native announcement covers the prior screen without a private read until foreground', async () => {
   let takes = 0;
   const states: OpeningState[] = [];

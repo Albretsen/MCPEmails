@@ -1,9 +1,9 @@
 import type { AppData } from '../settings/contract.ts';
-import { notificationDestination } from './review.ts';
+import { laterDestination, notificationDestination } from './review.ts';
 import type { ReviewPreview } from './scopedReview.ts';
 
 export type OpeningState = 'idle' | 'checking' | 'opening' | 'changed' | 'failed';
-type Destination = NonNullable<ReturnType<typeof notificationDestination>>;
+type Destination = NonNullable<ReturnType<typeof notificationDestination> | ReturnType<typeof laterDestination>>;
 type Preview = (ref: unknown, signal: AbortSignal, workspace?: string) => Promise<ReviewPreview | undefined>;
 
 // Both reads start independently. Only the ordinary settings read can
@@ -81,9 +81,12 @@ export function approvalOpening(
         tap.dispatched = true;
         return;
       }
-      const target = notificationDestination(reference, data);
-      if (!target || (tap.mailboxId && (tap.mailboxId !== target.mailboxId || !data.canWrite ||
-          !data.attention.some(row => row.id === target.id && row.draft && row.canDecide === true)))) return finish('changed');
+      const exact = notificationDestination(reference, data);
+      // What was shown ahead of this answer has to be allowed by it as well.
+      if (exact && tap.mailboxId && (tap.mailboxId !== exact.mailboxId || !data.canWrite ||
+          !data.attention.some(row => row.id === exact.id && row.draft && row.canDecide === true))) return finish('changed');
+      const target = exact ?? laterDestination(reference, data, !!tap.mailboxId);
+      if (!target) return finish('changed');
       tap.dispatched = true;
       enqueue(target, signal, tap.ticket);
     },

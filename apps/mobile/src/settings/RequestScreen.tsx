@@ -312,6 +312,7 @@ export function RequestScreen({ route, navigation, auth, state, data, live, draf
   if (item?.kind === 'disconnected' && box) return <Reconnect auth={auth}
     box={box} item={item} data={data} saving={state.saving} {...{ stale, refresh, refreshing }}
     back={navigation.goBack} recover={state.recover} />;
+  const leave = { label: t('Back to Attention'), id: 'request-close', press: () => navigation.popTo('Tabs', attentionHome) };
   return <Page>
     {item && box ? <>
       <Section label={item.kind === 'approval' ? t('Waiting for approval') : t('Needs a fix')}>
@@ -322,13 +323,12 @@ export function RequestScreen({ route, navigation, auth, state, data, live, draf
       {item.kind === 'approval' ? <Text style={[s.caption, { color: air.body }]}>{t('This request is read-only.')}</Text>
         : <Action label={t('Open inbox settings')} testID="request-mailbox"
           onPress={() => navigation.navigate('Settings', { name: 'Mailbox', mailboxId: box.id })} />}
+      <Action secondary label={leave.label} testID={leave.id} onPress={leave.press} />
     </> : stale ? <LoadProblem id="request-retry" title={t('Couldn’t open this request')} retry={refresh} />
       : <Centered alert icon={{ ios: 'envelope', android: 'mail' }} title={entry?.status === 'expired' ? t('This request expired')
         : entry?.status === 'approved' ? t('This request was approved') : entry?.status === 'rejected' ? t('This request was rejected')
-          : t('This request is no longer waiting')} />}
-    {!item && entry && <Action label={t('Details')} testID="request-details"
-      onPress={() => navigation.push('History', { id: entry.id, mailboxId: entry.mailboxId, createdAt: entry.createdAt, kind: 'approval' })} />}
-    <Action secondary label={t('Back to Attention')} testID="request-close" onPress={() => navigation.popTo('Tabs', attentionHome)} />
+          : t('This request is no longer waiting')} detail={entry?.subject.trim()} action={entry ? { label: t('Details'), id: 'request-details',
+        press: () => navigation.push('History', { id: entry.id, mailboxId: entry.mailboxId, createdAt: entry.createdAt, kind: 'approval' }) } : leave} />}
   </Page>;
 }
 

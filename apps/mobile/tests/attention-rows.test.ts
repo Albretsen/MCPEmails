@@ -53,7 +53,10 @@ test('with another sender or another address for replies it can only be opened, 
 test('a row counts every file that goes along, also those the draft has no place for', () => {
   const files = [{ name: 'page.html', bytes: 9 }, { name: 'plan.pdf', bytes: null }];
   const line = 'Attachments: page.html, plan.pdf';
-  const row = (more: Partial<AttentionItem>) => { const item = request(1, more); return [rowSays(item, data([item])), acts(item).lead]; };
+  const row = (more: Partial<AttentionItem>) => {
+    const item = request(1, more), { files, check } = rowSays(item, data([item]));
+    return [{ files, check }, acts(item).lead];
+  };
   const attachments = [{ id: id(80), name: 'plan.pdf', mime: 'application/pdf', size: 9 }];
   assert.deepEqual(row({ files, notes: [line] }), [{ files: 2, check: '' }, 'approve']);
   assert.deepEqual(row({ files: files.slice(1), draft: { ...request(1).draft!, attachments } }), [{ files: 1, check: '' }, 'approve']);
@@ -68,6 +71,23 @@ test('a row counts every file that goes along, also those the draft has no place
   const named = [{ name: 'desk@example.com', bytes: 9 }];
   assert.deepEqual(row({ files: named, notes: ['Replies go to: desk@example.com', 'Attachments: desk@example.com'] }),
     [{ files: 1, check: 'Replies go to: desk@example.com' }, 'open']);
+});
+
+test('a row says how long it still waits, and its inbox only when that says something', () => {
+  const item = request(1, { expiresAt: at(90) });
+  const [box] = data([]).mailboxes;
+  const says = (item: AttentionItem, more?: Partial<AppData>, time = now) => rowSays(item, data([item], more), time);
+  assert.equal(says(item).expires?.soon, false);
+  assert.equal(says(item, {}, now + 80 * 60_000).expires?.soon, true);
+  assert.equal(says(item).inbox, undefined);
+  assert.equal(says(item, { mailboxes: [box, { ...box, id: id(70), email: 'work@example.com' }] }).inbox, 'me@example.com');
+  assert.equal(says(request(1, { recipients: [], draft: undefined })).inbox, 'me@example.com');
+  const failed = request(4, { kind: 'failed', draft: undefined });
+  const activity = [{ id: failed.id, mailboxId: box.id, kind: 'send', status: 'failed', createdAt: at(-4), updatedAt: at(-4), version: '1', subject: 'Order', recipients: [] }] as AppData['activity'];
+  assert.deepEqual([says(failed, { activity }).inbox, says(failed, { activity }).about, says(item, { activity }).about], ['me@example.com', 'Order', undefined]);
+  // Nothing else in it changes with the clock, so a row stays as it is until one of these does.
+  assert.deepEqual(says(item, {}, now + 1000), says(item));
+  assert.notEqual(says(request(1), {}, now + 86_400_000).day, says(request(1)).day);
 });
 
 test('one this person can’t decide has nothing to swipe', () => {

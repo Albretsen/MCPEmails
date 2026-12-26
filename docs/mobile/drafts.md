@@ -95,7 +95,7 @@ A save that fails never drops what was typed. Without an answer it is tried agai
 
 **A request that changes in Attention.** An edit is about the version it started from. When the phone or the server knows a newer one, the first save says so and changes nothing, and the next save goes to the version that was announced (`saveEdit`). A request that is only being read shows the new version from the top and says that it changed. A tap on the old version decides nothing.
 
-That line can be scrolled out of sight, so the first tap on Approve asks once: “This email changed while it was open”, with **Approve & send** or **Read it again**, which goes back to the top. After either answer that version counts as read, also after a lock. Leaving the app is no answer. Reject never asks, because Undo is enough for it.
+That line can be scrolled out of sight, so the first tap on Approve asks once: “This request changed”, with **Approve & send** or **Read it again**, which goes back to the top. After either answer that version counts as read, also after a lock. Leaving the app is no answer. Reject never asks, because Undo is enough for it.
 
 Somebody's own edit is no change, and neither is another number for the same email (`sameEmail` in `approval.ts`), such as a draft that a mail app saved again as it was. The phone only knows the names of files, that there is an original to forward and that text has formatting. So an email with any of these counts as changed with every new version.
 

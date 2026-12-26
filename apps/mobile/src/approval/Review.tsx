@@ -295,7 +295,7 @@ function DraftReview({ item, onDecision, live, choice, check, editing, setEditin
         {inline && always}
       </PageScroll>
       {!inline && controls}
-      {available && asking && <DecisionPrompt destructive={false} title={live?.seen ? t('This email changed while it was open') : approval + '?'}
+      {available && asking && <DecisionPrompt destructive={false} title={live?.seen ? t('This request changed') : approval + '?'}
         action={allowed ? t('Approve & always allow') : approval} details={allowed && allowSummary(allowed, draft.mailbox)} email={sendCard(draft)}
         cancelLabel={live?.seen && t('Read it again')} cancel={cancel}
         confirm={() => { ask(false); live?.seen?.(); decide('approved', true); }} />}
