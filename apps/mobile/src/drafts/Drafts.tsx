@@ -7,6 +7,7 @@ import { Loading } from '../ui/Loading';
 import { TabList } from '../ui/TabList';
 import { feedback, useAttention } from '../attention/theme';
 import { t } from '../i18n/index.ts';
+import { ready } from '../message/native';
 import { headingAction, Mark, Row, Section, SectionHeading, Unlinked } from '../settings/Rows';
 import { Action, ErrorText } from '../ui/Air';
 import { Centered, LoadProblem } from '../ui/LoadProblem';
@@ -177,6 +178,8 @@ export function Drafts({ open, header, canWrite, selecting, reconnect, mailboxes
   const selection = useSelected(rows);
   const { active, selected } = selection;
   const { act } = useAct();
+  const some = !!rows.length;
+  useEffect(() => { if (some) ready(); }, [some]);
   const reduced = useReducedMotion();
   // The empty page comes in once the last draft has left. Not when there was none to begin with.
   const had = useRef(false);

@@ -11,7 +11,12 @@ final class MessageWeb: UIView, WKNavigationDelegate, WKUIDelegate, UIScrollView
   var links: [MessageLink] = []
 
   private var web: WKWebView?
+  private var started = false
+  /// Empty while the email is still on its way.
   private var page = ""
+  /// What the web view was given last, and whether it is still working on it.
+  private var given = ""
+  private var loading = false
   private var opening = false
   private var open = false
   private var width: CGFloat = 0
@@ -23,48 +28,95 @@ final class MessageWeb: UIView, WKNavigationDelegate, WKUIDelegate, UIScrollView
     "{\"trigger\":{\"url-filter\":\"^\($0)\"},\"action\":{\"type\":\"block\"}}"
   }.joined(separator: ",")
 
-  func show(_ html: String) {
-    guard html != page else { return }
-    page = html
-    crashes = 0
-    if web != nil { return load() }
-    WKContentRuleListStore.default().compileContentRuleList(forIdentifier: "message", encodedContentRuleList: "[\(Self.walls)]") { [weak self] rules, _ in
-      guard let self, self.web == nil else { return }
-      guard let rules else { self.onFail?(); return }
-      self.build(rules)
-      self.load()
+  private static var wall: WKContentRuleList?
+
+  /// At once, except for the first time.
+  private static func walled(_ then: @escaping (WKContentRuleList?) -> Void) {
+    if let wall { return then(wall) }
+    WKContentRuleListStore.default().compileContentRuleList(forIdentifier: "message", encodedContentRuleList: "[\(walls)]") { rules, _ in
+      wall = rules
+      then(rules)
     }
   }
 
-  private func build(_ rules: WKContentRuleList) {
+  /// The system takes a second to start what draws a page, and next to nothing to draw one. So one stands ready with an
+  /// empty page: for the first email when a list has one with formatting, for the next when this one is on screen.
+  /// Each email gets its own. What drew one is never used for another.
+  private static var spare: WKWebView?
+
+  static func ready() {
+    guard spare == nil else { return }
+    walled { rules in
+      if spare == nil, let rules { spare = start(rules) }
+    }
+  }
+
+  private static func start(_ rules: WKContentRuleList) -> WKWebView {
     let setup = WKWebViewConfiguration()
     setup.websiteDataStore = .nonPersistent()
     setup.defaultWebpagePreferences.allowsContentJavaScript = false
     setup.dataDetectorTypes = []
     setup.userContentController.add(rules)
-    let web = WKWebView(frame: CGRect(x: 0, y: 0, width: bounds.width, height: 1), configuration: setup)
-    web.navigationDelegate = self
-    web.uiDelegate = self
+    let web = WKWebView(frame: CGRect(x: 0, y: 0, width: 1, height: 1), configuration: setup)
     web.isOpaque = false
     web.backgroundColor = .clear
     web.underPageBackgroundColor = .clear
     let scroll = web.scrollView
-    scroll.delegate = self
     scroll.backgroundColor = .clear
     scroll.bounces = false
     scroll.scrollsToTop = false
     // The page around it scrolls, until the email is made larger.
     scroll.isScrollEnabled = false
     scroll.contentInsetAdjustmentBehavior = .never
-    addSubview(web)
-    self.web = web
+    web.loadHTMLString("", baseURL: nil)
+    return web
   }
 
+  func show(_ html: String) {
+    guard html != page || !started else { return }
+    page = html
+    crashes = 0
+    if started { return load() }
+    started = true
+    if let web = Self.spare {
+      Self.spare = nil
+      return take(web)
+    }
+    Self.walled { [weak self] rules in
+      guard let self else { return }
+      if let rules { self.take(Self.start(rules)) } else { self.onFail?() }
+    }
+  }
+
+  private func take(_ web: WKWebView) {
+    web.navigationDelegate = self
+    web.uiDelegate = self
+    web.scrollView.delegate = self
+    addSubview(web)
+    self.web = web
+    // Still at its empty page. The email comes after that.
+    loading = web.isLoading
+    opening = loading
+    load()
+  }
+
+  /// One page after the other. Each may be opened once, and nothing else ever.
   private func load() {
+    guard let web, !loading, given != page else { return }
+    loading = true
+    given = page
     round += 1
     open = false
     opening = true
-    web?.loadHTMLString(page, baseURL: nil)
+    web.frame = CGRect(x: 0, y: 0, width: bounds.width, height: 1)
+    web.loadHTMLString(page, baseURL: nil)
+  }
+
+  /// True when it was the page that is wanted.
+  private func ended() -> Bool {
+    loading = false
+    if given != page { load() }
+    return !loading && !page.isEmpty
   }
 
   override func layoutSubviews() {
@@ -88,6 +140,7 @@ final class MessageWeb: UIView, WKNavigationDelegate, WKUIDelegate, UIScrollView
         guard let self, self.round == now else { return }
         self.scrollViewDidZoom(web.scrollView)
         self.onReady?(height)
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1) { Self.ready() }
       }
     }
   }
@@ -113,16 +166,19 @@ final class MessageWeb: UIView, WKNavigationDelegate, WKUIDelegate, UIScrollView
   }
 
   func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
+    guard ended() else { return }
     open = true
     measure()
   }
 
-  func webView(_ webView: WKWebView, didFail navigation: WKNavigation!, withError error: Error) { onFail?() }
-  func webView(_ webView: WKWebView, didFailProvisionalNavigation navigation: WKNavigation!, withError error: Error) { onFail?() }
+  func webView(_ webView: WKWebView, didFail navigation: WKNavigation!, withError error: Error) { if ended() { onFail?() } }
+  func webView(_ webView: WKWebView, didFailProvisionalNavigation navigation: WKNavigation!, withError error: Error) { if ended() { onFail?() } }
 
   // iOS takes the memory of pages nobody sees. The same page at the same height comes back.
   func webViewWebContentProcessDidTerminate(_ webView: WKWebView) {
     crashes += 1
+    loading = false
+    given = ""
     if crashes > 2 { onFail?() } else { load() }
   }
 

@@ -28,9 +28,11 @@ test('the page says first of all that nothing may be loaded, and has no address 
 test('the web views hold every page to that, whatever it says', () => {
   const ios = native('ios/MessageWeb.swift');
   for (const rule of ['allowsContentJavaScript = false', 'websiteDataStore = .nonPersistent()', 'loadHTMLString(page, baseURL: nil)', 'userContentController.add(rules)',
-    'guard let rules else { self.onFail?(); return }', '["https?:", "wss?:", "ftp:", "file:", "blob:"]', 'decisionHandler(itself ? .allow : .cancel)']) assert.ok(ios.includes(rule), rule);
+    'if let rules { self.take(Self.start(rules)) } else { self.onFail?() }', 'if spare == nil, let rules { spare = start(rules) }',
+    '["https?:", "wss?:", "ftp:", "file:", "blob:"]', 'decisionHandler(itself ? .allow : .cancel)']) assert.ok(ios.includes(rule), rule);
   assert.equal(ios.match(/WKWebView\(frame/g)?.length, 1);
-  assert.equal(ios.match(/web\??\.load/g)?.length, 1);
+  // The empty page of one that stands ready, and the email.
+  assert.deepEqual(ios.match(/web\??\.load.*/g), ['web.loadHTMLString("", baseURL: nil)', 'web.loadHTMLString(page, baseURL: nil)']);
   const android = native('android/src/main/java/expo/modules/airpreview/MessageWebView.kt');
   for (const rule of ['javaScriptEnabled = false', 'blockNetworkLoads = true', 'allowFileAccess = false', 'allowContentAccess = false', 'domStorageEnabled = false',
     'loadDataWithBaseURL(null, page,', 'if (request.url.scheme == "data" || request.url == Uri.parse("about:blank")) null']) assert.ok(android.includes(rule), rule);
