@@ -13,6 +13,23 @@ export function reviewDraft(draft: ApprovalDraft, mailbox: string): Draft {
   };
 }
 
+/** Text of a request without the line that names its files, where they have rows of their own. Builds 11 and 14 have
+ * no rows for files that are only listed beside the draft, so the server also names those above the text. */
+export function withoutFileNames({ draft, files, notes }: AttentionItem, text: string) {
+  const names = draft?.attachments?.length ? undefined : files?.map(file => file.name).join(', ');
+  const line = names && notes?.find(note => note.endsWith(': ' + names));
+  if (!line) return text;
+  const [above, ...rest] = text.split('\n\n');
+  return [above.split('\n').filter(note => note !== line).join('\n'), ...rest].filter((part, i) => part || i).join('\n\n');
+}
+
+/** What a person reads of a request. */
+export function shownDraft(item: AttentionItem, mailbox: string): Draft {
+  const draft = reviewDraft(item.draft!, mailbox);
+  // Approving asks for a text. An email that is only files has this one.
+  return { ...draft, summary: withoutFileNames(item, draft.summary) || draft.summary };
+}
+
 export function approvalEdit(item: AttentionItem, draft: Draft, attachments?: EditAttachment[]): ApprovalChange {
   const { id, createdAt, mailboxId, revision } = item;
   return {

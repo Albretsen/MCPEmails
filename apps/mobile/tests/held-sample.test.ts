@@ -5,9 +5,13 @@ import { heldRequest, holds, sampleUser, workspacesRequest } from '../src/attent
 import { heldSamples } from '../src/attention/model.ts';
 import { previewMatches } from '../src/approval/attachmentProtocol.ts';
 import { approvalEdit, approvedMessage, canAct, checkDraft, confirmed, requestShown, reviewDraft, sameEdit, saveEdit, unsaved, type Editing } from '../src/settings/approval.ts';
+import { approvalKey } from '../src/settings/allow.ts';
+import { loadOriginal } from '../src/settings/original.ts';
 import { attentionGroups, rowActs } from '../src/settings/attentionRows.ts';
 import { batchChange } from '../src/settings/batch.ts';
 import { noEdit } from '../src/approval/noEdit.ts';
+import type { FileItem } from '../src/files/loader.ts';
+import { activityFiles, filesOf } from '../src/files/server.ts';
 import { page } from '../src/message/document.ts';
 import { loadFormatted } from '../src/message/formatted.ts';
 import { linkCard } from '../src/message/links.ts';
@@ -71,6 +75,38 @@ test('the message samples have every reason without Edit, and show how each emai
       said + (links[index].text === linkCard(links[index]).copy || !/^https?:/.test(links[index].href) ? '' : ` (${links[index].href})`));
     assert.equal(words(shown.replace(/<[^>]*>/g, ' ')).replace(/ (?=[.,)])/g, ''), words(item.draft!.body).replace(/ (?=[.,)])/g, ''), item.subject);
   }
+  stop();
+});
+
+test('the file sample has files everywhere, and those that do not open say so', async () => {
+  const { request, stop } = heldRequest('held-files', 0);
+  const data = await createSettingsClient(request).load();
+  const [kinds, some, draft, several, single, closed] = data.attention;
+  const open = async ({ load }: FileItem) => {
+    let size = 0;
+    return await load!(piece => { size += piece.length; }, signal) ?? size;
+  };
+  // A page has no place in a draft of an older build. It is listed, and the form keeps it.
+  assert.deepEqual([kinds.draft!.attachments, kinds.edit!.fixed, kinds.files!.length], [[], ['attachments'], 7]);
+  assert.deepEqual([some.draft!.attachments!.length, some.edit!.fixed], [3, undefined]);
+  for (const file of filesOf(request, '/settings/attachment', approvalKey(kinds), kinds.files!)) assert.equal(await open(file), file.bytes, file.name);
+  for (const file of filesOf(request, '/original', approvalKey(draft), draft.files!)) assert.equal(await open(file), file.bytes, file.name);
+  const scope = { userId: sampleUser, workspaceId: data.workspaceId! };
+  for (const [item, count] of [[several, 7], [single, 1]] as const) {
+    const original = await loadOriginal(request, scope, approvalKey(item), signal);
+    assert.ok(original.status === 'ok' && original.attachments.length === count);
+    for (const file of original.attachments) assert.ok(await open(file), file.name);
+  }
+  const [program, fails, second, large] = filesOf(request, '/settings/attachment', approvalKey(closed), closed.files!);
+  assert.ok(await open(program));
+  await assert.rejects(open(fails));
+  await assert.rejects(open(second));
+  assert.ok(await open(second));
+  assert.equal(await open(large), 'too_large');
+  // Activity: the files of one email are still there, of the other only their names.
+  const [kept, named] = data.activity!.map(entry => activityFiles(request, entry));
+  assert.equal(await open(kept[0]), kept[0].bytes);
+  assert.deepEqual(named.map(file => file.load), [undefined, undefined, undefined]);
   stop();
 });
 
