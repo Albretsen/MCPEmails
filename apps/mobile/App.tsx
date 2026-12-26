@@ -2,6 +2,7 @@ import { clearJourney } from './src/journey/events';
 import { rating } from './src/rating/rating';
 import * as Crypto from 'expo-crypto';
 import * as SecureStore from 'expo-secure-store';
+import * as SystemUI from 'expo-system-ui';
 import * as Capture from 'expo-screen-capture';
 import { StatusBar } from 'expo-status-bar';
 import { useCallback, useContext, useEffect, useRef, useState, useSyncExternalStore } from 'react';
@@ -471,6 +472,10 @@ function Gate({ auth, preview, mode, changeMode, consent, switchAccount, play, r
   useEffect(() => { if (!home && !auth.away) glance.drop(); }, [home, auth.away]);
   // What one account's screens asked goes with them.
   useEffect(() => alerts.clear, [target]);
+  // Android opens with a sky behind everything (plugins/withLaunchScreen.js). From here on that is the page's own color.
+  useEffect(() => {
+    if (Platform.OS === 'android' && !covered) void SystemUI.setBackgroundColorAsync(air.page).catch(() => {});
+  }, [covered, air.page]);
   const wind = useBreeze(!preview && !auth.away && (covered || !home) && !providerOpen, reducedMotion);
   return (
     <Breeze.Provider value={wind}>

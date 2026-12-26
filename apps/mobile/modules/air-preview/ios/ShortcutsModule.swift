@@ -25,6 +25,25 @@ private final class Press {
 }
 
 public final class ShortcutSubscriber: ExpoAppDelegateSubscriber {
+  private weak var sky: UIView?
+
+  // React Native is white or black until it has drawn its first page. The launch screen stays that long (plugins/withLaunchScreen.js).
+  public func customizeRootView(_ rootView: UIView) {
+    guard let name = Bundle.main.object(forInfoDictionaryKey: "UILaunchStoryboardName") as? String,
+          let sky = UIStoryboard(name: name, bundle: nil).instantiateInitialViewController()?.view else { return }
+    sky.frame = rootView.bounds
+    sky.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+    rootView.insertSubview(sky, at: 0)
+    self.sky = sky
+    NotificationCenter.default.addObserver(self, selector: #selector(firstPage),
+                                           name: Notification.Name("RCTContentDidAppearNotification"), object: nil)
+  }
+
+  @objc private func firstPage() {
+    NotificationCenter.default.removeObserver(self)
+    sky?.removeFromSuperview()
+  }
+
   public func application(_ application: UIApplication, performActionFor item: UIApplicationShortcutItem,
                           completionHandler complete: @escaping (Bool) -> Void) {
     Press.shared.keep(["to": item.type])
