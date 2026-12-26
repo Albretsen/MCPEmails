@@ -1,6 +1,6 @@
 import { type ComponentRef, type ReactNode, type RefObject, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import {
-  AccessibilityInfo, Keyboard, PanResponder, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View,
+  AccessibilityInfo, Keyboard, PanResponder, Pressable, ScrollView, StyleSheet, type Text, useWindowDimensions, View,
 } from 'react-native';
 import Animated, { cancelAnimation, Easing, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -10,7 +10,7 @@ import { Action } from './Air';
 import { exitTime, useLeaving } from './Exit';
 import { useReducedMotion } from './Motion';
 import { SymbolView, type SymbolViewProps } from './Symbol';
-import { Words } from './Words';
+import { Sentence, Words } from './Words';
 
 /** `quiet`: another way out, or Cancel. */
 export type Choice = { label: string; id: string; press: () => void; kind?: 'main' | 'destructive' | 'quiet'; busy?: boolean; disabled?: boolean };
@@ -111,7 +111,7 @@ export function Question({ id, title, text, email, choices, cancel, children, ab
         onContentSizeChange={(_, content) => setSize(content)}
         contentContainerStyle={[s.content, { paddingLeft: Math.max(18, inset.left), paddingRight: Math.max(18, inset.right) }, !fixed && { paddingBottom: bottom }]}>
         <Words ref={heading} beside={36} page={560} accessibilityRole="header" style={[s.title, { color: air.ink }]}>{title}</Words>
-        {!!text && <Text style={[s.text, { color: air.body }]}>{text}</Text>}
+        {!!text && <Sentence style={[s.text, { color: air.body }]}>{text}</Sentence>}
         {email && <View accessible style={[s.email, { backgroundColor: air.page }]}>
           <View style={[s.dot, { backgroundColor: red ? air.errorWash : air.wash }]}>
             <SymbolView name={icons[email.icon ?? (red ? 'bin' : 'send')]} size={22} tintColor={red ? air.error : air.blue} />

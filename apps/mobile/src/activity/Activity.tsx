@@ -5,27 +5,25 @@ import { useKept } from '../navigation/place';
 import { ActivityIndicator, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { TabList } from '../ui/TabList';
-import { labelColumn, stackAddresses } from '../approval/addressUtils';
-import { panel, useAttention } from '../attention/theme';
+import { DraftCard } from '../approval/DraftCard';
+import { useAttention } from '../attention/theme';
 import { useAccount } from '../auth/Account';
-import { FileRows } from '../files/FileRows';
 import { activityFiles } from '../files/server.ts';
-import { MessageText } from '../message/MessageText';
 import { Mark, Page, PageTitle, Row, Section, SectionHeading, Unlinked } from '../settings/Rows';
 import type { ActivityEntry } from '../settings/contract';
 import { inboxState } from '../settings/feedState.ts';
 import { waitingFor } from '../settings/recovery';
 import { Action, ErrorText } from '../ui/Air';
-import { margin, PAGE } from '../ui/bars.ts';
+import { margin } from '../ui/bars.ts';
 import { haptic } from '../ui/haptics';
 import { WayBack } from '../ui/Header';
 import { JoinedCard } from '../ui/JoinedCard';
 import { Centered, LoadProblem } from '../ui/LoadProblem';
 import { MailRow, type MailStatus } from '../ui/MailRow';
 import { RowActions } from '../ui/RowActions';
-import { growth } from '../ui/scale.ts';
 import { Segments } from '../ui/Segments';
 import { useNow } from '../ui/useNow';
+import { Sentence } from '../ui/Words';
 import { changes, renewing } from './changes.ts';
 import { StateLine, StorySteps } from './StorySteps';
 import { emailOf, filesIn, filters, leaves, needsTime, reasonOf, stamp, statusOf, stepsOf, stories, storyOf, subjectOf, timeline, type Filter, type Story } from './timeline.ts';
@@ -102,7 +100,6 @@ export function ActivityDetail({ entry: opened, back, reconnect, ...manage }: Ma
 }) {
   const { data, follow } = manage;
   const air = useAttention();
-  const { width, fontScale } = useWindowDimensions();
   const { request } = useAccount();
   const now = new Date(useNow());
   const { actions, sheet, error } = useManage(manage, true);
@@ -122,11 +119,9 @@ export function ActivityDetail({ entry: opened, back, reconnect, ...manage }: Ma
   const main = offered.find(({ kind }) => kind === 'main');
   const others = offered.filter(action => action !== main);
   const busy = changes.telling(entry);
-  const lines = [
-    [t('From'), box?.email], [t('To'), email.recipients.join(', ')], [t('Cc'), email.cc?.join(', ')], [t('Bcc'), email.bcc?.join(', ')],
-  ].filter(([, value]) => value);
-  // As on a request (approval/DraftCard.tsx).
-  const column = stackAddresses(width, fontScale) ? undefined : labelColumn(lines.map(([name]) => name!), s.note.fontSize, fontScale);
+  // It looks as it did when it was approved.
+  const mail = { mailbox: box?.email ?? '', recipient: email.recipients.join(', '), cc: email.cc?.join(', ') ?? '', bcc: email.bcc?.join(', ') ?? '',
+    summary: email.body ?? '', scheduled: null, attachments: [] };
   return <><Page id="activity-detail">
     <View style={s.heading}>
       <StateLine status={status} />
@@ -142,9 +137,9 @@ export function ActivityDetail({ entry: opened, back, reconnect, ...manage }: Ma
       <ErrorText message={error} />
       {waiting || renewing(entry) ? <Action testID="activity-review" label={t('Review request')} busy={!waiting} onPress={() => follow(entry)} />
         : main && <Action testID={'activity-' + main.id} label={main.label} onPress={() => { haptic.press(); void main.press(); }} />}
-      {main?.operation === 'renew' && <Text style={[s.hint, { color: air.muted }]}>{needsTime(entry)
+      {main?.operation === 'renew' && <Sentence style={[s.hint, { color: air.muted }]}>{needsTime(entry)
         ? t('The send time has passed, so choose a new one. Nothing is sent until the email is approved.')
-        : t('Puts this email back in Attention. Nothing is sent until it’s approved.')}</Text>}
+        : t('Puts this email back in Attention. Nothing is sent until it’s approved.')}</Sentence>}
     </View>}
     {others.length > 0 && <Section note={data.noDelivery ? t('Staging · No email will be sent') : undefined}>
       {others.map(({ id, label, icon, kind, press }) => {
@@ -154,19 +149,8 @@ export function ActivityDetail({ entry: opened, back, reconnect, ...manage }: Ma
           onPress={() => { void press(); }} />;
       })}
     </Section>}
-    <View style={[panel, s.message, { backgroundColor: air.paper }]}>
-      {lines.map(([name, value]) => <View key={name} style={column ? s.address : { gap: 2 }}>
-        <Text style={[s.note, { color: air.muted, width: column }]}>{name}</Text>
-        {/* It can be copied, so nothing is added where it may break. Large text stops growing before an address does. */}
-        <Text selectable maxFontSizeMultiplier={growth(value!, s.note.fontSize, Math.min(width, PAGE) - 72 - (column ?? 0) - 8)}
-          style={[s.note, { color: air.ink }, column !== undefined && { flex: 1 }]}>{value}</Text>
-      </View>)}
-      <View style={{ backgroundColor: air.line, height: StyleSheet.hairlineWidth }} />
-      {email.body ? <MessageText text={email.body} size={17} line={25} /> : <Text style={[s.body, { color: air.muted }]}>
-        {entry.status === 'sent' ? t('Look for this email in Sent in your mail app.') : t('The text of this email is no longer available.')}
-      </Text>}
-    </View>
-    {files.length > 0 && <Section label={t('Attachments')}><FileRows id="activity-file" files={files} /></Section>}
+    <DraftCard draft={mail} files={files} notice={email.body ? undefined : entry.status === 'sent' ? t('Look for this email in Sent in your mail app.')
+      : t('The text of this email is no longer available.')} />
   </Page>{sheet}</>;
 }
 
@@ -175,7 +159,4 @@ const s = StyleSheet.create({
   hint: { fontSize: 14, lineHeight: 20, textAlign: 'center' },
   heading: { gap: 10, paddingHorizontal: 4 },
   main: { gap: 10 },
-  message: { gap: 12, padding: 16 },
-  address: { flexDirection: 'row', gap: 8 },
-  body: { fontSize: 17, lineHeight: 25 },
 });

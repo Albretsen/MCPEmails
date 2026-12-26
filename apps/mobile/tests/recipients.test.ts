@@ -82,6 +82,11 @@ test('people this phone knows go before its contacts, and a beginning before a m
   // A known address gets the name from the contacts, and is found by it.
   assert.deepEqual(suggestions(sources(known, contacts), 'chen', [])[0], { name: 'Maya Chen', address: 'maya@example.com' });
   assert.deepEqual(suggestions(sources([], [person('5', '김민준', 'mj@example.com')]), '기', []).length, 1);
+  // Whoever starts with it goes first, in the order of the list, and each address comes once.
+  const all = [['Joan Marsh', 'joan@example.com'], ['Mary Ann', 'ma@example.com'], ['Tim', 'mar.tim@example.com'], ['Ann Mar', 'MA@example.com'], ['Omar', 'omar@example.com']]
+    .map(([name, address]) => ({ name, address }));
+  assert.deepEqual(suggestions([all], 'mar', []).map(({ name }) => name), ['Joan Marsh', 'Mary Ann', 'Tim']);
+  assert.deepEqual(suggestions([all], 'mar', ['joan@example.com', 'mar.tim@example.com']).map(({ name }) => name), ['Mary Ann', 'Omar']);
 });
 
 test('known addresses come from requests, activity and drafts, the ones used most first', async () => {

@@ -4,14 +4,13 @@ import { AppState, Keyboard, Platform, type ScrollView, StyleSheet, Text, View }
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { DecisionPrompt } from '../approval/DecisionPrompt';
 import type { Draft, DraftProblem } from '../approval/fixture';
-import { DraftCard, DraftHeading, reading, reviewPage } from '../approval/DraftCard';
+import { CardFiles, DraftCard, DraftHeading, reading, reviewPage } from '../approval/DraftCard';
 import { ReviewControls, useInlineControls } from '../approval/ReviewControls';
 import { sendCard } from '../approval/sendSummary';
 import { glance, usePlace } from '../navigation/place';
 import { useReturned } from '../navigation/useReturned';
 import { notYou, useVerification } from '../approval/useVerification';
 import { feedback, useAttention } from '../attention/theme';
-import { FileRows } from '../files/FileRows';
 import { moment } from '../i18n/dates.ts';
 import { t } from '../i18n/index.ts';
 import { Mark, Page, Row, Section, unlinked } from '../settings/Rows';
@@ -28,6 +27,7 @@ import { useRetry } from '../ui/useRetry';
 import type { Opened, Reading, Ref, Sending } from './contract.ts';
 import { DraftFields } from './DraftFields';
 import { Loading } from '../ui/Loading';
+import { Sentence } from '../ui/Words';
 import type { Editing, Typing } from './editing.ts';
 import { useDrafts } from './Provider';
 import { keyOf, type SendOptions } from './store.ts';
@@ -329,11 +329,12 @@ function Loaded({ target, editing, changed, reload, seen, back, reconnect, recip
     }} />}
     {uncertain && again && draft.canSend && !busy && !wrong && <Action secondary testID="draft-send-again" label={t('Not in Sent? Send again')}
       onPress={() => { haptic.warning(); setAsked({ what: 'again', seed }); }} />}
-    {draft.held && draft.canSend && <Text style={[s.note, { color: air.muted }]}>{t('Someone who can approve for this inbox decides before it’s sent.')}</Text>}
+    {draft.held && draft.canSend && <Sentence style={[s.note, { color: air.muted }]}>{t('Someone who can approve for this inbox decides before it’s sent.')}</Sentence>}
     {!draft.canSend && draft.canEdit && draft.text !== null &&
-      <Text style={[s.note, { color: air.muted }]}>{t('You don’t have permission to send from this inbox.')}</Text>}
+      <Sentence style={[s.note, { color: air.muted }]}>{t('You don’t have permission to send from this inbox.')}</Sentence>}
   </ReviewControls>;
 
+  const files = { files: store.files(draft), changed: () => void reload() };
   const card = sendCard({ ...next, title: subjectOf({ subject: next.title }) });
   const time = draft.writtenAt ? moment(draft.writtenAt) : t('Saved');
   // Android measures the keyboard from above the edge of the screen. Buttons below the page
@@ -347,15 +348,12 @@ function Loaded({ target, editing, changed, reload, seen, back, reconnect, recip
     <PageScroll ref={scroll} testID="draft-review" contentInsetAdjustmentBehavior="never" contentContainerStyle={reviewPage}
       // On Android a drag would close the keyboard at once, and with it the people somebody scrolls to.
       keyboardShouldPersistTaps="handled" keyboardDismissMode={Platform.OS === 'ios' ? 'interactive' : 'none'}>
-      {editable ? <DraftFields editing={editing} state={typed} time={time} locked={busy} domain={recipientDomain} problem={wrong} look={look} note={latest}
+      {editable ? <DraftFields editing={editing} state={typed} time={time} locked={busy} domain={recipientDomain} problem={wrong} look={look} note={latest} files={<CardFiles {...files} />}
         people={people} onCovered={y => scroll.current?.scrollTo({ y: Math.max(0, people.current + y), animated: !reduced })} />
         : <><DraftHeading time={time} title={view.title} />{latest}</>}
       {limit && <Section><Row title={limit} icon={<Mark name={{ ios: 'info.circle', android: 'info' }} />} /></Section>}
-      {!editable && <DraftCard key={draft.version} draft={view} formatted={look} problem={wrong} notice={draft.text === null ? t('Can’t be shown here') : !draft.text.trim() ? t('No text yet') : undefined} />}
+      {!editable && <DraftCard key={draft.version} draft={view} {...files} formatted={look} problem={wrong} notice={draft.text === null ? t('Can’t be shown here') : !draft.text.trim() ? t('No text yet') : undefined} />}
       {!!draft.replyTo.length && <Section><Row title={t('Replies go to')} detail={draft.replyTo.join(', ')} /></Section>}
-      {!!draft.attachments.length && <Section label={t('Attachments')}>
-        <FileRows id="draft-file" files={store.files(draft)} changed={() => void reload()} />
-      </Section>}
       {inline && controls}
     </PageScroll>
     {!inline && controls}

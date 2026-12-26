@@ -19,7 +19,7 @@ import { useReducedMotion } from '../ui/Motion';
 import { Switch } from '../ui/Switch';
 import { SymbolView } from '../ui/Symbol';
 import { Touch, space } from '../ui/Touch';
-import { Words } from '../ui/Words';
+import { Sentence, Words } from '../ui/Words';
 import { askCard, asks, canAsk, createAskMemory, createAskWriter, sendable, type AskCardState } from './asking';
 import { confirmRule } from './confirmRule';
 import type { Mailbox, Policy } from './contract';
@@ -225,9 +225,9 @@ function AskMailboxes({ store, close }: { store: Store; close: () => void }) {
     <PageFrame><ScrollView nestedScrollEnabled style={{ flex: 1 }} contentInsetAdjustmentBehavior="never"
       contentContainerStyle={[s.list, { paddingBottom: inset.bottom + space[24],
         paddingHorizontal: Math.max(space[20], inset.left, inset.right) }]}>
-      <Text style={[s.text, { color: air.body, textAlign: 'center' }]}>
+      <Sentence style={[s.text, { color: air.body, textAlign: 'center' }]}>
         {t('Turn on an inbox to approve its emails on this phone before they go out.')}
-      </Text>
+      </Sentence>
       <Section>
         {boxes.length ? boxes.map(box => {
           const on = switches.on(box);
@@ -240,10 +240,10 @@ function AskMailboxes({ store, close }: { store: Store; close: () => void }) {
       </Section>
       <Failure switches={switches} />
       {switches.turnedOn && <Offer store={store} />}
-      <Text style={[s.note, { color: air.muted }]}>
+      <Sentence style={[s.note, { color: air.muted }]}>
         {[fixed.length < boxes.length && t('Changes save right away.'),
           fixed.length > 0 && t('Ask a workspace owner or admin to change the locked inboxes.')].filter(Boolean).join(' ')}
-      </Text>
+      </Sentence>
     </ScrollView></PageFrame>
   </>;
 }

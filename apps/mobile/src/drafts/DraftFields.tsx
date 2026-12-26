@@ -6,7 +6,7 @@ import { Recipients } from '../approval/Recipients';
 import { reading, unchanged } from '../approval/DraftCard';
 import { panel, useAttention } from '../attention/theme';
 import { t } from '../i18n/index.ts';
-import { titleGrows } from '../settings/Rows';
+import { aboveTitle, titleGrows } from '../settings/Rows';
 import type { LoadFormatted } from '../message/formatted.ts';
 import { MessageBody } from '../message/MessageBody';
 import { fromRight, MessageText } from '../message/MessageText';
@@ -14,6 +14,7 @@ import { Field } from '../ui/Field';
 import { breakable } from '../ui/scale.ts';
 import { space } from '../ui/Touch';
 import { ErrorText } from '../ui/Air';
+import { Sentence } from '../ui/Words';
 import type { DraftProblem } from '../approval/fixture';
 import { statusOf, typingKey, type Editing, type Typed } from './editing.ts';
 
@@ -21,7 +22,7 @@ import { statusOf, typingKey, type Editing, type Typed } from './editing.ts';
  * The draft as it reads, where To, Cc, Bcc, the subject and the text are fields.
  * It looks like the email and not like a form. What stays as it is, is plain text.
  */
-export function DraftFields({ editing, state, time, locked, domain, problem, people, onCovered, look, note }: {
+export function DraftFields({ editing, state, time, locked, domain, problem, people, onCovered, look, note, files }: {
   /** How far down To is, written here for a scroll to it. */
   people: { current: number };
   /** The keyboard lies over the people to choose from. They fit on the screen from `y` on, counted from To. */
@@ -33,6 +34,8 @@ export function DraftFields({ editing, state, time, locked, domain, problem, peo
   editing: Editing; state: Typed; time: string; domain?: string;
   /** Said under the subject. */
   note?: ReactNode;
+  /** At the end of the card. */
+  files?: ReactNode;
   /** While Face ID asks, or what was sent is looked up. */
   locked: boolean;
 }) {
@@ -51,7 +54,7 @@ export function DraftFields({ editing, state, time, locked, domain, problem, peo
   return <View key={seed} style={{ gap: space[16] }} pointerEvents={locked ? 'none' : 'auto'}>
     <View style={reading.heading}>
       <View style={stacked ? reading.stack : reading.line}>
-        <Text testID="draft-status" accessibilityLiveRegion="polite" style={[reading.caption, { color: status === 'failed' ? air.error : air.muted }]}>
+        <Text testID="draft-status" accessibilityLiveRegion="polite" maxFontSizeMultiplier={aboveTitle} style={[reading.caption, { color: status === 'failed' ? air.error : air.muted }]}>
           {status === 'saving' ? t('Saving…') : status === 'failed' ? t('Not saved') : status ? t('Saved') : time}
         </Text>
       </View>
@@ -82,10 +85,11 @@ export function DraftFields({ editing, state, time, locked, domain, problem, peo
         {!plain && [signature, quote].map((text, i) => text && <View key={i} style={s.kept}>
           <MessageText text={text} label={i ? t('Quoted message') : t('Signature')} size={16} line={23} color={air.muted} />
         </View>)}
-        {!plain && !!(signature || quote) && <Text style={[s.note, { color: air.muted, borderTopColor: air.line }]}>
-          {unchanged(base.edit!)}
-        </Text>}
+        {!plain && !!(signature || quote) && <Sentence style={[s.note, { color: air.muted, borderTopColor: air.line }]}>
+          {unchanged(base.edit!)!}
+        </Sentence>}
       </View>
+      {files}
     </View>
   </View>;
 }

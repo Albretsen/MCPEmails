@@ -40,7 +40,7 @@ export function TextLink({ label, id, onPress, disabled, style, bar }: {
 }) {
   const air = useAttention();
   return <Touch testID={id} accessibilityRole="button" disabled={disabled} hitSlop={8} style={[s.press, style]} onPress={onPress}>
-    <Words beside={48} {...bar && { maxFontSizeMultiplier: OVERLAY }} style={[s.link, { color: air.blue }, disabled && dimmed]}>{label}</Words>
+    <Words beside={48} most={bar ? OVERLAY : undefined} style={[s.link, { color: air.blue }, disabled && dimmed]}>{label}</Words>
   </Touch>;
 }
 

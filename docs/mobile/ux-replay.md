@@ -315,6 +315,13 @@ Use a staging account, or `preview/attention/held-activity` for every state at o
 | S5 One inbox | An account with a single inbox: Ask me before sending, then Notifications. | Its switches are on the page itself. |
 | S6 Sign out | Sign out → Cancel, then confirm. Repeat with an edit that was typed and not saved, within 5 s of approving a request, in airplane mode, and from the page that shows when the account can’t be loaded. In airplane mode, approve one request, wait for the card that it failed, approve another one and sign out at once. Then save an edit in airplane mode, open Settings, turn airplane mode off and sign out at once. | It always asks. It mentions lost text only when there is some. The approval is on the web afterwards. When it couldn’t be sent, you stay signed in and a card says so: the one about the last request. Signing out once more works. With the saved edit the row is busy for a moment, the question mentions no text, and the edit is on the web. |
 
+### The next person on this phone
+
+| ID and goal | Steps | Expected result |
+| --- | --- | --- |
+| L1 Websites | iPhone: open a link from an email, sign in to that website and tap Done. Sign out of the app, sign in as another person and open the same link. Repeat with the page open while this session is ended on the web, and by closing the app right after signing out. | The website is signed out every time, and the open page closes by itself. Safari is as it was. |
+| L2 Removed and installed again | iPhone, signed in, with the app lock on, notifications with subjects and the widget: remove the app, install the same build, open it. Separately, update from the released version while signed in, and restart the phone. | It opens signed out and asks for no unlock. The new widget and the notifications show nothing of the account. After the update and the restart the person is still signed in. |
+
 ### Notifications
 
 | ID and goal | Steps | Expected result |
@@ -366,7 +373,7 @@ Use every lane for a full review. Log the outcome of each variant separately. Re
 | Away from desk | Run the [physical suite](../../apps/mobile/device-tests/README.md). Repeat when notifications are off, when a peer handled the request, after switching account and on locked hardware. Check notification content, long press, protected review, biometric cancellation, retry and privacy in app switcher. |
 | Interrupted user | Flip preferences quickly → Back → cold launch. Repeat offline, on reconnect and during a competing change, and run W1–W16. Verify no silent loss or stale overwrite. Repeat with failed rule writes. |
 | Scheduler | Try invalid time, reschedule, cancel, peer change and delivery at the new time. Force disconnected mailbox at dispatch. Verify retry unavailable until repaired. Distinguish failed, retrying, uncertain and already sent. Check destination after the due time and count copies. |
-| Leaving user | Switch account, sign out, reopen, attempt stale deep link. Check prior data is hidden. For a disposable user only, try deletion cancellation and completion, then verify access is gone. |
+| Leaving user | Switch account, sign out, reopen, attempt stale deep link. Check prior data is hidden, and run L1 and L2. For a disposable user only, try deletion cancellation and completion, then verify access is gone. |
 | Accessibility | Repeat dense screens in dark and light mode, compact width, large text, reduced motion, screen reader and keyboard visible. Check focus order, truncation, tappable controls and error recovery. |
 
 Use the device-tests subdirectories for onboarding, physical alerts, isolated failures and delivery. Run delivery only with explicit permission for actual messages between the two owned seed addresses. Keep all write fixtures separate from store reviewer accounts. Record server evidence and screen evidence separately. A successful service call cannot certify its native controls.

@@ -11,7 +11,7 @@ import { useDecide } from './decisions';
 import { LoadProblem } from '../ui/LoadProblem';
 import { SymbolView } from '../ui/Symbol';
 import { type ComponentProps, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useAttention } from '../attention/theme';
 import { Action, ActionFootprint } from '../ui/Air';
 import { isLow } from '../ui/bars.ts';
@@ -30,7 +30,7 @@ import { firstWords } from '../ui/recipients.ts';
 import { RowActions, type RowAction } from '../ui/RowActions';
 import { TabList } from '../ui/TabList';
 import { useNow } from '../ui/useNow';
-import { Words } from '../ui/Words';
+import { Sentence, Words } from '../ui/Words';
 
 export function ItemIcon({ kind, subject, senderWarning }: Pick<AttentionItem, 'kind' | 'subject' | 'senderWarning'>) {
   return senderWarning ? <Mark name={{ ios: 'exclamationmark.triangle', android: 'warning' }} tone="amber" /> : kind === 'approval' ? <Mark name={{ ios: 'paperplane', android: 'send' }} />
@@ -134,11 +134,11 @@ export function Feed({ data, settings, selecting, open, refresh, refreshing, sta
       {empty.connected ? <CaughtUpSky /> : <SymbolView name={empty.icon} size={48} tintColor={air.blue} />}
       <Words beside={40} accessibilityRole="header" style={[s.title, { color: air.ink }]}>{empty.title}</Words>
       {!empty.connected && access === 'restricted' &&
-        <Text style={[s.help, { color: air.body }]}>{t('Ask a workspace owner or admin to connect an inbox.')}</Text>}
+        <Sentence style={[s.help, { color: air.body }]}>{t('Ask a workspace owner or admin to connect an inbox.')}</Sentence>}
       {!empty.connected && access === 'unknown' &&
         <Action secondary label={t('Check again')} testID="retry-inbox-access" onPress={refresh} />}
       {!empty.connected && connect && <>
-        <Text style={[s.help, { color: air.body }]}>{t('Review emails from your assistant here before they’re sent.')}</Text>
+        <Sentence style={[s.help, { color: air.body }]}>{t('Review emails from your assistant here before they’re sent.')}</Sentence>
         <Action label={t('Connect an inbox')} testID="connect-inbox" busy={opening} onPress={connect} />
       </>}
       {empty.connected && setup && !ask.card && <View style={s.assistantSlot}>

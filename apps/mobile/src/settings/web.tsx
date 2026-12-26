@@ -48,8 +48,8 @@ export function useWebPage(auth: ReturnType<typeof useAuth> | undefined, workspa
       onRetry: () => { if (current()) void open(target, id, { mailboxId, external }); },
     });
     busy.current = false;
-    if (signal.aborted) return;
     setOpening(undefined);
+    if (signal.aborted) return;
     // The phone's browser answers when it opens, not when the person comes back.
     if (opened && external) away.current = signal;
     else if (opened || dismissed) latest.current?.();

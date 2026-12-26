@@ -23,6 +23,7 @@ export type SettingsSafari = {
   openSettingsAsync(ticket: string): Promise<string>;
   waitSettingsAsync(ticket: string): Promise<boolean>;
   cancelSettingsAsync(ticket: string): Promise<void>;
+  forgetWebsitesAsync?(): Promise<void>;
 };
 type Options = {
   appConsent?: boolean;

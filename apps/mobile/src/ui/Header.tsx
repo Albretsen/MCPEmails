@@ -122,7 +122,7 @@ export function WayBack({ to, label, press, children }: { to: Way['to']; label: 
 /** Whether the page has scrolled past a line. */
 function usePast(y: SharedValue<number>, line: number) {
   const [past, set] = useState(false);
-  useAnimatedReaction(() => y.value > line, (now, before) => { if (now !== before) scheduleOnRN(set, now); }, [line]);
+  useAnimatedReaction(() => y.value > line, (now, before) => { if (now !== before) scheduleOnRN(set, now); });
   return past;
 }
 
@@ -150,7 +150,7 @@ export function TopBar({ y, bar, toTop }: { y: SharedValue<number>; bar: ReturnT
     return () => clearTimeout(timer);
   }, [returning, away, press]);
   const shade = useAnimatedStyle(() => ({ opacity: edge(y.value) }));
-  const small = useAnimatedStyle(() => ({ opacity: low ? 1 : smallTitle(y.value, end) }), [low, end]);
+  const small = useAnimatedStyle(() => ({ opacity: low ? 1 : smallTitle(y.value, end) }));
   const behind = (at: number) => skyAt(at, { ...air, top, height });
   const { colors, locations } = fade(behind(bottom), behind(bottom + FADE));
   const part = (at: number) => at / (bottom + FADE);

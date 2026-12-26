@@ -11,7 +11,7 @@ import { BrandMark } from '../ui/Brand';
 import { haptic } from '../ui/haptics';
 import { TextButton } from '../ui/TextButton';
 import { Touch } from '../ui/Touch';
-import { Words } from '../ui/Words';
+import { Sentence, Words } from '../ui/Words';
 import { SetupMark } from './SetupMark';
 import { commands, stagingServer } from './assistantLinks';
 import { desktopInstructions, displayName, instructions, chatGPTExisting } from './instructions';
@@ -54,7 +54,7 @@ export function AssistantGuide({ assistant, next }: { assistant: Assistant; next
             <Words beside={44} page={520} accessibilityRole="header" style={[s.title, { color: air.ink }]}>
               {assistant === 'Other' || assistant === 'API / curl' ? t('Connect an assistant') : t('Connect {name}', { name })}
             </Words>
-            <Text style={[s.summary, { color: air.body }]}>{guide.intro}</Text>
+            <Sentence style={[s.summary, { color: air.body }]}>{guide.intro}</Sentence>
             <Text style={[s.note, { color: air.muted }]}>{t('Preview only · No account changes')}</Text>
           </View>
           <View style={[panel, { backgroundColor: air.paper }]}>

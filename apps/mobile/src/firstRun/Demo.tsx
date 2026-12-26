@@ -13,7 +13,7 @@ import { PracticeReview, usePracticeCard } from '../onboarding/PracticeReview';
 import { Action, useAir } from '../ui/Air';
 import { ArrivalCheck } from '../ui/Arrival';
 import { SKY_PAGE } from '../ui/skyLayout.ts';
-import { Words } from '../ui/Words';
+import { Sentence, Words } from '../ui/Words';
 import { Answer, Choices } from './Examples';
 import { scenarios, type Scenario } from './scenarios';
 import { space } from '../ui/Touch';
@@ -51,8 +51,8 @@ function Finished({ decision, onAgain, onSignIn, onRegister }: Pick<Props, 'onAg
       <ArrivalCheck clock={clock} dark={air.dark} />
       <Animated.View entering={reduced ? undefined : FadeInDown.duration(180)}>
         <Words beside={48} page={SKY_PAGE} accessibilityRole="header" style={[s.title, { color: air.ink }]}>{t("You decide what goes out")}</Words>
-        <Text style={[s.receipt, { color: sky.body }]}>{practiceReceipt(decision)}</Text>
-        <Text style={[s.next, { color: air.ink }]}>{t("Connect your inbox and assistant to review real requests here.")}</Text>
+        <Sentence style={[s.receipt, { color: sky.body }]}>{practiceReceipt(decision)}</Sentence>
+        <Sentence style={[s.next, { color: air.ink }]}>{t("Connect your inbox and assistant to review real requests here.")}</Sentence>
         <Action label={t("Create account")} testID="demo-register" onPress={onRegister} />
         <AccountLink testID="demo-sign-in" onPress={onSignIn} />
       </Animated.View>

@@ -1,5 +1,4 @@
 import { useState } from 'react';
-import { Text } from 'react-native';
 import Animated, { FadeIn } from 'react-native-reanimated';
 import { useAttention } from '../attention/theme';
 import { expiry } from '../i18n/dates.ts';
@@ -8,6 +7,7 @@ import { ErrorText } from '../ui/Air';
 import { haptic } from '../ui/haptics';
 import { useReducedMotion } from '../ui/Motion';
 import { useNow } from '../ui/useNow';
+import { Sentence } from '../ui/Words';
 import { ReviewControls } from './ReviewControls';
 
 /** How long this request still waits. Followed closely at the end: the buttons give way when it is over, not a while later. */
@@ -41,9 +41,9 @@ export function Expired({ renew, known }: { renew?: () => Promise<boolean>; know
   return <Animated.View testID="request-expired" entering={reduced ? undefined : FadeIn.duration(240)}>
     <ReviewControls approval={t('Ask for approval again')} busy={busy} spinning={busy}
       ids={{ primary: 'request-renew', secondary: 'request-expired-close' }} actions={{ primary: renew && press }}>
-      <Text accessibilityRole="alert" accessibilityLiveRegion="polite" style={{ color: air.body, fontSize: 16, lineHeight: 22, textAlign: 'center' }}>
+      <Sentence accessibilityRole="alert" accessibilityLiveRegion="polite" style={{ color: air.body, fontSize: 16, lineHeight: 22, textAlign: 'center' }}>
         {known && !renew ? t('This request expired. Ask your assistant to write the email again.') : t('This request expired')}
-      </Text>
+      </Sentence>
       <ErrorText message={failed && renew ? t('Couldn’t ask for approval. Check your connection and try again.') : undefined} />
     </ReviewControls>
   </Animated.View>;

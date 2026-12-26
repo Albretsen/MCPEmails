@@ -2,6 +2,7 @@ import { t } from '../i18n/index.ts';
 import { production, scheme } from '../auth/deployment.ts';
 import { requireOptionalNativeModule } from 'expo';
 import type { SettingsSafari } from './services';
+import { forget } from './websites.ts';
 import { AppState, Linking, Platform } from 'react-native';
 import { showAlert } from '../ui/alert';
 import * as Browser from 'expo-web-browser';
@@ -49,6 +50,24 @@ export async function present(url: string, kind: 'pair' | 'paired' | 'browser' |
   if (result.type !== 'success') return;
   await foreground();
   return result.url;
+}
+
+function inFront() {
+  if (AppState.currentState === 'active') return Promise.resolve();
+  return new Promise<void>(resolve => {
+    const subscription = AppState.addEventListener('change', next => {
+      if (next !== 'active') return;
+      subscription.remove();
+      resolve();
+    });
+  });
+}
+
+/** Pages shown in the app have cookies of their own, apart from Safari. Whoever signs in next would be in this person's
+ * account on every website they used here. On Android it is the person's own browser, and nothing to clear. */
+export function forgetWebsites() {
+  if (!native?.forgetWebsitesAsync) return;
+  void forget({ front: inFront, close: Browser.dismissBrowser, clear: () => native.forgetWebsitesAsync!() });
 }
 
 // A return link has no authority to open a task on its own. It may only

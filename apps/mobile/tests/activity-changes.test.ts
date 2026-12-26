@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
-import { after, createChanges, renewing, withChanges } from '../src/activity/changes.ts';
+import { after, createChanges, renewing, sameTime, withChanges } from '../src/activity/changes.ts';
 import { filters, leaves, statusOf, stories, timeline } from '../src/activity/timeline.ts';
 import type { ActivityCommand, ActivityEntry, AppData } from '../src/settings/contract.ts';
 import { deliver, offers, waitingFor } from '../src/settings/recovery.ts';
@@ -48,6 +48,10 @@ test('an email looks at once as it will, and goes back when that is undone or re
   const [moved] = withChanges(account, made.get()).activity!;
   assert.deepEqual([moved.sendAt, moved.status, offers(account, moved)], [time, 'scheduled', ['reschedule', 'cancel']]);
   assert.equal(made.of(moved)?.card, 7);
+  // Chosen again before the server knows of the first: only a time that the server doesn't have is a change for it.
+  const { was } = made.of(moved)!;
+  assert.deepEqual([send.sendAt!, time, later(1300)].map(at => sameTime(was, command(moved, 'reschedule', at))), [true, false, false]);
+  assert.equal(sameTime(was, command(moved, 'cancel')), false);
   // It can be taken back until the server is told. From then on nothing else is done to it.
   assert.deepEqual([made.telling(send), made.telling(failed)], [false, false]);
   made.set(send, after(command(send, 'reschedule', time)));

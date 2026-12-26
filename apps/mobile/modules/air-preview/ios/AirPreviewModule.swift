@@ -31,6 +31,7 @@ public final class AirPreviewModule: Module {
     AsyncFunction("cancelSettingsAsync") { (ticket: String) in
       self.settings.cancel(ticket)
     }.runOnQueue(.main)
+    AsyncFunction("forgetWebsitesAsync") { self.settings.forgetWebsites() }.runOnQueue(.main)
 
     Events("onFilePage", "onFilesClosed")
     OnCreate {

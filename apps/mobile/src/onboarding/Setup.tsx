@@ -22,7 +22,7 @@ import { Action, ErrorText } from '../ui/Air';
 import { haptic } from '../ui/haptics';
 import { TextButton } from '../ui/TextButton';
 import { Touch, space } from '../ui/Touch';
-import { Words } from '../ui/Words';
+import { Sentence, Words } from '../ui/Words';
 import { SetupMark, type MailProvider } from './SetupMark';
 import { SetupArt } from './SetupArt';
 import type { useAuth } from '../auth/useAuth';
@@ -123,7 +123,7 @@ export function Setup({ auth, browser, store, workspaceId, canConnect = true, st
     : step === 'assistant' ? !live ? t('Where do you want to use MCPEmails?') :
       connected ? t('Ask your assistant which inboxes it can access.') :
       t('Choose your assistant and review access in your browser. Return here when you’re done.')
-    : suggestion ?? (practice?.answer ? practiceReceipt(practice.answer) : t('When your assistant wants to send an email, you can approve or reject it here.'));
+    : practice?.answer ? practiceReceipt(practice.answer) : t('When your assistant wants to send an email, you can approve or reject it here.');
   const leave = testMode ? t('Explore sample emails') : t('Go to Attention');
   return (
     <ScrollView style={{ backgroundColor: air.page }}
@@ -135,11 +135,12 @@ export function Setup({ auth, browser, store, workspaceId, canConnect = true, st
             {step === 'mailbox' ? t('1 of 3 · Inbox') : step === 'assistant' ? t('2 of 3 · Assistant') : t('3 of 3 · Requests')}
           </Text>}
           <Words beside={48} page={540} accessibilityRole="header" style={[s.title, { color: air.ink }]}>{title}</Words>
-          <Text selectable={!!suggestion} style={[s.description, { color: air.body }]}>{description}</Text>
+          {suggestion ? <Text selectable style={[s.description, { color: air.body }]}>{suggestion}</Text>
+            : <Sentence style={[s.description, { color: air.body }]}>{description}</Sentence>}
           {!live && step !== 'mailbox' && <Text style={[s.caption, { color: air.muted, textAlign: 'center' }]}>{t('Preview only · No account changes')}</Text>}
         </View>
         {live && step === 'mailbox' && !connected && !canConnect &&
-          <Text style={[s.hint, { color: air.body }]}>{t('Ask a workspace owner or admin to connect an inbox.')}</Text>}
+          <Sentence style={[s.hint, { color: air.body }]}>{t('Ask a workspace owner or admin to connect an inbox.')}</Sentence>}
         {step === 'mailbox' && !live && (provider ? <View style={[panel, s.card, { backgroundColor: air.paper }]}>
             <View style={[s.line, { alignItems: 'center' }]}>
               <SetupMark name={provider} />

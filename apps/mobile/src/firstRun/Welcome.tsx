@@ -1,9 +1,9 @@
 import { t } from '../i18n/index.ts';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { Action, useAir } from '../ui/Air';
 import { Brand } from '../ui/Brand';
 import { SKY_PAGE } from '../ui/skyLayout.ts';
-import { Words } from '../ui/Words';
+import { Sentence, Words } from '../ui/Words';
 import { JourneyChoice } from '../journey/JourneyChoice';
 import { AccountLink, Sky } from './Sky';
 
@@ -15,8 +15,8 @@ export function Welcome({ onStart, onRegister, onSignIn, onExit }: Props) {
     <Sky onExit={onExit}>
       <Brand color={air.ink} />
       <Words beside={48} page={SKY_PAGE} accessibilityRole="header" style={[s.title, { color: air.ink }]}>{t("Email in your AI app")}</Words>
-      <Text style={[s.promise, { color: air.body }]}>
-        {t("Connect your inbox to Claude, ChatGPT or another assistant. Ask it to find emails or write replies. You approve what goes out here.")}</Text>
+      <Sentence style={[s.promise, { color: air.body }]}>
+        {t("Connect your inbox to Claude, ChatGPT or another assistant. Ask it to find emails or write replies. You approve what goes out here.")}</Sentence>
       <Action label={t("Try an example")} testID="welcome-start" onPress={onStart} />
       <View style={[s.secondary, { backgroundColor: air.dark ? '#ffffff11' : '#ffffff70' }]}>
         <Action secondary label={t("Create account")} testID="welcome-register" onPress={onRegister} />

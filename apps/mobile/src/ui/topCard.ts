@@ -2,7 +2,7 @@ import { StyleSheet } from 'react-native';
 import type { EdgeInsets } from 'react-native-safe-area-context';
 import type { useAttention } from '../attention/theme';
 import { CARD } from './bars.ts';
-import { breakable, growth } from './scale.ts';
+import { breakable, growth, together } from './scale.ts';
 
 /** Where what drops from the top lies (notifications/foregroundBanner.tsx). */
 export const topCardPlace = (inset: EdgeInsets) => [topCard.place, { top: inset.top + 8, paddingHorizontal: Math.max(inset.left, inset.right, 12) }];
@@ -10,10 +10,12 @@ export const topCardPlace = (inset: EdgeInsets) => [topCard.place, { top: inset.
 export const topCardSurface = (air: ReturnType<typeof useAttention>) => [topCard.surface, { backgroundColor: air.paper, borderColor: air.line },
   air.dark && { boxShadow: '0 8px 30px rgba(0, 0, 0, 0.5)' }];
 
-/** A text on it, on lines of `room`, that grows `most` this much. No word breaks, and an address goes on below after its @ or a dot. */
-export function cardText(text: string, size: number, room: number, most: number) {
-  const children = breakable(text);
-  return { children, maxFontSizeMultiplier: Math.min(most, growth(children, size, room)) };
+/** A text on it, on lines of `room`, that grows `most` this much. No word breaks, an address goes on below after its @ or a dot,
+ * and a short last word, such as a time, takes the one before it along. */
+export function cardText(text: string, size: number, room: number, most: number, fontScale: number) {
+  const whole = breakable(text);
+  const grown = Math.min(most, growth(whole, size, room));
+  return { children: together(whole, room * .75 / size / Math.min(fontScale, grown)), maxFontSizeMultiplier: grown };
 }
 
 /** `content` lies on the surface, or is the part of it that opens something. */
