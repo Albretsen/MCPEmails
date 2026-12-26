@@ -401,6 +401,8 @@ import {
   type DraftCardOutcome,
   draftCardToolResult,
   draftCardHostDeclaredAbsent,
+  draftCardHostNeverDeclared,
+  type RecordedClient,
   draftProviderBlock,
   DRAFT_SENT_RECEIPT_DETAIL,
   draftReceiptEnvelope,
@@ -5608,14 +5610,16 @@ const MAX_PERSISTED_CAPABILITIES_BYTES = 4_096;
  * Upsert one row into `mcp_client_capabilities` recording what this client
  * declared at `initialize`.
  *
- * **Observability only. Nothing branches on these rows.** In particular, MCP
- * Apps `_meta.ui` metadata is emitted unconditionally and is never gated on
+ * **Mostly observability.** Two helpers read the rows back, and neither decides
+ * whether a call is allowed: isOpenAiClientKey picks a listing and a refusal
+ * shape, and requestMayShowDraftCard picks the note on a legacy draft write.
+ * MCP Apps `_meta.ui` metadata is emitted unconditionally and is never gated on
  * `supports_ui`: the Phase 0 spike found the official reference host sends
  * `capabilities: {}` — no `extensions` key at all — while rendering apps
  * correctly, so gating on the declaration would have degraded us to a
  * text-only tool surface against a conforming host. The declaration is a
  * reliable positive signal when present and carries no information when
- * absent. This table exists purely so we can learn what real hosts send.
+ * absent, which is why a draft write without it still carries the card.
  *
  * Failure is swallowed exactly as in `writeActivityLog`: a diagnostic write
  * must never fail a client's handshake. The insert is awaited rather than
@@ -5698,8 +5702,9 @@ async function recordClientCapabilities(
  * key name says so, or the client most recently seen on it at `initialize`
  * (recordClientCapabilities) is one.
  *
- * This is the ONE place a `mcp_client_capabilities` row changes behaviour, and
- * it never decides whether a call is allowed. It picks two SHAPES: that of an
+ * One of the two places a `mcp_client_capabilities` row changes behaviour (the
+ * other is requestMayShowDraftCard), and it never decides whether a call is
+ * allowed. It picks two SHAPES: that of an
  * insufficient-scope refusal, and that of the tool listing (an OpenAI key is
  * listed one tool per operation; see PER_OPERATION_LISTING). The key name and
  * this table are the only per-key client signals that survive past
@@ -5780,6 +5785,36 @@ async function latestInitializeClientName(apiKey: ApiKeyRow): Promise<string | n
   } catch (err) {
     console.error("[mcp-server] client_identity_lookup_threw", {
       key_id: apiKeyId,
+      error: err instanceof Error ? err.message : String(err),
+    });
+    return undefined;
+  }
+}
+
+/**
+ * Every client this key has announced at `initialize` (recordClientCapabilities),
+ * the ones that declared the MCP Apps extension first; undefined when the
+ * lookup failed. Read by requestMayShowDraftCard on a legacy draft write.
+ */
+async function recordedClients(apiKey: ApiKeyRow): Promise<RecordedClient[] | undefined> {
+  // Introspection mode has no database to ask; see keyReviewCardGates.
+  if (INTROSPECTION_ONLY) return undefined;
+  try {
+    const { data, error } = await supabase
+      .from("mcp_client_capabilities")
+      .select("client_name, supports_ui")
+      .eq("api_key_id", apiKey.id)
+      .order("supports_ui", { ascending: false })
+      .order("last_seen", { ascending: false })
+      .limit(50);
+    if (error) {
+      console.error("[mcp-server] recorded_clients_lookup_failed", { key_id: apiKey.id, error: error.message });
+      return undefined;
+    }
+    return (data ?? []) as RecordedClient[];
+  } catch (err) {
+    console.error("[mcp-server] recorded_clients_lookup_threw", {
+      key_id: apiKey.id,
       error: err instanceof Error ? err.message : String(err),
     });
     return undefined;
@@ -23982,7 +24017,8 @@ async function chatConfirmGate(input: {
     }
     const token = await issueChatConfirmation(idempotencyDigest, binding, now);
     const gate = await workspaceDraftEditorGate(apiKey.workspace_id);
-    const cardAvailable = gate.rolledOut && !gate.hidden && !(await readInboxDraftEditorHidden(gated.id));
+    const cardAvailable = gate.rolledOut && !gate.hidden && !(await readInboxDraftEditorHidden(gated.id)) &&
+      await requestMayShowDraftCard(apiKey);
     console.info("[mcp-server] chat_confirm_requested", {
       inbox_id: gated.id,
       operation: input.operation,
@@ -34566,15 +34602,20 @@ function keyListedDraftCard(apiKey: ApiKeyRow): boolean {
 }
 
 /**
- * False only when this request's client said it draws no card: a 2026-07-28
- * request without the MCP Apps extension in its own `_meta` that is not an
- * OpenAI client (mcp-app-drafts.ts#draftCardHostDeclaredAbsent). A legacy
- * request is always true, as before.
+ * False when this request's client draws no card: a 2026-07-28 request without
+ * the MCP Apps extension in its own `_meta`, or a legacy request on a key none
+ * of whose clients ever declared the extension. Never false for an OpenAI
+ * client (mcp-app-drafts.ts#draftCardHostDeclaredAbsent and
+ * #draftCardHostNeverDeclared).
  */
 async function requestMayShowDraftCard(apiKey: ApiKeyRow): Promise<boolean> {
   const modern = modernRequestStore.getStore();
-  if (!modern) return true;
-  return !draftCardHostDeclaredAbsent(modern.clientCapabilities, await isOpenAiClientKey(apiKey, modern));
+  if (modern) {
+    return !draftCardHostDeclaredAbsent(modern.clientCapabilities, await isOpenAiClientKey(apiKey, modern));
+  }
+  // The key's own name first: free, and set by our OAuth issuer.
+  if (isOpenAiOAuthKeyName(apiKey.name)) return true;
+  return !draftCardHostNeverDeclared(await recordedClients(apiKey), isOpenAiClientName);
 }
 
 // Draft events (draft-events.ts): durable, content-free counts for the growth

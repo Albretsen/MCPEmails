@@ -240,9 +240,11 @@ export const DRAFT_CARD_UNLISTED_NOTICE =
   "draft_read returns its current text.";
 
 /**
- * The note on a draft write for a client that said it draws no card: a
- * 2026-07-28 request whose own `_meta` clientCapabilities leave out the MCP
- * Apps extension (`draftCardHostDeclaredAbsent`). Blind test 2026-12-13: such
+ * The note on a draft write for a client that draws no card: a 2026-07-28
+ * request whose own `_meta` clientCapabilities leave out the MCP Apps
+ * extension (`draftCardHostDeclaredAbsent`), or a legacy request on a key none
+ * of whose clients ever declared it (`draftCardHostNeverDeclared`). Blind test
+ * 2026-12-13: such
  * a client was told "the user is shown this draft in an editable card" and not
  * to paste the text, while the body was withheld (`deferred: true`), so the
  * user saw nothing and the agent had to call draft_read to learn what it had
@@ -262,7 +264,8 @@ export const DRAFT_NO_UI_NOTICE =
  * 2026-07-28 request can say so, in its own `_meta` clientCapabilities.
  *
  *   * `null` capabilities is a legacy request. Its capabilities came once, at
- *     `initialize`, and are not known here, so it keeps the card note.
+ *     `initialize`, and are not known here: `draftCardHostNeverDeclared`
+ *     answers for it.
  *   * A declared `io.modelcontextprotocol/ui` extension keeps the card note.
  *   * An OpenAI client keeps it too: ChatGPT draws the card from the tool
  *     list's `_meta.ui` but most of its 2026-07-28 requests declare no UI
@@ -279,6 +282,39 @@ export function draftCardHostDeclaredAbsent(
   if (modernCapabilities === null) return false;
   if (clientSupportsUiExtension(modernCapabilities)) return false;
   return !openAiClient;
+}
+
+/** One client a key has announced at `initialize` (`mcp_client_capabilities`). */
+export interface RecordedClient {
+  client_name: string | null;
+  supports_ui: boolean | null;
+}
+
+/**
+ * The same question for a legacy request, which carries no capabilities of its
+ * own: answered from every client this key has announced at `initialize`.
+ *
+ * True only when at least one is on record, none of them ever declared the MCP
+ * Apps extension, and none is an OpenAI client. Nothing on record (or a failed
+ * lookup, `undefined`) keeps the card note, as before.
+ *
+ * Production, 30 days to 2026-12-26: 1,006 such keys (Muse, Kimi, Perplexity,
+ * Manus, custom agents) made 2,472 drafts whose result said "the user is shown
+ * this draft in an editable card" and not to paste the text. Five of those keys
+ * ever used the card, all in Cursor. In Kimi the user was pointed to "the draft
+ * card above" and saw nothing. A client that draws the card without saying so
+ * still can: the result keeps the envelope, with its body inline.
+ *
+ * Every announced client counts, not the latest one: claude.ai and Claude Code
+ * open some sessions without the extension on keys whose other sessions declare
+ * it and draw the card.
+ */
+export function draftCardHostNeverDeclared(
+  clients: readonly RecordedClient[] | undefined,
+  isOpenAiClient: (name: string | null) => boolean,
+): boolean {
+  if (!clients || clients.length === 0) return false;
+  return !clients.some((c) => c.supports_ui === true || isOpenAiClient(c.client_name));
 }
 
 /**
@@ -684,8 +720,9 @@ export interface DraftEditorCaller {
   /** `api_keys.card_listed`: false when this key's last tool list had no card. */
   card_listed?: boolean | null;
   /**
-   * False when this request's client said it draws no card
-   * (`draftCardHostDeclaredAbsent`). Absent means it may, as before.
+   * False when this request's client draws no card
+   * (`draftCardHostDeclaredAbsent`, `draftCardHostNeverDeclared`). Absent means
+   * it may, as before.
    */
   card_host?: boolean;
 }
