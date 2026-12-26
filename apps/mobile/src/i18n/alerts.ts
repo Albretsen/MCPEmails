@@ -75,4 +75,21 @@ export default {
     '在“{phone}”下开启“{notify}”。', 'Schalte unter „{phone}“ die Option „{notify}“ ein.', 'Em “{phone}”, ative “{notify}”.',
     '「{phone}」の「{notify}」をオンにします。', 'Sotto «{phone}» attiva «{notify}».', '‘{phone}’에서 ‘{notify}’ 항목을 켭니다.',
   ],
+  '{name} wants to send an email': [
+    '{name} vil sende en e-post', '{name} quiere enviar un correo', '{name} veut envoyer un e-mail', '{name} 想发送一封邮件',
+    '{name} möchte eine E-Mail senden', '{name} quer enviar um e-mail', '{name} がメールの送信を求めています',
+    '{name} vuole inviare un’email', '{name}에서 이메일을 보내려고 합니다',
+  ],
+  'New request': [
+    'Ny forespørsel', 'Nueva solicitud', 'Nouvelle demande', '新请求', 'Neue Anfrage', 'Novo pedido', '新しい依頼', 'Nuova richiesta', '새 요청',
+  ],
+  '{count} new requests': [
+    '{count} nye forespørsler', '{count} solicitudes nuevas', '{count} nouvelles demandes', '{count} 个新请求', '{count} neue Anfragen',
+    '{count} novos pedidos', '新しい依頼が{count}件', '{count} nuove richieste', '새 요청 {count}개',
+  ],
+  'Shows the requests in Attention': [
+    'Viser forespørslene i Oppfølging', 'Muestra las solicitudes en Pendientes', 'Affiche les demandes dans À traiter',
+    '在待办中显示这些请求', 'Zeigt die Anfragen in Offen', 'Mostra os pedidos em Pendências', '要対応で依頼を表示します',
+    'Mostra le richieste in Da gestire', '확인 필요에서 요청을 표시합니다',
+  ],
 } as Record<string, readonly string[]>;
