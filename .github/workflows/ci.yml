@@ -334,6 +334,14 @@ jobs:
         run: |
           deno check --node-modules-dir=none supabase/functions/mcp-inbox/index.ts
           deno test --node-modules-dir=none --allow-read --allow-env --allow-run=git supabase/functions/mcp-inbox/
+      # mcp-automations (pg_cron's automations route) is mcp-server with a flag
+      # that is per process, so its tests run apart too.
+      - name: Type check and test mcp-automations
+        env:
+          HOST_GUARD_SKIP_NETWORK_TESTS: '1'
+        run: |
+          deno check --node-modules-dir=none supabase/functions/mcp-automations/index.ts
+          deno test --node-modules-dir=none --allow-read --allow-env --allow-run=git supabase/functions/mcp-automations/
       # client-api (the web mail client's function) imports the tool layer
       # above in-process, so it is checked and tested in the same job, with the
       # same flags and for the same reasons. No --allow-net here either: its
@@ -358,7 +366,7 @@ jobs:
       # ~4.5 MB, near the 5 MB cap of `functions deploy --use-api`. The deploy
       # workflow then falls back to the Docker bundler on its own.
       - name: Edge function source size
-        run: node scripts/edge-function-size.mjs mcp-server mcp-inbox client-api
+        run: node scripts/edge-function-size.mjs mcp-server mcp-inbox mcp-automations client-api
       # The remaining functions with no other coverage (2026-10-15). Until now
       # nothing type-checked them, including system-notify, which carries the
       # email-mute logic (MUTED_EVENT_TYPES) and had no check at all. The first run of this step found a real error in
