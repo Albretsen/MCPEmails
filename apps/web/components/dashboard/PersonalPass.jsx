@@ -9,7 +9,7 @@ import { formatPriceCents } from '@/lib/stripe/annual-offer';
 import { checkoutStartHref } from '@/lib/billing/upgrade-intent.mjs';
 import { checkoutReassurance } from '@/lib/billing/checkout-reassurance.mjs';
 import { CheckoutReassurance } from '../CheckoutReassurance';
-import { usePriceText } from './price-currency';
+import { usePassPrice, usePriceText } from './price-currency';
 
 /**
  * The 3-month Personal pass on the dashboard (plan sections 2 and 3; the
@@ -57,9 +57,6 @@ function personalPrices(stripePrices, inCurrency) {
     yearly: yearlyCents ? inCurrency(formatPriceCents(yearlyCents)) : null,
   };
 }
-
-// Always dollars: the pass has no EUR amount in Stripe, unlike the plans.
-const PASS_PRICE = formatPriceCents(PERSONAL_PASS_3M.priceCents);
 
 /**
  * Ask the server once whether this surface shows the pass. `enabled: false`
@@ -118,14 +115,15 @@ const linkStyle = {
 
 /** The one quiet line: what the pass is, its end date, and the link. */
 function PassLine({ answer, surface }) {
+  const passPrice = usePassPrice();
   const t = useTranslations('dashboard');
   const { locale } = useAppLocale();
   return (
     <p data-pass-offer={surface} style={{ ...lineStyle, margin: 0 }}>
-      {t('billing.pass.offerLine', { price: PASS_PRICE })}{' '}
+      {t('billing.pass.offerLine', { price: passPrice })}{' '}
       {t('billing.pass.offerUntil', { date: passDate(answer.endsAt, locale) })}{' '}
       <a href={passStartHref({ locale, arm: answer.arm, surface })} style={linkStyle}>
-        {t('billing.pass.offerCta', { price: PASS_PRICE })}
+        {t('billing.pass.offerCta', { price: passPrice })}
       </a>
       {/* A block-level <p> cannot nest in this one, so the reassurance is
           its own sentence on the next line. */}
@@ -211,6 +209,7 @@ export function CheckoutReturnPassCard({ workspaceId, stripePrices, onDismiss })
  * a button.
  */
 export function PassBillingPanel({ passState, stripePrices, onSubscribe, busy = null }) {
+  const passPrice = usePassPrice();
   const inCurrency = usePriceText();
   const t = useTranslations('dashboard');
   const { locale } = useAppLocale();
@@ -285,7 +284,7 @@ export function PassBillingPanel({ passState, stripePrices, onSubscribe, busy = 
       {passState.canAddPass && (
         <p style={{ ...lineStyle, margin: 0 }}>
           <a href={passStartHref({ locale, arm: 'holder', surface: 'pass_reminder' })} style={linkStyle}>
-            {t('billing.pass.another', { price: PASS_PRICE })}
+            {t('billing.pass.another', { price: passPrice })}
           </a>{' '}
           {t('billing.pass.anotherUntil', { date: passDate(passState.nextPassEndsAt, locale) })}
         </p>

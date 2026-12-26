@@ -162,7 +162,7 @@ export function DashboardApp(props) {
     <ToastProvider>
       <DashboardDataProvider workspaceId={props.workspace?.id ?? null}>
         <DashboardDesign.Provider value={props.airDashboard === true}>
-          <PriceCurrencyProvider value={props.priceCurrency === 'eur' ? 'eur' : 'usd'}>
+          <PriceCurrencyProvider value={props.priceCurrency}>
             <DashboardInner {...props} />
           </PriceCurrencyProvider>
         </DashboardDesign.Provider>

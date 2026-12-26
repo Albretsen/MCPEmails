@@ -1,11 +1,19 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { useLocale } from 'next-intl';
 
 import { eurLaunchDatePassed } from '@/lib/stripe/eur-launch-date';
+import {
+  asPlanCurrency,
+  isLocalCurrency,
+  localAmountPairs,
+  localizeAmounts,
+} from '@/lib/stripe/plan-currency';
 
 /**
- * The currency a marketing page shows its prices in: 'usd' or 'eur'.
+ * The currency a marketing page shows its prices in: 'usd', 'eur', 'brl',
+ * 'jpy' or 'inr', the one checkout will open in for this visitor.
  *
  * The page is static and CDN-cached, so the server renders USD for everyone
  * and the browser asks /api/geo once per page load (see that route for why it
@@ -42,11 +50,27 @@ export function useDisplayCurrency(eurEnabled) {
     if (eurEnabled !== true && !eurLaunchDatePassed()) return undefined;
     let cancelled = false;
     requestGeo().then((geo) => {
-      if (!cancelled && geo && geo.eur === true) setCurrency('eur');
+      const local = asPlanCurrency(geo?.currency);
+      if (!cancelled && local) setCurrency(local);
     });
     return () => {
       cancelled = true;
     };
   }, [eurEnabled]);
   return currency;
+}
+
+/**
+ * The visitor's currency and a function that rewrites the dollar amounts in a
+ * finished text into it. In BRL, JPY and INR only Personal and Pro amounts
+ * change (`stripePrices` carries them); Business is sold in dollars there and
+ * keeps them. Prices that do not carry the currency are sold in dollars, so
+ * then everything stays in dollars.
+ */
+export function useDisplayMoney(eurEnabled, stripePrices) {
+  const locale = useLocale();
+  const wanted = useDisplayCurrency(eurEnabled);
+  const amounts = isLocalCurrency(wanted) ? localAmountPairs(stripePrices, wanted) : null;
+  const currency = isLocalCurrency(wanted) && !amounts ? 'usd' : wanted;
+  return { currency, money: (text) => localizeAmounts(text, currency, locale, amounts) };
 }

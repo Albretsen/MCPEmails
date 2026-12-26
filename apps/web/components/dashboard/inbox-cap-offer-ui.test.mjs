@@ -743,6 +743,7 @@ test('handoff offers mobile setup and keeps advanced connect below the cap', asy
 // Euro viewers: every plan price on every surface, and no dollar left behind
 // ===========================================================================
 
+const EURO = { currency: 'eur', amounts: null, pass: { minor: 2900, currency: 'eur' } };
 const DOLLAR = /\$\s?\d|\d\s?\$/;
 
 function noDollars(view, where) {
@@ -764,7 +765,7 @@ test('euro: the cap notice and the connect modal, monthly and annual', async (t)
       [Array.from({ length: 10 }, (_, i) => `m${i}@acme.example`), 10, 'solo'],
     ]) {
       const where = `${plan} ${addresses[0]} air=${airDashboard}`;
-      const view = await renderInboxes(t, { addresses, maxInboxes, plan, airDashboard, priceCurrency: 'eur' });
+      const view = await renderInboxes(t, { addresses, maxInboxes, plan, airDashboard, priceCurrency: EURO });
       noDollars(view, where);
       await pickAnnual(view.container);
       noDollars(view, `${where} annual`);
@@ -779,21 +780,64 @@ test('euro: the cap notice and the connect modal, monthly and annual', async (t)
 });
 
 test('euro: the billing cards, the Business mailbox rate, and the usage cap', async (t) => {
-  const billing = await renderInboxes(t, { addresses: ['ada@gmail.com'], route: 'settings', priceCurrency: 'eur' });
+  const billing = await renderInboxes(t, { addresses: ['ada@gmail.com'], route: 'settings', priceCurrency: EURO });
   noDollars(billing, 'billing');
   await click([...billing.container.querySelectorAll('button[aria-pressed]')].find(b => b.textContent === dashboard.billing.monthly));
   noDollars(billing, 'billing monthly');
 
-  const business = await renderInboxes(t, { addresses: ['a@acme.example'], maxInboxes: null, plan: 'pro', route: 'settings', priceCurrency: 'eur' });
+  const business = await renderInboxes(t, { addresses: ['a@acme.example'], maxInboxes: null, plan: 'pro', route: 'settings', priceCurrency: EURO });
   assert.ok(business.container.textContent.includes('€3 a month, or €28.80 a year'));
 
   const usage = await renderInboxes(t, {
     addresses: ['ada@gmail.com'],
     route: 'usage',
-    priceCurrency: 'eur',
+    priceCurrency: EURO,
     extra: { actionAllowance: { plan: 'free', exempt: false, in_grace: false, grace_ends_at: null, monthly: { used: 150, limit: 150, cap: 150, remaining: 0, resets_at: '2027-01-01T00:00:00.000Z' } } },
   });
   noDollars(usage, 'usage');
+});
+
+// Personal and Pro in the local currency on every surface; Business, which is
+// not sold in it, stays in dollars.
+const TODAY = {
+  personal: { monthlyCents: 900, yearlyCents: 8640, yearlyPriceConfigured: true },
+  solo: { monthlyCents: 1900, yearlyCents: 18240, yearlyPriceConfigured: true },
+  pro: { monthlyCents: 3900, yearlyCents: 37440, yearlyPriceConfigured: true },
+};
+const LOCAL = {
+  brl: { month: ['R$49', 'R$109'], year: ['R$39.08', 'R$87.42', 'R$469', 'R$1,049'], pairs: [[0, 0], [900, 4900], [8640, 46900], [720, 3908], [1900, 10900], [18240, 104900], [1520, 8742]] },
+  jpy: { month: ['¥1,480', '¥2,980'], year: ['¥1,183', '¥2,383', '¥14,200', '¥28,600'], pairs: [[0, 0], [900, 1480], [8640, 14200], [720, 1183], [1900, 2980], [18240, 28600], [1520, 2383]] },
+  inr: { month: ['₹499', '₹999'], year: ['₹399.92', '₹799.92', '₹4,799', '₹9,599'], pairs: [[0, 0], [900, 49900], [8640, 479900], [720, 39992], [1900, 99900], [18240, 959900], [1520, 79992]] },
+};
+
+test('Brazil, Japan and India: Personal and Pro in the local currency, Business in dollars', async (t) => {
+  // Not preceded by the R of "R$".
+  const PERSONAL_OR_PRO_DOLLARS = /(^|[^R])\$\s?(9|19|86\.40|182\.40|7\.20|15\.20)(?![\d.,]*\d)/;
+  for (const [currency, want] of Object.entries(LOCAL)) {
+    const priceCurrency = { currency, amounts: want.pairs, pass: null };
+    const clean = (view, where) => assert.doesNotMatch(view.container.textContent, PERSONAL_OR_PRO_DOLLARS, `${currency} ${where}`);
+
+    const billing = await renderInboxes(t, { addresses: ['ada@gmail.com'], route: 'settings', priceCurrency, stripePrices: TODAY });
+    const toggle = (name) => click([...billing.container.querySelectorAll('button[aria-pressed]')].find(b => b.textContent.startsWith(name)));
+    await toggle(dashboard.billing.monthly);
+    for (const price of want.month) assert.ok(billing.container.textContent.includes(price), `${currency} ${price}`);
+    assert.ok(billing.container.textContent.includes('$39'), 'Business stays in dollars');
+    clean(billing, 'billing monthly');
+    assert.equal(billing.container.textContent.includes(dashboard.billing.payWithUpi), currency === 'inr');
+    await pickAnnual(billing.container);
+    for (const price of want.year) assert.ok(billing.container.textContent.includes(price), `${currency} ${price}`);
+    clean(billing, 'billing annual');
+
+    for (const [addresses, maxInboxes, plan] of [
+      [['ada@gmail.com'], 1, 'free'],
+      [['a@acme.example', 'b@acme.example', 'c@acme.example'], 3, 'personal'],
+    ]) {
+      const view = await renderInboxes(t, { addresses, maxInboxes, plan, priceCurrency, stripePrices: TODAY });
+      clean(view, plan);
+      await pickAnnual(view.container);
+      clean(view, `${plan} annual`);
+    }
+  }
 });
 
 test('dollar viewers read exactly what they did, and never a euro', async (t) => {
