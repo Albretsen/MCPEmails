@@ -45,8 +45,8 @@ export function docsBody(): Html {
 
 <h2 id="claude">Connect in Claude (web and desktop)</h2>
 <ol>
-<li>Open <strong>Settings</strong>, then <strong>Connectors</strong>.</li>
-<li>Choose <strong>Add custom connector</strong>. Enter the name <code>MCPEmails Mailboxes</code> and the address <code>${url}</code>, then choose <strong>Add</strong>.</li>
+<li>Open Claude's <a href="https://claude.ai/customize/connectors">connectors page</a>.</li>
+<li>Choose <strong>Add</strong>, then <strong>Add custom connector</strong>. Enter the address <code>${url}</code>, choose <strong>Continue</strong>, check that the name is MCPEmails Mailboxes, then choose <strong>Add</strong>.</li>
 <li>Choose <strong>Connect</strong>. A browser page on this site opens.</li>
 <li>Sign in to MCPEmails. Choose <strong>Continue with Google</strong>, or enter your email address and then the code MCPEmails sends to it.</li>
 <li>Choose <strong>Continue with Microsoft</strong>, <strong>Fastmail</strong> or <strong>Zoho</strong> and sign in on that provider's page. For one more mailbox, open <strong>Connect or sign in to another mailbox</strong> on the page that follows.</li>
@@ -84,7 +84,7 @@ export function docsBody(): Html {
 ${INBOX_SCOPES.map((scope) => html`<tr><td><strong>${SCOPE_LABEL[scope]}</strong><br><code>${scope}</code></td><td>${SCOPE_MEANING[scope]}</td><td>${toolsOfScope(scope).map((tool, i) => html`${i > 0 && ', '}<code>${tool.name}</code>`)}</td></tr>`)}
 </table>
 <p>No message is deleted unless you gave the delete permission and Claude calls a delete tool. Deleting drafts is part of the drafts permission, and deleting empty folders is part of the organize permission.</p>
-<p>To change permissions later, disconnect the connector in Claude and connect it again.</p>
+<p id="again">To change permissions or mailboxes later, connect Claude again: open <a href="/connect">Mailboxes</a>, choose <strong>Disconnect</strong> next to Claude under <strong>Apps with access</strong>, then choose <strong>Connect</strong> on the connector in Claude.</p>
 
 <h2 id="tools">Tools</h2>
 <p>These are all ${String(INBOX_CATALOG.length)} tools. The table is generated from the list the connector serves to Claude.</p>
@@ -122,7 +122,7 @@ ${EXAMPLES.map(([prompt, result]) => html`<tr><td>${prompt}</td><td>${result}</t
 
 <h2 id="manage">Add, remove or sign in to a mailbox again</h2>
 <ul>
-<li><strong>Add.</strong> Open <a href="/connect">Mailboxes</a>, choose the provider and sign in on its page. Then disconnect and connect the connector again in Claude and tick the new mailbox, because a connection reaches only the mailboxes ticked when it was approved.</li>
+<li><strong>Add.</strong> Open <a href="/connect">Mailboxes</a>, choose the provider and sign in on its page. Then <a href="#again">connect Claude again</a> and tick the new mailbox, because a connection reaches only the mailboxes ticked when it was approved.</li>
 <li><strong>Already connected in another way.</strong> If the address is already connected to your MCPEmails account in another way, the sign-in changes nothing and the page says so. For a Fastmail or Zoho mailbox the page then offers to switch it to sign-in on the provider's own page. It stays the same mailbox in your account, and the other apps that use it keep working.</li>
 <li><strong>Remove.</strong> Open <a href="/connect">Mailboxes</a>, choose Remove next to the mailbox and confirm. This removes the mailbox from your whole MCPEmails account, for everyone and every app that uses it there, not only from this connector. Emails scheduled to be sent from it are cancelled, and MCPEmails erases the sign-in tokens it held for it. Nothing in the mailbox itself changes. To stop only one app, such as Claude, use Disconnect under <a href="#disconnect">Apps with access</a> instead.</li>
 <li><strong>Sign in again.</strong> A provider can end a sign-in, for example after a security change on your account. Tools for that mailbox then answer that it needs to be signed in again. Open <a href="/connect">Mailboxes</a> and sign in on the provider's page. You do not need to reconnect Claude.</li>
@@ -130,8 +130,8 @@ ${EXAMPLES.map(([prompt, result]) => html`<tr><td>${prompt}</td><td>${result}</t
 
 <h2 id="disconnect">Disconnect and revoke access</h2>
 <h3>In Claude</h3>
-<p>Open <strong>Settings</strong>, then <strong>Connectors</strong>, open MCPEmails Mailboxes and choose <strong>Disconnect</strong> or <strong>Remove</strong>. In Claude Code, run <code>claude mcp remove ${CLI_NAME}</code>.</p>
-<p>Disconnecting in Claude stops Claude from using the connector. Your mailboxes stay connected to your MCPEmails account. To also end MCPEmails' access to a mailbox, remove the mailbox on <a href="/connect">Mailboxes</a>, which removes it from the whole account, or revoke access at the provider.</p>
+<p>Open Claude's <a href="https://claude.ai/customize/connectors/yours">list of your connectors</a>, select MCPEmails Mailboxes, open its menu and choose <strong>Remove</strong>. In Claude Code, run <code>claude mcp remove ${CLI_NAME}</code>.</p>
+<p>Removing the connector stops Claude from using the connector. Your mailboxes stay connected to your MCPEmails account. To also end MCPEmails' access to a mailbox, remove the mailbox on <a href="/connect">Mailboxes</a>, which removes it from the whole account, or revoke access at the provider.</p>
 <h3>On this site</h3>
 <p>Open <a href="/connect">Mailboxes</a>. The list <strong>Apps with access</strong> shows every app that can use this connector for you. Choose <strong>Disconnect</strong> next to an app to end its access at once. Your mailboxes stay connected, and other apps keep their access.</p>
 <h3>At Microsoft</h3>
@@ -146,10 +146,10 @@ ${EXAMPLES.map(([prompt, result]) => html`<tr><td>${prompt}</td><td>${result}</t
 <table>
 <tr><th>What you see</th><th>What to do</th></tr>
 <tr><td>Claude says the connector needs to be connected or authenticated again.</td><td>Choose Connect on the connector in Claude and approve again. Your mailboxes stay connected in MCPEmails.</td></tr>
-<tr><td>Claude says no mailbox is connected.</td><td>Open <a href="/connect">Mailboxes</a>, add a mailbox, then disconnect and connect the connector again in Claude and tick it.</td></tr>
-<tr><td>A mailbox you added does not show up in Claude.</td><td>The connection was approved before the mailbox existed. Disconnect and connect again in Claude and tick the mailbox.</td></tr>
+<tr><td>Claude says no mailbox is connected.</td><td>Open <a href="/connect">Mailboxes</a>, add a mailbox, then <a href="#again">connect Claude again</a> and tick it.</td></tr>
+<tr><td>A mailbox you added does not show up in Claude.</td><td>The connection was approved before the mailbox existed. <a href="#again">Connect Claude again</a> and tick the mailbox.</td></tr>
 <tr><td>A tool answers that the mailbox needs to be signed in again.</td><td>Open <a href="/connect">Mailboxes</a> and sign in on the provider's page.</td></tr>
-<tr><td>Claude says the connection does not have the permission a call needs.</td><td>That permission was left out when the connection was approved. Delete mail is unticked unless you tick it. Disconnect and connect again in Claude and tick it.</td></tr>
+<tr><td>Claude says the connection does not have the permission a call needs.</td><td>That permission was left out when the connection was approved. Delete mail is unticked unless you tick it. <a href="#again">Connect Claude again</a> and tick it.</td></tr>
 <tr><td>Claude says an email needs an approval that this connection cannot give.</td><td>The send was <a href="#refused">refused</a> and nothing was sent. Ask Claude to save a draft and send it from your mail app.</td></tr>
 <tr><td>Claude says the mailbox is set to review bulk changes first.</td><td>Nothing was changed. Ask Claude to move or delete the messages one at a time.</td></tr>
 <tr><td>Claude says the mailbox asks for a confirmation before each send.</td><td>That is a setting of the MCPEmails account for this mailbox, and this connector cannot give the confirmation. Ask Claude to save a draft and send it from your mail app.</td></tr>

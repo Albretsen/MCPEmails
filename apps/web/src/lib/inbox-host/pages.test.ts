@@ -72,7 +72,7 @@ test('links: internal ones are routes, and none goes to the main site', () => {
           assert.ok(rendered.get(target)!.includes(`id="${anchor}"`), `${path} links ${href}`);
         }
       } else if (href.startsWith('#')) assert.ok(document.includes(`id="${href.slice(1)}"`), `${path} links ${href}`);
-      else assert.match(href, /^https:\/\/(account\.live\.com|myapps\.microsoft\.com)(\/|$)/, `${path} links ${href}`);
+      else assert.match(href, /^https:\/\/(account\.live\.com\/|myapps\.microsoft\.com(\/|$)|claude\.ai\/customize\/connectors(\/yours)?$)/, `${path} links ${href}`);
     }
     // Written out as text, a main-site address is still a pointer to it.
     assert.equal(visible(document).match(/https?:\/\/(?!inbox\.)[a-z.-]*mcpemails\.com\S*/)?.[0], undefined, path);
