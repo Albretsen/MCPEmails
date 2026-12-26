@@ -11,7 +11,8 @@
     "using": "{client}を使用中",
     "change": "変更",
     "label": "MCPEmailsと組み合わせて使うAIアプリ",
-    "more": "その他のアプリ"
+    "more": "その他のアプリ",
+    "other": "別のアプリ"
   },
   "steps": {
     "inbox": {
@@ -241,6 +242,7 @@
     "add_to_ai": {
       "title": "{client}にMCPEmailsを追加",
       "lead": "{client}が接続すると、自動的に次へ進みます。",
+      "whichApp": "どのAIアプリを使っていますか？",
       "urlLabel": "MCPEmailsのサーバーURL",
       "linkAfter": "{client}で確認し、MCPEmailsにログインします。",
       "claudeAfter": "Claude でコネクタ一覧だけが開いたら、Add → Custom → Web を選びます。入力欄が空なら、名前に MCPEmails と入力し、MCP サーバーの URL を貼り付けます。 Claudeで、「続行」、「追加」、「接続」の順にクリックします。",
@@ -253,6 +255,7 @@
       },
       "genericOauth": "{client}でHTTPタイプのMCPサーバーを追加し、下のURLを貼り付けて、求められたらMCPEmailsにログインします。",
       "manual": "手動でセットアップ",
+      "fullGuide": "詳しいガイド",
       "continue": "追加しました",
       "chatgpt": {
         "step1": "ChatGPTのサイドバーで「プラグイン」を開き、MCPEmails提供のAny Mailboxを検索します。",
@@ -268,7 +271,8 @@
         "limit": "このプランではこれ以上APIキーを追加できません。ダッシュボードで1つ削除してから、このページを再読み込みしてください。",
         "retry": "もう一度試す",
         "header": "ヘッダー",
-        "label": "APIキー"
+        "label": "APIキー",
+        "use": "代わりにAPIキーを使う"
       },
       "cline": {
         "step1": "Clineで MCP Servers を開き、Remote Servers タブに移動します。",
@@ -283,18 +287,35 @@
       "curl": "このキーでサーバーを呼び出します。次のステップで最初のリクエストを用意します。",
       "phone": {
         "claudeTitle": "スマートフォンでは、ブラウザーから追加してください",
-        "claudeBody": "このリンクをコピーして、SafariまたはChromeに貼り付けます。タップするとClaudeアプリが開くことがありますが、アプリからはコネクタを追加できません。一度追加すれば、MCPEmailsはアプリでも使えます。",
+        "claudeBody": "ボタンを押してブラウザーではなくClaudeアプリが開いた場合は、このリンクをコピーしてSafariまたはChromeに貼り付けます。アプリからはコネクタを追加できません。一度追加すれば、MCPEmailsはアプリでも使えます。",
         "copyLink": "リンクをコピー",
         "otherBody": "{client}のセットアップはパソコンで行います。このステップをメールでお送りすれば、パソコンで開けます。",
         "showHere": "ここで手順を表示する"
+      },
+      "facts": {
+        "transport": "トランスポート",
+        "auth": "認証",
+        "oauth": "OAuthログイン"
+      },
+      "apps": {
+        "openclaw": "先に openclaw gateway stop でGatewayを停止します。上のコマンドを実行したら、openclaw mcp login mcpemails を実行してブラウザーで承認します。そのあと openclaw gateway start を実行します。",
+        "hermes": "次に hermes mcp login mcpemails を実行して、ブラウザーで承認します。そのあと、Hermesの新しいセッションを始めます。",
+        "copilot_cli": "次にCopilot CLIを起動し、/mcp auth mcpemails を実行して、MCPEmailsにログインします。",
+        "github_copilot": "GitHub Copilotアプリでサーバーを確認して追加し、MCPEmailsにログインします。アプリが開かない場合は、アプリ内でCustomize、MCPの順に選び、サーバーを手動で追加します。Visual Studioでは、追加後にツールをオンにしてください。最初はオフになっています。",
+        "grok_bot": "メッセージが入力された状態でGrok Botが開きます。送信し、Grok Botに求められたらMCPEmailsにログインします。Grok BotにはPremium、Super、Ultraのいずれかのプランが必要です。",
+        "copilot": "個人向けのMicrosoft CopilotアプリにはMCPEmailsを追加できません。職場では、Microsoft Copilot Studioで作成したエージェントから使えます。GitHub Copilotでも使えます。",
+        "other": "お使いのアプリで、このURLを使ってリモートMCPサーバーを追加するか、アプリのMCP設定にJSONを貼り付けます。アプリに求められたらMCPEmailsにログインします。",
+        "qwen": "Qwen ChatのデスクトップアプリでSettings、MCP、My MCPの順に開きます。Add MCP、Add using JSONの順に選び、これを貼り付けてSave and enableを選びます。APIキーはすでに入っています。"
       }
     },
     "first_prompt": {
       "title": "{client}で試す",
       "lead": "新しいチャットに貼り付けてください。",
       "leadCode": "{client}に貼り付けてください。",
+      "leadTyped": "ボタンを押すと、この文章が入力された状態で{client}が開きます。内容を確認して送信してください。",
       "leadApi": "最初のリクエストを送信：",
-      "open": "{client}を開く"
+      "open": "{client}を開く",
+      "copyOpen": "コピーして{client}を開く"
     },
     "wait": {
       "title": "{client}を待っています"
@@ -345,6 +366,7 @@
       "claude": "claude.aiを再読み込みして新しいチャットを始めてください。Claude Desktopでは、アプリを完全に終了してから開き直します。",
       "chatgpt": "ChatGPTで新しいチャットを開き、@ と入力してAny Mailbox（カスタムMCPサーバーとして追加した場合はMCPEmails）を選びます。",
       "muse": "MuseにMCPEmailsのログインリンクをもう一度表示するよう頼み、mcpemails.comでログインを完了してください。",
+      "web": "{client}を再読み込みし、MCPEmailsが接続済みと表示されているか確認してください。表示されない場合は、もう一度追加してログインを完了します。",
       "editor": "{client}のウィンドウを再読み込みし、MCPの一覧でMCPEmailsが接続済みと表示されているか確認してください。表示されない場合は、URLをもう一度貼り付けます。",
       "cli": "{client}を終了して再起動し、MCPEmailsが一覧にあり接続済みになっているか確認してください。",
       "api": "リクエストをもう一度送り、AuthorizationヘッダーにAPIキーが含まれているか確認してください。"
@@ -375,6 +397,7 @@
   "prompts": {
     "replyRadar": {
       "chat": "MCPEmailsを使って、過去2日間の受信トレイを見て、今日中に私が返信すべきメールを教えてください。1件につき1行で、相手、用件、期限をまとめてください。送信、下書き、移動、削除は一切しないでください。",
+      "chatgpt": "過去2日間の私のメールを見て、今日中に私が返信すべきメッセージを教えてください。1件につき1行で、相手、用件、期限をまとめてください。送信、下書き、移動、削除は一切しないでください。",
       "code": "MCPEmailsのツールを使って、過去2日間の受信トレイを見て、今日中に私が返信すべきメールを教えてください。1件につき1行で、相手、用件、期限をまとめてください。送信、下書き、移動、削除は一切しないでください。"
     },
     "draftReplies": {

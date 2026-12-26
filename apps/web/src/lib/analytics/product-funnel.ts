@@ -9,6 +9,7 @@ import type { CancelReason } from '@/lib/billing/cancel-reasons';
 import { parseConnectEntryPoint } from '@/lib/analytics/connect-entry-point.mjs';
 import type { OnboardingStepCategory } from '@/lib/onboarding/flow';
 import type { OnboardingAssistCategory } from '@/lib/onboarding/assist';
+import type { OnboardingClient } from '@/lib/onboarding/state';
 
 /**
  * Which control opened the connect modal. The closed list lives in
@@ -188,7 +189,7 @@ export type ProductFunnelEvent = {
     | 'gemini' | 'zed' | 'jetbrains' | 'raycast' | 'warp' | 'muse' | 'curl' | 'unknown'
     | BillingTargetCategory | BillingPlanCategory | PricingSurfaceCategory | PassFunnelCategory
     | PlanChangeCategory | CancelReason | RetentionOptionCategory
-    | 'claude_code' | OnboardingStepCategory | OnboardingAssistCategory
+    | OnboardingClient | OnboardingStepCategory | OnboardingAssistCategory
     | 'surface_onboarding' | 'surface_overview'
     | 'level_50' | 'level_80' | 'level_100' | 'chat_80' | 'chat_100'
     | 'alert_1' | 'alert_2' | 'alert' | 'holdout';

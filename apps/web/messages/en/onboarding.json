@@ -11,7 +11,8 @@
     "using": "Using {client}",
     "change": "Change",
     "label": "The AI app you use with MCPEmails",
-    "more": "More apps"
+    "more": "More apps",
+    "other": "Other app"
   },
   "steps": {
     "inbox": {
@@ -241,6 +242,7 @@
     "add_to_ai": {
       "title": "Add MCPEmails to {client}",
       "lead": "This moves on by itself once {client} connects.",
+      "whichApp": "Which AI app do you use?",
       "urlLabel": "MCPEmails server URL",
       "linkAfter": "Confirm in {client}, then sign in to MCPEmails.",
       "claudeAfter": "If Claude only opens the Connectors list, select Add → Custom → Web. If the form is empty, enter MCPEmails and paste the MCP server URL. In Claude, click Continue, then Add, then Connect.",
@@ -253,6 +255,7 @@
       },
       "genericOauth": "In {client}, add an MCP server of type HTTP, paste the URL below, and sign in to MCPEmails when it asks.",
       "manual": "Set it up by hand",
+      "fullGuide": "Full guide",
       "continue": "I added it",
       "chatgpt": {
         "step1": "In ChatGPT, open Plugins in the sidebar and search for Any Mailbox, by MCPEmails.",
@@ -268,7 +271,8 @@
         "limit": "This plan has no room for another API key. Remove one in the dashboard, then reload this page.",
         "retry": "Try again",
         "header": "Header",
-        "label": "API key"
+        "label": "API key",
+        "use": "Use an API key instead"
       },
       "cline": {
         "step1": "In Cline, open MCP Servers, then the Remote Servers tab.",
@@ -283,18 +287,35 @@
       "curl": "Call the server with this key. The next step gives you a first request to send.",
       "phone": {
         "claudeTitle": "On a phone, add it in the browser",
-        "claudeBody": "Copy this link and paste it into Safari or Chrome. Tapping it may open the Claude app, which cannot add connectors. Once added, MCPEmails works in the app too.",
+        "claudeBody": "If the button opens the Claude app instead of your browser, copy this link and paste it into Safari or Chrome. The app cannot add connectors itself. Once added, MCPEmails works in the app too.",
         "copyLink": "Copy link",
         "otherBody": "{client} is set up on a computer. We can email you this step so you can open it there.",
         "showHere": "Show the steps here anyway"
+      },
+      "facts": {
+        "transport": "Transport",
+        "auth": "Authentication",
+        "oauth": "OAuth sign-in"
+      },
+      "apps": {
+        "openclaw": "First stop the Gateway with openclaw gateway stop. After the command above, run openclaw mcp login mcpemails and approve in the browser. Then run openclaw gateway start.",
+        "hermes": "Then run hermes mcp login mcpemails and approve in the browser. Start a new Hermes session afterwards.",
+        "copilot_cli": "Then start Copilot CLI, run /mcp auth mcpemails and sign in to MCPEmails.",
+        "github_copilot": "Check the server in the GitHub Copilot app, add it and sign in to MCPEmails. If the app does not open, choose Customize, then MCP in it and add the server by hand. In Visual Studio, turn the tools on afterwards: they start switched off.",
+        "grok_bot": "Grok Bot opens with the message typed in. Send it, then sign in to MCPEmails when Grok Bot asks. Grok Bot needs a Premium, Super or Ultra plan.",
+        "copilot": "The personal Microsoft Copilot app cannot add MCPEmails. At work, an agent made in Microsoft Copilot Studio can use it. GitHub Copilot can too.",
+        "other": "Add a remote MCP server in your app with this URL, or paste the JSON into its MCP settings. Sign in to MCPEmails when the app asks.",
+        "qwen": "In the Qwen Chat desktop app, open Settings, then MCP, then My MCP. Choose Add MCP, then Add using JSON, paste this and choose Save and enable. Your API key is already in it."
       }
     },
     "first_prompt": {
       "title": "Try it in {client}",
       "lead": "Paste this into a new chat.",
       "leadCode": "Paste this into {client}.",
+      "leadTyped": "The button opens {client} with this typed in. Read it and press send.",
       "leadApi": "Send your first request:",
-      "open": "Open {client}"
+      "open": "Open {client}",
+      "copyOpen": "Copy and open {client}"
     },
     "wait": {
       "title": "Waiting for {client}"
@@ -345,6 +366,7 @@
       "claude": "Reload claude.ai and start a new chat. In Claude Desktop, quit the app fully and open it again.",
       "chatgpt": "Open a new chat in ChatGPT, type @ and pick Any Mailbox (or MCPEmails, if you added it as a custom MCP server).",
       "muse": "Ask Muse for the MCPEmails sign-in link again and finish signing in on mcpemails.com.",
+      "web": "Reload {client} and check that MCPEmails shows as connected there. If it does not, add it again and finish signing in.",
       "editor": "Reload the {client} window and check that MCPEmails shows as connected in its MCP list. If it does not, paste the URL again.",
       "cli": "Quit and restart {client}, then check that MCPEmails is listed and connected.",
       "api": "Send the request again and check that the Authorization header carries your key."
@@ -375,6 +397,7 @@
   "prompts": {
     "replyRadar": {
       "chat": "Using MCPEmails, look at my inbox from the last 2 days and tell me which emails need a reply from me today. One line each: who, what they want, and by when. Don't send, draft, move or delete anything.",
+      "chatgpt": "Look at my email from the last 2 days and tell me which messages need a reply from me today. One line each: who, what they want, and by when. Don't send, draft, move or delete anything.",
       "code": "Use the MCPEmails tools to look at my inbox from the last 2 days and tell me which emails need a reply from me today. One line each: who, what they want, and by when. Don't send, draft, move or delete anything."
     },
     "draftReplies": {

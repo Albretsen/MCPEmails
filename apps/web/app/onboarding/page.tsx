@@ -54,7 +54,7 @@ export default async function OnboardingPage({ searchParams }: { searchParams: P
 
   const { data: workspace } = await supabase
     .from('workspaces')
-    .select('owner_id, created_at, onboarding_client, acquisition_source, acquisition_referrer')
+    .select('owner_id, created_at, onboarding_client, acquisition_source, acquisition_referrer, acquisition_country')
     .eq('id', workspaceId)
     .maybeSingle();
   if (!workspace) redirect(toDashboard);
@@ -70,6 +70,7 @@ export default async function OnboardingPage({ searchParams }: { searchParams: P
     stored: workspace.onboarding_client,
     acquisitionSource: workspace.acquisition_source,
     acquisitionReferrer: workspace.acquisition_referrer,
+    country: workspace.acquisition_country,
   });
   // A ?client= hint is an explicit choice made before signup: keep it on the
   // workspace so every later surface (emails, the dashboard guide) knows it.

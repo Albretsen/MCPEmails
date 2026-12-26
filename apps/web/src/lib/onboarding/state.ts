@@ -4,6 +4,11 @@ export const ONBOARDING_CLIENTS = [
   // The /onboarding client chip offers Claude Code as its own choice
   // (migration 20261026152301 added it to both CHECKs).
   'claude_code',
+  // The AI platforms of 20261226230000_ai_platform_onboarding_clients.sql.
+  'cowork', 'codex', 'gemini_cli', 'grok', 'grok_bot', 'perplexity',
+  'copilot', 'github_copilot', 'copilot_cli',
+  'kimi', 'workbuddy', 'doubao', 'deepseek', 'qwenwork', 'qwen', 'qwen_code',
+  'trae', 'cherry_studio', 'openclaw', 'hermes', 'other',
 ] as const;
 
 export type OnboardingClient = typeof ONBOARDING_CLIENTS[number];

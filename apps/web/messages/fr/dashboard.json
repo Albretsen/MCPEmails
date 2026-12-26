@@ -9,15 +9,20 @@
   },
   "clients": {
     "connectTitle": "Connecter {name}",
+    "connectOther": "Connecter une autre app",
     "subOauth": "Collez l'URL et autorisez. Aucune clé API nécessaire.",
     "subBearer": "Authentifiez-vous avec un jeton bearer.",
     "close": "Fermer",
     "mcpServerUrl": "URL du serveur MCP",
     "configuration": "Configuration",
     "needToken": "Besoin d'un jeton d'abord ?",
+    "keyFallback": "Pas de connexion OAuth dans votre app ? Envoyez une clé API dans l'en-tête Authorization: Bearer.",
     "createKeyLink": "Créer une clé API →",
     "officialGuide": "Guide officiel {name} ↗",
+    "fullGuide": "Guide complet",
     "done": "Terminé",
+    "more": "Plus d'apps",
+    "otherApp": "Autre app",
     "claude": {
       "step1": "Si Claude affiche seulement la liste des connecteurs, choisissez Add → Custom → Web. Si le formulaire est vide, saisissez MCPEmails et collez l’URL du serveur MCP.",
       "step2": "Vérifiez le nom et l’URL, puis cliquez sur Continue.",
@@ -86,6 +91,20 @@
     "api": {
       "step1": "Créez une clé API dans Tableau de bord → Clés API, puis copiez-la (affichée une seule fois).",
       "step2": "Envoyez les requêtes à l'URL ci-dessus avec un en-tête Authorization: Bearer."
+    },
+    "facts": {
+      "transport": "Transport",
+      "auth": "Authentification",
+      "oauth": "Connexion OAuth"
+    },
+    "apps": {
+      "openclaw": "Arrêtez d'abord la Gateway avec openclaw gateway stop. Après la commande ci-dessus, lancez openclaw mcp login mcpemails et approuvez dans le navigateur. Lancez ensuite openclaw gateway start.",
+      "hermes": "Lancez ensuite hermes mcp login mcpemails et approuvez dans le navigateur. Démarrez ensuite une nouvelle session Hermes.",
+      "copilot_cli": "Démarrez ensuite Copilot CLI, lancez /mcp auth mcpemails et connectez-vous à MCPEmails.",
+      "github_copilot": "Vérifiez le serveur dans l'application GitHub Copilot, ajoutez-le et connectez-vous à MCPEmails. Si l'application ne s'ouvre pas, choisissez-y Customize, puis MCP, et ajoutez le serveur à la main. Dans Visual Studio, activez ensuite les outils : ils sont désactivés au départ.",
+      "grok_bot": "Grok Bot s'ouvre avec le message déjà saisi. Envoyez-le, puis connectez-vous à MCPEmails quand Grok Bot le demande. Grok Bot demande une formule Premium, Super ou Ultra.",
+      "copilot": "L'application personnelle Microsoft Copilot ne peut pas ajouter MCPEmails. Au travail, un agent créé dans Microsoft Copilot Studio peut l'utiliser. GitHub Copilot aussi.",
+      "other": "Ajoutez un serveur MCP distant dans votre app avec cette URL, ou collez le JSON dans ses réglages MCP. Connectez-vous à MCPEmails quand l'app le demande."
     }
   },
   "guide": {

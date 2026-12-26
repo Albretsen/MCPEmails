@@ -1,5 +1,6 @@
 import { track } from '@vercel/analytics';
 import { CONNECT_ENTRY_POINTS } from './analytics/connect-entry-point.mjs';
+import { CHIP_CLIENTS } from './onboarding/clients.mjs';
 
 // This is deliberately a closed schema: callers cannot accidentally attach an
 // identifier, URL, request payload, or mailbox data to a product event.
@@ -20,14 +21,14 @@ export const EVENT_SCHEMA = Object.freeze({
   // the majority of the rows it had. The generic connector takes an ordinary
   // mailbox password, not a generated app password, so it is its own method.
   inbox_connected: { provider: ['gmail', 'outlook', 'fastmail', 'icloud', 'yahoo', 'zoho', 'yandex', 'imap'], connection_method: ['oauth', 'app_password', 'imap'] },
-  mcp_connection_started: { client: ['claude', 'chatgpt', 'cursor', 'vscode', 'cline', 'windsurf', 'gemini', 'zed', 'jetbrains', 'raycast', 'warp', 'muse', 'curl', 'unknown'] },
-  mcp_connection_authorized: { client: ['claude', 'chatgpt', 'cursor', 'vscode', 'cline', 'windsurf', 'gemini', 'zed', 'jetbrains', 'raycast', 'warp', 'muse', 'curl', 'unknown'], scope_profile: ['read_only', 'read_send', 'custom'] },
+  mcp_connection_started: { client: [...CHIP_CLIENTS, 'unknown'] },
+  mcp_connection_authorized: { client: [...CHIP_CLIENTS, 'unknown'], scope_profile: ['read_only', 'read_send', 'custom'] },
   api_key_revealed: { scope_profile: ['read_only', 'read_send', 'custom'] },
   // A one-click install (install-links.mjs) used on a public page, before any
   // account exists. The dashboard and onboarding record theirs as activation
   // events instead. `client` is the install slug; `surface` is the page type.
-  install_link_clicked: { client: ['claude', 'cursor', 'vscode', 'goose', 'claude-code', 'codex', 'gemini-cli'], surface: ['docs'] },
-  first_mcp_tool_call: { tool_name: ['inbox_list', 'email_read', 'email_compose', 'email_organize', 'folder', 'draft', 'schedule', 'contact_search'], provider: ['gmail', 'outlook', 'fastmail', 'icloud', 'yahoo', 'zoho', 'yandex', 'imap', 'unknown'], client: ['claude', 'chatgpt', 'cursor', 'vscode', 'cline', 'windsurf', 'gemini', 'zed', 'jetbrains', 'raycast', 'warp', 'muse', 'curl', 'unknown'] },
+  install_link_clicked: { client: ['claude', 'chatgpt', 'gemini', 'muse', 'grok', 'perplexity', 'cursor', 'vscode', 'goose', 'claude-code', 'codex', 'gemini-cli', 'kimi', 'workbuddy', 'doubao', 'deepseek', 'qwenwork', 'qwen', 'qwen-code', 'trae', 'cherry-studio'], surface: ['docs'] },
+  first_mcp_tool_call: { tool_name: ['inbox_list', 'email_read', 'email_compose', 'email_organize', 'folder', 'draft', 'schedule', 'contact_search'], provider: ['gmail', 'outlook', 'fastmail', 'icloud', 'yahoo', 'zoho', 'yandex', 'imap', 'unknown'], client: [...CHIP_CLIENTS, 'unknown'] },
   activation_completed: { activation_path: ['oauth', 'api_key'] },
 });
 

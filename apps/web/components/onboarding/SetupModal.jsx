@@ -19,7 +19,7 @@ import '../../styles/onboarding-inbox.css';
  * open, so Tab and screen readers stay inside the dialog.
  *
  * Props: `setup` from app/dashboard/[[...section]]/page.js
- * ({ variant, initialClient, provider, requestedStep, chatReturn, userEmail }),
+ * ({ variant, initialClient, country, provider, requestedStep, chatReturn, userEmail }),
  * plus mcpUrl, flowB, onClose(href?) and onMounted() (called once the dialog is
  * on screen, so the dashboard can drop its placeholder scrim).
  */
@@ -56,6 +56,7 @@ export default function SetupModal({ setup, mcpUrl, flowB = null, onClose, onMou
       <OnboardingApp
         variant={setup.variant}
         initialClient={setup.initialClient}
+        country={setup.country ?? null}
         provider={setup.provider}
         mcpUrl={mcpUrl}
         userEmail={setup.userEmail}

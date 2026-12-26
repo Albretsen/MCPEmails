@@ -9,15 +9,20 @@
   },
   "clients": {
     "connectTitle": "连接 {name}",
+    "connectOther": "连接其他应用",
     "subOauth": "粘贴 URL 并授权。无需 API 密钥。",
     "subBearer": "使用 bearer 令牌进行身份验证。",
     "close": "关闭",
     "mcpServerUrl": "MCP 服务器 URL",
     "configuration": "配置",
     "needToken": "需要先获取令牌？",
+    "keyFallback": "你的应用不支持 OAuth 登录？可以在 Authorization: Bearer 请求头中发送 API 密钥。",
     "createKeyLink": "创建 API 密钥 →",
     "officialGuide": "{name} 官方指南 ↗",
+    "fullGuide": "完整指南",
     "done": "完成",
+    "more": "更多应用",
+    "otherApp": "其他应用",
     "claude": {
       "step1": "如果 Claude 只显示连接器列表，请选择 Add → Custom → Web。如果表单为空，请填写名称 MCPEmails 并粘贴 MCP 服务器网址。",
       "step2": "检查名称和网址，然后点击 Continue。",
@@ -86,6 +91,20 @@
     "api": {
       "step1": "在 Dashboard → API Keys 中创建一个 API 密钥，然后复制它（仅显示一次）。",
       "step2": "使用 Authorization: Bearer 标头向上方的 URL 发送请求。"
+    },
+    "facts": {
+      "transport": "传输方式",
+      "auth": "认证",
+      "oauth": "OAuth 登录"
+    },
+    "apps": {
+      "openclaw": "先运行 openclaw gateway stop 停止 Gateway。执行上面的命令后，运行 openclaw mcp login mcpemails，并在浏览器中批准。然后运行 openclaw gateway start。",
+      "hermes": "然后运行 hermes mcp login mcpemails，并在浏览器中批准。完成后新建一个 Hermes 会话。",
+      "copilot_cli": "然后启动 Copilot CLI，运行 /mcp auth mcpemails，登录 MCPEmails。",
+      "github_copilot": "在 GitHub Copilot 应用中核对服务器信息，添加后登录 MCPEmails。如果应用没有打开，请在应用中进入“Customize”→“MCP”，手动添加服务器。在 Visual Studio 中，添加后需要开启工具，它们默认是关闭的。",
+      "grok_bot": "Grok Bot 打开后，提示词已经填在输入框里。发送后，在 Grok Bot 提示时登录 MCPEmails。Grok Bot 需要 Premium、Super 或 Ultra 套餐。",
+      "copilot": "个人版 Microsoft Copilot 应用无法添加 MCPEmails。在工作中，用 Microsoft Copilot Studio 创建的智能体可以使用 MCPEmails，GitHub Copilot 也可以。",
+      "other": "在你的应用中用这个地址添加远程 MCP 服务器，或者把 JSON 粘贴到应用的 MCP 设置里。应用提示时登录 MCPEmails。"
     }
   },
   "guide": {

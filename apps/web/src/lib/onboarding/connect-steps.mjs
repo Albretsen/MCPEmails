@@ -10,6 +10,8 @@
  * Wait timings: .../11-live-first-call-detection.md (R2, R3).
  */
 import { deviceClass } from '../acquisition-device.mjs';
+import { chatgptInstallHref, kimiInstallHref } from '../clients/install-links.mjs';
+import { PRODUCTION_MCP_URL } from '../clients/mcp-url.mjs';
 
 // ── Vocabulary shared with the server (src/lib/onboarding/assist.ts) ────────
 
@@ -32,12 +34,25 @@ export const RECONNECT_HELP_MS = 10 * 60 * 1000;
 // ── Clients ─────────────────────────────────────────────────────────────────
 
 /** Clients that take a pasted API key instead of the OAuth browser flow (clients.mjs `auth: 'apikey'`). */
-const API_KEY_CLIENTS = new Set(['cline', 'jetbrains', 'curl']);
+const API_KEY_CLIENTS = new Set(['cline', 'jetbrains', 'curl', 'qwen']);
+/** Clients that sign in with OAuth but get "use an API key instead" too: a server without a browser, an app without OAuth. */
+const API_KEY_FALLBACK_CLIENTS = new Set(['qwen_code', 'other']);
 /** Coding agents and editors: prompts start "Use the MCPEmails tools to". */
-const CODE_CLIENTS = new Set(['claude_code', 'cursor', 'vscode', 'cline', 'windsurf', 'gemini', 'zed', 'jetbrains', 'warp']);
+const CODE_CLIENTS = new Set([
+  'claude_code', 'cursor', 'vscode', 'codex', 'github_copilot', 'copilot_cli', 'gemini_cli', 'qwen_code', 'trae',
+  'cline', 'windsurf', 'zed', 'jetbrains', 'warp',
+]);
+/** Assistants used on their own website: reloading the page is the restart. */
+const WEB_CLIENTS = new Set(['gemini', 'grok', 'perplexity', 'kimi', 'copilot']);
 
-export function usesApiKey(client) {
-  return API_KEY_CLIENTS.has(client);
+/** `keyed`: this person asked for a key for a client that normally uses OAuth. */
+export function usesApiKey(client, keyed = false) {
+  return keyed || API_KEY_CLIENTS.has(client);
+}
+
+/** Does the client's setup offer an API key beside the OAuth way? */
+export function offersApiKey(client) {
+  return API_KEY_FALLBACK_CLIENTS.has(client);
 }
 
 /**
@@ -53,14 +68,15 @@ export function clientKind(client) {
 
 /**
  * Which help text family a client's "not connected yet" tip uses:
- * 'claude' | 'chatgpt' | 'muse' | 'editor' | 'cli' | 'api'.
+ * 'claude' | 'chatgpt' | 'muse' | 'web' | 'editor' | 'cli' | 'api'.
  */
 export function restartKind(client) {
   if (client === 'muse') return 'muse';
-  if (client === 'claude') return 'claude';
+  if (client === 'claude' || client === 'cowork') return 'claude';
   if (client === 'chatgpt') return 'chatgpt';
   if (client === 'curl') return 'api';
-  if (['cursor', 'vscode', 'windsurf', 'zed', 'cline', 'jetbrains'].includes(client)) return 'editor';
+  if (WEB_CLIENTS.has(client)) return 'web';
+  if (['cursor', 'vscode', 'github_copilot', 'windsurf', 'zed', 'cline', 'jetbrains', 'trae'].includes(client)) return 'editor';
   return 'cli';
 }
 
@@ -109,15 +125,17 @@ export function isPhone(userAgent) {
  *                  "write them here in the chat" variant, never a draft
  *   morningBrief   tomorrow's ritual
  *
- * ChatGPT and Claude share the "Using MCPEmails, ..." wording; coding clients
- * get "Use the MCPEmails tools to ...". null means "do not show".
+ * Assistants share the "Using MCPEmails, ..." wording; coding clients get
+ * "Use the MCPEmails tools to ...". The first ChatGPT prompt names no product:
+ * our plugin is called Any Mailbox there, and the link that types the prompt
+ * already picks it. null means "do not show".
  */
 export function promptKeys(client, { canDraft = true } = {}) {
   const kind = clientKind(client);
   if (kind === 'api') return { replyRadar: null, draftReplies: null, morningBrief: null };
   const code = kind === 'code';
   return {
-    replyRadar: code ? 'prompts.replyRadar.code' : 'prompts.replyRadar.chat',
+    replyRadar: code ? 'prompts.replyRadar.code' : kind === 'chatgpt' ? 'prompts.replyRadar.chatgpt' : 'prompts.replyRadar.chat',
     draftReplies: code ? null : canDraft ? 'prompts.draftReplies.drafts' : 'prompts.draftReplies.readOnly',
     morningBrief: code ? 'prompts.morningBrief.code' : 'prompts.morningBrief.chat',
   };
@@ -140,12 +158,44 @@ export function curlFirstCall(mcpUrl, key) {
   return `curl -X POST ${mcpUrl} \\\n  -H "Authorization: Bearer ${key || 'YOUR_API_KEY'}" \\\n  -H "Content-Type: application/json" \\\n  -H "Accept: application/json, text/event-stream" \\\n  -d '${body}'`;
 }
 
-/** Where "Open <client>" goes. Claude: a new chat (no prefill, see WaitPanel). */
+/** Where "Open <client>" goes, with nothing typed in. */
 export function openClientHref(client) {
   if (client === 'claude') return 'https://claude.ai/new';
   if (client === 'muse') return 'https://muse.ai/';
   if (client === 'chatgpt') return 'https://chatgpt.com/';
   return null;
+}
+
+/**
+ * Where the first prompt goes: { href, typed }, or null for an app no web page
+ * opens. `typed` means the link puts the prompt in the chat box, unsent
+ * (Claude, ChatGPT, Grok, Kimi). Otherwise the button copies it first and the
+ * person pastes it (Muse, Gemini, Perplexity).
+ *
+ * ChatGPT goes through our listing, which installs the plugin when it is not
+ * there yet. The listing connects to production, so on any other server
+ * ChatGPT opens empty.
+ */
+export function firstPromptLink(client, prompt, { locale = 'en', mcpUrl = PRODUCTION_MCP_URL } = {}) {
+  const q = encodeURIComponent(prompt);
+  switch (client) {
+    case 'claude':
+      return { href: `https://claude.ai/new?q=${q}`, typed: true };
+    case 'chatgpt':
+      return mcpUrl === PRODUCTION_MCP_URL ? { href: chatgptInstallHref(prompt), typed: true } : { href: 'https://chatgpt.com/', typed: false };
+    case 'grok':
+      return { href: `https://grok.com/?q=${q}`, typed: true };
+    case 'kimi':
+      return { href: kimiInstallHref(prompt, { china: String(locale).startsWith('zh') }), typed: true };
+    case 'muse':
+      return { href: 'https://muse.ai/', typed: false };
+    case 'gemini':
+      return { href: 'https://gemini.google.com/app', typed: false };
+    case 'perplexity':
+      return { href: 'https://www.perplexity.ai/', typed: false };
+    default:
+      return null;
+  }
 }
 
 // ── The ladder ──────────────────────────────────────────────────────────────
@@ -165,19 +215,21 @@ function ms(ts) {
  *   firstCall.at, lastFailure.at a call that reached MCPEmails, even one
  *                                that failed
  *   credential.latestAt          a connector grant since reset (OAuth clients
- *                                only: an API-key client creates its key on
- *                                the add step itself, so it proves nothing)
+ *                                only: an API-key client, and an OAuth one
+ *                                that asked for a key (`keyed`), creates its
+ *                                key on the add step itself, so it proves
+ *                                nothing)
  *
  * The earliest one wins: the app was connected from that moment on.
  */
-export function connectedAtMs(status, { client } = {}) {
+export function connectedAtMs(status, { client, keyed } = {}) {
   if (!status) return null;
   const times = [ms(status.handshake?.at), ms(status.anyCall?.at), ms(status.firstCall?.at), ms(status.lastFailure?.at)];
-  if (status.credential?.sinceReset && !usesApiKey(client)) times.push(ms(status.credential?.latestAt));
+  if (status.credential?.sinceReset && !usesApiKey(client, keyed)) times.push(ms(status.credential?.latestAt));
   const seen = times.filter((t) => t !== null);
   if (seen.length) return Math.min(...seen);
   // A grant since reset with an unreadable timestamp still counts.
-  if (status.credential?.sinceReset && !usesApiKey(client)) return 0;
+  if (status.credential?.sinceReset && !usesApiKey(client, keyed)) return 0;
   return null;
 }
 
@@ -189,9 +241,9 @@ export function connectedAtMs(status, { client } = {}) {
  *   3  It works                   a successful real-inbox call
  * Returns { rung, connected, works }. `rung` is the CURRENT rung.
  */
-export function ladderState(status, { client } = {}) {
+export function ladderState(status, { client, keyed } = {}) {
   const works = Boolean(status?.firstCall?.at);
-  const connected = works || connectedAtMs(status, { client }) !== null;
+  const connected = works || connectedAtMs(status, { client, keyed }) !== null;
   return { rung: works ? 3 : connected ? 2 : 0, connected, works };
 }
 
@@ -210,10 +262,10 @@ export function ladderState(status, { client } = {}) {
  *
  * Returns the list of open tiers, in display order.
  */
-export function helpTiers(status, { waitStartedAtMs, nowMs, client } = {}) {
+export function helpTiers(status, { waitStartedAtMs, nowMs, client, keyed } = {}) {
   if (!status || status.firstCall?.at || !Number.isFinite(waitStartedAtMs) || !Number.isFinite(nowMs)) return [];
   const tiers = [];
-  const connectedMs = connectedAtMs(status, { client });
+  const connectedMs = connectedAtMs(status, { client, keyed });
   if (connectedMs === null) {
     if (nowMs - waitStartedAtMs >= NO_HANDSHAKE_HELP_MS) tiers.push('no_handshake');
   } else if (!status.anyCall?.at && !blockingFailure(status, waitStartedAtMs) && nowMs - Math.max(connectedMs, waitStartedAtMs) >= NO_CALL_HELP_MS) {
@@ -306,13 +358,13 @@ export function successKey(tool, { reached = false } = {}) {
  * set up a second app, is not skipped past the button). An API-key client
  * creates its own key on this step, so only a handshake counts for it.
  */
-export function addToAiDone(status, { client, openedAtMs }) {
+export function addToAiDone(status, { client, openedAtMs, keyed = false }) {
   if (!status) return false;
   const after = (ts) => {
     const t = ms(ts);
     return t !== null && (!Number.isFinite(openedAtMs) || t > openedAtMs);
   };
   if (after(status.handshake?.at)) return true;
-  if (usesApiKey(client)) return false;
+  if (usesApiKey(client, keyed)) return false;
   return Boolean(status.credential?.sinceReset) && after(status.credential?.latestAt);
 }

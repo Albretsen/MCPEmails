@@ -11,7 +11,8 @@
     "using": "Mit {client}",
     "change": "Ändern",
     "label": "Die KI-App, die Sie mit MCPEmails nutzen",
-    "more": "Weitere Apps"
+    "more": "Weitere Apps",
+    "other": "Andere App"
   },
   "steps": {
     "inbox": {
@@ -241,6 +242,7 @@
     "add_to_ai": {
       "title": "MCPEmails zu {client} hinzufügen",
       "lead": "Es geht von selbst weiter, sobald {client} verbunden ist.",
+      "whichApp": "Welche KI-App nutzen Sie?",
       "urlLabel": "Server-URL von MCPEmails",
       "linkAfter": "Bestätigen Sie in {client} und melden Sie sich bei MCPEmails an.",
       "claudeAfter": "Wenn Claude nur die Konnektoren anzeigt, wählen Sie Add → Custom → Web. Ist das Formular leer, geben Sie MCPEmails ein und fügen Sie die MCP-Server-URL ein. Klicken Sie in Claude auf Weiter, dann auf Hinzufügen und dann auf Verbinden.",
@@ -253,6 +255,7 @@
       },
       "genericOauth": "Fügen Sie in {client} einen MCP-Server vom Typ HTTP hinzu, fügen Sie die URL unten ein und melden Sie sich bei MCPEmails an, wenn Sie gefragt werden.",
       "manual": "Von Hand einrichten",
+      "fullGuide": "Vollständige Anleitung",
       "continue": "Ist hinzugefügt",
       "chatgpt": {
         "step1": "Öffnen Sie in ChatGPT Plugins in der Seitenleiste und suchen Sie nach Any Mailbox, von MCPEmails.",
@@ -268,7 +271,8 @@
         "limit": "Ihr Tarif hat keinen Platz für einen weiteren API-Schlüssel. Entfernen Sie einen im Dashboard und laden Sie diese Seite neu.",
         "retry": "Noch einmal versuchen",
         "header": "Header",
-        "label": "API-Schlüssel"
+        "label": "API-Schlüssel",
+        "use": "Stattdessen API-Schlüssel verwenden"
       },
       "cline": {
         "step1": "Öffnen Sie in Cline MCP Servers und dann den Tab Remote Servers.",
@@ -283,18 +287,35 @@
       "curl": "Rufen Sie den Server mit diesem Schlüssel auf. Im nächsten Schritt bekommen Sie eine erste Anfrage zum Senden.",
       "phone": {
         "claudeTitle": "Auf dem Handy im Browser hinzufügen",
-        "claudeBody": "Kopieren Sie diesen Link und fügen Sie ihn in Safari oder Chrome ein. Ein Antippen öffnet vielleicht die Claude-App, und dort lassen sich keine Konnektoren hinzufügen. Danach funktioniert MCPEmails auch in der App.",
+        "claudeBody": "Öffnet die Schaltfläche die Claude-App statt des Browsers? Kopieren Sie diesen Link und fügen Sie ihn in Safari oder Chrome ein. Die App selbst kann keine Konnektoren hinzufügen. Danach funktioniert MCPEmails auch in der App.",
         "copyLink": "Link kopieren",
         "otherBody": "{client} wird an einem Computer eingerichtet. Wir können Ihnen diesen Schritt per E-Mail schicken, damit Sie ihn dort öffnen.",
         "showHere": "Schritte trotzdem hier zeigen"
+      },
+      "facts": {
+        "transport": "Transport",
+        "auth": "Authentifizierung",
+        "oauth": "OAuth-Anmeldung"
+      },
+      "apps": {
+        "openclaw": "Stoppen Sie zuerst das Gateway mit openclaw gateway stop. Führen Sie nach dem Befehl oben openclaw mcp login mcpemails aus und bestätigen Sie im Browser. Führen Sie dann openclaw gateway start aus.",
+        "hermes": "Führen Sie dann hermes mcp login mcpemails aus und bestätigen Sie im Browser. Starten Sie danach eine neue Hermes-Sitzung.",
+        "copilot_cli": "Starten Sie dann Copilot CLI, führen Sie /mcp auth mcpemails aus und melden Sie sich bei MCPEmails an.",
+        "github_copilot": "Prüfen Sie den Server in der GitHub-Copilot-App, fügen Sie ihn hinzu und melden Sie sich bei MCPEmails an. Falls die App nicht startet, wählen Sie dort Customize, dann MCP, und fügen Sie den Server von Hand hinzu. In Visual Studio schalten Sie die Tools danach ein: Anfangs sind sie ausgeschaltet.",
+        "grok_bot": "Grok Bot öffnet sich mit der eingetippten Nachricht. Senden Sie sie und melden Sie sich bei MCPEmails an, wenn Grok Bot danach fragt. Grok Bot braucht einen Tarif Premium, Super oder Ultra.",
+        "copilot": "Die private Microsoft-Copilot-App kann MCPEmails nicht hinzufügen. Bei der Arbeit kann ein in Microsoft Copilot Studio erstellter Agent es nutzen. GitHub Copilot kann es auch.",
+        "other": "Fügen Sie in Ihrer App einen Remote-MCP-Server mit dieser URL hinzu oder fügen Sie das JSON in die MCP-Einstellungen der App ein. Melden Sie sich bei MCPEmails an, wenn die App danach fragt.",
+        "qwen": "Öffnen Sie in der Desktop-App Qwen Chat Settings, dann MCP, dann My MCP. Wählen Sie Add MCP, dann Add using JSON, fügen Sie dies ein und wählen Sie Save and enable. Ihr API-Schlüssel ist schon enthalten."
       }
     },
     "first_prompt": {
       "title": "In {client} ausprobieren",
       "lead": "Fügen Sie das in einen neuen Chat ein.",
       "leadCode": "Fügen Sie das in {client} ein.",
+      "leadTyped": "Die Schaltfläche öffnet {client} mit diesem eingetippten Text. Lesen Sie ihn und drücken Sie auf Senden.",
       "leadApi": "Senden Sie Ihre erste Anfrage:",
-      "open": "{client} öffnen"
+      "open": "{client} öffnen",
+      "copyOpen": "Kopieren und {client} öffnen"
     },
     "wait": {
       "title": "Warten auf {client}"
@@ -345,6 +366,7 @@
       "claude": "Laden Sie claude.ai neu und starten Sie einen neuen Chat. Beenden Sie Claude Desktop ganz und öffnen Sie es neu.",
       "chatgpt": "Öffnen Sie einen neuen Chat in ChatGPT, tippen Sie @ und wählen Sie Any Mailbox (oder MCPEmails, wenn Sie es als eigenen MCP-Server hinzugefügt haben).",
       "muse": "Bitten Sie Muse erneut um den Anmeldelink für MCPEmails und schließen Sie die Anmeldung auf mcpemails.com ab.",
+      "web": "Laden Sie {client} neu und prüfen Sie, ob MCPEmails dort als verbunden erscheint. Wenn nicht, fügen Sie es noch einmal hinzu und schließen Sie die Anmeldung ab.",
       "editor": "Laden Sie das Fenster von {client} neu und prüfen Sie, ob MCPEmails in der MCP-Liste als verbunden erscheint. Wenn nicht, fügen Sie die URL noch einmal ein.",
       "cli": "Beenden Sie {client}, starten Sie es neu und prüfen Sie, ob MCPEmails aufgeführt und verbunden ist.",
       "api": "Senden Sie die Anfrage noch einmal und prüfen Sie, ob der Authorization-Header Ihren Schlüssel enthält."
@@ -375,6 +397,7 @@
   "prompts": {
     "replyRadar": {
       "chat": "Sieh dir mit MCPEmails meinen Posteingang der letzten 2 Tage an und sag mir, welche E-Mails heute eine Antwort von mir brauchen. Eine Zeile pro E-Mail: wer, was die Person will und bis wann. Nichts senden, entwerfen, verschieben oder löschen.",
+      "chatgpt": "Sieh dir meine E-Mails der letzten 2 Tage an und sag mir, welche Nachrichten heute eine Antwort von mir brauchen. Eine Zeile pro Nachricht: wer, was die Person will und bis wann. Nichts senden, entwerfen, verschieben oder löschen.",
       "code": "Nutze die MCPEmails-Tools, um meinen Posteingang der letzten 2 Tage anzusehen, und sag mir, welche E-Mails heute eine Antwort von mir brauchen. Eine Zeile pro E-Mail: wer, was die Person will und bis wann. Nichts senden, entwerfen, verschieben oder löschen."
     },
     "draftReplies": {

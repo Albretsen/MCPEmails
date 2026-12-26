@@ -5,7 +5,7 @@ import { useTranslations } from 'next-intl';
 import { Icon, Btn, Badge } from '../Primitives';
 import { AccessBadge } from './MemberAccess';
 import { myReach } from './member-access.mjs';
-import { ClientGuideModal, ClientLogo, FirstCallPrompt, MCP_CLIENTS } from './Pages';
+import { ClientGuideModal, ClientLogo, FirstCallPrompt, MCP_CLIENTS, useClientName } from './Pages';
 import { startVisiblePoll } from '@/lib/polling/visible-poll';
 import {
   FIRST_CALL_POLL_MAX_MS,
@@ -207,6 +207,7 @@ export function WelcomeChecklist({
   const [activeClient, setActiveClient] = useState(null);
   const [pickedClient, setPickedClient] = useState(null);
   const [showAllClients, setShowAllClients] = useState(false);
+  const nameOf = useClientName();
   const [pollStopped, setPollStopped] = useState(false);
   // Everything already done when the data first arrived: nothing to show.
   const [doneAtLoad, setDoneAtLoad] = useState(() => (
@@ -479,8 +480,8 @@ export function WelcomeChecklist({
                             borderRadius: 10, cursor: 'pointer', textAlign: 'left', font: 'inherit',
                           }}
                         >
-                          <ClientLogo color={c.color} logo={c.logo} size={30} />
-                          <span style={{ minWidth: 0, fontSize: 13, fontWeight: 600, color: 'var(--fg-1)' }}>{c.name}</span>
+                          <ClientLogo color={c.color} logo={c.logo} letter={c.name[0]} size={30} />
+                          <span style={{ minWidth: 0, fontSize: 13, fontWeight: 600, color: 'var(--fg-1)' }}>{nameOf(c)}</span>
                         </button>
                       ))}
                     </div>
