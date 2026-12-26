@@ -14,7 +14,9 @@ export function byDay(rows: Listed[]) {
     const day = startOfDay(row.writtenAt);
     days.set(day, [...days.get(day) ?? [], row]);
   }
-  return [...days].sort(([a], [b]) => b - a).map(([day, data]) => ({ key: String(day), title: dayName(day), data }));
+  // One that was just written comes first, also before the list is read again.
+  return [...days].sort(([a], [b]) => b - a).map(([day, data]) => ({ key: String(day), title: dayName(day),
+    data: data.sort((a, b) => Date.parse(b.writtenAt) - Date.parse(a.writtenAt)) }));
 }
 
 export function size(bytes: number) {

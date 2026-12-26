@@ -6,7 +6,7 @@ import { parseListing, parseOpened, parseSending, type Listed, type Opened } fro
 import { sampleRequest } from '../src/drafts/sample.ts';
 import { createEditing, fieldsOf, type Typing } from '../src/drafts/editing.ts';
 import { createOutbox } from '../src/drafts/outbox.ts';
-import { ageing, createDrafts, fresh, keyOf, patience, type Change, type Edited, type Request } from '../src/drafts/store.ts';
+import { ageing, createDrafts, fresh, keyOf, listOf, patience, type Change, type Edited, type Request } from '../src/drafts/store.ts';
 import { byDay, discardProblem, limits, rowStatus, saveProblem, sendMessage, sendProblem, stillUnsure, unsure } from '../src/drafts/words.ts';
 import { previewTarget } from '../src/onboarding/entry.ts';
 import { memory, type Memory } from '../src/approval/memory.ts';
@@ -399,6 +399,8 @@ test('every outcome has words, and days are newest first', () => {
   assert.equal(sendProblem({ status: 'collision', by: 'Sam', at: null }), 'Not sent. Sam already answered this email.');
   const days = byDay([row(1), row(60 * 48), row(2)]);
   assert.deepEqual(days.map(day => day.data.length), [2, 1]);
+  // Saved a moment ago, and still where it was when the list was read.
+  assert.deepEqual(byDay([row(2), row(1)])[0].data.map(({ id }) => id), ['d1', 'd2']);
 });
 
 test('a refused draft request keeps the account signed in and says what failed', async () => {
@@ -783,7 +785,7 @@ function desk(answer: (body: Body, call: number) => unknown, rows = [row(1), row
     start: () => { store.start(); outbox.start(screen); },
     stop: () => { outbox.stop(); store.stop(); },
     /** What the list shows. */
-    list: () => store.get().drafts?.filter(draft => !store.get().away.has(keyOf(draft))).map(draft => draft.id),
+    list: () => listOf(store.get())?.map(draft => draft.id),
     ops: (...only: string[]) => asked.filter(body => only.includes(body.op)).map(body => [body.op, body.id ?? body.items!.map(item => item.id).join(), ...(body.version ? [body.version] : [])].join(' ')),
     card: () => { const { title, message, phase } = undo.get() ?? {}; return [title, message, phase]; },
     async pass(ms: number) {
@@ -1121,6 +1123,35 @@ test('text of a closed page goes on saving, and somebody is only told when they 
   d.stop();
   d.start();
   assert.equal(d.undo.get(), undefined);
+});
+
+test('the list shows what was typed before the inbox has it, and a save doesn’t make another row of it', async () => {
+  const later = { status: 'ok', draft: opened({ id: 'd9', version: 'v2', subject: 'Mine', to: ['noor@example.com'], writtenAt: '2026-12-24T12:30:00Z',
+    edit: { body: 'New text', signature: null, quote: null } }) };
+  let answer: object | undefined;
+  const d = await desk(() => { if (!answer) throw new NotAsked('Offline', true); return answer; }).ready();
+  const shown = () => listOf(d.store.get())!.map(({ id, subject, to, preview }) => [id, subject, to.join(), preview].join(' | '));
+  const [first] = d.store.get().drafts!;
+  const name = d.store.nameOf(first);
+  const editing = d.outbox.text(first, opened())!;
+  editing.type(next => ({ ...next, title: 'Mine', recipient: 'noor@example.com', summary: 'New\ntext' }));
+  d.outbox.leave(editing);
+  assert.equal(shown()[0], 'd1 | Mine | noor@example.com | New text');
+  // Also when the list is read again before it is saved.
+  await d.store.refresh();
+  assert.deepEqual([shown()[0], shown().length, d.store.get().drafts![0].subject], ['d1 | Mine | noor@example.com | New text', 3, 'S1']);
+  // What was typed is dropped: it is the draft from the mailbox again.
+  editing.drop();
+  assert.equal(shown()[0], 'd1 | S1 | maya@example.com | Hi');
+
+  const again = d.outbox.text(first, opened())!;
+  again.type(next => ({ ...next, title: 'Mine', recipient: 'noor@example.com', summary: 'New text' }));
+  answer = { status: 'saved', draft: later.draft };
+  d.outbox.leave(again);
+  await soon();
+  assert.equal(shown()[0], 'd9 | Mine | noor@example.com | New text');
+  assert.equal(d.store.get().unsaved.size, 0);
+  assert.equal(d.store.nameOf(d.store.get().drafts![0]), name);
 });
 
 test('text from before the app was closed is saved when it opens, and nothing is asked once signed out', async () => {

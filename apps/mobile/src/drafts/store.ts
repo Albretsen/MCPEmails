@@ -33,6 +33,8 @@ export type State = {
   sends: ReadonlyMap<string, Sent>;
   /** Being sent or discarded, or about to be. They are out of the list, and come back in their place if it doesn't happen. */
   away: ReadonlySet<string>;
+  /** Written here and not saved yet. The list shows it already, because it is also what a send from there sends. */
+  unsaved: ReadonlyMap<string, Partial<Listed>>;
 };
 /** `latest`: what the mailbox holds now, when it was asked after the save. */
 export type Edited = { status: 'saved'; draft: Opened | null }
@@ -49,7 +51,7 @@ export type DraftStore = ReturnType<typeof createDrafts>;
 export const keyOf = ({ mailboxId, id }: Ref) => mailboxId + '\n' + id;
 // Longer than the server waits for the mailbox, so its answer always comes first.
 const limits = { list: 65000, open: 50000, read: 45000, save: 95000, send: 90000, discard: 105000 };
-const empty: Omit<State, 'sends' | 'away'> = { drafts: undefined, failed: [], cursor: null, query: '', refreshing: false, stale: false, loadingMore: false, moreFailed: false };
+const empty: Omit<State, 'sends' | 'away' | 'unsaved'> = { drafts: undefined, failed: [], cursor: null, query: '', refreshing: false, stale: false, loadingMore: false, moreFailed: false };
 /** Coming back to the list within this time doesn't ask every mailbox again. */
 export const fresh = 60000;
 /** With the tab closed, the drafts are read ahead again after this time. */
@@ -70,7 +72,13 @@ function sameParts(before: Opened, now: Opened) {
 }
 const bare = (list: string[]) => list.flatMap(addresses).map(address => address.toLowerCase());
 /** A row names the first five recipients: of Cc when there is no To. */
-const named = ({ to, cc }: Opened) => (to.length ? to : cc).slice(0, 5);
+const named = ({ to, cc }: Pick<Opened, 'to' | 'cc'>) => (to.length ? to : cc).slice(0, 5);
+/** What a row shows of a draft. */
+const shown = (draft: Pick<Opened, 'to' | 'cc' | 'subject'>, text: string) =>
+  ({ subject: draft.subject, to: named(draft), preview: text.replace(/\s+/g, ' ').trim().slice(0, 200) });
+/** The list as it is now: without what is leaving, and with what was typed. */
+export const listOf = ({ drafts, away, unsaved }: State) => drafts?.filter(row => !away.has(keyOf(row)))
+  .map(row => unsaved.has(keyOf(row)) ? { ...row, ...unsaved.get(keyOf(row)) } : row);
 /** The server cuts a long subject in the list. The words of the text differ for each provider, so they can't be compared. */
 const looksLike = (row: Listed, draft: Opened) => draft.subject.slice(0, 300) === row.subject.slice(0, 300) &&
   Date.parse(draft.writtenAt ?? '') === Date.parse(row.writtenAt) && same(bare(named(draft)), bare(row.to));
@@ -94,7 +102,7 @@ export function createDrafts(request: Request, workspaceId: string, now = Date.n
   /** False once that person has signed out. Nothing is asked or tried again for them then. */
   current = () => true,
 } = {}) {
-  let state: State = { ...empty, query: query.trim(), sends: new Map(), away: new Set() };
+  let state: State = { ...empty, query: query.trim(), sends: new Map(), away: new Set(), unsaved: new Map() };
   /** Its screens are there. */
   let live = true;
   const listeners = new Set<() => void>();
@@ -245,9 +253,21 @@ export function createDrafts(request: Request, workspaceId: string, now = Date.n
     void refresh();
   }
 
+  /** The row shows what the mailbox holds again. */
+  function saved(ref: Ref) {
+    if (!state.unsaved.has(keyOf(ref))) return;
+    const unsaved = new Map(state.unsaved);
+    unsaved.delete(keyOf(ref));
+    set({ unsaved });
+  }
+  /** A save can give a draft a new id. In the list it stays the same row. */
+  const names = new Map<string, string>();
+  const nameOf = (ref: Ref) => names.get(keyOf(ref)) ?? keyOf(ref);
+
   function leave(refs: Ref[]) {
     if (!refs.length) return;
     changes++;
+    refs.forEach(saved);
     const keys = new Set(refs.map(keyOf));
     keys.forEach(key => shelf.delete(key));
     set({ drafts: state.drafts?.filter(row => !keys.has(keyOf(row))), away: new Set([...state.away].filter(key => !keys.has(key))) });
@@ -296,16 +316,22 @@ export function createDrafts(request: Request, workspaceId: string, now = Date.n
   }
 
   function written(draft: Opened, next: Opened | null) {
+    const key = keyOf(draft);
     changes++;
-    shelf.delete(keyOf(draft));
-    if (next) shelve(next);
-    const doubt = doubts.get(keyOf(draft));
-    if (next && doubt) doubts.set(keyOf(next), doubt);
+    shelf.delete(key);
+    if (next) {
+      shelve(next);
+      names.set(keyOf(next), nameOf(draft));
+      const doubt = doubts.get(key);
+      if (doubt) doubts.set(keyOf(next), doubt);
+    }
     mark(draft);
-    // Some mailboxes give a saved draft a new id.
-    if (next) set({ away: new Set([...state.away].map(key => key === keyOf(draft) ? keyOf(next) : key)),
-      drafts: state.drafts?.map(row => keyOf(row) !== keyOf(draft) ? row : { ...row, id: next.id, writtenAt: next.writtenAt ?? row.writtenAt, subject: next.subject,
-        to: named(next), preview: (next.edit?.body ?? next.text ?? '').replace(/\s+/g, ' ').trim().slice(0, 200) }) });
+    set({ away: next ? new Set([...state.away].map(gone => gone === key ? keyOf(next) : gone)) : state.away,
+      drafts: state.drafts?.map(row => keyOf(row) !== key ? row : { ...row, ...state.unsaved.get(key),
+        ...(next ? { id: next.id, writtenAt: next.writtenAt ?? row.writtenAt, ...shown(next, next.edit?.body ?? next.text ?? '') } : {}) }) });
+    saved(draft);
+    // Saved, but not given back. The list knows its new id.
+    if (!next && state.drafts) void refresh(false);
   }
 
   async function save(draft: Opened, change: Change): Promise<Saving> {
@@ -318,6 +344,9 @@ export function createDrafts(request: Request, workspaceId: string, now = Date.n
 
   /** Saves what was typed for `draft`. When it wasn't saved, reads what the mailbox holds now, so the text can be saved to that instead. */
   async function edit(draft: Opened, change: Change): Promise<Edited> {
+    const key = keyOf(draft);
+    set({ unsaved: new Map(state.unsaved).set(key, { ...shown(change, change.body ?? draft.edit?.body ?? draft.text ?? ''),
+      writtenAt: state.unsaved.get(key)?.writtenAt ?? new Date(now()).toISOString() }) });
     const reply = await save(draft, change).catch((): Saving => ({ status: 'failed', reason: 'unavailable' }));
     if (reply.status === 'saved') return reply;
     if (reply.status !== 'failed' && reply.status !== 'changed')
@@ -325,13 +354,13 @@ export function createDrafts(request: Request, workspaceId: string, now = Date.n
     const latest = await read(draft).catch((): Reading => ({ status: 'failed', reason: 'unavailable' }));
     if (latest.status === 'failed') return { status: reply.status === 'failed' ? reply.reason : latest.reason };
     if (latest.status !== 'ok') return { status: latest.status, latest };
-    const now = latest.draft;
-    if (holds(now, change)) {
-      written(draft, now);
-      return { status: 'saved', draft: now };
+    const held = latest.draft;
+    if (holds(held, change)) {
+      written(draft, held);
+      return { status: 'saved', draft: held };
     }
-    if (reply.status === 'failed' && now.version === draft.version) return { status: reply.reason };
-    return { status: sameParts(draft, now) ? 'changed' : 'replaced', latest };
+    if (reply.status === 'failed' && held.version === draft.version) return { status: reply.reason };
+    return { status: sameParts(draft, held) ? 'changed' : 'replaced', latest };
   }
 
   /** What came of a send whose answer was lost. Only reads, so it can't send anything. */
@@ -436,7 +465,7 @@ export function createDrafts(request: Request, workspaceId: string, now = Date.n
   return {
     get: () => state,
     subscribe(notify: () => void) { listeners.add(notify); return () => { listeners.delete(notify); }; },
-    refresh, more, search, read, save, edit, send, discard, hide, show, over, copy, exact, doubt, doubtful, pause, wake,
+    refresh, more, search, read, save, edit, saved, send, discard, hide, show, over, copy, exact, doubt, doubtful, nameOf, pause, wake,
     /** The draft as it was last read, to show while it is read again. A send or a save still names its version, so an old copy can't be acted on. */
     peek: (ref: Ref) => sending.has(keyOf(ref)) ? undefined : shelf.get(keyOf(ref))?.draft,
     /** When the app opens or comes back. A mailbox without drafts is not contacted for this. */

@@ -47,6 +47,7 @@ export function createOutbox(store: DraftStore, undo: Undo, { now = Date.now, ke
       if (typingKey(base) !== key) kept?.set(key, undefined);
       key = typingKey(base);
       kept?.set(key, next);
+      if (!next) store.saved(base);
     } });
   }
   // Typed before the app was closed.
