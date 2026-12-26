@@ -3,9 +3,10 @@ import { existsSync, readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { CommonActions, StackActions, StackRouter, TabRouter } from '@react-navigation/routers';
 import { languages, translate } from '../src/i18n/index.ts';
-import { attentionHome, badge, labelSize, tabBadges, tabHome, tabIcons, tabLabel, type TabRoutes } from '../src/navigation/tabs.ts';
+import { attentionHome, badge, labelSize, sidewaysLabelSize, tabBadges, tabHome, tabIcons, tabLabel, type TabRoutes } from '../src/navigation/tabs.ts';
 import { badgeCount } from '../src/notifications/badge.ts';
 import type { AppData } from '../src/settings/contract.ts';
+import { textWidth } from '../src/ui/scale.ts';
 
 const draft = { subject: 'Hello', body: 'Hi', to: ['maya@example.com'], cc: [], bcc: [], sendAt: null };
 const item = (id: string, more: object = {}) => ({ id, mailboxId: 'box', kind: 'approval', subject: 'Hello',
@@ -96,4 +97,15 @@ test('tab labels stop growing before they are cut off', () => {
   assert.equal(labelSize(1), 12);
   assert.equal(labelSize(1.3) * 1.3, 12 * 1.3);
   for (const scale of [1.5, 2]) assert.ok(Math.abs(labelSize(scale) * scale - 12 * 1.3) < 1e-9);
+});
+
+test('on its side an iPhone shows every label in full, in every language and at every text size', () => {
+  for (const language of languages) {
+    const labels = Object.keys(tabIcons).map(name => tabLabel(name as keyof TabRoutes, language));
+    assert.equal(sidewaysLabelSize(labels, 667, 1), 12);
+    for (const width of [667, 844, 956]) for (const scale of [1, 1.35, 2.1, 3.6]) {
+      const size = sidewaysLabelSize(labels, width, scale);
+      assert.ok(size >= 12 && size <= 12 * scale && textWidth(labels.join('')) * size <= width - 265, `${language} ${width} ${scale}: ${size}`);
+    }
+  }
 });
