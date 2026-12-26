@@ -44,6 +44,41 @@ export const KINDS = ['added', 'improved', 'fixed', 'changed'];
 export const ENTRIES = [
   {
     date: '2026-12-26',
+    kind: 'fixed',
+    title: 'Searching QQ Mail in Chinese finds the right emails',
+    body:
+      'Searching a QQ Mail inbox for Chinese words now returns the emails that contain them. Before, QQ Mail could misread the search and answer with other emails instead.',
+  },
+  {
+    date: '2026-12-26',
+    kind: 'improved',
+    title: 'The dashboard opens faster',
+    body:
+      'The dashboard and its panels now load their data side by side, so every page opens sooner. Before, each lookup waited for the one before it.',
+  },
+  {
+    date: '2026-12-26',
+    kind: 'improved',
+    title: "Sign-up, sign-in and approval pages open in your browser's language",
+    body:
+      "The sign-up, sign-in and assistant approval pages and the first setup screens now open in your browser's language from the first moment, and the home, terms and privacy links on the sign-up page follow it too. Before, a browser set to Chinese, German or Japanese, for example, showed the English page first and switched after a moment.",
+  },
+  {
+    date: '2026-12-26',
+    kind: 'improved',
+    title: 'The email form comes first for visitors in mainland China',
+    body:
+      "For visitors in mainland China, the sign-up and sign-in pages now show the email form first, because Google's sign-in page does not open on an ordinary connection there. Google and GitHub sign-in are still on the page, with Google last.",
+  },
+  {
+    date: '2026-12-26',
+    kind: 'fixed',
+    title: 'Desktop AI apps can connect again after their first sign-in',
+    body:
+      'Desktop AI apps that use a different local address each time they sign in can now connect again after their first sign-in. Before, the approval page could refuse them with an error about the address.',
+  },
+  {
+    date: '2026-12-26',
     kind: 'improved',
     title: 'Setup finds the mail servers for your own domain',
     body:

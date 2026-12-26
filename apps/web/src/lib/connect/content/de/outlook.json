@@ -50,7 +50,7 @@
         "name": "MCPEmails",
         "plans": "Jeder Claude-Tarif, als benutzerdefinierter Konnektor. Free erlaubt einen benutzerdefinierten Konnektor; in Team und Enterprise fügt ihn ein Owner hinzu.",
         "accounts": "Private Konten ohne Administrator. Bei einem Geschäftskonto muss die IT eventuell einmal zustimmen. Außerdem Gmail, iCloud, Yahoo und jedes IMAP-Postfach.",
-        "limits": "Arbeitet in der KI-App, nicht in Outlook. Sendet Anhänge bis 15 MB pro Nachricht. Dieselbe Verbindung funktioniert in ChatGPT, Cursor und anderen MCP-Clients. Ein Postfach ist kostenlos; weitere Postfächer brauchen einen bezahlten Tarif."
+        "limits": "Arbeitet in der KI-App, nicht in Outlook. Sendet Anhänge bis 15 MB pro Nachricht. Ihr Outlook-Kalender und Ihre gespeicherten Kontakte werden separat verbunden, im Dashboard unter Kalender und Kontakte. Dieselbe Verbindung funktioniert in ChatGPT, Cursor und anderen MCP-Clients. Ein Postfach ist kostenlos; weitere Postfächer brauchen einen bezahlten Tarif."
       }
     ],
     "note": "Wenn das Add-in oder der Microsoft 365-Konnektor abdeckt, was Sie brauchen, nutzen Sie diese Lösung. MCPEmails ist die bessere Wahl, wenn Sie Anhänge senden, mehrere Postfächer hinter einer Verbindung möchten oder neben Claude auch ChatGPT oder Cursor nutzen."

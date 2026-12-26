@@ -268,7 +268,7 @@
     "authHelpOwnDomainWhere": "Ein Postfach-Passwort legen Sie dort fest oder setzen es zurück, wo Ihr Hoster Ihre E-Mail-Adressen auflistet. In cPanel finden Sie das unter E-Mail-Konten, dann Verwalten. In Plesk im Bereich für E-Mail-Konten.",
     "appPasswordTryAnyway": "Wenn Sie sicher sind, dass es stimmt, klicken Sie erneut auf Verbinden, um es zu senden.",
     "appPasswordStepsIcloud": "Apple nennt es app-spezifisches Passwort. Melden Sie sich bei account.apple.com an, öffnen Sie Anmeldung und Sicherheit, dann App-spezifische Passwörter, und erzeugen Sie eines. Es besteht aus 16 Kleinbuchstaben in vier Gruppen.",
-    "appPasswordStepsYahoo": "Yahoo nennt es App-Passwort. Öffnen Sie die Kontosicherheit und erzeugen Sie dort ein App-Passwort. Es besteht aus 16 Kleinbuchstaben ohne Leerzeichen.",
+    "appPasswordStepsYahoo": "Yahoo nennt es App-Passwort. Öffnen Sie die Kontosicherheit und wählen Sie unter Externe Verbindungen die Option App-Passwort erstellen. Es besteht aus 16 Kleinbuchstaben ohne Leerzeichen.",
     "appPasswordStepsZoho": "Zoho nennt es anwendungsspezifisches Passwort, zu finden im Zoho-Konto unter Sicherheit. Außerdem muss der IMAP-Zugriff in den Einstellungen von Zoho Mail eingeschaltet sein, standardmäßig ist er aus.",
     "appPasswordStepsYandex": "Yandex nennt es App-Passwort. Aktivieren Sie zuerst IMAP und App-Passwörter in den Einstellungen von Yandex Mail. Erstellen Sie dann in Yandex ID unter Sicherheit ein App-Passwort für Mail. Es besteht aus 16 Kleinbuchstaben.",
     "appPasswordStepsFastmail": "Fastmail nennt es App-Passwort. Öffnen Sie Settings, dann Privacy & Security, dann App Passwords, und erstellen Sie eines mit Mail-Zugriff. Es besteht aus 16 Kleinbuchstaben.",

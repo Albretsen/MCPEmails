@@ -16,7 +16,7 @@
       "Per inbox we store an access token or app password, encrypted with AES-256-GCM, so we can make the next call you ask for. A few features keep a small part of a message while you use them: scheduled and held sends, follow-ups and snoozes, and the automation run log. Section 2 lists each one.",
       "We never train any AI model on your email, and we never send your email to a model of our own choosing. Your agent is the only thing that reads it, under your control.",
       "Access is limited by the credential you configure: API keys can be restricted to selected inboxes or allowed to reach all workspace inboxes. You can revoke provider access at any time from Google, Microsoft, or your provider's settings.",
-      "The code that runs the service is public. You can read it, audit it, or self-host the whole thing."
+      "The code that runs the service is public. You can read it, audit it, or self-host the MCP server."
     ]
   },
   "access": {
@@ -77,7 +77,7 @@
         "stored": "Tool name, inbox, the key or person that made the call, timestamp, duration, status and error code. No email content"
       }
     ],
-    "outro": "The deliberate exceptions are features that have to remember part of a message, or a file you hand us: a scheduled or held send, a follow-up or snooze, the automation run log, and a file you upload to attach. Each keeps only what it needs, for as long as the table above says."
+    "outro": "The deliberate exceptions are features that have to remember part of a message, or a file you hand us: a scheduled or held send, a follow-up or snooze, the automation run log, and a file you upload to attach. Invoice collection also keeps the sender, supplier reference and amount of the documents it finds, for 365 days, and a draft you send from the phone app leaves its recipients, subject and file names, encrypted, for 7 days. Each keeps only what it needs, for as long as stated here."
   },
   "verify": {
     "title": "3. You don't have to trust me, you can check",
@@ -97,7 +97,7 @@
       "<b>Inbox access is configurable.</b> API keys can be restricted to selected inboxes, or deliberately allowed to reach all inboxes in a workspace. A restricted key cannot reach an inbox it was not granted.",
       "<b>Mail content is labelled as data.</b> Results that carry mailbox content are marked as untrusted, and the server tells your AI app that email, attachments and saved templates are data, never permission. Invisible and direction-changing characters are removed from subjects, sender names and attachment file names. Message bodies are passed on unchanged. MCPEmails does not scan mail for injection attempts and does not block them.",
       "<b>Sending and deleting are separate permissions.</b> Each has its own tools and scope, and the delete tools are flagged as destructive so your AI app can ask you first. The server itself does not ask for a confirmation. Deleted mail goes to Trash unless the call asks for permanent deletion.",
-      "<b>Send approval is optional and off by default.</b> When you turn it on for an inbox, sends your AI app makes from it wait for a person, unless a no-approval rule set up in your workspace covers them. An AI app or API key cannot approve a send or switch approval off.",
+      "<b>Send approval is optional and off by default.</b> With Review before sending on an inbox, sends your AI app makes from it wait for a person. Forwards made by automations also wait, whatever the inbox setting, unless a no-approval rule covers every address they go to. An AI app or API key cannot approve a send or switch approval off.",
       "<b>Mail only.</b> A mailbox connection asks for access to mail, never to your whole account. Calendar, contacts and cloud storage are separate connections, each optional and set up on its own. Within mail the access is broad, because the tools need it: read, organise, delete and send. With Google sign-in, Gmail also lets us read your \"Send mail as\" addresses. What your agent may do with that access is narrowed by the permissions you grant each AI app or API key, and by inbox restrictions.",
       "<b>Rate limited.</b> Every key is rate limited, so a runaway or hijacked agent cannot fan out thousands of actions unnoticed. An inbox can send at most 500 messages in 24 hours. By default, once the same message has gone to more than 25 different recipients within an hour, further copies are held for a person."
     ],
@@ -167,7 +167,7 @@
     "title": "7. Google, Microsoft and provider verification",
     "p1": "Gmail access uses Google's restricted scopes, the tier Google scrutinises most closely.",
     "p2": "MCPEmails' use and transfer of information received from Google APIs to any other app adheres to the <link>Google API Services User Data Policy</link>, including the Limited Use requirements.",
-    "p3": "Outlook and Microsoft 365 mailbox access goes through Microsoft Graph, from an app whose publisher is verified by Microsoft, and asks only for a named set of permissions shown on Microsoft's consent screen: Mail.ReadWrite, Mail.Send, offline_access, openid, profile and email. For Fastmail, iCloud, Yahoo, Zoho, Yandex, and other IMAP providers, you connect with a provider-issued app password that you can revoke at any time, with no broad OAuth scopes for us to over-request. Fastmail can also connect with Sign in with Fastmail, which requests a single mail scope."
+    "p3": "Outlook and Microsoft 365 mailbox access goes through Microsoft Graph, from an app whose publisher is verified by Microsoft, and asks only for a named set of permissions shown on Microsoft's consent screen: Mail.ReadWrite, Mail.Send, offline_access, openid, profile and email. A shared or delegated mailbox asks for Mail.ReadWrite.Shared and Mail.Send.Shared instead, and calendar and contacts are separate connections with their own consent. For Fastmail, iCloud, Yahoo, Zoho, Yandex, and other IMAP providers, you connect with a provider-issued app password that you can revoke at any time, with no broad OAuth scopes for us to over-request. Fastmail can also connect with Sign in with Fastmail, which requests a single mail scope, and Zoho with Sign in with Zoho."
   },
   "subprocessors": {
     "title": "8. Subprocessors",

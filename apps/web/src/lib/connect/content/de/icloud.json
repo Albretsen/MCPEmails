@@ -22,7 +22,7 @@
     "meta0": "1 Postfach dauerhaft kostenlos",
     "meta1": "App-spezifisches Passwort, kein OAuth",
     "meta2": "E-Mails live abgerufen, nie gespeichert",
-    "answer": "MCPEmails verbindet Ihr iCloud-Postfach per IMAP mit einem App-spezifischen Passwort von Apple und stellt es Claude, ChatGPT, Cursor oder jedem MCP-Client über einen Connector bereit, der auch Ihre anderen Postfächer enthalten kann. E-Mails an eine eigene iCloud+ Domain landen im selben Postfach. Die Einrichtung dauert etwa zwei Minuten, ein Postfach ist dauerhaft kostenlos."
+    "answer": "Claude hat keinen integrierten Connector für iCloud Mail: Seine eigenen E-Mail-Connectors decken Gmail und Microsoft 365 ab. Um iCloud Mail zu verbinden, fügen Sie Ihr Postfach mit einem App-spezifischen Passwort von Apple zu MCPEmails hinzu. Dann fügen Sie MCPEmails als benutzerdefinierten Connector zu Claude hinzu oder verbinden Any Mailbox in ChatGPT. Die Einrichtung dauert etwa zwei Minuten. Danach können Claude oder ChatGPT Ihre iCloud-E-Mails lesen, suchen, entwerfen, senden, planen und sortieren, auch E-Mails an eine eigene iCloud+ Domain. Ein Postfach ist dauerhaft kostenlos."
   },
   "method": {
     "title": "So verbindet sich iCloud: mit einem App-spezifischen Passwort",

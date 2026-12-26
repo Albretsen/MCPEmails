@@ -6,13 +6,16 @@
       "id": "read-and-search-email",
       "title": "Lire et rechercher vos e-mails",
       "summary": "Demandez en langage courant, par expéditeur, objet ou date. La lecture ne modifie jamais votre boîte.",
-      "keywords": "lire rechercher trouver lister non lus messages boîte de réception résumer expéditeur objet date pièce jointe suivi étoile dossier read search",
+      "keywords": "lire rechercher trouver lister non lus résumer expéditeur objet date pièce jointe suivi dossier conversation fil boîtes",
       "steps": [
         "Demandez ce qui est nouveau, par exemple : « Montre mes e-mails non lus d’aujourd’hui. »",
         "Décrivez un message par expéditeur, destinataire, mots de l’objet, dates ou pièces jointes.",
-        "Demandez à votre assistant de continuer la lecture quand un long e-mail s’arrête trop tôt.",
+        "Demandez la conversation entière pour obtenir ses messages de tous les dossiers, du plus ancien au plus récent.",
         "Nommez un dossier, comme Envoyés ou Archives, pour y lire les e-mails.",
         "Demandez-lui de marquer les messages comme lus. La lecture seule ne le fait jamais."
+      ],
+      "body": [
+        "Demandez à votre assistant de continuer la lecture quand un long e-mail s’arrête trop tôt. Avec Pro et Business, demandez-lui de chercher dans toutes vos boîtes à la fois. Quand un serveur de messagerie lent interrompt une recherche, vous obtenez ce qu’elle a trouvé jusque-là."
       ],
       "links": [
         {
@@ -27,8 +30,8 @@
       "summary": "Nommez le dossier, utilisez des mots entiers et, sur Outlook, cherchez mots et filtres séparément.",
       "keywords": "recherche manquant introuvable dossier archives envoyés imap gmail outlook mot entier corbeille spam filtre search dossier envoyés copie envoyée e-mail envoyé sent folder",
       "steps": [
-        "Sur les boîtes IMAP, nommez votre dossier d’archives ou d’envoyés. Seule la boîte de réception est parcourue.",
-        "Sur Gmail et Outlook, nommez la Corbeille pour y chercher. Gmail ignore aussi le Spam.",
+        "Sur les boîtes IMAP, y compris Gmail connecté avec un mot de passe d’application, seule la boîte de réception est parcourue. Nommez votre dossier d’archives ou d’envoyés, ou demandez de chercher dans tous les dossiers.",
+        "Sur Outlook, et sur Gmail connecté via la connexion Google, nommez la Corbeille pour y chercher. Gmail ignore aussi le Spam.",
         "Sur Gmail et Outlook, utilisez des mots entiers pour l’objet. Les morceaux de mots ne trouvent rien.",
         "Sur Outlook, demandez les mots et les filtres comme non lu ou dates dans des recherches séparées.",
         "Sur les boîtes IMAP, le filtre « contient une pièce jointe » est ignoré."
@@ -47,10 +50,10 @@
       "keywords": "envoyer écrire rédiger nouvel e-mail destinataire à cc cci répondre à contact adresse trouver quelqu’un approbation send",
       "steps": [
         "Demandez, par exemple : « Écris à ola@example.com pour demander si jeudi à 10 h lui convient. »",
-        "Demandez « Quelle est l’adresse e-mail d’Anna ? » pour la retrouver dans vos e-mails récents.",
+        "Demandez « Quelle est l’adresse e-mail d’Anna ? » pour la retrouver dans vos e-mails récents ou dans un carnet d’adresses connecté.",
         "Ajoutez Cc, Cci ou une adresse de réponse. Jusqu’à 50 destinataires par champ.",
         "Demandez plutôt un brouillon si vous voulez d’abord le relire.",
-        "Si l’approbation des envois est active, un propriétaire ou un administrateur doit l’approuver dans Approbations."
+        "Avec Vérifier avant l’envoi, il attend dans Approbations : vous approuvez pour votre propre boîte privée, un propriétaire ou un administrateur pour une boîte d’entreprise. Avec Confirmer dans le chat, votre assistant vous demande d’abord votre oui."
       ],
       "links": [
         {
@@ -66,7 +69,7 @@
       "keywords": "répondre répondre à tous réponse transférer tr fwd fil conversation pièces jointes note eml reply forward",
       "steps": [
         "Demandez, par exemple : « Réponds à Ola que jeudi me convient. »",
-        "Dites « répondre à tous » pour inclure tout le monde. Sinon, seul l’expéditeur la reçoit.",
+        "Dites « répondre à tous » pour inclure tout le monde. Sinon, elle part vers l’expéditeur, ou vers l’adresse Reply-To si le message en a une.",
         "Pour transférer, nommez le message et les nouveaux destinataires, plus une note si vous voulez.",
         "Demandez à exclure les pièces jointes, ou à transférer l’original en pièce jointe.",
         "Transférez jusqu’à 50 messages aux mêmes personnes en une seule demande."
@@ -96,15 +99,15 @@
       "id": "draft-editor-card",
       "title": "Modifier et envoyer un brouillon dans la conversation",
       "summary": "Si votre client IA l’affiche, un brouillon préparé apparaît sous forme de carte à modifier et envoyer.",
-      "keywords": "carte d’édition de brouillon dans la conversation modifier envoyer annuler supprimer enregistrer carte masquer désactiver afficher draft editor card",
+      "keywords": "carte d’édition de brouillon modifier envoyer annuler supprimer le brouillon joindre un fichier enregistrer masquer",
       "body": [
-        "Masquez la carte pour une boîte dans ses détails, sous Boîtes, ou pour tout l’espace de travail dans Paramètres, Carte d’édition de brouillon."
+        "Masquez la carte pour une boîte sous Boîtes : ouvrez son onglet Accès et IA et décochez Afficher la carte d’édition de brouillon. Un propriétaire ou un administrateur peut la masquer pour tout l’espace de travail dans Paramètres, Carte d’édition de brouillon. Sur une boîte réglée sur Vérifier avant l’envoi, Send place l’e-mail dans Approbations."
       ],
       "steps": [
         "Modifiez les destinataires, l’objet ou le texte dans la carte, puis enregistrez. Enregistrer n’envoie rien.",
         "Choisissez Send. Appuyez sur Undo dans les secondes qui suivent pour garder le brouillon.",
-        "Utilisez l’icône de corbeille pour supprimer le brouillon chez votre fournisseur.",
-        "Sur les boîtes Gmail et IMAP, demandez à votre assistant de modifier les brouillons avec pièces jointes.",
+        "Choisissez Delete draft, puis Yes, delete, pour supprimer le brouillon chez votre fournisseur. Sur une carte étroite, les deux se trouvent sous More options.",
+        "Choisissez Attach file pour ajouter un fichier de 5 Mo au maximum, ou demandez à votre assistant un lien de téléversement pour un fichier plus gros. Les fichiers peuvent être retirés dans la carte, sauf sur Outlook.",
         "Pour masquer les cartes, ouvrez More options et choisissez Turn off draft cards…"
       ],
       "links": [
@@ -121,16 +124,41 @@
     {
       "id": "email-attachments",
       "title": "Envoyer, lire et enregistrer des pièces jointes",
-      "summary": "Joignez jusqu’à 20 fichiers (10 Mo au total), lisez le texte d’un fichier ou téléchargez jusqu’à 25 Mo.",
-      "keywords": "pièce jointe joindre fichier pdf csv télécharger extraire lire taille limite 10 Mo 25 Mo eml original attachment word docx excel xlsx powerpoint pptx zip image",
+      "summary": "Joignez jusqu’à 20 fichiers (15 Mo au total), lisez le texte d’un fichier ou téléchargez des fichiers jusqu’à 25 Mo.",
+      "keywords": "pièce jointe joindre fichier pdf csv télécharger extraire lire taille limite 15 Mo 25 Mo eml word excel zip téléverser",
       "steps": [
-        "Demandez à votre assistant de joindre un fichier à un e-mail ou un brouillon.",
+        "Demandez à votre assistant de joindre un fichier à un e-mail ou un brouillon. Pour un fichier sur votre ordinateur, utilisez Attach file dans la carte de brouillon ou demandez un lien de téléversement.",
         "Nommez un fichier déjà dans votre boîte pour le renvoyer sans le téléverser à nouveau.",
         "Demandez-lui de lire le texte d’un fichier : PDF, Word, Excel, PowerPoint, OpenDocument, RTF, EPUB, e-mails joints, invitations d’agenda, contacts, archives ZIP ou tout fichier texte.",
         "Dans Claude, les images et les PDF numérisés sont renvoyés comme images qu'il peut regarder. Les anciens fichiers .xls et .ppt ne sont pas lus.",
         "Demandez l’original d’un e-mail pour obtenir le message complet en fichier .eml."
       ],
-      "links": []
+      "links": [
+        {
+          "label": "Enregistrer dans Google Drive ou OneDrive",
+          "href": "/help#article-save-files-to-cloud"
+        }
+      ]
+    },
+    {
+      "id": "save-files-to-cloud",
+      "title": "Enregistrer dans Google Drive ou OneDrive",
+      "summary": "Connectez un espace de stockage une fois, puis demandez à votre assistant d’y enregistrer une pièce jointe ou un e-mail entier.",
+      "keywords": "google drive onedrive stockage en ligne cloud enregistrer pièce jointe e-mail fichier copie dossier connecter drive",
+      "steps": [
+        "Dans Paramètres, sous Stockage en ligne, choisissez Connecter à côté de Google Drive ou OneDrive.",
+        "Autorisez l’accès aux fichiers sur l’écran de consentement.",
+        "Demandez à votre assistant, par exemple : « Enregistre le PDF de l’e-mail d’Ola dans mon Google Drive. »"
+      ],
+      "body": [
+        "MCPEmails copie le fichier, qui ne passe donc jamais par le chat. L’espace de stockage appartient à la personne qui l’a connecté, et la connexion qu’utilise votre assistant doit avoir l’autorisation sur les dossiers. Google Drive donne accès aux fichiers créés par MCPEmails. OneDrive donne accès à vos fichiers en lecture et en écriture."
+      ],
+      "links": [
+        {
+          "label": "Paramètres",
+          "href": "/dashboard/settings"
+        }
+      ]
     },
     {
       "id": "organize-email",
@@ -138,7 +166,7 @@
       "summary": "Déplacez, copiez, archivez, marquez des messages et gérez les dossiers. La plupart des actions sont réversibles.",
       "keywords": "déplacer archiver dossier libellé suivi étoile marquer lu non lu copier organiser trier créer renommer supprimer dossier libellés gmail en masse move archive labels",
       "body": [
-        "Gmail utilise des libellés : un déplacement ajoute le libellé et retire le message de la boîte de réception."
+        "Gmail utilise des libellés : un déplacement ajoute le libellé et retire le message de la boîte de réception. Déplacer des e-mails vers la Corbeille, ou supprimer un dossier qui contient encore des e-mails, demande l’autorisation de suppression. Après un déplacement ou une suppression en masse, Claude affiche une carte avec Undo pendant 24 heures sur les boîtes IMAP."
       ],
       "steps": [
         "Demandez, par exemple : « Déplace les reçus de cette semaine dans le dossier Reçus. »",
@@ -183,7 +211,10 @@
         "Demandez « Quels e-mails sont programmés ? » pour voir la file d’attente.",
         "Demandez à en annuler un avant que son envoi ne commence.",
         "Donnez-lui les fichiers directement. Les fichiers d’autres e-mails ne peuvent pas être réutilisés ici.",
-        "Si l’approbation des envois est active, il attend d’abord dans Approbations."
+        "Avec Vérifier avant l’envoi, il attend d’abord dans Approbations. Approuvez-le avant que la demande n’expire."
+      ],
+      "body": [
+        "Si l’heure est passée au moment où vous approuvez, l’e-mail part aussitôt. Un e-mail programmé en retard d’un jour ou plus, ou concerné par la retenue d’un message envoyé à de nombreux destinataires, attend aussi dans Approbations."
       ],
       "links": [
         {
@@ -193,21 +224,94 @@
       ]
     },
     {
+      "id": "follow-ups-and-snooze",
+      "title": "Relancer et mettre en attente des e-mails",
+      "summary": "Avec Pro et Business, demandez à votre assistant de vous prévenir quand personne ne répond, ou de mettre un message en attente jusqu’à plus tard.",
+      "keywords": "relance rappel sans réponse rappelle-moi mettre en attente plus tard faire revenir dossier MCPEmails Snoozed",
+      "steps": [
+        "Demandez, par exemple : « Rappelle-moi si Ola n’a pas répondu dans 3 jours. »",
+        "Demandez, par exemple : « Mets ceci en attente jusqu’à lundi 09:00. »",
+        "Demandez « Quelles relances sont à traiter ? » pour les voir.",
+        "Demandez à marquer une relance comme faite, ou à annuler un rappel. Annuler une mise en attente fait revenir le message tout de suite."
+      ],
+      "body": [
+        "Un message mis en attente patiente dans le dossier MCPEmails Snoozed (un libellé sur Gmail) et revient dans la boîte de réception à l’heure que vous avez choisie. Une relance n’envoie rien : elle apparaît comme à traiter quand personne n’a répondu. Les deux fonctionnent sur nos serveurs, même quand le chat est fermé. Les relances demandent l’autorisation sur les automatisations et la mise en attente l’autorisation sur les dossiers."
+      ],
+      "links": [
+        {
+          "label": "Clés API",
+          "href": "/dashboard/keys"
+        }
+      ]
+    },
+    {
+      "id": "morning-brief",
+      "title": "Recevoir un brief du matin dans votre boîte",
+      "summary": "Avec Pro et Business, MCPEmails dépose chaque jour dans l’une de vos boîtes un résumé des nouveaux e-mails, des relances et des envois programmés.",
+      "keywords": "brief du matin résumé quotidien récapitulatif expéditeurs VIP fuseau horaire déposer dans boîte chaque jour pro business",
+      "steps": [
+        "Dans Paramètres, sous Espace de travail, repérez Brief du matin.",
+        "Cochez Déposer un brief du matin dans ma boîte de réception chaque jour.",
+        "Réglez Heure et Fuseau horaire, puis choisissez la boîte sous Déposer dans.",
+        "Sous Expéditeurs VIP, ajoutez une adresse ou un domaine par ligne. Leurs e-mails apparaissent en premier.",
+        "Choisissez Enregistrer."
+      ],
+      "body": [
+        "Seul un propriétaire ou un administrateur de l’espace de travail peut modifier le brief du matin. Il est ajouté directement à la boîte, pas envoyé comme un e-mail, et les jours sans nouveauté sont ignorés."
+      ],
+      "links": [
+        {
+          "label": "Paramètres",
+          "href": "/dashboard/settings"
+        }
+      ]
+    },
+    {
       "id": "signature-and-sender-name",
       "title": "Définir votre signature et votre nom d’expéditeur",
       "summary": "Chaque boîte a sa signature et son nom d’expéditeur. Réglez-les dans Boîtes ou via votre assistant.",
-      "keywords": "signature formule de politesse pied de page logo image nom d’expéditeur nom affiché nom de l’expéditeur réponse transfert html sender name",
+      "keywords": "signature pied de page logo image nom d’expéditeur nom affiché réponse transfert html signature de l’entreprise",
       "steps": [
-        "Dans Boîtes, cliquez sur la boîte, puis ouvrez Signature & sending.",
-        "Remplissez Nom d’expéditeur et choisissez Enregistrer le nom.",
-        "Sous Signature e-mail, utilisez Texte enrichi ou Source HTML, puis choisissez Enregistrer la signature.",
+        "Dans Boîtes, cliquez sur la boîte et ouvrez l’onglet Envoi.",
+        "Remplissez Nom d’expéditeur et enregistrez-le.",
+        "Sous Signature e-mail, utilisez Texte enrichi ou Source HTML.",
         "Sous Sur les réponses et transferts, choisissez Toujours ajouter, Première réponse seulement ou Ne jamais ajouter.",
-        "Activez Intégrer les images au message si votre logo ne s’affiche pas."
+        "Activez Intégrer les images au message si votre logo ne s’affiche pas. Les boîtes Outlook n’ont pas cette option. Enregistrez ensuite."
       ],
       "links": [
         {
           "label": "Boîtes",
           "href": "/dashboard/inboxes"
+        },
+        {
+          "label": "Signature de l'entreprise",
+          "href": "/help#article-instructions-for-your-ai"
+        }
+      ]
+    },
+    {
+      "id": "instructions-for-your-ai",
+      "title": "Donner des instructions permanentes à votre IA",
+      "summary": "Rédigez des instructions que voit chaque client IA qui utilise une boîte, par exemple au nom de qui signer ou quels e-mails laisser de côté.",
+      "keywords": "instructions pour votre IA instructions de boîte ton formule de politesse mention légale signature de l’entreprise",
+      "steps": [
+        "Dans Boîtes, cliquez sur la boîte et ouvrez l’onglet Accès et IA.",
+        "Écrivez sous Instructions pour votre IA et choisissez Enregistrer. Il faut Pro ou Business.",
+        "Avec Business, un propriétaire ou un administrateur peut couvrir toutes les boîtes de l’entreprise : dans Paramètres, repérez Boîtes de l'entreprise.",
+        "Remplissez Instructions pour toutes les IA et Signature de l'entreprise, puis choisissez Enregistrer.",
+        "Chaque personne ajoute Fonction et Téléphone à son profil dans Paramètres. Ils sont insérés dans la signature de l’entreprise."
+      ],
+      "body": [
+        "Les instructions propres à chaque boîte s’ajoutent à celles de l’entreprise. La signature de l’entreprise sert sur les boîtes communes à toute l’entreprise qui n’ont pas leur propre signature. Les boîtes privées gardent les réglages de leur propriétaire."
+      ],
+      "links": [
+        {
+          "label": "Boîtes",
+          "href": "/dashboard/inboxes"
+        },
+        {
+          "label": "Paramètres",
+          "href": "/dashboard/settings"
         }
       ]
     },
@@ -230,6 +334,56 @@
         {
           "label": "Tarifs",
           "href": "/pricing"
+        }
+      ]
+    },
+    {
+      "id": "calendars-and-contacts",
+      "title": "Ouvrir calendriers et contacts à votre assistant",
+      "summary": "Connectez un compte Outlook ou CalDAV/CardDAV pour que votre assistant puisse lire vos calendriers et vos carnets d’adresses.",
+      "keywords": "calendrier agenda contacts carnet d’adresses outlook caldav carddav icloud nextcloud événements disponibilités connecter",
+      "steps": [
+        "Dans la barre latérale, sous Outils, ouvrez Calendriers ou Contacts.",
+        "Ajoutez votre compte et choisissez le fournisseur.",
+        "Dans Calendriers, choisissez pour chaque calendrier : Privé, Voir mes disponibilités ou Voir les détails des événements. Chaque choix est enregistré aussitôt."
+      ],
+      "body": [
+        "L’accès est donné par clé API ou par connexion d’application, et il est distinct des e-mails : connecter une boîte ne partage aucun calendrier ni carnet d’adresses. Votre assistant ne peut utiliser que les calendriers que vous partagez. Quand il recherche une personne, il cherche dans les e-mails récents et dans tout carnet d’adresses connecté à cette clé."
+      ],
+      "links": [
+        {
+          "label": "Calendriers",
+          "href": "/dashboard/calendars"
+        },
+        {
+          "label": "Contacts",
+          "href": "/dashboard/contacts"
+        }
+      ]
+    },
+    {
+      "id": "collect-invoices",
+      "title": "Collecter factures et reçus",
+      "summary": "MCPEmails repère les factures et les reçus dans vos boîtes et peut les envoyer à votre comptable ou à votre logiciel de comptabilité.",
+      "keywords": "factures reçus comptable comptabilité collecte transférer zip csv aperçu fournisseur envoi automatique",
+      "steps": [
+        "Dans la barre latérale, ouvrez Factures.",
+        "Sous Aperçu des 30 derniers jours, choisissez vos boîtes et sélectionnez Rechercher. Rien n’est envoyé.",
+        "Sélectionnez Configurer la collecte et choisissez les boîtes et les Destinations.",
+        "Sous Envoi, choisissez Automatique, Vérifier avant l’envoi ou Collecte seule.",
+        "Choisissez Activer la collecte."
+      ],
+      "body": [
+        "L’aperçu est gratuit. La collecte automatique, l’envoi de documents et le téléchargement d’un ZIP demandent une formule payante. Seul le document est envoyé, sans la conversation. Avec Automatique, les documents incertains attendent votre vérification. Seuls les propriétaires et administrateurs de l’espace de travail peuvent gérer les factures."
+      ],
+      "links": [
+        {
+          "label": "Factures",
+          "href": "/dashboard/invoices"
+        },
+        {
+          "label": "Collecte de factures",
+          "href": "/invoice-collection"
         }
       ]
     },

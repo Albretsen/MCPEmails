@@ -38,8 +38,8 @@ Reconnect from the target inbox after consent changes.
 
 ## Operator checks
 
-Deploy the mail functions (mcp-server and client-api), outlook-token-refresh
-and the web dashboard together. No migration is required. Both credentials
+Deploy the mail functions (mcp-server, mcp-automations, mcp-inbox and
+client-api), outlook-token-refresh and the web dashboard together. No migration is required. Both credentials
 carry the target and principal inside the existing authenticated encryption.
 Older code cannot use these credentials. Keep refresh and mail workers on
 compatible versions. A revoked grant requires interactive reconnection.

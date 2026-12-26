@@ -268,7 +268,7 @@
     "authHelpOwnDomainWhere": "邮箱密码要在服务商列出邮箱地址的页面设置或重置。cPanel 中是 Email Accounts → Manage，Plesk 中是 Mail Accounts。",
     "appPasswordTryAnyway": "如果确定没有填错，请再点一次“连接”提交。",
     "appPasswordStepsIcloud": "Apple 称它为 App 专用密码。登录 account.apple.com，打开“登录与安全”→“App 专用密码”，生成一个。它是 16 个小写字母，分四组显示。",
-    "appPasswordStepsYahoo": "Yahoo 称它为 app password。打开 Account Security，选择“Generate app password”。它是 16 个小写字母，没有空格。",
+    "appPasswordStepsYahoo": "Yahoo 称之为应用密码。打开“账户安全”，在“External connections”下选择“Create app password”。它是 16 个小写字母，不含空格。",
     "appPasswordStepsZoho": "Zoho 称它为 application-specific password，在 Zoho Account 的 Security 中生成。还需要在 Zoho Mail 设置中开启 IMAP 服务，默认是关闭的。",
     "appPasswordStepsYandex": "Yandex 称它为 app password。请先在 Yandex Mail 设置中开启 IMAP 和“App passwords and OAuth tokens”，然后在 Yandex ID 的 Security 中创建一个 Mail 类型的应用专用密码。它是 16 个小写字母。",
     "appPasswordStepsFastmail": "Fastmail 称它为 app password。打开 Settings → Privacy and Security → App Passwords，创建一个有邮件访问权限的密码。它是 16 个小写字符。",

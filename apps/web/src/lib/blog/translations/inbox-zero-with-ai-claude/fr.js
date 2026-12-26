@@ -5,7 +5,7 @@ const translation = {
   coverAlt: 'Atteignez l\'inbox zero avec l\'IA : Claude trie, archive et rédige des réponses dans votre vraie boîte mail via MCP',
   content: `L'inbox zero a toujours eu le même problème : y parvenir vous coûte une heure que vous n'avez pas, et demain vous voilà revenu à cinquante non lus. Un agent IA change le calcul. Au lieu de trier vous-même les messages un par un, vous dites à Claude ce que signifie « traité » et il s'occupe de toute la boîte d'un coup, en triant, archivant, étiquetant et rédigeant des réponses sur votre *vrai* courrier, en direct.
 
-Ce guide, c'est la routine : une boucle reproductible à lancer chaque matin, les prompts exacts qui la pilotent et la seule règle qui la rend sûre (rien n'est jamais stocké). Il part du principe que Claude peut déjà voir votre boîte mail. Si ce n'est pas encore le cas, commencez par [comment connecter Gmail à Claude](/blog/connect-gmail-to-claude) (ou le [guide Outlook et Microsoft 365](/blog/connect-outlook-microsoft-365-ai-agent-mcp)) : cela prend environ deux minutes. Revenez ensuite. Sur iCloud, Fastmail ou un autre hôte IMAP, suivez plutôt le [guide de connexion des e-mails à Claude](/blog/connect-claude-to-email).
+Ce guide, c'est la routine : une boucle reproductible à lancer chaque matin, les prompts exacts qui la pilotent et la seule règle qui la rend sûre (les e-mails que lit Claude ne sont jamais stockés). Il part du principe que Claude peut déjà voir votre boîte mail. Si ce n'est pas encore le cas, commencez par [comment connecter Gmail à Claude](/blog/connect-gmail-to-claude) (ou le [guide Outlook et Microsoft 365](/blog/connect-outlook-microsoft-365-ai-agent-mcp)) : cela prend environ deux minutes. Revenez ensuite. Sur iCloud, Fastmail ou un autre hôte IMAP, suivez plutôt le [guide de connexion des e-mails à Claude](/blog/connect-claude-to-email).
 
 ## Pourquoi l'« inbox zero » est enfin réaliste avec l'IA
 
@@ -43,9 +43,9 @@ C'est la partie qui vous fait vraiment gagner l'heure. Claude crée de vrais \`d
 
 **5. Reportez le reste.**
 
-> « Programme un rappel de relance pour les deux fils sur lesquels je n'ai pas tranché, pour demain matin. »
+> « Mets en attente jusqu'à demain 08:00 les deux fils sur lesquels je n'ai pas tranché. »
 
-Tout ce que vous ne pouvez pas régler reçoit un rappel \`schedule\`, pour qu'il sorte de votre tête sans quitter votre boîte à jamais. C'est ça, l'inbox zero : rien de non traité, rien d'oublié.
+Tout ce que vous ne pouvez pas régler est mis en attente avec l'outil \`reminder\` : le message quitte la boîte et revient à l'heure que vous fixez, pour qu'il sorte de votre tête sans être oublié. La mise en attente et les rappels de relance font partie des formules Pro et Business. C'est ça, l'inbox zero : rien de non traité, rien d'oublié.
 
 ## Faites-en une habitude, pas une corvée
 

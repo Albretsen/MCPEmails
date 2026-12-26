@@ -30,7 +30,7 @@ O MCPEmails lembra o estado de uma solicitação de saída por 24 horas, usando 
 
 Se a mesma chave vier acompanhada de dados de mensagem diferentes, o MCPEmails devolve um conflito em vez de adivinhar qual versão você queria. E quando o resultado no provedor é realmente incerto, o produto continua conservador: ele evita transformar incerteza em um segundo envio.
 
-Essa é a troca certa. Um fluxo pode pedir uma decisão humana quando necessário; ele não deve "resolver" a incerteza mandando e-mail duas vezes para alguém.
+Essa é a troca certa. Um fluxo pode conferir em vez de adivinhar: \`email_read\` com a ação \`send_status\` recebe a chave de idempotência, ou o send ID do resultado do envio, e diz se aquele envio saiu, sem enviar nada. Você também pode consultar um envio pelo send ID na página **Segurança** do painel. Um fluxo não deve "resolver" a incerteza mandando e-mail duas vezes para alguém.
 
 ## Idempotência e aprovação humana trabalham juntas
 
@@ -44,7 +44,7 @@ Os destinatários nunca deveriam saber que o seu agente repetiu uma solicitaçã
 
 É um detalhe pequeno de produto com um grande retorno em confiança. Ele permite usar um agente de IA para trabalho de verdade na caixa de entrada sem criar uma nova carga operacional a cada soluço temporário da rede.
 
-Se você está montando seu primeiro fluxo de envio, comece com rascunhos e uma etapa de revisão. Depois ative o envio com aprovação obrigatória na caixa, se as mensagens forem de alto risco. A segurança para novas tentativas já está lá quando o fluxo precisar; você não precisa de um conjunto separado de ferramentas contra duplicação.`,
+Se você está montando seu primeiro fluxo de envio, comece com rascunhos e uma etapa de revisão. Depois defina a **Regra de envio** da caixa como **Revisar antes de enviar**, se as mensagens forem de alto risco. A segurança para novas tentativas já está lá quando o fluxo precisar; você não precisa de um conjunto separado de ferramentas contra duplicação.`,
 };
 
 export default translation;

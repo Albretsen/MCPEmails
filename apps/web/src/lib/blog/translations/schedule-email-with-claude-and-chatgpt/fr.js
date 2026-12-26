@@ -34,6 +34,8 @@ En coulisses, l'assistant appelle l'outil \`schedule\` avec l'action \`create\`,
 
 Si le serveur de messagerie refuse le message avant d'en accepter la moindre partie, le répartiteur réessaie chaque minute pendant 15 minutes au plus après l'heure d'envoi. Si la boîte a été déconnectée entre-temps, le message n'est pas envoyé du tout.
 
+Si la **Règle d’envoi** de la boîte est **Vérifier avant l’envoi**, l'e-mail programmé attend d'abord sur la page **Approbations** du tableau de bord. Ouvrez la demande, lisez-la et cliquez sur **Approuver et programmer** ; l'assistant ne peut pas l'approuver à votre place. L'e-mail part ensuite à l'heure que vous avez fixée, ou tout de suite si cette heure est déjà passée. Une demande que personne n'approuve expire, après un jour sauf si un propriétaire ou un administrateur de l'espace de travail a choisi un délai plus long, et rien n'est envoyé. Un e-mail programmé retenu par un blocage de sécurité, ou en retard d'un jour ou plus, va lui aussi dans **Approbations** et attend une personne.
+
 ## Des prompts qui programment sans accroc
 
 > Rédige un court message de remerciement à dana@example.com pour l'appel d'aujourd'hui et programme-le pour lundi à 09:00, Europe/Oslo. Montre-moi le texte et l'heure d'envoi avant de le programmer.
@@ -63,8 +65,8 @@ La confirmation donne l'heure en UTC. Demandez à l'assistant de vous la relire 
 
 ## Ce que la programmation ne fait pas
 
-- **Répondre dans un fil.** Un e-mail programmé est un nouveau message avec son propre objet : il ne s'insère pas dans le fil comme une réponse. Pour une réponse qui doit rester dans la conversation, demandez à l'assistant d'enregistrer un brouillon de réponse (\`draft\` avec l'action \`reply\`) et envoyez-le vous-même le moment venu.
-- **Reprendre une pièce jointe d'un autre e-mail.** Le fichier doit être inclus dans la demande elle-même, 10 Mo au total. Un envoi immédiat peut joindre un fichier directement depuis un message de votre boîte ; un envoi programmé ne le peut pas.
+- **Répondre dans un fil sur Outlook.** Sur les boîtes Gmail et IMAP, une réponse programmée reste dans son fil : demandez à l'assistant de programmer une réponse à ce message. Sur une boîte Outlook, un e-mail programmé part comme un nouveau message : pour une réponse, demandez donc à l'assistant d'enregistrer un brouillon de réponse (\`draft\` avec l'action \`reply\`) et envoyez-le vous-même le moment venu.
+- **Reprendre une pièce jointe d'un autre e-mail.** Le fichier doit être inclus dans la demande elle-même, 15 Mo au total. Un envoi immédiat peut joindre un fichier directement depuis un message de votre boîte ; un envoi programmé ne le peut pas.
 - **Se répéter.** Chaque e-mail programmé part une seule fois. Pour un rappel hebdomadaire, il faut programmer chaque envoi.
 - **Tomber à la seconde près.** La file est consultée une fois par minute.
 

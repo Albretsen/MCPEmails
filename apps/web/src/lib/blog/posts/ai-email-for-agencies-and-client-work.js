@@ -8,7 +8,7 @@ const post = {
     'One AI agent working across separate client mailboxes with scoped access, MCPEmails',
   authorId: 'asgeir',
   publishedAt: '2026-09-15T09:00:00.000Z',
-  updatedAt: '2026-12-15T00:00:00.000Z',
+  updatedAt: '2026-12-26T00:00:00.000Z',
   tags: ['Agencies', 'Teams', 'Security', 'Email'],
   featured: false,
   content: `If you run email for more than one client, you live by one rule: nothing from client A may surface in a thread for client B. An AI agent does not change that rule, it makes it easier to break. One agent holding one credential that reaches every mailbox you manage is a careless prompt away from quoting the wrong invoice to the wrong person.
@@ -23,7 +23,7 @@ A workspace is the unit of separation. Inboxes, members, API keys, and activity 
 
 Suppose Acme and Bolt both have a support@ inbox. Before a client call, open a fresh chat with only the Acme connection enabled and ask it to list the available inboxes. If Bolt appears, stop and check the connection and workspace before asking for a summary. Keep a separate conversation for Bolt so earlier replies stay out of the next briefing.
 
-More than one workspace is a **Business** feature. Business is billed per person who connects a mailbox, and someone who works in several of your workspaces counts once. Anyone without a mailbox of their own costs nothing, and mailboxes shared with the team come as a block included, with a per-mailbox price for each one after that. The subscription attaches to your account rather than to one workspace, so one Business subscription covers every client workspace you create. Name each after the client, connect only that client's inboxes inside it, and switch between them in the dashboard sidebar.
+More than one workspace is a **Business** feature. Members cost nothing extra. A block of mailboxes is included, with a per-mailbox price for each one after that. The subscription attaches to your account rather than to one workspace, so one Business subscription covers every client workspace you create. Name each after the client, connect only that client's inboxes inside it, and switch between them in the dashboard sidebar.
 
 Below Business the plans are one person in one workspace: **Pro** for someone running a business across several inboxes, **Personal** for a few, **Free** for one. Cheaper, and every mailbox shares one blast radius. Current prices and inbox counts are on [pricing](/pricing), and the [provider matrix](/docs/providers) covers each provider.
 
@@ -72,11 +72,11 @@ Add capability one scope at a time, when a task needs it. Granting too little is
 
 ## The approval hold on outgoing mail
 
-For mail reaching a client’s customer, choose dashboard review or inline review on that mailbox. Both modes hold an assistant’s send for a signed-in approver. Chat confirmation alone leaves the send decision with the assistant.
+For mail reaching a client’s customer, set that mailbox’s sending rule to **Review before sending**. It holds an assistant’s send for a signed-in approver, and **Show review card in chat** adds a card in the conversation. **Confirm in chat** alone leaves the send decision with the assistant.
 
 On a company mailbox, a workspace owner or admin decides. On a private mailbox, only the mailbox owner decides. Give the designated reviewer access to the company mailbox so they can inspect the content.
 
-For a reviewer with mailbox access, the review screen shows the sender, the To and Cc recipients, a count of any Bcc recipients, the subject, attachments, and the text, with any HTML shown as source rather than rendered. A pending request expires after 24 hours. The hold works on every plan, Free included. More in [human approval for AI agent email sends](/blog/approve-ai-agent-email-sends).
+For a reviewer with mailbox access, the review screen shows the sender, the To and Cc recipients, a count of any Bcc recipients, the subject, attachments, and the text, with any HTML shown as source rather than rendered. A pending request expires after 1 day, unless an owner or admin changes that under **Settings** on the **Approvals** page. The hold works on every plan, Free included. More in [human approval for AI agent email sends](/blog/approve-ai-agent-email-sends).
 
 ## Shared mailboxes like support@ and billing@
 
@@ -98,7 +98,7 @@ Rehearse this before you need it. Each is one action in the dashboard.
 - **Disconnect the inbox.** Disconnect the mailbox when the engagement ends and check any pending work separately.
 - **Revoke at the provider.** Have the client delete the app password or revoke the Microsoft grant. That path does not involve you, which is why it reassures them.
 
-There is no ownership transfer, so you cannot hand a workspace over at the end of a project. A client taking mail in-house opens their own account and connects their own inboxes.
+You can hand a workspace over at the end of a project. On the **Members** page, choose the client's person under **New owner** and click **Make owner**. You become an admin and can then leave. Agree on who pays for the plan first. A client who prefers a clean start opens their own account and connects their own inboxes.
 
 ## What you can and cannot promise a client
 

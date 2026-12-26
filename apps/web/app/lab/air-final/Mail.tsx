@@ -95,8 +95,8 @@ export function Permissions() {
       <div className={s.rules}>
         <h3>Start with read-only access</h3>
         <p>
-          Let your assistant search and read email while keeping changes and sending switched off. Set
-          permissions separately for each inbox.
+          Let your assistant search and read email while keeping changes and sending switched off. Choose
+          what each AI app may do and which inboxes it can reach.
         </p>
         <h3>Keep the final say on every send</h3>
         <p>
@@ -106,7 +106,8 @@ export function Permissions() {
         <h3>Know where your messages go</h3>
         <p>
           MCPEmails fetches mail from your provider on request and passes results to your AI app. Scheduled
-          messages and emails awaiting approval are stored encrypted.
+          messages and emails awaiting approval are stored encrypted. Follow-ups, snoozes and automation
+          logs keep some message details.
         </p>
         <a href="/security">Explore mailbox permissions →</a>
       </div>

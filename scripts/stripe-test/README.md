@@ -79,15 +79,15 @@ customer inside a clock, then advance it) because they depend on time passing.
 | # | Case | What it proves | Expected |
 | --- | --- | --- | --- |
 | 1 | Free → Pro monthly, card succeeds | the happy path | `workspaces.plan='solo'`, `user_billing.subscription_status='active'`, `checkout_completed` recorded |
-| 2 | Free → Pro **annual** | the annual preselect (808d71d) sends the yearly price | subscription interval `year`, amount 27600 |
-| 3 | Free → Team monthly | second tier maps correctly | `plan='pro'`, amount 7900 |
+| 2 | Free → Pro **annual** | the annual preselect (808d71d) sends the yearly price | subscription interval `year`, amount 18240 (needs `STRIPE_PRICE_SOLO_YEARLY_V2`) |
+| 3 | Free → Business monthly | second tier maps correctly | `plan='pro'`, amount 3900 (needs `STRIPE_PRICE_BUSINESS_MONTHLY`) |
 | 4 | Card declined | no phantom activation | plan stays `free`, no `checkout_completed` |
 | 5 | 3DS card, complete the challenge | SCA works — matters for a Norway-based seller billing the EU/UK | activates only after the challenge |
 | 6 | 3DS card, **abandon** the challenge | incomplete checkouts don't grant access | plan stays `free` |
 | 7 | Pro → Team while subscribed | in-place plan change (6fae083), not a 409 dead end | price swapped on the *existing* subscription, prorations on next invoice, no immediate charge |
 | 8 | Cancel via portal | cancel at period end, keep access | `cancel_at_period_end=true`, plan retained until period end |
 | 9 | Advance clock past renewal | renewal keeps the plan | new invoice paid, plan unchanged |
-| 10 | Renewal fails (`...0341`) | **known gap** — the webhook handles no `invoice.*` events at all, so dunning only surfaces via `customer.subscription.updated` status | observe whether `past_due` downgrades; if nothing happens, that is the gap, not a test failure |
+| 10 | Renewal fails (`...0341`) | `invoice.payment_failed` is handled, next to the `customer.subscription.updated` status | record the status change, the payment notice and whether `past_due` keeps the plan |
 | 11 | Replay a webhook (`stripe events resend <id>`) | idempotency via `stripe_webhook_events` | second delivery is a no-op, no duplicate funnel row |
 | 12 | Buy on a **comped** account | the comped guard (ca5e5b8) | refused; a comped account must not be charged for access it already has |
 | 13 | Buy on a **grandfathered** user | repricing didn't break existing users | purchase succeeds, `unlimited_inboxes` still true |
@@ -109,24 +109,24 @@ Already instrumented, and captured by `report.sh`:
 - `stripe_webhook_events` — the idempotency ledger
 - Stripe-side subscriptions and invoices, pulled from the API
 
-Two recording gaps worth knowing before you start:
+Two things worth knowing before you start:
 
 - **Raw webhook payloads are not stored.** `stripe_webhook_events` keeps only
   `event_id`, `event_type`, `event_created`, `stripe_customer_id`,
   `processed_at`. For post-hoc analysis, Stripe retains full events for 30 days
   via `stripe events list`; `stripe listen` also prints them, so tee it to a
   file if you want a permanent copy.
-- **No `invoice.*` handling.** The webhook handles exactly four event types:
-  `checkout.session.completed`, `customer.subscription.created`, `.updated`,
-  `.deleted`. Failed payments, renewals and dunning are only visible through
-  subscription status transitions.
+- **More than subscription events.** The webhook also handles Checkout expiry
+  and delayed payment, `invoice.*` (failed, action required, paid, voided),
+  `charge.refunded` and `charge.dispute.created`. The list is in
+  `apps/web/app/api/stripe/webhook/route.ts`; forward all of them when testing.
 
 ## Live-mode audit (read-only, no purchase)
 
 Separately from the test matrix, confirm live configuration hasn't drifted:
 
-- the four live price ids resolve and carry the expected amounts
-  (2900 / 27600 / 7900 / 75600) and `tax_behavior=exclusive`
+- the six live price ids resolve and carry the expected amounts (Personal
+  900 / 8640, Pro 1900 / 18240, Business 3900 / 37440)
 - `STRIPE_PORTAL_CONFIGURATION_ID` on Vercel is the dedicated
   `bpc_1U6D4JARrgumc6cqsL9BChNE`, not the account default, which belongs to the
   unrelated `Harbor` product

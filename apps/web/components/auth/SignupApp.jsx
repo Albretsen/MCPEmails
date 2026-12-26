@@ -24,8 +24,9 @@ import { isSsoRequiredError } from '@/lib/sso/enforcement';
 import { ThemeBtn, Spinner, GoogleIcon, GitHubIcon, MicrosoftIcon, SocialButton, OrDivider } from './AuthShared';
 import { microsoftSignInEnabled } from '@/lib/auth/microsoft-flag.mjs';
 import { useDocumentTitle } from '../i18n/useDocumentTitle';
+import { localizedHref } from '@/i18n/language-switcher.mjs';
 
-export function SignupApp({ pilot = false, redirectTo = null, connectProvider = null, connectClient = null, authorizing = null }) {
+export function SignupApp({ pilot = false, redirectTo = null, connectProvider = null, connectClient = null, authorizing = null, emailFirst = false }) {
   const t = useTranslations('auth');
   const locale = useLocale();
   const airEnglish = useAir() && locale === 'en';
@@ -282,15 +283,17 @@ export function SignupApp({ pilot = false, redirectTo = null, connectProvider = 
     </label>
   );
 
-  const socialButtons = (
+  const googleButton = (
+    <SocialButton
+      icon={<GoogleIcon />}
+      label={t('shared.continueWithGoogle')}
+      loading={socialLoading === 'google'}
+      onClick={handleGoogleSignIn}
+      disabled={anyBusy}
+    />
+  );
+  const otherButtons = (
     <>
-      <SocialButton
-        icon={<GoogleIcon />}
-        label={t('shared.continueWithGoogle')}
-        loading={socialLoading === 'google'}
-        onClick={handleGoogleSignIn}
-        disabled={anyBusy}
-      />
       {microsoftSignInEnabled() && (
         <SocialButton
           icon={<MicrosoftIcon />}
@@ -307,9 +310,13 @@ export function SignupApp({ pilot = false, redirectTo = null, connectProvider = 
         onClick={handleGitHubSignIn}
         disabled={anyBusy}
       />
-      <OrDivider />
     </>
   );
+  // Above the form, Google first. Where Google's sign-in page does not load
+  // (src/lib/auth/signin-order.mjs) they go below it instead, Google last.
+  const socialButtons = emailFirst
+    ? <><OrDivider />{otherButtons}{googleButton}</>
+    : <>{googleButton}{otherButtons}<OrDivider /></>;
 
   return (
     <div className="auth-shell auth-entry">
@@ -317,7 +324,7 @@ export function SignupApp({ pilot = false, redirectTo = null, connectProvider = 
       <div className="auth-wrap">
         {/* Inside an AI app's connect flow, Back to home would drop the request. */}
         {!authorizing && (
-          <a className="auth-back" href="/">
+          <a className="auth-back" href={localizedHref(locale, '/')}>
             <MIcon name="arrow" size={14} color="currentColor" strokeWidth={2} />
             {t('shared.backToHome')}
           </a>
@@ -339,7 +346,7 @@ export function SignupApp({ pilot = false, redirectTo = null, connectProvider = 
             {airEnglish && !authorizing && (
               <p className="sub">One inbox free. Choose what your AI can do when you connect your mailbox.</p>
             )}
-            {socialButtons}
+            {!emailFirst && socialButtons}
             {serverError && (
               <div
                 role="alert"
@@ -383,11 +390,12 @@ export function SignupApp({ pilot = false, redirectTo = null, connectProvider = 
               </MBtn>
               <p className="auth-legal">
                 {t.rich('signup.legalNotice', {
-                  terms: (c) => <a href={redirectTo === '/onboarding/mobile/return' ? '/terms?view=reader' : '/terms'} target="_blank" rel="noopener noreferrer">{c}</a>,
-                  privacy: (c) => <a href={redirectTo === '/onboarding/mobile/return' ? '/privacy?view=reader' : '/privacy'} target="_blank" rel="noopener noreferrer">{c}</a>,
+                  terms: (c) => <a href={redirectTo === '/onboarding/mobile/return' ? '/terms?view=reader' : localizedHref(locale, '/terms')} target="_blank" rel="noopener noreferrer">{c}</a>,
+                  privacy: (c) => <a href={redirectTo === '/onboarding/mobile/return' ? '/privacy?view=reader' : localizedHref(locale, '/privacy')} target="_blank" rel="noopener noreferrer">{c}</a>,
                 })}
               </p>
             </form>
+            {emailFirst && socialButtons}
             <div className="auth-footer">
               {t('signup.haveAccountPrefix')}<a href={withConnectIntent(getSafeRedirect() ? `/login?redirect=${encodeURIComponent(getSafeRedirect())}` : '/login', connectProvider)}>{t('signup.signIn')}</a>
             </div>

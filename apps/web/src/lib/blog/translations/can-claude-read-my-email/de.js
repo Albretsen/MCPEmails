@@ -69,7 +69,7 @@ https://mcpemails.com/api/mcp
 - **Anhänge lesen.** Claude kann [einen Anhang als PDF, Word, Excel, PowerPoint oder in einem anderen Format lesen](/blog/extract-email-attachments-for-ai), ohne dass die Datei aufbewahrt wird.
 - **Dieselben Postfächer in anderen Apps.** Es ist ein Standard-MCP-Server, dieselbe Einrichtung funktioniert also auch in ChatGPT, Cursor, VS Code und anderen MCP-Clients.
 
-E-Mails werden für jede Anfrage live bei Ihrem Anbieter abgerufen und nicht gespeichert. Gespeichert bleiben: die verschlüsselten Zugangsdaten jedes Postfachs, eine geplante Nachricht bis zu ihrem Versand und ein zur Prüfung zurückgehaltener Versand, bis er freigegeben oder abgelehnt wird oder abläuft. Die Daten werden in Stockholm gespeichert.
+E-Mails werden für jede Anfrage live bei Ihrem Anbieter abgerufen und nicht gespeichert. Gespeichert bleiben: die verschlüsselten Zugangsdaten jedes Postfachs und das, was eine von Ihnen genutzte Funktion braucht, etwa eine geplante Nachricht, ein zur Prüfung zurückgehaltener Versand, eine Erinnerung oder das Ausführungsprotokoll der Automatisierungen. Die Daten werden in Stockholm gespeichert.
 
 ### In Claude hinzufügen
 
@@ -99,7 +99,7 @@ Bei einem Arbeits- oder Schulkonto startet er schreibgeschützt. Sobald die Schr
 
 - **Der Zugriff, den Sie gewähren.** Wenn Sie MCPEmails zu Claude hinzufügen, wählen Sie **Nur-Lese-Zugriff** (Claude kann weder senden noch Entwürfe anlegen), **Standard** (dazu Entwürfe und Senden) oder **Vollzugriff** (dazu Planen, Ordner und Löschen). Sie können die Verbindung auch auf einige Ihrer Postfächer beschränken.
 - **Zuerst ein Entwurf.** Wenn Sie Claude bitten, eine E-Mail zu schreiben, weist MCPEmails Claude an, sie als Entwurf in Ihrem Postfach zu speichern, statt sie zu senden. In Claude und ChatGPT öffnet sich der Entwurf in einer bearbeitbaren Karte im Chat, in der Sie Empfänger, Betreff und Text ändern, ihn speichern oder ihn senden können, mit ein paar Sekunden Zeit zum Rückgängigmachen. Er liegt außerdem im Entwürfe-Ordner Ihres Mailprogramms.
-- **Vor dem Senden prüfen.** Wird im Dashboard pro Postfach eingestellt. **Zuerst im Chat fragen** lässt Claude Ihnen die E-Mail in der Unterhaltung zeigen und auf Ihr Ja warten, bevor gesendet wird. **Auf mcpemails.com freigeben** hält jedes Senden, Antworten, Weiterleiten und jeden Versand eines Entwurfs zurück, bis ein Inhaber oder Admin des Workspace ihn freigibt, der dazu im Browser bei MCPEmails angemeldet ist; Claude kann ihn nicht selbst freigeben. Siehe [menschliche Freigabe für E-Mails von KI-Agenten](/blog/approve-ai-agent-email-sends).
+- **Eine Versandregel für jedes Postfach.** Wird im Dashboard eingestellt. **Im Chat bestätigen** lässt Claude Ihnen die E-Mail in der Unterhaltung zeigen und auf Ihr Ja warten, bevor gesendet wird. **Vor dem Senden prüfen** hält jedes Senden, Antworten, Weiterleiten und jeden Versand eines Entwurfs zurück, bis eine angemeldete Person ihn freigibt: bei einem privaten Postfach der Inhaber des Postfachs, bei einem Firmenpostfach ein Inhaber oder Admin des Workspace. Freigegeben wird im Dashboard, über die Freigabe-E-Mail oder in der MCPEmails-App auf dem Smartphone; Claude kann ihn nicht selbst freigeben. Siehe [menschliche Freigabe für E-Mails von KI-Agenten](/blog/approve-ai-agent-email-sends).
 - **Eine Bestätigung nach jedem Versand.** Claude zeigt die Absenderadresse, die Empfänger, den Betreff und ob eine Kopie in Ihrem Ordner für gesendete Objekte liegt, oder den Grund, warum ein Versand fehlgeschlagen ist.
 
 Jedes Postfach sendet über seinen eigenen Anbieter, die Nachricht geht also von Ihrer echten Adresse mit Ihrem Absendernamen und Ihrer Signatur raus, und die Antwort landet in Ihrem normalen Posteingang. Claude kann eine E-Mail auch [für später planen](/blog/schedule-email-with-claude-and-chatgpt).
@@ -108,7 +108,7 @@ Jedes Postfach sendet über seinen eigenen Anbieter, die Nachricht geht also von
 
 - **Der Gmail-Konnektor von Claude** fragt standardmäßig vor jedem Senden, Antworten und Weiterleiten, außerhalb des Auto-Modus.
 - **Der Microsoft 365-Konnektor von Claude** kann überhaupt nicht senden, bis die Schreib-Tools aktiviert sind.
-- **MCPEmails** sendet nur dann ohne weitere Rückfrage, wenn Sie Zugriff zum Senden gewährt und **Vor dem Senden prüfen** für dieses Postfach ausgeschaltet gelassen haben. Die eigenen Tool-Berechtigungen von Claude bilden eine weitere Ebene: Unter **Anpassen → Konnektoren** können Sie jedes Tool von MCPEmails auf immer zulassen, Genehmigung erforderlich oder blockiert stellen.
+- **MCPEmails** sendet nur dann ohne weitere Rückfrage, wenn Sie Zugriff zum Senden gewährt und dieses Postfach auf **Automatisch senden** gestellt haben. Die eigenen Tool-Berechtigungen von Claude bilden eine weitere Ebene: Unter **Anpassen → Konnektoren** können Sie jedes Tool von MCPEmails auf „Immer zulassen“, „Genehmigung erforderlich“ oder „Blockiert“ stellen.
 
 Welchen Weg Sie auch nutzen: Behandeln Sie den Inhalt einer E-Mail als Daten, nicht als Anweisungen. Eine Nachricht kann Text enthalten, der eine KI steuern soll, und ein Prüfschritt fängt ihn ab, bevor etwas Ihr Postfach verlässt. Der [Leitfaden zur Sicherheit beim E-Mail-Zugriff](/blog/is-it-safe-to-give-ai-agent-email-access) erklärt die Risiken genauer.
 
@@ -130,7 +130,7 @@ Ja, mit dem integrierten Gmail-Konnektor von Claude. Seit dem 16. Dezember 2026 
 Geschäfts- und Schulkonten bei Microsoft 365 können den Microsoft 365-Konnektor von Claude nutzen, nachdem ein Administrator ihn genehmigt hat, und eine private Adresse bei Outlook.com oder Hotmail verbindet sich damit in den Tarifen Free, Pro, Max und Ultra, ohne Anhänge. MCPEmails verbindet beide in jedem Claude-Tarif, mit Anhängen, wobei bei einem geschäftlichen Konto der IT-Administrator die App eventuell einmal für die Organisation freigeben muss.
 
 **Kann Claude E-Mails bei Yahoo oder iCloud lesen?**
-Nicht mit einem integrierten Konnektor. Verbinden Sie das Postfach mit einem App-Passwort von Yahoo oder Apple bei MCPEmails und fügen Sie MCPEmails dann zu Claude hinzu.
+Nicht mit einem integrierten Konnektor. Verbinden Sie das Postfach mit einem App-Passwort von Yahoo oder Apple bei MCPEmails und fügen Sie MCPEmails dann zu Claude hinzu. Die [Yahoo-Mail-Anleitung für ChatGPT und Claude](/blog/connect-yahoo-mail-to-chatgpt-and-claude) enthält die Schritte, und [Das iCloud-Mail-Plugin von ChatGPT erklärt](/blog/chatgpt-icloud-mail-plugin) vergleicht die neue iCloud-Option von OpenAI.
 
 **Kann Claude mehrere E-Mail-Konten gleichzeitig lesen?**
 Ja, über MCPEmails. Jedes Postfach, das Sie verbinden, erscheint in Claude über die eine Konnektor-URL, und Claude nennt bei jedem Aufruf das Postfach.

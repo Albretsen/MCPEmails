@@ -51,9 +51,9 @@ tells the agent how to add the MCP server and how to use its tools well.
    Then `/reload mcp` in a running Hermes session, or start a new one.
 
 3. Approve the scopes in the browser. Leave `send:email` unticked if the agent
-   should only read and draft. For an agent other people can message, turn on
-   human approval for the inbox in the MCPEmails dashboard so every send waits
-   for a person.
+   should only read and draft. For an agent other people can message, set the
+   inbox's sending rule to **Review before sending** in the MCPEmails dashboard
+   (Inboxes, the inbox, Sending rule), so every send waits for a person.
 
 Headless server with no browser: create a scoped key in Dashboard, API Keys,
 store it as `MCPEMAILS_API_KEY`, and send it as an `Authorization: Bearer`
@@ -68,7 +68,12 @@ header on the server entry instead of `auth: oauth`.
 - Prefer `draft` over sending when the user has not clearly asked to send. A
   draft lands in the user's own Drafts folder.
 - When a tool answers that a send is waiting for approval, tell the user it is
-  held in their MCPEmails dashboard. Do not retry the send.
+  held and give them the review link from the answer. Do not retry the send.
+- When a send is refused with `chat_confirmation_required`, show the user the
+  message, ask for a yes, then repeat the same call with the `confirmation` code
+  from the answer.
+- If a send times out, ask `email_read` with `action: "send_status"` whether it
+  went out before sending again.
 - Never delete mail unless the user asked for that exact deletion.
 - New mail does not wake the agent: the MCP connection never pushes. Check on a
   schedule if the user wants regular triage. On Pro and Business, a webhook can

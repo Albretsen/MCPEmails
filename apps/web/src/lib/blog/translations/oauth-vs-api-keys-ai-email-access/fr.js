@@ -8,7 +8,7 @@ Il ne s’agit pas d’un compromis entre sécurité et commodité où vous sacr
 
 ## La recommandation en 30 secondes
 
-Utilisez **OAuth** quand votre client MCP le prend en charge. Cela concerne aujourd’hui claude.ai, Claude Desktop et Cursor. Vous collez une URL, vous vous connectez, vous approuvez les scopes, et c’est terminé. Aucun secret à copier, aucun secret à stocker, aucun secret à divulguer.
+Utilisez **OAuth** quand votre client MCP le prend en charge. Cela concerne aujourd’hui claude.ai, Claude Desktop, Cursor et VS Code. Vous collez une URL, vous vous connectez, vous approuvez les scopes, et c’est terminé. Aucun secret à copier, aucun secret à stocker, aucun secret à divulguer.
 
 Utilisez une **clé API** quand votre client n’a pas de flux OAuth. Cline, l’assistant IA de JetBrains, une tâche cron Python, un script shell qui fait transiter du JSON-RPC via cURL : tous ont besoin d’un jeton bearer. Vous en créez un dans le tableau de bord, vous le restreignez, vous le copiez une fois, et vous le passez dans l’en-tête \`Authorization\`.
 
@@ -18,7 +18,7 @@ Si les deux sont possibles pour un même client, choisissez OAuth. Moins de secr
 
 OAuth est le chemin sans clé. Au lieu de générer vous-même un identifiant et de le coller quelque part, le client et le serveur le négocient directement, et le jeton vit à l’intérieur du client plutôt que dans un fichier de configuration que vous gérez.
 
-Dans claude.ai, le flux est le suivant : **Customize → Connectors → Add connector → coller l’URL → Connect → se connecter et approuver.** L’URL est le point de terminaison MCP, \`https://mcpemails.com/api/mcp\`. Une fois que vous avez approuvé, l’agent a accès et vous n’avez jamais touché à un secret.
+Dans claude.ai, le flux est le suivant : **Customize → Connectors → + Add → Add custom connector → coller l’URL → Continue → Add → se connecter et approuver.** L’URL est le point de terminaison MCP, \`https://mcpemails.com/api/mcp\`. Une fois que vous avez approuvé, l’agent a accès et vous n’avez jamais touché à un secret.
 
 En coulisses, c’est un OAuth standard et à jour :
 
@@ -33,7 +33,7 @@ L’avantage concret : le jeton n’apparaît jamais sous la forme d’une chaî
 
 Certains clients ne parlent pas OAuth. Ce n’est pas un reproche. Cline, JetBrains et tout ce que vous écrivez vous-même attendent simplement un jeton bearer, qui est la manière plus ancienne, et parfaitement valable, d’authentifier une machine.
 
-Vous en créez une dans **Dashboard → API Keys** :
+Vous en créez une dans **Tableau de bord → Clés API** :
 
 1. Nommez la clé d’une façon qui vous parlera plus tard (\`cline-laptop\`, \`triage-cron\`).
 2. Choisissez ses scopes : partez de \`read:email\`, ajoutez \`send:email\` seulement si elle doit envoyer, et les scopes dossiers, suppression, brouillons, contacts, planification et automatisations seulement si la tâche en a besoin.
@@ -76,7 +76,7 @@ Votre client est claude.ai, Claude Desktop ou Cursor. Vous ne voulez aucun secre
 
 Votre client n’a pas de support OAuth : Cline, JetBrains, les exécuteurs d’outils façon OpenAI, ou votre propre code. Vous scriptez contre le point de terminaison avec cURL ou un petit programme. Vous avez besoin d’un identifiant stable qu’un processus sans interface peut utiliser sans qu’un humain ait à cliquer sur un écran de consentement. Une clé restreinte est exactement ce qu’il faut ici, et il existe un guide complet pour les [clients Cursor, Cline et VS Code](/blog/email-for-ai-agents-cursor-cline-vscode).
 
-Une dernière chose vraie quel que soit votre choix : les limites de débit. Chaque espace de travail dispose d’un plafond par minute fixé par son plan (voir les [tarifs](/pricing)), et chaque clé API reçoit des fenêtres par minute, par heure et par jour dimensionnées selon ce plan : une seule clé peut utiliser tout le plafond, et plusieurs clés le partagent. Quand vous atteignez une limite, le serveur vous renvoie une valeur \`retry_after\` en secondes. Respectez-la, et ne réessayez jamais à l’aveugle un envoi via \`email_compose\` : vous enverriez le message deux fois.
+Une dernière chose vraie quel que soit votre choix : les limites de débit. Chaque espace de travail dispose d’un plafond par minute fixé par son plan (voir les [tarifs](/pricing)), et chaque clé API reçoit des fenêtres par minute, par heure et par jour dimensionnées selon ce plan : une seule clé peut utiliser tout le plafond, et plusieurs clés le partagent. Quand vous atteignez une limite, le serveur vous renvoie une valeur \`retry_after\` en secondes. Respectez-la, et ne réessayez jamais à l’aveugle un envoi via \`email_compose\`, sinon vous enverriez le message deux fois : demandez à \`email_read\` avec l’action \`send_status\` s’il est parti.
 
 ## Le bilan
 

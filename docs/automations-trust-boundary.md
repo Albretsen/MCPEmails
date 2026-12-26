@@ -211,7 +211,10 @@ each of them requires a fresh threat model, a written decision, and a revision o
   health from `automationHealth()`. A rule that stops itself and tells nobody is the failure mode this
   feature was shipped with, and it cost four days of a real customer's automations.
 - Auto-disable at `TRIAGE_MAX_CONSECUTIVE_FAILURES` (5) with `disabled_reason` set. A rule pointed at a
-  dead mailbox stops.
+  dead mailbox stops, and the workspace owner is emailed the reason (at most one email a day). A temporary
+  refusal by the mail provider does not count towards the 5.
+- The runner is deployed as its own edge function, `mcp-automations`, which imports the code of
+  `mcp-server`. Deploying `mcp-server` alone does not change what runs unattended.
 - `max_messages_per_run` is the per-run blast radius, and `interval_minutes` is a fixed ladder rather than
   a free integer. Both are bounds on how wrong a single misconfigured rule can go before a human reads the
   run log.

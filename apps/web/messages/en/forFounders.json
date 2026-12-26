@@ -76,7 +76,7 @@
   "providers": {
     "eyebrow": "Any inbox, any AI",
     "title": "Connect the inbox you already run support from",
-    "sub": "Outlook over Microsoft sign-in, Gmail over a Google app password, the rest over an app password. The same inbox then works in Claude, Cursor, VS Code, ChatGPT, and any MCP client, so you are never locked to one app.",
+    "sub": "Outlook over Microsoft sign-in, Gmail over a Google app password, Fastmail and Zoho over their own sign-in or an app password, the rest over an app password. The same inbox then works in Claude, Cursor, VS Code, ChatGPT, and any MCP client, so you are never locked to one app.",
     "ctaGmail": "Connect Gmail",
     "ctaOutlook": "Connect Outlook",
     "ctaFastmail": "Connect Fastmail",
@@ -101,7 +101,7 @@
       },
       {
         "q": "Is my customer email stored anywhere?",
-        "a": "No. Mail is fetched live from your provider each time and never stored on our servers. Only an encrypted token or app password is kept so future requests can authenticate, and you can revoke access in one click."
+        "a": "No. The mail your agent reads is fetched live from your provider each time and is not stored on our servers. An encrypted token or app password is kept so future requests can authenticate, and a few features you turn on, such as scheduled sends and follow-ups, keep part of a message for a limited time. You can revoke access in one click."
       },
       {
         "q": "What does it cost while I am still small?",

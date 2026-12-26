@@ -47,7 +47,7 @@ const TRUST_PAGE_COPY = {
       {
         "id": "mail",
         "title": "Your mail is read live, not stored",
-        "body": "Email is fetched from the mailbox when your AI assistant asks for it. We keep no copy of the mail it reads. The exceptions are a few features that must remember part of a message while you use them: scheduled and held sends, follow-ups, and a file you upload to attach.",
+        "body": "Email is fetched from the mailbox when your AI assistant asks for it. We keep no copy of the mail it reads. The exceptions are a few features that must remember part of a message while you use them: scheduled and held sends, follow-ups, the automation run log, invoice collection, and a file you upload to attach.",
         "link": "What we access and what we store"
       },
       {
@@ -128,7 +128,7 @@ const TRUST_PAGE_COPY = {
       {
         "id": "mail",
         "title": "E-posten leses direkte og lagres ikke",
-        "body": "E-post hentes fra postkassen når AI-assistenten din ber om den. Vi beholder ingen kopi av e-posten den leser. Unntakene er noen få funksjoner som må huske deler av en melding mens du bruker dem: planlagte og tilbakeholdte utsendelser, oppfølginger og filer du laster opp som vedlegg.",
+        "body": "E-post hentes fra postkassen når AI-assistenten din ber om den. Vi beholder ingen kopi av e-posten den leser. Unntakene er noen få funksjoner som må huske deler av en melding mens du bruker dem: planlagte og tilbakeholdte utsendelser, oppfølginger, kjøreloggen for automatiseringer, bilagsinnsamling og filer du laster opp som vedlegg.",
         "link": "Hva vi har tilgang til og hva vi lagrer"
       },
       {
@@ -209,7 +209,7 @@ const TRUST_PAGE_COPY = {
       {
         "id": "mail",
         "title": "Tu correo se lee en directo y no se guarda",
-        "body": "El correo se obtiene del buzón cuando tu asistente de IA lo pide. No conservamos ninguna copia del correo que lee. Las excepciones son unas pocas funciones que deben recordar parte de un mensaje mientras las usas: envíos programados y retenidos, seguimientos y los archivos que subes para adjuntar.",
+        "body": "El correo se obtiene del buzón cuando tu asistente de IA lo pide. No conservamos ninguna copia del correo que lee. Las excepciones son unas pocas funciones que deben recordar parte de un mensaje mientras las usas: envíos programados y retenidos, seguimientos, el registro de ejecuciones de las automatizaciones, la recopilación de facturas y los archivos que subes para adjuntar.",
         "link": "A qué accedemos y qué guardamos"
       },
       {
@@ -290,7 +290,7 @@ const TRUST_PAGE_COPY = {
       {
         "id": "mail",
         "title": "Vos e-mails sont lus en direct, pas stockés",
-        "body": "Les e-mails sont récupérés dans la boîte au moment où votre assistant IA les demande. Nous ne gardons aucune copie des e-mails qu'il lit. Font exception quelques fonctions qui doivent retenir une partie d'un message pendant que vous les utilisez : les envois programmés et mis en attente, les relances et les fichiers que vous importez pour les joindre.",
+        "body": "Les e-mails sont récupérés dans la boîte au moment où votre assistant IA les demande. Nous ne gardons aucune copie des e-mails qu'il lit. Font exception quelques fonctions qui doivent retenir une partie d'un message pendant que vous les utilisez : les envois programmés et mis en attente, les relances, le journal d'exécution des automatisations, la collecte de factures et les fichiers que vous importez pour les joindre.",
         "link": "Ce à quoi nous accédons et ce que nous stockons"
       },
       {
@@ -371,7 +371,7 @@ const TRUST_PAGE_COPY = {
       {
         "id": "mail",
         "title": "Ihre E-Mails werden live gelesen, nicht gespeichert",
-        "body": "E-Mails werden aus dem Postfach abgerufen, wenn Ihr KI-Assistent danach fragt. Von den E-Mails, die er liest, behalten wir keine Kopie. Ausnahmen sind einige Funktionen, die sich einen Teil einer Nachricht merken müssen, solange Sie sie nutzen: geplante und zurückgehaltene E-Mails, Erinnerungen zum Nachfassen und eine Datei, die Sie als Anhang hochladen.",
+        "body": "E-Mails werden aus dem Postfach abgerufen, wenn Ihr KI-Assistent danach fragt. Von den E-Mails, die er liest, behalten wir keine Kopie. Ausnahmen sind einige Funktionen, die sich einen Teil einer Nachricht merken müssen, solange Sie sie nutzen: geplante und zurückgehaltene E-Mails, Erinnerungen zum Nachfassen, das Ausführungsprotokoll der Automatisierungen, die Rechnungssammlung und eine Datei, die Sie als Anhang hochladen.",
         "link": "Worauf wir zugreifen und was wir speichern"
       },
       {
@@ -452,7 +452,7 @@ const TRUST_PAGE_COPY = {
       {
         "id": "mail",
         "title": "邮件实时读取，不存储",
-        "body": "AI 助手提出请求时，邮件才从邮箱中取出。它读过的邮件，我们不保留任何副本。例外是少数几项功能，使用期间需要记住邮件的部分内容：定时邮件和待审批的邮件、跟进提醒，以及你上传用作附件的文件。",
+        "body": "AI 助手提出请求时，邮件才从邮箱中取出。它读过的邮件，我们不保留任何副本。例外是少数几项功能，使用期间需要记住邮件的部分内容：定时邮件和待审批的邮件、跟进提醒、自动化运行记录、发票收集，以及你上传用作附件的文件。",
         "link": "我们访问什么、存储什么"
       },
       {

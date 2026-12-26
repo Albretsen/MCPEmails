@@ -49,7 +49,7 @@
   "does": {
     "eyebrow": "Cosa fa davvero",
     "title": "Una casella vera, non una sbirciata in sola lettura",
-    "sub": "Ventidue strumenti basati su azioni che il tuo agente può usare dall'inizio alla fine.",
+    "sub": "Ventinove strumenti basati su azioni che il tuo agente può usare dall'inizio alla fine.",
     "items": {
       "read": {
         "h": "Leggere e cercare",
@@ -76,7 +76,7 @@
   "providers": {
     "eyebrow": "Qualsiasi casella, qualsiasi AI",
     "title": "Collega la casella da cui fai già assistenza",
-    "sub": "Outlook con l'accesso Microsoft, Gmail con una password per le app di Google, tutti gli altri con una password per le app. La stessa casella funziona poi in Claude, Cursor, VS Code, ChatGPT e in qualsiasi client MCP, così non resti mai legato a una sola app.",
+    "sub": "Outlook con l'accesso Microsoft, Gmail con una password per le app di Google, Fastmail e Zoho con il proprio accesso o con una password per le app, tutti gli altri con una password per le app. La stessa casella funziona poi in Claude, Cursor, VS Code, ChatGPT e in qualsiasi client MCP, così non resti mai legato a una sola app.",
     "ctaGmail": "Collega Gmail",
     "ctaOutlook": "Collega Outlook",
     "ctaFastmail": "Collega Fastmail",
@@ -101,7 +101,7 @@
       },
       {
         "q": "Le email dei miei clienti vengono salvate da qualche parte?",
-        "a": "No. La posta viene letta ogni volta in tempo reale dal tuo provider e non viene mai salvata sui nostri server. Conserviamo solo un token o una password per le app, cifrati, per autenticare le richieste successive, e puoi revocare l'accesso con un clic."
+        "a": "No. La posta che il tuo agente legge viene letta ogni volta in tempo reale dal tuo provider e non viene salvata sui nostri server. Conserviamo un token o una password per le app, cifrati, per autenticare le richieste successive, e alcune funzionalità che attivi, come gli invii programmati e i follow-up, conservano parte di un messaggio per un tempo limitato. Puoi revocare l'accesso con un clic."
       },
       {
         "q": "Quanto costa finché l'attività è ancora piccola?",

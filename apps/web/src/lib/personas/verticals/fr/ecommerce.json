@@ -110,7 +110,7 @@
       },
       {
         "q": "Puis-je connecter commandes@ et retours@ séparément ?",
-        "a": "Oui, si chaque boîte dispose de ses propres identifiants compatibles. Pour deux alias d’une même boîte, connectez celle-ci une fois et cherchez par destinataire."
+        "a": "Oui, si chacune est une vraie boîte : une boîte avec ses propres identifiants, ou une boîte partagée Microsoft 365 à laquelle vous avez accès. Pour deux alias d’une même boîte, connectez celle-ci une fois et cherchez par destinataire."
       },
       {
         "q": "Les saisonniers peuvent-ils préparer des réponses ?",

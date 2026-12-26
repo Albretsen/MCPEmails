@@ -18,10 +18,12 @@ const translation = {
 
 自动回复器几乎总是作为脚本或定时任务（cron job）运行，而不是在聊天客户端里。这意味着走的是 [API 密钥这条路，而不是 OAuth](/blog/oauth-vs-api-keys-ai-email-access)。
 
-在控制台里，进入 **API Keys**，创建一把密钥，并授予它你确实需要的权限：
+在控制台里，进入 **API 密钥**，创建一把密钥，并授予它你确实需要的权限：
 
-- \`read:email\`——用于通过 \`email_read\` 轮询、列出和读取消息。
-- \`send:email\`——用于调用 \`email_compose\`（动作 \`reply\`）。
+- \`read:email\`：用于通过 \`email_read\` 轮询、列出和读取消息。
+- \`send:email\`：用于调用 \`email_compose\`（动作 \`reply\`）。
+- \`manage:drafts\`：用于在草稿模式下用 \`draft\` 保存回复。
+- \`manage:folders\`：用于在处理完后将消息标记为已读。
 
 密钥只显示一次。把它复制下来。它看起来像 \`mcpe_9f86d081...\`，你要在每次请求时带上它：
 
@@ -32,10 +34,10 @@ Authorization: Bearer mcpe_9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6
 MCP 端点是一个单独的 URL：
 
 \`\`\`
-https://www.mcpemails.com/api/mcp
+https://mcpemails.com/api/mcp
 \`\`\`
 
-**只**授予这个任务用得到的权限。如果将来某个版本的回复器需要转发或标记邮件，到时候再加上那些能力。一把只能读取和回复的密钥，即便泄露，也只能读取和回复。（关于密钥处理与轮换的完整说明，参见[文档](/docs)。）
+**只**授予这个任务用得到的权限。如果将来某个版本的回复器需要定时发送或删除邮件，到时候再加上那些能力。泄露的密钥只能做其权限范围允许的事。（关于密钥处理与轮换的完整说明，参见[文档](/docs)。）
 
 ## 这个循环
 
@@ -83,7 +85,7 @@ while True:
 
 ### 把消息标记为已处理
 
-如果你想让一封消息在你回复之后不再显示为未读，读取时把 \`mark_as_read\` 设上，或者显式调用 \`mark_read\`。这里要慎重：如果你的循环回了复却从不把消息标为已读，下一个周期就会再回一次。把消息标记为已处理，正是循环保持幂等的方式。
+如果你想让一封消息在你回复之后不再显示为未读，就用 action \`flag\` 和 \`flag_action: "read"\` 调用 \`email_organize\`。该调用需要 \`manage:folders\` 权限范围。这里要慎重：如果你的循环回了复却从不把消息标为已读，下一个周期就会再回一次。把消息标记为已处理，正是循环保持幂等的方式。
 
 ## 速率限制，以及为什么你永远不能盲目重试发送
 
@@ -93,23 +95,22 @@ while True:
 
 套餐用量上限是另一回事，而且不可重试。当工作区达到上限时，调用会以普通工具结果返回，带 \`isError: true\` 和一个 \`_meta["com.mcpemails/usage_limit"]\` 区块，而不是 JSON-RPC 错误，也没有 \`retry_after\`。在 \`reset_at\` 之前或未升级套餐时，重试只会白白消耗资源，所以请停止循环并把它暴露出来。
 
-下面这条规则最要紧：**永远不要盲目地自动重试 \`email_compose\` 的发送或回复。**发送不是幂等的。如果一次发送调用超时或返回结果含糊，天真的重试可能会把同一封回复发送两次。读取尽管放心重试；把发送当作一次性操作，只在遇到明确的可重试错误时才重试，配合退避和一个硬上限。
+下面这条规则最要紧：**永远不要盲目地自动重试 \`email_compose\` 的发送或回复。**如果一次发送调用超时或返回结果含糊，天真的重试可能会把同一封回复发送两次。每次发送都传入一个 \`idempotency_key\`：带相同键的完全相同调用在 24 小时内只执行一次。结果不明时，用 action \`send_status\` 和该键调用 \`email_read\`，查看回复是否已发出，在确认之前不要再发送。读取尽管放心重试；发送只在遇到明确的可重试错误时才重试，使用同一个键，配合退避和一个硬上限。
 
 \`\`\`python
 def send_with_backoff(**kwargs):
+    key = "reply-" + kwargs["message_id"]   # same key on every attempt
     delay = 2
     for attempt in range(3):
         try:
-            return email_compose(action="reply", **kwargs)
+            return email_compose(action="reply", idempotency_key=key, **kwargs)
         except RateLimited as e:
             sleep(e.retry_after or delay)
             delay *= 2
         except RetryableError:
             sleep(delay)
             delay *= 2
-        # any other error: do NOT retry a send. log it, move on.
-        else:
-            break
+        # any other error leaves the loop here: do NOT retry a send. log it, move on.
     raise SendFailed(kwargs)
 \`\`\`
 
@@ -127,6 +128,8 @@ def send_with_backoff(**kwargs):
 
 这套东西最安全的版本根本不是自动回复器——而是一个自动*起草器*。智能体读取、起草并把回复暂存好，但由人来批准发送。MCPEmails 支持草稿，所以你可以让循环调用 \`draft\`（动作 \`create\`），而不是调用 \`email_compose\`，然后由你自己把好的那些发出去。先在草稿模式下跑一周。看看它本来会发出什么。只有到那时，再把你信得过的那些切到自动发送。
 
+收件箱的发送规则决定循环到底能不能发送。选择 **发送前审核** 时，API 密钥的每一次发送都会在 **审批** 页面等待已登录的人批准，这样你无需自己编写就有了审批步骤。选择 **在聊天中确认** 时，首次发送会被拒绝并要求确认。无人值守的回复需要收件箱设为 **自动发送**。对于固定文本的草稿，使用带 **起草回复** 动作的自动化即可，无需任何代码。
+
 ### 阻断循环和自我回复
 
 两种经典的故障模式：
@@ -142,10 +145,10 @@ def send_with_backoff(**kwargs):
 
 如果明天就要为一个真实收件箱上线这套东西，我会从小而无聊的地方起步：
 
-1. 一把带 \`read:email\` 和 \`send:email\` 的 API 密钥，限定到一个收件箱。
+1. 一把带 \`read:email\`、\`manage:drafts\`、\`manage:folders\` 和 \`send:email\` 的 API 密钥，限定到一个收件箱。
 2. 每两分钟轮询一次 \`email_read(action: "list", unread: true)\`。
 3. 白名单里只放恰好一个客服别名。
-4. 只用草稿模式——创建草稿，不自动发送任何东西。
+4. 只用草稿模式：创建草稿，不自动发送任何东西。
 5. 读了一周草稿之后，对那些显而易见的情形开启自动发送，其余的继续起草。
 
 这是一套你真的能信任的系统，而且它能举一反三。同一个循环换个提示词，就变成一个分拣机器人、一个线索路由器，或者一个通知器。想看看智能体接入之后能做的更广菜单，参见 [AI 智能体在收件箱访问下能做的 7 件事](/blog/7-things-ai-agent-can-do-with-inbox-access)。如果你还在纠结到底要不要给智能体发送权限，[给 AI 智能体邮件访问权限安全吗](/blog/is-it-safe-to-give-ai-agent-email-access)值得你在上线前花点时间读一读。

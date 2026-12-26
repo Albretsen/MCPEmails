@@ -50,7 +50,7 @@
         "name": "MCPEmails",
         "plans": "모든 Claude 요금제. 커스텀 커넥터로 추가합니다. Free는 커스텀 커넥터 1개까지, Team과 Enterprise에서는 소유자가 추가합니다.",
         "accounts": "개인 계정은 관리자가 필요 없습니다. 회사 계정은 IT 관리자의 승인이 한 번 필요할 수 있습니다. Gmail, iCloud, Yahoo, 모든 IMAP 메일함도 연결됩니다.",
-        "limits": "Outlook 안이 아니라 AI 앱 안에서 동작합니다. 메일 하나에 첨부 파일을 15 MB까지 보낼 수 있습니다. 같은 연결을 ChatGPT, Cursor 등 다른 MCP 클라이언트에서도 씁니다. 메일함 1개는 무료이고, 더 연결하려면 유료 요금제가 필요합니다."
+        "limits": "Outlook 안이 아니라 AI 앱 안에서 동작합니다. 메일 하나에 첨부 파일을 15 MB까지 보낼 수 있습니다. Outlook 캘린더와 저장된 연락처는 대시보드의 Calendars와 Contacts에서 따로 연결합니다. 같은 연결을 ChatGPT, Cursor 등 다른 MCP 클라이언트에서도 씁니다. 메일함 1개는 무료이고, 더 연결하려면 유료 요금제가 필요합니다."
       }
     ],
     "note": "추가 기능이나 Microsoft 365 커넥터로 충분하다면 그쪽을 쓰세요. 첨부 파일을 보내야 하거나, 여러 메일함을 연결 하나로 묶고 싶거나, Claude와 함께 ChatGPT나 Cursor도 쓴다면 MCPEmails가 더 잘 맞습니다."

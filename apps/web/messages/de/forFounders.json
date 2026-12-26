@@ -76,7 +76,7 @@
   "providers": {
     "eyebrow": "Jedes Postfach, jede KI",
     "title": "Verbinden Sie das Postfach, aus dem Sie schon Support machen",
-    "sub": "Outlook per Anmeldung mit Microsoft, Gmail per Google-App-Passwort, alle anderen per App-Passwort. Dasselbe Postfach funktioniert dann in Claude, Cursor, VS Code, ChatGPT und jedem MCP-Client. Sie sind nie an eine App gebunden.",
+    "sub": "Outlook per Anmeldung mit Microsoft, Gmail per Google-App-Passwort, Fastmail und Zoho per eigener Anmeldung oder App-Passwort, alle anderen per App-Passwort. Dasselbe Postfach funktioniert dann in Claude, Cursor, VS Code, ChatGPT und jedem MCP-Client. Sie sind nie an eine App gebunden.",
     "ctaGmail": "Gmail verbinden",
     "ctaOutlook": "Outlook verbinden",
     "ctaFastmail": "Fastmail verbinden",
@@ -101,7 +101,7 @@
       },
       {
         "q": "Werden meine Kunden-E-Mails irgendwo gespeichert?",
-        "a": "Nein. E-Mails werden jedes Mal live von Ihrem Anbieter abgerufen und nie auf unseren Servern gespeichert. Aufbewahrt wird nur ein verschlüsseltes Token oder App-Passwort, damit spätere Anfragen sich anmelden können, und Sie können den Zugriff mit einem Klick widerrufen."
+        "a": "Nein. Die E-Mails, die Ihr Agent liest, werden jedes Mal live von Ihrem Anbieter abgerufen und nicht auf unseren Servern gespeichert. Aufbewahrt wird ein verschlüsseltes Token oder App-Passwort, damit spätere Anfragen sich anmelden können, und einige Funktionen, die Sie einschalten, etwa geplante Sendungen und Nachfassen, bewahren einen Teil einer Nachricht für begrenzte Zeit auf. Sie können den Zugriff mit einem Klick widerrufen."
       },
       {
         "q": "Was kostet es, solange ich noch klein bin?",

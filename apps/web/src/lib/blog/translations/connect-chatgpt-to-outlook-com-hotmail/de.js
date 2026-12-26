@@ -87,7 +87,7 @@ Wenn Sie außerdem Gmail, iCloud, Yahoo, GMX oder ein Arbeitspostfach haben, ver
 - Nachrichten in „Gelöschte Elemente“ verschieben oder endgültig löschen.
 - Die Signatur, die Sie für das Postfach festgelegt haben, an jede gesendete Nachricht anfügen.
 
-Outlook.com arbeitet mit Ordnern, nicht mit Labels, ChatGPT legt E-Mails also durch Verschieben ab. Eine Grenze von Microsoft Graph sollten Sie kennen: Eine Textsuche lässt sich nicht mit den Filtern für ungelesen, Anhang, gekennzeichnet oder Datum kombinieren. Enthält eine Suche Text, fallen diese Filter weg, und das Ergebnis nennt, welche. Fragen Sie zuerst nach dem Text und lassen Sie ChatGPT die Treffer dann eingrenzen.
+Outlook.com arbeitet mit Ordnern, nicht mit Labels, ChatGPT legt E-Mails also durch Verschieben ab. Eine Grenze von Microsoft Graph sollten Sie kennen: Eine Textsuche lässt sich nicht mit den Filtern für ungelesen, Anhang, gekennzeichnet oder Datum kombinieren. Enthält eine Suche Text, fallen diese Filter weg, und das Ergebnis nennt, welche. Fragen Sie zuerst nach dem Text und lassen Sie ChatGPT die Treffer dann eingrenzen. Kalender und Kontakte sind eine eigene Verbindung: Verbinden Sie dasselbe Outlook-Konto im Dashboard auf den Seiten **Kalender** und **Kontakte**, dann sieht ChatGPT, wann Sie frei sind, und kann eine gespeicherte Adresse nachschlagen.
 
 MCPEmails schickt neue E-Mails nicht von sich aus an ChatGPT. Es prüft, wenn Sie danach fragen.
 

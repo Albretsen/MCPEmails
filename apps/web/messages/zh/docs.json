@@ -29,7 +29,7 @@
       "apikey": {
         "label": "创建 API 密钥",
         "heading": "为智能体生成 Bearer 令牌",
-        "body": "在控制台 →“API 密钥”中点击“创建密钥”。给它起个名称，选择智能体需要的权限范围（read:email、search:email、send:email、manage:folders、delete:email、manage:drafts、manage:contacts、schedule:email 和 manage:automations），然后复制密钥。密钥只显示一次。"
+        "body": "在 仪表板 → API 密钥 中，点击「新建密钥」。为其命名，选择你的智能体所需的范围（read:email、search:email、send:email、manage:folders、delete:email、manage:drafts、manage:contacts、schedule:email 和 manage:automations），并复制该密钥。它只显示一次。"
       },
       "addclient": {
         "label": "把 MCPEmails 添加到智能体",
@@ -58,7 +58,7 @@
     "eyebrow": "MCP 服务器地址",
     "heading": "一个地址，标准 MCP。",
     "sub": "所有流量都发往同一个 Streamable HTTP 地址。用控制台中创建的 Bearer 令牌进行身份验证。",
-    "bodyMethods": "发送 JSON-RPC 2.0 请求体。支持的方法：<code>initialize</code>、<code>tools/list</code>、<code>tools/call</code>、<code>prompts/list</code> 和 <code>prompts/get</code>。",
+    "bodyMethods": "发送一个 JSON-RPC 2.0 请求体。支持的方法：<code>initialize</code>、<code>ping</code>、<code>tools/list</code>、<code>tools/call</code>、<code>prompts/list</code>、<code>prompts/get</code>、<code>resources/list</code>、<code>resources/read</code> 和 <code>resources/templates/list</code>。",
     "infoTransport": "传输方式：<b>Streamable HTTP</b>（MCP 2025-06-18）",
     "infoAuth": "身份验证：<b>Authorization: Bearer &lt;api-key&gt;</b>",
     "infoRateLimits": "速率限制：<b>每个密钥有每分钟、每小时和每天的窗口</b>，按套餐设定，另有套餐的工作区上限",
@@ -73,7 +73,7 @@
     "sub": "这些功能出自同一套精简的、按操作划分的 MCP 接口，会按各家服务商的情况处理，而不是为每种特殊情况另设一批工具。",
     "approval": {
       "heading": "由服务器强制执行的发送前审批",
-      "body": "开启审批后，发送、回复、转发、发送草稿和定时发送都会先被拦下。私人邮箱的邮件只有邮箱所有者可以批准。公司邮箱的邮件由工作区所有者或管理员处理。如果定时发送的时间已过，批准后邮件会立即进入发送队列。"
+      "body": "每个收件箱都有一条发送规则：发送前审核、在聊天中确认或自动发送。选择“发送前审批”时，AI 助手或 API 密钥发送的任何内容都要等已登录的人批准后才会发出。下面的 <b>审批</b> 部分说明由谁决定、在哪里决定，以及暂缓的发送等待多久。"
     },
     "portable": {
       "heading": "服务商兼容性说明",
@@ -81,7 +81,7 @@
     },
     "content": {
       "heading": "附件和原始邮件",
-      "body": "把选中的附件读取为临时文本，支持文本文件、CSV、HTML、JSON 和带文本层的 PDF；或者把服务商存储的原始邮件下载为可移植的 <code>.eml</code>。文本提取不会运行内嵌代码，也不会对图片做 OCR。"
+      "body": "可将选定附件读取为临时文本：Word、Excel、PowerPoint、OpenDocument、RTF、EPUB、附带的邮件、日历邀请、联系人名片、zip 和 tar 压缩包、文本、CSV、HTML、JSON，以及包含真实文本的 PDF。也可以把服务商存储的原件下载为可移植的 <code>.eml</code>。提取过程不会运行内嵌代码，也不会对图片做 OCR。"
     },
     "reliable": {
       "heading": "可靠、可审核的自动化",
@@ -96,13 +96,58 @@
       "body": "在原会话中创建一封未发送的回复，供人审核。发送、回复和转发只有在一种情况下可以使用另一个发件地址：这个地址是 <code>inbox_list</code> 返回的已验证 Send As 身份。对通过 Gmail API 连接的 Gmail，是 Gmail 已验证的地址；对 IMAP 邮箱，是在控制台用我们发到这个地址的验证码验证过的地址。Outlook 从已连接的地址发信。"
     }
   },
+  "approvals": {
+    "eyebrow": "审批",
+    "heading": "邮件发出前由谁决定。",
+    "sub": "每个收件箱都有一条发送规则。它适用于 AI 助手或 API 密钥发起的发送、回复、转发、草稿发送和定时发送。",
+    "rules": {
+      "heading": "三种发送规则",
+      "review": "<b>发送前审核。</b>没有任何内容会在已登录的人批准之前发出。",
+      "chat": "<b>在聊天中确认。</b>助手展示邮件并在聊天中征求同意，然后发送这封一模一样的邮件。这并不是已登录状态下的批准。",
+      "auto": "<b>自动发送。</b>无需常规确认。下述工作区规则和安全暂停仍然适用。"
+    },
+    "items": {
+      "set": {
+        "heading": "在哪里设置",
+        "body": "在控制台中打开 <b>邮箱</b>，点击该收件箱并打开 <b>发送规则</b>。选择一条规则，然后点击 <b>Save review setting</b>。只有工作区所有者和管理员可以更改。"
+      },
+      "who": {
+        "heading": "谁可以批准",
+        "body": "公司邮箱：工作区所有者或管理员。私有邮箱：仅其所有者，其他人看不到该请求。AI 助手或 API 密钥永远不能批准。聊天中的卡片可以拒绝；批准会打开 mcpemails.com，你必须在那里登录。"
+      },
+      "where": {
+        "heading": "在哪里批准",
+        "body": "在控制台的 <b>审批</b> 页面、通过审批邮件，或在 iPhone 和 Android 版 MCPEmails 应用中。工作区还可以让与所有人共享的公司邮箱的每条暂缓发送发一条 Slack 消息：在“审批”页面的 <b>设置</b>、<b>Slack channel</b> 下连接。"
+      },
+      "expiry": {
+        "heading": "暂缓的发送等待多久",
+        "body": "默认一天。所有者或管理员可以在“审批”页面的 <b>设置</b>、<b>待审批邮件的有效期</b> 下选择 1、3、7 或 14 天。之后请求过期，不会发送任何内容。获批的邮件会立即发出，或在预定时间发出。"
+      },
+      "forwards": {
+        "heading": "自动化的转发",
+        "body": "无论发送规则如何，自动化产生的转发都要等待批准，至少 7 天。例外是免审批规则：所有者或管理员在 <b>自动化</b> 页面添加，最多 20 个精确地址，发往这些地址的转发无需批准即可发出。在私有邮箱上，只有其所有者创建的规则才算数。"
+      },
+      "outside": {
+        "heading": "Business 套餐上的外部收件人",
+        "body": "所有者或管理员可以在“设置”、“工作区”、“Advanced”下填写 <b>Allowed recipient domains</b>。此后发给这些域名以外任何人的邮件都需等待批准，即使收件箱设为“自动发送”也一样。公司邮箱由工作区所有者或管理员批准，私有邮箱由其所有者批准。"
+      },
+      "holds": {
+        "heading": "安全暂停",
+        "body": "在任何规则下都适用两种暂停。当同一封邮件在一小时内发给许多收件人时，后续副本需等待批准，其他邮件照常发送。当邮件服务商拒绝了多封邮件时，该收件箱会暂停发送一段时间。"
+      },
+      "api": {
+        "heading": "脚本或智能体看到什么",
+        "body": "暂缓的发送返回 <code>status: \"pending_approval\"</code>，附带 <code>approval_id</code> 和 <code>review_url</code>。此时没有任何内容发出，所以不要重新发送。在“在对话中确认”下，首次调用以 <code>chat_confirmation_required</code> 被拒绝：在 5 秒到 30 分钟之间，带上它给出的 <code>confirmation</code> 代码重复完全相同的调用。"
+      }
+    }
+  },
   "oauth": {
     "eyebrow": "OAuth 连接",
     "heading": "支持 OAuth 的客户端无需配置。",
     "sub": "支持 OAuth 2.0 的 MCP 客户端（claude.ai、Claude Desktop、Cursor 等）通过 OAuth 授权码加 PKCE 自动连接。不需要 API 密钥，也不需要配置文件。粘贴地址，点击 Connect 即可。",
-    "step1": "<b>第 1 步：</b>打开 claude.ai → Customize → Connectors → Add connector",
-    "step2": "<b>第 2 步：</b>把 <code>https://mcpemails.com/api/mcp</code> 粘贴为服务器地址",
-    "step3": "<b>第 3 步：</b>点击 Connect。MCPEmails 会打开授权页面",
+    "step1": "<b>第 1 步：</b>前往 claude.ai → 自定义 → 连接器 → + Add → Add custom connector",
+    "step2": "<b>第 2 步：</b>将其命名为 MCPEmails，并把 <code>https://mcpemails.com/api/mcp</code> 粘贴为 URL",
+    "step3": "<b>第 3 步：</b>点击 Continue，然后点击 Add。MCPEmails 会打开一个授权界面",
     "step4": "<b>第 4 步：</b>用你的 MCPEmails 账户登录，并批准访问",
     "stepDone": "<b>完成：</b>你批准的权限范围允许的所有工具都可以用了。claude.ai 会自动刷新令牌",
     "howTitle": "背后的工作原理",
@@ -114,7 +159,7 @@
   "tools": {
     "eyebrow": "工具参考",
     "heading": "{toolCount} 个工具。智能体需要的邮件操作都在这里。",
-    "sub": "<b>可以不指定邮箱。</b>密钥只有一个邮箱时，所有针对单个邮箱的工具都会自动确定它，不需要 <code>inbox_id</code>。有多个邮箱时，传 <code>inbox_id</code>（<code>inbox_list</code> 返回的 UUID）或 <code>inbox</code>（邮箱的地址）。大多数工具有一个 <code>action</code> 参数，用来选择操作；徽标显示每个工具需要的权限范围，<code>tools/list</code> 只返回你的密钥（或 OAuth 令牌）有权使用的工具。拥有全部权限范围的密钥在 <code>tools/list</code> 中能看到 {listedToolCount} 个工具：这里的 {toolCount} 个，加上 {appOnlyToolCount} 个审批、批量操作、草稿编辑器和自动化卡片工具，后者由你的 MCP 客户端通过它显示的卡片来调用，不需要你手动编写调用。点击“显示示例”可以查看完整的请求和响应。",
+    "sub": "<b>指定收件箱是可选的。</b>当你的密钥只有一个收件箱时，每个按收件箱的工具都会自动解析它，无需 <code>inbox_id</code>。有多个收件箱时，传入 <code>inbox_id</code>（来自 <code>inbox_list</code> 的 UUID）或 <code>inbox</code>（收件箱的邮箱地址）。大多数工具接受一个 <code>action</code> 参数来选择操作；徽章显示每个工具所需的权限范围，而 <code>tools/list</code> 只返回你的密钥（或 OAuth 令牌）有权限的工具。拥有全部权限的密钥在 <code>tools/list</code> 中会看到 {listedToolCount} 个工具：这 {toolCount} 个，再加上 {appOnlyToolCount} 个审批、批量操作和草稿编辑器工具，它们由你的 MCP 客户端通过为你渲染的卡片来驱动，而不是由你手动编写调用。在控制台连接了日历或通讯录的密钥还会列出用于读取它们的工具；这些工具未计入此处。点击“显示示例请求与响应”查看完整内容。",
     "noParams": "没有参数。用空的 arguments 对象调用：",
     "showExample": "显示请求和响应示例",
     "hideExample": "隐藏请求和响应示例",
@@ -128,23 +173,26 @@
     "badgeOptional": "可选",
     "inbox_list": {
       "title": "列出邮箱",
-      "desc": "返回当前 API 密钥或 OAuth 令牌可以访问的所有邮箱。请先调用它来获取 inbox_id，这样就不用去控制台复制粘贴 UUID。每条结果包含邮箱地址、服务商、可选的服务品牌（icloud/yahoo/zoho/yandex/generic/fastmail）、capabilities 对象和一份带版本号的兼容性说明。兼容性说明会把每项标准化操作标为 exact（一致）、different（有差异）或 unavailable（不可用），智能体可以据此选择各家通用的流程，同时不会掩盖服务商之间的差异。",
+      "desc": "返回当前 API 密钥或 OAuth 令牌可访问的所有收件箱。先调用它来发现 inbox_id 值，这样你就无需从仪表板复制粘贴 UUID。每个结果都包含邮箱地址、提供商（连接器）、可选的服务品牌（gmail/fastmail/icloud/yahoo/zoho/yandex/generic，在通过 IMAP 访问的收件箱上设置）、描述该收件箱支持哪些功能的 capabilities 对象，以及一个带版本的兼容性配置档案。该档案将每个标准化操作标记为 exact、different 或 unavailable，让智能体能够选择可移植的工作流，而不掩盖服务商之间的差异。用应用密码连接的 Gmail 地址，提供商为 imap，服务为 gmail。结果还包含你的审阅检查点、已保存的搜索和工作流，以及后续跟进数量。",
       "params": {
-        "provider": "可选的筛选条件：只返回这家服务商的邮箱。取值：gmail、outlook、fastmail、imap。省略则列出密钥可以访问的所有邮箱。",
-        "include_capabilities": "每个邮箱是否附带 capabilities 对象和兼容性说明。默认 true；设为 false 时返回精简列表，只含 inbox_id、邮箱地址、显示名称、服务商和服务品牌。"
+        "provider": "可选筛选，只返回通过该连接器访问的收件箱。可选值之一：gmail、outlook、fastmail、imap。省略则列出密钥可访问的所有收件箱。通过 IMAP 连接的 Gmail 邮箱，提供商为 imap。",
+        "service": "可选筛选：只返回该品牌的收件箱。可选值之一：gmail、fastmail、icloud、yahoo、zoho、yandex、generic。在通过 IMAP 访问的收件箱上设置，因此服务 gmail 表示使用应用密码的 Gmail。",
+        "include_capabilities": "每个邮箱是否附带 capabilities 对象和兼容性说明。默认 true；设为 false 时返回精简列表，只含 inbox_id、邮箱地址、显示名称、服务商和服务品牌。",
+        "inbox": "只返回这一个收件箱，按其邮箱地址或 inbox_id 指定。"
       }
     },
     "email_read": {
       "title": "读取邮件",
-      "desc": "读取、列出和搜索邮箱中的邮件。用 action 指定操作：'list' 返回最近邮件的摘要（从新到旧，可按文件夹或未读状态筛选，支持分页）；'read' 返回一个 message_id 的完整内容（纯文本正文，可选的净化后 HTML 和附件）；'read_batch' 一次读取最多 50 个 message_id；'search' 按结构化、与服务商无关的条件筛选（from、to、cc、subject、body、text、unread、has_attachment、flagged、since、before）；'attachment' 下载单个附件（用 attachment_index 或 filename 指定），按附件类型以 MCP 原生内容块返回（图片、音频或嵌入资源），最大 25 MB；'extract' 返回指定附件中的可读文本，不返回附件本身的字节；'original' 把服务商存储的完整 MIME 邮件下载为可移植的 .eml 文件，最大 25 MB。原始邮件作为可保存的资源返回，不会渲染或净化成模型文本。文本提取是临时的，支持纯文本、JSON、CSV/TSV、HTML，并尽力提取带文本层的 PDF；不做 OCR，也不执行内嵌代码。只读：不会改动任何内容。'search' 操作也可以只用范围更小的 search:email 权限。较长的正文分段返回：先看 body_truncated，再把 body_next_offset 作为 body_offset 传回，继续读取。在 Outlook 上，文本条件（from、to、cc、subject、body、text 或 query）不能与 unread、has_attachment、flagged、since、before 组合使用：这些筛选条件不会生效，结果中会说明是哪些。使用 thread 时，服务器按时间顺序返回最新的邮件，请查看 partial 判断是否有缺失。在 IMAP 上，主题被改动过的回复可能不会出现在会话中。",
+      "desc": "在收件箱中读取、列出和搜索邮件。设置 action：'list' 获取最近邮件摘要（最新优先，可按文件夹/未读筛选并分页），'read' 获取单个 message_id 的完整内容（纯文本正文、可选的净化后 HTML 和附件），'read_batch' 在一次调用中获取最多 50 个 message_ids，'search' 进行结构化、与提供商无关的筛选（from、to、cc、subject、body、text、unread、has_attachment、flagged、since、before），'attachment' 下载单个附件（按 attachment_index 或 filename），以其类型对应的 MCP 原生内容块返回（图片/音频/嵌入资源），最大 25 MB，'extract' 返回某个选定附件中的可读文本而不返回其字节，'original' 将服务商存储的完整 MIME 邮件下载为可移植的 .eml 文件，最大 30 MB，'send_status' 按 idempotency_key 或 send_id 查询之前的某次发送是否已发出（不发送任何内容），或 'invoice_status' 查询某个收件箱的发票收集计数（工作区所有者或管理员）。原始邮件以可保存的资源返回，绝不会作为模型文本被渲染或净化。提取是临时的，可读取 Word、Excel、PowerPoint、OpenDocument、RTF、EPUB、附带的邮件（.eml、.msg）、日历邀请、联系人名片、zip 和 tar 压缩包、文本、JSON、CSV/TSV、HTML，以及包含真实文本的 PDF，支持任何语言；图片和扫描版 PDF 在应用支持显示时以图片返回。只读，从不更改任何内容。'search' 操作也可由更窄的 search:email 权限单独解锁，'send_status' 则可由 send:email 解锁。 较长的正文将分段返回：请检查 body_truncated，并将 body_next_offset 作为 body_offset 传回以继续读取。在 Outlook 上，文本条件（from、to、cc、subject、body、text 或 query）不能与 unread、has_attachment、flagged、since 或 before 组合使用：这些筛选届时不会生效，结果会说明是哪些。 thread 按时间顺序返回最近的邮件。请检查 partial 以确认结果是否完整。在 IMAP 中，主题更改后可能会遗漏回复。",
       "params": {
-        "action": "要执行的操作：\"list\"（最近邮件的摘要）、\"read\"（一个 message_id 的完整内容）、\"read_batch\"（多个 message_id）、\"thread\"（一个 message_id 所在的会话）、\"search\"（结构化筛选）、\"attachment\"（以 base64 下载一个附件）、\"extract\"（把一个附件读取为文本，不返回字节）或 \"original\"（把服务商存储的一封完整 MIME 邮件下载为 .eml 文件）。它决定其他参数是否适用。",
+        "action": "要执行的操作：\"list\"（最近邮件摘要）、\"read\"（单个 message_id 的完整内容）、\"read_batch\"（多个 message_ids）、\"thread\" (根据 message_id 读取会话)、\"search\"（结构化筛选）、\"attachment\"（将单个附件下载为 base64）、\"extract\"（将单个附件读取为文本，不返回其字节）、\"original\"（将服务商存储的单封完整 MIME 邮件下载为 .eml 文件）、\"send_status\"（之前的某次发送是否已发出）或 \"invoice_status\"（某个收件箱的发票收集计数）。决定其他哪些参数适用。",
         "inbox_id": "要读取的邮箱的 UUID。可选：密钥只有一个邮箱时自动确定；否则请传这个参数或 inbox。调用 inbox_list 可以获取邮箱 ID。",
         "inbox": "要使用的邮箱的地址，可以代替 inbox_id，更方便。可选；传了 inbox_id 时忽略。",
         "message_id": "要读取的邮件在服务商那里的 ID（action 为 'read'、'thread'、'attachment' 或 'original'），来自之前的 list 或 search。",
         "message_ids": "要读取的多封邮件在服务商那里的 ID（action 为 'read_batch'），来自之前的 list 或 search。每次调用最多 50 个。",
         "attachment_index": "要下载的附件的序号，从 0 开始（action 为 'attachment'），与 'read' 返回的 attachments 列表顺序一致。优先于 filename。邮件只有一个附件时，两个参数都可以省略。",
         "filename": "要下载的附件的文件名（action 为 'attachment'），不区分大小写，需完全匹配。传了 attachment_index 时忽略。",
+        "content_id": "内嵌图片的 Content-ID，即 HTML 正文中 src=\"cid:...\" 所用的名称（action 'attachment'）。优先级高于 attachment_index 和 filename。",
         "folder": "要列出的文件夹（action 为 'list'）。默认 \"INBOX\"。其他取值：\"SENT\"、\"DRAFTS\"、\"TRASH\"。",
         "limit": "最多返回多少条结果（action 为 'list' 或 'search'）。默认 20，最大 100。thread：1 到 50（默认 20）。",
         "offset": "分页偏移量，从 0 开始（action 为 'list' 或 'search'）。默认 0。",
@@ -152,8 +200,7 @@
         "body_offset": "纯文本正文的字符偏移量（action 为 'read' 或 'read_batch'）。默认 0。把返回的 body_next_offset 传回来，可以继续读取。",
         "body_html_offset": "与 body_offset 相同，用于 include_html 为 true 时的净化后 HTML 正文。默认 0。",
         "body_max_chars": "每封邮件返回的正文字符数。'read' 默认 8000，'read_batch' 默认 2000，最大 50000。thread：默认 2000（0 表示只返回邮件头）。",
-        "include_attachments": "是否包含 base64 编码的附件数据（action 为 'read' 或 'read_batch'）。'read_batch' 时，一次调用中的所有邮件合计不超过 10 MB。默认 false。",
-        "mark_as_read": "读取后是否把邮件标为已读（action 为 'read' 或 'read_batch'）。默认 false。",
+        "include_attachments": "包含 base64 附件数据（action 'read'/'read_batch'）。在 'read_batch' 中，10 MB 总额度在调用内所有邮件间共享。超过 2 MB 的文件不会内联：请用 action 'attachment' 获取。默认 false。",
         "from": "要匹配的发件人（action 为 'search'）：邮箱地址、显示名称或其中一部分（例如 \"alice@example.com\" 或 \"Alice\"）。",
         "to": "要匹配的主送（To）收件人（action 为 'search'）：邮箱地址、显示名称或其中一部分。",
         "cc": "要匹配的抄送（Cc）收件人（action 为 'search'）：邮箱地址、显示名称或其中一部分。",
@@ -166,7 +213,9 @@
         "since": "ISO 8601 日期或日期时间（action 为 'search'）；返回在这个时刻或之后（>=）收到的邮件。例如 \"2026-06-01\"。",
         "before": "ISO 8601 日期或日期时间（action 为 'search'）；返回在这个时刻之前（<，不含）收到的邮件。",
         "query": "服务商原生的查询字符串（action 为 'search'，备用手段）。请优先使用上面的结构化字段。在支持的服务商上会与它们组合使用；Fastmail 上忽略。",
-        "include_folders": "把搜索限定在这些文件夹（action 为 'search'）。在通用 IMAP 上，省略时只搜索 INBOX；要扩大范围，请写上归档或已发送文件夹的名称。Gmail 和 Outlook 会搜索除垃圾箱以外的所有文件夹（Outlook 上是 Deleted Items；Gmail 还会跳过 Spam）；要包含它们，请写上名称。"
+        "include_folders": "将搜索限制在这些文件夹名称内（action 'search'）。在通用 IMAP 上，省略该字段时只搜索 INBOX；指定归档或已发送文件夹即可扩大范围，或传入 \"*\" 搜索所有文件夹（在 IMAP 上，废纸篓和垃圾邮件仅在指定时包含）。Gmail 和 Outlook 会搜索除废纸篓以外的所有文件夹（Outlook 上为“已删除邮件”；Gmail 还会跳过垃圾邮件）；指定它即可包含在内。",
+        "idempotency_key": "该发送所用的 idempotency_key，须与发送时完全一致（action 'send_status'）。传入它或 send_id。",
+        "send_id": "发送结果返回的 send_id（action 'send_status'）。传入它或 idempotency_key。"
       }
     },
     "email_save_to_cloud": {
@@ -186,7 +235,7 @@
     },
     "email_organize": {
       "title": "整理邮件",
-      "desc": "对你用 message_id 指定的邮件进行移动、复制、标记或归档。用 action 指定操作：'move'/'move_batch'（移到 destination_folder_id）；'copy'/'copy_batch'（复制到 destination_folder_id，原邮件留在原处；只要 inbox_list 报告 capabilities.copy 为 true 就可以使用：所有 IMAP 邮箱，包括通过 IMAP 连接的 Gmail 地址，以及 Outlook）；'flag'（通过 flag_action 给 message_ids 设置已读、未读或旗标）；'archive'（把一封邮件移出收件箱）。请先用 email_read 获取 ID。每个操作只影响你传入的 ID，并且都可以用另一次调用撤销：移动可以再移回来，归档可以移回收件箱，标记可以做相反的标记，复制不会动原邮件。在 Gmail 上，移动会添加目标标签并移除 INBOX，其他标签保留；把邮件移出 Trash 或 Spam 时会同时清除 TRASH/SPAM，是真正的恢复。Gmail API 连接器（provider 为 'gmail'）没有原生的复制操作，通过 IMAP 连接的 Gmail 邮箱则和其他 IMAP 邮箱一样可以复制。如果要移动搜索匹配到的全部邮件，而不是一组 ID，请使用 email_search_and_move：它是单独的工具，因为筛选条件写错一次，就可能把整个邮箱的邮件都移走。所有操作都需要 manage:folders。删除邮件由单独的 email_delete 工具负责。",
+      "desc": "移动、复制、标记或归档你用 message_id 指定的邮件。设置 action：'move'/'move_batch'（移动到某个 destination_folder_id）、'copy'/'copy_batch'（复制到某个 destination_folder_id，同时保留原件；只要 inbox_list 报告 capabilities.copy 为 true 即可使用：所有 IMAP 收件箱（包括通过 IMAP 连接的 Gmail 地址）以及 Outlook）、'flag'（通过 message_ids 上的 flag_action 设置已读/未读/标记），或 'archive'（把一封邮件移出收件箱）。先用 email_read 取得这些 ID。每个操作只作用于你传入的 ID，并且都能用另一次调用撤销：移动可以再移回来，archive 可以移回收件箱，flag 可以用相反的标记，而复制会原样保留原件。在 Gmail 上，移动会添加目标标签并移除 INBOX；其他标签保持不变，把邮件移出 Trash 或 Spam 还会清除 TRASH/SPAM，因此那是真正的还原，而 Gmail API 连接器（provider 'gmail'）没有原生复制；通过 IMAP 连接的 Gmail 邮箱和其他 IMAP 收件箱一样可以复制。若想移动匹配某个搜索的全部邮件，而不是一份 ID 列表，请使用 email_search_and_move：它之所以是独立工具，是因为在那里一个写错的过滤条件就会搬走整个收件箱。每个操作都需要 manage:folders。把邮件移到 Trash 还需要 delete:email。要将邮件标记为已读，请使用 action 'flag' 和 flag_action \"read\"。删除邮件由独立的 email_delete 工具负责。",
       "params": {
         "action": "要执行的操作：\"move\"、\"move_batch\"、\"copy\"、\"copy_batch\"、\"flag\" 或 \"archive\"。它决定其他参数是否适用。移动搜索匹配到的所有邮件，由单独的 email_search_and_move 工具负责。",
         "inbox_id": "邮件所在邮箱的 UUID。可选：密钥只有一个邮箱时自动确定；否则请传这个参数或 inbox。调用 inbox_list 可以获取可用的邮箱 ID。",
@@ -199,7 +248,7 @@
     },
     "email_search_and_move": {
       "title": "搜索并移动",
-      "desc": "把搜索匹配到的所有邮件移到目标文件夹，整个过程在服务器端一次完成，所以不会出现邮件 ID 用的时候已经失效的问题。搜索使用和 email_read 相同的结构化、与服务商无关的字段（from、to、cc、subject、body、text、unread、has_attachment、flagged、since、before），服务器会把它们转换成邮箱的原生语法；query 是备用的原生查询。它是独立于 email_organize 的工具，并且会向你的 MCP 客户端标记为需要谨慎对待的操作（destructive），因为它处理的是筛选条件匹配到的全部邮件，而不是你挑选的 ID：筛选条件写错一次，就可能把整个邮箱的邮件都移走。如果要移动已经列出来的邮件，请改用 email_organize（action 为 'move' 或 'move_batch'）。数量受 limit 限制，默认值和最大值都是 500：在报告整个邮箱已经处理完之前，请先查看结果中的 has_more，剩余的邮件用 email_organize（action 为 'move_batch'）处理。在 Gmail 上，移动会添加目标标签并移除 INBOX。返回成功和失败的数量，以及每封邮件的结果。需要 manage:folders。",
+      "desc": "在服务端的一次操作中，把匹配某个搜索的每封邮件都移动到目标文件夹，因此任何邮件 ID 都不会在被使用前就过期。搜索使用与 email_read 相同的结构化、与提供商无关的字段（from、to、cc、subject、body、text、unread、has_attachment、flagged、since、before），服务器会将其翻译成该收件箱的原生语法；query 则是原始的应急手段。这是独立于 email_organize 的工具，也是向你的 MCP 客户端标记为破坏性的那一个，因为它作用于过滤条件匹配到的一切，而不是你挑选的 ID：一个写错的过滤条件就会搬走整个收件箱。若要移动你已经列出的邮件，请改用 email_organize（action 'move' 或 'move_batch'）。受 limit 限制，默认和最大都是 500：在宣布某个邮箱已彻底清理干净之前，请检查结果中的 has_more，并用 email_organize（action 'move_batch'）处理剩下的部分。在 Gmail 上，移动会添加目标标签并移除 INBOX。返回 succeeded/failed 计数以及每封邮件的结果。需要 manage:folders；如果目标是 Trash，还需要 delete:email。",
       "params": {
         "inbox_id": "要处理的邮箱的 UUID。可选：密钥只有一个邮箱时自动确定；否则请传这个参数或 inbox。调用 inbox_list 可以获取可用的邮箱 ID。",
         "inbox": "要使用的邮箱的地址，可以代替 inbox_id，更方便。可选；传了 inbox_id 时忽略。",
@@ -249,13 +298,14 @@
     },
     "email_compose": {
       "title": "写邮件",
-      "desc": "发送新邮件，或回应已有的邮件。用 action 指定操作：'send' 发送新邮件（to、subject、body，可选 cc、bcc、html_body、reply_to、attachments）；'reply' 回复一个 message_id（会话相关的邮件头自动设置，可选 reply_all）；'forward' 把一个 message_id 转发给新的收件人，原邮件逐字节原样转发（HTML、内嵌图片和附件都保持不变）。邮箱的签名会自动附上。回复和转发时，签名放在你写的内容之后、引用内容之前，具体由签名的回复模式决定；某一封简短的邮件不想带签名时，传 include_signature: false。要让自动发送可以安全重试，请给每封逻辑上的邮件一个 idempotency_key，并且只在 24 小时内对同一个请求重复使用。这三种操作一旦发出都无法撤回。'forward' 还可以用 message_ids 一次转发最多 50 封邮件，结果逐封返回。要附上这个邮箱里已有的文件，请用 '{' source_message_id, attachment_index '}' 引用它，不用先读取再重新编码。",
+      "desc": "发送新邮件或回复现有邮件。设置 action：'send' 发送新邮件（to/subject/body，可选 cc/bcc/html_body/reply_to/attachments）、'reply' 回复某个 message_id（线程标头自动设置；可选 reply_all），或 'forward' 将某个 message_id 转发给新收件人，原始邮件逐字节转发（HTML、内嵌图片和附件均保持原样）。收件箱的签名会自动追加：在回复和转发时，它位于你的文本之后、引用块之前，由签名的回复模式控制；传入 include_signature: false 可在单封简短邮件中抑制它。要安全地重试自动发送，请为每封逻辑上的邮件提供一个 idempotency_key，并仅在 24 小时内对相同请求复用它。邮件一经发出无法撤回。调用未必会立即发送。当收件箱的发送规则为“发送前审批”、命中针对外部收件人的 Business 规则，或触发安全暂停时，结果为带 approval_id 的 status \"pending_approval\"：此时没有任何内容发出，需有人批准后才会发送。在“在对话中确认”下，首次调用以 chat_confirmation_required 被拒绝：请向用户展示邮件，在用户同意后，带上 confirmation 代码重复完全相同的调用。在共享邮箱上，过去 24 小时内同事已回复过的邮件，再次回复会以 reply_collision 被拒绝：在用户同意后带上 send_anyway: true 重复调用。回复会发到原邮件的 Reply-To 地址（如有），否则发给其发件人。 'forward' 也接受 message_ids，一次最多 50 封邮件，逐条报告。要附加本收件箱中已有的文件，请用 '{' source_message_id、attachment_index '}' 引用它，而不是读取后重新编码。",
       "params": {
         "action": "要执行的操作：\"send\"、\"reply\" 或 \"forward\"。它决定其他参数是否适用。",
         "inbox_id": "用来发信的邮箱的 UUID。可选：密钥只有一个邮箱时自动确定；否则请传这个参数或 inbox。调用 inbox_list 可以获取可用的邮箱 ID。",
         "inbox": "要使用的邮箱的地址，可以代替 inbox_id，更方便。可选；传了 inbox_id 时忽略。",
         "message_id": "原邮件在服务商那里的 ID（action 为 'reply' 或 'forward'），来自之前的 list、read 或 search。",
         "message_ids": "代替 message_id：一次调用把最多 50 封邮件转发给同一批收件人（action 为 'forward'）。邮件逐封转发，结果逐封报告，所以即使中途失败，也能知道哪些已经发出。重复的 ID 会去掉。",
+        "from": "Send As 地址（Gmail 和 IMAP 收件箱）。必须是 inbox_list 返回的已验证身份；其他任何值都会被拒绝。",
         "to": "收件人邮箱地址（'send' 和 'forward' 必填）。最多 50 个。",
         "subject": "邮件主题（action 为 'send'）。最多 998 个字符。回复和转发时由原邮件的主题生成。",
         "body": "纯文本正文。'reply' 时是你的回复内容；'forward' 时是加在被转发邮件上方的附言，可选。",
@@ -263,12 +313,17 @@
         "bcc": "密送收件人（send、forward）。默认 []。",
         "html_body": "正文的 HTML 版本（multipart/alternative）。HTML 是否安全由调用方负责。",
         "reply_to": "Reply-To 邮件头中的地址（action 为 'send'）。",
+        "in_reply_to": "你正在回复、但不在已连接收件箱中的邮件的 Message-ID（action 'send'）。用于设置 In-Reply-To，使发送加入该会话。仅限 Gmail 和 IMAP 收件箱；'reply' 则根据 message_id 归入会话。",
+        "references": "该邮件的 References 链，按从旧到新排列（action 'send'）。in_reply_to 会自动为你追加。仅限 Gmail 和 IMAP 收件箱。",
         "reply_all": "回复原邮件的所有收件人：To 加 Cc（action 为 'reply'）。默认 false。",
         "include_attachments": "是否带上原邮件的附件（action 为 'forward'）。默认 true；设为 false 则不带附件。正文中内嵌的图片始终保留。",
         "as_attachment": "把整封原邮件（含邮件头）作为一个 message/rfc822（.eml）附件转发，而不是把正文内联转发（action 为 'forward'）。默认 false。",
         "include_signature": "是否在这封邮件后附上邮箱设置的签名。默认 true；设为 false 时，这一封邮件不带签名。",
-        "attachments": "文件附件。每一项可以是内联数据 '{' filename, mime_type, data (base64) '}'，也可以引用这个邮箱里已有的文件 '{' source_message_id, attachment_index '}'，后者由服务器直接复制，文件数据不经过模型。最多 20 项，合计 10 MB。",
-        "idempotency_key": "可选，标识一次逻辑上的外发请求的不透明键（1 到 200 个字符）。只在 24 小时内重试完全相同的操作和参数时重复使用；参数不同时重复使用会被拒绝。"
+        "attachments": "文件附件。每项为以下之一：对本收件箱中已有文件的引用 '{' source_message_id、attachment_index '}'，服务器会直接复制，字节不经过模型；'{' upload_id '}'，对应用户通过草稿工具的 'upload_link' 操作生成的链接上传的文件；或内联字节 '{' filename、mime_type、data（base64）'}'，适合小文件。最多 20 个文件，共 15 MB；邮件服务商自身的限制可能更低。",
+        "idempotency_key": "可选，标识一次逻辑上的外发请求的不透明键（1 到 200 个字符）。只在 24 小时内重试完全相同的操作和参数时重复使用；参数不同时重复使用会被拒绝。",
+        "follow_up_days": "可选：跟踪已发邮件，若在指定天数内（1 到 365）无人回复，则在 reminder_list 中显示为到期。不会向任何人发送任何内容。仅限 Pro 和 Business。",
+        "confirmation": "仅在收到 chat_confirmation_required 拒绝且用户在聊天中同意后使用：即拒绝时给出的代码。在拒绝后 5 秒到 30 分钟之间，重复除此之外完全相同的调用。",
+        "send_anyway": "仅在收到 reply_collision 拒绝且用户同意后使用：true 表示仍然发送。"
       }
     },
     "folder_list": {
@@ -281,7 +336,7 @@
     },
     "folder": {
       "title": "文件夹和标签",
-      "desc": "创建、重命名和删除邮箱文件夹或 Gmail 标签。为了兼容各家服务商，参数统一叫 'folder'，但 Gmail 管理的是标签（type: 'label'），不是文件夹。用 action 指定操作：'create'（name）、'rename'（folder_id、new_name）或 'delete'（folder_id，无法恢复；在 Gmail 上会把这个标签从所有带它的邮件上去掉，在其他服务商那里，文件夹中的邮件可能会丢失）。读取已有的文件夹由单独的只读工具 folder_list 负责，这些操作用到的 folder_id 也来自它。所有操作都需要 manage:folders，这个工具会向你的 MCP 客户端标记为不可恢复的操作（destructive）。",
+      "desc": "创建、重命名和删除邮箱文件夹或 Gmail 标签。参数使用 'folder' 以保持跨提供商兼容，但 Gmail 管理的是标签（type: 'label'），而非文件夹。设置 action：'create'（name）、'rename'（folder_id、new_name），或 'delete'（folder_id，不可逆；在 Gmail 上会从每一封带有该标签的邮件上移除它，在其他提供商上其中的邮件可能丢失）。读取已存在的文件夹是独立的只读工具 folder_list，这些操作所需的 folder_id 也来自那里。每个操作都需要 manage:folders，删除仍有邮件的文件夹还需要 delete:email，且该工具会向你的 MCP 客户端标记为破坏性操作。",
       "params": {
         "action": "要执行的操作：\"create\"、\"rename\" 或 \"delete\"。它决定其他参数是否适用。列出文件夹由单独的 folder_list 工具负责。",
         "inbox_id": "要管理文件夹的邮箱的 UUID。可选：密钥只有一个邮箱时自动确定；否则请传这个参数或 inbox。调用 inbox_list 可以获取可用的邮箱 ID。",
@@ -302,9 +357,9 @@
     },
     "draft": {
       "title": "草稿",
-      "desc": "在邮箱的草稿箱中创建、更新、发送和删除未发送的草稿。用 action 指定操作：'create'（subject、body 必填，可选 to、cc、bcc、html_body）；'reply'（message_id、body 必填，可选 reply_all；在原会话中创建一封未发送的回复）；'update'（draft_id 加上要覆盖的字段）；'send'（draft_id；移除草稿并发送，无法撤回）；'delete'（draft_id）。读取已有的草稿由单独的只读工具 draft_list 负责。邮箱的签名在创建或更新草稿时就已写入，所以草稿箱里的草稿已经带有签名，发送时不会再加一次；要创建不带签名的草稿，请传 include_signature: false。在基于 IMAP 的邮箱上，draft_id 每次更新都会变化，所以请始终使用最新的那个；Gmail 和 Outlook 的 draft_id 保持不变。'reply' 还需要 read:email，并且不会发送邮件；'send' 需要 send:email，这样只有草稿权限的密钥就不能借草稿绕过发送授权；其余操作需要 manage:drafts。草稿添加附件的方式和 email_compose 相同：内联 base64，或用 source_message_id 引用这个邮箱里已有的文件。'update' 会添加文件，并保留草稿原有的附件。",
+      "desc": "在收件箱的 Drafts 文件夹中创建、更新、发送和删除未发送的草稿，或获取供用户上传文件的链接。设置 action：'create'（subject/body 必填，可选 to/cc/bcc/html_body）、'reply'（message_id/body 必填，可选 reply_all；在源会话中创建一封未发送的回复）、'update'（draft_id 加上要覆盖的字段）、'send'（draft_id，移除草稿并发送，不可逆）、'delete'（draft_id），或 'upload_link'（filename；返回一个供用户上传单个文件的链接，以及要在 attachments 中传入的 upload_id）。读取已存在的草稿是独立的只读工具 draft_list。收件箱的签名会在草稿创建或更新时嵌入，因此它已经存在于 Drafts 文件夹中，发送时不会再次追加；传入 include_signature: false 可创建不带签名的草稿。在基于 IMAP 的收件箱上，draft_id 在每次更新后都会改变，因此始终使用最新的；Gmail 和 Outlook 保持 draft_id 稳定。'reply' 还需要 read:email 且绝不会发送邮件，'send' 需要 send:email，这样仅有草稿权限的密钥就无法借助草稿绕过发送授权，其余操作需要 manage:drafts。草稿支持附件，方式与 email_compose 相同：引用此收件箱中已有的文件（source_message_id）、upload_id 或内联 base64。'update' 会添加文件，并保留草稿已有的附件。'send' 与 email_compose 一样遵循收件箱的发送规则，因此它可能返回 pending_approval，或以 chat_confirmation_required 或 reply_collision 被拒绝。",
       "params": {
-        "action": "要执行的操作：\"create\"、\"reply\"、\"update\"、\"send\" 或 \"delete\"。它决定其他参数是否适用。列出草稿由单独的 draft_list 工具负责。",
+        "action": "要执行的操作：\"create\"、\"reply\"、\"update\"、\"send\"、\"delete\" 或 \"upload_link\"。决定其他哪些参数适用。列出草稿是独立的 draft_list 工具。",
         "inbox_id": "草稿所在邮箱的 UUID。可选：密钥只有一个邮箱时自动确定；否则请传这个参数或 inbox。调用 inbox_list 可以获取可用的邮箱 ID。",
         "inbox": "要使用的邮箱的地址，可以代替 inbox_id，更方便。可选；传了 inbox_id 时忽略。",
         "draft_id": "草稿在服务商那里的 ID（action 为 'update' 或 'send'），来自最近一次 create 或 update，或来自 draft_list。在 IMAP 邮箱上，它每次更新后都会变化，所以请始终使用最新的那个。",
@@ -316,9 +371,16 @@
         "cc": "抄送收件人（action 为 'create' 或 'update'）。默认 []。",
         "bcc": "密送收件人（action 为 'create' 或 'update'）。默认 []。",
         "html_body": "可选的 HTML 正文（action 为 'create' 或 'update'）。",
-        "attachments": "要放进草稿的文件（action 为 'create'、'reply' 或 'update'）。每一项可以是内联数据 '{' filename, mime_type, data (base64) '}'，也可以引用这个邮箱里已有的文件 '{' source_message_id, attachment_index '}'，后者直接复制，文件数据不经过模型。'update' 时会添加这些文件，并保留草稿原有的附件。每次调用最多 20 项，合计 10 MB。",
+        "attachments": "要添加到草稿的文件（action 'create'/'reply'/'update'）。每一项为以下之一：对此收件箱中已有文件的引用 '{' source_message_id, attachment_index '}'，服务器直接复制，字节不经过模型；来自 action 'upload_link' 的 '{' upload_id '}'；或内联字节 '{' filename, mime_type, data (base64) '}'，适合小文件。在 'update' 中这些文件会被添加，草稿已有的附件保持不变。最多 20 个文件，总计 15 MB。",
+        "files_to_attach": "用户将自行添加的文件的简短名称，例如 'signed contract'。草稿卡片会将每一项显示为一个 Attach 按钮，因此文件从用户设备直接进入草稿，无需经过聊天。此处每个文件最大 5 MB；更大的文件请使用 'upload_link'。",
+        "filename": "收件人看到的文件名，例如 \"contract.pdf\"（action 'upload_link'，必填）。",
+        "mime_type": "文件的 MIME 类型，例如 'application/pdf'（action 'upload_link'）。",
+        "size_bytes": "已知时填写文件大小（action 'upload_link'）。用于给上传页面提示；最大可接受 15 MB 的文件。",
         "include_signature": "是否把邮箱设置的签名写入草稿（action 为 'create' 或 'update'）。默认 true；设为 false 则保存不带签名的草稿。",
-        "idempotency_key": "可选，标识一次草稿发送的不透明键（1 到 200 个字符）。只在 24 小时内重试完全相同的发送时重复使用；参数不同时重复使用会被拒绝。"
+        "idempotency_key": "可选，标识一次草稿发送的不透明键（1 到 200 个字符）。只在 24 小时内重试完全相同的发送时重复使用；参数不同时重复使用会被拒绝。",
+        "follow_up_days": "可选，配合 action 'send'：跟踪已发邮件，若在指定天数内（1 到 365）无人回复，则在 reminder_list 中显示为到期。仅限 Pro 和 Business。",
+        "confirmation": "仅在 action 'send' 收到 chat_confirmation_required 拒绝且用户在聊天中同意后使用：即拒绝时给出的代码。",
+        "send_anyway": "仅在 action 'send' 收到 reply_collision 拒绝且用户同意后使用：true 表示仍然发送。"
       }
     },
     "schedule_list": {
@@ -331,7 +393,7 @@
     },
     "schedule": {
       "title": "定时发送",
-      "desc": "把邮件放进服务器端的队列，在将来的某个时间发送；或取消已经在队列中的邮件。用 action 指定操作：'create'（to、subject、body，加上带时区的 ISO 8601 时间戳 send_at；收件人和正文会立即校验，不合格的邮件不会进入队列）或 'cancel'（id；只有状态仍为 'pending' 的邮件可以取消）。读取队列中的邮件由单独的只读工具 schedule_list 负责，'cancel' 用到的 id 也来自它。现在就发请用 email_compose，只有指定了之后的时间才用这个工具。调度程序每分钟运行一次，所以实际发出的时间可能比 send_at 晚最多 60 秒。所有操作都需要 schedule:email。",
+      "desc": "通过服务器端队列将邮件排入未来发送，或取消已经入队的发送。设置 action：'create'（to/subject/body 加上带时区的 ISO 8601 格式 send_at 时间戳；收件人和正文会立即校验，无效的邮件绝不会入队），或 'cancel'（id，只能取消仍为 'pending' 的发送）。读取已入队的内容是独立的只读工具 schedule_list，'cancel' 所需的 id 也来自那里。要立即发送请使用 email_compose，只有在指定了稍后的时间时才使用本工具。调度器每分钟运行一次，因此实际投递可能在 send_at 之后最多 60 秒。要定时发送一封仍留在原会话中的回复，请传入 message_id（仅限 Gmail 和 IMAP 收件箱）。定时发送遵循收件箱的发送规则：'create' 可能返回 pending_approval，此时邮件在有人批准后按其预定时间发出；也可能以 chat_confirmation_required 被拒绝。每个操作都需要 schedule:email。",
       "params": {
         "action": "要执行的操作：\"create\" 或 \"cancel\"。它决定其他参数是否适用。列出队列中的邮件由单独的 schedule_list 工具负责。",
         "inbox_id": "用来发信的邮箱的 UUID（action 为 'create'）。可选：密钥只有一个邮箱时自动确定；否则请传这个参数或 inbox。调用 inbox_list 可以获取可用的邮箱 ID。",
@@ -344,9 +406,13 @@
         "bcc": "密送收件人（action 为 'create'）。默认 []。",
         "html_body": "可选，正文的 HTML 版本（action 为 'create'）。",
         "reply_to": "可选，Reply-To 邮件头中的地址（action 为 'create'）。",
-        "attachments": "文件附件（action 为 'create'）。只支持内联数据：'{' filename, mime_type, data (base64) '}'。用 source_message_id 引用文件的方式只在 email_compose 中提供，这里不支持。最多 20 项，合计 10 MB。",
+        "message_id": "定时发送对这封邮件的回复（action 'create'），取本收件箱中 email_read 返回的 id。回复保留在原会话中；to 默认为发件人，subject 默认为原邮件主题。正文按原样发送，不带引用。还需要 read:email。仅限 Gmail 和 IMAP 收件箱。",
+        "in_reply_to": "你正在回复、但不在已连接收件箱中的邮件的 Message-ID（action 'create'）。用于设置 In-Reply-To，使定时发送加入该会话。仅限 Gmail 和 IMAP 收件箱。",
+        "references": "该邮件的 References 链，按从旧到新排列（action 'create'）。in_reply_to 会自动为你追加。仅限 Gmail 和 IMAP 收件箱。",
+        "attachments": "文件附件（action 'create'）。仅支持内联字节：'{' filename、mime_type、data（base64）'}'。source_message_id 引用形式仅在 email_compose 中可用，此处不支持。最多 20 个文件，共 15 MB。",
         "id": "要取消的定时邮件的 UUID（action 为 'cancel'），由 'create' 或 schedule_list 返回。",
-        "idempotency_key": "可选，标识一次定时发送创建请求的不透明键。只在 24 小时内重试完全相同的创建请求时重复使用。"
+        "idempotency_key": "可选，标识一次定时发送创建请求的不透明键。只在 24 小时内重试完全相同的创建请求时重复使用。",
+        "confirmation": "仅在收到 chat_confirmation_required 拒绝且用户在聊天中同意后使用：即拒绝时给出的代码。"
       }
     },
     "reminder_list": {
@@ -472,12 +538,13 @@
         "inbox": "邮箱的地址，可以代替 inbox_id，更方便。可选；传了 inbox_id 时忽略。",
         "filter": "要试运行的搜索（action 为 'preview'），使用 email_read 的 'search' 操作接受的同一套结构化条件：from、to、cc、subject、body、text、unread、has_attachment、flagged、since、before。至少需要一个条件，因为空的筛选条件会匹配整个邮箱。",
         "max_messages_per_run": "一次试运行报告多少封匹配的邮件：1 到 200，默认 25。它和实际运行时的上限一致，所以试运行显示的影响范围就是规则实际的影响范围。",
-        "limit": "action 为 'runs' 时：返回多少次运行记录，从新到旧。默认 20，最大 100。"
+        "limit": "action 为 'runs' 时：返回多少次运行记录，从新到旧。默认 20，最大 100。",
+        "include_past_mail": "false（默认）：规则只对首次启用之后到达的邮件生效。true：同时对收件箱中已有的匹配邮件生效。"
       }
     },
     "automation": {
       "title": "自动化",
-      "desc": "创建、修改、启用、停用和删除无人值守的定时分拣规则。一条规则是一个保存下来的搜索加一个固定的操作，按固定的频率重新执行，过程中没有模型参与：邮件只做匹配，不做理解。用 action 指定操作：'create'（name、filter、rule_action 和 interval_minutes；规则创建后一律处于停用状态）、'update'（automation_id 加上要修改的字段）、'enable'、'disable' 或 'delete'（automation_id；运行记录会保留）。列出规则、读取一条规则的完整内容、查看运行记录和试运行筛选条件，由单独的只读工具 automation_read 负责。规则可用的操作有 move、label（Gmail 标签、Outlook 类别或 IMAP 关键字）、mark_read、forward 和 draft_reply。自动化不能删除邮件。不管邮箱的审批设置是什么，转发都要等人批准后才发出，除非所有者或管理员在控制台用免审批规则放行了所有收件地址，这种规则任何工具和 API 密钥都无法设置；draft_reply 只会写草稿。启用之前请先试运行。所有操作都需要 manage:automations。",
+      "desc": "创建、更改、启用、停用和删除无人值守的定时分拣规则。一条规则就是一个已保存的搜索加上一个固定动作，按固定周期重新求值，回路中没有任何模型：邮件只被匹配，绝不被解读。设置 action：'create'（name、filter、rule_action 与 interval_minutes；规则创建时始终处于停用状态）、'update'（automation_id 加上要更改的字段）、'enable'、'disable'，或 'delete'（automation_id，运行历史会保留）。列出规则、完整读取某条规则、查看运行历史以及试运行过滤条件，都是独立的只读工具 automation_read。可用的规则动作为 move、label（Gmail 标签、Outlook 类别或 IMAP 关键字）、mark_read、forward 和 draft_reply。删除邮件不向自动化开放。无论邮箱的发送规则如何，转发都会被扣留等待人工批准，除非所有者或管理员已在控制台用免审批规则允许了所有地址（任何工具或 API 密钥都无法设置），而 draft_reply 只会写入草稿。新规则只对首次启用之后到达的邮件生效，除非 include_past_mail 为 true。启用前请先预览。每个操作都需要 manage:automations。",
       "params": {
         "action": "要执行的操作：\"create\"、\"update\"、\"enable\"、\"disable\" 或 \"delete\"。它决定其他参数是否适用。读取规则和试运行筛选条件由单独的 automation_read 工具负责。",
         "automation_id": "要操作的规则的 UUID，由 'create' 或 automation_read 的 'list' 返回。update、enable、disable 和 delete 必填。",
@@ -487,17 +554,21 @@
         "filter": "保存下来的搜索，使用 email_read 的 'search' 操作接受的同一套结构化条件：from、to、cc、subject、body、text、unread、has_attachment、flagged、since、before。至少需要一个条件，因为空的筛选条件会匹配整个邮箱。这里不接受服务商原生的查询字符串：规则会无人值守地反复运行几个月，而原生字符串是一种没有任何东西能校验的写法。",
         "rule_action": "对每封匹配的邮件执行的那一个固定操作，是一个带 type 的对象：move（加 folder）、label（加 label；写成 Gmail 标签、Outlook 类别或 IMAP 关键字）、mark_read、forward（加 to，可选 note）或 draft_reply（加 template）。它叫 rule_action，是因为 action 已经用来选择操作了。没有删除类的操作，传了会被拒绝，而不是被忽略。转发要等人批准，除非有人在控制台设置的免审批规则涵盖了所有收件地址；draft_reply 只会写草稿。模板只替换 '{{sender_name}}'、'{{sender_email}}'、'{{subject}}' 和 '{{date}}'，每一项都做 HTML 转义；其余内容按原样输出，邮件正文不会被插入模板。",
         "interval_minutes": "两次运行之间间隔的分钟数，只能取固定的几档：15、30、60、180、360、720 或 1440。'create' 时必填。用固定档位而不是任意整数，是为了避免一条每分钟运行的规则把服务商压到限流。",
-        "max_messages_per_run": "一次运行最多处理多少封匹配的邮件：1 到 200，默认 25。这就是影响范围：筛选条件写错时，在有人查看运行记录之前，最多只会动这么多封邮件。"
+        "max_messages_per_run": "一次运行最多处理多少封匹配的邮件：1 到 200，默认 25。这就是影响范围：筛选条件写错时，在有人查看运行记录之前，最多只会动这么多封邮件。",
+        "include_past_mail": "false（默认）：规则只对首次启用之后到达的邮件生效。true：同时对收件箱中已有的匹配邮件生效。"
       }
     },
     "contact_search": {
       "title": "搜索联系人",
-      "desc": "按姓名或邮箱地址，在最近的邮件和另外授权的通讯录中搜索。邮件数量只统计搜索过的近期邮件，不是全部历史。",
+      "desc": "按姓名或邮箱地址搜索近期邮件，以及连接到该密钥的任何通讯录。邮件数量仅统计本次检索的近期邮件，而非完整历史。结果分页返回：当 has_more 为 true 时按 next_offset 继续获取。需要 manage:contacts 或 read:email。",
       "params": {
         "query": "姓名或邮箱地址的一部分，与显示名称和地址匹配，不区分大小写。至少 1 个字符。",
+        "source": "搜索范围：\"all\"、\"mail\" 或 \"address_book\"。",
+        "connection_id": "将通讯录限定为某一个连接。",
         "inbox_id": "可选。把实时扫描限定在一个邮箱。省略则扫描密钥可以访问的邮箱（数量有上限）。",
         "inbox": "要限定的邮箱的地址，可以代替 inbox_id，更方便。可选；传了 inbox_id 时忽略。",
-        "limit": "最多返回多少个联系人。默认 20，最大 50。"
+        "limit": "最多返回多少个联系人。默认 20，最大 50。",
+        "offset": "从零开始的分页偏移量。传入上一次响应的 next_offset，其他参数保持不变。"
       }
     },
     "draft_read": {
@@ -536,7 +607,7 @@
       },
       "forward": {
         "heading": "转发要等人批准，除非你放行了收件地址。",
-        "body": "自动化发起的转发会进入审批队列，只有工作区所有者或管理员批准后才会离开你的邮箱，不管各邮箱的发送前审批怎么设置。唯一的例外是所有者或管理员在控制台设置的免审批规则：转发到规则中写明的地址时会直接发出，每天有数量上限，并附带邮件回执。任何 AI 助手和 API 密钥都无法设置或放宽这种规则。每条规则的收件人数量有上限。"
+        "body": "自动化产生的转发会进入审批队列，只有有人批准后才会离开你的邮箱，无论收件箱的发送规则如何：公司邮箱由工作区所有者或管理员批准，私有邮箱由邮箱所有者批准。它至少等待 7 天。唯一的例外是所有者或管理员在控制台设置的免审批规则：发往其列出的确切地址的转发会自动发出，受每日上限限制，并附邮件回执。发件人验证失败的邮件，或在规则启用前到达的邮件，仍需等待。任何 AI 助手或 API 密钥都无法设置或扩大此类规则。每条规则的收件人数量也有上限。"
       },
       "draftReply": {
         "heading": "起草回复只会写草稿。",
@@ -556,11 +627,11 @@
       },
       "autoDisable": {
         "heading": "连续失败会自动停用。",
-        "body": "连续 5 次运行失败后，规则会自动停用，并记录原因。如果规则指向的邮箱已经不再响应，规则就会停下来，而不是每 15 分钟重试一次，没完没了。"
+        "body": "连续 5 次运行失败后，规则会被自动停用，记录原因，工作区所有者会收到一封说明原因的邮件。邮件服务商的临时拒绝不计入。规则会保持停用，直到有人重新开启，因此指向一个已不再响应的邮箱的规则会就此停下，而不是永远每 15 分钟重试一次。"
       },
       "perRunCap": {
         "heading": "每次运行的影响范围有上限。",
-        "body": "每条规则都带有单次运行最多处理的邮件数量，1 到 200，默认 25。所以筛选条件比你预想的宽时，在你看到运行记录之前，最多也只会动这么多封邮件。另外，规则创建后处于停用状态；preview 是试运行，会显示筛选条件现在能匹配到什么，但不执行任何操作。"
+        "body": "每条规则都带有单次运行最多可处理的邮件数，范围 1 至 200，默认 25，因此一个比你本意更宽泛的过滤条件，在你看到运行日志之前最多只会触及这么多邮件。此外，规则创建时即为停用状态，且只对首次启用之后到达的邮件生效（除非你选择包含收件箱中已有的邮件），而预览是一次试运行，它展示过滤条件此刻匹配到什么，却不执行任何操作。"
       }
     }
   },
@@ -577,10 +648,12 @@
     "rows": {
       "auth": "API 密钥缺失、格式错误、已撤销或已过期（HTTP 401）。",
       "scope": "密钥有效，但缺少所调用的工具操作需要的权限范围（HTTP 403）。data.error_code 为 \"insufficient_scope\"，data.required_scopes 列出这次调用所需的权限；WWW-Authenticate 响应头中也会重复一遍，方便 OAuth 客户端申请更多权限。",
-      "method": "未知的 JSON-RPC 方法（例如调用了 initialize、tools/list、tools/call 以外的方法）",
+      "method": "未知的 JSON-RPC 方法。支持的方法列在“端点”部分。",
       "param": "未知的工具名称，或 tools/call 中缺少参数、参数无效",
       "rate": "超出单个密钥或单个工作区的速率限制（HTTP 429）。data.error_code 始终为 \"rate_limit_exceeded\"。请等待 data.retry_after 秒，或读取 Retry-After 响应头，然后再重试。",
       "tool": "工具已执行，但遇到了错误（找不到邮箱、找不到邮件、服务商身份验证失败、收件人无效、附件过大、服务商返回 5xx）。错误说明在 content[0].text 中。",
+      "confirm": "收件箱设为“在对话中确认”，因此首次发送被拒绝，不发送任何内容。_meta[\"com.mcpemails/chat_confirmation\"] 带有 error_code \"chat_confirmation_required\" 和一个确认代码。在用户同意后，在至少 5 秒、最多 30 分钟之后，带上该代码作为 confirmation 重复完全相同的调用。邮件内容有变动则需要新代码。",
+      "collision": "共享邮箱上的回复被拦下，因为过去 24 小时内同事已回复过同一对话。不发送任何内容。_meta[\"com.mcpemails/reply_collision\"] 带有 error_code \"reply_collision\"、回复人及时间。在用户同意后，带上 send_anyway: true 重复同一调用。",
       "cap": "工作区当月的邮件操作额度已经用完：免费版每个自然月 150 次，注册后的前 3 天不计入；Personal、Pro 和 Business 的邮件操作不限量，按合理使用原则执行。以正常的工具结果返回，其中 isError: true，不是 JSON-RPC 错误。content[0].text 开头是已用次数和重置日期（下个月 1 日，UTC），_meta[\"com.mcpemails/usage_limit\"] 中带有 error_code \"usage_limit_reached\" 和 reset_at。inbox_list 仍然可用。在 reset_at 之前重试不会成功。"
     }
   },
@@ -598,7 +671,7 @@
     "capBody": "免费版工作区每个自然月（UTC）有 150 次邮件操作。注册后的前 3 天不计数，<code>inbox_list</code> 和控制台始终不计数。Personal、Pro 和 Business 的邮件操作不限量，按合理使用原则执行。额度用完不是 JSON-RPC 错误：调用返回 HTTP 200 和正常的工具结果，其中 <code>isError: true</code>。<code>content[0].text</code> 中的文字开头是已用次数和重置日期（下个月 1 日），并说明重试没有用；<code>_meta[\"com.mcpemails/usage_limit\"]</code> 中带有 <code>error_code: \"usage_limit_reached\"</code> 和 <code>reset_at</code>。没有 <code>retry_after</code>。在重置之前，其他邮件操作都会被拒绝；无人值守的自动化会暂停，到 1 日自动恢复；用量达到 80% 和 100% 时，工作区所有者会收到邮件。请把它当作停止信号，而不是退避重试。",
     "retryTag": "安全地重试",
     "retryHeading": "始终遵守 retry_after；不要盲目重试发送",
-    "retryBody": "遇到 <code>rate_limit_exceeded</code> 错误时，请等待 <code>data.retry_after</code> 秒再重试。遇到 <code>provider_error</code> 时使用指数退避。<code>email_compose</code> 发送遇到 <code>provider_error</code> 时不要自动重试，因为服务商可能已经接收了这封邮件。不要重试 <code>usage_limit_reached</code>：它只有到 <code>reset_at</code> 才会解除。"
+    "retryBody": "对于 <code>rate_limit_exceeded</code> 错误，请在重试前等待 <code>data.retry_after</code> 秒。对于 <code>provider_error</code> 请使用指数退避。请勿在 <code>provider_error</code> 时自动重试 <code>email_compose</code> 发送，因为该邮件可能已被服务商接受。请用 <code>action: \"send_status\"</code> 调用 <code>email_read</code>，查询它是否已发出。切勿重试 <code>usage_limit_reached</code>：它只在 <code>reset_at</code> 时才会解除。"
   },
   "cta": {
     "heading": "准备好连接邮箱了吗？",
@@ -658,7 +731,7 @@
       "supported": "支持",
       "notSupported": "不支持",
       "planned": "计划中（尚未上线）",
-      "imapNote": "<b>Gmail（IMAP）、Fastmail、iCloud、Yahoo、Zoho、Yandex 和通用 IMAP</b> 都通过同一套 IMAP/SMTP 传输连接（Gmail 和 iCloud 使用应用专用密码；Fastmail 使用应用专用密码或“Sign in with Fastmail”），功能完全相同，包括 IMAP 搜索语法。分列显示只是为了看起来清楚。<b>Gmail（API）</b>是唯一不走 IMAP 的 Gmail 列：还是同一个邮箱，但通过 Google 登录和 Gmail API 访问。<b>Outlook</b> 也不走 IMAP：它通过 Microsoft 登录连接，经由 Microsoft Graph 工作。"
+      "imapNote": "<b>Gmail（IMAP）、Fastmail、iCloud、Yahoo、Zoho、Yandex 和通用 IMAP</b> 全部通过同一个 IMAP/SMTP 传输连接（Gmail 和 iCloud 使用应用专用密码，Fastmail 使用应用专用密码或“使用 Fastmail 登录”，Zoho 使用应用专用密码或“使用 Zoho 登录”），并共享完全相同的功能集，包括 IMAP 搜索语法。这些列分开展示只是为了清晰。<b>Gmail（API）</b>是唯一不走 IMAP 的 Gmail 列：同一个邮箱，改为通过 Google 登录和 Gmail API 访问。<b>Outlook</b> 同样不走 IMAP：它通过 Microsoft 登录连接，并经由 Microsoft Graph 工作。"
     },
     "profiles": {
       "title": "兼容性说明",
@@ -675,9 +748,9 @@
       "outlook": "<b>Outlook（Microsoft Graph）：</b>搜索使用 KQL。文本条件（from、to、cc、subject、body、text 或 query）不能与 unread、has_attachment、flagged 或日期筛选组合使用：两者同时传入时，这些筛选条件不会生效，结果中会说明去掉了哪些；对所有匹配邮件执行操作的工具则会直接拒绝这种组合。Outlook 只有文件夹，没有标签，所以标签工具仅适用于 Gmail；自动化的 label 操作在 Outlook 上会设置类别。附件：发送时每封邮件最大 15 MB，下载附件或转发原始邮件时最大 25 MB。",
       "permanentDelete": "<b>永久删除：</b>Gmail API 把删除的邮件移到垃圾箱，不提供永久清除。Microsoft Graph 提供：在 Outlook 邮箱上传 permanent: true 会调用它的 permanentDelete，跳过 Deleted Items。所有 IMAP 邮箱（用应用专用密码的 Gmail、Fastmail、iCloud、Yahoo、Zoho、Yandex、通用 IMAP）都支持移到垃圾箱和彻底清除。",
       "contacts_db": "<b>联系人搜索（实时扫描）：</b>所有服务商都支持 <code>contact_search</code>，它对近期一段时间内匹配的邮件做实时扫描，只读邮件头，从中找出匹配的往来对象。没有联系人表：两次调用之间不存储任何内容，数量只反映扫描范围内匹配到的邮件。",
-      "scheduling": "<b>定时发送：</b>通过服务器端的 <code>scheduled_sends</code> 队列，所有服务商都支持。使用 <code>schedule</code> 工具的 <code>create</code>、<code>list</code> 和 <code>cancel</code> 操作。投递走各服务商已有的发送路径，所以不需要服务商原生的定时发送 API。",
-      "signatures": "<b>签名：</b>每个邮箱可以设置签名，每次发送、回复、转发、保存草稿和定时发送时由服务器端附上。<b>所有</b>服务商都支持。签名支持富文本 HTML 格式（粗体、斜体、标题、列表、颜色、对齐、链接）和在线 logo 或图片；可以在控制台的富文本编辑器中设置，也可以通过 <code>signature</code> MCP 工具设置（它接受 <code>signature_html</code>）。图片用在线的 https 地址引用，在各家服务商都能显示，不过有些客户端（例如 Gmail）可能会先隐藏图片，等收件人点击“显示图片”后才显示，带在线图片的签名都是这样。用 <code>signature_reply_mode</code> 控制回复和转发时是否带签名。某一次调用不想带签名时，在 <code>email_compose</code> 或 <code>draft</code> 上传 <code>include_signature: false</code>。控制台的同一个邮箱面板中还有“发件人名称”一项，也就是这个邮箱发出的所有邮件中，收件人在地址旁边看到的显示名称。",
-      "forward": "<b>转发：</b>在所有服务商上，转发都是把原邮件逐字节原样转出：HTML、内嵌图片、附件和 MIME 结构都和发来时一模一样，上方是你的附言和常见的转发邮件头。原邮件最大 25 MB。<code>as_attachment</code> 改为把整封原邮件作为 .eml 附件发送，<code>include_attachments: false</code> 则不带附件。"
+      "scheduling": "<b>定时：</b>通过服务器端的 <code>scheduled_sends</code> 队列为所有服务商提供支持。使用 <code>schedule</code> 工具的 <code>create</code> 和 <code>cancel</code> 操作，并用 <code>schedule_list</code> 查看队列中的内容。投递使用每个服务商现有的发送路径，无需服务商原生的定时 API。",
+      "signatures": "<b>签名：</b>每个收件箱的签名会在每次发送、回复、转发、草稿和定时邮件时由服务器端追加，这适用于<b>所有</b>服务商。签名支持富文本 HTML 格式（粗体、斜体、标题、列表、颜色、对齐、链接）以及托管的徽标/图片；可在仪表盘的富文本编辑器或 <code>signature_set</code> MCP 工具（接受 <code>signature_html</code>）中设置。图片以托管的 https URL 引用，可在所有服务商中显示，不过某些客户端（如 Gmail）可能会先隐藏图片，直到收件人点击“显示图片”，对于任何含托管图片的签名，这都是正常现象。使用 <code>signature_reply_mode</code> 控制其是否出现在回复和转发中。按单次调用，在 <code>email_compose</code> 或 <code>draft</code> 上传入 <code>include_signature: false</code> 可跳过它。 仪表盘中的同一收件箱面板还提供“发件人名称”字段，即收件人在该收件箱发送的所有邮件中看到的地址旁名称。",
+      "forward": "<b>转发：</b>在所有服务商上，转发都会逐字节转发原始邮件：其 HTML、内嵌图片、附件和 MIME 结构会与发送时完全一致地到达，位于你的备注和常规的转发邮件头之下。IMAP 收件箱的原始邮件最大 40 MB，Outlook 和 Gmail（API）为 25 MB；接收方自身的限制仍然适用。<code>as_attachment</code> 会改为把整封原始邮件作为 .eml 部分发送，<code>include_attachments: false</code> 则不带附件文件。"
     },
     "cta": {
       "heading": "准备好连接邮箱了吗？",
@@ -705,6 +778,7 @@
         "microsoftOauth": "Microsoft OAuth",
         "appPassword": "应用专用密码",
         "fastmailOauthOrAppPassword": "Fastmail OAuth 或应用专用密码",
+        "zohoOauthOrAppPassword": "Zoho OAuth 或应用密码",
         "mailboxPassword": "邮箱密码"
       },
       "api": "服务商 API，不走 IMAP",
@@ -716,9 +790,9 @@
         "fastmail": "平时的账户密码会被直接拒绝。Fastmail 会生成 16 位的应用专用密码，误填登录密码是连接失败最常见的原因。使用“Sign in with Fastmail”则完全不需要密码。",
         "icloud": "必须先开启双重认证，Apple 才会生成 App 专用密码。Apple 把这个密码显示为用连字符隔开的四组；连字符只是为了方便阅读，登录请求发出之前会去掉。",
         "yahoo": "Yahoo 最多接受 5 个同时连接。它的拒绝提示“Incorrect username or password”有意把用户名和密码都提到，不会告诉你是哪一个错了。",
-        "zoho": "IMAP 服务默认是关闭的，需要先开启。Zoho 还有六个区域数据中心，付费的自定义域名邮箱使用 imappro/smtppro，而不是 imap/smtp，所以该用哪个服务器，要同时看区域和账户类型。",
+        "zoho": "使用密码连接时，Zoho 默认关闭 IMAP 访问，需要先手动开启。Zoho 还运营六个区域数据中心，付费的自有域名邮箱位于 imappro/smtppro 而非 imap/smtp，因此正确的主机同时取决于区域和账户类型。“使用 Zoho 登录”无需密码。无论哪种方式，Zoho 套餐都必须包含 IMAP，而 Zoho Mail Free 不包含。",
         "yandex": "Yandex 没有实现 RFC 4959 SASL-IR，所以内联登录的写法返回的是命令语法错误，而不是凭据错误。“IMAP”和“App passwords and OAuth tokens”两项都必须开启，Yandex 360 自定义域名账户的登录名可能不是邮箱地址。",
-        "outlook": "个人 Microsoft 账户（outlook.com、hotmail.com、live.com、msn.com）可以直接连接。工作和学校账户不一样：Microsoft 默认的授权策略不允许员工自己批准邮件权限，所以控制台会给你一个可以分享的批准链接，发给 IT 管理员，管理员为整个组织批准一次即可，不需要有 MCPEmails 账户；之后所有人都可以正常连接。没有 Exchange Online 邮箱的 Microsoft 账户会被拒绝，并提示改用 IMAP 连接这个地址。全新的 outlook.com 账户如果短时间内大量发信，Microsoft 可能会暂时阻止它发信，这是 Microsoft 自己的反滥用检查。",
+        "outlook": "个人 Microsoft 账户（outlook.com、hotmail.com、live.com、msn.com）可直接连接。工作和学校账户则不同：Microsoft 默认的同意策略不允许员工自行批准邮件权限，因此控制台会提供一个可分享的审批链接，供你发给 IT 管理员，由管理员为整个组织一次性批准该应用，管理员无需 MCPEmails 账户；之后所有人都可以正常连接。共享或委派的 Microsoft 365 邮箱用你自己的工作账户登录连接：勾选“共享邮箱或委托邮箱”并输入其地址。读取需要 Exchange 中的 Full Access 权限，发送需要 Send As 或 Send on Behalf 权限，且为普通邮箱给出的管理员批准不涵盖它。没有 Exchange Online 邮箱的 Microsoft 账户会被拒绝，并提示改用 IMAP 连接该地址。对于新注册且集中批量发信的 outlook.com 账户，Microsoft 可能出于其自身的反滥用检查而暂时阻止发信。",
         "generic": "端口和加密方式对不上。选了 STARTTLS 而端口仍是 993，就会用明文去连接只接受 TLS 的端口，连接最后只会超时。现在，传输失败后会自动换另一种标准组合重试。"
       },
       "notes": {
@@ -726,6 +800,7 @@
         "autodetect": "<b>传输方式自动检测：</b>连接如果没能建立会话，会换另一种标准传输方式重试（IMAP <code>993</code>/TLS 和 <code>143</code>/STARTTLS；SMTP <code>465</code>/TLS、<code>587</code>/STARTTLS 和 <code>25</code>）。密码被拒绝时不会重试，因为再发一次会计入服务商自己的锁定次数。",
         "authMechanism": "<b>登录机制：</b>大多数服务器一次往返就能接受 <code>AUTH PLAIN</code>。只支持 GSSAPI、NTLM 和 LOGIN 的服务器（常见的是 Microsoft Exchange）会返回 <code>504 5.7.4</code>，客户端会自动改用 <code>AUTH LOGIN</code>。",
         "otherHosts": "<b>其他邮箱服务商：</b>IONOS、Hostinger、OVH、OVH Hosted Exchange、DreamHost、Titan Email、Namecheap Private Email、Migadu、InMotion Hosting、OpenSRS、GMX 和 mail.com 可以从你输入的地址或邮件服务器识别出来，服务器、端口和传输加密会自动填好。",
+        "connectionRoute": "<b>Connection route：</b>有些邮件主机只接受来自已知地址的登录。通过 IMAP 和 SMTP 连接的邮箱可以让所有连接都经由一个固定地址，在收件箱的 <b>Advanced</b> 标签页中的 <b>Connection route</b> 下设置。需要放行的地址见<route>连接地址</route>页面。",
         "dataset": "<b>原始数据：</b>我们对每家服务商探测到的服务器、端口、登录机制和大小限制，已作为<data>开放数据集</data>发布，可以免费下载 JSON 和 CSV。"
       }
     },

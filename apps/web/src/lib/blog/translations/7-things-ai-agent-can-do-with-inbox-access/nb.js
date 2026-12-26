@@ -7,7 +7,7 @@ const translation = {
 
 Hvert eksempel under bygger på ekte MCP-verktøy du kan kalle akkurat nå. Verktøyene er de samme enten du kobler til Gmail, Outlook, iCloud, Fastmail eller en vanlig IMAP-konto. Hvis du ennå ikke har koblet en agent til innboksen din, dekker [den komplette guiden til å gi AI-agenten din e-posttilgang](/blog/how-to-give-your-ai-agent-email-access) oppsettet; [gjennomgangen for å koble til på 2 minutter](/blog/connect-email-to-ai-agent-under-2-minutes) er den raske veien.
 
-Ett forbehold med en gang, fordi det former halve denne listen: **verktøyene er basert på forespørsel og svar.** Agenten får ikke et pling når det kommer post; den sjekker etter en tidsplan. Det høres ut som en begrensning, og for noen få bruksområder er det det, men det betyr også at ingenting utløses uten en klokke du styrer. Vil du ha push likevel, kan Pro- og Business-arbeidsområder legge til en webhook under **API-nøkler** i dashbordet, og MCPEmails sender en signert POST til URL-en din når det kommer ny post. Jeg markerer der timingen har betydning.
+Ett forbehold med en gang, fordi det former halve denne listen: **verktøyene er basert på forespørsel og svar.** Agenten får ikke et pling når det kommer post; den sjekker etter en tidsplan. Det høres ut som en begrensning, og for noen få bruksområder er det det, men det betyr også at ingenting utløses uten en klokke du styrer. Unntaket er en [automatisering](/blog/automated-email-triage-rules): en fast regel for arkivering eller videresending som MCPEmails kjører etter sin egen tidsplan, uten noen modell involvert. Vil du ha push likevel, kan Pro- og Business-arbeidsområder legge til en webhook under **API-nøkler** i dashbordet, og MCPEmails sender en signert POST til URL-en din når det kommer ny post. Jeg markerer der timingen har betydning.
 
 ## Verktøysettet, i én setning
 
@@ -37,7 +37,7 @@ Det er i utkastskrivingen agentene gjør seg fortjent. Modellen skriver det kjed
 
 > Skriv utkast til et svar på den siste meldingen fra Dana som takker nei til møtet, men foreslår to tidspunkter neste uke. Treff den vanlige tonen min, kort og direkte.
 
-Agenten bruker \`email_compose\` med handlingen reply, som setter trådhodene (In-Reply-To og References) for deg, slik at svaret havner i riktig samtale i stedet for å starte en ny. Svar støtter CC, BCC, HTML og vedlegg på opptil 10 MB totalt. Min regel: la agenten skrive utkast fritt, men hold et menneske på sendeknappen for alt som forlater huset. Behandle \`email_compose\` (enten handlingen er send, reply eller forward) som steget du faktisk gjennomgår.
+Agenten bruker \`email_compose\` med handlingen reply, som setter trådhodene (In-Reply-To og References) for deg, slik at svaret havner i riktig samtale i stedet for å starte en ny. Svar støtter CC, BCC, HTML og vedlegg på opptil 15 MB totalt. Min regel: la agenten skrive utkast fritt, men hold et menneske på sendeknappen for alt som forlater huset. Behandle \`email_compose\` (enten handlingen er send, reply eller forward) som steget du faktisk gjennomgår.
 
 ### 4. Finn det ene vedlegget
 
@@ -53,7 +53,7 @@ Du vet at noen sendte den signerte kontrakten i mars. Du vet ikke hvilken av 200
 
 > Hver hverdag klokken 16, sjekk om noen har svart på forslagene jeg sendte denne uken. List opp de som fortsatt venter, med opprinnelig sendedato.
 
-Det finnes ingen hendelse som vekker agenten når et svar kommer. I stedet kjører du den etter en tidsplan, en cron-jobb, klientens funksjon for planlagte oppgaver, hva enn som passer, og hver kjøring gjør jobben: \`email_read\` med handlingen search for sendte forslag, så handlingen list for å se hva som kom tilbake. Vil du at en gammel tråd skal dulte til seg selv, kan agenten til og med skrive og legge en oppfølging i kø. [Bygget av en autosvarer](/blog/build-email-auto-responder-mcp-agent) går gjennom polleløkken i detalj, inkludert hvordan du respekterer \`retry_after\`-verdien når du treffer en ratebegrensning, så du ikke hamrer løs på serveren.
+Det finnes ingen hendelse som vekker agenten når et svar kommer. I stedet kjører du den etter en tidsplan, en cron-jobb, klientens funksjon for planlagte oppgaver, hva enn som passer, og hver kjøring gjør jobben: \`email_read\` med handlingen search for sendte forslag, så handlingen list for å se hva som kom tilbake. Vil du at en gammel tråd skal dulte til seg selv, kan agenten til og med skrive og legge en oppfølging i kø. Med Pro og Business kan du også be om det i chatten («minn meg på det hvis Dana ikke har svart innen 3 dager»), og den oppfølgingen kjører på serverne våre mens chatten er lukket. [Bygget av en autosvarer](/blog/build-email-auto-responder-mcp-agent) går gjennom polleløkken i detalj, inkludert hvordan du respekterer \`retry_after\`-verdien når du treffer en ratebegrensning, så du ikke hamrer løs på serveren.
 
 ### 6. Rut eller videresend til rett sted
 
@@ -61,7 +61,7 @@ Ikke all e-post er til deg. Noe hører hjemme i en delt postkasse, en sakshåndt
 
 > Videresend alt som ser ut som en faktura til accounting@, og flagg kvitteringer jeg bør ta vare på til skatten.
 
-Videresendingsverktøyet sender gjennom din egen leverandør, så meldingen beholder ryktet til ditt eget domene i stedet for å bli videreformidlet fra en tredjepart. Flagg og mapper lar agenten arkivere ting uten å slette dem. Dette er den typen stående regel som passer naturlig sammen med triageringen av ulest post i punkt 1, én kjøring, to resultater.
+Videresendingsverktøyet sender gjennom din egen leverandør, så meldingen beholder ryktet til ditt eget domene i stedet for å bli videreformidlet fra en tredjepart. Flagg og mapper lar agenten arkivere ting uten å slette dem. Dette er den typen stående regel som passer naturlig sammen med triageringen av ulest post i punkt 1, én kjøring, to resultater. Når regelen er fast (en kjent avsender, én handling), gjør du den til en [automatisering](/blog/automated-email-triage-rules), så kjører MCPEmails den for deg, og hver videresending holdes tilbake til du godkjenner den.
 
 ### 7. Et ukentlig sammendrag
 
@@ -75,7 +75,7 @@ Dette syr sammen de andre: \`email_read\` (handlingen search, så list) for å s
 
 Alle sju fungerer på [Gratis-planen](/pricing), som ikke koster noe og kobler til én innboks. Personal legger til innbokser for én person og hever burst-grensen; Pro legger til flere innbokser for den som driver en virksomhet, hever den igjen og gir webhooks for ny post; Business har et antall postkasser inkludert, med en pris per postkasse utover det, pluss medlemmer med roller og et eget arbeidsområde per kunde. Én innboks holder lenge for et ukentlig sammendrag; i det øyeblikket du vil ha både jobb og privat i samme agent, er det Personal. Gjeldende antall innbokser og priser finner du på [prissiden](/pricing).
 
-Når du først treffer en grense, returnerer serveren en feil du kan prøve på nytt, med \`data.retry_after\` i sekunder. Respekter den. Og prøv aldri blindt på nytt en \`email_compose\`-sending automatisk, for et nytt forsøk etter en timeout kan bety at to kopier av samme melding havner i noens innboks.
+Når du først treffer en grense, returnerer serveren en feil du kan prøve på nytt, med \`data.retry_after\` i sekunder. Respekter den. Og prøv aldri blindt på nytt en \`email_compose\`-sending automatisk, for et nytt forsøk etter en timeout kan bety at to kopier av samme melding havner i noens innboks. Send med en \`idempotency_key\` på hver sending, og etter et uklart resultat spør du \`email_read\` med handlingen \`send_status\` om den gikk ut.
 
 ## Begynn med én
 

@@ -85,7 +85,7 @@ Une fois connecté, Claude utilise les mêmes outils e-mail que pour n'importe q
 - Déplacer des messages vers Éléments supprimés ou les supprimer définitivement.
 - Ajouter à chaque message envoyé la signature définie pour cette boîte.
 
-Outlook.com range les e-mails dans des dossiers, pas avec des libellés : Claude classe donc un message en le déplaçant dans un dossier. Une limite de Microsoft Graph mérite d'être connue : une recherche textuelle ne peut pas être combinée avec les filtres non lu, avec pièce jointe, avec indicateur ou de date. Quand une recherche contient du texte, ces filtres sont ignorés, et le résultat indique à Claude lesquels. Lancez d'abord la recherche par texte, puis laissez Claude affiner les résultats.
+Outlook.com range les e-mails dans des dossiers, pas avec des libellés : Claude classe donc un message en le déplaçant dans un dossier. Une limite de Microsoft Graph mérite d'être connue : une recherche textuelle ne peut pas être combinée avec les filtres non lu, avec pièce jointe, avec indicateur ou de date. Quand une recherche contient du texte, ces filtres sont ignorés, et le résultat indique à Claude lesquels. Lancez d'abord la recherche par texte, puis laissez Claude affiner les résultats. Le calendrier et les contacts sont une connexion à part : connectez le même compte Outlook sur les pages **Calendriers** et **Contacts** du tableau de bord, et Claude peut voir quand vous êtes libre ou retrouver une adresse enregistrée.
 
 MCPEmails ne pousse pas les nouveaux e-mails vers Claude. Claude consulte la boîte quand vous le lui demandez, ce qui convient bien au tri et aux résumés.
 
@@ -108,7 +108,7 @@ Non. Les comptes Microsoft personnels se connectent avec Se connecter avec Micro
 Oui. Les adresses Hotmail, Live, MSN et Outlook.com relèvent du même service de messagerie grand public de Microsoft, elles se connectent donc toutes de la même façon. Si le compte Microsoft avec lequel vous vous connectez n'a pas de boîte Outlook, MCPEmails refuse la connexion et vous l'indique.
 
 **La même configuration fonctionne-t-elle dans ChatGPT ?**
-Oui. L'URL du connecteur est la même, et [connecter ChatGPT à vos e-mails](/blog/connect-chatgpt-to-email) détaille la partie ChatGPT.
+Oui. L'URL du connecteur est la même, et [connecter ChatGPT à Hotmail et Outlook.com](/blog/connect-chatgpt-to-outlook-com-hotmail) détaille la partie ChatGPT, où vous installez le plugin Any Mailbox.
 
 ## Prochaine étape
 

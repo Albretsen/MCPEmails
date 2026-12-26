@@ -50,7 +50,7 @@
         "name": "MCPEmails",
         "plans": "Todos os planos do Claude, como conector personalizado. O Free permite um conector personalizado; no Team e no Enterprise, um proprietário adiciona.",
         "accounts": "Contas pessoais sem administrador. Uma conta corporativa pode precisar que o administrador de TI aprove uma vez. Também Gmail, iCloud, Yahoo e qualquer caixa IMAP.",
-        "limits": "Funciona no app de IA, não dentro do Outlook. Envia anexos de até 15 MB por mensagem. A mesma conexão funciona no ChatGPT, no Cursor e em outros clientes MCP. Uma caixa de entrada é grátis; mais caixas exigem um plano pago."
+        "limits": "Funciona no app de IA, não dentro do Outlook. Envia anexos de até 15 MB por mensagem. Seu calendário do Outlook e seus contatos salvos se conectam separadamente, em Calendars e Contacts no painel. A mesma conexão funciona no ChatGPT, no Cursor e em outros clientes MCP. Uma caixa de entrada é grátis; mais caixas exigem um plano pago."
       }
     ],
     "note": "Se o suplemento ou o conector Microsoft 365 atende ao que você precisa, use-o. O MCPEmails é a melhor escolha quando você envia anexos, quer várias caixas de correio em uma só conexão ou usa o ChatGPT ou o Cursor além do Claude."

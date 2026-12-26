@@ -9,9 +9,9 @@
 // the client: the stored choice, else the browser language, else English. Two
 // things about it are deliberate and easy to break without noticing:
 //
-//   1. The FIRST render is always English, whatever the person's language,
-//      because that is what the server sent and hydration has to match it.
-//      Their language is applied just after.
+//   1. The FIRST render is what the server sent, because hydration has to match
+//      it: English, unless the layout named a language (`?lang=`) or passed the
+//      request's own (`guessLocale`). A stored choice is applied just after.
 //   2. Whatever language is on screen, every string in it must be that
 //      language's catalog value. A catalog that is missing, half loaded or
 //      swapped for another one does not throw: next-intl prints the key path
@@ -691,6 +691,59 @@ test('reading language: a later choice in Settings still wins', async (t) => {
   await flush(() => seen.setLocale('en'));
   await settled(view, 'en');
   assert.equal(window.localStorage.getItem(STORAGE_KEY), 'en');
+});
+
+// ===========================================================================
+// The language of the request (`guessLocale`, from Accept-Language)
+// ===========================================================================
+
+test('request language: the server render is in it, and an unsupported one is English', (t) => {
+  reset(t);
+  const render = (props) => renderToString(createElement(AppLocaleProvider, props, createElement(Probe, { seen: newSeen() })));
+  assert.equal(render({ guessLocale: 'zh' }), `<p id="probe">${CATALOG.zh.dashboard.settings.languageHeading}</p>`);
+  for (const guessLocale of [null, undefined, 'sv', 'zh-CN', '']) {
+    assert.equal(render({ guessLocale }), '<p id="probe">Language</p>', String(guessLocale));
+  }
+});
+
+test('request language: a Chinese browser never sees English, and nothing is stored', async (t) => {
+  reset(t, { languages: ['zh-CN', 'zh', 'en'] });
+  const tree = (seen) => createElement(AppLocaleProvider, { guessLocale: 'zh' }, createElement(Probe, { seen }));
+  const container = document.createElement('div');
+  container.innerHTML = renderToString(tree(newSeen()));
+  document.body.appendChild(container);
+
+  const errors = [];
+  const previousError = console.error;
+  console.error = (...args) => { errors.push(args.map(String).join(' ')); };
+  const seen = newSeen();
+  let root;
+  await act(async () => {
+    root = hydrateRoot(container, tree(seen), { onRecoverableError: (err) => errors.push(String(err)) });
+  });
+  t.after(async () => {
+    console.error = previousError;
+    await act(async () => { root.unmount(); });
+    container.remove();
+  });
+
+  await waitFor(() => document.documentElement.lang === 'zh', { message: 'the page marked as Chinese' });
+  await flush(() => new Promise((resolve) => setTimeout(resolve, 20)));
+  assert.deepEqual([...new Set(seen.renders.map((r) => r.app))], ['zh'], 'every render is Chinese');
+  assert.equal(container.querySelector('#probe').textContent, CATALOG.zh.dashboard.settings.languageHeading);
+  assert.equal(window.localStorage.getItem(STORAGE_KEY), null, 'a guess is not a choice');
+  assert.deepEqual(errors, [], 'no hydration mismatch and no console error');
+});
+
+test('request language: a stored choice still wins, and so does the page language', async (t) => {
+  reset(t, { stored: 'en', languages: ['zh-CN'] });
+  const seen = newSeen();
+  const view = await mountWith(t, createElement(AppLocaleProvider, { guessLocale: 'zh' }, createElement(Probe, { seen })));
+  await settled(view, 'en');
+  assert.equal(window.localStorage.getItem(STORAGE_KEY), 'en');
+
+  const html = renderToString(createElement(AppLocaleProvider, { initialLocale: 'fr', guessLocale: 'zh' }, createElement(Probe, { seen: newSeen() })));
+  assert.equal(html, `<p id="probe">${CATALOG.fr.dashboard.settings.languageHeading}</p>`);
 });
 
 // The /signup and /login layouts pass `readLangParam`: the provider reads

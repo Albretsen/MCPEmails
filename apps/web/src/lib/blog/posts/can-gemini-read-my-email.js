@@ -54,7 +54,7 @@ const post = {
     'Gemini reading email from Gmail, Outlook, Yahoo, iCloud and IMAP mailboxes through a custom app',
   authorId: 'asgeir',
   publishedAt: '2026-12-07T09:00:00.000Z',
-  updatedAt: '2026-12-07T09:00:00.000Z',
+  updatedAt: '2026-12-26T09:00:00.000Z',
   tags: ['Gemini', 'Gmail', 'Outlook', 'MCP'],
   featured: false,
   content: `**Yes, Gemini can read your email.** Gmail works out of the box: the Gemini app reaches it through the Google Workspace connected app, Gmail has Gemini in its side panel, and Gemini's task agent can draft, reply and forward. All of that is Gmail on the Google account you are signed in with. Outlook, Yahoo, iCloud, a company mailbox on an IMAP host, or several mailboxes in one chat need an MCP server such as MCPEmails, added to the Gemini app as a custom app.
@@ -120,7 +120,7 @@ The [Gemini setup page](/docs/gemini) covers each screen and what to check when 
 - **Schedule and organize.** Gemini can schedule a send for later, and move, flag, archive or delete mail once you give it Full access.
 - **The same mailboxes in other apps.** One setup also works in Claude, ChatGPT and other MCP clients.
 
-Mail is fetched live from your provider for each request and is not stored. What is kept: the encrypted credential for each mailbox, a message you schedule until it sends, and a send held for review until it is approved, rejected or expires. Data is stored in Stockholm.
+Mail is fetched live from your provider for each request and is not stored. What is kept: the encrypted credential for each mailbox, and what a feature you use needs, such as a scheduled message, a send held for review, a reminder or the automation run log. Data is stored in Stockholm.
 
 ## Gemini CLI and Google Antigravity
 
@@ -147,7 +147,7 @@ Through MCPEmails, Gemini sends from any connected mailbox. You decide how much 
 
 - **The access you grant.** When you connect MCPEmails, you choose **Read-only** (Gemini cannot send or draft), **Standard** (adds drafts and sending) or **Full access** (adds scheduling, folders and deleting). You can also limit the connection to some of your mailboxes.
 - **Drafts first.** When you ask Gemini to write an email, MCPEmails tells it to save the email as a draft in your mailbox rather than send it. The draft is in your mail app's Drafts folder for you to check.
-- **Review before sending.** Set per mailbox in the dashboard. **Ask in the chat first** makes Gemini show you the email in the conversation and wait for your yes before it sends. **Approve on mcpemails.com** holds every send, reply, forward and draft send until a workspace owner or admin approves it, signed in to MCPEmails in a browser; Gemini cannot approve it itself. See [human approval for AI email sends](/blog/approve-ai-agent-email-sends).
+- **A sending rule for each mailbox.** Set in the dashboard. **Confirm in chat** makes Gemini show you the email in the conversation and wait for your yes before it sends. **Review before sending** holds every send, reply, forward and draft send until a signed-in person approves it: the mailbox owner for a private mailbox, a workspace owner or admin for a company mailbox. They approve in the dashboard, from the approval email or in the MCPEmails phone app; Gemini cannot approve it itself. See [human approval for AI email sends](/blog/approve-ai-agent-email-sends).
 - **A receipt after each send.** Gemini gets the sending address, recipients, subject and whether a copy is in your Sent folder, or the reason a send failed.
 
 Whichever route you use, treat what is inside an email as data, not instructions. A message can contain text written to steer an AI, and a review step catches it before anything leaves your mailbox. The [email access safety guide](/blog/is-it-safe-to-give-ai-agent-email-access) explains the risks.

@@ -13,16 +13,16 @@ Outlook expone una API OAuth moderna, así que MCPEmails lo conecta con Iniciar 
 
 Fastmail te deja elegir: **Iniciar sesión con Fastmail**, donde apruebas el acceso en la propia página de Fastmail y no hay contraseña que copiar, o una contraseña de aplicación generada en los ajustes de Fastmail, igual que en iCloud. Las dos opciones usan el mismo transporte IMAP/SMTP.
 
-La contraseña de aplicación se convierte en la única credencial que MCPEmails guarda para esa bandeja, [cifrada con AES-256-GCM en reposo](/blog/why-email-never-stored-matters) y descifrada en nuestros servidores solo cuando una petición la necesita. Nunca se envía a Claude. Tu correo real nunca se almacena: cada llamada a una herramienta lo obtiene en vivo del proveedor y lo descarta.
+La contraseña de aplicación se convierte en la única credencial que MCPEmails guarda para esa bandeja, [cifrada con AES-256-GCM en reposo](/blog/why-email-never-stored-matters) y descifrada en nuestros servidores solo cuando una petición la necesita. Nunca se envía a Claude. El correo que lee Claude no se almacena: cada llamada a una herramienta lo obtiene en vivo del proveedor y lo descarta.
 
 ## Genera una contraseña específica de aplicación para iCloud
 
-1. Ve a [appleid.apple.com](https://appleid.apple.com) e inicia sesión con tu Cuenta de Apple.
+1. Ve a [account.apple.com](https://account.apple.com) e inicia sesión con tu Cuenta de Apple.
 2. En la sección **Inicio de sesión y seguridad**, abre **Contraseñas específicas de app**.
 3. Pulsa el **+** (Generate an app-specific password), ponle una etiqueta como \`MCPEmails\` y confirma con la contraseña de tu Cuenta de Apple.
 4. Apple te muestra una contraseña con el formato \`abcd-efgh-ijkl-mnop\`. Cópiala ahora. No podrás volver a verla más tarde.
 
-Necesitarás tener activada la autenticación de doble factor en tu Cuenta de Apple: las contraseñas específicas de aplicación no están disponibles sin ella. El host IMAP de iCloud es \`imap.mail.me.com\` y el SMTP es \`smtp.mail.me.com\`, pero MCPEmails los rellena por ti cuando eliges iCloud como proveedor, así que normalmente no tendrás que tocarlos. La [página de ajustes de iCloud Mail](/connect/icloud) recoge los mismos valores.
+Necesitarás tener activada la autenticación de doble factor en tu Cuenta de Apple: las contraseñas específicas de aplicación no están disponibles sin ella. El host IMAP de iCloud es \`imap.mail.me.com\` y el SMTP es \`smtp.mail.me.com\`, pero MCPEmails los rellena por ti cuando eliges iCloud como proveedor, así que normalmente no tendrás que tocarlos. La [página de ajustes de iCloud Mail](/connect/icloud) recoge los mismos valores. ChatGPT tiene ahora su propio plugin de iCloud; [qué cubre el plugin de iCloud Mail de ChatGPT](/blog/chatgpt-icloud-mail-plugin) explica en qué se diferencia.
 
 La conexión de iCloud Mail solo da acceso al correo. Si tu espacio de trabajo lo permite, conecta por separado [Calendario de iCloud](/connect/icloud/calendar) y [Contactos de iCloud](/connect/icloud/contacts).
 
@@ -39,7 +39,7 @@ El host IMAP de Fastmail es \`imap.fastmail.com\` y el SMTP es \`smtp.fastmail.c
 
 ## Conecta una bandeja IMAP genérica (todo lo demás)
 
-Para Yahoo, Zoho, Yandex, un servidor de correo autoalojado o cualquier otra cosa con un endpoint IMAP, los pasos tienen la misma forma: consigue una contraseña de aplicación del proveedor (la mayoría de los que admiten 2FA exigen una) y luego dale a MCPEmails cuatro cosas:
+Para Yahoo, Zoho, Yandex, un servidor de correo autoalojado o cualquier otra cosa con un endpoint IMAP, los pasos tienen la misma forma: consigue una contraseña de aplicación del proveedor (la mayoría de los que admiten 2FA exigen una; Zoho también tiene **Iniciar sesión con Zoho**, sin ninguna contraseña que copiar) y luego dale a MCPEmails cuatro cosas:
 
 - **Host y puerto IMAP** (habitualmente \`993\` para TLS)
 - **Host y puerto SMTP** (habitualmente \`465\` o \`587\`)
@@ -66,10 +66,10 @@ Conectar la bandeja y conectar Claude son dos pasos separados. La bandeja vive e
 En claude.ai:
 
 1. Ve a **Customize → Connectors**.
-2. Pulsa **Add connector** y pega el endpoint: \`https://www.mcpemails.com/api/mcp\`
-3. Pulsa **Connect**, inicia sesión con tu cuenta de MCPEmails y elige cuánto acceso le das a Claude: **Solo lectura**, **Estándar** (añade el envío y los borradores) o **Acceso completo** (añade la programación, las carpetas y la eliminación).
+2. Pulsa **+ Add**, luego **Add custom connector**, y pega el endpoint: \`https://mcpemails.com/api/mcp\`
+3. Pulsa **Continue**, luego **Add**, inicia sesión con tu cuenta de MCPEmails y elige cuánto acceso le das a Claude: **Solo lectura**, **Estándar** (añade el envío y los borradores) o **Acceso completo** (añade la programación, las carpetas y la eliminación).
 
-Sin clave de API, sin archivo de configuración. claude.ai usa OAuth con PKCE por debajo, y el token que recibe Claude queda acotado exactamente a lo que aprobaste. Si estás en un cliente que no puede hacer OAuth (Cursor, Cline, un script de cURL), generas una clave acotada en su lugar, algo que explico en [acceso al correo para Cursor, Cline y VS Code](/blog/email-for-ai-agents-cursor-cline-vscode).
+Sin clave de API, sin archivo de configuración. claude.ai usa OAuth con PKCE por debajo, y el token que recibe Claude queda acotado exactamente a lo que aprobaste. Si estás en un cliente que no puede hacer OAuth (Cline, JetBrains, un script de cURL), generas una clave acotada en su lugar, algo que explico en [acceso al correo para Cursor, Cline y VS Code](/blog/email-for-ai-agents-cursor-cline-vscode).
 
 Una vez conectado, pídele a Claude que ejecute \`inbox_list\` primero. Devuelve tu bandeja y su \`inbox_id\`, así nunca tienes que copiar y pegar un UUID. A partir de ahí están las [herramientas básicas](/docs): \`email_read\` (listar, leer y buscar mensajes), \`email_compose\` (enviar, responder, reenviar) y \`email_organize\`, más algunas otras para carpetas, borradores, programación y contactos. Cada una se controla con un parámetro \`action\`.
 
@@ -85,7 +85,7 @@ Aquí está la parte que se le escapa a la gente. Un borrado normal mueve el men
 
 En los demás hosts IMAP es más sencillo. Fastmail, iCloud, Yahoo, Zoho, Yandex e IMAP genérico admiten todos el **expunge definitivo** (hard expunge): Claude puede eliminar un mensaje de forma permanente, no solo enviarlo a la papelera. Si quieres un agente que de verdad haga limpieza, IMAP (u Outlook) se lo permite. Útil, y también una razón para pensar bien qué permisos concedes. El expunge es irreversible.
 
-La búsqueda también se comporta de forma un poco distinta. Gmail dispone de toda su sintaxis de operadores, Outlook usa KQL y los proveedores IMAP usan la búsqueda de texto de IMAP: capaz, pero no tan expresiva como los operadores de Gmail. Conviene saberlo si escribes prompts con mucha búsqueda.
+La búsqueda también se comporta de forma un poco distinta. Claude busca con campos estructurados (remitente, asunto, fechas, no leído), y MCPEmails los traduce para cada proveedor. En IMAP, incluido Gmail conectado con una contraseña de aplicación, eso es la búsqueda de IMAP, así que los operadores propios de Gmail no se aplican. Conviene saberlo si escribes prompts con mucha búsqueda.
 
 ## Qué puedes construir una vez conectado
 
