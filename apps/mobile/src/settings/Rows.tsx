@@ -6,6 +6,7 @@ import { feedback, panel, useAttention } from '../attention/theme';
 import { Touch, space } from '../ui/Touch';
 import { ErrorText } from '../ui/Air';
 import { Chevron, rowStyles } from '../ui/JoinedCard';
+import type { MailStatus } from '../ui/MailRow';
 import { Waiting } from '../ui/Waiting';
 
 type Symbol = SymbolViewProps['name'];
@@ -26,7 +27,7 @@ export function Page({ children, refresh, refreshing = false, id, waiting }: {
   const air = useAttention();
   const inset = useSafeAreaInsets();
   return (
-    <ScrollView testID={id} style={{ backgroundColor: air.page }} contentInsetAdjustmentBehavior="automatic"
+    <ScrollView testID={id} style={{ backgroundColor: air.page }} contentInsetAdjustmentBehavior="automatic" keyboardShouldPersistTaps="handled"
       refreshControl={refresh ? <RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={air.blue} /> : undefined}
       contentContainerStyle={[s.page, { paddingHorizontal: Math.max(space[20], inset.left, inset.right),
         // iOS adds the safe area itself, the tab bar included.
@@ -80,18 +81,28 @@ type RowProps = {
   // lines keeps room for that many lines of detail. clip shows only the first.
   title: string; detail?: string; lines?: number; clip?: boolean; id?: string; icon?: ReactNode; end?: ReactNode;
   onPress?: () => void; selected?: boolean; disabled?: boolean; tone?: 'ink' | 'blue' | 'error';
+  /** How a setting is now, in a word or two at the right. */
+  value?: string;
+  /** What this needs. Looks like the status of an email. */
+  status?: MailStatus;
 };
 
-export function Row({ title, detail, lines, clip, icon, onPress, selected, end, id, disabled, tone = 'ink' }: RowProps) {
+export function Row({ title, detail, value, status, lines, clip, icon, onPress, selected, end, id, disabled, tone = 'ink' }: RowProps) {
   const air = useAttention();
   const { fontScale } = useWindowDimensions();
+  // Beside large text there is no room for it.
+  const below = fontScale > 1.3;
+  const now = value && <Text style={[rowStyles.detail, { color: air.muted }, !below && s.value]}>{value}</Text>;
   const content = <>
     {icon}
     <View style={rowStyles.copy}>
       <Text style={[rowStyles.name, { color: disabled ? air.muted : air[tone] }]}>{title}</Text>
       {detail && <Text numberOfLines={clip ? 1 : undefined}
         style={[rowStyles.detail, { color: air.muted }, lines ? { minHeight: Math.ceil(lines * rowStyles.detail.lineHeight * fontScale) + 1 } : undefined]}>{detail}</Text>}
+      {status && <Text style={[rowStyles.detail, s.status, { color: air[status.tone] }]}>{status.text}</Text>}
+      {below && now}
     </View>
+    {!below && now}
     {end ?? (selected ? <SymbolView name={{ ios: 'checkmark', android: 'check' }} size={19} tintColor={air.blue} />
       : onPress && selected === undefined ? <Chevron />
         : null)}
@@ -125,4 +136,6 @@ const s = StyleSheet.create({
   note: { fontSize: 14, lineHeight: 20, marginHorizontal: space[4], marginTop: space[8] },
   divider: { height: StyleSheet.hairlineWidth, marginLeft: space[16] },
   row: { ...rowStyles.row, minHeight: 54 },
+  value: { flexShrink: 1, maxWidth: '50%', textAlign: 'right' },
+  status: { fontWeight: '600' },
 });

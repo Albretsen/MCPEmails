@@ -6,7 +6,8 @@ import { StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { TabList } from '../ui/TabList';
 import { panel, useAttention } from '../attention/theme';
 import { Mark, Page, PageTitle, Row, Section, SectionHeading, Unlinked } from '../settings/Rows';
-import type { ActivityEntry, AppData } from '../settings/contract';
+import type { ActivityEntry } from '../settings/contract';
+import { inboxState } from '../settings/feedState.ts';
 import { waitingFor } from '../settings/recovery';
 import { Action, ErrorText } from '../ui/Air';
 import { haptic } from '../ui/haptics';
@@ -118,7 +119,7 @@ export function ActivityDetail({ entry: opened, back, reconnect, ...manage }: Ma
       {!!reason && <Text style={[s.note, { color: status.tone === 'error' || status.tone === 'amber' ? air[status.tone] : air.muted }]}>{reason}</Text>}
     </View>
     <StorySteps steps={stepsOf(story, now)} tone={status.tone} now={now} />
-    {data.canWrite && box && box.status !== 'active' && (entry.status === 'failed' || entry.canRenew) && <Section
+    {data.canWrite && box && inboxState(data, box) === 'attention' && (entry.status === 'failed' || entry.canRenew) && <Section
       note={entry.canRenew ? t('Reconnect this inbox before you request approval again.') : status.state === 'failed' ? t('Reconnect this inbox before you try again.') : undefined}>
       <Row title={t('Reconnect inbox')} detail={box.email} onPress={reconnect} id="activity-reconnect" disabled={stale} icon={<Unlinked />} />
     </Section>}

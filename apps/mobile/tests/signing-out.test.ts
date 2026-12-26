@@ -2,27 +2,32 @@ import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { memory } from '../src/approval/memory.ts';
-import { leavingWords, settle } from '../src/settings/leaving.ts';
+import { leavingWords, settle } from '../src/settings/signingOut.ts';
 import { createUndo, type Ended } from '../src/ui/undo.ts';
 
 const plain = 'Requests wait until someone signs in again, and notifications stop on this phone.';
 
 test('signing out says what it means, and that typed text is lost only when there is some', () => {
+  assert.equal(leavingWords(false), plain);
+  assert.equal(leavingWords(true), plain + ' Text you haven’t saved will be lost.');
+});
+
+test('typed text is found in every workspace, and nothing else counts as text', () => {
   const typed = memory();
-  assert.equal(leavingWords(typed), plain);
+  const found = (part: string) => typed.holds(part);
+  assert.equal(found('draft/'), false);
   const mine = typed.for('staging:me');
   // What the drafts keep about their own sends is no text somebody typed.
   mine.set('workspace/sends', { sends: new Map() });
-  assert.equal(leavingWords(typed), plain);
-  for (const key of ['workspace/request/["a"]', 'workspace/draft/b', 'workspace/sender/c']) {
-    mine.set(key, 'Hello');
-    assert.equal(leavingWords(typed), plain + ' Text you haven’t saved will be lost.', key);
-    mine.set(key, undefined);
-    assert.equal(leavingWords(typed), plain, key);
-  }
+  assert.equal(['request/', 'draft/', 'sender/'].some(found), false);
   mine.set('workspace/draft/b', 'Hello');
+  assert.equal(found('draft/'), true);
+  mine.set('workspace/draft/b', undefined);
+  assert.equal(found('draft/'), false);
+  mine.set('other/request/["a"]', 'Hello');
+  assert.equal(found('request/'), true);
   typed.clear();
-  assert.equal(leavingWords(typed), plain);
+  assert.equal(found('request/'), false);
 });
 
 // The cards stay as long as the test does.

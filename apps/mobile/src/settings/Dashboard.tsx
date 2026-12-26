@@ -53,7 +53,7 @@ import type { ActivityCommand, AppData } from './contract';
 import { Preferences } from './Preferences';
 import { Page } from './Rows';
 import { SignOut } from './SignOut';
-import type { PreferencePage } from './presentation';
+import { pageTitle, type PreferencePage } from './presentation';
 import { type heldTaps, otherWorkspace } from './workspace';
 import { AutomationDetail, AutomationProblem, AutomationRun, Automations, AutomationsProvider } from '../automations/Automations';
 import { DraftNotice } from '../drafts/DraftNotice';
@@ -93,14 +93,9 @@ export function Dashboard({ auth, joined, guide, switchAccount, onReady, consent
   auth: ReturnType<typeof useAuth>; guide: Guide; switchAccount?: () => void;
 }) {
   const [progress, setProgress] = useState(guide.progress);
-  const [saveFailed, setSaveFailed] = useState(false);
-  const lastWrite = useRef(0);
   function remember(setup: SetupState, completed = false) {
-    const write = ++lastWrite.current;
     setProgress({ setup, completed });
-    void guide.save({ setup, completed }).then(ok => {
-      if (write === lastWrite.current) setSaveFailed(!ok);
-    });
+    void guide.save({ setup, completed });
   }
 
   const { request, signOut } = useAccount();
@@ -495,14 +490,13 @@ export function Dashboard({ auth, joined, guide, switchAccount, onReady, consent
           {...{ auth, browser, data }} focused={navigation.isFocused} client={route.params?.client}
           choose={client => navigation.push('Assistants', { client })} /> : null}
       </Stack.Screen>
-      <Stack.Screen name="Settings" options={({ route }) => ({ title: t(route.params?.name ?? 'Settings') })}>
+      <Stack.Screen name="Settings" options={({ route }) => ({ title: pageTitle(route.params?.name) })}>
         {({ navigation, route }) => <Preferences store={{ ...state, data }} page={route.params} retry={refresh}
           auth={auth} switchAccount={switchAccount} chooseWorkspace={chooseWorkspace}
           reconnect={live && !canConnect ? undefined : id => { if (navigation.isFocused() && !reconnect(id)) refresh(); }}
           setup={live ? {
             resumed: !progress.completed && progress.setup.step !== 'mailbox',
             practice: () => navigation.push('ApprovalSetup'),
-            saveFailed,
             open: () => {
               if (!navigation.isFocused()) return;
               if (progress.setup.step === 'assistant') return navigation.navigate('Assistants');

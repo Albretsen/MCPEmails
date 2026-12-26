@@ -13,7 +13,7 @@ import type { Summary } from './account';
 import type { Guide } from '../onboarding/progress';
 import { Setup } from '../onboarding/Setup';
 import { Preferences, useSampleSettings } from '../settings/Preferences';
-import type { PreferencePage } from '../settings/presentation';
+import { pageTitle, type PreferencePage } from '../settings/presentation';
 import { inboxStatus, initialSetup, reduceSetup, setupPages, type SetupState } from '../onboarding/model';
 import { Action } from '../ui/Air';
 import { Home, AccountHome } from './Home';
@@ -58,7 +58,7 @@ function useAskStore(sample: AskSample | undefined, generation: number): AskStor
   const [pendingRule, setPending] = useState<AskStore['pendingRule']>();
   useEffect(() => { setPending(undefined); setData(sample && askSample(sample)); }, [sample, generation]);
   return data && { data, preview: true, stale: false, saving: !!pendingRule, pendingRule, async save(id, update) {
-    if (!('policy' in update)) return false;
+    if (!('policy' in update) || typeof id !== 'string') return false;
     const { policy } = update;
     setPending({ id, policy, inFlight: policy });
     await new Promise(done => setTimeout(done, 900));
@@ -135,11 +135,13 @@ function FixtureNavigation({ scenario, exitPreview }: { scenario: Scenario; exit
   const base = air.dark ? DarkTheme : DefaultTheme;
   const [state, dispatch] = useReducer(reduceAttention, scenario ?? 'populated', value => sample(value));
   const sampleStore = useSampleSettings();
+  const waiting = state.items.filter(item => item.kind === 'disconnected').flatMap(item =>
+    sampleStore.data.mailboxes.filter(box => box.email === item.mailbox));
+  // Settings says about an inbox what Attention lists.
   const settings = { ...sampleStore, data: { ...sampleStore.data,
-    mailboxes: sampleStore.data.mailboxes.map(box => ({
-      ...box, status: state.items.some(item => item.kind === 'disconnected' && item.mailbox === box.email)
-        ? 'disconnected' : 'active',
-    })),
+    mailboxes: sampleStore.data.mailboxes.map(box => ({ ...box, status: waiting.includes(box) ? 'disconnected' : 'active' })),
+    attention: waiting.map(({ id }) => ({ id, mailboxId: id, kind: 'disconnected' as const, createdAt: '', revision: 0,
+      subject: 'Mailbox disconnected', recipients: [] })),
   } };
   const { generation, walkthrough, desktop } = state;
   const ask = useAskStore(state.ask, generation);
@@ -239,7 +241,7 @@ function FixtureNavigation({ scenario, exitPreview }: { scenario: Scenario; exit
         <Stack.Screen name="Recent" options={{ title: t('Recent activity') }}>
           {() => <Recent recent={state.recent} />}
         </Stack.Screen>
-        <Stack.Screen name="Settings" options={({ route }) => ({ title: t(route.params?.name ?? 'Settings') })}>
+        <Stack.Screen name="Settings" options={({ route }) => ({ title: pageTitle(route.params?.name) })}>
           {({ navigation, route }) => (
             <Preferences page={route.params} store={ask ?? settings} open={page => navigation.push('Settings', page)}
               reconnect={id => {
@@ -283,15 +285,10 @@ function AccountNavigation({ auth, guide, exitPreview, air, base, onTestComplete
 }) {
   const [setup, setSetup] = useState(() => guide?.progress.setup ?? initialSetup());
   const [completed, setCompleted] = useState(guide?.progress.completed ?? false);
-  const [saveFailed, setSaveFailed] = useState(false);
   useEffect(() => {
     if (!guide) return;
     if (!guide.firstVisit && setup === guide.progress.setup && completed === guide.progress.completed) return;
-    let active = true;
-    void guide.save({ setup, completed }).then(saved => {
-      if (active) setSaveFailed(!saved);
-    });
-    return () => { active = false; };
+    void guide.save({ setup, completed });
   }, [setup, completed, guide]);
   const completeTest = __DEV__ && !auth ? onTestComplete : undefined;
   function leaveSetup(navigation: NativeStackNavigationProp<Routes, 'Setup'>, finish: boolean) {
@@ -355,9 +352,8 @@ function AccountNavigation({ auth, guide, exitPreview, air, base, onTestComplete
         </Stack.Screen>
         <Stack.Screen name="Settings" options={{ title: t('Settings') }}>
           {({ navigation }) => (
-            <Settings auth={auth} summary={typeof snapshot === 'object' ? snapshot : undefined} setup={guide ? {
+            <Settings auth={auth} setup={guide ? {
               label: completed ? t('Revisit setup') : setup.step === 'mailbox' ? t('Set up your account') : t('Resume setup'),
-              saveFailed,
               open: () => openSetup(navigation),
             } : undefined} exitPreview={exitPreview ?? navigation.goBack} />
           )}

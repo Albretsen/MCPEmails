@@ -34,7 +34,7 @@ test('selection and mailbox labels change immediately without changing the verif
   const result = s.choose('inline');
   assert.equal(s.box.policy, 'dashboard');
   assert.equal(s.shown(), 'inline');
-  assert.equal(policyLabel(s.store, s.box, 'ios'), 'Review card in chat');
+  assert.equal(policyLabel(s.store, s.box, 'ios'), 'Asks you first, also in the chat');
   assert.equal(displayedRule(s.store, { ...s.box, id: 'elsewhere' }), 'dashboard');
   await s.reply('inline');
   assert.ok(await result);
