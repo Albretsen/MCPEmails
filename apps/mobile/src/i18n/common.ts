@@ -9,7 +9,7 @@ export default {
   "Notifications": ["Varsler","Notificaciones","Notifications","通知","Benachrichtigungen","Notificações","通知","Notifiche","알림"],
   "Connected": ["Tilkoblet","Conectado","Connectée","已连接","Verbunden","Conectada","接続済み","Collegata","연결됨"],
   "Check connection": ["Sjekk tilkobling","Comprobar conexión","Vérifier la connexion","检查连接","Verbindung prüfen","Verificar conexão","接続を確認","Controlla collegamento","연결 확인"],
-  "Try again": ["Prøv igjen","Inténtalo de nuevo","Réessayer","重试","Erneut versuchen","Tentar de novo","もう一度試す","Riprova","다시 시도"],
+  "Try again": ["Prøv igjen","Reintentar","Réessayer","重试","Erneut versuchen","Tentar de novo","もう一度試す","Riprova","다시 시도"],
   "Sign out": ["Logg ut","Cerrar sesión","Se déconnecter","退出登录","Abmelden","Sair","ログアウト","Esci","로그아웃"],
   "Attention": ["Oppfølging","Pendientes","À traiter","待办","Offen","Pendências","要対応","Da gestire","확인 필요"],
   "Activity": ["Aktivitet","Actividad","Activité","活动","Aktivität","Atividade","アクティビティ","Attività","활동"],
