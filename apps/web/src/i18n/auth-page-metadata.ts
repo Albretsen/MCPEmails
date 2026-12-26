@@ -14,16 +14,17 @@ type AuthCatalog = Record<AuthScreen, { title: string; metaDescription: string }
  * German form under a tab that said "Create your account". The marketing links
  * carry the language as `?lang=` (src/i18n/reading-lang.mjs), the same
  * parameter the form reads, so the server render can pick the title from the
- * same `auth` catalog the form renders from. A visitor without the parameter
- * (a stored choice, or the browser language) is handled in the browser by
- * useDocumentTitle, once the form knows which language it shows.
+ * same `auth` catalog the form renders from. Without the parameter the title is
+ * in `requestLang`, the browser's own language, like the form's first paint. A
+ * stored choice is only known in the browser: useDocumentTitle handles it.
  */
 export async function authPageMetadata(
   searchParams: Record<string, string | string[] | undefined> | undefined,
   screen: AuthScreen,
+  requestLang: string | null = null,
 ): Promise<{ title: string; description: string }> {
   const raw = searchParams?.[LANG_PARAM];
-  const lang = readingLangFromParam(typeof raw === 'string' ? raw : null);
+  const lang = readingLangFromParam(typeof raw === 'string' ? raw : null) ?? readingLangFromParam(requestLang);
   let catalog: AuthCatalog = enAuth as unknown as AuthCatalog;
   if (lang && lang !== 'en') {
     try {

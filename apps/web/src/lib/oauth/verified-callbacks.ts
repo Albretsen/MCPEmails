@@ -42,6 +42,7 @@ const platforms = new Map<string, string>([
   ['https://docs.superhuman.com/packsAuth/oauth2', 'Superhuman / Coda'],
   ['https://docs.superhuman.com/packsAuth/oauth2/76079', 'Superhuman / Coda'],
   ['https://zapier.com/dashboard/auth/oauth/return/App222157CLIAPI/', 'Zapier'],
+  ['https://console.volcengine.com/api/top/ark/cn-beijing/2024-01-01/VaultOAuthCallback', 'Volcengine Ark'],
 ]);
 
 export function verifiedCallback(uri: string) {

@@ -5,7 +5,7 @@ import { reportConnectorStep } from '@/lib/experiments/chatgpt-client';
 import { connectorFragment } from '@/lib/auth/connector-return.mjs';
 import Wordmark from '../Wordmark';
 import { useEffect, useState } from 'react';
-import { useTranslations } from 'next-intl';
+import { useLocale, useTranslations } from 'next-intl';
 import { createClient } from '@/lib/supabase/client';
 import { readAcquisitionContext } from '../analytics/AcquisitionCapture';
 import { appendAcquisitionParams } from '@/lib/acquisition-context.mjs';
@@ -21,9 +21,11 @@ import { MIcon, MBtn } from '../MarketingPrimitives';
 import { ThemeBtn, Spinner, GoogleIcon, GitHubIcon, MicrosoftIcon, SocialButton, OrDivider } from './AuthShared';
 import { microsoftSignInEnabled } from '@/lib/auth/microsoft-flag.mjs';
 import { useDocumentTitle } from '../i18n/useDocumentTitle';
+import { localizedHref } from '@/i18n/language-switcher.mjs';
 
-export function LoginApp({ redirectTo = null, connectProvider = null, initialMode = 'password' }) {
+export function LoginApp({ redirectTo = null, connectProvider = null, initialMode = 'password', emailFirst = false }) {
   const t = useTranslations('auth');
+  const locale = useLocale();
   useDocumentTitle(t('login.title'));
   // Arriving from an approval link in an AI chat: say why sign-in is needed,
   // so the person knows they are in the right place.
@@ -254,15 +256,17 @@ export function LoginApp({ redirectTo = null, connectProvider = null, initialMod
   const anySocialLoading = socialLoading !== null;
   const anyBusy = isSubmitting || anySocialLoading;
 
-  const socialButtons = (
+  const googleButton = (
+    <SocialButton
+      icon={<GoogleIcon />}
+      label={t('shared.continueWithGoogle')}
+      loading={socialLoading === 'google'}
+      onClick={handleGoogleSignIn}
+      disabled={anyBusy}
+    />
+  );
+  const otherButtons = (
     <>
-      <SocialButton
-        icon={<GoogleIcon />}
-        label={t('shared.continueWithGoogle')}
-        loading={socialLoading === 'google'}
-        onClick={handleGoogleSignIn}
-        disabled={anyBusy}
-      />
       {microsoftSignInEnabled() && (
         <SocialButton
           icon={<MicrosoftIcon />}
@@ -279,9 +283,13 @@ export function LoginApp({ redirectTo = null, connectProvider = null, initialMod
         onClick={handleGitHubSignIn}
         disabled={anyBusy}
       />
-      <OrDivider />
     </>
   );
+  // Above the form, Google first. Where Google's sign-in page does not load
+  // (src/lib/auth/signin-order.mjs) they go below it instead, Google last.
+  const socialButtons = emailFirst
+    ? <><OrDivider />{otherButtons}{googleButton}</>
+    : <>{googleButton}{otherButtons}<OrDivider /></>;
 
   const errorBanner = serverError && (
     <div
@@ -300,7 +308,7 @@ export function LoginApp({ redirectTo = null, connectProvider = null, initialMod
     <div className="auth-shell auth-entry">
       <ThemeBtn />
       <div className="auth-wrap">
-        <a className="auth-back" href="/">
+        <a className="auth-back" href={localizedHref(locale, '/')}>
           <MIcon name="arrow" size={14} color="currentColor" strokeWidth={2} />
           {t('shared.backToHome')}
         </a>
@@ -351,7 +359,7 @@ export function LoginApp({ redirectTo = null, connectProvider = null, initialMod
           <div className="auth-card">
             <h1>{t('login.title')}</h1>
             {approvalContext}
-            {socialButtons}
+            {!emailFirst && socialButtons}
             {errorBanner}
             <form className="auth-fields" onSubmit={handlePasswordSubmit} noValidate>
               <div className="field">
@@ -399,6 +407,7 @@ export function LoginApp({ redirectTo = null, connectProvider = null, initialMod
                 </button>
               </div>
             )}
+            {emailFirst && socialButtons}
             <div className="auth-footer">
               {t('login.noAccountPrefix')}<a href={signupHref()}>{t('login.createWorkspace')}</a>
             </div>
@@ -410,7 +419,7 @@ export function LoginApp({ redirectTo = null, connectProvider = null, initialMod
           <div className="auth-card">
             <h1>{t('login.title')}</h1>
             {approvalContext}
-            {socialButtons}
+            {!emailFirst && socialButtons}
             <p className="sub" style={{ margin: '0 0 12px' }}>
               {t('login.magicLinkIntro')}
             </p>
@@ -444,6 +453,7 @@ export function LoginApp({ redirectTo = null, connectProvider = null, initialMod
                 </button>
               </div>
             )}
+            {emailFirst && socialButtons}
             <div className="auth-footer">
               {t('login.noAccountPrefix')}<a href={signupHref()}>{t('login.createWorkspace')}</a>
             </div>

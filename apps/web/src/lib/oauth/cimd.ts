@@ -288,6 +288,25 @@ function redirectUriMatches(listed: string, requested: string): boolean {
 }
 
 /**
+ * The same question for a client in `oauth_clients` (registered through
+ * /api/oauth/register or by hand): is `requested` one of its redirect URIs?
+ *
+ * Exact, with the one exception RFC 8252 section 7.3 requires of a server: for
+ * a loopback redirect any port is accepted. A desktop app asks the system for a
+ * free port when sign-in starts, so an app that registers once and keeps its
+ * client_id comes back on another port than the one it registered. The code
+ * still only ever goes to the user's own machine, and only to the host, path
+ * and query that were registered.
+ */
+export function registeredRedirectUriAllowed(registered: readonly string[], requested: string): boolean {
+  if (registered.includes(requested)) return true;
+  if (!isLoopbackRedirectUri(requested)) return false;
+  const { username, password, hash } = new URL(requested);
+  if (username || password || hash) return false;
+  return registered.some((uri) => isLoopbackRedirectUri(uri) && redirectUriMatches(uri, requested));
+}
+
+/**
  * The gate: is `requested` authorised by this document?
  *
  * Entries that a document is not allowed to list are skipped rather than

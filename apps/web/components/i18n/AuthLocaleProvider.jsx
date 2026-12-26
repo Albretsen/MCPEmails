@@ -19,9 +19,9 @@ const ENGLISH = { auth: enAuth, common: enCommon };
 
 prefetchPreferredLocale(NAMESPACES, ENGLISH);
 
-export default function AuthLocaleProvider({ children, initialLocale = null, readLangParam = false }) {
+export default function AuthLocaleProvider({ children, initialLocale = null, guessLocale = null, readLangParam = false }) {
   return (
-    <LocaleRoot initialLocale={initialLocale} readLangParam={readLangParam} namespaces={NAMESPACES} english={ENGLISH}>
+    <LocaleRoot initialLocale={initialLocale} guessLocale={guessLocale} readLangParam={readLangParam} namespaces={NAMESPACES} english={ENGLISH}>
       {children}
     </LocaleRoot>
   );
