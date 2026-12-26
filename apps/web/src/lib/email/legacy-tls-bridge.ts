@@ -17,8 +17,8 @@
 import { createHmac, timingSafeEqual } from 'node:crypto';
 
 /**
- * Hosts verified to offer only CBC suites on some or all of their backends
- * (2026-11-30). Lowercase, exact names, no suffix matching.
+ * Hosts verified to offer only suites rustls lacks on some or all of their
+ * backends (CBC suites, 2026-11-30, unless noted). Lowercase, exact names, no suffix matching.
  */
 export const LEGACY_TLS_HOSTS: readonly string[] = [
   'exchange.ionos.com',
@@ -37,6 +37,10 @@ export const LEGACY_TLS_HOSTS: readonly string[] = [
   'exchange.ionos.co.uk',
   'exchange.ionos.fr',
   'smtp.exchange.ionos.eu',
+  // China Mobile. IMAP 993 takes RSA key exchange only (TLS 1.2
+  // AES256-GCM-SHA384), which rustls does not implement; it answers our hello
+  // with a handshake_failure alert (probed 2026-12-26). smtp.139.com is fine.
+  'imap.139.com',
 ];
 
 export type LegacyTlsProtocol = 'imap' | 'smtp';
