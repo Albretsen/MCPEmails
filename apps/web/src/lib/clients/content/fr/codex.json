@@ -29,12 +29,12 @@
   },
   "method": {
     "title": "Comment Codex se connecte : OAuth, sans clé API",
-    "body": "Codex exécute le flux OAuth MCP standard auprès de ce serveur. Il s'enregistre lui-même, soit avec un <b>document de métadonnées client (client ID metadata document)</b>, soit via l'<b>enregistrement dynamique de client RFC 7591</b>, donc aucun client ID à créer, et obtient son autorisation via le flux <b>code d'autorisation avec PKCE</b> en S256. Aucun secret client n'est jamais transmis, et le jeton ne porte que les autorisations que vous approuvez sur notre écran de consentement. Le jeton d'accès reçu dure une heure et se renouvelle tout seul ; il apparaît dans Dashboard, API Keys sous la forme <code>OAuth:</code> suivi du nom du client, et c'est là que vous révoquez la connexion."
+    "body": "Codex exécute le flux OAuth MCP standard auprès de ce serveur. Il s'enregistre lui-même, soit avec un <b>document de métadonnées client (client ID metadata document)</b>, soit via l'<b>enregistrement dynamique de client RFC 7591</b>, donc aucun client ID à créer, et obtient son autorisation via le flux <b>code d'autorisation avec PKCE</b> en S256. Aucun secret client n'est jamais transmis, et le jeton ne porte que les autorisations que vous approuvez sur notre écran de consentement. Le jeton d'accès reçu dure une heure et se renouvelle tout seul ; il apparaît dans Tableau de bord, Clés API sous la forme <code>OAuth:</code> suivi du nom du client, et c'est là que vous révoquez la connexion."
   },
   "setup": [
     {
       "h": "Créez un compte gratuit et connectez une boîte",
-      "p": "Inscrivez-vous sur mcpemails.com, sans carte bancaire, et connectez votre boîte dans Dashboard, Inboxes. Une boîte est gratuite, pour toujours."
+      "p": "Inscrivez-vous sur mcpemails.com, sans carte bancaire, et connectez votre boîte dans Tableau de bord, Boîtes. Une boîte est gratuite, pour toujours."
     },
     {
       "h": "Ajoutez le serveur depuis la CLI",
@@ -68,7 +68,7 @@
     },
     {
       "h": "Sur une machine sans interface graphique, passez-vous du navigateur local",
-      "p": "Sur un serveur auquel vous accédez en SSH, lancez <code>codex mcp login mcpemails --no-browser</code> : Codex affiche le lien de connexion, vous l'ouvrez sur n'importe quelle machine et vous recollez l'adresse sur laquelle le navigateur arrive. En CI, créez une clé à portée limitée dans Dashboard, API Keys, exportez-la, et réglez <code>bearer_token_env_var</code> sur le nom de cette variable dans l'entrée du serveur (ou passez <code>--bearer-token-env-var</code> à <code>codex mcp add</code>). Codex l'envoie alors dans l'en-tête <code>Authorization</code>, et la clé n'est jamais écrite dans le fichier de configuration."
+      "p": "Sur un serveur auquel vous accédez en SSH, lancez <code>codex mcp login mcpemails --no-browser</code> : Codex affiche le lien de connexion, vous l'ouvrez sur n'importe quelle machine et vous recollez l'adresse sur laquelle le navigateur arrive. En CI, créez une clé à portée limitée dans Tableau de bord, Clés API, exportez-la, et réglez <code>bearer_token_env_var</code> sur le nom de cette variable dans l'entrée du serveur (ou passez <code>--bearer-token-env-var</code> à <code>codex mcp add</code>). Codex l'envoie alors dans l'en-tête <code>Authorization</code>, et la clé n'est jamais écrite dans le fichier de configuration."
     },
     {
       "h": "Gardez le délai d'attente par défaut des outils",
@@ -95,11 +95,11 @@
     },
     {
       "q": "Quelles boîtes Codex peut-il atteindre ainsi ?",
-      "a": "Outlook.com et Microsoft 365 via la connexion Microsoft, où un compte professionnel peut nécessiter qu'un administrateur informatique approuve l'application une fois ; Gmail, iCloud, Fastmail (ou en se connectant avec Fastmail), Yahoo, Zoho et Yandex avec un mot de passe d'application ; et toute autre boîte compatible IMAP et SMTP sur les ports standard. Le client les voit toutes par la même connexion : votre agent appelle d'abord inbox_list pour découvrir chaque boîte connectée et son identifiant, vous n'avez donc aucun UUID à coller nulle part."
+      "a": "Outlook.com et Microsoft 365 via la connexion Microsoft, où un compte professionnel peut nécessiter qu'un administrateur informatique approuve l'application une fois ; Gmail, iCloud, Yahoo et Yandex avec un mot de passe d'application ; Fastmail et Zoho avec leur propre connexion ou un mot de passe d'application ; et toute autre boîte compatible IMAP et SMTP sur les ports standard. Le client les voit toutes par la même connexion : votre agent appelle d'abord inbox_list pour découvrir chaque boîte connectée et son identifiant, vous n'avez donc aucun UUID à coller nulle part."
     },
     {
       "q": "Codex peut-il envoyer un e-mail sans que je le voie ?",
-      "a": "Seulement si vous l'y autorisez. L'envoi dépend de l'autorisation send:email : un jeton sans cette autorisation ne peut rien envoyer du tout. De plus, le propriétaire d'une boîte peut exiger une validation humaine dans le tableau de bord, qui retient chaque envoi, réponse, transfert, envoi de brouillon et envoi planifié jusqu'à ce qu'une personne le libère."
+      "a": "Seulement si vous l'y autorisez. L'envoi dépend de l'autorisation send:email : un jeton sans cette autorisation ne peut rien envoyer du tout. De plus, un propriétaire ou un administrateur de l'espace de travail peut régler la Règle d’envoi de la boîte sur Vérifier avant l’envoi : chaque envoi attend alors qu'une personne l'approuve."
     },
     {
       "q": "Mes e-mails sont-ils stockés sur vos serveurs ?",

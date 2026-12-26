@@ -35,7 +35,7 @@ const post = {
   coverAlt: 'The iCloud, Gmail, Outlook and Yahoo accounts from Apple Mail connected to Claude over MCP',
   authorId: 'asgeir',
   publishedAt: '2026-10-29T09:00:00.000Z',
-  updatedAt: '2026-12-25T00:00:00.000Z',
+  updatedAt: '2026-12-26T00:00:00.000Z',
   tags: ['Apple Mail', 'iCloud', 'Claude', 'Tutorial'],
   featured: false,
   content: `Claude has no built-in connector for Apple Mail or iCloud Mail: its own email connectors cover Gmail and Microsoft 365. To connect Claude to Apple Mail, you connect the email accounts Apple Mail shows, not the Mail app itself. Apple Mail is a client: it syncs an iCloud, Gmail, Outlook.com, Yahoo or other IMAP account from that provider's servers. MCPEmails connects Claude to those same accounts on the server side, so Claude sees the same inbox, folders, drafts and sent mail that Apple Mail does, and it works from claude.ai, Claude Desktop and the Claude app on your iPhone. Your Mac does not have to be on.
@@ -134,7 +134,7 @@ Claude works on the server copy of each account, which is the copy Apple Mail sy
 - **"On My Mac" mailboxes are not visible.** Apple stores those only on the Mac where you created them, so no server connection can see them. Move anything Claude should find into a mailbox under the account.
 - **POP accounts may be partial.** An account Apple Mail uses over POP may have removed older mail from the server after downloading it to your Mac. MCPEmails connects over IMAP, so Claude can only reach what is still on the server.
 
-Mail is fetched live from your provider for each request and is not stored by MCPEmails. The one exception is a message you schedule for later, which is held until it is sent.
+Mail is fetched live from your provider for each request and is not stored by MCPEmails. The exceptions are what a feature has to hold, such as a message you schedule for later or a send waiting for approval, and the few details that reminders and the automation run log keep.
 
 ## Apple Calendar and iCloud Calendar
 
@@ -182,7 +182,7 @@ iCloud only accepts an app-specific password from other apps. Generate one at ac
 No. Those mailboxes exist only on your Mac. Move the messages into a mailbox under your iCloud or other account and Claude can see them.
 
 **Is my email stored?**
-No. Each request fetches mail live from your provider and discards it. The exceptions are messages you schedule, which are held until they are sent, and the encrypted credential for each account, which MCPEmails keeps. The full step-by-step for every provider is in the [guide to connecting Claude to email](/blog/connect-claude-to-email).
+No. Each request fetches mail live from your provider and discards it. What MCPEmails keeps is the encrypted credential for each account, plus what a feature you use needs, such as a scheduled message, a send waiting for approval or the automation run log. The full step-by-step for every provider is in the [guide to connecting Claude to email](/blog/connect-claude-to-email).
 
 ## Next step
 

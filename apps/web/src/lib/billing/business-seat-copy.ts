@@ -16,8 +16,8 @@
  * each message writes its own currency sign the way its locale does, and the
  * pages swap it for the euro for an EU visitor, like every other price.
  *
- * LOCALES. en, nb, es, fr, de, pt and ja. zh is frozen (locale-policy.mjs) and
- * renders English.
+ * LOCALES. en, nb, es, fr, de, pt, ja, it, ko and zh. Anything else renders
+ * English.
  */
 
 import en from './business-seat-copy/en.json' with { type: 'json' };
@@ -29,6 +29,7 @@ import pt from './business-seat-copy/pt.json' with { type: 'json' };
 import ja from './business-seat-copy/ja.json' with { type: 'json' };
 import it from './business-seat-copy/it.json' with { type: 'json' };
 import ko from './business-seat-copy/ko.json' with { type: 'json' };
+import zh from './business-seat-copy/zh.json' with { type: 'json' };
 import {
   BUSINESS_EXTRA_INBOX_MONTHLY_CENTS,
   BUSINESS_EXTRA_INBOX_YEARLY_CENTS,
@@ -44,11 +45,11 @@ import type { StripePricesMap } from '@/lib/stripe/getPrices';
 
 export type BusinessSeatCopy = typeof en;
 
-export const BUSINESS_SEAT_COPY_LOCALES = ['en', 'nb', 'es', 'fr', 'de', 'pt', 'ja', 'it', 'ko'] as const;
+export const BUSINESS_SEAT_COPY_LOCALES = ['en', 'nb', 'es', 'fr', 'de', 'pt', 'ja', 'it', 'ko', 'zh'] as const;
 
-const RAW: Record<string, BusinessSeatCopy> = { en, nb, es, fr, de, pt, ja, it, ko };
+const RAW: Record<string, BusinessSeatCopy> = { en, nb, es, fr, de, pt, ja, it, ko, zh };
 
-/** The raw (unfilled) copy for a locale; English for zh and anything unknown. */
+/** The raw (unfilled) copy for a locale; English for anything unknown. */
 export function rawBusinessSeatCopy(locale: string): BusinessSeatCopy {
   return RAW[locale] ?? en;
 }

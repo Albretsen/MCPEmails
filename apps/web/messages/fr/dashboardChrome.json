@@ -268,7 +268,7 @@
     "authHelpOwnDomainWhere": "Le mot de passe d’une boîte se définit ou se réinitialise là où votre hébergeur liste vos adresses e-mail. Dans cPanel, c’est Email Accounts, puis Manage. Dans Plesk, c’est Mail Accounts.",
     "appPasswordTryAnyway": "Si vous êtes sûr qu’il est correct, appuyez de nouveau sur Connecter pour l’envoyer.",
     "appPasswordStepsIcloud": "Apple l’appelle mot de passe pour application. Connectez-vous sur account.apple.com, ouvrez Connexion et sécurité, puis Mots de passe pour application, et générez-en un. Il fait 16 lettres minuscules, affichées en quatre groupes.",
-    "appPasswordStepsYahoo": "Yahoo l’appelle mot de passe d’application. Ouvrez Sécurité du compte, puis Générer un mot de passe d’application. Il fait 16 lettres minuscules, sans espaces.",
+    "appPasswordStepsYahoo": "Yahoo l’appelle mot de passe d’application. Ouvrez Sécurité du compte et choisissez Créer un mot de passe d’application sous Connexions externes. Il fait 16 lettres minuscules, sans espaces.",
     "appPasswordStepsZoho": "Zoho l’appelle mot de passe spécifique à une application, dans Compte Zoho, sous Sécurité. L’accès IMAP doit aussi être activé dans les réglages de Zoho Mail ; il est désactivé par défaut.",
     "appPasswordStepsYandex": "Yandex l’appelle mot de passe d’application. Activez d’abord IMAP et les mots de passe d’application dans les réglages de Yandex Mail, puis créez un mot de passe d’application Mail dans Yandex ID, sous Sécurité. Il fait 16 lettres minuscules.",
     "appPasswordStepsFastmail": "Fastmail l’appelle mot de passe d’application. Ouvrez Réglages, puis Confidentialité et sécurité, puis Mots de passe d’application, et créez-en un avec accès au courrier. Il fait 16 caractères minuscules.",

@@ -22,7 +22,7 @@
   },
   "method": {
     "title": "Cómo se conecta Hermes: OAuth, sin clave de API",
-    "body": "Hermes Agent tiene un cliente MCP integrado. Un servidor guardado con <code>auth: oauth</code> ejecuta el flujo OAuth estándar de MCP: Hermes se registra solo mediante <b>registro dinámico de clientes RFC 7591</b>, así que no hay ningún client ID que crear, y se autoriza con <b>código de autorización más PKCE</b>. El token solo lleva los permisos que apruebas en nuestra pantalla de consentimiento, dura una hora y se renueva solo. Hermes lo guarda en <code>~/.hermes/mcp-tokens/</code>, y aparece en Dashboard, API Keys, donde puedes revocarlo."
+    "body": "Hermes Agent tiene un cliente MCP integrado. Un servidor guardado con <code>auth: oauth</code> ejecuta el flujo OAuth estándar de MCP: Hermes se registra solo mediante <b>registro dinámico de clientes RFC 7591</b>, así que no hay ningún client ID que crear, y se autoriza con <b>código de autorización más PKCE</b>. El token solo lleva los permisos que apruebas en nuestra pantalla de consentimiento, dura una hora y se renueva solo. Hermes lo guarda en <code>~/.hermes/mcp-tokens/</code>, y aparece en Panel, Claves de API, donde puedes revocarlo."
   },
   "comparison": {
     "colLabel": "Comparación",
@@ -49,7 +49,7 @@
       {
         "label": "Cómo cortar el acceso",
         "a": "Cambiar o revocar la contraseña del buzón",
-        "b": "Revocar el token en Dashboard, API Keys; la contraseña del buzón no cambia"
+        "b": "Revocar el token en Panel, Claves de API; la contraseña del buzón no cambia"
       },
       {
         "label": "Buzones",
@@ -67,7 +67,7 @@
   "setup": [
     {
       "h": "Crea una cuenta gratis y conecta un buzón",
-      "p": "Regístrate en mcpemails.com, sin tarjeta, y conecta tu buzón en Dashboard, Inboxes. Una bandeja es gratis, para siempre."
+      "p": "Regístrate en mcpemails.com, sin tarjeta, y conecta tu buzón en Panel, Bandejas de entrada. Una bandeja es gratis, para siempre."
     },
     {
       "h": "Añade el servidor",
@@ -97,7 +97,7 @@
     },
     {
       "h": "¿Prefieres una clave? Usa una cabecera",
-      "p": "Para una configuración sin supervisión puedes saltarte OAuth: crea una clave con permisos limitados en Dashboard, API Keys, guárdala en <code>~/.hermes/.env</code> y define <code>headers:</code> con <code>Authorization: \"Bearer ${MCPEMAILS_API_KEY}\"</code> bajo el servidor, sin <code>auth: oauth</code>."
+      "p": "Para una configuración sin supervisión puedes saltarte OAuth: crea una clave con permisos limitados en Panel, Claves de API, guárdala en <code>~/.hermes/.env</code> y define <code>headers:</code> con <code>Authorization: \"Bearer ${MCPEMAILS_API_KEY}\"</code> bajo el servidor, sin <code>auth: oauth</code>."
     }
   ],
   "limits": [
@@ -116,11 +116,11 @@
     },
     {
       "q": "¿Puede Hermes enviar correo sin que yo lo vea?",
-      "a": "Solo si tú lo permites. El envío depende del permiso send:email, así que un token sin él no puede enviar. El propietario de una bandeja también puede exigir aprobación humana en el panel, que retiene cada envío, respuesta, reenvío, envío de borrador y envío programado hasta que una persona lo libera."
+      "a": "Solo si tú lo permites. El envío depende del permiso send:email, así que un token sin él no puede enviar. Un propietario o administrador del espacio de trabajo puede poner la Regla de envío de la bandeja en Revisar antes de enviar, y entonces cada envío espera hasta que una persona lo aprueba."
     },
     {
       "q": "¿Qué buzones puede alcanzar?",
-      "a": "Outlook.com y Microsoft 365 con el inicio de sesión de Microsoft, donde una cuenta del trabajo puede necesitar que un administrador de TI apruebe la aplicación una vez; Gmail, iCloud, Fastmail (o iniciando sesión con Fastmail), Yahoo, Zoho y Yandex con una contraseña de aplicación; y cualquier otro buzón que hable IMAP y SMTP en los puertos estándar. El asistente llama primero a inbox_list para descubrir cada buzón conectado y su id."
+      "a": "Outlook.com y Microsoft 365 con el inicio de sesión de Microsoft, donde una cuenta del trabajo puede necesitar que un administrador de TI apruebe la aplicación una vez; Gmail, iCloud, Yahoo y Yandex con una contraseña de aplicación; Fastmail y Zoho con su propio inicio de sesión o con una contraseña de aplicación; y cualquier otro buzón que hable IMAP y SMTP en los puertos estándar. El asistente llama primero a inbox_list para descubrir cada buzón conectado y su id."
     },
     {
       "q": "¿Se guarda mi correo en los servidores de MCPEmails?",

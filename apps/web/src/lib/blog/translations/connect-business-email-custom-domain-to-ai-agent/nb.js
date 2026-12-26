@@ -19,7 +19,7 @@ Nesten alle guider for å koble e-post til en AI-agent tar for gitt at adressen 
 
 ## Steg 1: Finn ut hvem som faktisk drifter e-posten din
 
-MCPEmails prøver å svare på dette for deg. Skriv adressen din i IMAP-skjemaet, vent et halvt sekund, så sjekkes fire kilder i rekkefølge: en tabell over leverandørene som har forårsaket reelle tilkoblingsfeil, domenets RFC 6186-tjenesteoppføringer, MX-oppføringen din matchet mot den samme tabellen, og Mozillas autokonfigurasjonsdatabase. Ingenting fylles ut med mindre begge halvdelene løser seg.
+MCPEmails prøver å svare på dette for deg. Skriv adressen din i IMAP-skjemaet, vent et halvt sekund, så sjekkes fire kilder i rekkefølge: en tabell over leverandørene som har forårsaket reelle tilkoblingsfeil, domenets RFC 6186-tjenesteoppføringer, MX-oppføringen din matchet mot den samme tabellen, og Mozillas autokonfigurasjonsdatabase. Ingenting fylles ut med mindre begge halvdelene løser seg. Finner de ingenting for ditt eget domene, slår oppsettet opp e-postserverne selv og viser dem, så du kan sjekke eller endre dem.
 
 Vil du sjekke selv først:
 
@@ -38,7 +38,7 @@ Tjenesteoppføringer oppgir vert og port direkte, men de fleste domener publiser
 
 ## Steg 2: Følg veien for din leverandør
 
-Åpne **Inboxes → Connect Inbox** i dashbordet og velg ruten som passer.
+Åpne **Innbokser → Koble til innboks** i dashbordet og velg ruten som passer.
 
 ### Google Workspace
 
@@ -46,7 +46,7 @@ Workspace kobles til med et **Google-apppassord** over IMAP (\`imap.gmail.com\` 
 
 ### Zoho Mail
 
-**Slå på IMAP-tilgang** først, under Innstillinger → E-postkontoer → adressen → IMAP-tilgang. Den er av som standard og settes per postkasse, så å slå den på for deg selv gjør ingenting for en kollega. Lag også et **applikasjonsspesifikt passord** hvis tofaktorautentisering er på.
+Den raskeste veien er **Logg inn med Zoho**. Vil du heller koble til med passord, må du **slå på IMAP-tilgang** først, under Innstillinger → E-postkontoer → adressen → IMAP-tilgang. Den er av som standard og settes per postkasse, så å slå den på for deg selv gjør ingenting for en kollega. Lag også et **applikasjonsspesifikt passord** hvis tofaktorautentisering er på. Zoho-abonnementet må inkludere IMAP, og Zoho Mail Free gjør ikke det.
 
 Verten din avhenger av to ting Zoho aldri viser samtidig: hvilket av de seks regionale datasentrene kontoen ligger i (\`.com\`, \`.eu\`, \`.in\`, \`.com.au\`, \`.jp\`, \`zohocloud.ca\`), og om det er en betalt organisasjonskonto på eget domene, som bruker \`imappro\` og \`smtppro\` for den regionen. MCPEmails spør om begge og bygger vertsnavnet.
 
@@ -70,7 +70,7 @@ IONOS gir **hver adresse sitt eget e-postpassord**, satt i kontrollpanelet under
 
 ### cPanel og delte webhoteller
 
-Det finnes ingen cPanel-e-posttjeneste, bare webhotellets egen server, så panelet er eneste autoritet på navnet. Åpne **Email Accounts**, klikk **Connect Devices** og kopier verdiene fra **Mail Client Manual Settings**, fra den sikre SSL/TLS-kolonnen. Brukernavnet er hele e-postadressen, aldri cPanel-innloggingen din, og legitimasjonen er postkassepassordet. Ingen apppassord, ingen OAuth. Plesk fungerer på samme måte.
+Det finnes ingen cPanel-e-posttjeneste, bare webhotellets egen server, så panelet er eneste autoritet på navnet. Åpne **Email Accounts**, klikk **Connect Devices** og kopier verdiene fra **Mail Client Manual Settings**, fra den sikre SSL/TLS-kolonnen. Brukernavnet er hele e-postadressen, aldri cPanel-innloggingen din, og legitimasjonen er postkassepassordet. Ikke noe app-passord, ingen OAuth. Plesk fungerer på samme måte. [Veiledningen for e-post på eget domene](/connect/custom-domain) har servernavn, porter og panelstier for cPanel, Hostinger, SiteGround, Namecheap Private Email, GoDaddy Professional Email og Plesk, og løsningen når sertifikatet er utstedt for webhotellets server i stedet for domenet ditt.
 
 ## Når ingenting oppdages og du må fylle inn selv
 
@@ -95,7 +95,7 @@ Sjekk testmeldingene og se etter duplikater før du svarer. Videresending gir in
 
 Alt agenten din sender bygger From-headeren fra ett felt: visningsnavnet på postkassen, foran adressen din. La det stå tomt, og e-posten går ut med bare adressen.
 
-Sett det per postkasse på detaljsiden for postkassen, der en forhåndsvisning viser headeren slik mottakerne ser den. En agent kan også sette det, med \`signature_set\` og argumentet \`sender_name\`. Navn har en grense på 100 tegn, og kontrolltegn og vinkelparenteser fjernes slik at et navn ikke kan smugle inn en andre adresse i headeren. Sett en signatur mens du er der: [e-postsignaturer for Claude](/blog/email-signatures-for-claude).
+Sett det per postkasse: på siden **Innbokser** klikker du på postkassen og fyller ut **Avsendernavn** på fanen **Sending** i sidepanelet, der en forhåndsvisning viser headeren slik mottakerne ser den. En agent kan også sette det, med \`signature_set\` og argumentet \`sender_name\`. Navn har en grense på 100 tegn, og kontrolltegn og vinkelparenteser fjernes slik at et navn ikke kan smugle inn en andre adresse i headeren. Sett en signatur mens du er der: [e-postsignaturer for Claude](/blog/email-signatures-for-claude).
 
 ## Feilsøking av bedrifts-e-post
 
@@ -119,7 +119,7 @@ Ja, med et Google-apppassord over IMAP. Totrinnsbekreftelse må være på for å
 Fyll dem inn selv: vert, port, sikkerhetsmodus og hele adressen din som brukernavn. Svarer ikke den første transporten, prøves standardalternativene automatisk.
 
 **Lagrer MCPEmails bedriftens e-post?**
-Nei. Innholdet i meldingene hentes live fra leverandøren din ved hver forespørsel og forkastes. Bare den krypterte legitimasjonen til leverandøren beholdes.
+Nei. E-posten agenten din leser, hentes live fra leverandøren din ved hver forespørsel og forkastes. Det som beholdes, er den krypterte legitimasjonen til leverandøren, pluss det en funksjon du bruker, trenger, for eksempel en planlagt melding eller en sending som venter på godkjenning.
 
 **Er én postkasse nok på gratisplanen?**
 Free kobler til én postkasse. Personal legger til noen få for én person, og Pro flere igjen for den som driver en virksomhet. Gjeldende antall postkasser og priser står på [prissiden](/pricing).

@@ -116,11 +116,11 @@
     },
     {
       "q": "Can Hermes send email without me seeing it?",
-      "a": "Only if you let it. Sending needs the send:email scope, so a token without it cannot send. An inbox owner can also require human approval in the dashboard, which holds every send, reply, forward, draft send and scheduled send until a person releases it."
+      "a": "Only if you let it. Sending needs the send:email scope, so a token without it cannot send. A workspace owner or admin can set the inbox's Sending rule to Review before sending, and then each send waits until a person approves it."
     },
     {
       "q": "Which mailboxes can it reach?",
-      "a": "Outlook.com and Microsoft 365 over Sign in with Microsoft, where a work account may need an IT admin to approve the app once; Gmail, iCloud, Fastmail (or Sign in with Fastmail), Yahoo, Zoho and Yandex with an app-specific password; and any other mailbox that speaks IMAP and SMTP on the standard ports. The assistant calls inbox_list first to discover every connected mailbox and its id."
+      "a": "Outlook.com and Microsoft 365 over Sign in with Microsoft, where a work account may need an IT admin to approve the app once; Gmail, iCloud, Yahoo and Yandex with an app password; Fastmail and Zoho with their own sign-in or an app password; and any other mailbox that speaks IMAP and SMTP on the standard ports. The assistant calls inbox_list first to discover every connected mailbox and its id."
     },
     {
       "q": "Is my email stored on your servers?",

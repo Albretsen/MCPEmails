@@ -95,7 +95,7 @@
       },
       {
         "q": "Blir e-posten min lagret hvis MCPEmails kobler til innboksen?",
-        "a": "Nei. Meldinger hentes direkte fra leverandøren ved hver forespørsel og forkastes når svaret er sendt. Det som lagres, er et kryptert OAuth-token eller app-passord slik at senere forespørsler kan logge inn, og meldinger du planlegger, som holdes kryptert til de sendes. Du kan trekke tilbake tilgangen når som helst."
+        "a": "Nei. Meldinger hentes direkte fra leverandøren ved hver forespørsel og forkastes når svaret er sendt. Det som lagres, er et kryptert OAuth-token eller app-passord slik at senere forespørsler kan logge inn, og den delen av en melding som noen få funksjoner trenger: planlagte og tilbakeholdte sendinger, oppfølginger og utsettelser, og kjøreloggen for automatiseringer. Du kan trekke tilbake tilgangen når som helst."
       }
     ]
   },

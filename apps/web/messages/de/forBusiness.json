@@ -80,7 +80,7 @@
       },
       "stored": {
         "h": "Gelesene E-Mails werden nie gespeichert",
-        "p": "Nachrichten werden für jede Anfrage live von Ihrem Anbieter abgerufen und an Ihren KI-Client übergeben. Zwischen den Aufrufen bleibt nichts gespeichert. Pro Postfach speichern wir das verschlüsselte Token oder Passwort. Die Ausnahme ist eine Nachricht, die Sie für später planen: Wir speichern sie bis zum Versand und behalten danach einen Eintrag in Ihrem Verlauf."
+        "p": "Nachrichten werden für jede Anfrage live von Ihrem Anbieter abgerufen und an Ihren KI-Client übergeben. Zwischen den Aufrufen bleibt nichts gespeichert. Pro Postfach speichern wir das verschlüsselte Token oder Passwort. Einige Funktionen bewahren einen Teil einer Nachricht für begrenzte Zeit auf: geplante Sendungen, zur Freigabe zurückgehaltene Sendungen, Nachfassen und Zurückstellen sowie das Automatisierungsprotokoll. Die Sicherheitsseite führt jede einzeln auf."
       },
       "keys": {
         "h": "Schlüssel nur für die Postfächer, die Sie wählen",
@@ -96,7 +96,7 @@
   "providers": {
     "eyebrow": "Jeder Hoster",
     "title": "Alle Firmenpostfächer verbinden, egal wo sie liegen",
-    "sub": "Die meisten Firmen-E-Mails liegen beim Webhoster oder Domain-Registrar, und das ist kein Problem. Jedes Postfach, das IMAP und SMTP auf den Standardports spricht, verbindet sich mit Adresse, Host und Passwort. IONOS, Hostinger, OVH, Namecheap und andere gängige Hoster werden an der Adresse erkannt und automatisch eingetragen. Gmail und Google Workspace verbinden sich per Google-App-Passwort. Microsoft 365 und Outlook verbinden sich per Anmeldung mit Microsoft; bei einem Firmenkonto in Microsoft 365 muss Ihre IT-Administration MCPEmails eventuell einmal für die ganze Organisation freigeben. iCloud, Fastmail (oder per Fastmail-Anmeldung), Yahoo, Zoho und Yandex verbinden sich per App-Passwort.",
+    "sub": "Die meisten Firmen-E-Mails liegen beim Webhoster oder Domain-Registrar, und das ist kein Problem. Jedes Postfach, das IMAP und SMTP auf den Standardports spricht, verbindet sich mit Adresse, Host und Passwort. IONOS, Hostinger, OVH, Namecheap und andere gängige Hoster werden an der Adresse erkannt und automatisch eingetragen. Gmail und Google Workspace verbinden sich per Google-App-Passwort. Microsoft 365 und Outlook verbinden sich per Anmeldung mit Microsoft; bei einem Firmenkonto in Microsoft 365 muss Ihre IT-Administration MCPEmails eventuell einmal für die ganze Organisation freigeben. iCloud, Yahoo und Yandex verbinden sich per App-Passwort. Fastmail und Zoho verbinden sich per eigener Anmeldung oder per App-Passwort.",
     "ctaImap": "Beliebiges IMAP-Postfach verbinden",
     "ctaGmail": "Gmail oder Google Workspace verbinden",
     "ctaMicrosoft": "Microsoft 365 verbinden",
@@ -147,7 +147,7 @@
       },
       {
         "q": "Werden Firmen-E-Mails auf Ihren Servern gespeichert?",
-        "a": "Nein. Die E-Mails, die Ihr Agent liest, werden für jede Anfrage live von Ihrem Anbieter abgerufen und nicht aufbewahrt. Wir speichern das verschlüsselte Token oder Passwort für jedes Postfach. Die Ausnahme ist eine Nachricht, die Sie für später planen: Wir speichern sie bis zum Versand und behalten danach einen Eintrag in Ihrem Verlauf."
+        "a": "Nein. Die E-Mails, die Ihr Agent liest, werden für jede Anfrage live von Ihrem Anbieter abgerufen und nicht aufbewahrt. Wir speichern das verschlüsselte Token oder Passwort für jedes Postfach. Einige Funktionen bewahren einen Teil einer Nachricht für begrenzte Zeit auf: geplante Sendungen, zur Freigabe zurückgehaltene Sendungen, Nachfassen und Zurückstellen sowie das Automatisierungsprotokoll. Die Sicherheitsseite führt jede einzeln auf."
       },
       {
         "q": "Was ist, wenn auch ein Kollege Zugriff braucht?",

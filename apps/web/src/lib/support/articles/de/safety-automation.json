@@ -6,15 +6,15 @@
       "id": "turn-on-send-review",
       "title": "E-Mails vor dem Senden prüfen",
       "summary": "Stellen Sie für ein Postfach Vor dem Senden prüfen ein. Dann wartet jede vorbereitete E-Mail auf Ihre Freigabe.",
-      "keywords": "freigabe prüfung vor dem senden prüfen zurückhalten freigeben prüfkarte nur dashboard sofort senden sicherheit",
+      "keywords": "freigabe prüfung vor dem senden prüfen zurückhalten freigeben prüfkarte im chat bestätigen automatisch versandregel",
       "steps": [
         "Klicken Sie unter Postfächer auf das Postfach, um seine Details zu öffnen.",
-        "Öffnen Sie Signature & sending.",
-        "Wählen Sie Auf mcpemails.com freigeben, mit Karte im Chat oder Nur auf mcpemails.com freigeben.",
-        "Wählen Sie Signatur speichern. Damit ist auch die Einstellung zur Prüfung gespeichert."
+        "Öffnen Sie den Tab Versandregel.",
+        "Wählen Sie Vor dem Senden prüfen, Im Chat bestätigen oder Automatisch senden.",
+        "Wählen Sie Prüfeinstellung speichern. Nur Inhaber und Admins können sie ändern."
       ],
       "body": [
-        "In beiden Prüfmodi wird nichts zugestellt, bevor es in einem angemeldeten Browser freigegeben ist: bei einem Firmenpostfach von einem Inhaber oder Admin, bei Ihrem eigenen privaten Postfach von Ihnen. Sofort senden schaltet die Prüfung aus."
+        "Mit Vor dem Senden prüfen wird nichts zugestellt, bevor eine angemeldete Person es freigibt: bei einem Firmenpostfach ein Inhaber oder Admin, bei Ihrem eigenen privaten Postfach Sie. Prüfkarte im Chat anzeigen zeigt die E-Mail zusätzlich als Karte in unterstützten Chats. Mit Im Chat bestätigen bittet Ihr Assistent im Chat um ein Ja, das ist aber keine Freigabe durch eine angemeldete Person. Mit Automatisch senden gelten die Regeln des Workspace und die Sicherheitssperren weiterhin."
       ],
       "links": [
         {
@@ -27,20 +27,30 @@
       "id": "approve-held-send",
       "title": "Eine zurückgehaltene E-Mail freigeben oder ablehnen",
       "summary": "Zurückgehaltene E-Mails warten unter Freigaben. Über Firmenpostfächer entscheidet ein Inhaber oder Admin, über Ihre eigenen privaten entscheiden Sie.",
-      "keywords": "freigaben ausstehend senden freigeben ablehnen zurückgehaltene e-mail wartet prüfung abgelaufen 24 stunden inhaber admin approvals pending approve reject held expired",
+      "keywords": "freigaben ausstehend freigeben ablehnen zurückgehaltene e-mail wartet abgelaufen alle freigeben erneut weiterleiten",
       "steps": [
         "Öffnen Sie Freigaben.",
         "Wählen Sie Prüfen und freigeben, dann Freigeben und senden.",
-        "Oder wählen Sie Ablehnen, dann Anfrage ablehnen. Nichts wird gesendet."
+        "Oder wählen Sie Ablehnen, dann Anfrage ablehnen. Nichts wird gesendet.",
+        "Für mehrere Weiterleitungen einer Automatisierung an dieselbe Adresse wählen Sie Alle dieser Regel freigeben. Weiterleitungen, deren Absender die DKIM- oder DMARC-Prüfung nicht bestanden hat oder nicht verifiziert werden konnte, werden einzeln geprüft.",
+        "Wählen Sie unter Zuletzt entschieden Erneut weiterleiten bei einer Weiterleitung einer Automatisierung, die abgelaufen oder fehlgeschlagen ist."
       ],
       "body": [
-        "Eine Anfrage, über die innerhalb von 24 Stunden niemand entscheidet, läuft ab und wird nie gesendet. Bitten Sie Ihren Assistenten, die E-Mail erneut vorzubereiten, wenn Sie sie noch senden möchten.",
-        "Eine E-Mail, die für ein privates Postfach zurückgehalten wird, geht nur an die Person, die es verbunden hat."
+        "Eine zurückgehaltene E-Mail wartet 1 Tag, sofern kein Inhaber oder Admin eine längere Zeit gewählt hat. Danach läuft die Anfrage ab und wird nie gesendet. Bitten Sie Ihren Assistenten, die E-Mail erneut vorzubereiten, wenn Sie sie noch senden möchten.",
+        "Eine E-Mail, die für ein privates Postfach zurückgehalten wird, geht nur an die Person, die es verbunden hat. Über zurückgehaltene E-Mails können Sie auch in der kostenlosen MCPEmails-App für iPhone und Android entscheiden."
       ],
       "links": [
         {
           "label": "Freigaben",
           "href": "/dashboard/approvals"
+        },
+        {
+          "label": "Zurückgehaltene E-Mails auf dem Handy freigeben",
+          "href": "/help#article-approve-on-your-phone"
+        },
+        {
+          "label": "Wartezeit für zurückgehaltene E-Mails festlegen",
+          "href": "/help#article-held-sends-wait-time"
         }
       ]
     },
@@ -57,12 +67,78 @@
         "Der Hinweis So bekommen Sie eine Webhook-URL unter dem Feld zeigt, wie Sie eine anlegen."
       ],
       "body": [
-        "Jeder Link funktioniert einmal und läuft zusammen mit der zurückgehaltenen E-Mail ab. In Slack erscheinen nur E-Mails aus Firmenpostfächern, die mit allen geteilt sind, nie aus privaten Postfächern oder aus solchen, die nur mit ausgewählten Personen geteilt sind."
+        "Jeder Link funktioniert einmal und läuft zusammen mit der zurückgehaltenen E-Mail ab. Weiterleitungen, die eine Automatisierung zurückhält, kommen in einer E-Mail pro Automatisierung, mit einem Link zu Freigaben, wo Sie darüber entscheiden. Sie geht an Inhaber und Admins, bei einem privaten Postfach nur an dessen Inhaber. Slack verbinden kann nur ein Inhaber oder Admin. In Slack erscheinen nur E-Mails aus Firmenpostfächern, die mit allen geteilt sind, nie aus privaten Postfächern oder aus solchen, die nur mit ausgewählten Personen geteilt sind."
       ],
       "links": [
         {
           "label": "Freigaben",
           "href": "/dashboard/approvals"
+        }
+      ]
+    },
+    {
+      "id": "approve-on-your-phone",
+      "title": "Zurückgehaltene E-Mails auf dem Handy freigeben",
+      "summary": "In der kostenlosen MCPEmails-App für iPhone und Android können Sie zurückgehaltene E-Mails prüfen, bearbeiten, freigeben oder ablehnen.",
+      "keywords": "handy smartphone app iphone android mobil ios freigeben ablehnen bearbeiten zurückgehaltene e-mail push app store google",
+      "steps": [
+        "Installieren Sie MCPEmails aus dem App Store oder von Google Play. Die Links stehen am Fuß jeder Seite auf mcpemails.com.",
+        "Melden Sie sich mit Ihrem MCPEmails-Konto an.",
+        "Öffnen Sie eine zurückgehaltene E-Mail, um sie zu lesen. Bearbeiten Sie sie bei Bedarf und geben Sie sie dann frei oder lehnen Sie sie ab.",
+        "Wählen Sie mehrere zurückgehaltene E-Mails aus, um gemeinsam über sie zu entscheiden.",
+        "Schalten Sie Benachrichtigungen ein, wenn Sie von neuen zurückgehaltenen E-Mails erfahren und vor dem Ablauf erinnert werden möchten."
+      ],
+      "body": [
+        "Die App zeigt die zurückgehaltenen E-Mails, über die Sie entscheiden dürfen. Bei einer Weiterleitung, die eine Automatisierung zurückhält, zeigt sie den ursprünglichen Absender, das Datum und die ersten Zeilen."
+      ],
+      "links": [
+        {
+          "label": "Freigaben",
+          "href": "/dashboard/approvals"
+        }
+      ]
+    },
+    {
+      "id": "held-sends-wait-time",
+      "title": "Wartezeit für zurückgehaltene E-Mails festlegen",
+      "summary": "Eine zurückgehaltene E-Mail wartet standardmäßig 1 Tag. Ein Inhaber oder Admin kann das auf 3, 7 oder 14 Tage ändern.",
+      "keywords": "zurückgehaltene sendungen laufen ab nach ablauf 1 3 7 14 tage 24 stunden restzeit freigabe länger warten weiterleiten",
+      "steps": [
+        "Öffnen Sie Freigaben.",
+        "Suchen Sie unter Einstellungen die Zeile Zurückgehaltene Sendungen laufen ab nach.",
+        "Wählen Sie 1, 3, 7 oder 14 Tage. Die Auswahl wird sofort gespeichert."
+      ],
+      "body": [
+        "Die neue Zeit gilt für E-Mails, die nach der Änderung zurückgehalten werden. Wenn die Zeit um ist, läuft die Anfrage ab und nichts wird gesendet. Weiterleitungen von Automatisierungen warten immer mindestens 7 Tage, und eine abgelaufene hat unter Zuletzt entschieden die Option Erneut weiterleiten."
+      ],
+      "links": [
+        {
+          "label": "Freigaben",
+          "href": "/dashboard/approvals"
+        }
+      ]
+    },
+    {
+      "id": "outside-recipients-rule",
+      "title": "E-Mails an externe Empfänger zurückhalten",
+      "summary": "Mit Business warten E-Mails an alle außerhalb der Domains, die Sie auflisten, auf Freigabe.",
+      "keywords": "erlaubte empfängerdomains externe empfänger außerhalb domain regel business zurückhalten freigabe nur firma",
+      "steps": [
+        "Öffnen Sie unter Einstellungen im Bereich Workspace den Abschnitt Erweitert.",
+        "Tragen Sie unter Erlaubte Empfängerdomains Ihre Domains ein, durch Kommas getrennt. Subdomains brauchen einen eigenen Eintrag.",
+        "Wählen Sie Speichern. Lassen Sie das Feld leer, um jeden Empfänger zu erlauben."
+      ],
+      "body": [
+        "Das kann nur ein Inhaber oder Admin im Business-Tarif einstellen. Die Regel gilt auch, wenn ein Postfach auf Automatisch senden steht. Bei einem Firmenpostfach gibt ein Inhaber oder Admin des Workspace die zurückgehaltene E-Mail frei, bei einem privaten Postfach dessen Inhaber."
+      ],
+      "links": [
+        {
+          "label": "Einstellungen",
+          "href": "/dashboard/settings"
+        },
+        {
+          "label": "Eine zurückgehaltene E-Mail freigeben oder ablehnen",
+          "href": "/help#article-approve-held-send"
         }
       ]
     },
@@ -77,7 +153,7 @@
         "Geben Sie eine neue Zahl ein und wählen Sie Speichern. Das kann nur ein Inhaber oder Admin ändern."
       ],
       "body": [
-        "Kopien über dieser Zahl, die ein Assistent sofort sendet, warten unter Freigaben. Geplante Kopien kommen nicht dorthin: Sie bleiben geplant und gehen nach einer Stunde von selbst raus. Eine neue Zahl gilt, sobald eine laufende Sperre endet. Andere E-Mails werden normal gesendet."
+        "Kopien über dieser Zahl, die ein Assistent sofort sendet, warten unter Freigaben. Geplante Kopien, die unter das Limit fallen, und jede geplante E-Mail, die einen Tag oder länger überfällig ist, warten ebenfalls dort. Eine neue Zahl gilt, sobald eine laufende Sperre endet. Andere E-Mails werden normal gesendet."
       ],
       "links": [
         {
@@ -116,7 +192,7 @@
         "Wählen Sie in der laufenden Zeile Stop."
       ],
       "body": [
-        "Stop macht Nachrichten, die schon geändert wurden, nicht rückgängig."
+        "Stop macht Nachrichten, die schon geändert wurden, nicht rückgängig. In Claude hat die Ergebniskarte nach massenhaftem Verschieben oder Löschen bei IMAP-Postfächern 24 Stunden lang die Schaltfläche Undo."
       ],
       "links": [
         {
@@ -135,7 +211,7 @@
         "Wählen Sie das Postfach, den API-Schlüssel, wie oft sie läuft und die Nachrichten pro Lauf.",
         "Legen Sie unter Welche Nachrichten den Filter fest und wählen Sie dann Treffer anzeigen.",
         "Wählen Sie unter Was passieren soll die Aktion und dann Automatisierung erstellen.",
-        "Schalten Sie sie in der Spalte Status ein. Neue Automatisierungen sind zunächst aus."
+        "Drücken Sie in der Spalte Status auf Aus, damit dort Aktiv steht. Neue Automatisierungen sind zunächst aus."
       ],
       "body": [
         "Nur Inhaber und Admins des Workspace können Automatisierungen erstellen oder ändern. Ihr Assistent kann auch eine anlegen, wenn sein Schlüssel die Berechtigung manage:automations hat."
@@ -151,9 +227,9 @@
       "id": "automation-safety",
       "title": "Was eine Automatisierung kann und was nicht",
       "summary": "Automatisierungen verschieben, vergeben Labels, markieren als gelesen, leiten weiter oder erstellen einen Antwortentwurf. Sie löschen nie E-Mails.",
-      "keywords": "automatisierung sicherheit löschen weiterleiten freigabe antwortentwurf vorlage grenzen limits läuft als api-schlüssel automation safety delete forward approval draft",
+      "keywords": "automatisierung sicherheit löschen weiterleiten freigabe regel ohne freigabe antwortentwurf vorlage limits api-schlüssel",
       "steps": [
-        "Weiterleitungen warten immer unter Freigaben, bis eine Person sie freigibt.",
+        "Eine Weiterleitung wartet unter Freigaben, bis eine Person sie freigibt, es sei denn, eine Regel ohne Freigabe deckt jede Adresse ab, an die sie geht.",
         "Antwortentwurf erstellen speichert nur einen Entwurf. Nichts wird gesendet.",
         "Jeder Lauf bearbeitet höchstens die Nachrichten pro Lauf, die Sie eingestellt haben (1 bis 200).",
         "Sie handelt mit ihrem API-Schlüssel. Wird der Schlüssel widerrufen, stoppt sie."
@@ -162,6 +238,33 @@
         {
           "label": "Sicherheitsmodell für Automatisierungen",
           "href": "/docs#automation-safety"
+        },
+        {
+          "label": "Vertrauenswürdige Weiterleitungen ohne Freigabe",
+          "href": "/help#article-no-approval-rules"
+        }
+      ]
+    },
+    {
+      "id": "no-approval-rules",
+      "title": "Vertrauenswürdige Weiterleitungen ohne Freigabe",
+      "summary": "Mit einer Regel ohne Freigabe leiten Automatisierungen an Adressen weiter, denen Sie vertrauen, ohne auf eine Freigabe zu warten.",
+      "keywords": "regel ohne freigabe weiterleiten vertrauenswürdige adresse automatisierung verifizierte absender dkim dmarc tageslimit",
+      "steps": [
+        "Wählen Sie unter Automatisierungen im Bereich Regeln ohne Freigabe die Schaltfläche Regel hinzufügen.",
+        "Füllen Sie Name aus und tragen Sie unter Adressen 1 bis 20 genaue Adressen ein, durch Kommas getrennt. Platzhalter und ganze Domains werden nicht akzeptiert.",
+        "Wählen Sie unter Gilt für Alle Automatisierungen oder Ausgewählte Automatisierungen.",
+        "Legen Sie Höchstens pro Tag fest. Nur verifizierte Absender ist standardmäßig eingeschaltet.",
+        "Lassen Sie den Haken bei Diese Regel einschalten gesetzt, wählen Sie Speichern und bestätigen Sie dann mit Ja, ohne Freigabe senden."
+      ],
+      "body": [
+        "Nur ein Inhaber oder Admin des Workspace kann eine Regel hinzufügen. Kein KI-Assistent und kein API-Schlüssel kann das. Bei einem privaten Postfach zählt nur eine Regel, die dessen Inhaber angelegt hat. Bei Ausgewählte Automatisierungen wartet eine Automatisierung, deren Filter, Adressen, Postfach oder Schlüssel sich ändert, auf Freigabe, bis Sie Erneut bestätigen wählen. Mit Alle pausieren wartet jede Weiterleitung, bis Sie Alle fortsetzen wählen.",
+        "Eine Weiterleitung wartet weiterhin auf Freigabe, wenn eine Regel nicht jede Adresse abdeckt, an die sie geht, wenn die E-Mail die DKIM- oder DMARC-Prüfung nicht bestanden hat, wenn sie ankam, bevor die Regel eingeschaltet war, wenn das Tageslimit erreicht ist oder wenn die Regel nach wiederholten Sendefehlern pausiert wurde. So gesendete Weiterleitungen gehen ohne die Signatur des Postfachs raus. Inhaber und Admins, bei einem privaten Postfach dessen Inhaber, bekommen für jeden Lauf eine Bestätigung per E-Mail."
+      ],
+      "links": [
+        {
+          "label": "Automatisierungen",
+          "href": "/dashboard/automations"
         }
       ]
     },
@@ -187,12 +290,15 @@
     {
       "id": "automation-switched-off",
       "title": "Eine Automatisierung hat sich selbst ausgeschaltet",
-      "summary": "Nach 5 fehlgeschlagenen Läufen in Folge schaltet sich eine Automatisierung aus. Beheben Sie die Ursache und schalten Sie sie wieder ein.",
+      "summary": "Nach 5 fehlgeschlagenen Läufen in Folge schaltet sich eine Automatisierung aus. Beheben Sie die Ursache und stellen Sie sie wieder auf Aktiv.",
       "keywords": "automatisierung schlägt fehl fehlgeschlagen deaktiviert ausgeschaltet wiederholte fehler neu verbinden schlüssel widerrufen automation failing disabled switched off",
       "steps": [
         "Öffnen Sie Automatisierungen und lesen Sie den Grund, der in der Zeile steht.",
-        "Beheben Sie ihn: Verbinden Sie zum Beispiel das Postfach neu oder wählen Sie einen gültigen API-Schlüssel.",
-        "Schalten Sie sie in der Spalte Status wieder ein."
+        "Beheben Sie ihn: Verbinden Sie zum Beispiel das Postfach neu, wählen Sie einen gültigen API-Schlüssel oder verbinden Sie MCPEmails in Ihrer KI-App neu.",
+        "Stellen Sie sie in der Spalte Status wieder auf Aktiv."
+      ],
+      "body": [
+        "Der Inhaber des Workspace bekommt außerdem eine E-Mail mit dem Grund, höchstens eine pro Tag. Vorübergehende Ablehnungen des E-Mail-Anbieters zählen nicht zu den 5."
       ],
       "links": [
         {

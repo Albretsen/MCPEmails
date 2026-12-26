@@ -135,9 +135,9 @@ test('pinned siblings name real providers and lead the related list', () => {
 });
 
 test('a localized page links only providers whose page exists in that locale', () => {
-  // A frozen locale (zh) may lack newer providers. Simulate that by dropping zh
-  // from the pinned siblings of /connect/outlook, which would otherwise lead
-  // its related list, and restore the registry afterwards.
+  // A scoped locale may lack some providers. Simulate that by dropping zh from
+  // the pinned siblings of /connect/outlook, which would otherwise lead its
+  // related list, and restore the registry afterwards.
   const dropped = PINNED_RELATED.outlook.map((s) => PROVIDERS.find((p) => p.slug === s));
   const saved = dropped.map((p) => p.locales);
   try {

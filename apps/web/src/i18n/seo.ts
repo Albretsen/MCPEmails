@@ -50,11 +50,11 @@ export function metaAlternates(locale: string, pathname: string) {
 /**
  * hreflang for a page that exists in only some locales.
  *
- * Per the locale policy (src/i18n/locale-policy.mjs), en, nb, es and fr are
- * kept fully translated, while zh is frozen: existing zh pages stay, but a new
- * provider, client page or blog post may ship without one. /best-email-mcp-servers
- * is English-only by design, and a blog post exists only in the locales it is
- * translated into. An hreflang pointing at a locale that does not exist is
+ * Per the locale policy (src/i18n/locale-policy.mjs), en, nb, es and fr have
+ * every page, while in the other locales a provider, client page or blog post
+ * may ship without one. /best-email-mcp-servers is English-only by design, and
+ * a blog post exists only in the locales it is translated into. An hreflang
+ * pointing at a locale that does not exist is
  * worse than no hreflang, so the alternates have to be built from the same
  * list that decides which pages get generated. The footer language switcher
  * reads the same list (src/i18n/language-switcher.mjs).

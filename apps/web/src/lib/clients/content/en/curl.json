@@ -17,7 +17,7 @@
     "meta0": "1 inbox free, forever",
     "meta1": "Scoped API key, revocable in one click",
     "meta2": "Email fetched live, never stored",
-    "answer": "POST JSON-RPC 2.0 to https://mcpemails.com/api/mcp with an Authorization Bearer header carrying an API key from your dashboard. Supported methods are initialize, tools/list, tools/call, prompts/list and prompts/get."
+    "answer": "POST JSON-RPC 2.0 to https://mcpemails.com/api/mcp with an Authorization Bearer header carrying an API key from your dashboard. Supported methods are initialize, ping, tools/list, tools/call, prompts/list, prompts/get, resources/list, resources/read and resources/templates/list."
   },
   "method": {
     "title": "How a script or raw HTTP client connects: a scoped API key",
@@ -52,7 +52,7 @@
     },
     {
       "h": "Long operations are genuinely long",
-      "p": "A search-and-move across a large mailbox has been observed taking around 152 seconds in production, and the proxy allows up to 270 seconds before it gives up on its own. Set a client timeout that reflects that rather than the usual few seconds, or you will cancel operations that were about to succeed."
+      "p": "A bulk move or delete works for about 25 seconds, then returns what it finished with <code>partial</code> and <code>remaining_message_ids</code>. Call again with those ids. For any call that may run long, send <code>Accept: application/json, text/event-stream</code>, and the answer arrives as one <code>data:</code> event. With JSON only, the server answers 504 after about 105 seconds while the work keeps running, so retry a write only with the same idempotency key."
     },
     {
       "h": "New mail: poll, or use a webhook on Pro and Business",
@@ -71,7 +71,7 @@
     },
     {
       "q": "Which JSON-RPC methods are supported?",
-      "a": "initialize, tools/list, tools/call, prompts/list and prompts/get. Successful results carry a typed structuredContent object alongside the human-readable content, which is what a script should read."
+      "a": "initialize, ping, tools/list, tools/call, prompts/list, prompts/get, resources/list, resources/read and resources/templates/list. Successful results carry a typed structuredContent object alongside the human-readable content, which is what a script should read."
     },
     {
       "q": "How do I make retries safe?",

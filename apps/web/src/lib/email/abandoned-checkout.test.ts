@@ -241,7 +241,8 @@ test('the owner on the session must be the owner loaded', () => {
 test('language comes from metadata.lang, then the hosted page locale, else English', () => {
   assert.equal(sessionTarget(session({ metadata: { user_id: USER, plan_id: 'solo', interval: 'year', lang: 'fr' } }))!.locale, 'fr');
   assert.equal(sessionTarget(session({ locale: 'de' }))!.locale, 'de');
-  assert.equal(sessionTarget(session({ metadata: { user_id: USER, plan_id: 'solo', interval: 'year', lang: 'zh' } }))!.locale, 'en');
+  assert.equal(sessionTarget(session({ metadata: { user_id: USER, plan_id: 'solo', interval: 'year', lang: 'zh' } }))!.locale, 'zh');
+  assert.equal(sessionTarget(session({ metadata: { user_id: USER, plan_id: 'solo', interval: 'year', lang: 'sv' } }))!.locale, 'en');
 });
 
 // ---------------------------------------------------------------------------
@@ -443,6 +444,27 @@ test('the interval is named, plan comes from the catalogue', () => {
   assert.equal(c.subject, 'Your MCPEmails Pro checkout');
 });
 
+test('Chinese: 你, full-width punctuation, the plan and interval named, no stray Latin colon', () => {
+  const c = composeAbandonedCheckout({
+    planId: 'solo',
+    interval: 'year',
+    locale: 'zh',
+    resumeUrl: 'https://mcpemails.com/x',
+    unsubscribeToken: 'tok',
+  })!;
+  assert.equal(c.subject, '你的 MCPEmails Pro 订阅付款未完成');
+  assert.match(c.text, /MCPEmails Pro（按年付款）/);
+  assert.match(c.text, /请在 14 天内联系我们，我们会全额退款。/);
+  assert.match(c.text, /继续付款：https:\/\/mcpemails\.com\/x/);
+  assert.match(c.text, /退订：https:\/\/\S+\/api\/email\/unsubscribe\?token=tok&c=lifecycle/);
+  assert.match(c.html, /<html lang="zh-CN">/);
+  const words = `${c.subject}\n${c.text}`;
+  // Never 您, never a dash, never a half-width mark straight after a Chinese character.
+  assert.doesNotMatch(words, /您|—|–/);
+  assert.doesNotMatch(words, /[\u4e00-\u9fff][,:;?!(]/);
+  assert.doesNotMatch(c.html, /<\/a>\./);
+});
+
 test('no token, no email', () => {
   assert.equal(
     composeAbandonedCheckout({ planId: 'personal', interval: 'month', locale: 'en', resumeUrl: 'x', unsubscribeToken: null }),
@@ -452,7 +474,8 @@ test('no token, no email', () => {
 
 test('reminderLocale allow-lists', () => {
   assert.equal(reminderLocale('fr'), 'fr');
-  assert.equal(reminderLocale('zh'), 'en');
+  assert.equal(reminderLocale('zh'), 'zh');
+  assert.equal(reminderLocale('sv'), 'en');
   assert.equal(reminderLocale('FR'), 'en');
   assert.equal(reminderLocale(undefined), 'en');
 });

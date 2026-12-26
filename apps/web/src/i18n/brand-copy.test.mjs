@@ -40,6 +40,7 @@ const ALLOWED = [
   /[\w.+-]*@?(?:www\.)?mcpemails\.com\b/g, // the domain and addresses on it
   /\bcom\.mcpemails\/[\w-]+/g, // MCP registry id / _meta keys
   /\bnpx -y mcpemails\b/g, // npm package
+  /"-y", "mcpemails"/g, // npm package, in a JSON args list
   /\bAlbretsen\/MCPEmails\b/g, // GitHub repo
   /--transport http mcpemails\b/g, // CLI server name
   /--type http mcpemails\b/g, // CLI server name (Antigravity: agy mcp add --type http)

@@ -23,7 +23,7 @@
     "meta0": "1 innboks gratis, for alltid",
     "meta1": "Postkassepassordet ditt, uten OAuth-oppsett",
     "meta2": "E-post hentes direkte, lagres aldri",
-    "answer": "Claude kan ikke nå Hostinger på egen hånd. MCPEmails er en driftet MCP-server som kobler den til over IMAP med postkassepassordet ditt, slik at Claude, Cursor eller enhver MCP-klient kan lese, søke i, sende og organisere den e-posten. Oppsettet tar et par minutter, og én innboks er gratis."
+    "answer": "Claude kan ikke nå Hostinger på egen hånd. MCPEmails er en driftet MCP-server som kobler den til over IMAP på imap.hostinger.com, port 993, med SMTP på smtp.hostinger.com, port 465, med hele adressen din og postkassepassordet, slik at Claude, Cursor eller enhver MCP-klient kan lese, søke i, sende og organisere den e-posten. Business Email og Enterprise Email kjører på Titan og bruker imap.titan.email og smtp.titan.email i stedet; hPanel viser hvilken under Emails, Manage, Connect Apps & Devices. Oppsettet tar et par minutter, og én innboks er gratis."
   },
   "method": {
     "title": "Slik kobles Hostinger til: IMAP og postkassepassordet ditt",
@@ -36,7 +36,7 @@
     },
     {
       "h": "Hent postkassepassordet ditt hos Hostinger",
-      "p": "Åpne Emails i hPanel, velg adressen og sett eller tilbakestill passordet. Det passordet er det MCPEmails autentiserer med."
+      "p": "Åpne Emails i hPanel, klikk Manage ved siden av domenet, og sett eller tilbakestill passordet på adressen. Det passordet er det MCPEmails autentiserer med. Connect Apps & Devices i samme sidemeny viser servernavnene for plattformen postkassen ligger på."
     },
     {
       "h": "Lim det inn i MCPEmails",

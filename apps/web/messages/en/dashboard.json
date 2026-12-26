@@ -947,7 +947,7 @@
     "recipientRule": {
       "advanced": "Advanced",
       "title": "Allowed recipient domains",
-      "help": "Email to anyone outside these domains waits for an owner or admin to approve it. Separate domains with commas. Subdomains need their own entry. Leave it empty to allow any recipient.",
+      "help": "Email to anyone outside these domains waits for approval: by an owner or admin for a company mailbox, or by the mailbox's owner for a private one. Separate domains with commas. Subdomains need their own entry. Leave it empty to allow any recipient.",
       "placeholder": "example.com, partner.com",
       "save": "Save",
       "saving": "Saving…",
@@ -1524,7 +1524,7 @@
       "bodyTitle": "Message",
       "bodyTruncated": "This message is longer than 64 KB and has been clipped here. Open it in the dashboard to read all of it.",
       "bodyWithheldRole": "The message text is shown to workspace owners, admins and members. Your role can review the delivery details only.",
-      "bodyWithheldPrivate": "This send is from someone else's private mailbox, so its content is hidden. You can still approve or reject it.",
+      "bodyWithheldPrivate": "This send is from a company mailbox that is not shared with you, so its content is hidden. You can still approve or reject it.",
       "link": {
         "dead": "This link no longer works. Open the send to decide it.",
         "intentApprove": "You chose Approve. Check the send below, then press Approve to confirm.",
@@ -1665,7 +1665,7 @@
       "approveAndSend": "Approve & send",
       "approveSub": "Approval queues this email for immediate sending.",
       "approvedToast": "Email approved and queued for sending.",
-      "privateHidden": "Hidden (private mailbox)",
+      "privateHidden": "Hidden (not shared with you)",
       "settingsTitle": "Settings",
       "settingsReadOnly": "Only an owner or admin can change these.",
       "settingHelp": "How this works",
@@ -2110,15 +2110,15 @@
     "approvalHelp": {
       "title": "How approval works",
       "step1": "When this automation finds a matching email, nothing is sent. A forward is added under Approvals.",
-      "step2": "An owner or admin opens Approvals, checks the email and the address, then approves or rejects it.",
-      "step3": "Only an approved forward is sent. It waits for 7 days. If nobody approves it by then, it expires and is not sent.",
+      "step2": "An owner or admin, or the mailbox's owner for a private mailbox, opens Approvals, checks the email and the address, then approves or rejects it.",
+      "step3": "Only an approved forward is sent. It waits for at least 7 days. If nobody approves it in time, it expires and is not sent.",
       "open": "Open Approvals",
       "close": "Close"
     },
     "sentence": {
       "title": "What this will do:",
       "search": "{cadence}, MCPEmails checks {mailbox} for mail {conditions}.",
-      "forward": "Each match waits for an owner or admin to approve it, and only then goes to {address}.",
+      "forward": "Each match waits for approval, and only then goes to {address}.",
       "move": "Each match moves to {folder}.",
       "label": "Each match gets the label {label}.",
       "markRead": "Each match is marked as read.",

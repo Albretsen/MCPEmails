@@ -4,7 +4,7 @@ const labels = {
   es: ['Cambios pendientes', 'Caduca', 'Buscar cuentas o claves', 'Buscar calendarios', 'Sin resultados', 'Borrar búsqueda', 'Actualizar', 'Ocultar formulario de conexión'],
   fr: ['Modifications en attente', 'Expire à', 'Rechercher un compte ou une clé', 'Rechercher un calendrier', 'Aucun résultat', 'Effacer la recherche', 'Actualiser', 'Masquer le formulaire de connexion'],
   de: ['Ausstehende Änderungen', 'Läuft ab um', 'Konten oder Schlüssel suchen', 'Kalender suchen', 'Keine Treffer', 'Suche löschen', 'Aktualisieren', 'Verbindungsformular ausblenden'],
-  zh: ['待审核的更改', '到期时间', '搜索账号或密钥', '搜索日历', '没有匹配项', '清除搜索', '刷新', '隐藏连接表单'],
+  zh: ['待审核的更改', '过期时间', '搜索账户或密钥', '搜索日历', '没有匹配项', '清除搜索', '刷新', '隐藏连接表单'],
 };
 
 export function managementCopy(locale) {
@@ -53,9 +53,10 @@ const access = {
     'Zugriff gespeichert','Die Zugriffsrechte haben sich geändert. Laden Sie die Seite vor dem Speichern neu.',
   ],
   zh: [
-    '为每个日历选择 AI 助手可查看的内容和可执行的操作。更改日程始终需要你批准。',
-    '正在加载日历…','添加账号','私密','查看忙碌时间','查看日程详情','查看详情并请求更改',
-    '保存更改','放弃','账号设置','助手可以看到什么？','重试','此密钥尚未获授权访问任何日历。',
-    '选择服务商','连接账号','日历访问权限','助手只能使用你在下方共享的日历。','权限已保存','权限已更改，请刷新页面后重新保存。',
+    '为每个日历选择 AI 助手可以看到什么、做什么。更改日程始终需要你批准。',
+    '正在加载日历…','添加账户','私密','查看忙碌时间','查看日程详情','查看详情并请求更改',
+    '保存更改','放弃','账户设置','助手可以看到什么？','重试','还没有日历共享给这个密钥。',
+    '选择服务商','连接账户','日历访问权限','助手只能使用你在下面共享的日历。',
+    '权限已保存','日历权限有变化，请刷新页面后再保存。',
   ],
 };

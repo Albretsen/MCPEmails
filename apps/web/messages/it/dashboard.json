@@ -947,7 +947,7 @@
     "recipientRule": {
       "advanced": "Avanzate",
       "title": "Domini dei destinatari consentiti",
-      "help": "Le email verso destinatari esterni a questi domini restano in attesa finché un proprietario o un amministratore non le approva. Separa i domini con una virgola. I sottodomini vanno inseriti a parte. Lascia vuoto per consentire qualsiasi destinatario.",
+      "help": "Le email verso destinatari esterni a questi domini restano in attesa di approvazione: di un proprietario o di un amministratore per una casella aziendale, o del proprietario della casella per una privata. Separa i domini con una virgola. I sottodomini vanno inseriti a parte. Lascia vuoto per consentire qualsiasi destinatario.",
       "placeholder": "example.com, partner.com",
       "save": "Salva",
       "saving": "Salvataggio…",
@@ -1524,7 +1524,7 @@
       "bodyTitle": "Messaggio",
       "bodyTruncated": "Questo messaggio supera i 64 KB e qui è stato troncato. Aprilo nella dashboard per leggerlo tutto.",
       "bodyWithheldRole": "Il testo del messaggio è visibile a proprietari, amministratori e membri del workspace. Con il tuo ruolo puoi rivedere solo i dettagli dell'invio.",
-      "bodyWithheldPrivate": "Questo invio parte dalla casella privata di un'altra persona, quindi il contenuto è nascosto. Puoi comunque approvarlo o rifiutarlo.",
+      "bodyWithheldPrivate": "Questo invio parte da una casella aziendale non condivisa con te, quindi il contenuto è nascosto. Puoi comunque approvarlo o rifiutarlo.",
       "link": {
         "dead": "Questo link non funziona più. Apri l'invio per decidere.",
         "intentApprove": "Hai scelto Approva. Controlla l'invio qui sotto, poi premi Approva per confermare.",
@@ -1665,7 +1665,7 @@
       "approveAndSend": "Approva e invia",
       "approveSub": "Se approvi, l’email verrà messa in coda per l’invio immediato.",
       "approvedToast": "Email approvata e in coda per l’invio.",
-      "privateHidden": "Nascosto (casella privata)",
+      "privateHidden": "Nascosto (casella non condivisa con te)",
       "settingsTitle": "Impostazioni",
       "settingsReadOnly": "Solo un proprietario o un amministratore può modificarle.",
       "settingHelp": "Come funziona",
@@ -2110,15 +2110,15 @@
     "approvalHelp": {
       "title": "Come funziona l'approvazione",
       "step1": "Quando questa automazione trova un'email corrispondente, non viene inviato nulla. Viene aggiunto un inoltro in Approvazioni.",
-      "step2": "Un proprietario o un amministratore apre Approvazioni, controlla l'email e l'indirizzo, poi lo approva o lo rifiuta.",
-      "step3": "Viene inviato solo un inoltro approvato. Resta in attesa 7 giorni. Se nessuno lo approva entro quel termine, scade e non viene inviato.",
+      "step2": "Un proprietario o un amministratore, oppure il proprietario della casella se è privata, apre Approvazioni, controlla l'email e l'indirizzo, poi lo approva o lo rifiuta.",
+      "step3": "Viene inviato solo un inoltro approvato. Resta in attesa almeno 7 giorni. Se nessuno lo approva in tempo, scade e non viene inviato.",
       "open": "Apri Approvazioni",
       "close": "Chiudi"
     },
     "sentence": {
       "title": "Cosa farà:",
       "search": "{cadence}, MCPEmails controlla {mailbox} cercando la posta {conditions}.",
-      "forward": "Ogni corrispondenza attende l'approvazione di un proprietario o di un amministratore, e solo dopo viene inviata a {address}.",
+      "forward": "Ogni corrispondenza attende l'approvazione, e solo dopo viene inviata a {address}.",
       "move": "Ogni corrispondenza viene spostata in {folder}.",
       "label": "Ogni corrispondenza riceve l'etichetta {label}.",
       "markRead": "Ogni corrispondenza viene segnata come letta.",

@@ -6,15 +6,15 @@
       "id": "turn-on-send-review",
       "title": "Revisar los correos antes de enviarlos",
       "summary": "Activa la revisión en una bandeja para que cada envío preparado espere tu aprobación.",
-      "keywords": "revisión de envíos aprobación retener aprobar antes de enviar tarjeta de revisión solo en el panel enviar de inmediato seguridad send review approval",
+      "keywords": "revisión de envíos aprobación retener tarjeta de revisión confirmar en el chat enviar automáticamente regla de envío",
       "steps": [
         "En Bandejas de entrada, haz clic en la bandeja para abrir sus detalles.",
-        "Abre Signature & sending.",
-        "Elige Aprobar en mcpemails.com, con una tarjeta en el chat, o Aprobar solo en mcpemails.com.",
-        "Elige Guardar firma. Esto también guarda el ajuste de revisión."
+        "Abre la pestaña Regla de envío.",
+        "Elige Revisar antes de enviar, Confirmar en el chat o Enviar automáticamente.",
+        "Elige Guardar ajuste de revisión. Solo los propietarios y administradores pueden cambiarlo."
       ],
       "body": [
-        "En los dos modos de revisión no se entrega nada hasta que se aprueba en un navegador con sesión iniciada: un propietario o administrador en un buzón de empresa, o tú en tu propio buzón privado. Enviar de inmediato desactiva la revisión."
+        "Con Revisar antes de enviar, no se entrega nada hasta que lo aprueba una persona con la sesión iniciada: un propietario o administrador en un buzón de empresa, o tú en tu propio buzón privado. Mostrar tarjeta de revisión en el chat muestra además el envío como tarjeta en los chats compatibles. Con Confirmar en el chat, tu asistente te pide un sí en el chat, que no es una aprobación con sesión iniciada. Con Enviar automáticamente, las reglas del espacio de trabajo y las retenciones de seguridad se siguen aplicando."
       ],
       "links": [
         {
@@ -27,20 +27,30 @@
       "id": "approve-held-send",
       "title": "Aprobar o rechazar un envío retenido",
       "summary": "Los envíos retenidos esperan en Aprobaciones. Un propietario o administrador decide los buzones de empresa; tú decides los tuyos privados.",
-      "keywords": "aprobaciones pendiente envío aprobar rechazar correo retenido en espera revisión caducado 24 horas propietario administrador approvals",
+      "keywords": "aprobaciones pendiente envío aprobar rechazar correo retenido en espera caducado aprobar todos reenviar de nuevo",
       "steps": [
         "Ve a Aprobaciones.",
         "Elige Revisar y aprobar y luego Aprobar y enviar.",
-        "O elige Rechazar y luego Rechazar solicitud. No se envía nada."
+        "O elige Rechazar y luego Rechazar solicitud. No se envía nada.",
+        "Si hay varios reenvíos de una automatización a una misma dirección, selecciona Aprobar todos los de esta regla. Los reenvíos cuyo remitente no pasó DKIM o DMARC, o no se pudo verificar, se revisan uno a uno.",
+        "En Decididos recientemente, selecciona Reenviar de nuevo en un reenvío de automatización que caducó o falló."
       ],
       "body": [
-        "Una solicitud que nadie decide en 24 horas caduca y nunca se envía. Si aún la quieres, pide a tu asistente que la prepare de nuevo.",
-        "Un envío retenido de un buzón privado solo le llega a quien lo conectó."
+        "Un envío retenido espera 1 día, salvo que un propietario o administrador haya elegido un plazo más largo. Después, la solicitud caduca y nunca se envía. Si aún la quieres, pide a tu asistente que la prepare de nuevo.",
+        "Un envío retenido de un buzón privado solo le llega a quien lo conectó. También puedes decidir los envíos retenidos en la app gratuita de MCPEmails para iPhone y Android."
       ],
       "links": [
         {
           "label": "Aprobaciones",
           "href": "/dashboard/approvals"
+        },
+        {
+          "label": "Aprobar envíos retenidos desde tu teléfono",
+          "href": "/help#article-approve-on-your-phone"
+        },
+        {
+          "label": "Elegir cuánto esperan los envíos retenidos",
+          "href": "/help#article-held-sends-wait-time"
         }
       ]
     },
@@ -57,12 +67,78 @@
         "Cómo obtener una URL de webhook, debajo del campo, explica cómo crear una."
       ],
       "body": [
-        "Cada enlace funciona una vez y caduca con el envío. Solo se publican en Slack los envíos de buzones de empresa compartidos con todos, nunca de buzones privados ni de los compartidos con personas elegidas."
+        "Cada enlace funciona una vez y caduca con el envío. Los reenvíos retenidos de una automatización llegan en un solo correo por automatización, con un enlace a Aprobaciones, donde los decides. Lo reciben los propietarios y administradores, o solo el propietario si el buzón es privado. Solo un propietario o administrador puede conectar Slack. Solo se publican en Slack los envíos de buzones de empresa compartidos con todos, nunca de buzones privados ni de los compartidos con personas elegidas."
       ],
       "links": [
         {
           "label": "Aprobaciones",
           "href": "/dashboard/approvals"
+        }
+      ]
+    },
+    {
+      "id": "approve-on-your-phone",
+      "title": "Aprobar envíos retenidos desde tu teléfono",
+      "summary": "La app gratuita de MCPEmails para iPhone y Android te permite revisar, editar, aprobar o rechazar envíos retenidos.",
+      "keywords": "teléfono móvil celular app iphone android ios aprobar rechazar editar envío retenido notificación push app store",
+      "steps": [
+        "Instala MCPEmails desde el App Store o Google Play. Los enlaces están al pie de todas las páginas de mcpemails.com.",
+        "Inicia sesión con tu cuenta de MCPEmails.",
+        "Abre un envío retenido para leerlo. Edítalo si hace falta y luego apruébalo o recházalo.",
+        "Selecciona varios envíos retenidos para decidirlos juntos.",
+        "Activa las notificaciones si quieres enterarte de los nuevos envíos retenidos, y un recordatorio antes de que uno caduque."
+      ],
+      "body": [
+        "La app muestra los envíos retenidos que puedes decidir. En un reenvío retenido de una automatización muestra el remitente original, la fecha y las primeras líneas."
+      ],
+      "links": [
+        {
+          "label": "Aprobaciones",
+          "href": "/dashboard/approvals"
+        }
+      ]
+    },
+    {
+      "id": "held-sends-wait-time",
+      "title": "Elegir cuánto esperan los envíos retenidos",
+      "summary": "Un envío retenido espera 1 día por defecto. Un propietario o administrador puede cambiarlo a 3, 7 o 14 días.",
+      "keywords": "envíos retenidos caducan tras caducidad 1 3 7 14 días 24 horas tiempo restante aprobación esperar más reenviar de nuevo",
+      "steps": [
+        "Abre Aprobaciones.",
+        "En Ajustes, busca Los envíos retenidos caducan tras.",
+        "Elige 1, 3, 7 o 14 días. Se guarda al elegir."
+      ],
+      "body": [
+        "El nuevo plazo se aplica a los envíos retenidos después del cambio. Cuando se acaba el plazo, la solicitud caduca y no se envía nada. Los reenvíos de automatizaciones siempre esperan al menos 7 días, y uno caducado tiene Reenviar de nuevo en Decididos recientemente."
+      ],
+      "links": [
+        {
+          "label": "Aprobaciones",
+          "href": "/dashboard/approvals"
+        }
+      ]
+    },
+    {
+      "id": "outside-recipients-rule",
+      "title": "Retener el correo a destinatarios externos",
+      "summary": "En Business, el correo a cualquiera fuera de los dominios que indiques espera aprobación.",
+      "keywords": "dominios de destinatario permitidos destinatarios externos fuera regla de dominio business retener aprobación",
+      "steps": [
+        "En Ajustes, en Espacio de trabajo, abre Avanzado.",
+        "En Dominios de destinatario permitidos, introduce tus dominios, separados por comas. Los subdominios necesitan su propia entrada.",
+        "Elige Guardar. Deja el campo vacío para permitir cualquier destinatario."
+      ],
+      "body": [
+        "Solo un propietario o administrador en el plan Business puede configurarlo. Se aplica incluso cuando una bandeja está en Enviar automáticamente. En un buzón de empresa, el correo retenido lo aprueba un propietario o administrador del espacio de trabajo; en un buzón privado, su propietario."
+      ],
+      "links": [
+        {
+          "label": "Ajustes",
+          "href": "/dashboard/settings"
+        },
+        {
+          "label": "Aprobar o rechazar un envío retenido",
+          "href": "/help#article-approve-held-send"
         }
       ]
     },
@@ -77,7 +153,7 @@
         "Escribe un número nuevo y elige Guardar. Solo un propietario o administrador puede cambiarlo."
       ],
       "body": [
-        "Las copias que pasen de ese número y que un asistente envía al momento esperan en Aprobaciones. Las copias programadas no se añaden ahí: siguen programadas y se envían solas pasada una hora. Un número nuevo se aplica cuando termina la retención en curso. El resto del correo se envía con normalidad."
+        "Las copias que pasen de ese número y que un asistente envía al momento esperan en Aprobaciones. Las copias programadas que alcanza el límite, y cualquier correo programado con un día o más de retraso, también esperan ahí. Un número nuevo se aplica cuando termina la retención en curso. El resto del correo se envía con normalidad."
       ],
       "links": [
         {
@@ -116,7 +192,7 @@
         "Elige Stop en la fila en curso."
       ],
       "body": [
-        "Stop no deshace los mensajes que ya se cambiaron."
+        "Stop no deshace los mensajes que ya se cambiaron. En Claude, la tarjeta de resultado de un movimiento o borrado masivo tiene Undo durante 24 horas en buzones IMAP."
       ],
       "links": [
         {
@@ -135,7 +211,7 @@
         "Elige la bandeja, la clave de API, con qué frecuencia se ejecuta y los mensajes por ejecución.",
         "Define el filtro en Qué mensajes y elige Previsualizar coincidencias.",
         "Elige la acción en Qué hacer y luego Crear automatización.",
-        "Ponla en Activa en la columna Estado. Las automatizaciones nuevas empiezan desactivadas."
+        "Pulsa Inactiva en la columna Estado para que ponga Activa. Las automatizaciones nuevas empiezan inactivas."
       ],
       "body": [
         "Solo los propietarios y administradores del espacio pueden crear o cambiar automatizaciones. Tu asistente también puede crear una si su clave tiene el permiso manage:automations."
@@ -151,9 +227,9 @@
       "id": "automation-safety",
       "title": "Qué puede y qué no puede hacer una automatización",
       "summary": "Las automatizaciones mueven, etiquetan, marcan como leído, reenvían o redactan respuestas. Nunca eliminan correo.",
-      "keywords": "automatización seguridad eliminar reenviar aprobación borrador respuesta plantilla alcance límites se ejecuta como clave de api",
+      "keywords": "automatización seguridad eliminar reenviar aprobación regla sin aprobación borrador respuesta plantilla límites",
       "steps": [
-        "Los reenvíos siempre esperan en Aprobaciones hasta que una persona los aprueba.",
+        "Un reenvío espera en Aprobaciones hasta que una persona lo aprueba, salvo que una regla sin aprobación cubra todas las direcciones a las que va.",
         "Redactar una respuesta solo guarda un borrador. No se envía nada.",
         "Cada ejecución toca como máximo los mensajes por ejecución que definiste (de 1 a 200).",
         "Actúa como su clave de API. Revocar la clave la detiene."
@@ -162,6 +238,33 @@
         {
           "label": "Modelo de seguridad de las automatizaciones",
           "href": "/docs#automation-safety"
+        },
+        {
+          "label": "Permitir reenvíos de confianza sin aprobación",
+          "href": "/help#article-no-approval-rules"
+        }
+      ]
+    },
+    {
+      "id": "no-approval-rules",
+      "title": "Permitir reenvíos de confianza sin aprobación",
+      "summary": "Una regla sin aprobación permite que las automatizaciones reenvíen a direcciones de tu confianza sin esperar aprobación.",
+      "keywords": "regla sin aprobación reenviar dirección de confianza automatización remitentes verificados dkim dmarc límite diario",
+      "steps": [
+        "En Automatizaciones, en Reglas sin aprobación, selecciona Añadir regla.",
+        "Introduce un Nombre y de 1 a 20 Direcciones exactas, separadas por comas. No se aceptan comodines ni dominios enteros.",
+        "En Se aplica a, elige Todas las automatizaciones o Automatizaciones elegidas.",
+        "Ajusta Máximo por día. Solo remitentes verificados viene activado.",
+        "Deja marcado Activar esta regla, selecciona Guardar y confirma con Sí, enviar sin aprobación."
+      ],
+      "body": [
+        "Solo un propietario o administrador del espacio de trabajo puede añadir una regla. Ningún asistente de IA ni clave de API puede. En un buzón privado, solo cuenta una regla creada por su propietario. Con Automatizaciones elegidas, una automatización cuyo filtro, direcciones, bandeja o clave cambian espera aprobación hasta que seleccionas Confirmar de nuevo. Pausar todas hace que todos los reenvíos esperen hasta que seleccionas Reanudar todas.",
+        "Un reenvío sigue esperando aprobación cuando una regla no cubre todas las direcciones a las que va, el correo no pasó DKIM o DMARC, el correo llegó antes de que la regla estuviera activada, se alcanzó el límite diario o la regla se pausó tras varios fallos de envío. Los reenvíos que salen así no llevan la firma de la bandeja. Los propietarios y administradores, o el propietario de un buzón privado, reciben un justificante por correo de cada ejecución."
+      ],
+      "links": [
+        {
+          "label": "Automatizaciones",
+          "href": "/dashboard/automations"
         }
       ]
     },
@@ -187,12 +290,15 @@
     {
       "id": "automation-switched-off",
       "title": "Una automatización se desactivó sola",
-      "summary": "Tras 5 ejecuciones fallidas seguidas, una automatización se desactiva. Corrige la causa y vuelve a activarla.",
+      "summary": "Tras 5 ejecuciones fallidas seguidas, una automatización se desactiva. Corrige la causa y vuelve a ponerla en Activa.",
       "keywords": "automatización falla fallida desactivada apagada fallos repetidos error reconectar clave revocada",
       "steps": [
         "Ve a Automatizaciones y lee el motivo que aparece en la fila.",
-        "Corrígelo, por ejemplo reconecta la bandeja o usa una clave de API activa.",
+        "Corrígelo, por ejemplo reconecta la bandeja, usa una clave de API activa o reconecta MCPEmails en tu app de IA.",
         "Vuelve a ponerla en Activa en la columna Estado."
+      ],
+      "body": [
+        "El propietario del espacio de trabajo también recibe un correo con el motivo, como mucho uno al día. Los rechazos temporales del proveedor de correo no cuentan para las 5."
       ],
       "links": [
         {

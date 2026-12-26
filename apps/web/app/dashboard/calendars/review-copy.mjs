@@ -83,6 +83,23 @@ export const reviewCopy = {
     "checked": "Geprüfte Kalender",
     "partial": "Nur die ersten 31 Tage wurden geprüft. Spätere Termine können sich überschneiden.",
     "affected": "Betroffene Termine"
+  },
+  "zh": {
+    "scope": {"occurrence": "仅这一次", "series": "整个系列", "following": "这一次及之后所有", "details": "重复详情"},
+    "fields": {
+      "all_day": "全天（不含结束日期）",
+      "weekdays": "重复的星期",
+      "until": "截止日期（含当天）",
+      "exclude_dates": "跳过的日期",
+      "exclude_norwegian_holidays": "跳过挪威公共假日",
+      "future": "这一次及之后",
+      "recurrence_text": "重复规则"
+    },
+    "overlap": "时间冲突",
+    "clear": "没有发现冲突",
+    "checked": "已检查的日历",
+    "partial": "只检查了前 31 天，之后的日程可能有冲突。",
+    "affected": "受影响的日程"
   }
 };
 

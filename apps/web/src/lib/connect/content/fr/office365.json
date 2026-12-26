@@ -27,7 +27,7 @@
   },
   "method": {
     "title": "Comment Microsoft 365 se connecte : connexion Microsoft, parfois avec approbation de l'administrateur",
-    "body": "Microsoft 365 se connecte via <b>Microsoft Graph</b> avec OAuth 2.0, et non par IMAP. Vous vous identifiez sur la page de Microsoft et approuvez les autorisations demandées par MCPEmails : lire et modifier les e-mails (<b>Mail.ReadWrite</b>), envoyer des e-mails (<b>Mail.Send</b>), rester connecté (<b>offline_access</b>) ainsi que votre profil de base et votre adresse e-mail. Microsoft présente MCPEmails comme provenant d'un éditeur vérifié. C'est votre organisation qui décide si vous pouvez approuver ces autorisations vous-même. Depuis fin 2025, la stratégie de consentement par défaut de Microsoft ne permet plus aux utilisateurs ordinaires d'approuver des autorisations de messagerie pour une application : dans beaucoup d'organisations, la première personne qui se connecte se voit donc demander l'approbation d'un administrateur. Un administrateur approuve une fois pour toute l'organisation, pas une fois par personne."
+    "body": "Microsoft 365 se connecte via <b>Microsoft Graph</b> avec OAuth 2.0, et non par IMAP. Vous vous identifiez sur la page de Microsoft et approuvez les autorisations demandées par MCPEmails : lire et modifier les e-mails (<b>Mail.ReadWrite</b>), envoyer des e-mails (<b>Mail.Send</b>), rester connecté (<b>offline_access</b>) ainsi que votre profil de base et votre adresse e-mail. Pour une boîte partagée ou déléguée, MCPEmails demande à la place <b>Mail.ReadWrite.Shared</b> et <b>Mail.Send.Shared</b>. Microsoft présente MCPEmails comme provenant d'un éditeur vérifié. C'est votre organisation qui décide si vous pouvez approuver ces autorisations vous-même. Depuis fin 2025, la stratégie de consentement par défaut de Microsoft ne permet plus aux utilisateurs ordinaires d'approuver des autorisations de messagerie pour une application : dans beaucoup d'organisations, la première personne qui se connecte se voit donc demander l'approbation d'un administrateur. Un administrateur approuve une fois pour toute l'organisation, pas une fois par personne."
   },
   "setup": [
     {
@@ -90,7 +90,7 @@
     },
     {
       "q": "Que peut faire mon IA dans Microsoft 365 ?",
-      "a": "Lire, rechercher, envoyer, répondre et transférer ; travailler avec des brouillons ; créer et utiliser des dossiers, y compris imbriqués ; déplacer, copier et archiver ; marquer d'un indicateur ; supprimer vers la corbeille ou définitivement ; envoyer jusqu'à 15 Mo de pièces jointes par message, et télécharger des pièces jointes ou transférer des originaux jusqu'à 25 Mo ; planifier des envois ; exécuter des règles d'automatisation ; et gérer votre signature."
+      "a": "Lire, rechercher, envoyer, répondre et transférer ; travailler avec des brouillons ; créer et utiliser des dossiers, y compris imbriqués ; déplacer, copier et archiver ; marquer d'un indicateur ; supprimer vers la corbeille ou définitivement ; envoyer jusqu'à 15 Mo de pièces jointes par message, et télécharger des pièces jointes ou transférer des originaux jusqu'à 25 Mo ; planifier des envois ; exécuter des règles d'automatisation ; et gérer votre signature. Votre calendrier et vos contacts enregistrés se connectent séparément, sous Calendriers et Contacts dans le tableau de bord."
     },
     {
       "q": "Mes e-mails sont-ils stockés sur vos serveurs ?",

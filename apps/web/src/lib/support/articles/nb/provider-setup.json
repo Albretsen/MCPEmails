@@ -5,7 +5,7 @@
   "articles": [
     {
       "id": "microsoft-365-admin-approval",
-      "title": "Microsoft 365: få IT-administratoren til å godkjenne MCPEmails",
+      "title": "Microsoft 365: be IT-administratoren godkjenne",
       "summary": "Mange jobb- og skolekontoer kan ikke godkjenne en app selv. Send godkjenningslenken til administratoren, som godkjenner én gang for alle.",
       "keywords": "microsoft 365 office 365 outlook jobb skole konto administrator godkjenning samtykke need admin approval it-administrator godkjenningslenke tenant entra blokkert",
       "steps": [
@@ -16,7 +16,7 @@
         "Velg Koble til med Microsoft igjen og logg inn."
       ],
       "body": [
-        "Administratoren trenger ikke en MCPEmails-konto, og etter godkjenningen kan alle i organisasjonen koble til Outlook. Fortell IT hva samtykket dekker: MCPEmails kan lese og endre e-post, sende e-post og holde seg tilkoblet, alt på vegne av den som logger inn.",
+        "Administratoren trenger ikke en MCPEmails-konto, og etter godkjenningen kan alle i organisasjonen koble til sin egen Outlook-postkasse. En delt eller delegert postkasse trenger sin egen godkjenning: kryss av for Delt eller delegert postboks før du henter lenken. Fortell IT hva samtykket dekker: MCPEmails kan lese og endre e-post, sende e-post og holde seg tilkoblet, alt på vegne av den som logger inn.",
         "En Microsoft 365-postkasse godtar ikke passord fra e-postapper, så IMAP / SMTP er ingen vei rundt dette."
       ],
       "links": [
@@ -27,6 +27,10 @@
         {
           "label": "Veiledning for Microsoft 365",
           "href": "/connect/office365"
+        },
+        {
+          "label": "Delt eller delegert postboks",
+          "href": "/help#article-connect-shared-microsoft-365-mailbox"
         }
       ]
     },
@@ -56,8 +60,34 @@
       ]
     },
     {
+      "id": "connect-zoho-mail",
+      "title": "Zoho Mail: logg inn med Zoho eller bruk passord",
+      "summary": "Slå på IMAP i Zoho, og velg Logg inn med Zoho eller skriv inn passordet ditt. Zoho-planen din må inkludere IMAP.",
+      "keywords": "zoho zoho mail logg inn med zoho oauth kontoregion datasenter imap-tilgang app-spesifikt passord 2fa zoho mail free",
+      "steps": [
+        "I Zoho Mail slår du på IMAP under Settings, Mail Accounts, IMAP Access. Det er av som standard.",
+        "I MCPEmails velger du Koble til innboks, så Zoho Mail.",
+        "La Region for Zoho-kontoen stå på Automatisk, eller velg domenet du logger inn på Zoho med, for eksempel zoho.eu. Velg så Logg inn med Zoho.",
+        "Eller skriv inn adressen og Zoho-passordet ditt, og angi Kontotype og Datasenterregion.",
+        "Er tofaktorinnlogging på, krever passordruten et applikasjonsspesifikt passord fra Zoho Account, under Security."
+      ],
+      "body": [
+        "Zoho Mail Free inkluderer ikke IMAP, så den kan ikke kobles til på noen av måtene. Hvis Zoho logger deg inn, men ingen innboks blir lagt til, er IMAP-tilgang fortsatt av for kontoen."
+      ],
+      "links": [
+        {
+          "label": "Veiledning for Zoho Mail",
+          "href": "/connect/zoho"
+        },
+        {
+          "label": "Hjelp med app-passord",
+          "href": "/help#article-app-password-required"
+        }
+      ]
+    },
+    {
       "id": "ionos-mailbox-password",
-      "title": "IONOS: bruk postkassepassordet, ikke IONOS-innloggingen",
+      "title": "IONOS: bruk postkassepassordet, ikke innloggingen",
       "summary": "Hver IONOS-e-postadresse har sitt eget passord, som settes under Email i IONOS-kontoen. Innloggingen til kontoen avvises.",
       "keywords": "ionos 1and1 1&1 postkassepassord e-postpassord mailbox password ionos-innlogging kundenummer passord avvist imap.ionos.com imap.ionos.de bytte passord change password",
       "steps": [
@@ -157,7 +187,7 @@
     },
     {
       "id": "qq-163-authorization-code",
-      "title": "QQ Mail og 163/126: slå på IMAP og bruk autorisasjonskoden",
+      "title": "QQ Mail og 163/126: bruk autorisasjonskoden",
       "summary": "Disse postkassene avviser innloggingspassordet i e-postapper. Slå på IMAP/SMTP-tjenesten og lim inn autorisasjonskoden på 16 tegn (授权码).",
       "keywords": "qq mail qq邮箱 163 126 netease 网易 foxmail 授权码 autorisasjonskode authorization code auth code imap smtp 开启 slå på aktivere passord avvist innlogging feilet",
       "steps": [

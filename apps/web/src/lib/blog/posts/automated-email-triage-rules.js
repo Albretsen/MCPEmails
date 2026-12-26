@@ -8,7 +8,7 @@ const post = {
     'Unattended email triage rules in MCPEmails: a stored search plus one fixed action on a schedule',
   authorId: 'asgeir',
   publishedAt: '2026-09-15T09:00:00.000Z',
-  updatedAt: '2026-10-25T09:00:00.000Z',
+  updatedAt: '2026-12-26T09:00:00.000Z',
   tags: ['Automations', 'Inbox triage', 'MCP', 'Email'],
   featured: false,
   content: `Every morning you ask your agent to clear the noise: file the build notifications, mark the receipts read, forward invoices to your bookkeeper. It works. It also costs a model call every time, and it does something slightly different on Tuesday than it did on Monday.
@@ -40,11 +40,11 @@ Rules handle mail identifiable from its envelope: a known sender, a stable subje
 
 ## Build one: preview, create, enable
 
-Three steps in that order. The order is the safety property.
+Three steps in that order. The order is the safety property. The **Automations** page in the dashboard does the same without a chat: click **New automation**, preview the matches and save. A new automation starts paused.
 
 ### Step 1: dry-run the filter
 
-\`automation_read\` with action \`preview\` is a dry run. It reports what a filter matches right now, applies nothing, sends nothing, and does not claim any message in the deduplication ledger, so it never consumes mail a later real run should see. Preview an unsaved \`filter\`, or a stored rule by \`automation_id\`.
+\`automation_read\` with action \`preview\` is a dry run. It reports what a filter matches right now, applies nothing, sends nothing, and does not claim any message in the deduplication ledger, so it never consumes mail a later real run should see. Preview an unsaved \`filter\`, or a stored rule by \`automation_id\`. A rule acts only on mail that arrives after you first enable it. Set \`include_past_mail\` to true, on the preview and on the rule, if it should also handle matching mail already in the inbox.
 
 > Preview an automation filter on my work inbox: unread mail from notifications@github.com. Show me what it would match right now. Do not create or change anything.
 
@@ -60,7 +60,7 @@ The rule is created **disabled**, and that is not a flag you can flip in the sam
 
 ### Step 3: enable it
 
-\`automation\` with action \`enable\`. The rule becomes due immediately, runs, then follows its cadence. This is the moment the server starts touching your mailbox with nobody watching, which is why it gets its own step. \`delete\` removes a rule but keeps its run history.
+\`automation\` with action \`enable\`. The rule becomes due immediately, then follows its cadence. It acts on mail that arrives from now on, and on mail already in the inbox only if \`include_past_mail\` is on. This is the moment the server starts touching your mailbox with nobody watching, which is why it gets its own step. \`delete\` removes a rule but keeps its run history.
 
 ## What a rule can and cannot do
 
@@ -69,7 +69,7 @@ The five rule actions:
 - **move** to a folder you name.
 - **label**, applied as a Gmail label, an Outlook category or an IMAP keyword. On IMAP a label is an atom, so spaces become underscores.
 - **mark_read**.
-- **forward** to up to ten recipients, with an optional short note. A forward is **always** held for [human approval](/blog/approve-ai-agent-email-sends), whatever the inbox's approval setting says: that setting means "a human is watching this mailbox's sends", and an unattended runner is exactly what breaks the assumption.
+- **forward** to up to ten recipients, with an optional short note. A forward is held for [human approval](/blog/approve-ai-agent-email-sends), whatever the inbox's sending rule says: that rule means "a human is watching this mailbox's sends", and an unattended runner is exactly what breaks the assumption. The one exception is a no-approval rule, which a workspace owner or admin adds on the **Automations** page for exact addresses. It must cover every address the forward goes to, and no assistant or API key can add one. On a private mailbox, only a rule its owner made counts. A held forward waits at least 7 days, and an expired one can be sent with **Forward again**.
 - **draft_reply**, which only ever writes a draft and never sends. Its template substitutes \`{{sender_name}}\`, \`{{sender_email}}\`, \`{{subject}}\` and \`{{date}}\` and nothing else. Message bodies are never interpolated at all.
 
 What a rule cannot do:
@@ -82,7 +82,7 @@ What a rule cannot do:
 
 \`automation_read\` with action \`runs\` lists recent runs and their counters: matched, processed, succeeded, failed, skipped. Action \`list\` gives every rule in the workspace with its schedule, action and health; \`get\` reads one in full, filter and failure state included.
 
-The counter worth understanding is **skipped**. A high skipped count against a low processed count is not a problem: it means an overlapping run was correctly deduplicated. Each rule claims a message before acting on it, so a re-dispatched run cannot move the same mail twice. Rules also stop themselves after five consecutive failed runs, rather than grinding against a broken folder name forever.
+The counter worth understanding is **skipped**. A high skipped count against a low processed count is not a problem: it means an overlapping run was correctly deduplicated. Each rule claims a message before acting on it, so a re-dispatched run cannot move the same mail twice. Rules also stop themselves after five consecutive failed runs, rather than grinding against a broken folder name forever. The workspace owner gets an email with the cause, and the rule stays off until someone switches it back on. Temporary refusals from the mail provider do not count.
 
 ## When not to write a rule
 
@@ -118,7 +118,7 @@ No. Deleting is not available to automations, and moving mail into Trash is refu
 Every automation action requires \`manage:automations\`, a separate grant from reading or sending, because holding it means a client may create standing rules that touch your mailbox unattended.
 
 **Will a forward rule send mail on its own?**  
-Never. A forward is always held for human approval regardless of your inbox's approval setting, and a \`draft_reply\` rule only ever writes a draft.
+Only where a person allowed it. A forward is held for human approval whatever the inbox's sending rule says, unless a no-approval rule added by a workspace owner or admin covers every address it goes to. A \`draft_reply\` rule only ever writes a draft.
 
 ## Next step
 

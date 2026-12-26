@@ -55,6 +55,8 @@ type Copy = {
   view: string;
   pdf: string;
   footer: string;
+  /** Between a label and its value in the text part. Defaults to ": ". */
+  colon?: string;
 };
 
 const COPY: Record<EmailLocale, Copy> = {
@@ -139,6 +141,17 @@ const COPY: Record<EmailLocale, Copy> = {
     pdf: 'PDF 다운로드',
     footer: '계정 소유자는 MCPEmails 대시보드의 설정, 결제에서 이 주소를 변경하거나 삭제할 수 있습니다.',
   },
+  // 账单, never 发票: in China a 发票 is a tax fapiao, which we do not issue.
+  zh: {
+    subject: (n) => `MCPEmails 账单 ${n}`,
+    intro: (n) => `这是 MCPEmails 账单 ${n} 的副本。账户所有者要求把账单发送到这个地址。`,
+    amount: '合计',
+    date: '付款日期',
+    view: '查看账单',
+    pdf: '下载 PDF',
+    footer: '账户所有者可以在 MCPEmails 控制台的“设置”→“账单”中更改或移除这个地址。',
+    colon: '：',
+  },
 };
 
 function escapeHtml(value: string): string {
@@ -164,14 +177,15 @@ export function composeInvoiceCopy(locale: EmailLocale, facts: InvoiceFacts): { 
     day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC',
   });
 
+  const colon = c.colon ?? ': ';
   const text = [
     c.intro(number),
     '',
-    `${c.amount}: ${amount}`,
-    `${c.date}: ${date}`,
+    `${c.amount}${colon}${amount}`,
+    `${c.date}${colon}${date}`,
     '',
-    `${c.view}: ${facts.hostedUrl}`,
-    ...(facts.pdfUrl ? [`${c.pdf}: ${facts.pdfUrl}`] : []),
+    `${c.view}${colon}${facts.hostedUrl}`,
+    ...(facts.pdfUrl ? [`${c.pdf}${colon}${facts.pdfUrl}`] : []),
     '',
     c.footer,
   ].join('\n');

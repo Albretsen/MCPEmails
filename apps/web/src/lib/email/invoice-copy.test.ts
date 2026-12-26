@@ -142,7 +142,7 @@ test('the Supabase store maps a unique violation on the claim to duplicate', asy
 });
 
 test('every locale composes, and the amount keeps its cents', () => {
-  for (const locale of ['en', 'nb', 'de', 'pt', 'ja', 'es', 'fr', 'it', 'ko'] as const) {
+  for (const locale of ['en', 'nb', 'de', 'pt', 'ja', 'es', 'fr', 'it', 'ko', 'zh'] as const) {
     const out = composeInvoiceCopy(locale, {
       invoiceId: 'in_1', number: 'N-1', amountCents: 1950, currency: 'usd',
       paidAt: new Date('2026-12-01T10:00:00Z'), hostedUrl: 'https://x.test/i', pdfUrl: null,
@@ -153,6 +153,16 @@ test('every locale composes, and the amount keeps its cents', () => {
   }
   assert.match(invoiceAmount('en', 1950, 'usd'), /^(US)?\$19\.50$/);
   assert.match(invoiceAmount('en', 1500, 'jpy'), /¥1,500$/);
+  // Chinese: the amount stays in the charged currency, and the copy says 账单
+  // (a 发票 is a Chinese tax invoice, which this is not).
+  assert.match(invoiceAmount('zh', 1950, 'usd'), /^(US)?\$19\.50$/);
+  const zh = composeInvoiceCopy('zh', {
+    invoiceId: 'in_1', number: 'N-1', amountCents: 1950, currency: 'usd',
+    paidAt: new Date('2026-12-01T10:00:00Z'), hostedUrl: 'https://x.test/i', pdfUrl: 'https://x.test/p',
+  });
+  assert.equal(zh.subject, 'MCPEmails 账单 N-1');
+  assert.ok(zh.text.includes('2026年12月1日'));
+  assert.doesNotMatch(`${zh.subject}\n${zh.text}`, /发票|您/);
 });
 
 test('the amount is the invoice total, so a credit-paid invoice does not read 0', async () => {

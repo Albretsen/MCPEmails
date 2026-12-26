@@ -29,7 +29,7 @@ Fire designvalg gjør det tunge løftet. De er grunnen til at jeg stoler på det
 
 ### E-post hentes live og lagres aldri
 
-Hvert verktøykall treffer leverandøren din i sanntid: IMAP/SMTP for Gmail, iCloud, Fastmail og resten, eller Microsoft Graph for Outlook. Meldingstekster, emnefelt og vedlegg overleveres til agenten og forkastes umiddelbart. Ingenting bufres, indekseres eller lagres. Det eneste som beholdes per innboks er legitimasjonen som trengs for å gjøre neste kall. Vil du ha den lange versjonen av hvorfor dette betyr noe, les [hvorfor "e-post lagres aldri" er viktig](/blog/why-email-never-stored-matters).
+Hvert verktøykall treffer leverandøren din i sanntid: IMAP/SMTP for Gmail, iCloud, Fastmail og resten, eller Microsoft Graph for Outlook. Meldingstekster, emnefelt og vedlegg overleveres til agenten og forkastes umiddelbart. E-posten agenten din leser, blir ikke bufret, indeksert eller lagret. Det som beholdes, er den krypterte legitimasjonen for hver innboks, pluss det en funksjon du slår på, trenger, for eksempel en planlagt e-post eller en sending som venter på godkjenningen din. Vil du ha den lange versjonen av hvorfor dette betyr noe, les [hvorfor "e-post lagres aldri" er viktig](/blog/why-email-never-stored-matters).
 
 ### Legitimasjon er AES-256-GCM-kryptert i hvile
 
@@ -50,10 +50,10 @@ En håndfull konsoliderte, handlingsbaserte verktøy dekker hele flaten: lese, s
 - \`inbox_list\`: oppdag tilkoblede kontoer og hva de kan
 - \`email_read\` (handling \`list\`): paginert, nyeste først, per innboks
 - \`email_read\` (handling \`read\`): parset ren tekst, valgfri renset HTML, valgfrie vedlegg
-- \`email_read\` (handling \`search\`): leverandørens egen syntaks (Gmail-operatorer, Outlook KQL, IMAP tekstsøk)
-- \`email_compose\` (handling \`send\`): skriv med CC/BCC, HTML og vedlegg på opptil 10 MB totalt
+- \`email_read\` (handling \`search\`): strukturerte felt (avsender, emne, datoer, ulest), oversatt til hver leverandørs eget søk
+- \`email_compose\` (handling \`send\`): skriv med CC/BCC, HTML og vedlegg på opptil 15 MB totalt
 - \`email_compose\` (handling \`reply\`): det samme, og den setter tråd-headerne (In-Reply-To, References) for deg
-- \`email_organize\`: flytt, slett, flagg eller arkiver (én handling per kall)
+- \`email_organize\`: flytt, kopier, flagg eller arkiver (én handling per kall)
 
 Én ting å vite med en gang: verktøyene i seg selv er basert på **forespørsel og svar**. Serveren svarer når agenten din spør, og den enkleste måten å reagere på ny e-post på er å polle på en tidsplan, for eksempel \`email_read\` (handling \`list\`) med \`unread: true\`. Vil du heller ha push, kan Pro- og Business-arbeidsområder legge til en webhook under **API-nøkler** i dashbordet: MCPEmails sender da en signert POST til URL-en din når det kommer ny post, med meldings-ID-er som agenten åpner med \`email_read\`. [Bygg-guiden for autosvarer](/blog/build-email-auto-responder-mcp-agent) viser begge mønstrene.
 
@@ -72,7 +72,7 @@ Ingen passord krysset linjen. Agenten holdt kapabiliteter, ikke legitimasjon. Fo
 
 ## Støttede leverandører og hvordan hver kobles til
 
-Du kobler til en innboks én gang i **Dashboard → Inboxes → Connect Inbox**. Hvordan du autentiserer avhenger av leverandøren.
+Du kobler til en innboks én gang i **Dashbord → Innbokser → Koble til innboks**. Hvordan du autentiserer avhenger av leverandøren.
 
 ### OAuth-leverandører (logg inn, uten passord)
 
@@ -80,7 +80,7 @@ Du kobler til en innboks én gang i **Dashboard → Inboxes → Connect Inbox**.
 
 ### App-passord-leverandører
 
-Gmail, iCloud, Fastmail, Yahoo, Zoho, Yandex og enhver generisk IMAP-innboks kobles til med et app-spesifikt passord i stedet for OAuth. Du genererer passordet i leverandørens sikkerhetsinnstillinger og limer det inn i MCPEmails. App-passord for Gmail lager du i Google-kontoen din, og Google krever totrinnsbekreftelse før du kan lage et. iCloud-passord kommer fra appleid.apple.com; Fastmail tar også et app-passord (lag ett i Fastmail-innstillingene), eller **Logg inn med Fastmail** helt uten passord. De kjører alle på samme IMAP/SMTP-transport og deler et identisk funksjonssett. Den fullstendige gjennomgangen ligger i [koble iCloud, Fastmail eller en hvilken som helst IMAP-innboks til Claude](/blog/connect-icloud-fastmail-imap-to-claude).
+Gmail, iCloud, Fastmail, Yahoo, Zoho, Yandex og enhver generisk IMAP-innboks kobles til med et app-spesifikt passord. Du genererer passordet i leverandørens sikkerhetsinnstillinger og limer det inn i MCPEmails. App-passord for Gmail lager du i Google-kontoen din, og Google krever totrinnsbekreftelse før du kan lage et. iCloud-passord kommer fra account.apple.com; Fastmail tar også et app-passord (lag ett i Fastmail-innstillingene), eller **Logg inn med Fastmail** helt uten passord, og Zoho har **Logg inn med Zoho**. De kjører alle på samme IMAP/SMTP-transport og deler et identisk funksjonssett. Den fullstendige gjennomgangen ligger i [koble iCloud, Fastmail eller en hvilken som helst IMAP-innboks til Claude](/blog/connect-icloud-fastmail-imap-to-claude).
 
 ## Koble til AI-klienten din
 
@@ -88,19 +88,19 @@ Samme endepunkt, samme verktøy, to veier inn avhengig av om klienten din snakke
 
 ### OAuth-kompatible klienter (ingen API-nøkkel)
 
-claude.ai, Claude Desktop, Cursor og lignende klienter kobler til med OAuth 2.0 Authorization Code + PKCE og RFC 7591 Dynamic Client Registration. I claude.ai er det **Customize → Connectors → Add connector**, lim inn MCP-endepunkt-URL-en, klikk Connect, logg inn på MCPEmails-kontoen din og godkjenn. Tokenet gir nøyaktig den tilgangen du velger på samtykkeskjermen: **Skrivebeskyttet**, **Standard** (legger til sending og utkast), **Full tilgang** (legger til planlegging, mapper og sletting), eller et **Tilpasset** utvalg der hver tillatelse slås av eller på. Steg-for-steg-guider finner du i [sett opp Claude med innboksen din](/blog/connect-claude-to-email) og [legg til e-posten din i ChatGPT](/blog/connect-chatgpt-to-email).
+claude.ai, Claude Desktop, Cursor og lignende klienter kobler til med OAuth 2.0 Authorization Code + PKCE og RFC 7591 Dynamic Client Registration. I claude.ai er det **Customize → Connectors → + Add → Add custom connector**, lim inn MCP-endepunkt-URL-en, klikk **Continue** og så **Add**, logg inn på MCPEmails-kontoen din og godkjenn. Tokenet gir nøyaktig den tilgangen du velger på samtykkeskjermen: **Skrivebeskyttet**, **Standard** (legger til sending og utkast), **Full tilgang** (legger til planlegging, mapper og sletting), eller et **Tilpasset** utvalg der hver tillatelse slås av eller på. Steg-for-steg-guider finner du i [sett opp Claude med innboksen din](/blog/connect-claude-to-email) og [legg til e-posten din i ChatGPT](/blog/connect-chatgpt-to-email).
 
 ### Klienter uten OAuth (API-nøkkel)
 
-Cline, JetBrains, egendefinerte skript og rå cURL bruker en scope-begrenset API-nøkkel. Lag én i **Dashboard → API Keys**, velg dens scopes, og kopier den (den vises bare én gang). Send den som \`Authorization: Bearer <api-key>\`. Fullt oppsett for disse finner du i [e-post for AI-agenter i Cursor, Cline og VS Code](/blog/email-for-ai-agents-cursor-cline-vscode), og avveiningen mellom de to tilnærmingene dekkes i [OAuth kontra API-nøkler for AI-e-posttilgang](/blog/oauth-vs-api-keys-ai-email-access).
+Cline, JetBrains, egendefinerte skript og rå cURL bruker en scope-begrenset API-nøkkel. Lag én i **Dashbord → API-nøkler**, velg dens scopes, og kopier den (den vises bare én gang). Send den som \`Authorization: Bearer YOUR_API_KEY\`. Fullt oppsett for disse finner du i [e-post for AI-agenter i Cursor, Cline og VS Code](/blog/email-for-ai-agents-cursor-cline-vscode), og avveiningen mellom de to tilnærmingene dekkes i [OAuth kontra API-nøkler for AI-e-posttilgang](/blog/oauth-vs-api-keys-ai-email-access).
 
 Uansett kan du trekke tilbake enhver tilkobling fra dashbordet med ett klikk. Hent den nøyaktige endepunkt-URL-en fra [dokumentasjonen](/docs), og kopier den derfra i stedet for å skrive den for hånd.
 
 ## Er dette trygt? Og rate-grensene
 
-Ja, og innlegget [er det trygt å gi en AI-agent e-posttilgang](/blog/is-it-safe-to-give-ai-agent-email-access) legger frem hele saken. Modellen holder scope-begrensede kapabiliteter, ikke passordet ditt; legitimasjon er kryptert; ingenting lagres; sending forblir på leverandøren din; tilgang trekkes tilbake med ett klikk.
+Ja, og innlegget [er det trygt å gi en AI-agent e-posttilgang](/blog/is-it-safe-to-give-ai-agent-email-access) legger frem hele saken. Modellen holder scope-begrensede kapabiliteter, ikke passordet ditt; legitimasjon er kryptert; e-posten den leser, lagres ikke; sending forblir på leverandøren din; tilgang trekkes tilbake med ett klikk.
 
-Når det gjelder rate-grenser, har hvert arbeidsområde et tak per minutt som skalerer med planen din (se [priser](/pricing)), og hver API-nøkkel får minutt-, time- og døgnvinduer dimensjonert etter planen, så én nøkkel kan bruke hele taket, og flere nøkler deler det. Når du treffer en grense returnerer serveren en feil som kan prøves på nytt, med en \`retry_after\`-verdi i sekunder. Respekter den. Og prøv aldri blindt å sende på nytt automatisk med \`email_compose\`: da sender du duplikater.
+Når det gjelder rate-grenser, har hvert arbeidsområde et tak per minutt som skalerer med planen din (se [priser](/pricing)), og hver API-nøkkel får minutt-, time- og døgnvinduer dimensjonert etter planen, så én nøkkel kan bruke hele taket, og flere nøkler deler det. Når du treffer en grense returnerer serveren en feil som kan prøves på nytt, med en \`retry_after\`-verdi i sekunder. Respekter den. Og prøv aldri blindt å sende på nytt automatisk med \`email_compose\`, for da sender du duplikater: \`email_read\` med handlingen \`send_status\` sier om den gikk ut.
 
 ## Priser
 
@@ -109,7 +109,7 @@ Planene prises etter antall tilkoblede innbokser. API-nøkler er ubegrenset på 
 - **Gratis.** Koster ingenting, for alltid, og uten kort. Én tilkoblet innboks, bruksanalyse, hjelpesenter og e-poststøtte.
 - **Personal.** Flere innbokser for én person, høyere burst-grense, lengre analysehistorikk, prioritert e-poststøtte.
 - **Pro.** For én person som driver en virksomhet: flere innbokser igjen, enda høyere burst-grense, flere års analysehistorikk og webhooks for ny post.
-- **Business.** Alt i Pro, for et team med pris per person: hver persons egne postkasser forblir private, felles postkasser deles i hele firmaet (et antall inkludert, med en pris per postkasse utover det), roller, administratorer som godkjenner tilbakeholdte sendinger, en revisjonslogg med CSV-eksport, og et eget arbeidsområde per kunde eller virksomhet.
+- **Business.** Alt i Pro, for et team, der medlemmer ikke koster noe ekstra: hver persons egne postkasser forblir private, felles postkasser deles i hele firmaet, et antall postkasser er inkludert med en pris per postkasse utover det, roller, administratorer som godkjenner tilbakeholdte sendinger, en revisjonslogg med CSV-eksport, og et eget arbeidsområde per kunde eller virksomhet.
 
 Gjeldende priser og antall innbokser finner du på [prissiden](/pricing).
 

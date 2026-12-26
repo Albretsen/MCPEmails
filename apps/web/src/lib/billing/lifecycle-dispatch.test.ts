@@ -217,12 +217,24 @@ test('the email goes out in the owner signup language', async () => {
   assert.ok(only(fake).sent_at);
 });
 
-test('an owner with no stored language, an unknown one, or a frozen locale gets English', async () => {
+test('an owner who signed up on the Chinese site gets the email in Simplified Chinese', async () => {
+  for (const acquisition_locale of ['zh', 'zh-CN']) {
+    const { fake, db } = setup({ user_id: 'user-1' });
+    fake.seed('workspaces', [workspace({ acquisition_locale })]);
+
+    await dispatchBillingEmails({ db, stripe, ids: [Number(only(fake).id)] });
+
+    assert.equal(sent.length, 1);
+    assert.equal(sent[0].subject, '你的 MCPEmails 订阅已确认取消');
+  }
+});
+
+test('an owner with no stored language or an unknown one gets English', async () => {
   for (const rows of [
     [],
     [workspace({ acquisition_locale: null })],
     [workspace({ acquisition_locale: 'sv' })],
-    [workspace({ acquisition_locale: 'zh' })],
+    [workspace({ acquisition_locale: 'xx-YY' })],
   ]) {
     const { fake, db } = setup({ user_id: 'user-1' });
     fake.seed('workspaces', rows);

@@ -1,0 +1,163 @@
+{
+  "meta": {
+    "title": "IMAP 和 SMTP 设置查询：适用于任何邮箱地址",
+    "description": "输入邮箱地址，查到它的 IMAP 和 SMTP 服务器、端口和加密方式，以及自定义域名的邮件由哪家服务商托管。免费，在浏览器中运行。"
+  },
+  "hero": {
+    "eyebrow": "免费工具",
+    "title": "IMAP 和 SMTP 设置查询",
+    "lead": "查询任何邮箱地址的 IMAP 和 SMTP 设置。输入邮箱地址、域名或邮件服务器名称，就能查到收信（IMAP）和发信（SMTP）的服务器、端口和加密方式。对于公司域名下的地址，工具会读取域名的 MX 记录，显示邮箱实际由哪家服务商托管。",
+    "updated": "标准和第三方信息的核对日期：{date}。"
+  },
+  "tool": {
+    "label": "邮箱地址、域名或邮件服务器",
+    "placeholder": "you@yourcompany.com",
+    "submit": "查询设置",
+    "checking": "正在查询 DNS 记录…",
+    "privacy": "在你的浏览器中运行。@ 之前的部分不会离开这个页面。域名不在我们的表中时，只有域名会发送给 Cloudflare 的公共 DNS 解析器和 Mozilla 的 Thunderbird 自动配置数据库。",
+    "invalid": "请输入邮箱地址（如 you@example.com）、域名或服务器名称。",
+    "examplesLabel": "试试：",
+    "examples": ["you@gmx.net", "ex4.mail.ovh.net", "you@purelymail.com"],
+    "provider": "服务商",
+    "providerUnknown": "未识别",
+    "incoming": "收信（IMAP）",
+    "outgoing": "发信（SMTP）",
+    "server": "服务器",
+    "port": "端口",
+    "security": "加密方式",
+    "securityTls": "SSL/TLS",
+    "securityStarttls": "STARTTLS",
+    "username": "用户名",
+    "usernameValue": "通常是完整的邮箱地址",
+    "mxTitle": "{domain} 的 MX 记录",
+    "mxNote": "这些服务器负责接收这个域名的邮件，并不是邮件客户端登录用的服务器。",
+    "source": {
+      "registry": "MCPEmails 通过 TLS 连接这家服务商的服务器验证过的设置。",
+      "host": "根据你输入的服务器名称识别。",
+      "table": "来自 MCPEmails 的服务商设置表。",
+      "srv": "由 {domain} 自己在 DNS 服务记录中发布（RFC 6186）。",
+      "mx": "根据 MX 记录推断，这些记录指向 {provider}。",
+      "ispdb": "来自 Mozilla Thunderbird 的自动配置数据库。"
+    },
+    "appPassword": "{provider} 要求邮件客户端使用应用专用密码。如果平时的密码被拒绝，请创建应用专用密码，用它登录。",
+    "appPasswordCreate": "创建应用专用密码",
+    "appPasswordGeneric": "如果服务商在这些设置下拒绝你平时的密码，很可能是需要应用专用密码。",
+    "appPasswordLearn": "什么是应用专用密码？",
+    "microsoftOutlook": "这是个人 Microsoft 账户（Outlook.com、Hotmail、Live 或 MSN）。自 2024年9月16日起，Microsoft 不再接受邮件客户端用密码登录这类账户，所以只靠服务器设置和密码登录不了。邮件客户端和连接器现在改用 Microsoft 账户登录。",
+    "microsoftOffice365": "{domain} 的 MX 记录指向 Microsoft，说明这个邮箱在 Microsoft 365 上。Exchange Online 已不再接受通过 IMAP 使用密码登录，邮件客户端和连接器改用 Microsoft 登录。",
+    "microsoftCta": "使用 Microsoft 连接",
+    "limited": "{provider} 没有可供其他电脑上的应用登录的 IMAP 或 SMTP 服务器，所以没有可显示的设置。",
+    "limitedLink": "为什么无法连接 {provider}",
+    "notFound": "没有找到 {domain} 的设置。它没有发布邮件服务记录，Mozilla 的数据库里没有它，MX 记录也没有指向我们能识别的服务商。",
+    "notFoundMx": "请向管理这个域名的人询问邮箱由哪家托管，或者到那家服务商的控制面板中查看。",
+    "notFoundNoMx": "{domain} 没有发布 MX 记录，所以找不到可以读取设置的邮箱服务商。请检查拼写。",
+    "dnsFailed": "{domain} 的 DNS 查询没有得到响应，暂时无法判断它的邮件情况。请稍后重试。",
+    "ctaTitle": "在 Claude、ChatGPT 或 Cursor 中使用这个邮箱",
+    "ctaBody": "MCPEmails 用这些设置把 {provider} 连接到你的 AI 助手，并在连接时检查 IMAP 和 SMTP 登录。连接表单会自动填好服务器。",
+    "ctaBodyGeneric": "MCPEmails 可以把任何 IMAP 邮箱连接到你的 AI 助手，并在连接时检查 IMAP 和 SMTP 登录。连接表单会自动填好服务器。",
+    "ctaButton": "连接 {provider}",
+    "ctaButtonGeneric": "连接这个邮箱",
+    "guideLink": "{provider} 设置指南"
+  },
+  "explain": {
+    "title": "这些设置是什么意思",
+    "sub": "每个邮件客户端和连接器要填的都是同样的六项。下面逐项说明。",
+    "items": [
+      {
+        "h": "IMAP 负责读信，SMTP 负责发信",
+        "p": "IMAP（Internet Message Access Protocol）让应用直接在服务器上读取你的邮箱：文件夹、已读和未读状态、邮件的移动，都与网页版邮箱和手机保持同步。SMTP（Simple Mail Transfer Protocol）是应用把新邮件交给服务商投递的方式。一个邮箱两者都需要，而且它们常常在不同的服务器上，例如 <code>imap.gmx.net</code> 和 <code>mail.gmx.net</code>。"
+      },
+      {
+        "h": "端口和加密方式",
+        "p": "端口和加密方式要配套。<b>SSL/TLS</b>（也叫隐式 TLS）从第一个字节起就加密连接，IMAP 用 993 端口，SMTP 用 465 端口。<b>STARTTLS</b> 先在 143 或 587 端口建立连接，再升级为加密。RFC 8314 建议读信和发信都使用隐式 TLS。端口和加密方式配错时，通常只会遇到超时或含糊的 TLS 错误，而不是明确的提示。"
+      },
+      {
+        "h": "用户名和密码",
+        "p": "用户名几乎总是完整的邮箱地址。连接失败大多出在密码上：Gmail、iCloud、Yahoo、AOL、Fastmail 和 Yandex 不接受邮件客户端使用平时的账户密码，需要改用[应用专用密码](appPassword)；Zoho 在开启两步验证或单点登录后也是如此。个人 Microsoft 账户两种密码都不接受，需要用 Microsoft 登录。"
+      },
+      {
+        "h": "自定义域名和 MX 记录",
+        "p": "自己域名下的地址，看不出邮箱托管在哪里。域名的 MX 记录能看出来：它们列出接收这个域名邮件的服务器，而这些服务器的所有者几乎总是同时运行 IMAP 和 SMTP 服务器。<code>aspmx.l.google.com</code> 对应 Google Workspace，<code>*.mail.protection.outlook.com</code> 对应 Microsoft 365，<code>aspmx1.migadu.com</code> 对应 Migadu。如果 MX 指向的是垃圾邮件过滤服务，真正托管邮箱的服务商就藏在它后面，需要去问管理域名的人。[自定义域名指南](customDomain)逐一介绍了常见的托管服务商。"
+      },
+      {
+        "h": "这个查询是怎么工作的",
+        "p": "它依次检查：MCPEmails 逐一连接服务器验证过的[服务商设置](providers)；根据真实的连接失败案例整理的托管服务商表；域名自己发布的 RFC 6186 服务记录；域名的 MX 记录（再与前两张表比对）；以及 Mozilla Thunderbird 的自动配置数据库。只有 IMAP 和 SMTP 两部分都找到时，才会显示结果。这些服务商设置也作为开放[数据集](dataset)发布。"
+      }
+    ]
+  },
+  "ports": {
+    "title": "常用邮件端口",
+    "colPort": "端口",
+    "colProtocol": "协议",
+    "colSecurity": "加密方式",
+    "colUse": "用途",
+    "rows": [
+      { "port": "993", "protocol": "IMAP", "security": "SSL/TLS", "use": "读信。几乎所有服务商的默认端口。" },
+      { "port": "143", "protocol": "IMAP", "security": "STARTTLS", "use": "在没有 993 端口的服务器上读信。" },
+      { "port": "465", "protocol": "SMTP", "security": "SSL/TLS", "use": "邮件客户端发信。RFC 8314 推荐。" },
+      { "port": "587", "protocol": "SMTP", "security": "STARTTLS", "use": "邮件客户端发信（邮件提交，RFC 6409）。" },
+      { "port": "25", "protocol": "SMTP", "security": "STARTTLS 或不加密", "use": "邮件服务器之间的投递。有些网络会屏蔽这个端口的出站连接。" }
+    ],
+    "note": "MCPEmails 只通过 SSL/TLS 或 STARTTLS 连接，从不使用明文。"
+  },
+  "faq": {
+    "title": "常见问题",
+    "items": [
+      {
+        "q": "怎么查到我的邮箱地址的 IMAP 和 SMTP 设置？",
+        "a": "把地址输入上面的查询框。如果是 @gmx.net、@yahoo.com 这类服务商地址，会直接给出服务商的 IMAP 和 SMTP 服务器、端口和加密方式。如果是自己域名下的地址，工具会读取域名的 DNS 记录，找出托管邮箱的服务商，再给出这家服务商的设置。如果什么都没找到，页面显示的 MX 记录会告诉你这个域名的邮件由谁接收，该去问的就是他们。"
+      },
+      {
+        "q": "OVH Hosted Exchange（ex4.mail.ovh.net）的 SMTP 设置是什么？",
+        "a": "发信使用与收信相同的带编号主机，例如 <code>ex4.mail.ovh.net</code>，端口 587，STARTTLS。IMAP 在同一台主机上，端口 993，SSL/TLS。Hosted Exchange 的 465 端口没有响应，所以从 OVH 共享主机照搬的设置（<code>ssl0.ovh.net</code>，端口 465）会一直卡到超时。主机名中的编号因服务而异，可以在 OVHcloud 控制面板中查到。更多内容见 [OVH 页面](ovh)。"
+      },
+      {
+        "q": "Purelymail 的 IMAP 和 SMTP 设置是什么？",
+        "a": "IMAP 为 <code>imap.purelymail.com</code>，端口 993，SSL/TLS；SMTP 为 <code>smtp.purelymail.com</code>，端口 465，SSL/TLS。用户名是邮箱的完整地址。设置说明见 [Purelymail 页面](purelymail)。"
+      },
+      {
+        "q": "SMTP 该用 465 端口还是 587 端口？",
+        "a": "以服务商的文档为准。465 端口从一开始就加密，是 RFC 8314 推荐的方式；587 端口先以明文连接，再通过 STARTTLS 升级为加密。很多服务商两种都支持。关键是端口和加密方式要配套：465 配 SSL/TLS，587 配 STARTTLS。"
+      },
+      {
+        "q": "设置都对，密码却被拒绝，为什么？",
+        "a": "很多服务商不接受邮件客户端使用平时的账户密码。Gmail、iCloud、Yahoo、AOL、Fastmail 和 Yandex 需要[应用专用密码](appPassword)，在账户的安全设置中创建；Zoho 在开启两步验证或单点登录后也是如此。个人 Microsoft 账户自 2024年9月16日起不再接受邮件客户端使用密码，需要用 Microsoft 登录。"
+      },
+      {
+        "q": "这个工具能测试我的登录吗？",
+        "a": "不能。网页无法建立 IMAP 或 SMTP 连接，而且本来也不该把邮箱密码输入到查询页面里。把[邮箱连接](imap)到 AI 助手时，MCPEmails 会测试 IMAP 和 SMTP 登录，并告诉你是哪一部分失败了。"
+      }
+    ]
+  },
+  "related": {
+    "title": "相关指南",
+    "items": {
+      "imap": "把任何 IMAP 邮箱连接到 Claude 或 ChatGPT",
+      "customDomain": "把自有域名的邮箱连接到 AI 智能体",
+      "appPassword": "什么是应用专用密码？",
+      "providers": "邮箱服务商兼容性一览",
+      "dataset": "开放的 IMAP 和 SMTP 服务商数据集",
+      "connect": "各邮箱服务商的设置指南"
+    }
+  },
+  "sources": {
+    "title": "资料来源",
+    "sub": "查阅日期：{date}。",
+    "items": {
+      "rfc8314": "RFC 8314：电子邮件提交与访问中 TLS 的使用",
+      "rfc6186": "RFC 6186：使用 SRV 记录定位电子邮件服务",
+      "rfc6409": "RFC 6409：邮件的消息提交",
+      "rfc5068": "RFC 5068：电子邮件提交操作",
+      "msBasicAuth": "Microsoft 支持：在其他应用中同步 Outlook.com 邮件现在需要新式验证",
+      "msExchangeOnline": "Microsoft Learn：Exchange Online 弃用基本身份验证",
+      "ispdb": "Mozilla Thunderbird 自动配置数据库（ISPDB）",
+      "cloudflareDoh": "Cloudflare：DNS over HTTPS JSON API"
+    }
+  },
+  "ctaBand": {
+    "title": "找到设置了？把邮箱交给你的 AI 助手。",
+    "sub": "MCPEmails 把 Gmail、Outlook、iCloud 和任何 IMAP 邮箱连接到 Claude、ChatGPT、Cursor 和其他 MCP 客户端。邮件实时获取，从不存储。",
+    "ctaPrimary": "连接邮箱",
+    "ctaSecondary": "浏览邮箱服务商"
+  }
+}

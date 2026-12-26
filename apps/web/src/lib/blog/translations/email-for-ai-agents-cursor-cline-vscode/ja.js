@@ -1,22 +1,22 @@
 const translation = {
   title: 'Cursor、Cline、VS CodeのAIエージェントにメールを設定する方法(MCP)',
-  description: 'Cursor、Cline、VS Codeのコーディングエージェントにメールへのアクセスを与える方法。CursorはOAuth、Clineやカスタムクライアントはスコープを絞ったAPIキーをMCPで使います。設定手順をすべて解説します。',
+  description: 'Cursor、Cline、VS Codeのコーディングエージェントにメールへのアクセスを与える方法。CursorとVS CodeはOAuth、Clineやスクリプトはスコープを絞ったAPIキーを使います。設定手順をすべて解説します。',
   coverAlt: 'MCPでCursor、Cline、VS CodeのAIコーディングエージェントにメールへのアクセスを設定する様子',
-  content: `要点から説明します。エディターのコーディングエージェントに実際の受信トレイへのアクセスを与えるには、MCPエンドポイント\`https://www.mcpemails.com/api/mcp\`を1つ指定するだけです。CursorはOAuthに対応しているので、URLを貼り付けてログインすれば完了です。Cline、VS CodeのMCP設定の直接編集、自作スクリプトはOAuthの手順を行わないため、スコープを絞ったAPIキーを\`Authorization: Bearer\`ヘッダーで送って認証します。エンドポイントもツールも同じで、入り口が2つあるだけです。
+  content: `要点から説明します。エディターのコーディングエージェントに実際の受信トレイへのアクセスを与えるには、MCPエンドポイント\`https://mcpemails.com/api/mcp\`を1つ指定するだけです。CursorとVS CodeはOAuthに対応しているので、URLを貼り付けてログインすれば完了です。Cline、JetBrains、自作スクリプトはOAuthの手順を行わないため、スコープを絞ったAPIキーを\`Authorization: Bearer\`ヘッダーで送って認証します。エンドポイントもツールも同じで、入り口が2つあるだけです。
 
 このガイドでは両方の方法を説明し、\`read:email\`と\`send:email\`だけにスコープを絞ったAPIキーの発行方法を紹介します。最後に、私が実際に使っている開発ワークフローを紹介します。エディターを離れずに、エージェントが受信トレイを仕分けして返信を送ってくれます。まず全体像を知りたい場合は、柱となるガイド[AIエージェントにメールへのアクセスを与える方法](/blog/how-to-give-your-ai-agent-email-access)から読んでください。
 
 ## クライアントを設定する前に：受信トレイを接続する
 
-MCPサーバーがメールを所有するわけではありません。すでに使っているプロバイダーとのリアルタイムの接続を仲介し、呼び出しのたびにメッセージを取得して、その後破棄します。メールに関するものは何も保存されません。そのため、最初のステップはエディターではなくダッシュボードで行います。
+MCPサーバーがメールを所有するわけではありません。すでに使っているプロバイダーとのリアルタイムの接続を仲介し、呼び出しのたびにメッセージを取得して、その後破棄します。エージェントが読むメールは保存されません。そのため、最初のステップはエディターではなくダッシュボードで行います。
 
 **ダッシュボード → 受信トレイ → 受信トレイを接続**に進み、プロバイダーを選びます。
 
 - **Gmail** → IMAP経由のGoogleのアプリ パスワード。2 段階認証プロセスを有効にし、myaccount.google.com/apppasswordsでアプリ パスワードを作成して、Gmailのフルアドレスと一緒に16文字を貼り付けます。Google Workspaceの管理者は、ドメイン全体でアプリ パスワードを無効にできます。
 - **Outlook / Microsoft 365** → Microsoftでログインする方式のOAuthで、アプリ パスワードは不要です。個人用のOutlook.com、Hotmail、Live、MSNのアカウントはすぐに接続できます。職場や学校のMicrosoft 365アカウントでは、先にIT管理者が組織全体に対してアプリを一度承認する必要がある場合があります。ダッシュボードに管理者へ送るリンクが表示されます。
-- **iCloud、Fastmail、Yahoo、Zoho、その他の一般的なIMAPホスト** → アプリ用パスワード。プロバイダーの設定で生成し（iCloudならappleid.apple.com）、貼り付けます。
+- **iCloud、Fastmail、Yahoo、Zoho、その他の一般的なIMAPホスト** → アプリ用パスワード。プロバイダーの設定で生成し（iCloudならaccount.apple.com）、貼り付けます。
 
-FastmailはFastmailでのログインにも対応しているので、アプリ パスワードなしでも接続できます。iCloudやFastmailを使っている場合は、[iCloud、Fastmail、IMAPの設定手順](/blog/connect-icloud-fastmail-imap-to-claude)にプロバイダーごとの詳細があります。Outlookの場合は[OutlookとMicrosoft 365の接続](/blog/connect-outlook-microsoft-365-ai-agent-mcp)をご覧ください。
+FastmailとZohoには独自のサインイン（**Fastmail でサインイン**、**Zoho でサインイン**）もあるので、その場合はアプリ パスワードは不要です。iCloudやFastmailを使っている場合は、[iCloud、Fastmail、IMAPの設定手順](/blog/connect-icloud-fastmail-imap-to-claude)にプロバイダーごとの詳細があります。Outlookの場合は[OutlookとMicrosoft 365の接続](/blog/connect-outlook-microsoft-365-ai-agent-mcp)をご覧ください。
 
 受信トレイを接続すれば、エージェントはツールを通じてそこにアクセスします。エディターの設定にUUIDやパスワードを貼り付けることはありません。
 
@@ -25,17 +25,17 @@ FastmailはFastmailでのログインにも対応しているので、アプリ 
 CursorはMCPサーバー向けのOAuth 2.0に対応しているので、手間のかからない方法で接続できます。APIキーも、設定ファイルで管理するシークレットもありません。
 
 1. Cursorの設定を開き、MCPサーバーのセクションを探します。
-2. URL \`https://www.mcpemails.com/api/mcp\`で新しいサーバーを追加します。
+2. URL \`https://mcpemails.com/api/mcp\`で新しいサーバーを追加します。
 3. Cursorがブラウザーのウィンドウを開きます。MCPEmailsアカウントにログインし、同意画面でエージェントに与えるアクセスレベル（**読み取り専用**、**標準**、**フルアクセス**、または**権限を個別に設定**）を選んで承認します。
 4. 接続が緑色になり、Cursorのツール一覧にメールのツールが表示されます。
 
 内部ではPKCEを使ったOAuth 2.0の認可コードフローが動いており、Cursorが持つトークンのスコープは承認した範囲に限られます。\`read:email\`だけを許可した場合、エージェントは送信できません。使い終わったら、**ダッシュボード → APIキー**（OAuthの許可もここにあります）からワンクリックで接続を取り消せば、Cursorのアクセスはすぐに無効になります。
 
-Claude Desktopやclaude.aiも使っている場合は、同じように貼り付けて承認する流れで接続できます。
+VS Codeも同じ流れです。コマンドパレットから**MCP: Add Server**を実行し、**HTTP**を選んでURLを貼り付け、サインインを承認します。Claude Desktopやclaude.aiも使っている場合は、それらも同様です。
 
-## Cline、VS Codeの直接設定、自作スクリプト：APIキーを使う
+## Cline、JetBrains、自作スクリプト：APIキーを使う
 
-Cline、VS Codeの素の\`mcp\`設定、JetBrains、自分で書いたスクリプトは、OAuthのハンドシェイクを実装していません。これらではAPIキーを作成し、ベアラートークンとして送ります。承認画面をクリックする人がいないCIジョブやcronで動かす自動化にも、この方法が適しています。
+Cline、JetBrains、自分で書いたスクリプトは、OAuthのハンドシェイクを実装していません。これらではAPIキーを作成し、ベアラートークンとして送ります。承認画面をクリックする人がいないCIジョブやcronで動かす自動化にも、この方法が適しています。
 
 ### ステップ1：スコープを絞ったAPIキーを作成する
 
@@ -48,15 +48,16 @@ Cline、VS Codeの素の\`mcp\`設定、JetBrains、自分で書いたスクリ�
 
 ### ステップ2：クライアントの設定にキーを入れる
 
-Cline（およびほとんどのVS CodeのMCP設定）では、MCP設定のJSONにベアラーヘッダー付きでサーバーを追加します。
+Clineでは、**Remote Servers**タブでサーバーを追加する（URLを貼り付け、Transport Typeを**Streamable HTTP**にして、値が\`Bearer\`、半角スペース、キーの順になる\`Authorization\`ヘッダーを追加する）か、**Configure MCP Servers**を開いて次の内容を\`cline_mcp_settings.json\`に追加します。これは\`mcpemails\`というnpmパッケージを実行し、各呼び出しをキーとともにエンドポイントに渡します。
 
 \`\`\`json
 {
   "mcpServers": {
     "mcpemails": {
-      "url": "https://www.mcpemails.com/api/mcp",
-      "headers": {
-        "Authorization": "Bearer YOUR_API_KEY"
+      "command": "npx",
+      "args": ["-y", "mcpemails"],
+      "env": {
+        "MCPEMAILS_API_KEY": "YOUR_API_KEY"
       }
     }
   }
@@ -66,7 +67,7 @@ Cline（およびほとんどのVS CodeのMCP設定）では、MCP設定のJSON�
 エディターを触る前に、cURLで直接呼び出してキーが使えるか確認できます。
 
 \`\`\`bash
-curl -s https://www.mcpemails.com/api/mcp \\
+curl -s https://mcpemails.com/api/mcp \\
   -H "Authorization: Bearer YOUR_API_KEY" \\
   -H "Content-Type: application/json" \\
   -d '{"jsonrpc":"2.0","id":1,"method":"tools/list"}'
@@ -82,7 +83,7 @@ curl -s https://www.mcpemails.com/api/mcp \\
 - \`email_read\`（アクション\`list\`）：新しい順に、ページ単位で一覧表示します。
 - \`email_read\`（アクション\`read\`）：解析済みのプレーンテキスト、必要に応じてサニタイズ済みのHTML、添付ファイルを返します。
 - \`email_read\`（アクション\`search\`）：差出人、件名、日付、未読状態などの構造化された項目で検索します。各プロバイダー独自の検索に変換されます。
-- \`email_compose\`（アクション\`send\`）：CC/BCC、HTML、10 MBまでの添付ファイル付きでメールを作成します。
+- \`email_compose\`（アクション\`send\`）：CC/BCC、HTML、15 MBまでの添付ファイル付きでメールを作成します。
 - \`email_compose\`（アクション\`reply\`）：In-Reply-ToとReferencesのヘッダーを自動で設定するので、スレッドが崩れません。
 
 ほかにも、フラグと移動(\`email_organize\`)、フォルダー、予約送信、連絡先のツールがありますが、実際の作業の大半は上のツールでこなせます。
@@ -107,11 +108,11 @@ curl -s https://www.mcpemails.com/api/mcp \\
 
 cronジョブや短い間隔で回るエージェントのループからサーバーを使う場合は、制限に注意してください。どのプランにもワークスペース全体の1分あたりの上限があり、APIキーごとにプランに応じた1分、1時間、1日の枠があります。そのため、1つのキーでプランの1分あたりの上限をすべて使うこともでき、複数のキーはその上限を共有します。成功した\`tools/call\`のレスポンスには\`RateLimit-Limit\`、\`RateLimit-Remaining\`、\`RateLimit-Reset\`が含まれ、429のレスポンスには\`Retry-After\`が含まれます。各プランの上限は[料金ページ](/pricing)をご覧ください。
 
-レート制限に達すると、サーバーは再試行可能なエラー（コード\`-32003\`）を返し、\`data.retry_after\`に秒数が入ります。その値に従い、その時間だけ待ってから再試行してください。ただし、すべてが再試行できるわけではありません。ワークスペースがプランの利用上限に達した場合、呼び出しは\`isError: true\`と\`_meta["com.mcpemails/usage_limit"]\`ブロックを含む通常のツール結果を返し、\`retry_after\`はありません。\`reset_at\`までは何度再試行しても解除されません。また、一般的なエラーで\`email_compose\`の送信をむやみに再試行しないでください。重複して送信されてしまいます。まず実際に送信されたかどうかを確認してください。
+レート制限に達すると、サーバーは再試行可能なエラー（コード\`-32003\`）を返し、\`data.retry_after\`に秒数が入ります。その値に従い、その時間だけ待ってから再試行してください。ただし、すべてが再試行できるわけではありません。ワークスペースがプランの利用上限に達した場合、呼び出しは\`isError: true\`と\`_meta["com.mcpemails/usage_limit"]\`ブロックを含む通常のツール結果を返し、\`retry_after\`はありません。\`reset_at\`までは何度再試行しても解除されません。また、一般的なエラーで\`email_compose\`の送信をむやみに再試行しないでください。重複して送信されてしまいます。まず\`email_read\`のアクション\`send_status\`で、実際に送信されたかどうかを確認してください。
 
 ## まとめ
 
-CursorはURLとログインだけで接続できます。それ以外は、スコープを絞ったキーとベアラーヘッダーが必要です。どちらも同じエンドポイントと同じツールを使い、認証情報をリポジトリにもモデルのコンテキストにも入れません。エディター以外でChatGPTやCodexを使っていますか。[ChatGPTのメール設定ガイド](/blog/connect-chatgpt-to-email)で両方を説明しています。
+CursorとVS CodeはURLとログインだけで接続できます。Cline、JetBrains、スクリプトには、スコープを絞ったキーが必要です。どちらも同じエンドポイントと同じツールを使い、認証情報をリポジトリにもモデルのコンテキストにも入れません。エディター以外でChatGPTやCodexを使っていますか。[ChatGPTのメール設定ガイド](/blog/connect-chatgpt-to-email)で両方を説明しています。
 
 [無料で始めて](/signup)最初の受信トレイを接続するか、[ドキュメント](/docs)でツールの詳しいリファレンスをご覧ください。`,
 };

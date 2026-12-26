@@ -20,7 +20,7 @@
   },
   "compare": {
     "title": "Self-hosting vs hospedado",
-    "intro": "O servidor MCP completo e suas ferramentas de e-mail estão nos dois. Hospedar por conta própria troca a comodidade gerenciada pelo controle total.",
+    "intro": "O servidor MCP e suas principais ferramentas de e-mail estão nos dois. Automações, lembretes e tudo o que precisa do painel, como a aprovação de envios, ficam no serviço hospedado. Hospedar por conta própria troca a comodidade gerenciada pelo controle total.",
     "thFeature": "",
     "thSelf": "Self-hosting",
     "thHosted": "Hospedado",
@@ -28,7 +28,7 @@
       {
         "feature": "Preço",
         "self": "Grátis, você mesmo roda",
-        "hosted": "Grátis, US$ 9, US$ 19 ou US$ 29 por pessoa"
+        "hosted": "Grátis, US$ 9, US$ 19 ou US$ 39"
       },
       {
         "feature": "O servidor MCP e suas ferramentas de e-mail",
@@ -62,7 +62,7 @@
       },
       {
         "feature": "Disparador de envios agendados",
-        "self": "Use o seu próprio cron",
+        "self": "Incluído, opcional",
         "hosted": "Gerenciado"
       },
       {

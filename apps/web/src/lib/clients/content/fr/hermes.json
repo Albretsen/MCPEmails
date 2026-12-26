@@ -22,7 +22,7 @@
   },
   "method": {
     "title": "Comment Hermes se connecte : OAuth, sans clé API",
-    "body": "Hermes Agent intègre un client MCP. Un serveur enregistré avec <code>auth: oauth</code> exécute le flux OAuth MCP standard : Hermes s'enregistre lui-même via l'<b>enregistrement dynamique de client RFC 7591</b>, donc aucun client ID à créer, et obtient son autorisation via le flux <b>code d'autorisation avec PKCE</b>. Le jeton ne porte que les autorisations que vous approuvez sur notre écran de consentement, dure une heure et se renouvelle tout seul. Hermes le conserve dans <code>~/.hermes/mcp-tokens/</code>, et il apparaît dans Dashboard, API Keys, où vous pouvez le révoquer."
+    "body": "Hermes Agent intègre un client MCP. Un serveur enregistré avec <code>auth: oauth</code> exécute le flux OAuth MCP standard : Hermes s'enregistre lui-même via l'<b>enregistrement dynamique de client RFC 7591</b>, donc aucun client ID à créer, et obtient son autorisation via le flux <b>code d'autorisation avec PKCE</b>. Le jeton ne porte que les autorisations que vous approuvez sur notre écran de consentement, dure une heure et se renouvelle tout seul. Hermes le conserve dans <code>~/.hermes/mcp-tokens/</code>, et il apparaît dans Tableau de bord, Clés API, où vous pouvez le révoquer."
   },
   "comparison": {
     "colLabel": "Comparaison",
@@ -49,7 +49,7 @@
       {
         "label": "Couper l'accès",
         "a": "Changer ou révoquer le mot de passe de la boîte",
-        "b": "Révoquer le jeton dans Dashboard, API Keys ; le mot de passe de la boîte ne change pas"
+        "b": "Révoquer le jeton dans Tableau de bord, Clés API ; le mot de passe de la boîte ne change pas"
       },
       {
         "label": "Boîtes",
@@ -67,7 +67,7 @@
   "setup": [
     {
       "h": "Créez un compte gratuit et connectez une boîte",
-      "p": "Inscrivez-vous sur mcpemails.com, sans carte bancaire, et connectez votre boîte dans Dashboard, Inboxes. Une boîte est gratuite, pour toujours."
+      "p": "Inscrivez-vous sur mcpemails.com, sans carte bancaire, et connectez votre boîte dans Tableau de bord, Boîtes. Une boîte est gratuite, pour toujours."
     },
     {
       "h": "Ajoutez le serveur",
@@ -97,7 +97,7 @@
     },
     {
       "h": "Vous préférez une clé ? Utilisez un en-tête",
-      "p": "Pour une configuration sans surveillance, vous pouvez vous passer d'OAuth : créez une clé à portée limitée dans Dashboard, API Keys, placez-la dans <code>~/.hermes/.env</code> et définissez <code>headers:</code> avec <code>Authorization: \"Bearer ${MCPEMAILS_API_KEY}\"</code> sous le serveur, sans <code>auth: oauth</code>."
+      "p": "Pour une configuration sans surveillance, vous pouvez vous passer d'OAuth : créez une clé à portée limitée dans Tableau de bord, Clés API, placez-la dans <code>~/.hermes/.env</code> et définissez <code>headers:</code> avec <code>Authorization: \"Bearer ${MCPEMAILS_API_KEY}\"</code> sous le serveur, sans <code>auth: oauth</code>."
     }
   ],
   "limits": [
@@ -116,11 +116,11 @@
     },
     {
       "q": "Hermes peut-il envoyer un e-mail sans que je le voie ?",
-      "a": "Seulement si vous l'y autorisez. L'envoi dépend de l'autorisation send:email : un jeton sans elle ne peut pas envoyer. Le propriétaire d'une boîte peut aussi exiger une validation humaine dans le tableau de bord, qui retient chaque envoi, réponse, transfert, envoi de brouillon et envoi planifié jusqu'à ce qu'une personne le libère."
+      "a": "Seulement si vous l'y autorisez. L'envoi dépend de l'autorisation send:email : un jeton sans elle ne peut pas envoyer. Un propriétaire ou un administrateur de l'espace de travail peut régler la Règle d’envoi de la boîte sur Vérifier avant l’envoi : chaque envoi attend alors qu'une personne l'approuve."
     },
     {
       "q": "Quelles boîtes peut-il atteindre ?",
-      "a": "Outlook.com et Microsoft 365 via la connexion Microsoft, où un compte professionnel peut nécessiter qu'un administrateur informatique approuve l'application une fois ; Gmail, iCloud, Fastmail (ou en se connectant avec Fastmail), Yahoo, Zoho et Yandex avec un mot de passe d'application ; et toute autre boîte compatible IMAP et SMTP sur les ports standard. L'assistant appelle d'abord inbox_list pour découvrir chaque boîte connectée et son identifiant."
+      "a": "Outlook.com et Microsoft 365 via la connexion Microsoft, où un compte professionnel peut nécessiter qu'un administrateur informatique approuve l'application une fois ; Gmail, iCloud, Yahoo et Yandex avec un mot de passe d'application ; Fastmail et Zoho avec leur propre connexion ou un mot de passe d'application ; et toute autre boîte compatible IMAP et SMTP sur les ports standard. L'assistant appelle d'abord inbox_list pour découvrir chaque boîte connectée et son identifiant."
     },
     {
       "q": "Mes e-mails sont-ils stockés sur vos serveurs ?",

@@ -7,7 +7,7 @@ const post = {
   coverAlt: 'Preventing duplicate AI agent email sends (MCPEmails)',
   authorId: 'asgeir',
   publishedAt: '2026-08-02T09:15:00.000Z',
-  updatedAt: '2026-08-02T09:15:00.000Z',
+  updatedAt: '2026-12-26T09:15:00.000Z',
   tags: ['Email reliability', 'AI agents', 'Idempotency', 'Email automation'],
   featured: false,
   content: `A timeout does not always mean an email failed to send. Sometimes a provider accepted the message just before the connection dropped. If an agent blindly retries, one customer can receive the same email twice, an awkward outcome for any workflow and a serious one for outreach, support, or billing.
@@ -37,7 +37,7 @@ MCPEmails remembers the state of an outbound request for 24 hours using protecte
 
 If the same key is paired with different message details, MCPEmails returns a conflict rather than guessing which version you meant. And when a provider outcome is genuinely uncertain, the product remains conservative: it avoids turning uncertainty into a second send.
 
-That is the right trade-off. A workflow can ask for a human decision when needed; it should not “solve” uncertainty by emailing someone twice.
+That is the right trade-off. A workflow can check instead of guessing: \`email_read\` with action \`send_status\` takes the idempotency key, or the send ID from the send’s result, and says whether that send went out, without sending anything. You can look a send up by its send ID on the dashboard’s **Security** page too. A workflow should not “solve” uncertainty by emailing someone twice.
 
 ## Idempotency and human approval work together
 
@@ -51,7 +51,7 @@ Recipients should never have to know that your agent retried a request. They sho
 
 This is a small product detail with a large trust payoff. It lets you use an AI agent for real inbox work without adding a new operational burden for every temporary network hiccup.
 
-If you are building your first send workflow, start with drafts and a review step. Then enable approval-required sending for the inbox if the messages are high stakes. Retry safety is already there when the workflow needs it; you do not need a separate collection of duplicate-prevention tools.`,
+If you are building your first send workflow, start with drafts and a review step. Then set the inbox’s **Sending rule** to **Review before sending** if the messages are high stakes. Retry safety is already there when the workflow needs it; you do not need a separate collection of duplicate-prevention tools.`,
 };
 
 export default post;

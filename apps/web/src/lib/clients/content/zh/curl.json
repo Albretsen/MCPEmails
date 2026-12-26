@@ -17,7 +17,7 @@
     "meta0": "1 个收件箱永久免费",
     "meta1": "限定范围的 API 密钥，一键撤销",
     "meta2": "邮件实时获取，从不存储",
-    "answer": "向 https://mcpemails.com/api/mcp POST JSON-RPC 2.0 请求，并带上一个 Authorization Bearer 标头，其中是仪表盘中的 API 密钥。支持的方法有 initialize、tools/list、tools/call、prompts/list 和 prompts/get。"
+    "answer": "向 https://mcpemails.com/api/mcp POST JSON-RPC 2.0 请求，并带上一个 Authorization Bearer 标头，其中是仪表盘中的 API 密钥。支持的方法有 initialize、ping、tools/list、tools/call、prompts/list、prompts/get、resources/list、resources/read 和 resources/templates/list。"
   },
   "method": {
     "title": "脚本或原始 HTTP 客户端如何连接：限定范围的 API 密钥",
@@ -52,7 +52,7 @@
     },
     {
       "h": "耗时操作确实很耗时",
-      "p": "在生产环境中观察到，对大型邮箱执行一次 search-and-move 大约需要 152 秒，而代理在自行放弃前最多允许 270 秒。请按这个量级设置客户端超时，而不是通常的几秒钟，否则你会取消那些马上就要成功的操作。"
+      "p": "批量移动或删除会运行约 25 秒，然后返回已完成的部分，并带有 <code>partial</code> 和 <code>remaining_message_ids</code>。用这些 id 再次调用即可。对任何可能运行较久的调用，请发送 <code>Accept: application/json, text/event-stream</code>，答复会以一个 <code>data:</code> 事件返回。仅使用 JSON 时，服务器在约 105 秒后返回 504，而工作仍在继续，因此重试写操作时只能使用同一个幂等键。"
     },
     {
       "h": "新邮件：轮询，或在 Pro 和 Business 套餐上使用 webhook",
@@ -71,7 +71,7 @@
     },
     {
       "q": "支持哪些 JSON-RPC 方法？",
-      "a": "initialize、tools/list、tools/call、prompts/list 和 prompts/get。成功的结果除了人类可读的内容外，还带有一个有类型的 structuredContent 对象，脚本应当读取的正是它。"
+      "a": "initialize、ping、tools/list、tools/call、prompts/list、prompts/get、resources/list、resources/read 和 resources/templates/list。成功的结果除了人类可读的内容外，还带有一个有类型的 structuredContent 对象，脚本应当读取的正是它。"
     },
     {
       "q": "如何让重试变得安全？",

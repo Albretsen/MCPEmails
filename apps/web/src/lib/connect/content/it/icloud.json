@@ -22,7 +22,7 @@
     "meta0": "1 casella gratis, per sempre",
     "meta1": "Password specifica per l'app, niente OAuth",
     "meta2": "Email lette in tempo reale, mai salvate",
-    "answer": "MCPEmails collega la tua casella iCloud via IMAP con una password specifica per l'app di Apple e la mette a disposizione di Claude, ChatGPT, Cursor o di qualsiasi client MCP attraverso un unico connettore che può contenere anche le tue altre caselle. La posta inviata a un dominio personalizzato di iCloud+ arriva nella stessa casella. La configurazione richiede circa due minuti e una casella è gratis."
+    "answer": "Claude non ha un connettore iCloud Mail integrato: i suoi connettori email coprono Gmail e Microsoft 365. Per collegare iCloud Mail, aggiungi la casella a MCPEmails con una password specifica per l'app di Apple, poi aggiungi MCPEmails a Claude come connettore personalizzato oppure collega Any Mailbox in ChatGPT. La configurazione richiede circa due minuti. Claude o ChatGPT possono poi leggere, cercare, scrivere bozze, inviare, programmare e organizzare la tua posta iCloud, compresa quella inviata a un dominio personalizzato di iCloud+. Una casella è gratis."
   },
   "method": {
     "title": "Come si collega iCloud: una password specifica per l'app",
@@ -39,7 +39,7 @@
     },
     {
       "h": "Incollala in MCPEmails",
-      "p": "Aggiungi il tuo indirizzo iCloud e la password specifica per l'app per collegare la casella in modo sicuro."
+      "p": "Nella dashboard di MCPEmails scegli <b>Collega casella</b>, poi <b>iCloud Mail</b> e <b>Inserisci le credenziali</b>. Inserisci qui l'indirizzo completo e la password per le app. Non scrivere la password in chat."
     },
     {
       "h": "Verifica l’accesso",

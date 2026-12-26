@@ -8,7 +8,7 @@
       "summary": "URL 하나로 메일함을 Claude, ChatGPT, Cursor 같은 AI 어시스턴트에 연결합니다.",
       "keywords": "mcpemails 소개 개요 무엇인가요 작동 방식 사용법 mcp 서버 ai 어시스턴트",
       "body": [
-        "메일은 요청할 때마다 실시간으로 가져오며 저장하지 않습니다. 예약 발송이나 승인 대기 중인 메일은 예외로, 발송될 때까지 저장됩니다. 그 밖에는 암호화된 메일함 비밀번호나 액세스 토큰만 보관합니다."
+        "메일은 요청할 때마다 실시간으로 가져오며 저장하지 않습니다. 직접 켠 일부 기능은 메일의 일부를 정해진 기간 동안 보관합니다. 예약 발송과 승인 대기 발송, 후속 확인과 다시 알림, 자동화 실행 로그가 여기에 해당합니다. 메일함 비밀번호나 액세스 토큰은 암호화해 보관합니다."
       ],
       "links": [
         {
@@ -27,9 +27,10 @@
       "summary": "메일함을 연결한 다음 MCP 서버 URL을 AI 어시스턴트에 추가하세요.",
       "keywords": "시작하기 설정 첫 단계 가입 회원가입 계정 만들기 온보딩 빠른 시작 처음 get",
       "steps": [
-        "개요의 시작하기 카드에서 메일함 연결을 선택하세요.",
-        "같은 카드에서 MCP 서버 URL을 복사하세요.",
-        "클라이언트 선택에서 사용하는 어시스턴트를 고르고 안내를 따르세요.",
+        "가입하면 MCPEmails 설정 화면이 열립니다. 메일함 연결 단계에서 이메일 주소를 입력하고 안내를 따르세요.",
+        "그런 다음 안내에 따라 AI 앱에 MCPEmails를 추가하세요.",
+        "창을 닫았나요? 대시보드에서 설정 마치기를 선택하면 다시 열립니다.",
+        "개요의 시작하기 카드에서도 같은 일을 할 수 있습니다. 메일함 연결을 선택한 다음 클라이언트 선택으로 넘어가세요.",
         "어시스턴트에게 이렇게 요청해 보세요: 오늘 온 읽지 않은 이메일을 요약해 줘."
       ],
       "links": [
@@ -46,12 +47,13 @@
     {
       "id": "choose-connection-method",
       "title": "메일함 연결 방식 선택",
-      "summary": "Outlook은 Microsoft 로그인, Gmail과 몇몇 서비스는 앱 비밀번호, 나머지는 IMAP으로 연결합니다.",
-      "keywords": "메일함 연결 이메일 서비스 선택 연결 방법 앱 비밀번호 메일함 개수 제한",
+      "summary": "Outlook은 Microsoft 로그인, Zoho와 Fastmail은 자체 로그인, Gmail과 몇몇 서비스는 앱 비밀번호, 나머지는 IMAP으로 연결합니다.",
+      "keywords": "메일함 연결 이메일 서비스 선택 앱 비밀번호 imap smtp outlook gmail icloud yahoo zoho yandex fastmail mailbox.org",
       "steps": [
         "Outlook.com 또는 Microsoft 365: Outlook을 선택하고 Microsoft로 로그인하세요.",
-        "Gmail, iCloud, Yahoo, Zoho, Yandex, Fastmail: 해당 카드를 선택하고 앱 비밀번호를 붙여 넣으세요. Fastmail 카드에서는 Fastmail로 로그인을 선택할 수도 있습니다.",
-        "그 밖의 메일함이나 자체 도메인: IMAP / SMTP를 선택하세요."
+        "Gmail, iCloud, Yahoo, Yandex: 해당 카드를 선택하고 앱 비밀번호를 붙여 넣으세요.",
+        "Zoho Mail 또는 Fastmail: 해당 카드를 선택한 다음 Zoho로 로그인 또는 Fastmail로 로그인을 선택하세요. 비밀번호로도 연결할 수 있습니다. Fastmail에서는 앱 비밀번호를 사용하고, Zoho에서는 2단계 인증이 켜져 있으면 앱 비밀번호를 사용합니다.",
+        "mailbox.org는 전용 카드가 있습니다. 그 밖의 메일함이나 자체 도메인은 IMAP / SMTP를 선택하세요."
       ],
       "body": [
         "Free는 메일함 1개, Personal은 3개, Pro는 최대 10개를 연결할 수 있습니다. Business는 10개가 포함되며 더 추가할 수 있습니다."
@@ -70,14 +72,12 @@
     {
       "id": "connect-gmail",
       "title": "Gmail 연결",
-      "summary": "Google 앱 비밀번호를 붙여 넣거나, 대신 Google로 로그인하세요.",
-      "keywords": "지메일 구글 연결 앱 비밀번호 2단계 인증 이중 인증 구글 로그인 확인되지",
+      "summary": "Google 앱 비밀번호를 만들어 붙여 넣으세요. 모든 요금제에서 사용할 수 있습니다.",
+      "keywords": "지메일 구글 연결 앱 비밀번호 2단계 인증 이중 인증 2fa 구글 로그인 oauth",
       "steps": [
         "Google 계정에서 2-Step Verification(2단계 인증)을 켜세요.",
         "myaccount.google.com/apppasswords에서 앱 비밀번호를 만드세요.",
-        "메일함 연결, Gmail 순으로 선택하고 앱 비밀번호를 붙여 넣으세요.",
-        "또는 Google로 로그인하시겠어요?를 열고 Google로 연결을 선택하세요.",
-        "Google 경고 화면에서는 Advanced(고급)를 선택한 다음 Go to MCP Emails (unsafe)를 선택하세요."
+        "메일함 연결, Gmail 순으로 선택하고 앱 비밀번호를 붙여 넣으세요."
       ],
       "links": [
         {
@@ -112,6 +112,35 @@
         {
           "label": "Microsoft 365 가이드",
           "href": "/connect/office365"
+        },
+        {
+          "label": "공유 또는 위임된 사서함",
+          "href": "/help#article-connect-shared-microsoft-365-mailbox"
+        }
+      ]
+    },
+    {
+      "id": "connect-shared-microsoft-365-mailbox",
+      "title": "공유 Microsoft 365 사서함 연결하기",
+      "summary": "공유 또는 위임된 사서함을 선택하고, 사서함 주소를 입력한 다음 본인의 회사 계정으로 로그인합니다.",
+      "keywords": "위임 공유 메일함 outlook exchange 모든 권한 send as send on behalf 관리자 승인",
+      "steps": [
+        "메일함 연결, Outlook을 차례로 선택하고 공유 또는 위임된 사서함에 체크하세요.",
+        "공유 사서함의 주소를 입력하세요.",
+        "Microsoft로 연결을 선택하고 본인의 Microsoft 365 회사 계정으로 로그인하세요.",
+        "조직에서 관리자 승인이 필요하면 체크를 그대로 둔 채 관리자용 승인 링크 받기를 선택해 IT 관리자에게 보내세요."
+      ],
+      "body": [
+        "사서함을 읽으려면 모든 권한(Full Access)이, 그 주소로 보내려면 Send As 또는 Send on Behalf 권한이 필요합니다. 관리자가 이전에 일반 사서함용으로 해 준 승인은 공유 사서함에 적용되지 않습니다. 사서함이나 권한이 새로 생긴 것이라면, 웹용 Outlook에서 열 수 있을 때까지 기다리세요."
+      ],
+      "links": [
+        {
+          "label": "Microsoft 365 가이드",
+          "href": "/connect/office365"
+        },
+        {
+          "label": "관리자 승인",
+          "href": "/help#article-microsoft-365-admin-approval"
         }
       ]
     },
@@ -122,8 +151,8 @@
       "keywords": "자체 도메인 회사 메일 호스팅 메일 서버 설정 호스트 포트 받기 전용 보내기",
       "steps": [
         "메일함 연결, IMAP / SMTP 순으로 선택하세요.",
-        "이메일 주소를 입력하세요. 알려진 서비스는 서버 설정이 자동으로 채워집니다.",
-        "그렇지 않으면 메일 서비스에서 안내하는 IMAP 호스트와 SMTP 호스트를 입력하세요.",
+        "이메일 주소를 입력하세요. 알려진 서비스와 많은 자체 도메인은 서버 설정이 자동으로 채워집니다.",
+        "IMAP 호스트와 SMTP 호스트를 확인하세요. 필요하면 바꾸고, 비어 있으면 메일 서비스에서 안내하는 값을 입력하세요.",
         "메일함 비밀번호를 입력하세요. 2단계 인증이 켜져 있으면 앱 비밀번호를 입력하세요.",
         "메일함 연결을 선택하세요. 확인에는 최대 1분이 걸릴 수 있습니다."
       ],
@@ -144,12 +173,12 @@
     {
       "id": "reconnect-inbox",
       "title": "접근 권한을 잃은 메일함 다시 연결",
-      "summary": "메일함에서 오류로 표시된 메일함 옆의 다시 연결을 선택하세요.",
-      "keywords": "다시 연결 재연결 접근 권한 상실 오류 상태 만료 비밀번호 변경 메일함 작동",
+      "summary": "메일함에서 다시 연결 필요 또는 오류로 표시된 메일함 옆의 다시 연결을 선택하세요.",
+      "keywords": "재연결 권한 상실 다시 연결 필요 오류 상태 만료 비밀번호 변경 메일함 작동 안 됨",
       "steps": [
-        "메일함을 열고 상태가 오류인 메일함을 찾으세요.",
+        "메일함을 열고 다시 연결 필요 또는 오류로 표시된 메일함을 찾으세요.",
         "다시 연결을 선택하세요.",
-        "앱 비밀번호로 연결한 메일함이라면 새 앱 비밀번호를 붙여 넣으세요."
+        "현재 비밀번호나 새 앱 비밀번호를 입력하세요. Outlook처럼 로그인하는 방식의 메일함은 다시 로그인하세요."
       ],
       "links": [
         {
@@ -232,9 +261,9 @@
       "id": "connect-other-clients",
       "title": "다른 AI 클라이언트 연결",
       "summary": "모든 클라이언트가 https://mcpemails.com/api/mcp를 사용합니다. 대부분 OAuth로 로그인하고, 일부는 API 키가 필요합니다.",
-      "keywords": "다른 클라이언트 기타 클라이언트 mcp 클라이언트 연결 설정 api 키 vs code vscode",
+      "keywords": "기타 클라이언트 mcp 연결 설정 api 키 vs code vscode copilot windsurf devin desktop gemini cli zed raycast warp cline jetbrains claude code curl",
       "steps": [
-        "Claude Code, VS Code, Windsurf, Gemini CLI, Zed, Raycast, Warp: URL을 붙여 넣고 승인하세요.",
+        "Claude Code, VS Code, Devin Desktop(이전 Windsurf), Gemini CLI, Zed, Raycast, Warp: URL을 붙여 넣고 승인하세요.",
         "Cline, JetBrains AI Assistant: API 키를 Authorization: Bearer 헤더로 추가하세요."
       ],
       "links": [
@@ -266,31 +295,10 @@
       ]
     },
     {
-      "id": "api-keys-and-revoking",
-      "title": "API 키 만들기 또는 접근 권한 폐기",
-      "summary": "대시보드의 API 키에서 API 키와 연결된 어시스턴트를 관리합니다.",
-      "keywords": "api 키 토큰 키 만들기 새 키 발급 취소 폐기 연결 해제 접근 권한 제거 권한",
-      "steps": [
-        "새 키를 선택하고 키 이름을 입력한 뒤 권한에 체크하고 키 만들기를 선택하세요.",
-        "키를 바로 복사하세요. 한 번만 표시됩니다.",
-        "키는 Authorization: Bearer 헤더로만 보내고, URL에는 절대 넣지 마세요.",
-        "키나 어시스턴트의 접근 권한을 끝내려면 해당 행에서 폐기를 선택하세요."
-      ],
-      "body": [
-        "Claude 안에서 커넥터를 제거해도 여기에서는 폐기되지 않습니다. 이 페이지에서 폐기하세요."
-      ],
-      "links": [
-        {
-          "label": "대시보드 API 키",
-          "href": "/dashboard/keys"
-        }
-      ]
-    },
-    {
       "id": "naver-kakao-imap-app-password",
       "title": "네이버·카카오 메일: IMAP 사용, 2단계 인증, 앱 비밀번호",
       "summary": "네이버 메일과 다음·카카오 메일은 IMAP 사용을 켜고 2단계 인증을 설정한 뒤 앱 비밀번호를 붙여 넣어야 연결됩니다. 일반 계정 비밀번호를 넣으면 인증 오류가 납니다.",
-      "keywords": "네이버 다음 카카오 한메일 naver daum kakao imap smtp 앱 비밀번호 애플리케이션 비밀번호 2단계 인증 535 로그인 실패 연결 안 됨",
+      "keywords": "다음 한메일 naver daum kakao smtp 애플리케이션 비밀번호 535 로그인 실패 연결 안 됨",
       "steps": [
         "네이버 메일: 환경설정의 POP3/IMAP 설정에서 IMAP/SMTP 설정 탭을 열고 IMAP/SMTP 사용을 사용함으로 바꾼 뒤 확인을 누르세요.",
         "네이버: nid.naver.com의 보안설정에서 2단계 인증을 켠 다음 관리, 애플리케이션 비밀번호 관리, 생성하기 순으로 눌러 비밀번호를 복사하세요.",
@@ -315,6 +323,27 @@
         {
           "label": "일반 IMAP 가이드",
           "href": "/connect/imap"
+        }
+      ]
+    },
+    {
+      "id": "api-keys-and-revoking",
+      "title": "API 키 만들기 또는 접근 권한 폐기",
+      "summary": "대시보드의 API 키에서 API 키와 연결된 어시스턴트를 관리합니다.",
+      "keywords": "api 키 토큰 키 만들기 새 키 발급 취소 폐기 연결 해제 접근 권한 제거 권한",
+      "steps": [
+        "새 키를 선택하고 키 이름을 입력한 뒤 권한에 체크하고 키 만들기를 선택하세요.",
+        "키를 바로 복사하세요. 한 번만 표시됩니다.",
+        "키는 Authorization: Bearer 헤더로만 보내고, URL에는 절대 넣지 마세요.",
+        "키나 어시스턴트의 접근 권한을 끝내려면 해당 행에서 폐기를 선택하세요."
+      ],
+      "body": [
+        "Claude 안에서 커넥터를 제거해도 여기에서는 폐기되지 않습니다. 접근 권한은 이 페이지에서 폐기하면 끝나며, 90일 동안 사용하지 않으면 자동으로 끝납니다."
+      ],
+      "links": [
+        {
+          "label": "대시보드 API 키",
+          "href": "/dashboard/keys"
         }
       ]
     }

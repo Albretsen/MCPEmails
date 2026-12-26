@@ -50,7 +50,7 @@
         "name": "MCPEmails",
         "plans": "Toutes les formules Claude, comme connecteur personnalisé. Free autorise un seul connecteur personnalisé ; sur Team et Enterprise, un propriétaire l'ajoute.",
         "accounts": "Comptes personnels sans administrateur. Un compte professionnel peut demander une approbation unique de l'administrateur informatique. Aussi Gmail, iCloud, Yahoo et toute boîte IMAP.",
-        "limits": "Fonctionne dans l'application d'IA, pas dans Outlook. Envoie des pièces jointes jusqu'à 15 Mo par message. La même connexion fonctionne dans ChatGPT, Cursor et d'autres clients MCP. Une boîte est gratuite ; les suivantes demandent une formule payante."
+        "limits": "Fonctionne dans l'application d'IA, pas dans Outlook. Envoie des pièces jointes jusqu'à 15 Mo par message. Votre calendrier Outlook et vos contacts enregistrés se connectent séparément, sous Calendriers et Contacts dans le tableau de bord. La même connexion fonctionne dans ChatGPT, Cursor et d'autres clients MCP. Une boîte est gratuite ; les suivantes demandent une formule payante."
       }
     ],
     "note": "Si le complément ou le connecteur Microsoft 365 couvre vos besoins, utilisez-le. MCPEmails est le meilleur choix si vous envoyez des pièces jointes, voulez plusieurs boîtes derrière une seule connexion ou utilisez ChatGPT ou Cursor en plus de Claude."

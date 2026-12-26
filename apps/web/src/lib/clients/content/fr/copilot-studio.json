@@ -29,7 +29,7 @@
   "setup": [
     {
       "h": "Créez l'espace de travail MCPEmails",
-      "p": "Inscrivez-vous sur mcpemails.com et connectez dans Dashboard, Inboxes les boîtes que l'agent doit atteindre. Pour une équipe, le forfait Business ajoute des membres avec des rôles : chacun connecte sa propre boîte et un administrateur décide qui peut utiliser les boîtes partagées."
+      "p": "Inscrivez-vous sur mcpemails.com et connectez dans Tableau de bord, Boîtes les boîtes que l'agent doit atteindre. Pour une équipe, le forfait Business ajoute des membres avec des rôles : chacun connecte sa propre boîte et un administrateur décide qui peut utiliser les boîtes partagées."
     },
     {
       "h": "Ajoutez l'outil MCP",

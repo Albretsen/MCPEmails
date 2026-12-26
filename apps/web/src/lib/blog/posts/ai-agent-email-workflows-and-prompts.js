@@ -7,12 +7,12 @@ const post = {
   coverAlt: 'Reusable AI agent inbox workflow prompts (MCPEmails)',
   authorId: 'asgeir',
   publishedAt: '2026-08-02T09:10:00.000Z',
-  updatedAt: '2026-08-02T09:10:00.000Z',
+  updatedAt: '2026-12-26T09:10:00.000Z',
   tags: ['AI workflows', 'Inbox triage', 'Prompts', 'MCP'],
   featured: false,
-  content: `The best AI email workflow is usually not an autonomous robot with a dozen special-purpose commands. It is a repeatable routine that starts from a clear goal: triage what is new, find the follow-ups, clean up a category, review drafts, or check scheduled sends.
+  content: `The best AI email workflow is usually not an autonomous robot with a dozen special-purpose commands. It is a repeatable routine that starts from a clear goal: triage what is new, find the follow-ups, clean up a category, prepare reply drafts, or check scheduled sends.
 
-MCPEmails includes user-invoked workflow prompts for those routines. They are starting points an MCP client can show and run; they do not grant permissions, send mail automatically, or turn your inbox into a black box. You remain in charge of the scope and the final action.
+MCPEmails includes user-invoked workflow prompts for those routines: Morning inbox triage, Find and brief, Follow-up radar, Decision tracker, Prepare reply drafts, Clean up safely and Review scheduled sends. They are starting points an MCP client can show and run; they do not grant permissions, send mail automatically, or turn your inbox into a black box. You remain in charge of the scope and the final action.
 
 ## Why reusable prompts beat a growing tool list
 
@@ -48,7 +48,7 @@ Ask for a concise review of unsent drafts or scheduled emails: missing recipient
 
 Workflow prompts are available through the MCP prompts interface. Your client may present them as a menu, a command, or a reusable starting instruction. They do not run on their own and do not expand the access granted to the agent. Your API key scopes and inbox settings still determine what is possible.
 
-That distinction matters. A triage routine can be read-only. A draft-review routine can create drafts but not send. A send workflow can still be protected by an approval requirement. Reusability should make the safe path easier, not quietly change what an agent can do.
+That distinction matters. A triage routine can be read-only. A routine that prepares reply drafts can create drafts but not send. A send workflow can still be protected by an approval requirement. Reusability should make the safe path easier, not quietly change what an agent can do.
 
 ## A prompt to adapt today
 

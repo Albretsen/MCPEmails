@@ -14,7 +14,7 @@ const labels={
   pt:['Solicitar acesso antecipado','Solicitar acesso antecipado a %s?','Cancelar','Solicitar acesso','Acesso solicitado','Não foi possível salvar a solicitação. Tente novamente.'],
   ja:['先行アクセスを申請','%s の先行アクセスを申請しますか？','キャンセル','申請する','申請済み','申請を保存できませんでした。もう一度お試しください。'],
   ko:['사전 이용 신청','%s 사전 이용을 신청하시겠어요?','취소','신청하기','신청 완료','신청을 저장하지 못했습니다. 다시 시도하세요.'],
-  zh:['申请提前体验','要申请提前体验 %s 吗？','取消','申请访问','已申请','无法保存申请，请重试。'],
+  zh:['申请提前体验','申请提前体验 %s？','取消','提交申请','已申请','申请保存失败，请重试。'],
 };
 
 export default function EarlyAccess({product,status,children,onRequested}) {

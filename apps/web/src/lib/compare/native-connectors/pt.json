@@ -95,7 +95,7 @@
       },
       {
         "q": "Meus e-mails ficam armazenados se o MCPEmails conectar minha caixa de entrada?",
-        "a": "Não. As mensagens são buscadas em tempo real no seu provedor a cada solicitação e descartadas assim que a resposta é enviada. O que fica guardado é um token OAuth ou uma senha de app criptografados, para que as próximas solicitações possam fazer login, e qualquer mensagem que você agendar, mantida criptografada até ser enviada. Você pode revogar o acesso a qualquer momento."
+        "a": "Não. As mensagens são buscadas em tempo real no seu provedor a cada solicitação e descartadas assim que a resposta é enviada. O que fica guardado é um token OAuth ou uma senha de app criptografados, para que as próximas solicitações possam fazer login, e a parte de uma mensagem de que alguns recursos precisam: envios agendados e retidos, acompanhamentos e adiamentos e o histórico de execuções das automações. Você pode revogar o acesso a qualquer momento."
       }
     ]
   },

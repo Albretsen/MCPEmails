@@ -48,11 +48,11 @@ https://mcpemails.com/api/mcp
 - **L'agent sait quelle boîte est laquelle.** Il appelle \`inbox_list\` et obtient chaque adresse connectée avec son nom affiché. Tous les autres outils nomment la boîte sur laquelle ils agissent : il vous suffit de dire « dans ventes@ », en langage courant.
 - **Les réponses partent de la bonne adresse.** Chaque boîte envoie via son propre fournisseur ou serveur SMTP, avec son propre nom d'expéditeur et sa propre signature. Une réponse à un fil de support@ part de support@.
 
-Le courrier est récupéré en direct à chaque requête et n'est pas stocké. La seule exception est un message que vous planifiez pour plus tard, conservé jusqu'à son envoi.
+Le courrier que lit un assistant est récupéré en direct à chaque requête et n'est pas stocké. Ce qui est conservé, c'est ce qui doit attendre ou ce dont a besoin une fonction que vous activez, par exemple un message que vous planifiez pour plus tard ou un envoi retenu jusqu'à votre approbation.
 
 ## Connecter les boîtes
 
-Dans le tableau de bord MCPEmails, ouvrez **Inboxes**, puis **Connect Inbox**, une fois par boîte :
+Dans le tableau de bord MCPEmails, ouvrez **Boîtes**, puis **Connecter la boîte**, une fois par boîte :
 
 - **Boîte d'entreprise sur son propre domaine.** Choisissez **IMAP** et saisissez l'adresse. Les hébergeurs courants sont reconnus à partir de l'adresse, et un domaine Google Workspace est reconnu grâce à ses enregistrements de messagerie : les réglages se remplissent donc tout seuls. Utilisez le mot de passe ou le mot de passe d'application exigé par votre hébergeur.
 - **Gmail ou Google Workspace.** Un mot de passe d'application Google, en IMAP. Google n'en propose qu'une fois la validation en deux étapes activée, et sur Workspace votre administrateur peut désactiver les mots de passe d'application et l'IMAP.
@@ -96,11 +96,11 @@ Le [guide ChatGPT](/blog/connect-chatgpt-to-email) détaille les menus et les er
 
 > Rédige depuis support@ une réponse à la dernière réclamation de livraison. Montre-la-moi avant de l'envoyer.
 
-Un appel atteint une seule boîte : « cherche dans toutes les boîtes » revient donc à ce que l'agent lance la recherche une fois par boîte et fusionne les réponses. Demandez une seule liste combinée, sinon vous obtiendrez un rapport par compte. [Gérer plusieurs comptes e-mail avec l'IA](/blog/manage-multiple-email-accounts-with-ai) approfondit le cadrage des demandes, l'identité d'expéditeur et la validation boîte par boîte.
+Avec Pro et Business, un seul appel peut chercher dans toutes les boîtes à la fois. Avec les formules Gratuit et Personal, un appel atteint une seule boîte : « cherche dans toutes les boîtes » revient donc à ce que l'agent lance la recherche une fois par boîte et fusionne les réponses. Demandez une seule liste combinée, sinon vous risquez d'obtenir un rapport par compte. [Gérer plusieurs comptes e-mail avec l'IA](/blog/manage-multiple-email-accounts-with-ai) approfondit le cadrage des demandes, l'identité d'expéditeur et la validation boîte par boîte.
 
 ## Garder un humain sur le bouton d'envoi
 
-Activez **Vérifier avant d'envoyer** (Review before sending) sur n'importe quelle boîte, et chaque envoi, réponse, transfert, envoi de brouillon et envoi planifié depuis cette boîte attend votre validation dans le tableau de bord. Le réglage se fait boîte par boîte : la boîte des factures peut être retenue pendant que la vôtre envoie librement. Il est inclus dans toutes les offres, y compris l'offre gratuite. Voir [la validation humaine des envois par un agent IA](/blog/approve-ai-agent-email-sends).
+Réglez la **Règle d’envoi** d'une boîte sur **Vérifier avant l’envoi**, et chaque envoi, réponse, transfert, envoi de brouillon et envoi planifié depuis cette boîte attend l'approbation d'une personne connectée : sur la page **Approbations** du tableau de bord, depuis l'e-mail d'approbation ou dans l'application mobile MCPEmails. Le réglage se fait boîte par boîte : la boîte des factures peut être retenue pendant que la vôtre envoie librement. Il est inclus dans toutes les offres, y compris l'offre gratuite. Voir [la validation humaine des envois par un agent IA](/blog/approve-ai-agent-email-sends).
 
 ## Combien de boîtes chaque offre connecte
 
@@ -131,7 +131,7 @@ Non. Une seule URL de connecteur couvre toutes les boîtes de votre espace de tr
 Oui. Chaque boîte envoie via son propre fournisseur ou serveur de messagerie, avec son propre nom affiché et sa propre signature. Pour envoyer depuis une autre adresse sur une boîte IMAP, ajoutez-la dans les réglages de cette boîte dans le tableau de bord et vérifiez-la avec le code envoyé à cette adresse. Outlook envoie depuis l'adresse connectée, et une adresse From non vérifiée est refusée.
 
 **Le courrier de tous ces comptes est-il stocké ?**
-Non. Le contenu des messages est récupéré en direct chez votre fournisseur à chaque requête, puis supprimé. Ce qui est conservé, c'est l'identifiant chiffré de chaque boîte. Voir [sécurité](/security).
+Pas le courrier que lit un assistant : il est récupéré en direct chez votre fournisseur à chaque requête, puis supprimé. L'identifiant chiffré de chaque boîte est conservé, ainsi que ce dont a besoin une fonction que vous activez, par exemple un message programmé. Voir [sécurité](/security).
 
 ## Étape suivante
 

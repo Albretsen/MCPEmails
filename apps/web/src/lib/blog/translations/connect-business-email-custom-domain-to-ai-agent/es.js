@@ -19,7 +19,7 @@ Casi todas las guías para conectar el correo a un agente de IA dan por hecho qu
 
 ## Paso 1: Averigua quién gestiona realmente tu correo
 
-MCPEmails intenta responder por ti. Escribe tu dirección en el formulario IMAP, espera medio segundo y consultará cuatro fuentes en orden: una tabla de los proveedores que han causado fallos de conexión reales, los registros de servicio RFC 6186 de tu dominio, tu registro MX comparado con esa tabla y la base de datos de autoconfiguración de Mozilla. No se rellena nada salvo que se resuelvan las dos mitades.
+MCPEmails intenta responder por ti. Escribe tu dirección en el formulario IMAP, espera medio segundo y consultará cuatro fuentes en orden: una tabla de los proveedores que han causado fallos de conexión reales, los registros de servicio RFC 6186 de tu dominio, tu registro MX comparado con esa tabla y la base de datos de autoconfiguración de Mozilla. No se rellena nada salvo que se resuelvan las dos mitades. Si esas fuentes no encuentran nada para tu propio dominio, la configuración busca ella misma los servidores de correo y te los muestra para que los compruebes o los cambies.
 
 Para comprobarlo tú mismo antes:
 
@@ -46,7 +46,7 @@ Workspace se conecta con una **contraseña de aplicación de Google** sobre IMAP
 
 ### Zoho Mail
 
-**Activa el acceso IMAP** primero, en Configuración → Cuentas de correo → la dirección → Acceso IMAP. Viene desactivado y se configura buzón por buzón, así que activarlo para ti no hace nada por un compañero. Genera además una **contraseña específica de aplicación** si tienes la verificación en dos pasos activada.
+La vía más rápida es **Iniciar sesión con Zoho**. Para conectarte con contraseña, **activa el acceso IMAP** primero, en Configuración → Cuentas de correo → la dirección → Acceso IMAP. Viene desactivado y se configura buzón por buzón, así que activarlo para ti no hace nada por un compañero. Genera además una **contraseña específica de aplicación** si tienes la verificación en dos pasos activada. El plan de Zoho debe incluir IMAP, y Zoho Mail Free no lo incluye.
 
 Tu host depende de dos cosas que Zoho nunca muestra juntas: en cuál de sus seis centros de datos regionales vive la cuenta (\`.com\`, \`.eu\`, \`.in\`, \`.com.au\`, \`.jp\`, \`zohocloud.ca\`) y si es una cuenta de organización de pago con dominio propio, que usa \`imappro\` y \`smtppro\` de esa región. MCPEmails pregunta por ambas y construye el nombre del host.
 
@@ -70,7 +70,7 @@ IONOS da a **cada dirección su propia contraseña de correo**, que se define en
 
 ### cPanel y hosting compartido
 
-No existe un servicio de correo de cPanel, solo el servidor de tu empresa de hosting, así que el panel es la única autoridad sobre su nombre. Abre **Email Accounts**, pulsa **Connect Devices** y copia los valores de **Mail Client Manual Settings**, usando la columna segura SSL/TLS. El usuario es la dirección de correo completa, nunca tu acceso a cPanel, y la credencial es la contraseña del buzón. Sin contraseña de aplicación y sin OAuth. Plesk funciona igual.
+No existe un servicio de correo de cPanel, solo el servidor de tu empresa de hosting, así que el panel es la única autoridad sobre su nombre. Abre **Email Accounts**, pulsa **Connect Devices** y copia los valores de **Mail Client Manual Settings**, usando la columna segura SSL/TLS. El usuario es la dirección de correo completa, nunca tu acceso a cPanel, y la credencial es la contraseña del buzón. Sin contraseña de aplicación y sin OAuth. Plesk funciona igual. La [guía de correo con dominio propio](/connect/custom-domain) tiene los nombres de servidor, los puertos y las rutas del panel para cPanel, Hostinger, SiteGround, Namecheap Private Email, GoDaddy Professional Email y Plesk, y la solución para un certificado emitido a nombre del servidor de tu proveedor en lugar de tu dominio.
 
 ## Cuando no se detecta nada y tienes que introducir los datos
 
@@ -95,7 +95,7 @@ Comprueba los mensajes de prueba y los duplicados antes de responder. El reenví
 
 Todo lo que envía tu agente construye la cabecera From a partir de un único campo: el nombre para mostrar del buzón, delante de tu dirección. Si lo dejas vacío, el correo sale solo con la dirección.
 
-Defínelo por buzón en la página de detalle del buzón, donde una vista previa muestra la cabecera tal como la verán los destinatarios. Un agente también puede definirlo con \`signature_set\` y el argumento \`sender_name\`. Los nombres tienen un límite de 100 caracteres y se eliminan los caracteres de control y los signos de ángulo para que un nombre no pueda colar una segunda dirección en la cabecera. Aprovecha para poner una firma: [firmas de correo para Claude](/blog/email-signatures-for-claude).
+Defínelo por buzón: en la página **Bandejas de entrada**, haz clic en el buzón y rellena **Nombre del remitente** en la pestaña **Envío** del panel lateral, donde una vista previa muestra la cabecera tal como la verán los destinatarios. Un agente también puede definirlo con \`signature_set\` y el argumento \`sender_name\`. Los nombres tienen un límite de 100 caracteres y se eliminan los caracteres de control y los signos de ángulo para que un nombre no pueda colar una segunda dirección en la cabecera. Aprovecha para poner una firma: [firmas de correo para Claude](/blog/email-signatures-for-claude).
 
 ## Resolución de problemas del correo de empresa
 
@@ -119,7 +119,7 @@ Sí, con una contraseña de aplicación de Google sobre IMAP. Necesitas la Verif
 Introdúcelos tú: host, puerto, modo de seguridad y tu dirección completa como usuario. Si el primer transporte no responde, se prueban automáticamente las alternativas estándar.
 
 **¿MCPEmails almacena el correo de mi empresa?**
-No. El contenido de los mensajes se obtiene en tiempo real de tu proveedor en cada solicitud y se descarta. Solo se conserva la credencial cifrada del proveedor.
+No. El correo que lee tu agente se obtiene en tiempo real de tu proveedor en cada solicitud y se descarta. Lo que se conserva es la credencial cifrada del proveedor, además de lo que necesita una función que uses, como un mensaje programado o un envío a la espera de aprobación.
 
 **¿Basta una bandeja en el plan gratuito?**
 El plan Gratis conecta una bandeja. Personal añade unas cuantas más para una sola persona, y Pro más todavía para quien lleva un negocio. El número de bandejas y los precios actuales están en la [página de precios](/pricing).

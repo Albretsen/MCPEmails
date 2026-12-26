@@ -30,7 +30,7 @@ MCPEmails merkt sich den Zustand einer ausgehenden Anfrage 24 Stunden lang, mit 
 
 Trifft derselbe Schlüssel auf andere Nachrichtendetails, gibt MCPEmails einen Konflikt zurück, statt zu raten, welche Version Sie meinten. Und wenn das Ergebnis beim Anbieter wirklich ungewiss ist, bleibt das Produkt vorsichtig: Es macht aus Ungewissheit kein zweites Senden.
 
-Das ist die richtige Abwägung. Ein Workflow kann bei Bedarf eine menschliche Entscheidung einholen; er sollte Ungewissheit nicht „lösen“, indem er jemandem zweimal schreibt.
+Das ist die richtige Abwägung. Ein Workflow kann prüfen, statt zu raten: \`email_read\` mit der Aktion \`send_status\` nimmt den Idempotenzschlüssel oder die Sende-ID aus dem Ergebnis des Versands und sagt, ob dieser Versand hinausgegangen ist, ohne etwas zu senden. Einen Versand können Sie auch auf der Seite **Sicherheit** im Dashboard über seine Sende-ID nachschlagen. Ein Workflow sollte Ungewissheit nicht „lösen“, indem er jemandem zweimal schreibt.
 
 ## Idempotenz und menschliche Freigabe arbeiten zusammen
 
@@ -44,7 +44,7 @@ Empfänger sollten nie merken müssen, dass Ihr Agent eine Anfrage wiederholt ha
 
 Das ist ein kleines Produktdetail mit großer Wirkung auf das Vertrauen. Es erlaubt Ihnen, einen KI-Agenten für echte Postfacharbeit einzusetzen, ohne für jeden kurzen Netzwerkaussetzer eine neue betriebliche Last aufzubauen.
 
-Wenn Sie Ihren ersten Sende-Workflow bauen, beginnen Sie mit Entwürfen und einem Prüfschritt. Schalten Sie dann für das Postfach die Freigabepflicht beim Senden ein, wenn bei den Nachrichten viel auf dem Spiel steht. Die Sicherheit bei Wiederholungen ist schon da, wenn der Workflow sie braucht; Sie brauchen keine separate Sammlung von Tools gegen Duplikate.`,
+Wenn Sie Ihren ersten Sende-Workflow bauen, beginnen Sie mit Entwürfen und einem Prüfschritt. Stellen Sie dann die **Versandregel** des Postfachs auf **Vor dem Senden prüfen**, wenn bei den Nachrichten viel auf dem Spiel steht. Die Sicherheit bei Wiederholungen ist schon da, wenn der Workflow sie braucht; Sie brauchen keine separate Sammlung von Tools gegen Duplikate.`,
 };
 
 export default translation;

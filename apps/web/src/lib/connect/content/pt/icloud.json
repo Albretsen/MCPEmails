@@ -22,7 +22,7 @@
     "meta0": "1 caixa de entrada grátis, para sempre",
     "meta1": "Senha específica de app, sem OAuth",
     "meta2": "E-mails buscados ao vivo, nunca armazenados",
-    "answer": "O MCPEmails conecta sua caixa de entrada do iCloud via IMAP com uma senha específica de app da Apple, o que permite ao Claude, ao Cursor ou a qualquer cliente MCP ler, pesquisar, enviar e organizar esses e-mails. A configuração leva uns dois minutos, e uma caixa de entrada é grátis."
+    "answer": "O Claude não tem um conector integrado do iCloud Mail: os conectores de e-mail dele cobrem o Gmail e o Microsoft 365. Para conectar o iCloud Mail, adicione sua caixa ao MCPEmails com uma senha específica de app da Apple e depois adicione o MCPEmails ao Claude como conector personalizado ou conecte o Any Mailbox no ChatGPT. A configuração leva uns dois minutos. O Claude ou o ChatGPT pode então ler, pesquisar, rascunhar, enviar, agendar e organizar seus e-mails do iCloud, inclusive os enviados a um domínio personalizado do iCloud+. Uma caixa de entrada é grátis."
   },
   "method": {
     "title": "Como o iCloud se conecta: uma senha específica de app",
@@ -39,7 +39,7 @@
     },
     {
       "h": "Cole a senha no MCPEmails",
-      "p": "Adicione seu endereço do iCloud e a senha específica de app para conectar a caixa de entrada com segurança."
+      "p": "No painel do MCPEmails, escolha <b>Conectar caixa de entrada</b>, depois <b>iCloud Mail</b> e <b>Informar credenciais</b>. Digite ali o endereço completo e a senha de app. Não coloque a senha no chat."
     },
     {
       "h": "Teste o acesso",

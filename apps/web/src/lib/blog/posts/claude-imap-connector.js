@@ -7,7 +7,7 @@ const post = {
   coverAlt: 'Claude connected to an IMAP and SMTP mailbox through MCPEmails',
   authorId: 'asgeir',
   publishedAt: '2026-08-05T09:00:00.000Z',
-  updatedAt: '2026-12-21T09:00:00.000Z',
+  updatedAt: '2026-12-26T09:00:00.000Z',
   tags: ['Claude', 'IMAP', 'MCP', 'Tutorial'],
   featured: false,
   content: `A **Claude IMAP connector** lets Claude work with mailboxes that do not have a native Claude integration: Fastmail, iCloud Mail, Yahoo, Zoho, Yandex, a mailbox on your own domain, or almost any provider that exposes IMAP and SMTP.
@@ -40,7 +40,7 @@ Do not guess the server names from the domain if your provider publishes setting
 
 Use an **app password** whenever the provider supports one. It is separate from your primary account password and can be revoked without changing the password you use to sign in. Providers commonly require two-factor authentication before they let you create one. Some also require you to enable IMAP access in mail settings first.
 
-MCPEmails includes presets for [iCloud](/connect/icloud), [Yahoo](/connect/yahoo), [Zoho](/connect/zoho), and [Yandex](/connect/yandex), plus a dedicated [Fastmail](/connect/fastmail) flow with Sign in with Fastmail or an app password. Those choices fill the known hosts and ports for you. Choose **IMAP / SMTP** for another provider or your own mail server and enter the values yourself. See the [generic IMAP setup page](/connect/imap).
+MCPEmails includes presets for [iCloud](/connect/icloud), [Yahoo](/connect/yahoo), [Zoho](/connect/zoho), and [Yandex](/connect/yandex), plus a dedicated [Fastmail](/connect/fastmail) flow with Sign in with Fastmail or an app password. Zoho has Sign in with Zoho too. Those choices fill the known hosts and ports for you. Choose **IMAP / SMTP** for another provider or your own mail server and enter the values yourself. See the [generic IMAP setup page](/connect/imap).
 
 ## Step 1: connect the IMAP/SMTP mailbox
 
@@ -59,7 +59,7 @@ After the mailbox is connected, point Claude at MCPEmails:
 2. Choose **+ Add**, then **Add custom connector** and enter \`https://mcpemails.com/api/mcp\`.
 3. Select **Connect**, sign in to MCPEmails, and approve only the permissions the workflow needs.
 
-For example, a summarizer needs read and search access but not send or delete access. A reply workflow needs send access. Folder management and permanent deletion have their own scopes, so you can keep destructive actions unavailable until they are genuinely useful. See the [Claude email connection walkthrough](/blog/connect-claude-to-email) for the client-side flow in more detail.
+For example, a summarizer needs read and search access but not send or delete access. A reply workflow needs send access. Folder management and deletion, moving to Trash included, have their own scopes, so you can keep destructive actions unavailable until they are genuinely useful. See the [Claude email connection walkthrough](/blog/connect-claude-to-email) for the client-side flow in more detail.
 
 Then run a small smoke test:
 
@@ -79,7 +79,7 @@ Once the connection works, Claude can:
 - Send new messages through SMTP, or reply and forward while preserving the relevant message context.
 - Move, copy, flag, archive, and organize mail in IMAP folders.
 - Create and manage drafts, schedule messages, and search contacts where the tool supports the operation.
-- Move mail to Trash or, with explicit delete permission and \`permanent: true\`, expunge it permanently on IMAP.
+- Move mail to Trash or, with \`permanent: true\`, expunge it permanently on IMAP. Both need the Delete emails permission (\`delete:email\`).
 
 That last capability deserves care. Permanent IMAP deletion bypasses Trash and may be irreversible. MCPEmails exposes deletion as its own destructive tool, and the MCP client controls confirmation behavior, but you should still grant \`delete:email\` only to workflows that need it.
 

@@ -51,7 +51,7 @@ const nb = {
       items: [
         'Lenken åpner Microsofts egen side for administratorsamtykke (`login.microsoftonline.com/organizations/v2.0/adminconsent`) for MCPEmails. Du logger på med jobbkontoen din hos Microsoft, på Microsofts side. MCPEmails ser aldri passordet ditt.',
         `For å godkjenne trenger du en rolle som kan gi samtykke til delegerte tillatelser for hele tenanten. [Microsoft oppgir](${MS_GRANT}) Privileged Role Administrator, Cloud Application Administrator, Application Administrator og AI Administrator, og en global administrator kan også gjøre det.`,
-        'Gå gjennom tillatelsene og godta. Godkjenningen gjelder hele organisasjonen, én gang. Hver person logger fortsatt på med sin egen konto når de kobler til, og får bare tilgang til sin egen postkasse.',
+        'Gå gjennom tillatelsene og godta. Godkjenningen gjelder hele organisasjonen, én gang. Hver person logger fortsatt på med sin egen konto når de kobler til, og når bare det den kontoen allerede kan åpne.',
         'Deretter kommer du til en MCPEmails-side som viser om Microsoft bekreftet godkjenningen. Mer trengs ikke fra deg.',
         'Lenken gir ingen tilgang i seg selv. Den starter bare Microsofts flyt, og ingenting endres i tenanten din før du godtar der.',
         `Foretrekker du administrasjonssenteret? Hvis MCPEmails allerede står under **Entra ID**, **Enterprise apps**, **All applications**, åpner du den, velger **Permissions** og klikker **Grant admin consent**. [Microsofts veiledning](${MS_GRANT}) beskriver den veien.`,
@@ -65,7 +65,8 @@ const nb = {
         '`Mail.Send` (delegert): sende e-post som personen som er logget på. `Mail.ReadWrite` dekker ikke sending, så dette er en egen tillatelse.',
         '`offline_access`: holde tilkoblingen i gang uten ny pålogging, til personen kobler fra eller tilgangen fjernes.',
         'Når hver person logger på, ber MCPEmails også om `openid`, `profile` og `email` for å lese navn og adresse. Samtykkepolicyer begrenser ikke disse grunnleggende påloggingstillatelsene, så de er ikke med i administratorgodkjenningen.',
-        'Alle tillatelsene er delegerte. MCPEmails ber ikke om noen applikasjonstillatelser, så den handler bare på vegne av personen som logget på, og kan ikke åpne andre postkasser i tenanten din.',
+        'Alle tillatelsene er delegerte. MCPEmails ber ikke om applikasjonstillatelser, så tjenesten handler bare for den som logget på, og når bare det vedkommende allerede kan åpne: sin egen postkasse, og en delt postkasse Exchange har gitt vedkommende rettigheter til.',
+        'En delt eller delegert postkasse trenger to delegerte tillatelser til, `Mail.ReadWrite.Shared` og `Mail.Send.Shared`. En godkjenning gitt for vanlige postkasser dekker dem ikke: personen krysser av for **Delt eller delegert postboks** i tilkoblingsvinduet og får en ny godkjenningslenke. Lesing krever Full Access i Exchange, og sending krever Send As eller Send on Behalf.',
         'Meldinger hentes direkte fra Microsoft for hver forespørsel og lagres ikke. Tokenet fra hver pålogging er kryptert når det lagres, og data lagres i Stockholm. Se [sikkerhet](/security).',
       ],
     },

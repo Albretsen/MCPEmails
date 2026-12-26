@@ -6,7 +6,7 @@ const post = {
   coverAlt: 'Building an email auto-responder with an MCP-connected agent (MCPEmails)',
   authorId: 'asgeir',
   publishedAt: "2026-05-03T09:00:00.000Z",
-  updatedAt: "2026-05-03T09:00:00.000Z",
+  updatedAt: "2026-12-26T09:00:00.000Z",
   tags: ['Workflows', 'Tutorial', 'MCP', 'AI agents'],
   featured: false,
   content: `An email auto-responder built on MCPEmails is a loop. Your agent **polls** for unread mail on a schedule with \`email_read\` (action \`list\`), or is woken by a new-mail webhook on Pro and Business, reads each message with \`email_read\` (action \`read\`), drafts a reply, and calls \`email_compose\` (action \`reply\`). This post walks the full build: the polling loop, the scopes you need, how to survive rate limits, and the guardrails that keep an agent from blasting your contacts with hallucinated replies.
@@ -29,6 +29,8 @@ In the dashboard, go to **API Keys**, create a key, and grant it the scopes you 
 
 - \`read:email\`: to poll, list, and read messages with \`email_read\`.
 - \`send:email\`: to call \`email_compose\` (action \`reply\`).
+- \`manage:drafts\`: to save replies with \`draft\` while you run in draft mode.
+- \`manage:folders\`: to mark a message read once it is handled.
 
 The key is shown once. Copy it. It looks like \`mcpe_9f86d081...\` and you pass it on every request:
 
@@ -39,10 +41,10 @@ Authorization: Bearer mcpe_9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6
 The MCP endpoint is a single URL:
 
 \`\`\`
-https://www.mcpemails.com/api/mcp
+https://mcpemails.com/api/mcp
 \`\`\`
 
-Grant **only** the scopes the job uses. If a future version of your responder needs to forward or flag mail, add those capabilities then. A key that can read and reply is a key that, if leaked, can only read and reply. (For the full picture on key handling and rotation, see [the docs](/docs).)
+Grant **only** the scopes the job uses. If a future version of your responder needs to schedule or delete mail, add those capabilities then. A leaked key can do only what its scopes allow. (For the full picture on key handling and rotation, see [the docs](/docs).)
 
 ## The loop
 
@@ -90,7 +92,7 @@ Three things to notice. First, the agent calls \`inbox_list\` to discover the \`
 
 ### Marking messages handled
 
-If you want a message to stop showing up as unread once you've replied, read it with \`mark_as_read\` set, or call \`mark_read\` explicitly. Be deliberate here: if your loop replies but never marks the message read, the next tick will reply again. Mark-as-handled is how the loop stays idempotent.
+If you want a message to stop showing up as unread once you've replied, call \`email_organize\` with action \`flag\` and \`flag_action: "read"\`. That call needs the \`manage:folders\` scope. Be deliberate here: if your loop replies but never marks the message read, the next tick will reply again. Mark-as-handled is how the loop stays idempotent.
 
 ## Rate limits, and why you never blind-retry a send
 
@@ -100,23 +102,22 @@ When you hit a rate limit, the server returns a retryable error (code \`-32003\`
 
 A plan usage limit is a different thing, and it is not retryable. When a workspace reaches one, the call comes back as a normal tool result with \`isError: true\` and a \`_meta["com.mcpemails/usage_limit"]\` block instead of a JSON-RPC error, with no \`retry_after\`. Retrying that just burns cycles until \`reset_at\` or an upgrade, so stop the loop and surface it.
 
-Here's the rule that matters most: **never blindly auto-retry an \`email_compose\` send or reply.** A send is not idempotent. If a send call times out or returns ambiguously, a naive retry can deliver the same reply twice. Retry *reads* freely; treat *sends* as one-shot and only retry on an explicit retryable error, with backoff and a hard cap.
+Here's the rule that matters most: **never blindly auto-retry an \`email_compose\` send or reply.** If a send call times out or returns ambiguously, a naive retry can deliver the same reply twice. Pass an \`idempotency_key\` on every send: the identical call with the same key runs once within 24 hours. After an unclear result, call \`email_read\` with action \`send_status\` and that key to see whether the reply went out, and do not send again until you know. Retry *reads* freely; retry *sends* only on an explicit retryable error, with the same key, backoff and a hard cap.
 
 \`\`\`python
 def send_with_backoff(**kwargs):
+    key = "reply-" + kwargs["message_id"]   # same key on every attempt
     delay = 2
     for attempt in range(3):
         try:
-            return email_compose(action="reply", **kwargs)
+            return email_compose(action="reply", idempotency_key=key, **kwargs)
         except RateLimited as e:
             sleep(e.retry_after or delay)
             delay *= 2
         except RetryableError:
             sleep(delay)
             delay *= 2
-        # any other error: do NOT retry a send. log it, move on.
-        else:
-            break
+        # any other error leaves the loop here: do NOT retry a send. log it, move on.
     raise SendFailed(kwargs)
 \`\`\`
 
@@ -134,6 +135,8 @@ Don't reply to everyone. Start with a narrow allowlist: a support alias, a speci
 
 The safest version of this isn't an auto-responder at all; it's an auto-*drafter*. The agent reads, drafts, and stages the reply, but a person approves the send. MCPEmails supports drafts, so you can have the loop call \`draft\` (action \`create\`) instead of \`email_compose\`, then send the good ones yourself. Run in draft mode for a week. Read what it would have sent. Only then flip the ones you trust to auto-send.
 
+The inbox's sending rule decides whether the loop can send at all. With **Review before sending**, every send from an API key waits on the **Approvals** page for a signed-in person, which gives you the approval step without writing it. With **Confirm in chat**, the first send is refused and asks for a confirmation. Unattended replies need the inbox on **Send automatically**. For a fixed-text draft, an automation with the **Draft a reply** action does the job with no code.
+
 ### Stop loops and self-replies
 
 Two classic failure modes:
@@ -149,7 +152,7 @@ Give the drafting model tight instructions and a length cap. For support replies
 
 If I were shipping this for a real inbox tomorrow, I'd start small and boring:
 
-1. API key with \`read:email\` and \`send:email\`, scoped to one inbox.
+1. API key with \`read:email\`, \`manage:drafts\`, \`manage:folders\` and \`send:email\`, scoped to one inbox.
 2. Poll \`email_read(action: "list", unread: true)\` every two minutes.
 3. Allowlist exactly one support alias.
 4. Draft mode only: create drafts, send nothing automatically.
