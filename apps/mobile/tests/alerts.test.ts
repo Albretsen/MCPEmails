@@ -157,7 +157,10 @@ test('what takes those taps is no stop for a screen reader', () => {
   const shield = source.slice(source.indexOf('function Shield'), source.indexOf('/** Under the lock'));
   assert.match(shield, /accessible=\{false\} accessibilityElementsHidden\s+importantForAccessibility="no-hide-descendants" onStartShouldSetResponder/);
   assert.doesNotMatch(shield, /accessibilityViewIsModal|useCover/);
-  assert.match(readFileSync('src/attention/DecisionToast.tsx', 'utf8'), /onPress=\{\(\) => \{ alerts\.settle\(\); dismiss\(\); \}\}/);
+  // The card goes with a tap on it, and the row or button under it doesn't get the second one.
+  const card = readFileSync('src/attention/DecisionToast.tsx', 'utf8');
+  assert.match(card, /const back = \(\) => \{ alerts\.settle\(\); if \(undo\.undo\(id\)\)/);
+  assert.equal(card.match(/onPress=\{\(\) => \{ alerts\.settle\(\); haptic\.select\(\); close\(\);/g)?.length, 2);
 });
 
 test('every alert in the app is its own', () => {

@@ -104,7 +104,7 @@ const items = (): Record<HeldSample, AttentionItem[]> => ({
     request(7, 'Saved draft: another sender in the mailbox', 'Hi Maya,\n\nThe sender of this draft changed.', saved('Hi Maya,\n\nThe sender of this draft changed.')),
     request(5, 'Re: Signed, with a quote', 'Hi Maya,\n\nYes, Friday works.', { edit: { body: 'Hi Maya,\n\nYes, Friday works.', signature, quote } }),
   ],
-  'held-expiring': [request(6, 'Expires while you edit', 'Hi Maya,\n\nStart editing. This request expires after 40 seconds.', { edit: { body: 'Hi Maya,\n\nStart editing. This request expires after 40 seconds.', signature } })],
+  'held-expiring': [request(6, 'Expires while you edit', 'Hi Maya,\n\nStart editing. This request expires after 40 seconds.', { assistant: 'Claude', edit: { body: 'Hi Maya,\n\nStart editing. This request expires after 40 seconds.', signature } })],
   'held-changing': [request(7, 'Changes while you edit', 'Hi Maya,\n\nStart editing. This request changes after 40 seconds.', { edit: { body: 'Hi Maya,\n\nStart editing. This request changes after 40 seconds.', signature } })],
   'held-problems': [
     // The server lets no malformed address through, but the same one twice.
@@ -164,9 +164,14 @@ export function heldRequest(sample: HeldSample, delay = 500, place?: Place & { w
   const drafts = sampleRequest(workspaceId, 'drafts', 700, place?.drafts);
   const opened = Date.now();
   const down = () => sample === 'held-problems' && Date.now() - opened > breaks && Date.now() - opened < 2 * breaks;
+  if (sample === 'held-expiring') data.attention = data.attention.map(item => ({ ...item, expiresAt: new Date(opened + holds).toISOString() }));
   const timer = sample !== 'held-expiring' && sample !== 'held-changing' ? undefined : setTimeout(() => {
-    if (sample === 'held-expiring') data.attention = [];
-    else data.attention = data.attention.map(item => rewrite(item, 'Hi Maya,\n\nYour assistant rewrote this text.'));
+    if (sample === 'held-expiring') {
+      const over = data.attention.map(({ id, subject, createdAt, expiresAt, assistant, edit }) =>
+        ({ ...expired(0, subject), id, createdAt, updatedAt: expiresAt!, assistant, body: edit!.body }));
+      data.attention = [];
+      data.activity = [...over, ...data.activity!];
+    } else data.attention = data.attention.map(item => rewrite(item, 'Hi Maya,\n\nYour assistant rewrote this text.'));
     changed();
   }, holds);
 
@@ -200,7 +205,8 @@ export function heldRequest(sample: HeldSample, delay = 500, place?: Place & { w
   function renew({ id, sendAt }: ActivityCommand) {
     const entry = data.activity?.find(row => row.id === id);
     if (!entry?.canRenew || /fails$/.test(entry.subject)) throw Object.assign(new Error('Sample'), { status: 503 });
-    const item = request(Number(id.slice(-2)), entry.subject, entry.body ?? '', { createdAt: new Date().toISOString(), edit: { body: entry.body ?? '' } });
+    const item = request(Number(id.slice(-2)), entry.subject, entry.body ?? '', { createdAt: new Date().toISOString(), expiresAt: later(2880),
+      assistant: entry.assistant, edit: { body: entry.body ?? '' } });
     if (sendAt) item.draft!.sendAt = sendAt;
     data.attention = [item, ...data.attention];
     data.activity = data.activity!.map(row => row === entry ? { ...row, canRenew: false, renewedAs: item.id } : row);
