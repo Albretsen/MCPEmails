@@ -11,7 +11,7 @@ import { findMailServers, isLookalikeDomain, type ProbeTarget, type ServerFinder
 
 interface World {
   hosts?: Record<string, string>;
-  /** "address:port" -> names on the certificate there. */
+  /** "address:port" -> names on the certificate there. None: one nobody trusts. */
   servers?: Record<string, string[]>;
   cnames?: Record<string, string>;
   ptr?: Record<string, string>;
@@ -33,8 +33,9 @@ function world({ hosts = {}, servers = {}, perName = {}, cnames = {}, ptr = {}, 
       dialled.push(`${host}@${address}:${port}`);
       const names = perName[`${address}:${port}`]?.[host] ?? servers[`${address}:${port}`];
       await new Promise((resolve) => setTimeout(resolve, slow[`${address}:${port}`] ?? 0));
-      if (!names) return { ok: false, cert: null };
-      return covers(names, host) ? { ok: true } : { ok: false, cert: { subjectaltname: names.map((name) => `DNS:${name}`).join(', ') } };
+      if (!names) return { ok: false, untrusted: false, cert: null };
+      if (covers(names, host)) return { ok: true };
+      return { ok: false, untrusted: true, cert: names.length ? { subjectaltname: names.map((name) => `DNS:${name}`).join(', ') } : null };
     },
     alias: {
       resolveCname: async (host) => { if (!cnames[host]) throw new Error('ENODATA'); return [cnames[host]]; },
@@ -97,6 +98,20 @@ test('a machine with a certificate per name is asked for each name it has', asyn
   });
   assert.equal((await find('firma-eksempel.no', mx('mail.firma-eksempel.no'), deps))?.imap.host, 'firma-eksempel.no');
   assert.ok(!dialled.includes(`imap.firma-eksempel.no@${at(993)}`), 'a name on another machine is not asked here');
+});
+
+test('a bad certificate for one name does not hide a good one on the same machine', async () => {
+  const at = (port: number) => `${OWN}:${port}`;
+  const hosts = { 'mail.firma-eksempel.no': OWN, 'imap.firma-eksempel.no': OWN };
+  const good = { 'imap.firma-eksempel.no': ['imap.firma-eksempel.no'] };
+  const { deps } = world({ hosts, servers: { [at(993)]: [], [at(465)]: [] }, perName: { [at(993)]: good, [at(465)]: good } });
+  const found = await find('firma-eksempel.no', mx('mx.firma-eksempel.no'), deps);
+  assert.equal(found?.imap.host, 'imap.firma-eksempel.no');
+  assert.equal(found?.smtp.host, 'imap.firma-eksempel.no');
+  // Where nobody answers, another name would only cost another timeout.
+  const gone = world({ hosts });
+  assert.equal(await find('firma-eksempel.no', mx('mx.firma-eksempel.no'), gone.deps), null);
+  assert.equal(gone.dialled.length, 1);
 });
 
 test('the mail host\'s own name for the machine `mail.` is on', async () => {
@@ -219,6 +234,25 @@ test('one slow name server does not hold up the rest', async () => {
   const never = new Promise<never>(() => {});
   const slow: ServerFinderDeps = { ...deps, address: (host) => (host.startsWith('mail.') ? deps.address(host) : never), alias: { ...deps.alias, resolveCname: () => never } };
   assert.equal((await find('firma-eksempel.no', mx('mx.mottak-eksempel.com'), slow))?.imap.host, 'mail.firma-eksempel.no');
+});
+
+test('two names for one machine: it is asked once, under the better one', async () => {
+  const name = (label: string) => `${label}.firma-eksempel.no`;
+  const ask = async (better: string, worse: string, dnsMs: number, hanging?: string) => {
+    const names = [name(better), name(worse)];
+    const { deps, dialled } = world({ hosts: { [name(worse)]: OWN }, servers: { [`${OWN}:993`]: names, [`${OWN}:465`]: names } });
+    const late = new Promise<string>((resolve) => { setTimeout(resolve, dnsMs, OWN); });
+    const address = (host: string) => (host === name(better) ? late : hanging && host === name(hanging) ? new Promise<never>(() => {}) : deps.address(host));
+    const found = await Promise.race([find('firma-eksempel.no', mx(name('mx')), { ...deps, address }), new Promise<null>((resolve) => { setTimeout(resolve, 2000, null); })]);
+    await late;
+    await new Promise((resolve) => setTimeout(resolve, 5));
+    return { host: found?.imap.host, times: dialled.filter((server) => server.endsWith(':993')).length };
+  };
+  assert.deepEqual(await ask('mail', 'imap', 30), { host: name('mail'), times: 1 });
+  assert.deepEqual(await ask('imap', 'mx', 30), { host: name('imap'), times: 1 });
+  // A name server that hardly answers is not waited for, and does not undo the order of the rest.
+  assert.deepEqual(await ask('mail', 'imap', 400), { host: name('imap'), times: 1 });
+  assert.deepEqual(await ask('imap', 'mx', 30, 'mail'), { host: name('imap'), times: 1 });
 });
 
 test('mail. wins over the MX, unless it is much slower', async () => {

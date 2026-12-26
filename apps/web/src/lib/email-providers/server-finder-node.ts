@@ -20,6 +20,14 @@ const PROBE_TIMEOUT_MS = 4000;
 /** Names are asked for all at once, so one slow name server costs this much. */
 const DNS_TIMEOUT_MS = 1500;
 
+const NO: ProbeAnswer = { ok: false, untrusted: false, cert: null };
+
+/**
+ * A server was there and its certificate ended it. Node's codes for that have
+ * an underscore (CERT_HAS_EXPIRED, ERR_SSL_...), the network's do not (ECONNREFUSED).
+ */
+const isCertificateError = (error: unknown) => String((error as { code?: string } | null)?.code ?? '').includes('_');
+
 /** The server's next complete reply; SMTP's may run over several lines. */
 function readReply(socket: net.Socket): Promise<string> {
   return new Promise((resolve, reject) => {
@@ -69,23 +77,23 @@ export async function probeMailServer(
   const secure = { servername: host, rejectUnauthorized: true, ca, ...legacyTlsOptions(host) };
 
   try {
-    if (signal?.aborted) return { ok: false, cert: null };
+    if (signal?.aborted) return NO;
     if (security === 'tls') {
       const socket = await opened(tls.connect({ host: address, port, ...secure }), 'secureConnect');
       const greeting = await readReply(socket);
       socket.write(protocol === 'imap' ? 'A1 LOGOUT\r\n' : 'QUIT\r\n');
-      return (protocol === 'imap' ? /^\* (OK|PREAUTH)\b/i : /^220[ -]/).test(greeting) ? { ok: true } : { ok: false, cert: null };
+      return (protocol === 'imap' ? /^\* (OK|PREAUTH)\b/i : /^220[ -]/).test(greeting) ? { ok: true } : NO;
     }
     const plain = await opened(net.connect({ host: address, port }), 'connect');
-    if (!/^220[ -]/.test(await readReply(plain))) return { ok: false, cert: null };
+    if (!/^220[ -]/.test(await readReply(plain))) return NO;
     plain.write('EHLO mcpemails.com\r\n');
-    if (!/^250[ -]/.test(await readReply(plain))) return { ok: false, cert: null };
+    if (!/^250[ -]/.test(await readReply(plain))) return NO;
     plain.write('STARTTLS\r\n');
-    if (!/^220[ -]/.test(await readReply(plain))) return { ok: false, cert: null };
+    if (!/^220[ -]/.test(await readReply(plain))) return NO;
     await opened(tls.connect({ socket: plain, ...secure }), 'secureConnect');
     return { ok: true };
   } catch (error) {
-    return { ok: false, cert: certFromNameMismatch(error) };
+    return { ok: false, untrusted: isCertificateError(error), cert: certFromNameMismatch(error) };
   } finally {
     timers.forEach(clearTimeout);
     signal?.removeEventListener('abort', close);
