@@ -58,7 +58,7 @@
       [
         "expo-image-picker",
         {
-          "photosPermission": false,
+          "photosPermission": "Choose photos and attach them to an email.",
           "cameraPermission": "Take a photo and attach it to an email.",
           "microphonePermission": false
         }
