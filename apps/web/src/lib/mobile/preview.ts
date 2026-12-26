@@ -4,8 +4,9 @@ import { clip } from './clip';
 import type { Review } from './providers';
 
 // What `verify` releases under a live lease: the sealed push token and, for a
-// phone that shows the subject, its sealed key. A database from before
-// 20261226170000 answers with the token alone.
+// phone that shows the subject, its sealed key. The token alone for a mailbox whose
+// message details this person keeps private, and from a database without
+// 20261226170000.
 export type Released = string | { token: string; previewKey: string };
 export function released(answer: Released): { token: string; previewKey?: string } {
   return typeof answer === 'string' ? { token: answer } : answer;

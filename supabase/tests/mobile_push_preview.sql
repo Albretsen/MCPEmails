@@ -10,7 +10,7 @@
 
 BEGIN;
 
-SELECT plan(38);
+SELECT plan(41);
 
 DELETE FROM vault.secrets WHERE name IN ('app_base_url','functions_base_url','mobile_push_wake_secret','mobile_production_push');
 SELECT vault.create_secret('https://staging.mcpemails.com', 'app_base_url');
@@ -106,6 +106,11 @@ CREATE FUNCTION pg_temp.verify(p_more jsonb, p_platform text DEFAULT 'ios', p_ba
 SELECT is(pg_temp.verify('{}'), '"sealed-token"'::jsonb, 'server code from before this, with the whole claim, still gets the plain token');
 SELECT is(pg_temp.verify('{"withPreview":true}'), '{"token":"sealed-token","previewKey":"sealed-key"}'::jsonb, 'the worker with the lease gets both');
 SELECT is(pg_temp.verify('{"withPreview":true}', 'android'), '{"token":"sealed-token","previewKey":"sealed-other"}'::jsonb, 'each phone its own');
+INSERT INTO public.push_preferences(user_id,inbox_id,payload_mode)
+  VALUES ('e1000000-0000-4000-8000-000000000001','e0000000-0000-4000-8000-0000000000a1','private');
+SELECT is(pg_temp.verify('{"withPreview":true}'), '"sealed-token"'::jsonb, 'a mailbox whose details this person keeps private: the token alone');
+UPDATE public.push_preferences SET payload_mode='rich';
+SELECT is(pg_temp.verify('{"withPreview":true}'), '{"token":"sealed-token","previewKey":"sealed-key"}'::jsonb, 'and both again once details are on');
 SELECT is(pg_temp.verify('{"withPreview":true}', 'ios', 'false'), '"sealed-token"'::jsonb, 'a phone without a key: the token alone');
 SELECT is(pg_temp.verify(jsonb_build_object('withPreview', true, 'lease', gen_random_uuid())), NULL, 'another lease gets nothing');
 SELECT public.mobile_push('register', pg_temp.phone(1));
@@ -128,6 +133,9 @@ CREATE FUNCTION pg_temp.release(p_more jsonb) RETURNS jsonb LANGUAGE sql AS $$
   SELECT public.mobile_notice('verify', j || coalesce(j->'approvals'->0,'{}') || p_more) FROM job $$;
 SELECT is(pg_temp.release('{}'), '"sealed-token"'::jsonb, 'the plain token without asking');
 SELECT is(pg_temp.release('{"withPreview":true}'), '{"token":"sealed-token","previewKey":"sealed-key"}'::jsonb, 'and both when asked');
+UPDATE public.push_preferences SET payload_mode='private';
+SELECT is(pg_temp.release('{"withPreview":true}'), '"sealed-token"'::jsonb, 'but not for a mailbox whose details are private');
+UPDATE public.push_preferences SET payload_mode='rich';
 SELECT is(pg_temp.release('{"withPreview":true,"revision":2}'), NULL, 'another version: neither');
 SELECT is(pg_temp.release(jsonb_build_object('withPreview', true, 'lease', gen_random_uuid())), NULL, 'another lease: neither');
 DELETE FROM mobile_push_private.notice;

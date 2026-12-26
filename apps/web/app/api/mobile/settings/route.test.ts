@@ -683,7 +683,7 @@ test('the subject reaches only a phone that asked for it, sealed for that phone 
 });
 
 test('a preview that cannot be made never holds up the alert, and nothing is logged', async t => {
-  // A key that is damaged, and one that was removed since the job was claimed.
+  // A key that is damaged, and none: removed since the claim, or a mailbox whose details are private.
   for (const previewKey of ['damaged', undefined]) {
     const logged = (['log', 'info', 'warn', 'error'] as const).map(level => t.mock.method(console, level, () => {}));
     const { body, steps } = await apple(t, { job: { preview: true, platform: 'ios' }, previewKey });

@@ -109,6 +109,7 @@ Off until a person turns it on, on one phone. Then the push for a new request al
 | `at` | Send time, ISO with milliseconds. Missing when it goes out at once |
 
 - **Which pushes:** a new request, and a reminder about exactly one. Not a reminder about several, a connection notice or a test.
+- **Which inboxes:** every one where this person has **Show message details** on. For the others `verify` does not release the key.
 - **Same version:** the subject comes from the request the worker loaded, and `verify` confirms that version before anything is sent.
 - **When it cannot be made,** for whatever reason, the alert goes out without it. Nothing about it is logged. A phone that cannot open one shows the generic alert.
 - **Size:** texts are cut between characters. The largest push in the tests is under 3,800 of the 4,096 bytes Apple takes.

@@ -7,9 +7,11 @@
 -- membership delete that row, and a registration without a key clears it.
 --
 -- Only the worker that holds a job's lease can read the key, from the `verify`
--- that also releases the token, and only when it asks with `withPreview`. Server
--- code from before this sends a whole claim back to `verify` and expects the plain
--- token, so what a claim says about the phone has another name (`preview`).
+-- that also releases the token, and only when it asks with `withPreview`. Not for
+-- a mailbox whose "Show message details" this person turned off: that setting is
+-- about every notification. Server code from before this sends a whole claim back
+-- to `verify` and expects the plain token, so what a claim says about the phone
+-- has another name (`preview`).
 --
 -- Additive. Safe to replay, and safe under the old server code. Builds on
 -- 20261224160000. Without the private queue only the last function is made.
@@ -73,7 +75,9 @@ begin
   elsif p_operation='verify' and result is not null and p_data->'withPreview'='true'::jsonb then
     result:=coalesce((select jsonb_build_object('token',result,'previewKey',d.preview_key)
       from mobile_push_private.outbox q join mobile_push_private.device d using(installation)
-      where q.job=(p_data->>'job')::uuid and q.lease=(p_data->>'lease')::uuid and d.preview_key is not null),result);
+      where q.job=(p_data->>'job')::uuid and q.lease=(p_data->>'lease')::uuid and d.preview_key is not null
+        and not exists(select from public.push_preferences p where p.user_id=d.owner_id
+          and p.inbox_id=(p_data->>'mailbox')::uuid and p.payload_mode='private')),result);
   end if;
   return result;
 end $register$;
@@ -95,7 +99,9 @@ begin
     result:=coalesce((select jsonb_build_object('token',result,'previewKey',d.preview_key)
       from mobile_push_private.notice n join mobile_push_private.device d using(installation)
       where n.job=(p_data->>'job')::uuid and n.lease=(p_data->>'lease')::uuid and n.kind='expiring'
-        and d.preview_key is not null),result);
+        and d.preview_key is not null
+        and not exists(select from public.push_preferences p where p.user_id=d.owner_id
+          and p.inbox_id=(p_data->>'mailbox')::uuid and p.payload_mode='private')),result);
   end if;
   return result;
 end $notice$;
