@@ -44,6 +44,13 @@ export const KINDS = ['added', 'improved', 'fixed', 'changed'];
 export const ENTRIES = [
   {
     date: '2026-12-26',
+    kind: 'improved',
+    title: 'A direct link when no calendar is connected',
+    body:
+      'When your assistant asks for your calendar and none is connected, it now gets a link straight to the page where you connect one. Sign in, pick your provider and choose which assistant gets access.',
+  },
+  {
+    date: '2026-12-26',
     kind: 'fixed',
     title: 'Sign-in for 139.com (China Mobile) mailboxes',
     body:
