@@ -3882,6 +3882,50 @@ export type Database = {
         }
         Relationships: []
       }
+      growth_projection_days: {
+        Row: {
+          cash_usd: number
+          day: string
+          live: Json | null
+          mrr_usd: number
+          paying: number
+          taken_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          cash_usd: number
+          day: string
+          live?: Json | null
+          mrr_usd: number
+          paying: number
+          taken_at?: string
+        }
+        Update: {
+          cash_usd?: number
+          day?: string
+          live?: Json | null
+          mrr_usd?: number
+          paying?: number
+          taken_at?: string
+        }
+        Relationships: []
+      }
+      growth_projections: {
+        Row: {
+          made_at: string
+          payload: NonNullable<Json>
+        }
+        ComputedFields: never
+        Insert: {
+          made_at: string
+          payload: NonNullable<Json>
+        }
+        Update: {
+          made_at?: string
+          payload?: NonNullable<Json>
+        }
+        Relationships: []
+      }
       growth_tool_daily: {
         Row: {
           calls: number
@@ -10041,6 +10085,10 @@ export type Database = {
           total_users: number
           total_users_prior: number
         }[]
+      }
+      growth_projection_people: {
+        Args: { p_ages: number[]; p_from: string }
+        Returns: Json
       }
       growth_provider_funnel: {
         Args: { p_days: number }
