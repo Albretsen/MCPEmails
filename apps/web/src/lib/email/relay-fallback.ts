@@ -23,15 +23,16 @@
  *
  * Only failures where no credential was judged on its merits:
  *
- *   - CONNECTION_TIMEOUT and CONNECTION_REFUSED, at any phase: the server never
- *     answered, or went quiet, or a firewall turned us away.
+ *   - CONNECTION_TIMEOUT and CONNECTION_REFUSED: the server never answered, or
+ *     a firewall turned us away.
  *   - A greeting that turned us away (Orange's `550 Service refused. OFR_99`).
  *   - A login refusal that names where we connect from, not the password
  *     (`provider_refused_signin`, or text {@link isOriginRefusalText} matches,
  *     such as Telenor's `threshold limitation`).
  *
- * Never: a plain wrong password (it would only add a failed sign-in against the
- * customer's account), a TLS failure (in practice an expired or mismatched
+ * Never: a plain wrong password, or a server still weighing the password when
+ * the time was up (it would only add a failed sign-in against the customer's
+ * account), a TLS failure (in practice an expired or mismatched
  * certificate, which the tunnel reaches unchanged), or a name that does not
  * resolve.
  */
@@ -49,6 +50,8 @@ import {
 } from './mail-relay.ts';
 import {
   detectTransport,
+  reachedSignIn,
+  timedOutAtSignIn,
   transportPlan,
   type MailSecurity,
   type TransportAttemptOutcome,
@@ -112,6 +115,7 @@ export interface DirectFailure {
  */
 export function shouldTryRelayAfter(failure: DirectFailure, authReason?: string | null): boolean {
   const code = String(failure.code ?? '').toUpperCase();
+  if (timedOutAtSignIn(failure)) return false;
   if (code === 'CONNECTION_TIMEOUT' || code === 'CONNECTION_REFUSED') return true;
   if ((code === 'SMTP_PROTOCOL_ERROR' || code === 'IMAP_PROTOCOL_ERROR') && failure.phase === 'greeting') {
     return true;
@@ -392,10 +396,7 @@ export async function detectWithRelay<R extends DirectFailure & { ok: boolean }>
   if (relay && knownRoute) {
     const relayed = await viaRelay(relay, knownRoute);
     if (!relayed.relayDown || knownRoute === 'listed') {
-      const failedThere =
-        !relayed.relayDown &&
-        !relayed.detection.result.ok &&
-        String(relayed.detection.result.code).toUpperCase() !== 'AUTH_FAILED';
+      const failedThere = !relayed.relayDown && !reachedSignIn(relayed.detection.result);
       return { detection: relayed.detection, route: knownRoute, ...(failedThere ? { relayAlsoFailed: true } : {}) };
     }
   }
@@ -406,14 +407,14 @@ export async function detectWithRelay<R extends DirectFailure & { ok: boolean }>
   if (direct.result.ok || knownRoute || !relay) return { detection: direct, route: null };
   // The relay's filter refuses IP literals, so the retry could only fail.
   if (isIP(normalizeHost(host).replace(/^\[|\]$/g, '')) !== 0) return { detection: direct, route: null };
-  if (!shouldTryRelayAfter(direct.result, opts.authReasonOf(direct.result))) return { detection: direct, route: null };
+  if (!shouldTryRelayAfter(direct.last, opts.authReasonOf(direct.last))) return { detection: direct, route: null };
 
   const retried = await viaRelay(relay, 'fallback');
   if (retried.detection.result.ok) {
-    if (db) await learnRelayHost(db, host, protocol, describeDirectFailure(direct.result));
+    if (db) await learnRelayHost(db, host, protocol, describeDirectFailure(direct.last));
     return { detection: retried.detection, route: 'fallback' };
   }
-  if (!retried.relayDown && String(retried.detection.result.code).toUpperCase() === 'AUTH_FAILED') {
+  if (!retried.relayDown && reachedSignIn(retried.detection.result)) {
     return { detection: retried.detection, route: 'fallback' };
   }
   return { detection: direct, route: null, ...(retried.relayDown ? {} : { relayAlsoFailed: true }) };

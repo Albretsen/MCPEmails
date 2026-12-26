@@ -15,6 +15,7 @@ import { validateSmtpCredential, type SmtpValidationResult } from '@/lib/email/v
 import { normalizeSecurity, parseConnectionMode, usesImap, usesSmtp, type ConnectionMode } from '@/lib/email/connection-config';
 import { mailRelayConfigFromEnv } from '@/lib/email/mail-relay';
 import { detectWithRelay, refreshLearnedRelayHosts } from '@/lib/email/relay-fallback';
+import { reachedSignIn } from '@/lib/email/transport-autodetect';
 import { guardMailHost } from '@/lib/email/host-guard';
 import { certificateNames, displayCertHost, findCertHostAlias, type CertNameSource } from '@/lib/email/cert-host-alias';
 import { connectFailureContext } from '@/lib/email/auth-failure-help';
@@ -60,11 +61,11 @@ async function storedRelayMode(
  * project's Root Directory is apps/web, so a repo-root vercel.json is never
  * loaded and its maxDuration values silently do nothing.
  *
- * 90 rather than 60 since the relay retry (lib/email/relay-fallback.ts): a host
- * that refuses our address can spend the direct detection budget and then one
- * relayed attempt, on each of IMAP and SMTP.
+ * 120: on each of IMAP and SMTP, a host that refuses our address can spend the
+ * direct detection budget and then one relayed attempt (lib/email/relay-fallback.ts),
+ * with 20 seconds more for a server that is slow to judge the password.
  */
-export const maxDuration = 90;
+export const maxDuration = 120;
 
 /**
  * POST /api/inboxes/imap
@@ -383,10 +384,10 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
       const aliasGuard = alias ? await guardMailHost(alias, { protocol: 'imap', port: imapPort }) : null;
       if (alias && aliasGuard?.ok) {
         const retry = await detectImap(alias, aliasGuard.address);
-        // Adopted when the new name got us past TLS: a success, or a login the
-        // server itself refused. Then the password is the problem, and the
-        // panel should say that rather than repeat the certificate error.
-        if (retry.detection.result.ok || retry.detection.result.code === 'AUTH_FAILED') {
+        // Adopted when the new name got us as far as the login: a success, or
+        // one the server refused or was too slow to judge. The panel should
+        // say that rather than repeat the certificate error.
+        if (reachedSignIn(retry.detection.result)) {
           ({ detection: imapDetection, route: imapRoute, relayAlsoFailed: imapRelayAlsoFailed } = retry);
           // The outgoing server is almost always the same machine under the
           // same typed name; it gets the same name, guarded on its own port.
@@ -546,7 +547,7 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
       const aliasGuard = alias ? await guardMailHost(alias, { protocol: 'smtp', port: smtpPort }) : null;
       if (alias && aliasGuard?.ok) {
         const retry = await detectSmtp(alias, aliasGuard.address);
-        if (retry.detection.result.ok || retry.detection.result.code === 'AUTH_FAILED') {
+        if (reachedSignIn(retry.detection.result)) {
           ({ detection: smtpDetection, route: smtpRoute, relayAlsoFailed: smtpRelayAlsoFailed } = retry);
           smtpHost = alias;
           smtpHostCorrected = true;

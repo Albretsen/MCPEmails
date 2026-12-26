@@ -80,8 +80,9 @@ export function SuccessMark({ size = 22 }) {
 /**
  * A5 on failure: the classifier's one-line fix, its links, and the named
  * fallbacks. The address stays in the field, so a retry is one paste.
+ * `failure.held`: nothing was sent yet, and Connect again sends it (InboxStep).
  */
-export function FailurePanel({ returnTo, panelRef, failure, failures, kind, funnelProvider, onReadOnly, onDifferentInbox, onSeePlans = null, mobile = false }) {
+export function FailurePanel({ returnTo, panelRef, failure, failures, kind, funnelProvider, onReadOnly, onDifferentInbox, onSeePlans = null, mobile = false, onClickCapture }) {
   const t = useTranslations('onboarding.steps.inbox');
   const provider = failure.provider || t(`kinds.${kind}`);
   // Opened from the app, which is still signed in: reopen it there. The web
@@ -99,7 +100,7 @@ export function FailurePanel({ returnTo, panelRef, failure, failures, kind, funn
   }) ?? `mailto:${SUPPORT_EMAIL}`;
 
   return (
-    <div ref={panelRef} tabIndex={-1} className="onb-failure" role="alert" data-testid="onb-failure" data-message={failure.message}>
+    <div ref={panelRef} tabIndex={-1} className="onb-failure" role="alert" data-testid="onb-failure" data-message={failure.message} data-held={failure.held ? 'true' : undefined} onClickCapture={onClickCapture}>
       <p className="onb-fail">{t(ended ? 'fail.sessionExpiredMobile' : `fail.${failure.message}`, { provider })}</p>
       {failure.links.length > 0 && (
         <ul className="onb-fix-links">
@@ -121,7 +122,7 @@ export function FailurePanel({ returnTo, panelRef, failure, failures, kind, funn
       {failure.message === 'sessionExpired' && !ended && (
         <p><a className="onb-ext-link" href={`/login?redirect=${encodeURIComponent(returnTo?.startsWith('/authorize?') ? returnTo : '/onboarding')}`}>{t('fail.signIn')}</a></p>
       )}
-      {failure.passwordProblem && <p className="onb-hint">{t('fail.kept')}</p>}
+      {failure.passwordProblem && <p className="onb-hint">{t(failure.held ? 'fail.held' : 'fail.kept')}</p>}
       <div className="onb-actions">
         {/* Flow B: the inbox cap opens the dashboard's upgrade panel (with
             Continue on Free) instead of leaving a dead end. */}

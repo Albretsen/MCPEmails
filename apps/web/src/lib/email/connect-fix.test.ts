@@ -277,6 +277,38 @@ const ROWS: RowCase[] = [
     row: 'smtp_rejected', provider: null, steps: ['connect.fix.smtp.readingOk', 'connect.fix.smtp.username', 'connect.fix.smtp.readOnly'],
     offerReceiveOnly: true, passwordProblem: false,
   },
+  {
+    name: 'SMTP rejected after IMAP OK, a provider we have steps for: its steps, the password stays, reading only is offered',
+    input: { email: 'a@firm.example', imapHost: 'imap.ionos.de', smtpHost: 'smtp.ionos.de', phase: 'smtp_authentication', imapOk: true, connectionMode: 'both' },
+    row: 'ionos_password_rejected', provider: 'ionos', offerReceiveOnly: true, passwordProblem: false,
+    steps: ['connect.fix.smtp.readingOk', 'connect.fix.ionos.password', 'connect.authHelpWhereIonos', 'connect.fix.fullAddress', 'connect.fix.smtp.readOnly'],
+  },
+  {
+    name: 'SMTP wants another login after IMAP OK: not the login that just worked',
+    input: { email: 'a@firm.example', imapHost: 'mail.firm.example', smtpHost: 'mail.firm.example', reason: 'login_username_required', phase: 'smtp_authentication', imapOk: true, connectionMode: 'both' },
+    row: 'smtp_rejected', offerReceiveOnly: true, passwordProblem: false,
+  },
+  // Providers whose steps live in connect-step-zero.ts only
+  {
+    name: 'Naver', input: { email: 'a@naver.com', imapHost: 'imap.naver.com' }, row: 'guide_naver', provider: null,
+    steps: ['connect.step0.twoStep', 'connect.step0.imap', 'connect.step0.appPassword'], links: [], passwordProblem: true,
+  },
+  { name: 'Daum', input: { email: 'a@hanmail.net', imapHost: 'imap.daum.net' }, row: 'guide_daum', steps: ['connect.step0.imap', 'connect.step0.appPassword'] },
+  { name: 'Kakao', input: { email: 'a@kakao.com', imapHost: 'imap.kakao.com' }, row: 'guide_kakao', links: ['kakao_settings'] },
+  { name: 'NetEase', input: { email: 'a@163.com', imapHost: 'imap.163.com' }, row: 'guide_netease', steps: ['connect.step0.imap', 'connect.step0.code'] },
+  { name: 'AT&T', input: { email: 'a@sbcglobal.net', imapHost: 'imap.mail.att.net' }, row: 'guide_att', steps: ['connect.step0.attKey'], links: ['att_settings'] },
+  { name: 'Virgin Media', input: { email: 'a@ntlworld.com', imapHost: 'imap.virginmedia.com' }, row: 'guide_virgin_media', steps: ['connect.step0.virginMedia'] },
+  { name: 'Domeneshop', input: { email: 'a@firm.example', imapHost: 'imap.domeneshop.no' }, row: 'guide_domeneshop', steps: ['connect.step0.domeneshopUsername'] },
+  // It has the password and is slow to judge it
+  {
+    name: 'slow sign-in on IMAP', input: { errorCode: 'connection_timeout', reason: null, phase: 'authentication', host: 'mail.firm.example', email: 'a@firm.example' },
+    row: 'sign_in_slow', steps: ['connect.fix.signInSlow'], offerReceiveOnly: false, passwordProblem: false,
+  },
+  {
+    name: 'slow sign-in on SMTP after IMAP OK: reading only is offered',
+    input: { errorCode: 'connection_timeout', reason: null, phase: 'smtp_authentication', imapOk: true, host: 'smtp.firm.example', email: 'a@firm.example', connectionMode: 'both' },
+    row: 'sign_in_slow', steps: ['connect.fix.signInSlow', 'connect.fix.smtp.readOnly'], offerReceiveOnly: true,
+  },
   // Transport
   {
     name: 'tcp, relay not tried', input: { errorCode: 'connection_timeout', reason: null, phase: 'tcp', host: 'mail.firm.example', email: 'a@firm.example' },
@@ -305,6 +337,11 @@ const ROWS: RowCase[] = [
   { name: 'weak IMAP key exchange', input: { errorCode: 'tls_dh_key_too_small', reason: null, phase: 'tls' },
     row: 'tls_weak_dh', steps: ['connect.fix.tls.weakDh'], passwordProblem: false },
   { name: 'tls on SMTP, branded card', input: { card: 'gmail', errorCode: 'tls_handshake_failed', reason: null, phase: 'smtp_tls' }, row: 'tls', steps: ['connect.fix.tls.tried'] },
+  {
+    name: 'tls on SMTP after IMAP OK: reading only is offered',
+    input: { errorCode: 'tls_handshake_failed', reason: null, phase: 'smtp_tls', imapOk: true, email: 'a@firm.example', connectionMode: 'both' },
+    row: 'tls', steps: ['connect.fix.tls.tried', 'connect.fix.tls.next', 'connect.fix.smtp.readOnly'], offerReceiveOnly: true,
+  },
 ];
 
 for (const c of ROWS) {
@@ -352,6 +389,9 @@ test('reading only is never offered on a branded card or a one-sided connection'
   assert.equal(fix({ card: 'yahoo', errorCode: 'connection_refused', reason: null, phase: 'smtp_tcp' })?.offerReceiveOnly, false);
   assert.equal(fix({ errorCode: 'connection_refused', reason: null, phase: 'smtp_tcp', connectionMode: 'smtp' })?.offerReceiveOnly, false);
   assert.equal(fix({ phase: 'smtp_authentication', imapOk: true, connectionMode: 'imap', email: 'a@firm.example', imapHost: 'mail.firm.example' })?.offerReceiveOnly, false);
+  const gmail = fix({ card: 'gmail', phase: 'smtp_authentication', imapOk: true, connectionMode: 'both', email: 'a@gmail.com' });
+  assert.equal(gmail?.offerReceiveOnly, false);
+  assert.equal(keys(gmail).includes('connect.fix.smtp.readOnly'), false);
 });
 
 test('a host is never a password: the blocked sentence needs the relay to have failed', () => {

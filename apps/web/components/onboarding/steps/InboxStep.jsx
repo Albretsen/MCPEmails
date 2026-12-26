@@ -12,7 +12,9 @@ import {
   isCompleteAddress,
   isMicrosoftKind,
   kindFromProviderSlug,
+  panelGuide,
 } from '@/lib/onboarding/inbox-detect';
+import { suggestAddress } from '@/lib/onboarding/address-typo';
 import { appPasswordFormatWarning, passwordForSubmit, takesAppPassword } from '@/lib/onboarding/app-password-format';
 import { describeConnectFailure } from '@/lib/onboarding/connect-failure';
 import { ZOHO_REGIONS, zohoHosts, zohoSettingsFromHost } from '@/lib/email-providers/imap-presets';
@@ -30,9 +32,12 @@ import { SECOND_INBOX_DASHBOARD_HREF } from '@/lib/onboarding/second-inbox.mjs';
  *      prefill. The provider comes from the address: the browser's table first
  *      (instant), then GET /api/onboarding/detect (MX, SRV, ISPDB). A compact
  *      provider list appears only when detection finds nothing. ?provider=
- *      preselects a panel until an address says otherwise.
+ *      preselects a panel until an address says otherwise. A slip of a common
+ *      domain (gmail.con) gets a one-tap "Did you mean".
  *  A4  ProviderPanel: the steps, never collapsed, with tracked links. A trust
- *      panel at the password field and a format warning that never blocks.
+ *      panel at the password field, and a format warning. A password that
+ *      cannot be an app password is held back once, before it is sent;
+ *      Connect again sends it.
  *  A5  The dashboard's own connect routes. Checks tick as they pass, then a
  *      proof card (message count, newest three subjects). On failure the
  *      classifier's fix, reading-only and different-inbox fallbacks, and after
@@ -51,6 +56,7 @@ import { SECOND_INBOX_DASHBOARD_HREF } from '@/lib/onboarding/second-inbox.mjs';
  */
 const CHOOSER_KINDS = ['gmail', 'icloud', 'yahoo', 'outlook', 'microsoft365', 'gmx', 'fastmail', 'zoho', 'yandex', 'mailbox.org', 'aol', 'web_de', 'imap'];
 const DEFAULT_MANUAL = { imapHost: '', imapPort: 993, smtpHost: '', smtpPort: 465, username: '' };
+const DOUBLE_CLICK_MS = 800;
 
 export function InboxStep({ step, status, refreshStatus, provider, userEmail, goNext, goTo, variant, secondInbox = false, finish, returnTo = null, onProof = null }) {
   const t = useTranslations('onboarding');
@@ -133,6 +139,7 @@ function ConnectInbox({ step, refreshStatus, provider, userEmail, goNext, onSeeP
   const [email, setEmail] = useState('');
   const [detected, setDetected] = useState(null);
   const [detecting, setDetecting] = useState(false);
+  const [suggested, setSuggested] = useState({ from: '', address: null });
   const [choice, setChoice] = useState(null);
   const [showChooser, setShowChooser] = useState(false);
 
@@ -151,6 +158,9 @@ function ConnectInbox({ step, refreshStatus, provider, userEmail, goNext, onSeeP
   const emailRef = useRef(null);
   const passwordRef = useRef(null);
   const failureRef = useRef(null);
+  // The password `submit` held back once, and when. Connect again on the same
+  // one sends it.
+  const heldRef = useRef(null);
   const visitingProvider = useRef(false);
   useEffect(() => {
     if (!mobile) return;
@@ -219,6 +229,13 @@ function ConnectInbox({ step, refreshStatus, provider, userEmail, goNext, onSeeP
     };
   }, [email]);
 
+  // Once the typing stops: gmail.co is on the way to gmail.com.
+  useEffect(() => {
+    const timer = setTimeout(() => setSuggested({ from: email, address: suggestAddress(email) }), 600);
+    return () => clearTimeout(timer);
+  }, [email]);
+  const suggestion = suggested.from === email ? suggested.address : null;
+
   const detectionFailed = Boolean(detected && detected.source === 'none' && !detected.settings);
   const kind = choice === 'mailbox.org' ? 'imap' : choice ?? (detected && !detectionFailed ? detected.kind : null) ?? urlKind ?? (detectionFailed ? 'imap' : null);
   const baseDetection = useMemo(() => {
@@ -237,6 +254,7 @@ function ConnectInbox({ step, refreshStatus, provider, userEmail, goNext, onSeeP
   const changeZoho = fields => {
     setManual(current => ({ ...current, ...fields }));
     setPassword('');
+    heldRef.current = null;
     setReveal(false);
     setFailure(null);
   };
@@ -244,6 +262,7 @@ function ConnectInbox({ step, refreshStatus, provider, userEmail, goNext, onSeeP
   const label = detection?.label || (kind ? t(`kinds.${kind}`) : '');
   const chooserVisible = showChooser || (detectionFailed && !choice && !urlKind);
   const needsManual = kind === 'imap' && !detection?.settings;
+  const guide = panelGuide(kind, email, detection?.settings);
 
   // provider_selected once per panel shown, as the dashboard modal records it.
   useEffect(() => {
@@ -254,11 +273,12 @@ function ConnectInbox({ step, refreshStatus, provider, userEmail, goNext, onSeeP
   }, [kind, funnelProvider]);
 
   const formatWarning = appPasswordFormatWarning(kind, password);
-  const appSecret = takesAppPassword(kind) || kind === 'web_de' || kind === 'gmx';
+  const appSecret = takesAppPassword(kind) || kind === 'web_de' || kind === 'gmx' || guide?.secret === 'app';
 
   const differentInbox = useCallback(() => {
     setEmail('');
     setPassword('');
+    heldRef.current = null;
     setDetected(null);
     setChoice(null);
     setShowChooser(false);
@@ -273,12 +293,21 @@ function ConnectInbox({ step, refreshStatus, provider, userEmail, goNext, onSeeP
   const pick = (next) => {
     // Changing the destination must never send an old credential to a new host.
     setPassword('');
+    heldRef.current = null;
     setReveal(false);
     setAdvanced(false);
     setManual(DEFAULT_MANUAL);
     setChoice(next);
     setShowChooser(false);
     setFailure(null);
+  };
+
+  // The held message slides in under the pointer, so the second click of a
+  // double click on Connect lands on it. It is not meant for its links.
+  const ignoreDoubleClick = (e) => {
+    if (!failure?.held || Date.now() - heldRef.current?.at >= DOUBLE_CLICK_MS) return;
+    e.preventDefault();
+    e.stopPropagation();
   };
 
   const submit = async (readOnly = false) => {
@@ -293,6 +322,31 @@ function ConnectInbox({ step, refreshStatus, provider, userEmail, goNext, onSeeP
     }
     const request = connectRequestFor({ detection, email, password: secret, readOnly, manual: { ...manual } });
     if (!request) return;
+    const describe = (result) => describeConnectFailure({
+      result,
+      kind,
+      customDomain: detection.customDomain,
+      // "firma.no did not accept that password", not "Other (IMAP) did not".
+      providerLabel: detection.label || (kind === 'imap' ? emailDomain(email) : label),
+      email,
+      guide,
+      imapHost: request.body.imapHost ?? detection.settings?.imapHost ?? null,
+      smtpHost: request.body.smtpHost ?? detection.settings?.smtpHost ?? null,
+      readOnly,
+    });
+
+    // It cannot be this provider's app password, so the server would refuse it
+    // and count a failed login. Say so first, with the same fix and links a
+    // refusal shows. Once per password: Connect again on the same one sends it,
+    // so this never stops a valid but unusual one (ConnectModal, shapeWarnedFor).
+    // The second click of a double click is not "again".
+    const now = Date.now();
+    if (formatWarning && (heldRef.current?.secret !== secret || now - heldRef.current.at < DOUBLE_CLICK_MS)) {
+      heldRef.current = { secret, at: now };
+      const reason = formatWarning === 'account_password' ? 'account_password_used' : 'app_password_length';
+      setFailure({ ...describe({ ok: false, status: 422, data: { error_code: 'auth_failed', auth_reason: reason } }), held: true });
+      return;
+    }
 
     setFailure(null);
     setPhase('connecting');
@@ -312,19 +366,13 @@ function ConnectInbox({ step, refreshStatus, provider, userEmail, goNext, onSeeP
     }
 
     if (!result.ok) {
-      const described = describeConnectFailure({
-        result,
-        kind,
-        customDomain: detection.customDomain,
-        providerLabel: label,
-        email,
-        imapHost: request.body.imapHost ?? detection.settings?.imapHost ?? null,
-        smtpHost: request.body.smtpHost ?? detection.settings?.smtpHost ?? null,
-        readOnly,
-      });
+      const described = describe(result);
       setFailure(described);
       setFailures((n) => n + 1);
-      if (described.passwordProblem) setPassword('');
+      if (described.passwordProblem) {
+        setPassword('');
+        heldRef.current = null;
+      }
       setPhase('form');
       return;
     }
@@ -411,6 +459,7 @@ function ConnectInbox({ step, refreshStatus, provider, userEmail, goNext, onSeeP
           onChange={(e) => {
             setDetected(null);
             setPassword('');
+            heldRef.current = null;
             setReveal(false);
             setManual(DEFAULT_MANUAL);
             setAdvanced(false);
@@ -423,7 +472,14 @@ function ConnectInbox({ step, refreshStatus, provider, userEmail, goNext, onSeeP
           }}
           data-testid="onb-email"
         />
-        {userEmail && email.trim().toLowerCase() !== userEmail.toLowerCase() && (
+        {suggestion && (
+          <div className="onb-chips">
+            <button type="button" className="onb-chip-btn" onClick={() => { differentInbox(); setEmail(suggestion); }} data-testid="onb-use-suggestion">
+              {t('didYouMean', { address: suggestion })}
+            </button>
+          </div>
+        )}
+        {userEmail && !suggestion && email.trim().toLowerCase() !== userEmail.toLowerCase() && (
           <div className="onb-chips">
             <button type="button" className="onb-chip-btn" onClick={() => { differentInbox(); setEmail(userEmail); }} data-testid="onb-use-signup">
               {t('useSignup', { address: userEmail })}
@@ -475,6 +531,7 @@ function ConnectInbox({ step, refreshStatus, provider, userEmail, goNext, onSeeP
             label={label}
             email={email}
             settings={detection?.settings ?? null}
+            guide={guide}
             funnelProvider={funnelProvider}
             onDifferentInbox={differentInbox}
             outlookError={outlookError}
@@ -504,7 +561,7 @@ function ConnectInbox({ step, refreshStatus, provider, userEmail, goNext, onSeeP
               </div>
             )}
             <label className="onb-label" htmlFor="onb-mailbox-secret">
-              {appSecret ? t('password.labelApp') : t('password.labelMailbox')}
+              {t(guide?.secret === 'code' ? 'password.labelCode' : appSecret ? 'password.labelApp' : 'password.labelMailbox')}
             </label>
             <div className="onb-secret">
               <input
@@ -529,7 +586,7 @@ function ConnectInbox({ step, refreshStatus, provider, userEmail, goNext, onSeeP
               </button>
             </div>
             <p id="onb-secret-hint" className="onb-hint">{t('password.spaces')}</p>
-            {formatWarning && (
+            {formatWarning && !failure?.held && (
               <p className="onb-warn" data-testid="onb-format-warning">
                 {kind === 'fastmail' ? t('imap.fastmail') : formatWarning === 'account_password' ? t('password.warnAccount', { provider: label }) : t('password.warnLength')}{' '}
                 {t('password.warnNote')}
@@ -572,6 +629,7 @@ function ConnectInbox({ step, refreshStatus, provider, userEmail, goNext, onSeeP
                 onDifferentInbox={differentInbox}
                 onSeePlans={onSeePlans}
                 mobile={mobile}
+                onClickCapture={ignoreDoubleClick}
               />
             )}
 

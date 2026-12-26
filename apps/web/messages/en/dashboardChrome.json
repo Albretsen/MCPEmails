@@ -545,6 +545,7 @@
         "blocked": "Your mail server does not accept connections from our servers. This is common with school and company mail servers.",
         "blockedNext": "Ask your IT team to allow access from outside, or connect a different address."
       },
+      "signInSlow": "{host} did not finish the sign-in in time. Some mail servers do this after a wrong password. Check the password, wait a few minutes, then test again.",
       "certName": {
         "for": "The certificate is for {certHost}, not {host}.",
         "next": "Ask your provider for the mail server name, then test again."
@@ -629,7 +630,7 @@
       "title": "Before you connect",
       "openSettings": "Open {provider} settings",
       "twoStep": "Turn on 2-step verification for your {provider} account.",
-      "imap": "In your {provider} mail settings, turn on IMAP access for mail apps.",
+      "imap": "Turn on IMAP access for mail apps in your {provider} settings.",
       "appPassword": "Create an app password and paste it below. Your normal {provider} password will not work.",
       "appPasswordIfTwoStep": "Use your {provider} password. If 2-step verification is on, create an app password and use that instead.",
       "code": "Paste the authorization code {provider} shows you. Your login password will not work.",

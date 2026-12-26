@@ -786,7 +786,7 @@ export function AuthorizeApp({
   }
   const clientBadge = (
     <div className="az-client-id" style={{
-      display: 'flex', alignItems: 'center', gap: 10, marginBottom: 16,
+      display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '4px 10px', marginBottom: 16,
       padding: '10px 12px', borderRadius: 8,
       background: 'var(--ink-25)', border: '1px solid var(--border-1)',
     }}>
@@ -800,7 +800,8 @@ export function AuthorizeApp({
       </span>
       <code className="mono" style={{
         fontFamily: 'var(--font-mono)', fontSize: 12, color: 'var(--fg-2)',
-        marginLeft: 'auto',
+        // Never wider than a phone: it pushed the whole card off the screen.
+        marginLeft: 'auto', overflowWrap: 'anywhere',
       }}>
         {client.client_id}
       </code>

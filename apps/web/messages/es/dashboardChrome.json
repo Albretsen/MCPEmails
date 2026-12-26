@@ -545,6 +545,7 @@
         "blocked": "Tu servidor de correo no acepta conexiones desde nuestros servidores. Es habitual en servidores de correo de centros educativos y empresas.",
         "blockedNext": "Pide a tu equipo de TI que permita el acceso desde fuera, o conecta otra dirección."
       },
+      "signInSlow": "{host} no completó el inicio de sesión a tiempo. Algunos servidores de correo hacen esto tras una contraseña incorrecta. Revisa la contraseña, espera unos minutos y prueba de nuevo.",
       "certName": {
         "for": "El certificado es para {certHost}, no para {host}.",
         "next": "Pide a tu proveedor el nombre del servidor de correo y vuelve a probar."
