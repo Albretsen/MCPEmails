@@ -39,6 +39,7 @@ import { assistantHints, createAssistantCache } from './src/onboarding/assistant
 import { AssistantCache } from './src/onboarding/useAssistantStatus';
 import { Dashboard } from './src/settings/Dashboard';
 import { decisions } from './src/settings/decisions';
+import { settle } from './src/settings/signingOut';
 import { automaticOnLaunch, developmentAvailable, useAuth } from './src/auth/useAuth';
 import { Breeze, useBreeze } from './src/ui/Breeze';
 import { ReducedMotion, useReducedMotion } from './src/ui/Motion';
@@ -406,7 +407,7 @@ function AppContent({ preview, exit, mode, changeMode }: {
   useEffect(() => {
     if (auth.status === 'signingOut' || auth.status === 'signedOut') { void hints.clear(); typed.clear(); forgetFiles(); forgetChoices(); places.clear(); clearLaunch(); }
   }, [auth.status]);
-  // Nothing of the account that was left is said or decided any more. What was done just before is told first (settings/leaving.ts).
+  // Nothing of the account that was left is said or decided any more. What was done just before is told first (settings/signingOut.ts).
   useEffect(() => {
     if (auth.status === 'signedOut') { decisions.clear(); undo.clear(); }
   }, [auth.status]);
@@ -416,6 +417,7 @@ function AppContent({ preview, exit, mode, changeMode }: {
     if (switching.current || (auth.status !== 'signedIn' && auth.status !== 'signedOut')) return;
     switching.current = true;
     try {
+      if (auth.status === 'signedIn' && !await settle(undo)) return;
       if (!auth.signedOut()) await auth.signOut();
       // Never leave an account mounted in memory if secure removal failed.
       if (auth.signedOut()) changeMode();

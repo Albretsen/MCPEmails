@@ -41,7 +41,7 @@ Simulator builds do not require a device provisioning profile. For a physical iP
 
 The app asks for a store rating with the system popup only, right after a person's own approval empties Attention. The rules are in `apps/mobile/src/rating/policy.ts`. The counts stay on the phone. Never add a button, a question or a reward: [Apple 5.6.1](https://developer.apple.com/app-store/review/guidelines/) and [Google Play](https://developer.android.com/guide/playcore/in-app-review) forbid it.
 
-To see it in a development build, start Metro with `EXPO_PUBLIC_RATING_TEST=enabled`, approve the last request in Attention and leave the screen alone for five seconds. This skips the waiting rules and works with the staging account. Metro prints `Store rating:` and the outcome. iOS always shows the popup in a development build. Android shows it only for a build installed from Google Play, such as internal testing. TestFlight never shows it.
+To see it in a development build, start Metro with `EXPO_PUBLIC_RATING_TEST=enabled`, approve the last request in Attention and leave the screen alone. The popup comes two seconds after the card at the bottom has said Sent and left. This skips the waiting rules and works with the staging account. Metro prints `Store rating:` and the outcome. iOS always shows the popup in a development build. Android shows it only for a build installed from Google Play, such as internal testing. TestFlight never shows it.
 
 ## Widget, icon menu and launch screen
 

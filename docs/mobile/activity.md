@@ -59,7 +59,7 @@ Deploy the web app before client-api.
 
 ## Renewing an expired request
 
-An expired request can be put back up for approval from its Activity details. `PATCH /api/mobile/settings` with `action: 'renew'` and the request's id, mailbox, creation time and revision creates a new pending request with the same encrypted message and a full approval window. Nothing is sent. Someone then reviews and approves it in Attention.
+An expired request can be put back up for approval from its Activity details, or on its own page when it [runs out there](attention.md#when-a-request-runs-out). `PATCH /api/mobile/settings` with `action: 'renew'` and the request's id, mailbox, creation time and revision creates a new pending request with the same encrypted message and a full approval window. Nothing is sent. Someone then reviews and approves it in Attention.
 
 - **How long.** 7 days after the deadline. Retention then empties the message, and Activity stops offering it. A request renewed and expired again starts a new 7 days.
 - **Entry fields.** `canRenew` is true when the phone may offer it. `renewedAs` is the id of the request that replaced it. Builds 11 and 14 ignore both.
