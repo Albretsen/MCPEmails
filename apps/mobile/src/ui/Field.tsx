@@ -6,6 +6,8 @@ type Input = ComponentRef<typeof TextInput>;
 type Props = Omit<TextInputProps, 'value' | 'defaultValue' | 'onChangeText'> & {
   value: string;
   onChangeText: (text: string) => void;
+  /** Counts up when the app takes what was typed out of the field. `value` can then be the same as before. */
+  taken?: number;
   ref?: Ref<Input>;
 };
 
@@ -20,7 +22,7 @@ type Props = Omit<TextInputProps, 'value' | 'defaultValue' | 'onChangeText'> & {
 // types in. A field in use keeps its focus: clear() empties it, and the text it
 // started with goes too. Android would otherwise write that text back with the
 // next layout when nothing was typed since (its count of typed text is still 0).
-export function Field({ value, onChangeText, ref, ...props }: Props) {
+export function Field({ value, onChangeText, taken, ref, ...props }: Props) {
   const input = useRef<Input>(null);
   const [typed] = useState(() => typing(value));
   const [id, startOver] = useState(0);
@@ -32,7 +34,7 @@ export function Field({ value, onChangeText, ref, ...props }: Props) {
     if (value || !input.current?.isFocused()) return startOver(last => last + 1);
     input.current.clear();
     clear(last => last + 1);
-  }, [value, typed]);
+  }, [value, typed, taken]);
   // Without rejectResponderTermination={false} an iPhone field keeps the touch when the page
   // starts to scroll under the finger, takes the end of that scroll for a tap and opens the keyboard.
   return <TextInput rejectResponderTermination={false} {...props} key={id} ref={input}

@@ -53,6 +53,17 @@ test('text set by the app is what a new field starts with', () => {
   assert.equal(field.startWith('1'), 'b');
 });
 
+test('text that is taken out at once is emptied, though the value is what it was', () => {
+  // A paste in an empty recipient field: the addresses are chips now, and were still in the field as text.
+  const field = typing('');
+  field.add('maya@example.com, sam@example.com');
+  assert(field.changedByApp(''));
+  assert.match(readFileSync('src/ui/Field.tsx', 'utf8'), /\}, \[value, typed, taken\]\);/);
+  const recipients = readFileSync('src/approval/Recipients.tsx', 'utf8');
+  assert.match(recipients, /taken\.current = \{ key, text: next\.taken \};\s+pasted\(count => count \+ 1\);/);
+  assert.match(recipients, /value=\{input\} taken=\{pastes\}/);
+});
+
 test('a field that the app empties keeps nothing of the text it started with', () => {
   const field = typing('');
   assert.equal(field.startWith('empty'), '');
