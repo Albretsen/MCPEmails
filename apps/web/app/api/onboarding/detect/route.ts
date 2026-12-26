@@ -8,7 +8,7 @@ import { logAutofillLookup } from '@/lib/email-providers/autofill-log';
 import { isPublicMailDomain, normalizeDomain, type MxRecord, type SrvRecord } from '@/lib/email-providers/autodiscover';
 import { serverFinderFor } from '@/lib/email-providers/server-finder-request';
 import { detectInboxDomain } from '@/lib/onboarding/inbox-detect-server';
-import type { InboxDetection } from '@/lib/onboarding/inbox-detect';
+import { withChinaMicrosoft, type InboxDetection } from '@/lib/onboarding/inbox-detect';
 
 /**
  * GET /api/onboarding/detect?domain=example.com
@@ -35,6 +35,7 @@ const ISPDB_PREFIX = 'https://autoconfig.thunderbird.net/v1.1/';
 const CACHE_TTL_HIT_MS = 10 * 60 * 1000;
 const CACHE_TTL_MISS_MS = 60 * 1000;
 const CACHE_MAX_ENTRIES = 500;
+const NOTHING_FOUND: InboxDetection = { kind: 'imap', label: null, source: 'none', settings: null, customDomain: true };
 const cache = new Map<string, { expires: number; value: InboxDetection }>();
 
 function cacheGet(domain: string): InboxDetection | null {
@@ -98,10 +99,14 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
       tookMs,
     }));
 
+  // The mobile app's released versions do not know the kind, so they get "nothing found".
+  const forCaller = (detection: InboxDetection): InboxDetection =>
+    detection.kind === 'microsoft365_china' && request instanceof VerifiedInboxRequest ? NOTHING_FOUND : detection;
+
   const cached = cacheGet(domain);
   if (cached) {
     logAnswer(cached);
-    return respond(cached);
+    return respond(forCaller(cached));
   }
 
   const limited = await checkRateLimit(`onboarding-detect:${user.id}`, 60, 10 * 60 * 1000);
@@ -110,14 +115,18 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
   }
 
   const resolver = new Resolver({ timeout: DNS_TIMEOUT_MS, tries: 1 });
-  const fallback: InboxDetection = { kind: 'imap', label: null, source: 'none', settings: null, customDomain: true };
   let timedOut = false;
   let searched = true;
+  let mx: MxRecord[] = [];
   const started = Date.now();
-  const detection = await withTimeout(
+  const detection = withChinaMicrosoft(await withTimeout(
     detectInboxDomain(domain, {
       resolveSrv: async (name) => (await resolver.resolveSrv(name)) as SrvRecord[],
-      resolveMx: async (name) => (await resolver.resolveMx(name)) as MxRecord[],
+      resolveMx: async (name) => {
+        const records = (await resolver.resolveMx(name)) as MxRecord[];
+        if (name === domain) mx = records;
+        return records;
+      },
       fetchIspdb: async (url) => {
         // Built in autodiscover.ts from a fixed origin; re-checked on the line
         // that opens the socket.
@@ -133,11 +142,11 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
       findServers: serverFinderFor(user.id, started + TOTAL_TIMEOUT_MS, () => { searched = false; }),
     }),
     TOTAL_TIMEOUT_MS,
-    fallback,
+    NOTHING_FOUND,
     () => { timedOut = true; },
-  );
+  ), mx);
 
   if (searched) cacheSet(domain, detection);
   logAnswer(detection, timedOut, Date.now() - started);
-  return respond(detection);
+  return respond(forCaller(detection));
 }

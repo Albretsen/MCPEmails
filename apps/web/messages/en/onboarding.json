@@ -54,6 +54,9 @@
         "zoho": "Zoho",
         "yandex": "Yandex",
         "proton": "Proton Mail",
+        "qq": "QQ Mail",
+        "netease": "NetEase Mail (163/126)",
+        "company": "Chinese company mail (Tencent, Alibaba, NetEase)",
         "imap": "Other (IMAP)"
       },
       "gmail": {
@@ -122,6 +125,10 @@
         "title": "Proton Mail needs Proton Bridge",
         "body": "Proton Mail works with mail apps only through Proton Bridge, which runs on your own computer. MCPEmails runs in the cloud and cannot reach it, so a Proton mailbox cannot be connected."
       },
+      "microsoftChina": {
+        "title": "This Microsoft 365 edition cannot be connected yet",
+        "body": "Your company's mail is on Microsoft 365 operated by 21Vianet in China. It has its own sign-in, separate from Microsoft 365 elsewhere, and MCPEmails does not support it yet."
+      },
       "imap": {
         "step1": "Use your full email address and the password of the mailbox itself, not your hosting or control panel login.",
         "step2": "If the mailbox has two-factor authentication, create an app password in your provider's security settings and use that.",
@@ -151,12 +158,21 @@
         "domeneshopUsername": "Use your Domeneshop mailbox username (like name1), not your email address. Enter it under Advanced.",
         "attKey": "Create a secure mail key in your AT&T profile (Settings, then Add secure mail key) and paste it below. Your AT&T password will not work.",
         "yahooHosted": "Mail for this address runs on Yahoo's servers. If your password is refused, create an app password or mail key in your email account's security settings and use that.",
+        "adminAllows": "Ask your company's mail admin to allow third-party mail apps for your {provider} account, if that is not done yet.",
+        "clientPasswordIfMade": "Use your {provider} password. If you have made a separate password for mail apps in its settings, use that one instead.",
+        "exmailPassword": "Use your {provider} mailbox password. If secure login (安全登录) is on, create a client password (客户端专用密码) under 设置, 邮箱绑定, and use that instead.",
+        "alibabaPassword": "Use your {provider} password. If the client security password (三方客户端安全密码) is on, generate one under 设置, 账户与安全, 账户安全, and use that instead.",
+        "neteaseCompanyPassword": "Use your {provider} password. If your company has authorization codes (客户端授权码) on, generate one under 设置, 客户端授权码, press 复制授权码 to copy it, and use that instead.",
+        "feishuPassword": "Generate a password for mail apps (专用密码) in your {provider} settings and paste it below. Your Feishu login password will not work.",
+        "companyAddress": "Enter your work email address. We look up the mail servers from it.",
+        "companyPassword": "Use your mailbox password. If your company has turned on client passwords or authorization codes (授权码), create one in your webmail settings and use that instead.",
         "open": "Open {provider} settings"
       },
       "password": {
         "labelApp": "App password",
         "labelCode": "Authorization code",
         "labelMailbox": "Password",
+        "labelEither": "Password or client password",
         "spaces": "Spaces are fine.",
         "show": "Show",
         "hide": "Hide",

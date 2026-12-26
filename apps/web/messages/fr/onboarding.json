@@ -54,6 +54,9 @@
         "zoho": "Zoho",
         "yandex": "Yandex",
         "proton": "Proton Mail",
+        "qq": "QQ Mail",
+        "netease": "NetEase Mail (163/126)",
+        "company": "E-mail d'entreprise chinois (Tencent, Alibaba, NetEase)",
         "imap": "Autre (IMAP)"
       },
       "gmail": {
@@ -122,6 +125,10 @@
         "title": "Proton Mail nécessite Proton Bridge",
         "body": "Proton Mail ne fonctionne avec les applications de messagerie que via Proton Bridge, qui tourne sur votre propre ordinateur. MCPEmails fonctionne dans le cloud et ne peut pas l'atteindre : une boîte Proton ne peut donc pas être connectée."
       },
+      "microsoftChina": {
+        "title": "Cette version de Microsoft 365 ne peut pas encore être connectée",
+        "body": "La messagerie de votre entreprise est hébergée sur Microsoft 365 exploité par 21Vianet en Chine. Cette version a sa propre connexion, distincte de celle de Microsoft 365 ailleurs dans le monde, et MCPEmails ne la prend pas encore en charge."
+      },
       "imap": {
         "step1": "Utilisez votre adresse e-mail complète et le mot de passe de la boîte elle-même, pas celui de votre hébergement ou de votre panneau de contrôle.",
         "step2": "Si la boîte utilise l'authentification à deux facteurs, créez un mot de passe d'application dans les paramètres de sécurité de votre fournisseur et utilisez-le.",
@@ -151,12 +158,21 @@
         "domeneshopUsername": "Utilisez le nom d'utilisateur de votre boîte Domeneshop (par exemple name1), pas votre adresse e-mail. Saisissez-le sous Avancé.",
         "attKey": "Créez une secure mail key dans votre profil AT&T (Settings, puis Add secure mail key) et collez-la ci-dessous. Votre mot de passe AT&T ne fonctionnera pas.",
         "yahooHosted": "Le courrier de cette adresse est géré par les serveurs de Yahoo. Si votre mot de passe est refusé, créez un mot de passe d'application ou une mail key dans les réglages de sécurité de votre compte e-mail et utilisez-le.",
+        "adminAllows": "Demandez à l'administrateur de messagerie de votre entreprise d'autoriser les applications de messagerie tierces pour votre compte {provider}, si ce n'est pas déjà fait.",
+        "clientPasswordIfMade": "Utilisez votre mot de passe {provider}. Si vous avez créé dans ses réglages un mot de passe distinct pour les applications de messagerie, utilisez celui-ci à la place.",
+        "exmailPassword": "Utilisez le mot de passe de votre boîte {provider}. Si la connexion sécurisée (安全登录) est activée, créez un mot de passe client (客户端专用密码) sous 设置, 邮箱绑定, et utilisez-le à la place.",
+        "alibabaPassword": "Utilisez votre mot de passe {provider}. Si le mot de passe de sécurité client (三方客户端安全密码) est activé, générez-en un sous 设置, 账户与安全, 账户安全, et utilisez-le à la place.",
+        "neteaseCompanyPassword": "Utilisez votre mot de passe {provider}. Si votre entreprise a activé les codes d'autorisation (客户端授权码), générez-en un sous 设置, 客户端授权码, cliquez sur 复制授权码 pour le copier et utilisez-le à la place.",
+        "feishuPassword": "Générez un mot de passe pour les applications de messagerie (专用密码) dans les réglages {provider} et collez-le ci-dessous. Votre mot de passe de connexion Feishu ne fonctionnera pas.",
+        "companyAddress": "Saisissez votre adresse e-mail professionnelle. Elle nous permet de trouver les serveurs de messagerie.",
+        "companyPassword": "Utilisez le mot de passe de votre boîte mail. Si votre entreprise a activé les mots de passe client ou les codes d'autorisation (授权码), créez-en un dans les réglages du webmail et utilisez-le à la place.",
         "open": "Ouvrir les réglages {provider}"
       },
       "password": {
         "labelApp": "Mot de passe d'application",
         "labelCode": "Code d'autorisation",
         "labelMailbox": "Mot de passe",
+        "labelEither": "Mot de passe ou mot de passe client",
         "spaces": "Les espaces ne posent pas de problème.",
         "show": "Afficher",
         "hide": "Masquer",

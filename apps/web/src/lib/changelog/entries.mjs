@@ -66,6 +66,13 @@ export const ENTRIES = [
   {
     date: '2026-12-26',
     kind: 'improved',
+    title: 'Chinese mailboxes get the right servers and steps',
+    body:
+      "When you connect QQ, NetEase (163 and 126), Sina, 139 and other Chinese mailboxes, or company mail on Tencent, Alibaba, NetEase or Feishu, setup now fills in the servers and says whether to paste an authorization code or your password. Before, some of these addresses got an empty form, and companies on NetEase business mail could get the servers of its free mail service.",
+  },
+  {
+    date: '2026-12-26',
+    kind: 'improved',
     title: "Sign-up, sign-in and approval pages open in your browser's language",
     body:
       "The sign-up, sign-in and assistant approval pages and the first setup screens now open in your browser's language from the first moment, and the home, terms and privacy links on the sign-up page follow it too. Before, a browser set to Chinese, German or Japanese, for example, showed the English page first and switched after a moment.",

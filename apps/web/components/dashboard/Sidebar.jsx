@@ -12,6 +12,7 @@ import { CreateWorkspaceModal } from './CreateWorkspaceModal';
 import { sectionToPath } from './routes';
 import { planDisplayName } from '@/lib/stripe/plans';
 import { Link } from '@/i18n/navigation';
+import { isKey } from '@/lib/keyboard.mjs';
 
 /* Sidebar.jsx: left nav with mobile-collapsible drawer support. */
 
@@ -82,7 +83,7 @@ export function Sidebar({ route, setRoute, counts, user, workspace, workspaces =
     function onDown(e) {
       if (wsRef.current && !wsRef.current.contains(e.target)) setWsMenuOpen(false);
     }
-    function onKey(e) { if (e.key === 'Escape') setWsMenuOpen(false); }
+    function onKey(e) { if (isKey(e, 'Escape')) setWsMenuOpen(false); }
     document.addEventListener('mousedown', onDown);
     document.addEventListener('keydown', onKey);
     return () => {

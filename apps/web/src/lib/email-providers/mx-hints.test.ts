@@ -61,3 +61,21 @@ test('parseMxHint only accepts hints it knows, with its own labels', () => {
   assert.equal(parseMxHint('microsoft365'), null);
   assert.equal(parseMxHint(null), null);
 });
+
+test("21Vianet behind a company's own relay is still 21Vianet; a known primary keeps deciding", () => {
+  const china = { exchange: 'example-com.mail.protection.partner.outlook.cn', priority: 15 };
+  assert.equal(mxHintFromRecords([{ exchange: 'mx1.example.cn', priority: 10 }, china])?.kind, 'microsoft365_china');
+  assert.equal(mxHintFromRecords([{ exchange: 'example-com.mail.protection.outlook.com', priority: 5 }, china])?.kind, 'microsoft365');
+  // The worldwide edition behind an unknown relay stays unanswered, as before.
+  assert.equal(mxHintFromRecords([{ exchange: 'mx1.example.com', priority: 10 }, { exchange: 'example-com.mail.protection.outlook.com', priority: 20 }]), null);
+});
+
+test('Microsoft 365 run by 21Vianet in China is its own case, not our Microsoft sign-in', () => {
+  const host = 'gongsi-example.mail.protection.partner.outlook.cn.';
+  assert.equal(isMicrosoft365MxHost(host), false);
+  const hint = mxHintForHost(host);
+  assert.deepEqual(hint, { kind: 'microsoft365_china', id: '21vianet', label: 'Microsoft 365 (21Vianet)' });
+  // It survives the trip through the autodiscover route, with our own label.
+  assert.deepEqual(parseMxHint({ kind: 'microsoft365_china', label: 'anything' }), hint);
+  assert.equal(mxHintForHost('mail.protection.partner.outlook.cn.example.org'), null);
+});

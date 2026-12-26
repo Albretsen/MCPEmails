@@ -25,9 +25,10 @@ import { languageSwitcherLinks } from '@/i18n/language-switcher.mjs';
 import { languageTag } from '@/i18n/locale-policy.mjs';
 import { CHATGPT_DIRECTORY_LISTING_URL, splitOnListingUrl } from '@/lib/connect/chatgpt.mjs';
 import { teamFooter } from '@/lib/personas/team-footer.mjs';
-import { APP_STORE_URL, GOOGLE_PLAY_URL, storeLabels } from '@/lib/store-links.mjs';
+import { StoreLinks } from './StoreLinks';
 import { invoiceFooter } from '@/lib/invoices/landing.mjs';
 import { footerProviders, footerGuides } from '@/lib/connect/footer-providers.mjs';
+import { isKey } from '@/lib/keyboard.mjs';
 
 // Rich-text tag handlers shared across sections (inline code + bold).
 const RICH = {
@@ -85,7 +86,7 @@ function FullNav({ onSignIn, onGetStarted, user, authRedirect }) {
   useEffect(() => {
     if (!mobileOpen) return;
     const onKey = (e) => {
-      if (e.key === 'Escape') setMobileOpen(false);
+      if (isKey(e, 'Escape')) setMobileOpen(false);
     };
     document.addEventListener('keydown', onKey);
     return () => document.removeEventListener('keydown', onKey);
@@ -1442,7 +1443,7 @@ function LanguageSwitcher({ locales = routing.locales }) {
     if (!el) return undefined;
     const onDown = (e) => { if (el.open && !el.contains(e.target)) el.open = false; };
     const onKey = (e) => {
-      if (e.key === 'Escape' && el.open) {
+      if (isKey(e, 'Escape') && el.open) {
         el.open = false;
         el.querySelector('summary')?.focus();
       }
@@ -1561,8 +1562,7 @@ export function Footer({ locales } = {}) {
             {teamFooter[locale] && <Link href="/for/teams">{teamFooter[locale]}</Link>}
             {invoice && <Link href={invoice.path}>{t('footer.linkInvoices')}{invoice.name && ` · ${invoice.name}`}</Link>}
             <Link href="/developers">{t('footer.linkDevelopers')}</Link>
-            <a href={APP_STORE_URL}>{storeLabels[locale][0]}</a>
-            <a href={GOOGLE_PLAY_URL}>{storeLabels[locale][1]}</a>
+            <StoreLinks locale={locale} />
           </div>
           <div>
             <p className="footer-heading">{t('footer.resourcesHeading')}</p>

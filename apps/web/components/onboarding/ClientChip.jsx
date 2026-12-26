@@ -4,6 +4,7 @@ import { useEffect, useId, useRef, useState } from 'react';
 import { useLocale, useTranslations } from 'next-intl';
 import { chipClientLabel, chipClientOrder } from '@/lib/onboarding/clients.mjs';
 import { ClientLogo } from './ClientLogo';
+import { isKey } from '@/lib/keyboard.mjs';
 
 /** A chip client's name for the reader; only "Other app" is translated. */
 function useClientName() {
@@ -57,7 +58,7 @@ export function ClientChip({ client, country = null, onChange }) {
       if (rootRef.current && !rootRef.current.contains(event.target)) setOpen(false);
     };
     const onKey = (event) => {
-      if (event.key !== 'Escape') return;
+      if (!isKey(event, 'Escape')) return;
       // Handled here, so the dialog around it stays open.
       event.preventDefault();
       setOpen(false);

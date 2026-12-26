@@ -11,6 +11,7 @@ import { useOnboardingStatus } from './useOnboardingStatus';
 import { clientChanged, onboardingCompleted, onboardingExited, stepViewed } from './onboarding-actions';
 import { ChatReturnPanel } from './ChatReturnPanel';
 import { rememberChatReturn, takeChatReturn } from '@/lib/onboarding/chat-return.mjs';
+import { isKey } from '@/lib/keyboard.mjs';
 
 /**
  * The setup flow, as a dialog over the dashboard (SetupModal.jsx mounts it).
@@ -76,7 +77,7 @@ export function OnboardingApp({ variant, initialClient, country = null, provider
   useEffect(() => {
     dialogRef.current?.focus({ preventScroll: true });
     const onKey = (event) => {
-      if (event.key === 'Escape' && !event.defaultPrevented) exit();
+      if (isKey(event, 'Escape') && !event.defaultPrevented) exit();
     };
     document.addEventListener('keydown', onKey);
     return () => document.removeEventListener('keydown', onKey);

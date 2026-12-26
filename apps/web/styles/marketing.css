@@ -2036,3 +2036,56 @@ a.footer-copy-value:hover { color: #fff; text-decoration: none; }
 .connect-guide-setup .num { position: absolute; left: 0; top: 22px; }
 .connect-guide-setup h3 { margin: 0 0 6px; }
 .connect-guide-setup .step p { font-size: 16px; color: var(--fg-2); }
+
+/* The line under the Google and GitHub buttons on /signup and /login when the
+   provider did not open (components/auth/useSocialSignIn.js). */
+.auth-social-note { margin: 0; font: 400 13px/1.5 var(--font-sans); color: var(--fg-2); }
+.auth-social-note:not(:empty) { margin: 4px 0 12px; }
+
+/* "This page exists in your language" (components/marketing/LanguageBar.jsx).
+   Over the page, never in it, so it moves nothing when it appears. */
+.language-bar {
+  position: fixed; inset: auto 16px max(16px, env(safe-area-inset-bottom)) 16px; z-index: 50;
+  box-sizing: border-box; width: fit-content; max-width: min(560px, calc(100% - 32px)); margin-inline: auto;
+  display: flex; align-items: center; gap: 4px 14px;
+  padding: 4px 4px 4px 18px;
+  background: var(--bg-surface); color: var(--fg-1);
+  border: 1px solid var(--border-2); border-radius: 12px; box-shadow: var(--shadow-3);
+  font: 400 14px/1.5 "PingFang SC", "Microsoft YaHei", "Noto Sans SC", sans-serif;
+}
+.language-bar p { margin: 0; }
+.language-bar a {
+  display: inline-flex; align-items: center; min-height: 44px; flex-shrink: 0;
+  color: var(--cobalt-600); font-weight: 600; text-decoration: underline; text-underline-offset: 3px;
+}
+.language-bar button {
+  width: 44px; height: 44px; flex-shrink: 0; padding: 0;
+  background: none; border: 0; border-radius: 8px; color: var(--fg-2); font-size: 20px; line-height: 1; cursor: pointer;
+}
+.language-bar :is(a, button):hover { color: var(--fg-1); }
+.language-bar :is(a, button):focus-visible { outline: 3px solid var(--brand); outline-offset: -2px; border-radius: 8px; }
+html[data-theme="dark"] .language-bar a { color: var(--cobalt-300); }
+html[data-theme="dark"] .language-bar :is(a, button):hover { color: var(--fg-1); }
+@media print { .language-bar { display: none; } }
+
+/* Chinese. Its glyphs come from the reader's own system: Geist has none, and
+   the display face is a Latin italic, so the browser slanted the characters and
+   the tight Latin tracking pushed them together. The classes of the Air design
+   that need the same are at the end of air/foundation.css, and the font tokens
+   for Chinese are in colors_and_type.css. !important, because
+   every design sets these per component. An element marked as another language
+   inside a Chinese page is not matched. */
+:root:lang(zh) {
+  line-break: strict;
+  word-break: normal;
+}
+:lang(zh):is(h1, h2, h3, h4, h5, h6, em, i, cite, blockquote, summary, .accent, .com,
+  .quote .text, .eu-badge, .marquee-item, .pricing-cta-h, .proof-quote p, .cl-entry-title,
+  .page-title, .review-subject, .sig-preview-empty) {
+  font-style: normal !important;
+  letter-spacing: 0 !important;
+}
+:lang(zh):is(h1, h2) { line-height: 1.25 !important; }
+:lang(zh):is(h1, h2, h3, .pricing-cta-h, .quote .text) { text-wrap: balance; }
+em:lang(zh) { font-weight: 600; }
+:lang(zh):is(h1, h2, h3) :is(em, .accent) { font-weight: inherit !important; }

@@ -117,6 +117,7 @@ import UpgradeIntervalChoice, {
 } from './UpgradeIntervalChoice';
 import { liveSeasonalOffer, seasonalOfferValues } from '@/lib/billing/seasonal-offer-view.mjs';
 import { DashboardFetchError, DataPlaceholder, SkeletonTableRows, StableBlock, useDashboardData, useDashboardLoadedAt, useDashboardMutate } from './data/dashboardData';
+import { isKey } from '@/lib/keyboard.mjs';
 
 /* Pages.jsx: Overview, Inboxes, Keys, Usage, Settings, Security. */
 
@@ -792,7 +793,7 @@ export function PostConnectGuide({ initialClient, country = null, onClientSelect
 
   if (client) return <ClientGuideModal client={client} onClose={onClose} {...guideProps} />;
   return (
-    <div className="scrim" onClick={onClose} onKeyDown={e => { if (e.key === 'Escape') onClose(); }}>
+    <div className="scrim" onClick={onClose} onKeyDown={e => { if (isKey(e, 'Escape')) onClose(); }}>
       <div className="modal" role="dialog" aria-modal="true" aria-labelledby="choose-client-title" onClick={e => e.stopPropagation()}>
         <div className="modal-h">
           <h2 id="choose-client-title">{t('guide.chooseClient')}</h2>
@@ -1504,7 +1505,7 @@ export function OverviewPage({ inboxes, apiKeys = [], activity, stats, usageData
           onClick={onGoToMembers}
           role={onGoToMembers ? 'button' : undefined}
           tabIndex={onGoToMembers ? 0 : undefined}
-          onKeyDown={onGoToMembers ? (e) => { if (e.key === 'Enter') onGoToMembers(); } : undefined}
+          onKeyDown={onGoToMembers ? (e) => { if (isKey(e, 'Enter')) onGoToMembers(); } : undefined}
           title={onGoToMembers ? t('overview.goToMembers') : undefined}
         >
           <div className="label">{t('overview.teamMembers')}</div>
@@ -1942,7 +1943,7 @@ function MailboxActions({ label, checking, actions }) {
 
   const navigate = event => {
     if (event.key === 'Tab') return close();
-    if (event.key === 'Escape') {
+    if (isKey(event, 'Escape')) {
       event.stopPropagation();
       return close();
     }
@@ -2512,7 +2513,7 @@ export function InboxesPage({ repairId = null, taskView = false, inboxes, planLi
                     tabIndex: 0,
                     role: 'button',
                     'aria-label': t('inboxes.detail.openAria', { label: ib.label }),
-                    onKeyDown: e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openDetail(ib); } },
+                    onKeyDown: e => { if (isKey(e, 'Enter') || e.key === ' ') { e.preventDefault(); openDetail(ib); } },
                   })}
                   className={ib.parked ? 'inbox-row-parked' : undefined}
                 >
@@ -2659,7 +2660,7 @@ export function InboxesPage({ repairId = null, taskView = false, inboxes, planLi
                   tabIndex={0}
                   role="button"
                   aria-label={t('inboxes.detail.openAria', { label: ib.label })}
-                  onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openDetail(ib); } }}
+                  onKeyDown={e => { if (isKey(e, 'Enter') || e.key === ' ') { e.preventDefault(); openDetail(ib); } }}
                 >
                   <div className="inbox-mobile-card-top">
                     <div className="inbox-mobile-identity">
@@ -3353,7 +3354,7 @@ export function SenderNameEditor({ inbox, onSave, t, readOnly = false, draft = n
           value={value}
           onChange={e => (draft ? draft.setValue : setValue)(e.target.value)}
           onKeyDown={e => {
-            if (e.key === 'Enter' && !e.nativeEvent.isComposing) {
+            if (isKey(e, 'Enter')) {
               e.preventDefault();
               if (draft) draft.submit();
               else handleSave();
@@ -3527,7 +3528,7 @@ export function SendAsEditor({ inbox, t, readOnly = false, onTrack = null }) {
                 placeholder={t('inboxes.detail.sendAs.codePlaceholder')}
                 value={codes[alias.id] ?? ''}
                 onChange={e => setCodes(c => ({ ...c, [alias.id]: e.target.value }))}
-                onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); handleVerify(alias); } }}
+                onKeyDown={e => { if (isKey(e, 'Enter')) { e.preventDefault(); handleVerify(alias); } }}
                 disabled={readOnly || !!busy}
                 style={{ width: 120, height: 30, padding: '0 10px' }}
               />
@@ -3553,7 +3554,7 @@ export function SendAsEditor({ inbox, t, readOnly = false, onTrack = null }) {
           placeholder={t('inboxes.detail.sendAs.placeholder')}
           value={address}
           onChange={e => setAddress(e.target.value)}
-          onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); handleAdd(); } }}
+          onKeyDown={e => { if (isKey(e, 'Enter')) { e.preventDefault(); handleAdd(); } }}
           disabled={readOnly || !!busy || aliases === null}
           style={{ flex: 1, minWidth: 0, height: 32, padding: '0 10px' }}
         />
@@ -4991,7 +4992,7 @@ function EditConnectionModal({ apiKey, inboxes, onSave, onClose, scopeCap = 'non
   // Close on Escape (parity with the ⌘K palette). The backdrop click already
   // dismisses; this adds keyboard parity. Blocked while a save is in flight.
   useEffect(() => {
-    const onKey = (e) => { if (e.key === 'Escape' && !submitting) onClose(); };
+    const onKey = (e) => { if (isKey(e, 'Escape') && !submitting) onClose(); };
     document.addEventListener('keydown', onKey);
     return () => document.removeEventListener('keydown', onKey);
   }, [submitting, onClose]);
@@ -7997,7 +7998,7 @@ function PlanChangeDialog({ change, currentPlanId, currentPlanName, locale, busy
           boxShadow: '0 20px 60px rgba(0,0,0,0.25)',
           borderRadius: 12,
         }}
-        onKeyDown={(e) => { if (e.key === 'Escape' && !busy) onCancel(); }}
+        onKeyDown={(e) => { if (isKey(e, 'Escape') && !busy) onCancel(); }}
       >
         <div className="card-h">
           <div>
@@ -8699,8 +8700,8 @@ function DeleteWorkspaceSection({ workspace, isOwner, isOnlyWorkspace }) {
                     setError(null);
                   }}
                   onKeyDown={(e) => {
-                    if (e.key === 'Enter' && nameMatches) handleConfirm();
-                    if (e.key === 'Escape') handleCancel();
+                    if (isKey(e, 'Enter') && nameMatches) handleConfirm();
+                    if (isKey(e, 'Escape')) handleCancel();
                   }}
                   placeholder={wsName}
                   style={{ width: '100%', boxSizing: 'border-box' }}

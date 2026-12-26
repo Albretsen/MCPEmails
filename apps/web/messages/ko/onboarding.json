@@ -54,6 +54,9 @@
         "zoho": "Zoho",
         "yandex": "Yandex",
         "proton": "Proton Mail",
+        "qq": "QQ Mail",
+        "netease": "NetEase Mail(163/126)",
+        "company": "중국 회사 메일(Tencent, Alibaba, NetEase)",
         "imap": "기타(IMAP)"
       },
       "gmail": {
@@ -122,6 +125,10 @@
         "title": "Proton Mail에는 Proton Bridge가 필요합니다",
         "body": "Proton Mail은 사용자 컴퓨터에서 실행되는 Proton Bridge를 통해서만 메일 앱과 연동됩니다. MCPEmails는 클라우드에서 실행되어 Proton Bridge에 접속할 수 없으므로 Proton 메일함은 연결할 수 없습니다."
       },
+      "microsoftChina": {
+        "title": "이 Microsoft 365는 아직 연결할 수 없습니다",
+        "body": "회사 메일이 중국에서 21Vianet이 운영하는 Microsoft 365를 사용합니다. 다른 지역의 Microsoft 365와 로그인이 분리되어 있으며, MCPEmails는 아직 이를 지원하지 않습니다."
+      },
       "imap": {
         "step1": "전체 이메일 주소와 메일함 자체의 비밀번호를 사용하세요. 호스팅이나 제어판 로그인 정보가 아닙니다.",
         "step2": "메일함에 2단계 인증이 설정되어 있으면 이메일 서비스의 보안 설정에서 앱 비밀번호를 만들어 사용하세요.",
@@ -151,12 +158,21 @@
         "domeneshopUsername": "이메일 주소가 아니라 Domeneshop 메일함 사용자 이름(예: name1)을 사용하세요. 고급에 입력합니다.",
         "attKey": "AT&T 프로필(Settings, 이어서 Add secure mail key)에서 보안 메일 키를 만들어 아래에 붙여넣으세요. AT&T 비밀번호로는 연결되지 않습니다.",
         "yahooHosted": "이 주소의 메일은 Yahoo 서버에서 운영됩니다. 비밀번호가 거부되면 이메일 계정의 보안 설정에서 앱 비밀번호나 메일 키를 만들어 사용하세요.",
+        "adminAllows": "회사 메일 관리자에게 {provider} 계정에서 서드파티 메일 앱을 쓸 수 있게 허용해 달라고 요청하세요. 이미 허용되어 있다면 이 단계는 건너뛰세요.",
+        "clientPasswordIfMade": "{provider} 비밀번호를 사용하세요. 설정에서 메일 앱용 비밀번호를 따로 만들었다면 그 비밀번호를 대신 사용하세요.",
+        "exmailPassword": "{provider} 메일함 비밀번호를 사용하세요. 보안 로그인(安全登录)이 켜져 있다면 设置, 邮箱绑定 순서로 이동해 클라이언트 비밀번호(客户端专用密码)를 만들어 대신 사용하세요.",
+        "alibabaPassword": "{provider} 비밀번호를 사용하세요. 클라이언트 보안 비밀번호(三方客户端安全密码)가 켜져 있다면 设置, 账户与安全, 账户安全 순서로 이동해 생성한 뒤 대신 사용하세요.",
+        "neteaseCompanyPassword": "{provider} 비밀번호를 사용하세요. 회사에서 인증 코드(客户端授权码)를 켜 두었다면 设置, 客户端授权码 순서로 이동해 생성하고, 复制授权码를 눌러 복사한 코드를 대신 사용하세요.",
+        "feishuPassword": "{provider} 설정에서 메일 앱용 비밀번호(专用密码)를 생성해 아래에 붙여넣으세요. Feishu 로그인 비밀번호로는 연결되지 않습니다.",
+        "companyAddress": "업무용 이메일 주소를 입력하세요. 주소를 바탕으로 메일 서버를 찾습니다.",
+        "companyPassword": "메일함 비밀번호를 사용하세요. 회사에서 클라이언트 비밀번호나 인증 코드(授权码)를 켜 두었다면 웹메일 설정에서 만들어 대신 사용하세요.",
         "open": "{provider} 설정 열기"
       },
       "password": {
         "labelApp": "앱 비밀번호",
         "labelCode": "인증 코드",
         "labelMailbox": "비밀번호",
+        "labelEither": "비밀번호 또는 클라이언트 비밀번호",
         "spaces": "공백이 있어도 됩니다.",
         "show": "표시",
         "hide": "숨기기",

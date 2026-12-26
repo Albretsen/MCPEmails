@@ -54,6 +54,9 @@
         "zoho": "Zoho",
         "yandex": "Yandex",
         "proton": "Proton Mail",
+        "qq": "QQ Mail",
+        "netease": "NetEase Mail (163/126)",
+        "company": "Posta aziendale cinese (Tencent, Alibaba, NetEase)",
         "imap": "Altro (IMAP)"
       },
       "gmail": {
@@ -122,6 +125,10 @@
         "title": "Proton Mail richiede Proton Bridge",
         "body": "Proton Mail funziona con le app di posta solo tramite Proton Bridge, che gira sul tuo computer. MCPEmails gira nel cloud e non può raggiungerlo, quindi una casella Proton non si può collegare."
       },
+      "microsoftChina": {
+        "title": "Questa edizione di Microsoft 365 non si può ancora collegare",
+        "body": "La posta della tua azienda è su Microsoft 365 gestito da 21Vianet in Cina. Ha un accesso proprio, separato da Microsoft 365 nel resto del mondo, e MCPEmails non lo supporta ancora."
+      },
       "imap": {
         "step1": "Usa il tuo indirizzo email completo e la password della casella stessa, non le credenziali dell'hosting o del pannello di controllo.",
         "step2": "Se la casella ha l'autenticazione a due fattori, crea una password per le app nelle impostazioni di sicurezza del tuo provider e usa quella.",
@@ -151,12 +158,21 @@
         "domeneshopUsername": "Usa il nome utente della tua casella Domeneshop (ad esempio name1), non il tuo indirizzo email. Inseriscilo in Avanzate.",
         "attKey": "Crea una secure mail key nel tuo profilo AT&T (Settings, poi Add secure mail key) e incollala qui sotto. La tua password AT&T non funzionerà.",
         "yahooHosted": "La posta di questo indirizzo è gestita dai server di Yahoo. Se la password viene rifiutata, crea una password per le app o una mail key nelle impostazioni di sicurezza del tuo account email e usa quella.",
+        "adminAllows": "Chiedi all'amministratore della posta della tua azienda di consentire le app di posta di terze parti per il tuo account {provider}, se non l'ha già fatto.",
+        "clientPasswordIfMade": "Usa la tua password di {provider}. Se nelle impostazioni hai creato una password separata per le app di posta, usa quella.",
+        "exmailPassword": "Usa la password della tua casella {provider}. Se l'accesso sicuro (安全登录) è attivo, crea una password client (客户端专用密码) in 设置, 邮箱绑定, e usa quella.",
+        "alibabaPassword": "Usa la tua password di {provider}. Se la password di sicurezza client (三方客户端安全密码) è attiva, generane una in 设置, 账户与安全, 账户安全, e usa quella.",
+        "neteaseCompanyPassword": "Usa la tua password di {provider}. Se la tua azienda ha attivato i codici di autorizzazione (客户端授权码), generane uno in 设置, 客户端授权码, premi 复制授权码 per copiarlo e usa quello.",
+        "feishuPassword": "Genera una password per le app di posta (专用密码) nelle impostazioni di {provider} e incollala qui sotto. La tua password di accesso Feishu non funzionerà.",
+        "companyAddress": "Inserisci il tuo indirizzo email di lavoro. Da quello troviamo i server di posta.",
+        "companyPassword": "Usa la password della tua casella. Se la tua azienda ha attivato le password client o i codici di autorizzazione (授权码), creane uno nelle impostazioni della webmail e usa quello.",
         "open": "Apri le impostazioni di {provider}"
       },
       "password": {
         "labelApp": "Password per le app",
         "labelCode": "Codice di autorizzazione",
         "labelMailbox": "Password",
+        "labelEither": "Password o password client",
         "spaces": "Gli spazi non sono un problema.",
         "show": "Mostra",
         "hide": "Nascondi",

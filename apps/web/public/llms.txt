@@ -4,6 +4,7 @@
 
 ## Find an answer
 - [Choose your AI app](https://mcpemails.com/docs/clients) and [find your mailbox provider](https://mcpemails.com/connect). Each app guide below also has a Markdown version.
+- Documentation, help and mailbox setup pages also have a Markdown version at the same address plus `.md`, for example https://mcpemails.com/docs/api.md and https://mcpemails.com/connect/gmail.md.
 - [Check plans and prices](https://mcpemails.com/pricing) or [compare self-hosting](https://mcpemails.com/self-hosting).
 - [Restrict access to reading](https://mcpemails.com/docs/read-only-access), [review security](https://mcpemails.com/security) or [check data handling](https://mcpemails.com/trust).
 - [Troubleshoot setup](https://mcpemails.com/help), [check service status](https://mcpemails.com/status) or [see recent changes](https://mcpemails.com/changelog).

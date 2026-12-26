@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { findStepZeroGuide, stepZeroLines, STEP_ZERO_GUIDES } from './connect-step-zero.ts';
+import { CHINA_COMPANY_GUIDE, findStepZeroGuide, stepZeroLines, stepZeroSecret, STEP_ZERO_GUIDES } from './connect-step-zero.ts';
 import { MAIL_HOST_PRESETS } from '../email-providers/host-presets.ts';
 import { OWN_HOST_PROVIDERS } from '../email-providers/mx-hints.ts';
 
@@ -82,7 +82,7 @@ test('every key the guides, hints and notices use is in every locale', () => {
     'connect.fix.outlookCancelled.adminAction',
     ...OWN_HOST_PROVIDERS.map((entry) => entry.whereKey),
   ]);
-  for (const guide of STEP_ZERO_GUIDES) for (const line of stepZeroLines(guide)) keys.add(line.key);
+  for (const guide of [...STEP_ZERO_GUIDES, CHINA_COMPANY_GUIDE]) for (const line of stepZeroLines(guide)) keys.add(line.key);
   for (const locale of LOCALES) {
     for (const key of keys) {
       const value = lookup(locale, key);
@@ -91,4 +91,41 @@ test('every key the guides, hints and notices use is in every locale', () => {
       assert.ok(!String(value).includes('—'), `${locale}: ${key} has an em dash`);
     }
   }
+});
+
+test('Chinese mail: each service is asked for the password it takes', () => {
+  // [how it is identified, guide, what the field takes]
+  const cases: [Parameters<typeof findStepZeroGuide>[0], string, string][] = [
+    ...['qq.com', 'vip.qq.com', 'foxmail.com'].map((d) => [{ email: `me@${d}` }, 'qq', 'code'] as [{ email: string }, string, string]),
+    ...['163.com', '126.com', 'yeah.net'].map((d) => [{ email: `me@${d}` }, 'netease', 'code'] as [{ email: string }, string, string]),
+    ...['vip.163.com', 'vip.126.com', '188.com'].map((d) => [{ email: `me@${d}` }, 'netease_vip', 'code'] as [{ email: string }, string, string]),
+    ...['sina.com', 'sina.cn'].map((d) => [{ email: `me@${d}` }, 'sina', 'code'] as [{ email: string }, string, string]),
+    [{ email: 'me@vip.sina.com' }, 'sina_vip', 'code'],
+    [{ email: 'me@139.com' }, 'mail_139', 'code'],
+    [{ email: 'me@189.cn' }, 'mail_189', 'either'],
+    [{ email: 'me@sohu.com' }, 'sohu', 'either'],
+    [{ email: 'me@aliyun.com' }, 'aliyun_personal', 'either'],
+    [{ email: 'me@gongsi.example.org', host: 'imap.exmail.qq.com' }, 'tencent_exmail', 'either'],
+    [{ email: 'me@gongsi.example.org', detectedProvider: 'alibaba-mail' }, 'alibaba_mail', 'either'],
+    [{ email: 'me@gongsi.example.org', host: 'imap.qiye.163.com' }, 'netease_qiye', 'either'],
+    [{ email: 'me@gongsi.example.org', host: 'imaphz.qiye.163.com' }, 'netease_qiye', 'either'],
+    [{ email: 'me@gongsi.example.org', host: 'imap.feishu.cn' }, 'feishu', 'app'],
+  ];
+  for (const [input, id, secret] of cases) {
+    const guide = findStepZeroGuide(input);
+    assert.equal(guide?.id, id, JSON.stringify(input));
+    assert.equal(stepZeroSecret(guide), secret, id);
+    // The vendor's own page on it. Sohu has none that can be read.
+    assert.equal(Boolean(guide?.url && guide.helpPage), id !== 'sohu', id);
+  }
+  assert.equal(stepZeroSecret(CHINA_COMPANY_GUIDE), 'either');
+  assert.equal(stepZeroSecret(findStepZeroGuide({ card: 'gmail' })), 'app');
+  assert.equal(stepZeroSecret(findStepZeroGuide({ email: 'me@gmx.net' })), null);
+  assert.equal(stepZeroSecret(null), null);
+});
+
+test('a step names the service in Chinese only for a Chinese reader', () => {
+  const guide = findStepZeroGuide({ email: 'me@163.com' })!;
+  assert.equal(stepZeroLines(guide, 'zh')[0].values?.provider, '网易邮箱');
+  assert.equal(stepZeroLines(guide, 'en')[0].values?.provider, 'NetEase Mail');
 });
