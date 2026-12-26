@@ -16,8 +16,8 @@
     "apps/web/app/authorize/page.js (no scope param: full scope menu offered)"
   ],
   "meta": {
-    "title": "OpenClaw 邮箱配置：接入 QQ邮箱、163 邮箱 和 Outlook",
-    "description": "给 OpenClaw 接入 QQ邮箱、163 邮箱 或 Outlook，不用自己写脚本，授权码也不用存在本机。添加一个 MCP 服务器，OAuth 登录一次，就能读取、搜索、起草和发送邮件。"
+    "title": "OpenClaw 邮箱配置：接入 QQ邮箱、163 邮箱和 Outlook",
+    "description": "给 OpenClaw 接入 QQ邮箱、163 邮箱、Outlook 或企业邮箱，不用自己写脚本，授权码也不用存在本机。添加一个 MCP 服务器，OAuth 登录一次，就能读取、搜索、起草和发送邮件。1 个邮箱免费。"
   },
   "hero": {
     "eyebrow": "OpenClaw + 邮箱",
@@ -27,7 +27,7 @@
     "meta0": "1 个邮箱永久免费",
     "meta1": "OAuth 登录，不需要 API 密钥",
     "meta2": "邮件实时读取，从不存储",
-    "answer": "OpenClaw 接入邮箱分两步。先在 mcpemails.com 连接邮箱：QQ邮箱 和 163 邮箱 填授权码，Outlook 用 Microsoft 账户登录。再到运行 Gateway 的机器上依次运行 openclaw gateway stop、openclaw mcp add mcpemails --url https://mcpemails.com/api/mcp --transport streamable-http --auth oauth、openclaw gateway start 和 openclaw mcp login mcpemails，在浏览器里允许访问。163 邮箱 常见的 Unsafe Login 拦截由 MCPEmails 自动处理。"
+    "answer": "OpenClaw 接入邮箱分两步。先在 mcpemails.com 连接邮箱：QQ邮箱和 163 邮箱填授权码，Outlook 用 Microsoft 账户登录。再到运行 Gateway 的机器上依次运行 openclaw gateway stop、openclaw mcp add mcpemails --url https://mcpemails.com/api/mcp --transport streamable-http --auth oauth、openclaw gateway start 和 openclaw mcp login mcpemails，在浏览器里允许访问。163 邮箱常见的 Unsafe Login 拦截由 MCPEmails 自动处理。"
   },
   "method": {
     "title": "OpenClaw 怎样连接：OAuth 登录，不需要 API 密钥",
@@ -76,7 +76,7 @@
   "setup": [
     {
       "h": "注册免费账户并连接邮箱",
-      "p": "在 mcpemails.com 注册，用邮箱地址就可以，不需要银行卡，然后在控制台的“邮箱”页面连接你的邮箱。QQ邮箱 和 163 邮箱 要先在邮箱设置里开启 IMAP/SMTP 服务并生成授权码，连接时填授权码。Outlook 用 Microsoft 账户登录，不需要授权码。1 个邮箱永久免费。"
+      "p": "在 mcpemails.com 注册，用邮箱地址就可以，不需要银行卡，然后在控制台的“邮箱”页面连接你的邮箱。QQ邮箱和 163 邮箱要先在邮箱设置里开启 IMAP/SMTP 服务并生成授权码，连接时填授权码。Outlook 用 Microsoft 账户登录，不需要授权码。1 个邮箱永久免费。"
     },
     {
       "h": "用 OAuth 方式保存服务器",
@@ -92,7 +92,7 @@
     },
     {
       "h": "检查连接，再交给它一件事",
-      "p": "运行 <code>openclaw mcp status --verbose</code>，Gateway 运行时也能用。如果显示 <code>authorization-required</code>，重新登录一次。然后在任意渠道让智能体列出你的邮箱，或者交给它一件每天要做的事：每天早上把 QQ邮箱 和 163 邮箱 里前一天的邮件整理成摘要发给你。"
+      "p": "运行 <code>openclaw mcp status --verbose</code>，Gateway 运行时也能用。如果显示 <code>authorization-required</code>，重新登录一次。然后在任意渠道让智能体列出你的邮箱，或者交给它一件每天要做的事：每天早上把 QQ邮箱和 163 邮箱里前一天的邮件整理成摘要发给你。"
     }
   ],
   "gotchas": [
@@ -120,24 +120,24 @@
   ],
   "faq": [
     {
-      "q": "OpenClaw 怎么接入 QQ邮箱、163 邮箱 或 Outlook？",
-      "a": "先在 mcpemails.com 连接邮箱：QQ邮箱 和 163 邮箱 填授权码，Outlook 用 Microsoft 账户登录。然后在运行 Gateway 的机器上停止 Gateway，运行 openclaw mcp add mcpemails --url https://mcpemails.com/api/mcp --transport streamable-http --auth oauth，再启动 Gateway，运行 openclaw mcp login mcpemails 并在浏览器里允许访问。也可以在 Control UI 的 Settings → MCP 里登录。之后智能体就有了读取、搜索、起草、发送、回复、转发、整理和定时发送邮件的工具。"
+      "q": "OpenClaw 怎么接入 QQ邮箱、163 邮箱或 Outlook？",
+      "a": "先在 mcpemails.com 连接邮箱：QQ邮箱和 163 邮箱填授权码，Outlook 用 Microsoft 账户登录。然后在运行 Gateway 的机器上停止 Gateway，运行 openclaw mcp add mcpemails --url https://mcpemails.com/api/mcp --transport streamable-http --auth oauth，再启动 Gateway，运行 openclaw mcp login mcpemails 并在浏览器里允许访问。也可以在 Control UI 的 Settings → MCP 里登录。之后智能体就有了读取、搜索、起草、发送、回复、转发、整理和定时发送邮件的工具。"
     },
     {
-      "q": "OpenClaw 配置 163 邮箱 被拦截，提示 Unsafe Login，怎么办？",
-      "a": "完整的报错是 NO SELECT Unsafe Login. Please contact kefu@188.com for help。原因不在授权码：163 邮箱 允许客户端登录，但客户端没有表明身份（IMAP ID）时，会拒绝它读取邮件，所以重新生成授权码也没有用。MCPEmails 连接 163、126、yeah.net 和 188.com 邮箱时会自动表明身份。把 163 邮箱 连接到 MCPEmails，再按本页把 MCPEmails 接入 OpenClaw 就可以。"
+      "q": "OpenClaw 配置 163 邮箱被拦截，提示 Unsafe Login，怎么办？",
+      "a": "完整的报错是 NO SELECT Unsafe Login. Please contact kefu@188.com for help。原因不在授权码：163 邮箱允许客户端登录，但客户端没有表明身份（IMAP ID）时，会拒绝它读取邮件，所以重新生成授权码也没有用。MCPEmails 连接 163、126、yeah.net 和 188.com 邮箱时会自动表明身份。把 163 邮箱连接到 MCPEmails，再按本页把 MCPEmails 接入 OpenClaw 就可以。"
     },
     {
-      "q": "QQ邮箱 和 163 邮箱 的授权码填在哪里？",
+      "q": "QQ邮箱和 163 邮箱的授权码填在哪里？",
       "a": "填在 MCPEmails 里，不填在 OpenClaw 里。QQ邮箱：在网页版进入“设置”→“账号与安全”→“安全设置”，开启 POP3/IMAP/SMTP 服务，然后点击“生成授权码”。163 邮箱：进入“设置”→“POP3/SMTP/IMAP”，开启 IMAP/SMTP 服务，按提示用短信验证后得到客户端授权码。在 MCPEmails 控制台的“邮箱”页面输入完整的邮箱地址，把授权码粘贴到密码一栏。OpenClaw 拿到的只是 OAuth 令牌。Outlook 不需要授权码。"
     },
     {
       "q": "这和 OpenClaw 的邮箱 Skill、QQ 机器人是一回事吗？",
-      "a": "不是。邮箱 Skill 通常在本机用授权码直接登录 IMAP 和 SMTP。本页的做法是添加一个远程 MCP 服务器，授权码不留在运行 OpenClaw 的机器上，多个邮箱共用一个连接。QQ 机器人是把 OpenClaw 接进 QQ 聊天，和 QQ邮箱 无关：前者是你和智能体说话的渠道，后者是它替你读写的邮箱，两者可以同时使用。"
+      "a": "不是。邮箱 Skill 通常在本机用授权码直接登录 IMAP 和 SMTP。本页的做法是添加一个远程 MCP 服务器，授权码不留在运行 OpenClaw 的机器上，多个邮箱共用一个连接。QQ 机器人是把 OpenClaw 接进 QQ 聊天，和 QQ邮箱无关：前者是你和智能体说话的渠道，后者是它替你读写的邮箱，两者可以同时使用。"
     },
     {
       "q": "OpenClaw 会不会不经我同意就自动回复邮件？",
-      "a": "只有你允许才会。发信需要 send:email 权限，没有这项权限的连接不能发信。邮箱所有者还可以在控制台开启审批，开启后每一次发送、回复、转发、草稿发送和定时发送都会等有人批准才发出。智能体在多个聊天渠道里无人值守运行时，两样最好都用上。想做自动回复，可以让它先写草稿，你确认后再发送。"
+      "a": "只有你允许才会。发信需要 send:email 权限，没有这项权限的连接不能发信。工作区所有者或管理员还可以把邮箱的“发送规则”设为“发送前审批”，之后每一次发送都会等有人批准才发出。智能体在多个聊天渠道里无人值守运行时，两样最好都用上。想做自动回复，可以让它先写草稿，你确认后再发送。"
     },
     {
       "q": "我的邮件会存储在你们的服务器上吗？",

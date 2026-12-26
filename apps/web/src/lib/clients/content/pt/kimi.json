@@ -97,8 +97,8 @@
       "p": "A ajuda do Kimi diz que plugins não funcionam em conversas do Kimi Claw nem do Kimi Plus, e que funcionam com K3.1 Pro, K3 e outros modelos, com Agent Swarm e nos cenários Deep Research, Build e PPT. No celular, os plugins abrem pelo <b>+</b> ou por <code>/</code> na caixa de entrada de texto, e a criação de um plugin personalizado só é descrita para a web e para o Kimi Work. A ajuda também diz que algumas chamadas de plugin consomem créditos da assinatura."
     },
     {
-      "h": "O Kimi Code pode chamar ferramentas sem perguntar",
-      "p": "No modo <b>Ask When Needed</b> do Kimi Code, as chamadas de ferramentas MCP são aprovadas automaticamente. Ative a aprovação humana da caixa de entrada no painel do MCPEmails para que todo envio espere por você, ou escolha somente leitura na tela de consentimento para que a conexão não tenha o escopo <code>send:email</code>."
+      "h": "O Kimi Code pergunta antes, a menos que você mude o modo",
+      "p": "Por padrão (<b>Always Ask</b>), o Kimi Code pergunta antes de cada chamada que não seja só de leitura. Nos modos <b>Ask When Needed</b> e <b>Never Ask</b>, as chamadas de ferramentas MCP são aprovadas automaticamente. Se você usa um deles, ative a aprovação humana da caixa de entrada no painel do MCPEmails para que todo envio espere por você, ou escolha somente leitura na tela de consentimento para que a conexão não tenha o escopo <code>send:email</code>."
     }
   ],
   "limits": [
@@ -121,7 +121,7 @@
     },
     {
       "q": "Como adiciono e-mail ao Kimi Code?",
-      "a": "Adicione uma entrada chamada mcpemails com a URL do servidor em mcpServers no ~/.kimi-code/mcp.json, ou adicione com /mcp-config. Depois rode /mcp-config login mcpemails, aprove no navegador e confira a conexão com /mcp. Não precisa de chave de API."
+      "a": "Adicione uma entrada chamada <code>mcpemails</code> com a URL do servidor em mcpServers no ~/.kimi-code/mcp.json, ou adicione com /mcp-config. Depois rode <code>/mcp-config login mcpemails</code>, aprove no navegador e confira a conexão com /mcp. Não precisa de chave de API."
     },
     {
       "q": "Por que o Kimi mostra \"Connection failed. Please try again\"?",
@@ -129,11 +129,11 @@
     },
     {
       "q": "Quais caixas de correio o Kimi alcança assim?",
-      "a": "Outlook.com e Microsoft 365 com Entrar com a Microsoft, em que uma conta de trabalho pode precisar que um administrador de TI aprove o app uma vez; Gmail, iCloud, Fastmail (ou entrando com a conta Fastmail), Yahoo, Zoho e Yandex com uma senha específica de app; QQ Mail e 163 Mail com o código de autorização (授权码) que esses serviços emitem; e qualquer outra caixa de correio que fale IMAP e SMTP nas portas padrão. O Kimi chama inbox_list primeiro para descobrir cada caixa conectada e o id dela."
+      "a": "Outlook.com e Microsoft 365 com Entrar com a Microsoft, em que uma conta de trabalho pode precisar que um administrador de TI aprove o app uma vez; Gmail, iCloud, Yahoo e Yandex com uma senha de app; Fastmail e Zoho com o próprio login ou uma senha de app; QQ Mail e 163 Mail com o código de autorização (授权码) que esses serviços emitem; e qualquer outra caixa de correio que fale IMAP e SMTP nas portas padrão. O Kimi chama inbox_list primeiro para descobrir cada caixa conectada e o id dela."
     },
     {
       "q": "O Kimi pode enviar e-mails sem eu ver?",
-      "a": "Só se você deixar. O envio depende do escopo send:email, então uma conexão aprovada como somente leitura não consegue enviar nada. Além disso, o dono de uma caixa de entrada pode exigir aprovação humana no painel, que segura todo envio, resposta, encaminhamento, envio de rascunho e envio agendado até que uma pessoa libere."
+      "a": "Só se você deixar. O envio depende do escopo send:email, então uma conexão aprovada como somente leitura não consegue enviar nada. Além disso, um proprietário ou admin do espaço de trabalho pode definir a Regra de envio da caixa de entrada como Revisar antes de enviar, e então cada envio espera até uma pessoa aprovar."
     },
     {
       "q": "Meus e-mails ficam armazenados nos seus servidores?",

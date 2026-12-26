@@ -24,12 +24,12 @@
   },
   "method": {
     "title": "Slik kobler Cherry Studio seg til: OAuth, eller en API-nøkkel i en header",
-    "body": "Når oppføringen ikke har noen <code>Authorization</code>-header, logger Cherry Studio inn med OAuth: den åpner nettleseren og venter på svaret på en lokal adresse, og du trenger ikke opprette noen klient-ID eller hemmelighet. På samtykkeskjermen til MCPEmails velger du Read-only, Standard, Full access eller Custom, for alle innbokser eller bestemte. Tilkoblingen vises under Dashboard, API Keys som <code>OAuth:</code> etterfulgt av klientnavnet, og det er der du tilbakekaller den. Vil du heller bruke en nøkkel, legger du til en <code>headers</code>-blokk med en API-nøkkel fra MCPEmails, så sender Cherry Studio den i stedet."
+    "body": "Når oppføringen ikke har noen <code>Authorization</code>-header, logger Cherry Studio inn med OAuth: den åpner nettleseren og venter på svaret på en lokal adresse, og du trenger ikke opprette noen klient-ID eller hemmelighet. På samtykkeskjermen til MCPEmails velger du Read-only, Standard, Full access eller Custom, for alle innbokser eller bestemte. Tilkoblingen vises under Dashbord, API-nøkler som <code>OAuth:</code> etterfulgt av klientnavnet, og det er der du tilbakekaller den. Vil du heller bruke en nøkkel, legger du til en <code>headers</code>-blokk med en API-nøkkel fra MCPEmails, så sender Cherry Studio den i stedet."
   },
   "setup": [
     {
       "h": "Opprett en gratis konto og koble til en postkasse",
-      "p": "Registrer deg på mcpemails.com, uten kort, og koble til postkassen under Dashboard, Inboxes. Én innboks er gratis, for alltid."
+      "p": "Registrer deg på mcpemails.com, uten kort, og koble til postkassen under Dashbord, Innbokser. Én innboks er gratis, for alltid."
     },
     {
       "h": "Åpne listen over MCP-servere",
@@ -59,7 +59,7 @@
     },
     {
       "h": "Hvis du heller vil bruke en API-nøkkel",
-      "p": "Opprett en nøkkel i Dashboard, API Keys og importer denne oppføringen i stedet: <code>{\"mcpServers\":{\"mcpemails\":{\"type\":\"streamableHttp\",\"url\":\"https://mcpemails.com/api/mcp\",\"headers\":{\"Authorization\":\"Bearer mcpe_YOUR_API_KEY\"}}}}</code>. Med headeren på plass blir det ingen innlogging i nettleseren. En 401- eller 403-feil betyr da at nøkkelen mangler, er feilskrevet eller er tilbakekalt."
+      "p": "Opprett en nøkkel i Dashbord, API-nøkler og importer denne oppføringen i stedet: <code>{\"mcpServers\":{\"mcpemails\":{\"type\":\"streamableHttp\",\"url\":\"https://mcpemails.com/api/mcp\",\"headers\":{\"Authorization\":\"Bearer mcpe_YOUR_API_KEY\"}}}}</code>. Med headeren på plass blir det ingen innlogging i nettleseren. En 401- eller 403-feil betyr da at nøkkelen mangler, er feilskrevet eller er tilbakekalt."
     },
     {
       "h": "Export as JSON tar med nøkkelen din",
@@ -94,15 +94,15 @@
     },
     {
       "q": "Kan jeg bruke en API-nøkkel i stedet for OAuth?",
-      "a": "Ja. Opprett en nøkkel i Dashboard, API Keys med bare de tilgangene du trenger, og legg den til i oppføringen som en header med navnet Authorization og verdien Bearer etterfulgt av nøkkelen. Husk at Export as JSON skriver ut den nøkkelen i sin helhet."
+      "a": "Ja. Opprett en nøkkel i Dashbord, API-nøkler med bare de tilgangene du trenger, og legg den til i oppføringen som en header med navnet Authorization og verdien Bearer etterfulgt av nøkkelen. Husk at Export as JSON skriver ut den nøkkelen i sin helhet."
     },
     {
       "q": "Hvilke postkasser kan Cherry Studio nå på denne måten?",
-      "a": "Outlook.com og Microsoft 365 via Microsoft-innlogging, der en jobbkonto kan trenge at en IT-administrator godkjenner appen én gang; Gmail, iCloud, Fastmail (eller ved å logge inn med Fastmail), Yahoo, Zoho og Yandex med et app-spesifikt passord; QQ Mail og 163 Mail med autorisasjonskoden (授权码) som disse tjenestene utsteder; og enhver annen postkasse som støtter IMAP og SMTP på standardportene. Agenten kaller inbox_list først for å finne alle tilkoblede postkasser og ID-ene deres."
+      "a": "Outlook.com og Microsoft 365 via Microsoft-innlogging, der en jobbkonto kan trenge at en IT-administrator godkjenner appen én gang; Gmail, iCloud, Yahoo og Yandex med et app-passord; Fastmail og Zoho med egen innlogging eller et app-passord; QQ Mail og 163 Mail med autorisasjonskoden (授权码) som disse tjenestene utsteder; og enhver annen postkasse som støtter IMAP og SMTP på standardportene. Agenten kaller inbox_list først for å finne alle tilkoblede postkasser og ID-ene deres."
     },
     {
       "q": "Kan Cherry Studio sende e-post uten at jeg ser det?",
-      "a": "Bare hvis du tillater det. Sending krever tilgangen send:email, så en tilkobling som er godkjent som skrivebeskyttet, kan ikke sende i det hele tatt. I tillegg kan eieren av en innboks kreve menneskelig godkjenning i dashbordet, som holder tilbake hver sending, hvert svar, hver videresending, hvert utkast som sendes og hver planlagte sending til en person slipper den gjennom."
+      "a": "Bare hvis du tillater det. Sending krever tilgangen send:email, så en tilkobling som er godkjent som skrivebeskyttet, kan ikke sende i det hele tatt. I tillegg kan en eier eller administrator av arbeidsområdet sette innboksens Senderegel til Se gjennom før sending, og da venter hver sending til en person godkjenner den."
     },
     {
       "q": "Lagres e-posten min på serverne deres?",

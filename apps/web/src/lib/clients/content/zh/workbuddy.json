@@ -52,7 +52,7 @@
     },
     {
       "h": "连接并授权",
-      "p": "WorkBuddy 提示“首次连接此 MCP 服务需要您的信任确认”时，点击“信任”。状态显示“需要认证”时点击“连接”，浏览器会打开 MCPEmails 的授权页面：选择只读或更高的权限，选好 WorkBuddy 可以使用的邮箱，然后确认。浏览器询问是否打开 WorkBuddy 时，选择打开。"
+      "p": "如果 WorkBuddy 询问是否信任这个服务器，点击“信任”。状态显示“需要认证”时点击“连接”，浏览器会打开 MCPEmails 的授权页面：选择只读或更高的权限，选好 WorkBuddy 可以使用的邮箱，然后确认。浏览器询问是否打开 WorkBuddy 时，选择打开。"
     },
     {
       "h": "新建任务开始使用",
@@ -66,7 +66,7 @@
     "steps": [
       {
         "h": "国际版（workbuddy.ai）",
-        "p": "粘贴指令的方法同样适用。手动添加：点击左侧边栏的“Connectors”，再点击右上角的“Custom Connector”，粘贴同一段 JSON 并保存。服务器提示需要认证时点击“Connect”，在浏览器中确认授权。国际版自带 Gmail 连接器，更新日志里还列出了 Outlook 连接器，其他邮箱可以通过 MCPEmails 接入。"
+        "p": "粘贴指令的方法同样适用。手动添加：点击左侧边栏的“Connectors”，再点击右上角的“Custom Connector”，粘贴同一段 JSON 并保存。服务器提示需要认证时，在那里开始登录，再到浏览器中确认授权；按钮名称可能因版本而不同。国际版自带 Gmail 连接器，更新日志里还列出了 Outlook 连接器，其他邮箱可以通过 MCPEmails 接入。"
       },
       {
         "h": "WorkBuddy Code（原 CodeBuddy）IDE",
@@ -108,7 +108,7 @@
   "faq": [
     {
       "q": "WorkBuddy 怎么连接外部邮箱？",
-      "a": "新建一个任务，把本页的指令粘贴进去发送；或者在“连接器”页面点击“自定义连接器”，添加名为 mcpemails 的服务器，地址填 https://mcpemails.com/api/mcp。点击“连接”，在浏览器打开的 MCPEmails 页面确认授权。之后新建任务，WorkBuddy 就可以在你连接的邮箱里读取、搜索、起草、发送和整理邮件。"
+      "a": "新建一个任务，把本页的指令粘贴进去发送；或者在“连接器”页面点击“自定义连接器”，添加名为 <code>mcpemails</code> 的服务器，地址填 https://mcpemails.com/api/mcp。点击“连接”，在浏览器打开的 MCPEmails 页面确认授权。之后新建任务，WorkBuddy 就可以在你连接的邮箱里读取、搜索、起草、发送和整理邮件。"
     },
     {
       "q": "WorkBuddy 怎么连接 163 邮箱？",

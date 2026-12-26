@@ -24,12 +24,12 @@
   },
   "method": {
     "title": "Comment Cherry Studio se connecte : OAuth, ou une clé API en en-tête",
-    "body": "Quand l'entrée ne porte pas d'en-tête <code>Authorization</code>, Cherry Studio se connecte via OAuth : il ouvre votre navigateur et attend la réponse sur une adresse locale, et vous n'avez aucun client ID ni secret à créer. Sur l'écran de consentement de MCPEmails, vous choisissez Read-only, Standard, Full access ou Custom, pour toutes les boîtes ou certaines seulement. La connexion apparaît dans Dashboard, API Keys sous la forme <code>OAuth:</code> suivi du nom du client, et c'est là que vous la révoquez. Si vous préférez une clé, ajoutez un bloc <code>headers</code> avec une clé API MCPEmails et Cherry Studio l'enverra à la place."
+    "body": "Quand l'entrée ne porte pas d'en-tête <code>Authorization</code>, Cherry Studio se connecte via OAuth : il ouvre votre navigateur et attend la réponse sur une adresse locale, et vous n'avez aucun client ID ni secret à créer. Sur l'écran de consentement de MCPEmails, vous choisissez Read-only, Standard, Full access ou Custom, pour toutes les boîtes ou certaines seulement. La connexion apparaît dans Tableau de bord, Clés API sous la forme <code>OAuth:</code> suivi du nom du client, et c'est là que vous la révoquez. Si vous préférez une clé, ajoutez un bloc <code>headers</code> avec une clé API MCPEmails et Cherry Studio l'enverra à la place."
   },
   "setup": [
     {
       "h": "Créez un compte gratuit et connectez une boîte",
-      "p": "Inscrivez-vous sur mcpemails.com, sans carte bancaire, et connectez votre boîte dans Dashboard, Inboxes. Une boîte est gratuite, pour toujours."
+      "p": "Inscrivez-vous sur mcpemails.com, sans carte bancaire, et connectez votre boîte dans Tableau de bord, Boîtes. Une boîte est gratuite, pour toujours."
     },
     {
       "h": "Ouvrez la liste des serveurs MCP",
@@ -59,7 +59,7 @@
     },
     {
       "h": "Si vous préférez une clé API",
-      "p": "Créez une clé dans Dashboard, API Keys et importez plutôt cette entrée : <code>{\"mcpServers\":{\"mcpemails\":{\"type\":\"streamableHttp\",\"url\":\"https://mcpemails.com/api/mcp\",\"headers\":{\"Authorization\":\"Bearer mcpe_YOUR_API_KEY\"}}}}</code>. Avec l'en-tête en place, il n'y a pas de connexion dans le navigateur. Une erreur 401 ou 403 signifie alors que la clé manque, est mal saisie ou a été révoquée."
+      "p": "Créez une clé dans Tableau de bord, Clés API et importez plutôt cette entrée : <code>{\"mcpServers\":{\"mcpemails\":{\"type\":\"streamableHttp\",\"url\":\"https://mcpemails.com/api/mcp\",\"headers\":{\"Authorization\":\"Bearer mcpe_YOUR_API_KEY\"}}}}</code>. Avec l'en-tête en place, il n'y a pas de connexion dans le navigateur. Une erreur 401 ou 403 signifie alors que la clé manque, est mal saisie ou a été révoquée."
     },
     {
       "h": "Export as JSON inclut votre clé",
@@ -94,15 +94,15 @@
     },
     {
       "q": "Puis-je utiliser une clé API au lieu d'OAuth ?",
-      "a": "Oui. Créez une clé dans Dashboard, API Keys avec uniquement les autorisations nécessaires et ajoutez-la à l'entrée comme en-tête nommé Authorization avec la valeur Bearer suivie de la clé. N'oubliez pas que Export as JSON écrit cette clé en entier."
+      "a": "Oui. Créez une clé dans Tableau de bord, Clés API avec uniquement les autorisations nécessaires et ajoutez-la à l'entrée comme en-tête nommé Authorization avec la valeur Bearer suivie de la clé. N'oubliez pas que Export as JSON écrit cette clé en entier."
     },
     {
       "q": "Quelles boîtes Cherry Studio peut-il atteindre ainsi ?",
-      "a": "Outlook.com et Microsoft 365 via la connexion Microsoft, où un compte professionnel peut nécessiter qu'un administrateur informatique approuve l'application une fois ; Gmail, iCloud, Fastmail (ou en se connectant avec Fastmail), Yahoo, Zoho et Yandex avec un mot de passe d'application ; QQ Mail et 163 Mail avec le code d'autorisation (授权码) que ces services délivrent ; et toute autre boîte compatible IMAP et SMTP sur les ports standard. L'Agent appelle d'abord inbox_list pour découvrir chaque boîte connectée et son identifiant."
+      "a": "Outlook.com et Microsoft 365 via la connexion Microsoft, où un compte professionnel peut nécessiter qu'un administrateur informatique approuve l'application une fois ; Gmail, iCloud, Yahoo et Yandex avec un mot de passe d'application ; Fastmail et Zoho avec leur propre connexion ou un mot de passe d'application ; QQ Mail et 163 Mail avec le code d'autorisation (授权码) que ces services délivrent ; et toute autre boîte compatible IMAP et SMTP sur les ports standard. L'Agent appelle d'abord inbox_list pour découvrir chaque boîte connectée et son identifiant."
     },
     {
       "q": "Cherry Studio peut-il envoyer un e-mail sans que je le voie ?",
-      "a": "Seulement si vous l'y autorisez. L'envoi dépend de l'autorisation send:email : une connexion approuvée en lecture seule ne peut rien envoyer. En plus, le propriétaire d'une boîte peut exiger une validation humaine dans le tableau de bord, qui retient chaque envoi, réponse, transfert, envoi de brouillon et envoi planifié jusqu'à ce qu'une personne le libère."
+      "a": "Seulement si vous l'y autorisez. L'envoi dépend de l'autorisation send:email : une connexion approuvée en lecture seule ne peut rien envoyer. En plus, un propriétaire ou un administrateur de l'espace de travail peut régler la Règle d’envoi de la boîte sur Vérifier avant l’envoi : chaque envoi attend alors qu'une personne l'approuve."
     },
     {
       "q": "Mes e-mails sont-ils stockés sur vos serveurs ?",

@@ -25,16 +25,16 @@
     "meta0": "1 boîte gratuite, pour toujours",
     "meta1": "OAuth, aucune clé API requise",
     "meta2": "E-mails récupérés en direct, jamais stockés",
-    "answer": "Doubao peut lire, rechercher, rédiger et envoyer vos e-mails via l'application de bureau Doubao Work (豆包工作). Ouvrez 插件·技能·伙伴, cliquez sur + 添加, choisissez 新建自定义连接器, réglez 传输类型 sur HTTP, collez https://mcpemails.com/api/mcp comme 服务器 URL et enregistrez. Cliquez ensuite sur 去授权 et connectez-vous à MCPEmails. Le site web et l'application mobile de Doubao ne peuvent pas ajouter de connecteur personnalisé. Hors de Chine, utilisez l'application de bureau Dola, qui propose le même écran en anglais."
+    "answer": "Doubao peut lire, rechercher, rédiger et envoyer vos e-mails via l'application de bureau Doubao Work (豆包工作). Ouvrez 插件·技能·伙伴, cliquez sur + 添加, choisissez 新建自定义连接器, réglez 传输类型 sur HTTP, collez https://mcpemails.com/api/mcp comme 服务器 URL et enregistrez. Cliquez ensuite sur 去授权 et connectez-vous à MCPEmails. Le site web et l'application mobile de Doubao ne peuvent pas ajouter de connecteur personnalisé. Hors de Chine, utilisez l'application de bureau Dola, qui accepte aussi un connecteur personnalisé."
   },
   "method": {
     "title": "Comment Doubao Work se connecte : OAuth, sans clé API",
-    "body": "Laissez <b>自定义 Headers</b> (en-têtes personnalisés) vide. Doubao Work s'enregistre lui-même auprès de ce serveur via l'<b>enregistrement dynamique de client RFC 7591</b>, donc aucun client ID à créer. Quand vous cliquez sur <b>去授权</b>, il ouvre votre navigateur pour le flux OAuth standard de MCP avec PKCE. Vous vous connectez à MCPEmails et choisissez les autorisations et les boîtes que Doubao peut utiliser, et le jeton ne porte rien de plus. La connexion apparaît dans Dashboard, API Keys sous la forme <code>OAuth:</code> suivi du nom du client, et c'est là que vous la révoquez."
+    "body": "Laissez <b>自定义 Headers</b> (en-têtes personnalisés) vide. Doubao Work s'enregistre lui-même auprès de ce serveur via l'<b>enregistrement dynamique de client RFC 7591</b>, donc aucun client ID à créer. Quand vous cliquez sur <b>去授权</b>, il ouvre votre navigateur pour le flux OAuth standard de MCP avec PKCE. Vous vous connectez à MCPEmails et choisissez les autorisations et les boîtes que Doubao peut utiliser, et le jeton ne porte rien de plus. La connexion apparaît dans Tableau de bord, Clés API sous la forme <code>OAuth:</code> suivi du nom du client, et c'est là que vous la révoquez."
   },
   "setup": [
     {
       "h": "Créez un compte gratuit et connectez une boîte",
-      "p": "Inscrivez-vous sur mcpemails.com, sans carte bancaire, et connectez votre boîte dans Dashboard, Inboxes. Une boîte est gratuite, pour toujours. Commencez par là : l'étape d'autorisation dans Doubao Work est limitée dans le temps."
+      "p": "Inscrivez-vous sur mcpemails.com, sans carte bancaire, et connectez votre boîte dans Tableau de bord, Boîtes. Une boîte est gratuite, pour toujours. Commencez par là : l'étape d'autorisation dans Doubao Work est limitée dans le temps."
     },
     {
       "h": "Ouvrez la page des plugins dans Doubao Work",
@@ -72,7 +72,7 @@
     },
     {
       "h": "Hors de Chine, utilisez Dola",
-      "p": "Dola est la version de Doubao pour les utilisateurs hors de Chine. Dans l'application de bureau Dola, ouvrez <b>Plugins</b>, choisissez <b>Add</b>, puis <b>Create Custom Connector</b>, et remplissez les mêmes champs : <b>Server name</b>, <b>Transport type</b> HTTP, <b>Server URL</b>, en laissant <b>Custom headers</b> vide. Cliquez sur <b>Save</b>, puis sur <b>Authorize</b>, et connectez-vous dans le navigateur."
+      "p": "Dola est la version de Doubao pour les utilisateurs hors de Chine, et son application de bureau accepte aussi un connecteur personnalisé. Ouvrez la page des plugins, ajoutez un connecteur personnalisé et renseignez les mêmes informations : un nom, HTTP comme type de transport et l'URL du serveur, sans en-têtes personnalisés. Enregistrez, cliquez sur <b>Authorize</b> et connectez-vous dans le navigateur. Les noms des menus sont en anglais et peuvent différer de ceux ci-dessus."
     },
     {
       "h": "Activez la validation avant une longue tâche",
@@ -95,7 +95,7 @@
     },
     {
       "q": "Cela fonctionne-t-il avec Dola ?",
-      "a": "Oui. L'application de bureau Dola a la même boîte de dialogue avec des libellés en anglais : Plugins, Add, Create Custom Connector, puis Save et Authorize. L'application web de Dola vous demande d'ouvrir l'application de bureau pour créer un connecteur personnalisé."
+      "a": "Oui, dans l'application de bureau Dola. Ajoutez-y un connecteur personnalisé avec les mêmes informations que dans Doubao Work, enregistrez, cliquez sur Authorize et connectez-vous à MCPEmails dans le navigateur. Les noms des menus sont en anglais et peuvent différer de ceux de cette page."
     },
     {
       "q": "Doubao Work a ses propres plugins. Pourquoi ajouter celui-ci ?",
@@ -103,15 +103,15 @@
     },
     {
       "q": "Quelles boîtes Doubao peut-il atteindre ainsi ?",
-      "a": "Outlook.com et Microsoft 365 via la connexion Microsoft, où un compte professionnel peut nécessiter qu'un administrateur informatique approuve l'application une fois. QQ Mail et 163 Mail avec le code d'autorisation (授权码) que chacun délivre pour les clients de messagerie. Tencent Exmail avec le mot de passe de la boîte, ou un mot de passe propre au client quand Secure Login est activé. Gmail, iCloud, Fastmail, Yahoo, Zoho et Yandex avec un mot de passe d'application, et toute autre boîte compatible IMAP et SMTP sur les ports standard. Doubao appelle d'abord inbox_list pour découvrir chaque boîte connectée."
+      "a": "Outlook.com et Microsoft 365 via la connexion Microsoft, où un compte professionnel peut nécessiter qu'un administrateur informatique approuve l'application une fois. QQ Mail et 163 Mail avec le code d'autorisation (授权码) que chacun délivre pour les clients de messagerie. Tencent Exmail avec le mot de passe de la boîte, ou un mot de passe propre au client quand Secure Login est activé. Gmail, iCloud, Yahoo et Yandex avec un mot de passe d'application, Fastmail et Zoho avec leur propre connexion ou un mot de passe d'application, et toute autre boîte compatible IMAP et SMTP sur les ports standard. Doubao appelle d'abord inbox_list pour découvrir chaque boîte connectée."
     },
     {
       "q": "Faut-il une clé API ?",
-      "a": "Non. Laissez 自定义 Headers vide et connectez-vous avec 去授权. Si vous préférez une clé, créez-en une dans Dashboard, API Keys, cliquez sur + 添加 sous 自定义 Headers et saisissez Authorization comme Header 名称 et Bearer, une espace et votre clé comme Header 值."
+      "a": "Non. Laissez 自定义 Headers vide et connectez-vous avec 去授权. Si vous préférez une clé, créez-en une dans Tableau de bord, Clés API, cliquez sur + 添加 sous 自定义 Headers et saisissez Authorization comme Header 名称 et Bearer, une espace et votre clé comme Header 值."
     },
     {
       "q": "Doubao peut-il envoyer un e-mail sans que je le voie ?",
-      "a": "Seulement si vous l'y autorisez. L'envoi dépend de l'autorisation send:email : une connexion sans cette autorisation ne peut rien envoyer. En plus, le propriétaire d'une boîte peut exiger une validation humaine dans le tableau de bord, qui retient chaque envoi, réponse, transfert, envoi de brouillon et envoi planifié jusqu'à ce qu'une personne le libère."
+      "a": "Seulement si vous l'y autorisez. L'envoi dépend de l'autorisation send:email : une connexion sans cette autorisation ne peut rien envoyer. En plus, un propriétaire ou un administrateur de l'espace de travail peut régler la Règle d’envoi de la boîte sur Vérifier avant l’envoi : chaque envoi attend alors qu'une personne l'approuve."
     },
     {
       "q": "Mes e-mails sont-ils stockés sur vos serveurs ?",

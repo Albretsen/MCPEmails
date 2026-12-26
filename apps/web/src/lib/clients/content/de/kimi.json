@@ -97,8 +97,8 @@
       "p": "Laut Kimis Hilfe werden Plugins in Unterhaltungen mit Kimi Claw und Kimi Plus nicht unterstützt. Sie funktionieren mit K3.1 Pro, K3 und weiteren Modellen, mit Agent Swarm und in den Szenarien Deep Research, Build und PPT. Auf dem Smartphone öffnen Sie Plugins über <b>+</b> oder <code>/</code> im Eingabefeld. Das Erstellen eines eigenen Plugins ist nur für das Web und für Kimi Work beschrieben. Die Hilfe nennt außerdem, dass manche Plugin-Aufrufe Guthaben aus der Mitgliedschaft verbrauchen."
     },
     {
-      "h": "Kimi Code kann Werkzeuge ohne Rückfrage aufrufen",
-      "p": "Im Modus <b>Ask When Needed</b> von Kimi Code werden MCP-Werkzeugaufrufe automatisch genehmigt. Schalten Sie im MCPEmails-Dashboard die menschliche Freigabe für das Postfach ein, damit jedes Senden auf Sie wartet, oder wählen Sie auf dem Zustimmungsbildschirm Nur-Lese-Zugriff, damit die Verbindung den Scope <code>send:email</code> gar nicht erhält."
+      "h": "Kimi Code fragt nach, solange Sie den Modus nicht ändern",
+      "p": "Standardmäßig (<b>Always Ask</b>) fragt Kimi Code vor jedem Aufruf, der nicht nur liest. In den Modi <b>Ask When Needed</b> und <b>Never Ask</b> werden MCP-Werkzeugaufrufe automatisch genehmigt. Wenn Sie einen davon nutzen, schalten Sie im MCPEmails-Dashboard die menschliche Freigabe für das Postfach ein, damit jedes Senden auf Sie wartet, oder wählen Sie auf dem Zustimmungsbildschirm Nur-Lese-Zugriff, damit die Verbindung den Scope <code>send:email</code> gar nicht erhält."
     }
   ],
   "limits": [
@@ -121,7 +121,7 @@
     },
     {
       "q": "Wie füge ich E-Mail zu Kimi Code hinzu?",
-      "a": "Tragen Sie in ~/.kimi-code/mcp.json unter mcpServers einen Eintrag namens mcpemails mit der Server-URL ein, oder fügen Sie ihn mit /mcp-config hinzu. Führen Sie dann /mcp-config login mcpemails aus, geben Sie den Zugriff im Browser frei und prüfen Sie die Verbindung mit /mcp. Ein API-Schlüssel ist nicht nötig."
+      "a": "Tragen Sie in ~/.kimi-code/mcp.json unter mcpServers einen Eintrag namens <code>mcpemails</code> mit der Server-URL ein, oder fügen Sie ihn mit /mcp-config hinzu. Führen Sie dann <code>/mcp-config login mcpemails</code> aus, geben Sie den Zugriff im Browser frei und prüfen Sie die Verbindung mit /mcp. Ein API-Schlüssel ist nicht nötig."
     },
     {
       "q": "Warum meldet Kimi „Connection failed. Please try again“?",
@@ -129,11 +129,11 @@
     },
     {
       "q": "Welche Postfächer erreicht Kimi auf diesem Weg?",
-      "a": "Outlook.com und Microsoft 365 über „Mit Microsoft anmelden“, wobei bei einem Arbeitskonto eventuell einmalig die IT-Administration die App freigeben muss; Gmail, iCloud, Fastmail (oder per Fastmail-Anmeldung), Yahoo, Zoho und Yandex mit einem App-Passwort; QQ Mail und 163 Mail mit dem Autorisierungscode (授权码), den diese Dienste ausstellen; und jedes andere Postfach, das IMAP und SMTP auf den Standardports spricht. Kimi ruft zuerst inbox_list auf und findet so jedes verbundene Postfach samt ID."
+      "a": "Outlook.com und Microsoft 365 über „Mit Microsoft anmelden“, wobei bei einem Arbeitskonto eventuell einmalig die IT-Administration die App freigeben muss; Gmail, iCloud, Yahoo und Yandex mit einem App-Passwort; Fastmail und Zoho mit ihrer eigenen Anmeldung oder einem App-Passwort; QQ Mail und 163 Mail mit dem Autorisierungscode (授权码), den diese Dienste ausstellen; und jedes andere Postfach, das IMAP und SMTP auf den Standardports spricht. Kimi ruft zuerst inbox_list auf und findet so jedes verbundene Postfach samt ID."
     },
     {
       "q": "Kann Kimi E-Mails senden, ohne dass ich es mitbekomme?",
-      "a": "Nur wenn Sie es zulassen. Senden erfordert den Scope send:email, eine als Nur-Lese-Zugriff freigegebene Verbindung kann also überhaupt nicht senden. Zusätzlich kann der Inhaber eines Postfachs im Dashboard eine menschliche Freigabe verlangen. Dann wartet jedes Senden, Antworten, Weiterleiten, Senden eines Entwurfs und geplante Senden, bis eine Person es freigibt."
+      "a": "Nur wenn Sie es zulassen. Senden erfordert den Scope send:email, eine als Nur-Lese-Zugriff freigegebene Verbindung kann also überhaupt nicht senden. Zusätzlich kann ein Inhaber oder Admin des Workspace die Versandregel des Postfachs auf „Vor dem Senden prüfen“ stellen. Dann wartet jeder Versand, bis eine Person ihn freigibt."
     },
     {
       "q": "Werden meine E-Mails auf Ihren Servern gespeichert?",

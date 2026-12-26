@@ -25,12 +25,12 @@
   },
   "method": {
     "title": "Comment QwenWork se connecte : OAuth, sans clé API",
-    "body": "L'entrée que vous importez ne contient qu'un nom et l'adresse du serveur. QwenWork s'enregistre lui-même via l'<b>enregistrement dynamique de client RFC 7591</b> et se connecte avec un <b>code d'autorisation plus PKCE</b>, donc aucun client ID, secret ni clé à coller. Sur l'écran de consentement de MCPEmails, vous choisissez Read-only, Standard, Full access ou Custom, pour toutes les boîtes ou certaines seulement. Le jeton d'accès dure une heure et se renouvelle tout seul. La connexion apparaît dans Dashboard, API Keys sous la forme <code>OAuth:</code> suivi du nom du client, et c'est là que vous la révoquez."
+    "body": "L'entrée que vous importez ne contient qu'un nom et l'adresse du serveur. QwenWork s'enregistre lui-même via l'<b>enregistrement dynamique de client RFC 7591</b> et se connecte avec un <b>code d'autorisation plus PKCE</b>, donc aucun client ID, secret ni clé à coller. Sur l'écran de consentement de MCPEmails, vous choisissez Read-only, Standard, Full access ou Custom, pour toutes les boîtes ou certaines seulement. Le jeton d'accès dure une heure et se renouvelle tout seul. La connexion apparaît dans Tableau de bord, Clés API sous la forme <code>OAuth:</code> suivi du nom du client, et c'est là que vous la révoquez."
   },
   "setup": [
     {
       "h": "Créez un compte gratuit et connectez une boîte",
-      "p": "Inscrivez-vous sur mcpemails.com, sans carte bancaire, et connectez votre boîte dans Dashboard, Inboxes. Une boîte est gratuite, pour toujours."
+      "p": "Inscrivez-vous sur mcpemails.com, sans carte bancaire, et connectez votre boîte dans Tableau de bord, Boîtes. Une boîte est gratuite, pour toujours."
     },
     {
       "h": "Ouvrez Connectors dans l'application de bureau",
@@ -56,7 +56,7 @@
     },
     {
       "h": "Si la page de connexion ne s'ouvre pas",
-      "p": "Mettez d'abord l'application de bureau à jour : ses notes de version mentionnent des correctifs pour une fenêtre de confirmation qui n'apparaissait pas lors de l'ajout d'un connecteur personnalisé. Supprimez ensuite <code>mcpemails</code> dans l'onglet <b>Installed</b> et importez-le de nouveau. Si le navigateur ne s'ouvre toujours pas, connectez-vous plutôt avec une clé API : ajoutez le serveur à la main comme décrit au point suivant et, sous <b>Headers (optional)</b>, cliquez sur <b>+ Add Header</b> avec le nom <code>Authorization</code> et la valeur <code>Bearer mcpe_YOUR_API_KEY</code>. La clé se crée dans Dashboard, API Keys."
+      "p": "Mettez d'abord l'application de bureau à jour : ses notes de version mentionnent des correctifs pour une fenêtre de confirmation qui n'apparaissait pas lors de l'ajout d'un connecteur personnalisé. Supprimez ensuite <code>mcpemails</code> dans l'onglet <b>Installed</b> et importez-le de nouveau. Si le navigateur ne s'ouvre toujours pas, connectez-vous plutôt avec une clé API : ajoutez le serveur à la main comme décrit au point suivant et, sous <b>Headers (optional)</b>, cliquez sur <b>+ Add Header</b> avec le nom <code>Authorization</code> et la valeur <code>Bearer mcpe_YOUR_API_KEY</code>. La clé se crée dans Tableau de bord, Clés API."
     },
     {
       "h": "Le formulaire fait la même chose que le JSON",
@@ -68,7 +68,7 @@
     },
     {
       "h": "QwenWork n'est pas l'application de chat Qwen",
-      "p": "QwenWork, appelé 千问办公 en Chine continentale, se connecte via OAuth comme décrit ici. L'application de bureau Qwen Chat et le client de bureau 千问 se configurent autrement : ils prennent une clé API dans un en-tête de requête. Leurs étapes figurent sur la page Qwen, mcpemails.com/docs/qwen. L'agent en ligne de commande a lui aussi sa propre page, Qwen Code, sur mcpemails.com/docs/qwen-code."
+      "p": "QwenWork, appelé 千问办公 en Chine continentale, se connecte via OAuth comme décrit ici. L'application de bureau Qwen Chat et le client de bureau 千问 se configurent autrement : ils prennent une clé API dans un en-tête de requête. Leurs étapes figurent sur la page Qwen, mcpemails.com/fr/docs/qwen. L'agent en ligne de commande a lui aussi sa propre page, Qwen Code, sur mcpemails.com/fr/docs/qwen-code."
     }
   ],
   "limits": [
@@ -95,7 +95,7 @@
     },
     {
       "q": "Est-ce la même chose que connecter Qwen Chat ou 千问 ?",
-      "a": "Non. QwenWork (千问办公) est l'assistant de travail et se connecte via OAuth. L'application de bureau Qwen Chat et le client de bureau 千问 prennent la même adresse de serveur avec une clé API dans un en-tête, comme décrit sur la page Qwen, mcpemails.com/docs/qwen."
+      "a": "Non. QwenWork (千问办公) est l'assistant de travail et se connecte via OAuth. L'application de bureau Qwen Chat et le client de bureau 千问 prennent la même adresse de serveur avec une clé API dans un en-tête, comme décrit sur la page Qwen, mcpemails.com/fr/docs/qwen."
     },
     {
       "q": "Un administrateur peut-il l'ajouter pour toute une organisation ?",
@@ -103,11 +103,11 @@
     },
     {
       "q": "Quelles boîtes QwenWork peut-il atteindre ainsi ?",
-      "a": "Outlook.com et Microsoft 365 via la connexion Microsoft, où un compte professionnel peut nécessiter qu'un administrateur informatique approuve l'application une fois ; Gmail, iCloud, Fastmail (ou en se connectant avec Fastmail), Yahoo, Zoho et Yandex avec un mot de passe d'application ; QQ Mail et 163 Mail avec le code d'autorisation (授权码) que ces services délivrent ; et toute autre boîte compatible IMAP et SMTP sur les ports standard. QwenWork appelle d'abord inbox_list pour découvrir chaque boîte connectée et son identifiant."
+      "a": "Outlook.com et Microsoft 365 via la connexion Microsoft, où un compte professionnel peut nécessiter qu'un administrateur informatique approuve l'application une fois ; Gmail, iCloud, Yahoo et Yandex avec un mot de passe d'application ; Fastmail et Zoho avec leur propre connexion ou un mot de passe d'application ; QQ Mail et 163 Mail avec le code d'autorisation (授权码) que ces services délivrent ; et toute autre boîte compatible IMAP et SMTP sur les ports standard. QwenWork appelle d'abord inbox_list pour découvrir chaque boîte connectée et son identifiant."
     },
     {
       "q": "QwenWork peut-il envoyer un e-mail sans que je le voie ?",
-      "a": "Seulement si vous l'y autorisez. L'envoi dépend de l'autorisation send:email : une connexion approuvée en lecture seule ne peut rien envoyer. En plus, le propriétaire d'une boîte peut exiger une validation humaine dans le tableau de bord, qui retient chaque envoi, réponse, transfert, envoi de brouillon et envoi planifié jusqu'à ce qu'une personne le libère."
+      "a": "Seulement si vous l'y autorisez. L'envoi dépend de l'autorisation send:email : une connexion approuvée en lecture seule ne peut rien envoyer. En plus, un propriétaire ou un administrateur de l'espace de travail peut régler la Règle d’envoi de la boîte sur Vérifier avant l’envoi : chaque envoi attend alors qu'une personne l'approuve."
     },
     {
       "q": "Mes e-mails sont-ils stockés sur vos serveurs ?",

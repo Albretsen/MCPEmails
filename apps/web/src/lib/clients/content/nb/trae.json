@@ -25,12 +25,12 @@
   },
   "method": {
     "title": "Slik kobler TRAE seg til: OAuth, ingen API-nøkkel",
-    "body": "TRAE støtter hele OAuth-autorisasjonsflyten for MCP-servere, så installasjonslenken inneholder bare servernavnet og URL-en, og ingen hemmelighet. Når TRAE ber deg autorisere serveren, åpner nettleseren MCPEmails. Du logger inn og velger tilgangene og innboksene TRAE kan bruke, og tokenet har ikke mer enn det. Tilkoblingen vises under Dashboard, API Keys som <code>OAuth:</code> etterfulgt av klientnavnet, og det er der du tilbakekaller den."
+    "body": "TRAE støtter hele OAuth-autorisasjonsflyten for MCP-servere, så installasjonslenken inneholder bare servernavnet og URL-en, og ingen hemmelighet. Når TRAE ber deg autorisere serveren, åpner nettleseren MCPEmails. Du logger inn og velger tilgangene og innboksene TRAE kan bruke, og tokenet har ikke mer enn det. Tilkoblingen vises under Dashbord, API-nøkler som <code>OAuth:</code> etterfulgt av klientnavnet, og det er der du tilbakekaller den."
   },
   "setup": [
     {
       "h": "Opprett en gratis konto og koble til en postkasse",
-      "p": "Registrer deg på mcpemails.com, uten kort, og koble til postkassen under Dashboard, Inboxes. Én innboks er gratis, for alltid."
+      "p": "Registrer deg på mcpemails.com, uten kort, og koble til postkassen under Dashbord, Innbokser. Én innboks er gratis, for alltid."
     },
     {
       "h": "Klikk installasjonslenken",
@@ -52,7 +52,7 @@
   "gotchas": [
     {
       "h": "TRAE leser et begrenset antall verktøy",
-      "p": "TRAE setter av en fast mengde plass til MCP-verktøy. For alle MCP-servere til sammen er grensen 40 verktøy, og grensen for verktøybeskrivelser er 8 000 tegn. Over en av grensene dropper TRAE verktøyene som ikke får plass, uten feilmelding. MCPEmails har en lang verktøyliste som kan fylle den plassen alene, så i panelet for agentkonfigurasjon fjerner du merkingen for MCP-serverne og verktøyene som oppgaven ikke trenger. Når agenten sier at den ikke har noe verktøy for en e-posthandling, er denne grensen den sannsynlige årsaken."
+      "p": "TRAE setter av en fast mengde plass til MCP-verktøy. For alle MCP-servere til sammen er grensen for antall verktøy 40, og beskrivelsene deres kan være på 8 000 tegn til sammen. Over en av grensene dropper TRAE verktøyene som ikke får plass, uten feilmelding. MCPEmails har en lang verktøyliste som kan fylle den plassen alene, så i panelet for agentkonfigurasjon fjerner du merkingen for MCP-serverne og verktøyene som oppgaven ikke trenger. Når agenten sier at den ikke har noe verktøy for en e-posthandling, er denne grensen den sannsynlige årsaken."
     },
     {
       "h": "TRAE og TRAE CN bruker forskjellige lenker",
@@ -60,11 +60,11 @@
     },
     {
       "h": "Legge den til for hånd",
-      "p": "I IDE- eller Agent-vinduet går du til <b>Settings</b> og deretter <b>MCP</b>. I Agent-vinduet velger du <b>Local</b> eller <b>Cloud</b> først. Øverst til høyre i <b>MCP Servers Management</b> klikker du <b>Add</b>, deretter <b>Create Manually</b>, limer denne JSON-en inn i vinduet <b>Configure Manually</b> og klikker <b>Confirm</b>: <code>{\"mcpServers\":{\"mcpemails\":{\"url\":\"https://mcpemails.com/api/mcp\"}}}</code>"
+      "p": "I IDE- eller Agent-vinduet går du til <b>Settings</b> og deretter <b>MCP</b>. I Agent-vinduet velger du <b>Local</b> eller <b>Cloud</b> først: en lokal server virker bare i lokale oppgaver, en skyserver bare i skyoppgaver. Øverst til høyre i <b>MCP Servers Management</b> klikker du <b>Add</b>, deretter <b>Create Manually</b>, limer denne JSON-en inn i vinduet <b>Configure Manually</b> og klikker <b>Confirm</b>: <code>{\"mcpServers\":{\"mcpemails\":{\"url\":\"https://mcpemails.com/api/mcp\"}}}</code>"
     },
     {
       "h": "Ingen innlogging åpnes",
-      "p": "OAuth for MCP-servere krever en nyere TRAE-versjon, så oppdater TRAE først. Du kan også hoppe over OAuth: opprett en API-nøkkel i Dashboard, API Keys, legg til serveren for hånd, og sett <code>\"headers\":{\"Authorization\":\"Bearer mcpe_YOUR_API_KEY\"}</code> ved siden av url i JSON-en, med din egen nøkkel i stedet for mcpe_YOUR_API_KEY."
+      "p": "OAuth for MCP-servere krever en nyere TRAE-versjon, så oppdater TRAE først. Du kan også hoppe over OAuth: opprett en API-nøkkel i Dashbord, API-nøkler, legg til serveren for hånd, og sett <code>\"headers\":{\"Authorization\":\"Bearer mcpe_YOUR_API_KEY\"}</code> ved siden av url i JSON-en, med din egen nøkkel i stedet for mcpe_YOUR_API_KEY."
     },
     {
       "h": "Gi editoren mindre enn du ville gitt en e-postapp",
@@ -87,7 +87,7 @@
     },
     {
       "q": "Hvorfor finner ikke TRAE noen av e-postverktøyene?",
-      "a": "TRAE har én felles kvote for alle MCP-servere: en grense på 40 verktøy og 8 000 tegn med verktøybeskrivelser. Det som ikke får plass, droppes uten feilmelding. I panelet for agentkonfigurasjon fjerner du merkingen for MCP-serverne og verktøyene du ikke trenger til oppgaven."
+      "a": "TRAE har én felles kvote for alle MCP-servere: antallet verktøy kan være 40, og beskrivelsene deres 8 000 tegn til sammen. Det som ikke får plass, droppes uten feilmelding. I panelet for agentkonfigurasjon fjerner du merkingen for MCP-serverne og verktøyene du ikke trenger til oppgaven."
     },
     {
       "q": "Trenger jeg en API-nøkkel for TRAE?",
@@ -95,11 +95,11 @@
     },
     {
       "q": "Hvilke postkasser kan TRAE nå på denne måten?",
-      "a": "Outlook.com og Microsoft 365 via Microsoft-innlogging, der en jobbkonto kan trenge at en IT-administrator godkjenner appen én gang. Gmail, iCloud, Fastmail, Yahoo, Zoho og Yandex med et app-spesifikt passord. QQ Mail og 163 Mail med en autorisasjonskode, og enhver annen postkasse som støtter IMAP og SMTP på standardportene. Agenten kaller inbox_list først for å finne alle tilkoblede postkasser og ID-ene deres, så du trenger ikke lime inn ID-er noe sted."
+      "a": "Outlook.com og Microsoft 365 via Microsoft-innlogging, der en jobbkonto kan trenge at en IT-administrator godkjenner appen én gang. Gmail, iCloud, Yahoo og Yandex med et app-passord, Fastmail og Zoho med egen innlogging eller et app-passord. QQ Mail og 163 Mail med en autorisasjonskode, og enhver annen postkasse som støtter IMAP og SMTP på standardportene. Agenten kaller inbox_list først for å finne alle tilkoblede postkasser og ID-ene deres, så du trenger ikke lime inn ID-er noe sted."
     },
     {
       "q": "Kan TRAE sende e-post uten at jeg ser det?",
-      "a": "Bare hvis du tillater det. Sending krever tilgangen send:email, så en tilkobling uten den tilgangen kan ikke sende i det hele tatt. I tillegg kan eieren av en innboks kreve menneskelig godkjenning i dashbordet, som holder tilbake hver sending, hvert svar, hver videresending, hvert utkast som sendes og hver planlagte sending til en person slipper den gjennom."
+      "a": "Bare hvis du tillater det. Sending krever tilgangen send:email, så en tilkobling uten den tilgangen kan ikke sende i det hele tatt. I tillegg kan en eier eller administrator av arbeidsområdet sette innboksens Senderegel til Se gjennom før sending, og da venter hver sending til en person godkjenner den."
     },
     {
       "q": "Lagres e-posten min på serverne deres?",

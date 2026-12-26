@@ -25,16 +25,16 @@
     "meta0": "1 innboks gratis, for alltid",
     "meta1": "OAuth, ingen API-nøkkel nødvendig",
     "meta2": "E-post hentes direkte, lagres aldri",
-    "answer": "Doubao kan lese, søke i, skrive utkast til og sende e-posten din gjennom skrivebordsappen Doubao Work (豆包工作). Åpne 插件·技能·伙伴, klikk + 添加, velg 新建自定义连接器, sett 传输类型 til HTTP, lim inn https://mcpemails.com/api/mcp som 服务器 URL og lagre. Klikk deretter 去授权 og logg inn på MCPEmails. Nettstedet og telefonappen til Doubao kan ikke legge til en egendefinert kobling. Utenfor Kina bruker du skrivebordsappen Dola, som har det samme skjermbildet på engelsk."
+    "answer": "Doubao kan lese, søke i, skrive utkast til og sende e-posten din gjennom skrivebordsappen Doubao Work (豆包工作). Åpne 插件·技能·伙伴, klikk + 添加, velg 新建自定义连接器, sett 传输类型 til HTTP, lim inn https://mcpemails.com/api/mcp som 服务器 URL og lagre. Klikk deretter 去授权 og logg inn på MCPEmails. Nettstedet og telefonappen til Doubao kan ikke legge til en egendefinert kobling. Utenfor Kina bruker du skrivebordsappen Dola, som også tar imot en egendefinert kobling."
   },
   "method": {
     "title": "Slik kobler Doubao Work seg til: OAuth, ingen API-nøkkel",
-    "body": "La <b>自定义 Headers</b> (egendefinerte headere) stå tomt. Doubao Work registrerer seg selv hos denne serveren med <b>RFC 7591 dynamisk klientregistrering</b>, så du trenger ikke opprette noen klient-ID. Når du klikker <b>去授权</b>, åpnes nettleseren for den vanlige OAuth-flyten for MCP med PKCE. Du logger inn på MCPEmails og velger tilgangene og innboksene Doubao kan bruke, og tokenet har ikke mer enn det. Tilkoblingen vises under Dashboard, API Keys som <code>OAuth:</code> etterfulgt av klientnavnet, og det er der du tilbakekaller den."
+    "body": "La <b>自定义 Headers</b> (egendefinerte headere) stå tomt. Doubao Work registrerer seg selv hos denne serveren med <b>RFC 7591 dynamisk klientregistrering</b>, så du trenger ikke opprette noen klient-ID. Når du klikker <b>去授权</b>, åpnes nettleseren for den vanlige OAuth-flyten for MCP med PKCE. Du logger inn på MCPEmails og velger tilgangene og innboksene Doubao kan bruke, og tokenet har ikke mer enn det. Tilkoblingen vises under Dashbord, API-nøkler som <code>OAuth:</code> etterfulgt av klientnavnet, og det er der du tilbakekaller den."
   },
   "setup": [
     {
       "h": "Opprett en gratis konto og koble til en postkasse",
-      "p": "Registrer deg på mcpemails.com, uten kort, og koble til postkassen under Dashboard, Inboxes. Én innboks er gratis, for alltid. Gjør dette først: autorisasjonssteget i Doubao Work har en tidsgrense."
+      "p": "Registrer deg på mcpemails.com, uten kort, og koble til postkassen under Dashbord, Innbokser. Én innboks er gratis, for alltid. Gjør dette først: autorisasjonssteget i Doubao Work har en tidsgrense."
     },
     {
       "h": "Åpne plugin-siden i Doubao Work",
@@ -72,7 +72,7 @@
     },
     {
       "h": "Utenfor Kina bruker du Dola",
-      "p": "Dola er versjonen av Doubao for brukere utenfor Kina. I skrivebordsappen Dola åpner du <b>Plugins</b>, velger <b>Add</b> og deretter <b>Create Custom Connector</b>, og fyller ut de samme feltene: <b>Server name</b>, <b>Transport type</b> HTTP, <b>Server URL</b>, mens <b>Custom headers</b> står tomt. Klikk <b>Save</b>, deretter <b>Authorize</b>, og logg inn i nettleseren."
+      "p": "Dola er versjonen av Doubao for brukere utenfor Kina, og skrivebordsappen tar også imot en egendefinert kobling. Åpne siden for plugins, legg til en egendefinert kobling og fyll ut det samme: et navn, HTTP som transporttype og server-URL-en, uten egendefinerte headere. Lagre, klikk <b>Authorize</b> og logg inn i nettleseren. Menynavnene er på engelsk og kan avvike fra dem over."
     },
     {
       "h": "Slå på godkjenning før en lang oppgave",
@@ -95,7 +95,7 @@
     },
     {
       "q": "Virker dette med Dola?",
-      "a": "Ja. Skrivebordsappen Dola har den samme dialogen med engelske navn: Plugins, Add, Create Custom Connector, deretter Save og Authorize. Nettappen til Dola ber deg åpne skrivebordsappen for å opprette en egendefinert kobling."
+      "a": "Ja, i skrivebordsappen Dola. Legg til en egendefinert kobling der med de samme opplysningene som i Doubao Work, lagre, klikk Authorize og logg inn på MCPEmails i nettleseren. Menynavnene er på engelsk og kan avvike fra dem på denne siden."
     },
     {
       "q": "Doubao Work har egne plugins. Hvorfor legge til denne?",
@@ -103,15 +103,15 @@
     },
     {
       "q": "Hvilke postkasser kan Doubao nå på denne måten?",
-      "a": "Outlook.com og Microsoft 365 via Microsoft-innlogging, der en jobbkonto kan trenge at en IT-administrator godkjenner appen én gang. QQ Mail og 163 Mail med autorisasjonskoden (授权码) som hver av dem utsteder for e-postklienter. Tencent Exmail med passordet til postkassen, eller et klientspesifikt passord når Secure Login er på. Gmail, iCloud, Fastmail, Yahoo, Zoho og Yandex med et app-spesifikt passord, og enhver annen postkasse som støtter IMAP og SMTP på standardportene. Doubao kaller inbox_list først for å finne alle tilkoblede postkasser."
+      "a": "Outlook.com og Microsoft 365 via Microsoft-innlogging, der en jobbkonto kan trenge at en IT-administrator godkjenner appen én gang. QQ Mail og 163 Mail med autorisasjonskoden (授权码) som hver av dem utsteder for e-postklienter. Tencent Exmail med passordet til postkassen, eller et klientspesifikt passord når Secure Login er på. Gmail, iCloud, Yahoo og Yandex med et app-passord, Fastmail og Zoho med egen innlogging eller et app-passord, og enhver annen postkasse som støtter IMAP og SMTP på standardportene. Doubao kaller inbox_list først for å finne alle tilkoblede postkasser."
     },
     {
       "q": "Trenger jeg en API-nøkkel?",
-      "a": "Nei. La 自定义 Headers stå tomt og logg inn med 去授权. Vil du heller bruke en nøkkel, oppretter du en i Dashboard, API Keys, klikker + 添加 under 自定义 Headers og skriver inn Authorization som Header 名称 og Bearer, et mellomrom og nøkkelen din som Header 值."
+      "a": "Nei. La 自定义 Headers stå tomt og logg inn med 去授权. Vil du heller bruke en nøkkel, oppretter du en i Dashbord, API-nøkler, klikker + 添加 under 自定义 Headers og skriver inn Authorization som Header 名称 og Bearer, et mellomrom og nøkkelen din som Header 值."
     },
     {
       "q": "Kan Doubao sende e-post uten at jeg ser det?",
-      "a": "Bare hvis du tillater det. Sending krever tilgangen send:email, så en tilkobling uten den tilgangen kan ikke sende i det hele tatt. I tillegg kan eieren av en innboks kreve menneskelig godkjenning i dashbordet, som holder tilbake hver sending, hvert svar, hver videresending, hvert utkast som sendes og hver planlagte sending til en person slipper den gjennom."
+      "a": "Bare hvis du tillater det. Sending krever tilgangen send:email, så en tilkobling uten den tilgangen kan ikke sende i det hele tatt. I tillegg kan en eier eller administrator av arbeidsområdet sette innboksens Senderegel til Se gjennom før sending, og da venter hver sending til en person godkjenner den."
     },
     {
       "q": "Lagres e-posten min på serverne deres?",

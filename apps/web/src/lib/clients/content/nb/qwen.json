@@ -25,16 +25,16 @@
   },
   "method": {
     "title": "Slik kobler Qwen seg til: en avgrenset API-nøkkel i en header",
-    "body": "Begge skrivebordsappene til Qwen lar deg legge forespørselsheadere på en egendefinert MCP-server, og det er veien som brukes her: oppføringen har en API-nøkkel fra MCPEmails som <code>Authorization: Bearer mcpe_YOUR_API_KEY</code>. Du krysser av for nøkkelens tilganger når du oppretter den, vi lagrer bare en SHA-256-hash av den, og du tilbakekaller den i Dashboard, API Keys. QwenWork settes opp annerledes: den logger inn med OAuth og trenger ingen nøkkel. Se QwenWork-siden på mcpemails.com/docs/qwenwork."
+    "body": "Begge skrivebordsappene til Qwen lar deg legge forespørselsheadere på en egendefinert MCP-server, og det er veien som brukes her: oppføringen har en API-nøkkel fra MCPEmails som <code>Authorization: Bearer mcpe_YOUR_API_KEY</code>. Du krysser av for nøkkelens tilganger når du oppretter den, vi lagrer bare en SHA-256-hash av den, og du tilbakekaller den i Dashbord, API-nøkler. QwenWork settes opp annerledes: den logger inn med OAuth og trenger ingen nøkkel. Se QwenWork-siden på mcpemails.com/nb/docs/qwenwork."
   },
   "setup": [
     {
       "h": "Opprett en gratis konto og koble til en postkasse",
-      "p": "Registrer deg på mcpemails.com, uten kort, og koble til postkassen under Dashboard, Inboxes. Én innboks er gratis, for alltid."
+      "p": "Registrer deg på mcpemails.com, uten kort, og koble til postkassen under Dashbord, Innbokser. Én innboks er gratis, for alltid."
     },
     {
       "h": "Opprett en avgrenset API-nøkkel",
-      "p": "I Dashboard, API Keys klikker du <b>New key</b>. Gi den et navn og kryss av bare for tilgangene Qwen trenger: <code>read:email</code>, <code>search:email</code>, <code>send:email</code>, <code>manage:folders</code>, <code>delete:email</code>, <code>manage:drafts</code>, <code>manage:contacts</code>, <code>schedule:email</code> og <code>manage:automations</code>. Klikk <b>Create key</b>. Nøkkelen ser ut som <code>mcpe_</code> etterfulgt av 64 heksadesimale tegn og vises bare én gang, så kopier den før du lukker dialogen."
+      "p": "I Dashbord, API-nøkler klikker du <b>Ny nøkkel</b>. Gi den et navn og kryss av bare for tilgangene Qwen trenger: <code>read:email</code>, <code>search:email</code>, <code>send:email</code>, <code>manage:folders</code>, <code>delete:email</code>, <code>manage:drafts</code>, <code>manage:contacts</code>, <code>schedule:email</code> og <code>manage:automations</code>. Klikk <b>Opprett nøkkel</b>. Nøkkelen ser ut som <code>mcpe_</code> etterfulgt av 64 heksadesimale tegn og vises bare én gang, så kopier den før du lukker dialogen."
     },
     {
       "h": "Åpne MCP-innstillingene i Qwen Chat for skrivebord",
@@ -87,11 +87,11 @@
     },
     {
       "h": "Behandle nøkkelen som et passord",
-      "p": "Nøkkelen lagres i appens MCP-konfigurasjon, og alle som har den, kan gjøre det tilgangene tillater. Kryss av bare for tilgangene du trenger, og sett <b>Inbox access</b> i Dashboard, API Keys til postkassene Qwen skal se. Kommer nøkkelen på avveie, klikker du <b>Revoke</b> der og oppretter en ny."
+      "p": "Nøkkelen lagres i appens MCP-konfigurasjon, og alle som har den, kan gjøre det tilgangene tillater. Kryss av bare for tilgangene du trenger, og sett <b>Innbokstilgang</b> i Dashbord, API-nøkler til postkassene Qwen skal se. Kommer nøkkelen på avveie, klikker du <b>Opphev</b> der og oppretter en ny."
     },
     {
       "h": "QwenWork og Qwen Code settes opp hver for seg",
-      "p": "QwenWork, som heter 千问办公 i Fastlands-Kina, er arbeidsassistenten. Den logger inn med OAuth og trenger ingen nøkkel: se QwenWork-siden, mcpemails.com/docs/qwenwork. Qwen Code er kommandolinjeagenten og tar én kommando: se Qwen Code-siden, mcpemails.com/docs/qwen-code."
+      "p": "QwenWork, som heter 千问办公 i Fastlands-Kina, er arbeidsassistenten. Den logger inn med OAuth og trenger ingen nøkkel: se QwenWork-siden, mcpemails.com/nb/docs/qwenwork. Qwen Code er kommandolinjeagenten og tar én kommando: se Qwen Code-siden, mcpemails.com/nb/docs/qwen-code."
     }
   ],
   "limits": [
@@ -122,15 +122,15 @@
     },
     {
       "q": "Hva gjør jeg hvis nøkkelen kommer på avveie?",
-      "a": "Tilbakekall den. Nøklene står i Dashboard, API Keys, og tilbakekallingen gjelder fra neste kall, uten ventetid. Siden en nøkkel bare har tilgangene du krysset av for, kan en skrivebeskyttet nøkkel på avveie heller ikke ha sendt eller slettet noe."
+      "a": "Tilbakekall den. Nøklene står i Dashbord, API-nøkler, og tilbakekallingen gjelder fra neste kall, uten ventetid. Siden en nøkkel bare har tilgangene du krysset av for, kan en skrivebeskyttet nøkkel på avveie heller ikke ha sendt eller slettet noe."
     },
     {
       "q": "Hvilke postkasser kan Qwen nå på denne måten?",
-      "a": "Outlook.com og Microsoft 365 via Microsoft-innlogging, der en jobbkonto kan trenge at en IT-administrator godkjenner appen én gang; Gmail, iCloud, Fastmail (eller ved å logge inn med Fastmail), Yahoo, Zoho og Yandex med et app-spesifikt passord; QQ Mail og 163 Mail med autorisasjonskoden (授权码) som disse tjenestene utsteder; og enhver annen postkasse som støtter IMAP og SMTP på standardportene. Qwen kaller inbox_list først for å finne alle tilkoblede postkasser og ID-ene deres."
+      "a": "Outlook.com og Microsoft 365 via Microsoft-innlogging, der en jobbkonto kan trenge at en IT-administrator godkjenner appen én gang; Gmail, iCloud, Yahoo og Yandex med et app-passord; Fastmail og Zoho med egen innlogging eller et app-passord; QQ Mail og 163 Mail med autorisasjonskoden (授权码) som disse tjenestene utsteder; og enhver annen postkasse som støtter IMAP og SMTP på standardportene. Qwen kaller inbox_list først for å finne alle tilkoblede postkasser og ID-ene deres."
     },
     {
       "q": "Kan Qwen sende e-post uten at jeg ser det?",
-      "a": "Bare hvis du tillater det. Sending krever tilgangen send:email, så en nøkkel uten den tilgangen kan ikke sende i det hele tatt. I tillegg kan eieren av en innboks kreve menneskelig godkjenning i dashbordet, som holder tilbake hver sending, hvert svar, hver videresending, hvert utkast som sendes og hver planlagte sending til en person slipper den gjennom."
+      "a": "Bare hvis du tillater det. Sending krever tilgangen send:email, så en nøkkel uten den tilgangen kan ikke sende i det hele tatt. I tillegg kan en eier eller administrator av arbeidsområdet sette innboksens Senderegel til Se gjennom før sending, og da venter hver sending til en person godkjenner den."
     },
     {
       "q": "Lagres e-posten min på serverne deres?",

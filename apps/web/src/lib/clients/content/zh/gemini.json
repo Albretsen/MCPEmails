@@ -14,7 +14,7 @@
     "eyebrow": "Gemini 应用 + 邮箱",
     "titleLine1": "把邮箱连接到 Gemini 应用",
     "titleLine2": "用自定义 MCP 连接器",
-    "lead": "可以，Gemini 能连接自定义 MCP 服务器。在 gemini.google.com 的 Connectors 里添加一个地址，Gemini 就能读取、搜索、发送、回复、转发、定时发送和整理 Outlook、Microsoft 365、iCloud、Yahoo、Gmail、QQ邮箱 或任意 IMAP 邮箱里的邮件。Google 目前把这项功能列为只对美国的个人账户开放。",
+    "lead": "可以，Gemini 能连接自定义 MCP 服务器。在 gemini.google.com 的 Connectors 里添加一个地址，Gemini 就能读取、搜索、发送、回复、转发、定时发送和整理 Outlook、Microsoft 365、iCloud、Yahoo、Gmail、QQ邮箱或任意 IMAP 邮箱里的邮件。Google 帮助页面列出的条件是身在美国、使用英语界面，其他地区的账户也可能看到这个入口。",
     "meta0": "1 个邮箱永久免费",
     "meta1": "OAuth 登录，不需要 API 密钥",
     "meta2": "邮件实时读取，从不存储",
@@ -27,7 +27,7 @@
   "setup": [
     {
       "h": "注册免费的 MCPEmails 账户并连接邮箱",
-      "p": "在 mcpemails.com 注册，不需要银行卡。在控制台的“邮箱”页面，Outlook.com 和 Microsoft 365 用 Microsoft 账户登录，Gmail、iCloud、Yahoo 等用应用专用密码，QQ邮箱 和 163 邮箱 填授权码。1 个邮箱永久免费。"
+      "p": "在 mcpemails.com 注册，不需要银行卡。在控制台的“邮箱”页面，Outlook.com 和 Microsoft 365 用 Microsoft 账户登录，Gmail、iCloud、Yahoo 等用应用专用密码，QQ邮箱和 163 邮箱填授权码。1 个邮箱永久免费。"
     },
     {
       "h": "打开 gemini.google.com 的 Connectors",
@@ -48,8 +48,8 @@
   ],
   "gotchas": [
     {
-      "h": "Google 把自定义连接器列为只对美国的个人账户开放",
-      "p": "Google 帮助页面列出的条件是：年满 18 岁，身在美国，个人 Google 账户（不是工作或学校账户），开启 History，界面语言为英语。美国以外的个人账户也可能看到这个入口，下结论之前，先到 Customize → Connectors 里看一眼。History 关闭时，添加窗口不会打开。公司用的 Gemini Team 和 Gemini Enterprise 由管理员添加自定义 MCP 服务器，步骤和本页不同。"
+      "h": "看不到 + Custom 时，先核对这些条件",
+      "p": "Google 帮助页面列出的条件是：年满 18 岁，身在美国，个人 Google 账户（不是工作或学校账户），开启 History，界面语言为英语。美国以外的个人账户也可能看到这个入口。Customize → Connectors 和 Settings → Connected Apps 里都没有 + Custom 时，说明这项功能还没有向你的账户开放。History 关闭时，添加窗口不会打开。公司用的 Gemini Team 和 Gemini Enterprise 由管理员添加自定义 MCP 服务器，步骤和本页不同。"
     },
     {
       "h": "“Session token is expired”表示登录用时太长",
@@ -84,11 +84,11 @@
     },
     {
       "q": "为什么我在 Gemini 里看不到 + Custom？",
-      "a": "自定义连接器只能在 gemini.google.com 网页版里添加，电脑和手机的浏览器都可以，手机 App 里没有这个入口。Google 把这项功能列为只对个人 Google 账户开放，不含工作和学校账户，并且要开启 History、使用英语界面。请到 Customize → Connectors 里找，旧版界面在 Settings → Connected Apps。"
+      "a": "自定义连接器只能在 gemini.google.com 网页版里添加，电脑和手机的浏览器都可以，手机 App 里没有这个入口。Google 帮助页面列出的条件是：个人 Google 账户（不是工作或学校账户）、年满 18 岁、身在美国、开启 History、英语界面。其他地区的账户也可能看到这个入口。请到 Customize → Connectors 里找，旧版界面在 Settings → Connected Apps。"
     },
     {
       "q": "Gemini 这样能用哪些邮箱？",
-      "a": "Outlook.com 和 Microsoft 365 用 Microsoft 账户登录；Gmail、iCloud、Fastmail、Yahoo、Zoho 和 Yandex 用应用专用密码；QQ邮箱 和 163 邮箱 填授权码；其他提供 IMAP 和 SMTP 的邮箱也可以连接。你连接到 MCPEmails 的每个邮箱都通过同一个连接器交给 Gemini，范围是你登录时选的那些邮箱。"
+      "a": "Outlook.com 和 Microsoft 365 用 Microsoft 账户登录；Gmail、iCloud、Yahoo 和 Yandex 用应用专用密码，Fastmail 和 Zoho 用各自的登录方式或应用专用密码；QQ邮箱和 163 邮箱填授权码；其他提供 IMAP 和 SMTP 的邮箱也可以连接。你连接到 MCPEmails 的每个邮箱都通过同一个连接器交给 Gemini，范围是你登录时选的那些邮箱。"
     },
     {
       "q": "需要 API 密钥或 Google Cloud 项目吗？",

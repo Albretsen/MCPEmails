@@ -26,11 +26,11 @@
     "meta0": "1 bandeja gratis, para siempre",
     "meta1": "OAuth, sin clave de API",
     "meta2": "Correo obtenido en vivo, nunca almacenado",
-    "answer": "Para conectar el correo a WorkBuddy, inicia una tarea nueva y pega la instrucción de esta página, o abre Connectors, haz clic en Custom Connector y añade el servidor tú mismo: nombre mcpemails, tipo streamableHttp, URL https://mcpemails.com/api/mcp. Haz clic en Connect, aprueba el acceso en la página de MCPEmails en tu navegador y después inicia una tarea nueva. Funciona en la edición internacional (workbuddy.ai) y en la edición de China continental (workbuddy.cn), con inicio de sesión OAuth y sin clave de API."
+    "answer": "Para conectar el correo a WorkBuddy, inicia una tarea nueva y pega la instrucción de esta página, o abre Connectors, haz clic en Custom Connector y añade el servidor tú mismo: nombre mcpemails, tipo streamableHttp, URL https://mcpemails.com/api/mcp. Empieza el inicio de sesión, aprueba el acceso en la página de MCPEmails en tu navegador y después inicia una tarea nueva. Funciona en la edición internacional (workbuddy.ai) y en la edición de China continental (workbuddy.cn), con inicio de sesión OAuth y sin clave de API."
   },
   "method": {
     "title": "Cómo se conecta WorkBuddy: OAuth, sin clave de API",
-    "body": "WorkBuddy lee nuestros metadatos OAuth desde la URL del servidor y se registra solo mediante <b>registro dinámico de clientes RFC 7591</b>, así que no hay ningún client ID ni secreto que crear. Al hacer clic en <b>Connect</b>, la pantalla de consentimiento de MCPEmails se abre en tu navegador y apruebas los permisos y las bandejas que WorkBuddy puede usar. El navegador devuelve después el resultado a la aplicación de escritorio. La conexión aparece en Dashboard, API Keys, donde puedes revocarla."
+    "body": "WorkBuddy lee nuestros metadatos OAuth desde la URL del servidor y se registra solo mediante <b>registro dinámico de clientes RFC 7591</b>, así que no hay ningún client ID ni secreto que crear. Al conectar el servidor, la pantalla de consentimiento de MCPEmails se abre en tu navegador y apruebas los permisos y las bandejas que WorkBuddy puede usar. El navegador devuelve después el resultado a la aplicación de escritorio. La conexión aparece en Panel, Claves de API, donde puedes revocarla."
   },
   "prompt": {
     "intro": "Cinco pasos para la edición internacional. La instrucción para el paso 2 está debajo de ellos. La edición de China continental y WorkBuddy Code van más abajo.",
@@ -40,7 +40,7 @@
   "setup": [
     {
       "h": "Crea una cuenta gratis y conecta un buzón",
-      "p": "Regístrate en mcpemails.com, sin tarjeta, y conecta tu buzón en Dashboard, Inboxes. Una bandeja es gratis, para siempre."
+      "p": "Regístrate en mcpemails.com, sin tarjeta, y conecta tu buzón en Panel, Bandejas de entrada. Una bandeja es gratis, para siempre."
     },
     {
       "h": "Pega la instrucción en WorkBuddy",
@@ -52,11 +52,11 @@
     },
     {
       "h": "Conecta y aprueba",
-      "p": "Si WorkBuddy pregunta si confías en el conector, confirma. Cuando el servidor indique que necesita autenticación, haz clic en <b>Connect</b>. Tu navegador abre la pantalla de consentimiento de MCPEmails: elige solo lectura u otro nivel más amplio y las bandejas a las que puede llegar WorkBuddy, y aprueba. Cuando el navegador pida abrir WorkBuddy, permítelo."
+      "p": "Si WorkBuddy pregunta si confías en el conector, confirma. Cuando el servidor indique que necesita autenticación, empieza ahí el inicio de sesión. Los nombres de los botones dependen de la versión. Tu navegador abre la pantalla de consentimiento de MCPEmails: elige solo lectura u otro nivel más amplio y las bandejas a las que puede llegar WorkBuddy, y aprueba. Cuando el navegador pida abrir WorkBuddy, permítelo."
     },
     {
       "h": "Inicia una tarea nueva",
-      "p": "Espera a que el conector muestre una luz verde. Después inicia una tarea nueva y pídele a WorkBuddy que liste tus bandejas. Una conversación que ya estaba abierta antes de conectar puede no ver las herramientas nuevas."
+      "p": "Espera a que el conector aparezca como conectado. Después inicia una tarea nueva y pídele a WorkBuddy que liste tus bandejas. Una conversación que ya estaba abierta antes de conectar puede no ver las herramientas nuevas."
     }
   ],
   "fallback": {
@@ -89,7 +89,7 @@
     },
     {
       "h": "Una primera conexión puede quedarse en «conectando»",
-      "p": "Si la primera conexión no termina, haz clic en <b>Connect</b> una vez más. El registro de cambios de WorkBuddy lo da por corregido en una versión reciente, así que actualiza también la aplicación."
+      "p": "Si la primera conexión no termina, iníciala una vez más. El registro de cambios de WorkBuddy lo da por corregido en una versión reciente, así que actualiza también la aplicación."
     },
     {
       "h": "Activa la aprobación antes de una tarea larga",
@@ -108,7 +108,7 @@
   "faq": [
     {
       "q": "¿Cómo conecto el correo a WorkBuddy?",
-      "a": "Inicia una tarea nueva y pega la instrucción de esta página, o abre Connectors, haz clic en Custom Connector y añade un servidor llamado mcpemails con la URL https://mcpemails.com/api/mcp. Haz clic en Connect y aprueba el acceso en la página de MCPEmails en tu navegador. En una tarea nueva, WorkBuddy puede entonces leer, buscar, redactar, enviar y archivar correo en los buzones que hayas conectado."
+      "a": "Inicia una tarea nueva y pega la instrucción de esta página, o abre Connectors, haz clic en Custom Connector y añade un servidor llamado <code>mcpemails</code> con la URL https://mcpemails.com/api/mcp. Empieza el inicio de sesión y aprueba el acceso en la página de MCPEmails en tu navegador. En una tarea nueva, WorkBuddy puede entonces leer, buscar, redactar, enviar y archivar correo en los buzones que hayas conectado."
     },
     {
       "q": "WorkBuddy ya tiene conectores de Gmail y Outlook. ¿Para qué añadir esto?",
@@ -120,7 +120,7 @@
     },
     {
       "q": "¿Necesito una clave de API para WorkBuddy?",
-      "a": "No. WorkBuddy inicia sesión con OAuth, así que no se pega nada secreto en él. Si el inicio de sesión no se completa en tu equipo, puedes enviar en su lugar una clave de API con permisos limitados de Dashboard, API Keys como encabezado Authorization en la misma entrada del servidor."
+      "a": "No. WorkBuddy inicia sesión con OAuth, así que no se pega nada secreto en él. Si el inicio de sesión no se completa en tu equipo, puedes enviar en su lugar una clave de API con permisos limitados de Panel, Claves de API como encabezado Authorization en la misma entrada del servidor."
     },
     {
       "q": "¿Puede Tencent Yuanbao (元宝) leer mi correo?",
@@ -128,11 +128,11 @@
     },
     {
       "q": "¿Qué buzones puede alcanzar WorkBuddy de esta forma?",
-      "a": "Outlook.com y Microsoft 365 con el inicio de sesión de Microsoft, donde una cuenta del trabajo puede necesitar que un administrador de TI apruebe la aplicación una vez; Gmail, iCloud, Fastmail (o iniciando sesión con Fastmail), Yahoo, Zoho y Yandex con una contraseña de aplicación; QQ Mail y 163 Mail con el código de autorización (授权码) que emiten esos servicios; y cualquier otro buzón que hable IMAP y SMTP en los puertos estándar. WorkBuddy llama primero a inbox_list para descubrir cada buzón conectado y su id."
+      "a": "Outlook.com y Microsoft 365 con el inicio de sesión de Microsoft, donde una cuenta del trabajo puede necesitar que un administrador de TI apruebe la aplicación una vez; Gmail, iCloud, Yahoo y Yandex con una contraseña de aplicación; Fastmail y Zoho con su propio inicio de sesión o con una contraseña de aplicación; QQ Mail y 163 Mail con el código de autorización (授权码) que emiten esos servicios; y cualquier otro buzón que hable IMAP y SMTP en los puertos estándar. WorkBuddy llama primero a inbox_list para descubrir cada buzón conectado y su id."
     },
     {
       "q": "¿Puede WorkBuddy enviar correo sin que yo lo vea?",
-      "a": "Solo si tú lo permites. El envío depende del permiso send:email, así que una conexión aprobada como solo lectura no puede enviar nada. Además, el propietario de una bandeja puede exigir aprobación humana en el panel, que retiene cada envío, respuesta, reenvío, envío de borrador y envío programado hasta que una persona lo libera."
+      "a": "Solo si tú lo permites. El envío depende del permiso send:email, así que una conexión aprobada como solo lectura no puede enviar nada. Además, un propietario o administrador del espacio de trabajo puede poner la Regla de envío de la bandeja en Revisar antes de enviar, y entonces cada envío espera hasta que una persona lo aprueba."
     },
     {
       "q": "¿Se guarda mi correo en los servidores de MCPEmails?",

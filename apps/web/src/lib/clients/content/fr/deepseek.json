@@ -26,12 +26,12 @@
   },
   "method": {
     "title": "Comment DeepSeek Harness se connecte : OAuth, choisi à la main",
-    "body": "DeepSeek Harness ne déduit pas de l'URL qu'un serveur exige une connexion. Un serveur enregistré avec <b>Authentication</b> sur <b>None</b> n'ouvre aucune connexion et ne se connecte pas. Choisissez <b>OAuth</b> et laissez <b>Client ID (optional)</b> et <b>Scope (optional)</b> vides. Quand vous appuyez sur <b>Connect</b>, Harness s'enregistre lui-même via l'<b>enregistrement dynamique de client RFC 7591</b> et s'autorise avec un <b>code d'autorisation plus PKCE</b>. Le jeton ne porte que les autorisations et les boîtes que vous approuvez sur l'écran de consentement de MCPEmails. La connexion apparaît dans Dashboard, API Keys sous la forme <code>OAuth:</code> suivi du nom du client, et c'est là que vous la révoquez."
+    "body": "DeepSeek Harness ne déduit pas de l'URL qu'un serveur exige une connexion. Un serveur enregistré avec <b>Authentication</b> sur <b>None</b> n'ouvre aucune connexion et ne se connecte pas. Choisissez <b>OAuth</b> et laissez <b>Client ID (optional)</b> et <b>Scope (optional)</b> vides. Quand vous appuyez sur <b>Connect</b>, Harness s'enregistre lui-même via l'<b>enregistrement dynamique de client RFC 7591</b> et s'autorise avec un <b>code d'autorisation plus PKCE</b>. Le jeton ne porte que les autorisations et les boîtes que vous approuvez sur l'écran de consentement de MCPEmails. La connexion apparaît dans Tableau de bord, Clés API sous la forme <code>OAuth:</code> suivi du nom du client, et c'est là que vous la révoquez."
   },
   "setup": [
     {
       "h": "Créez un compte gratuit et connectez une boîte",
-      "p": "Inscrivez-vous sur mcpemails.com, sans carte bancaire, et connectez votre boîte dans Dashboard, Inboxes. Une boîte est gratuite, pour toujours. Commencez par là : DeepSeek Harness laisse dix minutes pour la connexion."
+      "p": "Inscrivez-vous sur mcpemails.com, sans carte bancaire, et connectez votre boîte dans Tableau de bord, Boîtes. Une boîte est gratuite, pour toujours. Commencez par là : DeepSeek Harness laisse dix minutes pour la connexion."
     },
     {
       "h": "Activez Connectors",
@@ -100,15 +100,15 @@
     },
     {
       "q": "Faut-il une clé API ?",
-      "a": "Non. Choisir OAuth suffit. Si vous préférez une clé, créez-en une dans Dashboard, API Keys, réglez Authentication sur Bearer token et collez-y la clé."
+      "a": "Non. Choisir OAuth suffit. Si vous préférez une clé, créez-en une dans Tableau de bord, Clés API, réglez Authentication sur Bearer token et collez-y la clé."
     },
     {
       "q": "Quelles boîtes DeepSeek peut-il atteindre ainsi ?",
-      "a": "Outlook.com et Microsoft 365 via la connexion Microsoft, où un compte professionnel peut nécessiter qu'un administrateur informatique approuve l'application une fois. QQ Mail et 163 Mail avec le code d'autorisation (授权码) que chacun délivre pour les clients de messagerie. Gmail, iCloud, Fastmail, Yahoo, Zoho et Yandex avec un mot de passe d'application, et toute autre boîte compatible IMAP et SMTP sur les ports standard. DeepSeek appelle d'abord inbox_list pour découvrir chaque boîte connectée, donc plusieurs boîtes passent par un seul serveur."
+      "a": "Outlook.com et Microsoft 365 via la connexion Microsoft, où un compte professionnel peut nécessiter qu'un administrateur informatique approuve l'application une fois. QQ Mail et 163 Mail avec le code d'autorisation (授权码) que chacun délivre pour les clients de messagerie. Gmail, iCloud, Yahoo et Yandex avec un mot de passe d'application, Fastmail et Zoho avec leur propre connexion ou un mot de passe d'application, et toute autre boîte compatible IMAP et SMTP sur les ports standard. DeepSeek appelle d'abord inbox_list pour découvrir chaque boîte connectée, donc plusieurs boîtes passent par un seul serveur."
     },
     {
       "q": "DeepSeek peut-il envoyer un e-mail sans que je le voie ?",
-      "a": "Seulement si vous l'y autorisez. L'envoi dépend de l'autorisation send:email : une connexion sans cette autorisation ne peut rien envoyer. En plus, le propriétaire d'une boîte peut exiger une validation humaine dans le tableau de bord, qui retient chaque envoi, réponse, transfert, envoi de brouillon et envoi planifié jusqu'à ce qu'une personne le libère."
+      "a": "Seulement si vous l'y autorisez. L'envoi dépend de l'autorisation send:email : une connexion sans cette autorisation ne peut rien envoyer. En plus, un propriétaire ou un administrateur de l'espace de travail peut régler la Règle d’envoi de la boîte sur Vérifier avant l’envoi : chaque envoi attend alors qu'une personne l'approuve."
     },
     {
       "q": "Mes e-mails sont-ils stockés sur vos serveurs ?",

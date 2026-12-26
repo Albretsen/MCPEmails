@@ -25,12 +25,12 @@
   },
   "method": {
     "title": "Slik kobler QwenWork seg til: OAuth, ingen API-nøkkel",
-    "body": "Oppføringen du importerer, inneholder bare et navn og serveradressen. QwenWork registrerer seg selv med <b>RFC 7591 dynamisk klientregistrering</b> og logger inn med <b>autorisasjonskode pluss PKCE</b>, så det er ingen klient-ID, hemmelighet eller nøkkel å lime inn. På samtykkeskjermen til MCPEmails velger du Read-only, Standard, Full access eller Custom, for alle innbokser eller bestemte. Tilgangstokenet varer i en time og fornyes av seg selv. Tilkoblingen vises under Dashboard, API Keys som <code>OAuth:</code> etterfulgt av klientnavnet, og det er der du tilbakekaller den."
+    "body": "Oppføringen du importerer, inneholder bare et navn og serveradressen. QwenWork registrerer seg selv med <b>RFC 7591 dynamisk klientregistrering</b> og logger inn med <b>autorisasjonskode pluss PKCE</b>, så det er ingen klient-ID, hemmelighet eller nøkkel å lime inn. På samtykkeskjermen til MCPEmails velger du Read-only, Standard, Full access eller Custom, for alle innbokser eller bestemte. Tilgangstokenet varer i en time og fornyes av seg selv. Tilkoblingen vises under Dashbord, API-nøkler som <code>OAuth:</code> etterfulgt av klientnavnet, og det er der du tilbakekaller den."
   },
   "setup": [
     {
       "h": "Opprett en gratis konto og koble til en postkasse",
-      "p": "Registrer deg på mcpemails.com, uten kort, og koble til postkassen under Dashboard, Inboxes. Én innboks er gratis, for alltid."
+      "p": "Registrer deg på mcpemails.com, uten kort, og koble til postkassen under Dashbord, Innbokser. Én innboks er gratis, for alltid."
     },
     {
       "h": "Åpne Connectors i skrivebordsappen",
@@ -56,7 +56,7 @@
     },
     {
       "h": "Hvis innloggingssiden ikke åpnes",
-      "p": "Oppdater skrivebordsappen først: utgivelsesnotatene nevner rettelser for et bekreftelsesvindu som ikke dukket opp når man la til en egendefinert kobling. Fjern deretter <code>mcpemails</code> i fanen <b>Installed</b> og importer den på nytt. Åpnes nettleseren fortsatt ikke, kobler du til med en API-nøkkel i stedet: legg til serveren for hånd slik neste punkt beskriver, og klikk <b>+ Add Header</b> under <b>Headers (optional)</b> med navnet <code>Authorization</code> og verdien <code>Bearer mcpe_YOUR_API_KEY</code>. Nøkkelen oppretter du i Dashboard, API Keys."
+      "p": "Oppdater skrivebordsappen først: utgivelsesnotatene nevner rettelser for et bekreftelsesvindu som ikke dukket opp når man la til en egendefinert kobling. Fjern deretter <code>mcpemails</code> i fanen <b>Installed</b> og importer den på nytt. Åpnes nettleseren fortsatt ikke, kobler du til med en API-nøkkel i stedet: legg til serveren for hånd slik neste punkt beskriver, og klikk <b>+ Add Header</b> under <b>Headers (optional)</b> med navnet <code>Authorization</code> og verdien <code>Bearer mcpe_YOUR_API_KEY</code>. Nøkkelen oppretter du i Dashbord, API-nøkler."
     },
     {
       "h": "Skjemaet gjør det samme som JSON-en",
@@ -68,7 +68,7 @@
     },
     {
       "h": "QwenWork er ikke chat-appen Qwen",
-      "p": "QwenWork, som heter 千问办公 i Fastlands-Kina, logger inn med OAuth slik det er beskrevet her. Skrivebordsappen Qwen Chat og skrivebordsklienten 千问 settes opp annerledes: de tar en API-nøkkel i en forespørselsheader. Stegene for dem står på Qwen-siden, mcpemails.com/docs/qwen. Kommandolinjeagenten har også sin egen side, Qwen Code, på mcpemails.com/docs/qwen-code."
+      "p": "QwenWork, som heter 千问办公 i Fastlands-Kina, logger inn med OAuth slik det er beskrevet her. Skrivebordsappen Qwen Chat og skrivebordsklienten 千问 settes opp annerledes: de tar en API-nøkkel i en forespørselsheader. Stegene for dem står på Qwen-siden, mcpemails.com/nb/docs/qwen. Kommandolinjeagenten har også sin egen side, Qwen Code, på mcpemails.com/nb/docs/qwen-code."
     }
   ],
   "limits": [
@@ -95,7 +95,7 @@
     },
     {
       "q": "Er dette det samme som å koble til Qwen Chat eller 千问?",
-      "a": "Nei. QwenWork (千问办公) er arbeidsassistenten og logger inn med OAuth. Skrivebordsappen Qwen Chat og skrivebordsklienten 千问 tar den samme serveradressen med en API-nøkkel i en header, slik det er beskrevet på Qwen-siden på mcpemails.com/docs/qwen."
+      "a": "Nei. QwenWork (千问办公) er arbeidsassistenten og logger inn med OAuth. Skrivebordsappen Qwen Chat og skrivebordsklienten 千问 tar den samme serveradressen med en API-nøkkel i en header, slik det er beskrevet på Qwen-siden på mcpemails.com/nb/docs/qwen."
     },
     {
       "q": "Kan en administrator legge den til for en hel organisasjon?",
@@ -103,11 +103,11 @@
     },
     {
       "q": "Hvilke postkasser kan QwenWork nå på denne måten?",
-      "a": "Outlook.com og Microsoft 365 via Microsoft-innlogging, der en jobbkonto kan trenge at en IT-administrator godkjenner appen én gang; Gmail, iCloud, Fastmail (eller ved å logge inn med Fastmail), Yahoo, Zoho og Yandex med et app-spesifikt passord; QQ Mail og 163 Mail med autorisasjonskoden (授权码) som disse tjenestene utsteder; og enhver annen postkasse som støtter IMAP og SMTP på standardportene. QwenWork kaller inbox_list først for å finne alle tilkoblede postkasser og ID-ene deres."
+      "a": "Outlook.com og Microsoft 365 via Microsoft-innlogging, der en jobbkonto kan trenge at en IT-administrator godkjenner appen én gang; Gmail, iCloud, Yahoo og Yandex med et app-passord; Fastmail og Zoho med egen innlogging eller et app-passord; QQ Mail og 163 Mail med autorisasjonskoden (授权码) som disse tjenestene utsteder; og enhver annen postkasse som støtter IMAP og SMTP på standardportene. QwenWork kaller inbox_list først for å finne alle tilkoblede postkasser og ID-ene deres."
     },
     {
       "q": "Kan QwenWork sende e-post uten at jeg ser det?",
-      "a": "Bare hvis du tillater det. Sending krever tilgangen send:email, så en tilkobling som er godkjent som skrivebeskyttet, kan ikke sende i det hele tatt. I tillegg kan eieren av en innboks kreve menneskelig godkjenning i dashbordet, som holder tilbake hver sending, hvert svar, hver videresending, hvert utkast som sendes og hver planlagte sending til en person slipper den gjennom."
+      "a": "Bare hvis du tillater det. Sending krever tilgangen send:email, så en tilkobling som er godkjent som skrivebeskyttet, kan ikke sende i det hele tatt. I tillegg kan en eier eller administrator av arbeidsområdet sette innboksens Senderegel til Se gjennom før sending, og da venter hver sending til en person godkjenner den."
     },
     {
       "q": "Lagres e-posten min på serverne deres?",

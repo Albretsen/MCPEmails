@@ -27,7 +27,7 @@
   },
   "method": {
     "title": "Cómo se conecta Kimi: OAuth, sin clave de API",
-    "body": "Kimi se registra solo mediante <b>registro dinámico de clientes RFC 7591</b>, así que no hay ningún client ID ni secreto que crear. Al hacer clic en <b>Connect</b>, Kimi Web abre la pantalla de consentimiento de MCPEmails en una ventana emergente, mientras que Kimi Work y Kimi Code la abren en tu navegador. Ahí apruebas los permisos y las bandejas que Kimi puede usar. Ninguna contraseña ni token pasa por el chat. La conexión aparece en Dashboard, API Keys, donde puedes revocarla."
+    "body": "Kimi se registra solo mediante <b>registro dinámico de clientes RFC 7591</b>, así que no hay ningún client ID ni secreto que crear. Al hacer clic en <b>Connect</b>, Kimi Web abre la pantalla de consentimiento de MCPEmails en una ventana emergente, mientras que Kimi Work y Kimi Code la abren en tu navegador. Ahí apruebas los permisos y las bandejas que Kimi puede usar. Ninguna contraseña ni token pasa por el chat. La conexión aparece en Panel, Claves de API, donde puedes revocarla."
   },
   "prompt": {
     "intro": "Primero Kimi Web, en cinco pasos. El mensaje para el paso 2 está debajo de ellos. Kimi Work y Kimi Code tienen sus propios pasos más abajo.",
@@ -37,7 +37,7 @@
   "setup": [
     {
       "h": "Crea primero tu cuenta y conecta un buzón",
-      "p": "Regístrate en mcpemails.com, sin tarjeta, y conecta tu buzón en Dashboard, Inboxes. Una bandeja es gratis, para siempre. Hazlo antes de abrir Kimi: su ventana de inicio de sesión espera dos minutos, suficiente para aprobar pero no para crear una cuenta."
+      "p": "Regístrate en mcpemails.com, sin tarjeta, y conecta tu buzón en Panel, Bandejas de entrada. Una bandeja es gratis, para siempre. Hazlo antes de abrir Kimi: su ventana de inicio de sesión espera dos minutos, suficiente para aprobar pero no para crear una cuenta."
     },
     {
       "h": "Pídele a Kimi que cree el plugin",
@@ -97,8 +97,8 @@
       "p": "La ayuda de Kimi dice que los plugins no son compatibles con las conversaciones de Kimi Claw ni de Kimi Plus, y que funcionan con K3.1 Pro, K3 y otros modelos, con Agent Swarm y en los escenarios Deep Research, Build y PPT. En el teléfono, los plugins se abren desde <b>+</b> o <code>/</code> en el cuadro de texto, mientras que la creación de un plugin personalizado solo se describe para la web y Kimi Work. La ayuda también dice que algunas llamadas a plugins consumen créditos de la suscripción."
     },
     {
-      "h": "Kimi Code puede llamar herramientas sin preguntar",
-      "p": "En el modo <b>Ask When Needed</b> de Kimi Code, las llamadas a herramientas MCP se aprueban automáticamente. Activa la aprobación humana para la bandeja en el panel de MCPEmails, para que cada envío te espere, o elige solo lectura en la pantalla de consentimiento, para que la conexión no tenga el permiso <code>send:email</code>."
+      "h": "Kimi Code pregunta antes, salvo que cambies de modo",
+      "p": "De forma predeterminada (<b>Always Ask</b>), Kimi Code pregunta antes de cada llamada que no sea de solo lectura. En los modos <b>Ask When Needed</b> y <b>Never Ask</b>, las llamadas a herramientas MCP se aprueban automáticamente. Si usas uno de ellos, activa la aprobación humana para la bandeja en el panel de MCPEmails, para que cada envío te espere, o elige solo lectura en la pantalla de consentimiento, para que la conexión no tenga el permiso <code>send:email</code>."
     }
   ],
   "limits": [
@@ -121,7 +121,7 @@
     },
     {
       "q": "¿Cómo añado el correo a Kimi Code?",
-      "a": "Añade una entrada llamada mcpemails con la URL del servidor dentro de mcpServers en ~/.kimi-code/mcp.json, o añádela con /mcp-config. Después ejecuta /mcp-config login mcpemails, aprueba en el navegador y comprueba la conexión con /mcp. No hace falta ninguna clave de API."
+      "a": "Añade una entrada llamada <code>mcpemails</code> con la URL del servidor dentro de mcpServers en ~/.kimi-code/mcp.json, o añádela con /mcp-config. Después ejecuta <code>/mcp-config login mcpemails</code>, aprueba en el navegador y comprueba la conexión con /mcp. No hace falta ninguna clave de API."
     },
     {
       "q": "¿Por qué Kimi dice «Connection failed. Please try again»?",
@@ -129,11 +129,11 @@
     },
     {
       "q": "¿Qué buzones puede alcanzar Kimi de esta forma?",
-      "a": "Outlook.com y Microsoft 365 con el inicio de sesión de Microsoft, donde una cuenta del trabajo puede necesitar que un administrador de TI apruebe la aplicación una vez; Gmail, iCloud, Fastmail (o iniciando sesión con Fastmail), Yahoo, Zoho y Yandex con una contraseña de aplicación; QQ Mail y 163 Mail con el código de autorización (授权码) que emiten esos servicios; y cualquier otro buzón que hable IMAP y SMTP en los puertos estándar. Kimi llama primero a inbox_list para descubrir cada buzón conectado y su id."
+      "a": "Outlook.com y Microsoft 365 con el inicio de sesión de Microsoft, donde una cuenta del trabajo puede necesitar que un administrador de TI apruebe la aplicación una vez; Gmail, iCloud, Yahoo y Yandex con una contraseña de aplicación; Fastmail y Zoho con su propio inicio de sesión o con una contraseña de aplicación; QQ Mail y 163 Mail con el código de autorización (授权码) que emiten esos servicios; y cualquier otro buzón que hable IMAP y SMTP en los puertos estándar. Kimi llama primero a inbox_list para descubrir cada buzón conectado y su id."
     },
     {
       "q": "¿Puede Kimi enviar correo sin que yo lo vea?",
-      "a": "Solo si tú lo permites. El envío depende del permiso send:email, así que una conexión aprobada como solo lectura no puede enviar nada. Además, el propietario de una bandeja puede exigir aprobación humana en el panel, que retiene cada envío, respuesta, reenvío, envío de borrador y envío programado hasta que una persona lo libera."
+      "a": "Solo si tú lo permites. El envío depende del permiso send:email, así que una conexión aprobada como solo lectura no puede enviar nada. Además, un propietario o administrador del espacio de trabajo puede poner la Regla de envío de la bandeja en Revisar antes de enviar, y entonces cada envío espera hasta que una persona lo aprueba."
     },
     {
       "q": "¿Se guarda mi correo en los servidores de MCPEmails?",

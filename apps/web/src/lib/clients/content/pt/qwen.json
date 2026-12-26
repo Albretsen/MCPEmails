@@ -25,7 +25,7 @@
   },
   "method": {
     "title": "Como o Qwen se conecta: chave de API com escopo em um cabeçalho",
-    "body": "Os dois apps de desktop do Qwen permitem anexar cabeçalhos de requisição a um servidor MCP personalizado, e esse é o caminho usado aqui: a entrada leva uma chave de API do MCPEmails como <code>Authorization: Bearer mcpe_YOUR_API_KEY</code>. Você marca os escopos da chave ao criá-la, nós guardamos só um hash SHA-256 dela, e você a revoga no painel, em Chaves de API. O QwenWork é configurado de outro jeito: faz login com OAuth e não precisa de chave. Veja a página do QwenWork em mcpemails.com/docs/qwenwork."
+    "body": "Os dois apps de desktop do Qwen permitem anexar cabeçalhos de requisição a um servidor MCP personalizado, e esse é o caminho usado aqui: a entrada leva uma chave de API do MCPEmails como <code>Authorization: Bearer mcpe_YOUR_API_KEY</code>. Você marca os escopos da chave ao criá-la, nós guardamos só um hash SHA-256 dela, e você a revoga no painel, em Chaves de API. O QwenWork é configurado de outro jeito: faz login com OAuth e não precisa de chave. Veja a página do QwenWork em mcpemails.com/pt/docs/qwenwork."
   },
   "setup": [
     {
@@ -91,7 +91,7 @@
     },
     {
       "h": "QwenWork e Qwen Code são configurações separadas",
-      "p": "O QwenWork, chamado 千问办公 na China continental, é o assistente de trabalho. Ele faz login com OAuth e não precisa de chave: veja a página do QwenWork, mcpemails.com/docs/qwenwork. O Qwen Code é o agente de linha de comando e só precisa de um comando: veja a página do Qwen Code, mcpemails.com/docs/qwen-code."
+      "p": "O QwenWork, chamado 千问办公 na China continental, é o assistente de trabalho. Ele faz login com OAuth e não precisa de chave: veja a página do QwenWork, mcpemails.com/pt/docs/qwenwork. O Qwen Code é o agente de linha de comando e só precisa de um comando: veja a página do Qwen Code, mcpemails.com/pt/docs/qwen-code."
     }
   ],
   "limits": [
@@ -126,11 +126,11 @@
     },
     {
       "q": "Quais caixas de correio o Qwen alcança assim?",
-      "a": "Outlook.com e Microsoft 365 com Entrar com a Microsoft, em que uma conta de trabalho pode precisar que um administrador de TI aprove o app uma vez; Gmail, iCloud, Fastmail (ou entrando com a conta Fastmail), Yahoo, Zoho e Yandex com uma senha específica de app; QQ Mail e 163 Mail com o código de autorização (授权码) que esses serviços emitem; e qualquer outra caixa de correio que fale IMAP e SMTP nas portas padrão. O Qwen chama inbox_list primeiro para descobrir cada caixa conectada e o id dela."
+      "a": "Outlook.com e Microsoft 365 com Entrar com a Microsoft, em que uma conta de trabalho pode precisar que um administrador de TI aprove o app uma vez; Gmail, iCloud, Yahoo e Yandex com uma senha de app; Fastmail e Zoho com o próprio login ou uma senha de app; QQ Mail e 163 Mail com o código de autorização (授权码) que esses serviços emitem; e qualquer outra caixa de correio que fale IMAP e SMTP nas portas padrão. O Qwen chama inbox_list primeiro para descobrir cada caixa conectada e o id dela."
     },
     {
       "q": "O Qwen pode enviar e-mails sem eu ver?",
-      "a": "Só se você deixar. O envio depende do escopo send:email, então uma chave sem esse escopo não consegue enviar nada. Além disso, o dono de uma caixa de entrada pode exigir aprovação humana no painel, que segura todo envio, resposta, encaminhamento, envio de rascunho e envio agendado até que uma pessoa libere."
+      "a": "Só se você deixar. O envio depende do escopo send:email, então uma chave sem esse escopo não consegue enviar nada. Além disso, um proprietário ou admin do espaço de trabalho pode definir a Regra de envio da caixa de entrada como Revisar antes de enviar, e então cada envio espera até uma pessoa aprovar."
     },
     {
       "q": "Meus e-mails ficam armazenados nos seus servidores?",

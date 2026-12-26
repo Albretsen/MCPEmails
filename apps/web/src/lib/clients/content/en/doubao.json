@@ -25,7 +25,7 @@
     "meta0": "1 inbox free, forever",
     "meta1": "OAuth, no API key needed",
     "meta2": "Email fetched live, never stored",
-    "answer": "Doubao can read, search, draft and send your email through the Doubao Work desktop app (豆包工作). Open 插件·技能·伙伴, click + 添加, choose 新建自定义连接器, set 传输类型 to HTTP, paste https://mcpemails.com/api/mcp as the 服务器 URL and save, then click 去授权 and sign in to MCPEmails. The Doubao website and phone app cannot add a custom connector; outside China, use the Dola desktop app, which has the same screen in English."
+    "answer": "Doubao can read, search, draft and send your email through the Doubao Work desktop app (豆包工作). Open 插件·技能·伙伴, click + 添加, choose 新建自定义连接器, set 传输类型 to HTTP, paste https://mcpemails.com/api/mcp as the 服务器 URL and save, then click 去授权 and sign in to MCPEmails. The Doubao website and phone app cannot add a custom connector; outside China, use the Dola desktop app, which takes a custom connector too."
   },
   "method": {
     "title": "How Doubao Work connects: OAuth, no API key",
@@ -72,7 +72,7 @@
     },
     {
       "h": "Outside China, use Dola",
-      "p": "Dola is the version of Doubao for users outside China. In the Dola desktop app open <b>Plugins</b>, choose <b>Add</b>, then <b>Create Custom Connector</b>, and fill in the same fields: <b>Server name</b>, <b>Transport type</b> HTTP, <b>Server URL</b>, with <b>Custom headers</b> left empty. Click <b>Save</b>, then <b>Authorize</b>, and sign in in the browser."
+      "p": "Dola is the version of Doubao for users outside China, and its desktop app takes a custom connector too. Open the plugins page, add a custom connector and fill in the same details: a name, HTTP as the transport type and the server URL, with no custom headers. Save it, click <b>Authorize</b> and sign in in the browser. The menu names are in English and can differ from the ones above."
     },
     {
       "h": "Turn on approval before a long task",
@@ -95,7 +95,7 @@
     },
     {
       "q": "Does this work with Dola?",
-      "a": "Yes. The Dola desktop app has the same dialog with English labels: Plugins, Add, Create Custom Connector, then Save and Authorize. The Dola web app tells you to open the desktop app to create a custom connector."
+      "a": "Yes, in the Dola desktop app. Add a custom connector there with the same details as in Doubao Work, save it, click Authorize and sign in to MCPEmails in the browser. The menu names are in English and can differ from the ones on this page."
     },
     {
       "q": "Doubao Work has its own plugins. Why add this one?",
@@ -103,7 +103,7 @@
     },
     {
       "q": "Which mailboxes can Doubao reach this way?",
-      "a": "Outlook.com and Microsoft 365 over Sign in with Microsoft, where a work account may need an IT admin to approve the app once. QQ Mail and 163 Mail with the authorization code (授权码) each of them issues for mail clients. Tencent Exmail with the mailbox password, or a client-specific password when Secure Login is on. Gmail, iCloud, Fastmail, Yahoo, Zoho and Yandex with an app-specific password, and any other mailbox that speaks IMAP and SMTP on the standard ports. Doubao calls inbox_list first to discover every connected mailbox."
+      "a": "Outlook.com and Microsoft 365 over Sign in with Microsoft, where a work account may need an IT admin to approve the app once. QQ Mail and 163 Mail with the authorization code (授权码) each of them issues for mail clients. Tencent Exmail with the mailbox password, or a client-specific password when Secure Login is on. Gmail, iCloud, Yahoo and Yandex with an app password, Fastmail and Zoho with their own sign-in or an app password, and any other mailbox that speaks IMAP and SMTP on the standard ports. Doubao calls inbox_list first to discover every connected mailbox."
     },
     {
       "q": "Do I need an API key?",
@@ -111,7 +111,7 @@
     },
     {
       "q": "Can Doubao send email without me seeing it?",
-      "a": "Only if you let it. Sending is gated on the send:email scope, so a connection without that scope cannot send at all. On top of that, an inbox owner can require human approval in the dashboard, which holds every send, reply, forward, draft send and scheduled send until a person releases it."
+      "a": "Only if you let it. Sending is gated on the send:email scope, so a connection without that scope cannot send at all. On top of that, a workspace owner or admin can set the inbox's Sending rule to Review before sending, and then each send waits until a person approves it."
     },
     {
       "q": "Is my email stored on your servers?",

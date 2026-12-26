@@ -60,7 +60,7 @@
     },
     {
       "h": "Adding it by hand",
-      "p": "In the IDE or Agent window go to <b>Settings</b>, then <b>MCP</b>. In the Agent window, choose <b>Local</b> or <b>Cloud</b> first. At the top right of <b>MCP Servers Management</b> click <b>Add</b>, then <b>Create Manually</b>, paste this JSON into the <b>Configure Manually</b> window and click <b>Confirm</b>: <code>{\"mcpServers\":{\"mcpemails\":{\"url\":\"https://mcpemails.com/api/mcp\"}}}</code>"
+      "p": "In the IDE or Agent window go to <b>Settings</b>, then <b>MCP</b>. In the Agent window, choose <b>Local</b> or <b>Cloud</b> first: a local server works only in local tasks, a cloud server only in cloud tasks. At the top right of <b>MCP Servers Management</b> click <b>Add</b>, then <b>Create Manually</b>, paste this JSON into the <b>Configure Manually</b> window and click <b>Confirm</b>: <code>{\"mcpServers\":{\"mcpemails\":{\"url\":\"https://mcpemails.com/api/mcp\"}}}</code>"
     },
     {
       "h": "No sign-in opens",
@@ -95,11 +95,11 @@
     },
     {
       "q": "Which mailboxes can TRAE reach this way?",
-      "a": "Outlook.com and Microsoft 365 over Sign in with Microsoft, where a work account may need an IT admin to approve the app once. Gmail, iCloud, Fastmail, Yahoo, Zoho and Yandex with an app-specific password. QQ Mail and 163 Mail with an authorization code, and any other mailbox that speaks IMAP and SMTP on the standard ports. The agent calls inbox_list first to discover every connected mailbox and its id, so there are no ids to paste anywhere."
+      "a": "Outlook.com and Microsoft 365 over Sign in with Microsoft, where a work account may need an IT admin to approve the app once. Gmail, iCloud, Yahoo and Yandex with an app password, Fastmail and Zoho with their own sign-in or an app password. QQ Mail and 163 Mail with an authorization code, and any other mailbox that speaks IMAP and SMTP on the standard ports. The agent calls inbox_list first to discover every connected mailbox and its id, so there are no ids to paste anywhere."
     },
     {
       "q": "Can TRAE send email without me seeing it?",
-      "a": "Only if you let it. Sending is gated on the send:email scope, so a connection without that scope cannot send at all. On top of that, an inbox owner can require human approval in the dashboard, which holds every send, reply, forward, draft send and scheduled send until a person releases it."
+      "a": "Only if you let it. Sending is gated on the send:email scope, so a connection without that scope cannot send at all. On top of that, a workspace owner or admin can set the inbox's Sending rule to Review before sending, and then each send waits until a person approves it."
     },
     {
       "q": "Is my email stored on your servers?",

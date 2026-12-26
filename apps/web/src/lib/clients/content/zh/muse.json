@@ -8,13 +8,13 @@
   ],
   "meta": {
     "title": "Meta Muse 连接邮箱：用 MCP 接入 Muse 和 Muse Code",
-    "description": "给 Meta Muse 添加自定义邮箱连接器。复制一段提示词或一条 Muse Code 命令，OAuth 登录，先用只读权限读取和搜索邮件。Meta AI 里不能添加。"
+    "description": "给 Meta Muse 添加自定义邮箱连接器：复制一段提示词或一条 Muse Code 命令，用 OAuth 登录，先用只读权限读取和搜索 Outlook、Gmail、QQ邮箱或 163 邮箱里的邮件。Meta AI 里不能添加。"
   },
   "hero": {
     "eyebrow": "Meta Muse",
     "titleLine1": "把邮箱连接到",
     "titleLine2": "Meta Muse",
-    "lead": "找出工作邮箱里最近的一张发票，或者问问哪些邮件还没有回复。Muse 的连接器列表里有 Gmail 和 Outlook Mail；MCPEmails 作为自定义连接器，把 Outlook、Microsoft 365、Gmail、iCloud、QQ邮箱、163 邮箱 和其他 IMAP 邮箱放进同一个连接。",
+    "lead": "找出工作邮箱里最近的一张发票，或者问问哪些邮件还没有回复。Muse 的连接器列表里有 Gmail 和 Outlook Mail；MCPEmails 作为自定义连接器，把 Outlook、Microsoft 365、Gmail、iCloud、QQ邮箱、163 邮箱和其他 IMAP 邮箱放进同一个连接。",
     "meta1": "OAuth 登录",
     "answer": "在 muse.ai 或 Muse 应用的对话里，让 Muse 为 https://mcpemails.com/api/mcp 创建一个自定义连接器。Muse 会发出一张连接器卡片，点击“Connect”，登录 MCPEmails，选择 Muse 可以使用的邮箱。这一步目前不能在 WhatsApp 里完成。Meta AI（meta.ai、WhatsApp、Instagram 和 Messenger 里的助手）是另一个产品，不能添加自定义连接器。"
   },
@@ -30,7 +30,7 @@
   "setup": [
     {
       "h": "连接邮箱",
-      "p": "登录 MCPEmails，在控制台的“邮箱”页面添加邮箱：Outlook 用 Microsoft 账户登录，QQ邮箱 和 163 邮箱 填授权码。"
+      "p": "登录 MCPEmails，在控制台的“邮箱”页面添加邮箱：Outlook 用 Microsoft 账户登录，QQ邮箱和 163 邮箱填授权码。"
     },
     {
       "h": "打开 Muse",

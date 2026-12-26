@@ -52,7 +52,7 @@
   "gotchas": [
     {
       "h": "O TRAE lê um número limitado de ferramentas",
-      "p": "O TRAE reserva um espaço fixo para ferramentas MCP. Somando todos os servidores MCP, o limite é de 40 ferramentas, e o limite para as descrições das ferramentas é de 8.000 caracteres. Passando de qualquer um dos dois, o TRAE descarta as ferramentas que não cabem, sem erro. O MCPEmails tem uma lista longa de ferramentas, que sozinha pode ocupar esse espaço, então, no painel de configuração do agente, desmarque os servidores MCP e as ferramentas de que a tarefa atual não precisa. Quando o agente diz que não tem ferramenta para uma ação de e-mail, esse limite é o motivo mais provável."
+      "p": "O TRAE reserva um espaço fixo para ferramentas MCP. Somando todos os servidores MCP, o limite de ferramentas é 40, e as descrições delas podem somar 8.000 caracteres. Passando de qualquer um dos dois, o TRAE descarta as ferramentas que não cabem, sem erro. O MCPEmails tem uma lista longa de ferramentas, que sozinha pode ocupar esse espaço, então, no painel de configuração do agente, desmarque os servidores MCP e as ferramentas de que a tarefa atual não precisa. Quando o agente diz que não tem ferramenta para uma ação de e-mail, esse limite é o motivo mais provável."
     },
     {
       "h": "O TRAE e o TRAE CN usam links diferentes",
@@ -60,7 +60,7 @@
     },
     {
       "h": "Como adicionar à mão",
-      "p": "Na janela do IDE ou do Agent, vá em <b>Settings</b>, depois em <b>MCP</b>. Na janela do Agent, escolha antes <b>Local</b> ou <b>Cloud</b>. No canto superior direito de <b>MCP Servers Management</b>, clique em <b>Add</b>, depois em <b>Create Manually</b>, cole este JSON na janela <b>Configure Manually</b> e clique em <b>Confirm</b>: <code>{\"mcpServers\":{\"mcpemails\":{\"url\":\"https://mcpemails.com/api/mcp\"}}}</code>"
+      "p": "Na janela do IDE ou do Agent, vá em <b>Settings</b>, depois em <b>MCP</b>. Na janela do Agent, escolha antes <b>Local</b> ou <b>Cloud</b>: um servidor local só funciona em tarefas locais, e um servidor na nuvem, só em tarefas na nuvem. No canto superior direito de <b>MCP Servers Management</b>, clique em <b>Add</b>, depois em <b>Create Manually</b>, cole este JSON na janela <b>Configure Manually</b> e clique em <b>Confirm</b>: <code>{\"mcpServers\":{\"mcpemails\":{\"url\":\"https://mcpemails.com/api/mcp\"}}}</code>"
     },
     {
       "h": "Nenhum login abre",
@@ -87,7 +87,7 @@
     },
     {
       "q": "Por que o TRAE não encontra algumas das ferramentas de e-mail?",
-      "a": "O TRAE mantém uma cota única para todos os servidores MCP somados: um limite de 40 ferramentas e 8.000 caracteres de descrições de ferramentas. O que não cabe é descartado sem erro. No painel de configuração do agente, desmarque os servidores MCP e as ferramentas de que a tarefa não precisa."
+      "a": "O TRAE mantém uma cota única para todos os servidores MCP somados: o limite de ferramentas é 40, e as descrições delas podem somar 8.000 caracteres. O que não cabe é descartado sem erro. No painel de configuração do agente, desmarque os servidores MCP e as ferramentas de que a tarefa não precisa."
     },
     {
       "q": "Preciso de uma chave de API para o TRAE?",
@@ -95,11 +95,11 @@
     },
     {
       "q": "Quais caixas de correio o TRAE alcança assim?",
-      "a": "Outlook.com e Microsoft 365 com Entrar com a Microsoft, em que uma conta de trabalho pode precisar que um administrador de TI aprove o app uma vez. Gmail, iCloud, Fastmail, Yahoo, Zoho e Yandex com uma senha específica de app. QQ Mail e 163 Mail com um código de autorização, e qualquer outra caixa de correio que fale IMAP e SMTP nas portas padrão. O agente chama inbox_list primeiro para descobrir cada caixa conectada e o id dela, então não há ids para colar em lugar nenhum."
+      "a": "Outlook.com e Microsoft 365 com Entrar com a Microsoft, em que uma conta de trabalho pode precisar que um administrador de TI aprove o app uma vez. Gmail, iCloud, Yahoo e Yandex com uma senha de app, Fastmail e Zoho com o próprio login ou uma senha de app. QQ Mail e 163 Mail com um código de autorização, e qualquer outra caixa de correio que fale IMAP e SMTP nas portas padrão. O agente chama inbox_list primeiro para descobrir cada caixa conectada e o id dela, então não há ids para colar em lugar nenhum."
     },
     {
       "q": "O TRAE pode enviar e-mails sem eu ver?",
-      "a": "Só se você deixar. O envio depende do escopo send:email, então uma conexão sem esse escopo não consegue enviar nada. Além disso, o dono de uma caixa de entrada pode exigir aprovação humana no painel, que segura todo envio, resposta, encaminhamento, envio de rascunho e envio agendado até que uma pessoa libere."
+      "a": "Só se você deixar. O envio depende do escopo send:email, então uma conexão sem esse escopo não consegue enviar nada. Além disso, um proprietário ou admin do espaço de trabalho pode definir a Regra de envio da caixa de entrada como Revisar antes de enviar, e então cada envio espera até uma pessoa aprovar."
     },
     {
       "q": "Meus e-mails ficam armazenados nos seus servidores?",

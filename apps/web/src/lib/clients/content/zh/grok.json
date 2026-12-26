@@ -9,13 +9,13 @@
   ],
   "meta": {
     "title": "Grok 连接邮箱：自定义 MCP 连接器设置",
-    "description": "把自己的邮箱添加为 Grok 的自定义 MCP 连接器。在 grok.com 粘贴一个地址，OAuth 登录后，Grok 就能读取、搜索、发送和定时发送邮件。1 个邮箱免费。"
+    "description": "把自己的邮箱添加为 Grok 的自定义 MCP 连接器。在 grok.com 粘贴一个地址，OAuth 登录后，Grok 就能读取、搜索、发送和定时发送 Outlook、Gmail、QQ邮箱和 163 邮箱里的邮件。1 个邮箱免费。"
   },
   "hero": {
     "eyebrow": "Grok + 邮箱",
     "titleLine1": "把邮箱连接到 Grok",
     "titleLine2": "用自定义 MCP 连接器",
-    "lead": "在 grok.com 的 Connectors 里添加一个地址，Grok 就能读取、搜索、发送、回复、转发、定时发送和整理你所有已连接邮箱里的邮件，包括 Outlook、Gmail、QQ邮箱、163 邮箱 和其他 IMAP 邮箱。",
+    "lead": "在 grok.com 的 Connectors 里添加一个地址，Grok 就能读取、搜索、发送、回复、转发、定时发送和整理你所有已连接邮箱里的邮件，包括 Outlook、Gmail、QQ邮箱、163 邮箱和其他 IMAP 邮箱。",
     "meta0": "1 个邮箱永久免费",
     "meta1": "OAuth 登录，不需要 API 密钥",
     "meta2": "邮件实时读取，从不存储",
@@ -28,7 +28,7 @@
   "setup": [
     {
       "h": "注册免费账户并连接邮箱",
-      "p": "在 mcpemails.com 注册，不需要银行卡，然后在控制台的“邮箱”页面连接你的邮箱：Outlook 用 Microsoft 账户登录，QQ邮箱 和 163 邮箱 填授权码。1 个邮箱永久免费。"
+      "p": "在 mcpemails.com 注册，不需要银行卡，然后在控制台的“邮箱”页面连接你的邮箱：Outlook 用 Microsoft 账户登录，QQ邮箱和 163 邮箱填授权码。1 个邮箱永久免费。"
     },
     {
       "h": "打开 grok.com 的 Connectors",
@@ -58,7 +58,7 @@
     },
     {
       "h": "只读是可以选的，而且常常适合先选它",
-      "p": "在授权页面上，可以只给 Grok <code>read:email</code> 和 <code>search:email</code>。这足够分类、总结和查找邮件，也排除了所有不可撤回的操作，你可以之后再决定要不要放宽。如果给了 <code>send:email</code>，邮箱所有者可以开启审批，每一次发送都要等有人批准。"
+      "p": "在授权页面上，可以只给 Grok <code>read:email</code> 和 <code>search:email</code>。这足够分类、总结和查找邮件，也排除了所有不可撤回的操作，你可以之后再决定要不要放宽。如果给了 <code>send:email</code>，工作区所有者或管理员可以把“发送规则”设为“发送前审批”，每一次发送都要等有人批准。"
     }
   ],
   "limits": [
@@ -77,15 +77,15 @@
     },
     {
       "q": "这和 Grok 自带的 Gmail 连接器是一回事吗？",
-      "a": "不是。Grok 自带的 Gmail 和 Outlook 连接器各自只连接这一家邮箱，按 Grok 的文档，Outlook 连接器面向工作或学校账户。MCPEmails 是自定义连接器，一个连接里可以有 Outlook、Microsoft 365、Gmail、iCloud、Fastmail、Yahoo、Zoho、Yandex、QQ邮箱、163 邮箱 和任意 IMAP 邮箱，权限范围由你选择，发信还可以先等你批准。"
+      "a": "不是。Grok 自带的 Gmail 和 Outlook 连接器各自只连接这一家邮箱，按 Grok 的文档，Outlook 连接器面向工作或学校账户。MCPEmails 是自定义连接器，一个连接里可以有 Outlook、Microsoft 365、Gmail、iCloud、Fastmail、Yahoo、Zoho、Yandex、QQ邮箱、163 邮箱和任意 IMAP 邮箱，权限范围由你选择，发信还可以先等你批准。"
     },
     {
       "q": "Grok 这样能用哪些邮箱？",
-      "a": "Outlook.com 和 Microsoft 365 用 Microsoft 账户登录，工作账户可能需要 IT 管理员批准一次。Gmail、iCloud、Fastmail（也可以用 Sign in with Fastmail）、Yahoo、Zoho 和 Yandex 用应用专用密码。QQ邮箱 和 163 邮箱 填授权码，腾讯企业邮箱用邮箱密码或客户端专用密码。其他在标准端口上支持 IMAP 和 SMTP 的邮箱也可以连接。这些邮箱都通过同一个连接交给 Grok：它会先调用 inbox_list，找到所有已连接的邮箱和它们的 id，不用粘贴任何 id。"
+      "a": "Outlook.com 和 Microsoft 365 用 Microsoft 账户登录，工作账户可能需要 IT 管理员批准一次。Gmail、iCloud、Yahoo 和 Yandex 用应用专用密码，Fastmail 和 Zoho 用各自的登录方式或应用专用密码。QQ邮箱和 163 邮箱填授权码，腾讯企业邮箱用邮箱密码或客户端专用密码。其他在标准端口上支持 IMAP 和 SMTP 的邮箱也可以连接。这些邮箱都通过同一个连接交给 Grok：它会先调用 inbox_list，找到所有已连接的邮箱和它们的 id，不用粘贴任何 id。"
     },
     {
       "q": "Grok 会不会不经我同意就发邮件？",
-      "a": "只有你允许才会。发信需要 send:email 权限，没有这项权限的连接不能发信。邮箱所有者还可以在控制台开启审批，开启后每一次发送、回复、转发、草稿发送和定时发送都会等有人批准才发出。"
+      "a": "只有你允许才会。发信需要 send:email 权限，没有这项权限的连接不能发信。工作区所有者或管理员还可以把邮箱的“发送规则”设为“发送前审批”，之后每一次发送都会等有人批准才发出。"
     },
     {
       "q": "我的邮件会存储在你们的服务器上吗？",

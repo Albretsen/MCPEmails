@@ -7,18 +7,18 @@
     "apps/web/src/lib/clients/content/en/openclaw.json (shared limits and FAQ copy)"
   ],
   "meta": {
-    "title": "Hermes 配置邮箱：连接 QQ邮箱、163 邮箱 和企业邮箱",
-    "description": "给 Hermes Agent 配置邮箱，授权码不用写进本机文件。添加一个 MCP 服务器，OAuth 登录一次，就能在任意渠道读取、搜索、起草和发送 QQ邮箱、163 邮箱 里的邮件。"
+    "title": "Hermes 配置邮箱：连接 QQ邮箱、163 邮箱和企业邮箱",
+    "description": "给 Hermes Agent 配置邮箱，授权码不用写进本机文件。添加一个 MCP 服务器，OAuth 登录一次，就能在任意渠道读取、搜索、起草和发送 QQ邮箱、163 邮箱、Outlook 和企业邮箱里的邮件。"
   },
   "hero": {
     "eyebrow": "Hermes Agent + 邮箱",
     "titleLine1": "给 Hermes Agent 配置邮箱",
-    "titleLine2": "一个远程 MCP 服务器，连接 QQ邮箱 和 163 邮箱",
+    "titleLine2": "一个远程 MCP 服务器，连接 QQ邮箱和 163 邮箱",
     "lead": "让你的 Hermes 智能体读取、搜索、起草、发送、回复和整理邮件，QQ邮箱、163 邮箱、Outlook 和企业邮箱都在同一个连接里。只需要一个 MCP 服务器和一次浏览器登录，邮箱密码和授权码都不保存在运行智能体的机器上。",
     "meta0": "1 个邮箱永久免费",
     "meta1": "OAuth 登录，本机不存密码",
     "meta2": "邮件实时读取，从不存储",
-    "answer": "Hermes 配置邮箱分两步。先在 mcpemails.com 连接邮箱：QQ邮箱 和 163 邮箱 填授权码，Outlook 用 Microsoft 账户登录。再运行 hermes mcp add mcpemails --url https://mcpemails.com/api/mcp --auth oauth，然后运行 hermes mcp login mcpemails 并在浏览器里允许访问。新开一个会话，或者在运行中的会话里输入 /reload mcp，就可以让 Hermes 列出你的邮箱。"
+    "answer": "Hermes 配置邮箱分两步。先在 mcpemails.com 连接邮箱：QQ邮箱和 163 邮箱填授权码，Outlook 用 Microsoft 账户登录。再运行 hermes mcp add mcpemails --url https://mcpemails.com/api/mcp --auth oauth，然后运行 hermes mcp login mcpemails 并在浏览器里允许访问。新开一个会话，或者在运行中的会话里输入 /reload mcp，就可以让 Hermes 列出你的邮箱。"
   },
   "method": {
     "title": "Hermes 怎样连接：OAuth 登录，不需要 API 密钥",
@@ -67,7 +67,7 @@
   "setup": [
     {
       "h": "注册免费账户并连接邮箱",
-      "p": "在 mcpemails.com 注册，用邮箱地址就可以，不需要银行卡，然后在控制台的“邮箱”页面连接你的邮箱。QQ邮箱 和 163 邮箱 要先在邮箱设置里开启 IMAP/SMTP 服务并生成授权码，连接时填授权码。Outlook 用 Microsoft 账户登录，不需要授权码。1 个邮箱永久免费。"
+      "p": "在 mcpemails.com 注册，用邮箱地址就可以，不需要银行卡，然后在控制台的“邮箱”页面连接你的邮箱。QQ邮箱和 163 邮箱要先在邮箱设置里开启 IMAP/SMTP 服务并生成授权码，连接时填授权码。Outlook 用 Microsoft 账户登录，不需要授权码。1 个邮箱永久免费。"
     },
     {
       "h": "添加服务器",
@@ -79,7 +79,7 @@
     },
     {
       "h": "加载并检查",
-      "p": "新开一个会话，或者在运行中的会话里输入 <code>/reload mcp</code>。如果服务器显示为已停用，运行 <code>hermes mcp test mcpemails</code>。然后在任意渠道让 Hermes 列出你的邮箱，例如“列出我 QQ邮箱 里今天的未读邮件”。"
+      "p": "新开一个会话，或者在运行中的会话里输入 <code>/reload mcp</code>。如果服务器显示为已停用，运行 <code>hermes mcp test mcpemails</code>。然后在任意渠道让 Hermes 列出你的邮箱，例如“列出我 QQ邮箱里今天的未读邮件”。"
     }
   ],
   "gotchas": [
@@ -116,11 +116,11 @@
     },
     {
       "q": "Hermes 会不会不经我同意就发邮件？",
-      "a": "只有你允许才会。发信需要 send:email 权限，没有这项权限的连接不能发信。邮箱所有者还可以在控制台开启审批，开启后每一次发送、回复、转发、草稿发送和定时发送都会等有人批准才发出。"
+      "a": "只有你允许才会。发信需要 send:email 权限，没有这项权限的连接不能发信。工作区所有者或管理员还可以把邮箱的“发送规则”设为“发送前审批”，之后每一次发送都会等有人批准才发出。"
     },
     {
-      "q": "Hermes 能连接 QQ邮箱 和 163 邮箱 吗？还支持哪些邮箱？",
-      "a": "能。QQ邮箱 和 163 邮箱 要先在邮箱设置里开启 IMAP/SMTP 服务，再生成授权码（网易叫客户端授权码），用它代替邮箱密码；163 邮箱 的 Unsafe Login 拦截由 MCPEmails 自动处理。腾讯企业邮箱用邮箱密码，开启了安全登录就用客户端专用密码。Outlook.com 和 Microsoft 365 用 Microsoft 账户登录，工作账户可能需要 IT 管理员批准一次。Gmail、iCloud、Fastmail、Yahoo、Zoho 和 Yandex 用应用专用密码，其他在标准端口上支持 IMAP 和 SMTP 的邮箱也可以连接。Hermes 会先调用 inbox_list，找到所有已连接的邮箱和它们的 id。"
+      "q": "Hermes 能连接 QQ邮箱和 163 邮箱吗？还支持哪些邮箱？",
+      "a": "能。QQ邮箱和 163 邮箱要先在邮箱设置里开启 IMAP/SMTP 服务，再生成授权码（网易叫客户端授权码），用它代替邮箱密码；163 邮箱的 Unsafe Login 拦截由 MCPEmails 自动处理。腾讯企业邮箱用邮箱密码，开启了安全登录就用客户端专用密码。Outlook.com 和 Microsoft 365 用 Microsoft 账户登录，工作账户可能需要 IT 管理员批准一次。Gmail、iCloud、Yahoo 和 Yandex 用应用专用密码，Fastmail 和 Zoho 用各自的登录方式或应用专用密码，其他在标准端口上支持 IMAP 和 SMTP 的邮箱也可以连接。Hermes 会先调用 inbox_list，找到所有已连接的邮箱和它们的 id。"
     },
     {
       "q": "我的邮件会存储在你们的服务器上吗？",

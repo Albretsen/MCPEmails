@@ -97,8 +97,8 @@
       "p": "Kimi 帮助文档写明，Kimi Claw 和 Kimi Plus 会话中暂不支持插件；使用 K3.1 Pro、K3 等模型和 Agent 集群时，以及在深度研究、构建应用、PPT 场景中，都可以使用插件。手机端可以从输入框的“+”或 <code>/</code> 进入插件，而创建自定义插件的方法，帮助文档只写了网页版和 Kimi Work。文档还提到，部分插件的调用会消耗会员积分。"
     },
     {
-      "h": "Kimi Code 可能不询问就调用工具",
-      "p": "在 Kimi Code 的“Ask When Needed”模式下，MCP 工具调用会自动批准。可以在 MCPEmails 控制台为邮箱开启发送前审批，让每封邮件都等你确认；也可以在授权页面选择只读，这样连接就没有 <code>send:email</code> 权限。"
+      "h": "Kimi Code 默认会先询问",
+      "p": "Kimi Code 默认使用“Always Ask”模式，只读以外的调用都会先请你确认。换成“Ask When Needed”或“Never Ask”模式后，MCP 工具调用会自动批准。使用这两种模式时，可以在 MCPEmails 控制台为邮箱开启发送前审批，让每封邮件都等你确认；也可以在授权页面选择只读，这样连接就没有 <code>send:email</code> 权限。"
     }
   ],
   "limits": [
@@ -117,7 +117,7 @@
     },
     {
       "q": "Kimi 怎么添加 MCP 服务器？",
-      "a": "Kimi 网页版和 Kimi Work 把远程 MCP 服务器做成自定义插件：打开“插件”，点击“自定义插件”，把服务器地址交给 Plugin Builder。Kimi Code 从 ~/.kimi-code/mcp.json 读取服务器，也可以用 /mcp-config 添加，再运行 /mcp-config login mcpemails 登录。邮箱 MCP 的服务器地址是 https://mcpemails.com/api/mcp。"
+      "a": "Kimi 网页版和 Kimi Work 把远程 MCP 服务器做成自定义插件：打开“插件”，点击“自定义插件”，把服务器地址交给 Plugin Builder。Kimi Code 从 ~/.kimi-code/mcp.json 读取服务器，也可以用 /mcp-config 添加，再运行 <code>/mcp-config login mcpemails</code> 登录。邮箱 MCP 的服务器地址是 https://mcpemails.com/api/mcp。"
     },
     {
       "q": "Kimi 能连接 QQ邮箱、163 邮箱和腾讯企业邮箱吗？",

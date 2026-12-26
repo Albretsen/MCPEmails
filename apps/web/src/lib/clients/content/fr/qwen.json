@@ -25,16 +25,16 @@
   },
   "method": {
     "title": "Comment Qwen se connecte : une clé API limitée dans un en-tête",
-    "body": "Les deux applications de bureau de Qwen permettent d'attacher des en-têtes de requête à un serveur MCP personnalisé, et c'est la voie utilisée ici : l'entrée porte une clé API MCPEmails sous la forme <code>Authorization: Bearer mcpe_YOUR_API_KEY</code>. Vous cochez les autorisations de la clé à sa création, nous n'en stockons qu'un hachage SHA-256, et vous la révoquez dans Dashboard, API Keys. QwenWork se configure autrement : il se connecte via OAuth et n'a pas besoin de clé. Voir la page QwenWork sur mcpemails.com/docs/qwenwork."
+    "body": "Les deux applications de bureau de Qwen permettent d'attacher des en-têtes de requête à un serveur MCP personnalisé, et c'est la voie utilisée ici : l'entrée porte une clé API MCPEmails sous la forme <code>Authorization: Bearer mcpe_YOUR_API_KEY</code>. Vous cochez les autorisations de la clé à sa création, nous n'en stockons qu'un hachage SHA-256, et vous la révoquez dans Tableau de bord, Clés API. QwenWork se configure autrement : il se connecte via OAuth et n'a pas besoin de clé. Voir la page QwenWork sur mcpemails.com/fr/docs/qwenwork."
   },
   "setup": [
     {
       "h": "Créez un compte gratuit et connectez une boîte",
-      "p": "Inscrivez-vous sur mcpemails.com, sans carte bancaire, et connectez votre boîte dans Dashboard, Inboxes. Une boîte est gratuite, pour toujours."
+      "p": "Inscrivez-vous sur mcpemails.com, sans carte bancaire, et connectez votre boîte dans Tableau de bord, Boîtes. Une boîte est gratuite, pour toujours."
     },
     {
       "h": "Créez une clé API à portée limitée",
-      "p": "Dans Dashboard, API Keys, cliquez sur <b>New key</b>. Donnez-lui un nom et cochez uniquement les autorisations dont Qwen a besoin : <code>read:email</code>, <code>search:email</code>, <code>send:email</code>, <code>manage:folders</code>, <code>delete:email</code>, <code>manage:drafts</code>, <code>manage:contacts</code>, <code>schedule:email</code> et <code>manage:automations</code>. Cliquez sur <b>Create key</b>. La clé se présente sous la forme <code>mcpe_</code> suivi de 64 caractères hexadécimaux et ne s'affiche qu'une fois : copiez-la avant de fermer la fenêtre."
+      "p": "Dans Tableau de bord, Clés API, cliquez sur <b>Nouvelle clé</b>. Donnez-lui un nom et cochez uniquement les autorisations dont Qwen a besoin : <code>read:email</code>, <code>search:email</code>, <code>send:email</code>, <code>manage:folders</code>, <code>delete:email</code>, <code>manage:drafts</code>, <code>manage:contacts</code>, <code>schedule:email</code> et <code>manage:automations</code>. Cliquez sur <b>Créer la clé</b>. La clé se présente sous la forme <code>mcpe_</code> suivi de 64 caractères hexadécimaux et ne s'affiche qu'une fois : copiez-la avant de fermer la fenêtre."
     },
     {
       "h": "Ouvrez les réglages MCP dans Qwen Chat pour ordinateur",
@@ -87,11 +87,11 @@
     },
     {
       "h": "Traitez la clé comme un mot de passe",
-      "p": "La clé est enregistrée dans la configuration MCP de l'application, et quiconque la détient peut faire ce que ses autorisations permettent. Ne cochez que les autorisations nécessaires et, dans Dashboard, API Keys, réglez <b>Inbox access</b> sur les boîtes que Qwen doit voir. Si la clé fuit, cliquez sur <b>Revoke</b> au même endroit et créez-en une nouvelle."
+      "p": "La clé est enregistrée dans la configuration MCP de l'application, et quiconque la détient peut faire ce que ses autorisations permettent. Ne cochez que les autorisations nécessaires et, dans Tableau de bord, Clés API, réglez <b>Accès aux boîtes</b> sur les boîtes que Qwen doit voir. Si la clé fuit, cliquez sur <b>Révoquer</b> au même endroit et créez-en une nouvelle."
     },
     {
       "h": "QwenWork et Qwen Code se configurent séparément",
-      "p": "QwenWork, appelé 千问办公 en Chine continentale, est l'assistant de travail. Il se connecte via OAuth et n'a pas besoin de clé : voir la page QwenWork, mcpemails.com/docs/qwenwork. Qwen Code est l'agent en ligne de commande et se configure avec une seule commande : voir la page Qwen Code, mcpemails.com/docs/qwen-code."
+      "p": "QwenWork, appelé 千问办公 en Chine continentale, est l'assistant de travail. Il se connecte via OAuth et n'a pas besoin de clé : voir la page QwenWork, mcpemails.com/fr/docs/qwenwork. Qwen Code est l'agent en ligne de commande et se configure avec une seule commande : voir la page Qwen Code, mcpemails.com/fr/docs/qwen-code."
     }
   ],
   "limits": [
@@ -122,15 +122,15 @@
     },
     {
       "q": "Que faire si la clé fuit ?",
-      "a": "Révoquez-la. Les clés figurent dans Dashboard, API Keys, et la révocation s'applique dès l'appel suivant, sans délai. Comme une clé ne porte que les autorisations que vous avez cochées, une clé en lecture seule qui a fuité n'a pas non plus pu envoyer ni supprimer quoi que ce soit."
+      "a": "Révoquez-la. Les clés figurent dans Tableau de bord, Clés API, et la révocation s'applique dès l'appel suivant, sans délai. Comme une clé ne porte que les autorisations que vous avez cochées, une clé en lecture seule qui a fuité n'a pas non plus pu envoyer ni supprimer quoi que ce soit."
     },
     {
       "q": "Quelles boîtes Qwen peut-il atteindre ainsi ?",
-      "a": "Outlook.com et Microsoft 365 via la connexion Microsoft, où un compte professionnel peut nécessiter qu'un administrateur informatique approuve l'application une fois ; Gmail, iCloud, Fastmail (ou en se connectant avec Fastmail), Yahoo, Zoho et Yandex avec un mot de passe d'application ; QQ Mail et 163 Mail avec le code d'autorisation (授权码) que ces services délivrent ; et toute autre boîte compatible IMAP et SMTP sur les ports standard. Qwen appelle d'abord inbox_list pour découvrir chaque boîte connectée et son identifiant."
+      "a": "Outlook.com et Microsoft 365 via la connexion Microsoft, où un compte professionnel peut nécessiter qu'un administrateur informatique approuve l'application une fois ; Gmail, iCloud, Yahoo et Yandex avec un mot de passe d'application ; Fastmail et Zoho avec leur propre connexion ou un mot de passe d'application ; QQ Mail et 163 Mail avec le code d'autorisation (授权码) que ces services délivrent ; et toute autre boîte compatible IMAP et SMTP sur les ports standard. Qwen appelle d'abord inbox_list pour découvrir chaque boîte connectée et son identifiant."
     },
     {
       "q": "Qwen peut-il envoyer un e-mail sans que je le voie ?",
-      "a": "Seulement si vous l'y autorisez. L'envoi dépend de l'autorisation send:email : une clé sans cette autorisation ne peut rien envoyer. En plus, le propriétaire d'une boîte peut exiger une validation humaine dans le tableau de bord, qui retient chaque envoi, réponse, transfert, envoi de brouillon et envoi planifié jusqu'à ce qu'une personne le libère."
+      "a": "Seulement si vous l'y autorisez. L'envoi dépend de l'autorisation send:email : une clé sans cette autorisation ne peut rien envoyer. En plus, un propriétaire ou un administrateur de l'espace de travail peut régler la Règle d’envoi de la boîte sur Vérifier avant l’envoi : chaque envoi attend alors qu'une personne l'approuve."
     },
     {
       "q": "Mes e-mails sont-ils stockés sur vos serveurs ?",

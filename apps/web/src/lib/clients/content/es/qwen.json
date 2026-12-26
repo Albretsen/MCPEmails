@@ -25,16 +25,16 @@
   },
   "method": {
     "title": "Cómo se conecta Qwen: una clave de API limitada en un encabezado",
-    "body": "Las dos aplicaciones de escritorio de Qwen permiten adjuntar encabezados de solicitud a un servidor MCP personalizado, y esa es la vía que se usa aquí: la entrada lleva una clave de API de MCPEmails como <code>Authorization: Bearer mcpe_YOUR_API_KEY</code>. Marcas los permisos de la clave al crearla, nosotros solo guardamos un hash SHA-256 de ella, y la revocas en Dashboard, API Keys. QwenWork se configura de otra forma: inicia sesión con OAuth y no necesita clave. Consulta la página de QwenWork en mcpemails.com/docs/qwenwork."
+    "body": "Las dos aplicaciones de escritorio de Qwen permiten adjuntar encabezados de solicitud a un servidor MCP personalizado, y esa es la vía que se usa aquí: la entrada lleva una clave de API de MCPEmails como <code>Authorization: Bearer mcpe_YOUR_API_KEY</code>. Marcas los permisos de la clave al crearla, nosotros solo guardamos un hash SHA-256 de ella, y la revocas en Panel, Claves de API. QwenWork se configura de otra forma: inicia sesión con OAuth y no necesita clave. Consulta la página de QwenWork en mcpemails.com/es/docs/qwenwork."
   },
   "setup": [
     {
       "h": "Crea una cuenta gratis y conecta un buzón",
-      "p": "Regístrate en mcpemails.com, sin tarjeta, y conecta tu buzón en Dashboard, Inboxes. Una bandeja es gratis, para siempre."
+      "p": "Regístrate en mcpemails.com, sin tarjeta, y conecta tu buzón en Panel, Bandejas de entrada. Una bandeja es gratis, para siempre."
     },
     {
       "h": "Crea una clave de API con permisos limitados",
-      "p": "En Dashboard, API Keys, haz clic en <b>New key</b>. Ponle un nombre y marca solo los permisos que necesita Qwen: <code>read:email</code>, <code>search:email</code>, <code>send:email</code>, <code>manage:folders</code>, <code>delete:email</code>, <code>manage:drafts</code>, <code>manage:contacts</code>, <code>schedule:email</code> y <code>manage:automations</code>. Haz clic en <b>Create key</b>. La clave tiene la forma <code>mcpe_</code> seguida de 64 caracteres hexadecimales y solo se muestra una vez, así que cópiala antes de cerrar el diálogo."
+      "p": "En Panel, Claves de API, haz clic en <b>Nueva clave</b>. Ponle un nombre y marca solo los permisos que necesita Qwen: <code>read:email</code>, <code>search:email</code>, <code>send:email</code>, <code>manage:folders</code>, <code>delete:email</code>, <code>manage:drafts</code>, <code>manage:contacts</code>, <code>schedule:email</code> y <code>manage:automations</code>. Haz clic en <b>Crear clave</b>. La clave tiene la forma <code>mcpe_</code> seguida de 64 caracteres hexadecimales y solo se muestra una vez, así que cópiala antes de cerrar el diálogo."
     },
     {
       "h": "Abre los ajustes de MCP en Qwen Chat para escritorio",
@@ -87,11 +87,11 @@
     },
     {
       "h": "Trata la clave como una contraseña",
-      "p": "La clave se guarda en la configuración MCP de la aplicación, y cualquiera que la tenga puede hacer lo que permiten sus permisos. Marca solo los permisos que necesitas y, en Dashboard, API Keys, pon <b>Inbox access</b> en los buzones que Qwen debe ver. Si la clave se filtra, haz clic ahí en <b>Revoke</b> y crea una nueva."
+      "p": "La clave se guarda en la configuración MCP de la aplicación, y cualquiera que la tenga puede hacer lo que permiten sus permisos. Marca solo los permisos que necesitas y, en Panel, Claves de API, pon <b>Acceso a bandejas</b> en los buzones que Qwen debe ver. Si la clave se filtra, haz clic ahí en <b>Revocar</b> y crea una nueva."
     },
     {
       "h": "QwenWork y Qwen Code se configuran aparte",
-      "p": "QwenWork, llamado 千问办公 en China continental, es el asistente de trabajo. Inicia sesión con OAuth y no necesita clave: consulta la página de QwenWork, mcpemails.com/docs/qwenwork. Qwen Code es el agente de línea de comandos y solo necesita un comando: consulta la página de Qwen Code, mcpemails.com/docs/qwen-code."
+      "p": "QwenWork, llamado 千问办公 en China continental, es el asistente de trabajo. Inicia sesión con OAuth y no necesita clave: consulta la página de QwenWork, mcpemails.com/es/docs/qwenwork. Qwen Code es el agente de línea de comandos y solo necesita un comando: consulta la página de Qwen Code, mcpemails.com/es/docs/qwen-code."
     }
   ],
   "limits": [
@@ -122,15 +122,15 @@
     },
     {
       "q": "¿Qué hago si la clave se filtra?",
-      "a": "Revócala. Las claves aparecen en Dashboard, API Keys, y la revocación se aplica en la siguiente llamada, sin espera. Como una clave solo lleva los permisos que marcaste, una clave de solo lectura filtrada tampoco puede haber enviado ni borrado nada."
+      "a": "Revócala. Las claves aparecen en Panel, Claves de API, y la revocación se aplica en la siguiente llamada, sin espera. Como una clave solo lleva los permisos que marcaste, una clave de solo lectura filtrada tampoco puede haber enviado ni borrado nada."
     },
     {
       "q": "¿Qué buzones puede alcanzar Qwen de esta forma?",
-      "a": "Outlook.com y Microsoft 365 con el inicio de sesión de Microsoft, donde una cuenta del trabajo puede necesitar que un administrador de TI apruebe la aplicación una vez; Gmail, iCloud, Fastmail (o iniciando sesión con Fastmail), Yahoo, Zoho y Yandex con una contraseña de aplicación; QQ Mail y 163 Mail con el código de autorización (授权码) que emiten esos servicios; y cualquier otro buzón que hable IMAP y SMTP en los puertos estándar. Qwen llama primero a inbox_list para descubrir cada buzón conectado y su id."
+      "a": "Outlook.com y Microsoft 365 con el inicio de sesión de Microsoft, donde una cuenta del trabajo puede necesitar que un administrador de TI apruebe la aplicación una vez; Gmail, iCloud, Yahoo y Yandex con una contraseña de aplicación; Fastmail y Zoho con su propio inicio de sesión o con una contraseña de aplicación; QQ Mail y 163 Mail con el código de autorización (授权码) que emiten esos servicios; y cualquier otro buzón que hable IMAP y SMTP en los puertos estándar. Qwen llama primero a inbox_list para descubrir cada buzón conectado y su id."
     },
     {
       "q": "¿Puede Qwen enviar correo sin que yo lo vea?",
-      "a": "Solo si tú lo permites. El envío depende del permiso send:email, así que una clave sin ese permiso no puede enviar nada. Además, el propietario de una bandeja puede exigir aprobación humana en el panel, que retiene cada envío, respuesta, reenvío, envío de borrador y envío programado hasta que una persona lo libera."
+      "a": "Solo si tú lo permites. El envío depende del permiso send:email, así que una clave sin ese permiso no puede enviar nada. Además, un propietario o administrador del espacio de trabajo puede poner la Regla de envío de la bandeja en Revisar antes de enviar, y entonces cada envío espera hasta que una persona lo aprueba."
     },
     {
       "q": "¿Se guarda mi correo en los servidores de MCPEmails?",

@@ -97,8 +97,8 @@
       "p": "Kimi's help says plugins are not supported in Kimi Claw or Kimi Plus conversations, and that they work with K3.1 Pro, K3 and other models, with Agent Swarm and in the Deep Research, Build and PPT scenarios. On a phone, plugins open from <b>+</b> or <code>/</code> in the input box, while creating a custom plugin is described for the web and Kimi Work only. The help also says that some plugin calls use membership credits."
     },
     {
-      "h": "Kimi Code can call tools without asking",
-      "p": "In Kimi Code's <b>Ask When Needed</b> mode, MCP tool calls are approved automatically. Turn on human approval for the inbox in the MCPEmails dashboard so every send waits for you, or choose read-only on the consent screen so the connection has no <code>send:email</code> scope."
+      "h": "Kimi Code asks first unless you change the mode",
+      "p": "By default (<b>Always Ask</b>), Kimi Code asks before a call that is not read-only. In <b>Ask When Needed</b> and <b>Never Ask</b> mode, MCP tool calls are approved automatically. If you use one of those, turn on human approval for the inbox in the MCPEmails dashboard so every send waits for you, or choose read-only on the consent screen so the connection has no <code>send:email</code> scope."
     }
   ],
   "limits": [
@@ -121,7 +121,7 @@
     },
     {
       "q": "How do I add email to Kimi Code?",
-      "a": "Add an entry named mcpemails with the server URL under mcpServers in ~/.kimi-code/mcp.json, or add it with /mcp-config. Then run /mcp-config login mcpemails, approve in the browser and check the connection with /mcp. No API key is needed."
+      "a": "Add an entry named <code>mcpemails</code> with the server URL under mcpServers in ~/.kimi-code/mcp.json, or add it with /mcp-config. Then run <code>/mcp-config login mcpemails</code>, approve in the browser and check the connection with /mcp. No API key is needed."
     },
     {
       "q": "Why does Kimi say \"Connection failed. Please try again\"?",
@@ -129,11 +129,11 @@
     },
     {
       "q": "Which mailboxes can Kimi reach this way?",
-      "a": "Outlook.com and Microsoft 365 over Sign in with Microsoft, where a work account may need an IT admin to approve the app once; Gmail, iCloud, Fastmail (or Sign in with Fastmail), Yahoo, Zoho and Yandex with an app-specific password; QQ Mail and 163 Mail with the authorization code (授权码) those services issue; and any other mailbox that speaks IMAP and SMTP on the standard ports. Kimi calls inbox_list first to discover every connected mailbox and its id."
+      "a": "Outlook.com and Microsoft 365 over Sign in with Microsoft, where a work account may need an IT admin to approve the app once; Gmail, iCloud, Yahoo and Yandex with an app password; Fastmail and Zoho with their own sign-in or an app password; QQ Mail and 163 Mail with the authorization code (授权码) those services issue; and any other mailbox that speaks IMAP and SMTP on the standard ports. Kimi calls inbox_list first to discover every connected mailbox and its id."
     },
     {
       "q": "Can Kimi send email without me seeing it?",
-      "a": "Only if you let it. Sending is gated on the send:email scope, so a connection approved as read-only cannot send at all. On top of that, an inbox owner can require human approval in the dashboard, which holds every send, reply, forward, draft send and scheduled send until a person releases it."
+      "a": "Only if you let it. Sending is gated on the send:email scope, so a connection approved as read-only cannot send at all. On top of that, a workspace owner or admin can set the inbox's Sending rule to Review before sending, and then each send waits until a person approves it."
     },
     {
       "q": "Is my email stored on your servers?",

@@ -26,11 +26,11 @@
     "meta0": "1 innboks gratis, for alltid",
     "meta1": "OAuth, ingen API-nøkkel nødvendig",
     "meta2": "E-post hentes direkte, lagres aldri",
-    "answer": "For å koble e-post til WorkBuddy starter du en ny oppgave og limer inn instruksen på denne siden, eller du åpner Connectors, klikker Custom Connector og legger til serveren selv: navn mcpemails, type streamableHttp, URL https://mcpemails.com/api/mcp. Klikk Connect, godkjenn tilgangen på MCPEmails-siden i nettleseren, og start en ny oppgave. Dette virker i den internasjonale utgaven (workbuddy.ai) og i utgaven for Fastlands-Kina (workbuddy.cn), med OAuth-innlogging og uten API-nøkkel."
+    "answer": "For å koble e-post til WorkBuddy starter du en ny oppgave og limer inn instruksen på denne siden, eller du åpner Connectors, klikker Custom Connector og legger til serveren selv: navn mcpemails, type streamableHttp, URL https://mcpemails.com/api/mcp. Start innloggingen, godkjenn tilgangen på MCPEmails-siden i nettleseren, og start en ny oppgave. Dette virker i den internasjonale utgaven (workbuddy.ai) og i utgaven for Fastlands-Kina (workbuddy.cn), med OAuth-innlogging og uten API-nøkkel."
   },
   "method": {
     "title": "Slik kobler WorkBuddy seg til: OAuth, ingen API-nøkkel",
-    "body": "WorkBuddy leser OAuth-metadataene våre fra server-URL-en og registrerer seg selv med <b>RFC 7591 dynamisk klientregistrering</b>, så du trenger ikke opprette noen klient-ID eller hemmelighet. Når du klikker <b>Connect</b>, åpnes samtykkeskjermen til MCPEmails i nettleseren, og du godkjenner tilgangene og innboksene WorkBuddy kan bruke. Nettleseren sender deretter resultatet tilbake til skrivebordsappen. Tilkoblingen vises under Dashboard, API Keys, der du kan tilbakekalle den."
+    "body": "WorkBuddy leser OAuth-metadataene våre fra server-URL-en og registrerer seg selv med <b>RFC 7591 dynamisk klientregistrering</b>, så du trenger ikke opprette noen klient-ID eller hemmelighet. Når du kobler til serveren, åpnes samtykkeskjermen til MCPEmails i nettleseren, og du godkjenner tilgangene og innboksene WorkBuddy kan bruke. Nettleseren sender deretter resultatet tilbake til skrivebordsappen. Tilkoblingen vises under Dashbord, API-nøkler, der du kan tilbakekalle den."
   },
   "prompt": {
     "intro": "Fem steg for den internasjonale utgaven. Instruksen til steg 2 står under dem. Utgaven for Fastlands-Kina og WorkBuddy Code følger lenger ned.",
@@ -40,7 +40,7 @@
   "setup": [
     {
       "h": "Opprett en gratis konto og koble til en postkasse",
-      "p": "Registrer deg på mcpemails.com, uten kort, og koble til postkassen under Dashboard, Inboxes. Én innboks er gratis, for alltid."
+      "p": "Registrer deg på mcpemails.com, uten kort, og koble til postkassen under Dashbord, Innbokser. Én innboks er gratis, for alltid."
     },
     {
       "h": "Lim instruksen inn i WorkBuddy",
@@ -52,11 +52,11 @@
     },
     {
       "h": "Koble til og godkjenn",
-      "p": "Hvis WorkBuddy spør om du stoler på koblingen, bekrefter du. Når serveren viser at den trenger autentisering, klikker du <b>Connect</b>. Nettleseren åpner samtykkeskjermen til MCPEmails: velg skrivebeskyttet eller et bredere nivå og hvilke innbokser WorkBuddy kan nå, og godkjenn. Når nettleseren spør om den kan åpne WorkBuddy, tillater du det."
+      "p": "Hvis WorkBuddy spør om du stoler på koblingen, bekrefter du. Når serveren viser at den trenger autentisering, starter du innloggingen der. Navnene på knappene avhenger av versjonen. Nettleseren åpner samtykkeskjermen til MCPEmails: velg skrivebeskyttet eller et bredere nivå og hvilke innbokser WorkBuddy kan nå, og godkjenn. Når nettleseren spør om den kan åpne WorkBuddy, tillater du det."
     },
     {
       "h": "Start en ny oppgave",
-      "p": "Vent til koblingen viser grønt lys. Start deretter en ny oppgave og be WorkBuddy liste innboksene dine. En samtale som var åpen før du koblet til, ser kanskje ikke de nye verktøyene."
+      "p": "Vent til koblingen vises som tilkoblet. Start deretter en ny oppgave og be WorkBuddy liste innboksene dine. En samtale som var åpen før du koblet til, ser kanskje ikke de nye verktøyene."
     }
   ],
   "fallback": {
@@ -89,7 +89,7 @@
     },
     {
       "h": "Første tilkobling kan bli stående på «kobler til»",
-      "p": "Hvis den første tilkoblingen ikke blir ferdig, klikker du <b>Connect</b> en gang til. Endringsloggen til WorkBuddy oppgir dette som rettet i en nyere utgivelse, så oppdater appen også."
+      "p": "Hvis den første tilkoblingen ikke blir ferdig, starter du den en gang til. Endringsloggen til WorkBuddy oppgir dette som rettet i en nyere utgivelse, så oppdater appen også."
     },
     {
       "h": "Slå på godkjenning før en lang oppgave",
@@ -108,7 +108,7 @@
   "faq": [
     {
       "q": "Hvordan kobler jeg e-post til WorkBuddy?",
-      "a": "Start en ny oppgave og lim inn instruksen fra denne siden, eller åpne Connectors, klikk Custom Connector og legg til en server med navnet mcpemails og URL-en https://mcpemails.com/api/mcp. Klikk Connect og godkjenn tilgangen på MCPEmails-siden i nettleseren. I en ny oppgave kan WorkBuddy da lese, søke i, skrive utkast til, sende og arkivere e-post i postkassene du har koblet til."
+      "a": "Start en ny oppgave og lim inn instruksen fra denne siden, eller åpne Connectors, klikk Custom Connector og legg til en server med navnet <code>mcpemails</code> og URL-en https://mcpemails.com/api/mcp. Start innloggingen og godkjenn tilgangen på MCPEmails-siden i nettleseren. I en ny oppgave kan WorkBuddy da lese, søke i, skrive utkast til, sende og arkivere e-post i postkassene du har koblet til."
     },
     {
       "q": "WorkBuddy har allerede koblinger for Gmail og Outlook. Hvorfor legge til dette?",
@@ -120,7 +120,7 @@
     },
     {
       "q": "Trenger jeg en API-nøkkel for WorkBuddy?",
-      "a": "Nei. WorkBuddy logger inn med OAuth, så ingenting hemmelig limes inn i den. Hvis innloggingen ikke fullføres på maskinen din, kan du i stedet sende en API-nøkkel med avgrensede tilganger fra Dashboard, API Keys som en Authorization-header på den samme serveroppføringen."
+      "a": "Nei. WorkBuddy logger inn med OAuth, så ingenting hemmelig limes inn i den. Hvis innloggingen ikke fullføres på maskinen din, kan du i stedet sende en API-nøkkel med avgrensede tilganger fra Dashbord, API-nøkler som en Authorization-header på den samme serveroppføringen."
     },
     {
       "q": "Kan Tencent Yuanbao (元宝) lese e-posten min?",
@@ -128,11 +128,11 @@
     },
     {
       "q": "Hvilke postkasser kan WorkBuddy nå på denne måten?",
-      "a": "Outlook.com og Microsoft 365 via Microsoft-innlogging, der en jobbkonto kan trenge at en IT-administrator godkjenner appen én gang; Gmail, iCloud, Fastmail (eller ved å logge inn med Fastmail), Yahoo, Zoho og Yandex med et app-spesifikt passord; QQ Mail og 163 Mail med autorisasjonskoden (授权码) som disse tjenestene utsteder; og enhver annen postkasse som støtter IMAP og SMTP på standardportene. WorkBuddy kaller inbox_list først for å finne alle tilkoblede postkasser og ID-ene deres."
+      "a": "Outlook.com og Microsoft 365 via Microsoft-innlogging, der en jobbkonto kan trenge at en IT-administrator godkjenner appen én gang; Gmail, iCloud, Yahoo og Yandex med et app-passord; Fastmail og Zoho med egen innlogging eller et app-passord; QQ Mail og 163 Mail med autorisasjonskoden (授权码) som disse tjenestene utsteder; og enhver annen postkasse som støtter IMAP og SMTP på standardportene. WorkBuddy kaller inbox_list først for å finne alle tilkoblede postkasser og ID-ene deres."
     },
     {
       "q": "Kan WorkBuddy sende e-post uten at jeg ser det?",
-      "a": "Bare hvis du tillater det. Sending krever tilgangen send:email, så en tilkobling som er godkjent som skrivebeskyttet, kan ikke sende i det hele tatt. I tillegg kan eieren av en innboks kreve menneskelig godkjenning i dashbordet, som holder tilbake hver sending, hvert svar, hver videresending, hvert utkast som sendes og hver planlagte sending til en person slipper den gjennom."
+      "a": "Bare hvis du tillater det. Sending krever tilgangen send:email, så en tilkobling som er godkjent som skrivebeskyttet, kan ikke sende i det hele tatt. I tillegg kan en eier eller administrator av arbeidsområdet sette innboksens Senderegel til Se gjennom før sending, og da venter hver sending til en person godkjenner den."
     },
     {
       "q": "Lagres e-posten min på serverne deres?",

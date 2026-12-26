@@ -25,12 +25,12 @@
   },
   "method": {
     "title": "Cómo se conecta QwenWork: OAuth, sin clave de API",
-    "body": "La entrada que importas solo contiene un nombre y la dirección del servidor. QwenWork se registra solo mediante <b>registro dinámico de clientes RFC 7591</b> e inicia sesión con <b>código de autorización más PKCE</b>, así que no hay client ID, secreto ni clave que pegar. En la pantalla de consentimiento de MCPEmails eliges Read-only, Standard, Full access o Custom, para todas las bandejas o solo para algunas. El token de acceso dura una hora y se renueva solo. La conexión aparece en Dashboard, API Keys como <code>OAuth:</code> seguido del nombre del cliente, y ahí es donde la revocas."
+    "body": "La entrada que importas solo contiene un nombre y la dirección del servidor. QwenWork se registra solo mediante <b>registro dinámico de clientes RFC 7591</b> e inicia sesión con <b>código de autorización más PKCE</b>, así que no hay client ID, secreto ni clave que pegar. En la pantalla de consentimiento de MCPEmails eliges Read-only, Standard, Full access o Custom, para todas las bandejas o solo para algunas. El token de acceso dura una hora y se renueva solo. La conexión aparece en Panel, Claves de API como <code>OAuth:</code> seguido del nombre del cliente, y ahí es donde la revocas."
   },
   "setup": [
     {
       "h": "Crea una cuenta gratis y conecta un buzón",
-      "p": "Regístrate en mcpemails.com, sin tarjeta, y conecta tu buzón en Dashboard, Inboxes. Una bandeja es gratis, para siempre."
+      "p": "Regístrate en mcpemails.com, sin tarjeta, y conecta tu buzón en Panel, Bandejas de entrada. Una bandeja es gratis, para siempre."
     },
     {
       "h": "Abre Connectors en la aplicación de escritorio",
@@ -56,7 +56,7 @@
     },
     {
       "h": "Si la página de inicio de sesión no se abre",
-      "p": "Actualiza primero la aplicación de escritorio: sus notas de versión mencionan correcciones para una ventana de confirmación que no aparecía al añadir un conector personalizado. Después quita <code>mcpemails</code> en la pestaña <b>Installed</b> e impórtalo de nuevo. Si el navegador sigue sin abrirse, conecta con una clave de API: añade el servidor a mano como se describe en el punto siguiente y, en <b>Headers (optional)</b>, haz clic en <b>+ Add Header</b> con el nombre <code>Authorization</code> y el valor <code>Bearer mcpe_YOUR_API_KEY</code>. La clave se crea en Dashboard, API Keys."
+      "p": "Actualiza primero la aplicación de escritorio: sus notas de versión mencionan correcciones para una ventana de confirmación que no aparecía al añadir un conector personalizado. Después quita <code>mcpemails</code> en la pestaña <b>Installed</b> e impórtalo de nuevo. Si el navegador sigue sin abrirse, conecta con una clave de API: añade el servidor a mano como se describe en el punto siguiente y, en <b>Headers (optional)</b>, haz clic en <b>+ Add Header</b> con el nombre <code>Authorization</code> y el valor <code>Bearer mcpe_YOUR_API_KEY</code>. La clave se crea en Panel, Claves de API."
     },
     {
       "h": "El formulario hace lo mismo que el JSON",
@@ -68,7 +68,7 @@
     },
     {
       "h": "QwenWork no es la app de chat Qwen",
-      "p": "QwenWork, llamado 千问办公 en China continental, inicia sesión con OAuth como se describe aquí. La aplicación de escritorio Qwen Chat y el cliente de escritorio 千问 se configuran de otra forma: aceptan una clave de API en un encabezado de la solicitud. Sus pasos están en la página de Qwen, mcpemails.com/docs/qwen. El agente de línea de comandos también tiene su propia página, Qwen Code, en mcpemails.com/docs/qwen-code."
+      "p": "QwenWork, llamado 千问办公 en China continental, inicia sesión con OAuth como se describe aquí. La aplicación de escritorio Qwen Chat y el cliente de escritorio 千问 se configuran de otra forma: aceptan una clave de API en un encabezado de la solicitud. Sus pasos están en la página de Qwen, mcpemails.com/es/docs/qwen. El agente de línea de comandos también tiene su propia página, Qwen Code, en mcpemails.com/es/docs/qwen-code."
     }
   ],
   "limits": [
@@ -95,7 +95,7 @@
     },
     {
       "q": "¿Es lo mismo que conectar Qwen Chat o 千问?",
-      "a": "No. QwenWork (千问办公) es el asistente de trabajo e inicia sesión con OAuth. La aplicación de escritorio Qwen Chat y el cliente de escritorio 千问 aceptan la misma dirección del servidor con una clave de API en un encabezado, como se describe en la página de Qwen en mcpemails.com/docs/qwen."
+      "a": "No. QwenWork (千问办公) es el asistente de trabajo e inicia sesión con OAuth. La aplicación de escritorio Qwen Chat y el cliente de escritorio 千问 aceptan la misma dirección del servidor con una clave de API en un encabezado, como se describe en la página de Qwen en mcpemails.com/es/docs/qwen."
     },
     {
       "q": "¿Puede un administrador añadirlo para toda una organización?",
@@ -103,11 +103,11 @@
     },
     {
       "q": "¿Qué buzones puede alcanzar QwenWork de esta forma?",
-      "a": "Outlook.com y Microsoft 365 con el inicio de sesión de Microsoft, donde una cuenta del trabajo puede necesitar que un administrador de TI apruebe la aplicación una vez; Gmail, iCloud, Fastmail (o iniciando sesión con Fastmail), Yahoo, Zoho y Yandex con una contraseña de aplicación; QQ Mail y 163 Mail con el código de autorización (授权码) que emiten esos servicios; y cualquier otro buzón que hable IMAP y SMTP en los puertos estándar. QwenWork llama primero a inbox_list para descubrir cada buzón conectado y su id."
+      "a": "Outlook.com y Microsoft 365 con el inicio de sesión de Microsoft, donde una cuenta del trabajo puede necesitar que un administrador de TI apruebe la aplicación una vez; Gmail, iCloud, Yahoo y Yandex con una contraseña de aplicación; Fastmail y Zoho con su propio inicio de sesión o con una contraseña de aplicación; QQ Mail y 163 Mail con el código de autorización (授权码) que emiten esos servicios; y cualquier otro buzón que hable IMAP y SMTP en los puertos estándar. QwenWork llama primero a inbox_list para descubrir cada buzón conectado y su id."
     },
     {
       "q": "¿Puede QwenWork enviar correo sin que yo lo vea?",
-      "a": "Solo si tú lo permites. El envío depende del permiso send:email, así que una conexión aprobada como solo lectura no puede enviar nada. Además, el propietario de una bandeja puede exigir aprobación humana en el panel, que retiene cada envío, respuesta, reenvío, envío de borrador y envío programado hasta que una persona lo libera."
+      "a": "Solo si tú lo permites. El envío depende del permiso send:email, así que una conexión aprobada como solo lectura no puede enviar nada. Además, un propietario o administrador del espacio de trabajo puede poner la Regla de envío de la bandeja en Revisar antes de enviar, y entonces cada envío espera hasta que una persona lo aprueba."
     },
     {
       "q": "¿Se guarda mi correo en los servidores de MCPEmails?",

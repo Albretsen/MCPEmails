@@ -24,12 +24,12 @@
   },
   "method": {
     "title": "Comment Qwen Code se connecte : OAuth, sans clé API",
-    "body": "Qwen Code prend en charge OAuth pour les serveurs MCP distants avec l'<b>enregistrement dynamique de client</b> : la commande ne contient donc qu'un nom et l'URL. Quand vous choisissez <b>Authenticate</b>, Qwen Code ouvre votre navigateur et attend la réponse sur <code>http://localhost:7777/oauth/callback</code>. Sur l'écran de consentement de MCPEmails, vous choisissez Read-only, Standard, Full access ou Custom, pour toutes les boîtes ou certaines seulement. Qwen Code conserve le jeton dans <code>~/.qwen/mcp-oauth-tokens.json</code> et le renouvelle à son expiration. La connexion apparaît dans Dashboard, API Keys sous la forme <code>OAuth:</code> suivi du nom du client, et c'est là que vous la révoquez."
+    "body": "Qwen Code prend en charge OAuth pour les serveurs MCP distants avec l'<b>enregistrement dynamique de client</b> : la commande ne contient donc qu'un nom et l'URL. Quand vous choisissez <b>Authenticate</b>, Qwen Code ouvre votre navigateur et attend la réponse sur <code>http://localhost:7777/oauth/callback</code>. Sur l'écran de consentement de MCPEmails, vous choisissez Read-only, Standard, Full access ou Custom, pour toutes les boîtes ou certaines seulement. Qwen Code conserve le jeton dans <code>~/.qwen/mcp-oauth-tokens.json</code> et le renouvelle à son expiration. La connexion apparaît dans Tableau de bord, Clés API sous la forme <code>OAuth:</code> suivi du nom du client, et c'est là que vous la révoquez."
   },
   "setup": [
     {
       "h": "Créez un compte gratuit et connectez une boîte",
-      "p": "Inscrivez-vous sur mcpemails.com, sans carte bancaire, et connectez votre boîte dans Dashboard, Inboxes. Une boîte est gratuite, pour toujours."
+      "p": "Inscrivez-vous sur mcpemails.com, sans carte bancaire, et connectez votre boîte dans Tableau de bord, Boîtes. Une boîte est gratuite, pour toujours."
     },
     {
       "h": "Ajoutez le serveur en une commande",
@@ -55,7 +55,7 @@
     },
     {
       "h": "Pas de navigateur sur cette machine",
-      "p": "La connexion revient vers localhost : elle n'aboutit donc pas en SSH ni sur une machine distante. Dans ce cas, créez une clé API dans Dashboard, API Keys et ajoutez plutôt le serveur avec un en-tête : <code>qwen mcp add --transport http mcpemails https://mcpemails.com/api/mcp --header \"Authorization: Bearer mcpe_YOUR_API_KEY\"</code>."
+      "p": "La connexion revient vers localhost : elle n'aboutit donc pas en SSH ni sur une machine distante. Dans ce cas, créez une clé API dans Tableau de bord, Clés API et ajoutez plutôt le serveur avec un en-tête : <code>qwen mcp add --transport http mcpemails https://mcpemails.com/api/mcp --header \"Authorization: Bearer mcpe_YOUR_API_KEY\"</code>."
     },
     {
       "h": "Où le jeton est conservé",
@@ -67,7 +67,7 @@
     },
     {
       "h": "Le retirer",
-      "p": "<code>qwen mcp remove mcpemails</code> supprime l'entrée. Révoquez aussi la connexion dans Dashboard, API Keys, pour que le jeton cesse de fonctionner."
+      "p": "<code>qwen mcp remove mcpemails</code> supprime l'entrée. Révoquez aussi la connexion dans Tableau de bord, Clés API, pour que le jeton cesse de fonctionner."
     }
   ],
   "limits": [
@@ -90,7 +90,7 @@
     },
     {
       "q": "Puis-je utiliser une clé API au lieu de la connexion dans le navigateur ?",
-      "a": "Oui. Créez une clé dans Dashboard, API Keys avec uniquement les autorisations nécessaires, et passez-la avec <code>--header \"Authorization: Bearer mcpe_YOUR_API_KEY\"</code> en ajoutant le serveur. C'est la voie pour les sessions SSH, les conteneurs et les autres machines sans navigateur."
+      "a": "Oui. Créez une clé dans Tableau de bord, Clés API avec uniquement les autorisations nécessaires, et passez-la avec <code>--header \"Authorization: Bearer mcpe_YOUR_API_KEY\"</code> en ajoutant le serveur. C'est la voie pour les sessions SSH, les conteneurs et les autres machines sans navigateur."
     },
     {
       "q": "En quoi est-ce différent du canal Email de Qwen Code ?",
@@ -98,15 +98,15 @@
     },
     {
       "q": "La même configuration vaut-elle pour Qwen Chat ou QwenWork ?",
-      "a": "Non, chaque application a la sienne. L'application de bureau Qwen Chat et le client de bureau 千问 prennent une entrée JSON avec une clé API, décrite sur la page Qwen, mcpemails.com/docs/qwen. QwenWork se connecte via OAuth depuis sa page Connectors, comme décrit sur la page QwenWork, mcpemails.com/docs/qwenwork."
+      "a": "Non, chaque application a la sienne. L'application de bureau Qwen Chat et le client de bureau 千问 prennent une entrée JSON avec une clé API, décrite sur la page Qwen, mcpemails.com/fr/docs/qwen. QwenWork se connecte via OAuth depuis sa page Connectors, comme décrit sur la page QwenWork, mcpemails.com/fr/docs/qwenwork."
     },
     {
       "q": "Quelles boîtes Qwen Code peut-il atteindre ainsi ?",
-      "a": "Outlook.com et Microsoft 365 via la connexion Microsoft, où un compte professionnel peut nécessiter qu'un administrateur informatique approuve l'application une fois ; Gmail, iCloud, Fastmail (ou en se connectant avec Fastmail), Yahoo, Zoho et Yandex avec un mot de passe d'application ; QQ Mail et 163 Mail avec le code d'autorisation (授权码) que ces services délivrent ; et toute autre boîte compatible IMAP et SMTP sur les ports standard. Qwen Code appelle d'abord inbox_list pour découvrir chaque boîte connectée et son identifiant."
+      "a": "Outlook.com et Microsoft 365 via la connexion Microsoft, où un compte professionnel peut nécessiter qu'un administrateur informatique approuve l'application une fois ; Gmail, iCloud, Yahoo et Yandex avec un mot de passe d'application ; Fastmail et Zoho avec leur propre connexion ou un mot de passe d'application ; QQ Mail et 163 Mail avec le code d'autorisation (授权码) que ces services délivrent ; et toute autre boîte compatible IMAP et SMTP sur les ports standard. Qwen Code appelle d'abord inbox_list pour découvrir chaque boîte connectée et son identifiant."
     },
     {
       "q": "Qwen Code peut-il envoyer un e-mail sans que je le voie ?",
-      "a": "Seulement si vous l'y autorisez. L'envoi dépend de l'autorisation send:email : une connexion approuvée en lecture seule ne peut rien envoyer. En plus, le propriétaire d'une boîte peut exiger une validation humaine dans le tableau de bord, qui retient chaque envoi, réponse, transfert, envoi de brouillon et envoi planifié jusqu'à ce qu'une personne le libère."
+      "a": "Seulement si vous l'y autorisez. L'envoi dépend de l'autorisation send:email : une connexion approuvée en lecture seule ne peut rien envoyer. En plus, un propriétaire ou un administrateur de l'espace de travail peut régler la Règle d’envoi de la boîte sur Vérifier avant l’envoi : chaque envoi attend alors qu'une personne l'approuve."
     },
     {
       "q": "Mes e-mails sont-ils stockés sur vos serveurs ?",

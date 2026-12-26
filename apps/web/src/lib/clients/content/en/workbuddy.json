@@ -26,11 +26,11 @@
     "meta0": "1 inbox free, forever",
     "meta1": "OAuth, no API key needed",
     "meta2": "Email fetched live, never stored",
-    "answer": "To connect email to WorkBuddy, start a new task and paste the instruction on this page, or open Connectors, click Custom Connector and add the server yourself: name mcpemails, type streamableHttp, URL https://mcpemails.com/api/mcp. Click Connect, approve access on the MCPEmails page in your browser, then start a new task. This works in the international edition (workbuddy.ai) and the mainland China edition (workbuddy.cn), with OAuth sign-in and no API key."
+    "answer": "To connect email to WorkBuddy, start a new task and paste the instruction on this page, or open Connectors, click Custom Connector and add the server yourself: name mcpemails, type streamableHttp, URL https://mcpemails.com/api/mcp. Start the sign-in, approve access on the MCPEmails page in your browser, then start a new task. This works in the international edition (workbuddy.ai) and the mainland China edition (workbuddy.cn), with OAuth sign-in and no API key."
   },
   "method": {
     "title": "How WorkBuddy connects: OAuth, no API key",
-    "body": "WorkBuddy reads our OAuth metadata from the server URL and registers itself with <b>RFC 7591 dynamic client registration</b>, so there is no client ID or secret for you to create. When you click <b>Connect</b>, the MCPEmails consent screen opens in your browser and you approve the scopes and inboxes WorkBuddy may use. The browser then hands the result back to the desktop app. The connection appears under Dashboard, API Keys, where you can revoke it."
+    "body": "WorkBuddy reads our OAuth metadata from the server URL and registers itself with <b>RFC 7591 dynamic client registration</b>, so there is no client ID or secret for you to create. When you connect the server, the MCPEmails consent screen opens in your browser and you approve the scopes and inboxes WorkBuddy may use. The browser then hands the result back to the desktop app. The connection appears under Dashboard, API Keys, where you can revoke it."
   },
   "prompt": {
     "intro": "Five steps for the international edition. The instruction for step 2 is below them. The mainland China edition and WorkBuddy Code follow further down.",
@@ -52,11 +52,11 @@
     },
     {
       "h": "Connect and approve",
-      "p": "If WorkBuddy asks whether you trust the connector, confirm. When the server shows that it needs authentication, click <b>Connect</b>. Your browser opens the MCPEmails consent screen: choose read-only or a wider level and the inboxes WorkBuddy may reach, then approve. When the browser asks to open WorkBuddy, allow it."
+      "p": "If WorkBuddy asks whether you trust the connector, confirm. When the server shows that it needs authentication, start the sign-in there. The button names depend on the version. Your browser opens the MCPEmails consent screen: choose read-only or a wider level and the inboxes WorkBuddy may reach, then approve. When the browser asks to open WorkBuddy, allow it."
     },
     {
       "h": "Start a new task",
-      "p": "Wait until the connector shows a green light. Then start a new task and ask WorkBuddy to list your inboxes. A conversation that was open before you connected may not see the new tools."
+      "p": "Wait until the connector shows as connected. Then start a new task and ask WorkBuddy to list your inboxes. A conversation that was open before you connected may not see the new tools."
     }
   ],
   "fallback": {
@@ -89,7 +89,7 @@
     },
     {
       "h": "A first connection can stay on connecting",
-      "p": "If the first connection does not finish, click <b>Connect</b> once more. WorkBuddy's changelog lists this as fixed in a recent release, so update the app as well."
+      "p": "If the first connection does not finish, start it once more. WorkBuddy's changelog lists this as fixed in a recent release, so update the app as well."
     },
     {
       "h": "Turn on approval before a long task",
@@ -108,7 +108,7 @@
   "faq": [
     {
       "q": "How do I connect email to WorkBuddy?",
-      "a": "Start a new task and paste the instruction from this page, or open Connectors, click Custom Connector and add a server named mcpemails with the URL https://mcpemails.com/api/mcp. Click Connect and approve access on the MCPEmails page in your browser. In a new task, WorkBuddy can then read, search, draft, send and file mail in the mailboxes you connected."
+      "a": "Start a new task and paste the instruction from this page, or open Connectors, click Custom Connector and add a server named <code>mcpemails</code> with the URL https://mcpemails.com/api/mcp. Start the sign-in and approve access on the MCPEmails page in your browser. In a new task, WorkBuddy can then read, search, draft, send and file mail in the mailboxes you connected."
     },
     {
       "q": "WorkBuddy already has Gmail and Outlook connectors. Why add this?",
@@ -128,11 +128,11 @@
     },
     {
       "q": "Which mailboxes can WorkBuddy reach this way?",
-      "a": "Outlook.com and Microsoft 365 over Sign in with Microsoft, where a work account may need an IT admin to approve the app once; Gmail, iCloud, Fastmail (or Sign in with Fastmail), Yahoo, Zoho and Yandex with an app-specific password; QQ Mail and 163 Mail with the authorization code (授权码) those services issue; and any other mailbox that speaks IMAP and SMTP on the standard ports. WorkBuddy calls inbox_list first to discover every connected mailbox and its id."
+      "a": "Outlook.com and Microsoft 365 over Sign in with Microsoft, where a work account may need an IT admin to approve the app once; Gmail, iCloud, Yahoo and Yandex with an app password; Fastmail and Zoho with their own sign-in or an app password; QQ Mail and 163 Mail with the authorization code (授权码) those services issue; and any other mailbox that speaks IMAP and SMTP on the standard ports. WorkBuddy calls inbox_list first to discover every connected mailbox and its id."
     },
     {
       "q": "Can WorkBuddy send email without me seeing it?",
-      "a": "Only if you let it. Sending is gated on the send:email scope, so a connection approved as read-only cannot send at all. On top of that, an inbox owner can require human approval in the dashboard, which holds every send, reply, forward, draft send and scheduled send until a person releases it."
+      "a": "Only if you let it. Sending is gated on the send:email scope, so a connection approved as read-only cannot send at all. On top of that, a workspace owner or admin can set the inbox's Sending rule to Review before sending, and then each send waits until a person approves it."
     },
     {
       "q": "Is my email stored on your servers?",

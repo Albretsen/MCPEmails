@@ -26,12 +26,12 @@
   },
   "method": {
     "title": "Slik kobler DeepSeek Harness seg til: OAuth, valgt for hånd",
-    "body": "DeepSeek Harness finner ikke ut fra URL-en at en server krever innlogging. En server som lagres med <b>Authentication</b> satt til <b>None</b>, åpner ingen innlogging og kobler seg ikke til. Velg <b>OAuth</b> og la <b>Client ID (optional)</b> og <b>Scope (optional)</b> stå tomme. Når du trykker <b>Connect</b>, registrerer Harness seg selv med <b>RFC 7591 dynamisk klientregistrering</b> og autoriserer med <b>autorisasjonskode pluss PKCE</b>. Tokenet har bare de tilgangene og innboksene du godkjenner på samtykkeskjermen til MCPEmails. Tilkoblingen vises under Dashboard, API Keys som <code>OAuth:</code> etterfulgt av klientnavnet, og det er der du tilbakekaller den."
+    "body": "DeepSeek Harness finner ikke ut fra URL-en at en server krever innlogging. En server som lagres med <b>Authentication</b> satt til <b>None</b>, åpner ingen innlogging og kobler seg ikke til. Velg <b>OAuth</b> og la <b>Client ID (optional)</b> og <b>Scope (optional)</b> stå tomme. Når du trykker <b>Connect</b>, registrerer Harness seg selv med <b>RFC 7591 dynamisk klientregistrering</b> og autoriserer med <b>autorisasjonskode pluss PKCE</b>. Tokenet har bare de tilgangene og innboksene du godkjenner på samtykkeskjermen til MCPEmails. Tilkoblingen vises under Dashbord, API-nøkler som <code>OAuth:</code> etterfulgt av klientnavnet, og det er der du tilbakekaller den."
   },
   "setup": [
     {
       "h": "Opprett en gratis konto og koble til en postkasse",
-      "p": "Registrer deg på mcpemails.com, uten kort, og koble til postkassen under Dashboard, Inboxes. Én innboks er gratis, for alltid. Gjør dette først: DeepSeek Harness gir innloggingen ti minutter."
+      "p": "Registrer deg på mcpemails.com, uten kort, og koble til postkassen under Dashbord, Innbokser. Én innboks er gratis, for alltid. Gjør dette først: DeepSeek Harness gir innloggingen ti minutter."
     },
     {
       "h": "Slå på Connectors",
@@ -100,15 +100,15 @@
     },
     {
       "q": "Trenger jeg en API-nøkkel?",
-      "a": "Nei. Det holder å velge OAuth. Vil du heller bruke en nøkkel, oppretter du en i Dashboard, API Keys, setter Authentication til Bearer token og limer inn nøkkelen der."
+      "a": "Nei. Det holder å velge OAuth. Vil du heller bruke en nøkkel, oppretter du en i Dashbord, API-nøkler, setter Authentication til Bearer token og limer inn nøkkelen der."
     },
     {
       "q": "Hvilke postkasser kan DeepSeek nå på denne måten?",
-      "a": "Outlook.com og Microsoft 365 via Microsoft-innlogging, der en jobbkonto kan trenge at en IT-administrator godkjenner appen én gang. QQ Mail og 163 Mail med autorisasjonskoden (授权码) som hver av dem utsteder for e-postklienter. Gmail, iCloud, Fastmail, Yahoo, Zoho og Yandex med et app-spesifikt passord, og enhver annen postkasse som støtter IMAP og SMTP på standardportene. DeepSeek kaller inbox_list først for å finne alle tilkoblede postkasser, så flere postkasser virker gjennom én server."
+      "a": "Outlook.com og Microsoft 365 via Microsoft-innlogging, der en jobbkonto kan trenge at en IT-administrator godkjenner appen én gang. QQ Mail og 163 Mail med autorisasjonskoden (授权码) som hver av dem utsteder for e-postklienter. Gmail, iCloud, Yahoo og Yandex med et app-passord, Fastmail og Zoho med egen innlogging eller et app-passord, og enhver annen postkasse som støtter IMAP og SMTP på standardportene. DeepSeek kaller inbox_list først for å finne alle tilkoblede postkasser, så flere postkasser virker gjennom én server."
     },
     {
       "q": "Kan DeepSeek sende e-post uten at jeg ser det?",
-      "a": "Bare hvis du tillater det. Sending krever tilgangen send:email, så en tilkobling uten den tilgangen kan ikke sende i det hele tatt. I tillegg kan eieren av en innboks kreve menneskelig godkjenning i dashbordet, som holder tilbake hver sending, hvert svar, hver videresending, hvert utkast som sendes og hver planlagte sending til en person slipper den gjennom."
+      "a": "Bare hvis du tillater det. Sending krever tilgangen send:email, så en tilkobling uten den tilgangen kan ikke sende i det hele tatt. I tillegg kan en eier eller administrator av arbeidsområdet sette innboksens Senderegel til Se gjennom før sending, og da venter hver sending til en person godkjenner den."
     },
     {
       "q": "Lagres e-posten min på serverne deres?",

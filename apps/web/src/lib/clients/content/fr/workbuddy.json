@@ -26,11 +26,11 @@
     "meta0": "1 boîte gratuite, pour toujours",
     "meta1": "OAuth, aucune clé API requise",
     "meta2": "E-mails récupérés en direct, jamais stockés",
-    "answer": "Pour connecter l'e-mail à WorkBuddy, lancez une nouvelle tâche et collez l'instruction de cette page, ou ouvrez Connectors, cliquez sur Custom Connector et ajoutez le serveur vous-même : nom mcpemails, type streamableHttp, URL https://mcpemails.com/api/mcp. Cliquez sur Connect, approuvez l'accès sur la page MCPEmails dans votre navigateur, puis lancez une nouvelle tâche. Cela fonctionne dans l'édition internationale (workbuddy.ai) et dans l'édition de Chine continentale (workbuddy.cn), avec une connexion OAuth et sans clé API."
+    "answer": "Pour connecter l'e-mail à WorkBuddy, lancez une nouvelle tâche et collez l'instruction de cette page, ou ouvrez Connectors, cliquez sur Custom Connector et ajoutez le serveur vous-même : nom mcpemails, type streamableHttp, URL https://mcpemails.com/api/mcp. Lancez la connexion, approuvez l'accès sur la page MCPEmails dans votre navigateur, puis lancez une nouvelle tâche. Cela fonctionne dans l'édition internationale (workbuddy.ai) et dans l'édition de Chine continentale (workbuddy.cn), avec une connexion OAuth et sans clé API."
   },
   "method": {
     "title": "Comment WorkBuddy se connecte : OAuth, sans clé API",
-    "body": "WorkBuddy lit nos métadonnées OAuth à partir de l'URL du serveur et s'enregistre lui-même via l'<b>enregistrement dynamique de client RFC 7591</b>, donc aucun client ID ni secret à créer. Quand vous cliquez sur <b>Connect</b>, l'écran de consentement de MCPEmails s'ouvre dans votre navigateur et vous approuvez les autorisations et les boîtes que WorkBuddy peut utiliser. Le navigateur renvoie ensuite le résultat à l'application de bureau. La connexion apparaît dans Dashboard, API Keys, où vous pouvez la révoquer."
+    "body": "WorkBuddy lit nos métadonnées OAuth à partir de l'URL du serveur et s'enregistre lui-même via l'<b>enregistrement dynamique de client RFC 7591</b>, donc aucun client ID ni secret à créer. Quand vous connectez le serveur, l'écran de consentement de MCPEmails s'ouvre dans votre navigateur et vous approuvez les autorisations et les boîtes que WorkBuddy peut utiliser. Le navigateur renvoie ensuite le résultat à l'application de bureau. La connexion apparaît dans Tableau de bord, Clés API, où vous pouvez la révoquer."
   },
   "prompt": {
     "intro": "Cinq étapes pour l'édition internationale. L'instruction de l'étape 2 se trouve en dessous. L'édition de Chine continentale et WorkBuddy Code suivent plus bas.",
@@ -40,7 +40,7 @@
   "setup": [
     {
       "h": "Créez un compte gratuit et connectez une boîte",
-      "p": "Inscrivez-vous sur mcpemails.com, sans carte bancaire, et connectez votre boîte dans Dashboard, Inboxes. Une boîte est gratuite, pour toujours."
+      "p": "Inscrivez-vous sur mcpemails.com, sans carte bancaire, et connectez votre boîte dans Tableau de bord, Boîtes. Une boîte est gratuite, pour toujours."
     },
     {
       "h": "Collez l'instruction dans WorkBuddy",
@@ -52,11 +52,11 @@
     },
     {
       "h": "Connectez et approuvez",
-      "p": "Si WorkBuddy demande si vous faites confiance au connecteur, confirmez. Quand le serveur indique qu'il a besoin d'une authentification, cliquez sur <b>Connect</b>. Votre navigateur ouvre l'écran de consentement de MCPEmails : choisissez la lecture seule ou un niveau plus large et les boîtes que WorkBuddy peut atteindre, puis approuvez. Quand le navigateur demande à ouvrir WorkBuddy, autorisez-le."
+      "p": "Si WorkBuddy demande si vous faites confiance au connecteur, confirmez. Quand le serveur indique qu'il a besoin d'une authentification, lancez la connexion à cet endroit. Les noms des boutons dépendent de la version. Votre navigateur ouvre l'écran de consentement de MCPEmails : choisissez la lecture seule ou un niveau plus large et les boîtes que WorkBuddy peut atteindre, puis approuvez. Quand le navigateur demande à ouvrir WorkBuddy, autorisez-le."
     },
     {
       "h": "Lancez une nouvelle tâche",
-      "p": "Attendez que le connecteur affiche un voyant vert. Lancez ensuite une nouvelle tâche et demandez à WorkBuddy de lister vos boîtes. Une conversation ouverte avant la connexion peut ne pas voir les nouveaux outils."
+      "p": "Attendez que le connecteur apparaisse comme connecté. Lancez ensuite une nouvelle tâche et demandez à WorkBuddy de lister vos boîtes. Une conversation ouverte avant la connexion peut ne pas voir les nouveaux outils."
     }
   ],
   "fallback": {
@@ -89,7 +89,7 @@
     },
     {
       "h": "Une première connexion peut rester sur « connexion en cours »",
-      "p": "Si la première connexion n'aboutit pas, cliquez une nouvelle fois sur <b>Connect</b>. Le journal des modifications de WorkBuddy indique que c'est corrigé dans une version récente : mettez aussi l'application à jour."
+      "p": "Si la première connexion n'aboutit pas, relancez-la une fois. Le journal des modifications de WorkBuddy indique que c'est corrigé dans une version récente : mettez aussi l'application à jour."
     },
     {
       "h": "Activez la validation avant une longue tâche",
@@ -108,7 +108,7 @@
   "faq": [
     {
       "q": "Comment connecter l'e-mail à WorkBuddy ?",
-      "a": "Lancez une nouvelle tâche et collez l'instruction de cette page, ou ouvrez Connectors, cliquez sur Custom Connector et ajoutez un serveur nommé mcpemails avec l'URL https://mcpemails.com/api/mcp. Cliquez sur Connect et approuvez l'accès sur la page MCPEmails dans votre navigateur. Dans une nouvelle tâche, WorkBuddy peut alors lire, rechercher, rédiger, envoyer et classer des e-mails dans les boîtes que vous avez connectées."
+      "a": "Lancez une nouvelle tâche et collez l'instruction de cette page, ou ouvrez Connectors, cliquez sur Custom Connector et ajoutez un serveur nommé <code>mcpemails</code> avec l'URL https://mcpemails.com/api/mcp. Lancez la connexion et approuvez l'accès sur la page MCPEmails dans votre navigateur. Dans une nouvelle tâche, WorkBuddy peut alors lire, rechercher, rédiger, envoyer et classer des e-mails dans les boîtes que vous avez connectées."
     },
     {
       "q": "WorkBuddy a déjà des connecteurs Gmail et Outlook. Pourquoi ajouter ceci ?",
@@ -120,7 +120,7 @@
     },
     {
       "q": "Faut-il une clé API pour WorkBuddy ?",
-      "a": "Non. WorkBuddy se connecte via OAuth, donc rien de secret n'y est collé. Si la connexion n'aboutit pas sur votre machine, une clé API à portée limitée créée dans Dashboard, API Keys peut être envoyée à la place comme en-tête Authorization sur la même entrée de serveur."
+      "a": "Non. WorkBuddy se connecte via OAuth, donc rien de secret n'y est collé. Si la connexion n'aboutit pas sur votre machine, une clé API à portée limitée créée dans Tableau de bord, Clés API peut être envoyée à la place comme en-tête Authorization sur la même entrée de serveur."
     },
     {
       "q": "Tencent Yuanbao (元宝) peut-il lire mes e-mails ?",
@@ -128,11 +128,11 @@
     },
     {
       "q": "Quelles boîtes WorkBuddy peut-il atteindre ainsi ?",
-      "a": "Outlook.com et Microsoft 365 via la connexion Microsoft, où un compte professionnel peut nécessiter qu'un administrateur informatique approuve l'application une fois ; Gmail, iCloud, Fastmail (ou en se connectant avec Fastmail), Yahoo, Zoho et Yandex avec un mot de passe d'application ; QQ Mail et 163 Mail avec le code d'autorisation (授权码) que ces services délivrent ; et toute autre boîte compatible IMAP et SMTP sur les ports standard. WorkBuddy appelle d'abord inbox_list pour découvrir chaque boîte connectée et son identifiant."
+      "a": "Outlook.com et Microsoft 365 via la connexion Microsoft, où un compte professionnel peut nécessiter qu'un administrateur informatique approuve l'application une fois ; Gmail, iCloud, Yahoo et Yandex avec un mot de passe d'application ; Fastmail et Zoho avec leur propre connexion ou un mot de passe d'application ; QQ Mail et 163 Mail avec le code d'autorisation (授权码) que ces services délivrent ; et toute autre boîte compatible IMAP et SMTP sur les ports standard. WorkBuddy appelle d'abord inbox_list pour découvrir chaque boîte connectée et son identifiant."
     },
     {
       "q": "WorkBuddy peut-il envoyer un e-mail sans que je le voie ?",
-      "a": "Seulement si vous l'y autorisez. L'envoi dépend de l'autorisation send:email : une connexion approuvée en lecture seule ne peut rien envoyer. En plus, le propriétaire d'une boîte peut exiger une validation humaine dans le tableau de bord, qui retient chaque envoi, réponse, transfert, envoi de brouillon et envoi planifié jusqu'à ce qu'une personne le libère."
+      "a": "Seulement si vous l'y autorisez. L'envoi dépend de l'autorisation send:email : une connexion approuvée en lecture seule ne peut rien envoyer. En plus, un propriétaire ou un administrateur de l'espace de travail peut régler la Règle d’envoi de la boîte sur Vérifier avant l’envoi : chaque envoi attend alors qu'une personne l'approuve."
     },
     {
       "q": "Mes e-mails sont-ils stockés sur vos serveurs ?",

@@ -25,7 +25,7 @@
   },
   "method": {
     "title": "Qwenの接続方法：ヘッダーに入れるスコープ付きAPIキー",
-    "body": "Qwenのデスクトップアプリはどちらも、カスタムMCPサーバーにリクエストヘッダーを付けられます。ここではその方法を使い、エントリにMCPEmailsのAPIキーを<code>Authorization: Bearer mcpe_YOUR_API_KEY</code>として入れます。キーのスコープは作成時に自分で選びます。当社が保存するのはキーのSHA-256ハッシュだけで、キーはダッシュボードの「APIキー」で無効化できます。QwenWorkは設定方法が異なり、OAuthでログインするのでキーは不要です。QwenWorkのページ（mcpemails.com/docs/qwenwork）をご覧ください。"
+    "body": "Qwenのデスクトップアプリはどちらも、カスタムMCPサーバーにリクエストヘッダーを付けられます。ここではその方法を使い、エントリにMCPEmailsのAPIキーを<code>Authorization: Bearer mcpe_YOUR_API_KEY</code>として入れます。キーのスコープは作成時に自分で選びます。当社が保存するのはキーのSHA-256ハッシュだけで、キーはダッシュボードの「APIキー」で無効化できます。QwenWorkは設定方法が異なり、OAuthでログインするのでキーは不要です。QwenWorkのページ（mcpemails.com/ja/docs/qwenwork）をご覧ください。"
   },
   "setup": [
     {
@@ -91,7 +91,7 @@
     },
     {
       "h": "QwenWorkとQwen Codeは別の設定です",
-      "p": "QwenWork（中国本土での名称は千问办公）は仕事用のアシスタントです。OAuthでログインするのでキーは不要です。QwenWorkのページ（mcpemails.com/docs/qwenwork）をご覧ください。Qwen Codeはコマンドラインエージェントで、コマンド1つで設定できます。Qwen Codeのページ（mcpemails.com/docs/qwen-code）をご覧ください。"
+      "p": "QwenWork（中国本土での名称は千问办公）は仕事用のアシスタントです。OAuthでログインするのでキーは不要です。QwenWorkのページ（mcpemails.com/ja/docs/qwenwork）をご覧ください。Qwen Codeはコマンドラインエージェントで、コマンド1つで設定できます。Qwen Codeのページ（mcpemails.com/ja/docs/qwen-code）をご覧ください。"
     }
   ],
   "limits": [
@@ -126,11 +126,11 @@
     },
     {
       "q": "この方法でQwenが使えるメールボックスは？",
-      "a": "Outlook.comとMicrosoft 365は「Microsoftでサインイン」で接続します（職場アカウントでは、IT管理者による一度きりのアプリ承認が必要な場合があります）。Gmail、iCloud、Fastmail（Fastmailでのログインも可）、Yahoo、Zoho、Yandexはアプリ パスワードで、QQメールと163メールは各サービスが発行する認証コード（授权码）で接続します。標準ポートでIMAPとSMTPに対応するその他のメールボックスも使えます。Qwenは最初にinbox_listを呼び出して、接続済みのすべてのメールボックスとそのIDを取得します。"
+      "a": "Outlook.comとMicrosoft 365は「Microsoftでサインイン」で接続します（職場アカウントでは、IT管理者による一度きりのアプリ承認が必要な場合があります）。Gmail、iCloud、Yahoo、Yandexはアプリ パスワードで、FastmailとZohoはそれぞれのログインまたはアプリ パスワードで、QQメールと163メールは各サービスが発行する認証コード（授权码）で接続します。標準ポートでIMAPとSMTPに対応するその他のメールボックスも使えます。Qwenは最初にinbox_listを呼び出して、接続済みのすべてのメールボックスとそのIDを取得します。"
     },
     {
       "q": "Qwenが私の知らないうちにメールを送信することはありますか？",
-      "a": "許可した場合に限ります。送信にはsend:emailスコープが必要なので、このスコープを持たないキーでは一切送信できません。さらに、受信トレイのオーナーはダッシュボードで人による承認を必須にでき、その場合は送信、返信、転送、下書きの送信、予約送信のすべてが、人が許可するまで保留されます。"
+      "a": "許可した場合に限ります。送信にはsend:emailスコープが必要なので、このスコープを持たないキーでは一切送信できません。さらに、ワークスペースのオーナーまたは管理者は、受信トレイの「送信ルール」を「送信前に確認」に設定できます。その場合、送信はどれも人が承認するまで保留されます。"
     },
     {
       "q": "メールはサーバーに保存されますか？",

@@ -98,15 +98,15 @@
     },
     {
       "q": "A mesma configuração serve para o Qwen Chat ou para o QwenWork?",
-      "a": "Não, cada app tem a sua. O app de desktop do Qwen Chat e o cliente de desktop 千问 recebem uma entrada JSON com uma chave de API, descrita na página do Qwen, em mcpemails.com/docs/qwen. O QwenWork faz login com OAuth pela página Connectors, como descrito na página do QwenWork, em mcpemails.com/docs/qwenwork."
+      "a": "Não, cada app tem a sua. O app de desktop do Qwen Chat e o cliente de desktop 千问 recebem uma entrada JSON com uma chave de API, descrita na página do Qwen, em mcpemails.com/pt/docs/qwen. O QwenWork faz login com OAuth pela página Connectors, como descrito na página do QwenWork, em mcpemails.com/pt/docs/qwenwork."
     },
     {
       "q": "Quais caixas de correio o Qwen Code alcança assim?",
-      "a": "Outlook.com e Microsoft 365 com Entrar com a Microsoft, em que uma conta de trabalho pode precisar que um administrador de TI aprove o app uma vez; Gmail, iCloud, Fastmail (ou entrando com a conta Fastmail), Yahoo, Zoho e Yandex com uma senha específica de app; QQ Mail e 163 Mail com o código de autorização (授权码) que esses serviços emitem; e qualquer outra caixa de correio que fale IMAP e SMTP nas portas padrão. O Qwen Code chama inbox_list primeiro para descobrir cada caixa conectada e o id dela."
+      "a": "Outlook.com e Microsoft 365 com Entrar com a Microsoft, em que uma conta de trabalho pode precisar que um administrador de TI aprove o app uma vez; Gmail, iCloud, Yahoo e Yandex com uma senha de app; Fastmail e Zoho com o próprio login ou uma senha de app; QQ Mail e 163 Mail com o código de autorização (授权码) que esses serviços emitem; e qualquer outra caixa de correio que fale IMAP e SMTP nas portas padrão. O Qwen Code chama inbox_list primeiro para descobrir cada caixa conectada e o id dela."
     },
     {
       "q": "O Qwen Code pode enviar e-mails sem eu ver?",
-      "a": "Só se você deixar. O envio depende do escopo send:email, então uma conexão aprovada como somente leitura não consegue enviar nada. Além disso, o dono de uma caixa de entrada pode exigir aprovação humana no painel, que segura todo envio, resposta, encaminhamento, envio de rascunho e envio agendado até que uma pessoa libere."
+      "a": "Só se você deixar. O envio depende do escopo send:email, então uma conexão aprovada como somente leitura não consegue enviar nada. Além disso, um proprietário ou admin do espaço de trabalho pode definir a Regra de envio da caixa de entrada como Revisar antes de enviar, e então cada envio espera até uma pessoa aprovar."
     },
     {
       "q": "Meus e-mails ficam armazenados nos seus servidores?",

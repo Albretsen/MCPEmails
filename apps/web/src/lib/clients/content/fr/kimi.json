@@ -27,7 +27,7 @@
   },
   "method": {
     "title": "Comment Kimi se connecte : OAuth, sans clé API",
-    "body": "Kimi s'enregistre lui-même via l'<b>enregistrement dynamique de client RFC 7591</b>, donc aucun client ID ni secret à créer. Quand vous cliquez sur <b>Connect</b>, Kimi Web ouvre l'écran de consentement de MCPEmails dans une fenêtre pop-up, tandis que Kimi Work et Kimi Code l'ouvrent dans votre navigateur. Vous y approuvez les autorisations et les boîtes que Kimi peut utiliser. Aucun mot de passe ni jeton ne passe par la conversation. La connexion apparaît dans Dashboard, API Keys, où vous pouvez la révoquer."
+    "body": "Kimi s'enregistre lui-même via l'<b>enregistrement dynamique de client RFC 7591</b>, donc aucun client ID ni secret à créer. Quand vous cliquez sur <b>Connect</b>, Kimi Web ouvre l'écran de consentement de MCPEmails dans une fenêtre pop-up, tandis que Kimi Work et Kimi Code l'ouvrent dans votre navigateur. Vous y approuvez les autorisations et les boîtes que Kimi peut utiliser. Aucun mot de passe ni jeton ne passe par la conversation. La connexion apparaît dans Tableau de bord, Clés API, où vous pouvez la révoquer."
   },
   "prompt": {
     "intro": "D'abord Kimi Web, en cinq étapes. Le message de l'étape 2 se trouve en dessous. Kimi Work et Kimi Code ont leurs propres étapes plus bas.",
@@ -37,7 +37,7 @@
   "setup": [
     {
       "h": "Créez d'abord votre compte et connectez une boîte",
-      "p": "Inscrivez-vous sur mcpemails.com, sans carte bancaire, et connectez votre boîte dans Dashboard, Inboxes. Une boîte est gratuite, pour toujours. Faites-le avant d'ouvrir Kimi : sa fenêtre de connexion attend deux minutes, ce qui suffit pour approuver mais pas pour créer un compte."
+      "p": "Inscrivez-vous sur mcpemails.com, sans carte bancaire, et connectez votre boîte dans Tableau de bord, Boîtes. Une boîte est gratuite, pour toujours. Faites-le avant d'ouvrir Kimi : sa fenêtre de connexion attend deux minutes, ce qui suffit pour approuver mais pas pour créer un compte."
     },
     {
       "h": "Demandez à Kimi de créer le plugin",
@@ -97,8 +97,8 @@
       "p": "L'aide de Kimi indique que les plugins ne sont pas pris en charge dans les conversations Kimi Claw ou Kimi Plus, et qu'ils fonctionnent avec K3.1 Pro, K3 et d'autres modèles, avec Agent Swarm et dans les scénarios Deep Research, Build et PPT. Sur téléphone, les plugins s'ouvrent depuis <b>+</b> ou <code>/</code> dans la zone de saisie, alors que la création d'un plugin personnalisé n'est décrite que pour le web et Kimi Work. L'aide précise aussi que certains appels de plugins consomment des crédits d'abonnement."
     },
     {
-      "h": "Kimi Code peut appeler des outils sans demander",
-      "p": "Dans le mode <b>Ask When Needed</b> de Kimi Code, les appels d'outils MCP sont approuvés automatiquement. Activez la validation humaine pour la boîte dans le tableau de bord MCPEmails, pour que chaque envoi vous attende, ou choisissez la lecture seule sur l'écran de consentement, pour que la connexion n'ait pas l'autorisation <code>send:email</code>."
+      "h": "Kimi Code demande d'abord, sauf si vous changez de mode",
+      "p": "Par défaut (<b>Always Ask</b>), Kimi Code demande avant tout appel qui n'est pas en lecture seule. Dans les modes <b>Ask When Needed</b> et <b>Never Ask</b>, les appels d'outils MCP sont approuvés automatiquement. Si vous utilisez l'un d'eux, activez la validation humaine pour la boîte dans le tableau de bord MCPEmails, pour que chaque envoi vous attende, ou choisissez la lecture seule sur l'écran de consentement, pour que la connexion n'ait pas l'autorisation <code>send:email</code>."
     }
   ],
   "limits": [
@@ -121,7 +121,7 @@
     },
     {
       "q": "Comment ajouter l'e-mail à Kimi Code ?",
-      "a": "Ajoutez une entrée nommée mcpemails avec l'URL du serveur sous mcpServers dans ~/.kimi-code/mcp.json, ou ajoutez-la avec /mcp-config. Lancez ensuite /mcp-config login mcpemails, approuvez dans le navigateur et vérifiez la connexion avec /mcp. Aucune clé API n'est nécessaire."
+      "a": "Ajoutez une entrée nommée <code>mcpemails</code> avec l'URL du serveur sous mcpServers dans ~/.kimi-code/mcp.json, ou ajoutez-la avec /mcp-config. Lancez ensuite <code>/mcp-config login mcpemails</code>, approuvez dans le navigateur et vérifiez la connexion avec /mcp. Aucune clé API n'est nécessaire."
     },
     {
       "q": "Pourquoi Kimi affiche-t-il « Connection failed. Please try again » ?",
@@ -129,11 +129,11 @@
     },
     {
       "q": "Quelles boîtes Kimi peut-il atteindre ainsi ?",
-      "a": "Outlook.com et Microsoft 365 via la connexion Microsoft, où un compte professionnel peut nécessiter qu'un administrateur informatique approuve l'application une fois ; Gmail, iCloud, Fastmail (ou en se connectant avec Fastmail), Yahoo, Zoho et Yandex avec un mot de passe d'application ; QQ Mail et 163 Mail avec le code d'autorisation (授权码) que ces services délivrent ; et toute autre boîte compatible IMAP et SMTP sur les ports standard. Kimi appelle d'abord inbox_list pour découvrir chaque boîte connectée et son identifiant."
+      "a": "Outlook.com et Microsoft 365 via la connexion Microsoft, où un compte professionnel peut nécessiter qu'un administrateur informatique approuve l'application une fois ; Gmail, iCloud, Yahoo et Yandex avec un mot de passe d'application ; Fastmail et Zoho avec leur propre connexion ou un mot de passe d'application ; QQ Mail et 163 Mail avec le code d'autorisation (授权码) que ces services délivrent ; et toute autre boîte compatible IMAP et SMTP sur les ports standard. Kimi appelle d'abord inbox_list pour découvrir chaque boîte connectée et son identifiant."
     },
     {
       "q": "Kimi peut-il envoyer un e-mail sans que je le voie ?",
-      "a": "Seulement si vous l'y autorisez. L'envoi dépend de l'autorisation send:email : une connexion approuvée en lecture seule ne peut rien envoyer. En plus, le propriétaire d'une boîte peut exiger une validation humaine dans le tableau de bord, qui retient chaque envoi, réponse, transfert, envoi de brouillon et envoi planifié jusqu'à ce qu'une personne le libère."
+      "a": "Seulement si vous l'y autorisez. L'envoi dépend de l'autorisation send:email : une connexion approuvée en lecture seule ne peut rien envoyer. En plus, un propriétaire ou un administrateur de l'espace de travail peut régler la Règle d’envoi de la boîte sur Vérifier avant l’envoi : chaque envoi attend alors qu'une personne l'approuve."
     },
     {
       "q": "Mes e-mails sont-ils stockés sur vos serveurs ?",

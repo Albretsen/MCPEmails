@@ -25,12 +25,12 @@
   },
   "method": {
     "title": "Comment TRAE se connecte : OAuth, sans clé API",
-    "body": "TRAE prend en charge le flux d'autorisation OAuth complet pour les serveurs MCP : le lien d'installation ne contient donc que le nom du serveur et l'URL, et aucun secret. Quand TRAE vous demande d'autoriser le serveur, votre navigateur ouvre MCPEmails. Vous vous connectez et choisissez les autorisations et les boîtes que TRAE peut utiliser, et le jeton ne porte rien de plus. La connexion apparaît dans Dashboard, API Keys sous la forme <code>OAuth:</code> suivi du nom du client, et c'est là que vous la révoquez."
+    "body": "TRAE prend en charge le flux d'autorisation OAuth complet pour les serveurs MCP : le lien d'installation ne contient donc que le nom du serveur et l'URL, et aucun secret. Quand TRAE vous demande d'autoriser le serveur, votre navigateur ouvre MCPEmails. Vous vous connectez et choisissez les autorisations et les boîtes que TRAE peut utiliser, et le jeton ne porte rien de plus. La connexion apparaît dans Tableau de bord, Clés API sous la forme <code>OAuth:</code> suivi du nom du client, et c'est là que vous la révoquez."
   },
   "setup": [
     {
       "h": "Créez un compte gratuit et connectez une boîte",
-      "p": "Inscrivez-vous sur mcpemails.com, sans carte bancaire, et connectez votre boîte dans Dashboard, Inboxes. Une boîte est gratuite, pour toujours."
+      "p": "Inscrivez-vous sur mcpemails.com, sans carte bancaire, et connectez votre boîte dans Tableau de bord, Boîtes. Une boîte est gratuite, pour toujours."
     },
     {
       "h": "Cliquez sur le lien d'installation",
@@ -52,7 +52,7 @@
   "gotchas": [
     {
       "h": "TRAE lit un nombre limité d'outils",
-      "p": "TRAE réserve une place fixe aux outils MCP. Pour tous les serveurs MCP réunis, la limite est de 40 outils, et celle des descriptions d'outils est de 8 000 caractères. Au-delà de l'une ou l'autre, TRAE écarte les outils qui ne tiennent pas, sans erreur. MCPEmails a une longue liste d'outils qui peut remplir cette place à elle seule : dans le panneau de configuration de l'agent, désélectionnez donc les serveurs MCP et les outils dont la tâche en cours n'a pas besoin. Quand l'agent dit qu'il n'a pas d'outil pour une action d'e-mail, cette limite en est la cause probable."
+      "p": "TRAE réserve une place fixe aux outils MCP. Pour tous les serveurs MCP réunis, la limite d'outils est de 40, et leurs descriptions peuvent totaliser 8 000 caractères. Au-delà de l'une ou l'autre, TRAE écarte les outils qui ne tiennent pas, sans erreur. MCPEmails a une longue liste d'outils qui peut remplir cette place à elle seule : dans le panneau de configuration de l'agent, désélectionnez donc les serveurs MCP et les outils dont la tâche en cours n'a pas besoin. Quand l'agent dit qu'il n'a pas d'outil pour une action d'e-mail, cette limite en est la cause probable."
     },
     {
       "h": "TRAE et TRAE CN utilisent des liens différents",
@@ -60,11 +60,11 @@
     },
     {
       "h": "L'ajouter à la main",
-      "p": "Dans la fenêtre IDE ou Agent, allez dans <b>Settings</b>, puis <b>MCP</b>. Dans la fenêtre Agent, choisissez d'abord <b>Local</b> ou <b>Cloud</b>. En haut à droite de <b>MCP Servers Management</b>, cliquez sur <b>Add</b>, puis sur <b>Create Manually</b>, collez ce JSON dans la fenêtre <b>Configure Manually</b> et cliquez sur <b>Confirm</b> : <code>{\"mcpServers\":{\"mcpemails\":{\"url\":\"https://mcpemails.com/api/mcp\"}}}</code>"
+      "p": "Dans la fenêtre IDE ou Agent, allez dans <b>Settings</b>, puis <b>MCP</b>. Dans la fenêtre Agent, choisissez d'abord <b>Local</b> ou <b>Cloud</b> : un serveur local ne fonctionne que dans les tâches locales, un serveur cloud que dans les tâches cloud. En haut à droite de <b>MCP Servers Management</b>, cliquez sur <b>Add</b>, puis sur <b>Create Manually</b>, collez ce JSON dans la fenêtre <b>Configure Manually</b> et cliquez sur <b>Confirm</b> : <code>{\"mcpServers\":{\"mcpemails\":{\"url\":\"https://mcpemails.com/api/mcp\"}}}</code>"
     },
     {
       "h": "Aucune connexion ne s'ouvre",
-      "p": "OAuth pour les serveurs MCP exige une version récente de TRAE : commencez donc par mettre TRAE à jour. Vous pouvez aussi vous passer d'OAuth : créez une clé API dans Dashboard, API Keys, ajoutez le serveur à la main et placez <code>\"headers\":{\"Authorization\":\"Bearer mcpe_YOUR_API_KEY\"}</code> à côté de url dans le JSON, avec votre propre clé à la place de mcpe_YOUR_API_KEY."
+      "p": "OAuth pour les serveurs MCP exige une version récente de TRAE : commencez donc par mettre TRAE à jour. Vous pouvez aussi vous passer d'OAuth : créez une clé API dans Tableau de bord, Clés API, ajoutez le serveur à la main et placez <code>\"headers\":{\"Authorization\":\"Bearer mcpe_YOUR_API_KEY\"}</code> à côté de url dans le JSON, avec votre propre clé à la place de mcpe_YOUR_API_KEY."
     },
     {
       "h": "Donnez à l'éditeur moins qu'à une application de messagerie",
@@ -87,7 +87,7 @@
     },
     {
       "q": "Pourquoi TRAE ne trouve-t-il pas certains outils d'e-mail ?",
-      "a": "TRAE a un seul quota pour tous les serveurs MCP réunis : une limite de 40 outils et 8 000 caractères de descriptions d'outils. Ce qui ne tient pas est écarté sans erreur. Dans le panneau de configuration de l'agent, désélectionnez les serveurs MCP et les outils dont vous n'avez pas besoin pour la tâche."
+      "a": "TRAE a un seul quota pour tous les serveurs MCP réunis : la limite d'outils est de 40, et leurs descriptions peuvent totaliser 8 000 caractères. Ce qui ne tient pas est écarté sans erreur. Dans le panneau de configuration de l'agent, désélectionnez les serveurs MCP et les outils dont vous n'avez pas besoin pour la tâche."
     },
     {
       "q": "Faut-il une clé API pour TRAE ?",
@@ -95,11 +95,11 @@
     },
     {
       "q": "Quelles boîtes TRAE peut-il atteindre ainsi ?",
-      "a": "Outlook.com et Microsoft 365 via la connexion Microsoft, où un compte professionnel peut nécessiter qu'un administrateur informatique approuve l'application une fois. Gmail, iCloud, Fastmail, Yahoo, Zoho et Yandex avec un mot de passe d'application. QQ Mail et 163 Mail avec un code d'autorisation, et toute autre boîte compatible IMAP et SMTP sur les ports standard. L'agent appelle d'abord inbox_list pour découvrir chaque boîte connectée et son identifiant : il n'y a donc aucun identifiant à coller où que ce soit."
+      "a": "Outlook.com et Microsoft 365 via la connexion Microsoft, où un compte professionnel peut nécessiter qu'un administrateur informatique approuve l'application une fois. Gmail, iCloud, Yahoo et Yandex avec un mot de passe d'application, Fastmail et Zoho avec leur propre connexion ou un mot de passe d'application. QQ Mail et 163 Mail avec un code d'autorisation, et toute autre boîte compatible IMAP et SMTP sur les ports standard. L'agent appelle d'abord inbox_list pour découvrir chaque boîte connectée et son identifiant : il n'y a donc aucun identifiant à coller où que ce soit."
     },
     {
       "q": "TRAE peut-il envoyer un e-mail sans que je le voie ?",
-      "a": "Seulement si vous l'y autorisez. L'envoi dépend de l'autorisation send:email : une connexion sans cette autorisation ne peut rien envoyer. En plus, le propriétaire d'une boîte peut exiger une validation humaine dans le tableau de bord, qui retient chaque envoi, réponse, transfert, envoi de brouillon et envoi planifié jusqu'à ce qu'une personne le libère."
+      "a": "Seulement si vous l'y autorisez. L'envoi dépend de l'autorisation send:email : une connexion sans cette autorisation ne peut rien envoyer. En plus, un propriétaire ou un administrateur de l'espace de travail peut régler la Règle d’envoi de la boîte sur Vérifier avant l’envoi : chaque envoi attend alors qu'une personne l'approuve."
     },
     {
       "q": "Mes e-mails sont-ils stockés sur vos serveurs ?",

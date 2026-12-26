@@ -24,12 +24,12 @@
   },
   "method": {
     "title": "Cómo se conecta Qwen Code: OAuth, sin clave de API",
-    "body": "Qwen Code admite OAuth para servidores MCP remotos con <b>registro dinámico de clientes</b>, así que el comando solo lleva un nombre y la URL. Al elegir <b>Authenticate</b>, Qwen Code abre tu navegador y espera la respuesta en <code>http://localhost:7777/oauth/callback</code>. En la pantalla de consentimiento de MCPEmails eliges Read-only, Standard, Full access o Custom, para todas las bandejas o solo para algunas. Qwen Code guarda el token en <code>~/.qwen/mcp-oauth-tokens.json</code> y lo renueva cuando caduca. La conexión aparece en Dashboard, API Keys como <code>OAuth:</code> seguido del nombre del cliente, y ahí es donde la revocas."
+    "body": "Qwen Code admite OAuth para servidores MCP remotos con <b>registro dinámico de clientes</b>, así que el comando solo lleva un nombre y la URL. Al elegir <b>Authenticate</b>, Qwen Code abre tu navegador y espera la respuesta en <code>http://localhost:7777/oauth/callback</code>. En la pantalla de consentimiento de MCPEmails eliges Read-only, Standard, Full access o Custom, para todas las bandejas o solo para algunas. Qwen Code guarda el token en <code>~/.qwen/mcp-oauth-tokens.json</code> y lo renueva cuando caduca. La conexión aparece en Panel, Claves de API como <code>OAuth:</code> seguido del nombre del cliente, y ahí es donde la revocas."
   },
   "setup": [
     {
       "h": "Crea una cuenta gratis y conecta un buzón",
-      "p": "Regístrate en mcpemails.com, sin tarjeta, y conecta tu buzón en Dashboard, Inboxes. Una bandeja es gratis, para siempre."
+      "p": "Regístrate en mcpemails.com, sin tarjeta, y conecta tu buzón en Panel, Bandejas de entrada. Una bandeja es gratis, para siempre."
     },
     {
       "h": "Añade el servidor con un comando",
@@ -55,7 +55,7 @@
     },
     {
       "h": "No hay navegador en este equipo",
-      "p": "El inicio de sesión vuelve a localhost, así que no se completa por SSH ni en un equipo remoto. Ahí, crea una clave de API en Dashboard, API Keys y añade el servidor con un encabezado: <code>qwen mcp add --transport http mcpemails https://mcpemails.com/api/mcp --header \"Authorization: Bearer mcpe_YOUR_API_KEY\"</code>."
+      "p": "El inicio de sesión vuelve a localhost, así que no se completa por SSH ni en un equipo remoto. Ahí, crea una clave de API en Panel, Claves de API y añade el servidor con un encabezado: <code>qwen mcp add --transport http mcpemails https://mcpemails.com/api/mcp --header \"Authorization: Bearer mcpe_YOUR_API_KEY\"</code>."
     },
     {
       "h": "Dónde se guarda el token",
@@ -67,7 +67,7 @@
     },
     {
       "h": "Quitarlo",
-      "p": "<code>qwen mcp remove mcpemails</code> borra la entrada. Revoca también la conexión en Dashboard, API Keys, para que el token deje de funcionar."
+      "p": "<code>qwen mcp remove mcpemails</code> borra la entrada. Revoca también la conexión en Panel, Claves de API, para que el token deje de funcionar."
     }
   ],
   "limits": [
@@ -90,7 +90,7 @@
     },
     {
       "q": "¿Puedo usar una clave de API en lugar del inicio de sesión en el navegador?",
-      "a": "Sí. Crea una clave en Dashboard, API Keys con solo los permisos que necesitas y pásala con <code>--header \"Authorization: Bearer mcpe_YOUR_API_KEY\"</code> al añadir el servidor. Esta es la vía para sesiones SSH, contenedores y otros equipos sin navegador."
+      "a": "Sí. Crea una clave en Panel, Claves de API con solo los permisos que necesitas y pásala con <code>--header \"Authorization: Bearer mcpe_YOUR_API_KEY\"</code> al añadir el servidor. Esta es la vía para sesiones SSH, contenedores y otros equipos sin navegador."
     },
     {
       "q": "¿En qué se diferencia del canal Email de Qwen Code?",
@@ -98,15 +98,15 @@
     },
     {
       "q": "¿Sirve la misma configuración para Qwen Chat o QwenWork?",
-      "a": "No, cada aplicación tiene la suya. La aplicación de escritorio Qwen Chat y el cliente de escritorio 千问 aceptan una entrada JSON con una clave de API, descrita en la página de Qwen en mcpemails.com/docs/qwen. QwenWork inicia sesión con OAuth desde su página Connectors, descrita en la página de QwenWork en mcpemails.com/docs/qwenwork."
+      "a": "No, cada aplicación tiene la suya. La aplicación de escritorio Qwen Chat y el cliente de escritorio 千问 aceptan una entrada JSON con una clave de API, descrita en la página de Qwen en mcpemails.com/es/docs/qwen. QwenWork inicia sesión con OAuth desde su página Connectors, descrita en la página de QwenWork en mcpemails.com/es/docs/qwenwork."
     },
     {
       "q": "¿Qué buzones puede alcanzar Qwen Code de esta forma?",
-      "a": "Outlook.com y Microsoft 365 con el inicio de sesión de Microsoft, donde una cuenta del trabajo puede necesitar que un administrador de TI apruebe la aplicación una vez; Gmail, iCloud, Fastmail (o iniciando sesión con Fastmail), Yahoo, Zoho y Yandex con una contraseña de aplicación; QQ Mail y 163 Mail con el código de autorización (授权码) que emiten esos servicios; y cualquier otro buzón que hable IMAP y SMTP en los puertos estándar. Qwen Code llama primero a inbox_list para descubrir cada buzón conectado y su id."
+      "a": "Outlook.com y Microsoft 365 con el inicio de sesión de Microsoft, donde una cuenta del trabajo puede necesitar que un administrador de TI apruebe la aplicación una vez; Gmail, iCloud, Yahoo y Yandex con una contraseña de aplicación; Fastmail y Zoho con su propio inicio de sesión o con una contraseña de aplicación; QQ Mail y 163 Mail con el código de autorización (授权码) que emiten esos servicios; y cualquier otro buzón que hable IMAP y SMTP en los puertos estándar. Qwen Code llama primero a inbox_list para descubrir cada buzón conectado y su id."
     },
     {
       "q": "¿Puede Qwen Code enviar correo sin que yo lo vea?",
-      "a": "Solo si tú lo permites. El envío depende del permiso send:email, así que una conexión aprobada como solo lectura no puede enviar nada. Además, el propietario de una bandeja puede exigir aprobación humana en el panel, que retiene cada envío, respuesta, reenvío, envío de borrador y envío programado hasta que una persona lo libera."
+      "a": "Solo si tú lo permites. El envío depende del permiso send:email, así que una conexión aprobada como solo lectura no puede enviar nada. Además, un propietario o administrador del espacio de trabajo puede poner la Regla de envío de la bandeja en Revisar antes de enviar, y entonces cada envío espera hasta que una persona lo aprueba."
     },
     {
       "q": "¿Se guarda mi correo en los servidores de MCPEmails?",

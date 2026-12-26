@@ -27,7 +27,7 @@
   },
   "method": {
     "title": "Slik kobler Kimi seg til: OAuth, ingen API-nøkkel",
-    "body": "Kimi registrerer seg selv med <b>RFC 7591 dynamisk klientregistrering</b>, så du trenger ikke opprette noen klient-ID eller hemmelighet. Når du klikker <b>Connect</b>, åpner Kimi Web samtykkeskjermen til MCPEmails i et sprettoppvindu, mens Kimi Work og Kimi Code åpner den i nettleseren. Der godkjenner du tilgangene og innboksene Kimi kan bruke. Ingen passord eller tokener havner i chatten. Tilkoblingen vises under Dashboard, API Keys, der du kan tilbakekalle den."
+    "body": "Kimi registrerer seg selv med <b>RFC 7591 dynamisk klientregistrering</b>, så du trenger ikke opprette noen klient-ID eller hemmelighet. Når du klikker <b>Connect</b>, åpner Kimi Web samtykkeskjermen til MCPEmails i et sprettoppvindu, mens Kimi Work og Kimi Code åpner den i nettleseren. Der godkjenner du tilgangene og innboksene Kimi kan bruke. Ingen passord eller tokener havner i chatten. Tilkoblingen vises under Dashbord, API-nøkler, der du kan tilbakekalle den."
   },
   "prompt": {
     "intro": "Kimi Web først, i fem steg. Teksten til steg 2 står under dem. Kimi Work og Kimi Code har egne steg lenger ned.",
@@ -37,7 +37,7 @@
   "setup": [
     {
       "h": "Opprett kontoen og koble til en postkasse først",
-      "p": "Registrer deg på mcpemails.com, uten kort, og koble til postkassen under Dashboard, Inboxes. Én innboks er gratis, for alltid. Gjør dette før du åpner Kimi: innloggingsvinduet venter i to minutter, og det holder til å godkjenne, men ikke til å opprette en konto."
+      "p": "Registrer deg på mcpemails.com, uten kort, og koble til postkassen under Dashbord, Innbokser. Én innboks er gratis, for alltid. Gjør dette før du åpner Kimi: innloggingsvinduet venter i to minutter, og det holder til å godkjenne, men ikke til å opprette en konto."
     },
     {
       "h": "Be Kimi lage pluginen",
@@ -97,8 +97,8 @@
       "p": "Hjelpen til Kimi sier at plugins ikke støttes i samtaler med Kimi Claw eller Kimi Plus, og at de virker med K3.1 Pro, K3 og andre modeller, med Agent Swarm og i scenarioene Deep Research, Build og PPT. På telefon åpner du plugins fra <b>+</b> eller <code>/</code> i skrivefeltet, mens det å lage en egendefinert plugin bare er beskrevet for nettet og Kimi Work. Hjelpen sier også at noen plugin-kall bruker medlemskreditter."
     },
     {
-      "h": "Kimi Code kan kalle verktøy uten å spørre",
-      "p": "I modusen <b>Ask When Needed</b> i Kimi Code godkjennes MCP-verktøykall automatisk. Slå på menneskelig godkjenning for innboksen i MCPEmails-dashbordet, så hver sending venter på deg, eller velg skrivebeskyttet på samtykkeskjermen, så tilkoblingen ikke får tilgangen <code>send:email</code>."
+      "h": "Kimi Code spør først, med mindre du bytter modus",
+      "p": "Som standard (<b>Always Ask</b>) spør Kimi Code før kall som ikke bare leser. I modusene <b>Ask When Needed</b> og <b>Never Ask</b> godkjennes MCP-verktøykall automatisk. Bruker du en av dem, slår du på menneskelig godkjenning for innboksen i MCPEmails-dashbordet, så hver sending venter på deg, eller velg skrivebeskyttet på samtykkeskjermen, så tilkoblingen ikke får tilgangen <code>send:email</code>."
     }
   ],
   "limits": [
@@ -121,7 +121,7 @@
     },
     {
       "q": "Hvordan legger jeg til e-post i Kimi Code?",
-      "a": "Legg til en oppføring med navnet mcpemails og serverens URL under mcpServers i ~/.kimi-code/mcp.json, eller legg den til med /mcp-config. Kjør deretter /mcp-config login mcpemails, godkjenn i nettleseren og sjekk tilkoblingen med /mcp. Du trenger ingen API-nøkkel."
+      "a": "Legg til en oppføring med navnet <code>mcpemails</code> og serverens URL under mcpServers i ~/.kimi-code/mcp.json, eller legg den til med /mcp-config. Kjør deretter <code>/mcp-config login mcpemails</code>, godkjenn i nettleseren og sjekk tilkoblingen med /mcp. Du trenger ingen API-nøkkel."
     },
     {
       "q": "Hvorfor sier Kimi «Connection failed. Please try again»?",
@@ -129,11 +129,11 @@
     },
     {
       "q": "Hvilke postkasser kan Kimi nå på denne måten?",
-      "a": "Outlook.com og Microsoft 365 via Microsoft-innlogging, der en jobbkonto kan trenge at en IT-administrator godkjenner appen én gang; Gmail, iCloud, Fastmail (eller ved å logge inn med Fastmail), Yahoo, Zoho og Yandex med et app-spesifikt passord; QQ Mail og 163 Mail med autorisasjonskoden (授权码) som disse tjenestene utsteder; og enhver annen postkasse som støtter IMAP og SMTP på standardportene. Kimi kaller inbox_list først for å finne alle tilkoblede postkasser og ID-ene deres."
+      "a": "Outlook.com og Microsoft 365 via Microsoft-innlogging, der en jobbkonto kan trenge at en IT-administrator godkjenner appen én gang; Gmail, iCloud, Yahoo og Yandex med et app-passord; Fastmail og Zoho med egen innlogging eller et app-passord; QQ Mail og 163 Mail med autorisasjonskoden (授权码) som disse tjenestene utsteder; og enhver annen postkasse som støtter IMAP og SMTP på standardportene. Kimi kaller inbox_list først for å finne alle tilkoblede postkasser og ID-ene deres."
     },
     {
       "q": "Kan Kimi sende e-post uten at jeg ser det?",
-      "a": "Bare hvis du tillater det. Sending krever tilgangen send:email, så en tilkobling som er godkjent som skrivebeskyttet, kan ikke sende i det hele tatt. I tillegg kan eieren av en innboks kreve menneskelig godkjenning i dashbordet, som holder tilbake hver sending, hvert svar, hver videresending, hvert utkast som sendes og hver planlagte sending til en person slipper den gjennom."
+      "a": "Bare hvis du tillater det. Sending krever tilgangen send:email, så en tilkobling som er godkjent som skrivebeskyttet, kan ikke sende i det hele tatt. I tillegg kan en eier eller administrator av arbeidsområdet sette innboksens Senderegel til Se gjennom før sending, og da venter hver sending til en person godkjenner den."
     },
     {
       "q": "Lagres e-posten min på serverne deres?",
