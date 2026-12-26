@@ -27,6 +27,7 @@ import { useRetry } from '../ui/useRetry';
 import type { Opened, Reading, Ref, Sending } from './contract.ts';
 import { DraftFields } from './DraftFields';
 import { Loading } from '../ui/Loading';
+import { Sentence } from '../ui/Words';
 import type { Editing, Typing } from './editing.ts';
 import { useDrafts } from './Provider';
 import { keyOf, type SendOptions } from './store.ts';
@@ -328,9 +329,9 @@ function Loaded({ target, editing, changed, reload, seen, back, reconnect, recip
     }} />}
     {uncertain && again && draft.canSend && !busy && !wrong && <Action secondary testID="draft-send-again" label={t('Not in Sent? Send again')}
       onPress={() => { haptic.warning(); setAsked({ what: 'again', seed }); }} />}
-    {draft.held && draft.canSend && <Text style={[s.note, { color: air.muted }]}>{t('Someone who can approve for this inbox decides before it’s sent.')}</Text>}
+    {draft.held && draft.canSend && <Sentence style={[s.note, { color: air.muted }]}>{t('Someone who can approve for this inbox decides before it’s sent.')}</Sentence>}
     {!draft.canSend && draft.canEdit && draft.text !== null &&
-      <Text style={[s.note, { color: air.muted }]}>{t('You don’t have permission to send from this inbox.')}</Text>}
+      <Sentence style={[s.note, { color: air.muted }]}>{t('You don’t have permission to send from this inbox.')}</Sentence>}
   </ReviewControls>;
 
   const files = { files: store.files(draft), changed: () => void reload() };

@@ -1,6 +1,7 @@
-import { StyleSheet, View } from 'react-native';
+import { StyleSheet, useWindowDimensions, View } from 'react-native';
 import { panel, useAttention } from '../attention/theme';
 import { moment } from '../i18n/dates.ts';
+import { aboveTitle } from '../settings/Rows';
 import { rowStyles } from '../ui/JoinedCard';
 import type { MailStatus } from '../ui/MailRow';
 import { SymbolView, type SymbolViewProps } from '../ui/Symbol';
@@ -25,9 +26,12 @@ const icons: Record<Step['state'], SymbolViewProps['name']> = {
 /** Where an email is now, above its subject. */
 export function StateLine({ status }: { status: MailStatus & { state: State } }) {
   const color = useAttention()[status.tone];
+  const { fontScale } = useWindowDimensions();
   return <View style={s.state}>
-    <SymbolView name={icons[status.state]} size={18} tintColor={color} />
-    <Words beside={75} accessibilityLiveRegion="polite" style={[s.now, { color }]}>{status.text}</Words>
+    <View style={[s.beside, { minHeight: s.now.lineHeight * Math.min(aboveTitle, fontScale) }]}>
+      <SymbolView name={icons[status.state]} size={18} tintColor={color} />
+    </View>
+    <Words beside={75} most={aboveTitle} accessibilityLiveRegion="polite" style={[s.now, { color }]}>{status.text}</Words>
   </View>;
 }
 
@@ -52,7 +56,9 @@ export function StorySteps({ steps, tone, now }: { steps: Step[]; tone: MailStat
 }
 
 const s = StyleSheet.create({
-  state: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  state: { flexDirection: 'row', gap: 6 },
+  // As high as one line of the words, so the icon is beside the first of them.
+  beside: { justifyContent: 'center' },
   now: { fontSize: 15, lineHeight: 20, fontWeight: '600', flexShrink: 1 },
   steps: { paddingHorizontal: 16, paddingVertical: 14 },
   step: { flexDirection: 'row', gap: 12 },

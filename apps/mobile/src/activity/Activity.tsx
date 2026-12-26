@@ -23,6 +23,7 @@ import { MailRow, type MailStatus } from '../ui/MailRow';
 import { RowActions } from '../ui/RowActions';
 import { Segments } from '../ui/Segments';
 import { useNow } from '../ui/useNow';
+import { Sentence } from '../ui/Words';
 import { changes, renewing } from './changes.ts';
 import { StateLine, StorySteps } from './StorySteps';
 import { emailOf, filesIn, filters, leaves, needsTime, reasonOf, stamp, statusOf, stepsOf, stories, storyOf, subjectOf, timeline, type Filter, type Story } from './timeline.ts';
@@ -136,9 +137,9 @@ export function ActivityDetail({ entry: opened, back, reconnect, ...manage }: Ma
       <ErrorText message={error} />
       {waiting || renewing(entry) ? <Action testID="activity-review" label={t('Review request')} busy={!waiting} onPress={() => follow(entry)} />
         : main && <Action testID={'activity-' + main.id} label={main.label} onPress={() => { haptic.press(); void main.press(); }} />}
-      {main?.operation === 'renew' && <Text style={[s.hint, { color: air.muted }]}>{needsTime(entry)
+      {main?.operation === 'renew' && <Sentence style={[s.hint, { color: air.muted }]}>{needsTime(entry)
         ? t('The send time has passed, so choose a new one. Nothing is sent until the email is approved.')
-        : t('Puts this email back in Attention. Nothing is sent until it’s approved.')}</Text>}
+        : t('Puts this email back in Attention. Nothing is sent until it’s approved.')}</Sentence>}
     </View>}
     {others.length > 0 && <Section note={data.noDelivery ? t('Staging · No email will be sent') : undefined}>
       {others.map(({ id, label, icon, kind, press }) => {

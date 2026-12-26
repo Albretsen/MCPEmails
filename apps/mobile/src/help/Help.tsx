@@ -15,6 +15,7 @@ import { margin } from '../ui/bars.ts';
 import { Field } from '../ui/Field';
 import { Leaves } from '../ui/JoinedCard';
 import { Touch, space } from '../ui/Touch';
+import { Sentence } from '../ui/Words';
 import { findArticle, helpArticles, helpCenter, type Shortcut } from './articles.ts';
 import { deviceDetails, messageLimit, supportForm, topics, type FormError, type Send, type Topic } from './form.ts';
 
@@ -154,9 +155,9 @@ export function ContactForm({ email, request, topic, done }: {
     <View style={s.sent} accessible accessibilityLiveRegion="polite">
       <Mark name={{ ios: 'checkmark.circle', android: 'check_circle' }} tone="green" />
       <PageTitle title={t('Message sent')} style={{ textAlign: 'center' }} />
-      <Text style={[s.body, { color: air.body, textAlign: 'center' }]}>
+      <Sentence style={[s.body, { color: air.body, textAlign: 'center' }]}>
         {t('We’ll reply to {email} within one business day.', { email })}
-      </Text>
+      </Sentence>
     </View>
     <Section>
       <Row id="help-reference" title={t('Reference')} end={<Text selectable style={[s.body, { color: air.body }]}>{state.reference}</Text>} />

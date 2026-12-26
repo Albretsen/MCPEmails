@@ -157,7 +157,7 @@ export function usePullToRefresh(refresh: Refresh | undefined, props: Pick<Scrol
   const settled = useSharedValue(0);
   const coasting = useSharedValue(false);
   useEffect(() => { settled.value = 0; }, [least, settled]);
-  const rest = useDerivedValue(() => Math.max(least, settled.value), [least]);
+  const rest = useDerivedValue(() => Math.max(least, settled.value));
 
   const paused = useSharedValue(!!refresh?.paused);
   useEffect(() => { paused.value = !!refresh?.paused; }, [refresh?.paused, paused]);
@@ -187,7 +187,7 @@ export function usePullToRefresh(refresh: Refresh | undefined, props: Pick<Scrol
     },
     onMomentumBegin: () => { coasting.value = true; },
     onMomentumEnd: () => { coasting.value = false; },
-  }, [automatic, listens]);
+  });
   const pulled = useEvent<PullEvent>(event => {
     'worklet';
     if (event.phase === 'begin') {
@@ -208,7 +208,7 @@ export function usePullToRefresh(refresh: Refresh | undefined, props: Pick<Scrol
   const { top = 0, left = 0, bottom = 0, right = 0 } = base ?? {};
   const inset = useAnimatedProps(() => ({
     contentInset: { top, left, right, bottom: bottom + (state.value.room ? READY : 0) },
-  }), [top, left, right, bottom]);
+  }));
 
   return {
     drawn, page, shift, wrap: PullView && refresh ? { View: PullView, gap: open ? READY : 0, onPull: drawn ? pulled : undefined } : null,
@@ -228,7 +228,7 @@ function Flight({ state, rest, top, calm }: {
   const air = useAttention();
   const { width } = useWindowDimensions();
   const clock = useDerivedValue(() => state.value.clock);
-  const at = useDerivedValue(() => pose(state.value, width, top, calm), [width, top, calm]);
+  const at = useDerivedValue(() => pose(state.value, width, top, calm));
   const layer = useAnimatedStyle(() => ({ transform: [{ translateY: -gap(state.value) - rest.value }] }));
   const words = useAnimatedStyle(() => ({
     opacity: at.value.words, transform: [{ translateY: at.value.y + 14 }],

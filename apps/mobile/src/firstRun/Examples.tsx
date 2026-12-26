@@ -9,7 +9,7 @@ import { Action, ErrorText } from '../ui/Air';
 import { BrandMark } from '../ui/Brand';
 import { haptic } from '../ui/haptics';
 import { Touch, space } from '../ui/Touch';
-import { Words } from '../ui/Words';
+import { Sentence, Words } from '../ui/Words';
 import { SetupMark } from '../onboarding/SetupMark';
 import { invoicePdf, scenarios, type Scenario } from './scenarios';
 
@@ -38,7 +38,7 @@ export function Choices({ choose }: { choose: (scenario: Scenario) => void }) {
     {!narrow && <Wisps dark={air.dark} />}
     <View style={styles.intro}>
       <Words beside={40} page={540} accessibilityRole="header" style={[styles.title, { color: air.ink }]}>{t("What should your assistant do?")}</Words>
-      <Text style={[styles.explanation, { color: air.body }]}>{t("Choose an example. No inbox needed.")}</Text>
+      <Sentence style={[styles.explanation, { color: air.body }]}>{t("Choose an example. No inbox needed.")}</Sentence>
     </View>
     <View style={styles.options}>
       {scenarios.map(item => (

@@ -3,7 +3,7 @@ import { feedback, panel, useAttention } from '../attention/theme';
 import { FileRows } from '../files/FileRows';
 import { type FileItem, listed } from '../files/loader.ts';
 import { t } from '../i18n/index.ts';
-import { PageTitle, pageTitle } from '../settings/Rows';
+import { aboveTitle, PageTitle, pageTitle } from '../settings/Rows';
 import type { LoadFormatted } from '../message/formatted.ts';
 import { MessageBody } from '../message/MessageBody';
 import { showAlert } from '../ui/alert';
@@ -31,10 +31,10 @@ export function DraftHeading({ assistant, time, title, edit, reserveEdit, busy, 
   return <View style={s.heading}>
     <View style={stacked ? s.stack : s.line}>
       {/* How long it waits has a line of its own, so it is never broken by the time beside it. With large text it goes on behind it. */}
-      <View style={stacked ? s.stack : s.grow}>
-        <View style={stacked ? s.stack : s.who}>
-          {!!assistant && <Text style={[s.author, !stacked && s.most, { color: air.blue }]}>{assistant}</Text>}
-          {time ? <Text style={[s.caption, !stacked && s.grow, { color: air.muted }]}>
+      <View style={stacked ? s.under : s.grow}>
+        <View style={stacked ? s.under : s.who}>
+          {!!assistant && <Text maxFontSizeMultiplier={aboveTitle} style={[s.author, !stacked && s.most, { color: air.blue }]}>{assistant}</Text>}
+          {time ? <Text maxFontSizeMultiplier={aboveTitle} style={[s.caption, !stacked && s.grow, { color: air.muted }]}>
             {time}{stacked && expires && <Text testID="request-expiry" style={late}>{' · ' + expires.text}</Text>}
           </Text>
             : <View style={{ width: '44%', height: 14, borderRadius: 7, backgroundColor: air.line }} />}
@@ -45,12 +45,12 @@ export function DraftHeading({ assistant, time, title, edit, reserveEdit, busy, 
         disabled={!edit || busy} accessibilityElementsHidden={!edit} importantForAccessibility={edit ? 'auto' : 'no-hide-descendants'}
         style={[s.edit, busy && dimmed, !edit && !busy && { opacity: 0 }]} onPress={edit}>
         <SymbolView name={{ ios: 'pencil', android: 'edit' }} size={17} tintColor={air.blue} />
-        <Text style={[s.label, { color: air.blue }]}>{t('Edit')}</Text>
+        <Text maxFontSizeMultiplier={aboveTitle} style={[s.label, { color: air.blue }]}>{t('Edit')}</Text>
       </Touch>}
       {!edit && noEdit && <Touch testID="no-edit" accessibilityRole="button" accessibilityLabel={t('This email can’t be edited')} accessibilityHint={t('Says why')}
         disabled={noEdit === true} onPress={noEdit === true ? undefined : () => explain(noEdit)} style={s.edit}>
         <SymbolView name={{ ios: 'pencil.slash', android: 'edit_off' }} size={17} tintColor={air.muted} />
-        <Text style={[s.label, { color: air.muted }]}>{t('Edit')}</Text>
+        <Text maxFontSizeMultiplier={aboveTitle} style={[s.label, { color: air.muted }]}>{t('Edit')}</Text>
       </Touch>}
     </View>
     {title ? <PageTitle selectable title={title} />
@@ -92,7 +92,7 @@ export function DraftCard({ draft, files = listed(draft.attachments.map(name => 
   const column = stacked ? undefined : labelColumn([...people.map(([label]) => label), ...(send ? [t('Send')] : [])], 15, fontScale);
 
   return <View style={[panel, { backgroundColor: air.paper }]}>
-    <View style={s.addresses}>
+    <View style={[s.addresses, stacked && { gap: space[12] }]}>
       {people.map(([label, value, key]) => <View key={label}>
         <People label={label} value={value} column={column} wrong={key && key === field ? wrong : undefined} red={!!key && key === field && !wrong} />
         {wrongIn(key)}
@@ -130,6 +130,7 @@ const s = StyleSheet.create({
   line: { flexDirection: 'row', alignItems: 'center', gap: space[12], minHeight: 44 },
   // With large text, one below the other. It starts as far down as the words in that line, below the edge of the bar (ui/Header.tsx).
   stack: { alignItems: 'flex-start', gap: space[8], paddingTop: space[12] },
+  under: { alignSelf: 'stretch', alignItems: 'flex-start', gap: space[8] },
   edit: { minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: space[4] },
   // An automation can have a long name. The time beside it keeps its room.
   author: { flexShrink: 1, fontSize: 15, fontWeight: '600' },
