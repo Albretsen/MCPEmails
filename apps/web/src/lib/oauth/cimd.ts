@@ -41,7 +41,8 @@
  *
  *  3. The listed `redirect_uris` must be same-origin with the client_id URL,
  *     so control of the origin is what grants the ability to receive codes for
- *     it. The one exception is the loopback redirect a native app needs.
+ *     it. The exceptions are the loopback redirect a native app needs, and the
+ *     few exact pairs in VENDOR_CALLBACK_PAIRS.
  *
  * ── Loopback matching ───────────────────────────────────────────────────────
  *
@@ -236,15 +237,45 @@ export function isLoopbackRedirectUri(uri: string): boolean {
 }
 
 /**
+ * Callbacks on another origin (or an app scheme) that a vendor lists in its OWN
+ * client file, as `client_id URL -> callbacks`. Read from the live files on
+ * 2026-12-26; the sign-in page refused each one before.
+ *
+ * Both halves are compared byte for byte, the client_id in its normalised form
+ * (parseCimdClientId). This is a list of facts, never a pattern: a new entry
+ * needs the vendor's file read first. An entry only makes a callback
+ * ACCEPTABLE; the file fetched for this very sign-in must still list it, so a
+ * vendor that drops one closes it here too. No other client_id gains anything.
+ */
+const VENDOR_CALLBACK_PAIRS: ReadonlyMap<string, readonly string[]> = new Map([
+  ['https://www.perplexity.ai/.well-known/mcp-client.json', [
+    'https://enterprise.perplexity.ai/rest/connections/oauth_callback',
+  ]],
+  ['https://github.com/copilot/desktop/client-metadata.json', [
+    'github-app://oauth/callback',
+  ]],
+  ['https://github.com/copilot/client-metadata.json', [
+    'github-app://oauth/callback',
+    'https://vscode.dev/redirect',
+  ]],
+]);
+
+function isVendorCallbackPair(clientIdUrl: string, uri: string): boolean {
+  return VENDOR_CALLBACK_PAIRS.get(clientIdUrl)?.includes(uri) ?? false;
+}
+
+/**
  * May a document served from `clientIdUrl` list `uri` at all?
  *
- * Same-origin https, or a loopback http URI. Nothing else: not a custom scheme
+ * Same-origin https, a loopback http URI, or an exact pair from
+ * VENDOR_CALLBACK_PAIRS. Nothing else: no other custom scheme
  * (`claude://…`), not plain http to a routable host, and not https to a
  * different origin. The point is that control of the client_id origin, and
  * only that, confers the ability to receive authorization codes for it.
  */
 export function listedRedirectUriAcceptable(clientIdUrl: string, uri: unknown): boolean {
   if (typeof uri !== 'string' || uri.length === 0 || uri.length > MAX_CLIENT_ID_LENGTH) return false;
+  if (isVendorCallbackPair(clientIdUrl, uri)) return true;
 
   let listed: URL;
   let owner: URL;
@@ -320,9 +351,11 @@ export function redirectUriAllowed(
   requested: unknown
 ): boolean {
   if (typeof requested !== 'string' || requested.length === 0) return false;
-  return redirectUris.some(
-    (listed) => listedRedirectUriAcceptable(clientIdUrl, listed) && redirectUriMatches(listed, requested)
-  );
+  return redirectUris.some((listed) => {
+    // A pair is an exact exception, so the request must repeat it exactly.
+    if (isVendorCallbackPair(clientIdUrl, listed)) return listed === requested;
+    return listedRedirectUriAcceptable(clientIdUrl, listed) && redirectUriMatches(listed, requested);
+  });
 }
 
 /* ──────────────────────────────────────────────────────────────────────────
