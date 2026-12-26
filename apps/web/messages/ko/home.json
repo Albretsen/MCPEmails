@@ -361,6 +361,11 @@
     "it": "Italiano",
     "ko": "한국어"
   },
+  "languageBar": {
+    "text": "이 페이지는 한국어로도 볼 수 있습니다.",
+    "action": "한국어로 보기",
+    "close": "닫기"
+  },
   "preview": {
     "eyebrow": "제품 미리보기",
     "title": "MCP 운영 현황을 한눈에",

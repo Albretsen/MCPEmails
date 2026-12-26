@@ -361,6 +361,11 @@
     "it": "Italiano",
     "ko": "한국어"
   },
+  "languageBar": {
+    "text": "这个页面有中文版。",
+    "action": "切换到中文",
+    "close": "关闭"
+  },
   "preview": {
     "eyebrow": "产品预览",
     "title": "一目了然地查看你的全部 MCP 运行情况。",

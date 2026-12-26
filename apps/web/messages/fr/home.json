@@ -361,6 +361,11 @@
     "it": "Italiano",
     "ko": "한국어"
   },
+  "languageBar": {
+    "text": "Cette page existe en français.",
+    "action": "Lire en français",
+    "close": "Fermer"
+  },
   "preview": {
     "eyebrow": "Aperçu du produit",
     "title": "Visualisez toute votre opération MCP en un coup d'œil.",

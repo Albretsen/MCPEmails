@@ -361,6 +361,11 @@
     "it": "Italiano",
     "ko": "한국어"
   },
+  "languageBar": {
+    "text": "This page is available in English.",
+    "action": "Read it in English",
+    "close": "Close"
+  },
   "preview": {
     "eyebrow": "Product preview",
     "title": "See your whole MCP operation at a glance.",

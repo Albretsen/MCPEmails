@@ -2,12 +2,12 @@ import '../../../styles/air/trust.css';
 import Link from 'next/link';
 import { setRequestLocale } from 'next-intl/server';
 import { routing } from '@/i18n/routing';
-import { metaAlternates, localePath, OG_LOCALE, OG_IMAGE } from '@/i18n/seo';
+import { metaAlternatesFor, localePath, OG_LOCALE, OG_IMAGE } from '@/i18n/seo';
 import { requireLocale } from '@/i18n/require-locale';
 import { pageTitle } from '@/lib/seo/title.mjs';
 import { Nav, Footer } from '../../../components/marketing/Sections';
 import { DPA_PDF_PATH } from '../dpa/content.mjs';
-import { trustPageCopy, TRUST_LINKS } from './content.mjs';
+import { trustPageCopy, TRUST_LINKS, TRUST_LOCALES } from './content.mjs';
 import '../../../styles/trust.css';
 
 /**
@@ -30,7 +30,8 @@ export async function generateMetadata({ params }) {
   return {
     title: pageTitle(meta.title),
     description: meta.description,
-    alternates: metaAlternates(locale, PATH),
+    // A locale without its own text shows the English one, and says so here.
+    alternates: metaAlternatesFor(TRUST_LOCALES.includes(locale) ? locale : 'en', PATH, TRUST_LOCALES),
     openGraph: {
       type: 'website',
       url: localePath(locale, PATH),
@@ -102,7 +103,7 @@ export default async function TrustPage({ params }) {
         </div>
       </section>
 
-      <Footer />
+      <Footer locales={TRUST_LOCALES} />
     </div>
   );
 }

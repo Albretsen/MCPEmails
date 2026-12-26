@@ -361,6 +361,11 @@
     "it": "Italiano",
     "ko": "한국어"
   },
+  "languageBar": {
+    "text": "Questa pagina è disponibile in italiano.",
+    "action": "Leggi in italiano",
+    "close": "Chiudi"
+  },
   "preview": {
     "eyebrow": "Anteprima del prodotto",
     "title": "Tutta la tua attività MCP a colpo d'occhio.",

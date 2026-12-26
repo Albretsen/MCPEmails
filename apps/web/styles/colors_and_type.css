@@ -171,6 +171,15 @@
   --dur-3: 320ms;
 }
 
+/* Chinese: Geist has no Chinese glyphs and the display face is a Latin italic,
+   so the characters come from the reader's own system fonts, by name. The rest
+   of the Chinese typography is at the end of marketing.css. */
+:root:lang(zh) {
+  --font-sans: "Geist", "PingFang SC", "Microsoft YaHei", "Noto Sans SC", sans-serif;
+  --font-mono: "Geist Mono", ui-monospace, Menlo, Consolas, "PingFang SC", "Microsoft YaHei", "Noto Sans SC", monospace;
+  --font-display: "Geist", "PingFang SC", "Microsoft YaHei", "Noto Sans SC", sans-serif;
+}
+
 /* =========================================================
    SEMANTIC TYPE CLASSES: apply these directly
    ========================================================= */

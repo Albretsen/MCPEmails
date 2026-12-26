@@ -143,7 +143,7 @@ export function helpStepsEmail(locale: AssistLocale, client: string, appUrl: str
     blocks.push({ kind: 'quote', text: onboardingText(locale, prompt) });
   }
   blocks.push({ kind: 'p', text: onboardingText(locale, 'emails.helpSteps.guide') });
-  blocks.push({ kind: 'link', text: `${appUrl}${docsPath(id)}` });
+  blocks.push({ kind: 'link', text: `${appUrl}${docsPath(id, locale)}` });
   blocks.push({ kind: 'p', text: onboardingText(locale, 'emails.helpSteps.resume') });
   blocks.push({ kind: 'link', text: `${appUrl}/onboarding?client=${id}` });
   blocks.push({ kind: 'p', text: onboardingText(locale, 'emails.footer') });

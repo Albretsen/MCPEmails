@@ -361,6 +361,11 @@
     "it": "Italiano",
     "ko": "한국어"
   },
+  "languageBar": {
+    "text": "Diese Seite gibt es auf Deutsch.",
+    "action": "Auf Deutsch lesen",
+    "close": "Schließen"
+  },
   "preview": {
     "eyebrow": "Produktvorschau",
     "title": "Ihr gesamter MCP-Betrieb auf einen Blick.",

@@ -361,6 +361,11 @@
     "it": "Italiano",
     "ko": "한국어"
   },
+  "languageBar": {
+    "text": "このページは日本語でも読めます。",
+    "action": "日本語で読む",
+    "close": "閉じる"
+  },
   "preview": {
     "eyebrow": "製品プレビュー",
     "title": "MCPの運用全体を、ひと目で。",

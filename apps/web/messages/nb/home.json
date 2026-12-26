@@ -361,6 +361,11 @@
     "it": "Italiano",
     "ko": "한국어"
   },
+  "languageBar": {
+    "text": "Denne siden finnes på norsk.",
+    "action": "Les på norsk",
+    "close": "Lukk"
+  },
   "preview": {
     "eyebrow": "Produktforhåndsvisning",
     "title": "Se hele MCP-driften din med ett blikk.",

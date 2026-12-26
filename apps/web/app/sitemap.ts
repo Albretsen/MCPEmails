@@ -19,6 +19,7 @@ import { PATH as COMPARE_PATH, PAGE_UPDATED as COMPARE_UPDATED } from '@/lib/com
 import { DATE_MODIFIED as NATIVE_MODIFIED } from '@/lib/compare/native-connectors.mjs';
 import { PATH as ARABIC_GUIDE_PATH, DATE_MODIFIED as ARABIC_GUIDE_MODIFIED } from './[locale]/docs/claude-email-arabic/content.mjs';
 import { PATH as CUSTOM_DOMAIN_PATH, DATE_MODIFIED as CUSTOM_DOMAIN_MODIFIED, LOCALES as CUSTOM_DOMAIN_LOCALES } from './[locale]/connect/custom-domain/content.mjs';
+import { TRUST_LOCALES } from './[locale]/trust/content.mjs';
 import { PATH as LOOKUP_PATH, DATE_MODIFIED as LOOKUP_MODIFIED, LOCALES as LOOKUP_LOCALES } from '@/lib/tools/email-settings-lookup.mjs';
 
 /**
@@ -61,7 +62,6 @@ const MARKETING_PAGES: {
   { path: '/native-connectors-vs-mcp', lastModified: NATIVE_MODIFIED, changeFrequency: 'monthly', priority: 0.7 },
   { path: '/self-hosting', lastModified: '2026-08-27', changeFrequency: 'monthly', priority: 0.7 },
   { path: '/security', lastModified: '2026-12-22', changeFrequency: 'monthly', priority: 0.6 },
-  { path: '/trust', lastModified: '2026-12-22', changeFrequency: 'monthly', priority: 0.6 },
   { path: '/about', lastModified: '2026-08-29', changeFrequency: 'yearly', priority: 0.5 },
   { path: '/for/founders', lastModified: '2026-08-27', changeFrequency: 'monthly', priority: 0.8 },
   { path: '/for/business', lastModified: '2026-12-15', changeFrequency: 'monthly', priority: 0.8 },
@@ -219,6 +219,8 @@ export default function sitemap(): MetadataRoute.Sitemap {
         locales: clientGuideLocales(provider, client),
       })),
     ).filter((e) => e.locales.length > 0),
+    // Only the languages it is written in; the others show the English text.
+    { path: '/trust', lastModified: '2026-12-22', priority: 0.6, locales: TRUST_LOCALES },
     // The German provider identification.
     { path: '/impressum', lastModified: '2026-12-22', priority: 0.3, locales: ['de'] },
     // The own-domain email hub, English only (see its content.mjs).
