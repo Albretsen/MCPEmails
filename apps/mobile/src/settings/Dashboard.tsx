@@ -43,6 +43,7 @@ import { allowClient, approvalKey } from './allow';
 import { sameRequest } from './approval';
 import { RequestFrame, requestOptions, RequestScreen, type RequestTyping } from './RequestScreen';
 import { UndoCard } from '../attention/DecisionToast';
+import { Exit } from '../ui/Exit';
 import { LoadProblem } from '../ui/LoadProblem';
 import { Overlaid } from '../ui/Modal';
 import { useReducedMotion } from '../ui/Motion';
@@ -525,10 +526,10 @@ export function Dashboard({ auth, joined, guide, switchAccount, onReady, consent
           renewing={id => ownRenewals.add(id)} />}
       </Stack.Screen>
     </Stack.Navigator>
-    {live && !stale && consent && <ConnectorConsent
+    <Exit>{live && !stale && consent && <ConnectorConsent
       key={data.user.id + '/' + data.workspaceId}
       link={consent} request={request} userId={data.user.id} workspaceId={data.workspaceId}
-      email={data.user.email} workspace={data.workspaceName?.trim() ? data.workspaceName.trim() + ' · ' + data.workspaceId.slice(-8) : data.workspaceId} />}
+      email={data.user.email} workspace={data.workspaceName?.trim() ? data.workspaceName.trim() + ' · ' + data.workspaceId.slice(-8) : data.workspaceId} />}</Exit>
     <PageCard pages={navigationRef} />
     {(!layers.top || layers.top.modal) && banner}
     </NavigationContainer>

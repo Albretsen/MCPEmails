@@ -5,6 +5,7 @@ import { StyleSheet, Text, View } from 'react-native';
 import { initialWindowMetrics, SafeAreaProvider } from 'react-native-safe-area-context';
 import { Modal } from '../ui/Modal';
 import { rounded, useAir } from '../ui/Air';
+import { Exit } from '../ui/Exit';
 import { haptic } from '../ui/haptics';
 import { Question } from '../ui/Question';
 import { Switch } from '../ui/Switch';
@@ -27,7 +28,7 @@ export function JourneyChoice({ settings = false }: { settings?: boolean }) {
       <Text style={[s.status, { color: enabled ? air.blue : air.body }]}>{status}</Text>
       <SymbolView name={{ ios: 'chevron.right', android: 'chevron_right' }} size={13} tintColor={air.body} />
     </Touch>
-    {open && <Modal visible transparent animationType="none" onRequestClose={close}>
+    <Exit>{open && <Modal visible transparent animationType="none" onRequestClose={close}>
       <SafeAreaProvider initialMetrics={initialWindowMetrics}>
         <Question title={t("Setup statistics")} cancel={close}
           text={t("Help us improve setup by sharing your device platform, the first example you choose, which steps you reach and roughly how long they take.")}
@@ -44,7 +45,7 @@ export function JourneyChoice({ settings = false }: { settings?: boolean }) {
           </View>
         </Question>
       </SafeAreaProvider>
-    </Modal>}
+    </Modal>}</Exit>
   </>;
 }
 
