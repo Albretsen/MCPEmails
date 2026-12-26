@@ -1494,6 +1494,31 @@ test('without a connection a search has the drafts on the phone, and goes on wit
   assert.deepEqual([empty.get().drafts, empty.get().stale], [undefined, true]);
 });
 
+test('a search without a match speaks of older drafts only when there are some', async () => {
+  const { kept, copy } = phone();
+  let cut = false;
+  const { store } = setup(body => { if (cut) throw new NotAsked('Offline', true); return body.cursor ? page([row(3)]) : page([row(1), row(2)], 'more'); }, undefined, { kept });
+  const now = () => { const { drafts, stale, partial } = store.get(); return [drafts?.length, stale, partial]; };
+  const reopened = () => setup(() => page([]), undefined, { kept }).store.get().partial;
+  await store.refresh();
+  cut = true;
+  store.search('invoice');
+  await soon();
+  assert.deepEqual([now(), reopened()], [[0, true, true], true]);
+  // All of them were read. Then nothing was left out, with or without a connection.
+  cut = false;
+  store.search('');
+  await store.refresh();
+  await store.more();
+  cut = true;
+  store.search('invoice');
+  await soon();
+  assert.deepEqual([now(), reopened()], [[0, true, false], false]);
+  // The phone keeps the newest.
+  await setup(() => page(Array.from({ length: 61 }, (_, index) => row(index + 1))), undefined, { kept }).store.refresh();
+  assert.deepEqual([copy().drafts.length, reopened()], [60, true]);
+});
+
 test('a search doesn’t bring back what is being sent, or was, and it knows what was typed just now', async () => {
   const { kept } = phone();
   const rows = [row(1), row(2), row(3)];
