@@ -206,10 +206,10 @@ The answer's `mode` is one of `outside_window`, `preflight_failed` (with
 swap counts) or `dry_run`.
 
 **Follow-ups the dispatcher cannot do.** The Free-cap upgrade line in the MCP
-server (`FREE_CAP_UPGRADE_PRICE` in
-`supabase/functions/mcp-server/usage-limit-message.ts`) still says "$9 per
-month". It cannot follow a database flag cheaply and stays correct for USD
-buyers; reword it in a later edge-function deploy. The changelog has no
+server quotes the owner's currency from their signup country
+(`supabase/functions/mcp-server/plan-price.ts`). It cannot see the web app's
+switches: after a rollback to USD, also set the edge secret
+`PLAN_PRICES_USD_ONLY=true`. The changelog has no
 future-dated entries, so the "pay by SEPA Direct Debit or iDEAL" entry is
 added on or after the launch day by whoever sweeps the changelog.
 
@@ -260,7 +260,7 @@ to write into a tracked path.
   existing currency". Sending the same values again is accepted and changes
   nothing.
 - **Rollback is therefore in code, not in Stripe:** set `STRIPE_FORCE_USD=true`
-  and redeploy. Checkout then passes `currency: 'usd'` on every session and
+  and redeploy, and set the edge secret `PLAN_PRICES_USD_ONLY=true`. Checkout then passes `currency: 'usd'` on every session and
   drops the EUR and Stripe Tax additions. Turning `STRIPE_EUR_PRICES` off is
   NOT a rollback: it only stops forcing EUR for the six non-euro EU countries,
   and Stripe keeps localizing euro-area buyers into EUR for as long as the

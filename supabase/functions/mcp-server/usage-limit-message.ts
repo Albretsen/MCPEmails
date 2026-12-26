@@ -42,6 +42,8 @@
 // function of its arguments and is worth testing without booting the server.
 // ---------------------------------------------------------------------------
 
+import { PERSONAL_PRICE_USD, type PersonalPrice } from "./plan-price.ts";
+
 /**
  * Customer-facing plan names.
  *
@@ -77,12 +79,10 @@ export const USAGE_LIMIT_SUPPORT_EMAIL = "support@mcpemails.com";
  */
 export const FREE_ACTION_GRACE_DAYS = 3;
 
-/** Monthly price of the plan that removes the Free cap, as printed on /pricing. */
-export const FREE_CAP_UPGRADE_PRICE = "$9 per month";
-export const FREE_CAP_UPGRADE_ANNUAL_PRICE = "$86.40 per year";
-
-const annualComparison = `The Personal plan removes the monthly cap for ${FREE_CAP_UPGRADE_PRICE} or ` +
-  `${FREE_CAP_UPGRADE_ANNUAL_PRICE}. Paying yearly saves $21.60 (20%) compared with 12 monthly payments. `;
+function annualComparison(price: PersonalPrice): string {
+  return `The Personal plan removes the monthly cap for ${price.monthly} or ` +
+    `${price.yearly}. Paying yearly saves ${price.saving} compared with 12 monthly payments. `;
+}
 
 /** The `from=` tag on the upgrade link, so the funnel can tell this door apart. */
 export const FREE_CAP_UPGRADE_PATH = "/pricing?from=usage_cap";
@@ -182,6 +182,7 @@ export function rateLimitPlanSentence(wording: PlanLimitWording): string {
  * @param wording    See PlanLimitWording.
  * @param checkout   The minted checkout link; read only for Free under
  *                   `checkout` wording, ignored everywhere else.
+ * @param price      What Personal costs this owner (plan-price.ts).
  */
 export function buildUsageLimitText(
   plan: string,
@@ -192,6 +193,7 @@ export function buildUsageLimitText(
   wording: PlanLimitWording = "standard",
   checkout?: CheckoutLinkWording | null,
   showAnnualSavings = false,
+  price: PersonalPrice = PERSONAL_PRICE_USD,
 ): string {
   const planLabel = PLAN_DISPLAY_NAMES[plan] ?? plan;
   // Date only, in ISO order. An LLM relaying "2026-10-01" to a person will
@@ -218,8 +220,8 @@ export function buildUsageLimitText(
       `The ${planLabel} plan includes ${total} email actions per calendar month; the first ${FREE_ACTION_GRACE_DAYS} days ` +
       `after signup are not counted. inbox_list and the dashboard keep working. ` +
       (showAnnualSavings
-        ? annualComparison + "Monthly checkout opens at "
-        : `The Personal plan removes the monthly cap for ${FREE_CAP_UPGRADE_PRICE}. A checkout page for it opens at `) +
+        ? annualComparison(price) + "Monthly checkout opens at "
+        : `The Personal plan removes the monthly cap for ${price.monthly}. A checkout page for it opens at `) +
       `${checkout.url} for the next ${minutes} minute${minutes === 1 ? "" : "s"}; ` +
       `the link only opens checkout and signs nobody in. ` +
       `Once Personal is active, the same request succeeds; nothing from this request was stored. ` +
@@ -237,8 +239,8 @@ export function buildUsageLimitText(
       (wording === "directory"
         ? `The plans and what each includes are described at ${plansInfoUrl(appOrigin)}. `
         : showAnnualSavings
-        ? annualComparison + `Both options are at ${freeCapUpgradeUrl(appOrigin)}. `
-        : `The Personal plan removes the monthly cap for ${FREE_CAP_UPGRADE_PRICE} at ${freeCapUpgradeUrl(appOrigin)}. `) +
+        ? annualComparison(price) + `Both options are at ${freeCapUpgradeUrl(appOrigin)}. `
+        : `The Personal plan removes the monthly cap for ${price.monthly} at ${freeCapUpgradeUrl(appOrigin)}. `) +
       `The current count is at ${appOrigin}/dashboard/usage.`;
   }
 

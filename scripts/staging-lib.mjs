@@ -280,7 +280,7 @@ export const PRICES = Object.freeze([
     env: 'STRIPE_PRICE_BUSINESS_SEAT_YEARLY', product: 'business', amount: 27840, interval: 'year', tax: 'exclusive',
     nickname: 'Business per person yearly', lookup_key: 'business_seat_year',
   },
-  { env: 'STRIPE_PRICE_PERSONAL_PASS_3M', product: 'pass', amount: 2900, interval: null, tax: 'exclusive', noEur: true },
+  { env: 'STRIPE_PRICE_PERSONAL_PASS_3M', product: 'pass', amount: 2900, interval: null, tax: 'exclusive' },
   { env: 'STRIPE_PRICE_JAPAN_ROUTE_YEARLY', product: 'japan_route', amount: 12000, interval: 'year', tax: 'unspecified', eurAmount: 10800 },
   // Legacy, still billing in prod. Never get EUR options (not in SOLD_PRICE_ENV).
   { env: 'STRIPE_PRICE_PERSONAL_MONTHLY', product: 'personal', amount: 500, interval: 'month', tax: 'exclusive', nickname: 'Personal-Monthly', legacy: true },
@@ -302,7 +302,7 @@ export const PROMOTION_CODE = Object.freeze({ code: 'STAGINGTEST100', coupon: 'S
 /** EUR currency option a price should carry, or null. */
 export function eurOptionFor(price, withEur) {
   if (price.eurAlways) return price.eurAlways;
-  if (!withEur || price.legacy || price.noEur) return null;
+  if (!withEur || price.legacy) return null;
   return { unit_amount: price.eurAmount ?? price.amount, tax_behavior: 'inclusive' };
 }
 
