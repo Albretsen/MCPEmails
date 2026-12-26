@@ -6,7 +6,7 @@
 -- An expired signature is not proof of deletion. Retain every object until
 -- ownership and retention instructions have been independently verified.
 WITH expected(bucket) AS (
-  -- Not signature-assets: public here as in production since 20261226230000.
+  -- Not signature-assets: public here as in production since 20261226234500.
   VALUES ('attachment-uploads'), ('attachment-downloads')
 )
 SELECT expected.bucket,
