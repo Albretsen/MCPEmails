@@ -630,7 +630,7 @@
       "title": "Before you connect",
       "openSettings": "Open {provider} settings",
       "twoStep": "Turn on 2-step verification for your {provider} account.",
-      "imap": "In your {provider} mail settings, turn on IMAP access for mail apps.",
+      "imap": "Turn on IMAP access for mail apps in your {provider} settings.",
       "appPassword": "Create an app password and paste it below. Your normal {provider} password will not work.",
       "appPasswordIfTwoStep": "Use your {provider} password. If 2-step verification is on, create an app password and use that instead.",
       "code": "Paste the authorization code {provider} shows you. Your login password will not work.",

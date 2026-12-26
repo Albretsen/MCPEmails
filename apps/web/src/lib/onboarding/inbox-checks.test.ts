@@ -92,6 +92,12 @@ test('failure: a refused password is explained in the words of the steps above i
   assert.equal(refused('a@zoho.com', { auth_reason: 'app_password_required', auth_provider: 'Zoho' }).message, 'twoStepPassword');
   assert.equal(refused('a@zoho.com', { auth_reason: 'app_password_required' }).message, 'reason.app_password_required');
   assert.equal(refused('a@seznam.cz').message, 'twoStepPassword');
+  assert.equal(refused('a@virginmedia.com').message, 'reason.app_password_required');
+  // AT&T calls it a mail key, IONOS and Domeneshop refuse something else than
+  // the password: "check it and paste it again" sent people round in circles.
+  const att = refused('a@att.net');
+  assert.deepEqual([att.message, att.provider, att.passwordProblem], ['checkSteps', 'AT&T', true]);
+  assert.equal(refused('a@att.net', { auth_reason: 'login_username_required' }).message, 'reason.login_username_required');
   // No steps of its own: the plain message, as before.
   assert.equal(refused('a@firm.example').message, 'reason.password_rejected');
 });

@@ -61,6 +61,15 @@ async function typeInto(el, value) {
   });
 }
 
+/** Moves the clock on: the second click of a double click is not a second Connect. */
+function clock(t) {
+  const real = Date.now;
+  let ahead = 0;
+  Date.now = () => real() + ahead;
+  t.after(() => { Date.now = real; });
+  return { later: () => { ahead += 1000; } };
+}
+
 const q = (view, sel) => view.container.querySelector(sel);
 const text = (view) => view.container.textContent;
 
@@ -106,10 +115,11 @@ test('a normal password is held back once, with the fix, and Connect again sends
   const calls = stubFetch(t, {
     '/api/inboxes/app-password': () => ({ status: 422, json: { error_code: 'auth_failed', auth_reason: 'account_password_used', phase: 'authentication' } }),
   });
+  const { later } = clock(t);
   const sent = () => calls.filter((c) => c.path === '/api/inboxes/app-password').length;
   const failure = () => q(view, '[data-testid="onb-failure"]');
   const connect = () => flush(() => q(view, '[data-testid="onb-connect"]').click());
-  const view = await render(t);
+  const view = await render(t, { userEmail: 'owner@gmail.com' });
   await typeInto(q(view, '[data-testid="onb-email"]'), 'me@gmail.com');
   await waitFor(() => q(view, '[data-testid="onb-password"]'), { message: 'password field' });
   await typeInto(q(view, '[data-testid="onb-password"]'), 'Sommer2024!');
@@ -133,9 +143,23 @@ test('a normal password is held back once, with the fix, and Connect again sends
   await typeInto(q(view, '[data-testid="onb-password"]'), 'abcd efgh ijkl mnop');
   assert.equal(q(view, '[data-testid="onb-format-warning"]') === null, true);
 
-  // The same one twice is the person saying they are sure.
+  // A double click is one Connect, and so is an Enter key held down.
   await typeInto(q(view, '[data-testid="onb-password"]'), 'Sommer2026!');
   await connect();
+  await connect();
+  assert.equal(sent(), 0);
+  assert.equal(failure().getAttribute('data-held'), 'true');
+
+  // Another address starts over, with the same password too.
+  await flush(() => q(view, '[data-testid="onb-use-signup"]').click());
+  await waitFor(() => q(view, '[data-testid="onb-password"]'), { message: 'password field for the other address' });
+  await typeInto(q(view, '[data-testid="onb-password"]'), 'Sommer2026!');
+  later();
+  await connect();
+  assert.equal(sent(), 0);
+
+  // The same one twice is the person saying they are sure.
+  later();
   await connect();
   await waitFor(() => sent() === 1, { message: 'second Connect sends it' });
   await waitFor(() => failure() && !failure().getAttribute('data-held'), { message: "the provider's own refusal" });
@@ -181,6 +205,16 @@ test("a provider that refuses the mailbox password shows its own steps, not the 
   assert.ok(q(view, '[data-testid="onb-failure"]').textContent.includes('Mail.ru needs an app password here'));
 });
 
+test("the field is named after what the steps have them paste", async (t) => {
+  stubFetch(t, {});
+  const view = await render(t);
+  const label = () => q(view, 'label[for="onb-mailbox-secret"]')?.textContent;
+  for (const [address, name] of [['me@qq.com', 'Authorization code'], ['me@att.net', 'App password'], ['me@virginmedia.com', 'App password'], ['me@seznam.cz', 'Password']]) {
+    await typeInto(q(view, '[data-testid="onb-email"]'), address);
+    await waitFor(() => label() === name, { message: `${address}: ${name}` });
+  }
+});
+
 test('the password fields do not read as a sign-in form for this site', async (t) => {
   stubFetch(t, {});
   for (const props of [{}, { returnTo: '/onboarding/mobile/inbox' }]) {
@@ -223,8 +257,10 @@ test('failures keep the address, show the fix, and offer a support email after t
   await typeInto(q(view, '[data-testid="onb-email"]'), 'me@gmail.com');
   await waitFor(() => q(view, '[data-testid="onb-password"]'), { message: 'password field' });
   // Twice: the first Connect holds a normal password back.
+  const { later } = clock(t);
   const connectTwice = async () => {
     await flush(() => q(view, '[data-testid="onb-connect"]').click());
+    later();
     await flush(() => q(view, '[data-testid="onb-connect"]').click());
   };
   const failed = () => q(view, '[data-testid="onb-failure"]:not([data-held])');

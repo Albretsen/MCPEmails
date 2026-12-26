@@ -155,6 +155,7 @@
       },
       "password": {
         "labelApp": "App-passord",
+        "labelCode": "Autorisasjonskode",
         "labelMailbox": "Passord",
         "spaces": "Mellomrom gjør ingenting.",
         "show": "Vis",
@@ -196,6 +197,7 @@
         },
         "codeRequired": "{provider} trenger autorisasjonskoden fra e-postinnstillingene her, ikke innloggingspassordet ditt.",
         "twoStepPassword": "{provider} godtok ikke passordet. Hvis totrinnsbekreftelse er slått på, bruker du et app-passord.",
+        "checkSteps": "{provider} godtok ikke innloggingen. Sjekk den mot trinnene over.",
         "network": "Vi fikk ikke kontakt med MCPEmails. Sjekk tilkoblingen og prøv igjen.",
         "limit": "Dette arbeidsområdet har allerede alle innboksene planen inkluderer.",
         "sessionExpired": "Du ble logget ut. Logg inn igjen og kom tilbake til denne siden.",
@@ -222,7 +224,7 @@
           "adminGuide": "Googles veiledning for administratoren"
         },
         "kept": "Adressen står fortsatt, så et nytt forsøk er bare å lime inn.",
-        "held": "Er du sikker på at det stemmer? Trykk Koble til en gang til for å sende det.",
+        "held": "Er du sikker på at det stemmer? Trykk «Koble til» en gang til for å sende det.",
         "readOnly": "Koble til bare for lesing",
         "readOnlyNote": "AI-en kan lese og søke, men ikke sende.",
         "different": "Koble til en annen innboks",

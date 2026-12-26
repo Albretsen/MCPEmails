@@ -155,6 +155,7 @@
       },
       "password": {
         "labelApp": "Password per le app",
+        "labelCode": "Codice di autorizzazione",
         "labelMailbox": "Password",
         "spaces": "Gli spazi non sono un problema.",
         "show": "Mostra",
@@ -196,6 +197,7 @@
         },
         "codeRequired": "Qui {provider} richiede il codice di autorizzazione delle sue impostazioni di posta, non la tua password di accesso.",
         "twoStepPassword": "{provider} non ha accettato questa password. Se l'autenticazione a due fattori è attiva, usa una password per le app.",
+        "checkSteps": "{provider} non ha accettato queste credenziali. Controllale con i passaggi qui sopra.",
         "network": "Non siamo riusciti a raggiungere MCPEmails. Controlla la connessione e riprova.",
         "limit": "Questo workspace ha già tutte le caselle incluse nel suo piano.",
         "sessionExpired": "La sessione è stata chiusa. Accedi di nuovo, poi torna su questa pagina.",

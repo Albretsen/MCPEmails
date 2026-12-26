@@ -155,6 +155,7 @@
       },
       "password": {
         "labelApp": "Senha de app",
+        "labelCode": "Código de autorização",
         "labelMailbox": "Senha",
         "spaces": "Pode ter espaços.",
         "show": "Mostrar",
@@ -196,6 +197,7 @@
         },
         "codeRequired": "O {provider} precisa aqui do código de autorização das configurações de e-mail, não da sua senha de login.",
         "twoStepPassword": "O {provider} não aceitou essa senha. Se a autenticação de dois fatores estiver ativada, use uma senha de app.",
+        "checkSteps": "O {provider} não aceitou esses dados de login. Confira com os passos acima.",
         "network": "Não conseguimos alcançar o MCPEmails. Verifique sua conexão e tente de novo.",
         "limit": "Este espaço de trabalho já tem todas as caixas de entrada que o plano inclui.",
         "sessionExpired": "Sua sessão foi encerrada. Entre de novo e volte a esta página.",

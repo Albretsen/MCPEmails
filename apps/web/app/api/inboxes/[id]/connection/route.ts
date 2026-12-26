@@ -31,7 +31,7 @@ type InboxUpdate = Database['public']['Tables']['inboxes']['Update'];
  * Adding a half dials it, with the same transport fallback and relay retry the
  * connect route uses (see app/api/inboxes/imap/route.ts for the budget).
  */
-export const maxDuration = 90;
+export const maxDuration = 120;
 
 /**
  * PATCH /api/inboxes/[id]/connection

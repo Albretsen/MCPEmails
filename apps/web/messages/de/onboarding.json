@@ -155,6 +155,7 @@
       },
       "password": {
         "labelApp": "App-Passwort",
+        "labelCode": "Autorisierungscode",
         "labelMailbox": "Passwort",
         "spaces": "Leerzeichen sind kein Problem.",
         "show": "Anzeigen",
@@ -196,6 +197,7 @@
         },
         "codeRequired": "{provider} braucht hier den Autorisierungscode aus den E-Mail-Einstellungen, nicht Ihr Login-Passwort.",
         "twoStepPassword": "{provider} hat dieses Passwort nicht akzeptiert. Wenn die Zwei-Faktor-Authentifizierung eingeschaltet ist, verwenden Sie ein App-Passwort.",
+        "checkSteps": "{provider} hat diese Anmeldedaten nicht akzeptiert. Prüfen Sie sie anhand der Schritte oben.",
         "network": "MCPEmails ist gerade nicht erreichbar. Prüfen Sie Ihre Verbindung und versuchen Sie es noch einmal.",
         "limit": "Dieser Workspace hat bereits alle Postfächer, die sein Plan umfasst.",
         "sessionExpired": "Sie wurden abgemeldet. Melden Sie sich erneut an und kommen Sie dann auf diese Seite zurück.",

@@ -85,6 +85,15 @@ export function timedOutAtSignIn(failure: { code?: string | null; phase?: string
 }
 
 /**
+ * The server got the password: it accepted it, refused it, or went quiet over
+ * it. Whatever route or name led there is the right one, and its answer is the
+ * one to show.
+ */
+export function reachedSignIn(result: { ok?: boolean; code?: string | null; phase?: string | null }): boolean {
+  return result.ok === true || String(result.code ?? '').toUpperCase() === 'AUTH_FAILED' || timedOutAtSignIn(result);
+}
+
+/**
  * The standard transports, in the order they are worth trying.
  *
  * IMAP has exactly two in the wild. SMTP has three, and 25 is last because on

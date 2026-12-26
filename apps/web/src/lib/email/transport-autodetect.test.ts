@@ -7,6 +7,7 @@ import {
   detectTransport,
   isTransportFailure,
   shouldTryNextTransport,
+  reachedSignIn,
   timedOutAtSignIn,
   transportPlan,
 } from './transport-autodetect.ts';
@@ -218,6 +219,8 @@ test('a server that goes quiet with the password is not sent it again on another
   assert.equal(timedOutAtSignIn(slow), true);
   assert.equal(timedOutAtSignIn({ ...slow, phase: 'greeting' }), false);
   assert.equal(timedOutAtSignIn({ code: 'AUTH_FAILED', phase: 'authentication' }), false);
+  // Refused and accepted settle it just as well.
+  assert.deepEqual([slow, { code: 'AUTH_FAILED' }, { ok: true }, { ...slow, phase: 'tls' }, { code: 'TLS_HANDSHAKE_FAILED' }].map(reachedSignIn), [true, true, true, false, false]);
 
   const { tried, attempt } = scriptedAttempt({ '993/tls': slow, '143/starttls': { ok: true } });
   const outcome = await detectTransport(transportPlan('imap', { port: 993, security: 'tls' }), attempt, { now: () => 0 });

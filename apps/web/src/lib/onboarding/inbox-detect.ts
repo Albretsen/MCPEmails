@@ -341,7 +341,11 @@ export interface PanelGuide {
   provider: string;
   /** In the order to do them: `onboarding.steps.inbox.guide.<key>`, and the page for that step. */
   steps: { key: string; link: { id: PanelLinkId | 'account_security'; url: string } | null }[];
+  /** What the last step has them paste, for the field's label. Null: a password. */
+  secret: 'app' | 'code' | null;
 }
+
+const APP_PASSWORD_STEPS = ['appPassword', 'virginMedia', 'attKey'];
 
 /**
  * The provider's own steps for the IMAP, Zoho and Yandex panels, from the list
@@ -370,5 +374,6 @@ export function panelGuide(
     const step = steps[onImap ? keys.indexOf('imap') : steps.length - 1];
     step.link ??= { id: onImap ? 'imap_setting' : 'account_security', url: found.url };
   }
-  return { provider: found?.label ?? settings?.label ?? '', steps };
+  const secret = keys.includes('code') ? 'code' : keys.some((key) => APP_PASSWORD_STEPS.includes(key)) ? 'app' : null;
+  return { provider: found?.label ?? settings?.label ?? '', steps, secret };
 }
