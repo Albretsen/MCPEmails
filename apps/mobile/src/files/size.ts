@@ -3,12 +3,12 @@ import { ending } from './kind.ts';
 
 const number = (value: number, digits: number) => value.toLocaleString(dateLocale, { maximumFractionDigits: digits });
 
-/** "240 KB". Empty when nobody knows the size. */
+/** "240 KB". Empty when nobody knows the size. In thousands, like the phone's own lists of files. */
 export function fileSize(bytes: number | null | undefined) {
   if (!bytes || bytes < 0) return '';
-  if (bytes < 1024) return t('{size} B', { size: number(bytes, 0) });
-  // From here on the next unit reads better than "1024 KB".
-  return bytes < 1048576 - 512 ? t('{size} KB', { size: number(bytes / 1024, 0) }) : t('{size} MB', { size: number(bytes / 1048576, 1) });
+  if (bytes < 1000) return t('{size} B', { size: number(bytes, 0) });
+  // From here on the next unit reads better than "1000 KB".
+  return bytes < 999_500 ? t('{size} KB', { size: number(bytes / 1000, 0) }) : t('{size} MB', { size: number(bytes / 1_000_000, 1) });
 }
 
 /** "PDF · 240 KB": the second line of a file. */

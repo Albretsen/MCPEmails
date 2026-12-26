@@ -11,7 +11,7 @@ import { keepAnswer } from '../storage/start.ts';
 import type { Shelf } from '../storage/store.ts';
 import { undo } from '../ui/undo.ts';
 import { sameRequest } from './approval';
-import { createSettingsClient, within } from './client';
+import { createSettingsClient, editTime, within } from './client';
 import type { AppData, ApprovalChange, AttentionItem } from './contract';
 import { type Copies, createEdits, tellReturned } from './edits.ts';
 import { finish } from './extraTime';
@@ -63,7 +63,7 @@ export function useEdits(server: ReturnType<typeof useSettings>, { request, shel
     return {
       edits: createEdits({
         shelf, outbox, copies, name: randomUUID, data: account, refresh: () => now.current.server.reload(), load,
-        change: change => whole(35_000, signal => client.changeApproval(change, signal)),
+        change: change => whole(editTime(change), signal => client.changeApproval(change, signal)),
       }),
       inboxes: createInboxChanges({
         outbox, account, fresh: () => now.current.server.fresh(), load, show: data => now.current.server.accept(data),

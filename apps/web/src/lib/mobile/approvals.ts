@@ -415,8 +415,9 @@ async function keepEdit(ctx: MobileContext, { row, item, files: prior, source, s
 
 // Never save what this person could not then read, approve or edit again. New
 // words can turn a message with a kept part into an ordinary one, or back.
+// The lines above them count as well, such as the one with its listed files.
 function reviewable(ctx: MobileContext, row: Row, source: Record<string, unknown>, summary: Record<string, unknown>) {
-  const next = projection(ctx, row, source, summary);
+  const next = projection(ctx, row, source, summary, carried(source.attachments).listed);
   if (!next?.held && !next?.editable) throw new MobileError(400);
 }
 

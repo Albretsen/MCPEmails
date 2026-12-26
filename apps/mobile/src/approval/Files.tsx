@@ -7,7 +7,7 @@ import { fileRow, FileRows, useMarkSize } from '../files/FileRows';
 import { fileSize } from '../files/size.ts';
 import { SectionHeading } from '../settings/Rows';
 import { ErrorText } from '../ui/Air';
-import { maxBytes, maxFiles } from './attachmentProtocol';
+import { maxFiles, maxWithNew } from './attachmentProtocol';
 import type { LocalFiles } from './localFiles';
 import { Preparing, useAdding } from './AddFiles';
 
@@ -48,7 +48,7 @@ export function Files({ local, names, setNames, form, add, problem }: Props) {
       </View>
       <View style={s.note}>
         {wrong ? <ErrorText field message={wrong} />
-          : <Text style={{ fontSize: 14, lineHeight: 20, color: air.muted }}>{t('Up to {count} files, {size} in total.', { count: maxFiles, size: fileSize(maxBytes) })}</Text>}
+          : <Text style={{ fontSize: 14, lineHeight: 20, color: air.muted }}>{t('Up to {count} files, {size} in total.', { count: maxFiles, size: fileSize(maxWithNew) })}</Text>}
       </View>
     </View>
   );

@@ -142,7 +142,7 @@ export function createEditing(save: (base: Opened, change: Change) => Promise<Ed
         return true;
       }
       const latest = result.latest?.status === 'ok' ? result.latest.draft : undefined;
-      const ended = !['unavailable', 'reconnect', 'recipients'].includes(result.status);
+      const ended = !['unavailable', 'turned_down', 'reconnect', 'recipients'].includes(result.status);
       const retry = result.status === 'unavailable';
       set({ phase: 'failed', problem: saveProblem(result.status), retry, disconnected: result.status === 'reconnect',
         conflict: ended ? { latest, mine: result.status === 'changed' && !!latest, over: ['gone', 'sent', 'held'].includes(result.status) } : undefined });

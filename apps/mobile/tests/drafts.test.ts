@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
-import { hosted, NotAsked, WorkspaceUnavailable } from '../src/auth/accountTransport.ts';
+import { hosted, NotAsked, NotOurs, WorkspaceUnavailable } from '../src/auth/accountTransport.ts';
 import { parseListing, parseOpened, parseSending, type Listed, type Opened } from '../src/drafts/contract.ts';
 import { sampleRequest } from '../src/drafts/sample.ts';
 import { brief, createEditing, fieldsOf, statusOf, type Typing } from '../src/drafts/editing.ts';
@@ -341,6 +341,20 @@ test('a save whose answer was lost is settled by what the mailbox holds', async 
     assert.deepEqual(await after({ status }, new Error('not asked')).store.edit(opened(), typed), { status });
 });
 
+test('a save goes on by itself while it can still work out, and a refusal is said', async () => {
+  const save = (error: Error) => after(error, new Error('not asked')).store.edit(opened(), typed);
+  // This person can't change anything in the workspace any more.
+  for (const error of [failure(403), failure(409), new WorkspaceUnavailable('w')]) assert.deepEqual(await save(error), { status: 'refused' });
+  for (const error of [failure(400), failure(404), failure(413)]) assert.deepEqual(await save(error), { status: 'turned_down' });
+  for (const error of [failure(408), failure(429), failure(503), new NotOurs('Request failed'), new NotAsked('Account unavailable', true)])
+    assert.deepEqual(await save(error), { status: 'unavailable' });
+  const { editing, write } = editor(() => ({ status: 'turned_down' }));
+  write('Hello');
+  assert.equal(await editing.settle(Date.now() + 60_000), false);
+  const { phase, retry, dirty, conflict, problem } = editing.get();
+  assert.deepEqual([phase, retry, dirty, conflict, problem], ['failed', false, true, undefined, saveProblem('turned_down')]);
+});
+
 test('a search starts a new list and drops the answer to the previous one', async () => {
   const { store } = setup(async body => {
     if (body.q === 'slow') await new Promise(done => setTimeout(done, 20));
@@ -392,7 +406,7 @@ test('every cause of a refused send has its own words, and one from a newer serv
 
 test('every outcome has words, and days are newest first', () => {
   for (const status of ['uncertain', 'changed', 'gone'] as const) assert(sendProblem({ status }));
-  const problems = (['changed', 'replaced', 'gone', 'sent', 'held', 'unsupported', 'recipients', 'refused', 'reconnect', 'unavailable'] as const).map(saveProblem);
+  const problems = (['changed', 'replaced', 'gone', 'sent', 'held', 'unsupported', 'recipients', 'refused', 'turned_down', 'reconnect', 'unavailable'] as const).map(saveProblem);
   assert(problems.every(([title, message]) => title && message));
   assert.equal(new Set(problems.map(String)).size, problems.length);
   for (const why of ['sent', 'held', 'gone'] as const) assert.match(saveProblem(why)[1], /still here/);

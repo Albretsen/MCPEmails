@@ -200,7 +200,7 @@ A signed-in account has four tabs: Attention, [Drafts](drafts.md), Automations a
 - **Add files** offers the photo library, the camera and Files. The library is the system's picker and needs no access. The camera asks the first time it is chosen. When it was turned off, the app says how to turn it on. It is left out where there is none, such as in the iOS simulator, and before Android 10, where it would also need access to all files.
 - A photo is drawn anew as a JPEG, at most 2048 points on its longest side, and smaller until it fits. So nothing of the original goes along: not the place, the time or the name of the phone. A screenshot stays a PNG while it is small enough. Originals are deleted, also when something goes wrong. A picture chosen under Files is a file like any other and is sent as it is.
 - A photo is named after when it was added, such as `Photo 26 Dec 14.30.jpg`, in the language of the app. Two files never get the same name.
-- An email takes 10 files and 5 MB. The form says at once which file doesn't fit and how much is left. Save waits for a photo that is still being made ready.
+- An email takes 10 files, and all of them together can be 4 MB once one is added ([why](files.md#the-server)). The form says at once which file doesn't fit and how much is left. Save waits for a photo that is still being made ready.
 - Each file opens from its row, also one that was just added. The copies wait [with the other files](files.md#on-the-phone), and sign-out deletes them.
 
 **When it is sent** (`Schedule.tsx`, `quickTimes` in `scheduleUtils.ts`)
