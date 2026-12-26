@@ -89,6 +89,7 @@ import { pricingCompareHref } from '@/lib/billing/upgrade-intent.mjs';
 import { inboxCapOffer } from '@/lib/billing/inbox-cap-offer.mjs';
 import { founderCapCopy } from '@/lib/billing/founder-cap-copy.mjs';
 import FounderPriceNote from './FounderPriceNote';
+import { usePriceText } from './price-currency';
 import { multiInboxPromptVariant } from '@/lib/onboarding/multi-inbox-prompt.mjs';
 import { graceEndNote, showPlanSummary, usageMeterLevel as flowBMeterLevel } from '@/lib/onboarding/flow-b.mjs';
 import { PlanSummaryCard } from '../convert/PlanSummaryCard';
@@ -2000,6 +2001,7 @@ export function InboxesPage({ repairId = null, taskView = false, inboxes, planLi
   const historyDays = planLimits?.historyDays ?? 30;
   const t = useTranslations('dashboard');
   const { locale: appLocale } = useAppLocale();
+  const inCurrency = usePriceText();
   // The cap notice's interval copy and its annual buy label live beside the
   // modal's, in dashboardChrome, so the two surfaces cannot word the same
   // choice differently. They are read inside UpgradeIntervalChoice,
@@ -2299,7 +2301,7 @@ export function InboxesPage({ repairId = null, taskView = false, inboxes, planLi
                 color: 'var(--fg-3)',
                 lineHeight: 1.5,
               }}>
-                {t(capCopy.noticeBodyKey)}
+                {inCurrency(t(capCopy.noticeBodyKey))}
               </div>
               <ProPriceAppNotice plans={offer.offers.map(o => o.plan)} style={{ marginTop: 6 }} />
               <FounderPriceNote founder={capCopy.founder} size="sm" />
@@ -5917,6 +5919,7 @@ export function UsagePage({ usageData, planLimits, actionAllowance = null, strip
   // a conditional and hooks cannot live inside it.
   const [capInterval, setCapInterval] = useState('month');
   const { locale } = useAppLocale();
+  const inCurrency = usePriceText();
   const allowanceState = allowanceTileState(actionAllowance);
   const allowance = allowanceProgress(actionAllowance);
   const {
@@ -6028,7 +6031,7 @@ export function UsagePage({ usageData, planLimits, actionAllowance = null, strip
                 color: 'var(--fg-3)',
                 lineHeight: 1.5,
               }}>
-                {t(offer.bodyKey, copyValues)}
+                {inCurrency(t(offer.bodyKey, copyValues))}
               </div>
               {/* What $5 buys, in the Billing card's own words. */}
               <div style={{
@@ -6085,12 +6088,12 @@ export function UsagePage({ usageData, planLimits, actionAllowance = null, strip
                   whiteSpace: 'nowrap',
                 }}
               >
-                {upgradeCtaLabel(trc, {
+                {inCurrency(upgradeCtaLabel(trc, {
                   offer: annual,
                   interval: capInterval,
                   planName: planDisplayName(offer.plan),
                   monthlyLabel: t(offer.ctaKey),
-                })}
+                }))}
               </a>
             </div>
             {/* The action allowance is a Free-plan limit, so this button
@@ -6974,6 +6977,7 @@ function BillingSection({
   const businessMinPeople = stripePrices?.pro?.perPerson?.minPeople ?? null;
   const automaticUpgradeStarted = useRef(false);
   const { locale } = useAppLocale();
+  const inCurrency = usePriceText();
   // The quote an existing subscriber must accept before their live
   // subscription is re-priced: { planId, planName, interval, preview }.
   // Null whenever no dialog is open. See handleUpgrade.
@@ -7484,7 +7488,7 @@ function BillingSection({
               workspace on the subscription. Comped accounts pay nothing. */}
           {currentPlan === 'pro' && !compedScale && (
             <div style={{ fontFamily: 'var(--font-sans)', fontSize: 12, color: 'var(--fg-3)' }}>
-              {t('billing.businessMailboxRate')}
+              {inCurrency(t('billing.businessMailboxRate'))}
             </div>
           )}
           {allowanceLine && (
@@ -7641,7 +7645,7 @@ function BillingSection({
           >
             <div style={{ flex: '1 1 260px', minWidth: 0 }}>
               <div style={{ fontSize: 13, fontWeight: 500, color: 'var(--fg-1)', lineHeight: 1.5 }}>
-                {trc('seasonal.switchBody', switchValues)}
+                {inCurrency(trc('seasonal.switchBody', switchValues))}
               </div>
               <div style={{ fontSize: 11.5, color: 'var(--fg-3)', marginTop: 4 }}>
                 {trc('seasonal.ends', { date: switchValues.date, time: switchValues.time })}
@@ -7716,8 +7720,8 @@ function BillingSection({
                 const price = isCustom
                   ? null
                   : interval === 'year' && yearlyCents
-                  ? formatPriceCents(Math.round(yearlyCents / 12))
-                  : formatPriceCents(monthlyCents);
+                  ? inCurrency(formatPriceCents(Math.round(yearlyCents / 12)))
+                  : inCurrency(formatPriceCents(monthlyCents));
                 // The message writes its own "$"; hand it the bare amount.
                 const yearlyAnnualTotal = yearlyCents ? formatAmountCents(yearlyCents, locale) : null;
 
@@ -7757,15 +7761,15 @@ function BillingSection({
                       </div>
                       {perPerson && !isCustom && (
                         <div style={{ fontFamily: 'var(--font-sans)', fontSize: 11.5, color: 'var(--fg-3)', marginTop: 4, lineHeight: 1.4 }}>
-                          {t('billing.businessPerPersonNote', {
+                          {inCurrency(t('billing.businessPerPersonNote', {
                             price: formatAmountCents(monthlyCents, locale),
                             min: businessMinPeople,
-                          })}
+                          }))}
                         </div>
                       )}
                       {!isCustom && interval === 'year' && (
                         <div style={{ fontFamily: 'var(--font-sans)', fontSize: 11.5, color: 'var(--fg-3)', marginTop: 2 }}>
-                          {t('billing.billedYearly', { total: yearlyAnnualTotal })}
+                          {inCurrency(t('billing.billedYearly', { total: yearlyAnnualTotal }))}
                         </div>
                       )}
                       {/* India (inr.ts): the INR price checkout charges, when on. */}
@@ -7797,7 +7801,7 @@ function BillingSection({
                       {(perPerson && plan.seatFeatureKeys ? plan.seatFeatureKeys : plan.featureKeys).map(featKey => (
                         <li key={featKey} style={{ display: 'flex', alignItems: 'flex-start', gap: 6 }}>
                           <Icon name="check" size={12} color="var(--mint-600)" style={{ flexShrink: 0, marginTop: 2 }} />
-                          <span>{t(featKey)}</span>
+                          <span>{inCurrency(t(featKey))}</span>
                         </li>
                       ))}
                     </ul>

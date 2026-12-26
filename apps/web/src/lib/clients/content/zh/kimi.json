@@ -6,7 +6,7 @@
     "https://www.kimi.com/en/help/plugins-and-skills/overview (where plugins work, Kimi Claw and Kimi Plus, credits, the + and / entry points)",
     "https://www.kimi.com/features/plugins (Kimi's own Email, Outlook and Gmail plugins)",
     "https://www.kimi.com/code/docs/en/kimi-code-cli/customization/mcp.html (~/.kimi-code/mcp.json, /mcp-config login, /mcp, Ask When Needed mode)",
-    "Kimi web app interface strings on www.kimi.ai and www.kimi.com, read 2026-12-26 (Custom plugin, Custom, Install, Connect, Connected, Use in chat, both connection error messages, the 120 second wait for the sign-in window)",
+    "Kimi web app interface strings on www.kimi.ai and www.kimi.com, read 2026-12-26 (Custom plugin, Created by me, 自定义, Install, Install MCPEmails, MCPEmails installed, App, Connect, Connected, Use in chat, the model menu with Instant, K3.2 Flash and K3.1 Pro, Switched to an available model, both connection error messages, the 120 second wait for the sign-in window)",
     "Platform research report p11 and the platform plan, 2026-12-26 (sign-in methods on kimi.ai and kimi.com, the prompt text)",
     "apps/web/src/lib/clients/content/en/manus.json (shared limits and FAQ copy)",
     "apps/web/src/lib/connect/content/zh/qq.json, netease-163.json and tencent-exmail.json (where each mailbox issues its authorization code or client password)"
@@ -23,7 +23,7 @@
     "meta0": "1 个邮箱永久免费",
     "meta1": "OAuth 登录，不需要 API 密钥",
     "meta2": "邮件实时读取，不存储",
-    "answer": "Kimi 连接邮箱的方法：登录 kimi.com（海外用 kimi.ai），打开“插件”，点击“自定义插件”，把 MCP 服务器地址 https://mcpemails.com/api/mcp 发给 Kimi，并说明用 OAuth 登录、不需要 API 密钥。插件创建好后点击“安装”，再点击“连接”，2 分钟内在 MCPEmails 页面确认授权。Kimi Work 的做法相同；Kimi Code 把地址写进 ~/.kimi-code/mcp.json，再运行 /mcp-config login mcpemails。"
+    "answer": "Kimi 连接邮箱的方法：登录 kimi.com（海外用 kimi.ai），打开“插件”，点击“自定义插件”，在模型菜单里选 K3.2 Flash，把 MCP 服务器地址 https://mcpemails.com/api/mcp 发给 Kimi，并说明用 OAuth 登录、不需要 API 密钥。点击回复末尾卡片上的“安装”，2 分钟内在 MCPEmails 页面确认授权；授权页面没有自己打开时，点击“连接”。Kimi Work 的做法相同；Kimi Code 把地址写进 ~/.kimi-code/mcp.json，再运行 /mcp-config login mcpemails。"
   },
   "method": {
     "title": "Kimi 的连接方式：OAuth 登录，不需要 API 密钥",
@@ -41,15 +41,15 @@
     },
     {
       "h": "让 Kimi 创建插件",
-      "p": "登录 <code>kimi.com</code>（海外用户用 <code>kimi.ai</code>），打开“插件”，点击“自定义插件”。Kimi 会新开一个对话，输入框里已经写好“请帮我创建插件，需求或来源是：”。在后面补上 <code>https://mcpemails.com/api/mcp</code>，并说明这是远程 MCP 服务器，用 OAuth 登录，不需要 API 密钥；也可以换成下方的提示词，然后发送。如果是从本页的按钮进入 Kimi，提示词已经在输入框里，确认已登录后发送。Kimi 没有开始创建插件时，回到“插件”，从“自定义插件”重新开始。"
+      "p": "登录 <code>kimi.com</code>（海外用户用 <code>kimi.ai</code>），打开“插件”，点击“自定义插件”。Kimi 会新开一个对话，输入框里已经写好“请帮我创建插件，需求或来源是：”。在后面补上 <code>https://mcpemails.com/api/mcp</code>，并说明这是远程 MCP 服务器，用 OAuth 登录，不需要 API 密钥；也可以换成下方的提示词。发送之前，先在输入框右下角的模型菜单里选 K3.2 Flash，免费账户也能用；选 Instant 的话，Kimi 能写出插件却发布不了，也就没有插件可以安装。如果是从本页的按钮进入 Kimi，提示词已经在输入框里，确认已登录、选好模型后发送。Kimi 没有开始创建插件时，回到“插件”，从“自定义插件”重新开始。"
     },
     {
       "h": "安装插件",
-      "p": "再次打开“插件”，在“自定义”页签（Kimi 帮助文档里叫“个人”）找到刚创建的插件，点击“安装”。"
+      "p": "Kimi 的回复末尾有一张新插件的卡片。点击卡片上的“安装”，再在“安装 MCPEmails”对话框里点击“安装”。这个插件也列在“插件”的最后一个页签“自定义”里（英文界面叫“Created by me”）。"
     },
     {
       "h": "2 分钟内完成连接",
-      "p": "安装后会弹出已安装的提示，点击其中的“连接”。浏览器会弹出 <code>mcpemails.com</code> 的授权窗口：登录，选择只读或更高的权限，选好 Kimi 可以使用的邮箱，然后确认。Kimi 只等 2 分钟，超时后提示“连接失败，请重试”，这时再点一次“连接”。"
+      "p": "安装之后，MCPEmails 的授权窗口可能会自己弹出。没有弹出时，点击“连接”：“已安装 MCPEmails”对话框里有这个按钮，插件页面的“应用”部分也有。在 <code>mcpemails.com</code> 的窗口里登录，选择只读或更高的权限。授权页面默认选中所有已连接的邮箱，只想让 Kimi 使用其中一个邮箱的话，在确认之前改好，之后也可以到 MCPEmails 控制台的 API 密钥页面修改。Kimi 只等 2 分钟，超时后提示“连接失败，请重试”，这时再点一次“连接”。"
     },
     {
       "h": "在对话中使用",
@@ -93,8 +93,8 @@
       "p": "Kimi 插件市场里有官方的 Email 和 Outlook 插件，Kimi 也发布过 Gmail 插件，具体以你的账户里显示的为准。只用一个邮箱时，它们可能就够用。有这些需要时再接入 MCPEmails：在同一个插件里连接多个邮箱；连接 QQ邮箱、163 邮箱、腾讯企业邮箱、自有域名邮箱这类支持 IMAP 的邮箱；按邮箱设置权限；邮件先写草稿，确认后再发送。"
     },
     {
-      "h": "找不到插件时，先看模型和模式",
-      "p": "Kimi 帮助文档写明，Kimi Claw 和 Kimi Plus 会话中暂不支持插件；使用 K3.1 Pro、K3 等模型和 Agent 集群时，以及在深度研究、构建应用、PPT 场景中，都可以使用插件。手机端可以从输入框的“+”或 <code>/</code> 进入插件，而创建自定义插件的方法，帮助文档只写了网页版和 Kimi Work。文档还提到，部分插件的调用会消耗会员积分。"
+      "h": "没有出现插件时，先换掉 Instant，再看模式",
+      "p": "选 Instant 的话，Kimi 能写出插件却发布不了，所以没有可以安装的插件：在模型菜单里改选 K3.2 Flash，再让 Kimi 创建一次。免费账户选 K3.1 Pro，Kimi 可能回复当前对话的人太多、订阅后可以优先使用。对话为了使用插件而切换模型时，Kimi 会提示“已为你切换到可用的模型”，这是正常现象。Kimi 帮助文档写明，Kimi Claw 和 Kimi Plus 会话中暂不支持插件；使用 K3.1 Pro、K3 等模型和 Agent 集群时，以及在深度研究、构建应用、PPT 场景中，都可以使用插件。手机端可以从输入框的“+”或 <code>/</code> 进入插件，而创建自定义插件的方法，帮助文档只写了网页版和 Kimi Work。文档还提到，部分插件的调用会消耗会员积分。"
     },
     {
       "h": "Kimi Code 默认会先询问",
@@ -109,7 +109,7 @@
   "faq": [
     {
       "q": "Kimi 怎么连接邮箱？",
-      "a": "登录 kimi.com（海外用 kimi.ai），打开“插件”，点击“自定义插件”，把 https://mcpemails.com/api/mcp 发给 Kimi，说明用 OAuth 登录、不需要 API 密钥。插件创建好后点击“安装”，再点击“连接”，2 分钟内在 MCPEmails 页面确认授权。之后 Kimi 可以在你连接的邮箱里读取、搜索、起草、发送和整理邮件。"
+      "a": "登录 kimi.com（海外用 kimi.ai），打开“插件”，点击“自定义插件”，在模型菜单里选 K3.2 Flash，把 https://mcpemails.com/api/mcp 发给 Kimi，说明用 OAuth 登录、不需要 API 密钥。点击回复末尾卡片上的“安装”，2 分钟内在 MCPEmails 页面确认授权；授权页面没有自己打开时，点击“连接”。之后 Kimi 可以在你连接的邮箱里读取、搜索、起草、发送和整理邮件。"
     },
     {
       "q": "Kimi 可以收发邮件吗？",

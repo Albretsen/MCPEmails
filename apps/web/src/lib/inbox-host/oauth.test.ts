@@ -69,6 +69,7 @@ nodeMock.module('@/lib/inbox-host/mailboxes', {
   namedExports: {
     listMailboxes: async () => ({ workspaces }),
     providerButtons: (next: string) => html`<a class="btn" href="/auth/outlook?next=${encodeURIComponent(next)}">Continue with Microsoft</a>`,
+    otherMailboxes: html`<p>Mailbox somewhere else?</p>`,
   },
 });
 
@@ -352,6 +353,7 @@ test('without a usable mailbox the page offers the providers and no Allow', asyn
     workspaces = [{ ...workspaces[0], mailboxes }];
     const document = await (await get(ask())).text();
     assert.match(document, /Continue with Microsoft/);
+    assert.match(document, /Mailbox somewhere else\?/);
     assert.doesNotMatch(document, /value="allow"|name="csrf"/);
     assert.match(document, /value="cancel"/);
     const next = new URL(decode(/href="(\/auth\/outlook[^"]*)"/.exec(document)![1]), ISSUER).searchParams.get('next')!;
@@ -360,6 +362,7 @@ test('without a usable mailbox the page offers the providers and no Allow', asyn
   workspaces[0].canConnect = false;
   const document = await (await get(ask())).text();
   assert.doesNotMatch(document, /Continue with Microsoft/);
+  assert.doesNotMatch(document, /Mailbox somewhere else/);
   assert.match(document, /Ask an owner or admin/);
 });
 

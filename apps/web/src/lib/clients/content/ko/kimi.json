@@ -6,7 +6,7 @@
     "https://www.kimi.com/en/help/plugins-and-skills/overview (where plugins work, Kimi Claw and Kimi Plus, credits, the + and / entry points)",
     "https://www.kimi.com/features/plugins (Kimi's own Email, Outlook and Gmail plugins)",
     "https://www.kimi.com/code/docs/en/kimi-code-cli/customization/mcp.html (~/.kimi-code/mcp.json, /mcp-config login, /mcp, Ask When Needed mode)",
-    "Kimi web app interface strings on www.kimi.ai and www.kimi.com, read 2026-12-26 (Custom plugin, Custom, Install, Connect, Connected, Use in chat, both connection error messages, the 120 second wait for the sign-in window)",
+    "Kimi web app interface strings on www.kimi.ai and www.kimi.com, read 2026-12-26 (Custom plugin, Created by me, 自定义, Install, Install MCPEmails, MCPEmails installed, App, Connect, Connected, Use in chat, the model menu with Instant, K3.2 Flash and K3.1 Pro, Switched to an available model, both connection error messages, the 120 second wait for the sign-in window)",
     "Platform research report p11 and the platform plan, 2026-12-26 (sign-in methods on kimi.ai and kimi.com, the prompt text)",
     "apps/web/src/lib/clients/content/en/manus.json (shared limits and FAQ copy)",
     "apps/web/src/lib/connect/content/zh/qq.json, netease-163.json and tencent-exmail.json (where each mailbox issues its authorization code or client password)"
@@ -23,7 +23,7 @@
     "meta0": "메일함 1개 계속 무료",
     "meta1": "OAuth 방식, API 키 불필요",
     "meta2": "이메일은 실시간으로 가져오며 저장하지 않습니다",
-    "answer": "Kimi에 이메일을 연결하려면 kimi.ai(중국 본토에서는 kimi.com)에서 Plugins를 열고 Custom plugin을 클릭한 다음, MCP 서버 URL https://mcpemails.com/api/mcp 를 Kimi에게 보내면서 OAuth로 로그인하고 API 키는 필요 없다고 알려 주세요. Kimi가 만든 플러그인을 설치하고 Connect를 클릭한 뒤 2분 안에 MCPEmails 페이지에서 접근을 승인하세요. Kimi Work도 같은 방법으로 플러그인을 만들고, Kimi Code는 ~/.kimi-code/mcp.json에 URL을 넣은 다음 /mcp-config login mcpemails를 실행합니다."
+    "answer": "Kimi에 이메일을 연결하려면 kimi.ai(중국 본토에서는 kimi.com)에서 Plugins를 열고 Custom plugin을 클릭하고 모델 메뉴에서 K3.2 Flash를 선택한 다음, MCP 서버 URL https://mcpemails.com/api/mcp 를 Kimi에게 보내면서 OAuth로 로그인하고 API 키는 필요 없다고 알려 주세요. Kimi의 답변 끝에 나오는 카드에서 Install을 클릭하고 2분 안에 MCPEmails 페이지에서 접근을 승인하세요. 페이지가 저절로 열리지 않으면 Connect를 클릭하세요. Kimi Work도 같은 방법으로 플러그인을 만들고, Kimi Code는 ~/.kimi-code/mcp.json에 URL을 넣은 다음 /mcp-config login mcpemails를 실행합니다."
   },
   "method": {
     "title": "Kimi의 연결 방식: OAuth, API 키 불필요",
@@ -41,15 +41,15 @@
     },
     {
       "h": "Kimi에게 플러그인 만들기 요청",
-      "p": "<code>kimi.ai</code>(중국 본토에서는 <code>kimi.com</code>)에 로그인하고 <b>Plugins</b>를 연 다음 <b>Custom plugin</b>을 클릭하세요. <b>Help me create a plugin. The requirement or source is:</b>가 미리 입력된 채팅이 열립니다. 여기에 <code>https://mcpemails.com/api/mcp</code>를 덧붙이고 OAuth로 로그인하며 API 키가 필요 없는 원격 MCP 서버라고 적거나, 아래 프롬프트를 대신 사용해 보내세요. 이 페이지의 버튼으로 Kimi에 들어왔다면 프롬프트가 이미 메시지 입력란에 들어 있습니다. 로그인되어 있는지 확인하고 보내세요. Kimi가 플러그인을 만들지 않고 답하면 <b>Plugins</b>로 돌아가 <b>Custom plugin</b>부터 다시 시작하세요."
+      "p": "<code>kimi.ai</code>(중국 본토에서는 <code>kimi.com</code>)에 로그인하고 <b>Plugins</b>를 연 다음 <b>Custom plugin</b>을 클릭하세요. <b>Help me create a plugin. The requirement or source is:</b>가 미리 입력된 채팅이 열립니다. 여기에 <code>https://mcpemails.com/api/mcp</code>를 덧붙이고 OAuth로 로그인하며 API 키가 필요 없는 원격 MCP 서버라고 적거나, 아래 프롬프트를 대신 사용하세요. 보내기 전에 메시지 입력란 오른쪽 아래의 모델 메뉴에서 <b>K3.2 Flash</b>를 선택하세요. 무료 계정에서도 됩니다. <b>Instant</b>는 플러그인을 작성하지만 게시하지 못해서 설치할 것이 생기지 않습니다. 이 페이지의 버튼으로 Kimi에 들어왔다면 프롬프트가 이미 메시지 입력란에 들어 있습니다. 로그인되어 있는지 확인하고 모델을 선택한 뒤 보내세요. Kimi가 플러그인을 만들지 않고 답하면 <b>Plugins</b>로 돌아가 <b>Custom plugin</b>부터 다시 시작하세요."
     },
     {
       "h": "플러그인 설치",
-      "p": "<b>Plugins</b>를 다시 열고 <b>Custom</b> 아래에서 새 플러그인을 찾으세요(Kimi 도움말 페이지에서는 이 탭을 <b>Personal</b>이라고 부릅니다). <b>Install</b>을 클릭하세요."
+      "p": "Kimi의 답변 끝에 새 플러그인 카드가 나옵니다. 카드에서 <b>Install</b>을 클릭하고, <b>Install MCPEmails</b> 대화 상자에서 <b>Install</b>을 한 번 더 클릭하세요. 플러그인은 <b>Plugins</b>의 마지막 탭인 <b>Created by me</b>(중국어 화면에서는 <b>自定义</b>)에도 있습니다."
     },
     {
       "h": "2분 안에 연결",
-      "p": "플러그인이 설치되었다는 대화 상자가 나타납니다. <b>Connect</b>를 클릭하세요. <code>mcpemails.com</code> 팝업 창이 열리면 로그인하고, 읽기 전용 또는 더 넓은 수준과 Kimi가 접근할 메일함을 선택한 다음 승인하세요. Kimi는 2분 동안 기다린 뒤 <b>Connection failed. Please try again.</b>을 표시합니다. 이 메시지가 보이면 <b>Connect</b>를 한 번 더 클릭하세요."
+      "p": "설치 직후 MCPEmails 승인 창이 저절로 열릴 수 있습니다. 열리지 않으면 <b>MCPEmails installed</b> 대화 상자나 플러그인 페이지의 <b>App</b> 섹션에서 <b>Connect</b>를 클릭하세요. <code>mcpemails.com</code> 창에서 로그인하고 읽기 전용 또는 더 넓은 수준을 선택하세요. 연결된 메일함은 처음부터 모두 선택되어 있습니다. Kimi가 메일함 하나만 쓰게 하려면 승인하기 전에 여기에서 바꾸거나, 나중에 MCPEmails 대시보드의 API 키에서 바꾸세요. Kimi는 2분 동안 기다린 뒤 <b>Connection failed. Please try again.</b>을 표시합니다. 이 메시지가 보이면 <b>Connect</b>를 한 번 더 클릭하세요."
     },
     {
       "h": "채팅에서 사용",
@@ -93,8 +93,8 @@
       "p": "Kimi의 플러그인 마켓플레이스에는 자체 Email, Outlook, Gmail 플러그인이 있으며, 무엇이 보이는지는 지역과 계정에 따라 다릅니다. 메일함이 하나뿐이라면 그것으로 충분할 수 있습니다. MCPEmails는 그 밖의 경우를 위한 것입니다. 여러 메일함을 플러그인 하나에 담고, iCloud, Yahoo, QQ, 163, 자체 도메인처럼 IMAP을 지원하는 모든 서비스를 연결하며, 접근 범위를 메일함마다 정하고, 메일이 나가기 전에 승인 단계를 둘 수 있습니다."
     },
     {
-      "h": "플러그인이 보이지 않으면 모델과 모드를 확인하세요",
-      "p": "Kimi 도움말에 따르면 플러그인은 Kimi Claw와 Kimi Plus 대화에서는 지원되지 않고, K3.1 Pro, K3 등의 모델, Agent Swarm, 그리고 Deep Research, Build, PPT 시나리오에서 작동합니다. 휴대폰에서는 입력란의 <b>+</b> 또는 <code>/</code>로 플러그인을 엽니다. 커스텀 플러그인 만들기는 웹과 Kimi Work에 대해서만 설명되어 있습니다. 도움말에는 일부 플러그인 호출이 멤버십 크레딧을 사용한다는 내용도 있습니다."
+      "h": "플러그인이 보이지 않으면 Instant 대신 다른 모델을 고르고 모드를 확인하세요",
+      "p": "<b>Instant</b>는 플러그인을 작성하지만 게시하지 못해서 설치할 것이 나타나지 않습니다. 모델 메뉴에서 <b>K3.2 Flash</b>를 선택하고 다시 요청하세요. 무료 계정에서 <b>K3.1 Pro</b>는 지금 채팅하는 사람이 너무 많고 구독하면 우선 처리된다고 답할 수 있습니다. 채팅이 플러그인 때문에 모델을 바꾸면 Kimi가 <b>Switched to an available model</b>을 표시하는데, 정상입니다. Kimi 도움말에 따르면 플러그인은 Kimi Claw와 Kimi Plus 대화에서는 지원되지 않고, K3.1 Pro, K3 등의 모델, Agent Swarm, 그리고 Deep Research, Build, PPT 시나리오에서 작동합니다. 휴대폰에서는 입력란의 <b>+</b> 또는 <code>/</code>로 플러그인을 엽니다. 커스텀 플러그인 만들기는 웹과 Kimi Work에 대해서만 설명되어 있습니다. 도움말에는 일부 플러그인 호출이 멤버십 크레딧을 사용한다는 내용도 있습니다."
     },
     {
       "h": "Kimi Code는 모드를 바꾸지 않는 한 먼저 묻습니다",
@@ -109,7 +109,7 @@
   "faq": [
     {
       "q": "Kimi에 이메일을 어떻게 연결하나요?",
-      "a": "kimi.ai(중국 본토에서는 kimi.com)에서 Plugins를 열고 Custom plugin을 클릭한 다음, Kimi에게 https://mcpemails.com/api/mcp 를 보내면서 OAuth로 로그인하고 API 키는 필요 없다고 알려 주세요. 만들어진 플러그인을 설치하고 Connect를 클릭한 뒤 2분 안에 MCPEmails 페이지에서 접근을 승인하세요. 그러면 Kimi가 연결한 메일함에서 메일을 읽고, 검색하고, 초안을 쓰고, 보내고, 정리할 수 있습니다."
+      "a": "kimi.ai(중국 본토에서는 kimi.com)에서 Plugins를 열고 Custom plugin을 클릭하고 모델 메뉴에서 K3.2 Flash를 선택한 다음, Kimi에게 https://mcpemails.com/api/mcp 를 보내면서 OAuth로 로그인하고 API 키는 필요 없다고 알려 주세요. Kimi의 답변 끝에 나오는 카드에서 Install을 클릭하고 2분 안에 MCPEmails 페이지에서 접근을 승인하세요. 페이지가 저절로 열리지 않으면 Connect를 클릭하세요. 그러면 Kimi가 연결한 메일함에서 메일을 읽고, 검색하고, 초안을 쓰고, 보내고, 정리할 수 있습니다."
     },
     {
       "q": "Kimi에는 이미 Gmail, Outlook, Email 플러그인이 있는데 왜 이것을 추가하나요?",

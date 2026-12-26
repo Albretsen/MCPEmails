@@ -996,6 +996,9 @@ function cancelReasonLinks(
 function cancelIsMonthly(payload: LifecyclePayload): boolean {
   if (payload.interval) return payload.interval === 'month';
   if (!payload.planId || payload.amountCents == null || payload.amountCents <= 0) return false;
+  // The catalogue is in USD and EUR has the same digits. In any other currency
+  // the comparison means nothing: 49900 paise is a month, not a year.
+  if (!['usd', 'eur'].includes((payload.currency ?? 'usd').toLowerCase())) return false;
   const plan = PLANS[payload.planId];
   if (!plan?.yearlyPriceCents) return false;
   return payload.amountCents < plan.yearlyPriceCents / 2;

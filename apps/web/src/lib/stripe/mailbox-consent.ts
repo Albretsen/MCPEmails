@@ -1,3 +1,5 @@
+import { formatMinorUnits } from '@/lib/money/minor-units';
+import { amountOnPrice } from '@/lib/stripe/billed-amount';
 import { mailboxCopy } from '@/lib/stripe/mailbox-copy';
 import { createHmac } from 'node:crypto';
 import type Stripe from 'stripe';
@@ -88,22 +90,24 @@ export async function mailboxConsent(input: Input): Promise<Result> {
         subscription: sub.id,
         subscription_details: { items, proration_behavior: 'always_invoice', proration_date: date },
       }),
-      stripe.prices.retrieve(price),
+      stripe.prices.retrieve(price, { expand: ['currency_options'] }),
     ]);
-    if (rate.unit_amount == null || rate.currency !== preview.currency || !rate.recurring) return unavailable;
+    // The add-on is a USD price with currency options, so a EUR customer's rate
+    // is on the option, not on `rate.currency`.
+    const unitAmount = amountOnPrice(rate, preview.currency);
+    if (unitAmount == null || !rate.recurring) return unavailable;
     const approval = { subscription: sub.id, from, quantity, price, date };
     const member = redeem ? userId : input.forMember;
     const scope = member ? ['member', member] : target;
-    const signature = sign([approval, owner, workspaceId, scope, renewal, preview.amount_due, preview.currency, rate.unit_amount]);
+    const signature = sign([approval, owner, workspaceId, scope, renewal, preview.amount_due, preview.currency, unitAmount]);
     const expected = date + '.' + signature;
     if (consent === expected) return { approval };
     if (redeem) return { error: copy.owner };
 
-    const money = new Intl.NumberFormat(copy.locale, { style: 'currency', currency: preview.currency });
     return { quote: {
       copy, token: expected,
-      due: money.format(preview.amount_due / 100),
-      rate: money.format(rate.unit_amount / 100) + ' ' + (rate.recurring.interval === 'year' ? copy.year : copy.month),
+      due: formatMinorUnits(preview.amount_due, preview.currency, copy.locale),
+      rate: formatMinorUnits(unitAmount, preview.currency, copy.locale) + ' ' + (rate.recurring.interval === 'year' ? copy.year : copy.month),
       renewal: new Date(renewal * 1000).toLocaleDateString(copy.locale, { timeZone: 'UTC', dateStyle: 'long' }),
     } };
   } catch (error) {
