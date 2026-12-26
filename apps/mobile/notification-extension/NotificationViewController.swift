@@ -247,14 +247,14 @@ final class NotificationViewController: UIViewController, UNNotificationContentE
             guard let self, let current = self.display, self.generation == ticket else { return }
             if !self.authorized(current) {
               self.reset()
-              self.message(NSLocalizedString("Open MCPEmails to check the latest status.", comment: ""))
+              self.message(NSLocalizedString("Open MCPEmails to see what happened to it.", comment: ""))
               return
             }
           }
         }
       } catch {
         guard let self, ticket == self.generation else { return }
-        self.message(NSLocalizedString("Open MCPEmails to check the latest status.", comment: ""))
+        self.message(NSLocalizedString("Open MCPEmails to see what happened to it.", comment: ""))
       }
     }
   }
@@ -288,7 +288,7 @@ final class NotificationViewController: UIViewController, UNNotificationContentE
           let approve = state.decision(action: action, request: requestID, ref: reference),
           authorized(state) else {
       reset()
-      refused(NSLocalizedString("Open MCPEmails to check the latest status.", comment: ""))
+      refused(NSLocalizedString("Open MCPEmails to see what happened to it.", comment: ""))
       completion(.doNotDismiss)
       return
     }
@@ -302,7 +302,7 @@ final class NotificationViewController: UIViewController, UNNotificationContentE
       guard let self, self.generation == ticket else { return }
       guard self.authorized(state) else {
         self.reset()
-        self.refused(NSLocalizedString("Unlock and open MCPEmails to check the latest status.", comment: ""))
+        self.refused(NSLocalizedString("Unlock and open MCPEmails to see what happened to it.", comment: ""))
         return
       }
       do {
@@ -312,7 +312,7 @@ final class NotificationViewController: UIViewController, UNNotificationContentE
       } catch {
         guard ticket == self.generation else { return }
         self.extensionContext?.notificationActions = [self.review]
-        self.refused(NSLocalizedString("Couldn’t confirm. Open MCPEmails to check the latest status.", comment: ""))
+        self.refused(NSLocalizedString("Couldn’t confirm. Open MCPEmails to see what happened to it.", comment: ""))
       }
     }
   }

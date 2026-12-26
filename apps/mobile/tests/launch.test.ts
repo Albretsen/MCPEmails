@@ -3,7 +3,6 @@ import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { test } from 'node:test';
 import { catalogs, languages } from '../src/i18n/index.ts';
-import own from '../src/i18n/launch.ts';
 import { pressedRequest, readPress, shortcuts } from '../src/launch/shortcuts.ts';
 import { widgetValue } from '../src/launch/widget.ts';
 import { tabIcons } from '../src/navigation/tabs.ts';
@@ -100,27 +99,28 @@ test('Android has an icon for every action on the app icon', () => {
 });
 
 const translated = new Set(catalogs.flatMap(catalog => Object.keys(catalog)));
-const { androidStrings, files, folder } = createRequire(import.meta.url)('../scripts/android-strings.cjs') as {
-  androidStrings(language: string): Record<string, string>; files: Record<string, Record<string, string>>; folder(language: string): string;
-};
+const load = createRequire(import.meta.url);
+const { androidStrings, folder } = load('../scripts/android-strings.cjs') as { androidStrings(language: string): Record<string, string>; folder(language: string): string };
+const { iosStrings } = load('../scripts/ios-strings.cjs') as { iosStrings(language: string): Record<string, string> };
 test('what Android shows outside the app says the same as the app in every language', () => {
-  const names = Object.values(files).flatMap(Object.keys);
-  for (const key of Object.values(files).flatMap(Object.values)) assert.ok(translated.has(key), key);
-  for (const language of languages) for (const [file, text] of Object.entries(androidStrings(language)))
+  for (const language of languages) for (const [file, text] of Object.entries(androidStrings(language))) {
     assert.equal(readFileSync(`${folder(language)}/${file}`, 'utf8'), text, `${language}: run node scripts/android-strings.cjs`);
+    assert.doesNotMatch(text, /[{}@]|undefined|></, language);
+  }
+  const names = [...Object.values(androidStrings('en')).join('').matchAll(/name="(\w+)"/g)].map(([, name]) => name);
   const used = readdirSync(native, { recursive: true, encoding: 'utf8' }).filter(file => /\.kt$|\.xml$/.test(file) && !/_strings\.xml$/.test(file))
-    .flatMap(file => [...readFileSync(native + file, 'utf8').matchAll(/(?:R\.string\.|@string\/)(widget_\w+)/g)].map(([, name]) => name));
+    .flatMap(file => [...readFileSync(native + file, 'utf8').matchAll(/(?:R\.string\.|@string\/)((?:widget|mcp)_\w+)/g)].map(([, name]) => name));
   assert.deepEqual([...new Set(used)].sort(), names.sort());
 });
 
-test('every text of the iPhone widget comes with it, translated', () => {
-  const script = readFileSync('scripts/ios-strings.cjs', 'utf8');
-  const code = readdirSync('widget-extension').filter(file => file.endsWith('.swift'))
-    .map(file => readFileSync('widget-extension/' + file, 'utf8')).join('\n').replace(/\/\/.*/g, '');
-  const texts = [...code.matchAll(/\bt\("([^"]+)"/g), ...code.matchAll(/"(Expires [^"]+)"/g)].map(([, text]) => text);
-  assert.ok(texts.length > 10);
-  for (const text of texts) {
-    assert.ok(translated.has(text), text);
-    assert.ok(text in own || script.includes(`'${text}'`), text);
+test('every text in the native code of the iPhone app comes with it, translated', () => {
+  const swift = ['widget-extension', 'notification-extension', 'notify-extension', 'modules/air-preview/ios'].flatMap(place =>
+    readdirSync(place).filter(file => file.endsWith('.swift')).map(file => readFileSync(`${place}/${file}`, 'utf8'))).join('\n').replace(/^\s*\/\/.*/gm, '');
+  const texts = [/\bt\("([^"\\]+)"/g, /"(Expires [^"]+)"/g, /NSLocalizedString\("([^"]+)"/g, /Self\.text\("([^"]+)"/g]
+    .flatMap(call => { const found = [...swift.matchAll(call)].map(([, text]) => text); assert.ok(found.length > 1, String(call)); return found; });
+  for (const language of languages) {
+    const strings = iosStrings(language);
+    for (const text of texts) assert.ok(strings[text]?.trim(), `${language} ${text}`);
   }
+  for (const text of texts) assert.ok(translated.has(text), text);
 });
