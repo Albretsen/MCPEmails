@@ -404,6 +404,22 @@ test('a second edit names a file as the server does, once it has it', async () =
   assert.deepEqual(phone.server.asked[1].draft!.attachments, [{ id: 'server-0', name: 'notes.txt', mime: 'text/plain', size: 3 }]);
 });
 
+test('a second edit in another order, with a new file that looks like the one it replaces, mixes nothing up', async () => {
+  const phone = setup();
+  const app = phone.start();
+  let go = () => {};
+  phone.server.hold = new Promise(resolve => { go = resolve; });
+  const file = (name: string, text: string) => ({ name, mime: 'text/plain', bytes: bytes(text) });
+  const first = ['a.txt', 'b.txt', 'c.txt'].map(name => file(name, 'abc'));
+  await app.save({ attachments: first.map(({ name }) => name) }, first);
+  await settle();
+  const [, b, c] = app.shown()!.draft!.attachments!;
+  await app.save({ attachments: ['c.txt', 'a.txt', 'b.txt'] }, [c, file('a.txt', 'xyz'), b]);
+  go();
+  await settle();
+  assert.deepEqual(phone.server.asked[1].draft!.attachments!.map(file => 'id' in file ? file.id : new TextDecoder().decode(file.bytes)), ['server-2', 'xyz', 'server-1']);
+});
+
 test('a file that is gone from the phone is said to be, and the rest comes back', async () => {
   const phone = setup();
   phone.server.online = false;
@@ -461,6 +477,15 @@ test('typed text stays as long as there is something to save it to, or somebody 
     const moved = phone.shelf().get<RequestTyping>('typed/' + requestKey(next))!;
     assert.deepEqual([moved.item, moved.base, moved.next, moved.why], [next, next, typing.next, why && 'changed']);
   }
+
+  // Not over what somebody has typed there by now.
+  const phone = setup();
+  const app = phone.start();
+  const newer: RequestTyping = { item: next, box, base: next, next: { ...typing.next, summary: 'Typed since' } };
+  phone.type(typing);
+  phone.shelf().set('typed/' + requestKey(next), newer);
+  void app.tidy(account([next], [{ ...(expired as object), renewedAs: 'again' }]));
+  assert.deepEqual([phone.typed(), phone.shelf().get('typed/' + requestKey(next))], [undefined, newer]);
 });
 
 test('the number of a request goes with the request', async () => {
@@ -482,6 +507,20 @@ test('a request that nobody here may change any more is not queued', async () =>
   phone.server.seen = { ...phone.server.seen!, canWrite: false };
   assert.deepEqual(await app.save({ summary: 'Mine' }, undefined, opened).then(result => 'why' in result && result.why), 'locked');
   assert.deepEqual(app.outbox.snapshot(), []);
+});
+
+test('an edit that waited is not sent once nobody here may change the request any more, and its text comes back', async () => {
+  for (const change of [{ canWrite: false }, { attention: [request({ canDecide: false })] }]) {
+    const phone = setup();
+    phone.server.online = false;
+    const app = phone.start();
+    await app.save({ summary: 'Mine' });
+    phone.server.truth = { ...phone.server.truth, ...change };
+    phone.server.online = true;
+    await phone.reload();
+    await app.tick();
+    assert.deepEqual([phone.server.asked, app.outbox.snapshot(), app.returned().map(({ why, next }) => [why, next.summary])], [[], [], [['locked', 'Mine']]]);
+  }
 });
 
 test('how a formatted email looks is not shown for other words', async () => {

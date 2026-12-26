@@ -7,8 +7,8 @@ export type Courier<Value, Done = unknown, Why = unknown> = {
   deliver: (value: Value) => Promise<Answer<Done, Why>>;
   /** Two changes of the same thing, before anybody was asked for either. The first one says what they were made from. */
   merge: (first: Value, second: Value) => Value;
-  /** A change made after the one before it was asked for, once that one has become `done`. */
-  after: (value: Value, done: Done) => Value;
+  /** A change made after the `first` one was asked for, once that one has become `done`. */
+  after: (value: Value, done: Done, first: Value) => Value;
   /** The server doesn’t take it. It goes back to where it was made, with the reason. */
   back: (value: Value, why: Why | undefined) => void;
 };
@@ -79,7 +79,7 @@ export function createOutbox(memory: Memory, { pauses = [2000, 5000, 15_000, 30_
       const rest = entries.filter(other => other !== entry);
       quiet = 0;
       if (typeof answer === 'object' && 'done' in answer) {
-        change(rest.map(other => same(kind, target)(other) ? { ...other, value: courier.after(other.value, answer.done) } : other));
+        change(rest.map(other => same(kind, target)(other) ? { ...other, value: courier.after(other.value, answer.done, entry.value) } : other));
       } else {
         // Whatever was made on top of it goes back as well. It is the newest, so it holds everything.
         const newest = rest.findLast(same(kind, target)) ?? entry;

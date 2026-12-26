@@ -179,11 +179,11 @@ export function createEdits({ shelf, outbox, copies, name, data, refresh, load, 
       return { refused: result };
     },
     merge: (first, second) => ({ ...second, item: first.item }),
-    after: (edit, done) => {
+    after: (edit, done, first) => {
       const { attachments } = edit.change.draft;
-      // The server has these files now, and calls them something else.
-      const there = attachments?.map(file => fileKey(file) && done.draft?.attachments?.find(({ name, mime, size }) =>
-        name === file.name && mime === file.mime && size === file.size) || file);
+      // The server has the files of the first one now, in the same order, and calls them something else.
+      const had = first.change.draft.attachments ?? [];
+      const there = attachments?.map(file => fileKey(file) && done.draft?.attachments?.[had.findIndex(({ id }) => id === file.id)] || file);
       return { ...edit, item: done, change: { ...edit.change, draft: { ...edit.change.draft, ...(there ? { attachments: there } : {}) } } };
     },
     back({ item, box, change }, refused) {
