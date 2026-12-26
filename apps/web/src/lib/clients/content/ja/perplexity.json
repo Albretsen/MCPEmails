@@ -3,30 +3,30 @@
     "apps/web/components/dashboard/Pages.jsx (MCP_CLIENTS) + apps/web/messages/en/dashboard.json (clients.*)",
     "apps/web/app/.well-known/oauth-authorization-server/route.ts",
     "apps/web/app/api/oauth/register/route.ts",
-    "https://www.perplexity.ai/help-center/en/articles/13915507-adding-custom-remote-connectors",
-    "https://www.perplexity.ai/help-center/en/articles/11502712-local-and-remote-mcps-for-perplexity",
+    "https://www.perplexity.ai/help-center/en/articles/13915507-adding-custom-remote-connectors (read 2026-12-26: Plugins, Add custom, Add MCP connector, Remote, Name, MCP server URL, Advanced, Add as plugin, Connect)",
+    "https://www.perplexity.ai/help-center/en/articles/11502712-local-and-remote-mcps-for-perplexity (read 2026-12-26: Mac app path; perplexity computer connectors create and connect)",
+    "https://www.perplexity.ai/help-center/en/articles/2026091802-troubleshooting-connectors (read 2026-12-26: plans, + then Use a plugin, @ mention, Academic view, pop-ups and cookies)",
+    "https://www.perplexity.ai/help-center/en/articles/10354759-why-can-t-i-see-focus-mode-on-my-search-bar (Focus mode and the source picker were removed)",
     "https://www.perplexity.ai/help-center/en/articles/2026100703-where-did-connectors-and-skills-go",
-    "https://www.perplexity.ai/help-center/en/articles/2026091802-troubleshooting-connectors",
-    "https://www.perplexity.ai/changelog/what-we-shipped---march-13-2026",
-    "https://www.perplexity.ai/help-center/en/articles/14818152-connecting-perplexity-with-morningstar"
+    "https://www.perplexity.ai/plugins (2026-12-26: no Add custom button signed out; no catalogue entry for Yahoo, iCloud, Fastmail or IMAP)"
   ],
   "meta": {
     "title": "Perplexityにメールを接続：カスタムMCPコネクタの設定",
-    "description": "カスタムリモートコネクタで、Perplexityに本物の受信トレイを追加できます。URLを1つ貼り付けてOAuthを選び、ログインするだけ。APIキーは不要です。Pro、Max、Enterpriseで使えます。"
+    "description": "カスタムMCPコネクタで、Perplexityに本物の受信トレイを追加できます。有料アカウントにログインし、URLを1つ貼り付けて接続するだけ。APIキーは不要です。Pro、Max、Enterpriseで使えます。"
   },
   "hero": {
     "eyebrow": "Perplexity + メール",
     "titleLine1": "受信トレイをPerplexityに接続",
     "titleLine2": "カスタムコネクタとして",
-    "lead": "Webの情報と並べて、自分のメールについてもPerplexityに質問できます。接続済みのすべての受信トレイで、メールの閲覧、検索、送信、返信、転送、予約送信、整理ができます。",
+    "lead": "PerplexityにはGmailとOutlookの純正コネクタがありますが、カタログにはYahoo、iCloud、Fastmail、通常のIMAPメールボックス用のものがありません。MCPEmailsなら、Pro、Max、Enterpriseプランでこれらをカスタムコネクタとして追加できます。URLを1つ貼り付けてログインすれば、Webの情報と並べて、自分のメールについてもPerplexityに質問できます。無料アカウントではカスタムコネクタを追加できません。",
     "meta0": "受信トレイ1つはずっと無料",
     "meta1": "OAuth認証、APIキー不要",
     "meta2": "メールはその場で取得、保存はしません",
-    "answer": "PerplexityのPro、Max、Enterpriseプランで「Plugins」を開き、「Add custom」、「Connector」、「Add MCP connector」の順に選びます。「Remote」を選んで「MCP Server URL」にhttps://mcpemails.com/api/mcpを貼り付け、「Authentication」でOAuthを選んで「Add」をクリックします。最後にコネクタのカードをクリックしてMCPEmailsにログインします。"
+    "answer": "PerplexityのPro、Max、Enterpriseのアカウントにログインして「Plugins」を開き、「Add custom」、「Add MCP connector」の順に選びます。「Name」にMCPEmails、「MCP server URL」に https://mcpemails.com/api/mcp を入力し、尋ねられたら「Remote」を選びます。リスクに関するチェックボックスにチェックを入れて「Add as plugin」をクリックし、プラグインのページで「Connect」をクリックしてMCPEmailsにログインします。"
   },
   "method": {
     "title": "Perplexityの接続方法：OAuth、APIキー不要",
-    "body": "Perplexityのカスタムリモートコネクタは、ディスカバリー付きのOAuth 2.0に対応しています。MCPEmailsはエンドポイントを<code>/.well-known/oauth-authorization-server</code>で公開しています。Perplexityは<b>RFC 7591の動的クライアント登録</b>で自身を登録するため、Client IDやClient Secretを作成する必要はなく、S256による<b>認可コードとPKCE</b>で認可します。トークンには同意画面で承認したスコープだけが含まれます。アクセストークンの有効期間は1時間で、自動で更新されます。ダッシュボードの「APIキー」に<code>OAuth:</code>とクライアント名の形で表示され、そこから接続を取り消せます。"
+    "body": "Perplexityのカスタムリモートコネクタは、ディスカバリー付きのOAuth 2.0に対応しています。MCPEmailsはエンドポイントを<code>/.well-known/oauth-authorization-server</code>で公開しています。Perplexityは当社のサーバーに対して自動で自身を示すため、Client IDやClient Secretを作成する必要はなく、S256による<b>認可コードとPKCE</b>で認可します。トークンには同意画面で承認したスコープだけが含まれます。アクセストークンの有効期間は1時間で、自動で更新されます。ダッシュボードの「APIキー」に<code>OAuth:</code>とクライアント名の形で表示され、そこから接続を取り消せます。"
   },
   "setup": [
     {
@@ -34,34 +34,53 @@
       "p": "mcpemails.comで新規登録し（カード登録は不要）、ダッシュボードの「受信トレイ」でメールボックスを接続します。受信トレイ1つはずっと無料です。"
     },
     {
-      "h": "PerplexityでAdd customを開く",
-      "p": "perplexity.aiでサイドバーの<b>Plugins</b>（プラグイン）を開き、<b>Add custom</b>（カスタムを追加）、<b>Connector</b>（コネクタ）、<b>Add MCP connector</b>（MCPコネクタを追加）の順に選びます。以前のメニューが表示される場合は、代わりに<b>Customize</b>、<b>Connectors</b>に進んでください。"
+      "h": "PerplexityにログインしてAdd customを開く",
+      "p": "まずPerplexityの有料アカウントにログインします。ログアウトした状態では、Pluginsのページに<b>Add custom</b>（カスタムを追加）ボタンが表示されません。次にサイドバーの<b>Plugins</b>（プラグイン）を開くか、<code>https://www.perplexity.ai/plugins</code>にアクセスし、<b>Add custom</b>、<b>Add MCP connector</b>（MCPコネクタを追加）の順に選びます。Macアプリでは、<b>Add custom</b>、<b>Connector</b>、<b>Add MCP connector</b>の順です。"
     },
     {
       "h": "サーバーを入力",
-      "p": "<b>Remote</b>（リモート）を選び、<b>Name</b>（名前）にMCPEmailsなどと入力して、<b>MCP Server URL</b>に<code>https://mcpemails.com/api/mcp</code>を貼り付けます。<b>Authentication</b>（認証）を<b>OAuth</b>に、<b>Transport</b>を<b>Streamable HTTP</b>にします。PerplexityがこちらのOAuthエンドポイントを検出して自身を登録するので、Client IDやClient Secretを入力する必要はありません。"
+      "p": "ダイアログにRemoteとLocalが表示された場合は、<b>Remote</b>（リモート）を選びます。<b>Name</b>（名前）にMCPEmailsなどと入力し、<b>MCP server URL</b>に<code>https://mcpemails.com/api/mcp</code>を貼り付けます。<b>Advanced</b>はそのままにします。OAuth、Streamable HTTP、Publicが既定値で、Client IDやClient Secretを入力する必要はありません。"
     },
     {
       "h": "追加してログイン",
-      "p": "確認のチェックボックスにチェックを入れて<b>Add</b>（追加）をクリックします。続けてコネクタのカードをクリックして認証を始め、MCPEmailsにログインして、Perplexityに持たせたいスコープを承認します。"
+      "p": "カスタムコネクタにはリスクが伴う場合があることを理解した、という内容のチェックボックスにチェックを入れ、<b>Add as plugin</b>をクリックします。開いたプラグインのページで<b>Connect</b>をクリックし、MCPEmailsにログインして、Perplexityに持たせたいスコープを承認します。ボタンが<b>Add</b>（追加）になっている場合は、コネクタのカードをクリックしてログインします。"
     },
     {
       "h": "質問ごとに選ぶ",
-      "p": "新しい質問を始めて<code>@MCPEmails</code>と入力するか、検索ボックスの<b>+</b>アイコンをクリックし、<b>Connectors and sources</b>（コネクタとソース）を開いてMCPEmailsを選びます。あとは、今日届いたメッセージは何か、のようにメールについて質問します。"
+      "p": "新しい質問を始めて<code>@MCPEmails</code>と入力するか、検索ボックスの<b>+</b>をクリックして<b>Use a plugin</b>を選びます。あとは、今日届いたメッセージは何か、のようにメールについて質問します。"
     }
   ],
+  "fallback": {
+    "eyebrow": "Perplexity CLI",
+    "title": "Perplexity CLIからメールを追加する",
+    "sub": "Perplexity CLIを使えば、同じカスタムコネクタをターミナルから追加できます。",
+    "steps": [
+      {
+        "h": "コネクタを作成",
+        "p": "<code>perplexity computer connectors create \"MCPEmails\" --url https://mcpemails.com/api/mcp</code>を実行します。ログイン方法の既定はOAuthです。"
+      },
+      {
+        "h": "接続してログイン",
+        "p": "<code>perplexity computer connectors connect \"MCPEmails\"</code>を実行し、ブラウザーに開くMCPEmailsのページでアクセスを承認します。"
+      },
+      {
+        "h": "接続を確認",
+        "p": "セッション内で<code>/connectors</code>と入力すると、コネクタの確認と管理ができます。"
+      }
+    ]
+  },
   "gotchas": [
     {
       "h": "無料アカウントではカスタムコネクタを使えない",
-      "p": "PerplexityのカスタムMCPサーバーは、Pro、Max、Enterpriseプランで使えます。Enterpriseでは、管理者が<b>Allow members to add custom connectors</b>（メンバーによるカスタムコネクタの追加を許可）を有効にしない限り、メンバーは自分のカスタムコネクタを追加できません。この設定は初期状態でオフです。管理者が組織全体のためにMCPEmailsを一度だけ追加することもできます。"
+      "p": "PerplexityのカスタムMCPサーバーは、Pro、Max、Enterpriseプランで使えます。Enterpriseでは、管理者が<b>Allow members to add custom connectors</b>（メンバーによるカスタムコネクタの追加を許可）を有効にしない限り、メンバーは自分のカスタムコネクタを追加できません。この設定は初期状態でオフです。"
     },
     {
       "h": "コネクタを追加しただけでは使われない",
-      "p": "画面によっては、コネクタの選択欄や@メンションでそのチャットに選んだコネクタしか呼び出しません。また、SourcesやFocusがWeb、Academic、Socialだけに設定されていると、Perplexityは接続済みのアプリを呼び出さずにWebから回答するため、受信トレイが見えていないように見えます。接続を疑う前に、この2点を確認してください。"
+      "p": "画面によっては、そのチャットに選んだコネクタしか呼び出しません。<b>+</b>、<b>Use a plugin</b>の順に選ぶか、@メンションでMCPEmailsを選んでください。Computerでは<code>/</code>と入力し、PluginsからMCPEmailsを選びます。別画面のAcademicでは、接続済みのアプリがまったく呼び出されない場合があります。接続を疑う前に、これらを確認してください。"
     },
     {
-      "h": "設定はモバイルではなくWebで",
-      "p": "Perplexityによると、コネクタはWebでは使えてもモバイルではまだ使えない場合があります。MCPEmailsはブラウザーでperplexity.aiから追加してください。認可がいつまでも完了しない場合は、perplexity.aiのポップアップとクロスサイトCookieを許可してください。広告ブロッカーがOAuthのウィンドウを止めることがあります。"
+      "h": "設定はスマートフォンではなくパソコンで",
+      "p": "MCPEmailsは、ブラウザーでperplexity.aiから、Macアプリから、またはPerplexity CLIから追加してください。Perplexityのヘルプには、スマートフォンアプリでカスタムコネクタを追加する方法の説明がなく、コネクタはWebでは使えてもモバイルではまだ使えない場合があるとも書かれています。認可がいつまでも完了しない場合は、perplexity.aiのポップアップとクロスサイトCookieを許可してください。広告ブロッカーがOAuthのウィンドウを止めることがあります。"
     }
   ],
   "limits": [
@@ -72,7 +91,7 @@
   "faq": [
     {
       "q": "Perplexityにメールを接続するには？",
-      "a": "「Plugins」を開き、「Add custom」、「Connector」、「Add MCP connector」の順に選びます。「Remote」を選んで「MCP Server URL」にhttps://mcpemails.com/api/mcpを貼り付け、「Authentication」をOAuthにして「Add」をクリックし、コネクタのカードをクリックしてMCPEmailsにログインします。質問するときは@MCPEmailsと入力するか、「Connectors and sources」で選びます。"
+      "a": "有料アカウントにログインして「Plugins」を開き、「Add custom」、「Add MCP connector」の順に選びます。名前を入力し、「MCP server URL」に https://mcpemails.com/api/mcp を貼り付け、リスクに関するチェックボックスにチェックを入れて「Add as plugin」をクリックします。続いてプラグインのページで「Connect」をクリックし、MCPEmailsにログインします。質問するときは@MCPEmailsと入力するか、+をクリックして「Use a plugin」を選びます。"
     },
     {
       "q": "Perplexityのどのプランが必要ですか？",
@@ -80,7 +99,7 @@
     },
     {
       "q": "PerplexityにはAPIキーが必要ですか？",
-      "a": "いいえ。コネクタのカードをクリックするとPerplexityがOAuthフローを実行し、MCPEmailsは動的クライアント登録に対応しているので、Client ID、Client Secret、キーを貼り付ける必要はありません。OAuthに対応していない他のクライアント向けにはBearerキーも用意しています。"
+      "a": "いいえ。「Connect」をクリックするとPerplexityがOAuthフローを実行し、当社のサーバーに対して自動で自身を示すので、Client ID、Client Secret、キーを貼り付ける必要はありません。OAuthに対応していない他のクライアント向けにはBearerキーも用意しています。"
     },
     {
       "q": "この方法でPerplexityが使えるメールボックスは？",

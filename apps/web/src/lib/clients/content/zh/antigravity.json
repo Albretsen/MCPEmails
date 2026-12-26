@@ -1,26 +1,28 @@
 {
   "_sources": [
     "apps/web/app/.well-known/oauth-authorization-server/route.ts",
-    "https://antigravity.google/docs/mcp",
+    "https://antigravity.google/docs/mcp (read 2026-12-26: Plugins, Installed, MCP Servers, Add MCP Server, + Custom; Knowledge Work layout; agy mcp add; serverUrl; authorization code)",
+    "https://antigravity.google/docs/remote-agents (web and mobile take Marketplace plugins only)",
+    "https://antigravity.google/docs/marketplace/",
     "Production initialize records from Antigravity clients (client_name antigravity-client), 2026-11 to 2026-12"
   ],
   "meta": {
     "title": "将邮箱连接到 Google Antigravity：远程 MCP 设置",
-    "description": "在 mcp_config.json 中添加一条 serverUrl 配置，或运行一条 agy 命令，即可为 Google Antigravity 接入邮件 MCP 服务器。支持 Gmail、Outlook、iCloud 和 IMAP。"
+    "description": "为 Google Antigravity 添加邮件 MCP 服务器：在应用的 Plugins 中添加，或运行一条 agy 命令，或写入一条 serverUrl 配置，智能体就能读取、搜索和发送邮件。支持 Gmail、Outlook、iCloud 和 IMAP。"
   },
   "hero": {
     "eyebrow": "Antigravity + 邮件",
     "titleLine1": "把你的邮箱连接到 Antigravity",
     "titleLine2": "作为远程 MCP 服务器",
-    "lead": "Antigravity 支持远程 MCP 服务器。只需添加一条 serverUrl 配置接入 MCPEmails，它的智能体就能在应用、IDE 或 CLI 中读取、搜索、发送、回复、转发、定时发送和整理你的邮件，无论邮箱是 Gmail、Outlook、Microsoft 365、iCloud、Yahoo 还是普通 IMAP。",
+    "lead": "Antigravity 支持远程 MCP 服务器。在应用的 Plugins 中添加 MCPEmails，或运行一条 agy 命令，或写入一条 serverUrl 配置，它的智能体就能读取、搜索、发送、回复、转发、定时发送和整理你的邮件，无论邮箱是 Gmail、Outlook、Microsoft 365、iCloud、Yahoo 还是普通 IMAP。网页版和手机版 Antigravity 只接受 Marketplace 插件，所以请在桌面应用、IDE 或 CLI 中添加。",
     "meta0": "1 个收件箱永久免费",
     "meta1": "OAuth，无需 API 密钥",
     "meta2": "邮件实时获取，从不存储",
-    "answer": "要把邮箱连接到 Google Antigravity，请在 ~/.gemini/config/mcp_config.json 中添加一条 mcpServers 配置，把 serverUrl 设为 https://mcpemails.com/api/mcp；或者在 Antigravity CLI 中运行 agy mcp add --type http mcpemails https://mcpemails.com/api/mcp。然后选择 Authenticate 并登录 MCPEmails。Antigravity 不支持 Gemini CLI 使用的 httpUrl 字段。"
+    "answer": "要把邮箱连接到 Google Antigravity，请在 Antigravity 应用中依次打开 Plugins、Installed、MCP Servers，点击 Add MCP Server，再点击 + Custom，然后在 Server URL 中填入 https://mcpemails.com/api/mcp。在 Antigravity CLI 中，则运行 agy mcp add --type http mcpemails https://mcpemails.com/api/mcp。然后选择 Authenticate 并登录 MCPEmails。在 mcp_config.json 中，字段名是 serverUrl：Antigravity 不支持 Gemini CLI 使用的 httpUrl 字段。"
   },
   "method": {
     "title": "Antigravity 如何连接：OAuth，或在 headers 中放 API 密钥",
-    "body": "Antigravity 会自动处理远程 MCP 服务器的 OAuth。它通过 <b>Dynamic Client Registration</b> 或客户端元数据文档自行注册，并使用 <b>authorization code 加 PKCE</b> 完成授权，所以你无需创建客户端 ID 或客户端密钥。登录之后，应用可能会要求你粘贴一个授权码。API 密钥同样可用：添加一个 <code>headers</code> 配置，把 <code>Authorization</code> 设为 <code>Bearer</code> 加上你的 MCPEmails API 密钥。"
+    "body": "Antigravity 会自动处理远程 MCP 服务器的 OAuth。它通过 <b>Dynamic Client Registration</b> 或客户端元数据文档自行注册，并使用 <b>authorization code 加 PKCE</b> 完成授权，所以你无需创建客户端 ID 或客户端密钥。登录之后，你需要把浏览器中显示的 OAuth 授权码粘贴回 Antigravity。API 密钥同样可用：添加一个 <code>headers</code> 配置，把 <code>Authorization</code> 设为 <code>Bearer</code> 加上你的 MCPEmails API 密钥。"
   },
   "setup": [
     {
@@ -28,20 +30,20 @@
       "p": "在 mcpemails.com 创建账户，无需绑卡，然后打开 Dashboard、Inboxes，连接你的智能体要使用的邮箱。1 个收件箱永久免费。"
     },
     {
-      "h": "打开 MCP 配置",
-      "p": "全局文件是 <code>~/.gemini/config/mcp_config.json</code>。仅对单个工作区生效时，使用 <code>.agents/mcp_config.json</code>。在 IDE 中，点击智能体面板顶部的 <b>…</b>，然后依次点击 <b>MCP Servers</b>、<b>Manage MCP Servers</b> 和 <b>View raw config</b>。"
-    },
-    {
-      "h": "用 serverUrl 添加服务器",
-      "p": "把下面的配置添加到 <code>mcpServers</code> 下。远程服务器使用的字段是 <code>serverUrl</code>，值为 <code>https://mcpemails.com/api/mcp</code>。"
+      "h": "在 Antigravity 应用中添加",
+      "p": "打开 <b>Plugins</b>，再打开 <b>Installed</b>，向下滚动到 <b>MCP Servers</b>。点击 <b>Add MCP Server</b>（+），然后点击 <b>+ Custom</b>。在 <b>Server URL</b> 中填入 <code>https://mcpemails.com/api/mcp</code>，点击 <b>Continue</b>。核对名称，<b>OAuth client</b> 保持 <b>Automatic</b>，然后点击 <b>Add</b>。"
     },
     {
       "h": "或者从 Antigravity CLI 添加",
       "p": "运行 <code>agy mcp add --type http mcpemails https://mcpemails.com/api/mcp</code>。"
     },
     {
+      "h": "或者编辑 mcp_config.json",
+      "p": "把下面的配置添加到 <code>~/.gemini/config/mcp_config.json</code> 的 <code>mcpServers</code> 下；只对单个工作区生效时，添加到 <code>.agents/mcp_config.json</code>。远程服务器使用的字段是 <code>serverUrl</code>。在 IDE 中，点击智能体面板顶部的 <b>…</b>，然后依次点击 <b>MCP Servers</b>、<b>Manage MCP Servers</b> 和 <b>View raw config</b>。"
+    },
+    {
       "h": "认证",
-      "p": "在该服务器上选择 <b>Authenticate</b>。在 CLI 中，请先输入 <code>/mcp</code>。Antigravity 会在浏览器中打开 MCPEmails 登录页。选择访问级别，如果 Antigravity 要求授权码，再把授权码粘贴回去。"
+      "p": "在应用中，点击 MCP Servers 下这个服务器旁边的 <b>Authenticate</b>。在 CLI 中，输入 <code>/mcp</code>，选中这个服务器并选择 <b>Authenticate</b>。Antigravity 会在浏览器中打开 MCPEmails 登录页。选择访问级别，复制浏览器显示的 OAuth 授权码，粘贴到 Antigravity 中并点击 <b>Submit</b>。"
     }
   ],
   "gotchas": [
@@ -50,12 +52,12 @@
       "p": "Antigravity 读取 <code>serverUrl</code>，<code>url</code> 也可以。<code>httpUrl</code> 和 <code>sseUrl</code> 字段不受支持，所以从 Gemini CLI 的 settings.json 复制来的配置会添加一个永远连不上的服务器。"
     },
     {
-      "h": "Google 的旧页面给出了不同的配置路径",
-      "p": "Google 的一些旧页面写的是 <code>~/.gemini/antigravity/mcp_config.json</code>。全局文件是 <code>~/.gemini/config/mcp_config.json</code>，而 <code>.agents/mcp_config.json</code> 存放单个工作区的服务器。如果 MCPEmails 出现在一个项目里却没出现在另一个项目里，请检查配置写在了哪个文件中。"
+      "h": "Installed 标签页中没有 MCP Servers",
+      "p": "Knowledge Work 布局只显示插件，会隐藏 <b>MCP Servers</b>。请把 <b>Settings</b>、<b>General</b>、<b>Interface Layout</b> 切换为 <b>Software Engineering</b>，或在 CLI 中使用 <code>/mcp</code>。网页版和手机版 Antigravity 只接受 Marketplace 插件，无法在那里添加自定义服务器。"
     },
     {
-      "h": "可能会要求你粘贴授权码",
-      "p": "Antigravity 会自行处理 OAuth 登录，但在你于浏览器中批准访问之后，应用可能会要求你粘贴一个授权码。把它从浏览器复制出来，粘贴到 Antigravity 中即可完成。"
+      "h": "Antigravity 会要求你粘贴 OAuth 授权码",
+      "p": "Antigravity 会自行处理 OAuth 登录，但最后一步需要一个代码。在浏览器中批准访问后，复制 OAuth 授权码，粘贴到 <b>Enter authorization code</b> 输入框并点击 <b>Submit</b>。在 CLI 中，把它粘贴到终端里。"
     },
     {
       "h": "没有浏览器？把 API 密钥放进 headers",
@@ -70,11 +72,11 @@
   "faq": [
     {
       "q": "Antigravity 支持远程 MCP 服务器吗？",
-      "a": "支持。Antigravity 通过 mcp_config.json 中的 serverUrl 配置（url 也可以）连接远程 MCP 服务器，并自动处理 OAuth 登录。httpUrl 和 sseUrl 字段不受支持。这适用于 Antigravity 应用、IDE 和 CLI。"
+      "a": "支持。Antigravity 通过 mcp_config.json 中的 serverUrl 配置（url 也可以）连接远程 MCP 服务器，并自动处理 OAuth 登录。httpUrl 和 sseUrl 字段不受支持。这适用于 Antigravity 应用、IDE 和 CLI。网页版和手机版 Antigravity 只接受 Marketplace 插件。"
     },
     {
       "q": "如何把邮箱连接到 Antigravity？",
-      "a": "在 ~/.gemini/config/mcp_config.json 的 mcpServers 下添加一条配置，把 serverUrl 设为 https://mcpemails.com/api/mcp，然后在该服务器上选择 Authenticate 并登录 MCPEmails。之后 Antigravity 的智能体就能读取、搜索、发送、回复、转发、起草、定时发送和整理你已连接的每个收件箱中的邮件。"
+      "a": "在 Antigravity 应用中，依次打开 Plugins、Installed、MCP Servers，点击 Add MCP Server，再点击 + Custom，然后在 Server URL 中填入 https://mcpemails.com/api/mcp。也可以在 ~/.gemini/config/mcp_config.json 的 mcpServers 下添加一条配置，把 serverUrl 设为这个地址。然后在该服务器上选择 Authenticate 并登录 MCPEmails。之后 Antigravity 的智能体就能读取、搜索、发送、回复、转发、起草、定时发送和整理你已连接的每个邮箱中的邮件。"
     },
     {
       "q": "Antigravity 的 MCP 配置文件在哪里？",
@@ -86,7 +88,7 @@
     },
     {
       "q": "Antigravity 能读取 Outlook、Gmail 或 iCloud 邮件吗？",
-      "a": "能。MCPEmails 通过 Sign in with Microsoft 连接 Outlook.com 和 Microsoft 365，用应用专用密码连接 Gmail、iCloud、Fastmail（也可用 Fastmail 登录）、Yahoo、Zoho 和 Yandex，并通过 IMAP 和 SMTP 连接其他任意邮箱。Microsoft 工作账户可能需要 IT 批准一次。"
+      "a": "能。Antigravity 的 Marketplace 中有 Google 提供的 Gmail 插件。MCPEmails 通过 Sign in with Microsoft 连接 Outlook.com 和 Microsoft 365，用应用专用密码连接 Gmail、iCloud、Fastmail（也可用 Fastmail 登录）、Yahoo、Zoho 和 Yandex，并通过 IMAP 和 SMTP 连接其他任意邮箱。Microsoft 工作账户可能需要 IT 批准一次。"
     },
     {
       "q": "可以用 API 密钥代替 OAuth 吗？",

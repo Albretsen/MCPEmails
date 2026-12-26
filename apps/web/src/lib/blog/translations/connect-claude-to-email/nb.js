@@ -4,7 +4,7 @@ const translation = {
     'Slik kobler du Claude til iCloud, Yahoo, Outlook eller en hvilken som helst IMAP-innboks via MCP, også kontoene du leser i Apple Mail. Rundt to minutter, ingen kode, ingenting lagres.',
   coverAlt:
     'Koble Claude til Gmail, Outlook, iCloud, Fastmail, Yahoo, Zoho og IMAP-e-post med MCPEmails',
-  content: `Claude kan lese, søke i, organisere og sende e-post, men trenger en MCP-server for å nå en ekte innboks. MCPEmails er broen: koble til en innboks én gang, legg ett sikkert endepunkt til i Claude, og Claude får et konsekvent sett med e-postverktøy på tvers av Gmail, Outlook og Microsoft 365, iCloud, Fastmail, Yahoo, Zoho og andre IMAP-leverandører.
+  content: `For å koble Claude til e-posten din kobler du postkassen til MCPEmails én gang, legger deretter MCPEmails til i Claude med én knapp og logger inn. Det fungerer med iCloud, Yahoo, Outlook, Gmail, Fastmail, Zoho og alle andre IMAP-postkasser, også kontoer du leser i Apple Mail. Claudes egne connectors dekker Gmail og Microsoft 365. MCPEmails legger til de andre leverandørene, samler flere postkasser i én samtale og lar deg kreve godkjenning før noe sendes.
 
 Du trenger ikke skrive kode, installere en SDK eller bruke en API-nøkkel når du kobler til gjennom Claudes OAuth-flyt. E-post hentes live fra leverandøren din ved hver forespørsel og lagres ikke av MCPEmails.
 
@@ -20,7 +20,7 @@ Se [flere Microsoft 365-kontoer i Claude](/blog/multiple-microsoft-365-accounts-
 
 ## Dette trenger du
 
-- **Claude** i nettleseren (claude.ai) eller i Claude Desktop. Alle Claude-abonnementer kan legge til egendefinerte connectors: Free tillater én, Pro og Max har ingen grense.
+- **Claude** i nettleseren (claude.ai), i Claude Desktop eller på mobilen. Alle Claude-abonnementer kan legge til egendefinerte connectors: Free tillater én, og Pro, Max og Ultra tillater flere.
 - En gratis **MCPEmails**-konto: [opprett en her](/signup).
 - En e-postinnboks. Outlook kobles til med Logg inn med Microsoft. Gmail, iCloud, Fastmail (eller ved å logge inn med Fastmail), Yahoo, Zoho og de fleste andre leverandører bruker et appspesifikt passord.
 
@@ -58,18 +58,23 @@ Trenger du hjelp med hver enkelt leverandør? Se [oppsettet for flere leverandø
 
 ## Steg 2: Legg MCPEmails til i Claude
 
-I claude.ai eller Claude Desktop:
+[**Legg til MCPEmails i Claude**](https://claude.ai/customize/connectors?modal=add-custom-connector&connectorName=MCPEmails&connectorUrl=https%3A%2F%2Fmcpemails.com%2Fapi%2Fmcp) åpner Claudes skjema **Add custom connector** med server-URL-en fylt inn. Claude viser en melding om at en ekstern lenke har fylt ut skjemaet. Sjekk at URL-en er den som står nedenfor, og fortsett fra trinn 4.
+
+- **På mobil:** den samme lenken fungerer. Åpnes Claude-appen uten skjemaet, åpner du lenken i nettleseren på mobilen.
+- **Team eller Enterprise:** en Owner bruker den samme lenken. Den åpner skjemaet for organisasjonen, og connectoren tilbys deretter alle medlemmer.
+
+Slik legger du den til for hånd i claude.ai eller Claude Desktop:
 
 1. Åpne **Customize → Connectors**.
 2. Klikk **+ Add**, deretter **Add custom connector**.
-3. Kall den MCPEmails og lim inn denne URL-en:
+3. Lim inn denne URL-en, og skriv inn navnet MCPEmails hvis skjemaet ber om et navn:
 
 \`\`\`
 https://mcpemails.com/api/mcp
 \`\`\`
 
-4. Klikk **Continue**, se over innloggingsinnstillingene Claude fant (standardvalgene holder), og klikk **Add**.
-5. Logg inn på MCPEmails og velg hvor mye tilgang Claude skal få: **Skrivebeskyttet**, **Standard** (legger til sending og utkast) eller **Full tilgang** (legger til planlegging, mapper og sletting). Med **Tilpasset** slår du hver enkelt tillatelse av eller på.
+4. Klikk **Continue**, behold innloggingsvalget Claude fant, og klikk **Add**. Noen versjoner av skjemaet har en ekstra **Continue**.
+5. Klikk **Connect** hvis Claude viser den, logg deretter inn på MCPEmails og velg hvor mye tilgang Claude skal få: **Skrivebeskyttet**, **Standard** (legger til sending og utkast) eller **Full tilgang** (legger til planlegging, mapper og sletting). Med **Tilpasset** slår du hver enkelt tillatelse av eller på.
 6. I en samtale klikker du **+** nede til venstre, velger **Connectors** og slår på MCPEmails.
 
 På et Team- eller Enterprise-abonnement legger en Owner til connectoren én gang under **Organization settings → Connectors**. Medlemmene åpner deretter **Customize → Connectors**, finner MCPEmails og klikker **Connect**.

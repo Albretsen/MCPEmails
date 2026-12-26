@@ -2,21 +2,25 @@
   "_sources": [
     "apps/web/components/dashboard/Pages.jsx (MCP_CLIENTS) + apps/web/messages/en/dashboard.json (clients.*)",
     "apps/web/app/.well-known/oauth-authorization-server/route.ts",
-    "https://cursor.com/docs/mcp"
+    "https://cursor.com/docs/mcp",
+    "https://grok.com/news/cursor-is-now-grok-build (Cursor was renamed Grok Build; Grok, Grok Bot and Grok Build are separate products)",
+    "https://docs.grok.com/build/agents-window/mcp (Customize page; ~/.cursor/mcp.json and .cursor/mcp.json unchanged; sign-in still returns to www.cursor.com and localhost:8787; read 2026-12-26)",
+    "https://docs.grok.com/build/agents-window/mcp/install-links (cursor:// install link unchanged)",
+    "https://docs.grok.com/build/features/mcp-servers (terminal: grok mcp add --transport http, /mcps, press i to authenticate; reads .cursor/mcp.json in a project; read 2026-12-26)"
   ],
   "meta": {
-    "title": "将邮箱连接到 Cursor：用 mcp.json 设置 MCP 服务器",
-    "description": "在 mcp.json 中加四行，为 Cursor 接入真实收件箱。Cursor 会提示 OAuth 登录，无需 API 密钥，即可读取、搜索、发送和定时发送邮件。1 个收件箱免费。"
+    "title": "将邮箱连接到 Cursor（Grok Build）：mcp.json 设置",
+    "description": "用安装链接或在 mcp.json 中加四行，为 Cursor（现已更名为 Grok Build）连接真实邮箱。使用 OAuth 登录，不需要 API 密钥，之后就能在编辑器里读取、搜索、发送和定时发送邮件。1 个邮箱免费。"
   },
   "hero": {
-    "eyebrow": "Cursor + 邮件",
+    "eyebrow": "Cursor（Grok Build）+ 邮件",
     "titleLine1": "把你的收件箱连接到 Cursor",
     "titleLine2": "只需四行 mcp.json",
-    "lead": "给编辑器一个真实邮箱。在引发问题的文件里回复 bug 报告、把修复发给客户，或者清空收件箱，都不用切换窗口。",
+    "lead": "给编辑器一个真实邮箱。在引发问题的文件里回复 bug 报告、把修复发给客户，或者清空收件箱，都不用切换窗口。Cursor 现已更名为 Grok Build，两个名称下的设置方法相同。",
     "meta0": "1 个收件箱永久免费",
     "meta1": "OAuth，无需 API 密钥",
     "meta2": "邮件实时获取，从不存储",
-    "answer": "在 ~/.cursor/mcp.json 的 mcpServers 下添加一个条目，url 为 https://mcpemails.com/api/mcp 。之后 Cursor 会提示你通过 OAuth 登录，全程不涉及 API 密钥。"
+    "answer": "使用本页的安装链接并在应用中确认，或在 ~/.cursor/mcp.json 的 mcpServers 下添加一个条目，url 为 https://mcpemails.com/api/mcp。之后 Cursor（现已更名为 Grok Build）会提示你通过 OAuth 登录，全程不涉及 API 密钥。"
   },
   "method": {
     "title": "Cursor 如何连接：OAuth，无需 API 密钥",
@@ -32,8 +36,8 @@
       "p": "在 mcpemails.com 注册，无需绑卡，然后在 Dashboard、Inboxes 中连接你的邮箱。1 个收件箱永久免费。"
     },
     {
-      "h": "打开你的 mcp.json",
-      "p": "编辑 <code>~/.cursor/mcp.json</code> 以作用于所有项目，或编辑某个项目中的 <code>.cursor/mcp.json</code>。"
+      "h": "使用安装链接，或打开你的 mcp.json",
+      "p": "点击本页顶部的安装链接，并在应用中确认。手动设置时，编辑 <code>~/.cursor/mcp.json</code> 以作用于所有项目，或编辑某个项目中的 <code>.cursor/mcp.json</code>。"
     },
     {
       "h": "添加服务器",
@@ -66,7 +70,7 @@
   "faq": [
     {
       "q": "如何将邮箱连接到 Cursor？",
-      "a": "在 ~/.cursor/mcp.json 的 mcpServers 下添加一个条目，url 为 https://mcpemails.com/api/mcp ，然后完成 Cursor 提示的 OAuth 登录。之后 Cursor 就拥有了在你已连接的所有邮箱中读取、搜索、发送、回复、转发、整理和定时发送邮件的工具。"
+      "a": "使用本页的安装链接，或在 ~/.cursor/mcp.json 的 mcpServers 下添加一个条目，url 为 https://mcpemails.com/api/mcp ，然后完成 Cursor 提示的 OAuth 登录。之后 Cursor 就拥有了在你已连接的所有邮箱中读取、搜索、发送、回复、转发、整理和定时发送邮件的工具。"
     },
     {
       "q": "Cursor 需要 API 密钥吗？",
@@ -87,6 +91,10 @@
     {
       "q": "我的邮件会存储在你们的服务器上吗？",
       "a": "不会。每封邮件都是为发起请求的那次调用从你的邮箱服务商实时获取，并直接交给你的客户端。我们只保存加密后的 OAuth 令牌或应用专用密码，以便后续调用能够完成认证。在仪表盘中删除该收件箱，或在邮箱服务商处撤销访问权限，连接会立即终止。"
+    },
+    {
+      "q": "Cursor 和 Grok Build 是同一个产品吗？",
+      "a": "是的。Cursor 已更名为 Grok Build。安装链接、~/.cursor/mcp.json 路径和登录方式都没有变，所以本页对两个名称都适用。在 Grok Build 终端应用中，运行 grok mcp add --transport http mcpemails https://mcpemails.com/api/mcp，然后输入 /mcps，选中这个服务器并按 i 登录。"
     }
   ],
   "ctaBand": {

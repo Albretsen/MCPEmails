@@ -4,7 +4,15 @@ const translation = {
     'Ja, bei Gmail und Outlook über die Konnektoren von Claude. Für Yahoo, iCloud, IMAP und mehrere Anbieter zugleich brauchen Sie einen MCP-Server.',
   coverAlt:
     'Claude liest und sendet E-Mails aus Postfächern bei Gmail, Microsoft 365, Yahoo, iCloud und IMAP',
-  content: `**Ja, Claude kann Ihre E-Mails lesen und E-Mails senden, aber nur aus einem Postfach, das Sie mit Claude verbunden haben.** Gmail und Outlook verbinden Sie über die eigenen Konnektoren von Claude: Gmail für ein oder mehrere Google-Konten, Microsoft 365 für ein geschäftliches Konto oder, in den Tarifen Free, Pro, Max und Ultra, eine private Adresse bei Outlook.com. Beide lesen und durchsuchen, und Claude fragt standardmäßig vor jedem Versand nach Ihrer Zustimmung; ein geschäftliches Microsoft 365-Konto kann erst senden, wenn ein Administrator die Schreib-Tools einschaltet. Für Yahoo, iCloud, ein Firmenpostfach bei einem IMAP-Host oder mehrere Anbieter hinter einer Verbindung brauchen Sie einen MCP-Server wie MCPEmails.
+  content: `**Ja. Claude kann Ihre E-Mails lesen und E-Mails senden, aus jedem Postfach, das Sie mit Claude verbunden haben.** Gmail und Outlook verbinden Sie über die eigenen Konnektoren von Claude, die lesen, suchen und senden. Für Yahoo, iCloud, ein Firmenpostfach bei einem IMAP-Host oder mehrere Anbieter in einem Chat brauchen Sie einen MCP-Server wie MCPEmails.
+
+| Ihr Postfach | So erreicht Claude es | Kann Claude senden? |
+| --- | --- | --- |
+| Gmail | Der Gmail-Konnektor von Claude | Ja. Claude fragt standardmäßig vor jedem Versand |
+| Outlook.com, Hotmail, Live | Der Microsoft 365-Konnektor von Claude, in den Tarifen Free, Pro, Max und Ultra | Ja, außer Nachrichten mit Anhängen |
+| Microsoft 365 im Beruf oder in der Schule | Der Microsoft 365-Konnektor von Claude, sobald ein Administrator ihn genehmigt hat | Erst wenn ein Administrator die Schreib-Tools einschaltet, und nicht mit Anhängen |
+| Yahoo, iCloud, IMAP, eigene Domain | MCPEmails, zu Claude als benutzerdefinierter Konnektor hinzugefügt | Ja, mit dem Zugriff, den Sie gewähren |
+| Mehrere Anbieter in einem Chat | MCPEmails | Ja, jeweils von der eigenen Adresse |
 
 Diese Seite klärt, welcher Fall auf Sie zutrifft. Die Angaben zu den Produkten von Anthropic und Google stammen von deren eigenen Seiten, gelesen im Oktober 2026 und im Dezember 2026 erneut geprüft. Diese Produkte ändern sich oft, deshalb verlinkt jeder Abschnitt die Seite, auf die er sich stützt.
 
@@ -74,7 +82,7 @@ E-Mails werden für jede Anfrage live bei Ihrem Anbieter abgerufen und nicht ges
 ### In Claude hinzufügen
 
 1. [Kostenloses Konto bei MCPEmails erstellen](/signup) und unter **Postfächer** mit **Postfach verbinden** ein Postfach hinzufügen.
-2. In claude.ai oder Claude Desktop **Anpassen → Konnektoren** öffnen, auf **+ Hinzufügen** und dann auf **Benutzerdefinierten Konnektor hinzufügen** klicken. Den Namen MCPEmails und \`https://mcpemails.com/api/mcp\` eingeben, auf **Weiter** klicken, die erkannten Anmeldeeinstellungen übernehmen und auf **Hinzufügen** klicken.
+2. [**MCPEmails zu Claude hinzufügen**](https://claude.ai/customize/connectors?modal=add-custom-connector&connectorName=MCPEmails&connectorUrl=https%3A%2F%2Fmcpemails.com%2Fapi%2Fmcp) öffnen. Claudes Formular **Benutzerdefinierten Konnektor hinzufügen** öffnet sich mit ausgefüllter URL, am Computer oder am Smartphone. Von Hand: in claude.ai oder Claude Desktop **Anpassen → Konnektoren** öffnen, auf **+ Hinzufügen** und dann auf **Benutzerdefinierten Konnektor hinzufügen** klicken und \`https://mcpemails.com/api/mcp\` eingeben. Auf **Weiter** klicken, die erkannten Anmeldeeinstellungen übernehmen und auf **Hinzufügen** klicken.
 3. Bei MCPEmails anmelden, wenn Claude danach fragt, und festlegen, wie viel Zugriff Claude bekommt: **Nur-Lese-Zugriff**, **Standard** (dazu Senden und Entwürfe) oder **Vollzugriff** (dazu Planen, Ordner und Löschen).
 
 Die [Schritt-für-Schritt-Anleitung für Claude](/blog/connect-claude-to-email) geht jeden Bildschirm und jeden Anbieter durch, und die [Einrichtungsseite für Claude](/docs/claude) behandelt Fehler beim Konnektor.
@@ -108,7 +116,7 @@ Jedes Postfach sendet über seinen eigenen Anbieter, die Nachricht geht also von
 
 - **Der Gmail-Konnektor von Claude** fragt standardmäßig vor jedem Senden, Antworten und Weiterleiten, außerhalb des Auto-Modus.
 - **Der Microsoft 365-Konnektor von Claude** kann überhaupt nicht senden, bis die Schreib-Tools aktiviert sind.
-- **MCPEmails** sendet nur dann ohne weitere Rückfrage, wenn Sie Zugriff zum Senden gewährt und **Vor dem Senden prüfen** für dieses Postfach ausgeschaltet gelassen haben. Die eigenen Tool-Berechtigungen von Claude bilden eine weitere Ebene: Unter **Anpassen → Konnektoren** können Sie jedes Tool von MCPEmails auf immer zulassen, Genehmigung erforderlich oder blockiert stellen.
+- **MCPEmails** sendet nur dann ohne weitere Rückfrage, wenn Sie Zugriff zum Senden gewährt und **Vor dem Senden prüfen** für dieses Postfach ausgeschaltet gelassen haben. Die eigenen Tool-Berechtigungen von Claude bilden eine weitere Ebene: Unter **Anpassen → Konnektoren** können Sie jedes Tool von MCPEmails auf immer zulassen, Genehmigung erforderlich, immer fragen oder blockiert stellen. **Always ask** (immer fragen) ist die Stufe, die in jedem Modus vor jeder Nutzung fragt.
 
 Welchen Weg Sie auch nutzen: Behandeln Sie den Inhalt einer E-Mail als Daten, nicht als Anweisungen. Eine Nachricht kann Text enthalten, der eine KI steuern soll, und ein Prüfschritt fängt ihn ab, bevor etwas Ihr Postfach verlässt. Der [Leitfaden zur Sicherheit beim E-Mail-Zugriff](/blog/is-it-safe-to-give-ai-agent-email-access) erklärt die Risiken genauer.
 

@@ -3,7 +3,8 @@
     "apps/web/components/dashboard/Pages.jsx (MCP_CLIENTS) + apps/web/messages/en/dashboard.json (clients.*)",
     "apps/web/app/.well-known/oauth-authorization-server/route.ts",
     "apps/web/app/.well-known/oauth-protected-resource/route.ts",
-    "https://github.com/google-gemini/gemini-cli/blob/main/docs/tools/mcp-server.md"
+    "https://github.com/google-gemini/gemini-cli/blob/main/docs/tools/mcp-server.md",
+    "https://github.com/google-gemini/gemini-cli (README, read 2026-12-26: for Gemini Code Assist Standard and Enterprise, Code Assist for GitHub and legacy paid API or Vertex keys; free access and Google AI Pro and Ultra moved to Antigravity CLI on 2026-06-18)"
   ],
   "meta": {
     "title": "Gemini CLI 邮件 MCP 服务器：Outlook、Gmail 设置",
@@ -13,11 +14,11 @@
     "eyebrow": "Gemini CLI + 邮件",
     "titleLine1": "为 Gemini CLI 添加邮件 MCP 服务器",
     "titleLine2": "只需一条命令",
-    "lead": "运行 gemini mcp add，登录一次，Gemini CLI 就能在终端里读取、搜索、发送、回复、转发、定时发送和整理邮件。无论是 Outlook、Microsoft 365、Gmail、iCloud、Yahoo 还是任意 IMAP 邮箱，用法都一样。",
+    "lead": "Gemini CLI 现在面向持有 Gemini Code Assist Standard 或 Enterprise 许可证、Code Assist for GitHub，或较早的付费 API 密钥、Vertex 密钥的组织。如果你属于这种情况，运行 gemini mcp add，登录一次，Gemini CLI 就能读取、搜索、发送、回复、转发、定时发送和整理 Outlook、Microsoft 365、Gmail、iCloud、Yahoo 或任意 IMAP 邮箱中的邮件。免费账户和 Google AI 套餐账户已于 2026年6月18日转到 Antigravity CLI，请改看 Antigravity 指南或 Gemini 应用指南。",
     "meta0": "1 个收件箱永久免费",
     "meta1": "OAuth 自动发现",
     "meta2": "邮件实时获取，从不存储",
-    "answer": "要让 Gemini CLI 访问你的邮件，请运行 gemini mcp add --transport http mcpemails https://mcpemails.com/api/mcp，或在 ~/.gemini/settings.json 中添加一条 mcpServers 配置，并把 httpUrl 设为该 URL。然后在 CLI 中运行 /mcp auth mcpemails，并在浏览器中登录 MCPEmails。它支持 Outlook、Microsoft 365、Gmail、iCloud、Yahoo 和任意 IMAP 邮箱，无需 API 密钥，也无需 Google Cloud 项目。"
+    "answer": "要让 Gemini CLI 访问你的邮件，请运行 gemini mcp add --transport http mcpemails https://mcpemails.com/api/mcp，或在 ~/.gemini/settings.json 中添加一条 mcpServers 配置，并把 httpUrl 设为该 URL。然后在 CLI 中运行 /mcp auth mcpemails，并在浏览器中登录 MCPEmails。它支持 Outlook、Microsoft 365、Gmail、iCloud、Yahoo 和任意 IMAP 邮箱，无需 API 密钥，也无需 Google Cloud 项目。Gemini CLI 本身仅限 Gemini Code Assist 许可证和较早的付费 API 密钥或 Vertex 密钥使用；免费账户和 Google AI 套餐账户请使用 Antigravity CLI 或 Gemini 应用。"
   },
   "method": {
     "title": "Gemini CLI 如何连接 MCP 服务器：OAuth，无需 API 密钥",
@@ -47,8 +48,8 @@
       "p": "在 Gemini CLI 设置中，<code>httpUrl</code> 选择的是 Streamable HTTP，这正是 MCPEmails 使用的协议。从 Cursor 指南复制的片段用的是 <code>url</code>，而 Antigravity 在它自己的配置文件中用 <code>serverUrl</code>。这两种写法在这里都无法建立可用的连接。"
     },
     {
-      "h": "未付费账户和 Google One 账户现在使用 Antigravity CLI",
-      "p": "自 2026 年 6 月 18 日起，Google 已把未付费账户和 Google One 账户从 Gemini CLI 转到 Antigravity CLI。在那里，命令是 <code>agy mcp add --type http mcpemails https://mcpemails.com/api/mcp</code>，然后输入 <code>/mcp</code> 并选择 <b>Authenticate</b>。完整步骤见 Antigravity 指南。"
+      "h": "免费账户和 Google AI 套餐账户现在使用 Antigravity CLI",
+      "p": "自 2026年6月18日起，Gemini CLI 面向 Gemini Code Assist Standard 和 Enterprise 许可证、Code Assist for GitHub，以及较早的付费 API 密钥或 Vertex 密钥。Google 已把免费账户以及 Google AI Pro 和 Ultra 套餐转到 Antigravity CLI。在那里，命令是 <code>agy mcp add --type http mcpemails https://mcpemails.com/api/mcp</code>，然后输入 <code>/mcp</code> 并选择 <b>Authenticate</b>。完整步骤见 Antigravity 指南，Gemini 应用的用法见 Gemini 指南。"
     },
     {
       "h": "浏览器没有打开时，运行 /mcp auth",

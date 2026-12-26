@@ -2,21 +2,25 @@
   "_sources": [
     "apps/web/components/dashboard/Pages.jsx (MCP_CLIENTS) + apps/web/messages/en/dashboard.json (clients.*)",
     "apps/web/app/.well-known/oauth-authorization-server/route.ts",
-    "https://cursor.com/docs/mcp"
+    "https://cursor.com/docs/mcp",
+    "https://grok.com/news/cursor-is-now-grok-build (Cursor was renamed Grok Build; Grok, Grok Bot and Grok Build are separate products)",
+    "https://docs.grok.com/build/agents-window/mcp (Customize page; ~/.cursor/mcp.json and .cursor/mcp.json unchanged; sign-in still returns to www.cursor.com and localhost:8787; read 2026-12-26)",
+    "https://docs.grok.com/build/agents-window/mcp/install-links (cursor:// install link unchanged)",
+    "https://docs.grok.com/build/features/mcp-servers (terminal: grok mcp add --transport http, /mcps, press i to authenticate; reads .cursor/mcp.json in a project; read 2026-12-26)"
   ],
   "meta": {
-    "title": "E-Mail mit Cursor verbinden: MCP-Server-Setup per mcp.json",
-    "description": "Fügen Sie Cursor mit vier Zeilen in mcp.json ein echtes Postfach hinzu. Anmeldung per OAuth, kein API-Schlüssel, dann E-Mails lesen, suchen, senden und planen."
+    "title": "E-Mail mit Cursor (Grok Build) verbinden: mcp.json-Setup",
+    "description": "Fügen Sie Cursor, jetzt Grok Build, ein echtes Postfach hinzu: per Installationslink oder mit vier Zeilen in mcp.json. Anmeldung per OAuth, kein API-Schlüssel."
   },
   "hero": {
-    "eyebrow": "Cursor + E-Mail",
+    "eyebrow": "Cursor (Grok Build) + E-Mail",
     "titleLine1": "Verbinden Sie Ihr Postfach mit Cursor",
     "titleLine2": "mit vier Zeilen mcp.json",
-    "lead": "Geben Sie dem Editor ein echtes Postfach. Beantworten Sie einen Bugreport aus der Datei heraus, die ihn verursacht hat, schicken Sie einem Kunden den Fix oder räumen Sie ein Postfach auf, ohne das Fenster zu wechseln.",
+    "lead": "Geben Sie dem Editor ein echtes Postfach. Beantworten Sie einen Bugreport aus der Datei heraus, die ihn verursacht hat, schicken Sie einem Kunden den Fix oder räumen Sie ein Postfach auf, ohne das Fenster zu wechseln. Cursor heißt jetzt Grok Build, und die Einrichtung ist unter beiden Namen dieselbe.",
     "meta0": "1 Postfach kostenlos, dauerhaft",
     "meta1": "OAuth, kein API-Schlüssel nötig",
     "meta2": "E-Mails werden live abgerufen, nie gespeichert",
-    "answer": "Fügen Sie in ~/.cursor/mcp.json unter mcpServers einen Eintrag mit der url https://mcpemails.com/api/mcp hinzu. Cursor fordert Sie dann zur Anmeldung per OAuth auf, ein API-Schlüssel ist nicht im Spiel."
+    "answer": "Nutzen Sie den Installationslink auf dieser Seite und bestätigen Sie in der App, oder fügen Sie in ~/.cursor/mcp.json unter mcpServers einen Eintrag mit der url https://mcpemails.com/api/mcp hinzu. Cursor, jetzt Grok Build, fordert Sie dann zur Anmeldung per OAuth auf, ein API-Schlüssel ist nicht im Spiel."
   },
   "method": {
     "title": "So verbindet sich Cursor: OAuth, kein API-Schlüssel",
@@ -32,8 +36,8 @@
       "p": "Registrieren Sie sich auf mcpemails.com, ohne Kreditkarte, und verbinden Sie Ihr Postfach unter Dashboard, Postfächer. Ein Postfach ist dauerhaft kostenlos."
     },
     {
-      "h": "mcp.json öffnen",
-      "p": "Bearbeiten Sie <code>~/.cursor/mcp.json</code> für alle Projekte oder <code>.cursor/mcp.json</code> innerhalb eines Projekts."
+      "h": "Installationslink nutzen oder mcp.json öffnen",
+      "p": "Wählen Sie oben auf dieser Seite den Installationslink und bestätigen Sie in der App. Von Hand bearbeiten Sie <code>~/.cursor/mcp.json</code> für alle Projekte oder <code>.cursor/mcp.json</code> innerhalb eines Projekts."
     },
     {
       "h": "Server hinzufügen",
@@ -66,7 +70,7 @@
   "faq": [
     {
       "q": "Wie verbinde ich meine E-Mails mit Cursor?",
-      "a": "Fügen Sie in ~/.cursor/mcp.json unter mcpServers einen Eintrag mit der url https://mcpemails.com/api/mcp hinzu und schließen Sie dann die OAuth-Anmeldung ab, zu der Cursor auffordert. Danach hat Cursor Tools zum Lesen, Suchen, Senden, Beantworten, Weiterleiten, Organisieren und Planen von E-Mails in allen verbundenen Postfächern."
+      "a": "Nutzen Sie den Installationslink auf dieser Seite, oder fügen Sie in ~/.cursor/mcp.json unter mcpServers einen Eintrag mit der url https://mcpemails.com/api/mcp hinzu und schließen Sie dann die OAuth-Anmeldung ab, zu der Cursor auffordert. Danach hat Cursor Tools zum Lesen, Suchen, Senden, Beantworten, Weiterleiten, Organisieren und Planen von E-Mails in allen verbundenen Postfächern."
     },
     {
       "q": "Brauche ich für Cursor einen API-Schlüssel?",
@@ -87,6 +91,10 @@
     {
       "q": "Werden meine E-Mails auf Ihren Servern gespeichert?",
       "a": "Nein. Jede Nachricht wird für die Anfrage, die sie anfordert, live von Ihrem Anbieter abgerufen und direkt an Ihren Client übergeben. Gespeichert wird nur das verschlüsselte OAuth-Token oder App-Passwort, damit spätere Aufrufe sich authentifizieren können. Wenn Sie das Postfach im Dashboard löschen oder den Zugriff bei Ihrem Anbieter widerrufen, endet die Verbindung sofort."
+    },
+    {
+      "q": "Ist Cursor dasselbe wie Grok Build?",
+      "a": "Ja. Cursor wurde in Grok Build umbenannt. Der Installationslink, die Pfade unter ~/.cursor/mcp.json und die Anmeldung sind unverändert, diese Seite gilt also für beide Namen. In der Terminal-App von Grok Build führen Sie grok mcp add --transport http mcpemails https://mcpemails.com/api/mcp aus, geben dann /mcps ein, wählen den Server und drücken i, um sich anzumelden."
     }
   ],
   "ctaBand": {

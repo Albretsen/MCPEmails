@@ -2,11 +2,14 @@
   "_sources": [
     "apps/web/components/dashboard/Pages.jsx (MCP_CLIENTS) + apps/web/messages/en/dashboard.json (clients.*)",
     "apps/web/app/.well-known/oauth-authorization-server/route.ts",
-    "https://code.visualstudio.com/docs/copilot/customization/mcp-servers"
+    "https://code.visualstudio.com/docs/agent-customization/mcp-servers (new address of the MCP servers page; Session Target, Chat: Open Customizations, MCP Servers, Global, Copilot Global; read 2026-12-26)",
+    "https://code.visualstudio.com/api/extension-guides/ai/mcp (vscode:mcp/install link; client ID metadata document first, dynamic client registration as fallback)",
+    "https://docs.github.com/en/copilot/how-tos/copilot-in-your-ide/customize-copilot/extend-copilot-with-tools-and-context/extend-copilot-chat-with-mcp (GitHub Copilot with MCP in Visual Studio, JetBrains, Xcode and Eclipse; Agent mode)",
+    "https://docs.github.com/en/copilot/reference/copilot-cli-reference/cli-command-reference (Copilot CLI reads ~/.copilot/mcp-config.json)"
   ],
   "meta": {
     "title": "将邮箱连接到 VS Code：Copilot 智能体模式 MCP 设置",
-    "description": "为 VS Code 中 GitHub Copilot 的智能体模式接入真实收件箱。运行 MCP: Add Server，选择 HTTP，通过 OAuth 授权。无需 API 密钥。1 个收件箱免费。"
+    "description": "为 VS Code 中的 GitHub Copilot 连接真实邮箱：使用安装链接，或运行 MCP: Add Server，选择 HTTP 并用 OAuth 登录，之后就能读取、搜索和发送邮件。不需要 API 密钥，1 个邮箱免费。"
   },
   "hero": {
     "eyebrow": "VS Code + 邮件",
@@ -16,11 +19,11 @@
     "meta0": "1 个收件箱永久免费",
     "meta1": "OAuth，无需 API 密钥",
     "meta2": "邮件实时获取，从不存储",
-    "answer": "从命令面板运行 MCP: Add Server，选择 HTTP (HTTP or Server-Sent Events)，粘贴 https://mcpemails.com/api/mcp ，然后依次选择 Global 和 Copilot Global。在登录提示中确认，即可通过 MCPEmails 授权。整个过程不涉及 API 密钥。"
+    "answer": "使用本页的“在 VS Code 中安装”链接并在编辑器中确认，或从命令面板运行 MCP: Add Server，选择 HTTP (HTTP or Server-Sent Events)，粘贴 https://mcpemails.com/api/mcp ，然后依次选择 Global 和 Copilot Global。在登录提示中确认，即可通过 MCPEmails 授权。整个过程不涉及 API 密钥。"
   },
   "method": {
     "title": "VS Code 如何连接：OAuth，无需 API 密钥",
-    "body": "VS Code 会对本服务器执行标准的 MCP OAuth 流程。它通过 <b>RFC 7591 动态客户端注册</b> 自行注册，所以不需要创建 client ID，并使用 S256 以 <b>授权码加 PKCE</b> 完成授权。整个过程从不传输客户端密钥，令牌也只携带你在我们的授权同意页面上批准的权限范围。它拿到的访问令牌有效期为一小时，并会自动刷新；令牌会以 <code>OAuth:</code> 加客户端名称的形式列在 Dashboard、API Keys 中，你也在那里撤销该连接。"
+    "body": "VS Code 会对本服务器执行标准的 MCP OAuth 流程。它用自己的<b>客户端 ID 元数据文档</b>表明身份，不可用时改用 <b>RFC 7591 动态客户端注册</b>，所以不需要创建 client ID，并使用 S256 以 <b>授权码加 PKCE</b> 完成授权。整个过程从不传输客户端密钥，令牌也只携带你在我们的授权同意页面上批准的权限范围。它拿到的访问令牌有效期为一小时，并会自动刷新；令牌会以 <code>OAuth:</code> 加客户端名称的形式列在 Dashboard、API Keys 中，你也在那里撤销该连接。"
   },
   "setup": [
     {
@@ -28,8 +31,8 @@
       "p": "在 mcpemails.com 注册，无需绑卡，然后在 Dashboard、Inboxes 中连接你的邮箱。1 个收件箱永久免费。"
     },
     {
-      "h": "运行 MCP: Add Server",
-      "p": "用 Shift Cmd P（Windows 和 Linux 上为 Shift Ctrl P）打开命令面板，然后运行 <b>MCP: Add Server</b>。"
+      "h": "使用安装链接，或运行 MCP: Add Server",
+      "p": "点击本页顶部的<b>在 VS Code 中安装</b>，并在编辑器中确认。手动添加服务器时，用 Shift Cmd P（Windows 和 Linux 上为 Shift Ctrl P）打开命令面板，然后运行 <b>MCP: Add Server</b>。"
     },
     {
       "h": "选择 HTTP 和 Global",
@@ -46,8 +49,8 @@
       "p": "Add Server 流程首先提供的是基于命令的 stdio 服务器，因为大多数 MCP 服务器都是这种形式。本服务器是远程托管的，没有需要运行的命令。请选择 HTTP，并注意配置键是 <code>type</code>，值为 <code>http</code>。指向 URL 的 stdio 条目会产生一个永远启动不了的服务器，而且看不出任何原因。"
     },
     {
-      "h": "工具只在智能体模式中出现",
-      "p": "MCP 工具在智能体模式下对 Copilot 可用。如果连接成功后工具选择器里没有邮件工具，常见原因是你处于 ask 或 edit 模式，而不是 agent 模式。可以在 MCP 视图中确认服务器是否真的在运行。"
+      "h": "如果找不到工具，请检查会话和模式",
+      "p": "MCP 工具属于 Copilot 会话。如果连接成功后找不到邮件工具，请确认 <b>Session Target</b> 下拉菜单中选的是 <b>Copilot</b>，并且选中的是 <b>Agent</b>，而不是 ask 或 edit 模式。要确认服务器正在运行，请运行 <b>Chat: Open Customizations</b>，然后选择 <b>MCP Servers</b>。"
     },
     {
       "h": "选择 Global，并让密钥远离仓库",
@@ -62,7 +65,7 @@
   "faq": [
     {
       "q": "如何将邮箱连接到 VS Code？",
-      "a": "从命令面板运行 MCP: Add Server，选择 HTTP，粘贴 https://mcpemails.com/api/mcp ，依次选择 Global 和 Copilot Global，并在登录提示中确认。之后 Copilot 智能体模式就拥有了读取、搜索、发送、回复、转发、整理和定时发送邮件的工具。"
+      "a": "使用本页的“在 VS Code 中安装”链接，或从命令面板运行 MCP: Add Server，选择 HTTP，粘贴 https://mcpemails.com/api/mcp ，依次选择 Global 和 Copilot Global，并在登录提示中确认。之后 Copilot 智能体模式就拥有了读取、搜索、发送、回复、转发、整理和定时发送邮件的工具。"
     },
     {
       "q": "VS Code 需要 API 密钥吗？",
@@ -70,7 +73,7 @@
     },
     {
       "q": "在其他编辑器中的 Copilot 也能用吗？",
-      "a": "本页专门介绍 VS Code，因为 Add Server 流程是 VS Code 的功能。JetBrains AI Assistant 需要单独设置，并且使用 bearer API 密钥而非 OAuth；它有专门的页面。"
+      "a": "可以。GitHub Copilot 在 Visual Studio、JetBrains IDE、Xcode、Eclipse、Copilot CLI 和 GitHub Copilot 应用中同样可以运行 MCP 服务器，GitHub Copilot 页面逐一介绍了它们。在 VS Code 中保存为 Copilot Global 的服务器，也会出现在同一台电脑的 Copilot CLI 中。JetBrains AI Assistant 是另一个产品，有单独的页面。"
     },
     {
       "q": "VS Code 通过这种方式能访问哪些邮箱？",

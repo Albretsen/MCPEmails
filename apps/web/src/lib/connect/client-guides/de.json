@@ -49,6 +49,66 @@
       "note": "Any Mailbox lässt sich in jedem ChatGPT-Tarif installieren, auch in Free, Go und Plus. In einem Business- oder Enterprise-Arbeitsbereich muss ein Admin es eventuell erst erlauben. Die Einrichtung als eigener MCP-Server ist ein getrennter Weg mit eigenen Tarifgrenzen. Die Anleitung erklärt ihn.",
       "docsLink": "Vollständige Anleitung für ChatGPT",
       "listingLabel": "Any Mailbox in ChatGPT öffnen"
+    },
+    "gemini": {
+      "eyebrow": "{short} + Gemini",
+      "stepsTitle": "So verbinden Sie {provider} mit Gemini",
+      "steps": [
+        {
+          "h": "Dialog zum Hinzufügen in Gemini öffnen",
+          "p": "Öffnen Sie <code>https://gemini.google.com/customize/connectors?mcp_url=https%3A%2F%2Fmcpemails.com%2Fapi%2Fmcp</code> im Browser, am Computer oder auf dem Smartphone, und melden Sie sich bei Google an. Der Dialog <b>Connect to an MCP server</b> öffnet sich mit eingetragener URL. Von Hand: <b>Customize</b>, <b>Connectors</b>, <b>+ Custom</b>, dann <code>https://mcpemails.com/api/mcp</code> einfügen."
+        },
+        {
+          "h": "Hinweis von Google bestätigen und anmelden",
+          "p": "Lassen Sie <b>Additional settings</b> geschlossen und klicken Sie auf <b>Next</b>. Setzen Sie den Haken, mit dem Sie die Risiken einer eigenen App akzeptieren, und klicken Sie auf <b>Connect</b>. Melden Sie sich bei MCPEmails an und legen Sie fest, was Gemini darf, für alle Postfächer oder für bestimmte. Zurück in Gemini klicken Sie erneut auf <b>Connect</b>, um zu speichern."
+        },
+        {
+          "h": "Mit @ aufrufen",
+          "p": "Tippen Sie in einem Chat <b>@</b>, wählen Sie MCPEmails und fragen Sie nach Ihren E-Mails. Einmal hinzugefügt, funktioniert es auch in der Gemini-App auf dem Smartphone. Gemini fragt nach, bevor es ein Tool ausführt, etwa vor dem Senden."
+        }
+      ],
+      "note": "Die Hilfeseite von Google führt eigene Apps für Personen ab 18 Jahren auf, mit privatem Google-Konto und aktiviertem Verlauf, und nennt die USA und Englisch. Die Option erscheint auch bei vielen Konten in anderen Ländern. Fehlt + Custom bei Ihnen, ist die Option bei Ihrem Konto noch nicht angekommen. Die Hilfeseite von Google nennt den älteren Weg Settings, Connected Apps, Custom apps, Add a custom app. Google dokumentiert den Link nicht, der die URL einträgt. Öffnet er keinen Dialog, nehmen Sie den Weg von Hand. Die Menünamen stehen hier auf Englisch. In einer deutschen Oberfläche können sie anders heißen.",
+      "docsLink": "Vollständige Anleitung für Gemini"
+    },
+    "muse": {
+      "eyebrow": "{short} + Muse",
+      "stepsTitle": "So verbinden Sie {provider} mit Meta Muse",
+      "steps": [
+        {
+          "h": "Muse um den Connector bitten",
+          "p": "Öffnen Sie einen neuen Chat in der Muse-App oder auf <code>muse.ai</code>, nicht in WhatsApp. Fügen Sie ein: <code>Erstelle einen eigenen Konnektor namens MCPEmails für den MCP-Remoteserver unter https://mcpemails.com/api/mcp mit Streamable HTTP und OAuth. Zeige mir den Anmeldelink.</code>"
+        },
+        {
+          "h": "Auf Connect klicken und anmelden",
+          "p": "Muse zeigt eine Karte für den Connector. Klicken Sie auf <b>Connect</b>. Meta weist darauf hin, dass es eigene Connectors nicht prüft. Prüfen Sie, ob die Anmeldeseite auf <code>mcpemails.com</code> liegt, melden Sie sich an und wählen Sie für den ersten Test <b>Nur-Lese-Zugriff</b> und <b>Bestimmte Postfächer</b>."
+        },
+        {
+          "h": "Nach Ihren E-Mails fragen",
+          "p": "Fragen Sie Muse danach, welche Postfächer es sieht. Bei jeder Tool-Anfrage wählen Sie <b>Allow once</b>, <b>Always allow</b> oder <b>Deny</b>. Zum Trennen öffnen Sie später <b>Settings</b> und dann <b>Connectors</b>."
+        }
+      ],
+      "note": "Muse und Meta AI sind getrennte Produkte. Meta AI, in der eigenen App und in WhatsApp, Instagram und Messenger, verbindet nur Apps aus einer festen Liste und kann MCPEmails nicht hinzufügen. Muse steht Erwachsenen in den Ländern offen, die Meta nennt, und laut Meta unterscheiden sich die Connectors je nach Markt und Konto. Wenn die Anmeldung auf dem Smartphone nicht abschließt, bitten Sie Muse um einen neuen Anmeldelink und beenden Sie die Anmeldung im Browser am Computer.",
+      "docsLink": "Vollständige Anleitung für Muse"
+    },
+    "grok": {
+      "eyebrow": "{short} + Grok",
+      "stepsTitle": "So verbinden Sie {provider} mit Grok",
+      "steps": [
+        {
+          "h": "Connectors auf grok.com öffnen",
+          "p": "Öffnen Sie, bei Grok angemeldet, <code>grok.com/connectors</code> im Browser. Klicken Sie auf <b>New Connector</b> und dann auf <b>Custom</b>. Aus einem Chat heraus lautet der Weg <b>+</b>, <b>Connectors</b>, <b>+ Add connector</b>."
+        },
+        {
+          "h": "Namen und Server-URL eintragen",
+          "p": "Tragen Sie im Formular <b>Custom Connector</b> als <b>Name</b> MCPEmails ein und fügen Sie <code>https://mcpemails.com/api/mcp</code> als <b>Server URL</b> ein. Lassen Sie <b>Headers</b> leer und klicken Sie auf <b>Add MCP</b>."
+        },
+        {
+          "h": "Anmelden und nach Ihren E-Mails fragen",
+          "p": "Ein Fenster öffnet die Anmeldung bei MCPEmails. Melden Sie sich an, wählen Sie für den ersten Test <b>Nur-Lese-Zugriff</b> und <b>Bestimmte Postfächer</b> und bestätigen Sie. Fragen Sie Grok dann: Welche Postfächer habe ich?"
+        }
+      ],
+      "note": "Laut der Dokumentation von Grok stehen Connectors, auch eigene, allen Grok-Nutzern offen, auch im kostenlosen Tarif. Bei Grok Business und Enterprise fügt zuerst ein Admin den Server auf console.x.ai hinzu. Grok Bot ist ein eigenes Produkt in den Tarifen Premium, Super und Ultra, und manche andere Konten erhalten ein Testguthaben. In der Desktop-App wählen Sie dort Connect apps, dann Add a custom connector, setzen Type auf Remote HTTPS, tragen denselben Namen und dieselbe URL ein, klicken auf Add plugin und melden sich an. Auf dem Smartphone bitten Sie den Bot, den MCP-Server über seine URL hinzuzufügen.",
+      "docsLink": "Vollständige Anleitung für Grok"
     }
   },
   "providers": {
@@ -214,6 +274,112 @@
             "a": "Nein. Nachrichten werden bei jeder Anfrage live von Yahoo abgerufen. Das App-Passwort wird verschlüsselt gespeichert, und wenn Sie es in der Yahoo-Kontosicherheit löschen, endet der Zugriff sofort."
           }
         ]
+      },
+      "gemini": {
+        "meta": {
+          "title": "Yahoo Mail mit Gemini verbinden",
+          "description": "Gemini hat keinen eigenen Zugang zu Yahoo Mail. So geht es mit App-Passwort, MCPEmails und einem Link, der den Dialog in Gemini öffnet. Ein Postfach kostenlos."
+        },
+        "h1": "Yahoo Mail mit Gemini verbinden",
+        "answer": "Gemini hat keine eigene Verbindung zu Yahoo Mail. Verbinden Sie Ihr Yahoo-Postfach mit einem Yahoo App-Passwort mit MCPEmails und fügen Sie MCPEmails dann in Gemini als eigenen Connector mit der URL https://mcpemails.com/api/mcp hinzu, auf gemini.google.com am Computer oder im Browser des Smartphones. Danach kann Gemini Ihre Yahoo-E-Mails lesen, durchsuchen, entwerfen, senden und sortieren.",
+        "faq": [
+          {
+            "q": "Kann Gemini Yahoo Mail lesen?",
+            "a": "Nicht von sich aus. Der eingebaute E-Mail-Zugang von Gemini ist Gmail. Mit MCPEmails als eigenem Connector erreicht Gemini Ihr Yahoo-Postfach, sobald Sie es mit einem Yahoo App-Passwort mit MCPEmails verbunden haben."
+          },
+          {
+            "q": "Warum sehe ich + Custom in Gemini nicht?",
+            "a": "Die Hilfeseite von Google führt eigene Apps für Personen ab 18 Jahren auf, mit privatem Google-Konto und aktiviertem Verlauf, und nennt die USA und Englisch. Die Option erscheint auch bei vielen Konten in anderen Ländern. Fehlt + Custom bei Ihnen, ist die Option bei Ihrem Konto noch nicht angekommen. Bei deaktiviertem Verlauf öffnet sich der Dialog nicht. Mit einem Arbeits- oder Schulkonto lässt sich in der Gemini-App keine eigene App hinzufügen: Bei Gemini Team und Gemini Enterprise fügt ein Administrator MCP-Server für die Organisation hinzu. Sehen Sie auf gemini.google.com unter Customize, Connectors nach."
+          },
+          {
+            "q": "Kann ich es auf dem Smartphone einrichten?",
+            "a": "Ja, im Browser des Smartphones. Laut der Google-Hilfe für Android und iPhone fügen Sie eine eigene App auf gemini.google.com im Browser hinzu. Einmal hinzugefügt, funktioniert sie auch in der Gemini-App."
+          },
+          {
+            "q": "Brauche ich einen API-Schlüssel oder eine Client-ID?",
+            "a": "Nein. Gemini registriert sich selbst bei MCPEmails und meldet Sie per OAuth an. Sie lassen Additional settings geschlossen und fügen nichts Geheimes ein."
+          },
+          {
+            "q": "Kann Gemini Yahoo-E-Mails senden, ohne mich zu fragen?",
+            "a": "Nein. Gemini fragt nach, bevor es ein Tool ausführt. Zusätzlich können Sie im MCPEmails-Dashboard jeden Versand zur Freigabe zurückhalten oder bei der Anmeldung den Nur-Lese-Zugriff wählen."
+          }
+        ]
+      },
+      "muse": {
+        "meta": {
+          "title": "Yahoo Mail mit Meta Muse verbinden",
+          "description": "Muse hat keinen eigenen Connector für Yahoo Mail. Verbinden Sie Yahoo per App-Passwort und bitten Sie Muse, MCPEmails hinzuzufügen. Ein Postfach kostenlos."
+        },
+        "h1": "Yahoo Mail mit Meta Muse verbinden",
+        "answer": "Muse, die Agenten-App von Meta, hat eigene Connectors für Gmail und Outlook Mail, aber keinen für Yahoo Mail. Verbinden Sie Ihr Yahoo-Postfach mit einem Yahoo App-Passwort mit MCPEmails und bitten Sie Muse dann im Chat, einen eigenen Connector für https://mcpemails.com/api/mcp zu erstellen, und melden Sie sich an. Das geht in der Muse-App oder auf muse.ai: Meta AI und WhatsApp können keinen eigenen Connector hinzufügen.",
+        "faq": [
+          {
+            "q": "Kann Muse Yahoo Mail lesen?",
+            "a": "Nicht von sich aus. Die eigenen E-Mail-Connectors von Muse sind Gmail und Outlook Mail. Mit MCPEmails als eigenem Connector kann Muse das verbundene Yahoo-Postfach lesen, durchsuchen, Entwürfe schreiben, senden und sortieren."
+          },
+          {
+            "q": "Kann ich das in WhatsApp oder in Meta AI einrichten?",
+            "a": "Nein. Laut der Hilfeseite von WhatsApp lässt sich ein eigener Connector vorerst nur in der Muse-App verbinden. Meta AI ist ein getrenntes Produkt mit einer festen Liste von Apps, und eine Verbindung in dem einen Produkt gilt nicht im anderen. Richten Sie den Connector in der Muse-App oder auf muse.ai ein. Muse in WhatsApp befindet sich laut Meta noch im Test in einzelnen Ländern."
+          },
+          {
+            "q": "Prüft Meta MCPEmails?",
+            "a": "Meta prüft eigene Connectors nicht und sagt das auch, wenn Sie auf Connect klicken. Prüfen Sie, ob die Anmeldeseite auf mcpemails.com liegt, und wählen Sie „Nur-Lese-Zugriff“ und „Bestimmte Postfächer“, bis Sie gesehen haben, dass alles funktioniert."
+          },
+          {
+            "q": "Wo kann ich Muse nutzen?",
+            "a": "Meta bietet Muse Erwachsenen unter anderem in der EU, der Schweiz, Norwegen, dem Vereinigten Königreich, den USA, Kanada, Japan, Korea, Brasilien, Mexiko und Australien an. Laut Meta unterscheiden sich die Connectors je nach Markt und Konto. Sehen Sie deshalb in Ihrer eigenen App unter Settings, Connectors nach."
+          },
+          {
+            "q": "Was tun, wenn Yahoo keine Option für ein App-Passwort anzeigt?",
+            "a": "Aktivieren Sie in Ihrem Yahoo-Konto die Bestätigung in zwei Schritten und laden Sie die Seite zur Kontosicherheit neu. Fehlt die Option weiterhin, bietet Yahoo für dieses Konto keine App-Passwörter an, und das Postfach lässt sich noch nicht verbinden. MCPEmails hat bei Yahoo eine Anmeldung ohne App-Passwort beantragt. Yahoo hat sie noch nicht genehmigt, und es gibt keinen Termin. Im Verbindungsformular von MCPEmails können Sie sich einmalig per E-Mail benachrichtigen lassen, falls sie freigeschaltet wird."
+          },
+          {
+            "q": "Warum wird mein Yahoo-Passwort abgelehnt?",
+            "a": "Yahoo akzeptiert Ihr Kontopasswort nicht von fremden Apps. Erstellen Sie auf der Seite zur Kontosicherheit im Bereich für externe Verbindungen ein App-Passwort und verwenden Sie dieses."
+          },
+          {
+            "q": "Werden meine Yahoo-E-Mails gespeichert?",
+            "a": "Nein. Nachrichten werden bei jeder Anfrage live von Yahoo abgerufen. Das App-Passwort wird verschlüsselt gespeichert, und wenn Sie es in der Yahoo-Kontosicherheit löschen, endet der Zugriff sofort."
+          }
+        ]
+      },
+      "grok": {
+        "meta": {
+          "title": "Yahoo Mail mit Grok und Grok Bot verbinden",
+          "description": "Grok hat keinen eigenen Connector für Yahoo Mail. So geht es mit Yahoo App-Passwort und einem Custom Connector auf grok.com. Ein Postfach kostenlos."
+        },
+        "h1": "Yahoo Mail mit Grok und Grok Bot verbinden",
+        "answer": "Grok hat eingebaute Connectors für Gmail und Outlook, aber keinen für Yahoo Mail. Verbinden Sie Ihr Yahoo-Postfach mit einem Yahoo App-Passwort mit MCPEmails, öffnen Sie dann grok.com/connectors, wählen Sie New Connector und Custom und fügen Sie MCPEmails als Custom Connector mit der Server URL https://mcpemails.com/api/mcp hinzu. Danach kann Grok Ihre Yahoo-E-Mails lesen, durchsuchen, entwerfen, senden und sortieren, und Grok Bot nimmt denselben Connector an.",
+        "faq": [
+          {
+            "q": "Kann Grok Yahoo Mail lesen?",
+            "a": "Nicht von sich aus. Die eingebauten Mail-Connectors von Grok sind Gmail und Outlook, eine Yahoo-App führt der Katalog nicht. Ein Custom Connector, der auf MCPEmails zeigt, gibt Grok das Yahoo-Postfach, das Sie mit einem App-Passwort verbunden haben."
+          },
+          {
+            "q": "Funktioniert es im kostenlosen Grok-Tarif?",
+            "a": "Laut der Dokumentation von Grok stehen Connectors, auch eigene, allen Grok-Nutzern offen. Bei Grok Business und Enterprise fügt zuerst ein Admin den Connector hinzu. Bei MCPEmails ist ein Postfach kostenlos, ohne Kreditkarte. Personal verbindet drei Postfächer, Pro bis zu zehn."
+          },
+          {
+            "q": "Wie füge ich es zu Grok Bot hinzu?",
+            "a": "Wählen Sie in der Desktop-App von Grok Bot Connect apps und dann Add a custom connector. Tragen Sie MCPEmails als Name ein, setzen Sie Type auf Remote HTTPS, fügen Sie https://mcpemails.com/api/mcp als Server URL ein, klicken Sie auf Add plugin und melden Sie sich an. Auf dem Smartphone bitten Sie den Bot, den MCP-Server über seine URL hinzuzufügen. Grok Bot gibt es in den Tarifen Premium, Super und Ultra, und manche andere Konten erhalten ein Testguthaben."
+          },
+          {
+            "q": "Kann ich es auf dem Smartphone einrichten?",
+            "a": "Die Dokumentation von Grok beschreibt die Schritte für einen eigenen Connector auf grok.com im Browser und nennt keine für die Smartphone-Apps. Fügen Sie ihn im Browser hinzu, angemeldet mit demselben Grok-Konto, das Sie in der App nutzen."
+          },
+          {
+            "q": "Was tun, wenn Yahoo keine Option für ein App-Passwort anzeigt?",
+            "a": "Aktivieren Sie in Ihrem Yahoo-Konto die Bestätigung in zwei Schritten und laden Sie die Seite zur Kontosicherheit neu. Fehlt die Option weiterhin, bietet Yahoo für dieses Konto keine App-Passwörter an, und das Postfach lässt sich noch nicht verbinden. MCPEmails hat bei Yahoo eine Anmeldung ohne App-Passwort beantragt. Yahoo hat sie noch nicht genehmigt, und es gibt keinen Termin. Im Verbindungsformular von MCPEmails können Sie sich einmalig per E-Mail benachrichtigen lassen, falls sie freigeschaltet wird."
+          },
+          {
+            "q": "Warum wird mein Yahoo-Passwort abgelehnt?",
+            "a": "Yahoo akzeptiert Ihr Kontopasswort nicht von fremden Apps. Erstellen Sie auf der Seite zur Kontosicherheit im Bereich für externe Verbindungen ein App-Passwort und verwenden Sie dieses."
+          },
+          {
+            "q": "Werden meine Yahoo-E-Mails gespeichert?",
+            "a": "Nein. Nachrichten werden bei jeder Anfrage live von Yahoo abgerufen. Das App-Passwort wird verschlüsselt gespeichert, und wenn Sie es in der Yahoo-Kontosicherheit löschen, endet der Zugriff sofort."
+          }
+        ]
       }
     },
     "icloud": {
@@ -296,6 +462,112 @@
             "a": "Nein. Nachrichten werden bei jeder Anfrage live von Apple abgerufen. Das App-spezifische Passwort wird verschlüsselt gespeichert, und wenn Sie es in Ihrem Apple Account widerrufen, endet der Zugriff sofort."
           }
         ]
+      },
+      "gemini": {
+        "meta": {
+          "title": "iCloud Mail mit Gemini verbinden",
+          "description": "Gemini hat keinen eigenen Zugang zu iCloud Mail. So geht es mit App-spezifischem Passwort von Apple, MCPEmails und einem Link, der den Dialog in Gemini öffnet."
+        },
+        "h1": "iCloud Mail mit Gemini verbinden",
+        "answer": "Gemini hat keine eigene Verbindung zu iCloud Mail. Verbinden Sie Ihr iCloud-Postfach mit einem App-spezifischen Passwort von Apple mit MCPEmails und fügen Sie MCPEmails dann in Gemini als eigenen Connector mit der URL https://mcpemails.com/api/mcp hinzu, auf gemini.google.com am Computer oder im Browser des Smartphones. Danach kann Gemini Ihre iCloud-E-Mails lesen, durchsuchen, entwerfen, senden und sortieren.",
+        "faq": [
+          {
+            "q": "Kann Gemini iCloud Mail lesen?",
+            "a": "Nicht von sich aus. Der eingebaute E-Mail-Zugang von Gemini ist Gmail. Mit MCPEmails als eigenem Connector erreicht Gemini Ihr iCloud-Postfach, sobald Sie es mit einem App-spezifischen Passwort mit MCPEmails verbunden haben."
+          },
+          {
+            "q": "Warum sehe ich + Custom in Gemini nicht?",
+            "a": "Die Hilfeseite von Google führt eigene Apps für Personen ab 18 Jahren auf, mit privatem Google-Konto und aktiviertem Verlauf, und nennt die USA und Englisch. Die Option erscheint auch bei vielen Konten in anderen Ländern. Fehlt + Custom bei Ihnen, ist die Option bei Ihrem Konto noch nicht angekommen. Bei deaktiviertem Verlauf öffnet sich der Dialog nicht. Mit einem Arbeits- oder Schulkonto lässt sich in der Gemini-App keine eigene App hinzufügen: Bei Gemini Team und Gemini Enterprise fügt ein Administrator MCP-Server für die Organisation hinzu. Sehen Sie auf gemini.google.com unter Customize, Connectors nach."
+          },
+          {
+            "q": "Kann ich es auf dem Smartphone einrichten?",
+            "a": "Ja, im Browser des Smartphones. Laut der Google-Hilfe für Android und iPhone fügen Sie eine eigene App auf gemini.google.com im Browser hinzu. Einmal hinzugefügt, funktioniert sie auch in der Gemini-App."
+          },
+          {
+            "q": "Brauche ich einen API-Schlüssel oder eine Client-ID?",
+            "a": "Nein. Gemini registriert sich selbst bei MCPEmails und meldet Sie per OAuth an. Sie lassen Additional settings geschlossen und fügen nichts Geheimes ein."
+          },
+          {
+            "q": "Kann Gemini iCloud-E-Mails senden, ohne mich zu fragen?",
+            "a": "Nein. Gemini fragt nach, bevor es ein Tool ausführt. Zusätzlich können Sie im MCPEmails-Dashboard jeden Versand zur Freigabe zurückhalten oder bei der Anmeldung den Nur-Lese-Zugriff wählen."
+          }
+        ]
+      },
+      "muse": {
+        "meta": {
+          "title": "iCloud Mail mit Meta Muse verbinden",
+          "description": "Muse hat keinen Connector für iCloud Mail. Verbinden Sie iCloud per App-spezifischem Passwort und bitten Sie Muse, MCPEmails hinzuzufügen. Kein Mac nötig."
+        },
+        "h1": "iCloud Mail mit Meta Muse verbinden",
+        "answer": "Muse, die Agenten-App von Meta, hat eigene Connectors für Gmail und Outlook Mail, aber keinen für iCloud Mail. Verbinden Sie Ihr iCloud-Postfach mit einem App-spezifischen Passwort von Apple mit MCPEmails und bitten Sie Muse dann im Chat, einen eigenen Connector für https://mcpemails.com/api/mcp zu erstellen, und melden Sie sich an. Das geht in der Muse-App oder auf muse.ai: Meta AI und WhatsApp können keinen eigenen Connector hinzufügen.",
+        "faq": [
+          {
+            "q": "Kann Muse iCloud Mail lesen?",
+            "a": "Nicht von sich aus. Die eigenen E-Mail-Connectors von Muse sind Gmail und Outlook Mail. Mit MCPEmails als eigenem Connector kann Muse das verbundene iCloud-Postfach lesen, durchsuchen, Entwürfe schreiben, senden und sortieren. MCPEmails läuft gehostet, es muss also kein Mac eingeschaltet bleiben."
+          },
+          {
+            "q": "Kann ich das in WhatsApp oder in Meta AI einrichten?",
+            "a": "Nein. Laut der Hilfeseite von WhatsApp lässt sich ein eigener Connector vorerst nur in der Muse-App verbinden. Meta AI ist ein getrenntes Produkt mit einer festen Liste von Apps, und eine Verbindung in dem einen Produkt gilt nicht im anderen. Richten Sie den Connector in der Muse-App oder auf muse.ai ein. Muse in WhatsApp befindet sich laut Meta noch im Test in einzelnen Ländern."
+          },
+          {
+            "q": "Prüft Meta MCPEmails?",
+            "a": "Meta prüft eigene Connectors nicht und sagt das auch, wenn Sie auf Connect klicken. Prüfen Sie, ob die Anmeldeseite auf mcpemails.com liegt, und wählen Sie „Nur-Lese-Zugriff“ und „Bestimmte Postfächer“, bis Sie gesehen haben, dass alles funktioniert."
+          },
+          {
+            "q": "Wo kann ich Muse nutzen?",
+            "a": "Meta bietet Muse Erwachsenen unter anderem in der EU, der Schweiz, Norwegen, dem Vereinigten Königreich, den USA, Kanada, Japan, Korea, Brasilien, Mexiko und Australien an. Laut Meta unterscheiden sich die Connectors je nach Markt und Konto. Sehen Sie deshalb in Ihrer eigenen App unter Settings, Connectors nach."
+          },
+          {
+            "q": "Was tun, wenn „App-spezifische Passwörter“ fehlt?",
+            "a": "Apple bietet App-spezifische Passwörter nur für einen Apple Account mit Zwei-Faktor-Authentifizierung an. Fehlt der Punkt auf account.apple.com unter Anmelden und Sicherheit, schalten Sie zuerst die Zwei-Faktor-Authentifizierung ein und erstellen Sie dann das Passwort."
+          },
+          {
+            "q": "Funktioniert es mit einer Adresse auf einer eigenen iCloud+ Domain?",
+            "a": "Ja. Eine Adresse auf einer eigenen Domain ist ein Alias Ihres iCloud-Kontos, ihre E-Mails landen also im selben Postfach. Melden Sie sich mit Ihrem iCloud-Konto und dem App-spezifischen Passwort an. Um von der eigenen Adresse zu senden, fügen Sie sie als Send-As-Adresse hinzu und bestätigen den Code, der an sie geschickt wird."
+          },
+          {
+            "q": "Werden meine iCloud-E-Mails gespeichert?",
+            "a": "Nein. Nachrichten werden bei jeder Anfrage live von Apple abgerufen. Das App-spezifische Passwort wird verschlüsselt gespeichert, und wenn Sie es auf account.apple.com widerrufen, endet der Zugriff sofort."
+          }
+        ]
+      },
+      "grok": {
+        "meta": {
+          "title": "iCloud Mail mit Grok und Grok Bot verbinden",
+          "description": "Grok hat keinen Connector für iCloud Mail. So geht es mit App-spezifischem Passwort von Apple und einem Custom Connector auf grok.com. Kein Mac nötig."
+        },
+        "h1": "iCloud Mail mit Grok und Grok Bot verbinden",
+        "answer": "Grok hat keinen Connector für iCloud Mail: Die eingebauten Mail-Connectors sind Gmail und Outlook. Verbinden Sie Ihr iCloud-Postfach mit einem App-spezifischen Passwort von Apple mit MCPEmails und fügen Sie MCPEmails dann auf grok.com/connectors als Custom Connector mit der Server URL https://mcpemails.com/api/mcp hinzu. Danach kann Grok Ihre iCloud-E-Mails lesen, durchsuchen, entwerfen, senden und sortieren, ohne dass ein Mac eingeschaltet ist.",
+        "faq": [
+          {
+            "q": "Kann Grok iCloud Mail lesen?",
+            "a": "Nicht mit einem eigenen Connector: Der Katalog von Grok führt keine App für iCloud Mail. Ein Custom Connector, der auf MCPEmails zeigt, gibt Grok das iCloud-Postfach, das Sie mit einem App-spezifischen Passwort verbunden haben."
+          },
+          {
+            "q": "Kann Grok Bot iCloud Mail über die Mail-App auf meinem Mac lesen?",
+            "a": "Ja, solange dieser Mac eingeschaltet ist: Grok Bot kann auf einem Mac Apple Mail lesen, auch iCloud. MCPEmails läuft gehostet und verbindet sich direkt mit Apples Mailservern. Es funktioniert deshalb auch unter Windows, auf Android und im Web, wenn jeder Computer aus ist."
+          },
+          {
+            "q": "Funktioniert es im kostenlosen Grok-Tarif?",
+            "a": "Laut der Dokumentation von Grok stehen Connectors, auch eigene, allen Grok-Nutzern offen. Bei Grok Business und Enterprise fügt zuerst ein Admin den Connector hinzu. Bei MCPEmails ist ein Postfach kostenlos, ohne Kreditkarte. Personal verbindet drei Postfächer, Pro bis zu zehn."
+          },
+          {
+            "q": "Wie füge ich es zu Grok Bot hinzu?",
+            "a": "Wählen Sie in der Desktop-App von Grok Bot Connect apps und dann Add a custom connector. Tragen Sie MCPEmails als Name ein, setzen Sie Type auf Remote HTTPS, fügen Sie https://mcpemails.com/api/mcp als Server URL ein, klicken Sie auf Add plugin und melden Sie sich an. Auf dem Smartphone bitten Sie den Bot, den MCP-Server über seine URL hinzuzufügen. Grok Bot gibt es in den Tarifen Premium, Super und Ultra, und manche andere Konten erhalten ein Testguthaben."
+          },
+          {
+            "q": "Was tun, wenn „App-spezifische Passwörter“ fehlt?",
+            "a": "Apple bietet App-spezifische Passwörter nur für einen Apple Account mit Zwei-Faktor-Authentifizierung an. Fehlt der Punkt auf account.apple.com unter Anmelden und Sicherheit, schalten Sie zuerst die Zwei-Faktor-Authentifizierung ein und erstellen Sie dann das Passwort."
+          },
+          {
+            "q": "Funktioniert es mit einer Adresse auf einer eigenen iCloud+ Domain?",
+            "a": "Ja. Eine Adresse auf einer eigenen Domain ist ein Alias Ihres iCloud-Kontos, ihre E-Mails landen also im selben Postfach. Melden Sie sich mit Ihrem iCloud-Konto und dem App-spezifischen Passwort an. Um von der eigenen Adresse zu senden, fügen Sie sie als Send-As-Adresse hinzu und bestätigen den Code, der an sie geschickt wird."
+          },
+          {
+            "q": "Werden meine iCloud-E-Mails gespeichert?",
+            "a": "Nein. Nachrichten werden bei jeder Anfrage live von Apple abgerufen. Das App-spezifische Passwort wird verschlüsselt gespeichert, und wenn Sie es auf account.apple.com widerrufen, endet der Zugriff sofort."
+          }
+        ]
       }
     },
     "imap": {
@@ -360,6 +632,112 @@
           {
             "q": "Kann ich den Zugang auf das Lesen beschränken?",
             "a": "Ja. „Nur-Lese-Zugriff“ erlaubt Lesen und Suchen. Bei „Nur empfangen“ fehlt dagegen nur der SMTP-Zugang. Änderungen an Nachrichten über IMAP können weiterhin erlaubt sein."
+          }
+        ]
+      },
+      "gemini": {
+        "meta": {
+          "title": "IMAP-Postfach mit Gemini verbinden",
+          "description": "So verbinden Sie ein Firmen- oder Hosting-Postfach per IMAP mit Gemini: Postfach in MCPEmails eintragen, dann MCPEmails in Gemini als Connector hinzufügen."
+        },
+        "h1": "IMAP-Postfach mit Gemini verbinden",
+        "answer": "Gemini hat keine eigene IMAP-Verbindung. Tragen Sie Ihr Postfach mit seinen IMAP- und SMTP-Daten in MCPEmails ein und fügen Sie MCPEmails dann in Gemini als eigenen Connector mit der URL https://mcpemails.com/api/mcp hinzu, auf gemini.google.com am Computer oder im Browser des Smartphones. Beginnen Sie mit dem Nur-Lese-Zugriff. Zum Versenden brauchen Sie SMTP und eine Sendeberechtigung.",
+        "faq": [
+          {
+            "q": "Unterstützt Gemini IMAP?",
+            "a": "Nicht direkt. Mit MCPEmails als eigenem Connector erreicht Gemini jedes Postfach auf einem öffentlich erreichbaren IMAP-Server, angemeldet mit dem Postfach-Passwort oder einem App-Passwort."
+          },
+          {
+            "q": "Warum sehe ich + Custom in Gemini nicht?",
+            "a": "Die Hilfeseite von Google führt eigene Apps für Personen ab 18 Jahren auf, mit privatem Google-Konto und aktiviertem Verlauf, und nennt die USA und Englisch. Die Option erscheint auch bei vielen Konten in anderen Ländern. Fehlt + Custom bei Ihnen, ist die Option bei Ihrem Konto noch nicht angekommen. Bei deaktiviertem Verlauf öffnet sich der Dialog nicht. Mit einem Arbeits- oder Schulkonto lässt sich in der Gemini-App keine eigene App hinzufügen: Bei Gemini Team und Gemini Enterprise fügt ein Administrator MCP-Server für die Organisation hinzu. Sehen Sie auf gemini.google.com unter Customize, Connectors nach."
+          },
+          {
+            "q": "Kann ich es auf dem Smartphone einrichten?",
+            "a": "Ja, im Browser des Smartphones. Laut der Google-Hilfe für Android und iPhone fügen Sie eine eigene App auf gemini.google.com im Browser hinzu. Einmal hinzugefügt, funktioniert sie auch in der Gemini-App."
+          },
+          {
+            "q": "Brauche ich einen API-Schlüssel oder eine Client-ID?",
+            "a": "Nein. Gemini registriert sich selbst bei MCPEmails und meldet Sie per OAuth an. Sie lassen Additional settings geschlossen und fügen nichts Geheimes ein."
+          },
+          {
+            "q": "Wie verhindere ich ausgehende E-Mails?",
+            "a": "Wählen Sie in MCPEmails den Nur-Lese-Zugriff. Wenn Sie das Senden später erlauben, können Sie für dieses Postfach im Dashboard eine Freigabe verlangen."
+          }
+        ]
+      },
+      "muse": {
+        "meta": {
+          "title": "IMAP-Postfach mit Meta Muse verbinden",
+          "description": "So verbinden Sie ein Firmen- oder Hosting-Postfach per IMAP mit Meta Muse: Postfach in MCPEmails eintragen, dann Muse um einen eigenen Connector bitten."
+        },
+        "h1": "IMAP-Postfach mit Meta Muse verbinden",
+        "answer": "Muse, die Agenten-App von Meta, hat eigene Connectors für Gmail und Outlook Mail, aber keinen für andere IMAP-Postfächer. Tragen Sie Ihr Postfach mit seinen IMAP- und SMTP-Daten in MCPEmails ein und bitten Sie Muse dann im Chat, einen eigenen Connector für https://mcpemails.com/api/mcp zu erstellen, und melden Sie sich an. Das geht in der Muse-App oder auf muse.ai: Meta AI und WhatsApp können keinen eigenen Connector hinzufügen.",
+        "faq": [
+          {
+            "q": "Unterstützt Muse IMAP?",
+            "a": "Nicht direkt. Mit MCPEmails als eigenem Connector erreicht Muse jedes Postfach auf einem öffentlich erreichbaren IMAP-Server, angemeldet mit dem Postfach-Passwort oder einem App-Passwort."
+          },
+          {
+            "q": "Kann ich das in WhatsApp oder in Meta AI einrichten?",
+            "a": "Nein. Laut der Hilfeseite von WhatsApp lässt sich ein eigener Connector vorerst nur in der Muse-App verbinden. Meta AI ist ein getrenntes Produkt mit einer festen Liste von Apps, und eine Verbindung in dem einen Produkt gilt nicht im anderen. Richten Sie den Connector in der Muse-App oder auf muse.ai ein. Muse in WhatsApp befindet sich laut Meta noch im Test in einzelnen Ländern."
+          },
+          {
+            "q": "Prüft Meta MCPEmails?",
+            "a": "Meta prüft eigene Connectors nicht und sagt das auch, wenn Sie auf Connect klicken. Prüfen Sie, ob die Anmeldeseite auf mcpemails.com liegt, und wählen Sie „Nur-Lese-Zugriff“ und „Bestimmte Postfächer“, bis Sie gesehen haben, dass alles funktioniert."
+          },
+          {
+            "q": "Wo kann ich Muse nutzen?",
+            "a": "Meta bietet Muse Erwachsenen unter anderem in der EU, der Schweiz, Norwegen, dem Vereinigten Königreich, den USA, Kanada, Japan, Korea, Brasilien, Mexiko und Australien an. Laut Meta unterscheiden sich die Connectors je nach Markt und Konto. Sehen Sie deshalb in Ihrer eigenen App unter Settings, Connectors nach."
+          },
+          {
+            "q": "Kann ich nur ein Postfach freigeben?",
+            "a": "Ja. Wählen Sie bei der Anmeldung bei MCPEmails aus Muse heraus die Option „Bestimmte Postfächer“. „Alle Postfächer“ schließt auch später hinzugefügte Postfächer ein."
+          },
+          {
+            "q": "Warum wird mein Passwort abgelehnt?",
+            "a": "Prüfen Sie, ob IMAP aktiv ist und Ihr Anbieter ein App-Passwort verlangt. Als Benutzername dient meist die vollständige E-Mail-Adresse. Für Outlook.com und Microsoft 365 wählen Sie Outlook und melden sich bei Microsoft an."
+          },
+          {
+            "q": "Werden meine E-Mails gespeichert?",
+            "a": "Nein. Nachrichten werden bei jeder Anfrage live von Ihrem Mailanbieter abgerufen. Das Postfach-Passwort wird verschlüsselt gespeichert, und wenn Sie es bei Ihrem Anbieter ändern, endet der Zugriff sofort."
+          }
+        ]
+      },
+      "grok": {
+        "meta": {
+          "title": "IMAP-Postfach mit Grok und Grok Bot verbinden",
+          "description": "So verbinden Sie ein Firmen- oder Hosting-Postfach per IMAP mit Grok: Postfach in MCPEmails eintragen, dann einen Custom Connector auf grok.com hinzufügen."
+        },
+        "h1": "IMAP-Postfach mit Grok und Grok Bot verbinden",
+        "answer": "Grok hat keinen IMAP-Connector: Die eingebauten Mail-Connectors sind Gmail und Outlook. Tragen Sie Ihr Postfach mit seinen IMAP- und SMTP-Daten in MCPEmails ein und fügen Sie MCPEmails dann auf grok.com/connectors als Custom Connector mit der Server URL https://mcpemails.com/api/mcp hinzu. Beginnen Sie mit dem Nur-Lese-Zugriff. Zum Versenden brauchen Sie SMTP und eine Sendeberechtigung.",
+        "faq": [
+          {
+            "q": "Unterstützt Grok IMAP?",
+            "a": "Nicht direkt. Der Katalog von Grok führt keine IMAP-App. Ein Custom Connector, der auf MCPEmails zeigt, erreicht jedes Postfach auf einem öffentlich erreichbaren IMAP-Server, angemeldet mit dem Postfach-Passwort oder einem App-Passwort."
+          },
+          {
+            "q": "Funktioniert es im kostenlosen Grok-Tarif?",
+            "a": "Laut der Dokumentation von Grok stehen Connectors, auch eigene, allen Grok-Nutzern offen. Bei Grok Business und Enterprise fügt zuerst ein Admin den Connector hinzu. Bei MCPEmails ist ein Postfach kostenlos, ohne Kreditkarte. Personal verbindet drei Postfächer, Pro bis zu zehn."
+          },
+          {
+            "q": "Wie füge ich es zu Grok Bot hinzu?",
+            "a": "Wählen Sie in der Desktop-App von Grok Bot Connect apps und dann Add a custom connector. Tragen Sie MCPEmails als Name ein, setzen Sie Type auf Remote HTTPS, fügen Sie https://mcpemails.com/api/mcp als Server URL ein, klicken Sie auf Add plugin und melden Sie sich an. Auf dem Smartphone bitten Sie den Bot, den MCP-Server über seine URL hinzuzufügen. Grok Bot gibt es in den Tarifen Premium, Super und Ultra, und manche andere Konten erhalten ein Testguthaben."
+          },
+          {
+            "q": "Kann ich nur ein Postfach freigeben?",
+            "a": "Ja. Wählen Sie bei der Anmeldung bei MCPEmails aus Grok heraus die Option „Bestimmte Postfächer“. „Alle Postfächer“ schließt auch später hinzugefügte Postfächer ein."
+          },
+          {
+            "q": "Warum wird mein Passwort abgelehnt?",
+            "a": "Prüfen Sie, ob IMAP aktiv ist und Ihr Anbieter ein App-Passwort verlangt. Als Benutzername dient meist die vollständige E-Mail-Adresse. Für Outlook.com und Microsoft 365 wählen Sie Outlook und melden sich bei Microsoft an."
+          },
+          {
+            "q": "Warum kann Grok E-Mails lesen, aber nicht senden?",
+            "a": "Prüfen Sie zuerst, ob SMTP eingerichtet ist und ob Grok die Sendeberechtigung hat. Der Nur-Lese-Zugriff schließt das Senden aus. Eine aktivierte Freigabepflicht hält Nachrichten bis zur Bestätigung zurück."
+          },
+          {
+            "q": "Werden meine E-Mails gespeichert?",
+            "a": "Nein. Nachrichten werden bei jeder Anfrage live von Ihrem Mailanbieter abgerufen. Das Postfach-Passwort wird verschlüsselt gespeichert, und wenn Sie es bei Ihrem Anbieter ändern, endet der Zugriff sofort."
           }
         ]
       }

@@ -1,0 +1,120 @@
+{
+  "_sources": [
+    "https://docs.grok.com/grok-bot/deep-links (prompt link: text of up to 1,000 characters lands in the message box and is not sent; app installed and signed in; primary Bot; a custom connector has no link of its own; read 2026-12-26)",
+    "https://cursor.com/grok-bot/link/v1/prompt?text=Hello (web form of the prompt link, with an Open in Grok Bot button)",
+    "https://docs.grok.com/grok-bot/computer-and-apps (Connect apps, Add a custom connector, Name, Type, Remote HTTPS, Server URL, HTTP headers, Client ID, Add plugin; Authorize or Authenticate; about 10 minutes to finish sign-in; team MCP policy; Bots can add a server by URL; apps belong to the account; Gmail connects one mailbox at a time; read 2026-12-26)",
+    "https://docs.grok.com/grok-bot/mcp (Streamable HTTP; OAuth 2.1 with PKCE, dynamic client registration and client ID metadata documents; MCP Apps cards inline; prompts not exposed; read 2026-12-26)",
+    "https://docs.grok.com/grok-bot/routine-triggers (mail triggers for Gmail and the Bot's own address; other apps are checked every 10 minutes unless you ask for another interval; read 2026-12-26)",
+    "https://docs.grok.com/x-subscription/pricing (Grok Bot is in Premium, Super and Ultra)",
+    "https://forum.cursor.com/t/grok-bot-please-add-an-icloud-mail-connector/176858 (staff: no iCloud Mail connector; Apple Mail on a connected Mac as the suggested route)",
+    "https://grok.com/news/cursor-is-now-grok-build (Grok, Grok Bot and Grok Build are separate products)",
+    "apps/web/app/.well-known/oauth-authorization-server/route.ts",
+    "apps/web/src/lib/clients/content/en/grok.json (shared limits and FAQ copy)"
+  ],
+  "meta": {
+    "title": "Grok Botでメール：iCloud、Yahoo、Outlook、IMAPを接続",
+    "description": "いま使っているメールボックスをGrok Botに渡せます。iCloud、Yahoo、Outlook、IMAP対応のあらゆるアカウントを、複数まとめて接続可能。プロンプトリンクを開いて送信し、ログインするだけです。"
+  },
+  "hero": {
+    "eyebrow": "Grok Bot + メール",
+    "titleLine1": "メールボックスをGrok Botに接続",
+    "titleLine2": "iCloud、Yahoo、Outlook、IMAP",
+    "lead": "Grok BotにはGmailとOutlookの純正アプリがありますが、iCloudメール、Yahoo、IMAPのメールボックス用のアプリはありません。MCPEmailsなら、どのメールボックスでも、複数まとめてカスタムコネクタとして追加できます。アクセス範囲はメールボックスごとに選べ、送信のたびに承認を待たせることもできます。",
+    "meta0": "受信トレイ1つはずっと無料",
+    "meta1": "OAuth認証、APIキー不要",
+    "meta2": "メールはその場で取得、保存はしません",
+    "answer": "このページのGrok Bot用プロンプトリンクを開き、Open in Grok Botを選んで、用意されたメッセージを送信します。このメッセージは、https://mcpemails.com/api/mcp をMCPEmailsという名前のカスタムコネクタとして追加するようBotに頼むものです。Botから認可を求められたら、MCPEmailsにログインして、Botが使えるメールボックスを選びます。パソコンでは、Connect apps、Add a custom connectorから、タイプをRemote HTTPSにして手動で追加することもできます。"
+  },
+  "method": {
+    "title": "Grok Botの接続方法：OAuthでAPIキーは不要",
+    "body": "Grok Botは、このサーバーに対してStreamable HTTP経由で標準のMCP OAuthフローを実行します。<b>クライアントIDメタデータドキュメント</b>または<b>RFC 7591の動的クライアント登録</b>で自身を登録するため、<b>Client ID</b>と<b>HTTP headers</b>は空のままでよく、<b>認可コードとPKCE</b>で認可します。トークンには同意画面で承認したスコープだけが含まれます。アクセストークンの有効期間は1時間で、自動で更新されます。ダッシュボードの「APIキー」に<code>OAuth:</code>とクライアント名の形で表示され、そこから接続を取り消せます。"
+  },
+  "prompt": {
+    "intro": "このページ上部のプロンプトリンクを使うか、下のメッセージをBotとのチャットに貼り付けます。",
+    "label": "Grok Botに送る文面",
+    "text": "このMCPサーバーを、MCPEmailsという名前のカスタムコネクタとして追加してください：{url}"
+  },
+  "setup": [
+    {
+      "h": "無料アカウントを作成してメールボックスを接続",
+      "p": "mcpemails.comで新規登録し（カード登録は不要）、ダッシュボードの「受信トレイ」でメールボックスを接続します。受信トレイ1つはずっと無料です。"
+    },
+    {
+      "h": "プロンプトリンクを開く",
+      "p": "このページ上部のGrok Botのリンクを選び、<b>Open in Grok Bot</b>を選びます。<code>https://mcpemails.com/api/mcp</code>をカスタムコネクタとして追加するようBotに頼むメッセージが入った状態で、アプリが開きます。あなたが送信するまで、何も送信されません。このリンクを使うには、Grok Botアプリがインストール済みでログインしていること、そしてプライマリBotがあることが必要です。"
+    },
+    {
+      "h": "またはパソコンで手動で追加",
+      "p": "サイドバーの<b>Connect apps</b>を開き、一番下の<b>Add a custom connector</b>を選びます。<b>Name</b>にMCPEmailsと入力し、<b>Type</b>で<b>Remote HTTPS</b>を選んで、<b>Server URL</b>に<code>https://mcpemails.com/api/mcp</code>を貼り付けます。<b>HTTP headers</b>と<b>Client ID</b>は空のままにして、<b>Add plugin</b>を選びます。"
+    },
+    {
+      "h": "ログインして承認",
+      "p": "Botから<b>Authorize</b>または<b>Authenticate</b>を求められたら、ブラウザーでMCPEmailsにログインし、アクセスレベルとメールボックスを選びます。10分ほどで完了しなかった場合は、ログインをやり直してください。"
+    },
+    {
+      "h": "メールについて聞いてみる",
+      "p": "Botに「受信トレイは何がある？」や「未読メールを要約して」のように頼みます。Botは最初に<code>inbox_list</code>を呼び出してメールボックスを見つけるので、IDを貼り付ける必要はありません。"
+    }
+  ],
+  "gotchas": [
+    {
+      "h": "Grok Botには有料プランが必要",
+      "p": "Grok BotはPremium、Super、Ultraの各プランに含まれ、FreeとPlusには含まれません。アカウントによっては、お試し用のクレジットが提供されます。grok.comのGrokは別の製品で、専用の設定ページがあります。"
+    },
+    {
+      "h": "スマートフォンではBotに頼む",
+      "p": "カスタムコネクタのフォームは、パソコン版アプリについて説明されています。スマートフォンでは、プロンプトリンクを使うか、MCPサーバーをURLで追加するようBotに頼んでください。接続はアカウントに紐づくので、パソコンで作った接続はスマートフォンでも使えます。スマートフォンでのログインボタンは<b>Authorize</b>です。"
+    },
+    {
+      "h": "Bot自身のメールアドレスとは別のもの",
+      "p": "Grok Botには、Bot宛てのメールを受け取るための専用アドレスがあります。MCPEmailsの役割はそれとは違い、あなたがすでに使っているメールボックスを接続して、Botが本物のメールを読み、検索し、返信できるようにします。"
+    },
+    {
+      "h": "新着メールだけではルーティンは始まらない",
+      "p": "Grokのドキュメントに載っている新着メールのトリガーは、GmailとBot自身のアドレス向けだけです。MCPEmailsで接続したメールボックスでは、ルーティンにスケジュールを設定してください。別の間隔を指定しない限り、Botは接続済みのアプリを10分ごとに確認します。"
+    },
+    {
+      "h": "チーム管理者がカスタムサーバーをブロックできる",
+      "p": "チームプランでは、メンバーが追加できるサーバーを管理者のMCPポリシーが決めます。ポリシーでサーバーがブロックされていると、カスタムコネクタを保存できません。管理者に<code>https://mcpemails.com/api/mcp</code>を許可してもらってください。"
+    }
+  ],
+  "limits": [
+    "リクエストのレート制限はプランごとに異なり、1分あたりFreeは60件、Personalは120件、Proは300件、Businessは1,000件です。各キーには1時間あたりと1日あたりの上限もあり、プランに応じて大きくなります。",
+    "MCP接続はリクエストとレスポンスだけで動作します。新着メールをアプリに自動で送り込むことはないため、新着メールがエージェントを自動で起動することはありません。届いたメールに反応するには、定期的にポーリングしてください。ProとBusinessでは、Webhookでワークフローやスクリプトを起動することもできます。",
+    "メールは呼び出しのたびにプロバイダーからその場で取得され、保存されることはありません。保存するのは暗号化したOAuthトークンまたはアプリ パスワードだけなので、トークンを取り消すかメールボックスのパスワードを変更すれば、アクセスはすぐに終わります。"
+  ],
+  "faq": [
+    {
+      "q": "Grok Botにメールを接続するには？",
+      "a": "このページのプロンプトリンクを開き、Open in Grok Botを選んでメッセージを送信します。このメッセージは、https://mcpemails.com/api/mcp をMCPEmailsという名前のカスタムコネクタとして追加するようBotに頼むものです。Botから認可を求められたら、MCPEmailsにログインします。パソコンでは、Connect apps、Add a custom connectorから手動で追加できます。"
+    },
+    {
+      "q": "Grok BotはiCloudメールを読めますか？",
+      "a": "Grok BotにiCloudメール用のアプリはありません。Botに接続したMacでは、iCloudを含むApple Mailを読めますが、そのMacの電源が入っている間だけです。MCPEmailsなら、iCloudメールをアプリ用パスワードで接続でき、Macがなくてもどのデバイスからでも使えます。"
+    },
+    {
+      "q": "Grok Botで複数のメールボックスを使えますか？",
+      "a": "Grokのドキュメントによると、Gmailアプリが一度に接続できるメールボックスは1つです。MCPEmailsの接続1つで、プロバイダーをまたいで接続済みのすべてのメールボックスを扱え、Botはアドレスから適切なものを選びます。"
+    },
+    {
+      "q": "Grok Botはgrok.comのGrokと同じですか？",
+      "a": "いいえ。Grok、Grok Bot、Grok Buildは、手順の異なる3つの製品です。ウェブ版のGrokではgrok.com/connectorsからMCPEmailsを追加します。Grok Buildは、以前Cursorと呼ばれていたエディターです。それぞれに専用の設定ページがあります。"
+    },
+    {
+      "q": "この方法でGrok Botが使えるメールボックスは？",
+      "a": "Outlook.comとMicrosoft 365は「Microsoftでサインイン」で接続します（職場アカウントでは、IT管理者による一度きりのアプリ承認が必要な場合があります）。Gmail、iCloud、Fastmail（Fastmailでのログインも可）、Yahoo、Zoho、Yandexはアプリ パスワードで接続でき、標準ポートでIMAPとSMTPに対応するその他のメールボックスも使えます。Grok Botはこれらすべてを同じ接続で扱います。最初にinbox_listを呼び出して、接続済みのすべてのメールボックスとそのIDを取得するので、UUIDをどこかに貼り付ける必要はありません。"
+    },
+    {
+      "q": "Grok Botが知らないうちにメールを送信することはありますか？",
+      "a": "許可した場合に限ります。送信にはsend:emailスコープが必要なので、このスコープを持たないトークンでは一切送信できません。さらに、受信トレイのオーナーはダッシュボードで人による承認を必須にでき、その場合は送信、返信、転送、下書きの送信、予約送信のすべてが、人が許可するまで保留されます。"
+    },
+    {
+      "q": "メールはそちらのサーバーに保存されますか？",
+      "a": "保存されません。すべてのメッセージは、それを求めたリクエストのためにプロバイダーからその場で取得し、そのままクライアントに渡します。保持するのは、以後の呼び出しが認証できるように暗号化されたOAuthトークンまたはアプリ パスワードだけです。ダッシュボードで受信トレイを削除するか、プロバイダー側でアクセスを取り消せば、接続はすぐに終了します。"
+    }
+  ],
+  "ctaBand": {
+    "title": "Grok Botに本物の受信トレイを",
+    "sub": "コネクタ1つ、ログイン1回。受信トレイ1つはずっと無料、カード登録は不要です。"
+  }
+}

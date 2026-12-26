@@ -1,0 +1,110 @@
+{
+  "_sources": [
+    "https://docs.github.com/en/copilot/how-tos/copilot-cli/customize-copilot/add-mcp-servers (copilot mcp add --transport http SERVER-NAME URL; default transport stdio; /mcp add form with Name, Type, URL, HTTP Headers, Tools and Ctrl+S; --header; read 2026-12-26)",
+    "https://docs.github.com/en/copilot/reference/copilot-cli-reference/cli-command-reference (/mcp subcommands incl. auth; needs-auth status; ~/.copilot/mcp-config.json; copilot mcp list and get; read 2026-12-26)",
+    "https://docs.github.com/en/copilot/concepts/customizations/mcp (policy MCP servers in Copilot, off by default for Business and Enterprise)",
+    "https://docs.github.com/en/copilot/how-tos/github-copilot-app/customize-github-copilot-app (servers from Copilot CLI appear in the GitHub Copilot app)",
+    "https://code.visualstudio.com/docs/agent-customization/mcp-servers (Copilot Global is shared with other Copilot apps on the same computer)",
+    "https://docs.github.com/en/copilot/reference/supported-connectors (GitHub-verified connectors: no Gmail, Yahoo, iCloud or IMAP mailbox)",
+    "apps/web/app/.well-known/oauth-authorization-server/route.ts",
+    "apps/web/src/lib/clients/content/en/claude-code.json and manus.json (shared gotcha, limits and FAQ copy)"
+  ],
+  "meta": {
+    "title": "Connect Email to GitHub Copilot CLI: One Command Setup",
+    "description": "Add a real inbox to GitHub Copilot CLI with copilot mcp add. Sign in with OAuth in the browser, no API key, then read, search and send mail from your shell."
+  },
+  "hero": {
+    "eyebrow": "GitHub Copilot CLI + email",
+    "titleLine1": "Connect your inbox to GitHub Copilot CLI",
+    "titleLine2": "with one command",
+    "lead": "Copilot CLI has no connector of its own for Gmail, Yahoo, iCloud or IMAP mail. One command adds MCPEmails, and Copilot can read, search, draft, send and organize mail across every inbox you have connected. You choose the access per mailbox and can hold every send for approval.",
+    "meta0": "1 inbox free, forever",
+    "meta1": "OAuth in the browser, no API key",
+    "meta2": "Email fetched live, never stored",
+    "answer": "Run copilot mcp add --transport http mcpemails https://mcpemails.com/api/mcp, then start copilot. If /mcp shows the server as needs-auth, run /mcp auth mcpemails and approve access in the browser. No API key is involved, and the server is saved in ~/.copilot/mcp-config.json."
+  },
+  "method": {
+    "title": "How Copilot CLI connects: OAuth, no API key",
+    "body": "Copilot CLI runs the standard MCP OAuth flow against this server. It registers itself, either with a <b>client ID metadata document</b> or with <b>RFC 7591 dynamic client registration</b>, so there is no client ID to create, and authorizes with <b>authorization code plus PKCE</b> using S256. No client secret is ever transmitted, and the token carries only the scopes you approve on our consent screen. The access token it receives lasts an hour and refreshes itself; it is listed in Dashboard, API Keys as <code>OAuth:</code> followed by the client name, which is where you revoke the connection."
+  },
+  "answerSection": {
+    "title": "Example: from a support email to a GitHub issue",
+    "body": "Connect the support mailbox in the MCPEmails dashboard, add the server with the command below and sign in. Then ask Copilot CLI something like \"find yesterday's email about the export bug and write a GitHub issue with the steps to reproduce\". It searches the mailbox, reads the thread and writes the issue text for you to check."
+  },
+  "setup": [
+    {
+      "h": "Create a free account and connect a mailbox",
+      "p": "Sign up at mcpemails.com, no card needed, and connect your mailbox under Dashboard, Inboxes. One inbox is free, forever."
+    },
+    {
+      "h": "Add the server",
+      "p": "Run the command below in your shell. <code>--transport http</code> is the Streamable HTTP transport, which is what this server speaks."
+    },
+    {
+      "h": "Sign in",
+      "p": "Start <code>copilot</code> and type <code>/mcp</code>. If the server shows <code>needs-auth</code>, run <code>/mcp auth mcpemails</code>: a browser page opens, you sign in to MCPEmails and approve the scopes you want Copilot to hold. The server then reconnects by itself."
+    },
+    {
+      "h": "Ask for something",
+      "p": "Try \"summarise anything unread from today\". Copilot calls <code>inbox_list</code> first to discover your mailboxes, so there are no ids to paste."
+    }
+  ],
+  "gotchas": [
+    {
+      "h": "Without --transport http the command adds a local server",
+      "p": "The default transport of <code>copilot mcp add</code> is stdio, which starts a program on your computer. MCPEmails is remote and hosted, so it has no program to start. Keep <code>--transport http</code> in the command, and check the result with <code>copilot mcp list</code>."
+    },
+    {
+      "h": "You can also add it from inside a session",
+      "p": "Type <code>/mcp add</code> to open a form. Enter the name, choose <b>HTTP</b> as the type, paste <code>https://mcpemails.com/api/mcp</code> as the URL, leave <b>Tools</b> at <code>*</code> and press Ctrl+S to save."
+    },
+    {
+      "h": "VS Code and the GitHub Copilot app see the same server",
+      "p": "The command writes to <code>~/.copilot/mcp-config.json</code>. VS Code saves a server there too when you pick <b>Copilot Global</b>, and the GitHub Copilot app shows servers from Copilot CLI by itself. One setup on a computer covers all three."
+    },
+    {
+      "h": "On Copilot Business and Enterprise, a policy decides",
+      "p": "The policy <b>MCP servers in Copilot</b> is off by default for organizations. Until an admin turns it on, members cannot use MCPEmails or any other MCP server in Copilot. Copilot Free, Pro, Pro+ and Max are not governed by it."
+    },
+    {
+      "h": "An agent loop and a send scope are a combination worth thinking about",
+      "p": "Copilot CLI can run unattended for long stretches, which is exactly when an accidental send hurts most. Two switches exist for that: leave <code>send:email</code> off the token, or turn on human approval in the dashboard so every send, reply, forward and scheduled send waits for a person. Approval is per inbox and applies whatever client made the call."
+    }
+  ],
+  "limits": [
+    "Requests are rate limited by plan: 60 per minute on Free, 120 on Personal, 300 on Pro and 1,000 on Business. Each key also has hourly and daily limits that grow with the plan.",
+    "The MCP connection is request and response only. It never pushes new mail into the app, so new mail never wakes your agent by itself. To react to arriving mail, poll on a schedule, or on Pro and Business use a webhook to start a workflow or script.",
+    "Mail is fetched live from your provider on every call and never stored. Only the encrypted OAuth token or app password is kept, so a revoked token or a changed mailbox password ends access immediately.",
+    "The OAuth flow needs a browser once. On a machine without one, add the server with a scoped API key instead: put <code>--header \"Authorization: Bearer mcpe_YOUR_API_KEY\"</code> in the <code>copilot mcp add</code> command. The key is then stored in the config file, so do not share that file."
+  ],
+  "faq": [
+    {
+      "q": "How do I add an email MCP server to GitHub Copilot CLI?",
+      "a": "Run copilot mcp add --transport http mcpemails https://mcpemails.com/api/mcp, start copilot, and run /mcp auth mcpemails if /mcp shows the server as needs-auth. After the browser sign-in, Copilot CLI has tools for reading, searching, drafting, sending, replying, forwarding, organizing and scheduling mail."
+    },
+    {
+      "q": "Do I need an API key for Copilot CLI?",
+      "a": "No. Copilot CLI signs in with OAuth in the browser, so nothing secret is typed into the config. A scoped key is there for machines without a browser: pass it in an Authorization header with --header when you add the server."
+    },
+    {
+      "q": "Where does Copilot CLI save the server?",
+      "a": "In ~/.copilot/mcp-config.json in your home folder. VS Code writes the same file when you pick Copilot Global, and the GitHub Copilot app picks up servers from Copilot CLI by itself. Remove a key from that file before you share it."
+    },
+    {
+      "q": "Which mailboxes can Copilot CLI reach this way?",
+      "a": "Outlook.com and Microsoft 365 over Sign in with Microsoft, where a work account may need an IT admin to approve the app once; Gmail, iCloud, Fastmail (or Sign in with Fastmail), Yahoo, Zoho and Yandex with an app-specific password; and any other mailbox that speaks IMAP and SMTP on the standard ports. The client sees them all through the same connection: your agent calls inbox_list first to discover every connected mailbox and its id, so there are no UUIDs to paste anywhere."
+    },
+    {
+      "q": "Can Copilot CLI send email without me seeing it?",
+      "a": "Only if you let it. Sending is gated on the send:email scope, so a key or a token without that scope cannot send at all. On top of that, an inbox owner can require human approval in the dashboard, which holds every send, reply, forward, draft send and scheduled send until a person releases it."
+    },
+    {
+      "q": "Is my email stored on your servers?",
+      "a": "No. Every message is fetched live from your provider for the request that asked for it and handed straight to your client. Only the encrypted OAuth token or app password is kept, so future calls can authenticate. Deleting the inbox in the dashboard, or revoking access at your provider, ends the connection at once."
+    }
+  ],
+  "ctaBand": {
+    "title": "Put your inbox in Copilot CLI",
+    "sub": "One command, one browser sign-in. One inbox free forever, no card required."
+  }
+}

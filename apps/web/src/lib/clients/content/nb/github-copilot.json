@@ -1,0 +1,141 @@
+{
+  "_sources": [
+    "https://docs.github.com/en/copilot/how-tos/github-copilot-app/customize-github-copilot-app (Customize, MCP, Installed; servers from Copilot CLI and repositories appear by themselves; read 2026-12-26)",
+    "https://github.com/mcp/com.mcpemails/emails (our registry listing; its install button builds the same ghapp://mcp/install link for the GitHub Copilot app)",
+    "https://github.com/github/app/blob/main/changelog.md (the install link opens a prefilled review form)",
+    "https://code.visualstudio.com/api/extension-guides/ai/mcp (vscode:mcp/install link; client metadata document first, dynamic registration as fallback)",
+    "https://code.visualstudio.com/docs/agent-customization/mcp-servers (Global, then Copilot Global; read 2026-12-26)",
+    "https://learn.microsoft.com/en-us/visualstudio/ide/mcp-servers (Agent, Tools, plus button, Add custom MCP server, Authentication Required, Authenticate, tools disabled by default, Extensions > MCP Registries, CodeLens option; read 2026-12-26)",
+    "https://docs.github.com/en/copilot/how-tos/copilot-in-your-ide/customize-copilot/extend-copilot-with-tools-and-context/extend-copilot-chat-with-mcp (JetBrains, Xcode, Eclipse: MCP Registry, and mcp.json with requestInit headers; read 2026-12-26)",
+    "https://docs.github.com/en/copilot/reference/copilot-cli-reference/cli-command-reference (copilot mcp add --transport http, /mcp auth, ~/.copilot/mcp-config.json; read 2026-12-26)",
+    "https://docs.github.com/en/copilot/concepts/customizations/mcp (policy MCP servers in Copilot, off by default for Business and Enterprise; personal servers on github.com: key only, cloud sessions only, COPILOT_MCP_ secrets, no query parameters; read 2026-12-26)",
+    "https://docs.github.com/en/copilot/how-tos/use-copilot-agents/cloud-agent/extend-cloud-agent-with-mcp (repository servers: Settings, Copilot, MCP servers, Save MCP configuration; no OAuth; tools used without asking; read 2026-12-26)",
+    "https://docs.github.com/en/copilot/reference/supported-connectors (GitHub-verified connectors: no Gmail, Yahoo, iCloud or IMAP mailbox)",
+    "apps/web/app/.well-known/oauth-authorization-server/route.ts",
+    "apps/web/src/lib/clients/content/en/vscode.json and manus.json (shared limits and FAQ copy)"
+  ],
+  "meta": {
+    "title": "Koble e-post til GitHub Copilot: app, CLI og editorer",
+    "description": "Gi GitHub Copilot en ekte innboks i Copilot-appen, VS Code, Visual Studio, JetBrains og Xcode. Installasjonslenke, OAuth-innlogging, alle postkasser."
+  },
+  "hero": {
+    "eyebrow": "GitHub Copilot + e-post",
+    "titleLine1": "Koble innboksen din til GitHub Copilot",
+    "titleLine2": "i appen, CLI-en og editoren din",
+    "lead": "GitHub Copilot har ingen egen kobling for Gmail, Yahoo, iCloud eller IMAP-post. MCPEmails legger til en hvilken som helst postkasse, og flere på én gang, i GitHub Copilot-appen, VS Code, Visual Studio, JetBrains-IDE-er, Xcode og Copilot CLI. Du velger tilgangen per postkasse og kan holde hver sending tilbake for godkjenning.",
+    "meta0": "1 innboks gratis, for alltid",
+    "meta1": "OAuth, ingen API-nøkkel nødvendig",
+    "meta2": "E-post hentes direkte, lagres aldri",
+    "answer": "GitHub Copilot leser og sender e-post gjennom MCPEmails-serveren på https://mcpemails.com/api/mcp. For GitHub Copilot-appen, VS Code og Visual Studio åpner du installasjonslenken på denne siden, bekrefter i appen og logger inn på MCPEmails i nettleseren. I en terminal kjører du copilot mcp add --transport http mcpemails https://mcpemails.com/api/mcp. JetBrains-IDE-er, Xcode og Eclipse installerer den fra MCP Registry i Copilot Chat, og Copilot på github.com bruker en API-nøkkel."
+  },
+  "method": {
+    "title": "Slik kobler GitHub Copilot til: OAuth, ingen API-nøkkel",
+    "body": "GitHub Copilot-appen, VS Code, Visual Studio og Copilot CLI kjører standard MCP OAuth-flyt mot denne serveren. De registrerer seg selv, enten med et <b>metadatadokument for klient-ID</b> eller med <b>RFC 7591 dynamisk klientregistrering</b>, så du trenger ikke opprette noen klient-ID, og autoriserer med <b>autorisasjonskode pluss PKCE</b> med S256. Ingen klienthemmelighet sendes noen gang, og tokenet har bare de tilgangene (scopes) du godkjenner på samtykkeskjermen vår. Tilgangstokenet varer i én time og fornyes automatisk. Det vises under Dashboard, API Keys som <code>OAuth:</code> etterfulgt av klientnavnet, og det er der du tilbakekaller tilkoblingen. Copilot på github.com er unntaket: skyøkter og servere for et repository støtter ikke OAuth og bruker en avgrenset API-nøkkel."
+  },
+  "setup": [
+    {
+      "h": "Opprett en gratis konto og koble til en postkasse",
+      "p": "Registrer deg på mcpemails.com, uten kort, og koble til innboksen under Dashboard, Inboxes. Én innboks er gratis, for alltid."
+    },
+    {
+      "h": "Åpne installasjonslenken for appen din",
+      "p": "Øverst på denne siden velger du lenken for <b>GitHub Copilot-appen</b>, <b>VS Code</b> eller <b>Visual Studio</b>. Appen åpnes med servernavnet og URL-en fylt inn. Se over og bekreft."
+    },
+    {
+      "h": "Eller legg den til for hånd",
+      "p": "GitHub Copilot-appen: åpne <b>Customize</b> i sidepanelet, velg <b>MCP</b>, og legg til en egendefinert server med URL-en <code>https://mcpemails.com/api/mcp</code>. Visual Studio: i Copilot Chat velger du <b>Agent</b>, så <b>Tools</b>, plussknappen og <b>Add custom MCP server</b>, og skriver inn navnet og URL-en. VS Code: kjør <b>MCP: Add Server</b>, velg HTTP, lim inn URL-en og velg <b>Global</b> og deretter <b>Copilot Global</b>."
+    },
+    {
+      "h": "JetBrains-IDE-er, Xcode og Eclipse: bruk MCP Registry",
+      "p": "JetBrains og Eclipse: i Copilot Chat velger du MCP-ikonet, og i vinduet <b>MCP Registry</b> velger du <b>Install</b> ved siden av MCPEmails. Xcode: åpne innstillingene for Copilot Chat, fanen <b>Tools</b>, og deretter <b>Browse MCP Servers</b> og <b>Install</b>."
+    },
+    {
+      "h": "Logg inn og godkjenn",
+      "p": "Logg inn på MCPEmails på nettlesersiden som åpnes, og velg deretter tilgangsnivået og postkassene Copilot får nå. Åpnes ingen innlogging i Visual Studio, velger du <b>Authentication Required</b> over serveren i filen <code>.mcp.json</code> og deretter <b>Authenticate</b>."
+    },
+    {
+      "h": "Spør om e-posten din",
+      "p": "Spør Copilot om noe som \"hvilke innbokser har jeg?\" eller \"oppsummer alt ulest fra i dag\". Copilot kaller <code>inbox_list</code> først for å finne postkassene dine, så det er ingen ID-er å lime inn."
+    }
+  ],
+  "fallback": {
+    "eyebrow": "Copilot på github.com",
+    "title": "Skyøkter og repositories bruker en API-nøkkel",
+    "sub": "Copilots skyagent på github.com støtter ikke OAuth-innlogging for MCP-servere. En personlig server der fungerer bare i skyøkter og autentiseres med en nøkkel du lagrer som en hemmelighet.",
+    "steps": [
+      {
+        "h": "Lag en avgrenset nøkkel",
+        "p": "I MCPEmails-dashbordet åpner du API Keys og lager en nøkkel. Velg bare lesetilganger med mindre agenten må sende: skyagenten bruker verktøy uten å be deg om godkjenning."
+      },
+      {
+        "h": "Lagre den som en hemmelighet",
+        "p": "På GitHub legger du til en agenthemmelighet med et navn som begynner med <code>COPILOT_MCP_</code>, for eksempel <code>COPILOT_MCP_MCPEMAILS_KEY</code>. Som verdi skriver du <code>Bearer</code>, et mellomrom og nøkkelen."
+      },
+      {
+        "h": "Legg til serveren",
+        "p": "På Copilot-hjemmesiden din på github.com åpner du <b>Customize</b>, velger <b>Add</b> og deretter <b>MCP server</b>. Skriv inn navnet, HTTP-transporten og <code>https://mcpemails.com/api/mcp</code>, og bruk hemmeligheten som verdi for <code>Authorization</code>-headeren."
+      },
+      {
+        "h": "For et helt repository",
+        "p": "En administrator for repositoryet åpner <b>Settings</b>, <b>Copilot</b>, <b>MCP servers</b>, limer inn en JSON-konfigurasjon med <code>type</code> satt til <code>http</code>, URL-en, en <code>tools</code>-liste og headeren <code>\"Authorization\": \"$COPILOT_MCP_MCPEMAILS_KEY\"</code>, og velger <b>Save MCP configuration</b>."
+      }
+    ]
+  },
+  "gotchas": [
+    {
+      "h": "Visual Studio starter med verktøyene slått av",
+      "p": "Visual Studio slår som standard av verktøyene til en ny MCP-server. Etter innloggingen åpner du verktøyvelgeren i Copilot Chat og slår på e-postverktøyene. Mangler linjen <b>Authentication Required</b> over serveren, slår du på CodeLens under <b>Tools</b>, <b>Options</b>, <b>Text Editor</b>, <b>CodeLens</b>."
+    },
+    {
+      "h": "På Copilot Business og Enterprise avgjør en policy",
+      "p": "Policyen <b>MCP servers in Copilot</b> er av som standard for organisasjoner. Før en administrator slår den på, kan medlemmene ikke bruke MCPEmails eller noen annen MCP-server i Copilot. Copilot Free, Pro, Pro+ og Max styres ikke av den."
+    },
+    {
+      "h": "Én datamaskin, én delt oppsettsfil",
+      "p": "Copilot CLI og valget <b>Copilot Global</b> i VS Code lagrer begge serveren i <code>~/.copilot/mcp-config.json</code>, og GitHub Copilot-appen viser servere fra Copilot CLI under <b>Installed</b> av seg selv. Legg til MCPEmails én gang, og sjekk de andre appene før du legger den til på nytt."
+    },
+    {
+      "h": "JetBrains, Xcode og Eclipse kan kreve en nøkkel",
+      "p": "GitHub dokumenterer disse tre med en API-nøkkel i <code>mcp.json</code>, ikke med innlogging i nettleseren. Åpnes ingen innlogging etter installasjonen, lager du en avgrenset nøkkel under Dashboard, API Keys og legger til serveren som <code>{\"servers\":{\"mcpemails\":{\"url\":\"https://mcpemails.com/api/mcp\",\"requestInit\":{\"headers\":{\"Authorization\":\"Bearer mcpe_YOUR_API_KEY\"}}}}}</code>. Hold den filen utenfor et repository."
+    }
+  ],
+  "limits": [
+    "Forespørsler er begrenset etter plan: 60 per minutt på Free, 120 på Personal, 300 på Pro og 1 000 på Business. Hver nøkkel har også grenser per time og per døgn som øker med planen.",
+    "MCP-tilkoblingen er rent forespørsel og svar. Den sender aldri ny e-post inn i appen, så ny e-post vekker aldri agenten din av seg selv. Vil du reagere på innkommende e-post, kan du polle etter en tidsplan, eller på Pro og Business bruke en webhook til å starte en arbeidsflyt eller et skript.",
+    "E-post hentes direkte fra leverandøren ved hvert kall og lagres aldri. Bare det krypterte OAuth-tokenet eller app-passordet beholdes, så et tilbakekalt token eller et endret passord for postkassen stopper tilgangen umiddelbart."
+  ],
+  "faq": [
+    {
+      "q": "Hvordan kobler jeg e-post til GitHub Copilot?",
+      "a": "Legg til MCPEmails-serveren, https://mcpemails.com/api/mcp, i den Copilot-en du bruker. GitHub Copilot-appen, VS Code og Visual Studio har en installasjonslenke på denne siden, Copilot CLI trenger én kommando, og JetBrains-IDE-er, Xcode og Eclipse installerer den fra MCP Registry i Copilot Chat. Logg deretter inn på MCPEmails og velg hva Copilot får gjøre."
+    },
+    {
+      "q": "Har GitHub Copilot en kobling for Gmail, Yahoo eller iCloud?",
+      "a": "Nei. GitHubs egen liste over verifiserte koblinger har ingen postkasse for Gmail, Yahoo, iCloud eller IMAP. Koblingen Work IQ når Microsoft 365-data, også e-post, for jobbkontoer. MCPEmails dekker resten: Outlook, Gmail, Yahoo, iCloud og alle IMAP-postkasser, flere på én gang."
+    },
+    {
+      "q": "Trenger jeg en API-nøkkel for GitHub Copilot?",
+      "a": "Ikke i GitHub Copilot-appen, VS Code, Visual Studio eller Copilot CLI: de logger inn med OAuth i nettleseren. Copilot på github.com trenger en nøkkel, lagret som en hemmelighet, fordi skyøkter og servere for et repository ikke støtter OAuth. JetBrains-IDE-er, Xcode og Eclipse er dokumentert med en nøkkel i mcp.json."
+    },
+    {
+      "q": "Settes VS Code opp på samme måte som GitHub Copilot-appen?",
+      "a": "Serveren og innloggingen er de samme, menyene er forskjellige. VS Code og Copilot CLI har hver sin side med alle trinnene. På én datamaskin deler de ~/.copilot/mcp-config.json, så en server som legges til i den ene, dukker opp i den andre."
+    },
+    {
+      "q": "Hvilke postkasser kan GitHub Copilot nå på denne måten?",
+      "a": "Outlook.com og Microsoft 365 via Microsoft-innlogging, der en jobbkonto kan trenge at en IT-administrator godkjenner appen én gang; Gmail, iCloud, Fastmail (eller ved å logge inn med Fastmail), Yahoo, Zoho og Yandex med et app-spesifikt passord; og enhver annen postkasse som støtter IMAP og SMTP på standardportene. Klienten ser alle gjennom den samme tilkoblingen: agenten kaller inbox_list først for å finne alle tilkoblede postkasser og ID-ene deres, så du slipper å lime inn UUID-er noe sted."
+    },
+    {
+      "q": "Kan GitHub Copilot sende e-post uten at jeg ser det?",
+      "a": "Bare hvis du tillater det. Sending krever tilgangen send:email, så en nøkkel eller et token uten den tilgangen kan ikke sende i det hele tatt. I tillegg kan eieren av en innboks kreve menneskelig godkjenning i dashbordet, som holder tilbake hver sending, hvert svar, hver videresending, hvert utkast som sendes og hver planlagte sending til en person slipper den gjennom."
+    },
+    {
+      "q": "Lagres e-posten min på serverne deres?",
+      "a": "Nei. Hver melding hentes direkte fra leverandøren din for forespørselen som ba om den, og sendes rett videre til klienten din. Bare det krypterte OAuth-tokenet eller app-passordet beholdes, slik at fremtidige kall kan autentiseres. Sletter du innboksen i dashbordet, eller tilbakekaller tilgangen hos leverandøren, avsluttes tilkoblingen med en gang."
+    }
+  ],
+  "ctaBand": {
+    "title": "Gi GitHub Copilot en ekte innboks",
+    "sub": "Én server, én innlogging. Én innboks gratis for alltid, uten kort."
+  }
+}

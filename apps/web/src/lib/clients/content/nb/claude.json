@@ -4,21 +4,24 @@
     "apps/web/messages/en/docs.json",
     "apps/web/app/.well-known/oauth-authorization-server/route.ts",
     "apps/web/app/.well-known/oauth-protected-resource/route.ts",
-    "https://support.claude.com/en/articles/11175166-get-started-with-custom-connectors-using-remote-mcp"
+    "https://support.claude.com/en/articles/11175166-get-started-with-custom-connectors-using-remote-mcp (read 2026-12-26: Free, Pro, Max, Ultra, Team and Enterprise; Free is limited to one custom connector; URL first, one Continue, \"Check the name Claude filled in\", Add; owners add for Team and Enterprise)",
+    "https://support.claude.com/en/articles/11176164-use-connectors-to-extend-claude-s-capabilities (read 2026-12-26: the same form with the name first and two Continues; connectors on Claude, Cowork, Claude Desktop and Claude Mobile; installing on mobile is in beta)",
+    "https://claude.com/docs/connectors/building/directory-vs-custom (the add-custom-connector link with connectorName and connectorUrl; an owner is taken to the organization form)",
+    "apps/web/src/lib/clients/install-links.mjs (claudeInstallHref: the Add to Claude button in the page hero)"
   ],
   "meta": {
     "title": "Koble e-post til Claude: MCP for Gmail, Outlook og IMAP",
-    "description": "Gi claude.ai og Claude Desktop en ekte innboks som egendefinert kobling. Lim inn én URL, autoriser med OAuth, og les, søk og send e-post. Én innboks gratis."
+    "description": "Koble Yahoo, iCloud, Outlook, Gmail eller en IMAP-innboks til Claude. Trykk Legg til i Claude eller lim inn én URL, logg inn med OAuth, og les, søk og send."
   },
   "hero": {
     "eyebrow": "Claude + e-post",
     "titleLine1": "Koble innboksen din til Claude",
     "titleLine2": "som en egendefinert kobling",
-    "lead": "Claude har ingen e-postklient av sitt eget. MCPEmails er den hostede MCP-serveren som gir den en: les, søk i, send, svar på, videresend, planlegg og organiser ekte e-post fra claude.ai eller Claude Desktop.",
+    "lead": "Claude har egne koblinger for Gmail og Microsoft 365. MCPEmails er en hostet MCP-server som legger til alle andre postkasser, som Yahoo, iCloud og en hvilken som helst IMAP-server, samler flere postkasser i én samtale og kan holde hver sending tilbake til du har godkjent den. Den fungerer i claude.ai, Claude Desktop og Claude-appene for mobil.",
     "meta0": "1 innboks gratis, for alltid",
     "meta1": "OAuth, ingen API-nøkkel nødvendig",
     "meta2": "E-post hentes direkte, lagres aldri",
-    "answer": "I claude.ai eller Claude Desktop åpner du Customize, Connectors, klikker + Add og deretter Add custom connector. Gi den navnet MCPEmails, lim inn https://mcpemails.com/api/mcp, klikk Continue, behold de oppdagede innloggingsinnstillingene, klikk Add og logg inn med MCPEmails. Du trenger verken å lage en API-nøkkel eller redigere en konfigurasjonsfil."
+    "answer": "For å koble e-post til Claude trykker du Legg til i Claude på denne siden: skjemaet Add custom connector åpnes med server-URL-en fylt inn, på datamaskin eller mobil. Klikk Continue, behold innloggingsvalget Claude fant, klikk Add og logg inn med MCPEmails. Du trenger verken å lage en API-nøkkel eller redigere en konfigurasjonsfil. For hånd åpner du Customize, Connectors i claude.ai eller Claude Desktop, klikker + Add og deretter Add custom connector, og limer inn https://mcpemails.com/api/mcp."
   },
   "method": {
     "title": "Slik kobler Claude seg til: OAuth, ingen API-nøkkel",
@@ -34,16 +37,16 @@
       "p": "Registrer deg på mcpemails.com, uten kort, og koble til innboksen under Dashboard, Inboxes. Én innboks er gratis, for alltid."
     },
     {
-      "h": "Åpne koblingssiden",
-      "p": "I claude.ai eller Claude Desktop åpner du <b>Customize</b> og deretter <b>Connectors</b>. Klikk <b>+ Add</b> og deretter <b>Add custom connector</b>."
+      "h": "Åpne skjemaet med Legg til i Claude",
+      "p": "Trykk <b>Legg til i Claude</b> øverst på denne siden. Skjemaet <b>Add custom connector</b> åpnes med server-URL-en fylt inn, og Claude viser en melding om at en ekstern lenke har fylt ut skjemaet. Knappen fungerer også på mobil. Åpnes Claude-appen uten skjemaet, åpner du lenken i nettleseren på mobilen. For hånd: i claude.ai eller Claude Desktop åpner du <b>Customize</b> og deretter <b>Connectors</b>, klikker <b>+ Add</b> og deretter <b>Add custom connector</b>."
     },
     {
       "h": "Legg til serveren",
-      "p": "Skriv inn et navn, for eksempel MCPEmails, lim inn <code>https://mcpemails.com/api/mcp</code> som URL og klikk <b>Continue</b>. Se over de oppdagede innloggingsinnstillingene (standardvalgene holder), og klikk deretter <b>Add</b>."
+      "p": "Lim inn <code>https://mcpemails.com/api/mcp</code> som server-URL, eller sjekk den hvis knappen fylte den inn, og skriv inn navnet MCPEmails hvis skjemaet ber om et navn. Klikk <b>Continue</b>, behold innloggingsvalget Claude fant, og klikk <b>Add</b>. Claude viser dette skjemaet i flere versjoner: noen ber om navnet før URL-en, og noen har en ekstra <b>Continue</b>."
     },
     {
       "h": "Logg inn og slå den på",
-      "p": "Logg inn med MCPEmails og godkjenn tilgangene du vil at Claude skal ha. Ingen API-nøkkel trengs. I en samtale klikker du <b>+</b> nede til venstre, velger <b>Connectors</b> og slår på MCPEmails."
+      "p": "Klikk <b>Connect</b> hvis Claude viser den, logg deretter inn med MCPEmails og godkjenn tilgangene du vil at Claude skal ha. Ingen API-nøkkel trengs. I en samtale klikker du <b>+</b> nede til venstre, velger <b>Connectors</b> og slår på MCPEmails."
     }
   ],
   "gotchas": [
@@ -61,7 +64,7 @@
     },
     {
       "h": "Free gir én egen kobling, og på Team og Enterprise legger en Owner den til",
-      "p": "Free-abonnementet tillater høyst én egen kobling; med Pro og Max kan du legge til så mange du trenger. På Team og Enterprise legger en Owner til MCPEmails under <b>Organization settings</b>, <b>Connectors</b>. Medlemmene åpner deretter <b>Customize</b>, <b>Connectors</b>, finner den og klikker <b>Connect</b> for å logge inn."
+      "p": "Free-abonnementet tillater høyst én egen kobling; med Pro, Max og Ultra kan du legge til så mange du trenger. På Team og Enterprise legger en Owner til MCPEmails under <b>Organization settings</b>, <b>Connectors</b>. Knappen Legg til i Claude fungerer også for en Owner: den åpner skjemaet for organisasjonen, og koblingen tilbys deretter alle medlemmer. Medlemmene åpner <b>Customize</b>, <b>Connectors</b>, finner den og klikker <b>Connect</b> for å logge inn."
     }
   ],
   "limits": [
@@ -92,7 +95,7 @@
     },
     {
       "q": "Fungerer dette i Claude Desktop i tillegg til claude.ai?",
-      "a": "Ja. Begge når egendefinerte koblinger fra den samme siden Customize, Connectors, og begge deler den samme tilkoblingen, så en postkasse du legger til i den ene er tilgjengelig i den andre. For terminalen, se den egne guiden for Claude Code."
+      "a": "Ja. Begge når egendefinerte koblinger fra den samme siden Customize, Connectors, og begge deler den samme tilkoblingen, så en postkasse du legger til i den ene er tilgjengelig i den andre. Tilkoblingen vises også i Claude-appene for iPhone og Android. For terminalen, se den egne guiden for Claude Code."
     }
   ],
   "ctaBand": {

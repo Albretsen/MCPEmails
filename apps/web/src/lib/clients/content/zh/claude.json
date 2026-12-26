@@ -4,21 +4,24 @@
     "apps/web/messages/en/docs.json",
     "apps/web/app/.well-known/oauth-authorization-server/route.ts",
     "apps/web/app/.well-known/oauth-protected-resource/route.ts",
-    "https://support.claude.com/en/articles/11175166-get-started-with-custom-connectors-using-remote-mcp"
+    "https://support.claude.com/en/articles/11175166-get-started-with-custom-connectors-using-remote-mcp (read 2026-12-26: Free, Pro, Max, Ultra, Team and Enterprise; Free is limited to one custom connector; URL first, one Continue, \"Check the name Claude filled in\", Add; owners add for Team and Enterprise)",
+    "https://support.claude.com/en/articles/11176164-use-connectors-to-extend-claude-s-capabilities (read 2026-12-26: the same form with the name first and two Continues; connectors on Claude, Cowork, Claude Desktop and Claude Mobile; installing on mobile is in beta)",
+    "https://claude.com/docs/connectors/building/directory-vs-custom (the add-custom-connector link with connectorName and connectorUrl; an owner is taken to the organization form)",
+    "apps/web/src/lib/clients/install-links.mjs (claudeInstallHref: the Add to Claude button in the page hero)"
   ],
   "meta": {
     "title": "将邮箱连接到 Claude：Gmail、Outlook 与 IMAP 的 MCP 设置",
-    "description": "以自定义连接器的方式为 claude.ai 和 Claude Desktop 接入真实收件箱。粘贴一个 URL，通过 OAuth 授权，Claude 即可读取、搜索、发送和定时发送邮件。1 个收件箱免费。"
+    "description": "将 Yahoo、iCloud、Outlook、Gmail 或任意 IMAP 邮箱连接到 Claude：点击“添加到 Claude”或粘贴一个服务器地址，用 OAuth 登录，Claude 就能读取、搜索和发送邮件。不需要 API 密钥，1 个邮箱免费。"
   },
   "hero": {
     "eyebrow": "Claude + 邮件",
     "titleLine1": "把你的收件箱连接到 Claude",
     "titleLine2": "作为自定义连接器",
-    "lead": "Claude 没有自己的邮件客户端。MCPEmails 就是为它提供邮件能力的托管 MCP 服务器：在 claude.ai 或 Claude Desktop 中读取、搜索、发送、回复、转发、定时发送和整理真实邮件。",
+    "lead": "Claude 自带 Gmail 和 Microsoft 365 连接器。MCPEmails 是托管的 MCP 服务器，为它加上其他所有邮箱，例如 Yahoo、iCloud 和任意 IMAP 邮箱，让多个邮箱在同一个对话中使用，还可以让每封邮件在发送前等你批准。它可以在 claude.ai、Claude Desktop 和 Claude 手机应用中使用。",
     "meta0": "1 个收件箱永久免费",
     "meta1": "OAuth，无需 API 密钥",
     "meta2": "邮件实时获取，从不存储",
-    "answer": "在 claude.ai 或 Claude Desktop 中依次打开 Customize、Connectors，点击 + Add，然后点击 Add custom connector。将其命名为 MCPEmails，粘贴 https://mcpemails.com/api/mcp ，点击 Continue，保留检测到的登录设置，点击 Add，然后用 MCPEmails 登录。不需要创建 API 密钥，也不需要编辑配置文件。"
+    "answer": "要将邮箱连接到 Claude，请点击本页的“添加到 Claude”：电脑和手机上都会打开已填好服务器地址的 Add custom connector 表单。点击 Continue，保留 Claude 检测到的登录选项，点击 Add，然后用 MCPEmails 登录；不需要创建 API 密钥，也不需要编辑配置文件。手动添加时，在 claude.ai 或 Claude Desktop 中依次打开 Customize、Connectors，点击 + Add，再点击 Add custom connector，然后粘贴 https://mcpemails.com/api/mcp。"
   },
   "method": {
     "title": "Claude 如何连接：OAuth，无需 API 密钥",
@@ -34,16 +37,16 @@
       "p": "在 mcpemails.com 注册，无需绑卡，然后在 Dashboard、Inboxes 中连接你的邮箱。1 个收件箱永久免费。"
     },
     {
-      "h": "打开连接器页面",
-      "p": "在 claude.ai 或 Claude Desktop 中，打开 <b>Customize</b>，然后打开 <b>Connectors</b>。点击 <b>+ Add</b>，再点击 <b>Add custom connector</b>。"
+      "h": "用“添加到 Claude”打开表单",
+      "p": "点击本页顶部的<b>添加到 Claude</b>。<b>Add custom connector</b> 表单会打开，服务器地址已经填好，Claude 还会提示这个表单是由外部链接填写的。这个按钮在手机上也能用；如果 Claude 应用打开后没有出现表单，请在手机浏览器中打开这个链接。手动添加：在 claude.ai 或 Claude Desktop 中打开 <b>Customize</b>，再打开 <b>Connectors</b>，点击 <b>+ Add</b>，然后点击 <b>Add custom connector</b>。"
     },
     {
       "h": "添加服务器",
-      "p": "输入名称（例如 MCPEmails），将 <code>https://mcpemails.com/api/mcp</code> 粘贴为 URL，然后点击 <b>Continue</b>。检查检测到的登录设置（保持默认即可），然后点击 <b>Add</b>。"
+      "p": "将 <code>https://mcpemails.com/api/mcp</code> 粘贴为服务器地址（如果按钮已经填好，核对一下就行）；表单要求填写名称时，输入 MCPEmails。点击 <b>Continue</b>，保留 Claude 检测到的登录选项，然后点击 <b>Add</b>。这个表单在 Claude 中有不止一个版本：有的先要名称再要地址，有的会多出一个 <b>Continue</b>。"
     },
     {
       "h": "登录并启用",
-      "p": "用 MCPEmails 登录，并批准你希望 Claude 拥有的权限范围。无需 API 密钥。在对话中点击左下角的 <b>+</b>，选择 <b>Connectors</b>，然后打开 MCPEmails 的开关。"
+      "p": "如果 Claude 显示 <b>Connect</b>，请点击它，然后用 MCPEmails 登录，并批准你希望 Claude 拥有的权限范围。无需 API 密钥。在对话中点击左下角的 <b>+</b>，选择 <b>Connectors</b>，然后打开 MCPEmails 的开关。"
     }
   ],
   "gotchas": [
@@ -61,7 +64,7 @@
     },
     {
       "h": "Free 最多一个自定义连接器，Team 和 Enterprise 由 Owner 添加",
-      "p": "Free 套餐最多只能添加一个自定义连接器；Pro 和 Max 可以按需添加。在 Team 和 Enterprise 中，由 Owner 在 <b>Organization settings</b>、<b>Connectors</b> 下添加 MCPEmails。成员随后打开 <b>Customize</b>、<b>Connectors</b>，找到它并点击 <b>Connect</b> 登录。"
+      "p": "Free 套餐最多只能添加一个自定义连接器；Pro、Max 和 Ultra 可以按需添加。在 Team 和 Enterprise 中，由 Owner 在 <b>Organization settings</b>、<b>Connectors</b> 下添加 MCPEmails。“添加到 Claude”按钮对 Owner 同样有效：它打开的是组织的表单，添加后连接器会提供给每位成员。成员打开 <b>Customize</b>、<b>Connectors</b>，找到它并点击 <b>Connect</b> 登录。"
     }
   ],
   "limits": [
@@ -92,7 +95,7 @@
     },
     {
       "q": "除了 claude.ai，在 Claude Desktop 中也能用吗？",
-      "a": "能。两者都从同一个 Customize、Connectors 页面访问自定义连接器，并共享同一个连接，所以在其中一个里添加的邮箱在另一个里也能用。终端用法请参阅单独的 Claude Code 指南。"
+      "a": "能。两者都从同一个 Customize、Connectors 页面访问自定义连接器，并共享同一个连接，所以在其中一个里添加的邮箱在另一个里也能用。这个连接也会出现在 iPhone 和 Android 版 Claude 应用中。终端用法请参阅单独的 Claude Code 指南。"
     }
   ],
   "ctaBand": {

@@ -1,0 +1,145 @@
+{
+  "_sources": [
+    "https://support.microsoft.com/en-us/microsoft-copilot/connecting-microsoft-copilot-to-other-services (personal Copilot: Profile, Connectors; OneDrive, Outlook.com, Google Drive, Gmail with Calendar and Contacts; Copilot.com and Copilot Mobile; no custom connector; read 2026-12-26)",
+    "https://support.microsoft.com/en-us/outlook/link-non-microsoft-email-accounts-to-your-existing-microsoft-subscription-for-premium-benefits (Gmail, Yahoo, iCloud in new Outlook for Windows with a Microsoft 365 Personal, Family or Premium subscription on a Microsoft account with the same email; read 2026-12-26)",
+    "https://learn.microsoft.com/en-us/microsoft-365/copilot/connectors/set-up-custom-federated-connectors (admin connector: Copilot, Connectors, Gallery, Created by your org, Create a new connector; OAuth 2.0 with client ID and secret registered in the Teams Developer Portal; Global Administrator or AI Administrator; users connect under Settings, Sources; read 2026-12-26)",
+    "https://www.microsoft.com/en-us/copilot/features/plugins/explore (Microsoft's plugin catalog lists Gmail and Zoho Mail; no IMAP, Yahoo or iCloud title)",
+    "https://learn.microsoft.com/en-us/copilot/cowork/cowork-customize (Cowork: Plugins, Add, Upload; Claude-format plugin packages are converted; read 2026-12-26)",
+    "https://learn.microsoft.com/en-us/copilot/cowork/cowork-access (Cowork access comes from a spending policy that selects Cowork; read 2026-12-26)",
+    "https://learn.microsoft.com/en-us/copilot/cowork/cowork-plugin-development (Microsoft 365 Copilot licence; custom plugins not supported in Cowork on mobile; no API key sign-in; read 2026-12-26)",
+    "https://learn.microsoft.com/en-us/microsoft-copilot-studio/mcp-add-existing-server-to-agent (Tools, Add a tool, New tool, Model Context Protocol; OAuth 2.0 Dynamic discovery)",
+    "https://docs.github.com/en/copilot/reference/supported-connectors (GitHub Copilot: no Gmail, Yahoo, iCloud or IMAP connector)",
+    "apps/web/app/api/oauth/register/route.ts (automatic registration returns a public client without a secret)",
+    "apps/web/src/lib/oauth/client-secret.ts (clients with a secret are created by hand)",
+    "apps/web/src/lib/clients/content/en/copilot-studio.json and github-copilot.json (the two routes this page points to)",
+    "apps/web/src/lib/clients/content/en/manus.json (shared limits and FAQ copy)"
+  ],
+  "meta": {
+    "title": "Conecta el correo a Microsoft Copilot: qué funciona hoy",
+    "description": "Microsoft Copilot personal conecta Outlook.com y Gmail y no admite servidores propios. Mira qué Copilot puede añadir Yahoo, iCloud e IMAP con MCPEmails."
+  },
+  "hero": {
+    "eyebrow": "Microsoft Copilot + correo",
+    "titleLine1": "Conecta el correo a Microsoft Copilot",
+    "titleLine2": "qué funciona en cada Copilot",
+    "lead": "Hay varios productos que se llaman Copilot, y no son iguales. La app personal de Copilot conecta Outlook.com y Gmail y no puede añadir MCPEmails ni ningún otro servidor personalizado. Los agentes de Copilot Studio y GitHub Copilot sí pueden, y así tienen buzones de Yahoo, iCloud e IMAP, varios a la vez.",
+    "meta0": "1 bandeja gratis, para siempre",
+    "meta1": "Inicio de sesión OAuth, sin clave de API",
+    "meta2": "Correo obtenido en vivo, nunca almacenado",
+    "answer": "Microsoft Copilot personal, en copilot.com y en las apps de Copilot, no puede añadir MCPEmails ni ningún otro servidor MCP personalizado: en Profile, Connectors solo conecta Outlook.com y Gmail. MCPEmails sí funciona en un agente de Copilot Studio, que puedes publicar en Microsoft 365 Copilot y Teams, y en GitHub Copilot. Para tener Yahoo, iCloud o un buzón IMAP en un asistente personal, conecta MCPEmails a Claude o a ChatGPT."
+  },
+  "method": {
+    "title": "Cómo se conecta Copilot donde puede: OAuth",
+    "body": "Donde un Copilot puede añadir MCPEmails, inicia sesión con OAuth. El asistente de MCP de Copilot Studio ofrece <b>OAuth 2.0 Dynamic discovery</b>, que encuentra nuestro servidor de autorización a partir de la URL y se registra solo, así que no hay client ID ni secreto que crear. GitHub Copilot hace lo mismo desde la app, el editor y la terminal. Cada persona inicia sesión en MCPEmails y aprueba permisos y buzones en nuestra pantalla de consentimiento. El conector que un administrador crea para Microsoft 365 Copilot es distinto: registra OAuth con un client ID y un secreto fijos."
+  },
+  "comparison": {
+    "title": "Qué Copilot llega a qué buzón",
+    "sub": "Cinco productos llevan el nombre Copilot. Este es el correo al que llega cada uno por sí solo, y si se le puede añadir MCPEmails.",
+    "colLabel": "Copilot",
+    "colA": "Correo al que llega por sí solo",
+    "colB": "MCPEmails",
+    "rows": [
+      {
+        "label": "Microsoft Copilot, cuenta personal",
+        "a": "Outlook.com en la cuenta de Microsoft con la que inicias sesión, y Gmail.",
+        "b": "No se puede añadir. No hay ninguna opción de conector personalizado ni de servidor MCP."
+      },
+      {
+        "label": "Microsoft 365 Copilot, cuenta de trabajo o de centro educativo",
+        "a": "Tu buzón de trabajo de Microsoft 365. El catálogo de plugins de Microsoft también tiene Gmail y Zoho Mail, que aprueba un administrador.",
+        "b": "Mediante un agente de Copilot Studio, o un conector que un administrador crea con un client ID y un secreto."
+      },
+      {
+        "label": "Copilot Cowork",
+        "a": "Los datos de trabajo de Microsoft 365, más los plugins que añadas.",
+        "b": "Cowork acepta plugins subiéndolos, pero hoy MCPEmails no tiene un paquete de Cowork para subir."
+      },
+      {
+        "label": "Copilot Studio",
+        "a": "Las herramientas que quien crea el agente le añade.",
+        "b": "Sí. Añádelo como herramienta Model Context Protocol con OAuth 2.0, Dynamic discovery."
+      },
+      {
+        "label": "GitHub Copilot",
+        "a": "Ningún conector para el correo de Gmail, Yahoo, iCloud o IMAP.",
+        "b": "Sí. Enlaces de instalación para la app de GitHub Copilot, VS Code y Visual Studio, y un comando para Copilot CLI."
+      }
+    ],
+    "note": "El correo de Yahoo y de iCloud solo tiene funciones de Copilot dentro del nuevo Outlook para Windows, y solo con una suscripción a Microsoft 365 en una cuenta de Microsoft que use la misma dirección de correo."
+  },
+  "setup": [
+    {
+      "h": "Crea una cuenta gratis y conecta un buzón",
+      "p": "Regístrate en mcpemails.com, sin tarjeta, y conecta tu bandeja en Dashboard, Inboxes. Una bandeja es gratis, para siempre."
+    },
+    {
+      "h": "Comprueba qué Copilot tienes",
+      "p": "Copilot en <code>copilot.com</code> con una cuenta personal de Microsoft es el personal. Copilot con una cuenta de trabajo o de centro educativo es Microsoft 365 Copilot. GitHub Copilot es el de tu editor de código, la app de GitHub Copilot y la terminal."
+    },
+    {
+      "h": "Copilot personal: usa sus propios conectores u otro asistente",
+      "p": "Abre <b>Profile</b> y luego <b>Connectors</b>, y elige <b>Connect</b> junto a Outlook.com o Gmail. Copilot personal no tiene ninguna vía para Yahoo, iCloud o un buzón IMAP, ni para MCPEmails. Para esos buzones, conecta MCPEmails a Claude o a ChatGPT; cada uno tiene su página de configuración."
+    },
+    {
+      "h": "Cuenta de trabajo: crea un agente en Copilot Studio",
+      "p": "En Copilot Studio, abre el agente y ve a <b>Tools</b>, <b>Add a tool</b>, <b>New tool</b>, <b>Model Context Protocol</b>. Escribe MCPEmails en <b>Server name</b> y <code>https://mcpemails.com/api/mcp</code> en <b>Server URL</b>, elige <b>OAuth 2.0</b> con <b>Dynamic discovery</b>, crea la conexión e inicia sesión. Publica el agente en Microsoft 365 Copilot y Teams. La página de Copilot Studio tiene todos los pasos."
+    },
+    {
+      "h": "GitHub Copilot: usa un enlace de instalación o un comando",
+      "p": "La página de GitHub Copilot tiene enlaces de instalación para la app de GitHub Copilot, VS Code y Visual Studio. En una terminal, ejecuta <code>copilot mcp add --transport http mcpemails https://mcpemails.com/api/mcp</code> y luego inicia sesión en MCPEmails en el navegador."
+    }
+  ],
+  "gotchas": [
+    {
+      "h": "Copilot personal no puede añadir un servidor en ningún plan",
+      "p": "La página de ayuda de Microsoft para cuentas personales enumera cuatro conectores: OneDrive, Outlook.com, Google Drive y Gmail con Google Calendar y Contactos. No tiene ningún campo para la URL de un servidor. Outlook.com tiene que ser el buzón de la cuenta de Microsoft con la que inicias sesión en Copilot."
+    },
+    {
+      "h": "Yahoo e iCloud: solo dentro del nuevo Outlook para Windows",
+      "p": "La vía de Microsoft para una cuenta de Gmail, Yahoo o iCloud es Copilot dentro del nuevo Outlook para Windows. Requiere una suscripción a Microsoft 365 Personal, Familia o Premium en una cuenta de Microsoft que use la misma dirección de correo. Eso es Copilot en Outlook, no la app de Copilot, y Microsoft lo indica solo para el nuevo Outlook para Windows."
+    },
+    {
+      "h": "El conector de administrador necesita un client ID y un secreto",
+      "p": "Un administrador puede crear un conector para Microsoft 365 Copilot en el centro de administración de Microsoft 365, en <b>Copilot</b>, <b>Connectors</b>, <b>Gallery</b>, <b>Create a new connector</b>. Registra OAuth con un client ID y un secreto fijos en el Teams Developer Portal. El registro automático en MCPEmails no devuelve ningún secreto, así que antes escribe a support@mcpemails.com para pedir un client ID y un secreto. La configuración requiere un Global Administrator o un AI Administrator."
+    },
+    {
+      "h": "Cowork acepta plugins subiéndolos, con condiciones",
+      "p": "Copilot Cowork tiene una subida en <b>Plugins</b>, <b>Add</b>, <b>Upload</b>. Requiere una licencia de Microsoft 365 Copilot y una directiva de gasto de un administrador que incluya Cowork, y los plugins subidos no se ejecutan en Cowork en el móvil. Hoy MCPEmails no tiene un paquete de Cowork para subir, así que usa un agente de Copilot Studio para una cuenta de trabajo."
+    }
+  ],
+  "limits": [
+    "Las solicitudes están limitadas según el plan: 60 por minuto en Free, 120 en Personal, 300 en Pro y 1.000 en Business. Cada clave tiene además límites por hora y por día que crecen con el plan.",
+    "La conexión MCP funciona solo por petición y respuesta. Nunca envía el correo nuevo a la aplicación, así que el correo nuevo nunca despierta a tu agente por sí solo. Para reaccionar al correo entrante, consulta periódicamente según un horario o, en Pro y Business, usa un webhook para iniciar un flujo de trabajo o un script.",
+    "El correo se obtiene en vivo de tu proveedor en cada llamada y nunca se almacena. Solo se guarda el token OAuth o la contraseña de aplicación cifrados, así que un token revocado o un cambio de contraseña del buzón corta el acceso de inmediato."
+  ],
+  "faq": [
+    {
+      "q": "¿Puedo añadir un servidor MCP personalizado a Microsoft Copilot?",
+      "a": "No al Copilot personal de copilot.com ni al de las apps de Copilot: no tiene ninguna opción de conector personalizado ni de servidor MCP. Un agente de Copilot Studio, un conector que un administrador crea para Microsoft 365 Copilot y GitHub Copilot sí aceptan un servidor MCP remoto como https://mcpemails.com/api/mcp."
+    },
+    {
+      "q": "¿Copilot puede acceder a Gmail?",
+      "a": "Sí. Copilot personal conecta Gmail en Profile, Connectors. Para las cuentas de trabajo, Microsoft publica un plugin de Gmail para Microsoft 365 Copilot, que tiene que aprobar un administrador. MCPEmails es la vía cuando quieres Gmail junto a otros buzones en un agente de Copilot Studio o en GitHub Copilot."
+    },
+    {
+      "q": "¿Copilot puede usar Yahoo Mail o iCloud Mail?",
+      "a": "La app de Copilot no tiene conector de Yahoo ni de iCloud. La vía propia de Microsoft es Copilot dentro del nuevo Outlook para Windows, con una suscripción a Microsoft 365 en una cuenta de Microsoft que use la misma dirección de correo. Con MCPEmails, Yahoo e iCloud se conectan con una contraseña de aplicación, y un agente de Copilot Studio o GitHub Copilot puede leer, buscar, redactar y enviar desde ellos."
+    },
+    {
+      "q": "¿Cómo conecto un buzón IMAP a Copilot?",
+      "a": "Conecta el buzón en MCPEmails con sus datos de IMAP y SMTP, y luego añade https://mcpemails.com/api/mcp a un agente de Copilot Studio o a GitHub Copilot. Copilot personal no puede usar un buzón IMAP."
+    },
+    {
+      "q": "¿Qué buzones puede alcanzar?",
+      "a": "Outlook.com y Microsoft 365 con el inicio de sesión de Microsoft, donde una cuenta del trabajo puede necesitar que un administrador de TI apruebe la aplicación una vez; Gmail, iCloud, Fastmail (o iniciando sesión con Fastmail), Yahoo, Zoho y Yandex con una contraseña de aplicación; y cualquier otro buzón que hable IMAP y SMTP en los puertos estándar. El asistente llama primero a inbox_list para descubrir cada buzón conectado y su id."
+    },
+    {
+      "q": "¿Se guarda mi correo en los servidores de MCPEmails?",
+      "a": "No. Cada mensaje se obtiene en vivo de tu proveedor para la solicitud que lo pidió y se entrega directamente a tu agente. Solo se guarda el token OAuth o la contraseña de aplicación cifrados, para que las llamadas futuras puedan autenticarse. Eliminar la bandeja en el panel, o revocar el acceso en tu proveedor, corta la conexión al instante."
+    }
+  ],
+  "ctaBand": {
+    "title": "Lleva todos tus buzones al Copilot que sí puedes ampliar",
+    "sub": "Un servidor, un inicio de sesión. Una bandeja gratis para siempre, sin tarjeta."
+  }
+}

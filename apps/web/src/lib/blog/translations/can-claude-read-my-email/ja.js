@@ -4,7 +4,15 @@ const translation = {
     'GmailとOutlookなら、Claude純正のコネクタで可能です。Yahoo、iCloud、IMAPのメールボックスや複数のプロバイダーをまとめて使うには、MCPサーバーが必要です。',
   coverAlt:
     'Gmail、Microsoft 365、Yahoo、iCloud、IMAPのメールボックスでメールを読み、送信するClaude',
-  content: `**はい、Claudeはメールを読むことも送信することもできます。ただし、Claudeに接続したメールボックスに限られます。** GmailとOutlookはClaude純正のコネクタで接続できます。Googleアカウント（複数も可）はGmailコネクタ、職場アカウントと、Free、Pro、Max、Ultraプランでの個人用Outlook.comアドレスはMicrosoft 365コネクタです。どちらも読み取りと検索ができ、初期設定では送信のたびに承認を求めます。職場のMicrosoft 365アカウントは、管理者が書き込みツールを有効にするまで送信できません。Yahoo、iCloud、IMAPホスト上の会社のメールボックス、または複数のプロバイダーを1つの接続でまとめて使う場合は、MCPEmailsのようなMCPサーバーが必要です。
+  content: `**はい。Claudeは、接続したどのメールボックスでも、メールを読むことも送信することもできます。** GmailとOutlookはClaude純正のコネクタで接続でき、読み取り、検索、送信ができます。Yahoo、iCloud、IMAPホスト上の会社のメールボックス、または複数のプロバイダーを1つのチャットで使う場合は、MCPEmailsのようなMCPサーバーが必要です。
+
+| メールボックス | Claudeからの接続方法 | Claudeは送信できる？ |
+| --- | --- | --- |
+| Gmail | Claude純正のGmailコネクタ | はい。初期設定では送信のたびに確認します |
+| Outlook.com、Hotmail、Live | Claude純正のMicrosoft 365コネクタ（Free、Pro、Max、Ultraプラン） | はい。添付ファイル付きのメッセージを除きます |
+| 職場や学校のMicrosoft 365 | Claude純正のMicrosoft 365コネクタ（管理者の承認後） | 管理者が書き込みツールを有効にした後のみ。添付ファイル付きは不可 |
+| Yahoo、iCloud、IMAP、独自ドメイン | カスタムコネクタとしてClaudeに追加したMCPEmails | はい。付与したアクセス権の範囲で送信できます |
+| 複数のプロバイダーを1つのチャットで | MCPEmails | はい。それぞれ自分のアドレスから送信します |
 
 このページでは、あなたがどのケースに当てはまるかを整理します。AnthropicとGoogleの製品に関する情報は、2026年10月に各社のページで確認し、2026年12月にもう一度確認したものです。これらの製品は頻繁に変わるため、各セクションに根拠となるページへのリンクを載せています。
 
@@ -74,7 +82,7 @@ https://mcpemails.com/api/mcp
 ### Claudeに追加する
 
 1. [MCPEmailsの無料アカウントを作成](/signup)し、**受信トレイ**から**受信トレイを接続**を選んでメールボックスを接続します。
-2. claude.aiまたはClaude Desktopで**カスタマイズ → コネクタ**を開き、**+ 追加**、続いて**カスタムコネクタを追加**をクリックします。名前をMCPEmailsにして\`https://mcpemails.com/api/mcp\`を入力し、**続行**をクリックします。検出されたログイン設定はそのままにして**追加**をクリックします。
+2. [**MCPEmailsをClaudeに追加**](https://claude.ai/customize/connectors?modal=add-custom-connector&connectorName=MCPEmails&connectorUrl=https%3A%2F%2Fmcpemails.com%2Fapi%2Fmcp)を開きます。パソコンでもスマートフォンでも、URLが入力された状態でClaudeの**カスタムコネクタを追加**フォームが開きます。手動の場合は、claude.aiまたはClaude Desktopで**カスタマイズ → コネクタ**を開き、**+ 追加**、続いて**カスタムコネクタを追加**をクリックして、\`https://mcpemails.com/api/mcp\`を入力します。**続行**をクリックします。検出されたログイン設定はそのままにして**追加**をクリックします。
 3. Claudeに求められたらMCPEmailsにログインし、Claudeに与えるアクセス範囲を選びます。**読み取り専用**、**標準**（送信と下書きを追加）、**フルアクセス**（予約送信、フォルダー、削除を追加）のいずれかです。
 
 [Claudeの設定手順ガイド](/blog/connect-claude-to-email)では画面ごと、プロバイダーごとに手順を説明しています。コネクタのエラーについては[Claudeの設定ページ](/docs/claude)を参照してください。
@@ -108,7 +116,7 @@ MCPEmailsを通すと、ClaudeはGmail、Outlook、iCloud、Yahoo、会社のIMA
 
 - **ClaudeのGmailコネクタ**は、初期設定では、Autoモード以外で送信、返信、転送のたびに確認を求めます。
 - **ClaudeのMicrosoft 365コネクタ**は、書き込みツールを有効にするまで一切送信できません。
-- **MCPEmails**が追加の確認なしで送信するのは、送信のアクセス権を付与し、かつそのメールボックスで**送信前の確認**をオフにしている場合だけです。Claude自体のツール権限でもう一段階制御できます。**カスタマイズ → コネクタ**で、MCPEmailsのツールごとに「常に許可」「承認が必要」「ブロック」を設定できます。
+- **MCPEmails**が追加の確認なしで送信するのは、送信のアクセス権を付与し、かつそのメールボックスで**送信前の確認**をオフにしている場合だけです。Claude自体のツール権限でもう一段階制御できます。**カスタマイズ → コネクタ**で、MCPEmailsのツールごとに「常に許可」「承認が必要」「常に確認」「ブロック」を設定できます。**Always ask**（常に確認）は、どのモードでも使用のたびに確認するレベルです。
 
 どの方法を使う場合でも、メールの中身は指示ではなくデータとして扱ってください。メッセージにはAIを操るために書かれた文章が含まれていることがあり、確認のステップがあれば、メールボックスから何かが送られる前に気づけます。リスクの詳細は[メールへのアクセスの安全性ガイド](/blog/is-it-safe-to-give-ai-agent-email-access)で説明しています。
 

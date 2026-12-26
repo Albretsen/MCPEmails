@@ -4,34 +4,34 @@ const translation = {
     "Oui. Les connecteurs Gmail et Outlook de Grok lisent le courrier et peuvent en envoyer. Yahoo, iCloud, IMAP et plusieurs boîtes passent par un connecteur MCP.",
   coverAlt:
     'Grok qui lit et envoie des e-mails depuis des boîtes Gmail, Outlook, iCloud, Yahoo et IMAP',
-  content: `**Oui, Grok peut lire vos e-mails.** Grok a des connecteurs intégrés pour Gmail et pour Outlook, configurés sur grok.com/connectors, et les deux lisent des messages entiers, pièces jointes comprises. Les deux peuvent rédiger, et les deux peuvent envoyer, répondre et transférer ; xAI indique que la connexion Gmail démarre en lecture seule jusqu'à l'activation des autorisations d'écriture. Pour Yahoo, iCloud, une boîte d'entreprise chez un hébergeur IMAP ou plusieurs fournisseurs dans la même conversation, ajoutez un serveur MCP comme MCPEmails en tant que connecteur personnalisé. xAI indique que les connecteurs sont disponibles pour tous les utilisateurs de Grok.
+  content: `**Oui, Grok peut lire vos e-mails.** Grok a des connecteurs intégrés pour Gmail et pour Outlook, configurés sur grok.com/connectors, et les deux lisent des messages entiers, pièces jointes comprises. Les deux peuvent rédiger, et les deux peuvent envoyer, répondre et transférer ; la documentation de Grok indique que la connexion Gmail démarre en lecture seule jusqu'à l'activation des autorisations d'écriture. Pour Yahoo, iCloud, une boîte d'entreprise chez un hébergeur IMAP ou plusieurs fournisseurs dans la même conversation, ajoutez un serveur MCP comme MCPEmails en tant que connecteur personnalisé. La documentation de Grok indique que les connecteurs, personnalisés compris, sont disponibles pour tous les utilisateurs de Grok.
 
-Cette page vous aide à savoir dans quel cas vous êtes. Les informations sur Grok ont été relevées sur la documentation de xAI le 7 décembre 2026, et chaque section renvoie vers la page sur laquelle elle s'appuie.
+Cette page vous aide à savoir dans quel cas vous êtes. Chaque section renvoie vers la page de la documentation de Grok sur laquelle elle s'appuie.
 
-**Aller à :** [Gmail](#gmail-le-connecteur-intégré-de-grok) · [Outlook](#outlook-le-connecteur-intégré-de-grok) · [Ce qu'ils ne couvrent pas](#ce-que-les-connecteurs-intégrés-ne-couvrent-pas) · [MCPEmails](#comment-mcpemails-comble-ces-lacunes) · [Envoi](#grok-peut-il-envoyer-des-e-mails) · [FAQ](#faq)
+**Aller à :** [Gmail](#gmail-le-connecteur-intégré-de-grok) · [Outlook](#outlook-le-connecteur-intégré-de-grok) · [Ce qu'ils ne couvrent pas](#ce-que-les-connecteurs-intégrés-ne-couvrent-pas) · [MCPEmails](#comment-mcpemails-comble-ces-lacunes) · [Grok Bot](#grok-bot) · [Envoi](#grok-peut-il-envoyer-des-e-mails) · [FAQ](#faq)
 
 ## Gmail : le connecteur intégré de Grok
 
-Le [connecteur Gmail et Google Agenda](https://docs.grok.com/grok/connectors/gmail-google-calendar) de xAI se connecte avec votre compte Google. D'après xAI :
+Le [connecteur Gmail et Google Agenda](https://docs.grok.com/grok/connectors/gmail-google-calendar) de Grok se connecte avec votre compte Google. D'après la documentation de Grok :
 
 - **Lire et rechercher.** Grok lit des messages entiers, avec le corps, les en-têtes et les pièces jointes, et recherche avec les opérateurs propres à Gmail comme \`from:\` et \`has:attachment\`.
 - **Des brouillons** que vous relisez avant l'envoi.
 - **Envoyer, répondre et transférer**, une fois les autorisations d'écriture activées.
 
-Ses limites : xAI indique que la connexion de base est en lecture seule, et que l'écriture et l'envoi sont activés progressivement par les administrateurs de votre organisation. Sa page ne dit pas comment cela fonctionne pour un compte Google personnel, et ne mentionne pas la connexion d'un deuxième compte.
+Ses limites : la documentation de Grok indique que la connexion de base est en lecture seule, et que l'écriture et l'envoi sont activés progressivement par les administrateurs de votre organisation. La page ne dit pas comment cela fonctionne pour un compte Google personnel, et ne mentionne pas la connexion d'un deuxième compte. Pour Grok Bot, la documentation indique actuellement que son application Gmail gère une seule boîte à la fois.
 
 ## Outlook : le connecteur intégré de Grok
 
 Le [connecteur Outlook Mail et Calendar](https://docs.grok.com/grok/connectors/outlook) recherche dans votre boîte, lit des messages entiers avec leurs pièces jointes, écrit des brouillons avec À, Cc et Cci, et peut envoyer, répondre à tous et transférer. Il peut aussi joindre à un brouillon un fichier créé par Grok.
 
-La page de xAI décrit une connexion avec un compte Microsoft professionnel ou scolaire, et indique que certaines organisations ont besoin qu'un administrateur Azure AD approuve d'abord l'application. Elle ne dit pas si une adresse Outlook.com ou Hotmail personnelle fonctionne.
+La page de Grok documente une connexion avec un compte Microsoft professionnel ou scolaire, et indique que certaines organisations ont besoin qu'un administrateur Azure AD approuve d'abord l'application. Elle ne dit pas si une adresse Outlook.com ou Hotmail personnelle fonctionne.
 
 ## Ce que les connecteurs intégrés ne couvrent pas
 
 - **Yahoo Mail et AOL.**
-- **iCloud Mail.**
+- **iCloud Mail.** Grok n'a pas de connecteur iCloud. Grok Bot sur un Mac peut lire l'application Mail de ce Mac, iCloud compris, tant que le Mac est allumé.
 - **Les boîtes d'entreprise chez un hébergeur IMAP** : Fastmail, Zoho Mail, IONOS, STRATO, un hébergeur cPanel ou votre propre serveur.
-- **Outlook.com et Hotmail personnels**, d'après ce que xAI documente.
+- **Outlook.com et Hotmail personnels** : le connecteur Outlook est documenté pour les comptes professionnels ou scolaires.
 - **Plusieurs fournisseurs dans une même réponse**, pour qu'une seule question cherche à la fois dans un Gmail, un compte Yahoo et info@.
 
 ## Comment MCPEmails comble ces lacunes
@@ -41,10 +41,12 @@ MCPEmails est un serveur MCP hébergé pour l'e-mail. Vous y connectez chaque bo
 ### L'ajouter à Grok
 
 1. [Créez un compte MCPEmails gratuit](/signup) et connectez une boîte sous **Boîtes**, puis **Connecter la boîte**.
-2. Dans un navigateur, allez sur \`grok.com/connectors\`, cliquez sur **New Connector**, puis sur **Custom**, et saisissez \`https://mcpemails.com/api/mcp\` comme URL du serveur MCP.
-3. Connectez-vous à MCPEmails quand Grok vous le demande, et choisissez le niveau d'accès de Grok : **Lecture seule**, **Standard** (ajoute les brouillons et l'envoi) ou **Accès complet** (ajoute la planification, les dossiers et la suppression). Grok s'enregistre lui-même via OAuth, donc aucune clé API à coller.
+2. Connecté à Grok, ouvrez \`grok.com/connectors\` dans un navigateur. Cliquez sur **New Connector**, puis sur **Custom**. Dans le formulaire **Custom Connector**, saisissez MCPEmails dans **Name** et collez \`https://mcpemails.com/api/mcp\` dans **Server URL**. Laissez **Headers** vide et cliquez sur **Add MCP**.
+3. Une fenêtre s'ouvre sur la connexion à MCPEmails. Connectez-vous et choisissez le niveau d'accès de Grok : **Lecture seule**, **Standard** (ajoute les brouillons et l'envoi) ou **Accès complet** (ajoute la planification, les dossiers et la suppression). Grok s'enregistre lui-même via OAuth, donc aucune clé API à coller.
 
-Sur Grok Business et Enterprise, un administrateur de l'équipe ajoute d'abord le serveur dans la console xAI ; chaque membre se connecte ensuite avec son propre compte MCPEmails. La [page de configuration de Grok](/docs/grok) détaille les étapes pour l'administrateur.
+Sur Grok Business et Enterprise, un administrateur de l'équipe ajoute d'abord le serveur sur console.x.ai, sous **Grok Business**, **Connectors**, **+ Add Connector**, **Other** ; chaque membre se connecte ensuite avec son propre compte MCPEmails. La [page de configuration de Grok](/docs/grok) détaille les étapes pour l'administrateur.
+
+Il existe un guide par boîte, [Yahoo Mail dans Grok](/connect/yahoo/grok), [iCloud Mail dans Grok](/connect/icloud/grok) et [toute boîte IMAP dans Grok](/connect/imap/grok), et un autre pour [plusieurs comptes e-mail à la fois](/blog/connect-multiple-email-accounts-to-grok).
 
 Ce que vous obtenez en plus des connecteurs intégrés :
 
@@ -54,6 +56,16 @@ Ce que vous obtenez en plus des connecteurs intégrés :
 - **Les mêmes boîtes ailleurs.** La même connexion fonctionne dans [Claude](/docs/claude), [ChatGPT](/docs/chatgpt), Cursor et d'autres clients MCP.
 
 Les e-mails sont récupérés en direct chez votre fournisseur à chaque requête et ne sont pas stockés. Ce qui est conservé : les identifiants de connexion chiffrés de chaque boîte, un message planifié jusqu'à son envoi, et un envoi en attente de validation jusqu'à ce qu'il soit approuvé, refusé ou qu'il expire.
+
+## Grok Bot
+
+Grok Bot est un produit distinct de la conversation Grok. Il fait partie des offres Premium, Super et Ultra, et certains autres comptes se voient proposer un crédit d'essai. Il accepte lui aussi MCPEmails comme connecteur personnalisé :
+
+- **Application de bureau :** choisissez **Connect apps**, puis **Add a custom connector**. Saisissez MCPEmails dans **Name**, réglez **Type** sur **Remote HTTPS**, collez \`https://mcpemails.com/api/mcp\` dans **Server URL** et cliquez sur **Add plugin**. Cliquez ensuite sur **Authenticate** et connectez-vous à MCPEmails.
+- **Téléphone :** demandez au Bot d'ajouter le serveur MCP par son URL, touchez **Authorize** et connectez-vous.
+- **Avec un lien :** [ce lien](https://cursor.com/grok-bot/link/v1/prompt?text=Add%20this%20MCP%20server%20as%20a%20custom%20connector%20named%20MCPEmails%3A%20https%3A%2F%2Fmcpemails.com%2Fapi%2Fmcp) ouvre une page avec un bouton qui ouvre Grok Bot, la demande déjà saisie sous forme de message. Rien n'est envoyé tant que vous ne l'envoyez pas, et il faut l'application Grok Bot et un Bot principal.
+
+Dans une équipe, la stratégie MCP d'un administrateur peut bloquer un serveur. Dans le terminal, Grok Build ajoute le même serveur avec \`grok mcp add --transport http mcpemails https://mcpemails.com/api/mcp\` ; tapez ensuite \`/mcps\` dans \`grok\`, sélectionnez le serveur et appuyez sur \`i\` pour vous connecter.
 
 ## Grok peut-il envoyer des e-mails ?
 
@@ -76,10 +88,13 @@ Oui. Gmail et Outlook se connectent via les connecteurs intégrés de Grok sur g
 Oui. Le connecteur Gmail de Grok peut envoyer, répondre et transférer une fois les autorisations d'écriture activées, et son connecteur Outlook peut envoyer, répondre à tous et transférer. Avec MCPEmails, Grok envoie depuis n'importe quelle boîte connectée si vous lui avez accordé l'accès à l'envoi.
 
 **Quelles offres Grok prennent en charge les connecteurs ?**
-xAI indique que les connecteurs sont disponibles pour tous les utilisateurs de Grok. Sur Grok Business et Enterprise, un administrateur de l'équipe provisionne un connecteur avant que les membres puissent l'utiliser.
+La documentation de Grok indique que les connecteurs, personnalisés compris, sont disponibles pour tous les utilisateurs de Grok. Sur Grok Business et Enterprise, un administrateur de l'équipe provisionne un connecteur avant que les membres puissent l'utiliser. Grok Bot fait partie des offres Premium, Super et Ultra.
 
 **Puis-je ajouter un connecteur MCP personnalisé dans l'application Grok sur mon téléphone ?**
-xAI ne documente les étapes que sur grok.com/connectors : ajoutez donc le connecteur depuis un navigateur.
+La documentation de Grok donne les étapes pour grok.com dans un navigateur et aucune pour les applications mobiles : ajoutez donc le connecteur dans un navigateur, connecté au compte Grok que vous utilisez dans l'application. Dans Grok Bot sur téléphone, demandez au Bot d'ajouter le serveur MCP par son URL.
+
+**Grok peut-il lire plusieurs comptes e-mail à la fois ?**
+Oui, avec MCPEmails : chaque boîte que vous connectez apparaît dans Grok par le même connecteur personnalisé. Voyez [comment connecter plusieurs comptes e-mail à Grok](/blog/connect-multiple-email-accounts-to-grok).
 
 **Grok a-t-il besoin d'une clé API pour MCPEmails ?**
 Non. Grok mène la connexion OAuth quand vous ajoutez le connecteur, donc rien de secret n'est collé dans Grok.

@@ -4,7 +4,7 @@ const translation = {
     'Comment connecter Claude à iCloud, Yahoo, Outlook ou toute boîte IMAP via MCP, y compris les comptes que vous lisez dans Apple Mail. Deux minutes, sans code, rien de stocké.',
   coverAlt:
     'Connecter Claude à Gmail, Outlook, iCloud, Fastmail, Yahoo, Zoho et aux e-mails IMAP avec MCPEmails',
-  content: `Claude peut lire, rechercher, organiser et envoyer vos e-mails, mais il lui faut un serveur MCP pour atteindre une vraie boîte de réception. MCPEmails est ce pont : connectez une boîte une seule fois, ajoutez un endpoint sécurisé à Claude, et Claude dispose des mêmes outils de messagerie avec Gmail, Outlook et Microsoft 365, iCloud, Fastmail, Yahoo, Zoho et les autres fournisseurs IMAP.
+  content: `Pour connecter Claude à votre messagerie, connectez la boîte à MCPEmails une seule fois, puis ajoutez MCPEmails à Claude avec un bouton et connectez-vous. Cela fonctionne avec iCloud, Yahoo, Outlook, Gmail, Fastmail, Zoho et toute autre boîte IMAP, y compris les comptes que vous lisez dans Apple Mail. Les connecteurs de Claude couvrent Gmail et Microsoft 365 ; MCPEmails ajoute les autres fournisseurs, réunit plusieurs boîtes dans une même conversation et vous permet d'exiger une approbation avant tout envoi.
 
 Vous n'avez aucun code à écrire, aucun SDK à installer et aucune clé API à utiliser lorsque vous passez par le flux OAuth de Claude. Les e-mails sont récupérés en direct auprès de votre fournisseur pour chaque requête et MCPEmails ne les stocke pas.
 
@@ -20,7 +20,7 @@ Consultez les guides sur les [comptes Microsoft 365 dans Claude](/blog/multiple-
 
 ## Ce dont vous avez besoin
 
-- De **Claude** sur le web (claude.ai) ou dans Claude Desktop. Tous les forfaits Claude peuvent ajouter des connecteurs personnalisés : Free en autorise un, Pro et Max n'ont pas de limite.
+- De **Claude** sur le web (claude.ai), dans Claude Desktop ou sur votre téléphone. Tous les forfaits Claude peuvent ajouter des connecteurs personnalisés : Free en autorise un, et Pro, Max et Ultra en autorisent davantage.
 - D'un compte gratuit **MCPEmails** : [créez-le ici](/signup).
 - D'une boîte e-mail. Outlook se connecte avec la connexion Microsoft. Gmail, iCloud, Fastmail (ou en se connectant avec Fastmail), Yahoo, Zoho et la plupart des autres fournisseurs utilisent un mot de passe spécifique à l'application.
 
@@ -58,18 +58,23 @@ Besoin d'aide selon le fournisseur ? Consultez la [configuration multi-fournisse
 
 ## Étape 2 : Ajoutez MCPEmails à Claude
 
-Dans claude.ai ou Claude Desktop :
+[**Ajouter MCPEmails à Claude**](https://claude.ai/customize/connectors?modal=add-custom-connector&connectorName=MCPEmails&connectorUrl=https%3A%2F%2Fmcpemails.com%2Fapi%2Fmcp) ouvre le formulaire **Add custom connector** de Claude avec l'URL du serveur déjà remplie. Claude signale qu'un lien externe a rempli le formulaire. Vérifiez que l'URL est bien celle ci-dessous, puis reprenez à l'étape 4.
+
+- **Sur téléphone :** le même lien fonctionne. Si l'application Claude s'ouvre sans le formulaire, ouvrez le lien dans le navigateur de votre téléphone.
+- **Team ou Enterprise :** un Owner utilise le même lien. Il ouvre le formulaire de l'organisation, et le connecteur est ensuite proposé à tous les membres.
+
+Pour l'ajouter à la main dans claude.ai ou Claude Desktop :
 
 1. Ouvrez **Customize → Connectors**.
 2. Cliquez sur **+ Add**, puis sur **Add custom connector**.
-3. Nommez-le MCPEmails et collez cette URL :
+3. Collez cette URL, et saisissez le nom MCPEmails si le formulaire en demande un :
 
 \`\`\`
 https://mcpemails.com/api/mcp
 \`\`\`
 
-4. Cliquez sur **Continue**, vérifiez les paramètres de connexion détectés par Claude (les valeurs par défaut conviennent) et cliquez sur **Add**.
-5. Connectez-vous à MCPEmails et choisissez le niveau d'accès de Claude : **Lecture seule**, **Standard** (ajoute l'envoi et les brouillons) ou **Accès complet** (ajoute la programmation, les dossiers et la suppression). **Personnalisé** permet d'activer chaque permission une par une.
+4. Cliquez sur **Continue**, gardez l'option de connexion détectée par Claude et cliquez sur **Add**. Certaines versions du formulaire ont un second **Continue**.
+5. Cliquez sur **Connect** si Claude l'affiche, puis connectez-vous à MCPEmails et choisissez le niveau d'accès de Claude : **Lecture seule**, **Standard** (ajoute l'envoi et les brouillons) ou **Accès complet** (ajoute la programmation, les dossiers et la suppression). **Personnalisé** permet d'activer chaque permission une par une.
 6. Dans une conversation, cliquez sur **+** en bas à gauche, choisissez **Connectors** et activez MCPEmails.
 
 Sur un forfait Team ou Enterprise, un Owner ajoute le connecteur une fois sous **Organization settings → Connectors**. Les membres ouvrent ensuite **Customize → Connectors**, trouvent MCPEmails et cliquent sur **Connect**.

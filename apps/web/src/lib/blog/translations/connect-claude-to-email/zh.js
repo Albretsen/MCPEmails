@@ -4,7 +4,7 @@ const translation = {
     '如何通过 MCP 将 Claude 连接到 iCloud、Yahoo、Outlook 或任意 IMAP 收件箱，包括你在 Apple Mail 中阅读的账户。约两分钟，无需代码，不存储任何邮件。',
   coverAlt:
     '使用 MCPEmails 将 Claude 连接到 Gmail、Outlook、iCloud、Fastmail、Yahoo、Zoho 和 IMAP 邮箱',
-  content: `Claude 可以读取、搜索、整理和发送你的电子邮件，但它需要一台 MCP 服务器才能访问真实收件箱。MCPEmails 就是这座桥梁：只需连接一次收件箱，将一个安全端点添加到 Claude，Claude 就能在 Gmail、Outlook 与 Microsoft 365、iCloud、Fastmail、Yahoo、Zoho 以及其他 IMAP 服务商之间使用一致的邮件工具。
+  content: `要将 Claude 连接到你的邮箱，先把邮箱连接到 MCPEmails（只需一次），再用一个按钮把 MCPEmails 添加到 Claude 并登录。它支持 iCloud、Yahoo、Outlook、Gmail、Fastmail、Zoho 和其他任意 IMAP 邮箱，包括你在 Apple Mail 中阅读的账户。Claude 自带的连接器覆盖 Gmail 和 Microsoft 365；MCPEmails 补上其他邮箱服务商，让多个邮箱在同一个对话中使用，还可以要求发送前先经你批准。
 
 通过 Claude 的 OAuth 流程连接时，无需编写代码、安装 SDK 或使用 API 密钥。每次请求都会从你的服务商实时获取邮件，MCPEmails 不会存储邮件。
 
@@ -12,7 +12,7 @@ const translation = {
 
 ## 你需要准备什么
 
-- 网页版 **Claude**（claude.ai）或 Claude Desktop。所有 Claude 计划都可以添加自定义连接器：Free 最多一个，Pro 和 Max 不限数量。
+- 网页版 **Claude**（claude.ai）、Claude Desktop 或手机上的 Claude。所有 Claude 套餐都可以添加自定义连接器：Free 最多一个，Pro、Max 和 Ultra 可以添加更多。
 - 一个免费的 **MCPEmails** 账户：[在此创建](/signup)。
 - 一个邮件收件箱。Outlook 通过**使用 Microsoft 登录**连接。Gmail、iCloud、Fastmail（也可用 Fastmail 登录）、Yahoo、Zoho 以及多数其他服务商使用应用专用密码。
 
@@ -50,18 +50,23 @@ Apple Mail 是一个邮件应用，所以 Claude 连接的是它背后的账户�
 
 ## 第 2 步：将 MCPEmails 添加到 Claude
 
-在 claude.ai 或 Claude Desktop 中：
+[**将 MCPEmails 添加到 Claude**](https://claude.ai/customize/connectors?modal=add-custom-connector&connectorName=MCPEmails&connectorUrl=https%3A%2F%2Fmcpemails.com%2Fapi%2Fmcp) 会打开 Claude 的 **Add custom connector** 表单，服务器地址已经填好。Claude 会提示这个表单是由外部链接填写的。确认地址和下面的一致，然后从第 4 步继续。
+
+- **在手机上：** 同一个链接也能用。如果 Claude 应用打开后没有出现表单，请在手机浏览器中打开这个链接。
+- **Team 或 Enterprise：** Owner 使用同一个链接。它打开的是组织的表单，添加后连接器会提供给每位成员。
+
+在 claude.ai 或 Claude Desktop 中手动添加：
 
 1. 打开 **Customize → Connectors**。
 2. 点击 **+ Add**，然后选择 **Add custom connector**。
-3. 将其命名为 MCPEmails，并粘贴此 URL：
+3. 粘贴下面的地址；表单要求填写名称时，输入 MCPEmails：
 
 \`\`\`
 https://mcpemails.com/api/mcp
 \`\`\`
 
-4. 点击 **Continue**，检查 Claude 检测到的登录设置（保持默认即可），然后点击 **Add**。
-5. 登录 MCPEmails，并选择给 Claude 多大的访问权限：**只读**、**标准**（增加发送和草稿）或**完全访问**（增加定时发送、文件夹和删除）。**自定义**则可以逐项开启或关闭权限。
+4. 点击 **Continue**，保留 Claude 检测到的登录选项，然后点击 **Add**。有些版本的表单会多出一个 **Continue**。
+5. 如果 Claude 显示 **Connect**，请点击它，然后登录 MCPEmails，并选择给 Claude 多大的访问权限：**只读**、**标准**（增加发送和草稿）或**完全访问**（增加定时发送、文件夹和删除）。**自定义**则可以逐项开启或关闭权限。
 6. 在对话中点击左下角的 **+**，选择 **Connectors**，然后打开 MCPEmails。
 
 在 Team 或 Enterprise 计划中，由 Owner 在 **Organization settings → Connectors** 下添加一次连接器。之后成员打开 **Customize → Connectors**，找到 MCPEmails 并点击 **Connect**。

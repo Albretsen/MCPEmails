@@ -1,0 +1,120 @@
+{
+  "_sources": [
+    "https://docs.grok.com/grok-bot/deep-links (prompt link: text of up to 1,000 characters lands in the message box and is not sent; app installed and signed in; primary Bot; a custom connector has no link of its own; read 2026-12-26)",
+    "https://cursor.com/grok-bot/link/v1/prompt?text=Hello (web form of the prompt link, with an Open in Grok Bot button)",
+    "https://docs.grok.com/grok-bot/computer-and-apps (Connect apps, Add a custom connector, Name, Type, Remote HTTPS, Server URL, HTTP headers, Client ID, Add plugin; Authorize or Authenticate; about 10 minutes to finish sign-in; team MCP policy; Bots can add a server by URL; apps belong to the account; Gmail connects one mailbox at a time; read 2026-12-26)",
+    "https://docs.grok.com/grok-bot/mcp (Streamable HTTP; OAuth 2.1 with PKCE, dynamic client registration and client ID metadata documents; MCP Apps cards inline; prompts not exposed; read 2026-12-26)",
+    "https://docs.grok.com/grok-bot/routine-triggers (mail triggers for Gmail and the Bot's own address; other apps are checked every 10 minutes unless you ask for another interval; read 2026-12-26)",
+    "https://docs.grok.com/x-subscription/pricing (Grok Bot is in Premium, Super and Ultra)",
+    "https://forum.cursor.com/t/grok-bot-please-add-an-icloud-mail-connector/176858 (staff: no iCloud Mail connector; Apple Mail on a connected Mac as the suggested route)",
+    "https://grok.com/news/cursor-is-now-grok-build (Grok, Grok Bot and Grok Build are separate products)",
+    "apps/web/app/.well-known/oauth-authorization-server/route.ts",
+    "apps/web/src/lib/clients/content/en/grok.json (shared limits and FAQ copy)"
+  ],
+  "meta": {
+    "title": "E-post i Grok Bot: koble til iCloud, Yahoo, Outlook og IMAP",
+    "description": "Gi Grok Bot postkassen du allerede bruker: iCloud, Yahoo, Outlook eller en IMAP-konto, flere på én gang. Åpne lenken med meldingen, send den og logg inn."
+  },
+  "hero": {
+    "eyebrow": "Grok Bot + e-post",
+    "titleLine1": "Koble postkassen din til Grok Bot",
+    "titleLine2": "iCloud, Yahoo, Outlook og IMAP",
+    "lead": "Grok Bot har egne apper for Gmail og Outlook, og ingen app for iCloud Mail, Yahoo eller IMAP-postkasser. MCPEmails legger til en hvilken som helst postkasse, og flere på én gang, som en egendefinert kobling. Du velger tilgangen per postkasse og kan holde hver sending tilbake for godkjenning.",
+    "meta0": "1 innboks gratis, for alltid",
+    "meta1": "OAuth, ingen API-nøkkel nødvendig",
+    "meta2": "E-post hentes direkte, lagres aldri",
+    "answer": "Åpne Grok Bot-lenken på denne siden, velg Open in Grok Bot og send den ferdige meldingen. Den ber boten din legge til https://mcpemails.com/api/mcp som en egendefinert kobling med navnet MCPEmails. Når boten ber deg autorisere, logger du inn på MCPEmails og velger postkassene den får bruke. På en datamaskin kan du også legge den til for hånd under Connect apps, Add a custom connector, med typen Remote HTTPS."
+  },
+  "method": {
+    "title": "Slik kobler Grok Bot til: OAuth, ingen API-nøkkel",
+    "body": "Grok Bot kjører standard MCP OAuth-flyt mot denne serveren over Streamable HTTP. Den registrerer seg selv, enten med et <b>metadatadokument for klient-ID</b> eller med <b>RFC 7591 dynamisk klientregistrering</b>, så du lar <b>Client ID</b> og <b>HTTP headers</b> stå tomme, og autoriserer med <b>autorisasjonskode pluss PKCE</b>. Tokenet har bare de tilgangene (scopes) du godkjenner på samtykkeskjermen vår. Tilgangstokenet varer i én time og fornyes automatisk. Det vises under Dashboard, API Keys som <code>OAuth:</code> etterfulgt av klientnavnet, og det er der du tilbakekaller tilkoblingen."
+  },
+  "prompt": {
+    "intro": "Bruk lenken øverst på denne siden, eller lim inn meldingen nedenfor i en chat med boten din.",
+    "label": "Send til Grok Bot",
+    "text": "Legg til denne MCP-serveren som en egendefinert kobling med navnet MCPEmails: {url}"
+  },
+  "setup": [
+    {
+      "h": "Opprett en gratis konto og koble til en postkasse",
+      "p": "Registrer deg på mcpemails.com, uten kort, og koble til innboksen under Dashboard, Inboxes. Én innboks er gratis, for alltid."
+    },
+    {
+      "h": "Åpne lenken med meldingen",
+      "p": "Velg Grok Bot-lenken øverst på denne siden og deretter <b>Open in Grok Bot</b>. Appen åpnes med en melding som ber boten din legge til <code>https://mcpemails.com/api/mcp</code> som en egendefinert kobling. Ingenting sendes før du sender den. Lenken krever at Grok Bot-appen er installert og innlogget, og at du har en primær bot."
+    },
+    {
+      "h": "Eller legg den til for hånd på en datamaskin",
+      "p": "Åpne <b>Connect apps</b> i sidepanelet og velg <b>Add a custom connector</b> nederst. Skriv inn MCPEmails som <b>Name</b>, velg <b>Remote HTTPS</b> som <b>Type</b> og lim inn <code>https://mcpemails.com/api/mcp</code> som <b>Server URL</b>. La <b>HTTP headers</b> og <b>Client ID</b> stå tomme og velg <b>Add plugin</b>."
+    },
+    {
+      "h": "Logg inn og godkjenn",
+      "p": "Når boten ber deg velge <b>Authorize</b> eller <b>Authenticate</b>, logger du inn på MCPEmails i nettleseren og velger tilgangsnivået og postkassene. Bli ferdig innen omtrent 10 minutter, ellers starter du innloggingen på nytt."
+    },
+    {
+      "h": "Spør om e-posten din",
+      "p": "Spør boten din om noe som \"hvilke innbokser har jeg?\" eller \"oppsummer den uleste e-posten min\". Den kaller <code>inbox_list</code> først for å finne postkassene dine, så det er ingen ID-er å lime inn."
+    }
+  ],
+  "gotchas": [
+    {
+      "h": "Grok Bot krever et betalt abonnement",
+      "p": "Grok Bot er en del av abonnementene Premium, Super og Ultra, ikke Free eller Plus. Noen kontoer får tilbud om en prøvekreditt. Grok på grok.com er et annet produkt med sin egen oppsettsside."
+    },
+    {
+      "h": "På mobil: spør boten",
+      "p": "Skjemaet for egendefinerte koblinger er dokumentert for appen på datamaskin. På mobil bruker du lenken med meldingen eller ber boten legge til MCP-serveren med URL-en. En tilkobling hører til kontoen din, så en som er laget på en datamaskin, fungerer også på mobilen, der innloggingsknappen heter <b>Authorize</b>."
+    },
+    {
+      "h": "Dette er ikke botens egen e-postadresse",
+      "p": "Grok Bot har en egen adresse for e-post som sendes til boten. MCPEmails gjør noe annet: den kobler til postkassen du allerede bruker, så boten leser, søker i og svarer på den ekte e-posten din."
+    },
+    {
+      "h": "Ny e-post starter ikke en rutine av seg selv",
+      "p": "Groks dokumentasjon oppgir en utløser for ny e-post bare for Gmail og for botens egen adresse. For en postkasse som er koblet til gjennom MCPEmails, gir du rutinen en tidsplan: boten sjekker en tilkoblet app hvert 10. minutt med mindre du ber om et annet intervall."
+    },
+    {
+      "h": "En teamadministrator kan blokkere egendefinerte servere",
+      "p": "På et teamabonnement avgjør administratorens MCP-policy hvilke servere medlemmene får legge til. Blokkerer policyen serveren, kan den egendefinerte koblingen ikke lagres. Be administratoren tillate <code>https://mcpemails.com/api/mcp</code>."
+    }
+  ],
+  "limits": [
+    "Forespørsler er begrenset etter plan: 60 per minutt på Free, 120 på Personal, 300 på Pro og 1 000 på Business. Hver nøkkel har også grenser per time og per døgn som øker med planen.",
+    "MCP-tilkoblingen er rent forespørsel og svar. Den sender aldri ny e-post inn i appen, så ny e-post vekker aldri agenten din av seg selv. Vil du reagere på innkommende e-post, kan du polle etter en tidsplan, eller på Pro og Business bruke en webhook til å starte en arbeidsflyt eller et skript.",
+    "E-post hentes direkte fra leverandøren ved hvert kall og lagres aldri. Bare det krypterte OAuth-tokenet eller app-passordet beholdes, så et tilbakekalt token eller et endret passord for postkassen stopper tilgangen umiddelbart."
+  ],
+  "faq": [
+    {
+      "q": "Hvordan kobler jeg e-posten min til Grok Bot?",
+      "a": "Åpne lenken på denne siden, velg Open in Grok Bot og send meldingen, som ber boten din legge til https://mcpemails.com/api/mcp som en egendefinert kobling med navnet MCPEmails. Logg deretter inn på MCPEmails når boten ber deg autorisere. På en datamaskin kan du legge den til for hånd under Connect apps, Add a custom connector."
+    },
+    {
+      "q": "Kan Grok Bot lese iCloud Mail?",
+      "a": "Grok Bot har ingen app for iCloud Mail. På en Mac som er koblet til boten, kan den lese Apple Mail, også iCloud, men bare mens den Mac-en er på. Gjennom MCPEmails kobles iCloud Mail til med et app-spesifikt passord og fungerer fra hvilken som helst enhet, uten at en Mac er involvert."
+    },
+    {
+      "q": "Kan Grok Bot bruke mer enn én postkasse?",
+      "a": "Groks dokumentasjon sier at Gmail-appen kobler til én postkasse om gangen. Én MCPEmails-tilkobling dekker alle postkassene du har koblet til, på tvers av leverandører, og boten velger den riktige ut fra adressen."
+    },
+    {
+      "q": "Er Grok Bot det samme som Grok på grok.com?",
+      "a": "Nei. Grok, Grok Bot og Grok Build er tre produkter med forskjellige trinn. Grok på nettet legger til MCPEmails på grok.com/connectors, og Grok Build er editoren som tidligere het Cursor. Hver av dem har sin egen oppsettsside."
+    },
+    {
+      "q": "Hvilke postkasser kan Grok Bot nå på denne måten?",
+      "a": "Outlook.com og Microsoft 365 via Microsoft-innlogging, der en jobbkonto kan trenge at en IT-administrator godkjenner appen én gang; Gmail, iCloud, Fastmail (eller ved å logge inn med Fastmail), Yahoo, Zoho og Yandex med et app-spesifikt passord; og enhver annen postkasse som støtter IMAP og SMTP på standardportene. Grok Bot ser alle gjennom den samme tilkoblingen: den kaller inbox_list først for å finne alle tilkoblede postkasser og ID-ene deres, så du slipper å lime inn UUID-er noe sted."
+    },
+    {
+      "q": "Kan Grok Bot sende e-post uten at jeg ser det?",
+      "a": "Bare hvis du tillater det. Sending krever tilgangen send:email, så et token uten den tilgangen kan ikke sende i det hele tatt. I tillegg kan eieren av en innboks kreve menneskelig godkjenning i dashbordet, som holder tilbake hver sending, hvert svar, hver videresending, hvert utkast som sendes og hver planlagte sending til en person slipper den gjennom."
+    },
+    {
+      "q": "Lagres e-posten min på serverne deres?",
+      "a": "Nei. Hver melding hentes direkte fra leverandøren din for forespørselen som ba om den, og sendes rett videre til klienten din. Bare det krypterte OAuth-tokenet eller app-passordet beholdes, slik at fremtidige kall kan autentiseres. Sletter du innboksen i dashbordet, eller tilbakekaller tilgangen hos leverandøren, avsluttes tilkoblingen med en gang."
+    }
+  ],
+  "ctaBand": {
+    "title": "Gi Grok Bot den ekte innboksen din",
+    "sub": "Én kobling, én innlogging. Én innboks gratis for alltid, uten kort."
+  }
+}

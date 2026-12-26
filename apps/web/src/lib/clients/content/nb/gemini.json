@@ -1,28 +1,36 @@
 {
   "_sources": [
     "apps/web/app/.well-known/oauth-authorization-server/route.ts",
-    "https://support.google.com/gemini/answer/17209137?hl=en&co=GENIE.Platform%3DDesktop",
-    "https://support.google.com/gemini/answer/17094507?hl=en&co=GENIE.Platform%3DDesktop",
+    "https://support.google.com/gemini/answer/17209137?hl=en&co=GENIE.Platform%3DDesktop (read 2026-12-26 with its Android and iPhone tabs: requirements, the browser route on a phone, History, manual confirmation of write actions)",
+    "https://support.google.com/gemini/answer/17094507?hl=en&co=GENIE.Platform%3DDesktop (tasks and where Google offers them)",
     "https://blog.google/innovation-and-ai/products/gemini-app/gemini-spark-updates-june-2026/",
+    "https://gemini.google.com/customize/connectors?mcp_url=https%3A%2F%2Fmcpemails.com%2Fapi%2Fmcp (opens the Connect to an MCP server dialog with the URL filled in, seen 2026-12-26; Google does not document the parameter)",
+    "https://support.google.com/gemini/table/17434654 (Google's list of connected apps, read 2026-12-26: none for Outlook, Microsoft 365, Yahoo or iCloud)",
+    "https://docs.cloud.google.com/gemini-enterprise/client/team/admin/custom-mcp-server (Gemini Team and Gemini Enterprise: an administrator adds custom MCP servers)",
     "Live check of gemini.google.com from a personal account outside the US, 2026-12-07"
   ],
   "meta": {
-    "title": "Koble Outlook og e-post til Gemini: egendefinert MCP",
+    "title": "Koble e-post til Gemini: oppsett av egen MCP-kobling",
     "description": "Legg til en egendefinert MCP-kobling i Gemini-appen og gi Gemini Outlook, Microsoft 365, iCloud, Yahoo, Gmail eller IMAP. Én URL, ingen Google Cloud-prosjekt."
   },
   "hero": {
     "eyebrow": "Gemini-appen + e-post",
     "titleLine1": "Koble e-posten din til Gemini-appen",
     "titleLine2": "med en egendefinert MCP-kobling",
-    "lead": "Ja, du kan koble en egendefinert MCP-server til Gemini. Legg til én URL under Connectors på gemini.google.com, så kan Gemini lese, søke i, sende, svare på, videresende, planlegge og organisere e-post i Outlook, Microsoft 365, iCloud, Yahoo, Gmail eller en hvilken som helst IMAP-postkasse.",
+    "lead": "Ja, du kan koble e-posten din til Gemini-appen, gjennom en egendefinert MCP-kobling. Gemini kan allerede lese Gmail gjennom Googles egne apper, men Googles liste over tilkoblede apper har ingen for Outlook, Microsoft 365, Yahoo eller iCloud. MCPEmails legger til dem og alle IMAP-postkasser med én lenke på gemini.google.com og én innlogging. Googles hjelpeside oppgir egendefinerte koblinger for personlige Google-kontoer, 18 år eller eldre, med History slått på, og nevner USA og engelsk. Valget vises også for mange kontoer andre steder.",
     "meta0": "1 innboks gratis, for alltid",
     "meta1": "OAuth, ingen API-nøkkel nødvendig",
     "meta2": "E-post hentes direkte, lagres aldri",
-    "answer": "For å koble e-post til Gemini-appen åpner du gemini.google.com, klikker Customize, åpner fanen Connectors og klikker + Custom. Skriv inn https://mcpemails.com/api/mcp som MCP Server URL, klikk Next, godta Googles varsel, og logg deretter inn på MCPEmails og velg hva Gemini får lov til. Det fungerer med Outlook, Microsoft 365, iCloud, Yahoo, Gmail og alle IMAP-postkasser, uten API-nøkkel og uten Google Cloud-prosjekt."
+    "answer": "For å koble e-post til Gemini-appen åpner du den forhåndsutfylte lenken på denne siden i en nettleser, på datamaskin eller mobil: Googles dialog Connect to an MCP server åpnes med https://mcpemails.com/api/mcp allerede fylt inn. Klikk Next, godta Googles varsel, logg deretter inn på MCPEmails og velg hva Gemini får gjøre. Åpnes ingen dialog, går du til gemini.google.com, klikker Customize, åpner fanen Connectors, klikker + Custom og limer inn URL-en selv. Det fungerer med Outlook, Microsoft 365, iCloud, Yahoo, Gmail og alle IMAP-postkasser, uten API-nøkkel og uten Google Cloud-prosjekt."
   },
   "method": {
     "title": "Slik kobler Gemini seg til en egendefinert MCP-server: OAuth, ingen API-nøkkel",
     "body": "Gemini-appen logger inn på MCPEmails med OAuth. Den registrerer seg selv via <b>Dynamic Client Registration</b> og autoriserer med <b>authorization code pluss PKCE</b> med S256, så det finnes ingen klient-ID, klienthemmelighet eller API-nøkkel å opprette, og du trenger ikke fylle ut noe under Additional settings. Du velger tilgangsnivå på innloggingssiden til MCPEmails: Read-only, Standard, Full access eller Custom, for alle innbokser eller bestemte. Koblingen vises deretter i Dashboard, API Keys som <code>OAuth: Google</code>."
+  },
+  "prompt": {
+    "intro": "Start med lenken: den fyller inn server-URL-en for deg. Å legge inn URL-en for hånd er reserveløsningen.",
+    "label": "Åpne i nettleseren",
+    "text": "https://gemini.google.com/customize/connectors?mcp_url=https%3A%2F%2Fmcpemails.com%2Fapi%2Fmcp"
   },
   "setup": [
     {
@@ -30,12 +38,12 @@
       "p": "Registrer deg på mcpemails.com, uten kort. Under Dashboard, Inboxes kobler du til Outlook.com eller Microsoft 365 med Sign in with Microsoft, eller Gmail, iCloud, Yahoo og andre leverandører med et app-passord. Én innboks er gratis, for alltid."
     },
     {
-      "h": "Åpne Connectors på gemini.google.com",
-      "p": "På en datamaskin åpner du gemini.google.com, klikker <b>Customize</b> i sidepanelet og åpner fanen <b>Connectors</b>. Eldre oppsett: <b>Settings</b>, deretter <b>Connected Apps</b>. En egendefinert kobling kan bare legges til i nettappen."
+      "h": "Åpne den forhåndsutfylte lenken",
+      "p": "Når du er logget inn på Google, åpner du lenken under disse trinnene i en nettleser, på datamaskin eller mobil. Googles dialog <b>Connect to an MCP server</b> åpnes med <b>MCP Server URL</b> allerede fylt inn. Åpnes ingen dialog, bruker du neste trinn."
     },
     {
-      "h": "Legg til MCP-server-URL-en",
-      "p": "Klikk <b>+ Custom</b> (eldre oppsett: <b>Add a custom app</b> under Custom apps). I feltet <b>MCP Server URL</b> skriver du <code>https://mcpemails.com/api/mcp</code>. La Additional settings være lukket."
+      "h": "Eller legg inn MCP-server-URL-en for hånd",
+      "p": "På gemini.google.com klikker du <b>Customize</b> i sidepanelet, åpner fanen <b>Connectors</b> og klikker <b>+ Custom</b>. Eldre oppsett: <b>Settings</b>, <b>Connected Apps</b> og deretter <b>Add a custom app</b> under Custom apps. I feltet <b>MCP Server URL</b> skriver du <code>https://mcpemails.com/api/mcp</code>. La Additional settings være lukket."
     },
     {
       "h": "Godta Googles varsel og logg inn",
@@ -43,13 +51,13 @@
     },
     {
       "h": "Bruk den i en samtale med @",
-      "p": "I en samtale skriver du <b>@</b>, velger MCPEmails-appen og ber om det du trenger, for eksempel uleste e-poster denne uken. Gemini spør før den kjører et verktøy. Når koblingen er lagt til, fungerer den også i Gemini-mobilappen."
+      "p": "I en samtale skriver du <b>@</b>, velger MCPEmails-appen og ber om det du trenger, for eksempel uleste e-poster denne uken. Gemini spør før den kjører et verktøy. Når koblingen er lagt til, fungerer den også i Gemini-mobilappen og i Gemini-oppgaver (tasks), som Google ikke tilbyr i EØS, Storbritannia, Sveits eller Nigeria."
     }
   ],
   "gotchas": [
     {
-      "h": "Google tilbyr egendefinerte koblinger for personlige kontoer i USA",
-      "p": "Googles hjelpeside oppgir disse kravene: 18 år eller eldre, i USA, en personlig Google-konto (ikke jobb eller skole), History slått på, bare engelsk. Valget har også dukket opp for en personlig konto utenfor USA, så sjekk under Customize, Connectors før du utelukker det."
+      "h": "Googles hjelpeside nevner USA, men valget vises også andre steder",
+      "p": "Googles hjelpeside oppgir disse kravene: 18 år eller eldre, en personlig Google-konto (ikke jobb eller skole) og History slått på. Den nevner USA og engelsk. Valget vises også for mange kontoer andre steder. Mangler <b>+ Custom</b> hos deg, har det ikke nådd kontoen din ennå. Med History slått av er egendefinerte apper utilgjengelige, og dialogen åpnes ikke."
     },
     {
       "h": "\"Session token is expired\" betyr at innloggingen tok for lang tid",
@@ -61,7 +69,7 @@
     },
     {
       "h": "Gemini spør før den kjører et verktøy",
-      "p": "Gemini ber deg godkjenne verktøykall, og i testen vår spurte den selv ved et skrivebeskyttet søk. For å begrense hva Gemini kan gjøre, velger du Read-only på innloggingssiden til MCPEmails og peker ut bestemte innbokser i stedet for alle."
+      "p": "Gemini ber deg godkjenne verktøykall, og Google sier at hver skrivehandling må bekreftes manuelt. For å begrense hva Gemini kan gjøre, velger du Read-only på innloggingssiden til MCPEmails og peker ut bestemte innbokser i stedet for alle."
     }
   ],
   "limits": [
@@ -76,15 +84,15 @@
     },
     {
       "q": "Hvordan legger jeg til en egendefinert MCP-server i Gemini?",
-      "a": "På gemini.google.com klikker du Customize, åpner fanen Connectors og klikker + Custom. Skriv inn MCP Server URL, klikk Next, kryss av for å godta Googles varsel og klikk Connect, og fullfør deretter innloggingen serveren ber om. I det eldre oppsettet ligger det samme skjemaet under Settings, Connected Apps, Custom apps, Add a custom app."
+      "a": "På gemini.google.com klikker du Customize, åpner fanen Connectors og klikker + Custom. Skriv inn MCP Server URL, klikk Next, kryss av for å godta Googles varsel og klikk Connect, og fullfør deretter innloggingen serveren ber om. I det eldre oppsettet ligger det samme skjemaet under Settings, Connected Apps, Custom apps, Add a custom app. Nettleseren på en mobil fungerer like godt som en datamaskin."
     },
     {
       "q": "Støtter Gemini-appen MCP?",
-      "a": "Ja. Gemini-nettappen kan legge til en MCP-server med URL som egendefinert kobling, og en kobling som er lagt til der, fungerer også i Gemini-mobilappen. Google oppgir funksjonen for personlige Google-kontoer, 18 år eller eldre, i USA, med History slått på og på engelsk. Den har også dukket opp utenfor USA. For terminalen og IDE-en, se veiledningene for Gemini CLI og Antigravity."
+      "a": "Ja. Gemini-nettappen kan legge til en MCP-server med URL som egendefinert kobling, og en kobling som er lagt til der, fungerer også i Gemini-mobilappen. Googles hjelpeside oppgir funksjonen for personlige Google-kontoer, 18 år eller eldre, med History slått på, og nevner USA og engelsk. Valget vises også for mange kontoer andre steder. For terminalen og IDE-en, se veiledningene for Gemini CLI og Antigravity."
     },
     {
       "q": "Hvorfor ser jeg ikke + Custom i Gemini?",
-      "a": "En egendefinert kobling kan bare legges til i nettappen på gemini.google.com, ikke i mobilappen. Google oppgir funksjonen for personlige Google-kontoer, ikke jobb- eller skolekontoer, med History slått på. Se under Customize, Connectors, eller under Settings, Connected Apps i det eldre oppsettet."
+      "a": "En egendefinert kobling legges til på gemini.google.com i en nettleser, på datamaskin eller mobil, ikke inne i Gemini-mobilappen. Googles hjelpeside oppgir funksjonen for personlige Google-kontoer, 18 år eller eldre, og nevner USA og engelsk. Valget vises også for mange kontoer andre steder, så mangler + Custom hos deg, har det ikke nådd kontoen din ennå. Det er heller ikke tilgjengelig mens History er slått av. Jobb- og skolekontoer kan ikke legge til en kobling der: Gemini Team og Gemini Enterprise har sin egen administratorinnstilling for egendefinerte MCP-servere, som denne veiledningen ikke dekker. Se under Customize, Connectors, eller under Settings, Connected Apps i det eldre oppsettet."
     },
     {
       "q": "Hvilke e-postkontoer kan Gemini bruke på denne måten?",

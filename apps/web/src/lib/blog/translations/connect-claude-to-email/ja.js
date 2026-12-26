@@ -4,7 +4,7 @@ const translation = {
     'ClaudeをiCloud、Yahoo、Outlook、任意のIMAP受信トレイとMCPで連携する手順。Apple Mailで読んでいるアカウントにも対応します。2分で完了、コード不要、メールは保存されません。',
   coverAlt:
     'MCPEmailsでClaudeをGmail、Outlook、iCloud、Fastmail、Yahoo、Zoho、IMAPメールと連携する',
-  content: `Claudeはメールの読み取り、検索、整理、送信ができますが、実際の受信トレイにアクセスするにはMCPサーバーが必要です。MCPEmailsがその橋渡しをします。受信トレイを一度接続し、Claudeに安全なエンドポイントを1つ追加するだけで、Gmail、OutlookとMicrosoft 365、iCloud、Fastmail、Yahoo、Zoho、その他のIMAPプロバイダーに共通のメールツールをClaudeで使えるようになります。
+  content: `Claudeをメールと連携するには、メールボックスをMCPEmailsに一度接続し、ボタン1つでMCPEmailsをClaudeに追加してログインします。iCloud、Yahoo、Outlook、Gmail、Fastmail、Zoho、そのほかIMAP対応のあらゆるメールボックスで使え、Apple Mailで読んでいるアカウントにも対応します。Claude純正のコネクタが扱うのはGmailとMicrosoft 365です。MCPEmailsはそれ以外のプロバイダーを追加し、複数のメールボックスを1つのチャットにまとめ、送信前に承認を必須にすることもできます。
 
 コードを書く必要も、SDKをインストールする必要もなく、ClaudeのOAuthフローで接続する場合はAPIキーも不要です。メールはリクエストのたびにプロバイダーからリアルタイムで取得され、MCPEmailsには保存されません。
 
@@ -12,7 +12,7 @@ const translation = {
 
 ## 必要なもの
 
-- **Claude**（Web版のclaude.aiまたはClaude Desktop）。カスタムコネクタはすべてのClaudeプランで追加できます。Freeは1つまで、ProとMaxは上限なしです。
+- **Claude**（Web版のclaude.ai、Claude Desktop、スマートフォン）。カスタムコネクタはすべてのClaudeプランで追加できます。Freeは1つまで、Pro、Max、Ultraはそれ以上追加できます。
 - 無料の**MCPEmails**アカウント。[こちらから作成できます](/signup)。
 - メールの受信トレイを1つ。OutlookはSign in with Microsoft（Microsoftでサインイン）で接続します。Gmail、iCloud、Fastmail（Fastmailでのログインも可）、Yahoo、Zoho、その他ほとんどのプロバイダーはアプリ パスワードを使います。
 
@@ -50,18 +50,23 @@ Outlookはアプリ パスワードではなくSign in with Microsoftで接続�
 
 ## ステップ2：ClaudeにMCPEmailsを追加する
 
-claude.aiまたはClaude Desktopで次の操作をします。
+[**MCPEmailsをClaudeに追加**](https://claude.ai/customize/connectors?modal=add-custom-connector&connectorName=MCPEmails&connectorUrl=https%3A%2F%2Fmcpemails.com%2Fapi%2Fmcp)を開くと、サーバーURLが入力された状態でClaudeの**カスタムコネクタを追加**フォームが開きます。Claudeには、外部リンクがフォームに入力したことを知らせる表示が出ます。URLが下のものと同じであることを確認し、手順4から続けてください。
+
+- **スマートフォンの場合：** 同じリンクが使えます。Claudeアプリがフォームなしで開いた場合は、スマートフォンのブラウザーでリンクを開いてください。
+- **TeamまたはEnterpriseの場合：** Ownerが同じリンクを使います。組織用のフォームが開き、追加したコネクタは全メンバーに提供されます。
+
+claude.aiまたはClaude Desktopで手動で追加する場合は、次の操作をします。
 
 1. **カスタマイズ → コネクタ**を開きます。
 2. **+ 追加**をクリックし、**カスタムコネクタを追加**を選びます。
-3. 名前をMCPEmailsにして、次のURLを貼り付けます。
+3. 次のURLを貼り付けます。フォームで名前を求められたら、MCPEmailsと入力します。
 
 \`\`\`
 https://mcpemails.com/api/mcp
 \`\`\`
 
-4. **続行**をクリックし、Claudeが検出したログイン設定を確認して（既定値のままで問題ありません）、**追加**をクリックします。
-5. MCPEmailsにログインし、同意画面でアクセスレベルを選びます。**読み取り専用**、**標準**、**フルアクセス**のいずれかを選ぶか、**権限を個別に設定**で必要な権限だけにチェックを入れます。
+4. **続行**をクリックし、Claudeが検出したログイン方法をそのままにして、**追加**をクリックします。フォームのバージョンによっては、**続行**がもう一度出ます。
+5. **接続**が表示されたらクリックし、MCPEmailsにログインして、同意画面でアクセスレベルを選びます。**読み取り専用**、**標準**、**フルアクセス**のいずれかを選ぶか、**権限を個別に設定**で必要な権限だけにチェックを入れます。
 6. チャットで左下の**+**をクリックし、**コネクタ**を選んでMCPEmailsをオンにします。
 
 TeamプランまたはEnterpriseプランでは、Ownerが**組織設定 → コネクタ**でコネクタを一度追加します。メンバーは**カスタマイズ → コネクタ**を開いてMCPEmailsを見つけ、**接続**をクリックします。

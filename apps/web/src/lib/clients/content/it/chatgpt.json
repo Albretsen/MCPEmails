@@ -2,25 +2,28 @@
   "_sources": [
     "apps/web/components/dashboard/Pages.jsx (MCP_CLIENTS) + apps/web/messages/en/dashboard.json (clients.*)",
     "apps/web/app/.well-known/oauth-authorization-server/route.ts",
-    "https://help.openai.com/en/articles/12584461",
-    "https://help.openai.com/en/articles/20001256 (Plugins in ChatGPT: the plugin directory, Install plugin, Connect, @)",
+    "https://help.openai.com/en/articles/12584461 (read 2026-12-26: custom MCP servers are for Business and Enterprise/Edu, on ChatGPT web only; Plugins, the plus button, Add custom MCP server; in Business only admins and owners create and publish one; Enterprise/Edu permission \"Create plugins with MCPs\")",
+    "https://help.openai.com/en/articles/20001256 (read 2026-12-26: the plugin directory is on every ChatGPT plan, on web, desktop and mobile; \"Select Install plugin if shown\", then Connect if prompted; installed plugins are used automatically, or with an @ mention)",
+    "https://chatgpt.com/plugins/plugin_asdk_app_6ace084f569081919174189f44ccc61e (the Any Mailbox listing, seen 2026-12-26: public page, opens on Connect, a signed-out visitor returns to it after logging in)",
     "apps/web/app/authorize/page.js + apps/web/components/auth/AuthorizeApp.jsx + apps/web/messages/*/auth.json (authorize.*: the consent screen labels)",
-    "https://help.openai.com/en/articles/6825453 (ChatGPT release notes, read 2026-12-07: on 2026-07-09 \"We're also replacing the App Directory with the Plugin Directory\")",
-    "https://help.openai.com/en/articles/12515353 (Building with the Apps SDK, read 2026-12-07: the Apps SDK \"is built on the Model Context Protocol (MCP)\") + https://help.openai.com/en/articles/11487775 (a plugin \"can include one or more apps, skills, or both\")"
+    "https://help.openai.com/en/articles/6825453 (ChatGPT release notes: on 2026-07-09 \"We're also replacing the App Directory with the Plugin Directory\"; OpenAI's iCloud Mail plugin, 2026-10-27)",
+    "https://help.openai.com/en/articles/12515353 (Building with the Apps SDK, read 2026-12-07: the Apps SDK \"is built on the Model Context Protocol (MCP)\") + https://help.openai.com/en/articles/11487775 (a plugin \"can include one or more apps, skills, or both\")",
+    "https://help.openai.com/en/articles/12512241-outlook-email-and-calendar-apps-in-chatgpt (OpenAI's Outlook plugin: work or school accounts and admin approval; personal Outlook.com and Hotmail accounts are not mentioned)",
+    "apps/web/src/lib/connect/client-guides.mjs (which /connect/<provider>/chatgpt pages exist: yahoo, icloud, imap, strato, gmx, ionos, in en and de)"
   ],
   "meta": {
-    "title": "Email in ChatGPT: app e plugin Any Mailbox",
-    "description": "Dai a ChatGPT una casella vera: installa l'app Any Mailbox dalla directory dei plugin di ChatGPT (ex directory delle app), accedi, scegli le caselle."
+    "title": "Collega l'email a ChatGPT: Outlook, Yahoo, iCloud, IMAP",
+    "description": "Collega Outlook, Hotmail, Yahoo, iCloud, Gmail o IMAP a ChatGPT. Apri Any Mailbox nella directory dei plugin, scegli Connect e accedi. Una casella gratis."
   },
   "hero": {
     "eyebrow": "ChatGPT + email",
     "titleLine1": "Collega la tua casella a ChatGPT",
     "titleLine2": "con il plugin Any Mailbox",
-    "lead": "Installa Any Mailbox, l'app di MCPEmails nella directory dei plugin di ChatGPT, accedi, e ChatGPT può leggere, cercare, inviare, rispondere, inoltrare, programmare e organizzare la tua posta vera.",
+    "lead": "ChatGPT ha i suoi plugin per Gmail, Outlook e iCloud Mail. Any Mailbox, il plugin di MCPEmails nella directory dei plugin di ChatGPT, collega qualsiasi casella, comprese Outlook.com e Hotmail, Yahoo e la posta sul tuo dominio. Più caselle funzionano nella stessa chat, scegli tu quali ChatGPT può raggiungere e gli invii possono aspettare la tua approvazione.",
     "meta0": "1 casella gratis, per sempre",
     "meta1": "OAuth, nessuna chiave API",
     "meta2": "Email lette in tempo reale, mai salvate",
-    "answer": "In ChatGPT apri Plugins, trova Any Mailbox di MCPEmails nella directory dei plugin e fai clic su Install plugin, poi su Connect. Accedi a MCPEmails e scegli quali caselle ChatGPT può raggiungere e con quale livello di accesso. In una chat digita @ e scegli Any Mailbox. Senza il plugin, aggiungi un server MCP personalizzato su chatgpt.com con l'URL https://mcpemails.com/api/mcp e OAuth; OpenAI lo indica per Business ed Enterprise/Edu, con accesso in sola lettura su Pro, sul web."
+    "answer": "Per collegare l'email a ChatGPT, apri Any Mailbox nella directory dei plugin di ChatGPT, seleziona Connect e accedi a MCPEmails, dove scegli quali caselle ChatGPT può raggiungere e con quale livello di accesso. Any Mailbox si installa con qualsiasi piano ChatGPT e funziona con Outlook.com, Hotmail, Gmail, Yahoo, iCloud e qualsiasi casella IMAP. L'altra strada è un server MCP personalizzato con l'URL https://mcpemails.com/api/mcp, che OpenAI offre ai workspace Business, Enterprise ed Edu solo sul web."
   },
   "method": {
     "title": "Come si collega ChatGPT: OAuth, nessuna chiave API",
@@ -32,8 +35,8 @@
       "p": "Registrati su mcpemails.com, senza carta di credito, e collega la tua casella di posta in Dashboard, Caselle. Outlook e Microsoft 365 si collegano con Accedi con Microsoft; Gmail, iCloud, Fastmail (o accedendo con Fastmail), Yahoo, Zoho e Yandex richiedono una password per le app; tutto il resto si collega via IMAP e SMTP. Una casella è gratis, per sempre."
     },
     {
-      "h": "Installa Any Mailbox dalla directory dei plugin",
-      "p": "Any Mailbox è il plugin che MCPEmails pubblica nella directory dei plugin di ChatGPT, che il 9 luglio 2026 ha sostituito la directory delle app. In ChatGPT apri <b>Plugins</b> nella barra laterale, trova Any Mailbox (oppure apri la sua scheda, dal link qui sotto), fai clic su <b>Install plugin</b> (Installa plugin) e poi su <b>Connect</b> (Collega). Puoi sfogliare la directory con qualsiasi piano ChatGPT, su web, desktop e mobile; Any Mailbox si installa con qualsiasi piano, compresi Free, Go e Plus."
+      "h": "Apri Any Mailbox e seleziona Connect",
+      "p": "Any Mailbox è il plugin che MCPEmails pubblica nella directory dei plugin di ChatGPT. Aprilo dal link in questa pagina, oppure apri <b>Plugins</b> nella barra laterale di ChatGPT e cerca Any Mailbox. Seleziona <b>Connect</b> (Collega), oppure prima <b>Install plugin</b> (Installa plugin), se lo vedi. Se non hai effettuato l'accesso, ChatGPT ti chiede di accedere e ti riporta alla stessa pagina. La directory dei plugin è disponibile con qualsiasi piano ChatGPT, sul web, nell'app desktop e sul telefono, e Any Mailbox si installa con qualsiasi piano, compresi Free, Go e Plus."
     },
     {
       "h": "Accedi a MCPEmails",
@@ -45,14 +48,62 @@
     }
   ],
   "listingLink": "Any Mailbox nella directory dei plugin di ChatGPT",
+  "mailboxes": {
+    "title": "Quale casella vuoi in ChatGPT?",
+    "sub": "Any Mailbox raggiunge tutte le caselle che colleghi a MCPEmails, e più caselle possono stare nella stessa chat. ChatGPT ha anche plugin suoi per Gmail, Outlook e iCloud Mail; ciascuno copre un solo provider.",
+    "items": [
+      {
+        "name": "Outlook.com, Hotmail e Live",
+        "p": "Si collega con Accedi con Microsoft, senza password per le app. OpenAI descrive il proprio plugin Outlook per gli account di lavoro e della scuola, e la sua pagina di assistenza non dice se gli account personali funzionano.",
+        "href": "/blog/connect-chatgpt-to-outlook-com-hotmail",
+        "link": "Collega Outlook.com e Hotmail a ChatGPT"
+      },
+      {
+        "name": "Yahoo Mail",
+        "p": "ChatGPT non ha un plugin suo per Yahoo. Yahoo si collega con una password per le app che crei nel tuo account Yahoo.",
+        "href": "/connect/yahoo/chatgpt",
+        "link": "Collega Yahoo Mail a ChatGPT"
+      },
+      {
+        "name": "iCloud Mail",
+        "p": "Si collega con una password specifica per le app creata nel tuo Account Apple. Il plugin iCloud Mail di OpenAI raggiunge solo iCloud; con Any Mailbox, iCloud sta accanto alle altre tue caselle.",
+        "href": "/connect/icloud/chatgpt",
+        "link": "Collega iCloud Mail a ChatGPT"
+      },
+      {
+        "name": "Email sul tuo dominio (IMAP)",
+        "p": "ChatGPT non ha un plugin suo per una casella presso un provider di hosting o sul tuo server. Si collega con le impostazioni IMAP e SMTP del provider.",
+        "href": "/connect/imap/chatgpt",
+        "link": "Connettore IMAP per ChatGPT"
+      },
+      {
+        "name": "Gmail",
+        "p": "ChatGPT ha il suo plugin per Gmail. Con Any Mailbox, Gmail si collega con una password per le app di Google e funziona nella stessa chat delle altre tue caselle.",
+        "href": "/connect/gmail",
+        "link": "Impostazioni e limiti di Gmail"
+      },
+      {
+        "name": "Account Microsoft 365 di lavoro o della scuola",
+        "p": "Si collega con Accedi con Microsoft. Può servire che un amministratore IT approvi l'app una volta per l'organizzazione.",
+        "href": "/connect/office365",
+        "link": "Configurazione di Microsoft 365"
+      },
+      {
+        "name": "Un altro provider",
+        "p": "Fastmail, Zoho, GMX, IONOS, STRATO e altri provider hanno ciascuno una pagina con le proprie impostazioni.",
+        "href": "/connect",
+        "link": "Tutte le guide di configurazione dei provider"
+      }
+    ]
+  },
   "fallback": {
     "eyebrow": "Senza il plugin",
     "title": "Aggiungi lo stesso server come server MCP personalizzato",
-    "sub": "Se Any Mailbox non è disponibile nel tuo account o workspace ChatGPT, aggiungi MCPEmails come server MCP personalizzato. Raggiunge le stesse caselle. La pagina di assistenza di OpenAI indica i server MCP personalizzati per Business ed Enterprise/Edu su chatgpt.com, con i soli strumenti di lettura e recupero su Pro; Go e Plus non sono menzionati.",
+    "sub": "Se il tuo workspace non consente Any Mailbox, un amministratore può aggiungere MCPEmails come server MCP personalizzato. Raggiunge le stesse caselle. OpenAI offre i server MCP personalizzati ai workspace Business, Enterprise ed Edu, solo su chatgpt.com. La sua pagina di assistenza non indica altri piani, quindi con Free, Go, Plus e Pro usa il plugin.",
     "steps": [
       {
         "h": "Apri Add custom MCP server",
-        "p": "Su chatgpt.com apri <b>Plugins</b>, poi <b>Personal</b> (Personali), fai clic su <b>Add</b> (Aggiungi) in alto a destra e scegli <b>Add custom MCP server</b> (Aggiungi server MCP personalizzato). Funziona solo sul web: dall'app mobile non si può aggiungere."
+        "p": "Su chatgpt.com apri <b>Plugins</b>, seleziona il pulsante più e scegli <b>Add custom MCP server</b> (Aggiungi server MCP personalizzato). Funziona solo sul web: dalle app per telefono non si può aggiungere. In un workspace Business solo amministratori e proprietari possono crearne uno. In Enterprise ed Edu possono farlo amministratori e proprietari, mentre agli altri membri serve il permesso <b>Create plugins with MCPs</b>."
       },
       {
         "h": "Compila i dati del server",
@@ -71,7 +122,7 @@
   "gotchas": [
     {
       "h": "Installa una volta, poi controlla che la chat lo stia usando",
-      "p": "Any Mailbox si installa con qualsiasi piano ChatGPT, compresi Free, Go e Plus. Su Business ed Enterprise può servire che prima un amministratore renda il plugin disponibile per il workspace. Il server MCP personalizzato, cioè l'alternativa, funziona solo sul web e richiede un piano a pagamento: OpenAI lo indica per Business ed Enterprise/Edu, con i soli strumenti di lettura e recupero su Pro. In entrambi i casi il passaggio che sfugge è nella chat: se ChatGPT risponde senza guardare la tua posta, digita <b>@</b> e scegli Any Mailbox (o MCPEmails, per il server personalizzato), così quel messaggio lo usa."
+      "p": "Any Mailbox si installa con qualsiasi piano ChatGPT, compresi Free, Go e Plus. Su Business ed Enterprise può servire che prima un amministratore renda il plugin disponibile per il workspace. Il server MCP personalizzato, cioè l'alternativa, funziona solo sul web ed è per i workspace Business, Enterprise ed Edu. In entrambi i casi il passaggio che sfugge è nella chat: se ChatGPT risponde senza guardare la tua posta, digita <b>@</b> e scegli Any Mailbox (o MCPEmails, per il server personalizzato), così quel messaggio lo usa."
     },
     {
       "h": "Quando crei il server personalizzato scegli OAuth, non l'opzione senza autenticazione",
@@ -102,7 +153,7 @@
     },
     {
       "q": "Perché non riesco ad aggiungere un server MCP personalizzato in ChatGPT?",
-      "a": "I server MCP personalizzati si aggiungono su chatgpt.com: l'app mobile non lo prevede. La pagina di assistenza di OpenAI indica Business ed Enterprise/Edu per il supporto completo, dove solo un amministratore o un proprietario può aggiungerne e pubblicarne uno, e Pro per i soli strumenti di lettura e recupero; Go e Plus non sono menzionati. Il plugin Any Mailbox è la strada più semplice e si installa con qualsiasi piano ChatGPT: non c'è nessun URL da incollare. Se MCPEmails è stato aggiunto ma ChatGPT non lo usa, digita <b>@</b> nella chat e sceglilo; la scelta vale per un messaggio alla volta."
+      "a": "I server MCP personalizzati si aggiungono su chatgpt.com: le app per telefono non lo prevedono. La pagina di assistenza di OpenAI indica solo Business ed Enterprise/Edu. In un workspace Business solo un amministratore o un proprietario può crearne e pubblicarne uno, e in Enterprise ed Edu agli altri membri serve un permesso concesso da un amministratore. Il plugin Any Mailbox è la strada più semplice e si installa con qualsiasi piano ChatGPT: non c'è nessun URL da incollare. Se MCPEmails è stato aggiunto ma ChatGPT non lo usa, digita <b>@</b> nella chat e sceglilo; la scelta vale per un messaggio alla volta."
     },
     {
       "q": "Mi serve una chiave API per ChatGPT?",

@@ -1,0 +1,110 @@
+{
+  "_sources": [
+    "https://docs.github.com/en/copilot/how-tos/copilot-cli/customize-copilot/add-mcp-servers (copilot mcp add --transport http SERVER-NAME URL; default transport stdio; /mcp add form with Name, Type, URL, HTTP Headers, Tools and Ctrl+S; --header; read 2026-12-26)",
+    "https://docs.github.com/en/copilot/reference/copilot-cli-reference/cli-command-reference (/mcp subcommands incl. auth; needs-auth status; ~/.copilot/mcp-config.json; copilot mcp list and get; read 2026-12-26)",
+    "https://docs.github.com/en/copilot/concepts/customizations/mcp (policy MCP servers in Copilot, off by default for Business and Enterprise)",
+    "https://docs.github.com/en/copilot/how-tos/github-copilot-app/customize-github-copilot-app (servers from Copilot CLI appear in the GitHub Copilot app)",
+    "https://code.visualstudio.com/docs/agent-customization/mcp-servers (Copilot Global is shared with other Copilot apps on the same computer)",
+    "https://docs.github.com/en/copilot/reference/supported-connectors (GitHub-verified connectors: no Gmail, Yahoo, iCloud or IMAP mailbox)",
+    "apps/web/app/.well-known/oauth-authorization-server/route.ts",
+    "apps/web/src/lib/clients/content/en/claude-code.json and manus.json (shared gotcha, limits and FAQ copy)"
+  ],
+  "meta": {
+    "title": "Conecta el correo a GitHub Copilot CLI con un comando",
+    "description": "Añade una bandeja real a GitHub Copilot CLI con copilot mcp add. Inicia sesión con OAuth en el navegador, sin clave de API, y lee, busca y envía correo."
+  },
+  "hero": {
+    "eyebrow": "GitHub Copilot CLI + correo",
+    "titleLine1": "Conecta tu bandeja a GitHub Copilot CLI",
+    "titleLine2": "con un solo comando",
+    "lead": "Copilot CLI no tiene un conector propio para el correo de Gmail, Yahoo, iCloud o IMAP. Un comando añade MCPEmails, y Copilot puede leer, buscar, redactar, enviar y organizar correo en todas las bandejas que tengas conectadas. Tú eliges el acceso de cada buzón y puedes retener cada envío hasta aprobarlo.",
+    "meta0": "1 bandeja gratis, para siempre",
+    "meta1": "OAuth en el navegador, sin clave de API",
+    "meta2": "Correo obtenido en vivo, nunca almacenado",
+    "answer": "Ejecuta copilot mcp add --transport http mcpemails https://mcpemails.com/api/mcp y luego abre copilot. Si /mcp muestra el servidor como needs-auth, ejecuta /mcp auth mcpemails y aprueba el acceso en el navegador. No interviene ninguna clave de API, y el servidor se guarda en ~/.copilot/mcp-config.json."
+  },
+  "method": {
+    "title": "Cómo se conecta Copilot CLI: OAuth, sin clave de API",
+    "body": "Copilot CLI ejecuta el flujo OAuth estándar de MCP contra este servidor. Se registra solo, con un <b>documento de metadatos de client ID</b> o con el <b>registro dinámico de clientes RFC 7591</b>, así que no hay ningún client ID que crear, y se autoriza con <b>código de autorización más PKCE</b> usando S256. Nunca se transmite un secreto de cliente, y el token solo lleva los permisos que apruebas en nuestra pantalla de consentimiento. El token de acceso que recibe dura una hora y se renueva solo; aparece en Dashboard, API Keys como <code>OAuth:</code> seguido del nombre del cliente, y ahí es donde revocas la conexión."
+  },
+  "answerSection": {
+    "title": "Ejemplo: de un correo de soporte a una incidencia de GitHub",
+    "body": "Conecta el buzón de soporte en el panel de MCPEmails, añade el servidor con el comando de abajo e inicia sesión. Después pide a Copilot CLI algo como \"busca el correo de ayer sobre el fallo de la exportación y escribe una incidencia de GitHub con los pasos para reproducirlo\". Busca en el buzón, lee el hilo y escribe el texto de la incidencia para que lo revises."
+  },
+  "setup": [
+    {
+      "h": "Crea una cuenta gratis y conecta un buzón",
+      "p": "Regístrate en mcpemails.com, sin tarjeta, y conecta tu bandeja en Dashboard, Inboxes. Una bandeja es gratis, para siempre."
+    },
+    {
+      "h": "Añade el servidor",
+      "p": "Ejecuta el comando de abajo en tu shell. <code>--transport http</code> es el transporte Streamable HTTP, que es el que habla este servidor."
+    },
+    {
+      "h": "Inicia sesión",
+      "p": "Abre <code>copilot</code> y escribe <code>/mcp</code>. Si el servidor muestra <code>needs-auth</code>, ejecuta <code>/mcp auth mcpemails</code>: se abre una página del navegador, inicias sesión en MCPEmails y apruebas los permisos que quieres que tenga Copilot. Después el servidor se reconecta solo."
+    },
+    {
+      "h": "Pide algo",
+      "p": "Prueba con \"resume todo lo que esté sin leer de hoy\". Copilot llama primero a <code>inbox_list</code> para descubrir tus buzones, así que no hay ningún id que pegar."
+    }
+  ],
+  "gotchas": [
+    {
+      "h": "Sin --transport http, el comando añade un servidor local",
+      "p": "El transporte por defecto de <code>copilot mcp add</code> es stdio, que arranca un programa en tu ordenador. MCPEmails es remoto y alojado, así que no hay ningún programa que arrancar. Mantén <code>--transport http</code> en el comando y comprueba el resultado con <code>copilot mcp list</code>."
+    },
+    {
+      "h": "También puedes añadirlo desde dentro de una sesión",
+      "p": "Escribe <code>/mcp add</code> para abrir un formulario. Escribe el nombre, elige <b>HTTP</b> como tipo, pega <code>https://mcpemails.com/api/mcp</code> como URL, deja <b>Tools</b> en <code>*</code> y pulsa Ctrl+S para guardar."
+    },
+    {
+      "h": "VS Code y la app de GitHub Copilot ven el mismo servidor",
+      "p": "El comando escribe en <code>~/.copilot/mcp-config.json</code>. VS Code también guarda ahí un servidor cuando eliges <b>Copilot Global</b>, y la app de GitHub Copilot muestra por sí sola los servidores de Copilot CLI. Una sola configuración en un ordenador cubre los tres."
+    },
+    {
+      "h": "En Copilot Business y Enterprise decide una directiva",
+      "p": "La directiva <b>MCP servers in Copilot</b> está desactivada por defecto en las organizaciones. Hasta que un administrador la active, los miembros no pueden usar MCPEmails ni ningún otro servidor MCP en Copilot. Copilot Free, Pro, Pro+ y Max no dependen de ella."
+    },
+    {
+      "h": "Un bucle de agente con permiso de envío es una combinación que conviene pensar",
+      "p": "Copilot CLI puede trabajar sin supervisión durante mucho tiempo, que es justo cuando más daño hace un envío accidental. Hay dos interruptores para eso: deja <code>send:email</code> fuera del token, o activa la aprobación humana en el panel para que cada envío, respuesta, reenvío y envío programado espere a una persona. La aprobación va por bandeja y se aplica sea cual sea el cliente que hizo la llamada."
+    }
+  ],
+  "limits": [
+    "Las solicitudes están limitadas según el plan: 60 por minuto en Free, 120 en Personal, 300 en Pro y 1.000 en Business. Cada clave tiene además límites por hora y por día que crecen con el plan.",
+    "La conexión MCP funciona solo por petición y respuesta. Nunca envía el correo nuevo a la aplicación, así que el correo nuevo nunca despierta a tu agente por sí solo. Para reaccionar al correo entrante, consulta periódicamente según un horario o, en Pro y Business, usa un webhook para iniciar un flujo de trabajo o un script.",
+    "El correo se obtiene en vivo de tu proveedor en cada llamada y nunca se almacena. Solo se guarda el token OAuth o la contraseña de aplicación cifrados, así que un token revocado o un cambio de contraseña del buzón corta el acceso de inmediato.",
+    "El flujo OAuth necesita un navegador una vez. En una máquina sin navegador, añade el servidor con una clave de API con permisos limitados: pon <code>--header \"Authorization: Bearer mcpe_YOUR_API_KEY\"</code> en el comando <code>copilot mcp add</code>. La clave queda guardada en el archivo de configuración, así que no compartas ese archivo."
+  ],
+  "faq": [
+    {
+      "q": "¿Cómo añado un servidor MCP de correo a GitHub Copilot CLI?",
+      "a": "Ejecuta copilot mcp add --transport http mcpemails https://mcpemails.com/api/mcp, abre copilot y ejecuta /mcp auth mcpemails si /mcp muestra el servidor como needs-auth. Tras iniciar sesión en el navegador, Copilot CLI tiene herramientas para leer, buscar, redactar, enviar, responder, reenviar, organizar y programar correo."
+    },
+    {
+      "q": "¿Necesito una clave de API para Copilot CLI?",
+      "a": "No. Copilot CLI inicia sesión con OAuth en el navegador, así que no se escribe nada secreto en la configuración. Hay una clave con permisos limitados para las máquinas sin navegador: pásala en una cabecera Authorization con --header al añadir el servidor."
+    },
+    {
+      "q": "¿Dónde guarda Copilot CLI el servidor?",
+      "a": "En ~/.copilot/mcp-config.json, en tu carpeta de inicio. VS Code escribe en el mismo archivo cuando eliges Copilot Global, y la app de GitHub Copilot recoge por sí sola los servidores de Copilot CLI. Quita cualquier clave de ese archivo antes de compartirlo."
+    },
+    {
+      "q": "¿A qué buzones puede acceder Copilot CLI de esta forma?",
+      "a": "Outlook.com y Microsoft 365 con el inicio de sesión de Microsoft, donde una cuenta del trabajo puede necesitar que un administrador de TI apruebe la aplicación una vez; Gmail, iCloud, Fastmail (o iniciando sesión con Fastmail), Yahoo, Zoho y Yandex con una contraseña de aplicación; y cualquier otro buzón que hable IMAP y SMTP en los puertos estándar. El cliente los ve todos a través de la misma conexión: tu agente llama primero a inbox_list para descubrir cada buzón conectado y su id, así que no hay UUID que pegar en ningún sitio."
+    },
+    {
+      "q": "¿Puede Copilot CLI enviar correo sin que yo lo vea?",
+      "a": "Solo si tú lo permites. El envío depende del permiso send:email, así que una clave o un token sin ese permiso no puede enviar nada. Además, el propietario de una bandeja puede exigir aprobación humana en el panel, que retiene cada envío, respuesta, reenvío, envío de borrador y envío programado hasta que una persona lo libera."
+    },
+    {
+      "q": "¿Se guarda mi correo en los servidores de MCPEmails?",
+      "a": "No. Cada mensaje se obtiene en vivo de tu proveedor para la solicitud que lo pidió y se entrega directamente a tu cliente. Solo se guarda el token OAuth o la contraseña de aplicación cifrados, para que las llamadas futuras puedan autenticarse. Eliminar la bandeja en el panel, o revocar el acceso en tu proveedor, corta la conexión al instante."
+    }
+  ],
+  "ctaBand": {
+    "title": "Lleva tu bandeja a Copilot CLI",
+    "sub": "Un comando, un inicio de sesión en el navegador. Una bandeja gratis para siempre, sin tarjeta."
+  }
+}

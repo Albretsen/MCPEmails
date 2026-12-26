@@ -55,20 +55,80 @@
       "stepsTitle": "How to connect {provider} to Gemini",
       "steps": [
         {
-          "h": "Open Connectors in Gemini",
-          "p": "On a computer, open gemini.google.com, click <b>Customize</b> in the sidebar and open the <b>Connectors</b> tab. Older layout: <b>Settings</b>, then <b>Connected Apps</b>. A custom connector can only be added in the web app."
+          "h": "Open the add dialog in Gemini",
+          "p": "Open <code>https://gemini.google.com/customize/connectors?mcp_url=https%3A%2F%2Fmcpemails.com%2Fapi%2Fmcp</code> in a browser, on a computer or a phone, and sign in to Google. The dialog <b>Connect to an MCP server</b> opens with the URL filled in. By hand: <b>Customize</b>, <b>Connectors</b>, <b>+ Custom</b>, then paste <code>https://mcpemails.com/api/mcp</code>."
         },
         {
-          "h": "Add MCPEmails as a custom connector",
-          "p": "Click <b>+ Custom</b> (older layout: <b>Add a custom app</b>), enter <code>https://mcpemails.com/api/mcp</code> as the MCP Server URL and leave Additional settings closed. Click <b>Next</b>, accept Google's notice and click <b>Connect</b>."
+          "h": "Accept Google's notice and sign in",
+          "p": "Leave <b>Additional settings</b> closed and click <b>Next</b>. Tick the box that accepts the risks of a custom app and click <b>Connect</b>. Sign in to MCPEmails and choose what Gemini may do, for all inboxes or specific ones. Back in Gemini, click <b>Connect</b> again to save."
         },
         {
-          "h": "Sign in and call it with @",
-          "p": "Sign in with MCPEmails and choose what Gemini may do, for all inboxes or specific ones. In a chat, type <b>@</b>, pick MCPEmails and ask about your mail. It also works in the Gemini mobile app once added."
+          "h": "Call it with @",
+          "p": "In a chat, type <b>@</b>, pick MCPEmails and ask about your mail. Once added, it also works in the Gemini app on your phone. Gemini asks before it runs a tool, such as sending."
         }
       ],
-      "note": "Google lists custom connectors for users 18 and over in the US, signed in with a personal Google Account, with History on, in English. The option has also appeared for personal accounts outside the US, so look under Customize, Connectors first. Gemini asks before it runs a tool, such as sending.",
+      "note": "Google's help page lists custom apps for people 18 or over, on a personal Google Account, with History on, and names the US and English. The option also shows for many accounts elsewhere. If + Custom is missing on yours, it has not reached your account yet. Google's help page gives the older path Settings, Connected Apps, Custom apps, Add a custom app. Google does not document the link that fills in the URL, so use the manual path if it opens no dialog.",
       "docsLink": "Full Gemini setup guide"
+    },
+    "muse": {
+      "eyebrow": "{short} + Muse",
+      "stepsTitle": "How to connect {provider} to Meta Muse",
+      "steps": [
+        {
+          "h": "Ask Muse to create the connector",
+          "p": "Open a new chat in the Muse app or at <code>muse.ai</code>, not in WhatsApp. Paste: <code>Create a custom connector called MCPEmails for the remote MCP server at https://mcpemails.com/api/mcp using Streamable HTTP and OAuth. Show me the sign-in link.</code>"
+        },
+        {
+          "h": "Click Connect and sign in",
+          "p": "Muse posts a card for the connector. Click <b>Connect</b>. Meta shows a notice that it does not review custom connectors. Check that the sign-in page is on <code>mcpemails.com</code>, sign in and choose <b>Read-only</b> and <b>Specific inboxes</b> for a first test."
+        },
+        {
+          "h": "Ask about your mail",
+          "p": "Back in Muse, ask which inboxes it can see. For each tool request, choose <b>Allow once</b>, <b>Always allow</b> or <b>Deny</b>. To disconnect later, open <b>Settings</b>, then <b>Connectors</b>."
+        }
+      ],
+      "note": "Muse and Meta AI are separate products. Meta AI, in its own app and inside WhatsApp, Instagram and Messenger, connects apps from a fixed list only and cannot add MCPEmails. Muse is open to adults in the countries Meta lists, and Meta says connectors vary by market and account. If the sign-in does not finish on a phone, ask Muse for a new sign-in link and finish in a browser on a computer.",
+      "docsLink": "Full Muse setup guide"
+    },
+    "grok": {
+      "eyebrow": "{short} + Grok",
+      "stepsTitle": "How to connect {provider} to Grok",
+      "steps": [
+        {
+          "h": "Open Connectors on grok.com",
+          "p": "Signed in to Grok, open <code>grok.com/connectors</code> in a browser. Click <b>New Connector</b>, then <b>Custom</b>. From a chat, the path is <b>+</b>, <b>Connectors</b>, <b>+ Add connector</b>."
+        },
+        {
+          "h": "Fill in the name and the server URL",
+          "p": "In the <b>Custom Connector</b> form, type MCPEmails as the <b>Name</b> and paste <code>https://mcpemails.com/api/mcp</code> as the <b>Server URL</b>. Leave <b>Headers</b> empty and click <b>Add MCP</b>."
+        },
+        {
+          "h": "Sign in and ask about your mail",
+          "p": "A popup opens the MCPEmails sign-in. Sign in, choose <b>Read-only</b> and <b>Specific inboxes</b> for a first test, and approve. Then ask Grok: Which inboxes do I have?"
+        }
+      ],
+      "note": "Grok's docs say connectors, custom ones included, are open to all Grok users, the free plan included. On Grok Business and Enterprise an admin adds the server at console.x.ai first. Grok Bot is a separate product on the Premium, Super and Ultra plans, and some other accounts are offered a trial credit. In its desktop app, choose Connect apps, then Add a custom connector, set Type to Remote HTTPS, enter the same name and URL, click Add plugin and sign in. On a phone, ask the Bot to add the MCP server by its URL.",
+      "docsLink": "Full Grok setup guide"
+    },
+    "copilot": {
+      "eyebrow": "{short} + Copilot",
+      "stepsTitle": "How to use {provider} with GitHub Copilot",
+      "steps": [
+        {
+          "h": "Add MCPEmails to GitHub Copilot",
+          "p": "In VS Code, open the Command Palette and run <b>Chat: Open Customizations</b>. Select <b>MCP Servers</b>, then <b>Add Server (+)</b>, choose <b>HTTP</b>, paste <code>https://mcpemails.com/api/mcp</code> and name it mcpemails. Select <b>Global</b>, then <b>Copilot Global</b>. In Copilot CLI, run <code>copilot mcp add --transport http mcpemails https://mcpemails.com/api/mcp</code>."
+        },
+        {
+          "h": "Sign in to MCPEmails",
+          "p": "Approve the sign-in prompt and choose in the browser what Copilot may do, for all inboxes or specific ones. In Copilot CLI, run <code>/mcp auth mcpemails</code> if <code>/mcp</code> shows that the server needs sign-in. In Visual Studio, new tools start switched off, so turn them on."
+        },
+        {
+          "h": "Ask Copilot about your mail",
+          "p": "In an agent chat, ask which inboxes Copilot can see, then ask for the newest subjects in your Inbox. Start with <b>Read-only</b> access and add sending when you need it."
+        }
+      ],
+      "note": "The personal Copilot app, at copilot.com, in Windows and on phones, has no way to add a custom server: its mail connectors are Outlook.com and Gmail. GitHub Copilot also takes MCPEmails in Visual Studio and in the GitHub Copilot app. On Copilot Business and Enterprise, the policy MCP servers in Copilot is off until an admin turns it on. At work, a Copilot Studio agent can add an MCP server too.",
+      "docsLink": "Full Copilot guide"
     }
   },
   "providers": {
@@ -155,6 +215,20 @@
         }
       ],
       "short": "IONOS"
+    },
+    "outlook": {
+      "name": "Outlook",
+      "prep": [
+        {
+          "h": "Choose Outlook in MCPEmails",
+          "p": "Create a free MCPEmails account. In the dashboard, open <b>Connect inbox</b>, pick <b>Outlook</b> and click <b>Connect with Microsoft</b>. There is no app password to create."
+        },
+        {
+          "h": "Sign in with Microsoft and approve",
+          "p": "Sign in on Microsoft's page with your Outlook.com, Hotmail, Live or MSN address and approve the permissions. A work or school Microsoft 365 account connects the same way, and its IT admin may have to approve the app once."
+        }
+      ],
+      "short": "Outlook"
     }
   },
   "pages": {
@@ -238,10 +312,10 @@
       "gemini": {
         "meta": {
           "title": "Connect Yahoo Mail to Gemini",
-          "description": "Connect Yahoo Mail to Gemini: a Yahoo app password, MCPEmails, and a custom connector in the Gemini web app. OAuth, no API key. One inbox free."
+          "description": "Connect Yahoo Mail to Gemini: a Yahoo app password, MCPEmails, and a link that opens Gemini's add dialog with the URL filled in. One inbox free."
         },
         "h1": "Connect Yahoo Mail to Gemini",
-        "answer": "Gemini has no Yahoo Mail connection of its own. Connect your Yahoo inbox to MCPEmails with a Yahoo app password, then add MCPEmails to Gemini as a custom connector with the URL https://mcpemails.com/api/mcp under Customize, Connectors. Gemini can then read, search, draft, send and organize your Yahoo mail.",
+        "answer": "Gemini has no Yahoo Mail connection of its own. Connect your Yahoo inbox to MCPEmails with a Yahoo app password, then add MCPEmails to Gemini as a custom connector with the URL https://mcpemails.com/api/mcp, at gemini.google.com on a computer or in a phone's browser. Gemini can then read, search, draft, send and organize your Yahoo mail.",
         "faq": [
           {
             "q": "Can Gemini read Yahoo Mail?",
@@ -249,15 +323,133 @@
           },
           {
             "q": "Why don't I see + Custom in Gemini?",
-            "a": "Google lists custom connectors for users 18 and over in the US, signed in with a personal Google Account, with History on, in English, and work and school accounts cannot add one yet. Add it at gemini.google.com on a computer, under Customize, Connectors, or Settings, Connected Apps in the older layout."
+            "a": "Google's help page lists custom apps for people 18 or over, on a personal Google Account, with History on, and names the US and English. The option also shows for many accounts elsewhere, so if + Custom is missing on yours, it has not reached your account yet. With History off, the dialog does not open. A work or school account cannot add one in the Gemini app: on Gemini Team and Gemini Enterprise, an administrator adds MCP servers for the organization. Look under Customize, Connectors at gemini.google.com."
+          },
+          {
+            "q": "Can I set it up on my phone?",
+            "a": "Yes, in the phone's browser. Google's help for Android and iPhone says to add a custom app at gemini.google.com in the browser. Once added, it works in the Gemini app too."
           },
           {
             "q": "Do I need an API key or client ID?",
-            "a": "No. Gemini registers itself with MCPEmails and signs you in with OAuth, so you leave Additional settings empty and paste nothing secret."
+            "a": "No. Gemini registers itself with MCPEmails and signs you in with OAuth, so you leave Additional settings closed and paste nothing secret."
           },
           {
             "q": "Can Gemini send Yahoo email without asking me?",
             "a": "No. Gemini asks before it runs a tool, and you can also hold every send for approval in the MCPEmails dashboard or choose Read-only access when you sign in."
+          }
+        ]
+      },
+      "muse": {
+        "meta": {
+          "title": "Connect Yahoo Mail to Meta Muse",
+          "description": "Muse has no Yahoo Mail connector of its own. Connect Yahoo with an app password, then ask Muse to add MCPEmails as a custom connector. One inbox free."
+        },
+        "h1": "Connect Yahoo Mail to Meta Muse",
+        "answer": "Muse, Meta's agent app, has its own connectors for Gmail and Outlook Mail and none for Yahoo Mail. Connect your Yahoo inbox to MCPEmails with a Yahoo app password, then ask Muse in a chat to create a custom connector for https://mcpemails.com/api/mcp and sign in. Do this in the Muse app or at muse.ai: Meta AI and WhatsApp cannot add a custom connector.",
+        "faq": [
+          {
+            "q": "Can Muse read Yahoo Mail?",
+            "a": "Not on its own. Muse's own email connectors are Gmail and Outlook Mail. With MCPEmails added as a custom connector, Muse can read, search, draft, send and organize the Yahoo inbox you connected."
+          },
+          {
+            "q": "Can I set this up in WhatsApp or in Meta AI?",
+            "a": "No. WhatsApp's help page says a custom connector can only be connected in the Muse app for now. Meta AI is a separate product with a fixed list of apps, and connecting a service in one does not connect it in the other. Set it up in the Muse app or at muse.ai. Meta says Muse inside WhatsApp is still in testing in limited countries."
+          },
+          {
+            "q": "Does Meta review MCPEmails?",
+            "a": "Meta does not review custom connectors, and says so when you click Connect. Check that the sign-in page is on mcpemails.com, and choose Read-only and Specific inboxes until you have seen it work."
+          },
+          {
+            "q": "Where can I use Muse?",
+            "a": "Meta offers Muse to adults in the US, Canada, the UK, the EU, Norway, Switzerland, Japan, Korea, Brazil, Mexico and Australia, among other markets. Meta says connectors vary by market and account, so check Settings, Connectors in your own app."
+          },
+          {
+            "q": "What if Yahoo shows no option to create an app password?",
+            "a": "Turn on two-step verification for your Yahoo account, then reload the Account Security page. If the option is still missing, Yahoo is not offering app passwords on that account and the mailbox cannot connect yet. MCPEmails has asked Yahoo for a sign-in that needs no app password. Yahoo has not approved it and there is no date. In the MCPEmails connect form you can ask for one email if it opens."
+          },
+          {
+            "q": "Why is my Yahoo password rejected?",
+            "a": "Yahoo does not accept your account password from outside apps. Create an app password under External connections on the Yahoo Account Security page and use that."
+          },
+          {
+            "q": "Is my Yahoo mail stored?",
+            "a": "No. Messages are fetched live from Yahoo for each request. The app password is stored encrypted, and deleting it in Yahoo Account Security ends access at once."
+          }
+        ]
+      },
+      "grok": {
+        "meta": {
+          "title": "Connect Yahoo Mail to Grok and Grok Bot",
+          "description": "Grok has no Yahoo Mail connector of its own. Connect Yahoo with an app password, then add MCPEmails as a custom connector on grok.com. One inbox free."
+        },
+        "h1": "Connect Yahoo Mail to Grok and Grok Bot",
+        "answer": "Grok has built-in connectors for Gmail and Outlook and none for Yahoo Mail. Connect your Yahoo inbox to MCPEmails with a Yahoo app password, then open grok.com/connectors, choose New Connector, then Custom, and add MCPEmails as a custom connector with the Server URL https://mcpemails.com/api/mcp. Grok can then read, search, draft, send and organize your Yahoo mail, and Grok Bot takes the same connector.",
+        "faq": [
+          {
+            "q": "Can Grok read Yahoo Mail?",
+            "a": "Not on its own. Grok's built-in mail connectors are Gmail and Outlook, and its catalogue has no Yahoo app. A custom connector pointing at MCPEmails gives Grok the Yahoo inbox you connected with an app password."
+          },
+          {
+            "q": "Does it work on the free Grok plan?",
+            "a": "Grok's docs say connectors, custom ones included, are available to all Grok users. On Grok Business and Enterprise an admin adds the connector first. On MCPEmails, one inbox is free with no card. Personal connects three inboxes and Pro up to ten."
+          },
+          {
+            "q": "How do I add it to Grok Bot?",
+            "a": "In the Grok Bot desktop app, choose Connect apps, then Add a custom connector. Enter MCPEmails as the Name, set Type to Remote HTTPS, paste https://mcpemails.com/api/mcp as the Server URL, click Add plugin and sign in. On a phone, ask the Bot to add the MCP server by its URL. Grok Bot is on the Premium, Super and Ultra plans, and some other accounts are offered a trial credit."
+          },
+          {
+            "q": "Can I set it up on my phone?",
+            "a": "Grok's docs give the custom connector steps for grok.com in a browser and none for the phone apps. Add it in a browser, signed in to the same Grok account you use in the app."
+          },
+          {
+            "q": "What if Yahoo shows no option to create an app password?",
+            "a": "Turn on two-step verification for your Yahoo account, then reload the Account Security page. If the option is still missing, Yahoo is not offering app passwords on that account and the mailbox cannot connect yet. MCPEmails has asked Yahoo for a sign-in that needs no app password. Yahoo has not approved it and there is no date. In the MCPEmails connect form you can ask for one email if it opens."
+          },
+          {
+            "q": "Why is my Yahoo password rejected?",
+            "a": "Yahoo does not accept your account password from outside apps. Create an app password under External connections on the Yahoo Account Security page and use that."
+          },
+          {
+            "q": "Is my Yahoo mail stored?",
+            "a": "No. Messages are fetched live from Yahoo for each request. The app password is stored encrypted, and deleting it in Yahoo Account Security ends access at once."
+          }
+        ]
+      },
+      "copilot": {
+        "meta": {
+          "title": "Yahoo Mail in Copilot: What Works and How to Set It Up",
+          "description": "Microsoft Copilot has no Yahoo Mail connector. What works: Copilot in the new Outlook for Windows, and GitHub Copilot with MCPEmails. One inbox free."
+        },
+        "h1": "Yahoo Mail in Copilot: What Works and How to Set It Up",
+        "answer": "The personal Microsoft Copilot app cannot read Yahoo Mail: its mail connectors are Outlook.com and Gmail, and it cannot add a custom server. Microsoft's own route is the new Outlook for Windows, where a Yahoo account gets Copilot features with a Microsoft 365 Personal, Family or Premium subscription on a Microsoft account with the same address. GitHub Copilot can add MCPEmails as an MCP server with the URL https://mcpemails.com/api/mcp and then read, search, draft and send from your Yahoo inbox.",
+        "faq": [
+          {
+            "q": "Can Copilot read Yahoo Mail?",
+            "a": "It depends on the Copilot. The personal Copilot app cannot. Copilot in the new Outlook for Windows can, with a matching Microsoft 365 subscription. GitHub Copilot can, once MCPEmails is added as an MCP server and your Yahoo inbox is connected with an app password."
+          },
+          {
+            "q": "How do I get Copilot for Yahoo in Outlook?",
+            "a": "In the new Outlook for Windows, open View, View settings (or File, Account info), then Accounts, Your accounts, choose your account, Manage, Add Account. Microsoft offers Add Account only when your Microsoft 365 Personal, Family or Premium subscription is on a Microsoft account with the same email address as the Yahoo account. This is Microsoft's own feature and does not use MCPEmails."
+          },
+          {
+            "q": "Can I add MCPEmails to the Copilot app on Windows or my phone?",
+            "a": "No. The personal Copilot app connects OneDrive, Outlook.com, Google Drive and Gmail with Calendar and Contacts, under Profile, Connectors. Microsoft documents no way to add another service or an MCP server there."
+          },
+          {
+            "q": "Which GitHub Copilot apps take MCPEmails?",
+            "a": "VS Code, Visual Studio, the GitHub Copilot app and Copilot CLI. Each signs in to MCPEmails in the browser, with no API key. On Copilot Business and Enterprise, the policy MCP servers in Copilot is off until an admin turns it on."
+          },
+          {
+            "q": "What about Microsoft 365 Copilot at work?",
+            "a": "A Copilot Studio agent can add an MCP server under Tools, Add a tool, New tool, Model Context Protocol, and the agent can then be published to Microsoft 365 Copilot. It needs a Copilot Studio environment, and a company's data policy can block it."
+          },
+          {
+            "q": "What if Yahoo shows no option to create an app password?",
+            "a": "Turn on two-step verification for your Yahoo account, then reload the Account Security page. If the option is still missing, Yahoo is not offering app passwords on that account and the mailbox cannot connect yet. MCPEmails has asked Yahoo for a sign-in that needs no app password. Yahoo has not approved it and there is no date. In the MCPEmails connect form you can ask for one email if it opens."
+          },
+          {
+            "q": "Is my Yahoo mail stored?",
+            "a": "No. Messages are fetched live from Yahoo for each request. The app password is stored encrypted, and deleting it in Yahoo Account Security ends access at once."
           }
         ]
       }
@@ -346,10 +538,10 @@
       "gemini": {
         "meta": {
           "title": "Connect iCloud Mail to Gemini",
-          "description": "Connect iCloud Mail to Gemini: an Apple app-specific password, MCPEmails, and a custom connector in the Gemini web app. OAuth, no API key. One inbox free."
+          "description": "Connect iCloud Mail to Gemini: an Apple app-specific password, MCPEmails, and a link that opens Gemini's add dialog with the URL filled in. One inbox free."
         },
         "h1": "Connect iCloud Mail to Gemini",
-        "answer": "Gemini has no iCloud Mail connection of its own. Connect your iCloud inbox to MCPEmails with an Apple app-specific password, then add MCPEmails to Gemini as a custom connector with the URL https://mcpemails.com/api/mcp under Customize, Connectors. Gemini can then read, search, draft, send and organize your iCloud mail.",
+        "answer": "Gemini has no iCloud Mail connection of its own. Connect your iCloud inbox to MCPEmails with an Apple app-specific password, then add MCPEmails to Gemini as a custom connector with the URL https://mcpemails.com/api/mcp, at gemini.google.com on a computer or in a phone's browser. Gemini can then read, search, draft, send and organize your iCloud mail.",
         "faq": [
           {
             "q": "Can Gemini read iCloud Mail?",
@@ -357,15 +549,133 @@
           },
           {
             "q": "Why don't I see + Custom in Gemini?",
-            "a": "Google lists custom connectors for users 18 and over in the US, signed in with a personal Google Account, with History on, in English, and work and school accounts cannot add one yet. Add it at gemini.google.com on a computer, under Customize, Connectors, or Settings, Connected Apps in the older layout."
+            "a": "Google's help page lists custom apps for people 18 or over, on a personal Google Account, with History on, and names the US and English. The option also shows for many accounts elsewhere, so if + Custom is missing on yours, it has not reached your account yet. With History off, the dialog does not open. A work or school account cannot add one in the Gemini app: on Gemini Team and Gemini Enterprise, an administrator adds MCP servers for the organization. Look under Customize, Connectors at gemini.google.com."
+          },
+          {
+            "q": "Can I set it up on my phone?",
+            "a": "Yes, in the phone's browser. Google's help for Android and iPhone says to add a custom app at gemini.google.com in the browser. Once added, it works in the Gemini app too."
           },
           {
             "q": "Do I need an API key or client ID?",
-            "a": "No. Gemini registers itself with MCPEmails and signs you in with OAuth, so you leave Additional settings empty and paste nothing secret."
+            "a": "No. Gemini registers itself with MCPEmails and signs you in with OAuth, so you leave Additional settings closed and paste nothing secret."
           },
           {
             "q": "Can Gemini send iCloud email without asking me?",
             "a": "No. Gemini asks before it runs a tool, and you can also hold every send for approval in the MCPEmails dashboard or choose Read-only access when you sign in."
+          }
+        ]
+      },
+      "muse": {
+        "meta": {
+          "title": "Connect iCloud Mail to Meta Muse",
+          "description": "Muse has no iCloud Mail connector of its own. Connect iCloud with an Apple app-specific password, then ask Muse to add MCPEmails. No Mac needed."
+        },
+        "h1": "Connect iCloud Mail to Meta Muse",
+        "answer": "Muse, Meta's agent app, has its own connectors for Gmail and Outlook Mail and none for iCloud Mail. Connect your iCloud inbox to MCPEmails with an Apple app-specific password, then ask Muse in a chat to create a custom connector for https://mcpemails.com/api/mcp and sign in. Do this in the Muse app or at muse.ai: Meta AI and WhatsApp cannot add a custom connector.",
+        "faq": [
+          {
+            "q": "Can Muse read iCloud Mail?",
+            "a": "Not on its own. Muse's own email connectors are Gmail and Outlook Mail. With MCPEmails added as a custom connector, Muse can read, search, draft, send and organize the iCloud inbox you connected. MCPEmails is hosted, so no Mac has to stay on."
+          },
+          {
+            "q": "Can I set this up in WhatsApp or in Meta AI?",
+            "a": "No. WhatsApp's help page says a custom connector can only be connected in the Muse app for now. Meta AI is a separate product with a fixed list of apps, and connecting a service in one does not connect it in the other. Set it up in the Muse app or at muse.ai. Meta says Muse inside WhatsApp is still in testing in limited countries."
+          },
+          {
+            "q": "Does Meta review MCPEmails?",
+            "a": "Meta does not review custom connectors, and says so when you click Connect. Check that the sign-in page is on mcpemails.com, and choose Read-only and Specific inboxes until you have seen it work."
+          },
+          {
+            "q": "Where can I use Muse?",
+            "a": "Meta offers Muse to adults in the US, Canada, the UK, the EU, Norway, Switzerland, Japan, Korea, Brazil, Mexico and Australia, among other markets. Meta says connectors vary by market and account, so check Settings, Connectors in your own app."
+          },
+          {
+            "q": "What if I see no App-Specific Passwords option?",
+            "a": "Apple offers app-specific passwords only on an Apple Account with two-factor authentication. If App-Specific Passwords is missing under Sign-In and Security at account.apple.com, turn two-factor authentication on first, then create the password."
+          },
+          {
+            "q": "Does it work with an iCloud+ custom domain address?",
+            "a": "Yes. A custom domain address is an alias on your iCloud account, so its mail arrives in the same inbox. Sign in with your iCloud account and the app-specific password. To send from the custom address, add it as a Send As address and confirm the code emailed to it."
+          },
+          {
+            "q": "Is my iCloud mail stored?",
+            "a": "No. Messages are fetched live from Apple for each request. The app-specific password is stored encrypted, and revoking it at account.apple.com ends access at once."
+          }
+        ]
+      },
+      "grok": {
+        "meta": {
+          "title": "Connect iCloud Mail to Grok and Grok Bot",
+          "description": "Grok has no iCloud Mail connector. Connect iCloud with an Apple app-specific password and add MCPEmails as a custom connector on grok.com. No Mac needed."
+        },
+        "h1": "Connect iCloud Mail to Grok and Grok Bot",
+        "answer": "Grok has no iCloud Mail connector: its built-in mail connectors are Gmail and Outlook. Connect your iCloud inbox to MCPEmails with an Apple app-specific password, then add MCPEmails at grok.com/connectors as a custom connector with the Server URL https://mcpemails.com/api/mcp. Grok can then read, search, draft, send and organize your iCloud mail, with no Mac switched on.",
+        "faq": [
+          {
+            "q": "Can Grok read iCloud Mail?",
+            "a": "Not with a connector of its own: Grok's catalogue has no iCloud Mail app. A custom connector pointing at MCPEmails gives Grok the iCloud inbox you connected with an app-specific password."
+          },
+          {
+            "q": "Can Grok Bot read iCloud Mail through the Mail app on my Mac?",
+            "a": "Yes, while that Mac is on: Grok Bot on a Mac can read Apple Mail, iCloud included. MCPEmails is hosted and connects to Apple's mail servers directly, so it also works from Windows, Android and the web with every computer off."
+          },
+          {
+            "q": "Does it work on the free Grok plan?",
+            "a": "Grok's docs say connectors, custom ones included, are available to all Grok users. On Grok Business and Enterprise an admin adds the connector first. On MCPEmails, one inbox is free with no card. Personal connects three inboxes and Pro up to ten."
+          },
+          {
+            "q": "How do I add it to Grok Bot?",
+            "a": "In the Grok Bot desktop app, choose Connect apps, then Add a custom connector. Enter MCPEmails as the Name, set Type to Remote HTTPS, paste https://mcpemails.com/api/mcp as the Server URL, click Add plugin and sign in. On a phone, ask the Bot to add the MCP server by its URL. Grok Bot is on the Premium, Super and Ultra plans, and some other accounts are offered a trial credit."
+          },
+          {
+            "q": "What if I see no App-Specific Passwords option?",
+            "a": "Apple offers app-specific passwords only on an Apple Account with two-factor authentication. If App-Specific Passwords is missing under Sign-In and Security at account.apple.com, turn two-factor authentication on first, then create the password."
+          },
+          {
+            "q": "Does it work with an iCloud+ custom domain address?",
+            "a": "Yes. A custom domain address is an alias on your iCloud account, so its mail arrives in the same inbox. Sign in with your iCloud account and the app-specific password. To send from the custom address, add it as a Send As address and confirm the code emailed to it."
+          },
+          {
+            "q": "Is my iCloud mail stored?",
+            "a": "No. Messages are fetched live from Apple for each request. The app-specific password is stored encrypted, and revoking it at account.apple.com ends access at once."
+          }
+        ]
+      },
+      "copilot": {
+        "meta": {
+          "title": "iCloud Mail in Copilot: What Works and How to Set It Up",
+          "description": "Microsoft Copilot has no iCloud Mail connector. What works: Copilot in the new Outlook for Windows, and GitHub Copilot with MCPEmails. One inbox free."
+        },
+        "h1": "iCloud Mail in Copilot: What Works and How to Set It Up",
+        "answer": "The personal Microsoft Copilot app cannot read iCloud Mail: its mail connectors are Outlook.com and Gmail, and it cannot add a custom server. Microsoft's own route is the new Outlook for Windows, where an iCloud account gets Copilot features with a Microsoft 365 Personal, Family or Premium subscription on a Microsoft account with the same address. GitHub Copilot can add MCPEmails as an MCP server with the URL https://mcpemails.com/api/mcp and then read, search, draft and send from your iCloud inbox.",
+        "faq": [
+          {
+            "q": "Can Copilot read iCloud Mail?",
+            "a": "It depends on the Copilot. The personal Copilot app cannot. Copilot in the new Outlook for Windows can, with a matching Microsoft 365 subscription. GitHub Copilot can, once MCPEmails is added as an MCP server and your iCloud inbox is connected with an Apple app-specific password."
+          },
+          {
+            "q": "How do I get Copilot for iCloud in Outlook?",
+            "a": "In the new Outlook for Windows, open View, View settings (or File, Account info), then Accounts, Your accounts, choose your account, Manage, Add Account. Microsoft offers Add Account only when your Microsoft 365 Personal, Family or Premium subscription is on a Microsoft account with the same email address as the iCloud account. This is Microsoft's own feature and does not use MCPEmails."
+          },
+          {
+            "q": "Can I add MCPEmails to the Copilot app on Windows or my phone?",
+            "a": "No. The personal Copilot app connects OneDrive, Outlook.com, Google Drive and Gmail with Calendar and Contacts, under Profile, Connectors. Microsoft documents no way to add another service or an MCP server there."
+          },
+          {
+            "q": "Which GitHub Copilot apps take MCPEmails?",
+            "a": "VS Code, Visual Studio, the GitHub Copilot app and Copilot CLI. Each signs in to MCPEmails in the browser, with no API key. On Copilot Business and Enterprise, the policy MCP servers in Copilot is off until an admin turns it on."
+          },
+          {
+            "q": "What about Microsoft 365 Copilot at work?",
+            "a": "A Copilot Studio agent can add an MCP server under Tools, Add a tool, New tool, Model Context Protocol, and the agent can then be published to Microsoft 365 Copilot. It needs a Copilot Studio environment, and a company's data policy can block it."
+          },
+          {
+            "q": "What if I see no App-Specific Passwords option?",
+            "a": "Apple offers app-specific passwords only on an Apple Account with two-factor authentication. If App-Specific Passwords is missing under Sign-In and Security at account.apple.com, turn two-factor authentication on first, then create the password."
+          },
+          {
+            "q": "Is my iCloud mail stored?",
+            "a": "No. Messages are fetched live from Apple for each request. The app-specific password is stored encrypted, and revoking it at account.apple.com ends access at once."
           }
         ]
       }
@@ -441,23 +751,141 @@
           "description": "Connect your IMAP mailbox to Gemini with a custom connector. Check account eligibility, server settings and permissions before you send."
         },
         "h1": "Connect IMAP Email to Gemini",
-        "answer": "If your Gemini account offers custom connectors, add your inbox to MCPEmails and enter https://mcpemails.com/api/mcp in Gemini. Start with read access. Sending requires SMTP and send permission.",
+        "answer": "Gemini has no IMAP connection of its own. Add your mailbox to MCPEmails with its IMAP and SMTP settings, then add MCPEmails to Gemini as a custom connector with the URL https://mcpemails.com/api/mcp, where your Google account offers custom connectors. Start with read access; sending needs SMTP and send permission.",
         "faq": [
           {
             "q": "Does Gemini support IMAP?",
-            "a": "Use a custom connector where available. MCPEmails connects to a publicly reachable IMAP host using a mailbox or app password."
+            "a": "Not directly. Use a custom connector where your account offers one. MCPEmails connects to a publicly reachable IMAP host using a mailbox password or an app password."
           },
           {
             "q": "Why don't I see + Custom in Gemini?",
-            "a": "Google lists custom connectors for users 18 and over in the US, signed in with a personal Google Account, with History on, in English, and work and school accounts cannot add one yet. Add it at gemini.google.com on a computer, under Customize, Connectors, or Settings, Connected Apps in the older layout."
+            "a": "Google's help page lists custom apps for people 18 or over, on a personal Google Account, with History on, and names the US and English. The option also shows for many accounts elsewhere, so if + Custom is missing on yours, it has not reached your account yet. With History off, the dialog does not open. A work or school account cannot add one in the Gemini app: on Gemini Team and Gemini Enterprise, an administrator adds MCP servers for the organization. Look under Customize, Connectors at gemini.google.com."
+          },
+          {
+            "q": "Can I set it up on my phone?",
+            "a": "Yes, in the phone's browser. Google's help for Android and iPhone says to add a custom app at gemini.google.com in the browser. Once added, it works in the Gemini app too."
           },
           {
             "q": "Do I need an API key or client ID?",
-            "a": "No. Gemini registers itself with MCPEmails and signs you in with OAuth, so you leave Additional settings empty and paste nothing secret."
+            "a": "No. Gemini registers itself with MCPEmails and signs you in with OAuth, so you leave Additional settings closed and paste nothing secret."
           },
           {
             "q": "How do I prevent outgoing mail?",
             "a": "Grant Read-only access in MCPEmails. If you later enable sending, you can require approval for that inbox in the dashboard."
+          }
+        ]
+      },
+      "muse": {
+        "meta": {
+          "title": "Connect Any IMAP Mailbox to Meta Muse",
+          "description": "Connect a company or hosted IMAP mailbox to Meta Muse. Add it to MCPEmails with its server settings, then ask Muse to create a custom connector."
+        },
+        "h1": "Connect Any IMAP Mailbox to Meta Muse",
+        "answer": "Muse, Meta's agent app, has its own connectors for Gmail and Outlook Mail and none for other IMAP mailboxes. Add your mailbox to MCPEmails with its IMAP and SMTP settings, then ask Muse in a chat to create a custom connector for https://mcpemails.com/api/mcp and sign in. Do this in the Muse app or at muse.ai: Meta AI and WhatsApp cannot add a custom connector.",
+        "faq": [
+          {
+            "q": "Does Muse support IMAP?",
+            "a": "Not directly. With MCPEmails added as a custom connector, Muse reaches any mailbox on a publicly reachable IMAP host, signed in with a mailbox password or an app password."
+          },
+          {
+            "q": "Can I set this up in WhatsApp or in Meta AI?",
+            "a": "No. WhatsApp's help page says a custom connector can only be connected in the Muse app for now. Meta AI is a separate product with a fixed list of apps, and connecting a service in one does not connect it in the other. Set it up in the Muse app or at muse.ai. Meta says Muse inside WhatsApp is still in testing in limited countries."
+          },
+          {
+            "q": "Does Meta review MCPEmails?",
+            "a": "Meta does not review custom connectors, and says so when you click Connect. Check that the sign-in page is on mcpemails.com, and choose Read-only and Specific inboxes until you have seen it work."
+          },
+          {
+            "q": "Where can I use Muse?",
+            "a": "Meta offers Muse to adults in the US, Canada, the UK, the EU, Norway, Switzerland, Japan, Korea, Brazil, Mexico and Australia, among other markets. Meta says connectors vary by market and account, so check Settings, Connectors in your own app."
+          },
+          {
+            "q": "Can I limit Muse to one mailbox?",
+            "a": "Yes. Choose Specific inboxes when you sign in to MCPEmails from Muse. All inboxes includes mailboxes you add later."
+          },
+          {
+            "q": "Why is my IMAP password rejected?",
+            "a": "Check that IMAP is enabled and that you used the login name your host specifies. Some providers require a separate app password even when webmail accepts your usual password. For Outlook.com or Microsoft 365, choose Outlook and sign in with Microsoft."
+          },
+          {
+            "q": "Is my mail stored?",
+            "a": "No. Messages are fetched live from your mail host for each request. The mailbox password is stored encrypted, and changing it at your host ends access at once."
+          }
+        ]
+      },
+      "grok": {
+        "meta": {
+          "title": "Connect Any IMAP Mailbox to Grok and Grok Bot",
+          "description": "Connect a company or hosted IMAP mailbox to Grok. Add it to MCPEmails with its server settings, then add one custom connector on grok.com. One inbox free."
+        },
+        "h1": "Connect Any IMAP Mailbox to Grok and Grok Bot",
+        "answer": "Grok has no IMAP connector: its built-in mail connectors are Gmail and Outlook. Add your mailbox to MCPEmails with its IMAP and SMTP settings, then add MCPEmails at grok.com/connectors as a custom connector with the Server URL https://mcpemails.com/api/mcp. Start with Read-only access; sending needs SMTP and send permission.",
+        "faq": [
+          {
+            "q": "Does Grok support IMAP?",
+            "a": "Not directly. Grok's catalogue has no IMAP app. A custom connector pointing at MCPEmails reaches any mailbox on a publicly reachable IMAP host, signed in with a mailbox password or an app password."
+          },
+          {
+            "q": "Does it work on the free Grok plan?",
+            "a": "Grok's docs say connectors, custom ones included, are available to all Grok users. On Grok Business and Enterprise an admin adds the connector first. On MCPEmails, one inbox is free with no card. Personal connects three inboxes and Pro up to ten."
+          },
+          {
+            "q": "How do I add it to Grok Bot?",
+            "a": "In the Grok Bot desktop app, choose Connect apps, then Add a custom connector. Enter MCPEmails as the Name, set Type to Remote HTTPS, paste https://mcpemails.com/api/mcp as the Server URL, click Add plugin and sign in. On a phone, ask the Bot to add the MCP server by its URL. Grok Bot is on the Premium, Super and Ultra plans, and some other accounts are offered a trial credit."
+          },
+          {
+            "q": "Can I limit Grok to one mailbox?",
+            "a": "Yes. Choose Specific inboxes when you sign in to MCPEmails from Grok. All inboxes includes mailboxes you add later."
+          },
+          {
+            "q": "Why is my IMAP password rejected?",
+            "a": "Check that IMAP is enabled and that you used the login name your host specifies. Some providers require a separate app password even when webmail accepts your usual password. For Outlook.com or Microsoft 365, choose Outlook and sign in with Microsoft."
+          },
+          {
+            "q": "Why can Grok read email but not send it?",
+            "a": "Check that SMTP is connected and that Grok has send permission. Read-only excludes sending. If you turned on an approval hold, check Approvals in MCPEmails for a pending request."
+          },
+          {
+            "q": "Is my mail stored?",
+            "a": "No. Messages are fetched live from your mail host for each request. The mailbox password is stored encrypted, and changing it at your host ends access at once."
+          }
+        ]
+      },
+      "copilot": {
+        "meta": {
+          "title": "Connect an IMAP Mailbox to Copilot",
+          "description": "Microsoft Copilot has no IMAP connector, and the personal app takes no custom server. GitHub Copilot does: add MCPEmails with one URL. One inbox free."
+        },
+        "h1": "Connect an IMAP Mailbox to Copilot",
+        "answer": "The personal Microsoft Copilot app cannot connect an IMAP mailbox: its mail connectors are Outlook.com and Gmail, and it cannot add a custom server. GitHub Copilot can: add your mailbox to MCPEmails with its IMAP and SMTP settings, then add https://mcpemails.com/api/mcp as an MCP server in VS Code, Visual Studio, the GitHub Copilot app or Copilot CLI. Start with Read-only access; sending needs SMTP and send permission.",
+        "faq": [
+          {
+            "q": "Does Copilot support IMAP?",
+            "a": "Not with a connector of its own. The personal Copilot app connects Outlook.com and Gmail only. GitHub Copilot reaches an IMAP mailbox through an MCP server such as MCPEmails, which signs in to your mail host with a mailbox password or an app password."
+          },
+          {
+            "q": "Does Copilot in Outlook work with an IMAP account?",
+            "a": "Microsoft's page on Copilot for non-Microsoft accounts in the new Outlook for Windows names Gmail, Yahoo and iCloud. It does not mention other IMAP accounts."
+          },
+          {
+            "q": "Can I add MCPEmails to the Copilot app on Windows or my phone?",
+            "a": "No. The personal Copilot app connects OneDrive, Outlook.com, Google Drive and Gmail with Calendar and Contacts, under Profile, Connectors. Microsoft documents no way to add another service or an MCP server there."
+          },
+          {
+            "q": "Which GitHub Copilot apps take MCPEmails?",
+            "a": "VS Code, Visual Studio, the GitHub Copilot app and Copilot CLI. Each signs in to MCPEmails in the browser, with no API key. On Copilot Business and Enterprise, the policy MCP servers in Copilot is off until an admin turns it on."
+          },
+          {
+            "q": "What about Microsoft 365 Copilot at work?",
+            "a": "A Copilot Studio agent can add an MCP server under Tools, Add a tool, New tool, Model Context Protocol, and the agent can then be published to Microsoft 365 Copilot. It needs a Copilot Studio environment, and a company's data policy can block it."
+          },
+          {
+            "q": "Why is my IMAP password rejected?",
+            "a": "Check that IMAP is enabled and that you used the login name your host specifies. Some providers require a separate app password even when webmail accepts your usual password. For Outlook.com or Microsoft 365, choose Outlook and sign in with Microsoft."
+          },
+          {
+            "q": "Is my mail stored?",
+            "a": "No. Messages are fetched live from your mail host for each request. The mailbox password is stored encrypted, and changing it at your host ends access at once."
           }
         ]
       }
@@ -620,6 +1048,50 @@
           {
             "q": "What about a Microsoft 365 mailbox bought through IONOS?",
             "a": "It is not on the IONOS mail servers. In MCPEmails, choose Outlook and sign in with Microsoft instead. An IT admin may need to approve MCPEmails once first."
+          }
+        ]
+      }
+    },
+    "outlook": {
+      "gemini": {
+        "meta": {
+          "title": "Connect Outlook to Gemini",
+          "description": "Gemini has no Outlook app of its own. Connect Outlook.com, Hotmail or Microsoft 365 with Sign in with Microsoft, then add one custom connector in Gemini."
+        },
+        "h1": "Connect Outlook to Gemini",
+        "answer": "Yes, Gemini can read and send Outlook mail, but not with an app of its own: Google's list of connected apps for the Gemini app has no Outlook or Microsoft 365 app. Connect your Outlook.com, Hotmail or Microsoft 365 mailbox to MCPEmails with Sign in with Microsoft, then add MCPEmails to Gemini as a custom connector with the URL https://mcpemails.com/api/mcp. Google's help page lists custom connectors for personal Google Accounts, 18 or over, with History on, and names the US and English; the option also shows for many accounts elsewhere.",
+        "related": {
+          "href": "/blog/can-gemini-read-my-email",
+          "label": "Can Gemini read my email?"
+        },
+        "faq": [
+          {
+            "q": "Can Gemini access Outlook?",
+            "a": "Not on its own in the Gemini app: Google's list of connected apps has no Outlook or Microsoft 365 app. With MCPEmails added as a custom connector, Gemini can read, search, draft, send and organize the Outlook mailbox you connected."
+          },
+          {
+            "q": "Does it work with Hotmail, Live and Microsoft 365?",
+            "a": "Yes. Sign in with Microsoft covers Outlook.com, Hotmail, Live and MSN addresses, and work or school Microsoft 365 accounts. For a work account, the IT admin may have to approve the app once for the organization."
+          },
+          {
+            "q": "My company uses Gemini Team or Gemini Enterprise. Is this for me?",
+            "a": "Those plans have a built-in Microsoft Outlook connector, which an administrator sets up, so start there for Outlook. They have no built-in connector for IMAP, Yahoo or iCloud mailboxes. This guide is for the Gemini app on a personal Google Account."
+          },
+          {
+            "q": "Why don't I see + Custom in Gemini?",
+            "a": "Google's help page lists custom apps for people 18 or over, on a personal Google Account, with History on, and names the US and English. The option also shows for many accounts elsewhere, so if + Custom is missing on yours, it has not reached your account yet. With History off, the dialog does not open. A work or school account cannot add one in the Gemini app: on Gemini Team and Gemini Enterprise, an administrator adds MCP servers for the organization. Look under Customize, Connectors at gemini.google.com."
+          },
+          {
+            "q": "Can I set it up on my phone?",
+            "a": "Yes, in the phone's browser. Google's help for Android and iPhone says to add a custom app at gemini.google.com in the browser. Once added, it works in the Gemini app too."
+          },
+          {
+            "q": "Can Gemini send Outlook email without asking me?",
+            "a": "No. Gemini asks before it runs a tool, and you can also hold every send for approval in the MCPEmails dashboard or choose Read-only access when you sign in."
+          },
+          {
+            "q": "Is my Outlook mail stored?",
+            "a": "No. Messages are fetched live from Microsoft for each request. Only the encrypted sign-in token is kept, in Stockholm, and removing the app from your Microsoft account ends access."
           }
         ]
       }

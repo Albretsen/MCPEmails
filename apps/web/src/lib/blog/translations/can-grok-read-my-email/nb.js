@@ -4,34 +4,34 @@ const translation = {
     'Ja. Groks Gmail- og Outlook-koblinger leser og kan sende e-post. Yahoo, iCloud, IMAP og flere innbokser samtidig kobles til som egendefinert MCP-kobling.',
   coverAlt:
     'Grok leser og sender e-post fra Gmail, Outlook, iCloud, Yahoo og IMAP-postkasser',
-  content: `**Ja, Grok kan lese e-posten din.** Grok har innebygde koblinger for Gmail og Outlook, som settes opp på grok.com/connectors, og begge leser hele meldinger, vedlegg inkludert. Begge kan skrive utkast, og begge kan sende, svare og videresende; xAI sier at Gmail-tilkoblingen starter skrivebeskyttet til skrivetillatelser er slått på. For Yahoo, iCloud, en firmapostkasse hos en IMAP-leverandør eller flere leverandører i én samtale legger du til en MCP-server som MCPEmails som en egendefinert kobling. xAI sier at koblinger er tilgjengelige for alle Grok-brukere.
+  content: `**Ja, Grok kan lese e-posten din.** Grok har innebygde koblinger for Gmail og Outlook, som settes opp på grok.com/connectors, og begge leser hele meldinger, vedlegg inkludert. Begge kan skrive utkast, og begge kan sende, svare og videresende; Groks dokumentasjon sier at Gmail-tilkoblingen starter skrivebeskyttet til skrivetillatelser er slått på. For Yahoo, iCloud, en firmapostkasse hos en IMAP-leverandør eller flere leverandører i én samtale legger du til en MCP-server som MCPEmails som en egendefinert kobling. Groks dokumentasjon sier at koblinger, også egendefinerte, er tilgjengelige for alle Grok-brukere.
 
-Denne siden hjelper deg å finne ut hvilket tilfelle som gjelder deg. Fakta om Grok er hentet fra xAIs egen dokumentasjon 7. desember 2026, og hver del lenker til siden den bygger på.
+Denne siden hjelper deg å finne ut hvilket tilfelle som gjelder deg. Hver del lenker til siden i Groks dokumentasjon den bygger på.
 
-**Hopp til:** [Gmail](#gmail-groks-egen-kobling) · [Outlook](#outlook-groks-egen-kobling) · [Det de ikke dekker](#det-de-innebygde-koblingene-ikke-dekker) · [MCPEmails](#slik-fyller-mcpemails-hullet) · [Sending](#kan-grok-sende-e-post) · [Vanlige spørsmål](#vanlige-spørsmål)
+**Hopp til:** [Gmail](#gmail-groks-egen-kobling) · [Outlook](#outlook-groks-egen-kobling) · [Det de ikke dekker](#det-de-innebygde-koblingene-ikke-dekker) · [MCPEmails](#slik-fyller-mcpemails-hullet) · [Grok Bot](#grok-bot) · [Sending](#kan-grok-sende-e-post) · [Vanlige spørsmål](#vanlige-spørsmål)
 
 ## Gmail: Groks egen kobling
 
-xAIs [kobling for Gmail og Google Calendar](https://docs.grok.com/grok/connectors/gmail-google-calendar) logger inn med Google-kontoen din. Ifølge xAI:
+Groks [kobling for Gmail og Google Calendar](https://docs.grok.com/grok/connectors/gmail-google-calendar) logger inn med Google-kontoen din. Ifølge Groks dokumentasjon:
 
 - **Lese og søke.** Grok leser hele meldinger, med innhold, headere og vedlegg, og søker med Gmails egne operatorer som \`from:\` og \`has:attachment\`.
 - **Utkast** som du går gjennom før sending.
 - **Sende, svare og videresende**, når skrivetillatelser er slått på.
 
-Her stopper den: xAI sier at grunntilkoblingen er skrivebeskyttet, og at skriving og sending slås på trinn for trinn av administratorene i organisasjonen din. Siden sier ikke hvordan det fungerer for en personlig Google-konto, og den nevner ikke at du kan koble til en konto til.
+Her stopper den: Groks dokumentasjon sier at grunntilkoblingen er skrivebeskyttet, og at skriving og sending slås på trinn for trinn av administratorene i organisasjonen din. Siden sier ikke hvordan det fungerer for en personlig Google-konto, og den nevner ikke at du kan koble til en konto til. For Grok Bot sier dokumentasjonen nå at Gmail-appen har én postkasse om gangen.
 
 ## Outlook: Groks egen kobling
 
 [Koblingen for Outlook Mail og Calendar](https://docs.grok.com/grok/connectors/outlook) søker i postkassen din, leser hele meldinger med vedlegg, skriver utkast med Til, Kopi og Blindkopi, og kan sende, svare til alle og videresende. Den kan også legge ved en fil Grok har laget i et utkast.
 
-xAIs side beskriver innlogging med en Microsoft-jobb- eller skolekonto, og sier at noen organisasjoner trenger at en Azure AD-administrator godkjenner appen først. Den sier ikke om en personlig Outlook.com- eller Hotmail-adresse fungerer.
+Groks side dokumenterer innlogging med en Microsoft-jobb- eller skolekonto, og sier at noen organisasjoner trenger at en Azure AD-administrator godkjenner appen først. Den sier ikke om en personlig Outlook.com- eller Hotmail-adresse fungerer.
 
 ## Det de innebygde koblingene ikke dekker
 
 - **Yahoo Mail og AOL.**
-- **iCloud Mail.**
+- **iCloud Mail.** Grok har ingen iCloud-kobling. Grok Bot på en Mac kan lese Mail-appen på den Mac-en, også iCloud, mens Mac-en er på.
 - **Firmapostkasser hos en IMAP-leverandør**: Fastmail, Zoho Mail, IONOS, STRATO, et webhotell med cPanel eller din egen server.
-- **Personlig Outlook.com og Hotmail**, så langt xAI dokumenterer.
+- **Personlig Outlook.com og Hotmail**: Outlook-koblingen er dokumentert for jobb- eller skolekontoer.
 - **Flere leverandører i ett svar**, slik at ett spørsmål søker i en Gmail, en Yahoo-konto og post@ på en gang.
 
 ## Slik fyller MCPEmails hullet
@@ -41,10 +41,12 @@ MCPEmails er en driftet MCP-server for e-post. Du kobler hver postkasse til den 
 ### Legg den til i Grok
 
 1. [Opprett en gratis MCPEmails-konto](/signup) og koble til en postkasse under **Innbokser**, deretter **Koble til innboks**.
-2. Gå til \`grok.com/connectors\` i en nettleser, klikk **New Connector**, deretter **Custom**, og skriv inn \`https://mcpemails.com/api/mcp\` som MCP-server-URL.
-3. Logg inn hos MCPEmails når Grok ber om det, og velg hvor mye tilgang Grok får: **Skrivebeskyttet**, **Standard** (legger til utkast og sending) eller **Full tilgang** (legger til planlegging, mapper og sletting). Grok registrerer seg selv over OAuth, så det er ingen API-nøkkel å lime inn.
+2. Åpne \`grok.com/connectors\` i en nettleser mens du er logget inn på Grok. Klikk **New Connector** og deretter **Custom**. I skjemaet **Custom Connector** skriver du MCPEmails som **Name** og limer inn \`https://mcpemails.com/api/mcp\` som **Server URL**. La **Headers** stå tomt og klikk **Add MCP**.
+3. Et sprettoppvindu åpner innloggingen til MCPEmails. Logg inn og velg hvor mye tilgang Grok får: **Skrivebeskyttet**, **Standard** (legger til utkast og sending) eller **Full tilgang** (legger til planlegging, mapper og sletting). Grok registrerer seg selv over OAuth, så det er ingen API-nøkkel å lime inn.
 
-På Grok Business og Enterprise legger en teamadministrator først til serveren i xAI-konsollen; hvert medlem logger deretter inn med sin egen MCPEmails-konto. [Oppsettsiden for Grok](/docs/grok) har administratorstegene.
+På Grok Business og Enterprise legger en teamadministrator først til serveren på console.x.ai, under **Grok Business**, **Connectors**, **+ Add Connector**, **Other**; hvert medlem logger deretter inn med sin egen MCPEmails-konto. [Oppsettsiden for Grok](/docs/grok) har administratorstegene.
+
+Det finnes én guide per postkasse, [Yahoo Mail i Grok](/connect/yahoo/grok), [iCloud Mail i Grok](/connect/icloud/grok) og [en hvilken som helst IMAP-postkasse i Grok](/connect/imap/grok), og én for [flere e-postkontoer samtidig](/blog/connect-multiple-email-accounts-to-grok).
 
 Dette får du utover de innebygde koblingene:
 
@@ -54,6 +56,16 @@ Dette får du utover de innebygde koblingene:
 - **De samme postkassene andre steder.** Den samme tilkoblingen fungerer i [Claude](/docs/claude), [ChatGPT](/docs/chatgpt), Cursor og andre MCP-klienter.
 
 E-posten hentes direkte fra leverandøren din for hver forespørsel og lagres ikke. Dette lagres: den krypterte legitimasjonen for hver postkasse, en melding du har planlagt frem til den blir sendt, og en sending som venter på gjennomgang frem til den blir godkjent, avvist eller utløper.
+
+## Grok Bot
+
+Grok Bot er et annet produkt enn Grok-chatten. Det er med i abonnementene Premium, Super og Ultra, og noen andre kontoer får tilbud om en prøvekreditt. Også Grok Bot tar MCPEmails som en egendefinert kobling:
+
+- **Appen på datamaskin:** velg **Connect apps** og deretter **Add a custom connector**. Skriv inn MCPEmails som **Name**, sett **Type** til **Remote HTTPS**, lim inn \`https://mcpemails.com/api/mcp\` som **Server URL** og klikk **Add plugin**. Klikk så **Authenticate** og logg inn på MCPEmails.
+- **Mobil:** be boten legge til MCP-serveren med URL-en, trykk **Authorize** og logg inn.
+- **Med en lenke:** [denne lenken](https://cursor.com/grok-bot/link/v1/prompt?text=Add%20this%20MCP%20server%20as%20a%20custom%20connector%20named%20MCPEmails%3A%20https%3A%2F%2Fmcpemails.com%2Fapi%2Fmcp) åpner en side med en knapp som åpner Grok Bot med forespørselen ferdig utfylt som en melding. Ingenting sendes før du sender den, og den krever Grok Bot-appen og en primær bot.
+
+I et team kan administratorens MCP-policy blokkere en server. I terminalen legger Grok Build til den samme serveren med \`grok mcp add --transport http mcpemails https://mcpemails.com/api/mcp\`; skriv deretter \`/mcps\` inne i \`grok\`, velg serveren og trykk \`i\` for å logge inn.
 
 ## Kan Grok sende e-post?
 
@@ -76,10 +88,13 @@ Ja. Gmail og Outlook kobles til gjennom Groks egne koblinger på grok.com/connec
 Ja. Groks Gmail-kobling kan sende, svare og videresende når skrivetillatelser er slått på, og Outlook-koblingen kan sende, svare til alle og videresende. Gjennom MCPEmails sender Grok fra hvilken som helst tilkoblet postkasse hvis du ga tilgang til å sende.
 
 **Hvilke Grok-abonnementer støtter koblinger?**
-xAI sier at koblinger er tilgjengelige for alle Grok-brukere. På Grok Business og Enterprise klargjør en teamadministrator en kobling før medlemmene kan bruke den.
+Groks dokumentasjon sier at koblinger, også egendefinerte, er tilgjengelige for alle Grok-brukere. På Grok Business og Enterprise klargjør en teamadministrator en kobling før medlemmene kan bruke den. Grok Bot er med i abonnementene Premium, Super og Ultra.
 
 **Kan jeg legge til en egendefinert MCP-kobling i Grok-appen på telefonen?**
-xAI dokumenterer stegene bare på grok.com/connectors, så legg til koblingen fra en nettleser.
+Groks dokumentasjon gir stegene for grok.com i en nettleser og ingen for mobilappene, så legg til koblingen i en nettleser, logget inn på Grok-kontoen du bruker i appen. I Grok Bot på mobil ber du boten legge til MCP-serveren med URL-en.
+
+**Kan Grok lese flere e-postkontoer samtidig?**
+Ja, gjennom MCPEmails: hver postkasse du kobler til, vises i Grok gjennom den ene egendefinerte koblingen. Se [hvordan du kobler flere e-postkontoer til Grok](/blog/connect-multiple-email-accounts-to-grok).
 
 **Trenger Grok en API-nøkkel for MCPEmails?**
 Nei. Grok kjører OAuth-innloggingen når du legger til koblingen, så ingenting hemmelig limes inn i Grok.

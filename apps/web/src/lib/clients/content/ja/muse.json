@@ -1,26 +1,30 @@
 {
   "_sources": [
-    "https://www.meta.com/help/superintelligence/1687253048996149/",
+    "https://www.meta.com/help/superintelligence/1687253048996149/ (read 2026-12-26: ask Muse to create a custom connector, Meta does not review it, approval before sending, Settings, Connectors)",
+    "https://faq.whatsapp.com/1135041965850388/ (custom connectors cannot be connected inside WhatsApp for now)",
+    "https://www.meta.com/help/ai-glasses/1391796469223757/ (Muse and Meta AI are separate products)",
+    "https://www.meta.com/help/artificial-intelligence/1066348732357744/ (Meta AI connects a fixed list of apps)",
+    "https://business.meta.com/news/more-ways-to-grow-your-small-business-with-muse/ (where Meta offers Muse)",
     "https://dev.meta.ai/docs/muse-code/extending",
     "Muse Code 1.4.28 CLI (2026-12-13), https://dev.meta.ai/docs/muse-code/changelog",
     "apps/web/app/.well-known/oauth-authorization-server/route.ts",
     "apps/web/components/auth/AuthorizeApp.jsx"
   ],
   "meta": {
-    "title": "MCP でメールを Meta Muse と Muse Code に接続する",
-    "description": "Meta Muse でメール用のカスタムコネクタを作成します。チャット用の文面か Muse Code のコマンドをコピーし、OAuth でログインして読み取り専用で試せます。"
+    "title": "メールを Meta Muse に接続：Yahoo、iCloud、Outlook、IMAP",
+    "description": "Yahoo、iCloud、Outlook、Gmail、IMAP のメールを、チャット用の文面 1 つと OAuth ログインで Meta Muse に接続できます。対象は Muse アプリ、ウェブ版、Muse Code です。Meta AI では使えません。"
   },
   "hero": {
     "eyebrow": "Meta Muse",
     "titleLine1": "メールアカウントを",
     "titleLine2": "Meta Muse に接続",
-    "lead": "仕事用の受信トレイで最新の請求書を探したり、返信が必要なメールを確認したりできます。MCPEmails では Outlook、Microsoft 365、Gmail、iCloud などの IMAP 対応メールを Muse に接続できます。",
+    "lead": "Meta のエージェントアプリ Muse は、カスタムコネクタを通じてメールボックスを扱えます。Muse アプリか muse.ai にチャット用の文面を 1 つ貼り付け、MCPEmails にログインするだけです。Muse には Gmail と Outlook Mail の純正コネクタがあり、MCPEmails は Yahoo、iCloud、独自ドメインなどの IMAP 対応メールを、複数まとめて追加します。Meta AI は別の製品で、MCPEmails を追加できません。また、WhatsApp の中ではカスタムコネクタを接続できません。",
     "meta1": "OAuth でログイン",
-    "answer": "Muse に https://mcpemails.com/api/mcp 用のカスタムコネクタの作成を依頼します。MCPEmails にログインし、Muse が使える受信トレイを選びます。"
+    "answer": "メールを Meta Muse に接続するには、Muse アプリか muse.ai を開き、Muse に https://mcpemails.com/api/mcp 用のカスタムコネクタの作成を依頼します。Muse が表示するカードの Connect をクリックし、MCPEmails にログインして、Muse が使える受信トレイを選びます。この方法は Muse アプリとウェブ版で使えます。WhatsApp の中や、別の製品である Meta AI では使えません。"
   },
   "method": {
     "title": "Muse に許可できる操作",
-    "body": "まずは読み取り専用でメールの閲覧と検索を試しましょう。送信には <code>send:email</code> が必要です。送信前に毎回、人の承認を求めることもできます。"
+    "body": "まずは読み取り専用でメールの閲覧と検索を試しましょう。送信には <code>send:email</code> が必要です。送信前に毎回、人の承認を求めることもできます。Muse 側にも確認の仕組みがあり、既定では、メールの送信などの重要な操作の前にあなたの承認を求めます。"
   },
   "prompt": {
     "intro": "下の文面を Muse のチャットに貼り付けます。ターミナルを使う場合は Muse Code の手順に進んでください。",
@@ -34,11 +38,11 @@
     },
     {
       "h": "Muse を開く",
-      "p": "<code>muse.ai</code> の新しいチャットに下の文面を貼り付けます。"
+      "p": "Muse アプリか <code>muse.ai</code> の新しいチャットに下の文面を貼り付けます。WhatsApp の中ではカスタムコネクタを接続できないため、この手順は Muse 本体で行ってください。"
     },
     {
       "h": "アクセス権を確認",
-      "p": "ログインページのドメインが <code>mcpemails.com</code> であることを確認し、受信トレイを 1 つ選んで読み取り専用にします。"
+      "p": "Muse が表示するカードの <b>Connect</b> をクリックします。ログインページのドメインが <code>mcpemails.com</code> であることを確認し、受信トレイを 1 つ選んで読み取り専用にします。"
     },
     {
       "h": "結果を確認",
@@ -71,11 +75,15 @@
   "gotchas": [
     {
       "h": "Muse がパスワードやキーを求める場合",
-      "p": "認証情報はチャットに入力せず、リモート MCP サーバー用の OAuth ログインリンクを求めてください。見覚えのないドメインが表示されたら中止します。"
+      "p": "認証情報はチャットに入力せず、リモート MCP サーバー用の OAuth ログインリンクを求めてください。見覚えのないドメインが表示されたら中止します。ログインが途中で止まった場合は、Muse に新しいログインリンクを頼んでください。"
     },
     {
       "h": "Muse Code で 401 エラーが出る場合",
       "p": "<code>muse mcp login mcpemails --scope read:email</code> を再実行します。登録できない場合は <code>mcp_oauth_dynamic_client_registration</code> が無効になっていないか確認してください。"
+    },
+    {
+      "h": "Muse は誰でも使えるわけではない",
+      "p": "Meta が Muse を提供しているのは 18 歳以上の成人で、対象は米国、カナダ、英国、EU、ノルウェー、ブラジル、日本、韓国など、Meta の一覧にある国です。Meta によると、コネクタは市場やアカウントによって異なる場合があります。"
     }
   ],
   "faq": [
@@ -85,7 +93,15 @@
     },
     {
       "q": "Muse の接続を解除するには？",
-      "a": "MCPEmails のダッシュボードの API キーから該当する OAuth アクセスを取り消します。Muse Code では <code>muse mcp logout mcpemails</code> でローカルからログアウトします。"
+      "a": "MCPEmails のダッシュボードの API キーから該当する OAuth アクセスを取り消します。Muse では Settings、Connectors の順に開きます。Muse Code では <code>muse mcp logout mcpemails</code> でローカルからログアウトします。"
+    },
+    {
+      "q": "Meta AI にメールを接続できますか？",
+      "a": "MCPEmails ではできません。Meta AI が接続できるのは Meta の一覧にあるアプリだけで、専用アプリでも、WhatsApp、Instagram、Messenger でも、カスタムコネクタを追加する方法がありません。Muse はカスタムコネクタを受け付ける別の製品で、Muse でサービスを接続しても Meta AI には接続されません。"
+    },
+    {
+      "q": "WhatsApp でコネクタを設定できますか？",
+      "a": "いいえ。WhatsApp のヘルプページによると、現時点ではカスタムコネクタを接続できません。MCPEmails は Muse アプリか muse.ai で接続してください。"
     }
   ],
   "ctaBand": {

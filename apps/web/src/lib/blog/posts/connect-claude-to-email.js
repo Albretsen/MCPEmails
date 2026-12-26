@@ -8,10 +8,10 @@ const post = {
     'Connect Claude to Gmail, Outlook, iCloud, Fastmail, Yahoo, Zoho, and IMAP email with MCPEmails',
   authorId: 'asgeir',
   publishedAt: '2026-07-28T09:00:00.000Z',
-  updatedAt: '2026-12-15T00:00:00.000Z',
+  updatedAt: '2026-12-26T00:00:00.000Z',
   tags: ['Claude', 'MCP', 'Email', 'Tutorial'],
   featured: false,
-  content: `Claude can read, search, organize, and send your email, but it needs an MCP server to reach a real inbox. MCPEmails is that bridge: connect an inbox once, add one secure endpoint to Claude, and Claude gets a consistent set of email tools across Gmail, Outlook and Microsoft 365, iCloud, Fastmail, Yahoo, Zoho, and other IMAP providers.
+  content: `To connect Claude to your email, connect the mailbox to MCPEmails once, then add MCPEmails to Claude with one button and sign in. It works with iCloud, Yahoo, Outlook, Gmail, Fastmail, Zoho and any other IMAP mailbox, including accounts you read in Apple Mail. Claude's own connectors cover Gmail and Microsoft 365; MCPEmails adds the other providers, puts several mailboxes in one chat and lets you require approval before a send.
 
 There is no code to write, no SDK to install, and no API key when you connect through Claude's OAuth flow. Email is fetched live from your provider for each request and is not stored by MCPEmails.
 
@@ -27,7 +27,7 @@ For two work sign-ins, follow [multiple Microsoft 365 accounts in Claude](/blog/
 
 ## What you need
 
-- **Claude** on the web (claude.ai) or in Claude Desktop. Every Claude plan can add custom connectors: Free allows one, Pro and Max have no limit.
+- **Claude** on the web (claude.ai), in Claude Desktop or on your phone. Every Claude plan can add custom connectors: Free allows one, and Pro, Max and Ultra allow more.
 - A free **MCPEmails** account: [create one here](/signup).
 - One email inbox. Outlook connects with Sign in with Microsoft. Gmail, iCloud, Fastmail (or Sign in with Fastmail), Yahoo, Zoho, and most other providers use an app-specific password.
 
@@ -65,18 +65,23 @@ Need provider-by-provider help? See the [two-minute multi-provider setup guide](
 
 ## Step 2: Add MCPEmails to Claude
 
-In claude.ai or Claude Desktop:
+[**Add MCPEmails to Claude**](https://claude.ai/customize/connectors?modal=add-custom-connector&connectorName=MCPEmails&connectorUrl=https%3A%2F%2Fmcpemails.com%2Fapi%2Fmcp) opens Claude's **Add custom connector** form with the server URL filled in. Claude shows a notice that an external link filled in the form. Check that the URL is the one below, then go on from step 4.
+
+- **On a phone:** the same link works. If the Claude app opens without the form, open the link in your phone's browser.
+- **Team or Enterprise:** an Owner uses the same link. It opens the organization form, and the connector is then offered to every member.
+
+To add it by hand in claude.ai or Claude Desktop:
 
 1. Open **Customize → Connectors**.
 2. Click **+ Add**, then **Add custom connector**.
-3. Name it MCPEmails and paste this URL:
+3. Paste this URL, and enter the name MCPEmails if the form asks for one:
 
 \`\`\`
 https://mcpemails.com/api/mcp
 \`\`\`
 
-4. Click **Continue**, review the sign-in settings Claude detected (the defaults are fine), and click **Add**.
-5. Sign in to MCPEmails and choose how much access Claude gets: **Read-only**, **Standard** (adds sending and drafts) or **Full access** (adds scheduling, folders and deleting). **Custom** lets you switch each permission on or off.
+4. Click **Continue**, keep the sign-in option Claude detected, and click **Add**. Some versions of the form have a second **Continue**.
+5. Click **Connect** if Claude shows it, then sign in to MCPEmails and choose how much access Claude gets: **Read-only**, **Standard** (adds sending and drafts) or **Full access** (adds scheduling, folders and deleting). **Custom** lets you switch each permission on or off.
 6. In a chat, click **+** at the lower left, choose **Connectors** and switch MCPEmails on.
 
 On a Team or Enterprise plan, an Owner adds the connector once under **Organization settings → Connectors**. Members then open **Customize → Connectors**, find MCPEmails and click **Connect**.

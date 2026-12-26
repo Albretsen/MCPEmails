@@ -1,79 +1,115 @@
-// English only: Google offers custom apps in the Gemini app in English only,
-// so this post has no translations.
+// English only for now. Custom apps in the Gemini app also show on accounts
+// outside the US (see below), so translations are a later step, not ruled out.
 //
-// Facts about Google's products were read on 2026-12-07 at:
+// Facts about Google's products were read again on 2026-12-26 at:
 //   - support.google.com/gemini/answer/15229592 (Google Workspace connected
 //     app, Gmail): find information, summarize emails and answer questions
 //     about them, use an email's content in other apps. Cannot access comments
 //     or images in Gmail, count emails or report storage. Needs the same
 //     account as Workspace, History on, "Smart features in other Google
 //     products" on in Gmail settings, an admin to allow connected apps on work
-//     or school accounts, and Gmail or email named in each new conversation.
-//     Does not say it drafts or sends.
-//   - support.google.com/gemini/table/17434654 (Connected Apps availability):
-//     Google Workspace (includes Gmail) for personal, work and school accounts,
-//     13 and up. No Outlook, Microsoft, Yahoo or iCloud connected app is
-//     listed. Zoho Mail is listed for India only.
-//   - support.google.com/gemini/answer/17094507 ("Use Gemini Spark to manage
-//     your tasks & workflows"): Gmail actions are search and summarize, "Draft
-//     & reply" (compose drafts, forward, reply) and labels. "Gemini is designed
-//     to always ask for your review and confirmation" before "Sending
-//     communications". 18 or over, personal Google Account, History on; not
-//     available in the EEA, Nigeria, Switzerland or the UK; usage limits rise
-//     with higher Google AI subscriptions.
-//   - blog.google/innovation-and-ai/products/gemini-app/gemini-spark-updates-june-2026/
-//     (2026-06-30): Spark can monitor your email; Google is rolling out custom
-//     MCP support for Spark.
+//     or school accounts. Does not say it drafts or sends.
+//   - support.google.com/gemini/answer/13695044 (connected apps): Customize
+//     (More first when it is hidden), Connectors, the app, More options,
+//     Disconnect.
+//   - support.google.com/mail/answer/10079371 (Gmail smart features): Settings,
+//     See all settings, General. "Smart features" has the box "Turn on smart
+//     features in Gmail, Chat, and Meet". "Google Workspace smart features",
+//     Manage Workspace smart feature settings, has two switches: "Smart
+//     features in Google Workspace" (the Gemini features that summarize
+//     content, create drafts and find key information across Workspace) and
+//     "Smart features in other Google products" (Personal Intelligence in the
+//     Gemini app, for personal accounts), then Save. Off by default in the
+//     EEA, Japan, Switzerland and the UK.
 //   - support.google.com/mail/answer/14355636 (Gemini in Gmail side panel):
-//     summarize threads, draft or refine emails, organize, search for details,
+//     summarize threads, create or refine drafts, organize, search for details,
 //     propose meeting times; needs an eligible Google Workspace or Google AI
-//     plan, personal accounts through Google Workspace Experiments; deleting
-//     or labeling shows a confirmation card. Does not mention sending.
-//   - support.google.com/gemini/answer/17209137 (custom apps): 18 or over and
-//     in the US, personal Google Account, History on, English only; add on
-//     gemini.google.com under Settings, Connected Apps, Custom apps (since
-//     2026-12-07 shown as Customize, Connectors, + Custom; see #714); Advanced
-//     features only for servers without Dynamic Client Registration; add on
-//     the web, then it works in the mobile app; Gemini currently asks for
-//     manual confirmation before write actions; More details, Remove app.
-//     No paid plan named.
-// Gemini API: aistudio.google.com/docs/function-calling and llms.txt were
-// read on 2026-12-07 and document no remote MCP server tool, so the API is
-// left out. Gemini Enterprise is left out: no guide of ours yet.
+//     plan, personal accounts through Google Workspace Experiments;
+//     conversations with Gemini in Gmail are not saved to Gemini History. The
+//     page names no off switch of its own and says nothing about training, so
+//     this post says nothing about training either.
+//   - support.google.com/gemini/table/17434654 (Connected Apps availability):
+//     no Outlook, Microsoft, Yahoo or iCloud connected app is listed. Zoho
+//     Mail is listed for India only.
+//   - support.google.com/gemini/answer/17094507 (tasks, the feature this post
+//     called Gemini Spark until 2026-12-26): Gmail actions are search and
+//     summarize, "Draft & reply" (compose drafts, forward, reply) and labels;
+//     Gemini asks for review and confirmation before sending; 18 or over,
+//     personal Google Account, History on; not offered in the EEA, Nigeria,
+//     Switzerland or the UK; tasks can use custom apps. Do not write that
+//     Gemini watches a mailbox or alerts you by itself.
+//   - support.google.com/gemini/answer/17209137 (custom apps, with its Android
+//     and iPhone tabs): 18 or over, personal Google Account, History on; the
+//     page names the US and English; on a phone, add it at gemini.google.com
+//     in the browser; documented path Settings, Connected Apps, Custom apps;
+//     manual confirmation before write actions. No paid plan named.
+//   - gemini.google.com/customize/connectors?mcp_url=<encoded URL> opens the
+//     add dialog with the URL filled in. Google does not document it, so the
+//     manual path stays next to it.
+//   - docs.cloud.google.com/gemini-enterprise/client/team/admin/custom-mcp-server:
+//     on Gemini Team and Gemini Enterprise an administrator adds MCP servers.
+//     No admin guide of ours yet, so the post only points there.
+//   - github.com/google-gemini/gemini-cli (README): Gemini CLI is for Gemini
+//     Code Assist licences and older paid API or Vertex keys; free and Google
+//     AI plan accounts use Antigravity CLI.
+// Where custom apps show: Google's help page lists the US and English, and the
+// option also shows for many accounts elsewhere. Never write "US only".
 // The Gemini app, Gemini CLI and Antigravity steps must agree with
 // src/lib/clients/content/en/{gemini,gemini-cli,antigravity}.json. MCPEmails
 // sending facts are the same as in can-claude-read-my-email.js. We applied to
 // be listed among Google's connected apps; never claim a listing.
 const post = {
   slug: 'can-gemini-read-my-email',
-  title: 'Can Gemini Read My Email? Yes, Here Is How',
+  title: 'Can Gemini Read My Email? What It Sees, How to Turn It Off',
   description:
-    'Yes. Gemini reads Gmail through Google Workspace. For Outlook, Yahoo, iCloud, IMAP or several inboxes, add an MCP server as a custom app in Gemini.',
+    'Yes. Gemini can read Gmail on your Google account. See what it can see, where to turn it off, and how to connect Outlook, Yahoo, iCloud or IMAP mail.',
   cover: '/blog/cover-agent-inbox.svg',
   coverAlt:
     'Gemini reading email from Gmail, Outlook, Yahoo, iCloud and IMAP mailboxes through a custom app',
   authorId: 'asgeir',
   publishedAt: '2026-12-07T09:00:00.000Z',
-  updatedAt: '2026-12-07T09:00:00.000Z',
+  updatedAt: '2026-12-26T09:00:00.000Z',
   tags: ['Gemini', 'Gmail', 'Outlook', 'MCP'],
   featured: false,
-  content: `**Yes, Gemini can read your email.** Gmail works out of the box: the Gemini app reaches it through the Google Workspace connected app, Gmail has Gemini in its side panel, and Gemini's task agent can draft, reply and forward. All of that is Gmail on the Google account you are signed in with. Outlook, Yahoo, iCloud, a company mailbox on an IMAP host, or several mailboxes in one chat need an MCP server such as MCPEmails, added to the Gemini app as a custom app.
+  content: `**Yes. Gemini can read the Gmail of the Google account you are signed in with: it summarizes emails, answers questions about them and finds information in them.** To stop it, disconnect Google Workspace in Gemini under Customize, Connectors, or turn off smart features in Gmail's settings. Other mailboxes, such as Outlook, Yahoo, iCloud or a company mailbox on an IMAP host, are out of Gemini's reach until you add a custom connector such as MCPEmails.
 
-The facts about Google's products below were read on Google's own help pages in December 2026. They change often, so each section links its source.
+Each section links the Google help page it rests on, because these settings change often.
 
-**Jump to:** [Gmail in Gemini](#gmail-what-gemini-does-on-its-own) · [What Gemini does not reach](#what-gemini-does-not-reach) · [Custom apps](#add-any-mailbox-as-a-custom-app) · [Other Google tools](#gemini-cli-and-google-antigravity) · [Sending](#can-gemini-send-emails) · [FAQ](#faq)
+**Jump to:** [What Gemini reads](#what-gemini-can-read-in-gmail) · [Turn it off](#how-to-turn-off-geminis-access-to-gmail) · [What Gemini does not reach](#what-gemini-does-not-reach) · [Other mailboxes](#add-any-mailbox-as-a-custom-app) · [Other Google tools](#gemini-cli-and-google-antigravity) · [Sending](#can-gemini-send-emails) · [FAQ](#faq)
 
-## Gmail: what Gemini does on its own
+## What Gemini can read in Gmail
 
-Google puts Gemini next to Gmail in three places.
+Google puts Gemini next to Gmail in three places. All three work on the Gmail of the Google account you are signed in with, and on no other mailbox.
 
-**The Gemini app, through Google Workspace.** Gmail is part of the Google Workspace connected app. According to [Google's Gmail help for Gemini](https://support.google.com/gemini/answer/15229592), Gemini can find information in your mail, summarize emails and answer questions about them, and use what it finds in other apps, for example adding a trip to Calendar. It cannot see comments or images in Gmail, and it cannot count emails or report your storage. You need History on, **Smart features in other Google products** turned on in Gmail's settings, and you mention Gmail or email in each new conversation. On a work or school account, an administrator has to allow connected apps first.
+**The Gemini app, through Google Workspace.** Gmail is part of the Google Workspace connected app. According to [Google's Gmail help for Gemini](https://support.google.com/gemini/answer/15229592), Gemini can find information in your mail, summarize emails and answer questions about them, and use what it finds in other apps, for example adding a trip to Calendar. It cannot see comments or images in Gmail, and it cannot count emails or report your storage. This works only when History is on in Gemini and **Smart features in other Google products** is on in Gmail's settings. On a work or school account, an administrator has to allow connected apps first.
 
-**Tasks in the Gemini app (Gemini Spark).** Google's [Gemini Spark help page](https://support.google.com/gemini/answer/17094507) lists three Gmail actions: search and summarize, "Draft & reply" (compose drafts, forward, reply) and labels. Google's [June 2026 Spark update](https://blog.google/innovation-and-ai/products/gemini-app/gemini-spark-updates-june-2026/) adds that it can monitor your email for you. The help page asks for a personal Google Account, age 18 or over and History on, and says it is not available in the European Economic Area, Nigeria, Switzerland or the United Kingdom.
+**Gemini in Gmail.** The side panel inside Gmail [summarizes threads, creates or refines drafts, organizes your inbox, finds details and proposes meeting times](https://support.google.com/mail/answer/14355636). It needs an eligible Google Workspace or Google AI plan; personal accounts can get it through Google Workspace Experiments. Google says conversations with Gemini in Gmail are not saved to your Gemini History.
 
-**Gemini in Gmail.** The side panel inside Gmail [summarizes threads, drafts or refines emails, organizes your inbox, finds details and proposes meeting times](https://support.google.com/mail/answer/14355636). It needs an eligible Google Workspace or Google AI plan; personal accounts can get it through Google Workspace Experiments.
+**Tasks in the Gemini app.** Google's [help page for tasks](https://support.google.com/gemini/answer/17094507) lists three Gmail actions: search and summarize, "Draft & reply" (compose drafts, forward, reply) and labels. The page asks for a personal Google Account, age 18 or over and History on, and says tasks are not offered in the European Economic Area, Nigeria, Switzerland or the United Kingdom.
 
-If all your mail is in one Gmail account and you live where these features are offered, you may not need anything else.
+## How to turn off Gemini's access to Gmail
+
+There are two switches, one on each side.
+
+**In Gemini: disconnect Google Workspace.** Following [Google's connected apps help](https://support.google.com/gemini/answer/13695044):
+
+1. Open gemini.google.com and click **Customize**. If you do not see it, click **More** first.
+2. Open **Connectors** and find **Google Workspace**.
+3. Click **More options**, then **Disconnect**.
+
+The Gemini app then no longer reaches Gmail, or the other Workspace apps behind the same connection.
+
+**In Gmail: turn off smart features.** Following [Google's smart features help](https://support.google.com/mail/answer/10079371):
+
+1. In Gmail on a computer, click **Settings**, then **See all settings**.
+2. On the **General** tab, find **Google Workspace smart features** and click **Manage Workspace smart feature settings**.
+3. Turn off **Smart features in other Google products** to stop the Gemini app from using your Gmail on a personal account.
+4. Turn off **Smart features in Google Workspace** to remove the Gemini features inside Gmail and the other Workspace apps, such as summaries and drafts.
+5. Click **Save**.
+
+The same tab has a **Smart features** box, **Turn on smart features in Gmail, Chat, and Meet**, which you can untick as well. Google says smart features are off by default in the European Economic Area, Japan, Switzerland and the United Kingdom.
+
+Google's page for Gemini in Gmail names no separate off switch for the side panel; the Workspace smart features setting above is the one Google documents. On a work or school account, the administrator controls these settings.
 
 ## What Gemini does not reach
 
@@ -85,6 +121,8 @@ Google's [list of connected apps and where they work](https://support.google.com
 - **Company mailboxes on an IMAP host**: Fastmail, IONOS, STRATO, a cPanel host or your own server.
 - **Several providers behind one connection**, so that one question searches info@, your own address and a personal Gmail together.
 
+Gemini reads none of these unless you connect them yourself.
+
 ## Add any mailbox as a custom app
 
 The Gemini app can add an MCP server as a **custom app**. MCPEmails is a hosted MCP server: you connect each mailbox to it once, then add one URL to Gemini:
@@ -93,24 +131,26 @@ The Gemini app can add an MCP server as a **custom app**. MCPEmails is a hosted 
 https://mcpemails.com/api/mcp
 \`\`\`
 
-Google's [custom apps help page](https://support.google.com/gemini/answer/17209137) sets the rules:
+Google's [custom apps help page](https://support.google.com/gemini/answer/17209137) lists these requirements:
 
-- **18 or over and in the US**, signed in with a **personal Google Account**. Work and school accounts are not supported yet.
-- **History turned on** (Keep Activity). Custom apps are unavailable with it off.
-- **English only.**
-- **Added on the web.** You add a custom app at gemini.google.com; after that it works in the Gemini mobile app too.
+- **18 or over**, signed in with a **personal Google Account**.
+- **History turned on** (Keep Activity). With it off, the add dialog does not open.
+- The page names **the US** and **English**. The option also shows for many accounts elsewhere. If **+ Custom** is missing on yours, it has not reached your account yet.
 
-The page names no paid plan.
+The page names no paid plan. A work or school account cannot add a custom app in the Gemini app: on Gemini Team and Gemini Enterprise, an [administrator adds MCP servers](https://docs.cloud.google.com/gemini-enterprise/client/team/admin/custom-mcp-server) for the organization.
 
 ### Steps
 
 1. [Create a free MCPEmails account](/signup) and connect a mailbox under **Inboxes**, then **Connect Inbox**.
-2. On a computer, open gemini.google.com, click **Customize** in the sidebar and open the **Connectors** tab. In the older layout this is **Settings**, then **Connected Apps**.
-3. Click **+ Custom** (older layout: **Add a custom app**) and enter \`https://mcpemails.com/api/mcp\` as the MCP Server URL. Leave **Additional settings** closed: MCPEmails supports Dynamic Client Registration, so there is no client ID or secret to enter.
-4. Click **Next**, accept Google's notice, click **Connect** and sign in to MCPEmails when asked. Choose how much access Gemini gets: **Read-only**, **Standard** (adds sending and drafts) or **Full access** (adds scheduling, folders and deleting).
-5. In a chat, type **@** and pick MCPEmails to make sure Gemini uses it for that prompt.
+2. Open this link in a browser, on a computer or a phone: [gemini.google.com/customize/connectors?mcp_url=...](https://gemini.google.com/customize/connectors?mcp_url=https%3A%2F%2Fmcpemails.com%2Fapi%2Fmcp). Gemini's **Connect to an MCP server** dialog opens with the URL filled in.
+3. If no dialog opens, do it by hand: at gemini.google.com, click **Customize**, open **Connectors**, click **+ Custom** and enter \`https://mcpemails.com/api/mcp\` as the MCP Server URL. Google's help page gives the older path **Settings**, **Connected Apps**, **Custom apps**, **Add a custom app**.
+4. Leave **Additional settings** closed: MCPEmails supports Dynamic Client Registration, so there is no client ID or secret to enter. Click **Next**, accept Google's notice and click **Connect**.
+5. Sign in to MCPEmails and choose how much access Gemini gets: **Read-only**, **Standard** (adds sending and drafts) or **Full access** (adds scheduling, folders and deleting). Back in Gemini, click **Connect** once more to save.
+6. In a chat, type **@** and pick MCPEmails to make sure Gemini uses it for that prompt.
 
-The [Gemini setup page](/docs/gemini) covers each screen and what to check when **+ Custom** does not appear.
+A custom app is added in a browser, not inside the Gemini mobile app. A phone's browser works: Google's help for Android and iPhone gives that route. Once added, it is available in the Gemini app too.
+
+Google does not document the link in step 2, so the manual path in step 3 is the fallback. [How to add a custom MCP server to the Gemini app](/blog/add-custom-mcp-server-to-gemini-app) explains the link and Gemini's error messages, and the [Gemini setup page](/docs/gemini) covers each screen. For Outlook there is a short guide: [Connect Outlook to Gemini](/connect/outlook/gemini).
 
 ### What you get
 
@@ -126,8 +166,8 @@ Mail is fetched live from your provider for each request and is not stored. What
 
 Google's developer tools run Gemini models too, and both take the same MCPEmails URL. The field name differs, which is the usual cause of a server that shows up with no tools.
 
-- **Gemini CLI.** Add an entry under \`mcpServers\` in \`~/.gemini/settings.json\` with \`httpUrl\` set to \`https://mcpemails.com/api/mcp\`. On first connect the CLI finds the sign-in details and opens the browser. See [the Gemini CLI setup page](/docs/gemini-cli).
-- **Google Antigravity.** Add an entry under \`mcpServers\` in \`~/.gemini/config/mcp_config.json\` with \`serverUrl\` set to the same URL, then authenticate the server and sign in through the browser. See [the Antigravity setup page](/docs/antigravity).
+- **Google Antigravity.** In the Antigravity app, open **Plugins**, **Installed**, **MCP Servers**, click **Add MCP Server**, then **+ Custom**, and enter the URL. In a config file, the entry goes under \`mcpServers\` in \`~/.gemini/config/mcp_config.json\` with \`serverUrl\` set to the URL. See [the Antigravity setup page](/docs/antigravity).
+- **Gemini CLI.** Add an entry under \`mcpServers\` in \`~/.gemini/settings.json\` with \`httpUrl\` set to \`https://mcpemails.com/api/mcp\`. Gemini CLI is now for Gemini Code Assist licences and older paid API or Vertex keys; free and Google AI plan accounts use Antigravity CLI. See [the Gemini CLI setup page](/docs/gemini-cli).
 
 ## Can Gemini send emails?
 
@@ -135,11 +175,11 @@ Yes, with a confirmation step. Which mail it can send from depends on the route.
 
 ### Gemini's own Gmail features
 
-Google's Spark help page lists drafting, replying and forwarding in Gmail, and says Gemini is designed to always ask for your review and confirmation before sending communications. The Gemini in Gmail help page describes drafting and refining emails, and does not say the side panel sends them for you. Either way it is the Gmail account you are signed in with.
+Google's help page for tasks lists drafting, replying and forwarding in Gmail, and says Gemini is designed to always ask for your review and confirmation before sending communications. The Gemini in Gmail help page describes creating and refining drafts, and does not say the side panel sends them for you. Either way it is the Gmail account you are signed in with.
 
 ### Custom apps
 
-Google says Gemini currently asks for manual confirmation before a custom app takes a write action, such as sending.
+Google says Gemini asks for manual confirmation before a custom app takes a write action, such as sending.
 
 ### How MCPEmails sends
 
@@ -155,7 +195,13 @@ Whichever route you use, treat what is inside an email as data, not instructions
 ## FAQ
 
 **Can Gemini read my email?**
-Yes. Gmail works through the Google Workspace connected app in the Gemini app and through Gemini in Gmail. Other providers connect through an MCP server such as MCPEmails, added as a custom app.
+Yes, for Gmail on the Google account you are signed in with: through the Google Workspace connected app in the Gemini app and through Gemini in Gmail. It reads no other mailbox unless you connect one through an MCP server such as MCPEmails.
+
+**How do I stop Gemini from reading my Gmail?**
+In Gemini, open Customize, Connectors, Google Workspace, More options, Disconnect. In Gmail, open Settings, See all settings, General, Manage Workspace smart feature settings, turn off the smart features and save.
+
+**When can Gemini access my Gmail?**
+The Gemini app reaches Gmail only while Google Workspace is connected, History is on and smart features are on in Gmail. Turn any of those off and it has no access. Google says smart features are off by default in the European Economic Area, Japan, Switzerland and the United Kingdom.
 
 **Can Gemini read my Outlook or Hotmail email?**
 Not with a built-in app: Google's connected apps list has no Outlook or Microsoft app. Connect the mailbox to MCPEmails with Sign in with Microsoft, then add MCPEmails to Gemini as a custom app. A work account may need its IT admin to approve the app once.
@@ -166,8 +212,11 @@ Not on its own. Connect the mailbox to MCPEmails with an app password from Yahoo
 **Can Gemini send emails?**
 Yes. Gemini's Gmail actions include drafting, replying and forwarding, and Google says it asks you to confirm before sending. Through MCPEmails, Gemini sends from any connected mailbox if you gave it sending access, after Google's own confirmation.
 
-**Why don't I see Custom apps in Gemini?**
-Google offers custom apps to people 18 and over in the US, signed in with a personal Google Account, with History on, in English. Work and school accounts cannot add one yet, and you add it on the web, not in the mobile app.
+**Why don't I see + Custom in Gemini?**
+Google's help page lists custom apps for people 18 or over on a personal Google Account with History on, and names the US and English. The option also shows for many accounts elsewhere. If it is missing on yours, it has not reached your account yet, or you are signed in with a work or school account.
+
+**Can I set this up on my phone?**
+Yes, at gemini.google.com in the phone's browser. Custom apps cannot be added inside the Gemini mobile app, and once added they work there.
 
 **Can Gemini read several email accounts at once?**
 Yes, through MCPEmails. Every mailbox you connect appears in Gemini through the one custom app, and Gemini names the mailbox on each call.
@@ -177,7 +226,7 @@ No. Message content is fetched live from your provider on each request and dropp
 
 ## Next step
 
-If your mail is all in one Gmail account, try Gemini's own Gmail features first. For anything else, [start free](/signup), connect a mailbox, add \`https://mcpemails.com/api/mcp\` as a custom app in Gemini and ask what needs a reply today.`,
+If your mail is all in one Gmail account, Gemini's own Gmail features cover it, and the two switches above turn them off. For any other mailbox, [start free](/signup), connect it, add \`https://mcpemails.com/api/mcp\` as a custom app in Gemini and ask what needs a reply today.`,
 };
 
 export default post;
