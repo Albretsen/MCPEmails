@@ -51,6 +51,15 @@ test('wildcard certificate: reverse DNS is used when there is no CNAME', async (
   assert.equal(alias, 'a12.fsi.pl');
 });
 
+test('wildcard certificate: the server named after the domain is used, when it is this machine', async () => {
+  const cert = { subject: { CN: '*.correo-ejemplo.net' }, subjectaltname: 'DNS:*.correo-ejemplo.net' };
+  const named = 'firma-ejemplo-com.correo-ejemplo.net';
+  for (const host of ['mail.firma-ejemplo.com', 'firma-ejemplo.com']) {
+    assert.equal(await findCertHostAlias({ host, address: IP, cert }, deps({ a: { [named]: [IP] } })), named, host);
+    assert.equal(await findCertHostAlias({ host, address: IP, cert }, deps({ a: { [named]: ['203.0.113.9'] } })), null, host);
+  }
+});
+
 test('a certificate name on a different machine is never used', async () => {
   const alias = await findCertHostAlias({ host: 'mail.corak.pl', address: IP, cert: shared }, deps({ a: { 's28.kylos.pl': ['203.0.113.9'] } }));
   assert.equal(alias, null);

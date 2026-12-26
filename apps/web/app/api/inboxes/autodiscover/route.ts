@@ -12,6 +12,7 @@ import {
   type MxRecord,
   type SrvRecord,
 } from '@/lib/email-providers/autodiscover';
+import { findServersWithin } from '@/lib/email-providers/server-finder-node';
 
 /**
  * dns/promises, so this handler must run on the Node runtime. Declared rather
@@ -28,8 +29,10 @@ export const runtime = 'nodejs';
  */
 const DNS_TIMEOUT_MS = 2000;
 const ISPDB_TIMEOUT_MS = 2500;
+/** Asking the domain's own servers, which only runs when nothing else answered. */
+const FINDER_TIMEOUT_MS = 5000;
 /** Ceiling on the whole thing, so no single request can outlive the typing. */
-const TOTAL_TIMEOUT_MS = 4000;
+const TOTAL_TIMEOUT_MS = 7500;
 
 /**
  * Per-domain memo, in the function's own memory.
@@ -144,7 +147,7 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
   // the user saw, and the memo is shared across users.
   // A hint (Microsoft 365, a security gateway, a per-account host) is logged
   // as source none with the hint in `kind`, which the table already has.
-  const logAnswer = ({ settings, hint }: AutodiscoverResult, timedOut = false) =>
+  const logAnswer = ({ settings, hint }: AutodiscoverResult, timedOut = false, tookMs?: number) =>
     after(() => logAutofillLookup(createServiceRoleClient, user.id, {
       surface: 'connect_modal',
       domain,
@@ -152,6 +155,7 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
       kind: settings ? null : hint ? (hint.kind === 'microsoft365' ? hint.kind : `${hint.kind}:${hint.id}`) : null,
       imapHost: settings?.imapHost,
       smtpHost: settings?.smtpHost,
+      tookMs,
     }));
   /**
    * `hint` rides along only with found: false. It says why there are no
@@ -172,6 +176,7 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
   const resolver = makeResolver();
 
   let timedOut = false;
+  const started = Date.now();
   const result = await withTimeout<AutodiscoverResult>(
     autodiscoverMail(domain, {
       resolveSrv: async (name) => (await resolver.resolveSrv(name)) as SrvRecord[],
@@ -193,6 +198,10 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
         if (!response.ok) return null;
         return await response.text();
       },
+      // Every search connects to machines the caller named, so it has a
+      // smaller limit of its own. Past it the form asks for the servers.
+      findServers: async (name, mx) =>
+        (await checkRateLimit(`server-finder:${user.id}`, 20, 10 * 60 * 1000)) ? null : findServersWithin(FINDER_TIMEOUT_MS, name, mx),
     }),
     TOTAL_TIMEOUT_MS,
     { settings: null, hint: null },
@@ -200,7 +209,7 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
   );
 
   cacheSet(domain, result);
-  logAnswer(result, timedOut);
+  logAnswer(result, timedOut, Date.now() - started);
 
   return NextResponse.json(
     answer(result),

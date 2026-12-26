@@ -227,7 +227,7 @@ export const ROUTES = [
   ['app/api/inboxes/[id]/visibility/route.ts', 'arn1', '4', '-'],
   ['app/api/inboxes/app-password/route.ts', 'arn1', '~12', 'IMAP + SMTP login probes to the mail host'],
   ['app/api/inboxes/swap-parked/route.ts', 'arn1', '~15', '-'],
-  ['app/api/inboxes/autodiscover/route.ts', 'arn1', '2', 'DNS SRV/MX + autoconfig fetch to the mailbox domain'],
+  ['app/api/inboxes/autodiscover/route.ts', 'arn1', '2-3', 'DNS SRV/MX + autoconfig.thunderbird.net (fixed origin), then a greeting from the domain\'s own mail servers'],
   ['app/api/inboxes/fastmail-app-password/route.ts', 'arn1', '~12', 'IMAP + SMTP login probes to the mail host'],
   ['app/api/inboxes/imap/route.ts', 'arn1', '~12', 'IMAP + SMTP login probes to the mail host'],
   ['app/api/internal/annual-renewal-reminder/dispatch/route.ts', 'arn1', '2+', 'Stripe API x1-2 per annual candidate (subscription read, upcoming invoice preview); caller is the scheduler'],
@@ -295,7 +295,7 @@ export const ROUTES = [
   ['app/api/onboarding/assist/route.ts', 'arn1', '3-5', 'Resend for the two email actions'],
   ['app/api/onboarding/authorize-event/route.ts', 'arn1', '4 (auth, workspace, dedupe read, insert)', '-'],
   // Onboarding provider detection: the same lookups as inboxes/autodiscover.
-  ['app/api/onboarding/detect/route.ts', 'arn1', '1', 'DNS MX/SRV + autoconfig.thunderbird.net (fixed origin)'],
+  ['app/api/onboarding/detect/route.ts', 'arn1', '1-2', 'DNS MX/SRV + autoconfig.thunderbird.net (fixed origin), then a greeting from the domain\'s own mail servers'],
   // The onboarding proof card logs in to the mail host like inboxes/[id]/check.
   ['app/api/onboarding/inbox-proof/route.ts', 'arn1', '4', 'IMAP login + STATUS/SEARCH/FETCH to the mail host'],
   ['app/api/onboarding/first-week/route.ts', 'arn1', '4-7 (GET; most owners stop at 4)', '-'],
