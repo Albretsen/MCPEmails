@@ -2,7 +2,7 @@ import { t } from '../i18n/index.ts';
 import { DarkTheme, DefaultTheme, NavigationContainer, useIsFocused } from '@react-navigation/native';
 import { createNativeStackNavigator, type NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { useEffect, useLayoutEffect, useReducer, useRef, useState, type Dispatch } from 'react';
-import { AppState, Platform, Pressable, Text, useWindowDimensions, View } from 'react-native';
+import { AppState, Platform, Text, useWindowDimensions, View } from 'react-native';
 import { showAlert } from '../ui/alert';
 import { Notification } from '../approval/Notification';
 import { Review } from '../approval/Review';
@@ -16,6 +16,8 @@ import { Preferences, useSampleSettings } from '../settings/Preferences';
 import type { PreferencePage } from '../settings/presentation';
 import { inboxStatus, initialSetup, reduceSetup, setupPages, type SetupState } from '../onboarding/model';
 import { Action } from '../ui/Air';
+import { BarButton, pageLayout, pageOptions } from '../ui/Header';
+import { useReducedMotion } from '../ui/Motion';
 import { Home, AccountHome } from './Home';
 import {
   currentItem, reduceAttention, sample, type AttentionAction, type AttentionItem, type AttentionState, type Scenario,
@@ -144,6 +146,7 @@ function FixtureNavigation({ scenario, exitPreview }: { scenario: Scenario; exit
   const { generation, walkthrough, desktop } = state;
   const ask = useAskStore(state.ask, generation);
   const window = useWindowDimensions();
+  const reduced = useReducedMotion();
   const simulation = true;
   const latest = useRef<AttentionState | null>(state);
   const pending = useRef(new Set<number>());
@@ -207,11 +210,8 @@ function FixtureNavigation({ scenario, exitPreview }: { scenario: Scenario; exit
       ...base, colors: { ...base.colors, background: air.page, primary: air.blue,
         text: air.ink, card: air.page, border: air.line },
     }}>
-      <Stack.Navigator screenOptions={{
-        headerBackButtonDisplayMode: 'minimal', headerShadowVisible: false,
-        headerTintColor: air.blue, headerTitleStyle: { color: air.ink },
-      }}>
-        <Stack.Screen name="Home" options={{ headerShown: false }}>
+      <Stack.Navigator screenOptions={pageOptions(air, reduced)} screenLayout={pageLayout}>
+        <Stack.Screen name="Home" options={{ headerShown: false, title: t('Attention') }}>
           {({ navigation }) => <Inbox {...{ navigation, state, dispatch, decide, simulation, ask }} />}
         </Stack.Screen>
         <Stack.Screen name="Detail" options={({ route }) => ({
@@ -281,6 +281,7 @@ function AccountNavigation({ auth, guide, exitPreview, air, base, onTestComplete
   air: ReturnType<typeof useAttention>;
   base: typeof DefaultTheme;
 }) {
+  const reduced = useReducedMotion();
   const [setup, setSetup] = useState(() => guide?.progress.setup ?? initialSetup());
   const [completed, setCompleted] = useState(guide?.progress.completed ?? false);
   const [saveFailed, setSaveFailed] = useState(false);
@@ -345,9 +346,8 @@ function AccountNavigation({ auth, guide, exitPreview, air, base, onTestComplete
     <NavigationContainer initialState={!auth || guide?.firstVisit ? setupStack(setup) : undefined} theme={{
       ...base, colors: { ...base.colors, background: air.page, primary: air.blue, text: air.ink, card: air.page, border: air.line },
     }}>
-      <Stack.Navigator screenOptions={{ headerBackButtonDisplayMode: 'minimal', headerShadowVisible: false,
-        headerTintColor: air.blue, headerTitleStyle: { color: air.ink } }}>
-        <Stack.Screen name="Home" options={{ headerShown: false }} listeners={completeTest ? { focus: completeTest } : undefined}>
+      <Stack.Navigator screenOptions={pageOptions(air, reduced)} screenLayout={pageLayout}>
+        <Stack.Screen name="Home" options={{ headerShown: false, title: t('Attention') }} listeners={completeTest ? { focus: completeTest } : undefined}>
           {({ navigation }) => <AccountHome auth={auth} snapshot={snapshot} retry={refresh}
             openMailbox={() => openSetup(navigation, true)}
             resumeSetup={!completed && setup.step !== 'mailbox' ? () => openSetup(navigation) : undefined}
@@ -367,15 +367,9 @@ function AccountNavigation({ auth, guide, exitPreview, air, base, onTestComplete
             focus: () => setSetup(route.params),
           })}
           options={({ navigation, route }) => ({
-            title: '', headerStyle: { backgroundColor: air.page },
-            headerBackVisible: route.params.step !== 'mailbox',
-            headerRight: () => route.params.step === 'approvals' ? null : (
-              <Pressable testID="setup-skip" accessibilityRole="button"
-                style={{ minHeight: Platform.OS === 'ios' ? 44 : 48, paddingHorizontal: Platform.OS === 'ios' ? 12 : 8, justifyContent: 'center' }}
-                onPress={() => leaveSetup(navigation, false)}>
-                <Text style={{ color: air.blue, fontSize: 17 }}>{guide ? t('Finish later') : t('Exit setup')}</Text>
-              </Pressable>
-            ),
+            title: '', headerBackVisible: route.params.step !== 'mailbox',
+            headerRight: route.params.step === 'approvals' ? undefined
+              : () => <BarButton id="setup-skip" label={guide ? t('Finish later') : t('Exit setup')} press={() => leaveSetup(navigation, false)} />,
           })}>
           {({ navigation, route }) => (
             <Setup auth={auth} testMode={!!completeTest} state={route.params}

@@ -35,14 +35,14 @@ final class StagingUITests: XCTestCase {
                             check("demo-review", tap: true)
                             check("demo-approve")
                             check("demo-reject")
-                            check("demo-back", tap: true)
+                            check("BackButton", tap: true)
                             check("demo-review")
                         default: check("demo-register")
                         }
-                        check("demo-back", tap: true)
+                        check("BackButton", tap: true)
                         check(id)
                     }
-                    check("demo-back", tap: true)
+                    check("BackButton", tap: true)
                     check("welcome-start")
                 case "open-settings":
                     check("open-settings", tap: true)

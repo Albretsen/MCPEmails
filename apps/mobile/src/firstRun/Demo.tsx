@@ -3,7 +3,6 @@ import { AddressValue } from '../approval/AddressValue';
 import { stackAddresses } from '../approval/addressUtils';
 import { useReducedMotion } from '../ui/Motion';
 import { LinearGradient } from 'expo-linear-gradient';
-import { SymbolView } from '../ui/Symbol';
 import { useEffect } from 'react';
 import { AccessibilityInfo, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import Animated, {
@@ -26,10 +25,12 @@ type Props = {
   onChoose: (id: Scenario['id']) => void;
   onReview: () => void;
   onDecision: (decision: Decision) => void;
-  onBack: () => void;
   onRegister: () => void;
   onSignIn: () => void;
 };
+
+/** Behind the top of an example, and of its bar. */
+export const demoSky = (dark: boolean) => dark ? '#1b355b' : '#b6e3ff';
 
 // A local illustration, separate from real approval, verification and transport.
 function Draft({ decide }: { decide: (choice: Decision) => void }) {
@@ -92,38 +93,18 @@ function Finished({ decision, onSignIn, onRegister }: Pick<Props, 'onSignIn' | '
   );
 }
 
-export function Demo({ choiceId, review, decision, onChoose, onReview, onDecision, onRegister, onSignIn, onBack }: Props) {
+export function Demo({ choiceId, review, decision, onChoose, onReview, onDecision, onRegister, onSignIn }: Props) {
   const air = useAttention();
   const inset = useSafeAreaInsets();
   const choice = scenarios.find(item => item.id === choiceId);
   useEffect(() => {
     if (review) AccessibilityInfo.announceForAccessibility(t("Review sample draft. No email will be sent."));
   }, [review]);
-  const back = (
-    <Touch accessibilityRole="button" accessibilityLabel={t("Back")} testID="demo-back"
-      onPress={onBack} style={s.back}>
-      <SymbolView name={{ ios: 'chevron.left', android: 'arrow_back' }} size={21} tintColor={air.ink} />
-    </Touch>
-  );
-  if (decision) return (
-    <View style={s.grow}>
-      <Finished decision={decision} onRegister={onRegister} onSignIn={onSignIn} />
-      <View style={{ position: 'absolute', top: inset.top, left: inset.left + 12 }}>{back}</View>
-    </View>
-  );
+  if (decision) return <Finished decision={decision} onRegister={onRegister} onSignIn={onSignIn} />;
 
   return (
-    <View style={[s.grow, { backgroundColor: air.page, paddingTop: inset.top,
-      paddingHorizontal: Math.max(inset.left, inset.right) }]}>
-      <LinearGradient pointerEvents="none" colors={[air.dark ? '#1b355b' : '#b6e3ff', air.page]} style={s.tint} />
-      <View style={s.header}>
-        {back}
-        {review && <Text accessibilityRole="header" style={[s.heading, { color: air.ink }]}>{t("Review draft")}</Text>}
-        <Touch testID="demo-skip" accessibilityRole="button" accessibilityHint={t("Go to account creation")}
-          onPress={onRegister} style={s.skip}>
-          <Text style={[s.message, { color: air.blue }]}>{t("Sign up")}</Text>
-        </Touch>
-      </View>
+    <View style={[s.grow, { backgroundColor: air.page, paddingHorizontal: Math.max(inset.left, inset.right) }]}>
+      <LinearGradient pointerEvents="none" colors={[demoSky(air.dark), air.page]} style={s.tint} />
       <ScrollView contentInsetAdjustmentBehavior="never"
         contentContainerStyle={[s.body, { paddingTop: space[20], paddingBottom: inset.bottom + 24 }]}>
         {review ? <Draft decide={onDecision} />
@@ -138,12 +119,7 @@ export function Demo({ choiceId, review, decision, onChoose, onReview, onDecisio
 const s = StyleSheet.create({
   grow: { flex: 1 },
   tint: { position: 'absolute', top: 0, height: '50%', width: '100%' },
-  header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 12, minHeight: 52 },
-  back: { width: 60, minHeight: 48, justifyContent: 'center', paddingLeft: 7 },
-  skip: { minWidth: 60, paddingHorizontal: 6, minHeight: 48, justifyContent: 'center', alignItems: 'center' },
-  heading: { flex: 1, textAlign: 'center', fontWeight: '600', fontSize: 17 },
   body: { width: '100%', maxWidth: 540, alignSelf: 'center', paddingHorizontal: space[20], gap: space[24] },
-  message: { fontSize: 17, lineHeight: 24 },
   request: { flexGrow: 1, flexShrink: 1, fontSize: 17, fontWeight: '600' },
   detail: { fontSize: 16, lineHeight: 22 },
   subject: { fontSize: 29, fontWeight: '700', letterSpacing: -.8, marginBottom: 18 },

@@ -19,11 +19,9 @@ export const glass = ios && parseInt(String(Platform.Version), 10) >= 26;
 // page: its back button, its title, its gestures. All that is drawn here is
 // the soft edge below it.
 
-/** The `screenOptions` of every navigator. */
-export const pageOptions = (air: { blue: string; ink: string }, reduced: boolean) => ({
-  // Buttons on glass have the color of text.
-  headerTintColor: ios && !glass ? air.blue : air.ink, headerBackButtonDisplayMode: 'minimal',
-  headerShadowVisible: false, headerTitleStyle: { color: air.ink }, animation: reduced ? 'none' : 'default',
+/** The `screenOptions` of every navigator. Give a page without this bar a `title` too: VoiceOver reads it on the back button of the next. */
+export const pageOptions = ({ ink }: { ink: string }, reduced: boolean) => ({
+  headerTintColor: ink, headerBackButtonDisplayMode: 'minimal', headerShadowVisible: false, animation: reduced ? 'none' : 'default',
 } as const);
 
 /** A page below the system's bar. What scrolls up fades out there, where the bar would cut it off in a line.
@@ -42,6 +40,15 @@ export function pageLayout({ options, children }: { options: NativeStackNavigati
   if (options.headerShown === false || options.headerTransparent || options.presentation === 'formSheet') return children;
   const color = StyleSheet.flatten(options.headerStyle)?.backgroundColor;
   return <PageFrame color={typeof color === 'string' ? color : undefined}>{children}</PageFrame>;
+}
+
+/** The one button of a page, at the end of its bar. For `headerRight`. */
+export function BarButton({ id, label, hint, press }: { id: string; label: string; hint?: string; press: () => void }) {
+  const air = useAttention();
+  return <Touch testID={id} accessibilityRole="button" accessibilityHint={hint} {...holdToRead(label)} style={s.word} onPress={press}>
+    {/* On glass it looks like a button without being blue. */}
+    <Text numberOfLines={1} allowFontScaling={!ios} maxFontSizeMultiplier={1.3} style={{ fontSize: 17, color: glass ? air.ink : air.blue }}>{label}</Text>
+  </Touch>;
 }
 
 // The first page of a tab has a large title that scrolls away with the page.
@@ -198,6 +205,7 @@ const s = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   buttons: { flexDirection: 'row', justifyContent: 'flex-end' },
   button: { width: 48, height: 44, alignItems: 'center', justifyContent: 'center' },
+  word: { minHeight: ios ? 44 : 48, paddingHorizontal: ios ? 12 : 8, justifyContent: 'center' },
   // The system's own titles, on iOS and in Material.
   title: { fontSize: 17, fontWeight: '600', textAlign: 'center' },
   material: { fontSize: 20, fontWeight: '500' },

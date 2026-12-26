@@ -1,4 +1,3 @@
-import { useIsFocused } from '@react-navigation/native';
 import { useEffect, useState } from 'react';
 import { StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import Animated, { FadeIn, useDerivedValue, useFrameCallback, useSharedValue } from 'react-native-reanimated';
@@ -6,6 +5,7 @@ import { Plane } from '../attention/Plane';
 import { pose, READY, still } from '../attention/pull.ts';
 import { useAttention } from '../attention/theme';
 import { t } from '../i18n/index.ts';
+import { useOnTop } from './Modal';
 import { useReducedMotion } from './Motion';
 
 const HEIGHT = 110;
@@ -16,7 +16,7 @@ export function Loading() {
   const calm = useReducedMotion();
   const { width } = useWindowDimensions();
   // A tab is there before it is opened, and nothing is read until then.
-  const visible = useIsFocused();
+  const visible = useOnTop();
   const [slow, setSlow] = useState(false);
   useEffect(() => {
     if (!visible) return;

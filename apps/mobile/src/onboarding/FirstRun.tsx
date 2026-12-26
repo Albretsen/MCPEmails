@@ -7,12 +7,13 @@ import { selectGoal, recordStep } from '../journey/events';
 import type { useAuth } from '../auth/useAuth';
 import type { Scenario } from '../firstRun/scenarios';
 import { useReducedMotion } from '../ui/Motion';
-import { Demo } from '../firstRun/Demo';
+import { Demo, demoSky } from '../firstRun/Demo';
 import { Welcome } from '../firstRun/Welcome';
 import { useAttention } from '../attention/theme';
 import { Help } from '../help/Help';
 import { useAir } from '../ui/Air';
 import { Credentials } from '../ui/Credentials';
+import { BarButton, pageLayout, pageOptions } from '../ui/Header';
 import { ProviderSignIn } from '../ui/ProviderSignIn';
 import { createEntryStore, entryReady, firstScreen, signInTransition, type Entry, type Intent } from './entry';
 
@@ -28,6 +29,8 @@ type Routes = {
   Credentials: { registration: true; signupStartedAt?: never } | { registration?: never; signupStartedAt: number } | undefined;
 };
 const Stack = createNativeStackNavigator<Routes>();
+// Of any of the pages.
+type Navigation = Omit<NativeStackNavigationProp<Routes>, 'setParams'>;
 
 export const entryStore = createEntryStore({
   get: key => SecureStore.getItemAsync(key),
@@ -85,7 +88,7 @@ export function FirstRun({ onReady, auth, openPreview, onExit, onSample, onTestS
     else if (transition === 'replace') navigation.replace('SignIn');
     else navigation.navigate('SignIn');
   }
-  function register(navigation: NativeStackNavigationProp<Routes>) {
+  function register(navigation: Navigation) {
     if (!navigation.isFocused() || busy) return;
     auth?.clearError();
     if (navigation.getState().routes.some(route => route.name === 'Register')) navigation.popTo('Register');
@@ -94,7 +97,6 @@ export function FirstRun({ onReady, auth, openPreview, onExit, onSample, onTestS
 
   function demo(navigation: NativeStackNavigationProp<Routes>) {
     return {
-      onBack: navigation.goBack,
       onChoose: (id: Scenario['id']) => {
         if (realSession) selectGoal(id);
         navigation.navigate('Example', { id });
@@ -112,29 +114,32 @@ export function FirstRun({ onReady, auth, openPreview, onExit, onSample, onTestS
       onSignIn: () => signIn(navigation),
     };
   }
+  const example = (navigation: Navigation) => ({
+    headerStyle: { backgroundColor: demoSky(air.dark) },
+    headerRight: () => <BarButton id="demo-skip" label={t('Sign up')} hint={t('Go to account creation')} press={() => register(navigation)} />,
+  });
 
   return (
     <NavigationContainer onReady={() => setMounted(true)} theme={{ ...theme, colors: { ...theme.colors, background: air.paper } }}>
-      <Stack.Navigator initialRouteName={firstScreen(entry, realEntry)}
-        screenOptions={{ animation: reduced ? 'none' : 'default', headerTintColor: air.ink, headerBackButtonDisplayMode: 'minimal', headerShadowVisible: false,
-          gestureEnabled: !busy, headerBackVisible: !busy, title: '' }}>
+      <Stack.Navigator initialRouteName={firstScreen(entry, realEntry)} screenLayout={pageLayout}
+        screenOptions={{ ...pageOptions(air, reduced), gestureEnabled: !busy, headerBackVisible: !busy, title: '' }}>
         <Stack.Screen name="Welcome" options={{ headerShown: false }}>
           {({ navigation }) => <Welcome onExit={onExit} onRegister={() => register(navigation)} onStart={() => navigation.navigate('Demo')}
             onSignIn={() => signIn(navigation)} />}
         </Stack.Screen>
-        <Stack.Screen name="Demo" options={{ headerShown: false }}>
+        <Stack.Screen name="Demo" options={({ navigation }) => example(navigation)}>
           {({ navigation }) => <Demo {...demo(navigation)} />}
         </Stack.Screen>
-        <Stack.Screen name="Example" options={{ headerShown: false }}
+        <Stack.Screen name="Example" options={({ navigation }) => example(navigation)}
           listeners={({ route }) => ({
             focus: () => { if (realSession && route.params.id !== 'reply') recordStep('sample'); },
           })}>
           {({ navigation, route }) => <Demo {...demo(navigation)} choiceId={route.params.id} />}
         </Stack.Screen>
-        <Stack.Screen name="Review" options={{ headerShown: false }}>
+        <Stack.Screen name="Review" options={({ navigation }) => ({ ...example(navigation), title: t('Review draft') })}>
           {({ navigation }) => <Demo {...demo(navigation)} review />}
         </Stack.Screen>
-        <Stack.Screen name="Result" options={{ headerShown: false }}>
+        <Stack.Screen name="Result" options={{ headerTransparent: true }}>
           {({ navigation, route }) => <Demo {...demo(navigation)} decision={route.params.decision} />}
         </Stack.Screen>
         <Stack.Screen name="Register" options={{ headerTransparent: true }}
@@ -169,7 +174,7 @@ export function FirstRun({ onReady, auth, openPreview, onExit, onSample, onTestS
             open={article => navigation.push('Help', { article })} />}
         </Stack.Screen>
         <Stack.Screen name="Credentials" options={({ route }) => ({
-          title: route.params?.registration ? t('Create account') : t('Sign in with password'), headerTitleAlign: 'center',
+          title: route.params?.registration ? t('Create account') : t('Sign in with password'),
           headerStyle: { backgroundColor: air.dark ? '#13284e' : '#75c3ff' },
         })} listeners={{ beforeRemove: () => auth?.clearError() }}>
           {({ navigation, route }) => <Credentials auth={auth} registration={route.params?.registration} signupStartedAt={route.params?.signupStartedAt}

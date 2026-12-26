@@ -19,7 +19,7 @@ export function DraftHeading({ assistant, time, title, edit, reserveEdit, busy, 
   const { width, fontScale } = useWindowDimensions();
   const stacked = stackAddresses(width, fontScale);
   return <View style={s.heading}>
-    <View style={stacked ? { gap: space[8], alignItems: 'flex-start' } : s.line}>
+    <View style={stacked ? s.stack : s.line}>
       <Text style={[s.author, { color: air.blue }]}>{assistant}</Text>
       {time ? <Text style={[s.caption, !stacked && s.grow, { color: air.muted }]}>{time}</Text>
         : <View style={{ width: '44%', height: 14, borderRadius: 7, backgroundColor: air.line }} />}
@@ -100,6 +100,8 @@ const s = StyleSheet.create({
   heading: { paddingHorizontal: space[4], gap: space[2] },
   // As high as with Edit, so the title stays where it is without it.
   line: { flexDirection: 'row', alignItems: 'center', gap: space[12], minHeight: 44 },
+  // With large text, one below the other. It starts as far down as the words in that line, below the edge of the bar (ui/Header.tsx).
+  stack: { alignItems: 'flex-start', gap: space[8], paddingTop: space[12] },
   edit: { minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: space[4] },
   author: { flexShrink: 1, fontSize: 15, fontWeight: '600' },
   caption: { fontSize: 15 },
@@ -115,4 +117,4 @@ const s = StyleSheet.create({
 
 export const reviewPage = s.page;
 /** The look of a draft that is read, also for one whose text can be changed in place. */
-export const reading = { heading: s.heading, line: s.line, author: s.author, caption: s.caption, subject: s.subject, prose: s.prose, label: s.label, row: s.row };
+export const reading = { heading: s.heading, line: s.line, stack: s.stack, author: s.author, caption: s.caption, subject: s.subject, prose: s.prose, label: s.label, row: s.row };

@@ -38,7 +38,7 @@ export function DraftFields({ editing, state, time, locked, domain, problem, peo
   const prose = [reading.prose, { color: air.ink }, fromRight(next.summary)];
   return <View key={seed} style={{ gap: space[16] }} pointerEvents={locked ? 'none' : 'auto'}>
     <View style={reading.heading}>
-      <View style={stacked ? { gap: space[8], alignItems: 'flex-start' } : reading.line}>
+      <View style={stacked ? reading.stack : reading.line}>
         <Text style={[reading.author, { color: air.blue }]}>{t('Draft')}</Text>
         <Text testID="draft-status" accessibilityLiveRegion="polite" style={[reading.caption, !stacked && s.grow, { color: state.phase === 'failed' ? air.error : air.muted }]}>
           {state.phase === 'saving' ? t('Saving…') : state.phase === 'failed' ? t('Not saved') : state.phase === 'saved' ? t('Saved') : time}
