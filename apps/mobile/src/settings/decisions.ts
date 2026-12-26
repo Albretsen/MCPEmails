@@ -6,6 +6,7 @@ import { approvalLabel } from '../approval/ReviewControls';
 import { useVerification } from '../approval/useVerification';
 import type { Access } from '../auth/Account';
 import { t } from '../i18n/index.ts';
+import { recordStep } from '../journey/events';
 import { rating, testing } from '../rating/rating';
 import { haptic } from '../ui/haptics';
 import { reading, times, undo } from '../ui/undo.ts';
@@ -33,7 +34,8 @@ export function useDecide(): Decide {
 
 export const decisions = createDecisions({
   undo,
-  agreed({ action, noDelivery, choice }, { shown, empty }) {
+  agreed({ action, noDelivery, choice, live }, { shown, empty }) {
+    if (live) recordStep('review');
     if (action === 'reject') rating.pass();
     else if (!noDelivery || testing) rating.approved(empty);
     if (choice) rating.pass();
@@ -69,6 +71,8 @@ AppState.addEventListener('change', state => {
 
 type Signed = {
   request: Access['request']; data?: AppData; verifyDecisions: boolean;
+  /** A real account, not a sample. */
+  live: boolean;
   /** Opens the request that came back, or what became of the email. */
   open: (target: Target) => void;
   refresh: () => void;
@@ -103,9 +107,9 @@ export function useDecisions(signed: Signed): Decide {
       return false;
     }
     function run() {
-      const { request, data } = now.current;
+      const { request, data, live } = now.current;
       const left = new Set(current().map(selectionKey));
-      return !!data && decisions.decide({ ...how, action, noDelivery: data.noDelivery === true,
+      return !!data && decisions.decide({ ...how, live, action, noDelivery: data.noDelivery === true,
         owner: { request, userId: data.user.id, workspaceId: data.workspaceId }, items: chosen.filter(item => left.has(selectionKey(item))) });
     }
     if (opened || !now.current.verifyDecisions) return run();

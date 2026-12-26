@@ -44,7 +44,7 @@ export function Expired({ renew, known }: { renew?: () => Promise<boolean>; know
       <Text accessibilityRole="alert" accessibilityLiveRegion="polite" style={{ color: air.body, fontSize: 16, lineHeight: 22, textAlign: 'center' }}>
         {t('This request expired.')}{known && !renew ? ' ' + t('Ask your assistant to write the email again.') : ''}
       </Text>
-      <ErrorText message={failed ? t('Couldn’t ask for approval. Check your connection and try again.') : undefined} />
+      <ErrorText message={failed && renew ? t('Couldn’t ask for approval. Check your connection and try again.') : undefined} />
     </ReviewControls>
   </Animated.View>;
 }

@@ -1,3 +1,4 @@
+import { moment } from '../i18n/dates.ts';
 import { t } from '../i18n/index.ts';
 import { AllowOption, useAllowOffer, type LoadOffer } from './Allow';
 import { allowSummary, type Offer } from '../settings/allow';
@@ -55,6 +56,8 @@ type Live = {
   expiresAt?: string;
   /** It ran out, says the account. `renew` puts it back up for approval, when that is possible. */
   expired?: { renew?: () => Promise<boolean> };
+  /** Its send time had passed when it was put back up, so it got another one. */
+  retimed?: boolean;
   /** What is shown was just saved here. */
   justSaved?: boolean;
   /** The draft is a newer version than the one this screen opened with. */
@@ -246,6 +249,9 @@ function DraftReview({ item, onDecision, live, choice, check, editing, setEditin
           edit={!expired && (!unsendable || problem) && (!live || live.editable) ? () => { feedback(); setEditing(true); } : undefined} />
         {live?.changed && <Text accessibilityRole="alert" testID="draft-changed" style={[reading.caption, { color: air.body, marginHorizontal: space[4] }]}>
           {t('This draft changed. You’re looking at the latest version.')}
+        </Text>}
+        {live?.retimed && draft.scheduled && <Text testID="draft-retimed" style={[reading.caption, { color: air.body, marginHorizontal: space[4] }]}>
+          {t('Its send time had passed. It’s now set to {time}.', { time: moment(draft.scheduled) })}
         </Text>}
         <SenderWarning reason={live?.senderWarning} />
         {live?.original && <OriginalMessage load={live.original} />}

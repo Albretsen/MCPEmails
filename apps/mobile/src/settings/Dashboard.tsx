@@ -38,12 +38,11 @@ import { type ReactNode, useContext, useCallback, useEffect, useMemo, useRef, us
 import { decisionForeground } from '../approval/foreground';
 import { within } from '../approval/memory';
 import { typed, UnsavedProvider } from '../approval/unsaved';
-import { AllowFailure, useAllow } from '../approval/Allow';
 import { allowClient, approvalKey } from './allow';
+import { sameRequest } from './approval';
 import { RequestFrame, requestOptions, RequestScreen, type RequestTyping } from './RequestScreen';
-import { DecisionToast } from '../attention/DecisionToast';
+import { UndoCard } from '../attention/DecisionToast';
 import { LoadProblem } from '../ui/LoadProblem';
-import type { Activity, AttentionAction } from '../attention/model';
 import { Overlaid } from '../ui/Modal';
 import { useReducedMotion } from '../ui/Motion';
 import { Touch } from '../ui/Touch';
@@ -63,10 +62,11 @@ import { SystemTabs, Tab, TabPane } from '../navigation/TabBar';
 import { attentionHome, type ActivityRoutes, type AttentionRoutes, type AutomationRoutes,
   type DraftRoutes, type TabRoutes } from '../navigation/tabs';
 import { glance, pagesOf, PlaceProvider, places } from '../navigation/place';
+import { decisions, Decisions, useDecisions } from './decisions';
 import { useSettings } from './useSettings';
 import { AskSheet, askSheetOptions } from './AskFirst';
 
-export type Routes = { Ask: undefined; Assistants: { client: Assistant } | undefined; Setup: SetupState & { revisit?: boolean }; ApprovalSetup: undefined; Practice: undefined; Draft: DraftRef; History: ActivityKey; Tabs: NavigatorScreenParams<TabRoutes> | undefined; Settings: PreferencePage | undefined; Request: { fromNotification?: boolean; notificationTicket?: number; edited?: boolean; changed?: boolean; choice?: 'APPROVE' | 'REJECT'; sheet?: boolean; id: string; revision: number; createdAt: string; mailboxId: string } };
+export type Routes = { Ask: undefined; Assistants: { client: Assistant } | undefined; Setup: SetupState & { revisit?: boolean }; ApprovalSetup: undefined; Practice: undefined; Draft: DraftRef; History: ActivityKey; Tabs: NavigatorScreenParams<TabRoutes> | undefined; Settings: PreferencePage | undefined; Request: { fromNotification?: boolean; notificationTicket?: number; edited?: boolean; changed?: boolean; edit?: boolean; choice?: 'APPROVE' | 'REJECT'; sheet?: boolean; id: string; revision: number; createdAt: string; mailboxId: string } };
 const alerts = requireOptionalNativeModule<{
   takeAsync(): Promise<unknown>;
   statusAsync?: () => Promise<string>;
@@ -151,8 +151,9 @@ export function Dashboard({ auth, joined, guide, switchAccount, onReady, consent
   const onResume = useCallback(async (snapshot: AppData, signal: AbortSignal) => {
     arrivals(snapshot, true);
     dismissNotice();
-    await opening?.resolve(snapshot, signal);
-  }, [arrivals, dismissNotice, opening]);
+    // What was just decided here isn’t opened again.
+    await opening?.resolve(decisions.visible(request, snapshot)!, signal);
+  }, [arrivals, dismissNotice, opening, request]);
   const owner = auth.environment + ':' + auth.userId;
   const [before] = useState(() => glance.take(owner, auth.resumed)?.data);
   const state = useSettings(request, onResume, opening, before);
@@ -163,16 +164,23 @@ export function Dashboard({ auth, joined, guide, switchAccount, onReady, consent
   }, [state.checkReview]);
   const [selecting, setSelecting] = useState(false);
   const [practiced, setPracticed] = useState<Decision>();
-  const [receipt, setReceipt] = useState<Activity>();
-  const dismiss = useCallback((event: AttentionAction) => {
-    if (event.type === 'clearReceipt') setReceipt(prev => prev === event.activity ? undefined : prev);
-  }, []);
-  const { data, refresh, refreshing, stale } = state;
-  useEffect(() => { if (data) glance.data(owner, data); }, [data, owner]);
+  const { data, untouched, refresh, refreshing, stale } = state;
+  // Kept for the next start. If the app is stopped while Undo is up nothing was decided, and the request is there again.
+  useEffect(() => { if (untouched) glance.data(owner, untouched); }, [untouched, owner]);
+  const decide = useDecisions({ request, data, verifyDecisions: auth.verifyDecisions, live: !!data && liveSetup(auth, data),
+    refresh: () => void state.reload(),
+    open: target => {
+      if (!navigationRef.isReady()) return;
+      const now = state.latest();
+      const item = 'item' in target ? now?.attention.find(row => sameRequest(row, target.item)) : undefined;
+      if (item) return navigationRef.navigate('Request', approvalKey(item));
+      const { id, mailboxId, createdAt } = 'item' in target ? target.item : target.entry;
+      const kind = 'item' in target ? 'approval' : target.entry.kind;
+      navigationRef.dispatch(StackActions.push('History', { id, mailboxId, createdAt, kind }));
+    } });
   const workspaceId = data?.workspaceId;
   const allowance = useMemo(() => workspaceId && auth.userId
     ? allowClient(request, { userId: auth.userId, workspaceId }) : undefined, [request, auth.userId, workspaceId]);
-  const allow = useAllow(allowance, id => setReceipt(old => ({ id, title: old?.id === id ? old.title : '', mailbox: '', time: '', outcome: t('Approved. Rule saved.') })));
   const drafting = useMemo(() => workspaceId && auth.userId
     ? within(typed.for(owner), workspaceId + '/') : undefined, [owner, auth.userId, workspaceId]);
   const place = useMemo(() => workspaceId && auth.userId
@@ -289,7 +297,7 @@ export function Dashboard({ auth, joined, guide, switchAccount, onReady, consent
   if (!data && openingState !== 'failed' && (!stale || covered)) return cover || loading || null;
   // No title bar above this one, so it clears the clock itself. iOS insets the page.
   if (!data) return <View style={{ flex: 1, backgroundColor: air.page, paddingTop: Platform.OS === 'android' ? inset.top : 0 }}><Page>
-    <LoadProblem id="retry-account" title={openingState === 'failed' ? t('Couldn’t open this approval') : t('Can’t load this account')}
+    <LoadProblem id="retry-account" title={openingState === 'failed' ? t('Couldn’t open this request') : t('Can’t load this account')}
       retry={() => { if (stale) opening?.clear(); refresh(); }} />
     <Finish id="sign-out" label={t('Sign out')} action={signOut} danger />
   </Page></View>;
@@ -314,11 +322,7 @@ export function Dashboard({ auth, joined, guide, switchAccount, onReady, consent
     }} />;
   const stackOptions = { headerTintColor: air.blue, headerBackButtonDisplayMode: 'minimal',
     headerShadowVisible: false, headerTitleStyle: { color: air.ink }, animation: reduced ? 'none' : 'default' } as const;
-  // A decision that wasn't confirmed can be opened again while it still waits.
-  const undecided = receipt?.keep && data.attention.find(item => item.kind === 'approval' && item.id === receipt.id);
-  const toast = receipt ? <DecisionToast message={receipt.outcome} activity={receipt} dispatch={dismiss} open={undecided ? () => {
-    if (navigationRef.isReady()) navigationRef.navigate('Request', approvalKey(undecided));
-  } : undefined} /> : !selecting && <DraftNotice open={ref => { if (navigationRef.isReady()) navigationRef.navigate('Draft', ref); }} />;
+  const toast = <><UndoCard />{!selecting && <DraftNotice open={ref => { if (navigationRef.isReady()) navigationRef.navigate('Draft', ref); }} />}</>;
   const header = (name: keyof TabRoutes) => <TabHeader data={data} title={t(name)}
     settings={() => { if (navigationRef.isReady()) navigationRef.navigate('Settings'); }} />;
   /** False when nothing is waiting to be reconnected. The caller then reads again. */
@@ -348,7 +352,7 @@ export function Dashboard({ auth, joined, guide, switchAccount, onReady, consent
       return state.recover(command, navigation.isFocused);
     }} />;
   };
-  return <PlaceProvider value={place}><UnsavedProvider value={drafting}><AutomationsProvider auth={auth} userId={data.user.id} workspaceId={data.workspaceId}>
+  return <Decisions.Provider value={decide}><PlaceProvider value={place}><UnsavedProvider value={drafting}><AutomationsProvider auth={auth} userId={data.user.id} workspaceId={data.workspaceId}>
     <DraftsProvider userId={data.user.id} workspaceId={data.workspaceId} verifyDecisions={auth.verifyDecisions} sample={data.noDelivery}>
     <BannerLayer.Provider value={{ ...layers, banner }}>
     <Overlaid.Provider value={covered}>
@@ -366,13 +370,6 @@ export function Dashboard({ auth, joined, guide, switchAccount, onReady, consent
             {() => <TabPane toast={toast}><AttentionStack.Navigator screenOptions={stackOptions}>
               <AttentionStack.Screen name="Feed" options={{ headerShown: false }}>
                 {({ navigation: inner }) => <Feed key={JSON.stringify([data.workspaceId, data.user.id, data.noDelivery, auth.verifyDecisions])}
-                  decide={async (change, current) => {
-                    const focused = () => current() && inner.isFocused();
-                    const settled = focused() ? await state.decideAll(change, focused) : undefined;
-                    if (live && focused() && [...settled?.outcomes.values() ?? []].includes('done')) recordStep('review');
-                    return settled;
-                  }}
-                  verifyDecisions={auth.verifyDecisions} blocked={state.saving || state.revalidating}
                   {...{ data, refresh, refreshing, stale }} assistantAuth={live ? auth : undefined}
                   settings={() => navigation.navigate('Settings')} selecting={setSelecting}
                   opening={!!browser.pending}
@@ -514,16 +511,14 @@ export function Dashboard({ auth, joined, guide, switchAccount, onReady, consent
       <Stack.Screen name="Request" options={props => requestOptions(props, air.ink)}
         layout={({ route, navigation, children }) => <RequestFrame {...{ route, navigation, children }} shown={ticket => opening?.shown(ticket)} />}>
         {({ route, navigation }) => <RequestScreen {...{ route, navigation, auth, state, data, live, drafting, previewOffset, allowance }}
-          allow={allow.create} decided={setReceipt} />}
+          openRules={() => { if (navigationRef.isReady()) navigationRef.navigate('Settings', { name: 'No-approval rules' }); }}
+          renewing={id => ownRenewals.add(id)} />}
       </Stack.Screen>
     </Stack.Navigator>
     {live && !stale && consent && <ConnectorConsent
       key={data.user.id + '/' + data.workspaceId}
       link={consent} request={request} userId={data.user.id} workspaceId={data.workspaceId}
       email={data.user.email} workspace={data.workspaceName?.trim() ? data.workspaceName.trim() + ' · ' + data.workspaceId.slice(-8) : data.workspaceId} />}
-    {allow.failure && foreground && !covered && <AllowFailure key={allow.failure.key.id} failure={allow.failure} close={allow.clear}
-      retry={() => void allow.create(allow.failure!)}
-      open={() => { allow.clear(); navigationRef.navigate('Settings', { name: 'No-approval rules' }); }} />}
     {!layers.top && banner}
     </NavigationContainer>
     </View>
@@ -531,5 +526,5 @@ export function Dashboard({ auth, joined, guide, switchAccount, onReady, consent
     {cover}
   </BannerLayer.Provider>
   </DraftsProvider>
-  </AutomationsProvider></UnsavedProvider></PlaceProvider>;
+  </AutomationsProvider></UnsavedProvider></PlaceProvider></Decisions.Provider>;
 }
