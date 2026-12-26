@@ -179,7 +179,7 @@ test('that line is in the language of the browser, and in English for any other 
   for (const [locale, { before, link, after }] of Object.entries(OTHER_MAILBOXES)) {
     assert.deepEqual(await line(`${locale}, en;q=0.5`), [locale === 'pt' ? 'pt-BR' : locale, before, OTHER_MAILBOXES_HREF, link, after]);
     const whole = before + link + after;
-    assert.ok(link.includes('mcpemails.com'), locale);
+    assert.equal(link.split('mcpemails.com').length, 2, `${locale}: the link says where it goes`);
     assert.ok(after.includes('Claude'), locale);
     // A provider with a button of its own is not sent away from it.
     assert.doesNotMatch(whole, /Microsoft|Outlook|Fastmail|Zoho|IMAP|connector|\u2014/i, locale);
