@@ -11,7 +11,7 @@ export function WebSettings({ auth, workspaceId, refresh }: {
   const web = useWebPage(auth, workspaceId, refresh);
   return <>
     <Section label={t('On the web')} note={production ? t('These open in your browser. Use the same account there.') : undefined}>
-      <WebRow web={web} target="security" id="web-security" title={t('Security and sessions')} detail={t('Devices and recent activity')}
+      <WebRow web={web} target="security" id="web-security" title={t('Security')} detail={t('Devices and recent activity')}
         icon={<Mark name={{ ios: 'lock.shield', android: 'shield' }} />} />
       <WebRow web={web} target="mailbox" id="web-mailbox" title={t('More inbox settings')} detail={t('Signatures, folders and servers')}
         icon={<Mark name={{ ios: 'slider.horizontal.3', android: 'tune' }} />} />

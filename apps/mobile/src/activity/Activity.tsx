@@ -33,10 +33,10 @@ import { useManage, type Manage } from './useManage';
 
 const history = { ios: 'clock.arrow.circlepath', android: 'history' } as const;
 const empty: Record<Filter, [title: string, detail: string]> = {
-  All: [t('No activity yet'), t('Emails you approve, reject or send will appear here.')],
-  Scheduled: [t('Nothing scheduled'), t('Emails that go out later will appear here, the next one first.')],
-  Decisions: [t('No decisions yet'), t('You’ll see approved, rejected and expired requests here.')],
-  Problems: [t('No problems'), t('Emails that weren’t sent, or may not have been, will appear here.')],
+  All: [t('No activity yet'), t('Emails you approve, reject or send show up here.')],
+  Scheduled: [t('Nothing scheduled'), t('Emails that go out later show up here, the next one first.')],
+  Decisions: [t('No decisions yet'), t('Approved, rejected and expired requests show up here.')],
+  Problems: [t('No problems'), t('Emails that weren’t sent, or may not have been, show up here.')],
 };
 
 /** One email. Drawn again when something about it changes, not every time the clock is looked at. */
@@ -108,7 +108,7 @@ export function ActivityDetail({ entry: opened, back, reconnect, ...manage }: Ma
   const { actions, sheet, error } = useManage(manage, true);
   const story = opened && storyOf(data.activity ?? [], opened);
   if (!story) return <Page>
-    <Centered alert icon={history} title={t('Activity unavailable')}
+    <Centered alert icon={history} title={t('No longer in Activity')}
       detail={t('This email is no longer in your recent activity.')} action={{ label: t('Go back'), id: 'activity-back', press: back }} />
   </Page>;
   const { entry } = story;
@@ -135,7 +135,7 @@ export function ActivityDetail({ entry: opened, back, reconnect, ...manage }: Ma
     </View>
     <StorySteps steps={stepsOf(story, now)} tone={status.tone} now={now} />
     {data.canWrite && box && inboxState(data, box) === 'attention' && (entry.status === 'failed' || entry.canRenew) && <Section
-      note={entry.canRenew ? t('Reconnect this inbox before you request approval again.') : status.state === 'failed' ? t('Reconnect this inbox before you try again.') : undefined}>
+      note={entry.canRenew ? t('Reconnect this inbox before you ask for approval again.') : status.state === 'failed' ? t('Reconnect this inbox before you try again.') : undefined}>
       <Row title={t('Reconnect inbox')} detail={box.email} onPress={reconnect} id="activity-reconnect" icon={<Unlinked />} />
     </Section>}
     {(waiting || renewing(entry) || main || error) && <View style={s.main}>
@@ -144,7 +144,7 @@ export function ActivityDetail({ entry: opened, back, reconnect, ...manage }: Ma
         : main && <Action testID={'activity-' + main.id} label={main.label} onPress={() => { haptic.press(); void main.press(); }} />}
       {main?.operation === 'renew' && <Text style={[s.hint, { color: air.muted }]}>{needsTime(entry)
         ? t('The send time has passed, so choose a new one. Nothing is sent until the email is approved.')
-        : t('Puts this email back in Attention for a decision. Nothing is sent until it is approved.')}</Text>}
+        : t('Puts this email back in Attention. Nothing is sent until it’s approved.')}</Text>}
     </View>}
     {others.length > 0 && <Section note={data.noDelivery ? t('Staging · No email will be sent') : undefined}>
       {others.map(({ id, label, icon, kind, press }) => {
@@ -163,7 +163,7 @@ export function ActivityDetail({ entry: opened, back, reconnect, ...manage }: Ma
       </View>)}
       <View style={{ backgroundColor: air.line, height: StyleSheet.hairlineWidth }} />
       {email.body ? <MessageText text={email.body} size={17} line={25} /> : <Text style={[s.body, { color: air.muted }]}>
-        {entry.status === 'sent' ? t('Look for this email in Sent in your mail app.') : t('Message text unavailable.')}
+        {entry.status === 'sent' ? t('Look for this email in Sent in your mail app.') : t('The text of this email is no longer available.')}
       </Text>}
     </View>
     {files.length > 0 && <Section label={t('Attachments')}><FileRows id="activity-file" files={files} /></Section>}

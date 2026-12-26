@@ -5,7 +5,7 @@ On EU staging, [foreground delivery](realtime.md) works independently of OS opt-
 ## Shared contract
 
 - Register each installation with the signed-in reviewer and current workspace. Rotate tokens and unregister on sign-out or account change. Dispatch only to eligible reviewers after commit. Send a generic alert with opaque request and revision identifiers. Keep addresses, message text, attachments, secrets and approval links out of push payloads and logs. The one exception is the [sealed subject](#the-subject-in-a-notification-030), which only the phone can open.
-- Offer **Approve & send** or **Approve schedule**, **Reject**, and **Review** only when the device can present the authorized revision. Expanded content should show sender, recipients, subject, short preview, attachment count and scheduled time, subject to preview settings and server redaction. If protected data is unavailable or the draft is redacted, show a generic alert and open authenticated Review.
+- Offer **Approve & send** or **Approve schedule**, **Reject**, and **Review** only when the device can present the authorized revision. Expanded content should show who asks, sender, recipients, subject, the whole text, the number of files, the scheduled time and when the request expires, subject to preview settings and server redaction. What it can't show is never decided there. If protected data is unavailable or the draft is redacted, show a generic alert and open authenticated Review.
 - Bind each action to the original account, request, revision and decision. The server must atomically recheck reviewer and sender permissions, pending state, expiry and revision, and deduplicate retries. Never silently approve a newer draft. Refresh or remove stale alerts and show the authoritative status. On cancellation, offline failure or missing credentials, leave the decision unconfirmed and require an explicit retry.
 
 ## iOS
@@ -36,7 +36,7 @@ It never lies over something a person is using. While a form, a question, the ke
 
 The switch **Notify me on this phone** in Settings → Notifications controls registration for the current account and workspace. It moves at once, and goes back with one line that says why when that fails (`pushLook.ts`). When the phone's own settings block notifications it is off and a line leads there: a person who allows them finds the switch on when they come back. Browser new mail settings are independent. The device only requests permission during opt-in. Device registration uses the authenticated staging API. The server stores encrypted tokens bound to a session and installation. Token renewal, opt-out and sign-out use the same credentials. An unavailable provider never reports a successful setup.
 
-Sign-out unregisters the phone and removes the device token locally. With a bearer, the app also requests removal from the server before revocation. Locked sign-out with no bearer performs local cleanup only. A device-only fingerprint of the last opted-in account and workspace lets the same reviewer register a fresh token on their next sign-in if OS permission still allows it. A different account or workspace needs its own opt-in. Explicit opt-out and denied OS permission clear that preference. Earlier builds that already erased registration on sign-out need a new opt-in.
+Sign-out unregisters the phone and removes the device token locally. With a bearer, the app also requests removal from the server before revocation. Locked sign-out with no bearer performs local cleanup only, and so does a session that the server ended, as soon as the app hears of it: notifications already on the phone go, with the subjects in them, and the icon count too. On both platforms this is the same step (`sessionEnded` in `pushController.ts`). A device-only fingerprint of the last opted-in account and workspace lets the same reviewer register a fresh token on their next sign-in if OS permission still allows it. A different account or workspace needs its own opt-in. Explicit opt-out and denied OS permission clear that preference. Earlier builds that already erased registration on sign-out need a new opt-in.
 
 On iOS, an approval received in the foreground uses the in-app banner only. The system banner is suppressed to avoid duplication. Check system delivery with the app in the background.
 
@@ -44,7 +44,7 @@ New pending rows enqueue jobs for registered devices inside the approval transac
 
 Build iOS with `MOBILE_APNS_ENV=development` and a provisioning profile with sandbox push enabled. Build Android with `MOBILE_GOOGLE_SERVICES_FILE` pointing to the staging Firebase client configuration and use a device with Play Services. Regenerate native configuration using Expo prebuild without cleaning hand-edited projects, then rebuild. Never put provider signing secrets in the app.
 
-Both OS notifications use generic copy and an opaque review reference containing only userId, workspaceId, id, createdAt and revision as strings. iOS uses category `MCP_APPROVAL_REVIEW_V1` and Android uses a data-only message. An authenticated foreground read verifies the exact pending request before opening. No mail content goes to either provider in readable form. Review opens the current draft. Android actions open confirmation in the authenticated app. On iPhone, the extension offers authenticated decisions when the complete, current draft fits, has no attachments and the mailbox permits details. Otherwise Review remains available. A signed-in user must have opted into phone alerts, have an unexpired access grant and have app lock disabled. The system must permit previews and the device must be unlocked to access shared data. The **Show message details** preference applies independently of web push subscriptions.
+Both OS notifications use generic copy and an opaque review reference containing only userId, workspaceId, id, createdAt and revision as strings. iOS uses category `MCP_APPROVAL_REVIEW_V1` and Android uses a data-only message. An authenticated foreground read verifies the exact pending request before opening. No mail content goes to either provider in readable form. Review opens the current draft. Android actions open confirmation in the authenticated app. On iPhone, the extension offers authenticated decisions when it [shows all of the current draft](#holding-a-notification-on-iphone-030) and the mailbox permits details. Otherwise Review remains available. A signed-in user must have opted into phone alerts, have an unexpired access grant and have app lock disabled. The system must permit previews and the device must be unlocked to access shared data. The **Show email details** preference applies independently of web push subscriptions.
 
 ### Verification
 
@@ -65,7 +65,7 @@ With EU staging revision `44adc9558`, separate panel arrivals reached the backgr
 
 The signed build with the embedded content extension installed on the physical iPhone and confirmed its hosted session. Lock-screen decisions on physical hardware still need a hands-on test. Keep Android on the authenticated confirmation flow.
 
-A third live arrival with Show message details disabled showed only generic copy and Review. Review opened the matching draft in the app and left the request pending. Details were re-enabled on the first synthetic mailbox for hands-on testing.
+A third live arrival with Show email details disabled showed only generic copy and Review. Review opened the matching draft in the app and left the request pending. Details were re-enabled on the first synthetic mailbox for hands-on testing.
 
 ## Reminders, icon count and notices (0.2.0)
 
@@ -81,6 +81,13 @@ Migration `20261223090000_mobile_reminders_and_notices.sql`, worker `apps/web/sr
 
 Apply `20261223090000` before `20261223110000`. In the other order nothing breaks, but no notice is sent until both are in.
 
+## The words of a notification
+
+They are texts of the app (`src/i18n`), in all ten languages, so a notification says what the page behind it says.
+
+- **iPhone.** The server names a text by an English sentence (`iosAlert` in `apps/web/src/lib/mobile/providers.ts`), and iOS looks it up in the app. Released versions know the same sentences, so they never change. What this app says for each is in `src/i18n/notices.ts`: "An approval is ready for review." is shown as "A request is waiting for your decision.". `scripts/ios-strings.cjs` writes all texts for the app, its extensions and the widget when the project is wired.
+- **Android.** The server sends no words. After a change to a text run `node scripts/android-strings.cjs` in `apps/mobile` and commit what it writes, or a test fails.
+
 ## Show the subject, on the phone (0.3.0)
 
 Settings → Notifications → **Show the subject** is for this phone alone and off until somebody turns it on. Then a notification says "Claude wants to send an email", the subject, who gets it and, for a scheduled email, when. What the server does and the format are under [The subject in a notification](#the-subject-in-a-notification-030).
@@ -89,7 +96,7 @@ Settings → Notifications → **Show the subject** is for this phone alone and 
 
 - **An older server** answers 400 to a field it doesn't know. The app registers without the key, leaves the switch on and asks again an hour later.
 - **An older app** doesn't have the switch. The iPhone app states `preview` and `widget` only when `MCPEmailsNotify.appex` is inside it.
-- **Anything unexpected** leaves "An approval is ready for review." as it came: no key, another key, a preview for another request or version, a missing field, a line break, a control character or a mark that turns the text around. Nothing is logged.
+- **Anything unexpected** leaves "A request is waiting for your decision." as it came: no key, another key, a preview for another request or version, a missing field, a line break, a control character or a mark that turns the text around. Nothing is logged.
 
 **iPhone.** `notify-extension/NotifyService.swift` runs before iOS shows the alert. It changes the title and the text, and groups requests and inboxes apart. Category and `userInfo` stay, so holding the notification, Approve and Reject work as before. When the alert has a count it also puts that in the widget. The silent count push does the same in `ReviewNotificationSubscriber`, without a screen (`UIBackgroundModes` in `app.json` lets it through). iOS may start the app in the background for it: nobody is signed in again until the app comes to the front (`useAuth.ts`), because the phone can be locked and the app can be stopped halfway through.
 
@@ -117,6 +124,36 @@ xcrun simctl push booted com.mcpemails.staging /tmp/push.json
 
 `--review` takes the five fields of a real request, to open it from the notification. `--count 0` makes the silent push. A push from `simctl` may be shown without running the service, depending on the Xcode version. Then the generic text is right, and only the first way shows the subject.
 
+## Holding a notification on iPhone (0.3.0)
+
+`notification-extension` shows the request without opening the app. **Approve & send** and **Reject** are there only when everything that goes out is in sight, without scrolling. Everything else is decided in the app, and only **Review** is left. The extension reads the same snapshot as the app. What the request page shows is either in this view or a reason for Review:
+
+| On the request page | In this view | Decided here |
+| --- | --- | --- |
+| Who asks | "Claude wants to send an email" | Yes |
+| When it goes out, and when the request expires | "Send now · Expires in 3 h", counted down while the view is open | Yes, until then |
+| From, To, Cc, Bcc, the subject and the text | The same | Yes, when all of it fits |
+| Another sender or reply address, a signature, a quoted message | In the text, as in the app: "Replies go to: …" | Yes. A note that isn't in the text leaves only Review |
+| The formatted look | The same words, and "The formatting can’t be shown here." | Yes |
+| A saved draft without files | Its text | Yes. The send compares it with the draft in the inbox, and sends nothing when that changed |
+| Files, also of a saved draft | How many: the larger of `draft.attachments` and `files` | No |
+| A forward and its original | Its text, which says whether the original's files go along. A number only for files that were added | No |
+| A warning about the sender | The same words, first | No |
+| Edit, or why it can't be edited, and Always allow | Nothing | Not offered |
+
+**Who is asking.** Every request of the view carries `X-MCPEmails-View: notification/2`. A server that knows this view answers with `view: "notification/2"` beside the snapshot. Without that the view offers only Review, because an older server doesn't say everything that is missing. Raise the number on both sides when the view learns to show something new (`notification-view.ts`).
+
+**The view of builds before 0.3.0** is the same in all of them, 11 to 14. It counts the files in `draft.attachments` and nothing else, so it would say "No attachments" and offer Approve for a request with a program, for a saved draft with files, for a forward and for a doubtful sender. It can't be corrected on the phone. The server knows it by its `User-Agent`, `MCPEmailsReview/<build>`, which iOS makes from the name of the extension (the app is `MCPEmails/<build>`), and by `Accept: application/json`, which the app never sends here. Either one is enough. For those requests its answer has no `draft`, and it says "Open MCPEmails to check the latest status." with Review.
+
+**The second net.** `PATCH /settings/approval` refuses to approve such a request from either view with 409 and `reason: "review"`. Reject is allowed. The answers to the app itself are the same with and without all this.
+
+**Trying it.** `released.test.ts` holds the older view to every kind of request that the server presents, and keeps them in `apps/mobile/tests/notification-requests.json`. The [Swift tests](operations.md#expanded-approval-notifications-on-iphone) run the real source of today's view against that file. After a change in what the server presents, write it again and run both:
+
+```sh
+cd apps/web
+WRITE_NOTIFICATION_REQUESTS=1 npm run test:mobile-api
+```
+
 ## Several workspaces (0.3.0)
 
 Migration `20261224160000_mobile_push_workspaces.sql`, deployed before the web app. Without it a 0.3.0 phone can't turn notifications on. Older builds are unaffected.
@@ -130,7 +167,7 @@ Migration `20261224160000_mobile_push_workspaces.sql`, deployed before the web a
 
 ## The subject in a notification (0.3.0)
 
-Off until a person turns it on, on one phone. Then the push for a new request also carries the subject, the first recipient and who asks, sealed with a key that only this phone has. Apple and Google carry bytes they cannot open. The readable alert stays "An approval is ready for review.", and the phone replaces it itself.
+Off until a person turns it on, on one phone. Then the push for a new request also carries the subject, the first recipient and who asks, sealed with a key that only this phone has. Apple and Google carry bytes they cannot open. The readable alert stays the generic one, and the phone replaces it itself.
 
 **Registration.** `POST /api/mobile/devices` with `preview` in `capabilities` and `previewKey`: 32 random bytes made on the phone, base64url without padding (43 characters). One without the other is refused with 400. A registration without them removes a stored key. A server from before 0.3.0 refuses the field with 400 too, so the app registers again without it.
 
@@ -147,7 +184,7 @@ Off until a person turns it on, on one phone. Then the push for a new request al
 | `at` | Send time, ISO with milliseconds. Missing when it goes out at once |
 
 - **Which pushes:** a new request, and a reminder about exactly one. Not a reminder about several, a connection notice or a test.
-- **Which inboxes:** every one where this person has **Show message details** on. For the others `verify` does not release the key.
+- **Which inboxes:** every one where this person has **Show email details** on. For the others `verify` does not release the key.
 - **Same version:** the subject comes from the request the worker loaded, and `verify` confirms that version before anything is sent.
 - **When it cannot be made,** for whatever reason, the alert goes out without it. Nothing about it is logged. A phone that cannot open one shows the generic alert.
 - **Size:** texts are cut between characters. The largest push in the tests is under 3,800 of the 4,096 bytes Apple takes.

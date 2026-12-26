@@ -31,7 +31,7 @@ function stateOf({ data, preview }: Store, box: Mailbox): { detail?: string; sta
 
 export function NoInboxes({ connect, id = 'settings-connect-inbox' }: { connect?: Connect; id?: string }) {
   return <Centered icon={{ ios: 'tray', android: 'inbox' }} title={t('No inboxes')}
-    detail={connect ? undefined : t('Ask a workspace owner to connect an inbox.')}
+    detail={connect ? undefined : t('Ask a workspace owner or admin to connect an inbox.')}
     action={connect && { label: t('Connect an inbox'), id, busy: connect.busy, press: connect.start }} />;
 }
 
@@ -66,8 +66,8 @@ export function InboxPage({ box, store, open, tools, reconnect }: Props & { box:
   const { enabled, ...hours } = box.notifications;
   const notifications = () => open({ name: 'New mail', mailboxId: box.id });
   return <Page>
-    <Section note={state === 'attention' && !reconnect ? t('Ask a workspace owner to reconnect this inbox.')
-      : state === 'unfinished' && !tools ? t('A workspace owner has to finish connecting this inbox.') : undefined}>
+    <Section note={state === 'attention' && !reconnect ? t('Ask a workspace owner or admin to reconnect this inbox.')
+      : state === 'unfinished' && !tools ? t('A workspace owner or admin has to finish connecting this inbox.') : undefined}>
       <Row title={box.email} icon={<SetupMark name={providerOf(box)} />} {...stateOf(store, box)} />
       {state === 'attention' && reconnect && <Row id="mailbox-reconnect" title={t('Reconnect')} tone="blue" onPress={() => reconnect(box.id)} />}
       {state === 'unfinished' && tools && <WebRow id="mailbox-finish" title={t('Finish connecting')} tone="blue" web={web} target="mailbox" mailboxId={box.id} />}
@@ -82,7 +82,7 @@ export function InboxPage({ box, store, open, tools, reconnect }: Props & { box:
       {client && <SenderName box={box} save={name => void store.save(box.id, { name })} />}
       <Section label={t('Notifications')}>
         <Row title={t('Quiet hours')} id="mailbox-quiet" value={hoursText(hours)} onPress={notifications} />
-        <Row title={t('New mail in your browser')} id="mailbox-alerts" value={enabled ? t('On') : t('Off')} onPress={notifications} />
+        <Row title={t('New emails in your browser')} id="mailbox-alerts" value={enabled ? t('On') : t('Off')} onPress={notifications} />
       </Section>
       {client && <DraftsInChat box={box} client={client} />}
     </>}

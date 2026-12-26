@@ -183,7 +183,7 @@ function FixtureNavigation({ scenario, exitPreview }: { scenario: Scenario; exit
     if (draft) {
       const issue = senders.includes(draft.mailbox) ? validateDraft(draft) : t('Choose an available sender.');
       if (issue) {
-        showAlert(t('Check the sample draft'), issue);
+        showAlert(t('Check the sample email'), issue);
         return false;
       }
     }
@@ -351,7 +351,7 @@ function AccountNavigation({ auth, guide, exitPreview, air, base, onTestComplete
         <Stack.Screen name="Settings" options={{ title: t('Settings') }}>
           {({ navigation }) => (
             <Settings auth={auth} setup={guide ? {
-              label: completed ? t('Revisit setup') : setup.step === 'mailbox' ? t('Set up your account') : t('Resume setup'),
+              label: completed ? t('Set up again') : setup.step === 'mailbox' ? t('Set up your account') : t('Resume setup'),
               open: () => openSetup(navigation),
             } : undefined} exitPreview={exitPreview ?? navigation.goBack} />
           )}

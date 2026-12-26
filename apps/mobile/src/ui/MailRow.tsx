@@ -12,7 +12,7 @@ import { PAGE } from './bars.ts';
 import { breakable, growth, iconScale, LARGE } from './scale.ts';
 import { Check } from './Selection';
 import { SymbolView } from './Symbol';
-import { Touch, space } from './Touch';
+import { dimmed, Touch, space } from './Touch';
 import { Words } from './Words';
 
 export type MailStatus = { text: string; tone: 'blue' | 'amber' | 'error' | 'green' | 'muted' };
@@ -84,7 +84,7 @@ export function MailRow({ id, subject, time, dated, to, files = 0, scheduled, st
   const written = !!when && <Animated.View {...moves?.text}><Text style={small}>{when}</Text></Animated.View>;
   return <Touch testID={id} accessibilityLabel={label} accessibilityRole={choosing ? 'checkbox' : 'button'} accessibilityState={choosing ? { checked, disabled } : { disabled }}
     {...actions} disabled={disabled} onPress={() => { feedback(); press(); }}>
-    <Animated.View style={[rowStyles.row, { opacity: disabled ? .45 : 1 }, moves?.row]}>
+    <Animated.View style={[rowStyles.row, { opacity: disabled ? dimmed.opacity : 1 }, moves?.row]}>
       <LayoutAnimationConfig skipEntering>
         {choosing && <Animated.View {...moves?.check} style={large && { alignSelf: 'flex-start', marginTop: beforeSubject }}><Check checked={checked} /></Animated.View>}
         {icon}

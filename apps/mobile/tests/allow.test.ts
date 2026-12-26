@@ -46,7 +46,7 @@ test('the confirmation names every address, the automation, inbox, conditions an
     assert.ok(text.includes(part), part);
   assert.equal(allowFacts(offer, 'x').length, 5);
   const note = allowSummary({ ...offer, note: 'Hi\nLimits: 1' }, 'x');
-  assert.ok(note.includes('"Hi Limits: 1"'));
+  assert.ok(note.includes('“Hi Limits: 1”'));
   assert.ok(!note.includes('\nLimits: 1'));
 });
 
@@ -363,25 +363,25 @@ async function added(...answers: Outcome[]) {
 }
 
 test('the rule is added by itself after the approval, and only a problem has more to say', async () => {
-  assert.deepEqual(await added('saved'), { ended: { message: 'Rule saved' }, asked: 1, waits: [], opens: false });
+  assert.deepEqual(await added('saved'), { ended: { message: 'Always allowed' }, asked: 1, waits: [], opens: false });
   for (const result of ['changed', 'blocked'] as const) {
     const { ended, asked, opens } = await added(result);
     assert.ok(ended.failed && opens);
     assert.equal(asked, 1);
     const [heading, reason] = ended.message.split('\n');
-    assert.equal(heading, 'Couldn’t add the rule');
+    assert.equal(heading, 'Couldn’t add it to Always allowed');
     // The email has gone out all the same.
     assert.match(reason, /^The email was approved\. /);
   }
 });
 
 test('a lost answer is asked for again, and after one only a saved rule settles it', async () => {
-  assert.deepEqual(await added('unknown', 'saved'), { ended: { message: 'Rule saved' }, asked: 2, waits: [2000], opens: false });
+  assert.deepEqual(await added('unknown', 'saved'), { ended: { message: 'Always allowed' }, asked: 2, waits: [2000], opens: false });
   // The first try may have saved it, so a refusal doesn't prove that there is no rule.
   for (const answers of [['unknown', 'changed'], ['unknown', 'unknown', 'blocked'], ['unknown', 'unknown', 'unknown', 'unknown']] as Outcome[][]) {
     const count = answers.length;
     const { ended, asked } = await added(...answers);
     assert.equal(asked, count);
-    assert.match(ended.message, /^Couldn’t confirm the rule\nThe email was approved\. .*check your rules\.$/);
+    assert.match(ended.message, /^Couldn’t confirm it’s always allowed\nThe email was approved\. .*check Always allowed\.$/);
   }
 });

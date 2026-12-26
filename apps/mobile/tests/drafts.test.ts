@@ -270,7 +270,7 @@ test('a discard names what was on screen, and a draft that changed stays', async
   await store.refresh();
   const one = await store.discard([opened()]);
   assert.deepEqual(asked.find(body => body.op === 'discard')!.items, [{ id: 'd1', mailboxId: 'box', version: 'v1' }]);
-  assert.equal(discardProblem(one), 'Not discarded. This draft changed in your mailbox.');
+  assert.equal(discardProblem(one), 'Not discarded. This draft changed in the inbox.');
   const both = await store.discard([row(1), row(2)]);
   assert.deepEqual(asked.filter(body => body.op === 'discard')[1].items!.map(item => item.writtenAt), [row(1).writtenAt, row(2).writtenAt]);
   assert.equal(discardProblem(both), '1 discarded, 1 couldn’t be discarded.');
@@ -959,7 +959,7 @@ test('a refused send is back in the list with what happened, and the card opens 
   await d.pass(times.open);
   assert.deepEqual(d.list(), ['d1', 'd2', 'd3']);
   assert.equal(rowStatus(d.store.get().sends.get(keyOf(first))?.result, d.store.doubtful(first))?.text, 'Not sent');
-  assert.deepEqual(d.card(), ['S1', 'Not sent. Reconnect this mailbox, then try again.', 'failed']);
+  assert.deepEqual(d.card(), ['S1', 'Not sent. Reconnect this inbox, then try again.', 'failed']);
   d.undo.get()!.open!();
   assert.deepEqual([d.seen.opened, d.seen.felt], [['d1'], [false]]);
   // Its page says it, so the card goes.
@@ -984,7 +984,7 @@ test('what changed in between is not sent, also for a draft nobody has opened', 
   const changed = await desk(() => ({ status: 'changed' })).ready();
   changed.outbox.send([{ draft: changed.store.get().drafts![0] }]);
   await changed.pass(times.open);
-  assert.deepEqual(changed.card(), ['S1', 'Not sent. This draft changed in your mailbox. Read the new version, then send it.', 'failed']);
+  assert.deepEqual(changed.card(), ['S1', 'Not sent. This draft changed in the inbox. Read the new version, then send it.', 'failed']);
   assert.deepEqual(changed.list(), ['d1', 'd2', 'd3']);
 
   // Not read ahead: what the mailbox holds is compared with the row before anything is sent.
@@ -1025,7 +1025,7 @@ test('several drafts are sent as they were at the tap, also when they are read a
   for (let n = 0; n < 2; n++) { answers[n]({ status: 'sent' }); await soon(); }
   // The second goes out as it was. The third had not been read by the tap, and says something else now.
   assert.deepEqual(d.ops('send'), ['send d1 v1', 'send d2 v1']);
-  assert.match(d.undo.get()!.message, /changed in your mailbox/);
+  assert.match(d.undo.get()!.message, /changed in the inbox/);
 });
 
 test('a row says what was read after the list was, and never something older', async () => {
@@ -1209,7 +1209,7 @@ test('text that isn’t saved yet is saved first, sent as that version, and stil
 
 test('text the inbox doesn’t take is not sent, and the draft is back with it', async () => {
   const cut = { status: 'failed', reason: 'reconnect' };
-  for (const [reply, reading, message] of [[cut, cut, 'Not sent\nReconnect this mailbox, then try again.'],
+  for (const [reply, reading, message] of [[cut, cut, 'Not sent\nReconnect this inbox, then try again.'],
     [{ status: 'changed' }, { status: 'ok', draft: opened({ version: 'v8', subject: 'Theirs' }) }, 'Not sent\nIt was also changed somewhere else. Your text isn’t saved yet.'],
     // Sent from somewhere else meanwhile: that is not “Not sent”.
     [{ status: 'sent' }, cut, 'Already sent\nYour changes weren’t saved. Your text is still here if you want to copy it.']] as const) {
@@ -1498,6 +1498,31 @@ test('without a connection a search has the drafts on the phone, and goes on wit
   empty.search('s2');
   await soon();
   assert.deepEqual([empty.get().drafts, empty.get().stale], [undefined, true]);
+});
+
+test('a search without a match speaks of older drafts only when there are some', async () => {
+  const { kept, copy } = phone();
+  let cut = false;
+  const { store } = setup(body => { if (cut) throw new NotAsked('Offline', true); return body.cursor ? page([row(3)]) : page([row(1), row(2)], 'more'); }, undefined, { kept });
+  const now = () => { const { drafts, stale, partial } = store.get(); return [drafts?.length, stale, partial]; };
+  const reopened = () => setup(() => page([]), undefined, { kept }).store.get().partial;
+  await store.refresh();
+  cut = true;
+  store.search('invoice');
+  await soon();
+  assert.deepEqual([now(), reopened()], [[0, true, true], true]);
+  // All of them were read. Then nothing was left out, with or without a connection.
+  cut = false;
+  store.search('');
+  await store.refresh();
+  await store.more();
+  cut = true;
+  store.search('invoice');
+  await soon();
+  assert.deepEqual([now(), reopened()], [[0, true, false], false]);
+  // The phone keeps the newest.
+  await setup(() => page(Array.from({ length: 61 }, (_, index) => row(index + 1))), undefined, { kept }).store.refresh();
+  assert.deepEqual([copy().drafts.length, reopened()], [60, true]);
 });
 
 test('a search doesn’t bring back what is being sent, or was, and it knows what was typed just now', async () => {

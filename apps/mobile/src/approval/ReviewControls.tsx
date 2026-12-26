@@ -3,9 +3,9 @@ import { ActivityIndicator, StyleSheet, Text, useWindowDimensions, View } from '
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useAttention } from '../attention/theme';
 import { t } from '../i18n/index.ts';
-import { bottomRoom, fill, MainFill } from '../ui/Air';
+import { bottomRoom, buttonShape, fill, MainFill } from '../ui/Air';
 import { docks, isLow, PAGE } from '../ui/bars.ts';
-import { Touch, space } from '../ui/Touch';
+import { dimmed, Touch, space } from '../ui/Touch';
 import type { Draft } from './fixture';
 
 /** Whether the buttons are at the end of the page instead of the bottom of the screen. `typing`: the keyboard is up. */
@@ -50,23 +50,23 @@ export function ReviewControls({ approval, choice, busy, blocked, spinning, skel
   // On its side a phone has the width for both, and no height for one below the other.
   const stacked = width < 360 || (fontScale > 1.25 && (inline || !low));
   const disabled = !actions || busy;
-  const main = choice === 'REJECT' ? t('Confirm rejection') : approval;
+  const main = choice === 'REJECT' ? t('Reject') : approval;
   return (
     <View style={[s.controls, inline ? { paddingHorizontal: 0 } : { borderTopWidth: StyleSheet.hairlineWidth, borderColor: air.line }, low && !inline && { paddingTop: 6 }, { paddingBottom: bottomRoom(inset), backgroundColor: air.page }]}>
       {children}
       <View accessibilityElementsHidden={!actions} importantForAccessibility={actions ? 'auto' : 'no-hide-descendants'}
         pointerEvents={actions ? 'auto' : 'none'}
-        style={[s.buttons, disabled && { opacity: 0.45 }, stacked && { flexDirection: 'column-reverse' }]}>
+        style={[s.buttons, disabled && dimmed, stacked && { flexDirection: 'column-reverse' }]}>
         {(!actions || actions.secondary) && <Touch accessibilityRole="button" disabled={disabled} onPress={actions?.secondary}
           testID={ids ? ids.secondary : actions ? (choice ? 'cancel-alert-choice' : 'reject-draft') : undefined}
-          style={[s.button, { backgroundColor: skeleton ? air.line : air.paper }]}>
-          <Text style={[s.buttonText, { color: choice ? air.ink : air.error }, skeleton && { opacity: 0 }]}>
+          style={[s.button, { backgroundColor: skeleton ? air.line : choice ? air.paper : air.errorWash }]}>
+          <Text style={[s.buttonText, { color: choice ? air.blue : air.error }, skeleton && { opacity: 0 }]}>
             {choice ? t('Cancel') : decline ?? t('Reject')}
           </Text>
         </Touch>}
         {(!actions || actions.primary) && <Touch accessibilityRole="button" accessibilityLabel={main} accessibilityState={{ busy, disabled: disabled || blocked }} disabled={disabled || blocked}
           onPress={actions?.primary} testID={ids ? ids.primary : actions ? (choice ? 'confirm-alert-choice' : 'approve-draft') : undefined}
-          style={[s.button, s.approve, blocked && !disabled && { opacity: 0.45 }, { backgroundColor: skeleton ? air.line : choice === 'REJECT' ? fill.danger : fill.solid }]}>
+          style={[s.button, s.approve, blocked && !disabled && dimmed, { backgroundColor: skeleton ? air.line : choice === 'REJECT' ? fill.danger : fill.solid }]}>
           {!choice && !skeleton && <MainFill />}
           {/* Over the label, which keeps its place: a button is as large while it works. */}
           {spinning && <ActivityIndicator color="#fff" style={StyleSheet.absoluteFill} />}
@@ -81,8 +81,7 @@ const s = StyleSheet.create({
   controls: { width: '100%', maxWidth: PAGE, alignSelf: 'center', paddingHorizontal: space[20], paddingTop: 10, gap: space[12] },
   note: { fontSize: 14, textAlign: 'center' },
   buttons: { flexDirection: 'row', gap: space[12] },
-  button: { borderRadius: 32, paddingHorizontal: space[20], paddingVertical: space[12], minHeight: 52, alignItems: 'center',
-    justifyContent: 'center', flexDirection: 'row', gap: space[8], overflow: 'hidden' },
+  button: { ...buttonShape, gap: space[8] },
   buttonText: { fontSize: 17, fontWeight: '600', color: '#fff', flexShrink: 1, textAlign: 'center' },
   approve: { flexGrow: 1, flexShrink: 1 },
 });

@@ -170,17 +170,16 @@ test('signed Android bundle rejects inherited media, storage, sound and overlay 
 });
 
 test('the iPhone app has a text for the camera, contacts and photos in every language, and never asks for all photos or the microphone', () => {
-  const texts = readFileSync('scripts/ios-strings.cjs', 'utf8');
+  const { permissions } = load('../scripts/ios-strings.cjs') as { permissions: Record<string, string[]> };
   const options = (name: string) => config.plugins.find((entry: unknown[]) => entry[0] === name)[1];
   const { photosPermission, microphonePermission, cameraPermission } = options('expo-image-picker');
   assert.deepEqual([microphonePermission, options('expo-audio').microphonePermission], [false, false]);
-  assert.doesNotMatch(texts, /NSMicrophone/);
   // Apple refuses a build without a text for what a library in it could ask for. The app itself never asks: the phone's picker needs no access.
   for (const file of globSync('src/**/*.{ts,tsx}')) assert.doesNotMatch(readFileSync(file, 'utf8'), /MediaLibraryPermission/, file);
   // The English text is written twice: here for the project, there beside its translations.
-  for (const [key, english] of [['NSCameraUsageDescription', cameraPermission], ['NSPhotoLibraryUsageDescription', photosPermission], ['NSContactsUsageDescription', options('expo-contacts').contactsPermission]]) {
-    const values = new RegExp(key + ': \\[(.*)\\],').exec(texts)![1].split("','");
-    assert.equal(values.length, 10);
-    assert.equal(values[0].slice(1), english);
-  }
+  const english = { NSCameraUsageDescription: cameraPermission, NSPhotoLibraryUsageDescription: photosPermission,
+    NSContactsUsageDescription: options('expo-contacts').contactsPermission, NSFaceIDUsageDescription: options('expo-local-authentication').faceIDPermission };
+  assert.equal(options('expo-secure-store').faceIDPermission, english.NSFaceIDUsageDescription);
+  assert.deepEqual(Object.fromEntries(Object.entries(permissions).map(([key, values]) => [key, values[0]])), english);
+  for (const [key, values] of Object.entries(permissions)) assert.equal(new Set(values).size, 10, key);
 });

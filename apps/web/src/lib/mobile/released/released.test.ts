@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { randomBytes } from 'node:crypto';
+import { readFileSync, writeFileSync } from 'node:fs';
 import test from 'node:test';
 import type { Database } from '@/types/database.types';
 import { encryptToken } from '@/lib/crypto';
@@ -8,6 +9,7 @@ import { createClient } from '@supabase/supabase-js';
 import { readActivity } from '../activity';
 import { present } from '../approvals';
 import type { MobileContext } from '../auth';
+import { answerFor } from '../notification-view';
 import { reviewSnapshot, snapshot as readSnapshot } from '../snapshot';
 import * as build11 from './build-11/contract';
 import * as build14 from './build-14/contract';
@@ -36,13 +38,18 @@ const cases: [string, ReturnType<typeof item>, boolean][] = [
   ['plain', item(base), true],
   ['with a file', item({ ...base, attachments: [{ filename: 'plan.pdf', mime_type: 'application/pdf', data: 'SGVsbG8=' }] }), true],
   ['with files they refuse in a draft', item({ ...base, attachments: [{ filename: 'page.html', mime_type: 'text/html', data: 'SGVsbG8=' }, { filename: 'a:b.app' }] }), true],
+  ['with eleven files', item({ ...base, attachments: Array.from({ length: 11 }, (_, i) => ({ filename: i + '.csv', mime_type: 'text/csv', data: 'SGVsbG8=' })) }), true],
   ['signed', item({ ...base, html_body: 'Hello\n<div class="mcpemails-signature"><p>Ann</p></div>' }), true],
   ['HTML with controls', item({ ...base, html_body: '<p>\u0000\u202aHi&#0;&#8203;</p><hr><img src=x>' }), true],
   ['reply-to and alias', item({ ...base, reply_to: 'b@example.org', from: 'c@example.org' }), true],
   ['saved draft', item({ inbox_id: mailboxId, draft_id: 'd', draft_digest: 'a'.repeat(64), draft_snapshot: snapshot }, 'draft_send'), true],
+  ['saved draft without files', item({ inbox_id: mailboxId, draft_id: 'd', draft_digest: 'a'.repeat(64),
+    draft_snapshot: { ...snapshot, attachments: [] } }, 'draft_send'), true],
   ['sender failed', item(base, 'email_send', 'sender_failed'), true],
   ['sender unverified', item(base, 'email_send', 'sender_unverified'), true],
   ['forward', item({ inbox_id: mailboxId, message_id: 'INBOX:7', to: base.to }, 'email_forward'), true],
+  ['forward with a file of its own', item({ inbox_id: mailboxId, message_id: 'INBOX:7', to: base.to,
+    attachments: [{ filename: 'plan.pdf', mime_type: 'application/pdf', data: 'SGVsbG8=' }] }, 'email_forward'), true],
   ['editable reply', item({ inbox_id: mailboxId, message_id: 'INBOX:7', body: 'Hello' }, 'email_reply'), true],
   ['editable saved draft', item({ inbox_id: mailboxId, draft_id: 'd', draft_digest: 'a'.repeat(64),
     draft_snapshot: { ...snapshot, body_html: null } }, 'draft_send'), true],
@@ -69,6 +76,33 @@ for (const [build, accepts] of Object.entries(builds)) {
     }));
   });
 }
+
+// What opens when a notification is held on an iPhone (notification-extension at the tags of builds 11 to 14, the same in all
+// of them). It shows a request that has a draft, with the number of files in that draft, and offers Approve when there are none.
+test('no released notification view says less than there is, or approves what it does not show', () => {
+  const shown = cases.filter(([name, attention]) => {
+    const [seen] = answerFor('older', { attention: [attention] } as unknown as Parameters<typeof answerFor>[1]).attention;
+    const { draft, ...rest } = attention!;
+    if (!draft || !('draft' in seen) || !seen.draft) {
+      assert.deepEqual(JSON.parse(JSON.stringify(seen)), rest, name);
+      return false;
+    }
+    assert.deepEqual(seen, attention);
+    assert.equal(seen.draft.attachments.length, attention!.files?.length ?? 0, name);
+    return true;
+  }).map(([name]) => name);
+  assert.deepEqual(shown, ['plain', 'with a file', 'signed', 'HTML with controls', 'reply-to and alias', 'saved draft without files',
+    'editable reply', 'formatted']);
+});
+
+// Swift can't ask this server, so the view of today's app is tested with its answers from a file (apps/mobile/tests/NotificationServiceTests.swift).
+test('the notification view of the app is tested with requests as this server presents them', () => {
+  const file = new URL('../../../../../mobile/tests/notification-requests.json', import.meta.url);
+  const text = '{\n' + cases.filter(([, , decidable]) => decidable)
+    .map(([name, attention]) => JSON.stringify(name) + ': ' + JSON.stringify(attention)).join(',\n') + '\n}\n';
+  if (process.env.WRITE_NOTIFICATION_REQUESTS) writeFileSync(file, text);
+  assert.equal(readFileSync(file, 'utf8'), text, 'Run again with WRITE_NOTIFICATION_REQUESTS=1, then the Swift tests.');
+});
 
 const at = '2026-12-16T10:00:00.123456+00:00';
 const direct = (values: Record<string, unknown>) => ({

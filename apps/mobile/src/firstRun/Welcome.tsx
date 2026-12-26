@@ -16,7 +16,7 @@ export function Welcome({ onStart, onRegister, onSignIn, onExit }: Props) {
       <Brand color={air.ink} />
       <Words beside={48} page={SKY_PAGE} accessibilityRole="header" style={[s.title, { color: air.ink }]}>{t("Email in your AI app")}</Words>
       <Text style={[s.promise, { color: air.body }]}>
-        {t("Connect your inbox to Claude, ChatGPT or another assistant. Ask it to find mail or write replies. You approve what goes out here.")}</Text>
+        {t("Connect your inbox to Claude, ChatGPT or another assistant. Ask it to find emails or write replies. You approve what goes out here.")}</Text>
       <Action label={t("Try an example")} testID="welcome-start" onPress={onStart} />
       <View style={[s.secondary, { backgroundColor: air.dark ? '#ffffff11' : '#ffffff70' }]}>
         <Action secondary label={t("Create account")} testID="welcome-register" onPress={onRegister} />

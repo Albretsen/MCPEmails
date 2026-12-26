@@ -30,10 +30,11 @@ const regular = createSession(developmentTools && environment === 'fixture' ? de
     keychainAccessible: SecureStore.WHEN_UNLOCKED_THIS_DEVICE_ONLY,
   }),
   // Every end of a session comes through here, whoever ended it.
-  remove() {
-    pushSessionEnded();
+  async remove() {
+    const cleaned = pushSessionEnded();
     wipeFiles();
-    return SecureStore.deleteItemAsync(key);
+    await SecureStore.deleteItemAsync(key);
+    await cleaned;
   },
   verify,
   known: id => known(environment, id),
@@ -160,7 +161,7 @@ export function useAuth(mode: 'automatic' | 'buttons' | 'regular' = 'regular') {
     setVerifyDecisions: session.setVerifyDecisions,
     /** What this person has on the phone. */
     kept: local ? passing : kept,
-    request: local?.request ?? regularRequest, methods, biometric: biometric === 'Biometrics' ? t(biometric) : biometric,
+    request: local?.request ?? regularRequest, methods, biometric: biometric === 'Biometrics' ? t('fingerprint or face') : biometric,
     retryMethods() { setMethods(undefined); retryMethods(n => n + 1); },
     signedOut: () => session.snapshot().status === 'signedOut',
     signInDevelopment: local?.controller.signInDevelopment,

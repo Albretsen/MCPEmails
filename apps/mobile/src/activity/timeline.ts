@@ -79,13 +79,13 @@ export function statusOf({ entry, requests }: Pick<Story, 'entry' | 'requests'>,
     case 'approved': return { state, text: t('Approved'), tone: 'green' };
     case 'scheduled': return { state, text: entry.sendAt ? scheduledFor(entry.sendAt, now) : t('Scheduled'), tone: 'blue' };
     case 'sending': return { state, text: t('Sending…'), tone: 'blue' };
-    case 'again': return { state, text: t('Requested again'), tone: 'blue' };
+    case 'again': return { state, text: t('Asked again'), tone: 'blue' };
     case 'expired': return { state, text: t('Expired'), tone: 'amber' };
     // Red and "Not sent" would invite sending it again.
     case 'unconfirmed': return { state, text: t('Not confirmed as sent'), tone: 'amber' };
     case 'failed': return { state, text: t('Not sent'), tone: 'error' };
     case 'rejected': return { state, text: t('Rejected'), tone: 'muted' };
-    case 'cancelled': return { state, text: t('Cancelled'), tone: 'muted' };
+    case 'cancelled': return { state, text: t('Canceled'), tone: 'muted' };
   }
 }
 
@@ -98,17 +98,17 @@ export type Step = { state: State | 'asked'; text: string; at?: string };
 export function stepsOf({ requests, sends, entry }: Story, now = new Date()): Step[] {
   const steps: Step[] = [];
   requests.forEach((row, index) => {
-    steps.push(index ? { state: 'again', text: t('Requested again'), at: row.createdAt }
+    steps.push(index ? { state: 'again', text: t('Asked again'), at: row.createdAt }
       : { state: 'asked', text: row.assistant ? t('Asked by {name}', { name: row.assistant }) : t('Asked for approval'), at: row.createdAt });
     const by = row.actor && { name: personIn(row.actor) };
     const at = row.updatedAt;
     if (row.status === 'expired') steps.push({ state: 'expired', text: t('Expired'), at });
     else if (row.status === 'rejected') steps.push({ state: 'rejected', text: by ? t('Rejected by {name}', by) : t('Rejected'), at });
-    else if (row.status === 'cancelled') steps.push({ state: 'cancelled', text: t('Cancelled'), at });
+    else if (row.status === 'cancelled') steps.push({ state: 'cancelled', text: t('Canceled'), at });
     else steps.push({ state: 'approved', text: by ? t('Approved by {name}', by) : t('Approved'), at });
   });
   // The new request is still waiting, or too long ago to be here.
-  if (entry.status === 'expired' && entry.renewedAs) steps.push({ state: 'again', text: t('Requested again') });
+  if (entry.status === 'expired' && entry.renewedAs) steps.push({ state: 'again', text: t('Asked again') });
   for (const row of sends) {
     const { state, text } = statusOf({ entry: row, requests }, now);
     const chosen = planned(row, requests);
@@ -152,7 +152,7 @@ export function reasonOf(entry: Pick<ActivityEntry, 'status' | 'outcomeUnknown' 
     case 'A recipient was refused. No email was sent.': return t('A recipient was refused. No email was sent.');
     case 'The sending limit was reached. No email was sent.': return t('The sending limit was reached. No email was sent.');
     case 'The email was too large. No email was sent.': return t('The email was too large. No email was sent.');
-    case 'The email provider could not be reached. No email was sent.': return t('The email provider couldn’t be reached. No email was sent.');
+    case 'The email provider could not be reached. No email was sent.': return t('Your email provider couldn’t be reached. No email was sent.');
     default: return entry.reason;
   }
 }

@@ -19,7 +19,7 @@ A draft is listed when both are true: `draft_lineage` has an open row for it, so
 - **IMAP:** the number of a deleted message can be reused, so the Message-ID or time must match. A draft that another mail app saved again gets a new number and leaves the list.
 - A draft waiting for approval is left out. It is in Attention. So is one that is approved and still queued (`scheduled_sends` pending or sending), because it is about to go out.
 - **Outlook** keeps a draft's id through the send, and the id then names the email in Sent Items. `isDraft: false` is answered as already sent, and the line is closed as sent.
-- When the database can't be read, the answer is a temporary error, never “no longer in your mailbox”.
+- When the database can't be read, the answer is a temporary error, never “no longer in the inbox”.
 - Each inbox has its own time limit. One that fails is named above the list and the others still show.
 - 30 a page, four inboxes at a time. The phone reads when the app opens, when it comes back after more than five minutes, on opening the tab at most once a minute, on pull, and never on a timer. A workspace without open assistant drafts contacts no mailbox. A search reads a limited number of the newest drafts and then offers older ones. Select keeps the search, and Select all takes the loaded matches only.
 

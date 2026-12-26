@@ -17,7 +17,7 @@ nodeMock.module('@/lib/mobile/auth', { namedExports: { MobileError, mobileContex
   if (!request.headers.has('authorization')) throw new MobileError(401);
   return { workspaceId: 'studio' };
 } } });
-nodeMock.module('@/lib/mobile/approvals', { namedExports: { changeApproval: () => {}, decideBatch: async () => {
+nodeMock.module('@/lib/mobile/approvals', { namedExports: { changeApproval: () => {}, loadRevision: () => {}, decideBatch: async () => {
   if (refused) throw refused;
   steps.push('decide');
   return { results: [{ id: 'a', outcome: 'done' }, { id: 'b', outcome: 'changed' }], mailboxes: ['one'] };

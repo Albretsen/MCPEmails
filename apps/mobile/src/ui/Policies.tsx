@@ -37,7 +37,7 @@ export function Policies({ disabled, onOpen }: { disabled?: boolean; onOpen?: ()
           if (part !== '{terms}' && part !== '{privacy}') return part;
           const terms = part === '{terms}';
           return <Text key={part} accessibilityRole="link" style={{ fontWeight: '600', color: air.blue }}
-            onPress={() => read(terms ? '/terms' : '/privacy')}>{terms ? t('Terms') : t('Privacy Policy')}</Text>;
+            onPress={() => read(terms ? '/terms' : '/privacy')}>{terms ? t('Terms') : t('Privacy policy')}</Text>;
         })}
       </Text>
       <ErrorText message={failed ? t("Couldn’t open your browser. Try again.") : null} />

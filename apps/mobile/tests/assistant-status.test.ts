@@ -104,7 +104,7 @@ test('an assistant is described by its own access, with a day and never a time o
   assert.deepEqual(assistantState('ChatGPT', { initialized: ['chatgpt'] }, now),
     { connected: true, used: false, scope: undefined, text: 'Connected to MCPEmails' });
   assert.equal(text({ initialized: ['other'] }, 'Other'), 'Connected to MCPEmails');
-  assert.deepEqual(assistantState('Claude', { initialized: [], disconnected: ['claude'] }, now), { connected: false, text: 'Disconnected' });
+  assert.deepEqual(assistantState('Claude', { initialized: [], disconnected: ['claude'] }, now), { connected: false, text: 'No longer connected' });
   assert.equal(assistantState('Claude', undefined, now), undefined);
   assert.deepEqual(knownAssistants({ initialized: ['cursor'], disconnected: ['claude'] }, now).map(({ name }) => name), ['Cursor', 'Claude']);
   assert.deepEqual(knownAssistants({ initialized: [] }, now), []);
@@ -126,7 +126,7 @@ test('each assistant has one thing to do next, until it has been used', async ()
   assert.deepEqual(assistants.filter(name => nextStep(name) === 'link'), ['Cursor', 'VS Code']);
   for (const name of assistants) {
     assert.ok(nextStep(name));
-    assert.equal(nextStep(name, { connected: false, text: 'Disconnected' }), nextStep(name));
+    assert.equal(nextStep(name, { connected: false, text: 'No longer connected' }), nextStep(name));
     // An API key has no chat to ask in.
     assert.equal(nextStep(name, connected), name === 'API / curl' ? undefined : 'try');
     assert.equal(nextStep(name, { ...connected, used: true }), undefined);

@@ -55,7 +55,7 @@ test('review groups both wire modes and a paused chat rule remains visible only 
     assert.equal(ruleOptions(policy, true, false).includes('chat'), policy === 'chat');
     assert.deepEqual(ruleOptions(policy, false, false), ['dashboard', 'inline', 'chat', 'off']);
   }
-  assert.match(ruleText('chat', true, false)[0], /inactive/);
+  assert.match(ruleText('chat', true, false)[0], /turned off/);
 });
 
 test('a page is called what the row that opens it says, wherever it is opened from', () => {

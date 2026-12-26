@@ -350,7 +350,7 @@ export function Dashboard({ auth, workspace, joined, guide, switchAccount, onRea
     || <View style={{ flex: 1, backgroundColor: air.page }}>{left && <Loading />}</View>);
   // No title bar above this one, so it clears the clock itself. iOS insets the page.
   if (!data) return shown(<View style={{ flex: 1, backgroundColor: air.page, paddingTop: Platform.OS === 'android' ? inset.top : 0 }}><Page>
-    <LoadProblem id="retry-account" title={openingState === 'failed' ? t('Couldn’t open this request') : t('Can’t load this account')}
+    <LoadProblem id="retry-account" title={openingState === 'failed' ? t('Couldn’t open this request') : t('Couldn’t open your account')}
       retry={() => { if (stale) opening?.clear(); refresh(); }} />
     <SignOut signOut={signOut} />
   </Page></View>);
@@ -490,7 +490,7 @@ export function Dashboard({ auth, workspace, joined, guide, switchAccount, onRea
           AccessibilityInfo.announceForAccessibility(practiceReceipt(decision));
         }} />}
       </Stack.Screen>
-      <Stack.Screen name="ApprovalSetup" options={{ title: t('Approval setup') }} listeners={{ beforeRemove: () => setPracticed(undefined) }}>
+      <Stack.Screen name="ApprovalSetup" options={{ title: t('Set up approvals') }} listeners={{ beforeRemove: () => setPracticed(undefined) }}>
         {({ navigation }) => live ? <ApprovalSetup auth={auth} store={{ ...state, data }} {...{ refresh, refreshing }}
           practice={{ open: () => navigation.navigate('Practice'), answer: practiced }}
           connect={canConnect ? () => browser.start('inbox', navigation.isFocused) : undefined}

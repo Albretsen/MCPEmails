@@ -6,7 +6,7 @@ import type { allowClient, Rule, RuleAction, Rules } from './allow.ts';
 /** What a row says below the recipients. The switch beside it already says whether it is on. */
 export function ruleLine(rule: Rule, on: boolean): { detail?: string; status?: MailStatus } {
   if (on) return { detail: t('{used} of {count} sent today', { used: rule.usedToday, count: rule.dailyLimit }) };
-  if (rule.state === 'paused') return { status: { text: t('Turned off after repeated send failures'), tone: 'amber' } };
+  if (rule.state === 'paused') return { status: { text: t('Turned off because several emails couldn’t be sent'), tone: 'amber' } };
   return { detail: t('These forwards wait for approval.') };
 }
 

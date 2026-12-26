@@ -11,7 +11,7 @@ export function sendingState(store: Store, box: Mailbox): { text: string; asks: 
   const rule = displayedRule(store, box);
   const stops = asks(rule, store.data.chatEnabled);
   return {
-    text: !stops ? t('Sends without asking') : rule === 'chat' ? t('Asks you in chat') : t('Asks you first'),
+    text: !stops ? t('Sends without asking') : rule === 'chat' ? t('Asks you in the chat') : t('Asks you first'),
     asks: stops, page: { name: 'Sending rule', mailboxId: box.id },
   };
 }
