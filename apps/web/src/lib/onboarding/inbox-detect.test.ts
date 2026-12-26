@@ -56,6 +56,8 @@ test('the address must be complete before anything is detected', () => {
   assert.equal(isCompleteAddress('me@gmail.'), false);
   assert.equal(isCompleteAddress('me@gmail.com'), true);
   assert.equal(detectFromAddress('me@gmail.'), null);
+  for (const whole of ['post@bjørnsen.no', 'post@xn--bjrnsen-r1a.no', 'a@почта.рф', 'a@xn--80a1acny.xn--p1ai', 'a@भारत.भारत']) assert.equal(isCompleteAddress(whole), true, whole);
+  for (const not of ['a@firma.n', 'a@firma.12', 'a@fir ma.no', 'a@fir_ma.no', 'a@.no', '@firma.no']) assert.equal(isCompleteAddress(not), false, not);
 });
 
 test('consumer domains are detected in the browser from the table', () => {

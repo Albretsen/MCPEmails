@@ -13,8 +13,13 @@ const LIMIT_MS = 9000;
 
 const answers = new Map<string, Promise<InboxDetection>>();
 
+/** bjørnsen.no is xn--bjrnsen-r1a.no in DNS, and the route takes nothing else. */
+function nameInDns(domain: string): string {
+  try { return new URL(`https://${domain}`).hostname; } catch { return domain; }
+}
+
 async function ask(domain: string): Promise<InboxDetection> {
-  const res = await fetch(`/api/onboarding/detect?domain=${encodeURIComponent(domain)}`, {
+  const res = await fetch(`/api/onboarding/detect?domain=${encodeURIComponent(nameInDns(domain))}`, {
     headers: { Accept: 'application/json' },
     signal: AbortSignal.timeout?.(LIMIT_MS),
   });

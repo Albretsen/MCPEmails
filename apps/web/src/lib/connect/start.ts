@@ -83,6 +83,11 @@ const KIND_BY_CARD: Readonly<Record<string, InboxKind>> = {
  */
 const LOGIN_IS_ANOTHER_ADDRESS = new Set<InboxKind>(['icloud', 'yahoo']);
 
+/** The address in what was typed or pasted: "Ada <ada@firm.example>", or one with the full stop of its sentence. */
+export function addressIn(text: string): string {
+  return (/<([^<>]*@[^<>]*)>/.exec(text)?.[1] ?? text).trim().replace(/[.,;]+$/, '');
+}
+
 /** A mailbox MCPEmails cannot reach at all: the first screen says so and stays. */
 export function noticeFor(detection: InboxDetection | null): 'proton' | 'microsoft365_china' | null {
   return detection && isUnsupportedKind(detection.kind) ? (detection.kind as 'proton' | 'microsoft365_china') : null;

@@ -22,6 +22,12 @@ test('two callers, one request, the same answer', async (t) => {
   assert.deepEqual(asked, ['/api/onboarding/detect?domain=one.example']);
 });
 
+test('a domain with other letters is asked for by its name in DNS', async (t) => {
+  const asked = stub(t, () => ok({ detection: { kind: 'imap' } }));
+  await detectRemote('bjørnsen.example');
+  assert.deepEqual(asked, ['/api/onboarding/detect?domain=xn--bjrnsen-r1a.example']);
+});
+
 test('no answer rejects, and the next try asks again', async (t) => {
   let reply: unknown = { ok: false, status: 429, json: async () => ({}) };
   const asked = stub(t, () => reply);
