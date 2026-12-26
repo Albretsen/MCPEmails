@@ -37,6 +37,7 @@
 import assert from 'node:assert/strict';
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { createRequire } from 'node:module';
+import { execFileSync } from 'node:child_process';
 import path from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
@@ -439,12 +440,28 @@ test('private mail requests pin the region and preserve authorization', async (t
     assert.equal(sent.headers.get('authorization'), 'Bearer test');
     assert.equal(sent.headers.get('x-region'), 'eu-central-1');
     assert.equal(sent.redirect, 'error');
+    await mailEdgeFetch(project + '/functions/v1/client-api/mobile-drafts', options);
+    assert.equal(fetchMock.mock.calls[2].arguments[1].headers.get('x-region'), 'eu-central-1');
+    assert.throws(() => mailEdgeFetch(project + '/functions/v1/system-notify/x', options));
     assert.throws(() => mailEdgeFetch('https://wrong.invalid/functions/v1/mcp-server/test', options));
-    assert.equal(fetchMock.mock.calls.length, 2);
+    assert.equal(fetchMock.mock.calls.length, 3);
   } finally {
     for (const [k, v] of Object.entries(saved)) {
       if (v === undefined) delete process.env[k];
       else process.env[k] = v;
     }
   }
+});
+
+// With MCP_EU_ROUTING=enforce, a call that does not ask for Frankfurt gets a 503.
+test('no server code calls an edge function without mailEdgeFetch', () => {
+  const files = execFileSync('git', ['ls-files', 'app', 'src'], { cwd: WEB_ROOT, encoding: 'utf8' }).split('\n')
+    .filter((file) => /\.(ts|tsx|js|mjs)$/.test(file) && !/\.test\./.test(file));
+  assert.ok(files.length > 100);
+  const unpinned = files.filter((file) => {
+    const source = readSource(file);
+    return /\bfetch\([^;]{0,80}\/functions\/v1\//.test(source)
+      || (/\/functions\/v1\//.test(source) && !/deploy\/mail-edge\.ts$/.test(file) && !source.includes('mailEdgeFetch('));
+  });
+  assert.deepEqual(unpinned, []);
 });
