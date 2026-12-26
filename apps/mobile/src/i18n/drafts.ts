@@ -17,7 +17,7 @@ export default {
   "Save my text": ["Lagre teksten min","Guardar mi texto","Enregistrer mon texte","保存我的文字","Meinen Text speichern","Salvar meu texto","自分の文章を保存","Salva il mio testo","내 글 저장"],
   "Not yet": ["Ikke ennå","Todavía no","Pas encore","暂不","Noch nicht","Ainda não","まだしない","Non ancora","아직 아니요"],
   "Use the other version": ["Bruk den andre versjonen","Usar la otra versión","Utiliser l’autre version","使用另一个版本","Andere Version verwenden","Usar a outra versão","別のバージョンを使う","Usa l’altra versione","다른 버전 사용"],
-  "Choose a version": ["Velg en versjon","Elegir una versión","Choisir une version","选择版本","Version auswählen","Escolher uma versão","バージョンを選択","Scegli una versione","버전 선택"],
+  "Choose a version": ["Velg en versjon","Elegir una versión","Choisir une version","选择版本","Version wählen","Escolher uma versão","バージョンを選択","Scegli una versione","버전 선택"],
   "Drafts": ["Utkast","Borradores","Brouillons","草稿","Entwürfe","Rascunhos","下書き","Bozze","초안"],
   "Draft": ["Utkast","Borrador","Brouillon","草稿","Entwurf","Rascunho","下書き","Bozza","초안"],
   "No drafts": ["Ingen utkast","Sin borradores","Aucun brouillon","没有草稿","Keine Entwürfe","Nenhum rascunho","下書きはありません","Nessuna bozza","초안 없음"],
