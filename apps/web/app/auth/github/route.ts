@@ -1,4 +1,4 @@
-import { publicRequestUrl } from '@/lib/deploy/direct-staging';
+import { safeReturnPath } from '@/lib/auth/safe-path.mjs';
 import { connectorFragment } from '@/lib/auth/connector-return.mjs';
 import { NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
@@ -9,8 +9,8 @@ import {
 import { ssoRequiredRedirect } from '@/lib/sso/oauth-start-guard';
 
 export async function GET(request: Request) {
-  const { origin, searchParams } = publicRequestUrl(request.url);
-  const next = searchParams.get('next');
+  const { origin, searchParams } = new URL(request.url);
+  const next = safeReturnPath(searchParams.get('next'));
 
   // A company that enforces SSO refuses this sign-in in the Supabase auth
   // hook anyway; with the typed address we can say so before the detour.
@@ -18,7 +18,7 @@ export async function GET(request: Request) {
   if (ssoRedirect) return NextResponse.redirect(ssoRedirect);
 
   const callbackUrl = new URL('/auth/callback', origin);
-  if (next && next.startsWith('/')) {
+  if (next) {
     callbackUrl.searchParams.set('next', next);
   }
   if (searchParams.has('acq')) {

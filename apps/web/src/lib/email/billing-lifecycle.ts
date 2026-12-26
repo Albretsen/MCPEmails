@@ -92,8 +92,8 @@
  * fail in.
  *   NEXT_PUBLIC_APP_URL   Base URL for the dashboard links.
  *
- * LOCALE. Every template exists in en, nb, de, pt, ja, es, fr, it and ko
- * (src/lib/email/billing-copy, one file per language; zh reads English). The
+ * LOCALE. Every template exists in en, nb, de, pt, ja, es, fr, it, ko and zh
+ * (src/lib/email/billing-copy, one file per language). The
  * language is the owner's `workspaces.acquisition_locale`, looked up by the
  * dispatcher at send time and handed in as `payload.locale`
  * (src/lib/email/email-locale.ts). The interface language itself never reaches
@@ -2523,7 +2523,7 @@ export function composeBillingEmail(
 
 function getResend(): Resend | null {
   const key = process.env.RESEND_API_KEY;
-  return key ? createResend(key, undefined, undefined, 'account') : null;
+  return key ? createResend(key) : null;
 }
 
 /** Keep anything unexpected out of the logs verbatim; short safe strings only. */

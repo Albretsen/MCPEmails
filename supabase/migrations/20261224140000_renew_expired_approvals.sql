@@ -17,7 +17,11 @@
 --
 -- DEPLOY ORDER: before the web app that renews. Without this the key keeps
 -- pointing at the expired request, and a retry could queue a second copy.
--- Idempotent: safe to re-run.
+-- Idempotent: safe to re-run. Waits at most 3 seconds for each of the two tables
+-- it locks (send_approvals and users), and changes nothing if it gives up.
+
+BEGIN;
+SET LOCAL lock_timeout = '3s';
 
 ALTER TABLE public.send_approvals
   ADD COLUMN IF NOT EXISTS renewed_by uuid REFERENCES public.users(id) ON DELETE SET NULL;
@@ -102,3 +106,5 @@ DROP TRIGGER IF EXISTS mobile_skip_renewer ON public.send_approvals;
 CREATE TRIGGER mobile_skip_renewer AFTER INSERT ON public.send_approvals
   FOR EACH ROW WHEN (NEW.renewed_by IS NOT NULL)
   EXECUTE FUNCTION public.mobile_skip_renewer();
+
+COMMIT;

@@ -1,4 +1,4 @@
-import { mailEdgeFetch, mailEdgeHeaders } from '@/lib/deploy/mail-edge';
+import { mailEdgeFetch } from '../deploy/mail-edge.ts';
 import { cleanOriginal, type OriginalView } from './original';
 
 const SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_URL ?? process.env.SUPABASE_URL ?? '';
@@ -15,7 +15,7 @@ async function post(body: Record<string, unknown>, timeout: number): Promise<Res
   try {
     const upstream = await mailEdgeFetch(`${SUPABASE_URL}/functions/v1/mcp-server/approval-original`, {
       method: 'POST',
-      headers: mailEdgeHeaders(serviceKey),
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${serviceKey}` },
       redirect: 'error',
       body: JSON.stringify(body),
       signal: AbortSignal.timeout(timeout),

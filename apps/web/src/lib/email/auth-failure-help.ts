@@ -467,7 +467,7 @@ const ORANGE_IMAP =
 const MAIL_RU_HELP = 'https://help.mail.ru/mail/login/mailer/';
 const QQ_HELP = 'https://help.mail.qq.com/detail/106/985';
 const MAIL_COM_IMAP = 'https://support.mail.com/pop-imap/index.html';
-const ZOHO_IMAP = 'https://www.zoho.com/mail/help/imap-access.html';
+export const ZOHO_IMAP = 'https://www.zoho.com/mail/help/imap-access.html';
 const YANDEX_IMAP = 'https://yandex.com/support/yandex-360/customers/mail/en/mail-clients/others.html';
 const IONOS_HELP = 'https://www.ionos.com/help/email/general-topics/ionos-mail-server-details-for-imap-pop3-and-smtp/';
 const TELEKOM_EMAIL_CENTER = 'https://email.t-online.de';
@@ -683,7 +683,10 @@ export const CONNECT_FIX_PROVIDERS: readonly FixProvider[] = [
     presetIds: ['gmx', 'gmx-com'],
     credential: {
       steps: ['connect.fix.gmx.imap', 'connect.fix.gmx.twoFactor'],
-      links: [{ id: 'gmx_imap', labelKey: 'connect.fix.link.imapSetting', url: 'https://hilfe.gmx.net/pop-imap/einschalten.html' }],
+      links: [
+        { id: 'gmx_imap', labelKey: 'connect.fix.link.imapSetting', url: 'https://hilfe.gmx.net/pop-imap/einschalten.html' },
+        { id: 'gmx_app_passwords', labelKey: 'connect.fix.link.appPasswords', url: 'https://hilfe.gmx.net/sicherheit/2fa/anwendungsspezifisches-passwort.html' },
+      ],
     },
     imapDisabled: {
       steps: ['connect.fix.gmx.imap'],
@@ -697,7 +700,10 @@ export const CONNECT_FIX_PROVIDERS: readonly FixProvider[] = [
     presetIds: ['web-de'],
     credential: {
       steps: ['connect.fix.gmx.imap', 'connect.fix.gmx.twoFactor'],
-      links: [{ id: 'web_de_imap', labelKey: 'connect.fix.link.imapSetting', url: 'https://hilfe.web.de/pop-imap/einschalten.html' }],
+      links: [
+        { id: 'web_de_imap', labelKey: 'connect.fix.link.imapSetting', url: 'https://hilfe.web.de/pop-imap/einschalten.html' },
+        { id: 'web_de_app_passwords', labelKey: 'connect.fix.link.appPasswords', url: 'https://hilfe.web.de/sicherheit/2fa/anwendungsspezifisches-passwort.html' },
+      ],
     },
     imapDisabled: {
       steps: ['connect.fix.gmx.imap'],
@@ -1243,10 +1249,26 @@ export function connectFix(input: ConnectFixInput): ConnectFix | null {
     const fixProvider = findFixProvider({ card, email: input.email, host: generic ? normalizeHost(input.imapHost) || host : null });
     const values = { provider: fixProvider?.label ?? label };
 
+    // A provider with steps of its own before the password
+    // (connect-step-zero.ts) but no row in the table above.
+    const guide = generic && !fixProvider ? findStepZeroGuide({ email: input.email, host: normalizeHost(input.imapHost) || host }) : null;
+    const guideLinks: FixLink[] = guide?.url
+      ? [{
+          id: `${guide.id}_${guide.helpPage ? 'help' : 'settings'}`,
+          labelKey: guide.helpPage ? 'connect.fix.link.providerHelp' : 'connect.step0.openSettings',
+          url: guide.url,
+          values: { provider: guide.label },
+        }]
+      : [];
+
     if (reason === 'imap_disabled') {
       const block = fixProvider?.imapDisabled;
       if (fixProvider && block) {
         return { ...base, row: `${fixProvider.id}_imap_disabled`, provider: fixProvider.id, steps: lines(block.steps, values), links: withValues(block.links, values) };
+      }
+      // The switch and the credential come together there.
+      if (guide?.helpPage) {
+        return { ...base, row: `guide_${guide.id}_imap_disabled`, provider: null, steps: stepZeroLines(guide), links: guideLinks };
       }
       return { ...base, row: 'imap_disabled', provider: null, steps: [{ key: 'connect.imapDisabledDetail' }], links: [] };
     }
@@ -1309,19 +1331,15 @@ export function connectFix(input: ConnectFixInput): ConnectFix | null {
       };
     }
 
-    // A provider with steps of its own before the password
-    // (connect-step-zero.ts) but no row above, Naver and Kakao among them:
-    // those steps, not the own-domain advice below about hosting panels.
-    const guide = generic ? findStepZeroGuide({ email: input.email, host: normalizeHost(input.imapHost) || host }) : null;
+    // Naver, Kakao, NetEase and others: their own steps, not the own-domain
+    // advice below about hosting panels.
     if (guide) {
       return {
         ...base,
         row: `guide_${guide.id}`,
         provider: null,
         steps: stepZeroLines(guide),
-        links: guide.url
-          ? [{ id: `${guide.id}_settings`, labelKey: 'connect.step0.openSettings', url: guide.url, values: { provider: guide.label } }]
-          : [],
+        links: guideLinks,
         passwordProblem: true,
         showsUsernameField: guide.id === 'domeneshop',
       };

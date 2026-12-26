@@ -51,8 +51,8 @@
       "p": "Choose IMAP / SMTP and add your IONOS address and the mailbox password. The hosts shown above are the ionos.com ones: for a mailbox from ionos.de, use imap.ionos.de and smtp.ionos.de instead, and for ionos.co.uk the .co.uk names."
     },
     {
-      "h": "Paste the MCP URL into your AI",
-      "p": "Drop https://mcpemails.com/api/mcp into Claude, Cursor or ChatGPT, authorize, and your agent has the inbox."
+      "h": "Test one inbox",
+      "p": "In ChatGPT, connect <b>Any Mailbox</b>. In Claude, add https://mcpemails.com/api/mcp as a custom connector. Choose read-only access and ask “Which inboxes can you see? List the three newest subjects in my Inbox.”"
     }
   ],
   "gotchas": [

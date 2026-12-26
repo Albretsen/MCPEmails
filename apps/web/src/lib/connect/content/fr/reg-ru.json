@@ -48,8 +48,8 @@
       "p": "Choisissez IMAP / SMTP et saisissez l'adresse complète, par exemple info@your.domain, avec le mot de passe de la boîte. Pour un domaine .рф, saisissez la partie domaine en Punycode, comme le font les propres instructions iOS de REG.RU. L'hôte <code>mail.hosting.reg.ru</code> est prérempli dans les deux sens, avec 993 et SSL pour IMAP et 465 et SSL pour SMTP, et a été vérifié par une connexion TLS réelle."
     },
     {
-      "h": "Collez l'URL MCP dans votre IA",
-      "p": "Collez https://mcpemails.com/api/mcp dans Claude, Cursor ou ChatGPT, autorisez, et votre agent a la boîte."
+      "h": "Tester l’accès",
+      "p": "Dans ChatGPT, choisissez Any Mailbox. Dans Claude, ajoutez https://mcpemails.com/api/mcp comme connecteur personnalisé. Accordez un accès en lecture seule et demandez quelles boîtes sont accessibles."
     }
   ],
   "gotchas": [

@@ -17,7 +17,7 @@
     "meta0": "1 个收件箱永久免费",
     "meta1": "限定范围的 API 密钥，一键撤销",
     "meta2": "邮件实时获取，从不存储",
-    "answer": "向 https://mcpemails.com/api/mcp POST JSON-RPC 2.0 请求，并带上一个 Authorization Bearer 标头，其中是仪表盘中的 API 密钥。支持的方法有 initialize、tools/list、tools/call、prompts/list 和 prompts/get。"
+    "answer": "向 https://mcpemails.com/api/mcp POST JSON-RPC 2.0 请求，并带上一个 Authorization Bearer 标头，其中是仪表盘中的 API 密钥。支持的方法有 initialize、ping、tools/list、tools/call、prompts/list、prompts/get、resources/list、resources/read 和 resources/templates/list。"
   },
   "method": {
     "title": "脚本或原始 HTTP 客户端如何连接：限定范围的 API 密钥",
@@ -52,16 +52,16 @@
     },
     {
       "h": "耗时操作确实很耗时",
-      "p": "在生产环境中观察到，对大型邮箱执行一次 search-and-move 大约需要 152 秒，而代理在自行放弃前最多允许 270 秒。请按这个量级设置客户端超时，而不是通常的几秒钟，否则你会取消那些马上就要成功的操作。"
+      "p": "批量移动或删除会运行约 25 秒，然后返回已完成的部分，并带有 <code>partial</code> 和 <code>remaining_message_ids</code>。用这些 id 再次调用即可。对任何可能运行较久的调用，请发送 <code>Accept: application/json, text/event-stream</code>，答复会以一个 <code>data:</code> 事件返回。仅使用 JSON 时，服务器在约 105 秒后返回 504，而工作仍在继续，因此重试写操作时只能使用同一个幂等键。"
     },
     {
-      "h": "没有任何方向的推送",
-      "p": "没有 webhook，没有服务器主动发起的事件，也没有需要注册的回调 URL。要对新邮件作出反应，就得轮询，例如以你的工作流所需的间隔，调用 <code>email_read</code> 并设置 <code>action: \"list\"</code>，只看未读邮件。速率限制按每个密钥在每分钟、每小时和每天的窗口内生效，窗口大小按你的套餐确定。"
+      "h": "新邮件：轮询，或在 Pro 和 Business 套餐上使用 webhook",
+      "p": "端点只响应请求。要对新邮件作出反应，可以轮询，例如以你的工作流所需的间隔，调用 <code>email_read</code> 并设置 <code>action: \"list\"</code>，只看未读邮件。在 Pro 和 Business 套餐上，也可以改为在控制台注册一个 HTTPS URL，邮件到达时 MCPEmails 会向它发送带签名的 POST，通常在两分钟左右。详见 mcpemails.com/docs/api。速率限制按每个密钥在每分钟、每小时和每天的窗口内生效，窗口大小按你的套餐确定。"
     }
   ],
   "limits": [
     "请求按每个密钥在每分钟、每小时和每天的窗口内限速，窗口大小按你的套餐确定。429 响应带有 Retry-After。",
-    "服务器只做请求与响应。没有 webhook，也没有服务器主动发起的事件，所以新邮件永远不会自己唤醒你的智能体。要对新到的邮件作出反应，请按计划轮询。",
+    "MCP 端点只做请求与响应。要对新到的邮件作出反应，请按计划轮询；在 Pro 和 Business 套餐上，也可以注册 webhook：邮件到达时，MCPEmails 会向你的 HTTPS URL 发送 POST，通常在两分钟左右。",
     "每次调用都会从你的邮箱服务商实时获取邮件，从不存储。我们只保存加密后的 OAuth 令牌或应用专用密码，因此令牌一经撤销或邮箱密码一经更改，访问会立即终止。"
   ],
   "faq": [
@@ -71,7 +71,7 @@
     },
     {
       "q": "支持哪些 JSON-RPC 方法？",
-      "a": "initialize、tools/list、tools/call、prompts/list 和 prompts/get。成功的结果除了人类可读的内容外，还带有一个有类型的 structuredContent 对象，脚本应当读取的正是它。"
+      "a": "initialize、ping、tools/list、tools/call、prompts/list、prompts/get、resources/list、resources/read 和 resources/templates/list。成功的结果除了人类可读的内容外，还带有一个有类型的 structuredContent 对象，脚本应当读取的正是它。"
     },
     {
       "q": "如何让重试变得安全？",

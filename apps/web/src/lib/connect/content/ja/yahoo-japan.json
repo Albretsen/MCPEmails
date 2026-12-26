@@ -41,8 +41,8 @@
       "p": "IMAP / SMTPを選び、@yahoo.co.jpのアドレスとYahoo! JAPAN IDのパスワードを入力します。ホストとポートは入力済みで、実際のTLS接続で確認した値です。アドレスが拒否されたら、ユーザー名欄にYahoo! JAPAN IDを入れて試してください。Yahoo! JAPANが案内しているもう1つの形式です。"
     },
     {
-      "h": "MCP URLをAIクライアントに貼り付ける",
-      "p": "https://mcpemails.com/api/mcpをClaude、Cursor、ChatGPTに貼り付けて認可すれば、エージェントがYahoo!メールの閲覧、検索、送信、返信、転送、予約送信、整理をできるようになります。"
+      "h": "アクセスを確認する",
+      "p": "ChatGPT では Any Mailbox を選びます。Claude では https://mcpemails.com/api/mcp をカスタムコネクタとして追加します。最初は読み取り専用にして、どのメールボックスにアクセスできるか聞いてみましょう。"
     }
   ],
   "gotchas": [

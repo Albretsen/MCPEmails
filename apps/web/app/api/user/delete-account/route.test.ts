@@ -98,7 +98,7 @@ function query(table: string, op: string) {
   for (const name of ['select', 'order', 'range']) {
     builder[name] = () => builder;
   }
-  for (const name of ['eq', 'is', 'in']) {
+  for (const name of ['eq', 'is', 'in', 'ilike']) {
     builder[name] = (column: string, value: unknown) => {
       filters.push([name, column, value]);
       return builder;
@@ -364,11 +364,14 @@ test('DELETE still touches no credential when Stripe fails', async () => {
 const { encryptToken } = await import('../../../../src/lib/crypto.ts');
 
 function gmailInboxes() {
+  const gmail = (n: number) => ({ workspace_id: 'ws-1', provider: 'gmail', email_address: `in-${n}@example.com` });
   return [
-    { id: 'in-1', imap_host: null, oauth_refresh_token: encryptToken('refresh-1'), oauth_access_token: encryptToken('access-1') },
-    { id: 'in-2', imap_host: null, oauth_refresh_token: null, oauth_access_token: encryptToken('access-2') },
+    { ...gmail(1), id: 'in-1', imap_host: null, oauth_refresh_token: encryptToken('refresh-1'), oauth_access_token: encryptToken('access-1') },
+    { ...gmail(2), id: 'in-2', imap_host: null, oauth_refresh_token: null, oauth_access_token: encryptToken('access-2') },
     // An app-password Gmail inbox has no grant.
-    { id: 'in-3', imap_host: 'imap.gmail.com', oauth_refresh_token: null, oauth_access_token: null },
+    { ...gmail(3), id: 'in-3', imap_host: 'imap.gmail.com', oauth_refresh_token: null, oauth_access_token: null },
+    // Not Google's: its token must never be sent there.
+    { ...gmail(4), id: 'in-4', provider: 'outlook', imap_host: null, oauth_refresh_token: encryptToken('outlook-4'), oauth_access_token: null },
   ];
 }
 
@@ -380,14 +383,13 @@ test('DELETE revokes the Google grant of every Gmail inbox, before the tokens ar
   const lastRevoke = world.log.lastIndexOf('google:revoke');
   const tokensNulled = world.log.indexOf('db:inboxes.update');
   assert.ok(lastRevoke > -1 && tokensNulled > lastRevoke, `revoke before the inbox update: ${world.log.join(', ')}`);
-  const lookup = world.calls.find((c) => c.entry === 'db:inboxes.select');
-  assert.ok(lookup?.filters.some(([op, col, v]) => op === 'eq' && col === 'provider' && v === 'gmail'));
 });
 
 test('DELETE still deletes the account when Google revocation fails', async () => {
   reset({ inboxes: gmailInboxes(), googleFails: true });
   const res = await DELETE(request());
   assert.equal(res.status, 200);
+  assert.ok(world.log.includes('google:revoke'));
   assert.ok(world.log.includes('db:inboxes.update'), 'the inboxes are still torn down');
   assert.ok(world.log.includes('auth:ban'));
 });

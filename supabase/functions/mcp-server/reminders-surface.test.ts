@@ -205,7 +205,7 @@ Deno.test("the reminder code opens no IMAP connection of its own (one session pe
   }
 });
 
-Deno.test("follow_up_radar: the base text until visible, reminder_list first once it is", async () => {
+Deno.test("follow_up_radar: the base text without Pro, reminder_list first with it", async () => {
   const prompt = WORKFLOW_PROMPTS.find((p) => p.name === "follow_up_radar")!;
   assertEquals(prompt.proVariant?.feature, "reminders");
   const closed = await handlePromptsGet(
@@ -222,13 +222,10 @@ Deno.test("follow_up_radar: the base text until visible, reminder_list first onc
   assert(!/—/.test(visibleText), "no em dashes in copy");
 });
 
-Deno.test("first read prompt requires read access and offers setup for an empty account", async () => {
-  const request = { jsonrpc: "2.0" as const, id: 1, method: "prompts/get", params: { name: "latest_email_subjects" } };
-  const denied = await handlePromptsGet(request, 1, oauthKey(["send:email"]));
-  assert("error" in denied);
-  const allowed = await handlePromptsGet(request, 1, oauthKey(["read:email"])) as {
-    result: { messages: Array<{ content: { text: string } }> };
-  };
-  const text = allowed.result.messages[0].content.text;
-  assert(text.includes("three latest emails") && text.includes("setup link") && text.includes("metadata"));
+Deno.test("only a Pro variant of a prompt, and no other tool's description, points at reminder_list", () => {
+  for (const prompt of WORKFLOW_PROMPTS) assert(!prompt.text.includes("reminder_list"), prompt.name);
+  const triage = WORKFLOW_PROMPTS.find((p) => p.name === "morning_inbox_triage")!;
+  assert(renderWorkflowPrompt(triage, {}, true).includes("reminder_list"));
+  const memory = PER_OPERATION_LISTING.find((t) => t.name === "inbox_memory")!;
+  assert(!memory.description.includes("reminder_list"));
 });

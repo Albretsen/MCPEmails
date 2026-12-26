@@ -23,7 +23,7 @@ Nothing to install. `npx -y mcpemails` fetches the package on first run.
 
 Every client below uses the same three things: the command `npx`, the args `["-y", "mcpemails"]`, and your key in the `MCPEMAILS_API_KEY` environment variable. Replace `mcpe_your_key_here` with your own key.
 
-The five clients below are the common ones. Setup pages for thirteen clients, including ChatGPT, VS Code, Gemini CLI, Zed, JetBrains, Raycast, Warp and plain `curl`, live at [mcpemails.com/docs/clients](https://mcpemails.com/docs/clients).
+The five clients below are the common ones. Setup pages for every client we document, including ChatGPT, VS Code, Gemini CLI, Zed, JetBrains, Raycast, Warp and plain `curl`, live at [mcpemails.com/docs/clients](https://mcpemails.com/docs/clients).
 
 ### Claude Desktop
 
@@ -141,7 +141,7 @@ with an `Authorization: Bearer mcpe_...` header, or let it run the OAuth flow. C
 29 tools you call directly. Most take an `action` argument that selects the specific operation:
 
 - `inbox_list` - Lists the inboxes the key can reach, with each one's provider capabilities.
-- `email_read` - Lists, reads and searches messages, plus attachments and the original `.eml` (`list`, `read`, `read_batch`, `search`, `attachment`, `extract`, `original`).
+- `email_read` - Lists, reads and searches messages, plus conversations, attachments and the original `.eml` (`list`, `read`, `read_batch`, `thread`, `search`, `attachment`, `extract`, `original`, `invoice_status`). `send_status` says whether an earlier send went out.
 - `email_save_to_cloud` - Saves one attachment, or the whole message as a `.eml`, into your own Google Drive or OneDrive, server side, and returns the file's link. Grant `manage:folders` and connect the drive separately in Settings. After setup, confirm the save in the original chat. Use a unique `idempotency_key` per save and reuse it with the same credential and arguments for retries within 24 hours.
 - `email_organize` - Moves, copies, flags and archives messages you name by id (`move`, `move_batch`, `copy`, `copy_batch`, `flag`, `archive`).
 - `email_search_and_move` - Moves every message matching a search into a folder. Its own tool, and the destructive one, because a wrong filter relocates a whole inbox.
@@ -150,7 +150,7 @@ with an `Authorization: Bearer mcpe_...` header, or let it run the OAuth flow. C
 - `folder_list` - Lists folders, or labels on Gmail, with their IDs and message counts. Read-only.
 - `folder` - Creates, renames and deletes folders (`create`, `rename`, `delete`).
 - `draft_list` - Lists the drafts saved in the inbox, with their draft ids. Read-only.
-- `draft` - Creates, updates, sends and deletes drafts (`create`, `reply`, `update`, `send`, `delete`).
+- `draft` - Creates, updates, sends and deletes drafts (`create`, `reply`, `update`, `send`, `delete`), and makes an upload link for a file to attach (`upload_link`).
 - `schedule_list` - Lists what is queued for future delivery. Read-only.
 - `schedule` - Queues a message for future delivery, or cancels one (`create`, `cancel`).
 - `inbox_memory` - Read your last review, open window and saved shortcuts.
@@ -166,13 +166,13 @@ with an `Authorization: Bearer mcpe_...` header, or let it run the OAuth flow. C
 - `signature_set` - Sets the signature appended to outbound mail, and the sender name.
 - `automation_read` - Lists triage rules, reads one, shows run history, dry-runs a filter (`list`, `get`, `runs`, `preview`). Read-only.
 - `automation` - Creates and manages unattended triage rules, with no model in the loop (`create`, `update`, `enable`, `disable`, `delete`).
-- `contact_search` - Looks up contacts by scanning recent mail live, with no stored address book.
+- `contact_search` - Looks up people in recent mail, scanned live, and in any address book you have connected.
 - `draft_read` - Reads one unsent draft in full, for example after the user edited it in the draft editor card. Read-only.
 - `draft_editor_hide` - Hides or shows the in-chat draft editor card for one inbox or the whole workspace. A display preference only.
 
 A full-scope key sees 37 tools in `tools/list`: the 29 above plus eight app-only tools (`approval_*`, `bulk_*`, `draft_editor_save`, `card_automation`) that drive the cards your MCP client renders for a held send, a previewed bulk operation, a draft being edited or an automation rule. There are also 7 workflow prompts in `prompts/list`.
 
-Each tool is gated by the scopes on your API key, so a key issued with read scopes only cannot send or delete anything no matter what the agent asks for. Full reference at [mcpemails.com/docs](https://mcpemails.com/docs).
+Each tool is gated by the scopes on your API key, so a key issued with read scopes only cannot send or delete anything no matter what the agent asks for. Each inbox also has a sending rule in the dashboard: with **Review before sending**, every send waits until a person approves it, signed in on mcpemails.com. Full reference at [mcpemails.com/docs](https://mcpemails.com/docs).
 
 ## Options
 

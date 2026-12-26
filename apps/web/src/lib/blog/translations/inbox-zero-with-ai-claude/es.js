@@ -5,7 +5,7 @@ const translation = {
   coverAlt: 'Llega al inbox zero con IA: Claude clasifica, archiva y redacta respuestas en tu bandeja real a través de MCP',
   content: `El inbox zero siempre ha tenido el mismo problema: alcanzarlo te cuesta una hora que no tienes, y mañana vuelves a tener cincuenta sin leer. Un agente de IA cambia las cuentas. En lugar de ordenar tú los mensajes uno a uno, le dices a Claude qué significa "gestionado" y se ocupa de toda la bandeja a la vez: clasifica, archiva, etiqueta y redacta respuestas sobre tu correo *real*, en directo.
 
-Esta guía es la rutina: un bucle repetible que puedes ejecutar cada mañana, los prompts exactos que lo impulsan y la única regla que lo mantiene seguro (nunca se almacena nada). Da por hecho que Claude ya puede ver tu bandeja de entrada. Si todavía no puede, empieza por [cómo conectar Gmail con Claude](/blog/connect-gmail-to-claude) (o la [guía de Outlook y Microsoft 365](/blog/connect-outlook-microsoft-365-ai-agent-mcp)), que lleva unos dos minutos, y luego vuelve. Si usas iCloud, Fastmail u otro servidor IMAP, sigue en su lugar la [guía para conectar el correo a Claude](/blog/connect-claude-to-email).
+Esta guía es la rutina: un bucle repetible que puedes ejecutar cada mañana, los prompts exactos que lo impulsan y la única regla que lo mantiene seguro (el correo que lee Claude nunca se almacena). Da por hecho que Claude ya puede ver tu bandeja de entrada. Si todavía no puede, empieza por [cómo conectar Gmail con Claude](/blog/connect-gmail-to-claude) (o la [guía de Outlook y Microsoft 365](/blog/connect-outlook-microsoft-365-ai-agent-mcp)), que lleva unos dos minutos, y luego vuelve. Si usas iCloud, Fastmail u otro servidor IMAP, sigue en su lugar la [guía para conectar el correo a Claude](/blog/connect-claude-to-email).
 
 ## Por qué el "inbox zero" por fin es realista con IA
 
@@ -43,9 +43,9 @@ Esta es la parte que de verdad te ahorra la hora. Claude crea borradores reales 
 
 **5. Pospón el resto.**
 
-> "Programa un recordatorio de seguimiento para los dos hilos que no he decidido, para mañana por la mañana."
+> "Pospón los dos hilos que no he decidido hasta mañana a las 08:00."
 
-Todo lo que no puedas resolver recibe un aviso \`schedule\` para que salga de tu cabeza sin desaparecer de tu bandeja para siempre. Eso es el inbox zero: nada sin gestionar, nada olvidado.
+Todo lo que no puedas resolver se pospone con la herramienta \`reminder\`: sale de la bandeja y vuelve a la hora que fijes, así que sale de tu cabeza sin quedar olvidado. Posponer y los recordatorios de seguimiento están en los planes Pro y Business. Eso es el inbox zero: nada sin gestionar, nada olvidado.
 
 ## Conviértelo en un hábito, no en una tarea pesada
 

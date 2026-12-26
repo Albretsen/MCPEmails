@@ -43,8 +43,8 @@
       "p": "Choisissez IMAP / SMTP, saisissez votre adresse Disroot et votre mot de passe Disroot. Les serveurs sont préremplis avec <code>disroot.org</code> dans les deux sens. Les identifiants sont chiffrés au repos ; le courrier lui-même est récupéré en direct à chaque requête et n'est pas conservé."
     },
     {
-      "h": "Collez l'URL MCP dans votre IA",
-      "p": "Mettez https://mcpemails.com/api/mcp dans Claude, Cursor ou ChatGPT, autorisez, et votre agent a accès à la boîte."
+      "h": "Tester l’accès",
+      "p": "Dans ChatGPT, choisissez Any Mailbox. Dans Claude, ajoutez https://mcpemails.com/api/mcp comme connecteur personnalisé. Accordez un accès en lecture seule et demandez quelles boîtes sont accessibles."
     }
   ],
   "gotchas": [

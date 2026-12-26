@@ -50,7 +50,7 @@ const de = {
       items: [
         'Der Link öffnet die Seite von Microsoft selbst für die Administratoreinwilligung (`login.microsoftonline.com/organizations/v2.0/adminconsent`) für MCPEmails. Sie melden sich auf der Seite von Microsoft mit Ihrem geschäftlichen Microsoft-Konto an. MCPEmails sieht Ihr Passwort nie.',
         `Zum Genehmigen brauchen Sie eine Rolle, die mandantenweite Einwilligung für delegierte Berechtigungen erteilen darf. [Microsoft nennt](${MS_GRANT}) Administrator für privilegierte Rollen, Cloudanwendungsadministrator, Anwendungsadministrator und KI-Administrator, und ein Globaler Administrator kann es ebenfalls.`,
-        'Prüfen Sie die Berechtigungen und stimmen Sie zu. Die Genehmigung gilt einmal für die ganze Organisation. Jede Person meldet sich beim Verbinden trotzdem mit ihrem eigenen Konto an und erhält nur Zugriff auf ihr eigenes Postfach.',
+        'Prüfen Sie die Berechtigungen und stimmen Sie zu. Die Genehmigung gilt einmal für die ganze Organisation. Jede Person meldet sich beim Verbinden trotzdem mit ihrem eigenen Konto an und erreicht nur, was dieses Konto ohnehin öffnen kann.',
         'Danach landen Sie auf einer Seite von MCPEmails, die anzeigt, ob Microsoft die Genehmigung bestätigt hat. Mehr ist von Ihnen nicht nötig.',
         'Der Link selbst gewährt nichts. Er startet nur den Ablauf bei Microsoft, und in Ihrem Mandanten ändert sich nichts, bis Sie dort zustimmen.',
         `Lieber über das Admin Center? Wenn MCPEmails bereits unter **Entra ID**, **Enterprise apps**, **All applications** erscheint, öffnen Sie es, wählen Sie **Permissions** und klicken Sie auf **Grant admin consent**. [Die Anleitung von Microsoft](${MS_GRANT}) beschreibt diesen Weg.`,
@@ -64,7 +64,8 @@ const de = {
         '`Mail.Send` (delegiert): E-Mails als die angemeldete Person senden. `Mail.ReadWrite` deckt das Senden nicht ab, deshalb ist es eine eigene Berechtigung.',
         '`offline_access`: die Verbindung ohne erneute Anmeldung aufrechterhalten, bis die Person sie trennt oder der Zugriff entzogen wird.',
         'Bei der Anmeldung jeder Person fragt MCPEmails außerdem nach `openid`, `profile` und `email`, um Name und Adresse zu lesen. Einwilligungsrichtlinien schränken diese Anmeldegrundlagen nicht ein, deshalb sind sie nicht Teil der Admin-Genehmigung.',
-        'Jede Berechtigung ist delegiert. MCPEmails fragt nach keinen Anwendungsberechtigungen, handelt also nur für die angemeldete Person und kann keine anderen Postfächer in Ihrem Mandanten öffnen.',
+        'Jede Berechtigung ist delegiert. MCPEmails fordert keine Anwendungsberechtigungen an, handelt also nur für die angemeldete Person und erreicht nur, was sie ohnehin öffnen kann: ihr eigenes Postfach und ein freigegebenes Postfach, für das Exchange ihr Rechte gegeben hat.',
+        'Ein freigegebenes oder delegiertes Postfach braucht zwei weitere delegierte Berechtigungen, `Mail.ReadWrite.Shared` und `Mail.Send.Shared`. Eine Genehmigung für gewöhnliche Postfächer deckt sie nicht ab: Die Person setzt im Verbindungsfenster den Haken bei **Freigegebenes oder delegiertes Postfach** und bekommt einen neuen Genehmigungslink. Zum Lesen ist in Exchange Full Access nötig, zum Senden Send As oder Send on Behalf.',
         'Nachrichten werden für jede Anfrage live bei Microsoft abgerufen und nicht gespeichert. Das Token aus jeder Anmeldung wird verschlüsselt gespeichert, und die Daten liegen in Stockholm. Siehe [Sicherheit](/security).',
       ],
     },

@@ -83,8 +83,8 @@
       "p": "Elige IMAP / SMTP, añade tu dirección de OVH, los servidores de arriba y la contraseña para conectar la bandeja de forma segura."
     },
     {
-      "h": "Pega la URL MCP en tu IA",
-      "p": "Pon https://mcpemails.com/api/mcp en Claude, Cursor o ChatGPT, autoriza, y tu agente tendrá la bandeja."
+      "h": "Prueba el acceso",
+      "p": "En ChatGPT, elige Any Mailbox. En Claude, añade https://mcpemails.com/api/mcp como conector personalizado. Empieza con acceso de solo lectura y pregunta qué buzones puede ver."
     }
   ],
   "gotchas": [

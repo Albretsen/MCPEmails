@@ -21,17 +21,22 @@
 import {
   emailDomain,
   findMailHostPreset,
+  MAIL_HOST_PRESETS,
   prefillFromPreset,
   type MailHostPrefill,
 } from '../email-providers/host-presets.ts';
 import type { AutodiscoverSource } from '../email-providers/autodiscover.ts';
+import { mxHintFromRecords } from '../email-providers/mx-hints.ts';
 import { isMicrosoftConsumerDomain } from '../email-providers/microsoft-accounts.ts';
-import { findStepZeroGuide } from '../email/connect-step-zero.ts';
+import { CHINA_COMPANY_GUIDE, findStepZeroGuide, NETEASE_COMPANY_CODE, stepZeroSecret, type StepZeroGuide, type StepZeroSecret } from '../email/connect-step-zero.ts';
 
-/** The provider panels the inbox step knows. `imap` = any other mailbox. */
+/**
+ * The provider panels the inbox step knows. `imap` = any other mailbox.
+ * `microsoft365_china` = the 21Vianet edition, which cannot be connected.
+ */
 export const INBOX_KINDS = [
   'gmail', 'google_workspace', 'icloud', 'yahoo', 'aol', 'gmx', 'web_de',
-  'outlook', 'microsoft365', 'fastmail', 'zoho', 'yandex', 'proton', 'imap',
+  'outlook', 'microsoft365', 'microsoft365_china', 'fastmail', 'zoho', 'yandex', 'proton', 'imap',
 ] as const;
 export type InboxKind = (typeof INBOX_KINDS)[number];
 
@@ -147,9 +152,79 @@ export function kindFromProviderSlug(slug: string | null | undefined): InboxKind
   }
 }
 
+/**
+ * The Chinese choices in the provider list. Not kinds: each opens the IMAP
+ * panel, with that provider's servers and steps.
+ */
+export const CHINA_CHOICES = ['qq', 'netease', 'company'] as const;
+export type ChinaChoice = (typeof CHINA_CHOICES)[number];
+
+/** An IMAP panel to start on before an address says which mailbox it is. */
+export interface ImapStart {
+  /** The choice it stands for in the list, or null for a page without one. */
+  choice: ChinaChoice | null;
+  /** The table row (host-presets.ts) to fill in, or null for company mail. */
+  preset: string | null;
+}
+
+const IMAP_START_BY_SLUG: Readonly<Record<string, ImapStart>> = {
+  qq: { choice: 'qq', preset: 'qq' },
+  'netease-163': { choice: 'netease', preset: 'netease-163' },
+  'netease-126': { choice: 'netease', preset: 'netease-126' },
+  sina: { choice: null, preset: 'sina' },
+  aliyun: { choice: null, preset: 'aliyun-personal' },
+  'tencent-exmail': { choice: 'company', preset: 'tencent-exmail' },
+};
+
+/** The same slugs as kindFromProviderSlug, for the Chinese pages under /connect. */
+export function imapStartFromSlug(slug: string | null | undefined): ImapStart | null {
+  return IMAP_START_BY_SLUG[String(slug ?? '').toLowerCase()] ?? null;
+}
+
+export function imapStartForChoice(choice: ChinaChoice): ImapStart {
+  return { choice, preset: choice === 'qq' ? 'qq' : choice === 'netease' ? 'netease-163' : null };
+}
+
+/** These also run other people's domains, so an unknown domain can still be theirs. */
+const HOSTS_CUSTOM_DOMAINS = new Set(['qq', 'tencent-exmail']);
+
+/**
+ * The detection for an ImapStart. What the address itself says wins: 126.com
+ * has other servers than 163.com, and a company domain never gets the servers
+ * of a free service.
+ */
+export function detectionForStart(start: ImapStart, email: string, detected: InboxDetection | null): InboxDetection {
+  const typed = isCompleteAddress(email);
+  const own = typed ? detectFromTable(emailDomain(email)) : null;
+  if (own?.kind === 'imap' && own.settings) return own;
+  const preset = start.preset ? MAIL_HOST_PRESETS.find((row) => row.id === start.preset) : null;
+  if (preset && !detected?.settings && (!typed || HOSTS_CUSTOM_DOMAINS.has(preset.id))) {
+    return { kind: 'imap', label: preset.label, source: 'none', settings: prefillFromPreset(preset), customDomain: typed };
+  }
+  if (detected?.kind === 'imap' && detected.settings) return detected;
+  return detectionForChoice('imap', email, null);
+}
+
 /** Panels whose mailbox signs in with Microsoft, not a password. */
 export function isMicrosoftKind(kind: InboxKind | null | undefined): boolean {
   return kind === 'outlook' || kind === 'microsoft365';
+}
+
+/**
+ * Nothing found, and the domain's mail runs on Microsoft 365 operated by
+ * 21Vianet in China (mx-hints.ts): there is nothing to connect to, and the step
+ * has to say so instead of asking for servers.
+ */
+export function withChinaMicrosoft(detection: InboxDetection, mx: Parameters<typeof mxHintFromRecords>[0]): InboxDetection {
+  if (detection.settings || detection.kind !== 'imap') return detection;
+  const hint = mxHintFromRecords(mx);
+  if (hint?.kind !== 'microsoft365_china') return detection;
+  return { kind: 'microsoft365_china', label: hint.label, source: 'mx', settings: null, customDomain: true };
+}
+
+/** Mailboxes MCPEmails cannot reach at all: a notice, no form. */
+export function isUnsupportedKind(kind: InboxKind | null | undefined): boolean {
+  return kind === 'proton' || kind === 'microsoft365_china';
 }
 
 /** The `provider` an onboarding funnel row is filed under (ACTIVATION_PROVIDERS). */
@@ -231,7 +306,7 @@ export function connectRequestFor(input: {
   const { detection, readOnly = false } = input;
   const email = String(input.email ?? '').trim().toLowerCase();
   const appPassword = String(input.password ?? '');
-  if (isMicrosoftKind(detection.kind) || detection.kind === 'proton') return null;
+  if (isMicrosoftKind(detection.kind) || isUnsupportedKind(detection.kind)) return null;
 
   const service = APP_PASSWORD_SERVICE[detection.kind];
   if (!readOnly && service && !detection.customDomain) {
@@ -331,27 +406,51 @@ export function panelLinks(
     case 'yahoo': return { app_passwords: presetUrl('yahoo.com') };
     case 'aol': return { app_passwords: presetUrl('aol.com') };
     case 'fastmail': return { app_passwords: presetUrl('fastmail.com') };
-    case 'zoho': return { app_passwords: 'https://www.zoho.com/mail/help/imap-access.html' };
+    case 'zoho': return { app_passwords: presetUrl('zoho.com') };
     case 'yandex': return { app_passwords: presetUrl('yandex.com') };
-    case 'gmx': return settings?.provider === 'gmx-com' || address.endsWith('@gmx.com')
-      ? { imap_setting: 'https://support.gmx.com/pop-imap/toggle.html', app_passwords: 'https://support.gmx.com/security/2fa/application-specific-passwords.html' }
-      : { imap_setting: 'https://hilfe.gmx.net/pop-imap/einschalten.html', app_passwords: 'https://hilfe.gmx.net/sicherheit/2fa/anwendungsspezifisches-passwort.html' };
-    case 'web_de': return { imap_setting: 'https://hilfe.web.de/pop-imap/einschalten.html', app_passwords: 'https://hilfe.web.de/account/logindaten/app-passwort.html' };
+    case 'gmx': return { imap_setting: 'https://hilfe.gmx.net/pop-imap/einschalten.html', app_passwords: 'https://hilfe.gmx.net/sicherheit/2fa/anwendungsspezifisches-passwort.html' };
+    case 'web_de': return { imap_setting: 'https://hilfe.web.de/pop-imap/einschalten.html', app_passwords: 'https://hilfe.web.de/sicherheit/2fa/anwendungsspezifisches-passwort.html' };
     case 'imap':
-      return (settings?.requiresAppPassword || settings?.provider === 'mailbox-org') && settings.appPasswordHelpUrl ? { app_passwords: settings.appPasswordHelpUrl } : {};
+      return settings?.requiresAppPassword && settings.appPasswordHelpUrl ? { app_passwords: settings.appPasswordHelpUrl } : {};
     default: return {};
   }
 }
 
 export interface PanelGuide {
   provider: string;
-  /** In the order to do them: `onboarding.steps.inbox.guide.<key>`, and the page for that step. */
-  steps: { key: string; link: { id: PanelLinkId | 'account_security'; url: string } | null }[];
-  /** What the last step has them paste, for the field's label. Null: a password. */
-  secret: 'app' | 'code' | null;
+  /**
+   * In the order to do them: `onboarding.steps.inbox.guide.<key>`, and the page
+   * for that step. `help`: the page explains it, it is not the setting itself.
+   */
+  steps: { key: string; link: { id: PanelLinkId | 'account_security'; url: string; help?: boolean } | null }[];
+  /**
+   * What the last step has them paste, for the field's label. 'either': the
+   * mailbox password, or a separate one when the mailbox has it. Null: a password.
+   */
+  secret: StepZeroSecret;
 }
 
-const APP_PASSWORD_STEPS = ['appPassword', 'virginMedia', 'attKey'];
+const stepKey = (key: string) => key.slice(key.lastIndexOf('.') + 1);
+
+/** The steps for someone who picked company mail, until the address says whose it is. */
+export function companyGuide(): PanelGuide {
+  return {
+    provider: '',
+    steps: CHINA_COMPANY_GUIDE.steps.map((key) => ({ key: stepKey(key), link: null })),
+    secret: stepZeroSecret(CHINA_COMPANY_GUIDE),
+  };
+}
+
+/**
+ * The guide to explain a refusal with. NetEase business mail takes the mailbox
+ * password until the company turns authorization codes on. When the server
+ * itself then answers that it wants the code (ERR.LOGIN.REQCODE), it is no
+ * longer either of the two.
+ */
+export function guideAfterRefusal(guide: PanelGuide | null, authReason: unknown): PanelGuide | null {
+  if (authReason !== 'app_password_required' || !guide?.steps.some((step) => step.key === stepKey(NETEASE_COMPANY_CODE))) return guide;
+  return { ...guide, secret: 'code' };
+}
 
 /**
  * The provider's own steps for the IMAP, Zoho and Yandex panels, from the list
@@ -365,10 +464,10 @@ export function panelGuide(
   settings: MailHostPrefill | null | undefined,
 ): PanelGuide | null {
   if ((kind !== 'imap' && kind !== 'zoho' && kind !== 'yandex') || panelNoteKey(settings)) return null;
-  const found = findStepZeroGuide({ email, host: settings?.imapHost, detectedProvider: settings?.provider });
+  const found: StepZeroGuide | null = findStepZeroGuide({ email, host: settings?.imapHost, detectedProvider: settings?.provider });
   if (!found && !settings?.requiresAppPassword) return null;
 
-  const keys = found ? found.steps.map((key) => key.slice(key.lastIndexOf('.') + 1)) : ['appPassword'];
+  const keys = found ? found.steps.map(stepKey) : ['appPassword'];
   const appPasswords = panelLinks(kind, email, settings).app_passwords;
   const steps: PanelGuide['steps'] = keys.map((key) => ({
     key,
@@ -377,9 +476,11 @@ export function panelGuide(
   // The provider's other page, on the step it is about.
   if (found?.url && !steps.some((step) => step.link?.url === found.url)) {
     const onImap = keys.includes('imap');
-    const step = steps[onImap ? keys.indexOf('imap') : steps.length - 1];
-    step.link ??= { id: onImap ? 'imap_setting' : 'account_security', url: found.url };
+    const step = steps[found.helpPage || !onImap ? steps.length - 1 : keys.indexOf('imap')];
+    step.link ??= found.helpPage
+      ? { id: 'account_security', url: found.url, help: true }
+      : { id: onImap ? 'imap_setting' : 'account_security', url: found.url };
   }
-  const secret = keys.includes('code') ? 'code' : keys.some((key) => APP_PASSWORD_STEPS.includes(key)) ? 'app' : null;
+  const secret = found ? stepZeroSecret(found) : 'app';
   return { provider: found?.label ?? settings?.label ?? '', steps, secret };
 }

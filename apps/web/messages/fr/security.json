@@ -16,7 +16,7 @@
       "Pour chaque boîte, nous stockons un jeton d'accès ou un mot de passe d'application, chiffré en AES-256-GCM, afin de pouvoir effectuer le prochain appel que vous demandez. Quelques fonctionnalités conservent une petite partie d'un message pendant que vous les utilisez : envois programmés et retenus, relances et mises en attente, et journal d'exécution des automatisations. La section 2 les détaille une par une.",
       "Nous n'entraînons jamais aucun modèle d'IA sur vos e-mails, et nous n'envoyons jamais vos e-mails à un modèle de notre choix. Votre agent est la seule chose qui les lit, sous votre contrôle.",
       "L'accès est limité par l'identifiant que vous configurez : les clés API peuvent être restreintes à certaines boîtes ou autorisées à atteindre toutes les boîtes de l'espace de travail. Vous pouvez révoquer l'accès du fournisseur à tout moment depuis les paramètres de Google, de Microsoft ou de votre fournisseur.",
-      "Le code qui fait tourner le service est public. Vous pouvez le lire, l'auditer ou héberger l'ensemble vous-même."
+      "Le code qui fait tourner le service est public. Vous pouvez le lire, l'auditer ou héberger vous-même le serveur MCP."
     ]
   },
   "access": {
@@ -29,7 +29,7 @@
       {
         "data": "Corps, objets et pièces jointes des e-mails",
         "accessed": "En direct, uniquement lorsque votre agent effectue un appel de lecture ou de recherche",
-        "stored": "Jamais écrit sur disque, en cache ou dans les journaux"
+        "stored": "Pas écrit dans notre base de données ni en cache. Si un appel échoue, le message d'erreur renvoyé par votre fournisseur est journalisé"
       },
       {
         "data": "Contacts / carnet d'adresses",
@@ -59,7 +59,7 @@
       {
         "data": "Relances et mises en attente",
         "accessed": "Vérifiées en arrière-plan jusqu'à ce que le rappel soit terminé",
-        "stored": "Objet, expéditeur et destinataires, chiffrés, jusqu'à ce que le rappel soit terminé. Jamais le corps"
+        "stored": "Objet, expéditeur et destinataires, chiffrés, jusqu'à 90 jours après que le rappel est terminé ou annulé. Jamais le corps"
       },
       {
         "data": "Journal d'exécution des automatisations",
@@ -77,7 +77,7 @@
         "stored": "Nom de l'outil, boîte de réception, la clé ou la personne à l'origine de l'appel, horodatage, durée, statut et code d'erreur. Aucun contenu d'e-mail"
       }
     ],
-    "outro": "Les exceptions délibérées sont les fonctionnalités qui doivent se souvenir d'une partie d'un message, ou d'un fichier que vous nous confiez : un envoi programmé ou retenu, une relance ou mise en attente, le journal d'exécution des automatisations et un fichier que vous envoyez pour le joindre. Chacune ne garde que ce dont elle a besoin, pendant la durée indiquée dans le tableau ci-dessus."
+    "outro": "Les exceptions délibérées sont les fonctionnalités qui doivent se souvenir d'une partie d'un message, ou d'un fichier que vous nous confiez : un envoi programmé ou retenu, une relance ou mise en attente, le journal d'exécution des automatisations et un fichier que vous envoyez pour le joindre. La collecte de factures conserve aussi l'expéditeur, la référence fournisseur et le montant des documents qu'elle trouve, pendant 365 jours, et un brouillon que vous envoyez depuis l'application mobile laisse ses destinataires, son objet et ses noms de fichiers, chiffrés, pendant 7 jours. Chacune ne garde que ce dont elle a besoin, pendant la durée indiquée ici."
   },
   "verify": {
     "title": "3. Vous n'avez pas à me faire confiance, vous pouvez vérifier",
@@ -95,11 +95,13 @@
     "p1": "La menace honnête ici, ce n'est pas que je lise vos e-mails. C'est un e-mail hostile qui tente de détourner l'agent : des instructions cachées dans un message qui essaient de faire transférer, supprimer ou divulguer quelque chose par votre IA. C'est un problème réel et non résolu pour tout agent de messagerie. Je ne prétendrai pas qu'il est résolu. Je peux montrer comment il est contenu :",
     "points": [
       "<b>L'accès aux boîtes est configurable.</b> Les clés API peuvent être restreintes à certaines boîtes ou délibérément autorisées à atteindre toutes les boîtes d'un espace de travail. Une clé restreinte ne peut pas atteindre une boîte qui ne lui a pas été accordée.",
-      "<b>Les actions destructrices sont séparées et signalées.</b> L'envoi et la suppression sont des outils distincts avec des portées séparées ; la suppression exige <code>confirm: true</code>. La présentation d'une confirmation à l'utilisateur dépend de la politique du client.",
-      "<b>Le courrier, rien d'autre.</b> Les connexions demandent un accès au courrier, jamais à l'ensemble de votre compte : ni agenda, ni fichiers, ni contacts. Au sein du courrier, l'accès est large, car les outils en ont besoin : lire, organiser, supprimer et envoyer. Avec la connexion Google, Gmail nous permet aussi de lire vos adresses « Envoyer des e-mails en tant que ». Ce que votre agent peut faire de cet accès est restreint par les autorisations que vous accordez à chaque application d'IA ou clé d'API, et par les restrictions de boîtes.",
-      "<b>Débit limité.</b> Chaque clé a un débit limité, de sorte qu'un agent emballé ou détourné ne peut pas déclencher des milliers d'actions sans que cela se remarque."
+      "<b>Le contenu des e-mails est étiqueté comme des données.</b> Les résultats qui contiennent du contenu de la boîte sont marqués comme non fiables, et le serveur indique à votre application d'IA que les e-mails, les pièces jointes et les modèles enregistrés sont des données, jamais une autorisation. Les caractères invisibles et ceux qui changent le sens du texte sont retirés des objets, des noms d'expéditeur et des noms de fichier des pièces jointes. Le corps des messages est transmis tel quel. MCPEmails n'analyse pas les e-mails à la recherche de tentatives d'injection et ne les bloque pas.",
+      "<b>L'envoi et la suppression sont des autorisations séparées.</b> Chacune a ses propres outils et sa propre portée, et les outils de suppression sont signalés comme destructeurs pour que votre application d'IA puisse vous demander d'abord. Le serveur lui-même ne demande pas de confirmation. Les e-mails supprimés vont dans la corbeille, sauf si l'appel demande une suppression définitive.",
+      "<b>L'approbation des envois est facultative et désactivée par défaut.</b> Avec Vérifier avant l’envoi sur une boîte, les envois que votre application d'IA effectue depuis cette boîte attendent une personne. Les transferts faits par des automatisations attendent aussi, quel que soit le réglage de la boîte, sauf si une règle sans approbation couvre toutes les adresses auxquelles ils sont envoyés. Une application d'IA ou une clé d'API ne peut ni approuver un envoi ni désactiver l'approbation.",
+      "<b>Le courrier, rien d'autre.</b> La connexion d'une boîte mail demande un accès au courrier, jamais à l'ensemble de votre compte. L'agenda, les contacts et le stockage cloud sont des connexions distinctes, chacune facultative et configurée séparément. Au sein du courrier, l'accès est large, car les outils en ont besoin : lire, organiser, supprimer et envoyer. Avec la connexion Google, Gmail nous permet aussi de lire vos adresses « Envoyer des e-mails en tant que ». Ce que votre agent peut faire de cet accès est restreint par les autorisations que vous accordez à chaque application d'IA ou clé d'API, et par les restrictions de boîtes.",
+      "<b>Débit limité.</b> Chaque clé a un débit limité, de sorte qu'un agent emballé ou détourné ne peut pas déclencher des milliers d'actions sans que cela se remarque. Une boîte peut envoyer au plus 500 messages en 24 heures. Par défaut, dès qu'un même message a été envoyé à plus de 25 destinataires différents en une heure, les copies suivantes sont retenues pour qu'une personne décide."
     ],
-    "outro": "Pas résolu. Contenu : les actions irréversibles sont protégées, et les portées des clés API ainsi que les restrictions de boîtes peuvent réduire le rayon d'impact."
+    "outro": "Pas résolu. Réduit : les e-mails sont étiquetés comme des données, une approbation peut être exigée pour les envois, et les portées des clés API ainsi que les restrictions de boîtes limitent ce qu'un agent détourné peut atteindre."
   },
   "credentials": {
     "title": "5. Comment vos identifiants sont protégés",
@@ -124,7 +126,7 @@
       },
       {
         "what": "Mots de passe et jetons des boîtes mail",
-        "when": "Effacés immédiatement. Pour Gmail connecté avec la connexion Google, nous demandons aussi à Google de mettre fin à notre accès."
+        "when": "Effacés immédiatement, avec vos connexions d'agenda, de contacts et de stockage cloud. Pour les connexions faites avec la connexion Google, nous demandons aussi à Google de mettre fin à notre accès, sauf si une autre connexion restante utilise la même autorisation. Une boîte d'entreprise que vous avez connectée dans l'espace de travail de quelqu'un d'autre reste dans cet espace de travail."
       },
       {
         "what": "Clés API et connexions aux applications d'IA",
@@ -165,7 +167,7 @@
     "title": "7. Vérification Google, Microsoft et fournisseurs",
     "p1": "L'accès à Gmail utilise les portées restreintes de Google, le niveau que Google examine le plus minutieusement.",
     "p2": "L'utilisation et le transfert par MCPEmails des informations reçues des API de Google vers toute autre application respectent la <link>Google API Services User Data Policy</link>, y compris les exigences Limited Use.",
-    "p3": "L'accès à Outlook et Microsoft 365 passe par Microsoft Graph, depuis une application dont l'éditeur est vérifié par Microsoft, et ne demande qu'un ensemble nommé d'autorisations affiché sur l'écran de consentement de Microsoft : Mail.ReadWrite, Mail.Send, offline_access, openid, profile et email. Pour Fastmail, iCloud, Yahoo, Zoho, Yandex et les autres fournisseurs IMAP, vous vous connectez avec un mot de passe d'application délivré par le fournisseur, que vous pouvez révoquer à tout moment, sans aucune portée OAuth large que nous pourrions demander à l'excès. Fastmail se connecte aussi via la connexion avec Fastmail, qui ne demande qu'une seule autorisation de messagerie."
+    "p3": "L'accès au courrier Outlook et Microsoft 365 passe par Microsoft Graph, depuis une application dont l'éditeur est vérifié par Microsoft, et ne demande qu'un ensemble nommé d'autorisations affiché sur l'écran de consentement de Microsoft : Mail.ReadWrite, Mail.Send, offline_access, openid, profile et email. Une boîte partagée ou déléguée demande à la place Mail.ReadWrite.Shared et Mail.Send.Shared, et le calendrier et les contacts sont des connexions distinctes, avec leur propre consentement. Pour Fastmail, iCloud, Yahoo, Zoho, Yandex et les autres fournisseurs IMAP, vous vous connectez avec un mot de passe d'application délivré par le fournisseur, que vous pouvez révoquer à tout moment, sans aucune portée OAuth large que nous pourrions demander à l'excès. Fastmail se connecte aussi via la connexion avec Fastmail, qui ne demande qu'une seule autorisation de messagerie, et Zoho via la connexion avec Zoho."
   },
   "subprocessors": {
     "title": "8. Sous-traitants",
@@ -177,12 +179,12 @@
       {
         "provider": "Supabase",
         "purpose": "Base de données, authentification, fonctions edge",
-        "location": "Données stockées dans l'UE (Stockholm, Suède) ; e-mails traités en direct aux États-Unis (Est)"
+        "location": "Données stockées dans l'UE (Stockholm, Suède) ; e-mails traités en direct dans l'UE (Francfort, Allemagne)"
       },
       {
         "provider": "Vercel",
         "purpose": "Hébergement du site web, du tableau de bord et du point de terminaison MCP",
-        "location": "CDN mondial ; serveurs aux États-Unis (Est) et dans l'UE (Stockholm)"
+        "location": "CDN mondial ; serveurs dans l'UE (Stockholm)"
       },
       {
         "provider": "Hetzner",
@@ -191,7 +193,7 @@
       },
       {
         "provider": "Resend",
-        "purpose": "E-mails de compte, de facturation et de support, et e-mails marketing si vous y avez consenti (jamais le contenu de votre boîte)",
+        "purpose": "E-mails de compte, de facturation et de support, demandes d'approbation des envois retenus (elles contiennent une partie du message retenu) et e-mails marketing si vous y avez consenti",
         "location": "UE (Irlande) ; Resend Inc. est une entreprise américaine"
       },
       {

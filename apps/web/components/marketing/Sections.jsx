@@ -5,6 +5,7 @@ import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { useTranslations, useLocale } from 'next-intl';
 import { Link, usePathname } from '@/i18n/navigation';
 import { MBtn, MIcon } from '../MarketingPrimitives';
+import { EuFlag } from './EuFlag';
 import { CLIENT_LOGOS, MCP_CLIENT_BRANDS } from '../dashboard/clientLogos';
 import {
   REVIEWS, REVIEW_SOURCES, featuredReview, initialsOf, reviewsAreListed, reviewSummary,
@@ -23,8 +24,10 @@ import { languageSwitcherLinks } from '@/i18n/language-switcher.mjs';
 import { languageTag } from '@/i18n/locale-policy.mjs';
 import { CHATGPT_DIRECTORY_LISTING_URL, splitOnListingUrl } from '@/lib/connect/chatgpt.mjs';
 import { teamFooter } from '@/lib/personas/team-footer.mjs';
+import { StoreLinks } from './StoreLinks';
 import { invoiceFooter } from '@/lib/invoices/landing.mjs';
 import { footerProviders, footerGuides } from '@/lib/connect/footer-providers.mjs';
+import { isKey } from '@/lib/keyboard.mjs';
 
 // Rich-text tag handlers shared across sections (inline code + bold).
 const RICH = {
@@ -82,7 +85,7 @@ function FullNav({ onSignIn, onGetStarted, user, authRedirect }) {
   useEffect(() => {
     if (!mobileOpen) return;
     const onKey = (e) => {
-      if (e.key === 'Escape') setMobileOpen(false);
+      if (isKey(e, 'Escape')) setMobileOpen(false);
     };
     document.addEventListener('keydown', onKey);
     return () => document.removeEventListener('keydown', onKey);
@@ -168,6 +171,8 @@ export function HeroTextBlock({ onGetStarted }) {
   const signupHref = useSignupHref();
   return (
     <div>
+      {/* The card behind the link says what this covers and what it does not. */}
+      <Link className="eu-badge" href="/trust#region"><EuFlag/>{t('hero.euBadge')}</Link>
       {/* Include the product category in the accessible heading. */}
       <h1 className="h1" style={{ marginTop: 0 }}>
         <span className="h1-kicker">{t('hero.eyebrow')}</span>{' '}
@@ -1434,7 +1439,7 @@ function LanguageSwitcher({ locales = routing.locales }) {
     if (!el) return undefined;
     const onDown = (e) => { if (el.open && !el.contains(e.target)) el.open = false; };
     const onKey = (e) => {
-      if (e.key === 'Escape' && el.open) {
+      if (isKey(e, 'Escape') && el.open) {
         el.open = false;
         el.querySelector('summary')?.focus();
       }
@@ -1553,6 +1558,7 @@ export function Footer({ locales } = {}) {
             {teamFooter[locale] && <Link href="/for/teams">{teamFooter[locale]}</Link>}
             {invoice && <Link href={invoice.path}>{t('footer.linkInvoices')}{invoice.name && ` · ${invoice.name}`}</Link>}
             <Link href="/developers">{t('footer.linkDevelopers')}</Link>
+            <StoreLinks locale={locale} />
           </div>
           <div>
             <p className="footer-heading">{t('footer.resourcesHeading')}</p>
@@ -1563,10 +1569,7 @@ export function Footer({ locales } = {}) {
             <Link href="/docs/read-only-access">{t('footer.linkReadOnly')}</Link>
             <Link href="/docs/api">{t('footer.linkApiGuide')}</Link>
             <Link href="/docs/clients">{t('footer.linkClients')}</Link>
-            {/* The lookup has no zh page (zh is frozen), so no link there. */}
-            {locale !== 'zh' && (
-              <Link href="/tools/email-settings-lookup">{t('footer.linkSettingsLookup')}</Link>
-            )}
+            <Link href="/tools/email-settings-lookup">{t('footer.linkSettingsLookup')}</Link>
             {footerGuides(locale).map((g) => (g.localized
               ? <Link key={g.slug} href={g.href}>{t(g.key)}</Link>
               : <a key={g.slug} href={g.href}>{t(g.key)}</a>))}
@@ -1611,11 +1614,9 @@ export function Footer({ locales } = {}) {
             <Link href="/cancel?type=withdraw">{t('footer.linkWithdrawal')}</Link>
             {/* The §312k BGB entry point: reachable from every page, no login. */}
             <Link href="/cancel">{t('footer.linkCancel')}</Link>
-            {/* The provider identification an Impressum asks for already sits
-                in section 1 of the terms (name, address, register, org and VAT
-                number, contact), so the link points there rather than at a
-                second copy that could drift. */}
-            <Link href="/terms#agreement">{t('footer.linkImpressum')}</Link>
+            {/* German readers get the /impressum page § 5 DDG expects. In every
+                other locale the same facts sit in section 1 of the terms. */}
+            <Link href={locale === 'de' ? '/impressum' : '/terms#agreement'}>{t('footer.linkImpressum')}</Link>
           </div>
         </div>
         <div className="legal">

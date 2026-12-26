@@ -30,7 +30,7 @@
       "step3": "Entre no MCPEmails e escolha quais caixas de entrada e quanto acesso o ChatGPT recebe. Não precisa de chave de API.",
       "step4": "Em um chat, digite @ e escolha Any Mailbox. A escolha vale só para aquela mensagem, então mencione com @ de novo quando uma pergunta seguinte precisar do seu e-mail.",
       "step5": "Não encontrou o Any Mailbox na sua conta ou espaço de trabalho? No chatgpt.com, abra Plugins → Personal (Pessoais), clique em \"Add\" (Adicionar) e depois em \"Adicionar servidor MCP personalizado\", cole a URL acima em \"Conexão\", escolha OAuth e clique em \"Criar como plugin\".",
-      "note": "Poder instalar um plugin depende do seu plano do ChatGPT, espaço de trabalho, função e região; no Business e no Enterprise, talvez um admin precise liberá-lo primeiro. A OpenAI lista servidores MCP personalizados para espaços de trabalho Business e Enterprise/Edu, com acesso somente leitura no Pro, em chatgpt.com."
+      "note": "O Any Mailbox pode ser instalado em todos os planos do ChatGPT, inclusive Free, Go e Plus; no Business e no Enterprise, talvez um admin precise liberá-lo primeiro. A OpenAI lista servidores MCP personalizados para espaços de trabalho Business e Enterprise/Edu, com acesso somente leitura no Pro, em chatgpt.com."
     },
     "cursor": {
       "step1": "Edite ~/.cursor/mcp.json (global) ou .cursor/mcp.json (projeto).",
@@ -928,7 +928,7 @@
     "recipientRule": {
       "advanced": "Avançado",
       "title": "Domínios de destinatário permitidos",
-      "help": "E-mails para qualquer pessoa fora desses domínios aguardam a aprovação de um proprietário ou administrador. Separe os domínios com vírgulas. Cada subdomínio precisa de uma entrada própria. Deixe vazio para permitir qualquer destinatário.",
+      "help": "E-mails para qualquer pessoa fora desses domínios aguardam aprovação: de um proprietário ou administrador, em uma caixa da empresa, ou do dono da caixa, em uma caixa privada. Separe os domínios com vírgulas. Cada subdomínio precisa de uma entrada própria. Deixe vazio para permitir qualquer destinatário.",
       "placeholder": "exemplo.com.br, parceiro.com.br",
       "save": "Salvar",
       "saving": "Salvando…",
@@ -1505,7 +1505,7 @@
       "bodyTitle": "Mensagem",
       "bodyTruncated": "Esta mensagem tem mais de 64 KB e foi cortada aqui. Abra-a no painel para ler tudo.",
       "bodyWithheldRole": "O texto da mensagem é mostrado a proprietários, admins e membros do espaço de trabalho. Com a sua função, você só pode revisar os detalhes de entrega.",
-      "bodyWithheldPrivate": "Este envio vem da caixa de entrada privada de outra pessoa, por isso o conteúdo está oculto. Você ainda pode aprovar ou rejeitar.",
+      "bodyWithheldPrivate": "Este envio vem de uma caixa de entrada da empresa que não foi compartilhada com você, por isso o conteúdo está oculto. Você ainda pode aprovar ou rejeitar.",
       "link": {
         "dead": "Este link já não funciona. Abra o envio para decidir.",
         "intentApprove": "Você escolheu Aprovar. Confira o envio abaixo e toque em Aprovar para confirmar.",
@@ -1646,7 +1646,7 @@
       "approveAndSend": "Aprovar e enviar",
       "approveSub": "Ao aprovar, o e-mail entra na fila para envio imediato.",
       "approvedToast": "E-mail aprovado e colocado na fila de envio.",
-      "privateHidden": "Oculto (caixa de entrada privada)",
+      "privateHidden": "Oculto (não compartilhado com você)",
       "settingsTitle": "Configurações",
       "settingsReadOnly": "Somente um proprietário ou administrador pode alterar isso.",
       "settingHelp": "Como funciona",
@@ -2091,15 +2091,15 @@
     "approvalHelp": {
       "title": "Como a aprovação funciona",
       "step1": "Quando esta automação encontra um e-mail correspondente, nada é enviado. Um encaminhamento é adicionado em Aprovações.",
-      "step2": "Um proprietário ou admin abre Aprovações, confere o e-mail e o endereço e então aprova ou rejeita.",
-      "step3": "Só um encaminhamento aprovado é enviado. Ele aguarda por 7 dias. Se ninguém aprovar até lá, ele expira e não é enviado.",
+      "step2": "Um proprietário ou admin, ou o dono da caixa no caso de uma caixa privada, abre Aprovações, confere o e-mail e o endereço e então aprova ou rejeita.",
+      "step3": "Só um encaminhamento aprovado é enviado. Ele aguarda por pelo menos 7 dias. Se ninguém aprovar a tempo, ele expira e não é enviado.",
       "open": "Abrir Aprovações",
       "close": "Fechar"
     },
     "sentence": {
       "title": "O que isto vai fazer:",
       "search": "{cadence}, o MCPEmails verifica {mailbox} em busca de e-mails {conditions}.",
-      "forward": "Cada correspondência aguarda a aprovação de um proprietário ou admin e só então vai para {address}.",
+      "forward": "Cada correspondência aguarda aprovação e só então vai para {address}.",
       "move": "Cada correspondência é movida para {folder}.",
       "label": "Cada correspondência recebe o marcador {label}.",
       "markRead": "Cada correspondência é marcada como lida.",

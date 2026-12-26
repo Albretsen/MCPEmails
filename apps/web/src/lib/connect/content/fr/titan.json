@@ -46,8 +46,8 @@
       "p": "La plupart des boîtes Titan utilisent les serveurs préremplis ci-dessus. Si votre domaine est géré via GoDaddy, GoDaddy indique plutôt <code>imap.secureserver.net</code> sur le 993 et <code>smtpout.secureserver.net</code> sur le 465. Si vous avez acheté Titan chez Blacknight, MonoVM, DomainDiscount24, Fluccs ou Domain Central, Titan indique <code>imap0101.titan.email</code> et <code>smtp0101.titan.email</code>. Choisissez IMAP / SMTP dans MCPEmails, saisissez votre adresse Titan complète et son mot de passe."
     },
     {
-      "h": "Collez l'URL MCP dans votre IA",
-      "p": "Mettez https://mcpemails.com/api/mcp dans Claude, Cursor ou ChatGPT, autorisez, et votre agent a la boîte."
+      "h": "Tester l’accès",
+      "p": "Dans ChatGPT, choisissez Any Mailbox. Dans Claude, ajoutez https://mcpemails.com/api/mcp comme connecteur personnalisé. Accordez un accès en lecture seule et demandez quelles boîtes sont accessibles."
     }
   ],
   "gotchas": [

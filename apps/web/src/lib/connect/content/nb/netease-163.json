@@ -43,8 +43,8 @@
       "p": "NetEase viser en QR-kode som lager en bekreftelses-SMS på telefonen din, med 试试手动发送短信 (prøv å sende SMS-en manuelt) som reserve. Send den, vent opptil ett minutt, og klikk 我已发送 (jeg har sendt den). Autorisasjonskoden på 16 store bokstaver vises én gang. Kopier den, velg IMAP / SMTP i MCPEmails, skriv inn hele 163-adressen din og lim inn koden som passord."
     },
     {
-      "h": "Lim MCP-URL-en inn i AI-klienten",
-      "p": "Lim https://mcpemails.com/api/mcp inn i Claude, Cursor eller ChatGPT, autoriser, så kan agenten lese, søke, sende, svare, videresende, planlegge og organisere 163-postkassen."
+      "h": "Test tilgangen",
+      "p": "Velg Any Mailbox i ChatGPT. I Claude legger du til https://mcpemails.com/api/mcp som en egendefinert kobling. Gi bare lesetilgang først, og spør hvilke innbokser som er tilgjengelige."
     }
   ],
   "gotchas": [

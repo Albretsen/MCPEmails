@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { createGate } from './rpc-gate.ts';
-import { trackGrowthLoad } from './growth-refresh.ts';
+import { freshnessWindow, trackGrowthLoad } from './growth-refresh.ts';
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
@@ -87,4 +87,12 @@ test('outside a request, scheduling failure does not discard a successful read',
   assert.equal(await trackGrowthLoad('example', async () => 1, () => {
     throw new Error('no request');
   }), 1);
+});
+
+test('a read after the window never gets the previous window\'s cache entry', () => {
+  const start = Date.UTC(2026, 11, 22, 21, 0);
+  assert.equal(freshnessWindow(start, 600), freshnessWindow(start + 599_999, 600));
+  assert.notEqual(freshnessWindow(start, 600), freshnessWindow(start + 600_000, 600));
+  assert.match(readFileSync(new URL('./growth-queries.ts', import.meta.url), 'utf8'),
+    /\['growth', CACHE_GENERATION, freshnessWindow\(Date\.now\(\), GROWTH_REVALIDATE_SECONDS\), \.\.\.keyParts\]/);
 });

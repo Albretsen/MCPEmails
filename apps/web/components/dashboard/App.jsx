@@ -9,7 +9,6 @@ import InvoiceLoading from './InvoiceSkeleton';
 import { useLocale, useTranslations } from 'next-intl';
 import { useRouter, useSearchParams } from 'next/navigation';
 import dynamic from 'next/dynamic';
-import { useMobileViewport } from '../useMobileViewport';
 import { usePageTheme } from '../usePageTheme';
 import { useTweaks, TweakSection, TweakRadio, TweakToggle, TweaksPanel } from '../tweaks-panel';
 import { Icon, Btn } from '../Primitives';
@@ -52,8 +51,10 @@ import {
   takeConnectSettings,
   withoutConnectIntent,
 } from '@/lib/connect/intent-carry.mjs';
+import { ZOHO_IMAP } from '@/lib/email/auth-failure-help';
 import { findMailHostPreset } from '@/lib/email-providers/host-presets';
 import { backToChatPath, rememberChatReturn, takeChatReturn, withoutChatLinkParams } from '@/lib/onboarding/chat-return.mjs';
+import { isKey } from '@/lib/keyboard.mjs';
 
 
 /* App.jsx: dashboard root. Owns state, route, modals.
@@ -102,8 +103,8 @@ function securityLabel(tr, security) {
  */
 function connectionMethodForCallback(provider) {
   // ?connected=zoho / fastmail only ever come from those sign-in callbacks
-  // (the Fastmail app-password form connects in-app, not by redirect), and
-  // ?connected=yahoo|aol only from the Yahoo sign-in callback (/auth/mail-oauth).
+  // and ?connected=yahoo|aol only from /auth/mail-oauth
+  // (the Fastmail app-password form connects in-app, not by redirect).
   if (provider === 'gmail' || provider === 'outlook' || provider === 'zoho' || provider === 'fastmail' || provider === 'yahoo' || provider === 'aol') return 'oauth';
   return provider === 'generic' || provider === 'imap' ? 'imap' : 'app_password';
 }
@@ -244,8 +245,6 @@ function DashboardInner({ repairId = null, taskView = false, invoiceSetup = fals
   // Initial section comes from the URL (resolved server-side by the catch-all
   // route); firstrun still forces the inboxes section for the connect flow.
   const [route, setRouteState] = useState(firstrun ? "inboxes" : initialRoute);
-  const settingsDestination = ['security', 'inboxes', 'keys', 'members'].includes(route);
-  useMobileViewport(settingsDestination);
   // Right after the first paint, fill the cache for every page in the
   // sidebar, so a click renders the page from memory instead of a loading
   // state. Live lists are included for the instant paint: their pages still
@@ -603,7 +602,7 @@ function DashboardInner({ repairId = null, taskView = false, invoiceSetup = fals
         setShowCommand(v => !v);
         return;
       }
-      if (e.key === 'Escape') {
+      if (isKey(e, 'Escape')) {
         setSidebarOpen(false);
       }
     };
@@ -881,7 +880,14 @@ function DashboardInner({ repairId = null, taskView = false, invoiceSetup = fals
     } else if (errorParam === 'zoho_imap_disabled') {
       // Signed in with Zoho, but IMAP is off for the account (or its plan has
       // none, like Zoho Mail Free), so no inbox was created.
-      toast({ message: tr('app.zohoImapDisabled'), variant: 'error', duration: 0, action: contactSupportAction(null, errorParam) });
+      // The link is Zoho's own page on turning IMAP on.
+      toast({
+        message: tr('app.zohoImapDisabled'),
+        variant: 'error',
+        duration: 0,
+        link: { label: tr('connect.fix.link.imapSetting', { provider: 'Zoho' }), href: ZOHO_IMAP },
+        action: contactSupportAction(null, errorParam),
+      });
       setRouteState('inboxes');
     } else if (errorParam === 'fastmail_imap_refused') {
       // Signed in with Fastmail, but the token could not open IMAP, so no
@@ -1762,7 +1768,7 @@ function DashboardInner({ repairId = null, taskView = false, invoiceSetup = fals
   };
 
   return (
-    <div className="shell" style={taskView ? { gridTemplateColumns: "1fr" } : undefined} data-settings-destination={settingsDestination || undefined} data-screen-label={"Dashboard / " + route} data-air-dashboard={airDashboard ? "air" : undefined}>
+    <div className="shell" style={taskView ? { gridTemplateColumns: "1fr" } : undefined} data-screen-label={"Dashboard / " + route} data-air-dashboard={airDashboard ? "air" : undefined}>
       {!taskView && <>
       {setupOpen && setup && !setupMounted && <div className="scrim scrim-setup" aria-hidden="true" data-testid="setup-pending" />}
       {setupOpen && setup && <SetupModal setup={setup} mcpUrl={mcpUrl} flowB={serverWorkspace?.flowB ?? null} onClose={closeSetup} onMounted={onSetupMounted} />}
@@ -1850,10 +1856,6 @@ function DashboardInner({ repairId = null, taskView = false, invoiceSetup = fals
         {route === "workflows" && <WorkflowsPage mcpUrl={mcpUrl} userRole={userRole} inboxes={inboxes} onGoToAutomations={() => setRoute("automations")} />}
         </>}
         {route === "approvals" && <ApprovalsPage taskView={taskView} userRole={userRole} ruleFilter={approvalsRule} onClearRuleFilter={() => setRoute('approvals')} />}
-        {!taskView && route === "contacts" && <Suspense fallback={<ContactSkeleton/>}>
-          {contactsPanel && ['review','status'].some(key => searchParams.has(key))
-            ? contactsPanel : <ContactsWorkspace key={activeWorkspaceId}/>}
-        </Suspense>}
         {!taskView && <>
         {route === "invoices" && <Suspense fallback={<InvoiceLoading
           air={airDashboard} userRole={userRole} invoiceSetup={invoiceSetup} currentUserId={user?.id} workspaceId={workspace?.id}
@@ -1873,6 +1875,10 @@ function DashboardInner({ repairId = null, taskView = false, invoiceSetup = fals
         {route === "invite" && workspace?.referralEnabled === true && <InvitePage />}
         {route === "settings" && <SettingsPage user={user} workspace={workspace} workspaces={workspaces} userRole={userRole} inboxes={inboxes} proFeatures={workspace?.proFeatures ?? null} stripePrices={stripePrices} passState={passState} upgradeIntent={upgradeIntent} planLimits={planLimits} actionAllowance={actionAllowance} inboxCount={activeInboxCount} grandfathered={inboxesGrandfathered} businessShaped={businessShaped} onboarding={serverWorkspace?.onboarding ?? null} onWorkspaceUpdate={setWorkspace} onGoToInvite={() => setRoute("invite")} />}
         </>}
+        {!taskView && route === "contacts" && <Suspense fallback={<ContactSkeleton/>}>
+          {contactsPanel && ['review','status'].some(key => searchParams.has(key))
+            ? contactsPanel : <ContactsWorkspace key={activeWorkspaceId}/>}
+        </Suspense>}
         {route === "automations" && <AutomationsPage userRole={userRole} inboxes={inboxes} keys={keys} pendingApprovals={pendingApprovals} onOpenApprovalsForRule={openApprovalsForRule} />}
         {route === "security" && <SecurityPage taskView={taskView} auditLog={auditLog} userRole={userRole} />}
         {!taskView && route === "help" && <HelpSection key={helpKey} onNavigateSection={setRoute} />}

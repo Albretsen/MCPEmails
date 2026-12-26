@@ -42,8 +42,8 @@
       "p": "En la página de seguridad de la cuenta de Yahoo, busca <b>External connections</b> y elige <b>Create app password</b>. Llámala <code>mcpemails</code>, copia el código que aparece y pégalo en MCPEmails junto con tu dirección frontier.com completa. Los servidores de Frontier de arriba ya vienen rellenados."
     },
     {
-      "h": "Pega la URL MCP en tu IA",
-      "p": "Pon https://mcpemails.com/api/mcp en Claude, Cursor o ChatGPT, autoriza, y tu agente tendrá la bandeja."
+      "h": "Prueba el acceso",
+      "p": "En ChatGPT, elige Any Mailbox. En Claude, añade https://mcpemails.com/api/mcp como conector personalizado. Empieza con acceso de solo lectura y pregunta qué buzones puede ver."
     }
   ],
   "gotchas": [

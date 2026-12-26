@@ -1,9 +1,11 @@
 const translation = {
   title: '如何将 Gmail 连接到 Claude（2 分钟搞定，无需写代码）',
   description:
-    '通过 MCP 大约两分钟即可将 Gmail 连接到 Claude：一个 Google 应用专用密码、一个端点 URL，无需 API 密钥，无需写代码。Claude 实时读取、搜索并发送你的邮件，而你的邮件从不被存储。',
+    '要把 Gmail 连接到 Claude，打开 Claude 内置的 Gmail 连接器即可。如果还要用 Outlook、IMAP 或多个收件箱，通过 MCP 连接，大约两分钟。',
   coverAlt: '如何通过 MCP 在两分钟内将 Gmail 连接到 Claude：一个 Google 应用专用密码、一个端点 URL，邮件不被存储',
-  content: `要将 Gmail 连接到 Claude，你只需做两件事：在 MCPEmails 控制台中用 Google 应用专用密码连接一次你的 Gmail 收件箱，然后把单个端点 URL 粘贴进 Claude 的连接器设置并批准一次登录。这就是全部工作：无需写代码，无需 SDK，无需 API 密钥。大约只要两分钟，而且 Claude 从不存储你的邮件：每一次读取和发送都实时访问 Gmail，并在 Claude 拿到后立即丢弃。
+  content: `要把 Gmail 连接到 Claude，在 Claude 中打开 **Customize → Connectors**，启用内置的 Gmail 连接器并用 Google 账户登录。如果你只想在 Claude 里用 Gmail，到这里就完成了。自 2026 年 12 月 16 日起，同一个连接器可以通过 **Add another account** 添加第二个 Gmail 账户，这是 [Anthropic 列出的一项 beta 功能](https://claude.com/changelog/connect-multiple-google-accounts)，面向个人版 Free、Pro 和 Max 套餐。当你的需求更多时，MCPEmails 就派上用场了：在同一个对话里把 Outlook、iCloud、Yahoo 或任意 IMAP 邮箱和 Gmail 放在一起，或者在 ChatGPT、Cursor 和其他 MCP 应用中使用同样这些收件箱。本指南余下部分讲的就是如何设置。
+
+要通过 MCPEmails 将 Gmail 连接到 Claude，你只需做两件事：在 MCPEmails 控制台中用 Google 应用专用密码连接一次你的 Gmail 收件箱，然后把单个端点 URL 粘贴进 Claude 的连接器设置并批准一次登录。这就是全部工作：无需写代码，无需 SDK，无需 API 密钥。大约只要两分钟，而且 Claude 从不存储你的邮件：每一次读取和发送都实时访问 Gmail，并在 Claude 拿到后立即丢弃。
 
 这是聚焦于 Gmail 的专项教程。如果你管理多个邮箱或使用非 Gmail 的服务商，[两分钟内连接任意邮箱](/blog/connect-email-to-ai-agent-under-2-minutes)指南还涵盖了 Outlook、iCloud、Fastmail 和 IMAP。
 
@@ -17,11 +19,11 @@ MCPEmails 是中间的桥梁：它一侧用 Model Context Protocol 与 Claude �
 
 ## 第 1 步：连接你的 Gmail 收件箱
 
-在 MCPEmails 控制台中，打开 **Inboxes → Connect Inbox**，选择 **Gmail**。Gmail 默认通过 Google 应用专用密码连接：
+在 MCPEmails 控制台中，打开 **邮箱 → 连接邮箱**，选择 **Gmail**。Gmail 默认通过 Google 应用专用密码连接：
 
 1. 如果你的 Google 账户尚未开启两步验证，请先开启。Google 只为开启了两步验证的账户提供应用专用密码。
 2. 前往 **myaccount.google.com/apppasswords** 创建一个。它由 16 个小写字母组成，分为四组，空格无关紧要。
-3. 回到 MCPEmails，输入完整的 Gmail 地址，粘贴应用专用密码，然后点击**连接收件箱**。连接会先在 Gmail 上测试，通过后才会保存。搞定。
+3. 回到 MCPEmails，输入完整的 Gmail 地址，粘贴应用专用密码，然后点击**连接邮箱**。连接会先在 Gmail 上测试，通过后才会保存。搞定。
 
 你的常规 Google 密码从不会被使用。应用专用密码是一个独立的凭据，MCPEmails 使用 AES-256-GCM 对其加密，你也可以随时在同一个 Google 页面上吊销它。在底层，收件箱通过 IMAP 和 SMTP（\`imap.gmail.com\`）连接。
 

@@ -26,7 +26,7 @@
   },
   "method": {
     "title": "Comment Yahoo se connecte : un mot de passe d'application",
-    "body": "Yahoo Mail se connecte en IMAP/SMTP avec un <b>mot de passe d'application Yahoo</b>. Générez-en un dans Yahoo Account Security, sous External connections, puis collez-le dans MCPEmails avec votre adresse Yahoo. Si l'option n'apparaît pas, activez la vérification en deux étapes et regardez à nouveau. Pas de parcours OAuth, pas de fenêtres pop-up."
+    "body": "Yahoo Mail se connecte en IMAP/SMTP avec un <b>mot de passe d'application Yahoo</b>. Générez-en un dans Yahoo Account Security, sous External connections, puis collez-le dans MCPEmails avec votre adresse Yahoo."
   },
   "setup": [
     {
@@ -35,15 +35,15 @@
     },
     {
       "h": "Générez un mot de passe d'application Yahoo",
-      "p": "Dans Yahoo Account Security, sous External connections, générez un mot de passe d'application. Si l'option n'y figure pas, activez d'abord la vérification en deux étapes."
+      "p": "Dans Yahoo Account Security, sous External connections, générez un mot de passe d'application."
     },
     {
       "h": "Collez-le dans MCPEmails",
-      "p": "Ajoutez votre adresse Yahoo et le mot de passe d'application pour connecter la boîte en toute sécurité."
+      "p": "Dans MCPEmails, choisissez <b>Connecter la boîte</b>, puis <b>Yahoo Mail</b> et <b>Saisir les identifiants</b>. Saisissez ici l’adresse complète et le mot de passe pour application. Ne le donnez jamais dans le chat."
     },
     {
-      "h": "Collez l'URL MCP dans votre IA",
-      "p": "Mettez https://mcpemails.com/api/mcp dans Claude, Cursor ou ChatGPT, autorisez, et votre agent a la boîte."
+      "h": "Tester l’accès",
+      "p": "Dans ChatGPT, choisissez Any Mailbox. Dans Claude, ajoutez https://mcpemails.com/api/mcp comme connecteur personnalisé. Accordez un accès en lecture seule et demandez quelles boîtes sont accessibles."
     }
   ],
   "gotchas": [
@@ -86,8 +86,8 @@
       "a": "Parce que Yahoo n'accepte pas le mot de passe de votre compte depuis une application de messagerie tierce. Il vous faut un mot de passe d'application créé sur la page Yahoo Account Security, sous External connections. Copiez-le dès qu'il s'affiche, car Yahoo ne le montre plus ensuite. Si un ancien mot de passe d'application ne fonctionne plus, générez-en un nouveau plutôt que de le réutiliser."
     },
     {
-      "q": "Faut-il la vérification en deux étapes pour obtenir un mot de passe d'application Yahoo ?",
-      "a": "Yahoo crée les mots de passe d'application sur la page Account Security, sous External connections. Si cette option n'apparaît pas sur votre compte, activez la vérification en deux étapes et regardez à nouveau : Yahoo a déplacé cet écran et modifié ses conditions d'accès plus d'une fois au fil des ans. Générez le mot de passe dans un navigateur depuis lequel vous vous êtes déjà connecté, et pas dans une fenêtre de navigation privée."
+      "q": "Que faire si Yahoo ne génère pas de mot de passe d’application ?",
+      "a": "Vérifiez que vous utilisez le bon compte Yahoo. Si l’option manque, consultez l’aide de Yahoo. Votre mot de passe habituel ne fonctionnera pas ici."
     },
     {
       "q": "Mon courrier Yahoo est-il stocké sur vos serveurs ?",

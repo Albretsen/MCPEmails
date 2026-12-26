@@ -10,7 +10,12 @@
 //     server must be reachable from the internet; local servers from
 //     claude_desktop_config.json are not available in Cowork.
 //   - support.claude.com/en/articles/10166901 (Google Workspace connectors):
-//     "the Google account you've connected"; no second account mentioned.
+//     "the Google account you've connected".
+//   - claude.com/changelog/connect-multiple-google-accounts, read 2026-12-22:
+//     since 2026-12-16 Claude connects more than one Gmail account and
+//     searches them in one chat; Customize, Gmail, "Add another account";
+//     beta; individual Free, Pro and Max plans; claude.ai, desktop, iOS and
+//     Android. It does not name Cowork, Team or Enterprise: say only that.
 //   - support.claude.com/en/articles/15183774 (Connect to Microsoft 365), read
 //     2026-11-11: a personal Microsoft account connects on Free, Pro, Max and
 //     Ultra with no admin, write tools included, no attachments; Team and
@@ -25,16 +30,16 @@ const post = {
   slug: 'multiple-email-accounts-in-claude-cowork',
   title: 'Multiple Email Accounts in Claude Cowork',
   description:
-    'Claude Cowork reaches one Google and one Microsoft account through its own connectors. How to give one Cowork task several inboxes, work and personal.',
+    'Claude Cowork reaches Gmail and Microsoft mail through its own connectors. How to give one Cowork task every inbox you have, work and personal.',
   cover: '/blog/cover-agent-inbox.svg',
   coverAlt:
     'Work and personal email accounts, including Gmail and Outlook.com, connected to one Claude Cowork task',
   authorId: 'asgeir',
   publishedAt: '2026-10-29T09:00:00.000Z',
-  updatedAt: '2026-11-11T09:00:00.000Z',
+  updatedAt: '2026-12-26T00:00:00.000Z',
   tags: ['Claude', 'Cowork', 'Multiple inboxes', 'MCP'],
   featured: false,
-  content: `**Claude Cowork uses the same connectors as Claude chat, so it has the same email limits: one Google account through the Gmail connector, and one Microsoft account through the Microsoft 365 connector, which takes a personal Outlook.com account only on the Free, Pro, Max and Ultra plans.** A second Gmail, a personal Outlook.com or Hotmail address on a Team or Enterprise plan, a company mailbox on an IMAP host, or sending with attachments needs a custom connector. With an MCP server such as MCPEmails, one custom connector gives a Cowork task every mailbox you connect, each by name.
+  content: `**Claude Cowork uses the same connectors as Claude chat, so it has the same email limits: Google accounts through the Gmail connector, and one Microsoft account through the Microsoft 365 connector, which takes a personal Outlook.com account only on the Free, Pro, Max and Ultra plans.** Since 16 December 2026 the Gmail connector can hold more than one Google account, a beta Anthropic lists for individual Free, Pro and Max plans; its changelog does not mention Cowork. A personal Outlook.com or Hotmail address on a Team or Enterprise plan, Yahoo or iCloud, a company mailbox on an IMAP host, or sending with attachments needs a custom connector. With an MCP server such as MCPEmails, one custom connector gives a Cowork task every mailbox you connect, each by name.
 
 **Jump to:** [Built-in connectors](#what-coworks-built-in-email-connectors-reach) · [Several inboxes](#several-inboxes-in-one-cowork-task) · [Setup](#set-it-up) · [Permissions](#keep-sending-under-your-control) · [FAQ](#faq)
 
@@ -42,11 +47,11 @@ const post = {
 
 Anthropic's [Cowork guide](https://support.claude.com/en/articles/13345190-get-started-with-cowork) manages connectors from the same **Customize → Connectors** page as chat, and chat and Cowork now share one home in the Claude app. Whatever your Claude account has connected is what a Cowork task can use.
 
-- **Gmail.** Claude's Gmail connector reads, searches, drafts and sends. [Anthropic's article](https://support.claude.com/en/articles/10166901-use-google-workspace-connectors) describes access to "the Google account you've connected" and says nothing about adding a second one. A personal and a work Gmail do not sit side by side through it.
+- **Gmail.** Claude's Gmail connector reads, searches, drafts and sends. Since 16 December 2026 it can hold more than one Google account: open Gmail under **Customize** and choose **Add another account**. [Anthropic's changelog](https://claude.com/changelog/connect-multiple-google-accounts) lists this as a beta for individual Free, Pro and Max plans, on claude.ai and the desktop and mobile apps. It does not mention Cowork or the Team and Enterprise plans, so check that a Cowork task sees both accounts before you rely on it.
 - **Microsoft 365.** The [Microsoft 365 connector](https://support.claude.com/en/articles/15183774-connect-to-microsoft-365) takes a work or school account, where a Global Administrator has to consent first and it starts read-only, or, on the Free, Pro, Max and Ultra plans, a personal Microsoft account such as @outlook.com or @hotmail.com with no admin. Team and Enterprise plans are not shown the personal option, and the write tools reject attachments.
 - **Everything else.** Yahoo, iCloud, Fastmail, Zoho, IONOS or your own mail server have no built-in Claude connector.
 
-So the common mix, a work mailbox plus a personal Outlook.com or a second Gmail, does not fit in Cowork with the built-in connectors alone.
+So a common mix, such as Gmail plus Yahoo, iCloud or a company IMAP mailbox, or a work mailbox plus a personal Outlook.com on a Team plan, does not fit in Cowork with the built-in connectors alone.
 
 ## Several inboxes in one Cowork task
 
@@ -61,7 +66,7 @@ https://mcpemails.com/api/mcp
 - **Any mix of providers.** [Gmail and Google Workspace](/connect/gmail) with a Google app password, [personal Outlook.com, Hotmail and Live](/connect/outlook) and [work Microsoft 365](/connect/office365) with Sign in with Microsoft, [iCloud](/connect/icloud), [Yahoo](/connect/yahoo), [Fastmail](/connect/fastmail), [Zoho](/connect/zoho) and any mailbox that speaks [IMAP and SMTP](/connect/imap).
 - **Each mailbox by name.** The task calls \`inbox_list\` and sees every connected address with its display name, so "check info@ and my Outlook" needs no extra setup.
 - **Replies from the right address.** Each mailbox sends through its own provider, with its own sender name and signature.
-- **Not stored.** Mail is fetched live from your provider for each request and is not kept on our servers.
+- **Not stored.** The mail a task reads is fetched live from your provider for each request and is not kept on our servers.
 
 A personal Outlook.com address connects with Sign in with Microsoft and needs no admin. A work Microsoft 365 account may need its IT admin to approve MCPEmails once for the organization; [Microsoft 365 admin approval](/docs/microsoft-365-admin-consent) explains what they approve and gives them the link.
 
@@ -81,7 +86,7 @@ Cowork itself is on Claude's Pro, Max, Team and Enterprise plans. The Free plan 
 A Cowork task works through many steps on its own, so decide up front what it may do without asking.
 
 - **In Claude.** Anthropic's Cowork guide lets you set each connector tool to **Always allow**, **Needs approval** or **Blocked**. Setting MCPEmails' sending tools to **Needs approval** makes Claude stop before every send. On Team and Enterprise your organization may require approval for write tools anyway.
-- **In MCPEmails.** Turn on **Review before sending** for a mailbox and pick how: **Ask in the chat first** makes Claude show you the email and wait for your yes, and **Approve on mcpemails.com** holds each send until a workspace owner or admin approves it, signed in, which Claude cannot do for you. See [human approval for AI email sends](/blog/approve-ai-agent-email-sends).
+- **In MCPEmails.** Each mailbox has a **Sending rule**. **Confirm in chat** makes Claude show you the email and wait for your yes. **Review before sending** holds each send until a signed-in person approves it, which Claude cannot do for you: the mailbox's owner for a private mailbox, a workspace owner or admin for a company mailbox. See [human approval for AI email sends](/blog/approve-ai-agent-email-sends).
 - **Drafts first.** When you ask for an email, MCPEmails tells Claude to save it as a draft in that mailbox, where you can read and edit it before anything is sent.
 
 Mail is written by other people, and some of it is written to steer an AI. A task that reads mail and can also send should have one of these checks on.
@@ -94,12 +99,12 @@ Mail is written by other people, and some of it is written to steer an AI. A tas
 
 > Using MCPEmails, draft a reply from sales@ to the newest enquiry and save it as a draft. Do not send it.
 
-For the same summary every morning without asking, put the first prompt on a schedule: [daily email briefing with Claude and ChatGPT](/blog/daily-email-briefing-with-claude-and-chatgpt) covers Claude's scheduled tasks. [Multiple email accounts in Claude and ChatGPT](/blog/multiple-email-accounts-in-claude-and-chatgpt) covers the same setup in Claude chat and ChatGPT.
+For the same summary every morning without asking, put the first prompt on a schedule: [daily email briefing with Claude and ChatGPT](/blog/daily-email-briefing-with-claude-and-chatgpt) covers Claude's scheduled tasks. [Connect multiple Gmail accounts to Claude and ChatGPT](/blog/multiple-email-accounts-in-claude-and-chatgpt) covers the same setup in Claude chat and ChatGPT.
 
 ## FAQ
 
 **Can Claude Cowork use two Gmail accounts?**
-Not through Claude's built-in Gmail connector, which Anthropic describes as reaching the one Google account you connected. Connect both accounts to MCPEmails with Google app passwords and add MCPEmails as a custom connector; a Cowork task then sees both.
+Since 16 December 2026 Claude's built-in Gmail connector can hold more than one Google account, a beta Anthropic lists for individual Free, Pro and Max plans. Cowork uses the connectors on your Claude account, but Anthropic's changelog does not mention Cowork. If a task does not see both accounts, connect them to MCPEmails with Google app passwords and add MCPEmails as a custom connector; a Cowork task then sees both.
 
 **Can Cowork read my personal Outlook.com or Hotmail email?**
 On Free, Pro, Max or Ultra, yes, through Claude's Microsoft 365 connector, without attachments. On a Team or Enterprise plan, or for attachments and other mailboxes alongside it, connect the address to MCPEmails with Sign in with Microsoft, then add MCPEmails to Claude. [Connect Claude to Outlook.com and Hotmail](/blog/connect-claude-to-outlook-com-hotmail) has the steps.

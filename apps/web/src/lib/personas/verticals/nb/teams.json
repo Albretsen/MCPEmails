@@ -20,7 +20,7 @@
       {
         "tag": "Postkasse",
         "h": "Finn ut hvor e-posten havner",
-        "p": "Send en test til support@. Er adressen et alias til din egen innboks, kan du komme til å dele privat e-post. Be leverandøren om en egen postkasse med separat innlogging."
+        "p": "Send en test til support@. Er adressen et alias til din egen innboks, kan du komme til å dele privat e-post. Be leverandøren om en egen postkasse med separat innlogging, eller en delt postkasse hvis dere bruker Microsoft 365."
       },
       {
         "tag": "Tilgang",
@@ -111,11 +111,11 @@
       },
       {
         "q": "Hindrer dette at to personer svarer samtidig?",
-        "a": "Nei. Avtal hvem som svarer, sjekk tråden og fordel sakene i kundesystemet deres."
+        "a": "Den fordeler ikke saker. Har en annen som deler postkassen, svart i samtalen de siste 24 timene, stopper svaret og sier fra, og du kan fortsatt sende det. Fordel sakene i kundesystemet deres."
       },
       {
         "q": "Kan jeg koble til en delegert Microsoft 365-postkasse?",
-        "a": "Her trenger du en postkasse med egen innlogging som støttes. At du ser en delt mappe i Outlook er ingen garanti. Sjekk med administratoren."
+        "a": "Ja. Velg Outlook, kryss av for Delt eller delegert postboks, skriv inn adressen og logg inn med din egen Microsoft 365-jobbkonto. Du trenger Full Access for å lese den, og Send As eller Send on Behalf for å sende."
       }
     ]
   },

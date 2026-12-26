@@ -71,7 +71,7 @@ Claude bruker verktøyet \`email_read\` til å liste opp og åpne meldingene. F�
 - «Skriv et utkast til svar på den siste e-posten fra utleieren min, men ikke send det.»
 - «Flytt alle nyhetsbrev fra denne måneden til en mappe som heter Lesestoff.»
 
-Har du også Gmail, iCloud eller en jobbpostkasse, kobler du dem til på samme måte, og Claude ser alle sammen gjennom den samme koblingen. [Flere e-postkontoer i Claude og ChatGPT](/blog/multiple-email-accounts-in-claude-and-chatgpt) forklarer hvordan Claude holder dem fra hverandre.
+Har du også Gmail, iCloud eller en jobbpostkasse, kobler du dem til på samme måte, og Claude ser alle sammen gjennom den samme koblingen. [Koble flere Gmail-kontoer til Claude og ChatGPT](/blog/multiple-email-accounts-in-claude-and-chatgpt) forklarer hvordan Claude holder dem fra hverandre.
 
 ## Dette kan Claude gjøre med en Outlook.com-innboks
 
@@ -85,7 +85,7 @@ Når innboksen er tilkoblet, jobber Claude med de samme e-postverktøyene som fo
 - Flytte meldinger til Slettede elementer eller slette dem permanent.
 - Legge til signaturen du har satt for innboksen på hver melding Claude sender.
 
-Outlook.com organiserer e-post i mapper, ikke etiketter, så Claude sorterer e-post ved å flytte den til en mappe. Én begrensning i Microsoft Graph er verdt å kjenne til: et tekstsøk kan ikke kombineres med filtrene for ulest, vedlegg, flagget eller dato. Når et søk inneholder tekst, brukes ikke disse filtrene, og resultatet forteller Claude hvilke som ble utelatt. Be om teksten først, og la Claude snevre inn resultatene etterpå.
+Outlook.com organiserer e-post i mapper, ikke etiketter, så Claude sorterer e-post ved å flytte den til en mappe. Én begrensning i Microsoft Graph er verdt å kjenne til: et tekstsøk kan ikke kombineres med filtrene for ulest, vedlegg, flagget eller dato. Når et søk inneholder tekst, brukes ikke disse filtrene, og resultatet forteller Claude hvilke som ble utelatt. Be om teksten først, og la Claude snevre inn resultatene etterpå. Kalender og kontakter er en egen tilkobling: koble til den samme Outlook-kontoen på sidene **Kalendere** og **Kontakter** i dashbordet, så kan Claude se når du er ledig eller slå opp en lagret adresse.
 
 MCPEmails sender ikke ny e-post til Claude av seg selv. Claude sjekker når du ber om det, og det passer fint til sortering og oppsummeringer.
 
@@ -108,7 +108,7 @@ Nei. Personlige Microsoft-kontoer kobles til med Logg på med Microsoft og Micro
 Ja. Hotmail-, Live-, MSN- og Outlook.com-adresser hører til den samme e-posttjenesten Microsoft har for privatpersoner, så alle kobles til på samme måte. Hvis Microsoft-kontoen du logger på med, ikke har noen Outlook-postkasse, avviser MCPEmails tilkoblingen og sier fra om det.
 
 **Fungerer det samme oppsettet i ChatGPT?**
-Ja. URL-en til koblingen er den samme, og [koble ChatGPT til e-posten din](/blog/connect-chatgpt-to-email) går gjennom oppsettet på ChatGPT-siden.
+Ja. URL-en til koblingen er den samme, og [koble ChatGPT til Hotmail og Outlook.com](/blog/connect-chatgpt-to-outlook-com-hotmail) går gjennom oppsettet på ChatGPT-siden, der du installerer Any Mailbox-pluginen.
 
 ## Neste steg
 

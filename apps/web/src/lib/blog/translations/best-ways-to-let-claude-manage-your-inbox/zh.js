@@ -23,11 +23,11 @@ const translation = {
 
 MCPEmails 是我自己做的产品，所以这条推荐请你带着这一点来看，但它对大多数人胜出的原因是架构，而不是营销。每一次工具调用都会实时打到你的服务商（Gmail 和大多数服务商走 IMAP/SMTP，Outlook 走 Microsoft Graph），把邮件交给 Claude，然后丢弃。**邮件正文从不被存储。** 每个收件箱持久化保存的，是一个加密的 OAuth 令牌或应用专用密码，以 AES-256-GCM 在静态时加密，只在请求需要时才在我们的服务器上解密，并且从不发送给 Claude。除此之外，我们只保留你开启的功能所需的少量信息，例如一封等待发送的定时邮件。如果你想看看为什么这一点很重要的详细版本，读读[为什么“邮件从不存储”很重要](/blog/why-email-never-stored-matters)。
 
-设置过程是真的快。在 claude.ai 里，你进入 **Customize → Connectors → Add connector**，粘贴 \`https://www.mcpemails.com/api/mcp\`，点击 Connect，登录你的 MCPEmails 账户，并选择给 Claude 多大的访问权限：**只读**、**标准**（增加发送和草稿）或**完全访问**（增加定时发送、文件夹和删除）。不用 API key，不用 SDK，不用配置文件。如果你想要逐步点击的说明，这里有一篇[两分钟连接指南](/blog/connect-email-to-ai-agent-under-2-minutes)。[将 Claude 连接到邮箱的完整指南](/blog/connect-claude-to-email)则会逐一讲解每个服务商。
+设置过程是真的快。在 claude.ai 里，你进入 **Customize → Connectors**，点击 **+ Add**，再点击 **Add custom connector**，粘贴 \`https://mcpemails.com/api/mcp\`，点击 **Continue** 和 **Add**，登录你的 MCPEmails 账户，并选择给 Claude 多大的访问权限：**只读**、**标准**（增加发送和草稿）或**完全访问**（增加定时发送、文件夹和删除）。不用 API key，不用 SDK，不用配置文件。如果你想要逐步点击的说明，这里有一篇[两分钟连接指南](/blog/connect-email-to-ai-agent-under-2-minutes)。[将 Claude 连接到邮箱的完整指南](/blog/connect-claude-to-email)则会逐一讲解每个服务商。
 
 **适合：** 几乎所有人——非技术用户、同时拥有 Gmail、Outlook 和 IMAP 的人，以及任何在意正文不被存储的人。
 
-**取舍：** 它是你认证链路里的一个第三方服务（你可以在控制台里一键吊销，但你是在信任托管方的安全模型）。而且 MCP 本身没有推送：要在聊天里对新邮件做出反应，Claude 必须轮询——按计划定期以 \`action: list\` 和 \`unread: true\` 去调用 \`email_read\`。对于你自己的代码，Pro 和 Business 工作区可以在控制台的 **API 密钥** 页面添加一个 webhook，新邮件到达时 MCPEmails 会向你的 URL 发送一个带签名的 POST。任何声称不靠这两种方式之一就能实时响应的工具，要么是在底层偷偷轮询，要么是在存储你的邮件。
+**取舍：** 它是你认证链路里的一个第三方服务（你可以在控制台里一键吊销，但你是在信任托管方的安全模型）。而且 MCP 本身没有推送：要在聊天里对新邮件做出反应，Claude 必须轮询：按计划定期以 \`action: list\` 和 \`unread: true\` 去调用 \`email_read\`。对于你自己的代码，Pro 和 Business 工作区可以在控制台的 **API 密钥** 页面添加一个 webhook，新邮件到达时 MCPEmails 会向你的 URL 发送一个带签名的 POST。任何声称不靠这两种方式之一就能实时响应的工具，要么是在底层偷偷轮询，要么是在存储你的邮件。固定规则两者都不需要：[自动化规则](/blog/automated-email-triage-rules)由 MCPEmails 按自己的周期归档、加标签或转发匹配的邮件。
 
 免费档永远免费，可连接一个收件箱。Personal 增加收件箱并提高突发上限，Pro 再增加更多，Business 再加上成员与角色。在这里成本很少是决定性因素；当前数字见[价格页](/pricing)。
 

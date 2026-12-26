@@ -27,7 +27,7 @@ const post = {
   coverAlt: 'iCloud Mail connected to ChatGPT and Claude',
   authorId: 'asgeir',
   publishedAt: '2026-10-29T09:00:00.000Z',
-  updatedAt: '2026-11-11T09:00:00.000Z',
+  updatedAt: '2026-12-26T00:00:00.000Z',
   tags: ['ChatGPT', 'iCloud', 'Claude', 'Tutorial'],
   featured: false,
   content: `On 27 October 2026 OpenAI added an iCloud Mail plugin and an iCloud Calendar plugin to ChatGPT. The Mail plugin lets ChatGPT search, read, draft and send mail in one iCloud mailbox, using an Apple app-specific password. It covers iCloud only: Gmail, Outlook or work accounts you have added to the Mail app on your iPhone or Mac stay out of reach, and Claude has no iCloud option of its own.
@@ -83,7 +83,7 @@ Each plugin is its own connection, with its own sign-in, and ChatGPT has to be t
 
 ## iCloud Mail in Claude
 
-Claude has two email connectors of its own, one for Gmail and one for work Microsoft 365 accounts. There is no iCloud option in Claude. Apple does let a supported third-party app authorize iCloud Mail with the Apple Account instead of an app-specific password, but Claude has no such connector, and MCPEmails connects iCloud with an app-specific password over IMAP. [Can Claude read my email?](/blog/can-claude-read-my-email) goes through Claude's options mailbox by mailbox.
+Claude has two email connectors of its own, one for Gmail and one for Microsoft 365 (work accounts, and personal Outlook.com accounts on individual plans). There is no iCloud option in Claude. Apple does let a supported third-party app authorize iCloud Mail with the Apple Account instead of an app-specific password, but Claude has no such connector, and MCPEmails connects iCloud with an app-specific password over IMAP. [Can Claude read my email?](/blog/can-claude-read-my-email) goes through Claude's options mailbox by mailbox.
 
 To use iCloud in Claude, you add an MCP server that holds the iCloud connection, and that is what MCPEmails is. It connects to iCloud the same way OpenAI's plugin does, with an app-specific password over IMAP, and then serves the mailbox to any app that speaks the Model Context Protocol: Claude, ChatGPT, Cursor and the other [supported clients](/docs/clients).
 
@@ -102,12 +102,12 @@ Use OpenAI's plugin if iCloud is your only mailbox and ChatGPT is your only AI a
 MCPEmails is worth a look when:
 
 - **You use Claude**, or switch between Claude, ChatGPT and a coding tool, and want the same inbox in each.
-- **You have more than one mailbox.** Connect iCloud, Gmail, Yahoo, Outlook.com and company IMAP inboxes to one account, and every client sees all of them through one URL. [Multiple email accounts in Claude and ChatGPT](/blog/multiple-email-accounts-in-claude-and-chatgpt) shows how the agent keeps them apart.
+- **You have more than one mailbox.** Connect iCloud, Gmail, Yahoo, Outlook.com and company IMAP inboxes to one account, and every client sees all of them through one URL. [Connect multiple Gmail accounts to Claude and ChatGPT](/blog/multiple-email-accounts-in-claude-and-chatgpt) shows how the agent keeps them apart.
 - **You want to file and clean up mail**, not only read it: folders, moves, archive, scheduled sends and standing rules.
 
-In ChatGPT, MCPEmails is added as a custom MCP server, which OpenAI lists for Business and Enterprise/Edu on chatgpt.com, with read and fetch tools only on Pro, and not on Free. The [ChatGPT setup page](/docs/chatgpt) has the steps.
+In ChatGPT, MCPEmails is the **Any Mailbox** plugin in the plugin directory, and it installs on every plan. In a Business or Enterprise workspace an admin may need to allow it first, and a custom MCP server is the fallback. The [ChatGPT setup page](/docs/chatgpt) has the steps.
 
-Your mail is never stored by MCPEmails. Each message is fetched live from Apple when the agent asks for it, and only the encrypted app-specific password is kept. Revoking that password at Apple disconnects the inbox at once.
+MCPEmails does not store the mail your agent reads. Each message is fetched live from Apple when the agent asks for it. What is kept is the encrypted app-specific password, plus what a feature you use needs, such as a scheduled message or a send waiting for approval. Revoking that password at Apple disconnects the inbox at once.
 
 ## FAQ
 
@@ -121,7 +121,7 @@ No. It signs in to iCloud's mail servers, not to the Mail app, so it only sees m
 Apple gives third-party apps two ways in: a supported app can be authorized with the Apple Account itself, and every other app, OpenAI's plugin included, takes an app-specific password. Create one at account.apple.com under Sign-In and Security, App-Specific Passwords. Two-factor authentication must be on. MCPEmails connects iCloud the same way, with an app-specific password over IMAP.
 
 **Does Claude have an iCloud connector?**
-No. Claude's own email connectors cover Gmail and work Microsoft 365 accounts. Add iCloud to Claude as a custom connector through an MCP server: connect the mailbox to MCPEmails with an app-specific password and paste \`https://mcpemails.com/api/mcp\` into Claude.
+No. Claude's own email connectors cover Gmail and Microsoft 365 (work accounts, and personal ones on individual plans). Add iCloud to Claude as a custom connector through an MCP server: connect the mailbox to MCPEmails with an app-specific password and paste \`https://mcpemails.com/api/mcp\` into Claude.
 
 **How do I disconnect iCloud from ChatGPT completely?**
 Disconnect the plugin in ChatGPT's settings, then remove the app-specific password at account.apple.com. Disconnecting in ChatGPT alone leaves the password valid at Apple.

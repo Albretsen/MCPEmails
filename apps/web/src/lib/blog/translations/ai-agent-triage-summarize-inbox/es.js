@@ -78,7 +78,7 @@ Si quieres dar el siguiente paso y salirte del bucle por completo, eso es otra f
 
 ## Ejecutar la clasificación según un horario
 
-Una limitación que conviene conocer: MCP funciona **por sondeo (poll), no por push.** Las herramientas responden cuando tu agente pregunta, y un agente dentro de un chat no recibe un aviso cuando llega correo. Para hacer clasificación continua, algo tiene que llamar a \`email_read\` con \`action: list\` y \`unread: true\` con un temporizador, o tu propio código tiene que despertarse con un webhook de correo nuevo, que los espacios de trabajo Pro y Business pueden añadir en Claves de API dentro del panel.
+Una limitación que conviene conocer: MCP funciona **por sondeo (poll), no por push.** Las herramientas responden cuando tu agente pregunta, y un agente dentro de un chat no recibe un aviso cuando llega correo. Para hacer clasificación continua, algo tiene que llamar a \`email_read\` con \`action: list\` y \`unread: true\` con un temporizador, o tu propio código tiene que despertarse con un webhook de correo nuevo, que los espacios de trabajo Pro y Business pueden añadir en Claves de API dentro del panel. El archivado fijo no necesita ninguna de las dos cosas: una [automatización](/blog/automated-email-triage-rules) mueve, etiqueta, marca como leído, reenvía o redacta un borrador de respuesta del lado de MCPEmails, con su propia programación. Reserva el prompt programado para el correo que requiere criterio.
 
 En la práctica, para un agente basado en chat, eso significa una de dos configuraciones:
 

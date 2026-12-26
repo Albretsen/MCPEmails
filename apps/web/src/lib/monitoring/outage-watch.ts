@@ -39,7 +39,8 @@ export const WARN_IO_SHARE = 0.6;
 export const WARN_IO_RUNS = 10;
 export const DEFAULT_IO_BASELINE = { mbps: 79, iops: 3600 };
 
-export type ProbeName = 'database' | 'auth';
+/** `mail` runs only with EU routing on: a refused region fails the monitors behind the same guard too. */
+export type ProbeName = 'database' | 'auth' | 'mail';
 export type ProbeResult = { name: ProbeName; ok: boolean; detail: string };
 /** Cumulative disk counters of the data disk, as read from the metrics endpoint. */
 export type DiskCounters = { at: number; bytes: number; ops: number };
@@ -152,6 +153,15 @@ export function decide(
   return { state, alerts };
 }
 
+/**
+ * The mail probe is an unauthenticated `initialize`, so a working server says
+ * 401. A 404 means the rewrite no longer matches; a 5xx includes the 503 a
+ * function gives when it runs outside its allowed region.
+ */
+export function mailProbeOk(status: number): boolean {
+  return status === 401 || (status >= 200 && status < 300);
+}
+
 /** Reads a stored state, falling back to empty for anything malformed. */
 export function parseState(value: unknown): WatchState {
   if (!value || typeof value !== 'object') return { ...EMPTY_STATE };
@@ -160,7 +170,7 @@ export function parseState(value: unknown): WatchState {
   return {
     downSince: num(v.downSince),
     downProbes: Array.isArray(v.downProbes)
-      ? v.downProbes.filter((p): p is ProbeName => p === 'database' || p === 'auth')
+      ? v.downProbes.filter((p): p is ProbeName => p === 'database' || p === 'auth' || p === 'mail')
       : [],
     lastDownAlertAt: num(v.lastDownAlertAt),
     lowMemoryRuns: num(v.lowMemoryRuns) ?? 0,
@@ -214,7 +224,7 @@ export function osloTime(ms: number): string {
   return `${t} Oslo`;
 }
 
-const PROBE_LABEL: Record<ProbeName, string> = { database: 'Database (REST)', auth: 'Auth' };
+const PROBE_LABEL: Record<ProbeName, string> = { database: 'Database (REST)', auth: 'Auth', mail: 'Mail functions (/api/mcp, Frankfurt)' };
 
 export function composeAlert(alert: Alert, projectRef: string, now: number): { subject: string; text: string } {
   const dashboard = `https://supabase.com/dashboard/project/${projectRef}`;

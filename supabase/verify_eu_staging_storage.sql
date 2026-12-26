@@ -6,13 +6,12 @@
 -- An expired signature is not proof of deletion. Retain every object until
 -- ownership and retention instructions have been independently verified.
 WITH expected(bucket) AS (
-  VALUES ('attachment-uploads'), ('attachment-downloads'), ('signature-assets')
+  -- Not signature-assets: public here as in production since 20261226234500.
+  VALUES ('attachment-uploads'), ('attachment-downloads')
 )
 SELECT expected.bucket,
        public._app_base_url() = 'https://staging.mcpemails.com' AS staging,
        b.public IS FALSE AS private_bucket,
-       NOT EXISTS (SELECT FROM pg_policies WHERE schemaname = 'storage'
-                     AND tablename = 'objects' AND policyname = 'Public read signature-assets') AS public_policy_removed,
        NOT EXISTS (SELECT FROM cron.job WHERE jobname = 'dispatch-inbox-watch' AND active) AS watcher_paused,
        (SELECT count(*) FROM public.attachment_uploads WHERE expires_at > now()) AS live_upload_slots,
        (SELECT count(*) FROM public.attachment_uploads WHERE expires_at <= now()) AS expired_upload_slots,

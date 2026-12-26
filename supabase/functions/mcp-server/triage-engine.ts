@@ -1035,6 +1035,8 @@ export interface TriageDeps {
     inbox: TriageInbox,
     nameOrId: string,
     session: TriageProviderSession,
+    /** The rule's key's scopes: without delete:email the Trash check is the full one. */
+    scopes?: readonly string[],
   ): Promise<TriageFolderTarget>;
   /** Apply one action to one message. index.ts owns every provider call. */
   applyAction(input: {
@@ -1746,7 +1748,7 @@ export async function runTriageRule(
     if (action.type === "move" && needsMailbox) {
       let target: TriageFolderTarget;
       try {
-        target = await deps.resolveFolder(inbox, action.folder, session);
+        target = await deps.resolveFolder(inbox, action.folder, session, apiKey?.scopes);
       } catch (error) {
         return await failRun(
           "folder_unresolved",

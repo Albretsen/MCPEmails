@@ -27,7 +27,7 @@
   },
   "method": {
     "title": "Cómo se conecta Microsoft 365: inicio de sesión con Microsoft, a veces con aprobación del administrador",
-    "body": "Microsoft 365 se conecta a través de <b>Microsoft Graph</b> con OAuth 2.0, no por IMAP. Inicias sesión en la propia página de Microsoft y apruebas los permisos que solicita MCPEmails: leer y modificar el correo (<b>Mail.ReadWrite</b>), enviar correo (<b>Mail.Send</b>), mantener la conexión (<b>offline_access</b>) y tu perfil básico y dirección de correo. Microsoft muestra MCPEmails como procedente de un editor verificado. Si puedes aprobar esos permisos tú mismo lo decide tu organización. Desde finales de 2025, la directiva de consentimiento predeterminada de Microsoft ya no permite que los usuarios normales aprueben permisos de correo para una aplicación, así que en muchas organizaciones a la primera persona que se conecta se le pide la aprobación de un administrador. Un administrador aprueba una vez para toda la organización, no una vez por persona."
+    "body": "Microsoft 365 se conecta a través de <b>Microsoft Graph</b> con OAuth 2.0, no por IMAP. Inicias sesión en la propia página de Microsoft y apruebas los permisos que solicita MCPEmails: leer y modificar el correo (<b>Mail.ReadWrite</b>), enviar correo (<b>Mail.Send</b>), mantener la conexión (<b>offline_access</b>) y tu perfil básico y dirección de correo. Para un buzón compartido o delegado pide en su lugar <b>Mail.ReadWrite.Shared</b> y <b>Mail.Send.Shared</b>. Microsoft muestra MCPEmails como procedente de un editor verificado. Si puedes aprobar esos permisos tú mismo lo decide tu organización. Desde finales de 2025, la directiva de consentimiento predeterminada de Microsoft ya no permite que los usuarios normales aprueben permisos de correo para una aplicación, así que en muchas organizaciones a la primera persona que se conecta se le pide la aprobación de un administrador. Un administrador aprueba una vez para toda la organización, no una vez por persona."
   },
   "setup": [
     {
@@ -43,8 +43,8 @@
       "p": "Si Microsoft te permite aprobar, acepta los permisos y la bandeja se conecta. Si tu organización exige la aprobación de un administrador, el panel te da un enlace de aprobación para enviar a tu administrador de TI. Tu administrador lo abre, inicia sesión con Microsoft y aprueba la aplicación una vez para toda la organización; no necesita una cuenta de MCPEmails. Después, vuelve a hacer clic en Conectar con Microsoft."
     },
     {
-      "h": "Pega la URL MCP en tu IA",
-      "p": "Pon https://mcpemails.com/api/mcp en Claude, Cursor o ChatGPT, autoriza, y tu agente tendrá la bandeja."
+      "h": "Prueba el acceso",
+      "p": "En ChatGPT, elige Any Mailbox. En Claude, añade https://mcpemails.com/api/mcp como conector personalizado. Empieza con acceso de solo lectura y pregunta qué buzones puede ver."
     }
   ],
   "gotchas": [
@@ -68,7 +68,7 @@
   "limits": [
     "Outlook organiza el correo en carpetas, incluidas carpetas anidadas. Las herramientas de etiquetas son solo para Gmail, pero la acción de etiquetar de una automatización aplica una categoría de Outlook al mensaje.",
     "Microsoft Graph no puede combinar una búsqueda de texto con los filtros de no leídos, adjuntos, marcados o fechas. Cuando una búsqueda incluye texto, esos filtros no se aplican y el resultado indica cuáles se omitieron.",
-    "Al enviar, cada mensaje admite hasta 10 MB de adjuntos; la descarga de adjuntos y el reenvío de originales funcionan hasta 25 MB.",
+    "Al enviar, cada mensaje admite hasta 15 MB de adjuntos; la descarga de adjuntos y el reenvío de originales funcionan hasta 25 MB.",
     "La versión autoalojada se conecta solo por IMAP y SMTP. El inicio de sesión con Microsoft forma parte del servicio alojado."
   ],
   "faq": [
@@ -90,7 +90,7 @@
     },
     {
       "q": "¿Qué puede hacer mi IA en Microsoft 365?",
-      "a": "Leer, buscar, enviar, responder y reenviar; trabajar con borradores; crear y usar carpetas, incluidas las anidadas; mover, copiar y archivar; marcar; eliminar a la papelera o de forma permanente; enviar hasta 10 MB de adjuntos por mensaje, y descargar adjuntos o reenviar originales de hasta 25 MB; programar envíos; ejecutar reglas de automatización; y gestionar tu firma."
+      "a": "Leer, buscar, enviar, responder y reenviar; trabajar con borradores; crear y usar carpetas, incluidas las anidadas; mover, copiar y archivar; marcar; eliminar a la papelera o de forma permanente; enviar hasta 15 MB de adjuntos por mensaje, y descargar adjuntos o reenviar originales de hasta 25 MB; programar envíos; ejecutar reglas de automatización; y gestionar tu firma. Tu calendario y tus contactos guardados se conectan aparte, en Calendarios y Contactos, dentro del panel."
     },
     {
       "q": "¿Se almacena mi correo en sus servidores?",

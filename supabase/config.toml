@@ -113,6 +113,11 @@ file_size_limit = "50MiB"
 [functions.mcp-server]
 verify_jwt = false
 
+# The OAuth-only MCP endpoint: mcp-server's code with its own mcpi_ bearer
+# tokens, which the gateway check would refuse the same way.
+[functions.mcp-inbox]
+verify_jwt = false
+
 # pg_cron's automations route, with mcp-server's code in workers of its own. It
 # checks the X-Dispatch-Secret header itself.
 [functions.mcp-automations]

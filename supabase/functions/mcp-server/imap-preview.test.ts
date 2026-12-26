@@ -254,10 +254,13 @@ Deno.test("preview (imap): base64 cut mid-quantum and mid-character", async () =
   }
 });
 
-Deno.test("preview (imap): a short base64 text keeps its last letters, with and without padding", async () => {
-  for (const text of ["See you Monday. Ann", "See you Monday. Anna", "See you Monday. Annie"]) {
-    assertEquals(await previewOf(["Content-Type: text/plain; charset=utf-8", "Content-Transfer-Encoding: base64"], base64(text)), text);
-    assertEquals(cleanPreviewFromBodyPart(btoa(text).replaceAll("=", ""), { type: "text", subtype: "plain", charset: "utf-8", encoding: "base64" }), text);
+Deno.test("preview (imap): a short base64 message keeps its last characters", () => {
+  // One of each length mod 3: "==" padding, "=" padding, none.
+  for (const text of ["Sent by a dot", "Sent by a dot.", "Sent by a dot..", "Blåbær og fløte"]) {
+    const source = btoa(octets(text)) + "\r\n";
+    const part = { type: "text", subtype: "plain", charset: "utf-8", encoding: "base64" };
+    assertEquals(cleanPreviewFromBodyPart(source, part), text);
+    assertEquals(cleanPreviewFromBodyPart(source, { ...part, size: source.length }), text);
   }
 });
 

@@ -318,6 +318,19 @@ export function mxBaseDomain(exchange: string | null | undefined): string | null
 }
 
 /**
+ * Free mail services whose company sells business mail on other servers, under
+ * MX names in the same domain. Asking the ISPDB (or a probe) about the base
+ * domain then answers with the free service: mx.qiye.163.com is NetEase
+ * business mail, and 163.com in the ISPDB is imap.163.com, which has none of
+ * those mailboxes and would be sent their passwords. Only services known to
+ * work that way: for most hosts the base domain is the right question.
+ */
+export const CONSUMER_MAIL_DOMAINS: ReadonlySet<string> = new Set([
+  '163.com', '126.com', 'yeah.net', '188.com', 'qq.com', 'foxmail.com', 'sina.com', 'sina.cn',
+  'sohu.com', '139.com', '189.cn', '21cn.com', 'aliyun.com',
+]);
+
+/**
  * True for a Microsoft 365 (Exchange Online) MX host; mx-hints.ts has the
  * names. Such a mailbox connects through Microsoft sign-in, because IMAP
  * password sign-in is off in Exchange Online. A suggestion for the form, never
@@ -452,6 +465,7 @@ export interface AutodiscoverResult {
  */
 export async function autodiscoverMail(rawDomain: string, deps: AutodiscoverDeps): Promise<AutodiscoverResult> {
   const microsoft365: AutodiscoverResult = { settings: null, hint: { kind: 'microsoft365' } };
+  const namesMicrosoft = (host: string) => isMicrosoftMailHost(host) || host.endsWith('.partner.outlook.cn') || host === 'partner.outlook.cn';
   const domain = normalizeDomain(rawDomain);
   if (!isPublicMailDomain(domain)) return { settings: null, hint: null };
 
@@ -489,8 +503,10 @@ export async function autodiscoverMail(rawDomain: string, deps: AutodiscoverDeps
     // Microsoft 365 receives this domain's mail. Unless the domain's own SRV
     // record named a non-Microsoft IMAP server (a hybrid setup), stop here,
     // before the ISPDB offers outlook.office365.com.
-    if (mxHintFromRecords(mxRecords)?.kind === 'microsoft365' && (!imap || isMicrosoftMailHost(imap.host))) {
-      return microsoft365;
+    // The Chinese edition (21Vianet) stops here too, with its own answer.
+    const hint = mxHintFromRecords(mxRecords);
+    if ((hint?.kind === 'microsoft365' || hint?.kind === 'microsoft365_china') && (!imap || namesMicrosoft(imap.host))) {
+      return { settings: null, hint };
     }
     preset = presetFromMxRecords(mxRecords);
     if (preset) {
@@ -503,12 +519,8 @@ export async function autodiscoverMail(rawDomain: string, deps: AutodiscoverDeps
   //    network hop, and it does not list custom domains, so it almost never
   //    answers a question the first three could not.
   let ispdbLabel: string | null = null;
-  // On both staging entry points, rely on presets and DNS only. An optional
-  // directory lookup would send a typed domain or its MX base to Mozilla.
-  const ispdb = process.env.APP_ENV === 'staging' || process.env.NEXT_PUBLIC_APP_ENV === 'staging'
-    ? undefined : deps.fetchIspdb;
-  if ((!imap || !smtp) && ispdb) {
-    const body = await quiet(ispdb(`${ISPDB_ORIGIN}${encodeURIComponent(domain)}`), null);
+  if ((!imap || !smtp) && deps.fetchIspdb) {
+    const body = await quiet(deps.fetchIspdb(`${ISPDB_ORIGIN}${encodeURIComponent(domain)}`), null);
     if (body) {
       const parsed = parseIspdb(body.slice(0, ISPDB_MAX_BYTES));
       if (!imap && parsed.imap) imap = parsed.imap;
@@ -520,13 +532,13 @@ export async function autodiscoverMail(rawDomain: string, deps: AutodiscoverDeps
   // 5. The ISPDB again, on the MX host's base domain (Thunderbird's
   //    MX-then-ISPDB step). Same fixed origin; only the path segment differs,
   //    and it comes from a record that already passed isPublicMailDomain.
-  if ((!imap || !smtp) && ispdb && Array.isArray(mxRecords) && mxRecords.length > 0) {
+  if ((!imap || !smtp) && deps.fetchIspdb && Array.isArray(mxRecords) && mxRecords.length > 0) {
     const primary = [...mxRecords]
       .filter((record) => isPublicMailDomain(normalizeDomain(record?.exchange)))
       .sort((a, b) => Number(a.priority ?? 0) - Number(b.priority ?? 0))[0];
     const base = primary ? mxBaseDomain(primary.exchange) : null;
-    if (base && base !== domain) {
-      const body = await quiet(ispdb(`${ISPDB_ORIGIN}${encodeURIComponent(base)}`), null);
+    if (base && base !== domain && !CONSUMER_MAIL_DOMAINS.has(base)) {
+      const body = await quiet(deps.fetchIspdb(`${ISPDB_ORIGIN}${encodeURIComponent(base)}`), null);
       if (body) {
         const parsed = parseIspdb(body.slice(0, ISPDB_MAX_BYTES));
         if (!imap && parsed.imap) imap = { ...parsed.imap, source: 'ispdb_mx' };

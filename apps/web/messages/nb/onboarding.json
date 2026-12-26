@@ -15,15 +15,6 @@
   },
   "steps": {
     "inbox": {
-      "regional": {
-        "zohoRegionLabel": "Datasenterregion",
-        "zohoAccountTypeLabel": "Kontotype",
-        "zohoAccountTypeHint": "Betalte kontoer på eget domene bruker Zohos organisasjonsservere (imappro).",
-        "zohoOrganization": "Eget domene / organisasjon",
-        "zohoPersonal": "Privat (@zohomail.com)",
-        "hintYandex": "I Yandex Mail → Innstillinger, slå på IMAP og aktiver apppassord og OAuth-tokener. Begge kreves. Lag så et apppassord i Yandex ID.",
-        "hintZoho": "Sjekk IMAP-tilgangen i Zoho Mail. Den avhenger av abonnementet og administratorens regler. Bruk et app-passord ved tofaktorinnlogging eller SAML."
-      },
       "mobile": {
         "connected": "Innboks tilkoblet",
         "returned": "Tilbake fra Microsoft",
@@ -62,17 +53,19 @@
         "zoho": "Zoho",
         "yandex": "Yandex",
         "proton": "Proton Mail",
+        "qq": "QQ Mail",
+        "netease": "NetEase Mail (163/126)",
+        "company": "Kinesisk bedrifts-e-post (Tencent, Alibaba, NetEase)",
         "imap": "Annen (IMAP)"
       },
       "gmail": {
-        "why": "Innlogging i MCPEmails gir ikke tilgang til Gmail. Bruk et app-passord fra Google.",
         "step1Title": "Slå på totrinnsbekreftelse.",
         "step1Body": "Allerede på? Hopp over dette.",
         "step1Link": "Åpne totrinnsbekreftelse",
         "step2Title": "Lag et app-passord.",
-        "step2Body": "Gi det navnet MCPEmails og velg Opprett.",
+        "step2Body": "Skriv MCPEmails som navn og trykk Opprett. Google viser de 16 bokstavene bare én gang, så kopier dem før du lukker siden.",
         "step2Link": "Lag app-passord",
-        "step3Title": "Gå tilbake til denne fanen og lim inn de 16 bokstavene.",
+        "step3Title": "Lim det inn nedenfor.",
         "missingTitle": "Finner du ikke siden for app-passord?",
         "missingBody": "Det er én av tre ting: totrinnsbekreftelse er av (steg 1), en administrator på jobb eller skole har slått av app-passord, eller kontoen bruker Avansert beskyttelse eller bare sikkerhetsnøkler.",
         "workspace": "Denne kontoen styres av bedriften din. Hvis steg 2 sier at innstillingen ikke er tilgjengelig, må administratoren tillate totrinnsbekreftelse og app-passord."
@@ -89,26 +82,35 @@
       },
       "yahoo": {
         "step1Title": "Åpne kontosikkerhet hos {provider}.",
-        "step1Link": "Lag app-passord",
+        "step1Link": "Åpne kontosikkerhet",
+        "askTitle": "Ser du «Lag app-passord» på den siden?",
+        "askYes": "Ja, jeg ser det",
+        "askNo": "Nei, det mangler",
         "step2Title": "Under Eksterne tilkoblinger velger du Lag app-passord.",
         "step2Body": "Skriv MCPEmails og trykk Generer passord.",
         "step3Title": "Lim inn de 16 bokstavene nedenfor.",
-        "missingTitle": "Ikke der, eller står det at det ikke er tilgjengelig nå?",
-        "missingBody": "Hvis app-passord ikke er tilgjengelige, sjekk kontosikkerheten eller prøv en annen innboks."
+        "missingTitle": "{provider} tilbyr ikke app-passord på denne kontoen",
+        "missingBody": "Én ting kan du prøve: slå på totrinnsbekreftelse og last inn siden på nytt. Mangler valget fortsatt, kan ikke denne innboksen kobles til ennå.",
+        "notifyBody": "Vi har bedt {provider} om en innlogging som ikke trenger app-passord. {provider} har ikke godkjent den, og det finnes ingen dato. Hvis den åpner, kan vi sende deg én e-post.",
+        "notify": "Send meg e-post hvis den åpner",
+        "notifyDone": "Lagret. Hvis innlogging med {provider} åpner, sender vi én e-post til adressen på MCPEmails-kontoen din.",
+        "notifyError": "Kunne ikke lagre. Prøv igjen.",
+        "foundIt": "Jeg fant valget"
       },
       "gmx": {
         "step1Title": "Slå på IMAP hos {provider}.",
         "step1Body": "I nettposten åpner du E-Mail-Einstellungen, så POP3/IMAP, og slår på POP3- und IMAP-Zugriff erlauben (tillat POP3- og IMAP-tilgang).",
         "step1Link": "Slik slår du på IMAP",
-        "step2Title": "Tofaktorautentisering på?",
-        "step2Body": "Lag et programspesifikt passord under Sicherheit (sikkerhet). Det vises bare én gang. Er tofaktorautentisering av, bruker du det vanlige {provider}-passordet ditt.",
+        "step2Title": "Passordet avvist, eller tofaktorautentisering på?",
+        "step2Body": "Lag et app-passord under Account verwalten, så Login & Sicherheit (pålogging og sikkerhet), så App-Passwörter (für externe Apps). Det vises bare én gang. Ellers bruker du det vanlige {provider}-passordet ditt.",
+        "step2Link": "Slik lager du et app-passord",
         "step3Title": "Lim det inn nedenfor.",
         "missingTitle": "Virket før, men ikke nå?",
         "missingBody": "{provider} kan slå av IMAP igjen. Sjekk steg 1."
       },
       "microsoft": {
         "step1Title": "Trykk Koble til med Microsoft og logg inn på Microsofts side.",
-        "step2Title": "Sjekk kontoen og tillatelsene det bes om. Godkjenn bare hvis du er enig.",
+        "step2Title": "Godta tillatelsene.",
         "note": "Her trengs ikke noe passord. Du logger inn på Microsofts egen side.",
         "connect": "Koble til med Microsoft",
         "adminTitle": "Jobb- eller skolekonto?",
@@ -121,6 +123,10 @@
       "proton": {
         "title": "Proton Mail krever Proton Bridge",
         "body": "Proton Mail virker med e-postapper bare gjennom Proton Bridge, som kjører på din egen datamaskin. MCPEmails kjører i skyen og når den ikke, så en Proton-innboks kan ikke kobles til."
+      },
+      "microsoftChina": {
+        "title": "Denne utgaven av Microsoft 365 kan ikke kobles til ennå",
+        "body": "E-posten til bedriften din ligger på Microsoft 365 drevet av 21Vianet i Kina. Den har egen pålogging, atskilt fra Microsoft 365 ellers i verden, og MCPEmails støtter den ikke ennå."
       },
       "imap": {
         "step1": "Bruk hele e-postadressen og passordet til selve innboksen, ikke innloggingen til webhotellet eller kontrollpanelet.",
@@ -135,7 +141,7 @@
         "advanced": "Avansert",
         "noteTOnline": "T-Online godtar bare Passwort für E-Mail-Programme her, ikke passordet til Telekom Login. Sett det i E-Mail Center under Einstellungen, deretter Passwörter.",
         "noteYahooJapan": "Yahoo! JAPAN har ikke apppassord. Tillat andre e-postapper og slå på IMAP og SMTP i e-postinnstillingene hos Yahoo! JAPAN, og bruk passordet til Yahoo! JAPAN ID-en din.",
-        "fastmail": "Bruk et Fastmail-app-passord med tilgang til e-post. Basic-abonnementer har ikke IMAP eller SMTP."
+        "fastmail": "I dette oppsettet krever Fastmail et app-passord med tilgang til Mail, Contacts & Calendars, selv om totrinnsbekreftelse er slått av."
       },
       "guide": {
         "twoStep": "Slå på totrinnsbekreftelse for {provider}-kontoen din.",
@@ -151,19 +157,27 @@
         "domeneshopUsername": "Bruk brukernavnet til Domeneshop-postkassen (for eksempel name1), ikke e-postadressen. Skriv det inn under Avansert.",
         "attKey": "Lag en secure mail key i AT&T-profilen din (Settings, deretter Add secure mail key) og lim den inn nedenfor. AT&T-passordet ditt virker ikke.",
         "yahooHosted": "E-posten til denne adressen ligger på Yahoos servere. Hvis passordet blir avvist, lager du et app-passord eller en mail key i sikkerhetsinnstillingene til e-postkontoen og bruker det.",
+        "adminAllows": "Be e-postadministratoren i bedriften din om å tillate tredjeparts e-postapper for {provider}-kontoen din, hvis det ikke er gjort ennå.",
+        "clientPasswordIfMade": "Bruk {provider}-passordet ditt. Hvis du har laget et eget passord for e-postapper i innstillingene, bruker du det i stedet.",
+        "exmailPassword": "Bruk passordet til {provider}-postkassen din. Hvis sikker pålogging (安全登录) er slått på, lager du et klientpassord (客户端专用密码) under 设置, 邮箱绑定, og bruker det i stedet.",
+        "alibabaPassword": "Bruk {provider}-passordet ditt. Hvis sikkerhetspassord for klienter (三方客户端安全密码) er slått på, genererer du et under 设置, 账户与安全, 账户安全, og bruker det i stedet.",
+        "neteaseCompanyPassword": "Bruk {provider}-passordet ditt. Hvis bedriften har slått på autorisasjonskoder (客户端授权码), genererer du en under 设置, 客户端授权码, trykker 复制授权码 for å kopiere den, og bruker den i stedet.",
+        "feishuPassword": "Generer et passord for e-postapper (专用密码) i innstillingene hos {provider} og lim det inn nedenfor. Innloggingspassordet ditt hos Feishu virker ikke.",
+        "companyAddress": "Skriv inn e-postadressen du har på jobb. Vi finner e-postserverne ut fra den.",
+        "companyPassword": "Bruk passordet til postkassen. Hvis bedriften har slått på klientpassord eller autorisasjonskoder (授权码), lager du et slikt i webmail-innstillingene og bruker det i stedet.",
         "open": "Åpne innstillingene hos {provider}"
       },
       "password": {
         "labelApp": "App-passord",
         "labelCode": "Autorisasjonskode",
         "labelMailbox": "Passord",
+        "labelEither": "Passord eller klientpassord",
         "spaces": "Mellomrom gjør ingenting.",
         "show": "Vis",
         "hide": "Skjul",
         "warnAccount": "Dette ser ut som et vanlig passord. {provider} trenger et app-passord her: 16 bokstaver.",
         "warnLength": "Et app-passord har 16 bokstaver. Sjekk at du kopierte alt.",
-        "warnNote": "Du kan likevel prøve.",
-        "yahooNotice": "Noen Yahoo-kontoer tilbyr ikke lenger app-passord. Hvis din mangler valget Generer app-passord, kan den ikke kobles til ennå."
+        "warnNote": "Du kan likevel prøve."
       },
       "trust": {
         "appPassword": "Vi lagrer app-passordet kryptert i Stockholm. Du kan når som helst trekke det tilbake hos leverandøren din.",
@@ -261,7 +275,7 @@
         "step2": "Klikk Install plugin og deretter Connect.",
         "step3": "Logg inn hos MCPEmails og gi tilgang.",
         "step4": "Skriv @ i en chat og velg Any Mailbox for å bruke den.",
-        "note": "Finner du ikke Any Mailbox i kontoen eller arbeidsområdet? Legg til en egen MCP-server i stedet: på chatgpt.com åpner du Plugins, klikker Add, velger Add custom MCP server, limer inn URL-en over som Server URL og velger OAuth. OpenAI lister egne MCP-servere for Business og Enterprise/Edu, med bare lesetilgang på Pro."
+        "note": "Any Mailbox kan installeres på alle ChatGPT-abonnementer, også Free, Go og Plus. På Business og Enterprise må kanskje en administrator tillate den først. Finner du ikke Any Mailbox i kontoen eller arbeidsområdet? Legg til en egen MCP-server i stedet: på chatgpt.com åpner du Plugins, klikker Add, velger Add custom MCP server, limer inn URL-en over som Server URL og velger OAuth. OpenAI lister egne MCP-servere for Business og Enterprise/Edu, med bare lesetilgang på Pro."
       },
       "key": {
         "creating": "Lager en API-nøkkel for {client}",

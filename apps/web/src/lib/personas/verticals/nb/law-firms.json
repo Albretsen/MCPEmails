@@ -1,5 +1,5 @@
 {
-  "_rules": "Every claim here must be backed by code or an existing page: approval hold (dashboard, every plan), read-only keys (/docs/read-only-access), key limited to chosen mailboxes, live fetch with the stored exceptions listed on /security section 2, database in Stockholm with edge functions in US East (/privacy), self-host (/self-hosting). No compliance, certification, privilege or ethics-rule claims. Prompts use example.com style names only.",
+  "_rules": "Every claim here must be backed by code or an existing page: approval hold (dashboard, every plan), read-only keys (/docs/read-only-access), key limited to chosen mailboxes, live fetch with the stored exceptions listed on /security section 2, database in Stockholm with edge functions in Frankfurt (/privacy), self-host (/self-hosting). No compliance, certification, privilege or ethics-rule claims. Prompts use example.com style names only.",
   "meta": {
     "title": "AI og e-post for advokatfirmaer: Claude og ChatGPT",
     "description": "La Claude eller ChatGPT lese, søke og skrive utkast i firmaets postkasser. Utgående e-post kan vente på en advokats godkjenning. IMAP, Gmail, Microsoft 365."
@@ -80,7 +80,7 @@
     "title": "Fakta til IT-avdelingen eller risikovurderingen",
     "items": [
       "Konto- og konfigurasjonsdata lagres i EU, i Stockholm i Sverige, for alle kunder.",
-      "Funksjonene som kobler seg til postkassen din, kjører i USA (US East). E-post passerer gjennom dem for å besvare en forespørsel og lagres ikke der.",
+      "Funksjonene som kobler seg til postkassen din, kjører i EU (Frankfurt, Tyskland). E-post passerer gjennom dem for å besvare en forespørsel og lagres ikke der. En forespørsel kan passere et nettverkspunkt utenfor EU på vei dit.",
       "Passord til postkasser og OAuth-tokener krypteres med AES-256-GCM før de skrives til databasen.",
       "AI-klienten du velger (Claude, ChatGPT eller en annen) mottar meldingene assistenten ber om å lese, på den leverandørens egne vilkår. Les disse vilkårene, og reglene som gjelder for din egen yrkesutøvelse, før du kobler til klientkorrespondanse.",
       "MCPEmails har ingen SOC 2-rapport og ingen sertifisering rettet mot advokatbransjen. Hvis firmaet trenger at e-posten blir på egne servere, kan hele løsningen driftes selv."

@@ -171,12 +171,12 @@ const ROWS: RowCase[] = [
   },
   {
     name: 'GMX', input: { email: 'a@gmx.de', imapHost: 'imap.gmx.net' }, row: 'gmx_password_rejected', provider: 'gmx',
-    steps: ['connect.fix.gmx.imap', 'connect.fix.gmx.twoFactor'], links: ['gmx_imap'],
+    steps: ['connect.fix.gmx.imap', 'connect.fix.gmx.twoFactor'], links: ['gmx_imap', 'gmx_app_passwords'],
   },
   { name: 'GMX, IMAP disabled', input: { email: 'a@gmx.net', imapHost: 'imap.gmx.net', reason: 'imap_disabled' }, row: 'gmx_imap_disabled', provider: 'gmx' },
   {
     name: 'WEB.DE', input: { email: 'a@web.de', imapHost: 'imap.web.de' }, row: 'web_de_password_rejected', provider: 'web_de',
-    steps: ['connect.fix.gmx.imap', 'connect.fix.gmx.twoFactor'], links: ['web_de_imap'],
+    steps: ['connect.fix.gmx.imap', 'connect.fix.gmx.twoFactor'], links: ['web_de_imap', 'web_de_app_passwords'],
   },
   { name: 'WEB.DE, IMAP disabled', input: { email: 'a@web.de', imapHost: 'imap.web.de', reason: 'imap_disabled' }, row: 'web_de_imap_disabled', provider: 'web_de' },
   {
@@ -295,7 +295,16 @@ const ROWS: RowCase[] = [
   },
   { name: 'Daum', input: { email: 'a@hanmail.net', imapHost: 'imap.daum.net' }, row: 'guide_daum', steps: ['connect.step0.imap', 'connect.step0.appPassword'] },
   { name: 'Kakao', input: { email: 'a@kakao.com', imapHost: 'imap.kakao.com' }, row: 'guide_kakao', links: ['kakao_settings'] },
-  { name: 'NetEase', input: { email: 'a@163.com', imapHost: 'imap.163.com' }, row: 'guide_netease', steps: ['connect.step0.imap', 'connect.step0.code'] },
+  { name: 'NetEase', input: { email: 'a@163.com', imapHost: 'imap.163.com' }, row: 'guide_netease', steps: ['connect.step0.imap', 'connect.step0.code'], links: ['netease_help'] },
+  { name: 'NetEase, IMAP off', input: { email: 'a@163.com', imapHost: 'imap.163.com', reason: 'imap_disabled' }, row: 'guide_netease_imap_disabled', steps: ['connect.step0.imap', 'connect.step0.code'], links: ['netease_help'] },
+  { name: 'NetEase VIP', input: { email: 'a@vip.163.com', imapHost: 'imap.vip.163.com' }, row: 'guide_netease_vip', links: ['netease_vip_help'] },
+  { name: 'Sina', input: { email: 'a@sina.cn', imapHost: 'imap.sina.cn' }, row: 'guide_sina', steps: ['connect.step0.imap', 'connect.step0.code'], links: ['sina_help'] },
+  { name: '139', input: { email: 'a@139.com', imapHost: 'imap.139.com' }, row: 'guide_mail_139', steps: ['connect.step0.imap', 'connect.step0.code'], links: ['mail_139_help'] },
+  { name: '189', input: { email: 'a@189.cn', imapHost: 'imap.189.cn' }, row: 'guide_mail_189', steps: ['connect.step0.imap', 'connect.step0.clientPasswordIfMade'], links: ['mail_189_help'] },
+  { name: 'Tencent Exmail', input: { email: 'a@firm.example', imapHost: 'imap.exmail.qq.com' }, row: 'guide_tencent_exmail', steps: ['connect.step0.imap', 'connect.step0.exmailPassword'], links: ['tencent_exmail_help'], passwordProblem: true },
+  { name: 'Alibaba Mail', input: { email: 'a@firm.example', imapHost: 'imap.qiye.aliyun.com' }, row: 'guide_alibaba_mail', steps: ['connect.step0.adminAllows', 'connect.step0.alibabaPassword'], links: ['alibaba_mail_help'] },
+  { name: 'NetEase business mail wants its code', input: { email: 'a@firm.example', imapHost: 'imap.qiye.163.com', reason: 'app_password_required' }, row: 'guide_netease_qiye', steps: ['connect.step0.neteaseCompanyPassword'], links: ['netease_qiye_help'] },
+  { name: 'Feishu Mail', input: { email: 'a@firm.example', imapHost: 'imap.feishu.cn' }, row: 'guide_feishu', steps: ['connect.step0.adminAllows', 'connect.step0.feishuPassword'], links: ['feishu_help'] },
   { name: 'AT&T', input: { email: 'a@sbcglobal.net', imapHost: 'imap.mail.att.net' }, row: 'guide_att', steps: ['connect.step0.attKey'], links: ['att_settings'] },
   { name: 'Virgin Media', input: { email: 'a@ntlworld.com', imapHost: 'imap.virginmedia.com' }, row: 'guide_virgin_media', steps: ['connect.step0.virginMedia'] },
   { name: 'Domeneshop', input: { email: 'a@firm.example', imapHost: 'imap.domeneshop.no' }, row: 'guide_domeneshop', steps: ['connect.step0.domeneshopUsername'] },
@@ -469,7 +478,7 @@ test('every key a row can render exists in en, nb, es, fr and de, with no em das
     'done.title', 'done.body', 'done.bodyClient', 'done.openGuide', 'done.later']) {
     used.add(`connect.fix.${key}`);
   }
-  for (const locale of ['en', 'nb', 'es', 'fr', 'de']) {
+  for (const locale of ['en', 'nb', 'es', 'fr', 'de', 'zh']) {
     for (const key of used) {
       const value = lookup(locale, key);
       assert.equal(typeof value, 'string', `${locale}: ${key}`);

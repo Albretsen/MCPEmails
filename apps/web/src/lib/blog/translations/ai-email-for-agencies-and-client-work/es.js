@@ -16,7 +16,7 @@ El espacio de trabajo es la unidad de separación. Las bandejas, los miembros, l
 
 Acme y Bolt tienen cada uno su buzón support@. Antes de la reunión con Acme, abre un chat nuevo con solo la conexión de Acme activa y pide la lista de buzones disponibles. Si aparece Bolt, revisa la conexión y el espacio de trabajo antes de pedir un resumen. Usa otro chat para Bolt para evitar que las respuestas anteriores se mezclen con el siguiente informe.
 
-Tener más de un espacio de trabajo es una función de **Business**. Business se cobra por cada persona que conecta un buzón, y quien trabaja en varios de tus espacios cuenta una sola vez. Quien no tiene un buzón propio no cuesta nada, y los buzones compartidos con el equipo vienen en un bloque incluido, con un precio por buzón para cada uno adicional. La suscripción va asociada a tu cuenta y no a un espacio concreto, así que una sola suscripción Business cubre todos los espacios de cliente que crees. Ponle a cada uno el nombre del cliente, conecta dentro solo los buzones de ese cliente y cambia entre ellos desde la barra lateral del panel.
+Tener más de un espacio de trabajo es una función de **Business**. Los miembros no cuestan nada extra. Hay un bloque de buzones incluido, con un precio por buzón para cada uno adicional. La suscripción va asociada a tu cuenta y no a un espacio concreto, así que una sola suscripción Business cubre todos los espacios de cliente que crees. Ponle a cada uno el nombre del cliente, conecta dentro solo los buzones de ese cliente y cambia entre ellos desde la barra lateral del panel.
 
 Por debajo de Business, los planes son de una persona en un espacio: **Pro** para quien lleva un negocio con varias bandejas, **Personal** para unas pocas y **Gratis** para una. Sale más barato, y todos los buzones comparten el mismo radio de impacto. Los precios y el número de bandejas actuales están en [precios](/pricing), y la [matriz de proveedores](/docs/providers) cubre cada proveedor.
 
@@ -65,7 +65,11 @@ Añade capacidad permiso a permiso, cuando una tarea lo necesite. Quedarte corto
 
 ## La aprobación previa al envío
 
-Elige revisión en el panel o mediante tarjeta en la conversación. Ambas retienen el envío hasta que una persona conectada lo aprueba. La simple confirmación en el chat no basta. En un buzón de empresa decide el propietario del espacio o un administrador. En uno privado decide solo su titular. Da permiso de lectura a quien deba revisar el texto de la empresa. Consulta la [aprobación antes del envío](/blog/approve-ai-agent-email-sends).
+Para el correo que llega al cliente de un cliente, pon la regla de envío de ese buzón en **Revisar antes de enviar**. Retiene el envío del asistente hasta que una persona con la sesión iniciada lo aprueba, y **Mostrar tarjeta de revisión en el chat** añade una tarjeta en la conversación. **Confirmar en el chat** por sí sola deja la decisión de enviar en manos del asistente.
+
+En un buzón de empresa decide el propietario del espacio o un administrador. En uno privado decide solo su titular. Da acceso al buzón de empresa a quien deba revisar, para que pueda examinar el contenido.
+
+A quien revisa y tiene acceso al buzón, la pantalla de revisión le muestra el remitente, los destinatarios en Para y Cc, el número de destinatarios en Cco, el asunto, los adjuntos y el texto, con el HTML mostrado como código fuente, sin renderizar. Una solicitud pendiente caduca al cabo de 1 día, salvo que un propietario o administrador lo cambie en **Ajustes**, en la página **Aprobaciones**. La retención funciona en todos los planes, incluido el plan Gratis. Más información en [aprobación antes del envío](/blog/approve-ai-agent-email-sends).
 
 ## Buzones compartidos como support@ y billing@
 
@@ -87,7 +91,7 @@ Ensáyalo antes de necesitarlo. Cada punto es una acción en el panel.
 - **Desconectar el buzón.** Revisa las tareas pendientes al terminar el encargo.
 - **Revocar también en el proveedor.** Pide al cliente que borre la contraseña de aplicación o retire la concesión de Microsoft. Ese camino no pasa por ti, y por eso tranquiliza.
 
-No existe la transferencia de propiedad, así que no puedes entregar un espacio de trabajo al terminar un proyecto. El cliente que pase a gestionar su correo internamente abre su propia cuenta y conecta sus propios buzones.
+Puedes entregar un espacio de trabajo al terminar un proyecto. En la página **Miembros**, elige a la persona del cliente en **Nuevo propietario** y haz clic en **Hacer propietario**. Pasas a ser administrador y entonces puedes salir. Acuerda antes quién paga el plan. El cliente que prefiera empezar de cero abre su propia cuenta y conecta sus propios buzones.
 
 ## Qué puedes y qué no puedes prometer a un cliente
 

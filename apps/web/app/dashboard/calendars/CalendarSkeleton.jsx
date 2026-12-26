@@ -26,7 +26,7 @@ export default function CalendarSkeleton() {
       <header className="page-header">
         <div className="grow">
           <h1 className="page-title">{connectionCopy(locale).calendars}</h1>
-          <div className="page-sub">{t.intro}</div>
+          <div className="page-sub">{t.loading}</div>
         </div>
         <div className="calendar-actions" aria-hidden="true">
           <Sk w={75} h={36}/><Sk w={78} h={36}/><Sk w={122} h={36}/>

@@ -95,7 +95,7 @@
       },
       {
         "q": "¿Se guarda mi correo si MCPEmails conecta mi buzón?",
-        "a": "No. Los mensajes se obtienen en directo de tu proveedor en cada solicitud y se descartan en cuanto se envía la respuesta. Lo que se guarda es un token OAuth o una contraseña de aplicación cifrados para que las siguientes solicitudes puedan iniciar sesión, y los mensajes que programes, que se conservan cifrados hasta que se envían. Puedes revocar el acceso en cualquier momento."
+        "a": "No. Los mensajes se obtienen en directo de tu proveedor en cada solicitud y se descartan en cuanto se envía la respuesta. Lo que se guarda es un token OAuth o una contraseña de aplicación cifrados para que las siguientes solicitudes puedan iniciar sesión, y la parte de un mensaje que necesitan unas pocas funciones: los envíos programados y retenidos, los seguimientos y los mensajes pospuestos, y el registro de ejecuciones de las automatizaciones. Puedes revocar el acceso en cualquier momento."
       }
     ]
   },

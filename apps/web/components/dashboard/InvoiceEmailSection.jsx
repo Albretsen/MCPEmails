@@ -14,6 +14,7 @@ import { useTranslations } from 'next-intl';
 
 import { Btn } from '../Primitives';
 import { useDashboardData } from './data/dashboardData';
+import { isKey } from '@/lib/keyboard.mjs';
 
 const ERROR_KEYS = new Set(['too_many', 'invalid']);
 
@@ -103,7 +104,7 @@ export function InvoiceEmailSection() {
               setMessage(null);
             }}
             onKeyDown={(e) => {
-              if (e.key === 'Enter') {
+              if (isKey(e, 'Enter')) {
                 e.preventDefault();
                 handleSave();
               }

@@ -6,28 +6,28 @@
   ],
   "auth": {
     "method": "app-password",
-    "label": "Zoho-passord, eller et programspesifikt passord med 2FA eller SSO",
+    "label": "Logg inn med Zoho, eller Zoho-passordet ditt (et programspesifikt passord med 2FA eller SSO)",
     "helpUrl": "https://help.zoho.com/portal/en/kb/accounts/multi-factor-authentication/articles/application-specific-passwords",
     "usernameForm": "Hele Zoho-adressen din, inkludert domenet: name@yourdomain.com på et eget domene, eller name@zohomail.com på en gratis personlig konto.",
     "status": "active"
   },
   "meta": {
     "title": "Koble Zoho Mail til Claude, Cursor og MCP-klienter",
-    "description": "Koble Zoho Mail til Claude, Cursor og enhver MCP-klient via IMAP på imap.zoho.com:993. IMAP er av som standard, og verten følger Zoho-datasenteret ditt."
+    "description": "Koble Zoho Mail til Claude, Cursor og enhver MCP-klient med Zoho-innlogging eller passord, via IMAP på imap.zoho.com:993. IMAP er av som standard i Zoho."
   },
   "hero": {
     "eyebrow": "Zoho Mail + AI",
     "titleLine1": "Koble Zoho Mail til Claude,",
     "titleLine2": "og Cursor, ChatGPT, enhver MCP-klient",
-    "lead": "Gi AI-agenten din en ekte Zoho-innboks på minutter. Les, søk, send, svar, planlegg og organiser e-post med IMAP og Zoho-passordet ditt eller et programspesifikt passord, og bruk samme innboks i alle MCP-klienter, ikke bare én.",
+    "lead": "Gi AI-agenten din en ekte Zoho-innboks på minutter. Les, søk, send, svar, planlegg og organiser e-post etter én Zoho-innlogging eller med Zoho-passordet ditt, og bruk samme innboks i alle MCP-klienter, ikke bare én.",
     "meta0": "1 innboks gratis, for alltid",
-    "meta1": "Konto- eller app-passord, ingen OAuth-oppsett",
+    "meta1": "Zoho-innlogging eller passord",
     "meta2": "E-post hentes direkte, lagres aldri",
-    "answer": "Claude når ikke Zoho Mail på egen hånd. MCPEmails er en hostet MCP-server som kobler til via IMAP på imap.zoho.com port 993, slik at Claude, Cursor eller enhver MCP-klient kan lese, søke, sende og organisere den e-posten. To ting må være riktige først: IMAP-tilgang er slått av på en ny Zoho-postkasse til du slår den på, og vertsnavnet følger Zoho-datasenteret ditt, så en konto opprettet i EU eller India bruker et annet. Én innboks er gratis, for alltid."
+    "answer": "Claude når ikke Zoho Mail på egen hånd. MCPEmails er en hostet MCP-server som kobler til via IMAP på imap.zoho.com port 993, slik at Claude, Cursor eller enhver MCP-klient kan lese, søke, sende og organisere den e-posten. Du kobler til med Logg inn med Zoho eller med Zoho-passordet ditt. Uansett må IMAP-tilgang være på: den er slått av på en ny Zoho-postkasse til du slår den på, og Zoho Mail Free har den ikke. Én innboks er gratis, for alltid."
   },
   "method": {
-    "title": "Slik kobler Zoho seg til: IMAP og et passord",
-    "body": "Zoho Mail kobles til via IMAP/SMTP. Slå på IMAP-tilgang i Zoho først (den er av som standard), og lim så inn Zoho-adressen og passordet ditt i MCPEmails. Bruker du tofaktorautentisering, føderert innlogging eller SAML, genererer du et programspesifikt passord og bruker det i stedet. MCPEmails støtter alle Zohos datasenterregioner."
+    "title": "Slik kobler Zoho seg til: innlogging eller et passord",
+    "body": "Zoho Mail kobles til via IMAP/SMTP på én av to måter. Slå på IMAP-tilgang i Zoho først (den er av som standard, og Zoho Mail Free har den ikke). Velg så <b>Logg inn med Zoho</b> og godkjenn tilgangen på Zohos egen side, uten noe passord å kopiere. Eller lim inn Zoho-adressen og passordet ditt i MCPEmails; bruker du tofaktorautentisering, føderert innlogging eller SAML, genererer du et programspesifikt passord og bruker det i stedet. MCPEmails støtter alle Zohos datasenterregioner."
   },
   "setup": [
     {
@@ -35,16 +35,16 @@
       "p": "Registrer deg på MCPEmails, uten kort. Gratisplanen kobler til én innboks, for alltid."
     },
     {
-      "h": "Slå på IMAP, og lag et app-passord ved behov",
-      "p": "I Zoho Mail slår du på IMAP-tilgang (Settings, Mail Accounts, IMAP Access). Bruker du tofaktorautentisering, føderert innlogging eller SAML, genererer du et programspesifikt passord i Zoho Account, Security."
+      "h": "Slå på IMAP i Zoho",
+      "p": "I Zoho Mail slår du på IMAP-tilgang (Settings, Mail Accounts, IMAP Access). Kobler du til med passord og bruker tofaktorautentisering, føderert innlogging eller SAML? Generer et programspesifikt passord i Zoho Account, Security."
     },
     {
-      "h": "Lim det inn i MCPEmails",
-      "p": "Legg til Zoho-adressen din og passordet, og velg Zoho-regionen din hvis du blir spurt, for å koble til innboksen trygt."
+      "h": "Logg inn med Zoho, eller lim inn passordet",
+      "p": "I MCPEmails velger du Zoho Mail, lar Region for Zoho-kontoen stå på Automatisk og klikker Logg inn med Zoho. Eller klikk Skriv inn legitimasjon og legg til Zoho-adressen din, passordet, Datasenterregion og Kontotype."
     },
     {
-      "h": "Lim MCP-URL-en inn i AI-en",
-      "p": "Lim https://mcpemails.com/api/mcp inn i Claude, Cursor eller ChatGPT, autoriser, så har agenten innboksen."
+      "h": "Test tilgangen",
+      "p": "Velg Any Mailbox i ChatGPT. I Claude legger du til https://mcpemails.com/api/mcp som en egendefinert kobling. Gi bare lesetilgang først, og spør hvilke innbokser som er tilgjengelige."
     }
   ],
   "gotchas": [
@@ -68,7 +68,7 @@
   "limits": [
     "Zohos innsendingsserver annonserer en maksimal meldingsstørrelse på omtrent 31 MB, lavere enn hos de fleste forbrukerleverandører.",
     "IMAP må slås på for hver Zoho-postkasse inne fra den postkassens egne innstillinger. Ingen kan slå det på for deg utenfra.",
-    "Kontoer som bruker tofaktorautentisering, føderert innlogging eller SAML, må bruke et programspesifikt passord. Det vanlige kontopassordet vil ikke autentisere."
+    "Når du kobler til med passord, må kontoer som bruker tofaktorautentisering, føderert innlogging eller SAML, bruke et programspesifikt passord. Det vanlige kontopassordet vil ikke autentisere."
   ],
   "faq": [
     {
@@ -85,7 +85,7 @@
     },
     {
       "q": "Hvorfor blir Zoho-passordet mitt avvist?",
-      "a": "Tre årsaker, i denne rekkefølgen. IMAP-tilgang er ikke slått på for den postkassen under Settings, Mail Accounts. Vertsnavnet tilhører et annet Zoho-datasenter enn det kontoen din ligger i. Eller kontoen bruker tofaktorautentisering, føderert innlogging eller SAML, og da krever Zoho et programspesifikt passord i stedet for det vanlige."
+      "a": "Dette gjelder når du kobler til med passord, ikke med Logg inn med Zoho. Tre årsaker, i denne rekkefølgen. IMAP-tilgang er ikke slått på for den postkassen under Settings, Mail Accounts. Vertsnavnet tilhører et annet Zoho-datasenter enn det kontoen din ligger i. Eller kontoen bruker tofaktorautentisering, føderert innlogging eller SAML, og da krever Zoho et programspesifikt passord i stedet for det vanlige."
     },
     {
       "q": "Virker dette med et eget domene i Zoho eller Zoho Workplace?",
@@ -93,7 +93,7 @@
     },
     {
       "q": "Lagres Zoho-e-posten min på serverne deres?",
-      "a": "Nei. Meldinger hentes direkte fra Zoho via IMAP for hver forespørsel og leveres til AI-klienten din. Påloggingsdetaljer krypteres ved lagring, og meldingsinnhold beholdes ikke. Trekker du tilbake det programspesifikke passordet i Zoho, eller slår av IMAP-tilgang igjen, kobles postkassen fra med en gang."
+      "a": "Nei. Meldinger hentes direkte fra Zoho via IMAP for hver forespørsel og leveres til AI-klienten din. Påloggingsdetaljer krypteres ved lagring, og meldingsinnhold beholdes ikke. Sletter du innboksen i MCPEmails, trekker tilbake det programspesifikke passordet i Zoho eller slår av IMAP-tilgang igjen, avsluttes tilkoblingen."
     }
   ],
   "ctaBand": {

@@ -7,22 +7,22 @@
     "method": "app-password",
     "label": "Appspesifikt passord",
     "helpUrl": "https://support.apple.com/en-us/102654",
-    "usernameForm": "Apple oppgir brukernavnet som navnedelen av iCloud-adressen din, johnappleseed i stedet for johnappleseed@icloud.com. Hvis det blir avvist, bruker du hele adressen.",
+    "usernameForm": "I MCPEmails skriver du inn hele iCloud-adressen din, for eksempel johnappleseed@icloud.com. Apple oppgir navnedelen, johnappleseed, som IMAP-brukernavn. I MCPEmails er det bare en reserveløsning: Hvis et riktig appspesifikt passord blir avvist, kobler du til postkassen via IMAP / SMTP i stedet for iCloud Mail-kortet og skriver inn navnedelen i Brukernavn (valgfritt) under Avanserte innstillinger.",
     "status": "active"
   },
   "meta": {
-    "title": "MCP-server for iCloud og Apple Mail til Claude og ChatGPT",
-    "description": "Bruk iCloud-innboksen du leser i Apple Mail fra Claude eller ChatGPT. Koble til på to minutter med et appspesifikt passord. Ingen Mac trengs. Én innboks gratis."
+    "title": "Koble iCloud Mail til Claude og ChatGPT: iCloud MCP",
+    "description": "Claude har ingen innebygd connector for iCloud Mail. Koble iCloud-innboksen fra Apple Mail til Claude eller ChatGPT på to minutter. Én innboks gratis."
   },
   "hero": {
-    "eyebrow": "iCloud Mail + AI",
-    "titleLine1": "MCP-serveren for iCloud",
-    "titleLine2": "for Claude, Cursor og ChatGPT",
-    "lead": "Gi Claude, ChatGPT eller en hvilken som helst MCP-klient iCloud-innboksen du leser i Apple Mail, også adresser på et eget iCloud+-domene, ved siden av Gmail, Outlook eller jobbinnbokser i én connector. Les, søk, skriv utkast, send, planlegg og organiser e-post med et appspesifikt passord fra Apple. Tjenesten er driftet for deg, så Mac-en kan være av.",
+    "eyebrow": "MCP-serveren for iCloud",
+    "titleLine1": "Koble iCloud Mail",
+    "titleLine2": "til Claude og ChatGPT",
+    "lead": "MCPEmails er en driftet MCP-server for iCloud. Den gir Claude, ChatGPT, Cursor eller en hvilken som helst MCP-klient iCloud-innboksen du leser i Apple Mail, også adresser på et eget iCloud+-domene, ved siden av Gmail, Outlook eller jobbinnbokser i én connector. Les, søk, skriv utkast, send, planlegg og organiser e-post med et appspesifikt passord fra Apple. Mac-en kan være av.",
     "meta0": "1 innboks gratis, for alltid",
     "meta1": "Appspesifikt passord, ingen OAuth",
     "meta2": "E-post hentes direkte, lagres aldri",
-    "answer": "Apple tilbyr ikke OAuth for iCloud Mail, og Claude har ingen innebygd iCloud-connector. MCPEmails kobler iCloud-innboksen din til over IMAP med et appspesifikt passord fra Apple og gjør den tilgjengelig for Claude, ChatGPT, Cursor eller en hvilken som helst MCP-klient gjennom én connector som også kan romme de andre innboksene dine. E-post til et eget iCloud+-domene kommer i samme innboks. Oppsettet tar rundt to minutter, og én innboks er gratis."
+    "answer": "Claude har ingen innebygd connector for iCloud Mail: de innebygde e-postconnectorene dekker Gmail og Microsoft 365. For å koble til iCloud Mail legger du innboksen til i MCPEmails med et appspesifikt passord fra Apple, og legger deretter til MCPEmails i Claude som egendefinert connector eller kobler til Any Mailbox i ChatGPT. Oppsettet tar rundt to minutter. Claude eller ChatGPT kan da lese, søke i, skrive utkast til, sende, planlegge og organisere iCloud-e-posten din, også e-post sendt til et eget iCloud+-domene. Én innboks er gratis."
   },
   "method": {
     "title": "Slik kobles iCloud til: et appspesifikt passord",
@@ -39,21 +39,21 @@
     },
     {
       "h": "Lim det inn i MCPEmails",
-      "p": "Legg inn iCloud-adressen din og det appspesifikke passordet for å koble til innboksen på en sikker måte."
+      "p": "Velg <b>Koble til innboks</b> i MCPEmails, deretter <b>iCloud Mail</b> og <b>Skriv inn legitimasjon</b>. Skriv inn hele adressen og app-passordet her, aldri i chatten."
     },
     {
-      "h": "Lim MCP-URL-en inn i AI-en",
-      "p": "Lim https://mcpemails.com/api/mcp inn i Claude, Cursor eller ChatGPT, autoriser, så har agenten innboksen."
+      "h": "Test tilgangen",
+      "p": "Velg Any Mailbox i ChatGPT. I Claude legger du til https://mcpemails.com/api/mcp som en egendefinert kobling. Gi bare lesetilgang først, og spør hvilke innbokser som er tilgjengelige."
     }
   ],
   "gotchas": [
     {
       "h": "Tofaktorautentisering er et krav, ikke en preferanse",
-      "p": "Apple utsteder appspesifikke passord bare til en Apple-konto som er beskyttet med tofaktorautentisering. Mangler App-Specific Passwords under Sign-In and Security på account.apple.com, er det grunnen, og å slå på 2FA er første steg, ikke et valgfritt sikkerhetstiltak. Det finnes ingen annen vei: Apple tilbyr ingen OAuth for iCloud Mail, og det vanlige passordet til Apple-kontoen din vil ikke autentisere en e-postklient uansett oppsett."
+      "p": "Apple utsteder appspesifikke passord bare til en Apple-konto som er beskyttet med tofaktorautentisering. Mangler App-Specific Passwords under Sign-In and Security på account.apple.com, er det grunnen, og å slå på 2FA er første steg, ikke et valgfritt sikkerhetstiltak."
     },
     {
-      "h": "Brukernavnet er vanligvis ikke hele e-postadressen din",
-      "p": "Apple oppgir brukernavnet for innkommende e-post som <b>navnedelen</b> av iCloud-adressen, for eksempel <code>johnappleseed</code> i stedet for <code>johnappleseed@icloud.com</code>. Det er det motsatte av nesten alle andre leverandører på dette nettstedet, og det tar folk som limer inn adressen av gammel vane. Eldre <code>@me.com</code>- og <code>@mac.com</code>-adresser, og adresser på egne domener i iCloud+, logger alle inn med det samme primære kontonavnet. Hvis kortformen blir avvist, oppgir Apples egen dokumentasjon hele adressen som reserveløsning."
+      "h": "I MCPEmails skriver du inn hele iCloud-adressen",
+      "p": "Logg inn med <b>hele adressen</b>, for eksempel <code>johnappleseed@icloud.com</code>, og et appspesifikt passord. Apples dokumentasjon oppgir brukernavnet for innkommende e-post som navnedelen, <code>johnappleseed</code>, og noen andre e-postprogrammer forventer den formen. Eldre <code>@me.com</code>- og <code>@mac.com</code>-adresser, og adresser på egne domener i iCloud+, hører alle til den samme kontoen og logger inn med den primære iCloud-adressen. Hvis et riktig appspesifikt passord likevel blir avvist, kobler du til postkassen via <b>IMAP / SMTP</b> i stedet for iCloud Mail-kortet: Skriv inn <code>imap.mail.me.com</code> på port 993 og <code>smtp.mail.me.com</code> på port 587 med STARTTLS, åpne <b>Avanserte innstillinger</b> og skriv navnedelen i <b>Brukernavn (valgfritt)</b>."
     },
     {
       "h": "Utgående e-post er STARTTLS på 587, og ingenting tilbys før oppgraderingen",
@@ -67,28 +67,36 @@
   "limits": [
     "iCloud støtter ikke IDLE, så ny e-post blir funnet når agenten ser etter, ikke dyttet ut i det øyeblikket den kommer.",
     "Fordi det ikke finnes noen MOVE-utvidelse, er en flytting ikke atomisk. En tilkobling som brytes midt i operasjonen, kan en kort stund etterlate en melding i to mapper.",
-    "Apple tilbyr ingen OAuth for iCloud Mail. Et appspesifikt passord er den eneste veien inn, og tilbakekaller du det i Apple-kontoen din, kobles innboksen fra umiddelbart."
+    "Når du endrer passordet til Apple-kontoen, blir alle appspesifikke passord tilbakekalt. Lag et nytt for MCPEmails og koble til på nytt."
   ],
   "faq": [
     {
       "q": "Fungerer Claude med iCloud Mail?",
-      "a": "Ja, gjennom en egendefinert connector. Claude har ingen innebygd iCloud-connector, og Apple tilbyr ikke OAuth for iCloud Mail. Koble innboksen til MCPEmails over IMAP med et appspesifikt passord fra Apple, legg til MCPEmails i Claude som egendefinert connector, så kan Claude lese, søke i, skrive utkast til, sende, planlegge og organisere e-posten. Den samme tilkoblingen fungerer i ChatGPT og Cursor."
+      "a": "Ja, gjennom en egendefinert connector. Koble innboksen til MCPEmails over IMAP med et appspesifikt passord fra Apple, legg til MCPEmails i Claude som egendefinert connector, så kan Claude lese, søke i, skrive utkast til, sende, planlegge og organisere e-posten. Den samme tilkoblingen fungerer i ChatGPT og Cursor."
+    },
+    {
+      "q": "Finnes det en offisiell iCloud-connector i Claude?",
+      "a": "Nei. Claudes innebygde connectorer for e-post dekker Gmail og Microsoft 365, ikke iCloud. iCloud Mail kobler du i stedet til med en egendefinert connector: Koble innboksen til MCPEmails med et appspesifikt passord fra Apple, og legg deretter til https://mcpemails.com/api/mcp i Claude som egendefinert connector."
     },
     {
       "q": "Kan Claude kobles til Apple Mail?",
       "a": "Ikke til selve appen, og det trengs ikke. Apple Mail viser innbokser som ligger hos en leverandør. Er din en iCloud-adresse, kobler du den til her med et appspesifikt passord, og Claude eller ChatGPT ser de samme mappene og meldingene, bortsett fra mapper som bare ligger På min Mac. Viser Apple Mail en Gmail-, Outlook-, Yahoo- eller jobbkonto, kobler du til den leverandøren i stedet. MCPEmails driftes for deg, så Macen trenger ikke være på."
     },
     {
+      "q": "Kan Claude lese iCloud-kalenderen min?",
+      "a": "Ja. Kalender er en egen tilkobling, atskilt fra e-post: Åpne Kalendere i MCPEmails-dashbordet, velg Apple iCloud og skriv inn e-postadressen til Apple-kontoen din og et appspesifikt passord. Du velger hvilke kalendere som skal deles, og en kalender kan deles som kun ledig og opptatt, slik at Claude ser når du er opptatt, mens titlene på avtalene forblir private."
+    },
+    {
       "q": "Hva er IMAP- og SMTP-innstillingene for iCloud Mail?",
-      "a": "IMAP er imap.mail.me.com på port 993 med implisitt TLS. SMTP er smtp.mail.me.com på port 587 med STARTTLS, ikke implisitt TLS på 465. Passordet er et appspesifikt passord fra Apple for begge. Apple oppgir brukernavnet for innkommende e-post som navnedelen av adressen din. Begge vertene ble bekreftet via en direkte TLS-tilkobling på datoen som vises på denne siden."
+      "a": "IMAP er imap.mail.me.com på port 993 med implisitt TLS. SMTP er smtp.mail.me.com på port 587 med STARTTLS, ikke implisitt TLS på 465. Passordet er et appspesifikt passord fra Apple for begge. I MCPEmails er brukernavnet hele iCloud-adressen din. Apple oppgir brukernavnet for innkommende e-post som navnedelen av adressen, og noen andre e-postprogrammer forventer den. Begge vertene ble bekreftet via en direkte TLS-tilkobling på datoen som vises på denne siden."
     },
     {
       "q": "Hvorfor blir Apple-passordet mitt avvist?",
-      "a": "Fordi iCloud aldri godtar passordet til Apple-kontoen fra en e-postklient. Du trenger et appspesifikt passord opprettet på account.apple.com under Sign-In and Security, og den delen vises først når tofaktorautentisering er slått på. Hvis passordet er riktig og innloggingen likevel feiler, prøver du navnedelen av adressen som brukernavn i stedet for hele adressen."
+      "a": "Fordi iCloud aldri godtar passordet til Apple-kontoen fra en e-postklient. Du trenger et appspesifikt passord opprettet på account.apple.com under Sign-In and Security, og den delen vises først når tofaktorautentisering er slått på. Hvis det appspesifikke passordet er riktig og innloggingen i MCPEmails likevel feiler, kobler du til via IMAP / SMTP i stedet for iCloud Mail-kortet, åpner Avanserte innstillinger og skriver inn navnedelen av adressen, delen foran @, i Brukernavn (valgfritt)."
     },
     {
       "q": "Fungerer det med @me.com, @mac.com eller et eget domene i iCloud+?",
-      "a": "Ja. Alle er den samme iCloud-postkassen, nådd via de samme vertene med det samme appspesifikke passordet. En adresse på et eget domene i iCloud+ er et alias på iCloud-kontoen din, ikke en egen postkasse, så den autentiserer med det primære kontonavnet ditt, og e-posten havner i de samme mappene."
+      "a": "Ja. Alle er den samme iCloud-postkassen, nådd via de samme vertene med det samme appspesifikke passordet. En adresse på et eget domene i iCloud+ er et alias på iCloud-kontoen din, ikke en egen postkasse, så du logger inn med den primære iCloud-adressen din, og e-posten havner i de samme mappene."
     },
     {
       "q": "Lagres iCloud-e-posten min på serverne deres?",

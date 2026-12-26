@@ -40,11 +40,10 @@ export const DATE_MODIFIED = '2026-10-20';
 export const CHECKED_ON = '2026-10-20';
 
 /**
- * Locales with a content file. zh is frozen (src/i18n/locale-policy.mjs) and
- * has none, so /zh/tools/email-settings-lookup 404s and is left out of
- * hreflang.
+ * Locales with a content file. A locale not listed here 404s on this page and
+ * is left out of hreflang.
  */
-export const LOCALES = ['en', 'nb', 'es', 'fr', 'de', 'pt', 'ja', 'it', 'ko'];
+export const LOCALES = ['en', 'nb', 'es', 'fr', 'de', 'pt', 'ja', 'it', 'ko', 'zh'];
 
 /**
  * Link targets for `[label](key)` in the copy, as English paths. The page
@@ -92,25 +91,4 @@ export async function getLookupContent(locale) {
   if (!LOCALES.includes(locale)) return null;
   const mod = await import(`./email-settings-lookup/${locale}.json`);
   return mod.default;
-}
-
-
-// Only the managed staging site exposes browser-side public domain lookup.
-const STAGING_NOTICE = {
-  en: 'Email settings lookup is unavailable on staging because it uses external services.',
-  nb: 'Oppslag av e-postinnstillinger er slått av i testmiljøet fordi det bruker eksterne tjenester.',
-  es: 'La búsqueda de ajustes de correo está desactivada en el entorno de pruebas porque utiliza servicios externos.',
-  fr: 'La recherche des paramètres de messagerie est désactivée en préproduction car elle utilise des services externes.',
-  de: 'Die Suche nach E-Mail-Einstellungen ist in der Testumgebung deaktiviert, weil sie externe Dienste nutzt.',
-  pt: 'A pesquisa de configurações de e-mail está desativada no ambiente de testes porque utiliza serviços externos.',
-  ja: '外部サービスを使用するため、テスト環境ではメール設定を検索できません。',
-  it: 'La ricerca delle impostazioni email è disattivata nell’ambiente di prova perché utilizza servizi esterni.',
-  ko: '이메일 설정 조회는 외부 서비스를 사용하므로 테스트 환경에서 사용할 수 없습니다.',
-};
-
-export function stagingLookupNotice(locale, env = process.env) {
-  if (env.EU_SELF_HOSTED === '1' || (env.APP_ENV !== 'staging' && env.NEXT_PUBLIC_APP_ENV !== 'staging')) return null;
-  if (env.NEXT_PUBLIC_SUPABASE_URL === 'https://wwsstwvvkjfqmuuasecu.supabase.co' &&
-      env.NEXT_PUBLIC_APP_URL === 'https://staging.mcpemails.com' && env.EU_DIRECT_STAGING !== '1') return null;
-  return STAGING_NOTICE[locale] ?? STAGING_NOTICE.en;
 }

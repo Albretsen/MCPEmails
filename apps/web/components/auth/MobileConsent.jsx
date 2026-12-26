@@ -3,7 +3,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { leaveForClient } from '@/lib/oauth/leave-for-client';
 import { useTranslations } from 'next-intl';
-import { ConnectorEntry } from './ConnectorProgress';
 
 export function MobileConsent({ scheme, intent, client, fallback, path }) {
   const t = useTranslations('auth.connector');
@@ -71,7 +70,6 @@ export function MobileConsent({ scheme, intent, client, fallback, path }) {
   return <main className="auth-shell">
     <div className="az-wrap">
       <section className="az-card az-pair">
-        <ConnectorEntry redirectTo={path} />
         <h1>{ticket ? t('confirm') : t('pairTitle', { app: name })}</h1>
         <p>{ticket ? t('pairWait') : t('pairLead', { app: name })}</p>
         {failed && <p role="alert">{t('pairError')}</p>}

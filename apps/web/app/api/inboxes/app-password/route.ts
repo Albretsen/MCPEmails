@@ -1,4 +1,3 @@
-import { isStaging } from '@/lib/env/app-env';
 import { mailboxConsent, type MailboxApproval } from '@/lib/stripe/mailbox-consent';
 import { NextRequest, NextResponse, after } from 'next/server';
 import { inboxSession } from '@/lib/inboxes/session';
@@ -494,8 +493,7 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
 
   if (upsertError) {
     await recordProductFunnelEvent(db, { workspaceId, stage: 'inbox_connection', outcome: 'failure', category: funnelProvider(service), errorCategory: 'persistence_failed' });
-    if (isStaging()) console.error('[app-password] Upsert failed:');
-    else console.error('[app-password] Upsert failed:', upsertError.message);
+    console.error('[app-password] Upsert failed:', upsertError.message);
     await captureError(new Error(upsertError.message), {
       severity: 'high',
       route: 'api/inboxes/app-password',

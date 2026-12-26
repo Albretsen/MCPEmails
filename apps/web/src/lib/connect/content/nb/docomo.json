@@ -44,8 +44,8 @@
       "p": "Velg IMAP / SMTP og skriv inn docomo.ne.jp-adressen din. Åpne Avanserte innstillinger, legg ユーザID i Brukernavn (valgfritt), og lim inn IMAP専用パスワード som passord. Vertene og portene er forhåndsutfylt og ble bekreftet via en direkte TLS-tilkobling."
     },
     {
-      "h": "Lim MCP-URL-en inn i AI-klienten",
-      "p": "Lim https://mcpemails.com/api/mcp inn i Claude, Cursor eller ChatGPT, autoriser, så kan agenten lese, søke, sende, svare, videresende, planlegge og organisere docomo-e-posten din."
+      "h": "Test tilgangen",
+      "p": "Velg Any Mailbox i ChatGPT. I Claude legger du til https://mcpemails.com/api/mcp som en egendefinert kobling. Gi bare lesetilgang først, og spør hvilke innbokser som er tilgjengelige."
     }
   ],
   "gotchas": [

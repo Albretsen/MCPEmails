@@ -46,8 +46,8 @@
       "p": "ほとんどのTitanメールボックスは、上記で入力済みのホストを使います。ドメインをGoDaddyで管理している場合、GoDaddyは代わりに<code>imap.secureserver.net</code>のポート993と<code>smtpout.secureserver.net</code>のポート465を案内しています。TitanをBlacknight、MonoVM、DomainDiscount24、Fluccs、Domain Centralで購入した場合、Titanは<code>imap0101.titan.email</code>と<code>smtp0101.titan.email</code>を案内しています。MCPEmailsでIMAP / SMTPを選び、Titanのアドレス全体とそのパスワードを入力します。"
     },
     {
-      "h": "MCPのURLをAIに貼り付け",
-      "p": "https://mcpemails.com/api/mcpをClaude、Cursor、ChatGPTに貼り付けて承認すれば、エージェントがその受信トレイを使えるようになります。"
+      "h": "アクセスを確認する",
+      "p": "ChatGPT では Any Mailbox を選びます。Claude では https://mcpemails.com/api/mcp をカスタムコネクタとして追加します。最初は読み取り専用にして、どのメールボックスにアクセスできるか聞いてみましょう。"
     }
   ],
   "gotchas": [

@@ -1,0 +1,16 @@
+.shell { background:#0c1119; color:#f6f8fc; min-height:100vh; padding:clamp(20px,5vw,72px); font:16px/1.5 system-ui,sans-serif }
+.inner { max-width:1160px; margin:auto }
+.shell a,.shell span { color:#94c7ff }
+.shell h1 { font-size:clamp(32px,5vw,52px); letter-spacing:-.04em; margin:24px 0 0 }
+.shell h2 { font-size:19px; margin:24px 0 6px }
+.shell p,.shell pre { color:#b3c0d3; max-width:82ch; white-space:pre-wrap; font-size:15px; margin:8px 0 }
+.shell .meta { margin:24px 0; color:#e1eafa }
+.grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,310px),1fr)); gap:14px }
+.grid article { padding:20px; border:1px solid #2b3647; border-radius:16px; background:#151e2b; font-variant-numeric:tabular-nums }
+.grid h2 { margin:12px 0 0 }
+.grid b { font-size:34px; margin-right:10px }
+.grid small { font-weight:650; color:#c2cdde }
+.grid [data-level=Normal] { color:#64e5bd }
+.grid [data-level=Investigate] { color:#ffca77 }
+.grid [data-level=Urgent],.grid [data-level=Unavailable],.meta strong { color:#ff998b }
+.shell summary { cursor:pointer; padding:10px 0 }

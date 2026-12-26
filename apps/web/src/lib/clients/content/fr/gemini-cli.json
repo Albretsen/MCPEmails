@@ -21,12 +21,12 @@
   },
   "method": {
     "title": "Comment Gemini CLI se connecte au serveur MCP : OAuth, sans clé API",
-    "body": "Gemini CLI exécute le flux OAuth de MCP avec MCPEmails. À la première connexion, elle découvre les métadonnées OAuth du serveur, s'enregistre elle-même via <b>Dynamic Client Registration</b> et s'autorise avec <b>authorization code plus PKCE</b> en S256. Il n'y a ni identifiant client ni secret client à créer. Sur la page de connexion, vous choisissez Read-only, Standard, Full access ou Custom, pour toutes les boîtes ou certaines seulement. La connexion est listée dans Dashboard, API Keys, c'est là que vous la révoquez."
+    "body": "Gemini CLI exécute le flux OAuth de MCP avec MCPEmails. À la première connexion, elle découvre les métadonnées OAuth du serveur, s'enregistre elle-même via <b>Dynamic Client Registration</b> et s'autorise avec <b>authorization code plus PKCE</b> en S256. Il n'y a ni identifiant client ni secret client à créer. Sur la page de connexion, vous choisissez Read-only, Standard, Full access ou Custom, pour toutes les boîtes ou certaines seulement. La connexion est listée dans Tableau de bord, Clés API, c'est là que vous la révoquez."
   },
   "setup": [
     {
       "h": "Créez un compte gratuit et connectez une boîte",
-      "p": "Inscrivez-vous sur mcpemails.com sans carte bancaire et ajoutez votre boîte dans Dashboard, Inboxes : Sign in with Microsoft pour Outlook.com et Microsoft 365, un mot de passe d'application pour Gmail, iCloud ou Yahoo, ou les paramètres IMAP et SMTP pour tout le reste. Une boîte est gratuite, pour toujours."
+      "p": "Inscrivez-vous sur mcpemails.com sans carte bancaire et ajoutez votre boîte dans Tableau de bord, Boîtes : Sign in with Microsoft pour Outlook.com et Microsoft 365, un mot de passe d'application pour Gmail, iCloud ou Yahoo, ou les paramètres IMAP et SMTP pour tout le reste. Une boîte est gratuite, pour toujours."
     },
     {
       "h": "Ajoutez le serveur avec une commande",
@@ -61,7 +61,7 @@
   ],
   "limits": [
     "Les requêtes sont limitées par clé dans des fenêtres par minute, par heure et par jour dimensionnées selon votre formule. Un 429 porte Retry-After.",
-    "Le serveur fonctionne uniquement en requête-réponse. Il n'y a ni webhooks ni événements déclenchés par le serveur, donc un nouveau message ne réveille jamais votre agent de lui-même. Pour réagir au courrier entrant, interrogez la boîte à intervalles réguliers.",
+    "La connexion MCP fonctionne uniquement en requête-réponse. Elle n'envoie jamais le nouveau courrier dans l'application, donc un nouveau message ne réveille jamais votre agent de lui-même. Pour réagir au courrier entrant, interrogez la boîte à intervalles réguliers ou, avec Pro et Business, utilisez un webhook pour lancer un workflow ou un script.",
     "Le courrier est récupéré en direct chez votre fournisseur à chaque appel et n'est jamais stocké. Seul le jeton OAuth ou le mot de passe d'application chiffré est conservé, donc un jeton révoqué ou un mot de passe de boîte modifié coupe l'accès immédiatement."
   ],
   "faq": [
@@ -87,7 +87,7 @@
     },
     {
       "q": "Quelles boîtes Gemini CLI peut-il atteindre ainsi ?",
-      "a": "Outlook.com et Microsoft 365 via Sign in with Microsoft, où un compte professionnel peut nécessiter une fois l'approbation du service informatique. Gmail, iCloud, Fastmail (ou en se connectant avec Fastmail), Yahoo, Zoho et Yandex avec un mot de passe d'application. Toute autre boîte via IMAP et SMTP."
+      "a": "Outlook.com et Microsoft 365 via Sign in with Microsoft, où un compte professionnel peut nécessiter une fois l'approbation du service informatique. Gmail, iCloud, Yahoo et Yandex avec un mot de passe d'application ; Fastmail et Zoho avec leur propre connexion ou un mot de passe d'application. Toute autre boîte via IMAP et SMTP."
     },
     {
       "q": "Mes e-mails sont-ils stockés sur vos serveurs ?",

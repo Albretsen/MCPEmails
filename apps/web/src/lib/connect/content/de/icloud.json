@@ -7,7 +7,7 @@
     "method": "app-password",
     "label": "App-spezifisches Passwort",
     "helpUrl": "https://support.apple.com/en-us/102654",
-    "usernameForm": "Laut Apple ist der Benutzername der Namensteil Ihrer iCloud-Adresse, also maxmustermann statt maxmustermann@icloud.com. Wird das abgelehnt, verwenden Sie die vollständige Adresse.",
+    "usernameForm": "Geben Sie in MCPEmails Ihre vollständige iCloud-Adresse ein, zum Beispiel maxmustermann@icloud.com. Apple nennt als IMAP-Benutzernamen den Namensteil, also maxmustermann. In MCPEmails ist das nur die Ausweichlösung: Wird ein korrektes App-spezifisches Passwort abgelehnt, verbinden Sie das Postfach über IMAP / SMTP statt über die Karte iCloud Mail und tragen Sie den Namensteil unter Erweiterte Einstellungen bei Benutzername (optional) ein.",
     "status": "active"
   },
   "meta": {
@@ -22,7 +22,7 @@
     "meta0": "1 Postfach dauerhaft kostenlos",
     "meta1": "App-spezifisches Passwort, kein OAuth",
     "meta2": "E-Mails live abgerufen, nie gespeichert",
-    "answer": "Apple bietet für iCloud Mail kein OAuth an, und Claude hat keinen eingebauten iCloud-Connector. MCPEmails verbindet Ihr iCloud-Postfach per IMAP mit einem App-spezifischen Passwort von Apple und stellt es Claude, ChatGPT, Cursor oder jedem MCP-Client über einen Connector bereit, der auch Ihre anderen Postfächer enthalten kann. E-Mails an eine eigene iCloud+ Domain landen im selben Postfach. Die Einrichtung dauert etwa zwei Minuten, ein Postfach ist dauerhaft kostenlos."
+    "answer": "Claude hat keinen integrierten Connector für iCloud Mail: Seine eigenen E-Mail-Connectors decken Gmail und Microsoft 365 ab. Um iCloud Mail zu verbinden, fügen Sie Ihr Postfach mit einem App-spezifischen Passwort von Apple zu MCPEmails hinzu. Dann fügen Sie MCPEmails als benutzerdefinierten Connector zu Claude hinzu oder verbinden Any Mailbox in ChatGPT. Die Einrichtung dauert etwa zwei Minuten. Danach können Claude oder ChatGPT Ihre iCloud-E-Mails lesen, suchen, entwerfen, senden, planen und sortieren, auch E-Mails an eine eigene iCloud+ Domain. Ein Postfach ist dauerhaft kostenlos."
   },
   "method": {
     "title": "So verbindet sich iCloud: mit einem App-spezifischen Passwort",
@@ -39,21 +39,21 @@
     },
     {
       "h": "In MCPEmails einfügen",
-      "p": "Tragen Sie Ihre iCloud-Adresse und das App-spezifische Passwort ein. Die Server sind vorausgefüllt. Lehnt Apple die Anmeldung ab, versuchen Sie als Benutzernamen den Namensteil Ihrer Adresse ohne @icloud.com."
+      "p": "Wählen Sie im MCPEmails-Dashboard <b>Postfach verbinden</b>, dann <b>iCloud Mail</b> und <b>Zugangsdaten eingeben</b>. Geben Sie die vollständige Adresse und das App-Passwort nur hier ein, nie im Chat. Die Server sind vorausgefüllt. Lehnt Apple ein korrektes App-Passwort ab, verbinden Sie das Postfach stattdessen über IMAP / SMTP und tragen Sie unter Erweiterte Einstellungen bei Benutzername (optional) den Namensteil Ihrer Adresse ohne @icloud.com ein."
     },
     {
-      "h": "MCP-URL in Ihre KI einfügen",
-      "p": "Fügen Sie https://mcpemails.com/api/mcp in Claude, Cursor oder ChatGPT als Konnektor ein, autorisieren Sie den Zugriff, und Ihr Agent arbeitet in Ihrem iCloud-Postfach."
+      "h": "Zugriff testen",
+      "p": "Wählen Sie in ChatGPT <b>Any Mailbox</b> oder fügen Sie in Claude https://mcpemails.com/api/mcp als eigenen Konnektor hinzu. Erlauben Sie zunächst nur Lesezugriff und fragen Sie nach den drei neuesten Betreffzeilen."
     }
   ],
   "gotchas": [
     {
       "h": "Zwei-Faktor-Authentifizierung ist Voraussetzung, keine Option",
-      "p": "Apple stellt App-spezifische Passwörter nur für einen Apple Account aus, der mit Zwei-Faktor-Authentifizierung geschützt ist. Fehlt der Punkt App-spezifische Passwörter unter Anmelden und Sicherheit auf account.apple.com, liegt es daran: 2FA einschalten ist dann der erste Schritt, keine optionale Härtung. Einen anderen Weg gibt es nicht. Apple bietet für iCloud Mail kein OAuth an, und Ihr normales Apple-Account-Passwort meldet einen Mail-Client in keiner Konfiguration an. Sie können bis zu 25 aktive App-spezifische Passwörter haben; ändern Sie Ihr Apple-Account-Passwort, widerruft Apple alle davon, und Sie erstellen ein neues für MCPEmails."
+      "p": "Apple stellt App-spezifische Passwörter nur für einen Apple Account aus, der mit Zwei-Faktor-Authentifizierung geschützt ist. Fehlt der Punkt App-spezifische Passwörter unter Anmelden und Sicherheit auf account.apple.com, liegt es daran: 2FA einschalten ist dann der erste Schritt, keine optionale Härtung. Einen anderen Weg gibt es nicht. Sie können bis zu 25 aktive App-spezifische Passwörter haben; ändern Sie Ihr Apple-Account-Passwort, widerruft Apple alle davon, und Sie erstellen ein neues für MCPEmails."
     },
     {
-      "h": "Der Benutzername ist meist nicht Ihre vollständige E-Mail-Adresse",
-      "p": "Laut Apple ist der Benutzername für den Posteingang der <b>Namensteil</b> der iCloud-Adresse, zum Beispiel <code>johnappleseed</code> statt <code>johnappleseed@icloud.com</code>. Das ist das Gegenteil von fast jedem anderen Anbieter auf dieser Website und erwischt alle, die aus Gewohnheit ihre Adresse einfügen. Ältere Adressen mit <code>@me.com</code> und <code>@mac.com</code> sowie Adressen mit eigener Domain über iCloud+ melden sich alle mit demselben primären Kontonamen an. Wird die Kurzform abgelehnt, nennt Apples eigene Dokumentation die vollständige Adresse als Ausweichlösung."
+      "h": "In MCPEmails geben Sie Ihre vollständige iCloud-Adresse ein",
+      "p": "Melden Sie sich mit der <b>vollständigen Adresse</b> an, zum Beispiel <code>johnappleseed@icloud.com</code>, und mit einem App-spezifischen Passwort. Apples Dokumentation nennt als Benutzernamen für den Posteingang den Namensteil, <code>johnappleseed</code>, und manche anderen Mailprogramme erwarten diese Form. Ältere Adressen mit <code>@me.com</code> und <code>@mac.com</code> sowie Adressen mit eigener Domain über iCloud+ gehören alle zu demselben Konto und melden sich mit dessen primärer iCloud-Adresse an. Wird ein korrektes App-spezifisches Passwort trotzdem abgelehnt, verbinden Sie das Postfach über <b>IMAP / SMTP</b> statt über die Karte iCloud Mail: Tragen Sie <code>imap.mail.me.com</code> mit Port 993 und <code>smtp.mail.me.com</code> mit Port 587 und STARTTLS ein, öffnen Sie <b>Erweiterte Einstellungen</b> und tragen Sie den Namensteil bei <b>Benutzername (optional)</b> ein."
     },
     {
       "h": "Ausgehende E-Mails laufen über STARTTLS auf Port 587, und vor dem Upgrade wird nichts angeboten",
@@ -67,28 +67,36 @@
   "limits": [
     "iCloud unterstützt kein IDLE. Neue E-Mails werden gefunden, wenn Ihr Agent nachsieht, nicht sofort beim Eingang gepusht.",
     "Da es keine MOVE-Erweiterung gibt, ist Verschieben nicht atomar. Bricht die Verbindung mitten im Vorgang ab, kann eine Nachricht kurz in zwei Ordnern liegen.",
-    "Apple bietet für iCloud Mail kein OAuth an. Ein App-spezifisches Passwort ist der einzige Zugang, und wenn Sie es in Ihrem Apple Account widerrufen oder Ihr Apple-Account-Passwort ändern, ist das Postfach sofort getrennt."
+    "Wenn Sie Ihr Apple-Account-Passwort ändern, werden alle App-spezifischen Passwörter widerrufen. Erstellen Sie ein neues für MCPEmails und verbinden Sie das Postfach erneut."
   ],
   "faq": [
     {
       "q": "Kann man Claude mit iCloud verbinden?",
-      "a": "Ja, über einen Custom Connector. Claude hat keinen eingebauten iCloud-Connector, und Apple bietet für iCloud Mail keine OAuth-Schnittstelle. Verbinden Sie das Postfach per IMAP mit einem App-spezifischen Passwort mit MCPEmails, fügen Sie MCPEmails in Claude als Custom Connector hinzu, und Claude kann diese E-Mails lesen, durchsuchen, entwerfen, senden, planen und sortieren. Dieselbe Verbindung funktioniert in ChatGPT und Cursor."
+      "a": "Ja, über einen Custom Connector. Verbinden Sie das Postfach per IMAP mit einem App-spezifischen Passwort mit MCPEmails, fügen Sie MCPEmails in Claude als Custom Connector hinzu, und Claude kann diese E-Mails lesen, durchsuchen, entwerfen, senden, planen und sortieren. Dieselbe Verbindung funktioniert in ChatGPT und Cursor."
+    },
+    {
+      "q": "Gibt es einen offiziellen iCloud-Connector in Claude?",
+      "a": "Nein. Die eingebauten E-Mail-Connectors von Claude decken Gmail und Microsoft 365 ab, nicht iCloud. iCloud Mail verbinden Sie stattdessen über einen Custom Connector: Verbinden Sie das Postfach mit einem App-spezifischen Passwort von Apple mit MCPEmails und fügen Sie dann https://mcpemails.com/api/mcp in Claude als Custom Connector hinzu."
     },
     {
       "q": "Kann man Apple Mail mit Claude verbinden?",
       "a": "Nicht die App selbst, und das ist auch nicht nötig. Apple Mail zeigt Postfächer an, die bei einem Anbieter liegen. Ist Ihres eine iCloud-Adresse, verbinden Sie es hier mit einem App-spezifischen Passwort, und Claude oder ChatGPT sieht dieselben Ordner und Nachrichten, mit Ausnahme von Ordnern, die nur unter „Auf meinem Mac“ liegen. Zeigt Apple Mail ein Gmail-, Outlook-, GMX- oder Firmenkonto, verbinden Sie stattdessen diesen Anbieter. MCPEmails läuft gehostet, Ihr Mac muss also nicht eingeschaltet sein."
     },
     {
+      "q": "Kann Claude meinen iCloud-Kalender lesen?",
+      "a": "Ja. Der Kalender ist eine eigene Verbindung, getrennt von den E-Mails: Öffnen Sie im MCPEmails-Dashboard den Bereich Kalender, wählen Sie Apple iCloud und geben Sie die E-Mail-Adresse Ihres Apple Accounts und ein App-spezifisches Passwort ein. Sie legen fest, welche Kalender freigegeben werden. Ein Kalender lässt sich auch nur als Verfügbarkeit freigeben: Claude sieht dann, wann Sie beschäftigt sind, während die Titel der Termine privat bleiben."
+    },
+    {
       "q": "Wie lauten die IMAP- und SMTP-Einstellungen für iCloud Mail?",
-      "a": "IMAP ist imap.mail.me.com auf Port 993 mit SSL/TLS. SMTP ist smtp.mail.me.com auf Port 587 mit STARTTLS, nicht Port 465. Das Passwort ist für beide ein App-spezifisches Passwort von Apple. Laut Apple ist der Benutzername für den Posteingang der Namensteil Ihrer Adresse. Beide Server wurden über eine echte TLS-Verbindung bestätigt, das Prüfdatum steht auf dieser Seite."
+      "a": "IMAP ist imap.mail.me.com auf Port 993 mit SSL/TLS. SMTP ist smtp.mail.me.com auf Port 587 mit STARTTLS, nicht Port 465. Das Passwort ist für beide ein App-spezifisches Passwort von Apple. In MCPEmails ist der Benutzername Ihre vollständige iCloud-Adresse. Laut Apple ist der Benutzername für den Posteingang der Namensteil der Adresse, und manche anderen Mailprogramme erwarten ihn. Beide Server wurden über eine echte TLS-Verbindung bestätigt, das Prüfdatum steht auf dieser Seite."
     },
     {
       "q": "Warum wird mein Apple-Passwort abgelehnt?",
-      "a": "Weil iCloud das Apple-Account-Passwort von einem Mailprogramm nie akzeptiert. Sie brauchen ein App-spezifisches Passwort, das Sie auf account.apple.com unter Anmelden und Sicherheit erstellen. Dieser Bereich erscheint erst, wenn die Zwei-Faktor-Authentifizierung aktiv ist. Stimmt das Passwort und die Anmeldung scheitert trotzdem, versuchen Sie als Benutzernamen den Namensteil Ihrer Adresse statt der vollständigen Adresse. Haben Sie kürzlich Ihr Apple-Account-Passwort geändert, sind alle App-spezifischen Passwörter widerrufen: ein neues erstellen."
+      "a": "Weil iCloud das Apple-Account-Passwort von einem Mailprogramm nie akzeptiert. Sie brauchen ein App-spezifisches Passwort, das Sie auf account.apple.com unter Anmelden und Sicherheit erstellen. Dieser Bereich erscheint erst, wenn die Zwei-Faktor-Authentifizierung aktiv ist. Stimmt das App-spezifische Passwort und die Anmeldung in MCPEmails scheitert trotzdem, verbinden Sie das Postfach über IMAP / SMTP statt über die Karte iCloud Mail, öffnen Sie Erweiterte Einstellungen und tragen Sie bei Benutzername (optional) den Namensteil Ihrer Adresse ein, also den Teil vor dem @. Haben Sie kürzlich Ihr Apple-Account-Passwort geändert, sind alle App-spezifischen Passwörter widerrufen: ein neues erstellen."
     },
     {
       "q": "Funktioniert es mit @me.com, @mac.com oder einer eigenen Domain über iCloud+?",
-      "a": "Ja. Das ist jeweils dasselbe iCloud-Postfach, erreichbar über dieselben Server mit demselben App-spezifischen Passwort. Eine Adresse mit eigener Domain über iCloud+ ist ein Alias Ihres iCloud-Kontos und kein separates Postfach. Sie meldet sich daher mit Ihrem primären Kontonamen an, und ihre E-Mails landen in denselben Ordnern."
+      "a": "Ja. Das ist jeweils dasselbe iCloud-Postfach, erreichbar über dieselben Server mit demselben App-spezifischen Passwort. Eine Adresse mit eigener Domain über iCloud+ ist ein Alias Ihres iCloud-Kontos und kein separates Postfach. Sie melden sich daher mit Ihrer primären iCloud-Adresse an, und die E-Mails an die Alias-Adresse landen in denselben Ordnern."
     },
     {
       "q": "Werden meine iCloud-E-Mails auf Ihren Servern gespeichert?",

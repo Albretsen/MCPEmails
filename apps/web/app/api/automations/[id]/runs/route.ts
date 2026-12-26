@@ -3,8 +3,8 @@ import { createClient } from '@/lib/supabase/server';
 import { createServiceRoleClient } from '@/lib/supabase/service';
 import { resolveActiveWorkspaceId } from '@/lib/workspace/active';
 import { RUN_COLUMNS, RUN_ITEM_COLUMNS, isUuid } from '@/lib/automations/rules';
-import { attachForwardStates, forwardCountsByRun } from '@/lib/automations/run-forward-state';
 import { canAccessInbox } from '@/lib/inboxes/visibility';
+import { attachForwardStates, forwardCountsByRun } from '@/lib/automations/run-forward-state';
 
 /**
  * GET /api/automations/[id]/runs

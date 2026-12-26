@@ -1,4 +1,4 @@
-import { publicRequestUrl } from '@/lib/deploy/direct-staging';
+import { safeReturnPath } from '@/lib/auth/safe-path.mjs';
 import { linkExperimentSubjectForRequest } from '@/lib/experiments/link-request';
 import { connectorFragment, connectorReturn, recoveryReturn } from '@/lib/auth/connector-return.mjs';
 import { connectorSourceFromAuthorize } from '@/lib/acquisition-context.mjs';
@@ -58,7 +58,7 @@ export const maxDuration = 15;
  *   rather than a blank page or raw JSON.
  */
 export async function GET(request: Request) {
-  const { searchParams, origin } = publicRequestUrl(request.url);
+  const { searchParams, origin } = new URL(request.url);
 
   const code = searchParams.get('code');
   // `next` lets the middleware preserve the originally-requested URL.
@@ -68,6 +68,7 @@ export async function GET(request: Request) {
   const connector = connectorReturn(next);
   const phoneReset = next === '/reset-password' && !recovery && searchParams.get('mobile') === '1';
   const expiredReset = '/reset-password?expired=1' + (phoneReset ? '&from=mobile' : connectorFragment(recovery));
+  if (phoneReset && !code) return NextResponse.redirect(origin + expiredReset);
   async function authFailure(reason: string) {
     if (connector) {
       const entry = new URL('/login', origin);
@@ -95,11 +96,6 @@ export async function GET(request: Request) {
         : 'failed';
       return NextResponse.redirect(`${origin}/dashboard/settings?link_error=${linkError}#sign-in-methods`);
     }
-    // Supabase also uses access_denied for a spent recovery link. Offer
-    // another reset instead of treating it as a cancelled provider login.
-    if (next === '/reset-password' && searchParams.get('error_code') === 'otp_expired') {
-      return NextResponse.redirect(`${origin}${expiredReset}`);
-    }
     // A failed OAuth sign-in comes back with `error` and `error_description`
     // instead of a code: the user cancelled, or (Microsoft) their organization
     // requires an admin to approve the app first. Name those; anything else is
@@ -112,14 +108,7 @@ export async function GET(request: Request) {
   const { data: exchanged, error } = await supabase.auth.exchangeCodeForSession(code);
 
   if (error) {
-    // Reopening the callback URL itself can still include the spent code.
-    // Keep transient errors and unrelated OAuth failures on their usual path.
-    if (next === '/reset-password' && error.code && [
-      'flow_state_expired', 'flow_state_not_found', 'otp_expired',
-      'pkce_code_verifier_not_found', 'bad_code_verifier',
-    ].includes(error.code)) {
-      return NextResponse.redirect(`${origin}${expiredReset}`);
-    }
+    if (phoneReset) return NextResponse.redirect(origin + expiredReset);
     // Common causes: code already used, link expired (>60 min), or PKCE
     // verifier mismatch. Surface a clear error page.
     return authFailure(error.message);
@@ -137,7 +126,7 @@ export async function GET(request: Request) {
     const refused = await authFailure(refusal);
     refused.headers.append(
       'set-cookie',
-      clearConsentCookieString({ secure: publicRequestUrl(request.url).protocol === 'https:' }),
+      clearConsentCookieString({ secure: new URL(request.url).protocol === 'https:' }),
     );
     return refused;
   }
@@ -298,11 +287,8 @@ export async function GET(request: Request) {
 
   // Session cookies are now written. Redirect to the dashboard (or the
   // originally-requested path stored in the `next` param).
-  // Only allow same-origin relative `next` paths to prevent open-redirect
-  // attacks. A protocol-relative URL like `//evil.com` (or `/\evil.com`)
-  // passes a bare startsWith('/') check but resolves to an external origin.
-  const isSafeNext =
-    next.startsWith('/') && !next.startsWith('//') && !next.startsWith('/\\');
+  // Only same-origin paths are followed.
+  const isSafeNext = safeReturnPath(next) !== null;
   let redirectPath = isSafeNext ? next + connectorFragment(recovery) : '/dashboard';
 
   // supabase-js tags verifiers created by resetPasswordForEmail with /recovery.
@@ -354,13 +340,13 @@ export async function GET(request: Request) {
   if (consentVersion) {
     response.headers.append(
       'set-cookie',
-      clearConsentCookieString({ secure: publicRequestUrl(request.url).protocol === 'https:' }),
+      clearConsentCookieString({ secure: new URL(request.url).protocol === 'https:' }),
     );
   }
   if (referralCode !== null) {
     response.headers.append(
       'set-cookie',
-      clearReferralCookieString({ secure: publicRequestUrl(request.url).protocol === 'https:' }),
+      clearReferralCookieString({ secure: new URL(request.url).protocol === 'https:' }),
     );
   }
   return response;

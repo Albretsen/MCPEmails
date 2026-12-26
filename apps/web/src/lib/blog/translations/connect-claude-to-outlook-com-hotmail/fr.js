@@ -1,7 +1,7 @@
 const translation = {
-  title: 'Connecter Claude à Hotmail et Outlook.com',
+  title: 'Connecter Claude à Outlook.com et Hotmail : le guide',
   description:
-    "Le connecteur Microsoft 365 de Claude accepte un compte perso. Quand il suffit, et comment connecter Hotmail ou Outlook.com avec plusieurs boîtes.",
+    "Ajouter Claude à Outlook.com ou Hotmail : quand le connecteur Microsoft 365 de Claude suffit, et quand passer par MCPEmails pour les pièces jointes.",
   coverAlt: 'Claude connecté à une boîte Outlook.com ou Hotmail personnelle via MCPEmails',
   content: `Il existe deux façons de connecter Claude à une adresse personnelle Outlook.com, Hotmail, Live ou MSN. Le connecteur Microsoft 365 de Claude accepte un compte Microsoft personnel sur les formules Free, Pro, Max et Ultra, sans qu'aucun administrateur intervienne. L'autre voie est MCPEmails : vous ajoutez la boîte avec **Se connecter avec Microsoft**, puis vous ajoutez une seule URL dans Claude comme connecteur personnalisé. Cette seconde voie couvre ce que le connecteur intégré laisse de côté : les pièces jointes, plusieurs boîtes derrière une seule connexion, les formules Team et Enterprise, et la même boîte dans ChatGPT ou tout autre client MCP. Une vieille adresse hotmail.com fonctionne exactement comme une adresse outlook.com récente dans les deux cas.
 
@@ -71,7 +71,7 @@ Claude utilise l'outil \`email_read\` pour lister et ouvrir les messages. S'il r
 - « Rédige une réponse au dernier e-mail de mon propriétaire, mais ne l'envoie pas. »
 - « Déplace toutes les newsletters de ce mois-ci dans un dossier appelé À lire. »
 
-Si vous avez aussi Gmail, iCloud ou une boîte professionnelle, connectez-les de la même façon : Claude les voit toutes via le même connecteur. [Plusieurs comptes e-mail dans Claude et ChatGPT](/blog/multiple-email-accounts-in-claude-and-chatgpt) explique comment Claude les distingue.
+Si vous avez aussi Gmail, iCloud ou une boîte professionnelle, connectez-les de la même façon : Claude les voit toutes via le même connecteur. [Connecter plusieurs comptes Gmail à Claude et ChatGPT](/blog/multiple-email-accounts-in-claude-and-chatgpt) explique comment Claude les distingue.
 
 ## Ce que Claude peut faire avec une boîte Outlook.com
 
@@ -85,7 +85,7 @@ Une fois connecté, Claude utilise les mêmes outils e-mail que pour n'importe q
 - Déplacer des messages vers Éléments supprimés ou les supprimer définitivement.
 - Ajouter à chaque message envoyé la signature définie pour cette boîte.
 
-Outlook.com range les e-mails dans des dossiers, pas avec des libellés : Claude classe donc un message en le déplaçant dans un dossier. Une limite de Microsoft Graph mérite d'être connue : une recherche textuelle ne peut pas être combinée avec les filtres non lu, avec pièce jointe, avec indicateur ou de date. Quand une recherche contient du texte, ces filtres sont ignorés, et le résultat indique à Claude lesquels. Lancez d'abord la recherche par texte, puis laissez Claude affiner les résultats.
+Outlook.com range les e-mails dans des dossiers, pas avec des libellés : Claude classe donc un message en le déplaçant dans un dossier. Une limite de Microsoft Graph mérite d'être connue : une recherche textuelle ne peut pas être combinée avec les filtres non lu, avec pièce jointe, avec indicateur ou de date. Quand une recherche contient du texte, ces filtres sont ignorés, et le résultat indique à Claude lesquels. Lancez d'abord la recherche par texte, puis laissez Claude affiner les résultats. Le calendrier et les contacts sont une connexion à part : connectez le même compte Outlook sur les pages **Calendriers** et **Contacts** du tableau de bord, et Claude peut voir quand vous êtes libre ou retrouver une adresse enregistrée.
 
 MCPEmails ne pousse pas les nouveaux e-mails vers Claude. Claude consulte la boîte quand vous le lui demandez, ce qui convient bien au tri et aux résumés.
 
@@ -108,7 +108,7 @@ Non. Les comptes Microsoft personnels se connectent avec Se connecter avec Micro
 Oui. Les adresses Hotmail, Live, MSN et Outlook.com relèvent du même service de messagerie grand public de Microsoft, elles se connectent donc toutes de la même façon. Si le compte Microsoft avec lequel vous vous connectez n'a pas de boîte Outlook, MCPEmails refuse la connexion et vous l'indique.
 
 **La même configuration fonctionne-t-elle dans ChatGPT ?**
-Oui. L'URL du connecteur est la même, et [connecter ChatGPT à vos e-mails](/blog/connect-chatgpt-to-email) détaille la partie ChatGPT.
+Oui. L'URL du connecteur est la même, et [connecter ChatGPT à Hotmail et Outlook.com](/blog/connect-chatgpt-to-outlook-com-hotmail) détaille la partie ChatGPT, où vous installez le plugin Any Mailbox.
 
 ## Prochaine étape
 

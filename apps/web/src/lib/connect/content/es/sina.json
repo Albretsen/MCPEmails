@@ -44,8 +44,8 @@
       "p": "Tras la verificación, Sina muestra una sola vez el código de autorización de 16 caracteres. Cópialo antes de cerrar nada. En el mismo cuadro hay una casilla aparte para 开启pop/imap/smtp服务, activar el servicio POP, IMAP y SMTP. Márcala. La propia ayuda de Sina dice explícitamente que tener el código sin activar el servicio no te permitirá iniciar sesión desde un cliente de terceros. Después elige IMAP / SMTP en MCPEmails, escribe tu dirección de Sina completa y pega el código como contraseña."
     },
     {
-      "h": "Pega la URL MCP en tu cliente de IA",
-      "p": "Pon https://mcpemails.com/api/mcp en Claude, Cursor o ChatGPT, autoriza, y tu agente podrá leer, buscar, enviar, responder, reenviar, programar y organizar el buzón de Sina."
+      "h": "Prueba el acceso",
+      "p": "En ChatGPT, elige Any Mailbox. En Claude, añade https://mcpemails.com/api/mcp como conector personalizado. Empieza con acceso de solo lectura y pregunta qué buzones puede ver."
     }
   ],
   "gotchas": [

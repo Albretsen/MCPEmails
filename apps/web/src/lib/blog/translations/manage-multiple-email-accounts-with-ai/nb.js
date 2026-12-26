@@ -12,7 +12,7 @@ const translation = {
 
 ## Hvorfor én agent er bedre enn å bytte e-postklient
 
-En e-postklient viser deg kontoer. Den svarer ikke på spørsmål. «Hvilken av kontoene mine fikk Stripe-kvitteringen?» er et søk på tvers av tre postkasser pluss en vurdering. En agent med tilgang til hver postkasse gjør det i én forespørsel, og du slipper å være den som ruter. Den andre gevinsten: ett sett med vaner, fordi de samme verktøyene ligger bak hver konto. [Flere e-postkontoer i Claude og ChatGPT](/blog/multiple-email-accounts-in-claude-and-chatgpt) viser oppsettet av koblingen i begge appene.
+En e-postklient viser deg kontoer. Den svarer ikke på spørsmål. «Hvilken av kontoene mine fikk Stripe-kvitteringen?» er et søk på tvers av tre postkasser pluss en vurdering. En agent med tilgang til hver postkasse gjør det i én forespørsel, og du slipper å være den som ruter. Den andre gevinsten: ett sett med vaner, fordi de samme verktøyene ligger bak hver konto. [Koble flere Gmail-kontoer til Claude og ChatGPT](/blog/multiple-email-accounts-in-claude-and-chatgpt) viser oppsettet av koblingen i begge appene.
 
 ## Agenten finner postkassene selv
 
@@ -31,13 +31,13 @@ Nevn kontoen. Adresser fungerer overalt der en ID fungerer, så vanlig språk er
 
 Du kan også håndheve avgrensningen utenfor prompten. I dashbordet har hver API-nøkkel en innstilling for **Postkassetilgang** (Inbox access): alle postkasser, eller en eksplisitt liste. En nøkkel som er begrenset til bijobb-postkassen, kan ikke lese de to andre, uansett hva en prompt sier.
 
-## Fan-out er agenten som kaller én gang per postkasse
+## Søk i alle postkassene samtidig
 
-Dette er delen folk tar feil om: **ett kall når én postkasse.** Å liste, lese, søke, flytte og slette er alltid avgrenset til én enkelt postkasse, og det finnes ingen automatisk fan-out. Så «søk i alle kontoene mine» er agenten som kjører søket én gang per postkasse og slår sammen resultatene selv. Det fungerer godt, med tre konsekvenser:
+Med Pro og Business kan ett kall liste eller søke i alle tilkoblede postkasser og returnere ett sammenslått resultat. Med Gratis og Personal gjelder **ett kall når én postkasse**, så «søk i alle kontoene mine» er agenten som kjører søket én gang per postkasse og slår sammen resultatene selv. Å lese en melding, flytte og slette er avgrenset til én enkelt postkasse på alle planer. Tre ting hjelper uansett:
 
 - La den kalle \`inbox_list\` først, eller si hvor mange kontoer du har. Hvis den antar én, rapporterer den skråsikkert om én.
-- Be om et sammenslått svar («én kombinert liste, merket med kontoen den kom fra»), ellers får du tre separate rapporter.
-- Volumet vokser med antall postkasser. En triering av tre postkasser er minst tre kall, ikke ett.
+- Be om et sammenslått svar («én kombinert liste, merket med kontoen den kom fra»), ellers kan du få tre separate rapporter.
+- Med Gratis og Personal vokser volumet med antall postkasser. En triering av tre postkasser er minst tre kall, ikke ett.
 
 ## Navn og avsenderidentitet
 
@@ -56,9 +56,9 @@ Signaturer er også per postkasse: en formell på jobbadressen, ingen på den pr
 
 ## Godkjenning av sending per postkasse
 
-Godkjenning settes opp per postkasse. Hver postkasse har en innstilling for **Gjennomgang før sending** (Review before sending) med tre valg: send umiddelbart, vis et gjennomgangskort i AI-samtalen, eller gjennomgå kun i dashbordet.
+Godkjenning settes opp per postkasse. Åpne postkassen i dashbordet og velg **Senderegel**: **Se gjennom før sending** (ingenting sendes før en innlogget person godkjenner; kryss av for **Vis godkjenningskort i chatten** for også å se e-posten i samtalen), **Bekreft i chatten** (assistenten viser deg e-posten og ber om et ja i chatten, noe som ikke er en innlogget godkjenning) eller **Send automatisk** (ingen rutinemessig bekreftelse; sikkerhetssperrer gjelder fortsatt).
 
-Det er dette som gjør et blandet oppsett behagelig: la bijobb-postkassen sende umiddelbart, og hold tilbake hver eneste jobbsending til gjennomgang. I begge gjennomgangsmodusene blir e-posten klargjort, men ikke levert, og godkjenningen skjer bare i en innlogget nettleserøkt som eies av en eier eller administrator. Kortet i samtalen er en bekvemmelighet, ikke en tilgangsgrense. [Menneskelig godkjenning av e-post sendt av en AI-agent](/blog/approve-ai-agent-email-sends) går dypere inn i dette.
+Det er dette som gjør et blandet oppsett behagelig: la bijobb-postkassen stå på **Send automatisk**, og hold tilbake hver eneste jobbsending til gjennomgang. Med **Se gjennom før sending** blir e-posten klargjort, men ikke levert før noen godkjenner den, innlogget: eieren av postkassen for en privat postkasse, en eier eller administrator av arbeidsområdet for en firmapostkasse. Godkjenn på siden **Godkjenninger**, fra godkjennings-e-posten eller i MCPEmails-appen på telefonen. Kortet i chatten kan avvise en sending, men ikke godkjenne en. [Menneskelig godkjenning av e-post sendt av en AI-agent](/blog/approve-ai-agent-email-sends) går dypere inn i dette.
 
 ## Tre rutiner på tvers av postkasser som er verdt å stjele
 
@@ -82,7 +82,7 @@ Blandede oppsett er det normale, og leverandørene er uenige om hva en mappe er.
 - **IMAP har mapper.** En flytting er en flytting: meldingen forlater én mappe og havner i en annen.
 - **Outlook har nestede mapper.** En flytting er en flytting, som på IMAP, og mapper kan ligge inni andre mapper. Outlook har ikke etiketter, så etikett-handlingen i en automatisering setter en Outlook-kategori i stedet.
 - **Mappenavn er forskjellige.** Archive, All Mail, Spam, Junk og lokaliserte navn varierer per leverandør. La agenten kalle \`folder_list\` på postkassen den er i ferd med å røre.
-- **Mappeavgrensning gjelder per postkasse.** Å begrense et søk til et sett med mapper gjelder inne i én postkasse, så et mappeavgrenset søk på tvers av kontoer er fortsatt ett kall per konto.
+- **Mappeavgrensning gjelder per postkasse.** Å begrense et søk til et sett med mapper gjelder inne i én postkasse, så oppgi postkassen når du avgrenser et søk til mapper.
 
 [Gmail-etiketter mot IMAP-mapper](/blog/gmail-labels-vs-imap-folders-ai-agents) forklarer hva «arkiver» egentlig betyr på hver side.
 
@@ -92,10 +92,10 @@ Tilkoblede postkasser er det planene prises på:
 
 - **Free.** Én tilkoblet postkasse.
 - **Personal.** Noen få postkasser for én person, høyere burst-grense, prioritert e-poststøtte.
-- **Pro.** Flere postkasser for én person som driver en virksomhet, enda høyere burst-grense, lengre analysehistorikk, webhooks for ny post.
-- **Business.** For et team, med pris per person: hver person kobler til sine egne postkasser privat, felles adresser deles i hele firmaet (et antall inkludert, med en pris per postkasse utover det), roller, administratorer som godkjenner tilbakeholdte sendinger, et eget arbeidsområde per kunde eller virksomhet.
+- **Pro.** Flere postkasser for én person som driver en virksomhet, ett søk på tvers av alle postkasser, oppfølgingspåminnelser og utsettelse, en morgenoppsummering, dine egne instruksjoner til AI-en per postkasse, webhooks for ny post, enda høyere burst-grense, lengre analysehistorikk.
+- **Business.** For et team, der medlemmer ikke koster noe ekstra: hver person kobler til sine egne postkasser privat, felles adresser deles i hele firmaet, et antall postkasser er inkludert med en pris per postkasse utover det, roller, administratorer som godkjenner tilbakeholdte sendinger, et eget arbeidsområde per kunde eller virksomhet.
 
-En rutine på tvers av postkasser er ett kall per postkasse, så antallet postkasser driver volumet like mye som vanene dine gjør. Gjeldende priser og antall postkasser finner du på [prissiden](/pricing).
+Med Gratis og Personal er en rutine på tvers av postkasser ett kall per postkasse, så antallet postkasser driver volumet like mye som vanene dine gjør. Gjeldende priser og antall postkasser finner du på [prissiden](/pricing).
 
 ## Vanlige spørsmål
 
@@ -106,10 +106,10 @@ Fra \`inbox_list\`, som returnerer adressen og visningsnavnet til hver postkasse
 Ja, når du sender fra postkassen som eier adressen: hver postkasse sender gjennom sin egen leverandør, sitt eget visningsnavn og sin egen signatur. En annen From-adresse fungerer på en IMAP-postkasse når du har verifisert den med en kode sendt til den adressen. Outlook sender fra den tilkoblede adressen, og en From-adresse som ikke er verifisert, blir avvist.
 
 **Kan jeg la agenten sende fritt fra én postkasse og holde tilbake en annen?**
-Ja. Gjennomgang før sending er en innstilling per postkasse, så én postkasse kan sende umiddelbart mens en annen venter på godkjenningen din i en innlogget nettleser.
+Ja. **Senderegel** settes per postkasse, så én postkasse kan sende automatisk mens en annen venter på en innlogget godkjenning.
 
 **Blir e-posten min fra alle disse kontoene lagret noe sted?**
-Nei. Meldingsinnhold hentes live fra leverandøren din ved hver forespørsel og forkastes. Bare den krypterte leverandørlegitimasjonen beholdes. Se [sikkerhet](/security).
+Ikke e-posten agenten din leser: den hentes live fra leverandøren din ved hver forespørsel og forkastes. Den krypterte leverandørlegitimasjonen beholdes, pluss det en funksjon du slår på, trenger, for eksempel en planlagt e-post eller en sending som venter på godkjenning. Se [sikkerhet](/security).
 
 ## Neste steg
 

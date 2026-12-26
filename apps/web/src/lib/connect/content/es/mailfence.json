@@ -44,8 +44,8 @@
       "p": "En <b>Settings</b>, <b>Account</b>, <b>Security</b>, <b>Services access</b>, crea una contraseña limitada a IMAP y otra para SMTP en lugar de reutilizar la contraseña de tu cuenta, y desactiva POP, xDAV y cualquier otro protocolo que no uses. Es exactamente lo que aconseja Mailfence para reforzar la seguridad. Después añade el buzón en MCPEmails con tu dirección <b>principal</b> o tu nombre de usuario y esa contraseña."
     },
     {
-      "h": "Pega la URL MCP en tu IA",
-      "p": "Pon https://mcpemails.com/api/mcp en Claude, Cursor o ChatGPT, autoriza, y tu agente tendrá la bandeja."
+      "h": "Prueba el acceso",
+      "p": "En ChatGPT, elige Any Mailbox. En Claude, añade https://mcpemails.com/api/mcp como conector personalizado. Empieza con acceso de solo lectura y pregunta qué buzones puede ver."
     }
   ],
   "gotchas": [

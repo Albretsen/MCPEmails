@@ -55,8 +55,8 @@
       "p": "Under <b>Password per App</b>, click <b>Genera Password</b>. Libero issues one 16-character Password Specifica per Applicazioni, the same one for every app and mail program you connect, and it replaces your normal password there only; the normal password still signs you in to the webmail."
     },
     {
-      "h": "Paste the address and password into MCPEmails",
-      "p": "Choose IMAP / SMTP, enter the full address with its domain, and paste whichever password applies. The hosts and ports are prefilled from the verified values on this page. Then drop https://mcpemails.com/api/mcp into Claude, Cursor or ChatGPT, authorize, and your agent has the inbox."
+      "h": "Test one inbox",
+      "p": "Choose IMAP / SMTP, enter the full address with its domain, and paste whichever password applies. The hosts and ports are prefilled from the verified values on this page. In ChatGPT, connect <b>Any Mailbox</b>. In Claude, add https://mcpemails.com/api/mcp as a custom connector. Choose read-only access and ask “Which inboxes can you see? List the three newest subjects in my Inbox.”"
     }
   ],
   "gotchas": [

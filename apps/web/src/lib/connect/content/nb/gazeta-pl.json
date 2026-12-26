@@ -42,8 +42,8 @@
       "p": "Innloggingssiden til Gazeta.pl tilbyr <b>logowanie dwustopniowe</b>. Gazeta.pls hjelp sier ikke hvordan et e-postprogram logger inn når den er på, og dokumenterer ikke noe app-passord, så er totrinnsinnlogging aktivert og IMAP-innloggingen avvises, er det det første du skal se på. Med den av er kontopassordet påloggingen."
     },
     {
-      "h": "Lim adressen og passordet inn i MCPEmails",
-      "p": "Velg IMAP / SMTP, skriv inn hele adressen, for eksempel login@gazeta.pl, og skriv inn passordet. Vertene og portene er forhåndsutfylt med de verifiserte verdiene på denne siden. Lim så https://mcpemails.com/api/mcp inn i Claude, Cursor eller ChatGPT, autoriser, så har agenten innboksen."
+      "h": "Test tilgangen",
+      "p": "Velg IMAP / SMTP, skriv inn hele adressen, for eksempel login@gazeta.pl, og skriv inn passordet. Vertene og portene er forhåndsutfylt med de verifiserte verdiene på denne siden. Velg Any Mailbox i ChatGPT. I Claude legger du til https://mcpemails.com/api/mcp som en egendefinert kobling. Gi bare lesetilgang først, og spør hvilke innbokser som er tilgjengelige."
     }
   ],
   "gotchas": [

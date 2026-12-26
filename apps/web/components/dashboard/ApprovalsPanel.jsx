@@ -1,6 +1,5 @@
 'use client';
 
-import { limitedStagingFeatures } from './limited-staging';
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useTranslations } from 'next-intl';
@@ -380,7 +379,7 @@ export function ApprovalsPanel({ taskView = false, userRole, ruleFilter = null, 
           <div className="card approvals-settings-list">
             <ApprovalWindowSetting />
             <FanoutLimitSetting />
-            {limitedStagingFeatures() ? <p>Slack delivery is disabled on EU staging.</p> : <SlackApprovalsSetting />}
+            <SlackApprovalsSetting />
           </div>
         </StableBlock>
       </section>
@@ -1027,14 +1026,12 @@ function DecisionDialog({ item, decision, changed, submitting, now, onCancel, on
   const recipients = details
     ? (details.to?.length ? details.to.join(', ') : t('approvals.panel.noRecipient'))
     : recipientLabel(item, t);
-  // Redacted in the list, or by the details route (a mailbox the viewer cannot read).
-  const redacted = Boolean(item.redacted || details?.redacted);
   const subject = details ? details.subject : item.summary?.subject;
   const notApprovable = details?.approvable === false;
   const confirmDisabled = submitting || (approving && (!details || notApprovable));
   const timeLeft = formatTimeLeft(t, item.expires_at, now);
   // A redacted row's original is content the viewer may not read.
-  const isForward = item.operation === 'email_forward' && !redacted;
+  const isForward = item.operation === 'email_forward' && !item.redacted;
 
   return (
     <div className="scrim" onClick={onCancel}>
@@ -1072,7 +1069,7 @@ function DecisionDialog({ item, decision, changed, submitting, now, onCancel, on
           <dl style={{ margin: 0, display: 'grid', gap: 10 }}>
             <div><dt className="sub">{t('approvals.panel.fieldRequest')}</dt><dd style={{ margin: '2px 0 0' }}><RequestSource item={item} t={t} /></dd></div>
             <div><dt className="sub">{t('approvals.panel.fieldInbox')}</dt><dd style={{ margin: '2px 0 0', overflowWrap: 'anywhere' }}>{approvalLabel(item, t)}</dd></div>
-            <div><dt className="sub">{t('approvals.panel.fieldRecipients')}</dt><dd style={{ margin: '2px 0 0', overflowWrap: 'anywhere' }}>{redacted && !details?.to?.length && !recipientsOf(item).length ? t('approvals.panel.privateHidden') : recipients}</dd></div>
+            <div><dt className="sub">{t('approvals.panel.fieldRecipients')}</dt><dd style={{ margin: '2px 0 0', overflowWrap: 'anywhere' }}>{recipients}</dd></div>
             {details?.cc?.length ? (
               <div><dt className="sub">{t('approvals.review.cc')}</dt><dd style={{ margin: '2px 0 0', overflowWrap: 'anywhere' }}>{details.cc.join(', ')}</dd></div>
             ) : null}
@@ -1093,7 +1090,7 @@ function DecisionDialog({ item, decision, changed, submitting, now, onCancel, on
                 </dd>
               </div>
             ) : null}
-            <div><dt className="sub">{t('approvals.panel.fieldSubject')}</dt><dd style={{ margin: '2px 0 0', overflowWrap: 'anywhere' }}>{redacted ? t('approvals.panel.privateHidden') : subject || t('approvals.panel.noSubject')}</dd></div>
+            <div><dt className="sub">{t('approvals.panel.fieldSubject')}</dt><dd style={{ margin: '2px 0 0', overflowWrap: 'anywhere' }}>{subject || t('approvals.panel.noSubject')}</dd></div>
             {timeLeft ? <div><dt className="sub">{t('approvals.panel.colTimeLeft')}</dt><dd style={{ margin: '2px 0 0' }}>{timeLeft}</dd></div> : null}
           </dl>
           {isForward ? <OriginalMessage approvalId={item.id} /> : null}

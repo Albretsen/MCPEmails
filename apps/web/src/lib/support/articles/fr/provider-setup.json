@@ -5,7 +5,7 @@
   "articles": [
     {
       "id": "microsoft-365-admin-approval",
-      "title": "Microsoft 365 : faire approuver MCPEmails par votre administrateur",
+      "title": "Microsoft 365 : faire approuver par votre admin",
       "summary": "Un compte professionnel ou scolaire ne peut souvent pas approuver une application. Envoyez le lien d’approbation à votre administrateur : il approuve une fois pour tous.",
       "keywords": "microsoft 365 office 365 outlook compte professionnel scolaire approbation administrateur consentement admin approval need admin approval lien service informatique tenant entra bloqué",
       "steps": [
@@ -16,12 +16,13 @@
         "Choisissez de nouveau Se connecter avec Microsoft et connectez-vous."
       ],
       "body": [
-        "Votre administrateur n’a pas besoin de compte MCPEmails, et une fois l’approbation donnée, tout le monde dans votre organisation peut connecter Outlook. Indiquez au service informatique ce que couvre le consentement : MCPEmails peut lire et modifier le courrier, en envoyer et rester connecté, à chaque fois pour la personne qui se connecte.",
+        "Votre administrateur n’a pas besoin de compte MCPEmails, et une fois l’approbation donnée, tout le monde dans votre organisation peut connecter sa propre boîte Outlook. Une boîte partagée ou déléguée demande sa propre approbation : cochez Boîte partagée ou déléguée avant d’obtenir le lien. Indiquez au service informatique ce que couvre le consentement : MCPEmails peut lire et modifier le courrier, en envoyer et rester connecté, à chaque fois pour la personne qui se connecte.",
         "Une boîte Microsoft 365 n’accepte pas de mot de passe venant d’une application de messagerie : IMAP / SMTP ne permet donc pas de contourner cette étape."
       ],
       "links": [
         { "label": "Guide du consentement administrateur", "href": "/docs/microsoft-365-admin-consent" },
-        { "label": "Guide Microsoft 365", "href": "/connect/office365" }
+        { "label": "Guide Microsoft 365", "href": "/connect/office365" },
+        { "label": "Boîte partagée ou déléguée", "href": "/help#article-connect-shared-microsoft-365-mailbox" }
       ]
     },
     {
@@ -44,8 +45,28 @@
       ]
     },
     {
+      "id": "connect-zoho-mail",
+      "title": "Zoho Mail : connexion Zoho ou mot de passe",
+      "summary": "Activez IMAP dans Zoho, puis choisissez Se connecter avec Zoho ou saisissez votre mot de passe. Votre formule Zoho doit inclure IMAP.",
+      "keywords": "zoho zoho mail se connecter avec zoho oauth région du compte centre de données accès imap mot de passe d’application 2fa",
+      "steps": [
+        "Dans Zoho Mail, activez IMAP sous Settings, Mail Accounts, IMAP Access. Il est désactivé par défaut.",
+        "Dans MCPEmails, choisissez Connecter la boîte, puis Zoho Mail.",
+        "Laissez Région du compte Zoho sur Automatique, ou choisissez le domaine sur lequel vous vous connectez à Zoho, par exemple zoho.eu. Choisissez ensuite Se connecter avec Zoho.",
+        "Ou saisissez votre adresse et votre mot de passe Zoho, puis réglez Type de compte et Région du centre de données.",
+        "Si la double authentification est active, la voie par mot de passe demande un mot de passe spécifique à l’application, créé dans Zoho Account, sous Security."
+      ],
+      "body": [
+        "Zoho Mail Free n’inclut pas IMAP et ne peut donc se connecter d’aucune des deux façons. Si Zoho vous connecte mais qu’aucune boîte n’est ajoutée, l’accès IMAP est encore désactivé pour le compte."
+      ],
+      "links": [
+        { "label": "Guide Zoho Mail", "href": "/connect/zoho" },
+        { "label": "Aide sur les mots de passe d’application", "href": "/help#article-app-password-required" }
+      ]
+    },
+    {
       "id": "ionos-mailbox-password",
-      "title": "IONOS : utiliser le mot de passe de la boîte, pas celui du compte IONOS",
+      "title": "IONOS : mot de passe de la boîte, pas du compte",
       "summary": "Chaque adresse e-mail IONOS a son propre mot de passe, défini sous Email dans votre compte IONOS. L’identifiant du compte est refusé.",
       "keywords": "ionos 1and1 1&1 mot de passe boîte mail mot de passe e-mail identifiant ionos numéro client mot de passe refusé imap.ionos.com imap.ionos.de changer mot de passe",
       "steps": [
@@ -86,14 +107,14 @@
     {
       "id": "gmx-web-de-enable-imap",
       "title": "GMX et WEB.DE : activer l’accès POP3/IMAP",
-      "summary": "IMAP reste désactivé tant que vous ne l’autorisez pas dans les paramètres de messagerie. D’ici là, toute connexion est refusée, même avec le bon mot de passe.",
+      "summary": "IMAP reste désactivé tant que vous ne l’autorisez pas dans les paramètres de messagerie. D’ici là, toute connexion est refusée, même avec le bon mot de passe. Si votre mot de passe est toujours refusé ensuite, utilisez un App-Passwort.",
       "keywords": "gmx web.de webde pop3 imap accès abruf zugriff erlauben einschalten activer imap enable imap mot de passe refusé app-passwort double authentification 2fa gmx.net gmx.com",
       "steps": [
         "Connectez-vous à GMX ou WEB.DE dans un navigateur et cliquez sur le cercle portant vos initiales.",
         "Ouvrez E-Mail-Einstellungen et choisissez POP3/IMAP sous E-Mail empfangen.",
         "Placez le curseur sur POP3- und IMAP-Zugriff erlauben et résolvez le puzzle.",
         "Dans MCPEmails, choisissez Connecter la boîte, puis IMAP / SMTP, et saisissez votre adresse et votre mot de passe.",
-        "Si la double authentification est active, créez un App-Passwort sous Account verwalten, Login & Sicherheit, et collez-le."
+        "Si le mot de passe est refusé, ou si la double authentification est active, créez un App-Passwort sous Account verwalten, Login & Sicherheit, App-Passwörter (für externe Apps), et collez-le à la place."
       ],
       "body": [
         "Sur gmx.com, le chemin est l’onglet Email, Settings, POP3 & IMAP, puis Enable access to this account via POP3 and IMAP, et Save.",
@@ -124,7 +145,7 @@
     },
     {
       "id": "qq-163-authorization-code",
-      "title": "QQ Mail et 163/126 : activer IMAP et utiliser le code d’autorisation",
+      "title": "QQ Mail et 163/126 : le code d’autorisation",
       "summary": "Ces boîtes refusent votre mot de passe de connexion dans les applications. Activez le service IMAP/SMTP et collez le code d’autorisation de 16 caractères (授权码).",
       "keywords": "qq mail qq邮箱 163 126 netease 网易 foxmail 授权码 code d’autorisation authorization code imap smtp 开启 activer mot de passe refusé échec de connexion",
       "steps": [

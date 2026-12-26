@@ -1,10 +1,9 @@
-import { publicRequestUrl } from '@/lib/deploy/direct-staging';
 import { isStaging } from '@/lib/env/app-env';
 import { DASHBOARD_KEY, PREVIEW_KEY } from '@/lib/experiments/air-journey';
 
 export function GET(request: Request) {
   if (!isStaging()) return new Response(null, { status: 404 });
-  const url = publicRequestUrl(request.url);
+  const url = new URL(request.url);
   const next = url.searchParams.get('next') ?? '/';
   if (!next.startsWith('/') || next.startsWith('//') || /[\\\s]/.test(next)) {
     return new Response(null, { status: 400 });

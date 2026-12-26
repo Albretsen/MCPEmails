@@ -4,9 +4,13 @@
 // serialised into every marketing page, and this copy is only read here.
 //
 // ENGLISH IS THE BINDING TEXT. Every locale route renders the same English
-// agreement (DPA_DOCUMENT). Only the page chrome (meta, eyebrow, the binding
-// notice and the PDF label) is localized. Do not add machine translations of
-// the agreement: a translation is a contract and needs native legal review.
+// agreement (DPA_DOCUMENT), except German, which renders a reading translation
+// (DPA_DOCUMENT_DE in content.de.mjs) under a notice that English prevails.
+// For the other locales only the page chrome (meta, eyebrow, the binding
+// notice and the PDF label) is localized. Change content.de.mjs together with
+// this file: same section ids, blocks, tokens, dates and periods. Do not add
+// another translation without native review: readers rely on it as a
+// description of the contract.
 //
 // The PDF at public/legal/mcpemails-dpa-<version>.pdf is generated from this
 // same text by scripts/build-dpa-pdf.mjs. A new version gets a new file name,
@@ -22,8 +26,8 @@
 // Block types: { p }, { table: { head, rows } }, { ol: [{ label, text }] },
 // { h3 }.
 
-export const DPA_VERSION = '2026-11-16';
-export const DPA_EFFECTIVE = 'Effective 16 November 2026';
+export const DPA_VERSION = '2026-12-26';
+export const DPA_EFFECTIVE = 'Effective 26 December 2026';
 export const DPA_PDF_PATH = `/legal/mcpemails-dpa-${DPA_VERSION}.pdf`;
 
 export const DPA_DOCUMENT = {
@@ -216,12 +220,12 @@ export const DPA_DOCUMENT = {
               [
                 'Supabase Pte. Ltd. (Singapore)',
                 'Database, authentication, and the edge functions that connect to mailboxes',
-                'Data stored in the EU (Stockholm, Sweden). Edge functions run in the US (East) and process email live without storing it',
+                'Data stored in the EU (Stockholm, Sweden). Edge functions run in the EU (Frankfurt, Germany) and process email live without storing it',
               ],
               [
                 'Vercel Inc. (USA)',
                 'Website, dashboard, and the server functions that pass AI client requests to the edge functions',
-                'US (East) and EU (Stockholm, Sweden); global network for requests in transit',
+                'Server functions in the EU (Stockholm, Sweden); global network for requests in transit, which can pass through a location outside the EU',
               ],
               [
                 'Hetzner Online GmbH (Germany)',
@@ -258,7 +262,7 @@ export const DPA_DOCUMENT = {
       h: '6. International transfers (GDPR Chapter V)',
       blocks: [
         {
-          p: 'Stored data stays in the EU. Email is processed live in the United States, and Supabase\'s contracting entity is in Singapore.',
+          p: 'Stored data stays in the EU, and email is processed live in the EU (Frankfurt, Germany, and Stockholm, Sweden). Transfers outside the EEA can still take place. Supabase\'s contracting entity is in Singapore and Vercel Inc. is in the United States, and either can have access from outside the EEA, for example to give support. Both receive requests on global networks, so a request can enter at, have its TLS connection terminated at and pass through a location outside the EU in transit.',
         },
         {
           ol: [
@@ -268,7 +272,7 @@ export const DPA_DOCUMENT = {
             },
             {
               label: 'Supplementary measures.',
-              text: 'Mail content is not stored in the US. Credentials are decrypted there only in memory for the length of a request, and the key is kept apart from the database.',
+              text: 'Mail content is not stored in the United States or at any other location a request passes through in transit. Stored credentials are decrypted in the EU (Frankfurt, Germany, and Stockholm, Sweden), only in memory and only for the length of a request, and the key is kept apart from the database.',
             },
             {
               label: 'Customer outside the EEA.',
@@ -509,7 +513,8 @@ export const DPA_DOCUMENT = {
 };
 
 // Page chrome per locale. `notice` is the one localized line above the
-// English text; English needs none.
+// agreement text; English needs none. The German notice sits above the German
+// reading translation and says that English binds.
 const en = {
   meta: {
     title: 'Data Processing Agreement',
@@ -565,7 +570,7 @@ const de = {
   },
   eyebrow: 'Rechtliches',
   notice:
-    'Dieser Vertrag liegt derzeit nur auf Englisch vor. Die englische Fassung ist verbindlich, Übersetzungen können folgen.',
+    'Dies ist eine deutsche Übersetzung zum Lesen. Verbindlich ist die englische Fassung; weicht die Übersetzung von ihr ab, gilt der englische Text.',
   pdf: 'PDF herunterladen',
 };
 

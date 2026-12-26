@@ -44,8 +44,8 @@
       "p": "Sous <b>Settings</b>, <b>Account</b>, <b>Security</b>, <b>Services access</b>, créez un mot de passe limité à l'IMAP et un pour le SMTP plutôt que de réutiliser le mot de passe du compte, et désactivez POP, xDAV et tout autre protocole que vous n'utilisez pas. C'est exactement ce que recommande Mailfence pour renforcer la sécurité. Ajoutez ensuite la boîte dans MCPEmails avec votre adresse <b>principale</b> ou votre nom d'utilisateur et ce mot de passe."
     },
     {
-      "h": "Collez l'URL MCP dans votre IA",
-      "p": "Ajoutez https://mcpemails.com/api/mcp dans Claude, Cursor ou ChatGPT, autorisez l'accès, et votre agent dispose de la boîte."
+      "h": "Tester l’accès",
+      "p": "Dans ChatGPT, choisissez Any Mailbox. Dans Claude, ajoutez https://mcpemails.com/api/mcp comme connecteur personnalisé. Accordez un accès en lecture seule et demandez quelles boîtes sont accessibles."
     }
   ],
   "gotchas": [

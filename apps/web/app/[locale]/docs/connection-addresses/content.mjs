@@ -1,5 +1,5 @@
-// Copy for /docs/connection-addresses (MCPE-19). en, nb, es and fr are here;
-// de, pt, ja, it and zh render English until they are translated.
+// Copy for /docs/connection-addresses (MCPE-19). en, nb, es, fr and zh are
+// here; de, pt, ja, it and ko render English until they are translated.
 //
 // Kept next to the page rather than in messages/: a messages/ namespace is
 // serialised into every marketing page, and this copy is only read here.
@@ -54,7 +54,7 @@ const en = {
       ordered: true,
       items: [
         'Ask your mail host or IT team to allow IMAP and SMTP sign-ins from `{ipv4}` (`{host}`).',
-        'In the MCPEmails dashboard, open **Inboxes**, choose the inbox and open the **Advanced** tab. Set **Connection route** to **Through our fixed address** and save. When you connect a new mailbox, the same choice is under **Advanced settings** in the connect form.',
+        'In the MCPEmails dashboard, open **Inboxes**, choose the inbox and open the **Advanced** tab. Set **Connection route** to **Through our fixed address** and save. When you connect a new mailbox, the same choice is under **Advanced settings** in the connect form. Only mailboxes connected over IMAP and SMTP have this setting; Outlook connected by Microsoft sign-in does not.',
         'Press **Check connection** on the inbox to confirm it works.',
       ],
     },
@@ -64,7 +64,7 @@ const en = {
       items: [
         'With **Automatic**, the default, most connections go straight from our servers. Those servers run on Amazon Web Services through Supabase and Vercel, whose outgoing addresses are shared and change without notice, so they cannot be allowed one by one.',
         'If your mail host refuses those addresses, MCPEmails may try once more through the fixed address above. **Through our fixed address** makes that the only route.',
-        'Your password and mail stay encrypted end to end on every route. The fixed address only passes the encrypted connection along.',
+        'Your password and mail are encrypted on every hop of every route. The fixed address only passes the encrypted connection along.',
       ],
     },
     {
@@ -115,7 +115,7 @@ const nb = {
       ordered: true,
       items: [
         'Be e-postleverandøren eller IT-avdelingen om å tillate IMAP- og SMTP-innlogginger fra `{ipv4}` (`{host}`).',
-        'Åpne **Innbokser** i MCPEmails-dashbordet, velg innboksen og åpne fanen **Avansert**. Sett **Tilkoblingsrute** til **Gjennom den faste adressen vår** og lagre. Når du kobler til en ny innboks, finner du det samme valget under **Avanserte innstillinger** i tilkoblingsskjemaet.',
+        'Åpne **Innbokser** i MCPEmails-dashbordet, velg innboksen og åpne fanen **Avansert**. Sett **Tilkoblingsrute** til **Gjennom den faste adressen vår** og lagre. Når du kobler til en ny innboks, finner du det samme valget under **Avanserte innstillinger** i tilkoblingsskjemaet. Bare innbokser koblet til over IMAP og SMTP har denne innstillingen; Outlook koblet til med Microsoft-innlogging har den ikke.',
         'Trykk **Sjekk tilkobling** på innboksen for å bekrefte at det virker.',
       ],
     },
@@ -125,7 +125,7 @@ const nb = {
       items: [
         'Med **Automatisk**, som er standard, går de fleste tilkoblinger rett fra serverne våre. Serverne kjører på Amazon Web Services gjennom Supabase og Vercel. De utgående adressene der er delte og endres uten varsel, så de kan ikke tillates én for én.',
         'Hvis e-postleverandøren avviser disse adressene, kan MCPEmails prøve én gang til gjennom den faste adressen over. **Gjennom den faste adressen vår** gjør den til eneste rute.',
-        'Passordet og e-posten din er kryptert hele veien på alle ruter. Den faste adressen sender bare den krypterte tilkoblingen videre.',
+        'Passordet og e-posten din er kryptert på hvert ledd av alle ruter. Den faste adressen sender bare den krypterte tilkoblingen videre.',
       ],
     },
     {
@@ -176,7 +176,7 @@ const es = {
       ordered: true,
       items: [
         'Pide a tu proveedor de correo o a tu equipo de TI que permitan los inicios de sesión IMAP y SMTP desde `{ipv4}` (`{host}`).',
-        'En el panel de MCPEmails, abre **Bandejas de entrada**, elige el buzón y abre la pestaña **Avanzado**. En **Ruta de conexión**, elige **A través de nuestra dirección fija** y guarda. Al conectar un buzón nuevo, la misma opción está en **Configuración avanzada** dentro del formulario de conexión.',
+        'En el panel de MCPEmails, abre **Bandejas de entrada**, elige el buzón y abre la pestaña **Avanzado**. En **Ruta de conexión**, elige **A través de nuestra dirección fija** y guarda. Al conectar un buzón nuevo, la misma opción está en **Configuración avanzada** dentro del formulario de conexión. Solo los buzones conectados por IMAP y SMTP tienen este ajuste; Outlook conectado con el inicio de sesión de Microsoft no lo tiene.',
         'Pulsa **Comprobar conexión** en el buzón para confirmar que funciona.',
       ],
     },
@@ -186,7 +186,7 @@ const es = {
       items: [
         'Con **Automática**, la opción por defecto, la mayoría de las conexiones salen directamente de nuestros servidores. Esos servidores funcionan en Amazon Web Services a través de Supabase y Vercel, cuyas direcciones de salida son compartidas y cambian sin aviso, así que no se pueden permitir una a una.',
         'Si tu proveedor rechaza esas direcciones, MCPEmails puede reintentar una vez a través de la dirección fija de arriba. **A través de nuestra dirección fija** la convierte en la única ruta.',
-        'Tu contraseña y tu correo van cifrados de extremo a extremo en todas las rutas. La dirección fija solo reenvía la conexión cifrada.',
+        'Tu contraseña y tu correo van cifrados en cada tramo de todas las rutas. La dirección fija solo reenvía la conexión cifrada.',
       ],
     },
     {
@@ -237,7 +237,7 @@ const fr = {
       ordered: true,
       items: [
         "Demandez à votre hébergeur de messagerie ou à votre service informatique d'autoriser les connexions IMAP et SMTP depuis `{ipv4}` (`{host}`).",
-        "Dans le tableau de bord MCPEmails, ouvrez **Boîtes**, choisissez la boîte et ouvrez l'onglet **Avancé**. Réglez **Route de connexion** sur **Via notre adresse fixe** et enregistrez. Pour une nouvelle boîte, le même choix se trouve sous **Paramètres avancés** dans le formulaire de connexion.",
+        "Dans le tableau de bord MCPEmails, ouvrez **Boîtes**, choisissez la boîte et ouvrez l'onglet **Avancé**. Réglez **Route de connexion** sur **Via notre adresse fixe** et enregistrez. Pour une nouvelle boîte, le même choix se trouve sous **Paramètres avancés** dans le formulaire de connexion. Seules les boîtes connectées en IMAP et SMTP ont ce réglage ; Outlook connecté par la connexion Microsoft ne l'a pas.",
         'Cliquez sur **Vérifier la connexion** sur la boîte pour confirmer que tout fonctionne.',
       ],
     },
@@ -247,7 +247,7 @@ const fr = {
       items: [
         "Avec **Automatique**, le réglage par défaut, la plupart des connexions partent directement de nos serveurs. Ces serveurs tournent sur Amazon Web Services via Supabase et Vercel, dont les adresses sortantes sont partagées et changent sans préavis. On ne peut donc pas les autoriser une par une.",
         "Si votre hébergeur refuse ces adresses, MCPEmails peut réessayer une fois via l'adresse fixe ci-dessus. **Via notre adresse fixe** en fait la seule route.",
-        "Votre mot de passe et vos e-mails restent chiffrés de bout en bout sur toutes les routes. L'adresse fixe ne fait que relayer la connexion chiffrée.",
+        "Votre mot de passe et vos e-mails sont chiffrés à chaque étape de chaque route. L'adresse fixe ne fait que relayer la connexion chiffrée.",
       ],
     },
     {
@@ -268,7 +268,68 @@ const fr = {
   ],
 };
 
-const COPY = { en, nb, es, fr };
+const zh = {
+  meta: {
+    title: 'MCPEmails 从哪些地址连接',
+    description:
+      '邮箱服务商或防火墙只接受已知地址时需要放行的固定 IP 地址，以及如何让一个邮箱始终走同一条线路。',
+  },
+  breadcrumb: '连接地址',
+  eyebrow: '文档',
+  title: 'MCPEmails 从哪些地址连接',
+  lead:
+    '有些邮箱服务商只接受来自已知地址的登录，或者拒绝云服务网络。这个页面列出需要放行的固定 IP 地址，以及让一个邮箱的所有连接都经过它的设置。',
+  table: {
+    h: '需要放行的固定 IP 地址',
+    rows: {
+      host: '主机名',
+      ipv4: 'IPv4 地址',
+      ipv6: 'IPv6 地址',
+      ports: '连接的端口',
+    },
+    noIpv6: '无。经过这个地址的连接始终使用 IPv4。',
+    ports: 'IMAP {imapPort} 和 SMTP {smtpPort}',
+    checked: '最近核对日期：{date}。',
+  },
+  sections: [
+    {
+      id: 'allow',
+      h: '使用固定 IP 地址',
+      ordered: true,
+      items: [
+        '请邮箱服务商或 IT 团队放行来自 `{ipv4}`（`{host}`）的 IMAP 和 SMTP 登录。',
+        '在 MCPEmails 控制台打开**邮箱**，选择对应的邮箱，再打开**高级**标签页。把**连接线路**设为**经由我们的固定 IP**并保存。连接新邮箱时，同样的选项在连接表单的**高级设置**中。只有通过 IMAP 和 SMTP 连接的邮箱才有这项设置，用 Microsoft 登录连接的 Outlook 没有。',
+        '点击这个邮箱的**检查连接**，确认可以正常连接。',
+      ],
+    },
+    {
+      id: 'direct',
+      h: '直接连接',
+      items: [
+        '默认的**自动**线路下，大多数连接直接从我们的服务器发出。这些服务器通过 Supabase 和 Vercel 运行在 Amazon Web Services 上，出口地址是共享的，变更时不会事先通知，所以无法逐个放行。',
+        '如果邮箱服务商拒绝这些地址，MCPEmails 可能会经过上面的固定 IP 地址再试一次。选择**经由我们的固定 IP**后，它就是唯一的线路。',
+        '无论走哪条线路，你的密码和邮件在每一段传输中都是加密的。固定 IP 地址只负责转交加密后的连接。',
+      ],
+    },
+    {
+      id: 'direct-only',
+      h: '让邮箱不经过固定 IP 地址',
+      items: [
+        '如果某个邮箱绝不能经过固定 IP 地址，请选择**仅直连**。之后所有连接都直接从我们的服务器发出，端口和加密方式与你填写的完全一致。',
+        '如果邮箱服务商拒绝连接，MCPEmails 就此停止，不会换地址或换端口重试。',
+      ],
+    },
+    {
+      id: 'outage',
+      h: '固定 IP 地址无法访问时',
+      items: [
+        '选择**经由我们的固定 IP**后，MCPEmails 不会改用其他地址，因为邮箱服务商会拒绝它。固定 IP 地址恢复之前，连接会失败；恢复之后，连接自动恢复正常，你不需要做任何改动。',
+      ],
+    },
+  ],
+};
+
+const COPY = { en, nb, es, fr, zh };
 
 /** The copy for `locale`; English for a locale not translated yet. */
 export function connectionAddressesCopy(locale) {

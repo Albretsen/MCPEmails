@@ -43,8 +43,8 @@
       "p": "Velg IMAP / SMTP og skriv inn hele adressen og BT-e-postpassordet ditt. Er ikke serverne fylt ut for deg, skriver du inn <code>mail.btinternet.com</code> som IMAP-vert på port 993 og som SMTP-vert på port 465."
     },
     {
-      "h": "Lim MCP-URL-en inn i AI-klienten",
-      "p": "Lim https://mcpemails.com/api/mcp inn i Claude, Cursor eller ChatGPT, autoriser, så kan agenten lese, søke, sende, svare, videresende, planlegge og organisere BT Mail-e-posten din."
+      "h": "Test tilgangen",
+      "p": "Velg Any Mailbox i ChatGPT. I Claude legger du til https://mcpemails.com/api/mcp som en egendefinert kobling. Gi bare lesetilgang først, og spør hvilke innbokser som er tilgjengelige."
     }
   ],
   "gotchas": [

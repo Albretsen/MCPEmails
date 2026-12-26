@@ -45,8 +45,8 @@
       "p": "Connectez-vous avec un client de messagerie de bureau, ou vérifiez <code>com.openexchange.mail.loginSource</code> dans la configuration du middleware, pour savoir si le serveur attend l'adresse e-mail complète ou un nom de connexion distinct. Ajoutez ensuite la boîte dans MCPEmails : choisissez IMAP / SMTP, saisissez ce serveur, le nom de connexion et le mot de passe de la boîte."
     },
     {
-      "h": "Collez l'URL MCP dans votre IA",
-      "p": "Mettez https://mcpemails.com/api/mcp dans Claude, Cursor ou ChatGPT, autorisez, et votre agent a la boîte."
+      "h": "Tester l’accès",
+      "p": "Dans ChatGPT, choisissez Any Mailbox. Dans Claude, ajoutez https://mcpemails.com/api/mcp comme connecteur personnalisé. Accordez un accès en lecture seule et demandez quelles boîtes sont accessibles."
     }
   ],
   "gotchas": [

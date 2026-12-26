@@ -3,7 +3,7 @@ const translation = {
   description:
     'Claude mit den Konten in Apple Mail verbinden (iCloud, Gmail, Outlook.com, Yahoo, IMAP): E-Mails lesen, suchen, entwerfen und senden, auch auf dem iPhone.',
   coverAlt: 'Die Konten für iCloud, Gmail, Outlook und Yahoo aus Apple Mail, über MCP mit Claude verbunden',
-  content: `Um Claude mit Apple Mail zu verbinden, verbinden Sie die E-Mail-Konten, die Apple Mail anzeigt, nicht die Mail-App selbst. Apple Mail ist ein Client: Es synchronisiert ein Konto bei iCloud, Gmail, Outlook.com, Yahoo oder einem anderen IMAP-Anbieter von dessen Servern. MCPEmails verbindet Claude serverseitig mit genau diesen Konten. Claude sieht also denselben Posteingang, dieselben Ordner, Entwürfe und gesendeten E-Mails wie Apple Mail, und das funktioniert auf claude.ai, in Claude Desktop und in der Claude-App auf Ihrem iPhone. Ihr Mac muss dafür nicht eingeschaltet sein.
+  content: `Claude hat keinen eingebauten Konnektor für Apple Mail oder iCloud Mail: Die eigenen E-Mail-Konnektoren decken Gmail und Microsoft 365 ab. Um Claude mit Apple Mail zu verbinden, verbinden Sie die E-Mail-Konten, die Apple Mail anzeigt, nicht die Mail-App selbst. Apple Mail ist ein Client: Es synchronisiert ein Konto bei iCloud, Gmail, Outlook.com, Yahoo oder einem anderen IMAP-Anbieter von dessen Servern. MCPEmails verbindet Claude serverseitig mit genau diesen Konten. Claude sieht also denselben Posteingang, dieselben Ordner, Entwürfe und gesendeten E-Mails wie Apple Mail, und das funktioniert auf claude.ai, in Claude Desktop und in der Claude-App auf Ihrem iPhone. Ihr Mac muss dafür nicht eingeschaltet sein.
 
 ## Kann sich Claude mit Apple Mail verbinden?
 
@@ -53,7 +53,7 @@ Apple akzeptiert Ihr Apple-Account-Passwort nicht in anderen Apps. Sie brauchen 
 3. Wählen Sie **App-spezifisches Passwort erstellen**, nennen Sie es \`MCPEmails\` und kopieren Sie das Passwort, das Apple anzeigt.
 4. Wählen Sie in MCPEmails **iCloud**, geben Sie Ihre iCloud-Adresse ein und fügen Sie dieses Passwort ein.
 
-Dafür muss Ihr Apple Account die Zwei-Faktor-Authentifizierung nutzen. Gut zu wissen: Wenn Sie das Passwort Ihres Apple Accounts ändern, werden alle App-spezifischen Passwörter widerrufen. Nach einer Passwortänderung erstellen Sie also ein neues und verbinden das Konto erneut. Mehr Details stehen in der [Anleitung für iCloud, Fastmail und IMAP](/blog/connect-icloud-fastmail-imap-to-claude).
+Dafür muss Ihr Apple Account die Zwei-Faktor-Authentifizierung nutzen. Gut zu wissen: Wenn Sie das Passwort Ihres Apple Accounts ändern, werden alle App-spezifischen Passwörter widerrufen. Nach einer Passwortänderung erstellen Sie also ein neues und verbinden das Konto erneut. Die [Anleitung zum Verbinden von iCloud Mail mit Claude](/connect/icloud/claude) führt durch jeden Bildschirm, und mehr Details stehen in der [Anleitung für iCloud, Fastmail und IMAP](/blog/connect-icloud-fastmail-imap-to-claude).
 
 ### Gmail
 
@@ -99,7 +99,11 @@ Claude arbeitet mit der Serverkopie jedes Kontos, also mit der Kopie, die Apple 
 - **Postfächer unter „Auf meinem Mac“ sind nicht sichtbar.** Apple speichert sie nur auf dem Mac, auf dem Sie sie angelegt haben, daher kann keine Serververbindung sie sehen. Verschieben Sie alles, was Claude finden soll, in ein Postfach unter dem Konto.
 - **POP-Konten sind unter Umständen unvollständig.** Ein Konto, das Apple Mail über POP abruft, hat ältere E-Mails nach dem Herunterladen auf den Mac womöglich vom Server gelöscht. MCPEmails verbindet sich über IMAP, Claude erreicht also nur, was noch auf dem Server liegt.
 
-E-Mails werden bei jeder Anfrage live von Ihrem Anbieter abgerufen und von MCPEmails nicht gespeichert. Die einzige Ausnahme ist eine Nachricht, die Sie für später planen: Sie wird aufbewahrt, bis sie gesendet ist.
+E-Mails werden bei jeder Anfrage live von Ihrem Anbieter abgerufen und von MCPEmails nicht gespeichert. Ausnahmen sind das, was eine Funktion aufbewahren muss, etwa eine Nachricht, die Sie für später planen, oder ein Versand, der auf Freigabe wartet, sowie die wenigen Angaben, die Erinnerungen und das Ausführungsprotokoll der Automatisierungen festhalten.
+
+## Apple Kalender und iCloud-Kalender
+
+E-Mail und Kalender sind getrennte Verbindungen. Auch der iCloud-Kalender wird mit einem App-spezifischen Passwort von Apple verbunden: Öffnen Sie im MCPEmails-Dashboard **Kalender**, wählen Sie **Apple iCloud** und geben Sie die E-Mail-Adresse Ihres Apple Accounts und das Passwort ein. Sie legen fest, welche Kalender freigegeben werden. Ein Kalender lässt sich auch nur als Verfügbarkeit freigeben: Claude erkennt dann, wann Sie beschäftigt sind, während die Titel der Termine privat bleiben. Wie Mail kann auch die Kalender-App Kalender aus mehreren Accounts anzeigen. Prüfen Sie daher vor dem Verbinden, welche davon unter iCloud liegen.
 
 ## Prompts zum Ausprobieren
 
@@ -115,7 +119,7 @@ Weitere Routinen finden Sie unter [Möglichkeiten, Claude Ihr Postfach verwalten
 
 ## ChatGPT mit denselben Konten verbinden
 
-Die Konnektor-URL ist ein normaler MCP-Server, daher kann auch ChatGPT dieselben Apple-Mail-Konten erreichen. Sie fügen ihn auf chatgpt.com als benutzerdefinierten MCP-Server hinzu; laut dem Hilfe-Center von OpenAI geht dieser Schritt nur im Web. Welche Tarife und Workspace-Rollen einen hinzufügen dürfen, ändert sich oft. Die [ChatGPT-Einrichtungsseite](/docs/chatgpt) hält deshalb die aktuellen Schritte bereit, und die [ChatGPT-E-Mail-Anleitung](/blog/connect-chatgpt-to-email) behandelt die häufigsten Fehler.
+ChatGPT hat in jedem Tarif ein eingebautes iCloud-Mail-Plugin von OpenAI. Es verbindet ein iCloud-Postfach. Wenn Sie dasselbe Postfach auch in Claude nutzen oder Ihre Gmail-, Outlook- und anderen Konten daneben haben möchten, installieren Sie **Any Mailbox**, das MCPEmails-Plugin im Plugin-Verzeichnis von ChatGPT. Es funktioniert in jedem ChatGPT-Tarif. Bei Business oder Enterprise muss es eventuell zuerst ein Admin freigeben. Die [Anleitung für iCloud Mail in ChatGPT](/connect/icloud/chatgpt) zeigt die Schritte, die [ChatGPT-Einrichtungsseite](/docs/chatgpt) behandelt die anderen Konten, und die [ChatGPT-E-Mail-Anleitung](/blog/connect-chatgpt-to-email) behandelt die häufigsten Fehler.
 
 ## Behalten Sie die Kontrolle
 
@@ -143,7 +147,7 @@ iCloud akzeptiert von anderen Apps nur ein App-spezifisches Passwort. Erstellen 
 Nein. Diese Postfächer gibt es nur auf Ihrem Mac. Verschieben Sie die Nachrichten in ein Postfach unter Ihrem iCloud- oder einem anderen Konto, dann kann Claude sie sehen.
 
 **Werden meine E-Mails gespeichert?**
-Nein. Jede Anfrage ruft E-Mails live von Ihrem Anbieter ab und verwirft sie danach. Ausnahmen sind Nachrichten, die Sie planen und die bis zum Versand aufbewahrt werden, sowie die verschlüsselten Zugangsdaten jedes Kontos, die MCPEmails speichert. Die vollständige Schritt-für-Schritt-Anleitung für jeden Anbieter steht in der [Anleitung, um Claude mit E-Mail zu verbinden](/blog/connect-claude-to-email).
+Nein. Jede Anfrage ruft E-Mails live von Ihrem Anbieter ab und verwirft sie danach. MCPEmails speichert die verschlüsselten Zugangsdaten jedes Kontos und das, was eine von Ihnen genutzte Funktion braucht, etwa eine geplante Nachricht, einen Versand, der auf Freigabe wartet, oder das Ausführungsprotokoll der Automatisierungen. Die vollständige Schritt-für-Schritt-Anleitung für jeden Anbieter steht in der [Anleitung, um Claude mit E-Mail zu verbinden](/blog/connect-claude-to-email).
 
 ## Nächster Schritt
 

@@ -1,4 +1,3 @@
-import { publicRequestUrl } from '@/lib/deploy/direct-staging';
 import { HOME_KEY, homePilot } from '@/lib/experiments/home-pilot';
 import { createExperimentStore } from '@/lib/experiments/store';
 import { createClient } from '@/lib/supabase/server';
@@ -8,7 +7,7 @@ import { isNewAccountSignup } from '@/lib/acquisition-context.mjs';
 
 export async function POST(req: Request, { params }: { params: Promise<{ action: string }> }) {
   const done = () => new Response(null, { status: 204 });
-  if (req.headers.get('origin') !== publicRequestUrl(req.url).origin) return new Response(null, { status: 403 });
+  if (req.headers.get('origin') !== new URL(req.url).origin) return new Response(null, { status: 403 });
   const { action } = await params;
   // A signup already has an authenticated session. The old pilot is disabled
   // for the journey, so never require an anonymous pilot decision here.

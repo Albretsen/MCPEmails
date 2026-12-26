@@ -25,7 +25,7 @@
     "meta0": "受信トレイ1つはずっと無料",
     "meta1": "Googleのアプリ パスワードで接続",
     "meta2": "メールはその場で取得、保存はしません",
-    "answer": "Gmail MCPサーバーのURLはhttps://mcpemails.com/api/mcpです。MCPEmailsはホスト型のMCPサーバーです。Googleのアプリ パスワードを作成し、ダッシュボードでGmailを一度接続したら、そのURLをClaude、ChatGPT、Cursorに貼り付けます。Cursorでは~/.cursor/mcp.jsonのmcpServersにurlフィールドで追加すると、Cursorがログインを求めます。APIキーは不要です。FreeプランではGmail受信トレイ1つをカード登録なしでずっと接続でき、個人のGoogleアカウントでもGoogle Workspaceでも使えます。"
+    "answer": "Gmail MCPサーバーのURLはhttps://mcpemails.com/api/mcpです。MCPEmailsはホスト型のMCPサーバーです。Googleのアプリ パスワードを作成し、ダッシュボードでGmailを一度接続したら、そのURLをClaude、Cursorに貼り付けます。ChatGPT では Any Mailbox を選びます。Cursorでは~/.cursor/mcp.jsonのmcpServersにurlフィールドで追加すると、Cursorがログインを求めます。APIキーは不要です。FreeプランではGmail受信トレイ1つをカード登録なしでずっと接続でき、個人のGoogleアカウントでもGoogle Workspaceでも使えます。"
   },
   "method": {
     "title": "Gmailの接続方法：Googleのアプリ パスワード",
@@ -38,17 +38,17 @@
     },
     {
       "h": "Googleのアプリ パスワードを作成する",
-      "p": "Googleアカウントで2 段階認証プロセスがまだ有効でなければ有効にし、myaccount.google.com/apppasswordsを開いて作成します。16文字をGmailアドレス全体と一緒にMCPEmailsに貼り付けます。コードの中のスペースは気にしなくて構いません。"
+      "p": "Googleアカウントで2 段階認証プロセスがまだ有効でなければ有効にし、myaccount.google.com/apppasswordsを開いてアプリ パスワードを作成します。MCPEmailsのダッシュボードで<b>受信トレイを接続</b>、<b>Gmail</b>、<b>認証情報を入力</b>の順に選び、16文字をGmailアドレス全体と一緒にMCPEmailsに貼り付けます。Googleアカウントのパスワードではなく、16文字のアプリ パスワードを使ってください。コードの中のスペースは気にしなくて構いません。"
     },
     {
-      "h": "MCP URLをAIに貼り付ける",
-      "p": "https://mcpemails.com/api/mcpをClaude、Cursor、ChatGPTに貼り付けて認可すれば、エージェントが受信トレイを使えるようになります。"
+      "h": "アクセスを確認する",
+      "p": "ChatGPT では Any Mailbox を選びます。Claude では https://mcpemails.com/api/mcp をカスタムコネクタとして追加します。最初は読み取り専用にして、どのメールボックスにアクセスできるか聞いてみましょう。"
     }
   ],
   "gotchas": [
     {
       "h": "Gmailにはすでに公式のコネクタとMCPサーバーがあります。なぜMCPEmailsを使うのですか？",
-      "p": "ClaudeにはGoogleが作った組み込みのGmailコネクタがあり、1つのGoogleアカウントでメールの読み取り、検索、送信ができます。ChatGPTにも独自のGmailアプリがあります。GoogleのGmail MCPサーバー<code>gmailmcp.googleapis.com</code>は開発者向けで、自分のGoogle Cloudプロジェクトで自分のOAuthクライアントを使って有効にします。ClaudeやChatGPTで使うGmailアカウントが1つだけなら、組み込みのコネクタを使ってください。MCPEmailsはそれ以外の場合のためのものです。複数のGmailアカウント、あるいはGmailとOutlook、iCloud、Yahoo、会社のIMAPメールボックスを<b>1つ</b>のMCP URLにまとめ、Claude、ChatGPT、Cursorで同じように動作します。"
+      "p": "ClaudeにはGoogleが作った組み込みのGmailコネクタがあり、メールの読み取り、検索、送信ができます。ChatGPTにも独自のGmailアプリがあります。どちらも複数のGoogleアカウントを保持できます。Claudeでは、個人向けのFree、Pro、Maxプランのベータ機能です。GoogleのGmail MCPサーバー<code>gmailmcp.googleapis.com</code>は開発者向けで、自分のGoogle Cloudプロジェクトで自分のOAuthクライアントを使って有効にします。ClaudeやChatGPTでGmailだけを使えれば十分なら、組み込みのコネクタを使ってください。MCPEmailsはそれ以外の場合のためのものです。GmailとOutlook、iCloud、Yahoo、会社のIMAPメールボックスを<b>1つ</b>のMCP URLにまとめ、Claude、ChatGPT、Cursorで同じように動作します。"
     },
     {
       "h": "別のアドレスから送るには、確認済みのSend Asアドレスが必要です",
@@ -71,7 +71,7 @@
   "faq": [
     {
       "q": "ClaudeはGmailで使えますか？",
-      "a": "はい。ClaudeとGmailの間に、Claudeの代わりにGmailと話す何かが入れば使えます。MCPEmailsはそのひとつです。Googleのアプリ パスワードを作成し、MCP URLを1つ貼り付けると、Claudeがメールの閲覧、検索、送信、返信、転送、予約送信をできるようになります。GoogleもGmailをカバーする公式のWorkspace MCPサーバーを公開しています。実用上の違いは、MCPEmailsはGoogle専用ではないので、同じURLが他のメールボックスにも使える点です。"
+      "a": "はい。ClaudeにはGoogleが作った独自のGmailコネクタがあります。Claudeのコネクタ設定でオンにして、Googleでログインしてください。ClaudeでGmailだけを使えれば十分なら、それで足ります。MCPEmailsが合うのは、Gmailとほかのプロバイダーを並べて使いたい場合や、同じメールボックスをChatGPT、Cursor、その他のMCPクライアントでも使いたい場合です。Googleのアプリ パスワードを作成し、MCP URLを1つ貼り付けると、Claudeがメールの閲覧、検索、送信、返信、転送、予約送信をできるようになります。"
     },
     {
       "q": "Gmail MCPサーバーのURLは何ですか。無料ですか？",

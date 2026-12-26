@@ -43,8 +43,8 @@
       "p": "Les mêmes serveurs servent les adresses @sfr.fr, @neuf.fr, @cegetel.net, @club-internet.fr, @9online.fr et @9business.fr. Une boîte @numericable.fr ou @noos.fr utilise à la place imap.numericable.fr et smtps.numericable.fr, de la section Numericable de la page SFR. Ce qui se connecte doit parler TLS 1.2 ou 1.3, ce que fait MCPEmails."
     },
     {
-      "h": "Ajoutez la boîte dans MCPEmails",
-      "p": "Choisissez IMAP / SMTP, saisissez l'adresse complète, par exemple prenom.nom@sfr.fr, et votre mot de passe SFR. Les hôtes et ports SFR sont préremplis et ont été vérifiés par une connexion TLS réelle. Puis collez https://mcpemails.com/api/mcp dans Claude, Cursor ou ChatGPT, autorisez, et votre agent a la boîte."
+      "h": "Tester l’accès",
+      "p": "Choisissez IMAP / SMTP, saisissez l'adresse complète, par exemple prenom.nom@sfr.fr, et votre mot de passe SFR. Les hôtes et ports SFR sont préremplis et ont été vérifiés par une connexion TLS réelle. Dans ChatGPT, choisissez Any Mailbox. Dans Claude, ajoutez https://mcpemails.com/api/mcp comme connecteur personnalisé. Accordez un accès en lecture seule et demandez quelles boîtes sont accessibles."
     }
   ],
   "gotchas": [

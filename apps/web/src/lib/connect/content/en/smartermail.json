@@ -45,8 +45,8 @@
       "p": "Open the user and confirm IMAP is enabled in its Service Access settings. Then add the inbox in MCPEmails: choose IMAP / SMTP, enter your SmarterMail hostname, the full mailbox address and its password. If you are a domain administrator rather than the system administrator, this is the screen you can reach yourself."
     },
     {
-      "h": "Paste the MCP URL into your AI",
-      "p": "Drop https://mcpemails.com/api/mcp into Claude, Cursor or ChatGPT, authorize, and your agent has the inbox."
+      "h": "Test one inbox",
+      "p": "In ChatGPT, connect <b>Any Mailbox</b>. In Claude, add https://mcpemails.com/api/mcp as a custom connector. Choose read-only access and ask “Which inboxes can you see? List the three newest subjects in my Inbox.”"
     }
   ],
   "gotchas": [

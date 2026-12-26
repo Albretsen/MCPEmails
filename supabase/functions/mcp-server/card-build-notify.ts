@@ -53,7 +53,7 @@
  * until they reconnected, which is the very problem the notification exists to
  * remove.
  *
- * Writing a value that cannot equal any build id makes the next card-bearing
+ * Writing a value that cannot equal any build id makes the next eligible
  * `tools/call` notify and then re-record the real id. The alternative was
  * recomputing the gate on every tool call, which is the per-call database read
  * this whole design avoids. Any non-hex string works; this one is readable in
@@ -319,6 +319,16 @@ export interface NotifyDecision {
   record: string | null;
 }
 
+// The existing text column holds either a legacy card hash, the stale
+// sentinel, or cardHash:catalogHash. Only static definitions belong here.
+// Per-key grants are invalidated by the dashboard, never hashed or fetched
+// on the tool call path.
+export async function listingBuildId(card: string, catalog: unknown): Promise<string> {
+  const bytes = new TextEncoder().encode(JSON.stringify(catalog));
+  const digest = new Uint8Array(await crypto.subtle.digest("SHA-256", bytes));
+  return card + ":" + Array.from(digest.subarray(0, 12), b => b.toString(16).padStart(2, "0")).join("");
+}
+
 export interface NotifyInput {
   /** The JSON-RPC method being served. */
   method: string;
@@ -328,7 +338,7 @@ export interface NotifyInput {
   acceptsEventStream: boolean;
   /** `api_keys.card_build_notified`, or null when never set. */
   notifiedBuild: string | null;
-  /** `REVIEW_CARD_BUILD_ID` of the running deploy. */
+  /** Combined card and catalog fingerprint of the running deploy. */
   currentBuild: string;
   /**
    * `api_keys.created_at` is older than CARD_BUILD_TRACKING_SINCE — the key
@@ -369,9 +379,9 @@ export interface NotifyInput {
  * * **Only `tools/call` notifies.** The spec asks that a message on a POST's
  *   stream "relate to the originating client request". A card-bearing tool call
  *   is about to mount the stale card; a `ping` is not.
- * * **Only card-bearing tools.** A stale listing only matters because of the
- *   card URI inside it. Invalidating on `inbox_list` would make every client
- *   re-read the whole tool list for nothing.
+ * * A card-only change waits for a card-bearing tool. A catalog change or
+ *   grant invalidation can affect any call. Waiting for a newly introduced
+ *   tool would strand hosts whose cached listing has no such tool.
  * * **NOT gated on the client being UI-capable,** which is the one obvious rule
  *   missing here. Only an MCP Apps client can observe a stale card URI, so in
  *   principle nobody else needs the notification. But client capabilities are
@@ -399,7 +409,7 @@ export interface NotifyInput {
  *
  * What this still cannot do, because there is no per-connection state to do it
  * with: when two connections share a key, the sentinel is consumed by whichever
- * makes the first card-bearing call, so the other one is only reached if a
+ * makes the first eligible call, so the other one is only reached if a
  * later change sets the sentinel again. Fixing that needs either a notification
  * on every call within a time window (N re-listings per client per change) or
  * per-connection identity the transport does not give us. One guaranteed
@@ -417,7 +427,7 @@ export interface NotifyInput {
  * paragraph said it was. The `refresh_token` grant updates the existing row's
  * `key_hash`/`key_prefix`/`expires_at` by id; it writes neither `created_at`
  * nor `card_build_notified`, so a sentinel written before a refresh is still
- * sitting on the same row afterwards and is delivered on the next card-bearing
+ * sitting on the same row afterwards and is delivered on the next eligible
  * call as if nothing had happened. See CARD_BUILD_TRACKING_SINCE for the code
  * path and the production counts that establish it.
  */
@@ -425,7 +435,7 @@ export function decideBuildNotification(input: NotifyInput): NotifyDecision {
   if (input.method === "tools/list") {
     // A pending invalidation outlives this listing: it may have been raised for
     // a DIFFERENT connection on the same key, and this response cannot reach
-    // that one. Leave the sentinel for the card-bearing call that will.
+    // that one. Leave the sentinel for the eligible call that will.
     if (input.notifiedBuild === CARD_LISTING_STALE) return { notify: false, record: null };
     // Record only when it actually moved, so the caller can skip the write.
     return {
@@ -435,7 +445,13 @@ export function decideBuildNotification(input: NotifyInput): NotifyDecision {
   }
 
   if (input.method !== "tools/call") return { notify: false, record: null };
-  if (!input.cardBearingTool) return { notify: false, record: null };
+  const catalog = input.currentBuild.split(":")[1];
+  const catalogChanged = catalog !== undefined && (
+    input.notifiedBuild === null
+      ? input.clientReusesListings || input.keyPredatesBuildTracking
+      : input.notifiedBuild.split(":")[1] !== catalog
+  );
+  if (!input.cardBearingTool && !catalogChanged) return { notify: false, record: null };
   if (!input.acceptsEventStream) return { notify: false, record: null };
 
   if (input.notifiedBuild === null) {

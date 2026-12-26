@@ -42,8 +42,8 @@
       "p": "选择 IMAP / SMTP，输入主地址和你的 Kolab Now 密码。服务器已预填为 <code>imap.kolabnow.com</code> 和 <code>smtp.kolabnow.com</code>，无论你地址的域名是什么都正确。凭据静态加密存储；邮件按请求实时获取，不做保留。"
     },
     {
-      "h": "将 MCP URL 粘贴到你的 AI",
-      "p": "把 https://mcpemails.com/api/mcp 粘贴到 Claude、Cursor 或 ChatGPT 中，完成授权，代理便拥有该收件箱。"
+      "h": "测试访问权限",
+      "p": "在 ChatGPT 中选择 Any Mailbox。在 Claude 中将 https://mcpemails.com/api/mcp 添加为自定义连接器。先授予只读权限，再询问可以访问哪些邮箱。"
     }
   ],
   "gotchas": [

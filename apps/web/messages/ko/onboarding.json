@@ -15,15 +15,6 @@
   },
   "steps": {
     "inbox": {
-      "regional": {
-        "zohoRegionLabel": "데이터 센터 지역",
-        "zohoAccountTypeLabel": "계정 유형",
-        "zohoAccountTypeHint": "자체 도메인을 쓰는 유료 계정은 Zoho의 조직용(imappro) 서버를 사용합니다.",
-        "zohoOrganization": "자체 도메인 / 조직",
-        "zohoPersonal": "개인(@zohomail.com)",
-        "hintYandex": "Yandex Mail → Settings에서 IMAP을 켜고 app passwords and OAuth tokens(앱 비밀번호 및 OAuth 토큰)도 켜세요. 둘 다 필요합니다. 그런 다음 Yandex ID에서 앱 비밀번호를 생성하세요.",
-        "hintZoho": "Zoho Mail에서 IMAP 접근을 확인하세요. 요금제와 관리자 정책에 따라 다릅니다. 2단계 인증이나 SAML 로그인에는 앱 비밀번호를 사용하세요."
-      },
       "mobile": {
         "connected": "받은편지함 연결 완료",
         "returned": "Microsoft에서 돌아왔습니다",
@@ -62,17 +53,19 @@
         "zoho": "Zoho",
         "yandex": "Yandex",
         "proton": "Proton Mail",
+        "qq": "QQ Mail",
+        "netease": "NetEase Mail(163/126)",
+        "company": "중국 회사 메일(Tencent, Alibaba, NetEase)",
         "imap": "기타(IMAP)"
       },
       "gmail": {
-        "why": "MCPEmails에 로그인해도 Gmail에 접근할 수 없습니다. Google 앱 비밀번호를 사용하세요.",
         "step1Title": "2단계 인증을 켜세요.",
         "step1Body": "이미 켜져 있으면 건너뛰세요.",
         "step1Link": "2단계 인증 열기",
         "step2Title": "앱 비밀번호를 만드세요.",
-        "step2Body": "이름을 MCPEmails로 지정하고 만들기를 선택하세요.",
+        "step2Body": "이름에 MCPEmails를 입력하고 Create(만들기)를 누르세요. Google은 16자리 글자를 한 번만 보여 주므로 페이지를 닫기 전에 복사하세요.",
         "step2Link": "앱 비밀번호 만들기",
-        "step3Title": "이 탭으로 돌아와 16자를 붙여넣으세요.",
+        "step3Title": "아래에 붙여넣으세요.",
         "missingTitle": "앱 비밀번호 페이지가 없나요?",
         "missingBody": "다음 세 가지 중 하나입니다. 2단계 인증이 꺼져 있거나(1단계), 회사 또는 학교 관리자가 앱 비밀번호를 꺼 두었거나, 계정이 고급 보호 프로그램 또는 보안 키만 사용합니다.",
         "workspace": "회사에서 관리하는 계정입니다. 2단계에서 설정을 사용할 수 없다고 나오면 관리자가 2단계 인증과 앱 비밀번호를 허용해야 합니다."
@@ -89,26 +82,35 @@
       },
       "yahoo": {
         "step1Title": "{provider} Account Security(계정 보안)를 여세요.",
-        "step1Link": "앱 비밀번호 만들기",
+        "step1Link": "Account Security 열기",
+        "askTitle": "그 페이지에 Create app password가 보이나요?",
+        "askYes": "네, 보입니다",
+        "askNo": "아니요, 없습니다",
         "step2Title": "External connections에서 Create app password를 선택하세요.",
         "step2Body": "MCPEmails를 입력하고 Generate password를 누르세요.",
         "step3Title": "16자리 글자를 아래에 붙여넣으세요.",
-        "missingTitle": "메뉴가 없거나 지금은 사용할 수 없다고 나오나요?",
-        "missingBody": "앱 비밀번호를 사용할 수 없다면 계정 보안을 확인하거나 다른 사서함을 사용하세요."
+        "missingTitle": "{provider}에서 이 계정에 앱 비밀번호를 제공하지 않습니다",
+        "missingBody": "한 가지 시도해 볼 수 있습니다. 2단계 인증을 켜고 페이지를 새로 고치세요. 그래도 옵션이 없으면 이 메일함은 아직 연결할 수 없습니다.",
+        "notifyBody": "앱 비밀번호가 필요 없는 로그인 방식을 {provider}에 신청했습니다. {provider}에서 아직 승인하지 않았고 일정도 정해지지 않았습니다. 열리면 이메일을 한 번 보내 드릴 수 있습니다.",
+        "notify": "열리면 이메일로 알림 받기",
+        "notifyDone": "저장했습니다. {provider} 로그인이 열리면 MCPEmails 계정 주소로 이메일을 한 번 보내 드립니다.",
+        "notifyError": "저장하지 못했습니다. 다시 시도하세요.",
+        "foundIt": "옵션을 찾았습니다"
       },
       "gmx": {
         "step1Title": "{provider}에서 IMAP을 켜세요.",
         "step1Body": "웹메일에서 E-Mail-Einstellungen, POP3/IMAP 순서로 열고 POP3- und IMAP-Zugriff erlauben(POP3 및 IMAP 접근 허용)을 켜세요.",
         "step1Link": "IMAP 켜는 방법",
-        "step2Title": "2단계 인증을 사용 중인가요?",
-        "step2Body": "Sicherheit(보안)에서 애플리케이션 전용 비밀번호를 만드세요. 한 번만 표시됩니다. 2단계 인증이 꺼져 있으면 평소 쓰는 {provider} 비밀번호를 사용하세요.",
+        "step2Title": "비밀번호가 거부되었거나 2단계 인증을 사용 중인가요?",
+        "step2Body": "Account verwalten, Login & Sicherheit(로그인 및 보안), App-Passwörter (für externe Apps) 순서로 열고 앱 비밀번호를 만드세요. 한 번만 표시됩니다. 그 외에는 평소 쓰는 {provider} 비밀번호를 사용하세요.",
+        "step2Link": "앱 비밀번호 만드는 방법",
         "step3Title": "아래에 붙여넣으세요.",
         "missingTitle": "잘 되다가 멈췄나요?",
         "missingBody": "{provider}에서 IMAP이 다시 꺼질 수 있습니다. 1단계를 확인하세요."
       },
       "microsoft": {
         "step1Title": "Microsoft로 연결을 누르고 Microsoft 페이지에서 로그인하세요.",
-        "step2Title": "계정과 요청한 권한을 확인하세요. 동의하는 경우에만 승인하세요.",
+        "step2Title": "권한 화면에서 동의하세요.",
         "note": "여기서는 비밀번호가 필요 없습니다. Microsoft의 자체 페이지에서 로그인합니다.",
         "connect": "Microsoft로 연결",
         "adminTitle": "회사 또는 학교 계정인가요?",
@@ -121,6 +123,10 @@
       "proton": {
         "title": "Proton Mail에는 Proton Bridge가 필요합니다",
         "body": "Proton Mail은 사용자 컴퓨터에서 실행되는 Proton Bridge를 통해서만 메일 앱과 연동됩니다. MCPEmails는 클라우드에서 실행되어 Proton Bridge에 접속할 수 없으므로 Proton 메일함은 연결할 수 없습니다."
+      },
+      "microsoftChina": {
+        "title": "이 Microsoft 365는 아직 연결할 수 없습니다",
+        "body": "회사 메일이 중국에서 21Vianet이 운영하는 Microsoft 365를 사용합니다. 다른 지역의 Microsoft 365와 로그인이 분리되어 있으며, MCPEmails는 아직 이를 지원하지 않습니다."
       },
       "imap": {
         "step1": "전체 이메일 주소와 메일함 자체의 비밀번호를 사용하세요. 호스팅이나 제어판 로그인 정보가 아닙니다.",
@@ -135,7 +141,7 @@
         "advanced": "고급",
         "noteTOnline": "T-Online은 여기서 Telekom Login 비밀번호가 아닌 Passwort für E-Mail-Programme만 받습니다. E-Mail Center의 Einstellungen, Passwörter 순서로 들어가 설정하세요.",
         "noteYahooJapan": "Yahoo! JAPAN에는 앱 비밀번호가 없습니다. Yahoo! JAPAN 메일 설정에서 다른 메일 앱을 허용하고 IMAP과 SMTP를 켠 다음 Yahoo! JAPAN ID 비밀번호를 사용하세요.",
-        "fastmail": "메일 접근 권한이 있는 Fastmail 앱 비밀번호를 사용하세요. Basic 요금제는 IMAP과 SMTP를 지원하지 않습니다."
+        "fastmail": "여기서 Fastmail을 연결하려면 2단계 인증을 사용하지 않더라도 “Mail, Contacts & Calendars” 권한이 있는 앱 비밀번호를 사용하세요."
       },
       "guide": {
         "twoStep": "{provider} 계정에서 2단계 인증을 켜세요.",
@@ -151,19 +157,27 @@
         "domeneshopUsername": "이메일 주소가 아니라 Domeneshop 메일함 사용자 이름(예: name1)을 사용하세요. 고급에 입력합니다.",
         "attKey": "AT&T 프로필(Settings, 이어서 Add secure mail key)에서 보안 메일 키를 만들어 아래에 붙여넣으세요. AT&T 비밀번호로는 연결되지 않습니다.",
         "yahooHosted": "이 주소의 메일은 Yahoo 서버에서 운영됩니다. 비밀번호가 거부되면 이메일 계정의 보안 설정에서 앱 비밀번호나 메일 키를 만들어 사용하세요.",
+        "adminAllows": "회사 메일 관리자에게 {provider} 계정에서 서드파티 메일 앱을 쓸 수 있게 허용해 달라고 요청하세요. 이미 허용되어 있다면 이 단계는 건너뛰세요.",
+        "clientPasswordIfMade": "{provider} 비밀번호를 사용하세요. 설정에서 메일 앱용 비밀번호를 따로 만들었다면 그 비밀번호를 대신 사용하세요.",
+        "exmailPassword": "{provider} 메일함 비밀번호를 사용하세요. 보안 로그인(安全登录)이 켜져 있다면 设置, 邮箱绑定 순서로 이동해 클라이언트 비밀번호(客户端专用密码)를 만들어 대신 사용하세요.",
+        "alibabaPassword": "{provider} 비밀번호를 사용하세요. 클라이언트 보안 비밀번호(三方客户端安全密码)가 켜져 있다면 设置, 账户与安全, 账户安全 순서로 이동해 생성한 뒤 대신 사용하세요.",
+        "neteaseCompanyPassword": "{provider} 비밀번호를 사용하세요. 회사에서 인증 코드(客户端授权码)를 켜 두었다면 设置, 客户端授权码 순서로 이동해 생성하고, 复制授权码를 눌러 복사한 코드를 대신 사용하세요.",
+        "feishuPassword": "{provider} 설정에서 메일 앱용 비밀번호(专用密码)를 생성해 아래에 붙여넣으세요. Feishu 로그인 비밀번호로는 연결되지 않습니다.",
+        "companyAddress": "업무용 이메일 주소를 입력하세요. 주소를 바탕으로 메일 서버를 찾습니다.",
+        "companyPassword": "메일함 비밀번호를 사용하세요. 회사에서 클라이언트 비밀번호나 인증 코드(授权码)를 켜 두었다면 웹메일 설정에서 만들어 대신 사용하세요.",
         "open": "{provider} 설정 열기"
       },
       "password": {
         "labelApp": "앱 비밀번호",
         "labelCode": "인증 코드",
         "labelMailbox": "비밀번호",
+        "labelEither": "비밀번호 또는 클라이언트 비밀번호",
         "spaces": "공백이 있어도 됩니다.",
         "show": "표시",
         "hide": "숨기기",
         "warnAccount": "일반 비밀번호로 보입니다. {provider}에는 16자리 글자로 된 앱 비밀번호가 필요합니다.",
         "warnLength": "앱 비밀번호는 16자리 글자입니다. 전부 복사했는지 확인하세요.",
-        "warnNote": "그대로 시도해 볼 수는 있습니다.",
-        "yahooNotice": "일부 Yahoo 계정에서는 더 이상 앱 비밀번호를 만들 수 없습니다. 계정에 Generate app password 옵션이 없으면 아직 연결할 수 없습니다."
+        "warnNote": "그대로 시도해 볼 수는 있습니다."
       },
       "trust": {
         "appPassword": "앱 비밀번호는 암호화해 스톡홀름에 저장합니다. 이메일 서비스에서 언제든지 폐기할 수 있습니다.",
@@ -261,7 +275,7 @@
         "step2": "Install plugin을 클릭한 다음 Connect를 클릭하세요.",
         "step3": "MCPEmails에 로그인하고 접근을 허용하세요.",
         "step4": "채팅에서 @를 입력하고 Any Mailbox를 선택해 사용하세요.",
-        "note": "계정이나 워크스페이스에 Any Mailbox가 없나요? 대신 커스텀 MCP 서버를 추가하세요. chatgpt.com에서 Plugins를 열고 Add를 클릭한 뒤 Add custom MCP server를 선택하고, 위 URL을 Server URL에 붙여넣은 다음 OAuth를 선택하세요. OpenAI는 커스텀 MCP 서버를 Business와 Enterprise/Edu에 제공하며, Pro에서는 읽기 전용으로 제공합니다."
+        "note": "Any Mailbox는 Free, Go, Plus를 포함한 모든 ChatGPT 요금제에서 설치할 수 있습니다. Business와 Enterprise에서는 관리자가 먼저 허용해야 할 수 있습니다. 계정이나 워크스페이스에 Any Mailbox가 없나요? 대신 커스텀 MCP 서버를 추가하세요. chatgpt.com에서 Plugins를 열고 Add를 클릭한 뒤 Add custom MCP server를 선택하고, 위 URL을 Server URL에 붙여넣은 다음 OAuth를 선택하세요. OpenAI는 커스텀 MCP 서버를 Business와 Enterprise/Edu에 제공하며, Pro에서는 읽기 전용으로 제공합니다."
       },
       "key": {
         "creating": "{client}용 API 키를 만드는 중",

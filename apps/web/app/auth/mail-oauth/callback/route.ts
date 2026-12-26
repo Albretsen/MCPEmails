@@ -1,3 +1,6 @@
+import { mailboxReturn } from '@/lib/mobile/mailbox-task';
+import { directoryReturn, oauthApproval } from '@/lib/stripe/mailbox-oauth';
+import { mailboxConsent, type MailboxApproval } from '@/lib/stripe/mailbox-consent';
 import { NextRequest, NextResponse, after } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
 import { createServiceRoleClient } from '@/lib/supabase/service';
@@ -51,7 +54,7 @@ const redirectWithError = (code: string) => NextResponse.redirect(`${dashboard()
  */
 export async function GET(request: NextRequest): Promise<NextResponse> {
   if (!mailOAuthEnabled()) return new NextResponse('Not found', { status: 404 });
-  const response = await handleCallback(request);
+  const response = mailboxReturn(request, directoryReturn(request, await handleCallback(request)));
   const returnCookie = request.cookies.get(ONBOARDING_RETURN_COOKIE)?.value;
   if (!returnCookie) return response;
   const target = onboardingReturnLocation(
@@ -167,6 +170,7 @@ async function handleCallback(request: NextRequest): Promise<NextResponse> {
     return redirectWithError(target.reason === 'owned_by_other' ? INBOX_OWNED_BY_OTHER_CODE : 'save_failed');
   }
 
+  let approval: MailboxApproval | undefined;
   const alreadyConnected = await inboxExistsForEmail(db, workspaceId, tokens.email);
   if (!alreadyConnected) {
     const inboxLimit = await checkInboxLimit(supabase, workspaceId, db);
@@ -176,6 +180,11 @@ async function handleCallback(request: NextRequest): Promise<NextResponse> {
     }
     const privateLimit = await checkPrivateInboxLimit({ db, workspaceId, userId: user.id });
     if (privateLimit.atLimit) return redirectWithError(PRIVATE_INBOX_LIMIT_CODE);
+    if (inboxLimit.plan === 'pro') {
+      const gate = await mailboxConsent({ db, workspaceId, userId: user.id, target: 'mail-oauth', token: oauthApproval(request, state) });
+      if (gate.error || gate.quote) return redirectWithError('mailbox_confirmation_required');
+      approval = gate.approval;
+    }
   }
 
   const { error: upsertError } = await db.from('inboxes').upsert(
@@ -216,7 +225,7 @@ async function handleCallback(request: NextRequest): Promise<NextResponse> {
     phase: 'complete',
     connectionType: alreadyConnected ? 'reconnect' : 'first_connect',
   });
-  if (!alreadyConnected) after(() => syncMailboxAddonForWorkspace(workspaceId).then(() => undefined));
+  if (!alreadyConnected) after(() => syncMailboxAddonForWorkspace(workspaceId, undefined, approval).then(() => undefined));
   const { data: onboarding } = await db.from('workspaces').select('onboarding_client').eq('id', workspaceId).maybeSingle();
   const guide = new URL(clientGuidePath(onboarding?.onboarding_client), dashboard());
   guide.searchParams.set('connected', provider);

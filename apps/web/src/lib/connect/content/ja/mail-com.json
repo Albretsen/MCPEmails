@@ -47,8 +47,8 @@
       "p": "2段階認証を有効にすると、通常のmail.comパスワードはクライアントで使えなくなります。<b>プロフィールアイコン</b>、<b>Security Options</b>、<b>Manage application-specific passwords</b>、<b>Create new application-specific password</b>の順にクリックします。mail.comはこのパスワードを一度しか表示しません。次にMCPEmailsでIMAP / SMTPを選び、mail.comグループのどのドメインであってもアドレス全体と、このパスワードを入力します。"
     },
     {
-      "h": "MCPのURLをAIに貼り付け",
-      "p": "https://mcpemails.com/api/mcpをClaude、Cursor、ChatGPTに貼り付けて承認すれば、エージェントがその受信トレイを使えるようになります。"
+      "h": "アクセスを確認する",
+      "p": "ChatGPT では Any Mailbox を選びます。Claude では https://mcpemails.com/api/mcp をカスタムコネクタとして追加します。最初は読み取り専用にして、どのメールボックスにアクセスできるか聞いてみましょう。"
     }
   ],
   "gotchas": [

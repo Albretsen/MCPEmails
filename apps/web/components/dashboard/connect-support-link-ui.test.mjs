@@ -172,6 +172,7 @@ test('supportContactHref omits empty values and encodes the rest', () => {
 // every errored inbox shares one), in place. The real dashboard is rendered at
 // Inboxes.
 
+const { SearchParamsContext } = await import('next/dist/shared/lib/hooks-client-context.shared-runtime.js');
 const { DashboardApp } = await import('./App.jsx');
 const { reconnectSupportHref } = await import('./Pages.jsx');
 const dashboardEn = (await import('../../messages/en/dashboard.json', { with: { type: 'json' } })).default;
@@ -185,14 +186,15 @@ function errored(address, provider) {
   };
 }
 
-async function renderInboxesBanner(t, { inboxes }) {
+async function renderInboxesBanner(t, { inboxes, path = '/dashboard/inboxes' }) {
   const previousFetch = globalThis.fetch;
   // The help section's data is not under test: it answers with an error line.
   globalThis.fetch = async (url) => (String(url).startsWith('/api/support/help-data')
     ? { ok: false, status: 404, json: async () => ({}) }
     : { ok: true, status: 200, json: async () => ({}) });
-  window.history.replaceState(null, '', '/dashboard/inboxes');
-  const view = await mount(createElement(AppLocaleProvider, null,
+  window.history.replaceState(null, '', path);
+  const query = new URLSearchParams(path.split('?')[1] ?? '');
+  const view = await mount(createElement(AppLocaleProvider, null, createElement(SearchParamsContext.Provider, { value: query },
     createElement(DashboardApp, {
       initialRoute: 'inboxes',
       user: { displayName: 'Ada', email: 'ada@example.com', initials: 'A', id: 'u-0001' },
@@ -200,7 +202,7 @@ async function renderInboxesBanner(t, { inboxes }) {
       workspaces: [], activeWorkspaceId: 'ws-0001', mcpUrl: 'https://mcpemails.com/api/mcp', userRole: 'owner',
       planLimits: { maxInboxes: 10, historyDays: 30 }, stripePrices: null, overviewStats: {}, activityFeed: [],
       inboxes, apiKeys: [], usageData: {}, auditLog: [], members: [], pendingInvites: [],
-    })));
+    }))));
   t.after(async () => {
     await view.unmount();
     globalThis.fetch = previousFetch;
@@ -222,4 +224,16 @@ test('reconnectSupportHref: a provider only when every errored inbox shares it',
   const two = [errored('a@example.com', 'yahoo'), errored('b@example.com', 'gmail')];
   assert.equal(reconnectSupportHref(two), '/dashboard/help?topic=connect#contact');
   assert.equal(reconnectSupportHref([errored('a@example.com', 'gmail'), errored('b@example.com', 'gmail')]), '/dashboard/help?topic=connect&provider=gmail#contact');
+});
+
+// ── Zoho sign-in worked, IMAP is off ────────────────────────────────────────
+
+test('Zoho with IMAP off: the error links to Zoho\'s IMAP page and keeps Contact support', async (t) => {
+  const view = await renderInboxesBanner(t, { inboxes: [], path: '/dashboard?error=zoho_imap_disabled' });
+  const label = chrome.connect.fix.link.imapSetting.replace('{provider}', 'Zoho');
+  const link = await waitFor(() => linkNamed(view, label), { message: 'the Zoho IMAP link' });
+  assert.equal(link.getAttribute('href'), 'https://www.zoho.com/mail/help/imap-access.html');
+  assert.equal(link.getAttribute('target'), '_blank');
+  assert.equal(link.closest('.toast').textContent.includes(chrome.app.zohoImapDisabled), true, 'it sits in the error');
+  assert.equal(buttonNamed(view, chrome.app.contactSupport) === null, false, 'Contact support is still there');
 });

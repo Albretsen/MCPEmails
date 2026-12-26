@@ -43,8 +43,8 @@
       "p": "在 MCPEmails 中选择 IMAP / SMTP，输入完整的 AT&T 地址，并把安全邮件密钥粘贴到密码字段。所有 AT&T 域名都使用 <code>imap.mail.att.net</code> 和 <code>smtp.mail.att.net</code>，因此服务器地址已为你预填。"
     },
     {
-      "h": "将 MCP URL 粘贴到你的 AI",
-      "p": "把 https://mcpemails.com/api/mcp 粘贴到 Claude、Cursor 或 ChatGPT 中，完成授权，代理便拥有该收件箱。"
+      "h": "测试访问权限",
+      "p": "在 ChatGPT 中选择 Any Mailbox。在 Claude 中将 https://mcpemails.com/api/mcp 添加为自定义连接器。先授予只读权限，再询问可以访问哪些邮箱。"
     }
   ],
   "gotchas": [

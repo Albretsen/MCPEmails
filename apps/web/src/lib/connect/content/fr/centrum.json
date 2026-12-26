@@ -55,8 +55,8 @@
       "p": "Si vous utilisez <b>dvoufaktorové ověření</b>, votre mot de passe du compte est refusé par les programmes de messagerie. Dans les paramètres web, ouvrez la rubrique <b>Dvoufaktorové ověření</b> et générez-y un mot de passe d'application ; la version mobile de la boîte et l'application ne le proposent pas. Utilisez cette valeur dans MCPEmails. Sans double authentification, votre mot de passe Centrum habituel est l'identifiant."
     },
     {
-      "h": "Collez l'adresse et le mot de passe dans MCPEmails",
-      "p": "Choisissez IMAP / SMTP, saisissez l'adresse complète avec son domaine et collez le mot de passe qui s'applique. Les serveurs et ports sont préremplis pour les adresses centrum.cz, atlas.cz et volny.cz. Mettez ensuite https://mcpemails.com/api/mcp dans Claude, Cursor ou ChatGPT, autorisez, et votre agent a la boîte."
+      "h": "Tester l’accès",
+      "p": "Choisissez IMAP / SMTP, saisissez l'adresse complète avec son domaine et collez le mot de passe qui s'applique. Les serveurs et ports sont préremplis pour les adresses centrum.cz, atlas.cz et volny.cz. Dans ChatGPT, choisissez Any Mailbox. Dans Claude, ajoutez https://mcpemails.com/api/mcp comme connecteur personnalisé. Accordez un accès en lecture seule et demandez quelles boîtes sont accessibles."
     }
   ],
   "gotchas": [

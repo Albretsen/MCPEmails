@@ -1,5 +1,5 @@
 {
-  "_rules": "Every claim here must be backed by code or an existing page: approval hold (dashboard, every plan), read-only keys (/docs/read-only-access), key limited to chosen mailboxes, live fetch with the stored exceptions listed on /security section 2, database in Stockholm with edge functions in US East (/privacy), self-host (/self-hosting). No compliance, certification, privilege or ethics-rule claims. Prompts use example.com style names only.",
+  "_rules": "Every claim here must be backed by code or an existing page: approval hold (dashboard, every plan), read-only keys (/docs/read-only-access), key limited to chosen mailboxes, live fetch with the stored exceptions listed on /security section 2, database in Stockholm with edge functions in Frankfurt (/privacy), self-host (/self-hosting). No compliance, certification, privilege or ethics-rule claims. Prompts use example.com style names only.",
   "meta": {
     "title": "KI und E-Mail für Kanzleien: Claude und ChatGPT im Postfach",
     "description": "Claude oder ChatGPT lesen, suchen und entwerfen in den Postfächern Ihrer Kanzlei. Der Versand kann auf anwaltliche Freigabe warten. IMAP, Gmail, Microsoft 365."
@@ -80,7 +80,7 @@
     "title": "Die nüchternen Fakten für Ihre IT- oder Risikoprüfung",
     "items": [
       "Konto- und Konfigurationsdaten werden für alle Kunden in der EU gespeichert, in Stockholm, Schweden.",
-      "Die Funktionen, die sich mit Ihrem Postfach verbinden, laufen in den USA (US East). E-Mails durchlaufen sie, um eine Anfrage zu beantworten, und werden dort nicht gespeichert.",
+      "Die Funktionen, die sich mit Ihrem Postfach verbinden, laufen in der EU (Frankfurt, Deutschland). E-Mails durchlaufen sie, um eine Anfrage zu beantworten, und werden dort nicht gespeichert. Auf dem Weg dorthin kann eine Anfrage einen Netzwerkstandort außerhalb der EU durchlaufen.",
       "Postfach-Passwörter und OAuth-Tokens werden mit AES-256-GCM verschlüsselt, bevor sie in die Datenbank geschrieben werden.",
       "Der KI-Client, den Sie wählen (Claude, ChatGPT oder ein anderer), erhält die Nachrichten, die Ihr Assistent lesen möchte, zu den Bedingungen dieses Anbieters. Prüfen Sie diese Bedingungen und Ihr eigenes Berufsrecht, bevor Sie Mandantenpost verbinden.",
       "MCPEmails verfügt weder über einen SOC-2-Bericht noch über eine Zertifizierung für die Rechtsbranche. Wenn Ihre Kanzlei verlangt, dass die E-Mails auf eigenen Servern bleiben, lässt sich das gesamte System selbst hosten."

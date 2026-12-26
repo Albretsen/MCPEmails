@@ -1,6 +1,6 @@
 # Directory listing kit
 
-The one source every external listing is synced from. Each fact below was read from code on 2026-10-19 (sources at the end). If code changes, change this file first, then the listings.
+The one source every external listing is synced from. Each fact below was read from code on 2026-10-19 (sources at the end); tools, providers, prices and client pages were read again on 2026-12-26. If code changes, change this file first, then the listings.
 
 ## Name
 
@@ -15,7 +15,7 @@ The one source every external listing is synced from. Each fact below was read f
 
 This is the `server.json` description verbatim. Keep them identical.
 
-Published to the registry as 1.0.8 on 2026-10-20 (`isLatest: true`, title "MCPEmails"), so the registry carries this one-liner. The next change needs a new `version` in `server.json` (see the registry note in project memory for auth).
+Published to the registry as 1.0.9 on 2026-12-26 (`isLatest: true`, title "MCPEmails", npm package 1.1.0), so the registry carries this one-liner. The next change needs a new `version` in `server.json` (see the registry note in project memory for auth).
 
 ## Short description (297 chars)
 
@@ -25,23 +25,23 @@ Published to the registry as 1.0.8 on 2026-10-20 (`isLatest: true`, title "MCPEm
 
 > MCPEmails is a hosted MCP server that gives your AI agent your real inbox. Connect Gmail, Outlook / Microsoft 365, Fastmail, iCloud, Yahoo, Zoho or any IMAP/SMTP mailbox once, add https://mcpemails.com/api/mcp to Claude, ChatGPT, Cursor, VS Code or any MCP client, and your agent can read, search, send, reply, forward, organize, draft, schedule and auto-triage email.
 >
-> Email is fetched live from your provider on every call and never stored. Outbound mail is sent by your own provider from your real address. If a provider refuses connections from cloud addresses, the connection goes through our own relay instead, a plain tunnel; TLS still runs end to end to your provider, so the relay never sees your mail or password. Credentials are encrypted at rest. Permissions are scoped per API key and per inbox, so a key can be read-only, or allowed to send but never delete. Clients that support MCP Apps get in-chat cards to review a held send, preview a bulk move or delete before it runs, and edit a draft.
+> The mail your agent reads is fetched live from your provider on every call and not kept. You choose per inbox whether a send waits for your approval, needs a yes in the chat, or goes out automatically. Outbound mail is sent by your own provider from your real address. If a provider refuses connections from cloud addresses, the connection goes through our own relay instead, a plain tunnel; TLS still runs end to end to your provider, so the relay never sees your mail or password. Credentials are encrypted at rest. Permissions are scoped per API key and per inbox, so a key can be read-only, or allowed to send but never delete. Clients that support MCP Apps get in-chat cards to review a held send, preview a bulk move or delete before it runs, and edit a draft.
 >
-> 21 tools, 7 workflow prompts (morning triage, follow-up radar, reply drafts, safe cleanup and more). OAuth sign-in for Claude, ChatGPT and Cursor; a scoped API key for everything else.
+> 29 tools, 7 workflow prompts (morning triage, follow-up radar, reply drafts, safe cleanup and more). OAuth sign-in for Claude, ChatGPT and Cursor; a scoped API key for everything else.
 >
-> Pricing: Free connects 1 inbox with 150 email actions a month (the first 3 days are not counted). Personal $9/month for 3 inboxes, Pro $15/month for up to 10 inboxes, Business $39/month includes 10 inboxes ($3/month for each extra) and adds unlimited members with roles. Paid plans have no monthly action cap (fair use).
+> Pricing: Free connects 1 inbox with 150 email actions a month (the first 3 days are not counted). Personal $9/month for 3 inboxes, Pro $19/month for up to 10 inboxes, Business $39/month includes 10 inboxes ($3/month for each extra) and adds unlimited members with roles. Paid plans have no monthly action cap (fair use).
 >
 > LIMITS: Gmail connects with a Google app password over IMAP. Gmail has labels, not folders: a copy adds a label to the same message rather than a duplicate, and delete moves to Trash; a permanent delete follows Gmail's IMAP settings (by default it removes only the label, and an expunge from Trash erases the message). Labels are Gmail-only; Outlook uses folders. Outlook search cannot combine text with the unread, attachment, flagged or date filters. Work or school Microsoft 365 accounts can need an IT admin to approve the app once; personal Outlook.com, Hotmail, Live and MSN accounts do not. A Microsoft account with no Exchange Online mailbox cannot connect. Plain IMAP servers cannot search by "has attachment".
 
-Wording rule: never write "no relay", "nothing in between" or "never our mail relay". Since PR #109 (2026-10-15) IMAP and SMTP connections to a provider that refuses cloud addresses go through our tunnel (`supabase/functions/mcp-server/smtp-client.ts:283-297`, `smtp-relay.ts:26-30`). What stays true: the provider sends the mail, from the user's address, and TLS is end to end. Fix any listing that claims otherwise.
+Wording rule: never write "no relay", "nothing in between" or "never our mail relay". Since PR #109 (2026-10-15) IMAP and SMTP connections to a provider that refuses cloud addresses go through our tunnel (`supabase/functions/mcp-server/smtp-client.ts:283-297`, `smtp-relay.ts:26-30`). What stays true: the provider sends the mail, from the user's address, and on the tunnel TLS is end to end. The exception is the short host list in `supabase/functions/mcp-server/legacy-tls-bridge.ts` (IONOS hosted Exchange, `imap.139.com`): there our own web app makes the TLS connection to the provider. Fix any listing that claims otherwise.
 
-## Tools (21 model-visible)
+## Tools (29 model-visible)
 
-`inbox_list`, `email_read`, `email_organize`, `email_search_and_move`, `email_delete`, `email_compose`, `folder_list`, `folder`, `draft_list`, `draft`, `schedule_list`, `schedule`, `reminder_list`, `reminder`, `signature_get`, `signature_set`, `automation_read`, `automation`, `contact_search`, `draft_read`, `draft_editor_hide`
+`inbox_list`, `email_read`, `email_save_to_cloud`, `email_organize`, `email_search_and_move`, `email_delete`, `email_compose`, `folder_list`, `folder`, `draft_list`, `draft`, `schedule_list`, `schedule`, `inbox_memory`, `inbox_review_start`, `inbox_review_finish`, `inbox_review_discard`, `inbox_shortcut_save`, `inbox_shortcut_remove`, `inbox_shortcut_use`, `reminder_list`, `reminder`, `signature_get`, `signature_set`, `automation_read`, `automation`, `contact_search`, `draft_read`, `draft_editor_hide`
 
-A full-scope key's `tools/list` has 28 entries. The other 7 are app-only card plumbing and must not be listed as tools: `approval_review`, `approval_decide`, `approval_update`, `approval_schedule`, `bulk_execute`, `bulk_cancel`, `draft_editor_save`.
+A full-scope key's `tools/list` has 37 entries. The other 8 are app-only card plumbing and must not be listed as tools: `approval_review`, `approval_decide`, `approval_update`, `approval_schedule`, `bulk_execute`, `bulk_cancel`, `draft_editor_save`, `card_automation`. Calendar and address book tools appear only for a key that has been given one, so leave them out of listings too.
 
-ChatGPT and Codex keys get a different, per-operation listing (one tool per action, for OpenAI's review rules). Quote 21 everywhere else. `reminder` and `reminder_list` are Pro and Business features: every key lists them, and a call from another plan gets a note naming Pro. Do not quote the per-operation count on general directories.
+ChatGPT and Codex keys get a different, per-operation listing (one tool per action, for OpenAI's review rules). Quote 29 everywhere else. `reminder` and `reminder_list` are Pro and Business features: every key lists them, and a call from another plan gets a note naming Pro. Do not quote the per-operation count on general directories.
 
 ## Prompts (7)
 
@@ -51,16 +51,18 @@ ChatGPT and Codex keys get a different, per-operation listing (one tool per acti
 
 - Gmail and Google Workspace (Google app password, IMAP/SMTP)
 - Outlook and Microsoft 365 (Sign in with Microsoft, Microsoft Graph)
-- Fastmail, iCloud, Yahoo, Zoho, Yandex (app password)
+- Fastmail (Sign in with Fastmail, or an app password)
+- Zoho (Sign in with Zoho, or an app password; the plan must include IMAP)
+- iCloud, Yahoo, Yandex (app password)
 - Any IMAP/SMTP mailbox, including mail on your own domain at a web host (IONOS, cPanel, Plesk and similar)
 
 Full matrix: https://mcpemails.com/docs/providers. Do not advertise "Sign in with Google" for Gmail: it exists but is an unverified Google app with a lifetime 100-account cap.
 
 ## Pricing line
 
-> Free: 1 inbox, 150 email actions a month (first 3 days uncounted). Personal $9/mo: 3 inboxes. Pro $15/mo: up to 10 inboxes. Business $39/mo: 10 inboxes included, $3/mo each extra, unlimited members with roles. Paid plans: no monthly action cap. Annual saves about 20%.
+> Free: 1 inbox, 150 email actions a month (first 3 days uncounted). Personal $9/mo: 3 inboxes. Pro $19/mo: up to 10 inboxes. Business $39/mo: 10 inboxes included, $3/mo each extra, unlimited members with roles. Paid plans: no monthly action cap. Annual saves about 20%.
 
-Rules: the unit is "email actions". Never print an action number for a paid plan. Annual prices are $86.40, $144 and $374.40 a year ($28.80 a year per extra Business mailbox).
+Rules: the unit is "email actions". Never print an action number for a paid plan. Annual prices are $86.40, $182.40 and $374.40 a year ($28.80 a year per extra Business mailbox). The per-person Business price in `plans.ts` is behind the `business_seat_pricing` switch, which is off: do not quote it.
 
 ## Icons
 
@@ -76,7 +78,7 @@ Glama takes its icon from the GitHub owner avatar; there is no repo field for it
 | Page | Use for |
 | --- | --- |
 | https://mcpemails.com/docs/clients | General directories: the setup hub for every client |
-| https://mcpemails.com/docs/<client> | Client-specific directories. Slugs: `claude`, `claude-code`, `chatgpt`, `cursor`, `vscode`, `cline`, `windsurf`, `gemini-cli`, `zed`, `jetbrains`, `raycast`, `warp`, `curl`. `/docs/claude-desktop` is a 404 |
+| https://mcpemails.com/docs/<client> | Client-specific directories. The slugs are in `apps/web/src/lib/clients/clients.mjs`, for example `claude`, `claude-code`, `chatgpt`, `cursor`, `vscode`, `n8n`, `curl`. `/docs/claude-desktop` is a 404 |
 | https://mcpemails.com/docs/providers | Provider matrix |
 | https://mcpemails.com/connect | Per-provider connect guides |
 | https://mcpemails.com/pricing | Pricing |
@@ -102,7 +104,7 @@ UTM scheme: `utm_source=<directory>&utm_medium=directory&utm_campaign=listing`. 
 | Docker MCP catalog | https://github.com/docker/mcp-registry/pull/4973 (open) | Push to the PR branch. Title must be "Emails" | https://mcpemails.com/docs/clients?utm_source=docker&utm_medium=directory&utm_campaign=listing | unknown until merged |
 | best-of-mcp-servers | https://github.com/tolkonepiu/best-of-mcp-servers/pull/386 (open) | Push to the PR branch (`projects.yaml`) | https://mcpemails.com/docs/clients?utm_source=github_bestof&utm_medium=directory&utm_campaign=listing | no (GitHub nofollows) |
 | Claude Directory | claude.ai/directory (sign-in only); submission at claude.ai/admin-settings/directory/submissions/emails, in review | Submission form (editable in review). "Sync from server" refreshes tool and prompt NAMES only | https://mcpemails.com/docs/claude?utm_source=claude_directory&utm_medium=directory&utm_campaign=listing | n/a (behind sign-in) |
-| OpenAI plugin directory (ChatGPT and Codex) | Listed 2026-11-16 as "Any Mailbox" (developer MCPEmails): https://chatgpt.com/plugins/plugin_asdk_app_6ace084f569081919174189f44ccc61e | OpenAI developer portal submission | https://mcpemails.com/docs/chatgpt?utm_source=chatgpt_directory&utm_medium=directory&utm_campaign=listing | unknown |
+| OpenAI plugin directory (ChatGPT and Codex) | Listed 2026-11-16 as "Any Mailbox" (developer MCPEmails): https://chatgpt.com/plugins/plugin_asdk_app_6ace084f569081919174189f44ccc61e | New ZIP from `tools/openai-review/plugin` (steps in its README), reviewed by OpenAI | https://mcpemails.com/?utm_source=chatgpt_directory&utm_medium=directory&utm_campaign=listing (home page: OpenAI asks for the product website. In the package from 1.0.6; 1.0.5 has no tag) | unknown |
 | Cursor directory | https://cursor.directory/plugins/mcpemails | PR to https://github.com/cursor/community-plugins | https://mcpemails.com/docs/cursor?utm_source=cursor_directory&utm_medium=directory&utm_campaign=listing | unknown |
 
 ## What the UTMs record
@@ -120,7 +122,7 @@ UTMs are captured end to end, but only as coarse categories, first touch, for 30
 
 ## Monthly drift check
 
-1. Tool count and names: run `tool-surface.test.ts` ("tools/list advertises exactly the post-split surface") and compare with the 19 + 7 split above. Check `DRAFT_EDITOR_MODEL_VISIBLE_TOOL_NAMES` in `mcp-app-resources.ts`.
+1. Tool count and names: run `tool-surface.test.ts` ("tools/list advertises exactly the post-split surface") and compare with the 29 + 8 split above (`apps/web/src/lib/public-facts.mjs` holds both numbers). Check `DRAFT_EDITOR_MODEL_VISIBLE_TOOL_NAMES` in `mcp-app-resources.ts`.
 2. Prompt count: `WORKFLOW_PROMPTS` in `supabase/functions/mcp-server/index.ts`.
 3. Prices, inbox limits, Free allowance and grace days: `PLANS`, `FREE_ACTION_ALLOWANCE` and `FREE_ACTION_GRACE_DAYS` in `apps/web/src/lib/stripe/plans.ts`.
 4. Provider limits: `COMPATIBILITY_PROFILES` in `supabase/functions/mcp-server/index.ts`.
@@ -130,6 +132,8 @@ UTMs are captured end to end, but only as coarse categories, first touch, for 30
 8. One signup per directory in `workspaces.acquisition_source` for the month (exclude internal workspaces).
 
 ## Sources
+
+Line numbers are from 2026-10-19. Search by name if they have moved.
 
 - Registry order and contents: `supabase/functions/mcp-server/index.ts:8710-8732`; app-only approval and bulk tools pushed with `appOnlyReviewCardToolMeta()` at `index.ts:8774-8776` and `8795-8797`; draft editor tools at `index.ts:8854-8856`. `signature` unlisted: `advertised-schema.ts:121`. Full list pinned by `tool-surface.test.ts:105-141`.
 - Visibility: `mcp-app-resources.ts:383-387` (the three draft editor tools), `:428-431` (`draft_read` and `draft_editor_hide` are model + app), `:765-772` (`draft_editor_save` app-only when the editor is on). Editor defaults off for customers: `supabase/migrations/20260916140000_draft_editor_flag.sql:32`; with it off `draft_editor_save` refuses (`index.ts:8840-8841`).

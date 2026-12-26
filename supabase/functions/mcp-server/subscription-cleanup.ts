@@ -649,7 +649,6 @@ export function publicSender(s: StoredSender): Record<string, unknown> {
     domain: clean(s.domain, 255),
     list_id: s.list_id ? clean(s.list_id, 255) : null,
     message_count: s.message_count,
-    archive_count: s.archive_ids.length,
     unread_count: s.unread_count,
     read_share: Math.round(s.read_share * 100) / 100,
     last_received_at: s.last_received_at,
@@ -747,6 +746,18 @@ function internalErrorResult(tool: SubscriptionToolName, error: unknown): SubToo
   );
 }
 
+/**
+ * Not offered on a mailbox connected through Google sign-in. This is an
+ * internal pilot and is not part of what we declared to Google for
+ * gmail.modify; declare it there before removing this.
+ */
+function googleMailboxResult(): SubToolResult {
+  return textResult(
+    "Subscription cleanup is not available for a mailbox connected with Google sign-in. Nothing was changed.",
+    "unsupported_provider",
+  );
+}
+
 export async function runSubscriptionsScan(
   deps: SubscriptionDeps,
   caller: SubCaller,
@@ -775,6 +786,7 @@ async function scanInner(
 
   const lookup = await deps.resolveInbox(args);
   if (!lookup.ok) return lookup.result;
+  if (lookup.inbox.provider === "gmail") return googleMailboxResult();
   const inbox = lookup.inbox;
 
   const budget = createWorkBudget(deps.budgetMs ?? CLEANUP_BUDGET_MS, deps.now ?? Date.now);
@@ -879,10 +891,6 @@ function scanText(
       `${summary.mailto} by email, ${summary.link} by link, ${summary.none} with no unsubscribe option; ` +
       `${summary.unsafe} look unsafe and are never unsubscribed by the server.`,
   );
-  if (!senders.length) {
-    lines.push("No subscriptions found in the messages scanned. Nothing was changed.");
-    return lines.join("\n");
-  }
   const preselected = senders.filter((s) => s.suggested);
   if (senders.length > 0) {
     lines.push(
@@ -1128,6 +1136,7 @@ async function cleanupInner(
 
   const lookup = await deps.resolveInbox({ inbox_id: row.inbox_id });
   if (!lookup.ok) return lookup.result;
+  if (lookup.inbox.provider === "gmail") return googleMailboxResult();
   const inbox = lookup.inbox;
 
   const senders = await readSenders(deps, row);
@@ -1697,7 +1706,6 @@ function executedResult(
   const block = backlogBlock(backlog);
   const hasMore = block.has_more === true;
   const subscriptions = {
-    outcome: outcomeText(results),
     ...planBlock(row.id, row.expires_at, inbox, meta, senders),
     results,
     backlog: block,
@@ -1740,25 +1748,14 @@ function executedResult(
   };
 }
 
-function outcomeText(results: CleanupResult[]): string {
-  const failed = results.filter((r) => r.status === "failed").length;
-  const manual = results.filter((r) => r.status === "draft_ready" || r.status === "needs_user").length;
-  const counts = [
-    failed && `${failed} failed`,
-    manual && `${manual} ${manual === 1 ? "needs" : "need"} your attention`,
-  ].filter(Boolean).join(" · ");
-  const follow = results.some((r) => r.status === "requested" || r.status === "draft_ready");
-  return [counts && counts + ".", follow && "In 3 days we check for new mail from senders with a request or draft."].filter(Boolean).join(" ");
-}
-
 function cleanupText(results: CleanupResult[], backlog: Record<string, unknown>, continued: boolean): string {
   const count = (s: ResultStatus) => results.filter((r) => r.status === s).length;
   const lines: string[] = [];
   if (!continued) {
     lines.push(
-      `Cleanup results for ${results.length} sender(s): ${count("requested")} unsubscribe request(s) sent, ` +
+      `Done for ${results.length} sender(s): ${count("requested")} unsubscribe request(s) sent, ` +
         `${count("draft_ready")} unsubscribe email(s) saved as drafts (NOT sent: the user opens Drafts and sends them), ` +
-        `${count("needs_user")} need a link opened or an email sent, ${count("failed")} failed, ` +
+        `${count("needs_user")} need the user to open a link, ${count("failed")} failed, ` +
         `${count("skipped_unsafe")} skipped as unsafe, ${count("already_done")} already handled earlier.`,
     );
   } else {
@@ -1781,9 +1778,7 @@ function cleanupText(results: CleanupResult[], backlog: Record<string, unknown>,
         (backlog.has_more ? " Call subscriptions_cleanup again with the same plan_id and continue: true to archive the rest." : ""),
     );
   }
-  if (count("requested") || count("draft_ready")) {
-    lines.push("", "In 3 days we check for new mail from senders with a request or draft.");
-  }
+  lines.push("", "The server checks again in 3 days whether each sender stopped.");
   return lines.join("\n");
 }
 

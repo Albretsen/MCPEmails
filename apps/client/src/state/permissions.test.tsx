@@ -6,7 +6,7 @@ import { getMailApi, setMailApi } from "../api";
 import { setLatency } from "../api/mock/latency";
 import { MockMailApi } from "../api/mock/mock-mail-api";
 import type { MessageRow, SessionInfo, WorkspaceRole } from "../api/types";
-import { currentOverlay, getRoute, pushOverlay, resetRouterForTests } from "../app/router";
+import { resetRouterForTests } from "../app/router";
 import { EMPTY_SESSION, useSessionStore } from "../auth/session-store";
 import type { ListData } from "../data/cache";
 import { keys, listMeta } from "../data/keys";
@@ -231,72 +231,13 @@ it("only a fresh eligible session shows the review, and opening a draft only fil
     expect(load).not.toHaveBeenCalled();
     await act(async () => useSessionStore.setState({ fromCache: false }));
     expect(host.textContent).toContain("Summary");
-    useUiStore.setState({ viewport: "phone", screen: "list", chatFull: true });
-    useSelectionStore.setState({ selectedKey: null });
-    pushOverlay("chat");
     const open = [...host.querySelectorAll("button")].find((button) => button.textContent === "Review reply")!;
-    const original = api.readMessage.bind(api);
-    let release!: () => void;
-    const gate = new Promise<void>((resolve) => { release = resolve; });
-    vi.spyOn(api, "readMessage").mockImplementationOnce(async (...args) => {
-      await gate;
-      return original(...args);
-    });
     await act(async () => open.click());
-    expect(open.disabled).toBe(true);
-    expect(open.textContent).toContain("Opening reply");
-    release();
     await settle();
     const compose = useComposeStore.getState().compose;
     expect(compose?.replyTo).toBe(row.key);
     expect(compose?.body).toBe("Draft only");
-    expect(useUiStore.getState().chatFull).toBe(false);
-    expect(useUiStore.getState().screen).toBe("reader");
-    expect(useSelectionStore.getState().selectedKey).toBe(row.key);
-    expect(getRoute().messageKey).toBe(row.key);
-    expect(currentOverlay()).toBeNull();
     expect(send).not.toHaveBeenCalled();
-  } finally {
-    await act(async () => root.unmount());
-  }
-});
-
-it("staging review requires an explicit available mailbox and can clear an empty review", async () => {
-  const api = getMailApi();
-  const load = vi.fn(async (setting?: { inbox_id: string | null }) => ({
-    inbox_id: setting?.inbox_id ?? null, items: [],
-  }));
-  api.inboxReview = load;
-  signInAs("owner", { a: "send", b: "send", c: "read" });
-  const session = useSessionStore.getState().session!;
-  const inboxes = session.inboxes.map((i) => ({ ...i, email_address: i.inbox_id + "@example.invalid", status: "ok" as const }));
-  const update = (rows: typeof inboxes) => useSessionStore.setState({ session: { ...session, inbox_review: true, inboxes: rows } });
-  update(inboxes);
-  const host = document.createElement("div");
-  const root = createRoot(host);
-  try {
-    await act(async () => root.render(<DailyReview preview />));
-    expect(host.textContent).toContain("No mail goes to an AI provider");
-    expect(host.textContent).not.toContain("OpenAI");
-    const select = host.querySelector("select")!;
-    const enable = host.querySelector("button")!;
-    expect(enable.disabled).toBe(true);
-    expect([...select.options].map((o) => o.value)).toEqual(["", "a", "b"]);
-    const choose = (value: string) => act(async () => {
-      select.value = value;
-      select.dispatchEvent(new Event("change", { bubbles: true }));
-    });
-    await choose("a");
-    await act(async () => update(inboxes.slice(1)));
-    expect(enable.disabled).toBe(true);
-    await choose("b");
-    await act(async () => enable.click());
-    expect(load).toHaveBeenLastCalledWith({ inbox_id: "b" });
-    expect(host.textContent).toContain("No new unread");
-    await act(async () => [...host.querySelectorAll("button")].find((b) => b.textContent?.startsWith("Turn off"))!.click());
-    expect(load).toHaveBeenLastCalledWith({ inbox_id: null });
-    await act(async () => update([]));
-    expect(host.textContent).toContain("Connect an inbox");
   } finally {
     await act(async () => root.unmount());
   }

@@ -6,7 +6,7 @@ const post = {
   coverAlt: 'Is it safe to give an AI agent email access: risks and safeguards explained (MCPEmails)',
   authorId: 'asgeir',
   publishedAt: "2026-06-07T09:00:00.000Z",
-  updatedAt: "2026-06-21T09:00:00.000Z",
+  updatedAt: "2026-12-26T09:00:00.000Z",
   tags: ['Security', 'Privacy', 'AI agents', 'Email'],
   featured: false,
   content: `It can be, but the safety lives in the architecture, not the marketing. Giving an AI agent email access is safe when the service fetches your mail live instead of copying it, encrypts your credentials properly, runs on minimal scopes, and lets you cut access in one click. It's risky when any of those four things is missing. The trick is knowing which questions to ask before you connect an inbox.
@@ -37,13 +37,15 @@ The classic mistake is granting full mailbox access when the task needs "read th
 
 Here's how MCPEmails handles each risk. I'm biased (I built it), but the design choices are checkable, and you should hold any tool you pick to the same bar.
 
-**Your email is never stored.** Every tool call hits your provider in real time, over IMAP/SMTP for Gmail and most other providers, or Microsoft Graph for Outlook. Message bodies, subjects, and attachments pass through to the agent and are discarded immediately. The only thing we keep per inbox is one encrypted credential so the next call can be made. There's no inbox mirror to breach, because the mirror doesn't exist.
+**The mail your agent reads is never stored.** Every tool call hits your provider in real time, over IMAP/SMTP for Gmail and most other providers, or Microsoft Graph for Outlook. Message bodies, subjects, and attachments pass through to the agent and are discarded immediately. What we keep is one encrypted credential per inbox so the next call can be made, plus what a feature you turn on needs: a scheduled email, a send waiting for approval, a reminder, the automation run log. There's no inbox mirror to breach, because the mirror doesn't exist.
 
-**Credentials are AES-256-GCM encrypted at rest.** Your app password or OAuth token is encrypted before it touches the database. It's decrypted on our servers only when a request needs it, and it's never sent to your agent. The encryption key is kept as a server secret, separate from the database, so a database dump alone is useless. This is the one piece of your data we persist, and it's the piece we treat most carefully.
+**Credentials are AES-256-GCM encrypted at rest.** Your app password or OAuth token is encrypted before it touches the database. It's decrypted on our servers only when a request needs it, and it's never sent to your agent. The encryption key is kept as a server secret, separate from the database, so a database dump alone is useless. It's the most sensitive thing we keep, and the piece we treat most carefully.
 
 **Scopes are minimal by design.** When you connect an agent, the consent screen offers **Read-only**, **Standard** and **Full access**, plus a custom card where each of the nine permissions (read, search, send, folders, delete, drafts, contacts, scheduling, automations) is its own switch. Want an agent that summarizes but can never send? Pick Read-only, and \`send:email\` is never issued. Even Full access is a named list you can see on the screen, not a blank check. If you're weighing how agents authenticate, [OAuth vs API keys for AI email access](/blog/oauth-vs-api-keys-ai-email-access) breaks down which to use when.
 
 **Sending goes through your own provider.** When the agent sends mail, it goes out through your Gmail, your Microsoft 365, or your own SMTP server. We never relay messages from our domain. Your sender reputation and deliverability stay entirely yours, and there's no shared IP pool to poison.
+
+**A person can approve every send.** Each mailbox has a **Sending rule**. Set it to **Review before sending** and nothing an agent or API key sends leaves until a signed-in person approves it: the mailbox's owner for a private mailbox, a workspace owner or admin for a company mailbox. An agent or API key can never approve. Safety holds apply whatever the rule: when one identical message goes to many recipients within an hour, further copies wait for approval.
 
 **One-click revoke.** Every connection, whether it's an agent or an API key, can be killed from the dashboard instantly. No support ticket, no waiting. If something feels off, you pull the plug and the access is gone.
 

@@ -42,8 +42,8 @@
       "p": "Velg IMAP / SMTP, skriv inn hele adressen, for eksempel nome@tiscali.it, og skriv inn Tiscali-passordet ditt. Vertene og portene er forhåndsutfylt med de verifiserte verdiene på denne siden. Innloggingskontrollen går gjennom; sendekontrollen avvises av Tiscali, og MCPEmails tilbyr da å koble til postkassen bare for lesing. Velg det."
     },
     {
-      "h": "Lim MCP-URL-en inn i AI-en",
-      "p": "Lim https://mcpemails.com/api/mcp inn i Claude, Cursor eller ChatGPT, autoriser, så kan agenten lese, søke i, oppsummere og organisere innboksen, og skrive utkast du selv sender fra Tiscali."
+      "h": "Test tilgangen",
+      "p": "Velg Any Mailbox i ChatGPT. I Claude legger du til https://mcpemails.com/api/mcp som en egendefinert kobling. Gi bare lesetilgang først, og spør hvilke innbokser som er tilgjengelige."
     }
   ],
   "gotchas": [

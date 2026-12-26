@@ -21,10 +21,9 @@ nodeMock.module('@/lib/mobile/approvals', { namedExports: { loadRevision: async 
   return { row: { id: 'stored-id', operation }, item: { draft: { body: 'Hi Maya' } }, rich };
 } } });
 nodeMock.module('@/lib/deploy/mail-edge', { namedExports: {
-  mailEdgeHeaders: (key: string) => ({ Authorization: 'Bearer ' + key }),
   mailEdgeFetch: async (url: string, options: RequestInit) => {
     assert.equal(url, 'https://db.example/functions/v1/mcp-server/approval-original');
-    assert.deepEqual([options.headers, options.redirect], [{ Authorization: 'Bearer service' }, 'error']);
+    assert.deepEqual([options.headers, options.redirect], [{ 'Content-Type': 'application/json', Authorization: 'Bearer service' }, 'error']);
     read.push(JSON.parse(String(options.body)));
     return answer();
   },

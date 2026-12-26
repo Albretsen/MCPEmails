@@ -23,7 +23,7 @@
     "meta0": "1 bandeja gratis, para siempre",
     "meta1": "La contraseña de tu buzón, sin configurar OAuth",
     "meta2": "El correo se obtiene en vivo, nunca se almacena",
-    "answer": "Claude no puede acceder por sí solo a Hostinger. MCPEmails es un servidor MCP alojado que lo conecta por IMAP con la contraseña de tu buzón, para que Claude, Cursor o cualquier cliente MCP pueda leer, buscar, enviar y organizar ese correo. La configuración lleva un par de minutos y una bandeja es gratis."
+    "answer": "Claude no puede acceder por sí solo a Hostinger. MCPEmails es un servidor MCP alojado que lo conecta por IMAP en imap.hostinger.com, puerto 993, con SMTP en smtp.hostinger.com, puerto 465, usando tu dirección completa y la contraseña de tu buzón, para que Claude, Cursor o cualquier cliente MCP pueda leer, buscar, enviar y organizar ese correo. Los planes Business y Enterprise Email funcionan sobre Titan y usan imap.titan.email y smtp.titan.email; hPanel indica cuál es el tuyo en Emails, Manage, Connect Apps & Devices. La configuración lleva un par de minutos y una bandeja es gratis."
   },
   "method": {
     "title": "Cómo se conecta Hostinger: IMAP y la contraseña de tu buzón",
@@ -36,15 +36,15 @@
     },
     {
       "h": "Consigue la contraseña de tu buzón de Hostinger",
-      "p": "En hPanel, abre Emails, elige la dirección y define o restablece su contraseña. Esa contraseña es con la que se autentica MCPEmails."
+      "p": "En hPanel, abre Emails, haz clic en Manage junto al dominio y define o restablece la contraseña de la dirección. Esa contraseña es con la que se autentica MCPEmails. Connect Apps & Devices, en la misma barra lateral, muestra los nombres de servidor de la plataforma en la que está el buzón."
     },
     {
       "h": "Pégala en MCPEmails",
       "p": "Elige IMAP / SMTP y añade tu dirección de Hostinger, los servidores de arriba y la contraseña para conectar la bandeja de forma segura."
     },
     {
-      "h": "Pega la URL MCP en tu IA",
-      "p": "Pon https://mcpemails.com/api/mcp en Claude, Cursor o ChatGPT, autoriza, y tu agente tendrá la bandeja."
+      "h": "Prueba el acceso",
+      "p": "En ChatGPT, elige Any Mailbox. En Claude, añade https://mcpemails.com/api/mcp como conector personalizado. Empieza con acceso de solo lectura y pregunta qué buzones puede ver."
     }
   ],
   "gotchas": [

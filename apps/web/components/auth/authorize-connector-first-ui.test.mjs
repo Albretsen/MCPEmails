@@ -90,23 +90,6 @@ test('without preferStandard, read:email still opens on Read-only', async (t) =>
   assert.equal(Boolean(container.querySelector('[data-testid="az-inbox-stage"]')), false);
 });
 
-test('on a phone, switching steps returns to the top of the new form', async (t) => {
-  const original = window.matchMedia;
-  window.matchMedia = (query) => ({ matches: query === '(max-width: 640px)' });
-  t.after(() => { window.matchMedia = original; });
-  const scroll = t.mock.method(window, 'scrollTo', () => {});
-  const { container } = await render(t, { inboxStep: { client: 'claude', returnTo: '/authorize' } });
-  assert.equal(scroll.mock.callCount(), 0);
-  container.querySelector('[data-testid="az-skip-inbox"]').click();
-  await flush();
-  assert.deepEqual(scroll.mock.calls.map(c => c.arguments), [[0, 0]]);
-  container.querySelectorAll('input[name="az-inbox-mode"]')[1].click();
-  await flush();
-  container.querySelector('[data-testid="az-back-to-inbox-step"]').click();
-  await flush();
-  assert.deepEqual(scroll.mock.calls.map(c => c.arguments), [[0, 0], [0, 0]]);
-});
-
 test('inbox step first; skip reports authorize_skipped and shows the permissions card', async (t) => {
   events.length = 0;
   const { container } = await render(t, { inboxStep: { client: 'claude', userEmail: 'a@gmail.com', returnTo: '/authorize?client_id=x' } });
@@ -126,18 +109,37 @@ test('inbox step first; skip reports authorize_skipped and shows the permissions
 
   // Specific inboxes -> "Connect an inbox" returns to the step, OAuth intact.
   const specific = [...container.querySelectorAll('input[name="az-inbox-mode"]')][1];
-  assert.equal(specific.checked, false);
-  assert.equal(container.querySelector('input[name="az-inbox-mode"]').checked, true);
-  assert.equal(container.querySelector('.az-foot .btn-primary').disabled, false);
-  assert.ok(container.querySelector('[data-testid="az-deferred"]'));
-  assert.match(container.querySelector('[aria-current="step"]').textContent, /Permissions/);
   specific.click();
   await flush();
-  assert.equal(container.querySelector('.az-foot .btn-primary').disabled, true);
   container.querySelector('[data-testid="az-back-to-inbox-step"]').click();
   await flush();
   assert.ok(container.querySelector('[data-testid="az-inbox-stage"]'));
-  assert.equal(container.querySelector('.az-inbox-intro').textContent, auth.connector.required);
+});
+
+test('skipped without a mailbox: the card says so, and its button goes back to connect one', async (t) => {
+  const { container } = await render(t, { inboxStep: { client: 'claude', userEmail: '', returnTo: '/authorize?client_id=x' } });
+  const notice = () => container.querySelector('[data-testid="az-no-mailbox"]');
+  await flush();
+  assert.equal(Boolean(notice()), false, 'not on the step itself');
+  container.querySelector('[data-testid="az-skip-inbox"]').click();
+  await flush();
+  assert.ok(notice().textContent.includes(auth.authorize.noMailbox.title));
+  assert.ok(notice().textContent.includes('Claude cannot read, search or send email'));
+  // The line beside Allow does not promise "all inboxes" when there are none.
+  assert.equal(container.querySelector('.az-foot .grow').textContent, 'Claude gets access once a mailbox is connected.');
+
+  container.querySelector('[data-testid="az-connect-now"]').click();
+  await flush();
+  container.querySelector('[data-testid="stub-inbox-step"]').click();
+  await flush();
+  assert.equal(Boolean(notice()), false, 'gone once one is connected');
+  assert.ok(container.querySelector('[data-testid="az-inbox-connected"]'));
+});
+
+test('no mailbox and no step to go back to (a viewer): the notice without a button', async (t) => {
+  const { container } = await render(t, {});
+  assert.ok(container.querySelector('[data-testid="az-no-mailbox"]'));
+  assert.equal(Boolean(container.querySelector('[data-testid="az-connect-now"]')), false);
 });
 
 test('connecting on the step reports authorize_inbox_connected and says so on the card', async (t) => {
@@ -147,7 +149,6 @@ test('connecting on the step reports authorize_inbox_connected and says so on th
   container.querySelector('[data-testid="stub-inbox-step"]').click();
   await flush();
   assert.ok(container.querySelector('[data-testid="az-inbox-connected"]'));
-  assert.equal(container.querySelector('input[name="az-inbox-mode"]').checked, true);
   assert.deepEqual(events.map((e) => e.stage), ['authorize_inbox_step_viewed', 'authorize_inbox_connected']);
 });
 

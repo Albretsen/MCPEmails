@@ -24,7 +24,9 @@
  *     touched, so the follow-up question ("up from what?") is one tap away
  *     instead of on a laptop in another room.
  *
- * Nothing about the unattended behaviour changed. The default view at the
+ * The optional display reminder covers the wall between visits, and while it is up
+ * the server reads no numbers at all: the board is fetched when its button is
+ * pressed (see KioskReminder). The default view at the
  * default window with no panel open is home, it is what the Pi's autostart line
  * points at, and it is what the board returns to on its own after ten idle
  * minutes (see KioskLive). Left alone, this is still a board with nothing
@@ -61,15 +63,18 @@
  */
 
 import { Suspense } from 'react';
+import { cookies } from 'next/headers';
 import { currentDeployment } from '@/lib/admin/deployment';
 import { requireKioskAccess } from '@/lib/admin/require-kiosk';
 import { fetchSystemHealth } from '@/lib/analytics/kiosk-health';
+import { KioskReminder } from './KioskReminder';
 import { KioskBoard } from '../../../../components/admin/kiosk/board';
 import { KioskDetail } from '../../../../components/admin/kiosk/detail';
 import { KioskLive } from '../../../../components/admin/kiosk/KioskLive';
 import { KioskViewSwitch } from '../../../../components/admin/kiosk/KioskViewSwitch';
 import { KioskWindowSwitch } from '../../../../components/admin/kiosk/KioskWindowSwitch';
 import { KioskMetricDetail } from '../../../../components/admin/kiosk/KioskMetricDetail';
+import { KIOSK_REVEAL_COOKIE } from '../../../../components/admin/kiosk/kiosk-url';
 import { resolveKioskDetail } from '../../../../components/admin/kiosk/details/registry';
 import { resolveKioskWindow, windowLabel } from '../../../../components/admin/kiosk/windows';
 import { KioskAlarm, KioskHealthProvider } from '../../../../components/admin/kiosk/KioskHealth';
@@ -109,7 +114,14 @@ export default async function GrowthKioskPage({
   searchParams: Promise<{ k?: string; view?: string; days?: string; detail?: string }>;
 }) {
   const params = await searchParams;
-  await requireKioskAccess(params.k);
+  const access = await requireKioskAccess(params.k);
+  const reminder = access === 'display' ? process.env.KIOSK_REMINDER?.trim() : undefined;
+
+  // Covered: stop before the first read. Everything below this line costs a
+  // query, and nobody can see the answer.
+  if (reminder && !(await cookies()).has(KIOSK_REVEAL_COOKIE)) {
+    return <KioskReminder message={reminder} deployment={currentDeployment()} boardAt={null} />;
+  }
 
   // An unknown or missing `?view=` resolves to the default rather than 404ing.
   // The panel's URL is typed by hand once, into a Chromium autostart line on a
@@ -134,7 +146,7 @@ export default async function GrowthKioskPage({
   // someone will walk past at exactly the wrong second.
   const health = await fetchSystemHealth();
 
-  return (
+  const board = (
     <KioskHealthProvider initial={health}>
       <div className="kiosk-board">
         <header className="kiosk-head">
@@ -193,6 +205,12 @@ export default async function GrowthKioskPage({
       )}
     </KioskHealthProvider>
   );
+
+  return reminder ? (
+    <KioskReminder message={reminder} deployment={currentDeployment()} boardAt={generatedAt}>
+      {board}
+    </KioskReminder>
+  ) : board;
 }
 
 /**

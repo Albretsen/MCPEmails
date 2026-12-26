@@ -43,8 +43,8 @@
       "p": "With the service on, click 生成授权码 (generate authorization code) and complete the identity check Tencent asks for, which is either your QQ password or a scan from the QQ or WeChat app. Tencent shows the 16-character code once and does not show it again. Copy it, choose IMAP / SMTP in MCPEmails, enter your full QQ address, and paste the code into the password field. The hosts are prefilled."
     },
     {
-      "h": "Paste the MCP URL into your AI client",
-      "p": "Drop https://mcpemails.com/api/mcp into Claude, Cursor or ChatGPT, authorize, and your agent can read, search, send, reply, forward, schedule and organize that QQ mailbox."
+      "h": "Test one inbox",
+      "p": "In ChatGPT, connect <b>Any Mailbox</b>. In Claude, add https://mcpemails.com/api/mcp as a custom connector. Choose read-only access and ask “Which inboxes can you see? List the three newest subjects in my Inbox.”"
     }
   ],
   "gotchas": [

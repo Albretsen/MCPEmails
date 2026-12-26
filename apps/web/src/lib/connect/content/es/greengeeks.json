@@ -43,8 +43,8 @@
       "p": "IMAP comprueba la contraseña asociada a la dirección de correo, que es distinta de la contraseña de tu panel de GreenGeeks y del acceso a cPanel. Si no la tienes, usa <b>Manage</b> en la fila de la dirección en Email Accounts para definir una nueva, y pégala en MCPEmails con la dirección completa como nombre de usuario."
     },
     {
-      "h": "Pega la URL MCP en tu IA",
-      "p": "Pon https://mcpemails.com/api/mcp en Claude, Cursor o ChatGPT, autoriza, y tu agente tendrá la bandeja."
+      "h": "Prueba el acceso",
+      "p": "En ChatGPT, elige Any Mailbox. En Claude, añade https://mcpemails.com/api/mcp como conector personalizado. Empieza con acceso de solo lectura y pregunta qué buzones puede ver."
     }
   ],
   "gotchas": [

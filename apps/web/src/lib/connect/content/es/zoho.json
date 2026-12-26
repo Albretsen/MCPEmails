@@ -6,28 +6,28 @@
   ],
   "auth": {
     "method": "app-password",
-    "label": "Contraseña de Zoho, o una contraseña específica de aplicación con 2FA o SSO",
+    "label": "Iniciar sesión con Zoho, o tu contraseña de Zoho (una contraseña específica de aplicación con 2FA o SSO)",
     "helpUrl": "https://help.zoho.com/portal/en/kb/accounts/multi-factor-authentication/articles/application-specific-passwords",
     "usernameForm": "Tu dirección completa de Zoho, incluido el dominio: name@yourdomain.com en un dominio propio, o name@zohomail.com en una cuenta personal gratuita.",
     "status": "active"
   },
   "meta": {
     "title": "Conecta Zoho Mail a Claude, Cursor y clientes MCP",
-    "description": "Conecta Zoho Mail a Claude, Cursor y clientes MCP por IMAP en imap.zoho.com:993. IMAP viene desactivado y el servidor depende de tu centro de datos de Zoho."
+    "description": "Conecta Zoho Mail a Claude, Cursor y clientes MCP con el inicio de sesión de Zoho o con contraseña, por IMAP en imap.zoho.com:993. Zoho trae IMAP desactivado."
   },
   "hero": {
     "eyebrow": "Zoho Mail + IA",
     "titleLine1": "Conecta Zoho Mail a Claude,",
     "titleLine2": "y a Cursor, ChatGPT, cualquier cliente MCP",
-    "lead": "Dale a tu agente de IA una bandeja real de Zoho en minutos. Lee, busca, envía, responde, programa y organiza correo con IMAP y tu contraseña de Zoho o una contraseña específica de aplicación, y usa la misma bandeja en todos los clientes MCP, no solo en uno.",
+    "lead": "Dale a tu agente de IA una bandeja real de Zoho en minutos. Lee, busca, envía, responde, programa y organiza correo tras un único inicio de sesión en Zoho o con tu contraseña de Zoho, y usa la misma bandeja en todos los clientes MCP, no solo en uno.",
     "meta0": "1 bandeja gratis, para siempre",
-    "meta1": "Contraseña de la cuenta o de aplicación, sin configurar OAuth",
+    "meta1": "Inicio de sesión de Zoho o contraseña",
     "meta2": "El correo se obtiene en vivo, nunca se almacena",
-    "answer": "Claude no puede acceder por sí solo a Zoho Mail. MCPEmails es un servidor MCP alojado que lo conecta por IMAP en imap.zoho.com en el puerto 993, para que Claude, Cursor o cualquier cliente MCP pueda leer, buscar, enviar y organizar ese correo. Antes tienen que estar bien dos cosas: el acceso IMAP está desactivado en un buzón nuevo de Zoho hasta que lo actives, y el nombre del servidor depende de tu centro de datos de Zoho, así que una cuenta creada en la UE o en India usa otro distinto. Una bandeja es gratis, para siempre."
+    "answer": "Claude no puede acceder por sí solo a Zoho Mail. MCPEmails es un servidor MCP alojado que lo conecta por IMAP en imap.zoho.com en el puerto 993, para que Claude, Cursor o cualquier cliente MCP pueda leer, buscar, enviar y organizar ese correo. Te conectas con Iniciar sesión con Zoho o con tu contraseña de Zoho. En ambos casos el acceso IMAP tiene que estar activado: viene desactivado en un buzón nuevo de Zoho hasta que lo actives, y Zoho Mail Free no lo incluye. Una bandeja es gratis, para siempre."
   },
   "method": {
-    "title": "Cómo se conecta Zoho: IMAP y una contraseña",
-    "body": "Zoho Mail se conecta por IMAP/SMTP. Primero activa el acceso IMAP en Zoho (viene desactivado de forma predeterminada) y luego pega tu dirección y tu contraseña de Zoho en MCPEmails. Si usas autenticación de dos factores, inicio de sesión federado o SAML, genera una contraseña específica de aplicación y usa esa. MCPEmails admite todas las regiones de centros de datos de Zoho."
+    "title": "Cómo se conecta Zoho: inicio de sesión o contraseña",
+    "body": "Zoho Mail se conecta por IMAP/SMTP de una de dos formas. Primero activa el acceso IMAP en Zoho (viene desactivado de forma predeterminada, y Zoho Mail Free no lo incluye). Después elige <b>Iniciar sesión con Zoho</b> y aprueba el acceso en la propia página de Zoho, sin ninguna contraseña que copiar. O pega tu dirección y tu contraseña de Zoho en MCPEmails; si usas autenticación de dos factores, inicio de sesión federado o SAML, genera una contraseña específica de aplicación y usa esa. MCPEmails admite todas las regiones de centros de datos de Zoho."
   },
   "setup": [
     {
@@ -35,16 +35,16 @@
       "p": "Regístrate en MCPEmails, sin tarjeta. El plan gratuito conecta una bandeja, para siempre."
     },
     {
-      "h": "Activa IMAP y, si hace falta, crea una contraseña de aplicación",
-      "p": "En Zoho Mail, activa el acceso IMAP (Settings, Mail Accounts, IMAP Access). Si usas autenticación de dos factores, inicio de sesión federado o SAML, genera una contraseña específica de aplicación en Zoho Account, Security."
+      "h": "Activa IMAP en Zoho",
+      "p": "En Zoho Mail, activa el acceso IMAP (Settings, Mail Accounts, IMAP Access). ¿Te conectas con contraseña y usas autenticación de dos factores, inicio de sesión federado o SAML? Genera una contraseña específica de aplicación en Zoho Account, Security."
     },
     {
-      "h": "Pégala en MCPEmails",
-      "p": "Añade tu dirección de Zoho y la contraseña, y elige tu región de Zoho si se te pide, para conectar la bandeja de forma segura."
+      "h": "Inicia sesión con Zoho o pega la contraseña",
+      "p": "En MCPEmails, elige Zoho Mail, deja Región de la cuenta de Zoho en Automática y haz clic en Iniciar sesión con Zoho. O haz clic en Introducir credenciales y añade tu dirección de Zoho, la contraseña, tu Región del centro de datos y el Tipo de cuenta."
     },
     {
-      "h": "Pega la URL MCP en tu IA",
-      "p": "Pon https://mcpemails.com/api/mcp en Claude, Cursor o ChatGPT, autoriza, y tu agente tendrá la bandeja."
+      "h": "Prueba el acceso",
+      "p": "En ChatGPT, elige Any Mailbox. En Claude, añade https://mcpemails.com/api/mcp como conector personalizado. Empieza con acceso de solo lectura y pregunta qué buzones puede ver."
     }
   ],
   "gotchas": [
@@ -68,7 +68,7 @@
   "limits": [
     "El servidor de envío de Zoho anuncia un tamaño máximo de mensaje de unos 31 MB, menos que la mayoría de los proveedores para particulares.",
     "IMAP hay que activarlo en cada buzón de Zoho desde los ajustes de ese mismo buzón. Nadie puede activarlo por ti desde fuera.",
-    "Las cuentas con autenticación de dos factores, inicio de sesión federado o SAML deben usar una contraseña específica de aplicación. La contraseña normal de la cuenta no servirá para autenticarse."
+    "Cuando te conectas con contraseña, las cuentas con autenticación de dos factores, inicio de sesión federado o SAML deben usar una contraseña específica de aplicación. La contraseña normal de la cuenta no servirá para autenticarse."
   ],
   "faq": [
     {
@@ -85,7 +85,7 @@
     },
     {
       "q": "¿Por qué se rechaza mi contraseña de Zoho?",
-      "a": "Tres causas, en este orden. El acceso IMAP no se ha activado en ese buzón en Settings, Mail Accounts. El nombre del servidor pertenece a un centro de datos de Zoho distinto de aquel en el que está tu cuenta. O la cuenta usa autenticación de dos factores, inicio de sesión federado o SAML, en cuyo caso Zoho exige una contraseña específica de aplicación en lugar de la normal."
+      "a": "Esto se aplica cuando te conectas con contraseña, no con Iniciar sesión con Zoho. Tres causas, en este orden. El acceso IMAP no se ha activado en ese buzón en Settings, Mail Accounts. El nombre del servidor pertenece a un centro de datos de Zoho distinto de aquel en el que está tu cuenta. O la cuenta usa autenticación de dos factores, inicio de sesión federado o SAML, en cuyo caso Zoho exige una contraseña específica de aplicación en lugar de la normal."
     },
     {
       "q": "¿Funciona con un dominio propio en Zoho o con Zoho Workplace?",
@@ -93,7 +93,7 @@
     },
     {
       "q": "¿Se almacena mi correo de Zoho en sus servidores?",
-      "a": "No. Los mensajes se obtienen en vivo de Zoho por IMAP en cada solicitud y se entregan a tu cliente de IA. Las credenciales se cifran en reposo y el cuerpo de los mensajes no se conserva. Revocar la contraseña específica de aplicación en Zoho, o volver a desactivar el acceso IMAP, desconecta el buzón de inmediato."
+      "a": "No. Los mensajes se obtienen en vivo de Zoho por IMAP en cada solicitud y se entregan a tu cliente de IA. Las credenciales se cifran en reposo y el cuerpo de los mensajes no se conserva. Eliminar la bandeja en MCPEmails, revocar la contraseña específica de aplicación en Zoho o volver a desactivar el acceso IMAP pone fin a la conexión."
     }
   ],
   "ctaBand": {

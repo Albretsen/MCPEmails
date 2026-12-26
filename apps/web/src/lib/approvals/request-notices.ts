@@ -51,8 +51,6 @@
 import { shell, p } from '@/lib/email/billing-lifecycle';
 import { appUrl, unsubscribeUrl } from '@/lib/email/lifecycle';
 import { SKIPPED_ID_PREFIX } from '@/lib/email/resend';
-import { isStaging, limitedStagingFeatures } from '../env/app-env.ts';
-import { stagingNotice } from '../email/staging-notice.ts';
 import { APPROVAL_NOTICES_CATEGORY, formatDeadline } from './notice-shared';
 import { linkPath } from './request-links';
 import { slackRequestMessage, type SlackPoster } from './slack';
@@ -319,14 +317,14 @@ async function dispatchOne(
     const withheld = review.body.unavailable === 'withheld_private' || review.body.unavailable === 'withheld_role';
     if (!slackReview && !withheld) slackReview = review;
     if (person.userId === held.renewed_by) continue;
-    const token = isStaging() ? '' : await store.mintLink({
+    const token = await store.mintLink({
       approvalId: held.id,
       workspaceId: held.workspace_id,
       userId: person.userId,
       channel: 'email',
       expiresAt,
     });
-    const composed = isStaging() ? stagingNotice(true) : composeRequestEmail(
+    const composed = composeRequestEmail(
       review,
       { approve: absolute(linkPath(token, 'approve')), reject: absolute(linkPath(token, 'reject')) },
       person.unsubscribeToken,
@@ -349,7 +347,7 @@ async function dispatchOne(
 
   let slacked = false;
   let slackReason: string | null = null;
-  if (!limitedStagingFeatures() && slackAllowed(held)) {
+  if (slackAllowed(held)) {
     const webhook = await store.slackWebhook(held.workspace_id);
     if (webhook) {
       // The content an approver who can send from this everyone-shared

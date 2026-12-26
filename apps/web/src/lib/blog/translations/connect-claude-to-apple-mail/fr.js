@@ -1,9 +1,9 @@
 const translation = {
-  title: 'Connecter Claude à Apple Mail : iCloud, Gmail, Outlook',
+  title: 'Connecter Claude à Apple Mail : iCloud Mail, Gmail, Outlook',
   description:
-    'Connectez Claude aux comptes de votre app Apple Mail (iCloud, Gmail, Outlook.com, Yahoo, IMAP) pour lire, chercher et envoyer vos e-mails, iPhone compris.',
+    'Claude n\'a pas de connecteur Apple Mail intégré. Connectez les comptes qu\'affiche Apple Mail (iCloud Mail, Gmail, Outlook, Yahoo), sur tous vos appareils.',
   coverAlt: 'Les comptes iCloud, Gmail, Outlook et Yahoo d\'Apple Mail connectés à Claude via MCP',
-  content: `Pour connecter Claude à Apple Mail, vous connectez les comptes de messagerie qu'Apple Mail affiche, et non l'app Mail elle-même. Apple Mail est un client : il synchronise un compte iCloud, Gmail, Outlook.com, Yahoo ou un autre compte IMAP depuis les serveurs du fournisseur. MCPEmails connecte Claude à ces mêmes comptes côté serveur. Claude voit donc la même boîte de réception, les mêmes dossiers, brouillons et messages envoyés qu'Apple Mail, et cela fonctionne depuis claude.ai, Claude Desktop et l'app Claude sur votre iPhone. Votre Mac n'a pas besoin d'être allumé.
+  content: `Claude n'a pas de connecteur intégré pour Apple Mail ni pour iCloud Mail : ses propres connecteurs e-mail couvrent Gmail et Microsoft 365. Pour connecter Claude à Apple Mail, vous connectez les comptes de messagerie qu'Apple Mail affiche, et non l'app Mail elle-même. Apple Mail est un client : il synchronise un compte iCloud, Gmail, Outlook.com, Yahoo ou un autre compte IMAP depuis les serveurs du fournisseur. MCPEmails connecte Claude à ces mêmes comptes côté serveur. Claude voit donc la même boîte de réception, les mêmes dossiers, brouillons et messages envoyés qu'Apple Mail, et cela fonctionne depuis claude.ai, Claude Desktop et l'app Claude sur votre iPhone. Votre Mac n'a pas besoin d'être allumé.
 
 ## Claude peut-il se connecter à Apple Mail ?
 
@@ -53,7 +53,7 @@ Apple n'accepte pas le mot de passe de votre Apple Account depuis d'autres apps.
 3. Sélectionnez **Générer un mot de passe pour application**, nommez-le \`MCPEmails\` et copiez le mot de passe affiché par Apple.
 4. Dans MCPEmails, choisissez **iCloud**, saisissez votre adresse iCloud et collez ce mot de passe.
 
-L'authentification à deux facteurs doit être activée sur votre Apple Account. À savoir : changer le mot de passe de votre Apple Account révoque tous les mots de passe pour application. Après un changement de mot de passe, vous en générez donc un nouveau et vous reconnectez le compte. Le [guide iCloud, Fastmail et IMAP](/blog/connect-icloud-fastmail-imap-to-claude) donne plus de détails.
+L'authentification à deux facteurs doit être activée sur votre Apple Account. À savoir : changer le mot de passe de votre Apple Account révoque tous les mots de passe pour application. Après un changement de mot de passe, vous en générez donc un nouveau et vous reconnectez le compte. La [page pour connecter iCloud Mail à Claude et ChatGPT](/connect/icloud) reprend chaque étape, et le [guide iCloud, Fastmail et IMAP](/blog/connect-icloud-fastmail-imap-to-claude) donne plus de détails.
 
 ### Gmail
 
@@ -99,7 +99,11 @@ Claude travaille sur la copie serveur de chaque compte, celle qu'Apple Mail sync
 - **Les boîtes « Sur mon Mac » ne sont pas visibles.** Apple ne les stocke que sur le Mac où vous les avez créées, aucune connexion serveur ne peut donc les voir. Déplacez ce que Claude doit trouver dans une boîte aux lettres du compte.
 - **Les comptes POP peuvent être incomplets.** Un compte qu'Apple Mail utilise en POP a pu supprimer les anciens messages du serveur après les avoir téléchargés sur votre Mac. MCPEmails se connecte en IMAP, Claude ne peut donc atteindre que ce qui se trouve encore sur le serveur.
 
-Les e-mails sont récupérés en direct chez votre fournisseur à chaque requête et ne sont pas stockés par MCPEmails. Seule exception : un message que vous planifiez pour plus tard, conservé jusqu'à son envoi.
+Les e-mails sont récupérés en direct chez votre fournisseur à chaque requête et ne sont pas stockés par MCPEmails. Les exceptions : ce qu'une fonction doit conserver, par exemple un message que vous planifiez pour plus tard ou un envoi en attente d'approbation, et les quelques détails que gardent les rappels et le journal d'exécution des automatisations.
+
+## Calendrier Apple et calendrier iCloud
+
+La messagerie et le calendrier sont deux connexions distinctes. Le calendrier iCloud se connecte lui aussi avec un mot de passe pour application Apple : ouvrez **Calendriers** dans le tableau de bord MCPEmails, choisissez **Apple iCloud**, puis saisissez l'adresse e-mail de votre Apple Account et le mot de passe. Vous choisissez les calendriers à partager, et un calendrier peut être partagé en disponibilité uniquement : Claude sait alors quand vous êtes occupé, tandis que les titres des événements restent privés. Comme Mail, l'app Calendrier peut afficher les calendriers de plusieurs comptes : vérifiez lesquels se trouvent sous iCloud avant de connecter. La [page du calendrier iCloud](/connect/icloud/calendar) détaille les étapes.
 
 ## Prompts à essayer
 
@@ -115,7 +119,7 @@ Pour d'autres routines, voir [les meilleures façons de laisser Claude gérer vo
 
 ## Connecter ChatGPT aux mêmes comptes
 
-L'URL du connecteur est un serveur MCP standard, ChatGPT peut donc atteindre les mêmes comptes Apple Mail. Vous l'ajoutez sur chatgpt.com comme serveur MCP personnalisé ; le centre d'aide d'OpenAI précise que cette étape se fait uniquement sur le web. Les offres et les rôles d'espace de travail autorisés à en ajouter un changent souvent : la [page de configuration de ChatGPT](/docs/chatgpt) tient les étapes à jour, et le [guide ChatGPT et e-mail](/blog/connect-chatgpt-to-email) couvre les erreurs courantes.
+ChatGPT intègre, dans toutes les offres, un plugin iCloud Mail conçu par OpenAI. Il connecte une seule boîte iCloud. Pour utiliser la même boîte dans Claude aussi, ou pour avoir à côté vos comptes Gmail, Outlook ou autres, installez **Any Mailbox**, le plugin MCPEmails de l'annuaire de plugins de ChatGPT. Il fonctionne avec toutes les offres ChatGPT ; en Business ou Enterprise, un administrateur doit parfois l'autoriser au préalable. La [page iCloud Mail pour Claude et ChatGPT](/connect/icloud) détaille les étapes, la [page de configuration de ChatGPT](/docs/chatgpt) couvre les autres comptes, et le [guide ChatGPT et e-mail](/blog/connect-chatgpt-to-email) couvre les erreurs courantes.
 
 ## Garder le contrôle
 
@@ -143,7 +147,7 @@ iCloud n'accepte qu'un mot de passe pour application depuis d'autres apps. Gén�
 Non. Ces boîtes n'existent que sur votre Mac. Déplacez les messages dans une boîte aux lettres de votre compte iCloud ou d'un autre compte, et Claude pourra les voir.
 
 **Mes e-mails sont-ils stockés ?**
-Non. Chaque requête récupère les e-mails en direct chez votre fournisseur, puis les supprime. Les exceptions : les messages que vous planifiez, conservés jusqu'à leur envoi, et l'identifiant chiffré de chaque compte, que MCPEmails conserve. La marche à suivre complète pour chaque fournisseur se trouve dans le [guide pour connecter Claude à vos e-mails](/blog/connect-claude-to-email).
+Non. Chaque requête récupère les e-mails en direct chez votre fournisseur, puis les supprime. Ce que MCPEmails conserve : l'identifiant chiffré de chaque compte, ainsi que ce dont a besoin une fonction que vous utilisez, par exemple un message programmé, un envoi en attente d'approbation ou le journal d'exécution des automatisations. La marche à suivre complète pour chaque fournisseur se trouve dans le [guide pour connecter Claude à vos e-mails](/blog/connect-claude-to-email).
 
 ## Prochaine étape
 

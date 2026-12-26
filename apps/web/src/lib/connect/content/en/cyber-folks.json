@@ -58,8 +58,8 @@
       "p": "The password belongs to the individual mailbox, set when it was created under <b>MAIL</b>, <b>LISTA KONT</b> in cyber_Admin (or under <b>Konta e-mail</b> in DirectAdmin). It is not your Panel Klienta password. If you do not know it, set a new one on that mailbox; nothing else is affected."
     },
     {
-      "h": "Enter them in MCPEmails and paste the MCP URL into your AI",
-      "p": "Choose IMAP / SMTP, enter the full address such as biuro@twojadomena.pl, the mailbox password and your server name, with 993 and SSL for IMAP and 465 and SSL for SMTP. Then drop https://mcpemails.com/api/mcp into Claude, Cursor or ChatGPT, authorize, and your agent has the mailbox."
+      "h": "Test one inbox",
+      "p": "Choose IMAP / SMTP, enter the full address such as biuro@twojadomena.pl, the mailbox password and your server name, with 993 and SSL for IMAP and 465 and SSL for SMTP. In ChatGPT, connect <b>Any Mailbox</b>. In Claude, add https://mcpemails.com/api/mcp as a custom connector. Choose read-only access and ask “Which inboxes can you see? List the three newest subjects in my Inbox.”"
     }
   ],
   "gotchas": [

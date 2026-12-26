@@ -320,6 +320,27 @@ function isConnectionLimitResponse(text: string): boolean {
   );
 }
 
+/** What an `[ALERT]` has to say before it counts as "busy, come back later". */
+const ALERT_LIMIT_WORDS = /exceed|\blimit|simultaneous|throttl|temporar|\blater\b|\bbusy\b|unavailable|overload/i;
+
+/**
+ * {@link isConnectionLimitResponse} for the answer to a LOGIN/AUTHENTICATE.
+ *
+ * `[ALERT]` only means "show this to the user" (RFC 3501 7.1). Gmail puts it in
+ * front of real limits ("Too many simultaneous connections", "exceeded command
+ * or bandwidth limits"), but Zoho puts it in front of "The server details you
+ * are using seems incorrect" and Gmail in front of "Application-specific
+ * password required". Until 2026-12-24 the code alone made all of them a
+ * connection limit: three failed sign-ins, 15 s of back-off, and an answer that
+ * told the user to wait for something only they could fix. So here the code
+ * decides nothing by itself; the words after it do.
+ */
+export function isConnectionLimitLoginRefusal(text: string): boolean {
+  const words = text.replace(/\[ALERT\]/gi, " ");
+  if (isConnectionLimitResponse(words)) return true;
+  return words !== text && ALERT_LIMIT_WORDS.test(words);
+}
+
 /**
  * Thrown when a server response carries a literal larger than the caller's
  * byte budget, or when a single protocol line would grow the read buffer past
@@ -819,10 +840,14 @@ export class ImapClient {
   private selectedIdentity: string | null = null;
   private rankedParts = new WeakMap<ImapMessageSummary, { identity: string; part: PreviewPartInfo | null }>();
 
-  private constructor(conn: Deno.Conn) {
+  private constructor(conn: Deno.Conn, host = "") {
     this.conn = conn;
     this.buffer = new Uint8Array(64 * 1024);
+    this.quotesSearchText = misreadsSearchLiterals(host);
   }
+
+  /** This host gets non-ASCII search words in quotes. See {@link misreadsSearchLiterals}. */
+  private readonly quotesSearchText: boolean;
 
   /** The command holding the socket, for {@link destroy} to report. Timed calls only. */
   private running: { phase: ImapPhase; startedMs: number; startedBytes: number } | null = null;
@@ -1111,7 +1136,7 @@ export class ImapClient {
       protocol: "imap",
       mode: cfg.security === "starttls" ? "starttls" : "tls",
     });
-    const client = new ImapClient(conn);
+    const client = new ImapClient(conn, cfg.host);
     try {
       return await ImapClient.greetAndLogin(client, conn as Deno.TcpConn, cfg, timing, imapClockMs());
     } catch (err) {
@@ -1328,7 +1353,7 @@ export class ImapClient {
     const authFromMs = imapClockMs();
     if (timing) timing.tlsMs += authFromMs - tlsFromMs;
 
-    const client = new ImapClient(conn);
+    const client = new ImapClient(conn, cfg.host);
     try {
       return await ImapClient.greetAndLogin(client, conn, cfg, timing, authFromMs);
     } catch (err) {
@@ -1402,7 +1427,7 @@ export class ImapClient {
       // an MCP request, so there the classification is what it always was.
       const definitive = firstPartyContext.getStore() !== undefined &&
         /\[AUTHENTICATIONFAILED\]/i.test(resp.text);
-      if (!definitive && isConnectionLimitResponse(resp.text)) {
+      if (!definitive && isConnectionLimitLoginRefusal(resp.text)) {
         throw new ImapConnectionLimitError(
           `IMAP connection refused at auth: ${text}`,
         );
@@ -1771,6 +1796,20 @@ export class ImapClient {
       }
 
       const segments = splitSearchLiterals(criteria);
+      const quoted = this.quotesSearchText ? quoteSearchSegments(segments) : null;
+      if (quoted !== null) {
+        // One write, no continuation: there is no literal left in it.
+        const resp = await this.uidSearchUtf8Unlocked([{ kind: "verbatim", text: quoted }]);
+        if (resp.status === "OK") return resp.uids;
+        if (!isCharsetRejection(resp.status, resp.text)) {
+          throw new Error(`UID SEARCH failed: ${resp.text}`);
+        }
+        // Refused, so nothing was searched: carry on with the standard form.
+        console.warn("[mcp-server] imap: quoted search text refused, sending a literal", {
+          status: resp.status,
+        });
+      }
+
       const resp = await this.uidSearchUtf8Unlocked(segments);
       if (resp.status === "OK") return resp.uids;
 
@@ -3552,6 +3591,41 @@ export type ImapSearchSegment =
    * the operand back in the shape the caller wrote it.
    */
   | { kind: "literal"; value: string; quoted: boolean };
+
+/**
+ * QQ Mail accepts a search word sent as a literal, answers OK, and matches the
+ * wrong mail. Measured on 500 messages by another open-source client
+ * (Wh1isper/mcp-email-server#273, October 2026): a literal search for a Chinese
+ * word returned 0 of the 27 messages that contain it and 25 that do not; the
+ * same word in quotes returned all 27. Because QQ says OK, the charset fallback
+ * in {@link ImapClient.uidSearch} never fires, so the host has to be named.
+ *
+ * Tencent's company mail (imap.exmail.qq.com) is a separate service and was not
+ * part of that measurement: it keeps the literal.
+ */
+const MISREADS_SEARCH_LITERALS = new Set(["imap.qq.com"]);
+
+export function misreadsSearchLiterals(host: string): boolean {
+  return MISREADS_SEARCH_LITERALS.has(host.trim().toLowerCase().replace(/\.$/, ""));
+}
+
+/**
+ * The criteria with every non-ASCII operand in quotes, or null when one holds a
+ * character a quoted string cannot carry (CR, LF, NUL): a literal can.
+ */
+export function quoteSearchSegments(segments: ImapSearchSegment[]): string | null {
+  let out = "";
+  for (const segment of segments) {
+    if (segment.kind === "verbatim") {
+      out += segment.text;
+      continue;
+    }
+    // deno-lint-ignore no-control-regex
+    if (/[\r\n\0]/.test(segment.value)) return null;
+    out += `"${segment.value.replace(/[\\"]/g, "\\$&")}"`;
+  }
+  return out;
+}
 
 /** True when the string contains any character outside US-ASCII. */
 export function hasNonAscii(value: string): boolean {

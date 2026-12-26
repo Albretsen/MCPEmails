@@ -1,16 +1,24 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { useTranslations } from 'next-intl';
+import { useLocale, useTranslations } from 'next-intl';
+import { useClosedGaps } from '../../i18n/useClosedGaps';
 import { hasReusableInbox } from '@/lib/onboarding/flow';
 import {
+  CHINA_CHOICES,
+  companyGuide,
   connectRequestFor,
   detectFromAddress,
   detectFromTable,
   detectionForChoice,
+  detectionForStart,
   funnelProviderForKind,
+  guideAfterRefusal,
+  imapStartForChoice,
+  imapStartFromSlug,
   isCompleteAddress,
   isMicrosoftKind,
+  isUnsupportedKind,
   kindFromProviderSlug,
   panelGuide,
   serversFor,
@@ -18,8 +26,7 @@ import {
 import { suggestAddress } from '@/lib/onboarding/address-typo';
 import { appPasswordFormatWarning, passwordForSubmit, takesAppPassword } from '@/lib/onboarding/app-password-format';
 import { describeConnectFailure } from '@/lib/onboarding/connect-failure';
-import { ZOHO_REGIONS, zohoHosts, zohoSettingsFromHost } from '@/lib/email-providers/imap-presets';
-import { emailDomain } from '@/lib/email-providers/host-presets';
+import { emailDomain, providerNameIn } from '@/lib/email-providers/host-presets';
 import { inboxReused, postOnboardingAction } from '../onboarding-actions';
 import { ProviderPanel } from './inbox/ProviderPanel';
 import { ConnectProgress, ProofCard, FailurePanel } from './inbox/ConnectOutcome';
@@ -33,7 +40,9 @@ import { SECOND_INBOX_DASHBOARD_HREF } from '@/lib/onboarding/second-inbox.mjs';
  *      prefill. The provider comes from the address: the browser's table first
  *      (instant), then GET /api/onboarding/detect (MX, SRV, ISPDB). A compact
  *      provider list appears only when detection finds nothing. ?provider=
- *      preselects a panel until an address says otherwise. A slip of a common
+ *      preselects a panel until an address says otherwise. In Chinese the list
+ *      starts with QQ, NetEase and company mail, and is there before an address
+ *      is typed; in other languages those three come last. A slip of a common
  *      domain (gmail.con) gets a one-tap "Did you mean". Found servers can be
  *      changed under Advanced, which Change > Other (IMAP) opens.
  *  A4  ProviderPanel: the steps, never collapsed, with tracked links. A trust
@@ -57,6 +66,8 @@ import { SECOND_INBOX_DASHBOARD_HREF } from '@/lib/onboarding/second-inbox.mjs';
  * NOT_A_LOGIN_FIELD in components/dashboard/ConnectModal.jsx for the numbers).
  */
 const CHOOSER_KINDS = ['gmail', 'icloud', 'yahoo', 'outlook', 'microsoft365', 'gmx', 'fastmail', 'zoho', 'yandex', 'mailbox.org', 'aol', 'web_de', 'imap'];
+const CHOICES = [...CHOOSER_KINDS, ...CHINA_CHOICES];
+const CHOICES_ZH = [...CHINA_CHOICES, ...CHOOSER_KINDS];
 const DEFAULT_MANUAL = { username: '' };
 const DOUBLE_CLICK_MS = 800;
 
@@ -132,9 +143,10 @@ function readOutlookError() {
 }
 
 function ConnectInbox({ step, refreshStatus, provider, userEmail, goNext, onSeePlans = null, returnTo = null, onBack = null, onProof = null }) {
-  const t = useTranslations('onboarding.steps.inbox');
+  const t = useClosedGaps(useTranslations('onboarding.steps.inbox'));
   const mobile = returnTo === '/onboarding/mobile/inbox';
   const tNav = useTranslations('onboarding.nav');
+  const locale = useLocale();
   const urlKind = useMemo(() => kindFromProviderSlug(provider), [provider]);
   const [outlookError, setOutlookError] = useState(null);
 
@@ -144,11 +156,16 @@ function ConnectInbox({ step, refreshStatus, provider, userEmail, goNext, onSeeP
   const [suggested, setSuggested] = useState({ from: '', address: null });
   const [choice, setChoice] = useState(null);
   const [showChooser, setShowChooser] = useState(false);
+  // The IMAP panel to stand on until the address says which mailbox it is: from
+  // ?provider=, or a Chinese choice picked before anything was typed.
+  const [start, setStart] = useState(() => imapStartFromSlug(provider));
 
   const [password, setPassword] = useState('');
   const [reveal, setReveal] = useState(false);
   const [manual, setManual] = useState(DEFAULT_MANUAL);
   const [advanced, setAdvanced] = useState(false);
+  // Yahoo and AOL: { kind, value: 'yes' | 'no' }, is "Create app password" there?
+  const [appPasswordAnswer, setAppPasswordAnswer] = useState(null);
 
   const [phase, setPhase] = useState('form'); // form | connecting | proof
   const [checks, setChecks] = useState({ server: false, signedIn: false, read: false });
@@ -159,7 +176,6 @@ function ConnectInbox({ step, refreshStatus, provider, userEmail, goNext, onSeeP
   const selectedRef = useRef(new Set());
   const emailRef = useRef(null);
   const passwordRef = useRef(null);
-  const failureRef = useRef(null);
   // The password `submit` held back once, and when. Connect again on the same
   // one sends it.
   const heldRef = useRef(null);
@@ -178,14 +194,7 @@ function ConnectInbox({ step, refreshStatus, provider, userEmail, goNext, onSeeP
       document.removeEventListener('visibilitychange', restore);
     };
   }, [mobile]);
-  useEffect(() => {
-    if (!failure || phase !== 'form') return;
-    const panel = failureRef.current;
-    if (!panel) return;
-    const target = failure.passwordProblem ? passwordRef.current : panel;
-    target?.focus({ preventScroll: true });
-    panel.scrollIntoView?.({ block: 'center' });
-  }, [failure, phase]);
+
 
   // The Microsoft sign-in came back with a refusal or a cancel.
   useEffect(() => {
@@ -239,36 +248,33 @@ function ConnectInbox({ step, refreshStatus, provider, userEmail, goNext, onSeeP
   const suggestion = suggested.from === email ? suggested.address : null;
 
   const detectionFailed = Boolean(detected && detected.source === 'none' && !detected.settings);
-  const kind = choice === 'mailbox.org' ? 'imap' : choice ?? (detected && !detectionFailed ? detected.kind : null) ?? urlKind ?? (detectionFailed ? 'imap' : null);
-  const baseDetection = useMemo(() => {
+  const chinaChoice = CHINA_CHOICES.includes(choice) ? choice : null;
+  const kind = choice === 'mailbox.org' || chinaChoice ? 'imap' : choice ?? (detected && !detectionFailed ? detected.kind : null) ?? urlKind ?? (start || detectionFailed ? 'imap' : null);
+  const imapStart = useMemo(
+    () => (chinaChoice ? imapStartForChoice(chinaChoice) : !choice && kind === 'imap' ? start : null),
+    [chinaChoice, choice, kind, start],
+  );
+  const detection = useMemo(() => {
     if (!kind) return null;
     if (choice === 'mailbox.org') return detectFromTable('mailbox.org');
+    if (imapStart) return detectionForStart(imapStart, email, detected);
     if (choice || !detected || detected.kind !== kind) return detectionForChoice(kind, email, detected);
     return detected;
-  }, [kind, choice, detected, email]);
-  const zoho = kind === 'zoho' && baseDetection?.settings ? zohoSettingsFromHost(baseDetection.settings.imapHost) : null;
-  const domain = emailDomain(email);
-  const region = manual.region ?? (domain === 'zoho.eu' ? 'eu' : domain === 'zoho.in' ? 'in' : zoho?.region);
-  const accountType = manual.accountType ?? zoho?.accountType;
-  const detection = zoho ? { ...baseDetection, settings: {
-    ...baseDetection.settings, ...zohoHosts(region, accountType),
-  } } : baseDetection;
-  const changeZoho = fields => {
-    setManual(current => ({ ...current, ...fields }));
-    setPassword('');
-    heldRef.current = null;
-    setReveal(false);
-    setFailure(null);
-  };
+  }, [kind, choice, imapStart, detected, email]);
   const funnelProvider = funnelProviderForKind(kind);
   const servers = serversFor(detection?.settings, manual);
   // A provider we have no name for goes by its server.
-  const label = detection?.label || (detection?.settings && servers.imapHost.trim()) || (kind ? t(`kinds.${kind}`) : '');
+  // A Chinese choice goes by its own name until the address says more.
+  const choiceName = imapStart?.choice && detection?.source === 'none' && (imapStart.choice === 'netease' || !detection.label) ? t(`kinds.${imapStart.choice}`) : '';
+  const label = choiceName || providerNameIn(locale, detection?.label ?? '') || (detection?.settings && servers.imapHost.trim()) || (kind ? t(`kinds.${kind}`) : '');
   // And both are named when mail goes out through another one.
   const serverNames = [...new Set([servers.imapHost, detection?.label ? '' : servers.smtpHost].map((host) => host.trim()).filter(Boolean))].join(', ');
-  const chooserVisible = showChooser || (detectionFailed && !choice && !urlKind);
-  const needsManual = kind === 'imap' && !detection?.settings;
-  const guide = panelGuide(kind, email, detection?.settings);
+  const chooserVisible = showChooser || (detectionFailed && !choice && !urlKind && !start) || (locale === 'zh' && !kind && !email.trim());
+  // Company mail picked first: the address finds the servers, so no empty form yet.
+  const needsManual = kind === 'imap' && !detection?.settings && (Boolean(detected) || !imapStart);
+  const ownGuide = panelGuide(kind, email, detection?.settings) ?? (imapStart && !detection?.settings ? companyGuide() : null);
+  const guide = ownGuide && { ...ownGuide, provider: providerNameIn(locale, ownGuide.provider) };
+  const appPasswordOnly = takesAppPassword(kind) || guide?.secret === 'app';
 
   // provider_selected once per panel shown, as the dashboard modal records it.
   useEffect(() => {
@@ -278,16 +284,21 @@ function ConnectInbox({ step, refreshStatus, provider, userEmail, goNext, onSeeP
     postOnboardingAction('provider_selected', { provider: legacy, entry_point: 'first_run' });
   }, [kind, funnelProvider]);
 
+  const asksAppPassword = kind === 'yahoo' || kind === 'aol';
+  const answer = asksAppPassword && appPasswordAnswer?.kind === kind ? appPasswordAnswer.value : null;
+  const passwordReady = !asksAppPassword || answer === 'yes';
+
   const formatWarning = appPasswordFormatWarning(kind, password);
-  const appSecret = takesAppPassword(kind) || kind === 'web_de' || kind === 'gmx' || guide?.secret === 'app';
 
   const differentInbox = useCallback(() => {
+    setStart(null);
     setEmail('');
     setPassword('');
     heldRef.current = null;
     setDetected(null);
     setChoice(null);
     setShowChooser(false);
+    setAppPasswordAnswer(null);
     setFailure(null);
     setFailures(0);
     setOutlookError(null);
@@ -303,6 +314,8 @@ function ConnectInbox({ step, refreshStatus, provider, userEmail, goNext, onSeeP
     setReveal(false);
     setAdvanced(next === 'imap' && Boolean(detected?.settings));
     setManual(DEFAULT_MANUAL);
+    // Nothing typed yet: typing clears the choice, and the panel has to stay.
+    setStart(CHINA_CHOICES.includes(next) && !detected ? imapStartForChoice(next) : null);
     setChoice(next);
     setShowChooser(false);
     setFailure(null);
@@ -326,20 +339,25 @@ function ConnectInbox({ step, refreshStatus, provider, userEmail, goNext, onSeeP
       passwordRef.current?.focus();
       return;
     }
+    const localName = (found) => ({
+      ...found,
+      provider: providerNameIn(locale, found.provider),
+      links: found.links.map((link) => ({ ...link, provider: providerNameIn(locale, link.provider) })),
+    });
     const request = connectRequestFor({ detection, email, password: secret, readOnly, manual: { ...manual } });
     if (!request) return;
-    const describe = (result) => describeConnectFailure({
+    const describe = (result) => localName(describeConnectFailure({
       result,
       kind,
       customDomain: detection.customDomain,
       // "firma.no did not accept that password", not "Other (IMAP) did not".
-      providerLabel: detection.label || (kind === 'imap' ? emailDomain(email) : label),
+      providerLabel: (detection.label && label) || (kind === 'imap' ? emailDomain(email) : label),
       email,
-      guide,
+      guide: guideAfterRefusal(guide, result.data?.auth_reason),
       imapHost: request.body.imapHost ?? detection.settings?.imapHost ?? null,
       smtpHost: request.body.smtpHost ?? detection.settings?.smtpHost ?? null,
       readOnly,
-    });
+    }));
 
     // It cannot be this provider's app password, so the server would refuse it
     // and count a failed login. Say so first, with the same fix and links a
@@ -380,6 +398,7 @@ function ConnectInbox({ step, refreshStatus, provider, userEmail, goNext, onSeeP
         heldRef.current = null;
       }
       setPhase('form');
+      setTimeout(() => (described.passwordProblem ? passwordRef.current : emailRef.current)?.focus(), 0);
       return;
     }
 
@@ -427,7 +446,7 @@ function ConnectInbox({ step, refreshStatus, provider, userEmail, goNext, onSeeP
   }
 
   const microsoft = isMicrosoftKind(kind);
-  const canSubmit = !(mobile && showChooser) && Boolean(kind) && !microsoft && kind !== 'proton' && isCompleteAddress(email) && password.trim().length > 0
+  const canSubmit = !(mobile && showChooser) && Boolean(kind) && !microsoft && !isUnsupportedKind(kind) && passwordReady && isCompleteAddress(email) && password.trim().length > 0
     && (kind !== 'imap' || Boolean(servers.imapHost.trim() && servers.smtpHost.trim()));
   const serverRows = (
     <div className="onb-servers" data-testid="onb-manual-servers">
@@ -468,8 +487,7 @@ function ConnectInbox({ step, refreshStatus, provider, userEmail, goNext, onSeeP
           inputMode="email"
           spellCheck={false}
           placeholder={t('emailPlaceholder')}
-          // Leave the connector's Connect later action visible above the keyboard.
-          autoFocus={returnTo !== '/onboarding/mobile/inbox' && (!returnTo || !globalThis.matchMedia?.('(max-width: 640px)').matches)}
+          autoFocus={!mobile}
           value={email}
           onChange={(e) => {
             setDetected(null);
@@ -479,6 +497,8 @@ function ConnectInbox({ step, refreshStatus, provider, userEmail, goNext, onSeeP
             setManual(DEFAULT_MANUAL);
             setAdvanced(false);
             setEmail(e.target.value);
+            // Another address may be on an account that does have the option.
+            setAppPasswordAnswer((prev) => (prev?.value === 'no' ? null : prev));
             // A delegated address can have a custom domain. Preserve the
             // explicit work-account choice while its target is edited.
             if (!mobile || choice !== 'microsoft365') setChoice(null);
@@ -514,29 +534,14 @@ function ConnectInbox({ step, refreshStatus, provider, userEmail, goNext, onSeeP
           <div className="onb-chooser" data-testid="onb-chooser">
             <p className="onb-muted">{t('chooseLead')}</p>
             <div className="onb-chips">
-              {CHOOSER_KINDS.map((k) => (
-                <button key={k} type="button" className={`onb-chip-btn${(choice || kind) === k ? ' is-selected' : ''}`} onClick={() => pick(k)} data-kind={k}>
+              {(locale === 'zh' ? CHOICES_ZH : CHOICES).map((k) => (
+                <button key={k} type="button" className={`onb-chip-btn${(choice || imapStart?.choice || kind) === k ? ' is-selected' : ''}`} onClick={() => pick(k)} data-kind={k}>
                   {k === 'mailbox.org' ? k : t(`kinds.${k}`)}
                 </button>
               ))}
             </div>
           </div>
         )}
-
-        {zoho && !(mobile && showChooser) && <>
-          <label className="onb-label" htmlFor="onb-zoho-region">{t('regional.zohoRegionLabel')}</label>
-          <select className="input" id="onb-zoho-region" value={region}
-            onChange={event => changeZoho({ region: event.target.value })}>
-            {ZOHO_REGIONS.map(option => <option key={option.value} value={option.value}>{option.imapHost.replace('imap.', '')}</option>)}
-          </select>
-          <label className="onb-label" htmlFor="onb-zoho-type">{t('regional.zohoAccountTypeLabel')}</label>
-          <select className="input" id="onb-zoho-type" value={accountType}
-            onChange={event => changeZoho({ accountType: event.target.value })}>
-            <option value="personal">{t('regional.zohoPersonal')}</option>
-            <option value="organization">{t('regional.zohoOrganization')}</option>
-          </select>
-          <p className="onb-hint">{t('regional.zohoAccountTypeHint')}</p>
-        </>}
 
         {kind && !(mobile && showChooser) && (
           <ProviderPanel
@@ -546,16 +551,21 @@ function ConnectInbox({ step, refreshStatus, provider, userEmail, goNext, onSeeP
             label={label}
             email={email}
             settings={detection?.settings ?? null}
-            server={serverNames}
+            server={imapStart && !isCompleteAddress(email) ? '' : serverNames}
             guide={guide}
             funnelProvider={funnelProvider}
             onDifferentInbox={differentInbox}
             outlookError={outlookError}
             returnTo={returnTo}
+            appPasswordAnswer={answer}
+            onAppPasswordAnswer={(value) => {
+              setAppPasswordAnswer({ kind, value });
+              if (value === 'yes') setTimeout(() => passwordRef.current?.focus(), 0);
+            }}
           />
         )}
 
-        {kind && !(mobile && showChooser) && !microsoft && kind !== 'proton' && (
+        {kind && !(mobile && showChooser) && !microsoft && !isUnsupportedKind(kind) && passwordReady && (
           <>
             {needsManual && serverRows}
 
@@ -569,7 +579,7 @@ function ConnectInbox({ step, refreshStatus, provider, userEmail, goNext, onSeeP
               </div>
             )}
             <label className="onb-label" htmlFor="onb-mailbox-secret">
-              {t(guide?.secret === 'code' ? 'password.labelCode' : appSecret ? 'password.labelApp' : 'password.labelMailbox')}
+              {t(guide?.secret === 'code' ? 'password.labelCode' : guide?.secret === 'either' ? 'password.labelEither' : appPasswordOnly ? 'password.labelApp' : 'password.labelMailbox')}
             </label>
             <div className="onb-secret">
               <input
@@ -578,14 +588,13 @@ function ConnectInbox({ step, refreshStatus, provider, userEmail, goNext, onSeeP
                 className="input"
                 type={reveal ? 'text' : 'password'}
                 name="onb-mailbox-secret"
-                // iOS can still offer to invent a password here. "one-time-code"
-                // did not stop that and hid the saved passwords people need;
-                // "current-password" offers the MCPEmails login instead.
                 autoComplete="off"
                 spellCheck={false}
                 value={password}
-                onChange={(e) => { setPassword(e.target.value); if (failure?.passwordProblem) setFailure(null); }}
-                aria-invalid={failure?.passwordProblem || undefined}
+                onChange={(e) => {
+                  setPassword(e.target.value);
+                  if (failure?.held) setFailure(null);
+                }}
                 aria-describedby="onb-secret-hint"
                 data-testid="onb-password"
               />
@@ -596,14 +605,14 @@ function ConnectInbox({ step, refreshStatus, provider, userEmail, goNext, onSeeP
             <p id="onb-secret-hint" className="onb-hint">{t('password.spaces')}</p>
             {formatWarning && !failure?.held && (
               <p className="onb-warn" data-testid="onb-format-warning">
-                {kind === 'fastmail' ? t('imap.fastmail') : formatWarning === 'account_password' ? t('password.warnAccount', { provider: label }) : t('password.warnLength')}{' '}
+                {formatWarning === 'account_password' ? t('password.warnAccount', { provider: label }) : t('password.warnLength')}{' '}
                 {t('password.warnNote')}
               </p>
             )}
 
             <p className="onb-trust" data-testid="onb-trust">
               <svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="3" y="7" width="10" height="7" rx="1.5" /><path d="M5.5 7V5a2.5 2.5 0 0 1 5 0v2" /></svg>
-              {appSecret ? t('trust.appPassword') : t('trust.mailboxPassword')}
+              {appPasswordOnly ? t('trust.appPassword') : t('trust.mailboxPassword')}
             </p>
 
             {kind === 'imap' && (
@@ -628,8 +637,6 @@ function ConnectInbox({ step, refreshStatus, provider, userEmail, goNext, onSeeP
             )}
             {failure && (
               <FailurePanel
-                panelRef={failureRef}
-                returnTo={returnTo}
                 failure={failure}
                 failures={failures}
                 kind={kind}

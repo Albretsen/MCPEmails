@@ -257,3 +257,51 @@ Deno.test("OAuth step-up names only real scopes and runs before provider access"
       !requests.includes("address_book_connections"),
   );
 });
+
+Deno.test("production Any Mailbox read rollout advertises saved contact arguments and calendar reads before setup", async () => {
+  const env = ["APP_URL", "CALENDAR_CONTACTS_RELEASE"].map((name) =>
+    [name, Deno.env.get(name)] as const
+  );
+  try {
+    Deno.env.set("APP_URL", "https://mcpemails.com");
+    Deno.env.set("CALENDAR_CONTACTS_RELEASE", "read");
+    policy = enabled;
+    role = "member";
+    const response = await handleToolsList(
+      { jsonrpc: "2.0", method: "tools/list", id: 1 },
+      1,
+      { ...key, name: "OAuth: ChatGPT (2)", scopes: ["read:email"] },
+    );
+    const tools = (response.result as {
+      tools: (Tool & {
+        inputSchema: { properties: Record<string, { enum?: string[] }> };
+      })[];
+    }).tools;
+    const search = tools.find((t) => t.name === "contact_search")!;
+    assertEquals(search.inputSchema.properties.source.enum, [
+      "all",
+      "mail",
+      "address_book",
+    ]);
+    assert("connection_id" in search.inputSchema.properties);
+    assertEquals(
+      tools.map((t) => t.name).filter((name) =>
+        /^(calendar_|address_book_|contact_(?!search))/.test(name)
+      ).sort(),
+      [
+        "address_book_list",
+        "calendar_availability",
+        "calendar_events",
+        "calendar_find_times",
+        "calendar_from_email",
+        "calendar_list",
+        "calendar_prepare",
+      ],
+    );
+  } finally {
+    for (const [name, value] of env) {
+      if (value === undefined) Deno.env.delete(name);
+      else Deno.env.set(name, value);
+    }
+  }
+});

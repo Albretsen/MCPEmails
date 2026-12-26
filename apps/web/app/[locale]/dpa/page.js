@@ -7,6 +7,7 @@ import { metaAlternates, localePath, OG_LOCALE, OG_IMAGE } from '@/i18n/seo';
 import { LEGAL_ENTITY_NAME, LEGAL_ORG_NUMBER, LEGAL_POSTAL_ADDRESS } from '@/lib/email/legal';
 import { Nav, Footer } from '../../../components/marketing/Sections';
 import { DPA_DOCUMENT, DPA_PDF_PATH, dpaPageCopy, fillDpaText } from './content.mjs';
+import { DPA_DOCUMENT_DE } from './content.de.mjs';
 import { requireLocale } from '@/i18n/require-locale';
 import '../../../styles/dpa.css';
 import { pageTitle } from '@/lib/seo/title.mjs';
@@ -15,8 +16,9 @@ import { pageTitle } from '@/lib/seo/title.mjs';
  * The MCPEmails Data Processing Agreement. It forms part of the terms and
  * applies to every customer, so it is public and needs no signature.
  *
- * English is the binding text: every locale renders the same English
- * agreement, with one localized line saying so. Server-rendered from
+ * English is the binding text. German renders a reading translation
+ * (content.de.mjs); every other locale renders the English agreement. One
+ * localized line above the text says which version binds. Server-rendered from
  * content.mjs rather than messages/, so none of this copy is serialised into
  * other pages.
  */
@@ -47,16 +49,16 @@ export async function generateMetadata({ params }) {
 }
 
 /** Fill the entity tokens and link every email address in a string. */
-function Text({ text }) {
-  return fillDpaText(text, ENTITY)
+function Text({ text, entity }) {
+  return fillDpaText(text, entity)
     .split(/([\w.+-]+@mcpemails\.com)/)
     .map((part, i) =>
       i % 2 === 1 ? <a key={i} href={`mailto:${part}`}>{part}</a> : <Fragment key={i}>{part}</Fragment>,
     );
 }
 
-function Block({ block }) {
-  if (block.p) return <p><Text text={block.p} /></p>;
+function Block({ block, entity }) {
+  if (block.p) return <p><Text text={block.p} entity={entity} /></p>;
   if (block.h3) return <h3>{block.h3}</h3>;
   if (block.ol) {
     return (
@@ -64,7 +66,7 @@ function Block({ block }) {
         {block.ol.map((item, i) => (
           <li key={i}>
             {item.label && <strong>{item.label} </strong>}
-            <Text text={item.text} />
+            <Text text={item.text} entity={entity} />
           </li>
         ))}
       </ol>
@@ -79,7 +81,7 @@ function Block({ block }) {
           </thead>
           <tbody>
             {block.table.rows.map((row, i) => (
-              <tr key={i}>{row.map((cell, j) => <td key={j}><Text text={cell} /></td>)}</tr>
+              <tr key={i}>{row.map((cell, j) => <td key={j}><Text text={cell} entity={entity} /></td>)}</tr>
             ))}
           </tbody>
         </table>
@@ -94,6 +96,9 @@ export default async function DpaPage({ params }) {
   requireLocale(locale);
   setRequestLocale(locale);
   const c = dpaPageCopy(locale);
+  const doc = locale === 'de' ? DPA_DOCUMENT_DE : DPA_DOCUMENT;
+  const lang = locale === 'de' ? 'de' : 'en';
+  const entity = locale === 'de' ? { ...ENTITY, address: LEGAL_POSTAL_ADDRESS.replace(/Norway$/, 'Norwegen') } : ENTITY;
 
   return (
     <div className="trust-page">
@@ -102,10 +107,10 @@ export default async function DpaPage({ params }) {
       <section className="pricing-page-hero" style={{ paddingBottom: 32 }}>
         <div className="container" style={{ maxWidth: 800 }}>
           <div className="eye-label">{c.eyebrow}</div>
-          <h1 className="pricing-page-h1" lang="en" style={{ fontSize: 'clamp(32px, 5vw, 48px)' }}>
-            {DPA_DOCUMENT.title}
+          <h1 className="pricing-page-h1" lang={lang} style={{ fontSize: 'clamp(32px, 5vw, 48px)' }}>
+            {doc.title}
           </h1>
-          <p className="dpa-version" lang="en">{DPA_DOCUMENT.versionLine}</p>
+          <p className="dpa-version" lang={lang}>{doc.versionLine}</p>
           {c.notice && <p className="dpa-notice">{c.notice}</p>}
           <p className="dpa-download">
             <a href={DPA_PDF_PATH} download>{c.pdf}</a>
@@ -114,10 +119,10 @@ export default async function DpaPage({ params }) {
       </section>
 
       <section className="section" style={{ paddingTop: 16, paddingBottom: 80 }}>
-        <LegalReader className="dpa-body" lang="en">
-            {DPA_DOCUMENT.sections.map((section) => (
+        <LegalReader className="dpa-body" lang={lang}>
+            {doc.sections.map((section) => (
               <LegalSection className="dpa-section" id={section.id} key={section.id} title={section.h}>
-                {section.blocks.map((block, i) => <Block key={i} block={block} />)}
+                {section.blocks.map((block, i) => <Block key={i} block={block} entity={entity} />)}
               </LegalSection>
             ))}
         </LegalReader>

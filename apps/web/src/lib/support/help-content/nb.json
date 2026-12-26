@@ -85,13 +85,13 @@
     {
       "id": "app-password-required",
       "title": "App-passord kreves (Yahoo, iCloud, Gmail, Zoho)",
-      "summary": "Disse leverandørene avviser det vanlige passordet ditt her. Lag et app-passord og lim det inn.",
+      "summary": "Yahoo, iCloud og Gmail avviser det vanlige passordet ditt her. Lag et app-passord og lim det inn.",
       "keywords": "app-passord app password app-spesifikt applikasjonsspesifikt yahoo icloud apple gmail google zoho totrinnsbekreftelse 2-step verification tofaktor 2fa totrinns mfa",
       "steps": [
-        "Yahoo: Account Security, så Generate app password.",
+        "Yahoo: Account Security, External connections, så Create app password. Mangler det, slår du på totrinnsbekreftelse og laster siden på nytt.",
         "iCloud: account.apple.com, Sign-In and Security, så App-Specific Passwords.",
         "Gmail: slå på totrinnsbekreftelse, og gå til myaccount.google.com/apppasswords.",
-        "Zoho: lag et applikasjonsspesifikt passord, og slå på IMAP i innstillingene til Zoho Mail.",
+        "Zoho: velg Logg inn med Zoho, eller slå på IMAP i innstillingene til Zoho Mail og bruk et applikasjonsspesifikt passord hvis tofaktor er på.",
         "Lim det inn slik det vises. Mellomrom ignoreres."
       ],
       "links": [
@@ -140,7 +140,7 @@
         "Åpne Innbokser i dashbordet og sjekk at postkassen står oppført uten feil. Viser den en feil, koble den til på nytt.",
         "Start en ny chat etter at du har lagt til connectoren. I Claude sjekker du at MCPEmails er slått på under + og Connectors. I ChatGPT skriver du @ og velger Any Mailbox (eller MCPEmails for en egen MCP-server), og nevner den med @ igjen når et oppfølgingsspørsmål trenger e-posten din.",
         "Godkjenn connectoren med den samme MCPEmails-kontoen som har postkassen.",
-        "Assistenten ser bare verktøyene connectoren eller API-nøkkelen har tilgang til. Lot du en tilgang stå uten hake, fjern connectoren og legg den til på nytt.",
+        "Assistenten ser bare verktøyene connectoren eller API-nøkkelen har tilgang til. For å legge til en tilgang åpner du API-nøkler, velger Rediger tilgang på den raden, setter hake ved den og velger Lagre endringer.",
         "Be assistenten liste innboksene dine først. E-post hentes når assistenten ber om den, så ingenting kommer av seg selv."
       ],
       "links": [
@@ -204,8 +204,8 @@
       "summary": "Fjern én postkasse, ett arbeidsområde eller hele kontoen fra dashbordet.",
       "keywords": "koble fra fjern innboks postkasse slett konto arbeidsområde avslutt faresone",
       "steps": [
-        "Postkasse: i Innbokser klikker du på den og velger Koble fra. Den lagrede påloggingen fjernes.",
-        "Arbeidsområde: i Innstillinger, under Arbeidsområde, velger du Slett arbeidsområde.",
+        "Postkasse: i Innbokser klikker du på den, åpner fanen Avansert og velger Koble fra. Den lagrede påloggingen fjernes.",
+        "Arbeidsområde: i Innstillinger, under Faresone, velger du Slett arbeidsområde. Bare eieren kan det, og ikke når det er det eneste arbeidsområdet ditt.",
         "Konto: i Innstillinger, under Faresone, velger du Slett konto. Det kan ikke angres.",
         "Hver av disse avbryter planlagte e-poster som fortsatt venter på å bli sendt fra postkassene som fjernes. Sletter du kontoen, ber vi også Google avslutte tilgangen vår til Gmail-innbokser koblet til med Google-innlogging, og du får en bekreftelse på e-post.",
         "Sletter du kontoen, sies en betalt plan opp med en gang. Ubrukt tid refunderes ikke automatisk: innen 14 dager etter første belastning kan du skrive til oss. Vil du bruke tiden du har betalt for, si opp først og slett senere."

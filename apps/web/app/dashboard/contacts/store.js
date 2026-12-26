@@ -1,3 +1,4 @@
+import { invalidateGrantListings } from '@/lib/mcp/card-listing';
 import 'server-only';
 import {grantRows,keySnapshot} from './key-selection.mjs';
 import {authorizationOptions, canConnect} from '../provider-setup.mjs';
@@ -8,7 +9,8 @@ import { decryptToken, encryptToken } from '@/lib/crypto';
 import { outlookAuthorizeEndpoint, outlookTokenEndpoint } from '@/lib/email-providers/outlook-oauth';
 import { recordCalendarAudit, calendarAvailable, context, googleCallback, callback } from '../calendars/store';
 import { parseVcf, MAX_VCF_BYTES } from '../../../../../supabase/functions/mcp-server/contacts/vcf.ts';
-import { reviewSummary, mayWrite, mayConnect, pendingMatches, scope, validGrant } from './policy.mjs';
+import { googleConnectionsClient } from '../../../../../supabase/functions/mcp-server/google-connections-client.ts';
+import { consentOptions, reviewSummary, mayWrite, mayConnect, pendingMatches, scope, validGrant } from './policy.mjs';
 
 import { recordWorkspaceAuditEvent } from '@/lib/workspace/audit-events';
 import { accessChange, accountProof, mayReauthorize, upgradeOptions } from './access.mjs';
@@ -27,15 +29,19 @@ export async function save(ctx, key, label, provider, credentials) {
   if (!rows.length) return false;
   // One atomic insert. Each key retains independent revocation and review binding.
   const { error } = await ctx.db.from('address_book_connections').insert(rows);
-  if (!error) await recordCalendarAudit(ctx, 'address_book_connected');
+  if (!error) {
+    await invalidateGrantListings(ctx, rows.map(row => row.api_key_id));
+    await recordCalendarAudit(ctx, 'address_book_connected');
+  }
   return !error;
 }
 
-export async function consent(ctx, key, label, provider, options = {}, replacement = null) {
+export async function consent(ctx, key, label, provider, requested = {}, replacement = null) {
+  const options = consentOptions(provider, requested);
   if (!replacement && !await canConnect(ctx,'contacts',provider)) return null;
   if (!scope(provider,options) || (options.write && !mayWrite(ctx,key,provider))) return null;
   const google = provider === 'google';
-  const client_id = google ? process.env.GMAIL_CLIENT_ID : process.env.OUTLOOK_CLIENT_ID;
+  const client_id = google ? googleConnectionsClient(name => process.env[name])?.id : process.env.OUTLOOK_CLIENT_ID;
   if (!client_id || !ctx?.rollout.contact(provider) || !mayConnect(ctx, key, label, provider) || provider === 'carddav') return null;
   const state = (google ? 'gcontacts.' : 'contacts.') + randomBytes(32).toString('base64url');
   const verifier = randomBytes(48).toString('base64url');
@@ -64,6 +70,7 @@ async function updateAccess(ctx, book, write, credentials, reauthorize = false) 
     .match({...ctx.owner,id:book.id,provider:book.provider,api_key_id:book.api_key_id,
       grant_revision:book.grant_revision,writes:reauthorize ? write : !write}).select('id').maybeSingle();
   if (!data) return false;
+  await invalidateGrantListings(ctx, [book.api_key_id]);
   await recordWorkspaceAuditEvent(ctx.db,{workspaceId:ctx.owner.workspace_id,actorUserId:ctx.owner.user_id,
     kind:'address_book_connected',details:{operation:reauthorize ? 'reauthorize' : 'change_access',writes:write}});
   return true;
@@ -123,13 +130,16 @@ export async function contactCallback(request, provider) {
     if (pending.replacement) target.searchParams.set('status',params.get('error') === 'access_denied' ? 'unchanged' : 'accessError');
     if (!code) throw new Error();
     const google = provider === 'google';
+    const client = google ? googleConnectionsClient(name => process.env[name]) :
+      {id:process.env.OUTLOOK_CLIENT_ID, secret:process.env.OUTLOOK_CLIENT_SECRET};
+    if (!client) throw new Error();
     const response = await fetch(google ? 'https://oauth2.googleapis.com/token' : outlookTokenEndpoint(), {
       method: 'POST', redirect: 'error', signal: AbortSignal.timeout(8000),
       body: new URLSearchParams({
         code, code_verifier: pending.verifier, grant_type: 'authorization_code',
         redirect_uri: google ? googleCallback : callback,
-        client_id: google ? process.env.GMAIL_CLIENT_ID : process.env.OUTLOOK_CLIENT_ID,
-        client_secret: google ? process.env.GMAIL_CLIENT_SECRET : process.env.OUTLOOK_CLIENT_SECRET,
+        client_id: client.id,
+        client_secret: client.secret,
         ...(google ? {} : {scope: scope(provider,pending.options)}),
       }),
     });

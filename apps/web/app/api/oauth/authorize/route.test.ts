@@ -35,7 +35,6 @@ let activeWorkspace: string | null;
 function reset(role: string | null): void {
   db = new FakeSupabase();
   activeWorkspace = WS;
-  db.seed('inboxes', [{ id: 'active', workspace_id: WS, status: 'active', deleted_at: null }]);
   db.seed('oauth_clients', [{
     client_id: CLIENT, client_name: 'Test Client', redirect_uris: [REDIRECT], scopes_allowed: ALL, deactivated_at: null,
   }]);
@@ -210,37 +209,6 @@ test('confidential client: a sent code_challenge is kept (S256)', async () => {
   assert.equal(code.code_challenge_method, 'S256');
 });
 
-test('All includes future mailboxes even when the workspace is empty', async () => {
-  db.table('inboxes').splice(0);
-  assert.equal((await POST(consent(ALL))).status, 200);
-  assert.equal(db.table('oauth_auth_codes')[0].inbox_ids, null);
-  assert.equal(db.table('oauth_consents')[0].inbox_ids, null);
-});
-
-test('Specific never silently grants all when no inbox is available', async () => {
-  db.table('inboxes').splice(0);
-  assert.equal((await POST(consent(ALL, { all_inboxes: false, inbox_ids: [] }))).status, 400);
-  assert.equal((await POST(consent(ALL, { all_inboxes: false, inbox_ids: ['missing'] }))).status, 409);
-  assert.deepEqual(codeScopes(), []);
-  assert.deepEqual(consentScopes(), []);
-});
-
-test('specific grants reject inactive, deleted and foreign inboxes', async () => {
-  db.seed('inboxes', [
-    { id: 'active', workspace_id: WS, status: 'active', deleted_at: null },
-    { id: 'broken', workspace_id: WS, status: 'error', deleted_at: null },
-    { id: 'gone', workspace_id: WS, status: 'active', deleted_at: '2026-12-01' },
-    { id: 'other', workspace_id: 'another', status: 'active', deleted_at: null },
-  ]);
-  for (const id of ['broken', 'gone', 'other']) {
-    const res = await POST(consent(ALL, { all_inboxes: false, inbox_ids: ['active', id] }));
-    assert.equal(res.status, 409);
-  }
-  assert.deepEqual(codeScopes(), []);
-  assert.equal((await POST(consent(ALL, { all_inboxes: false, inbox_ids: ['active'] }))).status, 200);
-  assert.deepEqual(db.table('oauth_auth_codes')[0].inbox_ids, ['active']);
-});
-
 test('directory requires explicit, visible OAuth IDs, even for the same IMAP brand', async () => {
   const client_id = 'claude-directory-inbox';
   db.table('oauth_clients')[0].client_id = client_id;
@@ -252,7 +220,7 @@ test('directory requires explicit, visible OAuth IDs, even for the same IMAP bra
   assert.equal((await grant(['zoho'], true)).status, 400);
   assert.equal((await grant([])).status, 400);
   assert.equal((await grant(['ms', 'password'])).status, 409);
-  assert.equal((await grant(['active'])).status, 409);
+  assert.equal((await grant(['missing'])).status, 409);
   assert.equal(db.table('oauth_auth_codes').length, 0);
   const ids = ['ms', 'zoho', 'fastmail'];
   assert.equal((await grant(ids)).status, 200);

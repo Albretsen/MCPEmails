@@ -56,8 +56,8 @@
       "p": "TIM issues no separate password for mail programs. Sign in with the address written out in full, including the domain, and the password you use at mail.tim.it. If you have forgotten it, TIM's <b>Recupera Username e Password</b> page resets it, provided a recovery mobile number is set on the mailbox; without one, TIM asks for a signed form and a copy of an ID."
     },
     {
-      "h": "Paste the address and password into MCPEmails",
-      "p": "Choose IMAP / SMTP, enter the full address, and enter the password. The hosts, the STARTTLS ports and the security mode are prefilled from the verified values on this page for your domain. Then drop https://mcpemails.com/api/mcp into Claude, Cursor or ChatGPT, authorize, and your agent has the inbox."
+      "h": "Test one inbox",
+      "p": "Choose IMAP / SMTP, enter the full address, and enter the password. The hosts, the STARTTLS ports and the security mode are prefilled from the verified values on this page for your domain. In ChatGPT, connect <b>Any Mailbox</b>. In Claude, add https://mcpemails.com/api/mcp as a custom connector. Choose read-only access and ask “Which inboxes can you see? List the three newest subjects in my Inbox.”"
     }
   ],
   "gotchas": [

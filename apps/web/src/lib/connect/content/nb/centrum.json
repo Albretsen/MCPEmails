@@ -55,8 +55,8 @@
       "p": "Bruker du <b>dvoufaktorové ověření</b>, avvises kontopassordet ditt av e-postprogrammer. Åpne seksjonen <b>Dvoufaktorové ověření</b> i nettinnstillingene og generer et applikasjonspassord der; mobilversjonen av postkassen og appen tilbyr det ikke. Bruk den verdien i MCPEmails. Med tofaktor av er det vanlige Centrum-passordet ditt påloggingen."
     },
     {
-      "h": "Lim adressen og passordet inn i MCPEmails",
-      "p": "Velg IMAP / SMTP, skriv inn hele adressen med domene, og lim inn det passordet som gjelder. Vertene og portene er forhåndsutfylt for centrum.cz-, atlas.cz- og volny.cz-adresser. Lim så https://mcpemails.com/api/mcp inn i Claude, Cursor eller ChatGPT, autoriser, så har agenten innboksen."
+      "h": "Test tilgangen",
+      "p": "Velg IMAP / SMTP, skriv inn hele adressen med domene, og lim inn det passordet som gjelder. Vertene og portene er forhåndsutfylt for centrum.cz-, atlas.cz- og volny.cz-adresser. Velg Any Mailbox i ChatGPT. I Claude legger du til https://mcpemails.com/api/mcp som en egendefinert kobling. Gi bare lesetilgang først, og spør hvilke innbokser som er tilgjengelige."
     }
   ],
   "gotchas": [

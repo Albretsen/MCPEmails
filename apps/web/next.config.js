@@ -124,56 +124,44 @@ const path = require('path');
 // `beforeFiles` matters: without it the request would first match the
 // app/api/[[...unmatched]] catch-all and 404. proxy.ts excludes api/mcp in its
 // matcher, so no session or CSP work runs on these requests either.
-// Never inherit the legacy MCP_EDGE_URL (possibly pinned to Virginia) on
-// staging. Build from the same project as Auth, and reject a production URL.
-const staging = process.env.APP_ENV === 'staging' ||
-  process.env.NEXT_PUBLIC_APP_ENV === 'staging' ||
-  process.env.NEXT_PUBLIC_APP_URL?.replace(/\/+$/, '') === 'https://staging.mcpemails.com' ||
-  process.env.VERCEL_GIT_COMMIT_REF === 'staging';
-const project = process.env.NEXT_PUBLIC_SUPABASE_URL?.replace(/\/+$/, '') || '';
-const selfHosted = process.env.EU_SELF_HOSTED === '1';
-const direct = process.env.EU_DIRECT_STAGING === '1';
-if (direct && (selfHosted || process.env.VERCEL || process.env.VERCEL_REGION || process.env.VERCEL_ENV ||
-    process.env.APP_ENV !== 'staging' || process.env.NEXT_PUBLIC_APP_ENV !== 'staging' ||
-    project !== 'https://staging.mcpemails.com' || process.env.NEXT_PUBLIC_SUPABASE_URL !== project ||
-    process.env.NEXT_PUBLIC_APP_URL !== project || !process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY)) {
-  throw new Error('Direct staging requires the dedicated staging origin and backend');
+// Keep `?forceFunctionRegion=us-east-1` on any MCP_EDGE_URL override: it pins
+// the function to the region it has always run in.
+// MCP_EU_ROUTING=1 moves it to Frankfurt (docs/runbooks/eu-processing.md). An
+// old MCP_EDGE_URL may still pin Virginia, so it is ignored in that mode.
+const euMail = process.env.MCP_EU_ROUTING === '1';
+const mailProject = process.env.NEXT_PUBLIC_SUPABASE_URL?.replace(/\/+$/, '');
+const mailOrigin = process.env.NEXT_PUBLIC_APP_URL?.replace(/\/+$/, '');
+const prodProject = 'https://swvaxorwumispmjaaszb.supabase.co';
+if (euMail) {
+  const valid = process.env.APP_ENV === 'staging'
+    ? mailOrigin === 'https://staging.mcpemails.com' && mailProject !== prodProject &&
+      /^https:\/\/[a-z0-9]+\.supabase\.co$/.test(mailProject || '')
+    : mailOrigin === 'https://mcpemails.com' && mailProject === prodProject;
+  if (!valid) throw new Error('MCP_EU_ROUTING requires a matching app and project');
 }
-if (selfHosted && (process.env.VERCEL || process.env.VERCEL_REGION ||
-    process.env.APP_ENV !== 'staging' || process.env.NEXT_PUBLIC_APP_ENV !== 'staging' ||
-    !['https://localhost:18443', 'https://eu-staging.mcpemails.com'].includes(project) ||
-    process.env.NEXT_PUBLIC_APP_URL !== project || !process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY)) {
-  throw new Error('Isolated staging requires matching HTTPS app and Supabase origins');
-}
-if (staging && !selfHosted && !direct && (!/^https:\/\/[a-z0-9]{20}\.supabase\.co$/.test(project) ||
-    project === 'https://swvaxorwumispmjaaszb.supabase.co')) {
-  throw new Error('Staging requires a non-production NEXT_PUBLIC_SUPABASE_URL');
-}
-// Hosted builds must use the same project as the Edge region guard.
-// Keep isolated local test projects usable without Vercel or the hosted origin.
-const hostedStaging = staging && !direct && (process.env.VERCEL || process.env.VERCEL_GIT_COMMIT_REF === 'staging' ||
-  process.env.NEXT_PUBLIC_APP_URL?.replace(/\/+$/, '') === 'https://staging.mcpemails.com');
-if (hostedStaging && project !== 'https://wwsstwvvkjfqmuuasecu.supabase.co') {
-  throw new Error('Hosted staging requires the approved NEXT_PUBLIC_SUPABASE_URL');
-}
-if (staging && process.env.VERCEL && (process.env.APP_ENV !== 'staging' ||
-    process.env.NEXT_PUBLIC_APP_ENV !== 'staging')) {
-  throw new Error('Vercel staging requires both APP_ENV and NEXT_PUBLIC_APP_ENV set to staging');
-}
-// Explicit opt-in on the hosted production project. Do not inherit a legacy
-// MCP_EDGE_URL override when routing production mail to Frankfurt.
-const euProduction = process.env.MCP_EU_ROUTING === '1';
-if (euProduction && (staging || project !== 'https://swvaxorwumispmjaaszb.supabase.co' ||
-    process.env.NEXT_PUBLIC_APP_URL?.replace(/\/+$/, '') !== 'https://mcpemails.com')) {
-  throw new Error('MCP_EU_ROUTING requires the hosted production project and origin');
-}
-const MCP_EDGE_URL = staging || euProduction
-  ? `${project}/functions/v1/mcp-server/web?forceFunctionRegion=eu-central-1`
+const MCP_EDGE_URL = euMail
+  ? `${mailProject}/functions/v1/mcp-server/web?forceFunctionRegion=eu-central-1`
   : process.env.MCP_EDGE_URL ||
-    'https://swvaxorwumispmjaaszb.supabase.co/functions/v1/mcp-server/web?forceFunctionRegion=us-east-1';
+  'https://swvaxorwumispmjaaszb.supabase.co/functions/v1/mcp-server/web?forceFunctionRegion=us-east-1';
 if (!/^https:\/\/[^/]+\/\S*$/.test(MCP_EDGE_URL)) {
   throw new Error(`MCP_EDGE_URL must be an absolute https URL, got: ${MCP_EDGE_URL}`);
 }
+
+// ---------------------------------------------------------------------------
+// inbox.mcpemails.com: the second connector's own host, on this same project
+// ---------------------------------------------------------------------------
+// Every path on that host is served by app/inbox-host, except /mcp, which goes
+// to its own Edge Function. A main-site path does not exist there. The table is
+// the one in supabase/functions/mcp-server/inbox-surface.ts, which this file
+// cannot import; src/lib/inbox-host/hosting.test.ts compares the two.
+const inboxOrigin = {
+  'https://mcpemails.com': 'https://inbox.mcpemails.com',
+  'https://staging.mcpemails.com': 'https://inbox-staging.mcpemails.com',
+}[mailOrigin || ''] || 'http://inbox.localhost:3000';
+/** @type {import('next/dist/lib/load-custom-routes').RouteHas[]} */
+const inboxHost = [{ type: 'host', value: new URL(inboxOrigin).hostname.replaceAll('.', '\\.') }];
+// The only files that host shares with the main site: the icons.
+const inboxPath = '/:path((?!(?:favicon\\.svg|favicon\\.ico|apple-touch-icon\\.png|icon\\.png)$).+)';
 
 // ---------------------------------------------------------------------------
 // Growth cache generation
@@ -222,7 +210,7 @@ const invoiceOcrFiles = [
 
 /** @type {import('next').NextConfig} */
 const nextConfig = {
-  ...(selfHosted || direct ? { output: /** @type {const} */ ('standalone'), experimental: { cpus: 2 } } : {}),
+  poweredByHeader: false,
   // Worker threads resolve these files themselves, outside Next's module graph.
   // Trace only the offline runtime and model in the two collection functions.
   outputFileTracingRoot: path.resolve(__dirname, '../..'),
@@ -269,13 +257,10 @@ const nextConfig = {
   // Allow Next.js to optimise images served from Supabase Storage.
   // Supabase project storage domains follow the pattern <ref>.supabase.co.
   images: {
-    // Never let a staging image request leave the selected project.
-    ...(staging ? { maximumRedirects: 0 } : {}),
-    remotePatterns: selfHosted || direct ? [] : [
+    remotePatterns: [
       {
         protocol: 'https',
-        hostname: staging ? new URL(project).hostname : '**.supabase.co',
-        ...(staging ? { port: '' } : {}),
+        hostname: '**.supabase.co',
         pathname: '/storage/v1/object/public/**',
       },
     ],
@@ -314,6 +299,11 @@ const nextConfig = {
         // Never let the edge cache a rewritten /api/mcp response: every MCP
         // call is authenticated and per-user.
         source: '/api/mcp',
+        headers: [{ key: 'x-vercel-enable-rewrite-caching', value: '0' }],
+      },
+      {
+        source: '/mcp',
+        has: inboxHost,
         headers: [{ key: 'x-vercel-enable-rewrite-caching', value: '0' }],
       },
       {
@@ -366,41 +356,62 @@ const nextConfig = {
   // because the redirect declaring it lived in the same dead repo-root
   // vercel.json as the HSTS value above.
   async rewrites() {
-    // Direct TLS sends /api/mcp to the private mail service before Next.js.
-    // A bypass of that front door must hit the existing unmatched API route.
-    if (selfHosted || direct) return { beforeFiles: [], afterFiles: [], fallback: [] };
+    /** @type {import('next/dist/lib/load-custom-routes').RouteHas[]} */
+    const unpinned = [
+      { type: 'header', key: 'x-region' },
+      { type: 'query', key: 'forceFunctionRegion' },
+    ];
     return {
-      // A caller-supplied routing control must miss the rewrite entirely.
-      // The API catch-all returns 404 without forwarding the request.
-      beforeFiles: staging || euProduction
-        ? [{
-            source: '/api/mcp',
-            missing: [
-              { type: 'header', key: 'x-region' },
-              { type: 'query', key: 'forceFunctionRegion' },
-            ],
-            destination: MCP_EDGE_URL,
-          }, ...(staging ? [{
-            // Keep the original lab URL and analytics exclusions while using
-            // the marketing layout for the English homepage sections.
-            source: '/lab/air-final',
-            has: [{ type: 'query', key: 'layout', value: 'launch' }],
-            destination: '/en/lab/air-final',
-          }] : [])]
-        : [{ source: '/api/mcp', destination: MCP_EDGE_URL }],
-      afterFiles: [],
+      beforeFiles: [
+        ...(mailProject ? [
+          {
+            source: '/mcp', has: inboxHost, missing: unpinned,
+            destination: `${mailProject}/functions/v1/mcp-inbox/web?forceFunctionRegion=eu-central-1`,
+          },
+          { source: '/', has: inboxHost, destination: '/inbox-host' },
+          { source: inboxPath, has: inboxHost, destination: '/inbox-host/:path' },
+        ] : []),
+        {
+          source: '/api/mcp',
+          ...(euMail ? { missing: unpinned } : {}),
+          destination: MCP_EDGE_URL,
+        },
+      ],
+      afterFiles: [
+        // Markdown copies of the reference pages, at the page's own address
+        // plus .md. src/lib/llms/markdown-paths.mjs decides which exist.
+        ...['/:a(docs|developers|self-hosting|help)', '/:a(docs|connect)/:b([a-z0-9-]+)', '/:a(connect)/:b([a-z0-9-]+)/:c(calendar|contacts)']
+          .map((source) => ({
+            source: `${source}\\.md`,
+            missing: inboxHost,
+            destination: `/data/pages${source.replace(/\([^)]*\)/g, '')}`,
+          })),
+      ],
       fallback: [],
     };
   },
 
   async redirects() {
     return [
-      { source: '/home', destination: '/', permanent: true },
+      { source: '/home', missing: inboxHost, destination: '/', permanent: true },
       // /docs/claude covers claude.ai and Claude Desktop on one page, but
       // Google ranks the guessed /docs/claude-desktop URL (a 404) for "MCP
       // servers for Claude Desktop email". Send it, in every locale, there.
-      { source: '/docs/claude-desktop', destination: '/docs/claude', permanent: true },
-      { source: '/:locale(nb|es|fr|de|zh|pt|ja|it|ko)/docs/claude-desktop', destination: '/:locale/docs/claude', permanent: true },
+      { source: '/docs/claude-desktop', missing: inboxHost, destination: '/docs/claude', permanent: true },
+      { source: '/:locale(nb|es|fr|de|zh|pt|ja|it|ko)/docs/claude-desktop', missing: inboxHost, destination: '/:locale/docs/claude', permanent: true },
+      // Microsoft, Fastmail and Zoho return to this host's registered callbacks,
+      // and Supabase to /auth/callback. A sign-in that started on the inbox host
+      // goes on there, query and all: its cookies are there. The state has a
+      // shape no other flow makes (src/lib/inbox-host/provider-state.ts).
+      {
+        source: '/auth/:provider(outlook|fastmail|zoho)/callback',
+        has: [{ type: 'query', key: 'state', value: 'inbox-(?:switch-)?[0-9a-f]{64}' }],
+        missing: inboxHost, destination: `${inboxOrigin}/auth/:provider/callback`, permanent: false,
+      },
+      {
+        source: '/auth/callback', has: [{ type: 'query', key: 'inbox', value: '1' }],
+        missing: inboxHost, destination: `${inboxOrigin}/auth/callback`, permanent: false,
+      },
     ];
   },
 };

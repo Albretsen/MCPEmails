@@ -23,7 +23,7 @@ export function BookName({book,subtitle}) {
 
 export function Submit({children,className='book-primary',...props}) {
   const {pending}=useFormStatus();
-  return <button className={className} type="submit" {...props} disabled={pending} aria-busy={pending}><BusyLabel busy={pending}>{children}</BusyLabel></button>;
+  return <button className={className} type="submit" {...props} disabled={pending || props.disabled} aria-busy={pending}><BusyLabel busy={pending}>{children}</BusyLabel></button>;
 }
 
 export function Modes({t,value,onChange,name,label,disabled}) {

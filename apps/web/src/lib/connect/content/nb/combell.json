@@ -48,8 +48,8 @@
       "p": "Fortsatt under <b>Mailboxes</b> klikker du <b>Manage</b> ved siden av adressen og bruker <b>Edit password</b>. Webmailen tilbyr det samme under <b>Settings</b>, <b>Password</b>. Dette postkassepassordet er det IMAP sjekker, ikke My Combell-innloggingen din."
     },
     {
-      "h": "Skriv dem inn i MCPEmails og lim MCP-URL-en inn i AI-en din",
-      "p": "Velg IMAP / SMTP, skriv inn hele adressen, for eksempel info@uwbedrijf.be, og postkassepassordet. Vertene <code>imap.mailprotect.be</code> og <code>smtp-auth.mailprotect.be</code> er forhåndsutfylt med 993 og 465 og ble bekreftet via en direkte TLS-tilkobling. Lim så https://mcpemails.com/api/mcp inn i Claude, Cursor eller ChatGPT, godkjenn, og agenten din har postkassen."
+      "h": "Test tilgangen",
+      "p": "Velg IMAP / SMTP, skriv inn hele adressen, for eksempel info@uwbedrijf.be, og postkassepassordet. Vertene <code>imap.mailprotect.be</code> og <code>smtp-auth.mailprotect.be</code> er forhåndsutfylt med 993 og 465 og ble bekreftet via en direkte TLS-tilkobling. Velg Any Mailbox i ChatGPT. I Claude legger du til https://mcpemails.com/api/mcp som en egendefinert kobling. Gi bare lesetilgang først, og spør hvilke innbokser som er tilgjengelige."
     }
   ],
   "gotchas": [

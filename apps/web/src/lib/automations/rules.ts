@@ -600,6 +600,10 @@ export function labelTargetFor(provider: string | null, label: string): Validati
   const trimmed = label.trim();
   if (!trimmed) return fail('Enter the label to apply to matching mail.');
   if (provider === null || provider === 'gmail') {
+    // Gmail's own Trash label: adding it deletes the message (label-target.ts).
+    if (trimmed.toLowerCase() === 'trash') {
+      return fail('On Gmail the label Trash deletes the message. Choose another label.');
+    }
     return { ok: true, value: { kind: 'label', applied_as: trimmed, transformed: false } };
   }
   if (provider === 'outlook') {

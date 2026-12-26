@@ -43,8 +43,8 @@
       "p": "Krystal 邮箱使用为地址本身设置的密码进行认证，而不是你的 Krystal 客户区登录密码。在共享主机上，请在 Email Accounts 中该地址所在行点击 <b>Manage</b> 设置密码。然后在 MCPEmails 中输入它，用户名为完整地址，服务器为你复制的主机名。"
     },
     {
-      "h": "将 MCP URL 粘贴到你的 AI",
-      "p": "把 https://mcpemails.com/api/mcp 粘贴到 Claude、Cursor 或 ChatGPT 中，完成授权，代理便拥有该收件箱。"
+      "h": "测试访问权限",
+      "p": "在 ChatGPT 中选择 Any Mailbox。在 Claude 中将 https://mcpemails.com/api/mcp 添加为自定义连接器。先授予只读权限，再询问可以访问哪些邮箱。"
     }
   ],
   "gotchas": [

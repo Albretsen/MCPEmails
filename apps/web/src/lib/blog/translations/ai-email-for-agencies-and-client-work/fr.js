@@ -16,7 +16,7 @@ L'espace de travail est l'unité de séparation. Les boîtes, les membres, les c
 
 Acme et Bolt ont chacun une adresse support@. Avant la réunion avec Acme, ouvrez une nouvelle conversation avec la seule connexion Acme active et demandez la liste des boîtes accessibles. Si Bolt apparaît, vérifiez la connexion et l’espace de travail avant de demander un résumé. Réservez une autre conversation à Bolt pour éviter de reprendre les réponses précédentes dans le compte rendu suivant.
 
-Avoir plusieurs espaces de travail est une fonction **Business**. Business est facturé pour chaque personne qui connecte une boîte, et quelqu'un qui travaille dans plusieurs de vos espaces ne compte qu'une fois. Une personne sans boîte à elle ne coûte rien, et les boîtes partagées avec l'équipe viennent en lot inclus, avec un tarif par boîte au-delà. L'abonnement est rattaché à votre compte et non à un espace, donc un seul abonnement Business couvre tous les espaces clients que vous créez. Nommez chacun d'après le client, n'y connectez que les boîtes de ce client, et passez de l'un à l'autre depuis la barre latérale du tableau de bord.
+Avoir plusieurs espaces de travail est une fonction **Business**. Les membres ne coûtent rien de plus. Un lot de boîtes est inclus, avec un tarif par boîte au-delà. L'abonnement est rattaché à votre compte et non à un espace, donc un seul abonnement Business couvre tous les espaces clients que vous créez. Nommez chacun d'après le client, n'y connectez que les boîtes de ce client, et passez de l'un à l'autre depuis la barre latérale du tableau de bord.
 
 En dessous de Business, les formules sont pour une personne dans un seul espace : **Pro** pour qui gère une activité professionnelle sur plusieurs boîtes, **Personal** pour quelques-unes, **Free** pour une seule. C'est moins cher, et toutes les boîtes partagent le même rayon d'impact. Les tarifs et le nombre de boîtes à jour sont sur la page des [tarifs](/pricing), et la [matrice des fournisseurs](/docs/providers) détaille chaque fournisseur.
 
@@ -65,7 +65,11 @@ Ajoutez des capacités une portée à la fois, quand une tâche l'exige. Accorde
 
 ## Le blocage avant envoi
 
-Choisissez la relecture dans le tableau de bord ou via une fiche dans la conversation. Les deux modes retiennent l’envoi jusqu’à la validation par une personne connectée. Une simple confirmation dans la conversation ne suffit pas. Pour une boîte d’entreprise, le propriétaire de l’espace ou un administrateur décide. Pour une boîte privée, seul son titulaire décide. Accordez un accès en lecture à la personne chargée de relire le texte pour l’entreprise. Consultez la [validation avant envoi](/blog/approve-ai-agent-email-sends).
+Pour le courrier qui parvient au client d’un client, réglez la règle d’envoi de cette boîte sur **Vérifier avant l’envoi**. Ce réglage retient l’envoi d’un assistant jusqu’à la validation par une personne connectée, et **Afficher la carte de vérification dans le chat** ajoute une carte dans la conversation. **Confirmer dans le chat** seul laisse la décision d’envoi à l’assistant.
+
+Pour une boîte d’entreprise, le propriétaire de l’espace ou un administrateur décide. Pour une boîte privée, seul son titulaire décide. Donnez à la personne chargée de relire un accès à la boîte d’entreprise pour qu’elle puisse examiner le contenu.
+
+Pour un relecteur qui a accès à la boîte, l’écran de vérification affiche l’expéditeur, les destinataires À et Cc, le nombre d’éventuels destinataires Cci, l’objet, les pièces jointes et le texte, le HTML étant affiché sous forme de source et non rendu. Une demande en attente expire après 1 jour, sauf si un propriétaire ou un administrateur modifie ce délai sous **Réglages** sur la page **Approbations**. Le blocage fonctionne avec toutes les formules, y compris Gratuit. Pour en savoir plus, consultez la [validation avant envoi](/blog/approve-ai-agent-email-sends).
 
 ## Les boîtes partagées comme support@ et billing@
 
@@ -87,7 +91,7 @@ Répétez-le avant d'en avoir besoin. Chaque point est une action dans le tablea
 - **Déconnecter la boîte.** Vérifiez les tâches en attente à la fin de la mission.
 - **Révoquer aussi chez le fournisseur.** Demandez au client de supprimer le mot de passe d'application ou de retirer l'autorisation Microsoft. Ce chemin ne passe pas par vous, et c'est précisément ce qui rassure.
 
-Il n'existe pas de transfert de propriété : vous ne pouvez donc pas remettre un espace de travail à la fin d'un projet. Un client qui reprend son courrier en interne ouvre son propre compte et connecte ses propres boîtes.
+Vous pouvez remettre un espace de travail à la fin d'un projet. Sur la page **Membres**, choisissez la personne du client sous **Nouveau propriétaire** et cliquez sur **Nommer propriétaire**. Vous devenez administrateur et pouvez ensuite quitter l'espace. Mettez-vous d'abord d'accord sur qui paie la formule. Un client qui préfère repartir de zéro ouvre son propre compte et connecte ses propres boîtes.
 
 ## Ce que vous pouvez et ne pouvez pas promettre à un client
 

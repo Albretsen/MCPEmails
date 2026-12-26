@@ -27,7 +27,7 @@
   },
   "method": {
     "title": "Comment Microsoft 365 se connecte : connexion Microsoft, parfois avec approbation de l'administrateur",
-    "body": "Microsoft 365 se connecte via <b>Microsoft Graph</b> avec OAuth 2.0, et non par IMAP. Vous vous identifiez sur la page de Microsoft et approuvez les autorisations demandées par MCPEmails : lire et modifier les e-mails (<b>Mail.ReadWrite</b>), envoyer des e-mails (<b>Mail.Send</b>), rester connecté (<b>offline_access</b>) ainsi que votre profil de base et votre adresse e-mail. Microsoft présente MCPEmails comme provenant d'un éditeur vérifié. C'est votre organisation qui décide si vous pouvez approuver ces autorisations vous-même. Depuis fin 2025, la stratégie de consentement par défaut de Microsoft ne permet plus aux utilisateurs ordinaires d'approuver des autorisations de messagerie pour une application : dans beaucoup d'organisations, la première personne qui se connecte se voit donc demander l'approbation d'un administrateur. Un administrateur approuve une fois pour toute l'organisation, pas une fois par personne."
+    "body": "Microsoft 365 se connecte via <b>Microsoft Graph</b> avec OAuth 2.0, et non par IMAP. Vous vous identifiez sur la page de Microsoft et approuvez les autorisations demandées par MCPEmails : lire et modifier les e-mails (<b>Mail.ReadWrite</b>), envoyer des e-mails (<b>Mail.Send</b>), rester connecté (<b>offline_access</b>) ainsi que votre profil de base et votre adresse e-mail. Pour une boîte partagée ou déléguée, MCPEmails demande à la place <b>Mail.ReadWrite.Shared</b> et <b>Mail.Send.Shared</b>. Microsoft présente MCPEmails comme provenant d'un éditeur vérifié. C'est votre organisation qui décide si vous pouvez approuver ces autorisations vous-même. Depuis fin 2025, la stratégie de consentement par défaut de Microsoft ne permet plus aux utilisateurs ordinaires d'approuver des autorisations de messagerie pour une application : dans beaucoup d'organisations, la première personne qui se connecte se voit donc demander l'approbation d'un administrateur. Un administrateur approuve une fois pour toute l'organisation, pas une fois par personne."
   },
   "setup": [
     {
@@ -43,8 +43,8 @@
       "p": "Si Microsoft vous laisse approuver, acceptez les autorisations et la boîte se connecte. Si votre organisation exige l'approbation d'un administrateur, le tableau de bord vous donne un lien d'approbation à envoyer à votre administrateur informatique. Votre administrateur l'ouvre, se connecte avec Microsoft et approuve l'application une fois pour toute l'organisation ; il n'a pas besoin d'un compte MCPEmails. Cliquez ensuite à nouveau sur Se connecter avec Microsoft."
     },
     {
-      "h": "Collez l'URL MCP dans votre IA",
-      "p": "Ajoutez https://mcpemails.com/api/mcp dans Claude, Cursor ou ChatGPT, autorisez l'accès, et votre agent dispose de la boîte."
+      "h": "Tester l’accès",
+      "p": "Dans ChatGPT, choisissez Any Mailbox. Dans Claude, ajoutez https://mcpemails.com/api/mcp comme connecteur personnalisé. Accordez un accès en lecture seule et demandez quelles boîtes sont accessibles."
     }
   ],
   "gotchas": [
@@ -68,7 +68,7 @@
   "limits": [
     "Outlook organise les e-mails en dossiers, y compris des dossiers imbriqués. Les outils de libellés sont réservés à Gmail, mais l'action de libellé d'une automatisation applique une catégorie Outlook au message.",
     "Microsoft Graph ne peut pas combiner une recherche textuelle avec les filtres non lu, pièce jointe, suivi ou date. Lorsqu'une recherche contient du texte, ces filtres ne sont pas appliqués et le résultat indique lesquels ont été ignorés.",
-    "À l'envoi, chaque message peut porter jusqu'à 10 Mo de pièces jointes ; le téléchargement des pièces jointes et le transfert des originaux fonctionnent jusqu'à 25 Mo.",
+    "À l'envoi, chaque message peut porter jusqu'à 15 Mo de pièces jointes ; le téléchargement des pièces jointes et le transfert des originaux fonctionnent jusqu'à 25 Mo.",
     "La version auto-hébergée se connecte uniquement en IMAP et SMTP. La connexion avec Microsoft fait partie du service hébergé."
   ],
   "faq": [
@@ -90,7 +90,7 @@
     },
     {
       "q": "Que peut faire mon IA dans Microsoft 365 ?",
-      "a": "Lire, rechercher, envoyer, répondre et transférer ; travailler avec des brouillons ; créer et utiliser des dossiers, y compris imbriqués ; déplacer, copier et archiver ; marquer d'un indicateur ; supprimer vers la corbeille ou définitivement ; envoyer jusqu'à 10 Mo de pièces jointes par message, et télécharger des pièces jointes ou transférer des originaux jusqu'à 25 Mo ; planifier des envois ; exécuter des règles d'automatisation ; et gérer votre signature."
+      "a": "Lire, rechercher, envoyer, répondre et transférer ; travailler avec des brouillons ; créer et utiliser des dossiers, y compris imbriqués ; déplacer, copier et archiver ; marquer d'un indicateur ; supprimer vers la corbeille ou définitivement ; envoyer jusqu'à 15 Mo de pièces jointes par message, et télécharger des pièces jointes ou transférer des originaux jusqu'à 25 Mo ; planifier des envois ; exécuter des règles d'automatisation ; et gérer votre signature. Votre calendrier et vos contacts enregistrés se connectent séparément, sous Calendriers et Contacts dans le tableau de bord."
     },
     {
       "q": "Mes e-mails sont-ils stockés sur vos serveurs ?",

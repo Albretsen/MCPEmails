@@ -42,8 +42,8 @@
       "p": "Elige IMAP / SMTP e introduce esa dirección principal y tu contraseña de Kolab Now. Los servidores ya vienen rellenados con <code>imap.kolabnow.com</code> y <code>smtp.kolabnow.com</code>, que son correctos sea cual sea el dominio de tu dirección. Las credenciales se cifran en reposo; el correo se obtiene en vivo en cada solicitud y no se guarda."
     },
     {
-      "h": "Pega la URL MCP en tu IA",
-      "p": "Pon https://mcpemails.com/api/mcp en Claude, Cursor o ChatGPT, autoriza, y tu agente tendrá la bandeja."
+      "h": "Prueba el acceso",
+      "p": "En ChatGPT, elige Any Mailbox. En Claude, añade https://mcpemails.com/api/mcp como conector personalizado. Empieza con acceso de solo lectura y pregunta qué buzones puede ver."
     }
   ],
   "gotchas": [

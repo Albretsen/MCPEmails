@@ -30,7 +30,7 @@
       "step3": "Melden Sie sich bei MCPEmails an und wählen Sie, welche Postfächer ChatGPT mit wie viel Zugriff erreicht. Kein API-Schlüssel nötig.",
       "step4": "Tippen Sie im Chat @ und wählen Sie Any Mailbox. Die Auswahl gilt für diese eine Nachricht, erwähnen Sie es also erneut mit @, wenn eine Folgefrage Ihre E-Mails braucht.",
       "step5": "Kein Any Mailbox in Ihrem Konto oder Workspace? Öffnen Sie auf chatgpt.com „Plugins“ → „Persönlich“, klicken Sie auf „Hinzufügen“ und dann auf „Benutzerdefinierten MCP-Server hinzufügen“, fügen Sie die obige URL unter „Verbindung“ ein, wählen Sie OAuth und klicken Sie auf „Als Plugin erstellen“.",
-      "note": "Ob sich ein Plugin installieren lässt, hängt von Ihrem ChatGPT-Tarif, Workspace, Ihrer Rolle und Region ab; bei Business und Enterprise muss es eventuell erst ein Admin freigeben. OpenAI führt benutzerdefinierte MCP-Server für Business- und Enterprise/Edu-Workspaces auf, mit reinem Lesezugriff in Pro, auf chatgpt.com."
+      "note": "Any Mailbox lässt sich in jedem ChatGPT-Tarif installieren, auch in Free, Go und Plus; bei Business und Enterprise muss es eventuell erst ein Admin freigeben. OpenAI führt benutzerdefinierte MCP-Server für Business- und Enterprise/Edu-Workspaces auf, mit reinem Lesezugriff in Pro, auf chatgpt.com."
     },
     "cursor": {
       "step1": "Bearbeiten Sie ~/.cursor/mcp.json (global) oder .cursor/mcp.json (Projekt).",
@@ -928,7 +928,7 @@
     "recipientRule": {
       "advanced": "Erweitert",
       "title": "Erlaubte Empfängerdomains",
-      "help": "E-Mails an Empfänger außerhalb dieser Domains warten, bis ein Inhaber oder Admin sie freigibt. Trennen Sie Domains mit Kommas. Subdomains brauchen einen eigenen Eintrag. Leer lassen, um alle Empfänger zu erlauben.",
+      "help": "E-Mails an Empfänger außerhalb dieser Domains warten auf Freigabe: bei einem Firmenpostfach durch einen Inhaber oder Admin, bei einem privaten Postfach durch dessen Inhaber. Trennen Sie Domains mit Kommas. Subdomains brauchen einen eigenen Eintrag. Leer lassen, um alle Empfänger zu erlauben.",
       "placeholder": "beispiel.de, partner.de",
       "save": "Speichern",
       "saving": "Wird gespeichert…",
@@ -1505,7 +1505,7 @@
       "bodyTitle": "Nachricht",
       "bodyTruncated": "Diese Nachricht ist länger als 64 KB und wird hier gekürzt. Öffnen Sie sie im Dashboard, um sie vollständig zu lesen.",
       "bodyWithheldRole": "Der Nachrichtentext ist für Inhaber, Admins und Mitglieder des Workspace sichtbar. Mit Ihrer Rolle können Sie nur die Zustelldetails prüfen.",
-      "bodyWithheldPrivate": "Dieser Versand stammt aus dem privaten Postfach einer anderen Person, daher ist der Inhalt ausgeblendet. Sie können ihn trotzdem freigeben oder ablehnen.",
+      "bodyWithheldPrivate": "Dieser Versand stammt aus einem Firmenpostfach, das nicht mit Ihnen geteilt ist, daher ist der Inhalt ausgeblendet. Sie können ihn trotzdem freigeben oder ablehnen.",
       "link": {
         "dead": "Dieser Link funktioniert nicht mehr. Öffne den Versand, um ihn zu entscheiden.",
         "intentApprove": "Du hast Freigeben gewählt. Prüfe den Versand unten und drücke zur Bestätigung Freigeben.",
@@ -1646,7 +1646,7 @@
       "approveAndSend": "Freigeben und senden",
       "approveSub": "Die Freigabe merkt diese E-Mail für den sofortigen Versand vor.",
       "approvedToast": "E-Mail freigegeben und zum Versand vorgemerkt.",
-      "privateHidden": "Ausgeblendet (privates Postfach)",
+      "privateHidden": "Ausgeblendet (nicht mit Ihnen geteilt)",
       "settingsTitle": "Einstellungen",
       "settingsReadOnly": "Nur Inhaber oder Admins können das ändern.",
       "settingHelp": "So funktioniert es",
@@ -1777,10 +1777,10 @@
       "connecting": "Verbinde …",
       "connect": "Verbinden",
       "notConnected": "Nicht verbunden",
-      "howTitle": "So bekommst du eine Webhook-URL",
-      "how1": "Erstelle in Slack unter api.slack.com/apps eine App (From scratch) in deinem Workspace.",
-      "how2": "Öffne Incoming Webhooks, schalte es ein und wähle Add New Webhook to Workspace. Wähle den Kanal.",
-      "how3": "Kopiere die Webhook-URL und füge sie hier ein."
+      "howTitle": "So bekommen Sie eine Webhook-URL",
+      "how1": "Erstellen Sie in Slack unter api.slack.com/apps eine App (From scratch) in Ihrem Workspace.",
+      "how2": "Öffnen Sie Incoming Webhooks, schalten Sie es ein und wählen Sie Add New Webhook to Workspace. Wählen Sie den Kanal.",
+      "how3": "Kopieren Sie die Webhook-URL und fügen Sie sie hier ein."
     },
     "timeLeft": {
       "days": "{count, plural, one {noch # Tag} other {noch # Tage}}",
@@ -2091,15 +2091,15 @@
     "approvalHelp": {
       "title": "So funktioniert die Freigabe",
       "step1": "Findet diese Automatisierung eine passende E-Mail, wird nichts gesendet. Unter Freigaben kommt eine Weiterleitung hinzu.",
-      "step2": "Ein Inhaber oder Admin öffnet Freigaben, prüft die E-Mail und die Adresse und gibt sie frei oder lehnt sie ab.",
-      "step3": "Nur eine freigegebene Weiterleitung wird gesendet. Sie wartet 7 Tage. Gibt sie bis dahin niemand frei, läuft sie ab und wird nicht gesendet.",
+      "step2": "Ein Inhaber oder Admin, bei einem privaten Postfach dessen Inhaber, öffnet Freigaben, prüft die E-Mail und die Adresse und gibt sie frei oder lehnt sie ab.",
+      "step3": "Nur eine freigegebene Weiterleitung wird gesendet. Sie wartet mindestens 7 Tage. Gibt sie niemand rechtzeitig frei, läuft sie ab und wird nicht gesendet.",
       "open": "Freigaben öffnen",
       "close": "Schließen"
     },
     "sentence": {
       "title": "Das passiert:",
       "search": "{cadence} prüft MCPEmails {mailbox} auf E-Mails {conditions}.",
-      "forward": "Jeder Treffer wartet auf die Freigabe durch einen Inhaber oder Admin und geht erst dann an {address}.",
+      "forward": "Jeder Treffer wartet auf Freigabe und geht erst dann an {address}.",
       "move": "Jeder Treffer wird nach {folder} verschoben.",
       "label": "Jeder Treffer erhält das Label {label}.",
       "markRead": "Jeder Treffer wird als gelesen markiert.",

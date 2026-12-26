@@ -146,6 +146,9 @@
 .air .other:hover {text-decoration:none;background:#eef2ff;border-color:#2547e5}
 .air .other span {font-size:23px;line-height:28px}
 .air .category {font:500 14px/1.4 Geist,sans-serif;display:block;letter-spacing:.01em;margin-bottom:18px;color:#214172}
+.air .eu {display:inline-flex;align-items:center;gap:9px;padding:6px 14px 6px 11px;margin-bottom:20px;border:1px solid #ffffffc9;border-radius:40px;background:#ffffff80;box-shadow:0 1px 4px #213b6410;backdrop-filter:blur(10px);color:#17355f;font-size:14px;font-weight:500;line-height:1.4;letter-spacing:-.012em}
+.air .eu svg {flex:none}
+@media(max-width:600px){.air .eu{font-size:13px;margin-bottom:16px;padding:5px 12px}.air .eu svg{width:21px;height:14px}}
 .air footer.compact {padding-bottom:12px}
 @media(max-width:780px){.air .other{min-width:264px;display:flex;justify-content:center;padding:8px}}
 
@@ -177,6 +180,7 @@
     pointer-events: none;
   }
   & .category { color: var(--air-ink); }
+  & .eu { color: var(--air-ink); background: var(--air-wash); border-color: var(--air-line); }
   & .brand img, & .response img { content: url('/logo-mark-dark.svg'); }
   & .demo { background: var(--air-wash); border-color: var(--air-line); box-shadow: var(--air-shadow); }
   & .chat { background: var(--air-paper); }

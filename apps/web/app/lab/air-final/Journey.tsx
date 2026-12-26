@@ -1,4 +1,7 @@
 import Image from 'next/image';
+import { headers } from 'next/headers';
+import { countryFromHeaders } from '@/lib/acquisition-country.mjs';
+import { APP_STORE_URL, GOOGLE_PLAY_URL, storesReach } from '@/lib/store-links.mjs';
 import { copy } from './copy';
 import { ReviewCarousel } from './ReviewCarousel';
 import { routing } from '@/i18n/routing';
@@ -20,7 +23,7 @@ export function Guide() {
     </figure>
     <div>
       <h2 id="email-mcp-server">What is an <em>email MCP server?</em></h2>
-      <p>An email MCP server connects your AI app to your inbox through the Model Context Protocol. MCPEmails works with Gmail, Outlook and any supported IMAP mailbox, including email on your own domain.</p>
+      <p>An email MCP server connects AI apps to your inbox. MCPEmails is hosted, with no install, and links Gmail or Outlook to Claude, ChatGPT or Cursor. It also works with any supported IMAP mailbox, including email on your own domain.</p>
       <div className={s.steps}>
         {steps.map(([title, body, url, label], i) => <details key={title} open={i === 0} name="walkthrough">
           <summary><span>0{i+1}</span>{title}</summary>
@@ -49,7 +52,9 @@ export function Answers() {
   </section>;
 }
 
-export function Landing() {
+export async function Landing() {
+  const stores = storesReach(countryFromHeaders(await headers()));
+  const shown = (url: string) => stores || (url !== APP_STORE_URL && url !== GOOGLE_PLAY_URL);
   return <>
     <section className={s.landing} style={{backgroundImage:'url('+sky.src+')'}}>
       <h2>What’s waiting <em>in your inbox?</em></h2>
@@ -59,7 +64,7 @@ export function Landing() {
       <div className={s.directory}>
         {Object.entries(resources).map(([title, links]) => <nav key={title} aria-label={title}>
           <h3>{title}</h3>
-          {links.map(([url, label]) => <a href={url} key={url}>{label}</a>)}
+          {links.filter(([url]) => shown(url)).map(([url, label]) => <a href={url} key={url}>{label}</a>)}
         </nav>)}
       </div>
       <div className={s.locale}>

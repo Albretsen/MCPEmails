@@ -110,7 +110,7 @@
       },
       {
         "q": "¿Puedo conectar pedidos@ y devoluciones@ por separado?",
-        "a": "Sí, con buzones compatibles y accesos propios. Si son alias del mismo buzón, conéctalo una vez y busca por destinatario."
+        "a": "Sí, cuando cada una es un buzón real: uno con acceso propio o un buzón compartido de Microsoft 365 al que tengas acceso. Si son alias del mismo buzón, conéctalo una vez y busca por destinatario."
       },
       {
         "q": "¿Puede el personal temporal preparar respuestas?",

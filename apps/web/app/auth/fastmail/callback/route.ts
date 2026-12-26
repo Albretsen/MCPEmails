@@ -18,6 +18,7 @@ import {
   type FastmailTokens,
 } from '@/lib/email-providers/fastmail-oauth';
 import { findOtherProviderInbox, INBOX_EXISTS_OTHER_PROVIDER } from '@/lib/inboxes/provider-conflict';
+import { INBOX_EXISTS_OTHER_LOGIN, replacesStoredLogin } from '@/lib/inbox-host/provider-state';
 import { checkInboxLimit, inboxExistsForEmail } from '@/lib/plans/check-inbox-limit';
 import { checkConnectTarget, INBOX_OWNED_BY_OTHER_CODE, PRIVATE_INBOX_LIMIT_CODE } from '@/lib/inboxes/visibility';
 import { checkPrivateInboxLimit } from '@/lib/plans/check-private-inbox-limit';
@@ -170,6 +171,8 @@ async function complete(request: NextRequest): Promise<NextResponse> {
     if (target.reason === 'not_admin') return redirectWithError(INSUFFICIENT_ROLE_REDIRECT_CODE);
     return redirectWithError(target.reason === 'owned_by_other' ? INBOX_OWNED_BY_OTHER_CODE : 'save_failed');
   }
+  // Only for a sign-in started on the inbox host; false for every other state.
+  if (await replacesStoredLogin(serviceClient, state, workspaceId, email)) return fail('conflict', 'persistence', INBOX_EXISTS_OTHER_LOGIN);
 
   let approval: MailboxApproval | undefined;
   const alreadyConnected = await inboxExistsForEmail(serviceClient, workspaceId, email);

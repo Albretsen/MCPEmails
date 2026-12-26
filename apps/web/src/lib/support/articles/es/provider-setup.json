@@ -5,7 +5,7 @@
   "articles": [
     {
       "id": "microsoft-365-admin-approval",
-      "title": "Microsoft 365: consigue que tu administrador de TI apruebe MCPEmails",
+      "title": "Microsoft 365: pide a TI que lo apruebe",
       "summary": "Envía a tu administrador el enlace de aprobación; lo aprueba una vez para todos. Muchas cuentas de trabajo o escuela no pueden aprobar una aplicación por sí mismas.",
       "keywords": "microsoft 365 office 365 outlook cuenta trabajo escuela aprobación del administrador consentimiento administrador de ti enlace tenant entra bloqueado admin approval",
       "steps": [
@@ -16,12 +16,13 @@
         "Elige Conectar con Microsoft de nuevo e inicia sesión."
       ],
       "body": [
-        "Tu administrador no necesita una cuenta de MCPEmails y, tras la aprobación, todas las personas de tu organización pueden conectar Outlook. Dile a TI qué cubre el consentimiento: MCPEmails puede leer y modificar correo, enviar correo y mantenerse conectado, en cada caso para la persona que inicia sesión.",
+        "Tu administrador no necesita una cuenta de MCPEmails y, tras la aprobación, todas las personas de tu organización pueden conectar su propio buzón de Outlook. Un buzón compartido o delegado necesita su propia aprobación: marca Buzón compartido o delegado antes de obtener el enlace. Dile a TI qué cubre el consentimiento: MCPEmails puede leer y modificar correo, enviar correo y mantenerse conectado, en cada caso para la persona que inicia sesión.",
         "Un buzón de Microsoft 365 no acepta una contraseña desde aplicaciones de correo, así que IMAP / SMTP no sirve para esquivar este paso."
       ],
       "links": [
         { "label": "Guía de consentimiento del administrador", "href": "/docs/microsoft-365-admin-consent" },
-        { "label": "Guía de Microsoft 365", "href": "/connect/office365" }
+        { "label": "Guía de Microsoft 365", "href": "/connect/office365" },
+        { "label": "Buzón compartido o delegado", "href": "/help#article-connect-shared-microsoft-365-mailbox" }
       ]
     },
     {
@@ -44,8 +45,28 @@
       ]
     },
     {
+      "id": "connect-zoho-mail",
+      "title": "Zoho Mail: inicia sesión con Zoho o usa contraseña",
+      "summary": "Activa IMAP en Zoho y luego elige Iniciar sesión con Zoho o introduce tu contraseña. Tu plan de Zoho debe incluir IMAP.",
+      "keywords": "zoho zoho mail iniciar sesión con zoho oauth región de la cuenta centro de datos acceso imap contraseña de aplicación 2fa",
+      "steps": [
+        "En Zoho Mail, activa IMAP en Settings, Mail Accounts, IMAP Access. Viene desactivado.",
+        "En MCPEmails, elige Conectar bandeja y luego Zoho Mail.",
+        "Deja Región de la cuenta de Zoho en Automática, o elige el dominio en el que inicias sesión en Zoho, como zoho.eu. Luego elige Iniciar sesión con Zoho.",
+        "O introduce tu dirección y tu contraseña de Zoho, y ajusta Tipo de cuenta y Región del centro de datos.",
+        "Con el inicio de sesión en dos pasos activado, la vía de la contraseña necesita una contraseña específica de aplicación de Zoho Account, en Security."
+      ],
+      "body": [
+        "Zoho Mail Free no incluye IMAP, así que no se puede conectar de ninguna de las dos formas. Si Zoho te inicia sesión pero no se añade ninguna bandeja, el acceso IMAP sigue desactivado en la cuenta."
+      ],
+      "links": [
+        { "label": "Guía de Zoho Mail", "href": "/connect/zoho" },
+        { "label": "Ayuda con contraseñas de aplicación", "href": "/help#article-app-password-required" }
+      ]
+    },
+    {
       "id": "ionos-mailbox-password",
-      "title": "IONOS: usa la contraseña del buzón, no tu acceso de IONOS",
+      "title": "IONOS: usa la contraseña del buzón, no tu acceso",
       "summary": "Cada dirección de IONOS tiene su propia contraseña, que se define en Email dentro de tu cuenta de IONOS. El acceso de la cuenta se rechaza.",
       "keywords": "ionos 1and1 1&1 contraseña del buzón acceso ionos número de cliente contraseña rechazada imap.ionos.com imap.ionos.de cambiar contraseña",
       "steps": [
@@ -86,14 +107,14 @@
     {
       "id": "gmx-web-de-enable-imap",
       "title": "GMX y WEB.DE: activa el acceso POP3/IMAP",
-      "summary": "Los dos tienen IMAP desactivado hasta que lo permites en los ajustes del correo. Hasta entonces se rechaza cualquier inicio de sesión, incluso con la contraseña correcta.",
+      "summary": "Los dos tienen IMAP desactivado hasta que lo permites en los ajustes del correo. Hasta entonces se rechaza cualquier inicio de sesión, incluso con la contraseña correcta. Si después tu contraseña se sigue rechazando, usa un App-Passwort.",
       "keywords": "gmx web.de webde pop3 imap acceso activar habilitar zugriff erlauben contraseña rechazada app-passwort dos factores 2fa gmx.net gmx.com",
       "steps": [
         "Inicia sesión en GMX o WEB.DE en un navegador y haz clic en el círculo con tus iniciales.",
         "Abre E-Mail-Einstellungen y elige POP3/IMAP en E-Mail empfangen.",
         "Mueve el control deslizante a POP3- und IMAP-Zugriff erlauben y resuelve el puzle.",
         "En MCPEmails, elige Conectar bandeja, luego IMAP / SMTP, e introduce tu dirección y tu contraseña.",
-        "Con el inicio de sesión en dos factores activado, crea un App-Passwort en Account verwalten, Login & Sicherheit, y pega ese."
+        "Si se rechaza la contraseña, o el inicio de sesión en dos factores está activado, crea un App-Passwort en Account verwalten, Login & Sicherheit, App-Passwörter (für externe Apps), y pega ese en su lugar."
       ],
       "body": [
         "En gmx.com, la ruta es la pestaña Email, Settings, POP3 & IMAP, luego Enable access to this account via POP3 and IMAP, y Save.",
@@ -124,7 +145,7 @@
     },
     {
       "id": "qq-163-authorization-code",
-      "title": "QQ Mail y 163/126: activa IMAP y usa el código de autorización",
+      "title": "QQ Mail y 163/126: usa el código de autorización",
       "summary": "Estos buzones rechazan tu contraseña de acceso en las aplicaciones de correo. Activa el servicio IMAP/SMTP y pega el código de autorización de 16 caracteres (授权码).",
       "keywords": "qq mail qq邮箱 163 126 netease 网易 foxmail 授权码 código de autorización authorization code imap smtp 开启 activar contraseña rechazada",
       "steps": [

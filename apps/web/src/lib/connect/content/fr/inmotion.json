@@ -43,8 +43,8 @@
       "p": "IMAP vérifie le mot de passe de l'adresse elle-même, pas votre identifiant AMP. Dans cPanel, ouvrez <b>Email Accounts</b>, cliquez sur <b>Manage</b> sur l'adresse et définissez un mot de passe. Saisissez-le ensuite dans MCPEmails avec l'adresse complète comme identifiant et <code>secureNN.inmotionhosting.com</code> comme serveur."
     },
     {
-      "h": "Collez l'URL MCP dans votre IA",
-      "p": "Ajoutez https://mcpemails.com/api/mcp dans Claude, Cursor ou ChatGPT, autorisez l'accès, et votre agent dispose de la boîte."
+      "h": "Tester l’accès",
+      "p": "Dans ChatGPT, choisissez Any Mailbox. Dans Claude, ajoutez https://mcpemails.com/api/mcp comme connecteur personnalisé. Accordez un accès en lecture seule et demandez quelles boîtes sont accessibles."
     }
   ],
   "gotchas": [

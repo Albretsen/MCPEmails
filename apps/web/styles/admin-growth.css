@@ -498,6 +498,7 @@
 
   /* Two columns of three metrics rather than six of one. */
   .gb-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .gb-stat:nth-child(even) { border-left: 1px solid var(--border-1); }
   .gb-stat:nth-child(odd) { border-left: 0; }
   .gb-stat:nth-child(n + 3) { border-top: 1px solid var(--border-1); }
 

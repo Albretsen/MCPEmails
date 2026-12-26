@@ -2,7 +2,7 @@ const translation = {
   title: 'Koble e-posten til en AI-agent på under 2 minutter',
   description: 'Koble e-posten til en AI-agent på under 2 minutter. Steg-for-steg-oppsett for Gmail, Outlook, iCloud, Fastmail og IMAP over MCP, uten at e-post lagres.',
   coverAlt: 'Koble e-posten til en AI-agent på under 2 minutter: Gmail, Outlook, iCloud, Fastmail og IMAP over MCP',
-  content: `Du kobler e-posten til en AI-agent i to grep: koble til innboksen i MCPEmails-dashbordet, og pek så agenten mot én endepunkt-URL. Med en OAuth-kompatibel klient som claude.ai er det alt. Ingen kode, ingen SDK, og e-posten din lagres aldri noe sted: hver lesing og hver sending går live mot leverandøren din og forkastes i det øyeblikket agenten har den.
+  content: `Du kobler e-posten til en AI-agent i to grep: koble til innboksen i MCPEmails-dashbordet, og pek så agenten mot én endepunkt-URL. Med en OAuth-kompatibel klient som claude.ai er det alt. Ingen kode, ingen SDK, og e-posten agenten din leser, lagres ikke: hver lesing går live mot leverandøren din og forkastes i det øyeblikket agenten har den.
 
 Dette er den raske guiden. Velg leverandøren din nedenfor, følg de fire eller fem stegene, så har du Claude (eller Cursor, eller et eget skript) som leser og sender ekte e-post på omtrent den tiden det tar å lese dette avsnittet to ganger. For den dypere "hva er dette, og er det trygt"-versjonen, start med [den komplette guiden til å gi AI-agenten din e-posttilgang](/blog/how-to-give-your-ai-agent-email-access).
 
@@ -12,21 +12,21 @@ Før du tar fatt på en leverandør, bestem deg for hvordan AI-agenten din skal 
 
 **Vei A: OAuth-klient (claude.ai, Claude Desktop, Cursor).** Ingen API-nøkkel. Du limer inn en URL og godkjenner en innlogging:
 
-1. I claude.ai, gå til **Customize → Connectors → Add connector**.
-2. Lim inn endepunktet: \`https://www.mcpemails.com/api/mcp\`
-3. Klikk **Connect**, logg inn på MCPEmails-kontoen din, og velg tilgang: **Skrivebeskyttet**, **Standard** (legger til sending og utkast) eller **Full tilgang** (legger til planlegging, mapper og sletting).
+1. I claude.ai, gå til **Customize → Connectors**, klikk **+ Add** og så **Add custom connector**.
+2. Skriv inn et navn, lim inn endepunktet \`https://mcpemails.com/api/mcp\`, og klikk **Continue** og **Add**.
+3. Logg inn på MCPEmails-kontoen din, og velg tilgang: **Skrivebeskyttet**, **Standard** (legger til sending og utkast) eller **Full tilgang** (legger til planlegging, mapper og sletting).
 
 Det er hele klientsiden. Tokens er begrenset til nøyaktig det du godkjente, og du kan tilbakekalle koblingen fra dashbordet med ett klikk. Vil du ha avveiningene forklart, se [OAuth kontra API-nøkler for AI-e-posttilgang](/blog/oauth-vs-api-keys-ai-email-access). Vil du ha en gjennomgang for én bestemt klient, se hvordan du [kobler Claude til e-posten din](/blog/connect-claude-to-email) eller [kobler ChatGPT til e-posten din](/blog/connect-chatgpt-to-email).
 
 **Vei B: API-nøkkelklient (Cline, JetBrains, cURL, egne agenter).** For alt uten innebygd OAuth:
 
-1. Gå til **Dashboard → API Keys** og opprett en nøkkel.
+1. Gå til **Dashbord → API-nøkler** og opprett en nøkkel.
 2. Velg scopene dens (\`read:email\`, \`send:email\`).
-3. Kopier den én gang (den vises bare én gang) og send den som en header: \`Authorization: Bearer <your-api-key>\`, igjen mot \`https://www.mcpemails.com/api/mcp\`.
+3. Kopier den én gang (den vises bare én gang) og send den som en header: \`Authorization: Bearer <your-api-key>\`, igjen mot \`https://mcpemails.com/api/mcp\`.
 
 Hvis du lever i en editor, dekker [e-postoppsettet for Cursor, Cline og VS Code](/blog/email-for-ai-agents-cursor-cline-vscode) den veien fra ende til ende.
 
-Så til innboksen. Hver leverandør nedenfor starter likt: **Dashboard → Inboxes → Connect Inbox**, og velg så leverandøren din.
+Så til innboksen. Hver leverandør nedenfor starter likt: **Dashbord → Innbokser → Koble til innboks**, og velg så leverandøren din.
 
 ## Koble til hver leverandør
 
@@ -35,7 +35,7 @@ Så til innboksen. Hver leverandør nedenfor starter likt: **Dashboard → Inbox
 Gmail kobles til med et Google-apppassord som standard, over IMAP.
 
 1. Slå på totrinnsbekreftelse i Google-kontoen din, og lag så et apppassord på **myaccount.google.com/apppasswords**. Det er 16 små bokstaver i fire grupper.
-2. **Dashboard → Inboxes → Connect Inbox → Gmail.**
+2. **Dashbord → Innbokser → Koble til innboks → Gmail.**
 3. Skriv inn hele Gmail-adressen din, lim inn apppassordet og klikk **Koble til innboks**.
 4. Tilkoblingen testes mot Gmail, og innboksen vises som tilkoblet. Ferdig.
 
@@ -45,7 +45,7 @@ Det vanlige Google-passordet ditt virker ikke her og trengs aldri. Over IMAP vis
 
 Outlook kobles til med en Microsoft-innlogging i stedet for et passord. Ikke noe app-passord og ingen IMAP-innstillinger.
 
-1. **Dashboard → Inboxes → Connect Inbox → Outlook.**
+1. **Dashbord → Innbokser → Koble til innboks → Outlook.**
 2. Klikk **Koble til med Microsoft** og logg inn med Microsoft-kontoen din på Microsofts side.
 3. Godkjenn tillatelsene.
 4. Innboksen dukker opp som tilkoblet. Sending går ut via Microsoft Graph, så det er en helt vanlig melding fra din egen konto.
@@ -56,10 +56,10 @@ Personlige Outlook.com-, Hotmail-, Live- og MSN-kontoer kobles til slik, uten at
 
 iCloud gir ikke tredjeparter OAuth, så du genererer et app-spesifikt passord. Det tar ett ekstra minutt.
 
-1. Gå til [appleid.apple.com](https://appleid.apple.com), logg inn, og åpne **Sign-In and Security**-seksjonen.
+1. Gå til [account.apple.com](https://account.apple.com), logg inn, og åpne **Sign-In and Security**-seksjonen.
 2. Under **App-Specific Passwords**, opprett et nytt og merk det med "MCPEmails."
 3. Kopier passordet som genereres (det ser ut som \`xxxx-xxxx-xxxx-xxxx\`).
-4. I **Dashboard → Inboxes → Connect Inbox → iCloud**, skriv inn iCloud-adressen din og lim inn det app-passordet.
+4. I **Dashbord → Innbokser → Koble til innboks → iCloud**, skriv inn iCloud-adressen din og lim inn det app-passordet.
 
 iCloud kjører over IMAP/SMTP under panseret, så du får samme verktøysett som alle andre.
 
@@ -70,16 +70,16 @@ Fastmail gir deg to veier inn. Den raskeste: klikk **Logg inn med Fastmail** på
 1. I Fastmail, åpne **Settings → Privacy & Security → Integrations** (eller **App Passwords**).
 2. Opprett et nytt app-passord. Gi det tilgang til e-post (IMAP/SMTP) og kall det "MCPEmails."
 3. Kopier passordet Fastmail genererer.
-4. I **Dashboard → Inboxes → Connect Inbox → Fastmail**, skriv inn Fastmail-adressen din og lim det inn.
+4. I **Dashbord → Innbokser → Koble til innboks → Fastmail**, skriv inn Fastmail-adressen din og lim det inn.
 
 Det er alt. Fra agentens side oppfører Fastmail seg nøyaktig som de andre IMAP-leverandørene.
 
 ### Generisk IMAP (Yahoo, Zoho, Yandex og resten)
 
-Alt som snakker IMAP/SMTP fungerer gjennom én kobling. Mønsteret er identisk med iCloud og Fastmail: lag et app-passord hos leverandøren din, og lim det så inn.
+Alt som snakker IMAP/SMTP fungerer gjennom én kobling. Mønsteret er identisk med iCloud og Fastmail: lag et app-passord hos leverandøren din, og lim det så inn. Zoho har også **Logg inn med Zoho**, som ikke krever noe app-passord.
 
 1. I leverandørens sikkerhetsinnstillinger oppretter du et **app-passord** (Yahoo, Zoho og Yandex gjemmer alle dette under kontosikkerhet). Bruk et ekte app-passord, ikke innloggingspassordet ditt; de fleste leverandører blokkerer uansett IMAP med vanlig passord nå.
-2. **Dashboard → Inboxes → Connect Inbox → IMAP.**
+2. **Dashbord → Innbokser → Koble til innboks**, og så kortet til leverandøren din (Yahoo, Zoho og Yandex har hvert sitt) eller **IMAP** for alle andre verter.
 3. Skriv inn e-postadressen din og app-passordet. MCPEmails oppdager vanlige servere automatisk; hvis din er uvanlig, fyll inn IMAP- og SMTP-verten/porten leverandøren din oppgir.
 4. Lagre. Innboksen kobles til og er klar.
 
@@ -106,7 +106,7 @@ Ett forbehold det er verdt å avklare med en gang: en agent i en chat reagerer p
 
 ## Hvorfor dette er trygt å gjøre raskt
 
-Farten her kommer ikke av å ta snarveier på sikkerhet. E-post hentes live ved hvert kall og lagres aldri: brødtekst, emner og vedlegg overleveres til agenten og forkastes umiddelbart. Det eneste som lagres per innboks er OAuth-tokenet ditt eller app-passordet, kryptert i hvile med AES-256-GCM og dekryptert på serverne våre bare når en forespørsel trenger det. Det sendes aldri til agenten din. Sending går alltid gjennom din egen leverandør, så domeneomdømmet ditt forblir ditt. Vil du ha arkitekturen i detalj, les [hvorfor "e-post lagres aldri" faktisk betyr noe](/blog/why-email-never-stored-matters).
+Farten her kommer ikke av å ta snarveier på sikkerhet. E-posten agenten din leser, hentes live ved hvert kall og lagres ikke: brødtekst, emner og vedlegg overleveres til agenten og forkastes umiddelbart. Det som lagres per innboks, er OAuth-tokenet ditt eller app-passordet, kryptert i hvile med AES-256-GCM og dekryptert på serverne våre bare når en forespørsel trenger det, pluss det en funksjon du bruker, trenger, for eksempel en planlagt melding eller en sending som venter på godkjenning. Legitimasjonen sendes aldri til agenten din. Sending går alltid gjennom din egen leverandør, så domeneomdømmet ditt forblir ditt. Vil du ha arkitekturen i detalj, les [hvorfor "e-post lagres aldri" faktisk betyr noe](/blog/why-email-never-stored-matters).
 
 ## Oppsummering
 

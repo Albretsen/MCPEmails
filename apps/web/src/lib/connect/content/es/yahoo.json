@@ -26,7 +26,7 @@
   },
   "method": {
     "title": "Cómo se conecta Yahoo: con una contraseña de aplicación",
-    "body": "Yahoo Mail se conecta por IMAP/SMTP con una <b>contraseña de aplicación de Yahoo</b>. Genera una en Yahoo Account Security (seguridad de la cuenta), en External connections, y pégala en MCPEmails junto con tu dirección de Yahoo. Si no ves la opción, activa la verificación en dos pasos y vuelve a mirar. Sin flujo OAuth ni ventanas emergentes del navegador."
+    "body": "Yahoo Mail se conecta por IMAP/SMTP con una <b>contraseña de aplicación de Yahoo</b>. Genera una en Yahoo Account Security (seguridad de la cuenta), en External connections, y pégala en MCPEmails junto con tu dirección de Yahoo."
   },
   "setup": [
     {
@@ -35,15 +35,15 @@
     },
     {
       "h": "Genera una contraseña de aplicación de Yahoo",
-      "p": "En Yahoo Account Security, en External connections, genera una contraseña de aplicación. Si la opción no aparece, activa primero la verificación en dos pasos."
+      "p": "En Yahoo Account Security, en External connections, genera una contraseña de aplicación."
     },
     {
       "h": "Pégala en MCPEmails",
-      "p": "Añade tu dirección de Yahoo y la contraseña de aplicación para conectar la bandeja de forma segura."
+      "p": "En MCPEmails, elige <b>Conectar bandeja de entrada</b>, luego <b>Yahoo Mail</b> y <b>Introducir credenciales</b>. Introduce aquí la dirección completa y la contraseña de aplicación. Nunca la pegues en el chat."
     },
     {
-      "h": "Pega la URL MCP en tu IA",
-      "p": "Pon https://mcpemails.com/api/mcp en Claude, Cursor o ChatGPT, autoriza, y tu agente tendrá la bandeja."
+      "h": "Prueba el acceso",
+      "p": "En ChatGPT, elige Any Mailbox. En Claude, añade https://mcpemails.com/api/mcp como conector personalizado. Empieza con acceso de solo lectura y pregunta qué buzones puede ver."
     }
   ],
   "gotchas": [
@@ -86,8 +86,8 @@
       "a": "Porque Yahoo no acepta la contraseña de tu cuenta desde una aplicación de correo de terceros. Necesitas una contraseña de aplicación creada en la página Account Security de Yahoo, en External connections. Cópiala cuando aparezca, porque Yahoo no vuelve a mostrarla. Si una contraseña de aplicación antigua dejó de funcionar, genera una nueva en lugar de reutilizarla."
     },
     {
-      "q": "¿Necesito la verificación en dos pasos para obtener una contraseña de aplicación de Yahoo?",
-      "a": "Yahoo crea las contraseñas de aplicación en la página Account Security, en External connections. Si esa opción no aparece en tu cuenta, activa la verificación en dos pasos y vuelve a mirar: Yahoo ha movido y vuelto a restringir esta pantalla más de una vez a lo largo de los años. Genera la contraseña en un navegador desde el que ya hayas iniciado sesión antes, y no en una ventana privada."
+      "q": "¿Qué hago si Yahoo no genera una contraseña de aplicación?",
+      "a": "Comprueba que usas la cuenta de Yahoo correcta. Si falta la opción, consulta la ayuda de Yahoo. Tu contraseña habitual no funcionará aquí."
     },
     {
       "q": "¿Se almacena mi correo de Yahoo en sus servidores?",

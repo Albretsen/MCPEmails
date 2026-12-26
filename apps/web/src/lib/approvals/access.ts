@@ -1,5 +1,5 @@
 import { canDecide } from './decide';
-import { canAccessInbox, isInboxVisibleTo, type VisibilityRow } from '@/lib/inboxes/visibility';
+import { isInboxVisibleTo, type VisibilityRow } from '@/lib/inboxes/visibility';
 
 /**
  * What one person may do with one held send, under the Business privacy model
@@ -117,16 +117,4 @@ export function embeddedInbox(row: Record<string, unknown>): (VisibilityRow & { 
   const rel = row.inboxes as (VisibilityRow & { id?: string | null }) | null | undefined;
   // An inbox id whose row did not embed (hard-deleted): nobody's to see.
   return rel ?? { visibility: 'private', owner_user_id: null };
-}
-
-/**
- * May `userId` read the mail behind a held send? A send with no inbox follows the
- * role rule alone (true here); otherwise the inbox must be visible to them
- * (inbox_visible_to, which fails closed). Used by the routes that read or resend a
- * held send's original message (original, Forward again, Approve all).
- */
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-export async function canReadApprovalMail(db: any, inboxId: string | null | undefined, userId: string): Promise<boolean> {
-  if (!inboxId) return true;
-  return canAccessInbox(db, inboxId, userId);
 }

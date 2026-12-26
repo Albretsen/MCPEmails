@@ -4,6 +4,7 @@ import {
   providerErrorAuditDetails,
   type ProviderErrorReason,
   providerErrorLogCode,
+  providerErrorLogText,
   providerErrorSignals,
 } from "./provider-error.ts";
 
@@ -359,4 +360,29 @@ Deno.test("signals are bounded, whatever the server chose to say", () => {
     "UID SEARCH failed: [BADCHARSET] [NONEXISTENT] [TRYCREATE] [LIMIT] [OVERQUOTA] [INUSE]",
   );
   assert(providerErrorSignals(noisy).length <= 4, "a payload must not grow without bound");
+});
+
+Deno.test("Gmail log text loses search terms, addresses and labels, and keeps what support reads", () => {
+  const cases: [string, string][] = [
+    [
+      "error sending request for url (https://gmail.googleapis.com/gmail/v1/users/me/messages?q=from%3Aada%40example.com%20merger&maxResults=5): connection reset",
+      "error sending request for url (https://gmail.googleapis.com/gmail/v1/users/me/messages?[query]): connection reset",
+    ],
+    ["Gmail API error: Delegation denied for ada@example.com", "Gmail API error: Delegation denied for [address]"],
+    ["Gmail API error: Invalid label: Project Falcon", "Gmail API error: Invalid label: [text]"],
+    ['Gmail send error: bad part "Falcon offer.pdf"', "Gmail send error: bad part [text]"],
+    ["Gmail API error: Request had insufficient authentication scopes.", "Gmail API error: Request had insufficient authentication scopes."],
+    ["Gmail API error: Can't modify this message, it doesn't exist", "Gmail API error: Can't modify this message, it doesn't exist"],
+    ["gmail_profile_failed:503", "gmail_profile_failed:503"],
+  ];
+  for (const [raw, logged] of cases) assertEquals(providerErrorLogText("gmail", new Error(raw)), logged);
+  assertEquals(providerErrorLogText("imap", new Error("Mailbox not found: Junk")), "Mailbox not found: Junk");
+});
+
+Deno.test("the shared provider failure logger does not write a raw provider message", async () => {
+  const source = await Deno.readTextFile(new URL("./index.ts", import.meta.url));
+  const start = source.indexOf("function providerFailure(");
+  const body = source.slice(start, source.indexOf("\n}\n", start));
+  assert(body.includes("error: providerErrorLogText(input.provider, input.error)"));
+  assert(!body.includes("input.error.message"));
 });

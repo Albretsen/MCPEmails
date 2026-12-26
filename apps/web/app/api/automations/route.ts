@@ -7,8 +7,8 @@ import { isJsonRequest, isSameOrigin } from '@/lib/http/same-origin';
 // predicate is imported rather than duplicated. If the two ever diverge,
 // split them: silently sharing a role set is how one of them ends up wrong.
 import { canDecide as canManageAutomations } from '@/lib/approvals/decide';
-import { type ForwardCounts, forwardCountsByRun } from '@/lib/automations/run-forward-state';
 import { visibleInboxIds } from '@/lib/inboxes/visibility';
+import { type ForwardCounts, forwardCountsByRun } from '@/lib/automations/run-forward-state';
 import {
   RULE_COLUMNS,
   assertKeyCanRunAction,

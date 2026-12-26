@@ -44,8 +44,8 @@
       "p": "Choose IMAP / SMTP and enter your full email address and password. If the servers are not filled in for you, enter <code>mail.talktalk.net</code> on port 993 for IMAP and <code>smtp.talktalk.net</code> on port 587 for SMTP."
     },
     {
-      "h": "Paste the MCP URL into your AI client",
-      "p": "Drop https://mcpemails.com/api/mcp into Claude, Cursor or ChatGPT, authorize, and your agent can read, search, send, reply, forward, schedule and organize your TalkTalk Mail."
+      "h": "Test one inbox",
+      "p": "In ChatGPT, connect <b>Any Mailbox</b>. In Claude, add https://mcpemails.com/api/mcp as a custom connector. Choose read-only access and ask “Which inboxes can you see? List the three newest subjects in my Inbox.”"
     }
   ],
   "gotchas": [

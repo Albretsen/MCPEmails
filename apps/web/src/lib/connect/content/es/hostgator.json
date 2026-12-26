@@ -45,8 +45,8 @@
       "p": "IMAP se autentica con la contraseña definida en la dirección concreta. En cPanel, abre <b>Email Accounts</b> y haz clic en <b>Manage</b> junto a la dirección para definir una. Después pégala en MCPEmails junto con la dirección de correo completa como nombre de usuario y el nombre de servidor que acabas de copiar."
     },
     {
-      "h": "Pega la URL MCP en tu IA",
-      "p": "Pon https://mcpemails.com/api/mcp en Claude, Cursor o ChatGPT, autoriza, y tu agente tendrá la bandeja."
+      "h": "Prueba el acceso",
+      "p": "En ChatGPT, elige Any Mailbox. En Claude, añade https://mcpemails.com/api/mcp como conector personalizado. Empieza con acceso de solo lectura y pregunta qué buzones puede ver."
     }
   ],
   "gotchas": [

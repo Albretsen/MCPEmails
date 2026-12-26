@@ -158,7 +158,6 @@ export function extraConnectSrc(pathname: string | undefined): string[] {
 export async function buildContentSecurityPolicy(nonce: string, pathname?: string): Promise<string> {
   const isProduction = process.env.NODE_ENV === 'production';
 
-  const staging = process.env.APP_ENV === 'staging' || process.env.NEXT_PUBLIC_APP_ENV === 'staging';
   const scriptSrc = [
     "'self'",
     `'nonce-${nonce}'`,
@@ -167,34 +166,9 @@ export async function buildContentSecurityPolicy(nonce: string, pathname?: strin
     // Turbopack's HMR client evaluates module code the same way. Both are
     // absent from the production bundle, so this never ships to users.
     ...(isProduction ? [] : ["'unsafe-eval'"]),
-    ...(staging ? [] : ['https://js.stripe.com', 'https://va.vercel-scripts.com']),
+    'https://js.stripe.com',
+    'https://va.vercel-scripts.com',
   ];
-
-  if (staging) {
-    // Fonts and scripts are local. Stripe Checkout and OAuth use top-level
-    // redirects. Only the approved hosted project needs a cross-origin SDK.
-    const project = 'wwsstwvvkjfqmuuasecu.supabase.co';
-    const hosted = process.env.EU_SELF_HOSTED !== '1' &&
-      process.env.NEXT_PUBLIC_SUPABASE_URL?.replace(/\/+$/, '') === 'https://' + project;
-    const direct = process.env.EU_DIRECT_STAGING === '1' &&
-      process.env.NEXT_PUBLIC_SUPABASE_URL === 'https://staging.mcpemails.com';
-    const backend = hosted ? ['https://' + project] : [];
-    return [
-      "default-src 'self'",
-      `script-src ${scriptSrc.join(' ')}`,
-      "style-src 'self' 'unsafe-inline'",
-      ["img-src 'self' data: blob:", ...backend].join(' '),
-      ["connect-src 'self'", ...backend, ...(hosted ? ['wss://' + project] : []),
-        ...(hosted && process.env.NEXT_PUBLIC_APP_URL === 'https://staging.mcpemails.com' &&
-          process.env.EU_DIRECT_STAGING !== '1' ? extraConnectSrc(pathname) : []),
-        ...(direct ? ['wss://staging.mcpemails.com'] : [])].join(' '),
-      "font-src 'self'",
-      "frame-src 'none'",
-      "frame-ancestors 'none'",
-      "object-src 'none'",
-      "base-uri 'self'",
-    ].join('; ') + ';';
-  }
 
   return [
     "default-src 'self'",
@@ -202,7 +176,8 @@ export async function buildContentSecurityPolicy(nonce: string, pathname?: strin
     "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
     "img-src 'self' data: blob: https://*.supabase.co https://lh3.googleusercontent.com https://avatars.githubusercontent.com",
     ["connect-src 'self' https://*.supabase.co wss://*.supabase.co https://api.stripe.com",
-      'https://eu.i.posthog.com',
+      ...(process.env.APP_ENV === 'staging' || process.env.NEXT_PUBLIC_APP_ENV === 'staging'
+        ? [] : ['https://eu.i.posthog.com']),
       ...extraConnectSrc(pathname)].join(' '),
     "font-src 'self' https://fonts.gstatic.com",
     'frame-src https://js.stripe.com https://hooks.stripe.com',

@@ -33,11 +33,11 @@ Las reglas se ocupan del correo identificable por su sobre: un remitente conocid
 
 ## Crea una: previsualiza, crea, activa
 
-Tres pasos en ese orden. El orden es la propiedad de seguridad.
+Tres pasos en ese orden. El orden es la propiedad de seguridad. La página **Automatizaciones** del panel hace lo mismo sin un chat: haz clic en **Nueva automatización**, previsualiza las coincidencias y guarda. Una automatización nueva empieza en pausa.
 
 ### Paso 1: prueba en seco el filtro
 
-\`automation_read\` con la acción \`preview\` es una prueba en seco. Informa de lo que un filtro encuentra ahora mismo, no aplica nada, no envía nada y no reclama ningún mensaje en el registro de deduplicación, así que nunca consume correo que debería ver una ejecución real posterior. Previsualiza un \`filter\` sin guardar, o una regla guardada mediante \`automation_id\`.
+\`automation_read\` con la acción \`preview\` es una prueba en seco. Informa de lo que un filtro encuentra ahora mismo, no aplica nada, no envía nada y no reclama ningún mensaje en el registro de deduplicación, así que nunca consume correo que debería ver una ejecución real posterior. Previsualiza un \`filter\` sin guardar, o una regla guardada mediante \`automation_id\`. Una regla actúa solo sobre el correo que llega después de que la actives por primera vez. Pon \`include_past_mail\` en true, en la previsualización y en la regla, si también debe ocuparse del correo coincidente que ya está en el buzón.
 
 > Previsualiza un filtro de automatización en mi buzón de trabajo: correo no leído de notifications@github.com. Muéstrame qué encontraría ahora mismo. No crees ni cambies nada.
 
@@ -53,7 +53,7 @@ La regla se crea **desactivada**, y eso no es un indicador que puedas cambiar en
 
 ### Paso 3: actívala
 
-\`automation\` con la acción \`enable\`. La regla pasa a estar pendiente de inmediato, se ejecuta y luego sigue su cadencia. Este es el momento en que el servidor empieza a tocar tu buzón sin que nadie mire, y por eso tiene su propio paso. \`delete\` elimina una regla pero conserva su historial de ejecuciones.
+\`automation\` con la acción \`enable\`. La regla pasa a estar pendiente de inmediato y luego sigue su cadencia. Actúa sobre el correo que llega a partir de ahora, y sobre el que ya está en el buzón solo si \`include_past_mail\` está activado. Este es el momento en que el servidor empieza a tocar tu buzón sin que nadie mire, y por eso tiene su propio paso. \`delete\` elimina una regla pero conserva su historial de ejecuciones.
 
 ## Lo que una regla puede y no puede hacer
 
@@ -62,7 +62,7 @@ Las cinco acciones de regla:
 - **move** a una carpeta que tú indiques.
 - **label**, aplicada como etiqueta de Gmail, categoría de Outlook o palabra clave IMAP. En IMAP una etiqueta es un átomo, así que los espacios se convierten en guiones bajos.
 - **mark_read**.
-- **forward** hasta a diez destinatarios, con una nota breve opcional. Un reenvío queda **siempre** retenido para [aprobación humana](/blog/approve-ai-agent-email-sends), diga lo que diga el ajuste de aprobación del buzón: ese ajuste significa «una persona vigila los envíos de este buzón», y un ejecutor desatendido es justo lo que rompe esa premisa.
+- **forward** hasta a diez destinatarios, con una nota breve opcional. Un reenvío queda retenido para [aprobación humana](/blog/approve-ai-agent-email-sends), diga lo que diga la regla de envío del buzón: esa regla significa «una persona vigila los envíos de este buzón», y un ejecutor desatendido es justo lo que rompe esa premisa. La única excepción es una regla sin aprobación, que un propietario o administrador del espacio de trabajo añade en la página **Automatizaciones** para direcciones exactas. Debe cubrir todas las direcciones a las que va el reenvío, y ningún asistente ni clave de API puede añadir una. En un buzón privado solo cuenta una regla creada por su titular. Un reenvío retenido espera al menos 7 días, y uno caducado se puede enviar con **Reenviar de nuevo**.
 - **draft_reply**, que solo escribe un borrador y nunca envía. Su plantilla sustituye \`{{sender_name}}\`, \`{{sender_email}}\`, \`{{subject}}\` y \`{{date}}\`, y nada más. Los cuerpos de los mensajes no se interpolan nunca.
 
 Lo que una regla no puede hacer:
@@ -75,7 +75,7 @@ Lo que una regla no puede hacer:
 
 \`automation_read\` con la acción \`runs\` lista las ejecuciones recientes y sus contadores: coincidencias, procesados, correctos, fallidos y omitidos. La acción \`list\` devuelve todas las reglas del espacio de trabajo con su calendario, su acción y su estado de salud; \`get\` lee una al completo, filtro y estado de fallos incluidos.
 
-El contador que conviene entender es el de omitidos (**skipped**). Un recuento alto de omitidos frente a un recuento bajo de procesados no es un problema: significa que una ejecución solapada se deduplicó correctamente. Cada regla reclama un mensaje antes de actuar sobre él, así que una ejecución relanzada no puede mover el mismo correo dos veces. Las reglas además se detienen solas tras cinco ejecuciones fallidas consecutivas, en lugar de seguir chocando eternamente contra un nombre de carpeta incorrecto.
+El contador que conviene entender es el de omitidos (**skipped**). Un recuento alto de omitidos frente a un recuento bajo de procesados no es un problema: significa que una ejecución solapada se deduplicó correctamente. Cada regla reclama un mensaje antes de actuar sobre él, así que una ejecución relanzada no puede mover el mismo correo dos veces. Las reglas además se detienen solas tras cinco ejecuciones fallidas consecutivas, en lugar de seguir chocando eternamente contra un nombre de carpeta incorrecto. El propietario del espacio de trabajo recibe un correo con la causa, y la regla sigue desactivada hasta que alguien la vuelve a activar. Los rechazos temporales del proveedor de correo no cuentan.
 
 ## Cuándo no escribir una regla
 
@@ -111,7 +111,7 @@ No. Borrar no está disponible para las automatizaciones, y mover correo a la Pa
 Toda acción de automatización requiere \`manage:automations\`, una concesión distinta de la de leer o enviar, porque tenerla significa que un cliente puede crear reglas permanentes que tocan tu buzón sin supervisión.
 
 **¿Una regla de reenvío enviará correo por su cuenta?**  
-Nunca. Un reenvío queda siempre retenido para aprobación humana con independencia del ajuste de aprobación de tu buzón, y una regla \`draft_reply\` solo escribe un borrador.
+Solo donde una persona lo haya permitido. Un reenvío queda retenido para aprobación humana diga lo que diga la regla de envío de tu buzón, salvo que una regla sin aprobación añadida por un propietario o administrador del espacio de trabajo cubra todas las direcciones a las que va. Una regla \`draft_reply\` solo escribe un borrador.
 
 ## Siguiente paso
 

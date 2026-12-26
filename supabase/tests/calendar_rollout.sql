@@ -1,5 +1,5 @@
 begin;
-select plan(8);
+select plan(9);
 select is((select count(*)::int from public.calendar_rollout),1,'One staging policy');
 select ok((select relrowsecurity from pg_class where oid='public.calendar_rollout'::regclass),'Rollout table requires RLS');
 select is_empty($$
@@ -19,5 +19,7 @@ select ok(exists(select 1 from pg_trigger where tgrelid='public.calendar_rollout
   and tgname='calendar_rollout_changed' and tgenabled='O'),'Calendar rollout changes invalidate approvals');
 select is((select count(*)::int from cron.job where jobname='calendar-expire-reviews'
   and active and schedule='*/5 * * * *'),1,'One active review cleanup job');
+select is((select google_open::text || cardinality(google_workspace_ids) from public.calendar_rollout),
+  'false0','Google starts closed for every workspace');
 select * from finish();
 rollback;

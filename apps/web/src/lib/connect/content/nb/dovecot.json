@@ -43,8 +43,8 @@
       "p": "Kjør <code>openssl s_client -connect mail.yourdomain.com:993</code> fra en maskin som ikke er e-postserveren din. Du vil ha en kjede som verifiseres og et subjektnavn som samsvarer med verten du skal skrive inn i MCPEmails. Legg så til innboksen: velg IMAP / SMTP, skriv inn vertsnavnet, postkassepåloggingen og passordet."
     },
     {
-      "h": "Lim MCP-URL-en inn i AI-en",
-      "p": "Lim https://mcpemails.com/api/mcp inn i Claude, Cursor eller ChatGPT, autoriser, så har agenten innboksen."
+      "h": "Test tilgangen",
+      "p": "Velg Any Mailbox i ChatGPT. I Claude legger du til https://mcpemails.com/api/mcp som en egendefinert kobling. Gi bare lesetilgang først, og spør hvilke innbokser som er tilgjengelige."
     }
   ],
   "gotchas": [

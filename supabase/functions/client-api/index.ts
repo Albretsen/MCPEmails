@@ -1,3 +1,4 @@
+import { mailRegion, refuseRegion, regionUnavailable } from "../mcp-server/mail-region.ts";
 // ---------------------------------------------------------------------------
 // client-api: the first-party web mail client's edge function.
 //
@@ -13,7 +14,6 @@
 // imap-pool.ts and rate-limit.ts, each of which is testable without this file.
 // ---------------------------------------------------------------------------
 
-import { policy, regionUnavailable, STAGING_ORIGIN } from "../mcp-server/staging-region.ts";
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createInboxReview } from "./inbox-review.ts";
 import { resolveProvider } from "./assistant/llm/registry.ts";
@@ -119,20 +119,17 @@ async function start(): Promise<Started> {
   // the tool layer already uses for inbox credentials.
   const watchLog = (event: string, fields: Record<string, unknown>) => console.log(`[client-api] ${event}`, fields);
   let review;
-  if (Deno.env.get("INTERNAL_INBOX_REVIEW") === "1" &&
+  if (Deno.env.get("SUPABASE_URL")?.replace(/\/+$/, "") === "https://swvaxorwumispmjaaszb.supabase.co" &&
+      Deno.env.get("INTERNAL_INBOX_REVIEW") === "1" &&
       /^[a-f0-9]{64}$/i.test(Deno.env.get("ENCRYPTION_KEY") ?? "")) {
-    if (policy.managed) {
-      review = createInboxReview(mcp, (id) => store.ensureWebClientKey(id), "staging-preview");
-    } else if (!policy.restricted) {
-      try {
-        const model = resolveProvider((name) => Deno.env.get(name));
-        // Consent names OpenAI. Never silently route scheduled mail to a proxy or a different vendor.
-        if (model.provider.name === "openai" && !Deno.env.get("OPENAI_BASE_URL")) {
-          review = createInboxReview(mcp, (id) => store.ensureWebClientKey(id), model);
-        }
-      } catch {
-        console.warn("[client-api] review_provider_unavailable");
+    try {
+      const model = resolveProvider((name) => Deno.env.get(name));
+      // Consent names OpenAI. Never silently route scheduled mail to a proxy or a different vendor.
+      if (model.provider.name === "openai" && !Deno.env.get("OPENAI_BASE_URL")) {
+        review = createInboxReview(mcp, (id) => store.ensureWebClientKey(id), model);
       }
+    } catch {
+      console.warn("[client-api] review_provider_unavailable");
     }
   }
   const webhooks: WebhookDeps = {
@@ -142,7 +139,7 @@ async function start(): Promise<Started> {
     log: watchLog,
     onEndpointDisabled: createDisabledNotifier({
       secret: Deno.env.get("DISPATCH_SECRET"),
-      url: policy.staging ? `${STAGING_ORIGIN}/api/internal/webhook-disabled` : Deno.env.get("WEBHOOK_DISABLED_NOTIFY_URL"),
+      url: Deno.env.get("WEBHOOK_DISABLED_NOTIFY_URL"),
       log: watchLog,
     }),
   };
@@ -164,12 +161,9 @@ async function start(): Promise<Started> {
       // it is still NOOP-checked after 10 s idle, and the socket's own idle
       // close (ws.ts) ends it when the tab stops talking.
       pool: new ImapPool<PoolableClient>({ idleTtlMs: 70_000 }),
-      // No first-party external inference provider has been verified for EU staging.
       review,
-      assistant: policy.restricted ? undefined : loadAssistant,
-      // This one capability also owns cron delivery and webhook retries.
-      // Omit it entirely, even with pre-existing subscriptions and keys.
-      push: policy.limitedFeatures ? undefined : {
+      assistant: loadAssistant,
+      push: {
         store: pushStore,
         sender: pushSender,
         // One pass of the new-mail watcher (push/dispatch.ts). It gets its own
@@ -195,7 +189,7 @@ async function start(): Promise<Started> {
   };
 }
 
-const started = policy.allowed ? await start() : null;
+const started = mailRegion.allowed ? await start() : null;
 
 // ISOLATE LIFETIME, measured on the hosted runtime (2026-10-04, edge runtime
 // 1.76). Once a response is sent and nothing is pending, the platform shuts
@@ -227,6 +221,8 @@ addEventListener("beforeunload", (event) => {
 });
 
 Deno.serve((req) => {
+  const refused = refuseRegion(req);
+  if (refused) return refused;
   if (!started) return regionUnavailable();
   const { handler, authenticate } = started;
   if (req.method === "GET" && /\/client-api\/ws\/?$/.test(new URL(req.url).pathname)) {

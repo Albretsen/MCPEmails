@@ -7,7 +7,7 @@ import { createServiceRoleClient } from '@/lib/supabase/service';
 import { validateCsrfToken } from '@/lib/oauth/csrf';
 import { consumeStateNonce } from '@/lib/oauth/state';
 import { validateResourceIndicator } from '@/lib/oauth/resource';
-import { isClaudeMetadataUnavailable, looksLikeUrlClientId, redirectUriAllowed, registeredRedirectUriAllowed, resolveCimdClient } from '@/lib/oauth/cimd';
+import { looksLikeUrlClientId, redirectUriAllowed, registeredRedirectUriAllowed, resolveCimdClient } from '@/lib/oauth/cimd';
 import { isSafeRedirectScheme } from '@/lib/oauth/redirect-scheme';
 import { resolveActiveWorkspaceId } from '@/lib/workspace/active';
 import { IDENTITY_SCOPES, issuerBase } from '@/lib/oauth/metadata';
@@ -215,11 +215,6 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
   if (isCimd) {
     const resolved = await resolveCimdClient(client_id);
     if (!resolved.ok) {
-      if (isClaudeMetadataUnavailable(client_id, resolved)) {
-        return NextResponse.json({
-          code: 'claude_unavailable', error: 'We couldn’t verify Claude. Try again to review access.',
-        }, { status: 503 });
-      }
       return NextResponse.json({ error: resolved.message }, { status: 400 });
     }
 
@@ -351,20 +346,24 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
     if (!approvedScopes.includes(scope)) approvedScopes.push(scope);
   }
 
-  // All includes future inboxes, even when there are none today. Only an
-  // explicit allowlist needs active, accessible inboxes at grant time.
-  if (!wantsAllInboxes) {
-    const { data: available, error: inboxError } = await supabase.from('inboxes').select('id')
-      .eq('workspace_id', workspaceId).eq('status', 'active').is('deleted_at', null)
-      .in('id', requestedInboxIds);
-    if (inboxError) {
-      return NextResponse.json({ error: 'Could not verify inbox access.' }, { status: 503 });
+  // ── Inbox ownership validation ────────────────────────────────────────────
+  if (requestedInboxIds.length > 0) {
+    const { data: ownedInboxes } = await supabase
+      .from('inboxes')
+      .select('id')
+      .eq('workspace_id', workspaceId)
+      .in('id', requestedInboxIds)
+      .is('deleted_at', null);
+
+    const ownedIds = new Set((ownedInboxes ?? []).map((r: { id: string }) => r.id));
+    if (oauthClient.client_id === DIRECTORY_CLIENT) {
+      const eligible = await directoryIds(workspaceId, [...ownedIds]);
+      if (requestedInboxIds.some(id => !eligible.has(id))) {
+        return NextResponse.json({ code: 'inbox_required', error: 'Select an active inbox.' }, { status: 409 });
+      }
     }
-    const visible = (available ?? []).map(row => row.id);
-    const activeIds = oauthClient.client_id === DIRECTORY_CLIENT
-      ? await directoryIds(workspaceId, visible) : new Set(visible);
-    if (requestedInboxIds.some(id => !activeIds.has(id))) {
-      return NextResponse.json({ code: 'inbox_required', error: 'Select an active inbox.' }, { status: 409 });
+    if (requestedInboxIds.some((id) => !ownedIds.has(id))) {
+      return NextResponse.json({ error: 'One or more inboxes do not belong to your workspace.' }, { status: 400 });
     }
   }
 

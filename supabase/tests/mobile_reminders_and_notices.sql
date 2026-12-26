@@ -3,8 +3,8 @@
 -- ============================================================
 -- Covers 20261223090000_mobile_reminders_and_notices.sql, and where it meets
 -- 20261223110000_connection_notices.sql. The push queue only
--- installs on staging and production, so this test pins the staging origins in
--- Vault and replays the three staging migrations, exactly as recorded, inside
+-- installs on staging and production, so this test pins the production origins
+-- in Vault and replays the three production migrations, exactly as recorded, inside
 -- its own transaction. Nothing leaves the database: pg_net only sends after a
 -- commit, and this rolls back.
 --
@@ -19,15 +19,16 @@ SELECT is(public.enqueue_mobile_notice('connection', gen_random_uuid(), gen_rand
   false, 'without the push queue a notice is refused quietly');
 
 DELETE FROM vault.secrets WHERE name IN ('app_base_url','functions_base_url','mobile_push_wake_secret','mobile_production_push');
-SELECT vault.create_secret('https://staging.mcpemails.com', 'app_base_url');
-SELECT vault.create_secret('https://wwsstwvvkjfqmuuasecu.supabase.co/functions/v1', 'functions_base_url');
+SELECT vault.create_secret('https://mcpemails.com', 'app_base_url');
+SELECT vault.create_secret('https://swvaxorwumispmjaaszb.supabase.co/functions/v1', 'functions_base_url');
+SELECT vault.create_secret('enabled', 'mobile_production_push');
 SELECT vault.create_secret(repeat('a', 64), 'mobile_push_wake_secret');
 
 DO $$
 DECLARE v text; s text;
 BEGIN
   -- The last one twice: it must be safe to replay.
-  FOREACH v IN ARRAY ARRAY['20261217162000','20261218150000','20261223090000','20261223090000'] LOOP
+  FOREACH v IN ARRAY ARRAY['20261217203000','20261218150000','20261223090000','20261223090000'] LOOP
     FOR s IN SELECT unnest(statements) FROM supabase_migrations.schema_migrations WHERE version = v LOOP
       EXECUTE s;
     END LOOP;

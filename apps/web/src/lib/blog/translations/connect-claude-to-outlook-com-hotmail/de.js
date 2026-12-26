@@ -71,7 +71,7 @@ Claude nutzt das Tool \`email_read\`, um die Nachrichten aufzulisten und zu öff
 - „Entwerfen Sie eine Antwort auf die letzte E-Mail meines Vermieters, aber senden Sie sie nicht.“
 - „Verschieben Sie alle Newsletter aus diesem Monat in einen Ordner namens Lesen.“
 
-Wenn Sie auch Gmail, iCloud oder ein Postfach von der Arbeit haben, verbinden Sie diese auf dieselbe Weise, und Claude sieht alle über denselben Konnektor. [Mehrere E-Mail-Konten in Claude und ChatGPT](/blog/multiple-email-accounts-in-claude-and-chatgpt) erklärt, wie Claude sie auseinanderhält.
+Wenn Sie auch Gmail, iCloud oder ein Postfach von der Arbeit haben, verbinden Sie diese auf dieselbe Weise, und Claude sieht alle über denselben Konnektor. [Mehrere Gmail-Konten mit Claude und ChatGPT verbinden](/blog/multiple-email-accounts-in-claude-and-chatgpt) erklärt, wie Claude sie auseinanderhält.
 
 ## Was Claude mit einem Postfach bei Outlook.com kann
 
@@ -85,7 +85,7 @@ Nach der Verbindung arbeitet Claude mit denselben E-Mail-Tools wie bei jedem and
 - Nachrichten nach „Gelöschte Elemente“ verschieben oder endgültig löschen.
 - Die Signatur, die Sie für dieses Postfach festgelegt haben, an jede gesendete Nachricht anhängen.
 
-Outlook.com ordnet E-Mails in Ordnern, nicht mit Labels. Claude sortiert also, indem es Nachrichten in einen Ordner verschiebt. Eine Grenze von Microsoft Graph sollten Sie kennen: Eine Textsuche lässt sich nicht mit den Filtern für ungelesen, Anhang, gekennzeichnet oder Datum kombinieren. Enthält eine Suche Text, fallen diese Filter weg, und Claude erfährt im Ergebnis, welche. Suchen Sie zuerst nach dem Text und lassen Sie Claude die Treffer danach eingrenzen.
+Outlook.com ordnet E-Mails in Ordnern, nicht mit Labels. Claude sortiert also, indem es Nachrichten in einen Ordner verschiebt. Eine Grenze von Microsoft Graph sollten Sie kennen: Eine Textsuche lässt sich nicht mit den Filtern für ungelesen, Anhang, gekennzeichnet oder Datum kombinieren. Enthält eine Suche Text, fallen diese Filter weg, und Claude erfährt im Ergebnis, welche. Suchen Sie zuerst nach dem Text und lassen Sie Claude die Treffer danach eingrenzen. Kalender und Kontakte sind eine eigene Verbindung: Verbinden Sie dasselbe Outlook-Konto im Dashboard auf den Seiten **Kalender** und **Kontakte**, dann sieht Claude, wann Sie frei sind, und kann eine gespeicherte Adresse nachschlagen.
 
 MCPEmails schickt neue E-Mails nicht von sich aus an Claude. Claude sieht nach, wenn Sie darum bitten. Das passt gut zum Sichten und Zusammenfassen.
 
@@ -108,7 +108,7 @@ Nein. Private Microsoft-Konten verbinden sich über die Anmeldung mit Microsoft 
 Ja. Adressen bei Hotmail, Live, MSN und Outlook.com gehören zum selben E-Mail-Dienst von Microsoft für Privatkunden und verbinden sich alle auf dieselbe Weise. Hat das Microsoft-Konto, mit dem Sie sich anmelden, kein Outlook-Postfach, lehnt MCPEmails die Verbindung ab und sagt Ihnen das.
 
 **Funktioniert dieselbe Einrichtung in ChatGPT?**
-Ja. Die Konnektor-URL ist dieselbe, und [ChatGPT mit Ihren E-Mails verbinden](/blog/connect-chatgpt-to-email) erklärt die Schritte in ChatGPT.
+Ja. Die Konnektor-URL ist dieselbe, und [ChatGPT mit Hotmail und Outlook.com verbinden](/blog/connect-chatgpt-to-outlook-com-hotmail) erklärt die Schritte in ChatGPT, wo Sie das Plugin Any Mailbox installieren.
 
 ## Nächster Schritt
 

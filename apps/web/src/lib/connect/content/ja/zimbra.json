@@ -45,8 +45,8 @@
       "p": "「設定」、「提供サービス」（Class of Service、いわゆるサービスクラス）、アカウントが属するクラスの順に開き、「プリファレンス」のPOP/IMAPオプションを見ます。IMAPがオフのクラスは、その中のすべてのアカウントを拒否します。その後、MCPEmailsで受信トレイを追加します。IMAP / SMTPを選び、Zimbraのホスト名、アドレス全体、メールボックスのパスワードを入力してください。"
     },
     {
-      "h": "MCP URLをAIクライアントに貼り付ける",
-      "p": "https://mcpemails.com/api/mcpをClaude、Cursor、ChatGPTに貼り付けて認可すれば、エージェントがその受信トレイを使えるようになります。"
+      "h": "アクセスを確認する",
+      "p": "ChatGPT では Any Mailbox を選びます。Claude では https://mcpemails.com/api/mcp をカスタムコネクタとして追加します。最初は読み取り専用にして、どのメールボックスにアクセスできるか聞いてみましょう。"
     }
   ],
   "gotchas": [

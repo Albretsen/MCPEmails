@@ -1,4 +1,6 @@
-import { isStaging } from '@/lib/env/app-env';
+import { contactCallback } from '../../../dashboard/contacts/store';
+import { googleCalendarCallback } from '../../../dashboard/calendars/store';
+import { resolveEffectiveWorkspacePlan } from '@/lib/plans/effective-plan';
 import { mailboxReturn } from '@/lib/mobile/mailbox-task';
 import { oauthApproval } from '@/lib/stripe/mailbox-oauth';
 import { mailboxConsent, type MailboxApproval } from '@/lib/stripe/mailbox-consent';
@@ -16,13 +18,9 @@ import { findOtherProviderInbox, INBOX_EXISTS_OTHER_PROVIDER } from '@/lib/inbox
 import { captureError } from '@/lib/errors/capture';
 import { recordOAuthCallbackFailure, recordProductFunnelEvent } from '@/lib/analytics/product-funnel';
 import { clientGuidePath } from '@/lib/onboarding/state';
-import { matchesGmailReconnect } from '@/lib/oauth/gmail-grant';
-import { resolveEffectiveWorkspacePlan } from '@/lib/plans/effective-plan';
 import { alertGmailOAuthCapClosed, resolveGmailOAuthAccess, loadGmailOAuthCapState } from '@/lib/oauth/gmail-oauth-gate';
 import { canManageInboxes, fetchWorkspaceRole, INSUFFICIENT_ROLE_REDIRECT_CODE } from '@/lib/workspace/roles';
 import { connectedInAnotherAccount, CONNECTED_ELSEWHERE_PARAM } from '@/lib/accounts/other-accounts';
-import { contactCallback } from '../../../dashboard/contacts/store';
-import { googleCalendarCallback } from '../../../dashboard/calendars/store';
 import { isCloudStorageState } from '@/lib/cloud-storage/config';
 import { handleCloudStorageCallback } from '@/lib/cloud-storage/oauth';
 
@@ -195,8 +193,7 @@ async function complete(request: NextRequest): Promise<NextResponse> {
   try {
     tokens = await exchangeGmailCode(code, expectedRedirectUri);
   } catch (err) {
-    if (isStaging()) console.error('[gmail/callback] token exchange failed:');
-    else console.error('[gmail/callback] token exchange failed:', err);
+    console.error('[gmail/callback] token exchange failed:', err);
     // Recorded so the activation-funnel drop-off at this step is measurable
     // (this table previously had zero writes anywhere in the codebase).
     await captureError(err, {
@@ -211,21 +208,6 @@ async function complete(request: NextRequest): Promise<NextResponse> {
   }
 
   const serviceClient = createServiceRoleClient();
-
-  // login_hint does not constrain Google's account chooser. Only the
-  // original active Gmail row may bypass the new-connection gate.
-  if (state.includes('.')) {
-    const { data: target } = await supabase.from('inboxes')
-      .select('id')
-      .eq('workspace_id', oauthState.workspace_id)
-      .eq('provider', 'gmail')
-      .eq('email_address', tokens.email)
-      .is('deleted_at', null)
-      .maybeSingle();
-    if (!matchesGmailReconnect(state, target?.id ?? null)) {
-      return redirectWithError('gmail_oauth_unavailable');
-    }
-  }
 
   // 7b. Never convert another provider's inbox. The upsert below keys on
   //     (workspace_id, email_address), so a Gmail address already connected
@@ -261,7 +243,6 @@ async function complete(request: NextRequest): Promise<NextResponse> {
     tokens.email
   );
   if (!alreadyConnected) {
-    if (state.includes('.')) return redirectWithError('gmail_oauth_unavailable');
     const [plan, cap] = await Promise.all([
       resolveEffectiveWorkspacePlan(supabase, oauthState.workspace_id),
       loadGmailOAuthCapState(serviceClient),
@@ -333,8 +314,7 @@ async function complete(request: NextRequest): Promise<NextResponse> {
   );
 
   if (upsertError) {
-    if (isStaging()) console.error('[gmail/callback] inbox upsert failed:');
-    else console.error('[gmail/callback] inbox upsert failed:', upsertError);
+    console.error('[gmail/callback] inbox upsert failed:', upsertError);
     await captureError(new Error(upsertError.message), {
       severity: 'high',
       route: 'auth/gmail/callback',

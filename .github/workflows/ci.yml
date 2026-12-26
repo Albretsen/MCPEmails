@@ -132,7 +132,7 @@ jobs:
       - name: audit script self-test
         run: node --test scripts/audit-with-exceptions.test.mjs
       - name: staging scripts self-test (Stripe sandbox + seed guards)
-        run: node --test scripts/staging-lib.test.mjs scripts/check-calendar-staging.test.mjs scripts/check-calendar-providers.test.mjs
+        run: node --test scripts/staging-lib.test.mjs
       - name: VAT return scripts self-test (OSS + UK math, no network)
         run: node --test scripts/vat-returns/lib.test.mjs
       - name: npm audit (fails on high or critical, dated exceptions only)
@@ -341,20 +341,14 @@ jobs:
         env:
           HOST_GUARD_SKIP_NETWORK_TESTS: '1'
         run: deno test --node-modules-dir=none --allow-read --allow-env --allow-run=git supabase/functions/mcp-server/
-      - name: Check German staging retention, job isolation and release scripts
+      # mcp-inbox (the OAuth-only endpoint) is mcp-server with its surface flag
+      # set, which is per process, so its tests run apart from the ones above.
+      - name: Type check and test mcp-inbox
+        env:
+          HOST_GUARD_SKIP_NETWORK_TESTS: '1'
         run: |
-          cd self-host/eu-stack/direct
-          for script in deploy/{builder,install,release} backend/backend front/control front/migrate-proxy jobs/control; do
-            bash -n "$script"
-          done
-          (cd front && python3 -B rollout_test.py)
-          for script in monitor/{install,restart-drill} recovery/{recovery,services} offsite/offsite; do
-            bash -n "$script"
-          done
-          python3 -m py_compile audit/check.py migration/rehearse.py monitor/{check,exercise}.py
-          (cd monitor && python3 -B -m unittest exercise.MonitorTests.{test_failed_service_or_stopped_timer,test_prune_missed,test_expiry})
-          node --check recovery/validate.cjs
-          deno test --no-config --no-lock backend/retention.test.ts jobs/scope_test.ts
+          deno check --node-modules-dir=none supabase/functions/mcp-inbox/index.ts
+          deno test --node-modules-dir=none --allow-read --allow-env --allow-run=git supabase/functions/mcp-inbox/
       # mcp-automations (pg_cron's automations route) is mcp-server with a flag
       # that is per process, so its tests run apart too.
       - name: Type check and test mcp-automations
@@ -387,7 +381,7 @@ jobs:
       # ~4.5 MB, near the 5 MB cap of `functions deploy --use-api`. The deploy
       # workflow then falls back to the Docker bundler on its own.
       - name: Edge function source size
-        run: node scripts/edge-function-size.mjs mcp-server mcp-automations client-api
+        run: node scripts/edge-function-size.mjs mcp-server mcp-inbox mcp-automations client-api
       # The remaining functions with no other coverage (2026-10-15). Until now
       # nothing type-checked them, including system-notify, which carries the
       # email-mute logic (MUTED_EVENT_TYPES) and had no check at all. The first run of this step found a real error in

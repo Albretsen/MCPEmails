@@ -42,8 +42,8 @@
       "p": "In MCPEmails choose IMAP / SMTP and enter the address exactly as Spark writes it, such as <code>joe.bloggs@xtra.co.nz</code>, with the password you use to sign in to Xtra webmail. The hosts and ports above are prefilled and were verified from a live TLS connection."
     },
     {
-      "h": "Paste the MCP URL into your AI",
-      "p": "Drop https://mcpemails.com/api/mcp into Claude, Cursor or ChatGPT, authorise, and your agent has the inbox."
+      "h": "Test one inbox",
+      "p": "In ChatGPT, connect <b>Any Mailbox</b>. In Claude, add https://mcpemails.com/api/mcp as a custom connector. Choose read-only access and ask “Which inboxes can you see? List the three newest subjects in my Inbox.”"
     }
   ],
   "gotchas": [

@@ -33,6 +33,9 @@ on:
         type: choice
         options:
           - mcp-server
+          # The OAuth-only endpoint. It bundles mcp-server's code, so a fix there
+          # reaches it only with its own deploy.
+          - mcp-inbox
           # Runs the automations with mcp-server's code. A deploy of mcp-server
           # deploys it too, so this is only for deploying it alone.
           - mcp-automations
@@ -160,6 +163,17 @@ jobs:
           deploy "$FN"
           # The automations run mcp-server's code in a function of their own.
           if [ "$FN" = "mcp-server" ]; then deploy mcp-automations; fi
+      - name: Remind publisher to refresh the OpenAI tool catalog
+        if: inputs.target == 'production' && inputs.function == 'mcp-server'
+        continue-on-error: true
+        run: |
+          echo "::warning::If tools, schemas or rollout visibility changed, rescan Any Mailbox in the OpenAI publisher portal and verify a fresh ChatGPT conversation."
+          cat >> "$GITHUB_STEP_SUMMARY" <<'EOF'
+          ### OpenAI tool catalog
+          If this release changed tool names, schemas or visibility, open [Any Mailbox](https://platform.openai.com/plugins) → MCP → Rescan Any Mailbox.
+          Check the scan time and findings, then verify discovery in a fresh ChatGPT conversation.
+          Repeat after any subsequent policy-only rollout. See [release steps](${{ github.server_url }}/${{ github.repository }}/blob/${{ github.sha }}/tools/openai-review/plugin/README.md#refresh-the-published-tool-catalog).
+          EOF
       # Automation Preview authenticates the site to mcp-server, and a failure
       # there breaks nothing else that would be noticed. 404 means the site has
       # not shipped the route yet, which is not a broken preview.

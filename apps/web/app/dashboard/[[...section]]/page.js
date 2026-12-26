@@ -945,6 +945,9 @@ export default async function DashboardPage({ params, searchParams }) {
     redirect(['calendars', 'contacts'].includes(initialRoute) ? '/login?next=%2Fdashboard%2F' + initialRoute : '/login');
   }
 
+  // One service-role client for the whole render: building one is not free, and
+  // it holds no session. Only after the user is confirmed.
+  const service = createServiceRoleClient();
   const cookieStore = await cookies();
   const preferredWorkspaceId = cookieStore.get(ACTIVE_WORKSPACE_COOKIE)?.value ?? null;
 
@@ -998,7 +1001,7 @@ export default async function DashboardPage({ params, searchParams }) {
     planReads.then((p) => fetchUsageData(supabase, workspace.id, p.billingWindow, p.historyDays)),
     // Owners and admins keep the rows of other people's private inboxes
     // (metadata only), exactly as GET /api/security/audit-log pages them.
-    fetchAuditLog(planReads.then((p) => (p.managesWorkspace ? createServiceRoleClient() : supabase)), workspace.id, user.id),
+    fetchAuditLog(planReads.then((p) => (p.managesWorkspace ? service : supabase)), workspace.id, user.id),
     fetchMembers(supabase, workspace.id),
     fetchPendingInvites(supabase, workspace.id),
   ])) : null;
@@ -1006,7 +1009,7 @@ export default async function DashboardPage({ params, searchParams }) {
     inboxDirectory(supabase, workspace.id),
     personalMailboxCounts(supabase, workspace.id),
     // Server-owned switch (no grant to authenticated), so the service role.
-    createServiceRoleClient().from('pricing_switches').select('enabled').eq('key', 'business_seat_pricing').maybeSingle(),
+    service.from('pricing_switches').select('enabled').eq('key', 'business_seat_pricing').maybeSingle(),
   ])) : null;
   const accountNotices = eager(Promise.all([
     workspace ? loadInboxesConnectedElsewhere(supabase) : Promise.resolve(new Set()),
@@ -1017,7 +1020,7 @@ export default async function DashboardPage({ params, searchParams }) {
     ? eager(supabase.from('workspaces').select('heard_about_at').eq('id', workspace.id).maybeSingle())
     : null;
   const reviewAskRead = isWorkspaceOwner
-    ? eager(fetchReviewAskDue(createServiceRoleClient(), user.id, workspace.id, dismissedNoticeList(user.user_metadata)))
+    ? eager(fetchReviewAskDue(service, user.id, workspace.id, dismissedNoticeList(user.user_metadata)))
     : null;
   const priceReads = eager(Promise.all([fetchStripePrices(), getActiveSeasonalOffers()]));
   // EUR or USD, whichever a click on an upgrade will charge this viewer in.
@@ -1026,7 +1029,7 @@ export default async function DashboardPage({ params, searchParams }) {
     subscriptionId: ownBilling?.stripe_subscription_id ?? null,
     country: countryFromHeaders(h),
   })));
-  const passRead = eager(loadPassBillingState(createServiceRoleClient(), user.id, isWorkspaceOwner));
+  const passRead = eager(loadPassBillingState(service, user.id, isWorkspaceOwner));
 
   // Gmail via Google sign-in for NEW connections (src/lib/oauth/gmail-oauth-gate.ts):
   // Pro or Business only, and only while the unverified Google client has
@@ -1035,9 +1038,9 @@ export default async function DashboardPage({ params, searchParams }) {
   const gmailAccessRead = eager(planReads.then(async ({ effectiveWorkspacePlan }) => {
     const gmailOAuthPlan = effectiveWorkspacePlan?.plan ?? null;
     if (!workspace || !isProFeaturePlan(gmailOAuthPlan)) return { allowed: false };
-    return resolveGmailOAuthAccess(createServiceRoleClient(), {
+    return resolveGmailOAuthAccess(service, {
       plan: gmailOAuthPlan,
-      cap: await loadGmailOAuthCapState(createServiceRoleClient()),
+      cap: await loadGmailOAuthCapState(service),
       workspaceId: workspace.id,
       user,
     });
@@ -1048,13 +1051,13 @@ export default async function DashboardPage({ params, searchParams }) {
   const inboxAlertRead = eager(planReads.then(async ({ plan }) => Boolean(workspace?.id) &&
     inboxAlertMode() === 'on' &&
     ['personal', 'solo', 'pro'].includes(plan) &&
-    (await loadInboxAlertArm(createServiceRoleClient(), workspace.id)) === 'alert'));
+    (await loadInboxAlertArm(service, workspace.id)) === 'alert'));
   // The invite welcome checklist's facts (lib/onboarding/welcome-facts.ts),
   // read here so the card is in the first paint instead of arriving after a
   // client fetch and pushing the Overview down. No query for an owner. A
   // failed read is "no card", never a late one.
   const welcomeRead = eager(planReads.then(({ userRole }) => (workspace && userRole !== 'owner' && !isWorkspaceOwner
-    ? loadWelcomeFacts(createServiceRoleClient(), { userId: user.id, userMetadata: user.user_metadata, workspaceId: workspace.id })
+    ? loadWelcomeFacts(service, { userId: user.id, userMetadata: user.user_metadata, workspaceId: workspace.id })
       .catch(() => ({ eligible: false }))
     : { eligible: false })));
   const referralFactsRead = referralEnabled && workspace
@@ -1064,7 +1067,7 @@ export default async function DashboardPage({ params, searchParams }) {
   const seasonalSwitchRead = eager(Promise.all([planReads, priceReads]).then(async ([{ plan, compedScale }, [, offers]]) => {
     const switchInput = { offers, plan, isOwner: isWorkspaceOwner, compedScale };
     if (!mayOfferSeasonalSwitch(switchInput)) return null;
-    const { data: billingRow } = await createServiceRoleClient()
+    const { data: billingRow } = await service
       .from('user_billing')
       .select('stripe_customer_id, stripe_subscription_id')
       .eq('user_id', user.id)
@@ -1095,7 +1098,7 @@ export default async function DashboardPage({ params, searchParams }) {
   // Absence of a collector means first scan. No settings or invoice contents.
   const invoiceHint = eager(Promise.all([designRead, planReads]).then(([{ air }, { managesWorkspace }]) => (
     air && workspace && managesWorkspace
-      ? createServiceRoleClient().from('invoice_collectors')
+      ? service.from('invoice_collectors')
           .select('workspace_id').eq('workspace_id', workspace.id).maybeSingle()
           .then(({ data, error }) => !error && data === null, () => false)
       : false)));
@@ -1423,7 +1426,7 @@ export default async function DashboardPage({ params, searchParams }) {
   // who does not own the workspace (the buy buttons are the owner's).
   const flowB = workspace && onboarding?.convert === 'on' && workspace.owner_id === user.id
     ? await buildFlowBProp({
-        db: createServiceRoleClient(),
+        db: service,
         convert: onboarding.convert,
         plan,
         workspace,

@@ -44,8 +44,8 @@
       "p": "Choisissez IMAP / SMTP, puis saisissez l'adresse e-mail complète et le mot de passe de la boîte. Si les serveurs ne sont pas renseignés automatiquement, indiquez <code>imap.secureserver.net</code> sur le port 993 et <code>smtpout.secureserver.net</code> sur le port 465."
     },
     {
-      "h": "Collez l'URL MCP dans votre client IA",
-      "p": "Mettez https://mcpemails.com/api/mcp dans Claude, Cursor ou ChatGPT, autorisez, et votre agent peut lire, rechercher, envoyer, répondre, transférer, planifier et organiser votre courrier 123 Reg."
+      "h": "Tester l’accès",
+      "p": "Dans ChatGPT, choisissez Any Mailbox. Dans Claude, ajoutez https://mcpemails.com/api/mcp comme connecteur personnalisé. Accordez un accès en lecture seule et demandez quelles boîtes sont accessibles."
     }
   ],
   "gotchas": [

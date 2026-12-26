@@ -20,7 +20,7 @@
   },
   "compare": {
     "title": "Self-host vs hosted",
-    "intro": "The full MCP server and its email tools are in both. Self-hosting trades managed convenience for total control.",
+    "intro": "The MCP server and its core email tools are in both. Automations, reminders and everything that needs the dashboard, such as send approval, are on the hosted service. Self-hosting trades managed convenience for total control.",
     "thFeature": "",
     "thSelf": "Self-host",
     "thHosted": "Hosted",
@@ -28,7 +28,7 @@
       {
         "feature": "Price",
         "self": "Free, you run it",
-        "hosted": "Free, $9, $19, or $29 per person"
+        "hosted": "Free, $9, $19, or $39"
       },
       {
         "feature": "The MCP server and its email tools",
@@ -62,7 +62,7 @@
       },
       {
         "feature": "Scheduled-send dispatcher",
-        "self": "Bring your own cron",
+        "self": "Included, optional",
         "hosted": "Managed"
       },
       {

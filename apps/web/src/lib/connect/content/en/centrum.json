@@ -55,8 +55,8 @@
       "p": "If you use <b>dvoufaktorové ověření</b>, your account password is refused by mail programs. In the web settings open the <b>Dvoufaktorové ověření</b> section and generate an application password there; the mobile version of the mailbox and the app do not offer it. Use that value in MCPEmails. With two-factor off, your normal Centrum password is the credential."
     },
     {
-      "h": "Paste the address and password into MCPEmails",
-      "p": "Choose IMAP / SMTP, enter the full address with its domain, and paste whichever password applies. The hosts and ports are prefilled for centrum.cz, atlas.cz and volny.cz addresses. Then drop https://mcpemails.com/api/mcp into Claude, Cursor or ChatGPT, authorize, and your agent has the inbox."
+      "h": "Test one inbox",
+      "p": "Choose IMAP / SMTP, enter the full address with its domain, and paste whichever password applies. The hosts and ports are prefilled for centrum.cz, atlas.cz and volny.cz addresses. In ChatGPT, connect <b>Any Mailbox</b>. In Claude, add https://mcpemails.com/api/mcp as a custom connector. Choose read-only access and ask “Which inboxes can you see? List the three newest subjects in my Inbox.”"
     }
   ],
   "gotchas": [

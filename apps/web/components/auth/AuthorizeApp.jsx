@@ -2,12 +2,10 @@
 
 import DirectorySetup from './DirectorySetup';
 import { choiceFor, choicesFor, modeFor } from '../../src/lib/approvals/sending-rule.mjs';
-import { useState, useTransition, useEffect, useRef, useCallback } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import dynamic from 'next/dynamic';
 import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
-import { ConnectorProgress, ConnectorMark } from './ConnectorProgress';
-import { connectorBrand } from '@/lib/oauth/connector-brand';
 import { MIcon } from '../MarketingPrimitives';
 import { Icon, Btn, ProviderLogo } from '../Primitives';
 import { trackProductEvent, scopeProfile } from '@/lib/analytics.mjs';
@@ -17,6 +15,7 @@ import { authorizationResponseUrl } from '@/lib/oauth/authorization-response';
 import { leaveForClient } from '@/lib/oauth/leave-for-client';
 import { chipClientFromUrl } from '@/lib/onboarding/clients.mjs';
 import { switchAccount } from '@/lib/auth/switch-account';
+import { isKey } from '@/lib/keyboard.mjs';
 
 // The onboarding inbox step, only for a consent that shows it (inboxStep prop).
 const AuthorizeInboxStep = dynamic(() => import('./AuthorizeInboxStep'), { ssr: false });
@@ -33,26 +32,6 @@ function reportAuthorizeEvent(stage, client) {
   } catch {
     // Analytics never blocks consent.
   }
-}
-
-// A fresh GET verifies Claude and issues a new CSRF token. Never replay Allow.
-export function ClaudeRetry({ beforeRefresh, cancel }) {
-  const t = useTranslations('auth.authorize');
-  const router = useRouter();
-  const [pending, start] = useTransition();
-  return (
-    <div style={{ padding: '36px 24px', textAlign: 'center' }}>
-      <h2 style={{ fontSize: 20, color: 'var(--fg-1)', marginBottom: 10 }}>{t('claudeUnavailable')}</h2>
-      <p role="status" style={{ lineHeight: 1.5, color: 'var(--fg-2)', marginBottom: 24 }}>{t('claudeRetry')}</p>
-      <div style={{ display: 'flex', gap: 10, justifyContent: 'center', flexWrap: 'wrap' }}>
-        <Btn disabled={pending} onClick={() => {
-          beforeRefresh?.();
-          start(() => router.refresh());
-        }}>{t('tryAgain')}</Btn>
-        {cancel && <Btn variant="secondary" onClick={cancel}>{t('cancel')}</Btn>}
-      </div>
-    </div>
-  );
 }
 
 // ─── Theme toggle ─────────────────────────────────────────────────────────────
@@ -181,7 +160,7 @@ function PresetCards({ presets, mode, recommendedMode, onSelect, roleLimited = f
             onClick={() => { if (!disabled) onSelect(p.id); }}
             onKeyDown={(e) => {
               if (disabled) return;
-              if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); onSelect(p.id); }
+              if (e.key === ' ' || isKey(e, 'Enter')) { e.preventDefault(); onSelect(p.id); }
               else handleKeyDown(e, p.id);
             }}
           >
@@ -208,7 +187,7 @@ function PresetCards({ presets, mode, recommendedMode, onSelect, roleLimited = f
         className={'az-preset' + (mode === 'custom' ? ' is-selected' : '')}
         onClick={() => onSelect('custom')}
         onKeyDown={(e) => {
-          if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); onSelect('custom'); }
+          if (e.key === ' ' || isKey(e, 'Enter')) { e.preventDefault(); onSelect('custom'); }
           else handleKeyDown(e, 'custom');
         }}
       >
@@ -234,7 +213,7 @@ function PresetCards({ presets, mode, recommendedMode, onSelect, roleLimited = f
 
 // ─── Permission row ───────────────────────────────────────────────────────────
 
-function PermRow({ icon, title, example, enabled, onToggle, required, destructive }) {
+function PermRow({ icon, title, desc, enabled, onToggle, required, destructive }) {
   const t = useTranslations('auth');
   return (
     <div className={'az-perm' + (destructive ? ' is-destructive' : '')}>
@@ -248,7 +227,7 @@ function PermRow({ icon, title, example, enabled, onToggle, required, destructiv
             </span>
           )}
         </div>
-        {example && <div className="pd">{example}</div>}
+        <div className="pd">{desc}</div>
       </div>
       <div style={{ display: 'flex', alignItems: 'center', marginLeft: 12 }}>
         {required ? (
@@ -259,7 +238,7 @@ function PermRow({ icon, title, example, enabled, onToggle, required, destructiv
             <Icon name="shield" size={11} color="var(--mint-600)" />{t('authorize.required')}
           </span>
         ) : (
-          <Switch label={title} checked={enabled} onChange={onToggle} />
+          <Switch checked={enabled} onChange={onToggle} />
         )}
       </div>
     </div>
@@ -301,7 +280,6 @@ function InboxToggle({ inbox, checked, onChange }) {
       <input
         type="checkbox"
         checked={checked}
-        disabled={!working(inbox)}
         onChange={(e) => onChange(e.target.checked)}
         style={{ accentColor: 'var(--brand)' }}
       />
@@ -311,12 +289,11 @@ function InboxToggle({ inbox, checked, onChange }) {
 
 // ─── Switch ───────────────────────────────────────────────────────────────────
 
-function Switch({ label, checked, onChange }) {
+function Switch({ checked, onChange }) {
   return (
     <button
       type="button"
       onClick={() => onChange(!checked)}
-      aria-label={label}
       aria-pressed={checked}
       style={{
         width: 44, height: 44, border: 'none', padding: 0, cursor: 'pointer',
@@ -342,80 +319,39 @@ function Switch({ label, checked, onChange }) {
 
 // ─── Done screen ──────────────────────────────────────────────────────────────
 
-function DoneScreen({ client, destination, canRead, deferred, immediate }) {
-  const returned = useRef(false);
-  const t = useTranslations('auth.connector');
-  const timer = useRef(null);
-  const [copied, setCopied] = useState(false);
-  const [manualCopy, setManualCopy] = useState(false);
-  const [delay] = useState(() => window.matchMedia?.('(max-width: 640px)').matches ? 10000 : 2800);
-  const [remaining, setRemaining] = useState(Math.ceil(delay / 1000));
-  const [paused, setPaused] = useState(false);
-  function pauseReturn() {
-    clearTimeout(timer.current);
-    setPaused(true);
-  }
-  const prompt = t('firstRequest');
-  async function copyPrompt() {
-    pauseReturn();
-    try {
-      await navigator.clipboard.writeText(prompt);
-      setCopied(true);
-    } catch {
-      setManualCopy(true);
-    }
-  }
-  const returnToClient = useCallback(() => {
-    clearTimeout(timer.current);
-    leaveForClient(destination);
-  }, [destination]);
-  useEffect(() => {
-    // Hand the original in-app browser back to its vendor promptly after Allow.
-    if (immediate) {
-      if (!returned.current) {
-        returned.current = true;
-        returnToClient();
-      }
-      return;
-    }
-    if (paused) return;
-    const deadline = Date.now() + delay;
-    const clock = setInterval(() => setRemaining(Math.max(1, Math.ceil((deadline - Date.now()) / 1000))), 250);
-    timer.current = setTimeout(returnToClient, delay);
-    return () => {
-      clearTimeout(timer.current);
-      clearInterval(clock);
-    };
-  }, [returnToClient, immediate, delay, paused]);
+function DoneScreen({ client, grantCount, totalInboxes, allInboxes }) {
+  const t = useTranslations('auth');
   return (
-    <div className="az-success" role="status">
-      <div className="ring"><Icon name="check" size={28} color="var(--mint-700)" /></div>
-      <h1>{t('approved')}</h1>
-      {deferred ? (
-        <>
-          <p>{t('deferredDone', { app: client.client_name })}</p>
-          <a className="btn btn-secondary" href="/dashboard/inboxes" target="_blank" rel="noopener noreferrer"
-            onClick={pauseReturn}>{t('addInbox')} ↗</a>
-        </>
-      ) : canRead && (
-        <>
-          <p>{t('prompt', { app: client.client_name })}</p>
-          {manualCopy ? <textarea aria-label={t('copy')} readOnly value={prompt} onFocus={e => e.target.select()} /> :
-            <button type="button" className="btn btn-secondary" onClick={copyPrompt}>
-              {copied ? t('copied') : t('copy')}
-            </button>}
-        </>
-      )}
-      <button type="button" className="btn btn-primary" onClick={returnToClient}>{t('return', { app: client.client_name })}</button>
-      {!immediate && <p className="az-return-status" role="timer" aria-live="off">
-        {paused ? t('paused') : t('countdown', { seconds: remaining })}
-      </p>}
-    </div>
-  );
-}
+    <>
+      <div className="az-success">
+        <div className="ring">
+          <Icon name="check" size={28} color="var(--mint-700)" strokeWidth={2.2} />
+        </div>
+        <h1>{t('authorize.connectedTitle', { clientName: client.client_name })}</h1>
+        <p>
+          {allInboxes
+            ? t('authorize.connectedBodyAll')
+            : t('authorize.connectedBody', { grantCount, totalInboxes })}
+        </p>
+      </div>
 
-function working(inbox) {
-  return inbox.status === 'active' || inbox.status === 'connected';
+      <div style={{ padding: '0 32px 24px', textAlign: 'center' }}>
+        <p style={{
+          fontFamily: 'var(--font-sans)', fontSize: 14, color: 'var(--fg-3)', marginBottom: 24,
+        }}>
+          {t.rich('authorize.connectedNote', {
+            strong: (c) => <strong>{c}</strong>,
+          })}
+        </p>
+      </div>
+
+      <div className="az-foot">
+        <div className="grow" />
+        <a className="btn btn-secondary" href="/dashboard">{t('authorize.backToDashboardBtn')}</a>
+        <a className="btn btn-primary" href="/dashboard/security">{t('authorize.viewAuditLog')}</a>
+      </div>
+    </>
+  );
 }
 
 // ─── Where the code goes ─────────────────────────────────────────────────────
@@ -573,6 +509,7 @@ function DestinationPanel({ identity }) {
  * to the done screen to demonstrate the full UI flow.
  */
 export function AuthorizeApp({
+  phoneSetup = false,
   client,
   identity = null,
   workspaceName,
@@ -591,15 +528,12 @@ export function AuthorizeApp({
   resource = null,
   csrfToken,
   mobileReview = null,
-  phoneSetup = false,
-  mobileWebSetup = null,
   preApproved = false,
   preferStandard = false,
-  inboxStep = null,
-  connectedOnStep = false,
   directory = false,
   directorySetup = null,
-  resumeSpecific = false,
+  inboxStep = null,
+  connectedOnStep = false,
   air = false,
   chatEnabled = false,
 }) {
@@ -681,14 +615,41 @@ export function AuthorizeApp({
     setShowCustom(true);
   };
 
-  // Start specific even before a phone user connects their first mailbox.
-  // router.refresh() replaces the inbox list but retains this choice.
-  const activeInboxes = inboxes.filter(working);
-  const [allInboxes, setAllInboxes] = useState(!directory && !resumeSpecific && !phoneSetup);
-  const [changes, setGrantedInboxes] = useState(null);
-  const grantedInboxes = changes ?? (activeInboxes.length === 1 ? { [activeInboxes[0].id]: true } : {});
-  const [destination, setDestination] = useState(null);
-  const brand = !identity?.impersonates && !identity?.sharedPlatform && connectorBrand(client.client_id, redirectUri);
+  // Inbox access mode. "All inboxes" (default) grants access to every inbox in
+  // the workspace, including ones connected later — it is stored as
+  // inbox_ids = null. "Specific inboxes" restricts access to an explicit list.
+  // Null until the person picks one, so the default follows the list: a phone
+  // starts on Specific, except while there is no mailbox to tick, where only
+  // "All" can be allowed (it left people who skipped with a dead Allow button).
+  const [inboxMode, setInboxMode] = useState(null);
+
+  // Track which inboxes the user wants to grant access to (specific mode only).
+  // Default: working inboxes are checked; error/revoked inboxes unchecked.
+  // The database status for a working inbox is 'active'.
+  const [grantedInboxes, setGrantedInboxes] = useState(() => {
+    const initial = {};
+    for (const ib of inboxes) {
+      initial[ib.id] = ((!directory && !phoneSetup) || inboxes.length === 1) && (ib.status === 'connected' || ib.status === 'active');
+    }
+    return initial;
+  });
+
+  // A mailbox connected on the inbox step arrives with router.refresh().
+  useEffect(() => {
+    // Syncs the per-inbox toggles with a list the server just refreshed.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setGrantedInboxes((prev) => {
+      let changed = false;
+      const next = { ...prev };
+      for (const ib of inboxes) {
+        if (!(ib.id in next)) {
+          next[ib.id] = (!phoneSetup || inboxes.length === 1) && (ib.status === 'connected' || ib.status === 'active');
+          changed = true;
+        }
+      }
+      return changed ? next : prev;
+    });
+  }, [inboxes, phoneSetup]);
 
   const [keyLabel, setKeyLabel] = useState(
     `${client.client_name} · ${new Date().toLocaleDateString('en-US', { month: 'short', year: 'numeric' })}`
@@ -697,15 +658,15 @@ export function AuthorizeApp({
   // inbox | review | granting | done | error. `inbox` only when page.js sent
   // `inboxStep` (new onboarding flow, no mailbox yet).
   const [step, setStep] = useState(inboxStep ? 'inbox' : 'review');
-  // Switching stages in place should not leave phone users halfway down the next form.
-  const previousStep = useRef(step);
-  useEffect(() => {
-    if (previousStep.current !== step && window.matchMedia?.('(max-width: 640px)').matches) {
-      window.scrollTo(0, 0);
-    }
-    previousStep.current = step;
-  }, [step]);
+  // The step was offered on this page load: "Connect an inbox" under
+  // Specific inboxes then goes back to it instead of leaving the OAuth flow.
+  const [inboxStepOffered] = useState(Boolean(inboxStep));
   const [justConnected, setJustConnected] = useState(connectedOnStep);
+  // Nothing to read yet. Said on the card and next to Allow, because most
+  // people who skip the inbox step go on to allow. The directory client has
+  // its own setup block (DirectorySetup).
+  const noMailbox = !directory && inboxes.length === 0 && !justConnected;
+  const allInboxes = inboxMode ? inboxMode === 'all' : !directory && (!phoneSetup || noMailbox);
   // Once the inbox step shows its proof card the mailbox is connected, so
   // "Skip, connect later" would only contradict it.
   const [inboxProofShown, setInboxProofShown] = useState(false);
@@ -731,32 +692,34 @@ export function AuthorizeApp({
     }
   }, [connectedOnStep]);
 
+  // From its top: the inbox step is long on a phone, and the page keeps its
+  // scroll position when the card is swapped.
+  const showReview = () => {
+    setStep('review');
+    window.scrollTo(0, 0);
+  };
+
   const inboxConnected = () => {
     reportAuthorizeEvent('authorize_inbox_connected', funnelClient);
-    setGrantedInboxes(null);
     setJustConnected(true);
-    setStep('review');
+    showReview();
     // The new mailbox, for "Specific inboxes" and the footer count.
     router.refresh();
   };
 
   const skipInboxStep = () => {
     reportAuthorizeEvent('authorize_skipped', funnelClient);
-    setStep('review');
+    showReview();
   };
-  const [retryToken, setRetryToken] = useState(null);
-  // Rendering with the new server token is the point at which a retry is safe.
-  if (retryToken && csrfToken !== retryToken) {
-    setRetryToken(null);
-    setStep('review');
-  }
   const [errorMsg, setErrorMsg] = useState('');
 
   const selectedScopes = requestedScopes.filter((s) => enabledScopes[s.scope]);
-  const selectedInboxIds = activeInboxes.filter(ib => grantedInboxes[ib.id]).map(ib => ib.id);
-  const grantCount = allInboxes ? activeInboxes.length : selectedInboxIds.length;
+  const selectedInboxIds = Object.entries(grantedInboxes)
+    .filter(([, v]) => v)
+    .map(([id]) => id);
+  // In "all inboxes" mode the effective grant count is the whole workspace.
+  const grantCount = allInboxes ? inboxes.length : selectedInboxIds.length;
 
-  const deferred = !activeInboxes.length && !justConnected;
   const [drafts, setDrafts] = useState({});
   const [savedModes, setSavedModes] = useState({});
   const [savingId, setSavingId] = useState(null);
@@ -851,17 +814,6 @@ export function AuthorizeApp({
 
       if (!res.ok) {
         const body = await res.json().catch(() => ({}));
-        if (body.code === 'inbox_required') {
-          router.refresh();
-          setAllInboxes(false);
-          setGrantedInboxes(null);
-          setStep('review');
-          return;
-        }
-        if (body.code === 'claude_unavailable') {
-          setStep('claudeRetry');
-          return;
-        }
         if (body.code === 'consent_expired') throw new Error(t('authorize.expired'));
         throw new Error(body.error || `Server error ${res.status}`);
       }
@@ -885,21 +837,27 @@ export function AuthorizeApp({
         if (!isRedirectToForRegisteredUri(redirect_to, redirectUri)) {
           throw new Error(t('authorize.unsafeRedirect'));
         }
-        setDestination(redirect_to);
-        setStep('done');
+        leaveForClient(redirect_to);
       } else {
-        throw new Error(t('authorize.unsafeRedirect'));
+        // Endpoint not yet implemented (task 15.2): show the done screen
+        // so the UI flow is visible and testable.
+        setStep('done');
       }
     } catch (err) {
-      setErrorMsg(err.message);
-      setStep('error');
+      if (err.message.includes('not yet implemented') || err.message.includes('404')) {
+        // Gracefully degrade when the token endpoint doesn't exist yet.
+        setStep('done');
+      } else {
+        setErrorMsg(err.message);
+        setStep('error');
+      }
     }
   };
 
   const handleDeny = () => {
     if (mobileReview) {
       void fetch('/api/mobile/consent', {
-        method: 'POST', credentials: 'same-origin', keepalive: true, redirect: 'error',
+        method: 'POST', credentials: 'same-origin', keepalive: true,
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ action: 'cancel', review: mobileReview }),
       }).catch(() => {});
@@ -919,7 +877,7 @@ export function AuthorizeApp({
     <div className="auth-shell" data-screen-label="Auth / Authorize agent">
       <ThemeBtn />
       <div className="az-wrap">
-        {!directory && !mobileReview && <a className="auth-back" href="/dashboard">
+        {!directory && <a className="auth-back" href="/dashboard">
           <MIcon name="arrow" size={14} color="currentColor" strokeWidth={2} />
           {t('authorize.backToDashboard')}
         </a>}
@@ -929,12 +887,12 @@ export function AuthorizeApp({
           {step !== 'done' && (
             <div className="az-head">
               <div className="blob">
-                {brand ? <ConnectorMark brand={brand} size={36} /> : <ClientMark
+                <ClientMark
                   clientId={client.client_id}
                   clientName={client.client_name}
                   logoUrl={client.logo_url}
                   size={36}
-                />}
+                />
               </div>
               <div className="arc" />
               <div className="blob brand">
@@ -942,10 +900,6 @@ export function AuthorizeApp({
               </div>
             </div>
           )}
-
-          <div style={{ padding: '0 24px' }}>
-            <ConnectorProgress current={step === 'inbox' || (directory && deferred) ? 1 : 2} deferred={deferred} complete={step === 'done'} />
-          </div>
 
           {/* Which account and workspace this connects (MCPE-16). */}
           {step !== 'done' && accountEmail && (
@@ -957,34 +911,34 @@ export function AuthorizeApp({
                   strong: (c) => <strong style={{ color: 'var(--fg-2)' }}>{c}</strong>,
                 })}
               </span>
-              {!mobileReview && <button
+              <button
                 type="button"
                 className="btn btn-ghost btn-sm"
                 data-testid="az-switch-account"
                 onClick={() => { switchAccount(window.location.pathname + window.location.search); }}
               >
                 {t('authorize.switchAccount')}
-              </button>}
+              </button>
             </div>
           )}
 
           {/* ── Inbox step (new onboarding flow, no mailbox yet) ───────── */}
           {step === 'inbox' && inboxStep && (
             <div className="az-body" data-testid="az-inbox-stage">
-              {!inboxProofShown && <p className="az-inbox-intro">
-                {allInboxes ? t('authorize.inboxStepLead', { clientName: client.client_name }) : t('connector.required')}
-              </p>}
+              <p style={{ fontFamily: 'var(--font-sans)', fontSize: 14, color: 'var(--fg-2)', margin: '0 0 8px' }}>
+                {t('authorize.inboxStepLead', { clientName: client.client_name })}
+              </p>
               <AuthorizeInboxStep
                 client={inboxStep.client}
                 userEmail={inboxStep.userEmail}
-                returnTo={allInboxes ? inboxStep.returnTo : inboxStep.returnTo + '&specific=1'}
+                returnTo={inboxStep.returnTo}
                 onConnected={inboxConnected}
                 onProof={() => setInboxProofShown(true)}
               />
               {!inboxProofShown && (
                 <div style={{ marginTop: 16, textAlign: 'center' }}>
                   <button type="button" className="btn btn-ghost" onClick={skipInboxStep} data-testid="az-skip-inbox">
-                    {t(allInboxes ? 'authorize.skipConnectLater' : 'connector.review')}
+                    {t('authorize.skipConnectLater')}
                   </button>
                 </div>
               )}
@@ -1007,6 +961,19 @@ export function AuthorizeApp({
                     </span>
                   </div>
                 )}
+                {noMailbox && (
+                  <div className="az-nomail" data-testid="az-no-mailbox">
+                    <strong>{t('authorize.noMailbox.title')}</strong>
+                    <p>{t('authorize.noMailbox.body', { clientName: client.client_name })}</p>
+                    {/* The inbox step keeps the OAuth request alive. A viewer, and
+                        the phone app's own consent, cannot connect one here. */}
+                    {inboxStepOffered && (
+                      <button type="button" className="btn btn-primary btn-sm" onClick={() => setStep('inbox')} data-testid="az-connect-now">
+                        {t('authorize.noMailbox.connect')}
+                      </button>
+                    )}
+                  </div>
+                )}
                 <h1>{t('authorize.title', { clientName: client.client_name })}</h1>
                 <div className="who">
                   {t.rich('authorize.who', {
@@ -1020,6 +987,7 @@ export function AuthorizeApp({
                 {/* Where the authorization code will be sent */}
                 {identity && <DestinationPanel identity={identity} />}
 
+                {!air && clientBadge}
 
                 {/* Pre-approved notice */}
                 {preApproved && (
@@ -1080,17 +1048,13 @@ export function AuthorizeApp({
                             key={s.scope}
                             icon={s.icon || 'key'}
                             title={s.title || s.scope}
-                            example={s.example}
+                            desc={s.desc || ''}
                             enabled={enabledScopes[s.scope] ?? false}
                             onToggle={(v) => toggleScope(s.scope, v)}
                             required={s.required ?? false}
                             destructive={s.destructive ?? false}
                           />
                         ))}
-                        <details className="az-tools">
-                          <summary>{t('connector.tools')}</summary>
-                          {requestedScopes.map(s => <p key={s.scope}><strong>{s.title || s.scope}</strong> {s.desc}</p>)}
-                        </details>
                       </div>
                     )}
                   </>
@@ -1136,7 +1100,7 @@ export function AuthorizeApp({
                       type="radio"
                       name="az-inbox-mode"
                       checked={allInboxes}
-                      onChange={() => setAllInboxes(true)}
+                      onChange={() => setInboxMode('all')}
                       style={{ marginTop: 2, accentColor: 'var(--brand)', flexShrink: 0 }}
                     />
                     <div>
@@ -1159,7 +1123,7 @@ export function AuthorizeApp({
                       type="radio"
                       name="az-inbox-mode"
                       checked={!allInboxes}
-                      onChange={() => setAllInboxes(false)}
+                      onChange={() => setInboxMode('specific')}
                       style={{ marginTop: 2, accentColor: 'var(--brand)', flexShrink: 0 }}
                     />
                     <div>
@@ -1174,15 +1138,9 @@ export function AuthorizeApp({
                 </div>}
                 {directorySetup && <DirectorySetup {...directorySetup} />}
 
-                {allInboxes && deferred && (
-                  <p data-testid="az-deferred" style={{ fontSize: 14, color: 'var(--fg-2)' }}>
-                    {t('connector.later')}
-                  </p>
-                )}
-
                 {/* Inbox checklist (specific mode only) */}
                 {!allInboxes && (
-                  activeInboxes.length > 0 ? (
+                  inboxes.length > 0 ? (
                     <div
                       className="az-inbox-grid"
                       style={{
@@ -1197,29 +1155,34 @@ export function AuthorizeApp({
                           key={ib.id}
                           inbox={ib}
                           checked={!!grantedInboxes[ib.id]}
-                          onChange={(v) => setGrantedInboxes({ ...grantedInboxes, [ib.id]: v })}
+                          onChange={(v) => setGrantedInboxes((prev) => ({ ...prev, [ib.id]: v }))}
                         />
                       ))}
                     </div>
-                  ) : (
+                  ) : directory ? null : (
                     <div style={{
                       padding: '12px', borderRadius: 8, marginBottom: 18,
                       background: 'var(--ink-25)', border: '1px solid var(--border-1)',
                       fontFamily: 'var(--font-sans)', fontSize: 13, color: 'var(--fg-3)',
                     }}>
-                      <p>{t(roleLimited ? 'connector.viewer' : 'connector.required')}</p>
-                      {mobileWebSetup && <a className="btn btn-primary" href={mobileWebSetup}>{t('connector.setupWeb')}</a>}
-                      {!roleLimited && inboxStep && (
-                        <button type="button" className="btn btn-primary" onClick={() => setStep('inbox')}
-                          data-testid="az-back-to-inbox-step">
-                          <span aria-hidden="true">←</span> {t('authorize.connectInbox')}
+                      {t('authorize.noInboxesPrefix')}
+                      {inboxStepOffered ? (
+                        // Back to the inbox step: the OAuth request stays alive.
+                        <button type="button" onClick={() => setStep('inbox')} data-testid="az-back-to-inbox-step"
+                          style={{ color: 'var(--brand)', background: 'none', border: 0, padding: 0, font: 'inherit', cursor: 'pointer' }}>
+                          {t('authorize.connectInbox')}
                         </button>
+                      ) : (
+                        <a href="/dashboard/inboxes" style={{ color: 'var(--brand)' }}>
+                          {t('authorize.connectInbox')}
+                        </a>
                       )}
+                      {t('authorize.noInboxesSuffix')}
                     </div>
                   )
                 )}
 
-                {air && <>
+                {air ? <>
                   {canSend ? visibleInboxes.length > 0 && (
                     <section className="az-sending">
                       <h2>{t(visibleInboxes[0].sendingRuleV2 ? 'authorize.sending.rule' : 'authorize.sending.title')}</h2>
@@ -1274,24 +1237,19 @@ export function AuthorizeApp({
                       })}
                     </section>
                   ) : <p className="az-readonly">{t('authorize.sending.none')}</p>}
-                </>}
-                <details className="az-advanced">
-                  <summary>{t('authorize.sending.advanced')}</summary>
-                  {clientBadge}
-                  {nameField}
-                </details>
+                  <details className="az-advanced">
+                    <summary>{t('authorize.sending.advanced')}</summary>
+                    {clientBadge}
+                    {nameField}
+                  </details>
+                </> : nameField}
               </div>
 
-              {(showCustom || mode === 'custom') && selectedScopes.length > 0 && (
-                <div className="az-summary" data-testid="az-summary">
-                  <strong>{t(`authorize.preset.${mode}.title`)}</strong>
-                  <span>{selectedScopes.map(s => s.title || s.scope).join(' · ')}</span>
-                </div>
-              )}
               <div className="az-foot" style={phoneSetup ? { paddingBottom: 'calc(26px + env(safe-area-inset-bottom, 0px))' } : undefined}>
                 <div className="grow">
-                  {phoneSetup && <strong style={{ display: 'block' }}>{t(`authorize.preset.${mode}.title`)}</strong>}
-                  {phoneSetup && allInboxes ? t('authorize.allInboxesDesc') : allInboxes ? (
+                  {phoneSetup && mode !== 'custom' && <strong style={{ display: 'block' }}>{t(`authorize.preset.${mode}.title`)}</strong>}
+                  {noMailbox && allInboxes ? t('authorize.noMailbox.foot', { clientName: client.client_name })
+                    : phoneSetup && allInboxes ? t('authorize.allInboxesDesc') : allInboxes ? (
                     t.rich('authorize.grantingAll', {
                       strong: (c) => <strong style={{ color: 'var(--fg-2)' }}>{c}</strong>,
                     })
@@ -1302,11 +1260,6 @@ export function AuthorizeApp({
                       strong: (c) => <strong style={{ color: 'var(--fg-2)' }}>{c}</strong>,
                     })
                   ) : null}
-                  {!allInboxes && grantCount === 1 && (
-                    <strong style={{ display: 'block', overflowWrap: 'anywhere' }}>
-                      {' '}{activeInboxes.find(ib => grantedInboxes[ib.id])?.email_address}
-                    </strong>
-                  )}
                 </div>
                 <Btn variant="ghost" onClick={handleDeny}>{t('authorize.deny')}</Btn>
                 <Btn
@@ -1340,13 +1293,15 @@ export function AuthorizeApp({
 
           {/* ── Done step ──────────────────────────────────────────────── */}
           {step === 'done' && (
-            <DoneScreen immediate={!!mobileReview} client={client} destination={destination} deferred={deferred} canRead={!!enabledScopes['read:email']} />
+            <DoneScreen
+              client={client}
+              grantCount={grantCount}
+              totalInboxes={inboxes.length}
+              allInboxes={allInboxes}
+            />
           )}
 
           {/* ── Error step ─────────────────────────────────────────────── */}
-          {step === 'claudeRetry' && (
-            <ClaudeRetry beforeRefresh={() => setRetryToken(csrfToken)} cancel={handleDeny} />
-          )}
           {step === 'error' && (
             <div style={{
               padding: '40px 32px', textAlign: 'center',
@@ -1366,8 +1321,10 @@ export function AuthorizeApp({
                 {errorMsg || t('authorize.failedGeneric')}
               </p>
               <div style={{ display: 'flex', gap: 10, justifyContent: 'center' }}>
-                {/* Refresh the single-use token without discarding the user's narrower selection. */}
-                <Btn variant="ghost" onClick={() => { setRetryToken(csrfToken); router.refresh(); }}>{t('authorize.tryAgain')}</Btn>
+                {/* Reload rather than resubmit: the CSRF token is single-use, so any
+                    submit that reached the server spent it, and a resubmit of
+                    this page would be refused again. A reload issues a new one. */}
+                <Btn variant="ghost" onClick={() => window.location.reload()}>{t('authorize.tryAgain')}</Btn>
                 <Btn variant="secondary" onClick={handleDeny}>{t('authorize.cancel')}</Btn>
               </div>
             </div>

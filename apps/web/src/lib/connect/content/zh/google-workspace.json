@@ -24,7 +24,7 @@
     "eyebrow": "Google Workspace + AI",
     "titleLine1": "将 Google Workspace 连接到 Claude，",
     "titleLine2": "以及 ChatGPT、Cursor、任意 MCP 客户端",
-    "lead": "把公司放在 Google Workspace 上、使用你自己域名的邮箱交给你的 AI 代理：你自己的地址、sales@、support@ 以及其他邮箱。它通过 IMAP 和应用专用密码读取、搜索、发送、回复、定时与整理邮件，同样这些邮箱可在所有 MCP 客户端中使用，而不止一个。",
+    "lead": "在你的工作 Gmail 收件箱中找出尚未回复的销售咨询，或起草回复。每个 Google Workspace 邮箱都用它自己的应用专用密码连接。你的管理员必须允许 IMAP 和应用专用密码。",
     "meta0": "1 个收件箱永久免费",
     "meta1": "用 Google 应用专用密码连接",
     "meta2": "邮件实时获取，绝不存储",
@@ -45,11 +45,11 @@
     },
     {
       "h": "粘贴到 MCPEmails",
-      "p": "选择 IMAP / SMTP 或 Gmail，输入你域名下的完整地址，然后粘贴 16 个字符的应用专用密码。服务器地址会根据你的域名自动填入。"
+      "p": "选择 IMAP / SMTP 或 Gmail，输入你域名下的完整地址，然后粘贴 16 个字符的应用专用密码。公司的每个邮箱都要单独创建一个应用专用密码。"
     },
     {
-      "h": "将 MCP URL 粘贴到你的 AI",
-      "p": "把 https://mcpemails.com/api/mcp 粘贴到 Claude、ChatGPT 或 Cursor 中，完成授权，代理便拥有该邮箱。想让它访问的每个公司邮箱，都重复一次创建应用专用密码的步骤。"
+      "h": "测试访问权限",
+      "p": "在 ChatGPT 中选择 Any Mailbox。在 Claude 中将 https://mcpemails.com/api/mcp 添加为自定义连接器。先授予只读权限，再询问可以访问哪些邮箱。"
     }
   ],
   "gotchas": [
