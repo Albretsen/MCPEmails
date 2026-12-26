@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { useTranslations } from 'next-intl';
+import { useNameTranslations } from '../../../i18n/useNameTranslations';
 import { isCompleteAddress, panelLinks, panelNoteKey } from '@/lib/onboarding/inbox-detect';
 import { recordActivationEvent } from '@/lib/analytics/record-activation-event';
 import { useYahooNotify } from '@/lib/onboarding/use-yahoo-notify.mjs';
@@ -19,7 +19,7 @@ import { useYahooNotify } from '@/lib/onboarding/use-yahoo-notify.mjs';
  * whether the option is there, then 'yes' or 'no').
  */
 export function ProviderPanel({ onProviderVisit, kind, label, email, settings, server = '', guide = null, funnelProvider, onDifferentInbox, outlookError = null, returnTo = null, appPasswordAnswer = null, onAppPasswordAnswer }) {
-  const t = useTranslations('onboarding.steps.inbox');
+  const t = useNameTranslations('onboarding.steps.inbox');
   const links = panelLinks(kind, email, settings);
   const provider = label || t(`kinds.${kind}`);
 
@@ -152,7 +152,7 @@ export function ProviderPanel({ onProviderVisit, kind, label, email, settings, s
 
 /** No app password option on this Yahoo or AOL account: what is left to do. */
 function YahooMissing({ kind, provider, onDifferentInbox, onFound }) {
-  const t = useTranslations('onboarding.steps.inbox');
+  const t = useNameTranslations('onboarding.steps.inbox');
   const { status, request } = useYahooNotify(kind);
   return (
     <div className="onb-note" data-testid="onb-yahoo-missing">
@@ -174,7 +174,7 @@ function YahooMissing({ kind, provider, onDifferentInbox, onFound }) {
 }
 
 function MicrosoftPanel({ email, kind, funnelProvider, outlookError, returnTo = null }) {
-  const t = useTranslations('onboarding.steps.inbox');
+  const t = useNameTranslations('onboarding.steps.inbox');
   const [shared, setShared] = useState(false);
   const [admin, setAdmin] = useState({ state: 'idle', url: '' });
   const [copied, setCopied] = useState(false);

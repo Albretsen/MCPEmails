@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useLocale, useTranslations } from 'next-intl';
+import { useNameTranslations } from '../../i18n/useNameTranslations';
 import { hasReusableInbox } from '@/lib/onboarding/flow';
 import {
   CHINA_CHOICES,
@@ -142,7 +143,7 @@ function readOutlookError() {
 }
 
 function ConnectInbox({ step, refreshStatus, provider, userEmail, goNext, onSeePlans = null, returnTo = null, onBack = null, onProof = null }) {
-  const t = useTranslations('onboarding.steps.inbox');
+  const t = useNameTranslations('onboarding.steps.inbox');
   const mobile = returnTo === '/onboarding/mobile/inbox';
   const tNav = useTranslations('onboarding.nav');
   const locale = useLocale();

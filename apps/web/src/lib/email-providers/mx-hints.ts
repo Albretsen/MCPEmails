@@ -116,13 +116,21 @@ export function mxHintForHost(exchange: unknown): MxHint | null {
 /**
  * The hint for a domain's MX set: the primary (lowest priority number)
  * exchange decides, because that is the server mail is delivered to first.
+ *
+ * One exception. A large Chinese company often puts its own relay first and
+ * leaves the 21Vianet name behind it. 21Vianet accepts mail only for its own
+ * customers, so its name anywhere in the set says where the mailboxes are, and
+ * a primary nobody knows would otherwise end in an empty form.
  */
 export function mxHintFromRecords(records: readonly { exchange?: unknown; priority?: unknown }[] | null | undefined): MxHint | null {
   if (!Array.isArray(records) || records.length === 0) return null;
   const primary = [...records]
     .filter((record) => normalize(record?.exchange).length > 0)
     .sort((a, b) => Number(a?.priority ?? 0) - Number(b?.priority ?? 0))[0];
-  return primary ? mxHintForHost(primary.exchange) : null;
+  if (!primary) return null;
+  const hint = mxHintForHost(primary.exchange);
+  if (!hint && records.some((record) => matches(normalize(record?.exchange), MICROSOFT_365_CHINA_MX))) return MICROSOFT_365_CHINA;
+  return hint;
 }
 
 /** The copy key that says where an own_host provider shows the server name. */

@@ -16,3 +16,14 @@ export function titleJoin(first, second) {
   if (FULL_WIDTH_END.test(first)) return '';
   return CJK_END.test(first) && CJK_START.test(second) ? '' : ' ';
 }
+
+const CJK_GAP = new RegExp(`(${CJK}) (?=${CJK})`, 'gu');
+
+/**
+ * The same rule for a finished sentence with a name filled in. The messages
+ * write a space around `{provider}`, which is right next to Gmail and a hole
+ * next to a Chinese name: "在 网易邮箱 设置中" becomes "在网易邮箱设置中".
+ */
+export function closeCjkGaps(text) {
+  return typeof text === 'string' ? text.replace(CJK_GAP, '$1') : text;
+}

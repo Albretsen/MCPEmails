@@ -73,7 +73,8 @@ test('no web font is loaded for Chinese', () => {
 });
 
 test('/trust is announced only in the languages it is written in', () => {
-  assert.equal(TRUST_LOCALES.includes('zh'), false);
+  assert.equal(TRUST_LOCALES.includes('zh'), true);
+  assert.equal(TRUST_LOCALES.includes('ja'), false);
   for (const locale of TRUST_LOCALES.filter((l) => l !== 'en')) {
     assert.notEqual(trustPageCopy(locale), trustPageCopy('en'), locale);
   }
