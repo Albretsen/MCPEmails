@@ -1007,6 +1007,10 @@ test('a row says what was read after the list was, and never something older', a
   now = read('Old words', { version: 'v0', writtenAt: row(9).writtenAt });
   await store.read(first);
   assert.deepEqual(previews(), ['Other words', 'Hi']);
+  // Too long to be shown: there is nothing better to say than what the list said.
+  now = opened({ version: 'v3', writtenAt, text: null, edit: null, canSend: false });
+  await store.read(first);
+  assert.deepEqual(previews(), ['Other words', 'Hi']);
 });
 
 test('a swipe sends only what its row says, and anything else has to be opened', async () => {
