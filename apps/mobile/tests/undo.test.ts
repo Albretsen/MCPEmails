@@ -200,6 +200,67 @@ test('what waited behind a card is said once that one was undone', () => {
   assert.equal(queue.get(), undefined);
 });
 
+test('what was told under another card has its whole time once somebody can see it', async () => {
+  const { clock, queue, offer } = setup();
+  offer('a');
+  const told = queue.tell({ message: 'Assistant connected' });
+  clock.pass(times.open - 1);
+  assert.equal(queue.get()?.title, 'a');
+  // Something else is done. What came of the first is old news then, but this one nobody has seen.
+  queue.undo(offer('b'));
+  await settle();
+  assert.equal(queue.get()?.id, told);
+  clock.pass(times.done - 1);
+  assert.equal(queue.get()?.id, told);
+  clock.pass(1);
+  assert.equal(queue.get(), undefined);
+  // Under what didn't work as well, and that stays until somebody has read it.
+  const failed = queue.tell({ message: 'Not sent', failed: true });
+  const later = queue.tell({ message: 'Assistant connected' });
+  clock.pass(600000);
+  queue.dismiss(failed);
+  assert.equal(queue.get()?.id, later);
+  // Once it was there, it leaves with the next thing that is done.
+  queue.undo(offer('c'));
+  assert.equal(queue.get(), undefined);
+});
+
+test('a screen hears of every change, for as long as it listens', async () => {
+  const { clock, queue, offer } = setup();
+  let screen = queue.get();
+  const leave = queue.subscribe(() => { screen = queue.get(); });
+  const shows = () => screen && screen.phase + ' ' + screen.message;
+  let answer!: (ended: Ended) => void;
+  offer('a', new Promise<Ended>(resolve => { answer = resolve; }));
+  assert.equal(shows(), 'open Approved');
+  clock.pass(times.open);
+  assert.equal(shows(), 'working Approved');
+  await settle();
+  assert.equal(shows(), 'working Sending…');
+  answer({ message: 'Sent' });
+  await settle();
+  assert.equal(shows(), 'done Sent');
+  clock.pass(times.done);
+  assert.equal(shows(), undefined);
+  queue.undo(offer('b'));
+  assert.equal(shows(), undefined);
+  const failed = queue.tell({ message: 'Not sent', failed: true });
+  assert.equal(shows(), 'failed Not sent');
+  queue.dismiss(failed);
+  assert.equal(shows(), undefined);
+  queue.tell({ message: 'Not saved', failed: true, about: 'settings' });
+  queue.again('settings');
+  assert.equal(shows(), undefined);
+  offer('c', new Promise(() => {}));
+  void queue.flush();
+  assert.equal(shows(), 'working Approved');
+  queue.clear();
+  assert.equal(shows(), undefined);
+  leave();
+  offer('d');
+  assert.equal(shows(), undefined);
+});
+
 test('a slow answer lets the card go. A late failure brings it back', async () => {
   const { clock, queue, offer } = setup();
   let answer!: (ended: Ended) => void;

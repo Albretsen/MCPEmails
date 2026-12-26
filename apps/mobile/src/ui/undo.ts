@@ -37,6 +37,8 @@ export function titleAndReason(message: string): [title: string, reason?: string
 }
 
 type Entry = Card & Pick<Ended, 'closed'> & { offer: Offer; quiet: boolean; held: boolean; due: boolean; timer?: unknown;
+  /** It has been on screen. */
+  seen?: boolean;
   /** Its time to leave came while a finger was on it. */
   leave?: () => void };
 export type Clock = { set: (run: () => void, ms: number) => unknown; clear: (timer: unknown) => void; now?: () => number };
@@ -71,6 +73,11 @@ export function createUndo(clock = realTime) {
   }
   function changed() {
     const next = pick();
+    if (next && !next.seen) {
+      next.seen = true;
+      // Told while another card was over it: its time starts now.
+      if (next.phase === 'done') leaveSoon(next);
+    }
     const same = shown && next && shown.id === next.id && shown.message === next.message && shown.phase === next.phase &&
       shown.title === next.title && shown.open === next.open;
     if (!same) shown = next && { id: next.id, title: next.title, message: next.message, phase: next.phase, open: next.open };
@@ -85,6 +92,7 @@ export function createUndo(clock = realTime) {
     stay(entry);
     entry.timer = clock.set(() => { if (entry.held) entry.leave = then; else then(); }, Math.max(slow, ms));
   }
+  const leaveSoon = (entry: Entry) => leaveAfter(entry, times.done, () => { drop(entry); changed(); });
   function stay(entry: Entry) {
     clock.clear(entry.timer);
     entry.leave = undefined;
@@ -123,8 +131,7 @@ export function createUndo(clock = realTime) {
       if (!ended || (entry.quiet && !ended.failed)) return drop(entry);
       Object.assign(entry, { message: ended.message, title: ended.title ?? entry.title, open: ended.open, closed: ended.closed,
         phase: ended.failed ? 'failed' : 'done', quiet: false });
-      stay(entry);
-      if (!ended.failed) leaveAfter(entry, times.done, () => { drop(entry); changed(); });
+      if (ended.failed) stay(entry); else leaveSoon(entry);
     }, () => drop(entry)).then(told);
   }
 
@@ -134,8 +141,9 @@ export function createUndo(clock = realTime) {
       forget(offer.about);
       for (const entry of [...entries]) {
         commit(entry);
-        // Its result is old news now. A failure still speaks up.
-        if (entry.phase === 'done') drop(entry); else if (entry.phase !== 'failed') entry.quiet = true;
+        // Its result is old news now. A failure still speaks up, and so does what nobody has seen yet.
+        if (entry.phase === 'working') entry.quiet = true;
+        else if (entry.phase === 'done' && entry.seen) drop(entry);
       }
       const entry: Entry = { id: ++count, title: offer.title, message: offer.message, phase: 'open', offer, quiet: false, held: false, due: false };
       entries = [...entries, entry];
@@ -181,7 +189,6 @@ export function createUndo(clock = realTime) {
       const entry: Entry = { id: ++count, title: ended.title, message: ended.message, open: ended.open, closed: ended.closed, phase: ended.failed ? 'failed' : 'done',
         offer: { message: ended.message, about: ended.about, commit: async () => {}, undo() {} }, quiet: false, held: false, due: false };
       entries = [...entries, entry];
-      if (!ended.failed) leaveAfter(entry, times.done, () => { drop(entry); changed(); });
       changed();
       return entry.id;
     },
