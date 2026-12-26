@@ -17,7 +17,7 @@ test('USD passes through untouched, so a USD-only account reads exactly as befor
 
 test('every currency the table promises has a sane rate in every month', () => {
   for (const month of MONTHS) {
-    for (const code of ['eur', 'gbp', 'nok', 'chf', 'sek', 'dkk', 'pln', 'czk', 'inr']) {
+    for (const code of ['eur', 'gbp', 'nok', 'chf', 'sek', 'dkk', 'pln', 'czk', 'inr', 'cny']) {
       const rate = USD_PER_UNIT_BY_MONTH[month][code];
       assert.ok(Number.isFinite(rate) && rate > 0.01 && rate < 5, `${code} ${month}: ${rate}`);
     }
@@ -36,6 +36,13 @@ test('later months use the latest rate, earlier ones the first', () => {
 test('rupees come in hundredths, like most currencies', () => {
   const minor = toUsdMinor(100_000, 'inr', LATEST) ?? 0;
   assert.ok(minor > 900 && minor < 1_400, `1,000 rupees became ${minor} cents`);
+});
+
+test('the CNY 199 pass counts as about 30 dollars, not 199', () => {
+  const minor = toUsdMinor(19_900, 'cny', LATEST) ?? 0;
+  assert.ok(minor > 2_300 && minor < 3_400, `CNY 199 became ${minor} cents`);
+  const [row] = chargesInUsd([{ amount: 19_900, amount_refunded: 19_900, currency: 'cny', created: Date.UTC(2027, 0, 5) / 1000 }]).rows;
+  assert.deepEqual([row.grossMinor, row.refundedMinor], [Math.round(minor), Math.round(minor)]);
 });
 
 test('an unknown currency is null, never zero', () => {
