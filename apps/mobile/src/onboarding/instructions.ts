@@ -8,18 +8,7 @@ import { inboxCountCommand, clineCommand, mobileConfig, desktopSteps, createKey,
 
 export { clientIds };
 
-export function initializedClient(assistant: Assistant, initialized?: readonly string[]) {
-  return assistant !== 'Other' && !!initialized?.includes(clientIds[assistant]);
-}
-
-export function matchesActivity(assistant: Assistant, result: { client: string; connectedAt: string } | undefined,
-  openedAt: number, now: number) {
-  if (!result || assistant === 'Other' || result.client !== clientIds[assistant]) return false;
-  const at = Date.parse(result.connectedAt);
-  return at >= openedAt && at <= now;
-}
-
-export const displayName = (name: Assistant) => name === 'Other' ? t('Other MCP assistant') : name;
+export const displayName = (name: Assistant) => name === 'Other' ? t('Another assistant') : name;
 type Guide = { platform: string; intro: string; steps: string[]; command?: string };
 const signIn = t('Sign in to MCPEmails and choose which inboxes to share.');
 const project = t('Open your project folder in Terminal and run the command below.');

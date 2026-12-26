@@ -1,11 +1,13 @@
 import { t } from '../i18n/index.ts';
 import type { useAuth } from '../auth/useAuth';
-import { groupedRules } from './presentation';
 import { liveSetup } from '../onboarding/entry';
 import { ConnectorConsent } from '../onboarding/ConnectorConsent';
 import type { ConsentLink } from '../onboarding/useConsentLink';
 import { useSetupBrowser } from '../onboarding/useSetupBrowser';
 import { Setup } from '../onboarding/Setup';
+import { ApprovalSetup } from '../onboarding/ApprovalSetup';
+import { type Decision, practiceCard, practiceReceipt } from '../onboarding/practice';
+import { PracticeReview } from '../onboarding/PracticeReview';
 import { AssistantPicker } from '../onboarding/AssistantPicker';
 import { displayName } from '../onboarding/instructions';
 import { type Assistant, initialSetup, liveInboxStatus, reduceSetup, setupRoutes, type SetupState } from '../onboarding/model';
@@ -26,7 +28,7 @@ import { approvalOpening, type OpeningState } from '../notifications/opening';
 import { resolveReview, reviewOpener } from '../notifications/review';
 import { StackActions, useNavigationContainerRef, type NavigatorScreenParams, DarkTheme, DefaultTheme, NavigationContainer } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
-import { AppState, Platform, Text, useWindowDimensions, View } from 'react-native';
+import { AccessibilityInfo, AppState, Platform, Text, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useAttention } from '../attention/theme';
 import { useAccount } from '../auth/Account';
@@ -64,7 +66,7 @@ import { glance, pagesOf, PlaceProvider, places } from '../navigation/place';
 import { useSettings } from './useSettings';
 import { AskSheet, askSheetOptions } from './AskFirst';
 
-export type Routes = { Ask: undefined; Assistants: { client: Assistant } | undefined; Setup: SetupState & { revisit?: boolean }; Practice: undefined; Draft: DraftRef; History: ActivityKey; Tabs: NavigatorScreenParams<TabRoutes> | undefined; Settings: PreferencePage | undefined; Request: { fromNotification?: boolean; notificationTicket?: number; edited?: boolean; changed?: boolean; choice?: 'APPROVE' | 'REJECT'; sheet?: boolean; id: string; revision: number; createdAt: string; mailboxId: string } };
+export type Routes = { Ask: undefined; Assistants: { client: Assistant } | undefined; Setup: SetupState & { revisit?: boolean }; ApprovalSetup: undefined; Practice: undefined; Draft: DraftRef; History: ActivityKey; Tabs: NavigatorScreenParams<TabRoutes> | undefined; Settings: PreferencePage | undefined; Request: { fromNotification?: boolean; notificationTicket?: number; edited?: boolean; changed?: boolean; choice?: 'APPROVE' | 'REJECT'; sheet?: boolean; id: string; revision: number; createdAt: string; mailboxId: string } };
 const alerts = requireOptionalNativeModule<{
   takeAsync(): Promise<unknown>;
   statusAsync?: () => Promise<string>;
@@ -160,6 +162,7 @@ export function Dashboard({ auth, joined, guide, switchAccount, onReady, consent
     return () => listener?.remove();
   }, [state.checkReview]);
   const [selecting, setSelecting] = useState(false);
+  const [practiced, setPracticed] = useState<Decision>();
   const [receipt, setReceipt] = useState<Activity>();
   const dismiss = useCallback((event: AttentionAction) => {
     if (event.type === 'clearReceipt') setReceipt(prev => prev === event.activity ? undefined : prev);
@@ -432,29 +435,44 @@ export function Dashboard({ auth, joined, guide, switchAccount, onReady, consent
           back={() => { if (navigation.isFocused()) navigation.goBack(); }} reconnect={reconnect}
           waiting={refresh} />}
       </Stack.Screen>
-      <Stack.Screen name="Practice" options={{ title: t('Activity') }}>
-        {({ navigation }) => <ActivityList {...{ data, refreshing, refresh, stale }}
-          practice={live ? navigation.goBack : undefined}
-          open={({ id, mailboxId, createdAt, kind }) => navigation.navigate('History', { id, mailboxId, createdAt, kind })} />}
+      <Stack.Screen name="Practice" options={{ headerShown: false }}>
+        {({ navigation }) => <PracticeReview back={navigation.goBack} decide={decision => {
+          if (!navigation.isFocused()) return;
+          navigation.goBack();
+          setPracticed(decision);
+          practiceCard.show(decision, () => {
+            setPracticed(undefined);
+            if (navigationRef.isReady()) navigationRef.navigate('Practice');
+          });
+          AccessibilityInfo.announceForAccessibility(practiceReceipt(decision));
+        }} />}
+      </Stack.Screen>
+      <Stack.Screen name="ApprovalSetup" options={{ title: t('Approval setup') }} listeners={{ beforeRemove: () => setPracticed(undefined) }}>
+        {({ navigation }) => live ? <ApprovalSetup auth={auth} store={{ ...state, data }} {...{ refresh, refreshing }}
+          practice={{ open: () => navigation.navigate('Practice'), answer: practiced }}
+          connect={canConnect ? () => browser.start('inbox', navigation.isFocused) : undefined}
+          openAssistant={client => navigation.push('Assistants', client && { client })}
+          openSettings={page => navigation.push('Settings', page)} /> : null}
       </Stack.Screen>
       <Stack.Screen name="History" options={{ title: t('Details') }}>{history}</Stack.Screen>
       <Stack.Screen name="Setup" listeners={({ route }) => ({
         focus: () => { if (!route.params.revisit) remember(route.params); },
-      })} options={({ navigation }) => ({
+        beforeRemove: () => setPracticed(undefined),
+      })} options={({ navigation, route }) => ({
         title: '', headerStyle: { backgroundColor: air.page },
-        headerRight: () => <Touch testID="setup-skip" accessibilityRole="button"
+        // The last step has its own way out, which also ends the setup.
+        headerRight: () => route.params.step === 'approvals' ? null : <Touch testID="setup-skip" accessibilityRole="button"
           style={{ minHeight: 48, paddingHorizontal: 12, justifyContent: 'center' }}
           onPress={() => navigation.popToTop()}>
           <Text style={{ color: air.blue, fontSize: 17 }}>{t('Finish later')}</Text>
         </Touch>,
       })}>
-        {({ navigation, route }) => live ? <Setup store={{ ...state, data }} auth={auth} workspaceId={data.workspaceId} state={route.params} canConnect={canConnect} grouped={groupedRules({ data, stale }, Platform.OS)}
+        {({ navigation, route }) => live ? <Setup store={{ ...state, data }} auth={auth} workspaceId={data.workspaceId} state={route.params} canConnect={canConnect}
           status={liveInboxStatus(data.mailboxes, stale, refreshing)} retry={refresh}
           browser={{ pending: browser.pending, start: step => step === 'assistant' ? navigation.navigate('Assistants') : browser.start(step, navigation.isFocused) }}
-          onPracticeRejected={() => {
-            if (navigation.isFocused()) navigation.push('Practice');
-          }}
-          openSettings={name => navigation.push('Settings', { name })}
+          practice={{ open: () => navigation.navigate('Practice'), answer: practiced }}
+          openAssistant={client => navigation.push('Assistants', { client })}
+          openSettings={page => navigation.push('Settings', page)}
           send={event => {
             if (!navigation.isFocused()) return;
             const next = reduceSetup(route.params, event);
@@ -467,7 +485,7 @@ export function Dashboard({ auth, joined, guide, switchAccount, onReady, consent
           }} /> : null}
       </Stack.Screen>
       <Stack.Screen name="Assistants" options={({ route }) => ({
-        title: route.params ? displayName(route.params.client) : t('AI assistants'),
+        title: route.params ? displayName(route.params.client) : t('Assistants'),
       })}>
         {({ route, navigation }) => live ? <AssistantPicker key={data.workspaceId}
           {...{ auth, browser, data }} focused={navigation.isFocused} client={route.params?.client}
@@ -479,7 +497,7 @@ export function Dashboard({ auth, joined, guide, switchAccount, onReady, consent
           reconnect={live && !canConnect ? undefined : id => { if (navigation.isFocused() && !reconnect(id)) refresh(); }}
           setup={live ? {
             resumed: !progress.completed && progress.setup.step !== 'mailbox',
-            practice: () => navigation.push('Setup', approvals),
+            practice: () => navigation.push('ApprovalSetup'),
             saveFailed,
             open: () => {
               if (!navigation.isFocused()) return;

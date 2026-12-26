@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { reduceAttention, sample } from '../src/attention/model.ts';
-import { askCard, asks, createAskMemory, createAskWriter } from '../src/settings/asking.ts';
+import { askCard, asks, createAskMemory, createAskWriter, notifyText } from '../src/settings/asking.ts';
 import { askSample, askSamples } from '../src/settings/askSample.ts';
 import type { AppData, Policy } from '../src/settings/contract.ts';
 import type { PendingRule } from '../src/settings/presentation.ts';
@@ -187,5 +187,13 @@ test('each development scenario opens all caught up with its own sample mailboxe
     assert.deepEqual([state.scenario, state.ask, state.items.length], ['clear', name, 0]);
     assert.ok(card(askSample(name)));
     assert.equal(reduceAttention(state, { type: 'select', scenario: 'clear' }).ask, undefined);
+  }
+});
+
+test('only a phone that is set up for notifications says On, and no text says one was shown', () => {
+  for (const [state, text] of Object.entries(notifyText)) {
+    // A phone that couldn’t be turned off still gets them.
+    assert.equal(text === 'On', state === 'on' || state === 'retryOff', state);
+    assert.doesNotMatch(text, /deliver|sent|received|push|alert/i);
   }
 });
