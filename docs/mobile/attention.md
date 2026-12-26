@@ -83,6 +83,35 @@ A signed-in account has four tabs: Attention, [Drafts](drafts.md), Automations a
 
 `@react-navigation/bottom-tabs` ships the native bar under its `unstable` entry, so its version is pinned. Read its changelog before raising it. The sample preview below keeps its single stack.
 
+## Editing a request
+
+**Edit** opens a sheet over the request (`src/approval/Sheets.tsx`). Cancel and Save stay above the keyboard, and Save keeps its size while it works. Everything that isn't saved, also photos and files, goes through `src/approval/unsaved.ts`. What is still on its way from a screen of the phone, a photo or a contact, waits in `arrivals.ts` and finds the form again after a lock. A mistake is shown where it is, and a save that failed at the top of the sheet, with all of the text still there.
+
+**Recipients** (`Recipients.tsx`, also the fields of a saved draft)
+
+- Each address can be changed or removed. A wrong one is marked at once and never dropped. Several can be pasted, with commas, semicolons, spaces or line breaks between them.
+- Return finishes an address. On an empty line it goes on to the next field. Cc and Bcc are behind one line until they are needed or have an address.
+- People from the requests, drafts and activity already on the phone are suggested first (`people.ts`). After them come the contacts that the app may read.
+- **The app never asks for access to contacts.** The button in the field opens the phone's own list (`modules/air-preview`: `CNContactPickerViewController`, or `ACTION_PICK` on Android). It runs outside the app, which gets the one address that is tapped. Someone with several addresses shows them all.
+- From iOS 18 Apple's `ContactAccessButton` is under the suggestions. One tap shares that one person. It is there while nobody has decided about contacts, or when only some are shared.
+- Someone who allowed contacts in an earlier version keeps them as suggestions. They are read while an address is typed, kept in memory only and forgotten when the app is left. This is why `READ_CONTACTS` and `NSContactsUsageDescription` are still there.
+- Where a workspace allows only its own domain, contacts are left out.
+
+**Photos and files** (`AddFiles.tsx`, `photos.ts`, `photoUtils.ts`)
+
+- **Add files** offers the photo library, the camera and Files. The library is the system's picker and needs no access. The camera asks the first time it is chosen. When it was turned off, the app says how to turn it on. It is left out where there is none, such as in the iOS simulator, and before Android 10, where it would also need access to all files.
+- A photo is drawn anew as a JPEG, at most 2048 points on its longest side, and smaller until it fits. So nothing of the original goes along: not the place, the time or the name of the phone. A screenshot stays a PNG while it is small enough. Originals are deleted, also when something goes wrong. A picture chosen under Files is a file like any other and is sent as it is.
+- A photo is named after when it was added, such as `Photo 26 Dec 14.30.jpg`, in the language of the app. Two files never get the same name.
+- An email takes 10 files and 5 MB. The form says at once which file doesn't fit and how much is left. Save waits for a photo that is still being made ready.
+- The copies wait in the cache folder `DocumentPicker`. Only their names are kept with unsaved text, and sign-out deletes them.
+
+**When it is sent** (`Schedule.tsx`, `quickTimes` in `scheduleUtils.ts`)
+
+- Now, in 1 hour, this evening, tomorrow or Monday, whichever make sense at that time, or a date and time up to a year ahead with the phone's own picker. They go by the clock on the wall, so summer time moves none of them.
+- Times are written like every other time in the app and follow the phone's setting for 12 or 24 hours. A request holds a moment and not a time zone, so no zone is shown.
+
+`preview/attention/held` has requests to try all of this with. Re: Delivery date also has a file. A save in `preview/attention/held-problems` fails for the request called Approving fails.
+
 ## Session boundaries
 
 A cold preview renders without starting the authentication controller. Opening a preview from a running app keeps any real session’s background and expiry checks mounted. Guest screens receive no account object. Entering preview locks an already protected session, including during a pending refresh. Exiting returns to the current account gate, never a fabricated success. Preview links cannot interrupt a submitted sign-in, device unlock or sign-out. Cold restoration and device unlock skip the flight and sound. A fresh login mounts Home immediately and plays the existing arrival once, respecting Reduce Motion.

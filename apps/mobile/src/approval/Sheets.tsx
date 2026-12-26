@@ -62,7 +62,8 @@ function Sheet({ title, children, close, save, busy = false, locked = false, scr
               </Touch>
             </View>
             <ScrollView ref={scroll} pointerEvents={locked ? 'none' : 'auto'} contentContainerStyle={s.scroll} automaticallyAdjustKeyboardInsets
-              keyboardShouldPersistTaps="handled" keyboardDismissMode={Platform.OS === 'ios' ? 'interactive' : 'on-drag'}>
+              // On Android a drag would close the keyboard at once, and with it the people somebody scrolls to.
+              keyboardShouldPersistTaps="handled" keyboardDismissMode={Platform.OS === 'ios' ? 'interactive' : 'none'}>
               {children}
             </ScrollView>
           </KeyboardAvoidingView>
@@ -160,7 +161,7 @@ export function EditDraft({ draft, local, simulation, cancel, save, live }: Edit
   // Not when only the keyboard closed: that turns typed addresses into the same ones, a moment later.
   useEffect(() => setWrong(old => old?.about === words(next) ? old : undefined), [next]);
   const reason = (field: DraftProblem['field']) => wrong?.field === field ? wrong?.reason : undefined;
-  const tops = useRef({ text: 0, summary: 0, files: 0, scheduled: 0 });
+  const tops = useRef({ people: 0, text: 0, summary: 0, files: 0, scheduled: 0 });
   const top = (part: keyof typeof tops.current) => ({ nativeEvent }: LayoutChangeEvent) => { tops.current[part] = nativeEvent.layout.y; };
   function show(field?: DraftProblem['field'] | 'files') {
     const { text, summary, files, scheduled } = tops.current;
@@ -168,11 +169,14 @@ export function EditDraft({ draft, local, simulation, cancel, save, live }: Edit
     scroll.current?.scrollTo({ y: Math.max(0, y - space[12]), animated: !reduced });
   }
 
+  function leave() {
+    endAdding(form);
+    cancel();
+  }
   function dismiss() {
     if (locked) return;
     if (choosing) return choose(false);
     wait(false);
-    const leave = () => { endAdding(form); cancel(); };
     if (!edited && !onWay) return leave();
     showAlert(t('Discard changes?'), failed ? t('They aren’t saved. What you typed here will be lost.') : t('The email stays as it was.'), [
       { text: t('Keep editing'), style: 'cancel' },
@@ -197,6 +201,8 @@ export function EditDraft({ draft, local, simulation, cancel, save, live }: Edit
       AccessibilityInfo.announceForAccessibility(tooMuch.reason);
       return show('files');
     }
+    // The same email again would be a new version, which everybody has to read again.
+    if (!onWay && !failed && about === words(initial)) return leave();
     if (!waiting) haptic.press();
     if (onWay) return wait(true);
     endAdding(form);
@@ -238,8 +244,9 @@ export function EditDraft({ draft, local, simulation, cancel, save, live }: Edit
       <Options title={t('From')} choices={senders} selected={[next.mailbox]} prefix="sender"
         choose={mailbox => change(now => ({ ...now, mailbox }))} />}
       {live?.recipientDomain && <Text style={[s.label, { color: air.muted }]}>{t('Use @{domain} addresses', { domain: live.recipientDomain })}</Text>}
-      <Recipients form={form} fixedTo={fixed('to')} domain={live?.recipientDomain} draft={next} onChange={change} simulation={simulation} problem={wrong ?? null}
-        onDone={() => (subject.current ?? message.current)?.focus()} />
+      <View onLayout={top('people')}><Recipients form={form} fixedTo={fixed('to')} domain={live?.recipientDomain} draft={next} onChange={change} simulation={simulation}
+        problem={wrong ?? null} onDone={() => (subject.current ?? message.current)?.focus()}
+        onCovered={y => scroll.current?.scrollTo({ y: Math.max(0, tops.current.people + y), animated: !reduced })} /></View>
       <View onLayout={top('text')} style={[panel, { backgroundColor: air.paper }]}>
         {(['title', 'summary'] as const).map(key => {
           const first = key === 'title';

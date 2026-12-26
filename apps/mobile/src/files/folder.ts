@@ -8,7 +8,7 @@ import { native } from './native';
 // own so that it can keep its name. The native side opens and shares nothing else.
 const home = () => new Directory(Paths.cache, 'Attachments');
 /** Where the system's pickers put their copies. They are moved from there, or left when the app was closed in between. */
-const pickers = ['DocumentPicker', 'ImagePicker', 'ImageManipulator', 'Camera'];
+const pickers = ['DocumentPicker', 'ImagePicker', 'ImageManipulator'];
 
 function remove(place: Directory) {
   try { if (place.exists) place.delete(); } catch { /* The system may be emptying it too. */ }

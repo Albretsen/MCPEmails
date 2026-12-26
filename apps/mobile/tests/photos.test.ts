@@ -248,7 +248,7 @@ test('signing out forgets what was on its way, and what comes late is deleted', 
   await asked[0].done(100);
   assert.deepEqual(removed, ['a.jpg', 'b']);
   assert.match(readFileSync('App.tsx', 'utf8'), /auth\.status === 'signedOut'\) \{[^}]*forgetFiles\(\);/);
-  assert.match(readFileSync('src/approval/photos.ts', 'utf8'), /function forgetFiles\(\) \{ adding\.clear\(\); empty\('DocumentPicker'\); \}/);
+  assert.match(readFileSync('src/approval/photos.ts', 'utf8'), /function forgetFiles\(\) \{ adding\.clear\(\); clear\(\); empty\('DocumentPicker'\); \}/);
 });
 
 test('a form keeps its photos through a lock, and lets go of them when it is saved or left', () => {
@@ -263,6 +263,15 @@ test('a form keeps its photos through a lock, and lets go of them when it is sav
   assert.match(form, /keep\.current\?\.\(edited \|\| onWay \|\| choosingPerson \? next : undefined\)/);
   // The next editor starts from what was saved, not from what was typed before the lock.
   assert.match(readFileSync('src/approval/Review.tsx', 'utf8'), /if \(!on\) setTyped\(undefined\)/);
+});
+
+test('Save waits for what is on its way, and makes no new version of an email that is the same', () => {
+  const form = readFileSync('src/approval/Sheets.tsx', 'utf8');
+  assert.match(form, /if \(onWay\) return wait\(true\);/);
+  assert.match(form, /if \(!waiting \|\| onWay\) return;/);
+  assert.match(form, /if \(!onWay && !failed && about === words\(initial\)\) return leave\(\);/);
+  // A mistake that was there before is still shown, also when nothing else changed.
+  assert.ok(form.indexOf('setWrong({ ...problem, about })') < form.indexOf('about === words(initial)'));
 });
 
 test('a photo that could not be added is said until the next try', async () => {
