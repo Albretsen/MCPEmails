@@ -108,6 +108,10 @@ export interface DowngradeQuote {
   interval: BillingInterval;
   /** The Personal price that bills from effectiveAt. */
   priceId: string;
+  /**
+   * The catalogue's USD amount. POST /api/billing/downgrade replaces it with
+   * the Stripe amount for a subscription billed in another currency.
+   */
   amountCents: number;
   currency: string;
   /** Unix seconds: the current period end. */

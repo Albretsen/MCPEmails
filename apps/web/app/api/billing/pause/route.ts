@@ -32,6 +32,7 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import type Stripe from 'stripe';
 
+import { billedPlanAmount } from '@/lib/stripe/billed-amount';
 import { stripe } from '@/lib/stripe/client';
 import { createServiceRoleClient } from '@/lib/supabase/service';
 import { pauseEnabledFor } from '@/lib/billing/plan-change-flags';
@@ -75,7 +76,7 @@ function fail(status: number, error: string, code: string) {
   return NextResponse.json({ error, error_code: code }, { status });
 }
 
-function quoteBody(subscription: Stripe.Subscription, now: Date) {
+function quoteBody(subscription: Stripe.Subscription, amountCents: number | null, now: Date) {
   const facts = pauseFacts(subscription, now);
   const start = pauseEligibility(subscription, now);
   const extend = extendEligibility(subscription, now);
@@ -93,7 +94,7 @@ function quoteBody(subscription: Stripe.Subscription, now: Date) {
     months: facts.pause.months,
     planId: facts.planId,
     interval: facts.interval,
-    amountCents: facts.amountCents,
+    amountCents,
     currency: facts.currency,
     periodEnd: isoOf(facts.periodEnd),
     cancelScheduled: facts.cancelScheduled,
@@ -121,7 +122,12 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
   if (!own.ok) return fail(own.status, own.error, own.code);
   const { subscription, customerId } = own.value;
   const now = new Date();
-  const quote = quoteBody(subscription, now);
+  // What billing resumes at, in the currency the customer pays in.
+  // Unreadable: no quote and no pause without one. A confirmed early resume
+  // still goes through: it undoes a pause, and the figure was already shown.
+  const amountCents = await billedPlanAmount(stripe, subscription);
+  if (amountCents == null && !(confirmed && action === 'resume_early')) return fail(502, 'Could not reach the billing provider. Please try again.', 'stripe_error');
+  const quote = quoteBody(subscription, amountCents, now);
 
   if (action === 'quote') {
     const choice = await inboxChoice(user.id, 'free', sanitizeKeepOrder(body.keepInboxIds) ?? []);
@@ -198,7 +204,7 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
         if (recipient) {
           const payload: LifecyclePayload = {
             planId: facts.planId,
-            amountCents: facts.amountCents,
+            amountCents,
             currency: facts.currency,
             pauseStartsAt: isoOf(update.pausedFrom),
             billingResumesAt: isoOf(update.billsAt),
@@ -233,5 +239,5 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
     }
   }
 
-  return NextResponse.json({ ...quoteBody(updated, now), changed: true, action, billsAt: isoOf(update.billsAt) }, { status: 200 });
+  return NextResponse.json({ ...quoteBody(updated, amountCents, now), changed: true, action, billsAt: isoOf(update.billsAt) }, { status: 200 });
 }

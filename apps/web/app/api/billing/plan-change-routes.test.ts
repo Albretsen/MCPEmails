@@ -35,6 +35,12 @@ const INBOX_B = '00000000-0000-4000-8000-00000000000b';
 let db = new FakeSupabase();
 let user: { id: string; email: string } | null = null;
 let current: ReturnType<typeof subscriptionFixture>;
+let priceReadFails = false;
+/** Live amounts, per price: Pro 19 and Personal 9 dollars with their options. */
+const PRICE_OPTIONS: Record<string, Record<string, { unit_amount: number }>> = {
+  [PRICES.proMonth]: { eur: { unit_amount: 1900 }, brl: { unit_amount: 10900 }, inr: { unit_amount: 99900 }, jpy: { unit_amount: 2980 } },
+  [PRICES.personalMonth]: { eur: { unit_amount: 900 }, brl: { unit_amount: 4900 }, inr: { unit_amount: 49900 }, jpy: { unit_amount: 1480 } },
+};
 let updates: Array<{ id: string; params: Record<string, unknown> }> = [];
 
 function client() {
@@ -50,6 +56,12 @@ nodeMock.module('@/lib/supabase/service', { namedExports: { createServiceRoleCli
 nodeMock.module('@/lib/stripe/client', {
   namedExports: {
     stripe: {
+      prices: {
+        retrieve: async (id: string) => {
+          if (priceReadFails) throw new Error('stripe is down');
+          return { id, currency: 'usd', unit_amount: 1, currency_options: PRICE_OPTIONS[id] };
+        },
+      },
       subscriptions: {
         retrieve: async () => current,
         update: async (id: string, params: Record<string, unknown>) => {
@@ -85,6 +97,7 @@ nodeMock.module('next/server', {
 
 const pauseRoute = await import('./pause/route.ts');
 const downgradeRoute = await import('./downgrade/route.ts');
+const keepRoute = await import('./keep/route.ts');
 
 /** A Pro monthly subscription whose period ends in 10 days. */
 function proSub(overrides: Parameters<typeof subscriptionFixture>[0] = {}) {
@@ -100,6 +113,7 @@ function proSub(overrides: Parameters<typeof subscriptionFixture>[0] = {}) {
 function seed(options: { email?: string; pause?: string; downgrade?: string } = {}) {
   db = new FakeSupabase();
   updates = [];
+  priceReadFails = false;
   user = { id: OWNER, email: options.email ?? 'owner@example.test' };
   if (options.pause === undefined) process.env.BILLING_PAUSE_ENABLED = 'true';
   else process.env.BILLING_PAUSE_ENABLED = options.pause;
@@ -299,4 +313,67 @@ test('switch to Free is a cancel at period end, marked for the cancel email', as
   const end = current.items.data[0].current_period_end;
   assert.equal((updates[0].params.metadata as Record<string, string>).mcpe_switch_free, String(end));
   assert.equal((await call(downgradeRoute, { action: 'switch_free', confirm: true })).status, 409, 'already stopping');
+});
+
+// ── The amount in the customer's own currency ───────────────────────────────
+
+const LOCAL = [['eur', 1900, 900], ['brl', 10900, 4900], ['inr', 99900, 49900], ['jpy', 2980, 1480]] as const;
+
+test('pause, keep and downgrade quote what the subscription is billed in', async () => {
+  for (const [currency, pro, personal] of LOCAL) {
+    seed({ email: 'staff@mcpemails.com' }); // the keep route's flag is off; internal accounts pass
+    current = proSub({ currency });
+    const pause = await call(pauseRoute, { action: 'quote' });
+    assert.deepEqual([pause.body.amountCents, pause.body.currency], [pro, currency]);
+    const down = await call(downgradeRoute, { action: 'quote' });
+    assert.deepEqual([down.body.downgrade.amountCents, down.body.downgrade.currency], [personal, currency]);
+
+    const now = Math.floor(Date.now() / 1000);
+    current = proSub({ currency, cancelAt: now + 10 * 86_400 });
+    const keep = await call(keepRoute, { action: 'quote' });
+    assert.deepEqual([keep.body.amountCents, keep.body.currency], [pro, currency]);
+  }
+});
+
+test('the pause emails carry the same local amount as the dialog', async () => {
+  seed();
+  current = proSub({ currency: 'inr' });
+  const done = await call(pauseRoute, { action: 'pause', months: 1, confirm: true });
+  assert.equal(done.body.amountCents, 99900);
+  const rows = db.table('billing_email_sends');
+  assert.equal(rows.length, 2);
+  for (const row of rows) {
+    const payload = row.payload as { amountCents: number; currency: string };
+    assert.deepEqual([payload.amountCents, payload.currency], [99900, 'inr'], String(row.template));
+  }
+});
+
+test('an unreadable amount changes nothing: no quote, no downgrade', async (t) => {
+  t.mock.method(console, 'error', () => {});
+  seed({ email: 'staff@mcpemails.com' });
+  current = proSub({ currency: 'inr' });
+  priceReadFails = true;
+  assert.equal((await call(pauseRoute, { action: 'pause', months: 1, confirm: true })).status, 502);
+  assert.equal((await call(keepRoute, { action: 'quote' })).status, 502);
+  const down = await call(downgradeRoute, { action: 'quote' });
+  assert.equal(down.body.canDowngrade, false);
+  assert.equal((await call(downgradeRoute, { action: 'confirm', confirm: true })).body.changed ?? false, false);
+  assert.equal(updates.length, 0);
+});
+
+test('an unreadable amount does not stop a confirmed keep or early resume', async (t) => {
+  t.mock.method(console, 'error', () => {});
+  const now = Math.floor(Date.now() / 1000);
+  seed({ email: 'staff@mcpemails.com' });
+  priceReadFails = true;
+  current = proSub({ currency: 'inr', cancelAt: now + 10 * 86_400 });
+  const kept = await call(keepRoute, { action: 'keep', confirm: true });
+  assert.deepEqual([kept.status, kept.body.changed, kept.body.amountCents], [200, true, null]);
+
+  seed({ email: 'staff@mcpemails.com' });
+  current = proSub({ currency: 'inr' });
+  await call(pauseRoute, { action: 'pause', months: 1, confirm: true });
+  priceReadFails = true;
+  const resumed = await call(pauseRoute, { action: 'resume_early', confirm: true });
+  assert.deepEqual([resumed.status, resumed.body.changed], [200, true]);
 });

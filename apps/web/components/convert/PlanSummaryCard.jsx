@@ -7,6 +7,7 @@ import { CheckoutReassurance } from '../CheckoutReassurance';
 import { checkoutStartHref } from '@/lib/billing/upgrade-intent.mjs';
 import { formatUsd, recommendPlan } from '@/lib/onboarding/flow-b.mjs';
 import { flowBEvent, shownOnce } from './flow-b-actions';
+import { usePriceText } from '../dashboard/price-currency';
 
 /** Allowance dates are UTC days (see formatUtcDate in dashboard/Pages.jsx). */
 export function formatFlowBDate(iso, locale) {
@@ -40,6 +41,7 @@ export function formatFlowBDate(iso, locale) {
 export function PlanSummaryCard({ flowB, surface, businessShaped = false, onHidden }) {
   const t = useTranslations('convert.planSummary');
   const { locale } = useAppLocale();
+  const inCurrency = usePriceText();
   const [hidden, setHidden] = useState(false);
   const [interval, setBilling] = useState('month');
 
@@ -82,7 +84,7 @@ export function PlanSummaryCard({ flowB, surface, businessShaped = false, onHidd
     },
   ].filter((p) => p.price);
 
-  const priceLabel = (price) => (annual && price.yearlyCents
+  const priceLabel = (price) => inCurrency(annual && price.yearlyCents
     ? t('perYear', { price: formatUsd(price.yearlyCents) })
     : t('perMonth', { price: formatUsd(price.monthlyCents) }));
 
