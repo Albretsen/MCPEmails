@@ -79,7 +79,7 @@ export default {
   'Shows the requests in Attention': [
     'Viser forespørslene i Oppfølging', 'Muestra las solicitudes en Pendientes', 'Affiche les demandes dans À traiter',
     '在“待办”中显示这些请求', 'Zeigt die Anfragen unter „Offen“', 'Mostra as solicitações em Pendências', '「要対応」で依頼を表示します',
-    'Mostra le richieste in Da gestire', '확인 필요에서 요청을 표시합니다',
+    'Mostra le richieste in Da gestire', '‘확인 필요’에서 요청을 보여 줍니다',
   ],
   // Only in notify-extension/NotifyService.swift (scripts/ios-strings.cjs). Android has its own in approval_strings.xml.
   'Expires soon': [
