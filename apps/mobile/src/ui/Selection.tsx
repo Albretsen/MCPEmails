@@ -93,7 +93,7 @@ const s = StyleSheet.create({
   bar: { flexGrow: 1, flexDirection: 'row', flexWrap: 'wrap', columnGap: 16, alignItems: 'center' },
   // At the end, also of a line of its own.
   last: { marginLeft: 'auto' },
-  choice: { flexGrow: 1, flexShrink: 1, flexBasis: 280 },
+  choice: { flexGrow: 1, flexShrink: 1, flexBasis: 280, gap: 12 },
   pair: { flexDirection: 'row', gap: 12 },
   half: { flex: 1 },
   stack: { flexDirection: 'column-reverse', gap: 8 },

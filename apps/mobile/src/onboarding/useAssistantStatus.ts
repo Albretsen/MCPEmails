@@ -35,6 +35,8 @@ export function useAssistantStatus(auth: ReturnType<typeof useAuth> | null | und
     return () => { current = false; clearInterval(timer); listener.remove(); };
   }, [cache, workspaceId, focused, fast, view.mismatch]);
   return { ...view,
+    /** Nobody to ask in a sample either, so nothing is waited for. */
+    unavailable: view.unavailable || !cache,
     /** For a page to show, and for nothing else: `status`, or before there is one what the server said last. */
     shown: view.status ?? (workspaceId ? cache?.last(workspaceId) : undefined),
     retry: async () => { await cache?.refresh(workspaceId, true); } };

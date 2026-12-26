@@ -63,7 +63,7 @@ export function Centered({ icon, tone = 'blue', title, detail, problem, action, 
     <Words beside={76} accessibilityRole="header" accessibilityLiveRegion={alert ? 'polite' : undefined} style={[s.title, { color: air.ink }]}>{titled(title)}</Words>
     {!!detail && <Sentence style={[s.detail, { color: air.body }]}>{detail}</Sentence>}
     <ErrorText message={problem} />
-    {action && <Action kind="quiet" testID={action.id} label={action.label} busy={action.busy} onPress={action.press} />}
+    {action && <View style={s.action}><Action kind="quiet" testID={action.id} label={action.label} busy={action.busy} onPress={action.press} /></View>}
   </View>;
 }
 
@@ -72,4 +72,5 @@ const s = StyleSheet.create({
   dot: { padding: 18, borderRadius: 100 },
   title: { fontSize: 20, lineHeight: 25, fontWeight: '600', letterSpacing: -.4, textAlign: 'center' },
   detail: { fontSize: 16, lineHeight: 22, textAlign: 'center', maxWidth: 340 },
+  action: { marginTop: 8 },
 });

@@ -70,7 +70,7 @@ export function SelectionBar({ selection }: { selection: ReturnType<typeof useSe
     above={!!notice && <Text testID="batch-result" accessibilityLiveRegion="polite" maxFontSizeMultiplier={OVERLAY} style={[s.detail, { color: air.ink, paddingTop: 8 }]}>
       {notice.message}
     </Text>}>
-    {!!openFirst && <Text testID="batch-check-sender" accessibilityLiveRegion="polite" maxFontSizeMultiplier={OVERLAY} style={[s.detail, { color: air.amber, paddingBottom: 4 }]}>
+    {!!openFirst && <Text testID="batch-check-sender" accessibilityLiveRegion="polite" maxFontSizeMultiplier={OVERLAY} style={[s.detail, { color: air.amber }]}>
       {openFirst}
     </Text>}
   </Bar>;
