@@ -221,6 +221,23 @@ test('one slow name server does not hold up the rest', async () => {
   assert.equal((await find('firma-eksempel.no', mx('mx.mottak-eksempel.com'), slow))?.imap.host, 'mail.firma-eksempel.no');
 });
 
+test('two names for one machine: it is asked once, under the better one', async () => {
+  const name = (label: string) => `${label}.firma-eksempel.no`;
+  const ask = async (better: string, worse: string, dnsMs: number) => {
+    const names = [name(better), name(worse)];
+    const { deps, dialled } = world({ hosts: { [name(worse)]: OWN }, servers: { [`${OWN}:993`]: names, [`${OWN}:465`]: names } });
+    const late = new Promise<string>((resolve) => { setTimeout(resolve, dnsMs, OWN); });
+    const found = await find('firma-eksempel.no', mx(name('mx')), { ...deps, address: (host) => (host === name(better) ? late : deps.address(host)) });
+    await late;
+    await new Promise((resolve) => setTimeout(resolve, 5));
+    return { host: found?.imap.host, times: dialled.filter((server) => server.endsWith(':993')).length };
+  };
+  assert.deepEqual(await ask('mail', 'imap', 30), { host: name('mail'), times: 1 });
+  assert.deepEqual(await ask('imap', 'mx', 30), { host: name('imap'), times: 1 });
+  // A name server that hardly answers is not waited for.
+  assert.deepEqual(await ask('mail', 'imap', 400), { host: name('imap'), times: 1 });
+});
+
 test('mail. wins over the MX, unless it is much slower', async () => {
   const other = '203.0.113.30';
   const setup = (delay: number): World => ({
