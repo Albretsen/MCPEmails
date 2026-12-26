@@ -2,7 +2,7 @@ import { t } from '../i18n/index.ts';
 import { DarkTheme, DefaultTheme, NavigationContainer } from '@react-navigation/native';
 import { createNativeStackNavigator, type NativeStackNavigationProp } from '@react-navigation/native-stack';
 import * as SecureStore from 'expo-secure-store';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { selectGoal, recordStep } from '../journey/events';
 import type { useAuth } from '../auth/useAuth';
 import type { Scenario } from '../firstRun/scenarios';
@@ -13,8 +13,10 @@ import { useAttention } from '../attention/theme';
 import { Help } from '../help/Help';
 import { useAir } from '../ui/Air';
 import { Credentials } from '../ui/Credentials';
+import { haptic } from '../ui/haptics';
 import { ProviderSignIn } from '../ui/ProviderSignIn';
-import { createEntryStore, entryReady, firstScreen, signInTransition, type Entry, type Intent } from './entry';
+import { ResetPassword } from '../ui/ResetPassword';
+import { bottomPage, createEntryStore, entryReady, firstScreen, signInTransition, type Entry, type Intent } from './entry';
 
 type Routes = {
   Welcome: undefined;
@@ -26,6 +28,7 @@ type Routes = {
   SignIn: undefined;
   Help: { article: string } | undefined;
   Credentials: { registration: true; signupStartedAt?: never } | { registration?: never; signupStartedAt: number } | undefined;
+  Reset: { email: string };
 };
 const Stack = createNativeStackNavigator<Routes>();
 
@@ -75,6 +78,15 @@ export function FirstRun({ onReady, auth, openPreview, onExit, onSample, onTestS
   useEffect(() => {
     if (ready) onReady?.();
   }, [ready, onReady]);
+  // Felt once, whichever way it was tried. What went through is felt when the account opens.
+  const failed = auth?.status === 'signedOut' && !!auth.error;
+  const tried = useRef(false);
+  useEffect(() => {
+    if (tried.current && failed) haptic.error();
+    tried.current = busy;
+  }, [busy, failed]);
+  // The address a new password was asked for. Kept for the form, and never stored.
+  const [resetFor, setResetFor] = useState<string>();
   if (!entry) return null;
 
   function signIn(navigation: NativeStackNavigationProp<Routes>) {
@@ -113,6 +125,8 @@ export function FirstRun({ onReady, auth, openPreview, onExit, onSample, onTestS
     };
   }
 
+  const form = { headerTitleAlign: 'center', headerStyle: { backgroundColor: air.dark ? '#13284e' : '#75c3ff' } } as const;
+
   return (
     <NavigationContainer onReady={() => setMounted(true)} theme={{ ...theme, colors: { ...theme.colors, background: air.paper } }}>
       <Stack.Navigator initialRouteName={firstScreen(entry, realEntry)}
@@ -146,18 +160,18 @@ export function FirstRun({ onReady, auth, openPreview, onExit, onSample, onTestS
             <ProviderSignIn auth={auth} onTestSignIn={onTestSignIn} registration
               onNativeRegistration={() => navigation.navigate('Credentials', { registration: true })}
               openPreview={realEntry ? openPreview : undefined} onSignIn={() => signIn(navigation)}
-              onBrowserRegistration={signupStartedAt => navigation.navigate('Credentials', { signupStartedAt })} onPreviewRegistration={onSample}
+              onBrowserRegistration={signupStartedAt => { setResetFor(undefined); navigation.navigate('Credentials', { signupStartedAt }); }} onPreviewRegistration={onSample}
               openPassword={() => navigation.navigate('Credentials')} />
           ) : (
             <Credentials auth={auth} registration onSignIn={() => signIn(navigation)} />
           )}
         </Stack.Screen>
-        <Stack.Screen name="SignIn" options={({ navigation }) => ({
-          headerShown: navigation.canGoBack(), headerTransparent: true,
+        <Stack.Screen name="SignIn" options={({ navigation, route }) => ({
+          headerShown: !bottomPage(navigation.getState().routes, route.key), headerTransparent: true,
         })} listeners={{ beforeRemove: () => auth?.clearError() }}>
-          {({ navigation }) => staging ? (
+          {({ navigation, route }) => staging ? (
             <ProviderSignIn auth={auth} onTestSignIn={onTestSignIn} backToTest={backToTest} openHelp={() => navigation.navigate('Help')}
-              showWelcome={realSession && !navigation.canGoBack() ? () => navigation.replace('Welcome') : undefined}
+              showWelcome={realSession && bottomPage(navigation.getState().routes, route.key) ? () => navigation.replace('Welcome') : undefined}
               openPreview={openPreview} openRegistration={signup ? () => register(navigation) : undefined}
               openPassword={() => navigation.navigate('Credentials')} onPreviewRegistration={onSample} />
           ) : (
@@ -169,11 +183,17 @@ export function FirstRun({ onReady, auth, openPreview, onExit, onSample, onTestS
             open={article => navigation.push('Help', { article })} />}
         </Stack.Screen>
         <Stack.Screen name="Credentials" options={({ route }) => ({
-          title: route.params?.registration ? t('Create account') : t('Sign in with password'), headerTitleAlign: 'center',
-          headerStyle: { backgroundColor: air.dark ? '#13284e' : '#75c3ff' },
+          ...form, title: route.params?.registration ? t('Create account') : t('Sign in with password'),
+          // Leaving has to take a moment, so a password is out of its field before the page is gone.
+          animation: reduced ? 'fade' : 'default',
         })} listeners={{ beforeRemove: () => auth?.clearError() }}>
           {({ navigation, route }) => <Credentials auth={auth} registration={route.params?.registration} signupStartedAt={route.params?.signupStartedAt}
+            resetFor={route.params?.registration ? undefined : resetFor} openReset={email => navigation.navigate('Reset', { email })}
             onSignIn={() => signIn(navigation)} openRegistration={signup ? () => register(navigation) : undefined} />}
+        </Stack.Screen>
+        <Stack.Screen name="Reset" options={{ ...form, title: t('Reset password') }}>
+          {({ navigation, route }) => auth && <ResetPassword auth={auth} address={route.params.email} onOpen={setResetFor}
+            onDone={() => { if (navigation.isFocused()) navigation.goBack(); }} />}
         </Stack.Screen>
       </Stack.Navigator>
     </NavigationContainer>

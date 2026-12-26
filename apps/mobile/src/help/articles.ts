@@ -120,7 +120,7 @@ export function helpArticles(rule = t('Review before sending')): ArticleGroup[] 
         summary: t('Use the same email address, Google or Apple account as when you signed up.'),
         steps: [
           t('Signed up with a password? Tap {password}.', { password: t('Use password') }),
-          t('Forgot it? Tap {forgot}, then {request}.', { forgot: t('Forgot password?'), request: t('Request link in browser') }),
+          t('Forgot it? Tap {forgot}, then {request}.', { forgot: t('Forgot password?'), request: t('Continue in browser') }),
           t('Open the link from the email in that same browser, on this phone, and choose a new password.'),
           t('Return to the app and sign in with the new password.'),
         ],

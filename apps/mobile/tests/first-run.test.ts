@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
+import { globSync, readFileSync } from 'node:fs';
 import test from 'node:test';
-import { afterAuthentication, createEntryStore, entryReady, firstScreen, signInTransition, previewTarget } from '../src/onboarding/entry.ts';
+import { afterAuthentication, bottomPage, createEntryStore, entryReady, firstScreen, signInTransition, previewTarget } from '../src/onboarding/entry.ts';
 import { reduceSetup } from '../src/onboarding/model.ts';
 import { transientGuide } from '../src/onboarding/progress.ts';
 
@@ -84,4 +85,17 @@ test('launch waits for the sign-in navigator and the actual methods or error, wi
   assert.equal(entryReady(false, 'SignIn', undefined, { ...loading, methods: { email: true } }), false);
   assert.equal(entryReady(true, 'SignIn', undefined, { ...loading, methods: { email: true } }), true);
   assert.equal(entryReady(true, 'SignIn', undefined, { ...loading, automatic: true }), true);
+});
+
+test('the way to the examples stays when other pages lie on top of the sign-in page', () => {
+  const stack = (...names: string[]) => names.map(name => ({ key: name + '-key', name }));
+  // Opened first: whatever is pushed on top, and after coming back.
+  for (const routes of [stack('SignIn'), stack('SignIn', 'Credentials'), stack('SignIn', 'Credentials', 'Reset'), stack('SignIn', 'Help')])
+    assert.equal(bottomPage(routes, 'SignIn-key'), true);
+  // Reached from the examples: there is a way back already.
+  for (const routes of [stack('Welcome', 'SignIn'), stack('Welcome', 'SignIn', 'Credentials'), stack('Welcome', 'Register', 'SignIn'), []])
+    assert.equal(bottomPage(routes, 'SignIn-key'), false);
+  // canGoBack() answers for the whole stack, so a covered page would change with what lies on top of it.
+  for (const file of globSync('{App.tsx,src/**/*.{ts,tsx}}'))
+    assert.doesNotMatch(readFileSync(file, 'utf8').replace(/\/\/.*$/gm, ''), /\bcanGoBack\b/, file);
 });
