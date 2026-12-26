@@ -1,4 +1,4 @@
-import { approvable, eligible, over } from './batch.ts';
+import { approvable, eligible } from './batch.ts';
 import type { AppData, AttentionItem } from './contract.ts';
 import { inboxAccess } from './feedState.ts';
 
@@ -13,11 +13,17 @@ export function attentionGroups(items: readonly AttentionItem[]) {
   ].filter(group => group.data.length);
 }
 
+/** One of them runs out within a minute. */
+export const closing = (items: readonly AttentionItem[], now = Date.now()) => items.some(({ expiresAt }) => {
+  const left = expiresAt ? Date.parse(expiresAt) - now : 0;
+  return left > 0 && left <= 60_000;
+});
+
 /** What swiping a row right (`lead`) and left (`trail`) does, and what its menu offers. Nothing that this person can't do,
  * that is over, or that has to be looked at first. */
 export function rowActs(item: AttentionItem, data: AppData, now = Date.now()): { lead?: Act; trail?: Act; menu: Act[] } {
   if (item.kind === 'disconnected') return { menu: [inboxAccess(data) === 'restricted' ? 'open' : 'reconnect'] };
-  if (over(item, now) || !eligible({ ...data, attention: [item] }).length) return { menu: ['open'] };
+  if (!eligible({ ...data, attention: [item] }, now).length) return { menu: ['open'] };
   // With a warning about the sender someone has to open it first.
   const lead = approvable([item]).length ? 'approve' : 'open';
   const edit = !!item.edit || (item.draft!.editable ?? data.noDelivery);

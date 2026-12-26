@@ -1,7 +1,7 @@
 /// <reference types="node" />
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { attentionGroups, rowActs } from '../src/settings/attentionRows.ts';
+import { attentionGroups, closing, rowActs } from '../src/settings/attentionRows.ts';
 import { eligible, leftOut, selectionKey } from '../src/settings/batch.ts';
 import type { AppData, AttentionItem } from '../src/settings/contract.ts';
 
@@ -54,6 +54,12 @@ test('a request can’t be decided once its time is over, also before the next s
   assert.deepEqual(eligible(data([gone, item])), [item]);
   // One that was selected when it ran out says why it left the selection.
   assert.deepEqual(leftOut([selectionKey(gone)], data([gone])), ['expired']);
+});
+
+test('the list looks more often while a request is about to run out', () => {
+  const ends = (minutes: number) => closing([request(1), request(2, { expiresAt: at(minutes) })], now);
+  assert.deepEqual([-1, 0, .1, 1, 1.1, 60].map(ends), [false, false, true, true, false, false]);
+  assert.equal(closing([]), false);
 });
 
 test('what needs a fix has only its menu', () => {

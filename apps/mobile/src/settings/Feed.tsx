@@ -6,13 +6,13 @@ import { useAssistantStatus } from '../onboarding/useAssistantStatus';
 import Animated, { Easing, FadeIn, FadeOut, ReduceMotion } from 'react-native-reanimated';
 import { useReducedMotion } from '../ui/Motion';
 import { attentionSubject, emptyFeed, type inboxAccess } from './feedState';
-import { type Act, attentionGroups, rowActs } from './attentionRows.ts';
-import { over, selectionKey, type Decision } from './batch.ts';
+import { type Act, attentionGroups, closing, rowActs } from './attentionRows.ts';
+import { selectionKey } from './batch.ts';
 import { useDecide } from './decisions';
 import { LoadProblem } from '../ui/LoadProblem';
 import { SymbolView } from '../ui/Symbol';
 import { Waiting } from '../ui/Waiting';
-import { type ComponentProps, useEffect, useLayoutEffect, useMemo, useState } from 'react';
+import { type ComponentProps, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { useAttention } from '../attention/theme';
 import { Action, ActionFootprint } from '../ui/Air';
@@ -62,11 +62,10 @@ function AttentionRow({ item, id, data, now, first, last, selecting, checked, se
   const request = kind === 'approval';
   const inbox = data.mailboxes.find(box => box.id === item.mailboxId)?.email;
   const everyone = [...item.recipients, ...draft?.cc ?? [], ...draft?.bcc ?? []];
-  // The clock on screen can be a moment behind. The item is the one in this row, so a newer version is never decided unseen.
-  const settle = (action: Decision) => async () => !over(item) && decide([item], action);
+  // What they are about is the item in this row, so a newer version is never decided unseen.
   const actions: Record<Act, RowAction> = {
-    approve: { id: 'approve', label: draft?.sendAt ? t('Approve schedule') : t('Approve & send'), icon: { ios: 'checkmark', android: 'check' }, kind: 'main', press: settle('approve') },
-    reject: { id: 'reject', label: t('Reject'), icon: { ios: 'xmark', android: 'close' }, kind: 'destructive', press: settle('reject') },
+    approve: { id: 'approve', label: draft?.sendAt ? t('Approve schedule') : t('Approve & send'), icon: { ios: 'checkmark', android: 'check' }, kind: 'main', press: () => decide([item], 'approve') },
+    reject: { id: 'reject', label: t('Reject'), icon: { ios: 'xmark', android: 'close' }, kind: 'destructive', press: () => decide([item], 'reject') },
     edit: { id: 'edit', label: t('Edit'), icon: { ios: 'pencil', android: 'edit' }, stays: true, press: () => open(item, true) },
     select: { id: 'select', label: t('Select'), icon: { ios: 'checkmark.circle', android: 'check_circle' }, stays: true, press: toggle },
     open: { id: 'open', label: t('Open'), icon: { ios: 'envelope.open', android: 'drafts' }, stays: true, press: () => open(item) },
@@ -102,7 +101,8 @@ export function Feed({ data, settings, selecting, open, refresh, refreshing, sta
   refresh: () => void; refreshing: boolean; stale: boolean;
 }) {
   const air = useAttention();
-  const now = useNow();
+  // Every second while one is about to run out, so that it says so when it does.
+  const now = useNow(closing(data.attention) ? 1000 : undefined);
   const empty = emptyFeed(data.mailboxes);
   const check = !stale && !data.attention.length && empty.connected && setup;
   const assistant = useAssistantStatus(check ? assistantAuth : undefined, data.workspaceId, 'home');
@@ -122,9 +122,10 @@ export function Feed({ data, settings, selecting, open, refresh, refreshing, sta
   }, [selection.active, selecting]);
   const sections = useMemo(() => attentionGroups(data.attention), [data.attention]);
   // The sky comes in once the last request has left. Not when there was none to begin with.
-  const [quiet] = useState(!data.attention.length);
+  const had = useRef(false);
+  had.current ||= !!data.attention.length;
   const clear = <View style={{ flexGrow: 1, gap: space[24], paddingTop: space[24] }}>
-    <Animated.View entering={quiet || reduced ? undefined : FadeIn.duration(300).delay(160)} style={[s.clear, ask.card && { paddingBottom: 0 }]}>
+    <Animated.View entering={had.current && !reduced ? FadeIn.duration(300).delay(160) : undefined} style={[s.clear, ask.card && { paddingBottom: 0 }]}>
       <RatingMoment data={data} live={!!assistantAuth} locks={!!assistantAuth?.lockEnabled} busy={!!opening || refreshing} />
       {empty.connected ? <CaughtUpSky /> : <SymbolView name={empty.icon} size={48} tintColor={air.blue} />}
       <Text accessibilityRole="header" style={[s.title, { color: air.ink }]}>{empty.title}</Text>
@@ -133,7 +134,7 @@ export function Feed({ data, settings, selecting, open, refresh, refreshing, sta
       {!empty.connected && access === 'unknown' &&
         <Action secondary label={t('Check inbox access')} testID="retry-inbox-access" onPress={refresh} />}
       {!empty.connected && connect && <>
-        <Text style={[s.help, { color: air.body }]}>{t('Review drafts from your assistant here before they’re sent.')}</Text>
+        <Text style={[s.help, { color: air.body }]}>{t('Review emails from your assistant here before they’re sent.')}</Text>
         <Action label={t('Connect an inbox')} testID="connect-inbox" busy={opening} onPress={connect} />
       </>}
       {empty.connected && setup && !ask.card && <View style={s.assistantSlot}>
@@ -145,7 +146,7 @@ export function Feed({ data, settings, selecting, open, refresh, refreshing, sta
             <Action label={t('Set up approvals')} testID="first-approval" onPress={practice} />
           </View> : unknown && (assistant.unavailable ?
           <View style={StyleSheet.absoluteFill}>
-            <Action secondary testID="retry-assistant" label={t('Retry check')} onPress={assistant.retry} />
+            <Action secondary testID="retry-assistant" label={t('Try again')} onPress={assistant.retry} />
           </View> : <AssistantSkeleton />)}
       </View>}
     </Animated.View>

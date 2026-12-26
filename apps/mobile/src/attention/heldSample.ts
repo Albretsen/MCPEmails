@@ -2,6 +2,7 @@ import { WorkspaceUnavailable } from '../auth/accountTransport.ts';
 import type { AppData, ApprovalChange, ActivityCommand, AttentionItem, ActivityEntry, NotificationPreferences } from '../settings/contract.ts';
 import { sampleRequest } from '../drafts/sample.ts';
 import type { Options } from '../auth/fixtureClient.ts';
+import type { BatchChange } from '../settings/batch.ts';
 import type { HeldSample } from './model.ts';
 
 // Fictional requests behind the real screens of a signed-in account. Development
@@ -60,6 +61,39 @@ function delivered(): ActivityEntry[] {
   ];
 }
 
+/** With `held-list`: more inboxes, and an email that wasn't sent. */
+const others = [
+  { id: uuid(4), email: 'studio@example.com', status: 'active' },
+  { id: uuid(5), email: 'old.workshop@example.com', status: 'disconnected' },
+];
+const unsent: ActivityEntry = { id: uuid(99), mailboxId, kind: 'send', status: 'failed', createdAt: ago(500), updatedAt: ago(490), version: 'v1',
+  subject: 'Paper samples', recipients: ['maya@example.com'], sendAt: ago(490), reason: 'The message could not be sent.' };
+/** Every kind of row the list can have, and enough of them to scroll. */
+function longList(): AttentionItem[] {
+  const ask = (n: number, subject: string, first: string, { cc = [], bcc = [], attachments, sendAt = null, ...more }: Partial<AttentionItem> &
+    Partial<Pick<NonNullable<AttentionItem['draft']>, 'cc' | 'bcc' | 'attachments' | 'sendAt'>> = {}): AttentionItem => {
+    const body = `Hi,\n\n${first}\n\nAlex`;
+    const item = request(100 + n, subject, body, { createdAt: ago(n * n * 9), assistant: n % 3 ? 'Claude' : 'ChatGPT', expiresAt: later(2880 - n * 80), edit: { body }, ...more });
+    return { ...item, draft: { ...item.draft!, to: item.recipients, cc, bcc, sendAt, ...(attachments ? { attachments } : {}) } };
+  };
+  const file = (n: number, name: string) => ({ id: uuid(80 + n), name, mime: 'application/pdf', size: 184320 });
+  return [
+    ask(0, 'Expires in a moment', 'Leave the list open. This request runs out after 90 seconds.', { expiresAt: later(1.5) }),
+    ask(1, 'Offer for the autumn exhibition', 'Here is the offer we talked about, with prices for both sizes.', { expiresAt: later(40),
+      recipients: ['maya@example.com', 'sam@example.com'], cc: ['lina@example.com'], attachments: [file(1, 'Offer.pdf'), file(2, 'Sizes.pdf')] }),
+    ask(2, 'Invitation to the opening night', 'You are invited to the opening on Friday.', { sendAt: later(1500), mailboxId: others[0].id }),
+    ask(3, 'Sent from an address that can’t be checked', 'The invoice is attached.', { senderWarning: 'sender_unverified', attachments: [file(3, 'Invoice.pdf')] }),
+    ask(4, 'Someone else has to decide this one', 'We accept the offer.', { canDecide: false }),
+    ask(5, 'A subject that is far too long for one line and goes on about frames, paper, delivery and the price of glass', 'The price of glass went up.',
+      { recipients: ['a.very.long.address.for.the.framing.workshop@mail.example.com', 'sam@example.com'] }),
+    ask(6, 'Approving fails', 'This one can’t be approved.'),
+    ask(7, 'From an older server', 'It doesn’t say who asks, or when it expires.', { assistant: undefined, expiresAt: undefined }),
+    ...Array.from({ length: 24 }, (_, i) => ask(8 + i, `Order ${2040 - i}`, 'Your order is ready to collect.', { recipients: [`customer${i + 1}@example.com`] })),
+    { id: uuid(98), mailboxId: others[1].id, kind: 'disconnected', subject: 'Mailbox disconnected', createdAt: ago(300), recipients: [], revision: 0 },
+    { id: unsent.id, mailboxId, kind: 'failed', subject: 'Scheduled send failed', createdAt: unsent.createdAt, recipients: [], revision: 0 },
+  ];
+}
+
 const saved = (body: string) => ({ saved: true, edit: { body } });
 const items = (): Record<HeldSample, AttentionItem[]> => ({
   held: [
@@ -77,6 +111,7 @@ const items = (): Record<HeldSample, AttentionItem[]> => ({
     request(1, 'The same address twice', 'Hi Maya,\n\nThe prints arrive on Thursday.', { edit: { body: 'Hi Maya,\n\nThe prints arrive on Thursday.' } }),
     request(2, 'Approving fails', 'Hi Maya,\n\nThis one can’t be approved.', { edit: { body: 'Hi Maya,\n\nThis one can’t be approved.' } }),
   ].map((item, index) => index ? item : { ...item, draft: { ...item.draft!, cc: ['sam@example.com', 'maya@example.com'] } }),
+  'held-list': longList(),
   'held-activity': [request(8, 'Re: Frame sizes', 'Hi Maya,\n\nThe frames are 50 by 70 cm.', { edit: { body: 'Hi Maya,\n\nThe frames are 50 by 70 cm.', signature, fixed: ['to', 'subject'] } })],
 });
 
@@ -117,10 +152,11 @@ export function heldRequest(sample: HeldSample, delay = 500, place?: Place & { w
   const preferences: NotificationPreferences = { enabled: false, payloadMode: 'private', quietStart: null, quietEnd: null, quietTimezone: null };
   const data: AppData = {
     user: { id: sampleUser, email }, workspaceId, workspaceName: 'Sample', chatEnabled: true, canWrite: true, noDelivery: false,
-    mailboxes: [{ id: mailboxId, email, provider: 'gmail', status: 'active', canEdit: true, policy: 'dashboard', notifications: preferences }],
+    mailboxes: [{ id: mailboxId, email, status: 'active' }, ...(sample === 'held-list' ? others : [])]
+      .map(box => ({ ...box, provider: 'gmail', canEdit: true, policy: 'dashboard', notifications: preferences })),
     attention: place ? place.attention : items()[sample],
     ...(place ? { workspaceName: place.name, workspaces: place.workspaces } : {}),
-    activity: place ? place.activity : sample === 'held-activity' ? delivered() : [expired(1, 'Expired: can be renewed'), expired(2, 'Expired: its send time has passed', ago(90)),
+    activity: place ? place.activity : sample === 'held-activity' ? delivered() : sample === 'held-list' ? [unsent] : [expired(1, 'Expired: can be renewed'), expired(2, 'Expired: its send time has passed', ago(90)),
       expired(3, 'Expired: renewing fails'), expired(4, 'Expired: send time passed, renewing fails', ago(120))],
   };
   const listeners = new Set<() => void>();
@@ -190,7 +226,15 @@ export function heldRequest(sample: HeldSample, delay = 500, place?: Place & { w
     }
     if (path === '/drafts') return { user: data.user, ...await drafts(path, options as never) as object };
     await wait(delay);
-    if (path === '/settings/approval') decide(body as ApprovalChange);
+    if (path === '/settings/approval') { decide(body as ApprovalChange); changed(); }
+    else if (path === '/settings/approvals') {
+      const { action, items } = body as BatchChange;
+      const results = items.map(key => {
+        try { decide({ ...key, action }); return { id: key.id, outcome: 'done' }; } catch { return { id: key.id, outcome: 'failed' }; }
+      });
+      changed();
+      return { ...structuredClone(data), results };
+    }
     else if (path === '/settings' && method === 'PATCH') renew(body as ActivityCommand);
     else if (path === '/held') {
       const item = data.attention.find(row => row.id === (body as { id: string }).id);
