@@ -12,7 +12,7 @@ import { useYahooNotify } from '@/lib/onboarding/use-yahoo-notify.mjs';
  * Google" can be told apart from "went and got stuck" (report 33).
  *
  * Props: kind, label (provider name), email, settings (detected servers),
- * server (the incoming server that will be used, named here unless label is it),
+ * server (the servers that will be used, named here unless label says it all),
  * guide (the provider's own steps, panelGuide), funnelProvider,
  * onDifferentInbox, outlookError (code from the Microsoft return, or null),
  * appPasswordAnswer / onAppPasswordAnswer (Yahoo and AOL: null until they say

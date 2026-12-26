@@ -1367,8 +1367,6 @@ function ConnectAttempt({
    * form for good. Hosts the user typed, or a landing page brought, stay.
    */
   const discoveredHostsRef = useRef(null);
-  const holdsDiscoveredHosts = (values, found) =>
-    Boolean(found) && values.imapHost === found.imapHost && values.smtpHost === found.smtpHost;
 
   /**
    * Fill the server fields in from the address, when we can work out where the
@@ -1381,25 +1379,35 @@ function ConnectAttempt({
    * alternating between the two standard pairs. Every entry in the lookup table
    * is a provider that produced repeated failures like it.
    *
-   * Only ever fills fields that are empty or that an earlier detection filled,
-   * and the check is made inside the state updater rather than against a
-   * captured render, because a network answer arrives after the user has had
-   * time to type into them. A host the user
-   * typed came from their provider's own documentation and is better than
+   * Only ever fills empty fields, and the check is made inside the state
+   * updater rather than against a captured render, because a network answer
+   * arrives after the user has had time to type into them. Without a match it
+   * empties each field that still holds what the last detection wrote. A host
+   * the user typed came from their provider's own documentation and is better than
    * anything we can derive by definition, and silently rewriting it would be
    * the same class of bug as a browser autofilling the wrong login.
    */
   const applyDiscovery = (match, run) => {
     // A stale answer: the address changed while this one was in flight.
     if (run !== detectRunRef.current) return;
-    const earlier = discoveredHostsRef.current;
     if (!match) {
+      const earlier = discoveredHostsRef.current;
       setHostPrefill(null);
       discoveredHostsRef.current = null;
       if (!earlier) return;
-      setForm(prev => (holdsDiscoveredHosts(prev, earlier)
-        ? { ...prev, imapHost: '', smtpHost: '', ...(portsTouched.current ? null : { ...GENERIC_IMAP_DEFAULTS, imapSecurity: 'tls' }) }
-        : prev));
+      setForm(prev => {
+        const next = { ...prev };
+        // One at a time: changing one server by hand must not leave the other
+        // one pointing at the domain the address had before.
+        for (const side of ['imap', 'smtp']) {
+          if (prev[`${side}Host`] !== earlier[`${side}Host`]) continue;
+          next[`${side}Host`] = '';
+          if (portsTouched.current) continue;
+          next[`${side}Port`] = GENERIC_IMAP_DEFAULTS[`${side}Port`];
+          next[`${side}Security`] = 'tls';
+        }
+        return next;
+      });
       return;
     }
     // Recognising the provider and filling the fields are two different things,
@@ -1415,7 +1423,7 @@ function ConnectAttempt({
       source: match.source ?? 'table',
     });
     setForm(prev => {
-      const alreadyHasHosts = Boolean(prev.imapHost.trim() || prev.smtpHost.trim()) && !holdsDiscoveredHosts(prev, earlier);
+      const alreadyHasHosts = Boolean(prev.imapHost.trim() || prev.smtpHost.trim());
       // Whether the fields were actually written, recorded here because this is
       // the only place that sees the state the decision is made against. The
       // note above the form used to claim "the server settings below are filled
@@ -1468,9 +1476,9 @@ function ConnectAttempt({
     detectRunRef.current = run;
 
     setMxHint(null);
+    applyDiscovery(null, run);
     const local = prefillFromDomain(domain);
     if (local) { applyDiscovery({ ...local, source: 'table' }, run); return; }
-    applyDiscovery(null, run);
     // A personal Microsoft address has no IMAP settings worth filling in: the
     // notice under the field sends it to the Outlook card instead.
     if (isMicrosoftConsumerAddress(String(rawEmail ?? '').trim())) return;

@@ -264,6 +264,15 @@ const FOUND = {
   },
 };
 
+test('mail that goes out through another found server: both are named before a password is typed', async (t) => {
+  const settings = { ...FOUND.settings, smtpHost: 'smtp.small-shop.org' };
+  stubFetch(t, { '/api/onboarding/detect': () => ({ status: 200, json: { detection: { ...FOUND, settings } } }) });
+  const view = await render(t);
+  await typeInto(q(view, '[data-testid="onb-email"]'), 'me@two-servers.org');
+  await waitFor(() => q(view, '[data-testid="onb-password"]'), { message: 'password field' });
+  assert.equal(text(view).includes('Servers: mail.small-shop.org, smtp.small-shop.org'), true);
+});
+
 test('a found server is named, used as it is, and changed under Change > Other (IMAP)', async (t) => {
   const calls = stubFetch(t, {
     '/api/onboarding/detect': () => ({ status: 200, json: { detection: FOUND } }),
