@@ -15,7 +15,7 @@ import { Centered, LoadProblem } from '../ui/LoadProblem';
 import { useRetry, Waiting } from '../ui/Waiting';
 import { SymbolView, type SymbolViewProps } from '../ui/Symbol';
 import { Chevron, JoinedCard, rowStyles } from '../ui/JoinedCard';
-import { iconScale, LARGE } from '../ui/scale.ts';
+import { breakable, iconScale, LARGE } from '../ui/scale.ts';
 import { Touch } from '../ui/Touch';
 import { undo } from '../ui/undo.ts';
 import { useFresh } from '../ui/useFresh';
@@ -297,7 +297,7 @@ export function AutomationRun({ id, runId, openAttention, back, returned = false
         const outcome = itemState(item);
         return <View key={item.id} accessible style={s.item}>
           <Text style={[rowStyles.subject, { color: air.ink }]}>{item.subject || t('No subject')}</Text>
-          {item.sender && <Text style={[rowStyles.detail, { color: air.muted }]}>{item.sender}</Text>}
+          {item.sender && <Text style={[rowStyles.detail, { color: air.muted }]}>{breakable(item.sender)}</Text>}
           <Text style={[rowStyles.detail, { color: air[outcome.tone], fontWeight: '600' }]}>{outcome.text}</Text>
         </View>;
       })}

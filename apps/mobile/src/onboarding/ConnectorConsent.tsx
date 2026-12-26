@@ -7,6 +7,7 @@ import { AccessibilityInfo, AppState, Linking, StyleSheet, Text, View } from 're
 import { initialWindowMetrics, SafeAreaProvider } from 'react-native-safe-area-context';
 import { Modal } from '../ui/Modal';
 import { Question } from '../ui/Question';
+import { breakable } from '../ui/scale.ts';
 import type { Access } from '../auth/Account';
 import { decisionForeground } from '../approval/foreground';
 import { useAttention } from '../attention/theme';
@@ -131,7 +132,7 @@ export function ConsentSheet({ state, vendor, email, workspace, close, confirm, 
             <SetupMark name={confirming} />
             <View style={s.account}>
               <Text style={[s.caption, { color: air.muted }]}>{t('MCPEmails account')}</Text>
-              <Text style={[s.value, { color: air.ink }]}>{email}</Text>
+              <Text style={[s.value, { color: air.ink }]}>{breakable(email)}</Text>
               <Text style={[s.caption, { color: air.muted, marginTop: 8 }]}>{t('Workspace')}</Text>
               <Text style={[s.value, { color: air.ink }]}>{workspace}</Text>
             </View>

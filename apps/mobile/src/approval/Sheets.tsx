@@ -17,6 +17,7 @@ import { showAlert } from '../ui/alert';
 import { haptic } from '../ui/haptics';
 import { Modal } from '../ui/Modal';
 import { useReducedMotion } from '../ui/Motion';
+import { breakable } from '../ui/scale.ts';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { feedback, panel, useAttention } from '../attention/theme';
 import { FileRows } from '../files/FileRows';
@@ -262,7 +263,7 @@ export function EditDraft({ draft, local, simulation, cancel, save, live }: Edit
         room={Math.max(0, maxBytes - sizes.reduce((sum, { size = 0 }) => sum + size, 0))} />}>
       {failed && <View testID="save-problem" style={[panel, s.problem, { backgroundColor: air.errorWash }]}><ErrorText field message={failed[0]} said={failed[1]} /></View>}
       {failed?.[2] && <Action testID="save-renew" label={failed[2]} busy={locked} onPress={() => void commit(true)} />}
-      {live ? <Text style={[s.label, { color: air.body }]}>{t('From')} {draft.mailbox}</Text> :
+      {live ? <Text style={[s.label, { color: air.body }]}>{breakable(t('From') + ' ' + draft.mailbox)}</Text> :
       <Options title={t('From')} choices={senders} selected={[next.mailbox]} prefix="sender"
         choose={mailbox => change(now => ({ ...now, mailbox }))} />}
       {live?.recipientDomain && <Text style={[s.label, { color: air.muted }]}>{t('Use @{domain} addresses', { domain: live.recipientDomain })}</Text>}
