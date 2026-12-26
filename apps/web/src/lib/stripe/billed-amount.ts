@@ -44,7 +44,9 @@ export async function priceAmountIn(
     return amountOnPrice(price, currency);
   } catch (err) {
     console.error(
-      `[billed-amount] could not read ${priceId} in ${currency}:`,
+      '[billed-amount] could not read a price:',
+      priceId,
+      currency,
       err instanceof Error ? err.message : String(err),
     );
     return null;
