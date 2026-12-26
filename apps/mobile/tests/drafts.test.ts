@@ -732,6 +732,12 @@ test('a later reading replaces what is shown, never what was typed', async () =>
   assert.equal(shown.editing.refreshed({ status: 'ok', draft: opened() }, 'v1'), 'ignored');
   assert.equal(shown.editing.refreshed({ status: 'gone' }, 'v2'), 'ended');
 
+  // A discard is about what was on screen at the tap.
+  const leaving = editor();
+  leaving.editing.pause(true);
+  assert.equal(leaving.editing.refreshed(newer, 'v1'), 'ignored');
+  assert.equal(leaving.editing.get().base.version, 'v1');
+
   const typing = editor();
   typing.write('Mine');
   assert.equal(typing.editing.refreshed(newer, 'v1'), 'ignored');
@@ -1001,6 +1007,18 @@ test('leaving the app during the time to undo sends everything, and a lock in th
   // It went as it was shown. There is nothing to say about it later.
   assert.equal(d.undo.get(), undefined);
   assert.equal(d.store.get().away.size, 0);
+});
+
+test('what ends behind a lock doesn’t keep the list from being read when the app is back', async () => {
+  const d = await desk(() => ({ results: [{ id: 'd1', mailboxId: 'box', status: 'changed' }] })).ready();
+  d.outbox.discard([{ draft: d.store.get().drafts![0] }]);
+  d.stop();
+  await d.pass(times.open);
+  assert.deepEqual([d.ops('discard'), d.list()], [['discard d1'], undefined]);
+  d.start();
+  d.store.visit();
+  await soon();
+  assert.deepEqual(d.list(), ['d1', 'd2', 'd3']);
 });
 
 test('without a connection a send waits and goes once, and after ten minutes the draft is back', async () => {

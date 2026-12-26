@@ -171,7 +171,9 @@ export function createDrafts(request: Request, workspaceId: string, now = Date.n
   let readAt = -Infinity;
   let reading: { turn: number; work: Promise<void> } | undefined;
   /** `all`: the person asked, so older pages are read again too. */
-  function refresh(all = true): Promise<void> {
+  async function refresh(all = true): Promise<void> {
+    // Nobody looks at it. It is read when the screens are back.
+    if (!live) return;
     if (reading?.turn === turn) return reading.work;
     const mine = turn;
     const { query } = state;
