@@ -213,6 +213,8 @@ test('a selection is decided like one request, and says before the tap what has 
   assert.match(source, /const items = action === 'approve' \? approving : selected;/);
   assert.match(source, /t\('Approve \{count\}', \{ count: approving\.length \}\)/);
   assert.match(source, /t\('Reject \{count\}', \{ count: selected\.length \}\)/);
+  // What left is found each time the list is drawn (selecting.ts), but never from an account that may be out of date.
+  assert.match(source, /useLayoutEffect\(\(\) => \{\s+if \(!stale\) selecting\.look\(data\);\s+if \(!active\) selecting\.stop\(\);\s+\}\);/);
   // Each of them knows what somebody typed. The last word is at the tap, whatever a row has said until then.
   assert.match(source, /const typed = useUnsaved\(\);/);
   assert.match(source, /approvable\(selected, data, typed\)[^]*openFirstText\(selected, data, typed\)/);
