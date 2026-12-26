@@ -47,13 +47,19 @@ enum SharedState {
               kSecAttrAccount as String: account]
     }
 
-    func read() -> Data? {
-      guard var lookup = query else { return nil }
+    private func find() -> (status: OSStatus, item: [String: Any]?) {
+      guard var lookup = query else { return (errSecItemNotFound, nil) }
       lookup[kSecReturnData as String] = true
+      lookup[kSecReturnAttributes as String] = true
       var result: CFTypeRef?
-      guard SecItemCopyMatching(lookup as CFDictionary, &result) == errSecSuccess else { return nil }
-      return result as? Data
+      return (SecItemCopyMatching(lookup as CFDictionary, &result), result as? [String: Any])
     }
+
+    func read() -> Data? { find().item?[kSecValueData as String] as? Data }
+    /// The last time any of the three wrote it.
+    var written: Date { find().item?[kSecAttrModificationDate as String] as? Date ?? .distantPast }
+    /// False from a restart until the first unlock. Nothing can be read then, whatever is there.
+    var readable: Bool { find().status != errSecInteractionNotAllowed }
 
     /// Nil removes it. Readable after the first unlock, so it works while the phone is locked in a pocket.
     @discardableResult func write(_ value: Data?) -> Bool {
