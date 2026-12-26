@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { languages, translate } from '../src/i18n/index.ts';
-import { breakable, fits, growth, iconScale, textWidth } from '../src/ui/scale.ts';
+import { breakable, fits, growth, iconScale, textWidth, together } from '../src/ui/scale.ts';
 
 // What React Native multiplies text with at the largest size of an iPhone.
 const largest = 3.571;
@@ -40,7 +40,7 @@ test('a title stops growing before one of its words breaks, and at 60 points', (
 
 test('the buttons and headings of every language keep their words whole at the largest text size', () => {
   for (const language of languages) {
-    for (const key of ['Back to Attention', 'Choose mailboxes', 'Try again', 'Reconnect mailbox', 'Sign in', 'Create account', 'Done']) {
+    for (const key of ['Back to Attention', 'Choose inboxes', 'Try again', 'Reconnect inbox', 'Sign in', 'Create account', 'Done']) {
       const label = translate(language, key);
       for (const width of [320, 375, 402, 440]) {
         const size = 17 * Math.min(largest, growth(label, 17, width - 88));
@@ -69,4 +69,14 @@ test('two buttons stand side by side only while both fit on a line', () => {
   assert.ok(!fits(['Reject', 'Approve'], 17, half, largest));
   // Text smaller than normal changes nothing.
   assert.equal(fits(['Reject', 'Approve'], 17, half, .8), fits(['Reject', 'Approve'], 17, half, 1));
+});
+
+test('a short last word takes the one before it along', () => {
+  const half = 393 / 2 / 15;
+  assert.equal(together('It explains how we handle your data.', half), 'It explains how we handle your\u00a0data.');
+  // With large text the two would take more than half a line, and one that is wider than the line would break in a word.
+  assert.equal(together('It explains how we handle your data.', half / 3.1), 'It explains how we handle your data.');
+  assert.equal(together('Weiter mit der Datenschutzerklärung lesen.', half), 'Weiter mit der Datenschutzerklärung lesen.');
+  assert.equal(together('データの取り扱いについて説明します。', half), 'データの取り扱いについて説明します。');
+  assert.equal(together('', half), '');
 });

@@ -216,10 +216,13 @@ export function heldRequest(sample: HeldSample, delay = 500, place?: Place & { w
   const opened = Date.now();
   const down = () => sample === 'held-problems' && Date.now() - opened > breaks && Date.now() - opened < 2 * breaks;
   if (sample === 'held-expiring') data.attention = data.attention.map(item => ({ ...item, expiresAt: new Date(opened + holds).toISOString() }));
+  /** The parts of a request that ran out. It has them again once it is put back up. */
+  const parts = new Map<string, AttentionItem['edit']>();
   const timer = sample !== 'held-expiring' && sample !== 'held-changing' ? undefined : setTimeout(() => {
     if (sample === 'held-expiring') {
-      const over = data.attention.map(({ id, subject, createdAt, expiresAt, assistant, edit }) =>
-        ({ ...expired(0, subject), id, createdAt, updatedAt: expiresAt!, assistant, body: edit!.body }));
+      data.attention.forEach(({ id, edit }) => parts.set(id, edit));
+      const over = data.attention.map(({ id, subject, createdAt, expiresAt, assistant, draft }) =>
+        ({ ...expired(0, subject), id, createdAt, updatedAt: expiresAt!, assistant, body: draft!.body }));
       data.attention = [];
       data.activity = [...over, ...data.activity!];
     } else data.attention = data.attention.map(item => rewrite(item, 'Hi Maya,\n\nYour assistant rewrote this text.'));
@@ -281,8 +284,9 @@ export function heldRequest(sample: HeldSample, delay = 500, place?: Place & { w
   function renew(id: string, sendAt?: string) {
     const entry = data.activity?.find(row => row.id === id);
     if (!entry?.canRenew || /fails$/.test(entry.subject)) throw Object.assign(new Error('Sample'), { status: 503 });
-    const item = request(Number(id.slice(-2)), entry.subject, entry.body ?? '', { createdAt: new Date().toISOString(), expiresAt: later(2880),
-      assistant: entry.assistant, edit: { body: entry.body ?? '' } });
+    const edit = parts.get(id) ?? { body: entry.body ?? '' };
+    const item = request(Number(id.slice(-2)), entry.subject, edit.body, { createdAt: new Date().toISOString(), expiresAt: later(2880),
+      assistant: entry.assistant, edit });
     if (sendAt) item.draft!.sendAt = sendAt;
     data.attention = [item, ...data.attention];
     data.activity = data.activity!.map(row => row === entry ? { ...row, canRenew: false, renewedAs: item.id } : row);

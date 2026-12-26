@@ -11,6 +11,14 @@ type Request = <T>(path: string, options?: {
 export const editTime = ({ draft }: ApprovalChange) =>
   (draft?.attachments ?? []).reduce((ms, file) => 'id' in file ? ms : ms + file.bytes.length / 20, 35_000);
 
+/** Also for a transport that ignores the signal. */
+export async function within<T>(ms: number, run: (signal: AbortSignal) => Promise<T>) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), ms);
+  const late = new Promise<never>((_, reject) => controller.signal.addEventListener('abort', () => reject(new Error('No answer'))));
+  try { return await Promise.race([run(controller.signal), late]); } finally { clearTimeout(timer); }
+}
+
 export function createSettingsClient(request: Request) {
   let user: string | undefined;
   let workspace: string | undefined;

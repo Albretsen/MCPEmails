@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { type ScrollViewProps, StyleSheet, useColorScheme, useWindowDimensions, View, type ViewStyle } from 'react-native';
 import Animated, { type AnimatedRef, useScrollOffset } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -38,12 +39,13 @@ export function SkyPage({ scroller, sky, inset, bar, children, ...props }: Scrol
   const { width, height } = useWindowDimensions();
   const offset = useScrollOffset(scroller);
   const [top, bottom] = ends[dark ? 'night' : 'day'];
+  const [shown, setShown] = useState<number>();
   // Pulled past its ends, the page shows more of the same sky.
-  return <View collapsable={false} style={{ flex: 1, backgroundColor: top, experimental_backgroundImage: `linear-gradient(${top} 50%, ${bottom} 50%)` }}>
+  return <View collapsable={false} onLayout={({ nativeEvent }) => setShown(nativeEvent.layout.height)} style={{ flex: 1, backgroundColor: top, experimental_backgroundImage: `linear-gradient(${top} 50%, ${bottom} 50%)` }}>
     <Animated.ScrollView ref={scroller} contentInsetAdjustmentBehavior="never" {...props}>
       <View pointerEvents="none" accessibilityElementsHidden importantForAccessibility="no-hide-descendants"
-        style={[StyleSheet.absoluteFill, { overflow: 'hidden' }]}>
-        <CloudSky width={width} canvas={height} height={sky} dark={dark} offset={offset} insetFlight={inset} />
+        style={StyleSheet.absoluteFill}>
+        <CloudSky width={width} canvas={height} height={sky} dark={dark} offset={offset} shown={shown} insetFlight={inset} />
       </View>
       {children}
     </Animated.ScrollView>

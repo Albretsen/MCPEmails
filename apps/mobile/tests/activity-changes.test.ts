@@ -28,7 +28,7 @@ test('an email looks at once as it will, and goes back when that is undone or re
   let told = 0;
   const stop = made.subscribe(() => { told++; });
   assert.equal(withChanges(account, made.get()), account);
-  for (const [entry, action, text] of [[send, 'cancel', 'Cancelled'], [failed, 'retry', 'Sending…'], [expired, 'renew', 'Requested again']] as const) {
+  for (const [entry, action, text] of [[send, 'cancel', 'Canceled'], [failed, 'retry', 'Sending…'], [expired, 'renew', 'Asked again']] as const) {
     made.set(entry, after(command(entry, action)), 1);
     const shown = withChanges(account, made.get()).activity!.filter(row => row.id === entry.id);
     assert.deepEqual(texts(data(shown)), [text]);
@@ -48,6 +48,12 @@ test('an email looks at once as it will, and goes back when that is undone or re
   const [moved] = withChanges(account, made.get()).activity!;
   assert.deepEqual([moved.sendAt, moved.status, offers(account, moved)], [time, 'scheduled', ['reschedule', 'cancel']]);
   assert.equal(made.of(moved)?.card, 7);
+  // It can be taken back until the server is told. From then on nothing else is done to it.
+  assert.deepEqual([made.telling(send), made.telling(failed)], [false, false]);
+  made.set(send, after(command(send, 'reschedule', time)));
+  assert.equal(made.telling(send), true);
+  made.drop(send);
+  assert.equal(made.telling(send), false);
 });
 
 test('a swiped row only slides away from a list that it really leaves', () => {
@@ -71,6 +77,8 @@ test('what the server says next ends it', () => {
   made.set(expired, after(command(expired, 'renew')));
   const [row] = withChanges(data([{ ...expired, canRenew: undefined, renewedAs: 'new-request' }]), made.get()).activity!;
   assert.equal(row.renewedAs, 'new-request');
+  made.clear();
+  assert.equal(made.of(expired), undefined, 'and so does signing out');
 });
 
 test('a send that failed leaves Attention with the same tap', () => {
@@ -144,11 +152,20 @@ test('a decision the server refuses is given up, and never made about another ve
   sent.change({ ...send, version: 'v2', status: 'sent' });
   assert.equal(await deliver(cancel, sent, pause), false);
   assert.equal(sent.heard.length, 1);
-  // No connection at all: it stops by itself.
+});
+
+test('without an answer it stops by itself, soon enough for somebody who waits, and says that nobody answered', async () => {
+  const lost = Array.from({ length: 8 }, () => 'lost' as const);
   pauses.length = 0;
-  const offline = server(['lost', 'lost', 'lost', 'lost', 'lost', 'lost', 'lost', 'lost'], false);
-  assert.equal(await deliver(cancel, offline, pause), false);
-  assert.ok(offline.heard.length <= 5 && pauses.length <= 5);
+  const offline = server(lost, false);
+  // Neither a yes nor a no.
+  assert.equal(await deliver(cancel, offline, pause), undefined);
+  assert.deepEqual([offline.heard.length, pauses.length], [5, 5]);
+  // Each try can take long on a bad connection. No new one starts after 20 seconds.
+  let now = 0;
+  const slow = server(lost, false);
+  assert.equal(await deliver(cancel, { ...slow, recover: command => { now += 12_000; return slow.recover(command); } }, pause, () => now), undefined);
+  assert.equal(slow.heard.length, 2);
 });
 
 test('nothing in Activity asks first, and what is on its way is not done twice', () => {
@@ -156,6 +173,6 @@ test('nothing in Activity asks first, and what is on its way is not done twice',
   assert.doesNotMatch(actions, /showAlert|DecisionPrompt/);
   // The check of who it is stays, and the version is checked again after it.
   assert.match(actions, /before\.data\.noDelivery \|\| !before\.verifyDecisions\) return apply\(\);/);
-  assert.match(actions, /if \(stale \|\| !canFinishRecovery\(before\.data, data, command\)\) return false;/);
+  assert.match(actions, /if \(!canFinishRecovery\(before\.data, data, command\)\) return false;/);
   assert.match(actions, /made\.card === undefined \|\| !undo\.undo\(made\.card\)\)\) return false;/);
 });

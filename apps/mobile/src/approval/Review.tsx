@@ -25,7 +25,6 @@ import { ErrorText } from '../ui/Air';
 import { haptic } from '../ui/haptics';
 import { useReducedMotion } from '../ui/Motion';
 import { PageScroll } from '../ui/PageScroll';
-import { Waiting } from '../ui/Waiting';
 import { contextFor, draftFor, draftProblem, type Draft } from './fixture';
 import { unsavedMessage, type DraftCheck, type Problem, type Unsaved } from '../settings/approval';
 import type { HeldEdit } from '../settings/contract';
@@ -44,7 +43,6 @@ type Live = {
   verifyDecisions: boolean;
   fromNotification: boolean;
   saving: boolean;
-  stale: boolean;
   noDelivery: boolean;
   readOnly?: boolean;
   senderWarning?: string;
@@ -257,8 +255,8 @@ function DraftReview({ item, onDecision, live, choice, check, editing, setEditin
       actions={{ secondary: selection ? () => { feedback(); select(undefined); } : () => decide('rejected'),
         primary: () => decide(selection === 'REJECT' ? 'rejected' : 'approved') }}>
       <ErrorText message={error ?? (refused ? t('This request just changed. Look at it again before you decide.') : undefined)} />
-      {check === 'gone' && <ErrorText message={t('This draft is no longer in the inbox, so it can’t be sent. You can still reject this request.')} />}
-      {check === 'blocked' && <ErrorText message={t('This draft’s sender or conversation changed in the inbox, so it can’t be sent from here. Reject this request and ask your assistant to write the email again.')} />}
+      {check === 'gone' && <ErrorText message={t('This email is no longer in the inbox, so it can’t be sent. You can still reject this request.')} />}
+      {check === 'blocked' && <ErrorText message={t('This email’s sender or conversation changed in the inbox, so it can’t be sent from here. Reject this request and ask your assistant to write the email again.')} />}
       {(!live || live.noDelivery) && <DeliveryNote simulation={!live} />}
     </ReviewControls>
   );
@@ -266,17 +264,16 @@ function DraftReview({ item, onDecision, live, choice, check, editing, setEditin
     && <AllowOption offer={offer} mailbox={draft.mailbox} on={allowing} setOn={allow} disabled={!available} />;
   return (
     <View style={[s.grow, { backgroundColor: air.page, paddingLeft: inset.left, paddingRight: inset.right }]}>
-      <Waiting bar shown={live?.stale} />
       <PageScroll ref={scroll} contentOffset={offset} contentInsetAdjustmentBehavior="never" contentContainerStyle={reviewPage}>
         <DraftHeading assistant={item.assistant} time={edited ? t('Edited') : live?.justSaved ? t('Saved') : item.time} title={draft.title}
           expires={expired ? { text: t('Expired'), soon: true } : expires}
           problem={problem?.field === 'title' ? problem.reason : undefined} noEdit={expired ? undefined : live?.noEdit} busy={!canEdit}
           edit={!expired && (!unsendable || problem) && (!live || live.editable) ? () => { feedback(); setEditing(true); } : undefined} />
         {live?.changed && <Text accessibilityRole="alert" testID="draft-changed" style={[reading.caption, { color: air.body, marginHorizontal: space[4] }]}>
-          {t('This draft changed. You’re looking at the latest version.')}
+          {t('This request changed. You’re looking at the latest version.')}
         </Text>}
         {live?.retimed && draft.scheduled && <Text testID="draft-retimed" style={[reading.caption, { color: air.body, marginHorizontal: space[4] }]}>
-          {t('Its send time had passed. New time: {time}.', { time: moment(draft.scheduled) })}
+          {t('Its send time had passed. New time: {time}.', { time: moment(draft.scheduled, new Date(), true) })}
         </Text>}
         <SenderWarning reason={live?.senderWarning} />
         {live?.original && <OriginalMessage load={live.original} />}

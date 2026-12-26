@@ -154,9 +154,11 @@ test('the place is of one workspace, and gone on sign-out and when another one i
   assert.equal(placeIn(store.shelf('production:casey', ''), 'w').get('pages'), undefined);
 });
 
-test('a draft shown again after a short trip can only be read until it has been read again', () => {
+test('a draft shown again after a short trip is read again behind the page, and forgotten when the page closes', () => {
   const source = readFileSync('src/drafts/DraftReview.tsx', 'utf8');
-  assert.match(source, /const busy = [^;]*\|\| unread;/);
-  assert.match(source, /<DraftFields [^>]*locked=\{busy\}/);
+  assert.match(source, /glance\.again<Opened>\(newest\)/);
+  assert.match(source, /void load\(\);/);
+  // Nothing waits for that: the server refuses a version that is no longer the one in the mailbox.
+  assert.match(source, /const busy = verifying \|\| checking \|\| lost;/);
   assert.match(source, /AppState\.currentState === 'active'\) glance\.page\(newest\)/);
 });

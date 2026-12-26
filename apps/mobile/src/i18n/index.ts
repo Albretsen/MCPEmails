@@ -4,7 +4,6 @@ import setup from './setup.ts';
 import review from './review.ts';
 import settings from './settings.ts';
 import help from './help.ts';
-import notices from './notices.ts';
 import allow from './allow.ts';
 import health from './health.ts';
 import automations from './automations.ts';
@@ -57,7 +56,7 @@ export const locale = onPhone ? resolveLocale(native?.preferredLanguages || devi
 export const dateLocale = regionalTag(locale, device, native?.region ?? undefined);
 
 export const catalogs: ReadonlyArray<Record<string, readonly string[]>> = [
-  common, settings, welcome, setup, review, help, notices, allow, health, automations, batch, sender, original, ask, workspace, drafts,
+  common, settings, welcome, setup, review, help, allow, health, automations, batch, sender, original, ask, workspace, drafts,
   decisions, lists, offline, files, message, compose, headers, signin, alerts, launch, activity, firstrun,
   ...(typeof __DEV__ !== "undefined" && __DEV__ ? [require("./development.ts").default] : []),
 ];

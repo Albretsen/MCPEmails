@@ -11,7 +11,7 @@ import { keepAnswer } from '../storage/start.ts';
 import type { Shelf } from '../storage/store.ts';
 import { undo } from '../ui/undo.ts';
 import { sameRequest } from './approval';
-import { createSettingsClient, editTime } from './client';
+import { createSettingsClient, editTime, within } from './client';
 import type { AppData, ApprovalChange, AttentionItem } from './contract';
 import { type Copies, createEdits, tellReturned } from './edits.ts';
 import { finish } from './extraTime';
@@ -27,14 +27,6 @@ const copies: Copies = {
   write: bringFile,
   drop: uri => dropFile(foundFile(uri) ?? uri),
 };
-
-/** Also for a transport that ignores the signal. */
-async function within<T>(ms: number, run: (signal: AbortSignal) => Promise<T>) {
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), ms);
-  const late = new Promise<never>((_, reject) => controller.signal.addEventListener('abort', () => reject(new Error('No answer'))));
-  try { return await Promise.race([run(controller.signal), late]); } finally { clearTimeout(timer); }
-}
 
 const none = () => () => {};
 
@@ -82,7 +74,7 @@ export function useEdits(server: ReturnType<typeof useSettings>, { request, shel
           const place = 'typed/' + senderKey(box);
           // Somebody can be typing another one by now.
           if (shelf.get(place) === undefined) shelf.set(place, name);
-          undo.tell({ title: box.email, message: t('Couldn’t save the name. Check your connection and try again.'), failed: true });
+          undo.tell({ title: box.email, message: t('Couldn’t save the name. Check your connection and try again.'), failed: true, about: 'settings' });
         },
       }),
     };
@@ -122,6 +114,7 @@ export function useEdits(server: ReturnType<typeof useSettings>, { request, shel
     edit: (change: ApprovalChange) => !!edits?.save(change),
     async save(id: string | readonly string[], change: Selection) {
       const ids = typeof id === 'string' ? [id] : id;
+      undo.again('settings');
       return 'policy' in change ? server.save(ids[0], change) : !!inboxes?.save(ids, change);
     },
   };

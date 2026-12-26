@@ -11,7 +11,7 @@ import { Loading } from '../ui/Loading';
 import { Centered, LoadProblem } from '../ui/LoadProblem';
 import { Switch } from '../ui/Switch';
 import { undo } from '../ui/undo.ts';
-import { useRetry } from '../ui/Waiting';
+import { useRetry } from '../ui/useRetry';
 import { allowClient, type Rule, type Rules } from './allow';
 import { removals, ruleChanges, ruleLine } from './allowed';
 import { Mark, Page, Row, Section } from './Rows';
@@ -39,11 +39,8 @@ export function AllowRules({ auth, workspaceId }: { auth: ReturnType<typeof useA
   const [moved, setMoved] = useState<ReadonlyMap<string, boolean>>(new Map());
   const [asking, setAsking] = useState<Rule>();
   const removed = useSyncExternalStore(removals.subscribe, removals.get);
-  const { verify, busy: verifying, error } = useVerification({ id: 'always-allowed', revision: 0, simulation: false }, {
-    incomplete: t('Verification incomplete. Nothing was changed.'),
-    interrupted: t('Verification interrupted. Nothing was changed.'),
-    failed: t('Couldn’t turn it on. Check your connection and try again.'),
-  });
+  const { verify, busy: verifying, error } = useVerification({ id: 'always-allowed', revision: 0, simulation: false },
+    t('Couldn’t turn it on. Check your connection and try again.'));
   const read = useCallback(() => setReads(value => value + 1), []);
   const web = useWebPage(auth, workspaceId, read);
   const latest = useRef({ list, focused });
@@ -64,6 +61,7 @@ export function AllowRules({ auth, workspaceId }: { auth: ReturnType<typeof useA
   useRetry(missed && !!list, read);
 
   async function turn(rule: Rule, on: boolean) {
+    undo.again(rule.id);
     setMoved(old => new Map(old).set(rule.id, on));
     const problem = await changes.make(on ? 'resume' : 'pause', rule);
     setMoved(old => {
@@ -72,7 +70,7 @@ export function AllowRules({ auth, workspaceId }: { auth: ReturnType<typeof useA
       next.delete(rule.id);
       return next;
     });
-    if (problem) undo.tell({ title: title(rule), message: problem, failed: true });
+    if (problem) undo.tell({ title: title(rule), message: problem, failed: true, about: rule.id });
   }
   /** With the version that is on screen by then: only what the person reads is turned on. */
   async function ask({ id }: Rule) {
@@ -83,7 +81,7 @@ export function AllowRules({ auth, workspaceId }: { auth: ReturnType<typeof useA
   function remove(rule: Rule) {
     removals.add(rule.id);
     const back = () => removals.back(rule.id);
-    undo.offer({ title: title(rule), message: t('Removed'), undo: back, commit: async () => {
+    undo.offer({ title: title(rule), message: t('Removed'), about: rule.id, undo: back, commit: async () => {
       const problem = await changes.make('remove', rule);
       if (!problem) return;
       back();
@@ -94,7 +92,7 @@ export function AllowRules({ auth, workspaceId }: { auth: ReturnType<typeof useA
   if (!list) return <Page>{missed ? <LoadProblem id="allow-retry" title={t('Couldn’t load this page')} retry={() => { setMissed(false); read(); }} /> : <Loading />}</Page>;
   const { canManage, pausedAll } = list;
   const rules = list.rules.filter(rule => !removed.has(rule.id));
-  const page = { id: 'allow-rules', refresh: () => { setRefreshing(true); read(); }, refreshing, waiting: missed };
+  const page = { id: 'allow-rules', refresh: () => { setRefreshing(true); read(); }, refreshing, failed: missed };
   if (!rules.length) return <Page {...page}>
     <Centered icon={forward} title={t('No recipients yet')}
       detail={t('When you approve an automation’s forward, you can choose to always allow its recipient.')}
@@ -104,7 +102,7 @@ export function AllowRules({ auth, workspaceId }: { auth: ReturnType<typeof useA
   return <Page {...page}>
     <Text style={{ color: air.body, fontSize: 15, lineHeight: 21, marginHorizontal: 4 }}>
       {t('Automation forwards to these exact addresses go out without waiting for approval.')}
-      {canManage ? '' : ' ' + t('Ask a workspace owner to change this.')}
+      {canManage ? '' : ' ' + t('Ask a workspace owner or admin to change this.')}
     </Text>
     {pausedAll && <Section><Row title={t('All of these are turned off')} detail={canManage ? t('Every forward waits for your approval. Turn them on again on the web.')
       : t('These forwards wait for approval.')}
@@ -117,7 +115,7 @@ export function AllowRules({ auth, workspaceId }: { auth: ReturnType<typeof useA
           value={canManage ? undefined : on ? t('On') : t('Off')}
           icon={<Mark name={forward} tone={rule.state === 'paused' && !on ? 'amber' : 'blue'} />}
           end={canManage && <Switch testID={(on ? 'allow-pause-' : 'allow-resume-') + rule.id} accessibilityLabel={title(rule)} value={on}
-            disabled={pausedAll || missed || verifying} onValueChange={next => void (next ? ask(rule) : turn(rule, false))} />} />
+            disabled={pausedAll || verifying} onValueChange={next => void (next ? ask(rule) : turn(rule, false))} />} />
         <Row title={t('Automations')} detail={rule.allAutomations ? t('All automations')
           : [...rule.automations.map(({ name, changed }) => changed ? name + ' (' + t('changed, so it waits for approval') + ')' : name),
             ...(rule.otherAutomations ? [t('{count} you can’t see', { count: rule.otherAutomations })] : [])].join(', ')
@@ -125,7 +123,7 @@ export function AllowRules({ auth, workspaceId }: { auth: ReturnType<typeof useA
         <Row title={t('Inboxes')} detail={rule.allInboxes ? t('All inboxes')
           : [...rule.inboxes, ...(rule.otherInboxes ? [t('{count} you can’t see', { count: rule.otherInboxes })] : [])].join(', ')} />
         <Row title={t('Senders')} detail={rule.verifiedOnly ? t('Verified senders only') : t('Also senders that can’t be verified')} />
-        {canManage && <Row id={'allow-remove-' + rule.id} title={t('Remove')} tone="error" end={false} disabled={missed} onPress={() => remove(rule)} />}
+        {canManage && <Row id={'allow-remove-' + rule.id} title={t('Remove')} tone="error" end={false} onPress={() => remove(rule)} />}
       </Section>;
     })}
     {canManage && <Section>

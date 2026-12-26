@@ -23,7 +23,7 @@ export type Refresh = {
   /** Only for a refresh the person pulled for. See usePullRefresh. */
   refreshing: boolean;
   onRefresh: () => void;
-  /** The last check did not get through: no fly-off. */
+  /** The last check did not get through: no fly-off. A card says so (usePullRefresh.ts), and is read out. */
   failed?: boolean;
   /** The page still gives way to a pull, without the plane and without refreshing. */
   paused?: boolean;
@@ -128,10 +128,8 @@ export function usePullToRefresh(refresh: Refresh | undefined, props: Pick<Scrol
     }
     const { seen } = request.current;
     request.current = null;
-    if (latest.current.reader && latest.current.focused && seen) {
-      AccessibilityInfo.announceForAccessibility(failed ? t('Updates paused') : t('Done'));
-    }
     const ok = seen && !failed;
+    if (latest.current.reader && latest.current.focused && ok) AccessibilityInfo.announceForAccessibility(t('Done'));
     scheduleOnUI(() => {
       'worklet';
       state.value = finish(state.value, ok);

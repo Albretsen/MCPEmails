@@ -32,19 +32,18 @@ test('notification conflict detection includes details, hours and timezone', () 
   }
 });
 
-test('grouping requires fresh, complete workspace gates on the current platform', () => {
+test('grouping requires complete workspace gates on the current platform', () => {
   const data = sampleSettings();
   for (const sendingRuleV2 of [undefined, null, false, { ios: true }, { ios: 'true', android: true }]) {
     for (const platform of ['ios', 'android']) {
-      assert.equal(groupedRules({ data: { ...data, sendingRuleV2 }, stale: false }, platform), false);
+      assert.equal(groupedRules({ data: { ...data, sendingRuleV2 } }, platform), false);
     }
   }
   for (const ios of [false, true]) {
-    const store = { data: { ...data, sendingRuleV2: { ios, android: !ios } }, stale: false };
+    const store = { data: { ...data, sendingRuleV2: { ios, android: !ios } } };
     assert.equal(groupedRules(store, 'ios'), ios);
     assert.equal(groupedRules(store, 'android'), !ios);
     assert.equal(groupedRules(store, 'web'), false);
-    assert.equal(groupedRules({ ...store, stale: true }, ios ? 'ios' : 'android'), false);
   }
 });
 
@@ -56,7 +55,7 @@ test('review groups both wire modes and a paused chat rule remains visible only 
     assert.equal(ruleOptions(policy, true, false).includes('chat'), policy === 'chat');
     assert.deepEqual(ruleOptions(policy, false, false), ['dashboard', 'inline', 'chat', 'off']);
   }
-  assert.match(ruleText('chat', true, false)[0], /inactive/);
+  assert.match(ruleText('chat', true, false)[0], /turned off/);
 });
 
 test('a page is called what the row that opens it says, wherever it is opened from', () => {

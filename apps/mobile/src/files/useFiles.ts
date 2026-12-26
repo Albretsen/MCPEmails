@@ -69,7 +69,7 @@ export function useFiles(files: FileItem[], changed?: () => void) {
     if (!taps.tap(key)) return;
     haptic.select();
     const why = refusal(name);
-    if (why) return showAlert(t('This file can’t be opened here'), why === 'program' ? t('Programs and installers can harm a device, so they stay closed.')
+    if (why) return showAlert(t('This file can’t be opened here'), why === 'program' ? t('Programs and installers can harm your phone, so they stay closed.')
       : t('Its name hides what kind of file it is, so it stays closed.'));
     const inside = showsInside(name, Platform.OS);
     if (!inside && !(Platform.OS === 'android' && showsElsewhere(name))) return offer(file);

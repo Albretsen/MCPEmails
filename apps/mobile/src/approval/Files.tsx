@@ -1,10 +1,11 @@
 import { t } from '../i18n/index.ts';
-import { Touch, space } from '../ui/Touch';
+import { dimmed, Touch, space } from '../ui/Touch';
 import { SymbolView } from '../ui/Symbol';
 import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 import { panel, useAttention } from '../attention/theme';
 import { fileRow, FileRows, useMarkSize } from '../files/FileRows';
 import { fileSize } from '../files/size.ts';
+import { SectionHeading } from '../settings/Rows';
 import { ErrorText } from '../ui/Air';
 import { maxFiles, maxWithNew } from './attachmentProtocol';
 import type { LocalFiles } from './localFiles';
@@ -30,8 +31,8 @@ export function Files({ local, names, setNames, form, add, problem }: Props) {
   const full = names.length >= maxFiles;
   const wrong = problem?.reason ?? (failed ? t('Couldn’t add a file. Check your connection and try again, or choose another one.') : undefined);
   return (
-    <View style={{ gap: space[8] }}>
-      <Text accessibilityRole="header" style={[s.section, { color: air.body }]}>{t('Attachments')}</Text>
+    <View>
+      <SectionHeading title={t('Attachments')} />
       <View style={[panel, { backgroundColor: air.paper }]}>
         {!!names.length && <View style={[s.line, { borderBottomColor: air.line }]}>
           <FileRows id="file" files={names.map(local.item)} wrong={problem?.name}
@@ -39,15 +40,15 @@ export function Files({ local, names, setNames, form, add, problem }: Props) {
         </View>}
         <Preparing form={form} />
         <Touch accessibilityRole="button" testID="add-files" disabled={working || full} accessibilityState={{ disabled: working || full, busy: working }} onPress={add}
-          style={[fileRow, full && { opacity: .45 }]}>
+          style={[fileRow, full && dimmed]}>
           <View style={{ width: mark, alignItems: 'center' }}>{working ? <ActivityIndicator color={air.blue} /> :
             <SymbolView name={{ ios: 'plus', android: 'add' }} size={18} tintColor={air.blue} />}</View>
           <Text style={[s.control, { color: air.blue }]}>{t('Add files')}</Text>
         </Touch>
       </View>
-      <View style={{ marginHorizontal: space[4] }}>
+      <View style={s.note}>
         {wrong ? <ErrorText field message={wrong} />
-          : <Text style={{ fontSize: 14, color: air.body }}>{t('Up to {count} files, {size} in total.', { count: maxFiles, size: fileSize(maxWithNew) })}</Text>}
+          : <Text style={{ fontSize: 14, lineHeight: 20, color: air.muted }}>{t('Up to {count} files, {size} in total.', { count: maxFiles, size: fileSize(maxWithNew) })}</Text>}
       </View>
     </View>
   );
@@ -55,6 +56,6 @@ export function Files({ local, names, setNames, form, add, problem }: Props) {
 
 const s = StyleSheet.create({
   control: { flexShrink: 1, fontSize: 17 },
-  section: { fontSize: 15, fontWeight: '600', marginHorizontal: space[4] },
+  note: { marginHorizontal: space[4], marginTop: space[8] },
   line: { borderBottomWidth: StyleSheet.hairlineWidth },
 });

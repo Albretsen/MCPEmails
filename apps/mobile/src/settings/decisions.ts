@@ -4,11 +4,13 @@ import { approvalLabel } from '../approval/ReviewControls';
 import { useVerification } from '../approval/useVerification';
 import type { Access } from '../auth/Account';
 import { t } from '../i18n/index.ts';
+import { changes } from '../activity/changes.ts';
 import { recordStep } from '../journey/events';
 import { rating, testing } from '../rating/rating';
 import { haptic } from '../ui/haptics';
 import { reading, times, undo } from '../ui/undo.ts';
 import { reviewDraft, type DraftCheck } from './approval';
+import { removals } from './allowed.ts';
 import { approvable, eligible, selectionKey, type Decision } from './batch';
 import type { AppData, AttentionItem } from './contract';
 import { createDecisions, type Order, type Target } from './decisionQueue.ts';
@@ -43,6 +45,15 @@ export const decisions = createDecisions({
   },
   trouble() { haptic.error(); rating.hold(); },
 });
+
+/** Signed out, or a sample was closed. Nothing that was done there is said any more, and nothing the server was never
+ * told of still looks done to whoever signs in next. */
+export function forgetDone() {
+  decisions.clear();
+  undo.clear();
+  changes.clear();
+  removals.clear();
+}
 
 /** Undo stays as long as this person needs to read it and get there. */
 async function setReading() {

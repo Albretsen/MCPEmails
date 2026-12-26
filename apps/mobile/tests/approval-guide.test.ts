@@ -16,9 +16,11 @@ test('the assistant row names the one that works now, not one that was connected
   const connected = { initialized: ['claude'], connected: true, connectedClient: 'chatgpt' };
   assert.deepEqual(assistantCheck({ ...connected, initialized: [] }),
     { title: 'ChatGPT', text: 'Connected to MCPEmails', action: 'open', name: 'ChatGPT' });
-  assert.equal(assistantCheck(connected, true).action, 'retry');
+  // What was known stays when a check fails. Only without any is there something to try again.
+  assert.equal(assistantCheck(connected, true).action, 'open');
+  assert.equal(assistantCheck(undefined, true).action, 'retry');
   assert.deepEqual(assistantCheck({ initialized: [], disconnected: ['claude'] }),
-    { title: 'Connect an assistant', text: 'Claude · Disconnected', action: 'connect' });
+    { title: 'Connect an assistant', text: 'Claude · No longer connected', action: 'connect' });
   assert.equal(assistantCheck({ initialized: [] }).action, 'connect');
   assert.equal(assistantCheck().action, undefined);
 });
@@ -29,7 +31,7 @@ test('an inbox is only said to ask when its rule stops the email', () => {
     return sendingState(state, state.data.mailboxes[0]);
   };
   for (const policy of ['dashboard', 'inline'] as const) assert.deepEqual([said(policy).text, said(policy, false).asks], ['Asks you first', true]);
-  assert.equal(said('chat').text, 'Asks you in chat');
+  assert.equal(said('chat').text, 'Asks you in the chat');
   // The workspace paused the question in chat, so the email goes straight out.
   for (const state of [said('off'), said('chat', false)]) assert.deepEqual([state.text, state.asks], ['Sends without asking', false]);
   // The rule that is being saved is the one shown, as on every other page.
@@ -43,7 +45,7 @@ test('each inbox opens the page that changes it, and a disconnected one is never
   state.data.mailboxes[1].status = 'disconnected';
   const [works, broken] = state.data.mailboxes.map(box => sendingState(state, box));
   assert.deepEqual(works.page, { name: 'Sending rule', mailboxId: '0' });
-  assert.deepEqual(broken, { text: 'Reconnect needed', asks: false, page: { name: 'Mailbox', mailboxId: '1' } });
+  assert.deepEqual(broken, { text: 'Disconnected', asks: false, page: { name: 'Mailbox', mailboxId: '1' } });
   assert.equal(inboxSummary(state)?.title, 'inbox0@example.com');
 });
 

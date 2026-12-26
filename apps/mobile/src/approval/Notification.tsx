@@ -29,7 +29,7 @@ export function Notification({ item, simulation, onDecision, onReview, onDismiss
   const approve = draft.scheduled ? t('Approve schedule') : t('Approve & send');
 
   useEffect(() => {
-    AccessibilityInfo.announceForAccessibility(t('New approval request. Expand the preview for actions.'));
+    AccessibilityInfo.announceForAccessibility(t('New request. Expand it to approve or reject.'));
   }, [item.id]);
   const close = () => { if (!busy) onDismiss(); };
   const dismiss = (
@@ -51,11 +51,11 @@ export function Notification({ item, simulation, onDecision, onReview, onDismiss
       <View style={[s.banner, { top: insets.top + 8 }]}>
         <View style={[panel, s.row, { backgroundColor: air.paper, borderColor: air.line, borderWidth: 1 }]}>
           <Pressable testID="expand-notification" accessibilityRole="button" accessibilityState={{ expanded: false }}
-            accessibilityHint={t('Shows the draft preview and actions')} onPress={expand} onLongPress={expand}
+            accessibilityHint={t('Shows the email and its buttons')} onPress={expand} onLongPress={expand}
             style={s.summary}>
             {title}
-            <Text style={[s.heading, { color: air.ink }]}>{t('New approval request')}</Text>
-            <Text style={[s.body, { color: air.muted }]}>{t('Expand for actions')}</Text>
+            <Text style={[s.heading, { color: air.ink }]}>{t('New request')}</Text>
+            <Text style={[s.body, { color: air.muted }]}>{t('Tap to read it')}</Text>
           </Pressable>
           {dismiss}
         </View>
@@ -90,7 +90,7 @@ export function Notification({ item, simulation, onDecision, onReview, onDismiss
                 {t('Attachments')} · {draft.attachments.length}
                 {draft.scheduled ? ' · ' + formatSchedule(draft.scheduled) : ''}
               </Text>
-              <Text style={[s.body, { color: air.muted }]}>{t('Sample only. No email will be sent.')}</Text>
+              <Text style={[s.body, { color: air.muted }]}>{t('Preview only · No email will be sent')}</Text>
               <ErrorText message={error} />
             </View>
             {action('notification-approve', approve, air.blue, () => void verify(approve, () => onDecision('approved')))}

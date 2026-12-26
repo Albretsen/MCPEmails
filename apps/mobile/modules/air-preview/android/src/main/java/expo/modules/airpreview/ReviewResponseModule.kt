@@ -98,11 +98,11 @@ private fun Context.messaging(): FirebaseMessaging? = runCatching {
 private fun Context.makeChannel() {
   if (Build.VERSION.SDK_INT >= 26) {
     getSystemService(NotificationManager::class.java).createNotificationChannel(
-      NotificationChannel(channel, getString(R.string.mcp_approvals), NotificationManager.IMPORTANCE_HIGH)
+      NotificationChannel(channel, getString(R.string.mcp_requests), NotificationManager.IMPORTANCE_HIGH)
     )
-    // Its own channel, so the icon dot and number stand for approvals only.
+    // Its own channel, so the icon dot and number stand for requests only.
     getSystemService(NotificationManager::class.java).createNotificationChannel(
-      NotificationChannel(mailboxes, getString(R.string.mcp_mailboxes), NotificationManager.IMPORTANCE_HIGH)
+      NotificationChannel(mailboxes, getString(R.string.mcp_inboxes), NotificationManager.IMPORTANCE_HIGH)
         .apply { setShowBadge(false) }
     )
   }
@@ -255,9 +255,9 @@ class ApprovalMessagingService : FirebaseMessagingService() {
     val title = when {
       expiring > 1 -> getString(R.string.mcp_expiring_many, expiring)
       expiring == 1 -> getString(R.string.mcp_expiring)
-      else -> getString(R.string.mcp_request)
+      else -> getString(R.string.mcp_new)
     }
-    val body = getString(R.string.mcp_open)
+    val body = getString(if (expiring > 1) R.string.mcp_open_many else R.string.mcp_open)
     val icon = R.drawable.ic_approval
     fun alert(title: String, text: String, opened: String = text) = NotificationCompat.Builder(this, channel)
       .setSmallIcon(icon).setContentTitle(title).setContentText(text)
@@ -272,7 +272,7 @@ class ApprovalMessagingService : FirebaseMessagingService() {
     val shown = if (email == null) alert(title, body) else alert(
       if (expiring == 1) getString(R.string.mcp_expires) else email.asks(this),
       email.subject(this), email.subject(this) + "\n" + email.recipients(this))
-    show(channel, R.string.mcp_approvals, ref.getValue("id"), shown
+    show(channel, R.string.mcp_requests, ref.getValue("id"), shown
       .addExtras(Bundle().apply { putString("review", raw) })
       .setAutoCancel(true).setContentIntent(tap)
       // The lock screen says no more than this, unless the person lets it show private notifications.
@@ -298,7 +298,7 @@ class ApprovalMessagingService : FirebaseMessagingService() {
       Intent(this, ApprovalReviewActivity::class.java)
         .setAction(UUID.randomUUID().toString()).putExtra("notice", raw),
       PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_ONE_SHOT)
-    show(mailboxes, R.string.mcp_mailboxes, notice.getValue("mailboxId"), alert()
+    show(mailboxes, R.string.mcp_inboxes, notice.getValue("mailboxId"), alert()
       .addExtras(Bundle().apply { putString("notice", raw) })
       .setAutoCancel(true).setContentIntent(tap)
       .setVisibility(NotificationCompat.VISIBILITY_PRIVATE).setPublicVersion(alert().build())

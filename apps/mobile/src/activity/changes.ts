@@ -40,7 +40,10 @@ export function createChanges() {
       const next = new Map(made);
       if (next.delete(keyOf(entry))) put(next);
     },
+    clear() { put(new Map()); },
     of: (entry: ActivityEntry) => made.get(keyOf(entry)),
+    /** The server is being told. Until that is settled, nothing else can be done to this email. */
+    telling(entry: ActivityEntry) { const now = made.get(keyOf(entry)); return !!now && now.card === undefined; },
     get: () => made,
     subscribe(notify: () => void) { listeners.add(notify); return () => { listeners.delete(notify); }; },
   };

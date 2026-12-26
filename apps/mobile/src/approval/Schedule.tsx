@@ -73,7 +73,7 @@ export function Schedule({ value, onChange, reveal }: Props) {
     <Section label={t('Send')}>
       <Row id="schedule-now" title={t('Now')} selected={value === null} onPress={() => choose(null)} />
       {choices.map(({ id, label, at }) => <Row key={id} id={'schedule-' + id} title={label} selected={!own && at === value} onPress={() => choose(at)} />)}
-      <Row id="schedule-later" title={t('Pick a date and time')} detail={own && !error ? moment(date, new Date(now)) : undefined} selected={own} onPress={pick} />
+      <Row id="schedule-later" title={t('Choose a date and time')} detail={own && !error ? moment(date, new Date(now)) : undefined} selected={own} onPress={pick} />
       {own && (['date', 'time'] as const).map(mode => {
         const title = mode === 'date' ? t('Date') : t('Time');
         const label = mode === 'date' ? t('Send date') : t('Send time');

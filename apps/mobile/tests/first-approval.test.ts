@@ -38,7 +38,7 @@ test('simulated first approval reaches Activity without changing mailbox rules o
     ] } as T;
   });
   const data = await client.load();
-  assert.equal(liveInboxStatus(data.mailboxes, false, false), 'connected');
+  assert.equal(liveInboxStatus(data.mailboxes, false), 'connected');
   const assistant = reduceSetup(setup.progress.setup, { type: 'next' });
   const selected = reduceSetup(assistant, { type: 'assistant', assistant: 'Claude' });
   assert.equal(reduceSetup(selected, { type: 'next' }).step, 'approvals');
@@ -63,7 +63,7 @@ test('only explicit policy writes send the four existing wire values and rollbac
     });
     const data = await client.setPolicy(mailboxId, policy, 'inline');
     assert.equal(data.mailboxes[0].policy, policy);
-    assert.equal(groupedRules({ data, stale: false }, 'ios'), false);
+    assert.equal(groupedRules({ data }, 'ios'), false);
   }
 });
 

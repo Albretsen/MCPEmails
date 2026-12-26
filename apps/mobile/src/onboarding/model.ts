@@ -58,9 +58,8 @@ export function inboxStatus(snapshot: { mailboxConnected: boolean } | 'loading' 
 
 // Use the verified mobile snapshot. A browser returning to the foreground
 // alone never means a mailbox was connected.
-export function liveInboxStatus(mailboxes: readonly { status: string }[], stale: boolean, refreshing: boolean): InboxStatus {
+export function liveInboxStatus(mailboxes: readonly { status: string }[], refreshing: boolean): InboxStatus {
   if (refreshing) return 'loading';
-  if (stale) return 'error';
   return mailboxes.some(box => box.status === 'active') ? 'connected' : 'missing';
 }
 

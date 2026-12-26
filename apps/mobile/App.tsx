@@ -37,11 +37,12 @@ import { createSession } from './src/auth/session';
 import { connectedAssistant, connectionLabel } from './src/onboarding/assistantStatus';
 import { assistantHints, createAssistantCache } from './src/onboarding/assistantCache';
 import { AssistantCache } from './src/onboarding/useAssistantStatus';
+import { createSettingsClient, within } from './src/settings/client';
 import { Dashboard } from './src/settings/Dashboard';
-import { decisions } from './src/settings/decisions';
+import { forgetDone } from './src/settings/decisions';
 import { settle } from './src/settings/signingOut';
 import { workspaces } from './src/storage/kept';
-import { keepAnswer, leave, open } from './src/storage/start';
+import { keepAnswer, leave, open, prepare } from './src/storage/start';
 import { automaticOnLaunch, developmentAvailable, useAuth } from './src/auth/useAuth';
 import { Breeze, useBreeze } from './src/ui/Breeze';
 import { ReducedMotion, useReducedMotion } from './src/ui/Motion';
@@ -276,7 +277,7 @@ type Home = { auth: Auth; ready: boolean; consent?: ConsentLink; switchAccount?:
 // every list, selection, count and unfinished read of the old one.
 function WorkspaceHome({ auth: account, owner, switchAccount, onReady, consent, ready, workspace, returning, lost, shown, joined, ...home }: Home & {
   owner: string; workspace?: string; returning: boolean; lost: (id: string) => void; shown: (id: string) => void; joined: boolean; guide: Guide;
-  chooseWorkspace: (id: string) => void; taps: ReturnType<typeof heldTaps>;
+  chooseWorkspace: (id: string) => void; readWorkspace: (id: string) => Promise<boolean>; taps: ReturnType<typeof heldTaps>;
 }) {
   const air = useAttention();
   const [visit] = useState(() => workspaceVisit(account.request, workspace, lost, shown,
@@ -327,6 +328,8 @@ function SignedIn(props: Home) {
     void workspaces.save(auth.environment, auth.userId, id);
     setPlace(({ visit }) => ({ id, visit: visit + 1 }));
   }, [auth.environment, auth.userId, auth.kept, owner]);
+  const read = async (id: string) => !!auth.userId && prepare(auth.kept.shelf(owner, id), auth.userId, id, () => within(12_000, signal =>
+    createSettingsClient((path, options) => auth.request(path, { ...options, workspaceId: id })).load(signal)));
   const lost = useCallback((id: string) => {
     void auth.kept.drop(owner, id);
     go();
@@ -378,7 +381,7 @@ function SignedIn(props: Home) {
   }
   const returning = place.visit > 0;
   return <WorkspaceHome {...props} key={place.visit} owner={owner} workspace={place.id} returning={returning} lost={lost} shown={shown} taps={taps}
-    chooseWorkspace={go} joined={newAccount && !returning} guide={returning ? { ...guide, firstVisit: false } : guide} />;
+    chooseWorkspace={go} readWorkspace={read} joined={newAccount && !returning} guide={returning ? { ...guide, firstVisit: false } : guide} />;
 }
 
 function useSystemMotionPreference() {
@@ -417,7 +420,7 @@ function AppContent({ preview, exit, mode, changeMode }: {
   }, [auth.status, auth.kept]);
   // Nothing of the account that was left is said or decided any more. What was done just before is told first (settings/signingOut.ts).
   useEffect(() => {
-    if (auth.status === 'signedOut') { decisions.clear(); undo.clear(); }
+    if (auth.status === 'signedOut') forgetDone();
   }, [auth.status]);
   const consent = useConsentLink(auth, !!preview);
   const switching = useRef(false);

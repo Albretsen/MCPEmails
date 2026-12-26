@@ -2,6 +2,7 @@ package expo.modules.airpreview
 
 import android.content.Context
 import android.content.res.Configuration
+import android.graphics.drawable.ColorDrawable
 import android.os.SystemClock
 import android.text.SpannableString
 import android.text.style.ForegroundColorSpan
@@ -94,12 +95,19 @@ class HoldMenuView(context: Context, appContext: AppContext) : ExpoView(context,
     rootView.dispatchTouchEvent(cancel)
     cancel.recycle()
     // Opens the menu at the finger, with the system's own vibration.
-    performLongClick(downX, downY)
+    if (performLongClick(downX, downY)) foreground = ColorDrawable(if (night) HELD_NIGHT else HELD)
   }
+
+  // The menu is a window of its own. Until it closes, the row it belongs to stands out.
+  override fun onWindowFocusChanged(hasWindowFocus: Boolean) {
+    super.onWindowFocusChanged(hasWindowFocus)
+    if (hasWindowFocus) foreground = null
+  }
+
+  private val night get() = resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES
 
   override fun onCreateContextMenu(menu: ContextMenu) {
     super.onCreateContextMenu(menu)
-    val night = resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES
     for (item in items) {
       val label = SpannableString(item.label)
       if (item.red) label.setSpan(ForegroundColorSpan(if (night) RED_NIGHT else RED), 0, label.length, 0)
@@ -126,5 +134,7 @@ class HoldMenuView(context: Context, appContext: AppContext) : ExpoView(context,
     // Material's own colors for this.
     const val RED = 0xFFB3261E.toInt()
     const val RED_NIGHT = 0xFFF2B8B5.toInt()
+    const val HELD = 0x140B2445
+    const val HELD_NIGHT = 0x1FFFFFFF
   }
 }

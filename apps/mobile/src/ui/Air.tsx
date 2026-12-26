@@ -1,7 +1,7 @@
 import { t } from '../i18n/index.ts';
 import { LARGE, OVERLAY } from './scale.ts';
-import { Touch, space } from './Touch';
-import { Words } from './Words';
+import { dimmed, Touch, space } from './Touch';
+import { Sentence, useEvenLines, Words } from './Words';
 import { NavigationContext, NavigationRouteContext } from '@react-navigation/native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { type ComponentProps, type ComponentRef, type ReactNode, createContext, useCallback, useContext, useEffect, useLayoutEffect, useRef, useState } from 'react';
@@ -19,6 +19,11 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 // Keep pills and circles circular. Other surfaces share Apple's continuous curve.
 export const rounded = { borderCurve: 'continuous', borderRadius: 18 } as const;
+/** Every button. One of several lines has round corners, never the two half circles that would cut into its words. */
+export const buttonShape = {
+  minHeight: 52, borderRadius: 32, overflow: 'hidden', paddingVertical: space[12], paddingHorizontal: space[20],
+  flexDirection: 'row', justifyContent: 'center', alignItems: 'center',
+} as const;
 
 // apps/web/styles/air/{foundation,auth}.css and the Air homepage's dark sky.
 // The cloud layers come from app/lab/air/sky.webp and the marks from public/logo-mark*.svg.
@@ -125,7 +130,7 @@ export function Page({ children, sky, environment, welcome = false, registration
             </Touch>
           )}
           {!testLogin && <Text style={[styles.note, { color: air.dark ? air.body : skyDay.body }]}>
-            {environment === 'unconfigured' ? t("Sign-in is unavailable in this build") : environment === 'sample' ? t("Preview only · No account changes")
+            {environment === 'unconfigured' ? t("You can’t sign in with this version of the app.") : environment === 'sample' ? t("Preview only · No account changes")
               : environment === 'fixture' ? t("Local test · Use only @example.com accounts")
               : environment === 'production' ? 'MCPEmails' : t("MCPEmails · Staging")}
           </Text>}
@@ -140,7 +145,7 @@ export function Heading({ title, detail }: { title: string; detail?: string | nu
   return (
     <View style={styles.intro}>
       <Words beside={48} page={SKY_PAGE} accessibilityRole="header" style={[styles.title, { color: air.ink }]}>{title}</Words>
-      {detail && <Text style={[styles.detail, { color: air.body }]}>{detail}</Text>}
+      {detail && <Sentence style={[styles.detail, { color: air.body }]}>{detail}</Sentence>}
     </View>
   );
 }
@@ -152,12 +157,13 @@ export function ErrorText({ message, said, field, id, color }: { message?: strin
   /** Amber, when nothing failed for certain. */
   color?: string }) {
   const air = useAir();
+  const even = useEvenLines();
   useEffect(() => {
     if (message && Platform.OS === 'ios') AccessibilityInfo.announceForAccessibilityWithOptions(message, { queue: true });
   }, [message]);
   return message ? (
     <Text testID={id} accessibilityRole="alert" accessibilityLiveRegion="polite" style={[styles.error, { color: color ?? air.error }, !field && { textAlign: 'center' }]}>
-      {message}{said && <Text style={{ color: air.body, fontWeight: '400' }}>{'\n' + said}</Text>}
+      {field ? message : even(message, styles.error.fontSize)}{said && <Text style={{ color: air.body, fontWeight: '400' }}>{'\n' + said}</Text>}
     </Text>
   ) : null;
 }
@@ -182,7 +188,7 @@ type ActionProps = {
   busy?: boolean;
   disabled?: boolean;
   secondary?: boolean;
-  /** `solid`: in a question. `softDanger`: leads to one. `quiet`: another way out. */
+  /** `solid`: in a question. `softDanger`: Reject and Discard, beside the main one. `quiet`: another way out. */
   kind?: 'main' | 'solid' | 'danger' | 'softDanger' | 'quiet' | 'plain';
   /** In a bar over the page: one line that gets smaller, and twice as large at most. */
   fit?: boolean;
@@ -194,7 +200,7 @@ type ActionProps = {
 // a fixed height that breaks when accessibility text wraps.
 export function ActionFootprint({ label }: { label: string }) {
   return <View pointerEvents="none" accessible={false} accessibilityElementsHidden
-    importantForAccessibility="no-hide-descendants" style={[styles.button, { opacity: 0 }]}>
+    importantForAccessibility="no-hide-descendants" style={[buttonShape, { opacity: 0 }]}>
     <ActionText>{label}</ActionText>
   </View>;
 }
@@ -224,7 +230,7 @@ export function Action({ label, testID, onPress, busy, disabled, secondary, kind
       testID={testID}
       disabled={disabled || busy}
       onPress={onPress}
-      style={[styles.button, { backgroundColor }, tight && { paddingHorizontal: space[8] }, disabled && !busy && styles.disabled]}
+      style={[buttonShape, { backgroundColor }, tight && { paddingHorizontal: space[8] }, disabled && !busy && dimmed]}
     >
       {kind === 'main' && <MainFill />}
       <ActionText {...fit && { numberOfLines: 1, adjustsFontSizeToFit: true, maxFontSizeMultiplier: OVERLAY }} style={{ color, opacity: busy ? 0 : 1 }}>{shown}</ActionText>
@@ -240,12 +246,7 @@ const styles = StyleSheet.create({
   title: { fontSize: 34, letterSpacing: -1.35, fontWeight: '700', textAlign: 'center' },
   detail: { fontSize: 17, lineHeight: 24, textAlign: 'center', maxWidth: 340 },
   error: { fontSize: 14, lineHeight: 20 },
-  button: {
-    minHeight: 52, borderRadius: 100, overflow: 'hidden', paddingVertical: space[12], paddingHorizontal: space[20],
-    flexDirection: 'row', justifyContent: 'center', alignItems: 'center',
-  },
   spinner: { alignItems: 'center', justifyContent: 'center' },
-  disabled: { opacity: .56 },
   action: { fontSize: 17, fontWeight: '600', flexShrink: 1, textAlign: 'center' },
   footer: { marginTop: 'auto', alignItems: 'center', paddingTop: space[12] },
   preview: { minHeight: space[48], justifyContent: 'center', alignItems: 'center' },

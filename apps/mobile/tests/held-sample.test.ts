@@ -3,7 +3,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { heldRequest, holds, sampleUser, workspacesRequest } from '../src/attention/heldSample.ts';
 import { heldSamples } from '../src/attention/model.ts';
-import { approvalEdit, canAct, checkDraft, confirmed, requestShown, reviewDraft, sameEdit, saveEdit, unsaved, type Editing } from '../src/settings/approval.ts';
+import { previewMatches } from '../src/approval/attachmentProtocol.ts';
+import { approvalEdit, canAct, checkDraft, confirmed, requestShown, reviewDraft, sameEdit, saveEdit, savesTo, unsaved, type Editing } from '../src/settings/approval.ts';
 import { attentionGroups, rowActs } from '../src/settings/attentionRows.ts';
 import { batchChange } from '../src/settings/batch.ts';
 import { noEdit } from '../src/approval/noEdit.ts';
@@ -227,6 +228,8 @@ test('text typed until a request ran out goes to the one that is put back up in 
   assert.ok(recovered(renewed, command));
   const next = renewed.attention.find(row => row.id === renewed.activity!.find(row => row.id === opened.id)!.renewedAs)!;
   assert.notEqual(next.id, opened.id);
+  // It has the same parts, or nothing typed for the first could be saved to it.
+  assert.ok(sameEdit(opened, next));
   const draft = { ...reviewDraft(opened.draft!, 'alex@example.com'), summary: 'What I typed' };
   const change = approvalEdit(next, draft);
   assert.ok(canAct(renewed, change));
@@ -288,6 +291,28 @@ test('an edit without a conflict saves at once', async () => {
   assert.ok('why' in await phone(version(2, 'Mine and more')).save({ opened: held, base: held }));
 });
 
+test('a request that ran out while somebody was writing goes back up when they save', async () => {
+  const next = version(1, 'Old', { id: 'next' });
+  /** `waits`: whether the phone still lists it, and whether it does after asking again. */
+  async function save(waits: [now: boolean, later?: boolean], more: { over?: boolean; again?: boolean; ranOut?: boolean; fails?: boolean } = {}) {
+    const did: string[] = [];
+    const to = await savesTo(held, { over: false, ...more, now: () => waits[0] ? held : undefined, ranOut: () => more.ranOut ?? !waits[0],
+      reload: async () => { did.push('read'); waits = [!!waits[1]]; }, renew: async () => { did.push('renew'); return more.fails ? undefined : next; } });
+    return [to?.id, ...did];
+  }
+  assert.deepEqual(await save([true]), ['r']);
+  assert.deepEqual(await save([false]), ['next', 'renew']);
+  // The phone's clock is first to know it, or it is wrong.
+  assert.deepEqual(await save([true, false], { over: true }), ['next', 'read', 'renew']);
+  assert.deepEqual(await save([true, true], { over: true }), ['r', 'read']);
+  assert.deepEqual(await save([false], { over: true }), ['next', 'renew']);
+  // Decided by somebody else, or it can't be put back up. Saving to it says so.
+  assert.deepEqual(await save([false], { ranOut: false }), ['r']);
+  assert.deepEqual(await save([false], { fails: true }), [undefined, 'renew']);
+  // The button in the sheet, after that.
+  assert.deepEqual(await save([false], { again: true, ranOut: false }), ['next', 'renew']);
+});
+
 test('an edit that can not be saved says why, and moves on only past a change', async () => {
   const saveTo = (now: AttentionItem | undefined, answer?: Parameters<typeof phone>[1]) => phone(now, answer).save({ opened: held, base: held });
   assert.deepEqual(await saveTo(undefined), { why: 'gone', base: held });
@@ -306,7 +331,7 @@ test('the request screen keeps the version an edit is about, also through a lock
   assert.match(screen, /base\.current = typing\?\.base \?\? mine\.item;/);
   assert.match(screen, /base\.current = result\.base;[\s\S]{0,250}drafting\?\.set\(requestKey\(to\), \{ \.\.\.typing, base: result\.base \}/);
   // After the request ran out, everything typed goes along to the new one before anything is saved.
-  assert.match(screen, /moveTo\(next\);\s+\}\s+const to = next;\s+const result = await saveEdit\(/);
+  assert.match(screen, /if \(to !== item\) moveTo\(to\);\s+const result = await saveEdit\(/);
   assert.doesNotMatch(screen, /approvalEdit\(/);
 });
 

@@ -7,18 +7,18 @@ Attention keeps what waits and what is wrong. Activity is its own [tab](attentio
 The server sends an approval and its send as separate entries, and a new entry for every request that is put up again. `stories` in `src/activity/timeline.ts` joins them on the phone, so it also works for older entries:
 
 - A send belongs to the request in its `approvalId`, and an expired request to the one in its `renewedAs`, in the same inbox. An entry whose partner isn't in the list stays alone.
-- The row says where the email is now (`statusOf`): Sent, Scheduled for tomorrow, 09:00, Sending…, Not sent, Not confirmed as sent, Rejected, Expired, Cancelled, or Approved when no send is known. With several sends the last one decides. A failure is never hidden behind “Approved”.
-- An expired request that was put up again says “Requested again” until the new one has a result. Its page leads to the request in Attention while it waits.
+- The row says where the email is now (`statusOf`): Sent, Scheduled for tomorrow, 09:00, Sending…, Not sent, Not confirmed as sent, Rejected, Expired, Canceled, or Approved when no send is known. With several sends the last one decides. A failure is never hidden behind “Approved”.
+- An expired request that was put up again says “Asked again” until the new one has a result. Its page leads to the request in Attention while it waits.
 - The page tells the whole story in order (`stepsOf`): who asked, who decided, when it was scheduled and how it ended. The queue gives every send a time, so a time is only told when somebody chose it.
 - The filters look at the joined rows.
 
 ## What can be done, and Undo
 
-`useManage` offers what `offers` in `src/settings/recovery.ts` allows: Request approval again, Try again, Change time and Cancel send, on the page and on the row. Nothing asks first. The email looks at once as it will (`src/activity/changes.ts`), and the card at the bottom takes it back. The server can't put a cancelled send back in the queue, so it is told when the time to undo has passed (`src/ui/undo.ts`), or at once when the send is due within a minute. Requesting approval again sends nothing and goes out at once.
+`useManage` offers what `offers` in `src/settings/recovery.ts` allows: Ask for approval again, Try again, Change time and Cancel send, on the page and on the row. Nothing asks first. The email looks at once as it will (`src/activity/changes.ts`), and the card at the bottom takes it back. The server can't put a cancelled send back in the queue, so it is told when the time to undo has passed (`src/ui/undo.ts`), or at once when the send is due within a minute. Requesting approval again sends nothing and goes out at once.
 
 A [row](attention.md) is swiped right for what the app suggests (“Ask again” or “Try again”) and left to cancel a send, and holding it shows everything. It stays in the list and says what is true now, unless the chosen filter no longer has it (`leaves`): a cancelled send leaves Scheduled, and Undo brings it back in.
 
-`deliver` tells the server, from whatever page the person is on by then. The command names the version they saw, so trying again never does it twice, and a newer version is left alone. When it didn't go through, the email looks as it did and a card says so. With Verify each decision on, the phone checks who it is before a send is cancelled, moved or tried again, as before.
+`deliver` tells the server, from whatever page the person is on by then. The command names the version they saw, so trying again never does it twice, and a newer version is left alone. When it didn't go through, or nobody answered for about 20 seconds, the email looks as it did and a card says so. With Verify each decision on, the phone checks who it is before a send is cancelled, moved or tried again, as before.
 
 ## Data contract
 

@@ -38,7 +38,7 @@ export function Choices({ choose }: { choose: (scenario: Scenario) => void }) {
     {!narrow && <Wisps dark={air.dark} />}
     <View style={styles.intro}>
       <Words beside={40} page={540} accessibilityRole="header" style={[styles.title, { color: air.ink }]}>{t("What should your assistant do?")}</Words>
-      <Text style={[styles.explanation, { color: air.body }]}>{t("Pick an example. No inbox needed.")}</Text>
+      <Text style={[styles.explanation, { color: air.body }]}>{t("Choose an example. No inbox needed.")}</Text>
     </View>
     <View style={styles.options}>
       {scenarios.map(item => (
@@ -80,7 +80,7 @@ function Invoice() {
 }
 
 const phoneCopy = {
-  summary: t("Connect your inbox here. Ask your assistant to sort mail by priority."),
+  summary: t("Connect your inbox here. Ask your assistant to sort your emails by priority."),
   invoice: t("Connect your inbox here. Ask your assistant to find attachments."),
   followup: t("Connect your inbox here. Ask your assistant to draft a follow-up."),
   reply: t("Maya Chen · Friday’s design review"),
@@ -107,7 +107,7 @@ export function Answer({ scenario, onRegister, onReview }: AnswerProps) {
         <SetupMark name="ChatGPT" />
         <Text style={[styles.contextLabel, { color: air.body }]}>{t("In Claude or ChatGPT")}</Text>
       </View>
-      <Words beside={80} page={540} accessibilityRole="header" style={[styles.question, { color: air.ink }]}>{`“${t(scenario.question)}”`}</Words>
+      <Words beside={80} page={540} accessibilityRole="header" style={[styles.question, { color: air.ink }]}>{t('“{value}”', { value: t(scenario.question) })}</Words>
       <View style={[styles.response, { borderColor: air.line }]}>
         {scenario.id === 'invoice' ? <Invoice /> : reply ? (
           <Text style={[styles.result, { color: air.ink }]}>{t("Your reply is ready. Review it on your phone.")}</Text>

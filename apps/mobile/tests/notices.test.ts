@@ -1,7 +1,9 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
 import test from 'node:test';
-import { catalogs } from '../src/i18n/index.ts';
+import { languages } from '../src/i18n/index.ts';
+import notices from '../src/i18n/notices.ts';
 import { badgeCount, createBadge } from '../src/notifications/badge.ts';
 import { noticeOpener, noticePage } from '../src/notifications/notices.ts';
 import type { AppData, AttentionItem } from '../src/settings/contract.ts';
@@ -16,6 +18,7 @@ const data = (attention: AttentionItem[], more: Partial<AppData> = {}): AppData 
   mailboxes: [{ id: mailbox, email: 'a@example.org', provider: 'imap', status: 'active', canEdit: true, policy: 'dashboard',
     notifications: { enabled: true, payloadMode: 'rich', quietStart: null, quietEnd: null, quietTimezone: null } }],
   attention, ...more });
+const { iosStrings } = createRequire(import.meta.url)('../scripts/ios-strings.cjs') as { iosStrings(language: string): Record<string, string> };
 const tap = { kind: 'connection', userId: user, workspaceId: workspace, mailboxId: mailbox };
 
 test('the icon counts only requests this person can decide', () => {
@@ -76,15 +79,34 @@ test('a tap waits for a verified account, opens once and expires', async () => {
   assert.equal(opened.length, 1, 'too old');
 });
 
-test('every push text the server names is translated in the iOS app', () => {
+test('every push text the server names is said in the words of the app, in every language', () => {
   const server = readFileSync('../web/src/lib/mobile/providers.ts', 'utf8');
-  const strings = readFileSync('scripts/ios-strings.cjs', 'utf8');
-  const texts = ['An approval is ready for review.', 'Your test notification arrived.', 'An approval expires soon.',
-    '%@ approvals expire soon.', 'A mailbox needs to be reconnected.'];
-  for (const text of texts) {
-    assert.ok(server.includes(`'${text}'`), text);
-    assert.ok(strings.includes(`'${text}'`), text);
+  const alerts = server.slice(server.indexOf('const alerts = {'), server.indexOf('// The count, and what lets'));
+  const named = [...alerts.matchAll(/'([^'\n]+\.)'/g)].map(([, text]) => text);
+  assert.deepEqual(named.sort(), Object.keys(notices).sort());
+  for (const [name, texts] of Object.entries(notices)) {
+    assert.equal(texts.length, languages.length, name);
+    for (const [index, text] of texts.entries()) {
+      assert.equal(text.split('%@').length, name.split('%@').length, text);
+      assert.equal(iosStrings(languages[index])[name], text);
+    }
+    // Released versions say the server's sentence. This one has its own words for it.
+    assert.doesNotMatch(texts[0], /approval|mailbox/i);
   }
-  const [, many] = Object.entries(catalogs.flatMap(c => Object.entries(c)).find(([key]) => key.startsWith('%@'))!);
-  for (const text of many[1] as readonly string[]) assert.equal(text.split('%@').length, 2);
+});
+
+test('every text of a held notification comes with it, in every language', () => {
+  const code = ['NotificationService', 'NotificationViewController'].map(name => readFileSync(`notification-extension/${name}.swift`, 'utf8')).join('\n');
+  const texts = [...code.matchAll(/NSLocalizedString\("([^"]+)"/g), ...code.matchAll(/"(Expires [^"]+)"/g)].map(([, text]) => text);
+  assert.ok(texts.length > 25);
+  // launch.test.ts asks the same of the rest of the native code, and that each one is translated.
+  for (const language of languages) for (const text of texts) assert.ok(iosStrings(language)[text]?.trim(), `${language} ${text}`);
+});
+
+test('a held notification names itself in the words the server knows', () => {
+  const server = readFileSync('../web/src/lib/mobile/notification-view.ts', 'utf8');
+  const view = readFileSync('notification-extension/NotificationService.swift', 'utf8');
+  const [header, version] = ['viewHeader', 'current'].map(name => new RegExp(`const ${name} = '([^']+)'`).exec(server)![1]);
+  assert.ok(view.includes(`let view = "${version}"`));
+  assert.ok(view.includes(`request.setValue(view, forHTTPHeaderField: "${header}")`));
 });

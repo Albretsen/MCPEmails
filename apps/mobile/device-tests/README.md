@@ -13,7 +13,7 @@ The first command checks compilation and signing only. The second checks lock st
 
 - Attention → Settings → Inboxes, Ask me before sending and Notifications → the first inbox where they are listed → Back → Activity → Scheduled → Decisions → Failed → All → Back. Checks for the notification switches and absence of a separate save action. It never flips a switch, submits a decision or opens a message.
 - Welcome → each sample → Back. Checks that the PDF and the two sample decision controls exist without pressing them.
-- Provider sign-in → Use password → Forgot password? → Back. If starting on the password form, only checks for the link.
+- Provider sign-in → Sign in with password → Forgot password? → Back. If starting on the password form, only checks for the link.
 
 Record the build and final `UX_COMPLETE` route. Treat `UX_SKIP` as partial coverage. A missing route, lock, permission dialog or authentication challenge must be reported, never bypassed. On failure record the last `UX_CHECK`. No screenshots, credentials, raw logs or account data belong in a report. The runner discards its temporary Xcode project and results after each run. Use [manual replay](../../../docs/mobile/ux-replay.md) for write scenarios, real delivery checks and cases needing a controlled fixture.
 

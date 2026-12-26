@@ -48,7 +48,7 @@ export function OriginalView({ view }: { view?: Original }) {
   const [height, setHeight] = useState({ rows: 0, all: 0 });
   const read = view?.status === 'ok' ? view : undefined;
   const label = t('Original message');
-  const note = t('Written by the sender. Read live from your mailbox and not stored.');
+  const note = t('Written by the sender. Shown straight from the inbox.');
   const date = read?.date ? new Date(read.date) : undefined;
   const line = <View style={{ height: StyleSheet.hairlineWidth, marginLeft: space[16], backgroundColor: air.line }} />;
   const files = read?.attachments ?? [];
@@ -74,7 +74,7 @@ export function OriginalView({ view }: { view?: Original }) {
       <SymbolView name={expanded ? { ios: 'chevron.up', android: 'expand_less' } : { ios: 'chevron.down', android: 'expand_more' }}
         size={18} tintColor={air.blue} />
     </Touch>}>
-    <View accessibilityLiveRegion="polite" accessibilityLabel={read ? undefined : t('Reading the message from your mailbox…')}
+    <View accessibilityLiveRegion="polite" accessibilityLabel={read ? undefined : t('Loading the original message…')}
       onLayout={measure('rows')}>
       {/* The address always shows in full: anyone can put any name in front of it. */}
       <Row id="original-from" title={t('From')} end={read ? undefined : <ActivityIndicator color={air.muted} />}

@@ -10,7 +10,6 @@ import { selectionKey } from './batch.ts';
 import { useDecide } from './decisions';
 import { LoadProblem } from '../ui/LoadProblem';
 import { SymbolView } from '../ui/Symbol';
-import { Waiting } from '../ui/Waiting';
 import { type ComponentProps, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { useAttention } from '../attention/theme';
@@ -46,7 +45,7 @@ function AssistantSkeleton() {
     const timer = setTimeout(() => show(true), 200);
     return () => clearTimeout(timer);
   }, []);
-  return <View accessible accessibilityRole="progressbar" accessibilityLabel={t('Checking assistant connection')}
+  return <View accessible accessibilityRole="progressbar" accessibilityLabel={t('Checking your assistants…')}
     testID="assistant-loading" style={[StyleSheet.absoluteFill, { borderRadius: 100, backgroundColor: air.line, opacity: visible ? .65 : 0 }]} />;
 }
 
@@ -89,7 +88,7 @@ function AttentionRow({ item, id, data, now, first, last, selecting, checked, se
   </JoinedCard>;
 }
 
-export function Feed({ data, settings, selecting, open, refresh, refreshing, stale, connect, setup, opening, assistantAuth, practice, access, askFirst }: {
+export function Feed({ data, settings, selecting, open, refresh, refreshing, stale, unsure, connect, setup, opening, assistantAuth, practice, access, askFirst }: {
   askFirst: { store: Store; environment: string; open: () => void };
   access?: ReturnType<typeof inboxAccess>;
   practice?: () => void;
@@ -101,12 +100,14 @@ export function Feed({ data, settings, selecting, open, refresh, refreshing, sta
   /** `edit`: with the text field open. */
   open: Open;
   refresh: () => void; refreshing: boolean; stale: boolean;
+  /** Nobody could look for a while. An empty list then says nothing. */
+  unsure: boolean;
 }) {
   const air = useAttention();
   // Every second while one is about to run out, so that it says so when it does.
   const now = useNow(closing(data.attention) ? 1000 : undefined);
   const empty = emptyFeed(data.mailboxes);
-  const check = !stale && !data.attention.length && empty.connected && setup;
+  const check = !unsure && !data.attention.length && empty.connected && setup;
   const assistant = useAssistantStatus(check ? assistantAuth : undefined, data.workspaceId, 'home');
   const reduced = useReducedMotion();
   const low = isLow(useWindowDimensions().height);
@@ -133,9 +134,9 @@ export function Feed({ data, settings, selecting, open, refresh, refreshing, sta
       {empty.connected ? <CaughtUpSky /> : <SymbolView name={empty.icon} size={48} tintColor={air.blue} />}
       <Words beside={40} accessibilityRole="header" style={[s.title, { color: air.ink }]}>{empty.title}</Words>
       {!empty.connected && access === 'restricted' &&
-        <Text style={[s.help, { color: air.body }]}>{t('Ask a workspace owner to connect an inbox.')}</Text>}
+        <Text style={[s.help, { color: air.body }]}>{t('Ask a workspace owner or admin to connect an inbox.')}</Text>}
       {!empty.connected && access === 'unknown' &&
-        <Action secondary label={t('Check inbox access')} testID="retry-inbox-access" onPress={refresh} />}
+        <Action secondary label={t('Check again')} testID="retry-inbox-access" onPress={refresh} />}
       {!empty.connected && connect && <>
         <Text style={[s.help, { color: air.body }]}>{t('Review emails from your assistant here before they’re sent.')}</Text>
         <Action label={t('Connect an inbox')} testID="connect-inbox" busy={opening} onPress={connect} />
@@ -159,12 +160,9 @@ export function Feed({ data, settings, selecting, open, refresh, refreshing, sta
   return <View collapsable={false} style={{ flex: 1, backgroundColor: air.page }}>
     <TabList testID="home" style={{ flex: 1 }} sections={sections} keyExtractor={item => item.id} extraData={[now, data, selection.active, selection.selected]}
       refresh={() => { assistant.retry(); refresh(); }} refreshing={refreshing} failed={stale} paused={selection.active}
-      ListHeaderComponent={<View style={{ gap: 8 }}>
-        <TabHeader data={data} title={t('Attention')} settings={settings} />
-        <Waiting start shown={stale && !!data.attention.length} />
-      </View>}
-      ListEmptyComponent={stale ? <LoadProblem id="retry-attention" title={t('Couldn’t check for new requests.')} busy={refreshing} retry={refresh} /> : clear}
-      renderSectionHeader={({ section }) => section.key === 'approval' ? <SectionHeading apart title={t('For approval')} action={selection.control} />
+      ListHeaderComponent={<TabHeader data={data} title={t('Attention')} settings={settings} />}
+      ListEmptyComponent={unsure ? <LoadProblem id="retry-attention" title={t('Couldn’t check for new requests.')} busy={refreshing} retry={refresh} /> : clear}
+      renderSectionHeader={({ section }) => section.key === 'approval' ? <SectionHeading apart title={t('Waiting for approval')} action={selection.control} />
         : <SectionHeading apart title={t('Needs a fix')} />}
       renderItem={({ item, index, section }) => <AttentionRow item={item} id={'attention-' + item.kind + '-' + index} data={data} now={now}
         first={!index} last={index === section.data.length - 1} selecting={selection.active} checked={selection.selected.includes(item)}

@@ -9,6 +9,7 @@ import { openPasswordRecovery } from '../onboarding/services';
 import { Action, ErrorText, Heading, Page, useAir } from './Air';
 import { FormField } from './FormField';
 import { haptic } from './haptics';
+import { Sentence } from './Words';
 
 type Props = {
   auth: ReturnType<typeof useAuth>;
@@ -70,7 +71,7 @@ export function ResetPassword({ auth, address, onOpen, onDone }: Props) {
     const result = await ask(async () => navigation.isFocused() && openPasswordRecovery(auth, to));
     if (!result || !navigation.isFocused()) return;
     setBusy(false);
-    if (result === 'offline') return fail(t('Couldn’t open the page. Check your connection and try again.'));
+    if (result === 'offline') return fail(t('Couldn’t open this page. Check your connection and try again.'));
     if (result === 'failed') return fail(t('Couldn’t open your browser. Try again.'));
     setOpened(true);
     onOpen(to);
@@ -79,8 +80,8 @@ export function ResetPassword({ auth, address, onOpen, onDone }: Props) {
   return (
     <Page form environment={auth.environment}>
       {opened ? <Heading title={title} detail={detail} /> : (
-        <Text style={{ fontSize: 16, lineHeight: 22, color: air.body, textAlign: 'center' }}>
-          {t('Your browser opens with this address filled in. Send the reset link from there.')}</Text>
+        <Sentence style={{ fontSize: 16, lineHeight: 22, color: air.body, textAlign: 'center' }}>
+          {t('Your browser opens with this address filled in. Send the reset link from there.')}</Sentence>
       )}
       <FormField
         label={t('Email address')}
@@ -97,7 +98,7 @@ export function ResetPassword({ auth, address, onOpen, onDone }: Props) {
       />
       <ErrorText id="auth-notice" message={problem?.field ? null : problem?.message} />
       {opened && <Action testID="recovery-sign-in" label={t('Back to sign in')} onPress={onDone} disabled={busy} />}
-      <Action testID="request-password-reset" label={opened ? t('Open browser again') : t('Continue in browser')}
+      <Action testID="request-password-reset" label={opened ? t('Open browser again') : t('Continue in your browser')}
         secondary={opened} busy={busy} onPress={open} />
     </Page>
   );

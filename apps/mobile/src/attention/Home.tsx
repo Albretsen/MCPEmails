@@ -58,7 +58,7 @@ function AttentionRow({ item, first, last, openItem, decide }: Pick<Props, 'open
   ];
   return <JoinedCard first={first} last={last}>
     <RowActions id={id} {...review && { lead: approve, trail: reject, menu: [approve, reject] }}>
-      <MailRow id={id} subject={failed ? t('Send failed') : item.title} to={review ? [item.recipient] : undefined} inbox={review ? undefined : item.mailbox}
+      <MailRow id={id} subject={failed ? t('Not sent') : item.title} to={review ? [item.recipient] : undefined} inbox={review ? undefined : item.mailbox}
         icon={!review && <ItemIcon kind={item.kind} subject={item.title} />} preview={review ? item.summary : failed ? item.title + ' · ' + item.recipient : undefined}
         scheduled={item.scheduled} source={review ? item.assistant + ' · ' + item.time : item.time} press={() => openItem(item)} />
     </RowActions>
@@ -93,14 +93,14 @@ function Status({ scenario, retry, openRecent, card }: { scenario: AttentionStat
   const reduced = useReducedMotion();
   const clear = scenario === 'clear';
   if (scenario === 'offline' || scenario === 'error') return <LoadProblem id="retry-attention" retry={press(retry)}
-    title={t('Couldn’t load your items')} offline={scenario === 'offline'} />;
+    title={t('Couldn’t load your requests')} offline={scenario === 'offline'} />;
   return (
     <Animated.View key={scenario} entering={reduced ? undefined : enter} style={[styles.status, card && { paddingBottom: space[24] }]}>
       {clear ? (
         <CaughtUpSky />
       ) : <Loading />}
       <Words beside={40} accessibilityRole="header" accessibilityLiveRegion="polite"
-        style={[styles.statusTitle, { color: air.ink }]}>{clear ? t('You’re all caught up') : t('Checking for updates…')}</Words>
+        style={[styles.statusTitle, { color: air.ink }]}>{clear ? t('All caught up') : t('Checking for updates…')}</Words>
       {clear && openRecent && <Recent onPress={openRecent} />}
     </Animated.View>
   );
@@ -138,7 +138,7 @@ export function Home({ state, openItem, decide, openRecent, openSettings, openSc
         {populated ? (
           <>
             <Text accessibilityRole="header" numberOfLines={1} adjustsFontSizeToFit style={[styles.title, { marginTop: space[20], color: air.ink }]}>{t('Attention')}</Text>
-            <Group label={t('For approval')} items={approvals} {...{ openItem, decide }} />
+            <Group label={t('Waiting for approval')} items={approvals} {...{ openItem, decide }} />
             <Group label={t('Needs a fix')} items={problems} {...{ openItem, decide }} />
             <View style={styles.history}><Recent onPress={openRecent} /></View>
           </>
@@ -183,9 +183,9 @@ export function AccountHome({ auth, snapshot, retry, openSettings, openMailbox, 
   const summary = typeof snapshot === 'object' ? snapshot : null;
   const staging = !!auth && isHosted(auth.environment);
   const counts = summary ? [
-    [summary.pendingCount, t('For approval')],
-    [summary.failedCount, t('Failed sends')],
-    [summary.disconnectedCount, t('Disconnected mailboxes')],
+    [summary.pendingCount, t('Waiting for approval')],
+    [summary.failedCount, t('Not sent')],
+    [summary.disconnectedCount, t('Disconnected inboxes')],
   ] as const : [];
   const clear = summary?.mailboxConnected && counts.every(([count]) => count === 0);
   return (
@@ -205,7 +205,7 @@ export function AccountHome({ auth, snapshot, retry, openSettings, openMailbox, 
           </View>
         ))}
         {summary && !summary.mailboxConnected && <View style={{ marginVertical: space[16] }}>
-          <Action testID="connect-mailbox" label={t('Connect your inbox')} onPress={openMailbox} />
+          <Action testID="connect-mailbox" label={t('Connect an inbox')} onPress={openMailbox} />
         </View>}
         {staging && summary && resumeSetup && <Action testID="account-resume" secondary={!summary.mailboxConnected}
           label={t('Resume setup')} onPress={resumeSetup} />}
@@ -214,12 +214,12 @@ export function AccountHome({ auth, snapshot, retry, openSettings, openMailbox, 
           <View style={styles.accountStatus}>
             {snapshot === 'loading' ? <Loading /> : <>
               <Words beside={40} style={[styles.statusTitle, { color: air.ink }]}>
-                {!auth ? t('Preview complete') : snapshot === 'error' ? t('Couldn’t load your items') : t('Check your account')}
+                {!auth ? t('Preview complete') : snapshot === 'error' ? t('Couldn’t load your requests') : t('Check your account')}
               </Words>
               <Text style={[styles.explain, { color: air.body }]}>
                 {!auth ? t('Sign in to see your own requests.') : staging
-                  ? t('Inbox status and pending requests are unavailable. You can keep setting up your account or check again.')
-                  : t('This local test account has no live mailbox feed.')}
+                  ? t('Couldn’t check your inboxes and requests. You can keep setting up your account or check again.')
+                  : t('This local test account has no live inboxes.')}
               </Text>
               {exitPreview && <Action testID="account-start" label={t('Exit preview')} onPress={exitPreview} />}
               {staging && <>
@@ -230,8 +230,8 @@ export function AccountHome({ auth, snapshot, retry, openSettings, openMailbox, 
           </View>
         )}
         {staging && snapshot !== 'loading' && (!summary || counts.some(([count]) => count > 0)) && <>
-          <ErrorText message={openFailed ? t('Couldn’t open your browser.') : null} />
-          <Action testID="account-dashboard" secondary label={t('Review items in browser')} onPress={async () => {
+          <ErrorText message={openFailed ? t('Couldn’t open your browser. Try again.') : null} />
+          <Action testID="account-dashboard" secondary label={t('Open in your browser')} onPress={async () => {
             setOpenFailed(!await openSetupPage(auth, 'attention'));
           }} />
         </>}

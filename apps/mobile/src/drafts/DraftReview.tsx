@@ -9,7 +9,7 @@ import { ReviewControls, useInlineControls } from '../approval/ReviewControls';
 import { sendCard } from '../approval/sendSummary';
 import { glance, usePlace } from '../navigation/place';
 import { useReturned } from '../navigation/useReturned';
-import { useVerification } from '../approval/useVerification';
+import { notYou, useVerification } from '../approval/useVerification';
 import { feedback, useAttention } from '../attention/theme';
 import { FileRows } from '../files/FileRows';
 import { moment } from '../i18n/dates.ts';
@@ -17,7 +17,6 @@ import { t } from '../i18n/index.ts';
 import { Mark, Page, Row, Section, unlinked } from '../settings/Rows';
 import { Action, ErrorText } from '../ui/Air';
 import { Centered, LoadProblem } from '../ui/LoadProblem';
-import { useRetry, Waiting } from '../ui/Waiting';
 import { addresses } from '../approval/addressUtils';
 import { showAlert } from '../ui/alert';
 import { haptic } from '../ui/haptics';
@@ -25,13 +24,14 @@ import { useReducedMotion } from '../ui/Motion';
 import { PageScroll } from '../ui/PageScroll';
 import { space } from '../ui/Touch';
 import { useKeyboard } from '../ui/useKeyboard';
+import { useRetry } from '../ui/useRetry';
 import type { Opened, Reading, Ref, Sending } from './contract.ts';
 import { DraftFields } from './DraftFields';
 import { Loading } from '../ui/Loading';
 import type { Editing, Typing } from './editing.ts';
 import { useDrafts } from './Provider';
 import { keyOf, type SendOptions } from './store.ts';
-import { checkWords, gone, limits, refusal, refusedRecipient, sendMessage, sendProblem, subjectOf } from './words.ts';
+import { gone, limits, refusal, refusedRecipient, sendMessage, sendProblem, subjectOf } from './words.ts';
 
 type Props = {
   target: Ref;
@@ -63,9 +63,8 @@ export function DraftReview(props: Props) {
   const place = usePlace();
   const { target, recipientDomain: domain } = props;
   const newest = 'draft/' + keyOf(target);
-  /** After a short trip out of the app the draft is on screen at once, and nothing can be done with it until it is read again. */
+  /** After a short trip out of the app the draft is on screen at once. */
   const [seen] = useState(() => glance.again<Opened>(newest));
-  const [waiting, setWaiting] = useState(!!seen);
   const [closed, setClosed] = useState<Exclude<Reading, { status: 'ok' }>>();
   const [again, setAgain] = useState(0);
   /** The mailbox had another version than the one that was shown. */
@@ -92,8 +91,6 @@ export function DraftReview(props: Props) {
   useEffect(() => outbox.opened(current.current), [outbox]);
   useEffect(() => editing && (() => outbox.leave(editing)), [outbox, editing]);
   const shown = useRef(editing);
-  /** Read once since the page opened. */
-  const read = useRef(!seen);
   const latest = useRef(0);
   const load = useCallback(async () => {
     const mine = ++latest.current;
@@ -103,14 +100,12 @@ export function DraftReview(props: Props) {
     if (mine !== latest.current) return result;
     setCut(unanswered);
     const found = since && shown.current ? shown.current.refreshed(result, since) : undefined;
-    // Without an answer, what is shown stays. After a trip out of the app nothing may be done with it.
-    if (found === 'ended' || result.status !== 'ok' && (!shown.current || !read.current && !shown.current.get().dirty)) {
+    // Without an answer, what is shown stays. A send, a save and a discard name its version.
+    if (found === 'ended' || result.status !== 'ok' && !shown.current) {
       shown.current = undefined;
       setEditing(undefined);
       if (result.status !== 'ok') setClosed(result);
     } else if (!shown.current && result.status === 'ok') setEditing(shown.current = outbox.text(current.current, result.draft, domain));
-    if (result.status === 'ok') read.current = true;
-    setWaiting(false);
     if (found === 'changed') setChanged(true);
     return result;
   }, [store, outbox, domain]);
@@ -124,8 +119,7 @@ export function DraftReview(props: Props) {
   // Closed by the person. The lock takes the page away only while the app is out of sight.
   useEffect(() => () => { if (AppState.currentState === 'active') glance.page(newest); }, [newest]);
   const leaves = useReturned(!!props.returned, !!closed && closed.status !== 'failed', props.back);
-  if (editing) return <Loaded {...props} editing={editing} unread={waiting} cut={cut} changed={changed} reload={load}
-    seen={draft => { if (!waiting) glance.page(newest, draft); }} />;
+  if (editing) return <Loaded {...props} editing={editing} changed={changed} reload={load} seen={draft => glance.page(newest, draft)} />;
   if (!closed || leaves) return <Opening />;
   return <Closed {...props} reading={closed} retry={() => { setClosed(undefined); setAgain(n => n + 1); }} />;
 }
@@ -144,18 +138,14 @@ function Closed({ reading, retry, back, openAttention, reconnect, target }: Prop
       : status === 'gone' ? <Centered icon={{ ios: 'tray', android: 'inbox' }} title={t('No longer a draft')} detail={gone()} action={leave} />
         : status === 'held' ? <Centered icon={{ ios: 'hourglass', android: 'hourglass_empty' }} title={t('Waiting for approval')} detail={t('This draft is waiting for approval in Attention.')}
           action={{ id: 'draft-attention', label: t('Review in Attention'), press: openAttention }} />
-          : reason === 'reconnect' ? <Centered alert icon={unlinked} tone="amber" title={t('Mailbox disconnected')} detail={t('Reconnect this mailbox, then try again.')}
+          : reason === 'reconnect' ? <Centered alert icon={unlinked} tone="amber" title={t('Inbox disconnected')} detail={t('Reconnect this inbox, then try again.')}
             action={{ id: 'draft-retry', label: t('Reconnect'), press: () => { if (!reconnect(target.mailboxId)) retry(); } }} />
             : <LoadProblem id="draft-retry" title={t('Couldn’t open this draft')} retry={retry} />}
   </Page>;
 }
 
-function Loaded({ target, editing, unread, cut, changed, reload, seen, back, reconnect, recipientDomain }: Props & {
+function Loaded({ target, editing, changed, reload, seen, back, reconnect, recipientDomain }: Props & {
   editing: Editing;
-  /** From before the app was left. It is being read again. */
-  unread: boolean;
-  /** No connection. */
-  cut: boolean;
   /** Since it was opened, somewhere else. */
   changed: boolean;
   reload: () => Promise<Reading>; seen: (draft: Opened) => void;
@@ -241,7 +231,7 @@ function Loaded({ target, editing, unread, cut, changed, reload, seen, back, rec
   // What belongs to a field is there, and what is tried again by itself needs nobody. The top of the page already says “Not saved”.
   const trouble = typed.mark || typed.retry ? undefined : typed.problem?.filter(line => line !== t('Not saved')).join('\n');
 
-  const { verify, busy: verifying, error } = useVerification({ id: keyOf(target) + '/' + seed, revision: 0, simulation: false }, checkWords());
+  const { verify, busy: verifying, error } = useVerification({ id: keyOf(target) + '/' + seed, revision: 0, simulation: false }, notYou());
   const result = store.last(draft);
   /** Everyone who gets it, as it is on screen. */
   const everyone = [next.recipient, next.cc, next.bcc].flatMap(addresses).map(address => address.toLowerCase());
@@ -256,7 +246,7 @@ function Loaded({ target, editing, unread, cut, changed, reload, seen, back, rec
   const question = store.question(draft, dirty);
   const uncertain = question === 'check';
   const again = store.again(draft);
-  const busy = verifying || checking || lost || unread;
+  const busy = verifying || checking || lost;
   const view = asDraft(draft);
   const look = draft.formatted ? () => store.look(draft) : undefined;
   const limit = limits(draft);
@@ -320,7 +310,7 @@ function Loaded({ target, editing, unread, cut, changed, reload, seen, back, rec
   const refusedNow = certain?.status === 'refused' ? certain : undefined;
   const said = refusedNow && refusal(refusedNow);
   // In its field already, or taken away since.
-  const elsewhere = !!refusedNow && !!refusedRecipient(refusedNow) && (listed || dirty) || cut && refusedNow?.detail?.code === 'offline';
+  const elsewhere = !!refusedNow && !!refusedRecipient(refusedNow) && (listed || dirty);
   const about: { text: string; said?: string; color?: string } | undefined = trouble ? { text: trouble } : found && !found.calm ? found
     : told && !elsewhere ? said ? { text: said.reason, said: said.said } : { text: told, color: certain ? undefined : air.amber }
       : told ? undefined : error ? { text: error } : found && { text: found.text, color: air.body };
@@ -339,9 +329,9 @@ function Loaded({ target, editing, unread, cut, changed, reload, seen, back, rec
     }} />}
     {uncertain && again && draft.canSend && !busy && !wrong && <Action secondary testID="draft-send-again" label={t('Not in Sent? Send again')}
       onPress={() => { haptic.warning(); setAsked({ what: 'again', seed }); }} />}
-    {draft.held && draft.canSend && <Text style={[s.note, { color: air.muted }]}>{t('Someone who can approve for this mailbox decides before it’s sent.')}</Text>}
+    {draft.held && draft.canSend && <Text style={[s.note, { color: air.muted }]}>{t('Someone who can approve for this inbox decides before it’s sent.')}</Text>}
     {!draft.canSend && draft.canEdit && draft.text !== null &&
-      <Text style={[s.note, { color: air.muted }]}>{t('You don’t have permission to send from this mailbox.')}</Text>}
+      <Text style={[s.note, { color: air.muted }]}>{t('You don’t have permission to send from this inbox.')}</Text>}
   </ReviewControls>;
 
   const card = sendCard({ ...next, title: subjectOf({ subject: next.title }) });
@@ -354,13 +344,12 @@ function Loaded({ target, editing, unread, cut, changed, reload, seen, back, rec
     {t('This draft changed. You’re looking at the latest version.')}
   </Text>;
   return <View style={{ flex: 1, backgroundColor: air.page, paddingLeft: inset.left, paddingRight: inset.right, paddingBottom: covered }}>
-    <Waiting bar shown={cut} />
     <PageScroll ref={scroll} testID="draft-review" contentInsetAdjustmentBehavior="never" contentContainerStyle={reviewPage}
       // On Android a drag would close the keyboard at once, and with it the people somebody scrolls to.
       keyboardShouldPersistTaps="handled" keyboardDismissMode={Platform.OS === 'ios' ? 'interactive' : 'none'}>
       {editable ? <DraftFields editing={editing} state={typed} time={time} locked={busy} domain={recipientDomain} problem={wrong} look={look} note={latest}
         people={people} onCovered={y => scroll.current?.scrollTo({ y: Math.max(0, people.current + y), animated: !reduced })} />
-        : <><DraftHeading assistant={t('Draft')} time={time} title={view.title} />{latest}</>}
+        : <><DraftHeading time={time} title={view.title} />{latest}</>}
       {limit && <Section><Row title={limit} icon={<Mark name={{ ios: 'info.circle', android: 'info' }} />} /></Section>}
       {!editable && <DraftCard key={draft.version} draft={view} formatted={look} problem={wrong} notice={draft.text === null ? t('Can’t be shown here') : !draft.text.trim() ? t('No text yet') : undefined} />}
       {!!draft.replyTo.length && <Section><Row title={t('Replies go to')} detail={draft.replyTo.join(', ')} /></Section>}

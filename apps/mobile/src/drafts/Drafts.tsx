@@ -2,7 +2,7 @@ import { useIsFocused } from '@react-navigation/native';
 import { type ComponentRef, type ReactElement, type ReactNode, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, AppState, BackHandler, Keyboard, StyleSheet, Text, View } from 'react-native';
 import Animated, { FadeIn } from 'react-native-reanimated';
-import { useVerification } from '../approval/useVerification';
+import { notYou, useVerification } from '../approval/useVerification';
 import { Loading } from '../ui/Loading';
 import { TabList } from '../ui/TabList';
 import { feedback, useAttention } from '../attention/theme';
@@ -11,7 +11,6 @@ import { ready } from '../message/native';
 import { headingAction, Mark, Row, Section, SectionHeading, Unlinked } from '../settings/Rows';
 import { Action, ErrorText } from '../ui/Air';
 import { Centered, LoadProblem } from '../ui/LoadProblem';
-import { useRetry, Waiting } from '../ui/Waiting';
 import { Field } from '../ui/Field';
 import { haptic } from '../ui/haptics';
 import { WayBack } from '../ui/Header';
@@ -24,12 +23,13 @@ import { SelectionBar, TextLink } from '../ui/Selection';
 import { SymbolView } from '../ui/Symbol';
 import { Touch, space } from '../ui/Touch';
 import { useFresh } from '../ui/useFresh';
+import { useRetry } from '../ui/useRetry';
 import { Words } from '../ui/Words';
 import type { Listed, Ref } from './contract.ts';
 import { useKept } from '../navigation/place';
 import { useDrafts } from './Provider';
 import { keyOf, listOf } from './store.ts';
-import { byDay, checkWords, rowStatus, subjectOf } from './words.ts';
+import { byDay, rowStatus, subjectOf } from './words.ts';
 
 /** The keyboard is open during a search, so this is right under it. */
 function NoMatch({ title, detail }: { title: string; detail?: string }) {
@@ -46,7 +46,8 @@ function Search() {
   const [text, setText] = useKept('drafts-search', state.query);
   const input = useRef<ComponentRef<typeof Field>>(null);
   useEffect(() => {
-    // Each search asks the mailboxes, so it waits for a pause in the typing.
+    store.find(text);
+    // The mailboxes are asked after a pause in the typing.
     const timer = setTimeout(() => store.search(text), text.trim() ? 500 : 0);
     return () => clearTimeout(timer);
   }, [store, text]);
@@ -71,7 +72,7 @@ type Act = (what: 'send' | 'discard', rows: Listed[]) => Promise<boolean>;
 /** Sends or discards what the rows say, after Face ID for whoever asked for that. False: nothing happened. */
 function useAct() {
   const { store, outbox, verifyDecisions } = useDrafts();
-  const { verify, busy, error } = useVerification({ id: 'drafts', revision: 0, simulation: false }, checkWords());
+  const { verify, busy, error } = useVerification({ id: 'drafts', revision: 0, simulation: false }, notYou());
   const act: Act = async (what, rows) => {
     const go = () => { outbox[what](rows.map(draft => ({ draft }))); return true; };
     if (!verifyDecisions) return go();
@@ -178,7 +179,7 @@ export function Drafts({ open, header, canWrite, selecting, reconnect, mailboxes
   const refresh = useCallback(() => { void store.refresh(); }, [store]);
   // Older pages that are open stay.
   useRetry(!!state.drafts && state.stale, useCallback(() => { void store.refresh(false); }, [store]));
-  const { drafts, away, unsaved, failed, query, stale, cursor, loadingMore, moreFailed } = state;
+  const { drafts, away, unsaved, failed, query, stale, cursor, partial, loadingMore, moreFailed } = state;
   const rows = useMemo(() => listOf(state) ?? [], [drafts, away, unsaved]);
   const sections = useMemo(() => byDay(rows), [rows]);
   const selection = useSelected(rows);
@@ -205,24 +206,23 @@ export function Drafts({ open, header, canWrite, selecting, reconnect, mailboxes
     onPress={() => { feedback(); if (everything) selection.none(); else selection.all(); }} />;
   const top = <View style={s.top}>
     {header}
-    <Waiting start shown={!!drafts && stale} />
     <Search />
     {!!failed.length && <Section>
       {failed.map(row => <Row key={row.mailboxId} id={'drafts-failed-' + row.mailboxId} title={row.mailbox} end={false}
         icon={row.reason === 'reconnect' ? <Unlinked /> : <Mark name={{ ios: 'exclamationmark.triangle', android: 'warning' }} tone="amber" />}
-        detail={row.reason === 'reconnect' ? t('Disconnected. Reconnect this mailbox to see its drafts.') : t('Couldn’t check this mailbox for drafts. Tap to try again.')}
+        detail={row.reason === 'reconnect' ? t('Disconnected. Reconnect this inbox to see its drafts.') : t('Couldn’t check this inbox for drafts. Tap to try again.')}
         onPress={() => { if (row.reason !== 'reconnect' || !reconnect(row.mailboxId)) refresh(); }} />)}
     </Section>}
   </View>;
   const nothing = !drafts ? stale
     ? <LoadProblem id="drafts-retry" title={t('Couldn’t load your drafts')} busy={state.refreshing} retry={refresh} />
     : <Loading />
-    : query ? <NoMatch title={t('No matching drafts')} detail={cursor ? t('Only your newest drafts were searched.') : undefined} />
+    : query ? <NoMatch title={t('No matching drafts')} detail={cursor || stale && partial ? t('Only your newest drafts were searched.') : undefined} />
       : cursor ? undefined
         // Not known while a mailbox could not be asked. The rows above say so.
         : failed.length ? undefined
           : <Animated.View entering={had.current && !reduced ? FadeIn.duration(300).delay(160) : undefined} style={{ flexGrow: 1 }}>
-            <Centered icon={{ ios: 'square.and.pencil', android: 'edit_note' }} title={t('No drafts waiting')} detail={t('Emails your assistant saves as drafts show up here until they’re sent.')} />
+            <Centered icon={{ ios: 'square.and.pencil', android: 'edit_note' }} title={t('No drafts')} detail={t('Emails your assistant saves as drafts show up here until they’re sent.')} />
           </Animated.View>;
   const footer = loadingMore ? <ActivityIndicator style={s.more} accessibilityLabel={t('Loading')} color={air.blue} />
     : moreFailed ? <Touch testID="drafts-more-retry" accessibilityRole="button" style={[s.press, s.more]} onPress={() => void store.more()}>

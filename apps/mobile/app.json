@@ -37,13 +37,13 @@
         "expo-secure-store",
         {
           "configureAndroidBackup": false,
-          "faceIDPermission": "Use Face ID to unlock MCPEmails on this device."
+          "faceIDPermission": "Use Face ID to unlock MCPEmails on this phone."
         }
       ],
       [
         "expo-local-authentication",
         {
-          "faceIDPermission": "Use Face ID to unlock MCPEmails on this device."
+          "faceIDPermission": "Use Face ID to unlock MCPEmails on this phone."
         }
       ],
       "expo-web-browser",
@@ -58,7 +58,7 @@
       [
         "expo-image-picker",
         {
-          "photosPermission": false,
+          "photosPermission": "Choose photos and attach them to an email.",
           "cameraPermission": "Take a photo and attach it to an email.",
           "microphonePermission": false
         }

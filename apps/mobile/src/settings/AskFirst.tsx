@@ -19,7 +19,6 @@ import { useReducedMotion } from '../ui/Motion';
 import { Switch } from '../ui/Switch';
 import { SymbolView } from '../ui/Symbol';
 import { Touch, space } from '../ui/Touch';
-import { Waiting } from '../ui/Waiting';
 import { Words } from '../ui/Words';
 import { askCard, asks, canAsk, createAskMemory, createAskWriter, sendable, type AskCardState } from './asking';
 import { confirmRule } from './confirmRule';
@@ -36,7 +35,7 @@ const memory = createAskMemory({
 /** Decides whether Attention shows the card. `ready` is false while something
  * more basic comes first, such as connecting an assistant. */
 export function useAskFirst({ store, environment, ready }: { store: Store; environment: string; ready: boolean }) {
-  const { data, stale, preview } = store;
+  const { data, preview } = store;
   const scope = JSON.stringify([environment, data.user.id, data.workspaceId]);
   const focused = useIsFocused();
   const [hidden, setHidden] = useState<{ scope: string; known: string[] }>();
@@ -50,7 +49,7 @@ export function useAskFirst({ store, environment, ready }: { store: Store; envir
   const waiting = data.attention.length > 0;
   useEffect(() => { if (!focused || waiting) keep(false); }, [focused, waiting, scope]);
   const known = hidden?.scope === scope ? hidden.known : undefined;
-  const card = askCard({ data, stale, ready, known, kept });
+  const card = askCard({ data, ready, known, kept });
   return {
     card,
     keep: () => keep(true),
@@ -161,11 +160,11 @@ export function AskCard({ store, card, hide, keep, open }: {
   const switches = useAskSwitches(store);
   const { boxes, sending, single, locked } = card;
   const asking = !!single && switches.on(single);
-  const text = asking ? t('Emails waiting for your OK show up here.')
+  const text = asking ? t('Each request shows up here for you to approve or reject.')
     : single ? undefined
-      : boxes.length === 1 ? t('This applies to {mailbox}.', { mailbox: boxes[0].email })
-        : sending.length === boxes.length ? t('This applies to all your mailboxes.')
-          : t('This applies to {count} of your {total} mailboxes.', { count: sending.length, total: boxes.length });
+      : boxes.length === 1 ? t('This applies to {inbox}.', { inbox: boxes[0].email })
+        : sending.length === boxes.length ? t('This applies to all your inboxes.')
+          : t('This applies to {count} of your {total} inboxes.', { count: sending.length, total: boxes.length });
   return <Animated.View testID="ask-card" entering={reduced ? undefined : FadeIn.duration(240)} style={{ gap: space[12] }}>
     <View style={[panel, s.card, { backgroundColor: air.paper }]}>
       <View style={s.top}>
@@ -181,7 +180,7 @@ export function AskCard({ store, card, hide, keep, open }: {
         {asking ? t('Your assistant asks before sending') : t('Your assistant can send without asking')}
       </Words>
       {text && <Text style={[s.text, { color: air.body }]}>{text}</Text>}
-      {locked && <Text style={[s.text, { color: air.body }]}>{t('Ask a workspace owner to change this.')}</Text>}
+      {locked && <Text style={[s.text, { color: air.body }]}>{t('Ask a workspace owner or admin to change this.')}</Text>}
       {single && <View style={s.single}>
         <View style={{ flex: 1, gap: 3 }}>
           <Words beside={150} style={[s.label, { color: air.ink }]}>{t('Ask me before sending')}</Words>
@@ -190,7 +189,7 @@ export function AskCard({ store, card, hide, keep, open }: {
         <AskSwitch box={single} switches={switches} chosen={keep} />
       </View>}
       {!single && !locked && <View style={{ marginTop: space[8] }}>
-        <Action label={t('Choose mailboxes')} testID="ask-choose" onPress={() => { feedback(); open(); }} />
+        <Action label={t('Choose inboxes')} testID="ask-choose" onPress={() => { feedback(); open(); }} />
       </View>}
       <Failure switches={switches} />
     </View>
@@ -223,18 +222,17 @@ function AskMailboxes({ store, close }: { store: Store; close: () => void }) {
         <View style={s.done}><SymbolView fixed name={{ ios: 'checkmark', android: 'check' }} size={19} tintColor="#fff" /></View>
       </Touch>
     </View>
-    <Waiting shown={store.stale} />
     <PageFrame><ScrollView nestedScrollEnabled style={{ flex: 1 }} contentInsetAdjustmentBehavior="never"
       contentContainerStyle={[s.list, { paddingBottom: inset.bottom + space[24],
         paddingHorizontal: Math.max(space[20], inset.left, inset.right) }]}>
       <Text style={[s.text, { color: air.body, textAlign: 'center' }]}>
-        {t('Turn on a mailbox to approve its emails on this phone before they go.')}
+        {t('Turn on an inbox to approve its emails on this phone before they go out.')}
       </Text>
       <Section>
         {boxes.length ? boxes.map(box => {
           const on = switches.on(box);
           return <Row key={box.id} id={'ask-row-' + box.id} title={box.email}
-            detail={!on ? t('Sends without asking') : switches.inChat(box) ? t('Asks you in chat') : t('Asks you first')}
+            detail={!on ? t('Sends without asking') : switches.inChat(box) ? t('Asks you in the chat') : t('Asks you first')}
             icon={<Mark name={{ ios: 'envelope', android: 'mail' }} tone={on ? 'blue' : 'amber'} />}
             end={canAsk(store.data, box) ? <AskSwitch box={box} switches={switches} />
               : <SymbolView name={{ ios: 'lock', android: 'lock' }} size={18} tintColor={air.muted} />} />;
@@ -244,7 +242,7 @@ function AskMailboxes({ store, close }: { store: Store; close: () => void }) {
       {switches.turnedOn && <Offer store={store} />}
       <Text style={[s.note, { color: air.muted }]}>
         {[fixed.length < boxes.length && t('Changes save right away.'),
-          fixed.length > 0 && t('Ask a workspace owner to change the locked mailboxes.')].filter(Boolean).join(' ')}
+          fixed.length > 0 && t('Ask a workspace owner or admin to change the locked inboxes.')].filter(Boolean).join(' ')}
       </Text>
     </ScrollView></PageFrame>
   </>;

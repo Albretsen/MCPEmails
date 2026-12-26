@@ -7,6 +7,7 @@ import { editLimit, editType, unpackEdit } from '@/lib/mobile/edit-body';
 import { fileAnswer } from '@/lib/mobile/files';
 import { changeSetting } from '@/lib/mobile/settings';
 import { notifyMobile } from '@/lib/mobile/events';
+import { answerFor, notificationView, refuseUnseen } from '@/lib/mobile/notification-view';
 
 const headers = {
   'x-mcpemails-mobile': 'settings-v1',
@@ -56,6 +57,7 @@ type Operation = 'status' | 'activity' | 'review' | 'snapshot' | 'policy' | 'not
 export async function handle(request: Request, operation: Operation) {
   try {
     const ctx = await mobileContext(request);
+    const view = notificationView(request);
     if (operation !== 'snapshot') {
       const body = operation === 'approval' ? await readApproval(request) : await readBody(request, 16384);
       if (request.signal.aborted) throw new MobileError(408);
@@ -73,11 +75,13 @@ export async function handle(request: Request, operation: Operation) {
         return Response.json({ ...await snapshot(ctx), results }, { headers });
       }
       if (operation === 'activity') await changeActivity(ctx, body);
-      else if (operation === 'approval') await changeApproval(ctx, body);
-      else await changeSetting(ctx, operation, body);
+      else if (operation === 'approval') {
+        if (view) await refuseUnseen(ctx, body);
+        await changeApproval(ctx, body);
+      } else await changeSetting(ctx, operation, body);
       notifyMobile(ctx.workspaceId, (body as { mailboxId: string }).mailboxId);
     }
-    return Response.json(await snapshot(ctx), { headers });
+    return Response.json(answerFor(view, await snapshot(ctx)), { headers });
   } catch (error) {
     const status = error instanceof MobileError ? error.status : 503;
     // An editor that stays open says why its text was not saved, or why its expired

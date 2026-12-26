@@ -91,6 +91,25 @@ export function unsaved(error: { status: number; reason?: string } | undefined, 
 const sameWords = (a: AttentionItem, b: AttentionItem) => a.revision === b.revision ||
   JSON.stringify([a.draft, a.edit]) === JSON.stringify([b.draft, b.edit]);
 
+/**
+ * The request that a text is saved to. One that ran out while somebody was writing is put back up first, without a
+ * question: nothing is sent, and it is read and decided like any other. Undefined: it couldn’t be put back up.
+ */
+export async function savesTo(item: AttentionItem, { again, over, now, reload, ranOut, renew }: {
+  /** The button that puts it back up was tapped. */
+  again?: boolean;
+  /** It ran out by the phone’s clock, which can know it before the account does. */
+  over: boolean;
+  now: () => AttentionItem | undefined;
+  reload: () => Promise<unknown>;
+  /** The account says that it ran out, and that it can be put back up. */
+  ranOut: () => boolean;
+  renew: () => Promise<AttentionItem | undefined>;
+}): Promise<AttentionItem | undefined> {
+  if (over && !again && now()) await reload();
+  return again || !now() && ranOut() ? renew() : item;
+}
+
 /** An open editor: the version it opened with, and the last one the person was told about. */
 export type Editing = { opened: AttentionItem; base: AttentionItem };
 type EditServer = {
@@ -147,15 +166,15 @@ export type Problem = [title: string, message: string, renew?: string];
 /** The editor stays open after each of these, or opens again, with everything the person typed. */
 export function unsavedMessage(why: Unsaved): Problem {
   switch (why) {
-    case 'expired': return [t('This request expired'), t('Request approval again to keep your changes. You can then look at it once more before you approve.'),
-      t('Request approval again')];
-    case 'changed': return [t('Your changes aren’t saved yet'), t('The draft changed in the meantime. Save again to use your text, or close the editor to see the latest version.')];
-    case 'replaced': return [t('This draft changed'), t('Your text can’t be added to the new version. Copy it if you need it, then close the editor to see the latest version.')];
+    case 'expired': return [t('This request expired'), t('Ask for approval again to keep your changes. You can then look at it once more before you approve.'),
+      t('Ask for approval again')];
+    case 'changed': return [t('Your changes aren’t saved yet'), t('The email changed in the meantime. Save again to use your text, or close the editor to see the latest version.')];
+    case 'replaced': return [t('This request changed'), t('Your text can’t be added to the new version. Copy it if you need it, then close the editor to see the latest version.')];
     case 'gone': return [t('This request is no longer waiting'), t('Your changes weren’t saved. Your text is still here if you want to copy it.')];
-    case 'draft_gone': return [t('This draft is no longer in the inbox'), t('Your changes weren’t saved. Your text is still here if you want to copy it.')];
-    case 'locked': return [t('This draft can’t be edited here'), t('Change it in your mail app instead, then open this request again. Your text is still here if you want to copy it.')];
+    case 'draft_gone': return [t('This email is no longer in the inbox'), t('Your changes weren’t saved. Your text is still here if you want to copy it.')];
+    case 'locked': return [t('This email can’t be edited'), t('Change it in your mail app instead, then open this request again. Your text is still here if you want to copy it.')];
     case 'too_large': return [t('The files are too large'), t('Your changes weren’t saved. Remove a file or choose a smaller one, then save again.')];
-    case 'invalid': return [t('Check your draft'), t('Your changes weren’t accepted. Check the recipients, the message and the send time, then save again.')];
+    case 'invalid': return [t('Check the email'), t('Your changes aren’t saved yet. Check the recipients, the message and the send time, then save again.')];
     default: return [t('Couldn’t save your changes'), t('Your text is still here. Check your connection, then save again.')];
   }
 }

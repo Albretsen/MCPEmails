@@ -22,7 +22,8 @@ import { Centered, LoadProblem } from '../ui/LoadProblem';
 import { SymbolView } from '../ui/Symbol';
 import { Touch } from '../ui/Touch';
 import { addRule, allowClient, approvalKey } from './allow';
-import { checkDraft, requestKey, requestShown, reviewDraft, sameRequest, saveEdit, type DraftCheck, type Unsaved } from './approval';
+import { checkDraft, requestKey, requestShown, reviewDraft, sameRequest, saveEdit, savesTo, type DraftCheck, type Unsaved } from './approval';
+import { isOver } from './batch.ts';
 import type { AppData } from './contract';
 import type { Routes } from './Dashboard';
 import { useDecide } from './decisions';
@@ -96,7 +97,7 @@ export function RequestScreen({ route, navigation, auth, state, data, live, draf
   const air = useAttention();
   const { request } = useAccount();
   const decide = useDecide();
-  const { stale, refresh, edits } = state;
+  const { stale, refresh, refreshing, edits } = state;
   const { workspaceId } = data;
   // Of this screen alone: a notification can open a second request on top of it.
   // Held while the editor is open, or the draft is being checked. The screen
@@ -159,11 +160,10 @@ export function RequestScreen({ route, navigation, auth, state, data, live, draf
   }
   const show = (next: Request['item']) => navigation.setParams({ ...approvalKey(next),
     changed: undefined, edited: undefined, choice: undefined, edit: undefined });
-  /** Why a text wasn't saved. One that ran out and can be put back up has a way on. */
-  const reason = (why: Unsaved): Unsaved => {
-    const { entry } = replaced();
-    return why === 'gone' && entry?.status === 'expired' && renewable(entry) ? 'expired' : why;
-  };
+  /** It ran out, and can be put back up. */
+  const ranOut = () => { const { entry } = replaced(); return entry?.status === 'expired' && renewable(entry); };
+  /** Why a text wasn't saved. One that ran out has a way on. */
+  const reason = (why: Unsaved): Unsaved => why === 'gone' && ranOut() ? 'expired' : why;
 
   if (page && !page.ready && ready !== page) return <View style={{ flex: 1, backgroundColor: air.page }} />;
   if (item?.kind === 'approval' && item.draft && box && typeof data.noDelivery === 'boolean') {
@@ -243,7 +243,7 @@ export function RequestScreen({ route, navigation, auth, state, data, live, draf
         files: item.draft.attachments?.length || !item.files ? undefined
           : item.saved ? filesOf(request, '/original', { ...key, workspaceId }, item.files) : filesOf(request, '/settings/attachment', key, item.files),
         senderWarning: item.senderWarning,
-        draft: reviewDraft(item.draft, box.email), saving, stale,
+        draft: reviewDraft(item.draft, box.email), saving,
         // The app can't edit a forward, so an editable draft never has one.
         allow: live && allowance && !data.noDelivery && item.canDecide && item.draft.editable === false
           ? signal => allowance.offer(key, signal) : undefined,
@@ -258,14 +258,10 @@ export function RequestScreen({ route, navigation, auth, state, data, live, draf
         noDelivery: data.noDelivery, recipientDomain: data.recipientDomain,
         // The page has the new text at once. The server gets it afterwards (edits.ts), and if it doesn't take it the text comes back.
         save: async (draft, files, again) => {
-          let next: Request['item'] | undefined = item;
-          if (again) {
-            setSaving(true);
-            next = await renew(draft.scheduled).finally(() => setSaving(false));
-            if (!next) return 'unknown';
-            moveTo(next);
-          }
-          const to = next;
+          const to = await savesTo(item, { again, over: !stale && isOver(item), now: () => latest(), reload: state.reload, ranOut,
+            renew: () => { setSaving(true); return renew(draft.scheduled).finally(() => setSaving(false)); } });
+          if (!to) return again ? 'unknown' : 'expired';
+          if (to !== item) moveTo(to);
           const result = await saveEdit({ opened: kept?.item ?? item, base: base.current ?? item }, draft, onItem(to, files), {
             now: () => latest(to), act: async change => state.edit(change), refusal: () => ({ status: 403 }), reload: async () => {},
           });
@@ -299,22 +295,22 @@ export function RequestScreen({ route, navigation, auth, state, data, live, draf
   if (!item && !stale && route.params.id === route.params.mailboxId &&
       data.mailboxes.some(m => m.id === route.params.mailboxId && m.status === 'active')) {
     return <Page>
-      <Section><Row title={t('Mailbox reconnected')} icon={<Mark name={{ ios: 'checkmark.circle', android: 'check_circle' }} tone="green" />} /></Section>
+      <Section><Row title={t('Inbox reconnected')} icon={<Mark name={{ ios: 'checkmark.circle', android: 'check_circle' }} tone="green" />} /></Section>
       <Action testID="request-close" label={t('Done')} onPress={navigation.goBack} />
     </Page>;
   }
   if (item?.kind === 'disconnected' && box) return <Reconnect auth={auth}
-    box={box} item={item} data={data} stale={stale} saving={state.saving} refresh={refresh}
+    box={box} item={item} data={data} saving={state.saving} {...{ stale, refresh, refreshing }}
     back={navigation.goBack} recover={state.recover} />;
   return <Page>
-    {!stale && item && box ? <>
+    {item && box ? <>
       <Section label={item.kind === 'approval' ? t('Waiting for approval') : t('Needs a fix')}>
         <Row title={attentionSubject(item)} icon={<ItemIcon kind={item.kind} subject={item.subject} />} detail={moment(item.createdAt)} />
-        <Row title={t('Mailbox')} detail={box.email} />
+        <Row title={t('Inbox')} detail={box.email} />
         {!!item.recipients.length && <Row title={t('To')} detail={item.recipients.join(', ')} />}
       </Section>
       {item.kind === 'approval' ? <Text style={[s.caption, { color: air.body }]}>{t('This request is read-only.')}</Text>
-        : <Action label={t('Mailbox settings')} testID="request-mailbox"
+        : <Action label={t('Open inbox settings')} testID="request-mailbox"
           onPress={() => navigation.navigate('Settings', { name: 'Mailbox', mailboxId: box.id })} />}
     </> : stale ? <LoadProblem id="request-retry" title={t('Couldn’t open this request')} retry={refresh} />
       : <Centered alert icon={{ ios: 'envelope', android: 'mail' }} title={entry?.status === 'expired' ? t('This request expired')

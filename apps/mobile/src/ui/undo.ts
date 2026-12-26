@@ -1,5 +1,7 @@
 /** What the card says when it is over. `failed` stays until somebody dismisses it. */
 export type Ended = { message: string; title?: string; failed?: boolean; open?: () => void;
+  /** Whoever tries the same thing again has seen that it failed: a newer card about it takes the place of this one. */
+  about?: string;
   /** Somebody has read it and put it away, without opening anything. */
   closed?: () => void };
 
@@ -18,6 +20,7 @@ export type Offer = {
   until?: number;
   /** Nothing more to say once it can't be taken back. The card leaves then, and only a failure brings it back. */
   quiet?: boolean;
+  about?: Ended['about'];
 };
 
 export type Card = {
@@ -36,7 +39,8 @@ export function titleAndReason(message: string): [title: string, reason?: string
 type Entry = Card & Pick<Ended, 'closed'> & { offer: Offer; quiet: boolean; held: boolean; due: boolean; timer?: unknown;
   /** Its time to leave came while a finger was on it. */
   leave?: () => void };
-type Clock = { set: (run: () => void, ms: number) => unknown; clear: (timer: unknown) => void; now?: () => number };
+export type Clock = { set: (run: () => void, ms: number) => unknown; clear: (timer: unknown) => void; now?: () => number };
+export const realTime: Clock = { set: (run, ms) => setTimeout(run, ms), clear: timer => clearTimeout(timer as ReturnType<typeof setTimeout>) };
 
 /** How long each card stays. `open` is the time to undo. A screen reader needs more (setReading). */
 export const times = { open: 5000, working: 8000, done: 3000 } as const;
@@ -50,7 +54,7 @@ export const reading = 15000;
  * Undo is for the last thing done. Doing something else settles the one before it. If the app is killed while Undo is
  * on screen, nothing was done: a request still waits, a draft is still a draft.
  */
-export function createUndo(clock: Clock = { set: setTimeout, clear: timer => clearTimeout(timer as ReturnType<typeof setTimeout>) }) {
+export function createUndo(clock = realTime) {
   let entries: Entry[] = [];
   let count = 0;
   let slow = 0;
@@ -74,6 +78,9 @@ export function createUndo(clock: Clock = { set: setTimeout, clear: timer => cle
   }
   const find = (id: number) => entries.find(entry => entry.id === id);
   const drop = (entry: Entry) => { clock.clear(entry.timer); entries = entries.filter(other => other !== entry); };
+  function forget(about?: string) {
+    if (about) entries.filter(({ phase, offer }) => phase === 'failed' && offer.about === about).forEach(drop);
+  }
   function leaveAfter(entry: Entry, ms: number, then: () => void) {
     stay(entry);
     entry.timer = clock.set(() => { if (entry.held) entry.leave = then; else then(); }, Math.max(slow, ms));
@@ -124,6 +131,7 @@ export function createUndo(clock: Clock = { set: setTimeout, clear: timer => cle
   return {
     /** Offers Undo for something the screen already shows as done. Settles whatever could still be undone. */
     offer(offer: Offer): number {
+      forget(offer.about);
       for (const entry of [...entries]) {
         commit(entry);
         // Its result is old news now. A failure still speaks up.
@@ -167,15 +175,18 @@ export function createUndo(clock: Clock = { set: setTimeout, clear: timer => cle
       changed();
       return true;
     },
-    /** Says how something ended after its own card was gone: the app was locked, or another workspace was open. */
+    /** Says how something ended that has no card: it moved by itself, or its own card was gone. */
     tell(ended: Ended): number {
+      forget(ended.about);
       const entry: Entry = { id: ++count, title: ended.title, message: ended.message, open: ended.open, closed: ended.closed, phase: ended.failed ? 'failed' : 'done',
-        offer: { message: ended.message, commit: async () => {}, undo() {} }, quiet: false, held: false, due: false };
+        offer: { message: ended.message, about: ended.about, commit: async () => {}, undo() {} }, quiet: false, held: false, due: false };
       entries = [...entries, entry];
       if (!ended.failed) leaveAfter(entry, times.done, () => { drop(entry); changed(); });
       changed();
       return entry.id;
     },
+    /** Somebody tries the same thing again: that it failed before is no news any more, however it goes this time. */
+    again(about: string) { forget(about); changed(); },
     /** Before the app is left, the account signed out or the workspace changed. Resolves when the server has answered. */
     async flush(): Promise<void> {
       entries.forEach(commit);

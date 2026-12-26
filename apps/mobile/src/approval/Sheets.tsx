@@ -6,7 +6,7 @@ import { Action, ErrorOutline, ErrorText } from '../ui/Air';
 import { isLow, PAGE } from '../ui/bars.ts';
 import { Exit } from '../ui/Exit';
 import { barTitle, PageFrame } from '../ui/Header';
-import { holdToRead, Touch, space } from '../ui/Touch';
+import { dimmed, holdToRead, Touch, space } from '../ui/Touch';
 import { SymbolView } from '../ui/Symbol';
 import { type ComponentRef, type ReactNode, type Ref, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import {
@@ -34,6 +34,7 @@ import type { LocalFiles } from './localFiles';
 import { endAdding, takeReady } from './photos';
 import { filesProblem } from './photoUtils';
 import type { Problem } from '../settings/approval';
+import { Section, SectionHeading } from '../settings/Rows';
 import type { HeldEdit } from '../settings/contract';
 
 type SheetProps = { title: string; children: ReactNode; close: () => void; save: () => void; scroll?: Ref<ScrollViewInstance>;
@@ -57,7 +58,7 @@ function Sheet({ title, children, close, save, busy = false, locked = false, scr
           <KeyboardAvoidingView style={s.fill} behavior={ios ? undefined : 'height'}>
             <View style={[s.top, low && { minHeight: 48 }]}>
               <Touch accessibilityRole="button" accessibilityLabel={cancel} {...holdToRead(cancel)} testID="cancel-draft" disabled={locked} onPress={close}
-                android_ripple={{ color: air.line, borderless: true, radius: 24 }} style={[s.action, locked && { opacity: .45 }]}>
+                android_ripple={{ color: air.line, borderless: true, radius: 24 }} style={[s.action, locked && dimmed]}>
                 {ios ? <Text {...word} style={[s.control, { color: air.blue }]}>{cancel}</Text>
                   : <SymbolView fixed name={{ ios: 'xmark', android: 'close' }} size={24} tintColor={air.ink} />}
               </Touch>
@@ -307,10 +308,9 @@ export function EditDraft({ draft, local, simulation, cancel, save, live }: Edit
       {(held?.signature || held?.quote) && <Text style={[s.label, { color: air.muted, marginHorizontal: space[4] }]}>
         {unchanged(held)}
       </Text>}
-      {fixed('attachments') ? !!held?.files?.length && <View style={s.options}>
-        <Text accessibilityRole="header" style={[s.section, { color: air.body }]}>{t('Attachments')}</Text>
-        <View style={[panel, { backgroundColor: air.paper }]}><FileRows id="file" files={live?.files ?? listed(held.files.map(name => ({ name })))} /></View>
-      </View> : (!live || local.remote) && <View onLayout={top('files')} style={{ gap: space[8] }}>
+      {fixed('attachments') ? !!held?.files?.length && <Section label={t('Attachments')}>
+        <FileRows id="file" files={live?.files ?? listed(held.files.map(name => ({ name })))} />
+      </Section> : (!live || local.remote) && <View onLayout={top('files')} style={{ gap: space[8] }}>
         {lost && <ErrorText field message={t('Files you added are no longer here. Add them again.')} />}
         <Files local={local} names={next.attachments} setNames={attach} form={form}
           problem={tooMuch ?? (refused ? { reason: refused } : null)} add={() => { refuse(undefined); feedback(); choose(true); }} />
@@ -341,8 +341,8 @@ type OptionsProps = {
 function Options({ title, choices, selected, choose, prefix }: OptionsProps) {
   const air = useAttention();
   return (
-    <View style={s.options}>
-      <Text accessibilityRole="header" style={[s.section, { color: air.body }]}>{title}</Text>
+    <View>
+      <SectionHeading title={title} />
       <View style={[panel, { backgroundColor: air.paper }]}>
         {choices.map((choice, index) => {
           const checked = selected.includes(choice);
@@ -371,9 +371,7 @@ const s = StyleSheet.create({
     paddingHorizontal: 6, justifyContent: 'center', alignItems: 'center' },
   control: { fontSize: 17 },
   scroll: { padding: space[20], gap: space[20], width: '100%', maxWidth: PAGE, alignSelf: 'center' },
-  options: { gap: space[8] },
   option: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 52, paddingHorizontal: space[16], paddingVertical: space[12] },
-  section: { fontSize: 15, fontWeight: '600', marginHorizontal: space[4] },
   field: { paddingHorizontal: space[16], paddingTop: space[12] },
   label: { fontSize: 14, fontWeight: '500' },
   input: { fontSize: 17, lineHeight: 23, paddingHorizontal: 0, paddingVertical: space[8] },

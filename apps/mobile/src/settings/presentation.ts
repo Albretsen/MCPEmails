@@ -6,9 +6,9 @@ import type { AppData, Mailbox, NotificationPreferences, Policy } from './contra
 
 const policies: Policy[] = ['dashboard', 'inline', 'chat', 'off'];
 
-export function groupedRules({ data, stale }: Pick<Store, 'data' | 'stale'>, platform: string) {
+export function groupedRules({ data }: Pick<Store, 'data'>, platform: string) {
   const flags = data.sendingRuleV2;
-  return !stale && isRecord(flags) && typeof flags.ios === 'boolean' && typeof flags.android === 'boolean'
+  return isRecord(flags) && typeof flags.ios === 'boolean' && typeof flags.android === 'boolean'
     && (platform === 'ios' || platform === 'android') && flags[platform] === true;
 }
 
@@ -19,8 +19,8 @@ export function ruleText(policy: Policy, grouped: boolean, chatEnabled: boolean)
     // falls through
     case 'dashboard': return [t('Asks you first'), t('Each email waits in Attention until you approve it.')];
     case 'chat': return chatEnabled
-      ? [t('Asks you in chat'), t('Your assistant asks in the chat before it sends. Nothing waits in Attention.')]
-      : [t('Asks you in chat (inactive)'), t('This is turned off in your workspace, so emails can go out without asking.')];
+      ? [t('Asks you in the chat'), t('Your assistant asks in the chat before it sends. Nothing waits in Attention.')]
+      : [t('Asks you in the chat (turned off)'), t('This is turned off in your workspace, so emails can go out without asking.')];
     case 'off': return [t('Sends without asking'), t('Emails go out right away. Safety checks still apply.')];
   }
 }
@@ -73,8 +73,8 @@ export function pageTitle(name?: PreferencePage['name']) {
 export function health(status: string) {
   switch (status) {
     case 'active': return t('Connected');
-    case 'disconnected': case 'expired': return t('Reconnect needed');
-    case 'error': return t('Connection issue');
+    case 'disconnected': case 'expired': return t('Disconnected');
+    case 'error': return t('Check connection');
     case 'paused': return t('Paused');
     case 'pending': return t('Not finished');
     default: return t('Check connection');

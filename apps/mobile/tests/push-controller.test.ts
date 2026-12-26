@@ -310,11 +310,14 @@ test('a new sign-in after the server ended the session registers every workspace
   await h.c.enable();
   await h.open('A');
   h.takeSent();
-  // No sign-out ran, so the saved registrations stay. The first registration
-  // of the new session makes the server drop the others.
+  // No sign-out ran. What it left on the phone goes all the same, and there is
+  // nobody left to tell the server. Only the choice to get them stays.
   h.leave();
-  h.c.sessionEnded();
+  await h.c.sessionEnded();
+  assert.deepEqual([h.revoked(), h.saved(), h.takeSent()], [1, null, []]);
   h.rows.clear();
+  await h.open('A', ['B'], 'second');
+  assert.deepEqual(h.takeSent(), [], 'another account inherits nothing');
   await h.open('A');
   assert.deepEqual(h.takeSent(), ['POST A badge', 'POST B']);
   assert.deepEqual([...h.rows.values()].sort(), ['A', 'B']);
@@ -324,6 +327,33 @@ test('a new sign-in after the server ended the session registers every workspace
   const next = phone({ saved: h.saved()! });
   await next.open('A');
   assert.deepEqual(next.takeSent(), ['POST A badge', 'POST B']);
+});
+
+test('a session that turns out to be over when the app opens leaves no notifications either', async () => {
+  const row = { platform: 'ios', token: 'one', userId: 'first', badge: true };
+  const h = phone({ saved: JSON.stringify([{ ...row, installationId: 'a', workspaceId: 'A' }, { ...row, installationId: 'b', workspaceId: 'B' }]) });
+  await h.c.sessionEnded();
+  assert.deepEqual([h.revoked(), h.saved(), h.takeSent()], [1, null, []]);
+  await h.open('A');
+  assert.deepEqual([...h.rows.values()].sort(), ['A', 'B']);
+});
+
+test('signing out clears the phone once, although its session ends on the way', async () => {
+  const h = phone();
+  await h.open('A');
+  await h.c.enable();
+  await h.open('B');
+  await h.c.enable();
+  h.takeSent();
+  const leaving = h.c.signOut();
+  await h.c.sessionEnded();
+  assert.deepEqual(h.takeSent(), ['DELETE A', 'DELETE B'], 'the end waits for what the sign-out still tells the server');
+  await leaving;
+  await h.c.sessionEnded();
+  assert.deepEqual([h.revoked(), h.saved(), h.takeSent()], [1, null, []]);
+  h.leave();
+  await h.open('A');
+  assert.deepEqual([...h.rows.values()].sort(), ['A', 'B'], 'no choice was lost');
 });
 
 test('turning one workspace off keeps the phone registered for the other', async () => {

@@ -259,6 +259,10 @@ export function createAutomations(request: Request, workspaceId: string, { kept,
   };
 }
 
+/** As its switch stands, which the server may not know about yet. */
+export const asSwitched = <Row extends Automation>(row: Row, on = row.state === 'on'): Row =>
+  on === (row.state === 'on') ? row : { ...row, state: on ? 'on' : 'off' };
+
 /** What a person has to act on. The tab badge counts exactly these rows. */
 export function needsFix(row: Automation) {
   return row.state === 'stopped' || (row.state === 'on' && !row.paused &&

@@ -21,7 +21,7 @@ export function JourneyChoice({ settings = false }: { settings?: boolean }) {
   const status = enabled ? t("On") : t("Off");
   return <>
     <Touch testID="setup-privacy" accessibilityRole="button" accessibilityLabel={t("Setup statistics")}
-      accessibilityValue={{ text: status }} accessibilityHint={t("Review or change sharing for this session")}
+      accessibilityValue={{ text: status }} accessibilityHint={t("See or change what you share")}
       onPress={() => { haptic.select(); setOpen(true); }} style={s.link}>
       <SymbolView name={{ ios: 'chart.bar', android: 'bar_chart' }} size={16} tintColor={air.body} />
       <Text style={[s.linkText, { color: air.body }]}>{t("Setup statistics")}</Text>
@@ -31,11 +31,11 @@ export function JourneyChoice({ settings = false }: { settings?: boolean }) {
     <Exit>{open && <Modal visible transparent animationType="none" onRequestClose={close}>
       <SafeAreaProvider initialMetrics={initialWindowMetrics}>
         <Question title={t("Setup statistics")} cancel={close}
-          text={t("Help us improve setup by sharing your device platform, the first example you choose, which steps you reach and roughly how long they take.")}
+          text={t("Help us improve setup by sharing whether you use iOS or Android, the first example you choose, which steps you reach and roughly how long they take.")}
           choices={[{ label: t("Done"), id: 'setup-privacy-done', kind: 'main', press: close }]}>
           <View style={[rounded, s.choice, { backgroundColor: air.wash }]}>
-            <Text style={[s.label, { color: air.ink }]}>{t("Share for this session")}</Text>
-            <Switch testID="share-setup" accessibilityLabel={t("Share setup statistics for this session")}
+            <Text style={[s.label, { color: air.ink }]}>{t("Share this time")}</Text>
+            <Switch testID="share-setup" accessibilityLabel={t("Share setup statistics this time")}
               value={enabled} onValueChange={setChoice} />
           </View>
           <View style={s.note}>

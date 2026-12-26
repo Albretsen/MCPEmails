@@ -132,7 +132,7 @@ export function FirstRun({ onReady, auth, openPreview, onExit, onSample, onTestS
   }
   const example = (navigation: Navigation) => ({
     headerStyle: { backgroundColor: sky },
-    headerRight: () => <BarButton id="demo-skip" label={t('Sign up')} hint={t('Go to account creation')} press={() => register(navigation)} />,
+    headerRight: () => <BarButton id="demo-skip" label={t('Create account')} press={() => register(navigation)} />,
   });
 
   return (

@@ -70,13 +70,14 @@ export function AssistantPicker({ auth, data, browser, client, focused, choose }
   const { status, retry, mismatch, unavailable } = useAssistantStatus(auth, data.workspaceId, 'guide');
   const failed = mismatch || unavailable;
   // The page looks again by itself every few seconds and when the app comes back from the browser.
-  const check = failed && <Row id="assistant-check" title={t('Couldn’t check your assistants. Try again.')} tone="blue" onPress={() => void retry()} />;
+  const check = failed && !status && <Row id="assistant-check" title={t('Couldn’t check your assistants. Try again.')} tone="blue" onPress={() => void retry()} />;
   const account = [data.workspaceName, data.user.email].filter(Boolean).join(' · ');
-  const known = failed ? undefined : status;
-  if (client) return <Guide {...{ client, browser, focused, check, account }} email={data.user.email} refresh={retry}
-    state={assistantState(client, known)} loading={!status && !failed} />;
-  const started = recent && recent !== 'Other' && !assistantState(recent, known)?.connected && recent;
-  return <Page refresh={retry} id="assistant-picker">
+  const [refreshing, setRefreshing] = useState(false);
+  const pull = { failed, refreshing, refresh: () => { setRefreshing(true); void retry().finally(() => setRefreshing(false)); } };
+  if (client) return <Guide {...{ client, browser, focused, check, account, pull }} email={data.user.email}
+    state={assistantState(client, status)} loading={!status && !failed} />;
+  const started = recent && recent !== 'Other' && !assistantState(recent, status)?.connected && recent;
+  return <Page {...pull} id="assistant-picker">
     <View style={{ gap: space[4] }}>
       <Text style={{ color: air.ink, fontSize: 17, lineHeight: 24 }}>{t('Where do you want to use MCPEmails?')}</Text>
       <Text style={{ color: air.muted, fontSize: 14, lineHeight: 20 }}>{account}</Text>
@@ -87,16 +88,16 @@ export function AssistantPicker({ auth, data, browser, client, focused, choose }
     </Section>}
     {groups.map(([label, names]) => <Section key={label} label={label}>
       {names.map(name => <Row id={'assistant-' + clientIds[name]} key={name} title={displayName(name)}
-        icon={<SetupMark name={name} />} detail={assistantState(name, known)?.text}
+        icon={<SetupMark name={name} />} detail={assistantState(name, status)?.text}
         onPress={() => choose(name)} />)}
     </Section>)}
   </Page>;
 }
 
 /** One assistant: how it is, and the one thing to do next. Setting it up stays within reach once it works. */
-function Guide({ client, state, loading, account, email, check, refresh, browser, focused }: Pick<Props, 'browser' | 'focused'> & {
+function Guide({ client, state, loading, account, email, check, pull, browser, focused }: Pick<Props, 'browser' | 'focused'> & {
   client: Assistant; state: ReturnType<typeof assistantState>; loading: boolean; account: string; email: string;
-  check: ReactNode; refresh: () => void;
+  check: ReactNode; pull: { failed: boolean; refreshing: boolean; refresh: () => void };
 }) {
   const air = useAttention();
   const { share, failed } = useShare();
@@ -115,7 +116,7 @@ function Guide({ client, state, loading, account, email, check, refresh, browser
     {client === 'Codex' ? commands.Codex + '\ncodex mcp login mcpemails' : guide.command ?? stagingServer}
   </Text>;
   const instructionsButton = <TextButton label={t('Share setup instructions')} testID="assistant-share" onPress={() => void share(setup)} />;
-  return <Page refresh={refresh} id="assistant-guide">
+  return <Page {...pull} id="assistant-guide">
     <Section note={account}>
       <Row title={displayName(client)} icon={<SetupMark name={client} large />}
         detail={state ? [state.text, state.scope].filter(Boolean).join('\n') : loading ? t('Checking…') : t(guide.platform)} />
@@ -142,7 +143,7 @@ function Guide({ client, state, loading, account, email, check, refresh, browser
       {client !== 'ChatGPT' && code}
       <View style={{ gap: space[8] }}>
         <Action label={t('Connect {name}', { name: client })} testID="assistant-open" busy={busy} onPress={() => launch(false)} />
-        <TextButton label={t('Open in external browser')} testID="assistant-external" disabled={busy} onPress={() => launch(true)} />
+        <TextButton label={t('Open in your browser')} testID="assistant-external" disabled={busy} onPress={() => launch(true)} />
         {instructionsButton}
       </View>
     </> : <>
@@ -156,7 +157,7 @@ function Guide({ client, state, loading, account, email, check, refresh, browser
     </>)}
     {/* The share sheet didn’t open. Not the instructions for a choice that was changed since. */}
     {!!failed && [install, setup, prompt].includes(failed) && <View style={{ gap: space[8] }}>
-      <ErrorText message={t('Touch and hold the instructions to copy them.')} />
+      <ErrorText message={t('Hold the instructions to copy them.')} />
       <Text selectable style={text}>{failed}</Text>
     </View>}
   </Page>;
