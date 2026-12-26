@@ -42,7 +42,7 @@ export function Expired({ renew, known }: { renew?: () => Promise<boolean>; know
     <ReviewControls approval={t('Request approval again')} busy={busy} spinning={busy}
       ids={{ primary: 'request-renew', secondary: 'request-expired-close' }} actions={{ primary: renew && press }}>
       <Text accessibilityRole="alert" accessibilityLiveRegion="polite" style={{ color: air.body, fontSize: 16, lineHeight: 22, textAlign: 'center' }}>
-        {t('This request expired.')}{known && !renew ? ' ' + t('Ask your assistant to write the email again.') : ''}
+        {known && !renew ? t('This request expired. Ask your assistant to write the email again.') : t('This request expired')}
       </Text>
       <ErrorText message={failed && renew ? t('Couldn’t ask for approval. Check your connection and try again.') : undefined} />
     </ReviewControls>

@@ -1,4 +1,4 @@
-import { reasonOf } from '../activity/timeline.ts';
+import { reasonOf, unconfirmed } from '../activity/timeline.ts';
 import { AccountAccessLost, hasStatus, NotAsked, WorkspaceUnavailable } from '../auth/accountTransport.ts';
 import type { Options } from '../auth/fixtureClient.ts';
 import { moment } from '../i18n/dates.ts';
@@ -56,6 +56,9 @@ const real = { now: Date.now, set: setTimeout as (run: () => void, ms: number) =
 const keyOf = ({ id, createdAt, mailboxId }: Pick<AttentionItem, 'id' | 'createdAt' | 'mailboxId'>) => JSON.stringify([id, createdAt, mailboxId]);
 const sameOwner = (a: Owner, b: Owner) => sessionRequest(a.request) === sessionRequest(b.request) &&
   a.userId === b.userId && a.workspaceId === b.workspaceId;
+
+/** One that may have been sent never says that it wasn't. */
+const unsent = (row: ActivityEntry) => [unconfirmed(row) ? '' : t('Not sent'), reasonOf(row)].filter(Boolean).join('\n');
 
 /**
  * Every decision, from the tap until the email is out. It lives outside the screens: a page that closes, a lock or
@@ -229,7 +232,7 @@ export function createDecisions({ undo, agreed, trouble, clock = real }: Ports) 
         const failed = ends.flatMap(end => 'failed' in end! ? [end.failed] : []);
         if (failed.length) trouble();
         const open = failed.length === 1 && screenOf(owner) ? () => screenOf(owner)?.open({ entry: failed[0] }) : undefined;
-        if (items.length === 1) return finish(failed.length ? { message: reasonOf(failed[0]) ?? t('Not sent'), failed: true, open }
+        if (items.length === 1) return finish(failed.length ? { message: unsent(failed[0]), failed: true, open }
           : later.length ? { message: t('Scheduled for {time}', { time: moment(later[0]) }) } : sent ? { message: t('Sent') } : undefined);
         const message = [sent && t('{count} sent', { count: sent }), later.length && t('{count} scheduled', { count: later.length }),
           failed.length && t('{count} not sent', { count: failed.length })].filter(Boolean).join(' · ');
@@ -268,13 +271,16 @@ export function createDecisions({ undo, agreed, trouble, clock = real }: Ports) 
       return { message: troubleText(action, outcomes), failed: true,
         open: back.length === 1 && screenOf(owner) ? () => screenOf(owner)?.open({ item }) : undefined };
     }
-    agreed(order, { shown: undo.get()?.id === id, empty: !without(owner.request, result.latest, false)?.attention.length });
+    // Looked up late, the answer can already show that an email wasn't sent. The card says that next.
+    const { latest } = result;
+    const good = noDelivery || !latest || !items.some(item => 'failed' in (delivery(item, latest) ?? {}));
+    agreed(order, { shown: good && undo.get()?.id === id, empty: !without(owner.request, latest, false)?.attention.length });
     const more = await order.then?.();
     told();
     if (now !== visit) return;
     if (more?.failed) { trouble(); return more; }
     if (action === 'reject') return;
-    const ended = noDelivery ? { message: t('Staging · No email will be sent') } : await follow(order, result.latest);
+    const ended = noDelivery ? { message: t('Staging · No email will be sent') } : await follow(order, latest);
     return ended && more && !ended.failed ? { ...ended, message: ended.message + ' · ' + more.message } : ended;
   }
 

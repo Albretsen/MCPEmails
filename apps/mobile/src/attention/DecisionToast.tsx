@@ -159,7 +159,7 @@ function Panel({ card: { id, title, message, phase, open } }: { card: Card }) {
   return <Animated.View entering={reduced || !comes ? undefined : enter} exiting={reduced ? undefined : exit} layout={layout} style={s.card}>
     <Animated.View {...swipe} onTouchStart={() => undo.hold(id, true)} onTouchEnd={release} onTouchCancel={release} style={moved}>
       <Animated.View layout={layout} style={[topCardSurface(air), below && s.stacked]}>
-        {open ? <Touch testID="decision-open" accessibilityRole="button" accessibilityHint={t('Opens the email')} {...read}
+        {open ? <Touch testID="decision-open" accessibilityRole="button" accessibilityHint={t('Open')} {...read}
           onPress={() => { alerts.settle(); haptic.select(); close(); open(); }} style={[s.fill, s.whole, below && s.stacked]}>
           <View style={[topCard.content, s.fill, s.words]}>{words}</View>
           <View style={button}><Text {...grow} style={label}>{t('Open')}</Text></View>

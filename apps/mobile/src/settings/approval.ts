@@ -54,7 +54,7 @@ export function confirmed(data: Pick<AppData, 'attention'>, change: ApprovalChan
 /** `blocked`: the draft got another sender or left its conversation, which this request doesn't show. */
 export type DraftCheck = 'same' | 'changed' | 'gone' | 'blocked';
 
-/** Has the server compare a held saved draft with the mailbox. After `changed` the request has a new version to load. */
+/** Has the server compare a held saved draft with the inbox. After `changed` the request has a new version to load. */
 export async function checkDraft(request: Request, scope: Scope, { id, mailboxId, createdAt, revision }: ApprovalKey, signal: AbortSignal) {
   const { status } = await scoped<ScopedReply & { status?: unknown }>(request, scope, '/held',
     { id, mailboxId, createdAt, revision }, signal, 15000);
@@ -148,10 +148,10 @@ export function unsavedMessage(why: Unsaved, renew?: () => void): Problem {
       [{ text: t('Cancel'), style: 'cancel' }, { text: t('Request approval again'), onPress: renew }]];
     case 'changed': return [t('Your changes aren’t saved yet'), t('The draft changed in the meantime. Save again to use your text, or close the editor to see the latest version.')];
     case 'replaced': return [t('This draft changed'), t('Your text can’t be added to the new version. Copy it if you need it, then close the editor to see the latest version.')];
-    case 'gone': return [t('This request is no longer pending'), t('Your changes weren’t saved. Your text is still here if you want to copy it.')];
-    case 'draft_gone': return [t('The draft is no longer in the mailbox'), t('Your changes weren’t saved. Your text is still here if you want to copy it.')];
+    case 'gone': return [t('This request is no longer waiting'), t('Your changes weren’t saved. Your text is still here if you want to copy it.')];
+    case 'draft_gone': return [t('This draft is no longer in the inbox'), t('Your changes weren’t saved. Your text is still here if you want to copy it.')];
     case 'locked': return [t('This draft can’t be edited here'), t('Change it in your mail app instead, then open this request again. Your text is still here if you want to copy it.')];
     case 'invalid': return [t('Check your draft'), t('Your changes weren’t accepted. Check the recipients, the message and the send time, then save again.')];
-    default: return [t('Couldn’t verify your changes'), t('Your text is still here. Check your connection, then save again.')];
+    default: return [t('Couldn’t save your changes'), t('Your text is still here. Check your connection, then save again.')];
   }
 }
