@@ -40,7 +40,7 @@ export function RuleEditor({ box, store }: Props) {
   const shown = choice(selected, grouped);
   const edit = data.canWrite && box.canEdit;
   return <>
-    <Section label={box.email} note={edit ? t('Workspace rules can still require approval.') : t('Ask a workspace owner to change this.')}>
+    <Section label={box.email} note={edit ? t('Workspace rules can still require approval.') : t('Ask a workspace owner or admin to change this.')}>
       {ruleOptions(selected, grouped, data.chatEnabled).map(key => {
         const [title, detail] = ruleText(key, grouped, data.chatEnabled);
         return <Row key={key} id={'rule-' + key} title={title} detail={detail} selected={shown === key}

@@ -116,7 +116,7 @@ export function Setup({ auth, browser, store, workspaceId, canConnect = true, st
   const check = assistantCheck(progress.status, progress.unavailable || progress.mismatch);
   const suggestion = inboxes && check.action === 'open' ? chosenPrompt() : undefined;
   const connect = canConnect && browser ? () => browser.start('inbox') : undefined;
-  const title = step === 'mailbox' ? connected ? t('Inbox connected') : t('Connect your inbox')
+  const title = step === 'mailbox' ? connected ? t('Inbox connected') : t('Connect an inbox')
     : step === 'assistant' ? !live ? t('Choose your assistant') : connected ? t('Assistant connected') : t('Connect an assistant')
     : suggestion ? t('Ask your assistant') : t('You decide what goes out');
   const description = step === 'mailbox'
@@ -141,7 +141,7 @@ export function Setup({ auth, browser, store, workspaceId, canConnect = true, st
           {!live && step !== 'mailbox' && <Text style={[s.caption, { color: air.muted, textAlign: 'center' }]}>{t('Preview only · No account changes')}</Text>}
         </View>
         {live && step === 'mailbox' && !connected && !canConnect &&
-          <Text style={[s.hint, { color: air.body }]}>{t('Ask a workspace owner to connect an inbox.')}</Text>}
+          <Text style={[s.hint, { color: air.body }]}>{t('Ask a workspace owner or admin to connect an inbox.')}</Text>}
         {step === 'mailbox' && !live && (provider ? <View style={[panel, s.card, { backgroundColor: air.paper }]}>
             <View style={[s.line, { alignItems: 'center' }]}>
               <SetupMark name={provider} />
@@ -171,7 +171,7 @@ export function Setup({ auth, browser, store, workspaceId, canConnect = true, st
             {inboxes && openSettings
               ? <Row id="setup-inboxes" title={inboxes.title} detail={inboxes.text} onPress={() => openSettings(inboxes.page)}
                   icon={<Mark name={{ ios: 'envelope', android: 'mail' }} tone={inboxes.asks ? 'blue' : 'amber'} />} />
-              : <Row id="setup-inboxes" title={connect ? t('Connect an inbox') : t('Ask a workspace owner to connect an inbox')} onPress={connect}
+              : <Row id="setup-inboxes" title={connect ? t('Connect an inbox') : t('No inboxes')} detail={connect ? undefined : t('Ask a workspace owner or admin to connect an inbox.')} onPress={connect}
                   icon={<Mark name={{ ios: 'envelope', android: 'mail' }} />} disabled={!!browser?.pending} />}
             <Row id="setup-check-assistant" title={check.title} detail={check.text} icon={<Mark name={{ ios: 'sparkles', android: 'auto_awesome' }} />}
               onPress={check.action === 'retry' ? () => void progress.retry() : check.action === 'connect' && browser ? () => browser.start('assistant')

@@ -185,7 +185,7 @@ export function AccountHome({ auth, snapshot, retry, openSettings, openMailbox, 
   const counts = summary ? [
     [summary.pendingCount, t('For approval')],
     [summary.failedCount, t('Failed sends')],
-    [summary.disconnectedCount, t('Disconnected mailboxes')],
+    [summary.disconnectedCount, t('Disconnected inboxes')],
   ] as const : [];
   const clear = summary?.mailboxConnected && counts.every(([count]) => count === 0);
   return (
@@ -205,7 +205,7 @@ export function AccountHome({ auth, snapshot, retry, openSettings, openMailbox, 
           </View>
         ))}
         {summary && !summary.mailboxConnected && <View style={{ marginVertical: space[16] }}>
-          <Action testID="connect-mailbox" label={t('Connect your inbox')} onPress={openMailbox} />
+          <Action testID="connect-mailbox" label={t('Connect an inbox')} onPress={openMailbox} />
         </View>}
         {staging && summary && resumeSetup && <Action testID="account-resume" secondary={!summary.mailboxConnected}
           label={t('Resume setup')} onPress={resumeSetup} />}
@@ -219,7 +219,7 @@ export function AccountHome({ auth, snapshot, retry, openSettings, openMailbox, 
               <Text style={[styles.explain, { color: air.body }]}>
                 {!auth ? t('Sign in to see your own requests.') : staging
                   ? t('Inbox status and pending requests are unavailable. You can keep setting up your account or check again.')
-                  : t('This local test account has no live mailbox feed.')}
+                  : t('This local test account has no live inboxes.')}
               </Text>
               {exitPreview && <Action testID="account-start" label={t('Exit preview')} onPress={exitPreview} />}
               {staging && <>

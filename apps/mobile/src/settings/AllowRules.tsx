@@ -104,7 +104,7 @@ export function AllowRules({ auth, workspaceId }: { auth: ReturnType<typeof useA
   return <Page {...page}>
     <Text style={{ color: air.body, fontSize: 15, lineHeight: 21, marginHorizontal: 4 }}>
       {t('Automation forwards to these exact addresses go out without waiting for approval.')}
-      {canManage ? '' : ' ' + t('Ask a workspace owner to change this.')}
+      {canManage ? '' : ' ' + t('Ask a workspace owner or admin to change this.')}
     </Text>
     {pausedAll && <Section><Row title={t('All of these are turned off')} detail={canManage ? t('Every forward waits for your approval. Turn them on again on the web.')
       : t('These forwards wait for approval.')}

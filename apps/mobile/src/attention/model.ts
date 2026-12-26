@@ -77,9 +77,9 @@ const pending: Omit<AttentionItem, 'revision'>[] = [
     summary: t('The mail server didn’t accept this message. It hasn’t been sent.'),
   },
   {
-    id: 'studio', kind: 'disconnected', title: t('Reconnect mailbox'), assistant: 'ChatGPT',
+    id: 'studio', kind: 'disconnected', title: t('Reconnect inbox'), assistant: 'ChatGPT',
     mailbox: studio, recipient: '', time: t('1h ago'),
-    summary: t('Sign in again to restore access to your studio mailbox.'),
+    summary: t('Sign in again to restore access to your studio inbox.'),
   },
 ];
 const history: Activity[] = [

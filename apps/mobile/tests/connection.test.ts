@@ -26,7 +26,7 @@ test('settings and Attention use the same words for the same state', () => {
   assert.equal(mailboxHealth({ status: 'pending' }), 'Not finished');
   assert.equal(mailboxHealth({ status: 'error' }), 'Connection issue');
   assert.equal(mailboxHealth({ status: 'error', connection }), 'Reconnect needed');
-  assert.equal(mailboxHealth({ status: 'error', connection: { ...connection, state: 'unavailable' } }), 'Mailbox unavailable');
-  assert.equal(attentionSubject({ kind: 'disconnected', subject: 'Mailbox unavailable' }), 'Mailbox unavailable');
-  assert.equal(attentionSubject({ kind: 'disconnected', subject: 'anything' }), 'Mailbox disconnected');
+  assert.equal(mailboxHealth({ status: 'error', connection: { ...connection, state: 'unavailable' } }), 'Inbox unavailable');
+  assert.equal(attentionSubject({ kind: 'disconnected', subject: 'Mailbox unavailable' }), 'Inbox unavailable');
+  assert.equal(attentionSubject({ kind: 'disconnected', subject: 'anything' }), 'Inbox disconnected');
 });

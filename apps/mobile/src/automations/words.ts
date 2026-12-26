@@ -8,7 +8,7 @@ const brief = (at: string, now: Date) => startOfDay(at) === startOfDay(now) ? cl
 const join = (...parts: (string | false | null | undefined)[]) => parts.filter(Boolean).join(' · ');
 
 const reasons = (row: Automation): Record<Cause, string> => ({
-  mailbox: row.mailbox.state === 'ok' ? t('Inbox connected again') : t('Inbox disconnected'),
+  mailbox: row.mailbox.state === 'ok' ? t('Inbox reconnected') : t('Inbox disconnected'),
   connection_ended: t('Assistant connection ended'), key_revoked: t('API key stopped working'),
   permission: t('Missing permission'), mailbox_access: t('No access to this inbox'), search: t('Couldn’t search the inbox'),
   folder: t('Folder not found'), settings: t('Settings need a change'), interrupted: t('Runs were interrupted'),
@@ -19,7 +19,7 @@ const reasons = (row: Automation): Record<Cause, string> => ({
 const whyStopped = (row: Automation) => row.state === 'stopped' && row.cause === 'plan' ? 'unknown' : row.cause;
 
 export function reason(row: Automation) {
-  if (row.mailbox.state === 'unavailable') return t('Mailbox unavailable');
+  if (row.mailbox.state === 'unavailable') return t('Inbox unavailable');
   if (row.mailbox.state === 'reconnect_required') return t('Inbox disconnected');
   return reasons(row)[whyStopped(row) ?? 'unknown'];
 }
@@ -102,7 +102,7 @@ export function beforeTurningOn(row: Automation, onList: boolean): string | null
 /** Why it is not running, as a sentence. One that stopped never starts again by itself. */
 export function explain(row: Automation): string {
   const { email, state } = row.mailbox;
-  const why = state === 'unavailable' ? t('There is no mailbox behind {email} anymore.', { email })
+  const why = state === 'unavailable' ? t('There is no inbox behind {email} anymore.', { email })
     : state === 'reconnect_required' ? t('{email} is disconnected.', { email })
       : row.cause === 'mailbox' ? t('{email} is connected again. The automation stays off until you turn it on.', { email })
         : row.state === 'stopped' && row.cause === 'search' ? t('It couldn’t search {email}. Turn it on to try again.', { email })

@@ -19,7 +19,7 @@ export function connectionOf(box: Pick<Mailbox, 'connection'>): Connection | und
 
 export function mailboxHealth(box: Pick<Mailbox, 'connection' | 'status'>) {
   const connection = connectionOf(box);
-  return !connection ? health(box.status) : connection.state === 'unavailable' ? t('Mailbox unavailable') : t('Reconnect needed');
+  return !connection ? health(box.status) : connection.state === 'unavailable' ? t('Inbox unavailable') : t('Reconnect needed');
 }
 
 export function onHold(c?: Connection): { title: string; detail?: string }[] {

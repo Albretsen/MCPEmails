@@ -160,10 +160,10 @@ function Fix({ row, canManage, reconnect, web }: { row: Detail; canManage: boole
   const need = remedy(row);
   const blocked = need === 'reconnect' || need === 'ask' || row.mailbox.state === 'unavailable';
   const { email } = row.mailbox;
-  const first = need === 'reconnect' ? <Row id="automation-reconnect" title={t('Reconnect the inbox')} tone="blue" onPress={reconnect}
+  const first = need === 'reconnect' ? <Row id="automation-reconnect" title={t('Reconnect inbox')} tone="blue" onPress={reconnect}
     detail={t('Sign in to {email} again', { email })} icon={<Step value={1} />} />
-    : need === 'ask' ? <Row title={t('Reconnect the inbox')} detail={t('Ask a workspace owner to reconnect this mailbox.')} icon={<Step value={1} />} />
-      : need === 'reconnected' ? <Row title={t('Inbox connected again')} detail={email} icon={<Step value={1} done />} />
+    : need === 'ask' ? <Row title={t('Reconnect inbox')} detail={t('Ask a workspace owner or admin to reconnect this inbox.')} icon={<Step value={1} />} />
+      : need === 'reconnected' ? <Row title={t('Inbox reconnected')} detail={email} icon={<Step value={1} done />} />
         : need === 'web' ? <Row id="automation-fix-web" title={t('Edit on the web')} tone="blue" disabled={web.opening} onPress={() => void web.open()}
           detail={canManage ? t('Change it, then come back here') : t('Ask a workspace owner or admin to change it.')} icon={<Step value={1} />} /> : null;
   const second = row.state === 'stopped' && <Row id="automation-turn-on" title={t('Turn the automation on')} icon={<Step value={first ? 2 : 1} />}

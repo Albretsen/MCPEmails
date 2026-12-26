@@ -147,7 +147,7 @@ export function helpArticles(ios: boolean): ArticleGroup[] {
           t('Paste the app password. Your normal password is refused.'),
           t('Return to the app when the page says the inbox is connected.'),
         ],
-        note: t('Don’t see “{connect}”? You have read-only access. Ask a workspace owner to connect the inbox.', { connect }),
+        note: t('Don’t see “{connect}”? You have read-only access. Ask a workspace owner or admin to connect the inbox.', { connect }),
       },
       {
         id: 'reconnect', topic: 'connect', shortcut: 'Mailboxes',

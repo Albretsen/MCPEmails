@@ -35,7 +35,7 @@ test('each state has its own line and only what a person must act on needs a fix
   const fix = (change: Partial<Detail>) => needsFix(row(change));
   const stopped = { state: 'stopped', cause: 'mailbox', failures: 5 } as const;
   assert.equal(line({ ...stopped, mailbox: broken }), 'Stopped · Inbox disconnected');
-  assert.equal(line({ ...stopped }), 'Stopped · Inbox connected again');
+  assert.equal(line({ ...stopped }), 'Stopped · Inbox reconnected');
   assert.equal(line({ ...stopped, cause: 'plan' }), 'Stopped · Runs kept failing');
   assert.equal(line({ mailbox: broken }), 'Inbox disconnected');
   assert.equal(line({ state: 'off', lastCheckAt: at(9, 18) }), 'Paused · Last checked Friday');

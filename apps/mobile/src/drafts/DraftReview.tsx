@@ -144,7 +144,7 @@ function Closed({ reading, retry, back, openAttention, reconnect, target }: Prop
       : status === 'gone' ? <Centered icon={{ ios: 'tray', android: 'inbox' }} title={t('No longer a draft')} detail={gone()} action={leave} />
         : status === 'held' ? <Centered icon={{ ios: 'hourglass', android: 'hourglass_empty' }} title={t('Waiting for approval')} detail={t('This draft is waiting for approval in Attention.')}
           action={{ id: 'draft-attention', label: t('Review in Attention'), press: openAttention }} />
-          : reason === 'reconnect' ? <Centered alert icon={unlinked} tone="amber" title={t('Mailbox disconnected')} detail={t('Reconnect this mailbox, then try again.')}
+          : reason === 'reconnect' ? <Centered alert icon={unlinked} tone="amber" title={t('Inbox disconnected')} detail={t('Reconnect this inbox, then try again.')}
             action={{ id: 'draft-retry', label: t('Reconnect'), press: () => { if (!reconnect(target.mailboxId)) retry(); } }} />
             : <LoadProblem id="draft-retry" title={t('Couldn’t open this draft')} retry={retry} />}
   </Page>;
@@ -339,9 +339,9 @@ function Loaded({ target, editing, unread, cut, changed, reload, seen, back, rec
     }} />}
     {uncertain && again && draft.canSend && !busy && !wrong && <Action secondary testID="draft-send-again" label={t('Not in Sent? Send again')}
       onPress={() => { haptic.warning(); setAsked({ what: 'again', seed }); }} />}
-    {draft.held && draft.canSend && <Text style={[s.note, { color: air.muted }]}>{t('Someone who can approve for this mailbox decides before it’s sent.')}</Text>}
+    {draft.held && draft.canSend && <Text style={[s.note, { color: air.muted }]}>{t('Someone who can approve for this inbox decides before it’s sent.')}</Text>}
     {!draft.canSend && draft.canEdit && draft.text !== null &&
-      <Text style={[s.note, { color: air.muted }]}>{t('You don’t have permission to send from this mailbox.')}</Text>}
+      <Text style={[s.note, { color: air.muted }]}>{t('You don’t have permission to send from this inbox.')}</Text>}
   </ReviewControls>;
 
   const card = sendCard({ ...next, title: subjectOf({ subject: next.title }) });

@@ -172,8 +172,8 @@ export function Detail({ item, resolve }: { item: AttentionItem; resolve: () => 
     : disconnected ? { ios: 'link.badge.plus', android: 'link' } as const
     : { ios: 'exclamationmark.triangle', android: 'warning' } as const;
   const next = approval ? t('Review the draft and recipient before deciding whether to send this email.')
-    : disconnected ? t('Choose the same mailbox at your email provider, then confirm access for MCPEmails.')
-    : t('Check the recipient’s address and confirm the mailbox is connected before trying again.');
+    : disconnected ? t('Choose the same email address at your email provider, then confirm access for MCPEmails.')
+    : t('Check the recipient’s address and that the inbox is connected, then try again.');
   function complete() {
     if (completed.current) return;
     completed.current = true;
@@ -193,7 +193,7 @@ export function Detail({ item, resolve }: { item: AttentionItem; resolve: () => 
         <Words beside={48} accessibilityRole="header" style={[s.title, { color: air.ink }]}>{title}</Words>
       </View>
       <Group>
-        {[[disconnected ? t('Mailbox') : t('From'), mailbox], [t('To'), recipient]]
+        {[[disconnected ? t('Inbox') : t('From'), mailbox], [t('To'), recipient]]
           .map(([label, value], index) => value ? (
             <View key={label}>
               {index > 0 && <Divider />}
@@ -213,7 +213,7 @@ export function Detail({ item, resolve }: { item: AttentionItem; resolve: () => 
       <View style={s.group}>
         <Action label={t('Simulate resolution')} testID="simulate-resolution" onPress={complete} />
         <Text style={[s.note, s.centerText, { color: air.body }]}>
-          {disconnected ? t('Only the example changes. Your mailbox stays as it is.') : t('Moves this example to recent activity. No email is sent.')}
+          {disconnected ? t('Only the example changes. Your inbox stays as it is.') : t('Moves this example to recent activity. No email is sent.')}
         </Text>
       </View>
     </Screen>

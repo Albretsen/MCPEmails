@@ -61,7 +61,7 @@ export async function snapshot({ client, userId, workspaceId, inboxIds }: Scope,
     const p = byMailbox.get(row.id);
     if (row.status !== 'active') attention.push({
       id: row.id, kind: 'disconnected', mailboxId: row.id, createdAt: row.updated_at,
-      subject: t('Mailbox disconnected'), revision: 0, recipients: [],
+      subject: t('Inbox disconnected'), revision: 0, recipients: [],
     });
     return {
       id: row.id, email: row.email_address, displayName: row.display_name || row.email_address,

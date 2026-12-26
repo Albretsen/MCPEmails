@@ -1,5 +1,4 @@
 // nb, es, fr, zh, de, pt, ja, it, ko
-// The same words as approvals.original on the web.
 export default {
   "Original message": ["Opprinnelig melding","Mensaje original","Message d’origine","原始邮件","Originalnachricht","Mensagem original","元のメッセージ","Messaggio originale","원본 메일"],
   "Reading the message from your mailbox…": ["Leser meldingen fra postkassen din…","Leyendo el mensaje de tu buzón…","Lecture du message dans votre boîte…","正在从你的邮箱读取邮件…","Nachricht wird aus deinem Postfach gelesen…","Lendo a mensagem da sua caixa de correio…","メールボックスからメッセージを読み込んでいます…","Lettura del messaggio dalla tua casella…","메일함에서 메일을 읽는 중…"],

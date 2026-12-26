@@ -40,7 +40,7 @@ test('a title stops growing before one of its words breaks, and at 60 points', (
 
 test('the buttons and headings of every language keep their words whole at the largest text size', () => {
   for (const language of languages) {
-    for (const key of ['Back to Attention', 'Choose mailboxes', 'Try again', 'Reconnect mailbox', 'Sign in', 'Create account', 'Done']) {
+    for (const key of ['Back to Attention', 'Choose inboxes', 'Try again', 'Reconnect inbox', 'Sign in', 'Create account', 'Done']) {
       const label = translate(language, key);
       for (const width of [320, 375, 402, 440]) {
         const size = 17 * Math.min(largest, growth(label, 17, width - 88));

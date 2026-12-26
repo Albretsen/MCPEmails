@@ -44,7 +44,7 @@ env:
     visible:
       id: setup-later
     timeout: 20000
-- assertVisible: "Connect your inbox"
+- assertVisible: "Connect an inbox"
 - tapOn:
     id: setup-later
 - tapOn:
