@@ -75,7 +75,7 @@ import { useEdits } from './useEdits';
 import { useSettings } from './useSettings';
 import { AskSheet, askSheetOptions } from './AskFirst';
 
-export type Routes = { Ask: undefined; Assistants: { client: Assistant } | undefined; Setup: SetupState & { revisit?: boolean }; ApprovalSetup: undefined; Practice: undefined; Draft: DraftRef; History: ActivityKey; Tabs: NavigatorScreenParams<TabRoutes> | undefined; Settings: PreferencePage | undefined; Request: { fromNotification?: boolean; notificationTicket?: number; edited?: boolean; changed?: boolean; edit?: boolean; choice?: 'APPROVE' | 'REJECT'; sheet?: boolean; id: string; revision: number; createdAt: string; mailboxId: string } };
+export type Routes = { Ask: undefined; Assistants: { client: Assistant } | undefined; Setup: SetupState & { revisit?: boolean }; ApprovalSetup: undefined; Practice: undefined; Draft: DraftRef; History: ActivityKey; Tabs: NavigatorScreenParams<TabRoutes> | undefined; Settings: PreferencePage | undefined; Request: { fromNotification?: boolean; notificationTicket?: number; edited?: boolean; changed?: true | 'seen'; edit?: boolean; choice?: 'APPROVE' | 'REJECT'; sheet?: boolean; id: string; revision: number; createdAt: string; mailboxId: string } };
 const alerts = requireOptionalNativeModule<{
   takeAsync(): Promise<unknown>;
   statusAsync?: () => Promise<string>;

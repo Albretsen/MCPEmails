@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { heldRequest, holds, sampleUser, workspacesRequest } from '../src/attention/heldSample.ts';
 import { heldSamples } from '../src/attention/model.ts';
 import { previewMatches } from '../src/approval/attachmentProtocol.ts';
-import { approvalEdit, canAct, checkDraft, confirmed, requestShown, reviewDraft, sameEdit, saveEdit, savesTo, unsaved, type Editing } from '../src/settings/approval.ts';
+import { approvalEdit, canAct, checkDraft, confirmed, requestShown, reviewDraft, sameEdit, sameEmail, saveEdit, savesTo, unsaved, type Editing } from '../src/settings/approval.ts';
 import { attentionGroups, rowActs, rowSays } from '../src/settings/attentionRows.ts';
 import { batchChange } from '../src/settings/batch.ts';
 import { noEdit } from '../src/approval/noEdit.ts';
@@ -346,8 +346,8 @@ test('a second request on top of the first leaves the first edit alone', async (
   assert.ok('saved' in await phone(held).save({ opened: held, base: held }));
   // So each screen has its own, and what is above the screens has none to share.
   const component = screen.slice(screen.indexOf('export function RequestScreen('));
-  for (const own of [/const \[held, hold\] = useState</, /const shown = useRef\(/, /const base = useRef</]) assert.match(component, own);
-  assert.doesNotMatch(readFileSync('src/settings/Dashboard.tsx', 'utf8'), /\bheld, hold\b|\bbase = useRef|\bshown = useRef/);
+  for (const own of [/const \[held, hold\] = useState</, /const read = useRef</, /const base = useRef</]) assert.match(component, own);
+  assert.doesNotMatch(readFileSync('src/settings/Dashboard.tsx', 'utf8'), /\bheld, hold\b|\bbase = useRef|\bread = useRef/);
 });
 
 test('a request that changes while it is read shows the new version and says so', () => {
@@ -362,6 +362,61 @@ test('a request that changes while it is read shows the new version and says so'
   // An open editor follows it by itself, and stays when it is gone.
   assert.deepEqual(requestShown([newer], held, held), { item: newer, moved: false });
   assert.deepEqual(requestShown([], held, held), { item: held, moved: false });
+});
+
+test('a new number for the same email is no change, and anything the app can’t compare is one', async t => {
+  const plain = { ...held, notes: ['Replies go to: desk@example.com'], expiresAt: '2026-12-26T09:00:00Z' };
+  // The claim of a saved draft, or a mail app that saved it again as it was.
+  const same = { ...plain, revision: 2, expiresAt: '2026-12-27T09:00:00Z' };
+  assert.ok(sameEmail(plain, same));
+  assert.deepEqual(requestShown([same], plain, undefined, plain), { item: same, moved: false });
+  // The app was closed in between, so nobody knows what was read.
+  assert.deepEqual(requestShown([same], plain), { item: same, moved: true });
+  const { draft, edit } = same;
+  const others: Partial<AttentionItem>[] = [
+    { draft: { ...draft!, body: 'Rewritten\n\nAlex' } }, { draft: { ...draft!, bcc: ['kim@example.com'] } }, { draft: { ...draft!, sendAt: '2027-01-04T08:00:00.000Z' } },
+    { edit: { ...edit!, signature: 'Sam' } }, { notes: ['Replies go to: other@example.com'] }, { notes: undefined }, { senderWarning: 'sender_failed' },
+  ];
+  for (const other of others) assert.ok(requestShown([{ ...same, ...other }], plain, undefined, plain).moved, JSON.stringify(other));
+  // These are only named: what is in them can be another one under the same name.
+  const named: Partial<AttentionItem>[] = [{ files: [{ name: 'plan.pdf', bytes: 9 }] }, { formatted: true }, { forward: true },
+    { draft: { ...draft!, attachments: [{ id: '0', name: 'plan.pdf', mime: 'application/pdf', size: 9 }] } }];
+  for (const more of named) {
+    const before = { ...plain, ...more };
+    assert.equal(sameEmail(before, { ...same, ...more }), false, JSON.stringify(more));
+    assert.ok(sameEmail(before, before));
+  }
+  // The same words in another request are another email.
+  assert.equal(sameEmail(plain, { ...plain, id: 'other' }), false);
+  // The sample changes for real.
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const { request, stop } = heldRequest('held-changing', 0);
+  const get = async () => { const answer = request<AppData>('/settings'); t.mock.timers.tick(0); return (await answer).attention; };
+  const [opened] = await get();
+  t.mock.timers.tick(holds);
+  assert.ok(requestShown(await get(), opened, undefined, opened).moved);
+  stop();
+});
+
+test('after a change on the open page Approve asks once, whatever the answer is', () => {
+  // The route names the version on screen and says whether somebody has answered for it, so a lock changes nothing about that.
+  assert.match(screen, /const unseen = moved \|\| route\.params\.changed === true;/);
+  assert.match(screen, /if \(moved\) navigation\.setParams\(\{ revision: now!\.revision, changed: true, choice: undefined \}\);/);
+  assert.match(screen, /seen: unseen \? \(\) => navigation\.setParams\(\{ changed: 'seen' \}\) : undefined,/);
+  assert.match(screen, /initialOffset: route\.params\.notificationTicket && !changed \? previewOffset\.current : 0,/);
+  // An editor or a check that let go of it compares the emails, not their numbers.
+  assert.match(screen, /if \(next && !\(read\.current && sameEmail\(read\.current, next\)\) && navigation\.isFocused\(\)\)\s+navigation\.setParams\(\{ revision: next\.revision, changed: true,/);
+  // Their own edit is no change, nor is a request that Save itself put back up.
+  assert.match(screen, /read\.current = result\.saved;[\s\S]{0,160}navigation\.setParams\(\{ \.\.\.approvalKey\(result\.saved\), edited: true, changed: undefined,/);
+  assert.match(screen, /read\.current = next;\s+base\.current = next;\s+show\(next\);/);
+  // One that ran out before anybody answered still asks once it is back up.
+  assert.match(screen, /if \(next\) show\(next, unseen\);/);
+  const review = readFileSync('src/approval/Review.tsx', 'utf8');
+  assert.match(review, /asksFirst\(decision, \{ unseen: !!live\?\.seen, always: !!allowed \}\)/);
+  assert.match(review, /title=\{live\?\.seen \? t\('This email changed while it was open'\) : approval \+ '\?'\}/);
+  assert.match(review, /confirm=\{\(\) => \{ ask\(false\); live\?\.seen\?\.\(\); decide\('approved', true\); \}\}/);
+  // Leaving the app takes the question away too, and is no answer.
+  assert.match(review, /if \(!live\?\.seen \|\| AppState\.currentState !== 'active'\) return;\s+live\.seen\(\);/);
 });
 
 test('a tap meant for the old version never decides the new one', async () => {

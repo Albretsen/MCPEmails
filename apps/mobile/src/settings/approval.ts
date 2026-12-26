@@ -146,18 +146,30 @@ export async function saveEdit({ opened, base }: Editing, draft: Draft, files: E
 }
 
 /**
- * The request a screen shows. `moved`: a later version than the one it was opened
- * with. That says so, and is decided with new taps. `kept` is what an editor or
- * a check holds on to, also when the request is gone.
+ * Whether two versions of a request are the same email for whoever has read one of them. A mail app that saves a draft
+ * again as it was gives it another number. Files, the original of a forward and the look of formatted text are only named
+ * here, and can be others under the same names. So of an email that has any of them, every version counts as another.
  */
-export function requestShown(rows: AttentionItem[], key: ApprovalKey, kept?: AttentionItem): { item?: AttentionItem; moved: boolean } {
+export function sameEmail(a: AttentionItem, b: AttentionItem) {
+  const whole = ({ draft, files, forward, formatted }: AttentionItem) => !files?.length && !draft?.attachments?.length && !forward && !formatted;
+  const email = ({ revision: _, expiresAt: __, ...rest }: AttentionItem) => JSON.stringify(rest);
+  return sameRequest(a, b) && (a.revision === b.revision || whole(a) && whole(b) && email(a) === email(b));
+}
+
+/**
+ * The request a screen shows. `moved`: a later version than the one it was opened
+ * with, and another email than the one that was `read` there. That says so, and is
+ * decided with new taps. `kept` is what an editor or a check holds on to, also when
+ * the request is gone.
+ */
+export function requestShown(rows: AttentionItem[], key: ApprovalKey, kept?: AttentionItem, read?: AttentionItem): { item?: AttentionItem; moved: boolean } {
   const latest = rows.find(row => sameRequest(row, key) && row.draft);
   if (kept) return { item: latest ?? kept, moved: false };
   const item = rows.find(row => row.id === key.id && row.mailboxId === key.mailboxId &&
     // Each failed sign-in moves this time. It is still the same problem.
     (row.kind === 'disconnected' || (row.revision === key.revision && row.createdAt === key.createdAt)));
-  const moved = !item && !!latest && latest.revision > key.revision;
-  return { item: moved ? latest : item, moved };
+  if (item || !latest || latest.revision <= key.revision) return { item, moved: false };
+  return { item: latest, moved: !(read && sameEmail(read, latest)) };
 }
 
 /** `renew`: what a button says that puts the request back up for approval first, and then saves the text to it. */

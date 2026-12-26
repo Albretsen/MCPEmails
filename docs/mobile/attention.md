@@ -91,7 +91,7 @@ Approve and Reject happen at the tap. Nobody is asked “Approve?” and nobody 
 
 **What the phone stores** is `untouched`, not `data`. It is only without a request once the server has agreed, so one the server never heard of is there again at the next start.
 
-**One question is left**: “Approve & always allow”, because later emails like it go out unseen. Its rule is made after the server has agreed to the approval, and the same card says how that went.
+**Two questions are left**, where Undo is no help (`asksFirst` in `src/approval/decisionProtection.ts`). An email that [changed while it was open](drafts.md#editing) may not be the one somebody read. “Approve & always allow” lets later emails like it go out unseen. Its rule is made after the server has agreed to the approval, and the same card says how that went. Both at once are one question.
 
 ### The card
 
