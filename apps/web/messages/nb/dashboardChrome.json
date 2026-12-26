@@ -374,10 +374,10 @@
     "imapLeadBody": "IMAP og SMTP kobler direkte til e-postserveren din, uten noen samtykkeskjerm fra en tredjepart i veien. Bruk dette for en jobbpostkasse, et eget domene eller en leverandør som ikke står på listen.",
     "googleStepsTitle": "Dette viser Google deg",
     "googleStepsIntro": "Google viser en advarselsskjerm før den gir tilgang til apper den ikke har gjennomgått. Slik ser den ut, og slik kommer du videre.",
-    "googleConsentAlt": "Du vil se dette ikonet på Googles skjerm, ved siden av navnet mcpemails.com.",
+    "googleConsentAlt": "Du vil se dette ikonet på Googles skjerm, ved siden av navnet MCP Emails.",
     "googleStep1": "Velg Google-kontoen din og se over tilgangen du gir.",
     "googleStep2": "På skjermen «Google hasn’t verified this app», velg Avansert.",
-    "googleStep3": "Velg «Gå til mcpemails.com (usikker)», og deretter Fortsett.",
+    "googleStep3": "Velg «Gå til MCP Emails (usikker)», og deretter Fortsett.",
     "googleStepsWhy": "«Usikker» er Googles standardformulering for en utvikler de ikke har gjennomgått. Det er ikke en konklusjon om denne appen.",
     "googleStepsDuration": "Du kan trekke tilbake tilgangen i Google-kontoen din. Koble til innboksen på nytt hvis tilgangen utløper.",
     "gmailOauthToggle": "Vil du heller logge inn med Google?",
@@ -535,7 +535,7 @@
       },
       "gmx": {
         "imap": "{provider} slår av POP3- og IMAP-tilgang som standard. Slå det på under E-Mail-Einstellungen, deretter POP3/IMAP.",
-        "twoFactor": "Med tofaktorautentisering på bruker du et appassord i stedet for det vanlige passordet."
+        "twoFactor": "Er IMAP allerede på, lager du et appassord under Account verwalten, Login & Sicherheit, og bruker det i stedet for det vanlige passordet. Prøv dette selv om tofaktorautentisering er av."
       },
       "zoho": {
         "imap": "Slå på IMAP-tilgang i Zoho Mail under Innstillinger, E-postkontoer, IMAP-tilgang.",
@@ -648,6 +648,7 @@
       "imap": "Slå på IMAP-tilgang for e-postapper i e-postinnstillingene hos {provider}.",
       "appPassword": "Lag et app-passord og lim det inn nedenfor. Det vanlige {provider}-passordet ditt virker ikke.",
       "appPasswordIfTwoStep": "Bruk {provider}-passordet ditt. Hvis totrinnsbekreftelse er slått på, lager du et app-passord og bruker det i stedet.",
+      "appPasswordIfRefused": "Bruk {provider}-passordet ditt. Hvis det blir avvist, eller tofaktorautentisering er slått på, lager du et app-passord under Account verwalten, Login & Sicherheit, og bruker det i stedet.",
       "code": "Lim inn autorisasjonskoden {provider} viser deg. Innloggingspassordet ditt virker ikke.",
       "mailboxPassword": "Bruk passordet til denne e-postadressen, som settes under Email i {provider}-kontoen din. Det er ikke passordet du logger inn hos {provider} med.",
       "tOnline": "Bruk det egne passordet for e-postprogrammer fra Telekom E-Mail Center. Innloggingspassordet ditt hos Telekom virker ikke.",

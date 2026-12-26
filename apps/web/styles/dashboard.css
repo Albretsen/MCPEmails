@@ -979,6 +979,9 @@ body { background: var(--bg-page); }
 
 /* Optional inline action button */
 .toast-action {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   flex-shrink: 0;
   background: transparent;
   border: 1px solid var(--border-1);
@@ -988,6 +991,7 @@ body { background: var(--bg-page); }
   font-size: var(--fs-12);
   font-weight: 500;
   color: var(--fg-1);
+  text-decoration: none;
   cursor: pointer;
   transition: background var(--dur-1) var(--ease-out),
               border-color var(--dur-1) var(--ease-out);

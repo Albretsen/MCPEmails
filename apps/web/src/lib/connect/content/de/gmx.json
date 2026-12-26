@@ -10,28 +10,28 @@
   ],
   "auth": {
     "method": "account-password",
-    "label": "GMX-Passwort, bei aktiver 2FA ein App-Passwort",
+    "label": "GMX-Passwort oder App-Passwort",
     "helpUrl": "https://support.gmx.com/pop-imap/toggle.html",
     "usernameForm": "Ihre vollständige GMX-Adresse mit Domain: name@gmx.de, name@gmx.net, name@gmx.at oder name@gmx.ch. Nur der Teil vor dem @ reicht nicht.",
     "status": "active"
   },
   "meta": {
     "title": "Claude mit GMX verbinden: IMAP, App-Passwort, Fehler beheben",
-    "description": "Claude, ChatGPT oder Cursor mit GMX verbinden: POP3/IMAP einschalten, imap.gmx.net:993, bei 2FA ein App-Passwort. Plus Hilfe bei abgelehnter Anmeldung."
+    "description": "Claude, ChatGPT oder Cursor mit GMX verbinden: POP3/IMAP einschalten, imap.gmx.net:993, ggf. ein App-Passwort. Plus Hilfe bei abgelehnter Anmeldung."
   },
   "hero": {
     "eyebrow": "GMX + KI",
     "titleLine1": "Claude mit GMX verbinden,",
     "titleLine2": "und ChatGPT, Cursor und jeden MCP-Client dazu",
-    "lead": "Ihr KI-Agent bekommt Ihr echtes GMX-Postfach: E-Mails lesen, suchen, beantworten, senden, planen und in Ordner sortieren. Die Verbindung läuft über IMAP mit Ihrem GMX-Passwort, ohne OAuth-Einrichtung, und dasselbe Postfach funktioniert in jedem MCP-Client, nicht nur in einem.",
+    "lead": "Ihr KI-Agent bekommt Ihr echtes GMX-Postfach: E-Mails lesen, suchen, beantworten, senden, planen und in Ordner sortieren. Die Verbindung läuft über IMAP mit Ihrem GMX-Passwort oder einem App-Passwort, ohne OAuth-Einrichtung, und dasselbe Postfach funktioniert in jedem MCP-Client, nicht nur in einem.",
     "meta0": "1 Postfach dauerhaft kostenlos",
-    "meta1": "Ihr GMX-Passwort, kein OAuth",
+    "meta1": "Passwort oder App-Passwort, kein OAuth",
     "meta2": "E-Mails live abgerufen, nie gespeichert",
     "answer": "Claude kann GMX nicht von sich aus öffnen, es gibt keinen GMX-Konnektor. MCPEmails ist ein gehosteter MCP-Server, der Ihr GMX-Postfach per IMAP anbindet. Danach lesen, suchen, senden und sortieren Claude, ChatGPT oder Cursor diese E-Mails. Vorher müssen Sie bei GMX einmal den Zugriff per POP3 und IMAP einschalten, er ist bei jedem GMX-Postfach ab Werk aus. Die Einrichtung dauert fünf Minuten, ein Postfach ist dauerhaft kostenlos."
   },
   "method": {
     "title": "So verbindet sich GMX: IMAP, Ihr Passwort, und ein Schalter, den fast alle übersehen",
-    "body": "GMX spricht ganz normales IMAP und SMTP, aber <b>der Abruf per POP3 und IMAP ist bei jedem GMX-Postfach standardmäßig ausgeschaltet</b>. Sie schalten ihn im Browser unter <b>E-Mail-Einstellungen</b>, <b>E-Mail empfangen</b>, <b>POP3/IMAP</b> ein (auf gmx.com: Email, Settings, POP3 & IMAP). Danach melden Sie sich mit Ihrer GMX-Adresse und Ihrem Passwort an, oder mit einem App-Passwort, falls die Zwei-Faktor-Authentifizierung aktiv ist. Adressen auf gmx.de, gmx.net, gmx.at und gmx.ch gehören zum deutschsprachigen GMX und nutzen die .net-Server <code>imap.gmx.net</code> und <code>mail.gmx.net</code>. Nur die internationale GMX-Hilfe nennt für gmx.com-Konten <code>imap.gmx.com</code> und <code>mail.gmx.com</code>."
+    "body": "GMX spricht ganz normales IMAP und SMTP, aber <b>der Abruf per POP3 und IMAP ist bei jedem GMX-Postfach standardmäßig ausgeschaltet</b>. Sie schalten ihn im Browser unter <b>E-Mail-Einstellungen</b>, <b>E-Mail empfangen</b>, <b>POP3/IMAP</b> ein (auf gmx.com: Email, Settings, POP3 & IMAP). Danach melden Sie sich mit Ihrer GMX-Adresse und Ihrem Passwort an. Lehnt GMX das Passwort ab oder ist die Zwei-Faktor-Authentifizierung aktiv, nehmen Sie ein App-Passwort. Adressen auf gmx.de, gmx.net, gmx.at und gmx.ch gehören zum deutschsprachigen GMX und nutzen die .net-Server <code>imap.gmx.net</code> und <code>mail.gmx.net</code>. Nur die internationale GMX-Hilfe nennt für gmx.com-Konten <code>imap.gmx.com</code> und <code>mail.gmx.com</code>."
   },
   "setup": [
     {
@@ -44,7 +44,7 @@
     },
     {
       "h": "Postfach in MCPEmails hinzufügen",
-      "p": "Wählen Sie IMAP / SMTP und geben Sie Ihre vollständige GMX-Adresse und Ihr Passwort ein. Die Server oben sind vorausgefüllt. Ist bei Ihrem GMX-Konto die Zwei-Faktor-Authentifizierung aktiv, tragen Sie statt des Passworts ein App-Passwort ein (siehe unten)."
+      "p": "Wählen Sie IMAP / SMTP und geben Sie Ihre vollständige GMX-Adresse und Ihr Passwort ein. Die Server oben sind vorausgefüllt. Lehnt GMX das Passwort ab oder ist die Zwei-Faktor-Authentifizierung aktiv, erstellen Sie unter Account verwalten, Login & Sicherheit ein App-Passwort und tragen Sie dieses ein (siehe unten)."
     },
     {
       "h": "Zugriff testen",
@@ -65,12 +65,12 @@
       "p": "Der Versandserver von GMX meldet eine maximale Nachrichtengröße von rund 135 MB, mit großem Abstand der höchste Wert aller Anbieter auf dieser Website. Das ist aber nur die Grenze dessen, was GMX von Ihnen annimmt, keine Zusage, dass die Nachricht ankommt. Der empfangende Server hat sein eigenes Limit, meist zwischen 10 MB und 50 MB. Ein großer Anhang, den GMX anstandslos nimmt, kann Minuten später von der Gegenseite zurückkommen. Soll Ihr Agent etwas Großes verschicken, lassen Sie ihn besser einen Link teilen."
     },
     {
-      "h": "Mit Zwei-Faktor-Authentifizierung brauchen Mailprogramme ein App-Passwort",
-      "p": "GMX führt das App-Passwort unter der Zwei-Faktor-Authentifizierung und beschreibt es als das Passwort für externe Mailprogramme per POP3 und IMAP. Erstellen Sie es im Browser: Initialen-Symbol, <b>Account verwalten</b>, links <b>Login & Sicherheit</b>, dann <b>App-Passwörter (für externe Apps)</b>, dann <b>Neues App-Passwort erstellen</b>. Vergeben Sie einen Namen wie MCPEmails, klicken Sie auf <b>Weiter</b> und notieren Sie das angezeigte Passwort sofort: GMX zeigt es genau einmal. Geht es verloren, löschen Sie es und erstellen ein neues. Ihr normales GMX-Passwort bleibt für die Website. Der IMAP-Server von GMX bietet nur die Verfahren <code>PLAIN</code> und <code>LOGIN</code> an, OAuth gibt es nicht; die Zugangsdaten sind also immer ein Passwort, so oder so."
+      "h": "Lehnt GMX Ihr Passwort ab, versuchen Sie ein App-Passwort",
+      "p": "GMX führt das App-Passwort unter der Zwei-Faktor-Authentifizierung und beschreibt es als das Passwort für externe Mailprogramme per POP3 und IMAP. Mit aktiver 2FA ist es Pflicht. Ohne 2FA versuchen Sie es zuerst mit Ihrem normalen Passwort. Ist POP3/IMAP eingeschaltet und das Passwort wird trotzdem abgelehnt, erstellen Sie ein App-Passwort. Laut GMX-Hilfe funktioniert der Zugriff von außerhalb Europas, der USA und Kanadas nur mit App-Passwort. Erstellen Sie es im Browser: Initialen-Symbol, <b>Account verwalten</b>, links <b>Login & Sicherheit</b>, dann <b>App-Passwörter (für externe Apps)</b>, dann <b>Neues App-Passwort erstellen</b>. Vergeben Sie einen Namen wie MCPEmails, klicken Sie auf <b>Weiter</b> und notieren Sie das angezeigte Passwort sofort: GMX zeigt es genau einmal. Geht es verloren, löschen Sie es und erstellen ein neues. Ihr normales GMX-Passwort bleibt für die Website. Der IMAP-Server von GMX bietet nur die Verfahren <code>PLAIN</code> und <code>LOGIN</code> an, OAuth gibt es nicht; die Zugangsdaten sind also immer ein Passwort, so oder so."
     },
     {
       "h": "Probleme beheben: GMX lehnt die Anmeldung ab, oder das Postfach springt auf „Neu verbinden nötig“",
-      "p": "Eine abgelehnte IMAP-Anmeldung kommt ohne Begründung, deshalb sehen drei Ursachen von außen gleich aus: POP3/IMAP ausgeschaltet, 2FA aktiv ohne App-Passwort, Passwort vertippt. Gehen Sie sie in dieser Reihenfolge durch. Erstens: Melden Sie sich am PC im Browser direkt bei GMX an und lesen Sie, was nach dem Login erscheint. So rät es GMX selbst bei scheiternden Mailprogrammen, denn Sicherheitsabfragen und vorübergehende Sperren zeigt GMX nur dort, nie im Mailprogramm. Zweitens: Prüfen Sie den POP3/IMAP-Schieberegler, auch wenn er früher an war. Drittens: Bei aktiver 2FA ein frisches App-Passwort erstellen und in MCPEmails unter Neu verbinden eintragen. Ein Sonderfall aus unserem Support: Das GMX-Postfach verbindet sich im Dashboard, steht aber kurz darauf auf <b>Neu verbinden nötig</b>, sobald der Konnektor es aus Claude oder ChatGPT nutzt. Dann hat GMX die zweite Anmeldung abgewiesen, obwohl das Passwort unverändert ist. Gehen Sie dieselben drei Schritte durch und schreiben Sie, falls es bleibt, an support@mcpemails.com mit der Uhrzeit des Versuchs: Wir protokollieren den Wortlaut, mit dem GMX die Anmeldung abgelehnt hat, und können die Ursache dann benennen."
+      "p": "Eine abgelehnte IMAP-Anmeldung kommt ohne Begründung, deshalb sehen drei Ursachen von außen gleich aus: POP3/IMAP ausgeschaltet, App-Passwort nötig, Passwort vertippt. Gehen Sie sie in dieser Reihenfolge durch. Erstens: Melden Sie sich am PC im Browser direkt bei GMX an und lesen Sie, was nach dem Login erscheint. So rät es GMX selbst bei scheiternden Mailprogrammen, denn Sicherheitsabfragen und vorübergehende Sperren zeigt GMX nur dort, nie im Mailprogramm. Zweitens: Prüfen Sie den POP3/IMAP-Schieberegler, auch wenn er früher an war. Drittens: Ein frisches App-Passwort erstellen und in MCPEmails unter Neu verbinden eintragen, auch wenn die 2FA aus ist. Ein Sonderfall aus unserem Support: Das GMX-Postfach verbindet sich im Dashboard, steht aber kurz darauf auf <b>Neu verbinden nötig</b>, sobald der Konnektor es aus Claude oder ChatGPT nutzt. Dann hat GMX die zweite Anmeldung abgewiesen, obwohl das Passwort unverändert ist. Gehen Sie dieselben drei Schritte durch und schreiben Sie, falls es bleibt, an support@mcpemails.com mit der Uhrzeit des Versuchs: Wir protokollieren den Wortlaut, mit dem GMX die Anmeldung abgelehnt hat, und können die Ursache dann benennen."
     }
   ],
   "limits": [
@@ -96,7 +96,7 @@
     },
     {
       "q": "Braucht GMX ein App-Passwort?",
-      "a": "Nur wenn die Zwei-Faktor-Authentifizierung eingeschaltet ist. Dann erstellen Sie im Browser unter Account verwalten, Login & Sicherheit, App-Passwörter (für externe Apps) ein App-Passwort und tragen es in MCPEmails statt Ihres GMX-Passworts ein. GMX zeigt es nur einmal an; geht es verloren, löschen Sie es und erstellen ein neues. Ohne 2FA ist Ihr normales GMX-Passwort richtig."
+      "a": "Mit aktiver Zwei-Faktor-Authentifizierung ja. Ohne 2FA versuchen Sie es zuerst mit Ihrem normalen GMX-Passwort. Ist POP3/IMAP eingeschaltet und das Passwort wird trotzdem abgelehnt, erstellen Sie im Browser unter Account verwalten, Login & Sicherheit, App-Passwörter (für externe Apps) ein App-Passwort und tragen es in MCPEmails statt Ihres GMX-Passworts ein. GMX zeigt es nur einmal an; geht es verloren, löschen Sie es und erstellen ein neues. Laut GMX-Hilfe funktioniert der Zugriff von außerhalb Europas, der USA und Kanadas nur mit App-Passwort."
     },
     {
       "q": "Werden meine GMX-E-Mails auf Ihren Servern gespeichert?",

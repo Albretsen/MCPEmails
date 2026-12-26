@@ -55,6 +55,8 @@
 import { CARD_SCHEMA_VERSION } from "./mcp-app-approvals.ts";
 import type { BulkAction, BulkCaller, BulkDeps, PlanSampleRow } from "./mcp-app-bulk.ts";
 import { neutralizeText } from "./text-safety.ts";
+import { DELETE_SCOPE } from "./trash-destination.ts";
+import { isForbiddenMoveDestination } from "./triage-forbidden-destinations.ts";
 
 /**
  * How long Undo stays available.
@@ -137,6 +139,8 @@ export function undoTarget(
   const sources = new Set(input.succeeded.map(imapFolderOf));
   if (sources.size !== 1) return null;
   const back = [...sources][0];
+  // Back into Trash is a delete, and needs the scope for one.
+  if (!scopes.includes(DELETE_SCOPE) && isForbiddenMoveDestination(back)) return null;
   const ids: string[] = [];
   for (const id of input.succeeded) {
     const now = input.newIds[id];

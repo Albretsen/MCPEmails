@@ -374,10 +374,10 @@
     "imapLeadBody": "IMAP und SMTP verbinden sich direkt mit Ihrem Mailserver, ohne Zustimmungsbildschirm eines Drittanbieters. Nutzen Sie diese Option für ein Firmenpostfach, eine eigene Domain oder jeden Anbieter, der hier nicht aufgeführt ist.",
     "googleStepsTitle": "Was Google Ihnen anzeigt",
     "googleStepsIntro": "Google zeigt einen Warnbildschirm, bevor es einer App, die es nicht geprüft hat, Zugriff gibt. So sieht er aus, und so kommen Sie weiter.",
-    "googleConsentAlt": "Dieses Symbol sehen Sie auf dem Bildschirm von Google neben dem Namen mcpemails.com.",
+    "googleConsentAlt": "Dieses Symbol sehen Sie auf dem Bildschirm von Google neben dem Namen MCP Emails.",
     "googleStep1": "Wählen Sie Ihr Google-Konto und prüfen Sie, welchen Zugriff Sie gewähren.",
     "googleStep2": "Wählen Sie auf dem Bildschirm mit der Überschrift „Diese App wurde nicht von Google überprüft“ die Option Erweitert.",
-    "googleStep3": "Wählen Sie den Link zu mcpemails.com (als „unsicher“ markiert) und dann Weiter.",
+    "googleStep3": "Wählen Sie den Link zu MCP Emails (als „unsicher“ markiert) und dann Weiter.",
     "googleStepsWhy": "„Unsicher“ ist Googles Standardformulierung für Entwickler, die Google nicht geprüft hat. Es ist kein Befund über diese App.",
     "googleStepsDuration": "Sie können den Zugriff in Ihrem Google-Konto widerrufen. Verbinden Sie das Postfach erneut, falls der Zugriff abläuft.",
     "gmailOauthToggle": "Lieber mit Google anmelden?",
@@ -535,7 +535,7 @@
       },
       "gmx": {
         "imap": "{provider} schaltet den POP3- und IMAP-Zugriff standardmäßig aus. Aktivieren Sie ihn unter E-Mail-Einstellungen, dann POP3/IMAP.",
-        "twoFactor": "Bei aktivierter Zwei-Faktor-Authentifizierung verwenden Sie ein App-Passwort statt Ihres normalen Passworts."
+        "twoFactor": "Ist IMAP bereits eingeschaltet, erstellen Sie unter Account verwalten, Login & Sicherheit ein App-Passwort und verwenden Sie es statt Ihres normalen Passworts. Versuchen Sie das auch, wenn die Zwei-Faktor-Authentifizierung aus ist."
       },
       "zoho": {
         "imap": "Aktivieren Sie den IMAP-Zugriff in Zoho Mail unter Einstellungen, Mail-Konten, IMAP-Zugriff.",
@@ -648,6 +648,7 @@
       "imap": "Schalten Sie in den E-Mail-Einstellungen von {provider} den IMAP-Zugriff für E-Mail-Programme ein.",
       "appPassword": "Erstellen Sie ein App-Passwort und fügen Sie es unten ein. Ihr normales {provider}-Passwort funktioniert nicht.",
       "appPasswordIfTwoStep": "Verwenden Sie Ihr {provider}-Passwort. Wenn die Zwei-Faktor-Authentifizierung eingeschaltet ist, erstellen Sie ein App-Passwort und verwenden Sie stattdessen dieses.",
+      "appPasswordIfRefused": "Verwenden Sie Ihr {provider}-Passwort. Wenn es abgelehnt wird oder die Zwei-Faktor-Authentifizierung eingeschaltet ist, erstellen Sie unter Account verwalten, Login & Sicherheit ein App-Passwort und verwenden Sie stattdessen dieses.",
       "code": "Fügen Sie den Autorisierungscode ein, den {provider} Ihnen anzeigt. Ihr Login-Passwort funktioniert nicht.",
       "mailboxPassword": "Verwenden Sie das Passwort dieser E-Mail-Adresse, das Sie in Ihrem {provider}-Konto unter E-Mail festlegen. Es ist nicht das Passwort, mit dem Sie sich bei {provider} anmelden.",
       "tOnline": "Verwenden Sie das separate Passwort für E-Mail-Programme aus dem Telekom E-Mail Center. Ihr Telekom Login-Passwort funktioniert nicht.",

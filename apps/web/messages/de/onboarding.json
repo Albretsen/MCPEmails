@@ -97,8 +97,9 @@
         "step1Title": "IMAP bei {provider} einschalten.",
         "step1Body": "Öffnen Sie im Webmail die E-Mail-Einstellungen, dann POP3/IMAP, und aktivieren Sie POP3- und IMAP-Zugriff erlauben.",
         "step1Link": "So schalten Sie IMAP ein",
-        "step2Title": "Zwei-Faktor-Authentifizierung aktiv?",
-        "step2Body": "Erstellen Sie unter Sicherheit ein anwendungsspezifisches Passwort. Es wird nur einmal angezeigt. Ist die Zwei-Faktor-Authentifizierung aus, nutzen Sie Ihr normales {provider}-Passwort.",
+        "step2Title": "Passwort abgelehnt oder Zwei-Faktor-Authentifizierung aktiv?",
+        "step2Body": "Erstellen Sie ein App-Passwort unter Account verwalten, dann Login & Sicherheit, dann App-Passwörter (für externe Apps). Es wird nur einmal angezeigt. Sonst nutzen Sie Ihr normales {provider}-Passwort.",
+        "step2Link": "So erstellen Sie ein App-Passwort",
         "step3Title": "Unten einfügen.",
         "missingTitle": "Hat funktioniert und geht nicht mehr?",
         "missingBody": "{provider} kann IMAP wieder abschalten. Prüfen Sie Schritt 1."

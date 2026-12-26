@@ -97,8 +97,9 @@
         "step1Title": "{provider}에서 IMAP을 켜세요.",
         "step1Body": "웹메일에서 E-Mail-Einstellungen, POP3/IMAP 순서로 열고 POP3- und IMAP-Zugriff erlauben(POP3 및 IMAP 접근 허용)을 켜세요.",
         "step1Link": "IMAP 켜는 방법",
-        "step2Title": "2단계 인증을 사용 중인가요?",
-        "step2Body": "Sicherheit(보안)에서 애플리케이션 전용 비밀번호를 만드세요. 한 번만 표시됩니다. 2단계 인증이 꺼져 있으면 평소 쓰는 {provider} 비밀번호를 사용하세요.",
+        "step2Title": "비밀번호가 거부되었거나 2단계 인증을 사용 중인가요?",
+        "step2Body": "Account verwalten, Login & Sicherheit(로그인 및 보안), App-Passwörter (für externe Apps) 순서로 열고 앱 비밀번호를 만드세요. 한 번만 표시됩니다. 그 외에는 평소 쓰는 {provider} 비밀번호를 사용하세요.",
+        "step2Link": "앱 비밀번호 만드는 방법",
         "step3Title": "아래에 붙여넣으세요.",
         "missingTitle": "잘 되다가 멈췄나요?",
         "missingBody": "{provider}에서 IMAP이 다시 꺼질 수 있습니다. 1단계를 확인하세요."

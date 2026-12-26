@@ -108,6 +108,19 @@ Deno.test("calendar and book discovery requires the current operator, workspace 
   );
 });
 
+Deno.test("a key without a calendar gets the link to connect one", async () => {
+  const { db } = fixture();
+  const call = await calendarCall(
+    db,
+    { ...key, id: "second" },
+    "calendar_list",
+    {},
+    app,
+  );
+  assertEquals(call.logErrorCode, "calendar_access");
+  assert(call.result.content[0].text.endsWith(": " + app + "/dashboard/calendars"));
+});
+
 Deno.test("a teammate or second workspace cannot consume another approval, even using cached tool names", async () => {
   const { db, requests, roles } = fixture();
   for (

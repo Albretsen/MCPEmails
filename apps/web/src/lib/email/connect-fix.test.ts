@@ -171,12 +171,12 @@ const ROWS: RowCase[] = [
   },
   {
     name: 'GMX', input: { email: 'a@gmx.de', imapHost: 'imap.gmx.net' }, row: 'gmx_password_rejected', provider: 'gmx',
-    steps: ['connect.fix.gmx.imap', 'connect.fix.gmx.twoFactor'], links: ['gmx_imap'],
+    steps: ['connect.fix.gmx.imap', 'connect.fix.gmx.twoFactor'], links: ['gmx_imap', 'gmx_app_passwords'],
   },
   { name: 'GMX, IMAP disabled', input: { email: 'a@gmx.net', imapHost: 'imap.gmx.net', reason: 'imap_disabled' }, row: 'gmx_imap_disabled', provider: 'gmx' },
   {
     name: 'WEB.DE', input: { email: 'a@web.de', imapHost: 'imap.web.de' }, row: 'web_de_password_rejected', provider: 'web_de',
-    steps: ['connect.fix.gmx.imap', 'connect.fix.gmx.twoFactor'], links: ['web_de_imap'],
+    steps: ['connect.fix.gmx.imap', 'connect.fix.gmx.twoFactor'], links: ['web_de_imap', 'web_de_app_passwords'],
   },
   { name: 'WEB.DE, IMAP disabled', input: { email: 'a@web.de', imapHost: 'imap.web.de', reason: 'imap_disabled' }, row: 'web_de_imap_disabled', provider: 'web_de' },
   {

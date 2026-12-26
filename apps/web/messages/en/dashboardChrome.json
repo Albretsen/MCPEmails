@@ -374,10 +374,10 @@
     "imapLeadBody": "IMAP and SMTP connect straight to your mail server, with no third-party consent screen in the way. Use this for a work mailbox, a custom domain, or any provider not listed here.",
     "googleStepsTitle": "What Google will show you",
     "googleStepsIntro": "Google shows a caution screen before it hands access to any app it has not reviewed. Here is what you will see and how to get through it.",
-    "googleConsentAlt": "You will see this icon on Google’s screen, next to the mcpemails.com name.",
+    "googleConsentAlt": "You will see this icon on Google’s screen, next to the MCP Emails name.",
     "googleStep1": "Pick your Google account and check the access you are granting.",
     "googleStep2": "On the screen headed “Google hasn’t verified this app”, choose Advanced.",
-    "googleStep3": "Choose “Go to mcpemails.com (unsafe)”, then Continue.",
+    "googleStep3": "Choose “Go to MCP Emails (unsafe)”, then Continue.",
     "googleStepsWhy": "“Unsafe” is Google’s standard wording for a developer it has not reviewed. It is not a finding about this app.",
     "googleStepsDuration": "You can revoke access in your Google account. If access expires, reconnect your inbox.",
     "gmailOauthToggle": "Prefer to sign in with Google?",
@@ -535,7 +535,7 @@
       },
       "gmx": {
         "imap": "{provider} switches POP3 and IMAP access off by default. Turn it on under E-Mail-Einstellungen, then POP3/IMAP.",
-        "twoFactor": "With two-factor authentication on, use an app password instead of your normal password."
+        "twoFactor": "If IMAP is already on, create an app password under Account verwalten, Login & Sicherheit, and use it instead of your normal password. Try this even if two-factor authentication is off."
       },
       "zoho": {
         "imap": "Turn on IMAP access in Zoho Mail under Settings, Mail Accounts, IMAP Access.",
@@ -648,6 +648,7 @@
       "imap": "In your {provider} mail settings, turn on IMAP access for mail apps.",
       "appPassword": "Create an app password and paste it below. Your normal {provider} password will not work.",
       "appPasswordIfTwoStep": "Use your {provider} password. If 2-step verification is on, create an app password and use that instead.",
+      "appPasswordIfRefused": "Use your {provider} password. If it is refused, or two-factor authentication is on, create an app password under Account verwalten, Login & Sicherheit, and use that instead.",
       "code": "Paste the authorization code {provider} shows you. Your login password will not work.",
       "mailboxPassword": "Use the password of this email address, set under Email in your {provider} account. It is not the password you sign in to {provider} with.",
       "tOnline": "Use the separate password for email programs from the Telekom E-Mail Center. Your Telekom login password will not work.",

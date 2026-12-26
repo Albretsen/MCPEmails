@@ -374,10 +374,10 @@
     "imapLeadBody": "IMAP et SMTP se connectent directement à votre serveur de messagerie, sans écran de consentement tiers. À utiliser pour une boîte professionnelle, un domaine personnalisé ou tout fournisseur absent de cette liste.",
     "googleStepsTitle": "Ce que Google va afficher",
     "googleStepsIntro": "Google affiche un écran d’avertissement avant d’accorder l’accès à une application qu’il n’a pas examinée. Voici ce que vous verrez et comment continuer.",
-    "googleConsentAlt": "Vous verrez cette icône sur l’écran de Google, à côté du nom mcpemails.com.",
+    "googleConsentAlt": "Vous verrez cette icône sur l’écran de Google, à côté du nom MCP Emails.",
     "googleStep1": "Choisissez votre compte Google et vérifiez l’accès que vous accordez.",
     "googleStep2": "Sur l’écran « Google n’a pas validé cette application », choisissez Paramètres avancés.",
-    "googleStep3": "Choisissez « Accéder à mcpemails.com (non sécurisé) », puis Continuer.",
+    "googleStep3": "Choisissez « Accéder à MCP Emails (non sécurisé) », puis Continuer.",
     "googleStepsWhy": "« Non sécurisé » est la formulation habituelle de Google pour un développeur qu’il n’a pas examiné. Ce n’est pas un constat sur cette application.",
     "googleStepsDuration": "Vous pouvez révoquer l’accès dans votre compte Google. S’il expire, reconnectez votre boîte mail.",
     "gmailOauthToggle": "Vous préférez vous connecter avec Google ?",
@@ -535,7 +535,7 @@
       },
       "gmx": {
         "imap": "{provider} désactive par défaut l’accès POP3 et IMAP. Activez-le sous E-Mail-Einstellungen, puis POP3/IMAP.",
-        "twoFactor": "Si l’authentification à deux facteurs est activée, utilisez un mot de passe d’application au lieu de votre mot de passe habituel."
+        "twoFactor": "Si IMAP est déjà activé, créez un mot de passe d’application sous Account verwalten, Login & Sicherheit, et utilisez-le au lieu de votre mot de passe habituel. Essayez même si l’authentification à deux facteurs est désactivée."
       },
       "zoho": {
         "imap": "Activez l’accès IMAP dans Zoho Mail sous Paramètres, Comptes de messagerie, Accès IMAP.",
@@ -648,6 +648,7 @@
       "imap": "Dans les réglages de messagerie {provider}, activez l'accès IMAP pour les applications de messagerie.",
       "appPassword": "Créez un mot de passe d'application et collez-le ci-dessous. Votre mot de passe {provider} habituel ne fonctionnera pas.",
       "appPasswordIfTwoStep": "Utilisez votre mot de passe {provider}. Si la validation en deux étapes est activée, créez un mot de passe d'application et utilisez-le à la place.",
+      "appPasswordIfRefused": "Utilisez votre mot de passe {provider}. S'il est refusé, ou si l'authentification à deux facteurs est activée, créez un mot de passe d'application sous Account verwalten, Login & Sicherheit, et utilisez-le à la place.",
       "code": "Collez le code d'autorisation que {provider} vous affiche. Votre mot de passe de connexion ne fonctionnera pas.",
       "mailboxPassword": "Utilisez le mot de passe de cette adresse e-mail, défini sous Email dans votre compte {provider}. Ce n'est pas le mot de passe avec lequel vous vous connectez à {provider}.",
       "tOnline": "Utilisez le mot de passe distinct pour les logiciels de messagerie, créé dans le Telekom E-Mail Center. Votre mot de passe de connexion Telekom ne fonctionnera pas.",

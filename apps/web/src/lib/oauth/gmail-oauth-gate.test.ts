@@ -147,6 +147,33 @@ test('two approved addresses can connect independently, including a former IMAP 
   assert.equal((await check()).allowed, false);
 });
 
+test('an app-review invite accepts a few unknown addresses, and only while they last', async () => {
+  const email = 'owner@example.com';
+  const invite = { email, extra_addresses: 2, workspace_id: 'w', expires_at: new Date(Date.now() + 60000).toISOString() };
+  const user = { email, email_confirmed_at: '2026-01-01', app_metadata: { gmail_oauth_invite: invite as object } };
+  const input = { plan: 'pro', cap: decideGmailOAuthCap(97), workspaceId: 'w', user };
+  const rows = [{ email_address: email, provider: 'gmail', deleted_at: null as string | null }];
+  const chain = { select: () => chain, eq: () => chain, in: async () => ({ data: rows, error: null }) };
+  const db = { from: () => chain } as unknown as Parameters<typeof resolveGmailOAuthAccess>[0];
+  const check = (returnedEmail?: string, change = {}) => resolveGmailOAuthAccess(db, { ...input, returnedEmail, ...change });
+  assert.equal((await check()).selectAccount, true);
+  assert.equal((await check('reviewer@gmail.com')).allowed, true);
+  for (const change of [
+    { cap: decideGmailOAuthCap(100) }, { plan: 'free' }, { workspaceId: 'other' },
+    { user: { ...user, app_metadata: { gmail_oauth_invite: { ...invite, expires_at: '2020-01-01' } } } },
+    { user: { ...user, app_metadata: { gmail_oauth_invite: { ...invite, extra_addresses: 'many' } } } },
+    { user: { ...user, app_metadata: { gmail_oauth_invite: { ...invite, extra_addresses: undefined } } } },
+  ]) assert.equal((await check('reviewer@gmail.com', change)).allowed, false);
+  rows.push({ email_address: 'one@gmail.com', provider: 'gmail', deleted_at: '2026-01-02' });
+  assert.equal((await check('reviewer@gmail.com')).allowed, true);
+  rows.push({ email_address: 'two@gmail.com', provider: 'gmail', deleted_at: null });
+  assert.equal((await check('reviewer@gmail.com')).allowed, false);
+  assert.equal((await check()).selectAccount, true);
+  assert.equal((await check('one@gmail.com')).allowed, true);
+  rows[1].deleted_at = null;
+  assert.equal((await check()).allowed, false);
+});
+
 test('mailbox access asks for one Gmail permission and records the returned grant', () => {
   const modify = 'https://www.googleapis.com/auth/gmail.modify';
   assert.deepEqual(GMAIL_SCOPES, ['openid', 'email', modify]);

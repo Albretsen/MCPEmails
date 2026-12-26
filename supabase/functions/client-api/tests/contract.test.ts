@@ -179,8 +179,8 @@ Deno.test("move / archive / delete (imap): one result shape, with the id each me
   assertEquals(value.archiveOne.body, { succeeded: 1, failed: 0, results: [{ message_id: "INBOX:2", success: true, new_message_id: "Archive:10" }] });
   assertEquals(value.trash.body, { succeeded: 1, failed: 0, results: [{ message_id: "INBOX:3", success: true, new_message_id: "Trash:1" }] });
   assertEquals(value.gone.body, { succeeded: 1, failed: 0, results: [{ message_id: "INBOX:4", success: true, new_message_id: null }] });
-  // The scripted server has no EXPUNGE: the permanently deleted message is the one left, flagged \\Deleted.
-  assertEquals(boxes[0].messages.map((m) => [m.uid, m.flags.includes("\\Deleted")]), [[4, true]]);
+  // Nothing is left in INBOX: the permanently deleted message was expunged.
+  assertEquals(boxes[0].messages, []);
   // Undo: the id that came back is a working id.
   const back = await harness.runTool(await imapInbox(), none, () => app.mail("move", { message_ids: ["Trash:1"], destination_folder_id: "INBOX" }));
   assertEquals(back.value.body.results[0].success, true, JSON.stringify(back.value.body));

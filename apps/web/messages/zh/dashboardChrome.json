@@ -350,10 +350,10 @@
     "imapLeadBody": "IMAP 与 SMTP 直接连接到你的邮件服务器，中间没有第三方授权页面。适用于工作邮箱、自定义域名，或此处未列出的任何服务商。",
     "googleStepsTitle": "Google 将会显示的内容",
     "googleStepsIntro": "对于未经审核的应用，Google 会先显示一个警告页面。以下是你将看到的内容以及继续的方法。",
-    "googleConsentAlt": "你会在 Google 页面上看到这个图标，旁边是 mcpemails.com 名称。",
+    "googleConsentAlt": "你会在 Google 页面上看到这个图标，旁边是 MCP Emails 名称。",
     "googleStep1": "选择你的 Google 账号，并核对你所授予的访问权限。",
     "googleStep2": "在标题为“Google hasn’t verified this app”的页面上，选择“高级”。",
-    "googleStep3": "选择“转至 mcpemails.com（不安全）”，然后选择“继续”。",
+    "googleStep3": "选择“转至 MCP Emails（不安全）”，然后选择“继续”。",
     "googleStepsWhy": "“不安全”是 Google 对未经其审核的开发者的标准措辞，并非针对本应用的结论。",
     "googleStepsDuration": "你可以在 Google 账号中撤销授权。如果授权过期，请重新连接收件箱。",
     "gmailOauthToggle": "更想用 Google 登录？",
@@ -511,7 +511,7 @@
       },
       "gmx": {
         "imap": "{provider} 默认关闭 POP3 和 IMAP 访问。请在 E-Mail-Einstellungen 的 POP3/IMAP 中开启。",
-        "twoFactor": "如果开启了双重认证，请使用应用密码代替平时的密码。"
+        "twoFactor": "如果 IMAP 已开启，请在 Account verwalten 的 Login & Sicherheit 中创建应用密码，并用它代替平时的密码。即使没有开启双重认证，也请试试这个方法。"
       },
       "zoho": {
         "imap": "在 Zoho Mail 的设置、邮件账户、IMAP 访问中开启 IMAP 访问。",
@@ -615,6 +615,7 @@
       "imap": "在 {provider} 邮箱设置中，为邮件应用开启 IMAP 访问。",
       "appPassword": "创建一个应用密码并粘贴到下方。你平时用的 {provider} 密码无法使用。",
       "appPasswordIfTwoStep": "使用你的 {provider} 密码。如果已开启两步验证，请创建一个应用密码并改用它。",
+      "appPasswordIfRefused": "使用你的 {provider} 密码。如果密码被拒绝，或已开启双重认证，请在 Account verwalten 的 Login & Sicherheit 中创建应用密码并改用它。",
       "code": "粘贴 {provider} 显示给你的授权码。你的登录密码无法使用。",
       "mailboxPassword": "请使用此邮箱地址的密码，它在 {provider} 账户的 Email 下设置，不是你登录 {provider} 时用的密码。",
       "tOnline": "请使用在 Telekom E-Mail Center 中为邮件程序单独设置的密码。你的 Telekom 登录密码无法使用。",

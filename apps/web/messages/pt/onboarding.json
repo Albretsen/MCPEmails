@@ -97,8 +97,9 @@
         "step1Title": "Ative o IMAP no {provider}.",
         "step1Body": "No webmail, abra E-Mail-Einstellungen, depois POP3/IMAP, e ative POP3- und IMAP-Zugriff erlauben (permitir acesso POP3 e IMAP).",
         "step1Link": "Como ativar o IMAP",
-        "step2Title": "Autenticação de dois fatores ativa?",
-        "step2Body": "Crie uma senha específica para aplicativo em Sicherheit (segurança). Ela é mostrada uma única vez. Se a autenticação de dois fatores estiver desativada, use sua senha normal do {provider}.",
+        "step2Title": "Senha recusada ou autenticação de dois fatores ativa?",
+        "step2Body": "Crie uma senha de app em Account verwalten, depois Login & Sicherheit (login e segurança), depois App-Passwörter (für externe Apps). Ela é mostrada uma única vez. Caso contrário, use sua senha normal do {provider}.",
+        "step2Link": "Como criar uma senha de app",
         "step3Title": "Cole abaixo.",
         "missingTitle": "Funcionava e parou?",
         "missingBody": "O {provider} pode desativar o IMAP de novo. Confira a etapa 1."

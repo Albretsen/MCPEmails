@@ -172,7 +172,9 @@ async function run(
   const connections: Connection[] = effective(data ?? [], policy);
   requireValid(
     !error && connections.length,
-    "Connect a calendar to this key in dashboard settings.", "access",
+    "No calendar is connected to this key yet. Give the user this link to connect one in dashboard settings: " +
+      app + "/dashboard/calendars",
+    "access",
   );
   requireValid(
     allowedTools(connections, key.scopes).includes(tool),

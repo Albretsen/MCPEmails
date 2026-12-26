@@ -6,6 +6,7 @@
 // person, takes the workspace from the shared context, and turns a message into
 // the text the recipient will read. See docs/mobile/drafts.md.
 import { neutralizeText } from '@/lib/textSafety';
+import { mailEdgeFetch } from '@/lib/deploy/mail-edge';
 import { MobileError, type MobileContext } from './auth';
 import { reviewLabels } from './review-notes';
 import { reviewText } from './review-text';
@@ -49,7 +50,7 @@ async function ask(ctx: MobileContext, op: Op, args: Row): Promise<Row | null> {
   if (!base || !key) throw new MobileError(503);
   let status = 0;
   try {
-    const response = await fetch(base + '/functions/v1/client-api/mobile-drafts', {
+    const response = await mailEdgeFetch(base + '/functions/v1/client-api/mobile-drafts', {
       method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${key}` }, redirect: 'error',
       body: JSON.stringify({ op, user_id: ctx.userId, workspace_id: ctx.workspaceId, args }),
       signal: AbortSignal.timeout(operations[op].ms),

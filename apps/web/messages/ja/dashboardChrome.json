@@ -374,10 +374,10 @@
     "imapLeadBody": "IMAPとSMTPはメールサーバーに直接接続するため、サードパーティの同意画面を経由しません。職場のメールボックス、独自ドメイン、ここに表示されていないプロバイダーにはこちらを使ってください。",
     "googleStepsTitle": "Googleで表示される画面",
     "googleStepsIntro": "Googleは、審査していないアプリにアクセスを許可する前に注意画面を表示します。表示される内容と、その進め方を説明します。",
-    "googleConsentAlt": "Googleの画面では、mcpemails.comの名前の横にこのアイコンが表示されます。",
+    "googleConsentAlt": "Googleの画面では、MCP Emailsの名前の横にこのアイコンが表示されます。",
     "googleStep1": "Googleアカウントを選び、許可するアクセス内容を確認します。",
     "googleStep2": "「Google hasn’t verified this app」（このアプリはGoogleで確認されていません）という見出しの画面で、Advanced（詳細）を選びます。",
-    "googleStep3": "「Go to mcpemails.com (unsafe)」（mcpemails.comに移動（安全ではない））を選び、Continue（続行）を選びます。",
+    "googleStep3": "「Go to MCP Emails (unsafe)」（MCP Emailsに移動（安全ではない））を選び、Continue（続行）を選びます。",
     "googleStepsWhy": "「unsafe」（安全ではない）は、Googleが審査していない開発者に対して使う定型の表現です。このアプリについての判定ではありません。",
     "googleStepsDuration": "Googleアカウントからアクセス権を取り消せます。期限が切れた場合は受信トレイを再接続してください。",
     "gmailOauthToggle": "Googleでログインしたい場合",
@@ -535,7 +535,7 @@
       },
       "gmx": {
         "imap": "{provider}では、POP3とIMAPのアクセスが初期設定でオフになっています。E-Mail-Einstellungen、POP3/IMAP の順に開いてオンにしてください。",
-        "twoFactor": "2要素認証がオンの場合は、通常のパスワードではなくアプリ パスワードを使ってください。"
+        "twoFactor": "IMAPがすでにオンの場合は、Account verwalten、Login & Sicherheit の順に開いてアプリ パスワードを作成し、通常のパスワードの代わりに使ってください。2要素認証がオフでも試してください。"
       },
       "zoho": {
         "imap": "Zoho Mailの Settings、Mail Accounts、IMAP Access でIMAPアクセスをオンにします。",
@@ -648,6 +648,7 @@
       "imap": "{provider}のメール設定で、メールアプリ用のIMAPアクセスをオンにしてください。",
       "appPassword": "アプリ パスワードを作成して、下に貼り付けてください。通常の{provider}のパスワードは使えません。",
       "appPasswordIfTwoStep": "{provider}のパスワードを使ってください。2要素認証がオンの場合は、アプリ パスワードを作成してそちらを使ってください。",
+      "appPasswordIfRefused": "{provider}のパスワードを使ってください。拒否された場合、または2要素認証がオンの場合は、Account verwalten、Login & Sicherheit の順に開いてアプリ パスワードを作成し、そちらを使ってください。",
       "code": "{provider}に表示される認証コードを貼り付けてください。ログイン用のパスワードは使えません。",
       "mailboxPassword": "{provider}アカウントの Email で設定した、このメールアドレスのパスワードを使ってください。{provider}へのログインに使うパスワードではありません。",
       "tOnline": "Telekom E-Mail Center で設定する、メールソフト用の専用パスワードを使ってください。Telekomのログインパスワードは使えません。",

@@ -97,8 +97,9 @@
         "step1Title": "Slå på IMAP hos {provider}.",
         "step1Body": "I nettposten åpner du E-Mail-Einstellungen, så POP3/IMAP, og slår på POP3- und IMAP-Zugriff erlauben (tillat POP3- og IMAP-tilgang).",
         "step1Link": "Slik slår du på IMAP",
-        "step2Title": "Tofaktorautentisering på?",
-        "step2Body": "Lag et programspesifikt passord under Sicherheit (sikkerhet). Det vises bare én gang. Er tofaktorautentisering av, bruker du det vanlige {provider}-passordet ditt.",
+        "step2Title": "Passordet avvist, eller tofaktorautentisering på?",
+        "step2Body": "Lag et app-passord under Account verwalten, så Login & Sicherheit (pålogging og sikkerhet), så App-Passwörter (für externe Apps). Det vises bare én gang. Ellers bruker du det vanlige {provider}-passordet ditt.",
+        "step2Link": "Slik lager du et app-passord",
         "step3Title": "Lim det inn nedenfor.",
         "missingTitle": "Virket før, men ikke nå?",
         "missingBody": "{provider} kan slå av IMAP igjen. Sjekk steg 1."

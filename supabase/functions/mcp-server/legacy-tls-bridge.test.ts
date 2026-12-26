@@ -28,6 +28,8 @@ Deno.test("only the listed hosts are bridged", () => {
   assert(legacyTlsHost("Exchange.IONOS.com."));
   assert(legacyTlsHost("smtp.exchange.ionos.com"));
   assert(legacyTlsHost("exchange.ionos.eu"));
+  assert(legacyTlsHost("imap.139.com"));
+  assert(!legacyTlsHost("smtp.139.com"));
   assert(!legacyTlsHost("exchange2019.ionos.eu"));
   assert(!legacyTlsHost("imap.gmail.com"));
   assert(!legacyTlsHost("evil-exchange.ionos.com"));
@@ -38,6 +40,8 @@ Deno.test("only a TLS-level failure qualifies", () => {
   eof.name = "UnexpectedEof";
   assert(isLegacyTlsHandshakeFailure(eof));
   assert(isLegacyTlsHandshakeFailure(new Error("unexpected end of file")));
+  // Deno's wording for imap.139.com, probed 2026-12-26.
+  assert(isLegacyTlsHandshakeFailure(new Error("received fatal alert: HandshakeFailure")));
   assert(!isLegacyTlsHandshakeFailure(new Error("IMAP authentication failed: NO LOGIN failed")));
   assert(!isLegacyTlsHandshakeFailure(new Error("IMAP connect to x:993 timed out after 15000ms")));
   assert(!isLegacyTlsHandshakeFailure("unexpected end of file"));

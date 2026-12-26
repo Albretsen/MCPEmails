@@ -9,7 +9,7 @@
   ],
   "auth": {
     "method": "account-password",
-    "label": "WEB.DE-passord, eller et app-passord med 2FA",
+    "label": "WEB.DE-passord, eller et app-passord",
     "helpUrl": "https://hilfe.web.de/pop-imap/einschalten.html",
     "usernameForm": "Hele WEB.DE-adressen din, inkludert domenet: name@web.de.",
     "status": "active"
@@ -22,15 +22,15 @@
     "eyebrow": "WEB.DE + AI",
     "titleLine1": "Koble WEB.DE til Claude,",
     "titleLine2": "og Cursor, ChatGPT, enhver MCP-klient",
-    "lead": "Gi AI-agenten din en ekte WEB.DE-innboks på minutter. Les, søk, send, svar, planlegg og organiser e-post med IMAP og kontopassordet ditt, og bruk samme innboks i alle MCP-klienter, ikke bare én.",
+    "lead": "Gi AI-agenten din en ekte WEB.DE-innboks på minutter. Les, søk, send, svar, planlegg og organiser e-post med IMAP og kontopassordet ditt eller et app-passord, og bruk samme innboks i alle MCP-klienter, ikke bare én.",
     "meta0": "1 innboks gratis, for alltid",
-    "meta1": "Kontopassordet ditt, ingen OAuth-oppsett",
+    "meta1": "Kontopassord eller app-passord, ingen OAuth-oppsett",
     "meta2": "E-post hentes direkte, lagres aldri",
-    "answer": "Claude når ikke WEB.DE på egen hånd. MCPEmails er en hostet MCP-server som kobler til via IMAP med kontopassordet ditt, slik at Claude, Cursor eller enhver MCP-klient kan lese, søke, sende og organisere den e-posten. Oppsettet tar et par minutter, og én innboks er gratis."
+    "answer": "Claude når ikke WEB.DE på egen hånd. MCPEmails er en hostet MCP-server som kobler til via IMAP med kontopassordet ditt eller et app-passord, slik at Claude, Cursor eller enhver MCP-klient kan lese, søke, sende og organisere den e-posten. Oppsettet tar et par minutter, og én innboks er gratis."
   },
   "method": {
-    "title": "Slik kobler WEB.DE seg til: IMAP og kontopassordet ditt",
-    "body": "WEB.DE kobles til via IMAP/SMTP, men <b>POP3- og IMAP-tilgang er slått av som standard</b>. Slå det på i WEB.DE under E-Mail-Einstellungen (e-postinnstillinger), E-Mail empfangen, POP3/IMAP, og koble så til med WEB.DE-adressen og passordet ditt. WEB.DE svarer på begge standard utgående transporter, implisitt TLS på port 465 og STARTTLS på port 587, så porten er nesten aldri grunnen til at en sending feiler. MCPEmails bruker 465-paret under og faller tilbake til det andre av seg selv."
+    "title": "Slik kobler WEB.DE seg til: IMAP og kontopassord eller app-passord",
+    "body": "WEB.DE kobles til via IMAP/SMTP, men <b>POP3- og IMAP-tilgang er slått av som standard</b>. Slå det på i WEB.DE under E-Mail-Einstellungen (e-postinnstillinger), E-Mail empfangen, POP3/IMAP, og koble så til med WEB.DE-adressen og passordet ditt, eller med et App-Passwort hvis WEB.DE avviser passordet. WEB.DE svarer på begge standard utgående transporter, implisitt TLS på port 465 og STARTTLS på port 587, så porten er nesten aldri grunnen til at en sending feiler. MCPEmails bruker 465-paret under og faller tilbake til det andre av seg selv."
   },
   "setup": [
     {
@@ -43,7 +43,7 @@
     },
     {
       "h": "Legg til postkassen i MCPEmails",
-      "p": "Velg IMAP / SMTP, legg til WEB.DE-adressen din, vertene over og passordet for å koble til innboksen trygt."
+      "p": "Velg IMAP / SMTP, legg til WEB.DE-adressen din, vertene over og passordet ditt. Avviser WEB.DE det, eller er tofaktorautentisering på, lager du et App-Passwort under Account verwalten, Login & Sicherheit, og bruker det i stedet."
     },
     {
       "h": "Test tilgangen",
@@ -60,8 +60,8 @@
       "p": "Denne overrasker folk måneder senere. WEB.DE dokumenterer at hvis du ikke bruker programmet eller appen over lengre tid, slås henting via POP3 og IMAP automatisk av igjen. En tilkobling som har virket perfekt hele året, kan altså begynne å feile etter en stille periode, uten varsel og uten noen endring på din side. Slutter en innboks som pleide å virke, plutselig å fungere, sjekk glidebryteren før du rører passordet. En agent som leser postkassen jevnlig, holder tilgangen i live av seg selv."
     },
     {
-      "h": "Å slå på tofaktorautentisering pensjonerer passordet ditt for e-postklienter",
-      "p": "WEB.DE plasserer apppassordet sitt under tofaktorautentisering og beskriver det som passordet for eksterne e-postprogrammer over POP3 og IMAP. Når 2FA beskytter kontoen din, lager du et i en nettleser: klikk på initialene dine, så <b>Account verwalten</b>, så <b>Login & Sicherheit</b>, så <b>App-Passwörter (für externe Apps)</b>, så <b>Neues App-Passwort erstellen</b>. Gi det et navn, for eksempel MCPEmails, og kopier det med en gang, for WEB.DE viser det bare én gang. Lim det inn i MCPEmails i stedet for det vanlige passordet, og behold det vanlige passordet for nettsiden. Uten 2FA er kontopassordet riktig legitimasjon."
+      "h": "Avviser WEB.DE passordet ditt, prøver du et App-Passwort",
+      "p": "WEB.DE plasserer apppassordet sitt under tofaktorautentisering og beskriver det som passordet for eksterne e-postprogrammer over POP3 og IMAP. Med 2FA på er det påkrevd. Uten 2FA prøver du det vanlige passordet først. Er innhenting slått på og passordet fortsatt blir avvist, lager du et i en nettleser: klikk på initialene dine, så <b>Account verwalten</b>, så <b>Login & Sicherheit</b>, så <b>App-Passwörter (für externe Apps)</b>, så <b>Neues App-Passwort erstellen</b>. Gi det et navn, for eksempel MCPEmails, og kopier det med en gang, for WEB.DE viser det bare én gang. Lim det inn i MCPEmails i stedet for det vanlige passordet, og behold det vanlige passordet for nettsiden."
     },
     {
       "h": "Begge SMTP-portene virker, så en sendefeil skyldes sjelden porten",
@@ -88,11 +88,11 @@
     },
     {
       "q": "Hvorfor blir WEB.DE-passordet mitt avvist?",
-      "a": "Nesten alltid én av to ting. Enten er POP3- og IMAP-henting slått av i WEB.DE-innstillingene, som gir en vanlig autentiseringsfeil uten noe hint om den egentlige årsaken, eller så har du tofaktorautentisering på og trenger et programspesifikt passord i stedet for kontopassordet. Sjekk glidebryteren først, fordi det er den vanligste av de to."
+      "a": "Nesten alltid én av to ting. Enten er POP3- og IMAP-henting slått av i WEB.DE-innstillingene, som gir en vanlig autentiseringsfeil uten noe hint om den egentlige årsaken, eller så har du tofaktorautentisering på og trenger et App-Passwort i stedet for kontopassordet. Sjekk glidebryteren først. Er den på og passordet fortsatt blir avvist, lager du et App-Passwort, selv om tofaktorautentisering er av."
     },
     {
       "q": "Trenger WEB.DE et app-passord?",
-      "a": "Bare hvis du har tofaktorautentisering på. Uten 2FA autentiserer det vanlige WEB.DE-passordet e-postklienter så snart innhenting er slått på. Med 2FA lager du et App-Passwort under Account verwalten, Login & Sicherheit, App-Passwörter (für externe Apps), og bruker det i MCPEmails. WEB.DE viser det bare én gang; mister du det, sletter du det og lager et nytt."
+      "a": "Med tofaktorautentisering på, ja. Uten 2FA prøver du det vanlige WEB.DE-passordet først. Er innhenting slått på og passordet fortsatt blir avvist, lager du et App-Passwort under Account verwalten, Login & Sicherheit, App-Passwörter (für externe Apps), og bruker det i MCPEmails. WEB.DE viser det bare én gang; mister du det, sletter du det og lager et nytt."
     },
     {
       "q": "Lagres WEB.DE-e-posten min på serverne deres?",

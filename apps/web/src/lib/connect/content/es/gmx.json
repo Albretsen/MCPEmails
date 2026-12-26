@@ -10,7 +10,7 @@
   ],
   "auth": {
     "method": "account-password",
-    "label": "Contraseña de GMX",
+    "label": "Contraseña de GMX, o una contraseña de aplicación",
     "helpUrl": "https://support.gmx.com/pop-imap/toggle.html",
     "usernameForm": "Tu dirección de GMX Mail completa, incluido el dominio: name@gmx.net, name@gmx.com, name@gmx.de o name@gmx.at.",
     "status": "active"
@@ -23,15 +23,15 @@
     "eyebrow": "GMX + IA",
     "titleLine1": "Conecta GMX a Claude",
     "titleLine2": "y a Cursor, ChatGPT, cualquier cliente MCP",
-    "lead": "Dale a tu agente de IA una bandeja real de GMX en minutos. Lee, busca, envía, responde, programa y organiza correo por IMAP con la contraseña de tu cuenta, y usa la misma bandeja en todos los clientes MCP, no solo en uno.",
+    "lead": "Dale a tu agente de IA una bandeja real de GMX en minutos. Lee, busca, envía, responde, programa y organiza correo por IMAP con la contraseña de tu cuenta o una contraseña de aplicación, y usa la misma bandeja en todos los clientes MCP, no solo en uno.",
     "meta0": "1 bandeja gratis, para siempre",
-    "meta1": "La contraseña de tu cuenta, sin configurar OAuth",
+    "meta1": "Contraseña de cuenta o de aplicación, sin configurar OAuth",
     "meta2": "El correo se obtiene en vivo, nunca se almacena",
-    "answer": "Claude no puede acceder por sí solo a GMX. MCPEmails es un servidor MCP alojado que lo conecta por IMAP con la contraseña de tu cuenta, para que Claude, Cursor o cualquier cliente MCP pueda leer, buscar, enviar y organizar ese correo. La configuración lleva un par de minutos y una bandeja es gratis."
+    "answer": "Claude no puede acceder por sí solo a GMX. MCPEmails es un servidor MCP alojado que lo conecta por IMAP con la contraseña de tu cuenta o una contraseña de aplicación, para que Claude, Cursor o cualquier cliente MCP pueda leer, buscar, enviar y organizar ese correo. La configuración lleva un par de minutos y una bandeja es gratis."
   },
   "method": {
-    "title": "Cómo se conecta GMX: IMAP y la contraseña de tu cuenta",
-    "body": "GMX se conecta por IMAP/SMTP, pero <b>el acceso POP3 e IMAP está desactivado por defecto</b>. En una cuenta alemana de GMX, actívalo en <b>E-Mail-Einstellungen</b> (ajustes de correo), <b>E-Mail empfangen</b>, <b>POP3/IMAP</b>; en gmx.com es la pestaña Email, Settings, POP3 & IMAP. Después conecta con tu dirección de GMX y tu contraseña, o con un App-Passwort si tienes activada la autenticación de dos factores. Las cuentas alemanas usan los servidores .net, <code>imap.gmx.net</code> y <code>mail.gmx.net</code>. La ayuda internacional de GMX indica <code>imap.gmx.com</code> y <code>mail.gmx.com</code> para gmx.com."
+    "title": "Cómo se conecta GMX: IMAP y la contraseña de tu cuenta o de aplicación",
+    "body": "GMX se conecta por IMAP/SMTP, pero <b>el acceso POP3 e IMAP está desactivado por defecto</b>. En una cuenta alemana de GMX, actívalo en <b>E-Mail-Einstellungen</b> (ajustes de correo), <b>E-Mail empfangen</b>, <b>POP3/IMAP</b>; en gmx.com es la pestaña Email, Settings, POP3 & IMAP. Después conecta con tu dirección de GMX y tu contraseña. Si GMX la rechaza, o tienes activada la autenticación de dos factores, usa un App-Passwort. Las cuentas alemanas usan los servidores .net, <code>imap.gmx.net</code> y <code>mail.gmx.net</code>. La ayuda internacional de GMX indica <code>imap.gmx.com</code> y <code>mail.gmx.com</code> para gmx.com."
   },
   "setup": [
     {
@@ -44,7 +44,7 @@
     },
     {
       "h": "Añade el buzón en MCPEmails",
-      "p": "Elige IMAP / SMTP y añade tu dirección de GMX, los servidores de arriba y la contraseña para conectar la bandeja de forma segura."
+      "p": "Elige IMAP / SMTP y añade tu dirección de GMX, los servidores de arriba y tu contraseña. Si GMX la rechaza, o tienes activada la autenticación de dos factores, crea un App-Passwort en Account verwalten, Login & Sicherheit, y usa ese."
     },
     {
       "h": "Prueba el acceso",
@@ -65,8 +65,8 @@
       "p": "El servidor de envío de GMX Mail anuncia un tamaño máximo de mensaje de unos 135 MB, con mucha diferencia el mayor de todos los proveedores de este sitio. Es un límite de lo que GMX acepta de ti, no una promesa de entrega. El servidor de destino aplica su propio límite, y la mayoría están entre 10 MB y 50 MB, así que un adjunto grande que GMX acepta sin problema puede rebotar minutos después desde el otro extremo. Si un agente va a enviar algo grande, comparte un enlace en su lugar."
     },
     {
-      "h": "Con la autenticación de dos factores, los programas de correo necesitan un App-Passwort",
-      "p": "GMX coloca su contraseña de aplicación dentro de la autenticación de dos factores y la describe como la contraseña para programas de correo externos por POP3 e IMAP. Créala en un navegador: haz clic en tus iniciales, luego <b>Account verwalten</b>, luego <b>Login & Sicherheit</b>, luego <b>App-Passwörter (für externe Apps)</b> y luego <b>Neues App-Passwort erstellen</b>. Ponle un nombre, por ejemplo MCPEmails, y cópiala enseguida, porque GMX la muestra una sola vez. Si la pierdes, bórrala y crea otra. El IMAP de GMX solo ofrece los mecanismos <code>PLAIN</code> y <code>LOGIN</code>, sin OAuth, así que la credencial siempre es una contraseña, de un tipo o de otro."
+      "h": "Si GMX rechaza tu contraseña, prueba con un App-Passwort",
+      "p": "GMX coloca su contraseña de aplicación dentro de la autenticación de dos factores y la describe como la contraseña para programas de correo externos por POP3 e IMAP. Con la autenticación de dos factores activada es obligatoria. Sin ella, prueba primero con tu contraseña normal. Si IMAP está activado y la contraseña se sigue rechazando, crea una de todos modos. La ayuda de GMX dice además que el acceso desde fuera de Europa, Estados Unidos y Canadá solo funciona con un App-Passwort. Créala en un navegador: haz clic en tus iniciales, luego <b>Account verwalten</b>, luego <b>Login & Sicherheit</b>, luego <b>App-Passwörter (für externe Apps)</b> y luego <b>Neues App-Passwort erstellen</b>. Ponle un nombre, por ejemplo MCPEmails, y cópiala enseguida, porque GMX la muestra una sola vez. Si la pierdes, bórrala y crea otra. El IMAP de GMX solo ofrece los mecanismos <code>PLAIN</code> y <code>LOGIN</code>, sin OAuth, así que la credencial siempre es una contraseña, de un tipo o de otro."
     },
     {
       "h": "Un programa de correo no puede decirte por qué GMX lo rechazó, pero el navegador sí",
@@ -96,7 +96,7 @@
     },
     {
       "q": "¿GMX necesita una contraseña de aplicación?",
-      "a": "Solo si tienes activada la autenticación de dos factores. En ese caso crea un App-Passwort en un navegador, en Account verwalten, Login & Sicherheit, App-Passwörter (für externe Apps), y úsalo en MCPEmails en lugar de tu contraseña de GMX. GMX lo muestra una sola vez; si lo pierdes, bórralo y crea otro."
+      "a": "Con la autenticación de dos factores activada, sí. Sin ella, prueba primero con tu contraseña normal de GMX. Si IMAP está activado y la contraseña se sigue rechazando, crea un App-Passwort en un navegador, en Account verwalten, Login & Sicherheit, App-Passwörter (für externe Apps), y úsalo en MCPEmails en lugar de tu contraseña de GMX. GMX lo muestra una sola vez; si lo pierdes, bórralo y crea otro. La ayuda de GMX dice además que el acceso desde fuera de Europa, Estados Unidos y Canadá lo requiere."
     },
     {
       "q": "¿Se almacena mi correo de GMX en sus servidores?",
