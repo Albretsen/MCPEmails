@@ -69,7 +69,7 @@ nodeMock.module('@/lib/inbox-host/mailboxes', {
   namedExports: {
     listMailboxes: async () => ({ workspaces }),
     providerButtons: (next: string) => html`<a class="btn" href="/auth/outlook?next=${encodeURIComponent(next)}">Continue with Microsoft</a>`,
-    otherMailboxes: html`<p>Mailbox somewhere else?</p>`,
+    otherMailboxes: (request: Request) => html`<p>Another provider? ${request.headers.get('accept-language') ?? 'none'}</p>`,
   },
 });
 
@@ -120,8 +120,8 @@ const ask = (over: Record<string, string> = {}) => ({
   client_id: 'claude-directory-inbox', redirect_uri: CLAUDE, response_type: 'code', state: 'st-1',
   code_challenge: computeS256Challenge(VERIFIER), code_challenge_method: 'S256', resource: RESOURCE, ...over,
 });
-const get = (params: Record<string, string>) =>
-  consentPage(new Request(`${ISSUER}/authorize?${new URLSearchParams(params)}`) as never);
+const get = (params: Record<string, string>, headers: Record<string, string> = {}) =>
+  consentPage(new Request(`${ISSUER}/authorize?${new URLSearchParams(params)}`, { headers }) as never);
 const post = (handler: Handler, path: string, body: URLSearchParams | Record<string, string>) => handler(new Request(ISSUER + path, {
   method: 'POST', headers: { 'content-type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams(body).toString(),
 }) as never);
@@ -351,9 +351,9 @@ test('signed out: to the sign-in page, and back to the same request', async () =
 test('without a usable mailbox the page offers the providers and no Allow', async () => {
   for (const mailboxes of [[], [box(OUTLOOK, { needsSignIn: true })]]) {
     workspaces = [{ ...workspaces[0], mailboxes }];
-    const document = await (await get(ask())).text();
+    const document = await (await get(ask(), { 'accept-language': 'nb' })).text();
     assert.match(document, /Continue with Microsoft/);
-    assert.match(document, /Mailbox somewhere else\?/);
+    assert.match(document, /Another provider\? nb/);
     assert.doesNotMatch(document, /value="allow"|name="csrf"/);
     assert.match(document, /value="cancel"/);
     const next = new URL(decode(/href="(\/auth\/outlook[^"]*)"/.exec(document)![1]), ISSUER).searchParams.get('next')!;
@@ -362,7 +362,7 @@ test('without a usable mailbox the page offers the providers and no Allow', asyn
   workspaces[0].canConnect = false;
   const document = await (await get(ask())).text();
   assert.doesNotMatch(document, /Continue with Microsoft/);
-  assert.doesNotMatch(document, /Mailbox somewhere else/);
+  assert.doesNotMatch(document, /Another provider/);
   assert.match(document, /Ask an owner or admin/);
 });
 

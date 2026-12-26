@@ -1,0 +1,121 @@
+{
+  "_sources": [
+    "https://docs.qwenwork.ai/desktop/connectors (read 2026-12-26: Extensions, Connectors, + Add, Paste JSON configuration, Import via JSON, Fill in configuration manually, Add MCP Server, Installed tab, Custom section, the built-in Microsoft 365 and macOS Apps connectors, new conversation after a change)",
+    "https://docs.qwenwork.cn/features/connectors (the same guide in Chinese: 扩展, 连接器, + 添加, 粘贴 JSON 配置, 通过 JSON 导入, 导入, 手动填写配置, 添加 MCP 服务器, 已安装, 自定义, 苹果邮件, 连接微软账户)",
+    "https://docs.qwenwork.cn/release-notes/desktop (fixes for the confirmation window and for authorization of custom connectors)",
+    "https://www.alibabacloud.com/help/en/qwenwork/connectors-management (Organization connectors: Add connector, Connector key, Service URL, Authorization method)",
+    "https://www.alibabacloud.com/help/en/qwenwork/qw-connectors (the menu named Skills & extensions in some versions)",
+    "Platform research report p07 and the platform plan, 2026-12-26 (JSON entry, sign-in behaviour, search terms)",
+    "apps/web/src/lib/clients/content/en/manus.json and cline.json (shared limits, FAQ and API key copy)",
+    "apps/web/src/lib/connect/content/zh/qq.json, netease-163.json and tencent-exmail.json (where each mailbox issues its authorization code or client password)"
+  ],
+  "meta": {
+    "title": "E-post i QwenWork: koble til Gmail, Outlook og mer",
+    "description": "Legg til en hvilken som helst postkasse i QwenWork som egendefinert MCP-kobling: lim inn én JSON-oppføring og logg inn med OAuth, så kan QwenWork lese og sende."
+  },
+  "hero": {
+    "eyebrow": "QwenWork + e-post",
+    "titleLine1": "Koble hvilken som helst innboks til QwenWork",
+    "titleLine2": "som egendefinert MCP-kobling",
+    "lead": "QwenWork har en Microsoft 365-kobling for Outlook-e-post og, på Mac, en Mail-kobling som leser e-post og lager utkast. MCPEmails legger til alle andre postkasser: Gmail, iCloud, Yahoo, QQ, 163, eget domene eller en hvilken som helst IMAP-server, flere samtidig, med tilgang valgt per postkasse og et godkjenningssteg før sending hvis du vil ha det.",
+    "meta0": "1 innboks gratis, for alltid",
+    "meta1": "OAuth, ingen API-nøkkel nødvendig",
+    "meta2": "E-post hentes direkte, lagres aldri",
+    "answer": "For å koble e-post til QwenWork åpner du Extensions og deretter Connectors i skrivebordsappen QwenWork, klikker + Add, velger Paste JSON configuration og importerer en oppføring av typen streamable-http med URL-en https://mcpemails.com/api/mcp. Innloggingssiden til MCPEmails åpnes i nettleseren, der du velger postkasser og tilganger. Sjekk deretter at koblingen er slått på under Installed, Custom, og start en ny samtale."
+  },
+  "method": {
+    "title": "Slik kobler QwenWork seg til: OAuth, ingen API-nøkkel",
+    "body": "Oppføringen du importerer, inneholder bare et navn og serveradressen. QwenWork registrerer seg selv med <b>RFC 7591 dynamisk klientregistrering</b> og logger inn med <b>autorisasjonskode pluss PKCE</b>, så det er ingen klient-ID, hemmelighet eller nøkkel å lime inn. På samtykkeskjermen til MCPEmails velger du Read-only, Standard, Full access eller Custom, for alle innbokser eller bestemte. Tilgangstokenet varer i en time og fornyes av seg selv. Tilkoblingen vises under Dashbord, API-nøkler som <code>OAuth:</code> etterfulgt av klientnavnet, og det er der du tilbakekaller den."
+  },
+  "setup": [
+    {
+      "h": "Opprett en gratis konto og koble til en postkasse",
+      "p": "Registrer deg på mcpemails.com, uten kort, og koble til postkassen under Dashbord, Innbokser. Én innboks er gratis, for alltid."
+    },
+    {
+      "h": "Åpne Connectors i skrivebordsappen",
+      "p": "Egendefinerte koblinger legges til i skrivebordsappen QwenWork. Åpne <b>Extensions</b> i venstre sidefelt, deretter <b>Connectors</b>, og klikk <b>+ Add</b> øverst til høyre. Velg <b>Paste JSON configuration</b>. Noen versjoner kaller menyen <b>Skills & extensions</b>."
+    },
+    {
+      "h": "Importer MCPEmails-oppføringen",
+      "p": "I dialogen <b>Import via JSON</b> limer du inn konfigurasjonen som vises under disse stegene, og klikker <b>Import</b>. Den er én server med navnet <code>mcpemails</code>, typen <code>streamable-http</code> og adressen <code>https://mcpemails.com/api/mcp</code>. Det er ingen nøkkel i den."
+    },
+    {
+      "h": "Logg inn på MCPEmails",
+      "p": "QwenWork åpner innloggingssiden til MCPEmails i nettleseren. Logg inn, velg et tilgangsnivå og innboksene QwenWork kan bruke, og godkjenn."
+    },
+    {
+      "h": "Slå den på og start en ny samtale",
+      "p": "Tilbake i <b>Connectors</b> åpner du fanen <b>Installed</b> og finner <code>mcpemails</code> i seksjonen <b>Custom</b>. Sjekk at bryteren er på. Start deretter en ny samtale og be QwenWork liste innboksene dine."
+    }
+  ],
+  "gotchas": [
+    {
+      "h": "En endring gjelder bare nye samtaler",
+      "p": "Når du har slått en kobling av eller på, trenger QwenWork en ny samtale for at endringen skal gjelde. I en samtale som allerede var åpen, dukker ikke e-postverktøyene opp."
+    },
+    {
+      "h": "Hvis innloggingssiden ikke åpnes",
+      "p": "Oppdater skrivebordsappen først: utgivelsesnotatene nevner rettelser for et bekreftelsesvindu som ikke dukket opp når man la til en egendefinert kobling. Fjern deretter <code>mcpemails</code> i fanen <b>Installed</b> og importer den på nytt. Åpnes nettleseren fortsatt ikke, kobler du til med en API-nøkkel i stedet: legg til serveren for hånd slik neste punkt beskriver, og klikk <b>+ Add Header</b> under <b>Headers (optional)</b> med navnet <code>Authorization</code> og verdien <code>Bearer mcpe_YOUR_API_KEY</code>. Nøkkelen oppretter du i Dashbord, API-nøkler."
+    },
+    {
+      "h": "Skjemaet gjør det samme som JSON-en",
+      "p": "I stedet for å lime inn JSON velger du <b>Fill in configuration manually</b>. I <b>Add MCP Server</b> setter du <b>Server type</b> til <b>Streamable HTTP</b>, <b>Server name</b> til <code>mcpemails</code> og <b>Server address</b> til <code>https://mcpemails.com/api/mcp</code>. La <b>Headers (optional)</b> stå tomt for OAuth-innloggingen og klikk <b>Add</b>."
+    },
+    {
+      "h": "Hva QwenWork har innebygd, og hva dette legger til",
+      "p": "QwenWorks egen <b>Microsoft 365</b>-kobling leser, sender og håndterer Outlook-e-post og utkast, og på Mac leser <b>Mail</b>-koblingen under macOS Apps e-post og lager utkast. Er én Outlook-konto alt du trenger, holder den innebygde koblingen. MCPEmails er for resten: Gmail, iCloud, Yahoo, QQ, 163, jobb-e-post på eget domene og en hvilken som helst IMAP-server, flere postkasser i én kobling, tilgang valgt per postkasse og sendinger som kan vente på godkjenningen din."
+    },
+    {
+      "h": "QwenWork er ikke chat-appen Qwen",
+      "p": "QwenWork, som heter 千问办公 i Fastlands-Kina, logger inn med OAuth slik det er beskrevet her. Skrivebordsappen Qwen Chat og skrivebordsklienten 千问 settes opp annerledes: de tar en API-nøkkel i en forespørselsheader. Stegene for dem står på Qwen-siden, mcpemails.com/nb/docs/qwen. Kommandolinjeagenten har også sin egen side, Qwen Code, på mcpemails.com/nb/docs/qwen-code."
+    }
+  ],
+  "limits": [
+    "Forespørsler er begrenset etter plan: 60 per minutt på Free, 120 på Personal, 300 på Pro og 1 000 på Business. Hver nøkkel har også grenser per time og per døgn som øker med planen.",
+    "MCP-tilkoblingen er rent forespørsel og svar. Den sender aldri ny e-post inn i appen, så ny e-post vekker aldri agenten din av seg selv. Vil du reagere på innkommende e-post, kan du polle etter en tidsplan, eller på Pro og Business bruke en webhook til å starte en arbeidsflyt eller et skript.",
+    "E-post hentes direkte fra leverandøren ved hvert kall og lagres aldri. Bare det krypterte OAuth-tokenet eller app-passordet beholdes, så et tilbakekalt token eller et endret passord for postkassen stopper tilgangen umiddelbart."
+  ],
+  "faq": [
+    {
+      "q": "Hvordan kobler jeg e-post til QwenWork?",
+      "a": "I skrivebordsappen QwenWork åpner du Extensions og deretter Connectors, klikker + Add, velger Paste JSON configuration og importerer en server av typen streamable-http med adressen https://mcpemails.com/api/mcp. Logg inn på MCPEmails i nettleservinduet som åpnes, sjekk at koblingen er på under Installed, Custom, og start en ny samtale. Da kan QwenWork lese, søke i, skrive utkast til, sende og arkivere e-post i postkassene du har koblet til."
+    },
+    {
+      "q": "Har QwenWork e-post innebygd?",
+      "a": "Delvis. Microsoft 365-koblingen leser, sender og håndterer Outlook-e-post og utkast, og på Mac leser Mail-koblingen under macOS Apps e-post og lager utkast. Koblingsveiledningen til QwenWork nevner ingen kobling for Gmail, iCloud, Yahoo eller vanlige IMAP-postkasser. Det er dem MCPEmails legger til, ved siden av Outlook, og du kan koble til flere postkasser samtidig."
+    },
+    {
+      "q": "Hvordan legger jeg til en egendefinert MCP-server i QwenWork?",
+      "a": "Åpne Extensions og deretter Connectors i skrivebordsappen og klikk + Add. Paste JSON configuration tar en oppføring under mcpServers med en type og en url. Fill in configuration manually ber om Server type, Server name og Server address. For en ekstern server som MCPEmails er typen Streamable HTTP. Servere du har lagt til, vises i fanen Installed i seksjonen Custom."
+    },
+    {
+      "q": "Trenger jeg en API-nøkkel?",
+      "a": "Nei. QwenWork logger inn med OAuth, så du godkjenner tilgangen i nettleseren og limer ikke inn noe. En API-nøkkel er bare reserveløsningen hvis innloggingssiden ikke åpnes: da legger du den inn som en Authorization-header når du legger til serveren for hånd."
+    },
+    {
+      "q": "Er dette det samme som å koble til Qwen Chat eller 千问?",
+      "a": "Nei. QwenWork (千问办公) er arbeidsassistenten og logger inn med OAuth. Skrivebordsappen Qwen Chat og skrivebordsklienten 千问 tar den samme serveradressen med en API-nøkkel i en header, slik det er beskrevet på Qwen-siden på mcpemails.com/nb/docs/qwen."
+    },
+    {
+      "q": "Kan en administrator legge den til for en hel organisasjon?",
+      "a": "Administrasjonskonsollen til QwenWork har en side som heter Organization connectors, der en administrator legger til en kobling med Connector key, Service URL og Authorization method, som kan være OAuth. Denne siden dekker den personlige veien i skrivebordsappen."
+    },
+    {
+      "q": "Hvilke postkasser kan QwenWork nå på denne måten?",
+      "a": "Outlook.com og Microsoft 365 via Microsoft-innlogging, der en jobbkonto kan trenge at en IT-administrator godkjenner appen én gang; Gmail, iCloud, Yahoo og Yandex med et app-passord; Fastmail og Zoho med egen innlogging eller et app-passord; QQ Mail og 163 Mail med autorisasjonskoden (授权码) som disse tjenestene utsteder; og enhver annen postkasse som støtter IMAP og SMTP på standardportene. QwenWork kaller inbox_list først for å finne alle tilkoblede postkasser og ID-ene deres."
+    },
+    {
+      "q": "Kan QwenWork sende e-post uten at jeg ser det?",
+      "a": "Bare hvis du tillater det. Sending krever tilgangen send:email, så en tilkobling som er godkjent som skrivebeskyttet, kan ikke sende i det hele tatt. I tillegg kan en eier eller administrator av arbeidsområdet sette innboksens Senderegel til Se gjennom før sending, og da venter hver sending til en person godkjenner den."
+    },
+    {
+      "q": "Lagres e-posten min på serverne deres?",
+      "a": "Nei. Hver melding hentes direkte fra leverandøren din for forespørselen som ba om den, og sendes rett videre til QwenWork. Bare det krypterte OAuth-tokenet eller app-passordet beholdes, i én dataregion, Stockholm, slik at fremtidige kall kan autentiseres. Sletter du innboksen i dashbordet, eller tilbakekaller tilgangen hos leverandøren, avsluttes tilkoblingen med en gang."
+    }
+  ],
+  "ctaBand": {
+    "title": "Gi QwenWork postkassene du allerede bruker",
+    "sub": "Én kobling, én innlogging. Én innboks gratis for alltid, uten kort."
+  }
+}

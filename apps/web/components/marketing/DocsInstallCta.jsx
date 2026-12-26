@@ -18,6 +18,11 @@ import { trackProductEvent } from '@/lib/analytics.mjs';
  * copy. On a phone an app link (cursor:, vscode:) has nothing to open, so the
  * page keeps its plain buttons there; Claude's https link still works.
  *
+ * A client with no link that fills in its form (kind 'copy') gets the values to
+ * paste, each with a copy button. When those go into a web page (Grok), the
+ * primary button copies the main one and opens that page. An app that runs on
+ * computers only (`desktop`) shows one line saying so on a phone.
+ *
  * The only client component on the page: the rest stays server-rendered.
  */
 export default function DocsInstallCta({ action, command, clientName, signupHref, labels }) {
@@ -25,6 +30,7 @@ export default function DocsInstallCta({ action, command, clientName, signupHref
   const clicked = () => trackProductEvent('install_link_clicked', { client: action.client, surface: 'docs' });
   const web = /^https?:/i.test(action.href ?? '');
   const showLink = action.kind === 'link' && (web || !phone);
+  const newTab = web ? { target: '_blank', rel: 'noopener noreferrer' } : {};
 
   const plain = (
     <>
@@ -33,6 +39,18 @@ export default function DocsInstallCta({ action, command, clientName, signupHref
     </>
   );
 
+  if (action.desktop && phone) {
+    return (
+      <>
+        <div className="hero-cta" style={{ marginTop: 24 }}>{plain}</div>
+        <p className="docs-install-after">{action.phoneNote}</p>
+      </>
+    );
+  }
+
+  const values = action.copy && <CopyValues title={action.kind === 'copy' && !action.href ? action.label : null} fields={action.copy} labels={labels} onCopy={clicked} />;
+  const after = (action.after ?? labels.after).replace('{client}', clientName);
+
   if (showLink) {
     return (
       <>
@@ -40,7 +58,7 @@ export default function DocsInstallCta({ action, command, clientName, signupHref
           <a
             className="btn btn-primary btn-lg"
             href={action.href}
-            {...(web ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
+            {...newTab}
             onClick={clicked}
             data-testid="docs-install-link"
           >
@@ -49,14 +67,40 @@ export default function DocsInstallCta({ action, command, clientName, signupHref
           <a className="btn btn-secondary btn-lg" href={signupHref}>{labels.ctaPrimary}</a>
         </div>
         <p className="docs-install-after">
-          {labels.after.replace('{client}', clientName)}
+          {after}
           {action.alt && (
             <>
               {' '}
-              <a href={action.alt.href} onClick={clicked}>{action.alt.label}</a>
+              <a href={action.alt.href} {...newTab} onClick={clicked}>{action.alt.label}</a>
             </>
           )}
         </p>
+        {action.note && <p className="docs-install-after">{action.note}</p>}
+        {values}
+      </>
+    );
+  }
+
+  if (action.kind === 'copy') {
+    // The copy must start before the new tab takes the focus.
+    const copyAndOpen = () => {
+      navigator.clipboard?.writeText(action.copyOnOpen).catch(() => {});
+      clicked();
+    };
+    return (
+      <>
+        <div className="hero-cta" style={{ marginTop: 24 }}>
+          {action.href ? (
+            <>
+              <a className="btn btn-primary btn-lg" href={action.href} {...newTab} onClick={copyAndOpen} data-testid="docs-install-open">
+                {action.openLabel}
+              </a>
+              <a className="btn btn-secondary btn-lg" href={signupHref}>{labels.ctaPrimary}</a>
+            </>
+          ) : plain}
+        </div>
+        {values}
+        <p className="docs-install-after">{after}</p>
         {action.note && <p className="docs-install-after">{action.note}</p>}
       </>
     );
@@ -81,11 +125,27 @@ export default function DocsInstallCta({ action, command, clientName, signupHref
   return <div className="hero-cta" style={{ marginTop: 24 }}>{plain}</div>;
 }
 
+/** The values to paste, one row each. A message reads as text, a URL or JSON as code. */
+function CopyValues({ title, fields, labels, onCopy }) {
+  return (
+    <div className="docs-install-copy" data-testid="docs-install-copy">
+      {title && <div className="docs-install-copy-title">{title}</div>}
+      {fields.map((f) => (
+        <div className="docs-install-copy-row" key={f.key}>
+          <span className="docs-install-copy-label">{f.label}</span>
+          {f.code ? <code>{f.value}</code> : <p>{f.value}</p>}
+          <DocsCopyButton text={f.value} labels={labels} what={f.label} onCopy={onCopy} />
+        </div>
+      ))}
+    </div>
+  );
+}
+
 const subscribeNothing = () => () => {};
 const phoneSnapshot = () => isPhone(navigator.userAgent);
 const desktopSnapshot = () => false;
 
-export function DocsCopyButton({ text, labels, onCopy }) {
+export function DocsCopyButton({ text, labels, what, onCopy }) {
   const [copied, setCopied] = useState(false);
   const copy = async () => {
     try {
@@ -98,7 +158,13 @@ export function DocsCopyButton({ text, labels, onCopy }) {
     onCopy?.();
   };
   return (
-    <button type="button" className="copy-btn" onClick={copy} style={{ marginLeft: 'auto' }}>
+    <button
+      type="button"
+      className="copy-btn"
+      onClick={copy}
+      style={{ marginLeft: 'auto' }}
+      aria-label={what ? `${copied ? labels.copied : labels.copy}: ${what}` : undefined}
+    >
       <MIcon name="copy" size={12} color="var(--fg-3)" />
       {copied ? labels.copied : labels.copy}
     </button>

@@ -1,0 +1,121 @@
+{
+  "_sources": [
+    "https://docs.qwenwork.ai/desktop/connectors (read 2026-12-26: Extensions, Connectors, + Add, Paste JSON configuration, Import via JSON, Fill in configuration manually, Add MCP Server, Installed tab, Custom section, the built-in Microsoft 365 and macOS Apps connectors, new conversation after a change)",
+    "https://docs.qwenwork.cn/features/connectors (the same guide in Chinese: 扩展, 连接器, + 添加, 粘贴 JSON 配置, 通过 JSON 导入, 导入, 手动填写配置, 添加 MCP 服务器, 已安装, 自定义, 苹果邮件, 连接微软账户)",
+    "https://docs.qwenwork.cn/release-notes/desktop (fixes for the confirmation window and for authorization of custom connectors)",
+    "https://www.alibabacloud.com/help/en/qwenwork/connectors-management (Organization connectors: Add connector, Connector key, Service URL, Authorization method)",
+    "https://www.alibabacloud.com/help/en/qwenwork/qw-connectors (the menu named Skills & extensions in some versions)",
+    "Platform research report p07 and the platform plan, 2026-12-26 (JSON entry, sign-in behaviour, search terms)",
+    "apps/web/src/lib/clients/content/en/manus.json and cline.json (shared limits, FAQ and API key copy)",
+    "apps/web/src/lib/connect/content/zh/qq.json, netease-163.json and tencent-exmail.json (where each mailbox issues its authorization code or client password)"
+  ],
+  "meta": {
+    "title": "Correo en QwenWork: conecta Gmail, Outlook y más",
+    "description": "Añade cualquier buzón a QwenWork como conector MCP personalizado: pega una entrada JSON, inicia sesión con OAuth y QwenWork podrá leer y enviar tu correo."
+  },
+  "hero": {
+    "eyebrow": "QwenWork + correo",
+    "titleLine1": "Conecta cualquier bandeja a QwenWork",
+    "titleLine2": "como conector MCP personalizado",
+    "lead": "QwenWork tiene un conector de Microsoft 365 para el correo de Outlook y, en un Mac, un conector Mail que lee correo y crea borradores. MCPEmails añade todos los demás buzones: Gmail, iCloud, Yahoo, QQ, 163, tu propio dominio o cualquier servidor IMAP, varios a la vez, con el acceso elegido por buzón y un paso de aprobación antes de enviar si lo quieres.",
+    "meta0": "1 bandeja gratis, para siempre",
+    "meta1": "OAuth, sin clave de API",
+    "meta2": "Correo obtenido en vivo, nunca almacenado",
+    "answer": "Para conectar el correo a QwenWork, abre Extensions y luego Connectors en la aplicación de escritorio de QwenWork, haz clic en + Add, elige Paste JSON configuration e importa una entrada de tipo streamable-http con la URL https://mcpemails.com/api/mcp. La página de inicio de sesión de MCPEmails se abre en tu navegador, donde eliges los buzones y los permisos. Después comprueba que el conector está activado en Installed, Custom, e inicia una conversación nueva."
+  },
+  "method": {
+    "title": "Cómo se conecta QwenWork: OAuth, sin clave de API",
+    "body": "La entrada que importas solo contiene un nombre y la dirección del servidor. QwenWork se registra solo mediante <b>registro dinámico de clientes RFC 7591</b> e inicia sesión con <b>código de autorización más PKCE</b>, así que no hay client ID, secreto ni clave que pegar. En la pantalla de consentimiento de MCPEmails eliges Read-only, Standard, Full access o Custom, para todas las bandejas o solo para algunas. El token de acceso dura una hora y se renueva solo. La conexión aparece en Panel, Claves de API como <code>OAuth:</code> seguido del nombre del cliente, y ahí es donde la revocas."
+  },
+  "setup": [
+    {
+      "h": "Crea una cuenta gratis y conecta un buzón",
+      "p": "Regístrate en mcpemails.com, sin tarjeta, y conecta tu buzón en Panel, Bandejas de entrada. Una bandeja es gratis, para siempre."
+    },
+    {
+      "h": "Abre Connectors en la aplicación de escritorio",
+      "p": "Los conectores personalizados se añaden en la aplicación de escritorio de QwenWork. En la barra lateral izquierda abre <b>Extensions</b>, luego <b>Connectors</b>, y haz clic en <b>+ Add</b> arriba a la derecha. Elige <b>Paste JSON configuration</b>. Algunas versiones llaman al menú <b>Skills & extensions</b>."
+    },
+    {
+      "h": "Importa la entrada de MCPEmails",
+      "p": "En el cuadro de diálogo <b>Import via JSON</b>, pega la configuración que aparece debajo de estos pasos y haz clic en <b>Import</b>. Es un servidor llamado <code>mcpemails</code> con el tipo <code>streamable-http</code> y la dirección <code>https://mcpemails.com/api/mcp</code>. No lleva ninguna clave."
+    },
+    {
+      "h": "Inicia sesión en MCPEmails",
+      "p": "QwenWork abre la página de inicio de sesión de MCPEmails en tu navegador. Inicia sesión, elige un nivel de acceso y las bandejas que QwenWork puede usar, y aprueba."
+    },
+    {
+      "h": "Actívalo e inicia una conversación nueva",
+      "p": "De vuelta en <b>Connectors</b>, abre la pestaña <b>Installed</b> y busca <code>mcpemails</code> en la sección <b>Custom</b>. Comprueba que su interruptor está activado. Después inicia una conversación nueva y pídele a QwenWork que liste tus bandejas."
+    }
+  ],
+  "gotchas": [
+    {
+      "h": "Un cambio solo llega a las conversaciones nuevas",
+      "p": "Después de activar o desactivar un conector, QwenWork necesita una conversación nueva para que el cambio surta efecto. En una conversación que ya estaba abierta, las herramientas de correo no aparecen."
+    },
+    {
+      "h": "Si la página de inicio de sesión no se abre",
+      "p": "Actualiza primero la aplicación de escritorio: sus notas de versión mencionan correcciones para una ventana de confirmación que no aparecía al añadir un conector personalizado. Después quita <code>mcpemails</code> en la pestaña <b>Installed</b> e impórtalo de nuevo. Si el navegador sigue sin abrirse, conecta con una clave de API: añade el servidor a mano como se describe en el punto siguiente y, en <b>Headers (optional)</b>, haz clic en <b>+ Add Header</b> con el nombre <code>Authorization</code> y el valor <code>Bearer mcpe_YOUR_API_KEY</code>. La clave se crea en Panel, Claves de API."
+    },
+    {
+      "h": "El formulario hace lo mismo que el JSON",
+      "p": "En lugar de pegar JSON, elige <b>Fill in configuration manually</b>. En <b>Add MCP Server</b>, pon <b>Server type</b> en <b>Streamable HTTP</b>, <b>Server name</b> en <code>mcpemails</code> y <b>Server address</b> en <code>https://mcpemails.com/api/mcp</code>. Deja <b>Headers (optional)</b> vacío para el inicio de sesión OAuth y haz clic en <b>Add</b>."
+    },
+    {
+      "h": "Qué trae QwenWork de serie y qué añade esto",
+      "p": "El conector <b>Microsoft 365</b> de QwenWork lee, envía y gestiona el correo y los borradores de Outlook, y en un Mac el conector <b>Mail</b>, dentro de macOS Apps, lee correo y crea borradores. Si una sola cuenta de Outlook es todo lo que necesitas, el conector integrado basta. MCPEmails es para el resto: Gmail, iCloud, Yahoo, QQ, 163, correo de empresa en tu propio dominio y cualquier servidor IMAP, varios buzones en un solo conector, el acceso elegido por buzón y envíos que pueden esperar tu aprobación."
+    },
+    {
+      "h": "QwenWork no es la app de chat Qwen",
+      "p": "QwenWork, llamado 千问办公 en China continental, inicia sesión con OAuth como se describe aquí. La aplicación de escritorio Qwen Chat y el cliente de escritorio 千问 se configuran de otra forma: aceptan una clave de API en un encabezado de la solicitud. Sus pasos están en la página de Qwen, mcpemails.com/es/docs/qwen. El agente de línea de comandos también tiene su propia página, Qwen Code, en mcpemails.com/es/docs/qwen-code."
+    }
+  ],
+  "limits": [
+    "Las solicitudes están limitadas según el plan: 60 por minuto en Free, 120 en Personal, 300 en Pro y 1.000 en Business. Cada clave tiene además límites por hora y por día que crecen con el plan.",
+    "La conexión MCP funciona solo por petición y respuesta. Nunca envía el correo nuevo a la aplicación, así que el correo nuevo nunca despierta a tu agente por sí solo. Para reaccionar al correo entrante, consulta periódicamente según un horario o, en Pro y Business, usa un webhook para iniciar un flujo de trabajo o un script.",
+    "El correo se obtiene en vivo de tu proveedor en cada llamada y nunca se almacena. Solo se guarda el token OAuth o la contraseña de aplicación cifrados, así que un token revocado o un cambio de contraseña del buzón corta el acceso de inmediato."
+  ],
+  "faq": [
+    {
+      "q": "¿Cómo conecto el correo a QwenWork?",
+      "a": "En la aplicación de escritorio de QwenWork, abre Extensions y luego Connectors, haz clic en + Add, elige Paste JSON configuration e importa un servidor de tipo streamable-http con la dirección https://mcpemails.com/api/mcp. Inicia sesión en MCPEmails en la ventana del navegador que se abre, comprueba que el conector está activado en Installed, Custom, e inicia una conversación nueva. QwenWork puede entonces leer, buscar, redactar, enviar y archivar correo en los buzones que hayas conectado."
+    },
+    {
+      "q": "¿QwenWork trae correo integrado?",
+      "a": "En parte. Su conector de Microsoft 365 lee, envía y gestiona el correo y los borradores de Outlook, y en un Mac el conector Mail, dentro de macOS Apps, lee correo y crea borradores. La guía de conectores de QwenWork no menciona ningún conector para Gmail, iCloud, Yahoo ni buzones IMAP corrientes. Esos son los que añade MCPEmails, junto a Outlook, y te permite conectar varios buzones a la vez."
+    },
+    {
+      "q": "¿Cómo añado un servidor MCP personalizado a QwenWork?",
+      "a": "Abre Extensions y luego Connectors en la aplicación de escritorio y haz clic en + Add. Paste JSON configuration acepta una entrada dentro de mcpServers con un type y una url. Fill in configuration manually pide Server type, Server name y Server address. Para un servidor remoto como MCPEmails, el tipo es Streamable HTTP. Los servidores añadidos aparecen en la pestaña Installed, en la sección Custom."
+    },
+    {
+      "q": "¿Necesito una clave de API?",
+      "a": "No. QwenWork inicia sesión con OAuth, así que apruebas el acceso en tu navegador y no se pega nada. Una clave de API es solo la alternativa si la página de inicio de sesión no se abre: entonces la añades como encabezado Authorization al añadir el servidor a mano."
+    },
+    {
+      "q": "¿Es lo mismo que conectar Qwen Chat o 千问?",
+      "a": "No. QwenWork (千问办公) es el asistente de trabajo e inicia sesión con OAuth. La aplicación de escritorio Qwen Chat y el cliente de escritorio 千问 aceptan la misma dirección del servidor con una clave de API en un encabezado, como se describe en la página de Qwen en mcpemails.com/es/docs/qwen."
+    },
+    {
+      "q": "¿Puede un administrador añadirlo para toda una organización?",
+      "a": "La consola de administración de QwenWork tiene una página Organization connectors donde un administrador añade un conector con Connector key, Service URL y Authorization method, que puede ser OAuth. Esta página trata la vía personal en la aplicación de escritorio."
+    },
+    {
+      "q": "¿Qué buzones puede alcanzar QwenWork de esta forma?",
+      "a": "Outlook.com y Microsoft 365 con el inicio de sesión de Microsoft, donde una cuenta del trabajo puede necesitar que un administrador de TI apruebe la aplicación una vez; Gmail, iCloud, Yahoo y Yandex con una contraseña de aplicación; Fastmail y Zoho con su propio inicio de sesión o con una contraseña de aplicación; QQ Mail y 163 Mail con el código de autorización (授权码) que emiten esos servicios; y cualquier otro buzón que hable IMAP y SMTP en los puertos estándar. QwenWork llama primero a inbox_list para descubrir cada buzón conectado y su id."
+    },
+    {
+      "q": "¿Puede QwenWork enviar correo sin que yo lo vea?",
+      "a": "Solo si tú lo permites. El envío depende del permiso send:email, así que una conexión aprobada como solo lectura no puede enviar nada. Además, un propietario o administrador del espacio de trabajo puede poner la Regla de envío de la bandeja en Revisar antes de enviar, y entonces cada envío espera hasta que una persona lo aprueba."
+    },
+    {
+      "q": "¿Se guarda mi correo en los servidores de MCPEmails?",
+      "a": "No. Cada mensaje se obtiene en vivo de tu proveedor para la solicitud que lo pidió y se entrega directamente a QwenWork. Solo se guarda el token OAuth o la contraseña de aplicación cifrados, en una única región de datos, Estocolmo, para que las llamadas futuras puedan autenticarse. Eliminar la bandeja en el panel, o revocar el acceso en tu proveedor, corta la conexión al instante."
+    }
+  ],
+  "ctaBand": {
+    "title": "Dale a QwenWork los buzones que ya usas",
+    "sub": "Un conector, un inicio de sesión. Una bandeja gratis para siempre, sin tarjeta."
+  }
+}

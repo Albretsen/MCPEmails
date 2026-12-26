@@ -1,0 +1,120 @@
+{
+  "_sources": [
+    "https://github.com/QwenLM/qwen-code/blob/main/docs/users/features/mcp.md (read 2026-12-26: qwen mcp add --transport http, /mcp, scopes and settings files, httpUrl and url, --header, untrusted folders, OAuth redirect and token storage, qwen mcp list and remove)",
+    "https://qwenlm.github.io/qwen-code-docs/en/users/features/mcp/ (the same guide on the docs site)",
+    "https://qwenlm.github.io/qwen-code-docs/en/users/features/channels/email/ (the Email channel: a dedicated mailbox for sending tasks to Qwen Code)",
+    "Qwen Code interface strings in the QwenLM/qwen-code repository (Authenticate, 认证)",
+    "Platform research report p07 and the platform plan, 2026-12-26 (command, sign-in steps, search terms)",
+    "apps/web/src/lib/clients/content/en/gemini-cli.json and manus.json (page model, shared limits and FAQ copy)",
+    "apps/web/src/lib/connect/content/zh/qq.json, netease-163.json and tencent-exmail.json (where each mailbox issues its authorization code or client password)"
+  ],
+  "meta": {
+    "title": "Qwen Codeでメールを使う：MCPコマンド1つで送受信",
+    "description": "コマンド1つでQwen Codeにメールボックスを追加できます。qwen mcp addを実行し、/mcpでAuthenticateを選ぶだけ。OAuthでログインするのでAPIキーは不要です。Gmail、Outlook、iCloud、IMAPに対応します。"
+  },
+  "hero": {
+    "eyebrow": "Qwen Code + メール",
+    "titleLine1": "Qwen Codeに受信トレイを",
+    "titleLine2": "MCPコマンド1つで",
+    "lead": "Qwen Codeに組み込みのEmailチャンネルは、専用のメールボックスにメールを書いてエージェントにタスクを送るためのものです。自分のメールを扱うツールをエージェントに与えるものではありません。MCPEmailsは、MCPサーバーとしてそのツールを提供します。Gmail、Outlook、iCloud、Yahoo、QQ、163、独自ドメイン、任意のIMAPサーバーを複数同時に接続でき、アクセス範囲はメールボックスごとに選べます。必要なら送信前の承認ステップも付けられます。",
+    "meta0": "受信トレイ1つはずっと無料",
+    "meta1": "OAuth認証、APIキー不要",
+    "meta2": "メールはその場で取得、保存はしません",
+    "answer": "Qwen Codeにメールを接続するには、ターミナルでqwen mcp add --transport http mcpemails https://mcpemails.com/api/mcp を実行します。次にqwenを起動して/mcpと入力し、新しいサーバーを選んでAuthenticateを選びます。ブラウザーでMCPEmailsのログインページが開くので、メールボックスと権限を選びます。APIキーは不要で、サーバーは~/.qwen/settings.jsonに保存され、すべてのプロジェクトで使えます。"
+  },
+  "method": {
+    "title": "Qwen Codeの接続方法：OAuth、APIキー不要",
+    "body": "Qwen CodeはリモートMCPサーバーのOAuthに<b>動的クライアント登録</b>で対応しているため、コマンドに含めるのは名前とURLだけです。<b>Authenticate</b>を選ぶと、Qwen Codeはブラウザーを開き、<code>http://localhost:7777/oauth/callback</code>で応答を待ちます。MCPEmailsの同意画面では、Read-only、Standard、Full access、Customのいずれかを、すべての受信トレイまたは特定の受信トレイに対して選びます。Qwen Codeはトークンを<code>~/.qwen/mcp-oauth-tokens.json</code>に保存し、期限が切れると更新します。接続はダッシュボードの「APIキー」に<code>OAuth:</code>とクライアント名の形で表示され、そこから取り消せます。"
+  },
+  "setup": [
+    {
+      "h": "無料アカウントを作成してメールボックスを接続",
+      "p": "mcpemails.comで新規登録し（カード登録は不要）、ダッシュボードの「受信トレイ」でメールボックスを接続します。受信トレイ1つはずっと無料です。"
+    },
+    {
+      "h": "コマンド1つでサーバーを追加",
+      "p": "<code>qwen mcp add --transport http mcpemails https://mcpemails.com/api/mcp</code>を実行します。このコマンドはユーザー設定の<code>~/.qwen/settings.json</code>に書き込むので、サーバーはすべてのプロジェクトで使えます。<code>--scope project</code>を付けると、代わりに現在のプロジェクトの<code>.qwen/settings.json</code>に書き込みます。"
+    },
+    {
+      "h": "Qwen Codeの中からログイン",
+      "p": "<code>qwen</code>を起動して<code>/mcp</code>と入力し、<code>mcpemails</code>を選んで<b>Authenticate</b>を選びます。ブラウザーでMCPEmailsが開きます。ログインし、アクセスレベルとQwen Codeが使える受信トレイを選んで承認します。"
+    },
+    {
+      "h": "確認して、メールについて聞く",
+      "p": "<code>qwen mcp list</code>でサーバーが表示されます。セッションの中で、受信トレイの一覧を出すよう、または失敗したビルドのログが載ったメールを探して返信の下書きを書くよう、Qwen Codeに頼んでみてください。"
+    }
+  ],
+  "gotchas": [
+    {
+      "h": "settings.jsonのフィールドはurlではなくhttpUrl",
+      "p": "設定ファイルを手で編集する場合、エントリは<code>{\"mcpServers\":{\"mcpemails\":{\"httpUrl\":\"https://mcpemails.com/api/mcp\"}}}</code>です。Qwen Codeでは<code>httpUrl</code>がStreamable HTTPを、<code>url</code>が古いSSEトランスポートを意味します。MCPEmailsはStreamable HTTPサーバーなので、フィールドは<code>httpUrl</code>でなければなりません。"
+    },
+    {
+      "h": "信頼していないフォルダーではMCPサーバーが読み込まれません",
+      "p": "信頼していないフォルダーでは、Qwen CodeのセッションはMCP接続をスキップします。ユーザースコープで保存したサーバーも対象です。メールのツールが見当たらない場合は、フォルダーが信頼済みかどうか確認してください。"
+    },
+    {
+      "h": "このマシンにブラウザーがない場合",
+      "p": "ログインはlocalhostに戻ってくるため、SSH経由やリモートマシンでは完了しません。その場合は、ダッシュボードの「APIキー」でAPIキーを作成し、代わりにヘッダー付きでサーバーを追加します：<code>qwen mcp add --transport http mcpemails https://mcpemails.com/api/mcp --header \"Authorization: Bearer mcpe_YOUR_API_KEY\"</code>。"
+    },
+    {
+      "h": "トークンの保存場所",
+      "p": "Qwen Codeは標準で、OAuthトークンを<code>~/.qwen/mcp-oauth-tokens.json</code>に、自分のユーザーアカウントだけが読めるプレーンテキストとして保存します。<code>QWEN_CODE_FORCE_ENCRYPTED_FILE_STORAGE=true</code>を設定すると、システムのキーチェーンがあればそれを、なければ暗号化したファイルを使います。"
+    },
+    {
+      "h": "Emailチャンネルは別の機能です",
+      "p": "Qwen CodeのEmailチャンネルは、専用のメールボックスをIMAPとSMTPで接続し、メールでエージェントにタスクを送ってプレーンテキストの返信を受け取るためのものです。つまり、エージェントと話すための手段です。MCPEmailsは、ふだん使っているメールボックスでメールを閲覧、検索、下書き作成、送信、整理するためのツールをエージェントに与えます。2つが互いに干渉することはありません。"
+    },
+    {
+      "h": "削除するには",
+      "p": "<code>qwen mcp remove mcpemails</code>でエントリを削除します。トークンが使えなくなるように、ダッシュボードの「APIキー」でも接続を取り消してください。"
+    }
+  ],
+  "limits": [
+    "リクエストのレート制限はプランごとに異なり、1分あたりFreeは60件、Personalは120件、Proは300件、Businessは1,000件です。各キーには1時間あたりと1日あたりの上限もあり、プランに応じて大きくなります。",
+    "MCP接続はリクエストとレスポンスだけで動作します。新着メールをアプリに自動で送り込むことはないため、新着メールがエージェントを自動で起動することはありません。届いたメールに反応するには、定期的にポーリングしてください。ProとBusinessでは、Webhookでワークフローやスクリプトを起動することもできます。",
+    "メールは呼び出しのたびにプロバイダーからその場で取得され、保存されることはありません。保存するのは暗号化したOAuthトークンまたはアプリ パスワードだけなので、トークンを取り消すかメールボックスのパスワードを変更すれば、アクセスはすぐに終わります。"
+  ],
+  "faq": [
+    {
+      "q": "Qwen Codeにメールを接続するには？",
+      "a": "<code>qwen mcp add --transport http mcpemails https://mcpemails.com/api/mcp</code>を実行し、<code>qwen</code>を起動して<code>/mcp</code>と入力し、<code>mcpemails</code>を選んでAuthenticateを選びます。ブラウザーでアクセスを承認すると、Qwen CodeはMCPEmailsに接続したメールボックスのメールを閲覧、検索、下書き作成、送信、整理できます。"
+    },
+    {
+      "q": "Qwen CodeにリモートMCPサーバーを追加するには？",
+      "a": "<code>qwen mcp add --transport http</code>に名前とサーバーのURLを付けて実行するか、<code>~/.qwen/settings.json</code>（すべてのプロジェクト）または<code>.qwen/settings.json</code>（1つのプロジェクト）のmcpServersにエントリを追加します。Streamable HTTPサーバーの場合、ファイル内のフィールドは<code>httpUrl</code>です。ログインが必要なサーバーは、<code>/mcp</code>ダイアログから認可します。"
+    },
+    {
+      "q": "Qwen Codeにメールのツールが表示されないのはなぜですか？",
+      "a": "確認する点は3つです。まず、サーバーにまだログインしていない場合です。<code>/mcp</code>と入力し、<code>mcpemails</code>を選んでAuthenticateを選びます。次に、フォルダーが信頼されていない場合で、Qwen CodeはMCPサーバーをスキップします。最後に、settings.jsonのエントリが<code>httpUrl</code>ではなく<code>url</code>になっている場合です。"
+    },
+    {
+      "q": "ブラウザーでのログインの代わりにAPIキーを使えますか？",
+      "a": "はい。ダッシュボードの「APIキー」で必要なスコープだけを付けたキーを作成し、サーバーを追加するときに<code>--header \"Authorization: Bearer mcpe_YOUR_API_KEY\"</code>で渡します。SSHセッション、コンテナーなど、ブラウザーのないマシンではこの方法を使います。"
+    },
+    {
+      "q": "Qwen CodeのEmailチャンネルとは何が違いますか？",
+      "a": "Emailチャンネルはエージェント用の受信トレイです。専用のメールボックスにメールを書くと、Qwen Codeがメールで答えます。MCPEmailsはその逆の方向です。スレッドの検索、返信の下書き、メッセージの整理など、自分のメールボックスで作業するためのツールをQwen Codeに与えます。"
+    },
+    {
+      "q": "同じ設定はQwen ChatやQwenWorkでも使えますか？",
+      "a": "いいえ、アプリごとに設定が異なります。Qwen Chatのデスクトップアプリと千问のデスクトップクライアントでは、APIキーを入れたJSONエントリを使います。手順はQwenのページ（mcpemails.com/ja/docs/qwen）にあります。QwenWorkはConnectorsページからOAuthでログインします。手順はQwenWorkのページ（mcpemails.com/ja/docs/qwenwork）にあります。"
+    },
+    {
+      "q": "この方法でQwen Codeが使えるメールボックスは？",
+      "a": "Outlook.comとMicrosoft 365は「Microsoftでサインイン」で接続します（職場アカウントでは、IT管理者による一度きりのアプリ承認が必要な場合があります）。Gmail、iCloud、Yahoo、Yandexはアプリ パスワードで、FastmailとZohoはそれぞれのログインまたはアプリ パスワードで、QQメールと163メールは各サービスが発行する認証コード（授权码）で接続します。標準ポートでIMAPとSMTPに対応するその他のメールボックスも使えます。Qwen Codeは最初にinbox_listを呼び出して、接続済みのすべてのメールボックスとそのIDを取得します。"
+    },
+    {
+      "q": "Qwen Codeが私の知らないうちにメールを送信することはありますか？",
+      "a": "許可した場合に限ります。送信にはsend:emailスコープが必要なので、読み取り専用として承認した接続では一切送信できません。さらに、ワークスペースのオーナーまたは管理者は、受信トレイの「送信ルール」を「送信前に確認」に設定できます。その場合、送信はどれも人が承認するまで保留されます。"
+    },
+    {
+      "q": "メールはサーバーに保存されますか？",
+      "a": "いいえ。メッセージはすべて、それを求めたリクエストのためにプロバイダーからその場で取得され、そのままQwen Codeに渡されます。保存するのは、以降の呼び出しで認証するための暗号化したOAuthトークンまたはアプリ パスワードだけで、保存先のデータリージョンはストックホルムの1か所です。ダッシュボードで受信トレイを削除するか、プロバイダー側でアクセスを取り消せば、接続はすぐに切れます。"
+    }
+  ],
+  "ctaBand": {
+    "title": "いつものメールボックスをQwen Codeに",
+    "sub": "コマンド1つ、ログイン1回。受信トレイ1つはずっと無料、カード登録は不要です。"
+  }
+}

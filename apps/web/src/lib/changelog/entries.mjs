@@ -43,6 +43,27 @@ export const KINDS = ['added', 'improved', 'fixed', 'changed'];
 /** @type {{ date: string, kind: 'added'|'improved'|'fixed'|'changed', title: string, body: string }[]} */
 export const ENTRIES = [
   {
+    date: '2026-12-27',
+    kind: 'fixed',
+    title: 'Yahoo Mail addresses from Taiwan, Hong Kong and more of Asia are recognised',
+    body:
+      "The email settings lookup now recognises Yahoo Mail addresses from Taiwan, Hong Kong, Singapore and other countries in Asia, shows Yahoo's servers and says that Yahoo needs an app password. Before, it found no settings for an address such as name@yahoo.com.tw.",
+  },
+  {
+    date: '2026-12-26',
+    kind: 'fixed',
+    title: 'Perplexity Enterprise and the GitHub Copilot app can connect',
+    body:
+      'The enterprise version of Perplexity and the GitHub Copilot app now get the approval page when they connect and return to the app afterwards, and the page shows WorkBuddy, TRAE and Grok Bot under their own names. Before, Perplexity Enterprise and the Copilot app were refused with an error about the address, and Grok Bot, for example, appeared as "Cursor".',
+  },
+  {
+    date: '2026-12-26',
+    kind: 'added',
+    title: 'Setup guides and connect buttons for more AI assistants',
+    body:
+      'Kimi, WorkBuddy, Doubao, DeepSeek Harness, QwenWork, Qwen, Qwen Code, TRAE and Cherry Studio now have their own setup guides. For Kimi, TRAE and Gemini a button opens the app with the MCPEmails details filled in, and for the others you copy the server address, configuration or command from the same place.',
+  },
+  {
     date: '2026-12-26',
     kind: 'fixed',
     title: 'Searching QQ Mail in Chinese finds the right emails',

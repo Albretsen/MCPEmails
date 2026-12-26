@@ -1,0 +1,99 @@
+{
+  "_sources": [
+    "apps/web/components/dashboard/Pages.jsx (MCP_CLIENTS) + apps/web/messages/en/dashboard.json (clients.*)",
+    "apps/web/app/.well-known/oauth-authorization-server/route.ts",
+    "https://docs.x.ai/grok/connectors",
+    "https://docs.x.ai/grok/connector-management",
+    "https://docs.x.ai/grok/connectors/custom-mcp-tunneling",
+    "Production oauth_clients rows: Grok registers itself by RFC 7591 with redirect URI https://grok.com/connectors-oauth-exchange-code/ and completes the token exchange (checked 2026-10-24)"
+  ],
+  "meta": {
+    "title": "Grok 连接邮箱：自定义 MCP 连接器设置",
+    "description": "把自己的邮箱添加为 Grok 的自定义 MCP 连接器。在 grok.com 粘贴一个地址，OAuth 登录后，Grok 就能读取、搜索、发送和定时发送 Outlook、Gmail、QQ邮箱和 163 邮箱里的邮件。1 个邮箱免费。"
+  },
+  "hero": {
+    "eyebrow": "Grok + 邮箱",
+    "titleLine1": "把邮箱连接到 Grok",
+    "titleLine2": "用自定义 MCP 连接器",
+    "lead": "在 grok.com 的 Connectors 里添加一个地址，Grok 就能读取、搜索、发送、回复、转发、定时发送和整理你所有已连接邮箱里的邮件，包括 Outlook、Gmail、QQ邮箱、163 邮箱和其他 IMAP 邮箱。",
+    "meta0": "1 个邮箱永久免费",
+    "meta1": "OAuth 登录，不需要 API 密钥",
+    "meta2": "邮件实时读取，从不存储",
+    "answer": "打开 grok.com/connectors，点击“New Connector”，选择“Custom”，填写名称，把 https://mcpemails.com/api/mcp 粘贴为服务器地址并保存。Grok 会弹出 MCPEmails 的登录窗口，登录后批准权限范围就可以了，不需要 API 密钥。在 Grok Business 和 Enterprise 里，要先由团队管理员在管理后台添加这个服务器。"
+  },
+  "method": {
+    "title": "Grok 怎样连接：OAuth 登录，不需要 API 密钥",
+    "body": "Grok 对这个服务器走标准的 MCP OAuth 流程。它通过 <b>RFC 7591 动态客户端注册</b>登记自己，所以不用创建 client ID；授权用的是 <b>OAuth 授权码加 PKCE</b>（S256）。整个过程不传输客户端密钥，令牌只包含你在授权页面上批准的权限范围。访问令牌一小时后过期，会自动刷新。这个连接显示在控制台的“API 密钥”页面，名称是 <code>OAuth:</code> 加客户端名称，可以在那里撤销。"
+  },
+  "setup": [
+    {
+      "h": "注册免费账户并连接邮箱",
+      "p": "在 mcpemails.com 注册，不需要银行卡，然后在控制台的“邮箱”页面连接你的邮箱：Outlook 用 Microsoft 账户登录，QQ邮箱和 163 邮箱填授权码。1 个邮箱永久免费。"
+    },
+    {
+      "h": "打开 grok.com 的 Connectors",
+      "p": "登录 Grok，在电脑的浏览器里打开 <code>grok.com/connectors</code>。"
+    },
+    {
+      "h": "添加自定义连接器",
+      "p": "点击 <b>New Connector</b>，选择 <b>Custom</b>。填写名称（必填），比如 MCPEmails，把 <code>https://mcpemails.com/api/mcp</code> 粘贴到服务器地址一栏。Headers 是选填项，留空，然后点击 <b>Add MCP</b> 保存（有的版本里这个按钮叫 <b>Add Connector</b>）。"
+    },
+    {
+      "h": "登录并批准",
+      "p": "保存后 Grok 会弹出 MCPEmails 的登录窗口。登录，选好交给 Grok 的权限范围并允许。之后 Grok 会读取这个服务器提供的工具。如果没有看到窗口，请允许浏览器为 grok.com 弹出窗口。"
+    },
+    {
+      "h": "问问你的邮件",
+      "p": "新建一个对话，问“我连接了哪些邮箱？”或者“总结一下我的未读邮件”。问题和某个连接器有关时，Grok 会使用它的工具。"
+    }
+  ],
+  "gotchas": [
+    {
+      "h": "Business 和 Enterprise 要先由管理员添加",
+      "p": "在 Grok Business 和 Enterprise 套餐里，团队管理员添加之前，成员不能自己添加这个服务器。管理员登录 <code>console.x.ai</code>，选择团队，打开 <b>Grok Business</b> → <b>Connectors</b>，点击 <b>+ Add Connector</b>，选择 <b>Other</b>，填入 <code>https://mcpemails.com/api/mcp</code>。这需要 Team Read-Write 权限。之后每位成员在 <code>grok.com/connectors</code> 里连接自己的 MCPEmails 账户。"
+    },
+    {
+      "h": "在电脑的浏览器里添加",
+      "p": "Grok 的文档只说明了在 <code>grok.com/connectors</code> 添加自定义连接器，没有给出 iOS 和 Android 应用里的步骤。请在电脑的浏览器里添加。"
+    },
+    {
+      "h": "只读是可以选的，而且常常适合先选它",
+      "p": "在授权页面上，可以只给 Grok <code>read:email</code> 和 <code>search:email</code>。这足够分类、总结和查找邮件，也排除了所有不可撤回的操作，你可以之后再决定要不要放宽。如果给了 <code>send:email</code>，工作区所有者或管理员可以把“发送规则”设为“发送前审批”，每一次发送都要等有人批准。"
+    }
+  ],
+  "limits": [
+    "请求按套餐限速：免费版每分钟 60 次，Personal 120 次，Pro 300 次，Business 1,000 次。每个密钥还有每小时和每天的上限，随套餐提高。",
+    "MCP 连接只有请求和响应，不会把新邮件推送给应用，所以新邮件到达时不会唤醒智能体。要处理新到的邮件，可以定时查询；Pro 和 Business 套餐还可以用 Webhook 启动工作流或脚本。",
+    "每次调用都从邮箱服务商实时读取邮件，从不存储。我们只保存加密后的 OAuth 令牌、授权码或应用专用密码，所以撤销令牌或修改邮箱密码后，访问立即终止。"
+  ],
+  "faq": [
+    {
+      "q": "Grok 怎么连接邮箱？",
+      "a": "打开 grok.com/connectors，点击“New Connector”，选择“Custom”，填写名称，粘贴 https://mcpemails.com/api/mcp 并保存，然后在弹出的窗口里登录 MCPEmails，批准权限范围。之后 Grok 就有了读取、搜索、发送、回复、转发、整理和定时发送邮件的工具。"
+    },
+    {
+      "q": "Grok 需要 API 密钥吗？",
+      "a": "不需要。添加连接器时 Grok 会走 OAuth 流程，不用往 Grok 里粘贴任何密钥。API 密钥是给其他不支持 OAuth 的客户端准备的。"
+    },
+    {
+      "q": "这和 Grok 自带的 Gmail 连接器是一回事吗？",
+      "a": "不是。Grok 自带的 Gmail 和 Outlook 连接器各自只连接这一家邮箱，按 Grok 的文档，Outlook 连接器面向工作或学校账户。MCPEmails 是自定义连接器，一个连接里可以有 Outlook、Microsoft 365、Gmail、iCloud、Fastmail、Yahoo、Zoho、Yandex、QQ邮箱、163 邮箱和任意 IMAP 邮箱，权限范围由你选择，发信还可以先等你批准。"
+    },
+    {
+      "q": "Grok 这样能用哪些邮箱？",
+      "a": "Outlook.com 和 Microsoft 365 用 Microsoft 账户登录，工作账户可能需要 IT 管理员批准一次。Gmail、iCloud、Yahoo 和 Yandex 用应用专用密码，Fastmail 和 Zoho 用各自的登录方式或应用专用密码。QQ邮箱和 163 邮箱填授权码，腾讯企业邮箱用邮箱密码或客户端专用密码。其他在标准端口上支持 IMAP 和 SMTP 的邮箱也可以连接。这些邮箱都通过同一个连接交给 Grok：它会先调用 inbox_list，找到所有已连接的邮箱和它们的 id，不用粘贴任何 id。"
+    },
+    {
+      "q": "Grok 会不会不经我同意就发邮件？",
+      "a": "只有你允许才会。发信需要 send:email 权限，没有这项权限的连接不能发信。工作区所有者或管理员还可以把邮箱的“发送规则”设为“发送前审批”，之后每一次发送都会等有人批准才发出。"
+    },
+    {
+      "q": "我的邮件会存储在你们的服务器上吗？",
+      "a": "不会。每封邮件都是在收到请求时从邮箱服务商实时读取，直接交给 Grok。我们只保存加密后的 OAuth 令牌、授权码或应用专用密码，存放在斯德哥尔摩的数据区域，用来完成之后的登录。在控制台删除邮箱，或者在邮箱服务商那里撤销访问，连接立即终止。"
+    }
+  ],
+  "ctaBand": {
+    "title": "让 Grok 用上你现有的邮箱",
+    "sub": "一个地址，一次登录。1 个邮箱永久免费，不需要银行卡。"
+  }
+}

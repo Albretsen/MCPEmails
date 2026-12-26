@@ -1907,6 +1907,8 @@ function DashboardInner({ repairId = null, taskView = false, invoiceSetup = fals
         <ConnectModal
           taskView={taskView}
           reconnect={reconnectInbox}
+          account={user?.email ?? null}
+          inboxes={inboxes}
           onClose={() => { setShowConnect(false); setReconnectInbox(null); setConnectPreselect(null); setConnectEntry(null); setConnectNotice(null); }}
           returnNotice={reconnectInbox == null ? connectNotice : null}
           showNextStepAfterConnect={!taskView && route !== 'invoices' && reconnectInbox == null && inboxes.length === 0 && !chatReturn}

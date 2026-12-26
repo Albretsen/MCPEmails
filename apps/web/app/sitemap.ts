@@ -91,6 +91,11 @@ function providerLastModified(p: ReturnType<typeof releasedProviders>[number]): 
   return [probed, edited ?? '', setupUpdated].sort().pop()!;
 }
 
+const CLIENTS_UPDATED_DEC_26 = new Set([
+  'kimi', 'workbuddy', 'doubao', 'deepseek', 'qwenwork', 'qwen', 'qwen-code', 'trae', 'cherry-studio',
+  'codex', 'openclaw', 'cowork', 'gemini', 'grok', 'perplexity', 'muse', 'hermes', 'chatgpt',
+]);
+
 export default function sitemap(): MetadataRoute.Sitemap {
   // The two hubs list their children, so their content changes whenever a
   // child is added: the blog index with each post, the /connect hub with each
@@ -177,11 +182,12 @@ export default function sitemap(): MetadataRoute.Sitemap {
   // comparison is English-only by design.
   const partialLocaleEntries: MetadataRoute.Sitemap = [
     ...organizerPaths.map(path => ({ path, lastModified: '2026-12-21', priority: 0.8, locales: organizerLocales })),
-    { path: '/docs/clients', lastModified: '2026-12-13', priority: 0.9, locales: clientHubLocales() },
-    // 2026-12-22: every client page but Muse was corrected on webhooks and limits.
+    { path: '/docs/clients', lastModified: '2026-12-26', priority: 0.9, locales: clientHubLocales() },
+    // 2026-12-22: the client pages were corrected on webhooks and limits.
+    // 2026-12-26: nine new pages, eight now in Chinese too, and connect buttons.
     ...CLIENTS.map((c) => ({
       path: `/docs/${c.slug}`,
-      lastModified: c.slug === 'muse' ? '2026-12-13' : '2026-12-22',
+      lastModified: CLIENTS_UPDATED_DEC_26.has(c.slug) ? '2026-12-26' : '2026-12-22',
       priority: 0.8,
       locales: c.locales,
     })),

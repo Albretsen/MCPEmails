@@ -27,7 +27,6 @@ test('the Gmail data-use notice sits directly before Connect with Google', async
     }))));
   t.after(async () => { await view.unmount(); globalThis.fetch = previousFetch; });
   const button = (text) => [...view.container.querySelectorAll('button')].find(b => b.textContent.trim() === text);
-  if (!button(connect.gmailOauthToggle)) await flush(async () => { button(connect.enterCredentials).click(); });
   await waitFor(() => button(connect.gmailOauthToggle), { message: 'the Google sign-in toggle' });
   await flush(async () => { button(connect.gmailOauthToggle).click(); });
 

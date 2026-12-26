@@ -26,10 +26,9 @@ const PARTIAL_PAGES = new Map([
     ['en nb es fr zh ko', '/connect/naver /connect/daum'],
     ['en nb es fr zh de', '/connect/ionos /connect/gmx /connect/web-de /connect/t-online'],
     ['en nb es fr zh de pt ja it', '/connect/office365'],
-    ['en nb es fr de pt ja', '/docs/muse'],
     [
       'en nb es fr zh de pt ja',
-      '/docs/claude-code /docs/cursor /docs/vscode /docs/cline /docs/windsurf /docs/gemini-cli /docs/zed /docs/jetbrains /docs/raycast /docs/warp /docs/curl',
+      '/docs/muse /docs/claude-code /docs/cursor /docs/vscode /docs/cline /docs/windsurf /docs/gemini-cli /docs/zed /docs/jetbrains /docs/raycast /docs/warp /docs/curl',
     ],
   ].flatMap(([locales, paths]) => paths.split(' ').map((path) => [path, locales.split(' ')])),
 ]);
