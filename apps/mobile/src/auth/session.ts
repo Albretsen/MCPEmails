@@ -1,6 +1,6 @@
 import type { ReadSummary } from '../attention/account.ts';
 import { NotAsked } from './accountTransport.ts';
-import { AuthError, InvalidSession, type Session } from './api.ts';
+import { AuthError, InvalidSession, Refused, type Session } from './api.ts';
 import type { localAuth } from './localAuth.ts';
 
 export type Saved = Pick<Session, 'refresh' | 'id'> & { lock: boolean; verifyDecisions?: true; apple?: true };
@@ -12,6 +12,8 @@ type State = {
   userId: string | null;
   email: string | null;
   error: string | null;
+  /** The server said no to the password. False when it couldn't be asked. */
+  refused: boolean;
   lockEnabled: boolean;
   verifyDecisions: boolean;
   freshSignIn: boolean;
@@ -29,8 +31,8 @@ export type Device = {
   verify(): Promise<boolean>;
 };
 
-const initial: State = { submittingMethod: null, status: 'restoring', userId: null, email: null, error: null, lockEnabled: false, verifyDecisions: false, freshSignIn: false, newAccount: false, away: false, resumed: false };
-const unavailable = 'Can’t reach the server. Check your connection and try again.';
+const initial: State = { submittingMethod: null, status: 'restoring', userId: null, email: null, error: null, refused: false, lockEnabled: false, verifyDecisions: false, freshSignIn: false, newAccount: false, away: false, resumed: false };
+const unavailable = 'Couldn’t reach MCPEmails. Check your connection and try again.';
 function storageError(error: unknown) {
   // Expo wraps errSecMissingEntitlement in ERR_KEY_CHAIN. Unlocking cannot
   // repair signing errors. Never show the raw exception or keychain values.
@@ -71,14 +73,14 @@ export function createSession(api: typeof localAuth, device: Device, read?: Read
   let steadyAt: number | undefined;
   const listeners = new Set<() => void>();
   function update(status: State['status'], error: string | null = null, lock = state.lockEnabled,
-    submittingMethod: Method | null = null) {
+    submittingMethod: Method | null = null, refused = false) {
     // Once sign-out is requested no earlier operation can expose the account.
     if (logout && status !== 'signingOut') return;
     // Only interactive authentication transitions directly from submitting.
     // This event never enters storage, even if the app closes before consumption.
     const freshSignIn = state.status === 'submitting' && status === 'signedIn' && backgroundAt === null;
     const account = status === 'signedIn' ? active : null;
-    state = { status, verifyDecisions: requireVerification, submittingMethod, error, freshSignIn, lockEnabled: lock,
+    state = { status, verifyDecisions: requireVerification, submittingMethod, error, refused, freshSignIn, lockEnabled: lock,
       away: status === 'locked' && backgroundAt !== null,
       resumed: status === 'signedIn' && (state.status === 'locked' || state.status === 'signedIn' && state.resumed),
       newAccount: state.status === 'submitting' && account?.newAccount === true,
@@ -210,7 +212,8 @@ export function createSession(api: typeof localAuth, device: Device, read?: Read
         session = await start();
         if (!session) return update('signedOut');
       } catch (error) {
-        return update('signedOut', error instanceof AuthError ? error.message : unavailable);
+        return update('signedOut', error instanceof AuthError ? error.message : unavailable,
+          state.lockEnabled, null, error instanceof Refused);
       }
       await persist(session, false);
     });

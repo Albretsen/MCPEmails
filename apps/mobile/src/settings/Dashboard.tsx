@@ -379,11 +379,11 @@ export function Dashboard({ auth, joined, guide, switchAccount, onReady, consent
                     ? () => navigation.push('Setup', approvals) : undefined}
                   connect={live && canConnect ? () => browser.start('inbox', inner.isFocused) : undefined}
                   setup={live ? () => navigation.navigate('Assistants') : undefined}
-                  open={item => {
+                  open={(item, edit) => {
                     const { id, createdAt, mailboxId } = item;
                     const key = { id, createdAt, mailboxId, kind: 'send' as const };
                     if (item.kind === 'failed' && activityEntry(data, key)) inner.navigate('History', key);
-                    else navigation.navigate('Request', approvalKey(item));
+                    else navigation.navigate('Request', { ...approvalKey(item), edit });
                   }} />}
               </AttentionStack.Screen>
               <AttentionStack.Screen name="History" options={{ title: t('Details') }}>{history}</AttentionStack.Screen>

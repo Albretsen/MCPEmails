@@ -3,7 +3,7 @@ import { localAuth } from '../src/auth/localAuth.ts';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createSession, type Saved } from '../src/auth/session.ts';
-import { InvalidSession } from '../src/auth/api.ts';
+import { AuthError, InvalidSession, Refused } from '../src/auth/api.ts';
 
 const hour = 3600_000;
 const account = { id: '1', email: 'test@example.com', refresh: 'one', access: 'short', expiresAt: hour };
@@ -710,4 +710,31 @@ test('a decision isn’t told behind the lock any longer than a return would ope
   // The same person is back.
   await c.unlock();
   assert.equal(await c.account(async id => id, account.id), account.id);
+});
+
+test('a refused password is told apart from one nobody could check, until the next step', async () => {
+  const f = setup();
+  f.saved = null;
+  const c = f.controller;
+  await c.retry();
+  const refused: boolean[] = [];
+  c.subscribe(() => refused.push(c.snapshot().refused));
+  const answer = (error: Error | null) => { f.api.authenticate = async () => { if (error) throw error; return account; }; };
+  const attempt = async (error: Error | null) => { answer(error); await c.signIn(account.email, 'discarded'); return c.snapshot(); };
+
+  assert.deepEqual(await attempt(new Refused('No')).then(s => [s.status, s.error, s.refused]), ['signedOut', 'No', true]);
+  c.clearError();
+  assert.deepEqual([c.snapshot().error, c.snapshot().refused], [null, false]);
+  // Too many attempts, a sign-up that failed, and no connection: what was typed may be right.
+  for (const error of [new AuthError('Wait'), new Error('offline')]) {
+    await attempt(new Refused('No'));
+    refused.length = 0;
+    assert.equal((await attempt(error)).refused, false);
+    assert.deepEqual(refused, [false, false]);
+  }
+  await attempt(new Refused('No'));
+  const last = await attempt(null);
+  assert.deepEqual([last.status, last.error, last.refused], ['signedIn', null, false]);
+  // Nothing of the password is kept anywhere.
+  assert.doesNotMatch(JSON.stringify([c.snapshot(), f.saved]), /discarded/);
 });
