@@ -147,9 +147,9 @@ function Card({ banner, leaving, finished, dismiss, open, lease }: Actions & {
             <SymbolView name={{ ios: 'paperplane.fill', android: 'send' }} size={21} tintColor={air.blue} />
           </View>
           <View style={topCard.copy}>
-            <Text numberOfLines={lines + 1} {...cardText(title, 16, room, most)} style={[topCard.title, { color: air.ink }]} />
-            <Text numberOfLines={lines} {...cardText(line, 14, room, most)} style={[topCard.line, { color: air.body }]} />
-            {!!inbox && <Text testID="notification-inbox" numberOfLines={lines} {...cardText(inbox, 13, room, most)} style={[s.inbox, { color: air.muted }]} />}
+            <Text numberOfLines={lines + 1} {...cardText(title, 16, room, most, fontScale)} style={[topCard.title, { color: air.ink }]} />
+            <Text numberOfLines={lines} {...cardText(line, 14, room, most, fontScale)} style={[topCard.line, { color: air.body }]} />
+            {!!inbox && <Text testID="notification-inbox" numberOfLines={lines} {...cardText(inbox, 13, room, most, fontScale)} style={[s.inbox, { color: air.muted }]} />}
           </View>
         </Touch>
         <Touch disabled={leaving} accessibilityRole="button" testID="dismiss-notification" accessibilityLabel={t('Dismiss notification')}

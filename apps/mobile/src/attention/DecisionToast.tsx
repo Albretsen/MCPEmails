@@ -148,10 +148,10 @@ function Panel({ card: { id, title, message, phase, open }, side }: { card: Card
       <SymbolView name={icon} size={22} tintColor={air[color]} />
     </Animated.View>
     <View style={topCard.copy}>
-      <Animated.Text key={heading} entering={swap} testID="decision-result" {...cardText(heading, 16, wide, most)} style={[topCard.title, { color: air.ink }]} />
+      <Animated.Text key={heading} entering={swap} testID="decision-result" {...cardText(heading, 16, wide, most, window.fontScale)} style={[topCard.title, { color: air.ink }]} />
       {/* As large with a button beside it as without: it stays when the button goes. */}
-      {!!title && <Text testID="decision-title" numberOfLines={lines} {...cardText(title, 14, room, most)} style={[topCard.line, { color: air.body }]} />}
-      {!!reason && <Text testID="decision-reason" {...cardText(reason, 14, wide, most)} style={[topCard.line, { color: air.body }]} />}
+      {!!title && <Text testID="decision-title" numberOfLines={lines} {...cardText(title, 14, room, most, window.fontScale)} style={[topCard.line, { color: air.body }]} />}
+      {!!reason && <Text testID="decision-reason" {...cardText(reason, 14, wide, most, window.fontScale)} style={[topCard.line, { color: air.body }]} />}
     </View>
   </>;
   const read = {

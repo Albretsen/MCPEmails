@@ -111,6 +111,8 @@ What the app looks up by itself is never talked about, also when it can't. Only 
 The phone's largest setting makes text 3.6 times as large. Nothing is cut off and no word is broken. The measures are in `src/ui/scale.ts` and `src/ui/bars.ts`, with tests.
 
 - **Text** grows without a limit. A title, a button or a line of a row stops growing before one of its words would break, and at 60 points. Use `Words` for those (`src/ui/Words.tsx`).
+- **The title of a page** gets 1.6 times as large at most, or it would push the page out of sight, and the line above it twice, so it stays the smaller one (`titleGrows` and `aboveTitle` in `src/settings/Rows.tsx`).
+- **A sentence of the app** that can take more than one line is a `Sentence`. It never leaves a short word alone on the last one.
 - **An address** goes on below after its “@” or a dot.
 - **An icon** grows with the text beside it, up to 1.6 times. `src/ui/Symbol.tsx` does that by itself.
 - **Side by side** becomes one below the other from 1.55 times on, or as soon as the words don't fit.
