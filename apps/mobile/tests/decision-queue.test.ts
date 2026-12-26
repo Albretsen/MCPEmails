@@ -818,6 +818,24 @@ test('what belongs to an approval happens after the yes, before the app may be s
   assert.deepEqual(q.list(), []);
 });
 
+test('what failed behind the app lock is opened from its card after it', async () => {
+  const [a, b] = [item(1), item(2)];
+  const p = phone([a, b]);
+  p.server.before = path => { if (path === '/settings/approval') throw failure(409, 'changed'); };
+  p.decide('approve', [a]);
+  // The lock takes the screens away. After it there are new ones.
+  p.detach();
+  await p.pass(times.open);
+  assert.equal(p.card(), 'Couldn’t approve\nChanged since you looked');
+  const open = p.undo.get()!.open!;
+  // Not from the lock itself.
+  open();
+  assert.deepEqual(p.opened, []);
+  p.queue.attach({ owner: p.owner, open: target => { p.opened.push(target); }, refresh() {} });
+  open();
+  assert.deepEqual(p.opened, [{ item: a }]);
+});
+
 test('the pages of another workspace aren’t opened from its card', async () => {
   const a = item(1);
   const p = phone([a]);

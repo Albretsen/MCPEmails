@@ -83,7 +83,7 @@ Approve and Reject happen at the tap. Nobody is asked “Approve?” and nobody 
 4. **Then the server is told** (`decisionQueue.ts`, a plain module with tests). One decision goes after another, with the exact `id`, `mailboxId`, `createdAt` and `revision` that were on screen at the tap. The server refuses any other version, so words nobody has seen are never approved.
 5. **The card follows the email**: Sending…, then Sent once Activity has the send, or Scheduled for tomorrow, 09:00. After a rejection it just leaves. The test server sends nothing, and the card says so.
 
-**When it didn't work** the request is back in the list. The card says why (`troubleText` in `batch.ts`), stays until it is closed, and opens the request.
+**When it didn't work** the request is back in the list. The card says why (`troubleText` in `batch.ts`), stays until it is closed, and opens the request, also when the app was locked in the meantime.
 
 **Without an answer** it is tried again by itself for ten minutes, and the app never says that it is offline. An answer that was lost is looked up in the account first. It is only asked again while the request still waits as it was. After ten minutes the request comes back with a card.
 

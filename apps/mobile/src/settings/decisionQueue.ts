@@ -91,6 +91,8 @@ export function createDecisions({ undo, agreed, trouble, clock = real }: Ports) 
   }
   const changed = () => listeners.forEach(notify => notify());
   const screenOf = (owner: Owner) => [...screens].find(screen => sameOwner(screen.owner, owner));
+  /** Behind the app lock there are no pages, so the tap looks for them. Those of another workspace are no use to it. */
+  const opens = (owner: Owner, target: Target) => screenOf(owner) || !screens.size ? () => screenOf(owner)?.open(target) : undefined;
 
   /** The account without what was decided here. With `told`, only without what the server has agreed to. */
   function without(request: Request, data: AppData | undefined, told: boolean) {
@@ -232,7 +234,7 @@ export function createDecisions({ undo, agreed, trouble, clock = real }: Ports) 
         const later = ends.flatMap(end => 'later' in end! ? [end.later] : []);
         const failed = ends.flatMap(end => 'failed' in end! ? [end.failed] : []);
         if (failed.length) trouble();
-        const open = failed.length === 1 && screenOf(owner) ? () => screenOf(owner)?.open({ entry: failed[0] }) : undefined;
+        const open = failed.length === 1 ? opens(owner, { entry: failed[0] }) : undefined;
         if (items.length === 1) return finish(failed.length ? { message: unsent(failed[0]), failed: true, open }
           : later.length ? { message: t('Scheduled for {time}', { time: moment(later[0], new Date(), true) }) } : sent ? { message: t('Sent') } : undefined);
         const message = [sent && t('{count} sent', { count: sent }), later.length && t('{count} scheduled', { count: later.length }),
@@ -273,9 +275,7 @@ export function createDecisions({ undo, agreed, trouble, clock = real }: Ports) 
     if (back.length) {
       trouble();
       told();
-      const [item] = back;
-      return { message: troubleText(action, outcomes), failed: true,
-        open: back.length === 1 && screenOf(owner) ? () => screenOf(owner)?.open({ item }) : undefined };
+      return { message: troubleText(action, outcomes), failed: true, open: back.length === 1 ? opens(owner, { item: back[0] }) : undefined };
     }
     // Looked up late, the answer can already show that an email wasn't sent. The card says that next.
     const { latest } = result;
