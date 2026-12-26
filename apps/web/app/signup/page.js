@@ -12,10 +12,14 @@ import {
 } from '@/lib/connect/intent-carry.mjs';
 import { authorizeSignupContext } from '@/lib/onboarding/clients.mjs';
 import { authPageMetadata } from '@/i18n/auth-page-metadata';
+import { requestLanguage } from '@/i18n/request-language';
+import { countryFromHeaders } from '@/lib/acquisition-country.mjs';
+import { emailFormLeads } from '@/lib/auth/signin-order.mjs';
+import { headers } from 'next/headers';
 
-/** Title and description in the language the visitor was reading (`?lang=`), else English. */
+/** Title and description in the language the visitor was reading (`?lang=`), else the browser's, else English. */
 export async function generateMetadata({ searchParams }) {
-  return authPageMetadata(await searchParams, 'signup');
+  return authPageMetadata(await searchParams, 'signup', await requestLanguage());
 }
 
 /**
@@ -43,6 +47,9 @@ export default async function SignupPage({ searchParams }) {
   // its OAuth redirect_uri or client_id, so the page is not a dead end.
   const authorizing = authorizeSignupContext(safeRedirect);
 
+  // Where Google's sign-in page does not load, the email form comes first.
+  const emailFirst = emailFormLeads(countryFromHeaders(await headers()));
+
   if (safeRedirect?.startsWith('/authorize?')) {
     const entry = new URL('/signup', 'https://mcpemails.com');
     entry.searchParams.set('redirect', safeRedirect);
@@ -52,5 +59,5 @@ export default async function SignupPage({ searchParams }) {
     }
   }
 
-  return <SignupApp pilot={process.env.AIR_HOME_PILOT === 'enabled' || process.env.AIR_JOURNEY_RELEASE === 'enabled'} redirectTo={safeRedirect} connectProvider={connectProvider} connectClient={connectClient} authorizing={authorizing} />;
+  return <SignupApp pilot={process.env.AIR_HOME_PILOT === 'enabled' || process.env.AIR_JOURNEY_RELEASE === 'enabled'} redirectTo={safeRedirect} connectProvider={connectProvider} connectClient={connectClient} authorizing={authorizing} emailFirst={emailFirst} />;
 }

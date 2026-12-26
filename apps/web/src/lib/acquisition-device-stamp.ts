@@ -17,7 +17,8 @@ import { sanitizedDevice } from '@/lib/acquisition-device.mjs';
  *     signUp() goes from the browser straight to Supabase and the browser then
  *     loads /dashboard; no request of ours sees the signup itself, and
  *     /auth/callback is never visited. Same place and same reasoning as
- *     stampAcquisitionSegment. A magic-link account made from the login page
+ *     stampAcquisitionSegment. A signup that started in an AI app returns to
+ *     the consent screen instead (/authorize), which writes it the same way. A magic-link account made from the login page
  *     has the `email` provider too and is caught here if the link is opened
  *     inside the window.
  *
@@ -47,9 +48,9 @@ import { sanitizedDevice } from '@/lib/acquisition-device.mjs';
 export const DEVICE_STAMP_WINDOW_MS = 10 * 60 * 1000;
 
 /**
- * The dashboard's gate: a password (or magic-link) account that is minutes
- * old. OAuth accounts are left to /auth/callback, so each signup method has
- * exactly one place that writes.
+ * The gate on the dashboard and on the consent screen: a password (or
+ * magic-link) account that is minutes old. OAuth accounts are left to
+ * /auth/callback.
  */
 export function shouldStampDeviceOnDashboard(
   args: {

@@ -22,15 +22,25 @@ const nodeMock = mock as unknown as {
 
 type Row = Record<string, unknown>;
 const inserts: Record<string, Row[]> = {};
+let failing: string | null = null;
 
+/**
+ * As lazy as supabase-js: a query is sent by whoever awaits it, not by building
+ * it. With a stub that recorded on `insert()`, the audit log looked written for
+ * as long as the route did `void service.from('auth_logs').insert(...)`, while
+ * production had none.
+ */
 function fakeServiceClient() {
   return {
     from(table: string) {
       return {
-        insert: (row: Row) => {
-          (inserts[table] ??= []).push(row);
-          return Promise.resolve({ data: null, error: null });
-        },
+        insert: (row: Row) => ({
+          then(resolve: (result: unknown) => unknown, reject?: (reason: unknown) => unknown) {
+            const error = failing === table ? { message: 'write refused' } : null;
+            if (!error) (inserts[table] ??= []).push(row);
+            return Promise.resolve({ data: null, error }).then(resolve, reject);
+          },
+        }),
       };
     },
   };
@@ -50,17 +60,18 @@ nodeMock.module('node:dns/promises', { defaultExport: dnsStub, namedExports: dns
 
 const { POST } = await import('./route.ts');
 
-function register(body: unknown) {
+function register(body: unknown, headers: Record<string, string> = { 'x-forwarded-for': '198.51.100.7' }) {
   return POST(
     new Request('https://mcpemails.test/api/oauth/register', {
       method: 'POST',
-      headers: { 'content-type': 'application/json', 'x-forwarded-for': '198.51.100.7' },
+      headers: { 'content-type': 'application/json', ...headers },
       body: JSON.stringify(body),
     }) as never,
   );
 }
 
 test.beforeEach(() => {
+  failing = null;
   for (const k of Object.keys(inserts)) delete inserts[k];
 });
 
@@ -144,4 +155,39 @@ test('an impersonating name with a foreign web redirect is registered but flagge
 test('plain http off loopback is still refused', async () => {
   const res = await register({ client_name: 'x', redirect_uris: ['http://app.example/cb'] });
   assert.equal(res.status, 400);
+});
+
+test('every registration is written to the audit log, with its address and client', async () => {
+  const res = await register(
+    { client_name: 'Doubao MCP Client', redirect_uris: ['http://127.0.0.1:51225/callback'] },
+    { 'x-forwarded-for': '198.51.100.7, 203.0.113.9', 'user-agent': 'doubao-mcp-client/0.9.1' },
+  );
+  assert.equal(res.status, 201);
+  const { client_id } = await res.json();
+  assert.deepEqual(inserts.auth_logs, [{
+    event_type: 'oauth_client_registered',
+    metadata: { client_id, client_name: 'Doubao MCP Client', redirect_uris: ['http://127.0.0.1:51225/callback'] },
+    ip_address: '198.51.100.7',
+    user_agent: 'doubao-mcp-client/0.9.1',
+  }]);
+});
+
+test('no address is written as none: the column does not take a word', async () => {
+  await register({ client_name: 'x', redirect_uris: ['http://127.0.0.1:1/cb'] }, {});
+  assert.equal(inserts.auth_logs[0].ip_address, null);
+});
+
+test('a log that cannot be written does not fail the registration', async () => {
+  failing = 'auth_logs';
+  const previous = console.error;
+  const errors: unknown[][] = [];
+  console.error = (...args: unknown[]) => { errors.push(args); };
+  try {
+    const res = await register({ client_name: 'x', redirect_uris: ['http://127.0.0.1:1/cb'] });
+    assert.equal(res.status, 201);
+    assert.equal(inserts.oauth_clients.length, 1);
+    assert.deepEqual(errors, [['oauth_register_log_error', 'write refused']]);
+  } finally {
+    console.error = previous;
+  }
 });
