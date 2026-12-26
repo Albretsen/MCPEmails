@@ -4129,6 +4129,7 @@ export type Database = {
           smtp_host: string | null
           source: string
           surface: string
+          took_ms: number | null
           user_id: string
         }
         ComputedFields: never
@@ -4141,6 +4142,7 @@ export type Database = {
           smtp_host?: string | null
           source: string
           surface: string
+          took_ms?: number | null
           user_id: string
         }
         Update: {
@@ -4152,6 +4154,7 @@ export type Database = {
           smtp_host?: string | null
           source?: string
           surface?: string
+          took_ms?: number | null
           user_id?: string
         }
         Relationships: []
