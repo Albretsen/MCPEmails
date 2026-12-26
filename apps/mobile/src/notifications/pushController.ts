@@ -56,6 +56,8 @@ export function createPushController({ native, read, save, consent, preview, uui
   let wants = false;
   // Android forgets its token in its own time. A new one waits for that.
   let leaving: Promise<unknown> = Promise.resolve();
+  // What a sign-out is taking off this phone right now.
+  let cleaning: Promise<void> | undefined;
   // Another workspace of this account sends alerts to this phone.
   let elsewhere = false;
   let subject: SubjectState = 'off';
@@ -111,10 +113,12 @@ export function createPushController({ native, read, save, consent, preview, uui
         request('/devices', { method: 'DELETE', body: { platform, token, installationId, workspaceId }, signal: control.signal })));
     };
     const deadline = setTimeout(() => control.abort(), 1800);
-    try {
-      await Promise.race([remove().catch(() => {}), new Promise<void>(done =>
-        control.signal.addEventListener('abort', () => done(), { once: true }))]);
-    } finally { clearTimeout(deadline); }
+    cleaning = Promise.race([remove().catch(() => {}), new Promise<void>(done =>
+      control.signal.addEventListener('abort', () => done(), { once: true }))]).finally(() => {
+      clearTimeout(deadline);
+      cleaning = undefined;
+    });
+    await cleaning;
   }
 
   function run(action: 'refresh' | 'on' | 'off') {
@@ -332,13 +336,14 @@ export function createPushController({ native, read, save, consent, preview, uui
       if (owner === account) await run('refresh');
     },
     signOut,
-    // The session ended, also when the server ended it and nothing was sent.
+    // The session ended, also when the server ended it and nobody signed out:
+    // then what it left on this phone goes here, notifications included.
     // A late answer for the old one only reaches the map it started with.
     sessionEnded() {
       detach();
       posted = new Map();
       subject = 'off';
-      void preview?.rest().catch(() => {});
+      return cleaning ?? signOut(null);
     },
   };
 }

@@ -135,7 +135,12 @@ export function usePushPreference() {
     enable, disable: controller.disable, allow, showSubject: controller.showSubject };
 }
 
-export const pushSessionEnded = controller.sessionEnded;
+/** Every end of a session, whoever ended it. Nothing of the account stays on this phone. */
+export function pushSessionEnded() {
+  grants.revoke();
+  badge.clear();
+  return controller.sessionEnded();
+}
 
 export function disconnectPush(...args: Parameters<typeof controller.signOut>) {
   grants.revoke();

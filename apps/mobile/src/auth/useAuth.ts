@@ -30,10 +30,11 @@ const regular = createSession(developmentTools && environment === 'fixture' ? de
     keychainAccessible: SecureStore.WHEN_UNLOCKED_THIS_DEVICE_ONLY,
   }),
   // Every end of a session comes through here, whoever ended it.
-  remove() {
-    pushSessionEnded();
+  async remove() {
+    const cleaned = pushSessionEnded();
     wipeFiles();
-    return SecureStore.deleteItemAsync(key);
+    await SecureStore.deleteItemAsync(key);
+    await cleaned;
   },
   verify,
   known: id => known(environment, id),

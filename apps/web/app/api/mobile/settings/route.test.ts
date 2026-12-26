@@ -15,6 +15,7 @@ import { mobileContext } from '@/lib/mobile/auth';
 import { GET, PATCH } from './route.ts';
 import { POST as statusLookup } from './status/route.ts';
 import { POST as review } from './review/route.ts';
+import { PATCH as decide } from './approval/route.ts';
 import { POST as attachment } from './attachment/route.ts';
 import { PATCH as policy } from './policy/route.ts';
 import { PATCH as notifications } from './notifications/route.ts';
@@ -50,16 +51,17 @@ function managed(t: TestContext) {
   Object.assign(process.env, env);
 }
 
-function request(body?: unknown) {
+type HeaderMap = Record<string, string>;
+function request(body?: unknown, headers: HeaderMap = {}) {
   return new Request(url, { method: body ? 'PATCH' : 'GET', body: JSON.stringify(body),
-    headers: { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' } });
+    headers: { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json', ...headers } });
 }
 
 // Exercise real Supabase clients against a deterministic in-memory backend.
 // In EU staging both getUser and PostgREST must go through the private gateway.
 function backend(t: { mock: typeof import('node:test').mock }, opts: {
   automation?: boolean; authUser?: Record<string, unknown>; managed?: boolean; production?: boolean; policyRace?: boolean; company?: boolean; scheduled?: Record<string, unknown>; offline?: boolean;
-  notice?: Record<string, unknown>; released?: boolean; refused?: boolean; approvalBadge?: boolean; job?: Record<string, unknown>; previewKey?: string;
+  held?: Record<string, unknown>; notice?: Record<string, unknown>; released?: boolean; refused?: boolean; approvalBadge?: boolean; job?: Record<string, unknown>; previewKey?: string;
   quiet?: boolean; archived?: boolean; reads?: URL[]; changedOwner?: boolean; worker?: 'ready' | 'edited'; role?: string; revoked?: boolean; fixture?: boolean; isolated?: boolean; otherOwner?: boolean;
 } = {}) {
   const writes: Record<string, unknown>[] = [];
@@ -179,7 +181,7 @@ function backend(t: { mock: typeof import('node:test').mock }, opts: {
         dispatch_scheduled_send_id: null, api_key_id: opts.production ? 'key' : null, request_notice_at: createdAt,
         reminder_notice_at: createdAt, queued_notice_at: createdAt, failed_notice_at: createdAt,
         workspaces: { chat_send_confirm_enabled: false },
-        inboxes: { ...box, push_preferences: [], owner_user_id: opts.changedOwner ? session : box.owner_user_id }, summary: { subject:'Secret', to:['a@fixture.invalid'], body:'Private message' },
+        inboxes: { ...box, push_preferences: [], owner_user_id: opts.changedOwner ? session : box.owner_user_id }, summary: { subject:'Secret', to:['a@fixture.invalid'], body:'Private message' }, ...opts.held,
       }] : [],
     };
     if (opts.archived && name === 'send_approvals' && u.searchParams.get('id') === 'eq.' + session) {
@@ -228,6 +230,57 @@ test('rule forward without a note reaches the private push worker and opens the 
   await drain();
   assert.deepEqual(writes.map(w => w.p_operation ?? 'provider'), ['claim', 'verify', 'provider', 'finish', 'claim']);
   assert.doesNotMatch(JSON.stringify(writes), /Receipts|Secret|fixture.invalid|original/);
+});
+
+// What opens when a notification is held on an iPhone: builds 11 to 14, and from 0.3.0 on.
+const older = { 'User-Agent': 'MCPEmailsReview/14 CFNetwork/3896.300.71.2.4 Darwin/27.3.0', Accept: 'application/json' };
+const current = { ...older, 'X-MCPEmails-View': 'notification/2' };
+const approval = { id: session, mailboxId, createdAt: notification.createdAt, revision: 1, action: 'approve' };
+
+test('a held notification gets nothing it would misread, and the app gets what it always got', async t => {
+  process.env.ENCRYPTION_KEY = 'cd'.repeat(32);
+  const writes = backend(t, { automation: true, worker: 'ready' });
+  const read = async (headers?: HeaderMap) => (await GET(request(undefined, headers))).json();
+  const app = await read();
+  const [{ draft, ...forward }] = app.attention;
+  assert.ok(draft && forward.forward);
+  const apps: HeaderMap[] = [{ 'User-Agent': 'MCPEmails/14 CFNetwork/3896.300.71.2.4 Darwin/27.3.0', Accept: '*/*' }, { 'User-Agent': 'okhttp/4.12.0' }];
+  for (const headers of apps) assert.deepEqual(await read(headers), app);
+  // Either sign is enough, and a view this server doesn't know yet is no better than an old one.
+  const views: HeaderMap[] = [older, { 'User-Agent': older['User-Agent'] }, { Accept: older.Accept }, { ...current, 'X-MCPEmails-View': 'notification/3' }];
+  for (const headers of views) assert.deepEqual(await read(headers), { ...app, attention: [forward] });
+  assert.deepEqual(await read(current), { ...app, view: 'notification/2' });
+  assert.deepEqual(writes, []);
+});
+
+const letter = { subject: 'Secret', body: 'Private message' };
+const invoice = { filename: 'invoice.pdf', mime_type: 'application/pdf', data: 'SGVsbG8=' };
+for (const [name, payload, column] of [
+  ['an email with a file', { ...letter, attachments: [invoice] }],
+  ['an email with a file that is only named beside the draft', { ...letter, attachments: [{ ...invoice, filename: 'invoice.exe' }] }],
+  ['an email from a doubtful sender', letter, { no_approval_wait_reason: 'sender_failed' }],
+  ['a forward', { message_id: 'original' }, { operation: 'email_forward', triage_rule_name: 'Receipts' }],
+] as const) test(`${name} is approved in the app, whatever a held notification offers`, async t => {
+  process.env.ENCRYPTION_KEY = 'cd'.repeat(32);
+  const data = encryptToken(JSON.stringify({ inbox_id: mailboxId, to: ['a@fixture.invalid'], ...payload }));
+  const writes = backend(t, { worker: 'ready', held: { payload: { v: 1, data }, ...column } });
+  assert.equal((await (await GET(request())).json()).attention[0].canDecide, true);
+  for (const headers of [older, current]) {
+    const refused = await decide(request(approval, headers));
+    assert.deepEqual([refused.status, await refused.json()], [409, { error: 'Mobile request unavailable', reason: 'review' }]);
+  }
+  assert.equal(writes.length, 0);
+  for (const headers of [older, current]) assert.equal((await decide(request({ ...approval, action: 'reject' }, headers))).status, 200);
+  assert.deepEqual(writes.map(write => write.status), ['rejected', 'rejected']);
+});
+
+test('an email that a held notification shows in full is decided there as before', async t => {
+  const writes = backend(t, { fixture: true, worker: 'ready' });
+  for (const headers of [older, current, undefined]) {
+    assert.ok((await (await GET(request(undefined, headers))).json()).attention[0].draft);
+    for (const action of ['approve', 'reject']) assert.equal((await decide(request({ ...approval, action }, headers))).status, 200);
+  }
+  assert.deepEqual(writes.map(write => write.status), ['approved', 'rejected', 'approved', 'rejected', 'approved', 'rejected']);
 });
 
 test('notification review reads only the exact authorized draft and mailbox without scanning history', async t => {

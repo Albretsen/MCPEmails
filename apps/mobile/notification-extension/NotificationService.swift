@@ -7,12 +7,32 @@ struct NotificationPreview: Equatable, Sendable {
   let sender: String
   let to, cc, bcc: [String]
   let subject, body: String
-  let attachmentCount: Int
-  let sendAt: Date?
+  /// Every file that goes out with it. Nil when that isn't known here: a forwarded email brings its own.
+  let attachmentCount: Int?
+  let sendAt, expiresAt: Date?
   let noDelivery: Bool
+  /// The assistant or the automation that asks.
+  let assistant: String?
+  /// Why a person has to look at the sender (src/approval/SenderWarning.tsx).
+  let senderWarning: String?
+  /// It has a look of its own, with the same words. Only the app shows that.
+  let formatted: Bool
+  /// All that matters for a decision is in this view. Otherwise there is only Review.
+  let complete: Bool
   fileprivate let reference: [String: String]
   fileprivate let mailboxId: String
   fileprivate let draft: Message
+}
+
+extension NotificationPreview {
+  /// The words of `expiry()` in src/i18n/dates.ts. `soon`: they are worth a color.
+  func expiry(_ now: Date) -> (text: String, soon: Bool)? {
+    guard let left = expiresAt?.timeIntervalSince(now) else { return nil }
+    let minutes = Int(left / 60), hours = minutes / 60, days = hours / 24
+    let (key, count) = minutes < 1 ? ("Expires in less than a minute", 0) : hours < 1 ? ("Expires in {count} min", minutes)
+      : days < 1 ? ("Expires in {count} h", hours) : (days == 1 ? "Expires in 1 day" : "Expires in {count} days", days)
+    return (NSLocalizedString(key, comment: "").replacingOccurrences(of: "{count}", with: count.formatted()), left <= 3600)
+  }
 }
 
 fileprivate struct Message: Decodable, Equatable, Sendable {
@@ -54,11 +74,17 @@ private struct Snapshot: Decodable {
     let notifications: Preferences
   }
   struct Item: Decodable {
+    struct File: Decodable { let name: String }
     let id, kind, mailboxId, createdAt, subject: String
     let recipients: [String]
     let revision: Int
     let canDecide: Bool?
     let draft: Message.Wire?
+    // Beside the draft, because older builds refuse a key they don't know inside it.
+    let files: [File]?
+    let forward, formatted: Bool?
+    let senderWarning, expiresAt, assistant: String?
+    let notes: [String]?
   }
   struct Outcome: Decodable {
     let kind, id, status, mailboxId, createdAt, version: String
@@ -69,9 +95,14 @@ private struct Snapshot: Decodable {
   let attention: [Item]
   let activity: [Outcome]?
   let noDelivery, canWrite: Bool
+  let view: String?
 }
 
 enum NotificationService {
+  /// Tells the server what this view knows, so that it leaves out nothing without a word (notification-view.ts there).
+  /// A server that knows this view repeats it. Raise the number when the view learns to show something new.
+  private static let view = "notification/2"
+
   private static func instant(_ raw: String) -> Date? {
     let parser = ISO8601DateFormatter()
     parser.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
@@ -126,6 +157,7 @@ enum NotificationService {
     request.httpShouldHandleCookies = false
     request.setValue("Bearer " + grant.token, forHTTPHeaderField: "Authorization")
     request.setValue(ref["workspaceId"], forHTTPHeaderField: "X-MCPEmails-Workspace")
+    request.setValue(view, forHTTPHeaderField: "X-MCPEmails-View")
     request.setValue("no-store", forHTTPHeaderField: "Cache-Control")
     request.setValue("application/json", forHTTPHeaderField: "Accept")
     if let decision {
@@ -174,12 +206,19 @@ enum NotificationService {
             line($0.id) && line($0.name) && line($0.mime) && (1...5_242_880).contains($0.size)
           }), Set(draft.attachments.map(\.id)).count == draft.attachments.count,
           draft.attachments.reduce(0, { $0 + $1.size }) <= 5_242_880 else { throw Unavailable() }
-    let sendAt = draft.sendAt.flatMap(instant)
+    let sendAt = draft.sendAt.flatMap(instant), expiresAt = item.expiresAt.flatMap(instant)
     guard draft.sendAt == nil || (sendAt.map { $0 > Date() } ?? false),
+          item.expiresAt == nil || (expiresAt.map { $0 > Date() } ?? false), item.assistant.map(line) ?? true,
           try authorized(ref) == grant else { throw Unavailable() }
+    // A file that older builds refuse in a draft is only named beside it.
+    let files = max(draft.attachments.count, item.files?.count ?? 0)
+    // Whatever else goes out is in the text, such as where replies go. A forwarded email is not.
+    let told = snapshot.view == view && item.forward != true && (item.notes ?? []).allSatisfy { draft.body.contains($0) }
     return NotificationPreview(sender: box.email, to: draft.to, cc: draft.cc, bcc: draft.bcc,
-      subject: draft.subject, body: draft.body, attachmentCount: draft.attachments.count,
-      sendAt: sendAt, noDelivery: snapshot.noDelivery, reference: ref, mailboxId: box.id, draft: draft)
+      subject: draft.subject, body: draft.body, attachmentCount: files > 0 || told ? files : nil,
+      sendAt: sendAt, expiresAt: expiresAt, noDelivery: snapshot.noDelivery, assistant: item.assistant,
+      senderWarning: item.senderWarning, formatted: item.formatted == true,
+      complete: told && files == 0 && item.senderWarning == nil, reference: ref, mailboxId: box.id, draft: draft)
   }
 
   static func preview(_ reference: [String: String]) async throws -> NotificationPreview {
@@ -188,7 +227,7 @@ enum NotificationService {
 
   static func decide(_ reference: [String: String], preview: NotificationPreview, approve: Bool) async throws {
     let grant = try authorized(reference)
-    guard preview.reference == reference, let id = reference["id"], let created = reference["createdAt"],
+    guard preview.complete, preview.reference == reference, let id = reference["id"], let created = reference["createdAt"],
           let revision = Int(reference["revision"] ?? ""),
           try await load(reference, grant: grant) == preview else { throw Unavailable() }
     let decision = Decision(id: id, mailboxId: preview.mailboxId, createdAt: created,
