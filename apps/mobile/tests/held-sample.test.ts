@@ -5,8 +5,6 @@ import { heldRequest, holds, sampleUser, workspacesRequest } from '../src/attent
 import { heldSamples } from '../src/attention/model.ts';
 import { previewMatches } from '../src/approval/attachmentProtocol.ts';
 import { approvalEdit, approvedMessage, canAct, checkDraft, confirmed, requestShown, reviewDraft, sameEdit, saveEdit, unsaved, type Editing } from '../src/settings/approval.ts';
-import { approvalKey } from '../src/settings/allow.ts';
-import { loadOriginal } from '../src/settings/original.ts';
 import { attentionGroups, rowActs } from '../src/settings/attentionRows.ts';
 import { batchChange } from '../src/settings/batch.ts';
 import { noEdit } from '../src/approval/noEdit.ts';
@@ -15,7 +13,9 @@ import { activityFiles, filesOf } from '../src/files/server.ts';
 import { page } from '../src/message/document.ts';
 import { loadFormatted } from '../src/message/formatted.ts';
 import { linkCard } from '../src/message/links.ts';
+import { approvalKey } from '../src/settings/allow.ts';
 import { createSettingsClient } from '../src/settings/client.ts';
+import { loadOriginal } from '../src/settings/original.ts';
 import { canRecover, recovered } from '../src/settings/recovery.ts';
 import { workspaceOptions, workspaceVisit } from '../src/settings/workspace.ts';
 import { WorkspaceUnavailable } from '../src/auth/accountTransport.ts';
