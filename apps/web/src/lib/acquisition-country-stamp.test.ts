@@ -157,6 +157,19 @@ test('the dashboard page stamps the country from its own request, behind the dev
   assert.match(page, /const country = countryFromHeaders\(requestHeaders\);/);
 });
 
+// Someone who signs up with a password inside an AI app's connect flow returns
+// to /authorize and may never open the dashboard.
+test('the consent screen stamps the same three facts behind the same gate', () => {
+  const page = readFileSync(fileURLToPath(new URL('../../app/authorize/page.js', import.meta.url)), 'utf8');
+  const gate = page.indexOf('if (shouldStampDeviceOnDashboard({ provider: user.app_metadata?.provider, userCreatedAt: user.created_at })) {');
+  assert.ok(gate > page.indexOf('// ── 6. Require authentication'), 'after sign-in, so there is an owner to write to');
+  const block = page.slice(gate, page.indexOf('\n  }\n', gate));
+  assert.match(block, /const country = countryFromHeaders\(requestHeaders\);/);
+  assert.match(block, /after\(\(\) => stampAcquisitionDevice\(createServiceRoleClient\(\), \{ ownerId: user\.id, device \}\)\);/);
+  assert.match(block, /after\(\(\) => stampAcquisitionCountry\(createServiceRoleClient\(\), \{ ownerId: user\.id, country \}\)\);/);
+  assert.match(block, /after\(\(\) => stampArabicGuideBrowserLanguage\(createServiceRoleClient\(\), \{ ownerId: user\.id, acceptLanguage \}\)\);/);
+});
+
 test('the migration pins the same shape this file writes', () => {
   const sql = readFileSync(
     fileURLToPath(new URL('../../../../supabase/migrations/20261020140000_acquisition_country.sql', import.meta.url)),

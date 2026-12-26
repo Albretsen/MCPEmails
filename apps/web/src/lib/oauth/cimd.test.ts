@@ -33,6 +33,7 @@ import {
   normalizeCimdClientId,
   parseCimdClientId,
   redirectUriAllowed,
+  registeredRedirectUriAllowed,
   validateCimdDocument,
 } from './cimd.ts';
 
@@ -284,6 +285,44 @@ test('a request with no redirect_uri, or a malformed one, is never allowed', () 
   assert.equal(redirectUriAllowed(CLIENT_ID, uris, undefined), false);
   assert.equal(redirectUriAllowed(CLIENT_ID, uris, 'not a uri'), false);
   assert.equal(redirectUriAllowed(CLIENT_ID, [], 'https://claude.ai/cb'), false);
+});
+
+test('a registered desktop app may come back on another loopback port (RFC 8252 7.3)', () => {
+  const registered = ['http://127.0.0.1:51225/callback'];
+  assert.equal(registeredRedirectUriAllowed(registered, 'http://127.0.0.1:51225/callback'), true);
+  assert.equal(registeredRedirectUriAllowed(registered, 'http://127.0.0.1:64404/callback'), true);
+  assert.equal(registeredRedirectUriAllowed(registered, 'http://127.0.0.1/callback'), true);
+  assert.equal(registeredRedirectUriAllowed(['http://localhost:50377/callback'], 'http://localhost:65464/callback'), true);
+  assert.equal(registeredRedirectUriAllowed(['http://[::1]:1/callback'], 'http://[::1]:2/callback'), true);
+});
+
+test('for a registered app only the port may differ, and only on loopback', () => {
+  const registered = ['http://127.0.0.1:51225/callback', 'https://app.example/cb', 'cursor://anysphere.cursor-mcp/oauth/callback'];
+  for (const requested of [
+    'http://127.0.0.1:64404/other',
+    'http://127.0.0.1:64404/callback/',
+    'http://127.0.0.1:64404/callback?next=x',
+    'http://127.0.0.1:64404/callback#x',
+    'http://user@127.0.0.1:64404/callback',
+    'http://user:pw@127.0.0.1:64404/callback',
+    'https://127.0.0.1:64404/callback',
+    'http://localhost:64404/callback',
+    'http://[::1]:64404/callback',
+    'http://127.0.0.1.attacker.example:64404/callback',
+    'http://10.0.0.7:51225/callback',
+    'https://app.example:8443/cb',
+    'https://app.example/cb?x=1',
+    'https://attacker.example/cb',
+    'cursor://anysphere.cursor-mcp/oauth/callback2',
+    'not a uri',
+    '',
+  ]) {
+    assert.equal(registeredRedirectUriAllowed(registered, requested), false, requested);
+  }
+  assert.equal(registeredRedirectUriAllowed(registered, 'https://app.example/cb'), true);
+  assert.equal(registeredRedirectUriAllowed(registered, 'cursor://anysphere.cursor-mcp/oauth/callback'), true);
+  assert.equal(registeredRedirectUriAllowed([], 'http://127.0.0.1:1/callback'), false);
+  assert.equal(registeredRedirectUriAllowed(['garbage'], 'http://127.0.0.1:1/callback'), false);
 });
 
 test('isLoopbackRedirectUri names exactly the three loopback hosts over http', () => {
