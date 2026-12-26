@@ -50,6 +50,7 @@
   background: var(--bg-surface);
 }
 .onb-checklist { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 8px; font-size: 14px; line-height: 1.5; }
+.onb-checklist:has(> li:only-child) { padding-left: 0; list-style: none; }
 
 .onb-secret { display: flex; gap: 10px; align-items: center; }
 .onb-secret .input { flex: 1; }

@@ -1,9 +1,10 @@
 import * as net from 'net';
 import * as tls from 'tls';
-import type { ConnectionPhase, MailSecurity } from './validate-imap.ts';
+import { SIGN_IN_TIMEOUT_MESSAGE, type ConnectionPhase, type MailSecurity } from './validate-imap.ts';
 import { sanitizeAuthDiagnostic } from './connection-config.ts';
 import { legacyTlsOptions } from './legacy-tls.ts';
 import { certFromNameMismatch, certNameMessage, type CertNameSource } from './cert-host-alias.ts';
+import { SIGN_IN_EXTRA_MS, timedOutAtSignIn } from './transport-autodetect.ts';
 
 export const SMTP_VALIDATION_TIMEOUT_MS = 10_000;
 export type SmtpValidationResult =
@@ -217,7 +218,15 @@ export async function validateSmtpCredential(cred: SmtpCredential): Promise<Smtp
   let phase: ConnectionPhase = 'tcp';
   let timer: NodeJS.Timeout | undefined;
   const timeout = new Promise<SmtpValidationResult>((resolve) => {
-    timer = setTimeout(() => { active?.destroy(); resolve({ ok: false, code: 'CONNECTION_TIMEOUT', message: SMTP_TIMEOUT_MESSAGE, phase }); }, cred.timeoutMs ?? SMTP_VALIDATION_TIMEOUT_MS);
+    const giveUp = () => {
+      active?.destroy();
+      const failure = { ok: false, code: 'CONNECTION_TIMEOUT', phase } as const;
+      resolve({ ...failure, message: timedOutAtSignIn(failure) ? SIGN_IN_TIMEOUT_MESSAGE : SMTP_TIMEOUT_MESSAGE });
+    };
+    timer = setTimeout(() => {
+      if (phase === 'authentication') timer = setTimeout(giveUp, SIGN_IN_EXTRA_MS);
+      else giveUp();
+    }, cred.timeoutMs ?? SMTP_VALIDATION_TIMEOUT_MS);
   });
   const attempt = (async (): Promise<SmtpValidationResult> => {
     try {

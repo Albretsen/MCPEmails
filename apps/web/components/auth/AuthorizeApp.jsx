@@ -617,7 +617,10 @@ export function AuthorizeApp({
   // Inbox access mode. "All inboxes" (default) grants access to every inbox in
   // the workspace, including ones connected later — it is stored as
   // inbox_ids = null. "Specific inboxes" restricts access to an explicit list.
-  const [allInboxes, setAllInboxes] = useState(!directory && !phoneSetup);
+  // Null until the person picks one, so the default follows the list: a phone
+  // starts on Specific, except while there is no mailbox to tick, where only
+  // "All" can be allowed (it left people who skipped with a dead Allow button).
+  const [inboxMode, setInboxMode] = useState(null);
 
   // Track which inboxes the user wants to grant access to (specific mode only).
   // Default: working inboxes are checked; error/revoked inboxes unchecked.
@@ -658,6 +661,11 @@ export function AuthorizeApp({
   // Specific inboxes then goes back to it instead of leaving the OAuth flow.
   const [inboxStepOffered] = useState(Boolean(inboxStep));
   const [justConnected, setJustConnected] = useState(connectedOnStep);
+  // Nothing to read yet. Said on the card and next to Allow, because most
+  // people who skip the inbox step go on to allow. The directory client has
+  // its own setup block (DirectorySetup).
+  const noMailbox = !directory && inboxes.length === 0 && !justConnected;
+  const allInboxes = inboxMode ? inboxMode === 'all' : !directory && (!phoneSetup || noMailbox);
   // Once the inbox step shows its proof card the mailbox is connected, so
   // "Skip, connect later" would only contradict it.
   const [inboxProofShown, setInboxProofShown] = useState(false);
@@ -683,17 +691,24 @@ export function AuthorizeApp({
     }
   }, [connectedOnStep]);
 
+  // From its top: the inbox step is long on a phone, and the page keeps its
+  // scroll position when the card is swapped.
+  const showReview = () => {
+    setStep('review');
+    window.scrollTo(0, 0);
+  };
+
   const inboxConnected = () => {
     reportAuthorizeEvent('authorize_inbox_connected', funnelClient);
     setJustConnected(true);
-    setStep('review');
+    showReview();
     // The new mailbox, for "Specific inboxes" and the footer count.
     router.refresh();
   };
 
   const skipInboxStep = () => {
     reportAuthorizeEvent('authorize_skipped', funnelClient);
-    setStep('review');
+    showReview();
   };
   const [errorMsg, setErrorMsg] = useState('');
 
@@ -733,7 +748,7 @@ export function AuthorizeApp({
   }
   const clientBadge = (
     <div className="az-client-id" style={{
-      display: 'flex', alignItems: 'center', gap: 10, marginBottom: 16,
+      display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '4px 10px', marginBottom: 16,
       padding: '10px 12px', borderRadius: 8,
       background: 'var(--ink-25)', border: '1px solid var(--border-1)',
     }}>
@@ -747,7 +762,8 @@ export function AuthorizeApp({
       </span>
       <code className="mono" style={{
         fontFamily: 'var(--font-mono)', fontSize: 12, color: 'var(--fg-2)',
-        marginLeft: 'auto',
+        // Never wider than a phone: it pushed the whole card off the screen.
+        marginLeft: 'auto', overflowWrap: 'anywhere',
       }}>
         {client.client_id}
       </code>
@@ -944,6 +960,19 @@ export function AuthorizeApp({
                     </span>
                   </div>
                 )}
+                {noMailbox && (
+                  <div className="az-nomail" data-testid="az-no-mailbox">
+                    <strong>{t('authorize.noMailbox.title')}</strong>
+                    <p>{t('authorize.noMailbox.body', { clientName: client.client_name })}</p>
+                    {/* The inbox step keeps the OAuth request alive. A viewer, and
+                        the phone app's own consent, cannot connect one here. */}
+                    {inboxStepOffered && (
+                      <button type="button" className="btn btn-primary btn-sm" onClick={() => setStep('inbox')} data-testid="az-connect-now">
+                        {t('authorize.noMailbox.connect')}
+                      </button>
+                    )}
+                  </div>
+                )}
                 <h1>{t('authorize.title', { clientName: client.client_name })}</h1>
                 <div className="who">
                   {t.rich('authorize.who', {
@@ -1070,7 +1099,7 @@ export function AuthorizeApp({
                       type="radio"
                       name="az-inbox-mode"
                       checked={allInboxes}
-                      onChange={() => setAllInboxes(true)}
+                      onChange={() => setInboxMode('all')}
                       style={{ marginTop: 2, accentColor: 'var(--brand)', flexShrink: 0 }}
                     />
                     <div>
@@ -1093,7 +1122,7 @@ export function AuthorizeApp({
                       type="radio"
                       name="az-inbox-mode"
                       checked={!allInboxes}
-                      onChange={() => setAllInboxes(false)}
+                      onChange={() => setInboxMode('specific')}
                       style={{ marginTop: 2, accentColor: 'var(--brand)', flexShrink: 0 }}
                     />
                     <div>
@@ -1218,7 +1247,8 @@ export function AuthorizeApp({
               <div className="az-foot" style={phoneSetup ? { paddingBottom: 'calc(26px + env(safe-area-inset-bottom, 0px))' } : undefined}>
                 <div className="grow">
                   {phoneSetup && mode !== 'custom' && <strong style={{ display: 'block' }}>{t(`authorize.preset.${mode}.title`)}</strong>}
-                  {phoneSetup && allInboxes ? t('authorize.allInboxesDesc') : allInboxes ? (
+                  {noMailbox && allInboxes ? t('authorize.noMailbox.foot', { clientName: client.client_name })
+                    : phoneSetup && allInboxes ? t('authorize.allInboxesDesc') : allInboxes ? (
                     t.rich('authorize.grantingAll', {
                       strong: (c) => <strong style={{ color: 'var(--fg-2)' }}>{c}</strong>,
                     })

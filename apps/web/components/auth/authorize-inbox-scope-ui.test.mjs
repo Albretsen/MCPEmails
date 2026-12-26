@@ -57,6 +57,7 @@ test('one active inbox: Specific starts ticked, says 1 of 1, and Allow posts onl
     { id: 'ib-1', email_address: 'a@acme.test', provider: 'imap', status: 'active' },
   ]);
   assert.equal(footer(container), 'Granting access to all inboxes');
+  assert.equal(Boolean(container.querySelector('[data-testid="az-no-mailbox"]')), false);
 
   await chooseSpecific(container);
   assert.equal(container.querySelector('.az-inbox-grid input[type="checkbox"]').checked, true);
@@ -166,11 +167,21 @@ test('directory onboarding has OAuth links only, with no deferred or unrestricte
   } });
   assert.equal(container.querySelectorAll('input[name="az-inbox-mode"]').length, 0);
   assert.equal(allowButton(container).disabled, true);
+  assert.equal(Boolean(container.querySelector('[data-testid="az-no-mailbox"]')), false, 'it has its own setup block');
   const links = [...container.querySelectorAll('a')].map(a => a.getAttribute('href'));
   assert.deepEqual(links.filter(h => h.startsWith('/auth/')).map(h => h.split('?')[0]),
     ['/auth/outlook', '/auth/fastmail', '/auth/zoho']);
   assert.equal(links.some(h => /dashboard|password|gmail|yahoo/.test(h)), false);
   assert.match(container.textContent, /Gmail · Yahoo · Coming soon/);
+});
+
+test('phone without a mailbox: All is the only choice that can be allowed, so it is the one selected', async t => {
+  const { container } = await render(t, [], { phoneSetup: true });
+  assert.equal(container.querySelector('input[name="az-inbox-mode"]').checked, true);
+  assert.equal(allowButton(container).disabled, false);
+  assert.match(footer(container), /gets access once a mailbox is connected/);
+  await chooseSpecific(container);
+  assert.equal(allowButton(container).disabled, true);
 });
 
 test('phone starts narrow for a step-up limited client and explicitly confirms future inboxes', async t => {

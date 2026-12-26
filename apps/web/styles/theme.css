@@ -399,6 +399,14 @@ html[data-theme="dark"] .auth-consent input { color-scheme: dark; }
   font-family: var(--font-sans); font-size: 14px; color: var(--fg-3); margin-bottom: 18px;
 }
 .az-body .who strong { color: var(--fg-1); font-weight: 600; }
+/* No mailbox connected yet: what that means, and the way back to connect one. */
+.az-nomail {
+  padding: 14px 16px; margin-bottom: 18px; border-radius: 10px;
+  background: var(--amber-100);
+  font-family: var(--font-sans); font-size: 14px; line-height: 1.5; color: var(--fg-1);
+}
+.az-nomail p { margin: 2px 0 0; color: var(--fg-2); }
+.az-nomail .btn { margin-top: 10px; }
 .az-perms {
   display: flex; flex-direction: column; gap: 0;
   border: 1px solid var(--border-1); border-radius: 10px; overflow: hidden;
