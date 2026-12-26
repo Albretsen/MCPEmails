@@ -36,6 +36,7 @@ import {
   paymentMethodConfigurationId,
 } from '@/lib/stripe/tax-switch';
 import { effectiveStripeEnv } from '@/lib/stripe/eur-launch';
+import { localUnitAmount } from '@/lib/stripe/local-currency';
 import { sanitizedCountry } from '@/lib/acquisition-country.mjs';
 import { checkoutReassurance } from '@/lib/billing/checkout-reassurance.mjs';
 import {
@@ -2479,6 +2480,11 @@ export async function runPassCheckout(input: {
     !passJpy &&
     inrCandidate(sanitizedCountry(input.country), passEnv, forceUsdEnabled(passEnv)) &&
     (await inrUnitAmount(stripe, priceId)) !== null;
+  // The EU: the pass in EUR, when its price carries EUR. Stripe would choose
+  // EUR by itself in the euro area; naming it covers the rest of the EU too.
+  const passEur =
+    checkoutPresentsEur(sanitizedCountry(input.country), passEnv) &&
+    (await localUnitAmount(stripe, priceId, 'eur')) !== null;
 
   const metadata = {
     user_id: user.id,
@@ -2518,7 +2524,11 @@ export async function runPassCheckout(input: {
           ? { currency: 'jpy' }
           : passInr
             ? { currency: 'inr' }
-            : {}),
+            : passEur
+              ? { currency: 'eur' }
+              : forceUsdEnabled(passEnv)
+                ? { currency: 'usd' }
+                : {}),
       billing_address_collection: 'auto',
       adaptive_pricing: adaptivePricingParam(),
       locale: stripeCheckoutLocale(locale),

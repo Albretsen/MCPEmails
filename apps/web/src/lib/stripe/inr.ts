@@ -57,18 +57,6 @@ export const INR_AMOUNTS: Readonly<Record<string, number>> = {
   STRIPE_PRICE_PERSONAL_PASS_3M: 149900,
 };
 
-/** The INR price per plan and interval, for the billing page's India line. */
-export const INR_PLAN_AMOUNTS: Readonly<Record<'personal' | 'solo', { monthly: number; yearly: number }>> = {
-  personal: {
-    monthly: INR_AMOUNTS.STRIPE_PRICE_PERSONAL_MONTHLY_V2,
-    yearly: INR_AMOUNTS.STRIPE_PRICE_PERSONAL_YEARLY_V2,
-  },
-  solo: {
-    monthly: INR_AMOUNTS.STRIPE_PRICE_SOLO_MONTHLY_V2,
-    yearly: INR_AMOUNTS.STRIPE_PRICE_SOLO_YEARLY_V2,
-  },
-};
-
 /** RBI e-mandate and UPI AutoPay ceiling per charge, in paise. */
 export const INR_MANDATE_CEILING = 1500000;
 
@@ -144,17 +132,4 @@ export function upiMandateOptions(
       amount_type: 'maximum',
     },
   };
-}
-
-/**
- * The India line on the billing page: the INR amounts per plan when this
- * viewer would be sold INR. Null for everyone else, so nothing renders.
- * Server side only (reads the env); the page passes the result as props.
- */
-export function inrDisplayFor(
-  country: string | null | undefined,
-  env: Env = process.env,
-  forceUsd = false,
-): typeof INR_PLAN_AMOUNTS | null {
-  return inrCandidate(country, env, forceUsd) ? INR_PLAN_AMOUNTS : null;
 }

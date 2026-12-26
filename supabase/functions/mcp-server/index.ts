@@ -737,6 +737,7 @@ import {
   type MeterReading,
   type MonthSummary,
 } from "./usage-meter-note.ts";
+import { loadPersonalPrice, PERSONAL_PRICE_USD, type PersonalPrice } from "./plan-price.ts";
 import { SENT_COPY_NOT_SAVED_NOTE, sentCopyCandidates, smtpFilesSentCopyItself } from "./sent-copy.ts";
 import {
   SENT_CARD_META_KEY,
@@ -5249,6 +5250,7 @@ function usageLimitResult(
   monthSummary: MonthSummary | null = null,
   showAnnualSavings = false,
   short = false,
+  price: PersonalPrice = PERSONAL_PRICE_USD,
 ): JsonRpcSuccessResponse {
   const { plan, usedActions, cap, periodEnd } = refusal;
   // The link rides only with the wording that prints it, and only for Free.
@@ -5262,6 +5264,7 @@ function usageLimitResult(
     wording,
     link ? { url: link.url, minutes: link.minutes } : null,
     showAnnualSavings,
+    price,
   );
   return {
     jsonrpc: "2.0",
@@ -5271,7 +5274,7 @@ function usageLimitResult(
         type: "text",
         text: short && wording === "directory" && plan === "free"
           ? shortChatGptRefusal(usedActions, cap, periodEnd, APP_URL)
-          : plan === "free" ? frameCapRefusal(baseText, monthSummary, wording, APP_URL, showAnnualSavings) : baseText,
+          : plan === "free" ? frameCapRefusal(baseText, monthSummary, wording, APP_URL, showAnnualSavings, price) : baseText,
       }],
       isError: true,
       _meta: {
@@ -5336,6 +5339,16 @@ async function planLimitWording(
   modern: ModernRequest | null | undefined = modernRequestStore.getStore(),
 ): Promise<PlanLimitWording> {
   return (await isOpenAiClientKey(apiKey, modern)) ? "directory" : "standard";
+}
+
+/** What Personal costs this workspace's owner. Read only once a price is about to be printed. */
+function workspacePersonalPrice(workspaceId: string): Promise<PersonalPrice> {
+  return loadPersonalPrice(async () => {
+    const { data, error } = await supabase
+      .from("workspaces").select("acquisition_country").eq("id", workspaceId).maybeSingle();
+    if (error) throw new Error(error.message);
+    return (data as { acquisition_country: string | null } | null)?.acquisition_country ?? null;
+  }, Deno.env.get("PLAN_PRICES_USD_ONLY") === "true");
 }
 
 // Compare the existing trailing yearly price with a side-by-side saving.
@@ -5439,9 +5452,12 @@ async function actionLimitResponse(
         : null;
       const showAnnualSavings = monthSummary !== null && wording !== "directory" &&
         await annualSavingsOffer(workspaceId);
+      const price = reservation.plan === "free" && wording !== "directory"
+        ? await workspacePersonalPrice(workspaceId)
+        : undefined;
       return {
         capAudit: eligibleCap ? { phase: "free_cap", client, arm } : undefined,
-        response: usageLimitResult(requestId, reservation, wording, checkout, monthSummary, showAnnualSavings, arm === "short"),
+        response: usageLimitResult(requestId, reservation, wording, checkout, monthSummary, showAnnualSavings, arm === "short", price),
         reservationId: null,
       };
     }
@@ -41179,6 +41195,7 @@ async function handleToolsCall(
       "result" in toolResult &&
       (toolResult.result as { isError?: unknown } | null)?.isError !== true,
     wording: () => planLimitWording(apiKey),
+    price: () => workspacePersonalPrice(apiKey.workspace_id),
     appOrigin: APP_URL,
     attach: (note) => appendResultNote(toolResult, note),
   });
