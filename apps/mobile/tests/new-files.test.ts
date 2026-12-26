@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { editLimit, editType, unpackEdit } from '../../web/src/lib/mobile/edit-body.ts';
-import type { AttachmentInfo } from '../src/approval/attachmentProtocol.ts';
+import { maxWithNew, type AttachmentInfo } from '../src/approval/attachmentProtocol.ts';
 import { hosted } from '../src/auth/accountTransport.ts';
 import type { Options } from '../src/auth/fixtureClient.ts';
 import { packed, packedType } from '../src/auth/packed.ts';
@@ -88,7 +88,7 @@ test('new files of an edit travel as they are, and the server reads what the app
 });
 
 test('photos and files that are too much for one request in base64 are saved at once', async () => {
-  for (const sizes of [[1_000_000, 1_000_000, 1_000_000], [3_500_000], [3_980_000]]) {
+  for (const sizes of [[1_000_000, 1_000_000, 1_000_000], [3_500_000], [maxWithNew - plan.size]]) {
     const app = setup();
     await app.save(sizes.map((size, i) => photo(i + 1, size)));
     assert.deepEqual(app.server.asked.map(({ type, files }) => [type, files.length]), [[editType, sizes.length + 1]]);

@@ -4,7 +4,7 @@ import { useLayoutEffect, useRef } from 'react';
 import { dropFile, foundFile, takeFile } from '../files/folder';
 import { fromData, type FileItem } from '../files/loader.ts';
 import { fromServer, type OnBytes } from '../files/server.ts';
-import { maxBytes, maxFiles, validFiles, type AttachmentInfo, type EditAttachment } from './attachmentProtocol';
+import { isNew, maxBytes, maxFiles, validFiles, type AttachmentInfo, type EditAttachment } from './attachmentProtocol';
 import { files } from './fixture';
 import { asName, freeName } from './photoUtils';
 
@@ -106,7 +106,11 @@ export function useLocalFiles(remote?: RemoteFiles) {
     item, keep, add, prepare, remote: !!remote,
     /** Whether this file can be shown and sent. */
     has: (name: string) => !!metaOf(name) || assets.current.has(name) || sample(name),
-    size: (name: string) => (metaOf(name) ?? assets.current.get(name))?.size,
+    /** For `filesProblem`. */
+    sized(name: string) {
+      const meta = metaOf(name);
+      return { name, size: (meta ?? assets.current.get(name))?.size, added: !meta || isNew(meta) };
+    },
     /** Those of these files that are only on this phone. */
     picked: (names: string[]) => names.flatMap(name => metaOf(name) ? [] : assets.current.get(name) ?? []),
   };

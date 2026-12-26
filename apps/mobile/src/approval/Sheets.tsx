@@ -1,7 +1,7 @@
 import { Field } from '../ui/Field';
 import { t } from '../i18n/index.ts';
 import { SheetBanner } from '../notifications/BannerLayer';
-import { maxBytes, maxFiles, type EditAttachment } from './attachmentProtocol';
+import { maxFiles, maxWithNew, type EditAttachment } from './attachmentProtocol';
 import { Action, ErrorOutline, ErrorText } from '../ui/Air';
 import { isLow, PAGE } from '../ui/bars.ts';
 import { Exit } from '../ui/Exit';
@@ -162,7 +162,7 @@ export function EditDraft({ draft, local, simulation, cancel, save, live }: Edit
     if (added.length) attach([...latest.current.attachments, ...added]);
     if (refused.length) refuse(refused.map(name => t('Couldn’t add “{name}”. This type of file can’t be sent. Choose another one.', { name })).join('\n'));
   }, [ready]);
-  const sizes = next.attachments.map(name => ({ name, size: local.size(name) }));
+  const sizes = next.attachments.map(local.sized);
   const tooMuch = filesProblem(sizes);
 
   const keep = useRef(live?.keep);
@@ -266,7 +266,7 @@ export function EditDraft({ draft, local, simulation, cancel, save, live }: Edit
   return (
     <Sheet title={t('Edit email')} busy={locked || waiting} locked={locked} close={dismiss} save={() => void commit()} scroll={scroll}
       over={choosing && <AddFiles form={form} count={maxFiles - next.attachments.length} close={() => choose(false)}
-        room={Math.max(0, maxBytes - sizes.reduce((sum, { size = 0 }) => sum + size, 0))} />}>
+        room={Math.max(0, maxWithNew - sizes.reduce((sum, { size = 0 }) => sum + size, 0))} />}>
       {failed && <View testID="save-problem" style={[panel, s.problem, { backgroundColor: air.errorWash }]}><ErrorText field message={failed[0]} said={failed[1]} /></View>}
       {failed?.[2] && <Action testID="save-renew" label={failed[2]} busy={locked} onPress={() => void commit(true)} />}
       {live ? <Text style={[s.label, { color: air.body }]}>{breakable(t('From') + ' ' + draft.mailbox)}</Text> :

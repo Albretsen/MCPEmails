@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { encodedSize, filesConfirmed, maxBytes, previewMatches, validFiles } from '../src/approval/attachmentProtocol.ts';
+import { encodedSize, filesConfirmed, maxBytes, maxWithNew, previewMatches, validFiles } from '../src/approval/attachmentProtocol.ts';
 import { isApprovalChange, isApprovalDraft } from '../src/settings/contract.ts';
 import { approvalEdit, canAct, confirmed, reviewDraft } from '../src/settings/approval.ts';
 import { sampleSettings } from '../src/settings/presentation.ts';
@@ -42,7 +42,13 @@ test('file safety, aggregate limits and download metadata checks', () => {
     assert.ok(!validFiles([{ ...meta, name }]));
   }
   assert.ok(!validFiles([meta, { ...meta, name: 'message.txt', id: '1' }]));
-  assert.ok(!validFiles([{ ...meta, size: maxBytes }, upload], true));
+  assert.ok(validFiles([{ ...meta, size: maxBytes }]));
+  assert.ok(!validFiles([{ ...meta, size: maxBytes + 1 }]));
+  // With one that the server doesn't have yet it is less, for all of them together.
+  for (const added of [upload, { ...meta, id: 'local:1', name: 'Waiting.txt' }]) {
+    assert.ok(validFiles([{ ...meta, size: maxWithNew - 2 }, added], true));
+    assert.ok(!validFiles([added, { ...meta, size: maxWithNew - 1 }], true));
+  }
   assert.ok(!validFiles(Array.from({ length: 11 }, (_, index) => ({ ...meta, name: index + '.txt', id: String(index) }))));
   for (const bytes of [new Uint8Array(), 'SGk=', undefined]) assert.ok(!validFiles([{ ...upload, bytes }], true));
   assert.ok(!validFiles([{ ...meta, bytes: upload.bytes }], true));

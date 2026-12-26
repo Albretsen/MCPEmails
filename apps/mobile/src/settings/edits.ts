@@ -1,4 +1,4 @@
-import type { AttachmentInfo, EditAttachment } from '../approval/attachmentProtocol.ts';
+import { onPhone, type AttachmentInfo, type EditAttachment } from '../approval/attachmentProtocol.ts';
 import type { Draft } from '../approval/fixture.ts';
 import { within } from '../approval/memory.ts';
 import { AccountAccessLost, hasStatus } from '../auth/accountTransport.ts';
@@ -61,7 +61,6 @@ export type Edits = ReturnType<typeof createEdits>;
 
 const kind = 'request';
 const numbers = 'copy/edited';
-const onPhone = 'local:';
 const fileKey = ({ id }: AttachmentInfo) => id.startsWith(onPhone) ? 'file/' + id.slice(onPhone.length) : undefined;
 /** Each copy is alone in its folder, and an update of the app moves only what is above that. */
 const addedKey = (uri: string) => 'file/' + uri.split('/').slice(-2).join('/');

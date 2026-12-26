@@ -6,7 +6,7 @@ import { panel, useAttention } from '../attention/theme';
 import { fileRow, FileRows, useMarkSize } from '../files/FileRows';
 import { fileSize } from '../files/size.ts';
 import { ErrorText } from '../ui/Air';
-import { maxBytes, maxFiles } from './attachmentProtocol';
+import { maxFiles, maxWithNew } from './attachmentProtocol';
 import type { LocalFiles } from './localFiles';
 import { Preparing, useAdding } from './AddFiles';
 
@@ -47,7 +47,7 @@ export function Files({ local, names, setNames, form, add, problem }: Props) {
       </View>
       <View style={{ marginHorizontal: space[4] }}>
         {wrong ? <ErrorText field message={wrong} />
-          : <Text style={{ fontSize: 14, color: air.body }}>{t('Up to {count} files, {size} in total.', { count: maxFiles, size: fileSize(maxBytes) })}</Text>}
+          : <Text style={{ fontSize: 14, color: air.body }}>{t('Up to {count} files, {size} in total.', { count: maxFiles, size: fileSize(maxWithNew) })}</Text>}
       </View>
     </View>
   );

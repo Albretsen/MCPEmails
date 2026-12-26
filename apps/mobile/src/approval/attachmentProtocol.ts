@@ -1,8 +1,14 @@
 export type AttachmentInfo = { id: string; name: string; mime: string; size: number };
 export type Upload = { name: string; mime: string; bytes: Uint8Array };
 export type EditAttachment = AttachmentInfo | Upload;
+/** What the files of an email can be together. */
 export const maxBytes = 5 * 1024 * 1024;
+/** The same as soon as one of them is new. New files travel in one request, and Vercel refuses one of 4.5 MB. */
+export const maxWithNew = 4_000_000;
 export const maxFiles = 10;
+/** The start of the id of a file that only this phone has, until the server has the edit it was added in. */
+export const onPhone = 'local:';
+export const isNew = (file: EditAttachment) => !('id' in file) || file.id.startsWith(onPhone);
 
 export function safeName(name: string) {
   return !!name && name === name.trim() && !name.startsWith('.') && name.length <= 255 && !/[\x00-\x1f\x7f\u202a-\u202e\u2066-\u2069/:\\]/.test(name) &&
@@ -35,9 +41,8 @@ export function validFiles(value: unknown, allowUploads = false): boolean {
       if (!allowUploads || Object.keys(entry).length !== 3 || !(entry.bytes instanceof Uint8Array) || !entry.bytes.length) return false;
       total += entry.bytes.length;
     }
-    if (total > maxBytes) return false;
   }
-  return true;
+  return total <= (value.some(isNew) ? maxWithNew : maxBytes);
 }
 
 /** A file of a server from before files came as they are. */
