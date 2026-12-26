@@ -39,7 +39,7 @@ import { assistantHints, createAssistantCache } from './src/onboarding/assistant
 import { AssistantCache } from './src/onboarding/useAssistantStatus';
 import { createSettingsClient, within } from './src/settings/client';
 import { Dashboard } from './src/settings/Dashboard';
-import { decisions } from './src/settings/decisions';
+import { forgetDone } from './src/settings/decisions';
 import { settle } from './src/settings/signingOut';
 import { workspaces } from './src/storage/kept';
 import { keepAnswer, leave, open, prepare } from './src/storage/start';
@@ -420,7 +420,7 @@ function AppContent({ preview, exit, mode, changeMode }: {
   }, [auth.status, auth.kept]);
   // Nothing of the account that was left is said or decided any more. What was done just before is told first (settings/signingOut.ts).
   useEffect(() => {
-    if (auth.status === 'signedOut') { decisions.clear(); undo.clear(); }
+    if (auth.status === 'signedOut') forgetDone();
   }, [auth.status]);
   const consent = useConsentLink(auth, !!preview);
   const switching = useRef(false);

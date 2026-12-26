@@ -42,7 +42,7 @@ function useSwitch(row: Automation, onList: boolean) {
     feedback();
     const ask = enabled ? beforeTurningOn(row, onList) : null;
     // The version shown here, even if a newer one arrives while the question is open.
-    const turn = () => void store.turn(row.id, enabled, row.version);
+    const turn = () => { undo.again(row.id); void store.turn(row.id, enabled, row.version); };
     if (!ask) return turn();
     showAlert(t('Turn on “{name}”?', { name: row.name }), ask, [
       { text: t('Cancel'), style: 'cancel' },

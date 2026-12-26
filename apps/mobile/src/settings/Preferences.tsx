@@ -169,6 +169,7 @@ function Workspaces({ store: { data, saving }, back, chooseWorkspace, readWorksp
   useEffect(() => { open.current = true; return () => { open.current = false; }; }, []);
   async function choose(id: string) {
     if (id === data.workspaceId) return back?.();
+    undo.again('workspace');
     setNext(id);
     if (await settle(undo)) {
       const there = await readWorkspace?.(id);

@@ -64,6 +64,7 @@ export function AllowRules({ auth, workspaceId }: { auth: ReturnType<typeof useA
   useRetry(missed && !!list, read);
 
   async function turn(rule: Rule, on: boolean) {
+    undo.again(rule.id);
     setMoved(old => new Map(old).set(rule.id, on));
     const problem = await changes.make(on ? 'resume' : 'pause', rule);
     setMoved(old => {
