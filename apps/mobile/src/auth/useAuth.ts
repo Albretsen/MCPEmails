@@ -2,6 +2,7 @@ import { t } from '../i18n/index.ts';
 import { isHosted } from './deployment.ts';
 import { wipeFiles } from '../files/folder';
 import { bindApprovalSession, disconnectPush, pushSessionEnded } from '../notifications/useApprovalPush';
+import { forgetWebsites } from '../onboarding/browser';
 import { useCallback, useEffect, useState, useSyncExternalStore } from 'react';
 import { AppState, NativeModules, Platform } from 'react-native';
 import * as Apple from 'expo-apple-authentication';
@@ -10,31 +11,36 @@ import * as Local from 'expo-local-authentication';
 import { fetch as nativeFetch } from 'expo/fetch';
 import { hosted, prepareAccount } from './accountTransport';
 import type { Options } from './fixtureClient';
+import { createRecord } from './record.ts';
 import { createSession, type Provider } from './session';
 import { attentionReader, environment, apple, signInMethods, oauth, staging, storageKey as key } from './providers';
+import { installed } from '../storage/installed';
 import { kept, known, passing } from '../storage/kept';
 
 const developmentTools: typeof import('./development') | null = __DEV__ ? require('./development') : null;
-const regular = createSession(developmentTools && environment === 'fixture' ? developmentTools.localAuth : staging, {
-  async load() {
-    if (environment === 'unconfigured') throw new Error('Authentication requires a configured build');
-    const value = await SecureStore.getItemAsync(key);
-    if (value === null) return null;
-    const saved = JSON.parse(value);
-    if (typeof saved.id !== 'string' || typeof saved.refresh !== 'string' || typeof saved.lock !== 'boolean') {
-      throw new Error('Invalid local session');
-    }
-    return saved;
-  },
-  save: saved => SecureStore.setItemAsync(key, JSON.stringify(saved), {
+const record = createRecord({
+  read: () => SecureStore.getItemAsync(key),
+  write: value => SecureStore.setItemAsync(key, value, {
     keychainAccessible: SecureStore.WHEN_UNLOCKED_THIS_DEVICE_ONLY,
   }),
   // Every end of a session comes through here, whoever ended it.
   async remove() {
     const cleaned = pushSessionEnded();
     wipeFiles();
+    forgetWebsites();
     await SecureStore.deleteItemAsync(key);
     await cleaned;
+  },
+}, installed);
+const regular = createSession(developmentTools && environment === 'fixture' ? developmentTools.localAuth : staging, {
+  ...record,
+  async load() {
+    if (environment === 'unconfigured') throw new Error('Authentication requires a configured build');
+    const saved = await record.load();
+    // Also at a start without an account. The app may have been closed right after signing out, and versions before
+    // 0.3.0 left the websites signed in.
+    if (!saved) forgetWebsites();
+    return saved;
   },
   verify,
   known: id => known(environment, id),
