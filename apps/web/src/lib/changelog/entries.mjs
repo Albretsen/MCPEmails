@@ -44,6 +44,13 @@ export const KINDS = ['added', 'improved', 'fixed', 'changed'];
 export const ENTRIES = [
   {
     date: '2026-12-26',
+    kind: 'added',
+    title: 'Setup guides and connect buttons for more AI assistants',
+    body:
+      'Kimi, WorkBuddy, Doubao, DeepSeek Harness, QwenWork, Qwen, Qwen Code, TRAE and Cherry Studio now have their own setup guides, and you can pick them during setup and in the dashboard. For Kimi, TRAE and Gemini a button opens the app with the MCPEmails details filled in, and for the others you copy the server address, configuration or command from the same place.',
+  },
+  {
+    date: '2026-12-26',
     kind: 'fixed',
     title: 'Searching QQ Mail in Chinese finds the right emails',
     body:
