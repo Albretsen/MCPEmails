@@ -302,6 +302,14 @@ function ConnectInbox({ step, refreshStatus, provider, userEmail, goNext, onSeeP
     setFailure(null);
   };
 
+  // The held message slides in under the pointer, so the second click of a
+  // double click on Connect lands on it. It is not meant for its links.
+  const ignoreDoubleClick = (e) => {
+    if (!failure?.held || Date.now() - heldRef.current?.at >= DOUBLE_CLICK_MS) return;
+    e.preventDefault();
+    e.stopPropagation();
+  };
+
   const submit = async (readOnly = false) => {
     if (!detection || !isCompleteAddress(email)) {
       emailRef.current?.focus();
@@ -621,6 +629,7 @@ function ConnectInbox({ step, refreshStatus, provider, userEmail, goNext, onSeeP
                 onDifferentInbox={differentInbox}
                 onSeePlans={onSeePlans}
                 mobile={mobile}
+                onClickCapture={ignoreDoubleClick}
               />
             )}
 
