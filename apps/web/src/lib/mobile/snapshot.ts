@@ -1,6 +1,7 @@
 import type { Database } from '@/types/database.types';
 import { mobileRuleFlags, sendingRollout } from '../approvals/sending-rollout.ts';
 import { readActivity, type ActivityTarget } from './activity.ts';
+import { assistantNames, type Askers } from './assistants.ts';
 import { MobileError, type MobileContext } from './auth.ts';
 import { notificationApproval, readApprovals } from './approvals.ts';
 import { canManageInboxes } from '@/lib/workspace/roles';
@@ -26,14 +27,15 @@ function mailbox(ctx: MobileContext, box: Box, p?: Preferences) {
 // This partial response can render a notification review only. Never merge
 // it into the full settings feed or infer that unrelated rows disappeared.
 export async function reviewSnapshot(ctx: MobileContext, body: unknown) {
-  const { box, item, chatEnabled } = await notificationApproval(ctx, body);
+  const { box, item, chatEnabled, row } = await notificationApproval(ctx, body);
+  const names = await assistantNames(ctx, new Map([[item.id, row]]));
   const preferences = box.push_preferences.find(p => p.user_id === ctx.userId);
   return {
     user: { id: ctx.userId, email: ctx.email }, workspaceId: ctx.workspaceId,
     ...mobileRuleFlags(sendingRollout(ctx.workspaceId)),
     chatEnabled, canWrite: true, canManageInboxes: !ctx.fixture && canManageInboxes(ctx.role),
     noDelivery: ctx.fixture, recipientDomain: ctx.fixture ? 'fixture.invalid' : undefined,
-    mailboxes: [mailbox(ctx, box, preferences)], attention: [item], activity: [],
+    mailboxes: [mailbox(ctx, box, preferences)], attention: [{ ...item, assistant: names.get(item.id) }], activity: [],
   };
 }
 
@@ -64,8 +66,10 @@ export async function snapshot(ctx: MobileContext, target?: ActivityTarget) {
   const prefs = new Map(preferences?.data?.map(p => [p.inbox_id, p]));
   const boxes = (rows?.data ?? []).map(box => ({ ...box, status: connectionStatus(box) }));
   const visible = new Set(boxes.map(box => box.id));
+  const askers: Askers = new Map();
   const [approvals, activity, connections] = await Promise.all([
-    readApprovals({ ...ctx, inboxIds: [...visible] }), readActivity(ctx, boxes, target), readConnections(ctx, rows?.data ?? [])]);
+    readApprovals({ ...ctx, inboxIds: [...visible] }, askers), readActivity(ctx, boxes, target, askers), readConnections(ctx, rows?.data ?? [])]);
+  const names = await assistantNames(ctx, askers);
   const mailboxes = boxes.map(box => {
     const connection = connections.get(box.id);
     return { ...mailbox(ctx, box, prefs.get(box.id)), ...(connection && { connection: {
@@ -73,7 +77,7 @@ export async function snapshot(ctx: MobileContext, target?: ActivityTarget) {
     } }) };
   });
   const attention = [
-    ...approvals,
+    ...approvals.map(item => ({ ...item, assistant: names.get(item.id) })),
     ...boxes.filter(box => connections.has(box.id)).map(box => ({
       kind: 'disconnected', id: box.id, mailboxId: box.id, createdAt: box.updated_at,
       revision: 0, recipients: [],
@@ -94,6 +98,8 @@ export async function snapshot(ctx: MobileContext, target?: ActivityTarget) {
     chatEnabled: workspace.data.chat_send_confirm_enabled, canWrite: true,
     canManageInboxes: !ctx.fixture && canManageInboxes(ctx.role),
     noDelivery: ctx.fixture, recipientDomain: ctx.fixture ? 'fixture.invalid' : undefined,
-    mailboxes, attention, activity,
+    mailboxes, attention,
+    // A send says who asked for its approval.
+    activity: activity.map(entry => ({ ...entry, assistant: names.get(('approvalId' in entry && entry.approvalId) || entry.id) })),
   };
 }

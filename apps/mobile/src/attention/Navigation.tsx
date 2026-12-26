@@ -91,7 +91,7 @@ function Inbox({ state, navigation, dispatch, decide, simulation, ask }: {
   }
   return (
     <>
-      <Home state={state} openItem={openItem}
+      <Home state={state} openItem={openItem} decide={decide}
         openRecent={() => navigation.navigate('Recent')}
         openSettings={() => navigation.navigate('Settings')}
         openScenarios={() => navigation.navigate('Scenarios')}

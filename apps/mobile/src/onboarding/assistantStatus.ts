@@ -1,3 +1,4 @@
+import { dayName, startOfDay } from '../i18n/dates.ts';
 import { t } from '../i18n/index.ts';
 import { assistants, clientIds, type Assistant } from './model.ts';
 import type { Access } from '../auth/Account';
@@ -37,6 +38,50 @@ export function connectedAssistant(status?: AssistantStatus) {
 
 export function connectionLabel(name: Assistant) {
   return name === 'Other' ? t('Assistant connected') : t('{name} connected', { name });
+}
+
+/** `used`: MCPEmails has answered a request from it. Without it nothing is claimed: an assistant can be connected and never asked for anything. */
+export type AssistantState = { connected: boolean; used?: boolean; text: string; scope?: string };
+
+function lastUsed(at: string, now: Date) {
+  // A phone whose clock is behind doesn’t get a day in the future.
+  const day = dayName(Math.min(startOfDay(at), startOfDay(now)), now);
+  return day === t('Today') ? t('Connected · Used today') : day === t('Yesterday') ? t('Connected · Used yesterday')
+    : t('Connected · Last used {date}', { date: day });
+}
+
+/** What is known about one assistant, or undefined. Connected means its access works now, not that it was set up once. */
+export function assistantState(name: Assistant, status?: AssistantStatus, now = new Date()): AssistantState | undefined {
+  if (!status) return;
+  const id = clientIds[name];
+  const profile = status.profiles?.find(row => row.client === id);
+  const last = profile?.verifiedAt ?? (status.assistant?.client === id ? status.assistant.connectedAt : undefined);
+  if (!profile && !last && status.connectedClient !== id && !status.initialized.includes(id))
+    return status.disconnected?.includes(id) ? { connected: false, text: t('Disconnected') } : undefined;
+  return {
+    connected: true, used: !!last,
+    // Only a profile says which requests are this assistant's own. Without one, not a word about use.
+    text: last ? lastUsed(last, now) : profile ? t('Connected · Not used yet') : t('Connected to MCPEmails'),
+    scope: !profile ? undefined : profile.inboxCount === null ? t('Can use all inboxes')
+      : profile.inboxCount === 1 ? t('Can use 1 inbox') : t('Can use {count} inboxes', { count: profile.inboxCount }),
+  };
+}
+
+/** Every assistant there is something to say about, the ones that work first. */
+export function knownAssistants(status?: AssistantStatus, now = new Date()) {
+  const known = assistants.flatMap(name => {
+    const state = assistantState(name, status, now);
+    return state ? [{ name, state }] : [];
+  });
+  return [...known.filter(({ state }) => state.connected), ...known.filter(({ state }) => !state.connected)];
+}
+
+/** What to do next with an assistant: the one main button of its page. Nothing once it has been used, because then it works. */
+export function nextStep(name: Assistant, state?: AssistantState) {
+  // An API key has no chat to try a question in.
+  if (state?.connected) return state.used || name === 'API / curl' ? undefined : 'try';
+  if (name === 'Claude' || name === 'ChatGPT' || name === 'Muse') return 'connect';
+  return name === 'Cursor' || name === 'VS Code' ? 'link' : 'instructions';
 }
 
 export type Milestone = { completed: boolean; resetAt: string | null };

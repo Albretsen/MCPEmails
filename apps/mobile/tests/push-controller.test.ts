@@ -234,6 +234,7 @@ function phone(start: { saved?: string; consent?: string } = {}) {
   let saved = start.saved ?? null, consent = start.consent ?? null, token = 'one', time = 0, ids = 0, revoked = 0;
   const lost = new Set<string>();
   const offline = new Set<string>();
+  const declined = new Set<string>();
   const sent: string[] = [];
   const rows = new Map<string, string>();
   const c = createPushController({
@@ -248,6 +249,7 @@ function phone(start: { saved?: string; consent?: string } = {}) {
     const { installationId, workspaceId, capabilities } = options!.body as { installationId: string; workspaceId: string; capabilities?: string[] };
     sent.push([options!.method, workspaceId, ...(capabilities?.includes('badge') ? ['badge'] : [])].join(' '));
     if (offline.has(workspaceId)) throw Error('offline');
+    if (declined.has(workspaceId)) throw Object.assign(Error('Request failed'), { status: 409 });
     if (options!.method === 'DELETE') { rows.delete(installationId); return { user: { id: user }, workspaceId: open, ready: true } as T; }
     assert.equal(options!.workspaceId, workspaceId, 'the header and the body name the same workspace');
     if (lost.has(workspaceId)) throw new WorkspaceUnavailable(workspaceId);
@@ -261,7 +263,7 @@ function phone(start: { saved?: string; consent?: string } = {}) {
     leave = c.attach(user, workspace, request(user, workspace), others);
     await c.refresh();
   }
-  return { c, open, sent, rows, lost, offline, takeSent: () => sent.splice(0), leave: () => leave(), consent: () => consent,
+  return { c, open, sent, rows, lost, offline, declined, takeSent: () => sent.splice(0), leave: () => leave(), consent: () => consent,
     saved: () => saved, revoked: () => revoked, rotate() { token = 'two'; }, wait(ms: number) { time += ms; } };
 }
 const day = 24 * 60 * 60 * 1000;
@@ -423,4 +425,72 @@ test('a switch in the middle of turning alerts on cannot register the new worksp
   await h.c.refresh();
   assert.ok(![...h.rows.values()].includes('B'));
   assert.equal(h.c.snapshot(), 'off');
+});
+
+test('the switch follows the last tap while the first one is still under way', async () => {
+  const answers: (() => void)[] = [];
+  const sent: string[] = [];
+  let saved: string | null = null;
+  const c = createPushController({
+    consent: localConsent(), uuid: () => 'installation', read: async () => saved, save: async value => { saved = value; },
+    native: { statusAsync: async () => 'authorized', unregisterAsync: async () => {},
+      registerAsync: async () => ({ platform: 'ios', token: 'token' }) },
+  });
+  c.attach('user', 'scope', <T>(_path: string, options?: { method?: string; signal?: AbortSignal }) => {
+    sent.push(options!.method!);
+    return new Promise<T>(resolve => answers.push(() => {
+      assert.equal(options!.signal!.aborted, false, 'cut off, it could still reach the server after the next one');
+      resolve({ user: { id: 'user' }, workspaceId: 'scope', ready: true } as T);
+    }));
+  });
+  await c.refresh();
+  const turning = c.enable();
+  assert.deepEqual([c.snapshot(), c.wants()], ['busy', true]);
+  while (!answers.length) await Promise.resolve();
+  const back = c.disable();
+  assert.deepEqual([c.snapshot(), c.wants()], ['busy', false], 'at once');
+  assert.deepEqual(sent, ['POST'], 'the server is told one thing at a time');
+  answers.shift()!();
+  await turning;
+  assert.equal(c.snapshot(), 'busy', 'the first answer is old news');
+  while (!answers.length) await Promise.resolve();
+  answers.shift()!();
+  await back;
+  assert.deepEqual(sent, ['POST', 'DELETE']);
+  assert.equal(c.snapshot(), 'off');
+  assert.equal(saved, null);
+});
+
+test('a check without an answer changes nothing, and a server that says no does', async () => {
+  const h = phone();
+  await h.open('A');
+  await h.c.enable();
+  h.offline.add('A');
+  await h.c.refresh();
+  assert.equal(h.c.snapshot(), 'on');
+  await h.open('A');
+  assert.equal(h.c.snapshot(), 'on', 'also when the app starts without a connection');
+  h.offline.clear();
+  h.declined.add('A');
+  await h.c.refresh();
+  assert.equal(h.c.snapshot(), 'error');
+  const states: string[] = [];
+  const stop = h.c.subscribe(() => states.push(h.c.snapshot()));
+  await h.c.refresh();
+  assert.ok(!states.includes('on'), 'never shown as on again before the server agrees');
+  stop();
+  h.declined.clear();
+  await h.c.refresh();
+  assert.equal(h.c.snapshot(), 'on');
+});
+
+test('turning on without a connection says so, and is finished when there is one', async () => {
+  const h = phone();
+  await h.open('A');
+  h.offline.add('A');
+  await h.c.enable();
+  assert.equal(h.c.snapshot(), 'error');
+  h.offline.clear();
+  await h.c.refresh();
+  assert.equal(h.c.snapshot(), 'on');
 });

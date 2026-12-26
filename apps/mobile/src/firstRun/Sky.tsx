@@ -1,10 +1,11 @@
 import { t } from '../i18n/index.ts';
 import { type ReactNode } from 'react';
-import { Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import Animated, { useAnimatedRef, useScrollOffset } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useAir } from '../ui/Air';
 import { CloudSky } from '../ui/CloudSky';
+import { Touch } from '../ui/Touch';
 
 export function Sky({ children, onExit }: { children: ReactNode; onExit?: () => void }) {
   const air = useAir();
@@ -21,10 +22,10 @@ export function Sky({ children, onExit }: { children: ReactNode; onExit?: () => 
         <CloudSky width={width} canvas={height} height={art} offset={offset} dark={air.dark} />
       </View>
       {onExit && (
-        <Pressable testID="welcome-exit" accessibilityRole="button" accessibilityLabel={t("Exit welcome preview")}
-          onPress={onExit} style={({ pressed }) => [s.exit, { top: inset.top, right: inset.right + 16, opacity: pressed ? .6 : 1 }]}>
+        <Touch testID="welcome-exit" accessibilityRole="button" accessibilityLabel={t("Exit welcome preview")}
+          onPress={onExit} style={[s.exit, { top: inset.top, right: inset.right + 16 }]}>
           <Text style={{ fontSize: 14, fontWeight: '600', color: air.ink }}>{t("Exit preview")}</Text>
-        </Pressable>
+        </Touch>
       )}
       <View style={[s.body, {
         marginTop: art + (height < 730 ? 18 : 32),
@@ -40,10 +41,9 @@ export function Sky({ children, onExit }: { children: ReactNode; onExit?: () => 
 export function AccountLink({ onPress, testID }: { onPress: () => void; testID: string }) {
   const air = useAir(true);
   return (
-    <Pressable accessibilityRole="button" testID={testID} onPress={onPress}
-      style={({ pressed }) => [s.account, pressed && { opacity: .6 }]}>
+    <Touch accessibilityRole="button" testID={testID} onPress={onPress} style={s.account}>
       <Text style={[s.label, { color: air.blue }]}>{t("I already have an account")}</Text>
-    </Pressable>
+    </Touch>
   );
 }
 
