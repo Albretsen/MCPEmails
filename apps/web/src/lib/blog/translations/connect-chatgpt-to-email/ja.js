@@ -42,7 +42,7 @@ GmailはGoogleのアプリ パスワードを使ってIMAPで接続します。2
 
 ### OutlookとMicrosoft 365
 
-Outlookはアプリ パスワードではなくSign in with Microsoft（Microsoftでサインイン）で接続します。**Outlook**を選び、**Connect with Microsoft**（Microsoftで接続）をクリックして承認します。個人のOutlook.com、Hotmail、Live、MSNアカウントはすぐに接続されます。職場または学校のMicrosoft 365アカウントでは、先にIT管理者が組織全体に対してアプリを一度承認する必要がある場合があります。ダッシュボードに、管理者へ送るためのリンクが表示されます。詳しくは[OutlookとMicrosoft 365のガイド](/blog/connect-outlook-microsoft-365-ai-agent-mcp)をご覧ください。
+Outlookはアプリ パスワードではなくSign in with Microsoft（Microsoftでサインイン）で接続します。**Outlook**を選び、**Microsoftで接続**をクリックして承認します。個人のOutlook.com、Hotmail、Live、MSNアカウントはすぐに接続されます。職場または学校のMicrosoft 365アカウントでは、先にIT管理者が組織全体に対してアプリを一度承認する必要がある場合があります。ダッシュボードに、管理者へ送るためのリンクが表示されます。詳しくは[OutlookとMicrosoft 365のガイド](/blog/connect-outlook-microsoft-365-ai-agent-mcp)をご覧ください。
 
 ### その他のIMAPメールボックス
 

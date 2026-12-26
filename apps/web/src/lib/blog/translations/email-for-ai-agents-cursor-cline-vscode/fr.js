@@ -39,7 +39,7 @@ Cline, JetBrains et tout ce que vous scriptez vous-même n’implémentent pas l
 
 ### Étape 1 : créer une clé API limitée
 
-Dans **Tableau de bord → Clés API**, cliquez sur **Create key**. Donnez-lui un nom que vous reconnaîtrez plus tard (\`cline-laptop\`, \`triage-cron\`), puis choisissez ses scopes :
+Dans **Tableau de bord → Clés API**, cliquez sur **Créer la clé**. Donnez-lui un nom que vous reconnaîtrez plus tard (\`cline-laptop\`, \`triage-cron\`), puis choisissez ses scopes :
 
 - \`read:email\` pour lister, rechercher et lire.
 - \`send:email\` pour envoyer et répondre.

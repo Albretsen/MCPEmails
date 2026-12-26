@@ -48,7 +48,7 @@
     },
     {
       "h": "Legg den til og logg inn",
-      "p": "Klikk <b>Add connector</b>. Samtykkeskjermen til MCPEmails åpnes: velg hvor mye tilgang Vibe får og hvilke innbokser den kan nå, og klikk deretter <b>Allow access</b>. Under Connections vises koblingen så som Valid."
+      "p": "Klikk <b>Add connector</b>. Samtykkeskjermen til MCPEmails åpnes: velg hvor mye tilgang Vibe får og hvilke innbokser den kan nå, og klikk deretter <b>Gi tilgang</b>. Under Connections vises koblingen så som Valid."
     },
     {
       "h": "Bruk den i en samtale",

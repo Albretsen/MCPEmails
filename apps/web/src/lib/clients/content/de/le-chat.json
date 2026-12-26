@@ -48,7 +48,7 @@
     },
     {
       "h": "Hinzufügen und anmelden",
-      "p": "Klicken Sie auf <b>Add connector</b>. Der Zustimmungsbildschirm von MCPEmails öffnet sich: Wählen Sie, wie viel Zugriff Vibe bekommt und auf welche Postfächer es zugreifen darf, und klicken Sie dann auf <b>Allow access</b>. Unter Connections wird der Connector anschließend als Valid angezeigt."
+      "p": "Klicken Sie auf <b>Add connector</b>. Der Zustimmungsbildschirm von MCPEmails öffnet sich: Wählen Sie, wie viel Zugriff Vibe bekommt und auf welche Postfächer es zugreifen darf, und klicken Sie dann auf <b>Zugriff erlauben</b>. Unter Connections wird der Connector anschließend als Valid angezeigt."
     },
     {
       "h": "Im Chat verwenden",

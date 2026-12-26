@@ -48,7 +48,7 @@
     },
     {
       "h": "Ajoutez-le et connectez-vous",
-      "p": "Cliquez sur <b>Add connector</b>. L'écran de consentement de MCPEmails s'ouvre : choisissez l'étendue de l'accès accordé à Vibe et les boîtes qu'il peut atteindre, puis cliquez sur <b>Allow access</b>. Sous Connections, le connecteur apparaît alors comme Valid."
+      "p": "Cliquez sur <b>Add connector</b>. L'écran de consentement de MCPEmails s'ouvre : choisissez l'étendue de l'accès accordé à Vibe et les boîtes qu'il peut atteindre, puis cliquez sur <b>Autoriser l'accès</b>. Sous Connections, le connecteur apparaît alors comme Valid."
     },
     {
       "h": "Utilisez-le dans une conversation",

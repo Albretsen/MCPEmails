@@ -40,7 +40,7 @@ MCPEmailsはこの2つの間に入ります。一方ではModel Context Protocol
 
 ### IMAPやアプリ パスワードは使わない
 
-古いガイドの多くは、アプリ パスワードを作成してOutlookのIMAP設定を入力するよう説明しています。この方法はもう使えません。Microsoftは2024年9月16日に、[Microsoft以外のメールアプリでのOutlookアカウントのパスワードによるログインを終了](https://support.microsoft.com/en-us/office/modern-authentication-methods-now-needed-to-continue-syncing-outlook-email-in-non-microsoft-email-apps-c5d65390-9676-4763-b41f-d7986499a90d)しました。**IMAP / SMTP**を選んでHotmailやOutlook.comのアドレスを入力すると、ダッシュボードに案内が表示され、**Use Sign in with Microsoft**（Microsoftでログインを使う）ボタンからOutlookの選択肢に戻れます。プロバイダーの詳細は[Outlook.comの設定ページ](/connect/outlook)にまとめています。
+古いガイドの多くは、アプリ パスワードを作成してOutlookのIMAP設定を入力するよう説明しています。この方法はもう使えません。Microsoftは2024年9月16日に、[Microsoft以外のメールアプリでのOutlookアカウントのパスワードによるログインを終了](https://support.microsoft.com/en-us/office/modern-authentication-methods-now-needed-to-continue-syncing-outlook-email-in-non-microsoft-email-apps-c5d65390-9676-4763-b41f-d7986499a90d)しました。**IMAP / SMTP**を選んでHotmailやOutlook.comのアドレスを入力すると、ダッシュボードに案内が表示され、**Microsoftでログインする**ボタンからOutlookの選択肢に戻れます。プロバイダーの詳細は[Outlook.comの設定ページ](/connect/outlook)にまとめています。
 
 ## ステップ2：MCPEmailsをカスタムコネクタとしてClaudeに追加する
 

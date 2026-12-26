@@ -48,7 +48,7 @@
     },
     {
       "h": "Adicione e faça login",
-      "p": "Clique em <b>Add connector</b>. A tela de consentimento do MCPEmails abre: escolha quanto acesso o Vibe recebe e a quais caixas de entrada ele pode chegar, e clique em <b>Allow access</b>. Em Connections, o conector passa a aparecer como Valid."
+      "p": "Clique em <b>Add connector</b>. A tela de consentimento do MCPEmails abre: escolha quanto acesso o Vibe recebe e a quais caixas de entrada ele pode chegar, e clique em <b>Permitir acesso</b>. Em Connections, o conector passa a aparecer como Valid."
     },
     {
       "h": "Use num chat",

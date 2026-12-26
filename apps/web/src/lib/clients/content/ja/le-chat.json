@@ -48,7 +48,7 @@
     },
     {
       "h": "追加してログイン",
-      "p": "<b>Add connector</b>をクリックします。MCPEmailsの同意画面が開くので、Vibeに与えるアクセスの範囲とアクセスできる受信トレイを選び、<b>Allow access</b>をクリックします。Connectionsにコネクタが「Valid」と表示されます。"
+      "p": "<b>Add connector</b>をクリックします。MCPEmailsの同意画面が開くので、Vibeに与えるアクセスの範囲とアクセスできる受信トレイを選び、<b>アクセスを許可</b>をクリックします。Connectionsにコネクタが「Valid」と表示されます。"
     },
     {
       "h": "チャットで使う",

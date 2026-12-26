@@ -39,7 +39,7 @@ Cline、JetBrains，以及任何你自己编写脚本的工具都没有实现 OA
 
 ### 第一步：创建一个带权限范围的 API 密钥
 
-在 **控制台 → API 密钥** 中，点击 **Create key**。给它起一个你以后能认出来的名字（\`cline-laptop\`、\`triage-cron\`），然后选择它的权限范围：
+在 **控制台 → API 密钥** 中，点击 **创建密钥**。给它起一个你以后能认出来的名字（\`cline-laptop\`、\`triage-cron\`），然后选择它的权限范围：
 
 - \`read:email\` 用于列出、搜索和读取。
 - \`send:email\` 用于发送和回复。

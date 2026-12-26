@@ -39,7 +39,7 @@ Cline, JetBrains og alt du selv skripter, implementerer ikke OAuth-håndtrykket.
 
 ### Steg 1: opprett en avgrenset API-nøkkel
 
-I **Dashbord → API-nøkler**, klikk **Create key**. Gi den et navn du kjenner igjen senere (\`cline-laptop\`, \`triage-cron\`), og velg så omfangene dens:
+I **Dashbord → API-nøkler**, klikk **Opprett nøkkel**. Gi den et navn du kjenner igjen senere (\`cline-laptop\`, \`triage-cron\`), og velg så omfangene dens:
 
 - \`read:email\` for liste, søk og lesing.
 - \`send:email\` for sending og svar.
