@@ -1,3 +1,4 @@
+import { encodedSize, type Upload } from '../approval/attachmentProtocol.ts';
 import { WorkspaceUnavailable } from '../auth/accountTransport.ts';
 import type { AppData, ApprovalChange, ActivityCommand, AttentionItem, ActivityEntry, NotificationPreferences } from '../settings/contract.ts';
 import { sampleRequest } from '../drafts/sample.ts';
@@ -94,10 +95,14 @@ function longList(): AttentionItem[] {
   ];
 }
 
+const plan: Upload = { name: 'Plan.txt', mime: 'text/plain', base64: 'UHJpbnRzIG9uIFRodXJzZGF5' };
+/** One whose files can be opened, taken out and added. */
+const withFiles = (item: AttentionItem): AttentionItem =>
+  ({ ...item, draft: { ...item.draft!, attachments: [{ id: 'plan', name: plan.name, mime: plan.mime, size: encodedSize(plan.base64) }] } });
 const saved = (body: string) => ({ saved: true, edit: { body } });
 const items = (): Record<HeldSample, AttentionItem[]> => ({
   held: [
-    request(1, 'Re: Delivery date', 'Hi Maya,\n\nThe prints arrive on Thursday.', { edit: { body: 'Hi Maya,\n\nThe prints arrive on Thursday.', quote } }),
+    withFiles(request(1, 'Re: Delivery date', 'Hi Maya,\n\nThe prints arrive on Thursday.', { edit: { body: 'Hi Maya,\n\nThe prints arrive on Thursday.', quote } })),
     request(2, 'Saved draft: as you left it', 'Hi Maya,\n\nThis one is still the same in Drafts.', saved('Hi Maya,\n\nThis one is still the same in Drafts.')),
     request(3, 'Saved draft: changed in the mailbox', 'Hi Maya,\n\nThis is the old text.', saved('Hi Maya,\n\nThis is the old text.')),
     request(4, 'Saved draft: gone from the mailbox', 'Hi Maya,\n\nSomeone deleted this draft.', saved('Hi Maya,\n\nSomeone deleted this draft.')),
@@ -170,6 +175,7 @@ export function heldRequest(sample: HeldSample, delay = 500, place?: Place & { w
     changed();
   }, holds);
 
+  const uploads = new Map([['plan', plan]]);
   // Queued first and sent a little later, as by the server.
   const sending = new Set<ReturnType<typeof setTimeout>>();
   function deliver({ id, subject, recipients, draft }: AttentionItem) {
@@ -193,8 +199,14 @@ export function heldRequest(sample: HeldSample, delay = 500, place?: Place & { w
       if (action === 'approve') deliver(item);
       return;
     }
-    const { attachments: _, body, ...fields } = draft;
-    const next = rewrite({ ...item, subject: draft.subject, recipients: draft.to, draft: { ...item.draft!, ...fields } }, body);
+    const { attachments, body, ...fields } = draft;
+    const files = attachments && { attachments: attachments.map(file => {
+      if ('id' in file) return file;
+      const id = 'file-' + uploads.size;
+      uploads.set(id, file);
+      return { id, name: file.name, mime: file.mime, size: encodedSize(file.base64) };
+    }) };
+    const next = rewrite({ ...item, subject: draft.subject, recipients: draft.to, draft: { ...item.draft!, ...fields, ...files } }, body);
     data.attention = data.attention.map(row => row === item ? next : row);
   }
   function renew({ id, sendAt }: ActivityCommand) {
@@ -241,7 +253,8 @@ export function heldRequest(sample: HeldSample, delay = 500, place?: Place & { w
       const status = item?.revision === 1 && /changed/.test(item.subject) ? 'changed' : item && /gone/.test(item.subject) ? 'gone' : item && /another sender/.test(item.subject) ? 'blocked' : 'same';
       if (item && status === 'changed') data.attention = data.attention.map(row => row === item ? rewrite(row, 'Hi Maya,\n\nThis is the new text from the mailbox.') : row);
       return { user: data.user, workspaceId, status };
-    } else if (path !== '/settings') throw Object.assign(new Error('Not in the sample'), { status: 503 });
+    } else if (path === '/settings/attachment') return uploads.get((body as { attachmentId: string }).attachmentId);
+    else if (path !== '/settings') throw Object.assign(new Error('Not in the sample'), { status: 503 });
     return structuredClone(data);
   }
   return { request: request_ as <T>(path: string, options?: Options) => Promise<T>, stop: () => { clearTimeout(timer); sending.forEach(clearTimeout); listeners.clear(); } };

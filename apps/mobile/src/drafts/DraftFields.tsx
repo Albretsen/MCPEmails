@@ -11,7 +11,7 @@ import { breakable } from '../ui/scale.ts';
 import { space } from '../ui/Touch';
 import { ErrorText } from '../ui/Air';
 import type { DraftProblem } from '../approval/fixture';
-import type { Editing, Typed } from './editing.ts';
+import { typingKey, type Editing, type Typed } from './editing.ts';
 
 /**
  * The draft as it reads, where To, Cc, Bcc, the subject and the text are fields.
@@ -59,7 +59,7 @@ export function DraftFields({ editing, state, time, locked, domain, problem, peo
             : <Text style={[s.grow, { fontSize: 16, color: air.body }]}>{breakable(next.mailbox)}</Text>}
         </View>
         <View onLayout={({ nativeEvent }) => { peopleTop.current = nativeEvent.layout.y; measured(); }}>
-        <Recipients quiet locked={locked} domain={domain} draft={next} onChange={editing.type} simulation={false} onBlur={leave} problem={problem} />
+        <Recipients form={typingKey(base)} quiet locked={locked} domain={domain} draft={next} onChange={editing.type} simulation={false} onBlur={leave} problem={problem} />
         </View>
       </View>
       <View style={[s.body, { borderTopColor: air.line }]}>

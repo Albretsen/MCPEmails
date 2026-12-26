@@ -1,5 +1,5 @@
 {
   "platforms": ["apple", "android"],
-  "apple": { "modules": ["AirPreviewModule", "ReviewResponseModule", "BackgroundTimeModule", "HoldMenuModule", "SharedStateModule", "ShortcutsModule", "KeptFolderModule"], "appDelegateSubscribers": ["ReviewNotificationSubscriber", "ShortcutSubscriber"] },
-  "android": { "modules": ["expo.modules.airpreview.AirPreviewModule", "expo.modules.airpreview.ReviewResponseModule", "expo.modules.airpreview.HoldMenuModule", "expo.modules.airpreview.SharedStateModule", "expo.modules.airpreview.ShortcutsModule", "expo.modules.airpreview.AutofillModule"] }
+  "apple": { "modules": ["AirPreviewModule", "ReviewResponseModule", "BackgroundTimeModule", "HoldMenuModule", "SharedStateModule", "ShortcutsModule", "KeptFolderModule", "PhoneModule"], "appDelegateSubscribers": ["ReviewNotificationSubscriber", "ShortcutSubscriber"] },
+  "android": { "modules": ["expo.modules.airpreview.AirPreviewModule", "expo.modules.airpreview.ReviewResponseModule", "expo.modules.airpreview.HoldMenuModule", "expo.modules.airpreview.SharedStateModule", "expo.modules.airpreview.ShortcutsModule", "expo.modules.airpreview.AutofillModule", "expo.modules.airpreview.PhoneModule"] }
 }

@@ -29,8 +29,12 @@ export type ApprovalChange = {
   keep?: true; // Made from HeldEdit: draft.body leaves out what is kept.
   action: 'edit' | 'approve' | 'reject'; draft?: ApprovalEdit;
 };
+/** A file in a list. `bytes` is null when nobody knows its size. */
+export type ListedFile = { name: string; bytes: number | null };
 export type AttentionItem = {
   draft?: ApprovalDraft; canDecide?: boolean;
+  /** Every file that is sent with it, in the order of `draft.attachments` where that has them. Missing: none, or an older server. */
+  files?: ListedFile[];
   // sender_failed or sender_unverified. Any other word still means check the sender.
   senderWarning?: string;
   // A forward: the original email can be read from the mailbox.
@@ -57,6 +61,8 @@ export type ActivityEntry = {
   /** The person who sent it straight from Drafts. */
   sentBy?: string; body?: string; cc?: string[]; bcc?: string[]; sendAt?: string;
   reason?: string; canManage?: boolean; canRetry?: boolean; attachmentNames?: string[];
+  /** In the order of `attachmentNames`. `open`: the file itself can be read too. */
+  files?: (ListedFile & { open?: boolean })[];
   // An expired request that can be put back up for approval, and the request that then replaced it.
   canRenew?: boolean; renewedAs?: string;
   /** With `failed`: it may have been sent. Read with `unconfirmed`. */
@@ -143,6 +149,8 @@ function validMailbox(m: unknown): m is Mailbox {
   return isRecord(m) && isId(m.id) && line(m.email) && (!m.displayName || line(m.displayName)) && line(m.provider) && line(m.status) &&
     typeof m.canEdit === 'boolean' && isPolicy(m.policy) && validPreferences(m.notifications);
 }
+const listed = (files: unknown) => files === undefined || (Array.isArray(files) && files.every(f => isRecord(f) && line(f.name) &&
+  (f.bytes === null || (typeof f.bytes === 'number' && f.bytes >= 0)) && (f.open === undefined || typeof f.open === 'boolean')));
 function validHeld(e: unknown) {
   return isRecord(e) && typeof e.body === 'string' && [e.signature, e.quote].every(v => v === undefined || typeof v === 'string') &&
     [e.files, e.fixed].every(v => v === undefined || (Array.isArray(v) && v.every(line)));
@@ -154,6 +162,7 @@ function validItem(item: unknown): item is AttentionItem {
     Array.isArray(item.recipients) && item.recipients.every(line) &&
     (item.canDecide === undefined || typeof item.canDecide === 'boolean') &&
     (item.notes === undefined || (Array.isArray(item.notes) && item.notes.every(note => typeof note === 'string'))) &&
+    listed(item.files) &&
     (item.senderWarning === undefined || line(item.senderWarning)) &&
     (item.expiresAt === undefined || timestamp(item.expiresAt)) &&
     (item.assistant === undefined || line(item.assistant)) &&
@@ -170,7 +179,7 @@ function validEntry(row: unknown): row is ActivityEntry {
       !line(row.status) || !['approved', 'sent', 'scheduled', 'rejected', 'expired', 'failed', 'cancelled', 'sending'].includes(row.status) ||
       (row.kind !== 'send' && row.kind !== 'approval') || (row.approvalId !== undefined && !isId(row.approvalId))) return false;
   const lines = (v: unknown) => Array.isArray(v) && v.every(line);
-  return lines(row.recipients) && [row.cc, row.bcc, row.attachmentNames].every(v => v === undefined || lines(v)) &&
+  return lines(row.recipients) && [row.cc, row.bcc, row.attachmentNames].every(v => v === undefined || lines(v)) && listed(row.files) &&
     [row.actor, row.assistant, row.sentBy, row.reason].every(v => v === undefined || line(v)) &&
     [row.canManage, row.canRetry, row.canRenew].every(v => v === undefined || typeof v === 'boolean') &&
     (row.renewedAs === undefined || isId(row.renewedAs)) &&

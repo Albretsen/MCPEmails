@@ -35,7 +35,6 @@ import { lasting } from './workspace';
 type Request = { item: AppData['attention'][0]; box: AppData['mailboxes'][0] };
 /** Text typed for a request that waits for approval. `item` is the version the editor opened with, `base` the one the next save is about. */
 export type RequestTyping = Request & { base: Request['item'] } & Pick<Typed, 'next'>;
-const onServer = (item: Request['item']) => (name: string) => !!item.draft?.attachments?.some(file => file.name === name);
 /** Files the request already has, by the ids they have on `item`. */
 const filesOf = (item: Request['item'], files?: EditAttachment[]) => files?.map(file =>
   'id' in file ? item.draft?.attachments?.find(own => own.name === file.name) ?? file : file);
@@ -190,11 +189,8 @@ export function RequestScreen({ route, navigation, auth, state, data, live, draf
         retimed: retimed === id,
         edit: route.params.edit ? { edited: () => navigation.setParams({ edit: undefined }) } : undefined,
         hold: follow,
-        typed: typing && {
-          draft: reviewDraft(typing.item.draft!, box.email), held: typing.item.edit,
-          next: { ...typing.next, attachments: typing.next.attachments.filter(onServer(typing.item)) },
-          lost: !typing.next.attachments.every(onServer(typing.item)),
-        },
+        form: requestKey(item),
+        typed: typing && { draft: reviewDraft(typing.item.draft!, box.email), held: typing.item.edit, next: typing.next },
         keep: next => drafting?.set(requestKey(item), next && { ...(kept ?? { item, box }), base: base.current ?? item, next } satisfies RequestTyping | undefined),
         check: live && now && item.saved && item.canDecide && auth.userId && workspaceId && !data.noDelivery ? () => {
           const scope = { userId: auth.userId!, workspaceId };
@@ -214,6 +210,7 @@ export function RequestScreen({ route, navigation, auth, state, data, live, draf
           fetch: (attachmentId, signal) => request('/settings/attachment', {
             method: 'POST', signal, body: { ...key, attachmentId },
           }),
+          kept: () => drafting?.get<RequestTyping>(requestKey(item))?.next.files,
         },
         senderWarning: item.senderWarning,
         draft: reviewDraft(item.draft, box.email), saving: state.saving || saving, stale,

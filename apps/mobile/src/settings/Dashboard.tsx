@@ -38,6 +38,7 @@ import { AssistantCache } from '../onboarding/useAssistantStatus';
 import { recordConnections, recordStep } from '../journey/events';
 import { type ReactNode, useContext, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { decisionForeground } from '../approval/foreground';
+import { KnownPeople } from '../approval/contacts';
 import { within } from '../approval/memory';
 import { UnsavedProvider } from '../approval/unsaved';
 import { allowClient, approvalKey } from './allow';
@@ -368,6 +369,7 @@ export function Dashboard({ auth, workspace, joined, guide, switchAccount, onRea
   };
   return shown(<Decisions.Provider value={decide}><PlaceProvider value={place}><UnsavedProvider value={drafting}><AutomationsProvider auth={auth} userId={data.user.id} workspaceId={data.workspaceId}>
     <DraftsProvider userId={data.user.id} workspaceId={data.workspaceId} verifyDecisions={auth.verifyDecisions} sample={data.noDelivery}>
+    <KnownPeople data={data}>
     <BannerLayer.Provider value={{ ...layers, banner }}>
     <Overlaid.Provider value={covered}>
     <NavigationContainer initialState={pages.current?.state ?? (start ? {
@@ -531,6 +533,7 @@ export function Dashboard({ auth, workspace, joined, guide, switchAccount, onRea
     </NavigationContainer>
     </Overlaid.Provider>
   </BannerLayer.Provider>
+  </KnownPeople>
   </DraftsProvider>
   </AutomationsProvider></UnsavedProvider></PlaceProvider></Decisions.Provider>);
 }

@@ -29,6 +29,8 @@ import { heldTaps, workspaceVisit } from './src/settings/workspace';
 import { t } from './src/i18n';
 import { useConsentLink, type ConsentLink } from './src/onboarding/useConsentLink';
 import { decisionForeground } from './src/approval/foreground';
+import { forgetChoices } from './src/approval/contacts';
+import { forgetFiles } from './src/approval/photos';
 import { glance, placeKey } from './src/navigation/place';
 import { clearLaunch } from './src/launch/useLaunch';
 import { createSession } from './src/auth/session';
@@ -296,7 +298,7 @@ function WorkspaceHome({ auth: account, owner, switchAccount, onReady, consent, 
   const loading = returning && <View style={{ flex: 1, justifyContent: 'center', backgroundColor: air.page }}>
     <ActivityIndicator size="large" color={air.blue} accessibilityLabel={t('Opening workspace…')} />
   </View>;
-  return <Account.Provider value={{ request: auth.request, signOut: auth.signOut }}>
+  return <Account.Provider value={{ request: auth.request, signOut: auth.signOut, locks: auth.lockEnabled }}>
     <AssistantCache.Provider value={assistant}>
       {!read ? loading : <Dashboard {...home} {...{ workspace, joined, consent, onReady, auth, switchAccount, loading }} />}
       {ready && assistant && <AssistantNotice cache={assistant} />}
@@ -407,7 +409,7 @@ function AppContent({ preview, exit, mode, changeMode }: {
     }
   }, [auth.status]);
   useEffect(() => {
-    if (auth.status === 'signingOut' || auth.status === 'signedOut') { void hints.clear(); void auth.kept.wipe(); clearLaunch(); }
+    if (auth.status === 'signingOut' || auth.status === 'signedOut') { void hints.clear(); void auth.kept.wipe(); forgetFiles(); forgetChoices(); clearLaunch(); }
   }, [auth.status, auth.kept]);
   const consent = useConsentLink(auth, !!preview);
   const switching = useRef(false);

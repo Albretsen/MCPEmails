@@ -12,10 +12,33 @@ const automations = new RegExp(`^(?:GET /automations(?:/${uuid}(?:/runs(?:/${uui
 const base = process.env.EXPO_PUBLIC_MOBILE_PROFILE === 'production-release'
   ? 'https://mcpemails.com/api/mobile' : 'https://staging.mcpemails.com/api/mobile';
 
-function verified(response: Response, url: string, status: number) {
+const binary = 'application/octet-stream';
+function verified(response: Response, url: string, status: number, type = 'application/json') {
   return response.status === status && !response.redirected && response.url === url &&
     response.headers.get('x-mcpemails-mobile') === 'settings-v1' &&
-    response.headers.get('content-type')?.split(';')[0]?.trim().toLowerCase() === 'application/json';
+    response.headers.get('content-type')?.split(';')[0]?.trim().toLowerCase() === type;
+}
+
+/** A dropped connection can look like the end of a file, so what arrived is compared with what was promised. */
+async function readFile(response: Response, current: () => boolean, onBytes: NonNullable<Options['onBytes']>) {
+  // Of a compressed answer the length is not that of what comes out.
+  const length = response.headers.get('content-encoding') ? null : response.headers.get('content-length');
+  const total = length === null ? null : Number(length);
+  const reader = response.body!.getReader();
+  let received = 0;
+  try {
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (!current()) throw new Error('Account changed');
+      if (done) break;
+      received += value.length;
+      onBytes(value, total);
+    }
+  } finally {
+    await reader.cancel().catch(() => {});
+    reader.releaseLock();
+  }
+  if (total !== null && received !== total) throw new Error('Request failed');
 }
 
 const secure = { credentials: 'omit', redirect: 'error', cache: 'no-store' } as const;
@@ -99,6 +122,7 @@ export async function hosted<T>(transport: typeof fetch, id: string, token: stri
   const attachment = method === 'POST' && path === '/settings/attachment';
   const support = method === 'POST' && path === '/support';
   const drafts = method === 'POST' && path === '/drafts';
+  const file = options?.onBytes && (attachment || drafts || path === '/original') ? options.onBytes : undefined;
   const stream = method === 'GET' && path === '/events' && !!options?.onEvent;
   if (!id || !token || !(setup || assistant || devices || recovery || review || attachment || support || drafts || stream || automations.test(method + ' ' + path) || paths.has(method + ' ' + path)) || !valid())
     throw new NotAsked('Account unavailable');
@@ -109,13 +133,17 @@ export async function hosted<T>(transport: typeof fetch, id: string, token: stri
     ...secure, signal, method,
     // The server words some review text. Android sends no language by itself.
     headers: { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json', 'Accept-Language': locale,
-      ...(workspaceId ? { 'X-MCPEmails-Workspace': workspaceId } : {}) },
+      ...(workspaceId ? { 'X-MCPEmails-Workspace': workspaceId } : {}), ...(file ? { Accept: binary } : {}) },
     body: method !== 'GET' ? JSON.stringify(options?.body) : undefined,
   });
   if (stream && options?.onEvent && valid() && response.ok && response.url === url &&
       !response.redirected && response.headers.get('x-mcpemails-mobile') === 'settings-v1' &&
       response.headers.get('content-type')?.split(';')[0] === 'text/event-stream' && response.body) {
     await consumeEvents(response.body, valid, options.onEvent);
+    return undefined as T;
+  }
+  if (file && valid() && response.body && verified(response, url, 200, binary)) {
+    await readFile(response, valid, file);
     return undefined as T;
   }
   if (workspaceId && response.status === 412 && valid() && verified(response, url, 412)) throw new WorkspaceUnavailable(workspaceId);

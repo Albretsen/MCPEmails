@@ -34,8 +34,8 @@ import { Attachment, EditDraft } from './Sheets';
 import { useVerification } from './useVerification';
 
 type Decision = 'approved' | 'rejected';
-/** `draft` and `held` are what the editor opened with. `lost`: files picked on this phone are gone. */
-export type Typed = { draft: Draft; held?: HeldEdit; next: Draft; lost: boolean };
+/** `draft` and `held` are what the editor opened with. */
+export type Typed = { draft: Draft; held?: HeldEdit; next: Draft };
 type Live = {
   initialOffset?: number;
   draft: Draft;
@@ -68,6 +68,8 @@ type Live = {
   check?: () => Promise<DraftCheck>;
   /** Keeps this screen on the request while its version changes, until the returned call. */
   hold: () => () => void;
+  /** Names the editor of this request, in every version of it. */
+  form: string;
   /** Typed before the app was locked, or Android rebuilt the screens. */
   typed?: Typed;
   /** Told about everything that isn’t saved yet, and `undefined` once there is nothing. */
@@ -124,6 +126,7 @@ export function Review(props: Props) {
   const live = useRef(props.live);
   useLayoutEffect(() => { live.current = props.live; });
   const [editing, setEditing] = useState(props.live?.typed ? version : undefined);
+  // Only for the editor that opens with it. The next one starts from what was saved.
   const [typed, setTyped] = useState(props.live?.typed);
   const open = editing !== undefined;
   useLayoutEffect(() => open ? live.current?.hold() : undefined, [open]);
@@ -267,7 +270,7 @@ function DraftReview({ item, onDecision, live, choice, check, editing, setEditin
         details={allowSummary(offer, draft.mailbox)} email={sendCard(draft)}
         cancel={() => ask(false)} confirm={() => { ask(false); decide('approved', true); }} />}
       {editing && <EditDraft draft={typed?.draft ?? draft} local={local} simulation={!live}
-        live={live && { ...live, held: typed ? typed.held : live.held, typed: typed?.next, lost: typed?.lost, save }}
+        live={live && { ...live, held: typed ? typed.held : live.held, typed: typed?.next, save }}
         cancel={() => { live?.keep?.(undefined); local.keep(draft.attachments); setEditing(false); }}
         save={next => { local.keep(next.attachments); setDraft(next); setEdited(true); setEditing(false); }} />}
       {file && <Attachment local={local} name={file} close={() => setFile(undefined)} />}

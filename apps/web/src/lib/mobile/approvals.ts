@@ -34,6 +34,8 @@ type AttentionItem = Key & {
   forward?: true;
   /** A saved draft, read from the mailbox when it was held. The app has it checked when the review opens (/api/mobile/held). */
   saved?: true;
+  /** Every file that would be sent with it, except those of a forwarded email. In the order of `draft.attachments`, where that has them. */
+  files?: ItemFile[];
   /** Finished lines about what is sent that have no field of their own. For the batch sheet, which shows no message text. */
   notes?: string[];
   draft?: Fields & { editable: boolean; attachments: ReturnType<typeof metadata> };
@@ -45,6 +47,7 @@ type AttentionItem = Key & {
    */
   edit?: HeldEdit;
 };
+type ItemFile = { name: string; bytes: number | null };
 type Fixed = 'subject' | 'to' | 'attachments';
 /** `body` is the person's own words. The rest is shown, never sent back. */
 type HeldEdit = { body: string; signature?: string; quote?: string; files?: string[]; fixed?: Fixed[] };
@@ -84,13 +87,13 @@ function replyAddresses(value: unknown): string[] {
     .map(v => typeof v === 'string' ? v.match(/<([^<>\s]+)>$/)?.[1] ?? v : v), false);
 }
 
-// A provider draft's files stay with the provider: names only, no download.
-function draftFiles(value: unknown): string[] {
+// A provider draft's files stay with the provider: names and sizes only, no download.
+function draftFiles(value: unknown): ItemFile[] {
   if (!Array.isArray(value) || value.length > 50) throw new MobileError(400);
   return value.map(file => {
     const name = typeof file === 'string' ? file : record(file) ? file.filename ?? file.name : undefined;
     if (!safe(name)) throw new MobileError(400);
-    return name;
+    return { name, bytes: record(file) && typeof file.size_bytes === 'number' ? file.size_bytes : null };
   });
 }
 
@@ -167,7 +170,8 @@ function projection(ctx: MobileContext, row: Row, source: Record<string, unknown
     try { shown = reviewText(html as string, text, labels); }
     catch { return null; }
   }
-  const names = row.operation === 'draft_send' ? draftFiles(message.attachments) : [];
+  const kept = row.operation === 'draft_send' ? draftFiles(message.attachments) : [];
+  const names = kept.map(file => file.name);
   const notes = ctx.fixture ? '' : reviewNotes(labels, {
     // A saved draft records its sender only when that is not the mailbox itself.
     from: source.from ? addresses([source.from], false)[0]
@@ -198,7 +202,7 @@ function projection(ctx: MobileContext, row: Row, source: Record<string, unknown
       ...(split.quote ? { quote: split.quote } : {}), ...(names.length ? { files: names } : {}),
       ...(fixed.length ? { fixed } : {}) } satisfies HeldEdit,
   } : undefined;
-  return { draft, lines, editable: whole, held };
+  return { draft, lines, kept, editable: whole, held };
 }
 
 function pending(ctx: MobileContext) {
@@ -253,6 +257,7 @@ export function present(ctx: MobileContext, row: Row) {
     item.subject = draft.subject;
     item.recipients = draft.to;
     item.draft = { ...draft, editable, attachments: metadata(files) };
+    if (files.length || preview.kept.length) item.files = files.length ? item.draft.attachments.map(({ name, size }) => ({ name, bytes: size })) : preview.kept;
     if (mayEdit && preview.held) item.edit = preview.held.edit;
     if (row.operation === 'email_forward') item.forward = true;
     if (row.operation === 'draft_send' && allowed) item.saved = true;

@@ -55,6 +55,8 @@ export function filesFor(input: unknown, prior?: StoredFile[]): StoredFile[] {
 }
 
 export async function readAttachment(ctx: MobileContext, body: unknown) {
+  // A file of something in Activity. One of a request that waits is named by the exact revision.
+  if (record(body) && 'kind' in body) return (await import('./activity')).activityFile(ctx, body);
   if (!record(body) || Object.keys(body).length !== 5 || typeof body.attachmentId !== 'string')
     throw new MobileError(400);
   const { loadRevision } = await import('./approvals');
