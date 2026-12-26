@@ -1,7 +1,7 @@
 /// <reference types="node" />
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { AuthError, InvalidSession } from '../src/auth/api.ts';
+import { AuthError, InvalidSession, Refused } from '../src/auth/api.ts';
 import { assertPinnedProject, callback, callbackCode, oauthUrl, stagingAuth } from '../src/auth/staging.ts';
 
 const project = 'a'.repeat(20);
@@ -265,7 +265,7 @@ test('Apple signup refusals explain the invitation and where to find the shared 
   }
   const api = stagingAuth(config, async () => Response.json({ message: 'sensitive@example.invalid' }, { status: 400 }));
   await assert.rejects(api.exchangeApple('opaque', 'nonce', 'subject'), {
-    message: 'We couldn’t finish signing in with Apple. Try again.',
+    message: 'Couldn’t sign in with Apple. Try again.',
   });
 });
 
@@ -298,7 +298,7 @@ test('native signup requires explicit email, signup and autoconfirm permission b
       assert.equal(init.body, undefined);
       return Response.json(flags);
     });
-    await assert.rejects(api.authenticate(true, 'test@example.com', 'example-password'), /Registration options changed/);
+    await assert.rejects(api.authenticate(true, 'test@example.com', 'example-password'), /Couldn’t create your account\. Go back/);
   }
 });
 
@@ -321,6 +321,22 @@ test('native signup never accepts confirmation-only replies or echoes raw auth e
       ? Response.json({ external: { email: true }, disable_signup: false, mailer_autoconfirm: true })
       : Response.json({ id: 'account', message: 'sensitive' }, { status }));
     await assert.rejects(api.authenticate(true, 'test@example.com', 'example-password'), status === 200
-      ? /confirmation link/ : status === 429 ? /wait a moment/ : /Couldn’t create your account/);
+      ? /confirmation link/ : status === 429 ? /Wait a moment/ : /Couldn’t create your account/);
   }
+});
+
+test('only a password that was checked and wrong counts as refused', async () => {
+  const answer = (status: number, body: object = {}) => stagingAuth(config, async () => Response.json(body, { status }));
+  const signIn = (api: ReturnType<typeof answer>) => api.authenticate(false, 'test@example.com', 'example-password');
+  await assert.rejects(signIn(answer(400, { error_code: 'invalid_credentials', msg: 'sensitive' })), (error: unknown) =>
+    error instanceof Refused && error.message === 'Couldn’t sign in. Check your email address and password.');
+  // Asked too often, a server that is down, an account that signs in another way, and every other way in.
+  for (const failed of [
+    signIn(answer(429)), signIn(answer(503)), signIn(answer(400, { msg: 'sso_required' })),
+    stagingAuth(config, async () => { throw new Error('offline'); }).authenticate(false, 'test@example.com', 'example-password'),
+    answer(400).exchange('github', callback + '?code=' + code, 'proof'), answer(400).exchangeApple('opaque', 'nonce', 'subject'),
+    stagingAuth(config, async url => url.endsWith('/settings')
+      ? Response.json({ external: { email: true }, disable_signup: false, mailer_autoconfirm: true })
+      : Response.json({}, { status: 400 })).authenticate(true, 'test@example.com', 'example-password'),
+  ]) await assert.rejects(failed, (error: unknown) => !(error instanceof Refused));
 });

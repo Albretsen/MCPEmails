@@ -764,7 +764,7 @@ test('a draft page has fields and no Edit button, and a send is asked about afte
 
 test('every tab uses the same pull to refresh and the same first load', () => {
   const tabs = ['settings/Feed', 'drafts/Drafts', 'automations/Automations', 'activity/Activity'].map(name => readFileSync(`src/${name}.tsx`, 'utf8'));
-  assert.match(tabs[0], /<SkyScrollView testID="home" page refresh=/);
-  for (const source of tabs.slice(1)) assert.match(source, /<TabList /);
+  assert.match(tabs[0], /<TabList testID="home" /);
+  for (const source of tabs) assert.match(source, /<TabList /);
   for (const source of tabs.slice(0, 3)) assert.doesNotMatch(source, /RefreshControl/);
 });

@@ -46,7 +46,7 @@ type Saved = NavigationState | PartialState<NavigationState>;
 // A sheet asks for a choice, and a tap on a notification can carry one. Neither
 // may be waiting when the app opens again: that takes a new tap.
 const passing = ['Ask'];
-const once = ['choice', 'sheet', 'notificationTicket'];
+const once = ['choice', 'sheet', 'notificationTicket', 'edit'];
 
 export type Page = { name: string; params?: object };
 export type Pages = { index?: number; routes: (Page & { state?: unknown })[] };

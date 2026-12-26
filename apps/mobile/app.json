@@ -8,7 +8,8 @@
     "userInterfaceStyle": "automatic",
     "ios": {
       "usesAppleSignIn": true,
-      "bundleIdentifier": "com.mcpemails.staging"
+      "bundleIdentifier": "com.mcpemails.staging",
+      "infoPlist": { "UIBackgroundModes": ["remote-notification"] }
     },
     "android": {
       "package": "com.mcpemails.mobile.dev",

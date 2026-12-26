@@ -1,6 +1,6 @@
 import { production, productionProject, webOrigin } from './deployment.ts';
 import { fromByteArray, toByteArray } from 'base64-js';
-import { AuthError, InvalidSession, readSession, type Session } from './api.ts';
+import { AuthError, InvalidSession, Refused, readSession, type Session } from './api.ts';
 
 export const callback = process.env.EXPO_PUBLIC_MOBILE_PROFILE === 'production-release'
   ? 'mcpemails://auth/callback' : 'mcpemails-dev://auth/callback';
@@ -10,8 +10,8 @@ const guard = process.env.EXPO_PUBLIC_MOBILE_PROFILE === 'production-release'
 const denied = production ? 'This account cannot access MCPEmails.' : 'This account isn’t permitted on staging.';
 const appleRestricted = 'Apple verified your identity, but the MCPEmails test app is invite-only. Check which email Apple shared in Settings → your name → Sign in with Apple → MCPEmails.';
 const hookDenial = 'Staging is limited to allowlisted test accounts.';
-const unavailable = production ? 'Couldn’t verify your session. Try again.' : 'Couldn’t verify your staging session. Try again.';
-const invalid = 'Your session has ended. Please sign in again.';
+const unavailable = 'Couldn’t reach MCPEmails. Try again in a moment.';
+const invalid = 'You’ve been signed out. Sign in again.';
 
 type Config = { project?: string; url?: string; key?: string };
 // SHA-256 of the independent staging pin in scripts/staging-lib.mjs.
@@ -183,7 +183,7 @@ export function stagingAuth(config: Config, transport: Transport) {
 
   async function grant(type: 'signup' | 'password' | 'pkce' | 'id_token' | 'refresh_token', data: object, expected?: ExpectedIdentity, signupStartedAt?: number) {
     const response = await post(type === 'signup' ? '/signup' : '/token?grant_type=' + type, data);
-    if (response.status === 429) throw new AuthError('Please wait a moment before trying again.');
+    if (response.status === 429) throw new AuthError('Couldn’t continue. Wait a moment and try again.');
     if (!response.ok) {
       const reason = await response.json().catch(() => null);
       if ([reason?.message, reason?.msg, reason?.error_description].includes('sso_required')) {
@@ -196,12 +196,12 @@ export function stagingAuth(config: Config, transport: Transport) {
       if ([reason?.message, reason?.msg, reason?.error_description].includes(hookDenial))
         throw new AuthError(expected?.provider === 'apple' ? appleRestricted : denied);
       if (expected?.provider === 'apple')
-        throw new AuthError('We couldn’t finish signing in with Apple. Try again.');
+        throw new AuthError('Couldn’t sign in with Apple. Try again.');
       if (type === 'signup')
         throw new AuthError('Couldn’t create your account. Try signing in or use another email address.');
-      throw new AuthError(type === 'password'
-        ? 'Check your email and password and try again.'
-        : 'Sign-in could not be completed. Try again.');
+      if (type === 'password')
+        throw new Refused('Couldn’t sign in. Check your email address and password.');
+      throw new AuthError('Couldn’t sign in. Try again.');
     }
     const result = await response.json();
     // Confirmation policy can change while the form is open. Never treat
@@ -245,7 +245,7 @@ export function stagingAuth(config: Config, transport: Transport) {
     const response = await request(endpoint(config) + '/settings', {
       method: 'GET', headers: { apikey: config.key! },
     });
-    if (!response.ok) throw new AuthError('Couldn’t check sign-in options. Try again.');
+    if (!response.ok) throw new AuthError(unavailable);
     const { external, disable_signup, mailer_autoconfirm } = await response.json();
     return {
       google: external?.google === true, github: external?.github === true,
@@ -260,7 +260,7 @@ export function stagingAuth(config: Config, transport: Transport) {
     // Recheck before transmitting a password, including after a background
     // resume. Server-side signup, invitation and SSO policy still apply.
     if (!(await methods()).nativeSignup)
-      throw new AuthError('Registration options changed. Go back and try again.');
+      throw new AuthError('Couldn’t create your account. Go back and try again.');
     return grant('signup', { email, password });
   }
 
@@ -272,7 +272,7 @@ export function stagingAuth(config: Config, transport: Transport) {
     },
     authenticate(create: boolean, email: string, password: string, signupStartedAt?: number) {
       if (create) {
-        if (!password.trim() || password.length < 8) throw new AuthError('Use at least 8 characters.');
+        if (!password.trim() || password.length < 8) throw new AuthError('Choose a password with at least 8 characters.');
         return register(email.trim(), password);
       }
       return grant('password', { email: email.trim(), password }, undefined, signupStartedAt);

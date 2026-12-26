@@ -14,7 +14,9 @@ export function canUseFixture(development: boolean, environment: string | undefi
   return development && environment === 'staging' && (platform === 'ios' || platform === 'android');
 }
 
-export type Options = { method?: 'GET' | 'PATCH' | 'POST' | 'DELETE'; body?: unknown; signal?: AbortSignal; workspaceId?: string; onEvent?: (event: 'ready' | 'changed' | 'alive') => void };
+export type Options = { method?: 'GET' | 'PATCH' | 'POST' | 'DELETE'; body?: unknown; signal?: AbortSignal; workspaceId?: string; onEvent?: (event: 'ready' | 'changed' | 'alive') => void;
+  /** This person did it while the app was open. It may be told a moment after the app was left. See `account` in session.ts. */
+  decidedBy?: string };
 export type FixtureAccess = {
   publishApproval?(workspaceId: string, write: (token: string) => boolean): boolean;
   request<T>(path: string, options?: Options): Promise<T>;

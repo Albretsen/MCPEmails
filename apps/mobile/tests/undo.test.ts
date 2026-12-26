@@ -8,6 +8,7 @@ function manual() {
   return {
     set(run: () => void, ms: number) { const timer = { at: now + ms, run }; list.push(timer); return timer; },
     clear(timer: unknown) { list = list.filter(item => item !== timer); },
+    now: () => now,
     pass(ms: number) {
       now += ms;
       for (let next = list.find(item => item.at <= now); next; next = list.find(item => item.at <= now)) {
@@ -188,4 +189,116 @@ test('the same card keeps its identity, so nothing draws it again', () => {
   queue.hold(id, true);
   queue.hold(id, false);
   assert.equal(queue.get(), before);
+});
+
+test('what the server has to know before a certain time is told by then, also under a finger', async () => {
+  const { clock, queue, calls } = setup();
+  const offer = (name: string, until: number) => queue.offer({ title: name, message: 'Approved', until,
+    undo: () => calls.push('undo ' + name), commit: async () => { calls.push('commit ' + name); } });
+  offer('soon', 2000);
+  clock.pass(1999);
+  assert.equal(queue.get()?.phase, 'open');
+  clock.pass(1);
+  await settle();
+  assert.deepEqual(calls, ['commit soon']);
+  const held = offer('held', clock.now() + 9000);
+  queue.hold(held, true);
+  clock.pass(8999);
+  assert.equal(queue.get()?.phase, 'open');
+  clock.pass(1);
+  await settle();
+  assert.deepEqual(calls, ['commit soon', 'commit held']);
+  // No time left at all: nothing to take back, and no Undo that would lie.
+  offer('over', clock.now());
+  assert.equal(queue.get()?.phase, 'working');
+  await settle();
+  assert.deepEqual(calls, ['commit soon', 'commit held', 'commit over']);
+  // A time far away changes nothing.
+  offer('later', clock.now() + 3600000);
+  clock.pass(times.open);
+  await settle();
+  assert.equal(calls.at(-1), 'commit later');
+});
+
+test('a quiet one leaves with its Undo. Only a failure brings it back', async () => {
+  const { clock, queue } = setup();
+  const reject = (ended: Ended | void) => queue.offer({ message: 'Rejected', quiet: true, undo: () => {}, commit: async () => ended });
+  reject();
+  clock.pass(times.open);
+  assert.equal(queue.get(), undefined);
+  await settle();
+  assert.equal(queue.get(), undefined);
+  reject({ message: 'Couldn’t reject', failed: true });
+  clock.pass(times.open);
+  assert.equal(queue.get(), undefined);
+  await settle();
+  assert.equal(queue.get()?.message, 'Couldn’t reject');
+});
+
+test('leaving waits for the server, not for the news that follows', async () => {
+  const { queue } = setup();
+  let agree!: () => void;
+  let finish!: (ended: Ended) => void;
+  queue.offer({ message: 'Approved', undo: () => {}, commit: (say, told) => {
+    say('Sending…');
+    agree = told;
+    return new Promise<Ended>(resolve => { finish = resolve; });
+  } });
+  let left = false;
+  const leaving = queue.flush().then(() => { left = true; });
+  await settle();
+  assert.equal(left, false);
+  assert.equal(queue.busy(), true);
+  agree();
+  await leaving;
+  assert.equal(queue.busy(), false);
+  assert.equal(queue.get()?.message, 'Sending…');
+  finish({ message: 'Sent' });
+  await settle();
+  assert.equal(queue.get()?.phase, 'done');
+});
+
+test('leaving also waits for what an answer starts', async () => {
+  const { queue, calls } = setup();
+  queue.offer({ message: 'Approved', undo: () => {}, commit: async () => {
+    calls.push('first');
+    queue.offer({ message: 'Rejected', undo: () => {}, commit: async () => { calls.push('second'); } });
+  } });
+  await queue.flush();
+  await queue.flush();
+  assert.deepEqual(calls, ['first', 'second']);
+});
+
+test('signed out: every card goes, whatever it was about to say', async () => {
+  const { clock, queue, calls, offer } = setup();
+  let answer!: (ended: Ended) => void;
+  offer('a', new Promise<Ended>(resolve => { answer = resolve; }));
+  offer('b');
+  await settle();
+  queue.clear();
+  assert.equal(queue.get(), undefined);
+  clock.pass(600000);
+  answer({ message: 'Not sent', failed: true });
+  await settle();
+  assert.equal(queue.get(), undefined);
+  // The second was still up for Undo: it was never told, and it still waits.
+  assert.deepEqual(calls, ['commit a']);
+  assert.equal(queue.busy(), false);
+});
+
+test('the phone’s own setting for how long a choice stays is followed', async () => {
+  const { clock, queue, calls, offer } = setup();
+  queue.setReading(20000);
+  offer('a');
+  clock.pass(19999);
+  assert.equal(queue.get()?.phase, 'open');
+  clock.pass(1);
+  await settle();
+  assert.deepEqual(calls, ['commit a']);
+  // Shorter than our own time: ours stays.
+  queue.setReading(1000);
+  offer('b');
+  clock.pass(times.open - 1);
+  assert.equal(queue.get()?.title, 'b');
+  assert.equal(queue.get()?.phase, 'open');
 });

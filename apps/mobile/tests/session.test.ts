@@ -4,7 +4,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { NotAsked } from '../src/auth/accountTransport.ts';
 import { createSession, type Saved } from '../src/auth/session.ts';
-import { InvalidSession } from '../src/auth/api.ts';
+import { AuthError, InvalidSession, Refused } from '../src/auth/api.ts';
 
 const hour = 3600_000;
 const settle = () => new Promise(resolve => setImmediate(resolve));
@@ -779,4 +779,70 @@ test('logout clears local state and preserves real revocation warnings after acc
     assert.equal(f.controller.snapshot().status, 'signedOut');
     assert.match(f.controller.snapshot().error ?? '', banned ? /no longer accessible/ : /confirm sign-out/);
   }
+});
+
+test('what was decided in the open app is still told just after it was left, and nothing else is', async () => {
+  for (const lock of [false, true]) {
+    const f = live(lock);
+    const c = f.controller;
+    await c.mount(0, true, true);
+    if (lock) await c.unlock();
+    const read = () => c.account(async id => id);
+    const told = (person: string) => c.account(async id => id, person);
+    assert.equal(await told(account.id), account.id);
+    // Somebody else's decision is never told, not even with the app open and this account behind it.
+    c.background(Date.now());
+    assert.equal(c.snapshot().status, lock ? 'locked' : 'signedIn');
+    await assert.rejects(read(), /unavailable/);
+    await assert.rejects(told('2'), /unavailable/);
+    assert.equal(await told(account.id), account.id);
+    // It shows nothing and unlocks nothing.
+    assert.equal(c.snapshot().status, lock ? 'locked' : 'signedIn');
+    // Signing out ends it at once.
+    const leaving = c.signOut();
+    await assert.rejects(told(account.id));
+    await leaving;
+  }
+});
+
+test('a decision isn’t told behind the lock any longer than a return would open without asking', async () => {
+  const f = live(true);
+  const c = f.controller;
+  await c.mount(0, true, true);
+  await c.unlock();
+  c.background(Date.now() - 60_000);
+  await assert.rejects(c.account(async () => assert.fail('told too late'), account.id), /unavailable/);
+  await c.foreground(Date.now());
+  assert.equal(c.snapshot().status, 'locked');
+  await assert.rejects(c.account(async () => assert.fail('told behind the lock'), account.id), /unavailable/);
+  // The same person is back.
+  await c.unlock();
+  assert.equal(await c.account(async id => id, account.id), account.id);
+});
+
+test('a refused password is told apart from one nobody could check, until the next step', async () => {
+  const f = setup();
+  f.saved = null;
+  const c = f.controller;
+  await c.retry();
+  const refused: boolean[] = [];
+  c.subscribe(() => refused.push(c.snapshot().refused));
+  const answer = (error: Error | null) => { f.api.authenticate = async () => { if (error) throw error; return account; }; };
+  const attempt = async (error: Error | null) => { answer(error); await c.signIn(account.email, 'discarded'); return c.snapshot(); };
+
+  assert.deepEqual(await attempt(new Refused('No')).then(s => [s.status, s.error, s.refused]), ['signedOut', 'No', true]);
+  c.clearError();
+  assert.deepEqual([c.snapshot().error, c.snapshot().refused], [null, false]);
+  // Too many attempts, a sign-up that failed, and no connection: what was typed may be right.
+  for (const error of [new AuthError('Wait'), new Error('offline')]) {
+    await attempt(new Refused('No'));
+    refused.length = 0;
+    assert.equal((await attempt(error)).refused, false);
+    assert.deepEqual(refused, [false, false]);
+  }
+  await attempt(new Refused('No'));
+  const last = await attempt(null);
+  assert.deepEqual([last.status, last.error, last.refused], ['signedIn', null, false]);
+  // Nothing of the password is kept anywhere.
+  assert.doesNotMatch(JSON.stringify([c.snapshot(), f.saved]), /discarded/);
 });

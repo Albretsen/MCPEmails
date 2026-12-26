@@ -24,6 +24,10 @@ const sessions = new WeakMap<Request, Request>();
 // The account's own request behind a workspace's, for code that compares sessions.
 export const sessionRequest = (request: Request) => sessions.get(request) ?? request;
 
+/** For what this person has just done: it is still told when they have left the page, the workspace or the app. */
+export const lasting = (request: Request, { userId, workspaceId }: { userId: string; workspaceId: string }): Request =>
+  (path, options) => sessionRequest(request)(path, { ...options, workspaceId, decidedBy: userId });
+
 /**
  * Every request of one visit to one workspace. The id is fixed when the visit
  * starts, so a write can't land in the workspace opened after it, and an answer

@@ -34,15 +34,4 @@ export default {
     'Una casella deve essere ricollegata.',
     '메일함을 다시 연결해야 합니다.',
   ],
-  'Includes a reminder before a request expires and an alert when a mailbox needs to be reconnected.': [
-    'Inkluderer en påminnelse før en forespørsel utløper, og et varsel når en postkasse må kobles til på nytt.',
-    'Incluye un recordatorio antes de que caduque una solicitud y un aviso cuando haya que volver a conectar un buzón.',
-    'Inclut un rappel avant l’expiration d’une demande et une alerte lorsqu’une boîte mail doit être reconnectée.',
-    '包括请求过期前的提醒，以及邮箱需要重新连接时的通知。',
-    'Umfasst eine Erinnerung, bevor eine Anfrage abläuft, und einen Hinweis, wenn ein Postfach neu verbunden werden muss.',
-    'Inclui um lembrete antes de um pedido expirar e um alerta quando uma caixa de e-mail precisa ser reconectada.',
-    'リクエストの期限が切れる前のリマインダーと、メールボックスの再接続が必要なときの通知も含まれます。',
-    'Include un promemoria prima della scadenza di una richiesta e un avviso quando una casella deve essere ricollegata.',
-    '요청이 만료되기 전 알림과 메일함을 다시 연결해야 할 때의 알림이 포함됩니다.',
-  ],
 } satisfies Record<string, readonly string[]>;
