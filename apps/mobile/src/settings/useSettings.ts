@@ -133,8 +133,8 @@ export function useSettings(request: Request, onResume: (value: AppData, signal:
         if (write && 'action' in write && write.action === 'renew' && hasStatus(error)) dirty.current = true;
         else {
           setStale(true);
-          setUnsure(outdated(checkedAt.current));
           failures.current += 1;
+          setUnsure(outdated(failures.current, checkedAt.current));
         }
       }
       return false;
@@ -189,7 +189,7 @@ export function useSettings(request: Request, onResume: (value: AppData, signal:
   useEffect(() => {
     let disconnect: (() => void) | undefined;
     let interrupted: ReturnType<typeof rules.cancel>;
-    const probe = initialRead(decisionForeground, resume, () => { setStale(true); setUnsure(outdated(checkedAt.current)); });
+    const probe = initialRead(decisionForeground, resume, () => { setStale(true); setUnsure(true); });
     startup.current = probe;
     function invalidate() {
       if (!active.current) return;

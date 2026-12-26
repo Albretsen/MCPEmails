@@ -18,7 +18,7 @@ The server sends an approval and its send as separate entries, and a new entry f
 
 A [row](attention.md) is swiped right for what the app suggests (“Ask again” or “Try again”) and left to cancel a send, and holding it shows everything. It stays in the list and says what is true now, unless the chosen filter no longer has it (`leaves`): a cancelled send leaves Scheduled, and Undo brings it back in.
 
-`deliver` tells the server, from whatever page the person is on by then. The command names the version they saw, so trying again never does it twice, and a newer version is left alone. When it didn't go through, the email looks as it did and a card says so. With Verify each decision on, the phone checks who it is before a send is cancelled, moved or tried again, as before.
+`deliver` tells the server, from whatever page the person is on by then. The command names the version they saw, so trying again never does it twice, and a newer version is left alone. When it didn't go through, or nobody answered for about 20 seconds, the email looks as it did and a card says so. With Verify each decision on, the phone checks who it is before a send is cancelled, moved or tried again, as before.
 
 ## Data contract
 

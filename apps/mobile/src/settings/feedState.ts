@@ -12,8 +12,8 @@ export function notChecked() {
   return () => { undo.dismiss(card, true); };
 }
 
-/** Whether an empty list may have changed since somebody looked. One look that fails says nothing yet, so "All caught up" stays. */
-export const outdated = (checkedAt: number, now = Date.now()) => now < checkedAt || now - checkedAt > 60_000;
+/** Whether an empty list may have changed since the last answer. One look that fails doesn't take back "All caught up". */
+export const outdated = (failures: number, checkedAt: number, now = Date.now()) => failures > 1 && (now < checkedAt || now - checkedAt > 60_000);
 
 export function emptyFeed(mailboxes: readonly { status: string }[]) {
   if (mailboxes.some(box => box.status === 'active')) {

@@ -30,9 +30,9 @@ test('somebody who pulls without a connection gets one answer, and it is gone on
 
 test('one look that fails doesn’t take back that everything is done, but an old answer says nothing', () => {
   const seen = 1_000_000;
-  assert.deepEqual([outdated(seen, seen), outdated(seen, seen + 60_000), outdated(seen, seen + 60_001)], [false, false, true]);
-  // Never looked since the app was opened, or a clock that was set back.
-  assert.deepEqual([outdated(0), outdated(seen, seen - 1)], [true, true]);
+  assert.deepEqual([outdated(1, seen, seen + 3_600_000), outdated(2, seen, seen + 60_000), outdated(2, seen, seen + 60_001)], [false, false, true]);
+  // No answer since the app was opened, or a clock that was set back.
+  assert.deepEqual([outdated(1, 0), outdated(2, 0), outdated(2, seen, seen - 1)], [false, true, true]);
 });
 
 test('relay identifiers stay in account details and never become names or workspace titles', () => {

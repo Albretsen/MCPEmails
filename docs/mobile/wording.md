@@ -40,9 +40,11 @@ Every text, card and control in the app follows this page. A new text that doesn
 | A card at the bottom | What you just did, with Undo while it can be taken back. The thumb is already there |
 | A card at the top | News that arrives by itself: a new request |
 | A sheet from the bottom | A question. Only when Undo can't help: signing out, something already sent, an email that may have gone out before |
-| In the page | What belongs to one thing on it: a field that isn't right, a request that expired |
+| In the page | What belongs to one thing on it: a field that isn't right, a request that expired. Also a page that has nothing to show yet and couldn't load |
 
 Nobody waits for the app. The screen moves on at once and the server is told afterwards. When that doesn't work, what was done comes back with a card that says so.
+
+What the app looks up by itself is never talked about, also when it can't. Only somebody who did something, or pulled down to refresh, hears that it didn't work: one card, and a newer one about the same thing takes its place. A control is grey only when this person can't use it or there is nothing to do yet, never because of the [connection](storage.md#without-a-connection).
 
 ## Shapes and touch
 
