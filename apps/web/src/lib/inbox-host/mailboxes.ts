@@ -3,7 +3,7 @@ import { DELETE as removeInbox } from '../../../app/api/inboxes/[id]/route.ts';
 import { fastmailOAuthConfigured } from '@/lib/email-providers/fastmail-oauth';
 import { inboxHealth } from '@/lib/inboxes/health';
 import { origin } from '@/lib/inbox-host/config';
-import { NEVER_ASKS, SUPPORT_EMAIL } from '@/lib/inbox-host/content/shared';
+import { NEVER_ASKS, OTHER_MAILBOXES, SUPPORT_EMAIL } from '@/lib/inbox-host/content/shared';
 import { redirectTo, returnPath } from '@/lib/inbox-host/flow';
 import { endGrant, type Grant, listGrants, logEvent } from '@/lib/inbox-host/grants';
 import { html, page, type Html } from '@/lib/inbox-host/html';
@@ -76,6 +76,9 @@ export function providerButtons(returnTo: string, workspace?: string): Html {
     : html`<p class="warn">No mailbox provider can be reached right now. Write to ${support}.</p>`;
 }
 
+/** Printed once on a page, below the buttons. */
+export const otherMailboxes = html`<p class="soft">${OTHER_MAILBOXES.text} <a href="${OTHER_MAILBOXES.href}">${OTHER_MAILBOXES.link}</a>.</p>`;
+
 const RETRY = 'The sign-in did not finish, and nothing was connected. Try again.';
 const LIMIT = 'Your MCPEmails account already has the number of mailboxes it includes. A free account includes one mailbox, and paid plans include more. Every mailbox on the account counts, also one connected in another MCPEmails product. One has to be removed before you can connect another.';
 
@@ -142,6 +145,7 @@ ${workspace.mailboxes.length ? workspace.mailboxes.map(mailbox) : html`<p>No mai
 ${workspace.canConnect
     ? html`<h3>Connect a mailbox</h3>${providerButtons(next, workspace.id)}`
     : html`<p class="soft">Your role in this workspace does not let you connect a mailbox.</p>`}</div>`)}
+${workspaces.some(({ canConnect }) => canConnect) && otherMailboxes}
 ${!workspaces.length && html`<p>Your account has no workspace to connect a mailbox to. Write to ${support}.</p>`}
 ${appsWithAccess(grants, workspaces.flatMap(({ mailboxes }) => mailboxes))}
 <p class="soft">You sign in on the provider's own page. ${NEVER_ASKS}</p>`, { title: 'Mailboxes | MCPEmails Mailboxes' });

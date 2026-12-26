@@ -81,7 +81,8 @@ nodeMock.module('@/lib/inbox-host/signin', {
 const { connectPage, disconnectApp, FAILURES, listMailboxes, providerButtons, removeMailbox } = await import('./mailboxes.ts');
 const { callback, failureOf, start } = await import('./providers.ts');
 const { isInboxState, newState, replacesStoredLogin } = await import('./provider-state.ts');
-const { NEVER_ASKS } = await import('./content/shared.ts');
+const { NEVER_ASKS, OTHER_MAILBOXES } = await import('./content/shared.ts');
+const { safeReturnPath } = await import('@/lib/auth/safe-path.mjs');
 const { encryptToken } = await import('@/lib/crypto');
 const { bindMailbox } = await import('../../../../../supabase/functions/mcp-server/outlook-identity.ts');
 
@@ -113,7 +114,7 @@ const goesTo = (response: Response) => response.headers.get('location')?.replace
 async function text(response: Response): Promise<string> {
   const words = (await response.text()).replace(/<style>[\s\S]*?<\/style>/, '').replace(/<[^>]+>/g, ' ').replace(/&#39;/g, "'").replace(/\s+/g, ' ');
   // Two results name how another MCPEmails product connected the mailbox; no page asks for one.
-  assert.doesNotMatch(words.replace(NEVER_ASKS, '').replaceAll('with an app password', ''), /password|app.specific|imap|smtp|dashboard|\u2014|soc ?2/i);
+  assert.doesNotMatch(words.replace(NEVER_ASKS, '').replace(OTHER_MAILBOXES.text, '').replaceAll('with an app password', ''), /password|app.specific|imap|smtp|dashboard|\u2014|soc ?2/i);
   return words;
 }
 
@@ -152,6 +153,20 @@ test('buttons are shown for the configured providers only', () => {
     delete process.env.OUTLOOK_CLIENT_ID;
     assert.match(providerButtons('/connect').value, /No mailbox provider can be reached/);
   } finally { Object.assign(process.env, saved); }
+});
+
+test('the way to connect a mailbox at another provider is said once, to someone who may connect one', async () => {
+  const count = async () => (await (await connectPage(get('/connect'))).text()).split(`<a href="${OTHER_MAILBOXES.href}">${OTHER_MAILBOXES.link}</a>`).length - 1;
+  const { origin: site, pathname, searchParams } = new URL(OTHER_MAILBOXES.href);
+  assert.deepEqual([site + pathname, searchParams.get('redirect')], ['https://mcpemails.com/login', '/onboarding?step=inbox']);
+  assert.equal(safeReturnPath(searchParams.get('redirect')), '/onboarding?step=inbox');
+  assert.match(OTHER_MAILBOXES.text, /separate MCPEmails connector, added in Claude on its own.*will not appear here/);
+  assert.equal(await count(), 1);
+  const all = (role: string) => { for (const row of db.table('workspace_members')) row.role = role; };
+  all('owner');
+  assert.equal(await count(), 1);
+  all('viewer');
+  assert.equal(await count(), 0);
 });
 
 test('the mailbox page names the account, escapes what it prints and asks for nothing', async () => {
