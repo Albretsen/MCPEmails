@@ -59,7 +59,7 @@ export function requestOptions({ route, navigation }: Pick<Props, 'route' | 'nav
       presentation: 'modal', headerBackVisible: false,
       headerLeft: () => <Touch testID="close-approval-sheet" accessibilityLabel={t('Close')} accessibilityRole="button"
         onPress={navigation.goBack} style={{ minHeight: 44, minWidth: 44, alignItems: 'center', justifyContent: 'center' }}>
-        <SymbolView name={{ ios: 'xmark', android: 'close' }} size={20} tintColor={tint} />
+        <SymbolView fixed name={{ ios: 'xmark', android: 'close' }} size={20} tintColor={tint} />
       </Touch>,
     } : {}),
   };

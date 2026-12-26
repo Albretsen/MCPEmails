@@ -184,7 +184,7 @@ const styles = StyleSheet.create({
   sectionTitle: { fontSize: 17, fontWeight: '600', marginHorizontal: space[4], letterSpacing: -.3 },
   countRow: { flexDirection: 'row', alignItems: 'center', padding: space[16], gap: space[12], marginTop: space[12] },
   row: { flexDirection: 'row', alignItems: 'center', paddingLeft: space[16], gap: space[12] },
-  icon: { width: 42, height: 42, borderRadius: 21, justifyContent: 'center', alignItems: 'center' },
+  icon: { padding: 10, borderRadius: 100 },
   rowBody: { flexDirection: 'row', alignItems: 'center', flex: 1, paddingVertical: space[16], paddingRight: space[16], gap: space[8] },
   content: { flex: 1, gap: space[4] },
   subject: { fontSize: 17, letterSpacing: -.3, fontWeight: '600' },

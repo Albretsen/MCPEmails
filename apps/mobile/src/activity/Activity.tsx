@@ -16,6 +16,7 @@ import { rounded } from '../ui/Air';
 import { Centered, LoadProblem } from '../ui/LoadProblem';
 import { margin } from '../ui/bars.ts';
 import { WayBack } from '../ui/Header';
+import { growth, LARGE } from '../ui/scale.ts';
 import { Waiting } from '../ui/Waiting';
 import { Management, type DetailProps } from './Management';
 import { filterColumns, filters, personOf, sentOnApproval, stamp, reasonOf, subjectOf, timeline, unconfirmed, type Filter } from './timeline';
@@ -132,6 +133,8 @@ export function ActivityList({ data, refreshing, refresh, open, stale, practice,
 export function ActivityDetail(props: DetailProps & { reconnect: () => void }) {
   const { entry, data, back, stale } = props;
   const air = useAttention();
+  const { width, fontScale } = useWindowDimensions();
+  const large = fontScale > LARGE;
   if (!entry) return <Page>
     <Centered alert icon={{ ios: 'clock.arrow.circlepath', android: 'history' }} title={t('Activity unavailable')}
       detail={t('This item is no longer in your recent activity.')} action={{ label: t('Go back'), id: 'activity-back', press: back }} />
@@ -164,9 +167,10 @@ export function ActivityDetail(props: DetailProps & { reconnect: () => void }) {
     </Section>}
     <Management {...props} entry={entry} />
     <View style={[panel, s.message, { backgroundColor: air.paper }]}>
-      {addresses.map(([name, value]) => !!value && <View key={name} style={s.address}>
+      {addresses.map(([name, value]) => !!value && <View key={name} style={large ? { gap: 2 } : s.address}>
         <Text style={[s.note, { color: air.muted, minWidth: 44 }]}>{name}</Text>
-        <Text selectable style={[s.note, { color: air.ink, flex: 1 }]}>{value}</Text>
+        {/* It can be copied, so nothing is added where it may break. Large text stops growing before an address does. */}
+        <Text selectable maxFontSizeMultiplier={growth(value, s.note.fontSize, width - 72)} style={[s.note, { color: air.ink }, !large && { flex: 1 }]}>{value}</Text>
       </View>)}
       <View style={{ backgroundColor: air.line, height: StyleSheet.hairlineWidth }} />
       <Text selectable style={[s.body, { color: entry.body ? air.ink : air.muted }]}>

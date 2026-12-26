@@ -2,6 +2,7 @@ import { StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { panel, useAttention } from '../attention/theme';
 import { t } from '../i18n/index.ts';
 import { ErrorText } from '../ui/Air';
+import { breakable } from '../ui/scale.ts';
 import { SymbolView } from '../ui/Symbol';
 import { Touch, space } from '../ui/Touch';
 import { AddressValue } from './AddressValue';
@@ -71,7 +72,7 @@ export function DraftCard({ draft, open, notice, problem }: {
           <Text style={[s.caption, { color: air.muted, width: stacked ? undefined : column }]}>{label}</Text>
           {reason && wrong && holds(address) ? <View style={!stacked && s.grow}><Marked stacked={stacked} value={address} wrong={wrong} /></View> : stacked && address
             ? <AddressValue value={address} style={[s.addressText, { color: air.ink }]} />
-            : <Text style={[s.addressText, !stacked && s.grow, { color: reason && !wrong ? air.error : address ? air.ink : air.muted }]}>{address || t('None')}</Text>}
+            : <Text style={[s.addressText, !stacked && s.grow, { color: reason && !wrong ? air.error : address ? air.ink : air.muted }]}>{breakable(address) || t('None')}</Text>}
         </View>
         <ErrorText field message={reason} said={problem?.said} />
         </View>;

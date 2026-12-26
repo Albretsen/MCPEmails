@@ -1,7 +1,7 @@
 import { useIsFocused } from '@react-navigation/native';
 import { SymbolView } from '../ui/Symbol';
 import { type ComponentRef, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { AccessibilityInfo, AppState, BackHandler, Platform, type ScrollView, StyleSheet, Text, View } from 'react-native';
+import { AccessibilityInfo, AppState, BackHandler, Platform, type ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { Modal } from '../ui/Modal';
 import { initialWindowMetrics, SafeAreaProvider } from 'react-native-safe-area-context';
 import { validateDraft } from '../approval/fixture';
@@ -11,6 +11,7 @@ import { feedback, success, useAttention } from '../attention/theme';
 import { t } from '../i18n/index';
 import { Action, ErrorText } from '../ui/Air';
 import { Question, type Choice } from '../ui/Question';
+import { fits } from '../ui/scale.ts';
 import { SelectionBar as Bar, TextLink } from '../ui/Selection';
 import { Touch } from '../ui/Touch';
 import { Waiting } from '../ui/Waiting';
@@ -130,6 +131,9 @@ export function SelectionBar({ data, selection, decide, verifyDecisions, blocked
     }, verifyDecisions);
   };
   const disabled = blocked || count === 0 || busy;
+  // Side by side while each fits on one line. Below each other, Approve comes first, as on a request.
+  const { width, fontScale } = useWindowDimensions();
+  const beside = fits([t('Deny'), t('Approve')], 17, Math.min(width - 40, 560) / 2 - 22, fontScale);
   const close = () => { if (!busy) setAction(undefined); };
   const choose = (next: Decision) => { feedback(); setAction(next); };
   const buttons: Choice[] = count ? [
@@ -142,9 +146,9 @@ export function SelectionBar({ data, selection, decide, verifyDecisions, blocked
       above={!!notice && <Text testID="batch-result" accessibilityLiveRegion="polite" style={[s.detail, { color: air.ink, paddingTop: 8 }]}>
         {notice.message}
       </Text>}>
-      <View style={{ flexDirection: 'row', gap: 12 }}>
-        <View style={s.flex}><Action fit kind="softDanger" label={t('Deny')} testID="batch-deny" disabled={disabled} onPress={() => choose('reject')} /></View>
-        <View style={s.flex}><Action fit label={t('Approve')} testID="batch-approve" disabled={disabled || !approving.length} onPress={() => choose('approve')} /></View>
+      <View style={beside ? { flexDirection: 'row', gap: 12 } : { flexDirection: 'column-reverse', gap: 8 }}>
+        <View style={beside && s.flex}><Action fit={beside} kind="softDanger" label={t('Deny')} testID="batch-deny" disabled={disabled} onPress={() => choose('reject')} /></View>
+        <View style={beside && s.flex}><Action fit={beside} label={t('Approve')} testID="batch-approve" disabled={disabled || !approving.length} onPress={() => choose('approve')} /></View>
       </View>
       {!!selected.length && !approving.length && <Text testID="batch-check-sender" style={[s.detail, { color: air.amber, paddingTop: 4 }]}>
         {t('Check the sender before you approve')}

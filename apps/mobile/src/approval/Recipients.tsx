@@ -5,6 +5,7 @@ import { AddressValue } from './AddressValue';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { AppState, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { feedback, panel, useAttention } from '../attention/theme';
+import { breakable } from '../ui/scale.ts';
 import { space } from '../ui/Touch';
 import { ErrorText } from '../ui/Air';
 import type { Draft, DraftProblem } from './fixture';
@@ -138,7 +139,7 @@ export function Recipients({ draft, onChange, simulation, domain, fixedTo, quiet
               accessibilityHint={locked ? undefined : t('Edit')} disabled={locked} onPress={() => setActive(key)} style={[s.line, stacked && s.stacked, stacked && s.wide]}>
               <Text style={[s.small, { width: stacked ? undefined : labelWidth, color: air.muted }]}>{label}</Text>
               {here && has(key) ? <View style={stacked ? { alignSelf: 'stretch' } : { flex: 1 }}><Marked stacked={stacked} value={draft[key]} wrong={wrong!} /></View> : stacked && draft[key] ? <AddressValue value={draft[key]} style={{ fontSize: 16, color }} />
-                : <Text style={[s.value, !stacked && { flex: 1 }, { color }]}>{value}</Text>}
+                : <Text style={[s.value, !stacked && { flex: 1 }, { color }]}>{breakable(value)}</Text>}
             </Pressable>
             {key === 'recipient' && !!hidden.length && !locked && <Pressable testID="show-cc-bcc" accessibilityRole="button" style={[s.more, stacked && { alignItems: 'flex-start' }]}
               onPress={() => { feedback(); showAll(true); setActive(hidden[0]); }}>

@@ -6,7 +6,9 @@ import { feedback, panel, useAttention } from '../attention/theme';
 import { Touch, space } from '../ui/Touch';
 import { ErrorText } from '../ui/Air';
 import { Chevron, rowStyles } from '../ui/JoinedCard';
+import { growth, iconScale } from '../ui/scale.ts';
 import { Waiting } from '../ui/Waiting';
+import { Words } from '../ui/Words';
 
 type Symbol = SymbolViewProps['name'];
 /** A plain line icon at the start of a row. Amber and red say that something needs a look. */
@@ -45,14 +47,16 @@ export function RowError({ message }: { message: string }) {
 /** The title of a pushed page, when it is in the page itself. */
 export function PageTitle({ title, selectable, style }: { title: string; selectable?: boolean; style?: TextStyle }) {
   const air = useAttention();
-  return <Text accessibilityRole="header" selectable={selectable} maxFontSizeMultiplier={1.6} style={[s.title, { color: air.ink }, style]}>{title}</Text>;
+  const { width } = useWindowDimensions();
+  return <Text accessibilityRole="header" selectable={selectable} maxFontSizeMultiplier={Math.min(1.6, growth(title, s.title.fontSize, width - 48))}
+    style={[s.title, { color: air.ink }, style]}>{title}</Text>;
 }
 
 /** `apart`: in a list, where nothing else keeps it away from what is above. A page has its own gap. */
 export function SectionHeading({ title, action, apart }: { title: string; action?: ReactNode; apart?: boolean }) {
   const air = useAttention();
   return <View style={[s.heading, apart && { marginTop: space[24] }]}>
-    <Text accessibilityRole="header" style={[s.label, { color: air.body }]}>{title}</Text>
+    <Words beside={48} accessibilityRole="header" style={[s.label, { color: air.body }]}>{title}</Words>
     {action}
   </View>;
 }
@@ -87,12 +91,14 @@ type RowProps = {
 export function Row({ title, detail, lines, clip, icon, onPress, onLongPress, selected, end, id, disabled, mail, tone = 'ink' }: RowProps) {
   const air = useAttention();
   const { fontScale } = useWindowDimensions();
+  // The margins, the icon, and at the end an arrow, or a switch at the widest.
+  const beside = 72 + (icon ? 28 * iconScale(fontScale) + 12 : 0) + (end || selected ? 76 : 36);
   const content = <>
     {icon}
     <View style={rowStyles.copy}>
-      <Text style={[mail ? rowStyles.subject : rowStyles.name, { color: disabled ? air.muted : air[tone] }]}>{title}</Text>
-      {detail && <Text numberOfLines={clip ? 1 : undefined}
-        style={[rowStyles.detail, { color: air.muted }, lines ? { minHeight: Math.ceil(lines * rowStyles.detail.lineHeight * fontScale) + 1 } : undefined]}>{detail}</Text>}
+      <Words beside={beside} style={[mail ? rowStyles.subject : rowStyles.name, { color: disabled ? air.muted : air[tone] }]}>{title}</Words>
+      {detail && <Words beside={beside} numberOfLines={clip ? 1 : undefined}
+        style={[rowStyles.detail, { color: air.muted }, lines ? { minHeight: Math.ceil(lines * rowStyles.detail.lineHeight * fontScale) + 1 } : undefined]}>{detail}</Words>}
     </View>
     {end ?? (selected ? <SymbolView name={{ ios: 'checkmark', android: 'check' }} size={19} tintColor={air.blue} />
       : onPress && selected === undefined ? <Chevron />
@@ -109,13 +115,13 @@ export function Finish({ id, label, action, danger }: { id: string; label: strin
   const air = useAttention();
   return <Touch testID={id} accessibilityRole="button" onPress={action}
     style={[panel, s.row, { justifyContent: 'center', backgroundColor: air.paper }]}>
-    <Text style={[rowStyles.name, { color: danger ? air.error : air.blue }]}>{label}</Text>
+    <Words beside={72} style={[rowStyles.name, { color: danger ? air.error : air.blue }]}>{label}</Words>
   </Touch>;
 }
 
 const s = StyleSheet.create({
   page: { flexGrow: 1, width: '100%', maxWidth: 600, alignSelf: 'center', paddingTop: space[20], gap: space[24] },
-  mark: { width: 28, height: 28, alignItems: 'center', justifyContent: 'center' },
+  mark: { minWidth: 28, minHeight: 28, alignItems: 'center', justifyContent: 'center' },
   title: { fontSize: 28, fontWeight: '700', letterSpacing: -.8 },
   // At the largest text a button goes below the title.
   heading: { flexDirection: 'row', flexWrap: 'wrap', columnGap: space[16], rowGap: space[8], alignItems: 'center', justifyContent: 'space-between',

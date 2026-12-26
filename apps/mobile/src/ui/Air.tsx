@@ -1,8 +1,10 @@
 import { t } from '../i18n/index.ts';
+import { LARGE } from './scale.ts';
 import { Touch, space } from './Touch';
+import { Words } from './Words';
 import { NavigationContext, NavigationRouteContext } from '@react-navigation/native';
 import { LinearGradient } from 'expo-linear-gradient';
-import { type ReactNode, createContext, useContext, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { type ComponentProps, type ReactNode, createContext, useContext, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import {
   AccessibilityInfo, ActivityIndicator, Keyboard, Platform, StyleSheet,
   Text, useColorScheme, useWindowDimensions, View,
@@ -14,6 +16,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 // Keep pills and circles circular. Other surfaces share Apple's continuous curve.
 export const rounded = { borderCurve: 'continuous', borderRadius: 18 } as const;
+const PAGE = 480;
 
 // apps/web/styles/air/{foundation,auth}.css and the Air homepage's dark sky.
 // The cloud layers come from app/lab/air/sky.webp and the marks from public/logo-mark*.svg.
@@ -133,7 +136,7 @@ export function Heading({ title, detail }: { title: string; detail?: string | nu
   const air = useAir();
   return (
     <View style={styles.intro}>
-      <Text accessibilityRole="header" style={[styles.title, { color: air.ink }]}>{title}</Text>
+      <Words beside={48} page={PAGE} accessibilityRole="header" style={[styles.title, { color: air.ink }]}>{title}</Words>
       {detail && <Text style={[styles.detail, { color: air.body }]}>{detail}</Text>}
     </View>
   );
@@ -189,18 +192,26 @@ type ActionProps = {
 export function ActionFootprint({ label }: { label: string }) {
   return <View pointerEvents="none" accessible={false} accessibilityElementsHidden
     importantForAccessibility="no-hide-descendants" style={[styles.button, { opacity: 0 }]}>
-    <Text style={styles.action}>{label}</Text>
+    <ActionText>{label}</ActionText>
   </View>;
 }
 
+const ActionText = ({ style, ...props }: Omit<ComponentProps<typeof Words>, 'beside'>) =>
+  <Words beside={88} page={PAGE} {...props} style={[styles.action, style]} />;
+
+/** While it is `busy` a spinner takes the place of the text. The button keeps its size and what it is called. */
 export function Action({ label, testID, onPress, busy, disabled, secondary, kind = secondary ? 'plain' : 'main', fit, tight = fit }: ActionProps) {
   const air = useAir();
+  const { fontScale } = useWindowDimensions();
+  // Another text while it works ("Sending…") could take another line.
+  const [shown, show] = useState(label);
+  if (!busy && shown !== label) show(label);
   const color = kind === 'plain' || kind === 'quiet' ? air.blue : kind === 'softDanger' ? air.error : '#fff';
   const backgroundColor = kind === 'solid' || kind === 'danger' ? fill[kind] : kind === 'softDanger' ? air.errorWash : kind === 'quiet' ? air.wash : undefined;
   return (
     <Touch
       accessibilityRole="button"
-      accessibilityLabel={label}
+      accessibilityLabel={shown}
       accessibilityState={{ busy, disabled: disabled || busy }}
       testID={testID}
       disabled={disabled || busy}
@@ -208,14 +219,16 @@ export function Action({ label, testID, onPress, busy, disabled, secondary, kind
       style={[styles.button, { backgroundColor }, tight && { paddingHorizontal: space[8] }, disabled && !busy && styles.disabled]}
     >
       {kind === 'main' && <MainFill />}
-      {busy && <ActivityIndicator color={color} />}
-      <Text numberOfLines={fit ? 1 : undefined} adjustsFontSizeToFit={fit} style={[styles.action, { color }]}>{label}</Text>
+      <ActionText numberOfLines={fit ? 1 : undefined} adjustsFontSizeToFit={fit} style={{ color, opacity: busy ? 0 : 1 }}>{shown}</ActionText>
+      {busy && <View style={[StyleSheet.absoluteFill, styles.spinner]}>
+        <ActivityIndicator color={color} size={fontScale > LARGE ? 'large' : 'small'} />
+      </View>}
     </Touch>
   );
 }
 
 const styles = StyleSheet.create({
-  column: { width: '100%', maxWidth: 480, alignSelf: 'center', flexGrow: 1, gap: space[16] },
+  column: { width: '100%', maxWidth: PAGE, alignSelf: 'center', flexGrow: 1, gap: space[16] },
   form: { gap: space[20] },
   intro: { alignItems: 'center', gap: space[8], marginBottom: space[8] },
   title: { fontSize: 34, letterSpacing: -1.35, fontWeight: '700', textAlign: 'center' },
@@ -223,8 +236,9 @@ const styles = StyleSheet.create({
   error: { fontSize: 14, lineHeight: 20 },
   button: {
     minHeight: 52, borderRadius: 100, overflow: 'hidden', paddingVertical: space[12], paddingHorizontal: space[20],
-    flexDirection: 'row', gap: space[8], justifyContent: 'center', alignItems: 'center',
+    flexDirection: 'row', justifyContent: 'center', alignItems: 'center',
   },
+  spinner: { alignItems: 'center', justifyContent: 'center' },
   disabled: { opacity: .56 },
   action: { fontSize: 17, fontWeight: '600', flexShrink: 1, textAlign: 'center' },
   footer: { marginTop: 'auto', alignItems: 'center', paddingTop: space[12] },

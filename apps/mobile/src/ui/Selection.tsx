@@ -6,6 +6,7 @@ import { t } from '../i18n/index.ts';
 import { bottomRoom } from './Air';
 import { SymbolView } from './Symbol';
 import { Touch } from './Touch';
+import { Words } from './Words';
 
 /** In front of a row that can be selected. */
 export function Check({ checked }: { checked: boolean }) {
@@ -20,7 +21,7 @@ export function TextLink({ label, id, onPress, disabled, style }: {
 }) {
   const air = useAttention();
   return <Touch testID={id} accessibilityRole="button" disabled={disabled} hitSlop={8} style={[s.press, style]} onPress={onPress}>
-    <Text style={[s.link, { color: air.blue, opacity: disabled ? .45 : 1 }]}>{label}</Text>
+    <Words beside={48} style={[s.link, { color: air.blue, opacity: disabled ? .45 : 1 }]}>{label}</Words>
   </Touch>;
 }
 

@@ -7,6 +7,7 @@ import { fromRight, reading, unchanged } from '../approval/DraftCard';
 import { panel, useAttention } from '../attention/theme';
 import { t } from '../i18n/index.ts';
 import { Field } from '../ui/Field';
+import { breakable } from '../ui/scale.ts';
 import { space } from '../ui/Touch';
 import { ErrorText } from '../ui/Air';
 import type { DraftProblem } from '../approval/fixture';
@@ -55,7 +56,7 @@ export function DraftFields({ editing, state, time, locked, domain, problem, peo
         <View accessible accessibilityLabel={t('From') + ' ' + next.mailbox} style={[s.from, stacked && { flexDirection: 'column', gap: 4 }]}>
           <Text style={[reading.caption, { color: air.muted, width: stacked ? undefined : labelColumn([t('From'), ...Object.values(fields)], 16, fontScale) + space[8] }]}>{t('From')}</Text>
           {stacked ? <AddressValue value={next.mailbox} style={{ fontSize: 16, color: air.body }} />
-            : <Text style={[s.grow, { fontSize: 16, color: air.body }]}>{next.mailbox}</Text>}
+            : <Text style={[s.grow, { fontSize: 16, color: air.body }]}>{breakable(next.mailbox)}</Text>}
         </View>
         <View onLayout={({ nativeEvent }) => { peopleTop.current = nativeEvent.layout.y; measured(); }}>
         <Recipients quiet locked={locked} domain={domain} draft={next} onChange={editing.type} simulation={false} onBlur={leave} problem={problem} />

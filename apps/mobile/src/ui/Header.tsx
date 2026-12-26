@@ -179,7 +179,7 @@ export function TopBar({ y, bar, toTop }: { y: SharedValue<number>; bar: ReturnT
         {way && past && <Animated.View entering={FadeIn.duration(180)} exiting={FadeOut.duration(140)}>
           <Touch testID={'bar-' + way.to} accessibilityRole="button" accessibilityLabel={way.label} {...holdToRead(way.label)}
             android_ripple={{ color: air.line, borderless: true, radius: 24 }} style={s.button} onPress={() => { setReturning(true); toTop(); }}>
-            <SymbolView name={ways[way.to]} size={23} tintColor={air.ink} />
+            <SymbolView fixed name={ways[way.to]} size={23} tintColor={air.ink} />
           </Touch>
         </Animated.View>}
         {(!bar.reader || shown) && <SettingsButton onPress={title.settings} />}

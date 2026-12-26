@@ -1,6 +1,7 @@
 import { SymbolView as NativeSymbol, type SymbolViewProps } from 'expo-symbols';
 import { cloneElement, isValidElement, type ReactElement, type ReactNode } from 'react';
-import { Platform, type TextProps } from 'react-native';
+import { Platform, type TextProps, useWindowDimensions } from 'react-native';
+import { iconScale } from './scale.ts';
 
 export type { SymbolViewProps };
 
@@ -20,9 +21,12 @@ function AndroidSymbol(props: SymbolViewProps) {
 
 const Drawn = Platform.OS === 'android' ? AndroidSymbol : NativeSymbol;
 
-// Icons repeat what their label already says. `accessible={false}` alone does
-// not silence them: a row reads the system name of every image inside it
-// ("bin, Delete account") unless the image is hidden from accessibility.
-export function SymbolView(props: SymbolViewProps) {
-  return <Drawn {...props} accessible={false} accessibilityElementsHidden importantForAccessibility="no-hide-descendants" />;
+/** An icon grows with the text beside it, box and all, up to a limit. `fixed`: it is in a bar, which doesn't grow either. */
+export function SymbolView({ fixed, size = 24, ...props }: SymbolViewProps & { fixed?: boolean }) {
+  const { fontScale } = useWindowDimensions();
+  // Icons repeat what their label already says. `accessible={false}` alone does
+  // not silence them: a row reads the system name of every image inside it
+  // ("bin, Delete account") unless the image is hidden from accessibility.
+  return <Drawn {...props} size={fixed ? size : size * iconScale(fontScale)}
+    accessible={false} accessibilityElementsHidden importantForAccessibility="no-hide-descendants" />;
 }

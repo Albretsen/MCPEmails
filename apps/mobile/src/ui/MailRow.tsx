@@ -4,8 +4,10 @@ import { feedback, useAttention } from '../attention/theme';
 import { clock } from '../i18n/dates.ts';
 import { t } from '../i18n/index.ts';
 import { Chevron, rowStyles } from './JoinedCard';
+import { LARGE } from './scale.ts';
 import { Check } from './Selection';
 import { Touch, space } from './Touch';
+import { Words } from './Words';
 
 export type MailStatus = { text: string; tone: 'blue' | 'amber' | 'error' | 'green' | 'muted' };
 
@@ -29,7 +31,7 @@ export function MailRow({ id, subject, time, to, status, preview, source, inbox,
   press: () => void;
 }): ReactNode {
   const air = useAttention();
-  const large = useWindowDimensions().fontScale > 1.55;
+  const large = useWindowDimensions().fontScale > LARGE;
   const lines = large ? undefined : 1;
   const choosing = checked !== undefined;
   const when = <Text style={[s.small, { color: air.muted }]}>{clock(time)}</Text>;
@@ -39,13 +41,13 @@ export function MailRow({ id, subject, time, to, status, preview, source, inbox,
     {choosing && <Check checked={checked} />}
     <View style={rowStyles.copy}>
       <View style={s.line}>
-        <Text numberOfLines={lines} style={[rowStyles.subject, s.grow, { color: air.ink }]}>{subject}</Text>
+        <Words beside={124} numberOfLines={lines} style={[rowStyles.subject, s.grow, { color: air.ink }]}>{subject}</Words>
         {!large && when}
       </View>
-      <Text numberOfLines={lines} style={[rowStyles.detail, { color: air.body }]}>{to.length ? t('To') + ' ' + to.join(', ') : t('No recipients yet')}</Text>
+      <Words beside={124} numberOfLines={lines} style={[rowStyles.detail, { color: air.body }]}>{to.length ? t('To') + ' ' + to.join(', ') : t('No recipients yet')}</Words>
       {status && <Text testID={id + '-status'} style={[rowStyles.detail, s.status, { color: air[status.tone] }]}>{status.text}</Text>}
       {!!preview && <Text numberOfLines={large ? 3 : 1} style={[rowStyles.detail, { color: air.muted }]}>{preview}</Text>}
-      {!!from && <Text numberOfLines={lines} style={[s.small, { color: air.muted }]}>{from}</Text>}
+      {!!from && <Words beside={124} numberOfLines={lines} style={[s.small, { color: air.muted }]}>{from}</Words>}
       {large && when}
     </View>
     {!choosing && <Chevron />}
