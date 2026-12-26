@@ -193,6 +193,18 @@ test('unsupported operations and viewers never expose actionable drafts', async 
   assert.equal((await readApprovals({ ...ctx, role: 'viewer' }))[0].draft, undefined);
 });
 
+test('every request says when it stops waiting, beside the draft, also when its message cannot be shown', async () => {
+  const stored = '2099-02-01T12:00:00.123456+00:00';
+  const items = await Promise.all([setup(), setup(false), setup(false, { payload: {} }), setup(false, { payload: seal({ ...source, to: ['x'] }) })]
+    .map(async ({ row, ctx }) => { Object.assign(row, { expires_at: stored }); return (await readApprovals(ctx))[0]; }));
+  assert.deepEqual(items.map(item => [item.canDecide, item.expiresAt]), [true, true, false, false].map(shown => [shown, '2099-02-01T12:00:00.123Z']));
+  assert.ok(!('expiresAt' in items[1].draft!));
+  const { ctx } = setup(false, { expires_at: stored });
+  assert.equal((await readApprovals({ ...ctx, role: 'viewer' }))[0].expiresAt, '2099-02-01T12:00:00.123Z');
+  const [open] = await readApprovals(setup(false, { expires_at: null }).ctx);
+  assert.ok(open.canDecide && !('expiresAt' in open));
+});
+
 const read = async (patch: Record<string, unknown>) =>
   (await readApprovals(setup(false, { payload: seal({ ...source, ...patch }) }).ctx))[0];
 

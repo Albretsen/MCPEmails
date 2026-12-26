@@ -150,7 +150,10 @@ export async function readActivity(ctx: MobileContext, boxes: Box[], target?: Ac
       .order('decided_at', { ascending: false, nullsFirst: false }).order('created_at', { ascending: false }).limit(40),
     // Retired up to two days after the deadline. Undated until then, so on its own:
     // sorted with the rest it would fall behind 40 decisions, while it can be renewed.
-    approvals().eq('status', 'pending').lte('expires_at', 'now').order('expires_at', { ascending: false }).limit(40),
+    // By this server's clock, as Attention is, and a little ahead: one that runs out
+    // while this is read is then in this answer. The status below decides.
+    approvals().eq('status', 'pending').lte('expires_at', new Date(Date.now() + 5000).toISOString())
+      .order('expires_at', { ascending: false }).limit(40),
     sends().in('status', ['sent', 'cancelled']).order('updated_at', { ascending: false }).limit(40),
     sends().in('status', ['pending', 'sending', 'error']).order('updated_at', { ascending: false }).limit(100),
   ]);

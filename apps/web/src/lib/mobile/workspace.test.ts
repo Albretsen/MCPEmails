@@ -1,11 +1,13 @@
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import test, { type TestContext } from 'node:test';
+import { encryptToken } from '@/lib/crypto';
 import { mobileContext, reviewerContext, MobileError } from './auth.ts';
+import { watchMobile } from './events.ts';
 import { recipient } from './notices.ts';
 import { workspaceHeader, workspaceUnavailable } from './workspace.ts';
 import { GET as events } from '../../../app/api/mobile/events/route.ts';
-import { GET as settings } from '../../../app/api/mobile/settings/route.ts';
+import { GET as settings, PATCH as change } from '../../../app/api/mobile/settings/route.ts';
 import { PATCH as policy } from '../../../app/api/mobile/settings/policy/route.ts';
 import { PATCH as approval } from '../../../app/api/mobile/settings/approval/route.ts';
 import { DELETE as leave, POST as register } from '../../../app/api/mobile/devices/route.ts';
@@ -26,7 +28,10 @@ Object.assign(process.env, {
 
 type Row = Record<string, unknown>;
 // Applies the filters the code sends, so a query that forgot one shows more.
-function backend(t: TestContext, change: (tables: Record<string, Row[]>) => void = () => {}, broken?: string) {
+// `behind` is how far the database's clock is behind this server's.
+function backend(t: TestContext, change: (tables: Record<string, Row[]>) => void = () => {}, broken?: string, behind = 0) {
+  const waits = '(expires_at.is.null,expires_at.gt.';
+  const instant = (value: string) => value === 'now' ? Date.now() - behind : Date.parse(value);
   const box = (boxId: string, workspace_id: string) => ({ id: boxId, workspace_id, owner_user_id: userId, email_address: boxId.slice(0, 1) + '@example.invalid',
     status: 'active', visibility: 'company', provider: 'imap', send_review_mode: 'dashboard', updated_at: '2026-12-16T00:00:00Z' });
   const tables: Record<string, Row[]> = {
@@ -70,6 +75,10 @@ function backend(t: TestContext, change: (tables: Record<string, Row[]>) => void
       else if (/^[a-z_]+$/.test(column) && filter.startsWith('in.')) rows = rows.filter(row => filter.slice(4, -1).split(',').includes(String(row[column])));
       else if (column === 'or' && filter === '(error_detail.is.null,error_detail.not.like.phone_draft*)')
         rows = rows.filter(row => !String(row.error_detail ?? '').startsWith('phone_draft'));
+      else if (column === 'or' && filter.startsWith(waits))
+        rows = rows.filter(row => row.expires_at == null || Date.parse(String(row.expires_at)) > instant(filter.slice(waits.length, -1)));
+      else if (column === 'expires_at' && filter.startsWith('lte.'))
+        rows = rows.filter(row => Date.parse(String(row.expires_at)) <= instant(filter.slice(4)));
       else if (/^[a-z_]+$/.test(column) && filter === 'is.null') rows = rows.filter(row => row[column] == null);
     }
     if (u.searchParams.has('order')) rows = [...rows].sort((a, b) => String(a.created_at ?? a.joined_at).localeCompare(String(b.created_at ?? b.joined_at)));
@@ -206,5 +215,45 @@ test('a phone on an older build gets alerts for the default workspace only', asy
     assert.equal((await recipient({ userId, workspaceId: oldest, followed }))?.workspaceId, oldest);
     assert.equal(await recipient({ userId, workspaceId: second, followed }), undefined);
     assert.equal(await recipient({ userId, workspaceId: foreign, followed }), undefined);
+  }
+});
+
+test('a request that runs out while the app is open moves to Activity at the next read, and the stream says so', async t => {
+  const seal = (value: unknown) => ({ v: 1, data: encryptToken(JSON.stringify(value)) });
+  const message = { inbox_id: boxA, to: ['a@example.com'], cc: [], bcc: [], subject: 'Letter', body: 'Hello', include_signature: false };
+  // The database's clock can be a moment behind. The request must not be in neither list then.
+  for (const behind of [0, 2000]) {
+    t.mock.timers.enable({ apis: ['Date'], now: Date.parse('2026-12-16T12:00:00Z') });
+    backend(t, tables => {
+      tables.api_keys = [{ id: id(9), workspace_id: oldest }];
+      tables.send_approvals = [{ id: id(8), workspace_id: oldest, inbox_id: boxA, api_key_id: id(9), requested_by: userId, operation: 'email_send',
+        status: 'pending', revision: 1, created_at: '2026-12-13T12:00:01.500123+00:00', expires_at: '2026-12-16T12:00:01.500123+00:00',
+        payload_encrypted: true, payload: seal(message), summary: seal({ to: message.to, subject: 'Letter' }),
+        inboxes: { visibility: 'company', owner_user_id: userId, status: 'active' } }];
+    }, undefined, behind);
+    const read = async () => (await settings(request())).json();
+    const before = await read();
+    assert.deepEqual(before.attention.map((item: Row) => [item.id, item.expiresAt]), [[id(8), '2026-12-16T12:00:01.500Z']]);
+    assert.deepEqual(before.activity, []);
+
+    const abort = new AbortController();
+    const stream = watchMobile(await mobileContext(request()), abort.signal, undefined, 5, 5000).getReader();
+    const next = async () => new TextDecoder().decode((await stream.read()).value);
+    assert.equal(await next(), 'data: ready\n\n');
+    t.mock.timers.setTime(Date.parse('2026-12-16T12:00:01.501Z'));
+    assert.equal(await next(), 'data: changed\n\n');
+    abort.abort();
+
+    // No job has marked it yet: the row still says pending.
+    const after = await read();
+    assert.deepEqual(after.attention, []);
+    assert.deepEqual(after.activity.map((entry: Row) => [entry.id, entry.kind, entry.status, entry.canRenew]), [[id(8), 'approval', 'expired', true]]);
+
+    // Turned down with the reason, for an editor that still holds somebody's text.
+    const [{ createdAt }] = after.activity;
+    const answer = await change(request(undefined, '/settings', { action: 'renew', id: id(8), mailboxId: boxA, createdAt, version: '2' }));
+    assert.deepEqual([answer.status, (await answer.json()).reason], [409, 'changed']);
+    t.mock.timers.reset();
+    t.mock.restoreAll();
   }
 });

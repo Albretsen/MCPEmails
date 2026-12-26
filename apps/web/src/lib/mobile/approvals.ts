@@ -23,6 +23,8 @@ type Fields = {
 };
 type AttentionItem = Key & {
   kind: 'approval'; canDecide: boolean; recipients: string[]; subject: string;
+  /** When it stops waiting. After that it is in Activity as expired, whether or not a job has marked it yet. */
+  expiresAt?: string;
   /** Why a person has to look at the sender. Beside the draft: build 11 refuses unknown keys inside it. */
   senderWarning?: string;
   /** The app can ask for the original email (/api/mobile/original). */
@@ -219,9 +221,14 @@ export function present(ctx: MobileContext, row: Row) {
   const access = approvalAccess(ctx.role, ctx.userId, row.inboxes, row.hold_reason, true);
   if (access.hidden || access.redacted) return null;
   const summary = readSummary(row.summary);
+  const ends = Date.parse(row.expires_at ?? '');
+  // True of the request whether or not its message can be shown.
+  const known = {
+    kind: 'approval' as const, id: row.id, revision: row.revision, createdAt: row.created_at, mailboxId: row.inbox_id,
+    ...(Number.isFinite(ends) && { expiresAt: new Date(ends).toISOString() }),
+  };
   const item: AttentionItem = {
-    kind: 'approval', id: row.id, revision: row.revision, createdAt: row.created_at,
-    mailboxId: row.inbox_id, subject: safe(summary.subject) ? summary.subject : 'Send awaiting approval',
+    ...known, subject: safe(summary.subject) ? summary.subject : 'Send awaiting approval',
     recipients: [], canDecide: false,
   };
   const readonly = { item, files: [] as StoredFile[], source: null, split: undefined as HeldSplit | undefined };
@@ -252,8 +259,7 @@ export function present(ctx: MobileContext, row: Row) {
   } catch (error) {
     // One request that cannot be read never takes the others with it.
     if (!(error instanceof MobileError)) console.error('[mobile] approval could not be shown', row.id, (error as Error)?.name);
-    const { id, revision, createdAt, mailboxId, kind } = item;
-    return { ...readonly, item: { kind, id, revision, createdAt, mailboxId, subject: item.subject, recipients: [], canDecide: false } };
+    return { ...readonly, item: { ...known, subject: item.subject, recipients: [], canDecide: false } };
   }
 }
 
