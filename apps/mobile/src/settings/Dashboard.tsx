@@ -21,11 +21,12 @@ import { Feed } from './Feed';
 import { requireOptionalNativeModule } from 'expo';
 import { BannerLayer, useBannerLayers } from '../notifications/BannerLayer';
 import { ForegroundBanner } from '../notifications/foregroundBanner';
-import { bannerScope, bannerTarget, foregroundArrivals, type ReviewIntent, type reviewRef } from '../notifications/foreground';
+import type { Lease } from '../notifications/bannerTransition';
+import { addNews, bannerScope, bannerTarget, dropNews, foregroundArrivals, newsCard, newsRows, noNews, reviewRef, type News, type ReviewIntent } from '../notifications/foreground';
 import { OpeningReview, ReviewHeader } from '../notifications/OpeningReview';
 import { scopedReview, type ReviewPreview } from '../notifications/scopedReview';
 import { approvalOpening, type OpeningState } from '../notifications/opening';
-import { resolveReview, reviewOpener } from '../notifications/review';
+import { reviewOpener } from '../notifications/review';
 import { StackActions, useNavigationContainerRef, type NavigatorScreenParams, DarkTheme, DefaultTheme, NavigationContainer } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { AccessibilityInfo, AppState, Platform, Text, useWindowDimensions, View } from 'react-native';
@@ -110,11 +111,15 @@ export function Dashboard({ auth, joined, guide, switchAccount, onReady, consent
   const [ownRenewals] = useState(() => new Set<string>());
   const [arrivals] = useState(() => foregroundArrivals(ownRenewals));
   const layers = useBannerLayers();
-  const lease = useRef<{ key: string; started: number } | null>(null);
+  const lease = useRef<Lease>(undefined);
   const [queued, queue] = useState<ReviewIntent>();
-  const [notice, setNotice] = useState<ReturnType<typeof reviewRef>>();
-  const dismissNotice = useCallback(() => setNotice(undefined), []);
-  const dismissCurrent = useCallback(() => setNotice(old => old === notice ? undefined : old), [notice]);
+  const [news, setNews] = useState(noNews);
+  const dismissNews = useCallback((key: string) => setNews(old => String(old.batch) === key ? dropNews(old) : old), []);
+  // A request that is open already is no news.
+  const unopened = useCallback((old: News) => {
+    const route = navigationRef.isReady() ? navigationRef.getCurrentRoute() : undefined;
+    return route?.name === 'Request' ? dropNews(old, route.params.id) : old;
+  }, [navigationRef]);
   const [reviews] = useState(() => reviewOpener<Routes['Request']>(
     () => navigationRef.isReady(), decisionForeground, target => {
       const route = navigationRef.getCurrentRoute();
@@ -150,10 +155,9 @@ export function Dashboard({ auth, joined, guide, switchAccount, onReady, consent
   ) : undefined, [auth.userId, request, reviews, taps, chooseWorkspace]);
   const onResume = useCallback(async (snapshot: AppData, signal: AbortSignal) => {
     arrivals(snapshot, true);
-    dismissNotice();
     // What was just decided here isn’t opened again.
     await opening?.resolve(decisions.visible(request, snapshot)!, signal);
-  }, [arrivals, dismissNotice, opening, request]);
+  }, [arrivals, opening, request]);
   const owner = auth.environment + ':' + auth.userId;
   const [before] = useState(() => glance.take(owner, auth.resumed)?.data);
   const state = useSettings(request, onResume, opening, before);
@@ -254,23 +258,24 @@ export function Dashboard({ auth, joined, guide, switchAccount, onReady, consent
         }).catch(() => {});
       }
       if (status !== 'active') {
-        dismissNotice();
         queue(undefined);
-        if (status === 'background') opening?.clear();
+        // Face ID only hides what waits to be shown. Leaving the app ends it.
+        if (status === 'background') {
+          setNews(old => dropNews(old));
+          opening?.clear();
+        }
       }
     }
     const subscription = AppState.addEventListener('change', changed);
     if (AppState.currentState === 'inactive') changed('inactive');
     return () => { generation++; subscription.remove(); };
-  }, [dismissNotice, reviews, opening]);
+  }, [reviews, opening]);
   useEffect(() => {
-    if (!scoped) {
-      lease.current = null;
-      return dismissNotice();
-    }
-    const next = arrivals(scoped);
-    setNotice(old => next ?? (old && resolveReview(old, scoped) ? old : undefined));
-  }, [scoped, arrivals, dismissNotice]);
+    if (!scoped) return;
+    const arrived = arrivals(scoped);
+    setNews(old => unopened(addNews(old, arrived, scoped)));
+  }, [scoped, arrivals, unopened]);
+  useEffect(() => navigationRef.addListener('state', () => setNews(unopened)), [navigationRef, unopened]);
   useEffect(() => {
     if (!queued) return;
     const target = bannerTarget(scoped, queued);
@@ -302,23 +307,18 @@ export function Dashboard({ auth, joined, guide, switchAccount, onReady, consent
     <Finish id="sign-out" label={t('Sign out')} action={signOut} danger />
   </Page></View>;
 
-  const target = scoped && resolveReview(notice, scoped);
-  const row = target && data.attention.find(item => item.id === target.id);
-  const rich = row && data.mailboxes.find(box => box.id === row.mailboxId)?.notifications.payloadMode === 'rich';
+  const fresh = scoped ? newsRows(news, scoped) : [];
   const live = liveSetup(auth, data);
   const access = inboxAccess(data);
   const canConnect = access === 'allowed';
   const approvals = { ...initialSetup(true), step: 'approvals', revisit: true } as const;
   const start = live && guide.firstVisit && !guide.progress.completed;
   const banner = scoped && <ForegroundBanner key={JSON.stringify([scoped.user.id, scoped.workspaceId])}
-    lease={lease} deferred={layers.top?.modal}
-    current={target && row && row.draft && (row.canDecide ?? data.noDelivery)
-      ? { key: JSON.stringify([scoped.user.id, scoped.workspaceId, row.id, row.createdAt]), subject: rich ? row.subject : undefined }
-      : undefined}
-    dismiss={dismissCurrent} review={sheet => {
-      if (!notice || !target || !foreground) return;
-      dismissCurrent();
-      queue({ ref: notice, mailboxId: target.mailboxId, sheet, expires: Date.now() + 60_000 });
+    lease={lease} waits={selecting || covered || !!layers.top?.modal} current={newsCard(news.batch, fresh, scoped)}
+    dismiss={dismissNews} open={() => {
+      setNews(old => dropNews(old));
+      if (fresh.length > 1) openAttention();
+      else if (fresh[0]) queue({ ref: reviewRef(scoped, fresh[0]), mailboxId: fresh[0].mailboxId, expires: Date.now() + 60_000 });
     }} />;
   const stackOptions = { headerTintColor: air.blue, headerBackButtonDisplayMode: 'minimal',
     headerShadowVisible: false, headerTitleStyle: { color: air.ink }, animation: reduced ? 'none' : 'default' } as const;
@@ -519,7 +519,7 @@ export function Dashboard({ auth, joined, guide, switchAccount, onReady, consent
       key={data.user.id + '/' + data.workspaceId}
       link={consent} request={request} userId={data.user.id} workspaceId={data.workspaceId}
       email={data.user.email} workspace={data.workspaceName?.trim() ? data.workspaceName.trim() + ' · ' + data.workspaceId.slice(-8) : data.workspaceId} />}
-    {!layers.top && banner}
+    {(!layers.top || layers.top.modal) && banner}
     </NavigationContainer>
     </View>
     </Overlaid.Provider>

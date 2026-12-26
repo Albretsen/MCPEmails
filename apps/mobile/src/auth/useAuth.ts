@@ -94,15 +94,24 @@ export function useAuth(mode: 'automatic' | 'buttons' | 'regular' = 'regular') {
   useEffect(() => {
     const check = () => { void detect().then(setBiometric, () => setBiometric(null)); };
     check();
+    let mounted = false;
+    // iOS may also start the app for a push that only carries the count, with nobody looking and often on a locked
+    // phone. The sign-in can't be read then, and must not be renewed: the app can be stopped halfway.
+    const mount = () => {
+      if (mounted || Platform.OS === 'ios' && AppState.currentState === 'background') return;
+      mounted = true;
+      // Button mode waits for interactive authentication, never an implicit restore.
+      void session.mount(Date.now(), AppState.currentState === 'active', mode !== 'buttons', performance.now());
+    };
     const sub = AppState.addEventListener('change', next => {
       if (next === 'background') session.background(Date.now(), performance.now());
       if (next === 'active') {
         check();
         void session.foreground(Date.now(), performance.now());
       }
+      mount();
     });
-    // Button mode waits for interactive authentication, never an implicit restore.
-    void session.mount(Date.now(), AppState.currentState === 'active', mode !== 'buttons', performance.now());
+    mount();
     const timer = setInterval(() => void session.checkExpiry(Date.now()), 30_000);
     return () => {
       sub.remove();

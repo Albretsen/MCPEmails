@@ -17,4 +17,10 @@
     <string name="mcp_reconnect">Postfach muss neu verbunden werden</string>
     <string name="mcp_reconnect_open">Öffne MCPEmails, um es neu zu verbinden.</string>
     <string name="mcp_mailboxes">Postfachverbindung</string>
+    <string name="mcp_asks">%1$s möchte eine E-Mail senden</string>
+    <string name="mcp_new">Neue Anfrage</string>
+    <string name="mcp_expires">Läuft bald ab</string>
+    <string name="mcp_no_subject">Kein Betreff</string>
+    <string name="mcp_to">An %1$s</string>
+    <string name="mcp_to_more">An %1$s und %2$d weitere</string>
 </resources>
