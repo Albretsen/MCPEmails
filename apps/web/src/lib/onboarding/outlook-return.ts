@@ -16,7 +16,8 @@
  * accepted for dynamic redirects. The mobile inbox uses one fixed path.
  */
 export const ONBOARDING_RETURN_COOKIE = 'mcpe_onb_return';
-export const ONBOARDING_RETURN_TTL_SECONDS = 15 * 60;
+/** An hour, like the Microsoft sign-in itself and the consent page (oauth/state.ts). */
+export const ONBOARDING_RETURN_TTL_SECONDS = 60 * 60;
 
 /** The cookie value for a plain /onboarding return. */
 export const ONBOARDING_RETURN_DEFAULT = '1';

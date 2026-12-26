@@ -116,6 +116,32 @@ test('inbox step first; skip reports authorize_skipped and shows the permissions
   assert.ok(container.querySelector('[data-testid="az-inbox-stage"]'));
 });
 
+test('skipped without a mailbox: the card says so, and its button goes back to connect one', async (t) => {
+  const { container } = await render(t, { inboxStep: { client: 'claude', userEmail: '', returnTo: '/authorize?client_id=x' } });
+  const notice = () => container.querySelector('[data-testid="az-no-mailbox"]');
+  await flush();
+  assert.equal(Boolean(notice()), false, 'not on the step itself');
+  container.querySelector('[data-testid="az-skip-inbox"]').click();
+  await flush();
+  assert.ok(notice().textContent.includes(auth.authorize.noMailbox.title));
+  assert.ok(notice().textContent.includes('Claude cannot read, search or send email'));
+  // The line beside Allow does not promise "all inboxes" when there are none.
+  assert.equal(container.querySelector('.az-foot .grow').textContent, 'Claude gets access when you connect a mailbox.');
+
+  container.querySelector('[data-testid="az-connect-now"]').click();
+  await flush();
+  container.querySelector('[data-testid="stub-inbox-step"]').click();
+  await flush();
+  assert.equal(Boolean(notice()), false, 'gone once one is connected');
+  assert.ok(container.querySelector('[data-testid="az-inbox-connected"]'));
+});
+
+test('no mailbox and no step to go back to (a viewer): the notice without a button', async (t) => {
+  const { container } = await render(t, {});
+  assert.ok(container.querySelector('[data-testid="az-no-mailbox"]'));
+  assert.equal(Boolean(container.querySelector('[data-testid="az-connect-now"]')), false);
+});
+
 test('connecting on the step reports authorize_inbox_connected and says so on the card', async (t) => {
   events.length = 0;
   const { container } = await render(t, { inboxStep: { client: 'chatgpt', userEmail: '', returnTo: '/authorize?client_id=x' } });
