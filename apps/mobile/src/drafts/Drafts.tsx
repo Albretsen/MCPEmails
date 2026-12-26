@@ -1,5 +1,5 @@
 import { useIsFocused } from '@react-navigation/native';
-import { type ReactElement, type ReactNode, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { type ComponentRef, type ReactElement, type ReactNode, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, AppState, BackHandler, Keyboard, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { DecisionPrompt } from '../approval/DecisionPrompt';
 import { useVerification } from '../approval/useVerification';
@@ -13,6 +13,7 @@ import { Action, ErrorText } from '../ui/Air';
 import { Centered, LoadProblem } from '../ui/LoadProblem';
 import { useRetry, Waiting } from '../ui/Waiting';
 import { Field } from '../ui/Field';
+import { WayBack } from '../ui/Header';
 import { Chevron, JoinedCard, rowStyles } from '../ui/JoinedCard';
 import { Check, SelectionBar, TextLink } from '../ui/Selection';
 import { SymbolView } from '../ui/Symbol';
@@ -42,21 +43,24 @@ function Search() {
   const { store, state } = useDrafts();
   const air = useAttention();
   const [text, setText] = useKept('drafts-search', state.query);
+  const input = useRef<ComponentRef<typeof Field>>(null);
   useEffect(() => {
     // Each search asks the mailboxes, so it waits for a pause in the typing.
     const timer = setTimeout(() => store.search(text), text.trim() ? 500 : 0);
     return () => clearTimeout(timer);
   }, [store, text]);
-  return <View style={[s.search, { backgroundColor: air.dark ? air.paper : '#0b244514' }]}>
-    <SymbolView name={{ ios: 'magnifyingglass', android: 'search' }} size={18} tintColor={air.body} />
-    <Field testID="drafts-search" accessibilityLabel={t('Search drafts')} placeholder={t('Search drafts')} placeholderTextColor={air.body}
-      value={text} onChangeText={setText} onSubmitEditing={() => store.search(text)} selectionColor={air.blue}
-      autoCapitalize="none" autoCorrect={false} autoComplete="off" returnKeyType="search" maxLength={200} style={[s.input, { color: air.ink }]} />
-    {!!text && <Touch testID="drafts-search-clear" accessibilityRole="button" accessibilityLabel={t('Clear search')} style={s.clear}
-      onPress={() => { feedback(); setText(''); }}>
-      <SymbolView name={{ ios: 'xmark.circle.fill', android: 'cancel' }} size={18} tintColor={air.muted} />
-    </Touch>}
-  </View>;
+  return <WayBack to="search" label={t('Search drafts')} press={() => input.current?.focus()}>
+    <View style={[s.search, { backgroundColor: air.dark ? air.paper : '#0b244514' }]}>
+      <SymbolView name={{ ios: 'magnifyingglass', android: 'search' }} size={18} tintColor={air.body} />
+      <Field ref={input} testID="drafts-search" accessibilityLabel={t('Search drafts')} placeholder={t('Search drafts')} placeholderTextColor={air.body}
+        value={text} onChangeText={setText} onSubmitEditing={() => store.search(text)} selectionColor={air.blue}
+        autoCapitalize="none" autoCorrect={false} autoComplete="off" returnKeyType="search" maxLength={200} style={[s.input, { color: air.ink }]} />
+      {!!text && <Touch testID="drafts-search-clear" accessibilityRole="button" accessibilityLabel={t('Clear search')} style={s.clear}
+        onPress={() => { feedback(); setText(''); }}>
+        <SymbolView name={{ ios: 'xmark.circle.fill', android: 'cancel' }} size={18} tintColor={air.muted} />
+      </Touch>}
+    </View>
+  </WayBack>;
 }
 
 function DraftRow({ row, first, last, checked, press, hold, mailbox, sent, doubt }: {

@@ -14,6 +14,8 @@ import { Chevron, JoinedCard, rowStyles } from '../ui/JoinedCard';
 import { Touch } from '../ui/Touch';
 import { rounded } from '../ui/Air';
 import { Centered, LoadProblem } from '../ui/LoadProblem';
+import { margin } from '../ui/bars.ts';
+import { WayBack } from '../ui/Header';
 import { Waiting } from '../ui/Waiting';
 import { Management, type DetailProps } from './Management';
 import { filterColumns, filters, personOf, sentOnApproval, stamp, reasonOf, subjectOf, timeline, unconfirmed, type Filter } from './timeline';
@@ -68,8 +70,8 @@ export function ActivityList({ data, refreshing, refresh, open, stale, practice,
   const groups = useMemo(() => timeline(data.activity ?? [], filter), [data.activity, filter]);
   const [title, detail] = empty[filter];
   const showPractice = practice && (filter === 'All' || filter === 'Decisions');
-  const side = header ? 20 : Math.max(20, inset.left, inset.right);
-  const columns = filterColumns(filters.map(label => t(label)), Math.min(width - 2 * side, 600) - 8, fontScale);
+  const side = margin(width, inset);
+  const columns = filterColumns(filters.map(label => t(label)), width - 2 * side - 8, fontScale);
   const list: Parameters<typeof TabList<ActivityEntry, (typeof groups)[number]>>[0] = {
     testID: 'activity-list', sections: groups, refresh, refreshing, failed: stale,
     keyExtractor: entry => [entry.kind, entry.id, entry.createdAt].join('/'),
@@ -83,17 +85,19 @@ export function ActivityList({ data, refreshing, refresh, open, stale, practice,
           <Row id="practice-back" title={t('Back to approval setup')} tone="blue" onPress={practice} />
         </Section>
       </View>}
-      {/* A new number of columns starts over: React Native keeps the old widths when only the style changes. */}
-      <View key={columns} style={[s.filters, { backgroundColor: air.wash, borderColor: air.line }]}>
-        {filters.map(label => {
-          const selected = filter === label;
-          return <Touch accessibilityRole="button" accessibilityState={{ selected }} testID={'activity-filter-' + label.toLowerCase()}
-            key={label} style={[s.filter, columns < filters.length ? { width: columns === 2 ? '50%' : '100%' } : { flexGrow: 1 }, selected && { backgroundColor: air.paper }]}
-            onPress={() => { if (!selected) { feedback(); setFilter(label); } }}>
-            <Text {...columns < filters.length && fit} style={[s.caption, { color: selected ? air.blue : air.body, fontWeight: selected ? '700' : '500' }]}>{t(label)}</Text>
-          </Touch>;
-        })}
-      </View>
+      <WayBack to="filter" label={t('Filter activity')}>
+        {/* A new number of columns starts over: React Native keeps the old widths when only the style changes. */}
+        <View key={columns} style={[s.filters, { backgroundColor: air.wash, borderColor: air.line }]}>
+          {filters.map(label => {
+            const selected = filter === label;
+            return <Touch accessibilityRole="button" accessibilityState={{ selected }} testID={'activity-filter-' + label.toLowerCase()}
+              key={label} style={[s.filter, columns < filters.length ? { width: columns === 2 ? '50%' : '100%' } : { flexGrow: 1 }, selected && { backgroundColor: air.paper }]}
+              onPress={() => { if (!selected) { feedback(); setFilter(label); } }}>
+              <Text {...columns < filters.length && fit} style={[s.caption, { color: selected ? air.blue : air.body, fontWeight: selected ? '700' : '500' }]}>{t(label)}</Text>
+            </Touch>;
+          })}
+        </View>
+      </WayBack>
     </>,
     ListEmptyComponent: !data.activity ? <LoadProblem id="activity-retry" title={t('Couldn’t load your activity')} busy={refreshing} retry={refresh} /> : <Empty title={showPractice
       ? t('No account activity yet') : title} detail={detail} />,
@@ -177,7 +181,7 @@ export function ActivityDetail(props: DetailProps & { reconnect: () => void }) {
 }
 
 const s = StyleSheet.create({
-  page: { paddingTop: 14, width: '100%', maxWidth: 600, alignSelf: 'center' },
+  page: { paddingTop: 20 },
   filters: { ...rounded, flexDirection: 'row', flexWrap: 'wrap', padding: 3, borderWidth: StyleSheet.hairlineWidth },
   filter: { ...rounded, borderRadius: 15, minHeight: 44, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 5 },
   line: { flexDirection: 'row', justifyContent: 'space-between', gap: 4, flexWrap: 'wrap', marginBottom: 2 },
