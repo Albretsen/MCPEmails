@@ -248,6 +248,31 @@ test('validator on Coremail: the bare PLAIN is refused with a tagged NO, then LO
   ]);
 });
 
+// imap.139.com (China Mobile), probed 2026-12-26 with a made-up account. No
+// AUTH= entries, and both forms of PLAIN are BAD as an unknown command.
+test('validator on 139.com: both PLAIN forms are BAD "imap command error", then LOGIN', async () => {
+  const token = Buffer.from('\x00someone@139.com\x00pw', 'utf8').toString('base64');
+  const { result, received } = await transcript('* OK RICHINFO System IMap Server Ready', 'someone@139.com', 'pw', (line) => {
+    if (line === 'C0001 CAPABILITY') {
+      return '* CAPABILITY IMAP4rev1 XLIST ID RM_MAIL_TYPE UIDPLUS\r\nC0001 OK CAPABILITY completed\r\n';
+    }
+    if (line.startsWith('A000')) return `${line.slice(0, 5)} BAD errno:1404, imap command error\r\n`;
+    if (line.startsWith('L0001 LOGIN ')) return 'L0001 NO LOGIN errno:1424, Invalid credentials(md return:2100001)\r\n';
+    return undefined;
+  });
+  assert.equal(result.mechanism, 'LOGIN');
+  assert.equal(result.status, 'NO');
+  assert.match(result.text, /Invalid credentials/);
+  assert.deepEqual(received, [
+    'C0001 CAPABILITY',
+    `A0001 AUTHENTICATE PLAIN ${token}`,
+    'A0002 AUTHENTICATE PLAIN',
+    'L0001 LOGIN "someone@139.com" "pw"',
+  ]);
+  const caps = parseImapCapabilities(['* CAPABILITY IMAP4rev1 XLIST ID RM_MAIL_TYPE UIDPLUS']);
+  assert.equal(shouldRetryPlainWithLogin(caps, 'NO', result.text), false);
+});
+
 test('validator does not retry a PLAIN the server rejected on the credential', async () => {
   const { result, received } = await transcript(TONLINE_GREETING, 'someone@example.com', 'pw', (line) =>
     line.startsWith('A0001 ') ? 'A0001 NO [AUTHENTICATIONFAILED] Authentication failed.\r\n' : undefined

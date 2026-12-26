@@ -43,6 +43,13 @@ export const KINDS = ['added', 'improved', 'fixed', 'changed'];
 /** @type {{ date: string, kind: 'added'|'improved'|'fixed'|'changed', title: string, body: string }[]} */
 export const ENTRIES = [
   {
+    date: '2026-12-26',
+    kind: 'fixed',
+    title: 'Sign-in for 139.com (China Mobile) mailboxes',
+    body:
+      'MCPEmails now signs in to 139.com (China Mobile) mailboxes the way their mail server expects. Before, every attempt to connect one was reported as a rejected password.',
+  },
+  {
     date: '2026-12-25',
     kind: 'fixed',
     title: 'Moving mail to Trash follows the Delete emails permission',
