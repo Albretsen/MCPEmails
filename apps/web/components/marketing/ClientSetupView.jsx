@@ -8,7 +8,7 @@ import { Nav, Footer } from './Sections';
 import SetupBadges from './SetupBadges';
 import RichText from './RichText';
 import { CLIENT_LOGOS } from '../dashboard/clientLogos';
-import { MCP_URL, getClient, relatedClients } from '@/lib/clients/clients.mjs';
+import { MCP_URL, getClient, localizedClient, relatedClients } from '@/lib/clients/clients.mjs';
 import { orderClients, signupClientParam } from '@/lib/clients/preferred.mjs';
 import { withClientIntent } from '@/lib/connect/intent-carry.mjs';
 import { clientUi, fill } from '@/lib/clients/ui.mjs';
@@ -42,10 +42,9 @@ const OTHER_LANGUAGES = {
  * clipboard access and the phone check.
  */
 
-/** The client's official logo glyph, white on a rounded tile in its brand colour. */
-function ClientLogo({ color, logo, size = 44 }) {
+/** The client's logo glyph on a tile in its brand colour, or the first letter of its name on a neutral one. */
+function ClientLogo({ name, color, logo, size = 44 }) {
   const g = CLIENT_LOGOS[logo];
-  if (!g) return null;
   const glyph = Math.round(size * 0.56);
   return (
     <div
@@ -53,7 +52,8 @@ function ClientLogo({ color, logo, size = 44 }) {
         width: size,
         height: size,
         borderRadius: 11,
-        background: color,
+        background: g ? color : '#1F2937',
+        color: '#fff',
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'center',
@@ -61,9 +61,13 @@ function ClientLogo({ color, logo, size = 44 }) {
         marginBottom: 18,
       }}
     >
-      <svg width={glyph} height={glyph} viewBox={g.viewBox} fill="#fff" aria-hidden="true">
-        <path d={g.d} fillRule={g.fillRule} />
-      </svg>
+      {g ? (
+        <svg width={glyph} height={glyph} viewBox={g.viewBox} fill="currentColor" aria-hidden="true">
+          <path d={g.d} fillRule={g.fillRule} />
+        </svg>
+      ) : (
+        <span aria-hidden="true" style={{ fontSize: glyph, fontWeight: 600, lineHeight: 1 }}>{[...name][0].toUpperCase()}</span>
+      )}
     </div>
   );
 }
@@ -93,10 +97,11 @@ export function relatedForVisitor(slug, locale, preferred) {
   if (related.some((c) => c.slug === preferred)) return orderClients(related, preferred, (c) => c.slug);
   const extra = getClient(preferred);
   if (!extra || !extra.locales.includes(locale)) return related;
-  return [extra, ...related.slice(0, Math.max(0, related.length - 1))];
+  return [localizedClient(extra, locale), ...related.slice(0, Math.max(0, related.length - 1))];
 }
 
-export default async function ClientSetupView({ locale, client, content, preferred = null, air = false }) {
+export default async function ClientSetupView({ locale, client: entry, content, preferred = null, air = false }) {
+  const client = localizedClient(entry, locale);
   const t = await getTranslations({ locale, namespace: 'connect' });
   const ui = clientUi(locale).page;
   const related = relatedForVisitor(client.slug, locale, preferred);
@@ -187,7 +192,7 @@ export default async function ClientSetupView({ locale, client, content, preferr
 
       <section className="pricing-page-hero">
         <div className="container">
-          <ClientLogo color={client.color} logo={client.logo} />
+          <ClientLogo name={name} color={client.color} logo={client.logo} />
           <div className="eye-label">{content.hero.eyebrow}</div>
           <h1 className="pricing-page-h1">
             {content.hero.titleLine1}<br />{content.hero.titleLine2}

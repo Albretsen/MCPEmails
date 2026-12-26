@@ -1,0 +1,113 @@
+{
+  "_sources": [
+    "https://docs.trae.ai/ide/mcp-server-install-links (install link format, the Configure Manually window, Confirm; read 2026-12-26)",
+    "https://docs.trae.cn/ide_mcp-server-install-links (TRAE CN link format and Chinese labels: 手动配置, 确认)",
+    "https://docs.trae.ai/ide/add-mcp-servers (Settings, MCP, Local or Cloud, MCP Servers Management, Add, Create Manually, JSON fields url and headers, project file .trae/mcp.json; Chinese labels from the same page on docs.trae.cn)",
+    "https://docs.trae.cn/ide_troubleshoot-mcp-server-related-issues.md and its English version on docs.trae.ai (limits across all MCP servers: tool count and description characters; fix: deselect servers and tools in the agent configuration panel)",
+    "https://docs.trae.ai/ide/changelog (full OAuth authorization flow for MCP servers)",
+    "Platform research report p06 (Doubao, Dola, TRAE, DeepSeek), 2026-12-26, including the measured size of our tool list",
+    "apps/web/src/lib/clients/content/en/manus.json and cursor.json (shared setup, limits and FAQ copy)",
+    "apps/web/src/lib/connect/content/en/qq.json, netease-163.json, tencent-exmail.json, outlook.json, gmail.json (mailbox credentials)"
+  ],
+  "meta": {
+    "title": "TRAE 配置邮箱 MCP：让 TRAE 读取和发送邮件",
+    "description": "用安装链接把 MCPEmails 添加到 TRAE CN 或国际版 TRAE：点击确认，用 OAuth 登录，TRAE 就能读取、搜索、起草和发送 QQ邮箱、163 邮箱、Outlook、Gmail 的邮件。1 个邮箱免费。"
+  },
+  "hero": {
+    "eyebrow": "TRAE + 邮箱",
+    "titleLine1": "给 TRAE 配置邮箱 MCP",
+    "titleLine2": "用安装链接添加",
+    "lead": "TRAE 通过 MCP 服务器使用外部工具，邮箱也是这样接入的。用安装链接把 MCPEmails 添加到 TRAE CN 或国际版 TRAE，智能体就能在编辑器里读取、搜索、起草和发送 QQ邮箱、163 邮箱、腾讯企业邮箱、Outlook、Gmail 里的邮件。",
+    "meta0": "1 个邮箱永久免费",
+    "meta1": "OAuth 登录，不需要 API 密钥",
+    "meta2": "邮件实时读取，从不存储",
+    "answer": "点击本页的 TRAE 安装链接（TRAE CN 和国际版 TRAE 各有一个），在浏览器弹窗里确认打开 TRAE。“手动配置”窗口里已经填好名称和地址 https://mcpemails.com/api/mcp，点击“确认”，然后在浏览器里登录 MCPEmails 并允许访问。TRAE 对所有 MCP 服务器的工具总数有上限，上限是 40，用不到的服务器请取消勾选。"
+  },
+  "method": {
+    "title": "TRAE 怎样连接：OAuth 登录，不需要 API 密钥",
+    "body": "TRAE 支持 MCP 服务器的完整 OAuth 授权流程，所以安装链接只带入服务器名称和地址，不含任何密钥。TRAE 要求授权这个服务器时，浏览器会打开 MCPEmails。你登录并选择 TRAE 可以使用的权限范围和邮箱，令牌只包含你批准的内容。这个连接会显示在控制台的“API 密钥”页面，名称是 <code>OAuth:</code> 加客户端名称，可以在那里撤销。"
+  },
+  "setup": [
+    {
+      "h": "注册免费账户并连接邮箱",
+      "p": "在 mcpemails.com 注册，用邮箱地址就可以，不需要银行卡，然后在控制台连接你的邮箱：Outlook 用 Microsoft 账户登录，QQ邮箱和 163 邮箱填授权码。1 个邮箱永久免费。"
+    },
+    {
+      "h": "点击安装链接",
+      "p": "点击本页顶部的安装链接：TRAE CN（trae.cn）用一个，国际版 TRAE（trae.ai）用另一个。浏览器弹窗询问时，确认打开 TRAE。"
+    },
+    {
+      "h": "在 TRAE 中确认",
+      "p": "TRAE 会弹出 <b>手动配置</b> 窗口，里面已经填好服务器名称和 <code>https://mcpemails.com/api/mcp</code>。点击 <b>确认</b>。"
+    },
+    {
+      "h": "登录并允许访问",
+      "p": "TRAE 要求授权这个服务器时，浏览器会打开 MCPEmails。登录，选择只读或更多权限，再选 TRAE 可以访问哪些邮箱，然后允许。"
+    },
+    {
+      "h": "让智能体处理邮件",
+      "p": "在对话里对智能体说“列出我 QQ邮箱里今天的未读邮件”，或者“在 163 邮箱里找到反馈这个报错的邮件，起草一封回复”。"
+    }
+  ],
+  "gotchas": [
+    {
+      "h": "TRAE 读取的工具数量有上限",
+      "p": "TRAE 只给 MCP 工具预留固定的空间。所有 MCP 服务器加在一起，工具数量上限是 40，工具描述的字符数上限是 8,000。超出任何一项，放不下的工具会被丢弃，不会报错。MCPEmails 的工具比较多，单独就可能占满这些空间，所以请在智能体配置面板里取消勾选当前任务用不到的 MCP Server 和工具。智能体说没有某个邮件工具时，多半是这个原因。"
+    },
+    {
+      "h": "TRAE CN 和国际版 TRAE 的链接不同",
+      "p": "TRAE CN 的安装链接以 trae-cn:// 开头，国际版 TRAE 的以 trae:// 开头，用错了不会有反应。也可以把链接粘贴到浏览器地址栏，再按回车。国际版 TRAE：<code>trae://trae.ai-ide/mcp-import?type=http&name=mcpemails&config=eyJ1cmwiOiJodHRwczovL21jcGVtYWlscy5jb20vYXBpL21jcCJ9</code> TRAE CN：<code>trae-cn://trae.ai-ide/mcp-import?type=http&name=mcpemails&config=eyJ1cmwiOiJodHRwczovL21jcGVtYWlscy5jb20vYXBpL21jcCJ9</code>"
+    },
+    {
+      "h": "手动添加",
+      "p": "在 IDE 窗口或 Agent 窗口进入 <b>设置</b> > <b>MCP</b>，在 Agent 窗口要先选 <b>本地</b> 或 <b>云端</b>：本地服务器只能用于本地任务，云端服务器只能用于云端任务。在 <b>MCP Servers 管理</b> 右上角点击 <b>添加</b> > <b>手动添加</b>，把下面的 JSON 粘贴到 <b>手动配置</b> 窗口，点击 <b>确认</b>：<code>{\"mcpServers\":{\"mcpemails\":{\"url\":\"https://mcpemails.com/api/mcp\"}}}</code>"
+    },
+    {
+      "h": "没有弹出登录",
+      "p": "MCP 服务器的 OAuth 授权需要较新的 TRAE 版本，请先更新 TRAE。也可以不用 OAuth：在控制台的“API 密钥”页面创建密钥，手动添加服务器，在 JSON 里的 url 旁边加上 <code>\"headers\":{\"Authorization\":\"Bearer mcpe_YOUR_API_KEY\"}</code>，把 mcpe_YOUR_API_KEY 换成你自己的密钥。"
+    },
+    {
+      "h": "给编辑器的权限可以少一些",
+      "p": "写代码的智能体很少需要删除邮件。在授权页面只选读取、搜索和草稿权限，就够处理编辑器里的大多数事情。如果允许它发信，可以在 MCPEmails 控制台为邮箱开启审批，每封邮件等你批准后才发出。"
+    }
+  ],
+  "limits": [
+    "请求按套餐限速：免费版每分钟 60 次，Personal 120 次，Pro 300 次，Business 1,000 次。每个密钥还有每小时和每天的上限，随套餐提高。",
+    "MCP 连接只有请求和响应，不会把新邮件推送给应用，所以新邮件到达时不会唤醒智能体。要处理新到的邮件，可以定时查询；Pro 和 Business 套餐还可以用 Webhook 启动工作流或脚本。",
+    "每次调用都从邮箱服务商实时读取邮件，从不存储。我们只保存加密后的 OAuth 令牌、授权码或应用专用密码，所以撤销令牌或修改邮箱密码后，访问立即终止。"
+  ],
+  "faq": [
+    {
+      "q": "TRAE 怎么配置邮箱 MCP？",
+      "a": "点击本页的 TRAE 安装链接，在浏览器弹窗里确认打开 TRAE，在“手动配置”窗口点击“确认”。然后在浏览器里登录 MCPEmails 并允许访问。之后智能体就有了读取、搜索、起草、发送、回复、转发和整理邮件的工具。"
+    },
+    {
+      "q": "TRAE CN 可以用吗？QQ邮箱和 163 邮箱怎么连接？",
+      "a": "可以。TRAE CN 有自己的安装链接，以 trae-cn:// 开头，弹出的窗口是“手动配置”，点击“确认”。QQ邮箱和 163 邮箱在 MCPEmails 里用授权码连接：先在邮箱设置里开启 IMAP/SMTP 服务，再生成授权码（网易叫客户端授权码），用它代替邮箱密码。"
+    },
+    {
+      "q": "为什么 TRAE 找不到某些邮件工具？",
+      "a": "TRAE 给所有 MCP 服务器共用一份额度：工具数量上限是 40，工具描述的字符数上限是 8,000。放不下的工具会被丢弃，不会报错。请在智能体配置面板里取消勾选当前任务用不到的 MCP Server 和工具。"
+    },
+    {
+      "q": "TRAE 需要 API 密钥吗？",
+      "a": "不需要。TRAE 会为这个服务器完成 OAuth 登录，配置里不含任何密钥。无法登录时，可以改用 headers 里的 Bearer API 密钥。"
+    },
+    {
+      "q": "TRAE 这样能访问哪些邮箱？",
+      "a": "Outlook 和 Microsoft 365 用 Microsoft 账户登录，工作账户可能需要 IT 管理员批准一次。QQ邮箱和 163 邮箱用授权码，腾讯企业邮箱用邮箱密码，开启了安全登录就用客户端专用密码。Gmail、iCloud、Yahoo 等用应用专用密码，其他支持 IMAP 和 SMTP 的邮箱也可以连接。智能体会先调用 inbox_list 找到所有已连接的邮箱和它们的 id，不需要手动粘贴 id。"
+    },
+    {
+      "q": "TRAE 会不会不经我同意就发邮件？",
+      "a": "只有你允许才会。发信需要 send:email 权限，没有这项权限的连接不能发信。工作区所有者或管理员还可以把邮箱的“发送规则”设为“发送前审批”，之后每一次发送都会等有人批准才发出。"
+    },
+    {
+      "q": "我的邮件会存储在你们的服务器上吗？",
+      "a": "不会。每封邮件都是在收到请求时从邮箱服务商实时读取，直接交给你的智能体。我们只保存加密后的 OAuth 令牌、授权码或应用专用密码，存放在斯德哥尔摩的数据区域，用来完成之后的登录。在控制台删除邮箱，或者在邮箱服务商那里撤销访问，连接立即终止。"
+    }
+  ],
+  "ctaBand": {
+    "title": "让 TRAE 用上你的邮箱",
+    "sub": "一个链接，一次登录。1 个邮箱永久免费，不需要银行卡。"
+  }
+}

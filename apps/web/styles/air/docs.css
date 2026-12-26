@@ -162,7 +162,7 @@ html[data-air="air"] .docs-reference {
 
 html[data-air="air"] .docs-setup {
   & .pricing-page-hero .container > div:first-child,
-  & :is(.docs-install-after,.docs-install-command) { margin-inline: auto; }
+  & :is(.docs-install-after,.docs-install-command,.docs-install-copy) { margin-inline: auto; }
   & .pricing-page-hero .hero-meta {
     justify-content: center;
     gap: 10px 22px;
@@ -226,6 +226,17 @@ html[data-air="air"] :is(.dev-home,.dev-guide,.dev-host) {
     & #how .dev-code, & .sh-code { grid-area: 1 / 2 / span 3; align-self: center; margin: 0; }
     & .sh-section:not(:first-child) { max-width: 800px; margin-inline: auto; }
   }
+}
+
+html[data-air="air"] .docs-setup .docs-install-copy {
+  border-color: var(--air-line);
+  border-radius: 14px;
+  background: var(--air-paper);
+  & > * + * { border-color: var(--air-line); }
+  & .docs-install-copy-label { color: var(--air-body); }
+  & :is(.docs-install-copy-title,code,p) { color: var(--air-ink); }
+  & .copy-btn { color: var(--air-blue); background: var(--air-wash); }
+  & .copy-btn svg { color: inherit; stroke: currentColor; }
 }
 
 html[data-air="air"] .docs-setup .docs-manual-install {

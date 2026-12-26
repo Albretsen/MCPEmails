@@ -55,7 +55,7 @@ const EN = {
     how: {
       eyebrow: 'Setup',
       title: 'How to connect {client} to your inbox',
-      sub: 'Four steps. The first two are the same for every client, the rest are specific to this one.',
+      sub: 'Follow the steps in order. They are written for this client.',
     },
     config: {
       title: 'Configuration',
@@ -142,7 +142,7 @@ const NB = {
     how: {
       eyebrow: 'Oppsett',
       title: 'Slik kobler du {client} til innboksen din',
-      sub: 'Fire steg. De to første er like for alle klienter, resten gjelder bare denne.',
+      sub: 'Følg stegene i rekkefølge. De er skrevet for denne klienten.',
     },
     config: {
       title: 'Konfigurasjon',
@@ -229,7 +229,7 @@ const ES = {
     how: {
       eyebrow: 'Configuración',
       title: 'Cómo conectar {client} a tu bandeja',
-      sub: 'Cuatro pasos. Los dos primeros son iguales para todos los clientes, el resto son propios de este.',
+      sub: 'Sigue los pasos en orden. Están escritos para este cliente.',
     },
     config: {
       title: 'Configuración',
@@ -316,7 +316,7 @@ const FR = {
     how: {
       eyebrow: 'Configuration',
       title: 'Comment connecter {client} à votre boîte',
-      sub: 'Quatre étapes. Les deux premières sont les mêmes pour tous les clients, les suivantes sont propres à celui-ci.',
+      sub: 'Suivez les étapes dans l’ordre. Elles sont rédigées pour ce client.',
     },
     config: {
       title: 'Configuration',
@@ -367,8 +367,8 @@ const ZH = {
     lead: '一个托管的 MCP 服务器，{count} 份配置指南。选择你真正在用的客户端，按照专门为它编写的步骤操作，而不是套用通用模板。',
     answer: 'MCPEmails 是一个托管的邮件 MCP 服务器。你只需连接一次邮箱，然后把一个 URL 粘贴到你已经在用的客户端中。这里的 {count} 个客户端中有 {oauth} 个使用浏览器 OAuth 流程，完全不需要 API 密钥；其余客户端则在 Authorization 标头中使用一个限定范围的 API 密钥。',
     meta: {
-      title: '将邮件连接到 Claude、Cursor、ChatGPT 等 {count} 个 MCP 客户端',
-      description: 'MCPEmails MCP 服务器的分客户端配置指南。将真实收件箱连接到 Claude、Claude Code、Cursor、VS Code、ChatGPT、Cline、Windsurf、Gemini CLI、Zed、JetBrains、Raycast、Warp 或 curl。',
+      title: 'Kimi、豆包工作、Claude 等 {count} 个 AI 应用接入邮箱',
+      description: '把 QQ邮箱、163邮箱、Outlook 或企业邮箱接入你在用的 AI 应用：Kimi、WorkBuddy、豆包工作、DeepSeek、千问办公、TRAE、Claude、ChatGPT、Cursor、VS Code 等，每个应用都有单独的 MCP 配置指南。',
     },
     genericTitle: '没有找到你的客户端？',
     genericSub: '任何支持 Streamable HTTP MCP 的客户端都能使用。端点、握手流程和工具目录都在文档中。',
@@ -403,7 +403,7 @@ const ZH = {
     how: {
       eyebrow: '设置',
       title: '如何将 {client} 连接到你的收件箱',
-      sub: '共四步。前两步对所有客户端都一样，其余步骤专门针对这个客户端。',
+      sub: '请按顺序完成以下步骤。这些步骤是专门为这个客户端写的。',
     },
     config: {
       title: '配置',
@@ -490,7 +490,7 @@ const DE = {
     how: {
       eyebrow: 'Setup',
       title: 'So verbinden Sie {client} mit Ihrem Postfach',
-      sub: 'Vier Schritte. Die ersten beiden sind bei jedem Client gleich, die übrigen gelten speziell für diesen.',
+      sub: 'Folgen Sie den Schritten der Reihe nach. Sie sind für diesen Client geschrieben.',
     },
     config: {
       title: 'Konfiguration',
@@ -577,7 +577,7 @@ const PT = {
     how: {
       eyebrow: 'Configuração',
       title: 'Como conectar o {client} à sua caixa de entrada',
-      sub: 'Quatro passos. Os dois primeiros são iguais para todos os clientes, os demais são específicos deste.',
+      sub: 'Siga os passos na ordem. Eles foram escritos para este cliente.',
     },
     config: {
       title: 'Configuração',
@@ -664,7 +664,7 @@ const JA = {
     how: {
       eyebrow: 'セットアップ',
       title: '{client}を受信トレイに接続する方法',
-      sub: '手順は4つです。最初の2つはどのクライアントでも同じで、残りはこのクライアント固有の手順です。',
+      sub: '順番に進めてください。このクライアント向けの手順です。',
     },
     config: {
       title: '設定',
@@ -751,7 +751,7 @@ const IT = {
     how: {
       eyebrow: 'Configurazione',
       title: 'Come collegare {client} alla tua casella',
-      sub: 'Quattro passaggi. I primi due sono uguali per tutti i client, gli altri valgono solo per questo.',
+      sub: 'Segui i passaggi in ordine. Sono scritti per questo client.',
     },
     config: {
       title: 'Configurazione',
@@ -838,7 +838,7 @@ const KO = {
     how: {
       eyebrow: '설정',
       title: '{client}을(를) 메일함에 연결하는 방법',
-      sub: '네 단계입니다. 처음 두 단계는 모든 클라이언트에서 같고, 나머지는 이 클라이언트에만 해당합니다.',
+      sub: '순서대로 따라 하세요. 이 클라이언트에 맞춘 단계입니다.',
     },
     config: {
       title: '구성',
