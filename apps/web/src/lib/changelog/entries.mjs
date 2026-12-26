@@ -45,6 +45,13 @@ export const ENTRIES = [
   {
     date: '2026-12-26',
     kind: 'improved',
+    title: 'The dashboard opens faster',
+    body:
+      'The dashboard and its panels now load their data side by side, so every page opens sooner. Before, each lookup waited for the one before it.',
+  },
+  {
+    date: '2026-12-26',
+    kind: 'improved',
     title: 'Setup finds the mail servers for your own domain',
     body:
       'When you connect a mailbox on your own domain, such as you@yourcompany.com, setup now looks for its mail servers itself in more cases, shows the ones it found and lets you change them before you connect. Before, many of these domains got an empty form, and you had to ask your web host for the server names and type them in.',
