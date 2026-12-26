@@ -44,7 +44,6 @@ export function Recipients({ form, draft, onChange, simulation, domain, fixedTo,
   const air = useAttention();
   const { width, fontScale } = useWindowDimensions();
   const stacked = stackAddresses(width, fontScale);
-  const labelWidth = labelColumn([...quiet ? [t('From')] : [], ...Object.values(fields)], 16, fontScale) + space[8];
   const [focused, setFocused] = useState<Field>();
   /** The line that was tapped and is a field now. */
   const [active, setActive] = useState<Field>();
@@ -198,6 +197,8 @@ export function Recipients({ form, draft, onChange, simulation, domain, fixedTo,
   const hidden = keys.filter(key => key !== 'recipient' && key !== active && !draft[key] && !opened.includes(key));
   const shownKeys = keys.filter(key => !hidden.includes(key));
   const lineKeys = shownKeys.filter(key => key !== 'recipient' || !fixedTo);
+  // A line that is folded away takes no room from an address. On a page that is read first the sender above has the same column.
+  const labelWidth = labelColumn(quiet ? [t('From'), ...Object.values(fields)] : shownKeys.map(key => fields[key]), 16, fontScale) + space[8];
   const more = !!hidden.length && !locked && {
     testID: 'show-cc-bcc', accessibilityRole: 'button', accessibilityLabel: hidden.map(key => fields[key]).join(', '),
     onPress: () => { feedback(); open(keys); if (quiet) go(hidden[0]); else reopen(hidden[0]); },

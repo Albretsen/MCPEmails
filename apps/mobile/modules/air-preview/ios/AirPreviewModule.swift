@@ -16,6 +16,7 @@ public final class AirPreviewModule: Module {
   public func definition() -> ModuleDefinition {
     Name("AirPreview")
     Constant("preferredLanguages") { Bundle.main.preferredLocalizations.joined(separator: ",") }
+    Constant("region") { Locale.current.region?.identifier }
 
     OnAppEntersBackground { [weak self] in
       self?.settings.background()

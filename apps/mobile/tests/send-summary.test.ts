@@ -16,6 +16,9 @@ test('dates follow the region of the phone, words follow the app language', () =
   assert.equal(regionalTag('en', 'en_GB'), 'en-GB');
   assert.equal(regionalTag('zh', 'zh-Hant-TW'), 'zh-TW');
   assert.equal(regionalTag('en', 'en'), 'en');
+  // English (US) on an iPhone in Norway: the engine leaves out the region that was chosen.
+  assert.equal(regionalTag('en', 'en-US', 'NO'), 'en-NO');
+  assert.equal(regionalTag('es', 'es-ES', '419'), 'es-419');
   assert.match(at.toLocaleString(regionalTag('en', 'nb-NO')), /15[:.]46/);
   assert.match(at.toLocaleString(regionalTag('en', 'en-US')), /^12\/22\/2026/);
 });

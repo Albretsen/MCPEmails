@@ -1,7 +1,7 @@
 import { fileSize as size } from '../files/size.ts';
 import { clock } from '../i18n/dates.ts';
 import { dateLocale, t } from '../i18n/index.ts';
-import { maxBytes, maxFiles } from './attachmentProtocol.ts';
+import { maxFiles, maxWithNew } from './attachmentProtocol.ts';
 
 const alike = (name: string) => name.normalize('NFC').toLowerCase();
 
@@ -80,21 +80,22 @@ export async function preparePhoto(photo: Photo, room: number, { draw, read, rem
   } finally { if (still) remove(photo.uri); }
 }
 
-const mega = 1024 * 1024;
-/** What keeps these files from going with the email, and which one it is, in the order they were added. */
-export function filesProblem(files: { name: string; size?: number }[]): { name?: string; reason: string } | null {
+const mega = 1_000_000;
+/** What keeps these files from going with the email, and which one it is, in the order they were added. Only `added` ones
+ * can be in the way: what the assistant put in an email fits, for as long as nothing is added to it. */
+export function filesProblem(files: { name: string; size?: number; added?: boolean }[]): { name?: string; reason: string } | null {
   if (files.length > maxFiles) {
     return { reason: t('An email takes up to {count} files. Remove {over} of them.', { count: maxFiles, over: files.length - maxFiles }) };
   }
-  const total = size(maxBytes);
-  let room = maxBytes;
-  for (const { name, size: bytes } of files) {
-    if (bytes === undefined) continue;
+  const total = size(maxWithNew);
+  let room = Math.max(0, files.reduce((left, { size = 0, added }) => added ? left : left - size, maxWithNew));
+  for (const { name, size: bytes, added } of files) {
+    if (!added || bytes === undefined) continue;
     if (!bytes) return { name, reason: t('“{name}” is empty. Remove it.', { name }) };
-    if (bytes > maxBytes) return { name, reason: t('“{name}” is too large. Files can be {total} in total. Remove it or choose a smaller one.', { name, total }) };
+    if (bytes > maxWithNew) return { name, reason: t('“{name}” is too large. Files can be {total} in total. Remove it or choose a smaller one.', { name, total }) };
     if (bytes > room) {
       // Rounded down: never promises more than there is.
-      const step = room < mega ? 1024 : mega / 10;
+      const step = room < mega ? 1000 : mega / 10;
       const left = Math.floor(room / step) * step;
       return { name, reason: left ? t('“{name}” doesn’t fit. {left} of {total} is left. Remove a file or choose a smaller one.', { name, left: size(left), total })
         : t('“{name}” doesn’t fit. The other files already take up all {total}. Remove one of them.', { name, total }) };
