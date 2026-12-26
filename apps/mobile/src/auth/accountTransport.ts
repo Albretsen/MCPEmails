@@ -127,7 +127,7 @@ export async function hosted<T>(transport: typeof fetch, id: string, token: stri
     onAccessLost?.();
     throw new AccountAccessLost(response.status);
   }
-  if ((support || drafts) && valid() && response.status !== 200 && verified(response, url, response.status))
+  if ((support || drafts || devices) && valid() && response.status !== 200 && verified(response, url, response.status))
     throw new RequestFailed(response.status);
   // The editor keeps the person's text and says why it was not saved.
   if (path === '/settings/approval' && response.status !== 200 && verified(response, url, response.status)) {

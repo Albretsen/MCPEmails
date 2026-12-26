@@ -1,6 +1,7 @@
 import { production } from '../auth/deployment.ts';
+import { fromByteArray } from 'base64-js';
 import { requireOptionalNativeModule } from 'expo';
-import { CryptoDigestAlgorithm, digestStringAsync, randomUUID } from 'expo-crypto';
+import { CryptoDigestAlgorithm, digestStringAsync, getRandomBytesAsync, randomUUID } from 'expo-crypto';
 import * as SecureStore from 'expo-secure-store';
 import { AppState, Platform } from 'react-native';
 import { useEffect, useRef, useSyncExternalStore } from 'react';
@@ -8,6 +9,8 @@ import type { Access } from '../auth/Account';
 import { rating } from '../rating/rating';
 import type { AppData } from '../settings/contract';
 import { createPushController } from './pushController';
+import { stillOpen } from './delivered';
+import { previewChoice } from './previewChoice';
 import { pushConsent } from './pushConsent';
 import { sessionRequest, workspaceOptions } from '../settings/workspace';
 import { approvalGrants, type GrantStore } from './approvalGrant';
@@ -16,11 +19,13 @@ import { createBadge } from './badge';
 const native = requireOptionalNativeModule<GrantStore & {
   capabilities?: string[];
   setBadge?(count: number): void;
+  keepNotifications?(userId: string, workspaceId: string, open: string[]): void;
   addListener?(event: 'tokenChanged', fn: () => void): { remove(): void };
   registerAsync(): Promise<{ platform: 'ios' | 'android'; token: string }>;
   statusAsync(): Promise<string>;
   unregisterAsync(): Promise<void>;
 }>('ReviewResponse');
+const shared = requireOptionalNativeModule<{ setPreviewKey?(key: string | null): boolean }>('SharedState');
 
 const direct = (__DEV__ || process.env.EXPO_PUBLIC_MOBILE_PROFILE === 'staging-release')
   && process.env.EXPO_PUBLIC_AUTH_ENV === 'staging'
@@ -38,14 +43,25 @@ export const bindApprovalSession = grants.bind;
 const badge = createBadge(native);
 
 const key = production ? 'mcpemails.production.push.v1' : managed ? 'mcpemails.staging.managed.push.v1' : 'mcpemails.staging.push.v1';
-const preference = key + '.opt-in';
+const stored = (item: string) => ({
+  digest: (value: string) => digestStringAsync(CryptoDigestAlgorithm.SHA256, value),
+  get: () => SecureStore.getItemAsync(item),
+  set: (value: string) => SecureStore.setItemAsync(item, value, { keychainAccessible: SecureStore.WHEN_UNLOCKED_THIS_DEVICE_ONLY }),
+  remove: () => SecureStore.deleteItemAsync(item),
+});
+// An older app can't open a sealed subject.
+const opens = !!shared?.setPreviewKey && !!native?.capabilities?.includes('preview');
+// Only for scripts/preview-push.mjs, which has to know the key. Not in a release.
+const testKey = __DEV__ ? process.env.EXPO_PUBLIC_PREVIEW_KEY : undefined;
 const controller = createPushController({
-  consent: pushConsent({
-    digest: value => digestStringAsync(CryptoDigestAlgorithm.SHA256, value),
-    get: () => SecureStore.getItemAsync(preference),
-    set: value => SecureStore.setItemAsync(preference, value, { keychainAccessible: SecureStore.WHEN_UNLOCKED_THIS_DEVICE_ONLY }),
-    remove: () => SecureStore.deleteItemAsync(preference),
-  }),
+  consent: pushConsent(stored(key + '.opt-in')),
+  preview: opens ? previewChoice({
+    ...stored(key + '.preview'),
+    share: value => shared!.setPreviewKey!(value),
+    newKey: async () => testKey ||
+      fromByteArray(await getRandomBytesAsync(32)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''),
+    uuid: randomUUID,
+  }) : undefined,
   native: (production || direct || managed) && native?.registerAsync ? native : null,
   uuid: randomUUID,
   async read() { return SecureStore.getItemAsync(key); },
@@ -86,15 +102,22 @@ export function useApprovalPush(request: Access['request'], data?: AppData, fres
     });
     return () => { sub.remove(); rotated?.remove(); stop(); grants.revoke(); leave(); };
   }, [request, userId, workspaceId, others]);
-  useEffect(() => { if (fresh) badge.show(fresh); }, [fresh]);
+  useEffect(() => {
+    if (!fresh) return;
+    badge.show(fresh);
+    // Handled here, on the web or by someone else: its notification goes too.
+    native?.keepNotifications?.(fresh.user.id, fresh.workspaceId, stillOpen(fresh));
+  }, [fresh]);
 }
 
+const enable = () => controller.enable().then(() => {
+  if (controller.snapshot() === 'denied') rating.hold();
+});
+const usePush = <T>(get: () => T) => useSyncExternalStore(controller.subscribe, get);
+
 export function usePushPreference() {
-  const state = useSyncExternalStore(controller.subscribe, controller.snapshot);
-  const enable = () => controller.enable().then(() => {
-    if (controller.snapshot() === 'denied') rating.hold();
-  });
-  return { state, enable, disable: controller.disable };
+  return { state: usePush(controller.snapshot), wants: usePush(controller.wants), elsewhere: usePush(controller.elsewhere),
+    subject: usePush(controller.subject), enable, disable: controller.disable, showSubject: controller.showSubject };
 }
 
 export const pushSessionEnded = controller.sessionEnded;

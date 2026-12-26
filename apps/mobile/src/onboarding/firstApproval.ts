@@ -1,6 +1,5 @@
 import { t } from '../i18n/index.ts';
 import type { Mailbox } from '../settings/contract.ts';
-import type { createPushController } from '../notifications/pushController.ts';
 import { connectedAssistant, connectionLabel, type AssistantStatus } from './assistantStatus.ts';
 
 export function assistantCheck(status?: AssistantStatus, unavailable = false) {
@@ -13,18 +12,6 @@ export function assistantCheck(status?: AssistantStatus, unavailable = false) {
     action: 'share',
   } as const;
 }
-
-type Registration = ReturnType<ReturnType<typeof createPushController>['snapshot']>;
-export const alertDetail = {
-  on: t('Registered on this phone'),
-  off: t('Off · Turn on approval alerts'),
-  busy: t('Checking registration…'),
-  waiting: t('Waiting for registration'),
-  denied: t('Blocked in device settings'),
-  unavailable: t('Unavailable on this device or build'),
-  error: t('Registration failed · Try again'),
-  retryOff: t('Couldn’t turn off alerts · Try again'),
-} satisfies Record<Registration, string>;
 
 export function ruleHint(box: Pick<Mailbox, 'policy' | 'canEdit'>, writable: boolean, grouped: boolean) {
   if ((box.policy === 'dashboard' || box.policy === 'inline') && (!writable || !box.canEdit))

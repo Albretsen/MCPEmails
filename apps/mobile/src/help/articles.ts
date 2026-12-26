@@ -39,7 +39,7 @@ export function helpArticles(rule = t('Review before sending')): ArticleGroup[] 
         summary: t('Notifications stay off until you turn them on. Do it on each phone, for each account.'),
         steps: [
           t('Open {settings}, then {notifications}.', { settings, notifications: t('Notifications') }),
-          t('Under {device}, look at {requests}. Tap it only if it says {off}.', { device: t('This device'), requests: t('Approval requests'), off: t('Turn on notifications') }),
+          t('Under {phone}, turn on {notify}.', { phone: t('Phone notifications'), notify: t('Notify me on this phone') }),
           t('If it says {denied}, tap it and allow notifications for MCPEmails.', { denied: t('Allow notifications in device settings') }),
           t('Signed in to another account? Turn notifications on for that one too.'),
         ],

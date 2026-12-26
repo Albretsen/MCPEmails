@@ -3,7 +3,8 @@ import { JourneyChoice } from '../journey/JourneyChoice';
 import { chosenPrompt } from '../journey/events';
 import { isHosted } from '../auth/deployment.ts';
 import { PracticeReview } from './PracticeReview';
-import { assistantCheck, alertDetail } from './firstApproval';
+import { assistantCheck } from './firstApproval';
+import { pushLook } from '../notifications/pushLook.ts';
 import { usePushPreference } from '../notifications/useApprovalPush';
 import { SetupRules } from './SetupRules';
 import { Mark, Row, Section } from '../settings/Rows';
@@ -95,7 +96,8 @@ export function Setup({ auth, browser, store, workspaceId, canConnect = true, st
   const insets = useSafeAreaInsets();
   const [practice, setPractice] = useState(false);
   const [mailboxId, selectMailbox] = useState<string>();
-  const push = usePushPreference();
+  const { state: pushState, wants } = usePushPreference();
+  const push = pushLook(pushState, wants);
   const { share, failed } = useShare();
   const [provider, choose] = useState<MailProvider>();
   const [more, setMore] = useState(false);
@@ -180,7 +182,7 @@ export function Setup({ auth, browser, store, workspaceId, canConnect = true, st
               onPress={suggestion ? undefined : check.action === 'retry' ? progress.retry : check.action === 'connect' && browser ?
                 () => browser.start('assistant') : check.action === 'share' ?
                   () => void share(testPrompt) : undefined} />
-            {openSettings && <Row id="setup-open-alerts" title={t('Phone notifications')} detail={alertDetail[push.state]}
+            {openSettings && <Row id="setup-open-alerts" title={t('Phone notifications')} detail={push.detail ?? (push.on ? t('On') : t('Off'))}
               icon={<Mark name={{ ios: 'bell', android: 'notifications' }} />} onPress={() => openSettings('Notifications')} />}
           </Section>
           <SetupRules store={current} status={status} retry={retry} mailboxId={mailboxId} selectMailbox={selectMailbox}

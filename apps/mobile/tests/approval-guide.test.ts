@@ -1,7 +1,7 @@
 import { inboxAccess, offerFirstApproval } from '../src/settings/feedState.ts';
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { alertDetail, assistantCheck, ruleHint } from '../src/onboarding/firstApproval.ts';
+import { assistantCheck, ruleHint } from '../src/onboarding/firstApproval.ts';
 
 test('first approval checks workspace connection separately from past assistant activity', () => {
   const connected = { initialized: ['claude'], connected: true, connectedClient: 'chatgpt' };
@@ -25,14 +25,6 @@ test('the guide never recommends a real send with an automatic or chat-only rule
     assert.match(ruleHint({ policy, canEdit: false }, true, false), /authorized reviewer/);
   }
 });
-
-test('only a registered device shows registration and no state claims a delivered alert', () => {
-  for (const [state, detail] of Object.entries(alertDetail)) {
-    assert.equal(detail.includes('Registered'), state === 'on');
-    assert.doesNotMatch(detail, /delivered/i);
-  }
-});
-
 
 test('inbox management requires the server capability as well as write access', () => {
   assert.equal(inboxAccess({ canWrite: true }), 'unknown');
