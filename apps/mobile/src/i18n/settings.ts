@@ -14,8 +14,6 @@ export default {
   "Paused": ["Pauset","Inactiva","Inactive","已关闭","Aus","Desativada","オフ","In pausa","일시 중지됨"],
   "Can’t load this account": ["Kan ikke laste kontoen","No se puede cargar la cuenta","Impossible de charger le compte","无法加载账户","Konto nicht verfügbar","Não foi possível carregar a conta","アカウントを読み込めません","Impossibile caricare l’account","계정을 불러올 수 없습니다"],
   "Details": ["Detaljer","Detalles","Détails","详细信息","Details","Detalhes","詳細","Dettagli","세부 정보"],
-  "Approval request": ["Forespørsel om godkjenning","Solicitud de aprobación","Demande d’approbation","审批请求","Freigabeanfrage","Pedido de aprovação","承認依頼","Richiesta di approvazione","승인 요청"],
-  "This request changed or is no longer waiting.": ["Forespørselen er endret eller behandlet.","La solicitud cambió o ya no está pendiente.","La demande a changé ou n’est plus en attente.","请求已更改或已处理。","Anfrage geändert oder bereits erledigt.","O pedido mudou ou não está mais pendente.","依頼が変更されたか処理済みです。","Richiesta modificata o già gestita.","요청이 변경되었거나 이미 처리되었습니다."],
   "Mailbox reconnected": ["Postkassen er tilkoblet igjen","Buzón reconectado","Boîte reconnectée","邮箱已重新连接","Postfach wieder verbunden","Caixa reconectada","再接続しました","Casella ricollegata","메일함 다시 연결됨"],
   "This request is read-only.": ["Du kan bare lese denne forespørselen.","Solicitud de solo lectura.","Demande en lecture seule.","此请求为只读。","Anfrage schreibgeschützt.","Pedido somente leitura.","この依頼は読み取り専用です。","Richiesta in sola lettura.","읽기 전용 요청입니다."],
   "Mailbox settings": ["Postkasseinnstillinger","Ajustes del buzón","Réglages de la boîte","邮箱设置","Postfacheinstellungen","Ajustes da caixa","メールボックス設定","Impostazioni casella","메일함 설정"],

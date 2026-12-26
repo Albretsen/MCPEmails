@@ -22,6 +22,7 @@ import { SelectionBar, TextLink } from '../ui/Selection';
 import { SymbolView } from '../ui/Symbol';
 import { Touch, space } from '../ui/Touch';
 import { useFresh } from '../ui/useFresh';
+import { Words } from '../ui/Words';
 import type { Listed, Ref } from './contract.ts';
 import { useKept } from '../navigation/place';
 import { useDrafts } from './Provider';
@@ -32,7 +33,7 @@ import { byDay, checkWords, rowStatus, subjectOf } from './words.ts';
 function NoMatch({ title, detail }: { title: string; detail?: string }) {
   const air = useAttention();
   return <View style={s.found}>
-    <Text accessibilityRole="header" style={[s.emptyTitle, { color: air.ink }]}>{title}</Text>
+    <Words beside={64} accessibilityRole="header" style={[s.emptyTitle, { color: air.ink }]}>{title}</Words>
     {detail && <Text style={[s.detail, { color: air.body, textAlign: 'center' }]}>{detail}</Text>}
   </View>;
 }

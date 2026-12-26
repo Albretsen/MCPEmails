@@ -1,19 +1,18 @@
 import type { NativeStackNavigationOptions } from '@react-navigation/native-stack';
 import { LinearGradient } from 'expo-linear-gradient';
 import { createContext, type ReactElement, type ReactNode, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { Platform, StyleSheet, Text, useWindowDimensions, View, type ViewProps } from 'react-native';
+import { Platform, StyleSheet, Text, type TextStyle, useWindowDimensions, View, type ViewProps } from 'react-native';
 import Animated, { FadeIn, FadeOut, type SharedValue, useAnimatedReaction, useAnimatedStyle } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { scheduleOnRN } from 'react-native-worklets';
 import { useAttention } from '../attention/theme';
 import { barOf, collapsedAt, edge, FADE, fade, firstLine, goneAt, isLow, margin, skyAt, smallTitle } from './bars.ts';
+import { glass } from './ClockEdge';
 import { SettingsButton } from './Sliders';
 import { SymbolView } from './Symbol';
 import { holdToRead, Touch } from './Touch';
 
 const ios = Platform.OS === 'ios';
-/** Since iOS 26 the system draws the buttons in its bar on glass, and makes the bar taller. */
-export const glass = ios && parseInt(String(Platform.Version), 10) >= 26;
 
 // A page that opens from a tab has the system's own bar, in the color of the
 // page: its back button, its title, its gestures. All that is drawn here is
@@ -172,7 +171,7 @@ export function TopBar({ y, bar, toTop }: { y: SharedValue<number>; bar: ReturnT
       <Animated.View {...shown && holdToRead(title.title)} pointerEvents={shown ? 'auto' : 'none'}
         accessibilityElementsHidden={!low} importantForAccessibility={low ? 'auto' : 'no-hide-descendants'} style={[{ flexShrink: 1 }, small]}>
         <Text accessibilityRole="header" numberOfLines={1} allowFontScaling={!ios} maxFontSizeMultiplier={1.6}
-          style={[ios ? s.title : s.material, { color: air.ink }]}>{title.title}</Text>
+          style={[barTitle, { color: air.ink }]}>{title.title}</Text>
       </Animated.View>
       {!ios && workspace}
       <View pointerEvents="box-none" style={[beside, s.buttons]}>
@@ -188,26 +187,14 @@ export function TopBar({ y, bar, toTop }: { y: SharedValue<number>; bar: ReturnT
   </>;
 }
 
-/** Only the soft edge, below the clock: for a page that draws its own title. */
-export function ClockEdge({ y }: { y: SharedValue<number> }) {
-  const air = useAttention();
-  const { top } = useSafeAreaInsets();
-  const shade = useAnimatedStyle(() => ({ opacity: edge(y.value) }));
-  const { colors, locations } = fade(air.sky);
-  return <Animated.View pointerEvents="none" style={[s.top, { height: top + FADE }, shade]}>
-    <LinearGradient style={{ flex: 1 }} colors={colors}
-      locations={locations.map(at => (top + at * FADE) / (top + FADE)) as [number, number, ...number[]]} />
-  </Animated.View>;
-}
-
 const s = StyleSheet.create({
   top: { position: 'absolute', top: 0, left: 0, right: 0 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   buttons: { flexDirection: 'row', justifyContent: 'flex-end' },
   button: { width: 48, height: 44, alignItems: 'center', justifyContent: 'center' },
   word: { minHeight: ios ? 44 : 48, paddingHorizontal: ios ? 12 : 8, justifyContent: 'center' },
-  // The system's own titles, on iOS and in Material.
-  title: { fontSize: 17, fontWeight: '600', textAlign: 'center' },
-  material: { fontSize: 20, fontWeight: '500' },
   workspace: { fontSize: 13, flexShrink: 1 },
 });
+
+/** The system's own title, on iOS and in Material. For a bar that is drawn here. */
+export const barTitle: TextStyle = ios ? { fontSize: 17, fontWeight: '600', textAlign: 'center' } : { fontSize: 20, fontWeight: '500' };

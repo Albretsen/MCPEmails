@@ -6,10 +6,11 @@ import {
 import Animated, { useAnimatedRef, useDerivedValue, useScrollOffset } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { horizon, settledAt } from '../ui/bars.ts';
-import { BarProvider, ClockEdge, TopBar, useTopBar } from '../ui/Header';
+import { ClockEdge } from '../ui/ClockEdge';
+import { BarProvider, TopBar, useTopBar } from '../ui/Header';
 import { useReducedMotion } from '../ui/Motion';
 import { space } from '../ui/Touch';
-import { type Refresh, usePullToRefresh } from './PullRefresh';
+import { type Refresh, usePullToRefresh, useScreenReader } from './PullRefresh';
 import { useAttention } from './theme';
 
 type Scroller = Parameters<ReturnType<typeof useAnimatedRef<Animated.ScrollView>>>[0];
@@ -48,8 +49,10 @@ export function SkyScrollView({ refresh, page, clock, backdrop, contentContainer
   const { height } = useWindowDimensions();
   const reduced = useReducedMotion();
   const own: ScrollViewProps = page ? { contentInsetAdjustmentBehavior: 'never', automaticallyAdjustContentInsets: false } : {};
-  const { page: pulled, shift, reader, wrap, scroll, control, drawing } = usePullToRefresh(refresh, { ...own, ...props });
+  const reader = useScreenReader();
   const bar = useTopBar(reader);
+  const { page: pulled, shift, wrap, scroll, control, drawing } = usePullToRefresh(refresh, { ...own, ...props }, reader,
+    inset.top + (page && bar.low ? bar.height : 0));
   const scroller = useAnimatedRef<Animated.ScrollView>();
   // A list has its own hold on the scroll view.
   const hold = useCallback((node: Scroller) => {
@@ -92,7 +95,7 @@ export function SkyScrollView({ refresh, page, clock, backdrop, contentContainer
     <View collapsable={false} style={{ flex: 1, backgroundColor: air.page, experimental_backgroundImage: page
       ? `linear-gradient(${air.sky} ${inset.top}px, ${air.page} ${horizon(height)}px)` : `linear-gradient(${air.sky} 50%, ${air.page} 50%)` }}>
       {wrap ? <wrap.View style={{ flex: 1 }} gap={wrap.gap} onPull={wrap.onPull}>{list}</wrap.View> : list}
-      {page ? <TopBar y={y} bar={bar} toTop={() => go(0)} /> : clock && <ClockEdge y={y} />}
+      {page ? <TopBar y={y} bar={bar} toTop={() => go(0)} /> : clock && <ClockEdge y={y} color={air.sky} />}
     </View>
   );
 }

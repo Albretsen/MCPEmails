@@ -13,9 +13,8 @@ import { glide, gliding } from '../ui/JoinedCard';
 import { useReducedMotion } from '../ui/Motion';
 import { SymbolView } from '../ui/Symbol';
 import { topCard, topCardSurface } from '../ui/topCard';
-import { titleAndReason } from '../ui/topPlace.ts';
 import { space, Touch } from '../ui/Touch';
-import { type Card, undo } from '../ui/undo.ts';
+import { type Card, titleAndReason, undo } from '../ui/undo.ts';
 import { useAttention } from './theme';
 
 const arriving = { duration: 260, easing: Easing.out(Easing.cubic) };

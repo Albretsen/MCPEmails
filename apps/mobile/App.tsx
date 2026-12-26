@@ -20,8 +20,9 @@ import { ArrivalCheck, useArrival } from './src/ui/Arrival';
 import { arrival, fadeOut, skyPointerEvents } from './src/ui/arrivalTiming';
 import { useAttention } from './src/attention/theme';
 import { CloudSky, DepartingSky, type SkyLayout } from './src/ui/CloudSky';
+import { skyLayout } from './src/ui/skyLayout.ts';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
-import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useSuccessSounds } from './src/audio/useSuccessSounds';
 import { Account } from './src/auth/Account';
 import { heldTaps, workspaceVisit } from './src/settings/workspace';
@@ -60,6 +61,7 @@ function Arrival({ auth, play, reducedMotion }: {
   const departure = useContext(DepartingSky);
   const [source] = useState(() => departure?.current);
   const { width, height } = useWindowDimensions();
+  const inset = useSafeAreaInsets();
   const [dismissed, setDismissed] = useState(false);
   const clock = useArrival(auth, reducedMotion, play, dismissed);
   const offset = useSharedValue(0);
@@ -76,7 +78,7 @@ function Arrival({ auth, play, reducedMotion }: {
     done => { if (done) scheduleOnRN(setFinished, true); },
   );
   if (dismissed || finished || !clock || reducedMotion) return null;
-  const artHeight = source?.height ?? Math.min(400, Math.max(160, height * (height < 730 ? .31 : .36)));
+  const artHeight = source?.height ?? skyLayout({ width, height, ...inset }, [.31, .36]).art;
   return (
     <Animated.View
       onTouchStart={() => setDismissed(true)} accessibilityElementsHidden importantForAccessibility="no-hide-descendants"

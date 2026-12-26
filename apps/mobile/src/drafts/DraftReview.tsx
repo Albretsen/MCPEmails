@@ -1,6 +1,6 @@
 import { useIsFocused, useNavigation, usePreventRemove } from '@react-navigation/native';
 import { type ComponentRef, useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
-import { AppState, Keyboard, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { AppState, Keyboard, Platform, type ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { DecisionPrompt } from '../approval/DecisionPrompt';
 import type { Draft, DraftProblem } from '../approval/fixture';
@@ -22,6 +22,7 @@ import { addresses } from '../approval/addressUtils';
 import { showAlert } from '../ui/alert';
 import { haptic } from '../ui/haptics';
 import { useReducedMotion } from '../ui/Motion';
+import { PageScroll } from '../ui/PageScroll';
 import { space } from '../ui/Touch';
 import { useKeyboard } from '../ui/useKeyboard';
 import type { Opened, Reading, Ref, Sending } from './contract.ts';
@@ -164,10 +165,10 @@ function Loaded({ target, editing, unread, cut, changed, reload, seen, back, rec
   const { base: draft, next, dirty, conflict, seed, lost } = typed;
   const air = useAttention();
   const inset = useSafeAreaInsets();
-  const inline = useInlineControls();
+  const keyboard = useKeyboard();
+  const inline = useInlineControls(!!keyboard);
   const focused = useIsFocused();
   const navigation = useNavigation();
-  const keyboard = useKeyboard();
   const reduced = useReducedMotion();
   /** A question is about the words on screen. It's gone as soon as there are others. */
   const [asked, setAsked] = useState<{ what: Asking; seed: number }>();
@@ -325,7 +326,7 @@ function Loaded({ target, editing, unread, cut, changed, reload, seen, back, rec
       : told ? undefined : error ? { text: error } : found && { text: found.text, color: air.body };
   const disconnected = typed.disconnected || result?.status === 'refused' && result.reason === 'reconnect';
   const controls = (draft.canSend || draft.canDiscard || !!about) && <ReviewControls approval={uncertain ? t('Check again') : question === 'anyway' ? t('Send anyway') : verb} decline={t('Discard')}
-    ids={{ primary: 'draft-send', secondary: 'draft-discard' }} busy={busy} spinning={checking} blocked={!uncertain && (editable && !!wrong || known !== seed)}
+    ids={{ primary: 'draft-send', secondary: 'draft-discard' }} busy={busy} spinning={checking} blocked={!uncertain && (editable && !!wrong || known !== seed)} typing={!!keyboard}
     actions={{
       primary: draft.canSend && !over ? send : undefined,
       secondary: draft.canDiscard && !over ? discard : undefined,
@@ -354,7 +355,7 @@ function Loaded({ target, editing, unread, cut, changed, reload, seen, back, rec
   </Text>;
   return <View style={{ flex: 1, backgroundColor: air.page, paddingLeft: inset.left, paddingRight: inset.right, paddingBottom: covered }}>
     <Waiting shown={cut} />
-    <ScrollView ref={scroll} testID="draft-review" contentInsetAdjustmentBehavior="never" contentContainerStyle={reviewPage}
+    <PageScroll ref={scroll} testID="draft-review" contentInsetAdjustmentBehavior="never" contentContainerStyle={reviewPage}
       keyboardShouldPersistTaps="handled" keyboardDismissMode={Platform.OS === 'ios' ? 'interactive' : 'on-drag'}>
       {editable ? <DraftFields editing={editing} state={typed} time={time} locked={busy} domain={recipientDomain} problem={wrong} people={people} look={look} note={latest} />
         : <><DraftHeading assistant={t('Draft')} time={time} title={view.title} />{latest}</>}
@@ -365,7 +366,7 @@ function Loaded({ target, editing, unread, cut, changed, reload, seen, back, rec
         <FileRows id="draft-file" files={store.files(draft)} changed={() => void reload()} />
       </Section>}
       {inline && controls}
-    </ScrollView>
+    </PageScroll>
     {!inline && controls}
     {focused && !busy && asking && <DecisionPrompt destructive={false}
       title={asking === 'again' ? t('Send this email again?') : draft.held ? t('Ask for approval?') : t('Send this email?')}

@@ -8,7 +8,7 @@ import { sendCard } from '../src/approval/sendSummary.ts';
 import type { Detail, Refusal } from '../src/drafts/contract.ts';
 import { refusedRecipient } from '../src/drafts/words.ts';
 import { isOffline } from '../src/ui/offline.ts';
-import { titleAndReason } from '../src/ui/topPlace.ts';
+import { titleAndReason } from '../src/ui/undo.ts';
 
 test('a message is a title, and what follows the first sentence is the reason', () => {
   assert.deepEqual(titleAndReason('Not sent. The limit is reached. Try later.'), ['Not sent', 'The limit is reached. Try later.']);

@@ -3,10 +3,12 @@ import { feedback, panel, useAttention } from '../attention/theme';
 import { FileRows } from '../files/FileRows';
 import { type FileItem, listed } from '../files/loader.ts';
 import { t } from '../i18n/index.ts';
+import { PageTitle, pageTitle } from '../settings/Rows';
 import type { LoadFormatted } from '../message/formatted.ts';
 import { MessageBody } from '../message/MessageBody';
 import { showAlert } from '../ui/alert';
 import { ErrorText } from '../ui/Air';
+import { PAGE } from '../ui/bars.ts';
 import { SymbolView } from '../ui/Symbol';
 import { Touch, space } from '../ui/Touch';
 import { addresses as split, labelColumn, stackAddresses } from './addressUtils';
@@ -43,7 +45,7 @@ export function DraftHeading({ assistant, time, title, edit, reserveEdit, busy, 
         <Text style={[s.label, { color: air.muted }]}>{t('Edit')}</Text>
       </Touch>}
     </View>
-    {title ? <Text selectable accessibilityRole="header" style={[s.subject, { color: air.ink }]}>{title}</Text>
+    {title ? <PageTitle selectable title={title} />
       : problem ? null : <View style={{ width: '72%', height: 26, marginVertical: 4, borderRadius: 10, backgroundColor: air.line }} />}
     <ErrorText field message={problem} />
   </View>;
@@ -106,7 +108,7 @@ export function DraftCard({ draft, files = listed(draft.attachments.map(name => 
 
 const s = StyleSheet.create({
   grow: { flex: 1 },
-  page: { paddingHorizontal: space[20], paddingTop: space[8], paddingBottom: space[24], width: '100%', maxWidth: 600, alignSelf: 'center', gap: space[16] },
+  page: { paddingHorizontal: space[20], paddingTop: space[8], paddingBottom: space[24], width: '100%', maxWidth: PAGE, alignSelf: 'center', gap: space[16] },
   heading: { paddingHorizontal: space[4], gap: space[2] },
   // As high as with Edit, so the title stays where it is without it.
   line: { flexDirection: 'row', alignItems: 'center', gap: space[12], minHeight: 44 },
@@ -116,7 +118,6 @@ const s = StyleSheet.create({
   // An automation can have a long name. The time beside it keeps its room.
   author: { flexShrink: 1, maxWidth: '50%', fontSize: 15, fontWeight: '600' },
   caption: { fontSize: 15 },
-  subject: { fontSize: 29, letterSpacing: -.85, fontWeight: '700' },
   addresses: { paddingHorizontal: space[16], paddingVertical: space[8] },
   address: { flexDirection: 'row', alignItems: 'baseline', gap: space[12] },
   // As high as an address (PeopleRow.tsx).
@@ -130,4 +131,4 @@ const s = StyleSheet.create({
 
 export const reviewPage = s.page;
 /** The look of a draft that is read, also for one whose text can be changed in place. */
-export const reading = { heading: s.heading, line: s.line, stack: s.stack, author: s.author, caption: s.caption, subject: s.subject, prose: s.prose, label: s.label, row: s.row };
+export const reading = { heading: s.heading, line: s.line, stack: s.stack, author: s.author, caption: s.caption, subject: pageTitle, prose: s.prose, label: s.label, row: s.row };

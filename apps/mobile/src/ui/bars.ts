@@ -1,9 +1,13 @@
-// The bar at the top of a page, in points, as plain steps: they run on the UI
-// thread and in a test. Worklets capture each other when they are defined: keep
-// helpers above the functions that use them. Header.tsx draws what they say.
+// The bar at the top of a page and the buttons at its bottom, in points, as
+// plain steps: they run on the UI thread and in a test. Worklets capture each
+// other when they are defined: keep helpers above the functions that use them.
+// Header.tsx draws what they say.
+import { LARGE } from './scale.ts';
 
 /** How wide text can be and still be easy to read. The phone's own apps stop at the same width. */
 export const COLUMN = 672;
+/** How wide a page is at most, with a margin of 20 on both sides. */
+export const PAGE = COLUMN + 40;
 /** A page is still fading out this far below a bar. At rest nothing on a page starts higher. */
 export const FADE = 20;
 
@@ -23,6 +27,23 @@ export const margin = (width: number, { left, right }: { left: number; right: nu
 
 /** A phone on its side. There a large title would take a third of the page, so the small one is there from the start. */
 export const isLow = (height: number) => height < 500;
+
+/** Whether the buttons of a request stay at the bottom of the screen. They go to the end of the page where they would leave
+ * too little of it: with large text, and on a phone on its side while the keyboard is up. */
+export const docks = ({ height, fontScale, typing }: { height: number; fontScale: number; typing?: boolean }) =>
+  height >= 320 && fontScale <= LARGE && !(typing && isLow(height));
+
+/** How far down a page was left. `turn`: what that was before the phone was turned, and when it was turned. */
+export type Left = { y: number; width: number; height: number; turn?: { y: number; height: number; at: number } };
+// The safe areas, the text of an email and its formatting get their new size a moment after the page.
+const SETTLED = 1000;
+/** A page got another size. After a turn its lines are longer or shorter, so what was at the top is as far down the page as before, and
+ * not as many points. A page that only grows, because something came in, stays where it is. */
+export function sized({ y, turn: before, ...was }: Left, width: number, height: number, now: number): Left {
+  const turn = before && now - before.at < SETTLED ? before
+    : was.width && was.width !== width ? { y, height: was.height, at: now } : undefined;
+  return { y: turn && turn.y > 0 ? turn.y * height / turn.height : y, width, height, turn };
+}
 
 /** `row`: what the title and the buttons are centered in. `height`: where the bar ends. */
 export type Bar = { row: number; height: number };

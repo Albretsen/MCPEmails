@@ -16,7 +16,7 @@ import { Touch, space } from '../ui/Touch';
 import { useIsFocused } from '@react-navigation/native';
 import { SymbolView } from '../ui/Symbol';
 import { type ComponentRef, useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { type ScrollView, StyleSheet, Text, View } from 'react-native';
 import Animated, { FadeInDown } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { AttentionItem } from '../attention/model';
@@ -24,6 +24,7 @@ import { feedback, panel, useAttention } from '../attention/theme';
 import { ErrorText } from '../ui/Air';
 import { haptic } from '../ui/haptics';
 import { useReducedMotion } from '../ui/Motion';
+import { PageScroll } from '../ui/PageScroll';
 import { Waiting } from '../ui/Waiting';
 import { contextFor, draftFor, draftProblem, type Draft } from './fixture';
 import { unsavedMessage, type DraftCheck, type Problem, type Unsaved } from '../settings/approval';
@@ -266,7 +267,7 @@ function DraftReview({ item, onDecision, live, choice, check, editing, setEditin
   return (
     <View style={[s.grow, { backgroundColor: air.page, paddingLeft: inset.left, paddingRight: inset.right }]}>
       <Waiting shown={live?.stale} />
-      <ScrollView ref={scroll} contentOffset={offset} contentInsetAdjustmentBehavior="never" contentContainerStyle={reviewPage}>
+      <PageScroll ref={scroll} contentOffset={offset} contentInsetAdjustmentBehavior="never" contentContainerStyle={reviewPage}>
         <DraftHeading assistant={item.assistant} time={edited ? t('Edited') : live?.justSaved ? t('Saved') : item.time} title={draft.title}
           expires={expired ? { text: t('Expired'), soon: true } : expires}
           problem={problem?.field === 'title' ? problem.reason : undefined} noEdit={expired ? undefined : live?.noEdit} busy={!canEdit}
@@ -285,7 +286,7 @@ function DraftReview({ item, onDecision, live, choice, check, editing, setEditin
         {inline && controls}
         {/* It arrives late. Below the buttons it can't push them away from a finger. */}
         {inline && always}
-      </ScrollView>
+      </PageScroll>
       {!inline && controls}
       {available && asking && offer && <DecisionPrompt destructive={false} title={approval + '?'} action={t('Approve & always allow')}
         details={allowSummary(offer, draft.mailbox)} email={sendCard(draft)}

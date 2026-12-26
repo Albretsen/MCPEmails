@@ -7,6 +7,7 @@ import type { Summary } from "./account";
 import type { useAuth } from "../auth/useAuth";
 import { openSetupPage } from "../onboarding/services";
 import { Action, ErrorText } from "../ui/Air";
+import { margin } from '../ui/bars.ts';
 import { LoadProblem } from '../ui/LoadProblem';
 import { SettingsButton } from '../ui/Sliders';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -24,6 +25,7 @@ import {
 import Animated, { FadeInDown } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { CaughtUpSky } from '../ui/CaughtUpSky';
+import { Words } from '../ui/Words';
 import type { AttentionItem, AttentionState } from './model';
 import { feedback, panel, useAttention } from './theme';
 
@@ -97,8 +99,8 @@ function Status({ scenario, retry, openRecent, card }: { scenario: AttentionStat
       {clear ? (
         <CaughtUpSky />
       ) : <Loading />}
-      <Text accessibilityRole="header" accessibilityLiveRegion="polite"
-        style={[styles.statusTitle, { color: air.ink }]}>{clear ? t('You’re all caught up') : t('Checking for updates…')}</Text>
+      <Words beside={40} accessibilityRole="header" accessibilityLiveRegion="polite"
+        style={[styles.statusTitle, { color: air.ink }]}>{clear ? t('You’re all caught up') : t('Checking for updates…')}</Words>
       {clear && openRecent && <Recent onPress={openRecent} />}
     </Animated.View>
   );
@@ -116,7 +118,7 @@ export function Home({ state, openItem, decide, openRecent, openSettings, openSc
   return (
     <SkyScrollView testID="home" clock contentInsetAdjustmentBehavior="never"
       contentContainerStyle={{ paddingTop: insets.top + 8, paddingBottom: insets.bottom + space[20],
-        paddingHorizontal: Math.max(space[20], insets.left, insets.right) }}
+        paddingHorizontal: margin(width, insets) }}
       refresh={{ refreshing: state.refreshing, onRefresh: refresh }} onScrollBeginDrag={() => closeRow()}
       backdrop={<Sky>
         <LinearGradient colors={[air.sky, clear ? air.dark ? '#182e50' : '#a6dbff' : air.page, air.page]}
@@ -147,7 +149,7 @@ export function Home({ state, openItem, decide, openRecent, openSettings, openSc
 }
 
 const styles = StyleSheet.create({
-  column: { width: '100%', maxWidth: 560, alignSelf: 'center', flexGrow: 1 },
+  column: { flexGrow: 1 },
   bar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space[12] },
   preview: { flexDirection: 'row', alignItems: 'center', minHeight: 44, gap: 6, paddingHorizontal: space[16], borderRadius: 22, flexShrink: 1 },
   previewLabel: { flexShrink: 1, fontWeight: '600', fontSize: 15 },
@@ -176,6 +178,7 @@ export function AccountHome({ auth, snapshot, retry, openSettings, openMailbox, 
 }) {
   const air = useAttention();
   const insets = useSafeAreaInsets();
+  const { width } = useWindowDimensions();
   const [openFailed, setOpenFailed] = useState(false);
   const summary = typeof snapshot === 'object' ? snapshot : null;
   const staging = !!auth && isHosted(auth.environment);
@@ -188,7 +191,7 @@ export function AccountHome({ auth, snapshot, retry, openSettings, openMailbox, 
   return (
     <SkyScrollView testID="home" clock backdrop={<Sky />}
       contentContainerStyle={{ paddingTop: insets.top + 8, paddingBottom: insets.bottom + space[20],
-        paddingHorizontal: Math.max(space[20], insets.left, insets.right) }}
+        paddingHorizontal: margin(width, insets) }}
       refreshControl={auth ? <RefreshControl refreshing={snapshot === 'loading'} onRefresh={retry} /> : undefined}>
       <View style={styles.column}>
         <View style={styles.bar}>
@@ -210,9 +213,9 @@ export function AccountHome({ auth, snapshot, retry, openSettings, openMailbox, 
         {!summary && (
           <View style={styles.accountStatus}>
             {snapshot === 'loading' ? <Loading /> : <>
-              <Text style={[styles.statusTitle, { color: air.ink }]}>
+              <Words beside={40} style={[styles.statusTitle, { color: air.ink }]}>
                 {!auth ? t('Preview complete') : snapshot === 'error' ? t('Couldn’t load your items') : t('Check your account')}
-              </Text>
+              </Words>
               <Text style={[styles.explain, { color: air.body }]}>
                 {!auth ? t('Sign in to see your own requests.') : staging
                   ? t('Inbox status and pending requests are unavailable. You can keep setting up your account or check again.')
