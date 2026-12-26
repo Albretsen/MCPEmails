@@ -1,5 +1,7 @@
 # MCPEmails
 
+English | [简体中文](README.zh-CN.md)
+
 **Give your AI agent an inbox.** A hosted email [Model Context Protocol](https://modelcontextprotocol.io) server that lets Claude, ChatGPT, Cursor or any MCP‑compatible client read, search, send, organize and schedule email through your existing mailboxes, without ever storing your mail.
 
 **Works with** Gmail and Google Workspace, Outlook and Microsoft 365, Fastmail, iCloud, Yahoo, Zoho and any IMAP/SMTP mailbox, several of them behind one MCP URL. Open source (AGPL‑3.0) with a [self‑host](#self-hosting) Docker stack.
