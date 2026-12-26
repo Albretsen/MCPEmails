@@ -85,13 +85,13 @@
     {
       "id": "app-password-required",
       "title": "Hace falta una contraseña de aplicación (Yahoo, iCloud, Gmail, Zoho)",
-      "summary": "Estos proveedores rechazan aquí tu contraseña normal. Crea una contraseña de aplicación y pégala.",
+      "summary": "Yahoo, iCloud y Gmail rechazan aquí tu contraseña normal. Crea una contraseña de aplicación y pégala.",
       "keywords": "contraseña de aplicación específica yahoo icloud apple gmail google zoho verificación en dos pasos app password dos factores doble factor 2fa mfa",
       "steps": [
-        "Yahoo: Account Security y luego Generate app password.",
+        "Yahoo: Account Security, External connections y luego Create app password. Si no aparece, activa la verificación en dos pasos y recarga.",
         "iCloud: account.apple.com, Sign-In and Security y luego App-Specific Passwords.",
         "Gmail: activa la verificación en dos pasos y entra en myaccount.google.com/apppasswords.",
-        "Zoho: crea una contraseña específica de aplicación y activa IMAP en los ajustes de Zoho Mail.",
+        "Zoho: elige Iniciar sesión con Zoho, o activa IMAP en los ajustes de Zoho Mail y usa una contraseña específica de aplicación si tienes activada la verificación en dos pasos.",
         "Pégala tal como se muestra. Los espacios se ignoran."
       ],
       "links": [
@@ -140,7 +140,7 @@
         "Abre Bandejas de entrada en el panel y comprueba que el buzón aparece sin errores. Si muestra uno, vuelve a conectarlo.",
         "Empieza un chat nuevo después de añadir el conector. En Claude, comprueba que MCPEmails está activado en + y Conectores. En ChatGPT, escribe @ y elige Any Mailbox (o MCPEmails, para un servidor MCP personalizado), y vuelve a mencionarlo con @ cuando una pregunta de seguimiento necesite tu correo.",
         "Autoriza el conector con la misma cuenta de MCPEmails que tiene el buzón.",
-        "Tu asistente solo ve las herramientas para las que tiene permiso el conector o la clave de API. Si dejaste un permiso sin marcar, quita el conector y vuelve a añadirlo.",
+        "Tu asistente solo ve las herramientas para las que tiene permiso el conector o la clave de API. Para añadir un permiso, abre Claves de API, elige Editar acceso en esa fila, márcalo y elige Guardar cambios.",
         "Pide al asistente que liste primero tus bandejas. El correo se obtiene cuando el asistente lo pide, así que nada llega por sí solo."
       ],
       "links": [
@@ -204,8 +204,8 @@
       "summary": "Quita un buzón, un espacio de trabajo o toda la cuenta desde el panel.",
       "keywords": "desconectar quitar bandeja buzón eliminar cuenta espacio de trabajo cerrar zona de peligro",
       "steps": [
-        "Buzón: en Bandejas de entrada, haz clic en él y elige Desconectar. Se borra su credencial guardada.",
-        "Espacio de trabajo: en Ajustes, en Espacio de trabajo, elige Eliminar espacio de trabajo.",
+        "Buzón: en Bandejas de entrada, haz clic en él, abre la pestaña Avanzado y elige Desconectar. Se borra su credencial guardada.",
+        "Espacio de trabajo: en Ajustes, en Zona de peligro, elige Eliminar espacio de trabajo. Solo puede hacerlo el propietario, y no cuando es tu único espacio de trabajo.",
         "Cuenta: en Ajustes, en Zona de peligro, elige Eliminar cuenta. No se puede deshacer.",
         "Cada una de estas acciones cancela los correos programados que aún esperan para enviarse desde los buzones eliminados. Al eliminar la cuenta, también pedimos a Google que retire nuestro acceso a cualquier bandeja de Gmail conectada con el inicio de sesión de Google, y te enviamos una confirmación por correo.",
         "Eliminar la cuenta cancela al momento un plan de pago. El tiempo no usado no se reembolsa automáticamente: dentro de los 14 días posteriores al primer cobro, escríbenos. Para aprovechar el tiempo pagado, cancela primero y elimina la cuenta después."

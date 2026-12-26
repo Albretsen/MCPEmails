@@ -78,7 +78,7 @@ calendar, LinkedIn, 6 marketing blasts.
 
 ## 按计划定时跑分拣
 
-有一个限制要先知道：MCP 是**轮询，不是推送。** 工具只在你的智能体发问时作答，聊天里的智能体在新邮件到达时不会被通知到。要做持续的分拣，就必须有某个东西按定时器去调用带 \`action: list\` 和 \`unread: true\` 的 \`email_read\`，或者让你自己的代码被新邮件 webhook 唤醒，Pro 和 Business 工作区可以在仪表盘的 API 密钥页面添加它。
+有一个限制要先知道：MCP 是**轮询，不是推送。** 工具只在你的智能体发问时作答，聊天里的智能体在新邮件到达时不会被通知到。要做持续的分拣，就必须有某个东西按定时器去调用带 \`action: list\` 和 \`unread: true\` 的 \`email_read\`，或者让你自己的代码被新邮件 webhook 唤醒，Pro 和 Business 工作区可以在仪表盘的 API 密钥页面添加它。固定的归档两者都不需要：[自动化规则](/blog/automated-email-triage-rules)由 MCPEmails 按自己的周期移动、加标签、标记已读、转发或起草回复。定时提示词留给需要判断的邮件。
 
 对聊天型智能体来说，实际上这意味着两种方案之一：
 

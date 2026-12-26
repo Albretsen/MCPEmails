@@ -1,30 +1,30 @@
 {
   "meta": {
-    "title": "博客",
-    "description": "关于 AI 智能体、MCP，以及如何将 Gmail、Outlook、Fastmail 和任意 IMAP 邮箱连接到 Claude、Cursor 等兼容客户端的指南与深度解析。"
+    "title": "AI 邮件智能体指南、MCP 教程与安全",
+    "description": "实用指南：把邮箱连接到 Claude 和 MCP 客户端，保护 AI 智能体的访问权限，安全地使用 Gmail、Outlook、IMAP 和邮件工作流。"
   },
   "blogName": "MCPEmails 博客",
   "index": {
     "eyebrow": "MCPEmails 博客",
-    "title": "关于智能体、邮件与 MCP 的笔记",
-    "lead": "关于如何将 Gmail、Outlook、Fastmail 和任意 IMAP 邮箱连接到 Claude、Cursor 及兼容 MCP 客户端的指南、深度解析与实践笔记。",
+    "title": "关于智能体、邮件和 MCP 的笔记",
+    "lead": "指南、深度解析和实践记录：怎样把 Gmail、Outlook、Fastmail 和任意 IMAP 邮箱连接到 Claude、Cursor 等兼容 MCP 的客户端。",
     "latest": "最新指南",
     "filterAria": "按主题筛选文章",
     "all": "全部",
-    "empty": "暂无标记为“{tag}”的文章。",
+    "empty": "还没有带“{tag}”标签的文章。",
     "minRead": "{minutes} 分钟"
   },
   "post": {
     "home": "首页",
     "blog": "博客",
-    "toc": "本页目录",
+    "toc": "本页内容",
     "writtenBy": "作者",
-    "back": "← 返回所有文章",
+    "back": "← 返回全部文章",
     "related": "相关指南",
-    "minRead": "{minutes} 分钟阅读",
+    "minRead": "阅读约 {minutes} 分钟",
     "cta": {
-      "title": "为你的智能体接入收件箱",
-      "sub": "几分钟内将 Gmail、Outlook、Fastmail 或任意 IMAP 账户连接到你的 AI 智能体。",
+      "title": "让智能体用上邮箱",
+      "sub": "几分钟内把 Gmail、Outlook、Fastmail 或任意 IMAP 邮箱连接到你的 AI 智能体。",
       "primary": "免费开始",
       "secondary": "阅读文档"
     },

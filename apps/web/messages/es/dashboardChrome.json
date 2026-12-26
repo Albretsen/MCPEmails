@@ -276,7 +276,7 @@
     "authHelpOwnDomainWhere": "La contraseña de un buzón se define o restablece donde tu proveedor lista tus direcciones de correo. En cPanel es Email Accounts y luego Manage. En Plesk es Mail Accounts.",
     "appPasswordTryAnyway": "Si estás seguro de que es correcta, vuelve a pulsar Conectar para enviarla.",
     "appPasswordStepsIcloud": "Apple la llama contraseña específica para aplicaciones. Entra en account.apple.com, abre Inicio de sesión y seguridad, luego Contraseñas específicas para apps, y genera una. Son 16 letras minúsculas, mostradas en cuatro grupos.",
-    "appPasswordStepsYahoo": "Yahoo la llama contraseña de aplicación. Abre Seguridad de la cuenta y luego Generar contraseña de aplicación. Son 16 letras minúsculas sin espacios.",
+    "appPasswordStepsYahoo": "Yahoo la llama contraseña de aplicación. Abre Seguridad de la cuenta y elige Crear contraseña de aplicación en Conexiones externas. Son 16 letras minúsculas sin espacios.",
     "appPasswordStepsZoho": "Zoho la llama contraseña específica de aplicación, en Cuenta de Zoho, dentro de Seguridad. El acceso IMAP también tiene que estar activado en los ajustes de Zoho Mail; viene desactivado.",
     "appPasswordStepsYandex": "Yandex la llama contraseña de aplicación. Activa primero IMAP y las contraseñas de aplicación en los ajustes de Yandex Mail, y luego crea una contraseña de aplicación para Mail en Yandex ID, dentro de Seguridad. Son 16 letras minúsculas.",
     "appPasswordStepsFastmail": "Fastmail la llama contraseña de aplicación. Abre Ajustes, luego Privacidad y seguridad, luego Contraseñas de aplicación, y crea una con acceso al correo. Son 16 caracteres en minúscula.",

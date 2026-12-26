@@ -85,7 +85,7 @@ Una vez conectado, Claude trabaja con las mismas herramientas de correo que usa 
 - Mover mensajes a Elementos eliminados o eliminarlos de forma permanente.
 - Añadir la firma que configuraste para ese buzón a cada mensaje que envía.
 
-Outlook.com organiza el correo en carpetas, no en etiquetas, así que Claude ordena el correo moviéndolo a una carpeta. Conviene conocer un límite de Microsoft Graph: una búsqueda de texto no se puede combinar con los filtros de no leído, con adjunto, con bandera o de fecha. Cuando una búsqueda incluye texto, esos filtros se descartan, y el resultado le indica a Claude cuáles. Pide primero el texto y deja que Claude acote los resultados.
+Outlook.com organiza el correo en carpetas, no en etiquetas, así que Claude ordena el correo moviéndolo a una carpeta. Conviene conocer un límite de Microsoft Graph: una búsqueda de texto no se puede combinar con los filtros de no leído, con adjunto, con bandera o de fecha. Cuando una búsqueda incluye texto, esos filtros se descartan, y el resultado le indica a Claude cuáles. Pide primero el texto y deja que Claude acote los resultados. El calendario y los contactos son una conexión aparte: conecta la misma cuenta de Outlook en las páginas **Calendarios** y **Contactos** del panel, y Claude puede ver cuándo estás libre o buscar una dirección guardada.
 
 MCPEmails no envía el correo nuevo a Claude por iniciativa propia. Claude lo comprueba cuando se lo pides, algo que encaja bien con el triaje y los resúmenes.
 
@@ -108,7 +108,7 @@ No. Las cuentas personales de Microsoft se conectan con Iniciar sesión con Micr
 Sí. Las direcciones de Hotmail, Live, MSN y Outlook.com son el mismo servicio de correo de consumo de Microsoft, así que todas se conectan igual. Si la cuenta de Microsoft con la que inicias sesión no tiene un buzón de Outlook detrás, MCPEmails rechaza la conexión y te lo indica.
 
 **¿La misma configuración sirve en ChatGPT?**
-Sí. La URL del conector es la misma, y [cómo conectar ChatGPT a tu correo](/blog/connect-chatgpt-to-email) explica paso a paso la parte de ChatGPT.
+Sí. La URL del conector es la misma, y [cómo conectar ChatGPT a Hotmail y Outlook.com](/blog/connect-chatgpt-to-outlook-com-hotmail) explica paso a paso la parte de ChatGPT, donde instalas el plugin Any Mailbox.
 
 ## Siguiente paso
 

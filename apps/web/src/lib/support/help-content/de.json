@@ -85,13 +85,13 @@
     {
       "id": "app-password-required",
       "title": "App-Passwort nötig (Yahoo, iCloud, Gmail, Zoho)",
-      "summary": "Diese Anbieter lehnen Ihr normales Passwort hier ab. Erstellen Sie ein App-Passwort und fügen Sie es ein.",
+      "summary": "Yahoo, iCloud und Gmail lehnen Ihr normales Passwort hier ab. Erstellen Sie ein App-Passwort und fügen Sie es ein.",
       "keywords": "app-passwort app-spezifisches anwendungsspezifisches passwort yahoo icloud apple gmail google zoho bestätigung in zwei schritten 2-step app password zwei-faktor 2fa mfa",
       "steps": [
-        "Yahoo: Kontosicherheit, dann App-Passwort generieren.",
+        "Yahoo: Kontosicherheit, Externe Verbindungen, dann App-Passwort erstellen. Fehlt die Option, schalten Sie die Bestätigung in zwei Schritten ein und laden Sie die Seite neu.",
         "iCloud: account.apple.com, Anmeldung und Sicherheit, dann App-spezifische Passwörter.",
         "Gmail: Bestätigung in zwei Schritten aktivieren, dann myaccount.google.com/apppasswords öffnen.",
-        "Zoho: ein anwendungsspezifisches Passwort erstellen und IMAP in den Einstellungen von Zoho Mail einschalten.",
+        "Zoho: Wählen Sie Mit Zoho anmelden, oder schalten Sie IMAP in den Einstellungen von Zoho Mail ein und nutzen Sie ein anwendungsspezifisches Passwort, wenn die Zwei-Faktor-Anmeldung eingeschaltet ist.",
         "Fügen Sie es so ein, wie es angezeigt wird. Leerzeichen werden ignoriert."
       ],
       "links": [
@@ -140,7 +140,7 @@
         "Öffnen Sie im Dashboard die Postfächer und prüfen Sie, ob das Postfach ohne Fehler aufgeführt ist. Zeigt es einen Fehler, verbinden Sie es neu.",
         "Starten Sie nach dem Hinzufügen des Konnektors einen neuen Chat. Prüfen Sie in Claude unter + und Konnektoren, ob MCPEmails eingeschaltet ist. Tippen Sie in ChatGPT @ und wählen Sie Any Mailbox (oder MCPEmails beim eigenen MCP-Server), und erwähnen Sie es erneut mit @, wenn eine Folgefrage Ihre E-Mails braucht.",
         "Autorisieren Sie den Konnektor mit demselben MCPEmails-Konto, zu dem das Postfach gehört.",
-        "Ihr Assistent sieht nur die Tools, für die Ihr Konnektor oder API-Schlüssel freigegeben ist. Haben Sie eine Berechtigung nicht angehakt, entfernen Sie den Konnektor und fügen Sie ihn erneut hinzu.",
+        "Ihr Assistent sieht nur die Tools, für die Ihr Konnektor oder API-Schlüssel freigegeben ist. Um eine Berechtigung hinzuzufügen, öffnen Sie API-Schlüssel, wählen in der Zeile Zugriff bearbeiten, haken die Berechtigung an und wählen Änderungen speichern.",
         "Bitten Sie den Assistenten zuerst, Ihre Postfächer aufzulisten. E-Mails werden abgerufen, wenn der Assistent danach fragt. Von allein kommt nichts an."
       ],
       "links": [
@@ -204,8 +204,8 @@
       "summary": "Entfernen Sie ein Postfach, einen Workspace oder Ihr ganzes Konto im Dashboard.",
       "keywords": "trennen entfernen postfach löschen konto workspace schließen gefahrenzone disconnect delete account danger zone",
       "steps": [
-        "Postfach: Klicken Sie unter Postfächer auf das Postfach und wählen Sie Trennen. Die gespeicherten Zugangsdaten werden entfernt.",
-        "Workspace: Wählen Sie in den Einstellungen unter Workspace die Option Workspace löschen.",
+        "Postfach: Klicken Sie unter Postfächer auf das Postfach, öffnen Sie den Tab Erweitert und wählen Sie Trennen. Die gespeicherten Zugangsdaten werden entfernt.",
+        "Workspace: Wählen Sie in den Einstellungen unter Gefahrenbereich die Option Workspace löschen. Das kann nur der Inhaber, und nicht, wenn es Ihr einziger Workspace ist.",
         "Konto: Wählen Sie in den Einstellungen unter Gefahrenbereich die Option Konto löschen. Das lässt sich nicht rückgängig machen.",
         "Jeder dieser Schritte storniert geplante E-Mails, die noch aus den entfernten Postfächern versendet werden sollten. Beim Löschen des Kontos bitten wir außerdem Google, unseren Zugriff auf jedes mit Google-Anmeldung verbundene Gmail-Postfach zu beenden, und Sie erhalten eine Bestätigung per E-Mail.",
         "Das Löschen des Kontos kündigt einen bezahlten Tarif sofort. Ungenutzte Zeit wird nicht automatisch erstattet: Schreiben Sie uns innerhalb von 14 Tagen nach der ersten Abbuchung. Um die bezahlte Zeit zu nutzen, kündigen Sie zuerst und löschen später."

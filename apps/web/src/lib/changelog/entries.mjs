@@ -44,6 +44,20 @@ export const KINDS = ['added', 'improved', 'fixed', 'changed'];
 export const ENTRIES = [
   {
     date: '2026-12-26',
+    kind: 'fixed',
+    title: 'Searching QQ Mail in Chinese finds the right emails',
+    body:
+      'Searching a QQ Mail inbox for Chinese words now returns the emails that contain them. Before, QQ Mail could misread the search and answer with other emails instead.',
+  },
+  {
+    date: '2026-12-26',
+    kind: 'improved',
+    title: 'The dashboard opens faster',
+    body:
+      'The dashboard and its panels now load their data side by side, so every page opens sooner. Before, each lookup waited for the one before it.',
+  },
+  {
+    date: '2026-12-26',
     kind: 'improved',
     title: 'Chinese mailboxes get the right servers and steps',
     body:
@@ -76,6 +90,13 @@ export const ENTRIES = [
     title: 'Setup finds the mail servers for your own domain',
     body:
       'When you connect a mailbox on your own domain, such as you@yourcompany.com, setup now looks for its mail servers itself in more cases, shows the ones it found and lets you change them before you connect. Before, many of these domains got an empty form, and you had to ask your web host for the server names and type them in.',
+  },
+  {
+    date: '2026-12-26',
+    kind: 'improved',
+    title: 'The dashboard, payment page and emails in Simplified Chinese',
+    body:
+      'The site, dashboard, setup and payment page are now in Simplified Chinese, and so are account emails such as receipts and team invites. Before, parts of the dashboard showed English text and these emails came in English.',
   },
   {
     date: '2026-12-26',

@@ -1597,7 +1597,7 @@ test('the Adaptive Pricing flag defaults on and only explicit off-values disable
 
 // ---------------------------------------------------------------------------
 // Checkout language: a buyer gets Stripe's page in the language of the page
-// they came from when that language has a deck (de, fr, es, pt, ja, it, nb), and
+// they came from when that language has a deck (de, fr, es, pt, ja, it, ko, nb, zh), and
 // the English page otherwise.
 //
 // German is the one the law shaped: in subscription mode the button label
@@ -1686,6 +1686,15 @@ const LOCALE_DECKS = {
     pass: /^Betales én gang\. Personal til \d{1,2}\. [a-zæøå]+ \d{4}\./,
     afterSubmit: /mcpemails\.com/,
   },
+  zh: {
+    stripe: 'zh',
+    obligation: /^订阅即表示你同意按所示价格在每个计费周期付款，直到取消订阅为止。/,
+    reassurance: '今天扣款。随时可以取消。14 天内可全额退款。',
+    // Our refund promise, as in Japanese and Korean: not worded as a statutory right.
+    withdrawal: '14 天退款说明',
+    pass: /^一次性付款。Personal 可使用至 \d{4}年\d{1,2}月\d{1,2}日。/,
+    afterSubmit: /mcpemails\.com/,
+  },
 } as const;
 
 const TRANSLATED_LOCALES = Object.keys(LOCALE_DECKS) as Array<keyof typeof LOCALE_DECKS>;
@@ -1712,7 +1721,7 @@ test('every translated locale gets its own hosted page, with its own text and le
     const at = message.indexOf(deck.reassurance);
     assert.ok(at > 0, `${locale}: carries the reassurance line`);
     const before = message.slice(0, at);
-    const sentenceEnd = locale === 'ja' ? '。' : '. ';
+    const sentenceEnd = locale === 'ja' || locale === 'zh' ? '。' : '. ';
     assert.ok(before.endsWith(sentenceEnd), `${locale}: reassurance starts a sentence`);
     assert.equal(before.split(sentenceEnd).length, 2, `${locale}: reassurance is the second sentence`);
     // The cancel and withdrawal pages in the buyer's language, as Markdown links.
@@ -1722,7 +1731,7 @@ test('every translated locale gets its own hosted page, with its own text and le
     assert.match(message, /hello@mcpemails\.com/, locale);
     assert.match(text.after_submit.message, deck.afterSubmit, locale);
     for (const part of [message, text.after_submit.message]) {
-      assert.doesNotMatch(part, /—/, `${locale}: no em dashes`);
+      assert.doesNotMatch(part, /—|–|您/, `${locale}: no dashes, no 您`);
       assert.doesNotMatch(part, /[<>]/, locale);
       assert.doesNotMatch(part, /30 days|30 Tage|30 jours|30 días|30 dias|30日|30 dager|trial|Testphase/i, locale);
     }
@@ -1773,14 +1782,14 @@ test('the language changes nothing about what is sold', async () => {
 });
 
 test('a buyer with no language, or a language without a deck, keeps the English page', async () => {
-  for (const locale of [undefined, null, 'en', 'zh', '', 'DE', 'de-AT', 'pt-BR', 'fr-FR', 'no', ['de'], 42]) {
+  for (const locale of [undefined, null, 'en', 'sv', 'zh-CN', '', 'DE', 'de-AT', 'pt-BR', 'fr-FR', 'no', ['de'], 42]) {
     const { sessionsCreated } = await checkout({ planId: 'personal', entitlement: null, locale });
     assert.equal(sessionsCreated[0].locale, 'en', JSON.stringify(locale));
     const text = sessionsCreated[0].custom_text as SubmitText;
     assert.match(text.submit.message, /^By subscribing you agree to pay the price shown/);
     assert.match(text.submit.message, /\[mcpemails\.com\/cancel\]\(http[^)]*\/cancel\)/);
     assert.match(text.submit.message, /\[right of withdrawal\]\(http[^)]*\/withdrawal\)/);
-    assert.doesNotMatch(text.submit.message, /\/(de|fr|es|pt|ja|nb)\//);
+    assert.doesNotMatch(text.submit.message, /\/(de|fr|es|pt|ja|it|ko|nb|zh)\//);
     assert.equal(text.after_submit.message, 'Taking you back to mcpemails.com to connect your inboxes.');
   }
 });
@@ -1790,7 +1799,7 @@ test('the locale allow-list maps each site locale exactly, and everything else t
     assert.equal(checkoutLocale(locale), locale);
   }
   // Never a Stripe code, a region tag, other casing, whitespace, or a non-string.
-  for (const value of [undefined, null, 'zh', 'xx', 'DE', 'FR', ' de', 'de-DE', 'pt-BR', 'nb-NO', 'no', 'constructor', ['de'], { de: true }, 1]) {
+  for (const value of [undefined, null, 'zh-CN', 'ZH', 'xx', 'DE', 'FR', ' de', 'de-DE', 'pt-BR', 'nb-NO', 'no', 'constructor', ['de'], { de: true }, 1]) {
     assert.equal(checkoutLocale(value), 'en', JSON.stringify(value));
   }
 });
@@ -2118,7 +2127,7 @@ test('offer: a switch to MONTHLY never carries the coupon', async () => {
 // ---------------------------------------------------------------------------
 
 test('metadata records the app language for the reminder, English adds nothing', async () => {
-  for (const [locale, expected] of [['fr', 'fr'], ['nb', 'nb'], ['de', 'de'], ['es', 'es'], ['en', undefined], ['zh', undefined], ['xx', undefined], [undefined, undefined]] as const) {
+  for (const [locale, expected] of [['fr', 'fr'], ['nb', 'nb'], ['de', 'de'], ['es', 'es'], ['en', undefined], ['zh', 'zh'], ['xx', undefined], [undefined, undefined]] as const) {
     const { sessionsCreated } = await checkout({ planId: 'personal', entitlement: null, locale });
     const meta = sessionsCreated[0].metadata as Record<string, unknown>;
     assert.equal(meta.lang, expected, String(locale));
@@ -2707,7 +2716,7 @@ test('the pass page is in the buyer\'s language too, with the end date in that l
     }
     assert.ok(text.submit.message.length <= 1200, locale);
   }
-  for (const locale of ['zh', 'pt-BR', undefined]) {
+  for (const locale of ['sv', 'zh-CN', 'pt-BR', undefined]) {
     const session = (await passCheckout({ locale })).sessionsCreated[0];
     assert.equal(session.locale, 'en', String(locale));
     assert.match((session.custom_text as SubmitText).submit.message, /^Paid once\. Personal until /, String(locale));

@@ -125,7 +125,7 @@ test('every locale has every Connection type key, without < or an em dash', asyn
   const keys = (obj, prefix = '') =>
     Object.entries(obj).flatMap(([k, v]) => (typeof v === 'object' ? keys(v, `${prefix}${k}.`) : [`${prefix}${k}`]));
   const want = keys(C).sort();
-  for (const locale of ['en', 'es', 'fr', 'nb', 'de']) {
+  for (const locale of ['en', 'es', 'fr', 'nb', 'de', 'zh']) {
     const messages = (await import(`../../messages/${locale}/dashboard.json`, { with: { type: 'json' } })).default;
     const connection = messages.inboxes.detail.connection;
     assert.deepEqual(keys(connection).sort(), want, `${locale} has the same keys`);

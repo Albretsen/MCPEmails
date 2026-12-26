@@ -46,6 +46,14 @@ const messages = {
     done: 'Im Browser abgemeldet', back: 'Zurück zu MCPEmails',
     retry: 'Öffne in der App einen neuen Link. Wenn der Browser in der App geöffnet ist, schließe ihn und wähle die Aufgabe erneut aus.',
   },
+  zh: {
+    denied: '无法确认浏览器已退出登录',
+    inbox: '连接邮箱', assistant: '连接 AI 助手', settings: '打开设置',
+    title: '请检查账户', info: '链接已过期，或者这个浏览器里的账户或工作区和应用里的不一致。',
+    clear: '在这个浏览器中退出登录', note: '只会退出这个浏览器里的 MCPEmails 登录，应用里仍保持登录。',
+    done: '浏览器已退出登录', back: '返回 MCPEmails',
+    retry: '请回到应用，重新打开一个新链接。如果现在是应用内的浏览器窗口，请关闭它，再选一次同样的操作。',
+  },
 };
 const css = `
 :root{color-scheme:light dark;--paper:#fff;--ink:#0b2445;--muted:#425975;--brand:#2547e5;--sky:#c1e6ff}
@@ -88,7 +96,7 @@ export function recovery(req: NextRequest, target: Target, state: string) {
 
 function page(headers: Headers, target: Target, state: string, result: 'mismatch' | 'denied' | 'cleared', req?: NextRequest) {
   const tag = headers.get('accept-language')?.slice(0, 2).toLowerCase() ?? '';
-  const lang = (['nb','fr','es','de'] as const).find(k => k === tag) ?? 'en';
+  const lang = (['nb','fr','es','de','zh'] as const).find(k => k === tag) ?? 'en';
   const t = messages[lang];
   const label = target === 'assistant' || target === 'inbox' ? t[target] : t.settings;
   // Only emit the approved base64url alphabet. Encode for both the

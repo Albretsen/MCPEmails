@@ -17,7 +17,7 @@
     "meta0": "1 caixa de entrada grátis, para sempre",
     "meta1": "Chave de API com escopo, revogável com um clique",
     "meta2": "E-mails buscados ao vivo, nunca armazenados",
-    "answer": "Faça um POST de JSON-RPC 2.0 para https://mcpemails.com/api/mcp com um header Authorization Bearer contendo uma chave de API do seu painel. Os métodos suportados são initialize, tools/list, tools/call, prompts/list e prompts/get."
+    "answer": "Faça um POST de JSON-RPC 2.0 para https://mcpemails.com/api/mcp com um header Authorization Bearer contendo uma chave de API do seu painel. Os métodos suportados são initialize, ping, tools/list, tools/call, prompts/list, prompts/get, resources/list, resources/read e resources/templates/list."
   },
   "method": {
     "title": "Como um script ou cliente HTTP se conecta: uma chave de API com escopo",
@@ -52,7 +52,7 @@
     },
     {
       "h": "Operações longas são longas de verdade",
-      "p": "Uma pesquisa com movimentação numa caixa de correio grande já levou cerca de 152 segundos em produção, e o proxy permite até 270 segundos antes de desistir por conta própria. Defina um timeout no cliente que leve isso em conta, e não os poucos segundos de sempre, ou você vai cancelar operações que estavam prestes a dar certo."
+      "p": "Uma movimentação ou exclusão em massa trabalha por cerca de 25 segundos e depois retorna o que conseguiu concluir, com <code>partial</code> e <code>remaining_message_ids</code>. Chame de novo com esses ids. Em qualquer chamada que possa demorar, envie <code>Accept: application/json, text/event-stream</code>, e a resposta chega como um único evento <code>data:</code>. Só com JSON, o servidor responde 504 depois de cerca de 105 segundos enquanto o trabalho continua rodando, então só tente de novo uma escrita com a mesma idempotency key."
     },
     {
       "h": "E-mails novos: polling, ou um webhook no Pro e no Business",
@@ -71,7 +71,7 @@
     },
     {
       "q": "Quais métodos JSON-RPC são suportados?",
-      "a": "initialize, tools/list, tools/call, prompts/list e prompts/get. Resultados bem-sucedidos trazem um objeto tipado structuredContent junto com o conteúdo legível por humanos, e é ele que um script deve ler."
+      "a": "initialize, ping, tools/list, tools/call, prompts/list, prompts/get, resources/list, resources/read e resources/templates/list. Resultados bem-sucedidos trazem um objeto tipado structuredContent junto com o conteúdo legível por humanos, e é ele que um script deve ler."
     },
     {
       "q": "Como torno as repetições seguras?",

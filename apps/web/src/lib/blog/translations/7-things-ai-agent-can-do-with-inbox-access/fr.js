@@ -7,7 +7,7 @@ const translation = {
 
 Chaque exemple ci-dessous correspond à de vrais outils MCP que vous pouvez appeler dès maintenant. Les outils sont les mêmes que vous connectiez Gmail, Outlook, iCloud, Fastmail ou une boîte IMAP générique. Si vous n’avez pas encore relié un agent à votre boîte mail, le [guide complet pour donner à votre agent IA un accès à l’e-mail](/blog/how-to-give-your-ai-agent-email-access) couvre la configuration ; le [tutoriel de connexion en 2 minutes](/blog/connect-email-to-ai-agent-under-2-minutes) est la voie rapide.
 
-Une précision d’emblée, car elle façonne la moitié de cette liste : **les outils fonctionnent en requête et réponse.** L’agent n’est pas prévenu quand un message arrive ; il vérifie selon un calendrier. Cela ressemble à une limite, et pour quelques cas d’usage c’en est une, mais cela signifie aussi que rien ne se déclenche sans une horloge que vous contrôlez. Si vous tenez à une notification push, les espaces de travail Pro et Business peuvent ajouter un webhook sous **Clés API** dans le tableau de bord, et MCPEmails envoie un POST signé à votre URL quand un nouveau message arrive. Je signalerai les endroits où le délai compte.
+Une précision d’emblée, car elle façonne la moitié de cette liste : **les outils fonctionnent en requête et réponse.** L’agent n’est pas prévenu quand un message arrive ; il vérifie selon un calendrier. Cela ressemble à une limite, et pour quelques cas d’usage c’en est une, mais cela signifie aussi que rien ne se déclenche sans une horloge que vous contrôlez. L’exception, c’est une [automatisation](/blog/automated-email-triage-rules) : une règle fixe de classement ou de transfert que MCPEmails exécute selon son propre calendrier, sans aucun modèle. Si vous tenez à une notification push, les espaces de travail Pro et Business peuvent ajouter un webhook sous **Clés API** dans le tableau de bord, et MCPEmails envoie un POST signé à votre URL quand un nouveau message arrive. Je signalerai les endroits où le délai compte.
 
 ## La trousse à outils, d’un seul souffle
 
@@ -37,7 +37,7 @@ C’est dans la rédaction que les agents font leurs preuves. Le modèle écrit 
 
 > Rédige une réponse au dernier message de Dana qui décline la réunion mais propose deux créneaux la semaine prochaine. Reprends mon ton habituel, court et direct.
 
-L’agent utilise \`email_compose\` avec l’action reply, qui définit pour vous les en-têtes de fil (In-Reply-To et References), de sorte que la réponse atterrisse dans la bonne conversation au lieu d’en démarrer une nouvelle. Les réponses prennent en charge le CC, le BCC, le HTML et les pièces jointes jusqu’à 10 MB au total. Ma règle : laissez l’agent rédiger librement, mais gardez un humain sur le bouton d’envoi pour tout ce qui sort de la maison. Considérez \`email_compose\` (que l’action soit send, reply ou forward) comme l’étape que vous relisez vraiment.
+L’agent utilise \`email_compose\` avec l’action reply, qui définit pour vous les en-têtes de fil (In-Reply-To et References), de sorte que la réponse atterrisse dans la bonne conversation au lieu d’en démarrer une nouvelle. Les réponses prennent en charge le CC, le BCC, le HTML et les pièces jointes jusqu’à 15 MB au total. Ma règle : laissez l’agent rédiger librement, mais gardez un humain sur le bouton d’envoi pour tout ce qui sort de la maison. Considérez \`email_compose\` (que l’action soit send, reply ou forward) comme l’étape que vous relisez vraiment.
 
 ### 4. Retrouver cette pièce jointe précise
 
@@ -53,7 +53,7 @@ Vous savez que quelqu’un a envoyé le contrat signé en mars. Vous ne savez pa
 
 > Chaque jour ouvré à 16h, vérifie si quelqu’un a répondu aux propositions que j’ai envoyées cette semaine. Liste celles encore en attente avec leur date d’envoi initiale.
 
-Aucun événement ne réveille l’agent quand une réponse arrive. À la place, vous l’exécutez selon un calendrier (une tâche cron, la fonction de tâches programmées de votre client, ce qui vous convient) et chaque exécution fait le travail : \`email_read\` avec l’action search pour les propositions envoyées, puis l’action list pour voir ce qui est revenu. Si vous voulez qu’un fil resté sans suite se rappelle de lui-même, l’agent peut même rédiger et mettre en file d’attente une relance. La [création d’un répondeur automatique](/blog/build-email-auto-responder-mcp-agent) détaille la boucle d’interrogation, y compris la façon de respecter la valeur \`retry_after\` quand vous atteignez une limite de débit, pour ne pas marteler le serveur.
+Aucun événement ne réveille l’agent quand une réponse arrive. À la place, vous l’exécutez selon un calendrier (une tâche cron, la fonction de tâches programmées de votre client, ce qui vous convient) et chaque exécution fait le travail : \`email_read\` avec l’action search pour les propositions envoyées, puis l’action list pour voir ce qui est revenu. Si vous voulez qu’un fil resté sans suite se rappelle de lui-même, l’agent peut même rédiger et mettre en file d’attente une relance. Avec Pro et Business, vous pouvez aussi le demander dans la conversation (« rappelle-moi si Dana n’a pas répondu dans 3 jours »), et cette relance s’exécute sur nos serveurs pendant que la conversation est fermée. La [création d’un répondeur automatique](/blog/build-email-auto-responder-mcp-agent) détaille la boucle d’interrogation, y compris la façon de respecter la valeur \`retry_after\` quand vous atteignez une limite de débit, pour ne pas marteler le serveur.
 
 ### 6. Router ou transférer au bon endroit
 
@@ -61,7 +61,7 @@ Tous les e-mails ne sont pas pour vous. Certains relèvent d’une boîte partag
 
 > Transfère tout ce qui ressemble à une facture à accounting@, et marque les reçus que je devrais garder pour les impôts.
 
-L’outil de transfert envoie via votre propre fournisseur, de sorte que le message conserve la réputation de votre domaine au lieu d’être relayé par un tiers. Les drapeaux et les dossiers permettent à l’agent de classer les choses sans les supprimer. C’est le genre de règle permanente qui s’associe naturellement à la passe de tri des non-lus du point n° 1 : une exécution, deux résultats.
+L’outil de transfert envoie via votre propre fournisseur, de sorte que le message conserve la réputation de votre domaine au lieu d’être relayé par un tiers. Les drapeaux et les dossiers permettent à l’agent de classer les choses sans les supprimer. C’est le genre de règle permanente qui s’associe naturellement à la passe de tri des non-lus du point n° 1 : une exécution, deux résultats. Quand la règle est fixe (un expéditeur connu, une seule action), faites-en une [automatisation](/blog/automated-email-triage-rules) et MCPEmails l’exécute pour vous, chaque transfert étant retenu jusqu’à votre approbation.
 
 ### 7. Un récapitulatif hebdomadaire
 
@@ -75,7 +75,7 @@ Cela combine les autres : \`email_read\` (action search, puis list) pour rassemb
 
 Les sept fonctionnent sur le [plan Gratuit](/pricing), qui ne coûte rien et connecte une boîte. Personal ajoute des boîtes pour une seule personne et relève la limite de pointe ; Pro en ajoute davantage pour qui gère une activité professionnelle, la relève encore et apporte les webhooks pour les nouveaux messages ; Business inclut un lot de boîtes, avec un tarif par boîte au-delà, plus des membres avec rôles et un espace de travail distinct par client. Une seule boîte suffit largement pour un récapitulatif hebdomadaire ; dès que vous voulez le pro et le perso dans le même agent, c’est Personal. Le nombre de boîtes et les tarifs à jour sont sur la [page des tarifs](/pricing).
 
-Quand vous atteignez bel et bien une limite, le serveur renvoie une erreur réessayable avec \`data.retry_after\` en secondes. Respectez-la. Et ne réessayez jamais aveuglément un envoi \`email_compose\`, car réessayer après un délai d’attente peut faire atterrir deux copies du même message dans la boîte de quelqu’un.
+Quand vous atteignez bel et bien une limite, le serveur renvoie une erreur réessayable avec \`data.retry_after\` en secondes. Respectez-la. Et ne réessayez jamais aveuglément un envoi \`email_compose\`, car réessayer après un délai d’attente peut faire atterrir deux copies du même message dans la boîte de quelqu’un. Passez une \`idempotency_key\` à chaque envoi et, après un résultat incertain, demandez à \`email_read\` avec l’action \`send_status\` si le message est parti.
 
 ## Commencez par une seule
 

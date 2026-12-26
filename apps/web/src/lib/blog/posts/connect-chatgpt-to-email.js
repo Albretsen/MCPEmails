@@ -8,7 +8,7 @@ const post = {
     'Connect ChatGPT and OpenAI Codex to Gmail, Outlook, iCloud, Fastmail and IMAP email with MCPEmails',
   authorId: 'asgeir',
   publishedAt: '2026-09-15T09:00:00.000Z',
-  updatedAt: '2026-12-22T00:00:00.000Z',
+  updatedAt: '2026-12-26T00:00:00.000Z',
   tags: ['ChatGPT', 'Codex', 'MCP', 'Email', 'Tutorial'],
   featured: false,
   content: `For a mailbox on your own domain, use the [ChatGPT IMAP connector](/connect/imap/chatgpt). Add the inbox to MCPEmails, then choose **Any Mailbox** in ChatGPT. For Gmail or Outlook, check whether your workspace already offers the access you need.
@@ -33,7 +33,7 @@ If orders@ forwards to your personal address, connecting that inbox could also e
 - **A free MCPEmails account.** [Create one here](/signup). The free plan holds one connected inbox and needs no card.
 - **One mailbox.** Gmail, Outlook or Microsoft 365, iCloud, Fastmail, Yahoo, Zoho, Yandex, or anything that speaks IMAP and SMTP.
 
-If your ChatGPT plan cannot add a custom MCP server, the same inbox and URL already work in [Claude](/docs/claude), [Cursor](/docs/cursor), [VS Code](/docs/vscode) and the other [supported clients](/docs/clients).
+If your ChatGPT workspace allows neither Any Mailbox nor a custom MCP server, the same inbox and URL already work in [Claude](/docs/claude), [Cursor](/docs/cursor), [VS Code](/docs/vscode) and the other [supported clients](/docs/clients).
 
 ## Step 1: Connect your inbox to MCPEmails
 
@@ -45,7 +45,7 @@ Gmail connects with a Google app password over IMAP. Turn on 2-Step Verification
 
 ### iCloud, Fastmail, Yahoo and Zoho
 
-These want an app-specific password, not the password you type on the web. Create one at the provider, pick the provider in MCPEmails, and paste it in. The [iCloud, Fastmail and IMAP guide](/blog/connect-icloud-fastmail-imap-to-claude) has the exact steps.
+These want an app-specific password, not the password you type on the web. Create one at the provider, pick the provider in MCPEmails, and paste it in. Fastmail and Zoho also have a sign-in button on their card: **Sign in with Fastmail** and **Sign in with Zoho**. The [iCloud, Fastmail and IMAP guide](/blog/connect-icloud-fastmail-imap-to-claude) has the exact steps.
 
 ### Outlook and Microsoft 365
 
@@ -79,7 +79,7 @@ Pick OAuth, not "no authentication". This server refuses anonymous calls, so a c
 
 The consent screen is ours, not OpenAI's. For ChatGPT it opens on **Full access**, because ChatGPT does not come back to ask for more access later. Pick a narrower level before you click **Allow access** if you want one: **Read-only** is enough for triage, summarizing and finding things, and takes every irreversible action off the table. **Customize permissions** lists all nine permissions (read, search, send, folders, delete, drafts, contacts, scheduling and automations). The screen also lets every inbox in the workspace be reached by default, including ones you connect later; choose specific inboxes there to limit it.
 
-Granting too little is recoverable. When a tool needs a permission ChatGPT's connection lacks, the tool result says which one is missing and asks ChatGPT to reconnect. An inbox owner can also require [human approval](/blog/approve-ai-agent-email-sends) in the dashboard, which holds every send, reply, forward, draft send and scheduled send until a person releases it.
+Granting too little is recoverable. When a tool needs a permission ChatGPT's connection lacks, the tool result says which one is missing and asks ChatGPT to reconnect. A workspace owner or admin can also require [human approval](/blog/approve-ai-agent-email-sends) by setting an inbox to **Review before sending** in the dashboard, which holds every send, reply, forward, draft send and scheduled send until a signed-in person approves it.
 
 ## Step 4: Give ChatGPT a safe first task
 
@@ -101,7 +101,7 @@ Try these tasks in order. Each requires the matching permissions.
 
 - **Read-only**. Ask which inboxes are connected, then search one address for a sender and subject. Ask for text from a supported attachment.
 - **Standard**. Save a reply as a draft and review it in your mail app. Sending also requires SMTP.
-- **Full access or custom permissions**. Move a message to an existing folder or schedule a reply. Check the inbox approval settings before relying on automatic delivery.
+- **Full access or custom permissions**. Move a message to an existing folder or schedule a reply. Check the inbox's sending rule before relying on automatic delivery.
 
 One limit to plan around: inside a chat, ChatGPT checks for new mail when you ask it to, not the moment a message lands. Nothing in the connector wakes ChatGPT on its own. (Your own code can be woken: Pro and Business workspaces can add a webhook under API Keys that posts to your URL when new mail arrives.)
 
@@ -129,7 +129,7 @@ Scope the key tightly. Read-only is usually correct for a coding agent: one that
 ## FAQ
 
 **Can ChatGPT read and send my email?**
-Through a custom MCP connector, yes: reading, searching, sending, replying, forwarding, organizing and scheduling, all limited to the scopes you approve at setup.
+Through the Any Mailbox plugin or a custom MCP server, yes: reading, searching, sending, replying, forwarding, organizing and scheduling, all limited to the scopes you approve at setup.
 
 **Do I need an API key for ChatGPT?**
 No. Choose OAuth and ChatGPT registers itself and completes the flow. API keys are for clients that cannot run a browser flow, such as Codex and scripts.

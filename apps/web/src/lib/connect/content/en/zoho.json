@@ -6,28 +6,28 @@
   ],
   "auth": {
     "method": "app-password",
-    "label": "Zoho password, or an app-specific password with 2FA or SSO",
+    "label": "Sign in with Zoho, or your Zoho password (an app-specific password with 2FA or SSO)",
     "helpUrl": "https://help.zoho.com/portal/en/kb/accounts/multi-factor-authentication/articles/application-specific-passwords",
     "usernameForm": "Your full Zoho address, including the domain: name@yourdomain.com on a custom domain, or name@zohomail.com on a free personal account.",
     "status": "active"
   },
   "meta": {
     "title": "Connect Zoho Mail to Claude, Cursor & MCP Clients",
-    "description": "Connect Zoho Mail to Claude, Cursor and any MCP client over IMAP at imap.zoho.com:993. IMAP is off by default and the host follows your Zoho data centre."
+    "description": "Connect Zoho Mail to Claude, Cursor and any MCP client by Zoho sign-in or password, over IMAP at imap.zoho.com:993. IMAP is off by default in Zoho."
   },
   "hero": {
     "eyebrow": "Zoho Mail + AI",
     "titleLine1": "Connect Zoho Mail to Claude,",
     "titleLine2": "and Cursor, ChatGPT, any MCP client",
-    "lead": "Give your AI agent a real Zoho inbox in minutes. Read, search, send, reply, schedule and organize mail with IMAP and your Zoho password or an app-specific password, and use the same inbox in every MCP client, not just one.",
+    "lead": "Give your AI agent a real Zoho inbox in minutes. Read, search, send, reply, schedule and organize mail after one Zoho sign-in or with your Zoho password, and use the same inbox in every MCP client, not just one.",
     "meta0": "1 inbox free, forever",
-    "meta1": "Account or app password, no OAuth setup",
+    "meta1": "Zoho sign-in or password",
     "meta2": "Email fetched live, never stored",
-    "answer": "Claude cannot reach Zoho Mail on its own. MCPEmails is a hosted MCP server that connects it over IMAP at imap.zoho.com on port 993, so Claude, Cursor or any MCP client can read, search, send and organize that mail. Two things have to be right first: IMAP access is switched off on a new Zoho mailbox until you enable it, and the hostname follows your Zoho data centre, so an account created in the EU or India uses a different one. One inbox is free, forever."
+    "answer": "Claude cannot reach Zoho Mail on its own. MCPEmails is a hosted MCP server that connects it over IMAP at imap.zoho.com on port 993, so Claude, Cursor or any MCP client can read, search, send and organize that mail. You connect with Sign in with Zoho or with your Zoho password. Either way IMAP access has to be on: it is switched off on a new Zoho mailbox until you enable it, and Zoho Mail Free does not include it. One inbox is free, forever."
   },
   "method": {
-    "title": "How Zoho connects: IMAP and a password",
-    "body": "Zoho Mail connects over IMAP/SMTP. Enable IMAP access in Zoho first (it is off by default), then paste your Zoho address and password into MCPEmails. If you use two-factor authentication, federated sign-in or SAML, generate an application-specific password and use that instead. MCPEmails supports every Zoho data-center region."
+    "title": "How Zoho connects: sign in or a password",
+    "body": "Zoho Mail connects over IMAP/SMTP in one of two ways. Enable IMAP access in Zoho first (it is off by default, and Zoho Mail Free does not include it). Then choose <b>Sign in with Zoho</b> and approve access on Zoho's own page, with no password to copy. Or paste your Zoho address and password into MCPEmails; if you use two-factor authentication, federated sign-in or SAML, generate an application-specific password and use that instead. MCPEmails supports every Zoho data-center region."
   },
   "setup": [
     {
@@ -35,12 +35,12 @@
       "p": "Sign up for MCPEmails, no card required. The free plan connects one inbox, forever."
     },
     {
-      "h": "Enable IMAP, and create an app password if needed",
-      "p": "In Zoho Mail, turn on IMAP access (Settings, Mail Accounts, IMAP Access). If you use two-factor authentication, federated sign-in or SAML, generate an application-specific password in Zoho Account, Security."
+      "h": "Enable IMAP in Zoho",
+      "p": "In Zoho Mail, turn on IMAP access (Settings, Mail Accounts, IMAP Access). Connecting with a password and using two-factor authentication, federated sign-in or SAML? Generate an application-specific password in Zoho Account, Security."
     },
     {
-      "h": "Paste it into MCPEmails",
-      "p": "Add your Zoho address and the password, and pick your Zoho region if asked, to connect the inbox securely."
+      "h": "Sign in with Zoho, or paste the password",
+      "p": "In MCPEmails, choose Zoho Mail, leave Zoho account region on Automatic and click Sign in with Zoho. Or click Enter credentials and add your Zoho address, the password, your Data center region and Account type."
     },
     {
       "h": "Test one inbox",
@@ -68,7 +68,7 @@
   "limits": [
     "Zoho's submission server announces a maximum message size of about 31 MB, lower than most consumer providers.",
     "IMAP has to be enabled on each Zoho mailbox from inside that mailbox's own settings. Nobody can switch it on for you from outside.",
-    "Accounts using two-factor authentication, federated sign-in or SAML must use an application-specific password. The ordinary account password will not authenticate."
+    "When you connect with a password, accounts using two-factor authentication, federated sign-in or SAML must use an application-specific password. The ordinary account password will not authenticate."
   ],
   "faq": [
     {
@@ -85,7 +85,7 @@
     },
     {
       "q": "Why is my Zoho password rejected?",
-      "a": "Three causes, in this order. IMAP access has not been enabled on that mailbox under Settings, Mail Accounts. The hostname belongs to a different Zoho data centre than the one your account lives in. Or the account uses two-factor authentication, federated sign-in or SAML, in which case Zoho requires an application-specific password instead of your ordinary one."
+      "a": "This applies when you connect with a password, not with Sign in with Zoho. Three causes, in this order. IMAP access has not been enabled on that mailbox under Settings, Mail Accounts. The hostname belongs to a different Zoho data centre than the one your account lives in. Or the account uses two-factor authentication, federated sign-in or SAML, in which case Zoho requires an application-specific password instead of your ordinary one."
     },
     {
       "q": "Does this work with a Zoho custom domain or Zoho Workplace?",
@@ -93,7 +93,7 @@
     },
     {
       "q": "Is my Zoho mail stored on your servers?",
-      "a": "No. Messages are fetched live from Zoho over IMAP for each request and handed to your AI client. Credentials are encrypted at rest and message bodies are not retained. Revoking the application-specific password in Zoho, or turning IMAP access back off, disconnects the mailbox immediately."
+      "a": "No. Messages are fetched live from Zoho over IMAP for each request and handed to your AI client. Credentials are encrypted at rest and message bodies are not retained. Deleting the inbox in MCPEmails, revoking the application-specific password in Zoho, or turning IMAP access back off ends the connection."
     }
   ],
   "ctaBand": {

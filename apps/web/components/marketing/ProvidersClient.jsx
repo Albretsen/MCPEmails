@@ -120,7 +120,8 @@ const CONNECTION = [
     // Global (.com) data centre, personal account. Five other regions and the
     // imappro/smtppro organization hosts are resolved by zohoHosts().
     key: 'zoho', label: 'Zoho Mail', href: '/connect/zoho',
-    auth: 'appPassword',
+    // Sign in with Zoho (OAuth over IMAP) or an app password.
+    auth: 'zohoOauthOrAppPassword',
     imap: { host: 'imap.zoho.com', port: '993', security: 'TLS' },
     smtp: { host: 'smtp.zoho.com', port: '465', security: 'TLS' },
   },
@@ -516,6 +517,12 @@ export default function ProvidersClient() {
             <p style={{ margin: 0 }}>{t.rich('providers.connection.notes.autodetect', RICH)}</p>
             <p style={{ margin: 0 }}>{t.rich('providers.connection.notes.authMechanism', RICH)}</p>
             <p style={{ margin: 0 }}>{t.rich('providers.connection.notes.otherHosts', RICH)}</p>
+            <p style={{ margin: 0 }}>
+              {t.rich('providers.connection.notes.connectionRoute', {
+                ...RICH,
+                route: (chunks) => <Link href="/docs/connection-addresses">{chunks}</Link>,
+              })}
+            </p>
             {/* The dataset page is English only, so this is a plain <a> to the
                 unprefixed path: the locale-aware Link would send /es readers to
                 /es/docs/providers/data, which 404s by design. */}
@@ -525,12 +532,10 @@ export default function ProvidersClient() {
                 data: (chunks) => <a href="/docs/providers/data">{chunks}</a>,
               })}
             </p>
-            {/* The lookup tool for any address; it has no zh page. */}
-            {locale !== 'zh' && (
-              <p style={{ margin: 0 }}>
-                <Link href="/tools/email-settings-lookup">{th('footer.linkSettingsLookup')}</Link>
-              </p>
-            )}
+            {/* The lookup tool for any address. */}
+            <p style={{ margin: 0 }}>
+              <Link href="/tools/email-settings-lookup">{th('footer.linkSettingsLookup')}</Link>
+            </p>
           </div>
         </div>
       </section>

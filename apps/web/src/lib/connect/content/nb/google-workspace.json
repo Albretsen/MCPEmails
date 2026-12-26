@@ -45,7 +45,7 @@
     },
     {
       "h": "Lim det inn i MCPEmails",
-      "p": "Velg IMAP / SMTP eller Gmail, skriv inn hele adressen på domenet ditt, og lim inn app-passordet på 16 tegn. Vertene fylles inn ut fra domenet ditt."
+      "p": "Velg IMAP / SMTP eller Gmail, skriv inn hele adressen på domenet ditt, og lim inn app-passordet på 16 tegn. Lag et eget app-passord for hver firmapostkasse."
     },
     {
       "h": "Test tilgangen",

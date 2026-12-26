@@ -22,6 +22,8 @@ En el panel, ve a **Claves de API**, crea una clave y concédele los permisos qu
 
 - \`read:email\`: para sondear, listar y leer mensajes con \`email_read\`.
 - \`send:email\`: para llamar a \`email_compose\` (acción \`reply\`).
+- \`manage:drafts\`: para guardar respuestas con \`draft\` mientras trabajas en modo borrador.
+- \`manage:folders\`: para marcar un mensaje como leído una vez gestionado.
 
 La clave se muestra una sola vez. Cópiala. Tiene el aspecto \`mcpe_9f86d081...\` y la pasas en cada petición:
 
@@ -32,10 +34,10 @@ Authorization: Bearer mcpe_9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6
 El endpoint MCP es una única URL:
 
 \`\`\`
-https://www.mcpemails.com/api/mcp
+https://mcpemails.com/api/mcp
 \`\`\`
 
-Concede **solo** los permisos que use el trabajo. Si una versión futura de tu respondedor necesita reenviar o marcar correo, añade esas capacidades entonces. Una clave que puede leer y responder es una clave que, si se filtra, solo puede leer y responder. (Para el panorama completo sobre el manejo y la rotación de claves, consulta [la documentación](/docs).)
+Concede **solo** los permisos que use el trabajo. Si una versión futura de tu respondedor necesita programar o eliminar correo, añade esas capacidades entonces. Una clave filtrada solo puede hacer lo que permiten sus permisos. (Para el panorama completo sobre el manejo y la rotación de claves, consulta [la documentación](/docs).)
 
 ## El bucle
 
@@ -83,7 +85,7 @@ Fíjate en tres cosas. Primera, el agente llama a \`inbox_list\` para descubrir 
 
 ### Marcar mensajes como gestionados
 
-Si quieres que un mensaje deje de aparecer como sin leer una vez que has respondido, léelo con \`mark_as_read\` activado, o llama a \`mark_read\` explícitamente. Hazlo a conciencia: si tu bucle responde pero nunca marca el mensaje como leído, la siguiente iteración volverá a responder. Marcar como gestionado es la forma de que el bucle siga siendo idempotente.
+Si quieres que un mensaje deje de aparecer como sin leer una vez que has respondido, llama a \`email_organize\` con la acción \`flag\` y \`flag_action: "read"\`. Esa llamada necesita el permiso \`manage:folders\`. Hazlo a conciencia: si tu bucle responde pero nunca marca el mensaje como leído, la siguiente iteración volverá a responder. Marcar como gestionado es la forma de que el bucle siga siendo idempotente.
 
 ## Límites de tasa, y por qué nunca reintentas un envío a ciegas
 
@@ -93,23 +95,22 @@ Cuando alcanzas un límite de tasa, el servidor devuelve un error reintentable (
 
 Un límite de uso del plan es otra cosa distinta, y no es reintentable. Cuando un espacio de trabajo alcanza uno, la llamada vuelve como un resultado de herramienta normal con \`isError: true\` y un bloque \`_meta["com.mcpemails/usage_limit"]\` en lugar de un error JSON-RPC, sin \`retry_after\`. Reintentar solo quema ciclos hasta \`reset_at\` o hasta que mejores de plan, así que detén el bucle y avisa del problema.
 
-Aquí está la regla que más importa: **nunca reintentes a ciegas un envío o una respuesta de \`email_compose\`.** Un envío no es idempotente. Si una llamada de envío agota el tiempo o devuelve un resultado ambiguo, un reintento ingenuo puede entregar la misma respuesta dos veces. Reintenta las *lecturas* sin problema; trata los *envíos* como una sola oportunidad y reintenta solo ante un error reintentable explícito, con backoff y un tope estricto.
+Aquí está la regla que más importa: **nunca reintentes a ciegas un envío o una respuesta de \`email_compose\`.** Si una llamada de envío agota el tiempo o devuelve un resultado ambiguo, un reintento ingenuo puede entregar la misma respuesta dos veces. Pasa una \`idempotency_key\` en cada envío: la llamada idéntica con la misma clave se ejecuta una sola vez en 24 horas. Tras un resultado dudoso, llama a \`email_read\` con la acción \`send_status\` y esa clave para ver si la respuesta salió, y no vuelvas a enviar hasta saberlo. Reintenta las *lecturas* sin problema; reintenta los *envíos* solo ante un error reintentable explícito, con la misma clave, backoff y un tope estricto.
 
 \`\`\`python
 def send_with_backoff(**kwargs):
+    key = "reply-" + kwargs["message_id"]   # same key on every attempt
     delay = 2
     for attempt in range(3):
         try:
-            return email_compose(action="reply", **kwargs)
+            return email_compose(action="reply", idempotency_key=key, **kwargs)
         except RateLimited as e:
             sleep(e.retry_after or delay)
             delay *= 2
         except RetryableError:
             sleep(delay)
             delay *= 2
-        # any other error: do NOT retry a send. log it, move on.
-        else:
-            break
+        # any other error leaves the loop here: do NOT retry a send. log it, move on.
     raise SendFailed(kwargs)
 \`\`\`
 
@@ -127,6 +128,8 @@ No respondas a todos. Empieza con una lista de permitidos estrecha: un alias de 
 
 La versión más segura de esto no es un autorrespondedor en absoluto: es un auto-*redactor*. El agente lee, redacta y prepara la respuesta, pero una persona aprueba el envío. MCPEmails admite borradores, así que puedes hacer que el bucle llame a \`draft\` (acción \`create\`) en lugar de \`email_compose\`, y luego enviar tú mismo los buenos. Ejecútalo en modo borrador durante una semana. Lee lo que habría enviado. Solo entonces pon en envío automático los que te merezcan confianza.
 
+La regla de envío de la bandeja decide si el bucle puede enviar siquiera. Con **Revisar antes de enviar**, cada envío de una clave de API espera en la página **Aprobaciones** a una persona con la sesión iniciada, lo que te da el paso de aprobación sin tener que programarlo. Con **Confirmar en el chat**, el primer envío se rechaza y pide una confirmación. Las respuestas desatendidas necesitan la bandeja en **Enviar automáticamente**. Para un borrador de texto fijo, una automatización con la acción **Redactar un borrador de respuesta** hace el trabajo sin código.
+
 ### Detén bucles y autorrespuestas a ti mismo
 
 Dos modos de fallo clásicos:
@@ -142,7 +145,7 @@ Dale al modelo de redacción instrucciones ajustadas y un tope de longitud. Para
 
 Si fuera a lanzar esto para una bandeja real mañana, empezaría pequeño y aburrido:
 
-1. Clave de API con \`read:email\` y \`send:email\`, acotada a una bandeja.
+1. Clave de API con \`read:email\`, \`manage:drafts\`, \`manage:folders\` y \`send:email\`, acotada a una bandeja.
 2. Sondear \`email_read(action: "list", unread: true)\` cada dos minutos.
 3. Lista de permitidos con exactamente un alias de soporte.
 4. Solo modo borrador: crea borradores, no envíes nada de forma automática.

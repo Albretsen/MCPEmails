@@ -20,7 +20,7 @@
   },
   "compare": {
     "title": "Selvhosting vs. hostet",
-    "intro": "Hele MCP-serveren og e-postverktøyene finnes i begge. Selvhosting bytter administrert bekvemmelighet mot full kontroll.",
+    "intro": "MCP-serveren og kjerneverktøyene for e-post finnes i begge. Automatiseringer, påminnelser og alt som trenger dashbordet, som godkjenning av sendinger, ligger på den hostede tjenesten. Selvhosting bytter administrert bekvemmelighet mot full kontroll.",
     "thFeature": "",
     "thSelf": "Selvhostet",
     "thHosted": "Hostet",
@@ -28,7 +28,7 @@
       {
         "feature": "Pris",
         "self": "Gratis, du kjører den",
-        "hosted": "Gratis, $9, $19 eller $29 per person"
+        "hosted": "Gratis, $9, $19 eller $39"
       },
       {
         "feature": "MCP-serveren og e-postverktøyene",
@@ -62,7 +62,7 @@
       },
       {
         "feature": "Utsender for planlagt sending",
-        "self": "Bruk din egen cron",
+        "self": "Inkludert, valgfritt",
         "hosted": "Administrert"
       },
       {

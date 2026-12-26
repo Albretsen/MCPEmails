@@ -13,8 +13,6 @@
  * sold until the switch). Every amount and date below is computed from
  * PRO_PRICE_CHANGE, never typed, so moving a number there moves every sentence.
  *
- * zh is frozen and falls back to English, as the rest of the site does.
- *
  * Wording rules: no "was", no strike-through, no "% off", no countdown, no
  * "last chance". One fact (the date and the new price) and one promise (keep
  * the current price while the subscription stays active).
@@ -35,10 +33,11 @@ const MONEY = {
   es: (n) => `$${n.replace('.', ',')}`,
   nb: (n) => `$${n.replace('.', ',')}`,
   fr: (n) => `${n.replace('.', ',')} $`,
+  zh: (n) => `$${n}`,
 };
 
 /** BCP 47 tags for the date formatter: British English writes "8 December". */
-const DATE_LOCALE = { en: 'en-GB', de: 'de-DE', pt: 'pt-BR', ja: 'ja-JP', it: 'it-IT', ko: 'ko-KR', es: 'es-ES', nb: 'nb-NO', fr: 'fr-FR' };
+const DATE_LOCALE = { en: 'en-GB', de: 'de-DE', pt: 'pt-BR', ja: 'ja-JP', it: 'it-IT', ko: 'ko-KR', es: 'es-ES', nb: 'nb-NO', fr: 'fr-FR', zh: 'zh-CN' };
 
 const COPY = {
   en: {
@@ -122,6 +121,16 @@ const COPY = {
     faqA: ({ next, nextYear, cur, curYear, switchDate }) =>
       `はい。${switchDate}から、Proの新規サブスクリプションは月額${next}または年額${nextYear}になります。それまでにProをお申し込みいただくと、サブスクリプションが有効な限り月額${cur}（または年額${curYear}）のままご利用いただけます。月払いと年払いを切り替えた場合も同じです。解約してサブスクリプションが終了した場合や、別のプランに変更した後にProに戻った場合は、その時点の料金が適用されます。すでにProをご利用中の方は、手続きは不要です。`,
   },
+  // A Chinese date ends in 日, so the word after it joins without a space.
+  zh: {
+    pricing: ({ next, nextYear, cur, curYear, switchDate, lastDate }) =>
+      `从 ${switchDate}起，新订阅 Pro 的价格是每月 ${next}（每年 ${nextYear}）。在 ${lastDate}或之前订阅，只要订阅一直有效，价格就保持每月 ${cur}（每年 ${curYear}）。`,
+    app: ({ next, cur, switchDate, lastDate }) =>
+      `从 ${switchDate}起，新订阅 Pro 的价格是每月 ${next}。在 ${lastDate}或之前订阅，订阅期间价格保持 ${cur}。`,
+    faqQ: () => 'Pro 的价格会变吗？',
+    faqA: ({ next, nextYear, cur, curYear, switchDate }) =>
+      `会。从 ${switchDate}起，新订阅 Pro 的价格是每月 ${next} 或每年 ${nextYear}。在这之前订阅 Pro，只要订阅一直有效，价格就保持每月 ${cur}（或每年 ${curYear}），在按月付款和按年付款之间切换也一样。如果取消订阅且订阅已经结束，或者换到其他套餐后再回到 Pro，就按当时的价格计算。如果你已经订阅了 Pro，不需要做任何操作。`,
+  },
 };
 
 export const PRO_PRICE_NOTICE_LOCALES = Object.freeze(Object.keys(COPY));
@@ -163,7 +172,7 @@ export function proPriceNoticeValues(locale, change = PRO_PRICE_CHANGE) {
 }
 
 /**
- * Every sentence for one locale. Unknown locales (zh) read English.
+ * Every sentence for one locale. Unknown locales read English.
  *
  * @returns {{ pricing: string, app: string, faq: { q: string, a: string } }}
  */

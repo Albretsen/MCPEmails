@@ -61,11 +61,12 @@ const CLIENT_SNIPPETS = {
 #
 # Example: claude.ai
 #   1. Go to claude.ai → Customize → Connectors
-#   2. Click "Add connector" and paste this URL:
+#   2. Click "+ Add", then "Add custom connector". Name it
+#      MCPEmails and paste this URL:
 #
 #        https://mcpemails.com/api/mcp
 #
-#   3. Click Connect and sign in with your MCPEmails account.
+#   3. Click Continue, then Add, and sign in with your MCPEmails account.
 #   4. Every tool your approved scopes allow is live immediately.
 #
 # Claude Desktop and Cursor follow the same OAuth flow when
@@ -74,21 +75,21 @@ const CLIENT_SNIPPETS = {
 {
   "mcpServers": {
     "mcpemails": {
-      "url": "https://mcpemails.com/api/mcp",
-      "auth": {
-        "type": "bearer",
-        "token": "mcpe_YOUR_KEY_HERE"
+      "command": "npx",
+      "args": ["-y", "mcpemails"],
+      "env": {
+        "MCPEMAILS_API_KEY": "mcpe_YOUR_KEY_HERE"
       }
     }
   }
 }`,
   cursor: `// .cursor/mcp.json
 {
-  "mcp": {
-    "servers": {
-      "mcpemails": {
-        "url": "https://mcpemails.com/api/mcp",
-        "bearer": "mcpe_YOUR_KEY_HERE"
+  "mcpServers": {
+    "mcpemails": {
+      "url": "https://mcpemails.com/api/mcp",
+      "headers": {
+        "Authorization": "Bearer mcpe_YOUR_KEY_HERE"
       }
     }
   }
@@ -110,7 +111,7 @@ curl -X POST https://mcpemails.com/api/mcp \\
 };
 
 /* ─── Scope styling ──────────────────────────────────────────── */
-// Each tool is gated by exactly one scope. tools/list only returns the tools
+// A badge is shown for every scope a tool's actions may need. tools/list only returns the tools
 // your key (or OAuth token) is scoped for. Colours map to the four token
 // families available in the marketing theme.
 
@@ -157,7 +158,9 @@ const TOOLS = [
     scopes: ['read:email'],
     params: [
       { name: 'provider',             type: 'enum',    required: false },
+      { name: 'service',              type: 'enum',    required: false },
       { name: 'include_capabilities', type: 'boolean', required: false },
+      { name: 'inbox',                type: 'string',  required: false },
     ],
     example: {
       request: `{
@@ -226,7 +229,6 @@ const TOOLS = [
       { name: 'offset',              type: 'integer',       required: false },
       { name: 'include_html',        type: 'boolean',       required: false },
       { name: 'include_attachments', type: 'boolean',       required: false },
-      { name: 'mark_as_read',        type: 'boolean',       required: false },
       // Paging and attachment-selector params. These have had translated copy in
       // every locale since the actions shipped, but were never listed here, so
       // the page documented a narrower email_read than the server accepts.
@@ -235,6 +237,7 @@ const TOOLS = [
       { name: 'body_max_chars',      type: 'integer',       required: false },
       { name: 'attachment_index',    type: 'integer',       required: false },
       { name: 'filename',            type: 'string',        required: false },
+      { name: 'content_id',          type: 'string',        required: false },
       { name: 'from',                type: 'string',        required: false },
       { name: 'to',                  type: 'string',        required: false },
       { name: 'cc',                  type: 'string',        required: false },
@@ -248,6 +251,8 @@ const TOOLS = [
       { name: 'before',              type: 'string (ISO date)', required: false },
       { name: 'query',               type: 'string',        required: false },
       { name: 'include_folders',     type: 'array',         required: false },
+      { name: 'idempotency_key',     type: 'string',        required: false },
+      { name: 'send_id',             type: 'string (uuid)', required: false },
     ],
     example: {
       request: `{
@@ -335,7 +340,7 @@ const TOOLS = [
     // like `folder` `action: "list"`, but tools/list no longer publishes it, so
     // it is not documented here.
     name: 'email_organize',
-    scopes: ['manage:folders'],
+    scopes: ['manage:folders', 'delete:email'],
     params: [
       { name: 'action',               type: 'enum',          required: true },
       { name: 'inbox_id',             type: 'string (uuid)', required: false },
@@ -375,7 +380,7 @@ const TOOLS = [
     // because that is the order to consider the two in: name the ids you mean,
     // and reach for the sweep only when you cannot.
     name: 'email_search_and_move',
-    scopes: ['manage:folders'],
+    scopes: ['manage:folders', 'delete:email'],
     params: [
       { name: 'inbox_id',             type: 'string (uuid)', required: false },
       { name: 'inbox',                type: 'string',        required: false },
@@ -486,6 +491,7 @@ const TOOLS = [
       { name: 'inbox',               type: 'string',        required: false },
       { name: 'message_id',          type: 'string',        required: false },
       { name: 'message_ids',         type: 'array[string]', required: false },
+      { name: 'from',                type: 'string',        required: false },
       { name: 'to',                  type: 'array[string]', required: false },
       { name: 'subject',             type: 'string',        required: false },
       { name: 'body',                type: 'string',        required: false },
@@ -493,12 +499,17 @@ const TOOLS = [
       { name: 'bcc',                 type: 'array[string]', required: false },
       { name: 'html_body',           type: 'string',        required: false },
       { name: 'reply_to',            type: 'string',        required: false },
+      { name: 'in_reply_to',         type: 'string',        required: false },
+      { name: 'references',          type: 'array[string]', required: false },
       { name: 'reply_all',           type: 'boolean',       required: false },
       { name: 'include_attachments', type: 'boolean',       required: false },
       { name: 'as_attachment',       type: 'boolean',       required: false },
       { name: 'include_signature',   type: 'boolean',       required: false },
       { name: 'attachments',         type: 'array',         required: false },
       { name: 'idempotency_key',     type: 'string',        required: false },
+      { name: 'follow_up_days',      type: 'integer',       required: false },
+      { name: 'confirmation',        type: 'string',        required: false },
+      { name: 'send_anyway',         type: 'boolean',       required: false },
     ],
     example: {
       request: `{
@@ -559,7 +570,7 @@ const TOOLS = [
   },
   {
     name: 'folder',
-    scopes: ['manage:folders'],
+    scopes: ['manage:folders', 'delete:email'],
     params: [
       { name: 'action',    type: 'enum',          required: true },
       { name: 'inbox_id',  type: 'string (uuid)', required: false },
@@ -635,8 +646,16 @@ const TOOLS = [
       { name: 'cc',       type: 'array[string]', required: false },
       { name: 'bcc',      type: 'array[string]', required: false },
       { name: 'html_body',type: 'string',        required: false },
+      { name: 'attachments', type: 'array',      required: false },
+      { name: 'files_to_attach', type: 'array[string]', required: false },
+      { name: 'filename', type: 'string',        required: false },
+      { name: 'mime_type', type: 'string',       required: false },
+      { name: 'size_bytes', type: 'integer',     required: false },
       { name: 'include_signature', type: 'boolean', required: false },
       { name: 'idempotency_key', type: 'string', required: false },
+      { name: 'follow_up_days', type: 'integer', required: false },
+      { name: 'confirmation', type: 'string',    required: false },
+      { name: 'send_anyway', type: 'boolean',    required: false },
     ],
     example: {
       request: `{
@@ -706,9 +725,13 @@ const TOOLS = [
       { name: 'bcc',               type: 'array[string]', required: false },
       { name: 'html_body',         type: 'string',        required: false },
       { name: 'reply_to',          type: 'string',        required: false },
+      { name: 'message_id',        type: 'string',        required: false },
+      { name: 'in_reply_to',       type: 'string',        required: false },
+      { name: 'references',        type: 'array[string]', required: false },
       { name: 'attachments',       type: 'array',         required: false },
       { name: 'id',                type: 'string (uuid)', required: false },
       { name: 'idempotency_key',   type: 'string',        required: false },
+      { name: 'confirmation',      type: 'string',        required: false },
     ],
     example: {
       request: `{
@@ -1109,6 +1132,7 @@ const TOOLS = [
       { name: 'inbox',                type: 'string',        required: false },
       { name: 'filter',               type: 'object',        required: false },
       { name: 'max_messages_per_run', type: 'integer',       required: false },
+      { name: 'include_past_mail',    type: 'boolean',       required: false },
       { name: 'limit',                type: 'integer',       required: false },
     ],
     example: {
@@ -1150,6 +1174,7 @@ const TOOLS = [
       { name: 'rule_action',          type: 'object',        required: false },
       { name: 'interval_minutes',     type: 'enum',          required: false },
       { name: 'max_messages_per_run', type: 'integer',       required: false },
+      { name: 'include_past_mail',    type: 'boolean',       required: false },
     ],
     example: {
       request: `{
@@ -1196,12 +1221,15 @@ const TOOLS = [
   },
   {
     name: 'contact_search',
-    scopes: ['manage:contacts'],
+    scopes: ['manage:contacts', 'read:email'],
     params: [
       { name: 'query',    type: 'string',        required: true },
+      { name: 'source',   type: 'enum',          required: false },
+      { name: 'connection_id', type: 'string',   required: false },
       { name: 'inbox_id', type: 'string (uuid)', required: false },
       { name: 'inbox',    type: 'string',        required: false },
       { name: 'limit',    type: 'integer',       required: false },
+      { name: 'offset',   type: 'integer',       required: false },
     ],
     example: {
       request: `{
@@ -1310,6 +1338,8 @@ const ERROR_CODES = [
   { code: '-32602', type: 'JSON-RPC error', whenKey: 'param', retryable: false },
   { code: '-32003', type: 'JSON-RPC error', whenKey: 'rate', retryable: true },
   { code: 'isError: true', type: 'Tool result', whenKey: 'tool', retryable: false },
+  { code: 'isError: true', type: 'Tool result', whenKey: 'confirm', retryable: true },
+  { code: 'isError: true', type: 'Tool result', whenKey: 'collision', retryable: false },
   { code: 'isError: true', type: 'Tool result', whenKey: 'cap', retryable: false },
 ];
 
@@ -1510,6 +1540,7 @@ const CONTENTS = [
   ['quickstart', 'hero.ctaQuickStart'],
   ['endpoint', 'endpoint.eyebrow'],
   ['operations', 'operations.eyebrow'],
+  ['approvals', 'approvals.eyebrow'],
   ['oauth', 'hero.ctaOAuth'],
   ['tools', 'hero.ctaTools'],
   ['automation-safety', 'hero.ctaSafety'],
@@ -1745,6 +1776,42 @@ export default function DocsClient() {
         </Panel>
       </section>
 
+      {/* Approvals: the three sending rules, who decides, where, and for how long. */}
+      <section className="section" id="approvals" style={{ paddingTop: 64, paddingBottom: 64, background: 'var(--bg-page)' }}>
+        <Panel className="container">
+          <Heading className="section-head">
+            <div className="eye-label">{t('approvals.eyebrow')}</div>
+            <h2>{t('approvals.heading')}</h2>
+            <p className="sub">{t('approvals.sub')}</p>
+          </Heading>
+
+          <div className="docs-endpoint-card" style={{ marginBottom: 28 }}>
+            <h3 style={{ margin: 0, fontFamily: 'var(--font-sans)', fontSize: 16, color: 'var(--fg-1)' }}>
+              {t('approvals.rules.heading')}
+            </h3>
+            {['review', 'chat', 'auto'].map((key) => (
+              <div className="docs-info-row" key={key}>
+                <MIcon name="check" size={14} color="var(--mint-600)" />
+                <span>{t.rich(`approvals.rules.${key}`, RICH)}</span>
+              </div>
+            ))}
+          </div>
+
+          <div className="docs-endpoint-grid">
+            {['set', 'who', 'where', 'expiry', 'forwards', 'outside', 'holds', 'api'].map((key) => (
+              <div className="docs-endpoint-card" key={key}>
+                <h3 style={{ margin: 0, fontFamily: 'var(--font-sans)', fontSize: 16, color: 'var(--fg-1)' }}>
+                  {t(`approvals.items.${key}.heading`)}
+                </h3>
+                <p style={{ margin: '8px 0 0', fontFamily: 'var(--font-sans)', fontSize: 14, color: 'var(--fg-3)', lineHeight: 1.6 }}>
+                  {t.rich(`approvals.items.${key}.body`, RICH)}
+                </p>
+              </div>
+            ))}
+          </div>
+        </Panel>
+      </section>
+
       {/* OAuth connection */}
       <section className="section" id="oauth" style={{ paddingTop: 64, paddingBottom: 64 }}>
         <Panel className="container">
@@ -1933,8 +2000,46 @@ export default function DocsClient() {
   "jsonrpc": "2.0",
   "id": 2,
   "result": {
-    "content": [{ "type": "text", "text": "Inbox not found or not accessible." }],
+    "content": [{ "type": "text", "text": "No inbox matches the given inbox_id/inbox. Nothing was done. ..." }],
+    "structuredContent": { "error": "inbox_not_found" },
     "isError": true
+  }
+}
+
+// Held send: NOT an error. The inbox's sending rule, the workspace rule for
+// outside recipients or a safety hold kept it for a person to approve.
+// Nothing has left. Do not send it again.
+{
+  "jsonrpc": "2.0",
+  "id": 5,
+  "result": {
+    "structuredContent": {
+      "status": "pending_approval",
+      "approval_id": "0d9b6f3e-52c1-4a7e-8f10-3b2c9a6d1e44",
+      "inbox_id": "3f7a8b2c-1d4e-5f6a-7b8c-9d0e1f2a3b4c",
+      "review_url": "https://mcpemails.com/approvals/0d9b6f3e-52c1-4a7e-8f10-3b2c9a6d1e44",
+      "message": "This email has not been sent. Approve it in the MCPEmails dashboard."
+    }
+  }
+}
+
+// Confirm in chat: the first send is refused and nothing is sent. After the
+// user's yes, repeat the identical call with "confirmation" set to the code,
+// at least 5 seconds and at most 30 minutes later.
+{
+  "jsonrpc": "2.0",
+  "id": 6,
+  "result": {
+    "content": [{ "type": "text", "text": "email_send: not sent. ..." }],
+    "isError": true,
+    "_meta": {
+      "com.mcpemails/chat_confirmation": {
+        "error_code": "chat_confirmation_required",
+        "retryable": true,
+        "verdict": "missing",
+        "confirmation": "c1...."
+      }
+    }
   }
 }
 

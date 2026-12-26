@@ -48,7 +48,7 @@ https://mcpemails.com/api/mcp
 - **Der Agent weiß, welches Postfach welches ist.** Er ruft \`inbox_list\` auf und erhält jede verbundene Adresse mit ihrem Anzeigenamen. Jedes andere Tool nennt das Postfach, mit dem es arbeitet, Sie sagen also einfach „in vertrieb@“.
 - **Antworten gehen von der richtigen Adresse raus.** Jedes Postfach sendet über seinen eigenen Anbieter oder SMTP-Server, mit eigenem Absendernamen und eigener Signatur. Eine Antwort in einem Verlauf in support@ geht von support@ raus.
 
-E-Mails werden für jede Anfrage live abgerufen und nicht gespeichert. Die einzige Ausnahme ist eine Nachricht, die Sie für später planen: Sie wird bis zum Versand vorgehalten.
+Die E-Mails, die ein Assistent liest, werden für jede Anfrage live abgerufen und nicht gespeichert. Aufbewahrt wird, was warten muss oder was eine von Ihnen eingeschaltete Funktion braucht, etwa eine Nachricht, die Sie für später planen, oder ein Versand, der auf Ihre Freigabe wartet.
 
 ## Die Postfächer verbinden
 
@@ -73,6 +73,8 @@ Der Free-Tarif von Claude erlaubt einen benutzerdefinierten Konnektor, Pro und M
 
 Jedes verbundene Postfach ist jetzt verfügbar. Details stehen in der [Anleitung für Claude](/blog/connect-claude-to-email).
 
+Für zwei geschäftliche Outlook-Konten lesen Sie [mehrere Microsoft 365-Konten mit Claude verbinden](/blog/multiple-microsoft-365-accounts-in-claude). Die Anleitung enthält einen Test für jede Adresse und einen eigenen Weg für delegierte Postfächer.
+
 ## In ChatGPT hinzufügen
 
 **Am schnellsten: das Plugin-Verzeichnis.** Seit dem 16. November 2026 ist MCPEmails im Plugin-Verzeichnis von ChatGPT als **Any Mailbox** gelistet. Öffnen Sie in ChatGPT **Plugins**, suchen Sie nach Any Mailbox, klicken Sie auf **Install plugin** und dann auf **Connect**, und melden Sie sich bei MCPEmails an. Any Mailbox lässt sich in jedem ChatGPT-Tarif installieren, auch in Free, Go und Plus. In einem Business- oder Enterprise-Workspace muss ein Admin das Plugin möglicherweise erst freigeben. Erlaubt Ihr Workspace es nicht, fügen Sie mit den folgenden Schritten einen benutzerdefinierten MCP-Server hinzu.
@@ -94,11 +96,11 @@ Die [Anleitung für ChatGPT](/blog/connect-chatgpt-to-email) behandelt die Menü
 
 > Entwerfen Sie von support@ eine Antwort auf die neueste Beschwerde zur Lieferung. Zeigen Sie sie mir, bevor Sie sie senden.
 
-Ein Aufruf erreicht ein Postfach. „Alle Postfächer durchsuchen“ heißt also, dass der Agent die Suche einmal pro Postfach ausführt und die Antworten zusammenführt. Bitten Sie um eine gemeinsame Liste, sonst bekommen Sie einen Bericht pro Konto. [Mehrere E-Mail-Konten mit KI verwalten](/blog/manage-multiple-email-accounts-with-ai) geht tiefer auf Berechtigungen, Absenderidentität und die Prüfung pro Postfach ein.
+In Pro und Business kann ein Aufruf alle Postfächer auf einmal durchsuchen. In Free und Personal erreicht ein Aufruf ein Postfach. „Alle Postfächer durchsuchen“ heißt dann, dass der Agent die Suche einmal pro Postfach ausführt und die Antworten zusammenführt. Bitten Sie um eine gemeinsame Liste, sonst bekommen Sie womöglich einen Bericht pro Konto. [Mehrere E-Mail-Konten mit KI verwalten](/blog/manage-multiple-email-accounts-with-ai) geht tiefer auf Berechtigungen, Absenderidentität und die Prüfung pro Postfach ein.
 
 ## Ein Mensch bleibt am Senden-Knopf
 
-Schalten Sie für ein Postfach **Vor dem Senden prüfen** ein, und jedes Senden, Antworten, Weiterleiten, Senden eines Entwurfs und geplante Senden aus diesem Postfach wartet im Dashboard auf Ihre Freigabe. Die Einstellung gilt pro Postfach: Das Rechnungspostfach kann zurückgehalten werden, während Ihr eigenes frei sendet. Sie ist in jedem Tarif enthalten, auch in Free. Siehe [Freigabe durch einen Menschen für KI-E-Mails](/blog/approve-ai-agent-email-sends).
+Stellen Sie die **Versandregel** eines Postfachs auf **Vor dem Senden prüfen**, und jedes Senden, Antworten, Weiterleiten, Senden eines Entwurfs und geplante Senden aus diesem Postfach wartet auf die Freigabe durch eine angemeldete Person: auf der Seite **Freigaben** im Dashboard, über die Freigabe-E-Mail oder in der MCPEmails-App auf dem Smartphone. Die Einstellung gilt pro Postfach: Das Rechnungspostfach kann zurückgehalten werden, während Ihr eigenes frei sendet. Sie ist in jedem Tarif enthalten, auch in Free. Siehe [Freigabe durch einen Menschen für KI-E-Mails](/blog/approve-ai-agent-email-sends).
 
 ## Wie viele Postfächer jeder Tarif verbindet
 
@@ -108,6 +110,8 @@ Schalten Sie für ein Postfach **Vor dem Senden prüfen** ein, und jedes Senden,
 - **Business:** ein Kontingent enthaltener Postfächer mit einem Preis pro weiterem Postfach, und für den Fall, dass eine zweite Person einen eigenen Login braucht.
 
 Eine Firma mit info@, vertrieb@ und rechnungen@ plus Ihrer eigenen Adresse hat vier Postfächer, womit Sie bei Pro landen. Aktuelle Postfachzahlen und Preise stehen auf der [Preisseite](/pricing), und [MCPEmails für Unternehmen](/for/business) zeigt, wie eine Person alle Firmenpostfächer mit einem Agenten betreut.
+
+Wenn zwei Personen support@ beantworten, [geben Sie jeder Person eigene Berechtigungen für das Postfach](/blog/shared-inbox-chatgpt-claude).
 
 ## FAQ
 
@@ -127,7 +131,7 @@ Nein. Eine Konnektor-URL deckt alle Postfächer in Ihrem MCPEmails-Workspace ab,
 Ja. Jedes Postfach sendet über seinen eigenen Anbieter oder Mailserver mit eigenem Anzeigenamen und eigener Signatur. Um bei einem IMAP-Postfach von einer anderen Adresse zu senden, fügen Sie diese in den Einstellungen des Postfachs im Dashboard hinzu und bestätigen sie mit dem Code, der an diese Adresse gesendet wird. Outlook sendet von der verbundenen Adresse, und eine nicht bestätigte Absenderadresse wird abgelehnt.
 
 **Werden die E-Mails aus all diesen Konten gespeichert?**
-Nein. Nachrichteninhalte werden bei jeder Anfrage live von Ihrem Anbieter abgerufen und verworfen. Gespeichert wird die verschlüsselte Zugangsberechtigung für jedes Postfach. Siehe [Sicherheit](/security).
+Die E-Mails, die ein Assistent liest, nicht: Sie werden bei jeder Anfrage live von Ihrem Anbieter abgerufen und verworfen. Gespeichert werden die verschlüsselte Zugangsberechtigung für jedes Postfach und das, was eine von Ihnen eingeschaltete Funktion braucht, etwa eine geplante Nachricht. Siehe [Sicherheit](/security).
 
 ## Nächster Schritt
 

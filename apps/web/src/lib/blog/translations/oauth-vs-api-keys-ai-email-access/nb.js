@@ -8,7 +8,7 @@ Dette er ikke en avveining mellom sikkerhet og bekvemmelighet der du ofrer det e
 
 ## Anbefalingen på 30 sekunder
 
-Bruk **OAuth** når MCP-klienten din støtter det. Det dekker claude.ai, Claude Desktop og Cursor i dag. Du limer inn én URL, logger inn, godkjenner scopene, og du er ferdig. Ingen hemmelighet å kopiere, ingen hemmelighet å lagre, ingen hemmelighet å lekke.
+Bruk **OAuth** når MCP-klienten din støtter det. Det dekker claude.ai, Claude Desktop, Cursor og VS Code i dag. Du limer inn én URL, logger inn, godkjenner scopene, og du er ferdig. Ingen hemmelighet å kopiere, ingen hemmelighet å lagre, ingen hemmelighet å lekke.
 
 Bruk en **API-nøkkel** når klienten din ikke har noen OAuth-flyt. Cline, JetBrains AI-assistenten, en Python-cron-jobb, et shell-skript som sender JSON-RPC over cURL: disse trenger en bearer-token. Du lager én i dashbordet, scoper den, kopierer den én gang, og sender den i \`Authorization\`-headeren.
 
@@ -18,7 +18,7 @@ Hvis begge er alternativer for samme klient, velg OAuth. Færre hemmeligheter i 
 
 OAuth er veien uten nøkkel. I stedet for at du genererer en legitimasjon og limer den inn et sted, forhandler klienten og serveren frem en direkte, og token-en lever inne i klienten i stedet for i en konfigurasjonsfil du må forvalte.
 
-I claude.ai er flyten: **Customize → Connectors → Add connector → lim inn URL-en → Connect → logg inn og godkjenn.** URL-en er MCP-endepunktet, \`https://mcpemails.com/api/mcp\`. Etter at du har godkjent, har agenten tilgang og du rørte aldri en hemmelighet.
+I claude.ai er flyten: **Customize → Connectors → + Add → Add custom connector → lim inn URL-en → Continue → Add → logg inn og godkjenn.** URL-en er MCP-endepunktet, \`https://mcpemails.com/api/mcp\`. Etter at du har godkjent, har agenten tilgang og du rørte aldri en hemmelighet.
 
 Under panseret er det standard, moderne OAuth:
 
@@ -33,7 +33,7 @@ Den praktiske fordelen: token-en dukker aldri opp som en ren tekststreng du ved 
 
 Noen klienter snakker ikke OAuth. Det er ikke et stikk mot dem. Cline, JetBrains, og alt du skriver selv forventer rett og slett en bearer-token, som er den eldre og helt greie måten å autentisere en maskin på.
 
-Du lager én i **Dashboard → API Keys**:
+Du lager én i **Dashbord → API-nøkler**:
 
 1. Gi nøkkelen et navn du kjenner igjen senere (\`cline-laptop\`, \`triage-cron\`).
 2. Velg scopene: start med \`read:email\`, legg til \`send:email\` bare hvis den må sende, og scopene for mapper, sletting, utkast, kontakter, planlegging og automatiseringer bare hvis jobben trenger dem.
@@ -76,7 +76,7 @@ Klienten din er claude.ai, Claude Desktop eller Cursor. Du vil ha null hemmeligh
 
 Klienten din har ingen OAuth-støtte: Cline, JetBrains, OpenAI-stil-verktøykjørerne, eller din egen kode. Du skripter mot endepunktet med cURL eller et lite program. Du trenger en stabil legitimasjon som en hodeløs prosess kan bruke uten at et menneske klikker seg gjennom en samtykkeskjerm. En scopet nøkkel er akkurat riktig her, og det finnes en full gjennomgang for [Cursor-, Cline- og VS Code-klientene](/blog/email-for-ai-agents-cursor-cline-vscode).
 
-Én ting til som er sant uansett hva du velger: rategrenser. Hvert arbeidsområde har et tak per minutt satt av planen (se [priser](/pricing)), og hver API-nøkkel får minutt-, time- og døgnvinduer dimensjonert etter planen, så én nøkkel kan bruke hele taket, og flere nøkler deler det. Når du treffer en grense gir serveren tilbake en \`retry_after\`-verdi i sekunder. Respekter den, og prøv aldri en \`email_compose\`-sending blindt på nytt, for da kommer du til å sende dobbelt.
+Én ting til som er sant uansett hva du velger: rategrenser. Hvert arbeidsområde har et tak per minutt satt av planen (se [priser](/pricing)), og hver API-nøkkel får minutt-, time- og døgnvinduer dimensjonert etter planen, så én nøkkel kan bruke hele taket, og flere nøkler deler det. Når du treffer en grense gir serveren tilbake en \`retry_after\`-verdi i sekunder. Respekter den, og prøv aldri en \`email_compose\`-sending blindt på nytt, for da kommer du til å sende dobbelt: spør \`email_read\` med handlingen \`send_status\` om den gikk ut.
 
 ## Konklusjonen
 

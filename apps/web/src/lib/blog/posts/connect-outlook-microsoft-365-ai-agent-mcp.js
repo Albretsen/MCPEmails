@@ -7,7 +7,7 @@ const post = {
   coverAlt: 'Connecting Outlook and Microsoft 365 to an AI agent over MCP',
   authorId: 'asgeir',
   publishedAt: "2026-05-18T09:00:00.000Z",
-  updatedAt: "2026-12-15T00:00:00.000Z",
+  updatedAt: "2026-12-26T00:00:00.000Z",
   tags: ['Outlook', 'Tutorial', 'MCP', 'AI agents'],
   featured: false,
   content: `To connect an Outlook or Microsoft 365 mailbox to your AI agent, you add the inbox in the MCPEmails dashboard with **Sign in with Microsoft**, then point your agent at one MCP endpoint. There is no app password, no IMAP or SMTP settings, no Azure portal and no Graph server of your own. A personal Outlook.com account connects in a couple of minutes. A work or school Microsoft 365 account often needs one extra step first: an IT admin approves the app once for the whole organisation.
@@ -37,7 +37,7 @@ Two parts: connect the mailbox, then connect the agent. They are separate on pur
 4. Sign in with your Microsoft account and complete MFA if your account uses it.
 5. Review the consent screen and approve. Microsoft shows the app as coming from a verified publisher, and it asks for permission to read and write your mail, send mail as you, and keep access until you disconnect.
 
-MCPEmails stores the resulting OAuth token encrypted and nothing else about your mailbox. You never type your Microsoft password into MCPEmails, and there is no app password to generate. That is the main difference from the IMAP providers: [iCloud, Fastmail, and generic IMAP mailboxes](/blog/connect-icloud-fastmail-imap-to-claude) use an app-specific password instead (Fastmail also has its own sign-in).
+MCPEmails stores the resulting OAuth token encrypted, not a copy of your mailbox. You never type your Microsoft password into MCPEmails, and there is no app password to generate. That is the main difference from the IMAP providers: [iCloud, Fastmail, and generic IMAP mailboxes](/blog/connect-icloud-fastmail-imap-to-claude) use an app-specific password instead (Fastmail also has its own sign-in).
 
 ### If your organisation has to approve the app first
 
@@ -55,11 +55,15 @@ Your admin approves the app for the organisation, and each person still signs in
 
 Some Microsoft accounts have no Exchange Online mailbox, for example an admin account without an Exchange licence, or an organisation whose mail is hosted somewhere else. MCPEmails refuses those accounts because there is nothing to connect, and tells you so. If your mail actually lives on another server, connect the address with IMAP instead.
 
+### If it is a shared or delegated mailbox
+
+A shared mailbox has no sign-in of its own, so you connect it through yours. Go to **Inboxes → Connect Inbox**, pick **Outlook**, tick **Shared or delegated mailbox**, enter the mailbox's address, click **Connect with Microsoft** and sign in with your own work account. You need Full Access to read the mailbox, and Send As or Send on Behalf to send from it. An admin approval given earlier for ordinary mailboxes does not cover shared ones: tick the box first, then send your admin the new approval link.
+
 ### Step 2: Connect your agent
 
 You connect a client once, and the same setup works for every inbox on your account. For OAuth-capable clients (claude.ai, Claude Desktop, Cursor), in claude.ai it is:
 
-**Customize → Connectors → Add connector → paste the URL → Connect → sign in & approve.**
+**Customize → Connectors → + Add → Add custom connector → paste the URL → Continue → Add → sign in & approve.**
 
 The endpoint is:
 
@@ -67,9 +71,9 @@ The endpoint is:
 https://mcpemails.com/api/mcp
 \`\`\`
 
-When you click Connect, you sign in to your MCPEmails account and pick the access on our consent screen: **Read-only**, **Standard** (adds sending and drafts), **Full access** (adds scheduling, folders and deleting), or **Custom** to switch permissions on one by one. No API key changes hands.
+When you click **Add**, you sign in to your MCPEmails account and pick the access on our consent screen: **Read-only**, **Standard** (adds sending and drafts), **Full access** (adds scheduling, folders and deleting), or **Custom** to switch permissions on one by one. No API key changes hands.
 
-For clients that do not speak OAuth (Cline, JetBrains plugins, your own scripts, raw cURL), generate a scoped key in **Dashboard → API Keys** and send it as \`Authorization: Bearer <api-key>\`. The full walk-through for those clients lives in [email for AI agents in Cursor, Cline, and VS Code](/blog/email-for-ai-agents-cursor-cline-vscode). If you are weighing the two approaches, [OAuth vs API keys for AI email access](/blog/oauth-vs-api-keys-ai-email-access) lays out the trade-offs.
+For clients that do not speak OAuth (Cline, JetBrains plugins, your own scripts, raw cURL), generate a scoped key in **Dashboard → API Keys** and send it as \`Authorization: Bearer YOUR_API_KEY\`. The full walk-through for those clients lives in [email for AI agents in Cursor, Cline, and VS Code](/blog/email-for-ai-agents-cursor-cline-vscode). If you are weighing the two approaches, [OAuth vs API keys for AI email access](/blog/oauth-vs-api-keys-ai-email-access) lays out the trade-offs.
 
 Using two separate work sign-ins? Follow [multiple Microsoft 365 accounts in Claude](/blog/multiple-microsoft-365-accounts-in-claude) to test each address and troubleshoot a missing mailbox.
 

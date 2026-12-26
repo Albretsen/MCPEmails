@@ -23,7 +23,7 @@
     "meta0": "1 caixa de entrada grátis, para sempre",
     "meta1": "A senha da sua caixa de correio, sem configurar OAuth",
     "meta2": "E-mails buscados ao vivo, nunca armazenados",
-    "answer": "O Claude não acessa a Hostinger sozinho. O MCPEmails é um servidor MCP hospedado que faz essa conexão via IMAP usando a senha da sua caixa de correio, para que o Claude, o Cursor ou qualquer cliente MCP possa ler, pesquisar, enviar e organizar esses e-mails. A configuração leva poucos minutos e uma caixa de entrada é grátis."
+    "answer": "O Claude não acessa a Hostinger sozinho. O MCPEmails é um servidor MCP hospedado que faz essa conexão via IMAP em imap.hostinger.com na porta 993, com SMTP em smtp.hostinger.com na 465, usando seu endereço completo e a senha da caixa de correio, para que o Claude, o Cursor ou qualquer cliente MCP possa ler, pesquisar, enviar e organizar esses e-mails. Os planos Business e Enterprise Email rodam na Titan e usam imap.titan.email e smtp.titan.email; o hPanel mostra qual é o seu caso em Emails, Manage, Connect Apps & Devices. A configuração leva poucos minutos e uma caixa de entrada é grátis."
   },
   "method": {
     "title": "Como a Hostinger se conecta: IMAP e a senha da sua caixa de correio",
@@ -36,7 +36,7 @@
     },
     {
       "h": "Pegue a senha da sua caixa de correio na Hostinger",
-      "p": "No hPanel, abra Emails, escolha o endereço e defina ou redefina a senha dele. É com essa senha que o MCPEmails faz a autenticação."
+      "p": "No hPanel, abra Emails, clique em Manage ao lado do domínio e defina ou redefina a senha do endereço. É com essa senha que o MCPEmails faz a autenticação. Connect Apps & Devices, na mesma barra lateral, mostra os nomes dos servidores da plataforma em que a caixa está."
     },
     {
       "h": "Cole a senha no MCPEmails",

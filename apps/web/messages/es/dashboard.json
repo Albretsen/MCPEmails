@@ -928,7 +928,7 @@
     "recipientRule": {
       "advanced": "Avanzado",
       "title": "Dominios de destinatario permitidos",
-      "help": "Los correos a cualquier persona fuera de estos dominios esperan a que un propietario o administrador los apruebe. Separa los dominios con comas. Cada subdominio necesita su propia entrada. Déjalo vacío para permitir cualquier destinatario.",
+      "help": "Los correos a cualquier persona fuera de estos dominios esperan aprobación: de un propietario o administrador en un buzón de empresa, o del propietario del buzón en uno privado. Separa los dominios con comas. Cada subdominio necesita su propia entrada. Déjalo vacío para permitir cualquier destinatario.",
       "placeholder": "ejemplo.com, socio.com",
       "save": "Guardar",
       "saving": "Guardando…",
@@ -1505,7 +1505,7 @@
       "bodyTitle": "Mensaje",
       "bodyTruncated": "Este mensaje supera los 64 KB y se ha recortado aquí. Ábrelo en el panel para leerlo completo.",
       "bodyWithheldRole": "El texto del mensaje se muestra a propietarios, administradores y miembros del espacio. Tu rol solo puede revisar los datos de entrega.",
-      "bodyWithheldPrivate": "Este envío sale del buzón privado de otra persona, así que su contenido está oculto. Aun así puedes aprobarlo o rechazarlo.",
+      "bodyWithheldPrivate": "Este envío sale de un buzón de empresa que no está compartido contigo, así que su contenido está oculto. Aun así puedes aprobarlo o rechazarlo.",
       "link": {
         "dead": "Este enlace ya no funciona. Abre el envío para decidirlo.",
         "intentApprove": "Elegiste Aprobar. Revisa el envío y pulsa Aprobar para confirmar.",
@@ -1646,7 +1646,7 @@
       "approveAndSend": "Aprobar y enviar",
       "approveSub": "Al aprobarlo, el correo quedará en cola para su envío inmediato.",
       "approvedToast": "Correo aprobado y en cola para su envío.",
-      "privateHidden": "Oculto (buzón privado)",
+      "privateHidden": "Oculto (no compartido contigo)",
       "settingsTitle": "Ajustes",
       "settingsReadOnly": "Solo un propietario o administrador puede cambiar esto.",
       "settingHelp": "Cómo funciona",
@@ -2091,15 +2091,15 @@
     "approvalHelp": {
       "title": "Cómo funciona la aprobación",
       "step1": "Cuando esta automatización encuentra un correo que coincide, no se envía nada. Se añade un reenvío en Aprobaciones.",
-      "step2": "Un propietario o administrador abre Aprobaciones, revisa el correo y la dirección, y lo aprueba o lo rechaza.",
-      "step3": "Solo se envía un reenvío aprobado. Espera 7 días. Si nadie lo aprueba antes, caduca y no se envía.",
+      "step2": "Un propietario o administrador, o el propietario del buzón si es privado, abre Aprobaciones, revisa el correo y la dirección, y lo aprueba o lo rechaza.",
+      "step3": "Solo se envía un reenvío aprobado. Espera al menos 7 días. Si nadie lo aprueba a tiempo, caduca y no se envía.",
       "open": "Abrir Aprobaciones",
       "close": "Cerrar"
     },
     "sentence": {
       "title": "Qué hará:",
       "search": "{cadence}, MCPEmails revisa {mailbox} en busca de correo {conditions}.",
-      "forward": "Cada coincidencia espera a que un propietario o administrador la apruebe, y solo entonces va a {address}.",
+      "forward": "Cada coincidencia espera aprobación, y solo entonces va a {address}.",
       "move": "Cada coincidencia se mueve a {folder}.",
       "label": "Cada coincidencia recibe la etiqueta {label}.",
       "markRead": "Cada coincidencia se marca como leída.",

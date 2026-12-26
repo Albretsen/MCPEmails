@@ -99,7 +99,7 @@ O Claude trabalha com a cópia de cada conta que fica no servidor, que é a cóp
 - **As caixas "No Meu Mac" não ficam visíveis.** A Apple as guarda só no Mac em que você as criou, então nenhuma conexão com o servidor consegue vê-las. Mova o que o Claude precisa encontrar para uma caixa dentro da conta.
 - **Contas POP podem estar incompletas.** Uma conta que o Apple Mail usa via POP pode ter removido e-mails antigos do servidor depois de baixá-los para o Mac. O MCPEmails conecta via IMAP, então o Claude só alcança o que ainda está no servidor.
 
-Os e-mails são buscados ao vivo no seu provedor a cada solicitação e não são armazenados pelo MCPEmails. A única exceção é uma mensagem que você agenda para mais tarde, que fica guardada até ser enviada.
+Os e-mails são buscados ao vivo no seu provedor a cada solicitação e não são armazenados pelo MCPEmails. As exceções são o que um recurso precisa guardar, como uma mensagem que você agenda para mais tarde ou um envio aguardando aprovação, e os poucos dados que os lembretes e o histórico de execuções das automações mantêm.
 
 ## Calendário da Apple e Calendário do iCloud
 
@@ -147,7 +147,7 @@ O iCloud só aceita uma senha específica de app vinda de outros apps. Gere uma 
 Não. Essas caixas existem só no seu Mac. Mova as mensagens para uma caixa dentro da sua conta do iCloud ou de outro provedor, e o Claude poderá vê-las.
 
 **Meus e-mails ficam armazenados?**
-Não. Cada solicitação busca os e-mails ao vivo no seu provedor e os descarta. As exceções são as mensagens que você agenda, guardadas até serem enviadas, e a credencial criptografada de cada conta, que o MCPEmails mantém. O passo a passo completo para cada provedor está no [guia para conectar o Claude ao e-mail](/blog/connect-claude-to-email).
+Não. Cada solicitação busca os e-mails ao vivo no seu provedor e os descarta. O que o MCPEmails guarda é a credencial criptografada de cada conta, além do que um recurso que você usa precisa, como uma mensagem agendada, um envio aguardando aprovação ou o histórico de execuções das automações. O passo a passo completo para cada provedor está no [guia para conectar o Claude ao e-mail](/blog/connect-claude-to-email).
 
 ## Próximo passo
 

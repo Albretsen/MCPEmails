@@ -187,10 +187,9 @@ export const PINNED_RELATED = {
  * has to degrade into a wider net rather than into nothing.
  *
  * With `locale`, only providers whose page exists in that locale are linked.
- * A frozen locale (zh, see src/i18n/locale-policy.mjs) may lack newer
- * providers, and the page links its siblings with the locale prefix, so an
- * unfiltered list would put a 404 on a localized page. Without `locale` the
- * list is not filtered.
+ * A scoped locale (src/i18n/locale-policy.mjs) may lack some providers, and the
+ * page links its siblings with the locale prefix, so an unfiltered list would
+ * put a 404 on a localized page. Without `locale` the list is not filtered.
  */
 export function relatedProviders(slug, limit = 6, now = new Date(), locale = null) {
   const self = getProvider(slug);

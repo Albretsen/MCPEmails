@@ -276,7 +276,7 @@
     "authHelpOwnDomainWhere": "La password di una casella si imposta o si reimposta dove il tuo provider di hosting elenca i tuoi indirizzi email. In cPanel è Account email, poi Gestisci. In Plesk è Account di posta.",
     "appPasswordTryAnyway": "Se hai la certezza che sia giusta, premi di nuovo Collega per inviarla.",
     "appPasswordStepsIcloud": "Apple la chiama password specifica per l'app. Accedi su account.apple.com, apri Accesso e sicurezza, poi Password specifiche per le app, e generane una. Sono 16 lettere minuscole, mostrate in quattro gruppi.",
-    "appPasswordStepsYahoo": "Yahoo la chiama password per le app. Apri Account Security (Sicurezza dell'account), poi Generate app password (Genera password per l'app). Sono 16 lettere minuscole senza spazi.",
+    "appPasswordStepsYahoo": "Yahoo la chiama password per le app. Apri Account Security (Sicurezza dell'account), e scegli Create app password (Crea password per le app) sotto External connections (Connessioni esterne). Sono 16 lettere minuscole senza spazi.",
     "appPasswordStepsZoho": "Zoho la chiama password specifica per l'applicazione: la trovi in Zoho Account, sotto Security (Sicurezza). Deve essere attivo anche l'accesso IMAP nelle impostazioni di Zoho Mail, che di default è disattivato.",
     "appPasswordStepsYandex": "Yandex la chiama password per le app. Attiva prima IMAP e le password per le app nelle impostazioni di Yandex Mail, poi crea una password per le app di tipo Mail in Yandex ID, sotto Security (Sicurezza). Sono 16 lettere minuscole.",
     "appPasswordStepsFastmail": "Fastmail la chiama password per le app. Apri Settings, poi Privacy and Security, poi App Passwords, e creane una con accesso alla posta. Sono 16 caratteri minuscoli.",

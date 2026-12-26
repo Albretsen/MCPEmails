@@ -276,7 +276,7 @@
     "authHelpOwnDomainWhere": "Du setter eller tilbakestiller et postkassepassord der leverandøren lister opp e-postadressene dine. I cPanel er det Email Accounts, så Manage. I Plesk er det Mail Accounts.",
     "appPasswordTryAnyway": "Er du sikker på at det stemmer? Trykk Koble til en gang til for å sende det.",
     "appPasswordStepsIcloud": "Apple kaller det et app-spesifikt passord. Logg inn på account.apple.com, åpne Pålogging og sikkerhet, så App-spesifikke passord, og generer ett. Det er 16 små bokstaver, vist i fire grupper.",
-    "appPasswordStepsYahoo": "Yahoo kaller det et app-passord. Åpne Kontosikkerhet, så Generer app-passord. Det er 16 små bokstaver uten mellomrom.",
+    "appPasswordStepsYahoo": "Yahoo kaller det et app-passord. Åpne Kontosikkerhet og velg Opprett app-passord under Eksterne tilkoblinger. Det er 16 små bokstaver uten mellomrom.",
     "appPasswordStepsZoho": "Zoho kaller det et applikasjonsspesifikt passord, i Zoho-kontoen under Sikkerhet. IMAP-tilgang må også være slått på i innstillingene til Zoho Mail; den er av som standard.",
     "appPasswordStepsYandex": "Yandex kaller det et app-passord. Slå først på IMAP og app-passord i innstillingene til Yandex Mail, og lag så et app-passord for Mail i Yandex ID under Sikkerhet. Det er 16 små bokstaver.",
     "appPasswordStepsFastmail": "Fastmail kaller det et app-passord. Åpne Settings, så Privacy and Security, så App Passwords, og lag ett med tilgang til e-post. Det er 16 tegn med små bokstaver.",

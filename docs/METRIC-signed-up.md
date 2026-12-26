@@ -40,8 +40,9 @@ cannot celebrate.
 - **Ours excluded.** Ten accounts are the founder's own, the synthetic monitor,
   the reviewer demo mailbox and test signups. Counting them is flattering and
   false, and the flattery grows every time we add a test account.
-- **Nothing about deletion.** There is no user-deletion path that removes the
-  row, so the number only goes up. That is what makes it safe to celebrate: a
+- **Nothing about deletion.** Erasing a deleted account removes its row in
+  `public.users`, but `signup_scoreboard()` also counts `deleted_account_tally`,
+  so the number only goes up. That is what makes it safe to celebrate: a
   milestone that can be un-passed is not a milestone.
 
 ## Where the list of "ours" lives

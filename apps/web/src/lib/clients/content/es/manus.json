@@ -23,12 +23,12 @@
   },
   "method": {
     "title": "Cómo se conecta Manus: OAuth, sin clave de API",
-    "body": "Manus lee nuestros metadatos OAuth desde la URL del servidor y se registra solo mediante <b>registro dinámico de clientes RFC 7591</b>, así que deja vacíos el client ID y el secreto de OAuth en Advanced settings. Al hacer clic en Connect se abre la pantalla de consentimiento de MCPEmails y apruebas los permisos y las bandejas que Manus puede usar. La conexión aparece en Dashboard, API Keys, donde puedes revocarla."
+    "body": "Manus lee nuestros metadatos OAuth desde la URL del servidor y se registra solo mediante <b>registro dinámico de clientes RFC 7591</b>, así que deja vacíos el client ID y el secreto de OAuth en Advanced settings. Al hacer clic en Connect se abre la pantalla de consentimiento de MCPEmails y apruebas los permisos y las bandejas que Manus puede usar. La conexión aparece en Panel, Claves de API, donde puedes revocarla."
   },
   "setup": [
     {
       "h": "Crea una cuenta gratis y conecta un buzón",
-      "p": "Regístrate en mcpemails.com, sin tarjeta, y conecta tu buzón en Dashboard, Inboxes. Una bandeja es gratis, para siempre."
+      "p": "Regístrate en mcpemails.com, sin tarjeta, y conecta tu buzón en Panel, Bandejas de entrada. Una bandeja es gratis, para siempre."
     },
     {
       "h": "Añade MCPEmails por URL",
@@ -69,7 +69,7 @@
     },
     {
       "q": "¿Qué buzones puede alcanzar?",
-      "a": "Outlook.com y Microsoft 365 con el inicio de sesión de Microsoft, donde una cuenta del trabajo puede necesitar que un administrador de TI apruebe la aplicación una vez; Gmail, iCloud, Fastmail (o iniciando sesión con Fastmail), Yahoo, Zoho y Yandex con una contraseña de aplicación; y cualquier otro buzón que hable IMAP y SMTP en los puertos estándar. El asistente llama primero a inbox_list para descubrir cada buzón conectado y su id."
+      "a": "Outlook.com y Microsoft 365 con el inicio de sesión de Microsoft, donde una cuenta del trabajo puede necesitar que un administrador de TI apruebe la aplicación una vez; Gmail, iCloud, Yahoo y Yandex con una contraseña de aplicación; Fastmail y Zoho con su propio inicio de sesión o con una contraseña de aplicación; y cualquier otro buzón que hable IMAP y SMTP en los puertos estándar. El asistente llama primero a inbox_list para descubrir cada buzón conectado y su id."
     },
     {
       "q": "¿Se guarda mi correo en los servidores de MCPEmails?",

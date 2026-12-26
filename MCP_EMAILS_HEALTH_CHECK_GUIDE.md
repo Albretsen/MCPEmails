@@ -125,13 +125,18 @@ Both are legitimate `from` values. Any other `from` must be rejected. P2.6.
 ## 2. Phase P0: discovery and preflight
 
 - [ ] **P0.1 Tool discovery.** List the tools the client exposes. Record the exact names,
-      actions, and annotations. A full-scope key advertises 23 tools: `inbox_list`,
-      `email_read`, `email_organize`, `email_search_and_move`, `email_delete`,
+      actions, and annotations. A full-scope key on a Pro or Business workspace advertises 37 tools: `inbox_list`,
+      `email_read`, `email_save_to_cloud`, `email_organize`, `email_search_and_move`, `email_delete`,
       `email_compose`, `folder_list`,
       `folder`, `draft_list`, `draft`, `schedule_list`, `schedule`, `signature_get`,
-      `signature_set`, `automation_read`, `automation`, `contact_search`, and the six
-      app-only review-card tools (`approval_review`, `approval_decide`, `approval_update`,
-      `approval_schedule`, `bulk_execute`, `bulk_cancel`), which some clients hide.
+      `signature_set`, `automation_read`, `automation`, `contact_search`, `draft_read`,
+      `draft_editor_hide`, `reminder_list`, `reminder`, `inbox_memory`, `inbox_review_start`,
+      `inbox_review_finish`, `inbox_review_discard`, `inbox_shortcut_save`,
+      `inbox_shortcut_remove`, `inbox_shortcut_use`, and the eight app-only card tools
+      (`approval_review`, `approval_decide`, `approval_update`, `approval_schedule`,
+      `bulk_execute`, `bulk_cancel`, `draft_editor_save`, `card_automation`), which some
+      clients hide. A key with calendars or address books also lists `calendar_*`,
+      `address_book_list` and `contact_*` tools.
       **`signature` must NOT appear**: it was replaced by `signature_get`/`signature_set` on
       2026-09-09, and a client still advertising it is running a cached schema, which is a
       finding in itself. The read halves that were split out the same day (`folder_list`,
@@ -139,8 +144,8 @@ Both are legitimate `from` values. Any other `from` must be rejected. P2.6.
       `action` enum offering a write. The old combined shapes are still accepted on the
       wire, so a client with a cached schema keeps working; note if the client shows those,
       or legacy names (`email_search`, `email_move`), and use the advertised shape below.
-- [ ] **P0.2 Destructive annotations.** Confirm `email_delete`, `email_organize`, `folder`,
-      `draft`, and `automation` are marked destructive, and that `email_read`, `inbox_list`,
+- [ ] **P0.2 Destructive annotations.** Confirm `email_delete`, `email_search_and_move`, `folder`,
+      `draft`, and `automation` are marked destructive, that `email_organize` is not, and that `email_read`, `inbox_list`,
       `folder_list`, `draft_list`, `schedule_list`, `signature_get` and `automation_read`
       are marked read-only. A destructive tool that is not flagged is a High finding: the
       host will not ask the human before running it. A read tool wrongly flagged
@@ -268,8 +273,8 @@ failure.
 - [ ] **P2.7 Attachments.** One send with a small text file, one with a CSV, one with two
       files at once. Verify filenames, MIME types, sizes, byte fidelity, and ordering on
       read-back. Also send a zero-byte file and a Unicode filename.
-- [ ] **P2.8 Attachment limits.** Confirm a send totalling just under 10 MB succeeds and
-      one over 10 MB is rejected with a message naming the limit. Confirm the rejected send
+- [ ] **P2.8 Attachment limits.** Confirm a send totalling just under 15 MB of files succeeds and
+      one over 15 MB is rejected with a message naming the limit. Confirm the rejected send
       produced **no** message in `SENT` (a partial send here is High).
 - [ ] **P2.9 Validation without delivery.** Each of these must fail and leave `SENT`
       unchanged: empty `to`, `to` with a malformed address, empty `subject`, empty `body`,
@@ -397,7 +402,8 @@ Delete only run fixtures, each verified by subject immediately beforehand.
 - [ ] **P6.6 Send twice.** Attempt to send the same `draft_id` again. Expect a clear
       "already sent / not found" error, never a second delivery.
 - [ ] **P6.7 Invalid drafts.** Create a draft with no recipient and one with an empty
-      subject. Confirm each fails safely and says whether anything was persisted.
+      subject. Both are allowed. Confirm they appear in `draft_list` and that sending the one
+      with no recipient is refused and leaves it in `DRAFT`, then delete both.
 - [ ] **P6.8 Delete a draft.** Delete an unsent draft and confirm it is gone from `DRAFT`
       and was never transmitted.
 
@@ -478,7 +484,8 @@ Reads go through `automation_read` (`list`, `get`, `runs`, `preview`) and writes
       `rule_action`. Confirm it is refused: automations cannot delete mail.
 - [ ] **P9.6 Forward is held.** Create a `forward` rule targeting bjellanda only. Confirm
       the response states the forward is held for human approval regardless of the inbox's
-      approval setting, and confirm nothing was transmitted without approval.
+      sending rule, unless a no-approval rule covers every address. Run this with no such
+      rule (check the Automations page) and confirm nothing was sent without approval.
 - [ ] **P9.7 draft_reply writes only a draft.** Confirm a `draft_reply` rule produces a
       draft and never sends.
 - [ ] **P9.8 Argument naming.** Confirm `automation` distinguishes `action` (the operation
@@ -532,8 +539,8 @@ Reads go through `automation_read` (`list`, `get`, `runs`, `preview`) and writes
       is a clear error with retry guidance and that normal service resumes after waiting.
       Keep the burst small; this is not a load test.
 - [ ] **P11.9 Byte-heavy concurrency.** Fire two attachment downloads at once and confirm
-      either both succeed or the second gets a clear `concurrent_byte_heavy_limit` style
-      error, never a corrupted payload.
+      both succeed. Under memory pressure a call may wait, or answer `server_busy_large_files`
+      with retry guidance, never with a corrupted payload.
 - [ ] **P11.10 Response size.** Note any response large enough to be unwieldy for an agent
       (a full list with `include_html` and `include_attachments`, for example) and whether
       the tool descriptions steer an agent away from it.

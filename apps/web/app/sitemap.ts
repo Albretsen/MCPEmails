@@ -68,7 +68,7 @@ const MARKETING_PAGES: {
   { path: '/connect', lastModified: '2026-09-26', changeFrequency: 'weekly', priority: 0.9 },
   { path: '/blog', lastModified: '2026-08-02', changeFrequency: 'weekly', priority: 0.7 },
   // Bump lastModified whenever a changelog entry is added.
-  { path: '/changelog', lastModified: '2026-12-21', changeFrequency: 'weekly', priority: 0.6 },
+  { path: '/changelog', lastModified: '2026-12-26', changeFrequency: 'weekly', priority: 0.6 },
   // The monitor writes a new run every five minutes, so the page's content
   // changes daily even when nothing ships.
   { path: '/status', lastModified: '2026-09-08', changeFrequency: 'daily', priority: 0.6 },
@@ -119,8 +119,8 @@ export default function sitemap(): MetadataRoute.Sitemap {
   // there were six of them; at 106 a hand-maintained list is a list that drifts,
   // and a sitemap that promises a URL the router does not generate is worse
   // than one that omits it. `languageAlternatesFor` keeps the hreflang honest
-  // when a provider is missing a locale: zh is frozen (src/i18n/locale-policy.mjs),
-  // so a provider added after the freeze may have no zh page.
+  // when a provider is missing a locale: the scoped locales
+  // (src/i18n/locale-policy.mjs) have only some of the provider pages.
   //
   // Priority follows how much the page can be expected to earn: the generic
   // IMAP page is the largest and best-retaining cohort of connected inboxes,
@@ -173,8 +173,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
   // through `languageAlternatesFor` rather than the five-locale
   // `languageAlternates` the static map applies: advertising a locale whose
   // route 404s is a worse signal than omitting it. The client pages take their
-  // list from the same registry their routes are generated from (all five
-  // today; zh may be absent for a client added after the freeze). The
+  // list from the same registry their routes are generated from. The
   // comparison is English-only by design.
   const partialLocaleEntries: MetadataRoute.Sitemap = [
     ...organizerPaths.map(path => ({ path, lastModified: '2026-12-21', priority: 0.8, locales: organizerLocales })),
@@ -207,7 +206,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
       locales: VERTICALS[slug].locales,
     })),
     { path: INVOICE_PATH, lastModified: INVOICE_UPDATED, priority: 0.9, locales: INVOICE_LOCALES },
-    // The free IMAP/SMTP settings lookup. No zh content file (zh is frozen).
+    // The free IMAP/SMTP settings lookup.
     { path: LOOKUP_PATH, lastModified: LOOKUP_MODIFIED, priority: 0.7, locales: LOOKUP_LOCALES },
     // One guide per assistant under the top provider pages
     // (/connect/yahoo/claude ...), in the locales each one exists in.

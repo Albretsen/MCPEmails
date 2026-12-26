@@ -29,7 +29,7 @@
   "setup": [
     {
       "h": "创建免费账户并连接邮箱",
-      "p": "在 mcpemails.com 注册，无需绑卡，然后在 Dashboard、Inboxes 中连接你的邮箱。Outlook 和 Microsoft 365 通过 Sign in with Microsoft 连接；Gmail、iCloud、Fastmail（也可用 Fastmail 登录）、Yahoo、Zoho 和 Yandex 使用应用专用密码；其他邮箱通过 IMAP 和 SMTP 连接。1 个收件箱永久免费。"
+      "p": "在 mcpemails.com 注册，无需绑卡，然后在 Dashboard、收件箱 中连接你的邮箱。Outlook 和 Microsoft 365 通过 Sign in with Microsoft 连接；Gmail、iCloud、Yahoo 和 Yandex 使用应用密码；Fastmail 和 Zoho 使用各自的登录方式或应用密码；其他邮箱通过 IMAP 和 SMTP 连接。1 个收件箱永久免费。"
     },
     {
       "h": "从插件目录安装 Any Mailbox",
@@ -41,7 +41,7 @@
     },
     {
       "h": "选择邮箱和权限，然后用 @ 调用",
-      "p": "授权页面会询问 ChatGPT 获得多少权限：只读、标准、完全访问，或用自定义逐项选择权限。选择所有收件箱或指定收件箱，然后点击 <b>允许访问</b>。回到 ChatGPT，在对话中输入 <b>@</b> 并选择 Any Mailbox，或者直接询问你的邮件：当已安装的插件与请求相关时，ChatGPT 会自动使用它。如果你在 ChatGPT 中以“Any Mailbox”开头输入提示词，ChatGPT 会在对话中显示该插件，并利用相关上下文完成任务。首次使用时，ChatGPT 会提示你连接，让你了解可能共享哪些数据。"
+      "p": "授权页面会询问 ChatGPT 获得多少权限：只读、标准、完全访问，或用自定义逐项选择权限。选择所有邮箱或指定邮箱，然后点击 <b>允许访问</b>。回到 ChatGPT，在对话中输入 <b>@</b> 并选择 Any Mailbox，或者直接询问你的邮件：当已安装的插件与请求相关时，ChatGPT 会自动使用它。如果你在 ChatGPT 中以“Any Mailbox”开头输入提示词，ChatGPT 会在对话中显示该插件，并利用相关上下文完成任务。首次使用时，ChatGPT 会提示你连接，让你了解可能共享哪些数据。"
     }
   ],
   "listingLink": "ChatGPT 插件目录中的 Any Mailbox",
@@ -106,15 +106,15 @@
     },
     {
       "q": "ChatGPT 需要 API 密钥吗？",
-      "a": "不需要。创建连接器时选择 OAuth，ChatGPT 会自行注册并完成授权码加 PKCE 流程。API 密钥适用于无法做到这一点的客户端以及脚本。"
+      "a": "不需要。插件使用 OAuth 登录，自定义 MCP 服务器在选择 OAuth 时也一样：ChatGPT 会自行注册并完成授权码加 PKCE 流程。API 密钥适用于无法做到这一点的客户端以及脚本。"
     },
     {
       "q": "ChatGPT 通过这种方式能访问哪些邮箱？",
-      "a": "Outlook.com 和 Microsoft 365 通过 Microsoft 登录（工作账户可能需要 IT 管理员批准一次该应用）；Gmail、iCloud、Fastmail（也可用 Fastmail 登录）、Yahoo、Zoho 和 Yandex 使用应用专用密码；以及任何在标准端口上支持 IMAP 与 SMTP 的其他邮箱。客户端通过同一个连接看到所有邮箱：你的智能体会先调用 inbox_list 来发现每个已连接的邮箱及其 id，所以不需要在任何地方粘贴 UUID。"
+      "a": "Outlook.com 和 Microsoft 365 通过 Microsoft 登录（工作账户可能需要 IT 管理员批准一次该应用）；Gmail、iCloud、Yahoo 和 Yandex 使用应用密码；Fastmail 和 Zoho 使用各自的登录方式或应用密码；以及任何在标准端口上支持 IMAP 与 SMTP 的其他邮箱。客户端通过同一个连接看到所有邮箱：你的智能体会先调用 inbox_list 来发现每个已连接的邮箱及其 id，所以不需要在任何地方粘贴 UUID。"
     },
     {
       "q": "ChatGPT 会在我不知情的情况下发送邮件吗？",
-      "a": "只有在你允许的情况下才会。发送受 send:email 权限范围控制，没有该权限的密钥或令牌根本无法发送。此外，收件箱所有者还可以在仪表盘中要求人工审批，届时每一次发送、回复、转发、草稿发送和定时发送都会被暂扣，直到有人放行。"
+      "a": "只有在你允许的情况下才会。发送受 send:email 权限范围控制，没有该权限的密钥或令牌根本无法发送。此外，工作区所有者或管理员可以把收件箱的“发送规则”设为“发送前审批”，之后每一次发送都会等待有人批准。"
     },
     {
       "q": "我的邮件会存储在你们的服务器上吗？",

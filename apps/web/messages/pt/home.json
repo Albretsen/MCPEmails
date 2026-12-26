@@ -69,7 +69,7 @@
     "items": {
       "0": {
         "tag": "Escopo",
-        "h": "Vinte e duas ferramentas focadas. O essencial, coberto.",
+        "h": "Vinte e nove ferramentas focadas. O essencial, coberto.",
         "p": "As ferramentas cobrem o trabalho do dia a dia: <code>inbox_list</code>, <code>email_read</code> (listar, ler, pesquisar) e <code>email_compose</code> (enviar, responder), além de ferramentas específicas para organizar, excluir, pastas, rascunhos, agendamento, contatos, assinaturas e automações sem supervisão. Cole a URL do endpoint MCP no claude.ai, no Claude Desktop, no Cursor ou em qualquer agente compatível com MCP."
       },
       "1": {
@@ -85,7 +85,7 @@
       "3": {
         "tag": "Provedores",
         "h": "Gmail, Outlook, iCloud, Fastmail e qualquer caixa de entrada IMAP.",
-        "p": "Uma senha de app do Google via IMAP para o Gmail; login da Microsoft (OAuth 2.0) para Outlook / Microsoft 365 (uma conta corporativa ou de estudante pode precisar que o administrador de TI aprove o app uma vez); senhas específicas de app para Fastmail (ou entrando com a conta Fastmail), iCloud, Yahoo, Zoho e Yandex; um conector IMAP / SMTP genérico para todo o resto. Cada caixa de entrada informa um perfil de compatibilidade versionado, então o agente pode usar ações portáveis enquanto vê onde um provedor se comporta de forma diferente ou não suporta uma operação."
+        "p": "Uma senha de app do Google via IMAP para o Gmail; login da Microsoft (OAuth 2.0) para Outlook / Microsoft 365 (uma conta corporativa ou de estudante pode precisar que o administrador de TI aprove o app uma vez); o próprio login ou uma senha de app para Fastmail e Zoho; senhas específicas de app para iCloud, Yahoo e Yandex; um conector IMAP / SMTP genérico para todo o resto. Cada caixa de entrada informa um perfil de compatibilidade versionado, então o agente pode usar ações portáveis enquanto vê onde um provedor se comporta de forma diferente ou não suporta uma operação."
       },
       "4": {
         "tag": "Acesso",
@@ -228,7 +228,8 @@
           "Adiar: o e-mail sai da caixa de entrada e volta quando você escolher",
           "Um resumo matinal diário, colocado direto na sua caixa de entrada",
           "Pesquisa em todas as caixas de entrada conectadas de uma vez",
-          "Instruções para a sua IA, por caixa de entrada"
+          "Instruções para a sua IA, por caixa de entrada",
+          "Webhooks para e-mails novos"
         ],
         "cta": "Assinar o Pro"
       },
@@ -279,7 +280,7 @@
       },
       {
         "q": "Quais provedores de e-mail posso conectar?",
-        "a": "Gmail e Google Workspace com uma senha de app do Google via IMAP, Outlook e Microsoft 365 entrando com a conta Microsoft (uma conta corporativa ou de estudante pode precisar que o administrador de TI aprove o app uma vez), Fastmail (ou entrando com a conta Fastmail), iCloud, Yahoo, Zoho e Yandex com uma senha específica de app, e qualquer outra caixa de correio por uma conexão IMAP/SMTP genérica. O Business inclui 10 e permite adicionar mais por um valor extra."
+        "a": "Gmail e Google Workspace com uma senha de app do Google via IMAP, Outlook e Microsoft 365 entrando com a conta Microsoft (uma conta corporativa ou de estudante pode precisar que o administrador de TI aprove o app uma vez), Fastmail e Zoho com o próprio login ou uma senha de app, iCloud, Yahoo e Yandex com uma senha específica de app, e qualquer outra caixa de correio por uma conexão IMAP/SMTP genérica. O Business inclui 10 caixas de entrada e permite adicionar mais por um valor extra."
       },
       {
         "q": "Meu e-mail fica armazenado em algum lugar?",
@@ -291,7 +292,7 @@
       },
       {
         "q": "O que a IA consegue fazer de fato com a minha caixa de entrada?",
-        "a": "Ler e pesquisar e-mails, enviar, responder e encaminhar mensagens de verdade, agendar envios para depois e organizar sua caixa de entrada: mover, copiar, sinalizar, arquivar e excluir. Vinte e duas ferramentas baseadas em ações, para que o agente termine o trabalho dentro da sua caixa de entrada em vez de só rascunhar."
+        "a": "Ler e pesquisar e-mails, enviar, responder e encaminhar mensagens de verdade, agendar envios para depois e organizar sua caixa de entrada: mover, copiar, sinalizar, arquivar e excluir. Vinte e nove ferramentas baseadas em ações, para que o agente termine o trabalho dentro da sua caixa de entrada em vez de só rascunhar."
       },
       {
         "q": "Como conecto uma caixa de entrada?",
@@ -299,7 +300,7 @@
       },
       {
         "q": "Posso hospedar por conta própria?",
-        "a": "Sim. O MCPEmails é código aberto sob a AGPL-3.0, e o serviço hospedado roda o mesmo servidor que você pode rodar. Uma stack docker-compose coloca o servidor MCP completo e todas as suas ferramentas para funcionar com o seu próprio banco de dados em cerca de cinco minutos, para qualquer caixa de correio IMAP ou SMTP. O login do Gmail e do Outlook (OAuth) e o painel ficam no plano hospedado."
+        "a": "Sim. O MCPEmails é código aberto sob a AGPL-3.0, e o serviço hospedado roda o mesmo servidor que você pode rodar. Uma stack docker-compose coloca o mesmo servidor MCP e as principais ferramentas de e-mail (ler, organizar, enviar, rascunhos, pastas, agendamento, assinaturas, busca de contatos) para funcionar com o seu próprio banco de dados em cerca de cinco minutos, para qualquer caixa de correio IMAP ou SMTP. O login do Gmail e do Outlook (OAuth) e o painel ficam no plano hospedado."
       }
     ]
   },

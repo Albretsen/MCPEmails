@@ -48,6 +48,7 @@ import { loadPassBillingState } from '@/lib/billing/pass-offer';
 import { inboxAlertMode } from '@/lib/retention/inbox-alert';
 import { loadInboxAlertArm } from '@/lib/retention/inbox-alert-store';
 import { clientOnboardingVariant, getOnboardingVariant, onboardingSubject } from '@/lib/onboarding/variant';
+import { eager, tokenSubject } from '@/lib/dashboard/eager.mjs';
 import { inferOnboardingClient } from '@/lib/onboarding/clients.mjs';
 import { isOnboardingStep } from '@/lib/onboarding/flow';
 import { CLIENT_INTENT_PARAM, CONNECT_INTENT_PARAM, connectIntentSlugShape } from '@/lib/connect/intent-carry.mjs';
@@ -198,6 +199,8 @@ async function fetchActivityFeed(supabase, workspaceId) {
  * @returns {Promise<Array<{ id: string, label: string, address: string, provider: string, status: string, lastError: string|null, hasImap: boolean, calls: number, createdAt: string, lastCallAt: string|null }>>}
  */
 async function fetchInboxes(supabase, workspaceId, historyDays = USAGE_WINDOW_DAYS) {
+  // `historyDays` may be a promise (it comes from the plan). Only the activity
+  // count needs it, so the other reads do not wait for it.
   const [{ data: rows, error }, { data: logRows }, { data: brakeRows }] = await Promise.all([
     // `send_review_mode` is added by a migration that may land after this
     // code; selectTolerantly re-runs without it rather than blanking the whole
@@ -239,10 +242,10 @@ async function fetchInboxes(supabase, workspaceId, historyDays = USAGE_WINDOW_DA
     // came off an arbitrary slice: the count capped at 1,000, and
     // `lastCallByInbox` was the maximum of a random subset, which could show a
     // heavily used inbox as having had no successful call in 30 days.
-    supabase.rpc('workspace_inbox_activity', {
+    Promise.resolve(historyDays).then((days) => supabase.rpc('workspace_inbox_activity', {
       p_workspace_id: workspaceId,
-      p_days: historyDays,
-    }),
+      p_days: days,
+    })),
 
     // Active fan-out holds (mcp-server/outbound-brakes.ts), so the inbox can
     // say why a send was held although its review setting is off. The table
@@ -659,7 +662,7 @@ async function fetchUsageData(supabase, workspaceId, billingWindow, historyDays 
  * Returns tool calls from activity_log with joined inbox and api_key display fields.
  * Never fetches encrypted credential columns.
  *
- * @param {SchemaTypedClient} supabase
+ * @param {SchemaTypedClient | Promise<SchemaTypedClient>} readerPromise
  * @param {string} workspaceId
  * @returns {Promise<{
  *   entries: Array<{
@@ -678,7 +681,7 @@ async function fetchUsageData(supabase, workspaceId, billingWindow, historyDays 
  *   pageSize: number,
  * }>}
  */
-async function fetchAuditLog(supabase, workspaceId, userId) {
+async function fetchAuditLog(readerPromise, workspaceId, userId) {
   const pageSize = AUDIT_DEFAULT_PAGE_SIZE;
   // DELIBERATELY UNBOUNDED, unlike the usage analytics above.
   //
@@ -702,9 +705,15 @@ async function fetchAuditLog(supabase, workspaceId, userId) {
   }
   // Calls on someone else's personal mailbox never show, not even to the
   // owner or an admin (MCPE-4). A failed lookup shows nothing rather than all.
+  let supabase;
   let excludeInboxIds;
   try {
-    excludeInboxIds = await othersPersonalInboxIds(service, workspaceId, userId);
+    // The reader depends on the caller's role; the exclusion list does not, so
+    // the two are resolved side by side.
+    [supabase, excludeInboxIds] = await Promise.all([
+      readerPromise,
+      othersPersonalInboxIds(service, workspaceId, userId),
+    ]);
   } catch (err) {
     console.error('[fetchAuditLog]', err instanceof Error ? err.message : String(err));
     return { entries: [], total: 0, page: 0, pageSize };
@@ -780,34 +789,19 @@ async function fetchPendingInvites(supabase, workspaceId) {
   }));
 }
 
-export default async function DashboardPage({ params, searchParams }) {
-  // Optional catch-all: `/dashboard` → section undefined; `/dashboard/inboxes`
-  // → section ['inboxes']. Resolve to a valid route id, or 404 on an unknown
-  // segment / extra path depth so bad URLs don't silently render the overview.
-  const { section } = await params;
-  if (Array.isArray(section) && section.length > 1) notFound();
-  const initialRoute = pathSegmentToSection(section?.[0]);
-  if (initialRoute === null) notFound();
-
-  const supabase = await createClient();
-
-  const {
-    data: { user },
-    error: authError,
-  } = await supabase.auth.getUser();
-
-  if (authError || !user) {
-    redirect(['calendars', 'contacts'].includes(initialRoute) ? '/login?next=%2Fdashboard%2F' + initialRoute : '/login');
-  }
-
-  const cookieStore = await cookies();
-  const preferredWorkspaceId = cookieStore.get(ACTIVE_WORKSPACE_COOKIE)?.value ?? null;
-
-  const [{ data: userRecord }, { data: workspaceRows }, { data: usageEntitlement }, { data: ownBilling }] = await Promise.all([
+/**
+ * The viewer's own account rows: profile, workspaces, entitlement, billing.
+ * RLS-scoped client only: it can run before getUser() has answered.
+ *
+ * @param {SchemaTypedClient} supabase
+ * @param {string} userId
+ */
+function fetchAccount(supabase, userId) {
+  return Promise.all([
     supabase
       .from('users')
       .select('display_name, email')
-      .eq('id', user.id)
+      .eq('id', userId)
       .single(),
     // RLS-filtered: returns every workspace the user is a member of
     // (their own + any they were invited to). owner_id lets us tell which
@@ -820,7 +814,7 @@ export default async function DashboardPage({ params, searchParams }) {
     supabase
       .from('user_usage_entitlements')
       .select('kind, expires_at')
-      .eq('user_id', user.id)
+      .eq('user_id', userId)
       .maybeSingle(),
     // The viewer's OWN billing row (RLS: select own). Feeds the failed-payment
     // banner, which only the owner of the active workspace sees. A read error
@@ -828,9 +822,136 @@ export default async function DashboardPage({ params, searchParams }) {
     supabase
       .from('user_billing')
       .select('subscription_status, last_decline_code')
-      .eq('user_id', user.id)
+      .eq('user_id', userId)
       .maybeSingle(),
   ]);
+}
+
+/** The viewer's role, the effective plan, the allowance and the Pro switches. */
+function fetchEntitlements(supabase, workspaceId, userId) {
+  return Promise.all([
+    supabase
+      .from('workspace_members')
+      .select('role')
+      .eq('user_id', userId)
+      .eq('workspace_id', workspaceId)
+      .maybeSingle(),
+    supabase.rpc('effective_workspace_plan', { p_workspace_id: workspaceId }),
+    // workspace_action_allowance() is the ONE definition of the window and
+    // the cap: the MCP edge function refuses off the same row, so what this
+    // page shows is what blocks. It reads the OWNER's Stripe cycle and the
+    // owner's entitlements itself, which is why it is service-role and why
+    // the viewer's RLS-scoped client (which cannot see another member's
+    // user_billing row) is not used for it. The viewer's membership is
+    // established by the RLS-filtered workspace list above.
+    fetchWorkspaceActionAllowance(createServiceRoleClient(), workspaceId),
+    supabase.from('workspaces').select('pro_features_enabled').eq('id', workspaceId).maybeSingle(),
+    // Server-owned switch (no grant to authenticated), so the service role.
+    createServiceRoleClient().from('pricing_switches').select('enabled').eq('key', PRO_FEATURES_PUBLIC_SWITCH).maybeSingle(),
+  ]);
+}
+
+/**
+ * What fetchEntitlements() decides, in one place: the later reads are scoped
+ * by it and the page renders from it. `results` is null without a workspace.
+ */
+function entitlementFacts(results, workspace) {
+  const [memberRow, planRows, allowance, proRollout, proLaunch] = results ?? [];
+  const userRole = memberRow?.data?.role ?? 'member';
+  const effectiveWorkspacePlan = planRows?.data?.[0] ?? null;
+  // The workspace's action allowance (plan, exemption, cap, window, used),
+  // shaped exactly like GET /api/usage. Null when the call fails, in which
+  // case the Overview shows a plain call count and no bar, as it did before
+  // the allowance existed.
+  const actionAllowance = allowance ?? null;
+  // The Pro feature gate's two switches (lib/plans/pro-features.ts). Each in
+  // its own query, never in the shared workspace select: before the gate's
+  // migration lands a missing column only closes the gate. Fails closed.
+  const proGateSwitches = {
+    rolloutEnabled: Boolean(proRollout) && !proRollout.error && proRollout.data?.pro_features_enabled === true,
+    publicLaunch: Boolean(proLaunch) && !proLaunch.error && proLaunch.data?.enabled === true,
+  };
+  const compedScale = effectiveWorkspacePlan?.comped_scale ?? false;
+  // The 2026-08-19 repricing grandfather: every user who existed before inboxes
+  // became a paid limit keeps unlimited connected inboxes, permanently. It has
+  // to be read here, not just in the connect routes, or the dashboard would
+  // show a grandfathered free account a 1-inbox cap and a scarcity bar for a
+  // limit the server would never actually enforce against them.
+  const unlimitedInboxes = effectiveWorkspacePlan?.unlimited_inboxes ?? false;
+  // The 2026-10 Pro cap: a workspace on Pro at the cutover keeps unlimited
+  // inboxes (or every Pro workspace does, while the cap's kill switch is off).
+  // Read here for the same reason as the grandfather above.
+  const proUnlimitedInboxes = effectiveWorkspacePlan?.pro_unlimited_inboxes ?? false;
+  const plan = effectiveWorkspacePlan?.plan ?? workspace?.plan ?? 'free';
+  // Both protections are user-level and must be passed together: `compedScale`
+  // grants Team features, `unlimitedInboxes` is the repricing grandfather.
+  const rawLimits = resolvePlanLimits(plan, { compedScale, unlimitedInboxes, proUnlimitedInboxes });
+  return {
+    userRole,
+    managesWorkspace: userRole === 'owner' || userRole === 'admin',
+    effectiveWorkspacePlan,
+    actionAllowance,
+    proGateSwitches,
+    compedScale,
+    unlimitedInboxes,
+    proUnlimitedInboxes,
+    plan,
+    rawLimits,
+    // The window the Usage page, the per-inbox activity counts and the audit log
+    // are all bounded by. Free and Personal buy 30 days, Pro 90, Team a year;
+    // those numbers are published copy, so they are read from the plan rather
+    // than hardcoded here. See src/lib/analytics/retention.ts.
+    historyDays: retentionDays(rawLimits),
+    // The period the usage-summary RPC scopes its (undisplayed) action meter to:
+    // the allowance's own window, or the UTC month when that call failed.
+    billingWindow: actionAllowance
+      ? { start: actionAllowance.monthly.period_start, end: actionAllowance.monthly.resets_at }
+      : calendarMonthWindow(),
+  };
+}
+
+export default async function DashboardPage({ params, searchParams }) {
+  // Optional catch-all: `/dashboard` → section undefined; `/dashboard/inboxes`
+  // → section ['inboxes']. Resolve to a valid route id, or 404 on an unknown
+  // segment / extra path depth so bad URLs don't silently render the overview.
+  const { section } = await params;
+  if (Array.isArray(section) && section.length > 1) notFound();
+  const initialRoute = pathSegmentToSection(section?.[0]);
+  if (initialRoute === null) notFound();
+
+  const supabase = await createClient();
+
+  // HOW THIS PAGE LOADS. Every read starts as soon as its inputs exist, and is
+  // awaited where it is used. `eager()` starts one early; it does not change
+  // what a failure does, which still surfaces at the await. Awaiting reads one
+  // after another here cost about 0.8 s per page view (2026-12-26). When adding
+  // a read, start it beside the others rather than awaiting it on its own.
+  //
+  // The account reads start alongside getUser(), keyed on the subject of the
+  // session token. That subject is NOT trusted: the reads go through the
+  // viewer's own RLS-scoped client, where Postgres verifies the token itself,
+  // and the result is used only if getUser() confirms the same user.
+  const { data: { session } } = await supabase.auth.getSession();
+  const claimedUserId = tokenSubject(session?.access_token);
+  const claimedAccount = claimedUserId ? eager(fetchAccount(supabase, claimedUserId)) : null;
+
+  const {
+    data: { user },
+    error: authError,
+  } = await supabase.auth.getUser();
+
+  if (authError || !user) {
+    redirect(['calendars', 'contacts'].includes(initialRoute) ? '/login?next=%2Fdashboard%2F' + initialRoute : '/login');
+  }
+
+  // One service-role client for the whole render: building one is not free, and
+  // it holds no session. Only after the user is confirmed.
+  const service = createServiceRoleClient();
+  const cookieStore = await cookies();
+  const preferredWorkspaceId = cookieStore.get(ACTIVE_WORKSPACE_COOKIE)?.value ?? null;
+
+  const [{ data: userRecord }, { data: workspaceRows }, { data: usageEntitlement }, { data: ownBilling }] =
+    await (claimedAccount && claimedUserId === user.id ? claimedAccount : fetchAccount(supabase, user.id));
 
   const allWorkspaces = workspaceRows ?? [];
   // Active workspace: the cookie-selected one if the user still belongs to it,
@@ -848,23 +969,135 @@ export default async function DashboardPage({ params, searchParams }) {
   // isNewAccountSignup, so a returning customer's dashboard load does nothing,
   // and it swallows its own errors: an analytics write must never be the thing
   // that breaks the dashboard.
-  await linkExperimentSubjectForRequest({
+  const subjectLinked = eager(linkExperimentSubjectForRequest({
     workspaceId: workspace?.id ?? null,
     userId: user.id,
     userCreatedAt: user.created_at,
-  });
+  }));
 
   // Onboarding arms (src/lib/onboarding/variant.ts). For a password signup this
   // render is the first server request, so it is also where the workspace is
   // assigned (idempotent; OAuth signups were assigned in /auth/callback). A
   // workspace in the new flow that lands on the first-run dashboard
   // (`?firstrun=1`) goes to /onboarding instead, hints kept.
-  const onboarding = workspace
-    ? await getOnboardingVariant(workspace.id, {
+  const onboardingRead = workspace
+    ? eager(getOnboardingVariant(workspace.id, {
         ownerEmail: workspace.owner_id === user.id ? (user.email ?? null) : null,
         workspaceCreatedAt: workspace.created_at ?? null,
-      })
+      }))
     : null;
+
+  // Everything below needs only the confirmed user and their workspace.
+  const isWorkspaceOwner = Boolean(workspace) && workspace.owner_id === user.id;
+  const planReads = eager((workspace ? fetchEntitlements(supabase, workspace.id, user.id) : Promise.resolve(null))
+    .then((results) => entitlementFacts(results, workspace)));
+  const designRead = eager(dashboardDecision(workspace?.id));
+  const pageReads = workspace ? eager(Promise.all([
+    fetchOverviewStats(supabase, workspace.id),
+    fetchActivityFeed(supabase, workspace.id),
+    fetchInboxes(supabase, workspace.id, planReads.then((p) => p.historyDays)),
+    fetchApiKeys(supabase, workspace.id),
+    planReads.then((p) => fetchUsageData(supabase, workspace.id, p.billingWindow, p.historyDays)),
+    // Owners and admins keep the rows of other people's private inboxes
+    // (metadata only), exactly as GET /api/security/audit-log pages them.
+    fetchAuditLog(planReads.then((p) => (p.managesWorkspace ? service : supabase)), workspace.id, user.id),
+    fetchMembers(supabase, workspace.id),
+    fetchPendingInvites(supabase, workspace.id),
+  ])) : null;
+  const directoryReads = workspace ? eager(Promise.all([
+    inboxDirectory(supabase, workspace.id),
+    personalMailboxCounts(supabase, workspace.id),
+    // Server-owned switch (no grant to authenticated), so the service role.
+    service.from('pricing_switches').select('enabled').eq('key', 'business_seat_pricing').maybeSingle(),
+  ])) : null;
+  const accountNotices = eager(Promise.all([
+    workspace ? loadInboxesConnectedElsewhere(supabase) : Promise.resolve(new Set()),
+    loadOtherAccountNotice(supabase),
+    loadHasPassword(supabase),
+  ]));
+  const heardAboutRead = isWorkspaceOwner
+    ? eager(supabase.from('workspaces').select('heard_about_at').eq('id', workspace.id).maybeSingle())
+    : null;
+  const reviewAskRead = isWorkspaceOwner
+    ? eager(fetchReviewAskDue(service, user.id, workspace.id, dismissedNoticeList(user.user_metadata)))
+    : null;
+  const priceReads = eager(Promise.all([fetchStripePrices(), getActiveSeasonalOffers()]));
+  const passRead = eager(loadPassBillingState(service, user.id, isWorkspaceOwner));
+
+  // Gmail via Google sign-in for NEW connections (src/lib/oauth/gmail-oauth-gate.ts):
+  // Pro or Business only, and only while the unverified Google client has
+  // slots left. The cap is read only for a plan that could pass, so Free and
+  // Personal dashboards pay no extra query. Reconnects are not affected.
+  const gmailAccessRead = eager(planReads.then(async ({ effectiveWorkspacePlan }) => {
+    const gmailOAuthPlan = effectiveWorkspacePlan?.plan ?? null;
+    if (!workspace || !isProFeaturePlan(gmailOAuthPlan)) return { allowed: false };
+    return resolveGmailOAuthAccess(service, {
+      plan: gmailOAuthPlan,
+      cap: await loadGmailOAuthCapState(service),
+      workspaceId: workspace.id,
+      user,
+    });
+  }));
+  // Broken-inbox alert banner (src/lib/retention/inbox-alert.ts): only while
+  // INBOX_ALERT_ENABLED=on and only for a workspace the dispatcher put in the
+  // `alert` arm. The arm is read only for a paid plan, where it can exist.
+  const inboxAlertRead = eager(planReads.then(async ({ plan }) => Boolean(workspace?.id) &&
+    inboxAlertMode() === 'on' &&
+    ['personal', 'solo', 'pro'].includes(plan) &&
+    (await loadInboxAlertArm(service, workspace.id)) === 'alert'));
+  // The invite welcome checklist's facts (lib/onboarding/welcome-facts.ts),
+  // read here so the card is in the first paint instead of arriving after a
+  // client fetch and pushing the Overview down. No query for an owner. A
+  // failed read is "no card", never a late one.
+  const welcomeRead = eager(planReads.then(({ userRole }) => (workspace && userRole !== 'owner' && !isWorkspaceOwner
+    ? loadWelcomeFacts(service, { userId: user.id, userMetadata: user.user_metadata, workspaceId: workspace.id })
+      .catch(() => ({ eligible: false }))
+    : { eligible: false })));
+  const referralFactsRead = referralEnabled && workspace
+    ? eager(planReads.then(({ plan }) => fetchReferralTileFacts(supabase, workspace.id, plan)))
+    : null;
+  // Billing extras: see the notes where each is used below.
+  const seasonalSwitchRead = eager(Promise.all([planReads, priceReads]).then(async ([{ plan, compedScale }, [, offers]]) => {
+    const switchInput = { offers, plan, isOwner: isWorkspaceOwner, compedScale };
+    if (!mayOfferSeasonalSwitch(switchInput)) return null;
+    const { data: billingRow } = await service
+      .from('user_billing')
+      .select('stripe_customer_id, stripe_subscription_id')
+      .eq('user_id', user.id)
+      .maybeSingle();
+    return getSeasonalSwitchOffer({
+      ...switchInput,
+      stripeCustomerId: billingRow?.stripe_customer_id ?? null,
+      stripeSubscriptionId: billingRow?.stripe_subscription_id ?? null,
+    });
+  }));
+  const founderRead = eager(planReads.then(({ plan, compedScale }) => (
+    isWorkspaceOwner && plan !== 'pro' && !compedScale ? founderDisplayFor({ ownerId: user.id }) : null)));
+  const founderSubscriberRead = eager(planReads.then(({ plan, compedScale }) => (
+    isWorkspaceOwner && plan === 'pro' && !compedScale ? ownerIsOnFounderPrice(user.id) : false)));
+  const annualSwitchRead = eager(Promise.all([planReads, seasonalSwitchRead, passRead])
+    .then(([{ plan, compedScale }, seasonal, pass]) => (seasonal
+      ? null
+      : loadAnnualSwitch({
+          userId: user.id,
+          workspaceId: workspace?.id ?? null,
+          plan,
+          isOwner: isWorkspaceOwner,
+          compedScale,
+          onPass: Boolean(pass),
+          subscriptionStatus: ownBilling?.subscription_status ?? null,
+        }))));
+  // The invoice hint is never waited for, so it starts with the other reads.
+  // Absence of a collector means first scan. No settings or invoice contents.
+  const invoiceHint = eager(Promise.all([designRead, planReads]).then(([{ air }, { managesWorkspace }]) => (
+    air && workspace && managesWorkspace
+      ? service.from('invoice_collectors')
+          .select('workspace_id').eq('workspace_id', workspace.id).maybeSingle()
+          .then(({ data, error }) => !error && data === null, () => false)
+      : false)));
+
+  await subjectLinked;
+  const onboarding = await onboardingRead;
   // A connect link from a chat (the MCP server's no-inbox answer), signed for
   // THIS workspace: connect only, then "Go back to <client> and ask again".
   // A workspace in the new onboarding flow does that on /onboarding instead.
@@ -925,47 +1158,21 @@ export default async function DashboardPage({ params, searchParams }) {
     after(() => stampArabicGuideBrowserLanguage(createServiceRoleClient(), { ownerId: user.id, acceptLanguage }));
   }
 
-  // The calling user's role in the ACTIVE workspace (drives role-gated UI).
-  let userRole = 'member';
-  let effectiveWorkspacePlan = null;
-  // The workspace's action allowance (plan, exemption, cap, window, used),
-  // shaped exactly like GET /api/usage. Null when the call fails, in which
-  // case the Overview shows a plain call count and no bar, as it did before
-  // the allowance existed.
-  let actionAllowance = null;
-  // The Pro feature gate's two switches (lib/plans/pro-features.ts). Each in
-  // its own query, never in the shared workspace select above: before the
-  // gate's migration lands a missing column only closes the gate. Fails closed.
-  let proGateSwitches = { rolloutEnabled: false, publicLaunch: false };
-  if (workspace) {
-    const [{ data: memberRow }, { data: effectivePlanRows }, allowance, proRollout, proLaunch] = await Promise.all([
-      supabase
-        .from('workspace_members')
-        .select('role')
-        .eq('user_id', user.id)
-        .eq('workspace_id', workspace.id)
-        .maybeSingle(),
-      supabase.rpc('effective_workspace_plan', { p_workspace_id: workspace.id }),
-      // workspace_action_allowance() is the ONE definition of the window and
-      // the cap: the MCP edge function refuses off the same row, so what this
-      // page shows is what blocks. It reads the OWNER's Stripe cycle and the
-      // owner's entitlements itself, which is why it is service-role and why
-      // the viewer's RLS-scoped client (which cannot see another member's
-      // user_billing row) is not used for it. The viewer's membership is
-      // established by the RLS-filtered workspace list above.
-      fetchWorkspaceActionAllowance(createServiceRoleClient(), workspace.id),
-      supabase.from('workspaces').select('pro_features_enabled').eq('id', workspace.id).maybeSingle(),
-      // Server-owned switch (no grant to authenticated), so the service role.
-      createServiceRoleClient().from('pricing_switches').select('enabled').eq('key', PRO_FEATURES_PUBLIC_SWITCH).maybeSingle(),
-    ]);
-    proGateSwitches = {
-      rolloutEnabled: !proRollout.error && proRollout.data?.pro_features_enabled === true,
-      publicLaunch: !proLaunch.error && proLaunch.data?.enabled === true,
-    };
-    userRole = memberRow?.role ?? 'member';
-    effectiveWorkspacePlan = effectivePlanRows?.[0] ?? null;
-    actionAllowance = allowance;
-  }
+  // The calling user's role in the ACTIVE workspace (drives role-gated UI), the
+  // effective plan and everything it decides.
+  const {
+    userRole,
+    managesWorkspace,
+    effectiveWorkspacePlan,
+    actionAllowance,
+    proGateSwitches,
+    compedScale,
+    unlimitedInboxes,
+    proUnlimitedInboxes,
+    plan,
+    rawLimits,
+    historyDays,
+  } = await planReads;
 
   // Creating additional workspaces is a Pro feature: the user must OWN at least
   // one Pro/Enterprise workspace. Being an invited member of one does not count.
@@ -980,18 +1187,6 @@ export default async function DashboardPage({ params, searchParams }) {
   const email = userRecord?.email ?? user.email ?? '';
   const initials = computeInitials(displayName || null, email);
   const workspaceSlug = workspace?.slug ?? 'workspace';
-  const compedScale = effectiveWorkspacePlan?.comped_scale ?? false;
-  // The 2026-08-19 repricing grandfather: every user who existed before inboxes
-  // became a paid limit keeps unlimited connected inboxes, permanently. It has
-  // to be read here, not just in the connect routes, or the dashboard would
-  // show a grandfathered free account a 1-inbox cap and a scarcity bar for a
-  // limit the server would never actually enforce against them.
-  const unlimitedInboxes = effectiveWorkspacePlan?.unlimited_inboxes ?? false;
-  // The 2026-10 Pro cap: a workspace on Pro at the cutover keeps unlimited
-  // inboxes (or every Pro workspace does, while the cap's kill switch is off).
-  // Read here for the same reason as the grandfather above.
-  const proUnlimitedInboxes = effectiveWorkspacePlan?.pro_unlimited_inboxes ?? false;
-  const plan = effectiveWorkspacePlan?.plan ?? workspace?.plan ?? 'free';
   // Pro features (lib/plans/pro-features.ts): visible = rollout flag OR launch
   // switch, allowed = visible AND Pro or Business. Only the effective plan the
   // RPC resolved counts; an unresolved plan stays closed.
@@ -999,31 +1194,8 @@ export default async function DashboardPage({ params, searchParams }) {
     plan: effectiveWorkspacePlan?.plan ?? null,
     ...proGateSwitches,
   });
-  // Gmail via Google sign-in for NEW connections (src/lib/oauth/gmail-oauth-gate.ts):
-  // Pro or Business only, and only while the unverified Google client has
-  // slots left. The cap is read only for a plan that could pass, so Free and
-  // Personal dashboards pay no extra query. Reconnects are not affected.
-  const gmailOAuthPlan = effectiveWorkspacePlan?.plan ?? null;
-  const gmailOAuthAccess = workspace && isProFeaturePlan(gmailOAuthPlan)
-    ? await resolveGmailOAuthAccess(createServiceRoleClient(), {
-        plan: gmailOAuthPlan,
-        cap: await loadGmailOAuthCapState(createServiceRoleClient()),
-        workspaceId: workspace.id,
-        user,
-      })
-    : { allowed: false };
-  // Broken-inbox alert banner (src/lib/retention/inbox-alert.ts): only while
-  // INBOX_ALERT_ENABLED=on and only for a workspace the dispatcher put in the
-  // `alert` arm. The arm is read only for a paid plan, where it can exist.
-  const inboxAlertBanner = Boolean(workspace?.id) &&
-    inboxAlertMode() === 'on' &&
-    ['personal', 'solo', 'pro'].includes(plan) &&
-    (await loadInboxAlertArm(createServiceRoleClient(), workspace.id)) === 'alert';
-  // The period the usage-summary RPC scopes its (undisplayed) action meter to:
-  // the allowance's own window, or the UTC month when that call failed.
-  const billingWindow = actionAllowance
-    ? { start: actionAllowance.monthly.period_start, end: actionAllowance.monthly.resets_at }
-    : calendarMonthWindow();
+  const gmailOAuthAccess = await gmailAccessRead;
+  const inboxAlertBanner = await inboxAlertRead;
 
   // Serialisable workspace list for the sidebar switcher.
   //
@@ -1051,40 +1223,11 @@ export default async function DashboardPage({ params, searchParams }) {
     isOwner: w.owner_id === user.id,
   }));
 
-  // Resolve plan limits BEFORE the data fetch, because how much analytics
-  // history this workspace may see is one of them. Both protections are
-  // user-level and must be passed together: `compedScale` grants Team
-  // features, `unlimitedInboxes` is the repricing grandfather.
-  const rawLimits = resolvePlanLimits(plan, { compedScale, unlimitedInboxes, proUnlimitedInboxes });
-  // The window the Usage page, the per-inbox activity counts and the audit log
-  // are all bounded by. Free and Personal buy 30 days, Pro 90, Team a year;
-  // those numbers are published copy, so they are read from the plan rather
-  // than hardcoded here. See src/lib/analytics/retention.ts.
-  const historyDays = retentionDays(rawLimits);
-
-  const design = await dashboardDecision(workspace?.id);
-  // Start alongside the existing dashboard reads. Absence of a collector means
-  // first scan. Never wait for this hint or fetch settings or invoice contents.
-  const invoiceHint = design.air && workspace && (userRole === 'owner' || userRole === 'admin')
-    ? createServiceRoleClient().from('invoice_collectors')
-        .select('workspace_id').eq('workspace_id', workspace.id).maybeSingle()
-        .then(({ data, error }) => !error && data === null, () => false)
-    : Promise.resolve(false);
+  const design = await designRead;
 
   // Fetch all page data in parallel; skip if no workspace row exists yet.
   const [overviewStats, activityFeed, inboxes, apiKeys, usageData, auditLog, members, pendingInvites] = workspace
-    ? await Promise.all([
-        fetchOverviewStats(supabase, workspace.id),
-        fetchActivityFeed(supabase, workspace.id),
-        fetchInboxes(supabase, workspace.id, historyDays),
-        fetchApiKeys(supabase, workspace.id),
-        fetchUsageData(supabase, workspace.id, billingWindow, historyDays),
-        // Owners and admins keep the rows of other people's private inboxes
-        // (metadata only), exactly as GET /api/security/audit-log pages them.
-        fetchAuditLog(userRole === 'owner' || userRole === 'admin' ? createServiceRoleClient() : supabase, workspace.id, user.id),
-        fetchMembers(supabase, workspace.id),
-        fetchPendingInvites(supabase, workspace.id),
-      ])
+    ? await pageReads
     : [
         { callsToday: 0, callsThisMonth: 0 },
         [],
@@ -1105,14 +1248,9 @@ export default async function DashboardPage({ params, searchParams }) {
   // per-person row) and the caller's own level; personal mailboxes of other
   // people are only ever a count per person (MCPE-4).
   const [directory, personalCounts, seatPricingSwitch] = workspace
-    ? await Promise.all([
-        inboxDirectory(supabase, workspace.id),
-        personalMailboxCounts(supabase, workspace.id),
-        // Server-owned switch (no grant to authenticated), so the service role.
-        createServiceRoleClient().from('pricing_switches').select('enabled').eq('key', 'business_seat_pricing').maybeSingle(),
-      ])
+    ? await directoryReads
     : [[], {}, null];
-  const hiddenInboxes = workspace && (userRole === 'owner' || userRole === 'admin')
+  const hiddenInboxes = workspace && managesWorkspace
     ? await fetchHiddenInboxes(supabase, workspace.id, directory)
     : [];
   const mailboxAccess = directory
@@ -1143,21 +1281,8 @@ export default async function DashboardPage({ params, searchParams }) {
   // another account they provably own, and whether they have a password (a
   // Google or GitHub signup has none; Settings then offers "Set a password").
   // Each lookup fails to "nothing to say", never to an error page.
-  //
-  // The invite welcome checklist's facts (lib/onboarding/welcome-facts.ts),
-  // read here so the card is in the first paint instead of arriving after a
-  // client fetch and pushing the Overview down. No query for an owner. A
-  // failed read is "no card", never a late one.
-  const welcomeFactsPromise = workspace && userRole !== 'owner' && workspace.owner_id !== user.id
-    ? loadWelcomeFacts(createServiceRoleClient(), { userId: user.id, userMetadata: user.user_metadata, workspaceId: workspace.id })
-      .catch(() => ({ eligible: false }))
-    : Promise.resolve({ eligible: false });
-  const [elsewhereInboxIds, otherAccount, hasPassword, welcomeFacts] = await Promise.all([
-    workspace ? loadInboxesConnectedElsewhere(supabase) : Promise.resolve(new Set()),
-    loadOtherAccountNotice(supabase),
-    loadHasPassword(supabase),
-    welcomeFactsPromise,
-  ]);
+  const [elsewhereInboxIds, otherAccount, hasPassword] = await accountNotices;
+  const welcomeFacts = await welcomeRead;
   const inboxesForView = elsewhereInboxIds.size > 0
     ? inboxes.map((ib) => (elsewhereInboxIds.has(ib.id) ? { ...ib, connectedElsewhere: true } : ib))
     : inboxes;
@@ -1195,7 +1320,7 @@ export default async function DashboardPage({ params, searchParams }) {
   // holds. Read only while the program is rolled out to this workspace.
   const referralTileFacts = referralEnabled && workspace
     ? {
-        ...await fetchReferralTileFacts(supabase, workspace.id, plan),
+        ...await referralFactsRead,
         codeEntryClosed: new Date().getTime() - Date.parse(user.created_at) > CODE_ENTRY_WINDOW_DAYS * 86_400_000,
       }
     : null;
@@ -1206,11 +1331,7 @@ export default async function DashboardPage({ params, searchParams }) {
   // costs this one card, never the workspace query above; an error is false.
   let heardAboutPending = false;
   if (workspace && workspace.owner_id === user.id) {
-    const { data: heardRow, error: heardError } = await supabase
-      .from('workspaces')
-      .select('heard_about_at')
-      .eq('id', workspace.id)
-      .maybeSingle();
+    const { data: heardRow, error: heardError } = await heardAboutRead;
     heardAboutPending = !heardError && heardRow != null && heardRow.heard_about_at == null;
   }
 
@@ -1219,7 +1340,7 @@ export default async function DashboardPage({ params, searchParams }) {
   // false: no card.
   let reviewAskPending = false;
   if (workspace && workspace.owner_id === user.id) {
-    reviewAskPending = await fetchReviewAskDue(createServiceRoleClient(), user.id, workspace.id, dismissedNoticeList(user.user_metadata));
+    reviewAskPending = await reviewAskRead;
   }
 
   // The single Streamable HTTP MCP endpoint clients connect to.
@@ -1232,33 +1353,12 @@ export default async function DashboardPage({ params, searchParams }) {
   // `seasonalOffer` on the Personal and Pro entries, so every upgrade surface
   // that already receives `stripePrices` can show it. Outside the window, or
   // with the coupon killed in Stripe, `offers` is {} and the map is unchanged.
-  const [livePrices, seasonalOffers] = await Promise.all([
-    fetchStripePrices(),
-    getActiveSeasonalOffers(),
-  ]);
+  const [livePrices, seasonalOffers] = await priceReads;
   // The billing page's "switch to annual" card, for an owner on monthly
   // Personal or Pro. The interval is only written down on the Stripe
   // subscription, so this reads Stripe, but only when an offer exists and the
   // account could take it (no call at all for the rest of the year).
-  const switchInput = {
-    offers: seasonalOffers,
-    plan,
-    isOwner: workspace?.owner_id === user.id,
-    compedScale,
-  };
-  let seasonalSwitch = null;
-  if (mayOfferSeasonalSwitch(switchInput)) {
-    const { data: billingRow } = await createServiceRoleClient()
-      .from('user_billing')
-      .select('stripe_customer_id, stripe_subscription_id')
-      .eq('user_id', user.id)
-      .maybeSingle();
-    seasonalSwitch = await getSeasonalSwitchOffer({
-      ...switchInput,
-      stripeCustomerId: billingRow?.stripe_customer_id ?? null,
-      stripeSubscriptionId: billingRow?.stripe_subscription_id ?? null,
-    });
-  }
+  const seasonalSwitch = await seasonalSwitchRead;
   // Which accounts the upgrade surfaces may quote the first-year price to:
   // a Free workspace (a new subscription through Stripe Checkout), and a paid
   // one only when it qualifies for the switch, i.e. it is on the CURRENT
@@ -1271,10 +1371,7 @@ export default async function DashboardPage({ params, searchParams }) {
   // not on Business already (src/lib/stripe/founder-offer.ts). The client
   // swaps the founder amounts in for its language (zh keeps the normal price).
   // The seasonal offer never touches Business, so the two do not meet.
-  const founder =
-    workspace?.owner_id === user.id && plan !== 'pro' && !compedScale
-      ? await founderDisplayFor({ ownerId: user.id })
-      : null;
+  const founder = await founderRead;
   const offeredPrices = attachFounder(withSeasonalOffers(livePrices, surfaceOffers), founder);
   // An owner who already pays the founder price sees Business at that price
   // ($29 / $278.40), not the $39 list price, on every surface that prices it.
@@ -1283,8 +1380,7 @@ export default async function DashboardPage({ params, searchParams }) {
   // account not on Business yet sees $29 a person and picks how many people
   // to buy for. A Business subscriber keeps seeing the price they are on.
   const pricesBeforeInr =
-    workspace?.owner_id === user.id && plan === 'pro' && !compedScale &&
-    (await ownerIsOnFounderPrice(user.id))
+    (await founderSubscriberRead)
       ? await withFounderSubscriberPrices(offeredPrices)
       : plan !== 'pro' && !compedScale
         ? await withBusinessSeatPrices(offeredPrices)
@@ -1323,7 +1419,7 @@ export default async function DashboardPage({ params, searchParams }) {
   // who does not own the workspace (the buy buttons are the owner's).
   const flowB = workspace && onboarding?.convert === 'on' && workspace.owner_id === user.id
     ? await buildFlowBProp({
-        db: createServiceRoleClient(),
+        db: service,
         convert: onboarding.convert,
         plan,
         workspace,
@@ -1354,28 +1450,14 @@ export default async function DashboardPage({ params, searchParams }) {
   // The 3-month Personal pass the OWNER holds, if any: Billing shows "Personal
   // until {date}" and the ways to keep it. Null for everyone else, and for a
   // member viewing someone else's workspace. Tolerant: a failed read is null.
-  const passState = await loadPassBillingState(
-    createServiceRoleClient(),
-    user.id,
-    workspace?.owner_id === user.id,
-  );
+  const passState = await passRead;
 
   // The monthly-to-annual card (billing page) and notice (Overview), or null.
   // Behind ANNUAL_SWITCH_CARD_ENABLED; reads Stripe only for an owner on a
   // monthly-shaped live plan that passed every cheap check, and never during
   // the Black Week window (the seasonal card owns it then). See
   // src/lib/billing/annual-switch.ts.
-  const annualSwitch = seasonalSwitch
-    ? null
-    : await loadAnnualSwitch({
-        userId: user.id,
-        workspaceId: workspace?.id ?? null,
-        plan,
-        isOwner: workspace?.owner_id === user.id,
-        compedScale,
-        onPass: Boolean(passState),
-        subscriptionStatus: ownBilling?.subscription_status ?? null,
-      });
+  const annualSwitch = await annualSwitchRead;
 
   const dashboardSubject = design.measure ? onboardingSubject(workspace?.id) : null;
   if (dashboardSubject) {

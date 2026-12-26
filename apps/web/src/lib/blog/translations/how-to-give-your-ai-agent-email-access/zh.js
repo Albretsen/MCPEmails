@@ -29,7 +29,7 @@ const translation = {
 
 ### 邮件实时拉取，从不存储
 
-每一次工具调用都会实时打到你的服务商：Gmail、iCloud、Fastmail 等走 IMAP/SMTP，Outlook 走 Microsoft Graph。邮件正文、主题和附件交给智能体后即刻丢弃。没有任何东西被缓存、建索引或落库存档。每个邮箱唯一被持久化的，只有发起下一次调用所需的凭据。如果你想看为什么这一点很重要的详细版本，请读 [为什么"邮件从不存储"很重要](/blog/why-email-never-stored-matters)。
+每一次工具调用都会实时打到你的服务商：Gmail、iCloud、Fastmail 等走 IMAP/SMTP，Outlook 走 Microsoft Graph。邮件正文、主题和附件交给智能体后即刻丢弃。你的智能体读取的邮件不会被缓存、建索引或落库存档。每个邮箱保留的是加密凭据，以及你开启的功能所需的内容，例如定时邮件或等待你批准的发送。如果你想看为什么这一点很重要的详细版本，请读 [为什么"邮件从不存储"很重要](/blog/why-email-never-stored-matters)。
 
 ### 凭据以 AES-256-GCM 静态加密
 
@@ -47,13 +47,13 @@ const translation = {
 
 一小组整合后的、基于动作（action）的工具覆盖了全部能力面：读取、撰写、整理，另有若干用于文件夹、定时和联系人的工具。智能体总是先调用 \`inbox_list\` 来发现连接了哪些账户、并取得每个邮箱的 ID——它从不把 UUID 写死在代码里。
 
-- \`inbox_list\` —— 发现已连接的账户及其能力
-- \`email_read\`（动作 \`list\`）—— 分页、按最新优先、按邮箱列出
-- \`email_read\`（动作 \`read\`）—— 解析后的纯文本，可选经过净化的 HTML，可选附件
-- \`email_read\`（动作 \`search\`）—— 服务商原生语法（Gmail 操作符、Outlook KQL、IMAP 文本搜索）
-- \`email_compose\`（动作 \`send\`）—— 撰写邮件，支持 CC/BCC、HTML 以及总计不超过 10 MB 的附件
-- \`email_compose\`（动作 \`reply\`）—— 同上，并且会替你设置好线程头（In-Reply-To、References）
-- \`email_organize\` —— 移动、删除、标记或归档（每次调用一个动作）
+- \`inbox_list\`：发现已连接的账户及其能力
+- \`email_read\`（动作 \`list\`）：分页、按最新优先、按邮箱列出
+- \`email_read\`（动作 \`read\`）：解析后的纯文本，可选经过净化的 HTML，可选附件
+- \`email_read\`（动作 \`search\`）：结构化字段（发件人、主题、日期、未读状态），并转换为各服务商自己的搜索方式
+- \`email_compose\`（动作 \`send\`）：撰写邮件，支持 CC/BCC、HTML 以及总计不超过 15 MB 的附件
+- \`email_compose\`（动作 \`reply\`）：同上，并且会替你设置好线程头（In-Reply-To、References）
+- \`email_organize\`：移动、复制、标记或归档（每次调用一个动作）
 
 有一件事值得开门见山说清楚：这些工具本身是**请求与响应**式的。服务器只在你的智能体发问时作答，对新邮件做出反应最简单的方式就是按计划轮询，例如带 \`unread: true\` 的 \`email_read\`（动作 \`list\`）。如果你想要推送，Pro 和 Business 工作区可以在仪表盘的 **API 密钥** 页面添加一个 webhook：新邮件到达时 MCPEmails 会向你的 URL 发送一个带签名的 POST，附上消息 ID，你的智能体再用 \`email_read\` 打开它们。[自动回复器搭建指南](/blog/build-email-auto-responder-mcp-agent) 展示了这两种模式。
 
@@ -72,7 +72,7 @@ const translation = {
 
 ## 受支持的服务商及各自的连接方式
 
-你只需在 **Dashboard → Inboxes → Connect Inbox** 里把邮箱连接一次。具体如何鉴权取决于服务商。
+你只需在 **控制台 → 收件箱 → 连接收件箱** 里把邮箱连接一次。具体如何鉴权取决于服务商。
 
 ### OAuth 服务商（登录即可，无需密码）
 
@@ -80,7 +80,7 @@ const translation = {
 
 ### 应用密码服务商
 
-Gmail、iCloud、Fastmail、Yahoo、Zoho、Yandex 以及任何通用 IMAP 邮箱，都用专用应用密码而非 OAuth 来连接。你在服务商的安全设置里生成密码，再粘贴到 MCPEmails 中。Gmail 应用密码在你的 Google 账号里创建，Google 要求先开启两步验证才能创建。iCloud 密码来自 appleid.apple.com；Fastmail 同样可以用应用密码（在 Fastmail 设置里创建一个），也可以完全不用密码，直接**使用 Fastmail 登录**。它们都跑在同一套 IMAP/SMTP 传输之上，共享一套完全相同的功能集。完整教程见 [将 iCloud、Fastmail 或任意 IMAP 邮箱连接到 Claude](/blog/connect-icloud-fastmail-imap-to-claude)。
+Gmail、iCloud、Fastmail、Yahoo、Zoho、Yandex 以及任何通用 IMAP 邮箱，都用专用应用密码来连接。你在服务商的安全设置里生成密码，再粘贴到 MCPEmails 中。Gmail 应用密码在你的 Google 账号里创建，Google 要求先开启两步验证才能创建。iCloud 密码来自 account.apple.com；Fastmail 同样可以用应用密码（在 Fastmail 设置里创建一个），也可以完全不用密码，直接**使用 Fastmail 登录**，Zoho 也支持**使用 Zoho 登录**。它们都跑在同一套 IMAP/SMTP 传输之上，共享一套完全相同的功能集。完整教程见 [将 iCloud、Fastmail 或任意 IMAP 邮箱连接到 Claude](/blog/connect-icloud-fastmail-imap-to-claude)。
 
 ## 连接你的 AI 客户端
 
@@ -88,19 +88,19 @@ Gmail、iCloud、Fastmail、Yahoo、Zoho、Yandex 以及任何通用 IMAP 邮箱
 
 ### 支持 OAuth 的客户端（无需 API key）
 
-claude.ai、Claude Desktop、Cursor 等同类客户端，通过 OAuth 2.0 授权码 + PKCE 以及 RFC 7591 动态客户端注册来连接。在 claude.ai 里依次是 **Customize → Connectors → Add connector**，粘贴 MCP 端点 URL，点击 Connect，登录你的 MCPEmails 账户，然后授权。Token 携带的正是你在同意页上选择的访问级别：**只读**、**标准**（增加发送和草稿）、**完全访问**（增加定时发送、文件夹和删除），或逐项开关权限的**自定义**组合。分步教程请看[为 Claude 设置你的收件箱](/blog/connect-claude-to-email)和[把你的邮箱添加到 ChatGPT](/blog/connect-chatgpt-to-email)。
+claude.ai、Claude Desktop、Cursor 等同类客户端，通过 OAuth 2.0 授权码 + PKCE 以及 RFC 7591 动态客户端注册来连接。在 claude.ai 里依次是 **Customize → Connectors → + Add → Add custom connector**，粘贴 MCP 端点 URL，点击 **Continue**，然后点击 **Add**，登录你的 MCPEmails 账户，然后授权。Token 携带的正是你在同意页上选择的访问级别：**只读**、**标准**（增加发送和草稿）、**完全访问**（增加定时发送、文件夹和删除），或逐项开关权限的**自定义**组合。分步教程请看[为 Claude 设置你的收件箱](/blog/connect-claude-to-email)和[把你的邮箱添加到 ChatGPT](/blog/connect-chatgpt-to-email)。
 
 ### 不支持 OAuth 的客户端（API key）
 
-Cline、JetBrains、自定义脚本以及裸 cURL 使用带 scope 的 API key。在 **Dashboard → API Keys** 里创建一个，挑选它的 scope，然后复制（它只会显示一次）。以 \`Authorization: Bearer <api-key>\` 的形式传入。这些客户端的完整配置见 [在 Cursor、Cline 和 VS Code 中为 AI 智能体接入邮件](/blog/email-for-ai-agents-cursor-cline-vscode)，两种方式之间的取舍则在 [AI 邮件访问：OAuth 与 API key 之争](/blog/oauth-vs-api-keys-ai-email-access) 中有详述。
+Cline、JetBrains、自定义脚本以及裸 cURL 使用带 scope 的 API key。在 **控制台 → API 密钥** 里创建一个，挑选它的 scope，然后复制（它只会显示一次）。以 \`Authorization: Bearer YOUR_API_KEY\` 的形式传入。这些客户端的完整配置见 [在 Cursor、Cline 和 VS Code 中为 AI 智能体接入邮件](/blog/email-for-ai-agents-cursor-cline-vscode)，两种方式之间的取舍则在 [AI 邮件访问：OAuth 与 API key 之争](/blog/oauth-vs-api-keys-ai-email-access) 中有详述。
 
 无论哪种方式，你都可以在仪表盘里一键吊销任意连接。请从 [文档](/docs) 里取得准确的端点 URL——直接从那里复制，别手动敲。
 
 ## 这样安全吗？以及速率限制
 
-安全，而 [让 AI 智能体访问邮箱安全吗](/blog/is-it-safe-to-give-ai-agent-email-access) 这篇文章把完整的论证讲透了。模型持有的是受限的能力，而不是你的密码；凭据经过加密；什么都不存储；发送始终留在你自己的服务商；访问权一键即可吊销。
+安全，而 [让 AI 智能体访问邮箱安全吗](/blog/is-it-safe-to-give-ai-agent-email-access) 这篇文章把完整的论证讲透了。模型持有的是受限的能力，而不是你的密码；凭据经过加密；读取的邮件不会被存储；发送始终留在你自己的服务商；访问权一键即可吊销。
 
-关于速率限制，每个工作区都有一个随套餐递增的每分钟上限（见[定价](/pricing)），每个 API 密钥会得到按该套餐确定大小的每分钟、每小时和每天窗口，所以单个密钥就能用满整个上限，多个密钥则共享它。当你触及上限时，服务器会返回一个可重试的错误，并附带一个以秒为单位的 \`retry_after\` 值。请遵守它。另外，绝不要盲目地自动重试 \`email_compose\` 的发送，那样你会发出重复邮件。
+关于速率限制，每个工作区都有一个随套餐递增的每分钟上限（见[定价](/pricing)），每个 API 密钥会得到按该套餐确定大小的每分钟、每小时和每天窗口，所以单个密钥就能用满整个上限，多个密钥则共享它。当你触及上限时，服务器会返回一个可重试的错误，并附带一个以秒为单位的 \`retry_after\` 值。请遵守它。另外，绝不要盲目地自动重试 \`email_compose\` 的发送，那样你会发出重复邮件：用 action \`send_status\` 调用 \`email_read\` 可以查到它是否已发出。
 
 ## 价格
 
@@ -109,7 +109,7 @@ Cline、JetBrains、自定义脚本以及裸 cURL 使用带 scope 的 API key。
 - **免费版。** 永久免费，无需信用卡。一个已连接收件箱，用量分析，帮助中心和邮件支持。
 - **Personal。** 为一个人提供更多收件箱、更高的突发速率、更长的分析历史、优先邮件支持。
 - **Pro。** 面向一个人经营业务：再多一些收件箱、更高一级的突发速率、长达数年的分析历史，以及新邮件 webhook。
-- **Business。** 包含 Pro 的全部内容，面向团队按人计费：每个人自己的邮箱保持私密，共享邮箱在全公司范围内共用（含一组邮箱，超出部分按邮箱计价），支持角色，由管理员审批被暂停的发送，提供可导出 CSV 的审计日志，每个客户或业务一个独立工作区。
+- **Business。** 包含 Pro 的全部内容，面向团队，成员不另外收费：每个人自己的邮箱保持私密，共享邮箱在全公司范围内共用，包含一组邮箱，超出部分按邮箱计价，支持角色，由管理员审批被暂停的发送，提供可导出 CSV 的审计日志，每个客户或业务一个独立工作区。
 
 当前价格和收件箱数量见 [价格页面](/pricing)。
 

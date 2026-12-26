@@ -805,7 +805,86 @@ const ko: PurchaseCopy = {
   },
 };
 
-const COPY: Record<EmailLocale, PurchaseCopy> = { en, nb, de, pt, ja, es, fr, it, ko };
+const zh: PurchaseCopy = {
+  lang: 'zh-CN',
+  colon: '：',
+  subject: (plan) => `你的 MCPEmails ${plan} 订阅已生效`,
+  title: (plan) => `${plan} 套餐已生效`,
+  lead: (plan) => `感谢订阅。${plan} 套餐已经生效，不用等待。`,
+  leadProcessing: (plan) =>
+    `感谢订阅。${plan} 套餐已经生效。银行扣款还在处理，可能需要几个工作日，这期间所有功能都可以正常使用。`,
+  htmlLead: '感谢订阅。套餐已经在你的账户生效，不用等待。',
+  htmlLeadProcessing:
+    '感谢订阅。套餐已经在你的账户生效。银行扣款还在处理，可能需要几个工作日，这期间所有功能都可以正常使用。',
+  boughtHeading: '购买内容',
+  planLabel: '套餐',
+  priceLabel: '价格',
+  chargedToday: '今日扣款',
+  beingDebited: '扣款处理中',
+  pricePer: (amount, interval) => `${interval === 'year' ? '每年' : '每月'} ${amount}`,
+  localNote: (paid, base) =>
+    `这次付款使用的货币是 ${paid}。以后每次续费都按上面的 ${base} 价格，以续费当天的汇率换算。`,
+  getHeading: '套餐包含',
+  headline: {
+    standard: (max, free) =>
+      max === null ? `可连接的邮箱数量不限（免费版为 ${free} 个）。` : `可连接 ${max} 个邮箱（免费版为 ${free} 个）。`,
+    // Business bills past the included mailboxes, so never 不限量 here.
+    business: (included, free, extraPrice) =>
+      `含 ${included} 个邮箱（免费版为 ${free} 个）。超出后每个邮箱每月 ${extraPrice}。`,
+    seat: (minSeats, included, extraPrice) =>
+      `按连接了邮箱的人数计费，最少 ${minSeats} 人。没有连接自己邮箱的人不收费，不论角色。含 ${included} 个全公司共用的邮箱，超出后每个邮箱每月 ${extraPrice}。`,
+  },
+  connectHeading: '连接下一个邮箱',
+  connectBody: '智能体只能访问你连接的邮箱，连接得越多，这个套餐越值。',
+  connectHere: '在这里添加下一个：',
+  connectCta: '连接邮箱',
+  referralHeading: '送一个月，得一个月',
+  referral: (qualifyDays) =>
+    `身边有人用得上 MCPEmails？把你的链接发给对方。对方付款并且首次付款满 ${qualifyDays} 天后，你们各得一个月免费。`,
+  manageHeading: '管理订阅',
+  manageText:
+    '更改套餐、更新银行卡或取消订阅，随时都可以自己操作，不需要给我们发邮件。取消订阅会在已付费的周期结束时生效：',
+  manageBefore: '更改套餐、更新银行卡或取消订阅，随时都可以在',
+  manageLink: '控制台',
+  manageStop: '中操作。',
+  manageAfter: '取消订阅会在已付费的周期结束时生效。',
+  withdraw: '14 天内可以无理由撤回本合同，我们会全额退还首次扣款。',
+  howItWorks: '撤回方法',
+  howWithdrawalWorks: '查看如何撤回合同',
+  stop: '。',
+  footerText: (address) =>
+    `有疑问，或者发现哪里不对？请回复这封邮件，或写信至 ${address}。我们会在一个工作日内回复。`,
+  footerBefore: '有疑问，或者发现哪里不对？请回复这封邮件，或写信至',
+  footerAfter: '。我们会在一个工作日内回复。',
+  features: {
+    'Everything in Free': '包含免费版的全部功能',
+    '3 connected inboxes': '可连接 3 个邮箱',
+    'No monthly action cap': '邮件操作没有月度上限',
+    '2x higher burst rate limit': '突发请求速率上限提高到 2 倍',
+    'Priority email support': '优先邮件支持',
+    'Everything in Personal': '包含 Personal 的全部功能',
+    '10 connected inboxes': '可连接 10 个邮箱',
+    '5x higher burst rate limit': '突发请求速率上限提高到 5 倍',
+    'Longer analytics history': '更长的用量分析历史',
+    'Follow-up reminders when nobody replies to mail you sent': '发出的邮件没人回复时，提醒你跟进',
+    'Snooze: mail leaves the inbox and comes back when you choose': '延后：邮件先移出收件箱，到你选的时间再回来',
+    'A daily morning brief, placed straight in your inbox': '每天一份早间简报，直接送到收件箱',
+    'Search every connected inbox at once': '一次搜索所有已连接的邮箱',
+    'Instructions for your AI, per inbox': '为每个邮箱单独设置给 AI 的指令',
+    'Webhooks for new mail': '新邮件 Webhook',
+    'Everything in Pro': '包含 Pro 的全部功能',
+    '10 connected inboxes included, $3 a month for each extra mailbox': '包含 10 个邮箱，每增加一个每月 $3',
+    'Unlimited members at no extra cost, each with private mailboxes': '成员人数不限，不另收费，每人都有私人邮箱',
+    'Admins approve held sends': '待审批的邮件由管理员批准',
+    'Several workspaces on one subscription': '一份订阅可用于多个工作区',
+    'Private mailboxes for each person, up to 10 each': '每人都有私人邮箱，最多 10 个',
+    'Choose who can read or send from each company mailbox': '为每个公司邮箱指定谁可以读信、谁可以发信',
+    'Recipient rules for outgoing mail': '外发邮件的收件人规则',
+    'Audit log with CSV export': '审计日志，可导出 CSV',
+  },
+};
+
+const COPY: Record<EmailLocale, PurchaseCopy> = { en, nb, de, pt, ja, es, fr, it, ko, zh };
 
 export function purchaseCopy(locale: EmailLocale): PurchaseCopy {
   return COPY[locale] ?? en;

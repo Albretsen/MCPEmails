@@ -101,7 +101,7 @@
     },
     {
       "q": "Mon courrier est-il stocké sur vos serveurs ?",
-      "a": "Non. Les messages sont récupérés en direct sur votre serveur en IMAP à chaque requête et transmis à votre client IA. Les identifiants sont chiffrés au repos et le contenu des messages n'est pas conservé. Changer le mot de passe de la boîte chez votre fournisseur déconnecte la boîte jusqu'à ce que vous saisissiez le nouveau, ce qui est le moyen le plus rapide de couper l'accès."
+      "a": "Pas le courrier que lit votre client IA : les messages sont récupérés en direct sur votre serveur en IMAP à chaque requête et lui sont transmis. Les identifiants sont chiffrés au repos, et seul ce dont a besoin une fonction que vous utilisez est conservé, par exemple un message programmé ou un envoi en attente d'approbation. Changer le mot de passe de la boîte chez votre fournisseur déconnecte la boîte jusqu'à ce que vous saisissiez le nouveau, ce qui est le moyen le plus rapide de couper l'accès."
     }
   ],
   "ctaBand": {

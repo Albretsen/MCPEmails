@@ -85,13 +85,13 @@
     {
       "id": "app-password-required",
       "title": "Serve una password per le app (Yahoo, iCloud, Gmail, Zoho)",
-      "summary": "Questi provider rifiutano qui la tua password normale. Crea una password per le app e incollala.",
+      "summary": "Yahoo, iCloud e Gmail rifiutano qui la tua password normale. Crea una password per le app e incollala.",
       "keywords": "password per le app password specifica per l'app password specifica dell'applicazione yahoo icloud apple gmail google zoho verifica in due passaggi due fattori 2fa mfa app password app-specific application-specific 2-step verification two factor two-step",
       "steps": [
-        "Yahoo: Account Security (sicurezza dell'account), poi Generate app password (genera password per le app).",
+        "Yahoo: Account Security (sicurezza dell'account), External connections (connessioni esterne), poi Create app password (crea password per le app). Se manca, attiva la verifica in due passaggi e ricarica la pagina.",
         "iCloud: account.apple.com, Accesso e sicurezza, poi Password specifiche per le app.",
         "Gmail: attiva la verifica in due passaggi, poi vai su myaccount.google.com/apppasswords.",
-        "Zoho: crea una password specifica per l'applicazione e attiva IMAP nelle impostazioni di Zoho Mail.",
+        "Zoho: scegli Accedi con Zoho, oppure attiva IMAP nelle impostazioni di Zoho Mail e usa una password specifica per l'applicazione se l'autenticazione a due fattori è attiva.",
         "Incollala così com'è. Gli spazi vengono ignorati."
       ],
       "links": [
@@ -140,7 +140,7 @@
         "Apri Caselle nella dashboard e controlla che la casella sia in elenco senza errori. Se ne mostra uno, ricollegala.",
         "Dopo aver aggiunto il connettore, inizia una nuova chat. In Claude, controlla che MCPEmails sia attivo in + e Connettori. In ChatGPT, digita @ e scegli Any Mailbox (o MCPEmails, per un server MCP personalizzato), e menzionalo di nuovo con @ quando una richiesta successiva ha bisogno della tua posta.",
         "Autorizza il connettore con lo stesso account MCPEmails in cui si trova la casella.",
-        "Il tuo assistente vede solo gli strumenti compresi negli scope del tuo connettore o della tua chiave API. Se hai lasciato uno scope deselezionato, rimuovi il connettore e aggiungilo di nuovo.",
+        "Il tuo assistente vede solo gli strumenti compresi negli scope del tuo connettore o della tua chiave API. Per aggiungere un permesso, apri Chiavi API, scegli Modifica accesso su quella riga, spuntalo e scegli Salva modifiche.",
         "Chiedi prima all'assistente di elencare le tue caselle. La posta viene letta quando l'assistente la chiede, quindi niente arriva da solo."
       ],
       "links": [
@@ -204,8 +204,8 @@
       "summary": "Dalla dashboard puoi rimuovere una casella, un workspace o l'intero account.",
       "keywords": "scollegare rimuovere casella casella di posta eliminare cancellare account workspace chiudere zona pericolosa disconnect remove inbox mailbox delete close danger zone",
       "steps": [
-        "Casella: in Caselle, fai clic sulla casella e scegli Scollega. La credenziale salvata viene rimossa.",
-        "Workspace: in Impostazioni, alla voce Workspace, scegli Elimina workspace.",
+        "Casella: in Caselle, fai clic sulla casella, apri la scheda Avanzate e scegli Scollega. La credenziale salvata viene rimossa.",
+        "Workspace: in Impostazioni, alla voce Zona pericolosa, scegli Elimina workspace. Può farlo solo il proprietario, e non se è il tuo unico workspace.",
         "Account: in Impostazioni, alla voce Zona pericolosa, scegli Elimina account. L'operazione non si può annullare.",
         "Ognuna di queste operazioni annulla le email programmate ancora in attesa di invio dalle caselle rimosse. Quando elimini l'account chiediamo anche a Google di revocare il nostro accesso a ogni casella Gmail collegata con l'accesso Google, e ti inviamo una conferma via email.",
         "L'eliminazione dell'account disdice subito un piano a pagamento. Il tempo non utilizzato non viene rimborsato automaticamente: entro 14 giorni dal primo addebito, scrivici. Per usare il tempo che hai pagato, prima disdici e poi elimina l'account."

@@ -21,12 +21,12 @@
   },
   "method": {
     "title": "Comment Open WebUI se connecte : OAuth 2.1, sans clé API",
-    "body": "Avec Auth réglé sur <b>OAuth 2.1</b>, Open WebUI s'enregistre auprès de ce serveur par <b>enregistrement dynamique de client RFC 7591</b>, donc aucun client ID à créer, et chaque utilisateur s'autorise avec un <b>code d'autorisation plus PKCE</b> en S256. L'accès accordé par chaque personne est stocké sur son propre compte Open WebUI ; personne d'autre n'en hérite. Le jeton ne porte que les autorisations approuvées sur notre écran de consentement et apparaît dans Dashboard, API Keys sous la forme <code>OAuth:</code> suivi du nom du client, et c'est là que vous le révoquez."
+    "body": "Avec Auth réglé sur <b>OAuth 2.1</b>, Open WebUI s'enregistre auprès de ce serveur par <b>enregistrement dynamique de client RFC 7591</b>, donc aucun client ID à créer, et chaque utilisateur s'autorise avec un <b>code d'autorisation plus PKCE</b> en S256. L'accès accordé par chaque personne est stocké sur son propre compte Open WebUI ; personne d'autre n'en hérite. Le jeton ne porte que les autorisations approuvées sur notre écran de consentement et apparaît dans Tableau de bord, Clés API sous la forme <code>OAuth:</code> suivi du nom du client, et c'est là que vous le révoquez."
   },
   "setup": [
     {
       "h": "Créez un compte gratuit et connectez une boîte",
-      "p": "Inscrivez-vous sur mcpemails.com, sans carte bancaire, et connectez votre boîte dans Dashboard, Inboxes. Une boîte est gratuite, pour toujours."
+      "p": "Inscrivez-vous sur mcpemails.com, sans carte bancaire, et connectez votre boîte dans Tableau de bord, Boîtes. Une boîte est gratuite, pour toujours."
     },
     {
       "h": "Ajoutez le serveur d'outils (administrateur)",
@@ -48,7 +48,7 @@
     },
     {
       "h": "Utilisez localhost ou une adresse HTTPS publique",
-      "p": "La connexion revient vers l'adresse de votre Open WebUI, qu'Open WebUI tire de son réglage WebUI URL. Ce serveur accepte cette adresse de retour en HTTPS sur un hôte public, ou en HTTP simple uniquement sur localhost, et refuse une adresse qui pointe vers un réseau privé. Sur une instance accessible seulement en réseau local, utilisez plutôt Auth <b>Bearer</b> avec une clé API limitée créée dans Dashboard, API Keys ; cette clé est alors partagée par tous ceux qui peuvent utiliser l'outil."
+      "p": "La connexion revient vers l'adresse de votre Open WebUI, qu'Open WebUI tire de son réglage WebUI URL. Ce serveur accepte cette adresse de retour en HTTPS sur un hôte public, ou en HTTP simple uniquement sur localhost, et refuse une adresse qui pointe vers un réseau privé. Sur une instance accessible seulement en réseau local, utilisez plutôt Auth <b>Bearer</b> avec une clé API limitée créée dans Tableau de bord, Clés API ; cette clé est alors partagée par tous ceux qui peuvent utiliser l'outil."
     },
     {
       "h": "Activez-le par conversation, pas comme outil par défaut",
@@ -75,11 +75,11 @@
     },
     {
       "q": "Quelles boîtes Open WebUI peut-il atteindre ainsi ?",
-      "a": "Outlook.com et Microsoft 365 via la connexion Microsoft, où un compte professionnel peut nécessiter qu'un administrateur informatique approuve l'application une fois ; Gmail, iCloud, Fastmail (ou en se connectant avec Fastmail), Yahoo, Zoho et Yandex avec un mot de passe d'application ; et toute autre boîte qui parle IMAP et SMTP sur les ports standard. Le client les voit toutes par la même connexion : votre agent appelle d'abord inbox_list pour découvrir chaque boîte connectée et son identifiant, donc aucun UUID à coller nulle part."
+      "a": "Outlook.com et Microsoft 365 via la connexion Microsoft, où un compte professionnel peut nécessiter qu'un administrateur informatique approuve l'application une fois ; Gmail, iCloud, Yahoo et Yandex avec un mot de passe d'application ; Fastmail et Zoho avec leur propre connexion ou un mot de passe d'application ; et toute autre boîte qui parle IMAP et SMTP sur les ports standard. Le client les voit toutes par la même connexion : votre agent appelle d'abord inbox_list pour découvrir chaque boîte connectée et son identifiant, donc aucun UUID à coller nulle part."
     },
     {
       "q": "Open WebUI peut-il envoyer un e-mail sans que je le voie ?",
-      "a": "Seulement si vous l'y autorisez. L'envoi dépend de l'autorisation send:email : une clé ou un jeton sans cette autorisation ne peut rien envoyer du tout. En plus, le propriétaire d'une boîte peut exiger une validation humaine dans le tableau de bord, qui retient chaque envoi, réponse, transfert, envoi de brouillon et envoi planifié jusqu'à ce qu'une personne le libère."
+      "a": "Seulement si vous l'y autorisez. L'envoi dépend de l'autorisation send:email : une clé ou un jeton sans cette autorisation ne peut rien envoyer du tout. En plus, un propriétaire ou un administrateur de l'espace de travail peut régler la Règle d’envoi de la boîte sur Vérifier avant l’envoi : chaque envoi attend alors qu'une personne l'approuve."
     },
     {
       "q": "Mes e-mails sont-ils stockés sur vos serveurs ?",

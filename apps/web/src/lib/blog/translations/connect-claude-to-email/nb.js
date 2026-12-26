@@ -22,11 +22,11 @@ Se [flere Microsoft 365-kontoer i Claude](/blog/multiple-microsoft-365-accounts-
 
 - **Claude** i nettleseren (claude.ai) eller i Claude Desktop. Alle Claude-abonnementer kan legge til egendefinerte connectors: Free tillater én, Pro og Max har ingen grense.
 - En gratis **MCPEmails**-konto: [opprett en her](/signup).
-- En e-postinnboks. Outlook kobles til med Logg inn med Microsoft. Gmail, iCloud, Fastmail (eller ved å logge inn med Fastmail), Yahoo, Zoho og de fleste andre leverandører bruker et appspesifikt passord.
+- En e-postinnboks. Outlook kobles til med Logg inn med Microsoft. Gmail, iCloud, Fastmail (eller ved å logge inn med Fastmail), Yahoo, Zoho (eller ved å logge inn med Zoho) og de fleste andre leverandører bruker et appspesifikt passord.
 
 ## Steg 1: Koble innboksen til MCPEmails
 
-Åpne **Inboxes → Connect Inbox** i MCPEmails-dashbordet, og velg leverandøren din.
+Åpne **Innbokser → Koble til innboks** i MCPEmails-dashbordet, og velg leverandøren din.
 
 ### Gmail og Google Workspace
 
@@ -50,7 +50,7 @@ Outlook kobles til med Logg inn med Microsoft, ikke et app-passord: velg **Outlo
 
 ### Yahoo, Zoho, Yandex og egendefinert IMAP
 
-Opprett et app-passord, velg **IMAP**, og skriv inn adresse og passord. Vanlige innstillinger oppdages automatisk; et egendefinert domene kan kreve IMAP/SMTP-vert, port og sikkerhetsmodus fra leverandøren. Innstillingene for hver av dem står på sidene for [Yahoo Mail](/connect/yahoo), [Zoho Mail](/connect/zoho), [Yandex Mail](/connect/yandex) og [egendefinert IMAP](/connect/imap). Du kan også se [alle støttede leverandører](/connect).
+Yahoo, Zoho og Yandex har hvert sitt kort: opprett et app-passord hos leverandøren, velg kortet, og skriv inn adresse og passord. Zoho har også **Logg inn med Zoho**. For alle andre verter velger du **IMAP**. Vanlige innstillinger oppdages automatisk; et egendefinert domene kan kreve IMAP/SMTP-vert, port og sikkerhetsmodus fra leverandøren. Innstillingene for hver av dem står på sidene for [Yahoo Mail](/connect/yahoo), [Zoho Mail](/connect/zoho), [Yandex Mail](/connect/yandex) og [egendefinert IMAP](/connect/imap). Du kan også se [alle støttede leverandører](/connect).
 
 Du kan koble til flere enn én innboks. Claude finner dem med \`inbox_list\`, så du trenger ikke lime inn postkasse-ID-er i en prompt.
 
@@ -115,7 +115,7 @@ Hvis du fortsatt står fast, kan du sjekke [leverandørmatrisen](/docs/providers
 
 Ja, så lenge du gir tilkoblingen bare den tilgangen den trenger og holder et menneske involvert ved utgående handlinger.
 
-- **E-post lagres ikke.** MCPEmails henter meldingsinnhold live ved hvert kall og forkaster det etter levering. Den krypterte legitimasjonen som trengs for å koble til leverandøren igjen, er de eneste innboksdataene som beholdes.
+- **E-post lagres ikke.** MCPEmails henter meldingsinnhold live ved hvert kall og forkaster det etter levering. Det som beholdes, er den krypterte legitimasjonen som trengs for å koble til leverandøren igjen, pluss det en funksjon du bruker, trenger, for eksempel en planlagt melding eller en sending som venter på godkjenning.
 - **Leverandøren din beholder kontroll over autentisering.** Outlook bruker OAuth, så MCPEmails ser aldri Microsoft-passordet ditt. For Gmail og andre leverandører med apppassord er apppassordet en egen innloggingsnøkkel, ikke kontopassordet ditt, og du kan tilbakekalle det når som helst.
 - **Scopes er eksplisitte.** Gi skrivebeskyttet tilgang hvis Claude aldri skal kunne sende. Legg bare til sendetilgang når du trenger det, og tilbakekall tilgangen når som helst.
 
@@ -133,7 +133,7 @@ Nei, ikke for Claudes OAuth-baserte connector-flyt. Lim inn endepunkt-URL-en og 
 Ja, hvis du gir \`send:email\`. Start med skrivebeskyttet tilgang, eller be Claude lage utkast først hvis du vil ha et gjennomgangssteg.
 
 **Lagrer MCPEmails innboksen min?**  
-Nei. Meldinger leses live fra leverandøren din og forkastes. MCPEmails lagrer bare den krypterte tilkoblingslegitimasjonen som kreves for å gjøre disse live-forespørslene.
+Nei. Meldinger leses live fra leverandøren din og forkastes. MCPEmails lagrer den krypterte tilkoblingslegitimasjonen som kreves for å gjøre disse live-forespørslene, pluss det en funksjon du bruker, trenger, for eksempel en planlagt melding eller en sending som venter på godkjenning.
 
 ## Neste steg
 

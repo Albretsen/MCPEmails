@@ -276,7 +276,7 @@
     "authHelpOwnDomainWhere": "メールボックスのパスワードは、ホスティング事業者の管理画面でメールアドレスが一覧表示される場所で設定または再設定できます。cPanelでは Email Accounts から Manage、Pleskでは Mail Accounts です。",
     "appPasswordTryAnyway": "これで正しいと確信している場合は、もう一度「接続」を押して送信してください。",
     "appPasswordStepsIcloud": "Appleでは「アプリ用パスワード」と呼ばれています。account.apple.com にサインインし、「サインインとセキュリティ」、「アプリ用パスワード」の順に開いて生成します。4つのグループに分かれて表示される、16文字の小文字です。",
-    "appPasswordStepsYahoo": "Yahooでは app password と呼ばれています。Account Security を開き、Generate app password（アプリ パスワードを生成）を選びます。スペースなしの16文字の小文字です。",
+    "appPasswordStepsYahoo": "Yahooでは app password と呼ばれています。Account Security を開き、External connections（外部接続）の下にある Create app password（アプリ パスワードを作成）を選びます。スペースなしの16文字の小文字です。",
     "appPasswordStepsZoho": "Zohoでは application-specific password と呼ばれ、Zoho Account の Security にあります。Zoho Mail の設定でIMAPアクセスもオンにする必要があります。初期設定ではオフです。",
     "appPasswordStepsYandex": "Yandexでは app password と呼ばれています。まずYandex Mailの設定でIMAPとアプリ パスワードを有効にし、次にYandex IDの Security でメール用のアプリ パスワードを作成します。16文字の小文字です。",
     "appPasswordStepsFastmail": "Fastmailでは app password と呼ばれています。Settings、Privacy and Security、App Passwords の順に開き、メールへのアクセス権を付けて作成します。16文字の小文字です。",

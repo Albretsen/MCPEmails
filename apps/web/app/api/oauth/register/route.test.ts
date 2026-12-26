@@ -23,6 +23,8 @@ const nodeMock = mock as unknown as {
 type Row = Record<string, unknown>;
 const inserts: Record<string, Row[]> = {};
 let failing: string | null = null;
+let limited = false;
+const limitChecks: unknown[][] = [];
 
 /**
  * As lazy as supabase-js: a query is sent by whoever awaits it, not by building
@@ -55,7 +57,14 @@ const dnsStub = {
 };
 
 nodeMock.module('@/lib/supabase/service', { namedExports: { createServiceRoleClient: fakeServiceClient } });
-nodeMock.module('@/lib/rate-limit', { namedExports: { checkRateLimit: async () => false } });
+nodeMock.module('@/lib/rate-limit', {
+  namedExports: {
+    checkRateLimit: async (...args: unknown[]) => {
+      limitChecks.push(args);
+      return limited;
+    },
+  },
+});
 nodeMock.module('node:dns/promises', { defaultExport: dnsStub, namedExports: dnsStub });
 
 const { POST } = await import('./route.ts');
@@ -72,6 +81,8 @@ function register(body: unknown, headers: Record<string, string> = { 'x-forwarde
 
 test.beforeEach(() => {
   failing = null;
+  limited = false;
+  limitChecks.length = 0;
   for (const k of Object.keys(inserts)) delete inserts[k];
 });
 
@@ -190,4 +201,63 @@ test('a log that cannot be written does not fail the registration', async () => 
   } finally {
     console.error = previous;
   }
+});
+
+// ---------------------------------------------------------------------------
+// The hourly limit. Assistants that run on their own servers register every
+// one of their users from the same few addresses.
+// ---------------------------------------------------------------------------
+
+const HOUR = 3_600_000;
+
+for (const [client_name, uri] of [
+  ['Claude', 'https://claude.ai/api/mcp/auth_callback'],
+  ['Muse', 'https://agent.meta.ai/api/hatch/oauth/callback'],
+  ['Grok', 'https://grok.com/connectors-oauth-exchange-code/'],
+  ['Kimi', 'https://www.kimi.ai/mcp-oauth-callback'],
+  ['Manus', 'https://manus.im/api/webhook/mcp/callback'],
+  ['Composio', 'https://backend.composio.dev/api/v3/toolkits/auth/callback'],
+]) {
+  test(`${client_name}'s own servers count against the vendor limit`, async () => {
+    const res = await register({ client_name, redirect_uris: [uri] });
+    assert.equal(res.status, 201);
+    assert.deepEqual(limitChecks, [['oauth:register:vendor:198.51.100.7', 300, HOUR]]);
+  });
+}
+
+for (const [why, redirect_uris] of [
+  ['an app on a computer', ['http://127.0.0.1:51225/callback']],
+  ['a native app', ['cursor://anysphere.cursor-mcp/oauth/callback']],
+  ['an unknown site', ['https://app.example/cb']],
+  ["a vendor's callback next to another one", ['https://claude.ai/api/mcp/auth_callback', 'https://app.example/cb']],
+  ["a vendor's name in another host", ['https://claude.ai.example/api/mcp/auth_callback']],
+  ["a vendor's host without https", ['http://claude.ai/api/mcp/auth_callback']],
+  ["another page on a vendor's shared host", ['https://agent.meta.ai/somewhere/else']],
+] as [string, string[]][]) {
+  test(`the ordinary limit holds for ${why}, whatever name it gives`, async () => {
+    await register({ client_name: 'Claude', redirect_uris });
+    assert.deepEqual(limitChecks, [['oauth:register:198.51.100.7', 30, HOUR]]);
+  });
+}
+
+test('over the limit: 429 with Retry-After, and nothing is stored', async () => {
+  limited = true;
+  const previous = console.warn;
+  const warnings: unknown[][] = [];
+  console.warn = (...args: unknown[]) => { warnings.push(args); };
+  try {
+    const res = await register({ client_name: 'Muse', redirect_uris: ['https://agent.meta.ai/api/hatch/oauth/callback'] });
+    assert.equal(res.status, 429);
+    assert.equal(res.headers.get('retry-after'), '3600');
+    assert.equal((await res.json()).error, 'rate_limit_exceeded');
+    assert.deepEqual(inserts, {});
+    assert.deepEqual(warnings, [['oauth_register_rate_limited', { limit: 300, client_name: 'Muse' }]]);
+  } finally {
+    console.warn = previous;
+  }
+});
+
+test('a request that names no redirect costs no count', async () => {
+  assert.equal((await register({ client_name: 'x' })).status, 400);
+  assert.deepEqual(limitChecks, []);
 });

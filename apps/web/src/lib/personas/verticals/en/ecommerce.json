@@ -110,7 +110,7 @@
       },
       {
         "q": "Can I connect returns@ and orders@ separately?",
-        "a": "Yes, when each is a supported mailbox with its own login. If both are aliases delivering to one inbox, connect that inbox once and search by recipient."
+        "a": "Yes, when each is a real mailbox: one with its own login, or a Microsoft 365 shared mailbox you have access to. If both are aliases delivering to one inbox, connect that inbox once and search by recipient."
       },
       {
         "q": "Can seasonal staff prepare replies?",

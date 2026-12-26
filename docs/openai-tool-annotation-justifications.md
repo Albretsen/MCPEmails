@@ -12,6 +12,11 @@ portal scans, so it is what this file documents. Every other client is still
 listed the consolidated tools (`email_organize`, `draft`, ...), which are not
 described here.
 
+**Calendar and contact tools have no block here.** An OpenAI OAuth key with
+calendars or address books is also listed `calendar_*`, `address_book_list` and
+`contact_*` tools. Their hints are set in `calendar/model.ts`,
+`contacts/service.ts` and `contacts/writes.ts`.
+
 **Three automation tools are not on that listing.** The rescan of 2026-10-13
 passed 52 of the 55 per-operation tools and flagged `automation_create`,
 `automation_update` and `automation_enable` with the same "executes operations
@@ -631,8 +636,7 @@ openWorld stays false. `draft_update` ADDS files and keeps the stored ones.
 
 ## reminder_list (readOnly: true, destructive: false, openWorld: false)
 
-Pro feature, not listed to any client until it launches. Written ahead so the
-strings exist when it does.
+Pro feature, listed to Pro and Business workspaces.
 
 **Submitted text.**
 
@@ -806,8 +810,8 @@ strings exist when it does.
 **Reasoning.**
 
 - **readOnly true:** it searches correspondents already present in message
-  headers, as a bounded header-only scan of a recent window. There is no stored
-  contact list; it stores no contact record and writes nothing.
+  headers, as a bounded header-only scan of a recent window, and in address
+  books connected to the key. It stores no contact record and writes nothing.
 - **destructive false:** it is a read.
 - **openWorld false:** the corpus is the connected mailboxes themselves. Note
   that unlike every other tool here it scans EVERY inbox the key may reach when
@@ -851,7 +855,8 @@ strings exist when it does.
   fail-safe direction, and it destroys nothing: the request stays in the
   approval record with status `rejected`, visible in the dashboard. Approving a
   held send is a human action in the product's own UI, requiring a signed-in
-  owner or admin, and is not exposed as a tool at all.
+  person who may decide it (the owner of a private mailbox, a workspace owner
+  or admin for a company one), and is not exposed as a tool at all.
 - **openWorld false:** nothing leaves the service; the effect is that a message
   does not.
 

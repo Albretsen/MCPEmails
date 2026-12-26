@@ -478,7 +478,7 @@ test('every key a row can render exists in en, nb, es, fr and de, with no em das
     'done.title', 'done.body', 'done.bodyClient', 'done.openGuide', 'done.later']) {
     used.add(`connect.fix.${key}`);
   }
-  for (const locale of ['en', 'nb', 'es', 'fr', 'de']) {
+  for (const locale of ['en', 'nb', 'es', 'fr', 'de', 'zh']) {
     for (const key of used) {
       const value = lookup(locale, key);
       assert.equal(typeof value, 'string', `${locale}: ${key}`);

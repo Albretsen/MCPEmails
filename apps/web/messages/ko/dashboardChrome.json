@@ -276,7 +276,7 @@
     "authHelpOwnDomainWhere": "메일함 비밀번호는 호스팅 업체에서 이메일 주소 목록을 보여 주는 곳에서 설정하거나 재설정합니다. cPanel에서는 Email Accounts, Manage 순서이고 Plesk에서는 Mail Accounts입니다.",
     "appPasswordTryAnyway": "입력한 내용이 맞다고 확신하면 연결을 다시 눌러 전송하세요.",
     "appPasswordStepsIcloud": "Apple에서는 앱 암호(app-specific password)라고 부릅니다. account.apple.com에 로그인해 Sign-In and Security(로그인 및 보안), App-Specific Passwords(앱 암호) 순서로 열고 하나를 생성하세요. 소문자 16자이며 네 묶음으로 표시됩니다.",
-    "appPasswordStepsYahoo": "Yahoo에서는 앱 비밀번호(app password)라고 부릅니다. Account Security(계정 보안)를 열고 Generate app password(앱 비밀번호 생성)를 선택하세요. 공백 없는 소문자 16자입니다.",
+    "appPasswordStepsYahoo": "Yahoo에서는 앱 비밀번호(app password)라고 부릅니다. Account Security(계정 보안)를 열고 External connections에서 Create app password를 선택하세요. 공백 없는 소문자 16자입니다.",
     "appPasswordStepsZoho": "Zoho에서는 애플리케이션별 비밀번호(application-specific password)라고 부르며, Zoho Account의 Security에 있습니다. Zoho Mail 설정에서 IMAP 접근도 켜야 합니다. 기본값은 꺼짐입니다.",
     "appPasswordStepsYandex": "Yandex에서는 앱 비밀번호(app password)라고 부릅니다. 먼저 Yandex Mail 설정에서 IMAP과 앱 비밀번호를 켠 다음, Yandex ID의 Security에서 Mail 유형의 앱 비밀번호를 만드세요. 소문자 16자입니다.",
     "appPasswordStepsFastmail": "Fastmail에서는 앱 비밀번호(app password)라고 부릅니다. Settings, Privacy and Security, App Passwords 순서로 열고 메일 접근 권한이 있는 비밀번호를 만드세요. 소문자 16자입니다.",

@@ -101,7 +101,7 @@
     },
     {
       "q": "¿Se almacena mi correo en sus servidores?",
-      "a": "No. Los mensajes se obtienen en vivo de tu servidor por IMAP en cada solicitud y se entregan a tu cliente de IA. Las credenciales se cifran en reposo y el cuerpo de los mensajes no se conserva. Cambiar la contraseña del buzón en tu proveedor desconecta la bandeja hasta que introduzcas la nueva, que es la forma más rápida de cortar el acceso."
+      "a": "No. Los mensajes se obtienen en vivo de tu servidor por IMAP en cada solicitud y se entregan a tu cliente de IA. Las credenciales se cifran en reposo y el correo que lee tu agente no se almacena; solo se guarda lo que necesita una función que uses, como un mensaje programado o un envío a la espera de aprobación. Cambiar la contraseña del buzón en tu proveedor desconecta la bandeja hasta que introduzcas la nueva, que es la forma más rápida de cortar el acceso."
     }
   ],
   "ctaBand": {

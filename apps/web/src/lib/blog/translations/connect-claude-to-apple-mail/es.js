@@ -103,7 +103,7 @@ Claude trabaja sobre la copia de cada cuenta guardada en el servidor, que es la 
 - **Los buzones «En mi Mac» no se ven.** Apple los guarda solo en el Mac donde los has creado, así que ninguna conexión desde el servidor puede verlos. Mueve lo que quieras que Claude encuentre a un buzón dentro de la cuenta.
 - **Las cuentas POP pueden estar incompletas.** Una cuenta que Apple Mail usa por POP puede haber borrado del servidor el correo antiguo después de descargarlo a tu Mac. MCPEmails se conecta por IMAP, así que Claude solo llega a lo que sigue en el servidor.
 
-El correo se obtiene en directo de tu proveedor en cada petición y MCPEmails no lo almacena. La única excepción es un mensaje que programas para más tarde, que se guarda hasta que se envía.
+El correo se obtiene en directo de tu proveedor en cada petición y MCPEmails no lo almacena. Las excepciones son lo que una función tiene que guardar, como un mensaje que programas para más tarde o un envío a la espera de aprobación, y los pocos datos que conservan los recordatorios y el registro de ejecuciones de las automatizaciones.
 
 ## Calendario de Apple y Calendario de iCloud
 
@@ -151,7 +151,7 @@ iCloud solo acepta una contraseña específica para apps cuando la conexión vie
 No. Esos buzones solo existen en tu Mac. Mueve los mensajes a un buzón dentro de tu cuenta de iCloud o de otra cuenta y Claude podrá verlos.
 
 **¿Se almacena mi correo?**
-No. Cada petición obtiene el correo en directo de tu proveedor y lo descarta. Las excepciones son los mensajes que programas, que se guardan hasta que se envían, y la credencial cifrada de cada cuenta, que MCPEmails conserva. El paso a paso completo para cada proveedor está en la [guía para conectar Claude a tu correo](/blog/connect-claude-to-email).
+No. Cada petición obtiene el correo en directo de tu proveedor y lo descarta. Lo que MCPEmails conserva es la credencial cifrada de cada cuenta, además de lo que necesita una función que uses, como un mensaje programado, un envío a la espera de aprobación o el registro de ejecuciones de las automatizaciones. El paso a paso completo para cada proveedor está en la [guía para conectar Claude a tu correo](/blog/connect-claude-to-email).
 
 ## Siguiente paso
 

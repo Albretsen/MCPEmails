@@ -7,7 +7,7 @@ const translation = {
 
 Claude logger ikke inn på e-postserveren eller håndterer postkassepassordet ditt direkte. MCPEmails står mellom dem. Tjenesten kobler seg til leverandøren over IMAP for innkommende e-post og SMTP for utgående e-post, og gir deretter Claude et enhetlig sett med [Model Context Protocol](https://modelcontextprotocol.io)-verktøy. Dette skillet er viktig: IMAP og SMTP håndterer postkassen, mens MCP gir Claude trygge, strukturerte handlinger som å lese, søke, svare og flytte.
 
-Denne veiledningen dekker den generiske koblingen og Claude-delen av oppsettet. Hvis du bruker iCloud eller Fastmail og vil se de nøyaktige skjermbildene for app-passord og servernavnene deres, kan du ha den [leverandørspesifikke veiledningen for iCloud, Fastmail og IMAP](/blog/connect-icloud-fastmail-imap-to-claude) åpen ved siden av.
+For et raskt oppsett følger du [veiledningen for IMAP-koblingen i Claude](/connect/imap/claude). Bruker du begge assistentene, kan [IMAP-koblingen i ChatGPT](/connect/imap/chatgpt) bruke samme postkasse med egne tillatelser. Hvis du bruker iCloud eller Fastmail og vil se de nøyaktige skjermbildene for app-passord og servernavnene deres, kan du ha den [leverandørspesifikke veiledningen for iCloud, Fastmail og IMAP](/blog/connect-icloud-fastmail-imap-to-claude) åpen ved siden av.
 
 ## Dette gjør Claude IMAP-koblingen i praksis
 
@@ -33,13 +33,13 @@ Ikke gjett servernavnene ut fra domenet dersom leverandøren publiserer innstill
 
 Bruk et **app-passord** når leverandøren støtter det. Det er atskilt fra hovedpassordet til kontoen og kan tilbakekalles uten å endre passordet du logger inn med. Leverandører krever ofte tofaktorautentisering før du kan opprette et. Noen krever også at du først aktiverer IMAP-tilgang i e-postinnstillingene.
 
-MCPEmails har forhåndsinnstillinger for [iCloud](/connect/icloud), [Yahoo](/connect/yahoo), [Zoho](/connect/zoho) og [Yandex](/connect/yandex), samt en egen flyt for [Fastmail](/connect/fastmail), med innlogging eller app-passord. Disse valgene fyller inn kjente verter og porter for deg. Velg **Generic IMAP** for en annen leverandør eller din egen e-postserver, og skriv inn verdiene selv. Se [oppsettsiden for generisk IMAP](/connect/imap).
+MCPEmails har forhåndsinnstillinger for [iCloud](/connect/icloud), [Yahoo](/connect/yahoo), [Zoho](/connect/zoho) og [Yandex](/connect/yandex), samt en egen flyt for [Fastmail](/connect/fastmail), med innlogging eller app-passord. Zoho har også Logg inn med Zoho. Disse valgene fyller inn kjente verter og porter for deg. Velg **IMAP / SMTP** for en annen leverandør eller din egen e-postserver, og skriv inn verdiene selv. Se [oppsettsiden for generisk IMAP](/connect/imap).
 
 ## Steg 1: Koble til IMAP-/SMTP-postkassen
 
-1. [Opprett eller logg inn på MCPEmails-kontoen din](/signup), og åpne deretter **Dashboard → Inboxes → Connect Inbox**.
+1. [Opprett eller logg inn på MCPEmails-kontoen din](/signup), og åpne deretter **Dashbord → Innbokser → Koble til innboks**.
 2. Velg den navngitte leverandøren hvis den finnes. Ellers velger du **IMAP / SMTP**.
-3. Skriv inn e-postadressen og app-passordet. For den generiske koblingen oppgir du også IMAP-vert og -port, SMTP-vert og -port, samt et eget brukernavn hvis verten har gitt deg et.
+3. Velg **Skriv inn legitimasjon**. Sjekk vertene og portene, og skriv så inn passordet til postkassen eller app-passordet. Åpne **Avanserte innstillinger** hvis du har et eget brukernavn, eller velg **Kun mottak (IMAP)** hvis du ikke har noen SMTP-konto.
 4. Lagre tilkoblingen. MCPEmails validerer legitimasjonen mot IMAP-serveren før innboksen lagres, slik at en avvist innlogging eller et utilgjengelig TLS-endepunkt feiler her i stedet for å dukke opp senere i Claude.
 
 De vanlige sikre standardene er IMAP \`993\`, deretter SMTP \`465\` eller \`587\`. De kan ikke brukes om hverandre: bruk porten og sikkerhetsmodusen som leverandøren har dokumentert. MCPEmails behandler SMTP-port \`587\` som STARTTLS og andre konfigurerte SMTP-porter som implisitt TLS. Tilkoblinger uten TLS-støtte avvises.
@@ -52,7 +52,7 @@ Når postkassen er tilkoblet, peker du Claude mot MCPEmails:
 2. Velg **Add connector** og skriv inn \`https://mcpemails.com/api/mcp\`.
 3. Velg **Connect**, logg inn på MCPEmails og godkjenn bare tillatelsene arbeidsflyten trenger.
 
-En oppsummeringsflyt trenger for eksempel lese- og søketilgang, men ikke sende- eller slettetilgang. En svarflyt trenger sendetilgang. Mappehåndtering og permanent sletting har egne tilganger, slik at du kan holde destruktive handlinger utilgjengelige til de faktisk er nyttige. Se [veiledningen for å koble Claude til e-post](/blog/connect-claude-to-email) for en mer detaljert gjennomgang på klientsiden.
+En oppsummeringsflyt trenger for eksempel lese- og søketilgang, men ikke sende- eller slettetilgang. En svarflyt trenger sendetilgang. Mappehåndtering og sletting, også flytting til papirkurven, har egne tilganger, slik at du kan holde destruktive handlinger utilgjengelige til de faktisk er nyttige. Se [veiledningen for å koble Claude til e-post](/blog/connect-claude-to-email) for en mer detaljert gjennomgang på klientsiden.
 
 Kjør deretter en liten funksjonstest:
 
@@ -72,7 +72,7 @@ Når tilkoblingen fungerer, kan Claude:
 - Sende nye meldinger gjennom SMTP, eller svare og videresende samtidig som relevant meldingskontekst bevares.
 - Flytte, kopiere, flagge, arkivere og organisere e-post i IMAP-mapper.
 - Opprette og administrere utkast, planlegge meldinger og søke i kontakter der verktøyet støtter handlingen.
-- Flytte e-post til papirkurven eller, med eksplisitt slettetillatelse og \`permanent: true\`, slette den permanent fra IMAP.
+- Flytte e-post til papirkurven eller, med \`permanent: true\`, slette den permanent fra IMAP. Begge deler krever tillatelsen Slett e-post (\`delete:email\`).
 
 Den siste funksjonen krever omtanke. Permanent IMAP-sletting omgår papirkurven og kan være ugjenkallelig. MCPEmails eksponerer sletting som et eget destruktivt verktøy, og MCP-klienten styrer bekreftelsesadferden, men du bør likevel bare gi \`delete:email\` til arbeidsflyter som trenger det.
 
@@ -90,7 +90,7 @@ En IMAP-kobling har bred støtte, men gjør ikke alle leverandører identiske.
 
 ### «Authentication failed» når innboksen kobles til
 
-Bruk et app-passord, ikke passordet du bruker på leverandørens nettsted. Bekreft at tofaktorautentisering og IMAP-tilgang er aktivert dersom leverandøren krever det. Kopier det genererte passordet på nytt uten innledende eller avsluttende mellomrom. Hvis adressen er på et egendefinert domene, kontroller om brukernavnet er hele e-postadressen eller et eget kontonavn.
+Sjekk om leverandøren krever et app-passord, og om brukernavnet er det samme som e-postadressen din. Bekreft at tofaktorautentisering og IMAP-tilgang er aktivert dersom leverandøren krever det. Kopier det genererte passordet på nytt uten innledende eller avsluttende mellomrom. Hvis adressen er på et egendefinert domene, kontroller om brukernavnet er hele e-postadressen eller et eget kontonavn.
 
 ### Serveren får tidsavbrudd eller TLS feiler
 
@@ -118,7 +118,7 @@ Det tydelige skillet er hovedgrunnen til å bruke en MCP-bro i stedet for å lim
 
 En Claude IMAP-kobling er en IMAP-/SMTP-postkassetilkobling som presenteres for Claude som MCP-verktøy. Finn de sikre serverinnstillingene, opprett et tilbakekallbart app-passord, koble innboksen til i MCPEmails og legg til \`https://mcpemails.com/api/mcp\` i Claude. Test skrivebeskyttet tilgang først, legg til sende- eller destruktive tilganger med omtanke, og bruk feilsøkingssjekklisten ovenfor hvis leverandøren avviser tilkoblingen.
 
-Klar til å prøve? [Koble til en IMAP-innboks](/signup), eller bruk den [leverandørspesifikke oppsettsveiledningen](/blog/connect-icloud-fastmail-imap-to-claude) for detaljer om iCloud og Fastmail.`,
+Klar til å prøve? [Koble til en IMAP-innboks](/signup?provider=imap), eller bruk den [leverandørspesifikke oppsettsveiledningen](/blog/connect-icloud-fastmail-imap-to-claude) for detaljer om iCloud og Fastmail.`,
 };
 
 export default translation;

@@ -24,8 +24,7 @@ import { PATH as LOOKUP_PATH, LOCALES as LOOKUP_LOCALES } from '@/lib/tools/emai
  * Flags the content links whose target has no page in `locale`, so the view
  * links the unprefixed English URL instead of a locale-prefixed one. Without
  * it /de/connect/outlook linked /de/blog/connect-outlook-microsoft-365-ai-agent-mcp
- * (a 308, the post has no de translation) and /zh/connect/ovh linked
- * /zh/tools/email-settings-lookup (a 404, zh is frozen).
+ * (a 308, the post has no de translation).
  */
 function markEnglishOnlyLinks(content, locale) {
   if (locale === 'en') return content;

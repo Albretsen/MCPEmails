@@ -85,7 +85,7 @@
       "3": {
         "tag": "Leverandører",
         "h": "Gmail, Outlook, iCloud, Fastmail og alle IMAP-innbokser.",
-        "p": "Google-app-passord over IMAP for Gmail; Microsoft-innlogging (OAuth 2.0) for Outlook / Microsoft 365 (en jobb- eller skolekonto kan trenge at IT-administratoren godkjenner appen én gang); app-spesifikke passord for Fastmail (eller ved å logge inn med Fastmail), iCloud, Yahoo, Zoho og Yandex; en generisk IMAP-/SMTP-kobling for alt annet. Koble til flere innbokser, merk dem etter bruksområde (work-gmail, ops-fastmail, support-imap), og begrens hver API-nøkkel til innboksene du vil at agenten skal nå. Team og byråer kan administrere alle klientinnbokser i ett delt arbeidsområde med roller og revisjonslogg."
+        "p": "Google-app-passord over IMAP for Gmail; Microsoft-innlogging (OAuth 2.0) for Outlook / Microsoft 365 (en jobb- eller skolekonto kan trenge at IT-administratoren godkjenner appen én gang); egen innlogging eller et app-passord for Fastmail og Zoho; app-spesifikke passord for iCloud, Yahoo og Yandex; en generisk IMAP-/SMTP-kobling for alt annet. Hver innboks rapporterer en versjonert kompatibilitetsprofil, så en agent kan bruke portable handlinger og samtidig se hvor en leverandør oppfører seg annerledes eller ikke støtter en operasjon."
       },
       "4": {
         "tag": "Tilgang",
@@ -228,7 +228,8 @@
           "Utsett: e-post forsvinner fra innboksen og kommer tilbake når du vil",
           "En daglig morgenoppsummering, lagt rett i innboksen din",
           "Søk i alle tilkoblede innbokser samtidig",
-          "Instruksjoner til AI-en din, per innboks"
+          "Instruksjoner til AI-en din, per innboks",
+          "Webhooks for ny e-post"
         ],
         "cta": "Velg Pro"
       },
@@ -279,7 +280,7 @@
       },
       {
         "q": "Hvilke e-postleverandører kan jeg koble til?",
-        "a": "Gmail og Google Workspace med et Google-app-passord over IMAP, Outlook og Microsoft 365 ved å logge inn med Microsoft (en jobb- eller skolekonto kan trenge at IT-administratoren godkjenner appen én gang), Fastmail (eller ved å logge inn med Fastmail), iCloud, Yahoo, Zoho og Yandex med et app-spesifikt passord, og enhver annen innboks via en generisk IMAP-/SMTP-kobling. Business inkluderer 10 innbokser, og du kan legge til flere mot betaling."
+        "a": "Gmail og Google Workspace med et Google-app-passord over IMAP, Outlook og Microsoft 365 ved å logge inn med Microsoft (en jobb- eller skolekonto kan trenge at IT-administratoren godkjenner appen én gang), Fastmail og Zoho med egen innlogging eller et app-passord, iCloud, Yahoo og Yandex med et app-spesifikt passord, og enhver annen innboks via en generisk IMAP-/SMTP-kobling. Business inkluderer 10 innbokser, og du kan legge til flere mot betaling."
       },
       {
         "q": "Lagres e-posten min noe sted?",
@@ -299,7 +300,7 @@
       },
       {
         "q": "Kan jeg selvhoste den?",
-        "a": "Ja. MCPEmails er åpen kildekode under AGPL-3.0, og den hostede tjenesten kjører den samme serveren som du kan kjøre selv. En docker-compose-stack får hele MCP-serveren og alle verktøyene i gang mot din egen database på omtrent fem minutter, for hvilken som helst IMAP- eller SMTP-postkasse. Gmail- og Outlook-innlogging (OAuth) og dashboardet forblir på den hostede planen."
+        "a": "Ja. MCPEmails er åpen kildekode under AGPL-3.0, og den hostede tjenesten kjører den samme serveren som du kan kjøre selv. En docker-compose-stack får den samme MCP-serveren og kjerneverktøyene for e-post (lesing, organisering, sending, utkast, mapper, planlegging, signaturer, kontaktsøk) i gang mot din egen database på omtrent fem minutter, for hvilken som helst IMAP- eller SMTP-postkasse. Gmail- og Outlook-innlogging (OAuth) og dashboardet forblir på den hostede planen."
       }
     ]
   },

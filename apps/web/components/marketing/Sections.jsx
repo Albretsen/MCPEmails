@@ -1569,10 +1569,7 @@ export function Footer({ locales } = {}) {
             <Link href="/docs/read-only-access">{t('footer.linkReadOnly')}</Link>
             <Link href="/docs/api">{t('footer.linkApiGuide')}</Link>
             <Link href="/docs/clients">{t('footer.linkClients')}</Link>
-            {/* The lookup has no zh page (zh is frozen), so no link there. */}
-            {locale !== 'zh' && (
-              <Link href="/tools/email-settings-lookup">{t('footer.linkSettingsLookup')}</Link>
-            )}
+            <Link href="/tools/email-settings-lookup">{t('footer.linkSettingsLookup')}</Link>
             {footerGuides(locale).map((g) => (g.localized
               ? <Link key={g.slug} href={g.href}>{t(g.key)}</Link>
               : <a key={g.slug} href={g.href}>{t(g.key)}</a>))}

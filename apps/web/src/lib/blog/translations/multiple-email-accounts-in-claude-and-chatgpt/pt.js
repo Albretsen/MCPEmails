@@ -33,7 +33,7 @@ Os dois assistentes trazem conectores de e-mail próprios, e eles mudaram rápid
 - **ChatGPT.** Desde o fim de agosto de 2026, os plugins próprios de Gmail, Google Agenda e Contatos do Google aceitam mais de uma conta nos planos Plus, Pro, Business e Enterprise, então um Gmail pessoal e um de trabalho podem estar na mesma conversa. Em setembro, a OpenAI estendeu as múltiplas contas a outros plugins. Se todas as suas caixas de e-mail são contas Google, o plugin do próprio ChatGPT pode ser tudo de que você precisa.
 - **Claude.** Desde 16 de dezembro de 2026, o conector do Gmail aceita mais de uma conta Google, como beta nos planos individuais Free, Pro e Max. Os [passos estão acima](#conectar-várias-contas-do-gmail-ao-claude).
 
-Nenhum dos dois foi feito para a caixa de e-mail que uma empresa realmente usa no próprio domínio quando esse domínio não está no Google nem na Microsoft: IONOS, Zoho Mail, Namecheap Private Email, STRATO, Migadu, uma hospedagem com cPanel ou o seu próprio servidor. Essas caixas falam IMAP e SMTP, e alcançá-las exige algo que fale IMAP.
+Nenhum dos dois foi feito para a caixa de e-mail que uma empresa realmente usa no próprio domínio quando esse domínio não está no Google nem na Microsoft: IONOS, Zoho Mail, Namecheap Private Email, STRATO, Migadu, uma hospedagem com cPanel ou o seu próprio servidor. Essas caixas falam IMAP e SMTP, e alcançá-las exige algo que fale IMAP. [Como conectar qualquer conta de e-mail ao Claude ou ao ChatGPT](/blog/connect-any-email-to-claude-and-chatgpt) lista todos os caminhos, incluindo os outros serviços hospedados e os auto-hospedados.
 
 ## Um conector para todas as caixas
 
@@ -48,7 +48,7 @@ https://mcpemails.com/api/mcp
 - **O agente sabe qual caixa é qual.** Ele chama \`inbox_list\` e recebe todos os endereços conectados com o nome de exibição de cada um. Todas as outras ferramentas nomeiam a caixa em que atuam, então basta dizer "em vendas@" em linguagem natural.
 - **As respostas saem do endereço certo.** Cada caixa envia pelo próprio provedor ou servidor SMTP, com o próprio nome de remetente e assinatura. Uma resposta a uma conversa em suporte@ sai de suporte@.
 
-Os e-mails são buscados ao vivo a cada requisição e não são armazenados. A única exceção é uma mensagem que você agenda para mais tarde, que fica guardada até ser enviada.
+Os e-mails que um assistente lê são buscados ao vivo a cada requisição e não são armazenados. O que fica guardado é o que precisa esperar ou o que um recurso que você ativa precisa, como uma mensagem que você agenda para mais tarde ou um envio retido para a sua aprovação.
 
 ## Conectar as caixas de e-mail
 
@@ -73,6 +73,8 @@ O plano Free do Claude permite um conector personalizado, e Pro e Max não têm 
 
 Todas as caixas que você conectou estão disponíveis agora. O [guia do Claude](/blog/connect-claude-to-email) tem os detalhes.
 
+Para duas contas corporativas do Outlook, veja [como conectar várias contas do Microsoft 365 ao Claude](/blog/multiple-microsoft-365-accounts-in-claude). O passo a passo inclui um teste para cada endereço e um caminho separado para caixas delegadas.
+
 ## Adicionar ao ChatGPT
 
 **Caminho mais rápido: o diretório de plugins.** Desde 16 de novembro de 2026, o MCPEmails está no diretório de plugins do ChatGPT como **Any Mailbox**. No ChatGPT, abra **Plugins**, procure Any Mailbox, clique em **Install plugin** e depois em **Connect**, e entre no MCPEmails. O Any Mailbox pode ser instalado em todos os planos do ChatGPT, inclusive Free, Go e Plus. Em um espaço de trabalho Business ou Enterprise, talvez um administrador precise liberá-lo antes. Se o seu espaço de trabalho não permitir, adicione um servidor MCP personalizado com os passos abaixo.
@@ -94,11 +96,11 @@ O [guia do ChatGPT](/blog/connect-chatgpt-to-email) cobre os menus e os erros ma
 
 > Escreva um rascunho de resposta de suporte@ para a reclamação de entrega mais recente. Me mostre antes de enviar.
 
-Uma chamada alcança uma caixa, então "procure em todas as caixas" é o agente rodando a busca uma vez por caixa e juntando as respostas. Peça uma única lista combinada, ou você recebe um relatório por conta. [Gerenciar várias contas de e-mail com IA](/blog/manage-multiple-email-accounts-with-ai) aprofunda o escopo, a identidade do remetente e a revisão por caixa.
+No Pro e no Business, uma única chamada pode pesquisar todas as caixas de uma vez. No Free e no Personal, uma chamada alcança uma caixa, então "procure em todas as caixas" é o agente rodando a busca uma vez por caixa e juntando as respostas. Peça uma única lista combinada, ou você pode receber um relatório por conta. [Gerenciar várias contas de e-mail com IA](/blog/manage-multiple-email-accounts-with-ai) aprofunda o escopo, a identidade do remetente e a revisão por caixa.
 
 ## Mantenha uma pessoa no botão de enviar
 
-Ative **Revisar antes de enviar** em qualquer caixa e todo envio, resposta, encaminhamento, envio de rascunho e envio agendado a partir dela espera sua aprovação no painel. A configuração é por caixa, então a caixa de notas fiscais pode ficar retida enquanto a sua envia livremente. Está incluída em todos os planos, inclusive no Free. Veja [aprovação humana para envios de e-mail por IA](/blog/approve-ai-agent-email-sends).
+Defina a **Regra de envio** de uma caixa como **Revisar antes de enviar** e todo envio, resposta, encaminhamento, envio de rascunho e envio agendado a partir dela espera uma aprovação com login: na página **Aprovações** do painel, pelo e-mail de aprovação ou no app do MCPEmails para celular. A configuração é por caixa, então a caixa de notas fiscais pode ficar retida enquanto a sua envia livremente. Está incluída em todos os planos, inclusive no Free. Veja [aprovação humana para envios de e-mail por IA](/blog/approve-ai-agent-email-sends).
 
 ## Quantas caixas cada plano conecta
 
@@ -108,6 +110,8 @@ Ative **Revisar antes de enviar** em qualquer caixa e todo envio, resposta, enca
 - **Business:** um conjunto de caixas incluídas e um valor por caixa extra, e para quando uma segunda pessoa precisa de um login próprio.
 
 Uma empresa com contato@, vendas@ e notasfiscais@ mais o seu próprio endereço são quatro caixas, o que coloca você no Pro. O número de caixas e os preços atuais estão na [página de preços](/pricing), e [MCPEmails para empresas](/for/business) mostra como uma pessoa administra todas as caixas da empresa a partir de um único agente.
+
+Se duas pessoas respondem no support@, [dê a cada uma as próprias permissões na caixa](/blog/shared-inbox-chatgpt-claude).
 
 ## Perguntas frequentes
 
@@ -127,7 +131,7 @@ Não. Uma única URL de conector cobre todas as caixas do seu espaço de trabalh
 Sim. Cada caixa envia pelo próprio provedor ou servidor de e-mail, com o próprio nome de exibição e assinatura. Para enviar de outro endereço em uma caixa IMAP, adicione-o nas configurações dessa caixa no painel e verifique com o código enviado por e-mail para esse endereço. O Outlook envia do endereço conectado, e um endereço de remetente não verificado é recusado.
 
 **Os e-mails de todas essas contas ficam armazenados?**
-Não. O conteúdo das mensagens é buscado ao vivo no seu provedor a cada requisição e descartado. O que fica guardado é a credencial criptografada de cada caixa. Veja [segurança](/security).
+Os e-mails que um assistente lê não ficam: são buscados ao vivo no seu provedor a cada requisição e descartados. A credencial criptografada de cada caixa fica guardada, além do que um recurso que você ativa precisa, como uma mensagem agendada. Veja [segurança](/security).
 
 ## Próximo passo
 

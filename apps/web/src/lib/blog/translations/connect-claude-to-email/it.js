@@ -10,11 +10,19 @@ Non c'è codice da scrivere, nessun SDK da installare e nessuna chiave API se ti
 
 **Vai al tuo provider:** [Gmail](#gmail-e-google-workspace) · [iCloud](#icloud-mail) · [Apple Mail](#apple-mail) · [Fastmail](#fastmail) · [Outlook](#outlook-e-microsoft-365) · [Yahoo, Zoho, Yandex o IMAP personalizzato](#yahoo-zoho-yandex-e-imap-personalizzato)
 
+## Come collegare l'email aziendale a Claude
+
+Per prima cosa verifica che la tua azienda consenta a Claude di accedere a questa casella. Controlla il tuo [host di posta aziendale](/connect/custom-domain) anche se leggi i messaggi con Apple Mail o Outlook. Per una casella in hosting possono servire le impostazioni IMAP del provider, mentre [Microsoft 365](/connect/office365) usa l'accesso Microsoft.
+
+Collega la casella nel passaggio 1. Quando autorizzi il connettore nel passaggio 2, controlla il nome del workspace e limita l'accesso all'indirizzo aziendale che ti serve. In una nuova conversazione, chiedi a Claude di elencare gli indirizzi collegati senza aprire nessun messaggio. Se compare un indirizzo non pertinente, controlla i permessi del collegamento prima di cercare.
+
+Per due account di lavoro, segui la guida a [più account Microsoft 365 in Claude](/blog/multiple-microsoft-365-accounts-in-claude). Se più persone rispondono a support@, vedi le [caselle condivise del team](/for/teams).
+
 ## Che cosa ti serve
 
 - **Claude** sul web (claude.ai) o in Claude Desktop. Tutti i piani di Claude permettono di aggiungere connettori personalizzati: Free ne consente uno, Pro e Max non hanno limiti.
 - Un account **MCPEmails** gratuito: [crealo qui](/signup).
-- Una casella di posta. Outlook si collega con Accedi con Microsoft. Gmail, iCloud, Fastmail (o accedendo con Fastmail), Yahoo, Zoho e quasi tutti gli altri provider usano una password per le app.
+- Una casella di posta. Outlook si collega con Accedi con Microsoft. Gmail, iCloud, Fastmail (o accedendo con Fastmail), Yahoo, Zoho (o accedendo con Zoho) e quasi tutti gli altri provider usano una password per le app.
 
 ## Passaggio 1: collega la tua casella a MCPEmails
 
@@ -42,7 +50,7 @@ Outlook si collega con Accedi con Microsoft, non con una password per le app: sc
 
 ### Yahoo, Zoho, Yandex e IMAP personalizzato
 
-Crea una password per le app, scegli **IMAP** e inserisci indirizzo e password. Le impostazioni più comuni vengono rilevate in automatico; per i domini personalizzati possono servire host IMAP/SMTP, porta e modalità di sicurezza indicati dal provider. Le impostazioni di ciascuno sono nelle pagine [Yahoo Mail](/connect/yahoo), [Zoho Mail](/connect/zoho), [Yandex Mail](/connect/yandex) e [IMAP personalizzato](/connect/imap). Puoi anche sfogliare [tutti i provider supportati](/connect).
+Yahoo, Zoho e Yandex hanno ciascuno la propria scheda: crea una password per le app presso il provider, scegli la sua scheda e inserisci indirizzo e password. Per Zoho c'è anche **Accedi con Zoho**. Per qualsiasi altro host, scegli **IMAP**. Le impostazioni più comuni vengono rilevate in automatico; per i domini personalizzati possono servire host IMAP/SMTP, porta e modalità di sicurezza indicati dal provider. Le impostazioni di ciascuno sono nelle pagine [Yahoo Mail](/connect/yahoo), [Zoho Mail](/connect/zoho), [Yandex Mail](/connect/yandex) e [IMAP personalizzato](/connect/imap). Puoi anche sfogliare [tutti i provider supportati](/connect).
 
 Puoi collegare più di una casella. Claude le trova con \`inbox_list\`, quindi non devi incollare gli ID delle caselle in un prompt.
 
@@ -107,7 +115,7 @@ Non funziona ancora? Usa la [tabella dei provider](/docs/providers) per controll
 
 Sì, a patto di dare al collegamento solo l'accesso che gli serve e di lasciare a una persona il controllo sulle azioni in uscita.
 
-- **Le email non vengono salvate.** MCPEmails recupera il contenuto dei messaggi in tempo reale a ogni chiamata e lo scarta dopo la consegna. La credenziale cifrata che serve per ricollegarsi al tuo provider è l'unico dato della casella che viene conservato.
+- **Le email non vengono salvate.** MCPEmails recupera il contenuto dei messaggi in tempo reale a ogni chiamata e lo scarta dopo la consegna. Viene conservata la credenziale cifrata che serve per ricollegarsi al tuo provider, più ciò che richiede una funzionalità che usi, come un messaggio programmato o un invio in attesa di approvazione.
 - **L'autenticazione resta in mano al tuo provider.** Outlook usa OAuth, quindi MCPEmails non vede mai la tua password Microsoft. Per Gmail e gli altri provider con password per le app, la password per le app è una credenziale separata, non la password del tuo account, e puoi revocarla quando vuoi.
 - **Gli scope sono espliciti.** Concedi l'accesso in sola lettura se Claude non deve mai inviare. Aggiungi l'accesso all'invio solo quando ti serve, e revoca l'uno o l'altro in qualsiasi momento.
 
@@ -125,7 +133,7 @@ No, non per il flusso OAuth del connettore di Claude. Incolla l'URL dell'endpoin
 Sì, se concedi \`send:email\`. Se vuoi un passaggio di revisione, inizia con l'accesso in sola lettura oppure chiedi a Claude di preparare prima le risposte come bozze.
 
 **MCPEmails salva la mia casella?**
-No. I messaggi vengono letti in tempo reale dal tuo provider e poi scartati. MCPEmails salva solo la credenziale di collegamento cifrata che serve per fare queste richieste in tempo reale.
+No. I messaggi vengono letti in tempo reale dal tuo provider e poi scartati. MCPEmails salva la credenziale di collegamento cifrata che serve per fare queste richieste in tempo reale, più ciò che richiede una funzionalità che usi, come un messaggio programmato o un invio in attesa di approvazione.
 
 ## Prossimo passo
 

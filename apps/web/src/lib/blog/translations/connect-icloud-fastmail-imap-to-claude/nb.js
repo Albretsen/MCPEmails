@@ -13,11 +13,11 @@ Outlook tilbyr et moderne OAuth-API, så MCPEmails kobler det til med Logg inn m
 
 Fastmail lar deg velge: **Logg inn med Fastmail**, der du godkjenner tilgangen på Fastmails egen side og ikke har noe passord å kopiere, eller et app-passord generert i Fastmails innstillinger, akkurat som iCloud. Begge går over den samme IMAP/SMTP-transporten.
 
-App-passordet blir den ene legitimasjonen MCPEmails lagrer for den innboksen, [kryptert med AES-256-GCM i hvile](/blog/why-email-never-stored-matters) og dekryptert på serverne våre bare når en forespørsel trenger det. Det sendes aldri til Claude. Selve e-posten din blir aldri lagret: hvert verktøykall henter den live fra leverandøren og forkaster den.
+App-passordet blir den ene legitimasjonen MCPEmails lagrer for den innboksen, [kryptert med AES-256-GCM i hvile](/blog/why-email-never-stored-matters) og dekryptert på serverne våre bare når en forespørsel trenger det. Det sendes aldri til Claude. E-posten Claude leser, blir ikke lagret: hvert verktøykall henter den live fra leverandøren og forkaster den.
 
 ## Generer et app-spesifikt passord for iCloud
 
-1. Gå til [appleid.apple.com](https://appleid.apple.com) og logg inn med Apple-kontoen din.
+1. Gå til [account.apple.com](https://account.apple.com) og logg inn med Apple-kontoen din.
 2. Under seksjonen **Sign-In and Security**, åpne **App-Specific Passwords**.
 3. Klikk på **+** (Generate an app-specific password), gi det en etikett som \`MCPEmails\`, og bekreft med passordet til Apple-kontoen din.
 4. Apple viser deg et passord i formatet \`abcd-efgh-ijkl-mnop\`. Kopier det nå. Du kan ikke se det igjen senere.
@@ -39,7 +39,7 @@ Fastmails IMAP-vert er \`imap.fastmail.com\` og SMTP er \`smtp.fastmail.com\`. I
 
 ## Koble til en generisk IMAP-innboks (alt annet)
 
-For Yahoo, Zoho, Yandex, en selvhostet e-postserver eller noe annet med et IMAP-endepunkt har stegene samme form: hent et app-passord fra leverandøren (de fleste som støtter 2FA krever ett), og gi deretter MCPEmails fire ting:
+For Yahoo, Zoho, Yandex, en selvhostet e-postserver eller noe annet med et IMAP-endepunkt har stegene samme form: hent et app-passord fra leverandøren (de fleste som støtter 2FA krever ett; Zoho har også **Logg inn med Zoho**, uten noe passord å kopiere), og gi deretter MCPEmails fire ting:
 
 - **IMAP-vert og -port** (vanligvis \`993\` for TLS)
 - **SMTP-vert og -port** (vanligvis \`465\` eller \`587\`)
@@ -52,7 +52,7 @@ Hvis du faktisk bare har et vanlig passord og leverandøren ikke tilbyr app-pass
 
 Når du har kopiert passordet:
 
-1. Åpne dashbordet og gå til **Inboxes → Connect Inbox**.
+1. Åpne dashbordet og gå til **Innbokser → Koble til innboks**.
 2. Velg leverandøren din: **iCloud**, **Fastmail** eller **Generic IMAP**.
 3. Lim inn e-postadressen din og det app-spesifikke passordet. For generisk IMAP, bekreft også verten og porten.
 4. Lagre. Innboksen er live på under ett minutt.
@@ -66,10 +66,10 @@ Det er hele greia. Hvis du vil ha den raskest mulige versjonen på tvers av alle
 I claude.ai:
 
 1. Gå til **Customize → Connectors**.
-2. Klikk på **Add connector** og lim inn endepunktet: \`https://www.mcpemails.com/api/mcp\`
-3. Klikk på **Connect**, logg inn med MCPEmails-kontoen din, og velg hvor mye tilgang Claude skal få: **Skrivebeskyttet**, **Standard** (legger til sending og utkast) eller **Full tilgang** (legger til planlegging, mapper og sletting).
+2. Klikk på **+ Add** og så **Add custom connector**, og lim inn endepunktet: \`https://mcpemails.com/api/mcp\`
+3. Klikk på **Continue** og så **Add**, logg inn med MCPEmails-kontoen din, og velg hvor mye tilgang Claude skal få: **Skrivebeskyttet**, **Standard** (legger til sending og utkast) eller **Full tilgang** (legger til planlegging, mapper og sletting).
 
-Ingen API-nøkkel, ingen konfigurasjonsfil. claude.ai bruker OAuth med PKCE under panseret, og tokenet Claude får er begrenset til nøyaktig det du godkjente. Hvis du er på en klient som ikke kan gjøre OAuth (Cursor, Cline, et cURL-skript), lager du i stedet en avgrenset nøkkel, som jeg dekker i [e-posttilgang for Cursor, Cline og VS Code](/blog/email-for-ai-agents-cursor-cline-vscode).
+Ingen API-nøkkel, ingen konfigurasjonsfil. claude.ai bruker OAuth med PKCE under panseret, og tokenet Claude får er begrenset til nøyaktig det du godkjente. Hvis du er på en klient som ikke kan gjøre OAuth (Cline, JetBrains, et cURL-skript), lager du i stedet en avgrenset nøkkel, som jeg dekker i [e-posttilgang for Cursor, Cline og VS Code](/blog/email-for-ai-agents-cursor-cline-vscode).
 
 Når den er tilkoblet, la Claude kjøre \`inbox_list\` først. Den returnerer innboksen din og dens \`inbox_id\`, så du trenger aldri å kopiere og lime inn en UUID. Derfra er det [kjerneverktøyene](/docs): \`email_read\` (liste, lese og søke i meldinger), \`email_compose\` (sende, svare, videresende) og \`email_organize\`, pluss noen flere for mapper, utkast, planlegging og kontakter. Hvert av dem styres med en \`action\`-parameter.
 
@@ -85,7 +85,7 @@ Her er delen folk overser. En vanlig sletting flytter meldingen til papirkurven 
 
 På de andre IMAP-vertene er det enklere. Fastmail, iCloud, Yahoo, Zoho, Yandex og generisk IMAP støtter alle **hard expunge**: Claude kan fjerne en melding permanent, ikke bare kaste den i papirkurven. Hvis du vil ha en agent som faktisk rydder opp etter seg, lar IMAP (eller Outlook) den gjøre det. Nyttig, og også en grunn til å være bevisst på hvilke tilganger du gir. Expunge er ugjenkallelig.
 
-Søk oppfører seg også litt annerledes. Gmail får hele operatorsyntaksen sin, Outlook bruker KQL, og IMAP-leverandører bruker IMAP-tekstsøk, som er kapabelt, men ikke like uttrykksfullt som Gmails operatorer. Verdt å vite hvis du skriver søketunge prompts.
+Søk oppfører seg også litt annerledes. Claude søker med strukturerte felt (avsender, emne, datoer, ulest), og MCPEmails oversetter dem for hver leverandør. På IMAP, også Gmail koblet til med app-passord, er det IMAP-søk, så Gmails egne operatorer gjelder ikke. Verdt å vite hvis du skriver søketunge prompts.
 
 ## Hva du kan bygge når den er tilkoblet
 
@@ -98,7 +98,7 @@ Hvis du fortsatt vurderer om du i det hele tatt skal koble e-post til en agent, 
 
 ## Oppsummering
 
-iCloud, Fastmail og IMAP er ikke andrerangs her. Generer et app-passord, lim det inn i **Inboxes → Connect Inbox**, pek Claude mot [endepunktet](/docs), og du har en agent med full lese-/sendetilgang pluss ekte permanent sletting. Det er [gratis å komme i gang](/signup), uten kort, én innboks for alltid.`,
+iCloud, Fastmail og IMAP er ikke andrerangs her. Generer et app-passord, lim det inn i **Innbokser → Koble til innboks**, pek Claude mot [endepunktet](/docs), og du har en agent med full lese-/sendetilgang pluss ekte permanent sletting. Det er [gratis å komme i gang](/signup), uten kort, én innboks for alltid.`,
 };
 
 export default translation;

@@ -1,7 +1,7 @@
 const translation = {
   title: 'Por qué importa que «el correo nunca se almacene»',
   description:
-    'Que el correo nunca se almacene significa que MCPEmails lo lee en vivo y lo descarta, guardando un token cifrado por bandeja. Por qué es mejor que copiarla.',
+    'Que el correo nunca se almacene significa que MCPEmails lo lee en vivo y lo descarta, sin guardar una copia de tu buzón. Por qué es mejor que copiarlo todo.',
   coverAlt: 'Correo obtenido en vivo y descartado frente a una segunda copia almacenada en la base de datos de un proveedor',
   content: `Cuando conectas un agente de IA a tu bandeja de entrada, la pregunta más importante de todas es dónde acaba tu correo. Con MCPEmails la respuesta es: en ningún sitio. Cada llamada a una herramienta obtiene tu correo en vivo desde Gmail, Microsoft Graph o tu servidor IMAP, se lo entrega al agente y lo desecha. Lo que conservamos por bandeja es un token cifrado, para que la siguiente llamada pueda producirse, además de los pocos datos que necesita una función que actives, como un mensaje programado que espera a enviarse.
 
@@ -13,7 +13,7 @@ En realidad solo hay dos diseños, y la mayoría de los productos encajan claram
 
 **Copiarlo todo (sincronizar y almacenar).** La herramienta se conecta a tu buzón una vez y luego vuelca tus mensajes en su propia base de datos, a menudo de forma continua. Tu bandeja queda reflejada en su infraestructura para poder indexarse, incrustarse en un almacén vectorial, alimentar a un modelo o servirse de vuelta con rapidez. El agente lee de *su* copia, no de tu proveedor.
 
-**Obtención en vivo (nunca almacenado).** La herramienta solo guarda una credencial. Cuando el agente necesita un mensaje, el servidor llama a tu proveedor en tiempo real, devuelve el resultado y descarta el cuerpo. No se retiene nada del contenido. Así funciona MCPEmails.
+**Obtención en vivo (nunca almacenado).** La herramienta guarda una credencial, no una copia de tu buzón. Cuando el agente necesita un mensaje, el servidor llama a tu proveedor en tiempo real, devuelve el resultado y descarta el cuerpo. Así lee MCPEmails tu correo.
 
 El modelo de copiarlo todo es popular porque es fácil de construir y hace que la búsqueda parezca instantánea. Pero cambia lo que realmente aceptas cuando haces clic en «Conectar». No estás concediendo acceso. Estás autorizando un duplicado.
 
@@ -31,7 +31,7 @@ Esta es la parte que la gente subestima. Si la base de datos del proveedor se fi
 
 ### Una retención que tienes que tener en cuenta
 
-¿A dónde va la copia cuando te desconectas? En una herramienta de sincronización bien gestionada, el borrado es una tarea en segundo plano que *debería* ejecutarse. En una mal gestionada, tus mensajes se quedan en las copias de seguridad y en las incrustaciones mucho después de que te hayas ido. Con un diseño de obtención en vivo no hay nada que borrar, porque no se guardó nada. Revocar el acceso en el panel es todo lo que hace falta.
+¿A dónde va la copia cuando te desconectas? En una herramienta de sincronización bien gestionada, el borrado es una tarea en segundo plano que *debería* ejecutarse. En una mal gestionada, tus mensajes se quedan en las copias de seguridad y en las incrustaciones mucho después de que te hayas ido. Con un diseño de obtención en vivo no hay ninguna copia del buzón que borrar, porque no se hizo ninguna. Desconectar la bandeja en el panel borra también la credencial guardada.
 
 ### Riesgo de entrenamiento y «mejora del producto»
 
@@ -47,10 +47,10 @@ agente  →  servidor MCP  →  conexión con el proveedor
                          tu proveedor (Gmail / Graph / IMAP)
                               ↓ cuerpo del mensaje
 agente  ←  resultado analizado  ←  servidor MCP
-                         (cuerpo descartado, nada escrito)
+                         (cuerpo descartado, no guardado)
 \`\`\`
 
-La credencial es el único secreto que queda en reposo, y está cifrada con **AES-256-GCM**. Se descifra en nuestros servidores solo cuando una petición lo necesita y nunca se envía a tu agente, y la clave de cifrado se guarda como secreto del servidor, separada de la base de datos, de modo que un volcado de la base de datos por sí solo no sirve de nada. El mensaje en sí nunca toca el almacenamiento duradero. Se analiza, se devuelve a tu agente y desaparece.
+La credencial es el único secreto que queda en reposo, y está cifrada con **AES-256-GCM**. Se descifra en nuestros servidores solo cuando una petición lo necesita y nunca se envía a tu agente, y la clave de cifrado se guarda como secreto del servidor, separada de la base de datos, de modo que un volcado de la base de datos por sí solo no sirve de nada. Un mensaje que lee tu agente nunca toca el almacenamiento duradero. Se analiza, se devuelve a tu agente y desaparece. Lo que sí guardamos es lo que tú nos pides guardar: un correo programado o un envío a la espera de aprobación se almacena cifrado hasta que sale, y funciones como los recordatorios y el registro de ejecuciones de las automatizaciones conservan unos pocos datos, que figuran en la [página de seguridad](/security).
 
 El envío funciona igual y añade una garantía más: el correo saliente pasa por *tu* proveedor: Gmail u otro proveedor por SMTP, o Microsoft Graph para Outlook. Nunca lo retransmitimos desde nuestro propio dominio, así que tu entregabilidad y la reputación de tu dominio siguen siendo enteramente tuyas. No hay ningún grupo de envío compartido que te haga caer en la reputación de spam de otra persona.
 
@@ -60,7 +60,7 @@ Si quieres la mecánica más profunda del modelo de credenciales (tokens de OAut
 
 Lo de nunca almacenar no sale gratis. Hay un coste real, y prefiero nombrarlo a fingir que no existe.
 
-Como no tenemos un índice local, la búsqueda se ejecuta contra la búsqueda de tu proveedor cada vez. Obtienes la [búsqueda nativa del proveedor](/docs) (operadores de Gmail, KQL de Outlook, búsqueda de texto de IMAP), que es potente, pero es su latencia y su semántica de consultas, no un índice a medida ajustado por nosotros. Y el push es limitado: no vigilamos una copia sincronizada, así que un agente dentro de un chat reacciona al correo nuevo consultando periódicamente (por ejemplo, \`email_read\` con la acción \`list\` y \`unread: true\` de forma programada). Para tu propio código, los espacios de trabajo Pro y Business pueden añadir un webhook de correo nuevo, que lleva IDs de mensaje, nunca el cuerpo del mensaje.
+Como no tenemos un índice local, la búsqueda se ejecuta contra la búsqueda de tu proveedor cada vez. Obtienes una [búsqueda estructurada](/docs) (remitente, asunto, fechas, no leído y más) traducida a la búsqueda propia de tu proveedor, que es potente, pero es su latencia y su semántica de consultas, no un índice a medida ajustado por nosotros. Y el push es limitado: no vigilamos una copia sincronizada, así que un agente dentro de un chat reacciona al correo nuevo consultando periódicamente (por ejemplo, \`email_read\` con la acción \`list\` y \`unread: true\` de forma programada). Para tu propio código, los espacios de trabajo Pro y Business pueden añadir un webhook de correo nuevo, que lleva IDs de mensaje, nunca el cuerpo del mensaje.
 
 Para la mayoría de la gente es un intercambio fácil. Una búsqueda algo más lenta y un bucle de sondeo, a cambio de no crear nunca una segunda copia de tus datos más sensibles. Yo lo acepto encantado.
 
@@ -69,7 +69,7 @@ Para la mayoría de la gente es un intercambio fácil. Una búsqueda algo más l
 Antes de conectar nada a tu bandeja, hazle al proveedor cuatro preguntas directas. Las respuestas te dicen en qué bando está.
 
 - **¿Almacenas el contenido de mi correo o lo obtienes en vivo en cada petición?** «Obtenerlo en vivo, descartarlo de inmediato» es la respuesta que quieres.
-- **¿Qué se persiste exactamente?** Debería ser una única credencial cifrada, nada sobre el contenido de los mensajes.
+- **¿Qué se persiste exactamente?** Debería ser una credencial cifrada y una lista breve y publicada de lo que guardan las funciones, como un mensaje que programaste. No una copia de tu buzón.
 - **¿La credencial está cifrada en reposo y dónde vive la clave?** Separada de la base de datos es la respuesta correcta.
 - **¿El envío pasa por mi proveedor o por el tuyo?** Si pasa por el tuyo, proteges la reputación de tu dominio; si pasa por el suyo, la mezclas con la de desconocidos.
 
@@ -79,7 +79,7 @@ Si una herramienta no puede responder a esto con claridad, eso también es infor
 
 El modelo de nunca almacenar es una pieza de una decisión más grande: cómo conectar un agente a una bandeja real sin hacer algo de lo que te arrepentirás. La [guía completa de 2026 para darle acceso al correo a tu agente de IA](/blog/how-to-give-your-ai-agent-email-access) cubre el panorama entero, y si estás sopesando ejecutar tu propio servidor, [Gmail MCP alojado frente a autoalojado](/blog/hosted-vs-self-hosted-gmail-mcp-server) entra en quién tiene la clave de cifrado en cada caso.
 
-No tienes que elegir entre darle a tu agente un acceso útil a la bandeja y mantener tu correo fuera de la base de datos de un tercero. Con la obtención en vivo consigues ambas cosas. [Conecta una bandeja](/signup) y podrás revocar el acceso con un solo clic; cuando lo hagas, no quedará nada atrás.`,
+No tienes que elegir entre darle a tu agente un acceso útil a la bandeja y mantener tu correo fuera de la base de datos de un tercero. Con la obtención en vivo consigues ambas cosas. [Conecta una bandeja](/signup) y podrás revocar el acceso con un solo clic; cuando lo hagas, no quedará atrás ninguna copia de tu buzón.`,
 };
 
 export default translation;

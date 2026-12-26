@@ -553,6 +553,33 @@ test('templates: E1 uses the provider page link, E2 carries the starter prompt',
   assert.ok(fr.text.includes(templates.starterPrompt('fr')));
 });
 
+test('Chinese: 你, full-width punctuation, Chinese host names, no space around a Chinese app name', () => {
+  const compose = (content: Parameters<typeof templates.composeActivationHelp>[0]['content']) =>
+    templates.composeActivationHelp({ content, locale: 'zh', ctaUrl: 'https://mcpemails.test/dashboard', unsubscribeToken: TOKEN })!;
+  const all: string[] = [];
+  for (const key of templates.CONNECTION_HELP_KEYS) {
+    const mail = compose({ email: 'connection_help', key, label: 'QQ Mail', providerLink: templates.PROVIDER_LINKS.yahooAppPasswords });
+    all.push(mail.subject, mail.text);
+    assert.doesNotMatch(mail.html, /<\/a>\./, key);
+  }
+  for (const state of templates.FIRST_CALL_STATES) {
+    for (const client of ['chatgpt', 'claude', 'other'] as const) {
+      const mail = compose({ email: 'first_call_help', state, client });
+      all.push(mail.subject, mail.text);
+    }
+  }
+  const words = all.join('\n');
+  assert.doesNotMatch(words, /您|—|–/);
+  // No half-width mark straight after a Chinese character, and no Latin host name where a Chinese one exists.
+  assert.doesNotMatch(words, /[\u4e00-\u9fff][,:;?!(]/);
+  assert.doesNotMatch(words, /QQ Mail|QQ邮箱 邮箱/);
+  assert.match(words, /QQ邮箱 还没有连接到 MCPEmails/);
+  assert.match(words, /就能在你的 AI 应用中使用你的邮箱/);
+  assert.match(words, /就能在 ChatGPT 中使用你的邮箱/);
+  assert.doesNotMatch(words, /[\u4e00-\u9fff] 你的 AI 应用|你的 AI 应用 [\u4e00-\u9fff]/);
+  assert.match(words, /打开连接步骤：https:\/\/mcpemails\.test\/dashboard/);
+});
+
 test('helpLocale: junk to en', () => {
   assert.equal(templates.helpLocale(undefined), 'en');
   assert.equal(templates.helpLocale(42), 'en');
