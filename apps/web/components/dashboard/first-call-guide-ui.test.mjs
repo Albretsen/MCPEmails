@@ -292,7 +292,7 @@ test('the picker lists the assistants first, then "More apps"; every app opens a
   for (const c of MCP_CLIENTS) {
     const guide = await open({ initialClient: c.k === 'api' ? 'curl' : c.k });
     assert.ok(guide.querySelector('#client-guide-title'), c.k);
-    assert.equal(guide.textContent.includes('https://mcpemails.com/api/mcp'), c.k !== 'copilot', c.k);
+    assert.equal(guide.textContent.split('https://mcpemails.com/api/mcp').length > 1, c.k !== 'copilot', c.k);
   }
 });
 

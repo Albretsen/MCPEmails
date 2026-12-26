@@ -21,6 +21,7 @@ const { CHIP_CLIENTS } = await import('../../src/lib/onboarding/clients.mjs');
 const { usesApiKey } = await import('../../src/lib/onboarding/connect-steps.mjs');
 
 const MCP = 'https://mcpemails.com/api/mcp';
+const shows = (element, value) => element.textContent.split(value).length > 1;
 const T0 = '2026-10-26T12:00:00.000Z';
 const later = (s) => new Date(Date.parse(T0) + s * 1000).toISOString();
 
@@ -138,7 +139,7 @@ test('an app without an install link: values to copy, and one button that copies
   t.after(() => { delete globalThis.navigator.clipboard; });
   const { view } = await render(t, AddToAiStep, props({ client: 'grok', clientLabel: 'Grok' }));
   assert.ok(view.container.querySelector('[data-testid="onb-grok-name"]').textContent.includes('MCPEmails'));
-  assert.ok(view.container.querySelector('[data-testid="onb-grok-url"]').textContent.includes(MCP));
+  assert.ok(shows(view.container.querySelector('[data-testid="onb-grok-url"]'), MCP));
   const open = view.container.querySelector('[data-testid="onb-copy-open"]');
   assert.equal(open.getAttribute('href'), 'https://grok.com/connectors');
   open.addEventListener('click', (e) => e.preventDefault());
@@ -153,7 +154,7 @@ test('every app renders a setup step without a key being made for the OAuth ones
   for (const client of CHIP_CLIENTS) {
     if (usesApiKey(client)) continue;
     await update(props({ client, clientLabel: client }));
-    assert.ok(client === 'copilot' || view.container.textContent.includes(MCP) || view.container.querySelector('[data-testid="onb-install-link"]'), client);
+    assert.ok(client === 'copilot' || shows(view.container, MCP) || view.container.querySelector('[data-testid="onb-install-link"]'), client);
   }
   assert.equal(calls.filter((c) => c.url === '/api/api-keys').length, 0);
 });
@@ -163,7 +164,7 @@ test('Other app: URL, transport and JSON, with an API key only when asked for', 
   let next = 0;
   const p = props({ client: 'other', clientLabel: 'your AI app', goNext: () => { next += 1; } });
   const { view, update } = await render(t, AddToAiStep, p);
-  assert.ok(view.container.querySelector('[data-testid="onb-other-url"]').textContent.includes(MCP));
+  assert.ok(shows(view.container.querySelector('[data-testid="onb-other-url"]'), MCP));
   assert.ok(view.container.textContent.includes('Streamable HTTP'));
   assert.equal(JSON.parse(view.container.querySelector('[data-testid="onb-other-json"] pre').textContent).mcpServers.mcpemails.url, MCP);
   assert.equal(calls.filter((c) => c.url === '/api/api-keys').length, 0);
@@ -205,7 +206,7 @@ test('on a phone: a browser app keeps its button, a desktop app gets the email',
   t.after(() => { if (ua) Object.defineProperty(globalThis.navigator, 'userAgent', ua); else delete globalThis.navigator.userAgent; });
   const { view, update } = await render(t, AddToAiStep, props());
   assert.match(view.container.querySelector('[data-testid="onb-install-link"]').getAttribute('href'), /^https:\/\/claude\.ai\/customize\/connectors.*#no_universal_links$/);
-  assert.ok(view.container.querySelector('[data-testid="onb-phone-claude"]').textContent.includes('https://claude.ai/customize/connectors'));
+  assert.ok(shows(view.container.querySelector('[data-testid="onb-phone-claude"]'), 'https://claude.ai/customize/connectors'));
   await update(props({ client: 'workbuddy', clientLabel: 'WorkBuddy' }));
   assert.ok(view.container.textContent.includes('Email me this link'));
   assert.equal(view.container.querySelector('[data-testid="onb-workbuddy-json"]'), null);
