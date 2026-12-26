@@ -166,7 +166,7 @@ export function RowActions({ id, lead, trail, menu, off = false, children }: {
       if (key && !calm) went.set(key, side);
       const answer = action.press();
       // The list normally takes the row away. One that is still there after a moment comes back, never an empty place.
-      if (answer) void answer.then(done => { if (done) setTimeout(stay, 1500); else stay(); }, stay);
+      if (answer) void answer.then(done => { if (done) setTimeout(stay, 600); else stay(); }, stay);
       else stay();
     }, calm ? 0 : OUT + 20);
   }, [x, width, settled, calm, key, window.width, back, fold]);
