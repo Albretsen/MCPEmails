@@ -7,13 +7,16 @@ import { STEP_ZERO_GUIDES } from '../email/connect-step-zero.ts';
 import {
   connectRequestFor,
   detectFromAddress,
+  detectFromTable,
   detectionForChoice,
   isCompleteAddress,
   kindFromProviderSlug,
   panelGuide,
   panelLinks,
   panelNoteKey,
+  serversFor,
   type InboxDetection,
+  type ManualServers,
 } from './inbox-detect.ts';
 import { detectInboxDomain } from './inbox-detect-server.ts';
 import type { AutodiscoverDeps, MxRecord, SrvRecord } from '../email-providers/autodiscover.ts';
@@ -175,6 +178,26 @@ test('Microsoft, Proton and an unknown domain without servers have nothing to su
     [manual?.body.imapHost, manual?.body.imapSecurity, manual?.body.smtpSecurity, manual?.body.username],
     ['mail.x.org', 'starttls', 'starttls', 'me'],
   );
+});
+
+test('typed servers win over found ones, field by field, and security follows the port', () => {
+  const found = detectFromTable('strato.de')?.settings;
+  assert.deepEqual([found?.imapPort, found?.smtpPort, found?.smtpSecurity], [993, 465, 'tls']);
+  assert.equal(serversFor(found).imapHost, found?.imapHost);
+  assert.equal(serversFor(found, { username: 'me' }).smtpHost, found?.smtpHost);
+  const typed = serversFor(found, { smtpHost: 'smtp.example.org', smtpPort: 587 });
+  assert.deepEqual([typed.imapHost, typed.smtpHost, typed.smtpPort, typed.smtpSecurity], [found?.imapHost, 'smtp.example.org', 587, 'starttls']);
+  // Emptied is not the same as left alone.
+  assert.equal(serversFor(found, { imapHost: '' }).imapHost, '');
+  // A found port no menu lists keeps the security that was found with it.
+  assert.equal(serversFor({ ...found!, imapPort: 143, imapSecurity: 'tls' }).imapSecurity, 'tls');
+  assert.deepEqual(serversFor(null), { imapHost: '', imapPort: 993, imapSecurity: 'tls', smtpHost: '', smtpPort: 465, smtpSecurity: 'tls' });
+
+  const detection: InboxDetection = { kind: 'imap', label: null, source: 'probe', settings: found!, customDomain: true };
+  const body = (manual: ManualServers) => connectRequestFor({ detection, email: 'me@x.org', password: 'x', manual })?.body;
+  assert.equal(body({ imapHost: ' Mail.X.org ' })?.imapHost, 'mail.x.org');
+  assert.equal(body({ imapHost: ' ' }), undefined);
+  assert.equal(body({ smtpHost: '' }), undefined);
 });
 
 test('Google links pick the right account with authuser', () => {

@@ -6,6 +6,7 @@ import { checkRateLimit } from '@/lib/rate-limit';
 import { createServiceRoleClient } from '@/lib/supabase/service';
 import { logAutofillLookup } from '@/lib/email-providers/autofill-log';
 import { isPublicMailDomain, normalizeDomain, type MxRecord, type SrvRecord } from '@/lib/email-providers/autodiscover';
+import { serverFinderFor } from '@/lib/email-providers/server-finder-request';
 import { detectInboxDomain } from '@/lib/onboarding/inbox-detect-server';
 import type { InboxDetection } from '@/lib/onboarding/inbox-detect';
 
@@ -15,7 +16,8 @@ import type { InboxDetection } from '@/lib/onboarding/inbox-detect';
  * The onboarding inbox step's provider detection (plan A3) for a domain the
  * browser's own table does not know: Microsoft 365 and Google Workspace from
  * the MX, then autodiscover (SRV, MX, Mozilla ISPDB, ISPDB on the MX base
- * domain for Strato, one.com, Rackspace). See src/lib/onboarding/inbox-detect*.
+ * domain for Strato, one.com, Rackspace), then the domain's own mail servers
+ * (server-finder.ts). See src/lib/onboarding/inbox-detect*.
  *
  * 200 { detection: InboxDetection }. Takes a DOMAIN, never an address.
  * Signed in and rate limited for the same reason as /api/inboxes/autodiscover:
@@ -27,7 +29,7 @@ export const runtime = 'nodejs';
 
 const DNS_TIMEOUT_MS = 2000;
 const ISPDB_TIMEOUT_MS = 2500;
-const TOTAL_TIMEOUT_MS = 4500;
+const TOTAL_TIMEOUT_MS = 7500;
 const ISPDB_PREFIX = 'https://autoconfig.thunderbird.net/v1.1/';
 
 const CACHE_TTL_HIT_MS = 10 * 60 * 1000;
@@ -85,7 +87,7 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
   }
 
   // Logged per user, cached or not (see /api/inboxes/autodiscover).
-  const logAnswer = (detection: InboxDetection, timedOut = false) =>
+  const logAnswer = (detection: InboxDetection, timedOut = false, tookMs?: number) =>
     after(() => logAutofillLookup(createServiceRoleClient, user.id, {
       surface: 'onboarding',
       domain,
@@ -93,6 +95,7 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
       kind: detection.kind,
       imapHost: detection.settings?.imapHost,
       smtpHost: detection.settings?.smtpHost,
+      tookMs,
     }));
 
   const cached = cacheGet(domain);
@@ -109,6 +112,8 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
   const resolver = new Resolver({ timeout: DNS_TIMEOUT_MS, tries: 1 });
   const fallback: InboxDetection = { kind: 'imap', label: null, source: 'none', settings: null, customDomain: true };
   let timedOut = false;
+  let searched = true;
+  const started = Date.now();
   const detection = await withTimeout(
     detectInboxDomain(domain, {
       resolveSrv: async (name) => (await resolver.resolveSrv(name)) as SrvRecord[],
@@ -125,13 +130,14 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
         if (!response.ok) return null;
         return await response.text();
       },
+      findServers: serverFinderFor(user.id, started + TOTAL_TIMEOUT_MS, () => { searched = false; }),
     }),
     TOTAL_TIMEOUT_MS,
     fallback,
     () => { timedOut = true; },
   );
 
-  cacheSet(domain, detection);
-  logAnswer(detection, timedOut);
+  if (searched) cacheSet(domain, detection);
+  logAnswer(detection, timedOut, Date.now() - started);
   return respond(detection);
 }

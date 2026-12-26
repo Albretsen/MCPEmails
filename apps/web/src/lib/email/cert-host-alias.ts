@@ -16,8 +16,9 @@
  * so nothing about TLS is weakened: we only pick a name the server proves.
  *
  * Candidates, best first: the CNAME chain of the typed host (the provider's
- * own name for it), reverse DNS of the address, then the plain (non-wildcard)
- * names on the certificate.
+ * own name for it), reverse DNS of the address, the plain (non-wildcard) names
+ * on the certificate, then for `*.host.net` the server named after the domain
+ * (`example-com.host.net`, as Dinahosting does).
  */
 import { promises as dnsPromises } from 'node:dns';
 import tls from 'node:tls';
@@ -98,11 +99,16 @@ export async function findCertHostAlias(
     cnames.push(current);
   }
   const ptr = (await settle(deps.reverse(address), [] as string[])).map(normalize);
-  const plainCertNames = certificateNames(cert).filter((name) => !name.startsWith('*.'));
+  const certNames = certificateNames(cert);
+  const plainCertNames = certNames.filter((name) => !name.startsWith('*.'));
+  // Some hosts name each customer's server after the domain, so a certificate
+  // for *.host.net means example-com.host.net (Dinahosting does this).
+  const ownLabels = [host.split('.').slice(1), host.split('.')].filter((labels) => labels.length > 1).map((labels) => labels.join('-'));
+  const namedAfterDomain = certNames.filter((name) => name.startsWith('*.')).flatMap((name) => ownLabels.map((label) => `${label}${name.slice(1)}`));
 
   const seen = new Set<string>([host]);
   const candidates: string[] = [];
-  for (const name of [...cnames, ...ptr, ...plainCertNames]) {
+  for (const name of [...cnames, ...ptr, ...plainCertNames, ...namedAfterDomain]) {
     if (!name || seen.has(name) || !/^[a-z0-9.-]+\.[a-z0-9-]+$/.test(name)) continue;
     seen.add(name);
     candidates.push(name);
