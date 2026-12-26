@@ -313,7 +313,8 @@ export function createDrafts(request: Request, workspaceId: string, now = Date.n
   /** The row says what was read after the list was. */
   function relist(draft: Opened) {
     const old = state.drafts?.find(row => keyOf(row) === keyOf(draft));
-    if (old && !(looksLike(old, draft) && begins(old, draft))) set({ drafts: state.drafts!.map(row => row === old ? rowOf(row, draft) : row) });
+    if (!old || Date.parse(draft.writtenAt ?? '') < Date.parse(old.writtenAt) || looksLike(old, draft) && begins(old, draft)) return;
+    set({ drafts: state.drafts!.map(row => row === old ? rowOf(row, draft) : row) });
   }
 
   async function read(ref: Ref, theirs = false): Promise<Reading> {
@@ -456,7 +457,7 @@ export function createDrafts(request: Request, workspaceId: string, now = Date.n
     if (reading.status === 'failed') return { status: 'refused', reason: reading.reason };
     if (reading.status !== 'ok') return reading;
     const { draft } = reading;
-    if (!looksLike(row, draft) || !begins(row, draft)) return { status: 'changed' };
+    if (!looksLike(row, draft) || draft.text !== null && !begins(row, draft)) return { status: 'changed' };
     if (doubt(draft)) return { status: 'uncertain' };
     // Nobody has seen yet who else gets it, or where the answers go.
     return draft.replyTo.length || draft.to.length + draft.cc.length + draft.bcc.length > row.to.length ? { status: 'refused', reason: 'recipients' } : draft;
