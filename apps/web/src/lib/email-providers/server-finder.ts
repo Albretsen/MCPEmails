@@ -7,8 +7,7 @@
  * willing to put in the form.
  *
  *  1. A known provider. The domain's `imap.` or `autoconfig.` name is a DNS
- *     alias of a provider in our table. The table has the answer and nothing
- *     is connected to.
+ *     alias of a provider in our table, and the table has the answer.
  *  2. The mail machines: the addresses behind `mail.`, `imap.` and the MX. A
  *     server counts only when it greets as IMAP (993) and as SMTP (465, or 587
  *     with STARTTLS) under a certificate valid for the name we return. Shared
@@ -33,7 +32,7 @@
  */
 import { findCertHostAlias, type CertAliasDeps, type CertNameSource } from '../email/cert-host-alias.ts';
 import { isPublicMailDomain, mxBaseDomain, normalizeDomain, type MxRecord } from './autodiscover.ts';
-import { findMailHostPreset, type MailHostPreset } from './host-presets.ts';
+import { findMailHostPreset } from './host-presets.ts';
 import type { SmtpSecurity as MailSecurity } from './imap-presets.ts';
 import { mxHintFromRecords } from './mx-hints.ts';
 
@@ -103,83 +102,73 @@ export function isLookalikeDomain(domain: string): boolean {
   });
 }
 
-function publicNames(names: readonly (string | null | undefined)[]): string[] {
-  return [...new Set(names.map(normalizeDomain).filter(isPublicMailDomain))];
-}
-
 /** The provider the domain's own DNS names, or null. */
-async function knownProvider(domain: string, deps: ServerFinderDeps): Promise<MailHostPreset | null> {
+async function knownProvider(domain: string, deps: ServerFinderDeps): Promise<FoundServers | null> {
   const found = await Promise.all(['imap', 'autoconfig'].map(async (label) => {
     const target = await deps.alias.resolveCname(`${label}.${domain}`).catch(() => []);
     return target[0] ? findMailHostPreset({ host: target[0] }) : null;
   }));
-  return found.find(Boolean) ?? null;
+  const preset = found.find(Boolean);
+  return preset ? {
+    source: 'cname',
+    imap: { host: preset.imapHost, port: preset.imapPort, security: preset.imapSecurity },
+    smtp: { host: preset.smtpHost, port: preset.smtpPort, security: preset.smtpSecurity },
+  } : null;
 }
 
-/** The server for one protocol on one machine, under the best of its names. */
-async function serverAt(protocol: 'imap' | 'smtp', address: string, names: readonly string[], deps: ServerFinderDeps): Promise<FoundServer | null> {
-  for (const { port, security } of PORTS[protocol]) {
-    for (const host of names) {
-      const answer = await deps.probe({ protocol, host, address, port, security });
-      if (answer.ok && isPublicMailDomain(host)) return { host, port, security };
-      if (answer.ok) break;
-      // Another name on this machine only helps when the name was the problem.
-      if (!answer.cert) break;
-      const alias = await findCertHostAlias({ host, address, cert: answer.cert }, deps.alias);
-      if (alias && isPublicMailDomain(alias) && (await deps.probe({ protocol, host: alias, address, port, security })).ok) {
-        return { host: alias, port, security };
-      }
-    }
+/** The best-ranked result, without waiting long for a better one that is slow. */
+async function bestOf<T>(work: readonly Promise<T | null>[], settleMs: number): Promise<T | null> {
+  const results = work.map((promise) => promise.catch(() => null));
+  const late = new Promise<null>((resolve) => {
+    for (const result of results) void result.then((value) => value && setTimeout(resolve, settleMs, null));
+  });
+  for (const result of results) {
+    const value = await Promise.race([result, late]);
+    if (value) return value;
   }
   return null;
 }
 
-/** The names grouped by the machine they are on, in the order given. */
-async function machinesOf(names: readonly string[], deps: ServerFinderDeps): Promise<Map<string, string[]>> {
-  const addresses = await Promise.all(names.map((name) => deps.address(name)));
-  const machines = new Map<string, string[]>();
-  names.forEach((name, i) => {
-    const address = addresses[i];
-    if (address) machines.set(address, [...(machines.get(address) ?? []), name]);
-  });
-  return machines;
-}
-
-/** The outgoing server that goes with an incoming one. */
-async function outgoingFor(imapHost: string, domain: string, deps: ServerFinderDeps): Promise<FoundServer | null> {
-  const names = publicNames([/^imap/.test(imapHost) ? imapHost.replace(/^imap/, 'smtp') : null, imapHost, `smtp.${domain}`]);
-  for (const [address, onIt] of await machinesOf(names, deps)) {
-    const found = await serverAt('smtp', address, onIt, deps);
+/** The server for one protocol on one machine, under `host` or another name it has. */
+async function serverAt(
+  protocol: 'imap' | 'smtp',
+  address: string,
+  host: string,
+  otherNames: readonly string[],
+  deps: ServerFinderDeps,
+  settleMs: number,
+): Promise<FoundServer | null> {
+  for (const { port, security } of PORTS[protocol]) {
+    const ask = (name: string) => deps.probe({ protocol, host: name, address, port, security });
+    const under = async (name: string | null) => (
+      name && isPublicMailDomain(name) && (await ask(name)).ok ? { host: name, port, security } : null
+    );
+    const first = await ask(host);
+    if (first.ok) return isPublicMailDomain(host) ? { host, port, security } : null;
+    // Another name only helps when the name was the problem.
+    if (!first.cert) continue;
+    const found = await bestOf([
+      // Asked themselves: a machine can hold a certificate for each name.
+      ...otherNames.map(async (name) => (name !== host && (await deps.address(name)) === address ? under(name) : null)),
+      findCertHostAlias({ host, address, cert: first.cert }, deps.alias).then(under),
+    ], settleMs);
     if (found) return found;
   }
   return null;
 }
 
-/** The best-ranked result, without waiting long for a better one that is slow. */
-function bestOf<T>(work: readonly Promise<T | null>[], settleMs: number): Promise<T | null> {
-  return new Promise((resolve) => {
-    const results: (T | null | undefined)[] = work.map(() => undefined);
-    let timer: ReturnType<typeof setTimeout> | undefined;
-    const decide = (late: boolean) => {
-      for (const result of results) {
-        if (result === undefined && !late) return;
-        if (result) {
-          clearTimeout(timer);
-          resolve(result);
-          return;
-        }
-      }
-      if (!late) resolve(null);
-    };
-    work.forEach((promise, i) => {
-      promise.catch(() => null).then((value) => {
-        results[i] = value;
-        decide(false);
-        if (value && !timer) timer = setTimeout(() => decide(true), settleMs);
-      });
-    });
-    decide(false);
-  });
+/** The outgoing server that goes with an incoming one. */
+async function outgoingFor(imapHost: string, domain: string, deps: ServerFinderDeps, settleMs: number): Promise<FoundServer | null> {
+  const names = [...new Set([imapHost.replace(/^imap/, 'smtp'), imapHost, `smtp.${domain}`])];
+  const asked = new Set<string>();
+  for (const name of names) {
+    const address = await deps.address(name);
+    if (!address || asked.has(address)) continue;
+    asked.add(address);
+    const found = await serverAt('smtp', address, name, names, deps, settleMs);
+    if (found) return found;
+  }
+  return null;
 }
 
 /** Both servers for the domain, or null. */
@@ -197,33 +186,22 @@ export async function findMailServers(
   // A security gateway only passes mail on: its machines hold no mailboxes.
   const gateway = mxHintFromRecords(mx) !== null;
   const mxHosts = gateway ? [] : exchanges.filter((host) => isPublicMailDomain(host) || CLOUDFLARE_ORIGIN.test(host)).slice(0, 2);
-  const mail = [...new Set([`mail.${domain}`, `imap.${domain}`, ...mxHosts])];
-  const [provider, machines] = await Promise.all([
-    knownProvider(domain, deps),
-    machinesOf([...new Set([...mail, domain])], deps),
-  ]);
-  if (provider) {
-    return {
-      source: 'cname',
-      imap: { host: provider.imapHost, port: provider.imapPort, security: provider.imapSecurity },
-      smtp: { host: provider.smtpHost, port: provider.smtpPort, security: provider.smtpSecurity },
-    };
-  }
+  const names = [`mail.${domain}`, `imap.${domain}`, ...mxHosts];
+  const base = mxHosts[0] ? mxBaseDomain(mxHosts[0]) : null;
+  const hostNames = base && base !== domain ? [`imap.${base}`, `mail.${base}`] : [];
+  const everyName = [...names, domain, ...hostNames];
 
-  const pair = async (address: string, names: readonly string[]): Promise<FoundServers | null> => {
-    const imap = await serverAt('imap', address, names, deps);
-    const smtp = imap ? await outgoingFor(imap.host, domain, deps) : null;
+  // Every name is followed at once, and a machine with two names once.
+  const asked = new Set<string>();
+  const follow = async (name: string): Promise<FoundServers | null> => {
+    const address = await deps.address(name);
+    if (!address || asked.has(address)) return null;
+    asked.add(address);
+    const imap = await serverAt('imap', address, name, everyName, deps, settleMs);
+    const smtp = imap ? await outgoingFor(imap.host, domain, deps, settleMs) : null;
     return imap && smtp ? { source: 'probe', imap, smtp } : null;
   };
 
-  const own = [...machines].filter(([, names]) => names.some((name) => mail.includes(name)));
-  const found = await bestOf(own.map(([address, names]) => pair(address, names)), settleMs);
-  if (found || gateway) return found;
-
-  const base = mxHosts[0] ? mxBaseDomain(mxHosts[0]) : null;
-  if (!base || base === domain) return null;
-  return bestOf(publicNames([`imap.${base}`, `mail.${base}`]).map(async (name) => {
-    const address = await deps.address(name);
-    return address ? pair(address, [name]) : null;
-  }), settleMs);
+  return await bestOf([knownProvider(domain, deps), ...names.map(follow)], settleMs)
+    ?? bestOf(hostNames.map(follow), settleMs);
 }
