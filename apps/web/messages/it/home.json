@@ -20,6 +20,7 @@
     "menuDialog": "Menu di navigazione"
   },
   "hero": {
+    "euBadge": "Posta elaborata nell'UE",
     "eyebrow": "Server MCP gestito per email",
     "title": "Collega il tuo assistente AI alla tua <accent>casella di posta.</accent>",
     "lead": "Chiedi a Claude, ChatGPT o Cursor di cercare in Gmail, Outlook o IMAP e preparare le risposte. Collega calendario e contatti per organizzare riunioni nella stessa chat.",

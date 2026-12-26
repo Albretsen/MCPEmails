@@ -79,6 +79,7 @@
     "test:blog-links": "node --test src/lib/blog/internal-links.test.mjs",
     "test:settings-lookup": "node --test --experimental-strip-types src/lib/tools/settings-lookup.test.ts",
     "test:reviews": "node --test components/marketing/reviews.test.mjs",
+    "test:eu-badge": "node --test --experimental-strip-types components/marketing/eu-badge.test.mjs",
     "test:home-guides": "node --test --experimental-strip-types --experimental-test-module-mocks --import ./scripts/register-dom-tests.mjs components/marketing/home-guides.test.mjs",
     "test:client-first": "node --test --experimental-strip-types --experimental-test-module-mocks --import ./scripts/register-dom-tests.mjs components/marketing/client-first.test.mjs components/marketing/muse-setup.test.mjs",
     "test:preferred-client": "node --test src/lib/clients/preferred.test.mjs",

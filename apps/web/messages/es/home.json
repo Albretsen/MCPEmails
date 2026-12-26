@@ -20,6 +20,7 @@
     "menuDialog": "Menú de navegación"
   },
   "hero": {
+    "euBadge": "Correo procesado en la UE",
     "eyebrow": "Servidor MCP de correo alojado",
     "lead": "Pide a Claude, ChatGPT o Cursor que busque en Gmail, Outlook o IMAP y redacte respuestas. Conecta tu calendario y tus contactos para organizar reuniones en el mismo chat.",
     "ctaPrimary": "Conecta tu bandeja de entrada",
