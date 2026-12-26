@@ -71,7 +71,7 @@ async function loadFacts() {
 }
 
 // A change of reporting window only changes the arithmetic.
-const fetchFacts = cache(() =>
+export const fetchFacts = cache(() =>
   cachedSection(['subscription_facts'], GROWTH_TAGS.revenue, loadFacts));
 
 export async function fetchRecurringRevenue(windowDays: number): Promise<GrowthResult<RevenueSummary>> {

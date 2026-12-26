@@ -242,8 +242,10 @@ test('vercel.json region config stays inside what this test can model', () => {
   // The response contract it relies on is
   // supabase/functions/mcp-server/web-ingress.ts; the pinned default is
   // checked in the test below.
-  // Pin both external schedules. The business watch reuses the owner alert
+  // Pin every external schedule. The business watch reuses the owner alert
   // credentials and retries failed delivery separately from daily collection.
+  // The growth projection records the day for /admin/growth/projection, in
+  // Oslo time so that its last run is always just before midnight there.
   // Pinned here so a new schedule is a reviewed decision, not a drive-by.
   assert.deepEqual(
     Object.keys(config).sort(),
@@ -253,6 +255,7 @@ test('vercel.json region config stays inside what this test can model', () => {
   assert.deepEqual(config.schedules, {
     'business-watch': { schedule: '*/5 * * * *', path: '/api/internal/business-watch', requestMethod: 'GET', jitter: 1 },
     'outage-watch': { schedule: '* * * * *', path: '/api/internal/outage-watch', requestMethod: 'GET', jitter: 1 },
+    'growth-projection': { schedule: '55 5,11,17,23 * * *', timezone: 'Europe/Oslo', path: '/api/internal/growth-projection', requestMethod: 'GET', jitter: 1 },
   });
   // Vercel rejects an ignoreCommand over 256 characters, and the deployment
   // then fails before the step runs: every preview AND production deploy.
