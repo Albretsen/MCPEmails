@@ -1,8 +1,6 @@
 import { INBOX_CATALOG, type InboxToolDefinition } from '../../../../../../supabase/functions/mcp-server/inbox-catalog.ts';
 import { INBOX_SCOPES, type InboxScope } from '../../../../../../supabase/functions/mcp-server/inbox-surface.ts';
-import {
-  DOWNLOAD_MAX_BYTES, EXTRACT_MAX_BYTES, SEND_MAX_BYTES, formatMb,
-} from '../../../../../../supabase/functions/mcp-server/file-limits.ts';
+import { SEND_MAX_BYTES, formatMb } from '../../../../../../supabase/functions/mcp-server/file-limits.ts';
 
 /**
  * Everything the public pages say about tools, read from the catalog the
@@ -34,7 +32,11 @@ export function toolsOfScope(scope: InboxScope): InboxToolDefinition[] {
   return INBOX_CATALOG.filter((tool) => tool.scope === scope);
 }
 
-/** The numeric ceilings a tool's own schema declares, in words. */
+/**
+ * The numeric ceilings a tool's own schema declares, in words. File sizes of
+ * email_attachment and email_extract are in their descriptions: the first
+ * depends on the client (about 10 MB in Claude), so no constant here states it.
+ */
 export function toolLimits(tool: InboxToolDefinition): string[] {
   const properties = (tool.inputSchema.properties ?? {}) as Record<string, Record<string, unknown>>;
   const limits: string[] = [];
@@ -47,18 +49,16 @@ export function toolLimits(tool: InboxToolDefinition): string[] {
       limits.push(`${name} up to ${schema.maximum}`);
     }
   }
-  if (tool.name === 'email_attachment') limits.push(`Files up to ${formatMb(DOWNLOAD_MAX_BYTES)}`);
-  if (tool.name === 'email_extract') limits.push(`Files up to ${formatMb(EXTRACT_MAX_BYTES)}`);
   return limits;
 }
 
 /** What each permission is for. The tools under it come from the catalog. */
 export const SCOPE_MEANING: Readonly<Record<InboxScope, string>> = {
-  'read:email': 'List mailboxes and folders, list, search and read messages, and download or read attachments.',
+  'read:email': 'List mailboxes and folders, list, search and read messages, and download or read attachments. Always part of a connection.',
   'manage:drafts': 'List, read, create, change and delete drafts. A draft is saved in the mailbox and is not sent.',
   'manage:folders': 'Move, copy, archive and mark messages, and create, rename and delete folders.',
   'send:email': 'Send new emails, replies, forwards and saved drafts from the mailbox.',
-  'delete:email': 'Move messages to Trash or delete them permanently.',
+  'delete:email': 'Move messages to Trash or delete them permanently. Unticked until you tick it.',
 };
 
 export const SCOPE_LABEL: Readonly<Record<InboxScope, string>> = {

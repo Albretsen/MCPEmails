@@ -95,3 +95,21 @@ test('public pages are indexable, the error pages are not, robots.txt allows onl
   assert.equal(await pages.robots().text(),
     'User-agent: *\nAllow: /$\nAllow: /docs$\nAllow: /privacy$\nAllow: /terms$\nAllow: /support$\nDisallow: /\n');
 });
+
+test('what the pages say matches the sign-in, consent and send code', () => {
+  const [home, docs, privacy] = ['/', '/docs', '/privacy'].map((path) => visible(rendered.get(path)!).replace(/\s+/g, ' '));
+  // Sign-in is Google or a code, never a code alone.
+  for (const text of [home, docs]) assert.match(text, /Google or with a code sent to your email address/);
+  // Reading cannot be left out, and deleting is off until it is ticked.
+  assert.match(docs, /Read mail is always part of a connection/);
+  assert.match(docs, /Delete mail starts unticked/);
+  // Wherever sent mail is called not stored, the held send is named with it.
+  for (const text of [home, docs, privacy]) assert.match(text, /held/);
+  assert.ok(rendered.get('/privacy')!.includes('id="held"') && rendered.get('/docs')!.includes('id="held"'));
+  for (const period of ['24 hours', '14 days', '7 days', '90 days', '4,000 characters']) assert.ok(privacy.includes(period), period);
+  // The size email_attachment returns is the catalog's, not the download ceiling.
+  assert.match(INBOX_CATALOG.find((tool) => tool.name === 'email_attachment')!.description, /about 10 MB in Claude/);
+  assert.equal(/<tr id="tool-email_attachment">[\s\S]*?<\/tr>/.exec(rendered.get('/docs')!)![0].includes('25 MB'), false);
+  // Removing a mailbox is account-wide.
+  for (const text of [docs, privacy]) assert.match(text, /removes the mailbox from your whole MCPEmails account/);
+});

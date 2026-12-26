@@ -18,8 +18,8 @@ export function homeBody(): Html {
 <h2>How it works</h2>
 <ol>
 <li>In Claude, add a connector with the address <code>${resource()}</code>.</li>
-<li>Sign in to MCPEmails with a code sent to your email address.</li>
-<li>Sign in to your mailbox on Microsoft's, Fastmail's or Zoho's own page, then choose which mailboxes and permissions Claude gets.</li>
+<li>Sign in to MCPEmails with Google or with a code sent to your email address.</li>
+<li>Sign in to your mailbox on Microsoft's, Fastmail's or Zoho's own page, then choose which mailboxes Claude gets and what it may do in them. Reading is always included. Sending, drafts and organizing can be left out, and deleting is off until you tick it.</li>
 </ol>
 <p>The <a href="/docs">documentation</a> has every step.</p>
 
@@ -41,7 +41,7 @@ ${KINDS.map((kind) => html`<tr><td>${KIND_LABEL[kind]}</td><td>${toolsOfKind(kin
 <li>Nothing is sent unless you gave the send permission and Claude calls a send tool.</li>
 <li>Nothing is deleted unless you gave the permission for it and Claude calls a delete tool.</li>
 <li>Claude reaches only the mailboxes you ticked when you approved the connection.</li>
-<li>The mail Claude reads is fetched from your provider for that request and is not stored by MCPEmails.</li>
+<li>The mail Claude reads is fetched from your provider for that request and is not stored by MCPEmails. An email Claude sends is not stored either, with one exception: a send that is held for approval is stored encrypted until it is decided. The <a href="/privacy#held">privacy policy</a> has the details.</li>
 </ul>
 
 <p><a href="/docs">Documentation</a> · <a href="/privacy">Privacy</a> · <a href="/support">Support</a></p>`;

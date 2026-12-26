@@ -32,12 +32,12 @@ export function docsBody(): Html {
   return html`
 <h1>Documentation</h1>
 <p>MCPEmails Mailboxes connects the Microsoft, Fastmail and Zoho mailboxes you sign in to with Claude. This page covers setup, permissions, every tool, and how to remove access.</p>
-<p class="soft">On this page: <a href="#need">What you need</a> · <a href="#claude">Connect in Claude</a> · <a href="#claude-code">Connect in Claude Code</a> · <a href="#mailbox">Mailbox sign-in</a> · <a href="#permissions">Permissions</a> · <a href="#tools">Tools</a> · <a href="#limits">Limits</a> · <a href="#examples">Examples</a> · <a href="#sending">Sending and deleting</a> · <a href="#manage">Add, remove, sign in again</a> · <a href="#disconnect">Disconnect and revoke</a> · <a href="#troubleshooting">Troubleshooting</a> · <a href="#security">Security</a> · <a href="#contact">Contact</a></p>
+<p class="soft">On this page: <a href="#need">What you need</a> · <a href="#claude">Connect in Claude</a> · <a href="#claude-code">Connect in Claude Code</a> · <a href="#account">Your MCPEmails account</a> · <a href="#mailbox">Mailbox sign-in</a> · <a href="#permissions">Permissions</a> · <a href="#tools">Tools</a> · <a href="#limits">Limits</a> · <a href="#examples">Examples</a> · <a href="#sending">Sending and deleting</a> · <a href="#manage">Add, remove, sign in again</a> · <a href="#disconnect">Disconnect and revoke</a> · <a href="#troubleshooting">Troubleshooting</a> · <a href="#security">Security</a> · <a href="#contact">Contact</a></p>
 
 <h2 id="need">What you need</h2>
 <ul>
 <li>Claude on the web, the Claude desktop app, or Claude Code.</li>
-<li>An email address where you can receive a sign-in code. It becomes your MCPEmails account.</li>
+<li>An MCPEmails account. You sign in with Google or with a code sent to your email address. If the address has no account yet, signing in creates one.</li>
 <li>At least one mailbox at one of these providers:
 <ul>${PROVIDERS.map((p) => html`<li><strong>${p.name}</strong>: ${p.covers}</li>`)}</ul></li>
 </ul>
@@ -48,15 +48,25 @@ export function docsBody(): Html {
 <li>Open <strong>Settings</strong>, then <strong>Connectors</strong>.</li>
 <li>Choose <strong>Add custom connector</strong>. Enter the name <code>MCPEmails Mailboxes</code> and the address <code>${url}</code>, then choose <strong>Add</strong>.</li>
 <li>Choose <strong>Connect</strong>. A browser page on this site opens.</li>
-<li>Enter your email address, then the code MCPEmails sends to it.</li>
-<li>Choose <strong>Microsoft</strong>, <strong>Fastmail</strong> or <strong>Zoho</strong> and sign in on that provider's page. Repeat for each mailbox you want.</li>
-<li>Tick the mailboxes and the permissions Claude should get, then approve. You return to Claude with the connector connected.</li>
+<li>Sign in to MCPEmails. Choose <strong>Continue with Google</strong>, or enter your email address and then the code MCPEmails sends to it.</li>
+<li>Choose <strong>Continue with Microsoft</strong>, <strong>Fastmail</strong> or <strong>Zoho</strong> and sign in on that provider's page. For one more mailbox, open <strong>Connect or sign in to another mailbox</strong> on the page that follows.</li>
+<li>Tick the mailboxes and the permissions Claude should get, then choose <strong>Allow</strong>. You return to Claude with the connector connected.</li>
 </ol>
 
 <h2 id="claude-code">Connect in Claude Code</h2>
 <p>Run this in a terminal:</p>
 <p><code>claude mcp add --transport http ${CLI_NAME} ${url}</code></p>
 <p>Then start Claude Code, run <code>/mcp</code>, pick <code>${CLI_NAME}</code> and choose to authenticate. Your browser opens the same sign-in pages as above.</p>
+
+<h2 id="account">Your MCPEmails account</h2>
+<ul>
+<li><strong>Two ways to sign in.</strong> Google, or a code sent to your email address. A code works for one hour and only once. After too many tries the page asks you to wait an hour.</li>
+<li><strong>New here.</strong> If the address has no MCPEmails account, signing in creates one. The setup emails MCPEmails otherwise sends to new accounts are switched off for an account created here. The <a href="/privacy#stored">privacy policy</a> lists what is recorded about the signup.</li>
+<li><strong>Already a customer.</strong> Sign in with the address of your MCPEmails account. It is the same account. Mailboxes you connected to it by signing in on Microsoft's, Fastmail's or Zoho's own page are listed here as well. Mailboxes connected in any other way are not offered to this connector.</li>
+<li><strong>An account whose address was never confirmed.</strong> An account created elsewhere in MCPEmails without a confirmed address cannot be opened with a code. The page asks you to continue with Google instead. That confirms the address. It also signs the account out everywhere and turns off the keys and app connections made before. If the address is not a Google account, write to <a href="mailto:${SUPPORT_EMAIL}">${SUPPORT_EMAIL}</a>.</li>
+<li><strong>Organisation sign-in.</strong> An address that has to sign in to MCPEmails through its organisation's own sign-in cannot sign in on this site.</li>
+<li><strong>Shared accounts.</strong> If you are a member of someone else's MCPEmails account, your role there decides whether you can connect or remove a mailbox, and it can limit the permissions you can give to reading.</li>
+</ul>
 
 <h2 id="mailbox">Mailbox sign-in</h2>
 <h3>Microsoft</h3>
@@ -68,7 +78,7 @@ export function docsBody(): Html {
 <p>You sign in on Zoho's page for your region and approve access to Zoho Mail. Zoho must allow mail access from other apps for the mailbox. Zoho's free plan does not include it, and on other plans an administrator can switch it off. When it is off, the sign-in completes at Zoho but the mailbox is not connected.</p>
 
 <h2 id="permissions">Permissions</h2>
-<p>When you approve the connection you see five permissions. Each can be unticked, and Claude then cannot call the tools under it. The mailboxes are ticked the same way: a connection reaches only the mailboxes ticked when it was approved.</p>
+<p>When you approve the connection you see five permissions. Read mail is always part of a connection and cannot be unticked. The other four can each be left out. Delete mail starts unticked, and the other three start ticked. Claude still sees every tool in its list, but a call to a tool whose permission was left out is refused and nothing is done. The mailboxes are ticked the same way: a connection reaches only the mailboxes ticked when it was approved. A mailbox that needs a new sign-in cannot be ticked until you have signed in to it again.</p>
 <table>
 <tr><th>Permission</th><th>Allows</th><th>Tools</th></tr>
 ${INBOX_SCOPES.map((scope) => html`<tr><td><strong>${SCOPE_LABEL[scope]}</strong><br><code>${scope}</code></td><td>${SCOPE_MEANING[scope]}</td><td>${toolsOfScope(scope).map((tool, i) => html`${i > 0 && ', '}<code>${tool.name}</code>`)}</td></tr>`)}
@@ -87,7 +97,7 @@ ${INBOX_CATALOG.map((tool) => html`<tr id="tool-${tool.name}"><td><code>${tool.n
 <ul>
 <li>The limits of each tool, such as how many messages one call can list, read, move or delete, are in the table above.</li>
 <li>Files attached to one email or draft can total ${formatMb(SEND_MAX_BYTES)}, in at most 20 files. Your provider can set a lower limit.</li>
-<li>Claude limits how much a single tool result can hold, so very large attachments may not fit in a conversation.</li>
+<li><code>email_attachment</code> returns a file of up to about 10 MB in Claude. A larger file is refused, and you get it by opening the message in your mail app. <code>email_extract</code> reads the text of files up to 25 MB.</li>
 </ul>
 
 <h2 id="examples">Example prompts</h2>
@@ -98,25 +108,28 @@ ${EXAMPLES.map(([prompt, result]) => html`<tr><td>${prompt}</td><td>${result}</t
 
 <h2 id="sending">How sending and deleting behave</h2>
 <ul>
-<li><strong>Sending.</strong> <code>email_send</code>, <code>email_reply</code>, <code>email_forward</code> and <code>draft_send</code> send from your mailbox as you. A sent email cannot be recalled. The send tools exist only when the send permission was ticked.</li>
+<li><strong>Sending.</strong> <code>email_send</code>, <code>email_reply</code>, <code>email_forward</code> and <code>draft_send</code> send from your mailbox as you. A sent email cannot be recalled. A send tool is refused when the send permission was left out.</li>
+<li id="held"><strong>Held sends.</strong> A send can be held instead of going out. That happens when the MCPEmails account has review switched on for the mailbox, when the account has a rule about recipients that holds the email, or when a brake stops many identical emails sent in a short time. Claude is then told that the email has not been sent and that the account owner has to approve it first. MCPEmails stores the held email encrypted and asks the people who can approve it by email. It is sent when it is approved. If it is rejected, or nobody decides in time, nothing is sent. The time to decide is 24 hours unless the account chose a longer one. Until then <code>send_status</code> says that it has not been sent. Do not ask Claude to send it again.</li>
+<li><strong>Mailboxes that ask before each send.</strong> An MCPEmails account can set a mailbox to ask for a confirmation in the chat before each send. This connector cannot give that confirmation, so sends from such a mailbox are refused and Claude is told to save a draft instead.</li>
 <li><strong>Drafts are not sends.</strong> <code>draft_create</code>, <code>draft_reply</code> and <code>draft_update</code> save to the Drafts folder and send nothing.</li>
 <li><strong>Deleting messages.</strong> <code>email_delete</code> and <code>email_delete_batch</code> move messages to Trash. They delete permanently only when Claude sets <code>permanent</code> to true, and that cannot be undone. Moving a message to Trash with <code>email_move</code> or <code>email_move_batch</code> also needs the delete permission.</li>
 <li><strong>Deleting drafts and folders.</strong> <code>draft_delete</code> removes a draft for good. <code>folder_delete</code> removes a folder, and depending on the provider the messages in it are deleted with it without passing through Trash.</li>
-<li><strong>Confirmation.</strong> Every tool that sends, deletes or overwrites is marked as such, so Claude can ask you before it runs one. Whether it asks is a setting in Claude. The connector itself does not ask a second time.</li>
+<li><strong>Confirmation.</strong> Every tool that sends, deletes or overwrites is marked as such, so Claude can ask you before it runs one. Whether it asks is a setting in Claude. The connector itself does not ask a second time. The only stop on its side is a held send.</li>
 <li><strong>Retries.</strong> A changing call can carry an idempotency key. An identical call with the same key within 24 hours runs only once, so a retry after a lost connection does not send twice. <code>send_status</code> reports whether an earlier send went out.</li>
 </ul>
 
 <h2 id="manage">Add, remove or sign in to a mailbox again</h2>
 <ul>
 <li><strong>Add.</strong> Open <a href="/connect">Mailboxes</a>, choose the provider and sign in on its page. Then disconnect and connect the connector again in Claude and tick the new mailbox, because a connection reaches only the mailboxes ticked when it was approved.</li>
-<li><strong>Remove.</strong> Open <a href="/connect">Mailboxes</a> and choose Remove next to the mailbox. MCPEmails erases the sign-in tokens it held for it, and Claude can no longer reach it.</li>
+<li><strong>Already connected in another way.</strong> If the address is already connected to your MCPEmails account in another way, the sign-in changes nothing and the page says so. For a Fastmail or Zoho mailbox the page then offers to switch it to sign-in on the provider's own page. It stays the same mailbox in your account, and the other apps that use it keep working.</li>
+<li><strong>Remove.</strong> Open <a href="/connect">Mailboxes</a>, choose Remove next to the mailbox and confirm. This removes the mailbox from your whole MCPEmails account, for everyone and every app that uses it there, not only from this connector. Emails scheduled to be sent from it are cancelled, and MCPEmails erases the sign-in tokens it held for it. Nothing in the mailbox itself changes. To stop only Claude, disconnect the connector in Claude instead.</li>
 <li><strong>Sign in again.</strong> A provider can end a sign-in, for example after a security change on your account. Tools for that mailbox then answer that it needs to be signed in again. Open <a href="/connect">Mailboxes</a> and sign in on the provider's page. You do not need to reconnect Claude.</li>
 </ul>
 
 <h2 id="disconnect">Disconnect and revoke access</h2>
 <h3>In Claude</h3>
 <p>Open <strong>Settings</strong>, then <strong>Connectors</strong>, open MCPEmails Mailboxes and choose <strong>Disconnect</strong> or <strong>Remove</strong>. In Claude Code, run <code>claude mcp remove ${CLI_NAME}</code>.</p>
-<p>Disconnecting in Claude stops Claude from using the connector. To also end MCPEmails' access to the mailbox, remove the mailbox on <a href="/connect">Mailboxes</a> or revoke access at the provider.</p>
+<p>Disconnecting in Claude stops Claude from using the connector. Your mailboxes stay connected to your MCPEmails account. To also end MCPEmails' access to a mailbox, remove the mailbox on <a href="/connect">Mailboxes</a>, which removes it from the whole account, or revoke access at the provider.</p>
 <h3>At Microsoft</h3>
 <p>For a personal account, open <a href="https://account.live.com/consent/Manage" rel="noopener noreferrer">Microsoft account permissions</a> and remove MCPEmails. For a work or school account, open <a href="https://myapps.microsoft.com" rel="noopener noreferrer">My Apps</a> and remove it there. If an administrator approved MCPEmails for the whole organisation, only an administrator can remove that approval.</p>
 <h3>At Fastmail</h3>
@@ -132,10 +145,17 @@ ${EXAMPLES.map(([prompt, result]) => html`<tr><td>${prompt}</td><td>${result}</t
 <tr><td>Claude says no mailbox is connected.</td><td>Open <a href="/connect">Mailboxes</a>, add a mailbox, then disconnect and connect the connector again in Claude and tick it.</td></tr>
 <tr><td>A mailbox you added does not show up in Claude.</td><td>The connection was approved before the mailbox existed. Disconnect and connect again in Claude and tick the mailbox.</td></tr>
 <tr><td>A tool answers that the mailbox needs to be signed in again.</td><td>Open <a href="/connect">Mailboxes</a> and sign in on the provider's page.</td></tr>
-<tr><td>Claude says it lacks a permission, or a send or delete tool is missing.</td><td>That permission was unticked. Disconnect and connect again in Claude and tick it.</td></tr>
+<tr><td>Claude says the connection does not have the permission a call needs.</td><td>That permission was left out when the connection was approved. Delete mail is unticked unless you tick it. Disconnect and connect again in Claude and tick it.</td></tr>
+<tr><td>Claude says an email has not been sent and the account owner has to approve it first.</td><td>The send is <a href="#held">held</a>. It goes out when it is approved in MCPEmails. Do not send it again.</td></tr>
+<tr><td>Claude says the mailbox asks for a confirmation before each send.</td><td>That is a setting of the MCPEmails account for this mailbox, and this connector cannot give the confirmation. Ask Claude to save a draft and send it from your mail app.</td></tr>
+<tr><td>Claude says a file is too large to return.</td><td><code>email_attachment</code> returns up to about 10 MB in Claude. Open the message in your mail app to get the file, or ask for its text with <code>email_extract</code>.</td></tr>
+<tr><td>The sign-in page says the account needs one more check.</td><td>The account was created elsewhere in MCPEmails and its address was never confirmed. Continue with Google if the address is a Google account. Otherwise write to <a href="mailto:${SUPPORT_EMAIL}">${SUPPORT_EMAIL}</a>.</td></tr>
+<tr><td>The sign-in page says your organisation has its own sign-in.</td><td>That address cannot sign in on this site. Use another address, or write to <a href="mailto:${SUPPORT_EMAIL}">${SUPPORT_EMAIL}</a>.</td></tr>
+<tr><td>The page says the mailbox is already connected in another way.</td><td>Nothing was changed. For Fastmail and Zoho, use the switch button on that page to move the mailbox to sign-in on the provider's page.</td></tr>
+<tr><td>The page says your account already has the number of mailboxes it includes.</td><td>Mailboxes connected to your MCPEmails account in another way count too. Remove one before you connect another.</td></tr>
 <tr><td>Microsoft says administrator approval is needed.</td><td>Ask your Microsoft 365 administrator to approve the app named MCPEmails, then sign in again.</td></tr>
 <tr><td>Zoho sign-in finishes but the mailbox is not connected.</td><td>Mail access from other apps is off for the mailbox or not part of its Zoho plan. Ask your Zoho administrator, or check the mail access settings in Zoho Mail.</td></tr>
-<tr><td>The sign-in code does not arrive.</td><td>Check the spam folder and that the address is spelled correctly, then ask for a new code.</td></tr>
+<tr><td>The sign-in code does not arrive.</td><td>Check the spam folder and that the address is spelled correctly, then choose Send a new code. Or continue with Google.</td></tr>
 <tr><td>A send is refused because of size.</td><td>Attachments can total ${formatMb(SEND_MAX_BYTES)}, and your provider can set a lower limit. Send fewer or smaller files.</td></tr>
 <tr><td>Something else.</td><td>Write to <a href="mailto:${SUPPORT_EMAIL}">${SUPPORT_EMAIL}</a>. The <a href="/support">support page</a> lists what to include.</td></tr>
 </table>
@@ -144,9 +164,9 @@ ${EXAMPLES.map(([prompt, result]) => html`<tr><td>${prompt}</td><td>${result}</t
 <ul>
 <li>${NEVER_ASKS} MCPEmails receives sign-in tokens from Microsoft, Fastmail or Zoho and stores them encrypted with AES-256-GCM. The key is kept apart from the database.</li>
 <li>The tokens Claude holds for this connector are stored by MCPEmails only as SHA-256 hashes, and they work only at <code>${url}</code>. An access token is valid for one hour and Claude renews it by itself. A connection that is not used for 180 days ends, and Claude then asks you to connect again.</li>
-<li>Mail is fetched from your provider when Claude calls a tool and returned in the same response. MCPEmails keeps no copy of the mail Claude reads.</li>
-<li>An email can contain text written to steer an AI assistant. MCPEmails does not scan mail for such text and does not block it. Read what Claude proposes before you approve a send or a delete, and untick the send and delete permissions if you do not need them.</li>
-<li>Each tool call is recorded with the tool name, the mailbox, the time and whether it succeeded. Subjects, bodies and recipients are not recorded.</li>
+<li>Mail is fetched from your provider when Claude calls a tool and returned in the same response. MCPEmails keeps no copy of the mail Claude reads. An email Claude sends is not stored either, except a <a href="#held">held send</a>, which is stored encrypted until it is decided.</li>
+<li>An email can contain text written to steer an AI assistant. MCPEmails does not scan mail for such text and does not block it. Read what Claude proposes before you approve a send or a delete, and leave out the send and delete permissions if you do not need them.</li>
+<li>Each tool call is recorded with the tool name, the mailbox, the time and whether it succeeded. Subjects, bodies and recipients are not recorded in that record.</li>
 <li>Report a vulnerability to <a href="mailto:${SECURITY_EMAIL}">${SECURITY_EMAIL}</a>.</li>
 </ul>
 <p>The <a href="/privacy">privacy policy</a> says what is stored and for how long.</p>

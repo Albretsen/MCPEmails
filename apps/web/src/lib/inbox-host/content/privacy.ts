@@ -17,21 +17,22 @@ const SUBPROCESSORS: ReadonlyArray<readonly [string, string, string]> = [
   ['Supabase', 'Database, authentication and the servers that connect to your mailbox.', 'Data stored in the EU (Stockholm, Sweden). Mail processed live in the EU (Frankfurt, Germany).'],
   ['Vercel', 'Hosting for this site and the address Claude connects to. Requests and responses, including email content, pass through in transit and are not stored.', 'Global network. Server functions in the EU (Stockholm, Sweden).'],
   ['Hetzner', 'Network relay for the few mail providers that refuse connections from cloud addresses. It is an encrypted tunnel and cannot read mail or sign-in tokens.', 'Germany (EU).'],
-  ['Resend', 'Account and support email that we send to you.', 'EU (Ireland). Resend Inc. is a US company.'],
+  ['Resend', 'Account and support email that we send to you, such as sign-in codes, and the request to approve a held send with the details listed in section 3.', 'EU (Ireland). Resend Inc. is a US company.'],
   ['Migadu', 'Our own mailboxes: the support mailbox and the address that sends account emails such as sign-in codes.', 'Switzerland / EU.'],
   ['PostHog', 'Product analytics for the MCPEmails website and account pages: page views and clicks, never mailbox content. The pages on this site load no script.', 'EU (Frankfurt, Germany). PostHog Inc. is a US company.'],
   ['Stripe', 'Payment processing, only for accounts with a paid subscription. No email data.', 'US.'],
 ];
 
 const RETENTION: ReadonlyArray<readonly [string, string]> = [
-  ['Account data (email address, display name)', 'Until the account is deleted, then erased within 30 calendar days.'],
+  ['Account data (email address, display name, and the signup device, country and source)', 'Until the account is deleted, then erased within 30 calendar days.'],
   ['Mailbox address, provider and settings', 'Until you remove the mailbox, then erased 30 calendar days later.'],
   ['Encrypted sign-in tokens for a mailbox', 'Until you remove the mailbox or delete the account. Erased at once.'],
   ['Hashes of the tokens issued to Claude', 'Until the connection is revoked, then 30 calendar days.'],
   ['Activity record of tool calls', 'Between 90 days and 2 years, depending on the plan of the account.'],
   ['Retry records for calls with an idempotency key', '24 hours.'],
   ['Server and security logs (IP address, user agent, status)', '30 calendar days in raw form. After that only aggregated, anonymised figures remain.'],
-  ['Email content Claude reads or sends', 'Not stored.'],
+  ['Email content Claude reads, and email it sends without a hold', 'Not stored.'],
+  ['An email held for approval', 'Encrypted until it is approved, rejected or expires. The content is cleared 7 days after that. The record of the request, with recipients and subject encrypted, is kept for 90 days.'],
   ['Messages you send to support', 'Until the account is deleted, then erased within 30 calendar days.'],
   ['Encrypted database backups', '7 days.'],
 ];
@@ -55,23 +56,28 @@ export function privacyBody(): Html {
 <h2 id="stored">2. What is stored</h2>
 <ul>
 <li><strong>Account.</strong> The email address you sign in with. If you sign in with Google, we receive your name, email address and profile picture from Google and keep them with the account. Signing in with Google gives no access to any mailbox.</li>
+<li><strong>Signup, for an account created on this site.</strong> Three things: whether you used a phone, a tablet or a computer, as one word worked out from your browser's request headers; the country the request came from, as a two-letter code our hosting provider works out from your IP address; and which app started the connection, as a category such as Claude. The user-agent string and the IP address are not stored with them. We use them only to understand where signups come from.</li>
 <li><strong>Mailboxes.</strong> For each mailbox you connect: its email address, its provider (Microsoft, Fastmail or Zoho), when it was connected and whether its sign-in is still valid.</li>
 <li><strong>Sign-in tokens for a mailbox.</strong> The OAuth access and refresh tokens that Microsoft, Fastmail or Zoho issue when you sign in on their page. They are encrypted with AES-256-GCM before they are written to the database. The key is a server secret held outside the database.</li>
 <li><strong>Claude's connection.</strong> A SHA-256 hash of each token issued to Claude, with the permissions and mailboxes you ticked, when it was created, when it expires and when it was last used. The tokens themselves are not stored.</li>
 <li><strong>Activity metadata.</strong> For every tool call: the tool name, the connection that made the call, the mailbox, the time, the duration, whether it succeeded and, if it failed, an error code. For a send, also the message id your provider returned. Subjects, bodies, recipients and other email content are not recorded here.</li>
+<li><strong>Held sends.</strong> When a send is held for approval, the outgoing email is stored encrypted: recipients, subject, body and attachments. Section 3 says when that happens and for how long.</li>
 <li><strong>Retry records.</strong> When a call carries an idempotency key: a one-way digest of the key and of the request, the outcome, and the ids the result returned. No recipients, subject or body.</li>
 <li><strong>Technical data.</strong> IP addresses, request times, status codes and error types, for rate limiting and abuse prevention. When you sign in, connect Claude, or Claude renews its access, the IP address and user agent are recorded in a security log tied to your account.</li>
 <li><strong>Cookies.</strong> Only first-party cookies on this site: one that keeps you signed in, and short-lived ones that carry a sign-in through the redirect to your provider and back. The pages on this site load no script, so no analytics runs in your browser here.</li>
 </ul>
+<p><strong>Emails we send you.</strong> Emails about the account itself, such as sign-in codes, security notices, requests to approve a held send and answers from support. For an account created on this site, the setup emails and the first-week summary that MCPEmails otherwise sends to new accounts are switched off. Marketing email goes only to people who asked for it, and this site has no place to ask for it.</p>
 
 <h2 id="not-stored">3. What is not stored</h2>
 <ul>
 <li><strong>The mail Claude reads.</strong> When Claude calls a tool that lists, searches or reads, the content is fetched from your provider for that call and returned to Claude in the same response. It is not written to our database or cached. Once the response is sent we hold no copy of any body, subject, attachment or contact detail.</li>
-<li><strong>The mail Claude sends.</strong> An email sent through a send tool is handed to your provider and is not stored by us. The copy in your Sent folder is kept by your provider.</li>
+<li><strong>The mail Claude sends.</strong> An email sent through a send tool is handed to your provider and is not stored by us, unless it is held as described below. The copy in your Sent folder is kept by your provider.</li>
 <li><strong>Attachments.</strong> An attachment is fetched from your provider when a tool asks for it and is not kept afterwards.</li>
 <li><strong>Your mailbox sign-in.</strong> ${NEVER_ASKS} You sign in on Microsoft's, Fastmail's or Zoho's own page, and we receive only the tokens they issue.</li>
 </ul>
-<p><strong>One exception, in logs.</strong> If a call fails, our server logs keep the error message your provider returned. An error message can contain an email address or a folder name.</p>
+<p id="held"><strong>The exception: a send held for approval.</strong> A send is held instead of sent in three cases: the account has review switched on for the mailbox, a rule of the account about recipients holds the email, or a brake stops many identical emails sent in a short time. The held email, with its recipients, subject, body and attachments, is stored encrypted until it is approved, rejected or expires. The time to decide is 24 hours unless the account chose a longer one, up to 14 days. We clear the content 7 days after the approval, rejection or expiry, and keep the record of the request, with recipients and subject encrypted, for 90 days.</p>
+<p>The held email is shown to the people on the account who can approve it. The request we email them contains the sending mailbox, the recipients, the subject, the number of attachments and up to the first 4,000 characters of the email. An approver who cannot send from that mailbox gets the request without the content. If the account added a Slack channel for approvals, we also post the sending mailbox, the To and Cc addresses, the number of Bcc recipients, the subject and up to the first 2,500 characters there, only for mailboxes shared with the whole account.</p>
+<p><strong>In logs.</strong> If a call fails, our server logs keep the error message your provider returned. An error message can contain an email address or a folder name.</p>
 <p><strong>Where the content goes.</strong> The content a tool returns is sent to Claude, the client you connected, so it can answer your request. From there it is governed by Anthropic's terms and privacy policy. We do not send your email content to any AI provider of our own choosing.</p>
 
 <h2 id="purposes">4. Purposes and legal bases</h2>
@@ -89,7 +95,7 @@ ${table(['Purpose', 'Data used', 'Legal basis (GDPR)'], [
 <li><strong>Fastmail.</strong> One permission, for mail. Contacts, calendars and files are not requested.</li>
 <li><strong>Zoho.</strong> Access to Zoho Mail: signing in to the mailbox, reading messages and folders, sending messages and reading the account's address.</li>
 </ul>
-<p>We use that access only to run the tools Claude calls on your mailbox. We do not use it to build a copy of your mailbox, and we never use mail content, or anything derived from it, for advertising or marketing.</p>
+<p>We use that access only to run the tools Claude calls on your mailbox, and to send a held email once it is approved. We do not use it to build a copy of your mailbox, and we never use mail content, or anything derived from it, for advertising or marketing.</p>
 <p>You can withdraw the access at any time at your provider, without asking us. The <a href="/docs#disconnect">documentation</a> says where.</p>
 
 <h2 id="where">6. Where data is processed</h2>
@@ -107,7 +113,7 @@ ${table(['Data', 'Kept for'], RETENTION)}
 
 <h2 id="delete">9. How to delete everything</h2>
 <ul>
-<li><strong>One mailbox.</strong> Open <a href="/connect">Mailboxes</a> and choose Remove. Its sign-in tokens are erased at once and its settings 30 calendar days later.</li>
+<li><strong>One mailbox.</strong> Open <a href="/connect">Mailboxes</a>, choose Remove and confirm. This removes the mailbox from your whole MCPEmails account, for everyone and every app that uses it there. Its sign-in tokens are erased at once, emails scheduled to be sent from it or held for approval are cancelled, and its settings are erased 30 calendar days later.</li>
 <li><strong>Access at the provider.</strong> Remove MCPEmails at Microsoft, Fastmail or Zoho. This works without any action from us.</li>
 <li><strong>The whole account.</strong> Write to <a href="mailto:${SUPPORT_EMAIL}">${SUPPORT_EMAIL}</a> from the email address of the account and ask for deletion. Once we have confirmed the request, we erase everything at once, except payment records the law requires us to keep. Erased data can remain in encrypted backups for up to 7 more days, until the backups expire.</li>
 </ul>
@@ -121,6 +127,7 @@ ${table(['Data', 'Kept for'], RETENTION)}
 <li>All data in transit is encrypted with TLS 1.2 or higher.</li>
 <li>Mailbox sign-in tokens are encrypted at rest with AES-256-GCM. The key is never stored with the encrypted data.</li>
 <li>Tokens issued to Claude are stored only as SHA-256 hashes.</li>
+<li>An email held for approval is stored encrypted.</li>
 <li>Database access is protected by row-level security policies that keep one account's data from another's.</li>
 <li>Administrative access to production requires multi-factor authentication.</li>
 </ul>

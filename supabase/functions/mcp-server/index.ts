@@ -26871,6 +26871,26 @@ async function assertImapDraft(client: ImapClient, inbox: InboxRow, folder: stri
   throw new Error("draft_not_found");
 }
 
+/** Is this id a draft, and not a received or sent message? Asked before a send on inbox-surface.ts. */
+async function idNamesDraft(inbox: InboxRow, draftId: string): Promise<boolean> {
+  if (inbox.provider === "outlook") return !(await outlookDraftWasSent(inbox, draftId));
+  const { folder, uid } = decodeImapId(draftId);
+  if (!Number.isFinite(uid) || uid <= 0) return false;
+  let client: ImapClient | null = null;
+  try {
+    client = await connectInboxImap(inbox, await imapLoginSecret(inbox));
+    await client.selectMailbox(folder);
+    await assertImapDraft(client, inbox, folder, uid);
+    return true;
+  } catch (err) {
+    if (err instanceof ImapAuthError) throw new Error("imap_auth_failed");
+    if (err instanceof Error && err.message === "draft_not_found") return false;
+    throw err;
+  } finally {
+    if (client) await client.logout().catch(() => {});
+  }
+}
+
 /**
  * The `destination_folder_id` argument of every move/copy tool.
  *
@@ -27944,7 +27964,8 @@ async function executeRenameFolder(
     result: {
       ...jsonOk({
         inbox_id: inbox.id,
-        folder_id: folderId,
+        // On IMAP the name is the id, so the old one no longer names anything.
+        folder_id: onInboxSurface() && isImapProvider(inbox) ? newName : folderId,
         item_type: organizationItemType(inbox),
         new_name: newName,
         status: "renamed",
@@ -33758,6 +33779,8 @@ async function outlookUpdateDraft(
   draftId: string,
   params: DraftParams,
 ): Promise<DraftUpdateResult> {
+  // Graph rewrites a received message just as readily as a draft.
+  if (onInboxSurface() && await outlookDraftWasSent(inbox, draftId)) throw new Error("draft_not_found");
   const token = await withFreshOutlookToken(inbox);
   const mapRecip = (e: string) => {
     const p = parseEmailAddress(e);
@@ -36342,6 +36365,35 @@ async function executeSendDraft(
   }
   let draftLine = plan.line;
   draftId = plan.draftId;
+
+  // Before the recipients below are written: a received message must be neither
+  // changed, sent on, nor removed as a sent draft.
+  if (onInboxSurface()) {
+    try {
+      if (!(await idNamesDraft(inbox, draftId))) {
+        return {
+          result: { content: [{ type: "text", text: draftNotFoundMessage(inbox.provider, draftId, "send") }], isError: true },
+          logStatus: "error", logErrorCode: "draft_not_found",
+        };
+      }
+    } catch (err) {
+      const message = err instanceof Error ? err.message : String(err);
+      if (message === "outlook_auth_failed" || message === "imap_auth_failed") {
+        return authFailedResult(inbox.provider, inbox.id, "access");
+      }
+      return providerFailure({
+        tool: "draft_send",
+        provider: inbox.provider,
+        inboxId: inbox.id,
+        error: err,
+        boundary: "ledger",
+        fallbackCode: PROVIDER_NOT_SENT_ERROR_CODE,
+        text: `draft_send: could not read draft ${draftId}. Nothing was sent; retry shortly.`,
+        logContext: { phase: "preflight" },
+        resultExtra: { delivery_status: DELIVERY_STATUS_NOT_SENT },
+      });
+    }
+  }
 
   // ── Recipients set at send time (2026-09-23) ─────────────────────────────
   // to / cc / bcc given here replace the draft's stored lists BEFORE anything
