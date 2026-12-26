@@ -15,7 +15,7 @@ import { fileDetail, fileSize } from './size.ts';
 import { useFiles } from './useFiles';
 
 /** Downloads of this size take long enough to want to know how far they are. */
-const long = 1024 * 1024;
+const long = 1_000_000;
 export const usePhase = ({ key }: FileItem) => useSyncExternalStore(loader.subscribe, () => loader.phase(key));
 export const troubleText = (why: Trouble) => why === 'too_large' ? t('Couldn’t open the file because it’s too large. Open it in your mail app.')
   : t('Couldn’t open the file. Try again.');
