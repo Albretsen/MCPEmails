@@ -42,6 +42,11 @@ test('a mailbox with private notifications counts, and never says what about', (
   assert.doesNotMatch(JSON.stringify(value), /Salary/);
 });
 
+test('a request that has expired is not waiting', () => {
+  const value = widgetValue(data([item('1', 'One', { expiresAt: '2026-12-22T10:00:00Z' }), item('2', 'Two', { expiresAt: '2026-12-22T10:01:00Z' })]), true, now);
+  assert.deepEqual([value.count, value.expires, value.items.map(row => row.id)], [1, ['2026-12-22T10:01:00.000Z'], ['2']]);
+});
+
 test('the widget counts what the app icon counts', () => {
   const mixed = [item('1', 'One'), item('2', 'Two', { canDecide: false }), item('3', 'Three', { kind: 'failed', draft: undefined })];
   for (const shown of [data(mixed), data(mixed, { canWrite: false }), data([])])

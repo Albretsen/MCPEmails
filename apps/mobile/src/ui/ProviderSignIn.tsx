@@ -11,6 +11,8 @@ import { recordStep } from '../journey/events';
 import { JourneyChoice } from '../journey/JourneyChoice';
 import { isHosted } from '../auth/deployment';
 import { Action, ErrorText, Page, rounded, useAir } from './Air';
+import { haptic } from './haptics';
+import { Policies } from './Policies';
 
 // Apple REST /appleid/button/logo (size=56, scale=3, color=white, border=false,
 // border_radius=0), developers.google.com/static/identity/images/g-logo.png,
@@ -67,8 +69,9 @@ export function ProviderSignIn({
     const opened = await openSignupPage(auth);
     setOpening(false);
     if (!navigation.isFocused()) return;
-    if (opened) (onBrowserRegistration ?? onSignIn)?.(startedAt);
-    else setFailed(true);
+    if (opened) return (onBrowserRegistration ?? onSignIn)?.(startedAt);
+    haptic.error();
+    setFailed(true);
   }
 
   return (
@@ -91,7 +94,7 @@ export function ProviderSignIn({
         {closed && <Text accessibilityLiveRegion="polite" style={[styles.context, { color: air.body }]}>{t("New accounts are unavailable right now. You can still sign in with an existing account.")}</Text>}
         {unavailable && (
           <>
-            {focused && <ErrorText id="auth-notice" message={t("Can’t load sign-in options. Check your connection and try again.")} />}
+            {focused && <ErrorText id="auth-notice" message={t("Couldn’t load the sign-in options. Check your connection and try again.")} />}
             <Action label={t("Try again")} testID="retry-provider-options" onPress={auth.retryMethods} />
           </>
         )}
@@ -127,26 +130,31 @@ export function ProviderSignIn({
           })}
         </View>}
         {!testLogin && !!visible.length && (
-          <Text style={[styles.context, { color: air.body }]} accessibilityLiveRegion="polite">
-            {pendingProvider
-              ? t("Continuing with {name}…", { name: pendingProvider })
-              : registration
+          <View>
+            {/* Keeps its room while a sign-in is on its way, so nothing below it moves. */}
+            <Text style={[styles.context, { color: air.body, opacity: pendingProvider ? 0 : 1 }]}
+              accessibilityElementsHidden={!!pendingProvider} importantForAccessibility={pendingProvider ? 'no' : 'auto'}>
+              {registration
                 ? t("Use {choices} to create your account. Connecting an inbox is a separate step.", { choices })
                 : t("Connecting an inbox is a separate step.")}
-          </Text>
+            </Text>
+            {pendingProvider && <Text style={[styles.context, StyleSheet.absoluteFill, { color: air.body }]} accessibilityLiveRegion="polite">
+              {t("Continuing with {name}…", { name: pendingProvider })}</Text>}
+          </View>
         )}
         {focused && !unavailable && !busy && !loading && <ErrorText id="auth-notice"
           message={failed ? t("Couldn’t open the sign-up page. Try again.") : auth?.error} />}
         {registration ? (
           <>
             {(testLogin || (canRegister && auth?.methods?.email)) && (
-              <Action label={opening ? t("Opening…") : testLogin || nativeEmail ? t("Sign up with email") : t("Sign up with email in browser")}
+              <Action label={testLogin || nativeEmail ? t("Sign up with email") : t("Sign up with email in browser")}
                 testID="register-email" secondary disabled={busy} busy={opening} onPress={testLogin ?? registerByEmail} />
             )}
             {!testLogin && !nativeEmail && canRegister && auth?.methods?.email && (
               <Text style={{ color: air.body, textAlign: 'center' }}>
                 {t("Create your account in the browser, confirm your email if asked, then sign in here.")}</Text>
             )}
+            {canRegister && !unavailable && <Policies disabled={busy} />}
             {onSignIn && (
               <Action label={t("Already have an account? Sign in")} testID="register-sign-in"
                 disabled={busy} secondary onPress={() => { auth?.clearError(); onSignIn(); }} />
@@ -171,6 +179,8 @@ export function ProviderSignIn({
                 </Text>
               </Touch>
             )}
+            {/* Somebody new who signs in with Apple, Google or GitHub gets an account here as well. */}
+            {canRegister && !!visible.length && <Policies disabled={busy} />}
             {(showWelcome || openHelp) && (
               <View style={styles.examples}>
                 {showWelcome && <Touch accessibilityRole="button" accessibilityLabel={t("Explore examples")} testID="explore-examples"

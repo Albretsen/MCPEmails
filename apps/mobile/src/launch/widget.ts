@@ -18,7 +18,7 @@ const line = (value?: string) => [...(value ?? '').replace(/\s+/g, ' ').trim()].
  * notifications are private. Those still count.
  */
 export function widgetValue(data: Fresh, subjects: boolean, now = Date.now()) {
-  const waiting = eligible(data as AppData);
+  const waiting = eligible(data as AppData, now);
   const open = (id: string) => data.mailboxes.find(box => box.id === id)?.notifications?.payloadMode === 'rich';
   return {
     v: 1, at: now, count: waiting.length,

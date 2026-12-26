@@ -22,6 +22,9 @@ export function dayName(day: number, now = new Date()) {
 
 export const moment = (at: Time, now = new Date()) => dayName(startOfDay(at), now) + ', ' + clock(at);
 
+/** The time today, and the day before that. For a list without a heading for each day. */
+export const recent = (at: Time, now = new Date()) => startOfDay(at) === startOfDay(now) ? clock(at) : dayName(startOfDay(at), now);
+
 export const fullTime = (at: Time) => new Date(at).toLocaleString(dateLocale, {
   day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit', timeZoneName: 'short',
 });

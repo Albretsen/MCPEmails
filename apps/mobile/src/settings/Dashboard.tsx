@@ -68,7 +68,7 @@ import { glance, pagesOf, PlaceProvider, places } from '../navigation/place';
 import { useSettings } from './useSettings';
 import { AskSheet, askSheetOptions } from './AskFirst';
 
-export type Routes = { Ask: undefined; Assistants: { client: Assistant } | undefined; Setup: SetupState & { revisit?: boolean }; ApprovalSetup: undefined; Practice: undefined; Draft: DraftRef; History: ActivityKey; Tabs: NavigatorScreenParams<TabRoutes> | undefined; Settings: PreferencePage | undefined; Request: { fromNotification?: boolean; notificationTicket?: number; edited?: boolean; changed?: boolean; choice?: 'APPROVE' | 'REJECT'; sheet?: boolean; id: string; revision: number; createdAt: string; mailboxId: string } };
+export type Routes = { Ask: undefined; Assistants: { client: Assistant } | undefined; Setup: SetupState & { revisit?: boolean }; ApprovalSetup: undefined; Practice: undefined; Draft: DraftRef; History: ActivityKey; Tabs: NavigatorScreenParams<TabRoutes> | undefined; Settings: PreferencePage | undefined; Request: { fromNotification?: boolean; notificationTicket?: number; edit?: boolean; edited?: boolean; changed?: boolean; choice?: 'APPROVE' | 'REJECT'; sheet?: boolean; id: string; revision: number; createdAt: string; mailboxId: string } };
 const alerts = requireOptionalNativeModule<{
   takeAsync(): Promise<unknown>;
   statusAsync?: () => Promise<string>;
@@ -392,11 +392,11 @@ export function Dashboard({ auth, joined, guide, switchAccount, onReady, consent
                     ? () => navigation.push('Setup', approvals) : undefined}
                   connect={live && canConnect ? () => browser.start('inbox', inner.isFocused) : undefined}
                   setup={live ? () => navigation.navigate('Assistants') : undefined}
-                  open={item => {
+                  open={(item, edit) => {
                     const { id, createdAt, mailboxId } = item;
                     const key = { id, createdAt, mailboxId, kind: 'send' as const };
                     if (item.kind === 'failed' && activityEntry(data, key)) inner.navigate('History', key);
-                    else navigation.navigate('Request', approvalKey(item));
+                    else navigation.navigate('Request', { ...approvalKey(item), edit });
                   }} />}
               </AttentionStack.Screen>
               <AttentionStack.Screen name="History" options={{ title: t('Details') }}>{history}</AttentionStack.Screen>
