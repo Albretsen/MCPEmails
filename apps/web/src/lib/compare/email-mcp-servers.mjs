@@ -54,8 +54,8 @@
  *    src/lib/stripe/plans.ts and messages/en/pricing.json (copy the pricing
  *    page's wording for the Free plan exactly), scopes from the live
  *    /.well-known/oauth-authorization-server, residency from
- *    messages/en/security.json. There is one region, Stockholm, with mail
- *    processed live in US East. There is no region picker.
+ *    messages/en/security.json. Data is stored in Stockholm, with mail
+ *    processed live in Frankfurt (EU). There is no region picker.
  */
 
 import { CHATGPT_DIRECTORY_LISTING_URL } from '../connect/chatgpt.mjs';
@@ -230,7 +230,7 @@ export const entries = [
       'Calendar and saved contacts need separate connections. Available providers depend on your workspace.',
       'In the ChatGPT plugin directory our listing is called Any Mailbox, not MCPEmails, so search for that name.',
       'For three to five mailboxes, anymailmcp is cheaper; for ten, Fluxmail is; for one mailbox on a long term, MailMCP is; and Andock is free for one.',
-      'One region: data stored in Stockholm, mail processed live in US East. No security certification of our own.',
+      'No choice of region: data is stored in Stockholm and mail is processed live in Frankfurt, both in the EU. No security certification of our own.',
     ],
     bestFor: 'Anyone with more than one mailbox, or who wants to bound what an agent may do with it.',
   },
@@ -608,7 +608,7 @@ export const rows = [
   },
   {
     label: 'Where it runs',
-    us: 'Stored in Stockholm; mail processed live in US East.',
+    us: 'Stored in Stockholm; mail processed live in Frankfurt (EU).',
     mailboxmcp: 'London, UK. Cyber Essentials.',
     fluxmail: 'United States.',
     anymailmcp: 'European Union.',

@@ -1,5 +1,5 @@
 {
-  "_rules": "Every claim here must be backed by code or an existing page: approval hold (dashboard, every plan), read-only keys (/docs/read-only-access), key limited to chosen mailboxes, live fetch with the stored exceptions listed on /security section 2, database in Stockholm with edge functions in US East (/privacy), self-host (/self-hosting). No compliance, certification, privilege or ethics-rule claims. Prompts use example.com style names only.",
+  "_rules": "Every claim here must be backed by code or an existing page: approval hold (dashboard, every plan), read-only keys (/docs/read-only-access), key limited to chosen mailboxes, live fetch with the stored exceptions listed on /security section 2, database in Stockholm with edge functions in Frankfurt (/privacy), self-host (/self-hosting). No compliance, certification, privilege or ethics-rule claims. Prompts use example.com style names only.",
   "meta": {
     "title": "IA et e-mail pour cabinets d'avocats : Claude et ChatGPT",
     "description": "Claude ou ChatGPT lisent, cherchent et rédigent dans les boîtes du cabinet. Les envois peuvent attendre l'approbation d'un avocat. IMAP, Gmail ou Microsoft 365."
@@ -80,7 +80,7 @@
     "title": "Les faits, tels quels, pour votre DSI ou votre analyse de risques",
     "items": [
       "Les données de compte et de configuration sont stockées dans l'UE, à Stockholm, en Suède, pour tous les clients.",
-      "Les fonctions qui se connectent à votre boîte s'exécutent aux États-Unis (US East). Le courrier y transite pour répondre à une requête et n'y est pas stocké.",
+      "Les fonctions qui se connectent à votre boîte s'exécutent dans l'UE (Francfort, Allemagne). Le courrier y transite pour répondre à une requête et n'y est pas stocké. Une requête peut transiter par un point du réseau situé hors de l'UE avant de les atteindre.",
       "Les mots de passe des boîtes et les jetons OAuth sont chiffrés en AES-256-GCM avant d'être écrits dans la base de données.",
       "Le client IA que vous choisissez (Claude, ChatGPT ou un autre) reçoit les messages que votre assistant demande à lire, selon les conditions de cet éditeur. Vérifiez ces conditions, ainsi que vos propres règles professionnelles, avant de connecter le courrier de vos clients.",
       "MCPEmails ne dispose pas d'un rapport SOC 2 ni d'aucune certification propre au secteur juridique. Si votre cabinet a besoin que le courrier reste sur ses propres serveurs, l'ensemble de la solution peut être auto-hébergé."

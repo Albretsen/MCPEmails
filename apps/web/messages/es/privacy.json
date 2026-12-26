@@ -194,10 +194,10 @@
     "thLocation": "Ubicación",
     "supabasePurpose": "Base de datos, autenticación, edge functions",
     "supabaseData": "Datos de cuenta, configuración del espacio de trabajo, registros de auditoría; el contenido de correo pasa en directo y solo se almacena como describe la sección 2.5",
-    "supabaseLocation": "Datos almacenados en la UE (Estocolmo, Suecia). Las edge functions se ejecutan en EE. UU. (Este) y procesan el correo en directo",
+    "supabaseLocation": "Datos almacenados en la UE (Estocolmo, Suecia). Las edge functions se ejecutan en la UE (Fráncfort, Alemania) y procesan el correo en directo",
     "vercelPurpose": "Alojamiento web, CDN, endpoint MCP",
     "vercelData": "Metadatos de peticiones HTTP; las peticiones y respuestas MCP, incluido el contenido de correo, pasan en tránsito y no se almacenan",
-    "vercelLocation": "CDN global; funciones de servidor en EE. UU. (Este) y en la UE (Estocolmo, Suecia)",
+    "vercelLocation": "CDN global; funciones de servidor en la UE (Estocolmo, Suecia)",
     "relayPurpose": "Relé de correo para los pocos proveedores que rechazan conexiones desde direcciones de la nube",
     "relayData": "La conexión IMAP y SMTP cifrada con esos proveedores, que pasa como un túnel con TLS de extremo a extremo: el relé no puede leer el correo ni las contraseñas",
     "relayLocation": "Alemania (UE)",
@@ -227,8 +227,8 @@
   "internationalTransfers": {
     "title": "6. Transferencias internacionales de datos",
     "p1": "MCPEmails se opera desde Noruega, que está sujeta al marco de protección de datos del Espacio Económico Europeo (EEE). Si accedes al servicio desde fuera del EEE, tus datos pueden transferirse y tratarse en países dentro del EEE.",
-    "p2": "Nuestros subencargados con sede en EE. UU. (Supabase, Vercel, Resend y PostHog) operan bajo Cláusulas Contractuales Tipo (SCC) aprobadas por la Comisión Europea para transferencias de datos a terceros países. PostHog almacena los datos en la UE (Fráncfort, Alemania). En el caso de Stripe, el tratamiento está cubierto por su certificación en el EU-US Data Privacy Framework. Hetzner trata los datos en Alemania y Migadu en Suiza, país al que la Comisión Europea reconoce un nivel de protección adecuado.",
-    "p3": "Nuestra base de datos, que contiene los datos de cuenta y configuración, está alojada en la UE (Estocolmo, Suecia) para todos los clientes. Ningún plan ni ajuste la traslada a otra región. No todos los servidores que atienden las peticiones de tu agente están en la UE: las edge functions que se conectan a tu buzón se ejecutan en Estados Unidos (Este de EE. UU.), igual que la parte de nuestro sitio web que reenvía esas peticiones. El contenido del correo pasa por ellos en directo para responder a la petición y no se almacena allí. Las credenciales cifradas se descifran en ese mismo entorno de EE. UU. mientras dura la petición."
+    "p2": "Nuestros subencargados con sede fuera del EEE (Supabase en Singapur; Vercel, Resend y PostHog en EE. UU.) operan bajo Cláusulas Contractuales Tipo (SCC) aprobadas por la Comisión Europea para transferencias de datos a terceros países. PostHog almacena los datos en la UE (Fráncfort, Alemania). En el caso de Stripe, el tratamiento está cubierto por su certificación en el EU-US Data Privacy Framework. Hetzner trata los datos en Alemania y Migadu en Suiza, país al que la Comisión Europea reconoce un nivel de protección adecuado.",
+    "p3": "Nuestra base de datos, que contiene los datos de cuenta y configuración, está alojada en la UE (Estocolmo, Suecia) para todos los clientes. Ningún plan ni ajuste la traslada a otra región. Los servidores que atienden las peticiones de tu agente también están en la UE: las edge functions que se conectan a tu buzón se ejecutan en Fráncfort (Alemania) y las funciones de servidor de nuestro sitio web se ejecutan en Estocolmo (Suecia). El contenido del correo pasa por ellos en directo para responder a la petición y no se almacena allí. Las credenciales cifradas se descifran en ese mismo entorno de la UE mientras dura la petición. Supabase y Vercel reciben el tráfico en redes globales, por lo que una petición puede entrar, terminar su conexión TLS y pasar por una ubicación fuera de la UE de camino a esos servidores. El correo no se almacena allí. Ambas empresas pueden además tener acceso desde fuera del EEE, por ejemplo para dar soporte, y por eso siguen aplicándose las Cláusulas Contractuales Tipo mencionadas arriba."
   },
   "yourRights": {
     "title": "7. Tus derechos",

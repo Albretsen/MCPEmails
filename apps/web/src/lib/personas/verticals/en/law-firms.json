@@ -1,5 +1,5 @@
 {
-  "_rules": "Every claim here must be backed by code or an existing page: approval hold (dashboard, every plan), read-only keys (/docs/read-only-access), key limited to chosen mailboxes, live fetch with the stored exceptions listed on /security section 2, database in Stockholm with edge functions in US East (/privacy), self-host (/self-hosting). No compliance, certification, privilege or ethics-rule claims. Prompts use example.com style names only.",
+  "_rules": "Every claim here must be backed by code or an existing page: approval hold (dashboard, every plan), read-only keys (/docs/read-only-access), key limited to chosen mailboxes, live fetch with the stored exceptions listed on /security section 2, database in Stockholm with edge functions in Frankfurt (/privacy), self-host (/self-hosting). No compliance, certification, privilege or ethics-rule claims. Prompts use example.com style names only.",
   "meta": {
     "title": "AI Email for Law Firms: Claude and ChatGPT in Your Inbox",
     "description": "Let Claude or ChatGPT read, search and draft in your firm's own mailboxes. Outgoing mail can wait for a lawyer's approval. IMAP, Gmail or Microsoft 365."
@@ -80,7 +80,7 @@
     "title": "The plain facts for your IT or risk review",
     "items": [
       "Account and configuration data is stored in the EU, in Stockholm, Sweden, for every customer.",
-      "The functions that connect to your mailbox run in the United States (US East). Mail passes through them to answer a request and is not stored there.",
+      "The functions that connect to your mailbox run in the EU (Frankfurt, Germany). Mail passes through them to answer a request and is not stored there. A request can pass through a network location outside the EU on its way to them.",
       "Mailbox passwords and OAuth tokens are encrypted with AES-256-GCM before they are written to the database.",
       "The AI client you choose (Claude, ChatGPT or another) receives the messages your assistant asks to read, under that vendor's own terms. Check those terms, and your own professional rules, before you connect client mail.",
       "MCPEmails does not hold a SOC 2 report or any legal-sector certification. If your firm needs the mail to stay on its own servers, the whole stack can be self-hosted."

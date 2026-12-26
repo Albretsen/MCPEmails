@@ -9,7 +9,8 @@
 // - mail: mcp-server reads mail live; stored exceptions are scheduled/held
 //   sends, follow-ups and attachment uploads (see /security#access-vs-store).
 // - region: storage is the Supabase project in eu-north-1 (Stockholm); edge
-//   functions and some Vercel functions run in US East while a request runs.
+//   functions run in Frankfurt and Vercel functions in Stockholm. Both vendors'
+//   global networks can carry a request through a location outside the EU.
 // - credentials: AES-256-GCM with a server-secret key; API keys SHA-256.
 // - access: personal mailboxes are hidden from owners and admins (MCPE-3/4).
 // - audit: /api/security/audit-log, CSV for owners and admins, no plan gate.
@@ -52,7 +53,7 @@ const TRUST_PAGE_COPY = {
       {
         "id": "region",
         "title": "Stored in one region: Stockholm",
-        "body": "Customer data is stored in one region: Stockholm, Sweden (EU). While a request runs, mail passes through servers in the EU and the US (East). It is not stored there.",
+        "body": "Customer data is stored in one region: Stockholm, Sweden (EU). While a request runs, mail is processed on servers in the EU (Frankfurt and Stockholm). It is not stored there. A request can pass through a network location outside the EU on its way to them.",
         "link": "See the subprocessor list"
       },
       {
@@ -133,7 +134,7 @@ const TRUST_PAGE_COPY = {
       {
         "id": "region",
         "title": "Lagret i én region: Stockholm",
-        "body": "Kundedata lagres i én region: Stockholm, Sverige (EU). Mens en forespørsel behandles, går e-posten gjennom servere i EU og USA (øst). Den lagres ikke der.",
+        "body": "Kundedata lagres i én region: Stockholm, Sverige (EU). Mens en forespørsel pågår, behandles e-posten på servere i EU (Frankfurt og Stockholm). Den lagres ikke der. En forespørsel kan passere et nettverkspunkt utenfor EU på vei dit.",
         "link": "Se listen over underleverandører"
       },
       {
@@ -214,7 +215,7 @@ const TRUST_PAGE_COPY = {
       {
         "id": "region",
         "title": "Guardado en una sola región: Estocolmo",
-        "body": "Los datos de los clientes se guardan en una sola región: Estocolmo, Suecia (UE). Mientras se procesa una solicitud, el correo pasa por servidores de la UE y de EE. UU. (Este). No se guarda allí.",
+        "body": "Los datos de los clientes se guardan en una sola región: Estocolmo, Suecia (UE). Mientras se procesa una solicitud, el correo se trata en servidores de la UE (Fráncfort y Estocolmo). No se guarda allí. Una solicitud puede pasar por un punto de red fuera de la UE de camino a ellos.",
         "link": "Ver la lista de subencargados"
       },
       {
@@ -295,7 +296,7 @@ const TRUST_PAGE_COPY = {
       {
         "id": "region",
         "title": "Stockage dans une seule région : Stockholm",
-        "body": "Les données des clients sont stockées dans une seule région : Stockholm, Suède (UE). Pendant le traitement d'une requête, les e-mails transitent par des serveurs situés dans l'UE et aux États-Unis (Est). Ils n'y sont pas stockés.",
+        "body": "Les données des clients sont stockées dans une seule région : Stockholm, Suède (UE). Pendant le traitement d'une requête, les e-mails sont traités sur des serveurs situés dans l'UE (Francfort et Stockholm). Ils n'y sont pas stockés. Une requête peut transiter par un point du réseau situé hors de l'UE avant de les atteindre.",
         "link": "Voir la liste des sous-traitants"
       },
       {
@@ -376,7 +377,7 @@ const TRUST_PAGE_COPY = {
       {
         "id": "region",
         "title": "Gespeichert in einer Region: Stockholm",
-        "body": "Kundendaten werden in einer Region gespeichert: Stockholm, Schweden (EU). Während eine Anfrage läuft, gehen E-Mails durch Server in der EU und in den USA (Ost). Gespeichert werden sie dort nicht.",
+        "body": "Kundendaten werden in einer Region gespeichert: Stockholm, Schweden (EU). Während eine Anfrage läuft, werden E-Mails auf Servern in der EU verarbeitet (Frankfurt und Stockholm). Gespeichert werden sie dort nicht. Auf dem Weg dorthin kann eine Anfrage einen Netzwerkstandort außerhalb der EU durchlaufen.",
         "link": "Liste der Unterauftragsverarbeiter ansehen"
       },
       {

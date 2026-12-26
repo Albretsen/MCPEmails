@@ -6,6 +6,7 @@ import Image from 'next/image';
 import { CLIENT_LOGOS } from '../../../components/dashboard/clientLogos';
 import type { copy, examples } from './copy';
 
+import { EuFlag } from '../../../components/marketing/EuFlag';
 import { Sky } from './Sky';
 import { Legal } from '../air-final/Legal';
 import type { Motion } from '../air-final/options';
@@ -98,6 +99,7 @@ export default function Air({ copy: c, examples, motion = 'still', paused = fals
         <div><a href="/login">{c.login}</a><a className={s.start} href="/signup">{c.join}</a></div>
       </header>
       <div className={s.hero} data-launch={launch}>
+        {launch && <a className={s.eu} href="/trust#region"><EuFlag/>{c.eu}</a>}
         <h1>{launch && <span className={s.category}>Hosted email MCP server</span>}{c.title}<br/><em>{c.emphasis}</em></h1>
         <p>{c.body}</p>
         <div className={s.actions}>

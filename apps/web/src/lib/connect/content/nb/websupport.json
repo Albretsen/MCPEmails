@@ -44,7 +44,7 @@
   },
   "method": {
     "title": "Slik kobler Websupport seg til: IMAP på 993, SMTP på 465, og en landliste",
-    "body": "Websupports feilsøkingsside oppgir innkommende server som <code>imap.m1.websupport.sk</code> på port 993 med SSL og utgående server som <code>smtp.m1.websupport.sk</code> på port 465 med SSL/TLS, eller 587 med TLS, med e-postadressen din som brukernavn og postkassepassordet. Outlook-veiledningen legger til at navnene for din egen postkasse står i WebAdmin på admin.websupport.sk under <b>Emaily</b>, <b>Prihlasovacie údaje</b>, og der ser du etter hvis dine avviker. Begge vertene svarte på en direkte TLS-tilkobling under et sertifikat for <code>*.m1.websupport.sk</code>, med et Dovecot-banner på IMAP og en meldingsgrense på 32 MB på SMTP. Den tsjekkiske plattformen bruker <code>imap.websupport.cz</code> og <code>smtp.websupport.cz</code> på samme porter, fra Websupport.cz' egen iOS-veiledning. Det som gjør Websupport annerledes er GEO ochrana, en landliste per postkasse som bestemmer hvor en innlogging kan komme fra. Websupports side slår fast at innlogging som standard er mulig fra Slovakia, Tsjekkia, Ungarn og Østerrike. MCPEmails kobler til fra servere i USA, med et nytt forsøk via Tyskland når en leverandør blokkerer den første adressen, så til listen er utvidet avviser serveren innloggingen som om passordet var feil."
+    "body": "Websupports feilsøkingsside oppgir innkommende server som <code>imap.m1.websupport.sk</code> på port 993 med SSL og utgående server som <code>smtp.m1.websupport.sk</code> på port 465 med SSL/TLS, eller 587 med TLS, med e-postadressen din som brukernavn og postkassepassordet. Outlook-veiledningen legger til at navnene for din egen postkasse står i WebAdmin på admin.websupport.sk under <b>Emaily</b>, <b>Prihlasovacie údaje</b>, og der ser du etter hvis dine avviker. Begge vertene svarte på en direkte TLS-tilkobling under et sertifikat for <code>*.m1.websupport.sk</code>, med et Dovecot-banner på IMAP og en meldingsgrense på 32 MB på SMTP. Den tsjekkiske plattformen bruker <code>imap.websupport.cz</code> og <code>smtp.websupport.cz</code> på samme porter, fra Websupport.cz' egen iOS-veiledning. Det som gjør Websupport annerledes er GEO ochrana, en landliste per postkasse som bestemmer hvor en innlogging kan komme fra. Websupports side slår fast at innlogging som standard er mulig fra Slovakia, Tsjekkia, Ungarn og Østerrike. MCPEmails kobler til fra servere i Tyskland og Sverige, med et nytt forsøk via et relé i Tyskland når en leverandør blokkerer den første adressen, så til listen er utvidet avviser serveren innloggingen som om passordet var feil."
   },
   "setup": [
     {
@@ -53,7 +53,7 @@
     },
     {
       "h": "Utvid GEO ochrana for postkassen i WebAdmin",
-      "p": "I WebAdmin åpner du domenet under <b>Služby</b>, går til <b>E-maily</b>, klikker på de tre prikkene i enden av postkasseraden og velger <b>Upraviť</b>. Under <b>Pokročilé nastavenia</b>, <b>GEO ochrana</b> legger du til USA og Tyskland blant de tillatte landene og klikker <b>Uložiť</b>. Websupport sier endringen slår gjennom innen 15 minutter. Alternativet, fra webmailen via <b>Ísť do adminu</b> og <b>Mailbox settings</b>, er å slå GEO-beskyttelsen av for den postkassen, noe Websupport påpeker at svekker beskyttelsen."
+      "p": "I WebAdmin åpner du domenet under <b>Služby</b>, går til <b>E-maily</b>, klikker på de tre prikkene i enden av postkasseraden og velger <b>Upraviť</b>. Under <b>Pokročilé nastavenia</b>, <b>GEO ochrana</b> legger du til Tyskland og Sverige blant de tillatte landene og klikker <b>Uložiť</b>. Websupport sier endringen slår gjennom innen 15 minutter. Alternativet, fra webmailen via <b>Ísť do adminu</b> og <b>Mailbox settings</b>, er å slå GEO-beskyttelsen av for den postkassen, noe Websupport påpeker at svekker beskyttelsen."
     },
     {
       "h": "Les servernavnene og postkassepassordet",
@@ -67,7 +67,7 @@
   "gotchas": [
     {
       "h": "GEO ochrana avviser innloggingen før passordet i det hele tatt sjekkes",
-      "p": "Dette er Websupport-feilen som ser mest ut som feil passord uten å være det. Standardlisten av land er Slovakia, Tsjekkia, Ungarn og Østerrike, og en innlogging fra andre steder avvises. MCPEmails er ikke i noen av de landene: serverne som kaller e-postleverandøren din kjører i USA, og reléforsøket kjører fra Tyskland. Legg til begge landene under <b>GEO ochrana</b> for postkassen, eller slå beskyttelsen av for den, og vent de 15 minuttene Websupport nevner før du tester igjen. Samme liste gjelder sending, så en postkasse som leser fint men ikke kan sende, er som regel en der SMTP ble forsøkt fra et land som ennå ikke sto på listen."
+      "p": "Dette er Websupport-feilen som ser mest ut som feil passord uten å være det. Standardlisten av land er Slovakia, Tsjekkia, Ungarn og Østerrike, og en innlogging fra andre steder avvises. MCPEmails er ikke i noen av de landene: serverne som kaller e-postleverandøren din kjører i Tyskland og Sverige, og reléforsøket kjører også fra Tyskland. Legg til begge landene under <b>GEO ochrana</b> for postkassen, eller slå beskyttelsen av for den, og vent de 15 minuttene Websupport nevner før du tester igjen. Samme liste gjelder sending, så en postkasse som leser fint men ikke kan sende, er som regel en der SMTP ble forsøkt fra et land som ennå ikke sto på listen."
     },
     {
       "h": "Websupport.sk og Websupport.cz bruker ulike vertsnavn",
@@ -94,7 +94,7 @@
     },
     {
       "q": "Hvorfor blir Websupport-passordet mitt avvist i et e-postprogram?",
-      "a": "Oftest på grunn av GEO ochrana: postkassen godtar som standard bare innlogginger fra Slovakia, Tsjekkia, Ungarn og Østerrike, og en tilkobling fra andre steder avvises på samme måte som et feil passord. Legg til USA og Tyskland i listen i WebAdmin, eller slå beskyttelsen av for postkassen, vent 15 minutter og prøv igjen. Feiler det fortsatt, sjekk passordet under Prihlasovacie údaje."
+      "a": "Oftest på grunn av GEO ochrana: postkassen godtar som standard bare innlogginger fra Slovakia, Tsjekkia, Ungarn og Østerrike, og en tilkobling fra andre steder avvises på samme måte som et feil passord. Legg til Tyskland og Sverige i listen i WebAdmin, eller slå beskyttelsen av for postkassen, vent 15 minutter og prøv igjen. Feiler det fortsatt, sjekk passordet under Prihlasovacie údaje."
     },
     {
       "q": "Trenger Websupport et app-passord?",

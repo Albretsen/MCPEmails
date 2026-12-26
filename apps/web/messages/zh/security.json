@@ -179,12 +179,12 @@
       {
         "provider": "Supabase",
         "purpose": "数据库、认证、边缘函数",
-        "location": "数据存储于欧盟（瑞典斯德哥尔摩）；邮件在美国（东部）实时处理"
+        "location": "数据存储于欧盟（瑞典斯德哥尔摩）；邮件在欧盟（德国法兰克福）实时处理"
       },
       {
         "provider": "Vercel",
         "purpose": "网站、仪表盘与 MCP 端点托管",
-        "location": "全球 CDN；服务器位于美国（东部）和欧盟（斯德哥尔摩）"
+        "location": "全球 CDN；服务器位于欧盟（斯德哥尔摩）"
       },
       {
         "provider": "Hetzner",

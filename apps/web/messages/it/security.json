@@ -179,12 +179,12 @@
       {
         "provider": "Supabase",
         "purpose": "Database, autenticazione, edge function",
-        "location": "Dati salvati nell'UE (Stoccolma, Svezia); posta elaborata in tempo reale negli Stati Uniti (costa est)"
+        "location": "Dati salvati nell'UE (Stoccolma, Svezia); posta elaborata in tempo reale nell'UE (Francoforte, Germania)"
       },
       {
         "provider": "Vercel",
         "purpose": "Hosting del sito, della dashboard e dell'endpoint MCP",
-        "location": "CDN globale; server negli Stati Uniti (costa est) e nell'UE (Stoccolma)"
+        "location": "CDN globale; server nell'UE (Stoccolma)"
       },
       {
         "provider": "Hetzner",

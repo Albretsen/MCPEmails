@@ -44,7 +44,7 @@
   },
   "method": {
     "title": "Comment Websupport se connecte : IMAP sur 993, SMTP sur 465, et une liste de pays",
-    "body": "La page de dépannage de Websupport donne le serveur entrant <code>imap.m1.websupport.sk</code> sur le port 993 avec SSL et le serveur sortant <code>smtp.m1.websupport.sk</code> sur le port 465 avec SSL/TLS, ou 587 avec TLS, avec votre adresse e-mail comme identifiant et le mot de passe de la boîte. Son guide Outlook ajoute que les noms de votre propre boîte figurent dans WebAdmin, sur admin.websupport.sk, sous <b>Emaily</b>, <b>Prihlasovacie údaje</b>, l'endroit où regarder si les vôtres diffèrent. Les deux hôtes ont répondu à une connexion TLS réelle sous un certificat pour <code>*.m1.websupport.sk</code>, avec une bannière Dovecot en IMAP et une limite de message de 32 Mo en SMTP. La plateforme tchèque utilise <code>imap.websupport.cz</code> et <code>smtp.websupport.cz</code> sur les mêmes ports, d'après le guide iOS de Websupport.cz. Ce qui distingue Websupport, c'est GEO ochrana, une liste de pays par boîte qui décide d'où une connexion peut venir. La page de Websupport précise que par défaut la connexion est possible depuis la Slovaquie, la Tchéquie, la Hongrie et l'Autriche. MCPEmails se connecte depuis des serveurs aux États-Unis, avec une nouvelle tentative via l'Allemagne lorsqu'un fournisseur bloque la première adresse ; tant que la liste n'est pas élargie, le serveur refuse donc la connexion comme si le mot de passe était faux."
+    "body": "La page de dépannage de Websupport donne le serveur entrant <code>imap.m1.websupport.sk</code> sur le port 993 avec SSL et le serveur sortant <code>smtp.m1.websupport.sk</code> sur le port 465 avec SSL/TLS, ou 587 avec TLS, avec votre adresse e-mail comme identifiant et le mot de passe de la boîte. Son guide Outlook ajoute que les noms de votre propre boîte figurent dans WebAdmin, sur admin.websupport.sk, sous <b>Emaily</b>, <b>Prihlasovacie údaje</b>, l'endroit où regarder si les vôtres diffèrent. Les deux hôtes ont répondu à une connexion TLS réelle sous un certificat pour <code>*.m1.websupport.sk</code>, avec une bannière Dovecot en IMAP et une limite de message de 32 Mo en SMTP. La plateforme tchèque utilise <code>imap.websupport.cz</code> et <code>smtp.websupport.cz</code> sur les mêmes ports, d'après le guide iOS de Websupport.cz. Ce qui distingue Websupport, c'est GEO ochrana, une liste de pays par boîte qui décide d'où une connexion peut venir. La page de Websupport précise que par défaut la connexion est possible depuis la Slovaquie, la Tchéquie, la Hongrie et l'Autriche. MCPEmails se connecte depuis des serveurs en Allemagne et en Suède, avec une nouvelle tentative via un relais en Allemagne lorsqu'un fournisseur bloque la première adresse ; tant que la liste n'est pas élargie, le serveur refuse donc la connexion comme si le mot de passe était faux."
   },
   "setup": [
     {
@@ -53,7 +53,7 @@
     },
     {
       "h": "Élargissez GEO ochrana pour la boîte dans WebAdmin",
-      "p": "Dans WebAdmin, ouvrez le domaine sous <b>Služby</b>, allez dans <b>E-maily</b>, cliquez sur les trois points en bout de ligne de la boîte et choisissez <b>Upraviť</b>. Sous <b>Pokročilé nastavenia</b>, <b>GEO ochrana</b>, ajoutez les États-Unis et l'Allemagne aux pays autorisés et cliquez sur <b>Uložiť</b>. Websupport indique que le changement prend effet sous 15 minutes. L'alternative, depuis le webmail via <b>Ísť do adminu</b> et <b>Mailbox settings</b>, consiste à désactiver la protection GEO pour cette boîte, ce qui, note Websupport, réduit sa protection."
+      "p": "Dans WebAdmin, ouvrez le domaine sous <b>Služby</b>, allez dans <b>E-maily</b>, cliquez sur les trois points en bout de ligne de la boîte et choisissez <b>Upraviť</b>. Sous <b>Pokročilé nastavenia</b>, <b>GEO ochrana</b>, ajoutez l'Allemagne et la Suède aux pays autorisés et cliquez sur <b>Uložiť</b>. Websupport indique que le changement prend effet sous 15 minutes. L'alternative, depuis le webmail via <b>Ísť do adminu</b> et <b>Mailbox settings</b>, consiste à désactiver la protection GEO pour cette boîte, ce qui, note Websupport, réduit sa protection."
     },
     {
       "h": "Lisez les noms de serveur et le mot de passe de la boîte",
@@ -67,7 +67,7 @@
   "gotchas": [
     {
       "h": "GEO ochrana refuse la connexion avant même de vérifier le mot de passe",
-      "p": "C'est la panne Websupport qui ressemble le plus à un mauvais mot de passe sans en être un. La liste de pays par défaut est Slovaquie, Tchéquie, Hongrie et Autriche, et une connexion venue d'ailleurs est refusée. MCPEmails n'est dans aucun de ces pays : ses serveurs qui appellent votre fournisseur de messagerie tournent aux États-Unis, et sa nouvelle tentative par relais part d'Allemagne. Ajoutez les deux pays sous <b>GEO ochrana</b> pour la boîte, ou désactivez la protection pour elle, et attendez les 15 minutes mentionnées par Websupport avant de réessayer. La même liste s'applique à l'envoi : une boîte qui lit bien mais n'envoie pas est généralement une boîte où SMTP a été tenté depuis un pays pas encore listé."
+      "p": "C'est la panne Websupport qui ressemble le plus à un mauvais mot de passe sans en être un. La liste de pays par défaut est Slovaquie, Tchéquie, Hongrie et Autriche, et une connexion venue d'ailleurs est refusée. MCPEmails n'est dans aucun de ces pays : ses serveurs qui appellent votre fournisseur de messagerie tournent en Allemagne et en Suède, et sa nouvelle tentative par relais part elle aussi d'Allemagne. Ajoutez les deux pays sous <b>GEO ochrana</b> pour la boîte, ou désactivez la protection pour elle, et attendez les 15 minutes mentionnées par Websupport avant de réessayer. La même liste s'applique à l'envoi : une boîte qui lit bien mais n'envoie pas est généralement une boîte où SMTP a été tenté depuis un pays pas encore listé."
     },
     {
       "h": "Websupport.sk et Websupport.cz utilisent des noms d'hôte différents",
@@ -94,7 +94,7 @@
     },
     {
       "q": "Pourquoi mon mot de passe Websupport est-il refusé dans un logiciel de messagerie ?",
-      "a": "Le plus souvent à cause de GEO ochrana : la boîte n'accepte par défaut que les connexions depuis la Slovaquie, la Tchéquie, la Hongrie et l'Autriche, et une connexion venue d'ailleurs est refusée exactement comme un mauvais mot de passe. Ajoutez les États-Unis et l'Allemagne à la liste dans WebAdmin, ou désactivez la protection pour la boîte, attendez 15 minutes et réessayez. Si cela échoue encore, vérifiez le mot de passe sous Prihlasovacie údaje."
+      "a": "Le plus souvent à cause de GEO ochrana : la boîte n'accepte par défaut que les connexions depuis la Slovaquie, la Tchéquie, la Hongrie et l'Autriche, et une connexion venue d'ailleurs est refusée exactement comme un mauvais mot de passe. Ajoutez l'Allemagne et la Suède à la liste dans WebAdmin, ou désactivez la protection pour la boîte, attendez 15 minutes et réessayez. Si cela échoue encore, vérifiez le mot de passe sous Prihlasovacie údaje."
     },
     {
       "q": "Websupport exige-t-il un mot de passe d'application ?",

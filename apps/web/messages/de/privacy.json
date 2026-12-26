@@ -194,10 +194,10 @@
     "thLocation": "Standort",
     "supabasePurpose": "Datenbank, Authentifizierung, Edge Functions",
     "supabaseData": "Kontodaten, Workspace-Konfiguration, Audit-Protokolle; E-Mail-Inhalte werden live durchgereicht und nur wie in Abschnitt 2.5 beschrieben gespeichert",
-    "supabaseLocation": "Datenspeicherung in der EU (Stockholm, Schweden). Edge Functions laufen in den USA (Osten) und verarbeiten E-Mails live",
+    "supabaseLocation": "Datenspeicherung in der EU (Stockholm, Schweden). Edge Functions laufen in der EU (Frankfurt, Deutschland) und verarbeiten E-Mails live",
     "vercelPurpose": "Webhosting, CDN, MCP-Endpunkt",
     "vercelData": "Metadaten von HTTP-Anfragen; MCP-Anfragen und -Antworten, einschließlich E-Mail-Inhalten, werden bei der Übertragung durchgereicht und nicht gespeichert",
-    "vercelLocation": "Globales CDN; Serverfunktionen in den USA (Osten) und in der EU (Stockholm, Schweden)",
+    "vercelLocation": "Globales CDN; Serverfunktionen in der EU (Stockholm, Schweden)",
     "relayPurpose": "Mail-Relay für die wenigen Anbieter, die Verbindungen von Cloud-Adressen ablehnen",
     "relayData": "Die verschlüsselte IMAP- und SMTP-Verbindung zu diesen Anbietern, als Tunnel mit durchgehendem TLS durchgereicht: Das Relay kann weder E-Mails noch Passwörter lesen",
     "relayLocation": "Deutschland (EU)",
@@ -227,8 +227,8 @@
   "internationalTransfers": {
     "title": "6. Internationale Datenübermittlungen",
     "p1": "MCPEmails wird von Norwegen aus betrieben, das dem Datenschutzrahmen des Europäischen Wirtschaftsraums (EWR) unterliegt. Wenn Sie den Dienst von außerhalb des EWR nutzen, können Ihre Daten in Länder innerhalb des EWR übermittelt und dort verarbeitet werden.",
-    "p2": "Unsere Unterauftragsverarbeiter mit Sitz in den USA (Supabase, Vercel, Resend und PostHog) arbeiten für Datenübermittlungen in Drittländer auf Grundlage von der Europäischen Kommission genehmigter Standardvertragsklauseln (SCCs). PostHog speichert die Daten in der EU (Frankfurt, Deutschland). Bei Stripe ist die Verarbeitung durch dessen Zertifizierung nach dem EU-US Data Privacy Framework abgedeckt. Hetzner verarbeitet Daten in Deutschland und Migadu in der Schweiz, für die die Europäische Kommission ein angemessenes Schutzniveau festgestellt hat.",
-    "p3": "Unsere Datenbank mit Konto- und Konfigurationsdaten wird für jeden Kunden in der EU (Stockholm, Schweden) gehostet. Es gibt keinen Tarif und keine Einstellung, die sie in eine andere Region verlagert. Nicht jeder Server, der die Anfragen Ihres Agenten bearbeitet, steht in der EU: Die Edge Functions, die sich mit Ihrem Postfach verbinden, laufen in den Vereinigten Staaten (US East), ebenso der Teil unserer Website, der diese Anfragen weiterleitet. E-Mail-Inhalte werden dort live durchgereicht, um die Anfrage zu beantworten, und dort nicht gespeichert. Verschlüsselte Zugangsdaten werden für die Dauer einer Anfrage in derselben US-Umgebung entschlüsselt."
+    "p2": "Unsere Unterauftragsverarbeiter mit Sitz außerhalb des EWR (Supabase in Singapur; Vercel, Resend und PostHog in den USA) arbeiten für Datenübermittlungen in Drittländer auf Grundlage von der Europäischen Kommission genehmigter Standardvertragsklauseln (SCCs). PostHog speichert die Daten in der EU (Frankfurt, Deutschland). Bei Stripe ist die Verarbeitung durch dessen Zertifizierung nach dem EU-US Data Privacy Framework abgedeckt. Hetzner verarbeitet Daten in Deutschland und Migadu in der Schweiz, für die die Europäische Kommission ein angemessenes Schutzniveau festgestellt hat.",
+    "p3": "Unsere Datenbank mit Konto- und Konfigurationsdaten wird für jeden Kunden in der EU (Stockholm, Schweden) gehostet. Es gibt keinen Tarif und keine Einstellung, die sie in eine andere Region verlagert. Auch die Server, die die Anfragen Ihres Agenten verarbeiten, stehen in der EU: Die Edge Functions, die sich mit Ihrem Postfach verbinden, laufen in Frankfurt, Deutschland, und die Serverfunktionen unserer Website laufen in Stockholm, Schweden. E-Mail-Inhalte werden dort live durchgereicht, um die Anfrage zu beantworten, und dort nicht gespeichert. Verschlüsselte Zugangsdaten werden für die Dauer einer Anfrage in derselben EU-Umgebung entschlüsselt. Supabase und Vercel nehmen Datenverkehr über weltweite Netzwerke entgegen. Auf dem Weg zu diesen Servern kann eine Anfrage deshalb an einem Standort außerhalb der EU eintreffen, ihre TLS-Verbindung kann dort enden, und sie kann diesen Standort durchlaufen. E-Mails werden dort nicht gespeichert. Beide Unternehmen können außerdem von außerhalb des EWR Zugriff haben, zum Beispiel für den Support. Deshalb gelten die oben genannten Standardvertragsklauseln weiterhin."
   },
   "yourRights": {
     "title": "7. Ihre Rechte",
