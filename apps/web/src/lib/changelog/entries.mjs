@@ -127,6 +127,13 @@ export const ENTRIES = [
       'Automations on Yahoo and AOL inboxes now start close to the time they are due, including when many are due at once. Before, at busy times they could start late, in the worst case by most of an hour.',
   },
   {
+    date: '2026-12-24',
+    kind: 'fixed',
+    title: 'Deleting a draft you already sent leaves the sent email alone on Outlook',
+    body:
+      'On Outlook inboxes, when your assistant is asked to delete a draft you have already sent, the sent email now stays in Sent Items, and reading such a draft no longer shows it as unsent. Before, Outlook kept the same id after sending, so deleting the draft could remove the sent copy.',
+  },
+  {
     date: '2026-12-23',
     kind: 'fixed',
     title: 'Sending works with AI clients that fill in every default option',
@@ -209,6 +216,13 @@ export const ENTRIES = [
       'When your assistant asks for a mailbox that is not connected, MCPEmails now replies with the mailboxes it can use, or a link to connect one if there are none, and never switches to another mailbox on its own. Previously the reply only said no inbox matched, and assistants often guessed again or stopped.',
   },
   {
+    date: '2026-12-22',
+    kind: 'improved',
+    title: 'Clearer answers when a send is refused or its outcome is unknown',
+    body:
+      'When a mail server refuses a send because of its sending limit, your assistant is now told that this attempt was not sent and to wait for the limit to clear, where before it was told the outcome was unknown. When the outcome really is unknown, it is told that a missing copy in Sent does not prove the email was not delivered, and to confirm with the recipient or the provider before sending again.',
+  },
+  {
     date: '2026-12-21',
     kind: 'added',
     title: 'Check your calendar and look up saved contacts in chat',
@@ -222,6 +236,13 @@ export const ENTRIES = [
       'When Aruba PEC blocks the sending IP, MCPEmails now confirms that the message was refused and explains how to send it through webmail.',
   },
   {
+    date: '2026-12-20',
+    kind: 'fixed',
+    title: 'Login and sign-up accept details filled in by your browser',
+    body:
+      'The login and sign-up forms on mcpemails.com now accept the email and password your browser or password manager fills in, even when it fills them before the page has finished loading. Before, the form could treat visibly filled fields as empty.',
+  },
+  {
     date: '2026-12-17',
     kind: 'fixed',
     title: 'Review delayed scheduled emails',
@@ -232,6 +253,13 @@ export const ENTRIES = [
     kind: 'fixed',
     title: 'Choose whether to show the review card in chat',
     body: 'For each inbox, you can choose to review before sending, confirm in chat when available, or send automatically. Previously, the message preview and approval controls could appear in chat even when you chose to review only in the dashboard.',
+  },
+  {
+    date: '2026-12-17',
+    kind: 'fixed',
+    title: 'Reading mail on Spectrum (Charter) mailboxes',
+    body:
+      "MCPEmails now falls back to a connection method that Spectrum's incoming mail server accepts. Before, that server could drop the secure connection, so mail could not be read.",
   },
   {
     date: '2026-12-16',
@@ -251,6 +279,13 @@ export const ENTRIES = [
     kind: 'fixed',
     title: 'NetEase automation searches',
     body: 'Automation previews and scheduled rules can now find messages that appeared in a regular NetEase search but were missing from the automation results.',
+  },
+  {
+    date: '2026-12-15',
+    kind: 'improved',
+    title: 'Clearer messages when a secure connection to an IMAP server fails',
+    body:
+      'When connecting an IMAP mailbox fails because the mail server uses a weak encryption key, or because the server name does not match its certificate, the message now says which it is and what to ask your provider for. Before, it only said that the secure connection failed.',
   },
   {
     date: '2026-12-14',
