@@ -3321,6 +3321,12 @@ Deno.test("draftCardHostNeverDeclared: a legacy key none of whose clients ever d
   // ChatGPT draws the card without declaring it.
   assertEquals(draftCardHostNeverDeclared([row("openai-mcp", false)], openAi), false);
   assertEquals(draftCardHostNeverDeclared([row("mcp", false), row("openai-mcp", false)], openAi), false);
+  // Cursor and Claude's own apps draw it too, and the last handshake may be one that did not say so.
+  for (const name of ["Cursor", "cursor-vscode", "Cursor (via mcp-remote 0.15.2)", "claude-ai", "claude-desktop-3p", "Anthropic/ClaudeAI"]) {
+    assertEquals(draftCardHostNeverDeclared([row(name, false)], openAi), false, name);
+  }
+  // Claude Code in a terminal draws nothing.
+  assertEquals(draftCardHostNeverDeclared([row("claude-code", false)], openAi), true);
   // Nothing on record, or a failed lookup: the card note stays, as before.
   assertEquals(draftCardHostNeverDeclared([], openAi), false);
   assertEquals(draftCardHostNeverDeclared(undefined, openAi), false);

@@ -38892,7 +38892,8 @@ async function handleInitialize(
   }
 
   // ── Record the handshake for observability ──────────────────────────────
-  // Never gates anything — see recordClientCapabilities. Awaited (like
+  // Never decides whether a call is allowed (it picks the draft note and the
+  // listing's shape) — see recordClientCapabilities. Awaited (like
   // writeActivityLog) so the row is durable before the response is sent;
   // the function swallows its own failures and cannot throw.
   const [instructions] = await Promise.all([

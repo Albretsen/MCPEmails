@@ -291,6 +291,26 @@ export interface RecordedClient {
 }
 
 /**
+ * Apps that draw the card in chats whose handshake did not announce it, by the
+ * start of the name they give.
+ *
+ * Cursor connects with and without the extension under one version number, and
+ * every handshake overwrites the stored answer for that name and version, so a
+ * key can read "never declared" in a chat that draws the card. Production, the
+ * 7 days to 2026-12-26: all 12 such Cursor keys that wrote a draft fetched the
+ * card's HTML, against none of 15 from Muse.
+ *
+ * Claude's own apps are here for the same reason: some of their keys have a
+ * "not declared" row and no other.
+ */
+const DRAWS_CARD_UNANNOUNCED: readonly string[] = ["cursor", "claude-ai", "claude-desktop", "anthropic/"];
+
+function drawsCardUnannounced(name: string | null): boolean {
+  const normalized = (name ?? "").trim().toLowerCase();
+  return DRAWS_CARD_UNANNOUNCED.some((start) => normalized.startsWith(start));
+}
+
+/**
  * The same question for a legacy request, which carries no capabilities of its
  * own: answered from every client this key has announced at `initialize`.
  *
@@ -298,12 +318,12 @@ export interface RecordedClient {
  * Apps extension, and none is an OpenAI client. Nothing on record (or a failed
  * lookup, `undefined`) keeps the card note, as before.
  *
- * Production, 30 days to 2026-12-26: 1,006 such keys (Muse, Kimi, Perplexity,
- * Manus, custom agents) made 2,472 drafts whose result said "the user is shown
- * this draft in an editable card" and not to paste the text. Five of those keys
- * ever used the card, all in Cursor. In Kimi the user was pointed to "the draft
- * card above" and saw nothing. A client that draws the card without saying so
- * still can: the result keeps the envelope, with its body inline.
+ * Production, 30 days to 2026-12-26: 75 such keys (Muse, Gemini, Perplexity,
+ * Manus, custom agents) wrote 2,330 drafts whose result said "the user is shown
+ * this draft in an editable card" and not to paste the text. In Kimi the user
+ * was pointed to "the draft card above" and saw nothing. A client that draws
+ * the card without saying so still can: the result keeps the envelope, with its
+ * body inline. The apps known to do that are in DRAWS_CARD_UNANNOUNCED.
  *
  * Every announced client counts, not the latest one: claude.ai and Claude Code
  * open some sessions without the extension on keys whose other sessions declare
@@ -314,7 +334,9 @@ export function draftCardHostNeverDeclared(
   isOpenAiClient: (name: string | null) => boolean,
 ): boolean {
   if (!clients || clients.length === 0) return false;
-  return !clients.some((c) => c.supports_ui === true || isOpenAiClient(c.client_name));
+  return !clients.some((c) =>
+    c.supports_ui === true || isOpenAiClient(c.client_name) || drawsCardUnannounced(c.client_name)
+  );
 }
 
 /**
