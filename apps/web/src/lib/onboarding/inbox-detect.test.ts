@@ -232,7 +232,7 @@ test('a provider that refuses the mailbox password gets its own steps in the pan
   assert.equal(guide('a@naver.com')?.provider, 'Naver');
   // The links sit on the step they are about.
   const zoho = guide('a@zoho.com');
-  assert.deepEqual(zoho?.steps.map((step) => step.link?.id ?? null), ['imap_setting', 'app_passwords']);
+  assert.deepEqual(zoho?.steps.map((step) => step.link?.id ?? null), [null, 'app_passwords'], 'one page here, linked once');
   // Panels and notes with steps of their own keep them, and so does an unknown host.
   for (const email of ['a@gmail.com', 'a@icloud.com', 'a@yahoo.com', 'a@gmx.de', 'a@t-online.de', 'a@yahoo.co.jp', 'a@fastmail.com', 'a@firm.example']) {
     assert.equal(guide(email), null, email);
