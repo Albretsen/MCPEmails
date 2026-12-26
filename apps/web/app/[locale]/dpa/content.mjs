@@ -26,8 +26,8 @@
 // Block types: { p }, { table: { head, rows } }, { ol: [{ label, text }] },
 // { h3 }.
 
-export const DPA_VERSION = '2027-01-25';
-export const DPA_EFFECTIVE = 'Effective 25 January 2027';
+export const DPA_VERSION = '2026-12-26';
+export const DPA_EFFECTIVE = 'Effective 26 December 2026';
 export const DPA_PDF_PATH = `/legal/mcpemails-dpa-${DPA_VERSION}.pdf`;
 
 export const DPA_DOCUMENT = {

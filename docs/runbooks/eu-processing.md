@@ -1,6 +1,6 @@
 # Runbook: move hosted mailbox processing to the EU
 
-Status: rollout started 2026-12-25 on the owner's go. Steps 1 to 5 are done once the region PR is deployed; `enforce` follows after a clean day.
+Status: done. Everyone moved on 2026-12-25, `enforce` has been on since 2026-12-26, and the public text was published the same day on the owner's go.
 
 After the move, Supabase edge functions run in Frankfurt (`eu-central-1`) and Vercel functions in Stockholm (`arn1`). The database is already in Stockholm.
 

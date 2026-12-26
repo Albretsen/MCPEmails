@@ -18,7 +18,7 @@
 
 import { DPA_VERSION } from './content.mjs';
 
-export const DPA_EFFECTIVE_DE = 'Gültig ab 25. Januar 2027';
+export const DPA_EFFECTIVE_DE = 'Gültig ab 26. Dezember 2026';
 
 export const DPA_DOCUMENT_DE = {
   title: 'Auftragsverarbeitungsvertrag von MCPEmails',
