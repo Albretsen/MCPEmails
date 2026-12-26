@@ -75,7 +75,7 @@ test('reviews require the bound key, current version and explicit write access',
 
 test('every language has the same calendar permission, provider and review fields', () => {
   const en = calendarCopy('en');
-  for (const locale of ['es', 'fr', 'nb', 'de']) {
+  for (const locale of ['es', 'fr', 'nb', 'de', 'zh']) {
     const copy = calendarCopy(locale);
     assert.deepEqual(Object.keys(copy), Object.keys(en));
     assert.deepEqual(Object.keys(copy.fields), Object.keys(en.fields));
@@ -279,7 +279,7 @@ test('DAV reports only the failed discovery stage and sanitized status in every 
       const details = failureDetails(error);
       assert.deepEqual(details,{status,stage:stages[index],...(http && {http})});
       assert.ok(!JSON.stringify(error).includes(avoid));
-      for (const locale of ['en','nb','fr','de','es']) {
+      for (const locale of ['en','nb','fr','de','es','zh']) {
         const t = {...calendarCopy(locale),...healthCopy(locale)};
         const message = connectionMessage(t, details);
         assert.ok(message.includes(t[stages[index]]));
@@ -335,7 +335,7 @@ test('CalDAV access changes bind both steps to the active owner, key, account, m
 });
 
 test('CalDAV access guidance is translated in every dashboard language', () => {
-  for (const locale of ['nb','es','fr','de']) {
+  for (const locale of ['nb','es','fr','de','zh']) {
     const labels = davAccessCopy(locale);
     assert.deepEqual(Object.keys(labels),Object.keys(davAccessCopy('en')));
     for (const value of Object.values(labels)) assert.ok(value.trim() && !/[<—]/.test(value));
@@ -356,7 +356,7 @@ test('calendar audit kinds have localized labels, match SQL and never carry a ta
     assert.deepEqual(workspaceAuditRow({workspaceId:'w', actorUserId:'u', kind}),
       {workspace_id:'w', actor_user_id:'u', kind, target:null, details:{}});
   }
-  for (const locale of ['en','nb','es','fr','de','it','pt','ja','ko']) {
+  for (const locale of ['en','nb','es','fr','de','it','pt','ja','ko','zh']) {
     const labels = JSON.parse(read(`../../../messages/${locale}/dashboard.json`)).security.events.kinds;
     for (const kind of kinds) assert.ok(labels[kind], locale + ' ' + kind);
   }

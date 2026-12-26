@@ -4,14 +4,14 @@
  * MCPEmails.
  *
  * A module next to the component rather than a `messages/` namespace, per
- * apps/web/CLAUDE.md. Full locales plus German; any other dashboard language
+ * apps/web/CLAUDE.md. Full locales plus German and Chinese; any other dashboard language
  * shows English. `{provider}` and `{email}` are filled in by the component.
  *
  * STYLE. Straight quotes, no em dashes, no angle brackets. "Google Drive" and
  * "OneDrive" are product names and stay as they are.
  */
 
-export const CLOUD_STORAGE_LOCALES = /** @type {const} */ (['en', 'nb', 'es', 'fr', 'de']);
+export const CLOUD_STORAGE_LOCALES = /** @type {const} */ (['en', 'nb', 'es', 'fr', 'de', 'zh']);
 
 export const CLOUD_STORAGE_COPY = {
   en: {
@@ -123,6 +123,28 @@ export const CLOUD_STORAGE_COPY = {
     errorScope: 'Erlauben Sie auf der Zustimmungsseite den Zugriff auf Dateien, um zu verbinden.',
     errorGeneric: 'Die Verbindung wurde nicht abgeschlossen. Bitte erneut versuchen.',
     scopeNote: "Google Drive erlaubt Zugriff auf von MCPEmails erstellte Dateien. OneDrive erlaubt Lese- und Schreibzugriff auf Ihre Dateien.",
+  },
+  zh: {
+    title: '云存储',
+    sub: '让 Claude、Cursor 和其他 MCP 应用把附件和邮件保存到你自己的 Google Drive 或 OneDrive。文件由 MCPEmails 复制，不经过对话。',
+    connect: '连接',
+    disconnect: '断开连接',
+    reconnect: '重新连接',
+    connectedAs: '已连接：{email}',
+    connected: '可以保存文件',
+    notConnected: '未连接',
+    needsReconnect: '访问权限已过期。重新连接后才能继续保存到这里。',
+    loading: '正在加载…',
+    loadFailed: '连接信息加载失败。',
+    connectedNow: '连接 {provider} 不会保存文件。请回到原来的对话，确认保存。',
+    resume: '把之前要保存的文件保存到 {provider}，只保存一次，名称和文件夹不变。如果已经保存，就跳过。',
+    unavailable: '当前部署不支持',
+    disconnected: '{provider} 已断开连接。',
+    disconnectFailed: '断开连接失败，请重试。',
+    errorCancelled: '连接已取消。',
+    errorScope: '需要在授权页面允许访问文件，才能连接。',
+    errorGeneric: '连接没有完成，请重试。',
+    scopeNote: 'Google Drive 的权限只包括 MCPEmails 创建的文件。OneDrive 会授予对你的文件的读写权限。',
   },
 };
 

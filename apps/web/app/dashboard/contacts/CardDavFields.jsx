@@ -8,6 +8,7 @@ const labels = {
   es: ['Otro CardDAV', 'Usuario', 'Usa solo un servidor HTTPS público de confianza. Recibirá esta contraseña de aplicación.'],
   fr: ['Autre CardDAV', 'Identifiant', 'Utilisez uniquement un serveur HTTPS public de confiance. Il recevra ce mot de passe d’application.'],
   de: ['Anderer CardDAV-Server', 'Benutzername', 'Nur einen vertrauenswürdigen öffentlichen HTTPS-Server angeben. Er erhält dieses App-Passwort.'],
+  zh: ['其他 CardDAV 服务器', '用户名', '只填写你信任的公网 HTTPS 服务器。这个应用专用密码会发送给它。'],
 };
 
 export default function CardDavFields({t, locale}) {

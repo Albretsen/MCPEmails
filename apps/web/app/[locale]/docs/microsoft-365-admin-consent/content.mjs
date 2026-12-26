@@ -1,6 +1,5 @@
 // Copy for /docs/microsoft-365-admin-consent. English is here; nb, es, fr, de,
-// pt, ja, it and ko are in content.<locale>.mjs with the same shape. zh falls back to
-// English (zh is frozen, src/i18n/locale-policy.mjs).
+// pt, ja, it, ko and zh are in content.<locale>.mjs with the same shape.
 //
 // Kept next to the page rather than in messages/: a messages/ namespace is
 // serialised into every marketing page, and this copy is only read here.
@@ -39,6 +38,7 @@ import pt from './content.pt.mjs';
 import ja from './content.ja.mjs';
 import it from './content.it.mjs';
 import ko from './content.ko.mjs';
+import zh from './content.zh.mjs';
 
 const REPO = 'https://github.com/Albretsen/MCPEmails/blob/main';
 
@@ -152,7 +152,7 @@ const en = {
   },
 };
 
-export const ADMIN_CONSENT = { en, nb, es, fr, de, pt, ja, it, ko };
+export const ADMIN_CONSENT = { en, nb, es, fr, de, pt, ja, it, ko, zh };
 
 export function adminConsentCopy(locale) {
   return ADMIN_CONSENT[locale] ?? en;

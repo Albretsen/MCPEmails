@@ -185,7 +185,7 @@ test('read-only rollout offers no writes, and contacts select only enabled provi
 });
 
 test('all dashboard locales provide complete setup and chat guidance', () => {
-  for (const locale of ['nb','es','fr','de']) {
+  for (const locale of ['nb','es','fr','de','zh']) {
     const labels = connectionCopy(locale);
     assert.deepEqual(Object.keys(labels),Object.keys(connectionCopy('en')));
     for (const value of Object.values(labels)) assert.ok(value.trim() && !/[<—]/.test(value));
@@ -216,7 +216,7 @@ test('privacy guide follows available providers, workspace write status and the 
   assert.match(guide().textContent,/6 connections.*50 matches/);
   assert.match(guide().textContent,/CardDAV/);
   assert.doesNotMatch(guide().textContent,/Google|Outlook|Proposals per key|encrypts each proposal|calendar name/);
-  for (const locale of ['nb','es','fr','de']) {
+  for (const locale of ['nb','es','fr','de','zh']) {
     const labels = guideCopy(locale);
     assert.deepEqual(Object.keys(labels),Object.keys(guideCopy('en')));
     for (const value of Object.values(labels)) assert.ok(value.trim() && !/[<—]/.test(value));
@@ -659,7 +659,7 @@ test('write pause keeps discovery, per-calendar downgrades and revocation usable
 
 test('calendar help describes notification rules for the configured host',async()=>{
   const {guideCopy} = await import('./access-guide.mjs');
-  for (const lang of ['en','nb','fr','es','de']) {
+  for (const lang of ['en','nb','fr','es','de','zh']) {
     const production = guideCopy(lang,'https://mcpemails.com');
     assert.match(production.writes,/Outlook/);
     assert.notEqual(production.writes,guideCopy(lang,'https://staging.mcpemails.com').writes);

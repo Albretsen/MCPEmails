@@ -2,7 +2,7 @@
 //
 // Kept next to the page rather than in messages/: a messages/ namespace is
 // serialised into every marketing page, and this copy is only read here.
-// en, nb, es, fr and de are written out; other locales render English.
+// en, nb, es, fr, de and zh are written out; other locales render English.
 //
 // EVERY CLAIM HERE IS CHECKED AGAINST THE CODE (2026-12-08). Change the code
 // and this copy together:
@@ -439,6 +439,87 @@ const TRUST_PAGE_COPY = {
     ],
     "contactTitle": "Eine Frage, die diese Seite nicht beantwortet?",
     "contactBody": "Senden Sie Sicherheitsfragen und Fragebögen an"
+  },
+  "zh": {
+    "meta": {
+      "title": "信任：我们如何处理你公司的邮件",
+      "description": "MCPEmails 读取什么、存储什么、存在哪里。加密、工作区访问权限、审计日志、数据删除，以及数据处理协议（DPA）和子处理方名单。"
+    },
+    "eyebrow": "信任",
+    "title": "把公司邮件交给 MCPEmails 安全吗？",
+    "lead": "企业采购或 IT 审核人员回答这个问题所需的事实：我们读取什么、存储什么、数据存在哪里、谁能看到。",
+    "cards": [
+      {
+        "id": "mail",
+        "title": "邮件实时读取，不存储",
+        "body": "AI 助手提出请求时，邮件才从邮箱中取出。它读过的邮件，我们不保留任何副本。例外是少数几项功能，使用期间需要记住邮件的部分内容：定时邮件和待审批的邮件、跟进提醒，以及你上传用作附件的文件。",
+        "link": "我们访问什么、存储什么"
+      },
+      {
+        "id": "region",
+        "title": "只存储在一个区域：斯德哥尔摩",
+        "body": "客户数据只存储在一个区域：瑞典斯德哥尔摩（欧盟）。请求处理期间，邮件在欧盟境内的服务器（法兰克福和斯德哥尔摩）上处理，但不在那里存储。请求在到达这些服务器的途中，可能经过欧盟以外的网络节点。",
+        "link": "查看子处理方名单"
+      },
+      {
+        "id": "credentials",
+        "title": "凭据均已加密",
+        "body": "邮箱密码和访问令牌使用 AES-256-GCM 静态加密。密钥是服务器端的机密，与数据库分开保管。API 密钥只以 SHA-256 哈希的形式存储，所有流量都使用 TLS 1.2 或更高版本。",
+        "link": "凭据的保护方式"
+      },
+      {
+        "id": "access",
+        "title": "私人邮箱只有本人能用",
+        "body": "团队工作区中的每个邮箱，要么是私人邮箱，要么与公司共享。私人邮箱只属于连接它的人，工作区所有者和管理员也看不到。"
+      },
+      {
+        "id": "audit",
+        "title": "所有套餐都有审计日志",
+        "body": "所有者和管理员可以查看工作区活动的审计日志，并导出为 CSV。所有套餐都包含这项功能。"
+      },
+      {
+        "id": "leaving",
+        "title": "成员离开后，访问权限随即终止",
+        "body": "有人离开工作区时，他的 API 密钥、AI 应用连接和各个邮箱的访问权限会立即撤销。他的私人邮箱随本人一起离开，公司邮箱留在公司。"
+      },
+      {
+        "id": "deletion",
+        "title": "按公开的时间表删除",
+        "body": "账户删除后，所有数据按公开的时间表清除。清除完成后，你会收到一封邮件。",
+        "link": "查看删除时间表"
+      },
+      {
+        "id": "code",
+        "title": "开源",
+        "body": "MCP 服务器以 AGPL-3.0 许可证开源。托管服务运行的是同一份代码，你可以阅读源码，也可以自行部署。",
+        "link": "阅读源代码"
+      }
+    ],
+    "docsTitle": "供审核的文件",
+    "docs": [
+      {
+        "id": "dpa",
+        "label": "数据处理协议（DPA）",
+        "note": "属于服务条款的一部分，适用于每一位客户。可下载 PDF。"
+      },
+      {
+        "id": "subprocessors",
+        "label": "子处理方",
+        "note": "我们使用的全部子处理方。名单中没有 AI 服务商。"
+      },
+      {
+        "id": "security",
+        "label": "安全",
+        "note": "完整的安全页面，包含以上每一点的细节。"
+      },
+      {
+        "id": "report",
+        "label": "报告漏洞",
+        "note": "请写信至我们的安全邮箱。详细信息也写在 security.txt 中。"
+      }
+    ],
+    "contactTitle": "这个页面没有回答你的问题？",
+    "contactBody": "安全方面的问题和问卷请发送至"
   }
 };
 

@@ -85,7 +85,7 @@ async function render(t, overrides = {}, userRole = 'owner', delays = {}) {
 test('invoice dashboard deep link, labels and copy parity', () => {
   assert.equal(pathSegmentToSection('invoices'), 'invoices');
   assert.equal(sectionToPath('invoices'), '/dashboard/invoices');
-  for (const locale of ['nb', 'es', 'fr', 'de']) {
+  for (const locale of ['nb', 'es', 'fr', 'de', 'zh']) {
     assert.deepEqual(Object.keys(invoiceCopy(locale)), Object.keys(c));
     assert.notEqual(invoiceCopy(locale).title, c.title);
   }

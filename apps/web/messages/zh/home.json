@@ -1,7 +1,7 @@
 {
   "meta": {
-    "title": "适用于 Gmail、Outlook 和 IMAP 的邮件 MCP 服务器",
-    "description": "将 Gmail、Outlook 或任意 IMAP 邮箱连接到 Claude、ChatGPT 或 Cursor 的托管式邮件 MCP 服务器。无需安装，1 个收件箱免费。"
+    "title": "邮件 MCP 服务器：支持 QQ邮箱、163邮箱、Gmail、Outlook 和 IMAP",
+    "description": "MCPEmails 是托管的邮件 MCP 服务器。把 QQ邮箱、网易163邮箱、Gmail、Outlook 或任何 IMAP 邮箱连接到 Claude、ChatGPT 或 Cursor。不用安装，一个邮箱免费。"
   },
   "nav": {
     "features": "功能",
@@ -10,170 +10,170 @@
     "docs": "文档",
     "blog": "博客",
     "signIn": "登录",
-    "dashboard": "控制面板",
-    "getStarted": "免费开始使用",
+    "dashboard": "控制台",
+    "getStarted": "免费开始",
     "selfHost": "自托管",
     "openMenu": "打开导航菜单",
     "closeMenu": "关闭导航菜单",
     "primaryNav": "主导航",
-    "mobileNav": "移动端导航",
+    "mobileNav": "手机端导航",
     "menuDialog": "导航菜单"
   },
   "hero": {
     "euBadge": "邮件在欧盟境内处理",
     "eyebrow": "托管的邮件 MCP 服务器",
-    "lead": "让 Claude、ChatGPT 或 Cursor 搜索 Gmail、Outlook 或 IMAP 邮件并起草回复。连接日历和通讯录后，还能在同一对话中安排会议。",
-    "ctaPrimary": "连接你的收件箱",
+    "lead": "让 Claude、ChatGPT 或 Cursor 搜索你的 QQ邮箱、163邮箱、Gmail、Outlook 或 IMAP 邮箱，并起草回复。连接日历和通讯录后，还能在同一个对话里安排会议。",
+    "ctaPrimary": "连接邮箱",
     "ctaSecondary": "阅读文档",
-    "metaFreeInbox": "免费连接一个收件箱",
-    "metaNoCard": "无需信用卡",
-    "businessLine": "在为公司管理 info@、sales@ 和 invoices@？<business>把所有工作邮箱放进同一个智能体</business>。",
+    "metaFreeInbox": "一个邮箱免费",
+    "metaNoCard": "不需要银行卡",
+    "businessLine": "公司有 info@、sales@ 和 invoices@ 要管理？<business>把所有工作邮箱交给同一个智能体</business>。",
     "pipe": {
-      "flow": "一次调用的流程",
+      "flow": "一次调用的过程",
       "agent": "AI 智能体",
       "agentSub": "Claude · Cursor · VS Code · ChatGPT · 任何 MCP 客户端",
-      "serverSub": "/api/mcp 端点",
-      "provider": "你的服务商",
+      "serverSub": "/api/mcp 服务器地址",
+      "provider": "你的邮箱服务商",
       "providerSub": "Gmail · Outlook · iCloud · IMAP",
       "logCalls": "智能体调用",
-      "logReturns": "返回收件箱 ID，无需在仪表盘里复制粘贴",
-      "logFetches": "MCPEmails 从你的服务商实时获取",
+      "logReturns": "返回邮箱 ID，不用去控制台复制粘贴",
+      "logFetches": "MCPEmails 从你的邮箱服务商实时读取",
       "logResult": "返回 20 封邮件",
       "logNothing": "不存储任何内容",
-      "legendPipe": "MCPEmails（管道）",
+      "legendPipe": "MCPEmails（通道）",
       "legendLive": "实时请求",
-      "legendData": "你的数据，你的服务商"
+      "legendData": "数据是你的，留在你的邮箱服务商那里"
     },
-    "title": "让 AI 助手连接你的<accent>收件箱。</accent>",
+    "title": "把 AI 助手连接到你的<accent>邮箱。</accent>",
     "metaActions": "每月 {count} 次邮件操作"
   },
   "trusted": {
-    "label": "适用于所有兼容 MCP 的智能体和客户端"
+    "label": "支持所有兼容 MCP 的智能体和客户端"
   },
   "whatIs": {
     "title": "什么是邮件 MCP 服务器？",
-    "p1": "邮件 MCP 服务器（email MCP server）是 AI 助手与真实邮箱之间的桥梁。它使用 Model Context Protocol，因此 Claude、ChatGPT、Cursor 或任何其他 MCP 客户端都能通过同一个端点读取、搜索、起草和发送邮件，无需为每个应用单独做集成。",
-    "p2": "MCPEmails 就是一个托管的邮件 MCP 服务器。它支持 Gmail、Outlook 和 Microsoft 365、iCloud、Fastmail 以及任何支持 IMAP 的邮箱，同一个智能体可以同时处理多个邮箱。每次调用时，邮件都从你的服务商实时获取，从不存储在我们的服务器上。",
+    "p1": "邮件 MCP 服务器（email MCP server）是 AI 助手和真实邮箱之间的桥梁。它使用 Model Context Protocol，所以 Claude、ChatGPT、Cursor 或其他任何 MCP 客户端，都能通过同一个服务器地址读取、搜索、起草和发送邮件，不用为每个应用单独做集成。",
+    "p2": "MCPEmails 是一个托管的邮件 MCP 服务器。它支持 QQ邮箱、网易163/126邮箱、腾讯企业邮箱、阿里邮箱、Gmail、Outlook 和 Microsoft 365、iCloud、Fastmail，以及任何支持 IMAP 的邮箱，一个智能体可以同时处理多个邮箱。每次调用时，邮件都从你的邮箱服务商实时读取，不会存储在我们的服务器上。",
     "linkImap": "设置 IMAP MCP 服务器",
-    "linkBusiness": "面向公司邮箱的邮件 MCP",
+    "linkBusiness": "公司邮箱用的邮件 MCP",
     "linkProviders": "所有支持的邮箱服务商",
-    "guideClaude": "如何将 Claude 连接到你的邮箱",
-    "guideChatgpt": "如何将 ChatGPT 连接到你的邮箱",
+    "guideClaude": "如何把 Claude 连接到你的邮箱",
+    "guideChatgpt": "如何把 ChatGPT 连接到你的邮箱",
     "guideImap": "Claude IMAP 连接器指南"
   },
   "features": {
     "eyebrow": "原则",
-    "titleLine1": "关于邮件与智能体，",
-    "titleLine2": "我们坚信的六件事。",
-    "sub": "这些决定塑造了产品。如果其中任何一条不再成立，那就是一个值得提交的 bug。",
+    "titleLine1": "关于邮件和智能体，",
+    "titleLine2": "我们相信的六件事。",
+    "sub": "产品是按这些决定做出来的。哪一条不再成立，都算一个该报的 bug。",
     "items": {
       "0": {
         "tag": "范围",
-        "h": "二十九个专注工具，覆盖日常所需。",
-        "p": "工具覆盖日常工作：<code>inbox_list</code>、<code>email_read</code>（list、read、search）和 <code>email_compose</code>（send、reply）。另有专门用于整理、删除、文件夹、草稿、定时发送、联系人、签名和无人值守自动化规则的工具。把 MCP 端点 URL 粘贴到 claude.ai、Claude Desktop、Cursor 或任何兼容 MCP 的智能体中。"
+        "h": "29 个各有分工的工具，覆盖日常所需。",
+        "p": "这些工具覆盖日常的邮件工作：<code>inbox_list</code>、<code>email_read</code>（列出、读取、搜索）和 <code>email_compose</code>（发送、回复），另有专门的工具负责整理、删除、文件夹、草稿、定时发送、联系人、签名和无人值守的自动化。把 MCP 服务器地址粘贴到 claude.ai、Claude Desktop、Cursor 或任何兼容 MCP 的智能体中就可以使用。"
       },
       "1": {
         "tag": "存储",
-        "h": "邮件实时获取，从不存储。",
-        "p": "每一次工具调用都会实时访问你的服务商：Gmail API、Microsoft Graph 或 IMAP。邮件正文、主题和附件会发送给智能体，并随即被丢弃。我们每个收件箱只持久化一样东西，即一个加密的令牌或应用专用密码，以便进行下一次调用。例外是需要等待的外发邮件：你安排稍后发送的邮件，或等待你批准的发送，会被加密存储，其记录会保留在你的历史中。"
+        "h": "邮件实时读取，从不存储。",
+        "p": "每次工具调用都实时访问你的邮箱服务商：Gmail API、Microsoft Graph 或 IMAP。邮件的正文、主题和附件交给智能体后立即丢弃。每个邮箱我们只保存一样东西：加密后的令牌或应用专用密码，用于下一次调用。例外是需要等待的外发邮件：定时发送的邮件和等待你审批的邮件会加密存储，相关记录会保留在你的历史中。"
       },
       "2": {
         "tag": "发送",
-        "h": "每一次发送都由你掌控。",
-        "p": "每封邮件都由你自己的服务商从你的地址发出：Gmail、Outlook、Fastmail 或你自己的 SMTP 服务器。如果某个服务商拒绝来自云端地址的连接，连接会经过我们的中继。它只是一条端到端 TLS 加密的通道，因此中继永远看不到你的邮件或密码。为某个收件箱开启发送审批后，发送、回复、转发、草稿发送和定时发送都会先保留，等你在控制台审核。自动重试可以在 24 小时内重复使用同一个幂等键；只有当另一个发件地址是该收件箱已验证的 Send As 地址时，才能用它发送。"
+        "h": "每一次发送都由你决定。",
+        "p": "每封邮件都由你自己的邮箱服务商、用你的地址发出：Gmail、Outlook、Fastmail 或你自己的 SMTP 服务器。如果服务商拒绝来自云服务器地址的连接，连接会改走我们的邮件中继。中继只是一条全程 TLS 加密的通道，看不到你的邮件和密码。可以按邮箱开启发送前审批，让发送、回复、转发、发送草稿和定时发送都先在控制台等待审批。自动重试可以在 24 小时内重复使用同一个幂等键（idempotency key）。要用其他发件地址，这个地址需要是这个邮箱已验证的 Send As 地址。"
       },
       "3": {
-        "tag": "服务商",
-        "h": "Gmail、Outlook、iCloud、Fastmail 及任何 IMAP 收件箱。",
-        "p": "Gmail 通过 IMAP 使用 Google 应用密码；Outlook / Microsoft 365 使用 Microsoft 登录（OAuth 2.0；工作或学校账户可能需要其 IT 管理员先一次性批准该应用）；Fastmail（也可用 Fastmail 登录）、iCloud、Yahoo、Zoho 和 Yandex 使用应用专用密码；其余一切则通过通用 IMAP / SMTP 连接器。连接多个收件箱，按用途为它们打标签（work-gmail、ops-fastmail、support-imap），并将每个 API 密钥的权限范围限定到你希望该智能体访问的收件箱。团队和代理机构可以在一个共享工作区中管理所有客户的收件箱，并配有角色和审计日志。"
+        "tag": "邮箱服务商",
+        "h": "QQ邮箱、163邮箱、Gmail、Outlook、iCloud、Fastmail 和任何 IMAP 邮箱。",
+        "p": "QQ邮箱、网易163/126邮箱用授权码连接，腾讯企业邮箱和阿里邮箱用邮箱密码或客户端专用密码连接；Gmail 通过 IMAP 加 Google 应用专用密码连接；Outlook / Microsoft 365 使用 Microsoft 登录（OAuth 2.0，工作或学校账户可能需要 IT 管理员先批准一次这个应用）；Fastmail（也可以用 Fastmail 登录）、iCloud、Yahoo、Zoho 和 Yandex 使用应用专用密码；其他邮箱用通用的 IMAP / SMTP 连接。每个邮箱都会报告一份带版本号的兼容性说明，智能体可以使用各家通用的操作，同时知道哪家服务商的行为不同，或者不支持某项操作。"
       },
       "4": {
         "tag": "访问",
-        "h": "为智能体提供 OAuth 2.0，一键撤销。",
-        "p": "我们采用标准 MCP（streamable-http），支持 OAuth 2.1、DCR 和 PKCE，不锁定任何厂商。可与 Claude、Cursor、VS Code、ChatGPT、Windsurf、n8n、Make、LibreChat、OpenWebUI 以及任何兼容 MCP 的客户端配合使用。OAuth 客户端通过授权码 + PKCE 自动连接；一个限定范围的 API 密钥则覆盖不支持 OAuth 的客户端和脚本化访问。你可以在仪表盘里一键撤销任何连接。"
+        "h": "智能体走 OAuth 2.0，点一下就能撤销。",
+        "p": "我们是标准的 MCP 服务器（streamable-http），支持 OAuth 2.1、DCR 和 PKCE，不绑定任何厂商。Claude、Cursor、VS Code、ChatGPT、Windsurf、n8n、Make、LibreChat、OpenWebUI 和任何兼容 MCP 的客户端都可以使用。支持 OAuth 的客户端通过 OAuth 授权码加 PKCE 自动连接；不支持 OAuth 的客户端和脚本，可以用限定了权限范围的 API 密钥。任何连接都可以在控制台点一下撤销。"
       },
       "5": {
         "tag": "安全",
-        "h": "凭据在静态时加密。",
-        "p": "OAuth 令牌和应用密码在写入数据库前会经过 AES-256-GCM 加密。它们只在我们的服务器上、为需要它们的请求解密。加密密钥作为环境密钥存储，与数据库分离。"
+        "h": "登录凭据静态加密。",
+        "p": "OAuth 令牌和应用专用密码在写入数据库前用 AES-256-GCM 加密，只有在处理需要它们的请求时才在我们的服务器上解密。加密密钥作为环境密钥单独保存，不放在数据库里。"
       }
     }
   },
   "howItWorks": {
     "eyebrow": "工作原理",
-    "title": "你是用户。我们是管道。",
-    "sub": "从注册到你的智能体开始阅读和发送邮件，只需三步。",
+    "title": "你是用户，我们只做通道。",
+    "sub": "从注册到智能体开始读信、发信，一共三步。",
     "steps": {
       "0": {
-        "h": "连接你的收件箱",
-        "p": "登录并点击<b>连接收件箱</b>。选择 Gmail、Outlook、iCloud、Fastmail 或任何 IMAP 收件箱，然后完成 OAuth 或粘贴一个应用密码。凭据会被加密；你的智能体所读取的邮件从不被存储。"
+        "h": "连接邮箱",
+        "p": "登录后点击<b>连接邮箱</b>。选择 QQ邮箱、网易163邮箱、Gmail、Outlook、iCloud、Fastmail 或任何 IMAP 邮箱，然后完成 OAuth 登录，或粘贴授权码、应用专用密码。登录凭据会加密存储；智能体读取的邮件不会存储。"
       },
       "1": {
-        "h": "粘贴 URL：OAuth 或 API 密钥",
-        "p": "对于支持 OAuth 2.0 的 MCP 客户端（claude.ai、Claude Desktop、Cursor 等），粘贴 <code>https://mcpemails.com/api/mcp</code>，点击连接并授权。无需密钥。对于不支持 OAuth 的客户端（Cline、JetBrains、自定义脚本），改为在仪表盘里生成一个限定范围的 API 密钥。"
+        "h": "粘贴地址：OAuth 或 API 密钥",
+        "p": "在支持 OAuth 2.0 的 MCP 客户端（claude.ai、Claude Desktop、Cursor 等）中，粘贴 <code>https://mcpemails.com/api/mcp</code>，点击连接并授权，不需要密钥。不支持 OAuth 的客户端（Cline、JetBrains、自己写的脚本），可以在控制台生成限定了权限范围的 API 密钥。"
       },
       "2": {
-        "h": "你的智能体处理收件箱",
-        "p": "智能体调用诸如 <code>email_read()</code> 或 <code>email_compose()</code> 之类的工具。MCPEmails 从你的服务商实时获取并返回结果。两次调用之间不会缓存任何内容。"
+        "h": "智能体开始处理邮箱",
+        "p": "智能体调用 <code>email_read()</code>、<code>email_compose()</code> 这样的工具，MCPEmails 从你的邮箱服务商实时读取并返回结果。两次调用之间不缓存任何内容。"
       }
     },
     "tools": {
-      "0": "发现所有已连接的收件箱及其 ID。先调用此工具，无需从仪表盘复制粘贴 UUID。",
-      "1": "读取邮件：列出最近摘要、按 ID 获取完整邮件、批量读取至多 50 封，或运行与服务商无关的搜索，全部通过 action 参数。",
-      "2": "整理邮件：移动、复制、删除、标记或归档，逐封、批量，或直接从搜索结果操作。",
-      "3": "撰写：发送新邮件、在会话内回复或转发。经由 Gmail API、Microsoft Graph 或 SMTP 发出：你的域名，你的送达率。",
-      "4": "管理文件夹（在 Gmail 上为标签）：创建、重命名或删除，并将其用作移动目标。folder_list 读取已存在的文件夹。",
-      "5": "草稿：创建、更新并发送存储在服务商 Drafts 文件夹中的草稿。draft_list 读取已保存的草稿。",
-      "6": "将邮件安排在未来某个时间发送，并在发出前取消。schedule_list 显示队列中的内容。",
-      "7": "通过对最近匹配邮件的实时扫描按姓名或邮箱查找联系人。不存储任何内容。"
+      "0": "查看所有已连接的邮箱和它们的 ID。先调用这个工具，就不用去控制台复制粘贴 UUID。",
+      "1": "读取邮件：列出最近邮件的摘要、读取完整邮件、一次批量读取最多 50 封、跨服务商搜索、提取附件中的可读文本，或把原始邮件保存为 .eml 文件。",
+      "2": "整理邮件：移动、复制、删除、标记或归档，可以逐封操作、批量操作，也可以直接对搜索结果操作。耗时较长的批量任务会报告进度，并且可以在控制台取消。",
+      "3": "写邮件：通过 Gmail API、Microsoft Graph 或 SMTP 发送新邮件、在原会话中回复或转发。可以按邮箱开启审批，让外发邮件先在控制台等待审批，再发出。",
+      "4": "管理文件夹（在 Gmail 中是标签）：创建、重命名或删除，并可作为移动邮件的目标位置。已有的文件夹用 folder_list 读取。",
+      "5": "草稿：创建、更新和发送保存在邮箱服务商那里的草稿，包括留在原会话中、等你过目的未发送回复。已保存的草稿用 draft_list 读取。",
+      "6": "定时发送邮件，发出之前可以取消。排队中的邮件用 schedule_list 查看。",
+      "7": "实时扫描最近的相关邮件，按姓名或邮箱地址查找联系人。不存储任何内容。"
     }
   },
   "examples": {
     "eyebrow": "真实的提示词",
-    "titleLine1": "开口就行。",
-    "titleLine2": "它会读、会写、会归档。",
-    "sub": "无需学习任何仪表板。用日常语言告诉你的 AI 助手你想做什么，它就会通过 MCPEmails 完成。",
+    "titleLine1": "直接说就行。",
+    "titleLine2": "读信、写信、归档，它都能做。",
+    "sub": "不用学习任何后台操作。用平常说话的方式告诉 AI 助手你想做什么，它会通过 MCPEmails 完成。",
     "items": [
       {
-        "prompt": "查看 sales@ 和 info@，列出本周所有还没人回复的咨询",
-        "outcome": "两个收件箱共 7 条未回复咨询，按时间从早到晚排列。其中两条从周一等到现在。"
+        "prompt": "看一下 sales@ 和 info@，把本周还没有人回复的咨询都列出来",
+        "outcome": "两个邮箱共有 7 条咨询没有回复，按时间从早到晚排列。其中两条从周一等到现在。"
       },
       {
-        "prompt": "归档三个月前收到的所有未读简报",
-        "outcome": "已归档 14 封未读简报。"
+        "prompt": "把三个月前的未读订阅邮件归档",
+        "outcome": "已归档 14 封未读订阅邮件。"
       },
       {
-        "prompt": "把 invoices@ 里本月的发票转发给我们的会计",
-        "outcome": "已从 invoices@ 转发 9 张发票，附带 PDF。"
+        "prompt": "把 invoices@ 里这个月的发票转发给我们的会计",
+        "outcome": "已从 invoices@ 转发 9 张发票，PDF 已附上。"
       },
       {
-        "prompt": "把本月所有收据移到“收据”文件夹",
-        "outcome": "已将 23 张收据移至 收据/2026。"
+        "prompt": "把这个月的收据都移到“收据”文件夹",
+        "outcome": "已把 23 张收据移到“收据/2026”。"
       },
       {
-        "prompt": "周一早上 8 点再发，现在先别发",
-        "outcome": "已安排在周一 8:00 发送。在此之前不会发出任何内容。"
+        "prompt": "这封周一早上 8 点再发，现在不要发",
+        "outcome": "已定时在周一 8:00 发送。在那之前不会发出。"
       },
       {
-        "prompt": "诊所关于我的预约说了什么？",
-        "outcome": "已确认周四下午 2:15。"
+        "prompt": "诊所关于我的预约是怎么说的？",
+        "outcome": "已确认，时间是周四 14:15。"
       }
     ]
   },
   "quote": {
-    "text": "我希望我的智能体能处理我的收件箱，但每一个方案都意味着把我的邮件副本交给第三方。于是我打造了一直渴望存在的那条管道：连接一次，你的收件箱实时获取且从不存储，并且你可以一键切断任何智能体。这就是我敢用自己收件箱去信任的产品。",
-    "role": "创始人，MCPEmails"
+    "text": "我想让智能体帮我处理邮箱，但当时每一种方案都要把邮件的副本交给第三方。所以我自己做了一条我希望存在的通道：连接一次，邮件实时读取、从不存储，任何智能体的访问都可以点一下切断。我自己的邮箱用的就是它。",
+    "role": "MCPEmails 创始人"
   },
   "reviews": {
     "eyebrow": "用户评价",
-    "titleLine1": "不必听我们说。",
-    "titleLine2": "听他们说。",
-    "sub": "来自真实用户的评价，他们用 MCPEmails 连接自己的收件箱，并以实名公开发表。",
-    "ratingLabel": "评分 {rating} 分（满分 5 分）",
+    "titleLine1": "不是我们自己说的，",
+    "titleLine2": "是用户说的。",
+    "sub": "这些评价来自把 MCPEmails 连接到自己邮箱的真实用户，都以本人名义公开发布。",
+    "ratingLabel": "评分 {rating}（满分 5 分）",
     "count": "{count, plural, other {# 条评价}}",
-    "via": "发表于 {source}",
+    "via": "发布于 {source}",
     "trackLabel": "用户评价",
-    "prev": "上一批评价",
+    "prev": "上一组评价",
     "next": "更多评价",
     "featuredLabel": "精选用户评价",
     "readFull": "阅读完整评价"
@@ -181,130 +181,130 @@
   "pricing": {
     "mostPopular": "最受欢迎",
     "eyebrow": "价格",
-    "title": "所有付费方案均不限邮件操作次数",
-    "sub": "免费版连接 1 个收件箱，每月含 150 次邮件操作。Personal 连接 3 个。Pro 面向独自经营企业的人，最多连接 10 个。Business 含 10 个邮箱，每多一个每月 $3，整个团队都能加入。",
+    "title": "所有付费套餐，邮件操作不限量",
+    "sub": "免费版连接 1 个邮箱，每月 150 次邮件操作。Personal 连接 3 个。Pro 最多连接 10 个，适合一个人打理一家公司。Business 包含 10 个邮箱，每增加一个每月 $3，整个团队都可以加入。",
     "perForever": "/永久",
     "perMonth": "/月",
     "inclVat": "含增值税",
     "tiers": {
       "free": {
         "name": "免费",
-        "desc": "连接一个收件箱，给你的智能体一个真正的邮箱。",
+        "desc": "连接一个邮箱，让智能体用上真实的邮箱。",
         "features": [
-          "1 个已连接收件箱",
-          "每月 150 次邮件操作，前 3 天不计入",
-          "读取、搜索、整理、起草、定时和发送",
-          "发送前审批",
-          "使用分析",
-          "Gmail、Outlook、iCloud、Fastmail 及任何 IMAP",
-          "无限量 API 密钥",
+          "连接 1 个邮箱",
+          "每月 150 次邮件操作，前 3 天不计数",
+          "读取、搜索、整理、起草、定时发送和发送",
+          "发送前审核和审批",
+          "用量分析",
+          "QQ邮箱、网易163/126邮箱、腾讯企业邮箱、阿里邮箱、Gmail、Outlook、iCloud、Fastmail 和任何 IMAP 邮箱",
+          "API 密钥不限量",
           "帮助中心和邮件支持"
         ],
         "cta": "免费开始"
       },
       "personal": {
         "name": "Personal",
-        "desc": "即使只用一个收件箱，每月超过 150 次操作后，智能体也能继续处理邮件。",
+        "desc": "每月不止 150 次邮件操作，最多连接 3 个邮箱，自己用或小生意用都合适。",
         "features": [
-          "邮件操作不限量（须合理使用）",
-          "3 个已连接收件箱",
+          "邮件操作不限量（需合理使用）",
+          "连接 3 个邮箱",
           "包含免费版的全部功能",
-          "突发速率上限提升 2 倍",
+          "突发请求速率上限提高到 2 倍",
           "优先邮件支持"
         ],
-        "cta": "获取 Personal",
-        "ctaGrandfathered": "你已拥有无限量收件箱"
+        "cta": "选择 Personal",
+        "ctaGrandfathered": "你的邮箱数量已经不限量"
       },
       "solo": {
         "name": "Pro",
-        "tagline": "在聊天中设置好，关闭聊天后它仍会继续运行。",
-        "desc": "适合独自经营一家企业的人：一个智能体最多连接 10 个邮箱，从财务、销售到客服，还有你自己的。",
+        "tagline": "在对话里设置好，关掉对话后它照常运行。",
+        "desc": "适合一个人打理一家公司：同一个智能体最多连接 10 个邮箱，财务、销售、客服，还有你自己的邮箱。",
         "features": [
           "包含 Personal 的全部功能",
-          "最多连接 10 个收件箱",
-          "突发速率上限提升 5 倍",
-          "更长的分析历史",
-          "无人回复你已发送的邮件时提醒你跟进",
-          "稍后处理：邮件暂时移出收件箱，在你选定的时间回来",
-          "每日早间简报，直接放进你的收件箱",
-          "一次搜索所有已连接的收件箱",
-          "按收件箱为你的 AI 设定指令"
+          "连接 10 个邮箱",
+          "突发请求速率上限提高到 5 倍",
+          "更长的用量分析历史",
+          "跟进提醒：发出的邮件没人回复时提醒你",
+          "延后：邮件先离开收件箱，到你选的时间再回来",
+          "每日早间简报，直接送到收件箱",
+          "一次搜索所有已连接的邮箱",
+          "按邮箱给 AI 设定指令"
         ],
-        "cta": "获取 Pro"
+        "cta": "选择 Pro"
       },
       "business": {
         "name": "Business",
-        "desc": "适合邮箱多或人员多的企业：含 10 个邮箱，超出部分每个邮箱按固定价格计费。",
+        "desc": "适合邮箱多或人多的公司：包含 10 个邮箱，超出的邮箱每个按固定价格计费。",
         "features": [
           "包含 Pro 的全部功能",
-          "含 10 个邮箱，每多一个每月 $3",
-          "成员数量不限，不额外收费，每人的邮箱保持私有",
-          "管理员审批待发送邮件",
-          "一个订阅下多个工作区，每家公司或每个客户一个"
+          "包含 10 个邮箱，每增加一个每月 $3",
+          "成员人数不限，不另收费，每人都有私人邮箱",
+          "待审批的邮件由管理员批准",
+          "一个订阅可以开多个工作区，每家公司或每个客户一个"
         ],
-        "cta": "获取 Business"
+        "cta": "选择 Business"
       }
     },
-    "footnote": "所有套餐：你的智能体所读取的邮件实时获取且从不存储。OAuth 令牌静态加密。需要定制方案？<contact>联系我们</contact>。<comparison>查看完整功能对比 →</comparison>",
-    "businessLink": "在管理一家公司的邮箱？<business>看看一个人如何把它们全部连接起来</business>。"
+    "footnote": "所有套餐：智能体读取的邮件实时读取，从不存储。OAuth 令牌静态加密。标价中的 $ 为美元。有特殊需求？<contact>联系我们</contact>。<comparison>查看完整功能对比 →</comparison>",
+    "businessLink": "要管理一家公司的邮箱？<business>看看一个人怎样把它们都连接起来</business>。"
   },
   "faq": {
-    "eyebrow": "FAQ",
-    "title": "常见问题，逐一解答",
-    "sub": "连接第一个收件箱前，你需要了解的一切。",
+    "eyebrow": "常见问题",
+    "title": "常见问题",
+    "sub": "连接第一个邮箱之前，你可能想知道的事。",
     "items": [
       {
         "q": "MCPEmails 是 IMAP MCP 服务器吗？",
-        "a": "是的。除了 Gmail 和 Outlook 之外，还有通用的 IMAP 和 SMTP 连接器，因此任何提供 IMAP 访问的邮箱都可以使用：你自己的域名、主机服务商或本地运营商的邮箱。只需填写一次服务器信息和应用密码，你的智能体就会通过 IMAP 读取邮件，并通过你自己的 SMTP 服务器发送。"
+        "a": "是的。除了 Gmail 和 Outlook，还有通用的 IMAP 和 SMTP 连接方式，所以任何开通了 IMAP 的邮箱都能用：QQ邮箱、网易163邮箱、自有域名邮箱、主机商提供的邮箱、本地运营商的邮箱。服务器信息和授权码（或应用专用密码）只需填写一次，之后智能体通过 IMAP 读取邮件，通过你自己的 SMTP 服务器发送。"
       },
       {
         "q": "一个智能体可以同时处理多个邮箱吗？",
-        "a": "可以。把每个邮箱连接到同一个账户，你的智能体就能通过同一个端点访问全部邮箱。它可以列出已连接的收件箱，为每个请求选择合适的那一个，并在同一次对话中在客服邮箱和个人邮箱之间切换。可连接的收件箱数量取决于你的套餐。"
+        "a": "可以。把每个邮箱都连接到同一个账户，智能体就能通过同一个服务器地址访问全部邮箱。它可以列出已连接的邮箱，为每个请求选择合适的邮箱，也可以在同一个对话里在客服邮箱和个人邮箱之间切换。能连接多少个邮箱，取决于你的套餐。"
       },
       {
-        "q": "如何在 Claude 或 ChatGPT 中添加邮件 MCP 连接器？",
-        "a": "在客户端设置中添加自定义连接器，将 https://mcpemails.com/api/mcp 粘贴为服务器 URL，然后批准登录。支持 OAuth 的客户端无需 API 密钥。同一个 URL 也适用于 Cursor、VS Code 和其他 MCP 客户端。"
+        "q": "怎样把邮件 MCP 连接器添加到 Claude 或 ChatGPT？",
+        "a": "在客户端的设置中添加自定义连接器，服务器地址填 https://mcpemails.com/api/mcp，然后登录并授权。支持 OAuth 的客户端不需要 API 密钥。同一个地址在 Cursor、VS Code 和其他 MCP 客户端中也能用。"
       },
       {
-        "q": "MCPEmails 在 ChatGPT 插件目录中吗？",
-        "a": "在。它以 Any Mailbox 的名称上架，发布者是 MCPEmails：{listingUrl}。在那里点击 Install plugin，登录 MCPEmails，然后选择 ChatGPT 可以访问的收件箱。它与自定义 MCP 服务器是同一个服务器，所以两者只需选一个。"
+        "q": "ChatGPT 的插件目录里有 MCPEmails 吗？",
+        "a": "有。它的上架名称是 Any Mailbox，发布者是 MCPEmails：{listingUrl}。在那里点击“Install plugin”，登录 MCPEmails，然后选择 ChatGPT 可以访问哪些邮箱。它和自定义 MCP 服务器是同一个服务器，两种方式用一种就够了。"
       },
       {
-        "q": "你们使用分析工具吗？",
-        "a": "我们统计访问量时不使用 Cookie。我们使用第一方 Cookie 了解网站改动对注册量的影响。"
+        "q": "你们使用统计分析工具吗？",
+        "a": "我们用不依赖 Cookie 的统计工具了解网站访问量，并用一个第一方 Cookie 了解网站改动对注册的影响。"
       },
       {
-        "q": "它支持哪些 AI 客户端？",
-        "a": "任何兼容 MCP 的客户端。我们是一个标准的 streamable-http MCP 服务器，支持 OAuth 2.1、DCR 和 PKCE，因此同一个收件箱可在 Claude、Cursor、VS Code、ChatGPT、Windsurf、n8n、Make、LibreChat 等中使用。粘贴一个端点 URL 即可连接，无需为每个应用重新搭建。"
+        "q": "支持哪些 AI 客户端？",
+        "a": "任何兼容 MCP 的客户端。我们是标准的 streamable-http MCP 服务器，支持 OAuth 2.1、DCR 和 PKCE，所以同一个邮箱可以在 Claude、Cursor、VS Code、ChatGPT、Windsurf、n8n、Make、LibreChat 等客户端中使用。粘贴一个服务器地址就能连接，不用为每个应用重新配置一套。"
       },
       {
-        "q": "我可以连接哪些邮箱服务商？",
-        "a": "通过 IMAP 和 Google 应用密码连接 Gmail 和 Google Workspace，通过 Microsoft 登录连接 Outlook 和 Microsoft 365（工作或学校账户可能需要其 IT 管理员先一次性批准该应用），通过应用专用密码连接 Fastmail（也可用 Fastmail 登录）、iCloud、Yahoo、Zoho 和 Yandex，以及通过通用 IMAP/SMTP 连接任何其他邮箱。"
+        "q": "可以连接哪些邮箱？",
+        "a": "QQ邮箱、网易163/126邮箱用授权码连接，腾讯企业邮箱和阿里邮箱用邮箱密码或客户端专用密码连接。Gmail 和 Google Workspace 通过 IMAP 加 Google 应用专用密码连接；Outlook 和 Microsoft 365 使用 Microsoft 登录（工作或学校账户可能需要 IT 管理员先批准一次这个应用）；Fastmail（也可以用 Fastmail 登录）、iCloud、Yahoo、Zoho 和 Yandex 使用应用专用密码；其他邮箱都可以用通用的 IMAP/SMTP 连接。Business 包含 10 个邮箱，可以付费增加。"
       },
       {
-        "q": "我的邮件会被存储在任何地方吗？",
-        "a": "MCPEmails 直接从服务商读取邮件，不会复制整个收件箱。定时发送或等待审批的邮件会加密暂存。跟进提醒、稍后处理和自动化日志也会保留部分邮件信息。"
+        "q": "我的邮件会存储在别的地方吗？",
+        "a": "MCPEmails 直接从你的邮箱服务商读取邮件，不会复制你的邮箱。定时发送和等待审批的邮件，我们会加密后暂时存储。跟进提醒、延后和自动化的运行记录也会保留邮件的部分信息。"
       },
       {
         "q": "真的免费吗？",
-        "a": "是的。免费版包含一个收件箱，每个自然月可进行 150 次邮件操作，前 3 天不计入，无需绑定银行卡。Personal 每月 $9 可连接 3 个收件箱，Pro 每月 $19 最多可连接 10 个。Business 支持团队使用和增购收件箱。"
+        "a": "是的。免费版包含一个邮箱，每个自然月 150 次邮件操作，前 3 天的操作不计数，不需要银行卡。Personal 每月 $9，包含 3 个邮箱；Pro 每月 $19，最多 10 个；Business 支持团队使用，并可以增加邮箱。"
       },
       {
-        "q": "AI 实际上能用我的收件箱做什么？",
-        "a": "读取和搜索邮件，发送、回复和转发真实邮件，安排稍后发送，以及整理你的收件箱：移动、复制、标记、归档和删除。二十九个基于操作的工具，让智能体在你的收件箱内完成整件事，而不只是起草。"
+        "q": "AI 到底能在我的邮箱里做什么？",
+        "a": "读取和搜索邮件，发送、回复和转发真实的邮件，定时发送，以及整理邮箱：移动、复制、标记、归档和删除。一共 29 个按操作划分的工具，智能体可以在邮箱里把事情做完，而不是只写一份草稿。"
       },
       {
-        "q": "我该如何连接收件箱？",
-        "a": "创建一个免费账户，连接你的邮箱（Gmail 使用 Google 应用密码，Outlook 用 Microsoft 登录，其他邮箱粘贴应用密码即可），然后将 https://mcpemails.com/api/mcp 填入你的 AI 客户端并授权。几分钟后，你的智能体就能用上这个收件箱。"
+        "q": "怎样连接邮箱？",
+        "a": "创建免费账户，连接你的邮箱（QQ邮箱、网易163邮箱填授权码，Gmail 用 Google 应用专用密码，Outlook 用 Microsoft 登录，其他邮箱粘贴应用专用密码），然后把 https://mcpemails.com/api/mcp 填到你的 AI 客户端中并授权。几分钟后，智能体就能用上这个邮箱。"
       },
       {
-        "q": "我可以自托管吗？",
-        "a": "可以。MCPEmails 采用 AGPL-3.0 开源，托管服务运行的正是你可以自己运行的同一个服务器。一个 docker-compose 栈能在约五分钟内，让完整的 MCP 服务器及其全部工具对接你自己的数据库运行，适用于任意 IMAP 或 SMTP 邮箱。Gmail 和 Outlook 登录（OAuth）以及控制台仍保留在托管套餐中。"
+        "q": "可以自托管吗？",
+        "a": "可以。MCPEmails 以 AGPL-3.0 许可证开源，托管服务运行的和你能自己运行的是同一个服务器。用一套 docker-compose 配置，大约五分钟就能让完整的 MCP 服务器和全部工具跑在你自己的数据库上，支持任何 IMAP 或 SMTP 邮箱。Gmail 和 Outlook 登录（OAuth）以及控制台只在托管服务中提供。"
       }
     ]
   },
   "footer": {
-    "tagline": "一个托管的 MCP 服务器，让 AI 智能体能够读取并发送你收件箱中的邮件，且从不存储它所读取的邮件。",
+    "tagline": "托管的 MCP 服务器，让 AI 智能体可以读取你的邮箱并用它发送邮件，读过的邮件从不存储。",
     "productHeading": "产品",
     "resourcesHeading": "资源",
     "companyHeading": "公司",
@@ -315,33 +315,33 @@
     "linkToolReference": "工具参考",
     "linkQuickstart": "快速开始",
     "linkOauth": "OAuth 连接",
-    "linkProviders": "服务商支持",
-    "linkReadOnly": "只读访问",
+    "linkProviders": "支持的邮箱服务商",
+    "linkReadOnly": "只读权限",
     "linkApiGuide": "开发者指南",
     "linkClients": "MCP 客户端设置",
     "linkWhatIsMcp": "什么是 MCP 邮件服务器？",
-    "linkAnyEmail": "将任意邮箱连接到 Claude 和 ChatGPT",
+    "linkAnyEmail": "把任意邮箱连接到 Claude 和 ChatGPT",
     "linkMultipleAccounts": "在 Claude 中使用多个 Gmail 账户",
-    "linkSettingsLookup": "查询 IMAP 和 SMTP 设置",
-    "linkPrivacy": "隐私",
-    "linkTerms": "条款",
-    "linkDpa": "数据处理协议",
+    "linkSettingsLookup": "IMAP 和 SMTP 设置查询",
+    "linkPrivacy": "隐私政策",
+    "linkTerms": "服务条款",
+    "linkDpa": "数据处理协议（DPA）",
     "linkWithdrawal": "在此撤回合同",
-    "linkCancel": "在此取消合同",
+    "linkCancel": "在此解除合同",
     "linkImpressum": "Impressum",
     "copyright": "© 2026 MCPEmails.",
-    "legal": "邮件实时获取，从不存储 · 凭据静态加密",
-    "legalEntity": "MCPEmails 由 Albretsen AS 运营，组织机构号 938 702 373，地址：Håsteins gate 9, 5160 Laksevåg, 挪威。",
-    "contactLabel": "联系",
-    "mcpLabel": "MCP 端点",
+    "legal": "邮件实时读取，从不存储 · 登录凭据静态加密",
+    "legalEntity": "MCPEmails 是 Albretsen AS 提供的服务。组织机构编号 938 702 373，地址：Håsteins gate 9, 5160 Laksevåg, Norway（挪威）。",
+    "contactLabel": "联系方式",
+    "mcpLabel": "MCP 服务器地址",
     "copy": "复制",
     "copied": "已复制",
-    "copyAria": "复制{label}",
-    "linkAbout": "关于",
+    "copyAria": "复制 {label}",
+    "linkAbout": "关于我们",
     "linkSecurity": "安全",
     "linkTrust": "信任中心",
     "linkStatus": "服务状态",
-    "linkHelp": "帮助与支持",
+    "linkHelp": "帮助与客服",
     "linkSelfHost": "自托管",
     "linkFounders": "面向创始人",
     "linkBusiness": "面向企业",
@@ -363,24 +363,24 @@
   },
   "preview": {
     "eyebrow": "产品预览",
-    "title": "一目了然地查看你的全部 MCP 运行情况。",
-    "sub": "为每个已连接的收件箱、API 密钥和工具调用提供实时仪表板，让你随时掌握智能体的动向。",
+    "title": "MCP 的运行情况，一眼看清。",
+    "sub": "实时控制台显示每个已连接的邮箱、每个 API 密钥和每次工具调用，智能体在做什么，你随时都知道。",
     "mock": {
       "nav": {
         "overview": "概览",
-        "inboxes": "收件箱",
+        "inboxes": "邮箱",
         "apiKeys": "API 密钥",
         "usage": "用量"
       },
       "stats": {
-        "inboxes": "已连接收件箱",
+        "inboxes": "已连接邮箱",
         "calls": "MCP 调用（30 天）",
-        "avgResponse": "平均响应",
+        "avgResponse": "平均响应时间",
         "plan": "套餐"
       },
       "userPlan": "Pro 套餐",
       "title": "概览",
-      "subtitle": "实时查看已连接的收件箱和 MCP 流量。",
+      "subtitle": "实时查看已连接的邮箱和 MCP 调用情况。",
       "recentActivity": "最近活动",
       "justNow": "刚刚",
       "secondsAgo": "{count} 秒前",
@@ -388,7 +388,7 @@
     }
   },
   "referralBanner": {
-    "text": "一位好友邀请你使用 MCPEmails。你的第二个付费月免费。",
+    "text": "有朋友邀请你使用 MCPEmails。你的第二个付费月免费。",
     "close": "关闭"
   }
 }
