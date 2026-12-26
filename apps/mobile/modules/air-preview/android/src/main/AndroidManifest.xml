@@ -11,11 +11,6 @@
     <activity android:name=".ApprovalReviewActivity"
       android:exported="false" android:noHistory="true"
       android:theme="@android:style/Theme.NoDisplay" />
-    <activity
-      android:name="expo.modules.airpreview.PdfPreviewActivity"
-      android:exported="false"
-      android:noHistory="true"
-      android:theme="@android:style/Theme.Material.NoActionBar"/>
     <provider
       android:name="expo.modules.airpreview.PreviewProvider"
       android:authorities="${applicationId}.airpreview"

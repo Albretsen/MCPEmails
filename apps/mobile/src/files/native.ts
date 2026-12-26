@@ -5,22 +5,24 @@ export type ViewerFile = { name: string; uri: string | null;
   type: 'picture' | 'pdf' | 'page';
   /** iOS: the view the file opens out of. */
   tag: number | null };
-/** What the viewer says on Android. iOS has its own words. */
-export type ViewerWords = { close: string; share: string; position: string; failed: string; bigger: string; smaller: string };
+/** Colors and words for the viewer on Android. iOS lends the app its own. */
+export type Look = Record<'dark' | 'ink' | 'muted' | 'page' | 'close' | 'share' | 'position' | 'failed' | 'bigger' | 'smaller', string>;
 
 type Module = {
   /** iOS: the file can't be read while the phone is locked. */
   keepPrivate?(uri: string): void;
   canShow?(uri: string): Promise<boolean>;
-  /** A file without an address shows as loading until `setViewerFile` gives it one. */
-  openViewer?(files: ViewerFile[], index: number, words: ViewerWords, dark: boolean): Promise<boolean>;
+  /** A file without an address shows as loading until `setViewerFile` gives it one.
+   * `stays`: whether it is still open when somebody comes back to the app. */
+  openViewer?(files: ViewerFile[], index: number, stays: boolean, look: Look): Promise<boolean>;
   setViewerFile?(index: number, uri: string): Promise<void>;
   closeViewer?(): Promise<void>;
   /** The share sheet. `tag`: what it points at on an iPad. */
-  shareFile?(uri: string, type: string, tag: number | null): Promise<boolean>;
+  shareFile?(uri: string, type: string, stays: boolean, tag: number | null): Promise<boolean>;
   /** Android: an app that can show it. False when the phone has none. */
   openElsewhere?(uri: string, type: string): Promise<boolean>;
-  addListener(name: 'onFilePage', listener: (event: { index: number }) => void): { remove(): void };
+  addListener(name: 'onFilePage' | 'onFileShare', listener: (event: { index: number }) => void): { remove(): void };
+  /** Somebody closed it, or left the app. Not after `closeViewer`. */
   addListener(name: 'onFilesClosed', listener: () => void): { remove(): void };
 };
 // Missing parts belong to a development client from before this viewer.

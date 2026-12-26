@@ -1,6 +1,7 @@
 import { type ComponentRef, useContext, useLayoutEffect, useRef, useState } from 'react';
-import { findNodeHandle, Platform, type View } from 'react-native';
+import { AppState, findNodeHandle, Platform, type View } from 'react-native';
 import { useAttention } from '../attention/theme';
+import { Account } from '../auth/Account';
 import { t } from '../i18n/index.ts';
 import { showAlert } from '../ui/alert';
 import { useCover } from '../ui/covered';
@@ -25,6 +26,8 @@ export function useFiles(files: FileItem[], changed?: () => void) {
   const last = useRef<string>(undefined);
   const [viewing, setViewing] = useState(false);
   useCover(viewing);
+  // The viewer and the share sheet lie above the app lock. With one they are closed as soon as the app is left.
+  const stays = useContext(Account)?.locks === false;
 
   const onTop = useOnTop();
   const overlaid = useContext(Overlaid);
@@ -46,7 +49,7 @@ export function useFiles(files: FileItem[], changed?: () => void) {
       { text: t('Open in…'), onPress: async () => {
         const uri = await loader.load(file, signal);
         if (signal.aborted) return;
-        if (uri) void native?.shareFile?.(uri, mimeOf(file.name), tag(file)).catch(() => {});
+        if (uri) void native?.shareFile?.(uri, mimeOf(file.name), stays, tag(file)).catch(() => {});
         else failed(file);
       } },
     ]);
@@ -70,7 +73,7 @@ export function useFiles(files: FileItem[], changed?: () => void) {
     last.current = key;
     const uri = await loader.load(file, signal);
     // Left, or another file was tapped since.
-    if (signal.aborted || last.current !== key) return;
+    if (signal.aborted || last.current !== key || AppState.currentState === 'background') return;
     last.current = undefined;
     if (!uri) return failed(file);
     if (!inside) {
@@ -81,7 +84,7 @@ export function useFiles(files: FileItem[], changed?: () => void) {
     const all = files.filter(item => showsInside(item.name, Platform.OS) && (item.uri || item.load));
     setViewing(true);
     const shown = await openViewer(all, Math.max(0, all.findIndex(item => item.key === key)), uri, {
-      colors: { ink: air.ink, page: air.paper, dark: air.dark }, load: loader.load, tag, failed, closed: () => setViewing(false), signal,
+      colors: air, stays, load: loader.load, tag, failed, closed: () => setViewing(false), signal,
     });
     if (shown) return;
     setViewing(false);

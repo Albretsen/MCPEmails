@@ -294,7 +294,7 @@ function WorkspaceHome({ auth: account, switchAccount, onReady, consent, ready, 
     });
     return () => { subscription.remove(); assistant.reset(); };
   }, [assistant]);
-  return <Account.Provider value={{ request: auth.request, signOut: auth.signOut }}>
+  return <Account.Provider value={{ request: auth.request, signOut: auth.signOut, locks: auth.lockEnabled }}>
     <AssistantCache.Provider value={assistant}>
       <Dashboard {...home} joined={joined} consent={consent} onReady={onReady} auth={auth} switchAccount={switchAccount}
         loading={returning && <View style={{ flex: 1, justifyContent: 'center', backgroundColor: air.page }}>

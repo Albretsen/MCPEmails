@@ -3,12 +3,12 @@ import { Platform } from 'react-native';
 import { locale, t } from '../i18n/index.ts';
 import { pageCopy, textCopy, textPage } from './copy.ts';
 import { besideFile } from './folder';
-import { ending, kindOf } from './kind.ts';
+import { ending, kindOf, mimeOf } from './kind.ts';
 import type { FileItem } from './loader.ts';
 import { storedName } from './names.ts';
 import { native, type ViewerFile } from './native';
 
-export type Colors = { ink: string; page: string; dark: boolean };
+export type Colors = { ink: string; muted: string; page: string; dark: boolean };
 /** A text or a page is read into memory once. Longer ones are for a real reader. */
 const readable = 10 * 1024 * 1024;
 
@@ -30,6 +30,8 @@ async function shown({ name }: FileItem, uri: string, { ink, page }: Colors): Pr
 
 type Reading = {
   colors: Colors;
+  /** It may still be open when somebody comes back to the app. */
+  stays: boolean;
   /** Where the file is on the phone, after fetching it. */
   load: (file: FileItem, signal: AbortSignal) => Promise<string | undefined>;
   /** The view a file opens out of. */
@@ -44,7 +46,7 @@ type Reading = {
 const small = 5 * 1024 * 1024;
 
 /** Shows `files`, starting at one that is on the phone already. `false`: it can't be shown. */
-export async function openViewer(files: FileItem[], start: number, uri: string, { colors, load, tag, failed, closed, signal }: Reading) {
+export async function openViewer(files: FileItem[], start: number, uri: string, { colors, stays, load, tag, failed, closed, signal }: Reading) {
   const first = await shown(files[start], uri, colors).catch(() => undefined);
   if (signal.aborted) return true;
   if (!first || !native?.openViewer) return false;
@@ -53,6 +55,7 @@ export async function openViewer(files: FileItem[], start: number, uri: string, 
   const given = new Set([start]);
   const events = [
     native.addListener('onFilePage', ({ index }) => { void turn(index); }),
+    native.addListener('onFileShare', ({ index }) => { void share(files[index]); }),
     native.addListener('onFilesClosed', end),
   ];
   function end() {
@@ -65,6 +68,11 @@ export async function openViewer(files: FileItem[], start: number, uri: string, 
   function close() {
     void native?.closeViewer?.().catch(() => {});
     end();
+  }
+  /** The button of the viewer on Android. The file itself goes out, not the safe copy of it. */
+  async function share(file: FileItem) {
+    const there = await load(file, reading.signal);
+    if (there && !reading.signal.aborted) void native?.shareFile?.(there, mimeOf(file.name), stays, null).catch(() => {});
   }
   /** False when there is nothing to show for it. */
   async function give(index: number) {
@@ -97,9 +105,10 @@ export async function openViewer(files: FileItem[], start: number, uri: string, 
     const kind = kindOf(file.name);
     return { name: file.name, uri: index === start ? first : null, tag: tag(file), type: kind === 'picture' || kind === 'pdf' ? kind : 'page' };
   });
-  const words = { close: t('Close'), share: t('Share'), position: t('{index} of {count}'), failed: t('This file can’t be shown here'),
-    bigger: t('Zoom in'), smaller: t('Zoom out') };
-  if (!await native.openViewer(list, start, words, colors.dark).catch(() => false)) {
+  const { dark, ink, muted, page } = colors;
+  const look = { dark: String(dark), ink, muted, page, close: t('Close'), share: t('Share'), position: t('{index} of {count}'),
+    failed: t('This file can’t be shown here'), bigger: t('Zoom in'), smaller: t('Zoom out') };
+  if (!await native.openViewer(list, start, stays, look).catch(() => false)) {
     end();
     return signal.aborted;
   }
