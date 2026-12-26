@@ -24,5 +24,5 @@ export default {
   "This contact has no email address.": ["Denne kontakten har ingen e-postadresse.","Este contacto no tiene dirección de correo.","Ce contact n’a pas d’adresse e-mail.","此联系人没有邮箱地址。","Dieser Kontakt hat keine E-Mail-Adresse.","Este contato não tem endereço de e-mail.","この連絡先にはメールアドレスがありません。","Questo contatto non ha un indirizzo email.","이 연락처에는 이메일 주소가 없습니다."],
   "In 1 hour": ["Om 1 time","En 1 hora","Dans 1 heure","1 小时后","In 1 Stunde","Em 1 hora","1時間後","Tra 1 ora","1시간 후"],
   "This evening": ["I kveld","Esta tarde","Ce soir","今晚","Heute Abend","Hoje à noite","今晩","Stasera","오늘 저녁"],
-  "Pick a date and time": ["Velg dato og klokkeslett","Elegir fecha y hora","Choisir la date et l’heure","选择日期和时间","Datum und Uhrzeit wählen","Escolher data e hora","日時を選ぶ","Scegli data e ora","날짜와 시간 선택"],
+  "Choose a date and time": ["Velg dato og klokkeslett","Elegir fecha y hora","Choisir la date et l’heure","选择日期和时间","Datum und Uhrzeit wählen","Escolher data e hora","日時を選ぶ","Scegli data e ora","날짜와 시간 선택"],
 } as Record<string, readonly string[]>;

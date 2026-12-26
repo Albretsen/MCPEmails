@@ -107,8 +107,8 @@ Approve and Reject happen at the tap. Nobody is asked “Approve?” and nobody 
 ### When a request runs out
 
 - The heading says **Expires in 3 h** beside the time, amber in the last hour.
-- At the end the buttons give way to a note and **Request approval again** (`src/approval/Expired.tsx`). The same page then shows the new request, ready to approve. A send time that has passed becomes tomorrow at 09:00, and the page says so.
-- Somebody who is editing keeps the sheet and every word. **Request approval again** puts the request back up and saves the changes to it, as one step. If that fails, the text is still there.
+- At the end the buttons give way to a note and **Ask for approval again** (`src/approval/Expired.tsx`). The same page then shows the new request, ready to approve. A send time that has passed becomes tomorrow at 09:00, and the page says so.
+- Somebody who is editing keeps the sheet and every word. **Ask for approval again** puts the request back up and saves the changes to it, as one step. If that fails, the text is still there.
 - An expired request is never approved: there is no button and no swipe for it, and the server refuses it.
 
 ### Several at once

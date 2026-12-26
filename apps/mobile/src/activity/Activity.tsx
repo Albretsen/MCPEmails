@@ -137,7 +137,7 @@ export function ActivityDetail({ entry: opened, back, reconnect, ...manage }: Ma
     </View>
     <StorySteps steps={stepsOf(story, now)} tone={status.tone} now={now} />
     {data.canWrite && box && inboxState(data, box) === 'attention' && (entry.status === 'failed' || entry.canRenew) && <Section
-      note={entry.canRenew ? t('Reconnect this inbox before you request approval again.') : status.state === 'failed' ? t('Reconnect this inbox before you try again.') : undefined}>
+      note={entry.canRenew ? t('Reconnect this inbox before you ask for approval again.') : status.state === 'failed' ? t('Reconnect this inbox before you try again.') : undefined}>
       <Row title={t('Reconnect inbox')} detail={box.email} onPress={reconnect} id="activity-reconnect" disabled={stale} icon={<Unlinked />} />
     </Section>}
     {(waiting || renewing(entry) || main || error) && <View style={s.main}>

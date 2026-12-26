@@ -149,7 +149,7 @@ export function ProviderSignIn({
         {registration ? (
           <>
             {(testLogin || (canRegister && auth?.methods?.email)) && (
-              <Action label={testLogin || nativeEmail ? t("Sign up with email") : t("Sign up with email in browser")}
+              <Action label={testLogin || nativeEmail ? t("Create account with email") : t("Create account in your browser")}
                 testID="register-email" secondary disabled={busy} busy={opening} onPress={testLogin ?? registerByEmail} />
             )}
             {!testLogin && !nativeEmail && canRegister && auth?.methods?.email && (
@@ -165,12 +165,12 @@ export function ProviderSignIn({
         ) : (
           <>
             {(testLogin || auth?.methods?.email) && (
-              <Touch accessibilityRole="button" accessibilityLabel={t("Use password")} testID="password-sign-in"
+              <Touch accessibilityRole="button" accessibilityLabel={t("Sign in with password")} testID="password-sign-in"
                 disabled={busy || (!testLogin && (!auth || !openPassword))}
                 style={[styles.password, { backgroundColor: air.dark ? '#ffffff1c' : '#ffffffd9' }, busy && styles.disabled]}
                 onPress={testLogin ?? (() => { auth?.clearError(); openPassword?.(); })}>
                 <SymbolView name={{ ios: 'key', android: 'key' }} size={19} tintColor={air.blue} />
-                <Words beside={124} page={SKY_PAGE} style={[styles.link, { color: air.blue }]}>{t("Use password")}</Words>
+                <Words beside={124} page={SKY_PAGE} style={[styles.link, { color: air.blue }]}>{t("Sign in with password")}</Words>
               </Touch>
             )}
             {canRegister && openRegistration && (

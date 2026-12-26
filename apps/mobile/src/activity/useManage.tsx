@@ -24,7 +24,7 @@ export type Offered = RowAction & { operation: Operation; /** Under a swiped row
 
 const again = { ios: 'arrow.clockwise', android: 'refresh' } as const;
 const faces: Record<Operation, Pick<Offered, 'label' | 'short' | 'icon' | 'kind'>> = {
-  renew: { label: t('Request approval again'), short: t('Ask again'), icon: again, kind: 'main' },
+  renew: { label: t('Ask for approval again'), short: t('Ask again'), icon: again, kind: 'main' },
   retry: { label: t('Try again'), icon: again, kind: 'main' },
   reschedule: { label: t('Change time'), icon: { ios: 'calendar', android: 'calendar_today' } },
   cancel: { label: t('Cancel send'), icon: { ios: 'xmark.circle', android: 'cancel' }, kind: 'destructive' },

@@ -146,8 +146,8 @@ export type Problem = [title: string, message: string, renew?: string];
 /** The editor stays open after each of these, or opens again, with everything the person typed. */
 export function unsavedMessage(why: Unsaved): Problem {
   switch (why) {
-    case 'expired': return [t('This request expired'), t('Request approval again to keep your changes. You can then look at it once more before you approve.'),
-      t('Request approval again')];
+    case 'expired': return [t('This request expired'), t('Ask for approval again to keep your changes. You can then look at it once more before you approve.'),
+      t('Ask for approval again')];
     case 'changed': return [t('Your changes aren’t saved yet'), t('The email changed in the meantime. Save again to use your text, or close the editor to see the latest version.')];
     case 'replaced': return [t('This request changed'), t('Your text can’t be added to the new version. Copy it if you need it, then close the editor to see the latest version.')];
     case 'gone': return [t('This request is no longer waiting'), t('Your changes weren’t saved. Your text is still here if you want to copy it.')];

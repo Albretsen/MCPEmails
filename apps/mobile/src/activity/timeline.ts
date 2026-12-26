@@ -79,7 +79,7 @@ export function statusOf({ entry, requests }: Pick<Story, 'entry' | 'requests'>,
     case 'approved': return { state, text: t('Approved'), tone: 'green' };
     case 'scheduled': return { state, text: entry.sendAt ? scheduledFor(entry.sendAt, now) : t('Scheduled'), tone: 'blue' };
     case 'sending': return { state, text: t('Sending…'), tone: 'blue' };
-    case 'again': return { state, text: t('Requested again'), tone: 'blue' };
+    case 'again': return { state, text: t('Asked again'), tone: 'blue' };
     case 'expired': return { state, text: t('Expired'), tone: 'amber' };
     // Red and "Not sent" would invite sending it again.
     case 'unconfirmed': return { state, text: t('Not confirmed as sent'), tone: 'amber' };
@@ -98,7 +98,7 @@ export type Step = { state: State | 'asked'; text: string; at?: string };
 export function stepsOf({ requests, sends, entry }: Story, now = new Date()): Step[] {
   const steps: Step[] = [];
   requests.forEach((row, index) => {
-    steps.push(index ? { state: 'again', text: t('Requested again'), at: row.createdAt }
+    steps.push(index ? { state: 'again', text: t('Asked again'), at: row.createdAt }
       : { state: 'asked', text: row.assistant ? t('Asked by {name}', { name: row.assistant }) : t('Asked for approval'), at: row.createdAt });
     const by = row.actor && { name: personIn(row.actor) };
     const at = row.updatedAt;
@@ -108,7 +108,7 @@ export function stepsOf({ requests, sends, entry }: Story, now = new Date()): St
     else steps.push({ state: 'approved', text: by ? t('Approved by {name}', by) : t('Approved'), at });
   });
   // The new request is still waiting, or too long ago to be here.
-  if (entry.status === 'expired' && entry.renewedAs) steps.push({ state: 'again', text: t('Requested again') });
+  if (entry.status === 'expired' && entry.renewedAs) steps.push({ state: 'again', text: t('Asked again') });
   for (const row of sends) {
     const { state, text } = statusOf({ entry: row, requests }, now);
     const chosen = planned(row, requests);

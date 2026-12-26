@@ -23,7 +23,7 @@ export function helpArticles(ios: boolean): ArticleGroup[] {
   const approve = t('Approve & send');
   const reject = t('Reject');
   const edit = t('Edit');
-  const renew = t('Request approval again');
+  const renew = t('Ask for approval again');
   const subject = t('Show the subject');
   const connect = t('Connect an inbox');
   const showSubject = t('Turn on “{subject}” under “{notifications}” to see right away what each email is about.', { subject, notifications });
@@ -181,8 +181,8 @@ export function helpArticles(ios: boolean): ArticleGroup[] {
         title: t('I can’t sign in'),
         summary: t('Use the same email address, Google or Apple account as when you signed up.'),
         steps: [
-          t('Signed up with a password? Tap “{password}”.', { password: t('Use password') }),
-          t('Forgot it? Tap “{forgot}”, then “{request}”.', { forgot: t('Forgot password?'), request: t('Continue in browser') }),
+          t('Signed up with a password? Tap “{password}”.', { password: t('Sign in with password') }),
+          t('Forgot it? Tap “{forgot}”, then “{request}”.', { forgot: t('Forgot password?'), request: t('Continue in your browser') }),
           t('Open the link from the email in that same browser, on this phone, and choose a new password.'),
           t('Return to the app and sign in with the new password.'),
         ],

@@ -351,7 +351,7 @@ function AccountNavigation({ auth, guide, exitPreview, air, base, onTestComplete
         <Stack.Screen name="Settings" options={{ title: t('Settings') }}>
           {({ navigation }) => (
             <Settings auth={auth} setup={guide ? {
-              label: completed ? t('Revisit setup') : setup.step === 'mailbox' ? t('Set up your account') : t('Resume setup'),
+              label: completed ? t('Set up again') : setup.step === 'mailbox' ? t('Set up your account') : t('Resume setup'),
               open: () => openSetup(navigation),
             } : undefined} exitPreview={exitPreview ?? navigation.goBack} />
           )}

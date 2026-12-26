@@ -28,7 +28,7 @@ test('an email looks at once as it will, and goes back when that is undone or re
   let told = 0;
   const stop = made.subscribe(() => { told++; });
   assert.equal(withChanges(account, made.get()), account);
-  for (const [entry, action, text] of [[send, 'cancel', 'Cancelled'], [failed, 'retry', 'Sending…'], [expired, 'renew', 'Requested again']] as const) {
+  for (const [entry, action, text] of [[send, 'cancel', 'Cancelled'], [failed, 'retry', 'Sending…'], [expired, 'renew', 'Asked again']] as const) {
     made.set(entry, after(command(entry, action)), 1);
     const shown = withChanges(account, made.get()).activity!.filter(row => row.id === entry.id);
     assert.deepEqual(texts(data(shown)), [text]);

@@ -135,7 +135,7 @@ export function Feed({ data, settings, selecting, open, refresh, refreshing, sta
       {!empty.connected && access === 'restricted' &&
         <Text style={[s.help, { color: air.body }]}>{t('Ask a workspace owner or admin to connect an inbox.')}</Text>}
       {!empty.connected && access === 'unknown' &&
-        <Action secondary label={t('Check inbox access')} testID="retry-inbox-access" onPress={refresh} />}
+        <Action secondary label={t('Check again')} testID="retry-inbox-access" onPress={refresh} />}
       {!empty.connected && connect && <>
         <Text style={[s.help, { color: air.body }]}>{t('Review emails from your assistant here before they’re sent.')}</Text>
         <Action label={t('Connect an inbox')} testID="connect-inbox" busy={opening} onPress={connect} />

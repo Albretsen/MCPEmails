@@ -223,7 +223,7 @@ function CredentialsForm({
               }} />
           )}
           {afterBrowserSignup && openRegistration && !auth.automatic && (
-            <Action testID="resume-email-signup" label={t("Resume signup in browser")} secondary disabled={busy} busy={opening}
+            <Action testID="resume-email-signup" label={t("Continue in your browser")} secondary disabled={busy} busy={opening}
               onPress={resumeSignup} />
           )}
           {afterBrowserSignup && onSignIn && (

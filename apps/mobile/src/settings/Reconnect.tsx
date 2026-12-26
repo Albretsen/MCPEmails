@@ -42,7 +42,7 @@ export function Reconnect({ auth, box, item, data, stale, saving, refresh, back,
   return <Page refresh={refresh} waiting={stale}>
     <Section label={t('Inbox disconnected')} note={data.noDelivery
       ? t('Restore this test inbox without connecting a real email account.')
-      : t('Check the address in your browser and select Reconnect. Close the browser when you’re done.')}>
+      : t('Check the address in your browser and tap Reconnect. Come back here when you’re done.')}>
       <Row title={box.email} icon={<Unlinked />}
         detail={t('MCPEmails can’t sign in to this inbox. Your assistant can’t read or send from it.')} />
     </Section>

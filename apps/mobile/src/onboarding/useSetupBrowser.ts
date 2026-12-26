@@ -78,7 +78,7 @@ export function useSetupBrowser(auth: ReturnType<typeof useAuth>, workspaceId: s
       if (!current() || dismissed) return;
       if (!opened) showAlert(t('Couldn’t open setup'), t('Check your connection and try again.'), [
         { text: t('Cancel'), style: 'cancel' }, { text: t('Try again'), onPress: () => void present() },
-        ...(assistant && !externalAssistant ? [{ text: t('Open in external browser'), onPress: () => { if (current()) start('assistant', focused, true, assistantClient); } }] : []),
+        ...(assistant && !externalAssistant ? [{ text: t('Open in your browser'), onPress: () => { if (current()) start('assistant', focused, true, assistantClient); } }] : []),
       ]);
     }
     void present();

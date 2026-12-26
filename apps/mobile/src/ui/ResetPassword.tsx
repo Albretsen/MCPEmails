@@ -97,7 +97,7 @@ export function ResetPassword({ auth, address, onOpen, onDone }: Props) {
       />
       <ErrorText id="auth-notice" message={problem?.field ? null : problem?.message} />
       {opened && <Action testID="recovery-sign-in" label={t('Back to sign in')} onPress={onDone} disabled={busy} />}
-      <Action testID="request-password-reset" label={opened ? t('Open browser again') : t('Continue in browser')}
+      <Action testID="request-password-reset" label={opened ? t('Open browser again') : t('Continue in your browser')}
         secondary={opened} busy={busy} onPress={open} />
     </Page>
   );

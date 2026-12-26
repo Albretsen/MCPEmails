@@ -44,7 +44,6 @@ export default {
   "Exit preview": ["Avslutt forhåndsvisning","Salir de la vista previa","Quitter l’aperçu","退出预览","Vorschau beenden","Sair da prévia","プレビュー終了","Esci dall’anteprima","미리보기 종료"],
   "Go back": ["Tilbake","Volver","Retour","返回","Zurück","Voltar","戻る","Indietro","뒤로"],
   "Opening…": ["Åpner…","Abriendo…","Ouverture…","正在打开…","Wird geöffnet…","Abrindo…","開いています…","Apertura…","여는 중…"],
-  "Open in external browser": ["Åpne i ekstern nettleser","Abrir en navegador externo","Ouvrir dans un navigateur externe","在外部浏览器打开","Im externen Browser öffnen","Abrir em navegador externo","外部ブラウザで開く","Apri in browser esterno","외부 브라우저에서 열기"],
   "Back": ["Tilbake","Atrás","Retour","返回","Zurück","Voltar","戻る","Indietro","뒤로"],
   "Dismiss notification": ["Lukk varsel","Descartar notificación","Ignorer la notification","关闭通知","Benachrichtigung schließen","Dispensar notificação","通知を閉じる","Chiudi notifica","알림 닫기"],
   "Friday’s design review": ["Designmøte på fredag","Revisión de diseño del viernes","Revue graphique de vendredi","周五设计评审","Designbesprechung am Freitag","Revisão de design de sexta","金曜のデザイン確認","Revisione di venerdì","금요일 디자인 검토"],

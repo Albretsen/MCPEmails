@@ -482,7 +482,7 @@ export function Dashboard({ auth, workspace, joined, guide, switchAccount, onRea
           AccessibilityInfo.announceForAccessibility(practiceReceipt(decision));
         }} />}
       </Stack.Screen>
-      <Stack.Screen name="ApprovalSetup" options={{ title: t('Approval setup') }} listeners={{ beforeRemove: () => setPracticed(undefined) }}>
+      <Stack.Screen name="ApprovalSetup" options={{ title: t('Set up approvals') }} listeners={{ beforeRemove: () => setPracticed(undefined) }}>
         {({ navigation }) => live ? <ApprovalSetup auth={auth} store={{ ...state, data }} {...{ refresh, refreshing }}
           practice={{ open: () => navigation.navigate('Practice'), answer: practiced }}
           connect={canConnect ? () => browser.start('inbox', navigation.isFocused) : undefined}

@@ -144,7 +144,7 @@ function SettingsRoot({ store, open, onExit, scenarios, auth, setup, switchAccou
     {live && <ErrorText message={auth.error} />}
     <Section>
       <HelpRow open={open} />
-      {setup && !setup.resumed && <Row id="settings-practice" title={t('Approval setup')} detail={t('Inboxes, assistants and notifications')} onPress={setup.practice}
+      {setup && !setup.resumed && <Row id="settings-practice" title={t('Set up approvals')} detail={t('Inboxes, assistants and notifications')} onPress={setup.practice}
         icon={<Mark name={{ ios: 'checkmark.circle', android: 'check_circle' }} />} />}
     </Section>
     {live && setup && <WebSettings auth={auth} workspaceId={data.workspaceId} refresh={retry} />}

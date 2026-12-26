@@ -38,7 +38,7 @@ export function Choices({ choose }: { choose: (scenario: Scenario) => void }) {
     {!narrow && <Wisps dark={air.dark} />}
     <View style={styles.intro}>
       <Words beside={40} page={540} accessibilityRole="header" style={[styles.title, { color: air.ink }]}>{t("What should your assistant do?")}</Words>
-      <Text style={[styles.explanation, { color: air.body }]}>{t("Pick an example. No inbox needed.")}</Text>
+      <Text style={[styles.explanation, { color: air.body }]}>{t("Choose an example. No inbox needed.")}</Text>
     </View>
     <View style={styles.options}>
       {scenarios.map(item => (

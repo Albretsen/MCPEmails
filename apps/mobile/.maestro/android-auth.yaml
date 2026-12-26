@@ -72,7 +72,7 @@ env:
     id: setup-later
 - tapOn:
     id: open-settings
-- assertVisible: "Revisit setup"
+- assertVisible: "Set up again"
 - tapOn:
     id: sign-out
 - tapOn:

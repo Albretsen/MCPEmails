@@ -166,7 +166,7 @@ export function Setup({ auth, browser, store, workspaceId, canConnect = true, st
           {suggestion ? <Action label={t('Share prompt')} testID="setup-share-goal" onPress={() => void share(suggestion)} />
             : practice && !practice.answer ? <Action label={t('Try a practice request')} testID="setup-practice" onPress={practice.open} />
               : <Action label={leave} testID="setup-finish" onPress={finish} />}
-          {!!failed && <Text accessibilityLiveRegion="polite" style={[s.hint, { color: air.body }]}>{t('Select the prompt above to copy it.')}</Text>}
+          {!!failed && <Text accessibilityLiveRegion="polite" style={[s.hint, { color: air.body }]}>{t('Hold the prompt to copy it.')}</Text>}
           <Section>
             {inboxes && openSettings
               ? <Row id="setup-inboxes" title={inboxes.title} detail={inboxes.text} onPress={() => openSettings(inboxes.page)}
@@ -183,8 +183,8 @@ export function Setup({ auth, browser, store, workspaceId, canConnect = true, st
           <Words beside={88} page={540} style={[s.label, { color: air.ink }]}>{t('Check assistant access')}</Words>
           <Text style={[s.instruction, { color: air.body }]}>{t('Ask {name} after connecting your inbox.', { name: assistant === 'Other' ? t('your assistant') : assistant })}</Text>
           <Text selectable style={[s.instruction, { color: air.ink }]}>“{testPrompt}”</Text>
-          <TextButton testID="setup-share-prompt" label={t('Copy or share prompt')} onPress={() => void share(testPrompt)} />
-          {!!failed && <Text accessibilityLiveRegion="polite" style={[s.instruction, { color: air.body }]}>{t('Touch and hold the prompt to copy it.')}</Text>}
+          <TextButton testID="setup-share-prompt" label={t('Share prompt')} onPress={() => void share(testPrompt)} />
+          {!!failed && <Text accessibilityLiveRegion="polite" style={[s.instruction, { color: air.body }]}>{t('Hold the prompt to copy it.')}</Text>}
         </View>}
         <View style={s.actions}>
           {live && step !== 'approvals' && <>
