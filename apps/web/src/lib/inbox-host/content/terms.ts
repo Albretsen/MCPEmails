@@ -50,7 +50,8 @@ export function termsBody(): Html {
 <p>We may investigate a suspected breach of this section. If we find one, we may suspend or close the account, end the access of single apps or mailboxes, and report the matter to the authorities where the law requires it or where it is needed to protect others.</p>
 
 <h2 id="limits">5. Fair use</h2>
-<p>To keep the service stable for everyone, we limit how many requests an account can make in a period, and we may take other reasonable technical measures against abuse. These limits are set well above ordinary use. We may change them for the future.</p>
+<p>A free MCPEmails account includes one mailbox and a monthly usage allowance. Paid plans include more mailboxes and use. The <a href="https://mcpemails.com/pricing">MCPEmails pricing page</a> describes them.</p>
+<p>Separate technical limits protect the service. To keep it stable for everyone, we limit how many requests an account can make in a period, and we may take other reasonable technical measures against abuse. We may change them for the future.</p>
 
 <h2 id="payment">6. Payment</h2>
 <p>Nothing on this site asks for a payment. If your MCPEmails account has a paid subscription, the fees, renewals, cancellation and refund rules you agreed to when you bought it apply to that subscription. Using this connector does not change them.</p>

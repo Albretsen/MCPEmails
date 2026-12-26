@@ -30,10 +30,10 @@ import { INBOX_SCOPES, type InboxScope } from '../../../../../supabase/functions
 const READ = 'read:email';
 
 const PERMISSIONS: Record<InboxScope, { title: string; detail: string; risky?: boolean }> = {
-  'read:email': { title: 'Read and search mail', detail: 'Always on.' },
-  'manage:drafts': { title: 'Write drafts', detail: 'Read, write, change and delete drafts. Nothing is sent.' },
-  'manage:folders': { title: 'Organize mail and folders', detail: 'Move, copy, mark and archive messages. Create, rename and delete folders. A folder that holds mail also needs Delete mail.' },
-  'send:email': { title: 'Send mail as you', detail: 'Messages leave from your address and cannot be taken back.', risky: true },
+  'read:email': { title: 'Read mail', detail: 'List, search and read messages. Always on.' },
+  'manage:drafts': { title: 'Manage drafts', detail: 'Read, write, change and delete drafts. Nothing is sent.' },
+  'manage:folders': { title: 'Organize mail', detail: 'Move, copy, mark and archive messages. Create, rename and delete folders. A folder that holds mail also needs Delete mail.' },
+  'send:email': { title: 'Send mail', detail: 'Messages leave from your address and cannot be taken back.', risky: true },
   'delete:email': { title: 'Delete mail', detail: 'Moves messages to Trash or erases them. Off until you tick it. Without it, the app cannot delete messages.', risky: true },
 };
 

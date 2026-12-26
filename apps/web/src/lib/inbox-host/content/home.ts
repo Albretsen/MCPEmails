@@ -18,14 +18,14 @@ export function homeBody(): Html {
 <h2>How it works</h2>
 <ol>
 <li>In Claude, add a connector with the address <code>${resource()}</code>.</li>
-<li>Sign in to MCPEmails with Google or with a code sent to your email address.</li>
+<li>Sign in to MCPEmails with Google or with a code sent to your email address. If the address has no MCPEmails account, signing in creates a free one.</li>
 <li>Sign in to your mailbox on Microsoft's, Fastmail's or Zoho's own page, then choose which mailboxes Claude gets and what it may do in them. Reading is always included. Sending, drafts and organizing can be left out, and deleting is off until you tick it.</li>
 </ol>
 <p>The <a href="/docs">documentation</a> has every step.</p>
 
 <h2>Mailboxes that work</h2>
 <ul>${PROVIDERS.map((p) => html`<li><strong>${p.name}</strong>: ${p.covers}</li>`)}</ul>
-<p>You can connect several mailboxes, from one provider or from all three, and use them in the same conversation.</p>
+<p>A free MCPEmails account includes one mailbox and a monthly usage allowance. Paid plans include more mailboxes and use, described on the <a href="https://mcpemails.com/pricing">MCPEmails pricing page</a>. Mailboxes on the same account can be used in the same conversation.</p>
 
 <h2>What Claude can do</h2>
 <p>The connector has ${String(KINDS.reduce((n, kind) => n + toolsOfKind(kind).length, 0))} tools. Each one does a single thing.</p>

@@ -77,7 +77,7 @@ export function providerButtons(returnTo: string, workspace?: string): Html {
 }
 
 const RETRY = 'The sign-in did not finish, and nothing was connected. Try again.';
-const LIMIT = 'Your MCPEmails account already has the number of mailboxes it includes. Mailboxes connected in another way count too. One has to be removed before you can connect another.';
+const LIMIT = 'Your MCPEmails account already has the number of mailboxes it includes. A free account includes one mailbox, and paid plans include more. Every mailbox on the account counts, also one connected in another MCPEmails product. One has to be removed before you can connect another.';
 
 /** What `/connect?failed=<code>` says. The codes are the callbacks' own; see providers.ts. */
 export const FAILURES: Readonly<Record<string, string>> = {
@@ -93,8 +93,8 @@ export const FAILURES: Readonly<Record<string, string>> = {
   zoho_imap_disabled: 'Zoho does not let other apps read this mailbox. Some Zoho plans leave that out, and it can be turned off in the mailbox settings.',
   fastmail_imap_refused: 'Fastmail signed you in but did not open the mailbox. Try again.',
   outlook_shared_access: 'This is a shared mailbox, and it cannot be signed in to again on this page.',
-  inbox_exists_other_provider: 'This mailbox is already connected to your MCPEmails account in another way. It was left as it is.',
-  inbox_exists_other_login: 'This mailbox is already connected to your MCPEmails account in another way. It was left as it is.',
+  inbox_exists_other_provider: 'This address is already connected to your MCPEmails account through a different provider or another MCPEmails product. It was left as it is.',
+  inbox_exists_other_login: 'This mailbox is already connected to your MCPEmails account with an app password, in another MCPEmails product. It was left as it is.',
   inbox_owned_by_other: 'Someone else in this workspace has already connected this mailbox.',
   inbox_limit_reached: LIMIT, private_inbox_limit_reached: LIMIT, mailbox_confirmation_required: LIMIT,
   changes_bill: 'Connecting your first mailbox in this workspace changes what its owner pays, so it cannot be done on this page.',

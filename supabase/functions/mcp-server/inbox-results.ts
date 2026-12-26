@@ -123,7 +123,7 @@ const ERRORS: Readonly<Record<string, ErrorEntry>> = {
   bulk_cap_exceeded: permanent("Too many messages for one call. Send fewer message_ids."),
   too_long: permanent("One of the texts is too long."),
   bulk_review_required: permanent(
-    "This mailbox is set to review bulk changes first, so nothing was changed. Use email_delete or email_move for one message at a time.",
+    "This mailbox is set to review bulk changes first, and this connector cannot give that review, so nothing was changed. The change can be made in the mail app, or the mailbox owner can change the setting in MCPEmails.",
   ),
   unsupported_search_criteria: permanent("The mail provider cannot search with these filters. Nothing was changed."),
   draft_has_no_recipients: permanent("The draft has no recipients, so nothing was sent. Add at least one recipient."),
