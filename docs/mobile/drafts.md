@@ -82,7 +82,7 @@ To, Cc, Bcc, subject and text are fields on the page itself (`DraftFields.tsx`).
 
 - **Text with formatting** (bold, links, tables, a color or font on only some of the words). Paragraphs are fine, and a font or color that all the words share is kept. The recipients and subject can still change.
 - **Anything**, when the email can't be rebuilt without loss, a file is too large to carry over, or it is from another address than the inbox.
-- **Files** can't be added, removed or opened. Their names and sizes are shown.
+- **Files** can't be added or removed. Each one [opens from its row](files.md).
 - An email that can't be shown as text can't be sent from the phone.
 
 **Saving** (`editing.ts`) happens when a field is left, after 8 seconds without typing, when the page or the app is left, and before a send. One save runs at a time, against the version the last one gave. An address that isn't finished only counts as a mistake when the field is left. The line above the subject says Saving, Saved or Not saved. A discard stops the saves, so that no other version appears in between.

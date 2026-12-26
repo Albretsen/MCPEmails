@@ -1,6 +1,6 @@
 import { toByteArray } from 'base64-js';
 import { previewMatches, type AttachmentInfo } from '../approval/attachmentProtocol.ts';
-import type { ActivityEntry } from '../settings/contract.ts';
+import type { ActivityEntry, AttentionItem } from '../settings/contract.ts';
 import { type FileItem, listed, type Load } from './loader.ts';
 
 export type OnBytes = (piece: Uint8Array, total: number | null) => void;
@@ -44,3 +44,18 @@ export function filesOf(ask: Ask, path: '/drafts' | '/original' | '/settings/att
 export const activityFiles = (ask: Ask, { id, mailboxId, createdAt, kind, files, attachmentNames = [] }: ActivityEntry) => files
   ? filesOf(ask, '/settings/attachment', { id, mailboxId, createdAt, kind }, files.map(file => ({ ...file, open: !!file.open })))
   : listed(attachmentNames.map(name => ({ name })));
+
+/** Text of a request without the line that names its files, where they have rows of their own. Builds 11 and 14 have
+ * no rows for files that are only listed beside the draft, so the server also names those above the text. */
+export function withoutNames({ draft, files, notes }: AttentionItem, text: string) {
+  const names = draft?.attachments?.length ? undefined : files?.map(file => file.name).join(', ');
+  const line = names && notes?.find(note => note.endsWith(': ' + names));
+  if (!line) return text;
+  const [above, ...rest] = text.split('\n\n');
+  return [above.split('\n').filter(note => note !== line).join('\n'), ...rest].filter((part, i) => part || i).join('\n\n');
+}
+/** A request as the app shows it. Approving one asks for a text, so an email that is only files keeps the line. */
+export function namedOnce(item: AttentionItem): AttentionItem {
+  const body = item.draft && withoutNames(item, item.draft.body);
+  return body ? { ...item, draft: { ...item.draft!, body } } : item;
+}

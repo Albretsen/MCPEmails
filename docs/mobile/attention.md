@@ -27,6 +27,7 @@ The launcher takes an optional scenario argument. Development builds accept the 
 | `held` | The signed-in screens: a held reply, saved drafts (same, changed, gone), a signed email with a quote. Activity has expired requests |
 | `held-list` | The signed-in list with every kind of row: about to expire, scheduled, with files, several recipients, a sender warning, one this person can't decide, a disconnected inbox and a send that failed. Three inboxes, and enough requests to scroll |
 | `held-message` | What the text of an email can hold: links that open at once and links that ask first, emails with formatting (their own colors, a wide table, right to left, slow, failing once), 17 recipients, a forward, 17 000 characters, and every reason why there is no Edit |
+| `held-files` | [Files](files.md) in a request, a saved draft, the original of a forward and Activity, and files that don't open |
 | `held-expiring` | A request that expires 40 seconds after the link is opened |
 | `held-changing` | A request that changes 40 seconds after the link is opened |
 | `workspaces` | The signed-in screens in three workspaces (one with a very long name, one without a name), each with its own requests, drafts and activity. A fourth can no longer be opened |
@@ -128,7 +129,7 @@ A signed-in account has four tabs: Attention, [Drafts](drafts.md), Automations a
 - A photo is drawn anew as a JPEG, at most 2048 points on its longest side, and smaller until it fits. So nothing of the original goes along: not the place, the time or the name of the phone. A screenshot stays a PNG while it is small enough. Originals are deleted, also when something goes wrong. A picture chosen under Files is a file like any other and is sent as it is.
 - A photo is named after when it was added, such as `Photo 26 Dec 14.30.jpg`, in the language of the app. Two files never get the same name.
 - An email takes 10 files and 5 MB. The form says at once which file doesn't fit and how much is left. Save waits for a photo that is still being made ready.
-- The copies wait in the cache folder `DocumentPicker`. Only their names are kept with unsaved text, and sign-out deletes them.
+- Each file opens from its row, also one that was just added. The copies wait [with the other files](files.md#on-the-phone), and sign-out deletes them.
 
 **When it is sent** (`Schedule.tsx`, `quickTimes` in `scheduleUtils.ts`)
 

@@ -10,7 +10,7 @@ import type { Activity } from '../attention/model';
 import { useAttention } from '../attention/theme';
 import { useAccount } from '../auth/Account';
 import type { useAuth } from '../auth/useAuth';
-import { filesOf } from '../files/server.ts';
+import { filesOf, withoutNames } from '../files/server.ts';
 import { moment } from '../i18n/dates.ts';
 import { recordStep } from '../journey/events';
 import { loadFormatted } from '../message/formatted.ts';
@@ -146,7 +146,9 @@ export function RequestScreen({ route, navigation, auth, state, data, live, draf
           }),
           kept: () => drafting?.get<RequestTyping>(requestKey(item))?.next.files,
         },
-        files: item.saved && item.files ? filesOf(request, '/original', { ...key, workspaceId }, item.files) : undefined,
+        // Files that `remote` has no id for: they are in the mailbox with a saved draft, or the server only lists them.
+        files: item.draft.attachments?.length || !item.files ? undefined
+          : item.saved ? filesOf(request, '/original', { ...key, workspaceId }, item.files) : filesOf(request, '/settings/attachment', key, item.files),
         senderWarning: item.senderWarning,
         draft: reviewDraft(item.draft, box.email), saving: state.saving, stale,
         // The app can't edit a forward, so an editable draft never has one.
@@ -155,7 +157,10 @@ export function RequestScreen({ route, navigation, auth, state, data, live, draf
         original: live && item.forward && auth.userId && workspaceId && !data.noDelivery
           ? signal => loadOriginal(request, { userId: auth.userId!, workspaceId }, key, signal) : undefined,
         formatted: live && item.formatted && auth.userId && workspaceId && !data.noDelivery
-          ? signal => loadFormatted(request, { userId: auth.userId!, workspaceId }, key, signal) : undefined,
+          ? async signal => {
+            const look = await loadFormatted(request, { userId: auth.userId!, workspaceId }, key, signal);
+            return look && { ...look, before: withoutNames(item, look.before) };
+          } : undefined,
         noEdit: noEdit(item.noEdit, () => navigation.navigate('Settings', { name: 'Mailbox', mailboxId: box.id })),
         noDelivery: data.noDelivery, recipientDomain: data.recipientDomain,
         save: async (draft, files) => {

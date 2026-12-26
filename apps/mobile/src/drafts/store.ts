@@ -146,7 +146,7 @@ export function createDrafts(request: Request, workspaceId: string, now = Date.n
     throw why;
   }
   /** Reads a draft for a send. That changes nothing, so without an answer it is just read again. */
-  const look = (ref: Ref, until: number) => insist(() => read(ref, true).catch(error => {
+  const reread = (ref: Ref, until: number) => insist(() => read(ref, true).catch(error => {
     throw hasStatus(error) || error instanceof WorkspaceUnavailable ? error : new NotAsked('No answer', true);
   }), until);
 
@@ -371,7 +371,7 @@ export function createDrafts(request: Request, workspaceId: string, now = Date.n
     const until = now() + patience;
     for (const wait of pauses) {
       await pause(wait, true);
-      const { status, ...found } = await look(draft, until).catch((): Reading => ({ status: 'failed', reason: 'unavailable' }));
+      const { status, ...found } = await reread(draft, until).catch((): Reading => ({ status: 'failed', reason: 'unavailable' }));
       if (status === 'sent' || status === 'held' || status === 'gone') return { status };
       // It ended without an answer from the mailbox. Asking again tells nothing new.
       if ('draft' in found && found.draft.again) break;
@@ -435,7 +435,7 @@ export function createDrafts(request: Request, workspaceId: string, now = Date.n
   }
   /** The draft behind a row that wasn't read ahead, as long as it still is what the row shows. Otherwise, how the send ends here. */
   async function exact(row: Listed, until = now() + patience): Promise<Opened | Sending> {
-    const reading = await look(row, until).catch((error: unknown): Sending =>
+    const reading = await reread(row, until).catch((error: unknown): Sending =>
       ({ status: 'refused', reason: 'unavailable', detail: { code: turnedAway(error) ?? 'our_side' } }));
     if (reading.status === 'failed') return { status: 'refused', reason: reading.reason };
     if (reading.status !== 'ok') return reading;

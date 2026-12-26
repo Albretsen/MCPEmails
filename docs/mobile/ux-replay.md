@@ -20,11 +20,11 @@ Record build SHA, platform, viewport, text size, session type, starting state, t
 | --- | --- | --- |
 | A1 Recover access | Guest → I already have an account → Use password → submit blank → type an address and a password → Forgot password? → Back by swipe, then by button → Forgot password? → Continue in browser → return to the app → Back to sign in | Email validation, then a Reset password page with the address filled in. Back keeps the address and the password. The browser shows the correct environment’s reset form with the same address, and no address in the URL. Stop before requesting mail. The form then has the address, an empty password and a line about the new one. |
 | A2 Resume registration | Guest → Create account → Sign up with email in browser → Back without completing → Resume signup in browser | Signup reopens. Back to sign in still offers providers. Open Google and GitHub separately and cancel each. |
-| A3 Verify a receipt | Example → Find an invoice → Adobe Invoice.pdf → Done. Immediately open again twice. Repeat on a cold launch. | One page shows paid status and total. If opening fails, retry or dismiss without any claim that you can remove the sample. |
-| A4 Verify recipients | Queue → Friday’s design review → scroll From through Bcc → Conversation → Review notes → Done → Edit → type invalid Bcc → Save | No hidden characters or clipped chips. At XL, labels stack above addresses. Invalid Bcc blocks save. Cancel and discard. |
-| A5 Repair access | Queue → Settings → Mailboxes → Studio → Reconnect mailbox → Simulate resolution → Back to Attention → Recent activity | Studio shows Connected, the reconnect action and pending problem disappear, and history records resolution. Repeat from Attention and check Settings. |
-| A6 Silence alerts | Queue → Settings → Notifications → Alex → toggle message details and quiet hours → immediately Back → reopen. Change Until, leave, return. | No Save button. Both changes and time persist within preview. Matching start and end are rejected. The page says that quiet hours also silence the phone, and that the other web alert settings do not. |
-| A7 Save reliably | Paired → repeat A6 rapidly, then reopen from Mailboxes → Web notifications. Repeat with network disconnected during save and once while backgrounding. Reconnect and relaunch. | Last confirmed value survives relaunch. Unconfirmed changes are visible as pending or a warning. Refresh before retry. No changes leak to a second mailbox. Restore original values. |
+| A3 Verify a receipt | Example → Find an invoice → Adobe Invoice.pdf → close it. Immediately open again twice. Repeat on a cold launch. | One page shows paid status and total. If opening fails, retry or dismiss without any claim that you can remove the sample. |
+| A4 Verify recipients | Queue → Friday’s design review → scroll From through Bcc → Conversation → Review notes → close it → Edit → type invalid Bcc → Save | No hidden characters or clipped chips. At XL, labels stack above addresses. Invalid Bcc blocks save. Cancel and discard. |
+| A5 Repair access | Queue → Settings → Inboxes → Studio → Reconnect → Simulate resolution → Back to Attention → Recent activity | Studio shows Connected, the reconnect action and pending problem disappear, and history records resolution. Repeat from Attention and check Settings. |
+| A6 Quiet notifications | Queue → Settings → Notifications → turn on Quiet hours → Alex → toggle message details → immediately Back twice → reopen. Change Ends, leave, return. | No Save button. Both changes and the time persist within preview. The same time twice is marked and not saved. The page says that quiet hours go for the phone and the browser. |
+| A7 Save reliably | Paired → repeat A6 rapidly, then reopen from Inboxes → the inbox → New mail in your browser. Repeat with network disconnected during save and once while backgrounding. Reconnect and relaunch. | Last confirmed value survives relaunch. A change that could not be saved goes back and a card says so. No changes leak to a second inbox. Restore original values. |
 | A8 Protect a scheduled send | Queue → Print estimate → Edit → Now → Cancel → Keep editing → Cancel → Discard → Approve schedule → simulate verification | Original time remains. Confirmation says Scheduled. No immediate-send wording. |
 | A9 Reject from an alert | Queue → Preview → walkthrough, or open the queue link ending in walkthrough instead of populated. Wait for arrival, expand → Reject → simulate verification → Recent activity | One rejection, no remaining request. Repeat with Review and cancel verification. The draft remains pending. |
 | A10 Recover from failure | Open queue with offline, then error in place of populated → Try again each time. Open Send failed and resolve the sample. | Retry restores items. Failed send explains that nothing was sent. Resolution moves the sample to history. |
@@ -37,7 +37,7 @@ These synthetic cases reflect recurring support themes. Start with B1–B4 when 
 | --- | --- | --- |
 | B1 Missing app password | Hosted → Connect an inbox → Yahoo or custom IMAP → assume the provider has no app-password menu. Try help and Back. | Provider-specific next step, safe exit and no request to paste credentials in chat. Check that changing provider clears unrelated instructions. |
 | B2 Repeated connection failure | Hosted → custom IMAP → use a controlled failing TLS fixture, retry, then correct the host. Separately simulate an SMTP-only failure. | Distinguish incoming mail from sending failures, preserve safe fields, never suggest disabling TLS, and avoid a duplicate mailbox. |
-| B3 Repeated consent | Hosted → connect an assistant → cancel authorization → return and retry. With an already authorized assistant, ask twice for a read-only inbox summary. Compare with Settings → Approvals. | Identify which prompt belongs to the assistant, account authorization or outgoing mail. Changing a sending rule must not be suggested to fix read consent. |
+| B3 Repeated consent | Hosted → connect an assistant → cancel authorization → return and retry. With an already authorized assistant, ask twice for a read-only inbox summary. Compare with Settings → Ask me before sending. | Identify which prompt belongs to the assistant, account authorization or outgoing mail. Changing a sending rule must not be suggested to fix read consent. |
 | B4 Approval missing on phone | Paired → keep Attention visible → add one synthetic request using the arrival instructions in settings.md. Check the same account and mailbox on both surfaces. Resolve on the second device while reviewing on the first. | Arrival appears without manual refresh. A stale request cannot commit twice. Check history and distinguish pending, handled and wrong-account states. |
 | B5 Connected but cannot read | Hosted → inspect mailbox status → check connection → search a known synthetic subject in the same inbox through the assistant. Compare with a second inbox. | Distinguish connection health from a successful read. An error must not be presented as zero messages. Record mailbox brand and connection method separately. |
 | B6 Draft versus reply | Hosted → locate a seeded message → create a standalone draft, then a linked plain-text reply draft. Inspect draft list and original thread. Delete only the two created drafts. | Both drafts are recoverable, reply points at the right thread, neither is sent. Report if read works but a write or threading fails. |
@@ -54,8 +54,8 @@ Use the isolated test account for every case that sends. A normal account create
 
 | ID and goal | Steps | Expected result |
 | --- | --- | --- |
-| C1 Read a guide | Settings → Help. Open each article, then Back. Tap the shortcut row where there is one. | Three groups, nine articles, five steps at most. No clipped text or `{}`. Shortcuts open the matching page. Owners, admins and members see the shortcut to connect one. Viewers do not. |
-| C2 Names match | Compare the rule names and buttons in the articles with Settings. Repeat in German and Japanese. | Same labels in both places. |
+| C1 Read a guide | Settings → Help. Open each article, then Back. Tap the shortcut row where there is one. | Four groups, twelve articles, five steps at most. No clipped text or `{}`. On Android the article about deciding from a notification says that the app opens, and nothing mentions the Lock Screen. Shortcuts open the matching page. Owners, admins and members see the shortcut to connect one. Viewers do not. |
+| C2 Names match | Follow each article on the phone and compare the names of pages, switches and buttons. Repeat in German and Japanese. | Same words in both places. |
 | C3 Full help center | Help → Open the full help center. Repeat in Norwegian. | The external browser opens `/help`, then `/nb/help`. |
 | C4 Required fields | Open the form from an article, then from the list. Send with no topic, then with no message. | The article's topic is preselected, an existing choice is kept. Clear message for each missing field, nothing sent. |
 | C5 Keyboard | On a small iPhone and an Android phone, type 15 lines, switch to the emoji keyboard, close it, then tap the last line again. | Send stays fully visible above the keyboard, the cursor stays in view, no gap is left. |
@@ -77,15 +77,15 @@ Use the isolated test account for every case that sends. A normal account create
 | D6 Android | One hold, then decide it and open the app. | A dot or number while the notification shows, then none. |
 | D7 Quiet hours | Set quiet hours to cover now and hold an email. Repeat on build 11. | No alert or sound on either. The request is in Attention. On the new iPhone build the icon count still goes up. |
 | D8 Quiet hours end | Hold one email at 23:00, one at 06:30 and one at 07:01 with quiet hours 22:00 to 07:00. | Only the last one alerts. |
-| D9 Two mailboxes | Two mailboxes, one quiet, both with a hold about to expire. Repeat with two people sharing one mailbox where only one has quiet hours. | The reminder covers only the other mailbox. Only the other person's phone alerts. |
-| D10 Web alerts off | Web notifications off, quiet hours on, hold an email. | No phone alert during quiet hours. |
+| D9 Two mailboxes | Two mailboxes, one quiet (Settings → Inboxes → the inbox → Quiet hours), both with a hold about to expire. Repeat with two people sharing one mailbox where only one has quiet hours. | The reminder covers only the other mailbox. Only the other person's phone alerts. |
+| D10 Browser off | New mail in your browser off, quiet hours on, hold an email. | No phone alert during quiet hours. |
 | D11 Older app | Build 11 against the new server: hold an email, then queue a connection notice. Upgrade it to the new build. | Normal approval alert, no connection notice. Notifications stay on after the upgrade. |
 
 ### Connection health
 
 | ID and goal | Steps | Expected result |
 | --- | --- | --- |
-| E1 Refused password | Change an IMAP mailbox's password at the provider, then have the assistant read mail. | Attention shows Mailbox disconnected, Settings shows Reconnect needed. |
+| E1 Refused password | Change an IMAP mailbox's password at the provider, then have the assistant read mail. | Attention shows Mailbox disconnected. Settings says 1 needs attention, and Reconnect needed for that inbox. |
 | E2 What waits | On that mailbox have one hold, two scheduled emails and one automation. Open the item. | Three lines under Waiting for you to reconnect, and one main button. |
 | E3 Clears itself | Keep the page open while the assistant fails again. Then reconnect in the browser and return. | The page stays. Then Mailbox reconnected, and the item is gone without a restart. |
 | E4 Only a timeout | Make the mail server unreachable. | Nothing in Attention and no push. |
@@ -98,7 +98,7 @@ Use the isolated test account for every case that sends. A normal account create
 
 | ID and goal | Steps | Expected result |
 | --- | --- | --- |
-| O1 Who sent it | Open a held forward, also one with a sender warning. | Original message shows the sender's name and address, date, attachments and the start of the text, above the forward itself. |
+| O1 Who sent it | Open a held forward, also one with a sender warning. | Original message shows the sender's name and address, date, attachments and the start of the text, above the forward itself. Each attachment opens. |
 | O2 Slow or broken mailbox | Open one offline, and one whose mailbox cannot be read. | It says that the message cannot be shown. Reject still works at once. |
 | O3 Gone or moved | Delete the original, then open the request. Repeat after moving it to another folder. | Deleted: it cannot be forwarded. Moved: it says so and still shows the message. |
 | O4 Not a forward | Open an ordinary held email. | No Original message section. |
@@ -115,7 +115,7 @@ Use the isolated test account for every case that sends. A normal account create
 | F5 Lost answer | Block `/api/mobile/allow` after the offer loads and approve. Send the app to the background and return. Unblock, Try again. | Rule not confirmed, still there on return. One rule afterwards. It never says that no rule was added after an unclear try. |
 | F6 Changed underneath | While the review is open, change the automation's filter, note or recipients on the web. Approve with the switch on. | The email is approved, no rule is saved, See rules opens the list. |
 | F7 No offer | Ordinary assistant send, sender warning, member account, already covered, a rule that is off, Pause all, a filter such as `-invoice`, and a decision from a notification button. | No switch in any of them. |
-| F8 Manage | Settings → No-approval rules → Pause, Resume, Remove. Repeat as a member. | Paused forwards wait. Resume and Remove ask first and match the web. Hidden automations are counted. Members can only read. |
+| F8 Manage | Settings → Always allowed → turn one off, then on. Remove it → Undo. Remove it again and wait for the card to go. Repeat as a member. | Off at once, and its forwards wait. Turning it on asks and wants the phone’s check. Removed leaves the page at once, comes back with Undo, and is then gone on the web too. Hidden automations are counted. Members can only read. |
 
 ### Paper plane refresh
 
@@ -205,6 +205,21 @@ Use `preview/attention/held` → Re: Delivery date → Edit, or a request on a s
 | K10 Lock in between | Android with the app lock on: go to photos, the camera, contacts and Files, and come back. | After the unlock the same form has everything that was typed, and what was chosen. |
 | K11 Keyboard | Largest text, and sideways: type in every field with Return. | The line being typed in and the people suggested for it are above the keyboard. Cancel and Save stay in sight. |
 
+### Files
+
+Use `preview/attention/held-files`, then repeat P1 to P4 with an email on a staging account and on a phone. [Files of an email](files.md) says what each phone shows.
+
+| ID and goal | Steps | Expected result |
+| --- | --- | --- |
+| P1 Every kind | A file of every kind → tap the picture → pinch, double tap, swipe through all of them → swipe down. | The picture opens out of its row. The first line of each document is in sight below the bar. The bar is dark in dark mode. The page of the newsletter says Blocked and shows no picture. The zip isn't among them. |
+| P2 On its way | Tap a large file twice, then go back before it is there. Open it again and wait. Tap it once more. | The row shows how far it is. Nothing opens after going back. The last time it opens at once. |
+| P3 Not shown here | Tap Drawings.zip, then Open in… Tap Invoice.pdf.exe. | Its name and size, and the share sheet. The program stays closed and can't be shared. |
+| P4 Every place | Open a file in Edit, also one that was just added, in a draft, in Activity, and in Original message of both forwards. | The same viewer everywhere. In Edit the typed text is as it was. |
+| P5 Fails | Files that stay closed → tap each. | One says to try again and goes on failing. One opens the second time. One is too large and says where to open it. |
+| P6 Changed | Staging: open a saved draft, change it on the web, then tap a file. | No file of the new version opens beside the old text. The page reads the draft again. |
+| P7 Lock | App lock on: open a PDF, go to the home screen, look at the app switcher and come back. Repeat with the share sheet. | The app switcher shows nothing of the file. It is closed when the app comes back, and nothing lies above the lock. |
+| P8 Nothing left | Open some files and sign out. Look in the app's cache folder in a development build. | `Attachments` is gone. |
+
 ### Store rating
 
 I1 to I7 need a development build and `EXPO_PUBLIC_RATING_TEST=enabled` (see [native setup](native.md)). Force-quit between cases.
@@ -238,6 +253,31 @@ Repeat C1, F1, F3, F8 and H1 in dark mode, at the largest text size, and in Germ
 | J6 No connection | Airplane mode, then open Approval setup and an assistant. | Couldn’t check your assistants. Try again. Nothing is said to be disconnected. |
 
 Repeat J1, J3 and J5 at the largest text size, on 375 × 667, sideways, in dark mode and with a screen reader.
+
+### Activity
+
+Use a staging account, or `preview/attention/held-activity` for every state at once.
+
+| ID and goal | Steps | Expected result |
+| --- | --- | --- |
+| R1 One row | Approve a request, one with a later time and a forward of an automation. Open Activity. | One row for each, that goes from Sending… to Sent, or says Scheduled for and when. Its page tells who asked, who approved and when it was sent. |
+| R2 It failed | Approve a request that the provider refuses. | One row that says Not sent, never Approved. Try again is on its page and on the row. |
+| R3 Ask again | Let a request expire → Activity → swipe right, or open it → Request approval again. Reject the new one. | The row says Requested again at once, and its page leads to the request in Attention. After the answer it says Rejected and leads there. |
+| R4 Cancel and Undo | Scheduled → swipe left → Undo. Cancel again and wait for the card to go. Repeat from the page, and in airplane mode. | It leaves the list at once, comes back, and is then Cancelled. No question. In airplane mode it comes back and a card says that it couldn’t be cancelled. |
+| R5 Change the time | Change time on a scheduled send → pick one → Undo. | The new time shows at once, the old one after Undo. Nothing is sent early. |
+| R6 Filters | Open each one, also on an account where it is empty, then pull to refresh. | Its own words and icon when there is nothing. The list never jumps, and the filter stays in sight. |
+| R7 Days and size | Entries of today, yesterday, earlier this week and last month. Scroll fast through 200. Repeat at the largest text. | Today, Yesterday, the weekday, then the date. No gaps while scrolling, nothing cut off. |
+
+### Settings and signing out
+
+| ID and goal | Steps | Expected result |
+| --- | --- | --- |
+| S1 What an inbox needs | One disconnected inbox and one whose setup was never finished. Reconnect the first, then open the second. | 1 needs attention, as in Attention. After that 1 not finished, while Attention says that you’re all caught up. The tap goes on with the setup in the browser. |
+| S2 Switches | Move each switch quickly several times. Repeat in airplane mode. | It moves at once and nobody says Saved. Without a connection it goes back and a card says why. |
+| S3 Sender name | Settings → Inboxes → an inbox → change the name → Back → return → Save. | The typed name is still there. Save shows only while it differs, then Saved. |
+| S4 Quiet hours | Turn them on with two inboxes, then change them for one of them only. Set the phone to another time zone. | One switch for both, then a row for each. The page says which city’s time it is. |
+| S5 One inbox | An account with a single inbox: Ask me before sending, then Notifications. | Its switches are on the page itself. |
+| S6 Sign out | Sign out → Cancel, then confirm. Repeat with an edit that was typed and not saved, within 5 s of approving a request, in airplane mode, and from the page that shows when the account can’t be loaded. | It always asks. It mentions lost text only when there is some. The approval is on the web afterwards. When it couldn’t be sent, you stay signed in and a card says so. |
 
 ### Notifications
 
