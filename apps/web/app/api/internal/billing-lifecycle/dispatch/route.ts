@@ -72,6 +72,7 @@
 import { timingSafeEqual } from 'node:crypto';
 import type Stripe from 'stripe';
 
+import { billedPlanAmount } from '@/lib/stripe/billed-amount';
 import { stripe } from '@/lib/stripe/client';
 import { createServiceRoleClient } from '@/lib/supabase/service';
 import { basePlanItem, getPlanByStripePriceId } from '@/lib/stripe/plans';
@@ -240,7 +241,7 @@ async function sweepExpiringCards(): Promise<Response> {
         expiryKey: `${card.exp_month}/${card.exp_year}`,
         payload: {
           planId: resolved?.plan.id ?? null,
-          amountCents: item?.price?.unit_amount ?? null,
+          amountCents: await billedPlanAmount(stripe, subscription),
           currency: subscription.currency ?? null,
           cardBrand: card.brand ? card.brand.charAt(0).toUpperCase() + card.brand.slice(1) : null,
           cardLast4: card.last4 ?? null,

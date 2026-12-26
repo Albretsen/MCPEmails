@@ -16,6 +16,7 @@ installDom();
 
 const { NextIntlClientProvider } = await import('next-intl');
 const { PassBillingPanel } = await import('./PersonalPass.jsx');
+const { PriceCurrencyProvider } = await import('./price-currency.jsx');
 const en = (await import('../../messages/en/dashboard.json', { with: { type: 'json' } })).default;
 const nb = (await import('../../messages/nb/dashboard.json', { with: { type: 'json' } })).default;
 
@@ -33,17 +34,17 @@ function state(overrides = {}) {
   };
 }
 
-async function render(t, passState, { locale = 'en', messages = en } = {}) {
+async function render(t, passState, { locale = 'en', messages = en, currency = 'usd' } = {}) {
   const calls = [];
   const view = await mount(
     createElement(
       NextIntlClientProvider,
       { locale, messages: { dashboard: messages } },
-      createElement(PassBillingPanel, {
+      createElement(PriceCurrencyProvider, { value: currency }, createElement(PassBillingPanel, {
         passState,
         stripePrices: null,
         onSubscribe: (planId, interval) => calls.push(`${planId}:${interval}`),
-      }),
+      })),
     ),
   );
   t.after(() => view.unmount());
@@ -83,4 +84,10 @@ test('the opening line renders in Norwegian', async (t) => {
   const { view } = await render(t, state(), { locale: 'nb', messages: nb });
   const line = view.container.querySelector('[data-pass-monthly="later"]')?.textContent ?? '';
   assert.equal(line.startsWith('Månedlig kan velges fra'), true, line);
+});
+
+test('euro: the plans are in euros and the pass stays in dollars, as it is sold', async (t) => {
+  const { view } = await render(t, state({ canAddPass: true }), { currency: 'eur' });
+  assert.match(buttons(view)[0], /€86\.40/);
+  assert.match(view.container.textContent, /\$29/);
 });
