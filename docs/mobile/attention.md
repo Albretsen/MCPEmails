@@ -99,6 +99,7 @@ Approve and Reject happen at the tap. Nobody is asked “Approve?” and nobody 
 
 - It lies right above the tab bar, the selection bar or the keyboard, on every tab and on the pages over the tabs. Pages with their own buttons down there don't show it: a request and a draft. The time runs on meanwhile.
 - One card at a time. Doing something else settles the one before. What can still be undone goes first, then what failed.
+- Red is for what certainly didn't happen. An email that nobody could confirm as sent (`unsure()` in `src/drafts/words.ts`) is amber, as in Activity and Drafts.
 - A swipe down or to the side settles it now. A finger on it stops the time.
 - With a screen reader it stays 15 seconds, is read out in full and has Undo as an action. Android's own setting for how long messages stay counts as well.
 

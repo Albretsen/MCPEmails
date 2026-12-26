@@ -3,7 +3,7 @@ import { AppState } from 'react-native';
 import { useUnsaved } from '../approval/unsaved';
 import { usePlace } from '../navigation/place';
 import { useAccount } from '../auth/Account';
-import { sessionRequest } from '../settings/workspace';
+import { lasting } from '../settings/workspace';
 import { haptic } from '../ui/haptics';
 import { undo } from '../ui/undo.ts';
 import type { Ref } from './contract.ts';
@@ -36,9 +36,9 @@ export function DraftsProvider({ userId, workspaceId, sample, ...props }: Screen
     if (before) return before;
     const link = { request: request as Request };
     const samples = __DEV__ && sample && (require('./sample') as typeof import('./sample')).sampleRequest(workspaceId);
-    const store = createDrafts(samples || ((path, options) => options?.decidedBy
-      // The visit ends with its screens. What a person did in it still has to arrive.
-      ? sessionRequest(link.request as typeof request)(path, { ...options, workspaceId }) : link.request(path, options)), workspaceId, undefined, {
+    // The visit ends with its screens. What a person did in it still has to arrive.
+    const store = createDrafts(samples || ((path, options) => (options?.decidedBy
+      ? lasting(link.request as typeof request, { userId, workspaceId }) : link.request)(path, options)), workspaceId, undefined, {
       person: userId, current: () => !unsaved || unsaved.get('sends') === made,
     });
     const made: Living = { store, outbox: createOutbox(store, undo, { kept: unsaved }), link, toJSON: () => undefined };

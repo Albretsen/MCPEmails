@@ -170,7 +170,7 @@ export function createEditing(save: (base: Opened, change: Change) => Promise<Ed
     },
     /** Waits for a running save without starting one. */
     async rest() { while (running) await running; },
-    /** While a question about this version is on screen, no save makes another version of it. */
+    /** This version is being discarded. No save makes another one of it, and no other one takes its place on screen. */
     pause(on: boolean) { paused = on; },
     /** The person's answer when the draft also changed somewhere else. */
     keepMine() {
@@ -186,7 +186,7 @@ export function createEditing(save: (base: Opened, change: Change) => Promise<Ed
      * Typed text always stays: the next save finds out about the other version.
      */
     refreshed(reading: Reading, since: string): 'same' | 'changed' | 'ended' | 'ignored' {
-      if (running || since !== state.base.version || reading.status === 'failed') return 'ignored';
+      if (running || paused || since !== state.base.version || reading.status === 'failed') return 'ignored';
       if (reading.status !== 'ok') return state.dirty || state.lost ? 'ignored' : 'ended';
       const { draft: now } = reading;
       if (state.lost) {

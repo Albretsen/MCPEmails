@@ -4,7 +4,7 @@ import type { Ended, Undo } from '../ui/undo.ts';
 import type { Opened, Ref, Sending } from './contract.ts';
 import { createEditing, typingKey, type Editing, type Typing } from './editing.ts';
 import { keyOf, patience, type DraftStore, type Item, type SendOptions } from './store.ts';
-import { discardProblem, saveProblem, sendProblem, subjectOf, unsavedSend } from './words.ts';
+import { discardProblem, limits, saveProblem, sendProblem, subjectOf, unsavedSend } from './words.ts';
 
 /** What is on screen of this account and workspace. */
 export type Screen = {
@@ -122,8 +122,10 @@ export function createOutbox(store: DraftStore, undo: Undo, { now = Date.now, ke
   /** What was on screen at the tap, once it is saved. Otherwise, how the send ends before anything was sent. */
   async function ready({ draft, editing }: Piece, until: number): Promise<{ draft: Opened } | { result: Sending; why?: string }> {
     if (!editing) {
-      const found = 'version' in draft ? draft : store.copy(draft) ?? await store.exact(draft, until);
-      return 'version' in found ? { draft: found } : { result: found };
+      const found = 'version' in draft ? draft : await store.exact(draft, until);
+      if (!('version' in found)) return { result: found };
+      // Too long to be shown, so nobody has read it.
+      return found.text === null ? { result: { status: 'refused', reason: 'provider' }, why: limits(found)! } : { draft: found };
     }
     const { seed } = editing.get();
     const saved = await editing.settle(until);
@@ -142,7 +144,8 @@ export function createOutbox(store: DraftStore, undo: Undo, { now = Date.now, ke
   return {
     /** Sends exactly what is on screen. What was typed is saved first, and that starts at the tap. */
     send(chosen: Piece[], options?: SendOptions) {
-      const pieces = free(chosen);
+      // What was read ahead by now is what the row shows. Read later, it could say something else.
+      const pieces = free(chosen).map(({ draft, editing }): Piece => ({ draft: 'version' in draft ? draft : store.copy(draft) ?? draft, editing }));
       const count = pieces.length;
       if (!count) return;
       const until = now() + patience;
@@ -153,7 +156,7 @@ export function createOutbox(store: DraftStore, undo: Undo, { now = Date.now, ke
         start?.catch(() => {});
         return { piece, start };
       });
-      const held = pieces.every(({ draft, editing }) => (editing ? editing.get().base : 'version' in draft ? draft : store.copy(draft))?.held);
+      const held = pieces.map(latest).every(draft => 'held' in draft && draft.held);
       offer(pieces, { message: count > 1 ? t('Sending {count} emails…', { count }) : held ? t('Asking for approval…') : t('Sending…') }, async () => {
         const ends = await Promise.all(parts.map(({ piece, start }) => inLine(piece.draft.mailboxId, async () => {
           const found = await (start ?? ready(piece, until));
