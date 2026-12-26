@@ -10,7 +10,7 @@ import type { Activity } from '../attention/model';
 import { useAttention } from '../attention/theme';
 import { useAccount } from '../auth/Account';
 import type { useAuth } from '../auth/useAuth';
-import { filesOf } from '../files/server.ts';
+import { filesOf, withoutNames } from '../files/server.ts';
 import { moment } from '../i18n/dates.ts';
 import { recordStep } from '../journey/events';
 import { loadFormatted } from '../message/formatted.ts';
@@ -23,7 +23,7 @@ import { Centered, LoadProblem } from '../ui/LoadProblem';
 import { SymbolView } from '../ui/Symbol';
 import { Touch } from '../ui/Touch';
 import { type allowClient, approvalKey } from './allow';
-import { approvedMessage, checkDraft, requestShown, sameRequest, saveEdit, shownDraft, withoutFileNames } from './approval';
+import { approvedMessage, checkDraft, requestShown, reviewDraft, sameRequest, saveEdit } from './approval';
 import type { AppData } from './contract';
 import type { Routes } from './Dashboard';
 import { ItemIcon } from './Feed';
@@ -125,7 +125,7 @@ export function RequestScreen({ route, navigation, auth, state, data, live, draf
         justSaved: !!route.params.edited && !changed,
         hold: follow,
         form: requestKey(item),
-        typed: typing && { draft: shownDraft(typing.item, box.email), held: typing.item.edit, next: typing.next },
+        typed: typing && { draft: reviewDraft(typing.item.draft!, box.email), held: typing.item.edit, next: typing.next },
         keep: next => drafting?.set(requestKey(item), next && { ...(kept ?? { item, box }), base: base.current ?? item, next } satisfies RequestTyping | undefined),
         check: live && item.saved && item.canDecide && auth.userId && workspaceId && !data.noDelivery ? async signal => {
           const release = follow();
@@ -150,7 +150,7 @@ export function RequestScreen({ route, navigation, auth, state, data, live, draf
         files: item.draft.attachments?.length || !item.files ? undefined
           : item.saved ? filesOf(request, '/original', { ...key, workspaceId }, item.files) : filesOf(request, '/settings/attachment', key, item.files),
         senderWarning: item.senderWarning,
-        draft: shownDraft(item, box.email), saving: state.saving, stale,
+        draft: reviewDraft(item.draft, box.email), saving: state.saving, stale,
         // The app can't edit a forward, so an editable draft never has one.
         allow: live && allowance && !data.noDelivery && item.canDecide && item.draft.editable === false
           ? signal => allowance.offer(key, signal) : undefined,
@@ -159,7 +159,7 @@ export function RequestScreen({ route, navigation, auth, state, data, live, draf
         formatted: live && item.formatted && auth.userId && workspaceId && !data.noDelivery
           ? async signal => {
             const look = await loadFormatted(request, { userId: auth.userId!, workspaceId }, key, signal);
-            return look && { ...look, before: withoutFileNames(item, look.before) };
+            return look && { ...look, before: withoutNames(item, look.before) };
           } : undefined,
         noEdit: noEdit(item.noEdit, () => navigation.navigate('Settings', { name: 'Mailbox', mailboxId: box.id })),
         noDelivery: data.noDelivery, recipientDomain: data.recipientDomain,

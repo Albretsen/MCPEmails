@@ -88,6 +88,8 @@ test('the file sample has files everywhere, and those that do not open say so', 
   };
   // A page has no place in a draft of an older build. It is listed, and the form keeps it.
   assert.deepEqual([kinds.draft!.attachments, kinds.edit!.fixed, kinds.files!.length], [[], ['attachments'], 7]);
+  // The line that names them for older builds is gone by the time a page shows it.
+  assert.deepEqual([kinds.notes!.length, kinds.draft!.body], [1, kinds.edit!.body]);
   assert.deepEqual([some.draft!.attachments!.length, some.edit!.fixed], [3, undefined]);
   for (const file of filesOf(request, '/settings/attachment', approvalKey(kinds), kinds.files!)) assert.equal(await open(file), file.bytes, file.name);
   for (const file of filesOf(request, '/original', approvalKey(draft), draft.files!)) assert.equal(await open(file), file.bytes, file.name);
