@@ -68,3 +68,18 @@ test('the proxy matcher runs on /r/<code>', () => {
   const pattern = new RegExp(`^${config.matcher[0]}$`);
   assert.ok(pattern.test('/r/ABCD2345'));
 });
+
+test('only staging says in which region the proxy ran, which its phone app checks', async t => {
+  const before = process.env;
+  t.after(() => { process.env = before; });
+  const region = async (values: Record<string, string>) => {
+    process.env = { NODE_ENV: 'production', ...values } as NodeJS.ProcessEnv;
+    const response = await proxy(request('/api/security/sessions') as unknown as Parameters<typeof proxy>[0]);
+    return response.headers.get('x-staging-proxy-region');
+  };
+  assert.equal(await region({ APP_ENV: 'staging', VERCEL_REGION: 'arn1' }), 'arn1');
+  assert.equal(await region({ NEXT_PUBLIC_APP_ENV: 'staging', VERCEL_REGION: 'iad1' }), 'iad1');
+  assert.equal(await region({ APP_ENV: 'staging' }), 'unknown');
+  assert.equal(await region({ APP_ENV: 'production', VERCEL_REGION: 'arn1' }), null);
+  assert.equal(await region({ VERCEL_REGION: 'arn1' }), null);
+});
