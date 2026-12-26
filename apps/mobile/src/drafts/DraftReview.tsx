@@ -350,7 +350,7 @@ function Loaded({ target, editing, unread, cut, changed, reload, seen, back, rec
     {t('This draft changed. You’re looking at the latest version.')}
   </Text>;
   return <View style={{ flex: 1, backgroundColor: air.page, paddingLeft: inset.left, paddingRight: inset.right, paddingBottom: covered }}>
-    <Waiting shown={cut} />
+    <Waiting bar shown={cut} />
     <PageScroll ref={scroll} testID="draft-review" contentInsetAdjustmentBehavior="never" contentContainerStyle={reviewPage}
       keyboardShouldPersistTaps="handled" keyboardDismissMode={Platform.OS === 'ios' ? 'interactive' : 'on-drag'}>
       {editable ? <DraftFields editing={editing} state={typed} time={time} locked={busy} domain={recipientDomain} problem={wrong} people={people} look={look} note={latest} />
