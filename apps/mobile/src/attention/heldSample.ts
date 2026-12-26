@@ -1,6 +1,7 @@
 import { WorkspaceUnavailable } from '../auth/accountTransport.ts';
 import type { AppData, ApprovalChange, ActivityCommand, AttentionItem, ActivityEntry, NotificationPreferences } from '../settings/contract.ts';
 import { sampleRequest } from '../drafts/sample.ts';
+import { forwarded, lookOf, messages } from './messageSample.ts';
 import type { Options } from '../auth/fixtureClient.ts';
 import type { BatchChange } from '../settings/batch.ts';
 import type { HeldSample } from './model.ts';
@@ -94,6 +95,13 @@ function longList(): AttentionItem[] {
   ];
 }
 
+/** What an email can hold, and every reason why there is no Edit. */
+const messageList = (): AttentionItem[] => messages.map(({ subject, body, to = ['maya@example.com'], cc = [], look, noEdit, forward }, i) => {
+  const item = request(200 + i, subject, body, { createdAt: ago(i * 7 + 2), recipients: to, assistant: 'Claude', forward, noEdit, formatted: !!look || undefined,
+    ...(noEdit === 'mailbox' ? { mailboxId: others[1].id } : {}), edit: noEdit ? undefined : { body } });
+  return { ...item, draft: { ...item.draft!, to, cc, editable: false } };
+});
+
 const saved = (body: string) => ({ saved: true, edit: { body } });
 const items = (): Record<HeldSample, AttentionItem[]> => ({
   held: [
@@ -112,6 +120,7 @@ const items = (): Record<HeldSample, AttentionItem[]> => ({
     request(2, 'Approving fails', 'Hi Maya,\n\nThis one can’t be approved.', { edit: { body: 'Hi Maya,\n\nThis one can’t be approved.' } }),
   ].map((item, index) => index ? item : { ...item, draft: { ...item.draft!, cc: ['sam@example.com', 'maya@example.com'] } }),
   'held-list': longList(),
+  'held-message': messageList(),
   'held-activity': [request(8, 'Re: Frame sizes', 'Hi Maya,\n\nThe frames are 50 by 70 cm.', { edit: { body: 'Hi Maya,\n\nThe frames are 50 by 70 cm.', signature, fixed: ['to', 'subject'] } })],
 });
 
@@ -152,7 +161,7 @@ export function heldRequest(sample: HeldSample, delay = 500, place?: Place & { w
   const preferences: NotificationPreferences = { enabled: false, payloadMode: 'private', quietStart: null, quietEnd: null, quietTimezone: null };
   const data: AppData = {
     user: { id: sampleUser, email }, workspaceId, workspaceName: 'Sample', chatEnabled: true, canWrite: true, noDelivery: false,
-    mailboxes: [{ id: mailboxId, email, status: 'active' }, ...(sample === 'held-list' ? others : [])]
+    mailboxes: [{ id: mailboxId, email, status: 'active' }, ...(sample === 'held-list' || sample === 'held-message' ? others : [])]
       .map(box => ({ ...box, provider: 'gmail', canEdit: true, policy: 'dashboard', notifications: preferences })),
     attention: place ? place.attention : items()[sample],
     ...(place ? { workspaceName: place.name, workspaces: place.workspaces } : {}),
@@ -241,6 +250,9 @@ export function heldRequest(sample: HeldSample, delay = 500, place?: Place & { w
       const status = item?.revision === 1 && /changed/.test(item.subject) ? 'changed' : item && /gone/.test(item.subject) ? 'gone' : item && /another sender/.test(item.subject) ? 'blocked' : 'same';
       if (item && status === 'changed') data.attention = data.attention.map(row => row === item ? rewrite(row, 'Hi Maya,\n\nThis is the new text from the mailbox.') : row);
       return { user: data.user, workspaceId, status };
+    } else if (path === '/formatted' || path === '/original') {
+      const item = data.attention.find(row => row.id === (body as { id: string }).id)!;
+      return { user: data.user, workspaceId, ...(path === '/original' ? { original: forwarded } : { formatted: await lookOf(item, delay * 12) }) };
     } else if (path !== '/settings') throw Object.assign(new Error('Not in the sample'), { status: 503 });
     return structuredClone(data);
   }

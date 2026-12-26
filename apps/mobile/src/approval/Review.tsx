@@ -1,6 +1,8 @@
 import { t } from '../i18n/index.ts';
 import { AllowOption, useAllowOffer, type LoadOffer } from './Allow';
 import { allowSummary, type Offer } from '../settings/allow';
+import type { LoadFormatted } from '../message/formatted.ts';
+import type { NoEdit } from './noEdit.ts';
 import { OriginalMessage, type LoadOriginal } from './Original';
 import { SenderWarning } from './SenderWarning';
 import { DraftCard, DraftHeading, reading, reviewPage } from './DraftCard';
@@ -50,6 +52,10 @@ type Live = {
   recipientDomain?: string;
   allow?: LoadOffer;
   original?: LoadOriginal;
+  /** How the email looks, when it has formatting. */
+  formatted?: LoadFormatted;
+  /** Why this email can't be edited. */
+  noEdit?: NoEdit;
   /** What is shown was just saved here. */
   justSaved?: boolean;
   /** The draft is a newer version than the one this screen opened with. */
@@ -218,13 +224,13 @@ function DraftReview({ item, simulation, onDecision, live, choice, check, editin
       <Waiting shown={live?.stale} />
       <ScrollView ref={scroll} contentOffset={offset} contentInsetAdjustmentBehavior="never" contentContainerStyle={reviewPage}>
         <DraftHeading assistant={item.assistant} time={edited ? t('Edited') : live?.justSaved ? t('Draft saved.') : item.time} title={draft.title}
-          problem={problem?.field === 'title' ? problem.reason : undefined} busy={busy} edit={(!unsendable || problem) && (!live || live.editable) ? () => { feedback(); setEditing(true); } : undefined} />
+          problem={problem?.field === 'title' ? problem.reason : undefined} noEdit={live?.noEdit} busy={busy} edit={(!unsendable || problem) && (!live || live.editable) ? () => { feedback(); setEditing(true); } : undefined} />
         {live?.changed && <Text accessibilityRole="alert" testID="draft-changed" style={[reading.caption, { color: air.body, marginHorizontal: space[4] }]}>
           {t('This draft changed. You’re looking at the latest version.')}
         </Text>}
         <SenderWarning reason={live?.senderWarning} />
         {live?.original && <OriginalMessage load={live.original} />}
-        <DraftCard draft={draft} problem={problem} open={name => showFile(name, local, setFile)} />
+        <DraftCard draft={draft} formatted={live?.formatted} problem={problem} open={name => showFile(name, local, setFile)} />
         {!inline && always}
         {!live && 'kind' in item && <Conversation item={item} />}
         {inline && controls}

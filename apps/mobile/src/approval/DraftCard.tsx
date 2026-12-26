@@ -1,19 +1,21 @@
 import { StyleSheet, Text, useWindowDimensions, View } from 'react-native';
-import { panel, useAttention } from '../attention/theme';
+import { feedback, panel, useAttention } from '../attention/theme';
 import { t } from '../i18n/index.ts';
 import type { LoadFormatted } from '../message/formatted.ts';
 import { MessageBody } from '../message/MessageBody';
+import { showAlert } from '../ui/alert';
 import { ErrorText } from '../ui/Air';
 import { SymbolView } from '../ui/Symbol';
 import { Touch, space } from '../ui/Touch';
 import { addresses as split, labelColumn, stackAddresses } from './addressUtils';
 import type { Draft, DraftProblem } from './fixture';
+import type { NoEdit } from './noEdit.ts';
 import { People } from './People';
 import { formatSchedule } from './scheduleUtils';
 
-/** `problem`: what is wrong with the subject. `noEdit`: says why it can't be edited. True keeps the place of that button. */
+/** `problem`: what is wrong with the subject. `noEdit`: why it can't be edited, said by a tap where Edit would be. True: not known yet. */
 export function DraftHeading({ assistant, time, title, edit, reserveEdit, busy, problem, noEdit }: {
-  problem?: string; noEdit?: (() => void) | true;
+  problem?: string; noEdit?: NoEdit | true;
   assistant: string; time?: string; title?: string; edit?: () => void; reserveEdit?: boolean; busy?: boolean;
 }) {
   const air = useAttention();
@@ -31,7 +33,7 @@ export function DraftHeading({ assistant, time, title, edit, reserveEdit, busy, 
         <Text style={[s.label, { color: air.blue }]}>{t('Edit')}</Text>
       </Touch>}
       {!edit && noEdit && <Touch testID="no-edit" accessibilityRole="button" accessibilityLabel={t('This email can’t be edited')} accessibilityHint={t('Says why')}
-        disabled={noEdit === true} onPress={noEdit === true ? undefined : noEdit} style={s.edit}>
+        disabled={noEdit === true} onPress={noEdit === true ? undefined : () => explain(noEdit)} style={s.edit}>
         <SymbolView name={{ ios: 'pencil.slash', android: 'edit_off' }} size={17} tintColor={air.muted} />
         <Text style={[s.label, { color: air.muted }]}>{t('Edit')}</Text>
       </Touch>}
@@ -40,6 +42,11 @@ export function DraftHeading({ assistant, time, title, edit, reserveEdit, busy, 
       : problem ? null : <View style={{ width: '72%', height: 26, marginVertical: 4, borderRadius: 10, backgroundColor: air.line }} />}
     <ErrorText field message={problem} />
   </View>;
+}
+
+function explain({ why, inbox }: NoEdit) {
+  feedback();
+  showAlert(t('This email can’t be edited'), why, inbox && [{ text: t('Open inbox settings'), onPress: inbox }, { text: t('Cancel'), style: 'cancel' }]);
 }
 
 /** Under a text that can be changed: what goes out with it as it is. */

@@ -4,7 +4,7 @@ import { t } from '../i18n/index.ts';
 export type NoEdit = { why: string; inbox?: () => void };
 
 /** Why a request can't be edited, and what to do instead. `code` comes from the server. For one this app doesn't know it says nothing. */
-export function noEdit(code: string | undefined, inbox: () => void): NoEdit | undefined {
+export function noEdit(code: string | undefined, inbox?: () => void): NoEdit | undefined {
   switch (code) {
     case 'formatting': return { why: t('Its formatting would be lost. To change it, reject it and ask your assistant for a new one.') };
     case 'forward': return { why: t('A forwarded email is sent as it is. To change it, reject it and ask for a new one.') };

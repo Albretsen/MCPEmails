@@ -31,8 +31,8 @@ class MessageTextView(context: Context, appContext: AppContext) : ExpoView(conte
     return links.any { at in it.start..it.end }
   }
 
-  // The page would jump to the start of the text as soon as a finger is on it.
-  override fun requestChildFocus(child: View, focused: View?) {}
+  // Told which view it is, the page would jump to its start as soon as a finger is on it.
+  override fun requestChildFocus(child: View, focused: View?) = super.requestChildFocus(child, null)
 
   // React Native measures and places the text.
   override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {

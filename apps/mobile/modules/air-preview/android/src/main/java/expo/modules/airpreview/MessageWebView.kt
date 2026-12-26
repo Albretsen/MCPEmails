@@ -101,8 +101,8 @@ class MessageWebView(context: Context, appContext: AppContext) : ExpoView(contex
     })
   }
 
-  // The page would jump to the start of the email as soon as a finger is on it.
-  override fun requestChildFocus(child: View, focused: View?) {}
+  // Told which view it is, the page would jump to its start as soon as a finger is on it.
+  override fun requestChildFocus(child: View, focused: View?) = super.requestChildFocus(child, null)
 
   @Suppress("DEPRECATION")
   private fun larger() = open && web?.canZoomOut() == true

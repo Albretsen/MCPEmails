@@ -22,15 +22,17 @@ const plain = (html: string) => html.replace(/&lt;/g, '<').replace(/&gt;/g, '>')
 
 /** Addresses and numbers that the email only wrote out can be tapped as well, like in the text. */
 function withFound(html: string, links: Link[]) {
-  let inside = false;
+  let until = '';
   return html.split(/(<[^>]*>)/).map((part, i) => {
     if (i % 2) {
-      if (/^<\/?a\b/.test(part)) inside = part[1] !== '/';
+      // A link has its own already, and the place of a picture only says where that is kept.
+      if (!until) until = /^<a\b/.test(part) ? '</a>' : part === '<span class="picture">' ? '</span>' : '';
+      else if (part === until) until = '';
       return part;
     }
     const text = plain(part);
     // Another way of writing a character would come out as its code.
-    if (inside || /&#?\w+;/.test(part.replace(/&(?:lt|gt|quot|#39|amp);/g, ''))) return part;
+    if (until || /&#?\w+;/.test(part.replace(/&(?:lt|gt|quot|#39|amp);/g, ''))) return part;
     let at = 0, out = '';
     for (const { start, end, ...link } of findLinks(text)) {
       out += escape(text.slice(at, start)) + `<a class="found" href="link:${links.push(link) - 1}">${escape(text.slice(start, end))}</a>`;
