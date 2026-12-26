@@ -11,7 +11,7 @@ Use the owner’s approved iPhone UDID from `xcrun devicectl list devices`. Set 
 
 The first command checks compilation and signing only. The second checks lock state and installed version, activates only `com.mcpemails.staging` and chooses the path that matches the current screen.
 
-- Attention → Settings → Mailboxes, Approvals and Notifications → first visible mailbox in each → Back → Recent activity → Scheduled → Decisions → Failed → All → Back. Checks for web notification toggles and absence of a separate save action. It never flips a switch, submits a decision or opens a message.
+- Attention → Settings → Inboxes, Ask me before sending and Notifications → the first inbox where they are listed → Back → Activity → Scheduled → Decisions → Failed → All → Back. Checks for the notification switches and absence of a separate save action. It never flips a switch, submits a decision or opens a message.
 - Welcome → each sample → Back. Checks that the PDF and the two sample decision controls exist without pressing them.
 - Provider sign-in → Use password → Forgot password? → Back. If starting on the password form, only checks for the link.
 

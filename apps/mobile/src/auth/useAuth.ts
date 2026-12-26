@@ -1,5 +1,6 @@
 import { t } from '../i18n/index.ts';
 import { isHosted } from './deployment.ts';
+import { wipeFiles } from '../files/folder';
 import { bindApprovalSession, disconnectPush, pushSessionEnded } from '../notifications/useApprovalPush';
 import { useCallback, useEffect, useState, useSyncExternalStore } from 'react';
 import { AppState, NativeModules, Platform } from 'react-native';
@@ -30,6 +31,7 @@ const regular = createSession(developmentTools && environment === 'fixture' ? de
   // Every end of a session comes through here, whoever ended it.
   remove() {
     pushSessionEnded();
+    wipeFiles();
     return SecureStore.deleteItemAsync(key);
   },
   verify,

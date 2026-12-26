@@ -24,7 +24,7 @@ export function HeldPreview({ sample, exit }: { sample: HeldSample; exit: () => 
   // What was decided on a sample is never said over real requests.
   useEffect(() => () => { server.stop(); decisions.clear(); undo.clear(); }, [server]);
   const auth = sampleAuth(server.request, exit);
-  return <Account.Provider value={{ request: server.request, signOut: exit }}>
+  return <Account.Provider value={{ request: server.request, signOut: exit, locks: false }}>
     <Dashboard auth={auth} joined={false} guide={guide} taps={taps} onReady={() => {}} chooseWorkspace={() => {}} />
   </Account.Provider>;
 }

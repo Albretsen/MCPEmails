@@ -113,7 +113,7 @@ function AskSwitch({ box, switches, chosen }: { box: Mailbox; switches: Switches
 }
 
 function Failure({ switches, store }: { switches: Switches; store: AskStore }) {
-  return <ErrorText field message={!store.stale && switches.failed && t('We couldn’t confirm the change for {mailbox}. The switch shows the latest setting.', { mailbox: switches.failed }) || null} />;
+  return <ErrorText field message={!store.stale && switches.failed && t('Couldn’t save the change for {inbox}. Check your connection and try again.', { inbox: switches.failed }) || null} />;
 }
 
 type Push = Pick<ReturnType<typeof usePushPreference>, 'state' | 'wants'>
@@ -237,7 +237,7 @@ function AskMailboxes({ store, close }: { store: AskStore; close: () => void }) 
             icon={<Mark name={{ ios: 'envelope', android: 'mail' }} tone={on ? 'blue' : 'amber'} />}
             end={canAsk(store.data, box) ? <AskSwitch box={box} switches={switches} />
               : <SymbolView name={{ ios: 'lock', android: 'lock' }} size={18} tintColor={air.muted} />} />;
-        }) : <Row title={t('No mailboxes')} />}
+        }) : <Row title={t('No inboxes')} />}
       </Section>
       <Failure switches={switches} store={store} />
       {switches.turnedOn && <Offer store={store} />}

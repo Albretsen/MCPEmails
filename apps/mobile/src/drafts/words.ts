@@ -1,7 +1,8 @@
 import { dayName, startOfDay } from '../i18n/dates.ts';
-import { dateLocale, t } from '../i18n/index.ts';
+import { t } from '../i18n/index.ts';
 import { unsavedMessage, type Problem } from '../settings/approval.ts';
 import type { DraftProblem } from '../approval/fixture.ts';
+import type { MailStatus } from '../ui/MailRow';
 import type { Cause, Discarded, Listed, Opened, Refusal, Sending } from './contract.ts';
 import type { Edited } from './store.ts';
 
@@ -13,13 +14,9 @@ export function byDay(rows: Listed[]) {
     const day = startOfDay(row.writtenAt);
     days.set(day, [...days.get(day) ?? [], row]);
   }
-  return [...days].sort(([a], [b]) => b - a).map(([day, data]) => ({ key: String(day), title: dayName(day), data }));
-}
-
-export function size(bytes: number) {
-  const mega = bytes >= 1024 * 1024;
-  const value = mega ? bytes / 1024 / 1024 : Math.max(1, bytes / 1024);
-  return value.toLocaleString(dateLocale, { maximumFractionDigits: mega && value < 10 ? 1 : 0 }) + (mega ? ' MB' : ' KB');
+  // One that was just written comes first, also before the list is read again.
+  return [...days].sort(([a], [b]) => b - a).map(([day, data]) => ({ key: String(day), title: dayName(day),
+    data: data.sort((a, b) => Date.parse(b.writtenAt) - Date.parse(a.writtenAt)) }));
 }
 
 const refusals = (): Record<Refusal, string> => ({
@@ -87,20 +84,11 @@ export function sendMessage(result: Sending | undefined, { open, checked, again 
 }
 export const gone = () => t('This draft is no longer in your mailbox. It may have been sent or deleted in another app.');
 export const unsure = () => t('We couldn’t confirm whether this email was sent. Check Sent in your mail app before you send it again.');
-/** Before a discard. The draft may be all that is left to compare with. */
-export const unsureDiscard = (count = 1) => count === 1
-  ? t('This email may already have been sent. Check Sent in your mail app first.')
-  : t('Some of these emails may already have been sent. Check Sent in your mail app first.');
-/** Before a discard from the list. Null: every one is known not to have been sent. */
-export function discardWarning(doubts: (boolean | null)[]) {
-  if (doubts.includes(true)) return unsureDiscard(doubts.length);
-  return doubts.includes(null) ? t('We couldn’t check for earlier sends. If you tried to send an email, check Sent in your mail app first.') : null;
-}
-/** What the row says about sends. A first send that may have gone out outweighs a second that certainly didn’t. */
-export function rowStatus(sent: { result?: Sending } | undefined, doubt: boolean | null) {
-  if (sent && !sent.result) return t('Sending…');
-  if (doubt || sent?.result?.status === 'uncertain') return t('Not confirmed as sent');
-  return sent ? t('Not sent') : null;
+/** What the row says about sends. A first send that may have gone out outweighs a second that certainly didn’t.
+ * Amber as in Activity: it may have gone out. Red is for an email that certainly didn’t. */
+export function rowStatus(result: Sending | undefined, doubt: boolean | null): MailStatus | undefined {
+  if (doubt || result?.status === 'uncertain') return { text: t('Not confirmed as sent'), tone: 'amber' };
+  return result && { text: t('Not sent'), tone: 'error' };
 }
 /** After looking again: it is still among the drafts, which proves nothing either way. */
 export const stillUnsure = (again: boolean) => again
@@ -135,14 +123,24 @@ export function limits(draft: Opened): string | null {
   return null;
 }
 
-export function discardResult(results: Discarded[]): { message: string; ok: boolean } {
+/** Why a send stopped at the text that was typed for it. `over`: sent, queued or deleted somewhere else, so it isn't called unsent. */
+export const unsavedSend = ([title, detail]: Problem, over = false) => (over ? title : t('Not sent')) + '\n' + detail;
+
+/** What to say when a discard left something behind. Null when nothing was. */
+export function discardProblem(results: Discarded[]): string | null {
   const [only] = results;
-  if (results.length === 1 && only.status === 'sent') return { ok: false, message: t('This draft was already sent.') };
-  if (results.length === 1 && only.status === 'held') return { ok: false, message: t('This draft is waiting for approval in Attention.') };
-  if (results.length === 1 && only.status === 'changed') return { ok: false, message: t('Not discarded. This draft changed in your mailbox.') };
+  if (results.length === 1 && only.status === 'sent') return t('This draft was already sent.');
+  if (results.length === 1 && only.status === 'held') return t('This draft is waiting for approval in Attention.');
+  if (results.length === 1 && only.status === 'changed') return t('Not discarded. This draft changed in your mailbox.');
   const left = results.filter(row => row.status !== 'discarded' && row.status !== 'gone').length;
   const count = results.length - left;
-  if (!left) return { ok: true, message: count === 1 ? t('Draft discarded') : t('{count} drafts discarded', { count }) };
-  if (!count) return { ok: false, message: left === 1 ? t('Couldn’t discard the draft. Try again.') : t('Couldn’t discard the drafts. Try again.') };
-  return { ok: false, message: t('{count} discarded, {left} couldn’t be discarded.', { count, left }) };
+  if (!left) return null;
+  if (!count) return left === 1 ? t('Couldn’t discard the draft. Try again.') : t('Couldn’t discard the drafts. Try again.');
+  return t('{count} discarded, {left} couldn’t be discarded.', { count, left });
 }
+
+/** For the check before a send or a discard. What comes after it can't fail: the mailbox is told later. */
+export const checkWords = () => {
+  const incomplete = t('Verification incomplete. Nothing was changed.');
+  return { incomplete, interrupted: t('Verification interrupted. Nothing was changed.'), failed: incomplete };
+};

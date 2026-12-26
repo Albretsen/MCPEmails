@@ -3,6 +3,7 @@ import { MobileError, mobileContext } from '@/lib/mobile/auth';
 import { reviewSnapshot, snapshot } from '@/lib/mobile/snapshot';
 import { changeApproval, decideBatch } from '@/lib/mobile/approvals';
 import { readAttachment } from '@/lib/mobile/attachments';
+import { fileAnswer } from '@/lib/mobile/files';
 import { changeSetting } from '@/lib/mobile/settings';
 import { notifyMobile } from '@/lib/mobile/events';
 
@@ -45,7 +46,12 @@ export async function handle(request: Request, operation: Operation) {
       if (request.signal.aborted) throw new MobileError(408);
       if (operation === 'status') return Response.json(await snapshot(ctx, activityTarget(body)), { headers });
       if (operation === 'review') return Response.json(await reviewSnapshot(ctx, body), { headers });
-      if (operation === 'attachment') return Response.json(await readAttachment(ctx, body), { headers });
+      if (operation === 'attachment') {
+        const file = await readAttachment(ctx, body);
+        // Builds 11 and 14 take it out of JSON.
+        return request.headers.get('accept') === 'application/octet-stream'
+          ? fileAnswer(Buffer.from(file.base64, 'base64')) : Response.json(file, { headers });
+      }
       if (operation === 'approvals') {
         const { results, mailboxes } = await decideBatch(ctx, body);
         for (const id of mailboxes) notifyMobile(ctx.workspaceId, id);

@@ -63,10 +63,11 @@ export function createRuleWriter(
     batch.result = drain();
     return batch.result;
   }
-  return { select, cancel() {
-    if (!active) return false;
+  return { select, /** The app was left. What the server may not have got yet. */ cancel() {
+    if (!active) return undefined;
+    const { id, next: policy } = active;
     active = undefined;
     display();
-    return true;
+    return { id, policy };
   } };
 }

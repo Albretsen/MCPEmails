@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { addRule, allowClient, allowFacts, allowSummary, changeMessage, readOffer, readRules, ruleStatus, type Offer, type Outcome, type Rule } from '../src/settings/allow.ts';
+import { addRule, allowClient, allowFacts, allowSummary, readOffer, readRules, type Offer, type Outcome, type Rule, type RuleAction, type Rules } from '../src/settings/allow.ts';
+import { changeProblem, createRemovals, ruleChanges, ruleLine } from '../src/settings/allowed.ts';
 
 const scope = { userId: 'u', workspaceId: 'w' };
 const key = { id: 'a', mailboxId: 'b', createdAt: 'c', revision: 2 };
@@ -71,14 +72,93 @@ test('rule list and changes', async () => {
   const c = client({ ...list, result: 'gone' });
   assert.deepEqual(await c.change('remove', rule, signal()), { result: 'gone', rules: list });
   assert.deepEqual(c.sent[0].body, { action: 'remove', ruleId: 'r', version: 'v1', workspaceId: 'w' });
-  assert.equal(changeMessage('done'), '');
-  assert.equal(new Set(['changed', 'gone', 'blocked', undefined].map(changeMessage)).size, 4);
 });
 
 test('a rule never reads as on while forwards wait', () => {
-  const on = ruleStatus(rule, false);
-  assert.ok(on.includes('3') && on.includes('25'));
-  assert.equal(new Set([on, ruleStatus(rule, true), ruleStatus({ ...rule, state: 'off' }, false), ruleStatus({ ...rule, state: 'paused' }, false)]).size, 4);
+  assert.deepEqual(ruleLine(rule, true), { detail: '3 of 25 sent today' });
+  // Its own switch is off, or all of them are.
+  for (const state of ['on', 'off'] as const) assert.deepEqual(ruleLine({ ...rule, state }, false), { detail: 'These forwards wait for approval.' });
+  assert.equal(ruleLine({ ...rule, state: 'paused' }, false).status?.tone, 'amber');
+  // It was just turned on again.
+  assert.deepEqual(ruleLine({ ...rule, state: 'paused' }, true), { detail: '3 of 25 sent today' });
+});
+
+test('why a change didn’t happen is said only when something may still go out', () => {
+  for (const action of ['pause', 'resume', 'remove'] as const) assert.equal(changeProblem(action, 'done'), undefined);
+  assert.equal(changeProblem('remove', 'gone'), undefined);
+  assert.equal(changeProblem('pause', 'gone'), undefined);
+  assert.match(changeProblem('resume', 'gone')!, /already removed/);
+  assert.match(changeProblem('resume', 'changed')!, /check it first/);
+  assert.match(changeProblem('pause', 'blocked')!, /remove it/);
+  assert.deepEqual((['pause', 'resume', 'remove'] as const).map(action => changeProblem(action)!.split('.')[0]),
+    ['Couldn’t turn it off', 'Couldn’t turn it on', 'Couldn’t remove it']);
+});
+
+/** A server with one rule. `lost`: it does what it is told, but the answer never arrives. */
+function rules() {
+  let now: Rules = list;
+  const server = { calls: [] as [RuleAction, string][], lost: false, offline: false };
+  const shown: Rules[] = [];
+  const changes = ruleChanges({
+    async list() { if (server.offline) throw Error('offline'); return now; },
+    async change(action, { version }) {
+      server.calls.push([action, version]);
+      await Promise.resolve();
+      if (server.offline) throw Error('offline');
+      const [kept] = now.rules;
+      const next = { ...kept, version: 'v' + (server.calls.length + 1), state: action === 'pause' ? 'off' as const : 'on' as const };
+      now = { ...now, rules: action === 'remove' || !kept ? [] : [next] };
+      if (server.lost) throw Error('no answer');
+      return { result: kept ? 'done' : 'gone', rules: now };
+    },
+  }, value => { shown.push(value); });
+  return { server, shown, ...changes };
+}
+
+test('changes to the rules go one after another, and each answer is shown', async () => {
+  const s = rules();
+  assert.equal(s.made(), 0);
+  const both = [s.make('pause', rule), s.make('resume', { ...rule, version: 'v2' })];
+  assert.equal(s.made(), 2);
+  await Promise.resolve();
+  assert.equal(s.server.calls.length, 1);
+  assert.deepEqual(await Promise.all(both), [undefined, undefined]);
+  await s.settled();
+  assert.deepEqual(s.server.calls, [['pause', 'v1'], ['resume', 'v2']]);
+  assert.deepEqual(s.shown.map(({ rules: [{ state }] }) => state), ['off', 'on']);
+});
+
+test('a lost answer is no failure when the list shows that it happened', async () => {
+  for (const action of ['pause', 'remove'] as const) {
+    const s = rules();
+    s.server.lost = true;
+    assert.equal(await s.make(action, rule), undefined, action);
+    assert.equal(s.shown.length, 1);
+  }
+  const s = rules();
+  s.server.offline = true;
+  assert.match((await s.make('pause', rule))!, /turn it off/);
+  assert.match((await s.make('remove', rule))!, /remove it/);
+  // Nothing is known, so nothing on the page changes.
+  assert.equal(s.shown.length, 0);
+  s.server.offline = false;
+  assert.equal(await s.make('remove', rule), undefined);
+  assert.equal(await s.make('remove', rule), undefined);
+});
+
+test('a removed rule stays away, also from a page that opens later, until it is taken back', () => {
+  const removals = createRemovals();
+  let told = 0;
+  const stop = removals.subscribe(() => { told++; });
+  const before = removals.get();
+  removals.add('r');
+  removals.add('s');
+  assert.deepEqual([[...before], [...removals.get()]], [[], ['r', 's']]);
+  removals.back('r');
+  assert.deepEqual([...removals.get()], ['s']);
+  stop();
+  removals.back('s');
+  assert.equal(told, 3);
 });
 
 /** The rule after its approval, with these answers one after another. */

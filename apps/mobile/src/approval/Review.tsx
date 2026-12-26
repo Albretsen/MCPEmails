@@ -2,6 +2,8 @@ import { moment } from '../i18n/dates.ts';
 import { t } from '../i18n/index.ts';
 import { AllowOption, useAllowOffer, type LoadOffer } from './Allow';
 import { allowSummary, type Offer } from '../settings/allow';
+import type { LoadFormatted } from '../message/formatted.ts';
+import type { NoEdit } from './noEdit.ts';
 import { OriginalMessage, type LoadOriginal } from './Original';
 import { SenderWarning } from './SenderWarning';
 import { DraftCard, DraftHeading, reading, reviewPage } from './DraftCard';
@@ -15,7 +17,6 @@ import { useIsFocused } from '@react-navigation/native';
 import { SymbolView } from '../ui/Symbol';
 import { type ComponentRef, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
-import { showAlert } from '../ui/alert';
 import Animated, { FadeInDown } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { AttentionItem } from '../attention/model';
@@ -27,15 +28,15 @@ import { Waiting } from '../ui/Waiting';
 import { contextFor, draftFor, draftProblem, type Draft } from './fixture';
 import { unsavedMessage, type DraftCheck, type Problem, type Unsaved } from '../settings/approval';
 import type { HeldEdit } from '../settings/contract';
+import type { FileItem } from '../files/loader.ts';
 import { sendCard } from './sendSummary';
-import { showFile } from './Files';
 import { useLocalFiles, type RemoteFiles } from './localFiles';
-import { Attachment, EditDraft } from './Sheets';
+import { EditDraft } from './Sheets';
 import { useVerification } from './useVerification';
 
 type Decision = 'approved' | 'rejected';
-/** `draft` and `held` are what the editor opened with. `lost`: files picked on this phone are gone. */
-export type Typed = { draft: Draft; held?: HeldEdit; next: Draft; lost: boolean };
+/** `draft` and `held` are what the editor opened with. */
+export type Typed = { draft: Draft; held?: HeldEdit; next: Draft };
 type Live = {
   initialOffset?: number;
   draft: Draft;
@@ -49,7 +50,13 @@ type Live = {
   editable: boolean;
   held?: HeldEdit;
   remote?: RemoteFiles;
+  /** Of a saved draft. They stay in the mailbox, and an edit keeps them. */
+  files?: FileItem[];
   recipientDomain?: string;
+  /** How the email looks, when it has formatting. */
+  formatted?: LoadFormatted;
+  /** Why this email can't be edited. */
+  noEdit?: NoEdit;
   allow?: LoadOffer;
   original?: LoadOriginal;
   /** When the request stops waiting. */
@@ -68,6 +75,8 @@ type Live = {
   check?: () => Promise<DraftCheck>;
   /** Keeps this screen on the request while its version changes, until the returned call. */
   hold: () => () => void;
+  /** Names the editor of this request, in every version of it. */
+  form: string;
   /** Typed before the app was locked, or Android rebuilt the screens. */
   typed?: Typed;
   /** Told about everything that isn’t saved yet, and `undefined` once there is nothing. */
@@ -124,6 +133,7 @@ export function Review(props: Props) {
   const live = useRef(props.live);
   useLayoutEffect(() => { live.current = props.live; });
   const [editing, setEditing] = useState(props.live?.typed ? version : undefined);
+  // Only for the editor that opens with it. The next one starts from what was saved.
   const [typed, setTyped] = useState(props.live?.typed);
   const open = editing !== undefined;
   useLayoutEffect(() => open ? live.current?.hold() : undefined, [open]);
@@ -160,7 +170,6 @@ function DraftReview({ item, onDecision, live, choice, check, editing, setEditin
   const [preview, setDraft] = useState(() => 'kind' in item ? draftFor(item) : undefined);
   const draft = live?.draft ?? preview!;
   const [edited, setEdited] = useState(false);
-  const [file, setFile] = useState<string>();
   const { verify, busy, error } = useVerification({ id: item.id, revision: item.revision, simulation: false });
   const [refused, refuse] = useState(false);
   const focused = useIsFocused();
@@ -187,7 +196,7 @@ function DraftReview({ item, onDecision, live, choice, check, editing, setEditin
 
   // It can be opened while the inbox is still being compared, or without a connection: what is typed is kept,
   // and only saving needs the server.
-  const canEdit = !busy && !local.busy && !live?.saving && !expired && !live?.readOnly && (!unsendable || !!problem) && (!live || live.editable);
+  const canEdit = !busy && !live?.saving && !expired && !live?.readOnly && (!unsendable || !!problem) && (!live || live.editable);
   const wanted = live?.edit;
   useEffect(() => {
     if (!wanted || !focused || !canEdit) return;
@@ -218,9 +227,9 @@ function DraftReview({ item, onDecision, live, choice, check, editing, setEditin
     else void decided().then(done => { if (!done) refuse(true); });
   }
 
-  async function save(next: Draft, files?: EditAttachment[], renew = false): Promise<Problem | undefined> {
+  async function save(next: Draft, files?: EditAttachment[], renew?: boolean): Promise<Problem | undefined> {
     const why = await live!.save(next, files, renew);
-    if (why) return unsavedMessage(why, () => void save(next, files, true).then(problem => { if (problem) showAlert(...problem); }));
+    if (why) return unsavedMessage(why);
     live!.keep?.(undefined);
     setEditing(false);
   }
@@ -245,7 +254,7 @@ function DraftReview({ item, onDecision, live, choice, check, editing, setEditin
       <ScrollView ref={scroll} contentOffset={offset} contentInsetAdjustmentBehavior="never" contentContainerStyle={reviewPage}>
         <DraftHeading assistant={item.assistant} time={edited ? t('Edited') : live?.justSaved ? t('Saved') : item.time} title={draft.title}
           expires={expired ? { text: t('Expired'), soon: true } : expires}
-          problem={problem?.field === 'title' ? problem.reason : undefined} busy={!canEdit}
+          problem={problem?.field === 'title' ? problem.reason : undefined} noEdit={expired ? undefined : live?.noEdit} busy={!canEdit}
           edit={!expired && (!unsendable || problem) && (!live || live.editable) ? () => { feedback(); setEditing(true); } : undefined} />
         {live?.changed && <Text accessibilityRole="alert" testID="draft-changed" style={[reading.caption, { color: air.body, marginHorizontal: space[4] }]}>
           {t('This draft changed. You’re looking at the latest version.')}
@@ -255,7 +264,7 @@ function DraftReview({ item, onDecision, live, choice, check, editing, setEditin
         </Text>}
         <SenderWarning reason={live?.senderWarning} />
         {live?.original && <OriginalMessage load={live.original} />}
-        <DraftCard draft={draft} problem={problem} open={name => showFile(name, local, setFile)} />
+        <DraftCard draft={draft} formatted={live?.formatted} problem={problem} files={live?.files ?? draft.attachments.map(local.item)} />
         {!inline && always}
         {!live && 'kind' in item && <Conversation item={item} />}
         {inline && controls}
@@ -267,10 +276,9 @@ function DraftReview({ item, onDecision, live, choice, check, editing, setEditin
         details={allowSummary(offer, draft.mailbox)} email={sendCard(draft)}
         cancel={() => ask(false)} confirm={() => { ask(false); decide('approved', true); }} />}
       {editing && <EditDraft draft={typed?.draft ?? draft} local={local} simulation={!live}
-        live={live && { ...live, held: typed ? typed.held : live.held, typed: typed?.next, lost: typed?.lost, save }}
+        live={live && { ...live, held: typed ? typed.held : live.held, typed: typed?.next, save }}
         cancel={() => { live?.keep?.(undefined); local.keep(draft.attachments); setEditing(false); }}
         save={next => { local.keep(next.attachments); setDraft(next); setEdited(true); setEditing(false); }} />}
-      {file && <Attachment local={local} name={file} close={() => setFile(undefined)} />}
     </View>
   );
 }

@@ -1,18 +1,24 @@
 import { StyleSheet, Text, useWindowDimensions, View } from 'react-native';
-import { panel, useAttention } from '../attention/theme';
+import { feedback, panel, useAttention } from '../attention/theme';
+import { FileRows } from '../files/FileRows';
+import { type FileItem, listed } from '../files/loader.ts';
 import { t } from '../i18n/index.ts';
+import type { LoadFormatted } from '../message/formatted.ts';
+import { MessageBody } from '../message/MessageBody';
+import { showAlert } from '../ui/alert';
 import { ErrorText } from '../ui/Air';
 import { SymbolView } from '../ui/Symbol';
 import { Touch, space } from '../ui/Touch';
-import { AddressValue } from './AddressValue';
 import { addresses as split, labelColumn, stackAddresses } from './addressUtils';
 import type { Draft, DraftProblem } from './fixture';
-import { Marked } from './Marked';
+import type { NoEdit } from './noEdit.ts';
+import { People } from './PeopleRow';
 import { formatSchedule } from './scheduleUtils';
 
-/** `problem`: what is wrong with the subject. `expires`: how long the request still waits, from expiry(). */
-export function DraftHeading({ assistant, time, title, edit, reserveEdit, busy, problem, expires }: {
-  problem?: string; expires?: { text: string; soon: boolean };
+/** `problem`: what is wrong with the subject. `expires`: how long the request still waits, from expiry().
+ * `noEdit`: why it can't be edited, said by a tap where Edit would be. True: not known yet. */
+export function DraftHeading({ assistant, time, title, edit, reserveEdit, busy, problem, expires, noEdit }: {
+  problem?: string; expires?: { text: string; soon: boolean }; noEdit?: NoEdit | true;
   assistant: string; time?: string; title?: string; edit?: () => void; reserveEdit?: boolean; busy?: boolean;
 }) {
   const air = useAttention();
@@ -31,6 +37,11 @@ export function DraftHeading({ assistant, time, title, edit, reserveEdit, busy, 
         <SymbolView name={{ ios: 'pencil', android: 'edit' }} size={17} tintColor={air.blue} />
         <Text style={[s.label, { color: air.blue }]}>{t('Edit')}</Text>
       </Touch>}
+      {!edit && noEdit && <Touch testID="no-edit" accessibilityRole="button" accessibilityLabel={t('This email can’t be edited')} accessibilityHint={t('Says why')}
+        disabled={noEdit === true} onPress={noEdit === true ? undefined : () => explain(noEdit)} style={s.edit}>
+        <SymbolView name={{ ios: 'pencil.slash', android: 'edit_off' }} size={17} tintColor={air.muted} />
+        <Text style={[s.label, { color: air.muted }]}>{t('Edit')}</Text>
+      </Touch>}
     </View>
     {title ? <Text selectable accessibilityRole="header" style={[s.subject, { color: air.ink }]}>{title}</Text>
       : problem ? null : <View style={{ width: '72%', height: 26, marginVertical: 4, borderRadius: 10, backgroundColor: air.line }} />}
@@ -38,20 +49,22 @@ export function DraftHeading({ assistant, time, title, edit, reserveEdit, busy, 
   </View>;
 }
 
-/** Arabic or Hebrew text starts from the right, whatever language the app is in. */
-export const fromRight = (text: string) => /^[^A-Za-z\u00c0-\u058f\u1100-\ufb1c]*[\u0590-\u08ff\ufb1d-\ufefc]/.test(text)
-  && { textAlign: 'right', writingDirection: 'rtl' } as const;
+function explain({ why, inbox }: NoEdit) {
+  feedback();
+  showAlert(t('This email can’t be edited'), why, inbox && [{ text: t('Open inbox settings'), onPress: inbox }, { text: t('Cancel'), style: 'cancel' }]);
+}
 
 /** Under a text that can be changed: what goes out with it as it is. */
 export const unchanged = ({ signature, quote }: { signature?: string | null; quote?: string | null }) =>
   signature && quote ? t('The signature and the quoted message are sent unchanged.')
     : quote ? t('The quoted message is sent unchanged.') : signature ? t('The signature is sent unchanged.') : undefined;
 
-/** Shared by the authenticated read-only preview and the full review. Only the review supplies `open`.
+/** Shared by the authenticated read-only preview and the full review. Only the files of the review can be opened.
  * `notice`: said by the app in place of the text, so it doesn’t look like the email.
+ * `formatted`: how the email looks, see message/MessageBody.tsx.
  * `problem`: what is wrong, marked where it is. The subject's belongs to DraftHeading. */
-export function DraftCard({ draft, open, notice, problem }: {
-  notice?: string; draft: Draft; open?: (name: string) => void; problem?: DraftProblem | null;
+export function DraftCard({ draft, files = listed(draft.attachments.map(name => ({ name }))), notice, problem, formatted }: {
+  notice?: string; draft: Draft; files?: FileItem[]; problem?: DraftProblem | null; formatted?: LoadFormatted | true;
 }) {
   const air = useAttention();
   const { width, fontScale } = useWindowDimensions();
@@ -59,40 +72,35 @@ export function DraftCard({ draft, open, notice, problem }: {
   const wrong = problem?.address?.toLowerCase();
   const holds = (value: string) => !!wrong && split(value).some(address => address.toLowerCase() === wrong);
   const field = problem?.field ?? (['recipient', 'cc', 'bcc'] as const).find(key => holds(draft[key]));
-  const addresses: [label: string, value: string, key?: DraftProblem['field']][] = [
-    [t('From'), draft.mailbox], [t('To'), draft.recipient, 'recipient'], [t('Cc'), draft.cc, 'cc'], [t('Bcc'), draft.bcc, 'bcc']];
-  if (draft.scheduled) addresses.push([t('Send'), formatSchedule(draft.scheduled), 'scheduled']);
-  const column = labelColumn(addresses.map(([label]) => label), 15, fontScale);
+  const wrongIn = (key: DraftProblem['field']) => <ErrorText field message={key && key === field ? problem?.reason : undefined} said={problem?.said} />;
+  // An empty one has no row, unless it is the problem.
+  const people = ([[t('From'), draft.mailbox], [t('To'), draft.recipient, 'recipient'], [t('Cc'), draft.cc, 'cc'], [t('Bcc'), draft.bcc, 'bcc']] as const)
+    .filter(([, value, key]) => split(value).length || (key && key === field));
+  const send = draft.scheduled && formatSchedule(draft.scheduled);
+  const column = stacked ? undefined : labelColumn([...people.map(([label]) => label), ...(send ? [t('Send')] : [])], 15, fontScale);
 
   return <View style={[panel, { backgroundColor: air.paper }]}>
     <View style={s.addresses}>
-      {addresses.map(([label, address, key]) => {
-        const reason = key && key === field ? problem?.reason : undefined;
-        return <View key={label} style={{ gap: 6 }}>
-        <View accessible accessibilityLabel={label + ' ' + (address || t('None'))} style={stacked ? { gap: 4 } : s.address}>
-          <Text style={[s.caption, { color: air.muted, width: stacked ? undefined : column }]}>{label}</Text>
-          {reason && wrong && holds(address) ? <View style={!stacked && s.grow}><Marked stacked={stacked} value={address} wrong={wrong} /></View> : stacked && address
-            ? <AddressValue value={address} style={[s.addressText, { color: air.ink }]} />
-            : <Text style={[s.addressText, !stacked && s.grow, { color: reason && !wrong ? air.error : address ? air.ink : air.muted }]}>{address || t('None')}</Text>}
+      {people.map(([label, value, key]) => <View key={label}>
+        <People label={label} value={value} column={column} wrong={key && key === field ? wrong : undefined} red={!!key && key === field && !wrong} />
+        {wrongIn(key)}
+      </View>)}
+      {send && <View>
+        <View accessible accessibilityLabel={t('Send') + ' ' + send} style={[s.send, !stacked && s.address]}>
+          <Text style={[s.caption, { color: air.muted, width: column }]}>{t('Send')}</Text>
+          <Text style={[s.addressText, !stacked && s.grow, { color: field === 'scheduled' ? air.error : air.ink }]}>{send}</Text>
         </View>
-        <ErrorText field message={reason} said={problem?.said} />
-        </View>;
-      })}
+        {wrongIn('scheduled')}
+      </View>}
     </View>
     <View style={[s.body, { borderTopColor: air.line }]}>
       {notice ? <Text style={[s.caption, { color: air.muted, textAlign: 'center' }]}>{notice}</Text>
-        : <Text selectable style={[s.prose, { color: air.ink }, fromRight(draft.summary)]}>{draft.summary}</Text>}
-      <ErrorText field message={field === 'summary' ? problem?.reason : undefined} />
+        : <MessageBody text={draft.summary} formatted={formatted} />}
+      {wrongIn('summary')}
     </View>
-    {draft.attachments.map((name, index) => (
-      <Touch key={name} disabled={!open} testID={open ? 'attachment-' + index : undefined} accessibilityRole="button"
-        accessibilityLabel={t('View attachment,') + ' ' + name} onPress={open ? () => open(name) : undefined}
-        style={[s.row, { opacity: open ? 1 : 0.45, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: air.line }]}>
-        <SymbolView name={{ ios: 'paperclip', android: 'attach_file' }} size={20} tintColor={air.blue} />
-        <Text style={[s.label, s.grow, { color: air.blue }]}>{name}</Text>
-        <SymbolView name={{ ios: 'chevron.right', android: 'chevron_right' }} size={14} tintColor={air.muted} />
-      </Touch>
-    ))}
+    {!!files.length && <View style={{ borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: air.line }}>
+      <FileRows id="attachment" files={files} />
+    </View>}
   </View>;
 }
 
@@ -107,8 +115,10 @@ const s = StyleSheet.create({
   author: { flexShrink: 1, maxWidth: '50%', fontSize: 15, fontWeight: '600' },
   caption: { fontSize: 15 },
   subject: { fontSize: 29, letterSpacing: -.85, fontWeight: '700' },
-  addresses: { padding: space[16], gap: space[12] },
+  addresses: { paddingHorizontal: space[16], paddingVertical: space[8] },
   address: { flexDirection: 'row', alignItems: 'baseline', gap: space[12] },
+  // As high as an address (PeopleRow.tsx).
+  send: { minHeight: 36, paddingVertical: space[8] },
   addressText: { fontSize: 16 },
   body: { borderTopWidth: StyleSheet.hairlineWidth, paddingHorizontal: space[16], paddingVertical: 22 },
   prose: { fontSize: 18, lineHeight: 27 },

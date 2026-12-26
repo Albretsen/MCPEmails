@@ -21,7 +21,9 @@ dotenv files. Use a positive integer build number of at most nine digits.
 - Leave pairing, fixture CLI and legacy attention flags unset. The launcher
   sets both build profile variables to `staging-release` and disables test login.
 - For iOS set `MOBILE_APPLE_TEAM` and prepare cached Apple Development profiles
-  for both identifiers and the shared review group. No portal updates are requested.
+  for the app and its three extensions
+  ([what has to exist at Apple](native.md#what-a-signed-iphone-build-needs-at-apple)).
+  No portal updates are requested.
 - For Android set `ANDROID_HOME`, `MOBILE_STAGING_KEYSTORE` (absolute path),
   `MOBILE_STAGING_ALIAS`, `MOBILE_STORE_PASSWORD`, `MOBILE_KEY_PASSWORD` and the
   independently verified lowercase SHA-256 signing digest without separators
@@ -39,7 +41,7 @@ launcher supplies the matching value. A mixed profile fails the build.
 The app checks the session through the EU staging proxy before admission.
 No automatic switch between direct and managed Auth is supported.
 
-Both builds use sandbox APNs, the same signed review extension and the
+Both builds use sandbox APNs, the same signed extensions and the
 staging Firebase project. Supply the staging push inputs even when building
 only one platform. Each profile stores its own opt-in registration. Use a
 clean device when switching profiles and verify each delivery path separately.
@@ -94,8 +96,8 @@ Use the same public Auth environment, profile, and build number. For Android,
 supply `ANDROID_HOME` and the independently trusted `MOBILE_CERT_SHA256`.
 The APK check reads compiled Firebase resources with aapt2 and pins the
 staging app and sender. For iOS supply the independently trusted
-`MOBILE_APPLE_TEAM`. Both signed application IDs and the exact Keychain
-groups must match. The review extension cannot access the host session.
+`MOBILE_APPLE_TEAM`. All four signed application IDs and the exact Keychain
+groups must match. No extension can access the host session.
 Neither verifier requires signing passwords. Use the directory containing
 `Staging.apk` or `Staging.xcarchive`, respectively.
 

@@ -34,6 +34,7 @@ function item(payload: Record<string, unknown>, operation = 'email_send', reason
 
 const cases: [string, ReturnType<typeof item>, boolean][] = [
   ['plain', item(base), true],
+  ['with a file', item({ ...base, attachments: [{ filename: 'plan.pdf', mime_type: 'application/pdf', data: 'SGVsbG8=' }] }), true],
   ['signed', item({ ...base, html_body: 'Hello\n<div class="mcpemails-signature"><p>Ann</p></div>' }), true],
   ['HTML with controls', item({ ...base, html_body: '<p>\u0000\u202aHi&#0;&#8203;</p><hr><img src=x>' }), true],
   ['reply-to and alias', item({ ...base, reply_to: 'b@example.org', from: 'c@example.org' }), true],
@@ -48,6 +49,7 @@ const cases: [string, ReturnType<typeof item>, boolean][] = [
     draft_snapshot: { ...snapshot, body_html: null, locked: true } }, 'draft_send'), true],
   ['saved draft from another sender', item({ inbox_id: mailboxId, draft_id: 'd', draft_digest: 'a'.repeat(64),
     draft_snapshot: { ...snapshot, body_html: null, locked: true, from: ['Sales <sales@example.org>'], thread: '<a@example.org>|' } }, 'draft_send'), true],
+  ['formatted', item({ ...base, html_body: '<ul><li>Hello</li></ul>' }), true],
   ['longest text', item({ ...base, html_body: '<p>' + 'a'.repeat(20000) + '</p>' }), false],
   ['too long', item({ ...base, html_body: '<p>' + 'a'.repeat(30000) + '</p>' }), false],
   ['picture only', item({ ...base, body: '', html_body: '<img src=x>' }), false],
@@ -136,6 +138,12 @@ test('every build accepts a scheduled or approved send that could not be confirm
       attention: [], activity, workspaces: [{ id: workspaceId, name: 'A' }],
     }), name);
   }
+});
+
+test('what only newer builds read stays beside the draft, never inside it', () => {
+  const [, formatted] = cases.find(([label]) => label === 'formatted')!;
+  assert.deepEqual([formatted!.formatted, formatted!.noEdit], [true, 'formatting']);
+  assert.deepEqual(Object.keys(formatted!.draft!).sort(), Object.keys(cases[0][1]!.draft!).sort());
 });
 
 test('what only newer builds may edit is never marked editable for an older one', () => {

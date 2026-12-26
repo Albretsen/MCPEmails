@@ -3,16 +3,21 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { heldRequest, holds, sampleUser, workspacesRequest } from '../src/attention/heldSample.ts';
 import { heldSamples } from '../src/attention/model.ts';
+import { previewMatches } from '../src/approval/attachmentProtocol.ts';
 import { approvalEdit, canAct, checkDraft, confirmed, requestShown, reviewDraft, sameEdit, saveEdit, unsaved, type Editing } from '../src/settings/approval.ts';
 import { attentionGroups, rowActs } from '../src/settings/attentionRows.ts';
 import { batchChange } from '../src/settings/batch.ts';
+import { noEdit } from '../src/approval/noEdit.ts';
+import { page } from '../src/message/document.ts';
+import { loadFormatted } from '../src/message/formatted.ts';
+import { linkCard } from '../src/message/links.ts';
 import { createSettingsClient } from '../src/settings/client.ts';
 import { createDecisions } from '../src/settings/decisionQueue.ts';
 import { canRecover, recovered } from '../src/settings/recovery.ts';
 import { workspaceOptions, workspaceVisit } from '../src/settings/workspace.ts';
 import { WorkspaceUnavailable } from '../src/auth/accountTransport.ts';
 import { previewTarget } from '../src/onboarding/entry.ts';
-import { needsTime, sentOnApproval, unconfirmed } from '../src/activity/timeline.ts';
+import { needsTime, statusOf, stories, unconfirmed } from '../src/activity/timeline.ts';
 import type { ActivityCommand, ApprovalChange, AppData, AttentionItem } from '../src/settings/contract.ts';
 import type { Request } from '../src/settings/scoped.ts';
 import { createUndo, times } from '../src/ui/undo.ts';
@@ -24,7 +29,8 @@ test('every held sample passes the checks of the real screens', async () => {
     const { request, stop } = heldRequest(name, 0);
     const data = await createSettingsClient(request).load();
     assert.equal(data.user.id, sampleUser);
-    assert.ok(data.attention.every(item => item.kind !== 'approval' || item.edit && item.draft));
+    // A person can edit it, or is told why not.
+    assert.ok(data.attention.every(item => item.kind !== 'approval' || item.draft && (item.edit ? !item.noEdit : noEdit(item.noEdit))));
     stop();
   }
 });
@@ -47,14 +53,57 @@ test('the long list has every kind of row, and what is decided there leaves it',
   assert.equal(after.attention.length, data.attention.length - 2);
 });
 
+test('the message samples have every reason without Edit, and show how each email looks', async () => {
+  const { request, stop } = heldRequest('held-message', 0);
+  const data = await createSettingsClient(request).load();
+  assert.deepEqual([...new Set(data.attention.flatMap(item => item.noEdit ?? []))].sort(), ['draft', 'formatting', 'forward', 'mailbox', 'requester']);
+  assert.ok(data.attention.some(item => item.recipients.length > 5));
+  const scope = { userId: sampleUser, workspaceId: data.workspaceId };
+  const looks = data.attention.filter(item => item.formatted);
+  assert.ok(looks.length >= 5 && looks.every(item => item.noEdit));
+  for (const item of looks) {
+    const load = () => loadFormatted(request as Request, scope, item, signal);
+    if (/fails/.test(item.subject)) await assert.rejects(load());
+    const formatted = (await load())!;
+    const { html, links } = page(formatted, { dark: true, scale: 1, ink: '#fff', body: '#ddd', blue: '#99f', line: '#333', wash: '#222', error: '#f99' });
+    assert.ok([...html.matchAll(/href="([^"]*)"/g)].every(([, href]) => links[Number(/^link:(\d+)$/.exec(href)?.[1])]), item.subject);
+    // Every word of the text is in it, and the other way round.
+    const words = (text: string) => text.replace(/[\s•[\]]+/g, ' ').trim();
+    const shown = html.replace(/^[\s\S]*<main>|<\/main>[\s\S]*$/g, '').replace(/<a [^>]*href="link:(\d+)"[^>]*>(.*?)<\/a>(?: <span class="place">[^<]*<\/span>)?/g, (_, index, said) =>
+      said + (links[index].text === linkCard(links[index]).copy || !/^https?:/.test(links[index].href) ? '' : ` (${links[index].href})`));
+    assert.equal(words(shown.replace(/<[^>]*>/g, ' ')).replace(/ (?=[.,)])/g, ''), words(item.draft!.body).replace(/ (?=[.,)])/g, ''), item.subject);
+  }
+  stop();
+});
+
 test('the activity sample has every outcome of a send', async () => {
   const { request, stop } = heldRequest('held-activity', 0);
   const { activity } = await createSettingsClient(request).load();
   stop();
   const direct = activity!.filter(row => row.sentBy);
   assert.deepEqual(direct.map(row => [row.status, unconfirmed(row)]), [['failed', true], ['failed', false], ['sent', false]]);
-  const approved = activity!.filter(row => row.kind === 'send' && row.approvalId);
-  assert.deepEqual(approved.map(row => !!sentOnApproval(row, activity)), [true, false]);
+  const joined = stories(activity!).filter(({ requests, sends }) => requests.length && sends.length);
+  assert.deepEqual(joined.map(story => [story.requests.length, statusOf(story).state]), [[1, 'sent'], [1, 'sent'], [1, 'failed'], [1, 'scheduled'], [2, 'sent']]);
+  const states = stories(activity!).map(story => statusOf(story).state);
+  for (const state of ['sent', 'scheduled', 'failed', 'unconfirmed', 'rejected', 'expired', 'again']) assert.ok(states.includes(state as never), state);
+});
+
+test('a send in the sample can be cancelled, moved and tried again', async () => {
+  const { request, stop } = heldRequest('held-activity', 0);
+  const client = createSettingsClient(request);
+  let data = await client.load();
+  const run = async (subject: string, action: ActivityCommand['action'], sendAt?: string) => {
+    const { id, version, createdAt } = data.activity!.find(row => row.kind === 'send' && row.subject === subject)!;
+    const command: ActivityCommand = { action, id, mailboxId: data.mailboxes[0].id, createdAt, version, ...(sendAt ? { sendAt } : {}) };
+    assert.ok(canRecover(data, command), action);
+    data = await client.recover(command);
+    assert.ok(recovered(data, command), action);
+    await assert.rejects(client.recover(command), 'the version is an old one now');
+  };
+  await run('Reminder: Paper samples', 'reschedule', new Date(Date.now() + 7200000).toISOString());
+  await run('Reminder: Paper samples', 'cancel');
+  await run('Order confirmation', 'retry');
+  stop();
 });
 
 test('a held sample can be edited, and answers the mailbox check like the server', async () => {
@@ -70,6 +119,22 @@ test('a held sample can be edited, and answers the mailbox check like the server
   const saved = data.attention.filter(item => item.saved);
   const found = await Promise.all(saved.map(item => checkDraft(request as Request, scope, item, signal)));
   assert.deepEqual(found, ['same', 'changed', 'gone', 'blocked']);
+  stop();
+});
+
+test('a held sample with files can lose one, get another and show it again', async () => {
+  const { request, stop } = heldRequest('held', 0);
+  const client = createSettingsClient(request);
+  const data = await client.load();
+  const item = data.attention.find(row => row.draft?.attachments)!;
+  const photo = { name: 'Photo.jpg', mime: 'image/jpeg', base64: 'AAECAw==' };
+  const change = approvalEdit(item, reviewDraft(item.draft!, 'alex@example.com'), [...item.draft!.attachments!, photo]);
+  const saved = await client.changeApproval(change);
+  assert.ok(confirmed(saved, change));
+  const [plan, added] = saved.attention.find(row => row.id === item.id)!.draft!.attachments!;
+  const open = (attachmentId: string) => request('/settings/attachment', { method: 'POST', body: { attachmentId } });
+  assert.ok(previewMatches(plan, await open(plan.id)));
+  assert.deepEqual(await open(added.id), photo);
   stop();
 });
 

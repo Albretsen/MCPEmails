@@ -26,6 +26,7 @@ The launcher takes an optional scenario argument. Development builds accept the 
 | `ask-fail` | Every change fails and goes back |
 | `held` | The signed-in screens: a held reply, saved drafts (same, changed, gone), a signed email with a quote. Activity has expired requests |
 | `held-list` | The signed-in list with every kind of row: about to expire, scheduled, with files, several recipients, a sender warning, one this person can't decide, a disconnected inbox and a send that failed. Three inboxes, and enough requests to scroll |
+| `held-message` | What the text of an email can hold: links that open at once and links that ask first, emails with formatting (their own colors, a wide table, right to left, slow, failing once), 17 recipients, a forward, 17 000 characters, and every reason why there is no Edit |
 | `held-expiring` | A request that expires 40 seconds after the link is opened |
 | `held-changing` | A request that changes 40 seconds after the link is opened |
 | `workspaces` | The signed-in screens in three workspaces (one with a very long name, one without a name), each with its own requests, drafts and activity. A fourth can no longer be opened |
@@ -70,6 +71,30 @@ An address is shortened at its end and never broken inside a word. At the larges
 
 To check on a phone, open `held-list`: swipe a row slowly past the middle and back, let go early, let go late, hold one and pick each choice, hold and lift without choosing (the request must not open), swipe one while another is open, scroll with a row open, and leave the first request until it says Expired. Repeat with Reduce Motion, the largest text, VoiceOver and TalkBack.
 
+## The email on a request
+
+`src/approval/DraftCard.tsx` draws the email. Its text comes from `src/message`, which every page that shows an email's text uses: a request, the original of a forward, a saved draft and Activity.
+
+**Recipients** (`PeopleRow.tsx`). Each address has a line of its own, and a tap offers to copy it (on Android also to add it to contacts, which the contacts app does itself). A field without an address has no row, unless it holds the mistake. Over five, the first four are shown and one line opens the rest. The rest is open from the start when the wrong address is among them. A long address breaks at “@”, then behind a dot.
+
+**The text** (`MessageText.tsx`). Any word can be selected, with the phone's own menu. iOS can only copy all of React Native's selectable text, so there it is a `UITextView` (`MessageText.swift`). The page asks how high it will be before the first frame, so nothing moves. Android uses React Native's text, and `MessageTextView.kt` around it keeps a finger on a link from selecting the word.
+
+**Links** (`links.ts`, tested). Addresses, email addresses and phone numbers in the text are found and can be tapped or held.
+
+- Only `https`, `http`, `mailto`, `tel` and `sms` are ever opened, and never a number with a code such as `*#06#`. Web addresses open in the browser inside the app, the others in the phone's own app.
+- A tap opens an address at once only when the words are that address. For anything else the real place comes first, with Open and Copy link. If the words name another place, the card says so.
+- A host in another alphabet, or a mix of them, is always shown the way it is looked up (`xn--…`), and never opens without that card. What is opened is written anew from the parts that were checked, so a browser can't read it another way.
+- Holding a link offers the same. A held link that would need a warning shows the card instead of opening.
+
+**With formatting** (`MessageBody.tsx`, `document.ts`, `exchange.ts`). When a request says `formatted`, the app asks [the server](backend.md#how-an-email-looks) how that version looks and offers **Show with formatting**. The text is there at once. The look takes its place by itself only within two seconds, while nothing was touched or scrolled, no screen reader is on and no buttons lie below it. After that only a tap changes what is on screen. If it fails, the text stays and only somebody who tapped is told.
+
+- The page is drawn by a web view of the app's own (`MessageWeb.swift`, `MessageWebView.kt`): no scripts, no network, nothing kept, and no page after the first. The page says so itself, and the view holds it to that. `react-native-webview` isn't used: without scripts it can't tell its height, and it opens some addresses by itself.
+- Every link is `link:0`, `link:1` and so on. The app looks the number up and follows the rules above. Words that name one place and go to another have the real one in red behind them.
+- Pictures from the internet are never loaded, because that would tell the sender. A line says so, and the place of each picture says what it shows and where it is kept.
+- An email without colors of its own follows the app, dark too. One with colors stays on white. A table wider than the phone is shown whole, and two fingers make it larger.
+
+**No Edit** (`noEdit.ts`). Where Edit would be, a muted Edit says why on a tap and what can be done: formatting that would be lost, a forward, a saved draft with parts that only a mail app can keep, somebody else's assistant, or an inbox that has to be connected again. A reason the app doesn't know shows nothing. The website can't edit a waiting request either, so no text sends anybody there.
+
 ## Tabs
 
 A signed-in account has four tabs: Attention, [Drafts](drafts.md), Automations and Activity. The bar is the system's own (`src/navigation/TabBar.tsx`): `UITabBarController` on iOS, with Liquid Glass from iOS 26, and Material's bottom navigation on Android. Do not draw over it or restyle it. Settings stays a button at the top of each tab.
@@ -82,6 +107,35 @@ A signed-in account has four tabs: Attention, [Drafts](drafts.md), Automations a
 - **Badges**: Attention shows the number on the app icon. Automations shows how many need a fix, from `useStoppedAutomations()`. iOS paints every badge in the open tab's color, so all tabs share one. Drafts never has a badge and never counts on the app icon.
 
 `@react-navigation/bottom-tabs` ships the native bar under its `unstable` entry, so its version is pinned. Read its changelog before raising it. The sample preview below keeps its single stack.
+
+## Editing a request
+
+**Edit** opens a sheet over the request (`src/approval/Sheets.tsx`). Cancel and Save stay above the keyboard, and Save keeps its size while it works. Save without a change only closes the sheet, because the same email again would be a new version that everybody has to read. Everything that isn't saved, also photos and files, goes through `src/approval/unsaved.ts`. What is still on its way from a screen of the phone, a photo or a contact, waits in `arrivals.ts` and finds the form again after a lock. A mistake is shown where it is, and a save that failed at the top of the sheet, with all of the text still there.
+
+**Recipients** (`Recipients.tsx`, also the fields of a saved draft)
+
+- Each address can be changed or removed. A wrong one is marked at once and never dropped. Several can be pasted, with commas, semicolons, spaces or line breaks between them.
+- Return finishes an address. On an empty line it goes on to the next field. Cc and Bcc are behind one line until they are needed or have an address.
+- People from the requests, drafts and activity already on the phone are suggested first (`people.ts`). After them come the contacts that the app may read.
+- **The app never asks for access to contacts.** The button in the field opens the phone's own list (`modules/air-preview`: `CNContactPickerViewController`, or `ACTION_PICK` on Android). It runs outside the app, which gets the one address that is tapped. Someone with several addresses shows them all.
+- From iOS 18 Apple's `ContactAccessButton` is under the suggestions. One tap shares that one person. It is there while nobody has decided about contacts, or when only some are shared.
+- Someone who allowed contacts in an earlier version keeps them as suggestions. They are read while an address is typed, kept in memory only and forgotten when the app is left. This is why `READ_CONTACTS` and `NSContactsUsageDescription` are still there.
+- Where a workspace allows only its own domain, contacts are left out.
+
+**Photos and files** (`AddFiles.tsx`, `photos.ts`, `photoUtils.ts`)
+
+- **Add files** offers the photo library, the camera and Files. The library is the system's picker and needs no access. The camera asks the first time it is chosen. When it was turned off, the app says how to turn it on. It is left out where there is none, such as in the iOS simulator, and before Android 10, where it would also need access to all files.
+- A photo is drawn anew as a JPEG, at most 2048 points on its longest side, and smaller until it fits. So nothing of the original goes along: not the place, the time or the name of the phone. A screenshot stays a PNG while it is small enough. Originals are deleted, also when something goes wrong. A picture chosen under Files is a file like any other and is sent as it is.
+- A photo is named after when it was added, such as `Photo 26 Dec 14.30.jpg`, in the language of the app. Two files never get the same name.
+- An email takes 10 files and 5 MB. The form says at once which file doesn't fit and how much is left. Save waits for a photo that is still being made ready.
+- The copies wait in the cache folder `DocumentPicker`. Only their names are kept with unsaved text, and sign-out deletes them.
+
+**When it is sent** (`Schedule.tsx`, `quickTimes` in `scheduleUtils.ts`)
+
+- Now, in 1 hour, this evening, tomorrow or Monday, whichever make sense at that time, or a date and time up to a year ahead with the phone's own picker. They go by the clock on the wall, so summer time moves none of them.
+- Times are written like every other time in the app and follow the phone's setting for 12 or 24 hours. A request holds a moment and not a time zone, so no zone is shown.
+
+`preview/attention/held` has requests to try all of this with. Re: Delivery date also has a file. A save in `preview/attention/held-problems` fails for the request called Approving fails.
 
 ## Session boundaries
 

@@ -14,7 +14,7 @@ const orientations: ModalProps['supportedOrientations'] = ['portrait', 'landscap
 export const Overlaid = createContext(false);
 
 /** Whether the page this is on is the one people see, also counting the pages around it. Always, outside the pages. */
-function useOnTop() {
+export function useOnTop() {
   const page = useContext(NavigationContext);
   const subscribe = useCallback((notify: () => void) => {
     if (!page) return () => {};

@@ -27,7 +27,6 @@ export default {
   "Nothing left in your selection: {reasons}": ["Ingenting igjen i utvalget: {reasons}","No queda nada en tu selección: {reasons}","Plus rien dans votre sélection : {reasons}","所选内容已清空：{reasons}","Nichts mehr in deiner Auswahl: {reasons}","Não sobrou nada na sua seleção: {reasons}","選択中のものはなくなりました: {reasons}","Non resta nulla nella selezione: {reasons}","선택한 항목이 남아 있지 않음: {reasons}"],
 
   "{count} approved": ["{count} godkjent","Aprobados: {count}","Approuvés : {count}","已批准 {count} 封","{count} freigegeben","Aprovados: {count}","承認済み {count} 件","Approvate: {count}","승인됨 {count}개"],
-  "Scheduled for {time}": ["Planlagt til {time}","Programado: {time}","Programmé : {time}","定时发送：{time}","Geplant für {time}","Agendado para {time}","送信予定：{time}","Programmata: {time}","전송 예약: {time}"],
   "{count} scheduled": ["{count} planlagt","Programados: {count}","Programmés : {count}","已定时 {count} 封","{count} geplant","Agendados: {count}","送信予約 {count} 件","Programmate: {count}","예약됨 {count}개"],
   "{count} not sent": ["{count} ikke sendt","No enviados: {count}","Non envoyés : {count}","未发送 {count} 封","{count} nicht gesendet","Não enviados: {count}","未送信 {count} 件","Non inviate: {count}","보내지 않음 {count}개"],
   "Couldn’t approve": ["Kunne ikke godkjenne","No se pudo aprobar","Approbation impossible","无法批准","Freigabe nicht möglich","Não foi possível aprovar","承認できませんでした","Impossibile approvare","승인하지 못했습니다"],

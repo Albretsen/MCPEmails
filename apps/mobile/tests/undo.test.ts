@@ -185,6 +185,21 @@ test('a finger also keeps a card that can no longer be undone', async () => {
   assert.equal(queue.get(), undefined);
 });
 
+test('what waited behind a card is said once that one was undone', () => {
+  const { clock, queue, offer } = setup();
+  const failed = queue.tell({ title: 'a', message: 'Not sent', failed: true });
+  assert.deepEqual([queue.get()?.phase, queue.busy(), queue.undo(failed)], ['failed', false, false]);
+  offer('b');
+  assert.equal(queue.get()?.title, 'b');
+  assert.equal(queue.undo(queue.get()!.id), true);
+  assert.equal(queue.get()?.title, 'a');
+  assert.equal(queue.dismiss(failed), true);
+  queue.tell({ title: 'c', message: 'Sent' });
+  assert.equal(queue.get()?.phase, 'done');
+  clock.pass(times.done);
+  assert.equal(queue.get(), undefined);
+});
+
 test('a slow answer lets the card go. A late failure brings it back', async () => {
   const { clock, queue, offer } = setup();
   let answer!: (ended: Ended) => void;

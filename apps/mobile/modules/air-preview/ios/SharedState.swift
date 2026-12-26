@@ -16,25 +16,50 @@ enum SharedState {
   /// What the widget shows. No session, token or message text.
   static let widget = Item(account: "widget-v1")
 
+  private static let team: String? = {
+    if let team = Bundle.main.object(forInfoDictionaryKey: "MCPReviewTeam") as? String,
+       team.range(of: "^[A-Z0-9]{10}$", options: .regularExpression) != nil { return team }
+#if targetEnvironment(simulator)
+    // A simulator build often states no team, but its groups still start with one.
+    // An item saved without a group tells which.
+    let probe: [String: Any] = [kSecClass as String: kSecClassGenericPassword,
+                                kSecAttrService as String: host + ".team", kSecAttrAccount as String: "team",
+                                kSecReturnAttributes as String: true]
+    var item: CFTypeRef?
+    if SecItemCopyMatching(probe as CFDictionary, &item) == errSecItemNotFound {
+      SecItemAdd(probe as CFDictionary, &item)
+    }
+    let group = (item as? [String: Any])?[kSecAttrAccessGroup as String] as? String
+    return group?.split(separator: ".").first.map(String.init)
+#else
+    return nil
+#endif
+  }()
+
   struct Item {
     let account: String
 
     private var query: [String: Any]? {
-      guard let team = Bundle.main.object(forInfoDictionaryKey: "MCPReviewTeam") as? String,
-            team.range(of: "^[A-Z0-9]{10}$", options: .regularExpression) != nil else { return nil }
+      guard let team = SharedState.team else { return nil }
       return [kSecClass as String: kSecClassGenericPassword,
               kSecAttrAccessGroup as String: team + "." + host + ".shared",
               kSecAttrService as String: host + ".shared",
               kSecAttrAccount as String: account]
     }
 
-    func read() -> Data? {
-      guard var lookup = query else { return nil }
+    private func find() -> (status: OSStatus, item: [String: Any]?) {
+      guard var lookup = query else { return (errSecItemNotFound, nil) }
       lookup[kSecReturnData as String] = true
+      lookup[kSecReturnAttributes as String] = true
       var result: CFTypeRef?
-      guard SecItemCopyMatching(lookup as CFDictionary, &result) == errSecSuccess else { return nil }
-      return result as? Data
+      return (SecItemCopyMatching(lookup as CFDictionary, &result), result as? [String: Any])
     }
+
+    func read() -> Data? { find().item?[kSecValueData as String] as? Data }
+    /// The last time any of the three wrote it.
+    var written: Date { find().item?[kSecAttrModificationDate as String] as? Date ?? .distantPast }
+    /// False from a restart until the first unlock. Nothing can be read then, whatever is there.
+    var readable: Bool { find().status != errSecInteractionNotAllowed }
 
     /// Nil removes it. Readable after the first unlock, so it works while the phone is locked in a pocket.
     @discardableResult func write(_ value: Data?) -> Bool {

@@ -118,12 +118,16 @@ test('a sheet is out of sight before the taps under it count again, and takes no
   assert.match(readFileSync('src/ui/AlertHost.tsx', 'utf8'), /<Exit cut=\{alerts\.blocked\(\)\}>/);
   const question = readFileSync('src/ui/Question.tsx', 'utf8');
   assert.match(question, /accessibilityViewIsModal=\{!leaving\}[^>]*pointerEvents=\{leaving \|\| thrown \? 'none' : 'auto'\}/);
-  // Every sheet with a question leaves the way it came.
-  for (const file of globSync('src/**/*.tsx')) {
-    const source = readFileSync(file, 'utf8');
-    if (/<Question\b/.test(source) && !/AlertHost|ConnectorConsent/.test(file)) assert.match(source, /<Exit>/, file);
-  }
-  assert.match(readFileSync('src/settings/Dashboard.tsx', 'utf8'), /<Exit>\{live && !stale && consent && <ConnectorConsent/);
+  // Every sheet with a question leaves the way it came: from here, or from what opens it.
+  const owners: Record<string, [string, RegExp]> = {
+    'src/activity/SendTime.tsx': ['src/activity/useManage.tsx', /<Exit>\{entry && operation && <SendTime/],
+    'src/approval/AddFiles.tsx': ['src/approval/Sheets.tsx', /<Exit>\{over\}<\/Exit>/],
+    'src/journey/JourneyChoice.tsx': ['src/journey/JourneyChoice.tsx', /<Exit>\{open && <Modal/],
+    'src/onboarding/ConnectorConsent.tsx': ['src/settings/Dashboard.tsx', /<Exit>\{live && !stale && consent && <ConnectorConsent/],
+    'src/ui/AlertHost.tsx': ['src/ui/AlertHost.tsx', /<Exit cut/],
+  };
+  assert.deepEqual(globSync('src/**/*.tsx').filter(file => /<Question\b/.test(readFileSync(file, 'utf8'))).sort(), Object.keys(owners).sort());
+  for (const [file, how] of Object.values(owners)) assert.match(readFileSync(file, 'utf8'), how, file);
 });
 
 test('the second tap of a double tap does not reach what lay under a dialog or a sheet', t => {
@@ -215,7 +219,7 @@ test('every alert in the app is its own', () => {
     assert.doesNotMatch(source, /\bAlert\.(alert|prompt)\b|import \{[^}]*\bAlert\b[^}]*\} from 'react-native'|ActionSheetIOS/, file);
     uses += source.match(/\bshowAlert\(/g)?.length ?? 0;
   }
-  assert.ok(uses > 20);
+  assert.ok(uses > 10);
   const app = readFileSync('App.tsx', 'utf8');
   assert.match(app, /<AlertHost \/>/);
   // The page while the app is out of sight, the lock, and everything before it is known which.

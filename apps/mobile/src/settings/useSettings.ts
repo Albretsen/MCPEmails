@@ -8,18 +8,21 @@ import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore
 import { subscribe } from '../auth/events';
 import type { Access } from '../auth/Account';
 import { AppState } from 'react-native';
-import { showAlert } from '../ui/alert';
+import { undo } from '../ui/undo.ts';
 import { createSettingsClient } from './client';
 import { canAct, confirmed } from './approval';
 import { decisions } from './decisions';
 import { canRecover, canFinishRecovery, recovered } from './recovery';
 import type { AppData, ApprovalChange, RecoveryCommand } from './contract';
-import { createNotificationWriter, type PendingNotifications } from './notificationWriter';
+import { afterwards, createNotificationWriter, type Interrupted, type PendingNotifications } from './notificationWriter';
 import { createRuleWriter } from './ruleWriter';
 import { samePreferences, type PendingRule, type Selection, type Update } from './presentation';
 import { lasting } from './workspace';
 
 type Request = Access['request'];
+
+/** The switch has gone back by itself. */
+const notSaved = () => undo.tell({ message: t('Couldn’t save the change. Check your connection and try again.'), failed: true });
 
 // One in-flight read, superseded by saves and
 // invalidated immediately when the app leaves the foreground.
@@ -157,7 +160,7 @@ export function useSettings(request: Request, onResume: (value: AppData, signal:
     displayNotifications,
     () => {
       if (active.current && AppState.currentState === 'active') {
-        showAlert(t('Check web notifications'), t('We couldn’t confirm your changes. Check the latest settings and try again.'));
+        notSaved();
         void run();
       }
     },
@@ -169,7 +172,7 @@ export function useSettings(request: Request, onResume: (value: AppData, signal:
     displayRule,
     () => {
       if (active.current && AppState.currentState === 'active') {
-        showAlert(t('Check the sending rule'), t('We couldn’t verify your change. Check the latest rule before sending.'));
+        notSaved();
         void run();
       }
     },
@@ -177,7 +180,8 @@ export function useSettings(request: Request, onResume: (value: AppData, signal:
 
   useEffect(() => {
     let disconnect: (() => void) | undefined;
-    let interruptedNotifications = false;
+    let interrupted: Interrupted = new Map();
+    let interruptedRule: ReturnType<typeof rules.cancel>;
     const probe = initialRead(decisionForeground, resume, () => setStale(true));
     startup.current = probe;
     function invalidate() {
@@ -193,8 +197,8 @@ export function useSettings(request: Request, onResume: (value: AppData, signal:
       disconnect = undefined;
       connected.current = false;
       active.current = false;
-      rules.cancel();
-      interruptedNotifications = notifications.cancel() || interruptedNotifications;
+      interruptedRule = rules.cancel() ?? interruptedRule;
+      interrupted = new Map([...interrupted, ...notifications.cancel() ?? []]);
       resumed.current?.abort();
       clearTimeout(timer.current);
       pending.current?.abort();
@@ -212,11 +216,16 @@ export function useSettings(request: Request, onResume: (value: AppData, signal:
       opening?.begin(session.signal, announced.current, current.current?.workspaceId);
       announced.current = false;
       void run().then(refreshed => {
-        if (!interruptedNotifications || session.signal.aborted || session !== resumed.current || !current.current) return;
-        interruptedNotifications = false;
-        showAlert(t('Check web notifications'), refreshed
-          ? t('Saving was interrupted. We refreshed your settings. Check that your changes are there.')
-          : t('Saving was interrupted. Refresh your settings to check your changes.'));
+        const value = current.current;
+        if (session.signal.aborted || session !== resumed.current || !value) return;
+        const rule = interruptedRule;
+        const { again, changed } = afterwards(value, interrupted);
+        interruptedRule = undefined;
+        interrupted = new Map();
+        // Notifications are saved once more. Whether emails go out without asking is never decided twice by itself.
+        if (refreshed) again.forEach(([id, next]) => void notifications.select([id], next));
+        if (changed || (again.length && !refreshed) ||
+            (rule && value.mailboxes.find(box => box.id === rule.id)?.policy !== rule.policy)) notSaved();
       });
       disconnect = subscribe(
         (signal, onEvent) => request('/events', { signal, onEvent }),
@@ -260,13 +269,13 @@ export function useSettings(request: Request, onResume: (value: AppData, signal:
     else void run();
   }, [run, opening]);
 
-  function save(id: string, update: Selection) {
+  function save(id: string | readonly string[], update: Selection) {
     const value = current.current;
-    const box = value?.mailboxes.find(item => item.id === id);
-    if (!value?.canWrite || !box || stale || failures.current ||
+    if (!value?.canWrite || stale || failures.current ||
         value.workspaceId !== data?.workspaceId || value.user.id !== data.user.id) return Promise.resolve(false);
-    if ('policy' in update) return rules.select(id, update);
-    return notifications.select(id, update.notifications);
+    const ids = typeof id === 'string' ? [id] : id;
+    if ('notifications' in update) return notifications.select(ids, update.notifications);
+    return ids.length === 1 ? rules.select(ids[0], update) : Promise.resolve(false);
   }
 
   function edit(change: ApprovalChange) {

@@ -91,7 +91,8 @@ test('an assistant is described by its own access, with a day and never a time o
   assert.equal(text(claude({ authorizedAt: at(9) })), 'Connected · Not used yet');
   assert.equal(text(claude({ authorizedAt: at(9), verifiedAt: at(26) })), 'Connected · Used today');
   assert.equal(text(claude({ verifiedAt: at(25, 23) })), 'Connected · Used yesterday');
-  assert.equal(text(claude({ verifiedAt: at(12) })), 'Connected · Last used Sat, Dec 12');
+  assert.equal(text(claude({ verifiedAt: at(22) })), 'Connected · Last used Tuesday');
+  assert.equal(text(claude({ verifiedAt: at(12) })), 'Connected · Last used December 12');
   // This phone’s clock is behind.
   assert.equal(text(claude({ verifiedAt: at(27) })), 'Connected · Used today');
   // A new sign-in after months of use: the use counts, whichever sign-in it came through.

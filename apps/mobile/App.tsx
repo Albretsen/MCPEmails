@@ -2,6 +2,7 @@ import { clearJourney } from './src/journey/events';
 import { rating } from './src/rating/rating';
 import * as Crypto from 'expo-crypto';
 import * as SecureStore from 'expo-secure-store';
+import * as SystemUI from 'expo-system-ui';
 import * as Capture from 'expo-screen-capture';
 import { StatusBar } from 'expo-status-bar';
 import { useCallback, useContext, useEffect, useRef, useState, useSyncExternalStore } from 'react';
@@ -27,8 +28,11 @@ import { heldTaps, workspaceChoice, workspaceVisit } from './src/settings/worksp
 import { t } from './src/i18n';
 import { useConsentLink, type ConsentLink } from './src/onboarding/useConsentLink';
 import { decisionForeground } from './src/approval/foreground';
+import { forgetChoices } from './src/approval/contacts';
+import { forgetFiles } from './src/approval/photos';
 import { typed } from './src/approval/unsaved';
 import { glance, places } from './src/navigation/place';
+import { clearLaunch } from './src/launch/useLaunch';
 import { createSession } from './src/auth/session';
 import { connectedAssistant, connectionLabel } from './src/onboarding/assistantStatus';
 import { assistantHints, createAssistantCache } from './src/onboarding/assistantCache';
@@ -295,7 +299,7 @@ function WorkspaceHome({ auth: account, switchAccount, onReady, consent, ready, 
     });
     return () => { subscription.remove(); assistant.reset(); };
   }, [assistant]);
-  return <Account.Provider value={{ request: auth.request, signOut: auth.signOut }}>
+  return <Account.Provider value={{ request: auth.request, signOut: auth.signOut, locks: auth.lockEnabled }}>
     <AssistantCache.Provider value={assistant}>
       <Dashboard {...home} joined={joined} consent={consent} onReady={onReady} auth={auth} switchAccount={switchAccount}
         loading={returning && <View style={{ flex: 1, justifyContent: 'center', backgroundColor: air.page }}>
@@ -400,7 +404,7 @@ function AppContent({ preview, exit, mode, changeMode }: {
     }
   }, [auth.status]);
   useEffect(() => {
-    if (auth.status === 'signingOut' || auth.status === 'signedOut') { void hints.clear(); typed.clear(); places.clear(); }
+    if (auth.status === 'signingOut' || auth.status === 'signedOut') { void hints.clear(); typed.clear(); forgetFiles(); forgetChoices(); places.clear(); clearLaunch(); }
   }, [auth.status]);
   // Nothing of the account that was left is said or decided any more. What was done just before is told first (settings/leaving.ts).
   useEffect(() => {
@@ -475,6 +479,10 @@ function Gate({ auth, preview, mode, changeMode, consent, switchAccount, play, r
   useEffect(() => { if (!home && !auth.away) glance.drop(); }, [home, auth.away]);
   // What one account's screens asked goes with them.
   useEffect(() => alerts.clear, [target]);
+  // Android opens with a sky behind everything (plugins/withLaunchScreen.js). From here on that is the page's own color.
+  useEffect(() => {
+    if (Platform.OS === 'android' && !covered) void SystemUI.setBackgroundColorAsync(air.page).catch(() => {});
+  }, [covered, air.page]);
   const wind = useBreeze(!preview && !auth.away && (covered || !home) && !providerOpen, reducedMotion);
   return (
     <Breeze.Provider value={wind}>
