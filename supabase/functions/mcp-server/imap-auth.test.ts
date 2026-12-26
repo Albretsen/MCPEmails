@@ -412,6 +412,22 @@ Deno.test("Coremail: inline PLAIN is BAD, bare PLAIN a tagged NO, so LOGIN follo
   assertEquals(conn.written[3], `${tagOf(conn.written[3])} LOGIN "someone@lzu.edu.cn" "pw"\r\n`);
 });
 
+// imap.139.com (China Mobile), probed 2026-12-26 with a made-up account.
+Deno.test("139.com: PLAIN is BAD as an unknown command, so LOGIN follows", async () => {
+  const conn: ScriptedConn = new ScriptedConn((chunk): string | undefined => {
+    if (chunk.includes(" CAPABILITY")) {
+      return `* CAPABILITY IMAP4rev1 XLIST ID RM_MAIL_TYPE UIDPLUS\r\n${tagOf(chunk)} OK CAPABILITY completed\r\n`;
+    }
+    if (chunk.includes(" AUTHENTICATE PLAIN")) return `${tagOf(chunk)} BAD errno:1404, imap command error\r\n`;
+    if (chunk.includes(" LOGIN ")) return `${tagOf(chunk)} OK LOGIN completed\r\n`;
+    return `${tagOf(chunk)} BAD unexpected\r\n`;
+  });
+  const result = await loginOn(conn, "* OK RICHINFO System IMap Server Ready", "someone@139.com", "pw");
+  assertEquals(result.mechanism, "LOGIN");
+  assertEquals(result.resp.status, "OK");
+  assertEquals(conn.written.at(-1), `${tagOf(conn.written.at(-1)!)} LOGIN "someone@139.com" "pw"\r\n`);
+});
+
 Deno.test("a PLAIN rejected on the credential is not retried with LOGIN", async () => {
   const conn = new ScriptedConn((chunk) => `${tagOf(chunk)} NO [AUTHENTICATIONFAILED] Authentication failed.\r\n`);
   const result = await loginOn(conn, TONLINE_GREETING, "me@example.com", "pw");
