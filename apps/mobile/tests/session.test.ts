@@ -791,6 +791,7 @@ test('what was decided in the open app is still told just after it was left, and
     const told = (person: string) => c.account(async id => id, person);
     assert.equal(await told(account.id), account.id);
     // Somebody else's decision is never told, not even with the app open and this account behind it.
+    await assert.rejects(told('2'), (error: Error) => error instanceof NotAsked && !error.offline);
     c.background(Date.now());
     assert.equal(c.snapshot().status, lock ? 'locked' : 'signedIn');
     await assert.rejects(read(), /unavailable/);
@@ -803,6 +804,24 @@ test('what was decided in the open app is still told just after it was left, and
     await assert.rejects(told(account.id));
     await leaving;
   }
+});
+
+test('what one person did is never told for the next one who signs in, also when it was already waiting', async () => {
+  const f = live(false);
+  const c = f.controller;
+  await c.mount(0, true, true);
+  let release = () => {};
+  // On its way when its person leaves.
+  const first = c.account(async (id, token) => { await new Promise<void>(resolve => { release = resolve; }); return id + token; }, account.id);
+  await c.signOut();
+  f.api.authenticate = async () => ({ ...account, id: '2', email: 'other@example.com', access: 'theirs', expiresAt: Date.now() + hour });
+  await c.signIn('other@example.com', 'discarded');
+  assert.equal(c.snapshot().userId, '2');
+  release();
+  await assert.rejects(first);
+  // Tried again a few seconds later, with the other person's app open.
+  await assert.rejects(c.account(async () => assert.fail('told for somebody else'), account.id), NotAsked);
+  assert.equal(await c.account(async (id, token) => id + token, '2'), '2theirs');
 });
 
 test('a decision isn’t told behind the lock any longer than a return would open without asking', async () => {

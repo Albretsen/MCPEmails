@@ -304,9 +304,11 @@ export function createSession(api: typeof localAuth, device: Device, read?: Read
       return write(active.access);
     },
     /** Nothing is asked for a person who isn't there. `decidedBy` is the one exception: what that person already did in
-     * the open app, such as approving, may still be told for as long as a return asks for no unlock. */
+     * the open app, such as approving, may still be told for as long as a return asks for no unlock. It is only ever
+     * told for them: by now somebody else can be signed in, in the same workspace. */
     async account<T>(send: (id: string, token: string, current: () => boolean) => Promise<T>, decidedBy?: string) {
-      const open = () => !!active && !logout && backgroundAt === null && state.status === 'signedIn';
+      const open = () => !!active && !logout && backgroundAt === null && state.status === 'signedIn' &&
+        (decidedBy === undefined || decidedBy === active.id);
       const left = () => backgroundAt !== null && Date.now() >= backgroundAt && Date.now() - backgroundAt < 60_000;
       if (renewal) await renewal;
       if (open() && active!.expiresAt <= Date.now()) await renew();
