@@ -5,9 +5,12 @@ import { hosted, NotAsked, WorkspaceUnavailable } from '../src/auth/accountTrans
 import { parseListing, parseOpened, parseSending, type Listed, type Opened } from '../src/drafts/contract.ts';
 import { sampleRequest } from '../src/drafts/sample.ts';
 import { createEditing, fieldsOf, type Typing } from '../src/drafts/editing.ts';
-import { ageing, createDrafts, fresh, keyOf, type Change, type Edited, type Request } from '../src/drafts/store.ts';
-import { byDay, discardResult, discardWarning, limits, rowStatus, saveProblem, sendMessage, sendProblem, stillUnsure, unsure } from '../src/drafts/words.ts';
+import { createOutbox } from '../src/drafts/outbox.ts';
+import { ageing, createDrafts, fresh, keyOf, patience, type Change, type Edited, type Request } from '../src/drafts/store.ts';
+import { byDay, discardProblem, limits, rowStatus, saveProblem, sendMessage, sendProblem, stillUnsure, unsure } from '../src/drafts/words.ts';
 import { previewTarget } from '../src/onboarding/entry.ts';
+import { memory } from '../src/approval/memory.ts';
+import { createUndo, times } from '../src/ui/undo.ts';
 
 type Body = { op: string; id?: string; version?: string; cursor?: string; q?: string; sendAnyway?: boolean; again?: string; workspaceId: string; items?: { id: string; mailboxId: string; version?: string; writtenAt?: string }[] };
 const row = (n: number, more: Partial<Listed> = {}): Listed => ({ id: 'd' + n, mailboxId: 'box', mailbox: 'sam@example.com',
@@ -22,6 +25,8 @@ function setup(answer: (body: Body, call: number) => unknown, now?: () => number
     const body = options!.body as Body;
     // Most tests are about one request, and talk to a server that reads nothing ahead.
     if (body.op === 'open' && !ahead) throw failure(400);
+    // Whoever did it is named, so it can still go out right after the app was left.
+    assert.equal(options!.decidedBy, ['save', 'send', 'discard'].includes(body.op) ? more.person : undefined);
     asked.push(body);
     const value = await answer(body, asked.length);
     return value instanceof Object ? { workspaceId: 'w', ...value } : value;
@@ -100,8 +105,9 @@ test('a lost answer is uncertain, is not asked again and is remembered', async (
   for (const [error, code, says] of [[new NotAsked('x', true), 'offline', /Check your connection/], [new NotAsked('x'), 'our_side', /our side/],
     [failure(400), 'our_side', /our side/], [failure(409), 'access', /access/], [new WorkspaceUnavailable('w'), 'access', /access/],
     [failure(429), 'too_fast', /Wait a minute/]] as const) {
-    const { store } = setup(() => { throw error; });
-    const result = await store.send(opened());
+    let time = 0;
+    const { store } = setup(() => { time++; throw error; }, () => time, { waits: [0] });
+    const result = await store.send(opened(), {}, 0);
     assert.deepEqual(result, { status: 'refused', reason: 'unavailable', detail: { code } });
     assert.match(sendProblem(result)!, says);
     assert.equal(store.doubt(opened()), undefined);
@@ -111,21 +117,23 @@ test('a lost answer is uncertain, is not asked again and is remembered', async (
   assert.deepEqual(parseSending({ status: 'refused', reason: 'new' }), { status: 'uncertain' });
 });
 
-test('discarding goes in small groups and never claims what was not confirmed', async () => {
-  let calls = 0;
+test('discarding goes in small groups, asks again after a lost answer and never claims what was not confirmed', async () => {
   const all = Array.from({ length: 60 }, (_, i) => row(i));
-  const { store } = setup(body => {
-    if (body.op === 'list') return page(all.slice(25));
-    assert(body.items!.length <= 25);
-    if (++calls === 2) throw new Error('Timed out');
-    return { results: body.items!.map(item => ({ ...item, status: 'discarded' })) };
-  });
-  const results = await store.discard(all);
-  assert.equal(calls, 2);
-  assert.equal(results.filter(r => r.status === 'discarded').length, 25);
-  assert.equal(results.filter(r => r.status === 'failed').length, 35);
-  assert.deepEqual(discardResult(results), { ok: false, message: '25 discarded, 35 couldn’t be discarded.' });
-  assert.equal(discardResult([{ id: 'a', mailboxId: 'b', status: 'sent' }]).ok, false);
+  for (const [lost, count] of [[[2], 60], [[2, 3], 25]] as const) {
+    let calls = 0;
+    const { store } = setup(body => {
+      if (body.op === 'list') return page(all.slice(25));
+      assert(body.items!.length <= 25);
+      if ((lost as readonly number[]).includes(++calls)) throw new Error('Timed out');
+      return { results: body.items!.map(item => ({ ...item, status: 'discarded' })) };
+    });
+    const results = await store.discard(all);
+    assert.equal(results.filter(r => r.status === 'discarded').length, count);
+    assert.equal(discardProblem(results), count === 60 ? null : '25 discarded, 35 couldn’t be discarded.');
+  }
+  // In Trash already, or never there: nothing is left to do.
+  assert.equal(discardProblem([{ id: 'a', mailboxId: 'b', status: 'gone' }]), null);
+  assert.equal(discardProblem([{ id: 'a', mailboxId: 'b', status: 'sent' }]), 'This draft was already sent.');
 });
 
 test('the server says that an earlier send is unconfirmed, also to an app that was restarted', async () => {
@@ -138,56 +146,44 @@ test('the server says that an earlier send is unconfirmed, also to an app that w
 test('a lost answer is settled by reading the draft, never by sending again', async () => {
   for (const [reading, expected] of [[{ status: 'sent' }, 'sent'], [{ status: 'held' }, 'held'], [{ status: 'gone' }, 'gone'],
     [{ status: 'ok', draft: opened({ unconfirmed: true, again: 'a' }) }, 'uncertain'], [new Error('Offline'), 'uncertain']] as const) {
+    let time = 0;
     const { store, asked } = setup(body => {
-      if (body.op === 'send' || reading instanceof Error) throw new Error('Network');
+      if (body.op === 'send') throw new Error('Network');
+      time += patience / 2 + 1;
+      if (reading instanceof Error) throw reading;
       return reading;
-    }, undefined, { pauses: [0, 0] });
+    }, () => time, { pauses: [0, 0], waits: [0] });
     assert.equal((await store.send(opened())).status, expected);
     assert.equal(asked.filter(body => body.op === 'send').length, 1);
   }
 });
 
-test('a failed or uncertain send stays until dismissed, names the draft and marks its row; a sent one shows once', async () => {
+test('a send that didn’t go out marks its row until the draft is another version', async () => {
   let answer: object = { status: 'refused', reason: 'frozen' };
   const { store } = setup(body => body.op === 'list' ? page([row(1), row(2)]) : body.op === 'read' ? { status: 'ok', draft: opened({ version: 'v2' }) } : answer);
   await store.refresh();
   await store.send(opened());
-  assert.deepEqual(store.get().notices.map(n => [n.subject, n.keep]), [['S1', true]]);
-  assert.equal(store.get().sends.get('box\nd1')?.result?.status, 'refused');
+  assert.equal(store.get().sends.get('box\nd1')?.result.status, 'refused');
+  assert.equal(store.last(opened())?.status, 'refused');
+  assert.equal(store.last(opened({ version: 'v2' })), undefined);
   answer = { status: 'sent' };
   await store.send(opened({ id: 'd2', subject: 'S2' }));
-  assert.deepEqual(store.get().notices.map(n => [n.subject, n.message, n.keep]), [['S2', 'Email sent', false],
-    ['S1', 'Not sent. Sending is stopped for this workspace. Contact support to turn it on again.', true]]);
-  await store.send(opened({ id: 'd3', subject: 'S3' }));
-  assert.deepEqual(store.get().notices.map(n => n.subject), ['S3', 'S1']);
-  store.get().notices.forEach(n => store.dismiss(n.id));
-  assert.deepEqual(store.get().notices, []);
-  // The row is an ordinary one again once the draft is another version.
+  assert.deepEqual([...store.get().sends.keys()], ['box\nd1']);
   await store.read({ mailboxId: 'box', id: 'd1' });
   assert.equal(store.get().sends.size, 0);
 });
 
-test('a page that shows the draft says itself how the send ended', async () => {
-  const { store } = setup(() => ({ status: 'refused', reason: 'limit' }));
-  const leave = store.watch(opened());
-  await store.send(opened());
-  assert.deepEqual(store.get().notices, []);
-  leave();
-  await store.send(opened());
-  assert.equal(store.get().notices.length, 1);
-});
-
-test('while a send runs the draft can’t be discarded, and another page can wait for it', async () => {
+test('while a send runs the draft can’t be discarded, and no copy of it is shown', async () => {
   let finish = () => {};
   const { store, asked } = setup(body => body.op === 'send' ? new Promise(done => { finish = () => done({ status: 'uncertain' }); }) : { results: [] });
   const send = store.send(opened());
   await Promise.resolve();
-  assert(store.running(opened()));
+  assert.equal(store.peek(opened()), undefined);
   assert.deepEqual((await store.discard([opened()])).map(r => r.status), ['failed']);
   assert.equal(asked.filter(body => body.op === 'discard').length, 0);
   finish();
   await send;
-  assert.equal(store.running(opened()), undefined);
+  assert.equal(store.doubt(opened()), 'open');
 });
 
 test('a confirmed second send names the unconfirmed one, and an edited draft keeps the doubt about the old text', async () => {
@@ -245,19 +241,24 @@ test('a confirmation is used up by an unclear answer only, and what certainly ha
   assert.equal(sendMessage(undefined, { open: false, checked: false, again: false }), null);
 });
 
-test('a send without an answer when the app locks is settled by the next store', async () => {
-  const kept = { sends: new Map(), doubts: new Map(), notices: [] };
-  const first = setup(() => new Promise(() => {}), undefined, { kept });
-  void first.store.send(opened());
-  await Promise.resolve();
-  first.store.stop();
-  await new Promise(done => setTimeout(done, 5));
-  const next = setup(() => ({ status: 'sent' }), undefined, { kept, pauses: [0] });
-  next.store.start();
-  await next.store.running(opened());
-  assert.deepEqual(next.asked.map(body => body.op), ['read']);
-  assert.deepEqual(next.store.get().notices.map(n => [n.subject, n.message]), [['S1', 'Email sent']]);
-  assert.equal(kept.sends.size, 0);
+test('a send without an answer when the app locks is looked up once it can be, and is never asked again', async () => {
+  let answered = false;
+  const { store, asked } = setup(body => {
+    if (body.op === 'send') throw new Error('Session changed');
+    if (body.op === 'list') return page([row(1)]);
+    // Behind the lock nothing is read.
+    if (!answered) throw new NotAsked('Session unavailable');
+    return { status: 'sent' };
+  }, undefined, { pauses: [0], waits: [60000], person: 'me' });
+  await store.refresh();
+  const sent = store.send(opened());
+  store.stop();
+  assert.equal(store.get().drafts, undefined);
+  await soon();
+  answered = true;
+  store.start();
+  assert.deepEqual(await sent, { status: 'sent' });
+  assert.deepEqual(asked.map(body => body.op), ['list', 'send', 'read', 'read']);
 });
 
 test('a discard names what was on screen, and a draft that changed stays', async () => {
@@ -266,10 +267,10 @@ test('a discard names what was on screen, and a draft that changed stays', async
   await store.refresh();
   const one = await store.discard([opened()]);
   assert.deepEqual(asked.find(body => body.op === 'discard')!.items, [{ id: 'd1', mailboxId: 'box', version: 'v1' }]);
-  assert.deepEqual(discardResult(one), { ok: false, message: 'Not discarded. This draft changed in your mailbox.' });
+  assert.equal(discardProblem(one), 'Not discarded. This draft changed in your mailbox.');
   const both = await store.discard([row(1), row(2)]);
   assert.deepEqual(asked.filter(body => body.op === 'discard')[1].items!.map(item => item.writtenAt), [row(1).writtenAt, row(2).writtenAt]);
-  assert.deepEqual(discardResult(both), { ok: false, message: '1 discarded, 1 couldn’t be discarded.' });
+  assert.equal(discardProblem(both), '1 discarded, 1 couldn’t be discarded.');
   assert(store.get().drafts!.some(d => d.id === 'd1'));
 });
 
@@ -512,14 +513,9 @@ test('a draft with an unconfirmed send is known before it is discarded', async (
 test('the list says which drafts may already be sent, and a missing answer is never a no', async () => {
   const listing = (rows: object[]) => parseListing({ drafts: rows, failed: [], cursor: null }).drafts.map(d => d.unconfirmed);
   assert.deepEqual(listing([row(1, { unconfirmed: true }), row(2), row(3, { unconfirmed: null }), { ...row(4), unconfirmed: undefined }]), [true, false, null, null]);
-  assert.equal(discardWarning([false, false]), null);
-  assert.match(discardWarning([true])!, /^This email may/);
-  assert.match(discardWarning([false, true, null])!, /^Some of these/);
-  assert.match(discardWarning([false, null])!, /^We couldn’t check/);
-  assert.equal(rowStatus(undefined, null), null);
-  assert.equal(rowStatus(undefined, true), 'Not confirmed as sent');
-  assert.equal(rowStatus({}, true), 'Sending…');
-  assert.equal(rowStatus({ result: { status: 'refused', reason: 'frozen' } }, false), 'Not sent');
+  assert.equal(rowStatus(undefined, null), undefined);
+  assert.deepEqual(rowStatus(undefined, true), { text: 'Not confirmed as sent', tone: 'amber' });
+  assert.deepEqual(rowStatus({ status: 'refused', reason: 'frozen' }, false), { text: 'Not sent', tone: 'error' });
 
   const { store } = setup(body => body.op === 'list' ? page([row(1, { unconfirmed: true })]) : { status: 'ok', draft: opened() });
   await store.refresh();
@@ -537,7 +533,7 @@ test('a second send that was refused leaves the first one unconfirmed in the lis
   assert(found.status === 'ok');
   assert.equal((await store.send(found.draft, { again: 'a' })).status, 'refused');
   const [listed] = store.get().drafts!;
-  assert.equal(rowStatus(store.get().sends.get(keyOf(listed)), store.doubtful(listed)), 'Not confirmed as sent');
+  assert.equal(rowStatus(store.get().sends.get(keyOf(listed))?.result, store.doubtful(listed))?.text, 'Not confirmed as sent');
 });
 
 test('the keyboard of a search does not cover the bar of a selection', () => {
@@ -628,7 +624,7 @@ function editor(answer?: (base: Opened, change: Change, call: number) => Edited 
   const editing = createEditing(async (base, change) => {
     saves.push({ base, change });
     return await answer?.(base, change, saves.length) ?? stored(base, change, saves.length);
-  }, { draft: more.draft ?? opened(), typing: more.typing, domain: more.domain, keep: (_base, typing) => kept.push(typing) });
+  }, { draft: more.draft ?? opened(), typing: more.typing, domain: more.domain, keep: (_base, typing) => kept.push(typing), pause: () => new Promise(() => {}) });
   return { editing, saves, kept, write: (summary: string) => editing.type(next => ({ ...next, summary })) };
 }
 const stored = (base: Opened, { body, ...change }: Change, n: number) => ({ status: 'saved' as const,
