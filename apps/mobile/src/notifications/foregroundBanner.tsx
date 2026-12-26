@@ -8,11 +8,13 @@ import { bannerFrame, finishBanner, remainingBannerTime, takeLease, thrown, type
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useAttention } from '../attention/theme';
 import { alerts } from '../ui/alert';
+import { CARD, cardScale, isLow } from '../ui/bars.ts';
 import { useSomethingOver } from '../ui/covered';
 import { haptic } from '../ui/haptics';
 import { Touch } from '../ui/Touch';
 import { useReducedMotion } from '../ui/Motion';
-import { topCard, topCardPlace, topCardSurface } from '../ui/topCard';
+import { iconScale } from '../ui/scale.ts';
+import { cardText, topCard, topCardPlace, topCardSurface } from '../ui/topCard';
 
 type Actions = {
   lease: RefObject<Lease | undefined>;
@@ -54,7 +56,11 @@ function Card({ banner, leaving, finished, dismiss, open, lease }: Actions & {
   const air = useAttention();
   const inset = useSafeAreaInsets();
   const reduced = useReducedMotion();
-  const lines = useWindowDimensions().fontScale > 1.3 ? 3 : 1;
+  const { width, height, fontScale } = useWindowDimensions();
+  const lines = fontScale > 1.3 && !isLow(height) ? 3 : 1;
+  const most = cardScale({ width, height });
+  // What the icon and the cross leave for the words.
+  const room = Math.min(width - 2 * Math.max(inset.left, inset.right, 12), CARD) - 90 - 21 * iconScale(fontScale);
   const progress = useSharedValue(reduced ? 1 : 0);
   const x = useSharedValue(0);
   const y = useSharedValue(0);
@@ -141,9 +147,9 @@ function Card({ banner, leaving, finished, dismiss, open, lease }: Actions & {
             <SymbolView name={{ ios: 'paperplane.fill', android: 'send' }} size={21} tintColor={air.blue} />
           </View>
           <View style={topCard.copy}>
-            <Text numberOfLines={lines + 1} style={[topCard.title, { color: air.ink }]}>{title}</Text>
-            <Text numberOfLines={lines} style={[topCard.line, { color: air.body }]}>{line}</Text>
-            {!!inbox && <Text testID="notification-inbox" numberOfLines={lines} style={[s.inbox, { color: air.muted }]}>{inbox}</Text>}
+            <Text numberOfLines={lines + 1} {...cardText(title, 16, room, most)} style={[topCard.title, { color: air.ink }]} />
+            <Text numberOfLines={lines} {...cardText(line, 14, room, most)} style={[topCard.line, { color: air.body }]} />
+            {!!inbox && <Text testID="notification-inbox" numberOfLines={lines} {...cardText(inbox, 13, room, most)} style={[s.inbox, { color: air.muted }]} />}
           </View>
         </Touch>
         <Touch disabled={leaving} accessibilityRole="button" testID="dismiss-notification" accessibilityLabel={t('Dismiss notification')}

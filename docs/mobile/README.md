@@ -95,7 +95,7 @@ The revised preview separates two feathered Air cloud banks and fades the sky to
 
 ### Continuous Air scene
 
-The iPhone sign-in scene spans the entire screen, from the plane to the lower horizon. Follow the Air homepage's breeze timing. Breeze.ts owns a shared Reanimated clock above navigation. Keep the wake attached through takeoff, vary the two cloud banks independently, and keep the center calm. In night mode, Stars.tsx uses the same clock for gentle, staggered shimmer. Keep the lower clouds and sky fade continuous across appearances. The reference is apps/web/app/lab/air/Sky.tsx, dispatched by air-final/AirHome.tsx. Rebuild the development client for Reanimated and Worklets.
+The iPhone sign-in scene spans the entire screen, from the plane to the lower horizon. On a phone on its side the plane has the left of the screen and the form the right. `SkyPage.tsx` draws every page with this sky. Follow the Air homepage's breeze timing. Breeze.ts owns a shared Reanimated clock above navigation. Keep the wake attached through takeoff, vary the two cloud banks independently, and keep the center calm. In night mode, Stars.tsx uses the same clock for gentle, staggered shimmer. Keep the lower clouds and sky fade continuous across appearances. The reference is apps/web/app/lab/air/Sky.tsx, dispatched by air-final/AirHome.tsx. Rebuild the development client for Reanimated and Worklets.
 
 Check both appearances, a motion cycle before sign-in, Google cancellation, a fresh sign-in from a nonzero phase, restore, and interruption. Avoid swapping source images during Fast Refresh while switching system appearance. One debug image-loading assertion occurred during this combination on iOS 27.3. Investigate if it recurs without a code reload.
 

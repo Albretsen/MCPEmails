@@ -1,6 +1,8 @@
 import { StyleSheet } from 'react-native';
 import type { EdgeInsets } from 'react-native-safe-area-context';
 import type { useAttention } from '../attention/theme';
+import { CARD } from './bars.ts';
+import { breakable, growth } from './scale.ts';
 
 /** Where what drops from the top lies (notifications/foregroundBanner.tsx). */
 export const topCardPlace = (inset: EdgeInsets) => [topCard.place, { top: inset.top + 8, paddingHorizontal: Math.max(inset.left, inset.right, 12) }];
@@ -8,10 +10,16 @@ export const topCardPlace = (inset: EdgeInsets) => [topCard.place, { top: inset.
 export const topCardSurface = (air: ReturnType<typeof useAttention>) => [topCard.surface, { backgroundColor: air.paper, borderColor: air.line },
   air.dark && { boxShadow: '0 8px 30px rgba(0, 0, 0, 0.5)' }];
 
+/** A text on it, on lines of `room`, that grows `most` this much. No word breaks, and an address goes on below after its @ or a dot. */
+export function cardText(text: string, size: number, room: number, most: number) {
+  const children = breakable(text);
+  return { children, maxFontSizeMultiplier: Math.min(most, growth(children, size, room)) };
+}
+
 /** `content` lies on the surface, or is the part of it that opens something. */
 export const topCard = StyleSheet.create({
-  place: { position: 'absolute', alignSelf: 'center', width: '100%', maxWidth: 540, zIndex: 10, elevation: 10 },
-  surface: { flexDirection: 'row', alignItems: 'center', borderRadius: 24, borderCurve: 'continuous', borderWidth: StyleSheet.hairlineWidth,
+  place: { position: 'absolute', left: 0, right: 0, alignItems: 'center', zIndex: 10, elevation: 10 },
+  surface: { width: '100%', maxWidth: CARD, flexDirection: 'row', alignItems: 'center', borderRadius: 24, borderCurve: 'continuous', borderWidth: StyleSheet.hairlineWidth,
     boxShadow: '0 8px 30px rgba(11, 36, 69, 0.22)' },
   content: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12, paddingHorizontal: 14, minHeight: 62 },
   dot: { padding: 8, borderRadius: 100 },

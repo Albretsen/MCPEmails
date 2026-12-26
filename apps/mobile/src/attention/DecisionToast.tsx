@@ -8,12 +8,14 @@ import { scheduleOnRN } from 'react-native-worklets';
 import { unsure } from '../drafts/words.ts';
 import { thrown } from '../notifications/bannerTransition';
 import { alerts } from '../ui/alert';
+import { CARD, cardLayout, cardScale, isLow } from '../ui/bars.ts';
 import { bottomBar } from '../ui/bottomBar.ts';
 import { haptic } from '../ui/haptics';
 import { glide, gliding } from '../ui/JoinedCard';
 import { useReducedMotion } from '../ui/Motion';
+import { LARGE } from '../ui/scale.ts';
 import { SymbolView } from '../ui/Symbol';
-import { topCard, topCardSurface } from '../ui/topCard';
+import { cardText, topCard, topCardSurface } from '../ui/topCard';
 import { space, Touch } from '../ui/Touch';
 import { type Card, titleAndReason, undo } from '../ui/undo.ts';
 import { useAttention } from './theme';
@@ -72,18 +74,19 @@ export function UndoCard() {
     return () => { show.remove(); hide.remove(); };
   }, []);
   const rest = Math.max(inset.bottom, bar, keyboard) + space[8];
+  const side = Math.max(inset.left, inset.right, space[16]);
   const height = useSharedValue(rest);
   const visible = !!card;
   useLayoutEffect(() => { height.value = visible && !reduced ? withTiming(rest, gliding) : rest; }, [height, rest, visible, reduced]);
   const above = useAnimatedStyle(() => ({ transform: [{ translateY: -height.value }] }));
   return <View ref={page} collapsable={false} pointerEvents="box-none" style={s.page}>
-    <Animated.View pointerEvents="box-none" style={[s.page, s.place, { paddingHorizontal: Math.max(inset.left, inset.right, space[16]) }, above]}>
-      {card && <Panel key={card.id} card={card} />}
+    <Animated.View pointerEvents="box-none" style={[s.page, s.place, { paddingHorizontal: side }, above]}>
+      {card && <Panel key={card.id} card={card} side={side} />}
     </Animated.View>
   </View>;
 }
 
-function Panel({ card: { id, title, message, phase, open } }: { card: Card }) {
+function Panel({ card: { id, title, message, phase, open }, side }: { card: Card; side: number }) {
   const air = useAttention();
   const reduced = useReducedMotion();
   const [comes] = useState(() => seen !== id);
@@ -135,17 +138,20 @@ function Panel({ card: { id, title, message, phase, open } }: { card: Card }) {
   useEffect(() => { here.current = true; }, []);
   const swap = reduced || !here.current ? undefined : change;
   const layout = reduced ? undefined : glide;
-  // With large text the button goes below the words.
-  const below = useWindowDimensions().fontScale > 1.55 && (undoable || !!open);
-  const grow = { maxFontSizeMultiplier: 2 };
+  const window = useWindowDimensions();
+  const most = cardScale(window);
+  const { room, beside, below } = cardLayout({ ...window, side }, heading, undoable ? t('Undo') : open && t('Open'));
+  const wide = below ? room : phase === 'failed' && !open ? room - s.close.width : beside;
+  const lines = window.fontScale > LARGE && !isLow(window.height) ? 2 : 1;
   const words = <>
     <Animated.View key={face} entering={swap} style={[topCard.dot, { backgroundColor: air[wash] }]}>
       <SymbolView name={icon} size={22} tintColor={air[color]} />
     </Animated.View>
     <View style={topCard.copy}>
-      <Animated.Text key={heading} entering={swap} testID="decision-result" {...grow} style={[topCard.title, { color: air.ink }]}>{heading}</Animated.Text>
-      {!!title && <Text testID="decision-title" numberOfLines={below ? 2 : 1} {...grow} style={[topCard.line, { color: air.body }]}>{title}</Text>}
-      {!!reason && <Text testID="decision-reason" {...grow} style={[topCard.line, { color: air.body }]}>{reason}</Text>}
+      <Animated.Text key={heading} entering={swap} testID="decision-result" {...cardText(heading, 16, wide, most)} style={[topCard.title, { color: air.ink }]} />
+      {/* As large with a button beside it as without: it stays when the button goes. */}
+      {!!title && <Text testID="decision-title" numberOfLines={lines} {...cardText(title, 14, room, most)} style={[topCard.line, { color: air.body }]} />}
+      {!!reason && <Text testID="decision-reason" {...cardText(reason, 14, wide, most)} style={[topCard.line, { color: air.body }]} />}
     </View>
   </>;
   const read = {
@@ -164,11 +170,11 @@ function Panel({ card: { id, title, message, phase, open } }: { card: Card }) {
         {open ? <Touch testID="decision-open" accessibilityRole="button" accessibilityHint={t('Open')} {...read}
           onPress={() => { alerts.settle(); haptic.select(); close(true); open(); }} style={[s.fill, s.whole, below && s.stacked]}>
           <View style={[topCard.content, s.fill, s.words]}>{words}</View>
-          <View style={button}><Text {...grow} style={label}>{t('Open')}</Text></View>
+          <View style={button}><Text maxFontSizeMultiplier={most} style={label}>{t('Open')}</Text></View>
         </Touch> : <>
           <View accessible {...read} style={[topCard.content, s.fill, s.words]}>{words}</View>
           {undoable ? <Touch testID="undo" accessibilityRole="button" hitSlop={space[8]} onPress={back} style={button}>
-            <Text {...grow} style={label}>{t('Undo')}</Text>
+            <Text maxFontSizeMultiplier={most} style={label}>{t('Undo')}</Text>
           </Touch> : phase === 'failed' && <Touch testID="decision-close" accessibilityRole="button" accessibilityLabel={t('Close')}
             onPress={() => { alerts.settle(); haptic.select(); close(); }} style={s.close}>
             <SymbolView name={{ ios: 'xmark', android: 'close' }} size={16} tintColor={air.muted} />
@@ -182,7 +188,7 @@ function Panel({ card: { id, title, message, phase, open } }: { card: Card }) {
 const s = StyleSheet.create({
   page: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 },
   place: { justifyContent: 'flex-end', alignItems: 'center' },
-  card: { width: '100%', maxWidth: 540 },
+  card: { width: '100%', maxWidth: CARD },
   fill: { flexGrow: 1, flexShrink: 1 },
   whole: { flexDirection: 'row', alignItems: 'center' },
   // As high with one line as with two, so nothing moves from "Approved" to "Sent".

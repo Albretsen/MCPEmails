@@ -2,7 +2,7 @@
 // plain steps: they run on the UI thread and in a test. Worklets capture each
 // other when they are defined: keep helpers above the functions that use them.
 // Header.tsx draws what they say.
-import { LARGE } from './scale.ts';
+import { fits, iconScale, LARGE, OVERLAY, textWidth } from './scale.ts';
 
 /** How wide text can be and still be easy to read. The phone's own apps stop at the same width. */
 export const COLUMN = 672;
@@ -32,6 +32,20 @@ export const isLow = (height: number) => height < 500;
  * too little of it: with large text, and on a phone on its side while the keyboard is up. */
 export const docks = ({ height, fontScale, typing }: { height: number; fontScale: number; typing?: boolean }) =>
   height >= 320 && fontScale <= LARGE && !(typing && isLow(height));
+
+/** How wide a card that lies over a page is at most (ui/topCard.ts). */
+export const CARD = 540;
+/** How much its text grows. A small screen has less room for that. */
+export const cardScale = ({ width, height }: { width: number; height: number }) => isLow(height) || width < 360 ? LARGE : OVERLAY;
+/** The card with Undo (attention/DecisionToast.tsx). `room`: how wide its words can be, and `beside` its button. That goes `below`
+ * them with large text, and where a word would break. On its side a phone has the width for both, and no height for that. */
+export function cardLayout({ width, height, fontScale, side }: { width: number; height: number; fontScale: number; side: number },
+  heading: string, button?: string) {
+  const scale = Math.min(fontScale, cardScale({ width, height }));
+  const room = Math.min(width - 2 * side, CARD) - 56 - 22 * iconScale(fontScale);
+  const beside = button ? room - 43 - 16 * textWidth(button) * scale : room;
+  return { room, beside, below: !!button && !isLow(height) && (fontScale > LARGE || !fits(heading.split(' '), 16, beside, scale)) };
+}
 
 /** How far down a page was left. `turn`: what that was before the phone was turned, and when it was turned. */
 export type Left = { y: number; width: number; height: number; turn?: { y: number; height: number; at: number } };

@@ -39,16 +39,16 @@ After any interruption, verify the queue and restore the original preference and
 
 Use the same private shell setup and preflight as the locked-phone case below. Leave the phone unlocked. For each pass use a new subject and keep the helper's working directory private. These checks supplement the automatic destination assertions with a visual check of the transition.
 
-1. Open Recent activity → Scheduled, then go Home. Run `node "$helper" seed "$subject" background`. Tap the generic banner. Watch for a flash of Scheduled or a second slide into Details. Either is a regression. Expect the approval layout or the verified request immediately after the launch cover. A fast response may skip the placeholders.
+1. Open Recent activity → Scheduled, then go Home. Run `node "$helper" seed "$subject" background`. Tap the generic banner. Watch for a flash of Scheduled or a second slide into Details. Either is a regression. Expect the request right after the launch cover, or its bar above an empty page until the draft is there.
 2. If the preview arrives first, verify the subject and read-only state while the latest status is checked. Edit and decision controls should appear only after validation. Cancel a rejection, return to the previous screen and run `node "$helper" background` to verify and clean up.
-3. Repeat with a fresh subject. Once the banner arrives, run `node "$helper" withdraw` before tapping the notification. Use Notification Center if the banner has receded. Expect an explanation that the approval changed or is no longer pending. Verify no draft or decision controls appear, choose Close and run `node "$helper" peer`. On interruption use `node "$helper" cleanup` if a pending file exists.
+3. Repeat with a fresh subject. Once the banner arrives, run `node "$helper" withdraw` before tapping the notification. Use Notification Center if the banner has receded. Expect the page to say that the request is no longer waiting. Verify no draft or decision controls appear, choose **Back to Attention** and run `node "$helper" peer`. On interruption use `node "$helper" cleanup` if a pending file exists.
 4. For an optional recording, start `xcrun devicectl device capture screenrecording --device "$IPHONE_UDID" --duration 20 --destination "$PWD/take.mp4"` in the private directory just before seeding. Keep raw footage private. Remove Home, personal alerts and unrelated content before sharing. For comparisons align the first full-screen app frames, retain the original speed and report request timings separately.
 
 ### Measure the preview handoff
 
 From apps/mobile run `node device-tests/physical/measure-handoff.mjs take.mp4 3.25 4.90 780:850:60:335` with FFmpeg installed. The example coordinates and times match the build 34 portrait export at 900 × 1956. Adjust both for each recording.
 
-1. Start at the first readable draft frame with disabled controls and end after the buttons enable, before any gesture. If the full response wins, repeat until you see a preview. Skip the skeleton frames.
+1. Start at the first readable draft frame with disabled controls and end after the buttons enable, before any gesture. If the full response wins, repeat until you see a preview.
 2. Select a crop in recorded pixels as width:height:x:y that includes the subject, addresses and body. Exclude the spinner, Edit, footer and any moving selection. Allow vertical space around the text.
 3. The script compares text positions to the last frame. A shift over one recorded pixel or any uncertain frame needs review. The build 34 example shifted 22 pixels. A settled section from 4.15 to 5.80 seconds shifted zero.
 4. Inspect the recording as well. Details must stay fixed. The same action area should stay in place, visibly disabled until validation finishes. Check that a long email keeps its scroll position if you start reading early. The metric alone cannot detect a change to wording, horizontal movement or an enabled control.

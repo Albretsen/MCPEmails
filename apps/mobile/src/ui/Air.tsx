@@ -1,5 +1,5 @@
 import { t } from '../i18n/index.ts';
-import { LARGE } from './scale.ts';
+import { LARGE, OVERLAY } from './scale.ts';
 import { Touch, space } from './Touch';
 import { Words } from './Words';
 import { NavigationContext, NavigationRouteContext } from '@react-navigation/native';
@@ -184,7 +184,7 @@ type ActionProps = {
   secondary?: boolean;
   /** `solid`: in a question. `softDanger`: leads to one. `quiet`: another way out. */
   kind?: 'main' | 'solid' | 'danger' | 'softDanger' | 'quiet' | 'plain';
-  /** One line that gets smaller, for buttons side by side. */
+  /** In a bar over the page: one line that gets smaller, and twice as large at most. */
   fit?: boolean;
   /** Less room beside the text. */
   tight?: boolean;
@@ -227,7 +227,7 @@ export function Action({ label, testID, onPress, busy, disabled, secondary, kind
       style={[styles.button, { backgroundColor }, tight && { paddingHorizontal: space[8] }, disabled && !busy && styles.disabled]}
     >
       {kind === 'main' && <MainFill />}
-      <ActionText numberOfLines={fit ? 1 : undefined} adjustsFontSizeToFit={fit} style={{ color, opacity: busy ? 0 : 1 }}>{shown}</ActionText>
+      <ActionText {...fit && { numberOfLines: 1, adjustsFontSizeToFit: true, maxFontSizeMultiplier: OVERLAY }} style={{ color, opacity: busy ? 0 : 1 }}>{shown}</ActionText>
       {busy && <Working color={color} />}
     </Touch>
   );

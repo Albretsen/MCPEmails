@@ -46,8 +46,22 @@ Nobody waits for the app. The screen moves on at once and the server is told aft
 
 ## Shapes and touch
 
-- One kind of button (`Action` in `src/ui/Air.tsx`), one switch (`src/ui/Switch.tsx`), one sheet (`src/ui/Question.tsx`), one email row (`src/ui/MailRow.tsx`), one header.
+- One kind of button (`Action` in `src/ui/Air.tsx`), one switch (`src/ui/Switch.tsx`), one sheet (`src/ui/Question.tsx`), one email row (`src/ui/MailRow.tsx`), [one header](attention.md#the-top-of-a-page) (`src/ui/Header.tsx`).
 - A button keeps its size while it works.
 - In every list, swiping right does what the app suggests and swiping left gets rid of it. Holding opens a menu with everything the swipes do and more, the red one last.
 - Vibration has one meaning per kind. See `src/ui/haptics.ts`.
 - What leaves the screen moves away. Nothing just disappears, except when the phone asks for less motion.
+
+## Every text size, both ways up
+
+The phone's largest setting makes text 3.6 times as large. Nothing is cut off and no word is broken. The measures are in `src/ui/scale.ts` and `src/ui/bars.ts`, with tests.
+
+- **Text** grows without a limit. A title, a button or a line of a row stops growing before one of its words would break, and at 60 points. Use `Words` for those (`src/ui/Words.tsx`).
+- **An address** goes on below after its “@” or a dot.
+- **An icon** grows with the text beside it, up to 1.6 times. `src/ui/Symbol.tsx` does that by itself.
+- **Side by side** becomes one below the other from 1.55 times on, or as soon as the words don't fit.
+- **What lies over a page**, a card or the selection bar, gets twice as large at most, or it would hide the page.
+- **What can't grow**, such as the title in a bar, is shown large on iPhone while a finger rests on it (`holdToRead`).
+- **On its side** a phone is about 400 points high. Titles are small from the start and bars are as low as the phone's own. Buttons at the bottom move to the end of the page while somebody types.
+- **A line** is never wider than 672 points. Every page of an account has the same column, in the middle and clear of the notch (`margin`).
+- **Turning the phone** keeps the place on the page, an open sheet and everything that was typed. A page with a long text uses `PageScroll`.
