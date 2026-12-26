@@ -101,6 +101,8 @@ final class MessageWeb: UIView, WKNavigationDelegate, WKUIDelegate, UIScrollView
 
   func scrollViewDidZoom(_ scroll: UIScrollView) {
     scroll.isScrollEnabled = scroll.zoomScale > scroll.minimumZoomScale * 1.01 || scroll.contentSize.width > scroll.bounds.width + 1
+    // Text starts at the very edge. The handles of a selection there reach over it.
+    scroll.clipsToBounds = scroll.isScrollEnabled
   }
 
   func webView(_ webView: WKWebView, decidePolicyFor action: WKNavigationAction, decisionHandler: @escaping (WKNavigationActionPolicy) -> Void) {
