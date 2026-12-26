@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 
 const load = createRequire(import.meta.url);
@@ -146,18 +147,38 @@ test('production rejects a staging project, simulated sign-in and unpinned clien
   assert.equal(productionFirebase('mcpemails-mobile-prod', '123', '1:123:android:abc'), false);
 });
 
-test('signed Android bundle rejects inherited media, storage and overlay access even on one SDK', () => {
+test('signed Android bundle rejects inherited media, storage, sound and overlay access even on one SDK', () => {
   const { verifyPermissions } = load('../scripts/android-permissions.cjs');
   const permission = (name: string) => '<uses-permission android:name="android.permission.' + name + '"/>';
-  const manifest = ['INTERNET', 'READ_CONTACTS', 'POST_NOTIFICATIONS', 'USE_BIOMETRIC'].map(permission).join('\n');
+  const manifest = ['INTERNET', 'READ_CONTACTS', 'CAMERA', 'POST_NOTIFICATIONS', 'USE_BIOMETRIC'].map(permission).join('\n')
+    + '<uses-feature android:name="android.hardware.camera" android:required="false"/>';
   const observer = '<uses-permission android:minSdkVersion="34" android:name="android.permission.DETECT_SCREEN_CAPTURE"/>';
   assert.throws(() => verifyPermissions(manifest), /Missing permission: DETECT_SCREEN_CAPTURE/);
   const release = manifest + observer;
   verifyPermissions(release);
   assert.throws(() => verifyPermissions(''), /Missing permission/);
+  // A phone or tablet without a camera can still install the app.
+  assert.throws(() => verifyPermissions(release.replace('android:required="false"', 'android:required="true"')), /must be optional/);
+  assert.throws(() => verifyPermissions(release.replace(' android:required="false"', '')), /must be optional/);
+  assert.throws(() => verifyPermissions(release.replace(/<uses-feature[^>]*>/, '')), /must be optional/);
+  assert.match(readFileSync('modules/air-preview/android/src/main/AndroidManifest.xml', 'utf8'), /"android\.hardware\.camera" android:required="false"/);
   for (const name of ['READ_EXTERNAL_STORAGE', 'WRITE_EXTERNAL_STORAGE', 'SYSTEM_ALERT_WINDOW',
-    'READ_MEDIA_IMAGES', 'WRITE_CONTACTS']) {
+    'READ_MEDIA_IMAGES', 'READ_MEDIA_VIDEO', 'READ_MEDIA_VISUAL_USER_SELECTED', 'RECORD_AUDIO', 'WRITE_CONTACTS']) {
     assert.throws(() => verifyPermissions(release + permission(name).replace('android:name',
       'android:maxSdkVersion="33" android:name')), /Unexpected release permissions/);
+  }
+});
+
+test('the iPhone app asks for the camera and for contacts in every language, never for all photos or the microphone', () => {
+  const texts = readFileSync('scripts/ios-strings.cjs', 'utf8');
+  const options = (name: string) => config.plugins.find((entry: unknown[]) => entry[0] === name)[1];
+  const { photosPermission, microphonePermission, cameraPermission } = options('expo-image-picker');
+  assert.deepEqual([photosPermission, microphonePermission, options('expo-audio').microphonePermission], [false, false, false]);
+  assert.doesNotMatch(texts, /NSPhotoLibrary|NSMicrophone/);
+  // The English text is written twice: here for the project, there beside its translations.
+  for (const [key, english] of [['NSCameraUsageDescription', cameraPermission], ['NSContactsUsageDescription', options('expo-contacts').contactsPermission]]) {
+    const values = new RegExp(key + ': \\[(.*)\\],').exec(texts)![1].split("','");
+    assert.equal(values.length, 10);
+    assert.equal(values[0].slice(1), english);
   }
 });

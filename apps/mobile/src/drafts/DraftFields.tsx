@@ -3,24 +3,29 @@ import { StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { AddressValue } from '../approval/AddressValue';
 import { stackAddresses, labelColumn, fields } from '../approval/addressUtils';
 import { Recipients } from '../approval/Recipients';
-import { fromRight, reading, unchanged } from '../approval/DraftCard';
+import { reading, unchanged } from '../approval/DraftCard';
 import { panel, useAttention } from '../attention/theme';
 import { t } from '../i18n/index.ts';
+import type { LoadFormatted } from '../message/formatted.ts';
+import { MessageBody } from '../message/MessageBody';
+import { fromRight, MessageText } from '../message/MessageText';
 import { Field } from '../ui/Field';
 import { space } from '../ui/Touch';
 import { ErrorText } from '../ui/Air';
 import type { DraftProblem } from '../approval/fixture';
-import type { Editing, Typed } from './editing.ts';
+import { typingKey, type Editing, type Typed } from './editing.ts';
 
 /**
  * The draft as it reads, where To, Cc, Bcc, the subject and the text are fields.
  * It looks like the email and not like a form. What stays as it is, is plain text.
  */
-export function DraftFields({ editing, state, time, locked, domain, problem, people, note }: {
+export function DraftFields({ editing, state, time, locked, domain, problem, people, look, note }: {
   /** How far down To is, written here for a scroll to it. */
   people: { current: number };
   /** What is wrong, marked where it is. */
   problem?: DraftProblem;
+  /** How the text looks. It has formatting, so it can't be changed here. */
+  look?: LoadFormatted;
   editing: Editing; state: Typed; time: string; domain?: string;
   /** Said under the subject. */
   note?: ReactNode;
@@ -64,17 +69,18 @@ export function DraftFields({ editing, state, time, locked, domain, problem, peo
             : <Text style={[s.grow, { fontSize: 16, color: air.body }]}>{next.mailbox}</Text>}
         </View>
         <View onLayout={({ nativeEvent }) => { peopleTop.current = nativeEvent.layout.y; measured(); }}>
-        <Recipients quiet locked={locked} domain={domain} draft={next} onChange={editing.type} simulation={false} onBlur={leave} problem={problem} />
+        <Recipients form={typingKey(base)} quiet locked={locked} domain={domain} draft={next} onChange={editing.type} simulation={false} onBlur={leave} problem={problem} />
         </View>
       </View>
       <View style={[s.body, { borderTopColor: air.line }]}>
-        {plain ? <Text selectable style={prose}>{base.text}</Text>
+        {plain ? <MessageBody text={base.text ?? ''} formatted={look} version={base.version} />
           : <Field testID="draft-summary" accessibilityLabel={t('Message')} placeholder={t('Write your message')} placeholderTextColor={air.muted} selectionColor={air.blue}
             value={next.summary} onChangeText={summary => editing.type(now => ({ ...now, summary }))} onBlur={leave} editable={!locked}
             style={[s.field, ...prose, !signature && !quote && { minHeight: 120 }]} multiline scrollEnabled={false} textAlignVertical="top" autoCapitalize="sentences" autoComplete="off" />}
         {problem?.field === 'summary' && <View style={{ marginTop: space[8] }}><ErrorText field message={problem.reason} /></View>}
-        {!plain && [signature, quote].map((text, i) => text && <Text key={i} selectable accessibilityLabel={(i ? t('Quoted message') : t('Signature')) + ', ' + text}
-          style={[reading.prose, s.kept, { color: air.muted }, fromRight(text)]}>{text}</Text>)}
+        {!plain && [signature, quote].map((text, i) => text && <View key={i} style={s.kept}>
+          <MessageText text={text} label={i ? t('Quoted message') : t('Signature')} size={16} line={23} color={air.muted} />
+        </View>)}
         {!plain && !!(signature || quote) && <Text style={[s.note, { color: air.muted, borderTopColor: air.line }]}>
           {unchanged(base.edit!)}
         </Text>}
@@ -90,6 +96,6 @@ const s = StyleSheet.create({
   people: { paddingHorizontal: space[16], paddingVertical: space[8] },
   from: { flexDirection: 'row', alignItems: 'baseline', minHeight: 44, paddingVertical: 10 },
   body: { borderTopWidth: StyleSheet.hairlineWidth, paddingHorizontal: space[16], paddingVertical: 22 },
-  kept: { fontSize: 16, lineHeight: 23, marginTop: space[16] },
+  kept: { marginTop: space[16] },
   note: { fontSize: 14, marginTop: space[16], paddingTop: space[12], borderTopWidth: StyleSheet.hairlineWidth },
 });

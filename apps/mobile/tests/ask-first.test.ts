@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { reduceAttention, sample } from '../src/attention/model.ts';
-import { askCard, asks, createAskMemory, createAskWriter } from '../src/settings/asking.ts';
+import { askCard, asks, askSummary, createAskMemory, createAskWriter } from '../src/settings/asking.ts';
 import { askSample, askSamples } from '../src/settings/askSample.ts';
 import type { AppData, Policy } from '../src/settings/contract.ts';
 import type { PendingRule } from '../src/settings/presentation.ts';
@@ -39,6 +39,28 @@ test('confirming in chat is asking, until the workspace pauses it', () => {
   const data = askSample('ask-paused');
   assert.equal(card(data)?.sending.length, 2);
   assert.equal(card({ ...data, chatEnabled: true }), undefined);
+});
+
+test('Settings says in a word how many inboxes ask', () => {
+  const summary = (...policies: Policy[]) => {
+    const data = askSample('ask-one');
+    const [box] = data.mailboxes;
+    data.mailboxes = policies.map((policy, i) => ({ ...box, id: 'box' + i, policy }));
+    return askSummary({ data, saving: false, stale: false, save: async () => false });
+  };
+  assert.equal(summary('dashboard'), 'On');
+  assert.equal(summary('dashboard', 'inline', 'chat'), 'On');
+  assert.equal(summary('off'), 'Off');
+  assert.equal(summary('off', 'off'), 'Off');
+  assert.equal(summary('off', 'dashboard', 'off'), '1 of 3');
+  assert.equal(summary(), undefined);
+  // One that isn't connected sends nothing, whatever its rule.
+  const data = askSample('ask');
+  data.mailboxes.forEach((box, i) => { box.policy = i ? 'off' : 'dashboard'; box.status = i ? 'pending' : 'active'; });
+  const store = { data, saving: false, stale: false, save: async () => false };
+  assert.equal(askSummary(store), 'On');
+  // A switch that was just moved counts at once.
+  assert.equal(askSummary({ ...store, pendingRule: { id: data.mailboxes[0].id, policy: 'off', inFlight: 'off' } }), 'Off');
 });
 
 test('one mailbox has its switch in the card, which stays to show the result', () => {

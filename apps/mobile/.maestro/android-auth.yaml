@@ -75,6 +75,8 @@ env:
 - assertVisible: "Revisit setup"
 - tapOn:
     id: sign-out
+- tapOn:
+    id: confirm-decision
 - extendedWaitUntil:
     visible:
       id: submit

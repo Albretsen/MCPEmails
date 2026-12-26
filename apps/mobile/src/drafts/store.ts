@@ -1,5 +1,7 @@
 import { addresses } from '../approval/addressUtils.ts';
 import { hasStatus, NotAsked, WorkspaceUnavailable } from '../auth/accountTransport.ts';
+import { filesOf, type OnBytes } from '../files/server.ts';
+import { readFormatted } from '../message/formatted.ts';
 import { parseAhead, parseDiscarded, parseListing, parseReading, parseReply, parseSaving, parseSending,
   type Cause, type Discarded, type Failed, type Listed, type Opened, type Reading, type Ref, type Saving, type Sending } from './contract.ts';
 
@@ -14,7 +16,7 @@ function turnedAway(error: unknown): Cause | undefined {
   return error.status === 429 ? 'too_fast' : [401, 403, 409].includes(error.status) ? 'access' : 'our_side';
 }
 
-export type Request = (path: string, options?: { method?: 'POST'; body?: unknown; signal?: AbortSignal;
+export type Request = (path: string, options?: { method?: 'POST'; body?: unknown; signal?: AbortSignal; onBytes?: OnBytes;
   /** Something this person did while the app was open. It may still be told right after the app was left. */
   decidedBy?: string }) => Promise<unknown>;
 export type Item = Listed | Opened;
@@ -50,7 +52,7 @@ export type DraftStore = ReturnType<typeof createDrafts>;
 
 export const keyOf = ({ mailboxId, id }: Ref) => mailboxId + '\n' + id;
 // Longer than the server waits for the mailbox, so its answer always comes first.
-const limits = { list: 65000, open: 50000, read: 45000, save: 95000, send: 90000, discard: 105000 };
+const limits = { list: 65000, open: 50000, read: 45000, look: 45000, save: 95000, send: 90000, discard: 105000 };
 const empty: Omit<State, 'sends' | 'away' | 'unsaved'> = { drafts: undefined, failed: [], cursor: null, query: '', refreshing: false, stale: false, loadingMore: false, moreFailed: false };
 /** Coming back to the list within this time doesn't ask every mailbox again. */
 export const fresh = 60000;
@@ -477,6 +479,8 @@ export function createDrafts(request: Request, workspaceId: string, now = Date.n
     refresh, more, search, read, save, edit, saved, send, discard, hide, show, over, copy, exact, doubt, doubtful, nameOf, pause, wake,
     /** The draft as it was last read, to show while it is read again. A send or a save still names its version, so an old copy can't be acted on. */
     peek: (ref: Ref) => sending.has(keyOf(ref)) ? undefined : shelf.get(keyOf(ref))?.draft,
+    /** How exactly this version looks to who gets it. */
+    look: async ({ mailboxId, id, version }: Opened) => readFormatted((await call('look', { mailboxId, id, version })).formatted),
     /** When the app opens or comes back. A mailbox without drafts is not contacted for this. */
     preload() { wake(); if (!state.query && now() - readAt > ageing) void refresh(false); },
     /** When the list comes into view. */
@@ -514,6 +518,9 @@ export function createDrafts(request: Request, workspaceId: string, now = Date.n
       const used = sending.has(keyOf(draft)) || last?.draft === draft && last.result.status === 'uncertain';
       return doubt(draft) === 'open' && !used && draft.again || undefined;
     },
+    /** The files of a draft, as it was when it was read. */
+    files: ({ mailboxId, id, version, attachments }: Opened) => filesOf(request, '/drafts', { op: 'file', workspaceId, mailboxId, id, version },
+      attachments.map(({ name, size }) => ({ name, bytes: size }))),
     /** Its screens are there, with this search. React may mount them twice in development. */
     start(query = state.query) {
       live = true;

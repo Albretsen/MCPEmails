@@ -1,5 +1,5 @@
 import { dayName, startOfDay } from '../i18n/dates.ts';
-import { dateLocale, t } from '../i18n/index.ts';
+import { t } from '../i18n/index.ts';
 import { unsavedMessage, type Problem } from '../settings/approval.ts';
 import type { DraftProblem } from '../approval/fixture.ts';
 import type { MailStatus } from '../ui/MailRow';
@@ -17,12 +17,6 @@ export function byDay(rows: Listed[]) {
   // One that was just written comes first, also before the list is read again.
   return [...days].sort(([a], [b]) => b - a).map(([day, data]) => ({ key: String(day), title: dayName(day),
     data: data.sort((a, b) => Date.parse(b.writtenAt) - Date.parse(a.writtenAt)) }));
-}
-
-export function size(bytes: number) {
-  const mega = bytes >= 1024 * 1024;
-  const value = mega ? bytes / 1024 / 1024 : Math.max(1, bytes / 1024);
-  return value.toLocaleString(dateLocale, { maximumFractionDigits: mega && value < 10 ? 1 : 0 }) + (mega ? ' MB' : ' KB');
 }
 
 const refusals = (): Record<Refusal, string> => ({
