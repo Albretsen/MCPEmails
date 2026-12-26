@@ -24,6 +24,16 @@ test('the switch shows what was asked for at once, and one line when that didnâ€
   assert.equal(pushLook('busy', false).on, false);
 });
 
+test('the line beside the switch says On only when it is on, and never that a notification was shown', () => {
+  for (const state of ['on', 'off', 'busy', 'waiting', 'denied', 'unavailable', 'error', 'retryOff'] as const) {
+    for (const wants of [true, false]) {
+      const { on, text } = pushLook(state, wants);
+      assert.equal(text === 'On', on && state !== 'waiting', state);
+      assert.doesNotMatch(text, /deliver|sent|received|push|alert/i);
+    }
+  }
+});
+
 test('only what still waits keeps its notification: this version of a request, an inbox to connect again', () => {
   const data = {
     attention: [

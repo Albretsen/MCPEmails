@@ -1,23 +1,13 @@
 import { t } from '../i18n/index.ts';
-import { useEffect, useRef } from 'react';
-import { Linking } from 'react-native';
 import { Mark, Row, RowError, Section } from '../settings/Rows';
 import { Switch } from '../ui/Switch';
 import { pushLook } from './pushLook.ts';
 import { usePushPreference } from './useApprovalPush';
 
 export function PushPreference({ several }: { several?: boolean }) {
-  const { state, wants, elsewhere, subject, enable, disable, showSubject } = usePushPreference();
+  const { state, wants, elsewhere, subject, enable, disable, allow, showSubject } = usePushPreference();
   const { on, disabled, detail, error } = pushLook(state, wants);
   const denied = state === 'denied';
-  // Someone who goes to the phone's settings from here wants them on.
-  const allowing = useRef(false);
-  useEffect(() => {
-    if (state !== 'off' || !allowing.current) return;
-    allowing.current = false;
-    void enable();
-  }, [state]);
-  const allow = () => { allowing.current = true; void Linking.openSettings(); };
   return <Section label={t('Phone notifications')}
     note={t('You also get a reminder before a request expires, and a notification when an inbox needs to be connected again.')
       + ' ' + t('You’ll still see new requests in the app when phone notifications are off.')

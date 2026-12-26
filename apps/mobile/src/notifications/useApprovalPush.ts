@@ -3,7 +3,7 @@ import { fromByteArray } from 'base64-js';
 import { requireOptionalNativeModule } from 'expo';
 import { CryptoDigestAlgorithm, digestStringAsync, getRandomBytesAsync, randomUUID } from 'expo-crypto';
 import * as SecureStore from 'expo-secure-store';
-import { AppState, Platform } from 'react-native';
+import { AppState, Linking, Platform } from 'react-native';
 import { useEffect, useRef, useSyncExternalStore } from 'react';
 import type { Access } from '../auth/Account';
 import { rating } from '../rating/rating';
@@ -122,8 +122,17 @@ const enable = () => controller.enable().then(() => {
 const usePush = <T>(get: () => T) => useSyncExternalStore(controller.subscribe, get);
 
 export function usePushPreference() {
-  return { state: usePush(controller.snapshot), wants: usePush(controller.wants), elsewhere: usePush(controller.elsewhere),
-    subject: usePush(controller.subject), enable, disable: controller.disable, showSubject: controller.showSubject };
+  const state = usePush(controller.snapshot);
+  // Someone who goes to the phone's settings from here wants them on.
+  const allowing = useRef(false);
+  useEffect(() => {
+    if (state !== 'off' || !allowing.current) return;
+    allowing.current = false;
+    void enable();
+  }, [state]);
+  const allow = () => { allowing.current = true; void Linking.openSettings(); };
+  return { state, wants: usePush(controller.wants), elsewhere: usePush(controller.elsewhere), subject: usePush(controller.subject),
+    enable, disable: controller.disable, allow, showSubject: controller.showSubject };
 }
 
 export const pushSessionEnded = controller.sessionEnded;

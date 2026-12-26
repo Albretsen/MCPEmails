@@ -3,7 +3,7 @@ import type { NativeStackNavigationOptions } from '@react-navigation/native-stac
 import { CryptoDigestAlgorithm, digestStringAsync } from 'expo-crypto';
 import * as SecureStore from 'expo-secure-store';
 import { useEffect, useLayoutEffect, useReducer, useRef, useState } from 'react';
-import { Linking, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { AlertHost } from '../ui/AlertHost';
 import Animated, { FadeIn, FadeInDown } from 'react-native-reanimated';
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -116,26 +116,32 @@ function Failure({ switches, store }: { switches: Switches; store: AskStore }) {
   return <ErrorText field message={!store.stale && switches.failed && t('We couldn’t confirm the change for {mailbox}. The switch shows the latest setting.', { mailbox: switches.failed }) || null} />;
 }
 
-type Push = Pick<ReturnType<typeof usePushPreference>, 'state' | 'wants'> & { enable: () => unknown; disable: () => unknown };
+type Push = Pick<ReturnType<typeof usePushPreference>, 'state' | 'wants'>
+  & { enable: () => unknown; disable: () => unknown; allow?: () => void };
 
-/** Offered once something asks for approval here. The system's own question
- * comes only after this switch is tapped. */
-function Notify({ push: { state, wants, enable, disable } }: { push: Push }) {
+/** Notifications on this phone, with their switch. The system's own question comes only after a tap. */
+function NotifyRow({ id, push: { state, wants, enable, disable, allow }, changed }: { id: string; push: Push; changed?: () => void }) {
+  const { on, disabled, text, error } = pushLook(state, wants);
+  const denied = state === 'denied';
+  return <>
+    <Row id={id} title={t('Notify me on this phone')} detail={text}
+      icon={<Mark name={{ ios: 'bell', android: 'notifications' }} />}
+      onPress={denied ? () => { changed?.(); allow?.(); } : undefined}
+      end={denied ? undefined : <Switch testID={id + '-switch'} accessibilityLabel={t('Notify me on this phone')}
+        disabled={disabled} value={on} onValueChange={next => { changed?.(); void (next ? enable() : disable()); }} />} />
+    {error && <RowError message={error} />}
+  </>;
+}
+export const PhoneNotifications = ({ id }: { id: string }) => <NotifyRow id={id} push={usePushPreference()} />;
+
+/** Offered on Attention once something asks for approval there. */
+function Notify({ push }: { push: Push }) {
   const air = useAttention();
   const reduced = useReducedMotion();
-  const off = state === 'off' || state === 'denied' || state === 'error';
   const [used, use] = useState(false);
-  if (!off && !used) return null;
-  const { on, disabled, detail, error } = pushLook(state, wants);
-  const denied = state === 'denied';
-  const change = (next: boolean) => { use(true); void (next ? enable() : disable()); };
+  if (!used && push.state !== 'off' && push.state !== 'denied' && push.state !== 'error') return null;
   return <Animated.View entering={reduced ? undefined : FadeInDown.duration(260)} style={[panel, { backgroundColor: air.paper }]}>
-    <Row id="ask-notify" title={t('Notify me on this phone')} detail={detail ?? (on ? t('On') : t('So you don’t have to check'))}
-      icon={<Mark name={{ ios: 'bell', android: 'notifications' }} />}
-      onPress={denied ? () => void Linking.openSettings() : undefined}
-      end={denied ? undefined : <Switch testID="ask-notify-switch" accessibilityLabel={t('Notify me on this phone')}
-        disabled={disabled} value={on} onValueChange={change} />} />
-    {error && <RowError message={error} />}
+    <NotifyRow id="ask-notify" push={push} changed={() => use(true)} />
   </Animated.View>;
 }
 

@@ -1,6 +1,10 @@
 // Notifications on this phone, and the card for a new request while the app is open.
 // Order: nb, es, fr, zh, de, pt, ja, it, ko.
 export default {
+  'Phone notifications': [
+    'Telefonvarsler', 'Notificaciones del móvil', 'Notifications du téléphone', '手机通知', 'Handybenachrichtigungen', 'Notificações do celular',
+    'スマホの通知', 'Notifiche sul telefono', '휴대폰 알림',
+  ],
   'Notifications aren’t available on this phone.': [
     'Varsler er ikke tilgjengelige på denne telefonen.',
     'Las notificaciones no están disponibles en este móvil.',

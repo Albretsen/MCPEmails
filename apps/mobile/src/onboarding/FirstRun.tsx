@@ -103,11 +103,14 @@ export function FirstRun({ onReady, auth, openPreview, onExit, onSample, onTestS
       onDecision: (decision: Routes['Result']['decision']) => {
         if (!navigation.isFocused()) return;
         if (realSession) recordStep('sample');
-        // Back from the receipt must not reopen a decided sample.
+        // Back from the receipt must not reopen a decided request. Undo does.
         navigation.reset({ index: 2, routes: [
           { name: 'Welcome' }, { name: 'Demo' }, { name: 'Result', params: { decision } },
         ] });
       },
+      onAgain: () => navigation.reset({ index: 3, routes: [
+        { name: 'Welcome' }, { name: 'Demo' }, { name: 'Example', params: { id: 'reply' } }, { name: 'Review' },
+      ] }),
       onRegister: () => register(navigation),
       onSignIn: () => signIn(navigation),
     };

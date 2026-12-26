@@ -1,3 +1,4 @@
+import { t } from '../i18n/index.ts';
 import type { AppData, Mailbox, Policy } from './contract.ts';
 import { canSelect } from './presentation.ts';
 

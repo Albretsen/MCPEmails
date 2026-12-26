@@ -8,18 +8,7 @@ import { inboxCountCommand, clineCommand, mobileConfig, desktopSteps, createKey,
 
 export { clientIds };
 
-export function initializedClient(assistant: Assistant, initialized?: readonly string[]) {
-  return assistant !== 'Other' && !!initialized?.includes(clientIds[assistant]);
-}
-
-export function matchesActivity(assistant: Assistant, result: { client: string; connectedAt: string } | undefined,
-  openedAt: number, now: number) {
-  if (!result || assistant === 'Other' || result.client !== clientIds[assistant]) return false;
-  const at = Date.parse(result.connectedAt);
-  return at >= openedAt && at <= now;
-}
-
-export const displayName = (name: Assistant) => name === 'Other' ? t('Other MCP assistant') : name;
+export const displayName = (name: Assistant) => name === 'Other' ? t('Another assistant') : name;
 type Guide = { platform: string; intro: string; steps: string[]; command?: string };
 const signIn = t('Sign in to MCPEmails and choose which inboxes to share.');
 const project = t('Open your project folder in Terminal and run the command below.');
@@ -32,7 +21,7 @@ export const chatGPTExisting = t('In ChatGPT, look under Plugins → Installed f
 export const instructions: Record<Assistant, Guide> = {
   Claude: {
     platform: 'App or web',
-    intro: t('Check the server address in Claude before you connect.'),
+    intro: t('Before you connect, check that Claude shows the address below.'),
     steps: [
       t('In Claude, look for MCPEmails in Plugins or Connectors. If it’s listed, check the server address and choose Connect if available.'),
       t('For a new custom web connector, enter the server URL below and check the name. Choose OAuth if asked. If Claude says the URL already exists, cancel and search for MCPEmails.'),
