@@ -185,7 +185,25 @@ Use the isolated test account for every case that sends. A normal account create
 | J19 Changed while asking | Select 4 → Approve. With the sheet open, edit one on the web. Confirm, and edit another while Face ID shows, then let Face ID succeed. | Each time the sheet stays, drops only the edited one and says 1, then 2 left out: changed since you looked. The old Face ID check approves nothing. A new confirmation approves only what is listed. |
 | J20 Nothing left | Open the sheet and edit every selected draft on the web. Repeat, but reject them all. | No drafts left in your selection, with the reason and only Close. Nothing is sent. |
 | J21 Large text | Two largest text sizes, iPhone SE and a large iPhone, upright and sideways: select 4 → Approve. | Title, summary, notes and list scroll. Approve or Deny is always fully visible and works. |
-| J22 Sideways | Turn the phone while each of these is open: the batch sheet, Edit draft, the confirmation, the setup statistics question. | Each follows the phone and nothing is cut off. |
+| J22 Sideways | Turn the phone while each of these is open: the batch sheet, Edit email, the confirmation, the setup statistics question. | Each follows the phone and nothing is cut off. |
+
+### Editing a request
+
+Use `preview/attention/held` → Re: Delivery date → Edit, or a request on a staging account. The camera needs a phone.
+
+| ID and goal | Steps | Expected result |
+| --- | --- | --- |
+| K1 Photos | Add files → Photo library → choose three → Save at once. | No question about access. Each row shows its picture, and its size once it is ready. Save waits and all three are there. |
+| K2 Too much | Add more than 10 files, then more than 5 MB. | The form says which file doesn't fit and how much is left, before Save. Taking it out is enough. |
+| K3 Camera | Add files → Take photo → do not allow it. Choose Take photo again. | The phone asks once. After that the app says how to turn it on and opens the phone's settings. The form is as it was on the way back. |
+| K4 Nothing extra | Send a photo that was taken with location on, a HEIC photo and a screenshot. Look at the received files on a computer. | Two upright JPEGs without a place, a time or the name of the phone, and a sharp PNG. |
+| K5 Contacts | New install → the button in To → someone with two addresses. Repeat with one address, and leave without choosing. | The phone never asks for access. It asks which address. The keyboard and the rest of the form are as they were. |
+| K6 Share one | iOS 18 or later, contacts not decided → type the start of a contact's name in To. | People from earlier emails come first. Apple's button is below them, and one tap adds that person. |
+| K7 Paste | Paste `a@example.com, b@example.com; wrong` in Cc, then change and remove one. | Three addresses, the last one marked. Return goes on to the next field from an empty line. |
+| K8 Quick choices | Open Edit in the morning, at 18:30 and at 23:30, and on a Sunday and a Monday. | Only times that are still to come, none of them twice. |
+| K9 Own time | Pick a date and time → today, an hour ago → Save. | The reason is right below, and nothing is saved. In 12 and 24 hours the times follow the phone. |
+| K10 Lock in between | Android with the app lock on: go to photos, the camera, contacts and Files, and come back. | After the unlock the same form has everything that was typed, and what was chosen. |
+| K11 Keyboard | Largest text, and sideways: type in every field with Return. | The line being typed in and the people suggested for it are above the keyboard. Cancel and Save stay in sight. |
 
 ### Store rating
 
