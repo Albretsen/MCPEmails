@@ -100,7 +100,7 @@ export function createDrafts(request: Request, workspaceId: string, now = Date.n
   /** Whose drafts these are. */
   person = undefined as string | undefined,
   /** False once that person has signed out. Nothing is asked or tried again for them then. */
-  current = () => true,
+  current = (): boolean => true,
 } = {}) {
   let state: State = { ...empty, query: query.trim(), sends: new Map(), away: new Set(), unsaved: new Map() };
   /** Its screens are there. */
