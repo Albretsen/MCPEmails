@@ -7,6 +7,7 @@ import { useKept } from '../navigation/place';
 import { Platform, RefreshControl, SectionList, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { TabList } from '../ui/TabList';
+import { MessageText } from '../message/MessageText';
 import { feedback, panel, useAttention } from '../attention/theme';
 import { Mark, Page, PageTitle, Row, Section, SectionHeading, Unlinked } from '../settings/Rows';
 import type { ActivityEntry, AppData } from '../settings/contract';
@@ -173,9 +174,9 @@ export function ActivityDetail(props: DetailProps & { reconnect: () => void }) {
         <Text selectable maxFontSizeMultiplier={growth(value, s.note.fontSize, width - 72)} style={[s.note, { color: air.ink }, !large && { flex: 1 }]}>{value}</Text>
       </View>)}
       <View style={{ backgroundColor: air.line, height: StyleSheet.hairlineWidth }} />
-      <Text selectable style={[s.body, { color: entry.body ? air.ink : air.muted }]}>
-        {entry.body || (entry.sentBy && entry.status === 'sent' ? t('MCPEmails doesn’t keep the text. Look for this email in Sent in your mail app.') : t('Message text unavailable.'))}
-      </Text>
+      {entry.body ? <MessageText text={entry.body} size={17} line={25} /> : <Text style={[s.body, { color: air.muted }]}>
+        {entry.sentBy && entry.status === 'sent' ? t('MCPEmails doesn’t keep the text. Look for this email in Sent in your mail app.') : t('Message text unavailable.')}
+      </Text>}
     </View>
     {!!entry.attachmentNames?.length && <Section label={t('Attachments')}>
       {entry.attachmentNames.map((name, index) => <Row key={index} title={name}

@@ -1,3 +1,4 @@
+import { noEdit } from '../approval/noEdit.ts';
 import type { Access } from '../auth/Account';
 import { reviewDraft } from '../settings/approval.ts';
 import { isAppData, isId, isRecord } from '../settings/contract.ts';
@@ -12,6 +13,9 @@ export type ReviewPreview = {
   senderWarning?: string;
   // A forward: the review reads the original email once it opens.
   forward?: boolean;
+  // Both only keep a place that the review fills: why there is no Edit, and how the email looks.
+  noEdit?: boolean;
+  formatted?: boolean;
 };
 
 // No local button choice, draft text or credentials go in this body. The
@@ -34,5 +38,6 @@ export async function scopedReview(request: Access['request'], userId: string | 
   // dashboard snapshot, a permission check, or a source of write commands.
   return { draft: reviewDraft(draft, result.mailboxes[0].email), mailboxId, createdAt,
     editable: !!edit || (draft.editable ?? result.noDelivery), noDelivery: result.noDelivery,
-    senderWarning: result.attention[0].senderWarning, forward: result.attention[0].forward };
+    senderWarning: result.attention[0].senderWarning, forward: result.attention[0].forward,
+    noEdit: !!noEdit(result.attention[0].noEdit), formatted: !!result.attention[0].formatted && !result.noDelivery };
 }

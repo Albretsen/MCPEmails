@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
-  barOf, collapsedAt, COLUMN, docks, edge, FADE, fade, firstLine, goneAt, horizon, isLow, margin, PAGE, placeIn, settledAt, skyAt, smallTitle,
+  barOf, collapsedAt, COLUMN, docks, edge, FADE, fade, firstLine, goneAt, horizon, isLow, margin, PAGE, settledAt, sized, skyAt, smallTitle,
 } from '../src/ui/bars.ts';
 
 const phone = { ios: true, glass: true, width: 402, height: 874 };
@@ -56,16 +56,27 @@ test('the buttons of a request stay at the bottom, also on its side, but never a
 });
 
 test('a long text keeps its place when the phone is turned, there and back', () => {
-  const upright = { y: 1200, width: 402, height: 3000 };
-  // The safe areas come a moment after the turn, and take some of the width again.
-  const first = placeIn(upright, 874, 1500)!;
-  assert.equal(first, 600);
-  const second = placeIn({ y: first, width: 874, height: 1500 }, 750, 1700)!;
-  assert.equal(Math.round(placeIn({ y: second, width: 750, height: 1700 }, 402, 3000)!), 1200);
-  // At its top it stays there, and a page that grows without being turned doesn't move.
-  assert.equal(placeIn({ ...upright, y: 0 }, 874, 1500), undefined);
-  assert.equal(placeIn(upright, 402, 4000), undefined);
-  assert.equal(placeIn({ y: 40, width: 0, height: 0 }, 402, 3000), undefined);
+  let page = sized({ y: 1200, width: 0, height: 0 }, 402, 3000, 0);
+  assert.equal(page.y, 1200);
+  // The page is wider at once, its text is measured again a moment later, and the safe areas come last.
+  page = sized(page, 874, 2900, 5000);
+  page = sized(page, 874, 1500, 5050);
+  assert.equal(page.y, 600);
+  page = sized(page, 750, 1700, 5300);
+  assert.equal(page.y, 680);
+  // Whatever comes in after that doesn't move what is being read.
+  page = sized(page, 750, 1900, 6500);
+  assert.equal(page.y, 680);
+  page = sized(page, 750, 1700, 6600);
+  assert.equal(sized(page, 402, 3000, 9000).y, 1200);
+});
+
+test('a page at its top stays there when the phone is turned, and a finger decides from then on', () => {
+  assert.equal(sized({ y: 0, width: 402, height: 3000 }, 874, 1500, 5000).y, 0);
+  // Under a bar the phone counts from above the page.
+  assert.equal(sized({ y: -54, width: 402, height: 3000 }, 874, 1500, 5000).y, -54);
+  const turned = sized({ y: 1200, width: 402, height: 3000 }, 874, 1500, 5000);
+  assert.equal(sized({ ...turned, y: 90, turn: undefined }, 874, 1700, 5100).y, 90);
 });
 
 test('at rest nothing of the bar can be seen, and scrolled away the small title is there', () => {

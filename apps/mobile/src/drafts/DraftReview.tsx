@@ -277,6 +277,7 @@ function Loaded({ editing, unread, cut, reload, note, explain, seen, back, waiti
   const again = store.again(draft);
   const busy = verifying || preparing || checking || sending || unread;
   const view = asDraft(draft);
+  const look = draft.formatted ? () => store.look(draft) : undefined;
   const limit = limits(draft);
   const editable = draft.canEdit && !!draft.edit;
   const over = !!conflict && !conflict.latest;
@@ -414,10 +415,10 @@ function Loaded({ editing, unread, cut, reload, note, explain, seen, back, waiti
     <Waiting shown={cut} />
     <PageScroll ref={scroll} testID="draft-review" contentInsetAdjustmentBehavior="never" contentContainerStyle={reviewPage}
       keyboardShouldPersistTaps="handled" keyboardDismissMode={Platform.OS === 'ios' ? 'interactive' : 'on-drag'}>
-      {editable ? <DraftFields editing={editing} state={typed} time={time} locked={busy} domain={recipientDomain} problem={wrong} people={people} />
+      {editable ? <DraftFields editing={editing} state={typed} time={time} locked={busy} domain={recipientDomain} problem={wrong} people={people} look={look} />
         : <DraftHeading assistant={t('Draft')} time={time} title={view.title} />}
       {limit && <Section><Row title={limit} icon={<Mark name={{ ios: 'info.circle', android: 'info' }} />} /></Section>}
-      {!editable && <DraftCard draft={view} problem={wrong} notice={draft.text === null ? t('Can’t be shown here') : !draft.text.trim() ? t('No text yet') : undefined} />}
+      {!editable && <DraftCard key={draft.version} draft={view} formatted={look} problem={wrong} notice={draft.text === null ? t('Can’t be shown here') : !draft.text.trim() ? t('No text yet') : undefined} />}
       {!!draft.replyTo.length && <Section><Row title={t('Replies go to')} detail={draft.replyTo.join(', ')} /></Section>}
       {!!draft.attachments.length && <Section label={t('Attachments')} note={t('Open the files in your mail app.')}>
         {draft.attachments.map((file, i) => <Row key={i} title={file.name} detail={size(file.size)}

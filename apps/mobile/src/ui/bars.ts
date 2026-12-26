@@ -33,10 +33,17 @@ export const isLow = (height: number) => height < 500;
 export const docks = ({ height, fontScale, typing }: { height: number; fontScale: number; typing?: boolean }) =>
   height >= 320 && fontScale <= LARGE && !(typing && isLow(height));
 
-/** Where the words are now that were at the top of a page before the phone was turned: as far down the page as before. Its lines
- * are longer or shorter, so they aren't at the same height. Undefined when nothing has to move. */
-export const placeIn = (was: { y: number; width: number; height: number }, width: number, height: number) =>
-  was.y > 0 && was.width && was.width !== width ? was.y * height / was.height : undefined;
+/** How far down a page was left. `turn`: what that was before the phone was turned, and when it was turned. */
+export type Left = { y: number; width: number; height: number; turn?: { y: number; height: number; at: number } };
+// The safe areas, the text of an email and its formatting get their new size a moment after the page.
+const SETTLED = 1000;
+/** A page got another size. After a turn its lines are longer or shorter, so what was at the top is as far down the page as before, and
+ * not as many points. A page that only grows, because something came in, stays where it is. */
+export function sized({ y, turn: before, ...was }: Left, width: number, height: number, now: number): Left {
+  const turn = before && now - before.at < SETTLED ? before
+    : was.width && was.width !== width ? { y, height: was.height, at: now } : undefined;
+  return { y: turn && turn.y > 0 ? turn.y * height / turn.height : y, width, height, turn };
+}
 
 /** `row`: what the title and the buttons are centered in. `height`: where the bar ends. */
 export type Bar = { row: number; height: number };
