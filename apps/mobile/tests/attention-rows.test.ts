@@ -1,7 +1,7 @@
 /// <reference types="node" />
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { attentionGroups, closing, rowActs } from '../src/settings/attentionRows.ts';
+import { attentionGroups, closing, rowActs, rowSays } from '../src/settings/attentionRows.ts';
 import { eligible, leftOut, selectionKey } from '../src/settings/batch.ts';
 import type { AppData, AttentionItem } from '../src/settings/contract.ts';
 
@@ -33,6 +33,41 @@ test('with a warning about the sender it can only be opened, or rejected', () =>
   assert.equal(acts(item).trail, 'reject');
   assert.ok(!acts(item).menu.includes('approve'));
   assert.ok(!acts(request(1, { senderWarning: 'a word from a newer server' })).menu.includes('approve'));
+});
+
+test('with another sender or another address for replies it can only be opened, or rejected, and the row says which', () => {
+  const says = (item: AttentionItem) => rowSays(item, data([item])).check;
+  const sender = 'Sent from: press@example.com', replies = 'Replies go to: desk@example.org, kim@example.org';
+  for (const notes of [[sender], [replies], [sender, replies]]) {
+    const item = request(1, { notes });
+    assert.deepEqual(acts(item), { lead: 'open', trail: 'reject', menu: ['open', 'edit', 'select', 'reject'] });
+    assert.equal(says(item), notes.join('\n'));
+  }
+  assert.equal(says(request(1, { notes: [replies], senderWarning: 'sender_failed' })), 'Check the sender\n' + replies);
+  assert.equal(says(request(1)), '');
+  // An assistant may spell out the inbox itself. That is no other address, unless it isn't alone.
+  assert.equal(acts(request(1, { notes: ['Sent from: Me@Example.com'] })).lead, 'approve');
+  assert.equal(acts(request(1, { notes: ['Replies go to: desk@example.org, me@example.com'] })).lead, 'open');
+});
+
+test('a row counts every file that goes along, also those the draft has no place for', () => {
+  const files = [{ name: 'page.html', bytes: 9 }, { name: 'plan.pdf', bytes: null }];
+  const line = 'Attachments: page.html, plan.pdf';
+  const row = (more: Partial<AttentionItem>) => { const item = request(1, more); return [rowSays(item, data([item])), acts(item).lead]; };
+  const attachments = [{ id: id(80), name: 'plan.pdf', mime: 'application/pdf', size: 9 }];
+  assert.deepEqual(row({ files, notes: [line] }), [{ files: 2, check: '' }, 'approve']);
+  assert.deepEqual(row({ files: files.slice(1), draft: { ...request(1).draft!, attachments } }), [{ files: 1, check: '' }, 'approve']);
+  // An older server only has this line, or only what is in the draft.
+  assert.deepEqual(row({ notes: [line] }), [{ files: undefined, check: line }, 'open']);
+  assert.deepEqual(row({ draft: { ...request(1).draft!, attachments } }), [{ files: 1, check: '' }, 'approve']);
+  // How the text of a forward begins is on the row already.
+  const forward = 'Forwards the original message and its attachments.';
+  assert.deepEqual(row({ forward: true, notes: [forward] }), [{ files: undefined, check: '' }, 'approve']);
+  assert.deepEqual(row({ forward: true, notes: ['Replies go to: desk@example.org', forward] }), [{ files: undefined, check: 'Replies go to: desk@example.org' }, 'open']);
+  // A file can be called like an address. It doesn't take the place of what is said about that address.
+  const named = [{ name: 'desk@example.org', bytes: 9 }];
+  assert.deepEqual(row({ files: named, notes: ['Replies go to: desk@example.org', 'Attachments: desk@example.org'] }),
+    [{ files: 1, check: 'Replies go to: desk@example.org' }, 'open']);
 });
 
 test('one this person can’t decide has nothing to swipe', () => {

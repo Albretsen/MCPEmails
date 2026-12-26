@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { readFileSync } from 'node:fs';
 import {
-  approvable, batchChange, batchSize, decidedText, eligible, isOver, leftOut, leftOutText, outcomeOf, readResults, refused, selectionKey, troubleText, type Outcome,
+  approvable, batchChange, batchSize, decidedText, eligible, isOver, leftOut, leftOutText, openFirstText, outcomeOf, readResults, refused, selectionKey, troubleText, type Outcome,
 } from '../src/settings/batch.ts';
 import { createSettingsClient } from '../src/settings/client.ts';
 import { isAppData, type AppData, type AttentionItem } from '../src/settings/contract.ts';
@@ -41,7 +41,7 @@ test('a request that ran out can’t be selected, decided or approved', () => {
   const timed = (id: string, sendAt: string) => ({ ...item, id, draft: { ...item.draft!, sendAt } });
   const rows = [timed('late', at(-1)), timed('now', at(0)), timed('ahead', at(5))];
   assert.deepEqual(eligible({ ...data, attention: rows }, now), rows);
-  assert.deepEqual(approvable(rows, now), [rows[2]]);
+  assert.deepEqual(approvable(rows, data, now), [rows[2]]);
 });
 
 test('a sender to check is left out of approving many, never out of rejecting or the count', () => {
@@ -49,10 +49,29 @@ test('a sender to check is left out of approving many, never out of rejecting or
   const later = { ...item, id: 'later', senderWarning: 'a_newer_reason' };
   const attention = [item, warned, later];
   assert.deepEqual(eligible({ ...data, attention }), attention);
-  assert.deepEqual(approvable(attention), [item]);
+  assert.deepEqual(approvable(attention, data), [item]);
   assert.deepEqual(batchChange(attention, 'reject').items.map(row => row.id), ['one', 'warned', 'later']);
   // The reason never travels back: the server reads its own.
   assert.ok(!JSON.stringify(batchChange(attention, 'reject')).includes('senderWarning'));
+});
+
+test('approving many leaves out what their rows can’t show, and says why before the tap', () => {
+  const now = Date.parse('2026-12-21T12:00:00Z');
+  const warned = { ...item, id: 'warned', senderWarning: 'sender_failed' };
+  const replies = { ...item, id: 'replies', notes: ['Replies go to: desk@example.org'] };
+  const alias = { ...item, id: 'alias', notes: ['Sent from: press@example.invalid'] };
+  const late = { ...item, id: 'late', draft: { ...item.draft!, sendAt: '2026-12-21T11:00:00Z' } };
+  const attention = [item, warned, replies, alias, late];
+  assert.deepEqual(eligible({ ...data, attention }, now), attention);
+  assert.deepEqual(approvable(attention, data, now), [item]);
+  assert.deepEqual(openFirstText(attention, data, now).split('\n'), ['Open 1 of these to check the sender before you approve.',
+    'Open 2 of these to check the addresses before you approve.', 'Open 1 of these to choose a new send time.']);
+  assert.deepEqual([[warned], [replies, alias], [late]].map(items => openFirstText(items, data, now)), ['Check the sender before you approve',
+    'Check the addresses before you approve', 'The send time has passed. Choose a new one before you approve.']);
+  // One with two reasons counts once.
+  assert.equal(openFirstText([{ ...replies, senderWarning: 'sender_failed' }], data, now), 'Check the sender before you approve');
+  assert.equal(openFirstText([item], data, now), '');
+  assert.equal(openFirstText([], data, now), '');
 });
 
 test('the sender warning is optional, and an unknown reason is still a warning', () => {

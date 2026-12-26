@@ -7,7 +7,7 @@ import { haptic } from '../ui/haptics';
 import { OVERLAY } from '../ui/scale.ts';
 import { SelectionBar as Bar, TextLink } from '../ui/Selection';
 import { undo } from '../ui/undo.ts';
-import { approvable, eligible, leftOut, leftOutText, selectionKey, type Decision } from './batch';
+import { approvable, eligible, leftOut, leftOutText, openFirstText, selectionKey, type Decision } from './batch';
 import type { AppData, AttentionItem } from './contract';
 import { useDecide } from './decisions';
 import { headingAction } from './Rows';
@@ -63,18 +63,16 @@ export function useSelection(data: AppData, stale: boolean) {
       dismiss();
       select(active && !all ? available.map(selectionKey) : []);
     }} />;
-  return { active, control, selected, toggle, take, available, reset, notice, dismiss };
+  // The rest has to be opened one by one. Rejecting takes everything.
+  const approving = approvable(selected, data);
+  return { active, control, selected, approving, openFirst: openFirstText(selected, data), toggle, take, available, reset, notice, dismiss };
 }
 
 /** Approve or reject what is selected, at once and without a question: the card at the bottom takes it back. */
 export function SelectionBar({ selection }: { selection: ReturnType<typeof useSelection> }) {
   const air = useAttention();
   const decide = useDecide();
-  const { selected, take, reset, dismiss, notice } = selection;
-  // The rest has to be opened one by one. Rejecting takes everything.
-  const approving = approvable(selected);
-  const unsafe = selected.filter(item => item.senderWarning).length;
-  const late = selected.length - approving.length - unsafe;
+  const { selected, approving, openFirst, take, reset, dismiss, notice } = selection;
   useEffect(() => {
     if (notice && Platform.OS === 'ios') AccessibilityInfo.announceForAccessibility(notice.message);
   }, [notice]);
@@ -95,10 +93,8 @@ export function SelectionBar({ selection }: { selection: ReturnType<typeof useSe
     above={!!notice && <Text testID="batch-result" accessibilityLiveRegion="polite" maxFontSizeMultiplier={OVERLAY} style={[s.detail, { color: air.ink, paddingTop: 8 }]}>
       {notice.message}
     </Text>}>
-    {unsafe + late > 0 && <Text testID="batch-check-sender" accessibilityLiveRegion="polite" maxFontSizeMultiplier={OVERLAY} style={[s.detail, { color: air.amber, paddingBottom: 4 }]}>
-      {[unsafe && (unsafe < selected.length ? t('Open {count} of these to check the sender before you approve.', { count: unsafe }) : t('Check the sender before you approve')),
-        late && (late < selected.length ? t('Open {count} of these to choose a new send time.', { count: late }) : t('The send time has passed. Choose a new one before you approve.'))]
-        .filter(Boolean).join('\n')}
+    {!!openFirst && <Text testID="batch-check-sender" accessibilityLiveRegion="polite" maxFontSizeMultiplier={OVERLAY} style={[s.detail, { color: air.amber, paddingBottom: 4 }]}>
+      {openFirst}
     </Text>}
   </Bar>;
 }

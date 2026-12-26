@@ -20,6 +20,7 @@ export function reviewLabels(language: string | undefined) {
   return { replyTo, sendAs, attachments, textVersion, image };
 }
 
+// The app's list counts on this order, the files last, and on ': ' (`fileNote` and `otherAddresses` in apps/mobile).
 export function reviewNotes(labels: ReturnType<typeof reviewLabels>,
   { from, replyTo, files }: { from?: string; replyTo: string[]; files: string[] }) {
   return [

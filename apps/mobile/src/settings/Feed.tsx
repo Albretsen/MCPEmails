@@ -5,7 +5,7 @@ import { useAssistantStatus } from '../onboarding/useAssistantStatus';
 import Animated, { Easing, FadeIn, FadeOut, ReduceMotion } from 'react-native-reanimated';
 import { useReducedMotion } from '../ui/Motion';
 import { attentionSubject, emptyFeed, type inboxAccess } from './feedState';
-import { type Act, attentionGroups, closing, rowActs } from './attentionRows.ts';
+import { type Act, attentionGroups, closing, rowActs, rowSays } from './attentionRows.ts';
 import { selectionKey } from './batch.ts';
 import { useDecide } from './decisions';
 import { LoadProblem } from '../ui/LoadProblem';
@@ -59,7 +59,7 @@ function AttentionRow({ item, id, data, now, first, last, selecting, checked, se
   selecting: boolean; checked: boolean; selectable: boolean; toggle: () => void; open: Open;
 }) {
   const decide = useDecide();
-  const { draft, kind, senderWarning } = item;
+  const { draft, kind } = item;
   const request = kind === 'approval';
   const inbox = data.mailboxes.find(box => box.id === item.mailboxId)?.email;
   const everyone = [...item.recipients, ...draft?.cc ?? [], ...draft?.bcc ?? []];
@@ -73,10 +73,11 @@ function AttentionRow({ item, id, data, now, first, last, selecting, checked, se
     reconnect: { id: 'reconnect', label: t('Reconnect'), icon: { ios: 'link', android: 'link' }, stays: true, press: () => open(item) },
   };
   const { lead, trail, menu } = rowActs(item, data, now);
+  const { files, check } = rowSays(item, data);
   const mail: Partial<ComponentProps<typeof MailRow>> = request ? {
-    dated: true, time: item.createdAt, to: everyone.length ? everyone : undefined, files: draft?.attachments?.length, scheduled: draft?.sendAt,
+    dated: true, time: item.createdAt, to: everyone.length ? everyone : undefined, files, scheduled: draft?.sendAt,
     expires: item.expiresAt ? expiry(item.expiresAt, now) : undefined, source: item.assistant,
-    ...(senderWarning ? { status: { text: t('Check the sender'), tone: 'amber' } } : { preview: firstWords(item.edit?.body ?? draft?.body) }),
+    ...(check ? { status: { text: check, tone: 'amber' } } : { preview: firstWords(item.edit?.body ?? draft?.body) }),
   } : { icon: <ItemIcon {...item} />, preview: data.activity?.find(entry => entry.kind === 'send' && entry.id === item.id)?.subject };
   return <JoinedCard first={first} last={last}>
     <RowActions key={selectionKey(item)} id={id} off={selecting} menu={menu.map(act => actions[act])} trail={trail && actions[trail]}

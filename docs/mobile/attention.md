@@ -25,7 +25,7 @@ The launcher takes an optional scenario argument. Development builds accept the 
 | `ask-paused` | Two mailboxes set to confirm in chat, which the workspace paused |
 | `ask-fail` | Every change fails and goes back |
 | `held` | The signed-in screens: a held reply, saved drafts (same, changed, gone), a signed email with a quote. Activity has expired requests |
-| `held-list` | The signed-in list with every kind of row: about to expire, scheduled, with files, several recipients, a sender warning, one this person can't decide, a disconnected inbox and a send that failed. Three inboxes, and enough requests to scroll |
+| `held-list` | The signed-in list with every kind of row: about to expire, scheduled, with files, several recipients, a sender warning, another address for replies, one this person can't decide, a disconnected inbox and a send that failed. Three inboxes, and enough requests to scroll |
 | `held-message` | What the text of an email can hold: links that open at once and links that ask first, emails with formatting (their own colors, a wide table, right to left, slow, failing once), 17 recipients, a forward, 17 000 characters, and every reason why there is no Edit |
 | `held-files` | [Files](files.md) in a request, a saved draft, the original of a forward and Activity, and files that don't open |
 | `held-expiring` | A request that expires 40 seconds after the link is opened |
@@ -42,8 +42,8 @@ iOS uses `com.mcpemails.staging://preview/attention`. Android uses `mcpemails-de
 **A row** is `src/ui/MailRow.tsx`, the same one for every email in the app:
 
 1. The subject, and the time it was asked for. An older one says its day.
-2. The first recipient and "+2" for everyone else, Cc and Bcc included. A paperclip with the number of files at the end.
-3. The first line of the email. With a sender warning it says **Check the sender** instead.
+2. The first recipient and "+2" for everyone else, Cc and Bcc included. A paperclip with the number of files at the end, also of [files that the draft has no place for](files.md#the-server). What a forward takes along from the original isn't counted. The first line says it.
+3. The first line of the email. With something to check it says that instead, in amber: **Check the sender** after a sender warning, and **Sent from** or **Replies go to** with the address when that isn't the inbox (`rowSays`).
 4. The small print: when it goes out if it is scheduled, how long it waits (`expiry()`, amber in the last hour), who asks, and the inbox when there is more than one.
 
 An address is shortened at its end and never broken inside a word. At the largest text sizes nothing on the row is cut off except the first line of the email, and the time gets its own line. A screen reader hears one row as sentences.
@@ -53,7 +53,7 @@ An address is shortened at its end and never broken inside a word. At the larges
 | Row | Swipe right | Swipe left | Hold |
 | --- | --- | --- | --- |
 | Request | Approve | Reject | Approve & send or Approve schedule, Edit when it can be edited, Select, Reject |
-| Request with a sender warning | Open | Reject | Open, Edit, Select, Reject. It is never approved without being opened |
+| Request with something to check (3. above), or whose send time has passed | Open | Reject | Open, Edit, Select, Reject. It is never approved without being opened |
 | Request this person can't decide, or that has expired | | | Open |
 | Disconnected inbox | | | Reconnect, which opens its page |
 | Send that failed | | | Open |
@@ -113,7 +113,7 @@ Approve and Reject happen at the tap. Nobody is asked “Approve?” and nobody 
 
 ### Several at once
 
-The number on the button is what will happen: **Approve 3**. A request with a sender warning, or whose send time has passed, has to be opened by itself, and the bar says so before the tap. Whatever is changed or decided elsewhere meanwhile leaves the selection, with the reason in the bar. The bar lies over the list, so no row moves when it comes and goes. It is one low row on a phone on its side. More than 50 go out in groups of 50 (`settings/Selection.tsx`, `batch.ts`).
+The number on the button is what will happen: **Approve 3**. A request with a sender warning, with another address for the sender or for replies, or whose send time has passed, has to be opened by itself, and the bar says why before the tap (`openFirst` in `batch.ts`, the one rule for swipe, menu, screen reader and selection). Whatever is changed or decided elsewhere meanwhile leaves the selection, with the reason in the bar. The bar lies over the list, so no row moves when it comes and goes. It is one low row on a phone on its side. More than 50 go out in groups of 50 (`settings/Selection.tsx`, `batch.ts`).
 
 ### Questions and vibration
 

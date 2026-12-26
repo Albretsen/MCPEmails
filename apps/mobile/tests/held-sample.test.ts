@@ -5,7 +5,7 @@ import { heldRequest, holds, sampleUser, workspacesRequest } from '../src/attent
 import { heldSamples } from '../src/attention/model.ts';
 import { previewMatches } from '../src/approval/attachmentProtocol.ts';
 import { approvalEdit, canAct, checkDraft, confirmed, requestShown, reviewDraft, sameEdit, saveEdit, unsaved, type Editing } from '../src/settings/approval.ts';
-import { attentionGroups, rowActs } from '../src/settings/attentionRows.ts';
+import { attentionGroups, rowActs, rowSays } from '../src/settings/attentionRows.ts';
 import { batchChange } from '../src/settings/batch.ts';
 import { noEdit } from '../src/approval/noEdit.ts';
 import type { FileItem } from '../src/files/loader.ts';
@@ -48,6 +48,9 @@ test('the long list has every kind of row, and what is decided there leaves it',
   assert.deepEqual(problems.map(item => item.kind), ['disconnected', 'failed']);
   const swipes = new Set(requests.map(item => rowActs(item, data).lead));
   assert.deepEqual([...swipes].sort(), ['approve', 'open', undefined]);
+  // One tells only in the server's extra lines where the answers go, and one only there that it has files.
+  assert.deepEqual(requests.filter(item => /^Replies/.test(rowSays(item, data).check)).map(item => rowActs(item, data).lead), ['open']);
+  assert.ok(requests.some(item => item.files && !item.draft!.attachments!.length && rowSays(item, data).files === 2 && rowActs(item, data).lead === 'approve'));
   const [first, second] = requests;
   const fails = requests.find(item => /fails$/.test(item.subject))!;
   const outcomes: unknown[] = [];

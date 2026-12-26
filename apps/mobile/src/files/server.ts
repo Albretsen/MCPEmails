@@ -45,11 +45,16 @@ export const activityFiles = (ask: Ask, { id, mailboxId, createdAt, kind, files,
   ? filesOf(ask, '/settings/attachment', { id, mailboxId, createdAt, kind }, files.map(file => ({ ...file, open: !!file.open })))
   : listed(attachmentNames.map(name => ({ name })));
 
+/** Which of `notes` names the files, where they have rows of their own. -1: none. The server says it after everything
+ * about addresses, so it is the last one that fits: a file can be called like the address that replies go to. */
+export function fileNote({ draft, files, notes = [] }: AttentionItem) {
+  const names = draft?.attachments?.length ? undefined : files?.map(file => file.name).join(', ');
+  return names ? notes.findLastIndex(note => note.endsWith(': ' + names)) : -1;
+}
 /** Text of a request without the line that names its files, where they have rows of their own. Builds 11 and 14 have
  * no rows for files that are only listed beside the draft, so the server also names those above the text. */
-export function withoutNames({ draft, files, notes }: AttentionItem, text: string) {
-  const names = draft?.attachments?.length ? undefined : files?.map(file => file.name).join(', ');
-  const line = names && notes?.find(note => note.endsWith(': ' + names));
+export function withoutNames(item: AttentionItem, text: string) {
+  const line = item.notes?.[fileNote(item)];
   if (!line) return text;
   const [above, ...rest] = text.split('\n\n');
   return [above.split('\n').filter(note => note !== line).join('\n'), ...rest].filter((part, i) => part || i).join('\n\n');

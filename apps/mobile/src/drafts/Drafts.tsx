@@ -107,7 +107,7 @@ function DraftRow({ row, first, last, mailbox, canWrite, checked, toggle, open, 
   return <JoinedCard first={first} last={last}>
     <RowActions key={wording(row)} id={'draft-row-' + row.id} off={checked !== undefined} lead={canWrite ? lead : undefined} trail={trail} menu={menu}>
       <MailRow id={'draft-row-' + row.id} subject={subjectOf(row)} time={row.writtenAt} to={copy ? [...copy.to, ...copy.cc, ...copy.bcc] : row.to}
-        status={rowStatus(state.sends.get(keyOf(row))?.result, store.doubtful(row))} preview={row.preview || undefined}
+        files={copy?.attachments.length} status={rowStatus(state.sends.get(keyOf(row))?.result, store.doubtful(row))} preview={row.preview || undefined}
         inbox={mailbox ? row.mailbox : undefined} checked={checked} press={checked === undefined ? open : toggle} />
     </RowActions>
   </JoinedCard>;

@@ -104,7 +104,8 @@ export function useDecisions(signed: Signed): Decide {
       return items.filter(item => waiting.has(selectionKey(item)));
     }
     const waiting = current();
-    const chosen = approve && !opened ? approvable(waiting) : waiting;
+    const { data } = now.current;
+    const chosen = data && approve && !opened ? approvable(waiting, data) : waiting;
     if (!chosen.length) {
       // It says there what has to be looked at first.
       if (items.length === 1 && waiting.length) now.current.open({ item: items[0] });
