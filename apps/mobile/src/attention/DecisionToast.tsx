@@ -5,6 +5,7 @@ import { AccessibilityInfo, type AccessibilityActionEvent, Keyboard, type Keyboa
 import Animated, { Easing, FadeIn, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { scheduleOnRN } from 'react-native-worklets';
+import { unsure } from '../drafts/words.ts';
 import { thrown } from '../notifications/bannerTransition';
 import { alerts } from '../ui/alert';
 import { bottomBar } from '../ui/bottomBar.ts';
@@ -41,6 +42,8 @@ const faces = {
   done: { icon: { ios: 'checkmark.circle', android: 'check_circle' }, color: 'green', wash: 'wash' },
   going: { icon: { ios: 'paperplane', android: 'send' }, color: 'blue', wash: 'wash' },
   failed: { icon: { ios: 'exclamationmark.circle', android: 'error' }, color: 'error', wash: 'errorWash' },
+  // As in Activity and on a draft's row. Red is for an email that certainly didn't go out.
+  unsure: { icon: { ios: 'questionmark.circle', android: 'help' }, color: 'amber', wash: 'amberWash' },
 } as const;
 
 // Another tab shows the same card when it opens. It doesn't come in there again, and isn't read out again.
@@ -126,7 +129,7 @@ function Panel({ card: { id, title, message, phase, open } }: { card: Card }) {
   const moved = useAnimatedStyle(() => ({ transform: [{ translateX: x.value }, { translateY: y.value }] }));
 
   // What ends in "…" is still under way, in every language.
-  const face = phase === 'failed' ? 'failed' : heading.endsWith('…') ? 'going' : 'done';
+  const face = phase === 'failed' ? message === unsure() ? 'unsure' : 'failed' : heading.endsWith('…') ? 'going' : 'done';
   const { icon, color, wash } = faces[face];
   const here = useRef(false);
   useEffect(() => { here.current = true; }, []);

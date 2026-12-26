@@ -732,6 +732,12 @@ test('a later reading replaces what is shown, never what was typed', async () =>
   assert.equal(shown.editing.refreshed({ status: 'ok', draft: opened() }, 'v1'), 'ignored');
   assert.equal(shown.editing.refreshed({ status: 'gone' }, 'v2'), 'ended');
 
+  // A discard is about what was on screen at the tap.
+  const leaving = editor();
+  leaving.editing.pause(true);
+  assert.equal(leaving.editing.refreshed(newer, 'v1'), 'ignored');
+  assert.equal(leaving.editing.get().base.version, 'v1');
+
   const typing = editor();
   typing.write('Mine');
   assert.equal(typing.editing.refreshed(newer, 'v1'), 'ignored');
@@ -951,13 +957,60 @@ test('what changed in between is not sent, also for a draft nobody has opened', 
   for (const [now, sends] of [[opened({ version: 'v7', writtenAt }), ['send d1 v7']], [opened({ writtenAt, to: ['noor@example.com'] }), []],
     [opened({ writtenAt, subject: 'Other' }), []], [opened({ writtenAt, unconfirmed: true }), []],
     // The row named only maya@example.com, and says nothing about where the answers go.
-    [opened({ writtenAt, bcc: ['noor@example.com'] }), []], [opened({ writtenAt, replyTo: ['desk@example.com'] }), []]] as const) {
+    [opened({ writtenAt, bcc: ['noor@example.com'] }), []], [opened({ writtenAt, replyTo: ['desk@example.com'] }), []],
+    // Changed in Gmail, which leaves the time as it was. The same words can look different in a list.
+    [opened({ writtenAt, text: 'No' }), []], [opened({ version: 'v8', writtenAt, text: '\n> “Hi”,\n\n- there' }), ['send d1 v8']],
+    // Too long to be shown here, so nobody has read it.
+    [opened({ writtenAt, text: null, canSend: false }), []]] as const) {
     const d = await desk(body => body.op === 'read' ? { status: 'ok', draft: now } : { status: 'sent' }, [row(1)], { copies: [] }).ready();
     d.outbox.send([{ draft: d.store.get().drafts![0] }]);
     await d.pass(times.open);
     assert.deepEqual(d.ops('send'), sends);
     assert.equal(d.undo.get()?.phase, sends.length ? 'done' : 'failed');
+    if (now.text === null) assert.equal(d.undo.get()!.message, limits(now));
   }
+});
+
+test('several drafts are sent as they were at the tap, also when they are read again before their turn', async () => {
+  const { answers, wait } = held();
+  const rows = [row(1), row(2), row(3)];
+  const copies = rows.slice(0, 2).map(({ id, writtenAt, subject }) => opened({ id, writtenAt, subject }));
+  const d = await desk(body => body.op === 'read' ? { status: 'ok', draft: opened({ id: 'd3', writtenAt: rows[2].writtenAt, subject: 'S3', text: 'No' }) } : wait(), rows, { copies }).ready();
+  d.outbox.send(d.store.get().drafts!.map(draft => ({ draft })));
+  await d.pass(times.open);
+  // Changed in Gmail, and read ahead again while the first one is on its way.
+  copies.splice(0, 2, ...rows.map(({ id, writtenAt, subject }) => opened({ id, writtenAt, subject, version: 'v2', text: 'No' })));
+  await d.pass(ageing + 1);
+  await d.store.refresh();
+  await soon();
+  for (let n = 0; n < 2; n++) { answers[n]({ status: 'sent' }); await soon(); }
+  // The second goes out as it was. The third had not been read by the tap, and says something else now.
+  assert.deepEqual(d.ops('send'), ['send d1 v1', 'send d2 v1']);
+  assert.match(d.undo.get()!.message, /changed in your mailbox/);
+});
+
+test('a row says what was read after the list was, and never something older', async () => {
+  const { writtenAt } = row(1);
+  const read = (text: string, more: Partial<Opened> = {}) => opened({ writtenAt, text, edit: { body: text, signature: null, quote: null }, ...more });
+  let now = read('Hi, Maya');
+  const { store } = setup(body => body.op === 'list' ? page([row(1), row(2)]) : { status: 'ok', draft: now });
+  await store.refresh();
+  const [first] = store.get().drafts!;
+  const previews = () => store.get().drafts!.map(({ preview }) => preview);
+  // The same words: nothing on screen changes.
+  await store.read(first);
+  assert.equal(store.get().drafts![0], first);
+  // Changed in Gmail while the list was open. A swipe sends what was read, so the row has to say it.
+  now = read('Other words', { version: 'v2' });
+  await store.read(first);
+  assert.deepEqual(previews(), ['Other words', 'Hi']);
+  now = read('Old words', { version: 'v0', writtenAt: row(9).writtenAt });
+  await store.read(first);
+  assert.deepEqual(previews(), ['Other words', 'Hi']);
+  // Too long to be shown: there is nothing better to say than what the list said.
+  now = opened({ version: 'v3', writtenAt, text: null, edit: null, canSend: false });
+  await store.read(first);
+  assert.deepEqual(previews(), ['Other words', 'Hi']);
 });
 
 test('a swipe sends only what its row says, and anything else has to be opened', async () => {
@@ -1001,6 +1054,18 @@ test('leaving the app during the time to undo sends everything, and a lock in th
   // It went as it was shown. There is nothing to say about it later.
   assert.equal(d.undo.get(), undefined);
   assert.equal(d.store.get().away.size, 0);
+});
+
+test('what ends behind a lock doesn’t keep the list from being read when the app is back', async () => {
+  const d = await desk(() => ({ results: [{ id: 'd1', mailboxId: 'box', status: 'changed' }] })).ready();
+  d.outbox.discard([{ draft: d.store.get().drafts![0] }]);
+  d.stop();
+  await d.pass(times.open);
+  assert.deepEqual([d.ops('discard'), d.list()], [['discard d1'], undefined]);
+  d.start();
+  d.store.visit();
+  await soon();
+  assert.deepEqual(d.list(), ['d1', 'd2', 'd3']);
 });
 
 test('without a connection a send waits and goes once, and after ten minutes the draft is back', async () => {

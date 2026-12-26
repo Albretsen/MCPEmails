@@ -21,9 +21,11 @@ import { typingKey, type Editing, type Typed } from './editing.ts';
  * The draft as it reads, where To, Cc, Bcc, the subject and the text are fields.
  * It looks like the email and not like a form. What stays as it is, is plain text.
  */
-export function DraftFields({ editing, state, time, locked, domain, problem, people, look, note }: {
+export function DraftFields({ editing, state, time, locked, domain, problem, people, onCovered, look, note }: {
   /** How far down To is, written here for a scroll to it. */
   people: { current: number };
+  /** The keyboard lies over the people to choose from. They fit on the screen from `y` on, counted from To. */
+  onCovered: (y: number) => void;
   /** What is wrong, marked where it is. */
   problem?: DraftProblem;
   /** How the text looks. It has formatting, so it can't be changed here. */
@@ -71,7 +73,7 @@ export function DraftFields({ editing, state, time, locked, domain, problem, peo
             : <Text style={[s.grow, { fontSize: 16, color: air.body }]}>{breakable(next.mailbox)}</Text>}
         </View>
         <View onLayout={({ nativeEvent }) => { peopleTop.current = nativeEvent.layout.y; measured(); }}>
-        <Recipients form={typingKey(base)} quiet locked={locked} domain={domain} draft={next} onChange={editing.type} simulation={false} onBlur={leave} problem={problem} />
+        <Recipients form={typingKey(base)} quiet locked={locked} domain={domain} draft={next} onChange={editing.type} simulation={false} onBlur={leave} onCovered={onCovered} problem={problem} />
         </View>
       </View>
       <View style={[s.body, { borderTopColor: air.line }]}>
