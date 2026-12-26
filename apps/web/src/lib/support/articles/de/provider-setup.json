@@ -5,7 +5,7 @@
   "articles": [
     {
       "id": "microsoft-365-admin-approval",
-      "title": "Microsoft 365: Freigabe von MCPEmails durch Ihre IT",
+      "title": "Microsoft 365: Ihre IT um Freigabe bitten",
       "summary": "Viele Geschäfts- und Schulkonten dürfen eine App nicht selbst freigeben. Schicken Sie Ihrem Admin den Genehmigungslink; eine Freigabe gilt für alle.",
       "keywords": "microsoft 365 office 365 outlook geschäftskonto schulkonto administrator admin genehmigung zustimmung administratorgenehmigung erforderlich it freigabe link tenant entra blockiert admin approval consent",
       "steps": [
@@ -16,12 +16,13 @@
         "Wählen Sie erneut Mit Microsoft verbinden und melden Sie sich an."
       ],
       "body": [
-        "Ihr Admin braucht kein MCPEmails-Konto, und nach der Freigabe kann jede Person in Ihrer Organisation Outlook verbinden. Sagen Sie der IT, was die Zustimmung umfasst: MCPEmails darf E-Mails lesen und ändern, E-Mails senden und verbunden bleiben, jeweils für die Person, die sich anmeldet.",
+        "Ihr Admin braucht kein MCPEmails-Konto, und nach der Freigabe kann jede Person in Ihrer Organisation ihr eigenes Outlook-Postfach verbinden. Ein freigegebenes oder delegiertes Postfach braucht eine eigene Freigabe: Setzen Sie den Haken bei Freigegebenes oder delegiertes Postfach, bevor Sie den Link holen. Sagen Sie der IT, was die Zustimmung umfasst: MCPEmails darf E-Mails lesen und ändern, E-Mails senden und verbunden bleiben, jeweils für die Person, die sich anmeldet.",
         "Ein Microsoft-365-Postfach nimmt von Mailprogrammen kein Passwort an, IMAP / SMTP ist also kein Ausweg."
       ],
       "links": [
         { "label": "Anleitung zur Administratorzustimmung", "href": "/docs/microsoft-365-admin-consent" },
-        { "label": "Anleitung für Microsoft 365", "href": "/connect/office365" }
+        { "label": "Anleitung für Microsoft 365", "href": "/connect/office365" },
+        { "label": "Freigegebenes oder delegiertes Postfach", "href": "/help#article-connect-shared-microsoft-365-mailbox" }
       ]
     },
     {
@@ -44,8 +45,28 @@
       ]
     },
     {
+      "id": "connect-zoho-mail",
+      "title": "Zoho Mail: mit Zoho anmelden oder Passwort nutzen",
+      "summary": "Schalten Sie IMAP in Zoho ein und wählen Sie dann Mit Zoho anmelden oder geben Sie Ihr Passwort ein. Ihr Zoho-Tarif muss IMAP enthalten.",
+      "keywords": "zoho zoho mail mit zoho anmelden oauth konto region rechenzentrum imap-zugriff anwendungsspezifisches passwort 2fa free",
+      "steps": [
+        "Schalten Sie in Zoho Mail IMAP ein, unter Einstellungen, Mailkonten, IMAP-Zugriff. Es ist standardmäßig aus.",
+        "Wählen Sie in MCPEmails Postfach verbinden und dann Zoho Mail.",
+        "Lassen Sie Region des Zoho-Kontos auf Automatisch oder wählen Sie die Domain, über die Sie sich bei Zoho anmelden, etwa zoho.eu. Wählen Sie dann Mit Zoho anmelden.",
+        "Oder geben Sie Ihre Adresse und Ihr Zoho-Passwort ein und stellen Sie Kontotyp und Rechenzentrumsregion ein.",
+        "Ist die Zwei-Faktor-Anmeldung eingeschaltet, braucht der Weg über das Passwort ein anwendungsspezifisches Passwort aus Zoho Account, unter Security."
+      ],
+      "body": [
+        "Zoho Mail Free enthält kein IMAP und lässt sich deshalb auf keinem der beiden Wege verbinden. Wenn Zoho Sie anmeldet, aber kein Postfach hinzugefügt wird, ist der IMAP-Zugriff für das Konto noch ausgeschaltet."
+      ],
+      "links": [
+        { "label": "Anleitung für Zoho Mail", "href": "/connect/zoho" },
+        { "label": "Hilfe zum App-Passwort", "href": "/help#article-app-password-required" }
+      ]
+    },
+    {
       "id": "ionos-mailbox-password",
-      "title": "IONOS: das Postfach-Passwort, nicht Ihr IONOS-Login",
+      "title": "IONOS: das Postfach-Passwort, nicht Ihr Login",
       "summary": "Jede IONOS-Adresse hat ein eigenes Passwort, vergeben unter E-Mail in Ihrem IONOS-Konto. Das Login des Kontos wird abgelehnt.",
       "keywords": "ionos 1und1 1&1 postfach passwort e-mail-passwort ionos login kundennummer passwort abgelehnt imap.ionos.de imap.ionos.com passwort ändern mailbox password",
       "steps": [
@@ -86,14 +107,14 @@
     {
       "id": "gmx-web-de-enable-imap",
       "title": "GMX und WEB.DE: POP3/IMAP-Abruf einschalten",
-      "summary": "Bei beiden ist IMAP aus, bis Sie es in den E-Mail-Einstellungen erlauben. Bis dahin scheitert jede Anmeldung, auch mit richtigem Passwort.",
+      "summary": "Bei beiden ist IMAP aus, bis Sie es in den E-Mail-Einstellungen erlauben. Bis dahin scheitert jede Anmeldung, auch mit richtigem Passwort. Wird Ihr Passwort danach weiterhin abgelehnt, nehmen Sie ein App-Passwort.",
       "keywords": "gmx web.de webde pop3 imap abruf zugriff erlauben einschalten aktivieren passwort abgelehnt anmeldung fehlgeschlagen app-passwort zwei-faktor 2fa gmx.net gmx.de gmx.com enable imap",
       "steps": [
         "Melden Sie sich im Browser bei GMX oder WEB.DE an und klicken Sie auf den Kreis mit Ihren Initialen.",
         "Öffnen Sie E-Mail-Einstellungen und wählen Sie unter E-Mail empfangen den Punkt POP3/IMAP.",
         "Schieben Sie den Regler auf POP3- und IMAP-Zugriff erlauben und lösen Sie das Puzzle.",
         "Wählen Sie in MCPEmails Postfach verbinden, dann IMAP / SMTP, und geben Sie Ihre Adresse und Ihr Passwort ein.",
-        "Ist die Zwei-Faktor-Anmeldung aktiv, erstellen Sie unter Account verwalten, Login & Sicherheit ein App-Passwort und fügen Sie dieses ein."
+        "Wird das Passwort abgelehnt oder ist die Zwei-Faktor-Anmeldung aktiv, erstellen Sie unter Account verwalten, Login & Sicherheit, App-Passwörter (für externe Apps) ein App-Passwort und fügen Sie stattdessen dieses ein."
       ],
       "body": [
         "Auf gmx.com führt der Weg über den Tab Email, Settings, POP3 & IMAP, dann Enable access to this account via POP3 and IMAP und Save.",
@@ -124,7 +145,7 @@
     },
     {
       "id": "qq-163-authorization-code",
-      "title": "QQ Mail und 163/126: IMAP einschalten und den Autorisierungscode verwenden",
+      "title": "QQ Mail und 163/126: Autorisierungscode verwenden",
       "summary": "Diese Postfächer lehnen Ihr Login-Passwort in Mailprogrammen ab. Schalten Sie den IMAP/SMTP-Dienst ein und fügen Sie den 16-stelligen Autorisierungscode (授权码) ein.",
       "keywords": "qq mail qq邮箱 163 126 netease 网易 foxmail 授权码 autorisierungscode authorization code imap smtp 开启 einschalten aktivieren passwort abgelehnt anmeldung fehlgeschlagen",
       "steps": [

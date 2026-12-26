@@ -55,8 +55,8 @@
       "p": "Sotto <b>Password per App</b>, fai clic su <b>Genera Password</b>. Libero rilascia una sola Password Specifica per Applicazioni di 16 caratteri, la stessa per tutte le app e i programmi di posta che colleghi, e sostituisce la tua password normale soltanto lì; con la password normale continui ad accedere alla webmail."
     },
     {
-      "h": "Incolla indirizzo e password in MCPEmails",
-      "p": "Scegli IMAP / SMTP, inserisci l'indirizzo completo di dominio e incolla la password che vale nel tuo caso. Host e porte sono già compilati con i valori verificati di questa pagina. Poi incolla https://mcpemails.com/api/mcp in Claude, Cursor o ChatGPT, autorizza, e il tuo agente ha accesso alla casella."
+      "h": "Verifica l’accesso",
+      "p": "Scegli IMAP / SMTP, inserisci l'indirizzo completo di dominio e incolla la password che vale nel tuo caso. Host e porte sono già compilati con i valori verificati di questa pagina. In ChatGPT scegli Any Mailbox. In Claude aggiungi https://mcpemails.com/api/mcp come connettore personalizzato. Inizia con l’accesso in sola lettura e chiedi quali caselle sono disponibili."
     }
   ],
   "gotchas": [

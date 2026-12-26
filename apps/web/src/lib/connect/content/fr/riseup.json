@@ -45,8 +45,8 @@
       "p": "Choisissez IMAP / SMTP. Dans le champ du nom d'utilisateur, saisissez votre nom de compte Riseup <b>sans</b> <code>@riseup.net</code>, puis le mot de passe de votre compte. Le serveur est prérempli avec <code>mail.riseup.net</code> dans les deux sens et a été vérifié par une connexion TLS réelle. Laissez désactivée toute option intitulée authentification sécurisée, mot de passe chiffré ou CRAM-MD5 ; Riseup demande de ne pas les utiliser."
     },
     {
-      "h": "Collez l'URL MCP dans votre IA",
-      "p": "Mettez https://mcpemails.com/api/mcp dans Claude, Cursor ou ChatGPT, autorisez, et votre agent a la boîte."
+      "h": "Tester l’accès",
+      "p": "Dans ChatGPT, choisissez Any Mailbox. Dans Claude, ajoutez https://mcpemails.com/api/mcp comme connecteur personnalisé. Accordez un accès en lecture seule et demandez quelles boîtes sont accessibles."
     }
   ],
   "gotchas": [

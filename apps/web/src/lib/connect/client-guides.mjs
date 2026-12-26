@@ -1,3 +1,4 @@
+import { CHATGPT_DIRECTORY_LISTING_URL } from './chatgpt.mjs';
 import { getProvider } from './providers.mjs';
 import { isViewable } from './release.mjs';
 
@@ -13,7 +14,8 @@ import { isViewable } from './release.mjs';
  * steps for that assistant, and an FAQ marked up as FAQPage.
  *
  * WHICH PAGES. The three providers that earn the most (yahoo, icloud, imap),
- * times the two assistants, in English and German only. The provider page
+ * plus the hosts German businesses ask about (strato, gmx, ionos, added
+ * 2026-12-22), times the two assistants, in English and German only. The provider page
  * links its two guides in those locales; elsewhere it shows no link, so no
  * page links a 404.
  *
@@ -29,7 +31,7 @@ import { isViewable } from './release.mjs';
  * listing: that submission is still in review.
  */
 
-export const CLIENT_GUIDE_PROVIDERS = Object.freeze(['yahoo', 'icloud', 'imap']);
+export const CLIENT_GUIDE_PROVIDERS = Object.freeze(['yahoo', 'icloud', 'imap', 'strato', 'gmx', 'ionos']);
 export const CLIENT_GUIDE_CLIENTS = Object.freeze(['claude', 'chatgpt', 'gemini']);
 export const CLIENT_GUIDE_LOCALES = Object.freeze(['en', 'de']);
 /**
@@ -45,10 +47,12 @@ const CLIENT_LOCALES = Object.freeze({
   chatgpt: CLIENT_GUIDE_LOCALES,
   gemini: Object.freeze(['en']),
 });
+/** Providers with a Gemini guide. The German hosts have none: see CLIENT_LOCALES. */
+const GEMINI_PROVIDERS = Object.freeze(['yahoo', 'icloud', 'imap']);
 /** The guide each page links as its sibling assistant. */
 const SIBLING = Object.freeze({ claude: 'chatgpt', chatgpt: 'claude', gemini: 'claude' });
 /** Date of the last substantive copy change, for the sitemap. */
-export const CLIENT_GUIDES_UPDATED = '2026-12-07';
+export const CLIENT_GUIDES_UPDATED = '2026-12-22';
 
 export function clientGuidePath(providerSlug, client) {
   return `/connect/${providerSlug}/${client}`;
@@ -60,6 +64,7 @@ export function hasClientGuide(providerSlug, client, locale, now = new Date()) {
   if (!CLIENT_GUIDE_CLIENTS.includes(client)) return false;
   if (!CLIENT_GUIDE_LOCALES.includes(locale)) return false;
   if (!CLIENT_LOCALES[client].includes(locale)) return false;
+  if (client === 'gemini' && !GEMINI_PROVIDERS.includes(providerSlug)) return false;
   const provider = getProvider(providerSlug);
   if (!provider || !isViewable(provider, now)) return false;
   return provider.locales.includes(locale);
@@ -104,6 +109,8 @@ export async function getClientGuide(locale, providerSlug, client) {
   const sibling = SIBLING[client];
   return {
     meta: page.meta,
+    listing: client === 'chatgpt' && CHATGPT_DIRECTORY_LISTING_URL
+      ? { href: CHATGPT_DIRECTORY_LISTING_URL, label: shared.listingLabel } : null,
     h1: page.h1,
     answer: page.answer,
     eyebrow: fill(shared.eyebrow),

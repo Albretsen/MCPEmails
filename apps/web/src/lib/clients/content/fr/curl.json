@@ -17,7 +17,7 @@
     "meta0": "1 boîte gratuite, pour toujours",
     "meta1": "Clé API à portée limitée, révocable en un clic",
     "meta2": "E-mails récupérés en direct, jamais stockés",
-    "answer": "Envoyez en POST du JSON-RPC 2.0 à https://mcpemails.com/api/mcp avec un en-tête Authorization Bearer contenant une clé API de votre tableau de bord. Les méthodes prises en charge sont initialize, tools/list, tools/call, prompts/list et prompts/get."
+    "answer": "Envoyez en POST du JSON-RPC 2.0 à https://mcpemails.com/api/mcp avec un en-tête Authorization Bearer contenant une clé API de votre tableau de bord. Les méthodes prises en charge sont initialize, ping, tools/list, tools/call, prompts/list, prompts/get, resources/list, resources/read et resources/templates/list."
   },
   "method": {
     "title": "Comment un script ou un client HTTP brut se connecte : une clé API à portée limitée",
@@ -26,11 +26,11 @@
   "setup": [
     {
       "h": "Créez un compte gratuit et connectez une boîte",
-      "p": "Inscrivez-vous sur mcpemails.com, sans carte bancaire, et connectez votre boîte dans Dashboard, Inboxes. Une boîte est gratuite, pour toujours."
+      "p": "Inscrivez-vous sur mcpemails.com, sans carte bancaire, et connectez votre boîte dans Tableau de bord, Boîtes. Une boîte est gratuite, pour toujours."
     },
     {
       "h": "Créez une clé API à portée limitée",
-      "p": "Dans Dashboard, API Keys, cliquez sur Create key. Donnez-lui un nom et cochez uniquement les autorisations dont cet agent a besoin : <code>read:email</code>, <code>search:email</code>, <code>send:email</code>, <code>manage:folders</code>, <code>delete:email</code>, <code>manage:drafts</code>, <code>manage:contacts</code>, <code>schedule:email</code> et <code>manage:automations</code>. La clé se présente sous la forme <code>mcpe_</code> suivi de 64 caractères hexadécimaux et ne s'affiche qu'une fois : copiez-la avant de fermer la fenêtre."
+      "p": "Dans Tableau de bord, Clés API, cliquez sur Create key. Donnez-lui un nom et cochez uniquement les autorisations dont cet agent a besoin : <code>read:email</code>, <code>search:email</code>, <code>send:email</code>, <code>manage:folders</code>, <code>delete:email</code>, <code>manage:drafts</code>, <code>manage:contacts</code>, <code>schedule:email</code> et <code>manage:automations</code>. La clé se présente sous la forme <code>mcpe_</code> suivi de 64 caractères hexadécimaux et ne s'affiche qu'une fois : copiez-la avant de fermer la fenêtre."
     },
     {
       "h": "Appelez le point de terminaison",
@@ -52,26 +52,26 @@
     },
     {
       "h": "Les opérations longues sont vraiment longues",
-      "p": "Un search-and-move sur une grande boîte a été observé en production autour de 152 secondes, et le proxy accorde jusqu'à 270 secondes avant d'abandonner de lui-même. Réglez un timeout client en conséquence plutôt que les quelques secondes habituelles, sinon vous annulerez des opérations sur le point de réussir."
+      "p": "Un déplacement ou une suppression en masse travaille environ 25 secondes, puis renvoie ce qui est terminé avec <code>partial</code> et <code>remaining_message_ids</code>. Rappelez l'outil avec ces identifiants. Pour tout appel qui peut durer, envoyez <code>Accept: application/json, text/event-stream</code> : la réponse arrive alors sous la forme d'un seul événement <code>data:</code>. Avec du JSON seul, le serveur répond 504 au bout d'environ 105 secondes alors que le travail continue : ne réessayez donc une écriture qu'avec la même clé d'idempotence."
     },
     {
-      "h": "Pas de push, dans aucun sens",
-      "p": "Pas de webhooks, pas d'événements déclenchés par le serveur, pas d'URL de callback à enregistrer. Réagir au nouveau courrier signifie interroger régulièrement, par exemple <code>email_read</code> avec <code>action: \"list\"</code> et les non-lus uniquement, à l'intervalle dont votre workflow a besoin. Les limites s'appliquent par clé dans des fenêtres par minute, par heure et par jour dimensionnées selon votre formule."
+      "h": "Nouveau courrier : interrogation régulière, ou webhook avec Pro et Business",
+      "p": "L'endpoint ne fait que répondre aux requêtes. Pour réagir au nouveau courrier, vous pouvez interroger régulièrement, par exemple <code>email_read</code> avec <code>action: \"list\"</code> et les non-lus uniquement, à l'intervalle dont votre workflow a besoin. Avec Pro et Business, vous pouvez à la place enregistrer une URL HTTPS dans le tableau de bord, et MCPEmails lui envoie un POST signé quand du courrier arrive, en général en deux minutes environ. Voir mcpemails.com/docs/api. Les limites s'appliquent par clé dans des fenêtres par minute, par heure et par jour dimensionnées selon votre formule."
     }
   ],
   "limits": [
     "Les requêtes sont limitées par clé dans des fenêtres par minute, par heure et par jour dimensionnées selon votre formule. Un 429 porte Retry-After.",
-    "Le serveur fonctionne uniquement en requête-réponse. Il n'y a ni webhooks ni événements déclenchés par le serveur, donc un nouveau message ne réveille jamais votre agent de lui-même. Pour réagir au courrier entrant, interrogez la boîte à intervalles réguliers.",
+    "L'endpoint MCP fonctionne uniquement en requête-réponse. Pour réagir au courrier entrant, interrogez la boîte à intervalles réguliers ou, avec Pro et Business, enregistrez un webhook : MCPEmails envoie alors un POST à votre URL HTTPS quand du courrier arrive, en général en deux minutes environ.",
     "Le courrier est récupéré en direct chez votre fournisseur à chaque appel et n'est jamais stocké. Seul le jeton OAuth ou le mot de passe d'application chiffré est conservé, donc un jeton révoqué ou un mot de passe de boîte modifié coupe l'accès immédiatement."
   ],
   "faq": [
     {
       "q": "Puis-je l'utiliser sans client MCP ?",
-      "a": "Oui. C'est un point de terminaison HTTPS ordinaire qui parle JSON-RPC 2.0 : curl, une tâche cron, un service backend ou n'importe quelle bibliothèque HTTP peut l'appeler. Authentifiez-vous avec une clé API bearer issue de Dashboard, API Keys. Le catalogue d'outils est identique à celui que voit un client MCP."
+      "a": "Oui. C'est un point de terminaison HTTPS ordinaire qui parle JSON-RPC 2.0 : curl, une tâche cron, un service backend ou n'importe quelle bibliothèque HTTP peut l'appeler. Authentifiez-vous avec une clé API bearer issue de Tableau de bord, Clés API. Le catalogue d'outils est identique à celui que voit un client MCP."
     },
     {
       "q": "Quelles méthodes JSON-RPC sont prises en charge ?",
-      "a": "initialize, tools/list, tools/call, prompts/list et prompts/get. Les résultats réussis portent un objet typé structuredContent à côté du contenu lisible, et c'est lui qu'un script doit lire."
+      "a": "initialize, ping, tools/list, tools/call, prompts/list, prompts/get, resources/list, resources/read et resources/templates/list. Les résultats réussis portent un objet typé structuredContent à côté du contenu lisible, et c'est lui qu'un script doit lire."
     },
     {
       "q": "Comment rendre les nouvelles tentatives sûres ?",

@@ -43,8 +43,8 @@
       "p": "IMAP 检查的是该地址的密码，而不是你的 ScalaHosting 客户区登录密码。在 SPanel 中，于 Email Accounts 下创建或编辑该地址，如需强密码可使用 Generate 按钮。然后把它粘贴到 MCPEmails，以完整地址作为用户名，并填入你复制的主机名。"
     },
     {
-      "h": "将 MCP URL 粘贴到你的 AI",
-      "p": "把 https://mcpemails.com/api/mcp 粘贴到 Claude、Cursor 或 ChatGPT 中，完成授权，代理便拥有该收件箱。"
+      "h": "测试访问权限",
+      "p": "在 ChatGPT 中选择 Any Mailbox。在 Claude 中将 https://mcpemails.com/api/mcp 添加为自定义连接器。先授予只读权限，再询问可以访问哪些邮箱。"
     }
   ],
   "gotchas": [

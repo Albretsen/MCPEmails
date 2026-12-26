@@ -268,7 +268,7 @@
     "authHelpOwnDomainWhere": "Le mot de passe d’une boîte se définit ou se réinitialise là où votre hébergeur liste vos adresses e-mail. Dans cPanel, c’est Email Accounts, puis Manage. Dans Plesk, c’est Mail Accounts.",
     "appPasswordTryAnyway": "Si vous êtes sûr qu’il est correct, appuyez de nouveau sur Connecter pour l’envoyer.",
     "appPasswordStepsIcloud": "Apple l’appelle mot de passe pour application. Connectez-vous sur account.apple.com, ouvrez Connexion et sécurité, puis Mots de passe pour application, et générez-en un. Il fait 16 lettres minuscules, affichées en quatre groupes.",
-    "appPasswordStepsYahoo": "Yahoo l’appelle mot de passe d’application. Ouvrez Sécurité du compte, puis Générer un mot de passe d’application. Il fait 16 lettres minuscules, sans espaces.",
+    "appPasswordStepsYahoo": "Yahoo l’appelle mot de passe d’application. Ouvrez Sécurité du compte et choisissez Créer un mot de passe d’application sous Connexions externes. Il fait 16 lettres minuscules, sans espaces.",
     "appPasswordStepsZoho": "Zoho l’appelle mot de passe spécifique à une application, dans Compte Zoho, sous Sécurité. L’accès IMAP doit aussi être activé dans les réglages de Zoho Mail ; il est désactivé par défaut.",
     "appPasswordStepsYandex": "Yandex l’appelle mot de passe d’application. Activez d’abord IMAP et les mots de passe d’application dans les réglages de Yandex Mail, puis créez un mot de passe d’application Mail dans Yandex ID, sous Sécurité. Il fait 16 lettres minuscules.",
     "appPasswordStepsFastmail": "Fastmail l’appelle mot de passe d’application. Ouvrez Réglages, puis Confidentialité et sécurité, puis Mots de passe d’application, et créez-en un avec accès au courrier. Il fait 16 caractères minuscules.",
@@ -372,19 +372,35 @@
       "outlook": "Connectez-vous avec Microsoft. Un compte professionnel peut nécessiter une approbation unique de votre service informatique."
     },
     "imapLeadBody": "IMAP et SMTP se connectent directement à votre serveur de messagerie, sans écran de consentement tiers. À utiliser pour une boîte professionnelle, un domaine personnalisé ou tout fournisseur absent de cette liste.",
-    "googleStepsTitle": "Google n’a pas validé cette application.",
-    "googleStepsIntro": "Si Google affiche un avertissement, arrêtez-vous et vérifiez les accès demandés. Annulez si vous ne faites pas confiance au développeur ou ne comprenez pas les autorisations.",
-    "googleReview": "Lire les conseils de Google",
+    "googleStepsTitle": "Ce que Google va afficher",
+    "googleStepsIntro": "Google affiche un écran d’avertissement avant d’accorder l’accès à une application qu’il n’a pas examinée. Voici ce que vous verrez et comment continuer.",
+    "googleConsentAlt": "Vous verrez cette icône sur l’écran de Google, à côté du nom MCP Emails.",
+    "googleStep1": "Choisissez votre compte Google et vérifiez l’accès que vous accordez.",
+    "googleStep2": "Sur l’écran « Google n’a pas validé cette application », choisissez Paramètres avancés.",
+    "googleStep3": "Choisissez « Accéder à MCP Emails (non sécurisé) », puis Continuer.",
+    "googleStepsWhy": "« Non sécurisé » est la formulation habituelle de Google pour un développeur qu’il n’a pas examiné. Ce n’est pas un constat sur cette application.",
     "googleStepsDuration": "Vous pouvez révoquer l’accès dans votre compte Google. S’il expire, reconnectez votre boîte mail.",
     "gmailOauthToggle": "Vous préférez vous connecter avec Google ?",
     "gmailOauthBody": "Google vous présente les autorisations demandées à la connexion. Si vous utilisez un mot de passe d’application, MCPEmails le conserve sous forme chiffrée pour se connecter à Gmail.",
+    "gmailOauthDataTitle": "Comment MCPEmails utilise vos données Gmail",
+    "gmailOauthDataBody": "MCPEmails obtient l'accès pour lire, rédiger, envoyer et organiser les e-mails de ce compte Gmail (libellés, état de lecture, suivi, archivage et corbeille). Cet accès sert uniquement à exécuter ce que vous demandez, vous ou l'assistant IA que vous autorisez, ainsi que les fonctionnalités que vous activez, comme les automatisations, les envois programmés et les rappels. Les résultats demandés, y compris le contenu des e-mails, sont transmis à l'assistant IA que vous connectez, par exemple Claude ou ChatGPT. Si l'approbation des envois est activée, un message retenu est aussi montré à ses approbateurs par e-mail, et dans Slack si votre espace de travail l'a configuré. Si vous ajoutez un webhook, les avis de nouveaux e-mails sont envoyés à cette adresse. Les e-mails que lit votre assistant ne sont pas stockés. Les envois programmés, les envois retenus, les rappels et le journal des automatisations conservent une partie d'un message pendant une durée limitée. MCPEmails ne vend pas vos données Google et ne les utilise ni pour la publicité ni pour entraîner des modèles d'IA.",
+    "gmailOauthDataPrivacy": "Lire la politique de confidentialité",
     "hintGeneric": "Fonctionne avec toute boîte mail prenant en charge IMAP et SMTP.",
     "hintGmail": "Nécessite la validation en deux étapes. Votre mot de passe Google habituel ne fonctionnera pas.",
     "hintIcloud": "iCloud exige la double authentification et un mot de passe pour application. Le mot de passe de votre compte Apple sera refusé.",
-    "hintYahoo": "Utilisez un mot de passe d’application pour Yahoo Mail.",
-    "yahooNotice": "Certains comptes Yahoo ne proposent plus de mot de passe d’application. Si le vôtre n’a pas l’option Générer un mot de passe d’application, il ne peut pas encore être connecté.",
+    "hintYahoo": "Yahoo exige un mot de passe d’application généré. Votre mot de passe Yahoo habituel sera refusé. Activez d’abord la validation en deux étapes, puis créez le mot de passe d’application.",
+    "yahooNotice": "Certains comptes Yahoo n’ont pas l’option Créer un mot de passe d’application. Ces comptes ne peuvent pas encore être connectés.",
+    "yahooMissing": {
+      "toggle": "Pas d’option « Créer un mot de passe d’application » ?",
+      "title": "{provider} ne propose pas de mot de passe d’application sur ce compte",
+      "body": "Une chose à essayer : activez la validation en deux étapes, puis rechargez la page. Si l’option est toujours absente, cette boîte ne peut pas encore être connectée.",
+      "notifyBody": "Nous avons demandé à {provider} une connexion sans mot de passe d’application. {provider} ne l’a pas encore approuvée et aucune date n’est fixée. Si elle ouvre, nous pouvons vous envoyer un seul e-mail.",
+      "notify": "M’avertir par e-mail si elle ouvre",
+      "notifyDone": "C’est enregistré. Si la connexion avec {provider} ouvre, nous enverrons un seul e-mail à l’adresse de votre compte MCPEmails.",
+      "notifyError": "Enregistrement impossible. Réessayez."
+    },
     "yahooOauthButton": "Se connecter avec Yahoo",
-    "hintZoho": "Vérifiez l’accès IMAP dans Zoho Mail. Il dépend du forfait et des règles de l’administrateur. Utilisez un mot de passe d’application pour la connexion à deux facteurs ou SAML.",
+    "hintZoho": "Activez d’abord l’accès IMAP dans Zoho : Paramètres → Comptes de messagerie → l’accès IMAP est désactivé par défaut. Avec la double authentification, générez aussi un mot de passe spécifique à l’application.",
     "hintYandex": "Dans Yandex Mail → Paramètres, activez IMAP ainsi que les mots de passe d’application et les jetons OAuth. Les deux sont nécessaires. Générez ensuite un mot de passe d’application dans Yandex ID.",
     "hintFastmail": "Fastmail se connecte avec un mot de passe d’application généré. Votre mot de passe Fastmail habituel sera refusé.",
     "zohoAccountTypeLabel": "Type de compte",
@@ -519,7 +535,7 @@
       },
       "gmx": {
         "imap": "{provider} désactive par défaut l’accès POP3 et IMAP. Activez-le sous E-Mail-Einstellungen, puis POP3/IMAP.",
-        "twoFactor": "Si l’authentification à deux facteurs est activée, utilisez un mot de passe d’application au lieu de votre mot de passe habituel."
+        "twoFactor": "Si IMAP est déjà activé, créez un mot de passe d’application sous Account verwalten, Login & Sicherheit, et utilisez-le au lieu de votre mot de passe habituel. Essayez même si l’authentification à deux facteurs est désactivée."
       },
       "zoho": {
         "imap": "Activez l’accès IMAP dans Zoho Mail sous Paramètres, Comptes de messagerie, Accès IMAP.",
@@ -566,12 +582,12 @@
       },
       "outlookConsent": {
         "line1": "Microsoft affichera un écran de consentement indiquant ce que MCPEmails peut faire : lire et modifier le courrier, envoyer du courrier et rester connecté.",
-        "line2": "Vérifiez le compte et les autorisations demandées. Acceptez uniquement si vous êtes d’accord.",
+        "line2": "Acceptez-le pour vous connecter. Vous saisissez votre mot de passe Microsoft uniquement sur la page de Microsoft.",
         "line3": "Un compte professionnel peut demander l’approbation d’un administrateur. Dans ce cas, revenez ici pour obtenir le lien à envoyer à votre administrateur."
       },
       "outlookCancelled": {
         "title": "Vous avez annulé sur la page de Microsoft",
-        "body": "Aucune connexion n’a été établie. Vérifiez le compte et les autorisations demandées. Acceptez uniquement si vous êtes d’accord.",
+        "body": "Rien n’a été connecté. Pour connecter votre boîte Outlook, acceptez l’écran de consentement quand Microsoft l’affiche.",
         "tryAgain": "Réessayer",
         "adminBody": "Vous utilisez un compte professionnel ou scolaire ? Si Microsoft a indiqué qu'une approbation de l'administrateur est nécessaire, votre administrateur informatique doit approuver MCPEmails une fois. Envoyez-lui le lien d'approbation.",
         "adminAction": "Obtenir le lien pour l'informatique"
@@ -633,6 +649,7 @@
       "imap": "Dans les réglages de messagerie {provider}, activez l'accès IMAP pour les applications de messagerie.",
       "appPassword": "Créez un mot de passe d'application et collez-le ci-dessous. Votre mot de passe {provider} habituel ne fonctionnera pas.",
       "appPasswordIfTwoStep": "Utilisez votre mot de passe {provider}. Si la validation en deux étapes est activée, créez un mot de passe d'application et utilisez-le à la place.",
+      "appPasswordIfRefused": "Utilisez votre mot de passe {provider}. S'il est refusé, ou si l'authentification à deux facteurs est activée, créez un mot de passe d'application sous Account verwalten, Login & Sicherheit, et utilisez-le à la place.",
       "code": "Collez le code d'autorisation que {provider} vous affiche. Votre mot de passe de connexion ne fonctionnera pas.",
       "mailboxPassword": "Utilisez le mot de passe de cette adresse e-mail, défini sous Email dans votre compte {provider}. Ce n'est pas le mot de passe avec lequel vous vous connectez à {provider}.",
       "tOnline": "Utilisez le mot de passe distinct pour les logiciels de messagerie, créé dans le Telekom E-Mail Center. Votre mot de passe de connexion Telekom ne fonctionnera pas.",

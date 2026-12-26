@@ -15,15 +15,6 @@
   },
   "steps": {
     "inbox": {
-      "regional": {
-        "zohoRegionLabel": "Región del centro de datos",
-        "zohoAccountTypeLabel": "Tipo de cuenta",
-        "zohoAccountTypeHint": "Las cuentas de pago con dominio propio usan los servidores de organización (imappro) de Zoho.",
-        "zohoOrganization": "Dominio propio / organización",
-        "zohoPersonal": "Personal (@zohomail.com)",
-        "hintYandex": "En Yandex Mail → Configuración, activa IMAP y habilita las contraseñas de aplicación y los tokens OAuth. Ambos son necesarios. Después genera una contraseña de aplicación en Yandex ID.",
-        "hintZoho": "Comprueba el acceso IMAP en Zoho Mail. Depende del plan y de las políticas del administrador. Usa una contraseña de aplicación si utilizas dos factores o SAML."
-      },
       "mobile": {
         "connected": "Buzón conectado",
         "returned": "De vuelta de Microsoft",
@@ -65,14 +56,13 @@
         "imap": "Otro (IMAP)"
       },
       "gmail": {
-        "why": "Iniciar sesión en MCPEmails no da acceso a Gmail. Usa una contraseña de aplicación de Google.",
         "step1Title": "Activa la verificación en dos pasos.",
         "step1Body": "¿Ya está activada? Sáltate este paso.",
         "step1Link": "Abrir la verificación en dos pasos",
         "step2Title": "Crea una contraseña de aplicación.",
-        "step2Body": "Ponle el nombre MCPEmails y elige Crear.",
+        "step2Body": "Escribe MCPEmails como nombre y pulsa Crear. Google muestra las 16 letras una sola vez, así que cópialas antes de cerrar la página.",
         "step2Link": "Crear contraseña de aplicación",
-        "step3Title": "Vuelve a esta pestaña y pega las 16 letras.",
+        "step3Title": "Pégala abajo.",
         "missingTitle": "¿No aparece la página de contraseñas de aplicación?",
         "missingBody": "Hay tres motivos posibles: la verificación en dos pasos está desactivada (paso 1), un administrador del trabajo o del centro educativo ha desactivado las contraseñas de aplicación, o la cuenta usa la Protección Avanzada o solo llaves de seguridad.",
         "workspace": "Tu empresa gestiona esta cuenta. Si el paso 2 dice que el ajuste no está disponible, tu administrador debe permitir la verificación en dos pasos y las contraseñas de aplicación."
@@ -89,26 +79,35 @@
       },
       "yahoo": {
         "step1Title": "Abre la seguridad de la cuenta de {provider}.",
-        "step1Link": "Crear contraseña de aplicación",
+        "step1Link": "Abrir la seguridad de la cuenta",
+        "askTitle": "¿Ves «Crear contraseña de aplicación» en esa página?",
+        "askYes": "Sí, la veo",
+        "askNo": "No, no aparece",
         "step2Title": "En Conexiones externas, elige Crear contraseña de aplicación.",
         "step2Body": "Escribe MCPEmails y luego pulsa Generar contraseña.",
         "step3Title": "Pega las 16 letras abajo.",
-        "missingTitle": "¿No aparece, o dice que no está disponible ahora?",
-        "missingBody": "Si no hay contraseñas de aplicación, revisa la seguridad de la cuenta o prueba con otro buzón."
+        "missingTitle": "{provider} no ofrece contraseñas de aplicación en esta cuenta",
+        "missingBody": "Hay una cosa que puedes probar: activa la verificación en dos pasos y recarga la página. Si la opción sigue sin aparecer, este buzón todavía no se puede conectar.",
+        "notifyBody": "Hemos pedido a {provider} un inicio de sesión que no necesita contraseña de aplicación. {provider} aún no lo ha aprobado y no hay fecha. Si se abre, podemos enviarte un único correo.",
+        "notify": "Avísame por correo si se abre",
+        "notifyDone": "Guardado. Si se abre el inicio de sesión con {provider}, enviaremos un único correo a la dirección de tu cuenta de MCPEmails.",
+        "notifyError": "No se pudo guardar. Inténtalo de nuevo.",
+        "foundIt": "He encontrado la opción"
       },
       "gmx": {
         "step1Title": "Activa IMAP en {provider}.",
         "step1Body": "En el correo web, abre E-Mail-Einstellungen, luego POP3/IMAP, y activa POP3- und IMAP-Zugriff erlauben (permitir el acceso POP3 e IMAP).",
         "step1Link": "Cómo activar IMAP",
-        "step2Title": "¿Tienes activada la autenticación de doble factor?",
-        "step2Body": "Crea una contraseña específica de aplicación en Sicherheit (seguridad). Solo se muestra una vez. Si la autenticación de doble factor está desactivada, usa tu contraseña normal de {provider}.",
+        "step2Title": "¿Contraseña rechazada o doble factor activado?",
+        "step2Body": "Crea una contraseña de aplicación en Account verwalten, luego Login & Sicherheit (inicio de sesión y seguridad), luego App-Passwörter (für externe Apps). Solo se muestra una vez. Si no, usa tu contraseña normal de {provider}.",
+        "step2Link": "Cómo crear una contraseña de aplicación",
         "step3Title": "Pégala abajo.",
         "missingTitle": "¿Funcionaba y ha dejado de funcionar?",
         "missingBody": "{provider} puede volver a desactivar IMAP. Revisa el paso 1."
       },
       "microsoft": {
         "step1Title": "Pulsa Conectar con Microsoft e inicia sesión en la página de Microsoft.",
-        "step2Title": "Revisa la cuenta y los permisos solicitados. Acepta solo si estás de acuerdo.",
+        "step2Title": "Acepta la pantalla de permisos.",
         "note": "Aquí no hace falta contraseña. Inicias sesión en la propia página de Microsoft.",
         "connect": "Conectar con Microsoft",
         "adminTitle": "¿Cuenta de trabajo o de un centro educativo?",
@@ -135,7 +134,7 @@
         "advanced": "Avanzado",
         "noteTOnline": "T-Online solo acepta aquí la Passwort für E-Mail-Programme, no la contraseña de Telekom Login. Configúrala en el E-Mail Center, en Einstellungen, luego Passwörter.",
         "noteYahooJapan": "Yahoo! JAPAN no tiene contraseñas de aplicación. En los ajustes de correo de Yahoo! JAPAN, permite otras apps de correo y activa IMAP y SMTP; luego usa la contraseña de tu Yahoo! JAPAN ID.",
-        "fastmail": "Usa una contraseña de aplicación de Fastmail con acceso al correo. Los planes Basic no incluyen IMAP ni SMTP."
+        "fastmail": "Para esta configuración, Fastmail requiere una contraseña de aplicación con acceso a «Mail, Contacts & Calendars», incluso sin verificación en dos pasos."
       },
       "guide": {
         "twoStep": "Activa la verificación en dos pasos en tu cuenta de {provider}.",
@@ -162,8 +161,7 @@
         "hide": "Ocultar",
         "warnAccount": "Parece una contraseña normal. {provider} necesita aquí una contraseña de aplicación: 16 letras.",
         "warnLength": "Una contraseña de aplicación tiene 16 letras. Comprueba que la copiaste entera.",
-        "warnNote": "Puedes probarla igualmente.",
-        "yahooNotice": "Algunas cuentas de Yahoo ya no ofrecen contraseñas de aplicación. Si la tuya no tiene la opción Generar contraseña de aplicación, todavía no se puede conectar."
+        "warnNote": "Puedes probarla igualmente."
       },
       "trust": {
         "appPassword": "Guardamos tu contraseña de aplicación cifrada en Estocolmo. Puedes revocarla en cualquier momento desde tu proveedor.",
@@ -261,7 +259,7 @@
         "step2": "Haz clic en Install plugin y luego en Connect.",
         "step3": "Inicia sesión en MCPEmails y permite el acceso.",
         "step4": "En un chat, escribe @ y elige Any Mailbox para usarlo.",
-        "note": "¿No aparece Any Mailbox en tu cuenta o espacio de trabajo? Añade un servidor MCP personalizado: en chatgpt.com, abre Plugins, haz clic en Add, elige Add custom MCP server, pega la URL de arriba como Server URL y elige OAuth. OpenAI ofrece los servidores MCP personalizados para Business y Enterprise/Edu, con acceso de solo lectura en Pro."
+        "note": "Any Mailbox se puede instalar en todos los planes de ChatGPT, incluidos Free, Go y Plus. En Business y Enterprise, puede que un administrador tenga que permitirlo primero. ¿No aparece Any Mailbox en tu cuenta o espacio de trabajo? Añade un servidor MCP personalizado: en chatgpt.com, abre Plugins, haz clic en Add, elige Add custom MCP server, pega la URL de arriba como Server URL y elige OAuth. OpenAI ofrece los servidores MCP personalizados para Business y Enterprise/Edu, con acceso de solo lectura en Pro."
       },
       "key": {
         "creating": "Creando una clave API para {client}",

@@ -43,8 +43,8 @@
       "p": "IMAP sjekker passordet som hører til e-postadressen, og det er atskilt fra passordet til GreenGeeks-dashbordet og fra cPanel-innloggingen. Har du det ikke, bruker du <b>Manage</b> på adresseraden i Email Accounts for å sette et nytt, og limer det deretter inn i MCPEmails med hele adressen som brukernavn."
     },
     {
-      "h": "Lim MCP-URL-en inn i AI-en",
-      "p": "Lim https://mcpemails.com/api/mcp inn i Claude, Cursor eller ChatGPT, autoriser, så har agenten innboksen."
+      "h": "Test tilgangen",
+      "p": "Velg Any Mailbox i ChatGPT. I Claude legger du til https://mcpemails.com/api/mcp som en egendefinert kobling. Gi bare lesetilgang først, og spør hvilke innbokser som er tilgjengelige."
     }
   ],
   "gotchas": [

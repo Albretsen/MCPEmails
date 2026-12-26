@@ -7,7 +7,7 @@ const post = {
   coverAlt: 'AI agent triaging and summarizing an inbox over MCP (MCPEmails)',
   authorId: 'asgeir',
   publishedAt: "2026-04-23T09:00:00.000Z",
-  updatedAt: "2026-04-23T09:00:00.000Z",
+  updatedAt: "2026-12-26T09:00:00.000Z",
   tags: ['Workflows', 'Claude', 'Tutorial', 'AI agents'],
   featured: false,
   content: `The fastest way to get an AI agent to triage your inbox is to lean on two tools in order: \`inbox_list\` to find your mailbox, then \`email_read\`, first with \`action: list\` and \`unread: true\` to pull what's new, then with \`action: read\` for the handful that look important, and finally a plain-English instruction to summarize and rank them. That's the whole loop. If you want it to draft or send responses, you add \`email_compose\` with \`action: reply\` at the end.
@@ -85,7 +85,7 @@ If you want to take the next step and remove yourself from the loop entirely, th
 
 ## Running triage on a schedule
 
-One limitation to know: MCP is **poll, not push.** The tools answer when your agent asks, and an agent in a chat is not pinged when mail arrives. To do ongoing triage, something has to call \`email_read\` with \`action: list\` and \`unread: true\` on a timer, or your own code has to be woken by a new-mail webhook, which Pro and Business workspaces can add under API Keys in the dashboard.
+One limitation to know: MCP is **poll, not push.** The tools answer when your agent asks, and an agent in a chat is not pinged when mail arrives. To do ongoing triage, something has to call \`email_read\` with \`action: list\` and \`unread: true\` on a timer, or your own code has to be woken by a new-mail webhook, which Pro and Business workspaces can add under API Keys in the dashboard. Fixed filing needs neither: an [automation](/blog/automated-email-triage-rules) moves, labels, marks read, forwards or drafts a reply on MCPEmails' side, on its own schedule. Keep the scheduled prompt for mail that needs judgment.
 
 In practice that means one of two setups for a chat-based agent:
 

@@ -353,6 +353,33 @@ Deno.test("scan: refused with isError when the workspace flag is off", async () 
   assertEquals(h.store.plans.size, 0);
 });
 
+Deno.test("a mailbox connected with Google sign-in is refused before any scan, request, draft or move", async () => {
+  const h = harness();
+  const { planId, subs } = await scanPlan(h);
+  let scans = 0;
+  const deps: SubscriptionDeps = {
+    ...h.deps,
+    resolveInbox: () => Promise.resolve({ ok: true, inbox: { ...INBOX, provider: "gmail" } }),
+    scan: (...args) => {
+      scans++;
+      return h.deps.scan(...args);
+    },
+  };
+  const scan = await runSubscriptionsScan(deps, CALLER, {});
+  assertEquals(scan.result.isError, true);
+  assertEquals(scan.logErrorCode, "unsupported_provider");
+  assertEquals(scans, 0);
+  const cleanup = await runSubscriptionsCleanup(deps, CALLER, {
+    plan_id: planId,
+    sender_keys: [subs.senders[0].sender_key],
+    backlog: "archive",
+    approved: true,
+  });
+  assertEquals(cleanup.result.isError, true);
+  assertEquals(cleanup.logErrorCode, "unsupported_provider");
+  assertEquals([h.posts.length, h.drafts.length, h.archived.length], [0, 0, 0]);
+});
+
 Deno.test("scan: a provider failure is an isError result, not a throw", async () => {
   const h = harness();
   h.deps.scan = () => Promise.reject(new Error("imap_auth_failed"));
@@ -381,8 +408,6 @@ Deno.test("cleanup: runs the ladder per method and never sends mail", async () =
   const env = out.result.structuredContent!;
   assertEquals(env.state, "executed");
   const results = (env.subscriptions as any).results as any[];
-  assertEquals((env.subscriptions as { outcome: string }).outcome,
-    "2 need your attention. In 3 days we check for new mail from senders with a request or draft.");
   const by = Object.fromEntries(results.map((r) => [r.sender_key, r]));
   assertEquals(by["list:news.example.com"].status, "requested");
   assertEquals(by["from:deals@shop.example.com"].status, "draft_ready");
@@ -1053,12 +1078,4 @@ Deno.test("scan: a read-only connection gets a view-only review card", async () 
   const h = harness();
   const scan = await runSubscriptionsScan(h.deps, { ...CALLER, scopes: ["read:email"] }, {});
   assertEquals(scan.result.structuredContent!.actor, { can_decide: false, reason: "viewer_role" });
-});
-
-Deno.test("scan: empty plans give no cleanup instructions and Junk has zero archivable messages", async () => {
-  const empty = await scanPlan(harness({ records: [] }));
-  assert(empty.out.result.content[0].text.includes("No subscriptions found"));
-  assert(!empty.out.result.content[0].text.includes("subscriptions_cleanup"));
-  const { subs } = await scanPlan(harness());
-  assertEquals(subs.senders.find((s: { sender_key: string }) => s.sender_key === "from:spam@junk.example.com").archive_count, 0);
 });

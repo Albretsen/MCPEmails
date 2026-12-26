@@ -33,11 +33,11 @@ Les règles traitent le courrier identifiable depuis son enveloppe : un expédit
 
 ## En créer une : prévisualiser, créer, activer
 
-Trois étapes dans cet ordre. L'ordre est la propriété de sécurité.
+Trois étapes dans cet ordre. L'ordre est la propriété de sécurité. La page **Automatisations** du tableau de bord fait la même chose sans conversation : cliquez sur **Nouvelle automatisation**, prévisualisez les correspondances et enregistrez. Une nouvelle automatisation démarre en pause.
 
 ### Étape 1 : tester le filtre à blanc
 
-\`automation_read\` avec l'action \`preview\` est un test à blanc. Il indique ce que le filtre trouve à l'instant, n'applique rien, n'envoie rien et ne réserve aucun message dans le registre de déduplication : il ne consomme donc jamais du courrier qu'une vraie exécution ultérieure devrait voir. Prévisualisez un \`filter\` non enregistré, ou une règle enregistrée via \`automation_id\`.
+\`automation_read\` avec l'action \`preview\` est un test à blanc. Il indique ce que le filtre trouve à l'instant, n'applique rien, n'envoie rien et ne réserve aucun message dans le registre de déduplication : il ne consomme donc jamais du courrier qu'une vraie exécution ultérieure devrait voir. Prévisualisez un \`filter\` non enregistré, ou une règle enregistrée via \`automation_id\`. Une règle n'agit que sur le courrier qui arrive après sa première activation. Réglez \`include_past_mail\` sur true, dans l'aperçu comme dans la règle, si elle doit aussi traiter le courrier correspondant déjà présent dans la boîte.
 
 > Prévisualise un filtre d'automatisation sur ma boîte professionnelle : le courrier non lu venant de notifications@github.com. Montre-moi ce qu'il trouverait maintenant. Ne crée et ne modifie rien.
 
@@ -53,7 +53,7 @@ La règle est créée **désactivée**, et ce n'est pas un indicateur que vous p
 
 ### Étape 3 : l'activer
 
-\`automation\` avec l'action \`enable\`. La règle devient immédiatement due, s'exécute, puis suit sa cadence. C'est le moment où le serveur commence à toucher votre boîte sans que personne ne regarde, et c'est pourquoi cela mérite une étape à part. \`delete\` supprime une règle mais conserve son historique d'exécutions.
+\`automation\` avec l'action \`enable\`. La règle devient immédiatement due, puis suit sa cadence. Elle agit sur le courrier qui arrive à partir de maintenant, et sur le courrier déjà présent dans la boîte seulement si \`include_past_mail\` est activé. C'est le moment où le serveur commence à toucher votre boîte sans que personne ne regarde, et c'est pourquoi cela mérite une étape à part. \`delete\` supprime une règle mais conserve son historique d'exécutions.
 
 ## Ce qu'une règle peut et ne peut pas faire
 
@@ -62,7 +62,7 @@ Les cinq actions de règle :
 - **move** vers un dossier que vous nommez.
 - **label**, appliquée comme libellé Gmail, catégorie Outlook ou mot-clé IMAP. En IMAP, un libellé est un atome : les espaces deviennent donc des tirets bas.
 - **mark_read**.
-- **forward** vers dix destinataires au maximum, avec une courte note facultative. Un transfert est **toujours** retenu pour [approbation humaine](/blog/approve-ai-agent-email-sends), quel que soit le réglage d'approbation de la boîte : ce réglage signifie « un humain surveille les envois de cette boîte », et un exécutant non surveillé est précisément ce qui casse cette hypothèse.
+- **forward** vers dix destinataires au maximum, avec une courte note facultative. Un transfert est retenu pour [approbation humaine](/blog/approve-ai-agent-email-sends), quelle que soit la règle d'envoi de la boîte : cette règle signifie « un humain surveille les envois de cette boîte », et un exécutant non surveillé est précisément ce qui casse cette hypothèse. La seule exception est une règle sans approbation, qu'un propriétaire ou un administrateur de l'espace de travail ajoute sur la page **Automatisations** pour des adresses exactes. Elle doit couvrir chaque adresse à laquelle le transfert est destiné, et aucun assistant ni aucune clé API ne peut en ajouter. Pour une boîte privée, seule une règle créée par son titulaire compte. Un transfert retenu attend au moins 7 jours, et un transfert expiré peut être envoyé avec **Transférer à nouveau**.
 - **draft_reply**, qui n'écrit jamais qu'un brouillon et n'envoie jamais. Son modèle substitue \`{{sender_name}}\`, \`{{sender_email}}\`, \`{{subject}}\` et \`{{date}}\`, et rien d'autre. Le corps des messages n'est jamais interpolé.
 
 Ce qu'une règle ne peut pas faire :
@@ -75,7 +75,7 @@ Ce qu'une règle ne peut pas faire :
 
 \`automation_read\` avec l'action \`runs\` liste les exécutions récentes et leurs compteurs : correspondances, traités, réussis, échoués, ignorés. L'action \`list\` donne toutes les règles de l'espace de travail avec leur planification, leur action et leur santé ; \`get\` en lit une intégralement, filtre et état d'échec compris.
 
-Le compteur qu'il faut comprendre est celui des ignorés (**skipped**). Un nombre élevé d'ignorés face à un faible nombre de traités n'est pas un problème : cela signifie qu'une exécution qui se chevauchait a bien été dédupliquée. Chaque règle réserve un message avant d'agir dessus, si bien qu'une exécution relancée ne peut pas déplacer deux fois le même courrier. Les règles s'arrêtent aussi d'elles-mêmes après cinq exécutions en échec consécutives, plutôt que de s'acharner éternellement contre un nom de dossier cassé.
+Le compteur qu'il faut comprendre est celui des ignorés (**skipped**). Un nombre élevé d'ignorés face à un faible nombre de traités n'est pas un problème : cela signifie qu'une exécution qui se chevauchait a bien été dédupliquée. Chaque règle réserve un message avant d'agir dessus, si bien qu'une exécution relancée ne peut pas déplacer deux fois le même courrier. Les règles s'arrêtent aussi d'elles-mêmes après cinq exécutions en échec consécutives, plutôt que de s'acharner éternellement contre un nom de dossier cassé. Le propriétaire de l'espace de travail reçoit un e-mail qui en indique la cause, et la règle reste désactivée jusqu'à ce que quelqu'un la réactive. Les refus temporaires du fournisseur de messagerie ne comptent pas.
 
 ## Quand ne pas écrire de règle
 
@@ -111,7 +111,7 @@ Non. La suppression n'est pas offerte aux automatisations, et déplacer du courr
 Toute action d'automatisation exige \`manage:automations\`, une autorisation distincte de la lecture ou de l'envoi, parce que la détenir signifie qu'un client peut créer des règles permanentes qui touchent votre boîte sans surveillance.
 
 **Une règle de transfert enverra-t-elle du courrier toute seule ?**  
-Jamais. Un transfert est toujours retenu pour approbation humaine, quel que soit le réglage d'approbation de votre boîte, et une règle \`draft_reply\` n'écrit jamais qu'un brouillon.
+Seulement là où une personne l'a autorisé. Un transfert est retenu pour approbation humaine quelle que soit la règle d'envoi de la boîte, sauf si une règle sans approbation ajoutée par un propriétaire ou un administrateur de l'espace de travail couvre chaque adresse à laquelle il est destiné. Une règle \`draft_reply\` n'écrit jamais qu'un brouillon.
 
 ## Prochaine étape
 

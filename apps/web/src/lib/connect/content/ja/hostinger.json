@@ -23,7 +23,7 @@
     "meta0": "受信トレイ1つはずっと無料",
     "meta1": "メールボックスのパスワードで接続、OAuth設定は不要",
     "meta2": "メールはその場で取得、保存はしません",
-    "answer": "ClaudeはそのままではHostingerにアクセスできません。MCPEmailsはホスト型のMCPサーバーで、メールボックスのパスワードを使ってIMAPで接続するので、Claude、CursorなどのMCPクライアントからメールの閲覧、検索、送信、整理ができます。設定は数分で終わり、受信トレイ1つは無料です。"
+    "answer": "ClaudeはそのままではHostingerにアクセスできません。MCPEmailsはホスト型のMCPサーバーで、メールアドレス全体とメールボックスのパスワードを使い、IMAPはimap.hostinger.comのポート993、SMTPはsmtp.hostinger.comの465で接続するので、Claude、CursorなどのMCPクライアントからメールの閲覧、検索、送信、整理ができます。BusinessとEnterpriseのメールプランはTitan上で動いているため、代わりにimap.titan.emailとsmtp.titan.emailを使います。どちらかはhPanelのEmails、Manage、Connect Apps & Devicesで確認できます。設定は数分で終わり、受信トレイ1つは無料です。"
   },
   "method": {
     "title": "Hostingerの接続方法：IMAPとメールボックスのパスワード",
@@ -36,15 +36,15 @@
     },
     {
       "h": "Hostingerのメールボックスのパスワードを用意",
-      "p": "hPanelでEmailsを開き、アドレスを選んでパスワードを設定またはリセットします。MCPEmailsはこのパスワードで認証します。"
+      "p": "hPanelでEmailsを開き、ドメインの横のManageをクリックして、そのアドレスのパスワードを設定またはリセットします。MCPEmailsはこのパスワードで認証します。同じサイドバーのConnect Apps & Devicesには、メールボックスがあるプラットフォームのサーバー名が表示されます。"
     },
     {
       "h": "MCPEmailsに貼り付け",
       "p": "IMAP / SMTPを選び、Hostingerのアドレス、上記のホスト、パスワードを入力して、受信トレイを安全に接続します。"
     },
     {
-      "h": "MCPのURLをAIに貼り付け",
-      "p": "https://mcpemails.com/api/mcpをClaude、Cursor、ChatGPTに貼り付けて承認すれば、エージェントがその受信トレイを使えるようになります。"
+      "h": "アクセスを確認する",
+      "p": "ChatGPT では Any Mailbox を選びます。Claude では https://mcpemails.com/api/mcp をカスタムコネクタとして追加します。最初は読み取り専用にして、どのメールボックスにアクセスできるか聞いてみましょう。"
     }
   ],
   "gotchas": [

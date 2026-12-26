@@ -1,3 +1,4 @@
+import { safeReturnPath } from '@/lib/auth/safe-path.mjs';
 import { connectorSourceFromAuthorize } from '@/lib/acquisition-context.mjs';
 import '../../styles/theme.css';
 import '../../styles/marketing.css';
@@ -9,7 +10,7 @@ import {
   clientIntentShape,
   connectIntentSlugShape,
 } from '@/lib/connect/intent-carry.mjs';
-import { connectorEntry } from '@/lib/oauth/connector-brand';
+import { authorizeSignupContext } from '@/lib/onboarding/clients.mjs';
 import { authPageMetadata } from '@/i18n/auth-page-metadata';
 import { requestLanguage } from '@/i18n/request-language';
 import { countryFromHeaders } from '@/lib/acquisition-country.mjs';
@@ -32,13 +33,7 @@ export async function generateMetadata({ searchParams }) {
  */
 export default async function SignupPage({ searchParams }) {
   const params = await searchParams;
-  const redirect = typeof params?.redirect === 'string' ? params.redirect : null;
-  const safeRedirect =
-    redirect?.startsWith('/') &&
-    !redirect.startsWith('//') &&
-    !redirect.startsWith('/\\')
-      ? redirect
-      : null;
+  const safeRedirect = safeReturnPath(params?.redirect);
 
   // The provider a /connect/<slug> page sent this visitor for. Only its shape
   // is checked here; the dashboard validates it against the registry.
@@ -50,7 +45,7 @@ export default async function SignupPage({ searchParams }) {
 
   // Sent here by an AI app's connect flow (/authorize): say which app, from
   // its OAuth redirect_uri or client_id, so the page is not a dead end.
-  const authorizing = connectorEntry(safeRedirect);
+  const authorizing = authorizeSignupContext(safeRedirect);
 
   // Where Google's sign-in page does not load, the email form comes first.
   const emailFirst = emailFormLeads(countryFromHeaders(await headers()));

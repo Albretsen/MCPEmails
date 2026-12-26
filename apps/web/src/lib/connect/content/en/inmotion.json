@@ -43,8 +43,8 @@
       "p": "IMAP checks the password on the individual address, not your AMP login. In cPanel open <b>Email Accounts</b>, click <b>Manage</b> on the address, and set a password. Then enter it in MCPEmails with the full address as the username and <code>secureNN.inmotionhosting.com</code> as the host."
     },
     {
-      "h": "Paste the MCP URL into your AI",
-      "p": "Drop https://mcpemails.com/api/mcp into Claude, Cursor or ChatGPT, authorize, and your agent has the inbox."
+      "h": "Test one inbox",
+      "p": "In ChatGPT, connect <b>Any Mailbox</b>. In Claude, add https://mcpemails.com/api/mcp as a custom connector. Choose read-only access and ask “Which inboxes can you see? List the three newest subjects in my Inbox.”"
     }
   ],
   "gotchas": [

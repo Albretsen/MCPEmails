@@ -26,11 +26,11 @@
   "setup": [
     {
       "h": "Créez un compte gratuit et connectez une boîte",
-      "p": "Inscrivez-vous sur mcpemails.com, sans carte bancaire, et connectez votre boîte dans Dashboard, Inboxes. Une boîte est gratuite, pour toujours."
+      "p": "Inscrivez-vous sur mcpemails.com, sans carte bancaire, et connectez votre boîte dans Tableau de bord, Boîtes. Une boîte est gratuite, pour toujours."
     },
     {
       "h": "Créez une clé API à portée limitée",
-      "p": "Dans Dashboard, API Keys, cliquez sur Create key. Donnez-lui un nom et cochez uniquement les autorisations dont cet agent a besoin : <code>read:email</code>, <code>search:email</code>, <code>send:email</code>, <code>manage:folders</code>, <code>delete:email</code>, <code>manage:drafts</code>, <code>manage:contacts</code>, <code>schedule:email</code> et <code>manage:automations</code>. La clé se présente sous la forme <code>mcpe_</code> suivi de 64 caractères hexadécimaux et ne s'affiche qu'une fois : copiez-la avant de fermer la fenêtre."
+      "p": "Dans Tableau de bord, Clés API, cliquez sur Create key. Donnez-lui un nom et cochez uniquement les autorisations dont cet agent a besoin : <code>read:email</code>, <code>search:email</code>, <code>send:email</code>, <code>manage:folders</code>, <code>delete:email</code>, <code>manage:drafts</code>, <code>manage:contacts</code>, <code>schedule:email</code> et <code>manage:automations</code>. La clé se présente sous la forme <code>mcpe_</code> suivi de 64 caractères hexadécimaux et ne s'affiche qu'une fois : copiez-la avant de fermer la fenêtre."
     },
     {
       "h": "Ajoutez le serveur distant",
@@ -56,12 +56,12 @@
     },
     {
       "h": "La clé en clair ne s'affiche qu'une fois",
-      "p": "Seul un hachage SHA-256 de la clé est stocké, il n'y a donc aucun moyen de la réafficher. Si vous la perdez, révoquez-la et créez-en une autre. La révocation depuis Dashboard, API Keys prend effet dès l'appel suivant."
+      "p": "Seul un hachage SHA-256 de la clé est stocké, il n'y a donc aucun moyen de la réafficher. Si vous la perdez, révoquez-la et créez-en une autre. La révocation depuis Tableau de bord, Clés API prend effet dès l'appel suivant."
     }
   ],
   "limits": [
     "Les requêtes sont limitées par clé dans des fenêtres par minute, par heure et par jour dimensionnées selon votre formule. Un 429 porte Retry-After.",
-    "Le serveur fonctionne uniquement en requête-réponse. Il n'y a ni webhooks ni événements déclenchés par le serveur, donc un nouveau message ne réveille jamais votre agent de lui-même. Pour réagir au courrier entrant, interrogez la boîte à intervalles réguliers.",
+    "La connexion MCP fonctionne uniquement en requête-réponse. Elle n'envoie jamais le nouveau courrier dans l'application, donc un nouveau message ne réveille jamais votre agent de lui-même. Pour réagir au courrier entrant, interrogez la boîte à intervalles réguliers ou, avec Pro et Business, utilisez un webhook pour lancer un workflow ou un script.",
     "Le courrier est récupéré en direct chez votre fournisseur à chaque appel et n'est jamais stocké. Seul le jeton OAuth ou le mot de passe d'application chiffré est conservé, donc un jeton révoqué ou un mot de passe de boîte modifié coupe l'accès immédiatement."
   ],
   "faq": [
@@ -75,15 +75,15 @@
     },
     {
       "q": "Que faire si la clé fuite ?",
-      "a": "Révoquez-la. Les clés sont listées dans Dashboard, API Keys et la révocation s'applique dès l'appel suivant, sans délai. Comme une clé ne porte que les autorisations cochées, une clé en lecture seule qui a fuité ne peut pas non plus avoir envoyé ni supprimé quoi que ce soit."
+      "a": "Révoquez-la. Les clés sont listées dans Tableau de bord, Clés API et la révocation s'applique dès l'appel suivant, sans délai. Comme une clé ne porte que les autorisations cochées, une clé en lecture seule qui a fuité ne peut pas non plus avoir envoyé ni supprimé quoi que ce soit."
     },
     {
       "q": "Quelles boîtes Cline peut-il atteindre ainsi ?",
-      "a": "Outlook.com et Microsoft 365 via la connexion Microsoft, où un compte professionnel peut nécessiter qu'un administrateur informatique approuve l'application une fois ; Gmail, iCloud, Fastmail (ou en se connectant avec Fastmail), Yahoo, Zoho et Yandex avec un mot de passe d'application ; et toute autre boîte qui parle IMAP et SMTP sur les ports standard. Le client les voit toutes par la même connexion : votre agent appelle d'abord inbox_list pour découvrir chaque boîte connectée et son identifiant, donc aucun UUID à coller nulle part."
+      "a": "Outlook.com et Microsoft 365 via la connexion Microsoft, où un compte professionnel peut nécessiter qu'un administrateur informatique approuve l'application une fois ; Gmail, iCloud, Yahoo et Yandex avec un mot de passe d'application ; Fastmail et Zoho avec leur propre connexion ou un mot de passe d'application ; et toute autre boîte qui parle IMAP et SMTP sur les ports standard. Le client les voit toutes par la même connexion : votre agent appelle d'abord inbox_list pour découvrir chaque boîte connectée et son identifiant, donc aucun UUID à coller nulle part."
     },
     {
       "q": "Cline peut-il envoyer un e-mail sans que je le voie ?",
-      "a": "Seulement si vous l'y autorisez. L'envoi dépend de l'autorisation send:email : une clé ou un jeton sans cette autorisation ne peut rien envoyer du tout. En plus, le propriétaire d'une boîte peut exiger une validation humaine dans le tableau de bord, qui retient chaque envoi, réponse, transfert, envoi de brouillon et envoi planifié jusqu'à ce qu'une personne le libère."
+      "a": "Seulement si vous l'y autorisez. L'envoi dépend de l'autorisation send:email : une clé ou un jeton sans cette autorisation ne peut rien envoyer du tout. En plus, un propriétaire ou un administrateur de l'espace de travail peut régler la Règle d’envoi de la boîte sur Vérifier avant l’envoi : chaque envoi attend alors qu'une personne l'approuve."
     },
     {
       "q": "Mes e-mails sont-ils stockés sur vos serveurs ?",

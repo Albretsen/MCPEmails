@@ -4,7 +4,7 @@
  * silently drop back to English there. This pins the three tables the
  * 2026-11-10 locale sweep added: the /connect hub headings, the generic IMAP
  * provider name, and the blog tag labels and author bylines. Every locale CI
- * keeps complete (FULL + SCOPED) must have every entry; zh may lag.
+ * keeps complete (FULL + SCOPED) must have every entry.
  */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';

@@ -44,8 +44,8 @@
       "p": "Dans Control Panel, Security, Certificate, obtenez un certificat Let's Encrypt pour ce nom public, puis utilisez l'attribution de services du certificat pour y faire pointer <b>MailPlus Server</b>. Obtenir un certificat ne l'associe à rien. Ajoutez ensuite la boîte dans MCPEmails : choisissez IMAP / SMTP, saisissez le nom public, l'adresse e-mail complète et le mot de passe DSM."
     },
     {
-      "h": "Collez l'URL MCP dans votre IA",
-      "p": "Mettez https://mcpemails.com/api/mcp dans Claude, Cursor ou ChatGPT, autorisez, et votre agent a la boîte."
+      "h": "Tester l’accès",
+      "p": "Dans ChatGPT, choisissez Any Mailbox. Dans Claude, ajoutez https://mcpemails.com/api/mcp comme connecteur personnalisé. Accordez un accès en lecture seule et demandez quelles boîtes sont accessibles."
     }
   ],
   "gotchas": [

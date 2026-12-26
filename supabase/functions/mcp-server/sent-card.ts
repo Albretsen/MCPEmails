@@ -106,7 +106,7 @@ export function sentCardForError(code: string | null | undefined, text = ""): Se
       return {
         outcome: "unknown",
         headline: "May not have been sent",
-        detail: "The mail server did not confirm it. Check your Sent folder before trying again, so it does not go out twice.",
+        detail: "The mail server did not confirm it. A missing Sent copy does not rule out delivery. Confirm with the recipient or provider before resending.",
       };
     case "auth_failed":
       return no("MCPEmails could not sign in to this inbox. Reconnect it in the dashboard, then try again.");
@@ -121,6 +121,8 @@ export function sentCardForError(code: string | null | undefined, text = ""): Se
     case "sender_identity_unsupported_provider":
     case "sender_identity_refused":
       return no("This inbox cannot send from the address that was asked for.");
+    case "provider_smtp_rate_limited":
+      return no("Your provider temporarily refused this attempt. Wait for the sending limit to clear and check earlier attempts before resending.");
     case "provider_ip_blocked":
       return no("Your provider temporarily blocked the sending IP. Use webmail or contact your provider.");
     case "provider_content_refused":

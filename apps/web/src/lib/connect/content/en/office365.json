@@ -27,7 +27,7 @@
   },
   "method": {
     "title": "How Microsoft 365 connects: Microsoft sign-in, sometimes with admin approval",
-    "body": "Microsoft 365 connects through <b>Microsoft Graph</b> with OAuth 2.0, not over IMAP. You sign in on Microsoft's own page and approve the permissions MCPEmails asks for: read and change mail (<b>Mail.ReadWrite</b>), send mail (<b>Mail.Send</b>), stay connected (<b>offline_access</b>) and your basic profile and email address. Microsoft shows MCPEmails as coming from a verified publisher. Whether you may approve those permissions yourself is decided by your organisation. Since late 2025 Microsoft's default consent policy no longer lets ordinary users approve mail permissions for an app, so in many organisations the first person to connect is asked for admin approval instead. An admin approves once for the whole organisation, not once per person."
+    "body": "Microsoft 365 connects through <b>Microsoft Graph</b> with OAuth 2.0, not over IMAP. You sign in on Microsoft's own page and approve the permissions MCPEmails asks for: read and change mail (<b>Mail.ReadWrite</b>), send mail (<b>Mail.Send</b>), stay connected (<b>offline_access</b>) and your basic profile and email address. For a shared or delegated mailbox it asks for <b>Mail.ReadWrite.Shared</b> and <b>Mail.Send.Shared</b> instead. Microsoft shows MCPEmails as coming from a verified publisher. Whether you may approve those permissions yourself is decided by your organisation. Since late 2025 Microsoft's default consent policy no longer lets ordinary users approve mail permissions for an app, so in many organisations the first person to connect is asked for admin approval instead. An admin approves once for the whole organisation, not once per person."
   },
   "setup": [
     {
@@ -43,8 +43,8 @@
       "p": "If Microsoft lets you approve, accept the permissions and the inbox connects. If your organisation requires admin approval, the dashboard gives you an approval link to send to your IT admin. Your admin opens it, signs in with Microsoft and approves the app once for the whole organisation; they do not need an MCPEmails account. Then click Connect with Microsoft again."
     },
     {
-      "h": "Paste the MCP URL into your AI",
-      "p": "Drop https://mcpemails.com/api/mcp into Claude, Cursor or ChatGPT, authorize, and your agent has the inbox."
+      "h": "Test one inbox",
+      "p": "In ChatGPT, connect <b>Any Mailbox</b>. In Claude, add https://mcpemails.com/api/mcp as a custom connector. Choose read-only access and ask “Which inboxes can you see? List the three newest subjects in my Inbox.”"
     }
   ],
   "gotchas": [
@@ -68,7 +68,7 @@
   "limits": [
     "Outlook organizes mail in folders, including nested folders. The label tools are Gmail-only, but an automation's label action applies an Outlook category to the message.",
     "Microsoft Graph cannot combine a text search with the unread, attachment, flagged or date filters. When a search includes text, those filters are not applied, and the result says which ones were left out.",
-    "Sending carries up to 10 MB of attachments per message; downloading attachments and forwarding originals work up to 25 MB.",
+    "Sending carries up to 15 MB of attachments per message; downloading attachments and forwarding originals work up to 25 MB.",
     "The self-hosted version connects over IMAP and SMTP only. Signing in with Microsoft is part of the hosted service."
   ],
   "faq": [
@@ -90,7 +90,7 @@
     },
     {
       "q": "What can my AI do in Microsoft 365?",
-      "a": "Read, search, send, reply and forward; work with drafts; create and use folders, including nested ones; move, copy and archive; flag; delete to trash or permanently; send up to 10 MB of attachments per message, and download attachments or forward originals up to 25 MB; schedule sends; run automation rules; and manage your signature."
+      "a": "Read, search, send, reply and forward; work with drafts; create and use folders, including nested ones; move, copy and archive; flag; delete to trash or permanently; send up to 15 MB of attachments per message, and download attachments or forward originals up to 25 MB; schedule sends; run automation rules; and manage your signature. Your calendar and saved contacts connect separately, under Calendars and Contacts in the dashboard."
     },
     {
       "q": "Is my email stored on your servers?",

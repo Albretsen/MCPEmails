@@ -1,23 +1,21 @@
+import { refuseRegion } from "../mcp-server/mail-region.ts";
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
-import { policy, regionUnavailable, STAGING_ORIGIN } from "../mcp-server/staging-region.ts";
 import { createClient, SupabaseClient } from "npm:@supabase/supabase-js@2";
 import { BRAKE_ALERT_REPEAT_ERROR, type BrakeAlertDb, isRepeatBrakeAlert, digestOnly, renderDigest } from "./brake-alert.ts";
 import { type CheckoutFeedbackContext, renderCheckoutFeedbackEmail } from "./checkout-feedback.ts";
 import { renderEmailSendFailedEmail } from "./email-send-failed.ts";
 import { renderEurLaunchEmail } from "./eur-launch.ts";
 
-const PUBLIC_MCP_ENDPOINT = policy.staging
-  ? `${STAGING_ORIGIN}/api/mcp`
-  : Deno.env.get("SYSTEM_NOTIFY_MCP_ENDPOINT") ?? "https://mcpemails.com/api/mcp";
+const PUBLIC_MCP_ENDPOINT = Deno.env.get("SYSTEM_NOTIFY_MCP_ENDPOINT") ?? "https://mcpemails.com/api/mcp";
 // The connected/authenticated inbox we send FROM (must be a real inbox_list entry with credentials).
 // Self-send, so this matches NOTIFY_TO_EMAIL below. It was an OAuth Gmail API
 // connection until 2026-09-01 and is now Gmail over IMAP with an app password;
 // the send path is whatever that inbox is connected as on the day, which is
 // exactly the assumption resolveThreadAnchor exists to stop this file making.
 // ALERT_SENDER overrides it (staging points it at a test inbox).
-const SEND_FROM_INBOX_EMAIL = Deno.env.get("ALERT_SENDER")?.trim() || (policy.staging ? "" : "bjellanda@gmail.com");
+const SEND_FROM_INBOX_EMAIL = Deno.env.get("ALERT_SENDER")?.trim() || "bjellanda@gmail.com";
 // Where the notification is delivered TO. ALERT_RECIPIENT overrides it.
-const NOTIFY_TO_EMAIL = Deno.env.get("ALERT_RECIPIENT")?.trim() || (policy.staging ? "" : "bjellanda@gmail.com");
+const NOTIFY_TO_EMAIL = Deno.env.get("ALERT_RECIPIENT")?.trim() || "bjellanda@gmail.com";
 
 // Signup emails are disabled indefinitely at the owner's request. Remove the
 // entry to turn them back on.
@@ -27,9 +25,7 @@ const REQUEST_TIMEOUT_MS = 30_000;
 // Events that move a number on /admin/growth and the kiosk. Their reads are
 // cached for ten minutes on the web app; this asks it to drop them now.
 const GROWTH_EVENT_TYPES = new Set(["user.signup"]);
-const GROWTH_EXPIRE_URL = policy.staging
-  ? `${STAGING_ORIGIN}/api/internal/growth-expire`
-  : Deno.env.get("GROWTH_EXPIRE_URL") ?? "https://mcpemails.com/api/internal/growth-expire";
+const GROWTH_EXPIRE_URL = Deno.env.get("GROWTH_EXPIRE_URL") ?? "https://mcpemails.com/api/internal/growth-expire";
 
 /** Best effort and bounded: a slow or failed expiry must never hold up or fail the event. */
 async function expireGrowthCache(eventType: string): Promise<void> {
@@ -38,7 +34,6 @@ async function expireGrowthCache(eventType: string): Promise<void> {
   try {
     const response = await fetch(GROWTH_EXPIRE_URL, {
       method: "POST",
-      ...(policy.staging ? { redirect: "error" as const } : {}),
       headers: { "x-dispatch-secret": secret, "x-growth-reason": eventType },
       signal: AbortSignal.timeout(5_000),
     });
@@ -445,7 +440,6 @@ async function buildTemplate(eventType: string, payload: Record<string, unknown>
 async function callMcp(apiKey: string, id: number, method: string, params?: Record<string, unknown>) {
   const response = await fetch(PUBLIC_MCP_ENDPOINT, {
     method: "POST",
-    ...(policy.staging ? { redirect: "error" as const } : {}),
     headers: { "content-type": "application/json", authorization: `Bearer ${apiKey}` },
     body: JSON.stringify({ jsonrpc: "2.0", id, method, ...(params ? { params } : {}) }),
     signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
@@ -610,7 +604,8 @@ async function sendSystemEmail(
 }
 
 Deno.serve(async (request) => {
-  if (!policy.allowed) return regionUnavailable();
+  const refused = refuseRegion(request);
+  if (refused) return refused;
   const expectedToken = Deno.env.get("SYSTEM_NOTIFY_TOKEN");
   if (!expectedToken || request.headers.get("x-system-notify-token") !== expectedToken) return json(401, { error: "unauthorized" });
 
@@ -631,11 +626,11 @@ Deno.serve(async (request) => {
 
   // Before the mute check: signup emails are muted, but the board still has
   // to count the signup.
-  if (!policy.restricted && GROWTH_EVENT_TYPES.has(eventType)) await expireGrowthCache(eventType);
+  if (GROWTH_EVENT_TYPES.has(eventType)) await expireGrowthCache(eventType);
 
   // Event types whose email is switched off. The system_events row is still
   // written (growth analytics read it); only the notification is skipped.
-  if (policy.restricted || MUTED_EVENT_TYPES.has(eventType)) {
+  if (MUTED_EVENT_TYPES.has(eventType)) {
     await markProcessed("failed", "muted");
     return json(200, { event_id: eventId, status: "muted" });
   }

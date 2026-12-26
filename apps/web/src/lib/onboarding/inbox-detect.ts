@@ -331,14 +331,12 @@ export function panelLinks(
     case 'yahoo': return { app_passwords: presetUrl('yahoo.com') };
     case 'aol': return { app_passwords: presetUrl('aol.com') };
     case 'fastmail': return { app_passwords: presetUrl('fastmail.com') };
-    case 'zoho': return { app_passwords: 'https://www.zoho.com/mail/help/imap-access.html' };
+    case 'zoho': return { app_passwords: presetUrl('zoho.com') };
     case 'yandex': return { app_passwords: presetUrl('yandex.com') };
-    case 'gmx': return settings?.provider === 'gmx-com' || address.endsWith('@gmx.com')
-      ? { imap_setting: 'https://support.gmx.com/pop-imap/toggle.html', app_passwords: 'https://support.gmx.com/security/2fa/application-specific-passwords.html' }
-      : { imap_setting: 'https://hilfe.gmx.net/pop-imap/einschalten.html', app_passwords: 'https://hilfe.gmx.net/sicherheit/2fa/anwendungsspezifisches-passwort.html' };
-    case 'web_de': return { imap_setting: 'https://hilfe.web.de/pop-imap/einschalten.html', app_passwords: 'https://hilfe.web.de/account/logindaten/app-passwort.html' };
+    case 'gmx': return { imap_setting: 'https://hilfe.gmx.net/pop-imap/einschalten.html', app_passwords: 'https://hilfe.gmx.net/sicherheit/2fa/anwendungsspezifisches-passwort.html' };
+    case 'web_de': return { imap_setting: 'https://hilfe.web.de/pop-imap/einschalten.html', app_passwords: 'https://hilfe.web.de/sicherheit/2fa/anwendungsspezifisches-passwort.html' };
     case 'imap':
-      return (settings?.requiresAppPassword || settings?.provider === 'mailbox-org') && settings.appPasswordHelpUrl ? { app_passwords: settings.appPasswordHelpUrl } : {};
+      return settings?.requiresAppPassword && settings.appPasswordHelpUrl ? { app_passwords: settings.appPasswordHelpUrl } : {};
     default: return {};
   }
 }

@@ -42,8 +42,8 @@
       "p": "La página de inicio de sesión de Gazeta.pl ofrece <b>logowanie dwustopniowe</b>. La ayuda de Gazeta.pl no dice cómo inicia sesión un programa de correo una vez activado, y no documenta ninguna contraseña de aplicación, así que si el inicio de sesión en dos pasos está activado y el inicio de sesión IMAP es rechazado, eso es lo primero que hay que mirar. Con él desactivado, la credencial es la contraseña de la cuenta."
     },
     {
-      "h": "Pega la dirección y la contraseña en MCPEmails",
-      "p": "Elige IMAP / SMTP, escribe la dirección completa, por ejemplo login@gazeta.pl, e introduce la contraseña. Los servidores y puertos vienen rellenados con los valores verificados de esta página. Después pon https://mcpemails.com/api/mcp en Claude, Cursor o ChatGPT, autoriza, y tu agente tendrá la bandeja."
+      "h": "Prueba el acceso",
+      "p": "Elige IMAP / SMTP, escribe la dirección completa, por ejemplo login@gazeta.pl, e introduce la contraseña. Los servidores y puertos vienen rellenados con los valores verificados de esta página. En ChatGPT, elige Any Mailbox. En Claude, añade https://mcpemails.com/api/mcp como conector personalizado. Empieza con acceso de solo lectura y pregunta qué buzones puede ver."
     }
   ],
   "gotchas": [

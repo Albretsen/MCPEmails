@@ -8,10 +8,10 @@ const post = {
     'How to connect Gmail to Claude in two minutes over MCP: a Google app password, one endpoint URL, no email stored',
   authorId: 'asgeir',
   publishedAt: '2026-06-23T09:00:00.000Z',
-  updatedAt: '2026-10-29T09:00:00.000Z',
+  updatedAt: '2026-12-22T00:00:00.000Z',
   tags: ['Tutorial', 'Gmail', 'Claude', 'MCP'],
   featured: false,
-  content: `To connect Gmail to Claude, open **Customize → Connectors** in Claude, switch on the built-in Gmail connector and sign in with Google. If all you want is one Gmail account inside Claude, you are done. MCPEmails fits when you need more: Outlook, iCloud, Yahoo or any IMAP mailbox next to Gmail, several inboxes in one chat, or the same inbox in ChatGPT, Cursor and other MCP apps. The rest of this guide sets that up.
+  content: `To connect Gmail to Claude, open **Customize → Connectors** in Claude, switch on the built-in Gmail connector and sign in with Google. If all you want is Gmail inside Claude, you are done. Since 16 December 2026 the same connector takes a second Gmail account with **Add another account**, a [beta Anthropic lists](https://claude.com/changelog/connect-multiple-google-accounts) for individual Free, Pro and Max plans. MCPEmails fits when you need more: Outlook, iCloud, Yahoo or any IMAP mailbox next to Gmail in one chat, or the same inboxes in ChatGPT, Cursor and other MCP apps. The rest of this guide sets that up.
 
 To connect Gmail to Claude through MCPEmails, you do two things: connect your Gmail inbox once in the MCPEmails dashboard with a Google app password, then paste a single endpoint URL into Claude's connector settings and approve a sign-in. That's the whole job: no code, no SDK, no API key. It takes about two minutes, and Claude never stores your email: every read and send goes to Gmail live and is discarded the moment Claude has it.
 

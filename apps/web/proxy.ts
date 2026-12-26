@@ -1,6 +1,6 @@
-import { DIRECT_ORIGIN, directIngress } from '@/lib/deploy/direct-staging';
 import createMiddleware from 'next-intl/middleware';
 import { signedInDashboardRedirect, updateSession } from '@/lib/supabase/middleware';
+import { isInboxHost } from '@/lib/inbox-host/config';
 import { isSignedInHomeCandidate } from '@/lib/home-redirect';
 import { isKioskPath, kioskUrlRedirect, refreshKioskCookie } from '@/lib/admin/kiosk-cookie';
 import { buildContentSecurityPolicy, generateNonce } from '@/lib/csp';
@@ -12,7 +12,7 @@ import { GUIDE_ROUTES } from '@/lib/invoices/landing.mjs';
 import {
   AI_CLIENT_COOKIE, AI_CLIENT_HEADER, aiClientFromRequest, normalizeAiClient, serializeAiClientCookie,
 } from '@/lib/clients/preferred.mjs';
-import { NextRequest, NextResponse } from 'next/server';
+import { NextResponse, type NextRequest } from 'next/server';
 
 const DEFAULT_LOCALE_PREFIX = new RegExp(`^/${routing.defaultLocale}(?:/|$)`);
 
@@ -96,6 +96,8 @@ const MARKETING_PATHS = new Set([
   '/withdrawal',
   // The Data Processing Agreement. Part of the terms, so public like them.
   '/dpa',
+  // The German provider identification (§ 5 DDG). de only; other locales 404.
+  '/impressum',
   // The trust summary for business buyers (MCPE-14).
   '/trust',
   // The optional cancel reason, opened from the post-cancel email by a signed
@@ -170,108 +172,10 @@ function isLocalizedRoute(pathname: string): boolean {
  */
 const MARKETING_CACHE_CONTROL = 'private, max-age=0, must-revalidate';
 
-// Routing middleware is distributed globally even with a Stockholm default.
-// Use the execution region supplied by Vercel, never a visitor header or IP.
-// https://vercel.com/docs/regions (EU member states only, December 2026)
-const EU_REGIONS = new Set(['arn1', 'cdg1', 'dub1', 'fra1']);
-
-// Standalone Next compares middleware rewrites against the listener URL.
-// Sending the public origin back through nginx turns the internal /en rewrite
-// into a second browser-style request, which redirects straight back to /.
-// Keep Location headers public and change only same-site internal rewrites.
-async function standaloneRequest(request: NextRequest, url: URL) {
-  const response = await handleRequest(new NextRequest(url, request));
-  const rewrite = response.headers.get('x-middleware-rewrite');
-  if (rewrite) {
-    const destination = new URL(rewrite, url);
-    if (destination.origin !== url.origin) return new NextResponse(null, { status: 502 });
-    const internal = new URL(request.url);
-    internal.pathname = destination.pathname;
-    internal.search = destination.search;
-    response.headers.set('x-middleware-rewrite', internal.href);
-  }
-  return response;
-}
-
 export default async function proxy(request: NextRequest) {
-  const staging = process.env.NEXT_PUBLIC_APP_ENV === 'staging' || process.env.APP_ENV === 'staging';
-  if (process.env.EU_DIRECT_STAGING === '1') {
-    if (!directIngress(request.headers)) {
-      return new NextResponse('Direct staging unavailable.', { status: 503, headers: { 'Cache-Control': 'no-store' } });
-    }
-    const url = new URL(request.nextUrl.pathname + request.nextUrl.search, DIRECT_ORIGIN);
-    if (url.origin !== DIRECT_ORIGIN) return new NextResponse(null, { status: 400 });
-    const response = await standaloneRequest(request, url);
-    response.headers.set('x-staging-proxy-region', 'direct-de');
-    return response;
-  }
-  if (process.env.EU_SELF_HOSTED === '1') {
-    const origin = process.env.NEXT_PUBLIC_APP_URL;
-    if (!staging || process.env.APP_ENV !== 'staging' || process.env.NEXT_PUBLIC_APP_ENV !== 'staging' ||
-        process.env.VERCEL || process.env.VERCEL_REGION ||
-        (origin !== 'https://localhost:18443' && origin !== 'https://eu-staging.mcpemails.com') ||
-        origin !== process.env.NEXT_PUBLIC_SUPABASE_URL ||
-        request.headers.get('host') !== new URL(origin).host || request.headers.get('x-forwarded-proto') !== 'https') {
-      return new NextResponse('Isolated staging is unavailable.', { status: 503 });
-    }
-    // The direct TLS listener preserves Host. Standalone Next may otherwise
-    // build redirects against its private container name and port.
-    const url = new URL(request.nextUrl.pathname + request.nextUrl.search, origin);
-    if (url.origin !== origin) return new NextResponse(null, { status: 400 });
-    return standaloneRequest(request, url);
-  }
-  if (!staging) return handleRequest(request);
+  // inbox.mcpemails.com has its own pages and its own cookies. Nothing below applies.
+  if (isInboxHost(request.headers.get('host'))) return NextResponse.next();
 
-  const region = process.env.VERCEL_REGION || 'unknown';
-  const response = EU_REGIONS.has(region)
-    ? await handleRequest(request)
-    : await outsideEu(request);
-  response.headers.set('x-staging-proxy-region', region);
-  return response;
-}
-
-async function outsideEu(request: NextRequest): Promise<NextResponse> {
-  const { pathname, origin } = request.nextUrl;
-  const read = request.method === 'GET' || request.method === 'HEAD';
-
-  // No session is needed for the public CI probe. The two webhook handlers
-  // verify their own signatures on the untouched body in Stockholm. Requests
-  // with cookies never take this path. Leave internal jobs and APIs guarded.
-  if ((read && pathname === '/api/automations/preview/health') ||
-      (request.method === 'POST' && (pathname === '/api/stripe/webhook' || pathname === '/api/webhooks/resend'))) {
-    if (!request.nextUrl.search && !request.headers.has('cookie') &&
-        !request.headers.has('authorization') && !request.headers.has('proxy-authorization')) {
-      return NextResponse.next();
-    }
-  }
-
-  if (read && isLocalizedRoute(pathname)) {
-    // Render a public page only. No visitor cookies, OAuth parameters,
-    // authorization headers, signed-in redirect or experiment assignment.
-    const page = new NextRequest(origin + pathname, { method: request.method });
-    const nonce = generateNonce();
-    const csp = await buildContentSecurityPolicy(nonce, pathname);
-    page.headers.set('content-security-policy', csp);
-    page.headers.set('x-nonce', nonce);
-    const response = permanentDefaultLocaleRedirect(page, intlMiddleware(page));
-    response.headers.set('Content-Security-Policy', csp);
-    response.headers.set('Cache-Control', MARKETING_CACHE_CONTROL);
-    response.headers.delete('set-cookie');
-    return response;
-  }
-
-  return new NextResponse('This staging session requires an EU server. Please try again later.', {
-    status: 503,
-    headers: { 'Cache-Control': 'private, no-store', 'Retry-After': '60' },
-  });
-}
-
-async function handleRequest(request: NextRequest) {
-  // Only the staging rewrite may enter the localized Air preview. The public
-  // /lab URL keeps its existing experiment and analytics exclusions.
-  if (process.env.APP_ENV === 'staging' && request.nextUrl.pathname === '/en/lab/air-final') {
-    return new NextResponse(null, { status: 404 });
-  }
   // A fresh nonce per request, and the policy built around it. src/lib/csp.ts
   // documents what the policy allows, why 'unsafe-inline' had to leave
   // `script-src`, and what was deliberately left alone (`style-src`).
@@ -303,16 +207,16 @@ async function handleRequest(request: NextRequest) {
   // reading headers() opts that route into dynamic rendering permanently.
   request.headers.set('x-nonce', nonce);
 
-  // The staging lab is a manual comparison, never an experiment assignment.
-  // Include scripts, geo lookup and prefetches triggered by this preview.
-  // This flag only suppresses analytics. All normal route/session checks run.
-  const lab = process.env.APP_ENV === 'staging' && (
-    /^\/lab(?:\/|$)/.test(request.nextUrl.pathname) ||
-    (request.headers.get('sec-fetch-mode') !== 'navigate' &&
-      /^https?:\/\/[^/]+\/lab(?:[/?]|$)/.test(request.headers.get('referer') ?? ''))
-  );
+  // The experiments subject id, handed to the render as a request header on
+  // the same mechanism as the nonce above, so Server Components can bucket the
+  // visitor on the page being rendered now.
+  //
+  // Since 2026-12-14 the id is cookieless (src/lib/experiments/cookieless-subject.ts):
+  // an HMAC of IP + user agent + UTC day, so nothing is stored on the
+  // visitor's device and the site needs no consent banner. An incoming header
+  // is dropped first so only the proxy can set it.
   request.headers.delete(SUBJECT_HEADER);
-  const subjectId = lab ? null : await cookielessSubjectId(request.headers, process.env.EXPERIMENT_SUBJECT_SECRET);
+  const subjectId = await cookielessSubjectId(request.headers, process.env.EXPERIMENT_SUBJECT_SECRET);
   if (subjectId) request.headers.set(SUBJECT_HEADER, subjectId);
   const hadLegacySubjectCookie = request.cookies.get(SUBJECT_COOKIE) !== undefined;
 
@@ -326,7 +230,7 @@ async function handleRequest(request: NextRequest) {
   let aiClientCookie: string | null = null;
   if (isLocalizedRoute(request.nextUrl.pathname)) {
     const aiClient = aiClientFromRequest(request.nextUrl, request.headers.get('referer'));
-    if (aiClient && !lab) {
+    if (aiClient) {
       request.headers.set(AI_CLIENT_HEADER, aiClient);
       if (normalizeAiClient(request.cookies.get(AI_CLIENT_COOKIE)?.value) !== aiClient) {
         aiClientCookie = serializeAiClientCookie(aiClient, request.nextUrl.protocol === 'https:');
@@ -349,9 +253,18 @@ async function handleRequest(request: NextRequest) {
   // next.config.js or vercel.json any more: a static header cannot know it.
   response.headers.set('Content-Security-Policy', csp);
 
+  // Delete the mx_subject cookie that browsers kept from before the
+  // experiments went cookieless. Appended as a raw header after routeRequest,
+  // for the same reason as the AI client cookie below: the marketing branch
+  // strips set-cookie, and response.cookies.set would resurrect NEXT_LOCALE.
   if (hadLegacySubjectCookie) {
-    response.headers.append('set-cookie', expireLegacySubjectCookie(SUBJECT_COOKIE, request.nextUrl.protocol === 'https:'));
+    response.headers.append(
+      'set-cookie',
+      expireLegacySubjectCookie(SUBJECT_COOKIE, request.nextUrl.protocol === 'https:'),
+    );
   }
+  // The second carve-out from the marketing set-cookie strip, appended the
+  // same way and for the same reason. Only when the AI client changed.
   if (aiClientCookie) response.headers.append('set-cookie', aiClientCookie);
   return response;
 }

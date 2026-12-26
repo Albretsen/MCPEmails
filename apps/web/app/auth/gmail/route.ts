@@ -1,9 +1,10 @@
-import { mailboxStart } from '@/lib/mobile/mailbox-task';
 import { beginMailboxOAuth } from '@/lib/stripe/mailbox-oauth';
 import { NextResponse, after } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
 import { resolveActiveWorkspaceId } from '@/lib/workspace/active';
-import { GMAIL_SCOPES, gmailState } from '@/lib/oauth/gmail-grant';
+import { mailboxStart, mailboxNonce } from '@/lib/mobile/mailbox-task';
+import { GMAIL_SCOPES } from '@/lib/oauth/gmail-grant';
+import { dataUseSeen, gmailDataUseNotice } from '@/lib/oauth/gmail-data-use';
 import { createServiceRoleClient } from '@/lib/supabase/service';
 import { recordProductFunnelEvent } from '@/lib/analytics/product-funnel';
 import { resolveEffectiveWorkspacePlan } from '@/lib/plans/effective-plan';
@@ -21,7 +22,8 @@ import {
  * and redirects the user to Google's authorization endpoint.
  *
  * openid and email identify the mailbox. gmail.modify covers reading,
- * drafting, sending, labels, trash and reading verified sender identities.
+ * drafting, sending, labels, trash and reading verified Send As addresses
+ * (src/lib/oauth/gmail-grant.ts).
  *
  * access_type=offline  → Google issues a refresh token
  * prompt=consent       → Forces the consent screen so a refresh token is
@@ -86,23 +88,20 @@ async function start(request: Request): Promise<NextResponse> {
   // mismatched id simply falls back to the normal chooser.
   const inboxId = new URL(request.url).searchParams.get('inbox');
   let loginHint: string | null = null;
-  let reconnectId: string | null = null;
   if (inboxId) {
     const { data: inbox } = await supabase
       .from('inboxes')
-      .select('id,email_address')
+      .select('email_address')
       .eq('id', inboxId)
       .eq('workspace_id', workspaceId)
       .eq('provider', 'gmail')
-      .is('deleted_at', null)
       .maybeSingle();
     loginHint = inbox?.email_address ?? null;
-    reconnectId = inbox?.id ?? null;
   }
 
   // New connections only: Pro or Business, and the unverified client's
   // lifetime cap not nearly spent. A reconnect (loginHint resolved to an
-  // existing Gmail inbox here) is checked again against the account returned.
+  // existing Gmail inbox here) uses no new slot and is never refused.
   let inviteHint: string | undefined;
   let selectAccount = false;
   if (!loginHint) {
@@ -125,12 +124,16 @@ async function start(request: Request): Promise<NextResponse> {
     }
   }
 
+  // What we access and who receives it, immediately before Google's consent.
+  // The connect dialog has already shown it and says so.
+  if (!dataUseSeen(request)) return gmailDataUseNotice(request);
+
   // Generate a 32-byte cryptographically random state nonce.
   // This ties the callback to this specific authorization request and
   // prevents CSRF attacks on the OAuth callback route.
-  const state = gmailState(reconnectId, new URL(request.url).searchParams.get('view') === 'task');
   const consent = await beginMailboxOAuth(request, createServiceRoleClient(), workspaceId, user.id, 'gmail');
   if (consent.response) return consent.response;
+  const state = mailboxNonce(request);
   const redirectUri = `${process.env.NEXT_PUBLIC_APP_URL}/auth/gmail/callback`;
   const expiresAt = new Date(Date.now() + 10 * 60 * 1000).toISOString();
 

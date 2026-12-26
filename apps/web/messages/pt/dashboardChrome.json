@@ -268,7 +268,7 @@
     "authHelpOwnDomainWhere": "Você define ou redefine a senha de uma caixa de correio onde seu provedor lista seus endereços de e-mail. No cPanel é em Email Accounts, depois Manage. No Plesk é em Mail Accounts.",
     "appPasswordTryAnyway": "Se tiver certeza de que está certa, clique em Conectar de novo para enviar.",
     "appPasswordStepsIcloud": "A Apple chama de senha específica de app. Entre em account.apple.com, abra Sign-In and Security (Início de sessão e segurança), depois App-Specific Passwords (senhas específicas de app), e gere uma. São 16 letras minúsculas, exibidas em quatro grupos.",
-    "appPasswordStepsYahoo": "O Yahoo chama de senha de app. Abra Account Security (segurança da conta) e depois Generate app password (gerar senha de app). São 16 letras minúsculas sem espaços.",
+    "appPasswordStepsYahoo": "O Yahoo chama de senha de app. Abra Account Security (segurança da conta) e escolha Create app password (criar senha de app) em External connections (conexões externas). São 16 letras minúsculas sem espaços.",
     "appPasswordStepsZoho": "O Zoho chama de senha específica de aplicativo, na Zoho Account em Security. O acesso IMAP também precisa estar ativado nas configurações do Zoho Mail; ele vem desativado por padrão.",
     "appPasswordStepsYandex": "O Yandex chama de senha de app. Primeiro ative o IMAP e as senhas de app nas configurações do Yandex Mail, depois crie uma senha de app do tipo Mail no Yandex ID, em Security. São 16 letras minúsculas.",
     "appPasswordStepsFastmail": "O Fastmail chama de senha de app. Abra Settings, depois Privacy and Security, depois App Passwords, e crie uma com acesso a e-mail. São 16 caracteres minúsculos.",
@@ -372,19 +372,35 @@
       "outlook": "Entre com a Microsoft. Contas corporativas podem precisar de uma aprovação única da TI."
     },
     "imapLeadBody": "IMAP e SMTP conectam direto ao seu servidor de e-mail, sem tela de consentimento de terceiros no caminho. Use para uma caixa de correio do trabalho, um domínio próprio ou qualquer provedor que não esteja na lista.",
-    "googleStepsTitle": "O Google não verificou este app.",
-    "googleStepsIntro": "Se o Google exibir um aviso, pare e verifique o acesso solicitado. Cancele se não confiar no desenvolvedor ou não entender as permissões.",
-    "googleReview": "Leia as orientações do Google",
+    "googleStepsTitle": "O que o Google vai mostrar",
+    "googleStepsIntro": "O Google mostra uma tela de alerta antes de dar acesso a qualquer app que ele não revisou. Veja o que vai aparecer e como passar por ela.",
+    "googleConsentAlt": "Você verá este ícone na tela do Google, ao lado do nome MCP Emails.",
+    "googleStep1": "Escolha sua conta do Google e confira o acesso que você está concedendo.",
+    "googleStep2": "Na tela com o título “Google hasn’t verified this app” (o Google não verificou este app), escolha Advanced (avançado).",
+    "googleStep3": "Escolha “Go to MCP Emails (unsafe)” (acessar MCP Emails, não seguro) e depois Continue (continuar).",
+    "googleStepsWhy": "“Unsafe” (não seguro) é o texto padrão do Google para um desenvolvedor que ele não revisou. Não é uma conclusão sobre este app.",
     "googleStepsDuration": "Você pode revogar o acesso na sua Conta do Google. Se o acesso expirar, reconecte a caixa de entrada.",
     "gmailOauthToggle": "Prefere entrar com o Google?",
     "gmailOauthBody": "Ao entrar com o Google, você verá as permissões solicitadas. Se usar uma senha de app, o MCPEmails a armazena de forma criptografada para acessar o Gmail.",
+    "gmailOauthDataTitle": "Como o MCPEmails usa seus dados do Gmail",
+    "gmailOauthDataBody": "O MCPEmails recebe acesso para ler, redigir, enviar e organizar os e-mails desta conta do Gmail (marcadores, status de leitura, estrelas, arquivamento e lixeira). Esse acesso é usado apenas para executar o que você ou o assistente de IA que você autorizar pedir, e os recursos que você ativar, como automações, envios agendados e lembretes. Os resultados solicitados, incluindo o conteúdo dos e-mails, vão para o assistente de IA que você conectar, por exemplo o Claude ou o ChatGPT. Se a aprovação de envios estiver ativada, uma mensagem retida também é mostrada aos aprovadores por e-mail, e no Slack se o seu espaço de trabalho tiver configurado isso. Se você adicionar um webhook, os avisos de e-mail novo vão para esse endereço. Os e-mails que o seu assistente lê não são armazenados. Envios agendados, envios retidos, lembretes e o histórico de automações guardam parte de uma mensagem por tempo limitado. O MCPEmails não vende seus dados do Google e não os usa para anúncios nem para treinar modelos de IA.",
+    "gmailOauthDataPrivacy": "Leia a política de privacidade",
     "hintGeneric": "Funciona com qualquer caixa de correio que use IMAP e SMTP.",
     "hintGmail": "Exige a verificação em duas etapas ativada. Sua senha normal do Google não vai funcionar.",
     "hintIcloud": "O iCloud exige autenticação de dois fatores e uma senha específica de app. A senha da sua Conta Apple será recusada.",
-    "hintYahoo": "Use uma senha de app para o Yahoo Mail.",
-    "yahooNotice": "Algumas contas do Yahoo não oferecem mais senha de app. Se a sua não tem a opção Generate app password (gerar senha de app), ela ainda não pode ser conectada.",
+    "hintYahoo": "O Yahoo exige uma senha de app gerada. Sua senha normal do Yahoo será recusada. Ative a verificação em duas etapas primeiro e depois crie a senha de app.",
+    "yahooNotice": "Algumas contas do Yahoo não têm a opção Create app password (criar senha de app). Essas contas ainda não podem ser conectadas.",
+    "yahooMissing": {
+      "toggle": "Sem a opção Create app password (criar senha de app)?",
+      "title": "O {provider} não oferece senha de app nesta conta",
+      "body": "Há uma coisa a tentar: ative a verificação em duas etapas e recarregue a página. Se a opção continuar ausente, esta caixa de entrada ainda não pode ser conectada.",
+      "notifyBody": "Pedimos ao {provider} um login que não precisa de senha de app. O {provider} ainda não aprovou e não há data. Se for liberado, podemos enviar um único e-mail para você.",
+      "notify": "Avise-me por e-mail se for liberado",
+      "notifyDone": "Salvo. Se o login com {provider} for liberado, enviaremos um único e-mail para o endereço da sua conta MCPEmails.",
+      "notifyError": "Não foi possível salvar. Tente de novo."
+    },
     "yahooOauthButton": "Entrar com o Yahoo",
-    "hintZoho": "Verifique o acesso IMAP no Zoho Mail. Ele depende do plano e das políticas do administrador. Use uma senha de app para autenticação em dois fatores ou SAML.",
+    "hintZoho": "Ative o acesso IMAP no Zoho primeiro: Settings → Mail Accounts → IMAP Access vem desativado por padrão. Com a autenticação de dois fatores ativada, gere também uma senha específica de aplicativo.",
     "hintYandex": "No Yandex Mail → Settings, ative o IMAP e as senhas de app e tokens OAuth. Os dois são obrigatórios. Depois gere uma senha de app no Yandex ID.",
     "hintFastmail": "O Fastmail conecta com uma senha de app gerada. Sua senha normal do Fastmail será recusada.",
     "zohoAccountTypeLabel": "Tipo de conta",
@@ -519,7 +535,7 @@
       },
       "gmx": {
         "imap": "O {provider} vem com o acesso POP3 e IMAP desativado por padrão. Ative em E-Mail-Einstellungen, depois POP3/IMAP.",
-        "twoFactor": "Com a autenticação de dois fatores ativada, use uma senha de app em vez da sua senha normal."
+        "twoFactor": "Se o IMAP já estiver ativado, crie uma senha de app em Account verwalten, Login & Sicherheit, e use essa em vez da sua senha normal. Tente isso mesmo com a autenticação de dois fatores desativada."
       },
       "zoho": {
         "imap": "Ative o acesso IMAP no Zoho Mail em Settings, Mail Accounts, IMAP Access.",
@@ -566,12 +582,12 @@
       },
       "outlookConsent": {
         "line1": "A Microsoft vai mostrar uma tela de consentimento listando o que o MCPEmails pode fazer: ler e alterar e-mails, enviar e-mails e permanecer conectado.",
-        "line2": "Confira a conta e as permissões solicitadas. Aprove apenas se concordar.",
+        "line2": "Aceite para conectar. Você digita sua senha da Microsoft só na página da Microsoft.",
         "line3": "Uma conta corporativa pode pedir aprovação do administrador. Se pedir, volte aqui e gere o link para o admin."
       },
       "outlookCancelled": {
         "title": "Você cancelou na página da Microsoft",
-        "body": "Nenhuma conta foi conectada. Confira a conta e as permissões solicitadas. Aprove apenas se concordar.",
+        "body": "Nada foi conectado. Para conectar sua caixa de entrada do Outlook, aceite a tela de consentimento quando a Microsoft mostrá-la.",
         "tryAgain": "Tentar de novo",
         "adminBody": "Está usando uma conta corporativa ou de estudante? Se a Microsoft informou que você precisa da aprovação do administrador, o admin de TI precisa aprovar o MCPEmails uma vez. Envie o link de aprovação para ele.",
         "adminAction": "Obter o link para a TI"
@@ -633,6 +649,7 @@
       "imap": "Nas configurações de e-mail do {provider}, ative o acesso IMAP para apps de e-mail.",
       "appPassword": "Crie uma senha de app e cole abaixo. Sua senha normal do {provider} não vai funcionar.",
       "appPasswordIfTwoStep": "Use sua senha do {provider}. Se a autenticação de dois fatores estiver ativada, crie uma senha de app e use essa.",
+      "appPasswordIfRefused": "Use sua senha do {provider}. Se ela for recusada, ou a autenticação de dois fatores estiver ativada, crie uma senha de app em Account verwalten, Login & Sicherheit, e use essa.",
       "code": "Cole o código de autorização que o {provider} mostra. Sua senha de login não vai funcionar.",
       "mailboxPassword": "Use a senha deste endereço de e-mail, definida em Email na sua conta do {provider}. Não é a senha que você usa para entrar no {provider}.",
       "tOnline": "Use a senha separada para programas de e-mail, criada no Telekom E-Mail Center. Sua senha de login da Telekom não vai funcionar.",

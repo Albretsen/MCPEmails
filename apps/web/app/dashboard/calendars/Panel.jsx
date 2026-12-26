@@ -2,7 +2,7 @@
 import {BusyLabel,HoldDisconnect,RefreshButton,SaveMark} from '../AccessFeedback';
 import { managementCopy } from './management-copy.mjs';
 import { calendarBatch } from './calendar-batch.mjs';
-import { useRef, useState, useTransition } from 'react';
+import { useEffect, useRef, useState, useTransition } from 'react';
 import { useFormStatus } from 'react-dom';
 import { useAppLocale } from '../../../components/i18n/AppLocaleProvider';
 import { calendarCopy } from './copy.mjs';
@@ -124,12 +124,18 @@ export default function Panel({refresh, pending = [], keys, connections, review,
   const ready = operator && connections.some(c => label(c) && !c.disabled && Object.keys(c.calendar_grants).length);
   const setup = operator && (providers.length > 0 || googleComingSoon);
   const selection = current && calendars;
+  useEffect(() => {
+    if (!configure || status !== 'connected' || !window.BroadcastChannel) return;
+    const channel = new window.BroadcastChannel('mcpemails-calendar-connected');
+    channel.postMessage('connected');
+    channel.close();
+  }, [configure, status]);
   const visible = c => connections.length < 4 || matches(query, c.account, label(c), providerName(c));
   return <main className="page calendar-manager"><div className="calendar-main">
     <header className="page-header">
       <div className="grow">
         <h1 className="page-title">{t.title}</h1>
-        <div className="page-sub">{t.intro}</div>
+        <div className="page-sub">{writes ? t.intro : t.guide.calendarConsent}</div>
       </div>
       <div className="calendar-actions">
         <CalendarHelp locale={locale} t={t} providers={providers} writes={writes} ready={ready && !review && !selection}/>

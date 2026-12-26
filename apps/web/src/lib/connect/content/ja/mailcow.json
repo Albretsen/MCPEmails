@@ -43,8 +43,8 @@
       "p": "mailcow UIで「構成」、次に「メールボックス」を開きます。アドレスが有効であることを確認し、パスワードがわからなければそこで新しいものを設定します。その後、MCPEmailsで受信トレイを追加します。IMAP / SMTPを選び、MAILCOW_HOSTNAMEのホストとメールボックスの認証情報を入力してください。"
     },
     {
-      "h": "MCP URLをAIに貼り付ける",
-      "p": "https://mcpemails.com/api/mcpをClaude、Cursor、ChatGPTに貼り付けて認可すれば、エージェントがその受信トレイを使えるようになります。"
+      "h": "アクセスを確認する",
+      "p": "ChatGPT では Any Mailbox を選びます。Claude では https://mcpemails.com/api/mcp をカスタムコネクタとして追加します。最初は読み取り専用にして、どのメールボックスにアクセスできるか聞いてみましょう。"
     }
   ],
   "gotchas": [

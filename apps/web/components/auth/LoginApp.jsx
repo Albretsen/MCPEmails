@@ -1,8 +1,7 @@
 'use client';
 
+import { safeReturnPath } from '@/lib/auth/safe-path.mjs';
 import { reportConnectorStep } from '@/lib/experiments/chatgpt-client';
-import { ConnectorEntry } from './ConnectorProgress';
-
 import { connectorFragment } from '@/lib/auth/connector-return.mjs';
 import Wordmark from '../Wordmark';
 import { useEffect, useState } from 'react';
@@ -58,13 +57,8 @@ export function LoginApp({ redirectTo = null, connectProvider = null, initialMod
   }, [connectProvider]);
 
   function getSafeRedirect() {
-    const redirect = redirectTo;
-    return redirect && redirect.startsWith('/') && !redirect.startsWith('//') && !redirect.startsWith('/\\')
-      ? redirect
-      : null;
+    return safeReturnPath(redirectTo);
   }
-
-  const fromConnector = getSafeRedirect()?.startsWith('/authorize?');
 
   function signupHref() {
     const redirect = getSafeRedirect();
@@ -314,15 +308,14 @@ export function LoginApp({ redirectTo = null, connectProvider = null, initialMod
     <div className="auth-shell auth-entry">
       <ThemeBtn />
       <div className="auth-wrap">
-        <a className="auth-back" href={fromConnector ? signupHref() : localizedHref(locale, '/')}>
+        <a className="auth-back" href={localizedHref(locale, '/')}>
           <MIcon name="arrow" size={14} color="currentColor" strokeWidth={2} />
-          {t(fromConnector ? 'signup.title' : 'shared.backToHome')}
+          {t('shared.backToHome')}
         </a>
 
         <div className="auth-brand">
           <Wordmark />
         </div>
-        <ConnectorEntry redirectTo={redirectTo} />
 
         {/* ── Full-page loading (password submit or magic link sending) ──── */}
         {isSubmitting && (

@@ -43,8 +43,8 @@
       "p": "Dans l'interface mailcow, ouvrez Configuration puis Mailboxes. Vérifiez que l'adresse est active et, si vous ne connaissez pas son mot de passe, définissez-en un nouveau à cet endroit. Ajoutez ensuite la boîte dans MCPEmails : choisissez IMAP / SMTP, saisissez le serveur MAILCOW_HOSTNAME et les identifiants de la boîte."
     },
     {
-      "h": "Collez l'URL MCP dans votre IA",
-      "p": "Ajoutez https://mcpemails.com/api/mcp dans Claude, Cursor ou ChatGPT, autorisez l'accès, et votre agent dispose de la boîte."
+      "h": "Tester l’accès",
+      "p": "Dans ChatGPT, choisissez Any Mailbox. Dans Claude, ajoutez https://mcpemails.com/api/mcp comme connecteur personnalisé. Accordez un accès en lecture seule et demandez quelles boîtes sont accessibles."
     }
   ],
   "gotchas": [

@@ -100,6 +100,9 @@ test('early access checks the active member, product and rollout on every use', 
   assert.equal(await canConnect({...ctx,owner:{...owner,workspace_id:'b'}},'calendar','google'),false);
   assert.equal(await canConnect({...ctx,rollout:{calendar:()=>false}},'calendar','google'),false);
   assert.equal(await canConnect(null,'calendar','google'),false);
+  const released={calendar:()=>true,contact:()=>true,googleApproved:true};
+  assert.equal(await canConnect({...ctx,rollout:released},'contacts','google'),true);
+  assert.equal(await canConnect({...ctx,rollout:{...released,contact:()=>false}},'contacts','google'),false);
   assert.equal(await canConnect(ctx,'calendar','graph'),true);
   assert.equal(rows.size,1);
 });
@@ -182,7 +185,7 @@ test('read-only rollout offers no writes, and contacts select only enabled provi
 });
 
 test('all dashboard locales provide complete setup and chat guidance', () => {
-  for (const locale of ['nb','es','fr','de']) {
+  for (const locale of ['nb','es','fr','de','zh']) {
     const labels = connectionCopy(locale);
     assert.deepEqual(Object.keys(labels),Object.keys(connectionCopy('en')));
     for (const value of Object.values(labels)) assert.ok(value.trim() && !/[<—]/.test(value));
@@ -213,7 +216,7 @@ test('privacy guide follows available providers, workspace write status and the 
   assert.match(guide().textContent,/6 connections.*50 matches/);
   assert.match(guide().textContent,/CardDAV/);
   assert.doesNotMatch(guide().textContent,/Google|Outlook|Proposals per key|encrypts each proposal|calendar name/);
-  for (const locale of ['nb','es','fr','de']) {
+  for (const locale of ['nb','es','fr','de','zh']) {
     const labels = guideCopy(locale);
     assert.deepEqual(Object.keys(labels),Object.keys(guideCopy('en')));
     for (const value of Object.values(labels)) assert.ok(value.trim() && !/[<—]/.test(value));
@@ -288,6 +291,7 @@ test('CardDAV asks for an explicit server and clears credentials on server or ke
     field(name).value = value;
     field(name).dispatchEvent(new window.Event('change',{bubbles:true}));
   });
+  await select('key','k');
   assert.equal(field('host').value,'');
   assert.equal(field('password'),null);
   await select('host','contacts.icloud.com');
@@ -313,6 +317,10 @@ test('address book opt-ins reset with the key and snapshot imports cannot reques
     field(name).dispatchEvent(new window.Event('change',{bubbles:true}));
   });
   const choose=(name,value)=>flush(()=>view.container.querySelector('[name="'+name+'"][value="'+value+'"]').click());
+  assert.equal(field('key').value,'');
+  assert.equal(field('key').required,true);
+  assert.equal(view.container.querySelector('button[type=submit]').disabled,true);
+  await change('key','k');
   await choose('provider','graph');
   assert.equal(field('write'),null);
   for (const name of ['directory','orgContacts','folders']) assert.equal(field(name).checked,false);
@@ -460,6 +468,16 @@ test('a Graph move compares old and new times in the same requested zone',async 
   assert.match(after.textContent,/11:00:00 AM GMT\+1/);
 });
 
+test('a cancellation shows the event in its own time zone',async t=>{
+  const {default:Review}=await import('./Review.jsx');
+  const {calendarCopy}=await import('./copy.mjs');
+  const plan={calendar:'Demo',action:'cancel',args:{},
+    before:{start:'2026-12-30T14:00:00Z',end:'2026-12-30T14:30:00Z',time_zone:'Europe/Oslo'}};
+  const view=await mount(h(Review,{target:connection,locale:'en',keyLabel:'QA',t:calendarCopy('en'),review:{id:'cancel',plan}}));
+  t.after(view.unmount);
+  assert.match(view.container.querySelector('dl').textContent,/3:00:00 PM GMT\+1/);
+});
+
 test('one key needs no picker and refresh keeps its name while busy',async t=>{
   let finish;
   const refresh=()=>new Promise(resolve=>{finish=resolve;});
@@ -544,20 +562,24 @@ test('contacts consent tracks selected extra sources and separates dashboard edi
   const click=selector=>flush(()=>root.querySelector(selector).click());
   assert.match(root.textContent,/share matching names and email addresses/);
   assert.match(root.textContent,/encrypted credentials for continued access/);
+  // Google asks for saved contacts only, so it offers no extra sources.
+  assert.equal(root.querySelector('[name="directory"], [name="other"]'),null);
+  assert.doesNotMatch(root.textContent,/Google Other Contacts|provider receives your query/);
+  await click('[name="provider"][value="graph"]');
   assert.match(root.textContent,/provider receives your query/);
-  assert.match(root.textContent,/Google Other Contacts/);
   assert.doesNotMatch(root.textContent,/Dashboard edits|additional sources you select/);
   await click('[name="mode"][value="edit"]');
   assert.match(root.textContent,/Dashboard edits directly create, change or delete/);
   assert.match(root.textContent,/requires approval here and confirmation in chat/);
   assert.match(root.textContent,/Deletion removes the entire contact/);
   await click('[name="directory"]');
-  await click('[name="other"]');
+  await click('[name="folders"]');
   assert.match(root.textContent,/additional sources you select are read-only/);
   const form=new window.FormData(root.querySelector('form'));
-  for(const name of ['directory','other','write'])assert.equal(form.get(name),'on');
-  await click('[name="provider"][value="graph"]');
+  for(const name of ['directory','folders','write'])assert.equal(form.get(name),'on');
+  await click('[name="provider"][value="google"]');
   assert.doesNotMatch(root.textContent,/Google Other Contacts|Dashboard edits|additional sources you select/);
+  await click('[name="provider"][value="graph"]');
   assert.equal(root.querySelector('[name="directory"]').checked,false);
 });
 
@@ -637,7 +659,7 @@ test('write pause keeps discovery, per-calendar downgrades and revocation usable
 
 test('calendar help describes notification rules for the configured host',async()=>{
   const {guideCopy} = await import('./access-guide.mjs');
-  for (const lang of ['en','nb','fr','es','de']) {
+  for (const lang of ['en','nb','fr','es','de','zh']) {
     const production = guideCopy(lang,'https://mcpemails.com');
     assert.match(production.writes,/Outlook/);
     assert.notEqual(production.writes,guideCopy(lang,'https://staging.mcpemails.com').writes);
@@ -668,4 +690,48 @@ test('Outlook settings offer read-only renewal during a pause only after removin
   assert.match(button.textContent,/Switch to read only/);
   assert.equal(button.form.querySelector('[name=revision]').value,connection.grant_revision);
   assert.equal(root.querySelector('[value=upgrade]'),null);
+});
+
+test('calendar setup with multiple keys requires an explicit choice and never switches silently',async t=>{
+  const second={id:'b',label:'Second'};
+  const render=items=>h(Calendars,{...props,keys:items,connections:[],writes:false});
+  const view=await mount(render([...keys,second]));
+  t.after(view.unmount);
+  const root=view.container;
+  await flush(()=>root.querySelector('button[value="graph"]').click());
+  const key=root.querySelector('select[name=key]');
+  const signIn=root.querySelector('fieldset .btn-primary');
+  assert.equal(key.value,'');
+  assert.equal(signIn.disabled,true);
+  assert.doesNotMatch(root.textContent,/Changes to events always/);
+  await flush(()=>{key.value='b';key.dispatchEvent(new win.Event('change',{bubbles:true}));});
+  assert.equal(signIn.disabled,false);
+  assert.equal(root.querySelector('.access-key').textContent,'Second');
+  await view.update(render(keys));
+  assert.equal(key.value,'');
+  assert.equal(signIn.disabled,true);
+});
+
+test('read-only rollout explains contact editing without asking for broader scopes',async t=>{
+  const view=await mount(h(Contacts,{view:'setup',keys,providers:['graph'],connections:[],contactWrites:false}));
+  t.after(view.unmount);
+  assert.match(view.container.textContent,/Contact editing is unavailable/);
+  assert.doesNotMatch(view.container.textContent,/manage:contacts/);
+});
+
+test('successful OAuth callback notifies the original calendar tab even after early focus',async t=>{
+  const channels=new Set();
+  class Channel {
+    constructor(name){this.name=name;channels.add(this);}
+    postMessage(data){for(const c of channels)if(c!==this && c.name===this.name)c.onmessage?.({data});}
+    close(){channels.delete(this);}
+  }
+  win.BroadcastChannel=Channel;
+  t.after(()=>{delete win.BroadcastChannel;});
+  const refresh=t.mock.fn();
+  const opener=await mount(h(Calendars,{...props,connections:[],refresh}));
+  t.after(opener.unmount);
+  const callback=await mount(h(Calendars,{...props,configure:'c',status:'connected'}));
+  t.after(callback.unmount);
+  assert.equal(refresh.mock.callCount(),1);
 });

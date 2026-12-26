@@ -718,6 +718,26 @@ export class FakeImapServer {
       return ok("CREATE completed");
     }
 
+    // DELETE, RENAME and UID EXPUNGE, for trash-needs-delete-permission.test.ts.
+    // A deleted mailbox takes its messages with it, as on a real server.
+    if (verb === "DELETE" || verb === "RENAME") {
+      const from = takeArgument(command.slice(7));
+      const box = this.#mailbox(decodeModifiedUtf7(from.value));
+      if (!box) return `${tag} NO [NONEXISTENT] No such mailbox${CRLF}`;
+      if (verb === "DELETE") this.mailboxes.splice(this.mailboxes.indexOf(box), 1);
+      else box.name = decodeModifiedUtf7(takeArgument(from.rest).value);
+      return ok(`${verb} completed`);
+    }
+    const expunge = /^UID EXPUNGE (\S+)$/i.exec(command);
+    if (expunge) {
+      const selected = this.#selected;
+      if (!selected) return `${tag} BAD No mailbox selected${CRLF}`;
+      const doomed = new Set(parseSet(expunge[1], selected.uids[selected.uids.length - 1] ?? 0));
+      selected.mailbox.messages = selected.mailbox.messages
+        .filter((m) => !(doomed.has(m.uid) && m.flags.includes("\\Deleted")));
+      return ok("EXPUNGE completed");
+    }
+
     // UID MOVE (RFC 6851) with COPYUID (RFC 4315), added for client-api's
     // move / archive / delete tests; no mcp-server test sends it. A server
     // built with `uidplus: false` moves the same way and reports no COPYUID.

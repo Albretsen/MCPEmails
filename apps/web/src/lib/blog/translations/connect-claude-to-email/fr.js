@@ -22,11 +22,11 @@ Consultez les guides sur les [comptes Microsoft 365 dans Claude](/blog/multiple-
 
 - De **Claude** sur le web (claude.ai) ou dans Claude Desktop. Tous les forfaits Claude peuvent ajouter des connecteurs personnalisés : Free en autorise un, Pro et Max n'ont pas de limite.
 - D'un compte gratuit **MCPEmails** : [créez-le ici](/signup).
-- D'une boîte e-mail. Outlook se connecte avec la connexion Microsoft. Gmail, iCloud, Fastmail (ou en se connectant avec Fastmail), Yahoo, Zoho et la plupart des autres fournisseurs utilisent un mot de passe spécifique à l'application.
+- D'une boîte e-mail. Outlook se connecte avec la connexion Microsoft. Gmail, iCloud, Fastmail (ou en se connectant avec Fastmail), Yahoo, Zoho (ou en se connectant avec Zoho) et la plupart des autres fournisseurs utilisent un mot de passe spécifique à l'application.
 
 ## Étape 1 : Connectez votre boîte à MCPEmails
 
-Dans le tableau de bord MCPEmails, ouvrez **Inboxes → Connect Inbox**, puis choisissez votre fournisseur.
+Dans le tableau de bord MCPEmails, ouvrez **Boîtes → Connecter la boîte**, puis choisissez votre fournisseur.
 
 ### Gmail et Google Workspace
 
@@ -50,7 +50,7 @@ Outlook se connecte avec la connexion Microsoft, pas avec un mot de passe d'appl
 
 ### Yahoo, Zoho, Yandex et IMAP personnalisé
 
-Créez un mot de passe d'application, choisissez **IMAP**, puis saisissez l'adresse et le mot de passe. Les réglages courants sont détectés automatiquement ; un domaine personnalisé peut nécessiter l'hôte, le port et le mode de sécurité IMAP/SMTP indiqués par le fournisseur. Les réglages de chacun figurent sur les pages [Yahoo Mail](/connect/yahoo), [Zoho Mail](/connect/zoho), [Yandex Mail](/connect/yandex) et [IMAP personnalisé](/connect/imap). Vous pouvez aussi parcourir [tous les fournisseurs pris en charge](/connect).
+Yahoo, Zoho et Yandex ont chacun leur carte : créez un mot de passe d'application chez le fournisseur, choisissez sa carte, puis saisissez l'adresse et le mot de passe. Zoho propose aussi **Se connecter avec Zoho**. Pour tout autre hébergeur, choisissez **IMAP**. Les réglages courants sont détectés automatiquement ; un domaine personnalisé peut nécessiter l'hôte, le port et le mode de sécurité IMAP/SMTP indiqués par le fournisseur. Les réglages de chacun figurent sur les pages [Yahoo Mail](/connect/yahoo), [Zoho Mail](/connect/zoho), [Yandex Mail](/connect/yandex) et [IMAP personnalisé](/connect/imap). Vous pouvez aussi parcourir [tous les fournisseurs pris en charge](/connect).
 
 Vous pouvez connecter plusieurs boîtes. Claude les découvre avec \`inbox_list\`, vous n'avez donc pas à coller des identifiants de boîte dans un prompt.
 
@@ -115,9 +115,9 @@ Si le problème persiste, consultez la [matrice des fournisseurs](/docs/provider
 
 Oui, à condition de n'accorder que l'accès nécessaire et de garder une personne impliquée pour les actions sortantes.
 
-- **Les e-mails ne sont pas stockés.** MCPEmails récupère le contenu des messages en direct à chaque appel et le supprime après la livraison. L'identifiant chiffré nécessaire pour se reconnecter à votre fournisseur est la seule donnée de boîte conservée.
+- **Les e-mails ne sont pas stockés.** MCPEmails récupère le contenu des messages en direct à chaque appel et le supprime après la livraison. Ce qu'il conserve : l'identifiant chiffré nécessaire pour se reconnecter à votre fournisseur, ainsi que ce dont a besoin une fonction que vous utilisez, par exemple un message programmé ou un envoi en attente d'approbation.
 - **Votre fournisseur garde le contrôle de l'authentification.** Outlook utilise OAuth, donc MCPEmails ne voit jamais votre mot de passe Microsoft. Pour Gmail et les autres fournisseurs à mot de passe d'application, ce mot de passe est un identifiant distinct, pas celui de votre compte, et vous pouvez le révoquer à tout moment.
-- **Les scopes sont explicites.** Accordez un accès en lecture seule si Claude ne doit jamais envoyer. Ajoutez l'envoi uniquement lorsque nécessaire et révoquez-le à tout moment.
+- **Les scopes sont explicites.** Accordez un accès en lecture seule si Claude ne doit jamais envoyer. Ajoutez l'envoi uniquement lorsque nécessaire et révoquez l’un ou l’autre de ces accès à tout moment.
 
 Traitez le corps de chaque e-mail comme une entrée non fiable. Demandez à Claude de rédiger avant d'envoyer, relisez les messages externes et ne laissez pas des instructions présentes dans un e-mail remplacer votre intention. Le [guide de sécurité de l'accès e-mail](/blog/is-it-safe-to-give-ai-agent-email-access) détaille le modèle de menace.
 
@@ -133,7 +133,7 @@ Non, pas pour le flux de connecteur OAuth de Claude. Collez l'URL de l'endpoint 
 Oui, si vous accordez \`send:email\`. Commencez avec un accès en lecture seule, ou demandez d'abord des brouillons si vous souhaitez une relecture humaine.
 
 **MCPEmails stocke-t-il ma boîte de réception ?**  
-Non. Les messages sont lus en direct chez votre fournisseur puis supprimés. MCPEmails ne conserve que l'identifiant chiffré nécessaire à ces requêtes en direct.
+Non. Les messages sont lus en direct chez votre fournisseur puis supprimés. MCPEmails conserve l'identifiant chiffré nécessaire à ces requêtes en direct, ainsi que ce dont a besoin une fonction que vous utilisez, par exemple un message programmé ou un envoi en attente d'approbation.
 
 ## Étape suivante
 

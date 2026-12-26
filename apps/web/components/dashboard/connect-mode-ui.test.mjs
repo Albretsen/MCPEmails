@@ -260,25 +260,6 @@ test('reconnect: a send-and-receive inbox keeps both halves locked', async (t) =
   assert.equal(q(view, 'cm-smtp-port').disabled, true);
 });
 
-test('reconnect only warns on cancel after a change to stored settings or credentials', async t => {
-  let closed = 0;
-  const view = await mount(createElement(AppLocaleProvider, null, createElement(ToastProvider, null,
-    createElement(ConnectModal, {
-      reconnect: storedInbox('both'), onClose: () => { closed++; }, onConnect: () => {},
-      preselect: null, atInboxLimit: false, planName: 'Free', inboxCount: 0, maxInboxes: null,
-      stripePrices: null, businessShaped: false,
-    }))));
-  t.after(() => view.unmount());
-  await waitFor(() => q(view, 'cm-password'), { message: 'the reconnect password field' });
-  const cancel = buttonNamed(view, chrome.connect.cancel);
-  await flush(() => cancel.click());
-  assert.equal(closed, 1);
-  await type(q(view, 'cm-password'), 'a-typed-secret');
-  await flush(() => cancel.click());
-  assert.equal(closed, 1);
-  assert.ok(view.container.textContent.includes(chrome.connect.discardTitle));
-});
-
 test('reconnect: its own short view, the inbox in a card and only the password on screen', async (t) => {
   const { view, requests } = await (async () => {
     const opened = { requests: [] };
@@ -379,20 +360,4 @@ test('a paid connection waits for approval and cancel keeps the credentials form
   await submit(view);
   await flush(async () => buttonNamed(view, 'Connect and pay $26.15').click());
   assert.deepEqual(requests, [undefined, undefined, 'approved']);
-});
-
-test('Google sign-in explains the warning and links to Google without advising a bypass', async t => {
-  const view = await mount(createElement(AppLocaleProvider, null, createElement(ToastProvider, null,
-    createElement(ConnectModal, {
-      reconnect: null, onClose: () => {}, onConnect: () => {}, preselect: { card: 'gmail' },
-      gmailOauthAllowed: true, atInboxLimit: false, planName: 'Pro', inboxCount: 0, maxInboxes: null,
-      stripePrices: null, businessShaped: false,
-    }))));
-  t.after(() => view.unmount());
-  const toggle = buttonNamed(view, chrome.connect.gmailOauthToggle);
-  assert.ok(toggle);
-  await flush(() => toggle.click());
-  assert.match(view.container.textContent, /stop and review the requested access/);
-  assert.doesNotMatch(view.container.textContent, /choose advanced|\(unsafe\)|click past/i);
-  assert.ok(view.container.querySelector('a[href="https://support.google.com/accounts/answer/14013600"]'));
 });

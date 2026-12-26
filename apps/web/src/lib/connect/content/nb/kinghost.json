@@ -42,8 +42,8 @@
       "p": "Velg IMAP / SMTP og skriv inn hele adressen sammen med passordet som er satt på den postkassen i KingHost-panelet, ikke KingHost-kundeinnloggingen din. Den innkommende verten <code>imap.kinghost.net</code> og den utgående verten <code>smtpi.kinghost.net</code> er forhåndsutfylt og ble bekreftet via en direkte TLS-tilkobling. På et forhandlerdomene bytter du dem ut med <code>imap.uni5.net</code> og <code>smtpi.uni5.net</code>."
     },
     {
-      "h": "Lim MCP-URL-en inn i AI-klienten",
-      "p": "Lim https://mcpemails.com/api/mcp inn i Claude, Cursor eller ChatGPT, autoriser, så kan agenten lese, søke, sende, svare, videresende, planlegge og organisere KingHost-postkassen."
+      "h": "Test tilgangen",
+      "p": "Velg Any Mailbox i ChatGPT. I Claude legger du til https://mcpemails.com/api/mcp som en egendefinert kobling. Gi bare lesetilgang først, og spør hvilke innbokser som er tilgjengelige."
     }
   ],
   "gotchas": [

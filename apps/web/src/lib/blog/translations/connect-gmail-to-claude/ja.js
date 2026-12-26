@@ -4,7 +4,7 @@ const translation = {
     'Claude標準のGmailコネクタは、Claude内で1つのGmailアカウントを扱えます。Outlook、IMAP、複数の受信トレイ、他のAIアプリも必要なら、アプリ パスワードとURL1つで、GmailをMCP経由で2分でClaudeと連携できます。',
   coverAlt:
     'ClaudeとGmailをMCP経由で2分で連携する方法：Googleのアプリ パスワード、エンドポイントURL1つ、メールは保存されない',
-  content: `Claudeには独自のGmailコネクタがあります。Claude内で1つのGmailアカウントを使えれば十分なら、Claudeのコネクタ設定でそれをオンにするだけで完了です。MCPEmailsが役立つのは、それ以上が必要なときです。Gmailに加えてOutlook、iCloud、Yahoo、任意のIMAPメールボックスを使いたい、1つのチャットで複数の受信トレイを扱いたい、同じ受信トレイをChatGPT、Cursor、その他のMCPアプリでも使いたい、といった場合です。このガイドの残りの部分では、その設定を行います。
+  content: `Claudeには独自のGmailコネクタがあります。Claude内でGmailを使えれば十分なら、Claudeのコネクタ設定でそれをオンにするだけで完了です。2026年12月16日からは、同じコネクタで**Add another account**（別のアカウントを追加）を選ぶと2つ目のGmailアカウントも追加できます。[Anthropicが個人向けのFree、Pro、Maxプランを対象に挙げている](https://claude.com/changelog/connect-multiple-google-accounts)ベータ機能です。MCPEmailsが役立つのは、それ以上が必要なときです。Gmailに加えてOutlook、iCloud、Yahoo、任意のIMAPメールボックスを同じチャットで使いたい、同じ受信トレイをChatGPT、Cursor、その他のMCPアプリでも使いたい、といった場合です。このガイドの残りの部分では、その設定を行います。
 
 MCPEmails経由でGmailをClaudeと連携するには、2つのことを行います。MCPEmailsのダッシュボードでGoogleのアプリ パスワードを使ってGmailの受信トレイを一度接続し、次にClaudeのコネクタ設定にエンドポイントURLを1つ貼り付けてログインを承認します。作業はそれだけです。コードもSDKもAPIキーも不要です。所要時間は2分ほどで、Claudeがメールを保存することはありません。読み取りも送信もすべてGmailにリアルタイムでアクセスし、Claudeが受け取った時点で破棄されます。
 

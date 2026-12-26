@@ -20,8 +20,8 @@ import type Stripe from 'stripe';
  * names. Those names still live once, in English, on the Stripe Product, and
  * the copy in checkout-core.ts is written knowing that.
  *
- * zh is left out on purpose: it is a frozen locale (locale-policy.mjs), and
- * nobody has written its deck. Adding a locale here means writing both decks
+ * Simplified Chinese followed on 2026-12-26 ('zh' is Stripe's code for it).
+ * Adding a locale here means writing both decks
  * (subscription and pass) in checkout-core.ts, confirming its /cancel and
  * /withdrawal pages exist, and extending the tests in checkout-core.test.ts.
  *
@@ -38,6 +38,7 @@ export const CHECKOUT_LOCALES = {
   it: 'it',
   ko: 'ko',
   nb: 'nb',
+  zh: 'zh',
 } as const satisfies Record<string, Stripe.Checkout.SessionCreateParams.Locale>;
 
 /** A site locale the hosted page has copy for. */

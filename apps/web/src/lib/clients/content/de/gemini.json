@@ -66,7 +66,7 @@
   ],
   "limits": [
     "Anfragen werden je Schlüssel in Minuten-, Stunden- und Tagesfenstern begrenzt, die nach Ihrem Tarif bemessen sind. Ein 429 trägt Retry-After.",
-    "Der Server arbeitet rein nach Anfrage und Antwort. Es gibt keine Webhooks und keine vom Server ausgelösten Ereignisse, neue E-Mails wecken Ihren Agenten also nie von selbst. Um auf eingehende E-Mails zu reagieren, fragen Sie in festen Abständen ab.",
+    "Die MCP-Verbindung arbeitet rein nach Anfrage und Antwort. Sie schickt neue E-Mails nie von sich aus in die App, neue E-Mails wecken Ihren Agenten also nie von selbst. Um auf eingehende E-Mails zu reagieren, fragen Sie in festen Abständen ab oder starten Sie in Pro und Business per Webhook einen Workflow oder ein Skript.",
     "E-Mails werden bei jedem Aufruf live von Ihrem Anbieter abgerufen und nie gespeichert. Gespeichert wird nur das verschlüsselte OAuth-Token oder App-Passwort. Ein widerrufenes Token oder ein geändertes Postfachpasswort beendet den Zugriff deshalb sofort."
   ],
   "faq": [
@@ -88,7 +88,7 @@
     },
     {
       "q": "Welche E-Mail-Konten kann Gemini auf diese Weise nutzen?",
-      "a": "Outlook.com und Microsoft 365 über „Mit Microsoft anmelden“; Gmail, iCloud, Fastmail (oder per Fastmail-Anmeldung), Yahoo, Zoho und Yandex mit einem App-Passwort; und jedes andere Postfach, das IMAP und SMTP anbietet. Jedes Postfach, das Sie mit MCPEmails verbinden, steht Gemini über denselben Konnektor zur Verfügung, begrenzt auf die Postfächer, die Sie bei der Anmeldung gewählt haben."
+      "a": "Outlook.com und Microsoft 365 über „Mit Microsoft anmelden“; Gmail, iCloud, Yahoo und Yandex mit einem App-Passwort; Fastmail und Zoho mit ihrer eigenen Anmeldung oder einem App-Passwort; und jedes andere Postfach, das IMAP und SMTP anbietet. Jedes Postfach, das Sie mit MCPEmails verbinden, steht Gemini über denselben Konnektor zur Verfügung, begrenzt auf die Postfächer, die Sie bei der Anmeldung gewählt haben."
     },
     {
       "q": "Brauche ich einen API-Schlüssel oder ein Google-Cloud-Projekt?",

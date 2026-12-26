@@ -29,7 +29,7 @@ Quatro decisões de projeto fazem o trabalho pesado. São o motivo de eu confiar
 
 ### O e-mail é buscado ao vivo e nunca armazenado
 
-Cada chamada de ferramenta chega ao seu provedor em tempo real: IMAP/SMTP para Gmail, iCloud, Fastmail e os demais, ou Microsoft Graph para o Outlook. Corpos, assuntos e anexos são entregues ao agente e descartados na hora. Nada é colocado em cache, indexado ou arquivado. A única coisa persistida por caixa é a credencial necessária para a próxima chamada. Se você quer a versão longa de por que isso importa, leia [por que "o e-mail nunca é armazenado" importa](/blog/why-email-never-stored-matters).
+Cada chamada de ferramenta chega ao seu provedor em tempo real: IMAP/SMTP para Gmail, iCloud, Fastmail e os demais, ou Microsoft Graph para o Outlook. Corpos, assuntos e anexos são entregues ao agente e descartados na hora. Os e-mails que o seu agente lê não são colocados em cache, indexados nem arquivados. O que fica guardado é a credencial criptografada de cada caixa, além do que um recurso que você ativa precisa, como um e-mail agendado ou um envio aguardando a sua aprovação. Se você quer a versão longa de por que isso importa, leia [por que "o e-mail nunca é armazenado" importa](/blog/why-email-never-stored-matters).
 
 ### As credenciais são criptografadas com AES-256-GCM em repouso
 
@@ -50,10 +50,10 @@ Um punhado de ferramentas consolidadas, baseadas em ações, cobre toda a superf
 - \`inbox_list\`: descobre as contas conectadas e suas capacidades
 - \`email_read\` (ação \`list\`): paginado, do mais recente para o mais antigo, por caixa
 - \`email_read\` (ação \`read\`): texto simples processado, HTML sanitizado opcional, anexos opcionais
-- \`email_read\` (ação \`search\`): sintaxe nativa do provedor (operadores do Gmail, KQL do Outlook, busca textual do IMAP)
-- \`email_compose\` (ação \`send\`): redige com CC/CCO, HTML e anexos de até 10 MB no total
+- \`email_read\` (ação \`search\`): campos estruturados (remetente, assunto, datas, não lidas), traduzidos para a pesquisa própria de cada provedor
+- \`email_compose\` (ação \`send\`): redige com CC/CCO, HTML e anexos de até 15 MB no total
 - \`email_compose\` (ação \`reply\`): o mesmo, e define os cabeçalhos de encadeamento (In-Reply-To, References) por você
-- \`email_organize\`: mover, excluir, sinalizar ou arquivar (uma ação por chamada)
+- \`email_organize\`: mover, copiar, sinalizar ou arquivar (uma ação por chamada)
 
 Uma coisa que vale saber logo de cara: as ferramentas em si funcionam por **requisição e resposta**. O servidor responde quando o agente pergunta, e o jeito mais simples de reagir a e-mails novos é consultar em uma rotina, por exemplo \`email_read\` (ação \`list\`) com \`unread: true\`. Se você prefere ser avisado, os espaços de trabalho Pro e Business podem adicionar um webhook em **Chaves de API** no painel: o MCPEmails então faz um POST assinado para a sua URL quando chega e-mail novo, com os IDs das mensagens, que o agente abre com \`email_read\`. O [guia para construir uma resposta automática](/blog/build-email-auto-responder-mcp-agent) mostra os dois padrões.
 
@@ -80,7 +80,7 @@ Você conecta uma caixa uma vez em **Painel → Caixas de entrada → Conectar c
 
 ### Provedores com senha de app
 
-Gmail, iCloud, Fastmail, Yahoo, Zoho, Yandex e qualquer caixa IMAP genérica (inclusive e-mail de empresa na UOL Host, Locaweb, KingHost ou Hostinger) conectam com uma senha específica de app em vez de OAuth. Você gera a senha nas configurações de segurança do provedor e cola no MCPEmails. As senhas de app do Gmail vêm da sua Conta do Google, e o Google exige a verificação em duas etapas antes de criar uma. As senhas do iCloud vêm de account.apple.com; o Fastmail também aceita uma senha de app (crie uma nas configurações do Fastmail), ou **Entrar com o Fastmail** sem senha nenhuma. Todos usam o mesmo transporte IMAP/SMTP e compartilham um conjunto idêntico de recursos. O passo a passo completo está em [conectar iCloud, Fastmail ou qualquer caixa IMAP ao Claude](/blog/connect-icloud-fastmail-imap-to-claude).
+Gmail, iCloud, Fastmail, Yahoo, Zoho, Yandex e qualquer caixa IMAP genérica (inclusive e-mail de empresa na UOL Host, Locaweb, KingHost ou Hostinger) conectam com uma senha específica de app. Você gera a senha nas configurações de segurança do provedor e cola no MCPEmails. As senhas de app do Gmail vêm da sua Conta do Google, e o Google exige a verificação em duas etapas antes de criar uma. As senhas do iCloud vêm de account.apple.com; o Fastmail também aceita uma senha de app (crie uma nas configurações do Fastmail), ou **Entrar com o Fastmail** sem senha nenhuma, e o Zoho tem **Entrar com o Zoho**. Todos usam o mesmo transporte IMAP/SMTP e compartilham um conjunto idêntico de recursos. O passo a passo completo está em [conectar iCloud, Fastmail ou qualquer caixa IMAP ao Claude](/blog/connect-icloud-fastmail-imap-to-claude).
 
 ## Conectando seu cliente de IA
 
@@ -88,19 +88,19 @@ Mesmo endpoint, mesmas ferramentas, dois caminhos de entrada, dependendo de o se
 
 ### Clientes com OAuth (sem chave de API)
 
-claude.ai, Claude Desktop, Cursor e clientes parecidos conectam com OAuth 2.0 Authorization Code + PKCE e registro dinâmico de cliente (RFC 7591). No claude.ai, é **Personalizar → Conectores → Adicionar conector**, colar a URL do endpoint MCP, clicar em Conectar, entrar na sua conta do MCPEmails e aprovar. Os tokens ficam limitados exatamente ao que você aprova na tela de consentimento: **Somente leitura**, **Padrão**, **Acesso total** ou um conjunto **Personalizado** de permissões individuais. Para passo a passo detalhado, veja [configurar o Claude com sua caixa de entrada](/blog/connect-claude-to-email) e [adicionar seu e-mail ao ChatGPT](/blog/connect-chatgpt-to-email).
+claude.ai, Claude Desktop, Cursor e clientes parecidos conectam com OAuth 2.0 Authorization Code + PKCE e registro dinâmico de cliente (RFC 7591). No claude.ai, é **Personalizar → Conectores → + Add → Add custom connector** (Adicionar conector personalizado), colar a URL do endpoint MCP, clicar em **Continue** (Continuar), depois em **Add** (Adicionar), entrar na sua conta do MCPEmails e aprovar. Os tokens ficam limitados exatamente ao que você aprova na tela de consentimento: **Somente leitura**, **Padrão** (inclui envio e rascunhos), **Acesso total** (inclui agendamento, pastas e exclusão) ou um conjunto **Personalizado**, com cada permissão ativada ou desativada. Para passo a passo detalhado, veja [configurar o Claude com sua caixa de entrada](/blog/connect-claude-to-email) e [adicionar seu e-mail ao ChatGPT](/blog/connect-chatgpt-to-email).
 
 ### Clientes sem OAuth (chave de API)
 
-Cline, JetBrains, scripts próprios e cURL puro usam uma chave de API com escopo limitado. Crie uma em **Painel → Chaves de API**, escolha os escopos e copie (ela aparece uma única vez). Envie como \`Authorization: Bearer <chave-de-api>\`. A configuração completa desses clientes está em [e-mail para agentes de IA no Cursor, Cline e VS Code](/blog/email-for-ai-agents-cursor-cline-vscode), e a comparação entre as duas abordagens está em [OAuth ou chaves de API para acesso de IA ao e-mail](/blog/oauth-vs-api-keys-ai-email-access).
+Cline, JetBrains, scripts próprios e cURL puro usam uma chave de API com escopo limitado. Crie uma em **Painel → Chaves de API**, escolha os escopos e copie (ela aparece uma única vez). Envie como \`Authorization: Bearer YOUR_API_KEY\`. A configuração completa desses clientes está em [e-mail para agentes de IA no Cursor, Cline e VS Code](/blog/email-for-ai-agents-cursor-cline-vscode), e a comparação entre as duas abordagens está em [OAuth ou chaves de API para acesso de IA ao e-mail](/blog/oauth-vs-api-keys-ai-email-access).
 
 De qualquer forma, você revoga qualquer conexão no painel com um clique. Pegue a URL exata do endpoint na [documentação](/docs); copie de lá em vez de digitar à mão.
 
 ## Isso é seguro? E os limites de taxa
 
-Sim, e o texto [é seguro dar a um agente de IA acesso ao e-mail?](/blog/is-it-safe-to-give-ai-agent-email-access) apresenta o argumento completo. O modelo guarda capacidades com escopo, não a sua senha; as credenciais são criptografadas; nada é armazenado; o envio fica no seu provedor; o acesso é revogado com um clique.
+Sim, e o texto [é seguro dar a um agente de IA acesso ao e-mail?](/blog/is-it-safe-to-give-ai-agent-email-access) apresenta o argumento completo. O modelo guarda capacidades com escopo, não a sua senha; as credenciais são criptografadas; os e-mails que ele lê não ficam armazenados; o envio fica no seu provedor; o acesso é revogado com um clique.
 
-Sobre limites de taxa, cada espaço de trabalho tem um teto por minuto que cresce com o plano (veja [preços](/pricing)), e cada chave de API recebe janelas por minuto, por hora e por dia dimensionadas para esse plano, então uma chave pode usar o teto inteiro e várias chaves o compartilham. Quando você atinge um limite, o servidor devolve um erro que admite nova tentativa, com um valor \`retry_after\` em segundos. Respeite-o. E nunca repita às cegas um envio de \`email_compose\`: você vai mandar duplicados.
+Sobre limites de taxa, cada espaço de trabalho tem um teto por minuto que cresce com o plano (veja [preços](/pricing)), e cada chave de API recebe janelas por minuto, por hora e por dia dimensionadas para esse plano, então uma chave pode usar o teto inteiro e várias chaves o compartilham. Quando você atinge um limite, o servidor devolve um erro que admite nova tentativa, com um valor \`retry_after\` em segundos. Respeite-o. E nunca repita às cegas um envio de \`email_compose\`, ou você vai mandar duplicados: \`email_read\` com a ação \`send_status\` diz se ele saiu.
 
 ## Preços
 
@@ -109,7 +109,7 @@ Os planos são precificados por caixas conectadas. As chaves de API são ilimita
 - **Free.** Sem cartão, para sempre. Uma caixa conectada, análises de uso, central de ajuda e suporte por e-mail.
 - **Personal.** Mais caixas para uma pessoa, limite de pico maior, histórico de análises mais longo, suporte prioritário por e-mail.
 - **Pro.** Para uma pessoa que toca um negócio: ainda mais caixas, limite de pico maior ainda, anos de histórico de análises e webhooks de e-mail novo.
-- **Business.** Tudo do Pro, para uma equipe com cobrança por pessoa: as caixas de cada pessoa continuam privadas, as caixas compartilhadas valem para a empresa toda (um conjunto incluído e um valor por caixa extra), papéis, administradores que aprovam envios retidos, um log de auditoria com exportação em CSV e um espaço de trabalho separado por cliente ou empresa.
+- **Business.** Tudo do Pro, para uma equipe, com membros sem custo extra: as caixas de cada pessoa continuam privadas, as caixas compartilhadas valem para a empresa toda (um conjunto incluído e um valor por caixa extra), papéis, administradores que aprovam envios retidos, um log de auditoria com exportação em CSV e um espaço de trabalho separado por cliente ou empresa.
 
 Os preços e o número de caixas atuais estão na [página de preços](/pricing).
 

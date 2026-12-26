@@ -57,7 +57,7 @@ export async function KioskDetail({ days = KIOSK_WINDOW_DAYS }: { days?: number 
           <h2>Supporting detail</h2>
           <p>External accounts only where the metric supports it. All dates UTC.</p>
         </div>
-        <Link href="/admin/growth">Open the full growth page</Link>
+        <Link href="/admin/growth" prefetch={false}>Open the full growth page</Link>
       </header>
 
       {/* Retention as a table rather than a curve. Below the fold it is being

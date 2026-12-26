@@ -48,8 +48,8 @@
       "p": "Anota el valor <code>secureNNN.sgcpanel.com</code> que se muestra para tu cuenta y úsalo tanto para IMAP como para SMTP. Si no tienes la contraseña del buzón, establécela desde la misma pantalla Accounts; no es la contraseña del Client Area. Después introduce la dirección, el servidor y la contraseña en MCPEmails."
     },
     {
-      "h": "Pega la URL MCP en tu IA",
-      "p": "Pon https://mcpemails.com/api/mcp en Claude, Cursor o ChatGPT, autoriza, y tu agente tendrá la bandeja."
+      "h": "Prueba el acceso",
+      "p": "En ChatGPT, elige Any Mailbox. En Claude, añade https://mcpemails.com/api/mcp como conector personalizado. Empieza con acceso de solo lectura y pregunta qué buzones puede ver."
     }
   ],
   "gotchas": [

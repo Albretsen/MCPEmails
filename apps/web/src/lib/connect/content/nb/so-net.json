@@ -42,8 +42,8 @@
       "p": "Velg IMAP / SMTP, skriv inn hele adressen, for eksempel taro_s@aa2.so-net.ne.jp, og lim inn メールアドレスパスワード. Vertene og portene er forhåndsutfylt, også den separate sendeserveren, og ble bekreftet via en direkte TLS-tilkobling."
     },
     {
-      "h": "Lim MCP-URL-en inn i AI-klienten",
-      "p": "Lim https://mcpemails.com/api/mcp inn i Claude, Cursor eller ChatGPT, autoriser, så kan agenten lese, søke, sende, svare, videresende, planlegge og organisere So-net-e-posten din."
+      "h": "Test tilgangen",
+      "p": "Velg Any Mailbox i ChatGPT. I Claude legger du til https://mcpemails.com/api/mcp som en egendefinert kobling. Gi bare lesetilgang først, og spør hvilke innbokser som er tilgjengelige."
     }
   ],
   "gotchas": [

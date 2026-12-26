@@ -22,20 +22,13 @@ type User = {
 };
 
 let user: User | null = null;
-let exchangeError: { code: string; message: string } | null = null;
 let signOuts: Array<{ scope?: string } | undefined> = [];
 let writes: string[] = [];
 
 function fakeClient() {
   return {
     auth: {
-      // Stand in for the provider returning the browser to the callback.
-      signInWithOAuth: async ({ options }: { options: { redirectTo: string } }) => {
-        const target = new URL(options.redirectTo);
-        target.searchParams.set('code', 'test-code');
-        return { data: { url: target.toString() }, error: null };
-      },
-      exchangeCodeForSession: async (code: string) => ({ data: { user, session: {}, redirectType: code === 'reset' ? 'recovery' : null }, error: exchangeError }),
+      exchangeCodeForSession: async (code: string) => ({ data: { user, session: {}, redirectType: code === 'reset' ? 'recovery' : null }, error: null }),
       getUser: async () => ({ data: { user } }),
       signOut: async (opts?: { scope?: string }) => {
         signOuts.push(opts);
@@ -93,7 +86,6 @@ function microsoftUser(customClaims: Record<string, unknown>, extra: User['ident
 
 function reset(u: User | null) {
   user = u;
-  exchangeError = null;
   signOuts = [];
   writes = [];
 }
@@ -139,23 +131,6 @@ test('a verified Microsoft sign-in goes through to next', async () => {
   assert.deepEqual(writes, ['rpc:record_signup_marketing_consent']);
 });
 
-test('signed-out deletion returns through OAuth to the confirmation page without deleting anything', async () => {
-  const { GET: start } = await import('../microsoft/route.ts');
-  reset(null);
-  const login = new URL('https://staging.mcpemails.com/login?redirect=%2Fdelete-account');
-  const provider = new URL('/auth/microsoft', login);
-  provider.searchParams.set('next', login.searchParams.get('redirect')!);
-  const started = await start(new Request(provider));
-  const destination = new URL(started.headers.get('location')!);
-  assert.equal(destination.pathname, '/auth/callback');
-  assert.equal(destination.searchParams.get('next'), '/delete-account');
-  reset({ ...microsoftUser({ xms_edov: true }), created_at: '2020-01-01T00:00:00Z' });
-  const returned = await GET(new Request(destination));
-  assert.equal(returned.headers.get('location'), 'https://staging.mcpemails.com/delete-account');
-  assert.deepEqual(writes, []);
-  assert.deepEqual(signOuts, []);
-});
-
 test('a Google sign-in is never touched by the Microsoft guard', async () => {
   reset({
     id: 'user-1',
@@ -166,31 +141,6 @@ test('a Google sign-in is never touched by the Microsoft guard', async () => {
   const res = await callback('code=abc');
   assert.equal(res.headers.get('location'), 'https://mcpemails.com/dashboard');
   assert.deepEqual(signOuts, []);
-});
-
-test('replaying a recovery link offers another reset without changing any session', async () => {
-  reset(null);
-  const res = await callback('error=access_denied&error_code=otp_expired&next=%2Freset-password');
-  assert.equal(res.headers.get('location'), 'https://mcpemails.com/reset-password?expired=1');
-  assert.deepEqual(signOuts, []);
-  assert.deepEqual(writes, []);
-});
-
-test('expired recovery codes and missing PKCE state offer a fresh link only for recovery', async () => {
-  for (const code of ['flow_state_expired', 'flow_state_not_found', 'otp_expired', 'pkce_code_verifier_not_found', 'bad_code_verifier']) {
-    reset(null);
-    exchangeError = { code, message: 'exchange failed' };
-    const recovery = await callback('code=spent&next=%2Freset-password');
-    assert.equal(recovery.headers.get('location'), 'https://mcpemails.com/reset-password?expired=1');
-    const other = await callback('code=spent&next=%2Fdashboard');
-    assert.equal(other.headers.get('location'), 'https://mcpemails.com/auth/error?reason=exchange%20failed');
-    assert.deepEqual(signOuts, []);
-    assert.deepEqual(writes, []);
-  }
-  reset(null);
-  exchangeError = { code: 'unexpected_failure', message: 'temporary error' };
-  const transient = await callback('code=abc&next=%2Freset-password');
-  assert.equal(transient.headers.get('location'), 'https://mcpemails.com/auth/error?reason=temporary%20error');
 });
 
 test('failed OAuth redirects without a code name their reason', async () => {

@@ -37,6 +37,6 @@ const en = {
       ['Can I search without giving edit access?', 'Yes. Choose read access for lookups. Your assistant needs separate permission to propose changes to saved contacts.'],
     ],
   },
-  labels: ['Calendar', 'Contacts', 'Example conversation', 'You', 'Assistant', 'Set up', 'Choose your provider', 'Common questions', 'Provider instructions', 'Open Calendars', 'Open Contacts', 'Available connections depend on your workspace.', 'Related guides'],
+  labels: ['Calendar', 'Contacts', 'Example conversation', 'You', 'Assistant', 'Set up', 'Choose your provider', 'Common questions', 'Provider instructions', 'Open Calendars', 'Open Contacts', 'Read-only access. You choose what to share and can disconnect at any time.', 'Related guides'],
 };
 export default en;

@@ -61,7 +61,7 @@
   ],
   "limits": [
     "请求按每个密钥在每分钟、每小时和每天的窗口内限速，窗口大小按你的套餐确定。429 响应带有 Retry-After。",
-    "服务器只做请求与响应。没有 webhook，也没有服务器主动发起的事件，所以新邮件永远不会自己唤醒你的智能体。要对新到的邮件作出反应，请按计划轮询。",
+    "MCP 连接只做请求与响应。它不会把新邮件主动推送到应用里，所以新邮件永远不会自己唤醒你的智能体。要对新到的邮件作出反应，请按计划轮询；在 Pro 和 Business 套餐上，也可以用 webhook 启动工作流或脚本。",
     "每次调用都会从你的邮箱服务商实时获取邮件，从不存储。我们只保存加密后的 OAuth 令牌或应用专用密码，因此令牌一经撤销或邮箱密码一经更改，访问会立即终止。"
   ],
   "faq": [
@@ -87,7 +87,7 @@
     },
     {
       "q": "Gemini CLI 用这种方式能访问哪些邮箱？",
-      "a": "Outlook.com 和 Microsoft 365 通过 Sign in with Microsoft 连接，其中工作账户可能需要 IT 批准一次。Gmail、iCloud、Fastmail（也可用 Fastmail 登录）、Yahoo、Zoho 和 Yandex 使用应用专用密码。其他任意邮箱通过 IMAP 和 SMTP 连接。"
+      "a": "Outlook.com 和 Microsoft 365 通过 Sign in with Microsoft 连接，其中工作账户可能需要 IT 批准一次。Gmail、iCloud、Yahoo 和 Yandex 使用应用密码；Fastmail 和 Zoho 使用各自的登录方式或应用密码。其他任意邮箱通过 IMAP 和 SMTP 连接。"
     },
     {
       "q": "我的邮件会存储在你们的服务器上吗？",

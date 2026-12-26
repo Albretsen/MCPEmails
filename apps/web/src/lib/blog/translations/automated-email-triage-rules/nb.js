@@ -33,11 +33,11 @@ Regler tar e-post som kan identifiseres fra konvolutten: en kjent avsender, et s
 
 ## Lag en: forhåndsvis, opprett, aktiver
 
-Tre trinn i den rekkefølgen. Rekkefølgen er selve sikkerhetsegenskapen.
+Tre trinn i den rekkefølgen. Rekkefølgen er selve sikkerhetsegenskapen. Siden **Automatiseringer** i dashbordet gjør det samme uten en chat: klikk **Ny automatisering**, forhåndsvis treffene og lagre. En ny automatisering starter pauset.
 
 ### Trinn 1: tørrkjør filteret
 
-\`automation_read\` med handlingen \`preview\` er en tørrkjøring. Den rapporterer hva et filter treffer akkurat nå, utfører ingenting, sender ingenting og krever ingen melding i dedupliseringsloggen, så den spiser aldri opp e-post som en senere ekte kjøring burde se. Forhåndsvis et ulagret \`filter\`, eller en lagret regel via \`automation_id\`.
+\`automation_read\` med handlingen \`preview\` er en tørrkjøring. Den rapporterer hva et filter treffer akkurat nå, utfører ingenting, sender ingenting og krever ingen melding i dedupliseringsloggen, så den spiser aldri opp e-post som en senere ekte kjøring burde se. Forhåndsvis et ulagret \`filter\`, eller en lagret regel via \`automation_id\`. En regel handler bare på e-post som kommer etter at du først slår den på. Sett \`include_past_mail\` til true, i forhåndsvisningen og på regelen, hvis den også skal håndtere e-post som treffer filteret og allerede ligger i innboksen.
 
 > Forhåndsvis et automasjonsfilter på jobb-innboksen min: ulest e-post fra notifications@github.com. Vis meg hva det ville truffet akkurat nå. Ikke opprett eller endre noe.
 
@@ -53,7 +53,7 @@ Regelen opprettes **deaktivert**, og det er ikke et flagg du kan snu i samme kal
 
 ### Trinn 3: aktiver den
 
-\`automation\` med handlingen \`enable\`. Regelen forfaller umiddelbart, kjører, og følger deretter intervallet sitt. Dette er øyeblikket der serveren begynner å røre postkassen din uten at noen ser på, og derfor får det sitt eget trinn. \`delete\` fjerner en regel, men beholder kjørehistorikken.
+\`automation\` med handlingen \`enable\`. Regelen forfaller umiddelbart og følger deretter intervallet sitt. Den handler på e-post som kommer fra nå av, og på e-post som allerede ligger i innboksen bare hvis \`include_past_mail\` er på. Dette er øyeblikket der serveren begynner å røre postkassen din uten at noen ser på, og derfor får det sitt eget trinn. \`delete\` fjerner en regel, men beholder kjørehistorikken.
 
 ## Hva en regel kan og ikke kan gjøre
 
@@ -62,7 +62,7 @@ De fem regelhandlingene:
 - **move** til en mappe du oppgir.
 - **label**, brukt som en Gmail-etikett, en Outlook-kategori eller et IMAP-nøkkelord. På IMAP er en etikett et atom, så mellomrom blir til understreker.
 - **mark_read**.
-- **forward** til opptil ti mottakere, med en valgfri kort merknad. En videresending holdes **alltid** tilbake for [menneskelig godkjenning](/blog/approve-ai-agent-email-sends), uansett hva godkjenningsinnstillingen til innboksen sier: den innstillingen betyr «et menneske følger med på det som sendes fra denne postkassen», og en uovervåket kjører er nettopp det som bryter forutsetningen.
+- **forward** til opptil ti mottakere, med en valgfri kort merknad. En videresending holdes tilbake for [menneskelig godkjenning](/blog/approve-ai-agent-email-sends), uansett hva senderegelen til innboksen sier: den regelen betyr «et menneske følger med på det som sendes fra denne postkassen», og en uovervåket kjører er nettopp det som bryter forutsetningen. Det ene unntaket er en regel uten godkjenning, som en eier eller administrator av arbeidsområdet legger til på siden **Automatiseringer** for eksakte adresser. Den må dekke alle adressene videresendingen går til, og ingen assistent eller API-nøkkel kan legge til en. I en privat postkasse teller bare en regel eieren selv har laget. En tilbakeholdt videresending venter i minst 7 dager, og en som har utløpt, kan sendes med **Videresend på nytt**.
 - **draft_reply**, som bare skriver et utkast og aldri sender. Malen erstatter \`{{sender_name}}\`, \`{{sender_email}}\`, \`{{subject}}\` og \`{{date}}\`, og ikke noe annet. Meldingstekster interpoleres aldri i det hele tatt.
 
 Hva en regel ikke kan gjøre:
@@ -75,7 +75,7 @@ Hva en regel ikke kan gjøre:
 
 \`automation_read\` med handlingen \`runs\` lister nylige kjøringer og tellerne deres: treff, behandlet, vellykket, mislykket, hoppet over. Handlingen \`list\` gir alle reglene i arbeidsområdet med tidsplan, handling og helse; \`get\` leser én i sin helhet, filter og feiltilstand inkludert.
 
-Telleren det er verdt å forstå, er **skipped**, altså hoppet over. Et høyt antall hoppet over mot et lavt antall behandlet er ikke et problem: det betyr at en overlappende kjøring ble korrekt deduplisert. Hver regel krever en melding før den handler på den, så en omfordelt kjøring kan ikke flytte den samme e-posten to ganger. Regler stopper også seg selv etter fem mislykkede kjøringer på rad, i stedet for å male mot et ødelagt mappenavn i det uendelige.
+Telleren det er verdt å forstå, er **skipped**, altså hoppet over. Et høyt antall hoppet over mot et lavt antall behandlet er ikke et problem: det betyr at en overlappende kjøring ble korrekt deduplisert. Hver regel krever en melding før den handler på den, så en omfordelt kjøring kan ikke flytte den samme e-posten to ganger. Regler stopper også seg selv etter fem mislykkede kjøringer på rad, i stedet for å male mot et ødelagt mappenavn i det uendelige. Eieren av arbeidsområdet får en e-post med årsaken, og regelen forblir av til noen slår den på igjen. Midlertidige avvisninger fra e-postleverandøren teller ikke.
 
 ## Når du ikke bør skrive en regel
 
@@ -111,7 +111,7 @@ Nei. Sletting er ikke tilgjengelig for automasjoner, og å flytte e-post til Pap
 Enhver automasjonshandling krever \`manage:automations\`, en egen tildeling atskilt fra lesing og sending, fordi det å ha den betyr at en klient kan opprette stående regler som rører postkassen din uten tilsyn.
 
 **Vil en videresendingsregel sende e-post på egen hånd?**  
-Aldri. En videresending holdes alltid tilbake for menneskelig godkjenning uansett hva godkjenningsinnstillingen til innboksen din er, og en \`draft_reply\`-regel skriver bare et utkast.
+Bare der en person har tillatt det. En videresending holdes tilbake for menneskelig godkjenning uansett hva senderegelen til innboksen sier, med mindre en regel uten godkjenning, lagt til av en eier eller administrator av arbeidsområdet, dekker alle adressene den går til. En \`draft_reply\`-regel skriver bare et utkast.
 
 ## Neste steg
 

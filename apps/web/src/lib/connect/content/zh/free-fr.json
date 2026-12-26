@@ -41,8 +41,8 @@
       "p": "选择 IMAP / SMTP，在用户名字段输入完整地址 <code>name@free.fr</code>。Free 自己的文档要求填写包括域名在内的完整地址。上方的服务器地址和端口已预填，并经实时 TLS 连接验证。"
     },
     {
-      "h": "将 MCP URL 粘贴到你的 AI",
-      "p": "把 https://mcpemails.com/api/mcp 粘贴到 Claude、Cursor 或 ChatGPT 中，完成授权，代理便拥有该收件箱。"
+      "h": "测试访问权限",
+      "p": "在 ChatGPT 中选择 Any Mailbox。在 Claude 中将 https://mcpemails.com/api/mcp 添加为自定义连接器。先授予只读权限，再询问可以访问哪些邮箱。"
     }
   ],
   "gotchas": [

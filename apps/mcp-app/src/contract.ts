@@ -332,8 +332,6 @@ export interface SubscriptionSender {
   domain: string;
   list_id: string | null;
   message_count: number;
-  /** Messages outside Junk in this scan. */
-  archive_count?: number;
   unread_count: number;
   read_share: number;
   last_received_at: string;
@@ -391,7 +389,6 @@ export interface Subscriptions {
   };
   senders: SubscriptionSender[];
   /** Present once executed. */
-  outcome?: string;
   results?: SubscriptionResult[];
   backlog?: SubscriptionBacklog | null;
 }

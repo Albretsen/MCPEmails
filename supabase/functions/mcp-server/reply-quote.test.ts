@@ -21,7 +21,7 @@ type Row = Record<string, unknown>;
 const LINKED = '<p>Ann <b>Example</b><br><a href="https://example.com/x">Site</a></p>';
 const SIGNATURE = { signature_enabled: true, signature_text: null, signature_html: LINKED, signature_reply_mode: "first_only" };
 const SAID = "On Mon, 21 Dec 2026 10:00:00 +0000, Partner <partner@example.com> wrote:";
-const SAID_HTML = SAID.replace("<", "&lt;").replace(">", "&gt;");
+const SAID_HTML = SAID.replaceAll("<", "&lt;").replaceAll(">", "&gt;");
 const TEXT_QUOTE = `\n\n${SAID}\n> Original line one.\n>\n> Original line two.`;
 const HTML_QUOTES: Record<string, string> = {
   "cite, attribution above it": `<p>${SAID_HTML}</p><blockquote type="cite"><p>Original line one.</p><p>Original line two.</p></blockquote>`,

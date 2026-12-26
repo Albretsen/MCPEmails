@@ -8,7 +8,7 @@
       "summary": "Det kobler postkassene dine til AI-assistenter som Claude, ChatGPT og Cursor via én URL.",
       "keywords": "hva er mcp emails mcpemails om oversikt hvordan virker det mcp-server mcp server ai-assistent agent lagret personvern",
       "body": [
-        "E-post hentes direkte for hver forespørsel og lagres ikke. Unntaket er planlagte eller holdte meldinger, som lagres til de er sendt. Ellers lagres bare det krypterte postkassepassordet eller tilgangstokenet ditt."
+        "E-post hentes direkte for hver forespørsel og lagres ikke. Noen få funksjoner du slår på, beholder deler av en melding i en begrenset tid: planlagte og tilbakeholdte sendinger, oppfølginger og utsettelser, og kjøreloggen for automatiseringer. Postkassepassordet eller tilgangstokenet ditt lagres kryptert."
       ],
       "links": [
         {
@@ -27,9 +27,10 @@
       "summary": "Koble til en postkasse, og legg så til MCP-server-URL-en i AI-assistenten din.",
       "keywords": "kom i gang oppsett første steg registrer deg opprett konto onboarding hurtigstart start ny get started",
       "steps": [
-        "I Oversikt velger du Koble til innboks på Kom i gang-kortet.",
-        "Kopier MCP-server-URL-en fra det samme kortet.",
-        "Under Velg klienten din velger du assistenten din og følger stegene.",
+        "Når du har registrert deg, åpnes Kom i gang med MCPEmails. Under Koble til innboksen din skriver du inn e-postadressen din og følger trinnene.",
+        "Følg deretter trinnene der for å legge til MCPEmails i AI-appen din.",
+        "Lukket du vinduet? Velg Fullfør oppsettet i dashbordet for å åpne det igjen.",
+        "Kortet Kom i gang i Oversikt gjør det samme: Koble til innboks, så Velg klienten din.",
         "Spør assistenten: Oppsummer den uleste e-posten min fra i dag."
       ],
       "links": [
@@ -46,12 +47,13 @@
     {
       "id": "choose-connection-method",
       "title": "Velg hvordan du kobler til postkassen",
-      "summary": "Outlook logger inn med Microsoft, Gmail og noen få andre bruker app-passord, resten bruker IMAP.",
-      "keywords": "koble til innboks postkasse leverandør velg alternativ app-passord app password imap smtp outlook gmail icloud yahoo zoho yandex fastmail hvilken metode grense",
+      "summary": "Outlook logger inn med Microsoft, Zoho og Fastmail har egen innlogging, Gmail og noen få andre bruker app-passord, resten bruker IMAP.",
+      "keywords": "koble til innboks postkasse leverandør app-passord imap smtp outlook gmail icloud yahoo zoho yandex fastmail mailbox.org",
       "steps": [
         "Outlook.com eller Microsoft 365: velg Outlook og logg inn med Microsoft.",
-        "Gmail, iCloud, Yahoo, Zoho, Yandex eller Fastmail: velg kortet og lim inn et app-passord. På Fastmail-kortet kan du også velge Logg inn med Fastmail.",
-        "Alle andre postkasser eller ditt eget domene: velg IMAP / SMTP."
+        "Gmail, iCloud, Yahoo eller Yandex: velg kortet og lim inn et app-passord.",
+        "Zoho Mail eller Fastmail: velg kortet, så Logg inn med Zoho eller Logg inn med Fastmail. Et passord virker også: et app-passord hos Fastmail, og hos Zoho når tofaktor er på.",
+        "mailbox.org har sitt eget kort. Alle andre postkasser og eget domene: velg IMAP / SMTP."
       ],
       "body": [
         "Free kobler til én postkasse, Personal tre og Pro opptil 10. Business har 10 inkludert og kan legge til flere."
@@ -70,14 +72,12 @@
     {
       "id": "connect-gmail",
       "title": "Koble til Gmail",
-      "summary": "Lim inn et app-passord fra Google, eller logg inn med Google i stedet.",
-      "keywords": "gmail google koble til app-passord app password totrinnsbekreftelse 2-step verification google-innlogging oauth ubekreftet app advarsel avansert usikker tofaktor tofaktorautentisering totrinns 2fa mfa two factor",
+      "summary": "Lag et app-passord hos Google og lim det inn. Dette virker på alle planer.",
+      "keywords": "gmail google koble til app-passord app password totrinnsbekreftelse tofaktor 2fa totrinns mfa google-innlogging oauth",
       "steps": [
         "Slå på totrinnsbekreftelse i Google-kontoen din.",
         "Lag et app-passord på myaccount.google.com/apppasswords.",
-        "Velg Koble til innboks, så Gmail, og lim inn app-passordet.",
-        "Eller åpne Vil du heller logge inn med Google? og velg Koble til med Google.",
-        "På advarselssiden fra Google velger du Advanced, så Go to mcpemails.com (unsafe)."
+        "Velg Koble til innboks, så Gmail, og lim inn app-passordet."
       ],
       "links": [
         {
@@ -112,6 +112,35 @@
         {
           "label": "Veiledning for Microsoft 365",
           "href": "/connect/office365"
+        },
+        {
+          "label": "Delt eller delegert postboks",
+          "href": "/help#article-connect-shared-microsoft-365-mailbox"
+        }
+      ]
+    },
+    {
+      "id": "connect-shared-microsoft-365-mailbox",
+      "title": "Koble til en delt Microsoft 365-postkasse",
+      "summary": "Kryss av for Delt eller delegert postboks, skriv inn adressen og logg inn med din egen jobbkonto.",
+      "keywords": "delt postkasse delegert microsoft 365 outlook exchange full access send as send on behalf administratorgodkjenning",
+      "steps": [
+        "Velg Koble til innboks, så Outlook, og kryss av for Delt eller delegert postboks.",
+        "Skriv inn adressen til den delte postkassen.",
+        "Velg Koble til med Microsoft og logg inn med din egen jobbkonto hos Microsoft 365.",
+        "Hvis organisasjonen krever godkjenning fra en administrator, lar du boksen stå avkrysset, velger Få godkjenningslenken til administratoren og sender den til IT-administratoren."
+      ],
+      "body": [
+        "Du trenger Full Access til postkassen for å lese den, og Send As eller Send on Behalf for å sende fra den. En godkjenning administratoren ga tidligere for vanlige postkasser, dekker ikke delte. Hvis postkassen eller tillatelsen er ny, venter du til du kan åpne den i Outlook på nettet."
+      ],
+      "links": [
+        {
+          "label": "Veiledning for Microsoft 365",
+          "href": "/connect/office365"
+        },
+        {
+          "label": "Godkjenning fra administrator",
+          "href": "/help#article-microsoft-365-admin-approval"
         }
       ]
     },
@@ -122,8 +151,8 @@
       "keywords": "imap smtp eget domene webhotell hosting cpanel plesk jobbpostkasse serverinnstillinger vert port ssl tls starttls kun motta kun sende tofaktor 2fa mfa smtp-feil smtp feil sending feilet",
       "steps": [
         "Velg Koble til innboks, så IMAP / SMTP.",
-        "Skriv inn e-postadressen din. Kjente leverandører fyller inn serverinnstillingene.",
-        "Ellers skriver du inn IMAP-verten og SMTP-verten fra leverandøren.",
+        "Skriv inn e-postadressen din. Kjente leverandører og mange egne domener får serverinnstillingene fylt inn.",
+        "Sjekk IMAP-vert og SMTP-vert. Endre dem, eller skriv dem inn fra leverandøren hvis de er tomme.",
         "Skriv inn postkassepassordet, eller et app-passord hvis totrinnsbekreftelse er på.",
         "Velg Koble til innboks. Sjekken kan ta opptil ett minutt."
       ],
@@ -144,12 +173,12 @@
     {
       "id": "reconnect-inbox",
       "title": "Koble til en postkasse som har mistet tilgangen",
-      "summary": "I Innbokser velger du Koble til på nytt ved postkassen som viser Feil.",
-      "keywords": "koble til på nytt innboks mistet tilgang feil status ødelagt utløpt passord endret opphevet postkasse virker ikke reconnect",
+      "summary": "I Innbokser velger du Koble til på nytt ved postkassen som er merket Må kobles til på nytt eller Feil.",
+      "keywords": "koble til på nytt innboks mistet tilgang må kobles til på nytt feil status utløpt passord endret opphevet virker ikke",
       "steps": [
-        "Åpne Innbokser og finn postkassen med status Feil.",
+        "Åpne Innbokser og finn postkassen som er merket Må kobles til på nytt eller Feil.",
         "Velg Koble til på nytt.",
-        "For en postkasse med app-passord limer du inn et nytt app-passord."
+        "Skriv inn det gjeldende passordet, eller et nytt app-passord. For en postkasse som logger inn, for eksempel Outlook, logger du inn på nytt."
       ],
       "links": [
         {
@@ -197,7 +226,7 @@
         "I en chat skriver du @ og velger Any Mailbox. Velg den igjen når et oppfølgingsspørsmål trenger e-posten din."
       ],
       "body": [
-        "Any Mailbox er navnet MCPEmails har i pluginkatalogen i ChatGPT. Om en plugin kan installeres, avhenger av ChatGPT-abonnement, arbeidsområde, rolle og region.",
+        "Any Mailbox er navnet MCPEmails har i pluginkatalogen i ChatGPT. Den kan installeres på alle ChatGPT-abonnementer, også Free, Go og Plus. I et Business- eller Enterprise-arbeidsområde må kanskje en administrator tillate den først.",
         "Er Any Mailbox ikke tilgjengelig for deg, legger du heller til en egendefinert MCP-server: på chatgpt.com åpner du Plugins og deretter Personal, velger Add og så Add custom MCP server, limer inn https://mcpemails.com/api/mcp under Connection, velger OAuth, huker av for I understand and want to continue og velger Create as a plugin. Dette virker i nettleseren på chatgpt.com, ikke i mobilappen. OpenAIs hjelpeside nevner Business og Enterprise/Edu, der en administrator eller eier legger den til for arbeidsområdet, og skrivebeskyttet tilgang på Pro."
       ],
       "links": [
@@ -232,9 +261,9 @@
       "id": "connect-other-clients",
       "title": "Koble til en annen AI-klient",
       "summary": "Alle klienter bruker https://mcpemails.com/api/mcp. De fleste logger inn med OAuth, noen trenger en API-nøkkel.",
-      "keywords": "vs code vscode copilot windsurf cascade gemini cli zed raycast warp cline jetbrains claude code curl andre klienter mcp-klient oppsett api-nøkkel api key",
+      "keywords": "vs code vscode copilot windsurf devin desktop gemini cli zed raycast warp cline jetbrains claude code curl mcp-klient",
       "steps": [
-        "Claude Code, VS Code, Windsurf, Gemini CLI, Zed, Raycast, Warp: lim inn URL-en og godkjenn.",
+        "Claude Code, VS Code, Devin Desktop (tidligere Windsurf), Gemini CLI, Zed, Raycast, Warp: lim inn URL-en og godkjenn.",
         "Cline og JetBrains AI Assistant: legg til en API-nøkkel som en Authorization: Bearer-header."
       ],
       "links": [
@@ -277,7 +306,7 @@
         "For å avslutte tilgangen for en nøkkel eller en assistent, velg Opphev på raden."
       ],
       "body": [
-        "Å fjerne en tilkobling inne i Claude opphever den ikke her. Opphev den på denne siden."
+        "Å fjerne en tilkobling inne i Claude opphever den ikke her. Tilgangen opphører når du opphever den på denne siden, eller automatisk etter 90 dager uten bruk."
       ],
       "links": [
         {

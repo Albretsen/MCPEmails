@@ -42,8 +42,8 @@
       "p": "Choose IMAP / SMTP and enter your full @fastwebnet.it address and the password. If the servers are not filled in for you, enter <code>imap.fastwebnet.it</code> on port 993 and <code>smtp.fastwebnet.it</code> on port 465."
     },
     {
-      "h": "Paste the MCP URL into your AI client",
-      "p": "Drop https://mcpemails.com/api/mcp into Claude, Cursor or ChatGPT, authorize, and your agent can read, search, send, reply, forward, schedule and organize your Fastweb mail."
+      "h": "Test one inbox",
+      "p": "In ChatGPT, connect <b>Any Mailbox</b>. In Claude, add https://mcpemails.com/api/mcp as a custom connector. Choose read-only access and ask “Which inboxes can you see? List the three newest subjects in my Inbox.”"
     }
   ],
   "gotchas": [

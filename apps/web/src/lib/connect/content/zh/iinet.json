@@ -41,8 +41,8 @@
       "p": "在 MCPEmails 中选择 IMAP / SMTP，完全按照你的服务商文档填写服务器、端口和密码，用户名为完整地址。我们只公布自己实际连接过的设置，所以这里不列出 The Messaging Company 的主机名。请从他们的支持资料中获取，而不要从第三方博客上抄。"
     },
     {
-      "h": "将 MCP URL 粘贴到你的 AI",
-      "p": "把 https://mcpemails.com/api/mcp 粘贴到 Claude、Cursor 或 ChatGPT 中，完成授权，代理便拥有该收件箱。"
+      "h": "测试访问权限",
+      "p": "在 ChatGPT 中选择 Any Mailbox。在 Claude 中将 https://mcpemails.com/api/mcp 添加为自定义连接器。先授予只读权限，再询问可以访问哪些邮箱。"
     }
   ],
   "gotchas": [

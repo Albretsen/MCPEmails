@@ -42,8 +42,8 @@
       "p": "o2 documents that with two-factor authentication enabled you should not use the password you type in the browser. Instead you create a <b>hasło do programu pocztowego</b>, a dedicated password for each external client using IMAP or POP3. That is the value MCPEmails needs. If two-step login is off, your ordinary account password works as it is."
     },
     {
-      "h": "Paste it into MCPEmails, then paste the MCP URL into your AI",
-      "p": "Choose IMAP / SMTP, enter the full address such as nazwa@o2.pl, and paste the password. The hosts and ports are prefilled and were verified from a live TLS connection. Then drop https://mcpemails.com/api/mcp into Claude, Cursor or ChatGPT, authorize, and your agent has the inbox."
+      "h": "Test one inbox",
+      "p": "Choose IMAP / SMTP, enter the full address such as nazwa@o2.pl, and paste the password. The hosts and ports are prefilled and were verified from a live TLS connection. In ChatGPT, connect <b>Any Mailbox</b>. In Claude, add https://mcpemails.com/api/mcp as a custom connector. Choose read-only access and ask “Which inboxes can you see? List the three newest subjects in my Inbox.”"
     }
   ],
   "gotchas": [

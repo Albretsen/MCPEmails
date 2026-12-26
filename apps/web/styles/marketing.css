@@ -87,6 +87,16 @@ body { margin: 0; }
   font-size: 13px; font-weight: 500; line-height: 1.4;
   letter-spacing: 0.06em; text-transform: uppercase; color: var(--brand);
 }
+.eu-badge {
+  display: inline-flex; align-items: center; gap: 8px; margin-bottom: 18px;
+  font-family: var(--font-sans); font-size: 13px; font-weight: 550; line-height: 1.4;
+  letter-spacing: -0.01em; color: var(--cobalt-700); text-decoration: none;
+  background: var(--cobalt-50); border: 1px solid rgba(37,71,229,0.18);
+  padding: 6px 12px 6px 10px; border-radius: 999px;
+}
+.eu-badge svg { flex: none; }
+.eu-badge:hover { border-color: var(--cobalt-600); }
+.eu-badge:focus-visible { outline: 2px solid var(--cobalt-600); outline-offset: 3px; }
 .hero-cta { margin-top: 28px; display: flex; gap: 10px; align-items: center; }
 .hero-meta {
   flex-wrap: wrap;
@@ -1632,6 +1642,25 @@ a.footer-copy-value:hover { color: #fff; text-decoration: none; }
 }
 .providers-conn-tbl .feat-name a { color: var(--fg-1); font-weight: 600; }
 .providers-conn-tbl .feat-name a:hover { text-decoration: underline; }
+/* The "which way fits you" table (ConnectProviderView `routes`): its cells are
+   sentences, so on a phone each row stacks into a card instead of scrolling
+   the useful columns off screen. */
+.connect-routes tbody th {
+  padding: 11px 20px; text-align: left; vertical-align: top;
+  font-weight: 600; border-bottom: 1px solid var(--border-1);
+}
+.connect-routes tbody tr:last-child th { border-bottom: none; }
+@media (max-width: 760px) {
+  .connect-routes thead { display: none; }
+  .connect-routes, .connect-routes tbody, .connect-routes tr, .connect-routes td, .connect-routes tbody th { display: block; }
+  .connect-routes tbody tr { padding: 14px 0; border-bottom: 1px solid var(--border-1); }
+  .connect-routes tbody tr:last-child { border-bottom: none; }
+  .comparison-tbl.connect-routes tbody :is(th, td) { padding: 4px 18px; border-bottom: none; }
+  .connect-routes td[data-label]::before {
+    content: attr(data-label); display: block;
+    margin-top: 6px; font-size: 12px; font-weight: 600; color: var(--fg-3);
+  }
+}
 
 /* ---------------------------------------------------------------------------
    Connect provider pages and the /connect hub.
@@ -1643,6 +1672,7 @@ a.footer-copy-value:hover { color: #fff; text-decoration: none; }
    --------------------------------------------------------------------------- */
 
 .connect-callout {
+  overflow-wrap: anywhere;
   border: 1px solid var(--border-1); border-radius: 12px;
   background: var(--bg-surface, #fff); padding: 20px 22px;
   display: flex; gap: 14px; align-items: flex-start;
@@ -1723,7 +1753,7 @@ a.footer-copy-value:hover { color: #fff; text-decoration: none; }
   color: var(--fg-3); font-size: 18px; line-height: 1;
 }
 .connect-fold[open] summary::after { content: '\2013'; }
-.connect-fold-body { padding: 0 20px 18px 49px; }
+.connect-fold-body { overflow-wrap: anywhere; padding: 0 20px 18px 49px; }
 .connect-fold-body p,
 .connect-fold-body li { margin: 0; font-size: 14.5px; line-height: 1.65; color: var(--fg-2); }
 .connect-fold-body ul { margin: 0; padding-left: 18px; }
@@ -1932,3 +1962,60 @@ a.footer-copy-value:hover { color: #fff; text-decoration: none; }
 .compact-comparison { padding-block: 28px; }
 .compact-comparison summary { cursor: pointer; font-size: 20px; font-weight: 600; }
 .compact-comparison[open] summary { margin-bottom: 20px; }
+
+/* IMAP provider and assistant setup guides */
+.imap-guide-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 20px;
+  margin-top: 16px;
+  font-size: 14px;
+}
+.imap-guide-links a, .imap-guide-block a {
+  color: var(--cobalt-700);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.imap-guide-block {
+  max-width: 800px;
+  margin: 0 auto;
+  padding-top: 44px;
+  scroll-margin-top: 56px;
+  line-height: 1.6;
+  color: var(--fg-2);
+}
+.imap-guide-block h2 { font-size: clamp(23px, 3vw, 32px); line-height: 1.2; }
+.imap-guide-block p { margin: 12px 0 20px; }
+.imap-guide-block dl { margin: 16px 0 24px; }
+.imap-guide-block dl div {
+  padding: 14px 0;
+  border-top: 1px solid var(--border-1);
+  display: grid;
+  grid-template-columns: minmax(180px, 28%) 1fr;
+  gap: 4px 16px;
+}
+.imap-guide-block dt, .imap-guide-block h2 { color: var(--fg-1); font-weight: 600; }
+.imap-guide-block dd { margin: 0; }
+@media (max-width: 600px) {
+  .imap-guide-block dl div { grid-template-columns: 1fr; }
+}
+
+.connect-guide-setup {
+  max-width: 840px;
+  margin-inline: auto;
+  overflow-wrap: anywhere;
+}
+.connect-guide-setup .how-steps {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0;
+}
+.connect-guide-setup .step {
+  padding: 20px 0 20px 48px;
+  border: 0;
+  border-top: 1px solid var(--border-1);
+  background: transparent;
+  border-radius: 0;
+}
+.connect-guide-setup .num { position: absolute; left: 0; top: 22px; }
+.connect-guide-setup h3 { margin: 0 0 6px; }
+.connect-guide-setup .step p { font-size: 16px; color: var(--fg-2); }

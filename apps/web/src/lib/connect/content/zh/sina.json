@@ -44,8 +44,8 @@
       "p": "验证后，新浪会显示一次 16 位授权码。在关闭任何东西之前先复制它。同一个对话框中还有一个单独的复选框 开启pop/imap/smtp服务，用于开启 POP、IMAP 和 SMTP 服务。请勾选它。新浪自己的帮助页面明确指出，只有授权码而不开启服务，无法从第三方客户端登录。然后在 MCPEmails 中选择 IMAP / SMTP，输入完整的新浪地址，把授权码粘贴为密码。"
     },
     {
-      "h": "将 MCP URL 粘贴到你的 AI 客户端",
-      "p": "把 https://mcpemails.com/api/mcp 粘贴到 Claude、Cursor 或 ChatGPT 中，完成授权，代理即可读取、搜索、发送、回复、转发、定时和整理该新浪邮箱。"
+      "h": "测试访问权限",
+      "p": "在 ChatGPT 中选择 Any Mailbox。在 Claude 中将 https://mcpemails.com/api/mcp 添加为自定义连接器。先授予只读权限，再询问可以访问哪些邮箱。"
     }
   ],
   "gotchas": [

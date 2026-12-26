@@ -44,8 +44,8 @@
       "p": "Elige IMAP / SMTP, introduce tu dirección de correo completa y pega la contraseña de aplicación. Si los servidores no aparecen ya rellenados, introduce <code>imap.virginmedia.com</code> en el puerto 993 y <code>smtp.virginmedia.com</code> en el puerto 465."
     },
     {
-      "h": "Pega la URL MCP en tu cliente de IA",
-      "p": "Pon https://mcpemails.com/api/mcp en Claude, Cursor o ChatGPT, autoriza, y tu agente podrá leer, buscar, enviar, responder, reenviar, programar y organizar tu correo de Virgin Media Mail."
+      "h": "Prueba el acceso",
+      "p": "En ChatGPT, elige Any Mailbox. En Claude, añade https://mcpemails.com/api/mcp como conector personalizado. Empieza con acceso de solo lectura y pregunta qué buzones puede ver."
     }
   ],
   "gotchas": [

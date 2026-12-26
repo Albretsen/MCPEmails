@@ -16,13 +16,10 @@ nodeMock.module('@/lib/mobile/auth', { namedExports: { MobileError, mobileContex
 nodeMock.module('@/lib/mobile/deployment', { namedExports: { managedMobileReady: () => true } });
 nodeMock.module('@/lib/rate-limit', { namedExports: { checkRateLimit: async () => limited } });
 nodeMock.module('../settings/handler', { namedExports: { readBody: (request: Request) => request.json() } });
-nodeMock.module('@/lib/deploy/mail-edge', { namedExports: {
-  mailEdgeHeaders: (key: string) => ({ Authorization: 'Bearer ' + key }),
-  mailEdgeFetch: async (url: string, options: RequestInit) => {
-    asked.push({ url, ...JSON.parse(options.body as string), auth: (options.headers as Row).Authorization });
-    return answer();
-  },
-} });
+globalThis.fetch = (async (url: string, options: RequestInit) => {
+  asked.push({ url, ...JSON.parse(options.body as string), auth: (options.headers as Row).Authorization });
+  return answer();
+}) as typeof fetch;
 process.env.NEXT_PUBLIC_SUPABASE_URL = 'https://db.example';
 process.env.SUPABASE_SERVICE_ROLE_KEY = 'service';
 const { POST } = await import('./route');

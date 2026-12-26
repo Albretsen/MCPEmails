@@ -43,8 +43,8 @@
       "p": "Si la connexion en deux étapes est désactivée, utilisez votre mot de passe habituel du compte WP. Si elle est activée, ouvrez la section de sécurité du compte, allez dans l'onglet <b>Two-step login</b> (connexion en deux étapes), trouvez la section des mots de passe de programmes de messagerie, choisissez <b>Create password</b> (créer un mot de passe), et renseignez le nom du programme et le nom de l'appareil demandés par WP. La chaîne générée n'apparaît qu'une fois à l'écran. Créez-en une distincte pour chaque programme que vous connectez."
     },
     {
-      "h": "Collez l'URL MCP dans votre IA",
-      "p": "Saisissez l'adresse et le mot de passe dans MCPEmails sous IMAP / SMTP, avec les serveurs WP préremplis, puis mettez https://mcpemails.com/api/mcp dans Claude, Cursor ou ChatGPT et autorisez."
+      "h": "Tester l’accès",
+      "p": "Saisissez l'adresse et le mot de passe dans MCPEmails sous IMAP / SMTP, avec les serveurs WP préremplis. Dans ChatGPT, choisissez Any Mailbox. Dans Claude, ajoutez https://mcpemails.com/api/mcp comme connecteur personnalisé. Accordez un accès en lecture seule et demandez quelles boîtes sont accessibles."
     }
   ],
   "gotchas": [

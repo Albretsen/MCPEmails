@@ -268,7 +268,7 @@
     "authHelpOwnDomainWhere": "Ein Postfach-Passwort legen Sie dort fest oder setzen es zurück, wo Ihr Hoster Ihre E-Mail-Adressen auflistet. In cPanel finden Sie das unter E-Mail-Konten, dann Verwalten. In Plesk im Bereich für E-Mail-Konten.",
     "appPasswordTryAnyway": "Wenn Sie sicher sind, dass es stimmt, klicken Sie erneut auf Verbinden, um es zu senden.",
     "appPasswordStepsIcloud": "Apple nennt es app-spezifisches Passwort. Melden Sie sich bei account.apple.com an, öffnen Sie Anmeldung und Sicherheit, dann App-spezifische Passwörter, und erzeugen Sie eines. Es besteht aus 16 Kleinbuchstaben in vier Gruppen.",
-    "appPasswordStepsYahoo": "Yahoo nennt es App-Passwort. Öffnen Sie die Kontosicherheit und erzeugen Sie dort ein App-Passwort. Es besteht aus 16 Kleinbuchstaben ohne Leerzeichen.",
+    "appPasswordStepsYahoo": "Yahoo nennt es App-Passwort. Öffnen Sie die Kontosicherheit und wählen Sie unter Externe Verbindungen die Option App-Passwort erstellen. Es besteht aus 16 Kleinbuchstaben ohne Leerzeichen.",
     "appPasswordStepsZoho": "Zoho nennt es anwendungsspezifisches Passwort, zu finden im Zoho-Konto unter Sicherheit. Außerdem muss der IMAP-Zugriff in den Einstellungen von Zoho Mail eingeschaltet sein, standardmäßig ist er aus.",
     "appPasswordStepsYandex": "Yandex nennt es App-Passwort. Aktivieren Sie zuerst IMAP und App-Passwörter in den Einstellungen von Yandex Mail. Erstellen Sie dann in Yandex ID unter Sicherheit ein App-Passwort für Mail. Es besteht aus 16 Kleinbuchstaben.",
     "appPasswordStepsFastmail": "Fastmail nennt es App-Passwort. Öffnen Sie Settings, dann Privacy & Security, dann App Passwords, und erstellen Sie eines mit Mail-Zugriff. Es besteht aus 16 Kleinbuchstaben.",
@@ -372,19 +372,35 @@
       "outlook": "Melden Sie sich mit Microsoft an. Bei Arbeitskonten muss die IT eventuell einmal zustimmen."
     },
     "imapLeadBody": "IMAP und SMTP verbinden sich direkt mit Ihrem Mailserver, ohne Zustimmungsbildschirm eines Drittanbieters. Nutzen Sie diese Option für ein Firmenpostfach, eine eigene Domain oder jeden Anbieter, der hier nicht aufgeführt ist.",
-    "googleStepsTitle": "Google hat diese App nicht bestätigt.",
-    "googleStepsIntro": "Halte bei einer Warnung von Google an und prüfe den angeforderten Zugriff. Brich ab, wenn du dem Entwickler nicht vertraust oder die Berechtigungen nicht verstehst.",
-    "googleReview": "Hinweise von Google lesen",
+    "googleStepsTitle": "Was Google Ihnen anzeigt",
+    "googleStepsIntro": "Google zeigt einen Warnbildschirm, bevor es einer App, die es nicht geprüft hat, Zugriff gibt. So sieht er aus, und so kommen Sie weiter.",
+    "googleConsentAlt": "Dieses Symbol sehen Sie auf dem Bildschirm von Google neben dem Namen MCP Emails.",
+    "googleStep1": "Wählen Sie Ihr Google-Konto und prüfen Sie, welchen Zugriff Sie gewähren.",
+    "googleStep2": "Wählen Sie auf dem Bildschirm mit der Überschrift „Diese App wurde nicht von Google überprüft“ die Option Erweitert.",
+    "googleStep3": "Wählen Sie den Link zu MCP Emails (als „unsicher“ markiert) und dann Weiter.",
+    "googleStepsWhy": "„Unsicher“ ist Googles Standardformulierung für Entwickler, die Google nicht geprüft hat. Es ist kein Befund über diese App.",
     "googleStepsDuration": "Sie können den Zugriff in Ihrem Google-Konto widerrufen. Verbinden Sie das Postfach erneut, falls der Zugriff abläuft.",
     "gmailOauthToggle": "Lieber mit Google anmelden?",
     "gmailOauthBody": "Bei der Google-Anmeldung sehen Sie die angeforderten Berechtigungen. Wenn Sie ein App-Passwort verwenden, speichert MCPEmails es verschlüsselt für die Verbindung mit Gmail.",
+    "gmailOauthDataTitle": "So verwendet MCPEmails Ihre Gmail-Daten",
+    "gmailOauthDataBody": "MCPEmails erhält Zugriff, um in diesem Gmail-Konto E-Mails zu lesen, zu entwerfen, zu senden und zu organisieren (Labels, Lesestatus, Markierungen, Archiv und Papierkorb). Der Zugriff wird nur genutzt, um auszuführen, was Sie oder der von Ihnen autorisierte KI-Assistent anfordern, sowie für Funktionen, die Sie aktivieren, etwa Automatisierungen, geplante Sendungen und Erinnerungen. Die angeforderten Ergebnisse, einschließlich der E-Mail-Inhalte, gehen an den KI-Assistenten, den Sie verbinden, zum Beispiel Claude oder ChatGPT. Ist die Sendefreigabe aktiviert, wird eine angehaltene Nachricht außerdem den freigebenden Personen per E-Mail angezeigt, und in Slack, wenn Ihr Workspace das eingerichtet hat. Wenn Sie einen Webhook hinzufügen, gehen Hinweise auf neue E-Mails an diese Adresse. E-Mails, die Ihr Assistent liest, werden nicht gespeichert. Geplante Sendungen, angehaltene Sendungen, Erinnerungen und das Automatisierungsprotokoll bewahren einen Teil einer Nachricht für begrenzte Zeit auf. MCPEmails verkauft Ihre Google-Daten nicht und nutzt sie weder für Werbung noch zum Trainieren von KI-Modellen.",
+    "gmailOauthDataPrivacy": "Datenschutzerklärung lesen",
     "hintGeneric": "Funktioniert mit jedem Postfach, das IMAP und SMTP unterstützt.",
     "hintGmail": "Die Bestätigung in zwei Schritten muss eingeschaltet sein. Ihr normales Google-Passwort funktioniert nicht.",
     "hintIcloud": "iCloud braucht die Zwei-Faktor-Authentifizierung und ein app-spezifisches Passwort. Das Passwort Ihres Apple Accounts wird abgelehnt.",
-    "hintYahoo": "Verwende ein App-Passwort für Yahoo Mail.",
-    "yahooNotice": "Manche Yahoo-Konten bieten keine App-Passwörter mehr an. Fehlt bei Ihnen die Option „App-Passwort erzeugen“, lässt sich das Konto noch nicht verbinden.",
+    "hintYahoo": "Yahoo braucht ein erzeugtes App-Passwort. Ihr normales Yahoo-Passwort wird abgelehnt. Schalten Sie zuerst die Bestätigung in zwei Schritten ein und erstellen Sie dann das App-Passwort.",
+    "yahooNotice": "Manche Yahoo-Konten haben keine Option „App-Passwort erstellen“. Diese Konten lassen sich noch nicht verbinden.",
+    "yahooMissing": {
+      "toggle": "Keine Option „App-Passwort erstellen“?",
+      "title": "{provider} bietet für dieses Konto keine App-Passwörter an",
+      "body": "Einen Versuch gibt es: Aktivieren Sie die Bestätigung in zwei Schritten und laden Sie die Seite neu. Fehlt die Option weiterhin, lässt sich dieses Postfach noch nicht verbinden.",
+      "notifyBody": "Wir haben bei {provider} eine Anmeldung ohne App-Passwort beantragt. {provider} hat sie noch nicht genehmigt, und es gibt keinen Termin. Wird sie freigeschaltet, können wir Ihnen einmalig eine E-Mail senden.",
+      "notify": "Per E-Mail benachrichtigen",
+      "notifyDone": "Gespeichert. Wird die Anmeldung über {provider} freigeschaltet, senden wir eine einzige E-Mail an die Adresse Ihres MCPEmails-Kontos.",
+      "notifyError": "Speichern nicht möglich. Bitte versuchen Sie es erneut."
+    },
     "yahooOauthButton": "Stattdessen mit Yahoo anmelden",
-    "hintZoho": "Prüfe den IMAP-Zugriff in Zoho Mail. Er hängt vom Tarif und den Admin-Richtlinien ab. Verwende für 2FA oder SAML ein App-Passwort.",
+    "hintZoho": "Schalten Sie zuerst den IMAP-Zugriff in Zoho ein: Unter Einstellungen → Mail-Konten → IMAP-Zugriff ist er standardmäßig aus. Bei aktiver Zwei-Faktor-Authentifizierung erzeugen Sie außerdem ein anwendungsspezifisches Passwort.",
     "hintYandex": "Aktivieren Sie in Yandex Mail → Einstellungen den IMAP-Zugriff sowie App-Passwörter und OAuth-Tokens. Beides ist erforderlich. Erzeugen Sie dann in Yandex ID ein App-Passwort.",
     "hintFastmail": "Fastmail wird mit einem erzeugten App-Passwort verbunden. Ihr normales Fastmail-Passwort wird abgelehnt.",
     "zohoAccountTypeLabel": "Kontotyp",
@@ -519,7 +535,7 @@
       },
       "gmx": {
         "imap": "{provider} schaltet den POP3- und IMAP-Zugriff standardmäßig aus. Aktivieren Sie ihn unter E-Mail-Einstellungen, dann POP3/IMAP.",
-        "twoFactor": "Bei aktivierter Zwei-Faktor-Authentifizierung verwenden Sie ein App-Passwort statt Ihres normalen Passworts."
+        "twoFactor": "Ist IMAP bereits eingeschaltet, erstellen Sie unter Account verwalten, Login & Sicherheit ein App-Passwort und verwenden Sie es statt Ihres normalen Passworts. Versuchen Sie das auch, wenn die Zwei-Faktor-Authentifizierung aus ist."
       },
       "zoho": {
         "imap": "Aktivieren Sie den IMAP-Zugriff in Zoho Mail unter Einstellungen, Mail-Konten, IMAP-Zugriff.",
@@ -566,12 +582,12 @@
       },
       "outlookConsent": {
         "line1": "Microsoft zeigt eine Zustimmungsseite, auf der steht, was MCPEmails darf: Mails lesen und ändern, Mails senden und verbunden bleiben.",
-        "line2": "Prüfe das Konto und die angeforderten Berechtigungen. Stimme nur zu, wenn du einverstanden bist.",
+        "line2": "Stimmen Sie zu, um zu verbinden. Ihr Microsoft-Passwort geben Sie nur auf der Seite von Microsoft ein.",
         "line3": "Bei einem Arbeitskonto kann stattdessen eine Administratorfreigabe verlangt werden. Dann kommen Sie hierher zurück und holen den Link für Ihren Administrator."
       },
       "outlookCancelled": {
         "title": "Sie haben auf der Microsoft-Seite abgebrochen",
-        "body": "Es wurde nichts verbunden. Prüfe das Konto und die angeforderten Berechtigungen. Stimme nur zu, wenn du einverstanden bist.",
+        "body": "Es wurde nichts verbunden. Um Ihr Outlook-Postfach zu verbinden, stimmen Sie auf der Zustimmungsseite von Microsoft zu.",
         "tryAgain": "Erneut versuchen",
         "adminBody": "Nutzen Sie ein Geschäfts-, Schul- oder Unikonto? Wenn Microsoft eine Administratorgenehmigung verlangt hat, muss Ihre IT-Abteilung MCPEmails einmal genehmigen. Senden Sie ihr den Genehmigungslink.",
         "adminAction": "Link für die IT abrufen"
@@ -633,6 +649,7 @@
       "imap": "Schalten Sie in den E-Mail-Einstellungen von {provider} den IMAP-Zugriff für E-Mail-Programme ein.",
       "appPassword": "Erstellen Sie ein App-Passwort und fügen Sie es unten ein. Ihr normales {provider}-Passwort funktioniert nicht.",
       "appPasswordIfTwoStep": "Verwenden Sie Ihr {provider}-Passwort. Wenn die Zwei-Faktor-Authentifizierung eingeschaltet ist, erstellen Sie ein App-Passwort und verwenden Sie stattdessen dieses.",
+      "appPasswordIfRefused": "Verwenden Sie Ihr {provider}-Passwort. Wenn es abgelehnt wird oder die Zwei-Faktor-Authentifizierung eingeschaltet ist, erstellen Sie unter Account verwalten, Login & Sicherheit ein App-Passwort und verwenden Sie stattdessen dieses.",
       "code": "Fügen Sie den Autorisierungscode ein, den {provider} Ihnen anzeigt. Ihr Login-Passwort funktioniert nicht.",
       "mailboxPassword": "Verwenden Sie das Passwort dieser E-Mail-Adresse, das Sie in Ihrem {provider}-Konto unter E-Mail festlegen. Es ist nicht das Passwort, mit dem Sie sich bei {provider} anmelden.",
       "tOnline": "Verwenden Sie das separate Passwort für E-Mail-Programme aus dem Telekom E-Mail Center. Ihr Telekom Login-Passwort funktioniert nicht.",

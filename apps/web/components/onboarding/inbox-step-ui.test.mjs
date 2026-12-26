@@ -106,7 +106,7 @@ test('Fastmail asks for an app password even without two-factor authentication',
   const view = await render(t);
   await typeInto(q(view, '[data-testid="onb-email"]'), 'me@fastmail.com');
   await waitFor(() => q(view, '.onb-provider[data-kind="fastmail"]'), { message: 'Fastmail panel' });
-  assert.match(text(view), /Use a Fastmail app password with email access/);
+  assert.match(text(view), /use a Fastmail app password with Mail, Contacts & Calendars access/);
   assert.doesNotMatch(text(view), /password of the mailbox itself/);
   assert.ok(q(view, 'a[data-link="app_passwords"]'));
 });
@@ -231,14 +231,12 @@ test("the field is named after what the steps have them paste", async (t) => {
 
 test('the password fields do not read as a sign-in form for this site', async (t) => {
   stubFetch(t, {});
-  for (const props of [{}, { returnTo: '/onboarding/mobile/inbox' }]) {
-    const view = await render(t, props);
-    await typeInto(q(view, '[data-testid="onb-email"]'), 'me@icloud.com');
-    await waitFor(() => q(view, '[data-testid="onb-password"]'), { message: 'password field' });
-    for (const el of [q(view, '[data-testid="onb-email"]'), q(view, '[data-testid="onb-password"]')]) {
-      assert.equal(el.getAttribute('autocomplete'), 'off');
-      assert.equal(/^(email|password|username)$/.test(el.getAttribute('name')), false);
-    }
+  const view = await render(t);
+  await typeInto(q(view, '[data-testid="onb-email"]'), 'me@icloud.com');
+  await waitFor(() => q(view, '[data-testid="onb-password"]'), { message: 'password field' });
+  for (const el of [q(view, '[data-testid="onb-email"]'), q(view, '[data-testid="onb-password"]')]) {
+    assert.equal(el.getAttribute('autocomplete'), 'off');
+    assert.equal(/^(email|password|username)$/.test(el.getAttribute('name')), false);
   }
 });
 
@@ -319,6 +317,58 @@ test('?provider= preselects a panel before an address is typed', async (t) => {
   stubFetch(t, {});
   const view = await render(t, { provider: 'yahoo' });
   assert.ok(q(view, '.onb-provider[data-kind="yahoo"]'));
+});
+
+test('Yahoo and AOL ask whether the option is there before showing a password field', async (t) => {
+  for (const [kind, address] of [['yahoo', 'me@yahoo.com'], ['aol', 'me@aol.com']]) {
+    const calls = stubFetch(t, { '/api/onboarding/yahoo-notify': () => ({ status: 200, json: { ok: true } }) });
+    const view = await render(t);
+    await typeInto(q(view, '[data-testid="onb-email"]'), address);
+    await waitFor(() => q(view, '[data-testid="onb-yahoo-ask"]'), { message: `${kind} question` });
+    assert.equal(q(view, '[data-testid="onb-password"]'), null, 'no password field before an answer');
+    assert.equal(q(view, '[data-testid="onb-connect"]'), null);
+
+    await flush(() => q(view, '[data-testid="onb-yahoo-no"]').click());
+    assert.ok(q(view, '[data-testid="onb-yahoo-missing"]'));
+    assert.equal(q(view, '[data-testid="onb-password"]'), null, 'nothing to paste without the option');
+    await flush(() => q(view, '[data-testid="onb-yahoo-notify"]').click());
+    await waitFor(() => !q(view, '[data-testid="onb-yahoo-notify"]'), { message: 'saved' });
+    assert.deepEqual(calls.find((c) => c.path === '/api/onboarding/yahoo-notify').body, { provider: kind }, 'the mailbox address is not sent');
+
+    await flush(() => q(view, '[data-testid="onb-yahoo-found"]').click());
+    assert.ok(q(view, '[data-testid="onb-password"]'), 'found it: the form is back');
+    assert.equal(q(view, '[data-testid="onb-email"]').value, address);
+    await view.unmount();
+  }
+});
+
+test('Yahoo: a failed notify request says so and can be retried', async (t) => {
+  let status = 500;
+  stubFetch(t, { '/api/onboarding/yahoo-notify': () => ({ status, json: {} }) });
+  const view = await render(t, { provider: 'yahoo' });
+  await flush(() => q(view, '[data-testid="onb-yahoo-no"]').click());
+  const before = q(view, '[data-testid="onb-yahoo-notify-status"]').textContent;
+  await flush(() => q(view, '[data-testid="onb-yahoo-notify"]').click());
+  await waitFor(() => q(view, '[data-testid="onb-yahoo-missing"] [role="alert"]'), { message: 'error shown' });
+  assert.equal(q(view, '[data-testid="onb-yahoo-notify-status"]').textContent, before, 'no confirmation');
+  status = 200;
+  await flush(() => q(view, '[data-testid="onb-yahoo-notify"]').click());
+  await waitFor(() => !q(view, '[data-testid="onb-yahoo-notify"]'), { message: 'saved on retry' });
+  assert.equal(q(view, '[data-testid="onb-yahoo-missing"] [role="alert"]'), null);
+});
+
+test('Yahoo: another address, or another inbox, asks again', async (t) => {
+  stubFetch(t, {});
+  const view = await render(t);
+  await typeInto(q(view, '[data-testid="onb-email"]'), 'a@yahoo.com');
+  await waitFor(() => q(view, '[data-testid="onb-yahoo-no"]'));
+  await flush(() => q(view, '[data-testid="onb-yahoo-no"]').click());
+  await typeInto(q(view, '[data-testid="onb-email"]'), 'b@yahoo.com');
+  await waitFor(() => q(view, '[data-testid="onb-yahoo-ask"]'), { message: 'asked again' });
+  await flush(() => q(view, '[data-testid="onb-yahoo-no"]').click());
+  await flush(() => q(view, '[data-testid="onb-yahoo-different"]').click());
+  assert.equal(q(view, '[data-testid="onb-email"]').value, '');
+  assert.equal(q(view, '[data-testid="onb-yahoo-missing"]'), null);
 });
 
 test('failures keep the address, show the fix, and offer a support email after the second', async (t) => {
@@ -425,19 +475,6 @@ test('onProof fires once the inbox connects (a chat link skips straight to "Go b
   assert.equal(proofs, 1);
 });
 
-test('session expiry returns to the same connector and Specific choice', async t => {
-  stubFetch(t, { '/api/inboxes/app-password': () => ({ status: 401, json: { error_code: 'session_expired' } }) });
-  const returnTo = '/authorize?client_id=claude-ai-web&state=a%2Bb&specific=1';
-  const view = await render(t, { returnTo });
-  await typeInto(q(view, '[data-testid="onb-email"]'), 'me@gmail.com');
-  await waitFor(() => q(view, '[data-testid="onb-password"]'));
-  await typeInto(q(view, '[data-testid="onb-password"]'), 'abcdefghijklmnop');
-  await flush(() => q(view, '[data-testid="onb-connect"]').click());
-  await waitFor(() => q(view, '[data-testid="onb-failure"]'));
-  assert.equal(q(view, '.onb-failure a').getAttribute('href'), '/login?redirect=' + encodeURIComponent(returnTo));
-  assert.equal(document.activeElement, q(view, '.onb-failure'));
-});
-
 const { MobileSetup } = await import('../../app/onboarding/mobile/[task]/MobileSetup.jsx');
 async function mobileSetup(t, props) {
   const view = await mount(createElement(OnboardingLocaleProvider, null, createElement(MobileSetup, { scheme: 'mcpemails-dev', server: 'https://staging.mcpemails.com/api/mcp', ...props })));
@@ -479,7 +516,7 @@ test('the paired assistant page leaves both new and existing Claude setup under 
     ['connectorName', 'MCPEmails'],
     ['connectorUrl', 'https://staging.mcpemails.com/api/mcp'],
   ]);
-  assert.ok(q(view, '.setup-manual').textContent.includes('https://staging.mcpemails.com/api/mcp'));
+  assert.equal(q(view, '.setup-manual .onb-copy-value').textContent, 'https://staging.mcpemails.com/api/mcp');
   assert.equal(install.target, '');
   assert.equal(q(view, '[data-testid="existing-claude"]').href, 'https://claude.ai/customize/connectors');
   assert.equal(q(view, '.setup-manual').open, false);
@@ -500,7 +537,7 @@ test('production assistant setup uses only the production MCP server', async t =
   assert.doesNotMatch(text(view), /staging\.mcpemails/);
   await flush(() => q(view, '.setup-back').click());
   await flush(() => q(view, '[data-testid="choose-codex"]').click());
-  assert.ok(text(view).includes(server));
+  assert.equal(q(view, '.onb-copy-value').textContent, 'codex mcp add mcpemails --url ' + server);
 });
 
 test('paired Safari shows a return hint beside the action only after choosing an assistant', async t => {
@@ -617,7 +654,7 @@ test('mobile provider chooser preserves the address and clears credentials for e
     await flush(() => q(view, '[data-testid="onb-chooser"] [data-kind="' + target + '"]').click());
     assert.equal(q(view, '[data-testid="onb-email"]').value, 'me@fastmail.com');
     assert.equal(q(view, '[data-testid="onb-password"]')?.value ?? '', '');
-    if (target === 'mailbox.org') assert.ok(text(view).includes('imap.mailbox.org'));
+    if (target === 'mailbox.org') assert.ok([...view.container.querySelectorAll('.onb-note')].some(note => note.textContent === 'Servers: imap.mailbox.org'));
   }
   assert.ok(q(view, '.shared-choice input'));
   assert.ok(q(view, '[data-testid="onb-admin-note"]'));
@@ -645,48 +682,6 @@ test('a shared Microsoft mailbox regenerates the admin approval link for delegat
     assert.equal(q(view, '.onb-admin-url'), null);
   }
   assert.deepEqual(calls.filter(c => c.path.startsWith(path)).map(c => c.path), [path, path + '?shared=1']);
-});
-
-test('Zoho region and organization selection updates both servers and clears the prior password', async t => {
-  const calls = stubFetch(t, { '/api/inboxes/imap': () => ({ status: 200, json: { success: true } }) });
-  const view = await render(t, { returnTo: '/onboarding/mobile/inbox' });
-  await typeInto(q(view, '[data-testid="onb-email"]'), 'person@zoho.eu');
-  await waitFor(() => q(view, '#onb-zoho-region'), { message: 'Zoho region' });
-  assert.equal(q(view, '#onb-zoho-region').value, 'eu');
-  assert.match(text(view), /imap\.zoho\.eu/);
-  for (const [selector, value] of [['#onb-zoho-region', 'ca'], ['#onb-zoho-type', 'organization']]) {
-    await typeInto(q(view, '[data-testid="onb-password"]'), 'synthetic');
-    await flush(() => {
-      const field = q(view, selector);
-      field.value = value;
-      field.dispatchEvent(new window.Event('change', { bubbles: true }));
-    });
-    assert.equal(q(view, '[data-testid="onb-password"]').value, '');
-  }
-  assert.match(text(view), /imappro\.zohocloud\.ca/);
-  await typeInto(q(view, '[data-testid="onb-password"]'), 'updated');
-  await flush(() => q(view, '[data-testid="onb-connect"]').click());
-  const { body } = calls.find(call => call.path === '/api/inboxes/imap');
-  assert.equal(body.imapHost, 'imappro.zohocloud.ca');
-  assert.equal(body.smtpHost, 'smtppro.zohocloud.ca');
-});
-
-test('provider-specific guides do not conflict with the generic mailbox password steps', async t => {
-  stubFetch(t, {});
-  const view = await render(t, { returnTo: '/onboarding/mobile/inbox' });
-  for (const [domain, expected, omitted] of [
-    ['aol.com', /AOL Mail Account Security/, /External connections|two weeks/],
-    ['web.de', /WEB.DE app password/, /normal WEB.DE password/],
-    ['fastmail.com', /Basic plans/, /Contacts & Calendars/],
-    ['yandex.ru', /OAuth tokens/, /hosting or control panel/],
-    ['t-online.de', /Passwort für E-Mail-Programme/, /hosting or control panel/],
-    ['yahoo.co.jp', /Yahoo! JAPAN/, /create an app password in your provider/],
-  ]) {
-    await typeInto(q(view, '[data-testid="onb-email"]'), 'qa@' + domain);
-    await waitFor(() => q(view, '.onb-provider'), { message: domain });
-    assert.match(text(view), expected);
-    assert.doesNotMatch(text(view), omitted);
-  }
 });
 
 test('an ended session sends app visitors back to the app and web visitors to sign in', async (t) => {

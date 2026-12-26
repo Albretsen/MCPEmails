@@ -5,8 +5,8 @@
 // for every call and decides everything about sending. This side verifies the
 // person, takes the workspace from the shared context, and turns a message into
 // the text the recipient will read. See docs/mobile/drafts.md.
-import { mailEdgeFetch, mailEdgeHeaders } from '@/lib/deploy/mail-edge';
 import { neutralizeText } from '@/lib/textSafety';
+import { mailEdgeFetch } from '@/lib/deploy/mail-edge';
 import { MobileError, type MobileContext } from './auth';
 import { fileAnswer } from './files';
 import { reviewLabels } from './review-notes';
@@ -60,7 +60,7 @@ async function ask(ctx: MobileContext, op: Op, args: Row): Promise<Row | Respons
   let status = 0;
   try {
     const response = await mailEdgeFetch(base + '/functions/v1/client-api/mobile-drafts', {
-      method: 'POST', headers: mailEdgeHeaders(key), redirect: 'error',
+      method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${key}` }, redirect: 'error',
       body: JSON.stringify({ op, user_id: ctx.userId, workspace_id: ctx.workspaceId, args }),
       signal: AbortSignal.timeout(operations[op].ms),
     });

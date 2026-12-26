@@ -44,8 +44,8 @@
       "p": "仍在 Mine Sider 中，为邮件账户本身设置密码。Telenor 的 Online e-post 条款规定，客户使用邮件程序时，e-post 账户的密码在 Mine Sider 中设置。这与你的 TelenorID 登录凭据不同，也是登录被拒最常见的原因。"
     },
     {
-      "h": "粘贴到 MCPEmails，再把 MCP URL 粘贴到你的 AI",
-      "p": "选择 IMAP / SMTP，用户名填 <code>@online.no</code> 之前的部分，并粘贴 e-post 密码。Telenor 的服务器和端口已自动填好，并已通过实时 TLS 连接验证。然后把 https://mcpemails.com/api/mcp 粘贴到 Claude、Cursor 或 ChatGPT 中，完成授权，代理便拥有该收件箱。"
+      "h": "测试访问权限",
+      "p": "选择 IMAP / SMTP，用户名填 <code>@online.no</code> 之前的部分，并粘贴 e-post 密码。Telenor 的服务器和端口已自动填好，并已通过实时 TLS 连接验证。在 ChatGPT 中选择 Any Mailbox。在 Claude 中将 https://mcpemails.com/api/mcp 添加为自定义连接器。先授予只读权限，再询问可以访问哪些邮箱。"
     }
   ],
   "gotchas": [

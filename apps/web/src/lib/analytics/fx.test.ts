@@ -17,7 +17,7 @@ test('USD passes through untouched, so a USD-only account reads exactly as befor
 
 test('every currency the table promises has a sane rate in every month', () => {
   for (const month of MONTHS) {
-    for (const code of ['eur', 'gbp', 'nok', 'chf', 'sek', 'dkk', 'pln', 'czk']) {
+    for (const code of ['eur', 'gbp', 'nok', 'chf', 'sek', 'dkk', 'pln', 'czk', 'inr']) {
       const rate = USD_PER_UNIT_BY_MONTH[month][code];
       assert.ok(Number.isFinite(rate) && rate > 0.01 && rate < 5, `${code} ${month}: ${rate}`);
     }
@@ -31,6 +31,11 @@ test('later months use the latest rate, earlier ones the first', () => {
   assert.equal(usdPerUnit('eur', '2099-12'), USD_PER_UNIT_BY_MONTH[LATEST].eur);
   assert.equal(usdPerUnit('eur', '2020-01'), USD_PER_UNIT_BY_MONTH[FIRST].eur);
   assert.equal(usdPerUnit('EUR', FIRST), USD_PER_UNIT_BY_MONTH[FIRST].eur);
+});
+
+test('rupees come in hundredths, like most currencies', () => {
+  const minor = toUsdMinor(100_000, 'inr', LATEST) ?? 0;
+  assert.ok(minor > 900 && minor < 1_400, `1,000 rupees became ${minor} cents`);
 });
 
 test('an unknown currency is null, never zero', () => {

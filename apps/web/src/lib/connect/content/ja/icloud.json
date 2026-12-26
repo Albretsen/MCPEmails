@@ -7,7 +7,7 @@
     "method": "app-password",
     "label": "アプリ用パスワード",
     "helpUrl": "https://support.apple.com/en-us/102654",
-    "usernameForm": "Appleはユーザー名をiCloudアドレスの名前部分、つまりjohnappleseed@icloud.comではなくjohnappleseedと案内しています。それが拒否されたら、アドレス全体を使ってください。",
+    "usernameForm": "MCPEmailsでは、iCloudのアドレス全体（例: johnappleseed@icloud.com）を入力してください。AppleはIMAPのユーザー名を名前部分のjohnappleseedと案内していますが、MCPEmailsではそれは代替手段です。正しいアプリ用パスワードが拒否された場合に限り、iCloud MailのカードではなくIMAP / SMTPで接続し、「詳細設定」の「ユーザー名（任意）」に名前部分を入力してください。",
     "status": "active"
   },
   "meta": {
@@ -22,7 +22,7 @@
     "meta0": "受信トレイ1つはずっと無料",
     "meta1": "アプリ用パスワード、OAuthなし",
     "meta2": "メールはその場で取得、保存はしません",
-    "answer": "AppleはiCloud MailにOAuthを提供していないため、Claudeは直接接続できません。MCPEmailsはAppleのアプリ用パスワードを使ってiCloudの受信トレイにIMAPで接続し、Claude、Cursor、どのMCPクライアントからでもそのメールの閲覧、検索、送信、整理ができるようにします。セットアップは2分ほどで、受信トレイ1つは無料です。"
+    "answer": "ClaudeにはiCloud Mailの組み込みコネクタがありません。Claude独自のメールコネクタが対応するのはGmailとMicrosoft 365です。iCloud Mailを接続するには、Appleのアプリ用パスワードで受信トレイをMCPEmailsに追加し、MCPEmailsをカスタムコネクタとしてClaudeに追加するか、ChatGPTでAny Mailboxを接続します。セットアップは2分ほどです。ClaudeやChatGPTは、iCloud+のカスタムドメイン宛てのメールも含め、iCloudメールの閲覧、検索、下書き、送信、予約送信、整理ができるようになります。受信トレイ1つは無料です。"
   },
   "method": {
     "title": "iCloudの接続方法：アプリ用パスワード",
@@ -39,21 +39,21 @@
     },
     {
       "h": "MCPEmailsに貼り付ける",
-      "p": "iCloudアドレスとアプリ用パスワードを追加して、受信トレイを安全に接続します。"
+      "p": "MCPEmailsのダッシュボードで<b>受信トレイを接続</b>、<b>iCloud Mail</b>、<b>認証情報を入力</b>の順に選びます。ここでメールアドレス全体とアプリ用パスワードを入力します。パスワードはチャットに書かないでください。"
     },
     {
-      "h": "MCP URLをAIに貼り付ける",
-      "p": "https://mcpemails.com/api/mcpをClaude、Cursor、ChatGPTに貼り付けて認可すれば、エージェントが受信トレイを使えるようになります。"
+      "h": "アクセスを確認する",
+      "p": "ChatGPT では Any Mailbox を選びます。Claude では https://mcpemails.com/api/mcp をカスタムコネクタとして追加します。最初は読み取り専用にして、どのメールボックスにアクセスできるか聞いてみましょう。"
     }
   ],
   "gotchas": [
     {
       "h": "2ファクタ認証は好みではなく前提条件です",
-      "p": "Appleは2ファクタ認証で保護されたApple Accountにしかアプリ用パスワードを発行しません。account.apple.comの「サインインとセキュリティ」に「アプリ用パスワード」がなければそれが理由で、2ファクタ認証を有効にするのは任意の強化策ではなく最初の一歩です。他の道はありません。AppleはiCloud MailにOAuthを提供しておらず、通常のApple Accountのパスワードはどんな設定でもメールクライアントを認証しません。"
+      "p": "Appleは2ファクタ認証で保護されたApple Accountにしかアプリ用パスワードを発行しません。account.apple.comの「サインインとセキュリティ」に「アプリ用パスワード」がなければそれが理由で、2ファクタ認証を有効にするのは任意の強化策ではなく最初の一歩です。"
     },
     {
-      "h": "ユーザー名はたいていメールアドレス全体ではありません",
-      "p": "Appleは受信用のユーザー名をiCloudアドレスの<b>名前部分</b>、たとえば<code>johnappleseed@icloud.com</code>ではなく<code>johnappleseed</code>と案内しています。このサイトの他のほぼすべてのプロバイダーとは逆で、習慣でアドレスをコピーして入れてしまう人がつまずきます。古い<code>@me.com</code>や<code>@mac.com</code>のアドレス、iCloud+のカスタムドメインのアドレスも、すべて同じ主アカウント名でサインインします。短い形式が拒否されたら、Apple自身のドキュメントがアドレス全体を代替として挙げています。"
+      "h": "MCPEmailsではiCloudのアドレス全体を入力します",
+      "p": "<b>アドレス全体</b>（たとえば<code>johnappleseed@icloud.com</code>）とアプリ用パスワードでサインインします。Appleのドキュメントは受信用のユーザー名を名前部分の<code>johnappleseed</code>と案内しており、他の一部のメールソフトではその形式が必要です。古い<code>@me.com</code>や<code>@mac.com</code>のアドレス、iCloud+のカスタムドメインのアドレスも、すべて同じアカウントに属し、そのアカウントのメインのiCloudアドレスでサインインします。正しいアプリ用パスワードがそれでも拒否される場合は、iCloud Mailのカードではなく<b>IMAP / SMTP</b>で接続してください。<code>imap.mail.me.com</code>（ポート993）と<code>smtp.mail.me.com</code>（ポート587、STARTTLS）を入力し、<b>詳細設定</b>を開いて<b>ユーザー名（任意）</b>に名前部分を入力します。"
     },
     {
       "h": "送信は587のSTARTTLSで、アップグレードするまで何も提供されません",
@@ -67,28 +67,36 @@
   "limits": [
     "iCloudはIDLEに対応していないため、新着メールは届いた瞬間にプッシュされるのではなく、エージェントが見に行ったときに見つかります。",
     "MOVE拡張がないため、移動はアトミックではありません。操作の途中で接続が切れると、メッセージが一時的に2つのフォルダーに残ることがあります。",
-    "AppleはiCloud MailにOAuthを提供していません。アプリ用パスワードが唯一の入り口で、Apple Accountでそれを取り消すと受信トレイはすぐに切断されます。"
+    "Apple Accountのパスワードを変更すると、すべてのアプリ用パスワードが無効になります。MCPEmails用に新しく作成して再接続してください。"
   ],
   "faq": [
     {
       "q": "ClaudeはiCloud Mailで使えますか？",
-      "a": "単体では使えません。Claudeに内蔵のiCloudコネクタはなく、AppleはiCloud MailのOAuthインターフェイスを公開していません。MCPEmailsのようなMCPサーバーをAppleのアプリ用パスワードでIMAP経由でメールボックスに接続すると、Claudeがメールの閲覧、検索、送信、返信、予約送信、整理をできるようになり、同じ接続がCursorやChatGPTからも使えます。"
+      "a": "単体では使えません。MCPEmailsのようなMCPサーバーをAppleのアプリ用パスワードでIMAP経由でメールボックスに接続すると、Claudeがメールの閲覧、検索、送信、返信、予約送信、整理をできるようになり、同じ接続がCursorやChatGPTからも使えます。"
+    },
+    {
+      "q": "ClaudeにiCloudの公式コネクタはありますか？",
+      "a": "ありません。Claudeに組み込まれているメール用コネクタはGmailとMicrosoft 365向けで、iCloudには対応していません。iCloud Mailはカスタムコネクタで接続します。Appleのアプリ用パスワードでメールボックスをMCPEmailsに接続し、Claudeで https://mcpemails.com/api/mcp をカスタムコネクタとして追加してください。"
     },
     {
       "q": "ClaudeはApple Mailに接続できますか？",
       "a": "アプリには接続できませんし、その必要もありません。Apple Mailはプロバイダー側にあるメールボックスを表示しているだけです。iCloudアドレスなら、ここでアプリ用パスワードを使って接続すれば、ClaudeやChatGPTは「このMac内」にだけ置いたフォルダーを除いて同じフォルダーとメッセージを見られます。Apple MailにGmail、Outlook、Yahoo、職場のアカウントが表示されているなら、代わりにそのプロバイダーを接続してください。MCPEmailsはホスト型なので、Macの電源は入っていなくて構いません。"
     },
     {
+      "q": "ClaudeはiCloudカレンダーを読めますか？",
+      "a": "読めます。カレンダーはメールとは別の接続です。MCPEmailsのダッシュボードで「Calendars」を開き、Apple iCloudを選んで、Apple Accountのメールアドレスとアプリ用パスワードを入力してください。共有するカレンダーは自分で選べます。空き状況だけを共有することもでき、その場合Claudeには予定が入っている時間帯だけが見え、予定のタイトルは非公開のままです。"
+    },
+    {
       "q": "iCloud MailのIMAPとSMTPの設定は何ですか？",
-      "a": "IMAPはimap.mail.me.comのポート993、暗黙的TLSです。SMTPはsmtp.mail.me.comのポート587でSTARTTLS、465の暗黙的TLSではありません。パスワードはどちらもAppleのアプリ用パスワードです。Appleは受信用のユーザー名をアドレスの名前部分と案内しています。両方のホストは、このページに表示された日付に実際のTLS接続で確認しました。"
+      "a": "IMAPはimap.mail.me.comのポート993、暗黙的TLSです。SMTPはsmtp.mail.me.comのポート587でSTARTTLS、465の暗黙的TLSではありません。パスワードはどちらもAppleのアプリ用パスワードです。MCPEmailsでは、ユーザー名はiCloudのアドレス全体です。Appleは受信用のユーザー名をアドレスの名前部分と案内しており、他の一部のメールソフトではその形式が必要です。両方のホストは、このページに表示された日付に実際のTLS接続で確認しました。"
     },
     {
       "q": "Appleのパスワードが拒否されるのはなぜですか？",
-      "a": "iCloudはメールクライアントからのApple Accountのパスワードを決して受け付けないからです。account.apple.comの「サインインとセキュリティ」で作成したアプリ用パスワードが必要で、その項目は2ファクタ認証が有効になって初めて表示されます。パスワードが正しいのにログインが失敗するなら、ユーザー名にアドレス全体ではなく名前部分を試してください。"
+      "a": "iCloudはメールクライアントからのApple Accountのパスワードを決して受け付けないからです。account.apple.comの「サインインとセキュリティ」で作成したアプリ用パスワードが必要で、その項目は2ファクタ認証が有効になって初めて表示されます。アプリ用パスワードが正しいのにMCPEmailsでのログインが失敗するなら、iCloud MailのカードではなくIMAP / SMTPで接続し、「詳細設定」を開いて「ユーザー名（任意）」にアドレスの名前部分（@より前）を入力してください。"
     },
     {
       "q": "@me.com、@mac.com、iCloud+のカスタムドメインでも使えますか？",
-      "a": "使えます。いずれも同じiCloudメールボックスで、同じホストに同じアプリ用パスワードで届きます。iCloud+のカスタムドメインのアドレスは別のメールボックスではなくiCloudアカウント上のエイリアスなので、主アカウント名で認証し、そのメールは同じフォルダーに届きます。"
+      "a": "使えます。いずれも同じiCloudメールボックスで、同じホストに同じアプリ用パスワードで届きます。iCloud+のカスタムドメインのアドレスは別のメールボックスではなくiCloudアカウント上のエイリアスなので、メインのiCloudアドレスでサインインし、そのメールは同じフォルダーに届きます。"
     },
     {
       "q": "私のiCloudメールはそちらのサーバーに保存されますか？",

@@ -15,15 +15,6 @@
   },
   "steps": {
     "inbox": {
-      "regional": {
-        "zohoRegionLabel": "データセンターのリージョン",
-        "zohoAccountTypeLabel": "アカウントの種類",
-        "zohoAccountTypeHint": "独自ドメインの有料アカウントは、Zohoの組織向け (imappro) サーバーを使用します。",
-        "zohoOrganization": "独自ドメイン / 組織",
-        "zohoPersonal": "個人 (@zohomail.com)",
-        "hintYandex": "Yandex Mail → Settings で、IMAPを有効にし、app passwords and OAuth tokens（アプリ パスワードとOAuthトークン）をオンにしてください。両方とも必要です。その後、Yandex IDでアプリ パスワードを生成します。",
-        "hintZoho": "Zoho Mail の IMAP アクセスを確認してください。プランと管理者の設定により異なります。2 要素認証または SAML でのログインにはアプリパスワードを使用してください。"
-      },
       "mobile": {
         "connected": "受信トレイを接続しました",
         "returned": "Microsoft から戻りました",
@@ -65,14 +56,13 @@
         "imap": "その他（IMAP）"
       },
       "gmail": {
-        "why": "MCPEmails にログインするだけでは Gmail にアクセスできません。Google のアプリ パスワードを使用してください。",
         "step1Title": "2 段階認証プロセスをオンにします。",
         "step1Body": "すでにオンならこのステップは不要です。",
         "step1Link": "2 段階認証プロセスを開く",
         "step2Title": "アプリ パスワードを作成します。",
-        "step2Body": "名前に MCPEmails と入力し、作成を選択します。",
+        "step2Body": "名前にMCPEmailsと入力して「作成」を押します。Googleが16文字のパスワードを表示するのは一度だけなので、ページを閉じる前にコピーしてください。",
         "step2Link": "アプリ パスワードを作成",
-        "step3Title": "このタブに戻り、16 文字を貼り付けてください。",
+        "step3Title": "下に貼り付けます。",
         "missingTitle": "アプリ パスワードのページが見つからない場合",
         "missingBody": "考えられる原因は3つです。2 段階認証プロセスがオフになっている（ステップ1）、職場または学校の管理者がアプリ パスワードを無効にしている、あるいはアカウントが高度な保護機能またはセキュリティキーのみを使っている。",
         "workspace": "このアカウントは会社が管理しています。ステップ2で設定が利用できないと表示される場合は、管理者が2 段階認証プロセスとアプリ パスワードを許可する必要があります。"
@@ -89,26 +79,35 @@
       },
       "yahoo": {
         "step1Title": "{provider}のAccount Security（アカウントセキュリティ）を開きます。",
-        "step1Link": "アプリ パスワードを作成",
+        "step1Link": "Account Securityを開く",
+        "askTitle": "そのページにCreate app password（アプリ パスワードを作成）はありますか？",
+        "askYes": "はい、あります",
+        "askNo": "いいえ、ありません",
         "step2Title": "External connectionsの下にあるCreate app password（アプリ パスワードを作成）を選びます。",
         "step2Body": "MCPEmailsと入力し、Generate password（パスワードを生成）を押します。",
         "step3Title": "16文字を下に貼り付けます。",
-        "missingTitle": "項目がない、または現在利用できないと表示される場合",
-        "missingBody": "アプリパスワードが利用できない場合は、アカウントのセキュリティを確認するか、別のメールボックスをお試しください。"
+        "missingTitle": "このアカウントでは{provider}のアプリ パスワードを利用できません",
+        "missingBody": "試せることが1つあります。2段階認証をオンにして、ページを再読み込みしてください。それでも項目がない場合、この受信トレイは現在接続できません。",
+        "notifyBody": "アプリ パスワードが不要なログイン方法を{provider}に申請しています。{provider}にはまだ承認されておらず、時期も決まっていません。利用できるようになった場合は、メールを1通だけお送りできます。",
+        "notify": "利用可能になったらメールで知らせる",
+        "notifyDone": "登録しました。{provider}のログインが利用できるようになったら、MCPEmailsアカウントのメールアドレスに1通だけお送りします。",
+        "notifyError": "保存できませんでした。もう一度お試しください。",
+        "foundIt": "項目が見つかりました"
       },
       "gmx": {
         "step1Title": "{provider}でIMAPをオンにします。",
         "step1Body": "ウェブメールでE-Mail-Einstellungenを開き、POP3/IMAPに進んで、POP3- und IMAP-Zugriff erlauben（POP3とIMAPのアクセスを許可）をオンにします。",
         "step1Link": "IMAPをオンにする方法",
-        "step2Title": "2段階認証はオンですか",
-        "step2Body": "Sicherheit（セキュリティ）でアプリ パスワードを作成します。表示されるのは一度だけです。2段階認証がオフの場合は、通常の{provider}のパスワードを使います。",
+        "step2Title": "パスワードが拒否された、または2段階認証がオンですか",
+        "step2Body": "Account verwalten、Login & Sicherheit（ログインとセキュリティ）、App-Passwörter (für externe Apps) の順に開いて、アプリ パスワードを作成します。表示されるのは一度だけです。それ以外の場合は、通常の{provider}のパスワードを使います。",
+        "step2Link": "アプリ パスワードの作成方法",
         "step3Title": "下に貼り付けます。",
         "missingTitle": "以前は使えていたのに止まった場合",
         "missingBody": "{provider}はIMAPを再びオフにすることがあります。ステップ1を確認してください。"
       },
       "microsoft": {
         "step1Title": "「Microsoftで接続」を押して、Microsoftのページでログインします。",
-        "step2Title": "アカウントと要求された権限を確認し、同意する場合にのみ承認してください。",
+        "step2Title": "アクセス許可の画面で承諾します。",
         "note": "ここではパスワードは不要です。ログインはMicrosoftのページで行います。",
         "connect": "Microsoftで接続",
         "adminTitle": "職場または学校のアカウントですか",
@@ -135,7 +134,7 @@
         "advanced": "詳細設定",
         "noteTOnline": "T-Onlineでは Passwort für E-Mail-Programme だけが使えます。Telekom Login のパスワードは使えません。E-Mail Center の Einstellungen、Passwörter で設定してください。",
         "noteYahooJapan": "Yahoo! JAPANにはアプリ パスワードがありません。Yahoo!メールの設定でほかのメールアプリを許可し、IMAPとSMTPを有効にしてから、Yahoo! JAPAN IDのパスワードを使ってください。",
-        "fastmail": "メールへのアクセス権を持つ Fastmail のアプリパスワードを使用してください。Basic プランは IMAP と SMTP に対応していません。"
+        "fastmail": "ここでFastmailを接続するには、2段階認証が無効でも「Mail, Contacts & Calendars」へのアクセスを許可したアプリ パスワードを使ってください。"
       },
       "guide": {
         "twoStep": "{provider}アカウントで2要素認証をオンにしてください。",
@@ -162,8 +161,7 @@
         "hide": "隠す",
         "warnAccount": "通常のパスワードのようです。{provider}ではここに16文字のアプリ パスワードが必要です。",
         "warnLength": "アプリ パスワードは16文字です。すべてコピーできているか確認してください。",
-        "warnNote": "このまま試すこともできます。",
-        "yahooNotice": "一部のYahooアカウントでは、アプリ パスワードが提供されなくなりました。Generate app password（アプリ パスワードを生成）の項目がない場合、現在は接続できません。"
+        "warnNote": "このまま試すこともできます。"
       },
       "trust": {
         "appPassword": "アプリ パスワードは暗号化してストックホルムに保存します。プロバイダーの設定でいつでも取り消せます。",
@@ -261,7 +259,7 @@
         "step2": "「プラグインをインストール」をクリックし、続いて「接続」をクリックします。",
         "step3": "MCPEmailsにログインしてアクセスを許可します。",
         "step4": "チャットで @ と入力し、Any Mailboxを選ぶと使えます。",
-        "note": "アカウントやワークスペースにAny Mailboxが表示されない場合は、代わりにカスタムMCPサーバーを追加します。chatgpt.comで「プラグイン」を開き、Add（追加）をクリックして「カスタム MCP サーバーを追加」を選び、上のURLをServer URLに貼り付けてOAuthを選びます。OpenAIがカスタムMCPサーバーの対象として挙げているのはBusinessとEnterprise/Eduで、Proでは読み取り専用のアクセスに限られます。"
+        "note": "Any Mailboxは、Free、Go、Plusを含むすべてのChatGPTプランでインストールできます。BusinessとEnterpriseでは、管理者が先に許可する必要がある場合があります。アカウントやワークスペースにAny Mailboxが表示されない場合は、代わりにカスタムMCPサーバーを追加します。chatgpt.comで「プラグイン」を開き、Add（追加）をクリックして「カスタム MCP サーバーを追加」を選び、上のURLをServer URLに貼り付けてOAuthを選びます。OpenAIがカスタムMCPサーバーの対象として挙げているのはBusinessとEnterprise/Eduで、Proでは読み取り専用のアクセスに限られます。"
       },
       "key": {
         "creating": "{client}用のAPIキーを作成しています",

@@ -42,8 +42,8 @@
       "p": "选择 IMAP / SMTP，输入完整地址（例如 <code>nome@bol.com.br</code>）以及你的 BOL 密码。服务器地址和端口已预填，并经实时 TLS 连接确认。注意发信端口：BOL 在 465 上使用隐式 TLS，这与其姊妹服务使用的设置不同。"
     },
     {
-      "h": "将 MCP URL 粘贴到你的 AI 客户端",
-      "p": "把 https://mcpemails.com/api/mcp 粘贴到 Claude、Cursor 或 ChatGPT 中，完成授权，你的代理就能读取、搜索、发送、回复、转发、定时和整理这个 BOL 邮箱。"
+      "h": "测试访问权限",
+      "p": "在 ChatGPT 中选择 Any Mailbox。在 Claude 中将 https://mcpemails.com/api/mcp 添加为自定义连接器。先授予只读权限，再询问可以访问哪些邮箱。"
     }
   ],
   "gotchas": [

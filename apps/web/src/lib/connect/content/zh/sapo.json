@@ -42,8 +42,8 @@
       "p": "SAPO 不签发应用专用密码。凭据就是普通的 SAPO 密码，以完整地址作为用户名，收信端和发信端都使用它。如果网页邮箱接受该密码而客户端不接受，账户几乎可以肯定是 Base 等级而不是 Premium。"
     },
     {
-      "h": "粘贴到 MCPEmails，再把 MCP URL 粘贴到你的 AI",
-      "p": "选择 IMAP / SMTP，输入完整地址（例如 nome@sapo.pt）并输入密码。SAPO 的服务器和端口已自动填好，并已通过实时 TLS 连接验证。然后把 https://mcpemails.com/api/mcp 粘贴到 Claude、Cursor 或 ChatGPT 中，完成授权，代理便拥有该收件箱。"
+      "h": "测试访问权限",
+      "p": "选择 IMAP / SMTP，输入完整地址（例如 nome@sapo.pt）并输入密码。SAPO 的服务器和端口已自动填好，并已通过实时 TLS 连接验证。在 ChatGPT 中选择 Any Mailbox。在 Claude 中将 https://mcpemails.com/api/mcp 添加为自定义连接器。先授予只读权限，再询问可以访问哪些邮箱。"
     }
   ],
   "gotchas": [

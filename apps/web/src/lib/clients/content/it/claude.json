@@ -56,8 +56,8 @@
       "p": "La schermata di consenso è nostra e non è una formalità. Un token emesso senza <code>send:email</code> non può inviare, e un token senza <code>delete:email</code> non può eliminare, qualunque cosa venga chiesta al modello. Se vuoi che Claude legga e prepari bozze ma non invii mai, lascia <code>send:email</code> deselezionato e concedi invece <code>manage:drafts</code>."
     },
     {
-      "h": "Il collegamento funziona su richiesta, quindi Claude non si accorge da solo della posta nuova",
-      "p": "Non ci sono webhook né notifiche push. Claude vede la posta nuova quando fa una chiamata, cioè quando glielo chiedi tu. Un'istruzione fissa come \"prima di iniziare controlla se è arrivato qualcosa dall'amministrazione\" è ciò che ne fa un'abitudine; niente arriva senza che tu lo chieda."
+      "h": "Il collegamento non manda notifiche, quindi Claude non si accorge da solo della posta nuova",
+      "p": "Il collegamento non invia mai la posta in una chat. Claude vede la posta nuova quando fa una chiamata, cioè quando glielo chiedi tu. Un'istruzione fissa come \"prima di iniziare controlla se è arrivato qualcosa dall'amministrazione\" è ciò che ne fa un'abitudine; niente arriva senza che tu lo chieda. I webhook di Pro e Business avvisano il tuo workflow o il tuo script, non una chat di Claude."
     },
     {
       "h": "Free ammette un solo connettore personalizzato, e su Team ed Enterprise lo aggiunge un Owner",
@@ -66,7 +66,7 @@
   ],
   "limits": [
     "Le richieste hanno un limite di frequenza per chiave, su finestre al minuto, all'ora e al giorno commisurate al tuo piano. Un 429 riporta l'intestazione Retry-After.",
-    "Il server funziona solo a richiesta e risposta. Non ci sono webhook né eventi avviati dal server, quindi la posta nuova non sveglia mai il tuo agente da sola. Per reagire alla posta in arrivo, fai controlli a intervalli programmati.",
+    "Il collegamento MCP funziona solo a richiesta e risposta. Non invia mai la posta nuova all'app, quindi la posta nuova non sveglia mai il tuo agente da sola. Per reagire alla posta in arrivo, fai controlli a intervalli programmati oppure, con Pro e Business, usa un webhook per avviare un workflow o uno script.",
     "La posta viene letta in tempo reale dal tuo provider a ogni chiamata e non viene mai salvata. Conserviamo solo il token OAuth o la password per le app, cifrati: un token revocato o una password della casella cambiata interrompono subito l'accesso."
   ],
   "faq": [
@@ -80,11 +80,11 @@
     },
     {
       "q": "Quali caselle può raggiungere Claude in questo modo?",
-      "a": "Outlook.com e Microsoft 365 con Accedi con Microsoft, dove per un account di lavoro può servire che un amministratore IT approvi l'app una volta; Gmail, iCloud, Fastmail (o accedendo con Fastmail), Yahoo, Zoho e Yandex con una password per le app; e qualsiasi altra casella che usi IMAP e SMTP sulle porte standard. Il client le vede tutte attraverso lo stesso collegamento: il tuo agente chiama prima inbox_list per scoprire ogni casella collegata e il suo id, quindi non ci sono UUID da incollare da nessuna parte."
+      "a": "Outlook.com e Microsoft 365 con Accedi con Microsoft, dove per un account di lavoro può servire che un amministratore IT approvi l'app una volta; Gmail, iCloud, Yahoo e Yandex con una password per le app; Fastmail e Zoho con il proprio accesso o con una password per le app; e qualsiasi altra casella che usi IMAP e SMTP sulle porte standard. Il client le vede tutte attraverso lo stesso collegamento: il tuo agente chiama prima inbox_list per scoprire ogni casella collegata e il suo id, quindi non ci sono UUID da incollare da nessuna parte."
     },
     {
       "q": "Claude può inviare email senza che io le veda?",
-      "a": "Solo se glielo permetti. L'invio dipende dallo scope send:email, quindi una chiave o un token senza quello scope non può inviare nulla. In più, il proprietario di una casella può richiedere l'approvazione umana nella dashboard: ogni invio, risposta, inoltro, invio di bozza e invio programmato resta in attesa finché una persona non lo sblocca."
+      "a": "Solo se glielo permetti. L'invio dipende dallo scope send:email, quindi una chiave o un token senza quello scope non può inviare nulla. In più, un proprietario o un amministratore del workspace può impostare la Regola di invio della casella su Controlla prima di inviare: da quel momento ogni invio resta in attesa finché una persona non lo approva."
     },
     {
       "q": "Le mie email vengono salvate sui vostri server?",

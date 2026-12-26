@@ -1,4 +1,3 @@
-import { accountStorageKey } from "../account-storage";
 import { ApiError, isAbortError, setAssistantTransport, setMailApi } from "../api";
 import type { ApprovalDraft } from "../api/assistant-api";
 import { ApiClient } from "../api/http/client";
@@ -28,7 +27,7 @@ import {
   useSessionStore,
   writeIdentity,
 } from "../auth";
-import { config, DIRECT_STAGING } from "../config";
+import { config } from "../config";
 import { findRow, refreshLists } from "../data/cache";
 import { keys } from "../data/keys";
 import { flushPendingSends, mailActions } from "../data/mail-actions";
@@ -101,7 +100,7 @@ export function syncNow(): void {
 
 /* Which mailboxes need reconnecting, kept across reloads (ids only): a load
  * must not wait seconds for a mailbox that is known to refuse. */
-const REFUSED_KEY = accountStorageKey("mc-refused");
+const REFUSED_KEY = "mc-refused";
 
 export function readRefused(workspace_id: string): string[] {
   try {
@@ -375,21 +374,19 @@ export function installHttpBackend(): HttpMailApi {
   const mail = new HttpMailApi({ client });
   api = mail;
   mail.onSession(applySession);
-  if (!DIRECT_STAGING) {
-    const pushClient = client;
-    push = createPushController({
-      platform: getPlatform,
-      request: (method, path, body) => pushClient.request(method, path, body),
-      apiBase: config.apiBase,
-      vapidPublicKey: VAPID_PUBLIC_KEY,
-      workspaceId: () => workspaceId,
-    });
-    // Every session the server answers with: make sure it has this browser's
-    // current push subscription for this workspace (a no-op unless
-    // notifications were turned on here).
-    const pushSync = push;
-    mail.onSession(() => void pushSync.sync().catch(() => {}));
-  }
+  const pushClient = client;
+  push = createPushController({
+    platform: getPlatform,
+    request: (method, path, body) => pushClient.request(method, path, body),
+    apiBase: config.apiBase,
+    vapidPublicKey: VAPID_PUBLIC_KEY,
+    workspaceId: () => workspaceId,
+  });
+  // Every session the server answers with: make sure it has this browser's
+  // current push subscription for this workspace (a no-op unless
+  // notifications were turned on here).
+  const pushSync = push;
+  mail.onSession(() => void pushSync.sync().catch(() => {}));
   transport = new HttpAssistantTransport({
     client,
     sendApproved,

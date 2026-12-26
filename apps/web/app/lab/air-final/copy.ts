@@ -26,6 +26,7 @@ export const examples = [
 ];
 
 export const copy = {
+  eu: 'EU mailbox processing',
   title: 'Connect your inbox',
   emphasis: 'to your AI assistant.',
   body: 'Ask ChatGPT, Claude or Cursor to search Gmail, Outlook or IMAP and draft replies. Connect your calendar and contacts to plan meetings in the same chat.',
@@ -45,7 +46,7 @@ export const copy = {
   questions: [
     ['Can I use email on my own domain?', 'Yes, if your email host supports IMAP and SMTP. Keep your address and your current provider. You can also connect Google Workspace or Microsoft 365.', 'Find settings for your domain', '/connect/custom-domain'],
     ['Can I review replies before they go out?', 'Yes. You can ask for a draft, then edit it in your usual email app. To make sure every send through MCPEmails waits for you, turn on send approval for that inbox. You can also choose read-only access.', 'See how permissions work', '/security'],
-    ['How does MCPEmails handle my email?', 'MCPEmails fetches messages from your provider when your AI app requests them and passes the results to the app. We store scheduled messages and messages waiting for approval in encrypted form.', 'See how we handle email data', '/trust'],
+    ['How does MCPEmails handle my email?', 'MCPEmails fetches messages from your provider when your AI app requests them and passes the results to the app. We store scheduled messages and messages waiting for approval in encrypted form. Follow-ups, snoozes and automation logs also keep some message details.', 'See how we handle email data', '/trust'],
     ['What’s included for free?', 'Connect one inbox and use 150 email actions per calendar month. Your first three days don’t count. Searching, reading a message and saving a draft each count as an action, so one prompt can use several.', 'See what each plan includes', '/pricing'],
     ['When should I upgrade?', 'Choose Personal for up to three inboxes or if you regularly use more than 150 actions a month. Pro lets you search up to ten inboxes at once. Choose Business to share inboxes with teammates while keeping personal mail private.', 'Compare prices and plans', '/pricing'],
   ],

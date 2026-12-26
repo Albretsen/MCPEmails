@@ -43,8 +43,8 @@
       "p": "A <b>planet.nl</b>, <b>hetnet.nl</b> or <b>xs4all.nl</b> address does not get its own server. Every KPN mail domain authenticates against <code>imap.kpnmail.nl</code> and <code>smtp.kpnmail.nl</code>. There is nothing per-domain to look up, and configuring a client with a guessed <code>imap.planet.nl</code> is the single most common way to get stuck."
     },
     {
-      "h": "Add the mailbox in MCPEmails",
-      "p": "Choose IMAP / SMTP, enter the full address and the mail password. The KPN hosts and ports are prefilled and were verified from a live TLS connection. Then drop https://mcpemails.com/api/mcp into Claude, Cursor or ChatGPT, authorize, and your agent has the inbox."
+      "h": "Test one inbox",
+      "p": "Choose IMAP / SMTP, enter the full address and the mail password. The KPN hosts and ports are prefilled and were verified from a live TLS connection. In ChatGPT, connect <b>Any Mailbox</b>. In Claude, add https://mcpemails.com/api/mcp as a custom connector. Choose read-only access and ask “Which inboxes can you see? List the three newest subjects in my Inbox.”"
     }
   ],
   "gotchas": [

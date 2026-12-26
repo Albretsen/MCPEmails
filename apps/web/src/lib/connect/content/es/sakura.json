@@ -41,8 +41,8 @@
       "p": "Elige IMAP / SMTP e introduce la dirección de correo y su contraseña. Escribe el 初期ドメイン como servidor IMAP y como servidor SMTP, con el puerto 993 para IMAP y el puerto 465 para SMTP."
     },
     {
-      "h": "Pega la URL MCP en tu cliente de IA",
-      "p": "Pon https://mcpemails.com/api/mcp en Claude, Cursor o ChatGPT, autoriza, y tu agente podrá leer, buscar, enviar, responder, reenviar, programar y organizar tu correo de Sakura Internet."
+      "h": "Prueba el acceso",
+      "p": "En ChatGPT, elige Any Mailbox. En Claude, añade https://mcpemails.com/api/mcp como conector personalizado. Empieza con acceso de solo lectura y pregunta qué buzones puede ver."
     }
   ],
   "gotchas": [

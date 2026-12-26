@@ -401,6 +401,14 @@ html[data-theme="dark"] .auth-consent input { color-scheme: dark; }
   font-family: var(--font-sans); font-size: 14px; color: var(--fg-3); margin-bottom: 18px;
 }
 .az-body .who strong { color: var(--fg-1); font-weight: 600; }
+/* No mailbox connected yet: what that means, and the way back to connect one. */
+.az-nomail {
+  padding: 14px 16px; margin-bottom: 18px; border-radius: 10px;
+  background: var(--amber-100);
+  font-family: var(--font-sans); font-size: 14px; line-height: 1.5; color: var(--fg-1);
+}
+.az-nomail p { margin: 2px 0 0; color: var(--fg-2); }
+.az-nomail .btn { margin-top: 10px; }
 .az-perms {
   display: flex; flex-direction: column; gap: 0;
   border: 1px solid var(--border-1); border-radius: 10px; overflow: hidden;
@@ -743,105 +751,3 @@ html[data-theme="dark"] .auth-consent input { color-scheme: dark; }
 :lang(ja) :is(h1, h2, h3) {
   word-break: auto-phrase;
 }
-
-/* Connector signup, sign-in and consent share a single phone-sized surface. */
-@media (max-width: 640px) {
-  html .auth-shell:has(.connector-progress) {
-    grid-template-columns: minmax(0, 1fr);
-    background: var(--bg-surface);
-    &::before { display: none; }
-    & > .theme-toggle { position: absolute; top: 6px; right: 12px; }
-    & :is(.auth-wrap, .az-wrap) {
-      min-width: 0;
-      padding: 6px 0 calc(24px + env(safe-area-inset-bottom));
-    }
-    & .auth-brand { display: flex; align-items: center; min-height: 46px; margin: 0 16px 8px; }
-    & .auth-brand img { margin: 0; }
-    & .auth-back { min-height: 44px; margin: 0 60px 4px 16px; }
-    & :is(.auth-card, .az-card) { border: 0; border-radius: 0; box-shadow: none; }
-    & .auth-card { padding: 12px 18px; }
-    & .auth-card .sub { margin-bottom: 16px; }
-    & .connector-progress { margin: 10px 0 !important; gap: 5px !important; overflow-wrap: anywhere; }
-    & .auth-microcopy { padding-inline: 18px; }
-    & input.input { font-size: 16px; min-height: 46px; }
-    & .btn { min-height: 44px; white-space: normal; height: auto; }
-    & .az-head { justify-content: center; padding: 6px 16px; border: 0; }
-    & .az-head .blob { width: 44px; height: 44px; border-radius: 12px; }
-    & .az-head .arc { flex: 0 1 64px; }
-    & .az-head .arc::after { content: none; }
-    & .az-account { padding: 8px 16px; gap: 0 10px; }
-    & .az-account-who { flex-basis: 55%; }
-    & .az-account .btn { flex: 1 1 32%; padding: 4px; color: var(--brand); }
-    & .az-body { padding: 16px 18px; overflow-wrap: anywhere; }
-    & .az-body .who, & .az-client-id { margin-bottom: 10px !important; }
-    & .az-client-id { flex-wrap: wrap; }
-    & .az-client-id code { min-width: 0; }
-    & .onb-form #onb-mailbox-address { font-size: 16px; }
-    & .onb-chip-btn { min-height: 44px; max-width: 100%; white-space: normal; overflow-wrap: anywhere; }
-    & .onb-detect:empty { display: none; }
-    & [data-testid="az-skip-inbox"] { width: 100%; justify-content: center; color: var(--brand); border: 1px solid var(--border-2); }
-    & .az-presets { gap: 6px; margin-bottom: 2px; }
-    & .az-preset { min-height: 48px; align-items: center; padding: 8px 12px; gap: 10px; }
-    & .az-preset-ico { color: var(--brand); width: 28px; height: 28px; }
-    & .az-preset-title-row { flex-wrap: wrap; gap: 3px 6px; }
-    & .az-preset:not(.is-selected) .az-preset-desc { display: none; }
-    & .az-preset-desc { font-size: 13px; color: var(--fg-2); }
-    & .az-customize-toggle { min-height: 44px; margin: 0; }
-    & .az-inbox-grid { grid-template-columns: minmax(0, 1fr) !important; }
-    & .az-inbox-grid label { min-height: 48px; }
-    & .az-foot { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); padding: 12px 18px; }
-    & .az-foot .grow { grid-column: 1 / -1; font-size: 13px; }
-    & .az-foot .grow:empty { display: none; }
-    & .az-foot .btn { min-height: 48px; padding: 8px; }
-  }
-}
-
-.connector-signin .auth-footer {
-  margin: -6px 0 14px;
-  text-align: start;
-  font-size: 14px;
-}
-.connector-signin a { display: inline-flex; align-items: center; min-height: 44px; padding-inline: 4px; }
-.az-inbox-intro { font-size: 14px; color: var(--fg-2); margin: 0 0 8px; }
-.az-card :is(.az-advanced, .az-tools) summary {
-  cursor: pointer;
-  padding: 12px 0;
-  color: var(--brand);
-  font-size: 14px;
-}
-.az-tools { padding-inline: 12px; font-size: 13px; overflow-wrap: anywhere; }
-.az-success :is(.btn, textarea) { margin-top: 12px; min-height: 44px; max-width: 100%; }
-.az-success textarea { width: 100%; padding: 10px; font: inherit; }
-@media (max-width: 640px) {
-  .auth-shell:has(.connector-progress) .az-perms .az-perm {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    padding: 9px 12px;
-  }
-  .az-perms .az-perm .pico { display: none; }
-  .az-perms .az-perm .pd { font-size: 13px; line-height: 1.35; }
-  .az-success .btn { width: 100%; justify-content: center; }
-  .az-onb .onb-panel > .onb-muted { display: none; }
-}
-
-.az-summary {
-  display: grid;
-  gap: 4px;
-  margin: 0 18px 16px;
-  padding: 12px 14px;
-  border-radius: 10px;
-  background: var(--ink-25);
-  color: var(--fg-2);
-  font-size: 13px;
-  overflow-wrap: anywhere;
-  grid-column: 1 / -1;
-}
-.az-summary strong { font-size: 14px; color: var(--fg-1); }
-.az-success .az-return-status { margin-top: 10px; font-variant-numeric: tabular-nums; }
-.az-wrap .az-pair { display: grid; padding: 24px 18px; gap: 14px; text-align: center; }
-.az-pair :is(p, h1) { margin: 0; }
-.az-pair h1 { font-size: 24px; line-height: 1.2; }
-.az-pair p { color: var(--fg-2); line-height: 1.5; }
-.az-pair [role="status"] { color: var(--fg-3); font-size: 14px; }
-.az-pair .btn { justify-content: center; min-height: 46px; white-space: normal; }

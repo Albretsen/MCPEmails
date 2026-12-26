@@ -43,8 +43,8 @@
       "p": "Krystal mailboxes authenticate with the password set on the address itself, not your Krystal client area login. On shared hosting use <b>Manage</b> on the address row in Email Accounts to set one. Then enter it in MCPEmails with the full address as the username and the hostname you copied."
     },
     {
-      "h": "Paste the MCP URL into your AI",
-      "p": "Drop https://mcpemails.com/api/mcp into Claude, Cursor or ChatGPT, authorize, and your agent has the inbox."
+      "h": "Test one inbox",
+      "p": "In ChatGPT, connect <b>Any Mailbox</b>. In Claude, add https://mcpemails.com/api/mcp as a custom connector. Choose read-only access and ask “Which inboxes can you see? List the three newest subjects in my Inbox.”"
     }
   ],
   "gotchas": [

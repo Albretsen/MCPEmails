@@ -43,8 +43,8 @@
       "p": "IMAP vérifie le mot de passe de l'adresse, qui n'est pas votre identifiant de l'espace client ScalaHosting. Dans SPanel, créez ou modifiez l'adresse sous Email Accounts, avec le bouton Generate si vous voulez une valeur robuste. Collez-le ensuite dans MCPEmails avec l'adresse complète comme nom d'utilisateur et le nom d'hôte que vous avez copié."
     },
     {
-      "h": "Collez l'URL MCP dans votre IA",
-      "p": "Mettez https://mcpemails.com/api/mcp dans Claude, Cursor ou ChatGPT, autorisez, et votre agent a la boîte."
+      "h": "Tester l’accès",
+      "p": "Dans ChatGPT, choisissez Any Mailbox. Dans Claude, ajoutez https://mcpemails.com/api/mcp comme connecteur personnalisé. Accordez un accès en lecture seule et demandez quelles boîtes sont accessibles."
     }
   ],
   "gotchas": [

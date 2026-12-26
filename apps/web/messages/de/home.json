@@ -1,7 +1,7 @@
 {
   "meta": {
     "title": "E-Mail-MCP-Server für Gmail, Outlook und IMAP",
-    "description": "Verbinden Sie Gmail, Outlook oder IMAP mit Claude, ChatGPT oder Cursor. E-Mails suchen, entwerfen und versenden. Ein Postfach ist kostenlos."
+    "description": "Gehosteter E-Mail-MCP-Server: Gmail, Outlook oder IMAP mit Claude, ChatGPT oder Cursor verbinden. Keine Installation. Ein Postfach kostenlos."
   },
   "nav": {
     "features": "Funktionen",
@@ -20,6 +20,7 @@
     "menuDialog": "Navigationsmenü"
   },
   "hero": {
+    "euBadge": "E-Mail-Verarbeitung in der EU",
     "eyebrow": "Gehosteter E-Mail-MCP-Server",
     "lead": "Lassen Sie Claude, ChatGPT oder Cursor Gmail, Outlook oder IMAP durchsuchen und Antworten entwerfen. Verbinden Sie Kalender und Kontakte, um im selben Chat Termine zu planen.",
     "ctaPrimary": "Postfach verbinden",
@@ -39,7 +40,7 @@
       "logFetches": "MCPEmails ruft live bei Ihrem Anbieter ab",
       "logResult": "20 Nachrichten zurückgegeben",
       "logNothing": "nichts gespeichert",
-      "legendPipe": "MCPEmails (die Leitung)",
+      "legendPipe": "MCPEmails (die Verbindung)",
       "legendLive": "Live-Anfrage",
       "legendData": "Ihre Daten, Ihr Anbieter"
     },
@@ -68,23 +69,23 @@
     "items": {
       "0": {
         "tag": "Umfang",
-        "h": "Neunundzwanzig fokussierte Tools. Das Wesentliche, abgedeckt.",
+        "h": "Gezielte Tools. Alles Wesentliche abgedeckt.",
         "p": "Die Tools decken die tägliche Arbeit ab: <code>inbox_list</code>, <code>email_read</code> (auflisten, lesen, suchen) und <code>email_compose</code> (senden, antworten), dazu gezielte Tools zum Organisieren, Löschen, für Ordner, Entwürfe, geplantes Senden, Kontakte, Signaturen und unbeaufsichtigte Automatisierungen. Fügen Sie die MCP-Endpunkt-URL in claude.ai, Claude Desktop, Cursor oder einen beliebigen MCP-kompatiblen Agenten ein."
       },
       "1": {
         "tag": "Speicherung",
         "h": "E-Mails werden live abgerufen. Nie gespeichert.",
-        "p": "Jeder Tool-Aufruf geht in Echtzeit an Ihren Anbieter: Gmail API, Microsoft Graph oder IMAP. Nachrichtentexte, Betreffzeilen und Anhänge gehen an den Agenten und werden sofort verworfen. Pro Postfach speichern wir genau eine Sache, einen verschlüsselten Token oder ein App-Passwort, damit der nächste Aufruf funktioniert. Ausnahmen sind ausgehende Nachrichten, die warten müssen: Eine Nachricht, die Sie für später planen, oder eine Sendung, die auf Ihre Freigabe wartet, wird verschlüsselt gespeichert, und ihr Eintrag bleibt für Ihren Verlauf erhalten."
+        "p": "Jeder Tool-Aufruf geht in Echtzeit an Ihren Anbieter: Gmail API, Microsoft Graph oder IMAP. Nachrichtentexte, Betreffzeilen und Anhänge gehen an den Agenten und werden sofort verworfen. Pro Postfach speichern wir genau eine Sache, einen verschlüsselten Token oder ein App-Passwort, damit der nächste Aufruf funktioniert. Ausnahmen sind ausgehende Nachrichten, die warten müssen: Eine Nachricht, die Sie für später planen, oder eine E-Mail, die auf Ihre Freigabe wartet, wird verschlüsselt gespeichert, und ihr Eintrag bleibt für Ihren Verlauf erhalten."
       },
       "2": {
         "tag": "Senden",
         "h": "Sie behalten jeden Versand im Griff.",
-        "p": "Jede Nachricht verschickt Ihr eigener Anbieter, von Ihrer Adresse: Gmail, Outlook, Fastmail oder Ihr eigener SMTP-Server. Lehnt ein Anbieter Verbindungen von Cloud-Adressen ab, läuft die Verbindung über unser Relay, einen reinen Tunnel mit durchgehendem TLS, sodass das Relay weder Ihre E-Mails noch Ihr Passwort sieht. Aktivieren Sie die Freigabe pro Postfach, um Sendungen, Antworten, Weiterleitungen, Entwurfsversand und geplante Sendungen zur Prüfung im Dashboard zurückzuhalten. Automatische Wiederholungen können einen Idempotenzschlüssel 24 Stunden lang wiederverwenden, und eine andere Absenderadresse funktioniert nur, wenn sie für dieses Postfach als „Senden als“-Adresse verifiziert ist."
+        "p": "Jede Nachricht verschickt Ihr eigener Anbieter, von Ihrer Adresse: Gmail, Outlook, Fastmail oder Ihr eigener SMTP-Server. Lehnt ein Anbieter Verbindungen von Cloud-Adressen ab, läuft die Verbindung über unser Relay, einen reinen Tunnel mit durchgehendem TLS, sodass das Relay weder Ihre E-Mails noch Ihr Passwort sieht. Aktivieren Sie die Freigabe pro Postfach, um neue E-Mails, Antworten, Weiterleitungen, gesendete Entwürfe und geplante E-Mails zur Prüfung im Dashboard zurückzuhalten. Automatische Wiederholungen können einen Idempotenzschlüssel 24 Stunden lang wiederverwenden, und eine andere Absenderadresse funktioniert nur, wenn sie für dieses Postfach als „Senden als“-Adresse verifiziert ist."
       },
       "3": {
         "tag": "Anbieter",
         "h": "Gmail, Outlook, iCloud, Fastmail und jedes IMAP-Postfach.",
-        "p": "Ein Google-App-Passwort über IMAP für Gmail; die Microsoft-Anmeldung (OAuth 2.0) für Outlook / Microsoft 365 (bei Arbeits- oder Schulkonten muss die IT-Administration die App eventuell einmal freigeben); app-spezifische Passwörter für Fastmail (oder per Fastmail-Anmeldung), iCloud, Yahoo, Zoho und Yandex; ein generischer IMAP- / SMTP-Konnektor für alles andere. Jedes Postfach meldet ein versioniertes Kompatibilitätsprofil, sodass ein Agent portable Aktionen nutzen kann und trotzdem sieht, wo sich ein Anbieter anders verhält oder eine Operation nicht unterstützt."
+        "p": "Ein Google-App-Passwort über IMAP für Gmail; die Microsoft-Anmeldung (OAuth 2.0) für Outlook / Microsoft 365 (bei Arbeits- oder Schulkonten muss die IT-Administration die App eventuell einmal freigeben); die eigene Anmeldung oder ein App-Passwort für Fastmail und Zoho; app-spezifische Passwörter für iCloud, Yahoo und Yandex; ein generischer IMAP- / SMTP-Konnektor für alles andere. Jedes Postfach meldet ein versioniertes Kompatibilitätsprofil, sodass ein Agent portable Aktionen nutzen kann und trotzdem sieht, wo sich ein Anbieter anders verhält oder eine Operation nicht unterstützt."
       },
       "4": {
         "tag": "Zugriff",
@@ -100,7 +101,7 @@
   },
   "howItWorks": {
     "eyebrow": "So funktioniert es",
-    "title": "Sie sind der Nutzer. Wir sind die Leitung.",
+    "title": "Sie sind der Nutzer. Wir sind nur die Verbindung.",
     "sub": "Drei Schritte von der Registrierung bis Ihr Agent E-Mails liest und sendet.",
     "steps": {
       "0": {
@@ -160,7 +161,7 @@
     ]
   },
   "quote": {
-    "text": "Ich wollte, dass meine Agenten mein Postfach bearbeiten, aber jede Lösung bedeutete, einem Dritten eine Kopie meiner E-Mails zu überlassen. Also habe ich die Leitung gebaut, die ich mir gewünscht hatte: einmal verbinden, das Postfach wird live abgerufen und nie gespeichert, und jeden Agenten können Sie mit einem Klick abklemmen. Diesem Produkt vertraue ich mein eigenes Postfach an.",
+    "text": "Ich wollte, dass meine Agenten mein Postfach bearbeiten, aber jede Lösung bedeutete, einem Dritten eine Kopie meiner E-Mails zu überlassen. Also habe ich die Verbindung gebaut, die ich mir gewünscht hatte: einmal verbinden, das Postfach wird live abgerufen und nie gespeichert, und jeden Agenten können Sie mit einem Klick abklemmen. Diesem Produkt vertraue ich mein eigenes Postfach an.",
     "role": "Gründer, MCPEmails"
   },
   "reviews": {
@@ -227,7 +228,8 @@
           "Zurückstellen: Die E-Mail verlässt den Posteingang und kommt zur gewählten Zeit zurück",
           "Ein tägliches Morgen-Briefing, direkt in Ihrem Posteingang",
           "Alle verbundenen Postfächer auf einmal durchsuchen",
-          "Anweisungen für Ihre KI, pro Postfach"
+          "Anweisungen für Ihre KI, pro Postfach",
+          "Webhooks für neue E-Mails"
         ],
         "cta": "Pro wählen"
       },
@@ -238,7 +240,7 @@
           "Alles aus Pro",
           "10 Postfächer inklusive, $3 pro Monat für jedes weitere",
           "Unbegrenzt viele Mitglieder ohne Aufpreis, jedes mit privaten Postfächern",
-          "Admins geben zurückgehaltene Sendungen frei",
+          "Admins geben zurückgehaltene E-Mails frei",
           "Mehrere Workspaces in einem Abonnement, einer pro Firma oder Kunde"
         ],
         "cta": "Business wählen"
@@ -278,7 +280,7 @@
       },
       {
         "q": "Welche E-Mail-Anbieter kann ich verbinden?",
-        "a": "Gmail und Google Workspace mit einem Google-App-Passwort über IMAP, Outlook und Microsoft 365 per Microsoft-Anmeldung (bei Arbeits- oder Schulkonten muss die IT-Administration die App eventuell einmal freigeben), Fastmail (oder per Fastmail-Anmeldung), iCloud, Yahoo, Zoho und Yandex mit app-spezifischem Passwort und jedes andere Postfach über eine generische IMAP/SMTP-Verbindung. Business umfasst 10 Postfächer und lässt sich kostenpflichtig erweitern."
+        "a": "Gmail und Google Workspace mit einem Google-App-Passwort über IMAP, Outlook und Microsoft 365 per Microsoft-Anmeldung (bei Arbeits- oder Schulkonten muss die IT-Administration die App eventuell einmal freigeben), Fastmail und Zoho per eigener Anmeldung oder mit App-Passwort, iCloud, Yahoo und Yandex mit app-spezifischem Passwort und jedes andere Postfach über eine generische IMAP/SMTP-Verbindung. Business umfasst 10 Postfächer und lässt sich kostenpflichtig erweitern."
       },
       {
         "q": "Werden meine E-Mails irgendwo gespeichert?",
@@ -298,7 +300,7 @@
       },
       {
         "q": "Kann ich es selbst hosten?",
-        "a": "Ja. MCPEmails ist Open Source unter AGPL-3.0, und der gehostete Dienst läuft auf demselben Server, den Sie selbst betreiben können. Ein docker-compose-Stack bringt den vollständigen MCP-Server mit allen Tools in etwa fünf Minuten auf Ihrer eigenen Datenbank zum Laufen, für jedes IMAP- oder SMTP-Postfach. Gmail- und Outlook-Anmeldung (OAuth) und das Dashboard bleiben dem gehosteten Angebot vorbehalten."
+        "a": "Ja. MCPEmails ist Open Source unter AGPL-3.0, und der gehostete Dienst läuft auf demselben Server, den Sie selbst betreiben können. Ein docker-compose-Stack bringt denselben MCP-Server mit seinen zentralen E-Mail-Tools (Lesen, Sortieren, Senden, Entwürfe, Ordner, Planung, Signaturen, Kontaktsuche) in etwa fünf Minuten auf Ihrer eigenen Datenbank zum Laufen, für jedes IMAP- oder SMTP-Postfach. Gmail- und Outlook-Anmeldung (OAuth) und das Dashboard bleiben dem gehosteten Angebot vorbehalten."
       }
     ]
   },
@@ -320,6 +322,7 @@
     "linkClients": "MCP-Clients einrichten",
     "linkWhatIsMcp": "Was ist ein MCP-E-Mail-Server?",
     "linkAnyEmail": "Jede E-Mail mit Claude und ChatGPT verbinden",
+    "linkMultipleAccounts": "Mehrere Gmail-Konten in Claude",
     "linkSettingsLookup": "IMAP- und SMTP-Server herausfinden",
     "linkPrivacy": "Datenschutz",
     "linkTerms": "Nutzungsbedingungen",

@@ -43,8 +43,8 @@
       "p": "如果未开启两步登录，使用普通的 WP 账户密码。如果已开启，打开账户安全部分，进入 <b>Two-step login</b>（两步登录）标签，找到邮件程序密码部分，选择 <b>Create password</b>（创建密码），填写 WP 要求的程序名称和设备名称。生成的字符串只在屏幕上显示一次。为你连接的每个程序分别创建一个。"
     },
     {
-      "h": "将 MCP URL 粘贴到你的 AI",
-      "p": "在 MCPEmails 中选择 IMAP / SMTP，输入地址和密码（WP 的服务器已自动填好），然后把 https://mcpemails.com/api/mcp 粘贴到 Claude、Cursor 或 ChatGPT 中并完成授权。"
+      "h": "测试访问权限",
+      "p": "在 MCPEmails 中选择 IMAP / SMTP，输入地址和密码（WP 的服务器已自动填好）。在 ChatGPT 中选择 Any Mailbox。在 Claude 中将 https://mcpemails.com/api/mcp 添加为自定义连接器。先授予只读权限，再询问可以访问哪些邮箱。"
     }
   ],
   "gotchas": [

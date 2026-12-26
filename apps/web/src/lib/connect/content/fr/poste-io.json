@@ -44,8 +44,8 @@
       "p": "Dans l'interface d'administration de Poste.io, ouvrez les réglages du certificat TLS et confirmez qu'un certificat Let's Encrypt a bien été émis et que ce n'est pas encore le certificat autosigné qui est servi. Ajoutez ensuite la boîte dans MCPEmails : choisissez IMAP / SMTP, saisissez le nom d'hôte du conteneur, l'adresse complète de la boîte et son mot de passe défini dans l'interface d'administration."
     },
     {
-      "h": "Collez l'URL MCP dans votre IA",
-      "p": "Mettez https://mcpemails.com/api/mcp dans Claude, Cursor ou ChatGPT, autorisez, et votre agent a la boîte."
+      "h": "Tester l’accès",
+      "p": "Dans ChatGPT, choisissez Any Mailbox. Dans Claude, ajoutez https://mcpemails.com/api/mcp comme connecteur personnalisé. Accordez un accès en lecture seule et demandez quelles boîtes sont accessibles."
     }
   ],
   "gotchas": [

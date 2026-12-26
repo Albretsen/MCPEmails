@@ -1,5 +1,3 @@
-import { claimCallback, rememberSuccess } from './callback-state';
-import { limitedStagingFeatures } from '@/lib/env/app-env';
 import { randomBytes } from 'crypto';
 import { NextResponse, type NextRequest } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
@@ -37,7 +35,6 @@ function appUrl(): string {
 
 /** GET /auth/cloud-storage/<provider>: store a state nonce and send the person to the provider. */
 export async function startCloudStorageConnect(provider: CloudProvider): Promise<NextResponse> {
-  if (limitedStagingFeatures()) return NextResponse.json({ error: 'Cloud exports are disabled on EU staging.' }, { status: 403 });
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) {
@@ -143,7 +140,6 @@ async function accountEmail(provider: CloudProvider, accessToken: string): Promi
  * Called first thing by /auth/gmail/callback and /auth/outlook/callback.
  */
 export async function handleCloudStorageCallback(request: NextRequest, provider: CloudProvider): Promise<NextResponse> {
-  if (limitedStagingFeatures()) return NextResponse.json({ error: 'Cloud exports are disabled on EU staging.' }, { status: 403 });
   const params = new URL(request.url).searchParams;
   const state = params.get('state');
   const code = params.get('code');
@@ -158,19 +154,23 @@ export async function handleCloudStorageCallback(request: NextRequest, provider:
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) return back({ error: 'session_expired' });
 
-  const workspaceId = await resolveActiveWorkspaceId(supabase, user.id);
-  if (!workspaceId || !state) return back({ error: 'invalid_state' });
-  const redirectUri = cloudRedirectUri(provider, appUrl());
-  const oauthState = { user_id: user.id, workspace_id: workspaceId, provider, state, redirect_uri: redirectUri };
-  const claim = await claimCallback(supabase, oauthState, providerError ? null : code);
-  if (!claim) return back({ error: 'invalid_state' });
-  if ('replay' in claim) {
-    // Let Settings render the current connection, including a later disconnect.
-    return back({});
-  }
+  const { data: oauthState } = await supabase
+    .from('oauth_states')
+    .select('*')
+    .eq('state', state ?? '')
+    .eq('provider', provider)
+    .gt('expires_at', new Date().toISOString())
+    .maybeSingle();
+  if (!oauthState) return back({ error: 'invalid_state' });
+  if (oauthState.user_id !== user.id) return back({ error: 'invalid_state' });
+  // Single use, before anything else.
+  await supabase.from('oauth_states').delete().eq('id', oauthState.id);
 
   if (providerError) return back({ error: providerError === 'access_denied' ? 'cancelled' : 'oauth_error' });
   if (!code) return back({ error: 'oauth_error' });
+
+  const redirectUri = cloudRedirectUri(provider, appUrl());
+  if (oauthState.redirect_uri !== redirectUri) return back({ error: 'invalid_state' });
 
   let tokens: ExchangedTokens;
   try {
@@ -216,8 +216,6 @@ export async function handleCloudStorageCallback(request: NextRequest, provider:
     });
     return back({ error: 'save_failed' });
   }
-  // A failed receipt write must not undo a successful connection.
-  await rememberSuccess(supabase, oauthState, code, claim.expires).catch(() => {});
   return back({ connected: provider });
 }
 

@@ -43,8 +43,8 @@
       "p": "Choisissez IMAP / SMTP, puis saisissez votre adresse complète et votre mot de passe de messagerie BT. Si les serveurs ne sont pas renseignés automatiquement, indiquez <code>mail.btinternet.com</code> comme hôte IMAP sur le port 993 et comme hôte SMTP sur le port 465."
     },
     {
-      "h": "Collez l'URL MCP dans votre client IA",
-      "p": "Mettez https://mcpemails.com/api/mcp dans Claude, Cursor ou ChatGPT, autorisez, et votre agent peut lire, rechercher, envoyer, répondre, transférer, planifier et organiser votre courrier BT Mail."
+      "h": "Tester l’accès",
+      "p": "Dans ChatGPT, choisissez Any Mailbox. Dans Claude, ajoutez https://mcpemails.com/api/mcp comme connecteur personnalisé. Accordez un accès en lecture seule et demandez quelles boîtes sont accessibles."
     }
   ],
   "gotchas": [

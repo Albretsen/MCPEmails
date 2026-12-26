@@ -4,7 +4,7 @@
 -- One new request per expired one, never decided by a no-approval rule, not
 -- announced to the phones of the person who asked for it, and allowed for a
 -- reviewed schedule. The push queue only installs on staging and production, so
--- its staging migrations are replayed here, as in mobile_reminders_and_notices.
+-- its production migrations are replayed here, as in mobile_reminders_and_notices.
 -- Nothing leaves the database: pg_net only sends after a commit.
 --
 -- Run with: supabase test db
@@ -125,13 +125,14 @@ SELECT ok(pg_temp.schedule(pg_temp.old(3)) IS NOT NULL, 'a renewal of one has no
 
 -- ── Phones ──────────────────────────────────────────────────────────────────
 DELETE FROM vault.secrets WHERE name IN ('app_base_url','functions_base_url','mobile_push_wake_secret','mobile_production_push');
-SELECT vault.create_secret('https://staging.mcpemails.com', 'app_base_url'),
-  vault.create_secret('https://wwsstwvvkjfqmuuasecu.supabase.co/functions/v1', 'functions_base_url'),
+SELECT vault.create_secret('https://mcpemails.com', 'app_base_url'),
+  vault.create_secret('https://swvaxorwumispmjaaszb.supabase.co/functions/v1', 'functions_base_url'),
+  vault.create_secret('enabled', 'mobile_production_push'),
   vault.create_secret(repeat('a', 64), 'mobile_push_wake_secret') \g /dev/null
 DO $$
 DECLARE v text; s text;
 BEGIN
-  FOREACH v IN ARRAY ARRAY['20261217162000','20261218150000','20261223090000','20261224160000'] LOOP
+  FOREACH v IN ARRAY ARRAY['20261217203000','20261218150000','20261223090000','20261224160000'] LOOP
     FOR s IN SELECT unnest(statements) FROM supabase_migrations.schema_migrations WHERE version = v LOOP EXECUTE s; END LOOP;
   END LOOP;
 END $$;

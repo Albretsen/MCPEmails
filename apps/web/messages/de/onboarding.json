@@ -15,15 +15,6 @@
   },
   "steps": {
     "inbox": {
-      "regional": {
-        "zohoRegionLabel": "Rechenzentrumsregion",
-        "zohoAccountTypeLabel": "Kontotyp",
-        "zohoAccountTypeHint": "Bezahlte Konten mit eigener Domain nutzen die Organisationsserver von Zoho (imappro).",
-        "zohoOrganization": "Eigene Domain / Organisation",
-        "zohoPersonal": "Privat (@zohomail.com)",
-        "hintYandex": "Aktivieren Sie in Yandex Mail → Einstellungen den IMAP-Zugriff sowie App-Passwörter und OAuth-Tokens. Beides ist erforderlich. Erzeugen Sie dann in Yandex ID ein App-Passwort.",
-        "hintZoho": "Prüfe den IMAP-Zugriff in Zoho Mail. Er hängt vom Tarif und den Admin-Richtlinien ab. Verwende für 2FA oder SAML ein App-Passwort."
-      },
       "mobile": {
         "connected": "Postfach verbunden",
         "returned": "Zurück von Microsoft",
@@ -65,14 +56,13 @@
         "imap": "Andere (IMAP)"
       },
       "gmail": {
-        "why": "Die Anmeldung bei MCPEmails gewährt keinen Gmail-Zugriff. Verwende ein Google-App-Passwort.",
         "step1Title": "Bestätigung in zwei Schritten aktivieren.",
         "step1Body": "Schon aktiv? Dann überspringen.",
         "step1Link": "Bestätigung in zwei Schritten öffnen",
         "step2Title": "App-Passwort erstellen.",
-        "step2Body": "Gib MCPEmails ein und wähle Erstellen.",
+        "step2Body": "Geben Sie MCPEmails als Namen ein und klicken Sie auf Erstellen. Google zeigt die 16 Buchstaben nur einmal an. Kopieren Sie sie also, bevor Sie die Seite schließen.",
         "step2Link": "App-Passwort erstellen",
-        "step3Title": "Kehre zu diesem Tab zurück und füge die 16 Buchstaben ein.",
+        "step3Title": "Unten einfügen.",
         "missingTitle": "Keine Seite für App-Passwörter?",
         "missingBody": "Dafür gibt es drei Gründe: Die Bestätigung in zwei Schritten ist aus (Schritt 1), ein Admin Ihrer Firma oder Schule hat App-Passwörter abgeschaltet, oder das Konto nutzt das Erweiterte Sicherheitsprogramm oder nur Sicherheitsschlüssel.",
         "workspace": "Dieses Konto wird von Ihrem Unternehmen verwaltet. Meldet Schritt 2, dass die Einstellung nicht verfügbar ist, muss Ihr Admin die Bestätigung in zwei Schritten und App-Passwörter erlauben."
@@ -89,26 +79,35 @@
       },
       "yahoo": {
         "step1Title": "Öffnen Sie die Kontosicherheit von {provider}.",
-        "step1Link": "App-Passwort erstellen",
+        "step1Link": "Kontosicherheit öffnen",
+        "askTitle": "Sehen Sie auf dieser Seite „App-Passwort erstellen“?",
+        "askYes": "Ja, die Option ist da",
+        "askNo": "Nein, sie fehlt",
         "step2Title": "Wählen Sie unter Externe Verbindungen die Option App-Passwort erstellen.",
         "step2Body": "Geben Sie MCPEmails ein und klicken Sie dann auf Passwort generieren.",
         "step3Title": "Fügen Sie die 16 Buchstaben unten ein.",
-        "missingTitle": "Nicht da, oder heißt es, die Funktion sei gerade nicht verfügbar?",
-        "missingBody": "Wenn App-Passwörter nicht verfügbar sind, prüfe die Kontosicherheit oder nutze ein anderes Postfach."
+        "missingTitle": "{provider} bietet für dieses Konto keine App-Passwörter an",
+        "missingBody": "Einen Versuch gibt es: Aktivieren Sie die Bestätigung in zwei Schritten und laden Sie die Seite neu. Fehlt die Option weiterhin, lässt sich dieses Postfach noch nicht verbinden.",
+        "notifyBody": "Wir haben bei {provider} eine Anmeldung ohne App-Passwort beantragt. {provider} hat sie noch nicht genehmigt, und es gibt keinen Termin. Wird sie freigeschaltet, können wir Ihnen einmalig eine E-Mail senden.",
+        "notify": "Per E-Mail benachrichtigen",
+        "notifyDone": "Gespeichert. Wird die Anmeldung über {provider} freigeschaltet, senden wir eine einzige E-Mail an die Adresse Ihres MCPEmails-Kontos.",
+        "notifyError": "Speichern nicht möglich. Bitte versuchen Sie es erneut.",
+        "foundIt": "Ich habe die Option gefunden"
       },
       "gmx": {
         "step1Title": "IMAP bei {provider} einschalten.",
         "step1Body": "Öffnen Sie im Webmail die E-Mail-Einstellungen, dann POP3/IMAP, und aktivieren Sie POP3- und IMAP-Zugriff erlauben.",
         "step1Link": "So schalten Sie IMAP ein",
-        "step2Title": "Zwei-Faktor-Authentifizierung aktiv?",
-        "step2Body": "Erstellen Sie unter Sicherheit ein anwendungsspezifisches Passwort. Es wird nur einmal angezeigt. Ist die Zwei-Faktor-Authentifizierung aus, nutzen Sie Ihr normales {provider}-Passwort.",
+        "step2Title": "Passwort abgelehnt oder Zwei-Faktor-Authentifizierung aktiv?",
+        "step2Body": "Erstellen Sie ein App-Passwort unter Account verwalten, dann Login & Sicherheit, dann App-Passwörter (für externe Apps). Es wird nur einmal angezeigt. Sonst nutzen Sie Ihr normales {provider}-Passwort.",
+        "step2Link": "So erstellen Sie ein App-Passwort",
         "step3Title": "Unten einfügen.",
         "missingTitle": "Hat funktioniert und geht nicht mehr?",
         "missingBody": "{provider} kann IMAP wieder abschalten. Prüfen Sie Schritt 1."
       },
       "microsoft": {
         "step1Title": "Klicken Sie auf Mit Microsoft verbinden und melden Sie sich auf der Seite von Microsoft an.",
-        "step2Title": "Prüfe das Konto und die angeforderten Berechtigungen. Stimme nur zu, wenn du einverstanden bist.",
+        "step2Title": "Bestätigen Sie die Berechtigungen.",
         "note": "Hier ist kein Passwort nötig. Sie melden sich auf der Seite von Microsoft an.",
         "connect": "Mit Microsoft verbinden",
         "adminTitle": "Arbeits- oder Schulkonto?",
@@ -135,7 +134,7 @@
         "advanced": "Erweitert",
         "noteTOnline": "T-Online akzeptiert hier nur das Passwort für E-Mail-Programme, nicht Ihr Telekom Login-Passwort. Legen Sie es im E-Mail Center unter Einstellungen, dann Passwörter fest.",
         "noteYahooJapan": "Yahoo! JAPAN hat keine App-Passwörter. Erlauben Sie in den Mail-Einstellungen von Yahoo! JAPAN andere Mail-Apps, schalten Sie IMAP und SMTP ein und nutzen Sie dann das Passwort Ihrer Yahoo! JAPAN ID.",
-        "fastmail": "Verwende ein Fastmail-App-Passwort mit E-Mail-Zugriff. Basic-Tarife enthalten kein IMAP oder SMTP."
+        "fastmail": "Für diese Einrichtung benötigt Fastmail auch ohne Bestätigung in zwei Schritten ein App-Passwort mit der Berechtigung „Mail, Contacts & Calendars“."
       },
       "guide": {
         "twoStep": "Schalten Sie die Zwei-Faktor-Authentifizierung für Ihr {provider}-Konto ein.",
@@ -162,8 +161,7 @@
         "hide": "Verbergen",
         "warnAccount": "Das sieht wie ein normales Passwort aus. {provider} braucht hier ein App-Passwort: 16 Buchstaben.",
         "warnLength": "Ein App-Passwort hat 16 Buchstaben. Prüfen Sie, ob Sie alles kopiert haben.",
-        "warnNote": "Sie können es trotzdem versuchen.",
-        "yahooNotice": "Manche Yahoo-Konten bieten keine App-Passwörter mehr an. Fehlt bei Ihnen die Option „App-Passwort erzeugen“, lässt sich das Konto noch nicht verbinden."
+        "warnNote": "Sie können es trotzdem versuchen."
       },
       "trust": {
         "appPassword": "Wir speichern Ihr App-Passwort verschlüsselt in Stockholm. Sie können es jederzeit bei Ihrem Anbieter widerrufen.",
@@ -261,7 +259,7 @@
         "step2": "Klicken Sie auf Install plugin und dann auf Connect.",
         "step3": "Melden Sie sich bei MCPEmails an und erlauben Sie den Zugriff.",
         "step4": "Tippen Sie in einem Chat @ und wählen Sie Any Mailbox, um es zu nutzen.",
-        "note": "Kein Any Mailbox in Ihrem Konto oder Workspace? Fügen Sie stattdessen einen eigenen MCP-Server hinzu: Öffnen Sie auf chatgpt.com Plugins, klicken Sie auf Hinzufügen, wählen Sie Benutzerdefinierten MCP-Server hinzufügen, fügen Sie die URL oben als Server URL ein und wählen Sie OAuth. OpenAI nennt eigene MCP-Server für Business und Enterprise/Edu, mit reinem Lesezugriff in Pro."
+        "note": "Any Mailbox lässt sich in jedem ChatGPT-Tarif installieren, auch in Free, Go und Plus. Bei Business und Enterprise muss es eventuell erst ein Admin freigeben. Kein Any Mailbox in Ihrem Konto oder Workspace? Fügen Sie stattdessen einen eigenen MCP-Server hinzu: Öffnen Sie auf chatgpt.com Plugins, klicken Sie auf Hinzufügen, wählen Sie Benutzerdefinierten MCP-Server hinzufügen, fügen Sie die URL oben als Server URL ein und wählen Sie OAuth. OpenAI nennt eigene MCP-Server für Business und Enterprise/Edu, mit reinem Lesezugriff in Pro."
       },
       "key": {
         "creating": "API-Schlüssel für {client} wird erstellt",

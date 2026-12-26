@@ -43,8 +43,8 @@
       "p": "NetEase affiche un QR code qui rédige un SMS de vérification sur votre téléphone, avec 试试手动发送短信 (essayer d'envoyer le SMS manuellement) comme solution de repli. Envoyez-le, patientez jusqu'à une minute, puis cliquez sur 我已发送 (je l'ai envoyé). Le code d'autorisation de 16 caractères en majuscules s'affiche une seule fois. Copiez-le, choisissez IMAP / SMTP dans MCPEmails, saisissez votre adresse 163 complète et collez le code comme mot de passe."
     },
     {
-      "h": "Collez l'URL MCP dans votre client IA",
-      "p": "Mettez https://mcpemails.com/api/mcp dans Claude, Cursor ou ChatGPT, autorisez, et votre agent peut lire, rechercher, envoyer, répondre, transférer, planifier et organiser la boîte 163."
+      "h": "Tester l’accès",
+      "p": "Dans ChatGPT, choisissez Any Mailbox. Dans Claude, ajoutez https://mcpemails.com/api/mcp comme connecteur personnalisé. Accordez un accès en lecture seule et demandez quelles boîtes sont accessibles."
     }
   ],
   "gotchas": [

@@ -95,7 +95,7 @@
       },
       {
         "q": "Is my mail stored if MCPEmails connects my inbox?",
-        "a": "No. Messages are fetched live from your provider on each request and dropped once the response is sent. What is kept is an encrypted OAuth token or app password so later requests can sign in, and any message you schedule, which is held encrypted until it sends. You can revoke access at any time."
+        "a": "No. Messages are fetched live from your provider on each request and dropped once the response is sent. What is kept is an encrypted OAuth token or app password so later requests can sign in, and the part of a message that a few features need: scheduled and held sends, follow-ups and snoozes, and the automation run log. You can revoke access at any time."
       }
     ]
   },

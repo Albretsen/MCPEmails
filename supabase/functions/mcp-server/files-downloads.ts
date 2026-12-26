@@ -107,7 +107,7 @@ export async function issueDownloadTarget(
 // deno-lint-ignore no-explicit-any
 type AnyClient = any;
 
-export function supabaseDownloadStore(client: AnyClient, supabaseUrl: string, publish: (url: string, path: string) => string = url => url): DownloadStore {
+export function supabaseDownloadStore(client: AnyClient, supabaseUrl: string): DownloadStore {
   const bucket = () => client.storage.from(DOWNLOAD_BUCKET);
   const base = supabaseUrl.replace(/\/+$/, "");
   return {
@@ -119,7 +119,7 @@ export function supabaseDownloadStore(client: AnyClient, supabaseUrl: string, pu
       const { data, error } = await bucket().createSignedUrl(path, ttlS);
       if (error || typeof data?.signedUrl !== "string") throw new DownloadTargetError("storage could not sign the file");
       const signed: string = data.signedUrl;
-      return publish(signed.startsWith("http") ? signed : `${base}/storage/v1${signed}`, "sign/attachment-downloads/" + path);
+      return signed.startsWith("http") ? signed : `${base}/storage/v1${signed}`;
     },
     async listOlderThan(prefix, before, limit) {
       const { data, error } = await bucket().list(prefix, { limit, sortBy: { column: "created_at", order: "asc" } });

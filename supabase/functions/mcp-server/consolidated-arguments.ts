@@ -76,6 +76,8 @@ export interface ActionArgumentIndex {
    * from this map can never be ignored, whatever value it carries.
    */
   neutralDefaults: Record<string, unknown>;
+  /** Action name → argument → values it drops. See INERT_VALUES. */
+  inertValues?: Readonly<Record<string, Readonly<Record<string, readonly unknown[]>>>>;
 }
 
 /** An argument that asserts something the selected action cannot honour. */
@@ -156,6 +158,38 @@ export const LENIENT_ACTIONS: Readonly<Record<string, readonly string[]>> = {
   signature: ["get"],
 };
 
+/**
+ * Argument values that cannot change what an action does, per (tool, action),
+ * beyond the neutral defaults above.
+ *
+ * Until 2026-12-23 the listing published `default: true` for these two, and a
+ * client that fills in published defaults sent them with every action: it could
+ * not send a new email or a saved draft at all. The listing no longer does that
+ * (withoutPartialDefault), but clients hold cached listings, so the value is
+ * still accepted where it asks for nothing:
+ *
+ *   include_attachments on a send   a new message has no original to carry
+ *                                   files from, so neither value means anything.
+ *   include_signature: true on a    send transmits the stored body as-is, and
+ *   draft send / delete /           the other two write no body.
+ *   upload_link
+ *
+ * DELIBERATELY ABSENT: include_attachments on a reply. There IS an original
+ * there, a reply never carries its files, and a caller that asked for them must
+ * hear that before the mail goes out. And include_signature: false on a draft
+ * send: the stored body may already hold the signature the caller wants gone.
+ */
+export const INERT_VALUES: Readonly<
+  Record<string, Readonly<Record<string, Readonly<Record<string, readonly unknown[]>>>>>
+> = {
+  email_compose: { send: { include_attachments: [true, false] } },
+  draft: {
+    send: { include_signature: [true] },
+    delete: { include_signature: [true] },
+    upload_link: { include_signature: [true] },
+  },
+};
+
 /** Whether a misplaced argument may be dropped for this tool's action. */
 export function allowsLenientArguments(toolName: string, action: string): boolean {
   return LENIENT_ACTIONS[toolName]?.includes(action) ?? false;
@@ -208,6 +242,31 @@ export function neutralDefaultOf(propertySchema: unknown): { present: boolean; v
 }
 
 /**
+ * The property as a consolidated tool may publish it when only SOME of its
+ * actions take it: without a `default` that is not absence-equivalent.
+ *
+ * A published default is a promise that sending the value equals omitting it.
+ * For false, 0, "" and [] dispatch keeps that promise on every action. For any
+ * other value it refuses the argument on the actions that do not take it, so a
+ * client that fills defaults in was refused for following our own schema. The
+ * default is stated in the description instead, where a model still reads it
+ * and no client acts on it. What the handlers do with an omitted value is
+ * unchanged.
+ */
+export function withoutPartialDefault(propertySchema: unknown): unknown {
+  if (propertySchema === null || typeof propertySchema !== "object" || Array.isArray(propertySchema)) {
+    return propertySchema;
+  }
+  const record = propertySchema as Record<string, unknown>;
+  if (!("default" in record) || isAbsenceEquivalent(record.default)) return propertySchema;
+  const { default: value, ...rest } = record;
+  const description = typeof rest.description === "string" ? rest.description : "";
+  if (/\bdefaults?\b/i.test(description)) return rest;
+  const stated = `Default ${typeof value === "string" ? value : JSON.stringify(value)}.`;
+  return { ...rest, description: description ? `${description} ${stated}` : stated };
+}
+
+/**
  * Split the arguments the selected action does not accept into the ones that
  * may be dropped and the ones that must be reported.
  *
@@ -243,6 +302,10 @@ export function reviewExtraArguments(
       property in index.neutralDefaults &&
       assertsNothing(args[property], index.neutralDefaults[property])
     ) {
+      ignorable.push(property);
+      continue;
+    }
+    if (index.inertValues?.[action]?.[property]?.includes(args[property])) {
       ignorable.push(property);
       continue;
     }

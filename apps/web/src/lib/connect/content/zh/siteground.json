@@ -48,8 +48,8 @@
       "p": "记下为你账户显示的 <code>secureNNN.sgcpanel.com</code> 值，并将其同时用于 IMAP 和 SMTP。如果你没有邮箱密码，可在同一个 Accounts 页面中设置；它不是你的 Client Area 密码。然后在 MCPEmails 中输入地址、主机和密码。"
     },
     {
-      "h": "将 MCP URL 粘贴到你的 AI",
-      "p": "把 https://mcpemails.com/api/mcp 粘贴到 Claude、Cursor 或 ChatGPT 中，完成授权，代理便拥有该收件箱。"
+      "h": "测试访问权限",
+      "p": "在 ChatGPT 中选择 Any Mailbox。在 Claude 中将 https://mcpemails.com/api/mcp 添加为自定义连接器。先授予只读权限，再询问可以访问哪些邮箱。"
     }
   ],
   "gotchas": [

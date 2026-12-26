@@ -7,8 +7,6 @@ import path from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 
-import { sessionOptions } from './session-options.ts';
-import { mailEdgeFetch } from '../deploy/mail-edge.ts';
 import { createClient } from '@supabase/supabase-js';
 
 import { SUPABASE_FETCH_TIMEOUT_MS, createTimeoutFetch, supabaseFetch } from './fetch-timeout.ts';
@@ -129,50 +127,4 @@ test('every server-side Supabase client is built with supabaseFetch', () => {
     assert.equal(built, clients, `${file}: expected ${clients} client(s), found ${built}`);
     assert.equal(wired, clients, `${file}: ${built} client(s) but ${wired} with global.fetch = supabaseFetch`);
   }
-});
-
-test('isolated server transport preserves the public cookie origin and calls only the private gateway', async t => {
-  const previous = process.env;
-  const origin = 'https://localhost:18443';
-  process.env = { ...previous, EU_SELF_HOSTED: '1', APP_ENV: 'staging', NEXT_PUBLIC_APP_URL: origin,
-    NEXT_PUBLIC_SUPABASE_URL: origin };
-  delete process.env.VERCEL;
-  t.after(() => { process.env = previous; });
-  const calls: string[] = [];
-  t.mock.method(globalThis, 'fetch', async (input: string, init: RequestInit) => {
-    calls.push(String(input));
-    assert.equal(init.redirect, 'error');
-    return new Response(null);
-  });
-  await supabaseFetch(origin + '/auth/v1/user');
-  await supabaseFetch(origin + '/rest/v1/users?select=id');
-  await assert.rejects(supabaseFetch('https://example.com/auth/v1/user'));
-  await assert.rejects(supabaseFetch(origin + '/api/mcp'));
-  assert.deepEqual(calls, ['http://gateway/auth/v1/user', 'http://gateway/rest/v1/users?select=id']);
-});
-
-test('direct staging separates session cookies and keeps SDK and mail calls on the private network', async t => {
-  const previous = process.env;
-  const origin = 'https://staging.mcpemails.com';
-  process.env = { NODE_ENV: previous.NODE_ENV, EU_DIRECT_STAGING: '1', APP_ENV: 'staging', NEXT_PUBLIC_APP_ENV: 'staging',
-    NEXT_PUBLIC_APP_URL: origin, NEXT_PUBLIC_SUPABASE_URL: origin, SUPABASE_URL: 'http://backend:8080' };
-  t.after(() => { process.env = previous; });
-  assert.deepEqual(sessionOptions(), { cookieOptions: { name: 'sb-eustaging-auth-token' } });
-  const calls: string[] = [];
-  t.mock.method(globalThis, 'fetch', async (input: string, init: RequestInit) => {
-    calls.push(String(input));
-    assert.equal(init.redirect, 'error');
-    return new Response(null);
-  });
-  await supabaseFetch(origin + '/auth/v1/user');
-  await supabaseFetch(origin + '/rest/v1/users?select=id');
-  await mailEdgeFetch(origin + '/functions/v1/mcp-server/triage-preview', { method: 'POST' });
-  for (const url of [origin + '/api/mcp', origin + '/rest/v1/../../api/mcp', 'https://other.invalid/auth/v1/user',
-    'https://wwsstwvvkjfqmuuasecu.supabase.co/rest/v1/users']) await assert.rejects(supabaseFetch(url));
-  process.env.SUPABASE_URL = 'https://other.invalid';
-  await assert.rejects(supabaseFetch(origin + '/auth/v1/user'));
-  assert.deepEqual(calls, ['http://backend:8080/auth/v1/user', 'http://backend:8080/rest/v1/users?select=id',
-    'http://backend:8080/functions/v1/mcp-server/triage-preview']);
-  process.env.NEXT_PUBLIC_SUPABASE_URL = 'https://wwsstwvvkjfqmuuasecu.supabase.co';
-  assert.deepEqual(sessionOptions(), {});
 });

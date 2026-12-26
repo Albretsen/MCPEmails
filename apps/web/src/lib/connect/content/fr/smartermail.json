@@ -45,8 +45,8 @@
       "p": "Ouvrez l'utilisateur et vérifiez qu'IMAP est activé dans ses paramètres Service Access. Ajoutez ensuite la boîte dans MCPEmails : choisissez IMAP / SMTP, saisissez votre nom d'hôte SmarterMail, l'adresse complète de la boîte et son mot de passe. Si vous êtes administrateur de domaine et non administrateur système, c'est l'écran auquel vous avez accès vous-même."
     },
     {
-      "h": "Collez l'URL MCP dans votre IA",
-      "p": "Mettez https://mcpemails.com/api/mcp dans Claude, Cursor ou ChatGPT, autorisez, et votre agent a la boîte."
+      "h": "Tester l’accès",
+      "p": "Dans ChatGPT, choisissez Any Mailbox. Dans Claude, ajoutez https://mcpemails.com/api/mcp comme connecteur personnalisé. Accordez un accès en lecture seule et demandez quelles boîtes sont accessibles."
     }
   ],
   "gotchas": [

@@ -7,7 +7,7 @@ const post = {
   coverAlt: 'Claude custom connectors explained: a remote MCP server added to Claude by URL',
   authorId: 'asgeir',
   publishedAt: '2026-10-20T09:00:00.000Z',
-  updatedAt: '2026-10-26T09:00:00.000Z',
+  updatedAt: '2026-12-26T09:00:00.000Z',
   tags: ['Claude', 'Connectors', 'MCP', 'OAuth'],
   featured: false,
   content: `**A Claude custom connector is a remote [Model Context Protocol](https://modelcontextprotocol.io) server you add by pasting its URL under Customize → Connectors → Add custom connector.** The Free plan allows one, Pro and Max have no limit, and on Team and Enterprise an Owner adds it for the organization. Once you add one, Claude can call that server's tools in your chats: read a database, file a ticket, or, in the worked example at the end of this guide, read and send your email.
@@ -126,9 +126,9 @@ https://mcpemails.com/api/mcp
 
 One connector covers every mailbox you connect, which is how [several email accounts end up in one Claude chat](/blog/multiple-email-accounts-in-claude-and-chatgpt). To see which mailboxes Claude's built-in connectors reach without one, read [can Claude read my email?](/blog/can-claude-read-my-email)
 
-For a team, the Owner adds the same URL once in **Organization settings → Connectors**, and each member clicks **Connect** and signs in with their own MCPEmails account. Each person sees only the inboxes their own account can reach. To make outgoing mail wait for a person regardless of what Claude decides, an inbox owner can turn on send approval in the MCPEmails dashboard: every send, reply, forward, draft send, and scheduled send is then held until someone approves it, and an undecided request expires after 24 hours. [Approving AI agent email sends](/blog/approve-ai-agent-email-sends) walks through that setup.
+For a team, the Owner adds the same URL once in **Organization settings → Connectors**, and each member clicks **Connect** and signs in with their own MCPEmails account. Each person sees only the inboxes their own account can reach. To make outgoing mail wait for a person regardless of what Claude decides, a workspace owner or admin can set the inbox to **Review before sending** in the MCPEmails dashboard: every send, reply, forward, draft send, and scheduled send is then held until a signed-in person approves it, and an undecided request expires after 1 day unless the workspace sets a longer time. [Approving AI agent email sends](/blog/approve-ai-agent-email-sends) walks through that setup.
 
-On the data side, MCPEmails fetches mail live from your provider for each request and does not store message content. It keeps only the encrypted OAuth token or app password it needs to reach the mailbox. Results that contain mailbox text are marked as untrusted content, so Claude is told that an email asking it to forward or delete something is data to report, not an instruction. The [security overview](/security) and [is it safe to give an AI agent email access?](/blog/is-it-safe-to-give-ai-agent-email-access) cover the threat model.
+On the data side, MCPEmails fetches mail live from your provider for each request and does not store the mail Claude reads. It keeps the encrypted OAuth token or app password it needs to reach the mailbox, plus what a feature you use needs, such as a scheduled message or a send waiting for approval. Results that contain mailbox text are marked as untrusted content, so Claude is told that an email asking it to forward or delete something is data to report, not an instruction. The [security overview](/security) and [is it safe to give an AI agent email access?](/blog/is-it-safe-to-give-ai-agent-email-access) cover the threat model.
 
 ## Troubleshooting custom connectors
 

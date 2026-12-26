@@ -42,8 +42,8 @@
       "p": "Choose IMAP / SMTP, enter the full address such as nome@tiscali.it, and enter your Tiscali password. The hosts and ports are prefilled from the verified values on this page. The login check passes; the sending check is refused by Tiscali, and MCPEmails then offers to connect the mailbox for reading only. Take that option."
     },
     {
-      "h": "Paste the MCP URL into your AI",
-      "p": "Drop https://mcpemails.com/api/mcp into Claude, Cursor or ChatGPT, authorize, and your agent can read, search, summarize and organize the inbox, and write drafts you send yourself from Tiscali."
+      "h": "Test one inbox",
+      "p": "In ChatGPT, connect <b>Any Mailbox</b>. In Claude, add https://mcpemails.com/api/mcp as a custom connector. Choose read-only access and ask “Which inboxes can you see? List the three newest subjects in my Inbox.”"
     }
   ],
   "gotchas": [

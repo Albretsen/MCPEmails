@@ -23,12 +23,12 @@
   },
   "method": {
     "title": "Slik kobler Manus seg til: OAuth, ingen API-nøkkel",
-    "body": "Manus leser OAuth-metadataene våre fra server-URL-en og registrerer seg selv med <b>RFC 7591 dynamisk klientregistrering</b>, så du lar OAuth-klient-ID-en og hemmeligheten under Advanced settings stå tomme. Når du klikker Connect, åpnes samtykkeskjermen til MCPEmails, og du godkjenner tilgangene og innboksene Manus kan bruke. Tilkoblingen vises under Dashboard, API Keys, der du kan tilbakekalle den."
+    "body": "Manus leser OAuth-metadataene våre fra server-URL-en og registrerer seg selv med <b>RFC 7591 dynamisk klientregistrering</b>, så du lar OAuth-klient-ID-en og hemmeligheten under Advanced settings stå tomme. Når du klikker Connect, åpnes samtykkeskjermen til MCPEmails, og du godkjenner tilgangene og innboksene Manus kan bruke. Tilkoblingen vises under Dashbord, API-nøkler, der du kan tilbakekalle den."
   },
   "setup": [
     {
       "h": "Opprett en gratis konto og koble til en postkasse",
-      "p": "Registrer deg på mcpemails.com, uten kort, og koble til postkassen under Dashboard, Inboxes. Én innboks er gratis, for alltid."
+      "p": "Registrer deg på mcpemails.com, uten kort, og koble til postkassen under Dashbord, Innbokser. Én innboks er gratis, for alltid."
     },
     {
       "h": "Legg til MCPEmails via URL",
@@ -54,8 +54,8 @@
     }
   ],
   "limits": [
-    "Forespørsler er begrenset til 100 per minutt, 1 000 per time og 10 000 per døgn per nøkkel.",
-    "Serveren er rent forespørsel og svar. Det finnes ingen webhooks og ingen hendelser startet av serveren, så ny e-post vekker aldri agenten din av seg selv. Vil du reagere på innkommende e-post, må du polle etter en tidsplan.",
+    "Forespørsler er begrenset etter plan: 60 per minutt på Free, 120 på Personal, 300 på Pro og 1 000 på Business. Hver nøkkel har også grenser per time og per døgn som øker med planen.",
+    "MCP-tilkoblingen er rent forespørsel og svar. Den sender aldri ny e-post inn i appen, så ny e-post vekker aldri agenten din av seg selv. Vil du reagere på innkommende e-post, kan du polle etter en tidsplan, eller på Pro og Business bruke en webhook til å starte en arbeidsflyt eller et skript.",
     "E-post hentes direkte fra leverandøren ved hvert kall og lagres aldri. Bare det krypterte OAuth-tokenet eller app-passordet beholdes, så et tilbakekalt token eller et endret passord for postkassen stopper tilgangen umiddelbart."
   ],
   "faq": [
@@ -69,7 +69,7 @@
     },
     {
       "q": "Hvilke postkasser kan den nå?",
-      "a": "Outlook.com og Microsoft 365 via Microsoft-innlogging, der en jobbkonto kan trenge at en IT-administrator godkjenner appen én gang; Gmail, iCloud, Fastmail (eller ved å logge inn med Fastmail), Yahoo, Zoho og Yandex med et app-spesifikt passord; og enhver annen postkasse som støtter IMAP og SMTP på standardportene. Assistenten kaller inbox_list først for å finne alle tilkoblede postkasser og ID-ene deres."
+      "a": "Outlook.com og Microsoft 365 via Microsoft-innlogging, der en jobbkonto kan trenge at en IT-administrator godkjenner appen én gang; Gmail, iCloud, Yahoo og Yandex med et app-passord; Fastmail og Zoho med egen innlogging eller et app-passord; og enhver annen postkasse som støtter IMAP og SMTP på standardportene. Assistenten kaller inbox_list først for å finne alle tilkoblede postkasser og ID-ene deres."
     },
     {
       "q": "Lagres e-posten min på serverne deres?",

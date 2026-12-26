@@ -71,8 +71,8 @@ const RAW_CATALOG = Object.fromEntries(LOCALES.map((locale) => [
 ]));
 /**
  * What each language should render, the reference everything is held to: the
- * file as it is for a full locale, and laid over English for a frozen one (zh),
- * per src/i18n/locale-policy.mjs.
+ * file as it is, or laid over English if the locale is frozen
+ * (src/i18n/locale-policy.mjs).
  */
 const CATALOG = Object.fromEntries(LOCALES.map((locale) => [
   locale,

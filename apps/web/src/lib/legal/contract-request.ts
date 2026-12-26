@@ -204,7 +204,8 @@ export function validateContractRequest(raw: unknown, opts: { nowMs: number }): 
 }
 
 // ---------------------------------------------------------------------------
-// Emails (English, like every other transactional email; see emails.ts)
+// Emails. The internal notice is English. The receipt is English or, from the
+// Chinese form, Simplified Chinese (RECEIPT_COPY).
 // ---------------------------------------------------------------------------
 
 export interface ComposedEmail {
@@ -232,64 +233,136 @@ export function isWithdrawal(kind: ContractRequestKind): boolean {
   return kind === 'withdraw' || kind === 'withdraw_pass';
 }
 
-function requestLabel(r: ValidContractRequest): string {
-  if (r.kind === 'withdraw_pass') return 'Withdrawal from your MCPEmails 3-month Personal pass';
-  if (r.kind === 'withdraw') return 'Withdrawal from your MCPEmails subscription';
-  return r.cancelType === 'extraordinary'
-    ? 'Extraordinary cancellation of your MCPEmails subscription'
-    : 'Cancellation of your MCPEmails subscription';
+/**
+ * Every sentence of the two emails. The internal notice always reads English.
+ * The customer's receipt reads the language of the form it came from when
+ * there is copy for it here, else English.
+ */
+interface ContractCopy {
+  lang: string;
+  requestLabel: (r: ValidContractRequest) => string;
+  effectiveLabel: (r: ValidContractRequest) => string;
+  nextStep: (r: ValidContractRequest) => string;
+  rowLabels: [string, string, string, string, string, string, string];
+  subject: (withdrawal: boolean, ref: string) => string;
+  received: (withdrawal: boolean) => string;
+  reasonNote: string;
+  notYou: string;
+  signoff: string;
+  /** Between a row's label and its value in the text part. */
+  colon: string;
 }
 
-function effectiveLabel(r: ValidContractRequest): string {
-  if (r.kind === 'cancel' && r.cancelType === 'ordinary') {
-    if (r.effectiveDate) {
-      return `${r.effectiveDate}, or the end of the period you have already paid for if that is later`;
+const EN_COPY: ContractCopy = {
+  lang: 'en',
+  requestLabel: (r) => {
+    if (r.kind === 'withdraw_pass') return 'Withdrawal from your MCPEmails 3-month Personal pass';
+    if (r.kind === 'withdraw') return 'Withdrawal from your MCPEmails subscription';
+    return r.cancelType === 'extraordinary'
+      ? 'Extraordinary cancellation of your MCPEmails subscription'
+      : 'Cancellation of your MCPEmails subscription';
+  },
+  effectiveLabel: (r) => {
+    if (r.kind === 'cancel' && r.cancelType === 'ordinary') {
+      if (r.effectiveDate) {
+        return `${r.effectiveDate}, or the end of the period you have already paid for if that is later`;
+      }
+      return 'At the earliest possible date: the end of the period you have already paid for';
     }
-    return 'At the earliest possible date: the end of the period you have already paid for';
-  }
-  return 'Immediately';
+    return 'Immediately';
+  },
+  nextStep: (r) => {
+    if (r.kind === 'withdraw_pass') {
+      return 'We refund the payment for your pass in full within 14 days, to the card you paid with, and email you when it is done. The pass does not renew, so there is nothing else to cancel.';
+    }
+    if (r.kind === 'withdraw') {
+      return 'We refund the first charge in full within 14 days, to the card you paid with, and email you when it is done.';
+    }
+    return 'We stop your subscription in our billing system within two business days and email you when that is done. You do not need to do anything else.';
+  },
+  rowLabels: ['Reference', 'Received', 'Request', 'Takes effect', 'Name', 'Account email', 'Plan or invoice number'],
+  subject: (withdrawal, ref) => `Your ${withdrawal ? 'withdrawal' : 'cancellation'} is received (${ref})`,
+  received: (withdrawal) =>
+    `We received your ${withdrawal ? 'withdrawal' : 'cancellation'}. This email is your confirmation; keep it for your records.`,
+  reasonNote: 'You also gave a reason, which we keep with this request.',
+  notYou: 'If you did not send this, reply to this email before we process it and we will not act on it.',
+  signoff: 'MCPEmails Support',
+  colon: ': ',
+};
+
+/** "2026-12-08" as "2026年12月8日". The value is validated as YYYY-MM-DD before it gets here. */
+function zhDate(iso: string): string {
+  const [y, m, d] = iso.split('-').map(Number);
+  return `${y}年${m}月${d}日`;
 }
 
-function nextStep(r: ValidContractRequest): string {
-  if (r.kind === 'withdraw_pass') {
-    return 'We refund the payment for your pass in full within 14 days, to the card you paid with, and email you when it is done. The pass does not renew, so there is nothing else to cancel.';
-  }
-  if (r.kind === 'withdraw') {
-    return 'We refund the first charge in full within 14 days, to the card you paid with, and email you when it is done.';
-  }
-  return 'We stop your subscription in our billing system within two business days and email you when that is done. You do not need to do anything else.';
-}
+/**
+ * Simplified Chinese. 你, full-width punctuation, 撤回 for the 14-day statutory
+ * withdrawal and 取消订阅 for a cancellation, as on the Chinese /cancel page.
+ * "Plan or invoice number" is 账单编号: the invoice is ours, not a fapiao.
+ */
+const ZH_COPY: ContractCopy = {
+  lang: 'zh-CN',
+  requestLabel: (r) => {
+    if (r.kind === 'withdraw_pass') return '撤回购买 MCPEmails Personal 3 个月通行证';
+    if (r.kind === 'withdraw') return '撤回 MCPEmails 订阅合同';
+    return r.cancelType === 'extraordinary' ? '特别取消 MCPEmails 订阅' : '取消 MCPEmails 订阅';
+  },
+  effectiveLabel: (r) => {
+    if (r.kind === 'cancel' && r.cancelType === 'ordinary') {
+      if (r.effectiveDate) return `${zhDate(r.effectiveDate)}；如果已付费的周期在这之后才结束，则以周期结束日为准`;
+      return '最早可生效的日期，即已付费周期结束时';
+    }
+    return '立即生效';
+  },
+  nextStep: (r) => {
+    if (r.kind === 'withdraw_pass') {
+      return '我们会在 14 天内把通行证的款项全额退回你付款时使用的银行卡，退款完成后发邮件通知你。通行证不会续费，没有其他需要取消的内容。';
+    }
+    if (r.kind === 'withdraw') {
+      return '我们会在 14 天内把第一笔扣款全额退回你付款时使用的银行卡，退款完成后发邮件通知你。';
+    }
+    return '我们会在两个工作日内在账单系统中停止你的订阅，完成后发邮件通知你。你不需要再做任何操作。';
+  },
+  rowLabels: ['编号', '收到时间', '申请内容', '生效时间', '姓名', '账户邮箱地址', '套餐或账单编号'],
+  subject: (withdrawal, ref) => `已收到你的${withdrawal ? '撤回' : '取消订阅'}申请（${ref}）`,
+  received: (withdrawal) => `我们已收到你的${withdrawal ? '撤回' : '取消订阅'}申请。这封邮件就是确认，请留存备查。`,
+  reasonNote: '你还填写了原因，我们会把它和这份申请一起保存。',
+  notYou: '如果这份申请不是你本人提交的，请在我们处理之前回复这封邮件，我们就不会执行。',
+  signoff: 'MCPEmails 客服',
+  colon: '：',
+};
+
+/** The receipt's copy for a form locale. Only languages listed here are translated. */
+const RECEIPT_COPY: Record<string, ContractCopy> = { en: EN_COPY, zh: ZH_COPY };
+
+/** The locales the receipt email has copy for. Exported for the tests. */
+export const CONTRACT_RECEIPT_LOCALES = Object.freeze(Object.keys(RECEIPT_COPY));
 
 /** The facts both emails share, in order. Visitor text is one line and capped by validation. */
-function factRows(r: ValidContractRequest, ref: string, receivedAt: string): Array<[string, string]> {
-  return [
-    ['Reference', ref],
-    ['Received', receivedAtLabel(receivedAt)],
-    ['Request', requestLabel(r)],
-    ['Takes effect', effectiveLabel(r)],
-    ['Name', r.name],
-    ['Account email', r.email],
-    ['Plan or invoice number', r.contract ?? '-'],
-  ];
+function factRows(r: ValidContractRequest, ref: string, receivedAt: string, c: ContractCopy = EN_COPY): Array<[string, string]> {
+  const values = [ref, receivedAtLabel(receivedAt), c.requestLabel(r), c.effectiveLabel(r), r.name, r.email, r.contract ?? '-'];
+  return c.rowLabels.map((label, i) => [label, values[i]]);
 }
 
 export function buildContractReceiptEmail(r: ValidContractRequest, ref: string, receivedAt: string, baseUrl: string): ComposedEmail {
-  const what = isWithdrawal(r.kind) ? 'withdrawal' : 'cancellation';
-  const subject = `Your ${what} is received (${oneLine(ref)})`;
-  const rows = factRows(r, ref, receivedAt);
-  const reasonNote = r.reason ? 'You also gave a reason, which we keep with this request.' : null;
-  const notYou = 'If you did not send this, reply to this email before we process it and we will not act on it.';
+  const c = RECEIPT_COPY[r.locale] ?? EN_COPY;
+  const withdrawal = isWithdrawal(r.kind);
+  const subject = c.subject(withdrawal, oneLine(ref));
+  const rows = factRows(r, ref, receivedAt, c);
+  const received = c.received(withdrawal);
+  const reasonNote = r.reason ? c.reasonNote : null;
   const body = [
-    `We received your ${what}. This email is your confirmation; keep it for your records.`,
+    received,
     '',
-    ...rows.map(([k, v]) => `${k}: ${v}`),
+    ...rows.map(([k, v]) => `${k}${c.colon}${v}`),
     ...(reasonNote ? ['', reasonNote] : []),
     '',
-    nextStep(r),
+    c.nextStep(r),
     '',
-    notYou,
+    c.notYou,
     '',
-    'MCPEmails Support',
+    c.signoff,
     SUPPORT_INBOX,
     `${baseUrl}${WITHDRAWAL_PATH}`,
     '',
@@ -302,14 +375,14 @@ export function buildContractReceiptEmail(r: ValidContractRequest, ref: string, 
     )
     .join('');
   const htmlBody = `<!DOCTYPE html>
-<html lang="en"><head><meta charset="utf-8"></head>
+<html lang="${c.lang}"><head><meta charset="utf-8"></head>
 <body style="font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;color:#0f172a;font-size:15px;line-height:1.6;">
-<p>We received your ${what}. This email is your confirmation; keep it for your records.</p>
+<p>${escapeHtml(received)}</p>
 <table cellpadding="0" cellspacing="0" style="font-size:14px;margin:0 0 16px;">${table}</table>
 ${reasonNote ? `<p>${escapeHtml(reasonNote)}</p>` : ''}
-<p>${escapeHtml(nextStep(r))}</p>
-<p style="color:#64748b;font-size:13px;">${escapeHtml(notYou)}</p>
-<p>MCPEmails Support<br><a href="mailto:${SUPPORT_INBOX}" style="color:#3b82f6;">${SUPPORT_INBOX}</a></p>
+<p>${escapeHtml(c.nextStep(r))}</p>
+<p style="color:#64748b;font-size:13px;">${escapeHtml(c.notYou)}</p>
+<p>${escapeHtml(c.signoff)}<br><a href="mailto:${SUPPORT_INBOX}" style="color:#3b82f6;">${SUPPORT_INBOX}</a></p>
 <p style="color:#94a3b8;font-size:12px;">${escapeHtml(POSTAL_ADDRESS_LINE)}</p>
 </body></html>`;
   return { subject, body, htmlBody };

@@ -659,9 +659,8 @@ function describeAction(action, t, onApprovalHelp, coverage) {
             type="button"
             className="badge b-amber"
             onClick={onApprovalHelp}
-            style={{ border: 0, cursor: 'pointer', font: 'inherit', fontSize: 12 }}
+            style={{ border: 0, cursor: 'pointer', textDecoration: 'underline', font: 'inherit', fontSize: 12 }}
           >
-            <Icon name="shield" size={12} />
             {t('automations.approvalBadge')}
           </button>
         )}

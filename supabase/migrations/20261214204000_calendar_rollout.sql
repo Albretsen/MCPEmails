@@ -13,12 +13,9 @@ alter table public.calendar_rollout enable row level security;
 revoke all on public.calendar_rollout from public, anon, authenticated, service_role;
 grant select on public.calendar_rollout to service_role;
 
--- Preserve the existing staging cohort on first install only. Replaying
--- migrations must never override an operator's pause or narrower allowlist.
-insert into public.calendar_rollout (id, enabled, writes, calendar_providers, contact_providers)
-values (true, true, true,
-  array['graph','google','fastmail','icloud','migadu','zoho','mailbox','custom'],
-  array['graph','google','carddav'])
+-- Fresh installations start paused, with no admitted providers.
+insert into public.calendar_rollout (id, workspace_ids)
+values (true, '{}'::uuid[])
 on conflict (id) do nothing;
 
 -- A pause and resume must never reactivate a previously approved change.

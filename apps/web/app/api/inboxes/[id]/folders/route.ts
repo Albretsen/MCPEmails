@@ -1,4 +1,3 @@
-import { isStaging } from '@/lib/env/app-env';
 import { NextRequest, NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
 import { createServiceRoleClient } from '@/lib/supabase/service';
@@ -139,8 +138,7 @@ export async function GET(_request: NextRequest, { params }: Params): Promise<Ne
   try {
     return respond(await loadFolderSettings(auth.deps));
   } catch (err) {
-    if (isStaging()) console.error('[folders] load failed:');
-    else console.error('[folders] load failed:', (err as Error).message);
+    console.error('[folders] load failed:', (err as Error).message);
     return NextResponse.json({ error: 'load_failed' }, { status: 500 });
   }
 }
@@ -164,8 +162,7 @@ export async function PUT(request: NextRequest, { params }: Params): Promise<Nex
   try {
     return respond(await saveFolderOverride(auth.deps, body.role, body.folder));
   } catch (err) {
-    if (isStaging()) console.error('[folders] save failed:');
-    else console.error('[folders] save failed:', (err as Error).message);
+    console.error('[folders] save failed:', (err as Error).message);
     return NextResponse.json({ error: 'save_failed' }, { status: 500 });
   }
 }

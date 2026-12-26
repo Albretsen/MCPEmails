@@ -2,14 +2,15 @@
 //
 // Kept next to the page rather than in messages/: a messages/ namespace is
 // serialised into every marketing page, and this copy is only read here.
-// en, nb, es and fr are written out; other locales render English.
+// en, nb, es, fr, de and zh are written out; other locales render English.
 //
 // EVERY CLAIM HERE IS CHECKED AGAINST THE CODE (2026-12-08). Change the code
 // and this copy together:
 // - mail: mcp-server reads mail live; stored exceptions are scheduled/held
 //   sends, follow-ups and attachment uploads (see /security#access-vs-store).
 // - region: storage is the Supabase project in eu-north-1 (Stockholm); edge
-//   functions and some Vercel functions run in US East while a request runs.
+//   functions run in Frankfurt and Vercel functions in Stockholm. Both vendors'
+//   global networks can carry a request through a location outside the EU.
 // - credentials: AES-256-GCM with a server-secret key; API keys SHA-256.
 // - access: personal mailboxes are hidden from owners and admins (MCPE-3/4).
 // - audit: /api/security/audit-log, CSV for owners and admins, no plan gate.
@@ -46,13 +47,13 @@ const TRUST_PAGE_COPY = {
       {
         "id": "mail",
         "title": "Your mail is read live, not stored",
-        "body": "Email is fetched from the mailbox when your AI assistant asks for it. We keep no copy of the mail it reads. The exceptions are a few features that must remember part of a message while you use them: scheduled and held sends, follow-ups, and a file you upload to attach.",
+        "body": "Email is fetched from the mailbox when your AI assistant asks for it. We keep no copy of the mail it reads. The exceptions are a few features that must remember part of a message while you use them: scheduled and held sends, follow-ups, the automation run log, invoice collection, and a file you upload to attach.",
         "link": "What we access and what we store"
       },
       {
         "id": "region",
         "title": "Stored in one region: Stockholm",
-        "body": "Customer data is stored in one region: Stockholm, Sweden (EU). While a request runs, mail passes through servers in the EU and the US (East). It is not stored there.",
+        "body": "Customer data is stored in one region: Stockholm, Sweden (EU). While a request runs, mail is processed on servers in the EU (Frankfurt and Stockholm). It is not stored there. A request can pass through a network location outside the EU on its way to them.",
         "link": "See the subprocessor list"
       },
       {
@@ -127,13 +128,13 @@ const TRUST_PAGE_COPY = {
       {
         "id": "mail",
         "title": "E-posten leses direkte og lagres ikke",
-        "body": "E-post hentes fra postkassen når AI-assistenten din ber om den. Vi beholder ingen kopi av e-posten den leser. Unntakene er noen få funksjoner som må huske deler av en melding mens du bruker dem: planlagte og tilbakeholdte utsendelser, oppfølginger og filer du laster opp som vedlegg.",
+        "body": "E-post hentes fra postkassen når AI-assistenten din ber om den. Vi beholder ingen kopi av e-posten den leser. Unntakene er noen få funksjoner som må huske deler av en melding mens du bruker dem: planlagte og tilbakeholdte utsendelser, oppfølginger, kjøreloggen for automatiseringer, bilagsinnsamling og filer du laster opp som vedlegg.",
         "link": "Hva vi har tilgang til og hva vi lagrer"
       },
       {
         "id": "region",
         "title": "Lagret i én region: Stockholm",
-        "body": "Kundedata lagres i én region: Stockholm, Sverige (EU). Mens en forespørsel behandles, går e-posten gjennom servere i EU og USA (øst). Den lagres ikke der.",
+        "body": "Kundedata lagres i én region: Stockholm, Sverige (EU). Mens en forespørsel pågår, behandles e-posten på servere i EU (Frankfurt og Stockholm). Den lagres ikke der. En forespørsel kan passere et nettverkspunkt utenfor EU på vei dit.",
         "link": "Se listen over underleverandører"
       },
       {
@@ -208,13 +209,13 @@ const TRUST_PAGE_COPY = {
       {
         "id": "mail",
         "title": "Tu correo se lee en directo y no se guarda",
-        "body": "El correo se obtiene del buzón cuando tu asistente de IA lo pide. No conservamos ninguna copia del correo que lee. Las excepciones son unas pocas funciones que deben recordar parte de un mensaje mientras las usas: envíos programados y retenidos, seguimientos y los archivos que subes para adjuntar.",
+        "body": "El correo se obtiene del buzón cuando tu asistente de IA lo pide. No conservamos ninguna copia del correo que lee. Las excepciones son unas pocas funciones que deben recordar parte de un mensaje mientras las usas: envíos programados y retenidos, seguimientos, el registro de ejecuciones de las automatizaciones, la recopilación de facturas y los archivos que subes para adjuntar.",
         "link": "A qué accedemos y qué guardamos"
       },
       {
         "id": "region",
         "title": "Guardado en una sola región: Estocolmo",
-        "body": "Los datos de los clientes se guardan en una sola región: Estocolmo, Suecia (UE). Mientras se procesa una solicitud, el correo pasa por servidores de la UE y de EE. UU. (Este). No se guarda allí.",
+        "body": "Los datos de los clientes se guardan en una sola región: Estocolmo, Suecia (UE). Mientras se procesa una solicitud, el correo se trata en servidores de la UE (Fráncfort y Estocolmo). No se guarda allí. Una solicitud puede pasar por un punto de red fuera de la UE de camino a ellos.",
         "link": "Ver la lista de subencargados"
       },
       {
@@ -289,13 +290,13 @@ const TRUST_PAGE_COPY = {
       {
         "id": "mail",
         "title": "Vos e-mails sont lus en direct, pas stockés",
-        "body": "Les e-mails sont récupérés dans la boîte au moment où votre assistant IA les demande. Nous ne gardons aucune copie des e-mails qu'il lit. Font exception quelques fonctions qui doivent retenir une partie d'un message pendant que vous les utilisez : les envois programmés et mis en attente, les relances et les fichiers que vous importez pour les joindre.",
+        "body": "Les e-mails sont récupérés dans la boîte au moment où votre assistant IA les demande. Nous ne gardons aucune copie des e-mails qu'il lit. Font exception quelques fonctions qui doivent retenir une partie d'un message pendant que vous les utilisez : les envois programmés et mis en attente, les relances, le journal d'exécution des automatisations, la collecte de factures et les fichiers que vous importez pour les joindre.",
         "link": "Ce à quoi nous accédons et ce que nous stockons"
       },
       {
         "id": "region",
         "title": "Stockage dans une seule région : Stockholm",
-        "body": "Les données des clients sont stockées dans une seule région : Stockholm, Suède (UE). Pendant le traitement d'une requête, les e-mails transitent par des serveurs situés dans l'UE et aux États-Unis (Est). Ils n'y sont pas stockés.",
+        "body": "Les données des clients sont stockées dans une seule région : Stockholm, Suède (UE). Pendant le traitement d'une requête, les e-mails sont traités sur des serveurs situés dans l'UE (Francfort et Stockholm). Ils n'y sont pas stockés. Une requête peut transiter par un point du réseau situé hors de l'UE avant de les atteindre.",
         "link": "Voir la liste des sous-traitants"
       },
       {
@@ -357,6 +358,168 @@ const TRUST_PAGE_COPY = {
     ],
     "contactTitle": "Une question restée sans réponse ?",
     "contactBody": "Envoyez vos questions et questionnaires de sécurité à"
+  },
+  "de": {
+    "meta": {
+      "title": "Vertrauen: So gehen wir mit Ihren Firmen-E-Mails um",
+      "description": "Was MCPEmails liest, was es speichert und wo. Verschlüsselung, Zugriff im Workspace, Audit-Log, Löschung, AV-Vertrag und Unterauftragsverarbeiter."
+    },
+    "eyebrow": "Vertrauen",
+    "title": "Ist MCPEmails sicher für unsere E-Mails?",
+    "lead": "Was Einkauf und IT brauchen, um diese Frage zu beantworten: was wir lesen, was wir speichern, wo es liegt und wer es sehen kann.",
+    "cards": [
+      {
+        "id": "mail",
+        "title": "Ihre E-Mails werden live gelesen, nicht gespeichert",
+        "body": "E-Mails werden aus dem Postfach abgerufen, wenn Ihr KI-Assistent danach fragt. Von den E-Mails, die er liest, behalten wir keine Kopie. Ausnahmen sind einige Funktionen, die sich einen Teil einer Nachricht merken müssen, solange Sie sie nutzen: geplante und zurückgehaltene E-Mails, Erinnerungen zum Nachfassen, das Ausführungsprotokoll der Automatisierungen, die Rechnungssammlung und eine Datei, die Sie als Anhang hochladen.",
+        "link": "Worauf wir zugreifen und was wir speichern"
+      },
+      {
+        "id": "region",
+        "title": "Gespeichert in einer Region: Stockholm",
+        "body": "Kundendaten werden in einer Region gespeichert: Stockholm, Schweden (EU). Während eine Anfrage läuft, werden E-Mails auf Servern in der EU verarbeitet (Frankfurt und Stockholm). Gespeichert werden sie dort nicht. Auf dem Weg dorthin kann eine Anfrage einen Netzwerkstandort außerhalb der EU durchlaufen.",
+        "link": "Liste der Unterauftragsverarbeiter ansehen"
+      },
+      {
+        "id": "credentials",
+        "title": "Zugangsdaten sind verschlüsselt",
+        "body": "Postfach-Passwörter und Zugriffstoken werden mit AES-256-GCM verschlüsselt gespeichert. Der Schlüssel ist ein Server-Geheimnis, das getrennt von der Datenbank aufbewahrt wird. API-Schlüssel werden nur als SHA-256-Hash gespeichert, und der gesamte Datenverkehr läuft über TLS 1.2 oder höher.",
+        "link": "Wie Zugangsdaten geschützt sind"
+      },
+      {
+        "id": "access",
+        "title": "Persönliche Postfächer bleiben privat",
+        "body": "In einem Team-Workspace ist jedes Postfach entweder persönlich oder mit dem Unternehmen geteilt. Ein persönliches Postfach bleibt privat für die Person, die es verbunden hat. Auch der Inhaber und die Admins des Workspace können es nicht sehen."
+      },
+      {
+        "id": "audit",
+        "title": "Audit-Log in jedem Tarif",
+        "body": "Inhaber und Admins sehen ein Audit-Log der Aktivität im Workspace. Sie können es als CSV exportieren. Das ist in jedem Tarif enthalten."
+      },
+      {
+        "id": "leaving",
+        "title": "Der Zugriff endet, wenn jemand geht",
+        "body": "Verlässt jemand den Workspace, werden seine API-Schlüssel, seine Verbindungen zu KI-Apps und sein Zugriff auf jedes einzelne Postfach sofort widerrufen. Seine persönlichen Postfächer gehen mit ihm. Firmenpostfächer bleiben beim Unternehmen."
+      },
+      {
+        "id": "deletion",
+        "title": "Löschung nach einem veröffentlichten Zeitplan",
+        "body": "Wird ein Konto gelöscht, wird alles nach einem veröffentlichten Zeitplan gelöscht. Sie bekommen eine E-Mail, wenn die Löschung abgeschlossen ist.",
+        "link": "Zeitplan für die Löschung ansehen"
+      },
+      {
+        "id": "code",
+        "title": "Open Source",
+        "body": "Der MCP-Server ist Open Source unter AGPL-3.0. Der gehostete Dienst läuft mit demselben Code, Sie können ihn also lesen oder selbst hosten.",
+        "link": "Quellcode lesen"
+      }
+    ],
+    "docsTitle": "Dokumente für Ihre Prüfung",
+    "docs": [
+      {
+        "id": "dpa",
+        "label": "Auftragsverarbeitungsvertrag",
+        "note": "Teil unserer Bedingungen und gilt für jeden Kunden. Laden Sie ihn als PDF herunter."
+      },
+      {
+        "id": "subprocessors",
+        "label": "Unterauftragsverarbeiter",
+        "note": "Jeder Unterauftragsverarbeiter, den wir einsetzen. Kein KI-Anbieter steht auf der Liste."
+      },
+      {
+        "id": "security",
+        "label": "Sicherheit",
+        "note": "Die vollständige Sicherheitsseite, mit den Details zu jedem Punkt oben."
+      },
+      {
+        "id": "report",
+        "label": "Sicherheitslücke melden",
+        "note": "Schreiben Sie an unsere Sicherheitsadresse. Die Angaben stehen auch in security.txt."
+      }
+    ],
+    "contactTitle": "Eine Frage, die diese Seite nicht beantwortet?",
+    "contactBody": "Senden Sie Sicherheitsfragen und Fragebögen an"
+  },
+  "zh": {
+    "meta": {
+      "title": "信任：我们如何处理你公司的邮件",
+      "description": "MCPEmails 读取什么、存储什么、存在哪里。加密、工作区访问权限、审计日志、数据删除，以及数据处理协议（DPA）和子处理方名单。"
+    },
+    "eyebrow": "信任",
+    "title": "把公司邮件交给 MCPEmails 安全吗？",
+    "lead": "企业采购或 IT 审核人员回答这个问题所需的事实：我们读取什么、存储什么、数据存在哪里、谁能看到。",
+    "cards": [
+      {
+        "id": "mail",
+        "title": "邮件实时读取，不存储",
+        "body": "AI 助手提出请求时，邮件才从邮箱中取出。它读过的邮件，我们不保留任何副本。例外是少数几项功能，使用期间需要记住邮件的部分内容：定时邮件和待审批的邮件、跟进提醒、自动化运行记录、发票收集，以及你上传用作附件的文件。",
+        "link": "我们访问什么、存储什么"
+      },
+      {
+        "id": "region",
+        "title": "只存储在一个区域：斯德哥尔摩",
+        "body": "客户数据只存储在一个区域：瑞典斯德哥尔摩（欧盟）。请求处理期间，邮件在欧盟境内的服务器（法兰克福和斯德哥尔摩）上处理，但不在那里存储。请求在到达这些服务器的途中，可能经过欧盟以外的网络节点。",
+        "link": "查看子处理方名单"
+      },
+      {
+        "id": "credentials",
+        "title": "凭据均已加密",
+        "body": "邮箱密码和访问令牌使用 AES-256-GCM 静态加密。密钥是服务器端的机密，与数据库分开保管。API 密钥只以 SHA-256 哈希的形式存储，所有流量都使用 TLS 1.2 或更高版本。",
+        "link": "凭据的保护方式"
+      },
+      {
+        "id": "access",
+        "title": "私人邮箱只有本人能用",
+        "body": "团队工作区中的每个邮箱，要么是私人邮箱，要么与公司共享。私人邮箱只属于连接它的人，工作区所有者和管理员也看不到。"
+      },
+      {
+        "id": "audit",
+        "title": "所有套餐都有审计日志",
+        "body": "所有者和管理员可以查看工作区活动的审计日志，并导出为 CSV。所有套餐都包含这项功能。"
+      },
+      {
+        "id": "leaving",
+        "title": "成员离开后，访问权限随即终止",
+        "body": "有人离开工作区时，他的 API 密钥、AI 应用连接和各个邮箱的访问权限会立即撤销。他的私人邮箱随本人一起离开，公司邮箱留在公司。"
+      },
+      {
+        "id": "deletion",
+        "title": "按公开的时间表删除",
+        "body": "账户删除后，所有数据按公开的时间表清除。清除完成后，你会收到一封邮件。",
+        "link": "查看删除时间表"
+      },
+      {
+        "id": "code",
+        "title": "开源",
+        "body": "MCP 服务器以 AGPL-3.0 许可证开源。托管服务运行的是同一份代码，你可以阅读源码，也可以自行部署。",
+        "link": "阅读源代码"
+      }
+    ],
+    "docsTitle": "供审核的文件",
+    "docs": [
+      {
+        "id": "dpa",
+        "label": "数据处理协议（DPA）",
+        "note": "属于服务条款的一部分，适用于每一位客户。可下载 PDF。"
+      },
+      {
+        "id": "subprocessors",
+        "label": "子处理方",
+        "note": "我们使用的全部子处理方。名单中没有 AI 服务商。"
+      },
+      {
+        "id": "security",
+        "label": "安全",
+        "note": "完整的安全页面，包含以上每一点的细节。"
+      },
+      {
+        "id": "report",
+        "label": "报告漏洞",
+        "note": "请写信至我们的安全邮箱。详细信息也写在 security.txt 中。"
+      }
+    ],
+    "contactTitle": "这个页面没有回答你的问题？",
+    "contactBody": "安全方面的问题和问卷请发送至"
   }
 };
 

@@ -66,6 +66,11 @@ function isSystemLabel(labelId: string, wanted: string): boolean {
   return labelId.trim().toLowerCase() === wanted.toLowerCase();
 }
 
+/** Trash as a destination: the caller uses messages.trash instead of the plan's write. */
+export function isGmailTrash(destinationLabelId: string): boolean {
+  return isSystemLabel(destinationLabelId, GMAIL_TRASH_LABEL);
+}
+
 /**
  * Decides the add/remove label sets for a Gmail relocation.
  *

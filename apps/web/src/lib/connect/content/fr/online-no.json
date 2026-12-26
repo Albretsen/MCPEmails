@@ -44,8 +44,8 @@
       "p": "Toujours sur Mine Sider, définissez le mot de passe du compte de messagerie lui-même. Les conditions d'Online e-post indiquent que lorsqu'un client utilise un programme de messagerie, le mot de passe du compte e-post se définit sur Mine Sider. C'est un identifiant différent de votre connexion TelenorID, et c'est la cause la plus fréquente d'une connexion refusée."
     },
     {
-      "h": "Collez-le dans MCPEmails, puis collez l'URL MCP dans votre IA",
-      "p": "Choisissez IMAP / SMTP, saisissez comme identifiant la partie avant <code>@online.no</code> et collez le mot de passe e-post. Les serveurs et ports Telenor sont préremplis et ont été vérifiés par une connexion TLS réelle. Mettez ensuite https://mcpemails.com/api/mcp dans Claude, Cursor ou ChatGPT, autorisez, et votre agent a la boîte."
+      "h": "Tester l’accès",
+      "p": "Choisissez IMAP / SMTP, saisissez comme identifiant la partie avant <code>@online.no</code> et collez le mot de passe e-post. Les serveurs et ports Telenor sont préremplis et ont été vérifiés par une connexion TLS réelle. Dans ChatGPT, choisissez Any Mailbox. Dans Claude, ajoutez https://mcpemails.com/api/mcp comme connecteur personnalisé. Accordez un accès en lecture seule et demandez quelles boîtes sont accessibles."
     }
   ],
   "gotchas": [

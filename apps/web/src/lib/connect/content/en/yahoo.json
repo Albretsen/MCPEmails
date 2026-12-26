@@ -26,7 +26,7 @@
   },
   "method": {
     "title": "How Yahoo connects: an app password",
-    "body": "Yahoo Mail connects over IMAP/SMTP using a <b>Yahoo app password</b>. Generate one in Yahoo Account Security under External connections, then paste it into MCPEmails with your Yahoo address. If the option is not visible, turn on two-step verification and look again. No OAuth dance, no browser pop-ups."
+    "body": "Yahoo Mail connects over IMAP/SMTP using a <b>Yahoo app password</b>. Generate one in Yahoo Account Security under External connections, then paste it into MCPEmails with your Yahoo address."
   },
   "setup": [
     {
@@ -35,15 +35,15 @@
     },
     {
       "h": "Generate a Yahoo app password",
-      "p": "In Yahoo Account Security, under External connections, generate an app password. If the option is not there, turn on two-step verification first."
+      "p": "In Yahoo Account Security, under External connections, generate an app password."
     },
     {
       "h": "Paste it into MCPEmails",
-      "p": "Add your Yahoo address and the app password to connect the inbox securely."
+      "p": "In the MCPEmails dashboard, choose <b>Connect inbox</b>, then <b>Yahoo Mail</b> and <b>Enter credentials</b>. Enter the full address and the app password here. Keep the password out of chat."
     },
     {
-      "h": "Paste the MCP URL into your AI",
-      "p": "Drop https://mcpemails.com/api/mcp into Claude, Cursor or ChatGPT, authorize, and your agent has the inbox."
+      "h": "Test one inbox",
+      "p": "In ChatGPT, connect <b>Any Mailbox</b>. In Claude, add https://mcpemails.com/api/mcp as a custom connector. Choose read-only access and ask “Which inboxes can you see? List the three newest subjects in my Inbox.”"
     }
   ],
   "gotchas": [
@@ -86,8 +86,8 @@
       "a": "Because Yahoo does not accept your account password from a third-party mail application. You need an app password created on the Yahoo Account Security page under External connections. Copy it when it is shown, because Yahoo does not show it again. If an old app password stopped working, generate a new one rather than reusing it."
     },
     {
-      "q": "Do I need two-step verification to get a Yahoo app password?",
-      "a": "Yahoo creates app passwords on the Account Security page under External connections. If that option is not visible on your account, turn on two-step verification and look again: Yahoo has moved and re-gated this screen more than once over the years. Generate the password in a browser you have signed in from before, and not in a private window."
+      "q": "What if Yahoo won’t generate an app password?",
+      "a": "Check that you’re signed in to the right Yahoo account. If the option is missing, check Yahoo’s account help before retrying. Your usual password won’t work here."
     },
     {
       "q": "Is my Yahoo mail stored on your servers?",

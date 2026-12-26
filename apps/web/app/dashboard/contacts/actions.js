@@ -1,4 +1,5 @@
 'use server';
+import { invalidateGrantListings } from '@/lib/mcp/card-listing';
 import { redirect } from 'next/navigation';
 import { context, recordCalendarAudit } from '../calendars/store';
 import { path, loadReview, save, consent, importCards, switchAccess } from './store';
@@ -45,16 +46,16 @@ export async function manageContacts(form) {
     }
   } else if (ctx && get('disconnect')) {
     const {data} = await ctx.db.from('address_book_connections').delete()
-      .match(ctx.owner).eq('id',get('disconnect')).eq('grant_revision',get('revision')).select('id').single();
+      .match(ctx.owner).eq('id',get('disconnect')).eq('grant_revision',get('revision')).select('api_key_id').single();
     if (data) {
+      await invalidateGrantListings(ctx, [data.api_key_id]);
       await recordCalendarAudit(ctx, 'address_book_disconnected');
       destination = path + '?status=disconnected';
     }
   } else if (ctx?.rollout.contact(provider) && mayConnect(ctx,key,label,provider)) {
     const options = {
       write: get('write') === 'on',
-      directory: provider !== 'carddav' && get('directory') === 'on',
-      other: provider === 'google' && get('other') === 'on',
+      directory: provider === 'graph' && get('directory') === 'on',
       orgContacts: provider === 'graph' && get('orgContacts') === 'on',
       folders: provider === 'graph' && get('folders') === 'on',
     };

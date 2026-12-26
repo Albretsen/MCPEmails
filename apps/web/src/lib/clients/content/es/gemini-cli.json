@@ -21,12 +21,12 @@
   },
   "method": {
     "title": "Cómo se conecta Gemini CLI al servidor MCP: OAuth, sin clave de API",
-    "body": "Gemini CLI ejecuta el flujo OAuth de MCP contra MCPEmails. En la primera conexión descubre los metadatos OAuth del servidor, se registra sola con <b>Dynamic Client Registration</b> y autoriza con <b>authorization code más PKCE</b> usando S256. No hay ID de cliente ni secreto de cliente que crear. En la página de inicio de sesión eliges Read-only, Standard, Full access o Custom, para todas las bandejas o solo para algunas. La conexión aparece en Dashboard, API Keys, y ahí es donde la revocas."
+    "body": "Gemini CLI ejecuta el flujo OAuth de MCP contra MCPEmails. En la primera conexión descubre los metadatos OAuth del servidor, se registra sola con <b>Dynamic Client Registration</b> y autoriza con <b>authorization code más PKCE</b> usando S256. No hay ID de cliente ni secreto de cliente que crear. En la página de inicio de sesión eliges Read-only, Standard, Full access o Custom, para todas las bandejas o solo para algunas. La conexión aparece en Panel, Claves de API, y ahí es donde la revocas."
   },
   "setup": [
     {
       "h": "Crea una cuenta gratis y conecta un buzón",
-      "p": "Regístrate en mcpemails.com sin tarjeta y añade tu buzón en Dashboard, Inboxes: Sign in with Microsoft para Outlook.com y Microsoft 365, una contraseña de aplicación para Gmail, iCloud o Yahoo, o los datos IMAP y SMTP para cualquier otro. Una bandeja es gratis, para siempre."
+      "p": "Regístrate en mcpemails.com sin tarjeta y añade tu buzón en Panel, Bandejas de entrada: Sign in with Microsoft para Outlook.com y Microsoft 365, una contraseña de aplicación para Gmail, iCloud o Yahoo, o los datos IMAP y SMTP para cualquier otro. Una bandeja es gratis, para siempre."
     },
     {
       "h": "Añade el servidor con un comando",
@@ -61,7 +61,7 @@
   ],
   "limits": [
     "Las solicitudes se limitan por clave en ventanas por minuto, por hora y por día dimensionadas según tu plan. Un 429 lleva Retry-After.",
-    "El servidor funciona solo por petición y respuesta. No hay webhooks ni eventos iniciados por el servidor, así que el correo nuevo nunca despierta a tu agente por sí solo. Para reaccionar al correo entrante, consulta periódicamente según un horario.",
+    "La conexión MCP funciona solo por petición y respuesta. Nunca envía el correo nuevo a la aplicación, así que el correo nuevo nunca despierta a tu agente por sí solo. Para reaccionar al correo entrante, consulta periódicamente según un horario o, en Pro y Business, usa un webhook para iniciar un flujo de trabajo o un script.",
     "El correo se obtiene en vivo de tu proveedor en cada llamada y nunca se almacena. Solo se guarda el token OAuth o la contraseña de aplicación cifrados, así que un token revocado o un cambio de contraseña del buzón corta el acceso de inmediato."
   ],
   "faq": [
@@ -87,7 +87,7 @@
     },
     {
       "q": "¿A qué buzones puede llegar Gemini CLI de este modo?",
-      "a": "Outlook.com y Microsoft 365 mediante Sign in with Microsoft, donde una cuenta de trabajo puede necesitar la aprobación de TI una vez. Gmail, iCloud, Fastmail (o iniciando sesión con Fastmail), Yahoo, Zoho y Yandex con una contraseña de aplicación. Cualquier otro buzón por IMAP y SMTP."
+      "a": "Outlook.com y Microsoft 365 mediante Sign in with Microsoft, donde una cuenta de trabajo puede necesitar la aprobación de TI una vez. Gmail, iCloud, Yahoo y Yandex con una contraseña de aplicación; Fastmail y Zoho con su propio inicio de sesión o con una contraseña de aplicación. Cualquier otro buzón por IMAP y SMTP."
     },
     {
       "q": "¿Se almacena mi correo en vuestros servidores?",

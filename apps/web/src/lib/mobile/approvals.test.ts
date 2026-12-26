@@ -299,7 +299,7 @@ test('the same signature is not repeated, with or without its own dashes', async
 
 test('a separately written text signature adds only itself', async () => {
   const item = await read({ body: 'Hello\n\n-- \nAnn, call 123', html_body: 'Hello\n<div class="mcpemails-signature"><b>Ann</b></div>' });
-  assert.equal(item.draft?.body, 'Hello\nAnn\n\nPlain-text version (differs from the text above)\n--\u0020\nAnn, call 123'.replace('--\u0020\n', '-- \n'));
+  assert.equal(item.draft?.body, 'Hello\nAnn\n\nPlain-text version (differs from the text above)\n-- \nAnn, call 123');
 });
 
 test('words and destinations in the HTML are written out', async () => {
@@ -599,6 +599,15 @@ test('exhausted automation allowance keeps a request pending and still allows de
   assert.deepEqual(receipt.recipients, forward.to);
   assert.doesNotMatch(JSON.stringify(receipt), /private-locator|original-id/);
   assert.ok(!calls.includes('POST approve_and_queue_send'));
+});
+
+test('a request closed before its deadline shows when it closed, and an unanswered one shows its deadline', async () => {
+  const box = { id: key.mailboxId, visibility: 'private', owner_user_id: userId, status: 'active' };
+  const [closed, deadline] = ['2026-12-22T14:20:05.582Z', '2027-01-05T02:55:00.000Z'];
+  const early = setup(false, { ...rule, status: 'expired', decided_at: closed, expires_at: deadline });
+  assert.equal((await readActivity(early.ctx, [box]))[0].updatedAt, closed);
+  const lapsed = setup(false, { ...rule, decided_at: null, expires_at: '2026-12-17T10:00:00.000Z' });
+  assert.equal((await readActivity(lapsed.ctx, [box]))[0].updatedAt, '2026-12-17T10:00:00.000Z');
 });
 
 test('one approval covering several forwards must disclose the additional messages', async () => {

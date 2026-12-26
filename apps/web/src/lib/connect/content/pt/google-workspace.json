@@ -24,7 +24,7 @@
     "eyebrow": "Google Workspace + IA",
     "titleLine1": "Conecte o Google Workspace ao Claude,",
     "titleLine2": "ao ChatGPT, ao Cursor e a qualquer cliente MCP",
-    "lead": "Dê ao seu agente de IA as caixas de correio da empresa que ficam no Google Workspace, no seu próprio domínio: a sua, vendas@, suporte@ e as demais. Ele lê, pesquisa, envia, responde, agenda e organiza e-mails via IMAP com uma senha de app, e as mesmas caixas funcionam em todos os clientes MCP, não só em um.",
+    "lead": "Dê ao seu agente de IA as caixas de correio da empresa que ficam no Google Workspace, no seu próprio domínio: a sua, vendas@, suporte@ e as demais. Ele lê, pesquisa, envia, responde, agenda e organiza e-mails via IMAP com uma senha de app, e as mesmas caixas funcionam em todos os clientes MCP, não só em um. Cada caixa do Google Workspace se conecta com a própria senha de app, e o seu administrador precisa permitir IMAP e senhas de app.",
     "meta0": "1 caixa de entrada grátis, para sempre",
     "meta1": "Conecta com uma senha de app do Google",
     "meta2": "E-mails buscados ao vivo, nunca armazenados",
@@ -45,11 +45,11 @@
     },
     {
       "h": "Cole a senha no MCPEmails",
-      "p": "Escolha IMAP / SMTP ou Gmail, digite o endereço completo no seu domínio e cole a senha de app de 16 caracteres. Os hosts são preenchidos a partir do seu domínio."
+      "p": "Escolha IMAP / SMTP ou Gmail, digite o endereço completo no seu domínio e cole a senha de app de 16 caracteres. Crie uma senha de app separada para cada caixa da empresa."
     },
     {
-      "h": "Cole a URL do MCP na sua IA",
-      "p": "Cole https://mcpemails.com/api/mcp no Claude, no ChatGPT ou no Cursor, autorize, e seu agente passa a ter a caixa de correio. Repita a etapa da senha de app para cada caixa da empresa que você quer que ele alcance."
+      "h": "Teste o acesso",
+      "p": "No ChatGPT, escolha Any Mailbox. No Claude, adicione https://mcpemails.com/api/mcp como conector personalizado. Comece com acesso somente para leitura e pergunte quais caixas estão disponíveis."
     }
   ],
   "gotchas": [

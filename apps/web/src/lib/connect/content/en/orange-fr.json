@@ -42,8 +42,8 @@
       "p": "Sign in to your Espace client on orange.fr and open the <b>Connexion et sécurité</b> section. The dedicated password shown there is the one Orange intends you to use for POP, IMAP and SMTP. It is a separate value from the password you use to sign in to orange.fr, and Orange recommends it specifically for mail software."
     },
     {
-      "h": "Paste it into MCPEmails, then paste the MCP URL into your AI",
-      "p": "Choose IMAP / SMTP, enter the full address such as nom@orange.fr, and paste the dedicated password. The Orange hosts and ports are prefilled. Then drop https://mcpemails.com/api/mcp into Claude, Cursor or ChatGPT, authorize, and your agent has the inbox."
+      "h": "Test one inbox",
+      "p": "Choose IMAP / SMTP, enter the full address such as nom@orange.fr, and paste the dedicated password. The Orange hosts and ports are prefilled. In ChatGPT, connect <b>Any Mailbox</b>. In Claude, add https://mcpemails.com/api/mcp as a custom connector. Choose read-only access and ask “Which inboxes can you see? List the three newest subjects in my Inbox.”"
     }
   ],
   "gotchas": [

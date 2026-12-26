@@ -56,7 +56,7 @@ const ko = {
       items: [
         '링크를 열면 MCPEmails에 대한 Microsoft의 관리자 동의 페이지(`login.microsoftonline.com/organizations/v2.0/adminconsent`)가 열립니다. Microsoft 페이지에서 Microsoft 회사 계정으로 로그인합니다. MCPEmails는 비밀번호를 볼 수 없습니다.',
         `승인하려면 위임된 권한에 대해 테넌트 전체 동의를 부여할 수 있는 역할이 필요합니다. [Microsoft 문서](${MS_GRANT})에는 Privileged Role Administrator, Cloud Application Administrator, Application Administrator, AI Administrator가 나열되어 있으며, Global Administrator도 승인할 수 있습니다.`,
-        '권한을 검토하고 수락하세요. 승인은 한 번으로 조직 전체에 적용됩니다. 각 사용자는 연결할 때 여전히 본인 계정으로 로그인하며, 자신의 메일함에만 접근 권한을 얻습니다.',
+        '권한을 검토하고 수락하세요. 승인은 한 번으로 조직 전체에 적용됩니다. 각 사용자는 연결할 때 여전히 본인 계정으로 로그인하며, 그 계정으로 이미 열 수 있는 것에만 접근합니다.',
         '그다음 Microsoft가 승인을 확인했는지 알려 주는 MCPEmails 페이지로 이동합니다. 추가로 할 일은 없습니다.',
         '링크 자체는 아무 권한도 부여하지 않습니다. Microsoft의 절차를 시작할 뿐이며, Microsoft 페이지에서 수락하기 전까지 테넌트에는 아무 변화가 없습니다.',
         `관리 센터를 선호하시나요? MCPEmails가 이미 **Entra ID**, **Enterprise apps**, **All applications** 아래에 표시된다면, 열어서 **Permissions**를 선택하고 **Grant admin consent**를 클릭하세요. 이 경로는 [Microsoft 가이드](${MS_GRANT})에 설명되어 있습니다.`,
@@ -70,7 +70,8 @@ const ko = {
         '`Mail.Send`(위임됨): 로그인한 사용자로서 메일을 보냅니다. `Mail.ReadWrite`에는 발송이 포함되지 않으므로 별도의 권한입니다.',
         '`offline_access`: 사용자가 연결을 해제하거나 접근 권한이 제거될 때까지 다시 로그인하지 않아도 연결이 유지되게 합니다.',
         '각 사용자가 로그인할 때 MCPEmails는 이름과 주소를 읽기 위해 `openid`, `profile`, `email`도 요청합니다. 동의 정책은 이러한 기본 로그인 정보를 제한하지 않으므로 관리자 승인에는 포함되지 않습니다.',
-        '모든 권한은 위임된 권한입니다. MCPEmails는 애플리케이션 권한을 요청하지 않으므로 로그인한 사용자를 대신해서만 동작하며, 테넌트의 다른 메일함은 열 수 없습니다.',
+        '모든 권한은 위임된 권한입니다. MCPEmails는 애플리케이션 권한을 요청하지 않으므로, 로그인한 사람을 대신해서만 동작하고 그 사람이 이미 열 수 있는 것에만 접근합니다. 본인의 사서함과, Exchange에서 권한을 부여받은 공유 사서함이 해당합니다.',
+        '공유 또는 위임된 사서함에는 위임된 권한 두 개, `Mail.ReadWrite.Shared`와 `Mail.Send.Shared`가 더 필요합니다. 일반 사서함용으로 받은 승인은 이 권한을 포함하지 않습니다. 사용자가 연결 창에서 **공유 또는 위임된 사서함**에 체크하면 새 승인 링크를 받습니다. 읽으려면 Exchange의 모든 권한(Full Access)이, 보내려면 Send As 또는 Send on Behalf 권한이 필요합니다.',
         '메일은 요청할 때마다 Microsoft에서 실시간으로 가져오며 저장하지 않습니다. 로그인할 때마다 발급되는 토큰은 저장 시 암호화되고, 데이터는 스톡홀름에 저장됩니다. [보안](/security) 페이지를 참고하세요.',
       ],
     },

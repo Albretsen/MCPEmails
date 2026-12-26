@@ -1,4 +1,3 @@
-import { isStaging } from '@/lib/env/app-env';
 import { isMailboxTaskReturn, mailboxReturn } from '@/lib/mobile/mailbox-task';
 import { managedMobileReady, mobileScheme } from '@/lib/mobile/deployment';
 import { directoryReturn, oauthApproval } from '@/lib/stripe/mailbox-oauth';
@@ -162,8 +161,7 @@ async function handleAdminConsent(request: NextRequest, searchParams: URLSearchP
     });
   } else if (outcome === 'admin_consent_failed') {
     // Codes only, never Microsoft's description: it is attacker-influenced text.
-    if (isStaging()) console.error('[outlook/callback] admin consent failed:');
-    else console.error('[outlook/callback] admin consent failed:', searchParams.get('error'));
+    console.error('[outlook/callback] admin consent failed:', searchParams.get('error'));
   }
 
   // Optional: a session only decides WHERE the result is shown, never whether.
@@ -361,8 +359,7 @@ async function handleCallback(request: NextRequest): Promise<NextResponse> {
       await recordProductFunnelEvent(createServiceRoleClient(), { workspaceId: oauthState.workspace_id, stage: 'inbox_connection', outcome: 'failure', category: 'outlook', errorCategory: 'validation_failed', phase: 'token_exchange' });
       return redirectWithError('outlook_email_missing');
     }
-    if (isStaging()) console.error('[outlook/callback] token exchange failed:');
-    else console.error('[outlook/callback] token exchange failed:', err);
+    console.error('[outlook/callback] token exchange failed:', err);
     await recordProductFunnelEvent(createServiceRoleClient(), { workspaceId: oauthState.workspace_id, stage: 'inbox_connection', outcome: 'failure', category: 'outlook', errorCategory: 'token_exchange_failed', phase: 'token_exchange' });
     return redirectWithError('token_exchange_failed');
   }

@@ -20,43 +20,28 @@ export interface AppConfig {
 
 export interface ConfigEnv {
   DEV?: boolean;
-  VITE_APP_ORIGIN?: string;
-  VITE_WEB_APP_URL?: string;
   VITE_SUPABASE_URL?: string;
   VITE_SUPABASE_ANON_KEY?: string;
   VITE_API_BASE?: string;
-  VITE_USE_MOCK?: string;
-  VITE_EU_DIRECT?: string;
   VITE_MCP_EU_ROUTING?: string;
+  VITE_WEB_APP_URL?: string;
+  VITE_USE_MOCK?: string;
 }
 
 const trim = (s: string | undefined): string => (s ?? "").trim().replace(/\/+$/, "");
 
-const STAGING_APP = "https://app-staging.mcpemails.com";
-const STAGING_WEB = "https://staging.mcpemails.com";
-
-// Match the web rewrite and Supabase function guard.
-const STAGING_PROJECT = "https://wwsstwvvkjfqmuuasecu.supabase.co";
-
-function staging(env: ConfigEnv): boolean {
-  return trim(env.VITE_APP_ORIGIN) === STAGING_APP || trim(env.VITE_WEB_APP_URL) === STAGING_WEB ||
-    (typeof location !== "undefined" && location.origin === STAGING_APP);
-}
-
-export const EU_STAGING = staging(import.meta.env as ConfigEnv);
-export const DIRECT_STAGING = import.meta.env.VITE_EU_DIRECT === "1";
-
-// The HTTP, SSE and WebSocket transports all use the same region. WebSocket
-// handshakes cannot set arbitrary request headers in the browser.
+// Read at build time: changing the Vercel variable needs a new build.
 export function pinMailRegion(env: ConfigEnv): boolean {
-  return staging(env) ? env.VITE_EU_DIRECT !== "1" : env.VITE_MCP_EU_ROUTING === "1";
+  return env.VITE_MCP_EU_ROUTING === "1";
 }
 
+// WebSocket upgrades cannot set a region header. Use the same regional URL
+// for the socket, its HTTP fallback, streaming and attachment requests.
 export function apiUrl(url: string, pin = pinMailRegion(import.meta.env)): string {
   if (!pin) return url;
   const target = new URL(url);
   target.searchParams.set("forceFunctionRegion", "eu-central-1");
-  return target.toString();
+  return target.href;
 }
 
 export function resolveConfig(env: ConfigEnv, search = ""): AppConfig {
@@ -67,17 +52,18 @@ export function resolveConfig(env: ConfigEnv, search = ""): AppConfig {
   const dev = !!env.DEV;
   const urlMock = dev && new URLSearchParams(search).has("mock");
   const useMock = flag || urlMock || (dev && !hasEnv);
-  const direct = env.VITE_EU_DIRECT === "1";
-  if (direct ? (supabaseUrl !== STAGING_WEB || trim(env.VITE_APP_ORIGIN) !== STAGING_APP ||
-    trim(env.VITE_WEB_APP_URL) !== STAGING_WEB || !hasEnv || useMock)
-    : staging(env) && supabaseUrl !== STAGING_PROJECT) {
-    return { supabaseUrl: "", supabaseAnonKey: "", apiBase: "", useMock: false, misconfigured: true };
+  const pinned = pinMailRegion(env);
+  if (pinned) {
+    const prod = "https://swvaxorwumispmjaaszb.supabase.co";
+    const origin = trim(env.VITE_WEB_APP_URL) || "https://mcpemails.com";
+    const valid = origin === "https://staging.mcpemails.com"
+      ? supabaseUrl !== prod && /^https:\/\/[a-z0-9]+\.supabase\.co$/.test(supabaseUrl)
+      : origin === "https://mcpemails.com" && supabaseUrl === prod;
+    if (!valid || !hasEnv || useMock) {
+      return { supabaseUrl: "", supabaseAnonKey: "", apiBase: "", useMock: false, misconfigured: true };
+    }
   }
-  const euProduction = !staging(env) && env.VITE_MCP_EU_ROUTING === "1";
-  if (euProduction && (supabaseUrl !== "https://swvaxorwumispmjaaszb.supabase.co" || direct || useMock)) {
-    return { supabaseUrl: "", supabaseAnonKey: "", apiBase: "", useMock: false, misconfigured: true };
-  }
-  const apiBase = (!staging(env) && !euProduction && trim(env.VITE_API_BASE)) || (supabaseUrl ? `${supabaseUrl}/functions/v1/client-api` : "");
+  const apiBase = (!pinned && trim(env.VITE_API_BASE)) || (supabaseUrl ? `${supabaseUrl}/functions/v1/client-api` : "");
   return { supabaseUrl, supabaseAnonKey, apiBase, useMock, misconfigured: !useMock && !hasEnv };
 }
 
@@ -95,8 +81,8 @@ export function resolveOrigins(env: { VITE_WEB_APP_URL?: string; VITE_APP_ORIGIN
   appOrigin: string;
 } {
   return {
-    webAppUrl: staging(env) ? STAGING_WEB : trim(env.VITE_WEB_APP_URL) || "https://mcpemails.com",
-    appOrigin: staging(env) ? STAGING_APP : trim(env.VITE_APP_ORIGIN) || "https://app.mcpemails.com",
+    webAppUrl: trim(env.VITE_WEB_APP_URL) || "https://mcpemails.com",
+    appOrigin: trim(env.VITE_APP_ORIGIN) || "https://app.mcpemails.com",
   };
 }
 

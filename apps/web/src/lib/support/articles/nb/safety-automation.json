@@ -6,15 +6,15 @@
       "id": "turn-on-send-review",
       "title": "Gå gjennom e-post før den sendes",
       "summary": "Slå på Gjennomgang før sending for en innboks, så venter hver forberedt sending på godkjenningen din.",
-      "keywords": "gjennomgang godkjenning før sending hold igjen godkjenn gjennomgangskort bare i dashbordet send umiddelbart sikkerhet send review",
+      "keywords": "gjennomgang godkjenning før sending hold igjen godkjenn gjennomgangskort bekreft i chatten send automatisk senderegel",
       "steps": [
         "I Innbokser klikker du på innboksen for å åpne detaljene.",
-        "Åpne Signature & sending.",
-        "Velg Godkjenn på mcpemails.com, med et kort i chatten, eller Godkjenn bare på mcpemails.com.",
-        "Velg Lagre signatur. Det lagrer også gjennomgangsinnstillingen."
+        "Åpne fanen Senderegel.",
+        "Velg Se gjennom før sending, Bekreft i chatten eller Send automatisk.",
+        "Velg Lagre gjennomgangsvalg. Bare eiere og administratorer kan endre det."
       ],
       "body": [
-        "I begge gjennomgangsmodusene leveres ingenting før det er godkjent i en innlogget nettleser: av en eier eller administrator for en firmapostkasse, eller av deg for din egen private. Send umiddelbart slår gjennomgang av."
+        "Med Se gjennom før sending leveres ingenting før en innlogget person godkjenner det: en eier eller administrator for en firmapostkasse, eller du for din egen private. Vis godkjenningskort i chatten viser også sendingen som et kort i chatter som støtter det. Bekreft i chatten får assistenten til å be om et ja i chatten, og det er ikke en innlogget godkjenning. Med Send automatisk gjelder arbeidsområdets regler og sikkerhetssperrer fortsatt."
       ],
       "links": [
         {
@@ -27,20 +27,30 @@
       "id": "approve-held-send",
       "title": "Godkjenn eller avvis en tilbakeholdt sending",
       "summary": "Tilbakeholdte sendinger venter under Godkjenninger. En eier eller administrator avgjør firmapostkasser; du avgjør dine egne private.",
-      "keywords": "godkjenninger ventende sending godkjenn avvis tilbakeholdt e-post venter gjennomgang utløpt 24 timer eier administrator approvals",
+      "keywords": "godkjenninger ventende sending godkjenn avvis tilbakeholdt e-post venter utløpt godkjenn alle videresend på nytt eier",
       "steps": [
         "Gå til Godkjenninger.",
         "Velg Se over og godkjenn, så Godkjenn og send.",
-        "Eller velg Avvis, så Avvis forespørselen. Ingenting sendes."
+        "Eller velg Avvis, så Avvis forespørselen. Ingenting sendes.",
+        "For flere videresendinger fra én automatisering til én adresse velger du Godkjenn alle fra denne regelen. Videresendinger der avsenderen ikke besto DKIM eller DMARC, eller ikke kunne verifiseres, gås gjennom én og én.",
+        "Under Nylig avgjort velger du Videresend på nytt på en videresending fra en automatisering som utløp eller mislyktes."
       ],
       "body": [
-        "En forespørsel ingen tar stilling til innen 24 timer, utløper og sendes aldri. Be assistenten forberede den på nytt hvis du fortsatt vil sende den.",
-        "En sending som holdes tilbake fra en privat postkasse, går bare til den som koblet den til."
+        "En tilbakeholdt sending venter i 1 dag, med mindre en eier eller administrator har valgt lengre tid. Etter det utløper forespørselen og sendes aldri. Be assistenten forberede den på nytt hvis du fortsatt vil sende den.",
+        "En sending som holdes tilbake fra en privat postkasse, går bare til den som koblet den til. Du kan også avgjøre tilbakeholdte sendinger i den gratis MCPEmails-appen for iPhone og Android."
       ],
       "links": [
         {
           "label": "Godkjenninger",
           "href": "/dashboard/approvals"
+        },
+        {
+          "label": "Godkjenn tilbakeholdte sendinger på mobilen",
+          "href": "/help#article-approve-on-your-phone"
+        },
+        {
+          "label": "Velg hvor lenge tilbakeholdte sendinger venter",
+          "href": "/help#article-held-sends-wait-time"
         }
       ]
     },
@@ -57,12 +67,78 @@
         "Slik får du en webhook-URL, under feltet, viser hvordan du lager en."
       ],
       "body": [
-        "Hver lenke virker én gang og utløper med sendingen. Bare sendinger fra firmapostkasser som er delt med alle, legges ut i Slack, aldri fra private eller de som er delt med utvalgte personer."
+        "Hver lenke virker én gang og utløper med sendingen. Videresendinger som holdes tilbake fra en automatisering, kommer i én e-post per automatisering, med en lenke til Godkjenninger der du avgjør dem. Den går til eiere og administratorer, eller bare til eieren av en privat postkasse. Bare en eier eller administrator kan koble til Slack. Bare sendinger fra firmapostkasser som er delt med alle, legges ut i Slack, aldri fra private eller de som er delt med utvalgte personer."
       ],
       "links": [
         {
           "label": "Godkjenninger",
           "href": "/dashboard/approvals"
+        }
+      ]
+    },
+    {
+      "id": "approve-on-your-phone",
+      "title": "Godkjenn tilbakeholdte sendinger på mobilen",
+      "summary": "Med den gratis MCPEmails-appen for iPhone og Android kan du se gjennom, redigere, godkjenne eller avvise tilbakeholdte sendinger.",
+      "keywords": "mobil app iphone android telefon ios godkjenn avvis rediger tilbakeholdt sending pushvarsel app store google play",
+      "steps": [
+        "Installer MCPEmails fra App Store eller Google Play. Lenkene står nederst på hver side på mcpemails.com.",
+        "Logg inn med MCPEmails-kontoen din.",
+        "Åpne en tilbakeholdt sending for å lese den. Rediger den om nødvendig, og godkjenn eller avvis den.",
+        "Velg flere tilbakeholdte sendinger for å avgjøre dem samlet.",
+        "Slå på varsler hvis du vil få beskjed om nye tilbakeholdte sendinger, og en påminnelse før en utløper."
+      ],
+      "body": [
+        "Appen viser de tilbakeholdte sendingene du har lov til å avgjøre. På en videresending som holdes tilbake fra en automatisering, viser den opprinnelig avsender, dato og de første linjene."
+      ],
+      "links": [
+        {
+          "label": "Godkjenninger",
+          "href": "/dashboard/approvals"
+        }
+      ]
+    },
+    {
+      "id": "held-sends-wait-time",
+      "title": "Velg hvor lenge tilbakeholdte sendinger venter",
+      "summary": "En tilbakeholdt sending venter i 1 dag som standard. En eier eller administrator kan endre det til 3, 7 eller 14 dager.",
+      "keywords": "ventende sendinger utløper etter utløp 1 3 7 14 dager 24 timer tid igjen godkjenning venter lenger videresend på nytt",
+      "steps": [
+        "Åpne Godkjenninger.",
+        "Under Innstillinger finner du Ventende sendinger utløper etter.",
+        "Velg 1, 3, 7 eller 14 dager. Valget lagres når du velger."
+      ],
+      "body": [
+        "Den nye tiden gjelder sendinger som holdes tilbake etter endringen. Når tiden er ute, utløper forespørselen, og ingenting sendes. Videresendinger fra automatiseringer venter alltid minst 7 dager, og en som er utløpt, har Videresend på nytt under Nylig avgjort."
+      ],
+      "links": [
+        {
+          "label": "Godkjenninger",
+          "href": "/dashboard/approvals"
+        }
+      ]
+    },
+    {
+      "id": "outside-recipients-rule",
+      "title": "Hold tilbake e-post til eksterne mottakere",
+      "summary": "På Business venter e-post til alle utenfor domenene du lister opp, på godkjenning.",
+      "keywords": "tillatte mottakerdomener eksterne mottakere utenfor domene regel business hold tilbake godkjenning bare firma",
+      "steps": [
+        "I Innstillinger, under Arbeidsområde, åpner du Avansert.",
+        "Under Tillatte mottakerdomener skriver du inn domenene dine, atskilt med komma. Underdomener må legges inn hver for seg.",
+        "Velg Lagre. La feltet stå tomt for å tillate alle mottakere."
+      ],
+      "body": [
+        "Bare en eier eller administrator på Business-planen kan angi dette. Det gjelder også når en innboks er satt til Send automatisk. På en firmapostkasse godkjenner en eier eller administrator av arbeidsområdet den tilbakeholdte e-posten, på en privat postkasse eieren av postkassen."
+      ],
+      "links": [
+        {
+          "label": "Innstillinger",
+          "href": "/dashboard/settings"
+        },
+        {
+          "label": "Godkjenn eller avvis en tilbakeholdt sending",
+          "href": "/help#article-approve-held-send"
         }
       ]
     },
@@ -77,7 +153,7 @@
         "Skriv inn et nytt tall og velg Lagre. Bare en eier eller administrator kan endre det."
       ],
       "body": [
-        "Kopier utover det tallet som en assistent sender nå, venter under Godkjenninger. Planlagte kopier legges ikke dit: de blir liggende i planen og sendes av seg selv etter en time. Et nytt tall gjelder når en pågående stopp er over. All annen e-post sendes som vanlig."
+        "Kopier utover det tallet som en assistent sender nå, venter under Godkjenninger. Planlagte kopier som stoppes av grensen, og planlagt e-post som er en dag eller mer forsinket, venter der også. Et nytt tall gjelder når en pågående stopp er over. All annen e-post sendes som vanlig."
       ],
       "links": [
         {
@@ -116,7 +192,7 @@
         "Velg Stop på raden som kjører."
       ],
       "body": [
-        "Stop angrer ikke meldinger som allerede er endret."
+        "Stop angrer ikke meldinger som allerede er endret. I Claude har resultatkortet for en masseflytting eller massesletting Undo i 24 timer på IMAP-postkasser."
       ],
       "links": [
         {
@@ -135,7 +211,7 @@
         "Velg Innboks, API-nøkkel, Hvor ofte og Meldinger per kjøring.",
         "Sett filteret under Hvilke meldinger, og velg Forhåndsvis treff.",
         "Velg handlingen under Hva som skal skje, og velg Opprett automatisering.",
-        "Slå den På i Status-kolonnen. Nye automatiseringer starter avslått."
+        "Trykk på Pauset i Status-kolonnen, så det står Aktiv. Nye automatiseringer starter pauset."
       ],
       "body": [
         "Bare eiere og administratorer av arbeidsområdet kan opprette eller endre automatiseringer. Assistenten kan også opprette en hvis nøkkelen har tilgangen manage:automations."
@@ -151,9 +227,9 @@
       "id": "automation-safety",
       "title": "Hva en automatisering kan og ikke kan gjøre",
       "summary": "Automatiseringer flytter, merker, markerer som lest, videresender eller skriver svarutkast. De sletter aldri e-post.",
-      "keywords": "automatisering sikkerhet slett videresend godkjenning utkast svar mal omfang grenser kjører som api-nøkkel",
+      "keywords": "automatisering sikkerhet slett videresend godkjenning regel uten godkjenning utkast svar grenser kjører som api-nøkkel",
       "steps": [
-        "Videresendinger venter alltid under Godkjenninger til et menneske godkjenner dem.",
+        "En videresending venter under Godkjenninger til et menneske godkjenner den, med mindre en regel uten godkjenning dekker alle adressene den går til.",
         "Lag et svarutkast lagrer bare et utkast. Ingenting sendes.",
         "Hver kjøring berører høyst antallet Meldinger per kjøring du har valgt (1 til 200).",
         "Den handler som API-nøkkelen sin. Opphever du nøkkelen, stopper den."
@@ -162,6 +238,33 @@
         {
           "label": "Sikkerhetsmodell for automatiseringer",
           "href": "/docs#automation-safety"
+        },
+        {
+          "label": "La betrodde videresendinger gå uten godkjenning",
+          "href": "/help#article-no-approval-rules"
+        }
+      ]
+    },
+    {
+      "id": "no-approval-rules",
+      "title": "La betrodde videresendinger gå uten godkjenning",
+      "summary": "En regel uten godkjenning lar automatiseringer videresende til adresser du stoler på, uten å vente på godkjenning.",
+      "keywords": "regel uten godkjenning videresend betrodd adresse automatisering verifiserte avsendere dkim dmarc daglig grense pause",
+      "steps": [
+        "På Automatiseringer, under Regler uten godkjenning, velger du Legg til regel.",
+        "Skriv inn et Navn og 1 til 20 nøyaktige Adresser, atskilt med komma. Jokertegn og hele domener godtas ikke.",
+        "Under Gjelder velger du Alle automatiseringer eller Valgte automatiseringer.",
+        "Angi Høyst per dag. Bare verifiserte avsendere er på som standard.",
+        "La Slå på denne regelen stå avkrysset, velg Lagre, og bekreft med Ja, send uten godkjenning."
+      ],
+      "body": [
+        "Bare en eier eller administrator av arbeidsområdet kan legge til en regel. Ingen AI-assistent eller API-nøkkel kan det. På en privat postkasse teller bare en regel eieren selv har laget. Med Valgte automatiseringer venter en automatisering på godkjenning når filteret, adressene, innboksen eller nøkkelen endres, helt til du velger Bekreft igjen. Sett alle på pause får alle videresendinger til å vente til du velger Fortsett alle.",
+        "En videresending venter fortsatt på godkjenning når en regel ikke dekker alle adressene den går til, e-posten ikke besto DKIM eller DMARC, e-posten kom før regelen var slått på, den daglige grensen er nådd, eller regelen ble satt på pause etter gjentatte sendefeil. Videresendinger som sendes slik, går ut uten innboksens signatur. Eiere og administratorer, eller eieren av en privat postkasse, får en kvittering på e-post for hver kjøring."
+      ],
+      "links": [
+        {
+          "label": "Automatiseringer",
+          "href": "/dashboard/automations"
         }
       ]
     },
@@ -187,12 +290,15 @@
     {
       "id": "automation-switched-off",
       "title": "En automatisering slo seg av",
-      "summary": "Etter 5 mislykkede kjøringer på rad slår en automatisering seg av. Fiks årsaken, og slå den på.",
+      "summary": "Etter 5 mislykkede kjøringer på rad slår en automatisering seg av. Fiks årsaken, og sett den tilbake til Aktiv.",
       "keywords": "automatisering feiler mislykket deaktivert slått av gjentatte feil koble til på nytt nøkkel opphevet",
       "steps": [
         "Gå til Automatiseringer og les årsaken som vises på raden.",
-        "Fiks den, for eksempel ved å koble til innboksen på nytt eller bruke en gyldig API-nøkkel.",
-        "Slå den På igjen i Status-kolonnen."
+        "Fiks den, for eksempel ved å koble til innboksen på nytt, bruke en gyldig API-nøkkel eller koble til MCPEmails på nytt i AI-appen din.",
+        "Sett den tilbake til Aktiv i Status-kolonnen."
+      ],
+      "body": [
+        "Eieren av arbeidsområdet får også en e-post med årsaken, høyst én om dagen. Midlertidige avvisninger fra e-postleverandøren teller ikke med i de 5."
       ],
       "links": [
         {

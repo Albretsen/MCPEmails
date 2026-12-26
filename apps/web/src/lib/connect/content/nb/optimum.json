@@ -44,8 +44,8 @@
       "p": "I MCPEmails velger du IMAP / SMTP, skriver hele adressen i brukernavnfeltet, for eksempel <code>name@optonline.net</code>, og bruker passordet for den Optimum ID-en. Avvises hele adressen, skriver du inn bare Optimum ID, delen før @, under Avansert, som er formen Optimums side med serverinnstillinger oppgir. Verten er forhåndsutfylt i begge retninger og ble verifisert via en direkte TLS-tilkobling."
     },
     {
-      "h": "Lim MCP-URL-en inn i AI-en",
-      "p": "Lim https://mcpemails.com/api/mcp inn i Claude, Cursor eller ChatGPT, autoriser, så har agenten innboksen."
+      "h": "Test tilgangen",
+      "p": "Velg Any Mailbox i ChatGPT. I Claude legger du til https://mcpemails.com/api/mcp som en egendefinert kobling. Gi bare lesetilgang først, og spør hvilke innbokser som er tilgjengelige."
     }
   ],
   "gotchas": [

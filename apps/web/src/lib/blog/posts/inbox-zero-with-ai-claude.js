@@ -8,12 +8,12 @@ const post = {
     'Reach inbox zero with AI: Claude triages, archives, and drafts replies across your real inbox over MCP',
   authorId: 'asgeir',
   publishedAt: '2026-06-23T13:00:00.000Z',
-  updatedAt: '2026-09-26T09:00:00.000Z',
+  updatedAt: '2026-12-26T09:00:00.000Z',
   tags: ['Productivity', 'Claude', 'Inbox Zero', 'Gmail'],
   featured: false,
   content: `Inbox zero has always had the same problem: getting there takes an hour you don't have, and you're back to fifty unread by tomorrow. An AI agent changes the math. Instead of you sorting one message at a time, you tell Claude what "handled" means and it works the whole inbox at once: triaging, archiving, labeling, and drafting replies against your *real* mail, live.
 
-This guide is the routine: a repeatable loop you can run every morning, the exact prompts that drive it, and the one rule that keeps it safe (nothing is ever stored). It assumes Claude can already see your inbox. If it can't yet, start with [how to connect Gmail to Claude](/blog/connect-gmail-to-claude) (or the [Outlook and Microsoft 365 guide](/blog/connect-outlook-microsoft-365-ai-agent-mcp)), which takes about two minutes, then come back. On iCloud, Fastmail or another IMAP host, use the [Claude email connection guide](/blog/connect-claude-to-email) instead.
+This guide is the routine: a repeatable loop you can run every morning, the exact prompts that drive it, and the one rule that keeps it safe (the mail Claude reads is never stored). It assumes Claude can already see your inbox. If it can't yet, start with [how to connect Gmail to Claude](/blog/connect-gmail-to-claude) (or the [Outlook and Microsoft 365 guide](/blog/connect-outlook-microsoft-365-ai-agent-mcp)), which takes about two minutes, then come back. On iCloud, Fastmail or another IMAP host, use the [Claude email connection guide](/blog/connect-claude-to-email) instead.
 
 ## Why "inbox zero" is finally realistic with AI
 
@@ -51,9 +51,9 @@ This is the part that actually saves the hour. Claude creates real \`draft\`s si
 
 **5. Defer the rest.**
 
-> "Schedule a follow-up reminder for the two threads I haven't decided on, for tomorrow morning."
+> "Snooze the two threads I haven't decided on until tomorrow at 08:00."
 
-Anything you can't resolve gets a \`schedule\`d nudge so it leaves your head without leaving your inbox forever. That's inbox zero: nothing unhandled, nothing forgotten.
+Anything you can't resolve gets snoozed with the \`reminder\` tool: it leaves the inbox and comes back at the time you set, so it leaves your head without being forgotten. Snooze and follow-up reminders are on the Pro and Business plans. That's inbox zero: nothing unhandled, nothing forgotten.
 
 ## Make it a habit, not a chore
 

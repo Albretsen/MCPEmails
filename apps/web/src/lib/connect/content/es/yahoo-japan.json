@@ -41,8 +41,8 @@
       "p": "Elige IMAP / SMTP e introduce tu dirección @yahoo.co.jp y la contraseña de tu Yahoo! JAPAN ID. Los servidores y puertos ya vienen rellenados y se confirmaron con una conexión TLS real. Si la dirección se rechaza, prueba con tu Yahoo! JAPAN ID en el campo de usuario, que es la otra forma que documenta Yahoo! JAPAN."
     },
     {
-      "h": "Pega la URL MCP en tu cliente de IA",
-      "p": "Pon https://mcpemails.com/api/mcp en Claude, Cursor o ChatGPT, autoriza, y tu agente podrá leer, buscar, enviar, responder, reenviar, programar y organizar el buzón de Yahoo! JAPAN."
+      "h": "Prueba el acceso",
+      "p": "En ChatGPT, elige Any Mailbox. En Claude, añade https://mcpemails.com/api/mcp como conector personalizado. Empieza con acceso de solo lectura y pregunta qué buzones puede ver."
     }
   ],
   "gotchas": [

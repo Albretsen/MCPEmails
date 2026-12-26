@@ -44,8 +44,8 @@
       "p": "I dashbordet Email & Office åpner du Manage ved siden av adressen og setter eller tilbakestiller e-postpassordet. Dette er postkassens eget passord, ikke innloggingen til GoDaddy-kontoen din. Hvis innloggingen fortsatt avvises, sjekk sikkerhetsinnstillingene for postkassen etter bryteren for tredjeparts eller eksterne e-postklienter, og merk at Titan blokkerer eksterne klienter så lenge tofaktorautentisering er slått på for den postkassen."
     },
     {
-      "h": "Lim MCP-URL-en inn i AI-en",
-      "p": "Legg inn adressen og passordet ditt i MCPEmails, og lim deretter https://mcpemails.com/api/mcp inn i Claude, Cursor eller ChatGPT, autoriser, så har agenten innboksen."
+      "h": "Test tilgangen",
+      "p": "Legg inn adressen og passordet ditt i MCPEmails. Velg Any Mailbox i ChatGPT. I Claude legger du til https://mcpemails.com/api/mcp som en egendefinert kobling. Gi bare lesetilgang først, og spør hvilke innbokser som er tilgjengelige."
     }
   ],
   "gotchas": [

@@ -51,8 +51,8 @@ export function CalendarConsent({t, write}) {
 
 export default function Setup({keys, t, providers, googleComingSoon, hasAccounts, refresh}) {
   const [selected, setSelected] = useState('');
-  const [chosen, setKey] = useState(keys[0]?.id ?? '');
-  const key = chosen && !keys.some(k => k.id === chosen) ? '' : chosen || keys[0]?.id || '';
+  const [chosen, setKey] = useState(keys.length === 1 ? keys[0].id : '');
+  const key = keys.find(k => k.id === chosen)?.id ?? '';
   const [access, setAccess] = useState('read');
   const [shared, setShared] = useState(false);
   const [delegate, setDelegate] = useState('');
@@ -73,8 +73,15 @@ export default function Setup({keys, t, providers, googleComingSoon, hasAccounts
     function refreshAfterReturn() {
       if (refreshOnFocus.current) { refreshOnFocus.current = false; refresh(); }
     }
+    // The provider tab has no opener. A successful callback may arrive
+    // after the user has already refocused this tab.
+    const channel = window.BroadcastChannel && new window.BroadcastChannel('mcpemails-calendar-connected');
+    if (channel) channel.onmessage = () => {
+      refreshOnFocus.current = false;
+      refresh();
+    };
     window.addEventListener('focus', refreshAfterReturn);
-    return () => window.removeEventListener('focus', refreshAfterReturn);
+    return () => { channel?.close(); window.removeEventListener('focus', refreshAfterReturn); };
   }, [refresh]);
 
   async function signIn(provider) {
@@ -152,11 +159,11 @@ export default function Setup({keys, t, providers, googleComingSoon, hasAccounts
       <div className="calendar-actions"><Brand kind={selected}/><strong>{oauthChoice?.[1] ?? rows[0]?.label}</strong></div>
       <div className="calendar-pair">
         {keys.length===1 && key ? <small className="access-key"><bdi>{keys[0].label}</bdi></small> :
-        <label>{t.key}<select name="key" value={key} onChange={e => {
+        <label>{t.key}<select name="key" required value={key} onChange={e => {
           setKey(e.target.value);setAccess('read');setDelegate('');setShared(false);setMessage('');
           if (rows.length) setRows([{...rows[0], failed:null, id:next.current++}]);
         }}>
-          {!key && <option value="" disabled>{t.keyUnavailable}</option>}
+          {!key && <option value="" disabled>{chosen ? t.keyUnavailable : t.chooseKey}</option>}
           {keys.map(k => <option key={k.id} value={k.id}>{k.label}</option>)}
         </select></label>}
         <label>{t.providerAccess}<select name="access" value={access} onChange={e => setAccess(e.target.value)}>
@@ -164,6 +171,7 @@ export default function Setup({keys, t, providers, googleComingSoon, hasAccounts
           {keys.find(k => k.id === key)?.write && <option value="write">{t.write}</option>}
         </select></label>
       </div>
+      {keys.length>1 && key && <small className="access-key"><bdi>{keys.find(k=>k.id===key).label}</bdi></small>}
       <p>{t.setup}</p>
       <CalendarConsent t={t} write={access==='write'}/>
       {oauthChoice ? <>

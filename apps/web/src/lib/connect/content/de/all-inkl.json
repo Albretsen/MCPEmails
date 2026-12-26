@@ -45,8 +45,8 @@
       "p": "Wählen Sie IMAP / SMTP und geben Sie die E-Mail-Adresse und das Postfach-Passwort ein. Tragen Sie Ihren kasserver.com-Namen sowohl als IMAP-Server mit Port 993 als auch als SMTP-Server mit Port 465 ein."
     },
     {
-      "h": "MCP-URL in Ihren KI-Client einfügen",
-      "p": "Fügen Sie https://mcpemails.com/api/mcp in Claude, Cursor oder ChatGPT ein und autorisieren Sie den Zugriff. Danach kann Ihr Agent Ihre E-Mails bei ALL-INKL.COM lesen, suchen, senden, beantworten, weiterleiten, planen und ablegen."
+      "h": "Zugriff testen",
+      "p": "Wählen Sie in ChatGPT <b>Any Mailbox</b> oder fügen Sie in Claude https://mcpemails.com/api/mcp als eigenen Konnektor hinzu. Erlauben Sie zunächst nur Lesezugriff und fragen Sie nach den drei neuesten Betreffzeilen."
     }
   ],
   "gotchas": [

@@ -1,7 +1,7 @@
 {
   "meta": {
     "title": "Gmail, Outlook, IMAP용 이메일 MCP 서버",
-    "description": "Gmail, Outlook 또는 IMAP 메일함을 Claude, ChatGPT, Cursor에 연결하세요. 여러 메일함에서 메일을 검색하고 초안을 작성해 발송할 수 있습니다. 메일함 1개로 무료로 시작하세요."
+    "description": "MCPEmails는 호스팅형 이메일 MCP 서버입니다. Gmail, Outlook, IMAP 메일함을 Claude, ChatGPT, Cursor에 연결하세요. 설치할 것이 없고 메일함 1개는 무료입니다."
   },
   "nav": {
     "features": "기능",
@@ -20,6 +20,7 @@
     "menuDialog": "탐색 메뉴"
   },
   "hero": {
+    "euBadge": "EU 내 메일 처리",
     "eyebrow": "호스팅형 이메일 MCP 서버",
     "title": "AI 어시스턴트에 <accent>내 메일함을 연결하세요.</accent>",
     "lead": "Claude, ChatGPT, Cursor에 Gmail, Outlook 또는 IMAP 메일 검색과 답장 초안 작성을 요청하세요. 캘린더와 연락처를 연결하면 같은 대화에서 회의 일정도 조율할 수 있습니다.",
@@ -68,7 +69,7 @@
     "items": {
       "0": {
         "tag": "범위",
-        "h": "핵심에 집중한 도구 22개, 필요한 기능은 모두 있습니다",
+        "h": "핵심에 집중한 도구 29개, 필요한 기능은 모두 있습니다",
         "p": "매일 하는 일을 도구로 처리합니다. <code>inbox_list</code>, <code>email_read</code>(목록, 읽기, 검색), <code>email_compose</code>(보내기, 답장)를 기본으로 정리, 삭제, 폴더, 초안, 예약 발송, 연락처, 서명, 무인 자동화를 위한 전용 도구를 갖췄습니다. MCP 엔드포인트 URL을 claude.ai, Claude Desktop, Cursor 등 MCP를 지원하는 에이전트에 붙여넣으세요."
       },
       "1": {
@@ -84,7 +85,7 @@
       "3": {
         "tag": "이메일 서비스",
         "h": "Gmail, Outlook, iCloud, Fastmail, 그리고 모든 IMAP 메일함",
-        "p": "Gmail은 Google 앱 비밀번호와 IMAP으로, Outlook / Microsoft 365는 Microsoft 로그인(OAuth 2.0)으로 연결합니다(회사 또는 학교 계정은 IT 관리자가 앱을 한 번 승인해야 할 수 있습니다). Fastmail(Fastmail 로그인도 가능), iCloud, Yahoo, Zoho, Yandex는 앱 비밀번호로, 그 밖의 메일함은 범용 IMAP / SMTP 커넥터로 연결합니다. 모든 메일함은 버전이 표시된 호환성 프로필을 제공하므로, 에이전트는 어디서나 통하는 작업을 쓰면서 서비스마다 다르게 동작하거나 지원하지 않는 기능을 미리 알 수 있습니다."
+        "p": "Gmail은 Google 앱 비밀번호와 IMAP으로, Outlook / Microsoft 365는 Microsoft 로그인(OAuth 2.0)으로 연결합니다(회사 또는 학교 계정은 IT 관리자가 앱을 한 번 승인해야 할 수 있습니다). Fastmail과 Zoho는 자체 로그인 또는 앱 비밀번호로, iCloud, Yahoo, Yandex는 앱 비밀번호로, 그 밖의 메일함은 범용 IMAP / SMTP 커넥터로 연결합니다. 모든 메일함은 버전이 표시된 호환성 프로필을 제공하므로, 에이전트는 어디서나 통하는 작업을 쓰면서 서비스마다 다르게 동작하거나 지원하지 않는 기능을 미리 알 수 있습니다."
       },
       "4": {
         "tag": "접근 권한",
@@ -227,7 +228,8 @@
           "다시 알림: 메일이 받은편지함에서 사라졌다가 지정한 때에 돌아옵니다",
           "매일 아침 받은편지함으로 도착하는 모닝 브리핑",
           "연결된 모든 메일함 한 번에 검색",
-          "메일함별 AI 지침"
+          "메일함별 AI 지침",
+          "새 메일 웹훅"
         ],
         "cta": "Pro 시작하기"
       },
@@ -278,7 +280,7 @@
       },
       {
         "q": "어떤 이메일 서비스를 연결할 수 있나요?",
-        "a": "Gmail과 Google Workspace는 Google 앱 비밀번호와 IMAP으로, Outlook과 Microsoft 365는 Microsoft 로그인으로 연결합니다. 회사 또는 학교 계정은 처음에 IT 관리자의 승인이 필요할 수 있습니다. Fastmail은 Fastmail 로그인 또는 앱 비밀번호로 연결할 수 있습니다. iCloud, Yahoo, Zoho, Yandex에는 앱 비밀번호를 사용하세요. 그 밖의 메일함은 IMAP과 SMTP로 연결합니다. Free는 메일함 1개, Personal은 3개, Pro는 최대 10개를 지원합니다. Business는 기본 10개에 요금을 내고 메일함을 추가할 수 있습니다."
+        "a": "Gmail과 Google Workspace는 Google 앱 비밀번호와 IMAP으로, Outlook과 Microsoft 365는 Microsoft 로그인으로 연결합니다. 회사 또는 학교 계정은 처음에 IT 관리자의 승인이 필요할 수 있습니다. Fastmail과 Zoho는 자체 로그인 또는 앱 비밀번호로 연결할 수 있습니다. iCloud, Yahoo, Yandex에는 앱 비밀번호를 사용하세요. 그 밖의 메일함은 IMAP과 SMTP로 연결합니다. Business는 기본 10개에 요금을 내고 메일함을 추가할 수 있습니다."
       },
       {
         "q": "제 이메일이 어딘가에 저장되나요?",
@@ -290,7 +292,7 @@
       },
       {
         "q": "AI가 제 메일함에서 실제로 무엇을 할 수 있나요?",
-        "a": "메일을 읽고 검색하고, 실제 메일을 보내고 답장하고 전달하며, 나중에 보내도록 예약하고, 메일함을 정리합니다. 이동, 복사, 플래그, 보관, 삭제가 모두 가능합니다. 작업 중심의 도구 22개로, 에이전트가 초안만 쓰고 끝내지 않고 메일함 안에서 일을 마무리합니다."
+        "a": "메일을 읽고 검색하고, 실제 메일을 보내고 답장하고 전달하며, 나중에 보내도록 예약하고, 메일함을 정리합니다. 이동, 복사, 플래그, 보관, 삭제가 모두 가능합니다. 작업 중심의 도구 29개로, 에이전트가 초안만 쓰고 끝내지 않고 메일함 안에서 일을 마무리합니다."
       },
       {
         "q": "메일함은 어떻게 연결하나요?",
@@ -298,7 +300,7 @@
       },
       {
         "q": "셀프 호스팅할 수 있나요?",
-        "a": "네. MCPEmails는 AGPL-3.0 라이선스의 오픈 소스이며, 호스팅 서비스도 직접 실행할 수 있는 것과 같은 서버로 운영됩니다. docker-compose 스택을 쓰면 약 5분 만에 전체 MCP 서버와 모든 도구를 자체 데이터베이스에서 실행할 수 있고, 모든 IMAP 및 SMTP 메일함을 지원합니다. Gmail과 Outlook 로그인(OAuth)과 대시보드는 호스팅 요금제에서만 제공됩니다."
+        "a": "네. MCPEmails는 AGPL-3.0 라이선스의 오픈 소스이며, 호스팅 서비스도 직접 실행할 수 있는 것과 같은 서버로 운영됩니다. docker-compose 스택을 쓰면 약 5분 만에 호스팅 서비스와 같은 MCP 서버와 핵심 이메일 도구(읽기, 정리, 발송, 초안, 폴더, 예약 발송, 서명, 연락처 검색)를 자체 데이터베이스에서 실행할 수 있고, 모든 IMAP 및 SMTP 메일함을 지원합니다. Gmail과 Outlook 로그인(OAuth)과 대시보드는 호스팅 요금제에서만 제공됩니다."
       }
     ]
   },
@@ -320,6 +322,7 @@
     "linkClients": "MCP 클라이언트 설정",
     "linkWhatIsMcp": "MCP 이메일 서버란?",
     "linkAnyEmail": "Claude와 ChatGPT에 이메일 연결하기",
+    "linkMultipleAccounts": "Claude에서 여러 Gmail 계정 사용하기",
     "linkSettingsLookup": "IMAP 및 SMTP 설정 조회",
     "linkPrivacy": "개인정보 처리방침",
     "linkTerms": "이용약관",

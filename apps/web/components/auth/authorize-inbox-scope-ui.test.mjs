@@ -16,31 +16,32 @@ import { installDom, mount, flush } from '../../scripts/test-dom.mjs';
 const window = installDom();
 
 const { NextIntlClientProvider } = await import('next-intl');
-const { AuthorizeApp, ClaudeRetry } = await import('./AuthorizeApp.jsx');
+const { AuthorizeApp } = await import('./AuthorizeApp.jsx');
 const auth = (await import('../../messages/en/auth.json', { with: { type: 'json' } })).default;
 
 window._virtualConsole?.removeAllListeners?.('jsdomError');
 
 async function render(t, inboxes, options = {}) {
-  const screen = (csrfToken, currentInboxes = inboxes) => createElement(
-    NextIntlClientProvider,
-    { locale: 'en', messages: { auth } },
-    createElement(AuthorizeApp, {
-      client: { client_id: 'dyn_test', client_name: 'Test Client' },
-      workspaceName: 'Acme',
-      requestedScopes: [{ scope: 'read:email', icon: 'inbox', title: 'Read', desc: '' }],
-      inboxes: currentInboxes,
-      redirectUri: 'https://client.example.test/cb',
-      oauthState: 's',
-      codeChallenge: 'c',
-      challengeMethod: 'S256',
-      csrfToken,
-      ...options,
-    }),
+  const view = await mount(
+    createElement(
+      NextIntlClientProvider,
+      { locale: 'en', messages: { auth } },
+      createElement(AuthorizeApp, {
+        client: { client_id: 'dyn_test', client_name: 'Test Client' },
+        workspaceName: 'Acme',
+        requestedScopes: [{ scope: 'read:email', icon: 'inbox', title: 'Read', desc: '' }],
+        inboxes,
+        redirectUri: 'https://client.example.test/cb',
+        oauthState: 's',
+        codeChallenge: 'c',
+        challengeMethod: 'S256',
+        csrfToken: 'csrf',
+        ...options,
+      }),
+    ),
   );
-  const view = await mount(screen('csrf'));
   t.after(() => view.unmount());
-  return { ...view, refresh: (token, nextInboxes) => view.update(screen(token, nextInboxes)) };
+  return view;
 }
 
 const footer = (c) => c.querySelector('.az-foot .grow').textContent;
@@ -56,10 +57,11 @@ test('one active inbox: Specific starts ticked, says 1 of 1, and Allow posts onl
     { id: 'ib-1', email_address: 'a@acme.test', provider: 'imap', status: 'active' },
   ]);
   assert.equal(footer(container), 'Granting access to all inboxes');
+  assert.equal(Boolean(container.querySelector('[data-testid="az-no-mailbox"]')), false);
 
   await chooseSpecific(container);
   assert.equal(container.querySelector('.az-inbox-grid input[type="checkbox"]').checked, true);
-  assert.equal(footer(container), 'Granting access to 1 of 1 inbox a@acme.test');
+  assert.equal(footer(container), 'Granting access to 1 of 1 inbox');
 
   let body = null;
   const realFetch = globalThis.fetch;
@@ -86,7 +88,7 @@ test('an inbox in error starts unticked in Specific mode', async (t) => {
   await chooseSpecific(container);
   const boxes = [...container.querySelectorAll('.az-inbox-grid input[type="checkbox"]')].map((b) => b.checked);
   assert.deepEqual(boxes, [true, false]);
-  assert.equal(footer(container), 'Granting access to 1 of 2 inboxes a@acme.test');
+  assert.equal(footer(container), 'Granting access to 1 of 2 inboxes');
 });
 
 const airOptions = {
@@ -159,77 +161,27 @@ test('rollback renders the original inline option and grouped read-only access n
   assert.equal(container.querySelector('.az-mode-actions'), null);
 });
 
-test('multiple inboxes default to All and allow an explicit subset', async t => {
-  const { container } = await render(t, ['one', 'two'].map(id => ({
-    id, email_address: id + '@example.test', status: 'active', provider: 'imap',
-  })));
-  assert.equal(allowButton(container).disabled, false);
-  await chooseSpecific(container);
-  assert.equal(allowButton(container).disabled, true);
-  container.querySelector('.az-inbox-grid input').click();
-  await flush();
-  assert.equal(footer(container), 'Granting access to 1 of 2 inboxes one@example.test');
-  container.querySelector('input[name="az-inbox-mode"]').click();
-  await flush();
-  assert.equal(footer(container), 'Granting access to all inboxes');
-});
-
-test('a Microsoft round trip preserves an explicit Specific choice', async t => {
-  const { container } = await render(t, [
-    { id: 'new', email_address: 'new@example.test', provider: 'outlook', status: 'active' },
-  ], { resumeSpecific: true, connectedOnStep: true });
-  assert.equal(footer(container), 'Granting access to 1 of 1 inbox new@example.test');
-});
-
-test('verification retry before consent has no redirect or allow action', async t => {
-  const view = await mount(createElement(NextIntlClientProvider, { locale: 'en', messages: { auth } },
-    createElement(ClaudeRetry)));
-  t.after(() => view.unmount());
-  const { container } = view;
-  assert.ok(container.textContent.includes(auth.authorize.claudeRetry));
-  assert.equal(container.querySelectorAll('button').length, 1);
-  assert.equal(container.querySelector('a'), null);
-  assert.equal(container.querySelector('button').textContent, auth.authorize.tryAgain);
-});
-
-test('Claude retry waits for a fresh review, preserves Specific, and never resends Allow', async t => {
-  const { container, refresh } = await render(t, [
-    { id: 'selected', email_address: 'a@acme.test', provider: 'imap', status: 'active' },
-    { id: 'excluded', email_address: 'b@acme.test', provider: 'imap', status: 'active' },
-  ]);
-  const realFetch = globalThis.fetch;
-  const posts = [];
-  globalThis.fetch = async (_url, init) => {
-    posts.push(JSON.parse(init.body));
-    return Response.json({ code: 'claude_unavailable' }, { status: 503 });
-  };
-  t.after(() => { globalThis.fetch = realFetch; });
-  await chooseSpecific(container);
-  await flush(() => container.querySelector('.az-inbox-grid input[type="checkbox"]').click());
-  await flush(() => allowButton(container).click());
-  assert.ok(container.textContent.includes(auth.authorize.claudeUnavailable));
-  const retry = [...container.querySelectorAll('button')].find(b => b.textContent === auth.authorize.tryAgain);
-  await flush(() => retry.click());
-  await refresh('csrf');
-  assert.equal(allowButton(container), undefined);
-  await refresh('fresh');
-  assert.ok(allowButton(container));
-  assert.equal(footer(container), 'Granting access to 1 of 2 inboxes a@acme.test');
-  assert.equal(posts.length, 1);
-  assert.deepEqual(posts[0].inbox_ids, ['selected']);
-});
-
 test('directory onboarding has OAuth links only, with no deferred or unrestricted grant', async t => {
   const { container } = await render(t, [], { directory: true, directorySetup: {
     returnTo: '/authorize?client_id=claude-directory-inbox', fastmail: true, zoho: true,
   } });
   assert.equal(container.querySelectorAll('input[name="az-inbox-mode"]').length, 0);
   assert.equal(allowButton(container).disabled, true);
+  assert.equal(Boolean(container.querySelector('[data-testid="az-no-mailbox"]')), false, 'it has its own setup block');
   const links = [...container.querySelectorAll('a')].map(a => a.getAttribute('href'));
   assert.deepEqual(links.filter(h => h.startsWith('/auth/')).map(h => h.split('?')[0]),
     ['/auth/outlook', '/auth/fastmail', '/auth/zoho']);
   assert.equal(links.some(h => /dashboard|password|gmail|yahoo/.test(h)), false);
   assert.match(container.textContent, /Gmail · Yahoo · Coming soon/);
+});
+
+test('phone without a mailbox: All is the only choice that can be allowed, so it is the one selected', async t => {
+  const { container } = await render(t, [], { phoneSetup: true });
+  assert.equal(container.querySelector('input[name="az-inbox-mode"]').checked, true);
+  assert.equal(allowButton(container).disabled, false);
+  assert.match(footer(container), /gets access once a mailbox is connected/);
+  await chooseSpecific(container);
+  assert.equal(allowButton(container).disabled, true);
 });
 
 test('phone starts narrow for a step-up limited client and explicitly confirms future inboxes', async t => {
@@ -244,24 +196,4 @@ test('phone starts narrow for a step-up limited client and explicitly confirms f
   await flush();
   assert.match(footer(container), /including ones you connect later/);
   assert.equal(allowButton(container).disabled, false);
-});
-
-test('phone consent stays specific when the first inbox arrives during review', async t => {
-  const { container, refresh } = await render(t, [], { phoneSetup: true });
-  assert.equal(allowButton(container).disabled, true);
-  assert.equal(container.querySelector('input[name="az-inbox-mode"]').checked, false);
-
-  // The inline connection refreshes server props without remounting consent.
-  await refresh('fresh', [{ id: 'first', email_address: 'first@example.test', provider: 'imap', status: 'active' }]);
-  assert.equal(allowButton(container).disabled, false);
-  assert.match(footer(container), /first@example.test/);
-  const posts = [];
-  t.mock.method(globalThis, 'fetch', async (_url, init) => {
-    posts.push(JSON.parse(init.body));
-    return Response.json({ redirect_to: null });
-  });
-  await flush(() => allowButton(container).click());
-  assert.equal(posts.length, 1);
-  assert.equal(posts[0].all_inboxes, false);
-  assert.deepEqual(posts[0].inbox_ids, ['first']);
 });

@@ -12,7 +12,7 @@ const labels = {
   es: ['Ayuda', 'Ayuda del calendario', 'Cerrar', 'Conectar una cuenta', 'Privacidad y aprobaciones', 'Límites de uso'],
   fr: ['Aide', 'Aide sur les agendas', 'Fermer', 'Connecter un compte', 'Confidentialité et approbations', 'Limites d’utilisation'],
   de: ['Hilfe', 'Kalenderhilfe', 'Schließen', 'Konto verbinden', 'Datenschutz und Freigaben', 'Nutzungsgrenzen'],
-  zh: ['帮助', '日历帮助', '关闭', '连接账号', '隐私和审批', '使用限制'],
+  zh: ['帮助', '日历帮助', '关闭', '连接账户', '隐私与审批', '使用限制'],
 };
 
 export default function CalendarHelp({locale, t, providers, writes, ready}) {

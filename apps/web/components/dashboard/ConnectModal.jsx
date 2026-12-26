@@ -1,7 +1,6 @@
 'use client';
 
 import { useAirDashboard } from '@/components/DashboardDesign';
-import { StagingProcessingNotice } from './StagingProcessingNotice';
 
 import { MailboxChargeDialog } from '../MailboxChargeDialog';
 import { useEffect, useRef, useState } from 'react';
@@ -57,6 +56,7 @@ import {
 } from '@/lib/email-providers/app-password';
 import { authFailureHelp, connectFix } from '@/lib/email/auth-failure-help';
 import { recordActivationEvent } from '@/lib/analytics/record-activation-event';
+import { useYahooNotify } from '@/lib/onboarding/use-yahoo-notify.mjs';
 import { yahooOAuthEnabled } from '@/lib/auth/yahoo-oauth-flag.mjs';
 import { CONNECTION_ADDRESSES_PATH } from '@/lib/email/outbound-addresses';
 
@@ -733,6 +733,42 @@ export function ConnectModal(props) {
   );
 }
 
+/** Yahoo and AOL credentials step: what to do when the account has no app password option. */
+function YahooMissing({ kind, provider, onDifferentInbox }) {
+  const tr = useTranslations('dashboardChrome');
+  const [open, setOpen] = useState(false);
+  const { status, request } = useYahooNotify(kind);
+  return (
+    <div style={{ marginTop: 8 }}>
+      <Disclosure
+        open={open}
+        onToggle={() => setOpen(v => !v)}
+        label={tr('connect.yahooMissing.toggle')}
+        testId="cm-yahoo-missing"
+      >
+        <p style={{ margin: 0, fontWeight: 600, color: 'var(--fg-1)' }}>{tr('connect.yahooMissing.title', { provider })}</p>
+        <p style={{ margin: 0 }}>{tr('connect.yahooMissing.body', { provider })}</p>
+        <p role="status" style={{ margin: 0 }}>
+          {tr(status === 'done' ? 'connect.yahooMissing.notifyDone' : 'connect.yahooMissing.notifyBody', { provider })}
+        </p>
+        {status === 'error' && <p role="alert" style={{ margin: 0 }}>{tr('connect.yahooMissing.notifyError')}</p>}
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+          {status !== 'done' && (
+            <Btn variant="secondary" size="sm" busy={status === 'saving'} onClick={request} className="cm-yahoo-notify">
+              {tr('connect.yahooMissing.notify')}
+            </Btn>
+          )}
+          {onDifferentInbox && (
+            <Btn variant="ghost" size="sm" onClick={onDifferentInbox} className="cm-yahoo-different">
+              {tr('connect.fix.differentInbox')}
+            </Btn>
+          )}
+        </div>
+      </Disclosure>
+    </div>
+  );
+}
+
 function ConnectAttempt({
   taskView = false,
   onDifferentInbox,
@@ -902,11 +938,6 @@ function ConnectAttempt({
     isReconnect && reconnectProvider === 'yandex' ? (reconnect.username ?? '') : (restoredSnapshot?.yandexLogin ?? '')
   );
   const [yandexAccountType, setYandexAccountType] = useState(restoredSnapshot?.yandexAccountType ?? 'personal');
-  // Reconnect pre-fills the stored identity and server settings. Cancel
-  // should protect edits, including clearing a stored override.
-  const [initialReconnect] = useState(() => isReconnect && !restoredSnapshot ? {
-    form, relayMode, zohoRegion, zohoAccountType, yandexLogin, yandexAccountType,
-  } : null);
   const [lastFailure, setLastFailure] = useState({ code: null, count: 0 });
   // Set when a connect route answers 402 inbox_limit_reached. The client-side
   // `atInboxLimit` prop is computed from the inbox list this page loaded with,
@@ -993,7 +1024,10 @@ function ConnectAttempt({
   // the next keystroke, which is unrecoverable when the field is dots.
   const selectPasswordOnFocus = useRef(false);
   const [passwordVisible, setPasswordVisible] = useState(false);
-  // Show the Google sign-in guidance when that route is expanded.
+  // Whether the secondary Gmail route (Google sign-in) is expanded. Closed by
+  // default: it is the option the app-password default exists to move traffic
+  // away from, and the walkthrough of Google's unverified-app screens inside
+  // it is three paragraphs that nobody taking the default has to read.
   const [gmailOauthOpen, setGmailOauthOpen] = useState(false);
   const [appPwHelpOpen, setAppPwHelpOpen] = useState(false);
   // "More help" under the provider picker, and the locked server fields on a
@@ -1769,10 +1803,10 @@ function ConnectAttempt({
     startOAuth('fastmail');
   };
 
+  /** Yahoo sign-in: OAuth over IMAP/SMTP, no app password (lib/email-providers/mail-oauth.ts). */
   const handleYahooOauth = () => {
     recordProviderSelected('yahoo');
-    // eslint-disable-next-line @next/next/no-location-assign-relative-destination
-    window.location.href = OAUTH_ROUTES.yahoo;
+    startOAuth('yahoo');
   };
 
   /** The secondary Gmail route: Google sign-in, unchanged, one click down. */
@@ -1780,8 +1814,9 @@ function ConnectAttempt({
     recordProviderSelected('gmail');
     // A whole-document navigation, not a router push: /auth/gmail is a server
     // route handler that answers with a redirect to Google's consent screen,
-    // not a page this app renders.
-    startOAuth('gmail');
+    // not a page this app renders. The data-use notice is right above the
+    // button, so the route does not show it a second time.
+    startOAuth('gmail', { data_use: 'seen' });
   };
 
   // Gmail is absent on purpose: its primary button now opens the credentials
@@ -1824,6 +1859,10 @@ function ConnectAttempt({
     email: form.email,
     host: isGeneric ? form.imapHost : null,
   });
+  // AOL runs on Yahoo's account system but has no policy of its own here.
+  const yahooKind = provider === 'yahoo' || activePolicy?.provider === 'yahoo'
+    ? 'yahoo'
+    : isGeneric && findMailHostPreset({ email: form.email, host: form.imapHost })?.id === 'aol' ? 'aol' : null;
   const appPasswordUrl = activePolicy?.helpUrl ?? null;
   const appPasswordProvider = activePolicy?.label ?? providerLabel();
   /** Named guidance for the credential, when we know what this provider calls it. */
@@ -2591,19 +2630,13 @@ function ConnectAttempt({
       // happened. It now counts as unsaved input in its own right, so the same
       // confirmation stands in front of it, with copy that says what is at
       // stake (see `confirmingCloseDuringCheck` below).
-      submitting || (initialReconnect
-        ? Object.keys(form).some(key => form[key] !== initialReconnect.form[key]) ||
-          relayMode !== initialReconnect.relayMode ||
-          zohoRegion !== initialReconnect.zohoRegion ||
-          zohoAccountType !== initialReconnect.zohoAccountType ||
-          yandexLogin !== initialReconnect.yandexLogin ||
-          yandexAccountType !== initialReconnect.yandexAccountType
-        : form.email.trim() ||
+      submitting ||
+        form.email.trim() ||
         form.username.trim() ||
         form.password ||
         form.imapHost.trim() ||
         form.smtpHost.trim() ||
-        yandexLogin.trim())
+        yandexLogin.trim()
     );
 
   /**
@@ -3479,7 +3512,6 @@ function ConnectAttempt({
                       ? tr('connect.titleConnectProvider', { provider: providerLabel() })
                       : tr('connect.titleConnectInbox')}
               </h2>
-              {!showLimitPanel && step !== 3 && <StagingProcessingNotice compact />}
               <div className="sub" style={{ marginTop: 4 }}>
                 {showLimitPanel
                   ? (typeof limitInboxCount === 'number' && typeof limitMaxInboxes === 'number'
@@ -3959,19 +3991,102 @@ function ConnectAttempt({
                             fontFamily: 'var(--font-sans)',
                           }}
                         >
-                          <p style={{ margin: 0, fontSize: 13, lineHeight: 1.55 }}>
-                            <strong>{tr('connect.googleStepsTitle')}</strong>{' '}
+                          <div style={{ fontSize: 13, fontWeight: 600, color: 'var(--fg-1)', marginBottom: 4 }}>
+                            {tr('connect.googleStepsTitle')}
+                          </div>
+                          <p style={{ margin: '0 0 12px', fontSize: 12.5, lineHeight: 1.55, color: 'var(--fg-2)' }}>
                             {tr('connect.googleStepsIntro')}
                           </p>
-                          <a href="https://support.google.com/accounts/answer/14013600" target="_blank" rel="noopener noreferrer"
-                            style={{ display: 'inline-block', paddingBlock: 10 }}>
-                            {tr('connect.googleReview')}
-                          </a>
+
+                          {/* This asset is the icon registered on our Google OAuth
+                              consent screen, so it is the mark the user is about to see
+                              on Google's own page. Shown at badge size next to a line
+                              saying exactly that: it helps the user confirm they are in
+                              the right flow. It is deliberately NOT presented as a
+                              screenshot of Google's screen, which is not what it is. */}
+                          <div style={{
+                            display: 'flex',
+                            alignItems: 'center',
+                            gap: 10,
+                            marginBottom: 12,
+                            padding: '8px 10px',
+                            background: 'var(--bg-surface)',
+                            border: '1px solid var(--border-1)',
+                            borderRadius: 6,
+                          }}>
+                            <img
+                              src="/google-consent-logo.png"
+                              alt=""
+                              width={28}
+                              height={28}
+                              style={{ flexShrink: 0, borderRadius: 4 }}
+                            />
+                            <span style={{ fontSize: 12, lineHeight: 1.5, color: 'var(--fg-2)' }}>
+                              {tr('connect.googleConsentAlt')}
+                            </span>
+                          </div>
+
+                          <ol style={{
+                            margin: 0,
+                            paddingLeft: 18,
+                            fontSize: 12.5,
+                            lineHeight: 1.55,
+                            color: 'var(--fg-2)',
+                            display: 'flex',
+                            flexDirection: 'column',
+                            gap: 6,
+                          }}>
+                            <li>{tr('connect.googleStep1')}</li>
+                            <li>{tr('connect.googleStep2')}</li>
+                            <li>{tr('connect.googleStep3')}</li>
+                          </ol>
+
+                          <p style={{
+                            margin: '12px 0 0',
+                            paddingTop: 12,
+                            borderTop: '1px solid var(--border-1)',
+                            fontSize: 12,
+                            lineHeight: 1.55,
+                            color: 'var(--fg-3)',
+                          }}>
+                            {tr('connect.googleStepsWhy')}
+                          </p>
+                          {/* The old copy claimed access expired "roughly every 7 days".
+                              It does not. Access tokens last an hour and are renewed by
+                              a background job the user never sees; the refresh token
+                              behind them is only invalidated if the user revokes it.
+                              Production bears this out: the oldest Gmail inbox has been
+                              connected and healthy for 82 days, and of 41 Gmail inboxes
+                              the only 3 in an error state were explicit revocations.
+                              The 7-day figure applies to Google projects left in
+                              "Testing" publishing status, which is a different thing
+                              from being unverified. */}
                           <p style={{ margin: '8px 0 0', fontSize: 12, lineHeight: 1.55, color: 'var(--fg-3)' }}>
                             {tr('connect.googleStepsDuration')}
                           </p>
                         </div>
                       )}
+
+                      {/* Google's Workspace API policy wants this in the product,
+                          immediately before the consent request: what we access,
+                          what for, and who receives it. A privacy policy alone
+                          does not count, so it stays after verification too. */}
+                      <div role="note" data-testid="cm-gmail-data-use" style={{
+                        fontFamily: 'var(--font-sans)',
+                        fontSize: 12.5,
+                        lineHeight: 1.55,
+                        color: 'var(--fg-2)',
+                      }}>
+                        <div style={{ fontSize: 13, fontWeight: 600, color: 'var(--fg-1)', marginBottom: 4 }}>
+                          {tr('connect.gmailOauthDataTitle')}
+                        </div>
+                        <p style={{ margin: 0 }}>
+                          {tr('connect.gmailOauthDataBody')}{' '}
+                          <a href="/privacy" target="_blank" rel="noopener noreferrer" style={{ color: 'inherit', textDecoration: 'underline' }}>
+                            {tr('connect.gmailOauthDataPrivacy')}
+                          </a>
+                        </p>
+                      </div>
 
                       <Btn variant="secondary" onClick={handleGmailOauth}>
                         {tr('connect.connectWithGoogle')}
@@ -4127,8 +4242,8 @@ function ConnectAttempt({
                 )}
                 {/* Yahoo no longer shows "Generate app password" on some
                     accounts (help.yahoo.com SLN15241), and there is no OAuth
-                    path until Yahoo approves our mail access (MCPE-20). It is
-                    said again, unfolded, on the Yahoo credentials step. */}
+                    path until Yahoo approves our mail access (MCPE-20). The
+                    credentials step says what to do about it (YahooMissing). */}
                 {provider === 'yahoo' && (
                   <p data-testid="cm-yahoo-notice" style={{ margin: 0, color: 'var(--fg-3)' }}>
                     {tr('connect.yahooNotice')}
@@ -4428,16 +4543,13 @@ function ConnectAttempt({
                     )}
                   </div>
                 )}
-                {(provider === 'yahoo' || activePolicy?.provider === 'yahoo') && (
-                  <p data-testid="cm-yahoo-notice-form" style={{
-                    margin: '8px 0 0',
-                    fontFamily: 'var(--font-sans)',
-                    fontSize: 12,
-                    lineHeight: 1.5,
-                    color: 'var(--fg-3)',
-                  }}>
-                    {tr('connect.yahooNotice')}
-                  </p>
+                {yahooKind && (
+                  <YahooMissing
+                    key={yahooKind}
+                    kind={yahooKind}
+                    provider={yahooKind === 'aol' ? 'AOL' : 'Yahoo'}
+                    onDifferentInbox={isReconnect ? null : onDifferentInbox}
+                  />
                 )}
               </div>
 

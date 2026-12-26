@@ -8,8 +8,8 @@
 --   - a table created after the migration by postgres (the migration role)
 --     does not regain them, while it still gets the ordinary default grants;
 --   - service_role still holds TRUNCATE (and REFERENCES, TRIGGER) on every
---     public table except calendar_rollout and google_early_access, where
---     these permissions must be absent;
+--     public table except the restricted ones listed below, where these
+--     permissions must be absent;
 --   - on PG17+, the same holds for MAINTAIN (skipped on older servers, where
 --     the privilege does not exist);
 --   - the data privileges other migrations manage are untouched (spot checks).
@@ -32,6 +32,13 @@ CROSS JOIN (VALUES ('TRUNCATE'), ('REFERENCES'), ('TRIGGER')) AS p(priv)
 WHERE c.relnamespace = 'public'::regnamespace
   AND c.relkind IN ('r', 'p', 'v', 'm', 'f')
   AND has_table_privilege(r.role, c.oid, p.priv);
+
+-- Tables where service_role deliberately holds only the rights the app needs.
+CREATE TEMP VIEW _service_role_restricted AS
+SELECT unnest(ARRAY[
+  'public.calendar_rollout', 'public.google_early_access',
+  'public.growth_projections', 'public.growth_projection_days'
+]::regclass[]) AS rel;
 
 SELECT is_empty(
   $$ SELECT rel, role, priv FROM _api_role_extra_privs WHERE priv = 'TRUNCATE' $$,
@@ -70,30 +77,30 @@ SELECT CASE WHEN current_setting('server_version_num')::int >= 170000 THEN
         WHERE c.relnamespace = 'public'::regnamespace
           AND c.relkind IN ('r', 'p')
           AND has_table_privilege('service_role', c.oid, 'MAINTAIN')
-              IS DISTINCT FROM (c.oid NOT IN ('public.calendar_rollout'::regclass,'public.google_early_access'::regclass)) $q$,
-    'service_role still holds MAINTAIN on every public table except calendar_rollout and google_early_access')
+              IS DISTINCT FROM (c.oid NOT IN (SELECT rel FROM _service_role_restricted)) $q$,
+    'service_role still holds MAINTAIN on every public table except the restricted ones')
 ELSE skip('MAINTAIN does not exist before PG17', 1) END;
 
 -- ------------------------------------------------------------
--- 2. service_role keeps its privileges except on restricted rollout and early access tables
+-- 2. service_role keeps its privileges except on the restricted tables
 -- ------------------------------------------------------------
 SELECT is_empty(
   $$ SELECT c.oid::regclass::text FROM pg_class c
       WHERE c.relnamespace = 'public'::regnamespace
         AND c.relkind IN ('r', 'p')
         AND has_table_privilege('service_role', c.oid, 'TRUNCATE')
-            IS DISTINCT FROM (c.oid NOT IN ('public.calendar_rollout'::regclass,'public.google_early_access'::regclass)) $$,
-  'service_role still holds TRUNCATE on every public table except calendar_rollout and google_early_access'
+            IS DISTINCT FROM (c.oid NOT IN (SELECT rel FROM _service_role_restricted)) $$,
+  'service_role still holds TRUNCATE on every public table except the restricted ones'
 );
 SELECT is_empty(
   $$ SELECT c.oid::regclass::text FROM pg_class c
       WHERE c.relnamespace = 'public'::regnamespace
         AND c.relkind IN ('r', 'p')
         AND (has_table_privilege('service_role', c.oid, 'REFERENCES')
-               IS DISTINCT FROM (c.oid NOT IN ('public.calendar_rollout'::regclass,'public.google_early_access'::regclass))
+               IS DISTINCT FROM (c.oid NOT IN (SELECT rel FROM _service_role_restricted))
              OR has_table_privilege('service_role', c.oid, 'TRIGGER')
-               IS DISTINCT FROM (c.oid NOT IN ('public.calendar_rollout'::regclass,'public.google_early_access'::regclass))) $$,
-  'service_role still holds REFERENCES and TRIGGER on every public table except calendar_rollout and google_early_access'
+               IS DISTINCT FROM (c.oid NOT IN (SELECT rel FROM _service_role_restricted))) $$,
+  'service_role still holds REFERENCES and TRIGGER on every public table except the restricted ones'
 );
 
 -- ------------------------------------------------------------

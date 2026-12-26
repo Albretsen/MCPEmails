@@ -32,9 +32,11 @@ test('the policy covers every routed locale exactly once, and English is full', 
   assert.deepEqual([...FULL_LOCALES, ...SCOPED_LOCALES, ...FROZEN_LOCALES].sort(), [...routed].sort());
   assert.equal(new Set([...FULL_LOCALES, ...SCOPED_LOCALES, ...FROZEN_LOCALES]).size, routed.length);
   assert.ok(isFullLocale(FALLBACK_LOCALE));
-  assert.ok(isFrozenLocale('zh') && !isFullLocale('zh'));
   assert.ok(isFullLocale('nb') && !isFrozenLocale('nb'));
-  assert.ok(isScopedLocale('de') && !isFullLocale('de') && !isFrozenLocale('de'));
+  // Every message is required in zh, as in de, so CI fails on a missing one.
+  for (const locale of ['de', 'zh']) {
+    assert.ok(isScopedLocale(locale) && !isFullLocale(locale) && !isFrozenLocale(locale), locale);
+  }
 });
 
 // ---------------------------------------------------------------------------
@@ -56,20 +58,23 @@ test('deepMergeMessages: the override wins, missing keys come from the base, not
   assert.deepEqual(zh, zhCopy);
 });
 
-test('withEnglishFallback: a frozen locale gets English for missing keys, a full one is untouched', () => {
+test('withEnglishFallback: a frozen locale gets English for missing keys, every other one is untouched', () => {
   const en = { hero: { title: 'Hi', sub: 'New line' } };
   const partial = { hero: { title: 'Ni hao' } };
-  assert.deepEqual(withEnglishFallback('zh', partial, en), { hero: { title: 'Ni hao', sub: 'New line' } });
-  // A full locale is returned as is: CI guarantees it is complete, and merging
-  // there would hide a real gap rather than fall back.
-  assert.equal(withEnglishFallback('nb', partial, en), partial);
+  // No locale is frozen today, so the list is passed in.
+  assert.deepEqual(withEnglishFallback('xx', partial, en, ['xx']), { hero: { title: 'Ni hao', sub: 'New line' } });
   // A frozen locale with no file at all for a namespace renders it in English.
-  assert.deepEqual(withEnglishFallback('zh', undefined, en), en);
+  assert.deepEqual(withEnglishFallback('xx', undefined, en, ['xx']), en);
+  // The others are returned as they are: CI guarantees they are complete, and
+  // merging there would hide a real gap rather than fall back.
+  for (const locale of [...FULL_LOCALES, ...SCOPED_LOCALES]) {
+    assert.equal(withEnglishFallback(locale, partial, en), partial, locale);
+  }
 });
 
-test('every frozen locale catalog, merged over English, defines every English key', () => {
+test('every catalog defines every English key, after the fallback where the locale is frozen', () => {
   const dir = path.join(webRoot, 'messages');
-  for (const locale of FROZEN_LOCALES) {
+  for (const locale of [...FULL_LOCALES, ...SCOPED_LOCALES, ...FROZEN_LOCALES]) {
     for (const file of readdirSync(path.join(dir, 'en')).filter((f) => f.endsWith('.json'))) {
       const en = JSON.parse(readFileSync(path.join(dir, 'en', file), 'utf8'));
       let own;
@@ -78,8 +83,7 @@ test('every frozen locale catalog, merged over English, defines every English ke
       } catch {
         own = undefined;
       }
-      const merged = withEnglishFallback(locale, own, en);
-      const have = new Set(leafPaths(merged));
+      const have = new Set(leafPaths(withEnglishFallback(locale, own, en)));
       const missing = leafPaths(en).filter((p) => !have.has(p));
       assert.deepEqual(missing, [], `${locale}/${file}`);
     }
@@ -88,7 +92,8 @@ test('every frozen locale catalog, merged over English, defines every English ke
 
 test('the server and app providers both apply the fallback', () => {
   // Both places a catalog reaches next-intl. A provider that skipped the merge
-  // would show raw key paths in zh the first time a key lands without one.
+  // would show raw key paths in a frozen locale the first time a key lands
+  // without a translation there.
   const request = readFileSync(path.join(webRoot, 'src/i18n/request.ts'), 'utf8');
   assert.match(request, /withEnglishFallback\(/);
   // AppLocaleProvider and AuthLocaleProvider both render through LocaleCore,

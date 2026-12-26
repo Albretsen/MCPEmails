@@ -44,8 +44,8 @@
       "p": "En Domains and Accounts, abre el usuario y mira la pestaña Options. El ajuste <code>Mailbox: Type</code> tiene que tener el valor combinado de IMAP y POP3, no solo POP3. Después añade la bandeja en MCPEmails: elige IMAP / SMTP e introduce el nombre de tu servidor IceWarp, la dirección completa y la contraseña del buzón."
     },
     {
-      "h": "Pega la URL MCP en tu IA",
-      "p": "Pon https://mcpemails.com/api/mcp en Claude, Cursor o ChatGPT, autoriza, y tu agente tendrá la bandeja."
+      "h": "Prueba el acceso",
+      "p": "En ChatGPT, elige Any Mailbox. En Claude, añade https://mcpemails.com/api/mcp como conector personalizado. Empieza con acceso de solo lectura y pregunta qué buzones puede ver."
     }
   ],
   "gotchas": [

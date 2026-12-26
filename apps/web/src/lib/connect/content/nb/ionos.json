@@ -51,8 +51,8 @@
       "p": "Velg IMAP / SMTP og legg inn IONOS-adressen din og postkassepassordet. Vertene som vises ovenfor er ionos.com sine: for en postkasse kjøpt på ionos.de bruker du imap.ionos.de og smtp.ionos.de i stedet, og for ionos.co.uk .co.uk-navnene."
     },
     {
-      "h": "Lim MCP-URL-en inn i AI-en",
-      "p": "Lim https://mcpemails.com/api/mcp inn i Claude, Cursor eller ChatGPT, autoriser, så har agenten innboksen."
+      "h": "Test tilgangen",
+      "p": "Velg Any Mailbox i ChatGPT. I Claude legger du til https://mcpemails.com/api/mcp som en egendefinert kobling. Gi bare lesetilgang først, og spør hvilke innbokser som er tilgjengelige."
     }
   ],
   "gotchas": [

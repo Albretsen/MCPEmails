@@ -203,9 +203,7 @@ export function ApprovalReview({ review, csrfToken, linkToken = null, intent = n
   // A forward's files are the original's, listed from the mailbox below.
   const hasAttachments = review.attachment_count > 0 || (review.forward_carries_original && !isForward);
   // The original is read live only while someone can still act on it.
-  // Never for someone else's private inbox: its owner/admin decides without the content.
-  const showOriginal = isForward && !decided && review.role !== 'viewer'
-    && review.body?.unavailable !== 'withheld_private' && (state === 'pending' || state === 'expired');
+  const showOriginal = isForward && !decided && review.role !== 'viewer' && (state === 'pending' || state === 'expired');
 
   return (
     <div className="review-shell">

@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
-import { randomBytes } from 'crypto';
+import { beginMailboxOAuth } from '@/lib/stripe/mailbox-oauth';
+import { mailboxStart, mailboxNonce } from '@/lib/mobile/mailbox-task';
 import { createClient } from '@/lib/supabase/server';
 import { createServiceRoleClient } from '@/lib/supabase/service';
 import { resolveActiveWorkspaceId } from '@/lib/workspace/active';
@@ -26,9 +27,18 @@ import {
  * The path is neutral on purpose: it is the redirect URI registered on the
  * Yahoo developer app, and Yahoo refuses its own brand in app fields.
  *
+ * An extra paid mailbox is confirmed first (beginMailboxOAuth, which POSTs back
+ * here), and ?view=task keeps the mobile connect flow in its own view.
+ *
  * Dark until NEXT_PUBLIC_YAHOO_OAUTH_ENABLED is 'true': answers 404 otherwise.
  */
 export async function GET(request: Request): Promise<NextResponse> {
+  return mailboxStart(request, await start(request));
+}
+
+export const POST = GET;
+
+async function start(request: Request): Promise<NextResponse> {
   const appUrl = process.env.NEXT_PUBLIC_APP_URL;
   const url = new URL(request.url);
   const provider = url.searchParams.get('provider');
@@ -65,7 +75,11 @@ export async function GET(request: Request): Promise<NextResponse> {
     loginHint = inbox?.email_address ?? null;
   }
 
-  const state = randomBytes(32).toString('base64url');
+  // 'mail-oauth' is the route segment: it scopes the approval cookie to this
+  // callback, and binds the quote to this flow for Yahoo and AOL alike.
+  const consent = await beginMailboxOAuth(request, createServiceRoleClient(), workspaceId, user.id, 'mail-oauth');
+  if (consent.response) return consent.response;
+  const state = mailboxNonce(request);
   const redirectUri = mailOAuthRedirectUri(appUrl);
   const { error: stateError } = await supabase.from('oauth_states').insert({
     workspace_id: workspaceId,
@@ -87,7 +101,7 @@ export async function GET(request: Request): Promise<NextResponse> {
     connectionType: loginHint ? 'reconnect' : 'first_connect',
   });
 
-  const response = NextResponse.redirect(buildMailOAuthAuthorizeUrl({
+  const response = consent.redirect(buildMailOAuthAuthorizeUrl({
     provider,
     clientId,
     redirectUri,
@@ -95,7 +109,7 @@ export async function GET(request: Request): Promise<NextResponse> {
     codeChallenge: pkceChallenge(pkceVerifierForState(state)),
     scope: mailOAuthScopes(),
     loginHint,
-  }));
+  }), state);
   if (url.searchParams.get('from') === 'onboarding') {
     response.cookies.set(ONBOARDING_RETURN_COOKIE, onboardingReturnCookieValue(url.searchParams.get('return_to')), {
       path: '/auth/mail-oauth',

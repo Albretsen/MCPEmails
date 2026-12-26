@@ -16,7 +16,7 @@ import { isSafeRedirectScheme } from '@/lib/oauth/redirect-scheme';
 import { issuerBase } from '@/lib/oauth/metadata';
 import { describeClientIdentity } from '@/lib/oauth/client-identity';
 import { validateResourceIndicator } from '@/lib/oauth/resource';
-import { isClaudeMetadataUnavailable, looksLikeUrlClientId, redirectUriAllowed, registeredRedirectUriAllowed, resolveCimdClient } from '@/lib/oauth/cimd';
+import { looksLikeUrlClientId, redirectUriAllowed, registeredRedirectUriAllowed, resolveCimdClient } from '@/lib/oauth/cimd';
 import { identifyClaudeAiClient, identifyStepUpLimitedClient } from '@/lib/oauth/consent-presets';
 import { createServiceRoleClient } from '@/lib/supabase/service';
 import { getOnboardingVariant, ENROLL_WINDOW_MS } from '@/lib/onboarding/variant';
@@ -33,7 +33,7 @@ import { airJourney } from '@/lib/experiments/air-journey';
 import { canManageMailbox, canManageWorkspace } from '@/lib/workspace/roles';
 import { resolveActiveWorkspaceId } from '@/lib/workspace/active';
 import { isScopeLimitedRole, lookupWorkspaceRole, scopesAllowedForRole } from '@/lib/oauth/grant-role';
-import { AuthorizeApp, ClaudeRetry } from '../../components/auth/AuthorizeApp';
+import { AuthorizeApp } from '../../components/auth/AuthorizeApp';
 import '../../styles/marketing.css';
 import '../../styles/dashboard.css';
 import '../../styles/theme.css';
@@ -80,24 +80,24 @@ const VALID_SCOPES = new Set([
 // Scope assignments did not change when the read/write split shipped
 // (2026-09-09), only the tool names the actions live under.
 const SCOPE_META = {
-  'read:email':      { icon: 'inbox',  title: 'Read your inbox', example: 'Open messages and list folders.',           desc: 'inbox_list, email_read (list/read/search), folder_list, signature_get.', required: false, destructive: false },
-  'search:email':    { icon: 'search', title: 'Search your emails', example: 'Find messages by sender or topic.',        desc: 'email_read with action search (advanced search across your messages).', required: false, destructive: false },
+  'read:email':      { icon: 'inbox',  title: 'Read your inbox',           desc: 'inbox_list, email_read (list/read/search), folder_list, signature_get.', required: false, destructive: false },
+  'search:email':    { icon: 'search', title: 'Search your emails',        desc: 'email_read with action search (advanced search across your messages).', required: false, destructive: false },
   // email_organize's flag and archive actions are manage:folders, not
   // send:email. They were remapped in the 2026-07-28 scope bugfix and this
   // line still claimed them for two months afterwards. What send:email really
   // grants is mail leaving the mailbox, plus the From-line identity that
   // signature_set writes.
-  'send:email':      { icon: 'mail',   title: 'Send email on your behalf', example: 'Send, reply, forward or edit your signature.',  desc: 'email_compose (send/reply/forward), draft (send), signature_set.', required: false, destructive: false },
-  'manage:folders':  { icon: 'menu',   title: 'Manage folders & labels', example: 'Move mail, delete folders or save to connected drives.',    desc: 'folder (create/rename/delete), email_organize (move, copy, flag, archive), email_search_and_move, save to a connected Google Drive or OneDrive.', required: false, destructive: false },
-  'delete:email':    { icon: 'trash',  title: 'Delete emails', example: 'Delete individual messages or many at once.',              desc: 'email_delete (delete and bulk-delete messages).', required: false, destructive: true },
-  'manage:drafts':   { icon: 'copy',   title: 'Manage drafts', example: 'Write or delete drafts without sending.',              desc: 'draft_list, draft (create/reply/update/delete). Sending a draft also needs send:email.', required: false, destructive: false },
-  'manage:contacts': { icon: 'users',  title: 'Manage contacts', example: 'Find people and propose edits for approval.',            desc: 'Find people in recent mail. For address books you separately enable for editing, request contact changes that require your approval.', required: false, destructive: false },
-  'schedule:email':  { icon: 'bell',   title: 'Schedule emails', example: 'Schedule or cancel future sends.',            desc: 'schedule_list, schedule (create/cancel).', required: false, destructive: false },
+  'send:email':      { icon: 'mail',   title: 'Send email on your behalf',  desc: 'email_compose (send/reply/forward), draft (send), signature_set.', required: false, destructive: false },
+  'manage:folders':  { icon: 'menu',   title: 'Manage folders & labels',    desc: 'folder (create/rename/delete), email_organize (move, copy, flag, archive), email_search_and_move, save to a connected Google Drive or OneDrive.', required: false, destructive: false },
+  'delete:email':    { icon: 'trash',  title: 'Delete emails',              desc: 'email_delete (delete and bulk-delete messages).', required: false, destructive: true },
+  'manage:drafts':   { icon: 'copy',   title: 'Manage drafts',              desc: 'draft_list, draft (create/reply/update/delete). Sending a draft also needs send:email.', required: false, destructive: false },
+  'manage:contacts': { icon: 'users',  title: 'Manage contacts',            desc: 'Find people in recent mail. For address books you separately enable for editing, request contact changes that require your approval.', required: false, destructive: false },
+  'schedule:email':  { icon: 'bell',   title: 'Schedule emails',            desc: 'schedule_list, schedule (create/cancel).', required: false, destructive: false },
   // Not marked destructive: an automation can never delete mail, and the two
   // actions that leave the mailbox (forward, draft_reply) are approval-gated or
   // produce a draft. It is still a standing, unattended capability rather than
   // a one-off call, which is what the description has to make plain.
-  'manage:automations': { icon: 'zap', title: 'Run scheduled automations', example: 'Sort mail unattended. Forwarding requires approval.', desc: 'automation_read (list/get/runs/preview), automation (create/update/enable/disable/delete): rules that sort mail on a schedule with nobody watching. Never deletes; forwarding needs approval.', required: false, destructive: false },
+  'manage:automations': { icon: 'zap', title: 'Run scheduled automations', desc: 'automation_read (list/get/runs/preview), automation (create/update/enable/disable/delete): rules that sort mail on a schedule with nobody watching. Never deletes; forwarding needs approval.', required: false, destructive: false },
 };
 
 export default async function AuthorizePage({ searchParams }) {
@@ -169,11 +169,6 @@ export default async function AuthorizePage({ searchParams }) {
 
     const resolved = await resolveCimdClient(clientId);
     if (!resolved.ok) {
-      if (isClaudeMetadataUnavailable(clientId, resolved)) {
-        return <div className="auth-shell"><div className="az-wrap"><div className="az-card">
-          <ClaudeRetry />
-        </div></div></div>;
-      }
       return <ErrorPage title="Client metadata could not be verified" message={resolved.message} />;
     }
     oauthClient = resolved.value;
@@ -436,25 +431,31 @@ export default async function AuthorizePage({ searchParams }) {
     after(() => stampArabicGuideBrowserLanguage(createServiceRoleClient(), { ownerId: user.id, acceptLanguage }));
   }
 
-  // Paired sessions authorize future inboxes directly. Mailbox setup needs a full web session.
-  const hasActiveInbox = inboxes.some(inbox => inbox.status === 'active');
+  // ── 7d. Connector-first: inbox step inside consent, Standard default ───────
+  //    A consent that is connector-first (no mailbox yet, or a workspace under
+  //    a day old, which covers the return from connecting one) on claude.ai
+  //    opens on Standard (owner decision F3, every user). A workspace in the
+  //    new onboarding flow (v1: internal accounts) with no mailbox first sees
+  //    the inbox step, then this permissions card; a viewer cannot connect a
+  //    mailbox, so never. Everyone else keeps today's screen.
   const youngWorkspace = isYoungWorkspace(workspace?.created_at, ENROLL_WINDOW_MS);
   const connectorFirst = Boolean(workspace) && (inboxes.length === 0 || youngWorkspace);
   const preferStandard = connectorFirst && identifyClaudeAiClient(resolvedRedirectUri);
   const chipClient = chipClientFromUrl(resolvedRedirectUri);
 
-  // Keep enrolling new workspaces for subsequent dashboard visits.
-  if (workspace && !roleLimited && (inboxes.length === 0 || params.connected === 'outlook')) {
+  let inboxStepFlow = false;
+  if (!mobile && workspace && !roleLimited && (inboxes.length === 0 || params.connected === 'outlook')) {
     try {
-      await getOnboardingVariant(workspace.id, {
+      const variant = await getOnboardingVariant(workspace.id, {
         ownerEmail: workspace.owner_id === user.id ? (user.email ?? null) : null,
         workspaceCreatedAt: workspace.created_at ?? null,
       });
+      inboxStepFlow = variant.flow === 'new';
     } catch (error) {
       console.error('[authorize] onboarding variant failed', error instanceof Error ? error.message : String(error));
     }
   }
-  const showInboxStep = !mobile && Boolean(workspace) && !roleLimited && !hasActiveInbox;
+  const showInboxStep = inboxStepFlow && inboxes.length === 0;
 
   if (workspace) {
     const workspaceId = workspace.id;
@@ -469,7 +470,7 @@ export default async function AuthorizePage({ searchParams }) {
       after(() => recordAuthorizeFunnelOnce(db(), { workspaceId, stage: 'authorize_signup_redirect', client: chipClient }));
     }
     // Back from a Microsoft mailbox sign-in started on the inbox step.
-    if (params.connected === 'outlook' && hasActiveInbox) {
+    if (inboxStepFlow && params.connected === 'outlook' && inboxes.length > 0) {
       after(() => recordAuthorizeFunnelOnce(db(), { workspaceId, stage: 'authorize_inbox_connected', client: chipClient }));
     }
   }
@@ -567,10 +568,8 @@ export default async function AuthorizePage({ searchParams }) {
       codeChallenge={codeChallenge}
       challengeMethod={challengeMethod || 'S256'}
       resource={resource}
-      csrfToken={csrfToken}
       mobileReview={mobileReview}
-      mobileWebSetup={mobile && !roleLimited && !hasActiveInbox
-        ? '/signup?redirect=' + encodeURIComponent(authorizeReturnPath(params, { specific: '1' })) : null}
+      csrfToken={csrfToken}
       preApproved={preApproved}
       preferStandard={preferStandard}
       directory={directory}
@@ -586,8 +585,7 @@ export default async function AuthorizePage({ searchParams }) {
         // Where a Microsoft sign-in started on the step comes back to.
         returnTo: authorizeReturnPath(params),
       } : null}
-      resumeSpecific={directory || params.specific === '1'}
-      connectedOnStep={params.connected === 'outlook' && hasActiveInbox}
+      connectedOnStep={inboxStepFlow && params.connected === 'outlook' && inboxes.length > 0}
     />
   );
 }

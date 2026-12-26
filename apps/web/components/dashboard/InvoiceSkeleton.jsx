@@ -1,14 +1,11 @@
 'use client';
 
-import { limitedStagingFeatures } from './limited-staging';
 import { useState, useSyncExternalStore } from 'react';
 import { useLocale } from 'next-intl';
 import { Btn, Icon } from '../Primitives';
 import { LanguageSummary, scanPeriod } from './InvoiceScanDefaults';
 import { invoiceCopy } from './invoice-copy.mjs';
 
-export const stagingNote = 'Invoice delivery and cloud export are disabled on EU staging.';
-const staging = limitedStagingFeatures();
 
 // Only remember the layout in this tab, never document or mailbox data.
 export const invoiceLayoutKey = (userId, workspaceId) =>
@@ -93,7 +90,7 @@ export function InvoiceLoadingHeader({ c, setup, passive }) {
   return <div className="page-header">
     <div className="grow">
       <div className="inv-inline"><h1 className="page-title">{c.title}</h1></div>
-      <div className="page-sub">{staging ? stagingNote : c.intro}</div>
+      <div className="page-sub">{c.intro}</div>
     </div>
     {!setup && <div className="inv-inline">
       {passive ? <Block width={110} height={36} /> : <Btn icon="search" variant="secondary" disabled>{c.scan}</Btn>}
@@ -125,7 +122,7 @@ function SetupSkeleton({ c, dashboardInboxes, locale }) {
     <div className="inv-intro">
       <span className="inv-symbol"><Icon name="invoice" size={22} /></span>
       <h2>{c.preview}</h2>
-      {!staging && <div className="inv-sub">{c.setupHint}</div>}
+      <div className="inv-sub">{c.setupHint}</div>
     </div>
     {inboxCount > 0 && <div className="modal-body">
       <fieldset className="inv-options" disabled>

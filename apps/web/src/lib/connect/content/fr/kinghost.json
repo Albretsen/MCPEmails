@@ -42,8 +42,8 @@
       "p": "Choisissez IMAP / SMTP et saisissez l'adresse complète avec le mot de passe défini sur cette boîte dans le panneau KingHost, pas votre identifiant client KingHost. Le serveur entrant <code>imap.kinghost.net</code> et le serveur sortant <code>smtpi.kinghost.net</code> sont préremplis et ont été confirmés par une connexion TLS réelle. Sur un domaine revendeur, remplacez-les par <code>imap.uni5.net</code> et <code>smtpi.uni5.net</code>."
     },
     {
-      "h": "Collez l'URL MCP dans votre client IA",
-      "p": "Mettez https://mcpemails.com/api/mcp dans Claude, Cursor ou ChatGPT, autorisez, et votre agent peut lire, rechercher, envoyer, répondre, transférer, planifier et organiser la boîte KingHost."
+      "h": "Tester l’accès",
+      "p": "Dans ChatGPT, choisissez Any Mailbox. Dans Claude, ajoutez https://mcpemails.com/api/mcp comme connecteur personnalisé. Accordez un accès en lecture seule et demandez quelles boîtes sont accessibles."
     }
   ],
   "gotchas": [

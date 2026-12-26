@@ -311,7 +311,7 @@ for (const locale of EMAIL_LOCALES) {
         assert.doesNotMatch(part, /[—–]/, `${where}: em or en dash`);
         assert.doesNotMatch(part, /MCP Emails|MCPemails|Mcpemails|McpEmails|mcp emails/, `${where}: brand spelling`);
         // The refund and withdrawal window is 14 days. Nothing says 30 days, in any language.
-        assert.doesNotMatch(part, /\b30[\s-]*(days?|Tagen?|jours?|d[ií]as?|dager?|giorni)\b|30\s*日|30\s*일/i, `${where}: a 30-day claim`);
+        assert.doesNotMatch(part, /\b30[\s-]*(days?|Tagen?|jours?|d[ií]as?|dager?|giorni)\b|30\s*日|30\s*일|30\s*天/i, `${where}: a 30-day claim`);
       }
       // No angle bracket in any string: not in the subject, not in the text
       // body, and none escaped into the HTML.
@@ -339,7 +339,7 @@ for (const locale of TRANSLATED) {
       assert.notEqual(mail.subject, english.subject, `${where}: the subject is the English one`);
       assert.notEqual(mail.text, english.text, `${where}: the body is the English one`);
       for (const part of [mail.subject, wordsOf(mail.text), wordsOf(visibleHtml(mail.html))]) {
-        // Words that only English has among these seven languages.
+        // Words that only English has among these languages.
         // (Not `has`: Spanish has it too.)
         assert.doesNotMatch(part, /\b(the|your|you|this|with|have|been|from|will not|and)\b/i, `${where}: English words`);
         // Dates in the fixtures fall in December and February.
@@ -357,8 +357,28 @@ test('it: no article or preposition stands unelided in front of 8 or 11', () => 
   }
 });
 
+test('zh: written for a mainland reader, in the site voice', () => {
+  for (const mail of renderAll('zh')) {
+    for (const part of [mail.subject, wordsOf(mail.text), wordsOf(visibleHtml(mail.html))]) {
+      const where = `zh ${mail.id}`;
+      // 你 everywhere, never 您.
+      assert.doesNotMatch(part, /您/, `${where}: 您`);
+      // The Free plan is 免费版 in a Chinese sentence.
+      assert.doesNotMatch(part, /\bFree\b/, `${where}: "Free" left in a Chinese sentence`);
+      // Our own invoice is a 账单. A 发票 is a Chinese tax invoice, which we do not issue.
+      // (The paywall series may say 发票 for invoices in the reader's own mail.)
+      if (/^(billing|purchase|referral)\//.test(mail.id)) assert.doesNotMatch(part, /发票/, `${where}: 发票`);
+      // Full-width punctuation after a Chinese character, and no 30-day claim in either spacing.
+      assert.doesNotMatch(part, /[\u4e00-\u9fff][,;?!]/, `${where}: half-width punctuation after Chinese`);
+      assert.doesNotMatch(part, /30\s*天/, `${where}: a 30-day claim`);
+      // The refund window, wherever it is named, is 14 天.
+      if (/撤回合同/.test(part)) assert.match(part, /14 天/, `${where}: the withdrawal window`);
+    }
+  }
+});
+
 test('the Free plan is called what the pricing page calls it', () => {
-  const pricingName: Record<Locale, string> = { en: 'Free', de: 'Free', pt: 'Free', ja: 'Free', fr: 'Gratuit', es: 'Gratis', nb: 'Gratis', it: 'Free', ko: 'Free' };
+  const pricingName: Record<Locale, string> = { en: 'Free', de: 'Free', pt: 'Free', ja: 'Free', fr: 'Gratuit', es: 'Gratis', nb: 'Gratis', it: 'Free', ko: 'Free', zh: '免费版' };
   for (const locale of EMAIL_LOCALES) {
     const step3 = composePaywallFollowup({ step: 3, paywallKind: 'unknown', unsubscribeToken: 'tok', locale });
     assert.ok(step3);
@@ -377,6 +397,8 @@ test('amounts and dates are written for the reader, not for an English reader', 
   assert.ok(dunning('ja').body.includes('$86.40'));
   assert.ok(dunning('it').body.includes('$86,40'));
   assert.ok(dunning('ko').body.includes('$86.40'));
+  // Chinese keeps the dollar price as charged: never converted, never "86.40 美元".
+  assert.ok(dunning('zh').body.includes('（$86.40）'));
 
   const ending = (locale: Locale) => composeBillingEmail('plan_ending_5d', { ...billingBase, planId: 'personal', locale })!;
   assert.ok(ending('en').subject.includes('8 December 2026'));
@@ -387,6 +409,7 @@ test('amounts and dates are written for the reader, not for an English reader', 
   assert.ok(ending('it').subject.includes("termina l'8 dicembre 2026"));
   // A Korean date always ends in 일, so the particle after it never changes.
   assert.ok(ending('ko').subject.includes('2026년 12월 8일에 종료됩니다'));
+  assert.ok(ending('zh').subject.includes('将于 2026年12月8日 结束'));
 
   // The usage notices print the reset day. English keeps the ISO day it has
   // always printed; every other language gets a written date.
@@ -396,6 +419,7 @@ test('amounts and dates are written for the reader, not for an English reader', 
   assert.ok(limit('nb').subject.includes('1. desember 2026'));
   assert.ok(limit('it').subject.includes('fino al 1º dicembre 2026'));
   assert.ok(limit('ko').subject.includes('2026년 12월 1일까지'));
+  assert.ok(limit('zh').subject.includes('暂停至 2026年12月1日'));
   for (const locale of TRANSLATED) {
     assert.doesNotMatch(limit(locale).body, /2026-12-01/, `${locale}: an ISO date in a sentence`);
     // The numbers are the ones that were counted, in every language.
@@ -406,7 +430,7 @@ test('amounts and dates are written for the reader, not for an English reader', 
 test('an unknown or missing locale composes the English email, byte for byte', () => {
   const payload: Payload = { ...billingBase, planId: 'personal' };
   const english = composeBillingEmail('cancel_ask', payload)!;
-  for (const locale of [undefined, null, '', 'zh', 'zh-CN', 'sv', 'xx']) {
+  for (const locale of [undefined, null, '', 'sv', 'xx']) {
     const mail = composeBillingEmail('cancel_ask', { ...payload, locale })!;
     assert.equal(mail.subject, english.subject, `locale ${String(locale)}`);
     assert.equal(mail.body.replace(/([?&]t=)[^&\s]+/g, '$1T'), english.body.replace(/([?&]t=)[^&\s]+/g, '$1T'));
@@ -417,6 +441,7 @@ test('an unknown or missing locale composes the English email, byte for byte', (
     billingCopy('de').cancel.subject,
   );
   assert.equal(composeBillingEmail('cancel_ask', { ...payload, locale: 'no' })!.subject, billingCopy('nb').cancel.subject);
+  assert.equal(composeBillingEmail('cancel_ask', { ...payload, locale: 'zh-CN' })!.subject, billingCopy('zh').cancel.subject);
 });
 
 test('every catalogue feature a purchase email can list is translated', () => {

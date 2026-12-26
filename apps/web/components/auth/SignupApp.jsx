@@ -1,9 +1,9 @@
 'use client';
 
+import { safeReturnPath } from '@/lib/auth/safe-path.mjs';
 import { reportConnectorStep } from '@/lib/experiments/chatgpt-client';
 import { takeAssistantLaunch } from '@/lib/mobile/assistant-launch';
-import { ConnectorEntry } from './ConnectorProgress';
-
+import { chipClientFromUrl } from '@/lib/onboarding/clients.mjs';
 import Wordmark from '../Wordmark';
 import { useState, useEffect, useRef } from 'react';
 import { useAir } from '@/components/AirProvider';
@@ -57,7 +57,7 @@ export function SignupApp({ pilot = false, redirectTo = null, connectProvider = 
   useEffect(() => {
     if (!authorizing || !redirectTo) return;
     try {
-      const target = takeAssistantLaunch(window.sessionStorage, redirectTo, authorizing.logo, window.opener ? '' : document.referrer);
+      const target = takeAssistantLaunch(window.sessionStorage, redirectTo, chipClientFromUrl(new URL(redirectTo, window.location.origin).searchParams.get('redirect_uri') ?? ''), window.opener ? '' : document.referrer);
       if (target) {
         reportConnectorStep('app_handoff');
         window.location.replace(target);
@@ -104,10 +104,7 @@ export function SignupApp({ pilot = false, redirectTo = null, connectProvider = 
   // link) so the user lands back where they started after confirming/signing in,
   // instead of always being dropped on /dashboard. Only relative paths are honored.
   function getSafeRedirect() {
-    const redirect = redirectTo;
-    return redirect && redirect.startsWith('/') && !redirect.startsWith('//') && !redirect.startsWith('/\\')
-      ? redirect
-      : null;
+    return safeReturnPath(redirectTo);
   }
 
   function buildCallbackUrl() {
@@ -266,12 +263,6 @@ export function SignupApp({ pilot = false, redirectTo = null, connectProvider = 
 
   function handleRetry() { setServerError(''); setStep('form'); }
 
-  const signInLink = (
-    <div className="auth-footer">
-      {t('signup.haveAccountPrefix')}<a href={withConnectIntent(getSafeRedirect() ? `/login?redirect=${encodeURIComponent(getSafeRedirect())}` : '/login', connectProvider)}>{t('signup.signIn')}</a>
-    </div>
-  );
-
   const anyBusy = step === 'submitting' || socialLoading !== null;
 
   // One box for all three ways in. It sits just above the submit button, the
@@ -342,7 +333,6 @@ export function SignupApp({ pilot = false, redirectTo = null, connectProvider = 
         <div className="auth-brand">
           <Wordmark />
         </div>
-        <ConnectorEntry redirectTo={redirectTo} />
 
         {/* ── Form ──────────────────────────────────────────────────── */}
         {(step === 'form' || step === 'error') && (
@@ -356,7 +346,6 @@ export function SignupApp({ pilot = false, redirectTo = null, connectProvider = 
             {airEnglish && !authorizing && (
               <p className="sub">One inbox free. Choose what your AI can do when you connect your mailbox.</p>
             )}
-            {authorizing && <div className="connector-signin">{signInLink}</div>}
             {!emailFirst && socialButtons}
             {serverError && (
               <div
@@ -407,7 +396,9 @@ export function SignupApp({ pilot = false, redirectTo = null, connectProvider = 
               </p>
             </form>
             {emailFirst && socialButtons}
-            {!authorizing && signInLink}
+            <div className="auth-footer">
+              {t('signup.haveAccountPrefix')}<a href={withConnectIntent(getSafeRedirect() ? `/login?redirect=${encodeURIComponent(getSafeRedirect())}` : '/login', connectProvider)}>{t('signup.signIn')}</a>
+            </div>
           </div>
         )}
 

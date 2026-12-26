@@ -45,8 +45,8 @@
       "p": "Open the Account Manager, find the mailbox, and on its Mail Services screen make sure <b>Enable IMAP access</b> is ticked. Then add the inbox in MCPEmails: choose IMAP / SMTP, enter your MDaemon hostname, the full address and the account password."
     },
     {
-      "h": "Paste the MCP URL into your AI",
-      "p": "Drop https://mcpemails.com/api/mcp into Claude, Cursor or ChatGPT, authorize, and your agent has the inbox."
+      "h": "Test one inbox",
+      "p": "In ChatGPT, connect <b>Any Mailbox</b>. In Claude, add https://mcpemails.com/api/mcp as a custom connector. Choose read-only access and ask “Which inboxes can you see? List the three newest subjects in my Inbox.”"
     }
   ],
   "gotchas": [

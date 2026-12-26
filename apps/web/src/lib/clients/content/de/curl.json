@@ -17,7 +17,7 @@
     "meta0": "1 Postfach kostenlos, dauerhaft",
     "meta1": "API-Schlüssel mit Scopes, mit einem Klick widerrufbar",
     "meta2": "E-Mails werden live abgerufen, nie gespeichert",
-    "answer": "Senden Sie JSON-RPC 2.0 per POST an https://mcpemails.com/api/mcp, mit einem Authorization-Bearer-Header, der einen API-Schlüssel aus Ihrem Dashboard enthält. Unterstützt werden die Methoden initialize, tools/list, tools/call, prompts/list und prompts/get."
+    "answer": "Senden Sie JSON-RPC 2.0 per POST an https://mcpemails.com/api/mcp mit einem Authorization-Bearer-Header, der einen API-Schlüssel aus Ihrem Dashboard enthält. Unterstützt werden die Methoden initialize, ping, tools/list, tools/call, prompts/list, prompts/get, resources/list, resources/read und resources/templates/list."
   },
   "method": {
     "title": "So verbindet sich ein Skript oder HTTP-Client: ein API-Schlüssel mit Scopes",
@@ -52,16 +52,16 @@
     },
     {
       "h": "Lange Operationen dauern wirklich lange",
-      "p": "Ein Suchen-und-Verschieben über ein großes Postfach hat in der Produktion schon rund 152 Sekunden gedauert, und der Proxy wartet bis zu 270 Sekunden, bevor er selbst aufgibt. Setzen Sie einen Client-Timeout, der das berücksichtigt, statt der üblichen paar Sekunden, sonst brechen Sie Operationen ab, die gleich erfolgreich gewesen wären."
+      "p": "Ein Verschieben oder Löschen in großer Menge arbeitet etwa 25 Sekunden und gibt dann zurück, was es geschafft hat, zusammen mit <code>partial</code> und <code>remaining_message_ids</code>. Rufen Sie es mit diesen IDs erneut auf. Senden Sie bei jedem Aufruf, der lange dauern kann, <code>Accept: application/json, text/event-stream</code>, dann kommt die Antwort als ein einzelnes <code>data:</code>-Ereignis. Nur mit JSON antwortet der Server nach etwa 105 Sekunden mit 504, während die Arbeit weiterläuft. Wiederholen Sie einen Schreibvorgang deshalb nur mit demselben Idempotenzschlüssel."
     },
     {
-      "h": "Es gibt keinen Push, in keine Richtung",
-      "p": "Keine Webhooks, keine vom Server ausgelösten Ereignisse, keine Callback-URL zum Registrieren. Auf neue E-Mails reagieren heißt abfragen, zum Beispiel <code>email_read</code> mit <code>action: \"list\"</code> und nur ungelesenen Nachrichten, in dem Intervall, das Ihr Workflow braucht. Die Ratenlimits gelten je Schlüssel in Minuten-, Stunden- und Tagesfenstern, die nach Ihrem Tarif bemessen sind."
+      "h": "Neue E-Mails: abfragen oder in Pro und Business einen Webhook nutzen",
+      "p": "Der Endpunkt beantwortet nur Anfragen. Um auf neue E-Mails zu reagieren, können Sie abfragen, zum Beispiel <code>email_read</code> mit <code>action: \"list\"</code> und nur ungelesenen Nachrichten, in dem Intervall, das Ihr Workflow braucht. In Pro und Business können Sie stattdessen eine HTTPS-URL im Dashboard registrieren, und MCPEmails sendet einen signierten POST dorthin, wenn E-Mails eintreffen, meist innerhalb von etwa zwei Minuten. Mehr dazu unter mcpemails.com/docs/api. Die Ratenlimits gelten je Schlüssel in Minuten-, Stunden- und Tagesfenstern, die nach Ihrem Tarif bemessen sind."
     }
   ],
   "limits": [
     "Anfragen werden je Schlüssel in Minuten-, Stunden- und Tagesfenstern begrenzt, die nach Ihrem Tarif bemessen sind. Ein 429 trägt Retry-After.",
-    "Der Server arbeitet rein nach Anfrage und Antwort. Es gibt keine Webhooks und keine vom Server ausgelösten Ereignisse, neue E-Mails wecken Ihren Agenten also nie von selbst. Um auf eingehende E-Mails zu reagieren, fragen Sie in festen Abständen ab.",
+    "Der MCP-Endpunkt arbeitet rein nach Anfrage und Antwort. Um auf eingehende E-Mails zu reagieren, fragen Sie in festen Abständen ab oder registrieren Sie in Pro und Business einen Webhook: MCPEmails sendet dann einen POST an Ihre HTTPS-URL, wenn E-Mails eintreffen, meist innerhalb von etwa zwei Minuten.",
     "E-Mails werden bei jedem Aufruf live von Ihrem Anbieter abgerufen und nie gespeichert. Gespeichert wird nur das verschlüsselte OAuth-Token oder App-Passwort. Ein widerrufenes Token oder ein geändertes Postfachpasswort beendet den Zugriff deshalb sofort."
   ],
   "faq": [
@@ -71,7 +71,7 @@
     },
     {
       "q": "Welche JSON-RPC-Methoden werden unterstützt?",
-      "a": "initialize, tools/list, tools/call, prompts/list und prompts/get. Erfolgreiche Ergebnisse enthalten neben dem lesbaren Inhalt ein typisiertes Objekt structuredContent, und das sollte ein Skript lesen."
+      "a": "initialize, ping, tools/list, tools/call, prompts/list, prompts/get, resources/list, resources/read und resources/templates/list. Erfolgreiche Ergebnisse enthalten neben dem lesbaren Inhalt ein typisiertes Objekt structuredContent, und das sollte ein Skript lesen."
     },
     {
       "q": "Wie mache ich Wiederholungen sicher?",

@@ -25,12 +25,12 @@ To deler: koble til postkassen, og deretter koble til agenten. De er atskilt med
 ### Steg 1: Legg til innboksen
 
 1. [Start gratis](/signup) og åpne dashbordet.
-2. Gå til **Inboxes → Connect Inbox** og velg **Outlook**.
+2. Gå til **Innbokser → Koble til innboks** og velg **Outlook**.
 3. Klikk **Koble til med Microsoft**. Du sendes til Microsofts egen innloggingsside.
 4. Logg inn med Microsoft-kontoen din og fullfør MFA hvis kontoen din bruker det.
 5. Se gjennom samtykkeskjermen og godkjenn. Microsoft viser at appen kommer fra en verifisert utgiver, og ber om tillatelse til å lese og skrive e-posten din, sende e-post som deg og beholde tilgangen til du kobler fra.
 
-MCPEmails lagrer OAuth-tokenet kryptert og ingenting annet om postkassen din. Du skriver aldri inn Microsoft-passordet ditt i MCPEmails, og det er ikke noe app-passord å generere. Det er hovedforskjellen fra IMAP-leverandørene: [iCloud, Fastmail og generiske IMAP-postkasser](/blog/connect-icloud-fastmail-imap-to-claude) bruker et appspesifikt passord i stedet (Fastmail har også sin egen innlogging).
+MCPEmails lagrer OAuth-tokenet kryptert, ikke en kopi av postkassen din. Du skriver aldri inn Microsoft-passordet ditt i MCPEmails, og det er ikke noe app-passord å generere. Det er hovedforskjellen fra IMAP-leverandørene: [iCloud, Fastmail og generiske IMAP-postkasser](/blog/connect-icloud-fastmail-imap-to-claude) bruker et appspesifikt passord i stedet (Fastmail har også sin egen innlogging).
 
 ### Hvis organisasjonen må godkjenne appen først
 
@@ -48,11 +48,15 @@ IT-ansvarlig godkjenner appen for organisasjonen, og hver person logger fortsatt
 
 Noen Microsoft-kontoer har ingen Exchange Online-postkasse, for eksempel en administratorkonto uten Exchange-lisens, eller en organisasjon der e-posten ligger et annet sted. MCPEmails avviser slike kontoer fordi det ikke er noe å koble til, og sier fra om det. Hvis e-posten din faktisk ligger på en annen server, kobler du til adressen med IMAP i stedet.
 
+### Hvis det er en delt eller delegert postkasse
+
+En delt postkasse har ingen egen innlogging, så du kobler den til gjennom din. Gå til **Innbokser → Koble til innboks**, velg **Outlook**, kryss av for **Delt eller delegert postboks**, skriv inn adressen til postkassen, klikk **Koble til med Microsoft** og logg inn med din egen jobbkonto. Du trenger Full Access for å lese postkassen, og Send As eller Send on Behalf for å sende fra den. En administratorgodkjenning som er gitt tidligere for vanlige postkasser, dekker ikke delte: kryss av i boksen først, og send deretter den nye godkjenningslenken til administratoren din.
+
 ### Steg 2: Koble til agenten
 
 Du kobler til en klient én gang, og det samme oppsettet virker for alle innboksene på kontoen din. For OAuth-kompatible klienter (claude.ai, Claude Desktop, Cursor) er det slik i claude.ai:
 
-**Customize → Connectors → Add connector → lim inn URL-en → Connect → logg inn og godkjenn.**
+**Customize → Connectors → + Add → Add custom connector → lim inn URL-en → Continue → Add → logg inn og godkjenn.**
 
 Endepunktet er:
 
@@ -60,9 +64,9 @@ Endepunktet er:
 https://mcpemails.com/api/mcp
 \`\`\`
 
-Når du klikker Connect, logger du inn på MCPEmails-kontoen din og velger tilgang på samtykkeskjermen vår: **Skrivebeskyttet**, **Standard** (legger til sending og utkast) eller **Full tilgang** (legger til planlegging, mapper og sletting), eller **Tilpasset** for å slå på tillatelser én og én. Ingen API-nøkkel skifter hender.
+Når du klikker **Add**, logger du inn på MCPEmails-kontoen din og velger tilgang på samtykkeskjermen vår: **Skrivebeskyttet**, **Standard** (legger til sending og utkast) eller **Full tilgang** (legger til planlegging, mapper og sletting), eller **Tilpasset** for å slå på tillatelser én og én. Ingen API-nøkkel skifter hender.
 
-For klienter som ikke snakker OAuth (Cline, JetBrains-plugins, egne skript, rå cURL), lager du en avgrenset nøkkel i **Dashboard → API Keys** og sender den som \`Authorization: Bearer <api-key>\`. Hele gjennomgangen for disse klientene finner du i [e-post for AI-agenter i Cursor, Cline og VS Code](/blog/email-for-ai-agents-cursor-cline-vscode). Veier du de to tilnærmingene mot hverandre, går [OAuth vs API-nøkler for AI-tilgang til e-post](/blog/oauth-vs-api-keys-ai-email-access) gjennom avveiningene.
+For klienter som ikke snakker OAuth (Cline, JetBrains-plugins, egne skript, rå cURL), lager du en avgrenset nøkkel i **Dashbord → API-nøkler** og sender den som \`Authorization: Bearer YOUR_API_KEY\`. Hele gjennomgangen for disse klientene finner du i [e-post for AI-agenter i Cursor, Cline og VS Code](/blog/email-for-ai-agents-cursor-cline-vscode). Veier du de to tilnærmingene mot hverandre, går [OAuth vs API-nøkler for AI-tilgang til e-post](/blog/oauth-vs-api-keys-ai-email-access) gjennom avveiningene.
 
 Har du to jobbkontoer? [Koble flere Microsoft 365-kontoer til Claude](/blog/multiple-microsoft-365-accounts-in-claude) og test hver adresse for seg.
 
@@ -73,7 +77,7 @@ Outlook kobles til via Microsoft Graph, ikke IMAP. Hvert verktøykall agenten gj
 ## Hva agenten kan gjøre med en Outlook-innboks
 
 - Lese og søke i e-post.
-- Sende, svare og videresende. En melding du sender kan ha opptil 10 MB vedlegg, og nedlasting av et vedlegg eller videresending av en original med vedleggene fungerer opptil 25 MB.
+- Sende, svare og videresende. En melding du sender kan ha opptil 15 MB vedlegg, og nedlasting av et vedlegg eller videresending av en original med vedleggene fungerer opptil 25 MB.
 - Jobbe med utkast, og planlegge en sending til senere.
 - Jobbe med mapper, også nestede mapper.
 - Flytte, kopiere og arkivere meldinger.

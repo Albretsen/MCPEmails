@@ -70,6 +70,8 @@ export type Entry = {
   schedule_status?: string;
   all_day?: boolean;
   all_day_dates?: { start: string; end: string };
+  // Zone the provider keeps the event in, so a review can show local times.
+  time_zone?: string;
 };
 export type Provider = {
   list(): Promise<

@@ -77,7 +77,6 @@ export const viewport = {
 };
 
 export default async function RootLayout({ children }) {
-  const staging = isStaging() || process.env.NEXT_PUBLIC_APP_ENV === 'staging';
   preloadFonts();
   const locale = await getLocale();
   const [{ air, subject }, choice] = await Promise.all([journeyDecision(), consentChoice()]);
@@ -113,7 +112,7 @@ export default async function RootLayout({ children }) {
         */}
         {/* eslint-disable-next-line @next/next/no-sync-scripts */}
         <script src="/dom-guard.js" />
-        {staging ? null : <script src="/ce.js" async />}
+        <script src="/ce.js" async />
       </head>
       <body>
         {/*
@@ -124,28 +123,28 @@ export default async function RootLayout({ children }) {
           purpose; leaving the prop out makes next-intl pass everything.
         */}
         <NextIntlClientProvider locale={locale} messages={null}>
-          {!staging && choice && <AirConsent choice={choice} locale={locale} />}
+          {choice && <AirConsent choice={choice} locale={locale} />}
           <AirProvider air={air} measure={Boolean(subject)}>{children}</AirProvider>
         </NextIntlClientProvider>
-        {staging ? null : <AcquisitionCapture />}
+        <AcquisitionCapture />
         {/*
           PostHog EU product analytics (src/lib/analytics/posthog.ts). Off
           unless NEXT_PUBLIC_POSTHOG_KEY is set, which only production sets.
         */}
-        {staging ? null : <PostHogAnalytics />}
+        <PostHogAnalytics />
         {/*
           APP_ENV=staging only: a fixed ribbon so nobody mistakes the staging
           copy for production, and no Web Analytics so staging traffic never
           lands in production numbers. Production renders neither branch.
         */}
-        {staging ? <StagingRibbon /> : <Analytics />}
+        {isStaging() ? <StagingRibbon /> : <Analytics />}
         {/*
           Real-user page speed per route and device, production only like
           Analytics. It injects a same-origin /_vercel/speed-insights/script.js
           and posts to the same origin, so script-src/connect-src 'self' cover
           it with no nonce (see src/lib/csp.ts).
         */}
-        {staging ? null : <SpeedInsights />}
+        {isStaging() ? null : <SpeedInsights />}
       </body>
     </html>
   );

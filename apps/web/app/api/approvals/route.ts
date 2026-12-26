@@ -62,7 +62,7 @@ export async function GET() {
   // Recently decided sends, so the panel can show WHERE each decision was made
   // (`decided_via`: the review card in Claude vs. this dashboard). A failure
   // here is not fatal — the pending queue is the load-bearing part of the view.
-  const decidedColumns = ['id', 'inbox_id', 'operation', 'summary', 'status', 'created_at', 'expires_at', 'decided_at', 'decided_by', 'decided_via', 'hold_reason', 'no_approval_rule_name', ...APPROVAL_RULE_LINK_COLUMNS, 'inboxes(email_address, display_name, owner_user_id, visibility)'];
+  const decidedColumns = ['id', 'inbox_id', 'operation', 'summary', 'status', 'created_at', 'expires_at', 'decided_at', 'decided_by', 'decided_via', 'no_approval_rule_name', ...APPROVAL_RULE_LINK_COLUMNS, 'inboxes(email_address, display_name, owner_user_id, visibility)'];
   const { data: decided } = await selectTolerantly<unknown[]>(
     decidedColumns,
     [...PENDING_APPROVAL_COLUMNS, 'no_approval_rule_name', ...APPROVAL_RULE_LINK_COLUMNS],

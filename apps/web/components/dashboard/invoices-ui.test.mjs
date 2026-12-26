@@ -85,7 +85,7 @@ async function render(t, overrides = {}, userRole = 'owner', delays = {}) {
 test('invoice dashboard deep link, labels and copy parity', () => {
   assert.equal(pathSegmentToSection('invoices'), 'invoices');
   assert.equal(sectionToPath('invoices'), '/dashboard/invoices');
-  for (const locale of ['nb', 'es', 'fr', 'de']) {
+  for (const locale of ['nb', 'es', 'fr', 'de', 'zh']) {
     assert.deepEqual(Object.keys(invoiceCopy(locale)), Object.keys(c));
     assert.notEqual(invoiceCopy(locale).title, c.title);
   }
@@ -628,17 +628,6 @@ test('fully populated documents held for type conflicts do not claim missing fie
   await click(q('.inv-row button'));
   assert.ok(q('.inv-facts').textContent.includes(c.checkOriginal));
   assert.ok(!q('.inv-facts').textContent.includes(c.incomplete));
-});
-
-test('EU staging retains local ZIP downloads and hides delivery controls', async t => {
-  const previous = process.env;
-  t.after(() => { process.env = previous; });
-  process.env = { ...previous, NEXT_PUBLIC_APP_ENV: 'staging' };
-  const { q, button, click } = await render(t, { ...scanned });
-  await click(q('.inv-toolbar input'));
-  assert.match(q('.page-sub').textContent, /disabled on EU staging/);
-  assert.ok(button(c.zip));
-  assert.ok(!button(c.send) && !button(c.settings) && !button(c.setup));
 });
 
 test('approved aliases, refund preferences and exact supplier targets survive setup and manual confirmation', async t => {

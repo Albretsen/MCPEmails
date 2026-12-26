@@ -7,7 +7,7 @@ const translation = {
 
 Claude 不会直接登录邮件服务器，也不会直接处理您的邮箱密码。MCPEmails 位于两者之间：它通过 IMAP 连接服务商以处理收件，通过 SMTP 处理发件，再向 Claude 提供一套一致的 [Model Context Protocol](https://modelcontextprotocol.io) 工具。理解这个区别很重要：IMAP 和 SMTP 负责邮箱通信，而 MCP 则为 Claude 提供安全且结构化的操作，例如读取、搜索、回复和移动邮件。
 
-本指南介绍通用连接器以及 Claude 端的设置。如果您使用 iCloud 或 Fastmail，并希望查看其具体的应用专用密码界面和服务器名称，可以同时打开[针对 iCloud、Fastmail 和 IMAP 的服务商专用指南](/blog/connect-icloud-fastmail-imap-to-claude)。
+如需快速设置，请按照 [Claude IMAP 连接器指南](/connect/imap/claude)操作。如果您两个助手都在用，[ChatGPT IMAP 连接器](/connect/imap/chatgpt)可以使用同一个邮箱，权限单独设置。如果您使用 iCloud 或 Fastmail，并希望查看其具体的应用专用密码界面和服务器名称，可以同时打开[针对 iCloud、Fastmail 和 IMAP 的服务商专用指南](/blog/connect-icloud-fastmail-imap-to-claude)。
 
 ## Claude IMAP 连接器实际如何工作
 
@@ -33,26 +33,26 @@ Claude 不会直接登录邮件服务器，也不会直接处理您的邮箱密�
 
 只要服务商支持，就应使用**应用专用密码**。它与您的主账号密码相互独立，可以单独撤销，而无需更改日常登录密码。服务商通常要求先启用双重身份验证，才能创建应用专用密码。有些还要求先在邮件设置中启用 IMAP 访问。
 
-MCPEmails 内置 [iCloud](/connect/icloud)、[Yahoo](/connect/yahoo)、[Zoho](/connect/zoho) 和 [Yandex](/connect/yandex) 预设，并为 [Fastmail](/connect/fastmail) 提供专门的流程，可用登录或应用专用密码。选择这些选项后，系统会自动填写已知的主机和端口。其他服务商或自建邮件服务器请选择 **Generic IMAP**，并自行填写相应信息。另见[通用 IMAP 设置页面](/connect/imap)。
+MCPEmails 内置 [iCloud](/connect/icloud)、[Yahoo](/connect/yahoo)、[Zoho](/connect/zoho) 和 [Yandex](/connect/yandex) 预设，并为 [Fastmail](/connect/fastmail) 提供专门的流程，可用登录或应用专用密码。Zoho 也支持“使用 Zoho 登录”。选择这些选项后，系统会自动填写已知的主机和端口。其他服务商或自建邮件服务器请选择 **IMAP / SMTP**，并自行填写相应信息。另见[通用 IMAP 设置页面](/connect/imap)。
 
 ## 第 1 步：连接 IMAP/SMTP 邮箱
 
-1. [创建 MCPEmails 账号或登录](/signup)，然后打开 **Dashboard → Inboxes → Connect Inbox**。
+1. [创建 MCPEmails 账号或登录](/signup)，然后打开 **控制台 → 收件箱 → 连接收件箱**。
 2. 如果列表中有对应服务商，请直接选择；否则选择 **IMAP / SMTP**。
-3. 输入电子邮件地址和应用专用密码。使用通用连接器时，还要输入 IMAP 主机和端口、SMTP 主机和端口；如果托管商提供了单独的登录用户名，也请填写。
+3. 选择**输入凭据**。核对主机和端口，然后输入邮箱密码或应用专用密码。如果登录用户名不同，或者没有 SMTP 账户，请打开**高级设置**填写单独的用户名，或选择**仅接收 (IMAP)**。
 4. 保存连接。MCPEmails 会先在 IMAP 服务器上验证凭据，然后才保存邮箱。因此，如果登录被拒绝或 TLS endpoint 无法访问，错误会在这里出现，而不是稍后才在 Claude 中暴露。
 
-通常的安全默认值为 IMAP \`993\`，SMTP 则为 \`465\` 或 \`587\`。这些端口不能互换：请使用服务商文档指定的端口和安全模式。MCPEmails 将 SMTP 端口 \`587\` 作为 STARTTLS 处理，其他已配置的 SMTP 端口则按隐式 TLS 处理。不支持 TLS 的连接会被拒绝。
+请使用服务商指定的端口和安全模式。常见组合是：隐式 TLS 下 IMAP 用 993、SMTP 用 465；STARTTLS 下分别用 143 和 587。
 
 ## 第 2 步：将 MCPEmails 添加为 Claude 连接器
 
 邮箱连接完成后，将 Claude 指向 MCPEmails：
 
 1. 在 claude.ai 中打开 **Customize → Connectors**。
-2. 选择 **Add connector**，然后输入 \`https://www.mcpemails.com/api/mcp\`。
+2. 选择 **Add connector**，然后输入 \`https://mcpemails.com/api/mcp\`。
 3. 选择 **Connect**，登录 MCPEmails，并且只批准该工作流程所需的权限。
 
-例如，邮件摘要工作流需要读取和搜索权限，但不需要发送或删除权限；回复工作流则需要发送权限。文件夹管理和永久删除各自具有独立的 scope，因此在真正需要之前，您可以一直禁用破坏性操作。有关客户端流程的更多细节，请参阅 [Claude 邮件连接操作指南](/blog/connect-claude-to-email)。
+例如，邮件摘要工作流需要读取和搜索权限，但不需要发送或删除权限；回复工作流则需要发送权限。文件夹管理和删除（包括移到 Trash）各自具有独立的 scope，因此在真正需要之前，你可以一直禁用破坏性操作。有关客户端流程的更多细节，请参阅 [Claude 邮件连接操作指南](/blog/connect-claude-to-email)。
 
 然后进行一个简单的冒烟测试：
 
@@ -72,7 +72,7 @@ MCPEmails 内置 [iCloud](/connect/icloud)、[Yahoo](/connect/yahoo)、[Zoho](/c
 - 通过 SMTP 发送新邮件，或者在保留相关邮件上下文的同时回复和转发。
 - 在 IMAP 文件夹中移动、复制、标记、归档和整理邮件。
 - 在相应工具支持时，创建和管理草稿、定时发送邮件以及搜索联系人。
-- 将邮件移至 Trash；或者在拥有明确删除权限并设置 \`permanent: true\` 时，通过 IMAP 将其永久清除。
+- 将邮件移至 Trash；或者在设置 \`permanent: true\` 时，通过 IMAP 将其永久清除。两者都需要“删除邮件”权限（\`delete:email\`）。
 
 最后一项功能需要谨慎使用。IMAP 永久删除会绕过 Trash，且可能无法恢复。MCPEmails 将删除功能作为独立的破坏性工具提供，MCP 客户端则控制确认行为；即便如此，也应只向确实需要的工作流授予 \`delete:email\`。
 
@@ -116,9 +116,9 @@ MCPEmails 会保存后续调用所需的 OAuth token 或 IMAP 应用专用密码
 
 ## 简要总结
 
-Claude IMAP 连接器就是以 MCP 工具形式呈现给 Claude 的 IMAP/SMTP 邮箱连接。准备好安全服务器设置，创建可撤销的应用专用密码，在 MCPEmails 中连接邮箱，然后在 Claude 中添加 \`https://www.mcpemails.com/api/mcp\`。请先测试只读访问，再有意添加发送或破坏性 scope；如果服务商拒绝连接，请按照上述清单排查。
+Claude IMAP 连接器就是以 MCP 工具形式呈现给 Claude 的 IMAP/SMTP 邮箱连接。准备好安全服务器设置，创建可撤销的应用专用密码，在 MCPEmails 中连接邮箱，然后在 Claude 中添加 \`https://mcpemails.com/api/mcp\`。请先测试只读访问，再有意添加发送或破坏性 scope；如果服务商拒绝连接，请按照上述清单排查。
 
-准备好试用了吗？[连接 IMAP 邮箱](/signup)，或者使用[服务商专用设置指南](/blog/connect-icloud-fastmail-imap-to-claude)查看 iCloud 和 Fastmail 的详细设置。`,
+准备好试用了吗？[连接 IMAP 邮箱](/signup?provider=imap)，或者使用[服务商专用设置指南](/blog/connect-icloud-fastmail-imap-to-claude)查看 iCloud 和 Fastmail 的详细设置。`,
 };
 
 export default translation;

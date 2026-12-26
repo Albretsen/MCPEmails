@@ -1,7 +1,7 @@
 {
   "meta": {
     "title": "Servidor MCP de correo para Gmail, Outlook e IMAP",
-    "description": "Conecta Gmail, Outlook o IMAP a Claude, ChatGPT o Cursor. Busca, redacta y envía correos desde varias bandejas. Empieza con una gratis."
+    "description": "Servidor MCP de correo alojado: conecta Gmail, Outlook o cualquier buzón IMAP a Claude, ChatGPT o Cursor. Sin instalar nada. Una bandeja gratis."
   },
   "nav": {
     "features": "Características",
@@ -20,6 +20,7 @@
     "menuDialog": "Menú de navegación"
   },
   "hero": {
+    "euBadge": "Correo procesado en la UE",
     "eyebrow": "Servidor MCP de correo alojado",
     "lead": "Pide a Claude, ChatGPT o Cursor que busque en Gmail, Outlook o IMAP y redacte respuestas. Conecta tu calendario y tus contactos para organizar reuniones en el mismo chat.",
     "ctaPrimary": "Conecta tu bandeja de entrada",
@@ -84,7 +85,7 @@
       "3": {
         "tag": "Proveedores",
         "h": "Gmail, Outlook, iCloud, Fastmail y cualquier bandeja IMAP.",
-        "p": "Una contraseña de aplicación de Google por IMAP para Gmail; el inicio de sesión de Microsoft (OAuth 2.0) para Outlook / Microsoft 365 (una cuenta profesional o educativa puede necesitar que su administrador de TI apruebe la aplicación una vez); contraseñas específicas de aplicación para Fastmail (o iniciando sesión con Fastmail), iCloud, Yahoo, Zoho y Yandex; un conector IMAP / SMTP genérico para todo lo demás. Conecta varias bandejas, etiquétalas por caso de uso (work-gmail, ops-fastmail, support-imap) y limita cada clave de API a las bandejas que quieras que ese agente alcance. Los equipos y agencias pueden gestionar todas las bandejas de sus clientes en un espacio de trabajo compartido con roles y registro de auditoría."
+        "p": "Una contraseña de aplicación de Google por IMAP para Gmail; el inicio de sesión de Microsoft (OAuth 2.0) para Outlook / Microsoft 365 (una cuenta profesional o educativa puede necesitar que su administrador de TI apruebe la aplicación una vez); su propio inicio de sesión o una contraseña de aplicación para Fastmail y Zoho; contraseñas específicas de aplicación para iCloud, Yahoo y Yandex; un conector IMAP / SMTP genérico para todo lo demás. Cada bandeja informa de un perfil de compatibilidad versionado, para que un agente pueda usar acciones portables y ver dónde un proveedor se comporta de forma distinta o no admite una operación."
       },
       "4": {
         "tag": "Acceso",
@@ -227,7 +228,8 @@
           "Posponer: el correo sale de la bandeja de entrada y vuelve cuando tú elijas",
           "Un resumen cada mañana, directamente en tu bandeja de entrada",
           "Busca en todas tus bandejas conectadas a la vez",
-          "Instrucciones para tu IA, por bandeja"
+          "Instrucciones para tu IA, por bandeja",
+          "Webhooks para correo nuevo"
         ],
         "cta": "Obtener Pro"
       },
@@ -278,7 +280,7 @@
       },
       {
         "q": "¿Qué proveedores de correo puedo conectar?",
-        "a": "Gmail y Google Workspace con una contraseña de aplicación de Google por IMAP, Outlook y Microsoft 365 iniciando sesión con Microsoft (una cuenta profesional o educativa puede necesitar que su administrador de TI apruebe la aplicación una vez), Fastmail (o iniciando sesión con Fastmail), iCloud, Yahoo, Zoho y Yandex con una contraseña de aplicación, y cualquier otra bandeja mediante una conexión IMAP/SMTP genérica. Business incluye 10 y permite añadir más por un coste adicional."
+        "a": "Gmail y Google Workspace con una contraseña de aplicación de Google por IMAP, Outlook y Microsoft 365 iniciando sesión con Microsoft (una cuenta profesional o educativa puede necesitar que su administrador de TI apruebe la aplicación una vez), Fastmail y Zoho con su propio inicio de sesión o una contraseña de aplicación, iCloud, Yahoo y Yandex con una contraseña de aplicación, y cualquier otra bandeja mediante una conexión IMAP/SMTP genérica. Business incluye 10 y permite añadir más por un coste adicional."
       },
       {
         "q": "¿Se almacena mi correo en algún sitio?",
@@ -298,7 +300,7 @@
       },
       {
         "q": "¿Puedo auto-alojarlo?",
-        "a": "Sí. MCPEmails es código abierto bajo AGPL-3.0, y el servicio alojado ejecuta el mismo servidor que tú puedes ejecutar. Un stack de docker-compose pone en marcha el servidor MCP completo y todas sus herramientas contra tu propia base de datos en unos cinco minutos, para cualquier buzón IMAP o SMTP. El inicio de sesión con Gmail y Outlook (OAuth) y el panel permanecen en el plan alojado."
+        "a": "Sí. MCPEmails es código abierto bajo AGPL-3.0, y el servicio alojado ejecuta el mismo servidor que tú puedes ejecutar. Un stack de docker-compose pone en marcha el mismo servidor MCP y sus herramientas de correo principales (leer, organizar, enviar, borradores, carpetas, programación, firmas, búsqueda de contactos) contra tu propia base de datos en unos cinco minutos, para cualquier buzón IMAP o SMTP. El inicio de sesión con Gmail y Outlook (OAuth) y el panel permanecen en el plan alojado."
       }
     ]
   },
@@ -320,6 +322,7 @@
     "linkClients": "Configuración de clientes MCP",
     "linkWhatIsMcp": "¿Qué es un servidor MCP de correo?",
     "linkAnyEmail": "Conecta cualquier correo a Claude y ChatGPT",
+    "linkMultipleAccounts": "Varias cuentas de Gmail en Claude",
     "linkSettingsLookup": "Buscador de configuración IMAP y SMTP",
     "linkPrivacy": "Privacidad",
     "linkTerms": "Términos",

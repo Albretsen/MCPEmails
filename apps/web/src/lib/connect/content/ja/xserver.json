@@ -41,8 +41,8 @@
       "p": "IMAP / SMTPを選び、メールアドレス全体とパスワードを入力します。IMAPサーバーとSMTPサーバーの両方にsvで始まるホスト名を入力し、ポートはIMAPを993、SMTPを465にします。"
     },
     {
-      "h": "MCP URLをAIクライアントに貼り付ける",
-      "p": "https://mcpemails.com/api/mcpをClaude、Cursor、ChatGPTに貼り付けて認可すれば、エージェントがエックスサーバーのメールの閲覧、検索、送信、返信、転送、予約送信、整理をできるようになります。"
+      "h": "アクセスを確認する",
+      "p": "ChatGPT では Any Mailbox を選びます。Claude では https://mcpemails.com/api/mcp をカスタムコネクタとして追加します。最初は読み取り専用にして、どのメールボックスにアクセスできるか聞いてみましょう。"
     }
   ],
   "gotchas": [

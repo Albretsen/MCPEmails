@@ -208,6 +208,8 @@ test('Google links pick the right account with authuser', () => {
   assert.equal(panelLinks('icloud', 'a@icloud.com').app_passwords, 'https://account.apple.com/account/manage');
   assert.equal(panelLinks('aol', 'a@aol.com').app_passwords, 'https://login.aol.com/myaccount/security/app-password');
   assert.ok(panelLinks('gmx', 'a@gmx.de').imap_setting);
+  assert.ok(panelLinks('gmx', 'a@gmx.de').app_passwords);
+  assert.ok(panelLinks('web_de', 'a@web.de').app_passwords);
   assert.deepEqual(panelLinks('outlook', 'a@outlook.com'), {});
 });
 
@@ -258,7 +260,7 @@ test('a provider that refuses the mailbox password gets its own steps in the pan
     ['app', 'app', 'app', 'code', 'code', null]);
   // The links sit on the step they are about.
   const zoho = guide('a@zoho.com');
-  assert.deepEqual(zoho?.steps.map((step) => step.link?.id ?? null), [null, 'app_passwords'], 'one page here, linked once');
+  assert.deepEqual(zoho?.steps.map((step) => step.link?.id ?? null), ['imap_setting', 'app_passwords']);
   // Panels and notes with steps of their own keep them, and so does an unknown host.
   for (const email of ['a@gmail.com', 'a@icloud.com', 'a@yahoo.com', 'a@gmx.de', 'a@t-online.de', 'a@yahoo.co.jp', 'a@fastmail.com', 'a@firm.example']) {
     assert.equal(guide(email), null, email);
@@ -276,12 +278,4 @@ test('setup has a text, in every language, for every step a guide can show', () 
 
 test('gmx.com is the GMX panel too', () => {
   assert.equal(detectFromAddress('a@gmx.com')?.kind, 'gmx');
-});
-
-test('regional IMAP help follows the account platform and mailbox.org exposes its dedicated guide', () => {
-  assert.equal(new URL(panelLinks('gmx', 'user@gmx.com').imap_setting!).hostname, 'support.gmx.com');
-  assert.equal(new URL(panelLinks('gmx', 'user@gmx.net').app_passwords!).hostname, 'hilfe.gmx.net');
-  assert.equal(new URL(panelLinks('web_de', 'user@web.de').app_passwords!).hostname, 'hilfe.web.de');
-  const box = detectFromAddress('user@mailbox.org')!;
-  assert.equal(new URL(panelLinks(box.kind, 'user@mailbox.org', box.settings).app_passwords!).hostname, 'kb.mailbox.org');
 });

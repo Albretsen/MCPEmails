@@ -185,9 +185,12 @@ gates key on different columns and the distinction matters:
 | outbound (`email_compose`, `draft`, `schedule`) | `send_approval_required` | the send is not held, so no envelope exists and `_meta.ui` is withheld at `tools/list` |
 | bulk (`email_delete`, `email_organize`) | `bulk_review_mode = 'plan'` | no plan is produced and `_meta.ui` is withheld at `tools/list` |
 
-`send_review_mode` is **not** a gate. It selects the wording of the pending-approval `message` (inline
-names the one-click `review_url`, dashboard points at the dashboard) and does not decide whether a card
-is offered: a held send returns the envelope under either mode. The failure direction matters: a
+`send_review_mode` decides whether a held send comes back **with** the envelope (`heldSendResult` in
+`index.ts`). Only `inline`, on screen **Review before sending** with **Show review card in chat** ticked,
+returns it. `dashboard` returns the pending-approval payload alone, and so does a failed read of the
+setting. `chat` (**Confirm in chat**) is not a hold: the send is refused with
+`chat_confirmation_required` until the same call comes back with its `confirmation` code
+(`chat-confirm.ts`). The failure direction matters: a
 wrongly-fired capability guess would
 divert a scripted integration into a plan it cannot execute, so it deletes nothing and silently lapses.
 
@@ -309,7 +312,9 @@ card shows a "view full message in dashboard" link (`ui/open-link`) in that case
 
 **A send that is held for approval returns the envelope directly.** This is the response
 `email_compose` (send / reply / forward), `draft` (send) and `schedule` (create) produce whenever
-`queueSendApproval` holds the request, i.e. whenever the sending inbox has `send_approval_required`.
+`queueSendApproval` holds the request and the inbox's `send_review_mode` is `inline` (§1, Gating). In every
+other mode the result is the pending-approval payload alone. A send is held when the inbox has
+`send_approval_required`, when the workspace recipient rule stops it, or when the fan-out brake does.
 
 ### Why it is not just the envelope
 
@@ -517,8 +522,9 @@ https://mcpemails.com/approvals/<approval_id>
 ```
 
 **No signed token, no secret.** A bare id is deliberate: a signed URL sitting in model context would itself
-be a bearer capability. Here the id is useless without an authenticated session and an owner/admin role, so
-it is safe for the model to hold. The card renders Approve as a button that calls `ui/open-link` with this
+be a bearer capability. Here the id is useless without an authenticated session of someone who may decide
+that send (a workspace owner or admin for a company mailbox, the mailbox owner alone for a private one:
+`apps/web/src/lib/approvals/access.ts`), so it is safe for the model to hold. The card renders Approve as a button that calls `ui/open-link` with this
 URL; `apps/web/app/approvals/[id]/` is a focused one-click review page reusing the existing
 `PATCH /api/approvals` logic.
 

@@ -48,8 +48,8 @@
       "p": "Velg IMAP / SMTP og skriv inn hele adressen, for eksempel hello@yourbusiness.co.uk, med postkassepassordet. Vertene <code>imap.stackmail.com</code> og <code>smtp.stackmail.com</code> er forhåndsutfylt med 993 og 465 og ble bekreftet via en direkte TLS-tilkobling."
     },
     {
-      "h": "Lim MCP-URL-en inn i AI-en din",
-      "p": "Lim https://mcpemails.com/api/mcp inn i Claude, Cursor eller ChatGPT, godkjenn, og agenten din har postkassen."
+      "h": "Test tilgangen",
+      "p": "Velg Any Mailbox i ChatGPT. I Claude legger du til https://mcpemails.com/api/mcp som en egendefinert kobling. Gi bare lesetilgang først, og spør hvilke innbokser som er tilgjengelige."
     }
   ],
   "gotchas": [

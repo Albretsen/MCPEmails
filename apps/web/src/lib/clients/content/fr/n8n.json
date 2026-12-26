@@ -31,11 +31,11 @@
   "setup": [
     {
       "h": "Créez un compte gratuit et connectez une boîte",
-      "p": "Inscrivez-vous sur mcpemails.com, sans carte bancaire, et connectez votre boîte dans Dashboard, Inboxes."
+      "p": "Inscrivez-vous sur mcpemails.com, sans carte bancaire, et connectez votre boîte dans Tableau de bord, Boîtes."
     },
     {
       "h": "Créez une clé API à portée limitée",
-      "p": "Dans Dashboard, API Keys, cliquez sur Create key. Donnez-lui le nom du workflow et cochez uniquement les autorisations nécessaires : <code>read:email</code>, <code>search:email</code>, <code>send:email</code>, <code>manage:folders</code>, <code>delete:email</code>, <code>manage:drafts</code>, <code>manage:contacts</code>, <code>schedule:email</code> et <code>manage:automations</code>. La clé se présente sous la forme <code>mcpe_</code> suivi de 64 caractères hexadécimaux et ne s'affiche qu'une fois : copiez-la avant de fermer la fenêtre."
+      "p": "Dans Tableau de bord, Clés API, cliquez sur Create key. Donnez-lui le nom du workflow et cochez uniquement les autorisations nécessaires : <code>read:email</code>, <code>search:email</code>, <code>send:email</code>, <code>manage:folders</code>, <code>delete:email</code>, <code>manage:drafts</code>, <code>manage:contacts</code>, <code>schedule:email</code> et <code>manage:automations</code>. La clé se présente sous la forme <code>mcpe_</code> suivi de 64 caractères hexadécimaux et ne s'affiche qu'une fois : copiez-la avant de fermer la fenêtre."
     },
     {
       "h": "Ajoutez le MCP Client Tool à votre AI Agent",
@@ -66,13 +66,13 @@
   ],
   "limits": [
     "Les requêtes sont limitées par clé dans des fenêtres par minute, par heure et par jour dimensionnées selon votre formule : une seule clé peut utiliser tout le plafond par minute de la formule, et plusieurs clés le partagent. Un workflow qui boucle sur de nombreux éléments doit respecter Retry-After et espacer ses appels.",
-    "Le serveur fonctionne uniquement en requête-réponse. Il n'y a ni webhooks ni événements déclenchés par le serveur, donc un nouveau message ne lance jamais un workflow de lui-même. Pour réagir au courrier entrant, démarrez le workflow avec un Schedule Trigger et demandez à l'agent de vérifier les messages non lus.",
+    "La connexion MCP fonctionne uniquement en requête-réponse, donc le MCP Client Tool ne lance jamais un workflow de lui-même. Avec Pro et Business, un webhook le peut : ajoutez un nœud déclencheur Webhook avec HTTP Method réglé sur POST, activez le workflow, puis enregistrez son URL de production (HTTPS, port 443 ou 8443) comme endpoint de webhook dans le tableau de bord MCPEmails. Le workflow démarre alors quand du courrier arrive, en général en deux minutes environ. La recette se trouve sur mcpemails.com/docs/api. Avec Free et Personal, démarrez le workflow avec un Schedule Trigger et demandez à l'agent de vérifier les messages non lus.",
     "Le courrier est récupéré en direct chez votre fournisseur à chaque appel et n'est jamais stocké. Seul le jeton OAuth ou le mot de passe d'application chiffré est conservé, donc un jeton révoqué ou un mot de passe de boîte modifié coupe l'accès immédiatement."
   ],
   "faq": [
     {
       "q": "Comment connecter l'e-mail à un AI Agent n8n ?",
-      "a": "Ajoutez un nœud MCP Client Tool sur l'entrée Tool de l'AI Agent. Réglez Endpoint sur https://mcpemails.com/api/mcp et Server Transport sur HTTP Streamable, choisissez Bearer Auth et collez une clé API de Dashboard, API Keys comme Bearer Token. L'agent dispose alors d'outils pour lire, rechercher, rédiger, envoyer, répondre, transférer, organiser et planifier des e-mails."
+      "a": "Ajoutez un nœud MCP Client Tool sur l'entrée Tool de l'AI Agent. Réglez Endpoint sur https://mcpemails.com/api/mcp et Server Transport sur HTTP Streamable, choisissez Bearer Auth et collez une clé API de Tableau de bord, Clés API comme Bearer Token. L'agent dispose alors d'outils pour lire, rechercher, rédiger, envoyer, répondre, transférer, organiser et planifier des e-mails."
     },
     {
       "q": "Puis-je appeler un outil e-mail sans AI Agent ?",
@@ -80,15 +80,15 @@
     },
     {
       "q": "Pourquoi Bearer Auth plutôt que l'identifiant MCP OAuth2 ?",
-      "a": "n8n propose aussi un identifiant MCP OAuth2. Ce guide utilise Bearer Auth parce que les autorisations d'une clé sont fixées à sa création et visibles dans votre tableau de bord, ce qui est plus simple à maîtriser pour un workflow qui tourne sans surveillance. Révoquer la clé dans Dashboard, API Keys arrête le workflow dès son appel suivant."
+      "a": "n8n propose aussi un identifiant MCP OAuth2. Ce guide utilise Bearer Auth parce que les autorisations d'une clé sont fixées à sa création et visibles dans votre tableau de bord, ce qui est plus simple à maîtriser pour un workflow qui tourne sans surveillance. Révoquer la clé dans Tableau de bord, Clés API arrête le workflow dès son appel suivant."
     },
     {
       "q": "Le workflow peut-il envoyer des e-mails sans que personne ne vérifie ?",
-      "a": "Seulement si vous l'y autorisez. L'envoi exige l'autorisation send:email : une clé sans cette autorisation ne peut rien envoyer du tout. Vous pouvez aussi activer la validation pour une boîte dans le tableau de bord : les envois, réponses, transferts, envois de brouillons et envois planifiés sont alors retenus, l'agent reçoit un résultat en attente, et un membre de l'espace de travail approuve ou rejette chacun d'eux avant que quoi que ce soit ne parte."
+      "a": "Seulement si vous l'y autorisez. L'envoi exige l'autorisation send:email : une clé sans cette autorisation ne peut rien envoyer du tout. Un propriétaire ou un administrateur de l'espace de travail peut aussi régler la Règle d’envoi de la boîte sur Vérifier avant l’envoi : les envois, réponses, transferts, envois de brouillons et envois planifiés sont alors retenus, l'agent reçoit un résultat en attente, et une personne connectée approuve ou rejette chacun d'eux avant que quoi que ce soit ne parte. Pour une boîte personnelle, cette personne est le propriétaire de la boîte ; pour une boîte d'entreprise, c'est un propriétaire ou un administrateur de l'espace de travail."
     },
     {
       "q": "Quelles boîtes un workflow n8n peut-il atteindre ?",
-      "a": "Outlook.com et Microsoft 365 via la connexion Microsoft, où un compte professionnel peut nécessiter qu'un administrateur informatique approuve l'application une fois ; Gmail, iCloud, Fastmail (ou en se connectant avec Fastmail), Yahoo, Zoho et Yandex avec un mot de passe d'application ; et toute autre boîte compatible IMAP et SMTP sur les ports standard. Avec plusieurs boîtes connectées, l'agent appelle inbox_list pour trouver l'identifiant de chacune, vous n'avez donc aucun UUID à coder en dur dans le workflow."
+      "a": "Outlook.com et Microsoft 365 via la connexion Microsoft, où un compte professionnel peut nécessiter qu'un administrateur informatique approuve l'application une fois ; Gmail, iCloud, Yahoo et Yandex avec un mot de passe d'application ; Fastmail et Zoho avec leur propre connexion ou un mot de passe d'application ; et toute autre boîte compatible IMAP et SMTP sur les ports standard. Avec plusieurs boîtes connectées, l'agent appelle inbox_list pour trouver l'identifiant de chacune, vous n'avez donc aucun UUID à coder en dur dans le workflow."
     },
     {
       "q": "Mes e-mails sont-ils stockés sur vos serveurs ?",

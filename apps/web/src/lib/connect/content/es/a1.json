@@ -43,8 +43,8 @@
       "p": "Elige IMAP / SMTP e introduce la dirección y la contraseña. El servidor <code>securemail.a1.net</code> ya viene rellenado en ambas direcciones, con 993 y SSL para IMAP y 587 y STARTTLS para SMTP, y se verificó con una conexión TLS real."
     },
     {
-      "h": "Pega la URL MCP en tu IA",
-      "p": "Pon https://mcpemails.com/api/mcp en Claude, Cursor o ChatGPT, autoriza, y tu agente tendrá la bandeja."
+      "h": "Prueba el acceso",
+      "p": "En ChatGPT, elige Any Mailbox. En Claude, añade https://mcpemails.com/api/mcp como conector personalizado. Empieza con acceso de solo lectura y pregunta qué buzones puede ver."
     }
   ],
   "gotchas": [

@@ -1,3 +1,5 @@
+import imapGuide from '@/lib/connect/imap-guide.json';
+import { ImapGuide, ImapLinks } from './ImapGuide';
 import { getTranslations } from 'next-intl/server';
 import { withReadingLang } from '@/i18n/reading-lang.mjs';
 import { Link } from '@/i18n/navigation';
@@ -157,6 +159,43 @@ export default async function ConnectProviderView({ air = false, locale, provide
     </section>
   ) : null;
 
+  // Pages whose readers can also use a built-in option (Outlook: Claude's
+  // add-in and its Microsoft 365 connector) set `routes`: a comparison table
+  // straight under the hero, because "how to connect Claude to Outlook" asks
+  // which way to take before it asks for steps.
+  const routes = content.routes ?? null;
+  const routesSection = routes && (
+    <section className="section" id="routes" style={{ paddingTop: 40, paddingBottom: air ? undefined : 0 }}>
+      <div className="container">
+        <h2 className="providers-h2">{routes.title}</h2>
+        <p className="providers-sub">{routes.intro}</p>
+        <div className="comparison-wrap connect-routes-wrap" role="region" aria-label={routes.title} tabIndex={0}>
+          <table className="comparison-tbl providers-conn-tbl connect-routes">
+            <thead>
+              <tr>
+                <th scope="col" className="feat-col" style={{ minWidth: 150, width: '18%' }}>{routes.colRoute}</th>
+                <th scope="col" style={{ minWidth: 170 }}>{routes.colPlans}</th>
+                <th scope="col" style={{ minWidth: 200 }}>{routes.colAccounts}</th>
+                <th scope="col" style={{ minWidth: 260 }}>{routes.colLimits}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {routes.rows.map((row) => (
+                <tr key={row.name}>
+                  <th scope="row" className="feat-name">{row.name}</th>
+                  <td className="tbl-val" data-label={routes.colPlans}>{row.plans}</td>
+                  <td className="tbl-val" data-label={routes.colAccounts}>{row.accounts}</td>
+                  <td className="tbl-val" data-label={routes.colLimits}>{row.limits}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        <p className="providers-sub" style={{ marginTop: 16 }}>{routes.note}</p>
+      </div>
+    </section>
+  );
+
   const method = (
     <div className="connect-callout">
       <MIcon name="lock" size={20} color="var(--cobalt-600)" />
@@ -202,6 +241,7 @@ export default async function ConnectProviderView({ air = false, locale, provide
     </section>
   );
 
+  const imap = provider.slug === 'imap' && Object.hasOwn(imapGuide, locale);
   const intro = (
     <>
       {air && <Link className="air-guide-back" href="/connect">← {t('hub.breadcrumb')}</Link>}
@@ -227,6 +267,7 @@ export default async function ConnectProviderView({ air = false, locale, provide
         {primaryAction}
         <Link className="btn btn-secondary btn-lg" href="/docs">{t('cta.secondary')}</Link>
       </div>
+      {imap && <ImapLinks locale={locale} />}
     </>
   );
 
@@ -253,6 +294,8 @@ export default async function ConnectProviderView({ air = false, locale, provide
       </section>
 
       {settingsTop && settingsSection}
+
+      {routesSection}
 
       <section className="section" style={{ paddingTop: 56, paddingBottom: 0 }}>
         <div className="container">
@@ -332,20 +375,12 @@ export default async function ConnectProviderView({ air = false, locale, provide
         </div>
       </section>
 
-      {/*
-        The exact endpoints. Generic IMAP succeeds only about a quarter of the
-        time and the recorded failures are people guessing at a port, so the
-        four values the connect form asks for are the most directly useful
-        thing on the page. The verification line under it is the part no
-        competing page has: these hosts were not copied from a directory, they
-        answered a TLS handshake under exactly this name on that date.
-      */}
       {!settingsTop && settingsSection}
 
       {!air && capabilities}
 
       <section className="section how" id="how" style={{ background: 'var(--bg-page)' }}>
-        <div className="container">
+        <div className={connectable && !air ? 'container connect-guide-setup' : 'container'}>
           <div className="section-head">
             <div className="eye-label">{t('how.eyebrow')}</div>
             <h2>{howToName}</h2>
@@ -471,6 +506,8 @@ export default async function ConnectProviderView({ air = false, locale, provide
           </div>
         </section>
       )}
+
+      {imap && <ImapGuide locale={locale} />}
 
       {/*
         Every mailbox the company runs on this host, on one agent. Only on
