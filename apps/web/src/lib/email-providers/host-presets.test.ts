@@ -505,6 +505,12 @@ test('MX names for Yahoo, AOL and Infomaniak custom domains find their provider'
   assert.equal(findMailHostPresetByMx('fwd1.porkbun.com'), null);
   assert.equal(findMailHostPresetByMx('mta-gw.infomaniak.ch')?.id, 'infomaniak');
   assert.equal(findMailHostPresetByMx('mail.register.it')?.id, 'register-it');
+  assert.equal(findMailHostPresetByMx('jp1-aspmx1.worksmobile.com')?.id, 'line-works');
+  assert.equal(findMailHostPresetByMx('hzmx01.mxmail.netease.com')?.id, 'netease-qiye');
+  // Rebel and Network Solutions share a mail platform with other brands.
+  assert.equal(findMailHostPresetByMx('mx002.rebel.xion.oxcs.net')?.id, 'rebel');
+  assert.equal(findMailHostPresetByMx('mx004.netsol.xion.oxcs.net')?.id, 'network-solutions');
+  assert.equal(findMailHostPresetByMx('mx001.mnic.xion.oxcs.net'), null);
 });
 
 test('findMxAccountHost only accepts a per-account ALL-INKL name', () => {

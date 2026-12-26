@@ -12,7 +12,8 @@
  *                               /api/onboarding/detect). The same table, then
  *                               the domain's MX (Microsoft 365, Google
  *                               Workspace), then autodiscover.ts (SRV, MX,
- *                               ISPDB, ISPDB on the MX base domain).
+ *                               ISPDB, ISPDB on the MX base domain, and last
+ *                               the domain's own mail servers).
  *
  * This file is client-safe; the server half is split out because
  * autodiscover.ts reaches node:dns through host-guard.ts.
@@ -23,6 +24,7 @@ import {
   prefillFromPreset,
   type MailHostPrefill,
 } from '../email-providers/host-presets.ts';
+import type { AutodiscoverSource } from '../email-providers/autodiscover.ts';
 import { isMicrosoftConsumerDomain } from '../email-providers/microsoft-accounts.ts';
 import { findStepZeroGuide } from '../email/connect-step-zero.ts';
 
@@ -33,7 +35,7 @@ export const INBOX_KINDS = [
 ] as const;
 export type InboxKind = (typeof INBOX_KINDS)[number];
 
-export type InboxDetectSource = 'table' | 'srv' | 'mx' | 'ispdb' | 'ispdb_mx' | 'none';
+export type InboxDetectSource = AutodiscoverSource | 'none';
 
 export interface InboxDetection {
   kind: InboxKind;

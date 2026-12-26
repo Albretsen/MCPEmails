@@ -98,11 +98,16 @@ export async function findCertHostAlias(
     cnames.push(current);
   }
   const ptr = (await settle(deps.reverse(address), [] as string[])).map(normalize);
-  const plainCertNames = certificateNames(cert).filter((name) => !name.startsWith('*.'));
+  const certNames = certificateNames(cert);
+  const plainCertNames = certNames.filter((name) => !name.startsWith('*.'));
+  // Some hosts name each customer's server after the domain, so a certificate
+  // for *.host.net means example-com.host.net (Dinahosting does this).
+  const ownLabels = [host.split('.').slice(1), host.split('.')].filter((labels) => labels.length > 1).map((labels) => labels.join('-'));
+  const namedAfterDomain = certNames.filter((name) => name.startsWith('*.')).flatMap((name) => ownLabels.map((label) => `${label}${name.slice(1)}`));
 
   const seen = new Set<string>([host]);
   const candidates: string[] = [];
-  for (const name of [...cnames, ...ptr, ...plainCertNames]) {
+  for (const name of [...cnames, ...ptr, ...plainCertNames, ...namedAfterDomain]) {
     if (!name || seen.has(name) || !/^[a-z0-9.-]+\.[a-z0-9-]+$/.test(name)) continue;
     seen.add(name);
     candidates.push(name);
