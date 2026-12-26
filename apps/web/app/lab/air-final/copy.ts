@@ -26,6 +26,7 @@ export const examples = [
 ];
 
 export const copy = {
+  eu: 'EU mailbox processing',
   title: 'Connect your inbox',
   emphasis: 'to your AI assistant.',
   body: 'Ask ChatGPT, Claude or Cursor to search Gmail, Outlook or IMAP and draft replies. Connect your calendar and contacts to plan meetings in the same chat.',

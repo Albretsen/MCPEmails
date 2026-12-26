@@ -87,6 +87,16 @@ body { margin: 0; }
   font-size: 13px; font-weight: 500; line-height: 1.4;
   letter-spacing: 0.06em; text-transform: uppercase; color: var(--brand);
 }
+.eu-badge {
+  display: inline-flex; align-items: center; gap: 8px; margin-bottom: 18px;
+  font-family: var(--font-sans); font-size: 13px; font-weight: 550; line-height: 1.4;
+  letter-spacing: -0.01em; color: var(--cobalt-700); text-decoration: none;
+  background: var(--cobalt-50); border: 1px solid rgba(37,71,229,0.18);
+  padding: 6px 12px 6px 10px; border-radius: 999px;
+}
+.eu-badge svg { flex: none; }
+.eu-badge:hover { border-color: var(--cobalt-600); }
+.eu-badge:focus-visible { outline: 2px solid var(--cobalt-600); outline-offset: 3px; }
 .hero-cta { margin-top: 28px; display: flex; gap: 10px; align-items: center; }
 .hero-meta {
   flex-wrap: wrap;

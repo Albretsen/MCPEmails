@@ -20,6 +20,7 @@
     "menuDialog": "Menu de navegação"
   },
   "hero": {
+    "euBadge": "E-mails processados na UE",
     "eyebrow": "Servidor MCP de e-mail hospedado",
     "lead": "Peça ao Claude, ChatGPT ou Cursor para pesquisar no Gmail, Outlook ou IMAP e preparar respostas. Conecte sua agenda e seus contatos para marcar reuniões na mesma conversa.",
     "ctaPrimary": "Conectar sua caixa de entrada",

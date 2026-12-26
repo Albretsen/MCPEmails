@@ -20,6 +20,7 @@
     "menuDialog": "Menu de navigation"
   },
   "hero": {
+    "euBadge": "E-mails traités dans l'UE",
     "eyebrow": "Serveur MCP e-mail hébergé",
     "lead": "Demandez à Claude, ChatGPT ou Cursor de chercher dans Gmail, Outlook ou IMAP et de préparer des réponses. Ajoutez votre agenda et vos contacts pour organiser vos réunions dans le même chat.",
     "ctaPrimary": "Connecter votre boîte de réception",

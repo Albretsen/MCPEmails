@@ -20,6 +20,7 @@
     "menuDialog": "탐색 메뉴"
   },
   "hero": {
+    "euBadge": "EU 내 메일 처리",
     "eyebrow": "호스팅형 이메일 MCP 서버",
     "title": "AI 어시스턴트에 <accent>내 메일함을 연결하세요.</accent>",
     "lead": "Claude, ChatGPT, Cursor에 Gmail, Outlook 또는 IMAP 메일 검색과 답장 초안 작성을 요청하세요. 캘린더와 연락처를 연결하면 같은 대화에서 회의 일정도 조율할 수 있습니다.",

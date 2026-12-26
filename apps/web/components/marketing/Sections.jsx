@@ -5,6 +5,7 @@ import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { useTranslations, useLocale } from 'next-intl';
 import { Link, usePathname } from '@/i18n/navigation';
 import { MBtn, MIcon } from '../MarketingPrimitives';
+import { EuFlag } from './EuFlag';
 import { CLIENT_LOGOS, MCP_CLIENT_BRANDS } from '../dashboard/clientLogos';
 import {
   REVIEWS, REVIEW_SOURCES, featuredReview, initialsOf, reviewsAreListed, reviewSummary,
@@ -169,6 +170,8 @@ export function HeroTextBlock({ onGetStarted }) {
   const signupHref = useSignupHref();
   return (
     <div>
+      {/* The card behind the link says what this covers and what it does not. */}
+      <Link className="eu-badge" href="/trust#region"><EuFlag/>{t('hero.euBadge')}</Link>
       {/* Include the product category in the accessible heading. */}
       <h1 className="h1" style={{ marginTop: 0 }}>
         <span className="h1-kicker">{t('hero.eyebrow')}</span>{' '}
