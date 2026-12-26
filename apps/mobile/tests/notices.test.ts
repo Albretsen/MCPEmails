@@ -88,3 +88,22 @@ test('every push text the server names is translated in the iOS app', () => {
   const [, many] = Object.entries(catalogs.flatMap(c => Object.entries(c)).find(([key]) => key.startsWith('%@'))!);
   for (const text of many[1] as readonly string[]) assert.equal(text.split('%@').length, 2);
 });
+
+test('every text of a held notification comes with it, in every language', () => {
+  const strings = readFileSync('scripts/ios-strings.cjs', 'utf8');
+  const code = ['NotificationService', 'NotificationViewController'].map(name => readFileSync(`notification-extension/${name}.swift`, 'utf8')).join('\n');
+  const texts = [...code.matchAll(/NSLocalizedString\("([^"]+)"/g), ...code.matchAll(/"(Expires [^"]+)"/g)].map(([, text]) => text);
+  assert.ok(texts.length > 25);
+  for (const text of texts) {
+    assert.ok(strings.includes(`'${text}'`), text);
+    assert.ok(strings.includes(`'${text}': [`) || catalogs.some(catalog => text in catalog), text);
+  }
+});
+
+test('a held notification names itself in the words the server knows', () => {
+  const server = readFileSync('../web/src/lib/mobile/notification-view.ts', 'utf8');
+  const view = readFileSync('notification-extension/NotificationService.swift', 'utf8');
+  const [header, version] = ['viewHeader', 'current'].map(name => new RegExp(`const ${name} = '([^']+)'`).exec(server)![1]);
+  assert.ok(view.includes(`let view = "${version}"`));
+  assert.ok(view.includes(`request.setValue(view, forHTTPHeaderField: "${header}")`));
+});

@@ -23,7 +23,10 @@ const permissions = {
 const shared = ['Review', 'No subject', 'Attachments', 'Approve', 'Approve & send', 'Approve schedule',
   '{name} wants to send an email', 'New request', 'Expires soon', 'To {value}', 'To {first} and {count} more',
   'An approval expires soon.', '%@ approvals expire soon.', 'A mailbox needs to be reconnected.',
-  'Reject', 'From', 'To', 'Cc', 'Bcc', 'Staging · No email will be sent'];
+  'Reject', 'From', 'To', 'Cc', 'Bcc', 'Staging · No email will be sent', 'The formatting can’t be shown here.',
+  'Check the sender before you approve',
+  'The sender failed DKIM or DMARC, so this mail may not be from who it says. Check it carefully before you approve.',
+  'The sender could not be verified, so this mail may not be from who it says. Check it before you approve.'];
 // The widget's own texts, and those it shares with the app.
 shared.push(...Object.keys(require('../src/i18n/launch.ts').default), 'Attention', 'All caught up',
   'Friday’s design review', 'Paper samples', 'Expires in less than a minute', 'Expires in {count} min', 'Expires in {count} h',
