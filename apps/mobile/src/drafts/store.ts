@@ -488,9 +488,11 @@ export function createDrafts(request: Request, workspaceId: string, now = Date.n
     sendable(row: Listed): 'sent' | 'held' | undefined {
       const failed = state.sends.get(keyOf(row))?.result;
       const draft = copy(row);
-      if (!row.to.length || doubtful(row) || draft && (!draft.canSend || !!draft.replyTo.length || !!doubt(draft)) ||
+      // What this person may do with it doesn't depend on its words, which can have been typed just now.
+      const read = shelf.get(keyOf(row))?.draft;
+      if (!row.to.length || doubtful(row) || read && !read.canSend || draft && (!!draft.replyTo.length || !!doubt(draft)) ||
         failed && !(failed.status === 'refused' && failed.reason === 'unavailable')) return;
-      return draft?.held ? 'held' : 'sent';
+      return read?.held ? 'held' : 'sent';
     },
     last,
     /**

@@ -69,8 +69,9 @@ function useAct() {
     const go = () => { outbox[what](rows.map(draft => ({ draft }))); return true; };
     if (!verifyDecisions) return go();
     let done = false;
-    const label = what === 'discard' ? t('Discard') : store.sendable(rows[0]) === 'held' ? t('Ask for approval') : t('Send');
-    await verify(rows.length > 1 ? label + ' · ' + t('{count} selected', { count: rows.length }) : label, async () => done = go());
+    const count = rows.length;
+    await verify(what === 'discard' ? count > 1 ? t('Discard {count}', { count }) : t('Discard')
+      : store.sendable(rows[0]) === 'held' ? t('Ask for approval') : count > 1 ? t('Send {count}', { count }) : t('Send'), async () => done = go());
     return done;
   };
   return { act, busy, error };

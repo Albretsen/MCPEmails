@@ -962,6 +962,13 @@ test('a swipe sends only what its row says, and anything else has to be opened',
   const can = () => d.store.get().drafts!.map(d.store.sendable);
   // The fifth wasn't read ahead: it is read before it is sent.
   assert.deepEqual(can(), ['sent', 'held', undefined, undefined, 'sent', undefined, undefined]);
+  // Typed just now: the words are others, and who decides about them is the same.
+  for (const [n, may] of [[1, { held: true }], [2, { canSend: false }]] as const) {
+    const editing = d.outbox.text(rows[n], like(rows[n], may))!;
+    editing.type(next => ({ ...next, summary: 'Mine' }));
+    d.outbox.leave(editing);
+  }
+  assert.deepEqual(listOf(d.store.get())!.map(d.store.sendable).slice(0, 3), ['sent', 'held', undefined]);
   // Refused for a reason that somebody has to read.
   d.outbox.send([{ draft: rows[0] }]);
   await d.pass(times.open);
