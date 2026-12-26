@@ -42,7 +42,7 @@ A changed Vercel variable needs a new build, and the ignore step skips a build w
    - `20261217183000_prepare_eu_dispatch.sql`
 
    Each is all or nothing. A second run raises an error and changes nothing; if only the repair was missed, run only the repair.
-3. **Routing PR.** Merge, wait for green, then deploy every function from `main`: `attachment-extract` first, then `mcp-server`, `mcp-inbox`, `client-api`, `system-notify`, `synthetic-monitor`, `outlook-token-refresh`. Check that production behaves as before.
+3. **Routing PR.** Merge, wait for green, then deploy every function from `main`: `attachment-extract` first, then `mcp-server`, `mcp-automations`, `mcp-inbox`, `client-api`, `system-notify`, `synthetic-monitor`, `outlook-token-refresh`. Check that production behaves as before.
 4. **Supabase `route`.** `supabase secrets set MCP_EU_ROUTING=route`. Look for `eu_region_misconfigured`; there must be none.
 5. **Web and client.** Set both Vercel switches and merge the region PR in the same sitting. Verify:
    - `curl -s -o /dev/null -D - -X POST https://mcpemails.com/api/mcp -H 'content-type: application/json' -d '{}'` shows `x-sb-edge-region: eu-central-1`.
