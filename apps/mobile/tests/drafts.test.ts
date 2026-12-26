@@ -924,7 +924,7 @@ test('a refused send is back in the list with what happened, and the card opens 
   await d.pass(times.open);
   assert.deepEqual(d.list(), ['d1', 'd2', 'd3']);
   assert.equal(rowStatus(d.store.get().sends.get(keyOf(first))?.result, d.store.doubtful(first))?.text, 'Not sent');
-  assert.deepEqual([...d.card(), d.undo.get()!.unsure], ['S1', 'Not sent. Reconnect this mailbox, then try again.', 'failed', undefined]);
+  assert.deepEqual(d.card(), ['S1', 'Not sent. Reconnect this mailbox, then try again.', 'failed']);
   d.undo.get()!.open!();
   assert.deepEqual([d.seen.opened, d.seen.felt], [['d1'], [false]]);
   // Its page says it, so the card goes.
@@ -937,7 +937,7 @@ test('a send nobody can confirm is called neither sent nor not sent, and isn’t
   const [first] = d.store.get().drafts!;
   d.outbox.send([{ draft: first }]);
   await d.pass(times.open);
-  assert.deepEqual([...d.card(), d.undo.get()!.unsure], ['S1', unsure(), 'failed', true]);
+  assert.deepEqual(d.card(), ['S1', unsure(), 'failed']);
   assert.doesNotMatch(unsure(), /^(Sent|Not sent)/);
   assert.equal(rowStatus(d.store.get().sends.get(keyOf(first))?.result, d.store.doubtful(first))?.text, 'Not confirmed as sent');
   assert.deepEqual([d.list(), d.ops('send')], [['d1', 'd2', 'd3'], ['send d1 v1']]);
