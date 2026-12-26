@@ -31,7 +31,7 @@ export function Loading() {
   useEffect(() => { frames.setActive(visible && !calm); }, [frames, visible, calm]);
   const at = useDerivedValue(() => ({
     ...pose({ ...still, mode: 'load', shift: READY, age: 1000 + clock.value }, width, 0, calm), words: 0,
-  }), [width, calm]);
+  }));
   return <View accessible accessibilityRole="progressbar" accessibilityLabel={t('Loading')} accessibilityState={{ busy: true }} style={s.page}>
     {/* As wide as the screen, whatever the margins of the page: the thread comes in from the edge. An answer that comes at once shows nothing. */}
     <Animated.View entering={FadeIn.delay(150).duration(250)} pointerEvents="none" style={{ width, height: HEIGHT }}>

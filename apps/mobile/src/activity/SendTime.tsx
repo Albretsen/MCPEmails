@@ -1,6 +1,6 @@
 import DateTimePicker, { DateTimePickerAndroid } from '@react-native-community/datetimepicker';
 import { useEffect, useState } from 'react';
-import { AppState, Platform, StyleSheet, Text, View } from 'react-native';
+import { AppState, Platform, StyleSheet, View } from 'react-native';
 import { initialWindowMetrics, SafeAreaProvider } from 'react-native-safe-area-context';
 import { useAttention } from '../attention/theme';
 import { clock, shortDate } from '../i18n/dates.ts';
@@ -10,6 +10,7 @@ import { ErrorText, rounded } from '../ui/Air';
 import { Modal } from '../ui/Modal';
 import { Question, type AboutEmail } from '../ui/Question';
 import { useNow } from '../ui/useNow';
+import { Sentence } from '../ui/Words';
 import { scheduleIssue } from './timeline.ts';
 
 /** When an email goes out. `original`: the time it has now, which is not a choice. */
@@ -43,7 +44,7 @@ export function SendTime({ email, text, value, original, action, gone, choose, c
         { label: action, id: 'activity-save-time', kind: 'main', disabled: gone || !!issue, press: () => choose(at) },
         { label: t('Cancel'), id: 'activity-close-time', kind: 'quiet', press: close },
       ]} above={gone ? <ErrorText message={t('This email just changed. Close this to see how it is now.')} />
-        : issue && <Text accessibilityLiveRegion="polite" style={[s.issue, { color: air.muted }]}>{issue}</Text>}>
+        : issue && <Sentence accessibilityLiveRegion="polite" style={[s.issue, { color: air.muted }]}>{issue}</Sentence>}>
         <View style={[s.time, { backgroundColor: air.page }]}>
           {(['date', 'time'] as const).map(mode => {
             const title = mode === 'date' ? t('Date') : t('Time');

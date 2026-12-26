@@ -1,5 +1,5 @@
 import { useFocusEffect } from '@react-navigation/native';
-import { useCallback, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { tomorrowAtNine } from '../approval/scheduleUtils';
 import { useVerification } from '../approval/useVerification';
 import { moment } from '../i18n/dates.ts';
@@ -9,7 +9,7 @@ import { activityEntry, canFinishRecovery, offers } from '../settings/recovery';
 import { Exit } from '../ui/Exit';
 import type { RowAction } from '../ui/RowActions';
 import { titleAndReason, undo } from '../ui/undo.ts';
-import { after, changes } from './changes.ts';
+import { after, changes, sameTime } from './changes.ts';
 import { SendTime } from './SendTime';
 import { needsTime, subjectOf } from './timeline.ts';
 
@@ -56,7 +56,14 @@ export function useManage(props: Manage, own = false): { actions: (entry: Activi
   const latest = useRef({ ...props, verify });
   useLayoutEffect(() => { latest.current = { ...props, verify }; });
   const [timing, setTiming] = useState<{ entry: ActivityEntry; operation: 'renew' | 'reschedule' }>();
-  const close = useCallback(() => setTiming(undefined), []);
+  /** The card of a time chosen a moment ago. Its Undo doesn't run out while another one is chosen in its place. */
+  const held = useRef<number>(undefined);
+  const release = useCallback(() => {
+    if (held.current !== undefined) undo.hold(held.current, false);
+    held.current = undefined;
+  }, []);
+  useEffect(() => release, [release]);
+  const close = useCallback(() => { setTiming(undefined); release(); }, [release]);
 
   /** False: it didn't happen, and nothing on the screen moves. */
   const start = useCallback(async (entry: ActivityEntry, action: Operation, sendAt?: string) => {
@@ -69,11 +76,17 @@ export function useManage(props: Manage, own = false): { actions: (entry: Activi
       // Two things about the same email: the last one counts, unless the server is already being told of the first.
       const made = changes.of(entry);
       if (made && (made.card === undefined || !undo.undo(made.card))) return false;
+      const was = made?.was ?? entry;
       const change = after(command);
       const [now, refused, unanswered] = words(command);
+      // Back at the time it had before the first one: taking that back was all there is to do.
+      if (made && sameTime(was, command)) {
+        undo.tell({ title: subjectOf(entry), message: now, about: id });
+        return true;
+      }
       const open = () => follow(entry);
       const card = undo.offer({ title: subjectOf(entry), message: now, about: id, undo: () => changes.drop(entry), commit: async () => {
-        changes.set(entry, change);
+        changes.set(was, change);
         const done = await act(command);
         changes.drop(entry);
         if (done) return { message: now, open: action === 'renew' ? open : undefined };
@@ -82,7 +95,7 @@ export function useManage(props: Manage, own = false): { actions: (entry: Activi
         // The page itself shows where the email is now.
         return { message: message === refused && action !== 'renew' ? titleAndReason(refused)[0] : message, failed: true };
       } });
-      changes.set(entry, change, card);
+      changes.set(was, change, card);
       // Asking again sends nothing, so there is nothing to take back. A send that is about to leave can't wait for a card.
       const leaving = entry.status === 'scheduled' && !!entry.sendAt && Date.parse(entry.sendAt) < Date.now() + 60_000;
       if (action === 'renew' || leaving) void undo.flush();
@@ -98,10 +111,13 @@ export function useManage(props: Manage, own = false): { actions: (entry: Activi
   const actions = useMemo(() => (entry: ActivityEntry) => offers(data, entry).map((operation): Offered => ({
     ...faces[operation], id: operation, operation,
     press: () => {
-      if (operation === 'reschedule' || (operation === 'renew' && needsTime(entry))) setTiming({ entry, operation });
-      else return start(entry, operation);
+      if (operation !== 'reschedule' && !(operation === 'renew' && needsTime(entry))) return start(entry, operation);
+      release();
+      held.current = changes.of(entry)?.card;
+      if (held.current !== undefined) undo.hold(held.current, true);
+      setTiming({ entry, operation });
     },
-  })), [data, start]);
+  })), [data, release, start]);
 
   const { entry, operation } = timing ?? {};
   const known = entry && activityEntry(data, entry);
@@ -111,5 +127,5 @@ export function useManage(props: Manage, own = false): { actions: (entry: Activi
     text={operation === 'renew' ? t('The send time has passed, so choose a new one. Nothing is sent until the email is approved.') : undefined}
     value={ahead ? new Date(entry.sendAt!).toISOString() : tomorrowAtNine()} original={entry.sendAt}
     gone={known?.version !== entry.version || !offers(data, known).includes(operation)}
-    choose={sendAt => { close(); void start(entry, operation, sendAt); }} />}</Exit> };
+    choose={sendAt => { setTiming(undefined); void start(entry, operation, sendAt).finally(release); }} />}</Exit> };
 }

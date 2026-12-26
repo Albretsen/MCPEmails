@@ -19,7 +19,7 @@ import { breakable, iconScale, LARGE } from '../ui/scale.ts';
 import { Touch } from '../ui/Touch';
 import { undo } from '../ui/undo.ts';
 import { useFresh } from '../ui/useFresh';
-import { Words } from '../ui/Words';
+import { Sentence, Words } from '../ui/Words';
 import type { Automation, Detail, Item, Run } from './contract.ts';
 import { AutomationsProvider, useAutomations, useStoppedAutomations, useWeb } from './Provider';
 import { asSwitched, needsFix, type Opened } from './store.ts';
@@ -121,9 +121,9 @@ export function Automations({ open, header }: {
           ? t('Ask your assistant to set one up, or create one on the web.') : t('Ask a workspace owner or admin to create one.'))}
         problem={web.failed ? t('Couldn’t open this page. Check your connection and try again.') : undefined}
         action={canManage ? { id: 'automations-create', label: t('Create on the web'), busy: web.opening, press: () => void web.open() } : undefined} />}
-    ListFooterComponent={automations?.length ? <Text style={[s.note, { color: air.muted, marginTop: 9, marginLeft: 4 }]}>
+    ListFooterComponent={automations?.length ? <Sentence style={[s.note, { color: air.muted, marginTop: 9, marginLeft: 4 }]}>
       {canManage ? t('Create and edit in your assistant or on the web.') : t('Only workspace owners and admins can turn automations on or off.')}
-    </Text> : undefined}
+    </Sentence> : undefined}
     renderSectionHeader={({ section }) => <SectionHeading apart title={section.title} />}
     renderItem={({ item, index, section }) => <AutomationRow row={item} first={!index} last={index === section.data.length - 1}
       canManage={canManage} open={() => open(item.id)} />} />;

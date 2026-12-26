@@ -167,23 +167,38 @@ export function limitProblem(draft: Recipients & { title: string; summary: strin
 // Jose finds José, and half a Korean syllable the whole one.
 const plain = (text: string) => text.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 
+// Worked out once for each person. There can be thousands in the phone's contacts, and every key goes through all of them.
+const known = new WeakMap<Entry, { email: string; name: string; valid: boolean }>();
+function termsOf(entry: Entry) {
+  let terms = known.get(entry);
+  if (!terms) {
+    const email = entry.address.toLowerCase();
+    known.set(entry, terms = { email, name: plain(entry.name), valid: validEmail(email) });
+  }
+  return terms;
+}
+
 /** Three people at most. `sources`: lists of them, the most likely first. In each, a name or address that starts with the query goes first. */
 export function suggestions(sources: Entry[][], query: string, used: string[]) {
   const term = plain(query.trim());
   const seen = new Set(used.map(address => address.toLowerCase()));
   const matches: Entry[] = [];
+  /** True once there are enough. */
+  function take(entry: Entry, email: string) {
+    if (!seen.has(email)) matches.push(entry);
+    seen.add(email);
+    return matches.length === 3;
+  }
   for (const entries of sources) {
-    for (const start of [true, false]) {
-      for (const entry of entries) {
-        const email = entry.address.toLowerCase();
-        if (seen.has(email) || !validEmail(email)) continue;
-        const name = plain(entry.name);
-        if (!(start ? email.startsWith(term) || (' ' + name).includes(' ' + term) : email.includes(term) || name.includes(term))) continue;
-        matches.push(entry);
-        seen.add(email);
-        if (matches.length === 3) return matches;
-      }
+    const later: Entry[] = [];
+    for (const entry of entries) {
+      const { email, name, valid } = termsOf(entry);
+      if (!valid || seen.has(email)) continue;
+      if (email.startsWith(term) || (' ' + name).includes(' ' + term)) {
+        if (take(entry, email)) return matches;
+      } else if (email.includes(term) || name.includes(term)) later.push(entry);
     }
+    for (const entry of later) if (take(entry, termsOf(entry).email)) return matches;
   }
   return matches;
 }

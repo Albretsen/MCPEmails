@@ -10,7 +10,7 @@ import { margin, PAGE } from '../ui/bars.ts';
 import type { MailStatus } from '../ui/MailRow';
 import { PageScroll } from '../ui/PageScroll';
 import { growth, iconScale } from '../ui/scale.ts';
-import { Words } from '../ui/Words';
+import { Sentence, useEvenLines, Words } from '../ui/Words';
 import { usePullRefresh } from './usePullRefresh';
 
 type Symbol = SymbolViewProps['name'];
@@ -58,6 +58,8 @@ export function RowError({ message }: { message: string }) {
 
 // Beyond this a title pushes the page it names out of sight.
 export const titleGrows = 1.6;
+/** For the line above a title, so it stays the smaller one. */
+export const aboveTitle = 2;
 
 /** The title of a pushed page, when it is in the page itself. */
 export function PageTitle({ title, selectable, style }: { title: string; selectable?: boolean; style?: TextStyle }) {
@@ -91,7 +93,7 @@ export function Section({ children, label, note, action }: { action?: ReactNode;
         </Fragment>
       ))}
     </View>
-    {note && <Text style={[s.note, { color: air.muted }]}>{note}</Text>}
+    {note && <Sentence style={[s.note, { color: air.muted }]}>{note}</Sentence>}
   </View>;
 }
 
@@ -108,6 +110,7 @@ type RowProps = {
 export function Row({ title, detail, value, status, lines, clip, icon, onPress, selected, end, id, disabled, tone = 'ink' }: RowProps) {
   const air = useAttention();
   const { fontScale } = useWindowDimensions();
+  const even = useEvenLines();
   // The margins, the icon, and at the end an arrow, or a switch at the widest.
   const beside = 72 + (icon ? 28 * iconScale(fontScale) + 12 : 0) + (end || selected ? 76 : 36);
   // Beside large text there is no room for it.
@@ -120,7 +123,7 @@ export function Row({ title, detail, value, status, lines, clip, icon, onPress, 
     <View style={rowStyles.copy}>
       <Words beside={beside} style={[rowStyles.name, { color: disabled ? air.muted : air[tone] }]}>{title}</Words>
       {detail && <Words beside={beside} numberOfLines={clip ? 1 : undefined} ellipsizeMode="middle"
-        style={[rowStyles.detail, { color: air.muted }, lines ? { minHeight: Math.ceil(lines * rowStyles.detail.lineHeight * fontScale) + 1 } : undefined]}>{detail}</Words>}
+        style={[rowStyles.detail, { color: air.muted }, lines ? { minHeight: Math.ceil(lines * rowStyles.detail.lineHeight * fontScale) + 1 } : undefined]}>{clip ? detail : even(detail, rowStyles.detail.fontSize)}</Words>}
       {status && <Words beside={beside} style={[rowStyles.detail, s.status, { color: air[status.tone] }]}>{status.text}</Words>}
       {below && now}
     </View>

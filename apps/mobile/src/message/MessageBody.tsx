@@ -1,5 +1,5 @@
 import { type ComponentRef, useEffect, useLayoutEffect, useMemo, useReducer, useRef, useState } from 'react';
-import { AccessibilityInfo, ActivityIndicator, Platform, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { AccessibilityInfo, ActivityIndicator, Platform, StyleSheet, useWindowDimensions, View } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { useInlineControls } from '../approval/ReviewControls';
 import { feedback, useAttention } from '../attention/theme';
@@ -7,7 +7,7 @@ import { useReducedMotion } from '../ui/Motion';
 import { iconScale } from '../ui/scale.ts';
 import { SymbolView } from '../ui/Symbol';
 import { Touch, space } from '../ui/Touch';
-import { Words } from '../ui/Words';
+import { Sentence, Words } from '../ui/Words';
 import { leftOut, page } from './document.ts';
 import { exchange, offer, start } from './exchange.ts';
 import type { Formatted, LoadFormatted } from './formatted.ts';
@@ -105,7 +105,7 @@ function Both({ text, load, version }: { text: string; load?: LoadFormatted; ver
         onLink={({ nativeEvent }) => { const link = drawn?.links[nativeEvent.index]; if (link) follow(link, nativeEvent.action); }}
         onReady={({ nativeEvent }) => { setHeight(nativeEvent.height); step(calm() ? 'early' : 'late'); }}
         onFail={() => step('failed')} />
-      {looks && formatted && leftOut(formatted).map(line => <Text key={line} style={[s.note, { color: air.muted }]}>{line}</Text>)}
+      {looks && formatted && leftOut(formatted).map(line => <Sentence key={line} style={[s.note, { color: air.muted }]}>{line}</Sentence>)}
       {looks && !!formatted?.after && <MessageText text={formatted.after} />}
     </Animated.View>}
   </View>;
