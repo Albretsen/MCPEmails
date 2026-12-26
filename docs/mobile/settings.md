@@ -62,6 +62,15 @@ The app's editor stays open with the typed text after every refused or unanswere
 
 Deploy `mcp-server` before the web app: until then saving such an edit fails and changes nothing.
 
+### When it expires and who asks
+
+Two fields beside the draft of an approval, never inside it: builds 11 and 14 refuse unknown keys there. Both are also in the answer to a tapped notification.
+
+- `expiresAt`: when the request stops waiting. Left out when it never does. From that moment it is gone from `attention` and stands in `activity` as `expired`, whether or not a job has marked it, and the event stream says `changed`.
+- `assistant`: who asks, one line of at most 60 characters. An automation gives its own name, a key somebody made by hand the name they gave it, and a connected assistant the name on the consent screen (`apps/web/src/lib/oauth/client-identity.ts`). A vendor gets its plain name, such as Claude, only when every address registered for the connection is that vendor's. A revoked key keeps its name. Left out when nothing is known, and for an email sent from the web client. `apps/web/src/lib/mobile/assistants.ts` finds all names of an answer with one query, and a failed one only costs the names.
+
+Entries in Activity carry `assistant` too. A send has it from its request.
+
 ### No-approval rules
 
 `POST /api/mobile/allow` (`apps/web/src/lib/mobile/allow.ts`) offers and saves one of the dashboard's no-approval rules from a held automation forward, and lists, pauses, resumes and removes them. The phone sends the approval it showed and the version of the offer. Recipients, automation and inbox come from the stored request. The approval is always decided first through the ordinary route. The rule is then saved by `no_approval_rule_from_forward`, which locks the automation, refuses unless it is still exactly what the person was shown, and saves in the same transaction. Repeating a request finds the first one's rule. Until that migration is applied nothing is offered. Writes run as the person's own session.
