@@ -50,6 +50,7 @@ import { developmentEntry } from './src/ui/registration';
 import { undo } from './src/ui/undo';
 import { Opening, OpeningClock } from './src/ui/Opening';
 import { Session } from './src/ui/Session';
+import { SwipeRoot } from './src/ui/SwipeRoot';
 
 type Auth = ReturnType<typeof useAuth>;
 
@@ -528,6 +529,7 @@ export default function App() {
   return (
     <GestureHandlerRootView style={{ flex: 1 }}><SafeAreaProvider>
       <StatusBar style="auto" />
+      <SwipeRoot />
       <ReducedMotion.Provider value={reducedMotion}>
         <DepartingSky.Provider value={departure}>
           <View style={{ flex: 1 }} importantForAccessibility={behind ? 'no-hide-descendants' : 'auto'}><OpeningClock><EntryPoint /></OpeningClock></View>

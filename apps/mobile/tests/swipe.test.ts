@@ -1,5 +1,6 @@
 /// <reference types="node" />
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { BUTTON, follow, icon, letGo, line, past } from '../src/ui/swipe.ts';
 
@@ -65,4 +66,10 @@ test('the icon grows into its button, waits there, and goes along once letting g
   assert.equal(icon(200, 1, BUTTON).at, 200 - BUTTON / 2);
   // A button that stands open is where the icon was: pressing it doesn't make it jump.
   assert.equal(icon(BUTTON, 1, BUTTON).at, BUTTON / 2);
+});
+
+test('a gesture is in the root from the start, so a swipe never opens the row as well', () => {
+  const app = readFileSync(new URL('../App.tsx', import.meta.url), 'utf8');
+  // Inside the root of the gestures, and not behind anything that can be hidden or comes later.
+  assert.match(app, /<GestureHandlerRootView style=\{\{ flex: 1 \}\}><SafeAreaProvider>\s*<StatusBar style="auto" \/>\s*<SwipeRoot \/>/);
 });
