@@ -77,6 +77,7 @@ test('a switch moves at once, and taps while it is being saved become one more c
   const before = first.notifications;
   const { shown, save, app } = phone();
   await settle();
+  const other = shown()[1];
   assert.equal(save([first.id], { notifications: { enabled: false } }), true);
   assert.equal(shown()[0].enabled, false);
   assert.equal(app.account.mailboxes[0].notifications.enabled, true);
@@ -84,12 +85,13 @@ test('a switch moves at once, and taps while it is being saved become one more c
   save([first.id], { notifications: { payloadMode: 'rich' } });
   save([first.id], { notifications: { enabled: true } });
   const all = { enabled: true, payloadMode: 'rich', ...quiet };
-  assert.deepEqual(shown()[0], { ...all, name: 'Alex' });
+  // In the inbox it was made for, and in no other.
+  assert.deepEqual(shown(), [{ ...all, name: 'Alex' }, other]);
   await settle();
   assert.deepEqual(server.writes, [[first.id, { ...before, enabled: false }], [first.id, all]]);
   assert.deepEqual(first.notifications, all);
   // Nothing moved on the screen when the server had it.
-  assert.deepEqual(shown()[0], { ...all, name: 'Alex' });
+  assert.deepEqual(shown(), [{ ...all, name: 'Alex' }, other]);
 });
 
 test('without a connection it stays as it was chosen, also after the app was closed, and is saved when there is one', async () => {
@@ -233,10 +235,11 @@ test('what can’t be saved is not chosen: hours that are no period, an inbox th
 test('a name is saved the way the server writes it, next to everything else about its inbox', async () => {
   const { server, first, phone } = office();
   const { save, shown, back, tick, app } = phone();
+  const other = shown()[1];
   server.online = false;
   save([first.id], { name: '  Alex \n <Studio>  ' });
   save([first.id], { notifications: { enabled: false } });
-  assert.deepEqual([shown()[0].name, shown()[0].enabled], ['Alex Studio', false]);
+  assert.deepEqual([shown()[0].name, shown()[0].enabled, shown()[1]], ['Alex Studio', false, other]);
   await settle();
   server.online = true;
   app.stale = true;

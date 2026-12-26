@@ -262,8 +262,27 @@ test('a message to us that was half written is in its form, unless another one w
   }
 });
 
+const place = (tab: string): Place => ({ workspace, at: Date.now(), values: { pages: { index: 0, routes: [{ name: 'Tabs', state: { index: 0, routes: [{ name: tab }] } }] } } });
+
+test('the first screen waits for what the phone has of the workspace, and for where somebody was', async () => {
+  const device = phone();
+  for (const was of [undefined, place('Drafts')]) {
+    await device.before((shelf, store) => { shelf.set('copy/data', account()); store.shelf(owner, '').set(placeKey, was); });
+    const { store, shelf } = device.start();
+    // With a place to go back to, the workspace was read already. So what it waits for is that place.
+    if (was) await shelf().ready;
+    const answer = device.slow();
+    let shown = false;
+    const opening = open(store, owner, person, workspace).then(() => { shown = true; });
+    await settle();
+    assert.equal(shown, false);
+    await answer();
+    await opening;
+    assert.deepEqual([shelf().get('copy/data'), store.shelf(owner, '').get(placeKey)], [account(), was]);
+  }
+});
+
 test('a place that comes too late is not gone back to, and never replaces where somebody is now', async () => {
-  const place = (tab: string): Place => ({ workspace, at: Date.now(), values: { pages: { index: 0, routes: [{ name: 'Tabs', state: { index: 0, routes: [{ name: tab }] } }] } } });
   const device = phone();
   const before = () => device.before((shelf, store) => { shelf.set('copy/data', account()); store.shelf(owner, '').set(placeKey, place('Drafts')); });
   await before();

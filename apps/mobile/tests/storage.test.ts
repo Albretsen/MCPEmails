@@ -44,6 +44,13 @@ function phone() {
   };
   return {
     files, log, faults, secret: () => secret, setSecret: (value: string | null) => { secret = value; }, wait: (ms: number) => { time += ms; },
+    /** Other text of the same length inside a file, locked with the key of this phone. */
+    async rewrite(name: string, was: string, is: string) {
+      const { key } = JSON.parse(secret!);
+      const inside = Buffer.from(await device.cipher.open(files.get(name)!, key)).toString('latin1');
+      assert.ok(inside.includes(was) && was.length === is.length);
+      files.set(name, await device.cipher.lock(Buffer.from(inside.replace(was, is), 'latin1'), key));
+    },
     start(limit?: number) {
       const timers = new Map<number, () => void>();
       let next = 0;
@@ -204,7 +211,7 @@ test('another account finds nothing, and what was there is gone', async () => {
   assert.deepEqual(back.all(''), []);
 });
 
-test('a file from somebody else, another workspace or another version is thrown away', async () => {
+test('a file that stands where another one was is thrown away, and so is one that the app didn’t write', async () => {
   const device = phone();
   const app = device.start();
   app.shelf(me, 'w').set('typed/draft/a', 'Mine');
@@ -218,6 +225,24 @@ test('a file from somebody else, another workspace or another version is thrown 
   await again.ready;
   assert.deepEqual(again.all(''), []);
   assert.deepEqual([...device.files.keys()], [other]);
+});
+
+test('the right name and the right key are not enough: a file says itself whose it is and who wrote it', async () => {
+  async function kept(was: string, is: string) {
+    const device = phone();
+    const app = device.start();
+    app.shelf(me, 'w').set('typed/draft/a', 'Mine');
+    await app.flush();
+    await device.rewrite([...device.files.keys()][0], was, is);
+    const again = device.start().shelf(me, 'w');
+    await again.ready;
+    return [again.all(''), device.files.size];
+  }
+  assert.deepEqual(await kept('Mine', 'Mice'), [['Mice'], 1]);
+  assert.deepEqual(await kept(me, 'staging:robin'), [[], 0]);
+  assert.deepEqual(await kept('"set":"w"', '"set":"v"'), [[], 0]);
+  assert.deepEqual(await kept('"v":1', '"v":2'), [[], 0]);
+  assert.deepEqual(await kept('"key"', '"kee"'), [[], 0]);
 });
 
 test('without the right key nothing can be read, and nothing is left', async () => {
