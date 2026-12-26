@@ -5,6 +5,7 @@ import { t } from '../i18n/index.ts';
 import { parseAhead, parseDiscarded, parseListing, parseReading, parseReply, parseSaving, parseSending,
   type Cause, type Discarded, type Failed, type Listed, type Opened, type Reading, type Ref, type Saving, type Sending } from './contract.ts';
 import { sendProblem } from './words.ts';
+import { readFormatted } from '../message/formatted.ts';
 
 /**
  * Why a send that was turned away before the mailbox was asked certainly didn't happen.
@@ -53,7 +54,7 @@ export type DraftStore = ReturnType<typeof createDrafts>;
 
 export const keyOf = ({ mailboxId, id }: Ref) => mailboxId + '\n' + id;
 // Longer than the server waits for the mailbox, so its answer always comes first.
-const patience = { list: 65000, open: 50000, read: 45000, save: 95000, send: 90000, discard: 105000 };
+const patience = { list: 65000, open: 50000, read: 45000, look: 45000, save: 95000, send: 90000, discard: 105000 };
 const empty: Omit<State, 'sends' | 'notices'> = { drafts: undefined, failed: [], cursor: null, query: '', refreshing: false, stale: false, loadingMore: false, moreFailed: false };
 /** Coming back to the list within this time doesn't ask every mailbox again. */
 export const fresh = 60000;
@@ -381,6 +382,8 @@ export function createDrafts(request: Request, workspaceId: string, now = Date.n
     refresh, more, search, read, save, edit, send, discard,
     /** The draft as it was last read, to show while it is read again. A send or a save still names its version, so an old copy can't be acted on. */
     peek: (ref: Ref) => sending.has(keyOf(ref)) ? undefined : shelf.get(keyOf(ref))?.draft,
+    /** How exactly this version looks to who gets it. */
+    look: async ({ mailboxId, id, version }: Opened) => readFormatted((await call('look', { mailboxId, id, version })).formatted),
     /** When the app opens or comes back. A mailbox without drafts is not contacted for this. */
     preload() { if (!state.query && now() - readAt > ageing) void refresh(false); },
     /** When the list comes into view. */

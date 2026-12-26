@@ -69,11 +69,11 @@ export function OpeningReview({ status, preview, dismiss, onScroll }: {
           title={title} detail={reason} action={dismiss && { label: t('Close'), id: 'close-opening-review', press: dismiss }} />}
         {/* Nothing until the draft is known: a guess at its shape would jump when the real one arrives. */}
         {waiting && preview && <>
-          <DraftHeading assistant={t('Review')} title={preview.draft.title} reserveEdit={preview.editable} busy
+          <DraftHeading assistant={t('Review')} title={preview.draft.title} reserveEdit={preview.editable} noEdit={preview.noEdit || undefined} busy
             time={moment(preview.createdAt)} />
           <SenderWarning reason={preview.senderWarning} />
           {preview.forward && !preview.noDelivery && <OriginalView />}
-          <DraftCard draft={preview.draft} files={preview.files} />
+          <DraftCard draft={preview.draft} formatted={preview.formatted || undefined} files={preview.files} />
         </>}
         {waiting && slow && <Text accessibilityLiveRegion="polite" style={{ color: air.body, fontSize: 16 }}>
           {preview ? t('You can read the draft while we check whether it still needs a decision.') : t('This is taking longer than usual. Still checking for the latest draft…')}

@@ -2,6 +2,7 @@ import { encodedSize, type Upload } from '../approval/attachmentProtocol.ts';
 import { WorkspaceUnavailable } from '../auth/accountTransport.ts';
 import type { AppData, ApprovalChange, ActivityCommand, AttentionItem, ActivityEntry, NotificationPreferences } from '../settings/contract.ts';
 import { sampleRequest } from '../drafts/sample.ts';
+import { forwarded, lookOf, messages } from './messageSample.ts';
 import type { Options } from '../auth/fixtureClient.ts';
 import type { BatchChange } from '../settings/batch.ts';
 import type { HeldSample } from './model.ts';
@@ -117,7 +118,15 @@ const items = (): Record<HeldSample, AttentionItem[]> => ({
     request(2, 'Approving fails', 'Hi Maya,\n\nThis one can’t be approved.', { edit: { body: 'Hi Maya,\n\nThis one can’t be approved.' } }),
   ].map((item, index) => index ? item : { ...item, draft: { ...item.draft!, cc: ['sam@example.com', 'maya@example.com'] } }),
   'held-list': longList(),
+  'held-message': messageList(),
   'held-activity': [request(8, 'Re: Frame sizes', 'Hi Maya,\n\nThe frames are 50 by 70 cm.', { edit: { body: 'Hi Maya,\n\nThe frames are 50 by 70 cm.', signature, fixed: ['to', 'subject'] } })],
+});
+
+/** What an email can hold, and every reason why there is no Edit. */
+const messageList = (): AttentionItem[] => messages.map(({ subject, body, to = ['maya@example.com'], cc = [], look, noEdit, forward }, i) => {
+  const item = request(200 + i, subject, body, { createdAt: ago(i * 7 + 2), recipients: to, assistant: 'Claude', forward, noEdit, formatted: !!look || undefined,
+    ...(noEdit === 'mailbox' ? { mailboxId: others[1].id } : {}), edit: noEdit ? undefined : { body } });
+  return { ...item, draft: { ...item.draft!, to, cc, editable: false } };
 });
 
 function rewrite(item: AttentionItem, body: string): AttentionItem {
@@ -157,7 +166,7 @@ export function heldRequest(sample: HeldSample, delay = 500, place?: Place & { w
   const preferences: NotificationPreferences = { enabled: false, payloadMode: 'private', quietStart: null, quietEnd: null, quietTimezone: null };
   const data: AppData = {
     user: { id: sampleUser, email }, workspaceId, workspaceName: 'Sample', chatEnabled: true, canWrite: true, noDelivery: false,
-    mailboxes: [{ id: mailboxId, email, status: 'active' }, ...(sample === 'held-list' ? others : [])]
+    mailboxes: [{ id: mailboxId, email, status: 'active' }, ...(sample === 'held-list' || sample === 'held-message' ? others : [])]
       .map(box => ({ ...box, provider: 'gmail', canEdit: true, policy: 'dashboard', notifications: preferences })),
     attention: place ? place.attention : items()[sample],
     ...(place ? { workspaceName: place.name, workspaces: place.workspaces } : {}),
@@ -238,6 +247,8 @@ export function heldRequest(sample: HeldSample, delay = 500, place?: Place & { w
     }
     if (path === '/drafts') return { user: data.user, ...await drafts(path, options as never) as object };
     await wait(delay);
+    if (path === '/original') return { user: data.user, workspaceId, original: forwarded };
+    if (path === '/formatted') return { user: data.user, workspaceId, formatted: await lookOf(data.attention.find(row => row.id === (body as { id: string }).id)!, delay * 12) };
     if (path === '/settings/approval') { decide(body as ApprovalChange); changed(); }
     else if (path === '/settings/approvals') {
       const { action, items } = body as BatchChange;

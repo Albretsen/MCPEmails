@@ -15,9 +15,10 @@ const original = { status: 'ok', moved: false, from_name: 'Ann', from_email: 'an
 nodeMock.module('@/lib/mobile/auth', { namedExports: { MobileError, mobileContext: async () => ({ userId: 'u', workspaceId: 'w', fixture }) } });
 nodeMock.module('@/lib/mobile/deployment', { namedExports: { managedMobileReady: () => true } });
 nodeMock.module('@/lib/rate-limit', { namedExports: { checkRateLimit: async () => limited } });
+let rich: { html: string; text: string } | undefined;
 nodeMock.module('@/lib/mobile/approvals', { namedExports: { loadRevision: async () => {
   if (refused) throw new MobileError(refused);
-  return { row: { id: 'stored-id', operation } };
+  return { row: { id: 'stored-id', operation }, item: { draft: { body: 'Hi Maya' } }, rich };
 } } });
 nodeMock.module('@/lib/deploy/mail-edge', { namedExports: {
   mailEdgeHeaders: (key: string) => ({ Authorization: 'Bearer ' + key }),
@@ -32,6 +33,7 @@ process.env.NEXT_PUBLIC_SUPABASE_URL = 'https://db.example';
 process.env.SUPABASE_SERVICE_ROLE_KEY = 'service';
 nodeMock.module('../settings/handler', { namedExports: { readBody: (request: Request) => request.json() } });
 const { POST } = await import('./route');
+const { POST: look } = await import('../formatted/route');
 
 const body = { id: 'a', mailboxId: 'b', createdAt: 'c', revision: 1, workspaceId: 'w' };
 const send = (value: object = body) => POST(new Request('https://mcpemails.com/api/mobile/original', { method: 'POST', body: JSON.stringify(value) }));
@@ -96,4 +98,31 @@ test('a file is asked for only by its place and name, in a request that may be r
   operation = 'draft_send';
   assert.equal((await send()).status, 400);
   assert.equal(read.length, 0);
+});
+
+// The same doors in front of the formatted version of any held email.
+const show = (value: object = body) => look(new Request('https://mcpemails.com/api/mobile/formatted', { method: 'POST', body: JSON.stringify(value) }));
+
+test('how an email looks is answered only for exactly the version on the screen', async () => {
+  rich = { html: '<p>Hi <b>Maya</b></p>', text: 'Hi Maya' };
+  assert.equal((await show({ ...body, extra: 1 })).status, 400);
+  assert.equal((await show({ ...body, revision: undefined })).status, 400);
+  assert.equal((await show({ ...body, workspaceId: 'other' })).status, 409);
+  fixture = true;
+  assert.equal((await show()).status, 403);
+  fixture = false;
+  limited = true;
+  assert.equal((await show()).status, 429);
+  limited = false;
+  for (refused of [403, 409, 503]) assert.deepEqual([(await show()).status, await (await show()).json()], [refused, {}]);
+  refused = 0;
+});
+
+test('the formatted version is never cached, and null when the text is all there is', async () => {
+  const response = await show();
+  assert.equal(response.headers.get('cache-control'), 'private, no-store');
+  assert.deepEqual(await response.json(), { user: { id: 'u' }, workspaceId: 'w', formatted: {
+    html: '<p>Hi <b>Maya</b></p>', links: [], colors: false, remote: 0, missing: 0, before: '', after: '' } });
+  for (rich of [undefined, { html: '<p>Hi Maya</p>', text: 'Hi Maya' }, { html: '<b>Hi Sam</b>', text: 'Hi Sam' }])
+    assert.equal((await (await show()).json()).formatted, null);
 });

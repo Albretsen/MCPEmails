@@ -7,6 +7,10 @@ import { previewMatches } from '../src/approval/attachmentProtocol.ts';
 import { approvalEdit, approvedMessage, canAct, checkDraft, confirmed, requestShown, reviewDraft, sameEdit, saveEdit, unsaved, type Editing } from '../src/settings/approval.ts';
 import { attentionGroups, rowActs } from '../src/settings/attentionRows.ts';
 import { batchChange } from '../src/settings/batch.ts';
+import { noEdit } from '../src/approval/noEdit.ts';
+import { page } from '../src/message/document.ts';
+import { loadFormatted } from '../src/message/formatted.ts';
+import { linkCard } from '../src/message/links.ts';
 import { createSettingsClient } from '../src/settings/client.ts';
 import { canRecover, recovered } from '../src/settings/recovery.ts';
 import { workspaceOptions, workspaceVisit } from '../src/settings/workspace.ts';
@@ -23,7 +27,8 @@ test('every held sample passes the checks of the real screens', async () => {
     const { request, stop } = heldRequest(name, 0);
     const data = await createSettingsClient(request).load();
     assert.equal(data.user.id, sampleUser);
-    assert.ok(data.attention.every(item => item.kind !== 'approval' || item.edit && item.draft));
+    // A person can edit it, or is told why not.
+    assert.ok(data.attention.every(item => item.kind !== 'approval' || item.draft && (item.edit ? !item.noEdit : noEdit(item.noEdit))));
     stop();
   }
 });
@@ -44,6 +49,29 @@ test('the long list has every kind of row, and what is decided there leaves it',
   stop();
   assert.deepEqual(outcomes, ['done', 'done', 'failed']);
   assert.equal(after.attention.length, data.attention.length - 2);
+});
+
+test('the message samples have every reason without Edit, and show how each email looks', async () => {
+  const { request, stop } = heldRequest('held-message', 0);
+  const data = await createSettingsClient(request).load();
+  assert.deepEqual([...new Set(data.attention.flatMap(item => item.noEdit ?? []))].sort(), ['draft', 'formatting', 'forward', 'mailbox', 'requester']);
+  assert.ok(data.attention.some(item => item.recipients.length > 5));
+  const scope = { userId: sampleUser, workspaceId: data.workspaceId };
+  const looks = data.attention.filter(item => item.formatted);
+  assert.ok(looks.length >= 5 && looks.every(item => item.noEdit));
+  for (const item of looks) {
+    const load = () => loadFormatted(request as Request, scope, item, signal);
+    if (/fails/.test(item.subject)) await assert.rejects(load());
+    const formatted = (await load())!;
+    const { html, links } = page(formatted, { dark: true, scale: 1, ink: '#fff', body: '#ddd', blue: '#99f', line: '#333', wash: '#222', error: '#f99' });
+    assert.ok([...html.matchAll(/href="([^"]*)"/g)].every(([, href]) => links[Number(/^link:(\d+)$/.exec(href)?.[1])]), item.subject);
+    // Every word of the text is in it, and the other way round.
+    const words = (text: string) => text.replace(/[\s•[\]]+/g, ' ').trim();
+    const shown = html.replace(/^[\s\S]*<main>|<\/main>[\s\S]*$/g, '').replace(/<a [^>]*href="link:(\d+)"[^>]*>(.*?)<\/a>(?: <span class="place">[^<]*<\/span>)?/g, (_, index, said) =>
+      said + (links[index].text === linkCard(links[index]).copy || !/^https?:/.test(links[index].href) ? '' : ` (${links[index].href})`));
+    assert.equal(words(shown.replace(/<[^>]*>/g, ' ')).replace(/ (?=[.,)])/g, ''), words(item.draft!.body).replace(/ (?=[.,)])/g, ''), item.subject);
+  }
+  stop();
 });
 
 test('the activity sample has every outcome of a send', async () => {

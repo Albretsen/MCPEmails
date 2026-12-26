@@ -5,6 +5,7 @@ import { FileRows } from '../files/FileRows';
 import { fileSize } from '../files/size.ts';
 import { useFiles } from '../files/useFiles';
 import { dateLocale, t } from '../i18n/index';
+import { MessageText } from '../message/MessageText';
 import { longOriginal, unread, whyUnread, type Original } from '../settings/original';
 import { Row, Section } from '../settings/Rows';
 import { SymbolView } from '../ui/Symbol';
@@ -88,10 +89,10 @@ export function OriginalView({ view }: { view?: Original }) {
           // One file opens at once. The rows also say how far it is, and what went wrong.
           onPress={files.length ? () => { setExpanded(true); if (files.length === 1) void open(files[0]); } : undefined} />}
       {line}
-      <Text testID={read && 'original-preview'} selectable={!!read} numberOfLines={expanded ? undefined : LINES}
-        style={{ marginHorizontal: space[16], marginVertical: space[16], fontSize: 16, lineHeight: LINE,
-          // Real lines come out a fraction taller than their line height.
-          minHeight: Math.ceil(LINES * LINE * fontScale) + 1, color: air.ink }}>{read?.preview.trim() || BLANK}</Text>
+      {/* Real lines come out a fraction taller than their line height. */}
+      <View style={{ margin: space[16], minHeight: Math.ceil(LINES * LINE * fontScale) + 1 }}>
+        {read && <MessageText id="original-preview" text={read.preview.trim()} size={16} line={LINE} lines={expanded ? 0 : LINES} />}
+      </View>
     </View>
   </Section></View>;
 }
