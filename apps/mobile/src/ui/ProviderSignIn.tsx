@@ -1,6 +1,6 @@
 import { t } from '../i18n/index.ts';
 import { SymbolView } from './Symbol';
-import { Touch, space } from './Touch';
+import { dimmed, Touch, space } from './Touch';
 import { useIsFocused, useNavigation } from '@react-navigation/native';
 import { useState } from 'react';
 import { ActivityIndicator, Image, Platform, StyleSheet, Text, View } from 'react-native';
@@ -10,7 +10,7 @@ import { providerAction, testSignInAction } from './registration';
 import { recordStep } from '../journey/events';
 import { JourneyChoice } from '../journey/JourneyChoice';
 import { isHosted } from '../auth/deployment';
-import { Action, ErrorText, Page, rounded, useAir } from './Air';
+import { Action, buttonShape, ErrorText, Page, rounded, useAir } from './Air';
 import { haptic } from './haptics';
 import { Policies } from './Policies';
 import { SKY_PAGE } from './skyLayout.ts';
@@ -167,7 +167,7 @@ export function ProviderSignIn({
             {(testLogin || auth?.methods?.email) && (
               <Touch accessibilityRole="button" accessibilityLabel={t("Sign in with password")} testID="password-sign-in"
                 disabled={busy || (!testLogin && (!auth || !openPassword))}
-                style={[styles.password, { backgroundColor: air.dark ? '#ffffff1c' : '#ffffffd9' }, busy && styles.disabled]}
+                style={[styles.password, { backgroundColor: air.dark ? '#ffffff1c' : '#ffffffd9' }, busy && dimmed]}
                 onPress={testLogin ?? (() => { auth?.clearError(); openPassword?.(); })}>
                 <SymbolView name={{ ios: 'key', android: 'key' }} size={19} tintColor={air.blue} />
                 <Words beside={124} page={SKY_PAGE} style={[styles.link, { color: air.blue }]}>{t("Sign in with password")}</Words>
@@ -175,7 +175,7 @@ export function ProviderSignIn({
             )}
             {canRegister && openRegistration && (
               <Touch accessibilityRole="button" accessibilityLabel={t("Create account")} testID="sign-in-register"
-                disabled={busy} style={[styles.inline, busy && styles.disabled]} onPress={openRegistration}>
+                disabled={busy} style={[styles.inline, busy && dimmed]} onPress={openRegistration}>
                 <Text style={[styles.context, { color: air.body }]}>{t("New here?")}{' '}
                   <Text style={{ fontWeight: '600', color: air.blue }}>{t("Create account")}</Text>
                 </Text>
@@ -186,12 +186,12 @@ export function ProviderSignIn({
             {(showWelcome || openHelp) && (
               <View style={styles.examples}>
                 {showWelcome && <Touch accessibilityRole="button" accessibilityLabel={t("Explore examples")} testID="explore-examples"
-                  disabled={busy} style={[styles.inline, busy && styles.disabled]} onPress={showWelcome}>
+                  disabled={busy} style={[styles.inline, busy && dimmed]} onPress={showWelcome}>
                   <SymbolView name={{ ios: 'play.circle', android: 'play_circle' }} size={18} tintColor={air.blue} />
                   <Words beside={84} page={SKY_PAGE} style={[styles.link, { fontSize: 15, color: air.blue }]}>{t("Explore examples")}</Words>
                 </Touch>}
                 {openHelp && <Touch accessibilityRole="button" accessibilityLabel={t('Help')} testID="sign-in-help"
-                  disabled={busy} style={[styles.inline, busy && styles.disabled]} onPress={openHelp}>
+                  disabled={busy} style={[styles.inline, busy && dimmed]} onPress={openHelp}>
                   <SymbolView name={{ ios: 'questionmark.circle', android: 'help' }} size={18} tintColor={air.blue} />
                   <Words beside={84} page={SKY_PAGE} style={[styles.link, { fontSize: 15, color: air.blue }]}>{t('Help')}</Words>
                 </Touch>}
@@ -209,12 +209,10 @@ export function ProviderSignIn({
 
 const styles = StyleSheet.create({
   signIn: { flexGrow: 1 },
-  password: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, minHeight: 52,
-    borderRadius: 32, paddingHorizontal: 18, paddingVertical: 12, marginTop: 6 },
+  password: { ...buttonShape, gap: 8, paddingHorizontal: 18, marginTop: 6 },
   inline: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 7, minHeight: 44 },
   link: { fontSize: 16, fontWeight: '600', textAlign: 'center', flexShrink: 1 },
   examples: { marginTop: 'auto', paddingTop: 12, flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', columnGap: 24 },
-  disabled: { opacity: .56 },
   promise: { fontSize: 17, lineHeight: 24, textAlign: 'center' },
   actions: { gap: space[12], paddingTop: space[32] },
   registration: { paddingTop: space[20], gap: space[12] },

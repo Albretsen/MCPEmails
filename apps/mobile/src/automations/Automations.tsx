@@ -14,7 +14,7 @@ import { ErrorText } from '../ui/Air';
 import { Centered, LoadProblem } from '../ui/LoadProblem';
 import { useRetry } from '../ui/useRetry';
 import { SymbolView, type SymbolViewProps } from '../ui/Symbol';
-import { Chevron, JoinedCard, rowStyles } from '../ui/JoinedCard';
+import { Chevron, JoinedCard, Leaves, rowStyles } from '../ui/JoinedCard';
 import { breakable, iconScale, LARGE } from '../ui/scale.ts';
 import { Touch } from '../ui/Touch';
 import { undo } from '../ui/undo.ts';
@@ -165,7 +165,7 @@ function Fix({ row, canManage, reconnect, web }: { row: Detail; canManage: boole
     detail={t('Sign in to {email} again', { email })} icon={<Step value={1} />} />
     : need === 'ask' ? <Row title={t('Reconnect inbox')} detail={t('Ask a workspace owner or admin to reconnect this inbox.')} icon={<Step value={1} />} />
       : need === 'reconnected' ? <Row title={t('Inbox reconnected')} detail={email} icon={<Step value={1} done />} />
-        : need === 'web' ? <Row id="automation-fix-web" title={t('Edit on the web')} tone="blue" disabled={web.opening} onPress={() => void web.open()}
+        : need === 'web' ? <Row id="automation-fix-web" title={t('Edit on the web')} tone="blue" disabled={web.opening} end={<Leaves />} onPress={() => void web.open()}
           detail={canManage ? t('Change it, then come back here') : t('Ask a workspace owner or admin to change it.')} icon={<Step value={1} />} /> : null;
   const second = row.state === 'stopped' && <Row id="automation-turn-on" title={t('Turn the automation on')} icon={<Step value={first ? 2 : 1} />}
     disabled={blocked || !canManage}
@@ -245,7 +245,7 @@ export function AutomationDetail({ id, openRun, openAttention, reconnect, back, 
     <Section label={t('What it does')}>
       <Facts row={row} canManage={canManage} />
       <Row id="automation-web" title={canManage ? t('Edit on the web') : t('See it on the web')} tone="blue" disabled={web.opening}
-        end={<SymbolView name={{ ios: 'arrow.up.right', android: 'open_in_new' }} size={17} tintColor={air.blue} />} onPress={() => void web.open()} />
+        end={<Leaves />} onPress={() => void web.open()} />
     </Section>
     <ErrorText message={web.failed ? t('Couldn’t open this page. Check your connection and try again.') : null} />
     <History id={id} page={page} openRun={openRun} />

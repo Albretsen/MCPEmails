@@ -65,7 +65,6 @@ export default {
   "None": ["Ingen","Ninguno","Aucune","无","Keine","Nenhum","なし","Nessuno","없음"],
   "Approve": ["Godkjenn","Aprobar","Approuver","批准","Freigeben","Aprovar","承認","Approva","승인"],
   "Preview only · No email will be sent": ["Forhåndsvisning · Ingen e-post sendes","Vista previa · No se enviará correo","Aperçu · Aucun e-mail ne sera envoyé","仅预览 · 不会发送邮件","Vorschau · Kein Versand","Prévia · Nenhum e-mail será enviado","プレビューのみ · 送信されません","Anteprima · Nessuna email verrà inviata","미리보기 · 이메일이 발송되지 않습니다"],
-  "Confirm rejection": ["Bekreft avvisning","Confirmar rechazo","Confirmer le refus","确认拒绝","Ablehnung bestätigen","Confirmar rejeição","却下を確定","Conferma rifiuto","거부 확인"],
   "Check the email": ["Sjekk e-posten","Comprueba el correo","Vérifiez l’e-mail","检查邮件","E-Mail prüfen","Verifique o e-mail","メールを確認","Controlla l’email","이메일을 확인하세요"],
   "Read-only access": ["Bare lesetilgang","Acceso de solo lectura","Accès en lecture seule","只读访问","Nur-Lese-Zugriff","Acesso somente leitura","読み取り専用アクセス","Accesso in sola lettura","읽기 전용 접근"],
   "Edited": ["Redigert","Editado","Modifié","已编辑","Bearbeitet","Editado","編集済み","Modificata","편집됨"],

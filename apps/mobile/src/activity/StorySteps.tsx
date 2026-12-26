@@ -7,18 +7,19 @@ import { SymbolView, type SymbolViewProps } from '../ui/Symbol';
 import { Words } from '../ui/Words';
 import type { State, Step } from './timeline.ts';
 
+/** The one of the button that leads there, wherever there is one. */
 const icons: Record<Step['state'], SymbolViewProps['name']> = {
   asked: { ios: 'envelope', android: 'mail' },
   again: { ios: 'arrow.clockwise', android: 'refresh' },
   approved: { ios: 'checkmark.circle', android: 'check_circle' },
-  rejected: { ios: 'minus.circle', android: 'remove_circle' },
+  rejected: { ios: 'xmark.circle', android: 'cancel' },
   expired: { ios: 'hourglass', android: 'hourglass_empty' },
   scheduled: { ios: 'clock', android: 'schedule' },
   sending: { ios: 'arrow.up.circle', android: 'arrow_circle_up' },
   sent: { ios: 'paperplane.fill', android: 'send' },
   failed: { ios: 'exclamationmark.triangle.fill', android: 'warning' },
   unconfirmed: { ios: 'questionmark.circle', android: 'help' },
-  cancelled: { ios: 'xmark.circle', android: 'cancel' },
+  cancelled: { ios: 'calendar.badge.minus', android: 'event_busy' },
 };
 
 /** Where an email is now, above its subject. */

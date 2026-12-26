@@ -13,6 +13,7 @@ import { installedVersion } from '../settings/version.ts';
 import { Action, ErrorOutline, ErrorText } from '../ui/Air';
 import { margin } from '../ui/bars.ts';
 import { Field } from '../ui/Field';
+import { Leaves } from '../ui/JoinedCard';
 import { Touch, space } from '../ui/Touch';
 import { findArticle, helpArticles, helpCenter, type Shortcut } from './articles.ts';
 import { deviceDetails, messageLimit, supportForm, topics, type FormError, type Send, type Topic } from './form.ts';
@@ -34,7 +35,7 @@ function WebHelp({ note }: { note?: string }) {
   const [failed, setFailed] = useState(false);
   return <Section note={note}>
     <Row id="help-web" title={t('Open the full help center')} detail={t('More guides, in your browser')}
-      icon={<Mark name={{ ios: 'arrow.up.right', android: 'open_in_new' }} />}
+      icon={<Mark name={{ ios: 'globe', android: 'language' }} />} end={<Leaves />}
       onPress={() => {
         setFailed(false);
         void present(helpCenter, 'external').catch(() => setFailed(true));

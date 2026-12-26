@@ -32,6 +32,11 @@ export function Chevron() {
   return <SymbolView name={{ ios: 'chevron.right', android: 'chevron_right' }} size={15} tintColor={useAttention().muted} />;
 }
 
+/** At the end of a row that opens the phone's browser, where another one has the arrow above. */
+export function Leaves() {
+  return <SymbolView name={{ ios: 'arrow.up.right', android: 'open_in_new' }} size={16} tintColor={useAttention().muted} />;
+}
+
 /** The same in every row: of a list, and of a section. */
 export const rowStyles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: space[12], paddingHorizontal: space[16], paddingVertical: 14 },

@@ -28,7 +28,7 @@ const faces: Record<Operation, Pick<Offered, 'label' | 'short' | 'icon' | 'kind'
   renew: { label: t('Ask for approval again'), short: t('Ask again'), icon: again, kind: 'main' },
   retry: { label: t('Try again'), icon: again, kind: 'main' },
   reschedule: { label: t('Change time'), icon: { ios: 'calendar', android: 'calendar_today' } },
-  cancel: { label: t('Cancel send'), icon: { ios: 'xmark.circle', android: 'cancel' }, kind: 'destructive' },
+  cancel: { label: t('Cancel send'), icon: { ios: 'calendar.badge.minus', android: 'event_busy' }, kind: 'destructive' },
 };
 /** What the card says: at once, when it wasn't possible any more, and when nobody answered. */
 function words({ action, sendAt }: ActivityCommand) {
