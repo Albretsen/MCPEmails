@@ -1,7 +1,7 @@
 import { DarkTheme, DefaultTheme, NavigationContainer } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { useState } from 'react';
-import { typed, UnsavedProvider } from '../approval/unsaved';
+import { UnsavedProvider } from '../approval/unsaved';
 import { useAttention } from '../attention/theme';
 import { t } from '../i18n/index.ts';
 import { SystemTabs, Tab, TabPane } from '../navigation/TabBar';
@@ -10,6 +10,7 @@ import type { TabRoutes } from '../navigation/tabs';
 import { ReviewHeader } from '../notifications/OpeningReview';
 import { sampleSettings } from '../settings/presentation';
 import { Page } from '../settings/Rows';
+import { createStore } from '../storage/store.ts';
 import { useReducedMotion } from '../ui/Motion';
 import type { Ref } from './contract.ts';
 import { DraftNotice } from './DraftNotice';
@@ -21,6 +22,7 @@ import { sampleRequest } from './sample.ts';
 import { createDrafts } from './store.ts';
 
 const Stack = createNativeStackNavigator<{ Tabs: undefined; Draft: Ref }>();
+const typed = createStore().shelf('sample', '');
 
 /** The Drafts tab with sample data, for a development build without an account. */
 export function DraftsPreview({ scenario, exit }: { scenario: DraftScenario; exit: () => void }) {
@@ -33,7 +35,7 @@ export function DraftsPreview({ scenario, exit }: { scenario: DraftScenario; exi
   const theme = air.dark ? DarkTheme : DefaultTheme;
   const empty = (name: keyof TabRoutes) => <TabPane><Page>{header(name)}</Page></TabPane>;
   // Typed text is still there when the link is opened again, as after a lock.
-  return <UnsavedProvider value={typed.for('sample')}><DraftsStore store={store} verifyDecisions={false}>
+  return <UnsavedProvider value={typed}><DraftsStore store={store} verifyDecisions={false}>
     <NavigationContainer initialState={{ routes: [{ name: 'Tabs', state: { index: 1, routes:
       [{ name: 'Attention' }, { name: 'Drafts' }, { name: 'Automations' }, { name: 'Activity' }] } }] }}
       theme={{ ...theme, colors: { ...theme.colors, background: air.page, card: air.page, primary: air.blue } }}>

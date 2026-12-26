@@ -20,7 +20,7 @@ import { Centered, LoadProblem } from '../ui/LoadProblem';
 import { SymbolView } from '../ui/Symbol';
 import { Touch } from '../ui/Touch';
 import { type allowClient, approvalKey } from './allow';
-import { approvedMessage, checkDraft, requestShown, reviewDraft, sameRequest, saveEdit } from './approval';
+import { approvedMessage, checkDraft, requestKey, requestShown, reviewDraft, sameRequest, saveEdit } from './approval';
 import type { AppData } from './contract';
 import type { Routes } from './Dashboard';
 import { ItemIcon } from './Feed';
@@ -34,7 +34,6 @@ type Request = { item: AppData['attention'][0]; box: AppData['mailboxes'][0] };
 /** Text typed for a request that waits for approval. `item` is the version the editor opened with, `base` the one the next save is about. */
 export type RequestTyping = Request & { base: Request['item'] } & Pick<Typed, 'next'>;
 const onServer = (item: Request['item']) => (name: string) => !!item.draft?.attachments?.some(file => file.name === name);
-const requestKey = ({ id, createdAt, mailboxId }: { id: string; createdAt: string; mailboxId: string }) => 'request/' + JSON.stringify([id, createdAt, mailboxId]);
 
 type Props = NativeStackScreenProps<Routes, 'Request'> & {
   auth: ReturnType<typeof useAuth>;

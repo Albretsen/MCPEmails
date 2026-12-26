@@ -31,13 +31,15 @@ export const sessionRequest = (request: Request) => sessions.get(request) ?? req
  * workspace answers. The first one shown is then `shown` and named from there
  * on: the default can change, and an open app must not move with it.
  */
-export function workspaceVisit(request: Request, chosen: string | undefined, lost: () => void, shown?: (id: string) => void) {
+export function workspaceVisit(request: Request, chosen: string | undefined, lost: (id: string) => void, shown?: (id: string) => void,
+  /** Every whole answer about this workspace, for the next time the app opens. */
+  keep?: (data: AppData) => void) {
   let live = true;
   let id = chosen;
   function leave() {
     if (!live) return;
     live = false;
-    lost();
+    lost(id!);
   }
   const bound: Request = async <T>(path: string, options?: Parameters<Request>[1]) => {
     if (!live) throw new Error('Workspace changed');
@@ -62,6 +64,7 @@ export function workspaceVisit(request: Request, chosen: string | undefined, los
       if (id && result.workspaceId !== id) throw new Error('Workspace changed');
       if (!id) { id = result.workspaceId; shown?.(id); }
     }
+    if (keep && isAppData(result) && result.workspaceId === id) keep(result);
     return result;
   };
   sessions.set(bound, sessionRequest(request));

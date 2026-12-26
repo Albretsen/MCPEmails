@@ -1,0 +1,88 @@
+import { within, type Memory } from '../approval/memory.ts';
+import type { Ref } from '../drafts/contract.ts';
+import { keyOf } from '../drafts/store.ts';
+import { placeKey, without, type Page, type Pages, type Place } from '../navigation/place.ts';
+import type { ApprovalKey } from '../settings/allow.ts';
+import { requestKey } from '../settings/approval.ts';
+import { isAppData, type AppData } from '../settings/contract.ts';
+import { activityEntry, type ActivityKey } from '../settings/recovery.ts';
+import type { Store } from './store.ts';
+
+const answer = 'copy/data';
+
+/**
+ * Every answer of the server about this workspace, exactly as it was. What a person has just decided is not taken out:
+ * until the server says that it went through, nothing was decided, also after the app was closed.
+ */
+export function keepAnswer(shelf: Memory, data: AppData) {
+  if (JSON.stringify(shelf.get(answer)) !== JSON.stringify(data)) shelf.set(answer, data);
+}
+
+/** What the app opens with while the server is asked. A request that has expired meanwhile is not in it. */
+export function startFrom(shelf: Memory, userId: string, workspaceId: string, now = Date.now()): AppData | undefined {
+  const data = shelf.get<unknown>(answer);
+  if (!isAppData(data) || data.workspaceId !== workspaceId || data.user.id !== userId) return;
+  const attention = data.attention.filter(item => !item.expiresAt || Date.parse(item.expiresAt) > now);
+  return attention.length === data.attention.length ? data : { ...data, attention };
+}
+
+/** Where the text of the form on this page is kept. */
+function formOn({ name, params }: Page, values: Place['values']): string | undefined {
+  if (name === 'Request') return requestKey(params as ApprovalKey);
+  if (name === 'History') return scheduleKey(params as ActivityKey);
+  // A save can give a draft a new id. The page remembers which.
+  if (name === 'Draft') return 'draft/' + keyOf(values['draft/' + keyOf(params as Ref)] as Ref | undefined ?? params as Ref);
+}
+/** Where a new time that isn't saved yet is kept, by the email it is for. */
+export const scheduleKey = ({ id, mailboxId, createdAt }: Pick<ActivityKey, 'id' | 'mailboxId' | 'createdAt'>) => 'schedule/' + JSON.stringify([id, createdAt, mailboxId]);
+
+/** A page about something that this answer no longer has. A form with typed text stays, and says itself what happened. */
+export function goneFrom(data: AppData, typed: Memory | undefined) {
+  return ({ name, params }: Page) => {
+    if (name === 'History') return !activityEntry(data, params as ActivityKey);
+    if (name === 'Request') {
+      const key = params as ApprovalKey;
+      return !data.attention.some(item => item.id === key.id && item.mailboxId === key.mailboxId) && typed?.get(requestKey(key)) === undefined;
+    }
+    return !!params && 'mailboxId' in params && !data.mailboxes.some(box => box.id === params.mailboxId);
+  };
+}
+
+/**
+ * Half an hour. Whoever was called away finds everything as it was. After that people open the app to see what is new,
+ * and a page from this morning would be in the way. A form with typed text opens again however long it has been.
+ */
+const absence = 30 * 60_000;
+
+/** Where somebody was when the app was closed, as far as it is still there. */
+export function returnTo(place: Place | undefined, workspaceId: string, data: AppData | undefined, typed: Memory, now = Date.now()): Place | undefined {
+  if (place?.workspace !== workspaceId || !data) return;
+  const saved = place.values.pages as Pages | undefined;
+  const pages = saved && without(saved, goneFrom(data, typed));
+  const openIn = ({ routes, index = routes.length - 1 }: Pages): Page => routes[index].state ? openIn(routes[index].state as Pages) : routes[index];
+  const form = pages && formOn(openIn(pages), place.values);
+  if ((now < place.at || now - place.at >= absence) && !(form && typed.get(form) !== undefined)) return;
+  return { ...place, values: { ...place.values, pages } };
+}
+
+/** Before the first screen of a workspace: reads what the phone has of it, and finds the place to go on. */
+export async function open(store: Store, owner: string, userId: string, workspaceId: string, now = Date.now()) {
+  const mine = store.shelf(owner, '');
+  const here = store.shelf(owner, workspaceId);
+  await Promise.all([mine.ready, here.ready]);
+  // The app was only out of sight, for example behind its lock.
+  if (mine.get('open')) return;
+  mine.set('open', true);
+  const place = mine.get<Place>(placeKey);
+  if (!place) return;
+  // Off the phone before anything is shown. A page that can't be opened would otherwise be tried again at every start.
+  mine.set(placeKey, undefined);
+  await store.flush();
+  mine.set(placeKey, returnTo(place, workspaceId, startFrom(here, userId, workspaceId, now), within(here, 'typed/'), now));
+}
+
+/** The moment the app is left is what an absence is counted from. */
+export function leave(mine: Memory, now = Date.now()) {
+  const place = mine.get<Place>(placeKey);
+  if (place) mine.set(placeKey, { ...place, at: now } satisfies Place);
+}

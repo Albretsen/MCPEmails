@@ -25,6 +25,9 @@ export function approvalEdit(item: AttentionItem, draft: Draft, attachments?: Ed
   };
 }
 
+/** Where the text typed for a request is kept, whichever version of it. */
+export const requestKey = ({ id, createdAt, mailboxId }: Pick<ApprovalKey, 'id' | 'createdAt' | 'mailboxId'>) => 'request/' + JSON.stringify([id, createdAt, mailboxId]);
+
 /** The same request, whichever version of it. */
 export function sameRequest(item: AttentionItem, change: Pick<ApprovalKey, 'id' | 'createdAt' | 'mailboxId'>) {
   return item.kind === 'approval' && item.id === change.id && item.createdAt === change.createdAt &&

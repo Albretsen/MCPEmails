@@ -35,10 +35,10 @@ import { recordConnections, recordStep } from '../journey/events';
 import { type ReactNode, useContext, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { decisionForeground } from '../approval/foreground';
 import { within } from '../approval/memory';
-import { typed, UnsavedProvider } from '../approval/unsaved';
+import { UnsavedProvider } from '../approval/unsaved';
 import { AllowFailure, useAllow } from '../approval/Allow';
 import { allowClient, approvalKey } from './allow';
-import { RequestFrame, requestOptions, RequestScreen, type RequestTyping } from './RequestScreen';
+import { RequestFrame, requestOptions, RequestScreen } from './RequestScreen';
 import { DecisionToast } from '../attention/DecisionToast';
 import { LoadProblem } from '../ui/LoadProblem';
 import type { Activity, AttentionAction } from '../attention/model';
@@ -52,7 +52,7 @@ import type { PreferencePage } from './presentation';
 import { type heldTaps, otherWorkspace } from './workspace';
 import { AutomationDetail, AutomationProblem, AutomationRun, Automations, AutomationsProvider } from '../automations/Automations';
 import { DraftNotice } from '../drafts/DraftNotice';
-import { DraftReview, type Typing as DraftTyping } from '../drafts/DraftReview';
+import { DraftReview } from '../drafts/DraftReview';
 import { Drafts } from '../drafts/Drafts';
 import { DraftsProvider } from '../drafts/Provider';
 import type { Ref as DraftRef } from '../drafts/contract';
@@ -60,7 +60,8 @@ import { TabHeader } from '../navigation/TabHeader';
 import { SystemTabs, Tab, TabPane } from '../navigation/TabBar';
 import { attentionHome, type ActivityRoutes, type AttentionRoutes, type AutomationRoutes,
   type DraftRoutes, type TabRoutes } from '../navigation/tabs';
-import { glance, pagesOf, PlaceProvider, places } from '../navigation/place';
+import { glance, includes, pagesOf, placeIn, PlaceProvider, without } from '../navigation/place';
+import { goneFrom, startFrom } from '../storage/start';
 import { useSettings } from './useSettings';
 import { AskSheet, askSheetOptions } from './AskFirst';
 
@@ -78,7 +79,9 @@ const ActivityStack = createNativeStackNavigator<ActivityRoutes>();
 
 // Shows one workspace. Another one mounts a new Dashboard (App.tsx), so no list,
 // selection or pending answer moves along.
-export function Dashboard({ auth, joined, guide, switchAccount, onReady, consent, chooseWorkspace, taps, loading }: {
+export function Dashboard({ auth, workspace, joined, guide, switchAccount, onReady, consent, chooseWorkspace, taps, loading }: {
+  /** Undefined until the server has said which one it is. */
+  workspace?: string;
   chooseWorkspace: (id: string) => void;
   taps: ReturnType<typeof heldTaps>;
   loading?: ReactNode;
@@ -124,13 +127,14 @@ export function Dashboard({ auth, joined, guide, switchAccount, onReady, consent
     },
   ));
   const previewOffset = useRef(0);
-  const [{ status: openingState, preview }, setOpening] = useState<{
-    status: OpeningState; preview?: ReviewPreview;
+  /** `asked`: the phone has said whether a notification was tapped. */
+  const [{ status: openingState, preview, asked }, setOpening] = useState<{
+    status: OpeningState; preview?: ReviewPreview; asked?: boolean;
   }>({ status: 'idle' });
   const opening = useMemo(() => alerts ? approvalOpening(
     () => taps.take('review', () => alerts.takeAsync()), (status, preview) => {
       previewOffset.current = 0;
-      setOpening({ status, preview });
+      setOpening({ status, preview, asked: true });
     },
     (target, signal, notificationTicket) => { void reviews.enqueue({ ...target, notificationTicket }, signal); },
     reviews.clear,
@@ -153,7 +157,10 @@ export function Dashboard({ auth, joined, guide, switchAccount, onReady, consent
   }, [arrivals, dismissNotice, opening]);
   const owner = auth.environment + ':' + auth.userId;
   const [before] = useState(() => glance.take(owner, auth.resumed)?.data);
-  const state = useSettings(request, onResume, opening, before);
+  const [stored] = useState(() => before ?? (workspace && auth.userId ? startFrom(auth.kept.shelf(owner, workspace), auth.userId, workspace) : undefined));
+  const state = useSettings(request, onResume, opening, stored);
+  /** By the server, since the app opened with what the phone had. */
+  const [answered, setAnswered] = useState(!stored || !!before);
   useEffect(() => {
     if (!alerts?.statusAsync) return;
     const listener = alerts.addListener?.('reviewReady', state.checkReview);
@@ -171,9 +178,9 @@ export function Dashboard({ auth, joined, guide, switchAccount, onReady, consent
     ? allowClient(request, { userId: auth.userId, workspaceId }) : undefined, [request, auth.userId, workspaceId]);
   const allow = useAllow(allowance, id => setReceipt(old => ({ id, title: old?.id === id ? old.title : '', mailbox: '', time: '', outcome: t('Approved. Rule saved.') })));
   const drafting = useMemo(() => workspaceId && auth.userId
-    ? within(typed.for(owner), workspaceId + '/') : undefined, [owner, auth.userId, workspaceId]);
+    ? within(auth.kept.shelf(owner, workspaceId), 'typed/') : undefined, [auth.kept, owner, auth.userId, workspaceId]);
   const place = useMemo(() => workspaceId && auth.userId
-    ? within(places.for(owner), workspaceId + '/') : undefined, [owner, auth.userId, workspaceId]);
+    ? placeIn(auth.kept.shelf(owner, ''), workspaceId) : undefined, [auth.kept, owner, auth.userId, workspaceId]);
   // Read once, for the first screen. Later it only follows along.
   const pages = useRef<{ state: ReturnType<typeof pagesOf> }>(undefined);
   if (place) pages.current ??= { state: place.get('pages') };
@@ -193,29 +200,17 @@ export function Dashboard({ auth, joined, guide, switchAccount, onReady, consent
     return assistantCache.subscribe(check);
   }, [assistantCache, auth, data, foreground, joined, stale, state.revalidating]);
   const browser = useSetupBrowser(auth, data?.workspaceId, refresh);
-  useApprovalPush(request, data, stale || state.revalidating || !foreground ? undefined : data);
+  useApprovalPush(request, answered ? data : undefined, stale || state.revalidating || !foreground ? undefined : data);
   const [mounted, setMounted] = useState(false);
-  // Back to an editor that a lock, or another text size, took away. Not over
-  // anything else that is opening, and once: later it opens from its row.
-  const returned = useRef(false);
+  // A page that came back, about something that has gone since, closes by itself. One that was opened after that says what happened.
   useEffect(() => {
-    if (!mounted || !drafting || openingState !== 'idle' || returned.current) return;
-    // The same pages are open again, and the editor with them.
-    if (pages.current?.state) { returned.current = true; return; }
-    const { all } = drafting;
-    function open() {
-      if (returned.current || !navigationRef.isReady()) return;
-      const request = all<RequestTyping>('request/').at(-1);
-      const draft = all<DraftTyping>('draft/').at(-1);
-      if (!request && !draft) { returned.current = true; return; }
-      if (navigationRef.getRootState()?.routes.length !== 1) return;
-      returned.current = true;
-      if (request) navigationRef.dispatch(StackActions.push('Request', approvalKey(request.item)));
-      else navigationRef.dispatch(StackActions.push('Draft', { id: draft!.opened.id, mailboxId: draft!.opened.mailboxId }));
-    }
-    open();
-    return navigationRef.addListener('state', open);
-  }, [mounted, drafting, openingState, navigationRef]);
+    if (answered || !mounted || !data || stale || state.revalidating) return;
+    setAnswered(true);
+    const now = navigationRef.getRootState();
+    const gone = goneFrom(data, drafting);
+    const left = now && without(now, page => gone(page) && includes(pages.current?.state, page));
+    if (left && left !== now) navigationRef.resetRoot(left);
+  }, [answered, mounted, data, stale, state.revalidating, drafting, navigationRef]);
   useNoticeOpening(mounted && foreground && !stale && !state.revalidating && !layers.top?.modal &&
     (openingState === 'idle' || openingState === 'checking') ? data : undefined,
   page => {
@@ -226,8 +221,8 @@ export function Dashboard({ auth, joined, guide, switchAccount, onReady, consent
   useEffect(() => {
     // Keep the launch cover until a notification screen or the normal app is ready.
     if ((!data && stale) || (openingState !== 'idle' && openingState !== 'checking') ||
-        (mounted && (openingState === 'idle' || before))) onReady();
-  }, [data, stale, onReady, openingState, mounted, before]);
+        (mounted && (before || openingState === 'idle' && (asked || !opening)))) onReady();
+  }, [data, stale, onReady, openingState, asked, opening, mounted, before]);
   useEffect(() => {
     let generation = 0;
     function changed(status: string) {
@@ -499,7 +494,7 @@ export function Dashboard({ auth, joined, guide, switchAccount, onReady, consent
           allow={allow.create} decided={setReceipt} />}
       </Stack.Screen>
     </Stack.Navigator>
-    {live && !stale && consent && <ConnectorConsent
+    {live && answered && !stale && consent && <ConnectorConsent
       key={data.user.id + '/' + data.workspaceId}
       link={consent} request={request} userId={data.user.id} workspaceId={data.workspaceId}
       email={data.user.email} workspace={data.workspaceName?.trim() ? data.workspaceName.trim() + ' · ' + data.workspaceId.slice(-8) : data.workspaceId} />}

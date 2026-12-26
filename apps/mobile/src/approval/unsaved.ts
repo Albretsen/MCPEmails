@@ -1,9 +1,7 @@
 import { createContext, useContext } from 'react';
-import { memory, type Memory } from './memory.ts';
+import type { Memory } from './memory.ts';
 
-/** What one signed-in account has typed and not saved, and sends without an answer. */
-export const typed = memory();
-
+/** What the signed-in account has typed and not saved in the open workspace. The phone keeps it, encrypted (src/storage). */
 const Current = createContext<Memory | undefined>(undefined);
 export const UnsavedProvider = Current.Provider;
 /** Undefined in a preview: there, nothing outlives a screen. */

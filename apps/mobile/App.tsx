@@ -24,17 +24,18 @@ import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { useSuccessSounds } from './src/audio/useSuccessSounds';
 import { Account } from './src/auth/Account';
-import { heldTaps, workspaceChoice, workspaceVisit } from './src/settings/workspace';
+import { heldTaps, workspaceVisit } from './src/settings/workspace';
 import { t } from './src/i18n';
 import { useConsentLink, type ConsentLink } from './src/onboarding/useConsentLink';
 import { decisionForeground } from './src/approval/foreground';
-import { typed } from './src/approval/unsaved';
-import { glance, places } from './src/navigation/place';
+import { glance, placeKey } from './src/navigation/place';
 import { createSession } from './src/auth/session';
 import { connectedAssistant, connectionLabel } from './src/onboarding/assistantStatus';
 import { assistantHints, createAssistantCache } from './src/onboarding/assistantCache';
 import { AssistantCache } from './src/onboarding/useAssistantStatus';
 import { Dashboard } from './src/settings/Dashboard';
+import { workspaces } from './src/storage/kept';
+import { keepAnswer, leave, open } from './src/storage/start';
 import { automaticOnLaunch, developmentAvailable, useAuth } from './src/auth/useAuth';
 import { Breeze, useBreeze } from './src/ui/Breeze';
 import { ReducedMotion, useReducedMotion } from './src/ui/Motion';
@@ -225,15 +226,6 @@ const loadGuide = createGuideStore({
   }),
 });
 
-const workspaces = workspaceChoice({
-  digest: value => Crypto.digestStringAsync(Crypto.CryptoDigestAlgorithm.SHA256, value),
-  get: key => SecureStore.getItemAsync(key),
-  set: (key, value) => SecureStore.setItemAsync(key, value, {
-    keychainAccessible: SecureStore.WHEN_UNLOCKED_THIS_DEVICE_ONLY,
-  }),
-  remove: key => SecureStore.deleteItemAsync(key),
-});
-
 function AssistantNotice({ cache }: { cache: ReturnType<typeof createAssistantCache> }) {
   const [label, show] = useState<string>();
   useEffect(() => {
@@ -274,13 +266,18 @@ type Home = { auth: Auth; ready: boolean; consent?: ConsentLink; switchAccount?:
 
 // One visit to one workspace. Choosing another mounts a new one, which drops
 // every list, selection, count and unfinished read of the old one.
-function WorkspaceHome({ auth: account, switchAccount, onReady, consent, ready, workspace, returning, lost, shown, joined, ...home }: Home & {
-  workspace?: string; returning: boolean; lost: () => void; shown: (id: string) => void; joined: boolean; guide: Guide;
+function WorkspaceHome({ auth: account, owner, switchAccount, onReady, consent, ready, workspace, returning, lost, shown, joined, ...home }: Home & {
+  owner: string; workspace?: string; returning: boolean; lost: (id: string) => void; shown: (id: string) => void; joined: boolean; guide: Guide;
   chooseWorkspace: (id: string) => void; taps: ReturnType<typeof heldTaps>;
 }) {
   const air = useAttention();
-  const [visit] = useState(() => workspaceVisit(account.request, workspace, lost, shown));
+  const [visit] = useState(() => workspaceVisit(account.request, workspace, lost, shown,
+    data => keepAnswer(account.kept.shelf(owner, data.workspaceId), data)));
   useEffect(() => { visit.open(); return visit.close; }, [visit]);
+  // First what the phone has of it, so it opens with something in it, also when the server doesn't answer.
+  const [shelf] = useState(() => workspace ? account.kept.shelf(owner, workspace) : undefined);
+  const [read, setRead] = useState(!shelf || shelf.loaded());
+  useEffect(() => { if (!read) void shelf?.ready.then(() => setRead(true)); }, [shelf, read]);
   const auth = { ...account, request: visit.request };
   const [assistant] = useState(() => (auth.environment === 'staging' || auth.environment === 'production') && !auth.automatic && auth.userId
     ? createAssistantCache({ userId: auth.userId, environment: auth.environment, request: auth.request }, hints) : null);
@@ -294,12 +291,12 @@ function WorkspaceHome({ auth: account, switchAccount, onReady, consent, ready, 
     });
     return () => { subscription.remove(); assistant.reset(); };
   }, [assistant]);
+  const loading = returning && <View style={{ flex: 1, justifyContent: 'center', backgroundColor: air.page }}>
+    <ActivityIndicator size="large" color={air.blue} accessibilityLabel={t('Opening workspace…')} />
+  </View>;
   return <Account.Provider value={{ request: auth.request, signOut: auth.signOut }}>
     <AssistantCache.Provider value={assistant}>
-      <Dashboard {...home} joined={joined} consent={consent} onReady={onReady} auth={auth} switchAccount={switchAccount}
-        loading={returning && <View style={{ flex: 1, justifyContent: 'center', backgroundColor: air.page }}>
-          <ActivityIndicator size="large" color={air.blue} accessibilityLabel={t('Opening workspace…')} />
-        </View>} />
+      {!read ? loading : <Dashboard {...home} {...{ workspace, joined, consent, onReady, auth, switchAccount, loading }} />}
       {ready && assistant && <AssistantNotice cache={assistant} />}
     </AssistantCache.Provider>
   </Account.Provider>;
@@ -317,20 +314,25 @@ function SignedIn(props: Home) {
   const [place, setPlace] = useState<{ id?: string; visit: number }>({ id: before?.id, visit: 0 });
   const go = useCallback((id?: string) => {
     // Another workspace starts at Attention, also when a notification chose it.
-    places.clear();
+    auth.kept.shelf(owner, '').set(placeKey, undefined);
     glance.drop();
     void workspaces.save(auth.environment, auth.userId, id);
     setPlace(({ visit }) => ({ id, visit: visit + 1 }));
-  }, [auth.environment, auth.userId]);
-  const lost = useCallback(() => {
+  }, [auth.environment, auth.userId, auth.kept, owner]);
+  const lost = useCallback((id: string) => {
+    void auth.kept.drop(owner, id);
     go();
     showAlert(t('Workspace unavailable'), t('You can no longer open the workspace you were in. You’re back in your default workspace.'));
-  }, [go]);
+  }, [go, auth.kept, owner]);
   // Not chosen, only shown: the same visit goes on, and the next one starts there.
   const shown = useCallback((id: string) => {
     void workspaces.settle(auth.environment, auth.userId, id);
     setPlace(({ visit }) => ({ id, visit }));
   }, [auth.environment, auth.userId]);
+  useEffect(() => {
+    const listener = AppState.addEventListener('change', state => { if (state !== 'active') leave(auth.kept.shelf(owner, '')); });
+    return () => listener.remove();
+  }, [auth.kept, owner]);
   const [guide, setGuide] = useState(before?.guide);
   useEffect(() => { if (guide) glance.keep({ owner, id: place.id, guide }); }, [owner, place, guide]);
   useEffect(() => {
@@ -340,7 +342,11 @@ function SignedIn(props: Home) {
       current = false;
       setGuide(transientGuide());
     }, 1600);
-    void Promise.all([loadGuide(auth.environment, auth.userId), workspaces.load(auth.environment, auth.userId)]).then(([result, id]) => {
+    const chosen = workspaces.load(auth.environment, auth.userId).then(async id => {
+      if (id && auth.userId) await open(auth.kept, owner, auth.userId, id);
+      return id;
+    });
+    void Promise.all([loadGuide(auth.environment, auth.userId), chosen]).then(([result, id]) => {
       clearTimeout(timeout);
       if (!current) return;
       if (id) setPlace({ id, visit: 0 });
@@ -353,7 +359,7 @@ function SignedIn(props: Home) {
       current = false;
       clearTimeout(timeout);
     };
-  }, [auth.environment, auth.userId, newAccount]);
+  }, [auth.environment, auth.userId, auth.kept, owner, newAccount]);
   useEffect(() => {
     if (guide && localAttention(__DEV__, auth.environment)) onReady();
   }, [auth.environment, guide, onReady]);
@@ -363,7 +369,7 @@ function SignedIn(props: Home) {
     return <AttentionNavigation auth={auth} guide={guide} />;
   }
   const returning = place.visit > 0;
-  return <WorkspaceHome {...props} key={place.visit} workspace={place.id} returning={returning} lost={lost} shown={shown} taps={taps}
+  return <WorkspaceHome {...props} key={place.visit} owner={owner} workspace={place.id} returning={returning} lost={lost} shown={shown} taps={taps}
     chooseWorkspace={go} joined={newAccount && !returning} guide={returning ? { ...guide, firstVisit: false } : guide} />;
 }
 
@@ -399,8 +405,8 @@ function AppContent({ preview, exit, mode, changeMode }: {
     }
   }, [auth.status]);
   useEffect(() => {
-    if (auth.status === 'signingOut' || auth.status === 'signedOut') { void hints.clear(); typed.clear(); places.clear(); }
-  }, [auth.status]);
+    if (auth.status === 'signingOut' || auth.status === 'signedOut') { void hints.clear(); void auth.kept.wipe(); }
+  }, [auth.status, auth.kept]);
   const consent = useConsentLink(auth, !!preview);
   const switching = useRef(false);
   const switchAccount = !changeMode ? undefined : async () => {
@@ -455,7 +461,7 @@ function Gate({ auth, preview, mode, changeMode, consent, switchAccount, play, r
   const providerOpen = auth.submittingMethod != null && auth.submittingMethod !== 'password' &&
     auth.submittingMethod !== 'development';
   // A single non-sensitive cover stays up through secure storage, Face ID,
-  // guide selection and the first real render. It never contains stale data.
+  // reading what the phone has, guide selection and the first real render.
   const home = screen === 'home';
   const target = home ? auth.environment + ':' + auth.userId : signIn ? 'entry' : null;
   const [ready, setReady] = useState<string | null>(null);
