@@ -1132,7 +1132,7 @@ export default async function DashboardPage({ params, searchParams }) {
   // who pays. It gates itself on account age and never overwrites.
   if (workspace && workspace.owner_id === user.id) {
     const workspaceId = workspace.id;
-    after(() => stampAcquisitionSegment(service, {
+    after(() => stampAcquisitionSegment(createServiceRoleClient(), {
       workspaceId,
       ownerEmail: user.email,
       userCreatedAt: user.created_at,
@@ -1153,9 +1153,9 @@ export default async function DashboardPage({ params, searchParams }) {
     const device = deviceClassFromHeaders(requestHeaders);
     const country = countryFromHeaders(requestHeaders);
     const acceptLanguage = requestHeaders.get('accept-language');
-    after(() => stampAcquisitionDevice(service, { ownerId: user.id, device }));
-    after(() => stampAcquisitionCountry(service, { ownerId: user.id, country }));
-    after(() => stampArabicGuideBrowserLanguage(service, { ownerId: user.id, acceptLanguage }));
+    after(() => stampAcquisitionDevice(createServiceRoleClient(), { ownerId: user.id, device }));
+    after(() => stampAcquisitionCountry(createServiceRoleClient(), { ownerId: user.id, country }));
+    after(() => stampArabicGuideBrowserLanguage(createServiceRoleClient(), { ownerId: user.id, acceptLanguage }));
   }
 
   // The calling user's role in the ACTIVE workspace (drives role-gated UI), the
