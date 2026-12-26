@@ -28,9 +28,9 @@ test('approval addresses use the full row on compact screens or with large text'
   assert.equal(stackAddresses(320, 2.5), true);
 });
 
-test('a large address goes on below after its @ or a dot, without changing a single character', () => {
+test('a large address goes on below after its @, without changing a single character', () => {
   assert.deepEqual(addressParts('alex@example.com'), ['alex@', 'example.com']);
-  assert.deepEqual(addressParts('a.lee@example.com, b@example.org'), ['a.lee@', 'example.com, ', 'b@', 'example.org']);
+  assert.deepEqual(addressParts('a.lee@example.com, b@example.com'), ['a.lee@', 'example.com, ', 'b@', 'example.com']);
   for (const raw of ['Maya Chen · maya@example.com', 'Alex+sales@example.org, Sam@example.net', 'bad@@example.org', 'a@b.org; c@d.com']) {
     assert.equal(addressParts(raw).join(''), raw);
   }
