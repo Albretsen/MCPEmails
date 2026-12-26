@@ -13,10 +13,12 @@ export const patiently = (work: () => Promise<unknown>, patience = 8000) => with
 
 /** What was done a moment ago reaches the server before its account or workspace is left. False when some of it
  * didn't work: a card says so, and it has to be seen first. */
-export async function settle(undo: Pick<Undo, 'flush' | 'get'>, patience?: number) {
-  const failed = () => { const card = undo.get(); return card?.phase === 'failed' ? card.id : undefined; };
-  const known = failed();
+export async function settle(undo: Pick<Undo, 'flush' | 'failed' | 'first'>, patience?: number) {
+  const known = undo.failed();
   await patiently(undo.flush, patience);
-  const now = failed();
-  return now === undefined || now === known;
+  const news = undo.failed().find(id => !known.includes(id));
+  if (news === undefined) return true;
+  // An older failure can be on screen, and this one stood behind it.
+  undo.first(news);
+  return false;
 }

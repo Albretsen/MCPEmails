@@ -98,7 +98,7 @@ Approve and Reject happen at the tap. Nobody is asked “Approve?” and nobody 
 `UndoCard` (`src/attention/DecisionToast.tsx`) draws `undo` (`src/ui/undo.ts`). It is one card for the whole app: decisions, drafts, Activity, no-approval rules and “Claude is connected”. `undo.offer` is for what can be taken back, `undo.tell` for what only has to be said. News that arrives by itself, such as a new request, drops in from the top (`notifications/foregroundBanner.tsx`), so the two never meet.
 
 - It lies right above the tab bar, the selection bar or the keyboard, on every tab and on the pages over the tabs. Pages with their own buttons down there don't show it: a request and a draft. The time runs on meanwhile.
-- One card at a time. Doing something else settles the one before. What can still be undone goes first, then what failed.
+- One card at a time. Doing something else settles the one before. What can still be undone goes first, then what failed, the oldest first. Only somebody who is about to sign out or choose another workspace sees the newest failure first.
 - Red is for what certainly didn't happen. An email that nobody could confirm as sent (`unsure()` in `src/drafts/words.ts`) is amber, as in Activity and Drafts.
 - A swipe down or to the side settles it now. A finger on it stops the time.
 - With large text, and where a word would break beside it, the button is below the words. On its side a phone has the width for both.

@@ -70,6 +70,38 @@ test('a failure on the way out is seen first, and only once', async () => {
   assert.equal(await settle(undo), false);
 });
 
+test('an older failure neither hides a new one nor keeps anybody', async () => {
+  const old = () => { const undo = queue(); undo.tell({ message: 'Couldn’t approve the first.', failed: true }); undo.tell({ message: 'Couldn’t approve the second.', failed: true }); return undo; };
+  const failing = async () => ({ message: 'Couldn’t reject.', failed: true });
+  // They have been there all along.
+  assert.equal(await settle(old()), true);
+  // So they have when the last thing that was done works.
+  const fine = old();
+  offer(fine, async () => ({ message: 'Approved' }));
+  assert.equal(fine.get()?.phase, 'open');
+  assert.equal(await settle(fine), true);
+
+  const undo = old();
+  offer(undo, failing);
+  assert.equal(await settle(undo), false);
+  // Somebody has to see why they are still here. The older ones come after it.
+  assert.equal(undo.get()?.message, 'Couldn’t reject.');
+  assert.equal(await settle(undo), true);
+  undo.dismiss(undo.get()!.id);
+  assert.equal(undo.get()?.message, 'Couldn’t approve the first.');
+
+  // It is on its way already, and the older one is on screen again.
+  const later = old();
+  let fail = () => {};
+  const id = offer(later, () => new Promise(resolve => { fail = () => resolve({ message: 'Couldn’t reject.', failed: true }); }));
+  later.dismiss(id);
+  assert.equal(later.get()?.message, 'Couldn’t approve the first.');
+  const leaving = settle(later);
+  await new Promise(setImmediate);
+  fail();
+  assert.deepEqual([await leaving, later.get()?.message], [false, 'Couldn’t reject.']);
+});
+
 test('a server that doesn’t answer holds nobody back', async () => {
   const undo = queue();
   offer(undo, () => new Promise(() => {}));
@@ -188,10 +220,15 @@ test('the question comes after what waits had its chance', () => {
 });
 
 test('no screen signs out on one tap', () => {
-  const files = readdirSync('src', { recursive: true, encoding: 'utf8' }).filter(file => file.endsWith('.tsx'));
+  // Every screen hands it to the one place that asks. None calls it, or gives it to something that is tapped.
+  const files = readdirSync('src', { recursive: true, encoding: 'utf8' }).filter(file => file.endsWith('.tsx') && file !== 'settings/SignOut.tsx');
   for (const file of files) {
-    assert.doesNotMatch(readFileSync('src/' + file, 'utf8'), /(?:onPress|action)=\{(?:\w+\.)?signOut\}/, file);
+    const text = readFileSync('src/' + file, 'utf8');
+    assert.doesNotMatch(text, /\bsignOut\s*(?:\?\.\s*)?\(/, file);
+    for (const [, name] of text.matchAll(/(\w+)=\{[^{}]*\bsignOut\b[^{}]*\}/g)) assert.ok(['signOut', 'onExit'].includes(name), file + ': ' + name);
   }
+  // The page that gets it as its way out has another button for it in a preview only.
+  assert.match(readFileSync('src/settings/Preferences.tsx', 'utf8'), /\{preview \? <Finish [^>]*action=\{onExit\} \/> : <SignOut signOut=\{onExit\} \/>\}/);
 });
 
 test('whoever ends a session, its notifications go with it', () => {
