@@ -146,13 +146,50 @@ test('no mail exchanger, a null one, or a lookalike domain: nothing is even look
   }
 });
 
-test('lookalikes of the big mailboxes, and names that only sound close', () => {
-  for (const domain of ['gmial.com', 'gmai.com', 'gmaill.com', 'gnail.com', 'gmail.co', 'gmail.cm', 'hotmal.com', 'hotmial.com', 'outlok.com', 'yaho.com', 'yahooo.com', 'iclod.com']) {
-    assert.equal(isLookalikeDomain(domain), true, domain);
-  }
-  for (const domain of ['mail.com', 'email.com', 'cloud.com', 'example.com', 'gemal.no', 'outlaw.com', 'hotelmail.com', 'yachtclub.org']) {
+test('lookalikes of mailboxes many people have, and names that only sound close', () => {
+  for (const domain of [
+    'gmial.com', 'gmai.com', 'gmaill.com', 'gnail.com', 'gmail.co', 'gmail.cm', 'gmall.com', 'hotmal.com', 'hotmial.com', 'outlok.com', 'yaho.com', 'yahooo.com', 'iclod.com',
+    'fmail.com', 'hmail.com', 'gmailcom.com', 'hotmal.fr', 'comcats.net', 't-onlin.de', 'protonmai.com', 'lvie.com', 'aoll.com', 'gmx.co',
+  ]) assert.equal(isLookalikeDomain(domain), true, domain);
+  for (const domain of ['example.com', 'gemal.no', 'outlaw.com', 'hotelmail.com', 'yachtclub.org', 'mail.bg', 'email.it', 'firma-eksempel.no']) {
     assert.equal(isLookalikeDomain(domain), false, domain);
   }
+});
+
+test('no name is built that a stranger could register', async () => {
+  const stranger = '203.0.113.66';
+  const answers = (...hosts: string[]): World => ({
+    hosts: Object.fromEntries(hosts.map((host) => [host, stranger])),
+    servers: { [`${stranger}:993`]: hosts, [`${stranger}:465`]: hosts },
+  });
+  // Under the ending the MX host's domain was registered in.
+  for (const [host, ending] of [['smallhost.co.il', 'co.il'], ['host-eksempel.com.pl', 'com.pl'], ['host-eksempel.net.br', 'net.br'], ['host-eksempel.duckdns.org', 'duckdns.org']]) {
+    const { deps, asked } = world(answers(`imap.${ending}`, `mail.${ending}`));
+    assert.equal(await find('firma-eksempel.no', mx(`mx.${host}`), deps), null, ending);
+    assert.ok(!asked.some((name) => name.endsWith(`l.${ending}`) && !name.endsWith(host)), asked.join(' '));
+    const own = world(answers(`imap.${host}`));
+    assert.equal((await find('firma-eksempel.no', mx(`mx.${host}`), own.deps))?.imap.host, `imap.${host}`);
+  }
+  // Under an ending typed as if it were the domain.
+  for (const ending of ['co.il', 'com.br', 'duckdns.org']) {
+    const { deps, asked } = world(answers(`mail.${ending}`));
+    assert.equal(await find(ending, mx(`mail.${ending}`), deps), null, ending);
+    assert.equal(asked.length, 0);
+  }
+  // By changing "imap" to "smtp" in the registered part of a name.
+  const { deps } = world({
+    hosts: { 'imapwerk.de': OWN, 'mail.imapwerk.de': OWN, 'smtpwerk.de': stranger },
+    servers: { [`${OWN}:993`]: ['imapwerk.de'], [`${stranger}:465`]: ['smtpwerk.de'] },
+  });
+  assert.equal(await find('imapwerk.de', mx('mail.imapwerk.de'), deps), null);
+});
+
+test('a name that means something else on another network is never returned', async () => {
+  const { deps } = world({
+    hosts: { 'mail.firma-eksempel.no': OWN, 'srv1.internal': OWN, 'smtp.firma-eksempel.no': '203.0.113.21' },
+    servers: { [`${OWN}:993`]: ['srv1.internal'], '203.0.113.21:465': ['smtp.firma-eksempel.no'] },
+  });
+  assert.equal(await find('firma-eksempel.no', mx('mail.firma-eksempel.no'), deps), null);
 });
 
 test('a security gateway is not dialled, the domain\'s own mail server is', async () => {

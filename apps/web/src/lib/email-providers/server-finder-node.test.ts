@@ -13,7 +13,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import test, { after } from 'node:test';
 import tls from 'node:tls';
-import { probeMailServer, publicAddress } from './server-finder-node.ts';
+import { findServersWithin, probeMailServer, publicAddress } from './server-finder-node.ts';
 
 const dir = mkdtempSync(path.join(tmpdir(), 'server-finder-'));
 execFileSync('openssl', ['req', '-x509', '-newkey', 'ec', '-pkeyopt', 'ec_paramgen_curve:prime256v1', '-nodes', '-days', '2',
@@ -105,6 +105,32 @@ test('a server that hangs up, never speaks, or is not there ends as a no', async
     assert.deepEqual(await probeMailServer(imap(port), { ca: cert, signal: abort.signal }), { ok: false, cert: null });
     assert.deepEqual(await probeMailServer(smtp(port), { ca: cert, signal: abort.signal }), { ok: false, cert: null });
   }
+});
+
+test('a server that connects and never speaks, or never answers at all, is given up on', async () => {
+  const silent = await listen(net.createServer(quiet));
+  const took = async (work: Promise<unknown>) => {
+    const started = Date.now();
+    assert.deepEqual(await work, { ok: false, cert: null });
+    return Date.now() - started;
+  };
+  assert.ok(await took(probeMailServer(imap(silent), { ca: cert, probeMs: 60 })) < 1000);
+  assert.ok(await took(probeMailServer(smtp(silent), { ca: cert, probeMs: 60 })) < 1000);
+  // TEST-NET-1: nobody is there. Some networks refuse at once, most say nothing.
+  assert.ok(await took(probeMailServer({ ...imap(993), address: '192.0.2.1' }, { connectMs: 60 })) < 1000);
+});
+
+test('a search keeps its budget whatever hangs, then closes what is open', async () => {
+  const never = new Promise<never>(() => {});
+  let signal: AbortSignal | undefined;
+  const hanging = (given: AbortSignal) => {
+    signal = given;
+    return { address: () => never, probe: () => never, alias: { resolveCname: () => never, reverse: () => never, lookup: () => never } };
+  };
+  const started = Date.now();
+  assert.equal(await findServersWithin(60, 'firma-eksempel.no', [{ exchange: 'mx.firma-eksempel.no', priority: 10 }], hanging), null);
+  assert.ok(Date.now() - started < 1000);
+  assert.equal(signal?.aborted, true);
 });
 
 test('nothing that looks like a login was ever sent', () => {

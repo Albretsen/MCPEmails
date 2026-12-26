@@ -49,13 +49,13 @@ function readReply(socket: net.Socket): Promise<string> {
 /** One connection: a valid certificate for `host`, then the right greeting. */
 export async function probeMailServer(
   { protocol, host, address, port, security }: ProbeTarget,
-  { signal, ca }: { signal?: AbortSignal; ca?: string } = {},
+  { signal, ca, connectMs = CONNECT_TIMEOUT_MS, probeMs = PROBE_TIMEOUT_MS }: { signal?: AbortSignal; ca?: string; connectMs?: number; probeMs?: number } = {},
 ): Promise<ProbeAnswer> {
   // Only the newest socket is ever closed: the encrypted one owns the plain one
   // under it, and destroying both crashes Node 24 (SIGSEGV in TLSWrap).
   let current: net.Socket | null = null;
   const close = () => { current?.destroy(); };
-  const timers = [setTimeout(close, PROBE_TIMEOUT_MS)];
+  const timers = [setTimeout(close, probeMs)];
   signal?.addEventListener('abort', close, { once: true });
 
   const opened = <S extends net.Socket>(socket: S, event: 'connect' | 'secureConnect'): Promise<S> => new Promise((resolve, reject) => {
@@ -64,7 +64,7 @@ export async function probeMailServer(
     socket.on('error', reject);
     socket.once('close', () => reject(new Error('closed')));
     socket.once(event, () => resolve(socket));
-    timers.push(setTimeout(() => { if (socket.connecting) socket.destroy(); }, CONNECT_TIMEOUT_MS));
+    timers.push(setTimeout(() => { if (socket.connecting) socket.destroy(); }, connectMs));
   });
   const secure = { servername: host, rejectUnauthorized: true, ca, ...legacyTlsOptions(host) };
 
@@ -103,12 +103,18 @@ export async function publicAddress(host: string, lookup: HostLookup): Promise<s
   return first?.ok && answers.every((answer) => answer.ok) ? first.address : null;
 }
 
-/** One lookup inside `budgetMs`. Whatever is still open is then closed. */
-export async function findServersWithin(budgetMs: number, domain: string, mx: readonly MxRecord[]): Promise<FoundServers | null> {
+/** One lookup, answered inside `budgetMs`. Whatever is still open is then closed. */
+export async function findServersWithin(
+  budgetMs: number,
+  domain: string,
+  mx: readonly MxRecord[],
+  depsFor: (signal: AbortSignal) => ServerFinderDeps = serverFinderDeps,
+): Promise<FoundServers | null> {
   const abort = new AbortController();
-  const timer = setTimeout(() => abort.abort(), budgetMs);
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const late = new Promise<null>((resolve) => { timer = setTimeout(resolve, budgetMs, null); });
   try {
-    return await findMailServers(domain, mx, serverFinderDeps(abort.signal));
+    return await Promise.race([findMailServers(domain, mx, depsFor(abort.signal)), late]);
   } finally {
     clearTimeout(timer);
     abort.abort();
