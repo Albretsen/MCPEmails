@@ -13,6 +13,7 @@ import {
   isMicrosoftKind,
   kindFromProviderSlug,
   panelGuide,
+  serversFor,
 } from '@/lib/onboarding/inbox-detect';
 import { suggestAddress } from '@/lib/onboarding/address-typo';
 import { appPasswordFormatWarning, passwordForSubmit, takesAppPassword } from '@/lib/onboarding/app-password-format';
@@ -33,7 +34,8 @@ import { SECOND_INBOX_DASHBOARD_HREF } from '@/lib/onboarding/second-inbox.mjs';
  *      (instant), then GET /api/onboarding/detect (MX, SRV, ISPDB). A compact
  *      provider list appears only when detection finds nothing. ?provider=
  *      preselects a panel until an address says otherwise. A slip of a common
- *      domain (gmail.con) gets a one-tap "Did you mean".
+ *      domain (gmail.con) gets a one-tap "Did you mean". Found servers can be
+ *      changed under Advanced, which Change > Other (IMAP) opens.
  *  A4  ProviderPanel: the steps, never collapsed, with tracked links. A trust
  *      panel at the password field, and a format warning. A password that
  *      cannot be an app password is held back once, before it is sent;
@@ -55,7 +57,7 @@ import { SECOND_INBOX_DASHBOARD_HREF } from '@/lib/onboarding/second-inbox.mjs';
  * NOT_A_LOGIN_FIELD in components/dashboard/ConnectModal.jsx for the numbers).
  */
 const CHOOSER_KINDS = ['gmail', 'icloud', 'yahoo', 'outlook', 'microsoft365', 'gmx', 'fastmail', 'zoho', 'yandex', 'mailbox.org', 'aol', 'web_de', 'imap'];
-const DEFAULT_MANUAL = { imapHost: '', imapPort: 993, smtpHost: '', smtpPort: 465, username: '' };
+const DEFAULT_MANUAL = { username: '' };
 const DOUBLE_CLICK_MS = 800;
 
 export function InboxStep({ step, status, refreshStatus, provider, userEmail, goNext, goTo, variant, secondInbox = false, finish, returnTo = null, onProof = null }) {
@@ -259,7 +261,9 @@ function ConnectInbox({ step, refreshStatus, provider, userEmail, goNext, onSeeP
     setFailure(null);
   };
   const funnelProvider = funnelProviderForKind(kind);
-  const label = detection?.label || (kind ? t(`kinds.${kind}`) : '');
+  const servers = serversFor(detection?.settings, manual);
+  // A provider we have no name for goes by its server.
+  const label = detection?.label || (detection?.settings && servers.imapHost.trim()) || (kind ? t(`kinds.${kind}`) : '');
   const chooserVisible = showChooser || (detectionFailed && !choice && !urlKind);
   const needsManual = kind === 'imap' && !detection?.settings;
   const guide = panelGuide(kind, email, detection?.settings);
@@ -295,7 +299,7 @@ function ConnectInbox({ step, refreshStatus, provider, userEmail, goNext, onSeeP
     setPassword('');
     heldRef.current = null;
     setReveal(false);
-    setAdvanced(false);
+    setAdvanced(next === 'imap' && Boolean(detected?.settings));
     setManual(DEFAULT_MANUAL);
     setChoice(next);
     setShowChooser(false);
@@ -422,7 +426,16 @@ function ConnectInbox({ step, refreshStatus, provider, userEmail, goNext, onSeeP
 
   const microsoft = isMicrosoftKind(kind);
   const canSubmit = !(mobile && showChooser) && Boolean(kind) && !microsoft && kind !== 'proton' && isCompleteAddress(email) && password.trim().length > 0
-    && (!needsManual || (manual.imapHost.trim() && manual.smtpHost.trim()));
+    && (kind !== 'imap' || Boolean(servers.imapHost.trim() && servers.smtpHost.trim()));
+  const serverRows = (
+    <div className="onb-servers" data-testid="onb-manual-servers">
+      {needsManual && <p className="onb-muted">{t('imap.manualLead')}</p>}
+      <ServerRow id="imap" label={t('imap.imapHost')} portLabel={t('imap.port')} host={servers.imapHost} port={servers.imapPort} ports={[993, 143]}
+        onHost={(v) => setManual((m) => ({ ...m, imapHost: v }))} onPort={(v) => setManual((m) => ({ ...m, imapPort: v }))} />
+      <ServerRow id="smtp" label={t('imap.smtpHost')} portLabel={t('imap.port')} host={servers.smtpHost} port={servers.smtpPort} ports={[465, 587]}
+        onHost={(v) => setManual((m) => ({ ...m, smtpHost: v }))} onPort={(v) => setManual((m) => ({ ...m, smtpPort: v }))} />
+    </div>
+  );
 
   return (
     <section className="onb-panel" data-step={step} data-testid="onb-inbox-connect">
@@ -531,6 +544,7 @@ function ConnectInbox({ step, refreshStatus, provider, userEmail, goNext, onSeeP
             label={label}
             email={email}
             settings={detection?.settings ?? null}
+            server={servers.imapHost.trim()}
             guide={guide}
             funnelProvider={funnelProvider}
             onDifferentInbox={differentInbox}
@@ -541,15 +555,7 @@ function ConnectInbox({ step, refreshStatus, provider, userEmail, goNext, onSeeP
 
         {kind && !(mobile && showChooser) && !microsoft && kind !== 'proton' && (
           <>
-            {needsManual && (
-              <div className="onb-servers" data-testid="onb-manual-servers">
-                <p className="onb-muted">{t('imap.manualLead')}</p>
-                <ServerRow id="imap" label={t('imap.imapHost')} portLabel={t('imap.port')} host={manual.imapHost} port={manual.imapPort} ports={[993, 143]}
-                  onHost={(v) => setManual((m) => ({ ...m, imapHost: v }))} onPort={(v) => setManual((m) => ({ ...m, imapPort: v }))} />
-                <ServerRow id="smtp" label={t('imap.smtpHost')} portLabel={t('imap.port')} host={manual.smtpHost} port={manual.smtpPort} ports={[465, 587]}
-                  onHost={(v) => setManual((m) => ({ ...m, smtpHost: v }))} onPort={(v) => setManual((m) => ({ ...m, smtpPort: v }))} />
-              </div>
-            )}
+            {needsManual && serverRows}
 
             {mobile && kind === 'imap' && (
               <div className="mailbox-login">
@@ -603,6 +609,7 @@ function ConnectInbox({ step, refreshStatus, provider, userEmail, goNext, onSeeP
                 <button type="button" className="onb-link-btn" aria-expanded={advanced} onClick={() => setAdvanced((a) => !a)}>{t('imap.advanced')}</button>
                 {advanced && (
                   <>
+                    {!needsManual && serverRows}
                     <label className="onb-label" htmlFor="onb-mailbox-login">{t('imap.username')}</label>
                     <input id="onb-mailbox-login" className="input" name="onb-mailbox-login" autoComplete="off" spellCheck={false}
                       value={manual.username} onChange={(e) => setManual((m) => ({ ...m, username: e.target.value }))} />
@@ -656,7 +663,7 @@ function ServerRow({ id, label, portLabel, host, port, ports, onHost, onPort }) 
       <div className="onb-server-port">
         <label className="onb-label" htmlFor={`onb-${id}-port`}>{portLabel}</label>
         <select id={`onb-${id}-port`} className="input" value={String(port)} onChange={(e) => onPort(Number(e.target.value))}>
-          {ports.map((p) => <option key={p} value={String(p)}>{p}</option>)}
+          {[...new Set([...ports, port])].map((p) => <option key={p} value={String(p)}>{p}</option>)}
         </select>
       </div>
     </div>
