@@ -27,6 +27,7 @@ import { createServiceRoleClient } from '@/lib/supabase/service';
 import { basePlanItem, getPlanByStripePriceId, planDisplayName } from '@/lib/stripe/plans';
 import { internalAccountMatchers, isInternalAccount } from '@/lib/analytics/internal-accounts';
 import { GROWTH_TAGS, cachedSection, type GrowthResult } from '@/lib/analytics/growth-queries';
+import { createGate } from '@/lib/analytics/rpc-gate';
 import {
   DEFAULT_VALUATION_ARR_MULTIPLE,
   monthlyFromInterval,
@@ -48,13 +49,36 @@ import { rollUpCash, stripeMode, type CashMonth } from '@/lib/analytics/cash-mat
 import { chargesInUsd, type ChargeAmounts } from '@/lib/analytics/fx';
 import { albrTicker, type AlbrTicker } from '@/lib/analytics/albr-ticker';
 
-// Stripe's async iterator follows every cursor. A page failure must reject the
-// read so that a partial result can never replace the last good snapshot.
+const WEEK = 7 * 86_400;
+/** Weeks are counted from here. Anything older comes with the first one. */
+const FIRST_WEEK = Date.UTC(2026, 7, 1) / 1000;
+
+/**
+ * A whole Stripe list, newest first, read up to eight weeks at a time.
+ *
+ * Stripe gives 100 rows per request, and each request needs the last row of the
+ * one before it. At 2 to 3 seconds each, a full read in one line took 22 s by
+ * December 2026 and grew with every payment. The weeks meet without a gap or an
+ * overlap, and the newest has no end. A failed page rejects the whole read, so
+ * a partial result can never replace the last good snapshot.
+ */
+async function readByWeek<T>(list: (created: Stripe.RangeQueryParam) => AsyncIterable<T>): Promise<T[]> {
+  const weeks = [FIRST_WEEK];
+  while (weeks[0] + WEEK < Date.now() / 1000) weeks.unshift(weeks[0] + WEEK);
+  const gate = createGate(8);
+  const read = await Promise.all(weeks.map((start, i) => gate(async () => {
+    const rows: T[] = [];
+    const created = { ...(start > FIRST_WEEK && { gte: start }), ...(i > 0 && { lt: weeks[i - 1] }) };
+    for await (const row of list(created)) rows.push(row);
+    return rows;
+  })));
+  return read.flat();
+}
+
 export async function readSubscriptions(stripe: Stripe) {
-  const subscriptions: Stripe.Subscription[] = [];
-  for await (const sub of stripe.subscriptions.list({
-    status: 'all', limit: 100, expand: SUBSCRIPTION_EXPAND,
-  })) subscriptions.push(sub);
+  const subscriptions = await readByWeek((created) => stripe.subscriptions.list({
+    status: 'all', limit: 100, created, expand: SUBSCRIPTION_EXPAND,
+  }));
   return { subscriptions, options: await loadCurrencyOptions(stripe, subscriptions) };
 }
 
@@ -71,7 +95,7 @@ async function loadFacts() {
 }
 
 // A change of reporting window only changes the arithmetic.
-const fetchFacts = cache(() =>
+export const fetchFacts = cache(() =>
   cachedSection(['subscription_facts'], GROWTH_TAGS.revenue, loadFacts));
 
 export async function fetchRecurringRevenue(windowDays: number): Promise<GrowthResult<RevenueSummary>> {
@@ -401,13 +425,13 @@ export type CashCollected = {
 };
 
 export async function readCashCharges(stripe: Stripe) {
-  const amounts: ChargeAmounts[] = [];
-  for await (const charge of stripe.charges.list({ limit: 100, expand: ['data.customer'] })) {
-    if (charge.status !== 'succeeded' || isInternalAccount(chargeEmail(charge))) continue;
-    const { amount, amount_refunded, currency, created } = charge;
-    amounts.push({ amount, amount_refunded, currency, created });
-  }
-  return chargesInUsd(amounts);
+  return chargesInUsd(await readByWeek<ChargeAmounts>(async function* (during) {
+    for await (const charge of stripe.charges.list({ limit: 100, created: during, expand: ['data.customer'] })) {
+      if (charge.status !== 'succeeded' || isInternalAccount(chargeEmail(charge))) continue;
+      const { amount, amount_refunded, currency, created } = charge;
+      yield { amount, amount_refunded, currency, created };
+    }
+  }));
 }
 
 export const fetchCashCollected = cache(async (): Promise<GrowthResult<CashCollected>> => {
