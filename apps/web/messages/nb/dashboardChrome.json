@@ -545,6 +545,7 @@
         "blocked": "E-postserveren din godtar ikke tilkoblinger fra serverne våre. Det er vanlig for e-postservere i skoler og bedrifter.",
         "blockedNext": "Be IT om å tillate tilgang utenfra, eller koble til en annen adresse."
       },
+      "signInSlow": "{host} fullførte ikke påloggingen i tide. Noen e-postservere gjør dette etter feil passord. Sjekk passordet, vent noen minutter og test på nytt.",
       "certName": {
         "for": "Sertifikatet gjelder {certHost}, ikke {host}.",
         "next": "Spør leverandøren om navnet på e-postserveren, og test igjen."

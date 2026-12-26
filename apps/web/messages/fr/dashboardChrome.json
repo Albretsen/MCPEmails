@@ -545,6 +545,7 @@
         "blocked": "Votre serveur de messagerie n’accepte pas les connexions venant de nos serveurs. C’est fréquent avec les serveurs des écoles et des entreprises.",
         "blockedNext": "Demandez à votre service informatique d’autoriser l’accès depuis l’extérieur, ou connectez une autre adresse."
       },
+      "signInSlow": "{host} n’a pas terminé la connexion à temps. Certains serveurs de messagerie font cela après un mot de passe erroné. Vérifiez le mot de passe, attendez quelques minutes, puis testez à nouveau.",
       "certName": {
         "for": "Le certificat est émis pour {certHost}, pas pour {host}.",
         "next": "Demandez à votre fournisseur le nom du serveur de messagerie, puis testez à nouveau."

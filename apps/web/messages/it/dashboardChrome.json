@@ -545,6 +545,7 @@
         "blocked": "Il tuo server di posta non accetta connessioni dai nostri server. Succede spesso con i server di posta di scuole e aziende.",
         "blockedNext": "Chiedi al tuo reparto IT di consentire l'accesso dall'esterno, oppure collega un altro indirizzo."
       },
+      "signInSlow": "{host} non ha completato l'accesso in tempo. Alcuni server di posta fanno così dopo una password errata. Controlla la password, aspetta qualche minuto, poi verifica di nuovo.",
       "certName": {
         "for": "Il certificato è per {certHost}, non per {host}.",
         "next": "Chiedi al tuo provider il nome del server di posta, poi verifica di nuovo."

@@ -2,12 +2,15 @@
 // Run with: npm run test:onboarding-inbox
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { STEP_ZERO_GUIDES } from '../email/connect-step-zero.ts';
 import {
   connectRequestFor,
   detectFromAddress,
   detectionForChoice,
   isCompleteAddress,
   kindFromProviderSlug,
+  panelGuide,
   panelLinks,
   panelNoteKey,
   type InboxDetection,
@@ -59,6 +62,11 @@ test('consumer domains are detected in the browser from the table', () => {
 
 test('a custom domain is not guessed in the browser', () => {
   assert.equal(detectFromAddress('hello@some-company.example.org'), null);
+});
+
+test('server: Microsoft 365 from the MX names new domains get', async () => {
+  const { d } = deps({ mx: [{ exchange: 'contoso-com.i-v1.mx.microsoft', priority: 0 }] });
+  assert.equal((await detectInboxDomain('contoso.com', d)).kind, 'microsoft365');
 });
 
 test('server: Microsoft 365 from the MX', async () => {
@@ -205,6 +213,39 @@ test('T-Online and Yahoo! JAPAN get a note naming the password they want', () =>
     panelLinks('imap', 'a@t-online.de', tOnline?.settings).app_passwords,
     'https://www.telekom.de/hilfe/apps-dienste/e-mail/programm-passwort-verwalten',
   );
+});
+
+test('a provider that refuses the mailbox password gets its own steps in the panel', () => {
+  const guide = (email: string) => {
+    const found = detectFromAddress(email);
+    return panelGuide(found?.kind ?? 'imap', email, found?.settings);
+  };
+  const keys = (email: string) => guide(email)?.steps.map((step) => step.key) ?? null;
+  assert.deepEqual(keys('a@naver.com'), ['twoStep', 'imap', 'appPassword']);
+  assert.deepEqual(keys('a@qq.com'), ['imap', 'code']);
+  assert.deepEqual(keys('a@163.com'), ['imap', 'code']);
+  assert.deepEqual(keys('a@mail.ru'), ['appPassword']);
+  assert.deepEqual(keys('a@yandex.ru'), ['imap', 'appPassword']);
+  assert.deepEqual(keys('a@zoho.com'), ['imap', 'appPasswordIfTwoStep']);
+  assert.deepEqual(keys('a@sbcglobal.net'), ['attKey']);
+  // Named for the message: "QQ Mail needs the authorization code", not "imap".
+  assert.equal(guide('a@naver.com')?.provider, 'Naver');
+  // The links sit on the step they are about.
+  const zoho = guide('a@zoho.com');
+  assert.deepEqual(zoho?.steps.map((step) => step.link?.id ?? null), ['imap_setting', 'app_passwords']);
+  // Panels and notes with steps of their own keep them, and so does an unknown host.
+  for (const email of ['a@gmail.com', 'a@icloud.com', 'a@yahoo.com', 'a@gmx.de', 'a@t-online.de', 'a@yahoo.co.jp', 'a@fastmail.com', 'a@firm.example']) {
+    assert.equal(guide(email), null, email);
+  }
+});
+
+test('setup has a text, in every language, for every step a guide can show', () => {
+  for (const locale of ['en', 'nb', 'es', 'fr', 'de', 'pt', 'ja', 'it', 'ko', 'zh']) {
+    const messages = JSON.parse(readFileSync(new URL(`../../../messages/${locale}/onboarding.json`, import.meta.url), 'utf8'));
+    for (const key of ['open', ...STEP_ZERO_GUIDES.flatMap((g) => g.steps.map((step) => step.slice(step.lastIndexOf('.') + 1)))]) {
+      assert.equal(typeof messages.steps.inbox.guide[key], 'string', `${locale}: ${key}`);
+    }
+  }
 });
 
 test('gmx.com is the GMX panel too', () => {
